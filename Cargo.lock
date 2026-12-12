@@ -2810,6 +2810,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "nord-lv2"
+version = "0.1.10"
+dependencies = [
+ "nord-core",
+]
+
+[[package]]
+name = "nord-lv2-ui"
+version = "0.1.10"
+
+[[package]]
 name = "nord-panel"
 version = "0.1.10"
 
