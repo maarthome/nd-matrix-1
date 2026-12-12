@@ -116,6 +116,28 @@ use bay_synth::render_bay_synth;
 use keybed::render_keybed;
 use prelude::*;
 
+/// Environment variable that sets the idle telemetry repaint interval, in milliseconds.
+pub const UI_REPAINT_MS_ENV: &str = "NS4_UI_REPAINT_MS";
+
+/// How often the panel redraws to follow the engine (LED ladders, activity LEDs), in ms.
+///
+/// The default 33 ms (~30 fps) suits a machine with hardware OpenGL. Where the GUI falls back to a
+/// software rasteriser — a Raspberry Pi, whose V3D driver caps at GL 3.1 core while egui needs
+/// 3.2+ — each of those frames rasterises the whole panel on the CPU, which costs several times
+/// what the audio thread does. Raising this to 100-200 ms cuts that cost proportionally; the LEDs
+/// just follow the engine less smoothly. Playing is unaffected: nothing here touches audio.
+/// Read once per process; values are clamped to 1..=1000 ms.
+fn telemetry_repaint_ms() -> u64 {
+    static MS: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+    *MS.get_or_init(|| {
+        std::env::var(UI_REPAINT_MS_ENV)
+            .ok()
+            .and_then(|v| v.trim().parse::<u64>().ok())
+            .map(|v| v.clamp(1, 1000))
+            .unwrap_or(33)
+    })
+}
+
 /// Draw the whole front panel (or the focused section) at the current view.
 pub fn render_stage4_panel(ui: &mut Ui, state: &mut Stage4PanelState, audio_handle: &AudioHandle) {
     // One lock-free read of the engine per frame; the bays take what they show from it.
@@ -125,7 +147,7 @@ pub fn render_stage4_panel(ui: &mut Ui, state: &mut Stage4PanelState, audio_hand
     if state.telemetry.get().is_some() {
         // LED ladders and activity LEDs follow the engine, not only mouse input.
         ui.ctx()
-            .request_repaint_after(std::time::Duration::from_millis(33));
+            .request_repaint_after(std::time::Duration::from_millis(telemetry_repaint_ms()));
     }
     let ctx = ui.ctx().clone();
     // Before the shortcut handlers: it publishes whether the playing keys are claimed.

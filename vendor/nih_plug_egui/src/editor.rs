@@ -15,6 +15,22 @@ use raw_window_handle::{HasRawWindowHandle, RawWindowHandle};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
+/// Environment variable capping the editor's idle repaint rate, in milliseconds.
+pub const UI_REPAINT_MS_ENV: &str = "NS4_UI_REPAINT_MS";
+
+/// Idle repaint interval for the editor, or `None` for upstream's redraw-every-frame behaviour.
+///
+/// Read once per process. Values are clamped to 1..=1000 ms; anything unparseable is ignored.
+fn ui_repaint_ms() -> Option<u64> {
+    static MS: std::sync::OnceLock<Option<u64>> = std::sync::OnceLock::new();
+    *MS.get_or_init(|| {
+        std::env::var(UI_REPAINT_MS_ENV)
+            .ok()
+            .and_then(|v| v.trim().parse::<u64>().ok())
+            .map(|v| v.clamp(1, 1000))
+    })
+}
+
 /// An [`Editor`] implementation that calls an egui draw loop.
 pub(crate) struct EguiEditor<T> {
     pub(crate) egui_state: Arc<EguiState>,
@@ -132,11 +148,23 @@ where
                     }
                 }
 
-                // For now, just always redraw. Most plugin GUIs have meters, and those almost always
-                // need a redraw. Later we can try to be a bit more sophisticated about this. Without
-                // this we would also have a blank GUI when it gets first opened because most DAWs open
-                // their GUI while the window is still unmapped.
-                egui_ctx.request_repaint();
+                // Upstream: "just always redraw. Most plugin GUIs have meters, and those almost
+                // always need a redraw." It also avoids a blank GUI at first open, because most
+                // DAWs open the window while it is still unmapped.
+                //
+                // NOTE (nd matrix 1): that costs nothing worth measuring with hardware OpenGL, but
+                // where the GUI falls back to a software rasteriser — a Raspberry Pi, whose V3D
+                // driver caps at GL 3.1 core while the `gl_config` above asks for 3.2 — every
+                // frame rasterises the whole panel on the CPU, saturating all four cores while the
+                // audio thread uses a fifth of one. `NS4_UI_REPAINT_MS` caps the idle rate; unset,
+                // the behaviour is upstream's. The first second always redraws at once, so the
+                // unmapped-window case still fills in.
+                match ui_repaint_ms() {
+                    Some(ms) if egui_ctx.input(|i| i.time) >= 1.0 => {
+                        egui_ctx.request_repaint_after(std::time::Duration::from_millis(ms))
+                    }
+                    _ => egui_ctx.request_repaint(),
+                }
                 (update)(egui_ctx, &setter, &mut state.write());
             },
         );
