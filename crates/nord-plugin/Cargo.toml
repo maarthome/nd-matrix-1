@@ -15,13 +15,22 @@ crate-type = ["cdylib", "lib"]
 name = "nd-matrix-1-standalone"
 path = "src/main.rs"
 
+[features]
+# VST3 export, on by default so the normal build is unchanged. nih-plug's VST3 wrapper casts
+# `vst3-sys`' `c_char` fields to `i8`, which only compiles where `c_char` is signed. On aarch64
+# (Raspberry Pi) `c_char` is unsigned, so it fails there with `expected u8, found i8`. Neither the
+# standalone host nor the CLAP build touches that wrapper, so on a Pi build them with
+# `--no-default-features`.
+default = ["vst3"]
+vst3 = ["nih_plug/vst3"]
+
 [dependencies]
 nord-core = { path = "../nord-core" }
 # `picker`: native file dialogs (rfd) on a worker thread, no window / audio / MIDI stack.
 nord-gui = { path = "../nord-gui", default-features = false, features = ["picker"] }
 nord-panel = { path = "../nord-panel" }
 nih_plug_egui = { git = "https://github.com/davemollen/nih-plug.git", rev = "95034d55de49b3d792289a0faf5df15b889e86d9" }
-nih_plug = { git = "https://github.com/davemollen/nih-plug.git", rev = "95034d55de49b3d792289a0faf5df15b889e86d9", features = ["vst3", "standalone"] }
+nih_plug = { git = "https://github.com/davemollen/nih-plug.git", rev = "95034d55de49b3d792289a0faf5df15b889e86d9", features = ["standalone"] }
 crossbeam-channel = "0.5"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"

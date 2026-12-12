@@ -32,6 +32,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "vst3")]
     fn vst3_class_id_is_pinned() {
         assert_eq!(
             <NdMatrix1Plugin as Vst3Plugin>::VST3_CLASS_ID,
