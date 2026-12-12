@@ -30,7 +30,7 @@ nord-core = { path = "../nord-core" }
 nord-gui = { path = "../nord-gui", default-features = false, features = ["picker"] }
 nord-panel = { path = "../nord-panel" }
 nih_plug_egui = { git = "https://github.com/davemollen/nih-plug.git", rev = "95034d55de49b3d792289a0faf5df15b889e86d9" }
-nih_plug = { git = "https://github.com/davemollen/nih-plug.git", rev = "95034d55de49b3d792289a0faf5df15b889e86d9", features = ["standalone"] }
+nih_plug = { git = "https://github.com/davemollen/nih-plug.git", rev = "95034d55de49b3d792289a0faf5df15b889e86d9", default-features = false, features = ["standalone"] }
 crossbeam-channel = "0.5"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
