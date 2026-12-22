@@ -44,7 +44,7 @@ impl FirmwareOptions {
     pub fn apply_flip_args(&mut self, args: &[String]) {
         for flip in &FLIPS {
             let opt_out = format!("--legacy-{}", flip.name);
-            if args.iter().any(|a| *a == opt_out) {
+            if args.contains(&opt_out) {
                 *(flip.field)(self) = false;
             }
         }
