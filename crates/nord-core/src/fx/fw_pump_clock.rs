@@ -27,12 +27,12 @@
 //! `docs/research/data/pump-clock-arm-words.csv`, checked by [`arm_increment`] and the test
 //! `the_arm_word_follows_the_law_at_five_tempos`; the routine step `R1 >> 8` per pass = LLE run of
 //! the PNO core 1 image (`sharc-live`, 12,988 per pass at 126 BPM, `tools/arm_pump_clock.py live`).
-//! EMPIRICAL: that this word is the one the FX core copies from `DM(0xC0230)` (the DMA between the
-//! two chips is not decoded; the numbers agree: A:25 `N` = 32 gives 2.10 Hz at 126 BPM against the
-//! 2.098 Hz of the one hardware clip). Zero point: the accumulator starts at 0 with the DSP and is
+//! VERIFIED: that this word is the one the FX core copies from `DM(0xC0230)` (the SPORT / L2 DMA
+//! descriptors, D353, `tools/oq36_pno_fx_transfer.py`); A:25 `N` = 32 gives 2.10 Hz at 126 BPM
+//! against the 2.098 Hz of the one hardware clip. Zero point: the accumulator starts at 0 with the DSP and is
 //! never reset, so the duck phase is the beats since the DSP start, not since the clock start
-//! (the opt-in `FirmwareFx::pump_clock_law` follows this; the default restarts the word at the
-//! sync switch, ASSUMED duck on the beat).
+//! (`FirmwareFx::pump_clock_law` follows this, default since D<PR>; with
+//! `--legacy-pump-clock-law` the word restarts at the sync switch, ASSUMED duck on the beat).
 
 use super::fw_chorus::CTX_I1;
 use crate::organ::FIRMWARE_FRAME_RATE_HZ;

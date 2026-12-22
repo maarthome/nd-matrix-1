@@ -12,8 +12,13 @@ fn program(enabled: bool, value: i8) -> ProgramDecoded {
 }
 
 #[test]
-fn default_load_ignores_the_stored_transpose() {
+fn default_load_applies_the_stored_transpose_and_the_opt_out_ignores_it() {
     let mut e = Stage4Engine::new(48_000.0);
+    e.apply_program(&program(true, 5));
+    assert_eq!(e.effective_transpose(), 5);
+    let off = FirmwareOptions::from_args(&["--legacy-program-transpose".to_string()]).unwrap();
+    let mut e = Stage4Engine::new(48_000.0);
+    off.apply_to(&mut e);
     e.apply_program(&program(true, 5));
     assert_eq!(e.effective_transpose(), 0);
 }

@@ -55,7 +55,7 @@
 ///   firmware's is 43,402 Hz, so frequencies are 1.106 times higher at 48 kHz). **Latency 2
 ///   frames** on that layer. `kCmpResponse` reaches the compressor only with
 ///   `compressor_response` (D362).
-/// * `delay_fb_filter` (default since D1152), `delay_ping_pong` (opt-in, D486): the `kDlyFbkFilt` all-pass pair
+/// * `delay_fb_filter` (default since D1152), `delay_ping_pong` (default since D<PR>, D486): the `kDlyFbkFilt` all-pass pair
 ///   and the `kDlyFbkPingPong` send matrix (`docs/research/fx-delay-feedback-words.md`). Words
 ///   VERIFIED against the ARM, kernels against the `sharc-fx` oracle.
 ///
@@ -123,11 +123,11 @@ pub struct FirmwareFx {
     /// guard D367); `--legacy-mod-fx-laws`, `--legacy-fx-ports` and `--legacy-all` turn it off.
     /// Not in `FX_PORT_NAMES`: it has its own opt-out.
     pub mod_fx_laws: bool,
-    /// Opt-in (D316): the PUMP Master Clock word follows the firmware law end to end: the ARM sends
+    /// Default since D<PR> (D316, D353, D366): the PUMP Master Clock word follows the firmware law end to end: the ARM sends
     /// `R1 = round(bpm * 2^40 / (960 F))` to PNO core 1 `DM(0xB016E)`, the PNO routine adds `R1 / 256` to
     /// a 32 bit word every pass (two frames, `F / 2`), and nothing resets it (free run since the DSP
     /// start; the engine stage no longer restarts the word when the sync turns on or off). Only read
-    /// with `pump`. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    /// with `pump`. Not in `FX_PORT_NAMES`. In `ALL` since D<PR> (`--legacy-pump-clock-law`).
     pub pump_clock_law: bool,
     /// Opt-in (D362): `LayerFxChain::comp_fast` (`kCmpResponse`, 0 / 1) writes the compressor attack
     /// pair `c[-0x20]` and release pair `c[-0x1E]` the way the ARM does (word values of the Q16.16
@@ -147,13 +147,16 @@ pub struct FirmwareFx {
     /// `--legacy-delay-fb-filter`, `--legacy-fx-ports` and `--legacy-all` turn it off). Not in
     /// `FX_PORT_NAMES`.
     pub delay_fb_filter: bool,
-    /// Opt-in (D486): a `kDlyFbkPingPong` delay uses the firmware send matrix (input to the left
+    /// Default since D<PR> (D486, `--legacy-delay-ping-pong`): a digital `kDlyFbkPingPong` delay uses the firmware send matrix (input to the left
     /// line, left to right at unity, right to left at the feedback; words VERIFIED). Not in
-    /// `FX_PORT_NAMES`, not in `ALL`: the D22 guard scores it worse (D1152).
+    /// `FX_PORT_NAMES`. The D22 guard scores it slightly worse (D1152, D<PR>).
     pub delay_ping_pong: bool,
-    /// Opt-in (D1084): the engine's tempo synced delay (no `kDlyRateClkDiv` value, so no firmware
+    /// `delay_ping_pong` also on an analog delay. Opt-in, in no preset (`--fx-delay-ping-pong` sets it):
+    /// where the drive sits in the crossed loop is ASSUMED (D<PR>).
+    pub delay_ping_pong_analog: bool,
+    /// Default since D<PR> (D1084, `--legacy-delay-swing`): the engine's tempo synced delay (no `kDlyRateClkDiv` value, so no firmware
     /// time) takes the three swing divisions from the ARM ratio table (`fw_delay_sync`) instead of
-    /// the `8/7` placeholders of `DELAY_SYNC_BEATS`. Not in `FX_PORT_NAMES`, not in `ALL`.
+    /// the `8/7` placeholders of `DELAY_SYNC_BEATS`. Not in `FX_PORT_NAMES`.
     pub delay_swing: bool,
     /// Opt-in: a layer on amp type 7 `To Rotary` skips the engine tube drive. The firmware type
     /// switch installs no drive stage words for type 7 (VERIFIED, D148 / D195, `fw_amp_types`:
@@ -166,16 +169,17 @@ pub struct FirmwareFx {
     /// ahead of it. Latency: one unit block (2 or 4 DSP frames), plus the converter's with the FX
     /// rate match. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub clean_drive: bool,
-    /// Opt-in: the firmware Amp EQ and compressor run once per DSP frame (43,402.34 Hz) behind
+    /// Default since D<PR> (D1140, `--legacy-eq-comp-rate`): the firmware Amp EQ and compressor run once per DSP frame (43,402.34 Hz) behind
     /// their own rate converter, like the amp and reverb stages, so the tone stack's response in
     /// Hz and the compressor's attack and release are the firmware's (`fx/amp_tone.rs`). Adds
     /// about 0.8 ms of latency per layer. Needs the FX rate match; only read with `eq`,
-    /// `compressor` or `clean_drive`. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    /// `compressor` or `clean_drive`, and the default EQ and compressor
+    /// stages always run, so every layer carries that latency. Not in `FX_PORT_NAMES`.
     pub eq_comp_rate: bool,
-    /// Opt-in: the Morph depth of `kFx1RateClkDiv` reaches the firmware Mod 1 stages, with the
+    /// Default since D<PR> (D1155, `--legacy-mod1-rate-morph`): the Morph depth of `kFx1RateClkDiv` reaches the firmware Mod 1 stages, with the
     /// per type fraction law of `fx::mod1_rate_morph` (VERIFIED ARM run). Without it the stages
     /// keep the stored rate word and only the engine models follow the wheel. Only read with
-    /// `mod1` or `pump`. Not in `FX_PORT_NAMES`, not in `ALL`.
+    /// `mod1` or `pump`. Not in `FX_PORT_NAMES`.
     pub mod1_rate_morph: bool,
 }
 
@@ -231,6 +235,7 @@ impl FirmwareFx {
         chorus_ext40: false,
         delay_fb_filter: false,
         delay_ping_pong: false,
+        delay_ping_pong_analog: false,
         delay_swing: false,
         to_rotary_no_drive: false,
         clean_drive: false,
@@ -269,16 +274,17 @@ impl FirmwareFx {
         mod1_unit_calls: false,
         compressor_first: false,
         mod_fx_laws: true,
-        pump_clock_law: false,
+        pump_clock_law: true,
         compressor_response: false,
         chorus_ext40: false,
         delay_fb_filter: true,
-        delay_ping_pong: false,
-        delay_swing: false,
+        delay_ping_pong: true,
+        delay_ping_pong_analog: false,
+        delay_swing: true,
         to_rotary_no_drive: false,
         clean_drive: false,
-        eq_comp_rate: false,
-        mod1_rate_morph: false,
+        eq_comp_rate: true,
+        mod1_rate_morph: true,
     };
 }
 

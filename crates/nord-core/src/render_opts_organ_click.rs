@@ -138,11 +138,11 @@ mod tests {
     }
 
     #[test]
-    fn the_vox_vibrato_switch_is_off_by_default_and_parses() {
-        assert_eq!(FirmwareOptions::default().vox_vibrato_program, None);
-        let o = FirmwareOptions::from_args(&args(&["--vox-vibrato-program", "on"])).unwrap();
-        assert_eq!(o.vox_vibrato_program, Some(true));
-        assert!(o.summary().contains("vox-vibrato-program=on"));
+    fn the_vox_vibrato_switch_is_on_by_default_and_parses() {
+        assert_eq!(FirmwareOptions::default().vox_vibrato_program, Some(true));
+        let o = FirmwareOptions::from_args(&args(&["--vox-vibrato-program", "off"])).unwrap();
+        assert_eq!(o.vox_vibrato_program, Some(false));
+        assert!(o.summary().contains("vox-vibrato-program=off"));
         assert!(FirmwareOptions::from_args(&args(&["--vox-vibrato-program", "x"])).is_err());
     }
 

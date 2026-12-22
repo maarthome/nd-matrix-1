@@ -1,7 +1,8 @@
-//! Pedal and pitch stick laws read from the ARM firmware (D495), all opt-in.
+//! Pedal and pitch stick laws read from the ARM firmware (D495).
 //!
 //! Research: `docs/research/arm-control-laws.md`. Spec: `docs/specs/midi-and-control.md`.
-//! Every switch of [`ControlLaws`] is off by default, so default renders keep the earlier laws.
+//! The engine turns `volume` on since D<PR> (`--legacy-volume-law`; a Swell pedal set to Volume
+//! follows it too, ASSUMED for the jack). `swell` and `bend` stay opt-in: each has ASSUMED parts.
 
 use super::*;
 use crate::organ::{swell_word, OrganModel};
@@ -188,9 +189,10 @@ mod tests {
     }
 
     #[test]
-    fn every_law_is_off_by_default() {
+    fn only_the_volume_law_is_on_by_default() {
         let mut e = Stage4Engine::new(48_000.0);
-        assert_eq!(e.control_laws, ControlLaws::default());
+        assert!(e.control_laws.volume && !e.control_laws.swell && !e.control_laws.bend);
+        e.control_laws.volume = false;
         e.pedals.swell = 0.5;
         e.pedals.volume = 0.5;
         assert_eq!(e.master_volume_gain(), 0.5);
@@ -203,6 +205,7 @@ mod tests {
     #[test]
     fn each_switch_changes_only_its_own_law() {
         let mut e = Stage4Engine::new(48_000.0);
+        e.control_laws = ControlLaws::default();
         e.pedals.swell = 0.5;
         e.pedals.volume = 0.5;
         e.control_laws.volume = true;
@@ -237,23 +240,31 @@ mod tests {
     }
 
     #[test]
-    fn control_law_flags_are_opt_in_one_by_one() {
+    fn control_law_flags_switch_one_law_each() {
         let mut engine = Stage4Engine::new(48_000.0);
-        for o in [
-            FirmwareOptions::default(),
-            FirmwareOptions::firmware_all(),
-            FirmwareOptions::legacy_all(),
+        for (o, volume) in [
+            (FirmwareOptions::default(), true),
+            (FirmwareOptions::firmware_all(), true),
+            (FirmwareOptions::legacy_all(), false),
         ] {
             o.apply_to(&mut engine);
-            assert_eq!(engine.control_laws, ControlLaws::default());
-            for name in ["swell-law", "volume-law", "bend-law"] {
+            let want = ControlLaws {
+                volume,
+                ..ControlLaws::default()
+            };
+            assert_eq!(engine.control_laws, want);
+            for name in ["swell-law", "bend-law"] {
                 assert!(!o.summary().contains(name), "{name}");
             }
         }
         for (flag, name, want) in [
-            ("--firmware-swell-law", "swell-law", (true, false, false)),
-            ("--firmware-volume-law", "volume-law", (false, true, false)),
-            ("--firmware-bend-law", "bend-law", (false, false, true)),
+            ("--firmware-swell-law", "swell-law", (true, true, false)),
+            (
+                "--legacy-volume-law",
+                "legacy-volume-law",
+                (false, false, false),
+            ),
+            ("--firmware-bend-law", "bend-law", (false, true, true)),
         ] {
             let o = FirmwareOptions::from_args(&[flag.to_string()]).unwrap();
             let l = o.control_laws;
@@ -262,7 +273,7 @@ mod tests {
             o.apply_to(&mut engine);
             assert_eq!(engine.control_laws, o.control_laws);
             FirmwareOptions::default().apply_exact(&mut engine);
-            assert_eq!(engine.control_laws, ControlLaws::default());
+            assert_eq!(engine.control_laws, FirmwareOptions::default().control_laws);
         }
     }
 

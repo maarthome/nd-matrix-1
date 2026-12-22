@@ -130,13 +130,11 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--legacy-mod-fx-laws") {
         o.fx.mod_fx_laws = false;
     }
-    o.fx.pump_clock_law |= has("--pump-clock-law");
     o.fx.compressor_response |= has("--fx-compressor-response");
-    // D1152: the delay feedback filter is the default in both modes; the opt-out turns it off in
-    // both. The ping-pong matrix stays opt-in (D486), on in both modes.
-    o.apply_delay_args(args);
-    o.fx.delay_ping_pong |= has("--fx-delay-ping-pong");
-    o.fx.mod1_rate_morph |= has("--fx-mod1-rate-morph");
+    // D1152, D<PR>: these switches are the default in both modes; an opt-out turns its switch off
+    // in both.
+    o.apply_fx_flip_args(args);
+    o.apply_flip_args(args);
     o.fx.chorus_ext40 |= has("--chorus-ext40");
     // D410: the firmware reverb routines and the `kRvbAmt` laws are the default in both modes; the
     // opt-out restores the engine FDN reverb in both.

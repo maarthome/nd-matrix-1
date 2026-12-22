@@ -262,7 +262,7 @@ pub struct OrganLayer {
     b3_bass_processor: bool,
     /// Bit identical Bass routines instead of the default fast f64 ones (`set_b3_bass_exact`).
     b3_bass_exact: bool,
-    /// Opt-in firmware percussion dry gain 0.7 (`percussion_fw_gain.rs`, `--b3-percussion-gain`).
+    /// Firmware percussion dry gain 0.7, on by default (`percussion_fw_gain.rs`, `--b3-percussion-gain`).
     percussion_fw_gain: bool,
     b3_bass: Option<Box<b3_bass_stage::B3BassStage>>,
     /// Opt-in B3 processor stage (`set_b3_processor`, `b3_fw_stage.rs`).
@@ -279,7 +279,7 @@ pub struct OrganLayer {
     note_gains: [f32; 128],
     active_key_count: usize,
     percussion_env: f32,
-    /// Opt-in firmware percussion envelope (`percussion_fw_env.rs`).
+    /// Firmware percussion envelope, on by default (`percussion_fw_env.rs`).
     percussion_fw_env: percussion_fw_env::FwPercEnv,
     poly_perc: percussion_poly::PolyPercussion,
     click_env: f32,
@@ -382,7 +382,7 @@ impl OrganLayer {
             farfisa_processor: false,
             b3_bass_processor: false,
             b3_bass_exact: false,
-            percussion_fw_gain: false,
+            percussion_fw_gain: true,
             b3_bass: None,
             b3_fw_processor: false,
             b3_fw: None,

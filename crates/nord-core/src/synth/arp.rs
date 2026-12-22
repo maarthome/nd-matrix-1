@@ -341,7 +341,7 @@ mod tests {
         // 4 thirds on the panel = ARM position 5 (raw 40): 2 octaves of the chord plus 1 note
         assert_eq!(top(true), 84);
         assert_ne!(top(false), top(true));
-        assert!(!SynthLayer::new(48_000.0).arp_range_law, "default off");
+        assert!(SynthLayer::new(48_000.0).arp_range_law, "default on");
     }
 
     fn updown_layer(keys: &[u8], firmware_walk: bool) -> SynthLayer {
@@ -350,6 +350,9 @@ mod tests {
         synth.arp_octave_range = 2;
         synth.arp_rate_bpm = 480.0;
         synth.arp_firmware_walk = firmware_walk;
+        // the stored RANGE of the captured program (A:16): 2 octaves and one note under the
+        // ARM law, the 26.5 semitone span without it
+        synth.arp_range_raw = 47;
         for &k in keys {
             synth.note_on(k, 100);
         }

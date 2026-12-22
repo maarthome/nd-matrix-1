@@ -1,5 +1,5 @@
-//! The delay filter opt-out (`--legacy-delay-fb-filter`, D1152) with the opt-in ping-pong matrix
-//! and compressor words off reproduces the render of the chain before the switches existed: the
+//! The delay filter opt-out (`--legacy-delay-fb-filter`, D1152) with the ping-pong matrix, delay
+//! swing, EQ frame rate and compressor words off reproduces the render of the chain before the switches existed: the
 //! values below were taken from it (`origin/main` 37940c5).
 //! As in `tests/golden_render.rs`, peak and RMS are checked everywhere; the exact bits only on
 //! x86-64 Linux, where they were taken (other math libraries round differently).
@@ -17,6 +17,9 @@ fn render_fingerprint() -> (u64, f64, f64) {
     for (filter, ping_pong) in [(DelayFilterMode::Off, false), (DelayFilterMode::Bp, true)] {
         let mut fx = LayerFxChain::new(48_000.0);
         fx.firmware_fx.delay_fb_filter = false;
+        fx.firmware_fx.delay_ping_pong = false;
+        fx.firmware_fx.delay_swing = false;
+        fx.firmware_fx.eq_comp_rate = false;
         fx.comp_enabled = true;
         fx.comp_fast = true;
         fx.comp_amount = 0.8;
