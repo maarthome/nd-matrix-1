@@ -1,4 +1,5 @@
-//! Opt-in firmware key weights of the B3 percussion partial (`--b3-percussion-weights`). Spec:
+//! Firmware key weights of the B3 percussion partial (`--b3-percussion-weights`; on by default
+//! wherever `NS4_WAVE_TABLES` names an OS update file, D<PR>). Spec:
 //! `docs/specs/organ-engine.md` section 3.4.3. Research:
 //! `docs/research/organ-percussion-key-weights.md`.
 //!

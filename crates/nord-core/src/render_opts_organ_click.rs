@@ -14,7 +14,7 @@ use crate::engine::Stage4Engine;
 
 impl Stage4Engine {
     /// Installs the organ tables that are on by default with a readable OS update file (the wheel
-    /// law, D1152, and the key taper, D1158). A real-time host calls this while it builds the
+    /// law, D1152, the key taper, D1158, and the percussion key weights, D<PR>). A real-time host calls this while it builds the
     /// engine: the first firmware options then find the tables loaded, so the audio thread reads
     /// no file and takes no cache lock. Setup-time call. Does nothing without the file.
     pub fn preload_default_organ_tables(&mut self) {
@@ -23,6 +23,9 @@ impl Stage4Engine {
         }
         if matches!(crate::organ::b3_key_weights_status(), Ok(true)) {
             apply_b3_key_weights(self, Some(true));
+        }
+        if matches!(crate::organ::b3_perc_weights_status(), Ok(true)) {
+            apply_b3_percussion_weights(self, Some(true));
         }
     }
 }
@@ -258,9 +261,11 @@ mod tests {
         e.preload_default_organ_tables();
         let taper = matches!(crate::organ::b3_key_weights_status(), Ok(true));
         let law = matches!(crate::organ::b3_wheel_law_status(), Ok(true));
+        let perc = matches!(crate::organ::b3_perc_weights_status(), Ok(true));
         for organ in [&e.organ_a, &e.organ_b] {
             assert_eq!(organ.b3_key_weights_loaded(), taper);
             assert_eq!(organ.b3_wheel_law_loaded(), law);
+            assert_eq!(organ.b3_percussion_weights_loaded(), perc);
         }
         // an opt-out that arrives afterwards still wins
         apply_b3_key_weights(&mut e, Some(false));
