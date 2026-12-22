@@ -1339,6 +1339,7 @@ impl FirmwareOptions {
         }
         o.fx.compressor_response |= has("--fx-compressor-response");
         o.fx.delay_line |= has("--fx-delay-line");
+        o.fx.delay_fb_unit_rate |= has("--fx-delay-fb-rate");
         o.fx.delay_analog_fw |= has("--fx-delay-analog");
         o.fx.to_rotary_no_drive |= has("--fx-to-rotary-bypass");
         // D1208: the firmware clean drive is the default; the opt-out restores the `tanh` drive.
@@ -1348,6 +1349,7 @@ impl FirmwareOptions {
             o.fx.clean_drive = false;
         }
         o.fx.mod1_clock |= has("--fx-mod1-clock");
+        o.fx.mod_call_rate |= has("--fx-mod-call-rate");
         o.apply_fx_flip_args(args);
         o.apply_flip_args(args);
         o.fx.chorus_ext40 |= has("--chorus-ext40");
@@ -2233,10 +2235,12 @@ impl FirmwareOptions {
         }
         for (on, name) in [
             (self.fx.delay_line, "fx-delay-line"),
+            (self.fx.delay_fb_unit_rate, "fx-delay-fb-rate"),
             (self.fx.delay_analog_fw, "fx-delay-analog"),
             (self.fx.to_rotary_no_drive, "fx-to-rotary-bypass"),
             (self.fx.eq_unit_calls, "eq-unit-calls"),
             (self.fx.mod1_clock, "fx-mod1-clock"),
+            (self.fx.mod_call_rate, "fx-mod-call-rate"),
         ] {
             if on {
                 parts.push(name.into());
