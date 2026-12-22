@@ -10,8 +10,11 @@ struct Flip {
     field: fn(&mut FirmwareFx) -> &mut bool,
 }
 
+/// ASSUMED: the flag spellings here and in `FLIPS` are project-defined (no hardware counterpart);
+/// the parse and summary tests below pin them.
 const PING_PONG_OPT_IN: &str = "--fx-delay-ping-pong";
 
+/// ASSUMED: project-defined spellings, see `PING_PONG_OPT_IN`.
 const FLIPS: [Flip; 6] = [
     Flip {
         opt_in: "--fx-delay-fb-filter",

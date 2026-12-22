@@ -9,6 +9,8 @@ struct Flip {
     field: fn(&mut FirmwareOptions) -> &mut bool,
 }
 
+/// ASSUMED: the flag spellings are project-defined (no hardware counterpart); the parse and summary
+/// tests below pin them.
 const FLIPS: [Flip; 6] = [
     Flip {
         name: "program-transpose",

@@ -1309,6 +1309,7 @@ impl FirmwareOptions {
             o.fx.mod_fx_laws = false;
         }
         o.fx.compressor_response |= has("--fx-compressor-response");
+        o.fx.delay_line |= has("--fx-delay-line");
         o.fx.to_rotary_no_drive |= has("--fx-to-rotary-bypass");
         o.fx.clean_drive |= has("--fx-clean-drive");
         o.apply_fx_flip_args(args);
@@ -2170,6 +2171,7 @@ impl FirmwareOptions {
             parts.push("fx-compressor-response".into());
         }
         for (on, name) in [
+            (self.fx.delay_line, "fx-delay-line"),
             (self.fx.to_rotary_no_drive, "fx-to-rotary-bypass"),
             (self.fx.clean_drive, "fx-clean-drive"),
         ] {
