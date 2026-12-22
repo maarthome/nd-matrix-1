@@ -483,13 +483,15 @@ fn eq_unit_calls_is_off_by_default_and_reaches_every_fx_chain() {
 }
 
 #[test]
-fn eq_word_laws_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.eq_word_laws);
-    let o = FirmwareOptions::from_args(&args(&["--eq-word-laws"])).unwrap();
-    assert!(o.fx.eq_word_laws && o.summary().contains("eq-word-laws"));
+fn eq_word_laws_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.eq_word_laws);
+    let o =
+        FirmwareOptions::from_args(&args(&["--eq-word-laws", "--legacy-eq-word-laws"])).unwrap();
+    assert!(!o.fx.eq_word_laws && o.summary().contains("legacy-eq-word-laws"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
-    o.apply_to(&mut e);
     assert!(e.fx_chains.iter().all(|c| c.firmware_fx.eq_word_laws));
+    o.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.eq_word_laws));
 }
 
 #[test]
@@ -516,13 +518,15 @@ fn delay_line_is_off_by_default_and_reaches_every_fx_chain() {
 }
 
 #[test]
-fn spring_color_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.spring_color);
-    let o = FirmwareOptions::from_args(&args(&["--fx-spring-color"])).unwrap();
-    assert!(o.fx.spring_color && o.summary().contains("fx-spring-color"));
+fn spring_color_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.spring_color);
+    let o =
+        FirmwareOptions::from_args(&args(&["--fx-spring-color", "--legacy-spring-color"])).unwrap();
+    assert!(!o.fx.spring_color && o.summary().contains("legacy-spring-color"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
-    o.apply_to(&mut e);
     assert!(e.fx_chains.iter().all(|c| c.firmware_fx.spring_color));
+    o.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.spring_color));
 }
 
 #[test]

@@ -24,4 +24,4 @@ The default render follows the firmware wherever the behaviour is verified.
 Merging; switches with an ASSUMED or unmeasured part that shapes the sound; CHOR 40-bit (CPU cost).
 
 ## Summary of Changes
-- Fourteen switches on by default, listed in D<PR> with their opt-outs.
+- Seventeen switches on by default, listed in D<PR> with their opt-outs.

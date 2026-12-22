@@ -15,7 +15,7 @@ struct Flip {
 const PING_PONG_OPT_IN: &str = "--fx-delay-ping-pong";
 
 /// ASSUMED: project-defined spellings, see `PING_PONG_OPT_IN`.
-const FLIPS: [Flip; 6] = [
+const FLIPS: [Flip; 8] = [
     Flip {
         opt_in: "--fx-delay-fb-filter",
         opt_out: "--legacy-delay-fb-filter",
@@ -45,6 +45,16 @@ const FLIPS: [Flip; 6] = [
         opt_in: "--fx-mod1-rate-morph",
         opt_out: "--legacy-mod1-rate-morph",
         field: |f| &mut f.mod1_rate_morph,
+    },
+    Flip {
+        opt_in: "--eq-word-laws",
+        opt_out: "--legacy-eq-word-laws",
+        field: |f| &mut f.eq_word_laws,
+    },
+    Flip {
+        opt_in: "--fx-spring-color",
+        opt_out: "--legacy-spring-color",
+        field: |f| &mut f.spring_color,
     },
 ];
 

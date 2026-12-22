@@ -20,10 +20,11 @@ pub fn apply_organ_key_click(engine: &mut Stage4Engine, on: Option<bool>) {
     }
 }
 
-/// The `--b3-wheel-law` value when no flag is given (D1152): on when `NS4_WAVE_TABLES` (`env`)
-/// names an OS update file the law can be read from, unset otherwise. `--legacy-all` keeps the
+/// The value of `--b3-wheel-law` (D1152), `--b3-key-weights` (D1158) and
+/// `--b3-percussion-weights` (D<PR>) when no flag is given: on when `NS4_WAVE_TABLES` (`env`)
+/// names an OS update file the table can be read from, unset otherwise. `--legacy-all` keeps the
 /// native weights. `loadable` reads the file, so it is asked only when the variable is set.
-pub(crate) fn default_b3_wheel_law(
+pub(crate) fn default_with_image(
     legacy_all: bool,
     env: Option<&str>,
     loadable: impl FnOnce() -> bool,
@@ -56,23 +57,11 @@ pub fn apply_b3_key_weights(engine: &mut Stage4Engine, on: Option<bool>) {
     }
 }
 
-/// The `--b3-key-weights` value when no flag is given (D1158): on when `NS4_WAVE_TABLES` (`env`)
-/// names an OS update file the taper can be read from, unset otherwise. `--legacy-all` keeps the
-/// captured weights. `loadable` reads the file, so it is asked only when the variable is set.
-pub(crate) fn default_b3_key_weights(
-    legacy_all: bool,
-    env: Option<&str>,
-    loadable: impl FnOnce() -> bool,
-) -> Option<bool> {
-    let named = env.is_some_and(|v| !v.trim().is_empty());
-    (!legacy_all && named && loadable()).then_some(true)
-}
-
 /// Applies `--b3-percussion-weights` to both organ layers, like [`apply_b3_wheel_law`].
 pub fn apply_b3_percussion_weights(engine: &mut Stage4Engine, on: Option<bool>) {
     let Some(on) = on else { return };
     for organ in [&mut engine.organ_a, &mut engine.organ_b] {
-        if on || organ.b3_percussion_weights_loaded() {
+        if on != organ.b3_percussion_weights_loaded() {
             organ.set_b3_percussion_weights(on);
         }
     }
@@ -116,16 +105,13 @@ mod tests {
     #[test]
     fn the_wheel_law_defaults_on_only_with_a_readable_update_file() {
         assert_eq!(
-            default_b3_wheel_law(false, Some("os.zip"), || true),
+            default_with_image(false, Some("os.zip"), || true),
             Some(true)
         );
-        assert_eq!(default_b3_wheel_law(false, Some("os.zip"), || false), None);
-        assert_eq!(default_b3_wheel_law(true, Some("os.zip"), || true), None);
+        assert_eq!(default_with_image(false, Some("os.zip"), || false), None);
+        assert_eq!(default_with_image(true, Some("os.zip"), || true), None);
         for env in [None, Some(""), Some("  ")] {
-            assert_eq!(
-                default_b3_wheel_law(false, env, || panic!("not asked")),
-                None
-            );
+            assert_eq!(default_with_image(false, env, || panic!("not asked")), None);
         }
         // an explicit flag beats the default
         let off = FirmwareOptions::from_args_with_env(&args(&["--b3-wheel-law", "off"]), None);
@@ -223,19 +209,13 @@ mod tests {
     #[test]
     fn the_key_taper_defaults_on_only_with_a_readable_update_file() {
         assert_eq!(
-            default_b3_key_weights(false, Some("os.zip"), || true),
+            default_with_image(false, Some("os.zip"), || true),
             Some(true)
         );
-        assert_eq!(
-            default_b3_key_weights(false, Some("os.zip"), || false),
-            None
-        );
-        assert_eq!(default_b3_key_weights(true, Some("os.zip"), || true), None);
+        assert_eq!(default_with_image(false, Some("os.zip"), || false), None);
+        assert_eq!(default_with_image(true, Some("os.zip"), || true), None);
         for env in [None, Some(""), Some("  ")] {
-            assert_eq!(
-                default_b3_key_weights(false, env, || panic!("not asked")),
-                None
-            );
+            assert_eq!(default_with_image(false, env, || panic!("not asked")), None);
         }
         // an explicit flag beats the default
         let off = FirmwareOptions::from_args_with_env(&args(&["--b3-key-weights", "off"]), None);

@@ -115,9 +115,10 @@ pub struct FirmwareFx {
     /// instead of `LayerFxChain::eq_frames`. VERIFIED install rows (`tools/fx_tone_rows.py`). The
     /// words stay the piano's. Only read with `eq`. Not in `FX_PORT_NAMES`, not in `ALL`.
     pub eq_unit_calls: bool,
-    /// Opt-in: the Amp EQ words come from the ARM's laws (`fw_eq_words`) instead of the 13-point
+    /// Default since D<PR> (D1179a, `--legacy-eq-word-laws`): the Amp EQ words come from the ARM's
+    /// laws (`fw_eq_words`) instead of the 13-point
     /// tables and the product form of mid gain and mid frequency. VERIFIED against a full ARM
-    /// capture (`tools/fx_eq_law.py`). Only read with `eq`. Not in `FX_PORT_NAMES`, not in `ALL`.
+    /// capture (`tools/fx_eq_law.py`). Only read with `eq`. Not in `FX_PORT_NAMES`. In `ALL`.
     pub eq_word_laws: bool,
     /// Opt-in (D214): the firmware compressor runs ahead of the amp / LP24 stage instead of after
     /// the EQ. The block-rate gain steps of the gain computer then meet the amp low-pass; after the
@@ -205,9 +206,10 @@ pub struct FirmwareFx {
     /// keep the stored rate word and only the engine models follow the wheel. Only read with
     /// `mod1` or `pump`. Not in `FX_PORT_NAMES`.
     pub mod1_rate_morph: bool,
-    /// Opt-in: the firmware Spring reverb (`reverb`, `kRvbType` 0, 1) runs the output filter words
+    /// Default since D<PR> (D1165, `--legacy-spring-color`): the firmware Spring reverb (`reverb`,
+    /// `kRvbType` 0, 1) runs the output filter words
     /// of `kRvbColor` Dark / Bright (`fw_rvb_words.rs`) instead of Normal for every colour. Not in
-    /// `FX_PORT_NAMES`, not in `ALL`, off by default.
+    /// `FX_PORT_NAMES`. In `ALL`.
     pub spring_color: bool,
     /// Opt-in: an A-PAN or TREM program with MST CLK follows the Master Clock in its firmware
     /// routine (`fx/mod1_clock.rs`) instead of running free at the stored rate. Without `mod1` the
@@ -312,7 +314,7 @@ impl FirmwareFx {
         compressor_row: true,
         mod1_unit_calls: false,
         eq_unit_calls: false,
-        eq_word_laws: false,
+        eq_word_laws: true,
         compressor_first: false,
         mod_fx_laws: true,
         pump_clock_law: true,
@@ -326,7 +328,7 @@ impl FirmwareFx {
         delay_swing: true,
         to_rotary_no_drive: false,
         clean_drive: true,
-        spring_color: false,
+        spring_color: true,
         eq_comp_rate: true,
         mod1_rate_morph: true,
         mod1_clock: false,

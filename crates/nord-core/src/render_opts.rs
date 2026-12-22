@@ -993,7 +993,7 @@ impl FirmwareOptions {
         // D1158: the key taper is the default wherever `NS4_WAVE_TABLES` names a file it can be
         // read from; `--b3-key-weights off` and `--legacy-all` keep the captured weights.
         if o.b3_key_weights.is_none() {
-            o.b3_key_weights = crate::render_opts_organ_click::default_b3_key_weights(
+            o.b3_key_weights = crate::render_opts_organ_click::default_with_image(
                 has("--legacy-all"),
                 wave_tables_env,
                 || {
@@ -1012,6 +1012,20 @@ impl FirmwareOptions {
                 );
             }
         }
+        // D<PR>: like the key taper, the percussion key weights are the default with a readable
+        // file; `--b3-percussion-weights off` and `--legacy-all` keep the 4' column.
+        if o.b3_percussion_weights.is_none() {
+            o.b3_percussion_weights = crate::render_opts_organ_click::default_with_image(
+                has("--legacy-all"),
+                wave_tables_env,
+                || {
+                    matches!(
+                        crate::organ::b3_perc_weights_status_of(wave_tables_env),
+                        Ok(true)
+                    )
+                },
+            );
+        }
         if let Some(v) = value("--b3-wheel-law") {
             o.b3_wheel_law = Some(parse_on_off("--b3-wheel-law", v)?);
             if o.b3_wheel_law == Some(true) && !crate::organ::b3_wheel_law_status()? {
@@ -1021,7 +1035,7 @@ impl FirmwareOptions {
         // D1152: the law is the default wherever `NS4_WAVE_TABLES` names a file it can be read
         // from; `--b3-wheel-law off` and `--legacy-all` keep the native weights.
         if o.b3_wheel_law.is_none() {
-            o.b3_wheel_law = crate::render_opts_organ_click::default_b3_wheel_law(
+            o.b3_wheel_law = crate::render_opts_organ_click::default_with_image(
                 has("--legacy-all"),
                 wave_tables_env,
                 || {
@@ -1316,7 +1330,6 @@ impl FirmwareOptions {
         }
         o.fx.mod1_unit_calls |= has("--mod1-unit-calls");
         o.fx.eq_unit_calls |= has("--eq-unit-calls");
-        o.fx.eq_word_laws |= has("--eq-word-laws");
         o.fx.compressor_first |= has("--fx-compressor-first");
         // D380: the verified Mod 1 / Mod 2 laws are on in the engine default; `--legacy-mod-fx-laws`
         // restores the pre-D314 coefficients. The opt-in spelling `--mod-fx-laws` stays accepted.
@@ -1334,7 +1347,6 @@ impl FirmwareOptions {
         if has("--legacy-clean-drive") {
             o.fx.clean_drive = false;
         }
-        o.fx.spring_color |= has("--fx-spring-color");
         o.fx.mod1_clock |= has("--fx-mod1-clock");
         o.apply_fx_flip_args(args);
         o.apply_flip_args(args);
@@ -2223,9 +2235,7 @@ impl FirmwareOptions {
             (self.fx.delay_line, "fx-delay-line"),
             (self.fx.delay_analog_fw, "fx-delay-analog"),
             (self.fx.to_rotary_no_drive, "fx-to-rotary-bypass"),
-            (self.fx.spring_color, "fx-spring-color"),
             (self.fx.eq_unit_calls, "eq-unit-calls"),
-            (self.fx.eq_word_laws, "eq-word-laws"),
             (self.fx.mod1_clock, "fx-mod1-clock"),
         ] {
             if on {

@@ -13,22 +13,23 @@ const ORGAN: u8 = 0b11;
 const SETTLE_FRAMES: usize = 48_000;
 
 /// The changes to the default `FirmwareFx` this harness can apply: the off-by-default switches of
-/// `docs/research/fx-same-input.md` s4 by field name, and `no_clean_drive` (the `tanh` drive of
-/// before D1208) and `no_delay_fb_filter` (before D1152) to take a default away.
+/// `docs/research/fx-same-input.md` s4 by field name, and `no_<field>` to take a default away
+/// (`no_clean_drive`: the `tanh` drive of before D1208; `no_delay_fb_filter`: before D1152; the
+/// others: before D<PR>).
 pub const FX_SWITCHES: [&str; 13] = [
     "mod1_unit_calls",
     "compressor_first",
-    "pump_clock_law",
+    "no_pump_clock_law",
     "compressor_response",
     "chorus_ext40",
     "no_delay_fb_filter",
     "delay_line",
-    "delay_ping_pong",
-    "delay_swing",
+    "no_delay_ping_pong",
+    "no_delay_swing",
     "to_rotary_no_drive",
     "no_clean_drive",
-    "eq_comp_rate",
-    "mod1_rate_morph",
+    "no_eq_comp_rate",
+    "no_mod1_rate_morph",
 ];
 
 /// The default ports with the changes of the comma separated `names` applied.
@@ -38,7 +39,10 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
         let flag = match name {
             "mod1_unit_calls" => &mut fx.mod1_unit_calls,
             "compressor_first" => &mut fx.compressor_first,
-            "pump_clock_law" => &mut fx.pump_clock_law,
+            "no_pump_clock_law" => {
+                fx.pump_clock_law = false;
+                continue;
+            }
             "compressor_response" => &mut fx.compressor_response,
             "chorus_ext40" => &mut fx.chorus_ext40,
             "no_delay_fb_filter" => {
@@ -46,15 +50,27 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
                 continue;
             }
             "delay_line" => &mut fx.delay_line,
-            "delay_ping_pong" => &mut fx.delay_ping_pong,
-            "delay_swing" => &mut fx.delay_swing,
+            "no_delay_ping_pong" => {
+                fx.delay_ping_pong = false;
+                continue;
+            }
+            "no_delay_swing" => {
+                fx.delay_swing = false;
+                continue;
+            }
             "to_rotary_no_drive" => &mut fx.to_rotary_no_drive,
             "no_clean_drive" => {
                 fx.clean_drive = false;
                 continue;
             }
-            "eq_comp_rate" => &mut fx.eq_comp_rate,
-            "mod1_rate_morph" => &mut fx.mod1_rate_morph,
+            "no_eq_comp_rate" => {
+                fx.eq_comp_rate = false;
+                continue;
+            }
+            "no_mod1_rate_morph" => {
+                fx.mod1_rate_morph = false;
+                continue;
+            }
             _ => return Err(format!("unknown FX switch {name:?}")),
         };
         *flag = true;
