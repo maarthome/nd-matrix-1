@@ -444,13 +444,17 @@ fn to_rotary_bypass_is_off_by_default_and_reaches_every_fx_chain() {
 }
 
 #[test]
-fn clean_drive_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.clean_drive);
-    let o = FirmwareOptions::from_args(&args(&["--fx-clean-drive"])).unwrap();
-    assert!(o.fx.clean_drive && o.summary().contains("fx-clean-drive"));
+fn clean_drive_is_on_by_default_and_the_legacy_flag_reaches_every_fx_chain() {
+    let d = FirmwareOptions::default();
+    assert!(d.fx.clean_drive && !d.summary().contains("clean-drive"));
+    let o = FirmwareOptions::from_args(&args(&["--legacy-clean-drive"])).unwrap();
+    assert!(!o.fx.clean_drive && o.summary().contains("legacy-clean-drive"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
-    o.apply_to(&mut e);
     assert!(e.fx_chains.iter().all(|c| c.firmware_fx.clean_drive));
+    o.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.clean_drive));
+    let p = FirmwareOptions::from_args(&args(&["--legacy-fx-ports"])).unwrap();
+    assert!(!p.fx.clean_drive && !p.summary().contains("legacy-clean-drive"));
 }
 
 #[test]
@@ -463,6 +467,29 @@ fn eq_comp_rate_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
     assert!(e.fx_chains.iter().all(|c| c.firmware_fx.eq_comp_rate));
     o.apply_to(&mut e);
     assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.eq_comp_rate));
+}
+
+#[test]
+fn eq_unit_calls_is_off_by_default_and_reaches_every_fx_chain() {
+    assert!(!FirmwareOptions::default().fx.eq_unit_calls);
+    let o = FirmwareOptions::from_args(&args(&["--eq-unit-calls"])).unwrap();
+    assert!(o.fx.eq_unit_calls && o.summary().contains("eq-unit-calls"));
+    let mut e = crate::engine::Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.eq_unit_calls));
+    // the synth chains are the ones that change: their unit gives 4 frames per call
+    let frames: Vec<usize> = e.fx_chains.iter().map(|c| c.mod1_unit_frames).collect();
+    assert_eq!(frames, [2, 2, 2, 2, 4, 4, 4]);
+}
+
+#[test]
+fn eq_word_laws_is_off_by_default_and_reaches_every_fx_chain() {
+    assert!(!FirmwareOptions::default().fx.eq_word_laws);
+    let o = FirmwareOptions::from_args(&args(&["--eq-word-laws"])).unwrap();
+    assert!(o.fx.eq_word_laws && o.summary().contains("eq-word-laws"));
+    let mut e = crate::engine::Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.eq_word_laws));
 }
 
 #[test]
@@ -486,4 +513,34 @@ fn delay_line_is_off_by_default_and_reaches_every_fx_chain() {
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
     o.apply_to(&mut e);
     assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_line));
+}
+
+#[test]
+fn spring_color_is_off_by_default_and_reaches_every_fx_chain() {
+    assert!(!FirmwareOptions::default().fx.spring_color);
+    let o = FirmwareOptions::from_args(&args(&["--fx-spring-color"])).unwrap();
+    assert!(o.fx.spring_color && o.summary().contains("fx-spring-color"));
+    let mut e = crate::engine::Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.spring_color));
+}
+
+#[test]
+fn delay_analog_is_off_by_default_and_reaches_every_fx_chain() {
+    assert!(!FirmwareOptions::default().fx.delay_analog_fw);
+    let o = FirmwareOptions::from_args(&args(&["--fx-delay-analog"])).unwrap();
+    assert!(o.fx.delay_analog_fw && o.summary().contains("fx-delay-analog"));
+    let mut e = crate::engine::Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_analog_fw));
+}
+
+#[test]
+fn mod1_clock_is_off_by_default_and_reaches_every_fx_chain() {
+    assert!(!FirmwareOptions::default().fx.mod1_clock);
+    let o = FirmwareOptions::from_args(&args(&["--fx-mod1-clock"])).unwrap();
+    assert!(o.fx.mod1_clock && o.summary().contains("fx-mod1-clock"));
+    let mut e = crate::engine::Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.mod1_clock));
 }

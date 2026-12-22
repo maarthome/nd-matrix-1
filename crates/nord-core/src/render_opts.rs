@@ -367,6 +367,10 @@ pub struct FirmwareOptions {
     /// `B3Wheels` drawbar weights (`organ/b3_key_taper.rs`; needs `NS4_WAVE_TABLES`).
     /// [`Self::from_args`] turns it on when that variable names a readable file (D1158).
     pub b3_key_weights: Option<bool>,
+    /// `--b3-percussion-weights on|off` (`None` = off): the firmware per-key weight of the
+    /// percussion partial on the `B3Wheels` path (`organ/b3_perc_weights.rs`; needs
+    /// `NS4_WAVE_TABLES`).
+    pub b3_percussion_weights: Option<bool>,
     /// `--vox-vibrato-program on|off` (`None` leaves the engine; on by default, D<PR>): a Vox layer takes its vibrato depth from the
     /// program's Vox vibrato type, not the B3 type (`engine/vox_vibrato.rs`, D1089).
     pub vox_vibrato_program: Option<bool>,
@@ -677,6 +681,7 @@ impl Default for FirmwareOptions {
             organ_key_click: None,
             b3_wheel_law: None,
             b3_key_weights: None,
+            b3_percussion_weights: None,
             vox_vibrato_program: Some(true),
             vox_key_queue: None,
             farfisa_processor: None,
@@ -840,6 +845,7 @@ impl FirmwareOptions {
             organ_key_click: None,
             b3_wheel_law: None,
             b3_key_weights: None,
+            b3_percussion_weights: None,
             vox_vibrato_program: Some(true),
             vox_key_queue: None,
             farfisa_processor: None,
@@ -997,6 +1003,14 @@ impl FirmwareOptions {
                     )
                 },
             );
+        }
+        if let Some(v) = value("--b3-percussion-weights") {
+            o.b3_percussion_weights = Some(parse_on_off("--b3-percussion-weights", v)?);
+            if o.b3_percussion_weights == Some(true) && !crate::organ::b3_perc_weights_status()? {
+                return Err(
+                    "--b3-percussion-weights on needs NS4_WAVE_TABLES (an OS update file)".into(),
+                );
+            }
         }
         if let Some(v) = value("--b3-wheel-law") {
             o.b3_wheel_law = Some(parse_on_off("--b3-wheel-law", v)?);
@@ -1301,6 +1315,8 @@ impl FirmwareOptions {
             o.fx.lp24 = false;
         }
         o.fx.mod1_unit_calls |= has("--mod1-unit-calls");
+        o.fx.eq_unit_calls |= has("--eq-unit-calls");
+        o.fx.eq_word_laws |= has("--eq-word-laws");
         o.fx.compressor_first |= has("--fx-compressor-first");
         // D380: the verified Mod 1 / Mod 2 laws are on in the engine default; `--legacy-mod-fx-laws`
         // restores the pre-D314 coefficients. The opt-in spelling `--mod-fx-laws` stays accepted.
@@ -1310,8 +1326,16 @@ impl FirmwareOptions {
         }
         o.fx.compressor_response |= has("--fx-compressor-response");
         o.fx.delay_line |= has("--fx-delay-line");
+        o.fx.delay_analog_fw |= has("--fx-delay-analog");
         o.fx.to_rotary_no_drive |= has("--fx-to-rotary-bypass");
+        // D1208: the firmware clean drive is the default; the opt-out restores the `tanh` drive.
+        // `--fx-clean-drive` stays accepted.
         o.fx.clean_drive |= has("--fx-clean-drive");
+        if has("--legacy-clean-drive") {
+            o.fx.clean_drive = false;
+        }
+        o.fx.spring_color |= has("--fx-spring-color");
+        o.fx.mod1_clock |= has("--fx-mod1-clock");
         o.apply_fx_flip_args(args);
         o.apply_flip_args(args);
         o.fx.chorus_ext40 |= has("--chorus-ext40");
@@ -1376,12 +1400,15 @@ impl FirmwareOptions {
         apply_firmware_options(engine, self.tone_source, self.filter_engine, false);
         for c in engine.fx_chains.iter_mut() {
             c.firmware_fx.merge_on(&self.fx);
+            c.apply_mod1_clock();
             // On in the engine default (D187): `--legacy-compressor-row` has to switch it off.
             c.firmware_fx.compressor_row = self.fx.compressor_row;
             // On in the engine default (D325): `--legacy-lp24` and `--legacy-fx-ports` switch it off.
             c.firmware_fx.lp24 = self.fx.lp24;
             // On in the engine default (D380): `--legacy-mod-fx-laws` has to switch it off.
             c.firmware_fx.mod_fx_laws = self.fx.mod_fx_laws;
+            // On in the engine default (D1208): `--legacy-clean-drive` has to switch it off.
+            c.firmware_fx.clean_drive = self.fx.clean_drive;
             // On in the engine default (D1152): `--legacy-delay-fb-filter` has to switch it off.
             crate::render_opts_fx_flips::write(&self.fx, &mut c.firmware_fx);
             // The parity ports are on in the engine default (D163, D173), so the opt-outs
@@ -1458,6 +1485,10 @@ impl FirmwareOptions {
         crate::render_opts_organ_click::apply_organ_key_click(engine, self.organ_key_click);
         crate::render_opts_organ_click::apply_b3_wheel_law(engine, self.b3_wheel_law);
         crate::render_opts_organ_click::apply_b3_key_weights(engine, self.b3_key_weights);
+        crate::render_opts_organ_click::apply_b3_percussion_weights(
+            engine,
+            self.b3_percussion_weights,
+        );
         crate::render_opts_organ_click::apply_vox_vibrato(engine, self.vox_vibrato_program);
         crate::render_opts_organ_click::apply_vox_key_queue(engine, self.vox_key_queue);
         apply_farfisa_processor(engine, self.farfisa_processor);
@@ -1596,8 +1627,8 @@ impl FirmwareOptions {
         let bass = self.b3_bass_processor == Some(true);
         // without an OS update file the stage is not built and nothing replaces the tail (D128)
         let b3 = self.b3_processor == Some(true);
-        // the status reads the update file: ask only when a stage is switched on (audio thread)
-        let stage = (bass || b3) && matches!(crate::organ::b3_bass_firmware_status(), Ok(true));
+        // a reserved engine answers from what it holds (audio thread, D1200)
+        let stage = (bass || b3) && engine.organ_a.b3_stage_image_available();
         apply_b3_tail(engine, Some(!stage && self.b3_tail.unwrap_or(true)));
         crate::render_opts_organ_click::apply_organ_key_click(
             engine,
@@ -1610,6 +1641,10 @@ impl FirmwareOptions {
         crate::render_opts_organ_click::apply_b3_key_weights(
             engine,
             Some(self.b3_key_weights.unwrap_or(false)),
+        );
+        crate::render_opts_organ_click::apply_b3_percussion_weights(
+            engine,
+            Some(self.b3_percussion_weights.unwrap_or(false)),
         );
         crate::render_opts_organ_click::apply_vox_vibrato(
             engine,
@@ -1797,9 +1832,9 @@ impl FirmwareOptions {
         engine.synth_a.octave_fw_limit = self.synth_octave_limit;
         engine.synth_b.octave_fw_limit = self.synth_octave_limit;
         engine.synth_c.octave_fw_limit = self.synth_octave_limit;
-        engine.synth_a.arp_range_law = self.synth_arp_range_law;
-        engine.synth_b.arp_range_law = self.synth_arp_range_law;
-        engine.synth_c.arp_range_law = self.synth_arp_range_law;
+        engine.synth_a.set_arp_range_law(self.synth_arp_range_law);
+        engine.synth_b.set_arp_range_law(self.synth_arp_range_law);
+        engine.synth_c.set_arp_range_law(self.synth_arp_range_law);
         engine.synth_a.knob_laws = self.synth_knob_laws;
         engine.synth_b.knob_laws = self.synth_knob_laws;
         engine.synth_c.knob_laws = self.synth_knob_laws;
@@ -1854,6 +1889,12 @@ impl FirmwareOptions {
         }
         if let Some(b) = self.b3_key_weights {
             parts.push(format!("b3-key-weights={}", if b { "on" } else { "off" }));
+        }
+        if let Some(b) = self.b3_percussion_weights {
+            parts.push(format!(
+                "b3-percussion-weights={}",
+                if b { "on" } else { "off" }
+            ));
         }
         if let Some(b) = self.b3_tail {
             parts.push(format!("b3-tail={}", if b { "on" } else { "off" }));
@@ -2167,13 +2208,25 @@ impl FirmwareOptions {
         {
             parts.push("legacy-mod-fx-laws".into());
         }
+        if !self.fx.clean_drive
+            && FirmwareFx::DEFAULT.clean_drive
+            && !parts
+                .iter()
+                .any(|p| p == "legacy-fx-ports" || p == "legacy-mod2")
+        {
+            parts.push("legacy-clean-drive".into());
+        }
         if self.fx.compressor_response {
             parts.push("fx-compressor-response".into());
         }
         for (on, name) in [
             (self.fx.delay_line, "fx-delay-line"),
+            (self.fx.delay_analog_fw, "fx-delay-analog"),
             (self.fx.to_rotary_no_drive, "fx-to-rotary-bypass"),
-            (self.fx.clean_drive, "fx-clean-drive"),
+            (self.fx.spring_color, "fx-spring-color"),
+            (self.fx.eq_unit_calls, "eq-unit-calls"),
+            (self.fx.eq_word_laws, "eq-word-laws"),
+            (self.fx.mod1_clock, "fx-mod1-clock"),
         ] {
             if on {
                 parts.push(name.into());

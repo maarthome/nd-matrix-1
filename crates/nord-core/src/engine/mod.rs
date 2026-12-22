@@ -3,7 +3,8 @@
 //! Spec: `docs/ARCHITECTURE.md`, `docs/specs/effects-and-routing.md`, `docs/specs/morph-and-zones.md`
 
 use crate::fx::{
-    AmpCabinet, DelayFilterMode, FxMorphSet, LayerFxChain, MasterBus, MasterClock, ReverbColor,
+    AmpCabinet, DelayFilterMode, DelayUnit, FxMorphSet, LayerFxChain, MasterBus, MasterClock,
+    ReverbColor,
 };
 use crate::midi::{cc, MidiEvent};
 use crate::morph::{
@@ -42,6 +43,7 @@ mod extern_menu;
 mod extern_out;
 mod foot_switch;
 mod fx_params;
+mod generate;
 mod handoff;
 mod host_requests;
 mod layer_init;
@@ -273,6 +275,12 @@ fn boxed_fx_chains(fs: f32) -> Box<[LayerFxChain]> {
             chain.mod1_unit_frames = if i >= 4 { 4 } else { 2 };
             // Chains 0 and 1 are the organ layers.
             chain.organ_unit = i < 2;
+            // chains follow `LayerId`: two organ, two piano, three synth
+            chain.delay_unit = match i {
+                0 | 1 => DelayUnit::Organ,
+                2 | 3 => DelayUnit::Piano,
+                _ => DelayUnit::Synth,
+            };
             chain
         })
         .collect()
@@ -359,19 +367,6 @@ impl Stage4Engine {
     pub fn render_frame(&mut self) -> [f32; 2] {
         let out = self.render_frame_multi();
         [out[0], out[1]]
-    }
-
-    /// Feeds the Master Clock tempo to the Synth layers and applies their KB Sync clock resets.
-    fn sync_synth_clock(&mut self) {
-        let bpm = self.master_clock.bpm;
-        let mut reset = false;
-        for synth in [&mut self.synth_a, &mut self.synth_b, &mut self.synth_c] {
-            synth.perf.master_bpm = bpm;
-            reset |= synth.take_clock_reset();
-        }
-        if reset {
-            self.master_clock.beat_phase = 0.0;
-        }
     }
 
     /// Per-block control work shared by `process_block` and `process_block_multi`.

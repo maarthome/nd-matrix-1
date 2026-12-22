@@ -177,6 +177,12 @@ impl B3BassStage {
         &self.machine
     }
 
+    /// The firmware machine, writable (oracle tests).
+    #[cfg(test)]
+    pub(super) fn machine_mut(&mut self) -> &mut Machine {
+        &mut self.machine
+    }
+
     /// Key-down of `note` at the transposed `key`.
     pub(super) fn note_on(&mut self, note: usize, key: i32) {
         if !(MIN_KEY..=MAX_KEY).contains(&key) || self.keys[note] >= 0 {
@@ -223,6 +229,18 @@ impl B3BassStage {
             }
             self.cooldown = RING_DOWN_CALLS;
         }
+    }
+
+    /// Releases every key and drops the pending output (a stage handed to another layer). The
+    /// filter memory of the machine stays, as it does when the option is switched off and on.
+    pub(super) fn release_all(&mut self) {
+        for note in 0..self.keys.len() {
+            self.note_off(note);
+        }
+        self.cooldown = 0;
+        self.pending = 0;
+        self.hist = [0.0; 4];
+        self.pos = 0.0;
     }
 
     /// `true` while a key is held or the machine still rings down.
@@ -280,7 +298,13 @@ impl OrganLayer {
     /// is not built: `b3_bass_processor` stays as requested, [`Self::b3_bass_firmware_loaded`] is
     /// `false`, the tail is left alone and the layer plays the stage-off model (D22).
     pub fn set_b3_bass_processor(&mut self, on: bool) {
-        let image = if on && self.b3_bass.is_none() {
+        if on && self.b3_bass.is_none() {
+            self.b3_bass = self.parts.b3_bass.take();
+            if let Some(stage) = self.b3_bass.as_mut() {
+                stage.set_fast(!self.b3_bass_exact);
+            }
+        }
+        let image = if on && self.b3_bass.is_none() && self.parts.may_load() {
             from_env().ok().flatten()
         } else {
             None

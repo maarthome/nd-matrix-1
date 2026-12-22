@@ -59,6 +59,8 @@ cargo test -p nord-core --lib -- b3_
 
 ## Follow-ups
 
+> **Superseded path (2026-12-22):** these tables come from record 0's drawbar items, which a real B3 Bass note-on does not call ([organ-keydown-gain](organ-keydown-gain.md) s6). The real items and their level source are in s7 there. Items 1 to 3 describe the old path, so the recapture comes first.
+
 1. Voice records per drawbar group (which slots each group takes).
 2. Key-up `G` resync: the idle rebuild left `G` 19 % above the replay (0.0107 against 0.0090, about 0.01 dB, [organ-farfisa-bass](organ-farfisa-bass.md) s12); law not decoded.
 3. Voice record jitter; line levels do not depend on it (s14).

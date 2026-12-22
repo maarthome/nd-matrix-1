@@ -7,7 +7,8 @@
 //! the ARM sends is `d7 * value * 2^-19`, with `d7` the drawbar curve value (127 at 8). Without
 //! this option the engine interpolates the 24 captured keys of four footages and scales the 4'
 //! column for the other five ([`super::b3_keys`]). The table is read at setup time from the
-//! user's own OS update file (D128); nothing of it is stored here. Percussion is not covered.
+//! user's own OS update file (D128); nothing of it is stored here. Percussion has its own table
+//! (`b3_perc_weights.rs`).
 
 use super::OrganLayer;
 use crate::dsp_image::{self, cache::ImageCache};
@@ -92,7 +93,7 @@ impl B3KeyTaper {
 static CACHE: ImageCache<B3KeyTaper> = ImageCache::new();
 
 /// The taper of the file `NS4_WAVE_TABLES` names; `Ok(None)` when it is unset.
-fn from_env() -> Result<Option<Arc<B3KeyTaper>>, String> {
+pub(super) fn from_env() -> Result<Option<Arc<B3KeyTaper>>, String> {
     CACHE.get(
         std::env::var(WAVE_TABLES_ENV).ok().as_deref(),
         B3KeyTaper::from_file,
@@ -117,7 +118,7 @@ impl OrganLayer {
     /// Without an OS update file the layer keeps its default weights (D22). Setup-time call
     /// (reads the file).
     pub fn set_b3_key_weights(&mut self, on: bool) {
-        let taper = if on { from_env().ok().flatten() } else { None };
+        let taper = if on { self.parts.taper() } else { None };
         self.b3_weights.set_taper(taper);
     }
 
