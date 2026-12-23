@@ -94,17 +94,8 @@ impl FirmwareWorld {
             parts.push(b);
         }
         let edit_env = std::env::var("NS4_LLE_FX_EDIT").ok();
-        if let Some(e) = &edit_env {
-            // a run with effect edits is another run than one without
-            parts.push(b"fx edit");
-            parts.push(e.as_bytes());
-        }
         let units_env = std::env::var("NS4_LLE_FX_EDIT_UNITS").ok();
-        if let Some(u) = &units_env {
-            // edits limited to some units install other stages than edits to every unit
-            parts.push(b"fx edit units");
-            parts.push(u.as_bytes());
-        }
+        parts.extend(edit_parts(edit_env.as_deref(), units_env.as_deref()));
         if sy_layers {
             // a pin made with SY layer B/C routing is not comparable with one made without it
             parts.push(b"sy layers");
@@ -133,6 +124,20 @@ impl FirmwareWorld {
         }
         fingerprint(parts)
     }
+}
+
+/// Fingerprint parts of `NS4_LLE_FX_EDIT` and `NS4_LLE_FX_EDIT_UNITS`: a run with effect edits is
+/// another run than one without, and edits limited to some units install other stages than edits
+/// to every unit.
+fn edit_parts<'a>(edit: Option<&'a str>, units: Option<&'a str>) -> Vec<&'a [u8]> {
+    let mut parts: Vec<&[u8]> = vec![];
+    if let Some(e) = edit {
+        parts.extend([&b"fx edit"[..], e.as_bytes()]);
+    }
+    if let Some(u) = units {
+        parts.extend([&b"fx edit units"[..], u.as_bytes()]);
+    }
+    parts
 }
 
 #[cfg(test)]

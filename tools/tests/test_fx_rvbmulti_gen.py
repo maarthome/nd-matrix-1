@@ -2,6 +2,7 @@
 the generated fx_model_rvbmulti."""
 
 import ast
+from pathlib import Path
 
 import fx_leslie_gen as lg
 import fx_model_rvbmulti as model
@@ -35,6 +36,13 @@ def test_if_not_sz_becomes_a_not_zero_condition_and_the_call_becomes_the_core():
     src = "\n".join(gen.gen({k: (n, t) for k, (n, t) in lst.items()}))
     assert "def core(m: Machine)" in src and "def wrapper(m: Machine)" in src
     assert "from fx_rvbmulti_ops import *" in src
+
+
+def test_the_committed_words_file_is_what_the_generator_writes():
+    committed = Path(__file__).parents[2] / "crates/nord-core/src/fx/fw_rvbm_words.rs"
+    text = rgen.words_file()
+    assert "derived from type 7" in text
+    assert text == committed.read_text(encoding="utf-8")
 
 
 def test_ibtgl_flips_one_bit_per_element():

@@ -67,6 +67,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-glide-law") {
         o.synth_glide_law = true;
     }
+    if has("--synth-mono-return-law") {
+        o.synth_mono_return_law = true;
+    }
     if has("--synth-stage-unison") {
         o.synth_stage_unison = true;
     }
@@ -423,6 +426,15 @@ mod tests {
         assert!(!o.synth_filter_drive);
         apply_legacy_flags(&mut o, &["--synth-filter-drive".to_string()]);
         assert!(o.synth_filter_drive);
+    }
+
+    #[test]
+    fn the_mono_return_law_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_mono_return_law);
+        apply_legacy_flags(&mut o, &["--synth-mono-return-law".to_string()]);
+        assert!(o.synth_mono_return_law);
     }
 
     #[test]
