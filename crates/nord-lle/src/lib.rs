@@ -56,6 +56,7 @@ pub mod sample_bind;
 pub mod sample_bind_at;
 pub mod sample_pcm;
 pub mod sample_sty;
+pub mod scheduled;
 pub mod smp_refill;
 pub mod sound_bind;
 pub mod strip_tx;
