@@ -6,7 +6,7 @@ Question: how far is the response of the ported Mod 2 stages from the firmware's
 
 ## 1. Cause
 
-The chain runs at 48 kHz (D329). The Mod 2 stages rescale their delays and LFO increments to that rate, but not the filter, all-pass and smoothing words, which are meant for `F` = 43,402.34 Hz. Their corners therefore sit 48,000 / `F` = 1.106 times high.
+The chain runs at 48 kHz (D329). The Mod 2 stages rescale their delays and LFO increments to that rate, but not the filter, all-pass and smoothing words, which are meant for `F` = 43,402.34 Hz. Their corners therefore sit 48,000 / `F` = 1.106 times high. `SPIN` also keeps its delay words unscaled (its delay list in `FwLawStage` is empty), so its taps are 1.106 times short.
 
 ## 2. Switch
 

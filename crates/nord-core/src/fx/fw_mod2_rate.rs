@@ -3,7 +3,7 @@
 //!
 //! Without the switch a stage runs at the chain rate and only its delays and LFO increments are
 //! rescaled; the filters, all-passes and smoothing words stay, so at 48 kHz their corners sit
-//! 1.106 times high. With it every word runs as the firmware holds it, at `F` = 43,402.34 Hz, and
+//! 1.106 times high (`SPIN` keeps its delay words unscaled too). With it every word runs as the firmware holds it, at `F` = 43,402.34 Hz, and
 //! the whole layer signal goes through [`super::RateMatch`] (36 frames, about 0.8 ms, as the amp).
 //!
 //! VERIFIED: at `F` the stages equal the SHARC routines word for word (their golden tests);
