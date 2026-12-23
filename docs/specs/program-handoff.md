@@ -35,7 +35,8 @@ AudioHandle::send_command(cmd)
 |---|---|
 | Built at reservation, when an OS update file is named | per organ layer: B3 wheel law, key taper and percussion weight tables; Farfisa, B3 Bass and B3 processor stages (`organ/firmware_parts.rs`) |
 | No file named | nothing is built; the switch records the option and the layer plays the non-firmware model (D22) |
-| Layer replaced (Layer Init, paste, swap, undo, `apply_state`) | the parts stay with the engine (`swap_engine_owned`); an installed stage moves to the new layer's parts with its keys released, and is installed at once if the new layer has the option on. Snapshots and clipboards copy no parts |
+| Layer replaced (Layer Init, paste, swap, undo, `apply_state`) | the parts stay with the engine (`swap_engine_owned`); an installed stage moves to the new layer's parts with its keys released, and is installed at once if the new layer has the option on (an unreserved layer moves the stage only then). Snapshots and clipboards copy no parts |
+| Organ run options on Layer Init | the fresh organ layer takes them from the old one (`OrganLayer::keep_run_switches`, `organ/run_switches.rs`) before the parts are handed over, so the options and their stages stay on. The standalone sends `SetFirmwareOptions` only at start-up and on a new audio stream, so nothing else would restore them |
 | Reused stage | keeps the machine's filter memory, as switching the option off and on does (ASSUMED inaudible after a key release; not measured) |
 | Unreserved engine (offline tools, tests) | loads at the switch, as before |
 
