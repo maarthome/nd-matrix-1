@@ -29,6 +29,7 @@ pub mod category;
 mod default_grand;
 pub mod downstream;
 pub mod ext40;
+mod fw_laws;
 pub mod label;
 pub mod level_q23;
 pub mod npno_level;
@@ -192,9 +193,10 @@ impl NpnoSound {
         note: u8,
         velocity: u8,
         touch: touch_curve::TouchCurve,
+        dyn_comp: u8,
     ) -> Option<f32> {
         let model = self.firmware_level.as_ref()?;
-        let level = model.main_voice_q23_touch(note, velocity.clamp(1, 127), touch)?;
+        let level = model.main_voice_q23_dyn(note, velocity.clamp(1, 127), touch, dyn_comp)?;
         Some((level as f32 / 8_388_608.0).min(1.0))
     }
 
@@ -829,6 +831,13 @@ pub struct PianoLayer {
     /// (`docs/research/lle-layer-gain-slopes.md` s5, `tools/lle_layer_intervene.py`, D450).
     /// Default `false`.
     pub firmware_dyn_comp: bool,
+    /// Dyn Comp as the ARM computes it (`velocity_curve::DYN_COMP_PAIRS`): it moves the level of
+    /// `.npno` sounds of library version 6 except harpsichords, and replaces the engine's power law
+    /// and output compressor for every sound with a level model. Default `false` (D22, D1281).
+    pub firmware_dyn_comp_law: bool,
+    /// Soft Release from the sound's own data: key-up level table and release codes, nothing on
+    /// sounds without them (`piano/fw_laws.rs`). Default `false` (D22, D1281).
+    pub firmware_soft_release: bool,
     /// Key-up sample (note-off stroke) with the firmware level ratio and decay on the engine
     /// envelope path (`piano/slew_voice.rs::key_up_decay_tau_s`, `docs/research/piano-release-voice.md`):
     /// amplitude `F15` (1.0, 0.922 at velocity 127) in the units of the note amplitude `level`,
@@ -960,6 +969,8 @@ impl PianoLayer {
             firmware_touch: true,
             firmware_slew: false,
             firmware_dyn_comp: false,
+            firmware_dyn_comp_law: false,
+            firmware_soft_release: false,
             firmware_key_up: false,
             firmware_stream_edges: false,
             firmware_unison: false,
@@ -1115,9 +1126,10 @@ impl PianoLayer {
 
         let touch = self.touch_curve();
         let firmware_gain = if self.firmware_velocity_level {
-            self.sound
-                .as_ref()
-                .and_then(|snd| snd.firmware_velocity_gain(effective_note, velocity, touch))
+            self.sound.as_ref().and_then(|snd| {
+                let dyn_comp = self.level_dyn_comp();
+                snd.firmware_velocity_gain(effective_note, velocity, touch, dyn_comp)
+            })
         } else {
             None
         };
@@ -1176,7 +1188,9 @@ impl PianoLayer {
             .then(|| {
                 let snd = self.sound.as_ref()?;
                 let model = snd.firmware_level.as_ref()?;
-                let (record, q23) = model.key_up(effective_note, velocity, self.touch_curve())?;
+                let soft = self.soft_key_up();
+                let (record, q23) =
+                    model.key_up(effective_note, velocity, self.touch_curve(), soft)?;
                 snd.strokes.get(usize::from(record))?;
                 Some((usize::from(record), q23 as f32 / extra_voice::Q23_ONE))
             })
@@ -1196,11 +1210,13 @@ impl PianoLayer {
         let pitch_ratio = 2.0f32.powf(semitones / 12.0);
         let step = (pitch_ratio as f64) * ((st_sr as f64) / (self.sample_rate as f64));
         let slot = self.allocate_voice_slot(None);
-        let rel_scale = if self.effective_soft_release() {
-            0.45
-        } else {
-            0.30
-        };
+        let rel_scale = self
+            .soft_release_key_up_scale(effective_note, velocity)
+            .unwrap_or(if self.effective_soft_release() {
+                0.45
+            } else {
+                fw_laws::KEY_UP_SCALE
+            });
         // Firmware slew voice released (a pedal-down note plays the legacy voice): the key-up record carries its own gain and decay (`F15`, `F17` of
         // the ARM note-off list, `docs/research/smp-slew.md` s6), not the engine constants.
         let slewed = self.firmware_slew
@@ -1566,6 +1582,8 @@ impl PianoLayer {
         let mut dec_hard: Option<f32> = None;
         let mut dec_sustain: Option<f32> = None;
         let mut dec_loop: Option<(f32, f32)> = None;
+        let soft_law =
+            self.firmware_soft_release && self.effective_soft_release() && !self.damper_half;
         for v in &mut self.voices {
             if !v.active {
                 continue;
@@ -1684,9 +1702,19 @@ impl PianoLayer {
                 v.env *= *dec_release_sample.get_or_insert_with(|| (-inv_fs / key_up_tau).exp());
             } else if v.releasing {
                 if v.soft_release {
-                    v.env *= *dec_soft.get_or_insert_with(|| (-inv_fs / 0.180).exp());
+                    // Under `firmware_soft_release` the sound's own codes set the time; a half
+                    // pedal release keeps the engine's.
+                    let own = v.stroke_idx.filter(|_| soft_law).and_then(|i| {
+                        let model = self.sound.as_ref()?.firmware_level.as_ref()?;
+                        model.soft_release_tau_s(i, v.note, fw_laws::RELEASE_TAU_S)
+                    });
+                    v.env *= match own {
+                        Some(tau) => (-inv_fs / tau).exp(),
+                        None => *dec_soft.get_or_insert_with(|| (-inv_fs / 0.180).exp()),
+                    };
                 } else {
-                    v.env *= *dec_hard.get_or_insert_with(|| (-inv_fs / 0.080).exp());
+                    v.env *=
+                        *dec_hard.get_or_insert_with(|| (-inv_fs / fw_laws::RELEASE_TAU_S).exp());
                 }
             } else if v.stroke_idx.is_none() {
                 v.env *= *dec_sustain.get_or_insert_with(|| (-inv_fs / 1.8).exp());

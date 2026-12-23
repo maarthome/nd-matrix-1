@@ -29,6 +29,14 @@ EDIT_DYN_COMP = 0x15E
 STORED_FIELD = (0x9103DAB0, 0xC055B154)
 
 
+def dispatch_value(value: int) -> int:
+    """The word the edit dispatcher takes for an integer setting: Q16.16 (D1281).
+
+    VERIFIED (ARM, `0xC00CC4F0`): it rounds `(v + 0x8000) >> 16`, so a raw 0..=3 reads as 0.
+    """
+    return value << 16
+
+
 def differences(a: list[tuple], b: list[tuple]) -> tuple[Counter, Counter]:
     """Messages only in `a` and only in `b`, order ignored."""
     return Counter(a) - Counter(b), Counter(b) - Counter(a)
@@ -89,7 +97,9 @@ def live(ns: argparse.Namespace) -> None:  # pragma: no cover - drives the firmw
 
     def edit(value):
         ast.restore(emu, base)
-        during, later, error = ec.apply_value(emu, store.address, EDIT_DYN_COMP, value, window=1000)
+        during, later, error = ec.apply_value(
+            emu, store.address, EDIT_DYN_COMP, dispatch_value(value), window=1000
+        )
         if error:
             raise RuntimeError(f"edit {value}: {error}")
         return keys(during + later + [m for _, m in rig.tick(300)])

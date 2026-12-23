@@ -7,8 +7,8 @@
 //!
 //! Type and size come from the `.npno` header (`category.rs`, `label.rs`). A sound without them
 //! (synthetic, SFZ) is not gated. The stored program settings are never changed, only what sounds.
-//! Not gated: Dyn Comp (needs the library version) and the Electric "damped" Soft Release (the
-//! manual gives no time).
+//! Not gated here: Dyn Comp and Soft Release by the sound's own data, which are the opt-ins of
+//! `fw_laws.rs` (D1281).
 
 use super::label::PianoSize;
 use super::{PianoCategory, PianoLayer};
@@ -32,7 +32,15 @@ impl PianoLayer {
 
     /// `soft_release` as it sounds on the loaded piano.
     pub(super) fn effective_soft_release(&self) -> bool {
-        self.soft_release && self.gating_facts().0 != Some(PianoCategory::Clav)
+        // Under `firmware_soft_release` a sound without the data, or with a shaped release, keeps
+        // its normal release time (`fw_laws.rs`).
+        let data_allows = !self.firmware_soft_release
+            || self
+                .sound
+                .as_ref()
+                .and_then(|s| s.firmware_level.as_ref())
+                .is_none_or(|m| m.has_soft_release() && !m.release_is_shaped());
+        self.soft_release && self.gating_facts().0 != Some(PianoCategory::Clav) && data_allows
     }
 }
 

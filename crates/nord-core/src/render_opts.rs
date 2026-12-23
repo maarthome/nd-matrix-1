@@ -428,6 +428,12 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-dyn-comp`: `PianoLayer::firmware_dyn_comp` (opt-in, D450; not part of
     /// `--firmware-all`, the evidence is the LLE only).
     pub piano_dyn_comp: bool,
+    /// `--firmware-piano-dyn-comp-law`: `PianoLayer::firmware_dyn_comp_law`, Dyn Comp as the ARM
+    /// computes it (opt-in, D1281; not part of `--firmware-all`).
+    pub piano_dyn_comp_law: bool,
+    /// `--firmware-piano-soft-release`: `PianoLayer::firmware_soft_release`, Soft Release from the
+    /// sound's own data (opt-in, D1281; not part of `--firmware-all`).
+    pub piano_soft_release: bool,
     /// `Stage4Engine::firmware_program_transpose` (default on, owner OK 2026-12-22, OQ64;
     /// `--legacy-program-transpose` opts out;
     /// not part of `--firmware-all`).
@@ -718,6 +724,8 @@ impl Default for FirmwareOptions {
             piano_touch: true,
             piano_slew: false,
             piano_dyn_comp: false,
+            piano_dyn_comp_law: false,
+            piano_soft_release: false,
             program_transpose: true,
             master_stage: false,
             master_compressor: false,
@@ -886,6 +894,8 @@ impl FirmwareOptions {
             piano_touch: true,
             piano_slew: false,
             piano_dyn_comp: false,
+            piano_dyn_comp_law: false,
+            piano_soft_release: false,
             program_transpose: true,
             master_stage: false,
             master_compressor: false,
@@ -1137,6 +1147,8 @@ impl FirmwareOptions {
             o.program_transpose = false;
         }
         o.piano_dyn_comp |= has("--firmware-piano-dyn-comp");
+        o.piano_dyn_comp_law |= has("--firmware-piano-dyn-comp-law");
+        o.piano_soft_release |= has("--firmware-piano-soft-release");
         o.master_stage |= has("--firmware-master-stage");
         o.master_compressor |= has("--firmware-master-compressor");
         o.piano_key_up |= has("--piano-keyup-fw");
@@ -1491,6 +1503,11 @@ impl FirmwareOptions {
         engine.piano_b.firmware_slew = self.piano_slew;
         engine.piano_a.firmware_dyn_comp = self.piano_dyn_comp;
         engine.piano_b.firmware_dyn_comp = self.piano_dyn_comp;
+        crate::render_opts_piano_laws::apply_piano_laws(
+            engine,
+            self.piano_dyn_comp_law,
+            self.piano_soft_release,
+        );
         engine.master_bus.firmware_output = self.master_stage;
         engine
             .master_bus
@@ -1642,6 +1659,11 @@ impl FirmwareOptions {
         engine.piano_b.firmware_slew = self.piano_slew;
         engine.piano_a.firmware_dyn_comp = self.piano_dyn_comp;
         engine.piano_b.firmware_dyn_comp = self.piano_dyn_comp;
+        crate::render_opts_piano_laws::apply_piano_laws(
+            engine,
+            self.piano_dyn_comp_law,
+            self.piano_soft_release,
+        );
         engine.master_bus.firmware_output = self.master_stage;
         engine
             .master_bus
@@ -2078,6 +2100,12 @@ impl FirmwareOptions {
         }
         if self.piano_dyn_comp {
             parts.push("piano-dyn-comp".into());
+        }
+        if self.piano_dyn_comp_law {
+            parts.push("piano-dyn-comp-law".into());
+        }
+        if self.piano_soft_release {
+            parts.push("piano-soft-release".into());
         }
         if self.master_stage {
             parts.push("master-stage".into());
