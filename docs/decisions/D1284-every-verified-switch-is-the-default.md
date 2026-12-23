@@ -30,7 +30,7 @@
 | Ping-pong on an Analog delay | where the drive sits in the crossed loop is `ASSUMED` (opt-in `--fx-delay-ping-pong`) |
 | `--chorus-ext40` | does not fit real time: 19.50 CPU-s for 120 s of one layer against 3.36 for the f32 port (measured for D1152), about 0.43 ms of a 128-frame block per CHOR layer, so seven need about 3.0 ms of a 2.67 ms deadline (PRD budget 0.8 ms). The outputs differ by a -81 dB residual |
 | `--fx-delay-fb-rate` (D1219), `--fx-mod-call-rate` (D1215) | landed while this was measured; their guard numbers come in a separate pull request |
-| `--fx-delay-fb-chorus` (D1223), `--fx-delay-fb-space` (D1227), `--synth-arp-accent-law` (D1228), and `--fx-delay-fb-vibe`, `--fx-delay-fb-flam`, `--fx-delay-fb-ens`, `--fx-reverb-sharc-bounds`, `--fx-reverb-ring-words` (flip approved by the owner, for a later batch), `--synth-filter-drive`, `--fx-synth-cab`, `--synth-glide-law`, `--synth-lfo-unipolar`, `--piano-stream-edges` | landed while this was prepared; not measured here |
+| `--fx-delay-fb-chorus` (D1223), `--fx-delay-fb-space` (D1227), `--synth-arp-accent-law` (D1228), and `--fx-delay-fb-vibe`, `--fx-delay-fb-flam`, `--fx-delay-fb-ens`, `--fx-reverb-sharc-bounds`, `--fx-reverb-ring-words` (flip approved by the owner, for a later batch), `--synth-filter-drive`, `--synth-mono-return-law`, `--fx-synth-cab`, `--synth-glide-law`, `--synth-lfo-unipolar`, `--piano-stream-edges` | landed while this was prepared; not measured here |
 | `--fx-delay-line` (D1173) | engine sample scale as the FX bus scale, and the call shape for synth units, `ASSUMED` |
 | FM Unison | placeholder voice |
 | Piano chain, slew, ring | rejected by ear (owner) |

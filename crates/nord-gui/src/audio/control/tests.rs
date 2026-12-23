@@ -2,11 +2,12 @@
 //! `Stage4Engine` playing the audio thread.
 
 use super::*;
-use crate::audio::{CopyItem, ProgramEdit};
+use crate::audio::{CopyItem, ProgramEdit, SettingsEdit};
 use crossbeam_channel::unbounded;
 use nord_core::engine::LayerInitTarget;
 use nord_core::morph::{LayerId, MorphSource};
 use nord_core::render_opts::FirmwareOptions;
+use nord_panel::menus::Value;
 
 /// A control thread plus a live engine that applies what the queue delivers.
 struct Rig {
@@ -94,6 +95,27 @@ fn organ_layer_init_keeps_the_firmware_switches_on_the_live_engine() {
         assert!(o.b3_processor_on(), "B3 stage");
         assert!(o.percussion_fw_gain_on(), "percussion gain");
     }
+}
+
+/// The Global menu values live on the layers and the options are sent once, so Layer Init has to
+/// keep both on the live engine.
+#[test]
+fn layer_init_keeps_global_fine_tune_and_the_synth_and_piano_switches_on_the_live_engine() {
+    let mut r = Rig::new();
+    r.send(AudioCommand::SetFirmwareOptions(FirmwareOptions::default()));
+    r.edit(ProgramEdit::Settings(SettingsEdit {
+        id: "system.3.fine_tune",
+        value: Value::Float(-30.0),
+    }));
+    assert!(r.live.synth_a.fw_ladder_rate && r.live.piano_a.firmware_touch);
+    r.edit(ProgramEdit::LayerInit(LayerInitTarget::All));
+    assert!(r.delivered.contains(&"swap"));
+    let live = &r.live;
+    assert_eq!(live.organ_a.globals.master_tune_cents, -30.0, "organ tune");
+    assert_eq!(live.piano_a.master_tune_cents, -30.0, "piano tune");
+    assert_eq!(live.synth_a.master_tune_cents, -30.0, "synth tune");
+    assert!(live.synth_a.fw_ladder_rate, "ladder rate, on by default");
+    assert!(live.synth_a.fw_osc_pre_filter, "pre-filter, on by default");
 }
 
 #[test]
@@ -340,7 +362,7 @@ fn link_records_before_attach_then_replays_in_order() {
         value: 64,
     });
     assert_eq!(rx.len(), 1, "the control op is deferred, not forwarded");
-    assert_eq!(link.attach(48_000.0, tx.clone()), None);
+    assert_eq!(link.attach(48_000.0, tx.clone(), &rx), None);
     assert!(link.is_active());
     let kinds: Vec<_> = rx.try_iter().collect();
     assert_eq!(kinds.len(), 2, "plain command plus the replayed swap");

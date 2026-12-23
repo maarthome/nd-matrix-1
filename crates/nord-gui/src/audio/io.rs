@@ -195,7 +195,7 @@ fn refresh_audio_output(
         // A rebuilt engine gets the switches directly, before its stream starts.
         if let Some(opts) = control
             .as_ref()
-            .and_then(|link| link.attach(sample_rate, to_audio.clone()))
+            .and_then(|link| link.attach(sample_rate, to_audio.clone(), rx))
         {
             opts.apply_exact(&mut engine);
         }
