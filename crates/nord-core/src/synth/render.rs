@@ -1002,7 +1002,10 @@ impl SynthLayer {
                 false => (1.0, env_gain),
             };
             let driven = |x| match drive {
-                true => super::fw_voice_drive::fw_voice_drive(x * drive_in, self.filter_drive),
+                true => {
+                    let model = self.filter_model;
+                    super::fw_voice_drive::fw_voice_drive(x * drive_in, self.filter_drive, model)
+                }
                 false => x,
             };
             let filtered_l = driven(filtered_l);

@@ -44,7 +44,14 @@ The settled rate tables (D237, VERIFIED) follow the LLE within 1.5 dB; the defau
 | Drive 0 | -67 / -67 / -66 |
 | filter off | -66 / -66 / -66 |
 
-The 2nd harmonic is made by the Drive stage behind the filter. The native `--synth-filter-drive` port ([synth-filter-drive](synth-filter-drive.md)) does not make it (-53 to -65 dB). Its curve applied offline to the native pre-drive signal reaches -39 dB at best over input peaks 0.1 to 2, and the LLE output also has a DC offset and unequal peaks, so the port misses something of the chip's stage, not only an input scale. The input scale into the table is tagged ASSUMED there.
+The 2nd harmonic is made by the Drive stage behind the filter. The first native port used the Ladder24 words and table on every filter type, and made no 2nd harmonic here (-53 to -68 dB). LP and the other non-ladder types have their own words and a strongly asymmetric table ([synth-filter-drive](synth-filter-drive.md)). With those (opt-in `--synth-filter-drive`), key 56, `h2 - h1` at 20 / 50 / 100 ms:
+
+| Source | h2 - h1 | DC over the first 200 ms |
+|---|---|---|
+| LLE | -35 / -29 / -29 | -0.0008 |
+| native with the switch | -34 / -36 / -39 | -0.0004 |
+
+It matches at the attack. It falls faster after 50 ms, together with the filter envelope below.
 
 ## 3. Not settled
 
@@ -54,4 +61,4 @@ The 2nd harmonic is made by the Drive stage behind the filter. The native `--syn
 ## Implications
 
 - The LLE is a usable target for this sound; the envelope and drive work does not need the keyboard.
-- Next: tap the sample into and out of the Drive stage in the LLE and port what the chip does, opt-in.
+- Next: the filter envelope under the firmware rate laws.

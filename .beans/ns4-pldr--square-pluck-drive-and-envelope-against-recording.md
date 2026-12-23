@@ -17,11 +17,11 @@ The native synth envelope and filter shape match the firmware.
 ## Acceptance Criteria
 - [x] Recording, LLE and native compared on the same program.
 - [x] Causes separated: envelope rate tables and the Filter Drive stage.
-- [ ] Drive stage ported so the 2nd harmonic matches the LLE.
+- [x] Drive stage ported per filter type; the 2nd harmonic matches the LLE at the attack on LP24 (opt-in).
 - [ ] Arpeggiated SUB step and sample pad brightness measured.
 
 ## Out of Scope
 Default flips; the settled rate tables flip (PR 1314).
 
 ## Summary of Changes
-Research note with numbers only.
+Research note with numbers only. `fw_voice_drive` takes the filter type: non-ladder words and table, Drive 0 bypass.
