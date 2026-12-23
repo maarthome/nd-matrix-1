@@ -101,7 +101,7 @@ Add `--native-flag=--firmware-piano-extra-mute` (and so on) for the other column
 ## Implications
 
 - The part of the native-against-LLE level spread that follows the sound has two causes, both readable in the firmware. The rest is one constant.
-- Making either switch the default is the owner's call (D22). The extra mute lowers most piano programs by about 6 dB in the attack, which also moves the piano against the other engines.
+- Making either switch the default is the owner's call (D22, [D1403](../decisions/D1403-muted-extra-voice-and-harpsichord-x-are-opt-in.md)). The extra mute lowers most piano programs by about 6 dB in the attack, which also moves the piano against the other engines.
 
 ## Follow-ups
 
