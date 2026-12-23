@@ -176,7 +176,7 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     o.apply_fx_flip_args(args);
     o.apply_flip_args(args);
     // the switches that opt out with a value; `check_args` has already refused a bad one
-    let [gain, envelope, vox] = crate::sweep_args::ON_OFF_FLAGS.map(|name| {
+    let [gain, envelope, vox, weights] = crate::sweep_args::ON_OFF_FLAGS.map(|name| {
         args.windows(2)
             .find(|w| w[0] == name)
             .and_then(|w| nord_core::render_opts::parse_on_off(name, &w[1]).ok())
@@ -184,6 +184,7 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     o.b3_percussion_gain = gain.or(o.b3_percussion_gain);
     o.b3_percussion_envelope = envelope.or(o.b3_percussion_envelope);
     o.vox_vibrato_program = vox.or(o.vox_vibrato_program);
+    o.b3_percussion_weights = weights.or(o.b3_percussion_weights);
     o.apply_ported_args(args);
     o.fx.compressor_limiter |= has("--fx-compressor-limiter");
     o.apply_reverb_words_args(args);
@@ -469,6 +470,15 @@ mod tests {
         assert!(o.synth_knob_words);
         apply_legacy_flags(&mut o, &["--legacy-synth-knob-words".to_string()]);
         assert!(!o.synth_knob_words);
+    }
+
+    #[test]
+    fn the_percussion_key_weights_can_be_switched_off() {
+        let mut o = FirmwareOptions::default();
+        let a = args(&["--b3-percussion-weights", "off"]);
+        apply_legacy_flags(&mut o, &a);
+        assert_eq!(o.b3_percussion_weights, Some(false));
+        assert!(crate::sweep_args::check_args(&a, apply_legacy_flags, &[]).is_ok());
     }
 
     #[test]
