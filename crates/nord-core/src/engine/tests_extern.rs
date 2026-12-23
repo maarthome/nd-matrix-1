@@ -269,7 +269,7 @@ fn panic_with_every_note_down_on_all_outputs_loses_no_note_off() {
             velocity: 80,
         });
         for i in 0..3 {
-            e.extern_note_on(i, n, 90);
+            e.extern_note_on(i, n, 90, NoteRoute::Global);
         }
         drain(&mut e);
     }

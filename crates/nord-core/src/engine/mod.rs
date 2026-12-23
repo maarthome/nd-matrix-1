@@ -42,6 +42,7 @@ pub mod control_laws;
 mod extern_menu;
 mod extern_out;
 mod foot_switch;
+pub mod fw_velocity_curves;
 mod fx_params;
 mod generate;
 mod handoff;
@@ -216,6 +217,12 @@ pub struct Stage4Engine {
     pub layer_midi_channels: [Option<u8>; 7],
     /// Aux KB (auxiliary keyboard) configuration.
     pub aux_kb: AuxKb,
+    /// Aux KB and Extern velocity curves as the ARM applies them (`fw_velocity_curves.rs`,
+    /// default `false`, D22, D1307).
+    pub firmware_velocity_curves: bool,
+    /// The curves read from the user's OS update file, once preloaded.
+    velocity_curves: Option<std::sync::Arc<fw_velocity_curves::VelocityCurves>>,
+    velocity_curves_tried: bool,
     /// Pedals, pitch stick and per-layer SUSTPED / PSTICK routing.
     pub pedals: PedalState,
     /// Global System/Sound/Output menu settings (apply with [`Self::set_global_settings`]).
@@ -355,6 +362,9 @@ impl Stage4Engine {
             control_laws: ControlLaws::default(),
             layer_midi_channels: [None; 7],
             aux_kb: AuxKb::default(),
+            firmware_velocity_curves: false,
+            velocity_curves: None,
+            velocity_curves_tried: false,
             pedals: PedalState::default(),
             settings: GlobalSettings::default(),
             extern_out: ExternState::default(),

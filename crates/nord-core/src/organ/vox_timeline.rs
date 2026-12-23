@@ -20,8 +20,11 @@ use super::vox_queue;
 /// `tests::measured_delays_match_the_keydelay_table`; the key-up 1 / 7 / 37 ticks (0.04 / 0.29 /
 /// 1.54 ms) come from `docs/research/data/keydown-organ-keys.csv` (model 1, 24 notes, checked by
 /// `tests::measured_key_up_follows_the_1_7_37_tick_table`), not from the keydelay json. The 24 MHz board clock is ASSUMED
-/// (`docs/research/arm-tick-timers.md` s5); the ARM may need longer than the timer count, so these
-/// are lower bounds. Default since D131 (owner approved); `--legacy-1khz-tick` restores
+/// (`docs/research/arm-tick-timers.md` s5). The ARM work is about 3,000 instructions to the first
+/// message, so it does not add to the counts; they are one arrival phase of a 4 tick MIDI parser
+/// poll and a 30 tick free-running drain, with 14 and 30 ticks between the groups in the mean
+/// phase (`docs/research/arm-vox-key-timing.md`, VERIFIED by `tools/arm_vox_timing.py sweep`).
+/// Default since D131 (owner approved); `--legacy-1khz-tick` restores
 /// [`LEGACY_TICK_SECONDS`].
 pub(super) const TICK_SECONDS: f32 = 1.0 / 24_000.0;
 
