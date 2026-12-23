@@ -4,7 +4,7 @@
 use nord_core::cbin::{CbinFile, Ns4BackupArchive};
 use nord_core::engine::Stage4Engine;
 use nord_tools::fx_defaults_census::{parse_cli, Cli};
-use nord_tools::organ_octave_census::limited_layers;
+use nord_tools::organ_octave_census::{csv_row, limited_layers};
 use std::fs::File;
 
 /// The arguments are those of `fx_defaults_census`; its messages name that binary.
@@ -27,8 +27,7 @@ fn main() -> Result<(), String> {
             .map_err(|x| format!("{}: {x}", e.name))?;
         for (layer, stored, limited) in limited_layers(&mut Stage4Engine::new(48_000.0), &prog) {
             let name = e.name.replace("Program/", "");
-            let layer = ["A", "B"][usize::from(layer)];
-            csv.push_str(&format!("{name},{layer},{stored},{limited}\n"));
+            csv.push_str(&csv_row(&name, layer, stored, limited));
         }
     }
     match cli.out {

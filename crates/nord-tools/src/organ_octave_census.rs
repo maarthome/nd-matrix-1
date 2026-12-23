@@ -31,9 +31,30 @@ pub fn limited_layers(engine: &mut Stage4Engine, prog: &ProgramDecoded) -> Vec<(
         .collect()
 }
 
+/// One CSV line `program,layer,stored,limited`; the name is quoted when it needs it (RFC 4180).
+pub fn csv_row(program: &str, layer: u8, stored: i8, limited: i8) -> String {
+    let name = if program.contains([',', '"', '\n', '\r']) {
+        format!("\"{}\"", program.replace('"', "\"\""))
+    } else {
+        program.to_string()
+    };
+    let layer = if layer == 0 { "A" } else { "B" };
+    format!("{name},{layer},{stored},{limited}\n")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_name_with_a_comma_or_a_quote_stays_one_field() {
+        assert_eq!(
+            csv_row("Bank B/Dual.ns4p", 1, 2, 1),
+            "Bank B/Dual.ns4p,B,2,1\n"
+        );
+        assert_eq!(csv_row("Solo, Whl", 0, 2, 1), "\"Solo, Whl\",A,2,1\n");
+        assert_eq!(csv_row("The \"B\"", 0, 2, 1), "\"The \"\"B\"\"\",A,2,1\n");
+    }
 
     #[test]
     fn only_a_shift_outside_the_zone_limit_is_listed() {

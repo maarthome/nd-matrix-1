@@ -97,7 +97,7 @@ def check(emu) -> int:  # pragma: no cover - needs the firmware
 
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    ap.add_argument("--check", type=Path, nargs="*", help="CODE SRAM images to check against")
+    ap.add_argument("--check", type=Path, nargs="+", help="CODE [SRAM] images to check against")
     ap.add_argument("--cache", type=Path)
     ns = ap.parse_args(argv)
     print(f"digest {digest():#018x}")

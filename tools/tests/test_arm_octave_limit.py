@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import arm_octave_limit as ol
+import pytest
 
 
 def test_digest_is_pinned_for_the_rust_port() -> None:
@@ -26,3 +27,10 @@ def test_zone_limits_read_the_zone_table() -> None:
     mid = (False, True, False)
     assert ol.zone_limits(0, mid, (1, 4, 7)) == (-1, 5)
     assert ol.zone_limits(6, mid, (1, 4, 7)) == (-4, 1)
+
+
+def test_check_without_images_is_an_argument_error(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as e:
+        ol.main(["--check"])
+    assert e.value.code == 2
+    assert "--check" in capsys.readouterr().err
