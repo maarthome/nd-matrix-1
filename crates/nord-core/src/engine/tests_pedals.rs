@@ -130,6 +130,41 @@ fn restriking_a_held_note_cancels_its_deferred_release() {
     assert_eq!(e.pedals.held[idx], 0);
 }
 
+/// Firmware (ARM run, `synth-sustped.md` s5): pedal up with the re-struck key still down sends no
+/// key-off for either voice; both get theirs when that key is released.
+#[test]
+fn a_restruck_note_keeps_both_voices_until_the_second_key_is_released() {
+    let mut e = Stage4Engine::new(48_000.0);
+    let idx = LayerId::SynthA as usize;
+    e.synth_a.firmware_restrike = true;
+    e.pedals.sustped[idx] = true;
+    e.refresh_pedal_routing();
+    let key = |e: &mut Stage4Engine, down: bool| {
+        e.handle_midi(if down {
+            MidiEvent::NoteOn {
+                channel: 0,
+                note: 60,
+                velocity: 100,
+            }
+        } else {
+            MidiEvent::NoteOff {
+                channel: 0,
+                note: 60,
+                velocity: 0,
+            }
+        });
+    };
+    let gated = |e: &Stage4Engine| e.synth_a.voices.iter().filter(|v| v.gate).count();
+    key(&mut e, true);
+    cc_global(&mut e, cc::SUSTAIN_PEDAL, 127);
+    key(&mut e, false);
+    key(&mut e, true);
+    cc_global(&mut e, cc::SUSTAIN_PEDAL, 0);
+    assert_eq!(gated(&e), 2, "pedal up with the second key down releases nothing");
+    key(&mut e, false);
+    assert_eq!(gated(&e), 0, "the second key-up releases both");
+}
+
 #[test]
 fn half_pedal_band_slows_piano_release() {
     // the continuous depth reading of the legacy path (`--legacy-pedal-cc64`)

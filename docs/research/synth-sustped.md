@@ -61,8 +61,17 @@ Open: the same test needs a recalled program with an active Synth layer (`tools/
 | Sostenuto (CC66), flag 1 | holds the keys down, and the sustain-held notes, at the press; later notes release | VERIFIED (run) |
 | Sostenuto pressed on a full sustain pedal | latches it: after CC64 = 0 old and new notes stay held until CC66 = 0. Not from half | VERIFIED (run) |
 | Re-strike | a new voice slot each strike, the old one keeps sounding (with or without pedal) | VERIFIED (run) |
+| Re-strike under the pedal, pedal up with the second key still down | no `0x08` for either voice; both leave when that key is released | VERIFIED (run, script below) |
 | Organ (`0x164` set) | wheel releases wait for pedal up, at 127 and at 64; sostenuto holds too | EMPIRICAL (one-off script, not committed) |
 | Voices | 48 slots shared by the three layers in the harness; a stolen voice gets `0x0C` | EMPIRICAL (one-off script; no DSP feedback in the harness) |
+
+The re-strike row, after the `arm_zones` cache of the tool's header:
+
+```bash
+uv run --with unicorn --with capstone python tools/arm_synth_sustain.py target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --cache target/keydown.snap "redo=on:60:100:120,cc:64:127:60,off:60:0:120,on:60:100:120,cc:64:0:240,off:60:0:120"
+```
+
+Step 4 (pedal up) sends nothing; step 5 (the second key up) sends `0x08` for both voice slots. So the engine keys the hold by note, as the firmware does.
 
 Reader of the flag: the layer pedal handler `0xC00C7CE0` reads client `+0x5EB8` (sustain) and `+0x6148` (sostenuto) at `0xC00C7D3C` (read watch); the hold levels sit in one key manager (`0xC00C73EC`, `0xC00C7160`, `0xC00C7650`, EMPIRICAL). Two programs recalled through the firmware's own loader (`Forever Split`, `ScissorSplit Whl`) set the flags to the program bits of s1.
 
