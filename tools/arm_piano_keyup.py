@@ -47,6 +47,9 @@ F_START = -18
 BLOCKS = (0x9251C, 0x92528)
 LEVEL_AT, RATE_AT, RAMP_AT, POINTER_BACK = 2, 4, 5, 2
 SUSTAIN = 0xB0, 64
+# VERIFIED (listing, `piano-string-res.md` s1): Edt_Pno_kAcoustic sets this byte of the layer
+# core; that it is Soft Release is the reading of `piano-dyncomp-soft-release.md` s1.
+CORE_SOFT_RELEASE = 0x360
 
 
 @dataclass(frozen=True)
@@ -301,6 +304,9 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
     ap.add_argument(
         "--tail", type=int, help="ticks to run after the last step (default per scenario)"
     )
+    ap.add_argument(
+        "--soft-release", action="store_true", help="Soft Release on (layer core `+0x360`)"
+    )
     ns = ap.parse_args(argv)
     raw = pl.read_npno(ns.ns4b, ns.npno)
     print(CSV_HEADER)
@@ -310,6 +316,8 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
         pl.load_sound(rig.emu, pl.managers(rig.emu)[0], 1)
         pl.select_sound(rig.emu, 1)
         pl.install_dsp_ready(rig.emu)
+        if ns.soft_release:
+            rig.emu.uc.mem_write(pl.CORE0 + CORE_SOFT_RELEASE, b"\x01")
         rig.tick(2)
         skipped: list[int] = []
         if ns.skip_spin:

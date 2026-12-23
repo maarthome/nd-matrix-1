@@ -1,0 +1,36 @@
+# Piano Soft Release under the sustain pedal
+
+- **Checked date:** 2026-12-23.
+- **Sources (local, never committed):** OS v1.66 ARM image under the unicorn harness, Velvet Grand Med 6.1 (exponential release) and EP1 Deep Timbre Lrg 6.1 (shaped), note 60, velocity 90. Nothing was checked on hardware.
+- **Question:** what does Soft Release do at a pedal lift and at half pedal ([piano-dyncomp-soft-release](piano-dyncomp-soft-release.md) follow-up)?
+
+## Result
+
+| Event | Soft Release off | on | Tag |
+|---|---|---|---|
+| Plain key release, Velvet: `F16` of the note's records | `0.998954` | `0.999475` | VERIFIED (run) |
+| Pedal lift after key-up, or key-up after the lift | as the plain release | as the plain release | VERIFIED (run, scenarios `a`, `c`) |
+| Half pedal (CC64 = 64) at key-up, Velvet | `0.999958`, `0.999814` | the same | VERIFIED (run, scenario `half`) |
+| Half pedal at key-up, EP1 | `0.999411`, `0.997374` | the same | VERIFIED (run) |
+| Shaped release (EP1): note records | hold and the shaped words | the same | VERIFIED (run) |
+| Key-up sample level after a half pedal then a lift, Velvet | `1.0` | `0.5176` (plain release: `0.4559`) | EMPIRICAL, not modelled |
+
+## Implications
+
+- The engine already does this: a pedal lift takes the release of the switch, and under a half pedal it does not use the sound's codes (`piano/soft_release_pedal_tests.rs`). No behaviour change.
+- The half pedal's own damping words are not what the engine uses (it has a fixed 180 ms, ASSUMED); that is the half pedal law, not Soft Release.
+
+## Reproduce
+
+```bash
+uv run --with unicorn python tools/arm_piano_keyup.py target/fw_unpacked/bank0_CODE.bin \
+    target/fw_unpacked/bank0_SRAM.bin --cache target/keydown.snap --ns4b "<backup>.ns4b" \
+    --npno "Piano/Grand/Velvet Grand Med 6.1.npno" --skip-spin --scenario plain --scenario a \
+    --scenario c --scenario half [--soft-release]
+```
+
+## Follow-ups
+
+- The half pedal damping words per sound.
+- The key-up level after a half pedal.
+- The normal envelope of shaped and timed-ramp releases (the ARM law of the words is not traced).
