@@ -245,7 +245,7 @@ impl SynthLayer {
         self.lfo_clock_bin.filter(|_| self.fw_lfo_gen)
     }
 
-    fn lfo_is_synced(&self) -> bool {
+    pub(super) fn lfo_is_synced(&self) -> bool {
         self.perf.lfo_clock_sync || self.program_lfo_division().is_some()
     }
 

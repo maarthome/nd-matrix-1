@@ -100,6 +100,12 @@ impl SynthLayer {
         self.fw_lfo_state = old.fw_lfo_state;
     }
 
+    /// The LFO phase in radians, for the engine's clock reset test.
+    #[cfg(test)]
+    pub(crate) fn lfo_radians(&self) -> f32 {
+        self.lfo_phase
+    }
+
     /// The generator state as text, for the engine's Layer Init test.
     #[cfg(test)]
     pub(crate) fn fw_lfo_dump(&self) -> String {
@@ -133,6 +139,19 @@ impl SynthLayer {
     pub(super) fn reset_lfo_clock(&mut self) {
         self.lfo_phase = 0.0;
         self.fw_lfo_state.clock = 0.0;
+    }
+
+    /// A Master Clock reset asked for by any layer: this layer's clock count restarts too, and a
+    /// synced LFO with it. Nothing changes without `fw_lfo_gen`.
+    pub(crate) fn follow_clock_reset(&mut self) {
+        if !self.fw_lfo_gen {
+            return;
+        }
+        if self.lfo_is_synced() {
+            self.reset_lfo_clock();
+        } else {
+            self.fw_lfo_state.clock = 0.0;
+        }
     }
 
     /// The smoothed LFO value of this sample from the advanced `lfo_phase`.
