@@ -682,12 +682,17 @@ impl SynthLayer {
                     }
                 }
                 SynthOscMode::Sample => {
+                    // Glide, legato and vibrato (`sample_pitch_fw`), before the zone is read:
+                    // a Mono / Legato voice may move to another one.
+                    let follow = sample_sound.map_or(1.0, |sound| {
+                        super::sample_follow::advance(v, sound, vib_pitch, self.sample_rate)
+                    });
                     if let Some((sound, z_idx)) = sample_sound.zip(v.sample_zone_idx) {
                         if let Some(zone) = sound.zones.get(z_idx) {
                             let kernel_key = self
                                 .sample_kernel_by_key
                                 .then(|| crate::sinc::key_rule::kernel_for_key(v.note));
-                            let step = v.sample_step * f64::from(pitch_mod);
+                            let step = v.sample_step * f64::from(pitch_mod) * follow;
                             let (sl, sr) = if uni_count > 0 {
                                 // Unison (manual p.36): detuned, panned copies of the same recording.
                                 let mut acc = (0.0f32, 0.0f32);
@@ -731,6 +736,15 @@ impl SynthLayer {
                                 v.uni_sample_pos = [v.sample_pos; 4];
                                 out
                             };
+                            let (sl, sr) = super::sample_follow::fade_out_old(
+                                v,
+                                sound,
+                                &self.sinc_kernels,
+                                (sl, sr),
+                                f64::from(pitch_mod) * follow,
+                                kernel_key,
+                                self.sample_deemphasis,
+                            );
                             let fl = Self::apply_sample_timbre(
                                 self.sample_timbre,
                                 sl,

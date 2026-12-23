@@ -33,3 +33,7 @@ Progress (D163, `docs/research/program-ranking-fx.md`): the reverb ports (`rever
 [reverb-amount-lle](../docs/research/reverb-amount-lle.md): the LLE installs the `fw_map` send and dry words (0.1501, 0.9887 at 38), its dry gain is within 0.04 dB of the law and is 0 at 127. Its wet level at 38 is 12.1 dB under 127 where the send words say 16.5 dB: open. The hardware wet level needs a recording; no criterion changes.
 
 Correction 2026-12-23 ([reverb-lle-double](../docs/research/reverb-lle-double.md)): the 12.1 dB was the harness running the reverb twice. With one reverb the LLE wet at 38 is 16.5 dB under 127, the send ratio. The hardware wet level still needs a recording.
+
+## LLE, every type (2026-12-23)
+
+[reverb-wet-level-lle](../docs/research/reverb-wet-level-lle.md): the port's held wet level is within 0.5 dB of the LLE on types 0..11, and the send law is linear. Nothing to port. The hardware recording criterion stays open.

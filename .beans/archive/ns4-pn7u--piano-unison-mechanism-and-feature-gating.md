@@ -1,11 +1,11 @@
 ---
 # ns4-pn7u
 title: 'Piano: Unison mechanism, Dyn Comp / String Res / Soft Release gating by piano type'
-status: in-progress
+status: completed
 type: task
 priority: low
 created_at: 2026-12-21T00:00:00Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-23T16:00:00Z
 ---
 
 ## Context
@@ -26,3 +26,7 @@ Pedal Noise hardware detection.
 2026-12-23: merged, both opt-in: firmware Unison (#1118, `--piano-unison-fw`) and type gating (#1131, `--piano-type-gating`). Remaining: version gating for Dyn Comp (factory files all carry version word `0x464`, `piano/npno_level.rs`) and the EP Soft Release time. #1226 (merged): no ARM word carries Dyn Comp; OQ73 now waits for a hardware clip and the gating check.
 
 2026-12-23: Dyn Comp and Soft Release read from the ARM and ported opt-in ([piano-dyncomp-soft-release](../docs/research/piano-dyncomp-soft-release.md), D1293); the #1226 "no ARM word" result was a harness error. Left: hardware clips (OQ73), the String Res byte `0x54B`, and two key-up record differences (note s5).
+
+## Summary of Changes
+
+2026-12-23 audit: all criteria met (PRs #1118, #1131, #1293), all opt-in. Hardware clips (OQ73) and the String Res byte `0x54B` remain as follow-ups.

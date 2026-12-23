@@ -94,6 +94,7 @@ mod render;
 mod render_va;
 mod run_switches;
 mod sample_dyn;
+mod sample_follow;
 mod sample_osc;
 pub mod sample_preset;
 mod sound_init;
@@ -256,6 +257,8 @@ mod tests_pattern_tie;
 mod tests_perf;
 #[cfg(test)]
 mod tests_resonance;
+#[cfg(test)]
+mod tests_sample_follow;
 #[cfg(test)]
 mod tests_sample_pitch;
 #[cfg(test)]

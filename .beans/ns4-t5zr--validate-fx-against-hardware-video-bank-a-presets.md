@@ -38,4 +38,4 @@ Sample-accurate waveform match (live performance, room, different samples).
 ## Progress (2026-11-13)
 - [x] Six single-engine segments compared per engine with `tools/emu_vs_hw.py` and the new opt-in `render-patch` flags (`--tone-source`, `--filter-engine`, `--firmware-fx`): `docs/research/emulator-vs-hardware-audio.md`. FirmwareFx not exercised (no delay/compressor in the chosen programs); Farfisa+Small II amp spectrum within 4.4 dB of hardware in all bands.
 
-2026-12-23: done so far: six organ, piano, synth and amp segments compared and recorded ([emulator-vs-hardware-audio](../docs/research/emulator-vs-hardware-audio.md), no tag upgraded). Remaining: delay and compressor programs (its follow-up list) and the Jazz Guitar II width gap. Delay effects: in progress in a parallel session.
+2026-12-23: done so far: six organ, piano, synth and amp segments compared and recorded ([emulator-vs-hardware-audio](../docs/research/emulator-vs-hardware-audio.md), no tag upgraded). Remaining: delay and compressor programs (its follow-up list) and the Jazz Guitar II width gap. Delay feedback effects since ported opt-in (#1223, #1227, #1244, #1256, #1272).
