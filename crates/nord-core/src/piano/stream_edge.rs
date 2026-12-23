@@ -5,12 +5,14 @@
 //! `y_c` and interpolates `y_(c-6) .. y_(c-1)` (VERIFIED, `smp_voice.rs`), so it reads the same
 //! six samples `n-2 ..= n+3` as the engine does at position `n = c - 4`. Two places differ:
 //!
+//! * **Lead.** A voice starts with counter, phase and history offset cleared, so its first call
+//!   reads position `-4` ([`LEAD`], [`start_position`]). The engine started at `0`.
 //! * **Start.** `y_-4 .. y_-1` are the four history samples of the stroke record (`+0x14`,
 //!   `+0x1C`). The voice keeps one 8-word history ring for both the predictor and the kernel, so
 //!   the samples that make the first page decode are also the taps in front of the stroke
-//!   (VERIFIED against the voice model, test below; EMPIRICAL that the ARM preloads them: it
-//!   writes a start history per voice, `smp-voice-pitch.md`, D205). The engine's positions `0`
-//!   and `1` read them; nothing older is reachable from a position `>= 0`.
+//!   (VERIFIED against the voice model, test below; the ARM writes them per voice,
+//!   `smp-voice-pitch.md`, D205). The two older taps of the first positions are zero, because
+//!   the start request clears the ring.
 //! * **Loop seam.** The counter wraps by the loop length once it reaches the loop end
 //!   (`F-8`, `F-7`, VERIFIED, `smp-slew.md` s3), and the ring keeps the samples decoded before
 //!   the wrap. So the sample after `loop_end - 1` is the one decoded at `loop_start`. That
@@ -23,11 +25,36 @@
 //! positions before the engine's end, under the engine's own tail fade).
 
 use super::q31_kernel::{SmpKernel, TAPS, Y_PER_UNIT};
+use super::{LoadedPianoStroke, SampleInterp};
 
 /// VERIFIED: history samples of a stroke record, `h[-4..-1]` at bytes `+0x14` (left) and `+0x1C`
 /// (right); decoding from them matches the 64-frame page overlap bit for bit
 /// (`docs/research/nsmp4-and-npno-cnsp-codec.md`, 190 strokes).
 pub const HISTORY: usize = 4;
+
+/// VERIFIED (emulated SMP image with the ARM's note-on writes, `piano-stream-edges.md` s4):
+/// positions the hardware plays before position 0. The ARM writes no counter word; the SMP clears
+/// counter, phase accumulator and history offset when it takes the start request, and the first
+/// call reads position `-4`.
+pub const LEAD: usize = 4;
+
+/// Where a voice starts in `stroke`. With `edges` (`--piano-stream-edges`) a stroke with a record
+/// history starts [`LEAD`] positions early under the SMP interpolators.
+pub fn start_position(
+    stroke: Option<&LoadedPianoStroke>,
+    edges: bool,
+    interp: SampleInterp,
+    start_frame: f64,
+) -> f64 {
+    let lead = edges
+        && interp != SampleInterp::Cubic
+        && stroke.is_some_and(|st| st.hw_history.is_some() && !st.pcm.is_empty());
+    if lead {
+        start_frame - LEAD as f64
+    } else {
+        start_frame
+    }
+}
 
 /// Read-only view of one channel of a stroke as the hardware voice sees it.
 #[derive(Debug, Clone, Copy)]
@@ -57,24 +84,25 @@ impl HwStream<'_> {
 
     /// The six kernel taps at integer position `n`, oldest first (`n-2 ..= n+3`).
     #[inline]
-    pub fn taps(&self, n: usize) -> [f32; TAPS] {
-        std::array::from_fn(|t| self.sample(n as isize + t as isize - 2))
+    pub fn taps(&self, n: isize) -> [f32; TAPS] {
+        std::array::from_fn(|t| self.sample(n + t as isize - 2))
     }
 
     /// True when the taps at `n` can differ from the engine's edge-repeat rule.
     #[inline]
-    pub fn near_edge(&self, n: usize) -> bool {
-        n < 2 || self.loop_points.is_some_and(|(_, le)| n + 3 >= le)
+    pub fn near_edge(&self, n: isize) -> bool {
+        n < 2 || self.loop_points.is_some_and(|(_, le)| n + 3 >= le as isize)
     }
 
     /// [`SmpKernel::interpolate`] (or, with `integer`, [`SmpKernel::interpolate_hw`]) with the
-    /// hardware's taps at the edges. Away from the edges it is that call, bit for bit.
+    /// hardware's taps at the edges. Away from the edges it is that call, bit for bit. Positions
+    /// from `-LEAD` are the lead of a starting voice.
     #[inline]
     pub fn interpolate(&self, kernel: &SmpKernel, pos: f64, integer: bool) -> Option<f32> {
-        if pos < 0.0 || pos >= self.pcm.len() as f64 {
+        if pos < -(LEAD as f64) || pos >= self.pcm.len() as f64 {
             return None;
         }
-        let n = pos as usize;
+        let n = pos.floor() as isize;
         if !self.near_edge(n) {
             return if integer {
                 kernel.interpolate_hw(self.pcm, pos)
@@ -122,6 +150,20 @@ mod tests {
     }
 
     #[test]
+    fn a_voice_leads_by_four_positions_only_with_the_edges_and_a_record() {
+        let mut snd = crate::piano::NpnoSound::new_synthetic("t", 60, &pcm(), 48_000.0);
+        snd.strokes[0].hw_history = Some([[0.0; HISTORY]; 2]);
+        let st = Some(&snd.strokes[0]);
+        let q = SampleInterp::SmpQ31Hw;
+        assert_eq!(start_position(st, true, q, 0.0), -4.0);
+        assert_eq!(start_position(st, false, q, 0.0), 0.0);
+        assert_eq!(start_position(st, true, SampleInterp::Cubic, 0.0), 0.0);
+        assert_eq!(start_position(None, true, q, 0.0), 0.0);
+        snd.strokes[0].hw_history = None;
+        assert_eq!(start_position(Some(&snd.strokes[0]), true, q, 7.0), 7.0);
+    }
+
+    #[test]
     fn loop_end_continues_at_the_loop_start() {
         let p = pcm();
         let s = stream(&p, Some((4, 10)));
@@ -136,8 +178,9 @@ mod tests {
             let s = stream(&p, lp);
             let le = lp.map_or(p.len(), |(_, le)| le);
             for n in 0..le {
-                if s.taps(n) != plain(&p, n) && (lp.is_some() || n < 2) {
-                    assert!(s.near_edge(n), "n {n} {lp:?}");
+                let taps = s.taps(n as isize);
+                if taps != plain(&p, n) && (lp.is_some() || n < 2) {
+                    assert!(s.near_edge(n as isize), "n {n} {lp:?}");
                 }
             }
         }
@@ -172,7 +215,7 @@ mod tests {
                 "{pos}"
             );
         }
-        assert_eq!(s.interpolate(k, -0.1, true), None);
+        assert_eq!(s.interpolate(k, -4.1, true), None);
         assert_eq!(s.interpolate(k, 32.0, true), None);
     }
 
@@ -187,7 +230,7 @@ mod tests {
             loop_points: Some((4, 10)),
         };
         let k = SmpKernel::shared();
-        for n in [0usize, 1, 8, 9] {
+        for n in [-4isize, -1, 0, 1, 8, 9] {
             let taps = s.taps(n);
             for integer in [false, true] {
                 let want = if integer {
@@ -205,8 +248,8 @@ mod tests {
     }
 
     /// The bit-exact voice model (`smp_voice`, equal to the oracle) preloads the record history
-    /// into its one ring, so from engine position 0 (counter 4) on it interpolates exactly the
-    /// taps this module reads, history included.
+    /// into its one ring, so from its first call (counter 0, engine position `-LEAD`) on it
+    /// interpolates exactly the taps this module reads, history included.
     #[test]
     fn taps_match_the_bit_exact_voice_model_from_the_first_position() {
         use crate::piano::smp_unpack::{decode_block, pack_units, FIXED_LPC_COEFFS};
@@ -233,17 +276,16 @@ mod tests {
         let mut checked = 0;
         for _ in 0..80 {
             let call = voice.call(kernel, &mut bus);
-            if let Some(n) = (call.counter as usize).checked_sub(HISTORY) {
-                let taps = stream.taps(n).map(|v| (v * Y_PER_UNIT).round() as i32);
-                assert_eq!(
-                    call.interp,
-                    kernel.mac_q31(&taps, call.phase_index),
-                    "n {n}"
-                );
-                checked += usize::from(n < 2);
-            }
+            let n = call.counter as isize - LEAD as isize;
+            let taps = stream.taps(n).map(|v| (v * Y_PER_UNIT).round() as i32);
+            assert_eq!(
+                call.interp,
+                kernel.mac_q31(&taps, call.phase_index),
+                "n {n}"
+            );
+            checked += usize::from(n < 0);
         }
-        assert!(checked >= 2, "positions with history taps were compared");
+        assert!(checked >= LEAD, "lead positions were compared");
     }
 
     /// The loop seam: the voice model with the wrap of `smp-slew.md` s3 (`F-30 -= F-7`,
@@ -285,7 +327,8 @@ mod tests {
                 continue;
             };
             let n = wrap(n as f64, ls, le) as usize;
-            let taps = stream.taps(n).map(|v| (v * Y_PER_UNIT).round() as i32);
+            let at = n as isize;
+            let taps = stream.taps(at).map(|v| (v * Y_PER_UNIT).round() as i32);
             assert_eq!(
                 call.interp,
                 kernel.mac_q31(&taps, call.phase_index),

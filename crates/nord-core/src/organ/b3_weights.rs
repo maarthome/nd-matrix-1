@@ -260,7 +260,7 @@ impl OrganLayer {
     /// default with an OS update file, D1314a) the processor's partial is used instead, outside the
     /// dry dip (`b3_perc_response.rs`).
     pub(super) fn sum_b3_weights(&mut self, bus: &[f32; NUM_TONEWHEELS]) -> f32 {
-        let shift = i32::from(self.octave_shift.clamp(-2, 2)) * 12;
+        let shift = i32::from(self.octave_steps()) * 12;
         self.b3_weights.set_rate(self.sample_rate);
         self.b3_weights
             .set_law_options(self.globals.tonewheel_mode, self.globals.click_high);

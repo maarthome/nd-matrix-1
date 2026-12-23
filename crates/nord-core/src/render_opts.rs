@@ -462,7 +462,7 @@ pub struct FirmwareOptions {
     /// engine envelope path, opt-in; D226).
     pub piano_key_up: bool,
     /// `--piano-stream-edges`: `PianoLayer::firmware_stream_edges`, the hardware's samples at the
-    /// start and loop seam of a `.npno` stroke (opt-in, D22; not part of `--firmware-all`, see
+    /// start (four positions early) and loop seam of a `.npno` stroke (opt-in, D22; not part of `--firmware-all`, see
     /// `render_opts_piano_edges`).
     pub piano_stream_edges: bool,
     /// `--piano-unison-fw`: `PianoLayer::firmware_unison` (opt-in, needs the firmware piano
@@ -617,6 +617,9 @@ pub struct FirmwareOptions {
     pub synth_osc_ctrl_env_velocity: bool,
     /// `--synth-octave-limit`: `SynthLayer::octave_fw_limit` (Octave Shift stops at +/-2).
     pub synth_octave_limit: bool,
+    /// `--organ-octave-limit`: the organ Octave Shift limited by the layer's key zone
+    /// (`Stage4Engine::organ_octave_limit`, VERIFIED `0xC01B0F6C`). Off by default (D22).
+    pub organ_octave_limit: bool,
     /// `SynthLayer::arp_range_law` (the ARM's arpeggiator RANGE pool), on by default (D1314a;
     /// `--legacy-synth-arp-range-law`).
     pub synth_arp_range_law: bool,
@@ -842,6 +845,7 @@ impl Default for FirmwareOptions {
             synth_fw_osc_ctrl: false,
             synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
+            organ_octave_limit: false,
             synth_arp_range_law: true,
             synth_arp_step_law: false,
             synth_arp_accent_law: true,
@@ -909,6 +913,7 @@ impl FirmwareOptions {
             synth_fw_osc_ctrl: false,
             synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
+            organ_octave_limit: false,
             synth_arp_range_law: false,
             synth_arp_step_law: false,
             synth_arp_accent_law: false,
@@ -1046,6 +1051,7 @@ impl FirmwareOptions {
             synth_fw_osc_ctrl: false,
             synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
+            organ_octave_limit: false,
             synth_arp_range_law: true,
             synth_arp_step_law: false,
             synth_arp_accent_law: true,
@@ -1391,6 +1397,7 @@ impl FirmwareOptions {
         o.synth_fw_osc_ctrl |= has("--synth-fw-osc-ctrl");
         o.synth_osc_ctrl_env_velocity |= has("--synth-osc-ctrl-env-velocity");
         o.synth_octave_limit |= has("--synth-octave-limit");
+        o.organ_octave_limit |= has("--organ-octave-limit");
         o.synth_arp_range_law |= has("--synth-arp-range-law");
         o.synth_arp_step_law |= has("--synth-arp-step-law");
         o.synth_mono_return_law |= has("--synth-mono-return-law");
@@ -2140,6 +2147,7 @@ impl FirmwareOptions {
         engine.synth_a.octave_fw_limit = self.synth_octave_limit;
         engine.synth_b.octave_fw_limit = self.synth_octave_limit;
         engine.synth_c.octave_fw_limit = self.synth_octave_limit;
+        engine.organ_octave_limit = self.organ_octave_limit;
         engine.synth_a.set_arp_range_law(self.synth_arp_range_law);
         engine.synth_b.set_arp_range_law(self.synth_arp_range_law);
         engine.synth_c.set_arp_range_law(self.synth_arp_range_law);
@@ -2479,6 +2487,9 @@ impl FirmwareOptions {
         }
         if self.synth_osc_ctrl_env_velocity {
             parts.push("osc-ctrl-env-velocity".into());
+        }
+        if self.organ_octave_limit {
+            parts.push("organ-octave-limit".into());
         }
         if self.synth_octave_limit {
             parts.push("octave-limit".into());

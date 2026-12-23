@@ -162,6 +162,12 @@ use std::f32::consts::TAU;
 use types::{ROTARY_BUFFER_SIZE, SCANNER_BUFFER_SIZE};
 use weight_state::{velocity_for_gain, WeightState};
 
+/// [`OrganLayer::zone_octave_limit`] that limits nothing beyond the stored -2..=+2.
+///
+/// ASSUMED: the engine's own stored range (`preset_load` clamps there, factory files hold no other
+/// value); the firmware edit range is -6..=6, so a file or edit outside -2..=+2 would confirm it.
+pub const NO_ZONE_OCTAVE_LIMIT: (i8, i8) = (-2, 2);
+
 /// Physical modeling B3 & Transistor/Pipe Organ layer with integrated Model 122 Rotary Speaker.
 #[derive(Debug, Clone)]
 pub struct OrganLayer {
@@ -175,6 +181,9 @@ pub struct OrganLayer {
     pub farfisa_processor: bool,
     /// Keyboard octave transposition (`-2..=+2`).
     pub octave_shift: i8,
+    /// Lowest and highest shift the layer's key zone allows ([`NO_ZONE_OCTAVE_LIMIT`] unless the
+    /// engine's `organ_octave_limit` is on, `engine/zone_octave.rs`). The engine owns it.
+    pub zone_octave_limit: (i8, i8),
     /// 9 drawbar settings (`0..=8`). Default `88 8000 000`.
     pub drawbars: [u8; 9],
     pub percussion_enabled: bool,
@@ -360,6 +369,7 @@ impl OrganLayer {
             model: OrganModel::B3,
             b3_bass_mode: false,
             octave_shift: 0,
+            zone_octave_limit: NO_ZONE_OCTAVE_LIMIT,
             drawbars: [8, 8, 8, 0, 0, 0, 0, 0, 0],
             percussion_enabled: true,
             percussion_third_harmonic: false,
@@ -518,7 +528,7 @@ impl OrganLayer {
                 idx as u8,
                 velocity_for_gain(gain),
                 &drawbars,
-                self.octave_shift.clamp(-2, 2),
+                self.octave_steps(),
             );
             self.active_key_count += 1;
             let click_scale = match self.model {
@@ -530,6 +540,12 @@ impl OrganLayer {
                 self.click_env = click_scale * self.note_gains[idx].max(0.25);
             }
         }
+    }
+
+    /// The octave shift the layer plays: the stored one within -2..=+2 and the zone limit.
+    pub(crate) fn octave_steps(&self) -> i8 {
+        let (lo, hi) = self.zone_octave_limit;
+        self.octave_shift.clamp(-2, 2).clamp(lo, hi)
     }
 
     /// Releases a held key.
