@@ -97,6 +97,20 @@ def final_words(
     return out
 
 
+def captured_steps(send, seq: list[int], noise: set, what: str) -> list[list[tuple[int, int]]]:
+    """(address, word) pairs each value of `seq` sent; a faulting ARM call raises."""
+    import arm_edit_capture as cap
+
+    steps = []
+    for value in seq:
+        messages = cap.checked_messages(send(value), f"{what} value {value}")
+        steps.append(
+            [(m.dm_word, m.word2) for m in messages
+             if (m.chip, m.core, m.path, m.dm_word) not in noise]
+        )  # fmt: skip
+    return steps
+
+
 def cmd_words(args: argparse.Namespace) -> int:
     import arm_edit_capture as cap
     import arm_steady as ast
@@ -122,15 +136,11 @@ def cmd_words(args: argparse.Namespace) -> int:
             for seq in sequences(ty):
                 ast.restore(emu, blob)
                 emu.install_dsp_ports()
-                steps = []
-                for value in seq:
-                    during, later, _ = cap.apply_value(
-                        emu, units[index].address, edit_id, value, 2_000_000
-                    )
-                    steps.append(
-                        [(m.dm_word, m.word2) for m in during + later
-                         if (m.chip, m.core, m.path, m.dm_word) not in noise]
-                    )  # fmt: skip
+
+                def send(value: int, address: int = units[index].address):
+                    return cap.apply_value(emu, address, edit_id, value, 2_000_000)
+
+                steps = captured_steps(send, seq, noise, f"type {ty} {kind}")
                 i1 = anchor(steps[-1], ty)
                 image, boot = chips[kind in ON_PNO]
                 start = {o: power_on(image, boot, i1 + o) for o in variation.words}
