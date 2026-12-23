@@ -24,6 +24,7 @@ use super::Row;
 use crate::dsp_image::dm_text::{dm_image_text_by_hash, dm_image_text_shifted};
 use crate::dsp_image::{self, cache::ImageCache, ldr};
 use crate::organ::b3_bass_tables::AllocTables;
+use crate::organ::b3_scanner::ScannerTables;
 use crate::organ::sharc_rows::routine_rows;
 use crate::render_opts_wave::WAVE_TABLES_ENV;
 use std::path::Path;
@@ -108,6 +109,8 @@ pub(in crate::organ) struct BassImage {
     pub(in crate::organ) b3: Vec<Row>,
     /// ARM constants of the Bass key routines ([`crate::organ::b3_bass_tables`]).
     pub(in crate::organ) alloc: AllocTables,
+    /// The vibrato type tables the ARM programs its scanner from.
+    pub(in crate::organ) scanner: ScannerTables,
 }
 
 impl BassImage {
@@ -151,12 +154,14 @@ impl BassImage {
         } else {
             AllocTables::at(&[], &[0; 8])
         };
+        let scanner = scanner_tables(code, guard)?;
         Ok(Self {
             csv,
             gen,
             proc,
             b3,
             alloc,
+            scanner,
         })
     }
 
@@ -170,6 +175,16 @@ impl BassImage {
         let sram = ldr::core_sram(pno, 0).map_err(|e| format!("{}: {e}", path.display()))?;
         Self::from_parts(&sram, &code, DELTA, true).map_err(|e| format!("{}: {e}", path.display()))
     }
+}
+
+/// The scanner tables of `code`; a synthetic image (`guard` off) carries made up ones.
+fn scanner_tables(code: &[u8], guard: bool) -> Result<ScannerTables, String> {
+    #[cfg(test)]
+    if !guard {
+        return Ok(ScannerTables::synthetic());
+    }
+    let _ = guard;
+    ScannerTables::read(code)
 }
 
 static CACHE: ImageCache<BassImage> = ImageCache::new();

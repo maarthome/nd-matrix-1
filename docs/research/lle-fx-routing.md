@@ -50,7 +50,7 @@ The plan is refused when the images differ: transmitter count per core, X = 2 / 
 | Step | Behaviour | Tag |
 |---|---|---|
 | Plan | Parsed from the images' L2 descriptor tables at start-up; a missing ring is an error | VERIFIED |
-| Before each FX core 1 pass | Each source's last changed transmit half is copied into the receive half FX core 1 reads (`DM(0xC02C5)`), split over both cores | ASSUMED timing |
+| Before each FX core 1 pass | Each source's last changed transmit half is copied into the receive half FX core 1 reads (`DM(0xC02C5)`), split over both cores. The voice buses (words 0..23 of each core half) take every second sample of the last two passes (D1317, [sample-deemphasis](sample-deemphasis.md) s1) | ASSUMED timing, ASSUMED decimator |
 | After the PNO core 1 pass | Its window writes are delivered to PNO core 2 | VERIFIED path, ASSUMED timing |
 | After the FX core 2 pass | 8 words at its output pointer go to the same strip offset of FX core 1 | ASSUMED timing |
 | Before each synth core pass | The SY frame goes into the core's receive ring (section 5) | VERIFIED rings, ASSUMED timing |
@@ -215,7 +215,7 @@ On B3 Old Forest, amount 127 also removes the dry attack, and type Cathedral giv
 
 ## Implications
 
-- Default off: the engine and its default digests are unchanged. `firmware` now carries organ, synth, sample and piano audio to FX core 1. It is not a complete oracle: FX core 2 runs only after a program change (s7), `--fx-reverb` does not reach the organ (its reverb is the program's, on PNO core 1, s8), and the SY and SMP timing drops half of their frames.
+- Default off: the engine and its default digests are unchanged. `firmware` now carries organ, synth, sample and piano audio to FX core 1. It is not a complete oracle: FX core 2 runs only after a program change (s7), `--fx-reverb` does not reach the organ (its reverb is the program's, on PNO core 1, s8), and the SMP timing delivers only two of the four units of a pass (s6). The SY frames are no longer dropped (s5).
 - Levels and spectra of the firmware route were not compared with a hardware or native reference. A native against LLE effect comparison should use gated programs (synth, sample) first.
 
 ## Follow-ups

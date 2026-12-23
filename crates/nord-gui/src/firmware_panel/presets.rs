@@ -50,6 +50,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.leslie_firmware = src.leslie_firmware;
             dst.leslie_gain_mdb = src.leslie_gain_mdb;
             dst.leslie_ring = src.leslie_ring;
+            dst.leslie_bus = src.leslie_bus;
             dst.measured_tick = src.measured_tick;
         }
         Engine::Piano => {
@@ -72,9 +73,11 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_velocity_fw = src.synth_velocity_fw;
             dst.synth_fw_resonance = src.synth_fw_resonance;
             dst.synth_res_smooth = src.synth_res_smooth;
+            dst.synth_pure_waves = src.synth_pure_waves;
             dst.synth_ladder_law = src.synth_ladder_law;
             dst.synth_ladder_rate = src.synth_ladder_rate;
             dst.synth_osc_pre_filter = src.synth_osc_pre_filter;
+            dst.synth_fw_env_law_ladder = src.synth_fw_env_law_ladder;
             dst.synth_fw_lfo_law = src.synth_fw_lfo_law;
             dst.synth_osc_env_morph = src.synth_osc_env_morph;
             dst.synth_p = src.synth_p;
@@ -83,6 +86,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_shape_milli = src.synth_shape_milli;
             dst.sample_kernel_key = src.sample_kernel_key;
             dst.sample_pitch_fw = src.sample_pitch_fw;
+            dst.sample_deemphasis = src.sample_deemphasis;
             dst.synth_layer_law = src.synth_layer_law;
             dst.measured_tick = src.measured_tick;
             dst.synth_sustain_pedal = src.synth_sustain_pedal;
@@ -119,6 +123,16 @@ mod tests {
         copy_engine(&mut dst, &src, Engine::Organ);
         assert_eq!(dst.b3_percussion_gain, Some(true));
         assert_eq!(dst.b3_percussion_envelope, Some(true));
+    }
+
+    #[test]
+    fn a_synth_preset_resets_the_sample_tail_filter() {
+        let mut o = classic();
+        o.sample_deemphasis = true;
+        apply_engine(&mut o, Engine::Piano, false);
+        assert!(o.sample_deemphasis);
+        apply_engine(&mut o, Engine::Synth, false);
+        assert!(!o.sample_deemphasis);
     }
 
     #[test]

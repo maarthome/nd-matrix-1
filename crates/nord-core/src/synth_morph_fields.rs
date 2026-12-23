@@ -9,7 +9,7 @@ impl SynthMorphSet {
     /// result goes to `arp_range_morphed`, so neither a live edit nor a saved program sees it.
     pub(super) fn apply_arp_range(&mut self, ctrl: &MorphControllers, synth: &mut SynthLayer) {
         synth.arp_range_morphed = None;
-        let on = synth.arp_range_law && synth.arp_mode != ArpMode::Gate;
+        let on = synth.arm_range_scale() && synth.arp_mode != ArpMode::Gate;
         if on && active(&self.arp_range) {
             self.arp_range.base = field(synth, ARP_RANGE_SLOT);
             let norm = self.arp_range.evaluate(ctrl);
@@ -42,7 +42,14 @@ pub(super) fn write_field(synth: &mut SynthLayer, k: usize, norm: f32, pulse_bas
         // `cbin/synth_preset.rs`) and a morphed resonance adds in knob units like the base; no
         // recalled program or morphed DSP word was captured.
         1 => synth.resonance = norm,
-        2 => synth.lfo_rate_hz = lfo_norm_to_hz(norm),
+        2 => {
+            synth.lfo_rate_hz = lfo_norm_to_hz(norm);
+            // a synced LFO takes its division from the same knob
+            if synth.lfo_clock_bin.is_some() {
+                let raw = (norm.clamp(0.0, 1.0) * 127.0).round() as u8;
+                synth.lfo_clock_bin = Some(crate::synth::clock_bin(raw));
+            }
+        }
         3 => synth.lfo_amount = norm,
         4 => synth.filter_env_amount = norm,
         // VERIFIED: setter word = `steps / 60` (`synth-knob-laws.md`), `steps = 120 norm - 60`.
@@ -89,6 +96,20 @@ mod tests {
                 "slot {k}"
             );
         }
+    }
+
+    #[test]
+    fn a_rate_morph_picks_the_division_of_a_synced_lfo() {
+        let mut synth = SynthLayer::new(48_000.0);
+        synth.lfo_clock_bin = Some(0);
+        write_field(&mut synth, 2, 64.0 / 127.0, 0.5);
+        assert_eq!(synth.lfo_clock_bin, Some(8));
+        write_field(&mut synth, 2, 1.0, 0.5);
+        assert_eq!(synth.lfo_clock_bin, Some(16));
+        // a free LFO stays free
+        synth.lfo_clock_bin = None;
+        write_field(&mut synth, 2, 1.0, 0.5);
+        assert_eq!(synth.lfo_clock_bin, None);
     }
 
     #[test]

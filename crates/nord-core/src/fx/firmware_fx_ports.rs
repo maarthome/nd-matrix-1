@@ -50,6 +50,7 @@ impl FirmwareFx {
         self.pump |= other.pump;
         self.lp24 |= other.lp24;
         self.compressor_row |= other.compressor_row;
+        self.compressor_limiter |= other.compressor_limiter;
         self.mod1_unit_calls |= other.mod1_unit_calls;
         self.eq_unit_calls |= other.eq_unit_calls;
         self.eq_word_laws |= other.eq_word_laws;
@@ -74,6 +75,9 @@ impl FirmwareFx {
         self.eq_comp_rate |= other.eq_comp_rate;
         self.mod1_clock |= other.mod1_clock;
         self.mod_call_rate |= other.mod_call_rate;
+        self.mod2_fw_rate |= other.mod2_fw_rate;
+        self.mod2_variation_words |= other.mod2_variation_words;
+        self.mod2_unit_words |= other.mod2_unit_words;
         self.delay_fb_chorus |= other.delay_fb_chorus;
         self.reverb_sharc_bounds |= other.reverb_sharc_bounds;
         self.reverb_ring_words |= other.reverb_ring_words;

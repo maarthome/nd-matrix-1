@@ -48,7 +48,7 @@ Corrections that follow:
 | `kOscCtrl` | common 0 word 6 | float32 `-0.5 + knob / 127` | VERIFIED run |
 | `kFltEnvAmt` | common 0 word 13 | float32 `knob / 127`: 0 .. 1.0 linear (`0x3C010204` at 1); 128 of 128 static rows, Env To Pitch on and off (D311) | VERIFIED run |
 | `kOscEnvAmt` (-60..60) | common 0 word 12 | Osc Ctrl destination: float32 `knob / 60`; Env To Pitch: `sign * T(127 abs(knob) / 60) / 48` (pitch taper, [morph-fw-osc-env-dst](morph-fw-osc-env-dst.md)) | VERIFIED run |
-| `kOscTuneCoarse` (-24..24), `kOscTuneFine` (-50..50) | common 0 word 0 | `coarse << 24`, `fine / 100 x 2^24` (the last write wins: the two ids share the word) | VERIFIED run |
+| `kOscTuneCoarse` (-24..24), `kOscTuneFine` (-50..50) | common 0 word 0 | `coarse << 24`, `fine / 100 x 2^24` (the two ids share the word, which holds their sum: [synth-pure-waves](synth-pure-waves.md) s2) | VERIFIED run |
 | `kFltKbdTrk` (0..3, Q16.16 cell only) | strip 0 word 38 | `0`, `-1/3`, `-2/3`, `-1` in Q31 (`0xD5555555`, `0xAAAAAAAA`, `0x80000000`) | VERIFIED run |
 | `kFltEnvVel` (0..1, Q16.16 only) | strip 0 / 6 word 19 | `1.0` / `0.0` swap between the two strips | VERIFIED run |
 | `kAmpEnvVel` (0..3, Q16.16 only) | strip 0 / 6 word 53 | strip 0: `1.0` at 0, `0.505` at 1, `0.126` at 3; strip 6: `0`, `0.757`, `1.870`: a velocity depth pair, table | VERIFIED run |
@@ -104,3 +104,27 @@ Re-scored in D57 (harness restored as `crates/nord-tools`, [synth-validation](sy
 ## Resonance on program recall (OQ46 b)
 
 Checked 2026-12-22. `tools/synth_res_recall.py` boots OS v1.66 with a factory program in the Store record and hooks the `kFltRes` apply case (`0xC001798C`). The integer in its value cell equals the stored 7-bit field (synth sound base + 252) on 111 of 111 layers of 37 programs, 53 distinct values ([synth-res-recall.csv](data/synth-res-recall.csv)). Tag: VERIFIED (run). The morph and the DSP side of a recalled word were not captured: the harness sends no resonance message at load, since the case sends only once the filter selector is set.
+
+## Program recall of the tune word
+
+Checked 2026-12-23. OS v1.66 `bank0_CODE.bin` / `bank0_SRAM.bin` in the ARM harness, factory programs `12dB Sweep` and `Daft Lead`, one capture each:
+
+```bash
+C=target/fw_unpacked
+uv run --with unicorn python tools/arm_dsp_capture.py one \
+    $C/bank0_CODE.bin $C/bank0_SRAM.bin --eeprom target/oled/eeprom.bin \
+    --out target/arm_dsp_tune "target/bank/12dB Sweep.ns4p"
+```
+
+The rows of the `load` phase sent from ARM `0xC01CEB84` to `DM 0xE02E8`, `0xE0308` and `0xE0328` (common word 0 of synth layers A, B, C; the same words go to PNO core 2 and ORG cores 1 and 2):
+
+| Program, layer | `DM` | Stored coarse, fine | Word | Semitones |
+|---|---|---|---|---|
+| 12dB Sweep A | `0xE02E8` | 0, -6 | `0xFFF0A3D7` | -0.06 |
+| 12dB Sweep B | `0xE0308` | 0, +6 | `0x000F5C28` | +0.06 |
+| 12dB Sweep C | `0xE0328` | -24, 0 | `0xE8000000` | -24 |
+| Daft Lead A | `0xE02E8` | -12, -4 | `0xF3F5C28F` | -12.04 |
+| Daft Lead B | `0xE0308` | 0, +3 | `0x0007AE14` | +0.03 |
+| Daft Lead C | `0xE0328` | 0, 0 | `0x00000000` | 0 |
+
+The engine's `fine + 100 coarse` cents is this law within one word LSB, so it needs no switch.

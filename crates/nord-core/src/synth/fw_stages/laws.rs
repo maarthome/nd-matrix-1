@@ -76,13 +76,34 @@ pub fn spread_u(s5: f32) -> f32 {
     SPREAD_SCALE * (t + 2.0 * q * q)
 }
 
+/// One sample of one Shape Saw oscillator (stage `0x12169D`): two half-amplitude saws, the second
+/// `s5 / 2` cycles behind, so the knob goes from a saw to the saw an octave up.
+///
+/// VERIFIED: the offset is `2 FIX(-s5 2^30)` phase words and each helper has amplitude `0.5`
+/// (`tools/synth_wave_oracle.py --stage 0x12169D`, 320 of 320 words at random `s5`).
+#[inline]
+pub fn shape_saw(t: f32, dt: f32, i_sy: f32, s5: f32) -> f32 {
+    let g = 0.5 * fade(2.0 * i_sy);
+    g * (saw_diff(t, dt) + saw_diff(t - 0.5 * s5.clamp(0.0, 1.0), dt))
+}
+
 /// One sample of one Shape Square oscillator: two band-limited saws a pulse width apart.
 /// `i_sy` is the increment in cycles per SY frame (fade and width law), `dt` the render increment.
 #[inline]
 pub fn square_wave(t: f32, dt: f32, i_sy: f32, shape: f32) -> f32 {
+    square_wave_mod(t, dt, i_sy, shape, 0.0)
+}
+
+/// [`square_wave`] with the modulation word `s19`: only the base word `s17` is limited by the
+/// room left at this pitch, `W = clip(clip(s17, room) + s19, 1)`.
+///
+/// VERIFIED: the width line of `tools/synth_stage_shapes.py` `square_offset` (bit exact, 160 of
+/// 160 oracle words at random `s17`, `tools/synth_wave_oracle.py --stage 0x121AB5`).
+#[inline]
+pub fn square_wave_mod(t: f32, dt: f32, i_sy: f32, shape: f32, modulation: f32) -> f32 {
     let a = 2.0 * i_sy;
     let room = 1.0 - (a * SQUARE_FADE).min(1.0);
-    let w = shape.clamp(-room, room).clamp(-1.0, 1.0);
+    let w = (shape.clamp(-room, room) + modulation).clamp(-1.0, 1.0);
     let g = SQUARE_AMP * fade(a);
     // `saw_diff` is minus the helper saw, so the firmware `-(saw(x) - saw(x - off))` is its difference
     g * (saw_diff(t + 0.5 * (1.0 - w), dt) - saw_diff(t, dt))
@@ -96,6 +117,60 @@ mod tests {
 
     fn worst(got: impl Iterator<Item = (f32, f32)>) -> f32 {
         got.map(|(a, b)| (a - b).abs()).fold(0.0, f32::max)
+    }
+
+    /// `(phase, increment, s5, four samples)` of stage `0x12169D`, one oscillator at weight 1,
+    /// from `synth_wave_model.saw_helper` (the model checked by `tools/synth_wave_oracle.py`).
+    const SHAPE_SAW: [(u32, u32, f32, [f32; 4]); 6] = [
+        (
+            0x0000_0000,
+            0x0080_0000,
+            0.0,
+            [0.746_093_7, 0.992_187_5, 0.988_281_2, 0.984_375],
+        ),
+        (
+            0x7F00_0000,
+            0x0080_0000,
+            0.5,
+            [0.253_906_2, 0.25, 0.246_093_7, 0.242_187_5],
+        ),
+        (
+            0x3FE0_0000,
+            0x0200_0000,
+            0.25,
+            [0.610_351_6, 0.594_726_6, 0.579_101_6, 0.563_476_6],
+        ),
+        (
+            0xC000_0000,
+            0x0400_0000,
+            1.0,
+            [-0.031_25, -0.062_5, -0.093_75, -0.125],
+        ),
+        (
+            0xFF80_0000,
+            0x0100_0000,
+            0.75,
+            [0.089_843_7, 0.332_031_2, 0.355_468_7, 0.347_656_2],
+        ),
+        (
+            0x1000_0000,
+            0x1000_0000,
+            0.625,
+            [0.062_5, -0.062_5, -0.062_5, 0.187_5],
+        ),
+    ];
+
+    #[test]
+    fn shape_saw_matches_the_python_model() {
+        const TURN: f64 = 4_294_967_296.0;
+        let w = worst(SHAPE_SAW.iter().flat_map(|&(phase, inc, s5, want)| {
+            let dt = (f64::from(inc) / TURN) as f32;
+            (1..=4u32).zip(want).map(move |(k, y)| {
+                let p = f64::from(phase.wrapping_add(inc.wrapping_mul(k))) / TURN;
+                (shape_saw(p as f32, dt, dt, s5), y)
+            })
+        }));
+        assert!(w < 2e-5, "worst deviation {w}");
     }
 
     #[test]

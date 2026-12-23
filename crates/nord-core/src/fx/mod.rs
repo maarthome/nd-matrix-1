@@ -88,8 +88,10 @@ mod fw_mod2;
 mod fw_mod2_data;
 mod fw_mod2_dense;
 mod fw_mod2_law_stage;
+mod fw_mod2_rate;
 mod fw_mod2_run;
 mod fw_mod2_tables;
+mod fw_mod2_unit;
 mod fw_params;
 mod fw_pe;
 mod fw_pe40;
@@ -173,6 +175,8 @@ mod tests_fw_amp_chain;
 mod tests_fw_clean_drive_golden;
 #[cfg(test)]
 mod tests_fw_comp_first;
+#[cfg(test)]
+mod tests_fw_comp_limiter;
 #[cfg(test)]
 mod tests_fw_delay_morph;
 #[cfg(test)]
@@ -299,7 +303,7 @@ pub use fw_delay::{ctx as fw_delay_ctx, DelayIo, FwDelay};
 pub use fw_ext40::{Fp, E40};
 pub use fw_leslie::{FwLeslie, FwLeslieE40};
 pub use fw_leslie_ring::RingAdvance;
-pub use fw_live::{live_install, live_install_eq, LiveInstall};
+pub use fw_live::{live_install, live_install_eq, live_install_synth_mod2, LiveInstall};
 pub use fw_map::AllpassType;
 pub use fw_params::{
     compressor_for_amount, compressor_for_amount_row, set_allpass, set_amp_drive,
@@ -486,6 +490,11 @@ pub struct LayerFxChain {
     /// Which of the three boxes above processes frames. The others stay allocated (parked) so a
     /// type change re-initialises a box in place (TD-18: no allocation or free in `process_frame`).
     fw_mod2_live: modulation::Mod2Live,
+    /// The rate converter of the synth unit's Mod 2 stages (`firmware_fx.mod2_unit_words`).
+    fw_mod2_rate: Option<Box<canon_rate::CanonRate>>,
+    /// Converter of `FirmwareFx::mod2_fw_rate`, and the rate the live Mod 2 stage was built for.
+    fw_mod2_rm: Option<Box<RateMatch>>,
+    fw_mod2_fs: f32,
     fw_comp: Option<fw_stage::FwCompressorStage>,
     fw_amp: Option<fw_amp_stage::FwAmpStage>,
     /// The synth units' cabinets from the user's update file (`firmware_fx.synth_cab`), handed in
@@ -521,6 +530,8 @@ pub struct LayerFxChain {
     fw_comp_amount: f32,
     /// `kCmpResponse` last written to the firmware compressor (opt-in `compressor_response`).
     fw_comp_fast: bool,
+    /// Whether the second detector threshold was last left at 0.0 (opt-in `compressor_limiter`).
+    fw_comp_limiter: bool,
     clock_bpm: f32,
     /// Opt-in `FirmwareFx::pump_clock_law`: the PNO clock word, owned by the chain so it runs on
     /// every processed frame (Mod 1 off, PUMP type change, not yet synced) like the DSP's.
@@ -617,6 +628,8 @@ impl LayerFxChain {
         // D410: reverb_mix is the boot word `kRvbAmt` 38 / 127 too, since the reverb is the
         // firmware routine (VERIFIED boot word, D308 `fx-defaults-flip.md`).
         let default_delay_ms = 250.0;
+        // one set of converter tables, shared by the two converters of the chain
+        let rate_match = RateMatch::supports(fs).then(|| RateMatch::new(fs));
         Self {
             sample_rate: fs,
             canon,
@@ -686,10 +699,13 @@ impl LayerFxChain {
             fw_vibe: None,
             fw_law: None,
             fw_mod2_live: modulation::Mod2Live::None,
+            fw_mod2_rate: None,
+            fw_mod2_rm: rate_match.clone().map(Box::new),
+            fw_mod2_fs: fs,
             fw_comp: None,
             fw_amp: None,
             synth_cabs: None,
-            fw_rate_match: RateMatch::supports(fs).then(|| Box::new(RateMatch::new(fs))),
+            fw_rate_match: rate_match.map(Box::new),
             fw_rate_match_rvb: RateMatch::supports(fs).then(|| Box::new(RateMatch::new(fs))),
             fw_rate_match_tone: RateMatch::supports(fs).then(|| Box::new(RateMatch::new(fs))),
             fw_rate_match_parked: [None, None, None],
@@ -701,6 +717,7 @@ impl LayerFxChain {
             fw_reverb_multi: None,
             fw_comp_amount: 0.0,
             fw_comp_fast: false,
+            fw_comp_limiter: false,
             clock_bpm: 120.0,
             pump_clock: fw_pump_clock::FwClock::default(),
             pump_clock_word: 0,

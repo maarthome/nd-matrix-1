@@ -180,6 +180,18 @@ pub const VARIANTS: &[Variant] = &[
         &["--synth-sustain-pedal"],
         "ASSUMED",
     ),
+    v(
+        "program_fx_global",
+        "fx",
+        &["--program-fx-global"],
+        "ASSUMED",
+    ),
+    v(
+        "program_performance",
+        "synth",
+        &["--program-performance"],
+        "ASSUMED",
+    ),
     v("measured_laws", "synth", &["--measured-laws"], "EMPIRICAL"),
     v(
         "sample_pitch_fw",
@@ -202,6 +214,12 @@ pub const VARIANTS: &[Variant] = &[
         "ASSUMED",
     ),
     v("fx_pump_clock_law", "fx", &["--pump-clock-law"], "VERIFIED"),
+    v(
+        "fx_compressor_limiter",
+        "fx",
+        &["--fx-compressor-limiter"],
+        "VERIFIED",
+    ),
     v("fx_defaults", "fx", &["--fx-defaults-firmware"], "VERIFIED"),
     v(
         "fx_defaults_reset",
