@@ -35,12 +35,13 @@
 | Piano Dyn Comp, its law, Soft Release, key-up, unison, timbre gain, type gating, string resonance, bus scale | law, base, mapping or family ASSUMED or EMPIRICAL, or incomplete |
 | `piano_slew` and the piano chain | the owner listened on 2026-11-15 and preferred the default |
 | `--fx-reverb-sharc-bounds` | on hold at the owner's request |
-| `--fx-synth-cab`, delay line, analog and type ports, `--fx-mod1-unit-calls`, `--fx-mod2-fw-rate`, `--fx-mod2-unit-words`, `--fx-to-rotary-no-drive` | bus scale, dry-note processing, ring or behaviour ASSUMED, or CPU not measured |
+| `--fx-synth-cab`, `--fx-delay-line`, `--fx-delay-analog-fw`, delay feedback `vibe`, `flam`, `ens`, `chorus` and `space`, `--fx-mod1-unit-calls`, `--fx-mod2-fw-rate`, `--fx-mod2-unit-words`, `--fx-to-rotary-no-drive` | bus scale, dry-note processing, ring or behaviour ASSUMED, or CPU not measured |
 | `--synth-fm-unison`, `--synth-fw-fm` | placeholder FM voice; `x` ASSUMED and level not validated (pull request 1259 is open) |
 | `--synth-fw-env-law`, `--synth-fw-adr-law`, `--synth-filter-drive`, `--synth-filter-gain`, `--synth-fw-lfo-gen` | guard regressions, EMPIRICAL fit or ASSUMED rates |
 | `--program-fx-global`, `--program-performance` | reverb scale and KB Hold latching not compared |
 | `compressor_first` | not the firmware's order (D1288) |
+| `--chorus-ext40` | about six times the CPU for a difference below -80 dB (D1152) |
 
 - **Why:** the owner prefers the firmware behaviour once it is verified.
 - **Alternatives:** flip `--synth-fw-cutoff` with `--synth-stage3` as named in the request (rejected: an ASSUMED unit and a measured regression); flip the unipolar LFO range on the LLE probe alone (rejected: the note asks for two clips first).
-- **Impact:** default renders change. The 384-program numbers are in the pull request. The 17-clip guard was not run on these switches: the clips exist only on the owner's machine.
+- **Impact:** default renders change. Of this set alone, 62 of 384 factory programs move by more than 0.5 dB and one by 3 dB or more (Allround Lead, the Osc Ctrl law); Solo n Walk B3 gains one clamped frame (the compressor detector) and Samba Mk II two clipped samples (the stream edges). The full tables are in the pull request. The 17-clip guard was not run on these switches: the clips exist only on the owner's machine.
