@@ -10,8 +10,15 @@
 //! spin loops and leave, the threads are joined, and the run returns an error naming the core and
 //! the pass (the benchmark exits non-zero with that message). The default panic hook still prints
 //! the panic location on stderr.
+//!
+//! With `NS4_RT_SCHED=1` every worker and the coordinator (the caller's thread) take the real-time
+//! scheduling policy of [`rt_sched`](super::super::rt_sched) for the length of the run; off by
+//! default. The policy changes timing, never a result.
 use super::{CoreSeries, PassJob, SchedReport};
 use crate::cpu_clock::ThreadClock;
+use crate::runner::rt_sched::{
+    apply_if_enabled, default_backend, rt_sched_enabled, PinMode, RtPolicy, ThreadRole,
+};
 use std::any::Any;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
@@ -140,6 +147,43 @@ pub fn run_ticks_with(
     ticks: u32,
     run: PassFn,
 ) -> Result<SchedReport, String> {
+    // planned once, before the threads exist: applying it allocates and makes system calls, so
+    // it happens at thread start and never in the pass loop
+    let policy = rt_sched_enabled().then(|| {
+        // SMT is not detected (`windows-rt-scheduling.md` s3), so siblings are not avoided
+        RtPolicy::audio_for(&default_backend(), jobs.len(), true, false, PinMode::Hard)
+    });
+    run_ticks_hooked(jobs, warmup, ticks, run, move |role| {
+        policy
+            .as_ref()
+            .and_then(|p| match apply_if_enabled(p, role) {
+                Ok(guard) => {
+                    if let Some(g) = guard.as_ref().filter(|g| !g.applied().ok()) {
+                        eprintln!("rt_sched {role:?}: {:?}", g.applied());
+                    }
+                    guard
+                }
+                Err(e) => {
+                    eprintln!("rt_sched {role:?}: {e}");
+                    None
+                }
+            })
+    })
+}
+
+/// [`run_ticks_with`] where `on_thread` runs once at the start of each thread of the run (every
+/// worker, then the coordinator); what it returns lives until that thread is done with the run.
+fn run_ticks_hooked<G, H>(
+    jobs: Vec<PassJob>,
+    warmup: u32,
+    ticks: u32,
+    run: PassFn,
+    on_thread: H,
+) -> Result<SchedReport, String>
+where
+    H: Fn(ThreadRole) -> G + Send + Sync + 'static,
+{
+    let on_thread = Arc::new(on_thread);
     let total = u64::from(warmup) + u64::from(ticks);
     let n = jobs.len() as u32;
     // calibrate the thread CPU clock now (200 ms on the first call), not inside the first tick
@@ -151,9 +195,11 @@ pub fn run_ticks_with(
         abort: AtomicBool::new(false),
     });
     let mut handles = Vec::new();
-    for mut job in jobs {
+    for (core, mut job) in jobs.into_iter().enumerate() {
         let shared = shared.clone();
+        let on_thread = on_thread.clone();
         handles.push(std::thread::spawn(move || {
+            let _policy = on_thread(ThreadRole::Core(core));
             let mut series = CoreSeries {
                 name: job.name.clone(),
                 all_idle: true,
@@ -178,6 +224,7 @@ pub fn run_ticks_with(
             }
         }));
     }
+    let _policy = on_thread(ThreadRole::Coordinator);
     let mut tick_ns = Vec::with_capacity(total as usize);
     for tick in 0..total {
         shared.done.store(0, Ordering::Release);
@@ -306,6 +353,42 @@ mod tests {
         let r = bounded(three_jobs(), 1, 3, |job, _| job.run_pass()).unwrap();
         assert_eq!((r.cores.len(), r.jobs.len(), r.tick_ns.len()), (3, 3, 4));
         assert!(r.cores.iter().all(|c| c.steps.len() == 4));
+    }
+
+    #[test]
+    fn every_thread_takes_the_hook_once_and_releases_it_with_the_same_results() {
+        use std::sync::Mutex;
+        struct Held(Arc<Mutex<Vec<String>>>, ThreadRole);
+        impl Drop for Held {
+            fn drop(&mut self) {
+                self.0.lock().unwrap().push(format!("drop {:?}", self.1));
+            }
+        }
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let seen = log.clone();
+        let hooked = run_ticks_hooked(
+            three_jobs(),
+            1,
+            3,
+            |job, _| job.run_pass(),
+            move |role| {
+                seen.lock().unwrap().push(format!("take {role:?}"));
+                Held(seen.clone(), role)
+            },
+        )
+        .unwrap();
+        let mut got = log.lock().unwrap().clone();
+        got.sort();
+        let roles = ["Coordinator", "Core(0)", "Core(1)", "Core(2)"];
+        let want: Vec<String> = ["drop", "take"]
+            .iter()
+            .flat_map(|a| roles.iter().map(move |r| format!("{a} {r}")))
+            .collect();
+        assert_eq!(got, want);
+        let plain = run_ticks(three_jobs(), 1, 3).unwrap();
+        for (a, b) in plain.jobs.iter().zip(&hooked.jobs) {
+            assert!(a.core.state_mismatch(&b.core).is_none(), "{}", a.name);
+        }
     }
 
     #[test]

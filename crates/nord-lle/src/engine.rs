@@ -356,6 +356,11 @@ impl<A: ArmHost> LleEngine<A> {
         Ok(self.bus.host.left.len() - start)
     }
 
+    /// Makes room for `frames` more host frames ([`AudioBus::reserve_host`]).
+    pub fn reserve_host(&mut self, frames: usize) {
+        self.bus.reserve_host(frames);
+    }
+
     /// The host stereo output so far (DSP frame rate, `FRAME_RATE`, not resampled).
     pub fn host(&self) -> &Stereo {
         &self.bus.host
