@@ -24,13 +24,18 @@ import synth_wave_model as m
 PULSE_WORDS = (0x40000000, 0x2AAAAAC0, 0x0CCCCCD0)
 
 
+# Start phases over the whole cycle, and increments (cycles per sample) below, within and above the
+# fades: saw / triangle / pulse fade from 0.115 to 0.230, sine from 0.23 to 0.46.
+STARTS = tuple((s << 29) + 0x01234500 for s in range(8))
+INCREMENTS = (0.002, 0.01, 0.06, 0.15, 0.2, 0.3, 0.4, 0.47)
+
+
 def rows(stage, pulse: int) -> list[tuple[int, int, int, int]]:  # noqa: ANN001
-    """`(phase bits, increment bits, pulse word, sample bits)`: 3 starts x increments x 4."""
+    """`(phase bits, increment bits, pulse word, sample bits)`: starts x increments x 4."""
     one, zero = m.f2u(1.0), m.f2u(0.0)
     out_rows = []
-    for dt in g.INCREMENTS:
-        for s in range(3):
-            ph0 = g.phase_word(s + 3)
+    for dt in INCREMENTS:
+        for ph0 in STARTS:
             lane = m.Lane(
                 pitch=m.f2u(2.0 * g.f32(dt)), phase1=ph0, phase2=0,
                 shape_a=zero, shape_b=zero, ratio1=one, ratio2=one,

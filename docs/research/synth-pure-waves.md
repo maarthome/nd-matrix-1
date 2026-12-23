@@ -15,7 +15,7 @@
 
 ## 2. Tune
 
-`tools/synth_tune_law.py` sets both value cells of layer A and dispatches `kOscTuneCoarse` (0x12A) and `kOscTuneFine` (0x129) in alternating order.
+`tools/synth_tune_law.py` sets both value cells of layer A and dispatches `kOscTuneCoarse` (0x12A) and `kOscTuneFine` (0x129) in both orders, checking every word sent. Each id sends the sum of the values applied so far: the first carries its own term alone, the second the sum.
 
 ```
 uv run --with unicorn --with capstone python tools/synth_tune_law.py \
