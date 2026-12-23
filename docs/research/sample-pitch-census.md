@@ -31,7 +31,7 @@ python3 tools/sample_pitch_census.py target/sample_pitch/cases.jsonl target/lled
 
 ## 2. Result
 
-603 runs, 0 errors. The LLE voices are compared with the native engine after the fixes of sections 3 and 4 (rerun 2026-12-23 with one-to-one pairing; no LLE voice is left without a native voice).
+603 runs, 0 errors. No LLE voice is left without a native voice; 120 native voices are left without an LLE voice: 84 whose LLE voice carries a word of no zone, 36 with no LLE voice at all (section 5). The LLE voices are compared with the native engine after the fixes of sections 3 and 4 (rerun 2026-12-23 with one-to-one pairing).
 
 | Voices | Law | Compared | Within 0.02 cents | Same zone | Over 1 cent |
 |---|---|---:|---:|---:|---:|
@@ -59,9 +59,22 @@ VERIFIED on all 195 `.nsmp4` of the factory bank: the count equals the number of
 
 The ARM picks the zone, and the table entry, by the key with the layer octave. The native engine picked the zone by the struck key and doubled the step per octave. With `sample_pitch_fw`, `SynthLayer::sample_key` now applies the octave before both (tests `the_layer_octave_picks_the_zone_only_with_the_firmware_law`, `firmware_law_takes_the_entry_of_the_key_with_the_octave`). The default is unchanged.
 
-### The whole semitones of the tune go into the same key
+### The PITCH tune: coarse into the entry, fine into the zone word
 
-The first pairing let one native voice answer for two LLE voices. That hid one program with two layers that cancel (octave `-1` with `+12` semitones of PITCH, and the reverse): the LLE gives both voices the entry of the struck key, while the engine took the entry of the key an octave away and doubled it, `-7.0` cents off at key 28 and `+4.4` at key 36. With `sample_pitch_fw` the whole semitones of the tune now go into the key of the table entry, not into the zone choice (`SynthLayer::sample_tune`, test `whole_semitones_of_the_tune_go_into_the_table_key_with_the_firmware_law`). VERIFIED on the two factory programs that tune a sample layer, both by octaves. ASSUMED: a fraction of a semitone stays a ratio.
+The first pairing let one native voice answer for two LLE voices. That hid one program with two layers that cancel (octave `-1` with `+12` semitones of PITCH, and the reverse): the LLE gives both voices the entry of the struck key, while the engine took the entry of the key an octave away and doubled it, `-7.0` cents off at key 28 and `+4.4` at key 36.
+
+The only factory programs with a tune on a sample layer tune by whole octaves, so the rule was asked of the LLE with a patched program (one SAMPLE layer, its coarse and fine fields rewritten):
+
+```bash
+python3 tools/sample_tune_check.py target/sample_pitch/cases.jsonl target/lledir --slug SLUG
+```
+
+| Field | Table entry | Zone word | Checked values |
+|---|---|---|---|
+| coarse (semitones) | that of the key plus coarse | that of the struck key and octave | `+7`, `+6`, `-5` |
+| fine (cents) | unchanged | scaled by `2^(-cents / 1200)` | `+50`, `+30`, `-30`, `-50` |
+
+10 of 10 variants, alone and together. VERIFIED for those values. With `sample_pitch_fw` the coarse semitones now go into the key of the table entry, not into the zone choice, and the fine part stays a ratio on the step (`SynthLayer::sample_tune`, test `whole_semitones_of_the_tune_go_into_the_table_key_with_the_firmware_law`). The layer holds only the sum `100 coarse + fine`, so the engine takes the nearest semitone as coarse; ASSUMED at exactly `+-50` cents, where two splits give the same sum (no factory program has that on a sample layer). A fine field beyond `+-50` (`+-60` tried) left the LLE voice untuned; the panel range ends at `+-50`, and the engine does not copy this.
 
 ## 5. What does not match, and is left
 
@@ -72,6 +85,7 @@ The first pairing let one native voice answer for two LLE voices. That hid one p
 | 1 program (mod-wheel patch), 12 voices | 1.1 to 2.2 cents on the same zone | not explained; a pitch modulation at the probe tick is ASSUMED |
 | 1 program (mono solo patch) | entries with the FPACK sign bit and a step of exactly 1.0; one voice at 827 cents | not explained; the sign-bit entries are skipped |
 | 8 programs | no SY voice with a step at the probe tick | not measured |
+| 9 programs, 36 native voices (6 of the 8 above, and 3 where the LLE sounds one of two layers) | no LLE voice for a layer the native engine sounds | not measured: the pitch of these voices is not validated |
 
 ## 6. Loops
 

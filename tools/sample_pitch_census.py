@@ -95,7 +95,8 @@ def compare(native_layers: list[dict], lle: list[dict], zones: list[dict]) -> di
     """The LLE voices paired one to one with the native voices (they carry no shared id): the
     pairs on the same zone word first, then the closest sounding pitch. A word none of the
     sample's zones gives is counted in `unknown`; a voice left without a native voice of its own
-    in `unmatched`, so a native voice never answers for two."""
+    in `unmatched`, so a native voice never answers for two; a native voice left without an LLE
+    voice in `extra`."""
     by_word = {z["word"]: z for z in zones}
     native = [v for layer in native_layers for v in layer["voices"]]
     known = [(v, pitch(v, by_word[v["word"]])) for v in lle if v["word"] in by_word]
@@ -119,7 +120,8 @@ def compare(native_layers: list[dict], lle: list[dict], zones: list[dict]) -> di
         if i in match
     ]
     counts = {"lle": len(lle), "native": len(native), "unknown": len(lle) - len(known)}
-    return counts | {"unmatched": len(known) - len(match), "voices": rows}
+    left = {"unmatched": len(known) - len(match), "extra": len(native) - len(match)}
+    return counts | left | {"voices": rows}
 
 
 def summarize(rows: list[dict]) -> str:
@@ -127,6 +129,7 @@ def summarize(rows: list[dict]) -> str:
     groups: dict[tuple[str, bool], list[dict]] = {}
     unknown = {False: 0, True: 0}
     unmatched = {"default": 0, "fw": 0}
+    extra = {"default": 0, "fw": 0}
     for r in rows:
         if "error" in r:
             continue
@@ -135,6 +138,7 @@ def summarize(rows: list[dict]) -> str:
         for side in ("default", "fw"):
             groups.setdefault((side, unison), []).extend(r[side]["voices"])
             unmatched[side] += r[side]["unmatched"]
+            extra[side] += r[side]["extra"]
     out = [f"errors {sum('error' in r for r in rows)} of {len(rows)} rows"]
     for (side, unison), voices in sorted(groups.items()):
         out.append(
@@ -147,6 +151,7 @@ def summarize(rows: list[dict]) -> str:
     out.append(
         f"LLE voices with no native voice: default {unmatched['default']}, fw {unmatched['fw']}"
     )
+    out.append(f"native voices with no LLE voice: default {extra['default']}, fw {extra['fw']}")
     return "\n".join(out)
 
 
