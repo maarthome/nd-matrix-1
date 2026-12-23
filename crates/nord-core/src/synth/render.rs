@@ -912,11 +912,15 @@ impl SynthLayer {
             let fw_co =
                 (strip.is_some() || self.filter_engine == FilterEngine::Firmware).then(|| {
                     let fc = if strip.is_some() {
+                        let stage3 = fw_kind == FwFilterType::Stage3;
                         let scaled = voice_cutoff
                             * if fw_cutoff {
                                 1.0
                             } else if let Some(u) = self.fw_filter_law {
                                 u
+                            } else if stage3 {
+                                // the chip's own cutoff word; the fitted factors belong to Lp12
+                                1.0
                             } else if p_table.is_some_and(|t| !t.lle) {
                                 row_type_cutoff_scale_with(
                                     self.p_wave,
@@ -941,15 +945,18 @@ impl SynthLayer {
                     } else {
                         voice_cutoff
                     };
-                    let res =
-                        if strip.is_some() && (self.fw_resonance || self.fw_filter_law.is_some()) {
-                            match smoothed_pos {
-                                Some(pos) => pos / 127.0,
-                                None => super::fw_filter_law::resonance_for_table(self.resonance),
-                            }
-                        } else {
-                            self.resonance
-                        };
+                    let res = if strip.is_some()
+                        && (self.fw_resonance
+                            || self.fw_filter_law.is_some()
+                            || fw_kind == FwFilterType::Stage3)
+                    {
+                        match smoothed_pos {
+                            Some(pos) => pos / 127.0,
+                            None => super::fw_filter_law::resonance_for_table(self.resonance),
+                        }
+                    } else {
+                        self.resonance
+                    };
                     if ladder_law && (self.fw_ladder_rate || self.fw_ladder_host_rate) {
                         // Pole of the firmware position (Hz at the stage rate), matched at the host
                         // rate; the default keeps the 48 kHz cutoff of the D276 fit (D337).

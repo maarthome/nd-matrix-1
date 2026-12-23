@@ -282,6 +282,23 @@ fn raw_type3_runs_the_stage_only_with_the_strip_chain_and_the_opt_in() {
 }
 
 #[test]
+fn stage3_reads_the_chip_cutoff_not_the_fitted_lp12_factor() {
+    let render = |law: Option<f32>, stage: bool| {
+        let mut s = layer(SynthChain::FirmwareStrip);
+        s.filter_model = FilterModel::Lp12;
+        s.filter_raw3 = true;
+        s.fw_stage3 = stage;
+        s.fw_filter_law = law;
+        s.fw_resonance = true;
+        s.note_on(57, 100);
+        render_n(&mut s, 2_400)
+    };
+    // one factor of 1.0 is the chip's cutoff word: the stage takes it with or without the switch
+    assert_eq!(render(None, true), render(Some(1.0), true));
+    assert_ne!(render(None, false), render(Some(1.0), false));
+}
+
+#[test]
 fn unison_gain_scales_the_analog_unison_sum_and_defaults_to_one() {
     let render = |unison: u8, gain: f32| {
         let mut s = layer(SynthChain::FirmwareStrip);
