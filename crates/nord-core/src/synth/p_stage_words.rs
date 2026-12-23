@@ -78,12 +78,15 @@ impl StageWords {
 }
 
 impl super::SynthLayer {
-    /// Fresh stage state of a note: staggered unison phases in the verified-words mode.
-    pub(super) fn new_stage_state(&self) -> super::FwStageState {
-        if self.stage_words.is_some() && self.p_table.is_some_and(|t| t.words) {
-            super::FwStageState::staggered()
-        } else {
-            super::FwStageState::default()
+    /// Fresh stage state of a note on voice slot `channel`: in the verified-words mode the unison
+    /// phases start staggered, or from the channel's firmware table under `stage_unison`.
+    pub(super) fn new_stage_state(&self, channel: usize) -> super::FwStageState {
+        if self.stage_words.is_none() || !self.p_table.is_some_and(|t| t.words) {
+            return super::FwStageState::default();
+        }
+        match &self.stage_unison_phases {
+            Some(p) if self.stage_unison => p.state(channel),
+            _ => super::FwStageState::staggered(),
         }
     }
 }

@@ -80,6 +80,7 @@ mod key_velocity;
 mod measured;
 mod p_block;
 mod p_stage_words;
+mod p_start_phases;
 mod p_table;
 mod p_type;
 mod p_unison;
@@ -157,6 +158,7 @@ pub use measured::{
 };
 pub use p_block::{PBlock, PSpec};
 pub use p_stage_words::StageWords;
+pub(crate) use p_start_phases::{attach as attach_start_phases, load as load_start_phases};
 pub use p_table::{PTable, PTableSpec, PWave, PWAVE_COUNT};
 pub use p_type::{row_type_cutoff_scale, row_type_cutoff_scale_with, type_cutoff_scale};
 pub use p_unison::{stage_unison, StageUnison, UnisonMix};
@@ -387,6 +389,9 @@ pub struct SynthLayer {
     pub stage_unison_words: Option<StageUnison>,
     /// Opt-in `--synth-stage-unison`: the Unison knob also plays on the firmware stage waves.
     pub stage_unison: bool,
+    /// Start phases of the voice channels from the OS update file (`p_start_phases.rs`), set with
+    /// the switch above; `None` keeps the ASSUMED spread.
+    pub stage_unison_phases: Option<std::sync::Arc<p_start_phases::StartPhases>>,
     /// ANALOG category / wave of the decoded oscillator as a modelled firmware stage (`fw_stages.rs`).
     pub strip_stage: Option<FwStage>,
     /// Strip chain only, opt-in (default off): play `strip_stage` (noise, Shape Square, SUPER, MULTI)
@@ -781,6 +786,7 @@ impl SynthLayer {
             stage_words: None,
             stage_unison_words: None,
             stage_unison: false,
+            stage_unison_phases: None,
             strip_stage: None,
             strip_stages: true,
             fw_filter_law: None,
