@@ -64,6 +64,7 @@ mod fw_sync3;
 mod fw_sync6;
 mod fw_sync_table;
 mod fw_velocity;
+mod fw_voice_drive;
 mod fw_wave;
 pub(crate) mod fw_wave_tables;
 pub(crate) mod fw_wave_words;
@@ -398,6 +399,9 @@ pub struct SynthLayer {
     /// Opt-in `--synth-lfo-unipolar`: under the firmware LFO law the cutoff LFO only opens the
     /// filter, as the DSP's LFO word does (`fw_lfo_output.rs`).
     pub fw_lfo_unipolar: bool,
+    /// Opt-in: the firmware's Filter Drive stage after the filter (strip chain only,
+    /// `fw_voice_drive.rs`).
+    pub fw_filter_drive: bool,
     /// Default on since D276 (`--no-synth-ladder-law` turns it off): Ladder24 layers run the modelled stage `0x12549D`
     /// at the firmware cutoff position (the linear ramp of the panel knob, [`fw_ladder_law`]) with
     /// the type factor 1.0 instead of the pole matching `from_r` and the fitted 0.8. Strip chain only.
@@ -646,6 +650,7 @@ impl SynthLayer {
             fw_env_law: false,
             fw_lfo_law: false,
             fw_lfo_unipolar: false,
+            fw_filter_drive: false,
             fw_ladder_law: false,
             fw_ladder_rate: false,
             fw_ladder_host_rate: true,
@@ -695,6 +700,7 @@ impl SynthLayer {
             fw_env_law: false,
             fw_lfo_law: true,
             fw_lfo_unipolar: false,
+            fw_filter_drive: false,
             fw_ladder_law: true,
             fw_ladder_rate: false,
             fw_ladder_host_rate: true,
