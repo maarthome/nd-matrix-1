@@ -166,14 +166,14 @@ impl SynthLayer {
     }
 
     /// RANGE value the firmware walk reads: the morphed one, else the panel's.
-    fn firmware_range_raw(&self) -> f32 {
+    pub(super) fn firmware_range_raw(&self) -> f32 {
         self.arp_range_morphed
             .map_or_else(|| self.panel_range_raw(), f32::from)
     }
 
     /// RANGE value of the panel state: the decoded raw while it still projects onto the
     /// engine's range (octaves and thirds), else the raw of the nearest detent. Under
-    /// `arp_range_law` the detents are the ARM's (`SynthLayer::range_raw_for`).
+    /// `arm_range_scale` the detents are the ARM's (`SynthLayer::range_raw_for`).
     pub(crate) fn panel_range_raw(&self) -> f32 {
         let thirds = u32::from(self.arp_octave_range.clamp(1, 4) - 1) * 3
             + u32::from(self.perf.range_extra_thirds);

@@ -1978,9 +1978,9 @@ impl FirmwareOptions {
         engine.synth_a.set_arp_range_law(self.synth_arp_range_law);
         engine.synth_b.set_arp_range_law(self.synth_arp_range_law);
         engine.synth_c.set_arp_range_law(self.synth_arp_range_law);
-        engine.synth_a.arp_step_law = self.synth_arp_step_law;
-        engine.synth_b.arp_step_law = self.synth_arp_step_law;
-        engine.synth_c.arp_step_law = self.synth_arp_step_law;
+        engine.synth_a.set_arp_step_law(self.synth_arp_step_law);
+        engine.synth_b.set_arp_step_law(self.synth_arp_step_law);
+        engine.synth_c.set_arp_step_law(self.synth_arp_step_law);
         engine.synth_a.arp_accent_law = self.synth_arp_accent_law;
         engine.synth_b.arp_accent_law = self.synth_arp_accent_law;
         engine.synth_c.arp_accent_law = self.synth_arp_accent_law;

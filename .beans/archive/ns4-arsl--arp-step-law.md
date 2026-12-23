@@ -8,7 +8,7 @@ updated_at: 2026-12-23T00:00:00Z
 ---
 
 ## Context
-21 factory programs use the arpeggiator. Random, ZigZag, Poly, Gate and KB Sync were written from the manual (audit G22).
+31 factory programs use the arpeggiator. Random, ZigZag, Poly, Gate and KB Sync were written from the manual (audit G22).
 
 ## Higher Goal
 The native core walks arpeggios the way the firmware does.

@@ -8,7 +8,7 @@
 //! pitch order. Arp plays one position; Poly plays a window of `n` consecutive positions, which the
 //! direction moves.
 
-use super::arp_pool::{range_raw_of_thirds, range_steps};
+use super::arp_pool::range_steps;
 use super::*;
 
 /// VERIFIED (listing of `0xC01E81DC`): a note above 120 is folded to `108 + (note - 120) % 12`.
@@ -114,7 +114,7 @@ impl SynthLayer {
     /// Plays one step of the selector over the ascending held keys `chord` (not empty).
     pub(super) fn trigger_step_law(&mut self, chord: &[u8]) {
         let keys = chord.len();
-        let (octaves, extra) = range_steps(self.step_law_range_raw());
+        let (octaves, extra) = range_steps(self.firmware_range_raw());
         let pool = keys * usize::from(octaves) + extra.min(keys);
         let zig = self.perf.zigzag;
         let step = self.arp_step;
@@ -151,21 +151,6 @@ impl SynthLayer {
         };
         let index = position(self.arp_direction, zig, step, pool, &mut self.arp_law_rng);
         self.trigger_pool_note(0, index, chord);
-    }
-
-    /// The RANGE value the selector reads: the morphed one, else the stored one while the panel
-    /// still shows it, else the ARM's value of the panel detent (with `arp_range_law` off too).
-    fn step_law_range_raw(&self) -> f32 {
-        if let Some(raw) = self.arp_range_morphed {
-            return f32::from(raw);
-        }
-        let thirds = u32::from(self.arp_octave_range.clamp(1, 4) - 1) * 3
-            + u32::from(self.perf.range_extra_thirds);
-        if self.range_thirds_of(self.arp_range_raw) == thirds {
-            f32::from(self.arp_range_raw)
-        } else {
-            range_raw_of_thirds(thirds)
-        }
     }
 
     fn trigger_pool_note(&mut self, slot: usize, index: usize, chord: &[u8]) {
@@ -252,9 +237,11 @@ mod tests {
         let mut synth = SynthLayer::new(48_000.0);
         synth.arp_mode = mode;
         synth.arp_rate_bpm = 480.0;
-        synth.arp_step_law = true;
+        synth.set_arp_step_law(true);
         synth.arp_range_raw = 47;
+        // Two octaves and one note, as a program load shows raw 47.
         synth.arp_octave_range = 2;
+        synth.perf.range_extra_thirds = 1;
         for key in [79, 48, 64] {
             synth.note_on(key, 100);
         }
@@ -328,11 +315,12 @@ mod tests {
     #[test]
     fn an_edited_panel_range_uses_the_arm_detents() {
         let mut synth = wide_chord(ArpMode::Up);
-        assert_eq!(synth.step_law_range_raw(), 47.0);
+        assert_eq!(synth.firmware_range_raw(), 47.0);
         synth.arp_octave_range = 3;
-        assert_eq!(synth.step_law_range_raw(), 64.0, "two whole octaves up");
+        synth.perf.range_extra_thirds = 0;
+        assert_eq!(synth.firmware_range_raw(), 64.0, "two whole octaves up");
         synth.arp_range_morphed = Some(96);
-        assert_eq!(synth.step_law_range_raw(), 96.0);
+        assert_eq!(synth.firmware_range_raw(), 96.0);
     }
 
     #[test]

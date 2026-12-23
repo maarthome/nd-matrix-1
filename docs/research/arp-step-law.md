@@ -14,9 +14,9 @@ The audit (G22) found the engine's Random, ZigZag, Poly and KB Sync behaviour un
 
 ## 1. The selector
 
-It takes the step number `s`, the held key count `n` (chord ascending) and the pattern object's fields. `P = n (o + 1) + min(n, e)` comes from RANGE ([arp-range-law](arp-range-law.md)). It returns pool positions. Position `i` sounds `chord[i % n] + 12 (i / n)`; a note above 120 is folded to `108 + (note - 120) % 12` (listing).
+It takes the step number `s`, the held key count `n` (chord ascending) and the pattern object's fields. `P = n (o + 1) + min(n, e)` comes from RANGE ([arp-range-law](arp-range-law.md)). It returns pool positions. Position `i` sounds `chord[i % n] + 12 (i / n)`; a note above 120 is folded to `108 + (note - 120) % 12` (read from the listing only; not run).
 
-`tools/arm_arp_select.py check` calls the ARM routine and the model in the same file on 50,720 field combinations: **0 mismatches**. VERIFIED.
+`tools/arm_arp_select.py check` calls the ARM routine and the Python model in the same file on 50,720 field combinations: **0 mismatches**. VERIFIED. It does not run the Rust port; the Rust tests in `synth/arp_step_law.rs` pin the captured walks.
 
 | Program direction | Single note (Arp), `zz(k) = (k >> 1) + 2 (k & 1)` |
 |---|---|
@@ -67,7 +67,7 @@ The chord is sent once; the pattern player toggles gate floats ([gate-float-cons
 
 ## Implications
 
-`--synth-arp-step-law` (`synth/arp_step_law.rs`, [D1297](../decisions/D1297-arp-step-law-opt-in.md)) ports sections 1, 2 and 4 for Arp and Poly. It takes the pool size from the ARM RANGE law whether or not `--synth-arp-range-law` is set.
+`--synth-arp-step-law` (`synth/arp_step_law.rs`, [D1297](../decisions/D1297-arp-step-law-opt-in.md)) ports sections 1, 2 and 4 for Arp and Poly. It takes the pool size from the ARM RANGE law whether or not `--synth-arp-range-law` is set, so the RANGE panel steps, STORE and the RANGE morph use the ARM detents too (`SynthLayer::arm_range_scale`).
 
 ## Follow-ups
 

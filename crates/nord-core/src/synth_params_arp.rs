@@ -75,18 +75,21 @@ pub fn invert_arp_modes(synth: &SynthLayer, dec: &mut SynthLayerDecoded) {
     let perf = &synth.perf;
     dec.arp_enabled = synth.arp_mode != ArpMode::Off;
     if engine_arp_mode(dec) != synth.arp_mode {
-        let (mode, direction) = match synth.arp_mode {
-            ArpMode::Poly => (1, dec.arp.direction),
-            ArpMode::Gate => (2, dec.arp.direction),
-            ArpMode::Down => (0, 1),
-            ArpMode::UpDown => (0, 2),
-            ArpMode::Random => (0, 3),
-            ArpMode::Up => (0, 0),
-            ArpMode::Off => (dec.arp.mode, dec.arp.direction),
+        dec.arp.mode = match synth.arp_mode {
+            ArpMode::Poly => 1,
+            ArpMode::Gate => 2,
+            ArpMode::Up | ArpMode::Down | ArpMode::UpDown | ArpMode::Random => 0,
+            ArpMode::Off => dec.arp.mode,
         };
-        dec.arp.mode = mode;
-        dec.arp.direction = direction;
     }
+    // An Arp mode carries its direction; Poly, Gate and a stopped arpeggiator keep the panel's.
+    dec.arp.direction = match synth.arp_mode {
+        ArpMode::Up => 0,
+        ArpMode::Down => 1,
+        ArpMode::UpDown => 2,
+        ArpMode::Random => 3,
+        ArpMode::Poly | ArpMode::Gate | ArpMode::Off => synth.arp_direction,
+    };
     dec.arp.zigzag = perf.zigzag;
     dec.arp.kb_sync = perf.kb_sync;
     dec.arp.mst_clk = perf.arp_clock_sync;
@@ -121,6 +124,7 @@ pub fn sync_arp_modes(
     use crate::synth_params_export::sync;
     sync!(dec, inv, rf, s;
         arp_enabled => arp_mode, arp.mode => arp_mode, arp.direction => arp_mode,
+        arp.direction => arp_direction,
         arp.zigzag => perf.zigzag, arp.kb_sync => perf.kb_sync, arp.mst_clk => perf.arp_clock_sync,
         arp.range => perf.gate_env, arp.range => arp_octave_range,
         arp.range => perf.range_extra_thirds,
@@ -321,6 +325,42 @@ mod tests {
             n += 1;
         }
         assert_eq!(n, 2 * CLOCK_DIVISIONS);
+    }
+
+    #[test]
+    fn under_the_step_law_alone_a_panel_range_reloads_with_the_same_notes() {
+        let law = || {
+            let mut s = SynthLayer::new(48_000.0);
+            s.set_arp_step_law(true);
+            s.arp_mode = ArpMode::Up;
+            s
+        };
+        for thirds in 0..=9u8 {
+            let mut s = law();
+            s.arp_octave_range = 1 + thirds / 3;
+            s.perf.range_extra_thirds = thirds % 3;
+            let mut dec = layer(SynthArpDecoded::default(), true);
+            invert_arp_modes(&s, &mut dec);
+            let mut back = law();
+            apply_arp_modes(&mut back, &dec);
+            assert_eq!(back.panel_range_raw(), s.panel_range_raw(), "{thirds}");
+        }
+    }
+
+    #[test]
+    fn a_direction_edited_in_poly_is_stored() {
+        let poly = SynthArpDecoded {
+            mode: 1,
+            ..Default::default()
+        };
+        let base = layer(poly, true);
+        let mut s = SynthLayer::new(48_000.0);
+        let cutoff = crate::morph::MorphParameter::new(0.0);
+        crate::synth_params::apply_decoded_layer(&mut s, &mut cutoff.clone(), &base);
+        s.arp_direction = 1;
+        let mut dec = base.clone();
+        crate::synth_params_export::export_decoded_layer(&s, &cutoff, &mut dec);
+        assert_eq!(dec.arp.direction, 1);
     }
 
     #[test]
