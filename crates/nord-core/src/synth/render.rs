@@ -10,7 +10,8 @@ const VOICE_OSC_SCALE: f32 = 0.25;
 
 impl SynthLayer {
     /// Renders a single stereo frame `[left, right]` across all 16 polyphonic voices.
-    pub fn render_frame(&mut self) -> [f32; 2] {
+    /// The voice sum of one frame; `render_frame` (`layer_pan.rs`) adds the layer pan.
+    pub(super) fn render_voices(&mut self) -> [f32; 2] {
         let inv_fs = 1.0 / self.sample_rate;
         let strip = if self.strip_chain() {
             Some(self.strip_params())

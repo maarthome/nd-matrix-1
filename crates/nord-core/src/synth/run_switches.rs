@@ -39,6 +39,7 @@ impl SynthLayer {
         self.fm_unison = old.fm_unison;
         self.stage_unison = old.stage_unison;
         self.unison_sync = old.unison_sync;
+        self.layer_pan_law = old.layer_pan_law;
         self.stage_unison_phases
             .clone_from(&old.stage_unison_phases);
         // filter
