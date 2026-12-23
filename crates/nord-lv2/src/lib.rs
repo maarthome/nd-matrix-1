@@ -7,6 +7,7 @@
 //! The GUI is the separate `nord-lv2-ui` crate. The only dependency is `nord-core`.
 
 pub mod atom;
+pub mod bridge;
 pub mod ffi;
 pub mod instance;
 pub mod library;
@@ -41,6 +42,11 @@ struct Plugin {
     ports: Ports,
     shared: Arc<Shared>,
     schedule: *const Schedule,
+    /// Edits from the full-panel X11 UI (`bridge.rs`), drained in `run`.
+    bridge: Box<bridge::UiBridge>,
+    /// Master volume the panel owns. The master *port* scales layer levels in `apply_controls`;
+    /// this one only receives `AudioCommand::SetMasterVolume` so the panel's knob has a home.
+    ui_master: f32,
 }
 
 impl Plugin {
@@ -89,6 +95,8 @@ unsafe extern "C" fn instantiate(
         },
         shared: Arc::new(Shared { programs }),
         schedule: ffi::find_feature(features, worker::SCHEDULE_URI).cast(),
+        bridge: Box::new(bridge::UiBridge::new()),
+        ui_master: 1.0,
     });
     Box::into_raw(plugin).cast()
 }
@@ -128,6 +136,12 @@ unsafe extern "C" fn run(instance: Lv2Handle, sample_count: u32) {
         *r = ptr.as_ref().copied();
     }
     p.inst.apply_controls(&Controls::from_raw(raw));
+
+    // Panel edits that have no control port (see `bridge.rs`). Drained before rendering so an
+    // edit is heard in the same block it was made in.
+    while let Some(cmd) = p.bridge.try_recv() {
+        nord_gui::audio::apply_audio_command(cmd, &mut p.inst.engine, &mut p.ui_master);
+    }
 
     // The sequence header says how many bytes are valid (the port buffer may be larger).
     let midi = if p.ports.midi.is_null() {
@@ -241,7 +255,20 @@ static WORKER: worker::Interface = worker::Interface {
     end_run: None,
 };
 
+/// `instance-access` + `data-access`: hands the UI this instance's command queue.
+unsafe extern "C" fn bridge_of(handle: *mut c_void) -> *const bridge::UiBridge {
+    match handle.cast::<Plugin>().as_ref() {
+        Some(p) => &*p.bridge,
+        None => std::ptr::null(),
+    }
+}
+
+static BRIDGE: bridge::Interface = bridge::Interface { bridge: bridge_of };
+
 unsafe extern "C" fn extension_data(uri: *const c_char) -> *const c_void {
+    if !uri.is_null() && CStr::from_ptr(uri) == bridge::BRIDGE_URI {
+        return (&BRIDGE as *const bridge::Interface).cast();
+    }
     if !uri.is_null() && CStr::from_ptr(uri) == worker::INTERFACE_URI {
         (&WORKER as *const worker::Interface).cast()
     } else {

@@ -14,3 +14,7 @@ crate-type = ["cdylib", "lib"]
 # Deliberately nothing but the engine: the LV2 C ABI is declared by hand in `ffi.rs`,
 # so the build needs no nih-plug, egui, X11 or lv2 headers.
 nord-core = { path = "../nord-core" }
+# The full-panel UI hands whole `AudioCommand`s over (see `bridge.rs`); `apply_audio_command`
+# applies them to the engine. `default-features = false`: no eframe, cpal or midir.
+nord-gui = { path = "../nord-gui", default-features = false }
+crossbeam-channel = "0.5"

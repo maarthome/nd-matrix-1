@@ -9,9 +9,15 @@
     ui:ui <https://github.com/ymatrix1/nord-stage-4-emulator#ui> .
 
 # X11 panel from crates/nord-lv2-ui (optional: the plugin works without it).
+#
+# With ui:parent, instance-access and data-access the UI draws the full ND Matrix 1 panel and
+# edits the engine directly in this process (crates/nord-lv2/src/bridge.rs). Without them it
+# falls back to the small panel that drives the control ports below.
 <https://github.com/ymatrix1/nord-stage-4-emulator#ui>
     a ui:X11UI ;
     ui:binary <libnord_lv2_ui.so> ;
     lv2:requiredFeature ui:idleInterface ;
-    lv2:optionalFeature ui:parent , ui:resize ;
+    lv2:optionalFeature ui:parent , ui:resize ,
+        <http://lv2plug.in/ns/ext/instance-access> ,
+        <http://lv2plug.in/ns/ext/data-access> ;
     lv2:extensionData ui:idleInterface .

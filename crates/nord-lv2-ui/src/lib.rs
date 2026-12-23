@@ -10,6 +10,8 @@ pub mod layout;
 pub mod library;
 pub mod model;
 #[cfg(target_os = "linux")]
+pub mod panel;
+#[cfg(target_os = "linux")]
 mod view;
 #[cfg(target_os = "linux")]
 mod xlib;
@@ -70,11 +72,50 @@ mod lv2ui {
     }
     unsafe impl Sync for Descriptor {}
 
-    pub struct Instance {
+    /// `LV2_Extension_Data_Feature` (`data-access`): the plugin's `extension_data`.
+    #[repr(C)]
+    pub struct DataAccess {
+        pub data_access: Option<unsafe extern "C" fn(*const c_char) -> *const c_void>,
+    }
+
+    pub const INSTANCE_ACCESS_URI: &CStr = c"http://lv2plug.in/ns/ext/instance-access";
+    pub const DATA_ACCESS_URI: &CStr = c"http://lv2plug.in/ns/ext/data-access";
+
+    /// The port-driven panel: layer buttons, levels, master, program.
+    pub struct Simple {
         pub view: View,
         pub ui: Ui,
         pub write: WriteFn,
         pub controller: *mut c_void,
+    }
+
+    /// Which UI the host got.
+    pub enum Instance {
+        /// The full ND Matrix 1 panel, bound to the plugin instance in this process. Held only
+        /// to keep the window open: it runs itself on baseview's window thread until dropped.
+        Panel(#[allow(dead_code)] crate::panel::PanelWindow),
+        /// Every other host: control ports only. Boxed, so the enum stays pointer-sized.
+        Simple(Box<Simple>),
+    }
+
+    /// The plugin instance's command queue, when the host offers `instance-access` and
+    /// `data-access` and the plugin answers for `bridge::BRIDGE_URI`.
+    ///
+    /// # Safety
+    /// `features` must be NULL or a valid NULL-terminated `LV2_Feature*` array.
+    pub unsafe fn bridge(
+        features: *const *const Feature,
+    ) -> Option<*const nord_lv2::bridge::UiBridge> {
+        let handle = feature(features, INSTANCE_ACCESS_URI)?;
+        let access = feature(features, DATA_ACCESS_URI)?
+            .cast::<DataAccess>()
+            .as_ref()?;
+        let data_access = access.data_access?;
+        let iface = data_access(nord_lv2::bridge::BRIDGE_URI.as_ptr())
+            .cast::<nord_lv2::bridge::Interface>()
+            .as_ref()?;
+        let b = (iface.bridge)(handle);
+        (!b.is_null()).then_some(b)
     }
 
     /// Data of the feature `uri` in the host's NULL-terminated array, or NULL.
@@ -109,6 +150,23 @@ mod lv2ui {
     ) -> Handle {
         // ui:parent carries the X11 Window id itself in the pointer value.
         let parent = feature(features, PARENT_URI).map(|p| p as Window);
+
+        // Full panel: the host embeds us and lets us reach the plugin instance in this process.
+        if let (Some(parent), Some(b)) = (parent, bridge(features)) {
+            let window = crate::panel::PanelWindow::open(parent as u32, b);
+            if !widget.is_null() {
+                *widget = window.window_id().unwrap_or(parent as u32) as *mut c_void;
+            }
+            if let Some(r) = feature(features, RESIZE_URI).and_then(|p| p.cast::<Resize>().as_ref())
+            {
+                if let Some(f) = r.ui_resize {
+                    let (w, h) = crate::panel::DEFAULT_SIZE;
+                    f(r.handle, w as c_int, h as c_int);
+                }
+            }
+            return Box::into_raw(Box::new(Instance::Panel(window))).cast();
+        }
+
         let Some(view) = View::open(parent) else {
             return std::ptr::null_mut();
         };
@@ -126,12 +184,12 @@ mod lv2ui {
             .iter()
             .map(|p| crate::library::display_name(p))
             .collect();
-        let inst = Box::new(Instance {
+        let inst = Box::new(Instance::Simple(Box::new(Simple {
             view,
             ui: Ui::with_programs(programs),
             write,
             controller,
-        });
+        })));
         Box::into_raw(inst).cast()
     }
 
@@ -149,7 +207,7 @@ mod lv2ui {
         format: u32,
         buf: *const c_void,
     ) {
-        let Some(inst) = h.cast::<Instance>().as_mut() else {
+        let Some(Instance::Simple(inst)) = h.cast::<Instance>().as_mut() else {
             return;
         };
         if format != 0 || size != 4 || buf.is_null() {
@@ -163,15 +221,18 @@ mod lv2ui {
     }
 
     unsafe extern "C" fn idle(h: Handle) -> c_int {
-        let Some(inst) = h.cast::<Instance>().as_mut() else {
-            return 1;
+        let inst = match h.cast::<Instance>().as_mut() {
+            // The panel runs on baseview's own window thread; nothing to pump here.
+            Some(Instance::Panel(_)) => return 0,
+            Some(Instance::Simple(s)) => s,
+            None => return 1,
         };
-        let Instance {
+        let Simple {
             view,
             ui,
             write,
             controller,
-        } = inst;
+        } = inst.as_mut();
         view.pump(|input| match ui.input(input) {
             Some((port, v)) => {
                 write(*controller, port, 4, 0, (&v as *const f32).cast());
@@ -271,7 +332,9 @@ mod lv2ui {
             unsafe {
                 let v = 0.25f32;
                 (d.port_event)(h, 13, 4, 0, (&v as *const f32).cast());
-                let inst = &mut *h.cast::<Instance>();
+                let Instance::Simple(inst) = &mut *h.cast::<Instance>() else {
+                    panic!("no instance-access feature was offered: expected the simple panel");
+                };
                 assert_eq!(inst.ui.values[13], 0.25);
                 assert!(inst.view.dirty);
                 assert_eq!((IDLE.idle)(h), 0);

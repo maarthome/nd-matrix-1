@@ -23,6 +23,17 @@ lv2info 'https://github.com/ymatrix1/nord-stage-4-emulator#lv2'
 jalv.gtk3 'https://github.com/ymatrix1/nord-stage-4-emulator#lv2'
 ```
 
+## The panel GUI
+
+With `ui:parent` plus LV2 `instance-access` and `data-access` (jalv, Ardour, Carla unbridged,
+Zynthian's jalv host) the X11 UI draws the **full ND Matrix 1 panel** — the same
+`nord_gui::modern_ui` renderer as the standalone app and the CLAP/VST3 editor — and its edits go
+straight to this plugin's engine through the in-process queue in `src/bridge.rs`, so controls
+without a port (drawbars, FX, synth pages, menus) work too.
+
+Where the host offers no `instance-access` (an out-of-process UI, MOD-UI's web GUI), the UI falls
+back to the small port-driven panel: layer on/off, layer levels, master and program.
+
 ## Ports
 
 | Index | Symbol | What |
