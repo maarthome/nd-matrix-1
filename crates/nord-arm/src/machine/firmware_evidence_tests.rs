@@ -164,13 +164,18 @@ fn after_boot(m: &mut Machine) -> Vec<(u8, u8, u32, u32)> {
     m.install_dsp_ports();
     m.install_dsp_return();
     m.enable_real_timer();
+    let mut idle = IdleStats::default();
     let mut sent = Vec::new();
-    for _ in 0..2_000 {
-        m.run_tick(200_000);
+    for tick in 0..2_000 {
+        assert_eq!(
+            m.run_tick_idle(200_000, &mut idle),
+            Stop::Budget,
+            "tick {tick}"
+        );
+        // drained as the engine drains, so the DSP return model sees every message
         sent.extend(
-            m.bus
-                .messages
-                .drain(..)
+            m.drain_messages()
+                .into_iter()
                 .map(|x| (x.path, x.comm, x.word1, x.word2)),
         );
     }
