@@ -7,8 +7,8 @@
 //! increment word is scaled by `FIRMWARE_FRAME_RATE_HZ / sample_rate`; the delay words (soft
 //! `c[-0x1F]`, `c[-0x19]`, `c[-0x1E]`, `c[-0x1D]`, variation `c[-0x1C]`, `c[-0x1B]`) are in DSP
 //! frames and are scaled by the inverse so a delay keeps its duration in seconds, limited to the
-//! 256 frame ring (ASSUMED: those six words are the delays and swings, the ring size is not
-//! scaled; the biquads and smoothing poles of 43.4 kHz stay).
+//! 256 frame ring, 512 frames on the synth unit's words (ASSUMED: those six words are the delays
+//! and swings, the ring size is not scaled; the biquads and smoothing poles of 43.4 kHz stay).
 //!
 //! The firmware makes one call per pass on 2 frames of 43,402.34 Hz, so the 4 frame default runs
 //! the LFO and the per call smoothers at half speed; `FirmwareFx::mod_call_rate` makes one call

@@ -50,18 +50,17 @@ impl OrganLayer {
     /// the organ signal goes in the left lane (the right lane of the organ bus is silent,
     /// `docs/research/fx-leslie.md`).
     ///
-    /// VERIFIED (ARM state block, `docs/research/arm-part-activation.md`): `word = int(hz *
-    /// 8388607 / 11025) << 8` for the ARM's nominal Hz (physical Hz / `F / 44,100`).
+    /// The words follow the ARM's law for its nominal Hz (physical Hz / `F / 44,100`),
+    /// [`super::rotor_arm::speed_words`].
     pub(super) fn process_leslie_firmware(&mut self, x: f32) -> [f32; 2] {
         const FS_DSP: f64 = 44_444_000.0 / 1024.0;
-        const SCALE: f64 = 8_388_607.0 / 11_025.0;
-        const HORN_FOLLOW: f64 = 0.5748; // EMPIRICAL, fits 0xB2FA1 at 0.80 and 0.86 Hz
-                                         // the firmware words mean Hz at its own frame rate; at the engine rate they scale
+        // the firmware words mean Hz at its own frame rate; at the engine rate they scale
         let k = FS_DSP / f64::from(self.sample_rate);
         let ratio = f64::from(super::rotor_arm::physical_ratio());
-        let word = |hz: f64| (((hz / ratio * SCALE).trunc().max(0.0) as u32) << 8) as f64 * k;
-        let horn = f64::from(self.horn_rate_hz);
-        let rotor = f64::from(self.drum_rate_hz);
+        let words = super::rotor_arm::speed_words(
+            f64::from(self.drum_rate_hz) / ratio,
+            f64::from(self.horn_rate_hz) / ratio,
+        );
         let gain = self.leslie_gain;
         let drive = if self.leslie_fw_drive {
             self.rotary_drive
@@ -70,11 +69,7 @@ impl OrganLayer {
         };
         if let Some(l) = self.leslie_fw.as_mut() {
             l.set_drive(drive);
-            l.set_speed_words([
-                word(rotor).round() as u32,
-                word(horn).round() as u32,
-                word(horn * HORN_FOLLOW).round() as u32,
-            ]);
+            l.set_speed_words(words.map(|w| (f64::from(w) * k).round() as u32));
             let y = l.process(x, 0.0);
             return [y[0] * gain, y[1] * gain];
         }

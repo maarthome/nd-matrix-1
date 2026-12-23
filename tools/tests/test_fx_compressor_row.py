@@ -50,3 +50,12 @@ def test_scan_reports_no_write_at_the_gain_law_offsets(tmp_path, capsys):
     lines.append(log_line("settle 2", 1, i1 - 0x15, "0x3f000000"))
     p.write_text("\n".join(lines))
     assert cr.cmd_scan(Namespace(log=str(p))) == 1
+
+
+def test_native_command_adds_the_fast_switch_only_when_asked() -> None:
+    rel, work = Path("rel"), Path("work")
+    slow = cr.native_cmd(rel, work, "firmware", 64, False)
+    fast = cr.native_cmd(rel, work, "firmware", 64, True)
+    assert slow[1:4] == ["comp", str(work / "in.wav"), str(work / "firmware.wav")]
+    assert slow[4:] == ["--amount", "64", "--comp-row", "firmware"]
+    assert fast == [*slow, "--comp-fast"]

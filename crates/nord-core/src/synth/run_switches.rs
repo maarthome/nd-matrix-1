@@ -22,6 +22,7 @@ impl SynthLayer {
         self.wave_bank = old.wave_bank;
         self.fw_fm_voice = old.fw_fm_voice;
         self.osc_ctrl_fixed = old.osc_ctrl_fixed;
+        self.fw_osc_ctrl = old.fw_osc_ctrl;
         self.octave_fw_limit = old.octave_fw_limit;
         self.fw_osc_pre_filter = old.fw_osc_pre_filter;
         // unison
