@@ -25,7 +25,8 @@ const BYTES: usize = KEYS * HARMONICS * 4;
 /// Weight of one table unit.
 ///
 /// VERIFIED: `127 * 2^-19`; `value * unit` is bit exact with the 79 captured 2nd harmonic and 75
-/// captured 3rd harmonic weights (`tests::the_image_table_reproduces_the_captured_weights`).
+/// captured 3rd harmonic weights and the 176 words `DM 0xB44CB`
+/// (`tests::the_image_table_reproduces_the_captured_weights`).
 pub(super) const UNIT: f32 = 127.0 / 524_288.0;
 
 /// Words of the window `DM 0x95241 +` that a percussion key-down writes.
@@ -154,7 +155,6 @@ impl OrganLayer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::organ::b3_perc_fw::{perc_key_weight, perc_third_weight};
     use crate::organ::types::NUM_TONEWHEELS;
     use crate::organ::ToneWheelSource;
 
@@ -243,6 +243,31 @@ mod tests {
         assert!(!o.b3_percussion_weights_loaded());
     }
 
+    /// The capture's values, as a check value only: per key 21..=108, the window weight (0 where
+    /// the ARM writes none) and `DM 0xB44CB`, 2nd harmonic then 3rd (D128).
+    const CAPTURE_FNV: u64 = 0x8487_fab6_9d89_d0dd;
+
+    /// The same words from a table. `DM 0xB44CB` is twice the table value, the 2nd harmonic of
+    /// the nearest key in 24..=102.
+    fn capture_words(t: &B3PercWeights) -> Vec<u8> {
+        let mut out = Vec::new();
+        for third in [false, true] {
+            let written = if third { 21..=95 } else { 24..=102 };
+            for key in 21..=108 {
+                let from = if third { key } else { key.clamp(24, 102) };
+                let value = t.values[from as usize * HARMONICS + usize::from(third)];
+                let weight = if written.contains(&key) {
+                    t.weight(key, third)
+                } else {
+                    0.0
+                };
+                out.extend(weight.to_bits().to_le_bytes());
+                out.extend((2.0 * f32::from(value) * UNIT).to_bits().to_le_bytes());
+            }
+        }
+        out
+    }
+
     /// Runs only where an OS update file or the unpacked image is present (local, never
     /// committed).
     #[test]
@@ -260,11 +285,6 @@ mod tests {
                 Arc::new(B3PercWeights::from_code(&code).expect("known image"))
             }
         };
-        for key in 24..=102 {
-            assert_eq!(t.weight(key, false), perc_key_weight(key), "2nd {key}");
-        }
-        for key in 21..=95 {
-            assert_eq!(t.weight(key, true), perc_third_weight(key), "3rd {key}");
-        }
+        assert_eq!(fnv1a64(&capture_words(&t)), CAPTURE_FNV);
     }
 }
