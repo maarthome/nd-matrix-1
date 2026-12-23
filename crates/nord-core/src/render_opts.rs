@@ -511,7 +511,8 @@ pub struct FirmwareOptions {
     /// `--legacy-all` sets it, `--firmware-all` clears it.
     pub legacy_b3: bool,
     /// `--firmware-piano-timbre`: `PianoLayer::firmware_timbre_gain` (the Soft / Mid / Bright timbre as
-    /// the per-note gain of the firmware ROM tables, VERIFIED by the ARM run; opt-in, D22).
+    /// the per-note gain of the firmware ROM tables, VERIFIED by the ARM run; with `NS4_WAVE_TABLES`
+    /// also the timbre filter of the mode, `piano/timbre_filter/`; opt-in, D22).
     pub piano_timbre_gain: bool,
     /// `--firmware-piano-string-res`: `PianoLayer::firmware_string_res` (String Res picks the
     /// stroke of the extra voice). Opt-in, not part of `--firmware-all`.
@@ -636,7 +637,7 @@ pub struct FirmwareOptions {
     pub synth_arp_accent_law: bool,
     /// `--synth-glide-law`: `SynthLayer::glide_law` (the DSP's glide speed).
     pub synth_glide_law: bool,
-    /// `--synth-vibrato-law`: `SynthLayer::fw_vibrato_law` (the firmware's depth and delay).
+    /// `--synth-vibrato-law`: `SynthLayer::fw_vibrato_law` (the firmware's depth, delay and rate).
     pub synth_vibrato_law: bool,
     /// `--synth-mono-return-law`: `SynthLayer::mono_return_law` (Mono returns to the last key).
     pub synth_mono_return_law: bool,
@@ -1565,6 +1566,7 @@ impl FirmwareOptions {
         o.fx.delay_fb_vibe |= has("--fx-delay-fb-vibe");
         o.fx.delay_fb_flam |= has("--fx-delay-fb-flam");
         o.fx.delay_fb_ens |= has("--fx-delay-fb-ens");
+        o.fx.delay_time_fade |= has("--fx-delay-time-fade");
         o.fx.delay_fb_unit_rate |= has("--fx-delay-fb-rate");
         if has(crate::render_opts_synth_cab::FLAG) {
             crate::render_opts_synth_cab::check(wave_tables_env)?;
@@ -1732,9 +1734,13 @@ impl FirmwareOptions {
         engine.organ_b.legacy_vox = self.legacy_vox;
         engine.organ_a.legacy_b3 = self.legacy_b3;
         engine.organ_b.legacy_b3 = self.legacy_b3;
-        engine.piano_a.firmware_timbre_gain = self.piano_timbre_gain;
+        engine
+            .piano_a
+            .set_firmware_piano_timbre(self.piano_timbre_gain);
+        engine
+            .piano_b
+            .set_firmware_piano_timbre(self.piano_timbre_gain);
         engine.piano_a.firmware_string_res = self.piano_string_res;
-        engine.piano_b.firmware_timbre_gain = self.piano_timbre_gain;
         engine.piano_b.firmware_string_res = self.piano_string_res;
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale;
@@ -1760,12 +1766,12 @@ impl FirmwareOptions {
         );
         crate::render_opts_fx_rate::apply_fx_rate_match(engine, self.fx_rate_match);
         crate::render_opts_fx_rate::apply_fx_idle_skip(engine, self.fx_idle_skip);
-        crate::render_opts_synth_cab::apply(
+        let wave_tables_env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV).ok();
+        crate::render_opts_synth_cab::apply(engine, self.fx.synth_cab, wave_tables_env.as_deref());
+        crate::piano::timbre_filter::apply(
             engine,
-            self.fx.synth_cab,
-            std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV)
-                .ok()
-                .as_deref(),
+            self.piano_timbre_gain,
+            wave_tables_env.as_deref(),
         );
         if self.synth_stage_unison {
             let env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV).ok();
@@ -1907,9 +1913,13 @@ impl FirmwareOptions {
         engine.organ_b.legacy_vox = self.legacy_vox;
         engine.organ_a.legacy_b3 = self.legacy_b3;
         engine.organ_b.legacy_b3 = self.legacy_b3;
-        engine.piano_a.firmware_timbre_gain = self.piano_timbre_gain;
+        engine
+            .piano_a
+            .set_firmware_piano_timbre(self.piano_timbre_gain);
+        engine
+            .piano_b
+            .set_firmware_piano_timbre(self.piano_timbre_gain);
         engine.piano_a.firmware_string_res = self.piano_string_res;
-        engine.piano_b.firmware_timbre_gain = self.piano_timbre_gain;
         engine.piano_b.firmware_string_res = self.piano_string_res;
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale;
@@ -2746,6 +2756,7 @@ impl FirmwareOptions {
             (self.fx.delay_fb_vibe, "fx-delay-fb-vibe"),
             (self.fx.delay_fb_flam, "fx-delay-fb-flam"),
             (self.fx.delay_fb_ens, "fx-delay-fb-ens"),
+            (self.fx.delay_time_fade, "fx-delay-time-fade"),
             (self.fx.delay_fb_unit_rate, "fx-delay-fb-rate"),
             (self.fx.synth_cab, "fx-synth-cab"),
             (self.fx.delay_analog_fw, "fx-delay-analog"),

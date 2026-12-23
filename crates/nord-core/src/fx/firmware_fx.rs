@@ -198,6 +198,11 @@ pub struct FirmwareFx {
     /// whole delay output goes once through the ensemble (`fw_delay_ens`), in place of the
     /// engine's effect on the repeats. Off by default and not in `ALL` (no hardware check).
     pub delay_fb_ens: bool,
+    /// Opt-in: a delay time change on an organ unit in Digital mode cross-fades from the old tap to
+    /// the new one as the firmware does (`fw_delay_fade`: weight +30 of 32768 per call, 1093 calls,
+    /// 50 ms), in place of the engine's jump. Piano and synth units are not touched. Not in
+    /// `FX_PORT_NAMES`, not in `ALL`, off by default.
+    pub delay_time_fade: bool,
     /// Opt-in: what `kDlyMode` Analog does in the firmware (`fw_delay_analog`), in place of the
     /// engine's `tanh` and 80 ms slew: a soft asymmetric saturation of the line write, a low-pass
     /// on the wet output (cutoff per engine type) and a 75 ms time glide (the organ unit's; ASSUMED
@@ -281,7 +286,7 @@ pub struct FirmwareFx {
     /// much louder and longer than the captured set. On by default (owner approval);
     /// `--legacy-reverb-ring-words`, `--legacy-fx-ports` and `--legacy-all` restore the captured
     /// words. VERIFIED words against an emulated full boot (`lle_golden`); no hardware recording,
-    /// and the ARM's T60 table is not explained by them. Not in `FX_PORT_NAMES`.
+    /// and the ARM table `0xC02BB530` is a tap size multiplier, not T60. Not in `FX_PORT_NAMES`.
     pub reverb_ring_words: bool,
 }
 
@@ -344,6 +349,7 @@ impl FirmwareFx {
         delay_fb_vibe: false,
         delay_fb_flam: false,
         delay_fb_ens: false,
+        delay_time_fade: false,
         delay_fb_unit_rate: false,
         delay_analog_fw: false,
         delay_ping_pong: false,
@@ -407,6 +413,7 @@ impl FirmwareFx {
         delay_fb_vibe: false,
         delay_fb_flam: false,
         delay_fb_ens: false,
+        delay_time_fade: false,
         delay_fb_unit_rate: false,
         delay_analog_fw: false,
         delay_ping_pong: false,

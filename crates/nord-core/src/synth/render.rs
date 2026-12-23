@@ -147,10 +147,13 @@ impl SynthLayer {
         } else {
             0.0
         };
-        self.vib_phase = wrap_pos(
-            self.vib_phase + TAU * self.vibrato_rate_hz.clamp(0.1, 20.0) * inv_fs,
-            TAU,
-        );
+        // Opt-in `fw_vibrato_law`: the rate of the firmware's DSP word.
+        let vib_hz = if self.fw_vibrato_law {
+            super::fw_vibrato::rate_hz(self.vibrato_rate_hz)
+        } else {
+            self.vibrato_rate_hz
+        };
+        self.vib_phase = wrap_pos(self.vib_phase + TAU * vib_hz.clamp(0.1, 20.0) * inv_fs, TAU);
         let vib_sin = self.vib_phase.sin();
         // Opt-in measured laws (`measured.rs`); the defaults keep the older scales.
         let (tau_frac, env_octaves, oenv_pitch_oct) = if self.measured_laws {
@@ -210,8 +213,16 @@ impl SynthLayer {
             None
         };
         // Table mode: the row's gain scales every oscillator path except the shape stage, whose
-        // mix applies it itself.
+        // mix applies it itself. The opt-in firmware FM and WAVE stages already carry their
+        // `P[16]`, so they take `GAIN_PER_P16` (the D140 convention: `0.4 x` the stage) in place
+        // of the `Fm` / `Sampled` rows, which level the placeholders and samples.
+        let fw_stage = match self.osc_mode {
+            SynthOscMode::Fm => self.fw_fm_voice && self.fw_fm_program.is_some(),
+            SynthOscMode::Wavetable => self.wave_bank,
+            _ => false,
+        };
         let table_gain = match table_block {
+            Some(_) if fw_stage => GAIN_PER_P16,
             Some(b) if shape_stage.is_none() => b.gain,
             _ => 1.0,
         };
@@ -604,7 +615,8 @@ impl SynthLayer {
                 }
                 SynthOscMode::Wavetable => {
                     if strip.is_some() && self.wave_bank {
-                        let tab = super::fw_wave::wave_table(usize::from(self.wavetable_index));
+                        let id = super::fw_wave_tables::table_id(self.wavetable_index);
+                        let tab = super::fw_wave::wave_table(id);
                         let i_sy = eff_freq / super::gain_dezip::SY_FRAME_RATE_HZ;
                         let y = super::fw_wave::wave_bank_sample(
                             &mut v.stage.wb,
@@ -970,7 +982,8 @@ impl SynthLayer {
             // noise peak 0.25 = `P[16]`), and not the filter output. Identical for a linear
             // filter; for the Ladder24 loop the saturated ring (0.12 to 0.2 at the filter output)
             // no longer shrinks by 12 dB. Envelope, velocity and voice gain stay after the filter.
-            // The drive stage takes its input in chip units, so it needs the constant before it.
+            // The drive stage takes its input in chip units, so it needs the constant before it,
+            // and on the chip the envelope and velocity reach it too (`fw_voice_drive.rs`).
             let drive = strip.is_some() && self.fw_filter_drive;
             let pre_osc = drive || (self.fw_osc_pre_filter && self.filter_on);
             let (pre_gain, env_gain) = if pre_osc {
@@ -1001,8 +1014,12 @@ impl SynthLayer {
                 )
             };
 
+            let (drive_in, env_gain) = match drive {
+                true => (v.amp_env * amp_vel, voice_gain * type_gain),
+                false => (1.0, env_gain),
+            };
             let driven = |x| match drive {
-                true => super::fw_voice_drive::fw_voice_drive(x, self.filter_drive),
+                true => super::fw_voice_drive::fw_voice_drive(x * drive_in, self.filter_drive),
                 false => x,
             };
             let filtered_l = driven(filtered_l);
