@@ -28,22 +28,16 @@ impl SynthUi {
     pub(crate) fn resend_osc(&mut self) {
         let src = self.layer().clone();
         for i in self.edit_layers() {
-            let before = self.layers[i].wave_selection();
             if i != self.focus {
                 let l = &mut self.layers[i];
                 (l.wave_type, l.wave_cat, l.wave_idx) = (src.wave_type, src.wave_cat, src.wave_idx);
                 (l.fm_algo, l.osc_ctrl) = (src.fm_algo, src.osc_ctrl);
             }
-            // a layer the copy moved gets the FM wave too (the focused one: the dial's check)
-            let moved = self.layers[i].wave_selection() != before;
             let mut v = Vec::new();
             self.layers[i].emit_osc(&mut |p| v.push(p));
             let target = SynthTarget::Layer(i as u8);
             self.out
                 .extend(v.into_iter().map(|p| SynthEdit::Param(target, p)));
-            if moved {
-                self.send_fm_wave(i);
-            }
         }
     }
 
