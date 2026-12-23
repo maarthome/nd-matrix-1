@@ -71,13 +71,13 @@ impl FmVoiceStream {
         self.ty
     }
 
-    /// A fresh stream of strip type `ty` for a new note of this voice slot: the accumulators of
-    /// the slot's `previous` note go on (the DSP keeps them), then `phases` is applied.
+    /// The stream of strip type `ty` for a new note of this voice slot. The slot's `previous`
+    /// stream goes on: its accumulators (the DSP keeps them) and the samples already computed but
+    /// not yet played, so the phases stay continuous with what is heard. `phases` is applied on
+    /// top and takes effect after those samples, as a note-on between two passes does.
     pub fn note_on(ty: u8, previous: Option<&Self>, phases: &NotePhases) -> Self {
-        let mut next = Self::new(ty);
-        if let Some(old) = previous {
-            next.state = old.state;
-        }
+        let mut next = previous.copied().unwrap_or_else(|| Self::new(ty));
+        next.ty = ty;
         next.state.note_on(phases);
         next
     }
@@ -305,6 +305,24 @@ mod tests {
                 after[k][0],
                 before[k][0].wrapping_add(offset[k]),
                 "operator {k}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_retrigger_plays_out_the_samples_already_computed() {
+        let program = crate::synth::FmProgram::select(1, 0, 8).unwrap();
+        let inp = program.inputs_at(60.0, 0.5);
+        let mut old = FmVoiceStream::new(program.ty);
+        old.next_sample(&inp, &program.table, STAGE_RATE as f32);
+        assert!(old.len > 1, "samples computed ahead of playback");
+        let mut new = FmVoiceStream::note_on(program.ty, Some(&old), &program.note_phases(0));
+        assert_eq!((new.ring, new.head, new.len), (old.ring, old.head, old.len));
+        for _ in 0..old.len - 1 {
+            let want = old.next_sample(&inp, &program.table, STAGE_RATE as f32);
+            assert_eq!(
+                new.next_sample(&inp, &program.table, STAGE_RATE as f32),
+                want
             );
         }
     }
