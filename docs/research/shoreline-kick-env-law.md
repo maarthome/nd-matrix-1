@@ -82,6 +82,8 @@ Not matched: after the decay the oracle filter envelope holds at 0.5 on Shorelin
 3. The D210 decay sustain 0.5, then the LP12 / LP24 gap (OQ57).
 4. Check the filter words of the `synth-rows-unison` oracle runs.
 
+Re-run on main `9920ba88a` (2026-12-23): `program_sweep --notes 60,64,67`, default against `--legacy-synth-fw-env-law-ladder`: 384 programs, 42 differ, 32 by more than 0.01 dB RMS, 2 by more than 1 dB (`Dramatic Opening` +3.05, `J3 Soul Lead` +1.27), no NaN or Inf, no new clipping or silence. With the opt-out, `ns4 render-patch` of those 42 (notes 48 60 67, 2 s) writes WAV files byte identical to a main build.
+
 ## Same defect elsewhere (factory programs, layers with the filter on and a non zero envelope amount)
 
 | Filter model | Layers | Programs | Envelope sweep in the default |
