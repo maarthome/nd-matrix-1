@@ -8,7 +8,7 @@
 
 `Buffer_kMultiCom` lists the program-wide fields in bitstream order. Packing the stored widths of `arm-edit-params.csv` (flag column 0) from payload bit 8 reproduces the split bits (8..30), transpose (30..35), tempo (35..43) and section enables (284..290) already decoded. It puts `Edt_Com_kEffects{Cmp,Dly,Rvb}Global` at bits **47, 48, 49**.
 
-Firmware check (`tools/arm_program_globals.py`, the program is recalled by the booted firmware, no bit is poked): the Reverb GLOBAL value cell equals bit 49 in every recalled program ([data/program-globals-recall.json](data/program-globals-recall.json): 40 flagged programs and a sample of the others). No handler asks for the Compressor or Delay GLOBAL value during a recall, so bits 47 and 48 rest on the field order (VERIFIED order and width, position anchored by 49) and on s3.
+Firmware check (`tools/arm_program_globals.py`, the program is recalled by the booted firmware, no bit is poked): the Reverb GLOBAL value cell equals bit 49 in 122 of 122 recalled programs, the 40 with the flag among them ([data/program-globals-recall.json](data/program-globals-recall.json)). No handler asks for the Compressor or Delay GLOBAL value during a recall, so bits 47 and 48 rest on the field order (VERIFIED order and width, position anchored by 49) and on s3.
 
 ```bash
 python tools/arm_program_globals.py check "<backup>.ns4b" docs/research/data/program-globals-recall.json

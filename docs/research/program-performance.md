@@ -19,7 +19,7 @@ The layout is the `Buffer_kOrgCom`, `kPno`, `kSynCom` and `kSynLay` field order 
 
 ## 2. Firmware check
 
-`tools/arm_program_perf.py` recalls a program on the booted firmware and reads the value cells; every program with a non-default value and every 12th of the others are compared ([data/program-performance-recall.json](data/program-performance-recall.json)).
+`tools/arm_program_perf.py` recalls a program on the booted firmware and reads the value cells; every program with a non-default value and every 12th of the others are compared ([data/program-performance-recall.json](data/program-performance-recall.json)). Result: **94 of 94 equal**, 67 of them with a non-default value.
 
 ```bash
 python tools/arm_program_perf.py check "<backup>.ns4b" docs/research/data/program-performance-recall.json
