@@ -12,7 +12,7 @@
 //! | Fact | Tag |
 //! |---|---|
 //! | The sent words equal the ROM row of the mode, both copies (the eight Clav modes and `0x10..=0x1A`, four layers) | VERIFIED (`tools/arm_piano_timbre.py filter`, ARM run with the mode written into the request, v1.66) |
-//! | Word order `b0, b1, a1, b2, a2`, `y = b0 x + b1 x1 + b2 x2 + a1 y1 + a2 y2` | VERIFIED by elimination: the only placement of the feedback words that is stable for all 96 non-unity sections of modes `0..=0x1A` |
+//! | Word order `b0, b1, a1, b2, a2`, `y = b0 x + b1 x1 + b2 x2 + a1 y1 + a2 y2` | ASSUMED: inferred by elimination (the only placement of the feedback words that is stable for all 96 non-unity sections of modes `0..=0x1A`), not compared with accelerator or hardware output |
 //! | The cascade runs on the layer mix in the IIR accelerator | ASSUMED: read from the DSP data image (descriptors, buffer pointers) |
 //! | The sample DSP runs at [`FIRMWARE_FRAME_RATE_HZ`] | ASSUMED (measured for the other DSP images) |
 //!
