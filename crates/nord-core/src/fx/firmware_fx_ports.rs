@@ -75,6 +75,7 @@ impl FirmwareFx {
         self.delay_fb_chorus |= other.delay_fb_chorus;
         self.reverb_sharc_bounds |= other.reverb_sharc_bounds;
         self.reverb_ring_words |= other.reverb_ring_words;
+        self.synth_cab |= other.synth_cab;
         self.mod1_rate_morph |= other.mod1_rate_morph;
         for n in PORT_NAMES {
             if other.port(n) {
