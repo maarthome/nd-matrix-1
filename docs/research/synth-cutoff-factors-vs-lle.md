@@ -29,6 +29,29 @@ The two LP24 values above 1 dB are both at cutoff knob 59.
 
 Categories 0 (wave 0), 2, 3, 4 had one or two harmonics to compare and are not listed; none differs by more than 1.8 dB by default.
 
+## 3. Levels: filter gain and oscillator rows (bean `ns4-85lr`)
+
+Level of the filtered note over the filter-off note, native minus emulation, mean dB over the harmonics of section 1:
+
+| Filter | `--synth-filter-law 1.0 --synth-knob-words` | plus `--synth-filter-gain` |
+|---|---|---|
+| LP12 | -0.1 to +0.1 | +4.5 to +4.8 |
+| LP24 | -0.1 to +0.9 | +5.2 to +6.2 |
+| HighPass | -0.1 to +0.1 | +3.6 to +3.8 |
+| BandPass | +0.1 to +1.2 | +0.1 to +1.2 |
+
+Filter off, RMS of 0.1 s relative to the saw (category 0, wave 2), native minus emulation in dB, one row per analog category and wave:
+
+| | 0,0 | 1,0 | 2,0 | 3,0 | 4,0 | 5,0 | 6,0 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| default | +7.9 | +8.0 | +11.0 | +3.5 | +1.9 | +4.8 | +2.9 |
+| `--synth-p coupled` (`--synth-oracle` gives the same) | -0.1 | -0.0 | +3.1 | +3.0 | +1.9 | +0.3 | +3.9 |
+
+The saw itself is 9.1 dB louder natively than the emulation on every variant (a global scale, not compared further).
+
+- **Filter gain (VERIFIED, run):** the chip has no per-type gain beyond its stage. `--synth-filter-gain` should not be flipped.
+- **Rows (EMPIRICAL, one note, one wave per category):** `--synth-p coupled` is much closer than the default on five of seven waves; 2,0, 3,0 and 6,0 stay 3 to 4 dB high.
+
 ## Findings
 
 - **No factor (VERIFIED, run):** one unit of 1.0 on the chip's knob word matches LP12, LP24, HighPass and BandPass on every wave measured. The default factors make the cutoff differ from the emulation, up to about 12 dB of level on categories 5 and 6.
