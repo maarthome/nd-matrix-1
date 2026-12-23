@@ -3,8 +3,10 @@
 (`docs/research/synth-layer-pan.md`).
 
 Writes the 7-bit layer A pan field of a `.ns4p` and renders it in the LLE with effects off, then
-prints the left and right level. The program must have one audible synth layer (layer A).
+prints the left and right level. The program must have one audible synth layer (layer A) and every
+effect off: an effect would change the two levels, so a program with one on is refused.
 
+    cargo build --release -p nord-core --bin ns4
     cargo build --release -p nord-tools --bin lle_engine_run
     uv run --with numpy --with scipy python tools/synth_layer_pan_probe.py PROGRAM.ns4p \
         --lle-dir DIR --work W --raw 0,4,32,96,124
@@ -15,6 +17,8 @@ prints the left and right level. The program must have one audible synth layer (
 from __future__ import annotations
 
 import argparse
+import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -43,6 +47,15 @@ def write_pan(program: bytes, raw: int, layer: int = 0) -> bytes:
     return bytes(out)
 
 
+def effects_on(doc: dict) -> list[str]:
+    """The effects a converted program (`ns4 convert --to-json`) has switched on for layer A."""
+    fx = doc["synth"].get("fx_a", {})
+    on = [key for key, value in fx.items() if key.endswith("_enabled") and value]
+    if doc.get("global", {}).get("master_compressor"):
+        on.append("master_compressor")
+    return on
+
+
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the firmware
     import numpy as np
     from scipy.io import wavfile
@@ -53,11 +66,17 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     ap.add_argument("--work", type=Path, required=True)
     ap.add_argument("--raw", default="0,4,32,64,96,124")
     ap.add_argument("--exe", type=Path, default=Path("target/release/lle_engine_run"))
+    ap.add_argument("--ns4", type=Path, default=Path("target/release/ns4"))
     ns = ap.parse_args(argv)
     census.NOTE_OFF, census.TICKS = 7_500, 8_000
     ns.work.mkdir(parents=True, exist_ok=True)
     work = ns.work.resolve()
     base = ns.program.read_bytes()
+    converted = work / "program.json"
+    convert = [str(ns.ns4.resolve()), "convert", str(ns.program), "--to-json", str(converted)]
+    subprocess.run(convert, check=True, capture_output=True)
+    if on := effects_on(json.loads(converted.read_text(encoding="utf-8"))):
+        raise SystemExit(f"{ns.program.name} has effects on ({', '.join(on)}): switch them off")
     for raw in (int(v) for v in ns.raw.split(",")):
         slug = f"pan{raw}"
         program = work / f"{slug}.ns4p"

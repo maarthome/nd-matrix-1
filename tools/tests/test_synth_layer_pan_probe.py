@@ -22,3 +22,13 @@ def test_write_pan_sets_only_the_field_of_one_layer():
 def test_write_pan_rejects_a_value_outside_seven_bits():
     with pytest.raises(ValueError):
         probe.write_pan(bytes(500), 128)
+
+
+def test_effects_on_names_every_switched_on_effect():
+    dry = {"synth": {"fx_a": {"reverb_enabled": False, "reverb_amount": 0.5}}}
+    assert probe.effects_on(dry) == []
+    wet = {
+        "synth": {"fx_a": {"reverb_enabled": True, "delay_enabled": True}},
+        "global": {"master_compressor": 0.3},
+    }
+    assert probe.effects_on(wet) == ["reverb_enabled", "delay_enabled", "master_compressor"]

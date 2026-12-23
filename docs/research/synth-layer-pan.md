@@ -32,7 +32,9 @@ A one-layer PURE saw program, effects off, level over the render:
 At +32 the law gives 0.5496 (-5.20 dB) and 1.2607 (+2.01 dB); the run reads -5.19 and +2.02 dB.
 
 ```bash
+cargo build --release -p nord-core --bin ns4
 cargo build --release -p nord-tools --bin lle_engine_run
+# PROGRAM.ns4p with every effect off (the tool refuses one with an effect on)
 uv run --with numpy --with scipy python tools/synth_layer_pan_probe.py PROGRAM.ns4p --lle-dir DIR --work W --raw 0,4,32,96,124
 ```
 
