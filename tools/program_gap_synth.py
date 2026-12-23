@@ -134,6 +134,7 @@ SYNTH_RULES = (
     _rule(
         "synth.unison.stage", N, "Unison ignored on ported stage waves", "synth/render.rs",
         lambda s: s["unison"] > 0 and stage(s),
+        "synth_stage_unison",
     ),
     _rule(
         "synth.unison.fm", N, "Unison ignored on FM", "synth/render.rs",
@@ -144,8 +145,9 @@ SYNTH_RULES = (
         mono_or_legato,
     ),
     _rule(
-        "synth.glide", A, "Glide: assumed time law", "synth_params.rs",
+        "synth.glide", A, "Glide: assumed time law", "docs/decisions/D1240",
         lambda s: s["glide"] > 0 and mono_or_legato(s) and not mode(s, "Sample"),
+        "synth_glide_law",
     ),
     _rule(
         "synth.glide.sample", N, "Glide on a sample layer: no effect", "synth/render.rs",
@@ -207,6 +209,11 @@ SYNTH_RULES = (
     _rule(
         "synth.lfo.shape", A, "LFO: analytic shapes, one free phase per layer, stand-in S&H",
         "synth/render.rs", lfo,
+    ),
+    _rule(
+        "synth.lfo.unipolar", A, "Cutoff LFO: swing centred on the knob, the DSP's is unipolar",
+        "docs/decisions/D1242",
+        lambda s: lfo(s, "FilterCutoff"), "synth_lfo_unipolar",
     ),
     _rule(
         "synth.lfo.clock", N, "LFO Master Clock sync: ignored on load", "synth_params.rs",

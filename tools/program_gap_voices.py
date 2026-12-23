@@ -92,6 +92,11 @@ PIANO_RULES = (
         lambda c: True, "piano_slew",
     ),
     Rule(
+        "piano.stream_edges", A, "Stroke start and loop seam: not the chip's samples",
+        "docs/decisions/D1247",
+        lambda c: c["loaded"], "piano_stream_edges",
+    ),
+    Rule(
         "piano.class_unchecked", A, "Piano sound class outside the checked level law",
         "docs/specs/piano-engine.md",
         lambda c: c["loaded"] and c["cls"] is not None and c["cls"] not in CHECKED_CLASSES,

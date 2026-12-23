@@ -83,8 +83,9 @@ FX_RULES = (
     # Amp and EQ
     _rule(
         "fx.amp.cabinet", A, "Amp cabinet on piano/synth: the organ unit's response",
-        "fx/fw_cabinet.rs",
+        "docs/decisions/D1248",
         lambda f: _amp(f, 1, 2, 3, 4, 5, 6),
+        "synth_cab (synth only)",
     ),
     Rule(
         "fx.amp.to_rotary", A, "To Rotary on piano/synth: engine rotary and drive",
@@ -132,6 +133,7 @@ FX_RULES = (
         "fx.delay.fb_ens_vibe_flam", A, "Delay feedback ENS/VIBE/FLAM: engine effects",
         "fx/delay.rs",
         lambda f: _fb(f, 2, 3, 4, 5, 8, 9),
+        "delay_fb_vibe, delay_fb_flam",
     ),
     _rule(
         "fx.delay.fb_chorus", A, "Delay feedback CHOR: engine effect", "docs/decisions/D1223",
@@ -146,5 +148,11 @@ FX_RULES = (
         "fx.reverb.spring_color", N, "Spring Dark/Bright: colour ignored", "docs/decisions/D1165",
         lambda f: f["reverb_enabled"] and f["reverb_type_raw"] == 0 and f["reverb_color"] > 0,
         "spring_color",
+    ),
+    _rule(
+        "fx.reverb.multi_bounds", A, "Booth to Cathedral: delay-line bounds rule undecided",
+        "docs/decisions/D1243",
+        lambda f: f["reverb_enabled"] and f["reverb_type_raw"] >= 1,
+        "reverb_sharc_bounds",
     ),
 )  # fmt: skip

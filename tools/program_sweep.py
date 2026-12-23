@@ -133,7 +133,11 @@ STATUS: dict[str, tuple[str, str, str]] = {
         for m in ("Lp12", "Lp24", "Ladder24", "BandPass", "HighPass")
     },
     "synth.envelopes": (A, A, "synth-engine: firmware stepping on stale rate tables"),
-    "synth.unison": (A, A, "synth-engine: level/count fitted; ignored on stage waves and FM"),
+    "synth.unison": (
+        A,
+        A,
+        "synth-engine: level/count fitted; off on stage waves and FM by default",
+    ),
     "synth.arp": (A, A, "synth-engine: Up/Down walk firmware; Random, ZigZag, Poly, Gate engine"),
     "fx.mod1": (A, A, "effects-and-routing: firmware stages; A-Pan/Tremolo at half rate (D1215)"),
     "fx.mod2": (A, A, "effects-and-routing: firmware stages at half LFO rate (D1215)"),
