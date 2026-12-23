@@ -74,6 +74,7 @@ The ticks below mean the model exists and is tested. Which parts match the firmw
 - [x] **Pipe 1** (liturgical flute/principal with wind chiff) and **Pipe 2** (tracker organ swell/great registration) voicing models
 - [x] Rotary Speaker `Close Mic` / `Angle` / `Stop Mode` acoustic cabinet reflection modeling
 - [x] Head-to-head comparison of oracle-exact `FwLeslieE40` + 402-tap `FIR0` vs native rotary and `LayerFxChain` (`ToRotary`, `Twin`, `JC`, `Small`) on identical input (`leslie_amp_compare`, [lle-leslie-amp-compare](research/lle-leslie-amp-compare.md), D356; defaults unchanged)
+- [x] Opt-in firmware Leslie on the `TO ROTARY` bus of the Piano / Synth layers (`--leslie-bus firmware`, default unchanged: feed ASSUMED; 2 of 384 factory programs, [leslie-bus](research/leslie-bus.md))
 
 ---
 

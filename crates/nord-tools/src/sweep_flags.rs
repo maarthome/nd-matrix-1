@@ -49,6 +49,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-octave-limit") {
         o.synth_octave_limit = true;
     }
+    if has("--synth-fw-cutoff") {
+        o.synth_fw_cutoff = true;
+    }
     if has("--synth-knob-words") {
         o.synth_knob_words = true;
     }
@@ -60,6 +63,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     }
     if has("--synth-lfo-unipolar") {
         o.synth_lfo_unipolar = true;
+    }
+    if has("--synth-fw-lfo-gen") {
+        o.synth_fw_lfo_gen = true;
     }
     if has("--synth-filter-drive") {
         o.synth_filter_drive = true;
@@ -402,6 +408,15 @@ mod tests {
     }
 
     #[test]
+    fn the_fw_cutoff_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_fw_cutoff);
+        apply_legacy_flags(&mut o, &["--synth-fw-cutoff".to_string()]);
+        assert!(o.synth_fw_cutoff);
+    }
+
+    #[test]
     fn the_knob_words_flag_is_opt_in() {
         let mut o = FirmwareOptions::default();
         apply_legacy_flags(&mut o, &[]);
@@ -456,6 +471,15 @@ mod tests {
         assert!(!o.synth_stage_unison);
         apply_legacy_flags(&mut o, &["--synth-stage-unison".to_string()]);
         assert!(o.synth_stage_unison);
+    }
+
+    #[test]
+    fn the_firmware_lfo_generator_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_fw_lfo_gen);
+        apply_legacy_flags(&mut o, &["--synth-fw-lfo-gen".to_string()]);
+        assert!(o.synth_fw_lfo_gen);
     }
 
     #[test]

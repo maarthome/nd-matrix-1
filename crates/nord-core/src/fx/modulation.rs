@@ -268,20 +268,15 @@ impl LayerFxChain {
         }
     }
 
-    /// The firmware Mod 2 stages (`FirmwareFx::mod2`): `None` unless the program is `kFx2Type` 0
-    /// to 11 with its raw values (engine path otherwise). Types 0 to 3 and 8 to 11 run through
-    /// the law stage (`PHAS`, `FLANG`, `ENS`, `SPIN`), 4 and 5 through the chorus, 6 and 7 through
-    /// `VIBE`; only one stage is kept alive.
-    pub(super) fn process_fw_mod2(&mut self, l: f32, r: f32) -> Option<[f32; 2]> {
+    /// One frame of the firmware Mod 2 stage built for rate `fs` (see `fw_mod2_rate.rs`). Types
+    /// 0 to 3 and 8 to 11 run through the law stage (`PHAS`, `FLANG`, `ENS`, `SPIN`), 4 and 5
+    /// through the chorus, 6 and 7 through `VIBE`; only one stage is kept alive.
+    pub(super) fn process_fw_mod2_at(&mut self, l: f32, r: f32, fs: f32) -> Option<[f32; 2]> {
         let (ty, rate) = (self.mod2_type_raw?, self.mod2_rate_raw?);
         let amount = (self.mod2_amount.clamp(0.0, 1.0) * 127.0).round() as u32;
         let rate = u32::from(rate);
-        let fs = self.sample_rate;
-        // The synth units are the chains that call Mod 1 on 4 frames. Their Mod 2 always runs
-        // on 4 frames of the synth rate, as the firmware does.
-        let synth = self.firmware_fx.mod2_unit_words
-            && self.mod1_unit_frames == 4
-            && fw_mod2_unit::supports(fs);
+        // The synth units' Mod 2 always runs on 4 frames of the synth rate, as the firmware does.
+        let synth = self.mod2_synth_unit();
         let short = self.firmware_fx.mod_call_rate && !synth;
         // A box that is not the live one is re-initialised in place: the stage constructors build
         // on the stack, so a type change makes no heap allocation and frees nothing (TD-18).
