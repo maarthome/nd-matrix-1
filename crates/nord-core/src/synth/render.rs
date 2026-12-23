@@ -791,6 +791,7 @@ impl SynthLayer {
                                 &self.sinc_kernels,
                                 (sl, sr),
                                 f64::from(pitch_mod) * follow,
+                                self.unison_gain.clamp(0.0, 8.0),
                                 kernel_key,
                                 self.sample_deemphasis,
                             );

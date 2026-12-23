@@ -192,3 +192,32 @@ fn a_slot_that_keeps_the_main_zone_still_changes_the_neighbours() {
     assert!(after[0] > before[0]);
     assert!(after[1] > before[1] * 1.1, "{before:?} {after:?}");
 }
+
+#[test]
+fn neighbours_that_change_under_a_kept_main_zone_fade_out() {
+    // as above: keys 72 and 84 share the main zone and differ in their neighbours
+    let mut s = sound([70; 3], true);
+    Arc::get_mut(&mut s).unwrap().unison.as_mut().unwrap().keys[84] = [60, 60, 59, 59];
+    let [mut held, mut moved] = [(); 2].map(|()| {
+        let mut l = legato(Arc::clone(&s));
+        // the filter would hide a step in the first frames
+        l.filter_on = false;
+        l.note_on(60, 100);
+        render_n(&mut l, 64);
+        l.note_on(72, 100);
+        render_n(&mut l, 2000);
+        l
+    });
+    moved.note_on(84, 100);
+    // the frame of the switch is the first of the fade, all old voices: nothing jumps
+    let (a, b) = (0..256)
+        .find_map(|_| {
+            let pair = (held.render_frame(), moved.render_frame());
+            (playing(&moved, &s) != [62, 62, 62]).then_some(pair)
+        })
+        .expect("the slot changes");
+    assert!(
+        (a[0] - b[0]).abs() < 1e-4 && (a[1] - b[1]).abs() < 1e-4,
+        "{a:?} {b:?}"
+    );
+}
