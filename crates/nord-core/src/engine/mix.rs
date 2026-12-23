@@ -19,6 +19,22 @@ impl Stage4Engine {
         out[0]
     }
 
+    /// FX1 bus gain of layer `i` in the mix: `1.0`, except a piano layer on the receiver chain
+    /// with `--firmware-piano-fx1`. ASSUMED placement: after the layer's rack, next to the fader
+    /// (the firmware applies it before its FX stages).
+    fn layer_bus_gain(&self, i: usize) -> f32 {
+        let chain = match i {
+            2 => self.piano_a.receiver_chain_scale,
+            3 => self.piano_b.receiver_chain_scale,
+            _ => false,
+        };
+        if self.firmware_piano_fx1 && chain {
+            crate::level_chain::piano_fx1_bus_gain()
+        } else {
+            1.0
+        }
+    }
+
     /// The mix stage of frame `f` of the block: faders, rotary bus, routing, shared reverb, volume
     /// pedal and the Main master bus, on the racks' outputs.
     pub(super) fn mix_frame(&mut self, f: usize, ctrl: &MorphControllers) -> [f32; 4] {
@@ -43,7 +59,7 @@ impl Stage4Engine {
                 3 => crate::piano::downstream::layer_gain(level, self.piano_b.firmware_layer_law),
                 _ => crate::piano::downstream::layer_gain(level, self.synth_layer_law),
             };
-            let gain = level * self.program_gain;
+            let gain = level * self.program_gain * self.layer_bus_gain(i);
             // A rack that is bypassed (or fading, the 5 ms ramp) passes its input dry: only its wet
             // `share` takes the TO ROTARY route or feeds the shared reverb, the rest joins the mix
             // at once, so switching the power is a crossfade, not a switch.
@@ -214,6 +230,33 @@ mod tests {
         };
         let (a, b) = (lr(67.0 / 127.0), lr(25.0 / 127.0));
         assert!((a / b - 1.0).abs() < 1e-3, "{a} {b}");
+    }
+
+    #[test]
+    fn piano_fx1_words_apply_only_behind_the_receiver_chain() {
+        let render = |chain: bool, fx1: bool| {
+            let mut e = Stage4Engine::new(44_100.0);
+            e.scene.scene_1_mask = 1 << LayerId::PianoA as u8;
+            e.piano_a.receiver_chain_scale = chain;
+            e.firmware_piano_fx1 = fx1;
+            e.master_bus.compressor_amount = 0.0;
+            e.layer_levels[LayerId::PianoA as usize] = MorphParameter::new(0.25);
+            e.handle_midi(MidiEvent::NoteOn {
+                channel: 0,
+                note: 60,
+                velocity: 40,
+            });
+            (0..4096)
+                .map(|_| e.render_frame_multi()[0])
+                .collect::<Vec<_>>()
+        };
+        // without the chain the switch is inert, bit for bit
+        assert_eq!(render(false, false), render(false, true));
+        let (off, on) = (render(true, false), render(true, true));
+        assert!(off.iter().any(|v| *v != 0.0), "the piano sounds");
+        for (a, b) in off.iter().zip(&on) {
+            assert!((b - a * 2.85).abs() <= 1e-6 + a.abs() * 1e-5, "{a} {b}");
+        }
     }
 
     #[test]
