@@ -58,7 +58,7 @@ About 2 minutes per run and 108 runs; finished runs are kept, so a repeat only f
 
 ## Implications
 
-- The open item "piano layer B of the two-layer programs" is closed for level and voice audio.
+- The open item "piano layer B of the two-layer programs" is closed for level and voice audio ([D1370](../decisions/D1370-piano-layer-b-needs-no-model-of-its-own.md)).
 - A separate matter affects both layers: `LLE - native` over the 66 sounding `a` and `b` runs spans -16.98 to +1.38 dB (median -9.96). The fixed scales explain a constant, not a spread. It follows the sound and its settings. The cause is not identified here; it belongs to the piano level model.
 
 ## Follow-ups
