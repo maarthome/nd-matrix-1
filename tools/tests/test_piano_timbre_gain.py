@@ -125,3 +125,21 @@ def test_capture_helpers() -> None:
         "word": 5,
     }
     assert cap.MODES == tuple(range(0x10, 0x1B))
+
+
+def test_filter_check_compares_both_copies_with_the_rom_row() -> None:
+    at = cap.FILTER_ROM - cap.ARM_BASE + 1 * 220
+    code = bytearray(at + 220)
+    code[at : at + 220] = struct.pack("<55I", *range(100, 155))
+    row = cap.rom_row(bytes(code), 1)
+    assert row == list(range(100, 155))
+    words = [
+        (0xB2073 + 0xA8 + copy * 0x54 + 7 * (section + 1) + k, row[5 * section + k])
+        for copy in (0, 1)
+        for section in range(11)
+        for k in range(5)
+    ]
+    assert cap.mismatches(bytes(code), 1, 1, words) == 0
+    assert cap.mismatches(bytes(code), 1, 0, words) == 110, "another layer got nothing"
+    words.append((words[3][0], 0))
+    assert cap.mismatches(bytes(code), 1, 1, words) == 1, "the last write of a word counts"

@@ -483,7 +483,8 @@ pub struct FirmwareOptions {
     /// `--legacy-all` sets it, `--firmware-all` clears it.
     pub legacy_b3: bool,
     /// `--firmware-piano-timbre`: `PianoLayer::firmware_timbre_gain` (the Soft / Mid / Bright timbre as
-    /// the per-note gain of the firmware ROM tables, VERIFIED by the ARM run; opt-in, D22).
+    /// the per-note gain of the firmware ROM tables, VERIFIED by the ARM run; with `NS4_WAVE_TABLES`
+    /// also the Clav rocker filter, `piano/clav_filter.rs`; opt-in, D22).
     pub piano_timbre_gain: bool,
     /// `--firmware-piano-chain`: `PianoLayer::receiver_chain_scale` (verified FX path 0.7464 per
     /// `y / 8192` and unit SMP gain, hold gain applied; opt-in, engine unit = DAC fraction
@@ -1504,8 +1505,12 @@ impl FirmwareOptions {
         engine.organ_b.legacy_vox = self.legacy_vox;
         engine.organ_a.legacy_b3 = self.legacy_b3;
         engine.organ_b.legacy_b3 = self.legacy_b3;
-        engine.piano_a.firmware_timbre_gain = self.piano_timbre_gain;
-        engine.piano_b.firmware_timbre_gain = self.piano_timbre_gain;
+        engine
+            .piano_a
+            .set_firmware_piano_timbre(self.piano_timbre_gain);
+        engine
+            .piano_b
+            .set_firmware_piano_timbre(self.piano_timbre_gain);
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale;
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
@@ -1648,8 +1653,12 @@ impl FirmwareOptions {
         engine.organ_b.legacy_vox = self.legacy_vox;
         engine.organ_a.legacy_b3 = self.legacy_b3;
         engine.organ_b.legacy_b3 = self.legacy_b3;
-        engine.piano_a.firmware_timbre_gain = self.piano_timbre_gain;
-        engine.piano_b.firmware_timbre_gain = self.piano_timbre_gain;
+        engine
+            .piano_a
+            .set_firmware_piano_timbre(self.piano_timbre_gain);
+        engine
+            .piano_b
+            .set_firmware_piano_timbre(self.piano_timbre_gain);
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale;
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
