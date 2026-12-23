@@ -51,9 +51,9 @@ The default law is off by two things: the equal-tempered step (about 0.05 cents,
 | Effect | Extent |
 |---|---|
 | The record of stroke id `0`, the lowest zone, was dropped, and its keys played the zone above transposed down | 35 of the 103 samples of the census, 1 to 35 keys of the 88-key range each (median 4) |
-| Each `vel_max` came from the record before; the first zone got the record count | all 103; no factory sample of the census has velocity layers, so the key match hid it |
+| Each `vel_max` came from the record before; the first zone got the record count | all; no factory sample has velocity layers, so the key match hid it |
 
-VERIFIED on the 103 samples: the count equals the number of `\0stk` chunks, the record ids are exactly theirs, bytes `3..8` are `00 00 00 00 01`, `vel_min <= vel_max` and `key_low <= key_high`; and the zone words the ARM sends are those of these records. The harness uses the same parser to bind a sample, and failed on one program before the fix. Fixed in `cbin/sample.rs` (test `test_map_records_follow_the_count_and_stroke_zero_is_a_zone`). This changes the default sound of the affected keys.
+VERIFIED on all 195 `.nsmp4` of the factory bank: the count equals the number of `\0stk` chunks, the record ids are exactly theirs, bytes `3..8` are `00 00 00 00 01`, `vel_min <= vel_max` and `key_low <= key_high`; every record reaches velocity 127 from 0 or 1 and no two share a key, so the factory bank has no velocity layers (earlier notes said all of it had). On the census samples the zone words the ARM sends are those of these records. The harness uses the same parser to bind a sample, and failed on one program before the fix. Fixed in `cbin/sample.rs` (test `test_map_records_follow_the_count_and_stroke_zero_is_a_zone`). This changes the default sound of the affected keys.
 
 ## 4. Found: the layer octave picks the zone
 

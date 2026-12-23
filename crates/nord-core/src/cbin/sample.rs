@@ -298,14 +298,15 @@ fn parse_map_chunk(payload: &[u8]) -> (Vec<u8>, Vec<SampleZone>) {
     }
 
     // VERIFIED: a `u16` record count at `0x524`, then 16-byte records from `0x526`
-    // (`root, high, low, 0, 0, 0, 0, 1, stroke_id: u32, 0, vel_min, 0, vel_max`). On the 103
-    // factory samples of the census the count is the number of strokes and the ids are exactly
-    // theirs, stroke 0 included, and the ARM picks the zones these records give
+    // (`root, high, low, 0, 0, 0, 0, 1, stroke_id: u32, 0, vel_min, 0, vel_max`). On the 195
+    // factory samples the count is the number of strokes and the ids are exactly theirs, stroke
+    // 0 included, and on the census samples the ARM picks the zones these records give
     // (`docs/research/sample-pitch-census.md`).
     if let Some(count) = payload.get(0x524..0x526) {
         let count = usize::from(u16::from_be_bytes([count[0], count[1]]));
         let records = payload[0x526..].as_chunks::<16>().0.iter().take(count);
-        for (idx, rec) in (0u16..).zip(records) {
+        // a bounded range: `zip` steps it once past the last record, which `0u16..` cannot after 65,535
+        for (idx, rec) in (0..u16::MAX).zip(records) {
             zones.push(SampleZone {
                 zone_index: idx,
                 root_key: rec[0],
@@ -671,6 +672,15 @@ mod tests {
             })
             .collect();
         assert_eq!(got, [(72, 60, 108, 1, 127, 7), (48, 0, 59, 1, 100, 0)]);
+    }
+
+    #[test]
+    fn test_a_forged_record_count_does_not_overflow_the_zone_index() {
+        let mut map = vec![0u8; 0x526 + 16 * 65_536];
+        map[0x524..0x526].copy_from_slice(&u16::MAX.to_be_bytes());
+        let (_, zones) = parse_map_chunk(&map);
+        assert_eq!(zones.len(), usize::from(u16::MAX));
+        assert_eq!(zones.last().map(|z| z.zone_index), Some(u16::MAX - 1));
     }
 
     #[test]
