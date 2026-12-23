@@ -73,6 +73,19 @@ The ARM picks the zone, and the table entry, by the key with the layer octave. T
 
 The LLE cannot check them. The SY audio ring is filled by a harness model (`PcmFeed`, `ring_pcm`): it decodes one stroke once, pads with zeros and never loops, so no loop point of the firmware is exercised. The native loop points come from the stroke header and stay EMPIRICAL ([nsmp4-and-npno-cnsp-codec](nsmp4-and-npno-cnsp-codec.md)). The same feed always takes the stroke of note 60, so LLE sample **audio** is not an oracle for other zones either (bean `ns4-fsm1`); the pitch words and steps compared here come from the ARM and the SY and do not depend on the ring.
 
+## 7. What the parser fix changes in the default render
+
+`program_sweep` over the 384 factory programs (2 s, velocity 100), `main` at `7af96f019` against the same tree with this change. A hash of each render was added to its output for this comparison only.
+
+| Notes | Programs that change | Largest RMS change | Over 3 dB | NaN / inf | Clipped samples, clamped frames |
+|---|---:|---|---:|---|---|
+| 48, 55, 64, 72 | 7 | 1.7 dB (`Flute Mellotron`) | 0 | none | 195, 379 before and after |
+| 28, 36, 43 | 14 | 6.5 dB (`Forlorn Whl`) | 3 | none | 41, 50 before and after |
+
+15 programs change in all, each with a sample whose stroke-0 zone was missing. LLE evidence for them: the census rerun on those 15 at notes 28, 36, 43 gives 141 of 141 `--sample-pitch fw` voices without Unison on the same zone and within 0.02 cents; 35 LLE voices in 11 programs sit on the word of the restored zone. It checks the zone and the pitch, not the audio (section 6).
+
+The D22 clip set does not see the change: none of its 11 Part A programs has a SAMPLE layer, and its 6 other clips are `ag_synth` panel patches without samples.
+
 ## Implications
 
 - `--sample-pitch fw` matches the firmware's pitch and zone on the plain (no Unison) sample voices of the factory programs, up to the cases of section 5. It can be a default candidate; this note moves no default.
