@@ -532,7 +532,7 @@ pub struct SynthLayer {
     /// Firmware identity of the program's wave for the PURE stages and SYNC pulse words.
     pub pure_wave: Option<PureWave>,
     /// Strip chain: PURE sine, triangle, pulses and SYNC pulses play the firmware stages
-    /// (`fw_pure.rs`, VERIFIED; on by default through `FirmwareOptions`, D_FLIP).
+    /// (`fw_pure.rs`, VERIFIED; on by default through `FirmwareOptions`, D1319).
     pub fw_pure_waves: bool,
     /// Strip chain only, opt-in (`--synth-fw-osc-ctrl`): Osc Ctrl follows the knob, the LFO and the
     /// oscillator envelope as the ORG core 2 pass builds it (`fw_osc_ctrl.rs`). Implies

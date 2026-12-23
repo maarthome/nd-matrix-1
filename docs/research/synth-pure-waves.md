@@ -71,10 +71,10 @@ These are level statistics, not a listening check and not the D22 clip score.
 ## Implications
 
 - Tune needs no code change.
-- `--synth-pure-waves` renders PURE sine, triangle, pulses and SYNC pulses as the firmware does (D1304, opt-in). The PURE stages do not read Osc Ctrl; the SYNC pulse stage does, as its spread word.
+- The default render of PURE sine, triangle, pulses and SYNC pulses follows the firmware (D1319; `--legacy-synth-pure-waves` turns it off). The PURE stages do not read Osc Ctrl; the SYNC pulse stage does, as its spread word.
 - Level (`P[16]` 0.175 / 0.2 / 0.25 per pulse) stays with the P table.
 
 ## Follow-ups
 
-1. Default flip: run the D22 17 clips with and without `--synth-pure-waves`.
+1. A hardware recording of one of these waves: none of the 17 D22 clips uses them.
 2. SHAPE saw (`0x12169D`) is a separate opt-in ([synth-shape-saw](synth-shape-saw.md)).

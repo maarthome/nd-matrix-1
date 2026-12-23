@@ -1,5 +1,5 @@
 //! Firmware ANALOG PURE sine, triangle and pulse stages, and the pulse words of the SYNC pulse
-//! waves (`SynthLayer::fw_pure_waves`, on by default through `FirmwareOptions`, D_FLIP).
+//! waves (`SynthLayer::fw_pure_waves`, on by default through `FirmwareOptions`, D1319).
 //!
 //! Spec: `docs/specs/synth-engine.md` section 4.3; evidence `docs/research/synth-pure-waves.md`;
 //! bit-exact Python models `tools/synth_wave_model.py` (`stage_sine`, `stage_triangle`,

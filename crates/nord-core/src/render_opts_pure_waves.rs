@@ -1,4 +1,4 @@
-//! The `synth_pure_waves` switch of the shared firmware options (on by default, D_FLIP).
+//! The `synth_pure_waves` switch of the shared firmware options (on by default, D1319).
 
 #[cfg(test)]
 mod tests {
