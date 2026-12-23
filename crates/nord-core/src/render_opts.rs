@@ -3,7 +3,7 @@
 
 use crate::engine::{ControlLaws, FirmwareRouting, Stage4Engine};
 use crate::fx::FirmwareFx;
-use crate::organ::{OutputLevel, ToneWheelSource};
+use crate::organ::{OrganLayer, OutputLevel, ToneWheelSource};
 use crate::synth::{FilterEngine, PBlock, PSpec, PTableSpec, PWave, SynthChain};
 
 /// EMPIRICAL: the old probe value of the `2 F` stage unit `2 / 1.971` (`synth::fw_filter_law::UNIT_2F`) in thousandths, the value
@@ -231,12 +231,11 @@ fn new_leslie(ring: crate::fx::RingAdvance) -> crate::fx::FwLeslie {
     l
 }
 
-/// Builds the parked firmware Leslie of both organ layers (about 1.3 MB each), so that switching
-/// it on, or restoring the option into a fresh engine at a host reset, allocates nothing on the
-/// audio thread (D483).
+/// Builds the parked firmware Leslie of both organ layers and of the `TO ROTARY` bus (about 1.3 MB
+/// each), so that switching it on, or restoring the option into a fresh engine at a host reset,
+/// allocates nothing on the audio thread (D483).
 pub(crate) fn reserve_leslie(engine: &mut Stage4Engine) {
-    let organs = [&engine.organ_a, &engine.organ_b];
-    for (parked, organ) in engine.leslie_parked.iter_mut().zip(organs) {
+    for (organ, parked) in engine.leslie_units() {
         if organ.leslie_fw.is_none() && parked.is_none() {
             *parked = Some(Box::new(new_leslie(crate::fx::RingAdvance::ADVANCE)));
         }
@@ -714,6 +713,10 @@ pub struct FirmwareOptions {
     /// `--leslie-drive boot|program`: `program` writes the program's Leslie drive into the drive
     /// words of the firmware Leslie as the ARM does (VERIFIED words; default `boot` = 0).
     pub leslie_drive: bool,
+    /// `--leslie-bus firmware|engine`: the firmware Leslie on the `TO ROTARY` bus of the Piano and
+    /// Synth layers, with the ring, gain and drive options above. Independent of `--leslie`
+    /// (the organ layers). Default `engine`: the feed is not verified (D22, `leslie-bus.md`).
+    pub leslie_bus: bool,
     /// `--rotary-cabinet on|off`: opt-in cabinet colour on the native rotary (default off,
     /// `docs/research/organ-rotary-cabinet.md`).
     pub rotary_cabinet: bool,
@@ -830,6 +833,7 @@ impl Default for FirmwareOptions {
             leslie_gain_mdb: 0,
             leslie_ring: crate::fx::RingAdvance::ADVANCE,
             leslie_drive: false,
+            leslie_bus: false,
             rotary_cabinet: false,
         }
     }
@@ -1012,6 +1016,7 @@ impl FirmwareOptions {
             leslie_gain_mdb: 0,
             leslie_ring: crate::fx::RingAdvance::ADVANCE,
             leslie_drive: false,
+            leslie_bus: false,
             rotary_cabinet: false,
         }
     }
@@ -1476,6 +1481,13 @@ impl FirmwareOptions {
                 _ => return Err(format!("invalid --leslie '{v}' (firmware|engine)")),
             };
         }
+        if let Some(v) = value("--leslie-bus") {
+            o.leslie_bus = match v {
+                "firmware" => true,
+                "engine" => false,
+                _ => return Err(format!("invalid --leslie-bus '{v}' (firmware|engine)")),
+            };
+        }
         if let Some(v) = value("--leslie-ring") {
             o.leslie_ring = parse_leslie_ring(v)?;
         }
@@ -1638,6 +1650,9 @@ impl FirmwareOptions {
         );
         for organ in [&mut engine.organ_a, &mut engine.organ_b] {
             organ.leslie_fw_drive = self.leslie_drive;
+        }
+        if self.leslie_bus {
+            self.set_leslie_bus(engine);
         }
         self.set_rotary_cabinet(engine);
         apply_synth_chain(engine, self.synth_chain);
@@ -1821,33 +1836,47 @@ impl FirmwareOptions {
         apply_b3_percussion_envelope(engine, Some(self.b3_percussion_envelope == Some(true)));
     }
 
-    /// Firmware Leslie on both organ layers, or back to the engine rotary. The processor starts
-    /// from the boot state when it is switched on or its ring behaviour changes, so repeated
-    /// identical commands keep the rotor state. A reserved engine re-initialises its parked
-    /// processor; otherwise one is built here (D483).
+    /// Firmware Leslie on both organ layers and on the `TO ROTARY` bus, each by its own switch, or
+    /// back to the engine rotary. A processor starts from the boot state when it is switched on or
+    /// its ring behaviour changes, so repeated identical commands keep the rotor state. A reserved
+    /// engine re-initialises its parked processor; otherwise one is built here (D483).
     fn set_leslie(&self, engine: &mut Stage4Engine) {
-        let organs = [&mut engine.organ_a, &mut engine.organ_b];
-        for (organ, parked) in organs.into_iter().zip(&mut engine.leslie_parked) {
-            if !self.leslie_firmware {
-                if let Some(leslie) = organ.leslie_fw.take() {
-                    *parked = Some(leslie);
-                }
-                organ.leslie_gain = 1.0;
-                continue;
+        let [a, b, bus] = engine.leslie_units();
+        self.set_leslie_unit(a, self.leslie_firmware);
+        self.set_leslie_unit(b, self.leslie_firmware);
+        self.set_leslie_unit(bus, self.leslie_bus);
+    }
+
+    /// The `TO ROTARY` bus alone (`apply_to`, which only switches paths on).
+    fn set_leslie_bus(&self, engine: &mut Stage4Engine) {
+        let [_, _, bus] = engine.leslie_units();
+        self.set_leslie_unit(bus, self.leslie_bus);
+    }
+
+    fn set_leslie_unit(
+        &self,
+        (organ, parked): (&mut OrganLayer, &mut Option<Box<crate::fx::FwLeslie>>),
+        on: bool,
+    ) {
+        if !on {
+            if let Some(leslie) = organ.leslie_fw.take() {
+                *parked = Some(leslie);
             }
-            if organ.leslie_fw.as_ref().map(|l| l.ring()) != Some(self.leslie_ring) {
-                let built = organ.leslie_fw.take().or_else(|| parked.take());
-                organ.leslie_fw = Some(match built {
-                    Some(mut leslie) => {
-                        leslie.reset(self.leslie_ring);
-                        leslie
-                    }
-                    None => Box::new(new_leslie(self.leslie_ring)),
-                });
-            }
-            organ.leslie_gain = 10f32.powf(self.leslie_gain_mdb as f32 / 20_000.0);
-            organ.leslie_fw_drive = self.leslie_drive;
+            organ.leslie_gain = 1.0;
+            return;
         }
+        if organ.leslie_fw.as_ref().map(|l| l.ring()) != Some(self.leslie_ring) {
+            let built = organ.leslie_fw.take().or_else(|| parked.take());
+            organ.leslie_fw = Some(match built {
+                Some(mut leslie) => {
+                    leslie.reset(self.leslie_ring);
+                    leslie
+                }
+                None => Box::new(new_leslie(self.leslie_ring)),
+            });
+        }
+        organ.leslie_gain = 10f32.powf(self.leslie_gain_mdb as f32 / 20_000.0);
+        organ.leslie_fw_drive = self.leslie_drive;
     }
 
     fn set_organ_level(&self, engine: &mut Stage4Engine) {
@@ -2404,6 +2433,14 @@ impl FirmwareOptions {
         if self.leslie_firmware {
             parts.push(format!(
                 "leslie=firmware ring={} gain={:+.1}dB drive={}",
+                leslie_ring_name(self.leslie_ring),
+                self.leslie_gain_mdb as f32 / 1000.0,
+                if self.leslie_drive { "program" } else { "boot" }
+            ));
+        }
+        if self.leslie_bus {
+            parts.push(format!(
+                "leslie-bus=firmware ring={} gain={:+.1}dB drive={}",
                 leslie_ring_name(self.leslie_ring),
                 self.leslie_gain_mdb as f32 / 1000.0,
                 if self.leslie_drive { "program" } else { "boot" }
