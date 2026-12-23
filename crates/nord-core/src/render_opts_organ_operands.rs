@@ -19,9 +19,8 @@ mod tests {
             assert_eq!((o.pipe_velocity, o.b3_chain_swell), (pipe, b3), "{flag}");
             assert!(o.summary().contains(name), "{}", o.summary());
             let read = |e: &Stage4Engine| {
-                [&e.organ_a, &e.organ_b].map(|l| {
-                    (l.firmware_pipe_velocity, l.firmware_b3_chain_swell)
-                })
+                [&e.organ_a, &e.organ_b]
+                    .map(|l| (l.firmware_pipe_velocity, l.firmware_b3_chain_swell))
             };
             let mut e = Stage4Engine::new(48_000.0);
             o.apply_to(&mut e);
