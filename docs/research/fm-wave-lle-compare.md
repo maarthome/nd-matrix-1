@@ -24,15 +24,15 @@ Per layer: [data/fm-wave-lle-compare.csv](data/fm-wave-lle-compare.csv). `before
 | Set | Layers compared | Median shape (dB) | Shape <= 1 dB | <= 3 dB | > 10 dB | Gain within 0.5 dB of -7.96 |
 |---|---:|---:|---:|---:|---:|---:|
 | FM before | 38 | 6.01 | 5 | 12 | 14 | 23 |
-| FM after | 38 | 1.35 | 15 | 29 | 1 | 31 |
+| FM after | 39 | 1.33 | 15 | 30 | 1 | 32 |
 | FM with Unison, before | 24 | 9.72 | 1 | 5 | 12 | 14 |
 | FM with Unison, after | 24 | 1.27 | 11 | 17 | 1 | 22 |
-| FM after, flat envelope | 38 | 0.07 | 30 | 33 | 0 | 36 |
+| FM after, flat envelope | 39 | 0.07 | 30 | 34 | 0 | 37 |
 | FM with Unison after, flat envelope | 24 | 0.04 | 24 | 24 | 0 | 24 |
-| WAVE after | 13 | 2.15 | 0 | 12 | 0 | 10 |
+| WAVE after | 15 | 2.15 | 0 | 14 | 0 | 10 |
 
-- **Silent on both or one side (not compared):** `B3 Praise Split`, `Clav LFO Wah Whl` (native silent), `Felt Upright` (also silent in the LLE, [lle-synth-fm-wavetable-gaps](lle-synth-fm-wavetable-gaps.md) s3.3).
-- **WAVE level** is `-7.99 .. -8.76 dB` on all 13 layers; the right channel shape equals the left within 0.3 dB.
+- **Programs stored with the Synth section off** (`section_enable_*`): `B3 Praise Split`, `Clav LFO Wah Whl`, `Felt Upright`. The tool switches the section on; all three sound and are in the table. This also explains the silent `Felt Upright` of [lle-synth-fm-wavetable-gaps](lle-synth-fm-wavetable-gaps.md) s3.3.
+- **WAVE level** is `-7.99 .. -8.76 dB` on 14 of 15 layers (`Clav LFO Wah Whl` `-9.44`); the right channel shape equals the left within 0.3 dB.
 - **Stereo:** before D1313 every WAVE Unison layer was mono (width 0, LLE 0.6 to 0.9). After it the widths agree within 0.02.
 - **Pitch:** the strongest line agrees wherever the LLE has one above DC.
 
@@ -79,7 +79,7 @@ Law: `x = clip(knob + lfo + e, 0, 1)`, `e = a L` (`a >= 0`), `|a| (1 - L)` (`a <
 
 ## Implications
 
-- **FM (`--synth-fw-fm`)**: stage, level, Unison and depth are proven against the LLE where the envelope is steady (33 of 38 layers within 3 dB of shape, median 0.07 dB). As a default it is better than the placeholder; the remaining error on moving programs is the oscillator envelope model.
+- **FM (`--synth-fw-fm`)**: stage, level, Unison and depth are proven against the LLE where the envelope is steady (34 of 39 layers within 3 dB of shape, median 0.07 dB). As a default it is better than the placeholder; the remaining error on moving programs is the oscillator envelope model.
 - **WAVE**: proven against the LLE in level, Unison stereo and harmonics. Without the OS file the placeholder stays (the tables cannot be committed, D128); D127 is the owner's call.
 - The LLE shares the model "4 stage samples per pass of 2 SY frames" with the port (D440, EMPIRICAL); pitch at MIDI 60 is the independent check.
 

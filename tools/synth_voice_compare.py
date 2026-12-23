@@ -48,9 +48,9 @@ def patch_bytes(original: bytes, plain: bytes, edited: bytes) -> bytes:
 def reduce_program(doc: dict, layer: str, overrides: dict) -> dict:
     """The decoded program with only synth layer `layer` sounding, unshaped."""
     doc = json.loads(json.dumps(doc))
-    # both Layer Scenes hold the layer under test only (bit 4 = Synth A, `preset_load.rs`)
-    bit = 1 << (4 + "abc".index(layer))
-    doc["global"].update(scene_1_mask=bit, scene_2_mask=bit, split_enabled=False)
+    # The file stores which sections play (`section_enable_*`, bit 0 = Synth); the scene masks are
+    # derived from them and the layer switches, so the Synth section has to be on.
+    doc["global"].update(section_enable_i=1, section_enable_ii=1, split_enabled=False)
     for name in ("organ", "piano"):
         for key in ("layer_a_enabled", "layer_b_enabled"):
             if key in doc[name]:

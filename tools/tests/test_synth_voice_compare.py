@@ -46,7 +46,7 @@ def test_reduce_leaves_only_the_layer_under_test():
     assert not any(out["synth"]["fx_b"].values())
     assert out["organ"] == {"layer_a_enabled": False, "layer_a_level": 0.0}
     assert out["piano"]["layer_a"] == {"enabled": False, "level": 0.0}
-    assert out["global"]["scene_1_mask"] == 1 << 5
+    assert out["global"]["section_enable_i"] == out["global"]["section_enable_ii"] == 1
     assert before == doc(), "the input is not changed"
 
 
