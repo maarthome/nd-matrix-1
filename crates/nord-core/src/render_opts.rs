@@ -614,6 +614,8 @@ pub struct FirmwareOptions {
     /// `--synth-filter-gain`: `SynthLayer::filter_type_gain` (oracle filter gain by type, D195);
     /// also selects `--synth-p oracle-rows` unless a later `--synth-p` says otherwise.
     pub synth_filter_gain: bool,
+    /// `--synth-fw-cutoff`: `SynthLayer::fw_cutoff` (the firmware cutoff path); default off (D22).
+    pub synth_fw_cutoff: bool,
     /// `--synth-fw-env-law`: `SynthLayer::fw_env_law` (filter envelope and cutoff LFO in semitones
     /// of the stage coefficient, `127 / 12` octaves at full amount; oracle composition, D200 / D207).
     pub synth_fw_env_law: bool,
@@ -799,6 +801,7 @@ impl Default for FirmwareOptions {
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
             synth_filter_gain: false,
+            synth_fw_cutoff: false,
             synth_fw_env_law: false,
             synth_fw_lfo_law: true,
             synth_lfo_unipolar: false,
@@ -858,6 +861,7 @@ impl FirmwareOptions {
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
             synth_filter_gain: false,
+            synth_fw_cutoff: false,
             synth_fw_env_law: false,
             synth_fw_lfo_law: false,
             synth_lfo_unipolar: false,
@@ -979,6 +983,7 @@ impl FirmwareOptions {
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
             synth_filter_gain: false,
+            synth_fw_cutoff: false,
             synth_fw_env_law: false,
             synth_fw_lfo_law: true,
             synth_lfo_unipolar: false,
@@ -1273,6 +1278,7 @@ impl FirmwareOptions {
         }
         o.synth_stage3 |= has("--synth-stage3");
         o.synth_knob_words |= has("--synth-knob-words");
+        o.synth_fw_cutoff |= has("--synth-fw-cutoff");
         o.synth_fm_unison |= has("--synth-fm-unison");
         o.synth_fixed_osc_ctrl |= has("--synth-fixed-osc-ctrl");
         o.synth_fw_osc_ctrl |= has("--synth-fw-osc-ctrl");
@@ -1964,6 +1970,9 @@ impl FirmwareOptions {
         engine.synth_a.knob_words = self.synth_knob_words;
         engine.synth_b.knob_words = self.synth_knob_words;
         engine.synth_c.knob_words = self.synth_knob_words;
+        engine.synth_a.fw_cutoff = self.synth_fw_cutoff;
+        engine.synth_b.fw_cutoff = self.synth_fw_cutoff;
+        engine.synth_c.fw_cutoff = self.synth_fw_cutoff;
         engine.synth_a.fm_unison = self.synth_fm_unison;
         engine.synth_b.fm_unison = self.synth_fm_unison;
         engine.synth_c.fm_unison = self.synth_fm_unison;
@@ -2307,6 +2316,9 @@ impl FirmwareOptions {
         }
         if self.synth_knob_words {
             parts.push("knob-words".into());
+        }
+        if self.synth_fw_cutoff {
+            parts.push("fw-cutoff".into());
         }
         if self.synth_arp_range_law {
             parts.push("arp-range-law".into());
@@ -3307,6 +3319,17 @@ mod tests {
                 .synth_p,
             Some(PSpec::Coupled)
         );
+    }
+
+    #[test]
+    fn synth_fw_cutoff_is_opt_in_and_reaches_the_layers() {
+        assert!(!FirmwareOptions::default().synth_fw_cutoff);
+        let o = FirmwareOptions::from_args(&["--synth-fw-cutoff".into()]).unwrap();
+        assert!(o.synth_fw_cutoff);
+        assert!(o.summary().contains("fw-cutoff"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.synth_a.fw_cutoff && e.synth_b.fw_cutoff && e.synth_c.fw_cutoff);
     }
 
     #[test]
