@@ -219,11 +219,11 @@
    "key": "fx.mod2.unit_words",
    "area": "fx",
    "status": "assumed",
-   "programs": 112,
-   "uses": 184,
-   "label": "Mod 2 on organ/synth layers: the piano unit's words",
-   "optin": "mod2_unit_words (synth only)",
-   "ref": "fx/fw_mod2_data.rs"
+   "programs": 108,
+   "uses": 175,
+   "label": "Mod 2 on synth layers: the piano unit's words",
+   "optin": "mod2_unit_words",
+   "ref": "docs/research/fx-mod2-unit-words.md"
   },
   {
    "key": "synth.osc_ctrl.stage_word",
@@ -354,16 +354,6 @@
    "label": "Fine/coarse tune: assumed value scales",
    "optin": "",
    "ref": "synth_params.rs"
-  },
-  {
-   "key": "fx.amp.cabinet",
-   "area": "fx",
-   "status": "assumed",
-   "programs": 44,
-   "uses": 50,
-   "label": "Amp cabinet on piano/synth: the organ unit's response",
-   "optin": "synth_cab (synth only)",
-   "ref": "docs/decisions/D1248"
   },
   {
    "key": "synth.filter.lp_hp",
@@ -664,6 +654,16 @@
    "label": "B3 percussion: legacy envelope and gains",
    "optin": "b3_processor, b3_percussion_*",
    "ref": "organ/drawbar_sum.rs"
+  },
+  {
+   "key": "fx.amp.cabinet",
+   "area": "fx",
+   "status": "assumed",
+   "programs": 7,
+   "uses": 10,
+   "label": "Amp cabinet on synth layers: the organ unit's response",
+   "optin": "synth_cab",
+   "ref": "docs/decisions/D1248"
   },
   {
    "key": "organ.vox.key_order",

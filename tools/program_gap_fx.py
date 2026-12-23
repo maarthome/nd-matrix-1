@@ -82,16 +82,16 @@ FX_RULES = (
         "mod2_variation_words",
     ),
     Rule(
-        "fx.mod2.unit_words", A, "Mod 2 on organ/synth layers: the piano unit's words",
-        "fx/fw_mod2_data.rs",
-        lambda c: c["kind"] != "piano" and c["f"]["mod2_enabled"], "mod2_unit_words (synth only)",
+        "fx.mod2.unit_words", A, "Mod 2 on synth layers: the piano unit's words",
+        "docs/research/fx-mod2-unit-words.md",
+        lambda c: c["kind"] == "synth" and c["f"]["mod2_enabled"], "mod2_unit_words",
     ),
     # Amp and EQ
-    _rule(
-        "fx.amp.cabinet", A, "Amp cabinet on piano/synth: the organ unit's response",
+    Rule(
+        "fx.amp.cabinet", A, "Amp cabinet on synth layers: the organ unit's response",
         "docs/decisions/D1248",
-        lambda f: _amp(f, 1, 2, 3, 4, 5, 6),
-        "synth_cab (synth only)",
+        lambda c: c["kind"] == "synth" and _amp(c["f"], 1, 2, 3, 4, 5, 6),
+        "synth_cab",
     ),
     Rule(
         "fx.amp.to_rotary", A, "To Rotary on piano/synth: engine rotary and drive",

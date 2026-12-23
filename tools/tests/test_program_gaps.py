@@ -255,6 +255,16 @@ def test_ladder24_filter_envelope_runs_the_firmware_law():
         assert ("synth.filter.env_amount" in keys(record("synth_a", synth_a=s))) is expected
 
 
+def test_borrowed_fx_rows_count_synth_blocks_only():
+    block = fx(amp_enabled=True, amp_type_new=1, mod2_enabled=True)
+    borrowed = {"fx.amp.cabinet", "fx.mod2.unit_words"}
+    assert borrowed <= keys(record("synth_a", synth_fx=block))
+    piano_rec = record("piano_a")
+    piano_rec["program"]["piano"]["fx_a"] = block
+    assert not borrowed & keys(piano_rec)
+    assert not borrowed & keys(record("organ_a", organ={"fx": block}))
+
+
 def test_arp_kb_sync_is_engine_logic():
     arp = {"mode": 0, "direction": 0, "zigzag": False, "kb_sync": True, "range": 0}
     s = synth(arp_enabled=True, arp=arp)
