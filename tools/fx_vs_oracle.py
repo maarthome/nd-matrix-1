@@ -30,9 +30,13 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fx_oracle_live as live  # noqa: E402
+import fx_rvbmulti as rm  # noqa: E402
 
 FRAME_RATE = live.FRAME_RATE
 CHAIN_GAIN = 0.1866  # identity stage through the live chain (docs/research/fx-oracle-live.md)
+#: ASSUMED: an output below this RMS is silent. The quietest committed oracle row is -88 dB and an
+#: all-zero output reads -600 dB (`live.db`).
+SILENCE_DB = -180.0
 BANDS = [(31, 63), (63, 125), (125, 250), (250, 500), (500, 1000), (1000, 2000), (2000, 4000),
          (4000, 8000), (8000, 16000)]  # fmt: skip
 STIMULI = ("impulse", "sweep", "noise", "notes")
@@ -113,12 +117,15 @@ def metrics(oracle: np.ndarray, native: np.ndarray, end: int, gain: float) -> di
     x, y = x[:k], y[:k]
     g = float(np.dot(x, y) / np.dot(y, y)) if np.dot(y, y) > 0 else 0.0
     ry = live.rms(y)
+    # a silent oracle fits any port output with gain 0 and no residual, so nothing was compared
+    silent = live.db(live.rms(x)) < SILENCE_DB < live.db(ry)
+    null = 0.0 if silent else live.db(live.rms(x - g * y)) - live.db(ry)
     return {
         "lag": lag,
         "rms_oracle_db": round(live.db(live.rms(x)), 2),
         "rms_native_db": round(live.db(ry), 2),
         "level_delta_db": round(20 * math.log10(max(g, 1e-9) / gain), 2),
-        "null_fit_db": round(live.db(live.rms(x - g * y)) - live.db(ry), 1),
+        "null_fit_db": round(null, 1),
         "centroid_oracle_hz": round(live.centroid(x, FRAME_RATE)),
         "centroid_native_hz": round(live.centroid(y, FRAME_RATE)),
         "tail_oracle_ms": round(live.tail_ms(x, end, FRAME_RATE), 1),
@@ -138,8 +145,6 @@ RVBM_LINE = (
 def rvbm_words(ty: int, amount: int) -> list[tuple[int, int]]:
     """Instance of the multi-tap reverb: zeroed line, type words (kind synth), amount words
     (`tools/fx_rvbmulti.py` layout on core 1 row 0, whose static row words are in the image)."""
-    import fx_rvbmulti as rm
-
     ctx = ROW_REF + 0x20
     send, dry = rm.amount_words(amount)
     words = [(RVBM_LINE[0] + k, 0) for k in range(RVBM_LINE[1])]
@@ -149,8 +154,6 @@ def rvbm_words(ty: int, amount: int) -> list[tuple[int, int]]:
 
 
 def _type_words(ty: int) -> dict[int, int]:
-    import fx_rvbmulti as rm
-
     if ty == 6:  # no ARM capture: the derived words (`fx-reverb-type6-words-derived.csv`)
         with open(rm.TYPE6_WORDS, newline="") as f:
             return {int(r["dm_word"], 16): int(r["word"], 16) for r in csv.DictReader(f)}
@@ -217,9 +220,11 @@ def one_case(args: argparse.Namespace, case: dict) -> dict:
         if slot == 1:
             nat += ["--pass-frames", "4"]  # one live pass = 4 frames = 2 blocks per call
     (out / "words.script").write_text(live.script_text(words))
+    # the multi-tap reverb port is pinned to the unsigned circular bounds (D1238)
+    bounds = rm.ORACLE_FLAGS if fam.startswith("RVBM") else ()
     run([args.sharc, args.image, "--core", "1", "--passes", str((lead + frames) // 4),
          "--in-wav", str(out / "in.wav"), "--script-flat", str(out / "words.script"),
-         "--wav", str(out / "oracle.wav")])  # fmt: skip
+         "--wav", str(out / "oracle.wav"), *bounds])  # fmt: skip
     run([args.native, nat[0], str(out / "in.wav"), str(out / "native.wav"), *nat[1:]])
     res = metrics(
         live.read_wav(out / "oracle.wav")[lead:],

@@ -66,31 +66,23 @@ impl Stage4Engine {
             LayerInitTarget::SynthB => self.init_layer(LayerId::SynthB, &fx),
             LayerInitTarget::SynthC => self.init_layer(LayerId::SynthC, &fx),
         }
+        // the Global menu values the fresh layers hold (fine tune, piano levels, organ menu)
+        self.set_global_settings(self.settings);
     }
 
     fn init_layer(&mut self, layer: LayerId, fx: &FxParams) {
         let fs = self.sample_rate;
-        // The ARM tick choice (`--legacy-1khz-tick`, D131) and the arp switch (`--legacy-arp`, D166)
-        // are run options, not program state:
-        // a fresh layer keeps the one the engine was set to.
+        // Run options are not program state: a fresh layer keeps the ones the engine was set to
+        // (`run_switches.rs` of `organ`, `piano` and `synth`).
         let organ = |old: &mut OrganLayer| {
             let mut o = OrganLayer::new(fs);
-            o.set_measured_tick(old.measured_tick());
-            o.set_vox_key_queue(old.vox_key_queue());
-            // the Classic opt-outs of the D292 and D225 firmware defaults are run options too
-            o.legacy_vox = old.legacy_vox;
-            o.legacy_b3 = old.legacy_b3;
-            o.keep_b3_wheel_law(old);
-            o.keep_b3_key_weights(old);
-            o.keep_b3_percussion_weights(old);
+            o.keep_run_switches(old);
             o.swap_engine_owned(old);
             o
         };
         let synth = |old: &SynthLayer| {
             let mut s = SynthLayer::new(fs);
-            s.measured_tick = old.measured_tick;
-            s.arp_firmware_walk = old.arp_firmware_walk;
-            s.arp_firmware_gate = old.arp_firmware_gate;
+            s.keep_run_switches(old);
             s
         };
         match layer {
@@ -111,9 +103,10 @@ impl Stage4Engine {
     }
 
     fn reset_piano(piano: &mut PianoLayer, fs: f32) {
-        let sound = piano.sound.clone();
-        *piano = PianoLayer::new(fs);
-        piano.set_sound(sound);
+        let mut fresh = PianoLayer::new(fs);
+        fresh.keep_run_switches(piano);
+        fresh.set_sound(piano.sound.clone());
+        *piano = fresh;
     }
 }
 
@@ -167,6 +160,15 @@ mod tests {
         e.layer_init(LayerInitTarget::OrganAb);
         e.layer_init(LayerInitTarget::SynthA);
         assert!(e.organ_a.measured_tick() && e.synth_a.measured_tick);
+    }
+
+    #[test]
+    fn synth_layer_init_keeps_the_firmware_osc_ctrl_switch() {
+        let mut engine = Stage4Engine::new(48_000.0);
+        engine.synth_b.fw_osc_ctrl = true;
+        engine.layer_init(LayerInitTarget::SynthB);
+        assert!(engine.synth_b.fw_osc_ctrl);
+        assert!(!engine.synth_a.fw_osc_ctrl);
     }
 
     #[test]

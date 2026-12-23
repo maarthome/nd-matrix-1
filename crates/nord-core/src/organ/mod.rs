@@ -5,14 +5,18 @@
 //! `vibrato_bank` (12-TET ladder, detune table, group gains), `tonewheel` (91-wheel
 //! generator), `keyclick`, `scanner`, `rotary`.
 
+mod b3_bass_alloc;
 mod b3_bass_fw;
 mod b3_bass_gen;
 mod b3_bass_keys;
+mod b3_bass_layer;
+mod b3_bass_partials;
 mod b3_bass_stage;
 #[cfg(test)]
 mod b3_bass_stage_tests;
 #[cfg(test)]
 mod b3_bass_state;
+mod b3_bass_tables;
 mod b3_bass_voice;
 mod b3_fw_keys;
 mod b3_fw_stage;
@@ -24,6 +28,7 @@ mod b3_keys;
 mod b3_perc_fw;
 mod b3_perc_response;
 mod b3_perc_weights;
+mod b3_scanner;
 mod b3_tail;
 mod b3_weights;
 mod b3_wheel_law;
@@ -51,6 +56,7 @@ pub mod rotary_cabinet;
 mod rotor_arm;
 mod rotor_choices;
 mod rotor_stop;
+mod run_switches;
 mod scanner;
 mod sharc_rows;
 #[cfg(test)]
@@ -125,6 +131,7 @@ pub use lane_mix::{gains_for, keep_for_rate, LaneMixer, FIRMWARE_FRAME_RATE_HZ};
 pub use output_level::{
     layer_level_gain, swell_word, OutputLevel, LEGACY_BUS_OVER_UNIT, ORGAN_BUS_GAIN, SWELL_DEFAULT,
 };
+pub use rotor_arm::speed_words as leslie_speed_words;
 pub use rotor_stop::{
     clamp_stop_angle, stop_angle_label, STOP_ANGLE_COUNT, STOP_ANGLE_LABELS, STOP_ANGLE_RAD,
 };
@@ -271,6 +278,8 @@ pub struct OrganLayer {
     b3_bass: Option<Box<b3_bass_stage::B3BassStage>>,
     /// Opt-in B3 processor stage (`set_b3_processor`, `b3_fw_stage.rs`).
     b3_fw_processor: bool,
+    /// Firmware scanner per program type in the B3 stage (`set_b3_scanner`).
+    b3_scanner: bool,
     /// Fast f64 routines in the B3 stage (`set_b3_processor_fast`).
     b3_fw_fast: bool,
     b3_fw: Option<Box<b3_bass_stage::B3BassStage>>,
@@ -320,6 +329,7 @@ impl OrganLayer {
         std::mem::swap(&mut self.leslie_gain, &mut other.leslie_gain);
         std::mem::swap(&mut self.leslie_fw_drive, &mut other.leslie_fw_drive);
         std::mem::swap(&mut self.b3_fw_fast, &mut other.b3_fw_fast);
+        std::mem::swap(&mut self.b3_scanner, &mut other.b3_scanner);
         // a stage handed over from the parts has not seen the choice yet
         self.set_b3_processor_fast(self.b3_fw_fast);
     }
@@ -399,6 +409,7 @@ impl OrganLayer {
             b3_bass: None,
             b3_fw_processor: false,
             b3_fw_fast: false,
+            b3_scanner: false,
             b3_fw: None,
             parts: Default::default(),
             lane_mixer: LaneMixer::new(sample_rate),
@@ -629,7 +640,12 @@ impl OrganLayer {
         self.advance_percussion_fw_env();
 
         // 5. Hammond Scanner Vibrato & Chorus (V1-V3, C1-C3)
-        let scanner_out = self.process_scanner(dry, inv_fs);
+        //    (with `--b3-scanner on` the B3 processor stage has already run the firmware's).
+        let scanner_out = if self.b3_scanner_replaces() {
+            dry
+        } else {
+            self.process_scanner(dry, inv_fs)
+        };
 
         // 6. Model 122 Rotary Speaker (skipped when disabled)
         let [l, r] = if self.rotary_enabled {

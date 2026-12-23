@@ -109,11 +109,19 @@ impl SynthLayer {
 
         let bank = wavetable_bank();
         let sample_sound = self.sample_sound.as_deref();
+        // Opt-in `fw_osc_ctrl` (strip chain): the control words of the ORG core 2 pass.
+        let fw_ctrl = strip.is_some() && self.fw_osc_ctrl;
+        let ctrl_lfo = if self.lfo_dest == LfoDestination::OscCtrl {
+            self.lfo_amount
+        } else {
+            0.0
+        };
         // Opt-in `osc_ctrl_fixed`: the DSP stages of these sounds never read the spread word.
+        let ignores_ctrl = self.osc_ctrl_fixed || fw_ctrl;
         let fixed_width = self
             .pure_pulse_width
-            .filter(|_| self.osc_ctrl_fixed && self.osc_mode == SynthOscMode::Analog);
-        let fixed_wave = self.osc_ctrl_fixed && self.osc_mode == SynthOscMode::Wavetable;
+            .filter(|_| ignores_ctrl && self.osc_mode == SynthOscMode::Analog);
+        let fixed_wave = ignores_ctrl && self.osc_mode == SynthOscMode::Wavetable;
         let pulse_lfo_amount = if fixed_width.is_some() && self.lfo_dest == LfoDestination::OscCtrl
         {
             0.0
@@ -307,7 +315,9 @@ impl SynthLayer {
                 } else if self.osc_env_decay_sec < 44.0 {
                     let dec = (self.osc_env_decay_sec * tau_frac).max(0.003);
                     v.oenv -= v.oenv * (inv_fs / dec).min(1.0);
-                    if self.osc_env_fw_pitch && self.osc_env_to_pitch {
+                    if (self.osc_env_fw_pitch && self.osc_env_to_pitch)
+                        || (fw_ctrl && !self.osc_env_to_pitch)
+                    {
                         // VERIFIED (D217): the oracle osc chain `F + 6` stops at 0.5 (Wooden
                         // Queen, Circus Box, Saw Horn: 3 of 3 programs, pitch steady at
                         // `24 * word`), as the amp and filter chains do (D210).
@@ -318,10 +328,16 @@ impl SynthLayer {
                 let rel = self.osc_env_release_sec.max(0.003);
                 v.oenv *= (-inv_fs / rel).exp();
             }
-            let oenv_depth = if self.osc_env_velocity {
-                self.osc_env_amount * v.velocity
-            } else {
+            let oenv_depth = if !self.osc_env_velocity {
                 self.osc_env_amount
+            } else if self.osc_ctrl_env_fw_velocity && !self.osc_env_to_pitch {
+                // VERIFIED: under Osc Ctrl the ORG core 2 modulation word is amount times level
+                // times `G / 128` (`tools/synth_velocity_apply.py depth`, 7 of 7 key bytes).
+                let g = super::fw_velocity::key_byte(v.velocity);
+                self.osc_env_amount * super::fw_velocity::filter_factor(g)
+            } else {
+                // ASSUMED: linear velocity.
+                self.osc_env_amount * v.velocity
             };
             let osc_env_mod = oenv_depth * v.oenv;
             let osc_ctrl_mod = if self.osc_env_to_pitch {
@@ -329,9 +345,30 @@ impl SynthLayer {
             } else {
                 osc_env_mod
             };
+            let ctrl = fw_ctrl.then(|| {
+                let env = if self.osc_env_to_pitch {
+                    0.0
+                } else if self.osc_env_velocity {
+                    // VERIFIED: the control word takes amount times level times `G / 128`
+                    // (`tools/synth_velocity_apply.py depth`, 7 of 7 key bytes).
+                    let key = super::fw_velocity::key_byte(v.velocity);
+                    self.osc_env_amount * v.oenv * super::fw_velocity::filter_factor(key)
+                } else {
+                    self.osc_env_amount * v.oenv
+                };
+                // the live Osc Ctrl dial of an FM layer writes `fm_amount` only
+                let knob = if self.osc_mode == SynthOscMode::Fm {
+                    self.fm_amount
+                } else {
+                    self.supersaw_detune
+                };
+                fw_osc_ctrl::ctrl_words(knob, ctrl_lfo, lfo_val, env)
+            });
             // Osc Ctrl (plus its LFO and oscillator-envelope modulation) as the FM depth `0..1`;
             // the legacy placeholder's own depth knob, shared with the firmware FM path below.
-            let fm_amt = if self.lfo_dest == LfoDestination::OscCtrl {
+            let fm_amt = if let Some(c) = ctrl {
+                c.spread
+            } else if self.lfo_dest == LfoDestination::OscCtrl {
                 (self.fm_amount + self.lfo_amount * lfo_val * 0.4 + osc_ctrl_mod * 0.4)
                     .clamp(0.0, 1.0)
             } else {
@@ -417,9 +454,14 @@ impl SynthLayer {
             let eff_freq = v.freq_hz * pitch_mod * env_pitch * vib_pitch;
             let dt = (eff_freq * inv_fs).clamp(1e-5, 0.49);
             let t = v.phase;
+            let shape_stage = match ctrl {
+                Some(c) => shape_stage.map(|s| fw_osc_ctrl::shape_word(s, c.shape_mod)),
+                None => shape_stage,
+            };
 
             let (raw_osc_l, raw_osc_r) = match self.osc_mode {
                 SynthOscMode::Analog => {
+                    let square_knob = self.strip_shape.unwrap_or(self.supersaw_detune);
                     let unison = self
                         .stage_unison_words
                         .as_ref()
@@ -446,7 +488,15 @@ impl SynthLayer {
                                 0 => &mut v.stage,
                                 _ => &mut uni_stage[k - 1],
                             };
-                            *out = state.sample(stage, t_k, dt_k, eff_freq * ratio, stage_ctrl);
+                            *out = fw_osc_ctrl::stage_sample(
+                                state,
+                                ctrl,
+                                stage,
+                                (t_k, dt_k, eff_freq * ratio),
+                                stage_ctrl,
+                                square_knob,
+                                None,
+                            );
                             v.uni_phase[k] = wrap_pos(t_k + dt_k, 1.0);
                         }
                         let (l, r) = mix.mix(s);
@@ -456,10 +506,15 @@ impl SynthLayer {
                             (Some(_), Some(u)) => Some(u.words[uni_level]),
                             (w, _) => *w,
                         };
-                        let y = match &words {
-                            Some(w) => v.stage.sample_words(stage, t, dt, eff_freq, stage_ctrl, w),
-                            None => v.stage.sample(stage, t, dt, eff_freq, stage_ctrl),
-                        };
+                        let y = fw_osc_ctrl::stage_sample(
+                            &mut v.stage,
+                            ctrl,
+                            stage,
+                            (t, dt, eff_freq),
+                            stage_ctrl,
+                            square_knob,
+                            words.as_ref(),
+                        );
                         (y, None)
                     } else if uni_count > 0 {
                         let mut acc = (0.0f32, 0.0f32);
@@ -847,7 +902,9 @@ impl SynthLayer {
             // noise peak 0.25 = `P[16]`), and not the filter output. Identical for a linear
             // filter; for the Ladder24 loop the saturated ring (0.12 to 0.2 at the filter output)
             // no longer shrinks by 12 dB. Envelope, velocity and voice gain stay after the filter.
-            let pre_osc = self.fw_osc_pre_filter && self.filter_on;
+            // The drive stage takes its input in chip units, so it needs the constant before it.
+            let drive = strip.is_some() && self.fw_filter_drive;
+            let pre_osc = drive || (self.fw_osc_pre_filter && self.filter_on);
             let (pre_gain, env_gain) = if pre_osc {
                 (
                     VOICE_OSC_SCALE,
@@ -876,6 +933,11 @@ impl SynthLayer {
                 )
             };
 
+            let driven = |x| match drive {
+                true => super::fw_voice_drive::fw_voice_drive(x, self.filter_drive),
+                false => x,
+            };
+            let filtered_l = driven(filtered_l);
             let (mut out_l, mut out_r) = (filtered_l * env_gain, filtered_l * env_gain);
             if let Some(osc_r) = raw_osc_r {
                 let filtered_r = if !self.filter_on {
@@ -892,7 +954,7 @@ impl SynthLayer {
                         self.sample_rate,
                     )
                 };
-                out_r = filtered_r * env_gain;
+                out_r = driven(filtered_r) * env_gain;
             }
             if v.pan != 0.0 {
                 let (gl, gr) = pan_gains(v.pan);

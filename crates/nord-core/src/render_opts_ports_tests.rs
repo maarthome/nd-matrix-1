@@ -541,6 +541,17 @@ fn delay_fb_flam_is_off_by_default_and_reaches_every_fx_chain() {
 }
 
 #[test]
+fn delay_fb_ens_is_off_by_default_and_reaches_every_fx_chain() {
+    assert!(!FirmwareOptions::default().fx.delay_fb_ens);
+    assert!(!FirmwareOptions::firmware_all().fx.delay_fb_ens);
+    let o = FirmwareOptions::from_args(&args(&["--fx-delay-fb-ens"])).unwrap();
+    assert!(o.fx.delay_fb_ens && o.summary().contains("fx-delay-fb-ens"));
+    let mut e = crate::engine::Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_fb_ens));
+}
+
+#[test]
 fn spring_color_is_off_by_default_and_reaches_every_fx_chain() {
     assert!(!FirmwareOptions::default().fx.spring_color);
     let o = FirmwareOptions::from_args(&args(&["--fx-spring-color"])).unwrap();
@@ -628,4 +639,18 @@ fn reverb_sharc_bounds_is_opt_in_and_reaches_the_layer_chains() {
         .fx_chains
         .iter()
         .all(|c| !c.firmware_fx.reverb_sharc_bounds));
+}
+
+#[test]
+fn mod2_variation_words_is_off_by_default_and_reaches_every_fx_chain() {
+    assert!(!FirmwareOptions::default().fx.mod2_variation_words);
+    assert!(!FirmwareOptions::firmware_all().fx.mod2_variation_words);
+    let o = FirmwareOptions::from_args(&args(&["--fx-mod2-variation-words"])).unwrap();
+    assert!(o.fx.mod2_variation_words && o.summary().contains("fx-mod2-variation-words"));
+    let mut e = crate::engine::Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e
+        .fx_chains
+        .iter()
+        .all(|c| c.firmware_fx.mod2_variation_words));
 }

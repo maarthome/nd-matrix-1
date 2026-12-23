@@ -45,6 +45,7 @@ pub mod fw_ladder_law;
 mod fw_ladder_tables;
 mod fw_lfo_output;
 mod fw_misc;
+mod fw_osc_ctrl;
 pub mod fw_res_smoother;
 mod fw_shape;
 mod fw_shape34;
@@ -64,6 +65,7 @@ mod fw_sync3;
 mod fw_sync6;
 mod fw_sync_table;
 mod fw_velocity;
+mod fw_voice_drive;
 mod fw_wave;
 pub(crate) mod fw_wave_tables;
 pub(crate) mod fw_wave_words;
@@ -81,8 +83,10 @@ mod p_words;
 mod pattern;
 mod pattern_presets;
 mod perf;
+mod press_order;
 mod render;
 mod render_va;
+mod run_switches;
 mod sample_dyn;
 mod sample_osc;
 pub mod sample_preset;
@@ -91,6 +95,10 @@ mod strip_map;
 mod strip_path;
 #[cfg(test)]
 mod tests_fixed_osc_ctrl;
+#[cfg(test)]
+mod tests_fw_osc_ctrl;
+#[cfg(test)]
+mod tests_osc_ctrl_env_velocity;
 pub use arp_order::{extra_notes, zigzag_index, MAX_RANGE_EXTRA_THIRDS};
 use dsp::unison_pan;
 pub use dsp::{poly_blep, ZdfFilter, FM_RATIOS};
@@ -407,6 +415,9 @@ pub struct SynthLayer {
     /// Opt-in `--synth-lfo-unipolar`: under the firmware LFO law the cutoff LFO only opens the
     /// filter, as the DSP's LFO word does (`fw_lfo_output.rs`).
     pub fw_lfo_unipolar: bool,
+    /// Opt-in: the firmware's Filter Drive stage after the filter (strip chain only,
+    /// `fw_voice_drive.rs`).
+    pub fw_filter_drive: bool,
     /// Default on since D276 (`--no-synth-ladder-law` turns it off): Ladder24 layers run the modelled stage `0x12549D`
     /// at the firmware cutoff position (the linear ramp of the panel knob, [`fw_ladder_law`]) with
     /// the type factor 1.0 instead of the pole matching `from_r` and the fitted 0.8. Strip chain only.
@@ -486,6 +497,13 @@ pub struct SynthLayer {
     pub pure_pulse_width: Option<f32>,
     /// WAVE and PURE pulse sounds ignore Osc Ctrl, as the DSP stages do (OQ67, opt-in).
     pub osc_ctrl_fixed: bool,
+    /// Strip chain only, opt-in (`--synth-fw-osc-ctrl`): Osc Ctrl follows the knob, the LFO and the
+    /// oscillator envelope as the ORG core 2 pass builds it (`fw_osc_ctrl.rs`). Implies
+    /// `osc_ctrl_fixed`.
+    pub fw_osc_ctrl: bool,
+    /// Under Osc Ctrl the oscillator envelope velocity scales by the firmware's `G / 128` instead
+    /// of the linear velocity (opt-in; no effect with `osc_env_velocity` off or Env To Pitch).
+    pub osc_ctrl_env_fw_velocity: bool,
     pub fm_amount: f32,
     pub fm_ratio: f32,
     pub fm_feedback: f32,
@@ -544,6 +562,9 @@ pub struct SynthLayer {
     pub glide_sec: f32,
     /// Opt-in `--synth-glide-law`: the firmware's speed for `glide_sec`'s knob (`fw_glide.rs`).
     pub glide_law: bool,
+    /// Opt-in `--synth-mono-return-law`: priority Off returns to the previously pressed key
+    /// (`press_order.rs`).
+    pub mono_return_law: bool,
     pub note_priority: NotePriority,
     /// Fine + coarse tuning in cents.
     pub pitch_cents: f32,
@@ -622,6 +643,7 @@ pub struct SynthLayer {
     held_keys: [bool; 128],
     held_velocities: [u8; 128],
     held_gains: [f32; 128],
+    press_order: press_order::PressOrder,
     arp_active_notes: [Option<u8>; MAX_SYNTH_VOICES],
     arp_rng: u32,
     /// Gate, Pattern, KB Hold, KB Sync and Master Clock sync (`perf.rs`).
@@ -661,6 +683,7 @@ impl SynthLayer {
             fw_env_law: false,
             fw_lfo_law: false,
             fw_lfo_unipolar: false,
+            fw_filter_drive: false,
             fw_ladder_law: false,
             fw_ladder_rate: false,
             fw_ladder_host_rate: true,
@@ -713,6 +736,7 @@ impl SynthLayer {
             fw_env_law: false,
             fw_lfo_law: true,
             fw_lfo_unipolar: false,
+            fw_filter_drive: false,
             fw_ladder_law: true,
             fw_ladder_rate: false,
             fw_ladder_host_rate: true,
@@ -736,6 +760,8 @@ impl SynthLayer {
             pulse_width: 0.5,
             pure_pulse_width: None,
             osc_ctrl_fixed: false,
+            fw_osc_ctrl: false,
+            osc_ctrl_env_fw_velocity: false,
             fm_amount: 0.35,
             fm_ratio: 2.0,
             fm_feedback: 0.0,
@@ -771,6 +797,7 @@ impl SynthLayer {
             legato: false,
             glide_sec: 0.0,
             glide_law: false,
+            mono_return_law: false,
             note_priority: NotePriority::Off,
             pitch_cents: 0.0,
             amp_velocity: 1.0,
@@ -815,6 +842,7 @@ impl SynthLayer {
             held_keys: [false; 128],
             held_velocities: [0; 128],
             held_gains: [1.0; 128],
+            press_order: Default::default(),
             arp_active_notes: [None; MAX_SYNTH_VOICES],
             arp_rng: 0xA341_316C,
             perf: PerfState::default(),
