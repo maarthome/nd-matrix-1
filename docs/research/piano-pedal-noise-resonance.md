@@ -61,3 +61,17 @@ Reading (ASSUMED): the companion is the `.npdl` file and holds the recorded peda
 1. Get a `.npdl` file (Nord Sound Manager or a flash dump of an owned instrument) and run s1 row 4 with it.
 2. Find the caller of `0xC00BAAB4` in the pedal input task (analog pedal, not MIDI).
 3. Log the voices of a pedal-down note-on with `[core + 0x2C6]` toggled.
+
+## 6. Looking for the companion file (checked 2026-12-23)
+
+| Where | Result | Tag |
+|---|---|---|
+| Nord Sound Manager v9.26 (Windows), static strings | Has a `Piano Pedal` partition name, classes `SPartitionPedal` and `CCheckOldPedalSounds`, and `npdl` in its file extension list | VERIFIED (strings of the program) |
+| Its online catalog `https://nord-sound-manager.s3.eu-west-3.amazonaws.com/nord_content.xml` (dated 2026-12-16) | Neither `npdl` nor `pedal` occurs; the sound links end in `npno`, `nsmp`, `nsmp3`, `nsmp4` | EMPIRICAL (case-insensitive search) |
+| The program run with no instrument and no network (Wine) | Stops at "Connect your Nord instrument" | EMPIRICAL (one run) |
+| v1.66 OS firmware containers | All six segments unpack; no pedal file seen | EMPIRICAL |
+
+So no public download was found. Routes left, both needing a person:
+
+1. **From an instrument.** Connect it to Nord Sound Manager, open the `Piano Pedal` partition, note each file's name, size and version, and use Sound Down to save the `.npdl`. That the program allows downloading from this partition is ASSUMED. Keep the file in `.reference/`; never commit it.
+2. **Ask Nord support** for the pedal noise file of an owned model. A forum search result says one owner got it that way (EMPIRICAL, the page itself refused the fetch).
