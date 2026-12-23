@@ -574,7 +574,7 @@ pub struct FirmwareOptions {
     /// `--synth-knob-words`: `SynthLayer::knob_words` (cutoff through the firmware word, D490).
     pub synth_knob_words: bool,
     /// `SynthLayer::fw_pure_waves`: PURE sine, triangle, pulses and SYNC pulses play the firmware
-    /// stages (VERIFIED, D1290). On by default; `--legacy-synth-pure-waves` and `--legacy-all` turn
+    /// stages (VERIFIED, D1304). On by default; `--legacy-synth-pure-waves` and `--legacy-all` turn
     /// it off.
     pub synth_pure_waves: bool,
     /// `--synth-fm-unison`: `SynthLayer::fm_unison` (FM sounds play Unison).

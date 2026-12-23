@@ -1,7 +1,7 @@
 //! Firmware parity of the PURE stages (`fw_pure.rs`).
 //!
-//! Derived values only, made by `python tools/synth_stage_golden12.py > <file>` from the
-//! bit-exact models (`docs/research/synth-pure-waves.md`).
+//! Derived values only, made by `python tools/synth_stage_golden12.py > <file>` from
+//! the bit-exact models (`docs/research/synth-pure-waves.md`).
 
 pub(super) const SINE_PHASE: [u32; 48] = [
     0x3d1585d7, 0x3d1db6fe, 0x3d25e825, 0x3d2e194c, 0x3d44a117, 0x3d4cd23e, 0x3d550365, 0x3d5d348c,

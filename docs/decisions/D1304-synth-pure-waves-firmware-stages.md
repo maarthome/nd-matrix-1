@@ -1,0 +1,9 @@
+### D1304. PURE sine, triangle, pulses and SYNC pulse words are the firmware's by default
+
+- **Status:** proposed 2026-12-23 (decided when the PR is merged)
+- **Decided by:** the owner asked to check the ASSUMED synth scales against the firmware, port behind a switch, and default only what is verified byte for byte; the merge decides.
+- **Context:** The feature gap census listed fine / coarse tune, PURE pulse, PURE sine / triangle and SYNC pulse 33 / 10 as ASSUMED. The firmware laws are in [synth-pure-waves](../research/synth-pure-waves.md).
+- **Decision:** `SynthLayer::fw_pure_waves` plays stages `0x120CD0`, `0x121183`, `0x121B99` and the SYNC 4 / 5 pulse words. It is on in `FirmwareOptions::default()`; `--legacy-synth-pure-waves` and `--legacy-all` turn it off. Fine / coarse tune keeps its law and is tagged VERIFIED.
+- **Why:** The stage models equal the SHARC oracle word for word (320 of 320 per stage), the Rust ports match the models' goldens (under 2e-5), and the pulse words equal a re-run of the ARM writer.
+- **Alternatives:** Default off until a listening check (the D22 route; rejected here because the owner's bar for this task is byte / number verification, and no new constant is fitted). Route the PURE waves through `FwStage` (rejected: the stage path drops Unison for waves without stage words).
+- **Impact:** Default audio changes for programs with these waves: pulse 33 / 10 lose their DC offset and get the two-increment step; PURE triangle moves half a cycle with firmware corners; SYNC pulse 33 / 10 get their own width instead of 50 %; PURE pulses no longer follow Osc Ctrl or the LFO to Osc Ctrl (an explicit panel pulse width edit still wins). Level rows unchanged. No hardware recording and no D22 clip run. `synth/{fw_pure,mod,render,render_va}.rs`, `render_opts.rs`; [synth-engine](../specs/synth-engine.md).

@@ -73,8 +73,8 @@ def rust() -> str:
     parts = [
         "//! Firmware parity of the PURE stages (`fw_pure.rs`).\n"
         "//!\n"
-        "//! Derived values only, made by `python tools/synth_stage_golden12.py > <file>` from the\n"
-        "//! bit-exact models (`docs/research/synth-pure-waves.md`).\n"
+        "//! Derived values only, made by `python tools/synth_stage_golden12.py > <file>` from\n"
+        "//! the bit-exact models (`docs/research/synth-pure-waves.md`).\n"
     ]
     tables = {
         "SINE": rows(m.stage_sine, 0),

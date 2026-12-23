@@ -36,7 +36,8 @@ fn is_hold(decay_ms: f32) -> bool {
     decay_ms >= HOLD_DECAY_MS || !decay_ms.is_finite()
 }
 
-/// ASSUMED: PURE Pulse 33 / Pulse 10 fix the duty cycle; Osc Ctrl narrows other pulses.
+/// ASSUMED: the engine's own duty of PURE Pulse 33 / 10 with Osc Ctrl narrowing it; the default
+/// render plays the firmware words instead (`synth/fw_pure.rs`, D1304).
 pub(crate) fn pulse_base_width(dec: &SynthLayerDecoded) -> f32 {
     match (dec.osc_mode, dec.waveform, dec.osc_category, dec.osc_wave) {
         (SynthOscMode::Analog, VaWaveform::Pulse, 0, 4) => 0.33,
@@ -113,6 +114,8 @@ fn apply_oscillator(synth: &mut SynthLayer, dec: &SynthLayerDecoded) {
         .then(|| crate::synth::PureWave::from_category_wave(dec.osc_category, dec.osc_wave))
         .flatten();
     synth.wavetable_index = dec.wave_id % (NUM_WAVETABLES as u8);
+    // VERIFIED: the ARM sends `(coarse + fine / 100) x 2^24` semitones (`tools/synth_tune_law.py`,
+    // 487 pairs, worst 1 step of 2^-24); the stored fields reaching it unchanged is EMPIRICAL.
     synth.pitch_cents = f32::from(dec.pitch_fine_cents) + 100.0 * f32::from(dec.pitch_coarse_semi);
 }
 

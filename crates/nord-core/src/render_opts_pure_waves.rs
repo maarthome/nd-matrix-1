@@ -1,4 +1,4 @@
-//! The `synth_pure_waves` switch of the shared firmware options (on by default, D1290).
+//! The `synth_pure_waves` switch of the shared firmware options (on by default, D1304).
 
 #[cfg(test)]
 mod tests {

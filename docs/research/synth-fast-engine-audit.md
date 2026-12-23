@@ -173,13 +173,13 @@ Path: `cbin/synth_osc.rs:36` maps (category, wave) to a legacy waveform; `synth_
 
 | Wave (n) | Class | Where | Tag | Test | Note |
 |---|---|---|---|---|---|
-| PURE Sine 0 (6/4), Triangle 1 (2/2) | PLACEHOLDER | `synth/render_va.rs:74-86`, `p_table.rs:70` (idle row) | ASSUMED (`synth_osc.rs:33`) | none | stages `0x120CD0`, `0x121183` unmodelled; plain sine / naive triangle; oracle gain 1.001 for sine ([synth-osc-gain-oracle](synth-osc-gain-oracle.md)) not applied |
+| PURE Sine 0 (6/4), Triangle 1 (2/2) | EXACT\* | `synth/fw_pure.rs` (stages `0x120CD0`, `0x121183`) | VERIFIED 320/320 (D1304) | `fw_pure.rs` goldens | level row unchanged; `--legacy-synth-pure-waves` restores the stand-in |
 | PURE Saw 2 (49/34) | APPROX (helper EXACT) | `synth/hw_saw.rs:86-97`, row `p_table.rs:235` | VERIFIED helper, EMPIRICAL row 0.4 / 0.85 | `tests_hw_saw_golden.rs:210` | helper `0x12501F` within 5.9e-8; stage `0x1215FB` not a stage; row fitted on filter_bank |
-| PURE Square 3 (6/5), Pulse 33 4 (2/2) | APPROX | `render_va.rs:66-73`, `synth_params.rs:39-46`, `p_table.rs:239` | ASSUMED widths 0.5 / 0.33 | `synth_params.rs:356` (widths) | PolyBLEP pulse, not stage `0x121B99`; P words give 0.175 / 0.2 / 0.25 ([synth-p-writer](synth-p-writer.md)) |
+| PURE Square 3 (6/5), Pulse 33 4 (2/2) | EXACT\* | `synth/fw_pure.rs` (stage `0x121B99`) | VERIFIED 320/320, ARM words (D1304) | `fw_pure.rs` goldens | level row unchanged |
 | PURE White Noise 6 (25/22) | EXACT\* | `fw_stages/laws.rs:10-60`, row `p_table.rs:286` | VERIFIED | `fw_stages/laws.rs:114` | LCG bit exact; level row 0.4 and cutoff factor 1.0 not firmware |
 | SUB OSC Sub Square Saw 0 (1/1) | EXACT\* | `fw_sub.rs:19` | VERIFIED 320/320 | `fw_sub.rs:32` | never level-checked on the oracle |
 | SYNC 1 (1/1), 2 (6/6), 3 Square (3/3), 6 (3/3), 7 (2/2), 8 (1/1) | EXACT\* | `fw_sync1.rs`, `fw_sync.rs`, `fw_sync3.rs`, `fw_sync6.rs` | VERIFIED 320/320 or 960/960 | `fw_sync1.rs:51`, `fw_sync.rs:82`, `fw_sync3.rs:66`, `fw_sync6.rs:126,138,150` | row idle (gain 1.0); no hardware clip for SYNC |
-| SYNC Pulse 33 4 (2/2) | PLACEHOLDER | `fw_sync3.rs:20,38` | PULSE_WORD VERIFIED idle, "stays idle" ASSUMED | `fw_sync3.rs:66` | renders like wave 3 |
+| SYNC Pulse 33 4 (2/2) | EXACT\* | `fw_sync3.rs`, `fw_pure.rs` pulse words | VERIFIED ARM words (D1304) | `fw_pure.rs` goldens | spread scale ASSUMED |
 | SHAPE Triangle 0 (16/16) | EXACT\* core, shape word EMPIRICAL | `render.rs:148-160`, `fw_shape.rs:52`, row `p_table.rs:244` | VERIFIED stage; shape = Osc Ctrl (2 programs) | `fw_shape.rs:74`, `tests_strip.rs:155` | honours Unison (render_va path) |
 | SHAPE Saw 1 (26/20) | PLACEHOLDER | `render.rs:166-173`, `p_table.rs:70` | ASSUMED | none | plain firmware-helper saw; stage `0x12169D` unmodelled; Osc Ctrl ignored |
 | SHAPE Square 2 (20/16) | EXACT\* at idle shape | `fw_stages/laws.rs:79`, `render.rs:185` | VERIFIED idle | `fw_stages/laws.rs:135` | shape word fixed 0.5, Osc Ctrl IGNORED by default |
@@ -214,11 +214,11 @@ Path: `cbin/synth_osc.rs:36` maps (category, wave) to a legacy waveform; `synth_
 | Parameter = value (n) | Class | Where | Tag | Test | Note |
 |---|---|---|---|---|---|
 | Osc Ctrl on PURE 0-2, 6; SHAPE 1, 2; SUB; SYNC 0; MISC 0, 1 | IGNORED | `render_va.rs`, `render.rs:185` | untagged | none | |
-| Osc Ctrl on PURE pulses | APPROX | `synth_params.rs:60`, `render_va.rs:66-70` | ASSUMED | `synth_params.rs:356` | width `base (1 - 0.9 ctrl)`; hardware semantics unverified |
+| Osc Ctrl on PURE pulses | EXACT | `synth/fw_pure.rs` | VERIFIED: the stage does not read it (D1304) | `tests_fw_pure_render.rs` | |
 | Osc Ctrl on SHAPE 0 | APPROX | `render.rs:148-157` | EMPIRICAL (Smooth Lead, Crunch Synth) | `tests_strip.rs:155` | shape = ctrl |
 | Osc Ctrl on SHAPE 3, 4, SHAPE SINE, SUB 0, SYNC, MISC 2 | APPROX | `fw_stages/mod.rs:140-190` | ASSUMED (shape word = ctrl) | cores only | verified at the idle word only |
 | Osc Ctrl on MULTI / SUPER (`s5 = ctrl`) | APPROX | `p_stage_words.rs:77-84` | VERIFIED chain, end-to-end ASSUMED | `p_stage_words.rs:127` | |
-| Fine / coarse tune (fine non-zero 42 layers, coarse non-zero 32) | APPROX | `synth_params.rs:87`, `voice_alloc.rs:40` | value scales ASSUMED | `synth_params.rs:315` | `fine + 100 coarse` cents; ANALOG, WAVE, FM only |
+| Fine / coarse tune (fine non-zero 42 layers, coarse non-zero 32) | EXACT | `synth_params.rs:87`, `voice_alloc.rs:40` | law VERIFIED (ARM, [synth-pure-waves](synth-pure-waves.md)) | `synth_params.rs:315` | `fine + 100 coarse` cents; ANALOG, WAVE, FM only |
 | Octave -2..2 (n in section 3) | APPROX | `synth_params.rs:176`, `voice_alloc.rs:38` | ASSUMED | `voice_alloc.rs:331` | firmware range -6..6, unit unverified |
 | Unison 0 (363/213) | EXACT (trivial) | `render.rs:119` | none | `voice_alloc.rs` unison test | |
 | Unison 1, 2, 3 ratios (70/51, 57/47, 91/72) on the VA and WAVE paths | EXACT ratios | `synth_tables.rs:38,54` | VERIFIED ratios (`0x2f9ee8`), EMPIRICAL count and channels | `synth_tables.rs:128`, `voice_alloc.rs:241` | evidence: one pure-saw clip |
