@@ -117,6 +117,51 @@ fn a_layer_swapped_in_from_the_shadow_keeps_the_live_processors() {
     }
 }
 
+/// The `TO ROTARY` bus (`--leslie-bus firmware`) keeps its processor, with its state, through
+/// Layer Init, Undo and Redo; switching it and playing a routed layer make no allocator call.
+#[test]
+fn the_rotary_bus_processor_survives_layer_init_and_undo_without_allocating() {
+    let bus = |on| FirmwareOptions {
+        leslie_bus: on,
+        ..FirmwareOptions::default()
+    };
+    let mut e = Stage4Engine::new(48_000.0);
+    e.reserve_audio_stages();
+    let ((), calls, _) = counted(|| bus(true).apply_exact(&mut e));
+    assert_eq!(calls, 0, "switching on a reserved engine");
+    let processor = |e: &Stage4Engine| e.rotary_bus_leslie().map(std::ptr::from_ref);
+    let first = processor(&e).expect("on");
+    for target in [
+        LayerInitTarget::All,
+        LayerInitTarget::OrganAb,
+        LayerInitTarget::SynthA,
+    ] {
+        e.layer_init(target);
+        assert_eq!(processor(&e), Some(first), "{target:?}");
+        e.undo();
+        assert_eq!(processor(&e), Some(first), "undo {target:?}");
+        e.redo();
+        assert_eq!(processor(&e), Some(first), "redo {target:?}");
+    }
+    e.layer_init(LayerInitTarget::All);
+    e.piano_a.note_on(60, 100);
+    e.fx_chains[LayerId::PianoA as usize].amp_cabinet = nord_core::fx::AmpCabinet::ToRotary;
+    let (mut l, mut r) = ([0.0f32; 64], [0.0f32; 64]);
+    e.process_block(&mut l, &mut r);
+    let ((), calls, _) = counted(|| {
+        for _ in 0..64 {
+            e.process_block(&mut l, &mut r);
+        }
+    });
+    assert_eq!(calls, 0, "audio path");
+    let ((), calls, _) = counted(|| {
+        bus(false).apply_exact(&mut e);
+        bus(true).apply_exact(&mut e);
+    });
+    assert_eq!(calls, 0, "off and on again");
+    assert_eq!(processor(&e), Some(first));
+}
+
 #[test]
 fn replacing_organ_layers_keeps_the_processors_with_the_engine() {
     for on in [false, true] {
