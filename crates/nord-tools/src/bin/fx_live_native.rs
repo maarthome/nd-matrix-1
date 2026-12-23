@@ -15,7 +15,8 @@
 //!                    WAH / PUMP routines on 4 frames per call like the live pass), the families of `tools/fx_vs_oracle.py`
 //!                    mod1 / mod2 `--mod-call-rate` runs A-Pan, Tremolo and Mod 2 on 2 frames per call
 //!                    (`FirmwareFx::mod_call_rate`, `tools/fx_mod_call_rate.py`)
-//!          comp      firmware compressor (`kCmpAmt` `--amount` 0..127), `0x120630`; `--comp-row firmware`
+//!          comp      firmware compressor (`kCmpAmt` `--amount` 0..127), `0x120630`; `--comp-fast` the
+//!                    Fast words; `--comp-row firmware`
 //!                    uses the firmware's own gain-law words (D187) instead of the ASSUMED ones
 //!          rvbm      firmware multi-tap reverb (`kRvbType` `--ty` 2..11 = Booth, Room, Stage, Hall,
 //!                    Cathedral and their variations) at `--amount` 0..127 through `LayerFxChain`
@@ -152,6 +153,9 @@ fn render(
                     "assumed" => false,
                     other => return Err(format!("bad --comp-row {other:?} (assumed|firmware)")),
                 };
+            // `--comp-fast`: the program's Fast bit with `compressor_response` on (D362).
+            fx.comp_fast = args.iter().any(|a| a == "--comp-fast");
+            fx.firmware_fx.compressor_response = fx.comp_fast;
             fx.comp_enabled = true;
             fx.comp_amount = opt(args, "--amount", 64.0f32)? / 127.0;
             for k in 0..n {
@@ -312,6 +316,11 @@ mod tests {
             "assumed {assumed} firmware {firmware}"
         );
         assert!(render("comp", &x, &args("nope")).is_err());
+        let mut fast = args("firmware");
+        fast.push("--comp-fast".to_string());
+        let (l, _) = render("comp", &x, &fast).unwrap();
+        let (slow, _) = render("comp", &x, &args("firmware")).unwrap();
+        assert!(l.iter().zip(&slow).any(|(a, b)| (a - b).abs() > 1e-3));
     }
 
     #[test]
