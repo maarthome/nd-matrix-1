@@ -35,7 +35,8 @@ impl OrganLayer {
             swap(&mut self.b3_synced, &mut other.b3_synced);
         }
         self.b3_weights.exchange_tables(&mut other.b3_weights);
-        // fields, not the setters: a setter would load the stage that `swap_engine_owned` hands over
+        self.tone_bank.swap_alt_table(&mut other.tone_bank); // the Pipe 2 wave
+                                                             // fields, not the setters: a setter would load the stage that `swap_engine_owned` hands over
         swap(&mut self.farfisa_processor, &mut other.farfisa_processor);
         swap(&mut self.b3_bass_processor, &mut other.b3_bass_processor);
         swap(&mut self.b3_bass_exact, &mut other.b3_bass_exact);

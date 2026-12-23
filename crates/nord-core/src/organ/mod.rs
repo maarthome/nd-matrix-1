@@ -18,7 +18,10 @@ mod b3_bass_stage_tests;
 mod b3_bass_state;
 mod b3_bass_tables;
 mod b3_bass_voice;
+mod b3_fw_key_tables;
 mod b3_fw_keys;
+#[cfg(test)]
+mod b3_fw_keys_bass_tests;
 mod b3_fw_stage;
 #[cfg(test)]
 mod b3_fw_stage_tests;
@@ -50,6 +53,7 @@ pub(crate) mod output_level;
 mod percussion_fw_env;
 mod percussion_fw_gain;
 mod percussion_poly;
+mod pipe2_wave;
 mod preset_live;
 mod rotary;
 pub mod rotary_cabinet;
@@ -132,6 +136,7 @@ pub use lane_mix::{gains_for, keep_for_rate, LaneMixer, FIRMWARE_FRAME_RATE_HZ};
 pub use output_level::{
     layer_level_gain, swell_word, OutputLevel, LEGACY_BUS_OVER_UNIT, ORGAN_BUS_GAIN, SWELL_DEFAULT,
 };
+pub use pipe2_wave::firmware_status as pipe2_wave_status;
 pub use rotor_arm::speed_words as leslie_speed_words;
 pub use rotor_stop::{
     clamp_stop_angle, stop_angle_label, STOP_ANGLE_COUNT, STOP_ANGLE_LABELS, STOP_ANGLE_RAD,

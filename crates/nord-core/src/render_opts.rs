@@ -419,6 +419,9 @@ pub struct FirmwareOptions {
     /// `--b3-processor-fast on|off` (`None` = off): the native f64 routines in the B3 stage
     /// instead of the bit identical ones (not bit identical, about six times less CPU).
     pub b3_processor_fast: Option<bool>,
+    /// `--pipe2-wave on|off` (`None` = off): the `Pipe2` model reads the firmware's y wave of
+    /// the bank (`organ/pipe2_wave.rs`, needs `NS4_WAVE_TABLES`).
+    pub pipe2_wave: Option<bool>,
     /// `--b3-scanner on|off` (`None` = off): the B3 stage runs the firmware vibrato / chorus
     /// scanner for the program's type instead of the native model (needs `--b3-processor on`).
     pub b3_scanner: Option<bool>,
@@ -441,6 +444,10 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-dyn-comp`: `PianoLayer::firmware_dyn_comp` (opt-in, D450; not part of
     /// `--firmware-all`, the evidence is the LLE only).
     pub piano_dyn_comp: bool,
+    /// `--firmware-velocity-curves`: `Stage4Engine::firmware_velocity_curves`, the Aux KB and
+    /// Extern curves of the OS update file (opt-in, D1307; not part of `--firmware-all`; needs
+    /// `NS4_WAVE_TABLES`).
+    pub velocity_curves: bool,
     /// `Stage4Engine::firmware_program_transpose` (default on, owner OK 2026-12-22, OQ64;
     /// `--legacy-program-transpose` opts out;
     /// not part of `--firmware-all`).
@@ -778,6 +785,7 @@ impl Default for FirmwareOptions {
             b3_percussion_envelope: Some(true),
             b3_processor: None,
             b3_processor_fast: None,
+            pipe2_wave: None,
             b3_scanner: None,
             fx: FirmwareFx::DEFAULT,
             piano_firmware_level: true,
@@ -785,6 +793,7 @@ impl Default for FirmwareOptions {
             piano_touch: true,
             piano_slew: false,
             piano_dyn_comp: false,
+            velocity_curves: false,
             program_transpose: true,
             master_stage: false,
             master_compressor: false,
@@ -980,6 +989,7 @@ impl FirmwareOptions {
             b3_percussion_envelope: Some(true),
             b3_processor: None,
             b3_processor_fast: None,
+            pipe2_wave: None,
             b3_scanner: None,
             fx: FirmwareFx::ALL,
             piano_firmware_level: true,
@@ -987,6 +997,7 @@ impl FirmwareOptions {
             piano_touch: true,
             piano_slew: false,
             piano_dyn_comp: false,
+            velocity_curves: false,
             program_transpose: true,
             master_stage: false,
             master_compressor: false,
@@ -1219,6 +1230,12 @@ impl FirmwareOptions {
         if let Some(v) = value("--b3-bass-exact") {
             o.b3_bass_exact = Some(parse_on_off("--b3-bass-exact", v)?);
         }
+        if let Some(v) = value("--pipe2-wave") {
+            o.pipe2_wave = Some(parse_on_off("--pipe2-wave", v)?);
+            if o.pipe2_wave == Some(true) && !crate::organ::pipe2_wave_status()? {
+                return Err("--pipe2-wave on needs NS4_WAVE_TABLES (the OS update file)".into());
+            }
+        }
         if let Some(v) = value("--b3-scanner") {
             o.b3_scanner = Some(parse_on_off("--b3-scanner", v)?);
         }
@@ -1271,6 +1288,12 @@ impl FirmwareOptions {
             o.program_transpose = false;
         }
         o.piano_dyn_comp |= has("--firmware-piano-dyn-comp");
+        if has("--firmware-velocity-curves") {
+            o.velocity_curves = true;
+            // a named but unusable OS update file is an error; an unset variable is not (the
+            // engine keeps its own curves, D22)
+            crate::engine::fw_velocity_curves::velocity_curves_status()?;
+        }
         o.master_stage |= has("--firmware-master-stage");
         o.master_compressor |= has("--firmware-master-compressor");
         o.piano_key_up |= has("--piano-keyup-fw");
@@ -1647,6 +1670,7 @@ impl FirmwareOptions {
         engine.piano_b.firmware_slew = self.piano_slew;
         engine.piano_a.firmware_dyn_comp = self.piano_dyn_comp;
         engine.piano_b.firmware_dyn_comp = self.piano_dyn_comp;
+        engine.set_firmware_velocity_curves(self.velocity_curves);
         engine.master_bus.firmware_output = self.master_stage;
         engine
             .master_bus
@@ -1723,6 +1747,7 @@ impl FirmwareOptions {
         apply_b3_percussion_envelope(engine, self.b3_percussion_envelope);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
         apply_b3_scanner(engine, self.b3_scanner);
+        crate::render_opts_organ_click::apply_pipe2_wave(engine, self.pipe2_wave);
         apply_b3_processor(engine, self.b3_processor);
         apply_leslie_firmware_ring(
             engine,
@@ -1806,6 +1831,7 @@ impl FirmwareOptions {
         engine.piano_b.firmware_slew = self.piano_slew;
         engine.piano_a.firmware_dyn_comp = self.piano_dyn_comp;
         engine.piano_b.firmware_dyn_comp = self.piano_dyn_comp;
+        engine.set_firmware_velocity_curves(self.velocity_curves);
         engine.master_bus.firmware_output = self.master_stage;
         engine
             .master_bus
@@ -1892,6 +1918,10 @@ impl FirmwareOptions {
         apply_b3_bass_exact(engine, self.b3_bass_exact);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
         apply_b3_scanner(engine, Some(self.b3_scanner.unwrap_or(false)));
+        crate::render_opts_organ_click::apply_pipe2_wave(
+            engine,
+            Some(self.pipe2_wave.unwrap_or(false)),
+        );
         for organ in [&mut engine.organ_a, &mut engine.organ_b] {
             if organ.b3_bass_processor_on() != bass {
                 organ.set_b3_bass_processor(bass);
@@ -2228,6 +2258,9 @@ impl FirmwareOptions {
                 }
             ));
         }
+        if let Some(b) = self.pipe2_wave {
+            parts.push(format!("pipe2-wave={}", if b { "on" } else { "off" }));
+        }
         if let Some(b) = self.b3_scanner {
             parts.push(format!("b3-scanner={}", if b { "on" } else { "off" }));
         }
@@ -2291,6 +2324,17 @@ impl FirmwareOptions {
         }
         if self.piano_dyn_comp {
             parts.push("piano-dyn-comp".into());
+        }
+        if self.velocity_curves {
+            let loaded = matches!(
+                crate::engine::fw_velocity_curves::velocity_curves_status(),
+                Ok(true)
+            );
+            parts.push(if loaded {
+                "velocity-curves".into()
+            } else {
+                "velocity-curves (no OS file: engine curves)".into()
+            });
         }
         if self.master_stage {
             parts.push("master-stage".into());
@@ -2934,6 +2978,27 @@ mod tests {
             assert!(flag);
             assert_ne!(out, reference);
         }
+    }
+
+    #[test]
+    fn firmware_velocity_curves_are_opt_in_only() {
+        for o in [
+            FirmwareOptions::default(),
+            FirmwareOptions::firmware_all(),
+            FirmwareOptions::legacy_all(),
+        ] {
+            assert!(!o.velocity_curves);
+        }
+        let o = FirmwareOptions {
+            velocity_curves: true,
+            ..FirmwareOptions::default()
+        };
+        assert!(o.summary().contains("velocity-curves"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_exact(&mut e);
+        assert!(e.firmware_velocity_curves);
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(!e.firmware_velocity_curves);
     }
 
     #[test]
@@ -3680,6 +3745,7 @@ mod tests {
             b3_percussion_envelope: None,
             b3_processor: None,
             b3_processor_fast: None,
+            pipe2_wave: None,
             b3_scanner: None,
             ..FirmwareOptions::firmware_all()
         };
@@ -3856,6 +3922,7 @@ mod tests {
             b3_percussion_envelope: None,
             b3_processor: None,
             b3_processor_fast: None,
+            pipe2_wave: None,
             b3_scanner: None,
             ..Default::default()
         };
