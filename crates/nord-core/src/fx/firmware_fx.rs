@@ -181,6 +181,15 @@ pub struct FirmwareFx {
     /// the engine's effect on the repeats. Not on organ layers. Not in `FX_PORT_NAMES`, not in
     /// `ALL`, off by default.
     pub delay_fb_vibe: bool,
+    /// The delay feedback effect `FLAM` as the firmware stage after the delay, on every chain:
+    /// the first channel of the whole delay output comes back 41 ms (variation 83 ms) late
+    /// (`fw_delay_flam`), in place of the engine's effect on the repeats. Off by default and not
+    /// in `ALL` (hardware check open).
+    pub delay_fb_flam: bool,
+    /// The delay feedback effect `ENS` as the firmware stage after the delay, on every chain: the
+    /// whole delay output goes once through the ensemble (`fw_delay_ens`), in place of the
+    /// engine's effect on the repeats. Off by default and not in `ALL` (no hardware check).
+    pub delay_fb_ens: bool,
     /// Opt-in: what `kDlyMode` Analog does in the firmware (`fw_delay_analog`), in place of the
     /// engine's `tanh` and 80 ms slew: a soft asymmetric saturation of the line write, a low-pass
     /// on the wet output (cutoff per engine type) and a 75 ms time glide (the organ unit's; ASSUMED
@@ -244,6 +253,10 @@ pub struct FirmwareFx {
     /// `docs/research/fx-rvbmulti-bounds.md`). Changes the echo pattern audibly. Not in
     /// `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub reverb_sharc_bounds: bool,
+    /// Opt-in: the multi-tap reverb (`reverb`, `kRvbType` 2..11) runs the tap list pointer words the
+    /// firmware sends (`ReverbMulti::set_ring_words`, `docs/research/fx-rvbmulti-bounds.md`).
+    /// Much louder and longer than the default. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    pub reverb_ring_words: bool,
 }
 
 impl Default for FirmwareFx {
@@ -302,6 +315,8 @@ impl FirmwareFx {
         delay_line: false,
         delay_fb_space: false,
         delay_fb_vibe: false,
+        delay_fb_flam: false,
+        delay_fb_ens: false,
         delay_fb_unit_rate: false,
         delay_analog_fw: false,
         delay_ping_pong: false,
@@ -315,6 +330,7 @@ impl FirmwareFx {
         mod_call_rate: false,
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,
+        reverb_ring_words: false,
         synth_cab: false,
     };
 
@@ -358,6 +374,8 @@ impl FirmwareFx {
         delay_line: false,
         delay_fb_space: false,
         delay_fb_vibe: false,
+        delay_fb_flam: false,
+        delay_fb_ens: false,
         delay_fb_unit_rate: false,
         delay_analog_fw: false,
         delay_ping_pong: false,
@@ -371,6 +389,7 @@ impl FirmwareFx {
         mod_call_rate: false,
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,
+        reverb_ring_words: false,
         synth_cab: false,
     };
 }

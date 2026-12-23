@@ -233,7 +233,7 @@ impl SynthLayer {
             0.0
         };
 
-        for v in &mut self.voices {
+        for (v, uni_stage) in self.voices.iter_mut().zip(&mut self.uni_stages) {
             if !v.active {
                 continue;
             }
@@ -307,10 +307,16 @@ impl SynthLayer {
                 let rel = self.osc_env_release_sec.max(0.003);
                 v.oenv *= (-inv_fs / rel).exp();
             }
-            let oenv_depth = if self.osc_env_velocity {
-                self.osc_env_amount * v.velocity
-            } else {
+            let oenv_depth = if !self.osc_env_velocity {
                 self.osc_env_amount
+            } else if self.osc_ctrl_env_fw_velocity && !self.osc_env_to_pitch {
+                // VERIFIED: under Osc Ctrl the ORG core 2 modulation word is amount times level
+                // times `G / 128` (`tools/synth_velocity_apply.py depth`, 7 of 7 key bytes).
+                let g = super::fw_velocity::key_byte(v.velocity);
+                self.osc_env_amount * super::fw_velocity::filter_factor(g)
+            } else {
+                // ASSUMED: linear velocity.
+                self.osc_env_amount * v.velocity
             };
             let osc_env_mod = oenv_depth * v.oenv;
             let osc_ctrl_mod = if self.osc_env_to_pitch {
@@ -409,8 +415,43 @@ impl SynthLayer {
 
             let (raw_osc_l, raw_osc_r) = match self.osc_mode {
                 SynthOscMode::Analog => {
-                    if let Some(stage) = stage_osc {
-                        let y = match &stage_words {
+                    let unison = self
+                        .stage_unison_words
+                        .as_ref()
+                        .filter(|_| self.stage_unison && uni_level > 0);
+                    // MULTI and SUPER read the Unison rows as `StageWords`, never as lane weights:
+                    // without the P words (`--synth-p off` / `fitted`) they ignore the knob.
+                    let lanes = |s: &FwStage| {
+                        !matches!(
+                            s,
+                            FwStage::Multi | FwStage::Super | FwStage::Super1 | FwStage::Super24
+                        )
+                    };
+                    if let Some(stage) =
+                        stage_osc.filter(|s| unison.is_some() && stage_words.is_none() && lanes(s))
+                    {
+                        let mix = &unison.expect("filtered above").mix[uni_level];
+                        let mut s = [0.0f32; 4];
+                        let used = if mix.second_oscillator() { 4 } else { 2 };
+                        for (k, out) in s.iter_mut().enumerate().take(used) {
+                            let ratio = mix.ratios[k / 2][k % 2];
+                            let dt_k = (dt * ratio).clamp(1e-5, 0.49);
+                            let t_k = v.uni_phase[k];
+                            let state = match k {
+                                0 => &mut v.stage,
+                                _ => &mut uni_stage[k - 1],
+                            };
+                            *out = state.sample(stage, t_k, dt_k, eff_freq * ratio, stage_ctrl);
+                            v.uni_phase[k] = wrap_pos(t_k + dt_k, 1.0);
+                        }
+                        let (l, r) = mix.mix(s);
+                        (l, Some(r))
+                    } else if let Some(stage) = stage_osc {
+                        let words = match (&stage_words, unison) {
+                            (Some(_), Some(u)) => Some(u.words[uni_level]),
+                            (w, _) => *w,
+                        };
+                        let y = match &words {
                             Some(w) => v.stage.sample_words(stage, t, dt, eff_freq, stage_ctrl, w),
                             None => v.stage.sample(stage, t, dt, eff_freq, stage_ctrl),
                         };
@@ -792,7 +833,9 @@ impl SynthLayer {
             // noise peak 0.25 = `P[16]`), and not the filter output. Identical for a linear
             // filter; for the Ladder24 loop the saturated ring (0.12 to 0.2 at the filter output)
             // no longer shrinks by 12 dB. Envelope, velocity and voice gain stay after the filter.
-            let pre_osc = self.fw_osc_pre_filter && self.filter_on;
+            // The drive stage takes its input in chip units, so it needs the constant before it.
+            let drive = strip.is_some() && self.fw_filter_drive;
+            let pre_osc = drive || (self.fw_osc_pre_filter && self.filter_on);
             let (pre_gain, env_gain) = if pre_osc {
                 (
                     VOICE_OSC_SCALE,
@@ -821,6 +864,11 @@ impl SynthLayer {
                 )
             };
 
+            let driven = |x| match drive {
+                true => super::fw_voice_drive::fw_voice_drive(x, self.filter_drive),
+                false => x,
+            };
+            let filtered_l = driven(filtered_l);
             let (mut out_l, mut out_r) = (filtered_l * env_gain, filtered_l * env_gain);
             if let Some(osc_r) = raw_osc_r {
                 let filtered_r = if !self.filter_on {
@@ -837,7 +885,7 @@ impl SynthLayer {
                         self.sample_rate,
                     )
                 };
-                out_r = filtered_r * env_gain;
+                out_r = driven(filtered_r) * env_gain;
             }
             if v.pan != 0.0 {
                 let (gl, gr) = pan_gains(v.pan);
