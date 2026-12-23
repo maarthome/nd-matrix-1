@@ -15,7 +15,7 @@ The delay belongs to the queue position, not to the slot. `vox_timeline.rs` gave
 | Key-up order | the key-down row order reversed; a shared row releases its slots in slot order | VERIFIED (127 of 127) |
 | Key-down ticks | position 0 at 3; position `p >= 1` at `17 + 30 d`, `d = min(max(p - (2 if n <= 8 else 3), 0), 5)` | VERIFIED (127 of 127, one drain phase) |
 | Key-up ticks | position 0 at 1; later ones at `7 + 30 d` | VERIFIED (127 of 127, one drain phase) |
-| Drain phase 17 / 7 | a 30 tick drain that free-runs against the keys | ASSUMED (a note-off 260 ticks after the note-on gave 3 and 27) |
+| Drain phase 17 / 7 | a 30 tick drain that free-runs against the keys | VERIFIED (scheduler list and 60 phase sweep, [arm-vox-key-timing](arm-vox-key-timing.md)) |
 | Octave shift | the note that rotates is the shifted one, as for the rows | ASSUMED |
 
 ```bash
@@ -30,4 +30,4 @@ python tools/arm_vox_queue.py verify target/fw_unpacked/bank0_CODE.bin target/fw
 ## Follow-ups
 
 1. Flip the default after the owner accepts it.
-2. The drain phase against real key events.
+2. Per-press drain phase in the engine (optional, [arm-vox-key-timing](arm-vox-key-timing.md)).

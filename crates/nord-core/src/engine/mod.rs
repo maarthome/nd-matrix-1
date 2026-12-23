@@ -42,6 +42,7 @@ pub mod control_laws;
 mod extern_menu;
 mod extern_out;
 mod foot_switch;
+pub mod fw_velocity_curves;
 mod fx_params;
 mod generate;
 mod handoff;
@@ -204,12 +205,20 @@ pub struct Stage4Engine {
     /// CC64 follows the firmware: only the exact values 0, 64 (half) and 127 act (D279, default).
     /// `false` (`--legacy-pedal-cc64`) takes CC64 as a continuous depth, `>= 64` down.
     pub firmware_cc64: bool,
+    /// `--fx-defaults-firmware` (run option): Layer Init moves the FX chain to these defaults too.
+    pub(crate) fx_defaults_firmware: bool,
     /// Firmware pedal and pitch stick laws (D495). Volume is on by default.
     pub control_laws: ControlLaws,
     /// Optional direct MIDI channel for each layer; these notes bypass keybed splits.
     pub layer_midi_channels: [Option<u8>; 7],
     /// Aux KB (auxiliary keyboard) configuration.
     pub aux_kb: AuxKb,
+    /// Aux KB and Extern velocity curves as the ARM applies them (`fw_velocity_curves.rs`,
+    /// default `false`, D22, D1307).
+    pub firmware_velocity_curves: bool,
+    /// The curves read from the user's OS update file, once preloaded.
+    velocity_curves: Option<std::sync::Arc<fw_velocity_curves::VelocityCurves>>,
+    velocity_curves_tried: bool,
     /// Pedals, pitch stick and per-layer SUSTPED / PSTICK routing.
     pub pedals: PedalState,
     /// Global System/Sound/Output menu settings (apply with [`Self::set_global_settings`]).
@@ -344,9 +353,13 @@ impl Stage4Engine {
             master_clock: MasterClock::default(),
             global_midi_channel: Some(0),
             firmware_cc64: true,
+            fx_defaults_firmware: false,
             control_laws: ControlLaws::default(),
             layer_midi_channels: [None; 7],
             aux_kb: AuxKb::default(),
+            firmware_velocity_curves: false,
+            velocity_curves: None,
+            velocity_curves_tried: false,
             pedals: PedalState::default(),
             settings: GlobalSettings::default(),
             extern_out: ExternState::default(),
