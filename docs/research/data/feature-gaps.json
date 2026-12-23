@@ -61,9 +61,9 @@
    "status": "unmodelled",
    "programs": 288,
    "uses": 577,
-   "label": "Synth sustain pedal (SUSTPED): never holds synth notes",
+   "label": "Synth sustain pedal (SUSTPED): off in engine and offline render (app and plugin: on)",
    "optin": "synth_sustain_pedal",
-   "ref": "render_opts.rs"
+   "ref": "docs/decisions/D97a"
   },
   {
    "key": "piano.level_slew",
@@ -472,7 +472,7 @@
    "programs": 21,
    "uses": 29,
    "label": "Arp Random, ZigZag, Poly, Gate or KB Sync: engine logic",
-   "optin": "",
+   "optin": "synth_arp_step_law (Arp and Poly only)",
    "ref": "synth/arp.rs"
   },
   {

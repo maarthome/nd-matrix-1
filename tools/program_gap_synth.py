@@ -259,6 +259,7 @@ SYNTH_RULES = (
             or s["arp"]["zigzag"]
             or s["arp"]["kb_sync"]
         ),
+        "synth_arp_step_law (Arp and Poly only)",
     ),
     _rule(
         "synth.arp.gate_hardness", N, "Arp Gate hardness: fixed", "synth/perf.rs",
@@ -275,7 +276,8 @@ SYNTH_RULES = (
         lambda s: arp(s) and s["pattern"]["enabled"], "synth_arp_accent_law",
     ),
     Rule(
-        "synth.sustain_pedal", N, "Synth sustain pedal (SUSTPED): never holds synth notes",
-        "render_opts.rs", lambda c: c["sustain"], "synth_sustain_pedal",
+        "synth.sustain_pedal", N,
+        "Synth sustain pedal (SUSTPED): off in engine and offline render (app and plugin: on)",
+        "docs/decisions/D97a", lambda c: c["sustain"], "synth_sustain_pedal",
     ),
 )  # fmt: skip

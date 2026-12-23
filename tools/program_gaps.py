@@ -206,8 +206,12 @@ def markdown(result: dict, checked: str) -> str:
         "",
         "- Static reading of the code; no row was rendered or compared with hardware. A count is "
         "how many programs use the feature, not how audible the difference is.",
-        "- Not counted because the program decoder does not read them: global/group effects, the "
-        "master compressor, pitch stick, KB hold, KB zone per sound.",
+        "- Not counted: the Compressor / Delay / Reverb GLOBAL flags (45 of 384 factory programs "
+        "store one), KB Hold and the pitch stick. D1295 decodes them and applies them only with "
+        "`--program-fx-global` / `--program-performance`; the census input predates that decode "
+        "([program-globals](program-globals.md)). GROUP is not stored, there is no master "
+        "compressor program value, and the KB zone per sound comes with the firmware routing "
+        "(D73).",
         "",
         "## Implications and follow-ups",
         "",

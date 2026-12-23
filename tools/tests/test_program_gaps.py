@@ -265,6 +265,13 @@ def test_borrowed_fx_rows_count_synth_blocks_only():
     assert not borrowed & keys(record("organ_a", organ={"fx": block}))
 
 
+def test_labels_and_opt_ins_match_what_main_ships():
+    rules = {rule.key: rule for area in pg.AREAS.values() for rule in area}
+    assert rules["synth.sustain_pedal"].ref == "docs/decisions/D97a"
+    assert "app and plugin: on" in rules["synth.sustain_pedal"].label
+    assert rules["synth.arp.walk"].optin.startswith("synth_arp_step_law")
+
+
 def test_arp_kb_sync_is_engine_logic():
     arp = {"mode": 0, "direction": 0, "zigzag": False, "kb_sync": True, "range": 0}
     s = synth(arp_enabled=True, arp=arp)
