@@ -1,33 +1,50 @@
 ### D1250. Ported switches with a firmware check are on by default
 
 - **Status:** proposed 2026-12-23
-- **Decided by:** the repo owner (2026-12-22: "pode ligar por padrao o que ja esta portado", limited by an earlier rule of the same owner to what is validated against the firmware or the LLE). The list below is the implementing agent's and the owner reviews it with the pull request.
-- **Context:** several ports were opt-in only because no owner approval existed when they were written. Others are opt-in because evidence is missing. The D22 / D136 guard compares renders before and after. The third batch ([D1284](D1284-every-verified-switch-is-the-default.md)) left `--fx-delay-fb-rate` and `--fx-mod-call-rate` for a separate pull request: this one.
-- **Decision:** the seven switches below are on by default. Each has its own opt-out and `--legacy-all` covers all of them (`render_opts_ported.rs`).
+- **Decided by:** the repo owner (2026-12-22: "pode ligar por padrao o que ja esta portado", limited by an earlier rule of the same owner to what is validated against the firmware or the LLE). For the reverb words the owner also said "Entra no flip" (relayed by the coordinating session). The list below is the implementing agent's and the owner reviews it with the pull request.
+- **Context:** several ports were opt-in only because no owner approval existed when they were written. Others are opt-in because evidence is missing. The third batch ([D1284](D1284-every-verified-switch-is-the-default.md), 15 switches) is carried by the same pull request, which replaces pull request 1284; this record covers the switches added on top of it and the fixes from its review.
+- **Decision:** the nine switches below are on by default. Each has its own opt-out and `--legacy-all` covers all of them (`render_opts_ported.rs`).
 
-| Switch | Opt-out | Firmware check | Still ASSUMED |
+| Switch | Opt-out | Firmware check | Still ASSUMED or open |
 |---|---|---|---|
 | Mod 1 / Mod 2 call rate (D1215) | `--legacy-mod-call-rate` | oracle | no hardware recording |
 | Delay feedback filter rate | `--legacy-delay-fb-rate` | words and unit rates | |
 | Synth Amp EQ routine (D1179) | `--legacy-eq-unit-calls` | install rows and oracle | piano unit words, as in the old default |
 | Synth glide law | `--legacy-glide-law` | ARM and DSP run | only Analog layer A probed |
 | Arp accent law | `--legacy-arp-accent-law` | run | the first note after a key press |
-| Fixed Osc Ctrl on WAVE / PURE pulses | `--legacy-fixed-osc-ctrl` | stage listings | no second writer of the word was searched |
+| Fixed Osc Ctrl on WAVE / PURE pulses | `--legacy-fixed-osc-ctrl` | stage listings, manual p.31 | no second writer of the word was searched |
 | Vox key queue (D1104) | `--legacy-vox-key-queue` | ARM, 127 of 127 | drain phase of the queue, as in the old default |
+| Multi-tap reverb pointer words | `--legacy-reverb-ring-words` | full boot words and oracle | see below |
+| Synth sustain pedal (SUSTPED) | `--legacy-synth-sustain-pedal` | program bit and ARM hold logic | see below |
 
-Three of these differ from D1284, which did not flip them. Its own rule decides here: a flip must add no new `ASSUMED` part that shapes the sound, and assumptions the old default already carried do not count.
+Four of these were left off by D1284. Its own rule decides here: a flip must add no new `ASSUMED` part that shapes the sound, and assumptions the old default already carried do not count.
 
 | Switch | D1284 reason | Why it is on here |
 |---|---|---|
 | `eq_unit_calls` | the synth unit's own words are not wired | the old default used the same piano words, on the wrong routine. Computed from the words, the worst error against the synth unit goes from 17.8 dB to 0.9 dB with bass and mid fully cut ([fx-eq-words](../research/fx-eq-words.md) s8); no synth unit oracle run |
 | `vox_key_queue` | drain phase `ASSUMED` | the old default used the same drain phase; the order and ticks are what changes, and they match the ARM in 127 of 127 cases |
-| `synth_fixed_osc_ctrl` | listed with the fitted or not run switches | the two stage listings never read the word and the pulse width word is a run result ([synth-osc-ctrl-fixed](../research/synth-osc-ctrl-fixed.md)) |
+| `synth_fixed_osc_ctrl` | listed with the fitted or not run switches | the two stage listings never read the word, the pulse width word is a run result and the manual says Osc Ctrl does not affect these waves ([synth-osc-ctrl-fixed](../research/synth-osc-ctrl-fixed.md)). A wavetable therefore also ignores the oscillator envelope and LFO on Osc Ctrl |
+| `synth_sustain_pedal` | listed with the fitted or not run switches | see below |
+
+**Reverb pointer words.** Types 2..11 run the list pointer words the firmware sends ([fx-rvbmulti-bounds](../research/fx-rvbmulti-bounds.md)). This is the largest change in the list: the large rooms ring far longer (at amount 127, T60 about 8 s for Hall and 19 s for Cathedral in the native chain and in the oracle) and the level rises by 6 to 15 dB on the impulse. Open: the ARM table of 0.58 to 1.42 s that reads as a T60 per size is not explained by these words; the LLE tail is long on the large types ([reverb-lle-vs-port](../research/reverb-lle-vs-port.md)); no hardware tail was recorded. The LLE note numbers of pull request 1000 (T60 1.2 s) were measured with the captured words, and their test now selects those.
+
+**Sustain pedal.** A program's own SUSTPED bits are decoded (firmware default on, D97), and the app and the plugin already hold synth layers on CC64 (D97a); only the engine and the offline renders did not. The ARM hold logic has been run (`synth-sustped.md` s5 in pull request 1277, not merged yet). Against it: the research asks for a second pedal clip before promoting, which was not measured, and the one clip measured with the pedal got a worse spectral score (1.42 to 1.68, with tail, hold and release closer, D97). The cause of that score is not root-caused (the held pad piles up below 130 Hz) and no constant was tuned. The half pedal (the firmware holds from CC64 = 64 and releases only at 0) and sostenuto stay opt-in (pull request 1277).
+
+**Fixes from the review of pull request 1284.**
+
+| Finding | Fix |
+|---|---|
+| With `eq_comp_rate` on, the synth chains' compressor moved to the DSP frame rate, although their unit runs at twice that rate and its cadence is not measured | the compressor of a synth chain stays at the host rate |
+| Layer Init could undo an opt-out | fixed on `main` (pull requests 1282 and 1264); this pull request adds filter drive, Mono return and Osc Ctrl envelope velocity to the kept switches |
+| Organ units ran the digital ping-pong matrix, which was checked for the delay of the other units | on organ units it needs `--fx-delay-ping-pong` |
+| The plugin read the file backed organ tables on the audio thread | preloaded when the engine is built |
+| The "Firmware" preset turned the organ tables off | it turns them on |
 
 Left off:
 
+
 | Switch | Reason |
 |---|---|
-| `synth_sustain_pedal` | ARM note-hold logic untraced; the one clip measured got worse (1.42 to 1.68, D97). Plugin and windowed app already run it (D97a). |
 | `synth_fw_env_law`, `fw_adr_law` | regression on hardware clips (D327, D223) |
 | `delay_line` | bus scale ASSUMED; repeats up to +7.6 dB |
 | `delay_analog_fw` | bus scale ASSUMED; time glide ASSUMED outside the organ unit |
@@ -45,11 +62,11 @@ Left off:
 | `chorus_ext40` | CPU: about six times the f32 port for a difference below -80 dB (D1152) |
 | `synth_octave_limit` | split keyboard not measured |
 | `mod1_unit_calls` | pass structure ASSUMED |
-| `lfo_unipolar`, `piano_stream_edges`, `synth_cab`, delay `vibe` and `flam`, `stage_unison` | merged while this was prepared; reviewed in a follow-up pull request |
+| `lfo_unipolar`, `piano_stream_edges`, `synth_cab`, delay `vibe`, `flam` and `ens`, `stage_unison`, `filter_drive`, `mono_return_law`, `osc_ctrl_env_velocity`, pedal hold and re-strike (1277) | merged or opened while this was prepared; reviewed in a follow-up pull request |
 | `to_rotary_no_drive` | hardware behaviour ASSUMED |
 | `piano_slew` and the piano chain | the owner listened on 2026-11-15 and preferred the default. The owner may reconsider. |
 | SHARC+ reverb bounds (`--fx-reverb-sharc-bounds`) | on hold at the owner's request (relayed 2026-12-23) while the reverb capture is investigated: the captured multi-tap words may be missing inputs, so which tail is right is open |
 
-- **Why:** each switched port does what the firmware does, up to the ASSUMED parts named, and the guard shows no new clipping, silent or non-finite program.
-- **Alternatives:** flip everything ported (rejected: the owner's limit to validated behaviour); flip nothing until hardware clips exist (rejected: the owner has no keyboard, and these ports were checked against the firmware).
-- **Impact:** default renders change. Guard numbers are in the pull request. The 17-clip `synth_validate.py` mean is pending: the hardware clips exist only on the owner's computer. Specs: [effects-and-routing](../specs/effects-and-routing.md), [synth-engine](../specs/synth-engine.md), [organ-engine](../specs/organ-engine.md).
+- **Why:** each switched port does what the firmware does, up to the open parts named, and the owner asked for validated behaviour to be the default.
+- **Alternatives:** flip everything ported (rejected: the owner's limit to validated behaviour); flip nothing until hardware clips exist (rejected: the owner has no keyboard, and these ports were checked against the firmware); leave the reverb words and the sustain pedal for later (the owner can still choose this: each is one opt-out).
+- **Impact:** default renders change, mostly through the reverb words and the third batch. Guard numbers are in the pull request. The 17-clip `synth_validate.py` mean of the whole set is pending: the hardware clips exist only on the owner's computer. Known parts of it, measured there on separate branches: the third batch alone 3.481 to 3.566 (settled rate tables +0.082, explained in [synth-env-pass-period](../research/synth-env-pass-period.md) s9), the reverb words 3.481 to 3.472. Specs: [effects-and-routing](../specs/effects-and-routing.md), [synth-engine](../specs/synth-engine.md), [organ-engine](../specs/organ-engine.md), [midi-and-control](../specs/midi-and-control.md).

@@ -91,8 +91,9 @@ pub fn parse_on_off(name: &str, v: &str) -> Result<bool, String> {
     }
 }
 
-/// `--synth-sustain-pedal`: the synth layers follow the SUSTPED bits of the loaded program, or
-/// the firmware default (on) without a program; off keeps them released (engine default).
+/// The synth layers follow the SUSTPED bits of the loaded program, or the firmware default (on)
+/// without a program (the default since D1250); off (`--legacy-synth-sustain-pedal`) keeps them
+/// released.
 fn apply_synth_sustain(engine: &mut Stage4Engine, on: bool) {
     engine.synth_sustain_program = on;
     let routing = engine.program_routing();
@@ -522,9 +523,10 @@ pub struct FirmwareOptions {
     /// `--legacy-1khz-tick` restores the 1 ms tick. The arp gate (`--no-arp-gate`, D168) and PUMP
     /// (OQ36) are not part of this switch.
     pub measured_tick: bool,
-    /// `--synth-sustain-pedal`: the sustain pedal (CC 64) also holds the three synth layers
-    /// (`PedalState::sustped`, opt-in; ASSUMED, the SUSTPED default of the hardware synth layers
-    /// is not decoded, `docs/research/grand-pad-leftovers.md`).
+    /// The sustain pedal (CC 64) also holds the three synth layers (`PedalState::sustped`), on by
+    /// default since D1250: the firmware default of the SUSTPED bit is on and each program carries
+    /// its own (VERIFIED, `docs/research/synth-sustped.md`, D97); `--legacy-synth-sustain-pedal`
+    /// keeps them released.
     pub synth_sustain_pedal: bool,
     /// `--firmware-morph` / `--legacy-morph`: Wheel / A.T. / Ctrl Ped weigh `v / 128` (full at 127)
     /// like the ARM and the Synth Osc Ctrl, resonance, LFO and filter-env morphs play
