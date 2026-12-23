@@ -147,10 +147,13 @@ impl SynthLayer {
         } else {
             0.0
         };
-        self.vib_phase = wrap_pos(
-            self.vib_phase + TAU * self.vibrato_rate_hz.clamp(0.1, 20.0) * inv_fs,
-            TAU,
-        );
+        // Opt-in `fw_vibrato_law`: the rate of the firmware's DSP word.
+        let vib_hz = if self.fw_vibrato_law {
+            super::fw_vibrato::rate_hz(self.vibrato_rate_hz)
+        } else {
+            self.vibrato_rate_hz
+        };
+        self.vib_phase = wrap_pos(self.vib_phase + TAU * vib_hz.clamp(0.1, 20.0) * inv_fs, TAU);
         let vib_sin = self.vib_phase.sin();
         // Opt-in measured laws (`measured.rs`); the defaults keep the older scales.
         let (tau_frac, env_octaves, oenv_pitch_oct) = if self.measured_laws {
