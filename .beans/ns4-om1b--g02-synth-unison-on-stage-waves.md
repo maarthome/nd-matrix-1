@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-11-28T20:30:00Z
+updated_at: 2026-12-23T16:00:00Z
 parent: ns4-lle1
 ---
 
@@ -23,8 +23,8 @@ Make the fast synth engine sound like the firmware on the factory programs that 
 - [ ] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: How the ARM turns `kOscUnison` into the stage P-block words (voice ratios and weights `a`, `b`) for each stage family.
 - [ ] LLE trace taken (or recorded as not needed): ORG core 2 stage run with `kOscUnison` 0..3 on SUPER 0, MULTI 1, SHAPE 0: the P-block words per voice.
 - [ ] Hardware recording compared (or recorded as not available): Unison 0 / 1 / 2 / 3 on Super Saw and on a SHAPE wave, level and spectrum.
-- [ ] Engine change with a unit test that fails without it and provenance tags (VERIFIED / EMPIRICAL / ASSUMED) on every new constant: Feed the stage with the captured unison words; keep the VA path as is.
-- [ ] `docs/specs/synth-engine.md` and the audit table updated in the same commit; `python tools/check_tests.py` and the checks of `AGENTS.md` pass
+- [x] Engine change with a unit test that fails without it and provenance tags (VERIFIED / EMPIRICAL / ASSUMED) on every new constant: Feed the stage with the captured unison words; keep the VA path as is.
+- [x] `docs/specs/synth-engine.md` and the audit table updated in the same commit; `python tools/check_tests.py` and the checks of `AGENTS.md` pass
 
 ## Out of Scope
 Any other gap of the audit; flipping a default without owner approval and a hardware or oracle comparison; committing firmware bytes, bank data or recordings (D20, D128).
