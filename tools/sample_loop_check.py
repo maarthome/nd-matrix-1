@@ -123,13 +123,22 @@ def all_words(binary: Path, lle_dir: Path, case: dict, program: bytes, velocity:
         cmd += ["--keep-boot-ports", "--volume", "127", "--sample", case["sample"]]
         cmd += ["--dump-msgs", str(msgs), "--note-on", f"2000:{KEY}:{velocity}"]
         subprocess.run(cmd, capture_output=True, text=True, timeout=900, check=True)
-        out: dict[str, set[str]] = {}
-        for node in sorted(msgs.glob("*.msgs")):
-            for message in node.read_text().split():
-                if ":" not in message or "=" not in message:
-                    continue
-                address, value = message.split(":", 1)[-1].split("=")
-                out.setdefault(f"{node.stem}:{address}", set()).add(value)
+        return read_words(msgs)
+
+
+def read_words(msgs: Path) -> dict[str, set[str]]:
+    """`node:address` to the values of a `--dump-msgs` directory. A dump the runner marked as cut
+    off is refused: two equal halves would read as "nothing changed"."""
+    cut = sorted(mark.name for mark in msgs.glob("*-TRUNCATED.txt"))
+    if cut:
+        raise RuntimeError(f"incomplete message dump: {', '.join(cut)}")
+    out: dict[str, set[str]] = {}
+    for node in sorted(msgs.glob("*.msgs")):
+        for message in node.read_text().split():
+            if ":" not in message or "=" not in message:
+                continue
+            address, value = message.split(":", 1)[-1].split("=")
+            out.setdefault(f"{node.stem}:{address}", set()).add(value)
     return out
 
 

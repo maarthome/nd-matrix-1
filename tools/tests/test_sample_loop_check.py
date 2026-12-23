@@ -2,6 +2,7 @@
 
 import struct
 
+import pytest
 import sample_loop_check as slc
 
 
@@ -83,3 +84,12 @@ def test_changed_names_the_words_two_runs_do_not_share():
     low = {"sy:0x1": {"0x2"}, "pno2:0xc1dcc": {"0x700"}, "fx1:0x3": {"0x4"}}
     high = {"sy:0x1": {"0x2"}, "pno2:0xc1dcc": {"0x7f00"}, "org1:0x5": {"0x6"}}
     assert slc.changed(low, high) == ["fx1:0x3", "org1:0x5", "pno2:0xc1dcc"]
+
+
+@pytest.mark.parametrize("mark", ["msgs-TRUNCATED.txt", "unrouted-TRUNCATED.txt"])
+def test_a_dump_the_runner_cut_off_is_refused(tmp_path, mark):
+    (tmp_path / "sy.msgs").write_text("--msg 3:0x10=0x1\n--msg 4:0x10=0x2\n")
+    assert slc.read_words(tmp_path) == {"sy:0x10": {"0x1", "0x2"}}
+    (tmp_path / mark).write_text("7 not logged\n")
+    with pytest.raises(RuntimeError, match=mark):
+        slc.read_words(tmp_path)
