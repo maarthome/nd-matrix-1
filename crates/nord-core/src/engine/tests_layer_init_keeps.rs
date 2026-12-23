@@ -39,6 +39,7 @@ fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         synth_filter_gain: true,
         synth_fw_env_law: true,
         synth_lfo_unipolar: true,
+        synth_vibrato_law: true,
         synth_fw_adr_law: true,
         synth_settled_rates: true,
         synth_stage3: true,
