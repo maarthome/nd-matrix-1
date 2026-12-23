@@ -292,6 +292,8 @@ D237 ([synth-env-pass-period](../research/synth-env-pass-period.md)) closes the 
 
 ### 4.9 Firmware Osc Ctrl (`synth/fw_osc_ctrl.rs`, `SynthLayer::fw_osc_ctrl`, opt-in `--synth-fw-osc-ctrl`, default off)
 
+Decision: [D1273](../decisions/D1273-synth-osc-ctrl-firmware-law-opt-in.md).
+
 The ORG core 2 pass builds two control words per voice from the knob, the LFO and the oscillator envelope ([synth-osc-ctrl-law](../research/synth-osc-ctrl-law.md), `tools/synth_osc_ctrl_law.py`, VERIFIED, worst error 7.8e-6). Strip chain only:
 
 ```text
