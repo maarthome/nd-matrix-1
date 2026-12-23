@@ -339,7 +339,13 @@ impl SynthLayer {
                 } else {
                     self.osc_env_amount * v.oenv
                 };
-                fw_osc_ctrl::ctrl_words(self.supersaw_detune, ctrl_lfo, lfo_val, env)
+                // the live Osc Ctrl dial of an FM layer writes `fm_amount` only
+                let knob = if self.osc_mode == SynthOscMode::Fm {
+                    self.fm_amount
+                } else {
+                    self.supersaw_detune
+                };
+                fw_osc_ctrl::ctrl_words(knob, ctrl_lfo, lfo_val, env)
             });
             // Osc Ctrl (plus its LFO and oscillator-envelope modulation) as the FM depth `0..1`;
             // the legacy placeholder's own depth knob, shared with the firmware FM path below.

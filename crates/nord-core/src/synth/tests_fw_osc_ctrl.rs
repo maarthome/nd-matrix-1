@@ -157,3 +157,16 @@ fn the_control_words_reach_the_stage_unison_lanes() {
     assert_eq!(render_at(1.0, false), render_at(0.0, false));
     assert_ne!(render_at(1.0, true), render_at(0.0, true));
 }
+
+#[test]
+fn the_live_fm_dial_still_turns_with_the_switch() {
+    let at = |amount: f32| {
+        let mut s = SynthLayer::new(48_000.0);
+        s.osc_mode = SynthOscMode::Fm;
+        s.fw_osc_ctrl = true;
+        // the panel's Osc Ctrl setter writes this field alone on an FM layer
+        s.fm_amount = amount;
+        render(s)
+    };
+    assert_ne!(at(0.1), at(0.9));
+}

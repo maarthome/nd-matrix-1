@@ -313,6 +313,8 @@ s19 = clip((A/127) wave + env, -1, 1)                   Shape triangle and squar
 | Pure waves, noise, Misc 0 / 1, WAVE, Samples | ignore Osc Ctrl, as their stages never read it (implies `osc_ctrl_fixed`) |
 | Oscillator envelope aimed at Osc Ctrl | the decay stops at 0.5 (D210, D217) |
 
+MULTI reads `s5` through the verified P words (the default table). The legacy `--synth-p off` and `--synth-p fitted` modes drop those words, and their MULTI stand-in hears neither the knob nor its modulation, with the switch off or on.
+
 Gaps: the LFO shapes are the engine's (section 5) and its one-pole smoother is not ported; the envelope velocity factor `G / 128` is verified on the pitch destination only (ASSUMED here); the Shape saw stage is not modelled, so Shape saw still plays a plain saw that ignores Osc Ctrl.
 
 ## 5. Envelopes, LFO & Arpeggiator
