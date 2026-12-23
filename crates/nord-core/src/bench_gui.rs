@@ -106,6 +106,14 @@ pub fn engine(cfg: &GuiBenchConfig) -> Stage4Engine {
     let mut e = Stage4Engine::new(SAMPLE_RATE);
     e.scene.scene_2_active = cfg.layers > 3;
     cfg.options.apply_exact(&mut e);
+    // `apply_exact` reads no file: the synth cabinets (D1248) are read here, at setup
+    crate::render_opts_synth_cab::apply(
+        &mut e,
+        cfg.options.fx.synth_cab,
+        std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV)
+            .ok()
+            .as_deref(),
+    );
     // The app attaches a cell; without one `publish_telemetry` and `forward_host_requests`
     // return at once and would not be timed.
     e.attach_telemetry(Arc::default());

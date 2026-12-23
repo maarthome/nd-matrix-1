@@ -27,9 +27,11 @@ if __package__ in (None, ""):
 GENERATOR_PC = 0xC020FED0
 #: Offsets of the two line length fields read as `[r8 + 0x34]` and `[r8 + 0x38]`.
 FIELD_A, FIELD_B = 0x34, 0x38
-#: EMPIRICAL: any `FIELD_B` of 0xA000 or more (0x5000 for types 2 to 4) gives the same 23 words
-#: of each captured type block; 0x14000 is inside that plateau.
-RING_A, RING_B = 0x5000, 0x14000
+#: VERIFIED: the values the FX unit constructor installs on the machine (`0xC44` and
+#: `0x5000 << 1`, `docs/research/lle-program-reverb.md` s6). `fx-reverb-tapprobe.csv` was captured
+#: with the earlier probe values 0x5000 / 0x14000: its tap words are the same, its pointer words
+#: are not (`fx-reverb-tapprobe-lines.csv` holds the pointer words for these lengths).
+RING_A, RING_B = 0xC44, 0xA000
 #: The synth unit whose reverb row is core 2 row 0 (`fx_rvb_color_capture.UNIT`).
 UNIT = 6
 FIELDS = ["type", "color", "core", "dm_word", "word"]

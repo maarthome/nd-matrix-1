@@ -4,6 +4,7 @@ import csv
 import struct
 
 import fx_synth_cabinet as sc
+import pytest
 
 
 def cab(**kw):
@@ -112,3 +113,11 @@ def test_compare_reads_the_organ_taps_and_reports_db(tmp_path):
     lines = sc.compare(path, {1: [0.5], 3: [1.0], 5: [1.0]})
     assert lines[1].split()[:2] == ["Twin", "+6.0"]
     assert lines[2].split()[:2] == ["JC", "+0.0"]
+
+
+def test_frames_must_be_whole_calls_past_the_impulse(capsys):
+    assert [sc.frame_count(n) for n in ("44", "1600")] == [44, 1600]
+    for bad in ("40", "1601"):
+        with pytest.raises(SystemExit):
+            sc.main(["verify", "img", "script", "capture", "--frames", bad])
+        assert "multiple of 4" in capsys.readouterr().err
