@@ -717,3 +717,14 @@ fn mod2_fw_rate_is_off_by_default_and_reaches_every_fx_chain() {
     FirmwareOptions::default().apply_exact(&mut e);
     assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.mod2_fw_rate));
 }
+
+#[test]
+fn delay_time_fade_is_off_by_default_and_reaches_every_fx_chain() {
+    assert!(!FirmwareOptions::default().fx.delay_time_fade);
+    assert!(!FirmwareOptions::firmware_all().fx.delay_time_fade);
+    let o = FirmwareOptions::from_args(&args(&["--fx-delay-time-fade"])).unwrap();
+    assert!(o.fx.delay_time_fade && o.summary().contains("fx-delay-time-fade"));
+    let mut e = crate::engine::Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_time_fade));
+}
