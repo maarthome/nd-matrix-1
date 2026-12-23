@@ -74,15 +74,17 @@ def classify(ty: int, offset: int, synth: int, piano: int) -> str:
 
 
 def type_words(path: Path = DATA / "fx-type-words.csv") -> dict:
-    """`{(type, offset): {kind: word}}` of the words the ARM writes at a `kFx2Type` change."""
+    """`{(type, offset, write): {kind: word}}` of every word the ARM writes at a `kFx2Type` change.
+    `write` counts the writes of one unit to one offset, in capture order."""
     out: dict = {}
+    writes: Counter = Counter()
     with path.open() as f:
         for row in csv.DictReader(f):
             if row["slot"] != "Fx2":
                 continue
-            out.setdefault((int(row["type"]), int(row["ctx"])), {})[row["kinds"]] = int(
-                row["word"], 16
-            )
+            at, kind = (int(row["type"]), int(row["ctx"])), row["kinds"]
+            out.setdefault((*at, writes[(*at, kind)]), {})[kind] = int(row["word"], 16)
+            writes[(*at, kind)] += 1
     return out
 
 
@@ -103,11 +105,11 @@ def law_words(path: Path = DATA / "fx-param-fits.csv") -> dict:
 
 def compare(words: dict) -> dict:
     """`{key: class}` over the keys that both the synth and the piano unit hold. A key starts with
-    the type and ends with the offset (type words) or holds it third (laws)."""
+    the type and holds the offset second (type words) or third (laws, after the parameter id)."""
     out = {}
     for key, kinds in words.items():
         if "synth" in kinds and "piano" in kinds:
-            offset = key[1] if len(key) == 2 else key[2]
+            offset = key[2] if isinstance(key[1], str) else key[1]
             out[key] = classify(key[0], offset, kinds["synth"], kinds["piano"])
     return out
 

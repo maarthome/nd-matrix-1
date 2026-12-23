@@ -6,14 +6,14 @@
 
 ## 1. Result
 
-| Class | Type-change words | Amt / Rate samples | Meaning |
+| Class | Type-change writes | Amt / Rate samples | Meaning |
 |---|---:|---:|---|
-| Same word | 63 | 431 | rate independent, or a per call quantity (all units make one call a DSP pass) |
-| Exactly twice | 15 | 196 | a delay or swing in frames: the same duration at `2F` |
+| Same word | 72 | 431 | rate independent, or a per call quantity (all units make one call a DSP pass) |
+| Exactly twice | 19 | 196 | a delay or swing in frames: the same duration at `2F` |
 | Filter coefficient | 20 | 0 | the same corner frequency at the unit's own rate |
 | Other | 0 | 0 | none |
 
-The doubled words are within 1e-6 of twice the piano word (the ARM rounds each unit on its own).
+A unit can write one offset more than once at a type change; every write is compared, in capture order. The doubled words are within 1e-6 of twice the piano word (the ARM rounds each unit on its own).
 
 - CHOR: the delay targets and swings. FLANG: the swing and centre. CHOR variation: the two delays.
 - ENS: `c[2..4]` from amount 15 (equal at 1 and 2).
@@ -35,7 +35,7 @@ CHOR variation (`c[7..20]`), VIBE (`c[-21..-8]`) and SPIN variation (`c[15..18]`
 - **One static image word is not converted** (word equality found by [#1305](https://github.com/ymatrix1/nd-matrix-1/pull/1305), not reproduced here): the `VIBE` tap (-600) is the same on the synth and piano units. The routine uses it as a raw ring offset (`fx/fw_vibe.rs`), so it lasts half as long on a synth layer.
 - The `ENS` words `c[6]`, `c[7]`, `c[10]` (-167) are also the same on both units, but they multiply the depth (`tap = c[6] depth - 2 +- lfo depth`, `fx/fw_ens.rs`). The synth unit's doubled `c[2..4]` doubles the tap in frames, so the duration is kept (test `the_ens_taps_scale_with_the_depth_words`).
 - The filter words are **not** rescaled by the port: it runs the 43,402 Hz coefficients at the host rate, so at 48 kHz the corners sit 1.106 times high (332, 1,437 and 1,327 Hz). This holds for every layer without the opt-in `--fx-mod2-fw-rate` ([fx-mod2-fw-rate](fx-mod2-fw-rate.md)).
-- Organ words equal the piano words, except ENS `c[2..4]` at amounts 1 and 2 and the CHOR delay targets at amounts 0 and 1 (where the effect is dry).
+- Organ words equal the piano words, except ENS `c[2..4]` at amounts 1 and 2 and the CHOR delay targets at amounts 0 and 1 (where the effect is dry). The organ unit also skips the zero the others write before the two CHOR delays at a type change.
 
 ## Limits
 
