@@ -265,6 +265,7 @@ impl PianoLayer {
     }
 
     /// The installed filter table.
+    #[cfg(test)]
     pub(crate) fn timbre_filter_table(&self) -> Option<Arc<TimbreFilterTable>> {
         self.timbre_filter.table.clone()
     }

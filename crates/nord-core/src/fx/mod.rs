@@ -91,6 +91,7 @@ mod fw_mod2_law_stage;
 mod fw_mod2_rate;
 mod fw_mod2_run;
 mod fw_mod2_tables;
+mod fw_mod2_unit;
 mod fw_params;
 mod fw_pe;
 mod fw_pe40;
@@ -300,7 +301,7 @@ pub use fw_delay::{ctx as fw_delay_ctx, DelayIo, FwDelay};
 pub use fw_ext40::{Fp, E40};
 pub use fw_leslie::{FwLeslie, FwLeslieE40};
 pub use fw_leslie_ring::RingAdvance;
-pub use fw_live::{live_install, live_install_eq, LiveInstall};
+pub use fw_live::{live_install, live_install_eq, live_install_synth_mod2, LiveInstall};
 pub use fw_map::AllpassType;
 pub use fw_params::{
     compressor_for_amount, compressor_for_amount_row, set_allpass, set_amp_drive,
@@ -487,6 +488,8 @@ pub struct LayerFxChain {
     /// Which of the three boxes above processes frames. The others stay allocated (parked) so a
     /// type change re-initialises a box in place (TD-18: no allocation or free in `process_frame`).
     fw_mod2_live: modulation::Mod2Live,
+    /// The rate converter of the synth unit's Mod 2 stages (`firmware_fx.mod2_unit_words`).
+    fw_mod2_rate: Option<Box<canon_rate::CanonRate>>,
     /// Converter of `FirmwareFx::mod2_fw_rate`, and the rate the live Mod 2 stage was built for.
     fw_mod2_rm: Option<Box<RateMatch>>,
     fw_mod2_fs: f32,
@@ -692,6 +695,7 @@ impl LayerFxChain {
             fw_vibe: None,
             fw_law: None,
             fw_mod2_live: modulation::Mod2Live::None,
+            fw_mod2_rate: None,
             fw_mod2_rm: rate_match.clone().map(Box::new),
             fw_mod2_fs: fs,
             fw_comp: None,
