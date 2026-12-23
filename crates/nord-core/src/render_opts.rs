@@ -609,8 +609,8 @@ pub struct FirmwareOptions {
     /// `--synth-knob-words`: `SynthLayer::knob_words` (cutoff through the firmware word, D490).
     pub synth_knob_words: bool,
     /// `SynthLayer::fw_pure_waves`: PURE sine, triangle, pulses and SYNC pulses play the firmware
-    /// stages (VERIFIED, D1304). Opt-in `--synth-pure-waves`: the default
-    /// flip waits for the D22 clip numbers. `--legacy-synth-pure-waves` turns it off.
+    /// stages (VERIFIED, D1304). On by default (D1319); `--legacy-synth-pure-waves` and
+    /// `--legacy-all` turn it off.
     pub synth_pure_waves: bool,
     /// `--synth-fm-unison`: `SynthLayer::fm_unison` (FM sounds play Unison).
     pub synth_fm_unison: bool,
@@ -842,7 +842,7 @@ impl Default for FirmwareOptions {
             synth_super_lp24_milli: None,
             synth_fw_resonance: true,
             synth_res_smooth: true,
-            synth_pure_waves: false,
+            synth_pure_waves: true,
             synth_stage3: false,
             synth_knob_words: false,
             synth_fm_unison: false,
@@ -1048,7 +1048,7 @@ impl FirmwareOptions {
             synth_super_lp24_milli: None,
             synth_fw_resonance: true,
             synth_res_smooth: true,
-            synth_pure_waves: false,
+            synth_pure_waves: true,
             synth_stage3: false,
             synth_knob_words: false,
             synth_fm_unison: false,
@@ -1402,6 +1402,11 @@ impl FirmwareOptions {
         o.synth_mono_return_law |= has("--synth-mono-return-law");
         o.synth_vibrato_law |= has("--synth-vibrato-law");
         o.synth_stage_unison |= has("--synth-stage-unison");
+        if o.synth_stage_unison {
+            // a named but unusable OS update file is an error, as for the WAVE tables; an unset
+            // variable is not (the voices keep the ASSUMED start phases)
+            crate::synth::load_start_phases(wave_tables_env)?;
+        }
         o.synth_fw_shape |= has("--synth-fw-shape");
         o.synth_unison_weights |= has("--synth-unison-weights");
         o.synth_fw_env_law |= has("--synth-fw-env-law");
@@ -1579,7 +1584,7 @@ impl FirmwareOptions {
         o.fx.mod2_unit_words |= has("--fx-mod2-unit-words");
         o.fx.delay_fb_chorus |= has("--fx-delay-fb-chorus");
         o.fx.reverb_sharc_bounds |= has("--fx-reverb-sharc-bounds");
-        o.fx.reverb_ring_words |= has("--fx-reverb-ring-words");
+        o.apply_reverb_words_args(args);
         o.fx.mod1_rate_morph |= has("--fx-mod1-rate-morph");
         o.fx.chorus_ext40 |= has("--chorus-ext40");
         if let Some(v) = value("--amp-path") {
@@ -1661,6 +1666,8 @@ impl FirmwareOptions {
             c.firmware_fx.clean_drive = self.fx.clean_drive;
             // On in the engine default (D1152): `--legacy-delay-fb-filter` has to switch it off.
             crate::render_opts_delay::write(&self.fx, &mut c.firmware_fx);
+            // On in the engine default: `--legacy-reverb-ring-words` has to switch it off.
+            crate::render_opts_reverb::write(&self.fx, &mut c.firmware_fx);
             // The parity ports are on in the engine default (D163, D173), so the opt-outs
             // (`--legacy-fx-ports`, `--legacy-mod2`) have to switch them off.
             if self.legacy_pump {
@@ -1758,6 +1765,10 @@ impl FirmwareOptions {
             self.piano_timbre_gain,
             wave_tables_env.as_deref(),
         );
+        if self.synth_stage_unison {
+            let env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV).ok();
+            crate::synth::attach_start_phases(engine, env.as_deref());
+        }
         apply_b3_tail(engine, self.b3_tail);
         crate::render_opts_organ_click::apply_organ_key_click(engine, self.organ_key_click);
         crate::render_opts_organ_click::apply_b3_wheel_law(engine, self.b3_wheel_law);
@@ -2534,8 +2545,8 @@ impl FirmwareOptions {
         if !self.synth_res_smooth {
             parts.push("legacy-res-smooth".into());
         }
-        if self.synth_pure_waves {
-            parts.push("pure-waves".into());
+        if !self.synth_pure_waves {
+            parts.push("legacy-pure-waves".into());
         }
         if self.synth_stage3 {
             parts.push("stage3".into());
@@ -2750,7 +2761,6 @@ impl FirmwareOptions {
             (self.fx.mod2_unit_words, "fx-mod2-unit-words"),
             (self.fx.delay_fb_chorus, "fx-delay-fb-chorus"),
             (self.fx.reverb_sharc_bounds, "fx-reverb-sharc-bounds"),
-            (self.fx.reverb_ring_words, "fx-reverb-ring-words"),
             (self.fx.mod1_rate_morph, "fx-mod1-rate-morph"),
         ] {
             if on {
@@ -2758,6 +2768,7 @@ impl FirmwareOptions {
             }
         }
         crate::render_opts_delay::summarize(&self.fx, &mut parts);
+        crate::render_opts_reverb::summarize(&self.fx, &mut parts);
         if self.fx.chorus_ext40 {
             parts.push("chorus-ext40".into());
         }

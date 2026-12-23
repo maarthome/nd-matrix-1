@@ -91,6 +91,7 @@ def test_the_summary_counts_each_side_with_and_without_unison():
         side = {
             "unknown": unknown,
             "unmatched": unknown,
+            "extra": 3 * unknown,
             "voices": [{"voice": 0, "cents": cents, "zone": zone}],
         }
         return {"unison": unison, "default": side, "fw": side}
@@ -100,7 +101,8 @@ def test_the_summary_counts_each_side_with_and_without_unison():
     assert "fw      plain  voices 2 within_0.02c 1 same_zone 1 over_1c 1" in got
     assert "fw      unison voices 1 within_0.02c 1 same_zone 1 over_1c 0" in got
     assert "words of no zone: plain 0, unison 2" in got
-    assert got.endswith("LLE voices with no native voice: default 2, fw 2")
+    assert "LLE voices with no native voice: default 2, fw 2" in got
+    assert got.endswith("native voices with no LLE voice: default 6, fw 6")
     assert spc.summarize([{"error": "x"}]).startswith("errors 1 of 1 rows")
 
 
@@ -108,3 +110,20 @@ def test_an_lle_voice_with_no_native_voice_is_counted():
     got = spc.compare([], [voice(7, 60, 1.0)], ZONES)
     assert (got["unmatched"], got["unknown"], got["voices"]) == (1, 0, [])
     assert spc.compare([{"voices": [voice(7, 60, 1.0)]}], [], ZONES)["unmatched"] == 0
+
+
+def test_one_native_voice_never_answers_for_two_lle_voices():
+    lost = spc.compare(
+        [{"voices": [voice(7, 60, 1.0)]}], [voice(7, 60, 1.0), voice(7, 60, 1.0, 1)], ZONES
+    )
+    assert (len(lost["voices"]), lost["unmatched"]) == (1, 1)
+    native = [{"voices": [voice(7, 60, 1.0), voice(7, 60, 2.0)]}]
+    both = spc.compare(native, [voice(7, 60, 1.0), voice(7, 60, 1.0, 1)], ZONES)
+    assert [v["cents"] for v in both["voices"]] == [0.0, 1200.0]
+
+
+def test_a_native_voice_with_no_lle_voice_is_counted():
+    native = [{"voices": [voice(7, 60, 1.0)]}, {"voices": [voice(8, 72, 1.0)]}]
+    assert spc.compare(native, [voice(7, 60, 1.0)], ZONES)["extra"] == 1
+    assert spc.compare(native, [], ZONES)["extra"] == 2
+    assert spc.compare(native, [voice(99, 60, 1.0)], ZONES)["extra"] == 2

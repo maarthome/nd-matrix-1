@@ -14,14 +14,16 @@ const SETTLE_FRAMES: usize = 48_000;
 
 /// The changes to the default `FirmwareFx` this harness can apply: the off-by-default switches of
 /// `docs/research/fx-same-input.md` s4 by field name, and `no_clean_drive` (the `tanh` drive of
-/// before D1208) and `no_delay_fb_filter` (before D1152) to take a default away.
-pub const FX_SWITCHES: [&str; 21] = [
+/// before D1208), `no_delay_fb_filter` (before D1152) and `no_reverb_ring_words` (the captured
+/// reverb words) to take a default away.
+pub const FX_SWITCHES: [&str; 22] = [
     "mod1_unit_calls",
     "compressor_first",
     "pump_clock_law",
     "compressor_response",
     "chorus_ext40",
     "no_delay_fb_filter",
+    "no_reverb_ring_words",
     "delay_line",
     "delay_ping_pong",
     "delay_swing",
@@ -49,6 +51,10 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
             "pump_clock_law" => &mut fx.pump_clock_law,
             "compressor_response" => &mut fx.compressor_response,
             "chorus_ext40" => &mut fx.chorus_ext40,
+            "no_reverb_ring_words" => {
+                fx.reverb_ring_words = false;
+                continue;
+            }
             "no_delay_fb_filter" => {
                 fx.delay_fb_filter = false;
                 continue;
@@ -138,8 +144,11 @@ mod tests {
         (sum / tail.len() as f64).sqrt()
     }
 
+    /// A new engine without its default reverb, whose long tail would still be building up.
     fn engine() -> Stage4Engine {
-        Stage4Engine::new(48_000.0)
+        let mut e = Stage4Engine::new(48_000.0);
+        e.fx_chains[4].reverb_mix = 0.0;
+        e
     }
 
     #[test]

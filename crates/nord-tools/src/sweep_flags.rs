@@ -1,5 +1,5 @@
 //! Flags and controller messages of `program_sweep` (D166): `--legacy-arp`, `--legacy-morph`,
-//! `--arp-fw-gate`, `--legacy-fx-rate` (D180), `--legacy-lp24` (D325), `--legacy-clean-drive` (D1208), `--legacy-synth-resonance` (D223), `--no-synth-ladder-law` (D276), `--legacy-synth-ladder-rate` / `--legacy-synth-osc-pre-filter` (D363), `--legacy-mod-fx-laws` (D380), `--pump-clock-law` / `--chorus-ext40` (D365), `--fx-compressor-response` (D362), `--fx-compressor-limiter`, `--fx-delay-ping-pong` (D486), `--legacy-delay-fb-filter` (D1152), `--legacy-synth-fw-env-law-ladder`, `--fx-mod1-rate-morph`, and the Mod Wheel / Control Pedal / aftertouch values sent before the notes.
+//! `--arp-fw-gate`, `--legacy-fx-rate` (D180), `--legacy-lp24` (D325), `--legacy-clean-drive` (D1208), `--legacy-synth-resonance` (D223), `--no-synth-ladder-law` (D276), `--legacy-synth-ladder-rate` / `--legacy-synth-osc-pre-filter` (D363), `--legacy-mod-fx-laws` (D380), `--pump-clock-law` / `--chorus-ext40` (D365), `--fx-compressor-response` (D362), `--fx-compressor-limiter`, `--fx-delay-ping-pong` (D486), `--legacy-delay-fb-filter` (D1152), `--legacy-reverb-ring-words`, `--legacy-synth-fw-env-law-ladder`, `--fx-mod1-rate-morph`, and the Mod Wheel / Control Pedal / aftertouch values sent before the notes.
 
 use nord_core::midi::MidiEvent;
 use nord_core::render::TimedEvent;
@@ -192,6 +192,7 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     // D1152: the delay feedback filter is the default in both modes; the opt-out turns it off in
     // both. The ping-pong matrix stays opt-in (D486), on in both modes.
     o.apply_delay_args(args);
+    o.apply_reverb_words_args(args);
     o.fx.delay_ping_pong |= has("--fx-delay-ping-pong");
     o.fx.mod1_rate_morph |= has("--fx-mod1-rate-morph");
     o.fx.chorus_ext40 |= has("--chorus-ext40");
@@ -220,6 +221,18 @@ mod tests {
         assert!(!o.arp_firmware && o.firmware_morph);
         apply_legacy_flags(&mut o, &args(&["--legacy-morph"]));
         assert!(!o.firmware_morph);
+    }
+
+    #[test]
+    fn pure_waves_are_the_default_in_both_modes_and_the_legacy_flag_turns_them_off() {
+        for mut o in [FirmwareOptions::default(), FirmwareOptions::firmware_all()] {
+            apply_legacy_flags(&mut o, &args(&[]));
+            assert!(o.synth_pure_waves);
+            apply_legacy_flags(&mut o, &args(&["--legacy-synth-pure-waves"]));
+            assert!(!o.synth_pure_waves);
+            apply_legacy_flags(&mut o, &args(&["--synth-pure-waves"]));
+            assert!(o.synth_pure_waves);
+        }
     }
 
     #[test]

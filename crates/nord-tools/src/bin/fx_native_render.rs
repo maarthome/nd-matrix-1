@@ -3,7 +3,8 @@
 //!
 //! Usage: `cargo run --release -p nord-tools --bin fx_native_render -- <backup.ns4b>
 //! <entry substring> <out.wav> [--dry] [--note N] [--velocity V] [--on S] [--off S] [--length S]
-//! [--reverb-sharc-bounds] [--reverb-ring-words]` (`FirmwareFx::reverb_sharc_bounds`)
+//! [--reverb-sharc-bounds] [--legacy-reverb-ring-words]` (`FirmwareFx::reverb_sharc_bounds`;
+//! `--legacy-reverb-ring-words` renders the captured reverb words instead of the default ones)
 
 use nord_core::cbin::{CbinFile, Ns4BackupArchive};
 use nord_core::midi::MidiEvent;
@@ -19,11 +20,13 @@ use std::fs::File;
 /// `lle-program-reverb.md`), here only so both WAVs share a time axis.
 const RATE: f32 = 43_402.34;
 
-/// The engine options: the default, plus the opt-ins named on the command line.
+/// The engine options: the default, changed by the switches named on the command line.
 fn options(args: &[String]) -> FirmwareOptions {
     let mut o = FirmwareOptions::default();
     o.fx.reverb_sharc_bounds = args.iter().any(|a| a == "--reverb-sharc-bounds");
-    o.fx.reverb_ring_words = args.iter().any(|a| a == "--reverb-ring-words");
+    if args.iter().any(|a| a == "--legacy-reverb-ring-words") {
+        o.fx.reverb_ring_words = false;
+    }
     o
 }
 
@@ -91,6 +94,13 @@ fn main() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_reverb_words_follow_the_default_unless_opted_out() {
+        assert!(options(&[]).fx.reverb_ring_words);
+        let old = options(&["--legacy-reverb-ring-words".into()]);
+        assert!(!old.fx.reverb_ring_words);
+    }
 
     #[test]
     fn the_reverb_bounds_are_opt_in() {

@@ -36,16 +36,6 @@
    "ref": "docs/decisions/D1243"
   },
   {
-   "key": "fx.reverb.ring_words",
-   "area": "fx",
-   "status": "assumed",
-   "programs": 325,
-   "uses": 709,
-   "label": "Booth to Cathedral: captured, saturated pointer words",
-   "optin": "reverb_ring_words",
-   "ref": "docs/research/fx-rvbmulti-bounds.md"
-  },
-  {
    "key": "synth.envelope.rates",
    "area": "synth",
    "status": "assumed",

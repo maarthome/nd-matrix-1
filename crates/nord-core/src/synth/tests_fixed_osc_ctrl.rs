@@ -129,8 +129,10 @@ fn a_loaded_pulse_33_stays_fixed_under_a_wheel_morph() {
         ..Default::default()
     };
     // Program load then the wheel pushed up, as `engine::preset_load` and `engine::mix` do.
-    let load = |fixed, wheel| {
+    let load = |fixed, wheel, fw_waves| {
         let mut s = SynthLayer::new(48_000.0);
+        // off: the engine's own pulse, whose width follows Osc Ctrl unless fixed
+        s.fw_pure_waves = fw_waves;
         let mut cutoff = crate::morph::MorphParameter::new(0.0);
         let mut morph = crate::synth_morph::SynthMorphSet::from_decoded(&dec);
         crate::synth_params::apply_decoded_layer(&mut s, &mut cutoff, &dec);
@@ -146,9 +148,11 @@ fn a_loaded_pulse_33_stays_fixed_under_a_wheel_morph() {
         (width, out)
     };
     assert!(
-        load(true, 1.0).0 < load(true, 0.0).0,
+        load(true, 1.0, false).0 < load(true, 0.0, false).0,
         "the morph moves the width"
     );
-    assert_eq!(load(true, 1.0).1, load(true, 0.0).1);
-    assert_ne!(load(false, 1.0).1, load(false, 0.0).1);
+    assert_eq!(load(true, 1.0, false).1, load(true, 0.0, false).1);
+    assert_ne!(load(false, 1.0, false).1, load(false, 0.0, false).1);
+    // the firmware pulse (default, D1319) never reads Osc Ctrl
+    assert_eq!(load(false, 1.0, true).1, load(false, 0.0, true).1);
 }

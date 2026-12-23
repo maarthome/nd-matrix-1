@@ -11,7 +11,7 @@ Tags follow `.agents/rules/provenance-in-code.md`. Decisions D209, D1259b, D1259
 | Item | Result | Tag |
 |---|---|---|
 | LP+HP (synth `kFltType` 3) | Already ported: stage `0x1257B2`, opt-in `--synth-stage3`, 1840 of 1840 oracle words (D177, [synth-filter-t3](synth-filter-t3.md)). Row 22 was stale. | VERIFIED |
-| `kEq` consumer | A per-note gain (modes `0x10..=0x1A`) and, since s7, a filter on the sample DSP. The handler `0xC011EC2C` maps the edit value to a **timbre mode** stored at `[[core + 0x390] + 0x5C]`, then triggers a sample reload. The voice-frame builder `0xC00AA520` reads the mode of a **new** voice at `[[core + 0x390] + 0x58]`. | VERIFIED (disassembly, ARM run) |
+| `kEq` consumer | A per-note gain (modes `0x10..=0x1A`) and, since s7, a filter request to the sample DSP (its use of the words is ASSUMED, s7.2). The handler `0xC011EC2C` maps the edit value to a **timbre mode** stored at `[[core + 0x390] + 0x5C]`, then triggers a sample reload. The voice-frame builder `0xC00AA520` reads the mode of a **new** voice at `[[core + 0x390] + 0x58]`. | VERIFIED (disassembly, ARM run) |
 | Modes `0x10..=0x1A` | A per-note gain, velocity and key dependent, 0.1003 dB steps, delivered as the float word `amp / 2^23` to the SMP voice record (DM word `0x9252D`, first voice). It only attenuates. | VERIFIED 108 of 108 (99 timbre cases + 9 unity) |
 | Law | s3. Tables `S`, `T1`, `T2` in ROM (11 modes x 128 words), level table `G`. | VERIFIED |
 | Family map (edit value to mode) | s4. | VERIFIED for the generic path; EMPIRICAL for classes 2 and 3 (field not decoded) |
@@ -112,7 +112,7 @@ The mode of an Electric timbre follows `mode_for_class` (five-mode family, EMPIR
 
 ### 7.3 The generic and Electric modes are filtered too
 
-Section 1 read these modes as a gain only. That was incomplete: the request routine sends the row of every mode, and the rows of `0x10..=0x18` and `0x1A` are not unity. The firmware therefore applies both the per-note gain and the filter.
+Section 1 read these modes as a gain only. That was incomplete: the request routine sends the row of every mode, and the rows of `0x10..=0x18` and `0x1A` are not unity. The firmware therefore sets the per-note gain and sends the filter words; that the DSP runs them as a filter is ASSUMED (s7.2).
 
 ### 7.4 Port
 
@@ -124,7 +124,7 @@ Open: which panel rocker combination is which `kEq` value; section 0; the Electr
 
 ## Implications
 
-- The hardware piano timbre is a filter on the layer mix (s7) plus, for the generic and Electric modes, a velocity-dependent level tilt on the sample voice. The engine EQ contour (`piano.rs`) is a different model; both stay selectable.
+- The hardware piano timbre is, under the s7.2 assumptions (not checked against audio), a filter on the layer mix (s7) plus, for the generic and Electric modes, a velocity-dependent level tilt on the sample voice. The engine EQ contour (`piano.rs`) is a different model; both stay selectable.
 - Row 22: To Rotary is closed (D195), the morph slots are D159 / D166 / D204, the Clav rocker filter and the filters of the generic and Electric modes are ported opt-in (s7).
 - With an OS update file, the opt-in plays both the gain and the filter of the generic and Electric modes (without it, the gain only); no audio comparison exists for either filter (s7.2).
 
