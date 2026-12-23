@@ -66,3 +66,15 @@ Not matched: after the decay the oracle filter envelope holds at 0.5 on Shorelin
 2. Diagnose the 12 inconclusive and 3 failed oracle runs.
 3. The D210 decay sustain 0.5, then the LP12 / LP24 gap (OQ57).
 4. Check the filter words of the `synth-rows-unison` oracle runs.
+
+## Same defect elsewhere (factory programs, layers with the filter on and a non zero envelope amount)
+
+| Filter model | Layers | Programs | Envelope sweep in the default |
+|---|---|---|---|
+| Ladder24 | 64 | 49 | 127 semitones (this change) |
+| Lp12 | 184 | 112 | still 96 |
+| Lp24 | 110 | 93 | still 96 |
+| HighPass | 11 | 9 | still 96 |
+| BandPass | 14 | 11 | still 96 |
+
+200 programs have at least one non Ladder24 layer on the 96 semitone sweep (count from `program_sweep` program decodes, VERIFIED decode). Whether each is audibly wrong is not measured: those filters carry the EMPIRICAL cutoff factors fitted on top of the short sweep (section 2). Also open: the stale envelope rate tables (D237) and the decay sustain 0.5 (D210).
