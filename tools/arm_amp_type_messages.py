@@ -92,11 +92,14 @@ def run(program: Path) -> int:  # pragma: no cover - needs the local firmware
     for unit in units:
         sent: dict[int, list] = {}
         for value in (0, TO_ROTARY):
-            during, after, error = aec.apply_value(emu, unit.address, AMP_TYPE_ID, value, window=1)
+            during, _, error = aec.apply_value(emu, unit.address, AMP_TYPE_ID, value, window=1)
             if error:
                 sys.exit(f"unit {unit.index}: {error}")
+            # `after` is still in `emu.messages`, so only `during` is added by hand
             _, error = ast.run_ticking(emu, 100 * ast.INSNS_PER_TICK, per_tick=ast.INSNS_PER_TICK)
-            sent[value] = drain(during + after)
+            if error:
+                sys.exit(f"unit {unit.index}: {error}")
+            sent[value] = drain(during)
         for value, rows in sent.items():
             chips = Counter(f"{chip}{core}" for chip, core, _, _ in rows)
             print(f"unit {unit.index} type {value}: {dict(sorted(chips.items()))}")
