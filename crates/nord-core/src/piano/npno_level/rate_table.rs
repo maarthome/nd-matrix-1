@@ -60,6 +60,26 @@ mod tests {
         }
     }
 
+    /// Always runs: the word of the picked record and of the played note reaches the voice.
+    #[test]
+    fn the_voice_carries_the_entry_of_its_record_and_note() {
+        use super::super::{test_image, RECORDS, RECORD_LEN};
+        // Note 60 on root 62 (entry 3); two layer-0 records split at velocity position 50.
+        let mut image = test_image(62, &[(0, 0, 0), (0, 0, 50)], 0);
+        for record in 0..2 {
+            for k in 0..ENTRIES {
+                let at = RECORDS + RECORD_LEN * record + TABLE + 4 * k;
+                let word = 0x007F_0000 + (record as u32) * 0x100 + k as u32;
+                image[at..at + 4].copy_from_slice(&word.to_be_bytes());
+            }
+        }
+        let m = NpnoLevel::parse(&image).unwrap();
+        for (velocity, want) in [(127, 0x007F_0003), (1, 0x007F_0103)] {
+            let voice = *m.voices(60, velocity).last().unwrap();
+            assert_eq!(voice.rate_word, want, "velocity {velocity}");
+        }
+    }
+
     /// ARM rate words as `d` of `1 - d / 2^24` at velocity 100. Returns early without the factory
     /// bank (D20).
     #[test]
