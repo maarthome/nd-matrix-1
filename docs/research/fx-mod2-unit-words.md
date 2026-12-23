@@ -30,19 +30,20 @@ CHOR variation (`c[7..20]`), VIBE (`c[-21..-8]`) and SPIN variation (`c[15..18]`
 
 ## 3. What follows
 
-- VERIFIED: every word the ARM writes to a synth unit's Mod 2 is the piano word, or the piano word converted to twice the frame rate. A synth layer needs no words of its own: the port's rescale of the piano words to the host rate gives the same times.
+- VERIFIED: every word the ARM writes to a synth unit's Mod 2 is the piano word, or the piano word converted to twice the frame rate. For what the ARM writes, the port's rescale of the piano words gives a synth layer the same times.
+- **Not true of two static image words** (found by [#1305](https://github.com/ymatrix1/nd-matrix-1/pull/1305), not reproduced here): the `VIBE` tap (-600) and the `ENS` centre delay (-167) are the same words on the synth and piano units, so they last half as long on a synth layer. A synth layer therefore does need its own handling of those two.
 - The filter words are **not** rescaled by the port: it runs the 43,402 Hz coefficients at the host rate, so at 48 kHz the corners sit 1.106 times high (332, 1,437 and 1,327 Hz). This holds for every layer.
 - Organ words equal the piano words, except ENS `c[2..4]` at amounts 1 and 2 and the CHOR delay targets at amounts 0 and 1 (where the effect is dry).
 
 ## Limits
 
-- The captures show what the ARM writes. The static words of each unit's image row are not compared here.
+- The captures show what the ARM writes. The static words of each unit's image row are not compared here; [#1305](https://github.com/ymatrix1/nd-matrix-1/pull/1305) compares them and finds the two differences of s3.
 - The type-change captures hold only words that differ from the ARM's copy at that moment.
 - No hardware recording.
 
 ## Implications
 
-- OQ21a: each unit kind playing its own words is not needed. The hardware clips stay open.
+- OQ21a: the ARM writes need no per unit words; the two static delays do ([#1305](https://github.com/ymatrix1/nd-matrix-1/pull/1305)). The hardware clips stay open.
 
 ## Follow-ups
 

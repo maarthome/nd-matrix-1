@@ -20,8 +20,9 @@
 //! samples, EMPIRICAL between them). The words the ARM writes per layer kind (`piano` values)
 //! are used for every layer. VERIFIED: what the ARM writes to a synth unit is the piano word at
 //! twice the frame rate (`tools/fx_mod2_unit_words.py`, `docs/research/fx-mod2-unit-words.md`).
-//! ASSUMED: the static words of the organ and synth image rows differ only in ways that do not
-//! matter.
+//! Two static image words are not doubled on the synth unit (`VIBE` tap, `ENS` centre delay,
+//! PR 1305), so a synth layer plays them twice as long as the firmware. ASSUMED: the other
+//! static words of the organ and synth rows do not matter.
 
 use super::fw_call::CallFrames;
 use super::fw_chorus::{ChorusKind, FwChorus, CTX_I1, CTX_N, RING_BASE, RING_N};

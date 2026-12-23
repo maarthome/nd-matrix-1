@@ -23,3 +23,5 @@ Retuning the filter words to the host rate, the static image rows, hardware clip
 
 ## Summary of Changes
 `tools/fx_mod2_unit_words.py`: every difference is a doubled delay or the same filter corner at twice the rate. OQ21a, census, spec and `fw_mod2.rs` comment updated.
+
+Correction (2026-12-23): the ARM writes need no per unit words, but the static `VIBE` tap and `ENS` centre delay words are not doubled on the synth unit (found by PR 1305), so those two do differ.
