@@ -30,6 +30,11 @@ impl SynthLayerUi {
                     2.0_f32.powf(f32::from(tables::inharmonic_semitones(self.wave_idx)) / 12.0)
                 };
                 f(SynthParam::FmRatio(ratio));
+                f(SynthParam::FmWave {
+                    bank: self.wave_type,
+                    category: self.fm_algo,
+                    wave: self.wave_idx,
+                });
                 f(SynthParam::FmSubAmount(if self.fm_algo == 0 {
                     0.0
                 } else {
@@ -199,6 +204,23 @@ mod tests {
         assert_eq!(engine_after(&ui).pure_wave, Some(PureWave::Sine));
         ui.wave_idx = 2;
         assert_eq!(engine_after(&ui).pure_wave, None);
+    }
+
+    #[test]
+    fn fm_selection_is_sent_as_bank_group_and_wave() {
+        let u = SynthLayerUi {
+            wave_type: 2,
+            fm_algo: 3,
+            wave_idx: 40,
+            ..SynthLayerUi::default()
+        };
+        let mut sent = Vec::new();
+        u.emit_osc(&mut |p| sent.push(p));
+        assert!(sent.contains(&SynthParam::FmWave {
+            bank: 2,
+            category: 3,
+            wave: 40
+        }));
     }
 
     #[test]
