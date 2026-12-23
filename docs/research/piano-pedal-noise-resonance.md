@@ -74,10 +74,10 @@ Reading (ASSUMED): the companion is the `.npdl` file and holds the recorded peda
 | Factory restore files of Stage 3, Stage 2 EX, Stage EX, Piano, Piano 2, Piano 3, Piano 4, Piano 5, Grand, Electro 4 SWHP and Electro 5, and Stage 4 RevJ v1.46 (official downloads; zip listings by range requests, Piano 2 downloaded whole) | No `.npdl` and no file named after a pedal in any of them | VERIFIED (zip listings) |
 | Category byte of every `.npno` in those files except Stage 4 RevJ | Only 1..7 and 14..16; no 10, 11 or 12 | EMPIRICAL (header bytes; byte `0x30` in the older 24-byte header, `0x44` in the 44-byte one) |
 | Its online catalog `https://nord-sound-manager.s3.eu-west-3.amazonaws.com/nord_content.xml` (dated 2026-12-16) | Neither `npdl` nor `pedal` occurs; the sound links end in `npno`, `nsmp`, `nsmp3`, `nsmp4` | EMPIRICAL (case-insensitive search) |
-| The program run with no instrument and no network (Wine) | Stops at "Connect your Nord instrument" | EMPIRICAL (one run) |
+| [Nord User Forum, topic 26511](https://www.norduserforum.com/viewtopic.php?t=26511) "Pedal Noise is Gone!" (April 2025, read from a copy the owner pasted) | A Stage 3 on OS 2.64 with Sound Manager 9.14 shows a `Piano Pedal` partition: the posted screenshot lists one bank, locations 1 to 9, 26.9 MB free when empty. A poster says the file is `.npdl` (hedged). A Stage 2 owner got the file from Nord support; another owner loaded it into a Stage 3 with Sound Manager and pedal noise came back. A third says all pianos use the same pedal sounds, two of them | EMPIRICAL (user reports, one screenshot) |
 | v1.66 OS firmware containers | All six segments unpack; no pedal file seen | EMPIRICAL |
 
 So no public download was found. Routes left, both needing a person:
 
 1. **From an instrument.** Connect it to Nord Sound Manager, open the `Piano Pedal` partition, note each file's name, size and version, and use Sound Down to save the `.npdl`. That the program allows downloading from this partition is ASSUMED. Keep the file in `.reference/`; never commit it.
-2. **Ask Nord support** for the pedal noise file of an owned model. A forum search result says one owner got it that way (EMPIRICAL, the page itself refused the fetch).
+2. **Ask Nord support** for the pedal noise file of an owned model. One owner got it that way (forum topic 26511, EMPIRICAL). The file is the vendor's: keep it in `.reference/`, never commit it.
