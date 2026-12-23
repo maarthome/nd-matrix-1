@@ -4,7 +4,7 @@ title: Follow OS updates automatically
 status: in-progress
 type: task
 created_at: 2026-11-27T12:00:00Z
-updated_at: 2026-11-27T12:00:00Z
+updated_at: 2026-12-23T16:00:00Z
 parent: ns4-lle1
 ---
 
@@ -16,7 +16,7 @@ A new Nord OS update works with no code change: the app and tools read the user'
 
 ## Acceptance Criteria
 - [x] `Layout` addresses of `nord-arm` found at run time (masked-window anchors, `tools/fw_addr_map.py` masks ported to Rust), `V166` / `V168` kept as tests of the finder (D267)
-- [ ] Bass `A` line offsets found by content (the delta names the words, the finder locates them) instead of `dm_text::OS_V168`
+- [x] Bass `A` line offsets found by content (the delta names the words, the finder locates them) instead of `dm_text::OS_V168`
 - [ ] A check that runs the finder against every update in `.reference/` (v1.44 to the newest) and reports boot / WAVE / font / Bass status per version
 - [ ] Release-time note: a new update triggers `tools/fw_addr_map.py` and the check above
 

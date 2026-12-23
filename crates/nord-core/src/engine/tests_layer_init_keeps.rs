@@ -19,6 +19,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         rotary_drive: RotaryDrive::Unity,
         rotary_cabinet: true,
         organ_octave_limit: true,
+        piano_octave_limit: true,
         piano_bus_scale: true,
         piano_chain_scale: true,
         piano_smp_ring: true,
