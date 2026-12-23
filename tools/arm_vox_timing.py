@@ -8,7 +8,9 @@ Runs real firmware key events (UART2 MIDI) on the `arm_zone_capture` rig with th
 * `profile` guest instructions from the parser pickup to each message group, with a new timer
             interrupt injected every `--budget` instructions even while the handler is busy
             (chords and layers);
-* `idle`    instruction cost of the timer handler with no key event (dual Vox).
+* `idle`    instruction cost of the timer handler with no key event (dual Vox);
+* `lists`   the periodic lists the software timer function serves, who serves each and how often,
+            and the tick gaps of the Vox weight drain.
 
     uv run --with unicorn --with capstone python tools/arm_vox_timing.py sweep \\
         target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin \\
@@ -30,6 +32,8 @@ NOTES = (60, 64, 67, 72, 48, 52, 55, 76, 79, 84)
 # entry points (OS v1.66)
 PARSER_HOOK, VOX_KEY = 0x800015A8, 0xC0225D78
 NOTE_POSTS = (0xC0085630, 0xC00855B8)
+LIST_SERVICE, DRAIN = 0x8000030C, 0xC022430C
+ISR_RETURN = 0x80000A38  # the timer handler's call of `LIST_SERVICE`; other callers: main loop
 
 
 def group_gaps(rows: list[list[tuple[int, int]]]) -> dict[str, dict[int, int]]:
@@ -48,6 +52,55 @@ def group_gaps(rows: list[list[tuple[int, int]]]) -> dict[str, dict[int, int]]:
         second[ticks[1] - ticks[0]] += 1
         third[ticks[3] - ticks[1]] += 1
     return {"t1": dict(first), "t2_minus_t1": dict(second), "t3_minus_t2": dict(third)}
+
+
+def common_gap(ticks: list[int]) -> int:
+    """The most frequent non zero distance between successive call ticks (0 with fewer than two)."""
+    gaps = Counter(b - a for a, b in zip(ticks, ticks[1:], strict=False) if b != a)
+    return gaps.most_common(1)[0][0] if gaps else 0
+
+
+def list_entries(read32, obj: int) -> list[dict[str, object]]:
+    """The entries of the periodic list object `obj` (count at `obj`, entries from `obj + 8`)."""
+    import arm_tick_probe as tp
+
+    words = [
+        [read32(obj + 8 + tp.ENTRY_STRIDE * i + 4 * k) for k in range(10)]
+        for i in range(read32(obj))
+    ]
+    return [
+        {"id": r["id"], "fn": f"{r['fn']:#x}", "period_ticks": r["period_ticks"], "mode": r["mode"]}
+        for r in tp.periodic_rows(words, 24_000.0)
+    ]
+
+
+def lists_report(setup, budget: int, ticks: int) -> dict[str, object]:  # pragma: no cover
+    """Run `ticks` timer interrupts and report every periodic list served and the drain gaps."""
+    from unicorn import UC_HOOK_CODE
+
+    run, emu = Run(setup, budget, count=False), setup.emu
+    calls: dict[tuple[int, str], list[int]] = {}
+    drain: list[int] = []
+
+    def service(_uc, _a, _sz, _u) -> None:  # noqa: ANN001
+        caller = "timer interrupt" if emu.reg(14) == ISR_RETURN else "main loop"
+        calls.setdefault((emu.reg(0), caller), []).append(run.tick)
+
+    emu.uc.hook_add(UC_HOOK_CODE, service, begin=LIST_SERVICE, end=LIST_SERVICE)
+    emu.uc.hook_add(UC_HOOK_CODE, lambda *_: drain.append(run.tick), begin=DRAIN, end=DRAIN)
+    for _ in range(ticks):
+        run.step()
+    return {
+        "lists": [
+            {
+                "served_by": caller,
+                "every_ticks": common_gap(at),
+                "entries": list_entries(emu.read32, obj),
+            }
+            for (obj, caller), at in calls.items()
+        ],
+        "drain_every_ticks": common_gap(drain),
+    }
 
 
 def microseconds(insns: int, cpi: float, mhz: float = 456.0) -> float:
@@ -155,7 +208,7 @@ class Run:  # pragma: no cover - needs unicorn and the firmware
 
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs firmware
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    ap.add_argument("command", choices=["sweep", "profile", "idle"])
+    ap.add_argument("command", choices=["sweep", "profile", "idle", "lists"])
     ap.add_argument("image", type=Path)
     ap.add_argument("sram", type=Path)
     ap.add_argument("--cache", type=Path)
@@ -187,6 +240,8 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs firm
             on.append(run.key(notes, False, ns.ticks or 75)[0])
             off.append(run.key(notes, True, ns.ticks or 75)[0])
         print(json.dumps({"on": group_gaps(on), "off": group_gaps(off)}, sort_keys=True))
+    elif ns.command == "lists":
+        print(json.dumps(lists_report(setup, ns.budget, ns.ticks or 600)))
     elif ns.command == "profile":
         run = Run(setup, ns.budget, count=True)
         for label, off_event in (("on", False), ("off", True)):

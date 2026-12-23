@@ -11,7 +11,7 @@ Tags follow `.agents/rules/provenance-in-code.md`: **VERIFIED** = reproduced by 
 | Question | Result | Tag |
 |---|---|---|
 | Main tick | **24 kHz**, not 1 kHz. Timer0 (`0x01C20000`) in dual 32-bit unchained mode; `PRD34 = 0x3E8 = 1000` (written at `0xC0050298`), `PRD12 = 0xFA = 250` (`0xC0069518`); both halves run continuously. `24,000,000 / 1000` = **24 kHz** on TIM34 (system interrupt 22, handler `0x800007D8`: `tick64 += 1`, context switch, ring drain) and `24,000,000 / 250` = 96 kHz on TIM12 (no interrupt attached; its counter is read 3 times in the whole boot). The set-up routine `0xC005019C(dev, half, hz)` is called with `hz = 0x5DC0 = 24000` | VERIFIED (run: `arm_tick_probe.py timers`, 24 MHz input clock = the firmware constant `0x016E3600`; the board clock itself ASSUMED, section 5) |
-| Is anything 1 kHz? | **No periodic task of the host firmware runs at 1 kHz.** The scheduler has 17 periodic entries at 1, 4, 8, 10, 100 and 200 Hz (section 3) and the arpeggiator clock at 1,500 Hz. The "1 ms" of `arm_steady.py`, `gain_dezip.rs`, `vox_timeline.rs` was the harness label of 200,000 instructions, not a hardware period | VERIFIED (table below) |
+| Is anything 1 kHz? | **No task of the main loop scheduler runs at 1 kHz** (17 periodic entries at 1, 4, 8, 10, 100 and 200 Hz, section 3; arpeggiator clock 1,500 Hz). A second list served by the timer interrupt has four entries of nominal period 24 ticks (1 kHz); one of them, the Vox weight drain, runs every 30 ticks (800 Hz), section 3.1 (corrected 2026-12-23). The "1 ms" of `arm_steady.py`, `gain_dezip.rs`, `vox_timeline.rs` was the harness label of 200,000 instructions, not a hardware period | VERIFIED (table below) |
 | Key-down delays (Vox slots 3 / 17 / 47 "ticks") | **timer driven**: with the interrupt injected every 200,000 / 100,000 / 50,000 / 25,000 instructions the Vox key-down message groups arrive at timer interrupt 3, 17 and 47 every time. A timer interrupt is **41.67 us**, so the delays are **0.125, 0.71 and 1.96 ms**, not 3 / 17 / 47 ms (one arrival phase of a parser poll and a free-running drain, not lower bounds: [arm-vox-key-timing](arm-vox-key-timing.md)) | VERIFIED (run: `arm_tick_probe.py keydelay`) for the tick counts, ASSUMED for real time |
 | Rates in the harness | Effective rates are lower than the nominal periods: the scheduler looks at one list entry per 6 kHz wheel call, so a 5 ms entry runs at 166 Hz (6.0 ms) and the 10 ms Leslie rotor update at 84 Hz (11.9 ms) | EMPIRICAL (harness, main loop always keeps up) |
 | ARM to DSP words of periodic tasks | In steady state with an idle program only the **Leslie rotor update `0xC02090F4`** writes: 3 words per call (PNO core 1 DM `0xB2F25`, `0xB2F26`, `0xB2FA1`, the "3 words every 28 M instructions" of [arm-organ-messages](arm-organ-messages.md) s10). None of the other 16 entries or the arpeggiator clock writes | VERIFIED (run, 12,000 ticks) |
@@ -54,6 +54,19 @@ What the tasks are named for is **not** known beyond the Leslie update (`0xC0209
 
 **There is no ARM-side LFO or envelope update.** No periodic entry writes strip, LFO or envelope words in this state, and the SY capture of D124 sends its per-voice words once per note (17 words), not periodically within 40 ticks (1.7 ms of timer time, a short window). The synth envelope pass and the LFO run on the SY / ORG frames (43,402.34 Hz, [dsp-frame-rate](dsp-frame-rate.md)); the ARM tick does not enter them.
 
+### 3.1 Second list, served by the timer interrupt (added 2026-12-23)
+
+The function that serves the list above (`0x8000030C`) also serves a second list object from the timer interrupt, one entry every **2 ticks** (12,000 calls per s). It is not in the tick wheel, so `arm_tick_probe.py` did not list it. VERIFIED (run, `arm_vox_timing.py lists`, Vox organ set up):
+
+| id | Function | Nominal period | Note |
+|---|---|---|---|
+| 17 | `0xC00D23A8` | 24 ticks (1 kHz) | unidentified |
+| 21, 22 | `0xC0225FC4` | 24 ticks (1 kHz) | unidentified |
+| 24 | `0xC00BE348` | 240 ticks (100 Hz) | unidentified |
+| 25 | `0xC022430C` | 24 ticks (1 kHz) | Vox weight drain; runs every **30 ticks** (five entries, 10 ticks a round, `due = now + period`) |
+
+What the other four do, and whether they write DSP words outside the idle state, was not examined. In the same run the main loop list held 18 entries, one more than in section 3 (id 20, 96 ticks, `0xC00BAEF8`; the states differ).
+
 ## 4. PUMP: the 2.11 Hz and 6.1 Hz figures
 
 `pump_free_run_hz(v)` in `tools/arm_tick_probe.py` evaluates the verified law (`c[-32]` phase increment per call at the 11 sample values `v`, [fx-mod-types](fx-mod-types.md) s7, `fx/fw_mod1_data.rs` `RATE_10`) and the routine's cycle: the phase runs from `0x80000000` to the cap `c[-22]` = `0x7FFFFFFF` (type 10) at `inc` per call, one call per two frames (the piano unit, [fx-mod-types](fx-mod-types.md) s7):
@@ -71,7 +84,7 @@ The `--firmware-fx` render of A:25 measured **6.11 Hz** ([synth-super-lp24-clips
 
 | Engine constant | File | Value | Real | Divergence | What depends on it |
 |---|---|---|---|---|---|
-| `CONTROL_TICK_HZ` (ARM writes gain targets at a timer tick) | `synth/gain_dezip.rs` | 1,000 Hz, ASSUMED | no 1 kHz task; the synth voice words are event driven (once per note-on in the D124 capture); timer 24 kHz | 24 x the tick, the 1 kHz update itself has no firmware counterpart found | opt-in only (`gain_dezipper` off, FirmwareStrip chain on): the gain target is latched every 1 ms (48 samples at 48 kHz) instead of when the ARM writes it; the pole `0.979` per SY frame is VERIFIED and unchanged |
+| `CONTROL_TICK_HZ` (ARM writes gain targets at a timer tick) | `synth/gain_dezip.rs` | 1,000 Hz, ASSUMED | no 1 kHz task seen writing them (section 3.1); the synth voice words are event driven (once per note-on in the D124 capture); timer 24 kHz | 24 x the tick, the 1 kHz update itself has no firmware counterpart found | opt-in only (`gain_dezipper` off, FirmwareStrip chain on): the gain target is latched every 1 ms (48 samples at 48 kHz) instead of when the ARM writes it; the pole `0.979` per SY frame is VERIFIED and unchanged |
 | `TICK_SECONDS` (Vox key timeline) | `organ/vox_timeline.rs` | 0.001 s per tick, ASSUMED | 1/24,000 s = 41.67 us per timer interrupt; the delays are timer driven | slot delays 3 / 17 / 47 ticks (key-down), 1 / 7 / 37 (key-up): **0.125 / 0.71 / 1.96 ms and 0.04 / 0.29 / 1.54 ms** against 3 / 17 / 47 ms and 1 / 7 / 37 ms (24 x too slow) | the Vox weight steps on the firmware path (`render_vox_frame`): the 2' slot starts 45 ms late and the 8' / 4' slots 16 ms late relative to hardware, if the ARM keeps up |
 | `UPDATE_TICKS` / `TICK_HZ` (Leslie rotor) | `organ/rotor_arm.rs` | 240 ticks at 24,000 Hz = 10 ms, VERIFIED | same (nominal) | none nominal; effective update period in the harness 11.9 ms (84 Hz), the ramps would be 16 % slower (EMPIRICAL) | already on the 24 kHz base |
 | Arp step `30 / D` s | `synth/arp_rate.rs` | derived from the 24 kHz clock (D66) | same | none | already on the 24 kHz base |

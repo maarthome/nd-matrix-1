@@ -23,3 +23,14 @@ def test_group_gaps_rejects_a_key_without_four_messages():
 def test_microseconds_at_456_mhz():
     assert t.microseconds(456, 1.0) == pytest.approx(1.0)
     assert t.microseconds(3040, 1.5) == pytest.approx(10.0)
+
+
+def test_common_gap_skips_same_tick_repeats():
+    assert t.common_gap([4, 4, 6, 8, 8, 10, 40]) == 2
+    assert t.common_gap([7]) == 0
+
+
+def test_list_entries_reads_id_period_function_and_mode():
+    mem = {0x100: 1, 0x108: 25, 0x108 + 8: 24, 0x108 + 28: 0xC022430C, 0x108 + 32: 1}
+    got = t.list_entries(lambda a: mem.get(a, 0), 0x100)
+    assert got == [{"id": 25, "fn": "0xc022430c", "period_ticks": 24, "mode": 1}]

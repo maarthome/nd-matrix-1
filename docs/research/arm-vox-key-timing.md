@@ -21,7 +21,7 @@ The engine values (D131) are the mean-phase case: the two key-down gaps equal th
 
 ## 2. Mechanism
 
-The whole key path (MIDI parser `0x800015A8`, note post `0xC0085630`, Vox key handler `0xC0225D78`, stagger `0xC0225590`, first port store) runs inside the timer interrupt handler `0x800007D8`. The drain `0xC022430C` sits in a second periodic list of 5 entries, one examined every 2 ticks; its nominal period is 24, so it runs every 30 ticks, independent of the keys. This is the free-running drain that [organ-vox-queue](organ-vox-queue.md) had as ASSUMED.
+The whole key path (MIDI parser `0x800015A8`, note post `0xC0085630`, Vox key handler `0xC0225D78`, stagger `0xC0225590`, first port store) runs inside the timer interrupt handler `0x800007D8`. The drain `0xC022430C` sits in a second periodic list of 5 entries, served by the timer interrupt, one examined every 2 ticks ([arm-tick-timers](arm-tick-timers.md) s3.1); its nominal period is 24, so it runs every 30 ticks, independent of the keys. This is the free-running drain that [organ-vox-queue](organ-vox-queue.md) had as ASSUMED.
 
 ## 3. Cost
 
@@ -41,6 +41,7 @@ C=target/fw_unpacked
 uv run --with unicorn --with capstone python tools/arm_vox_timing.py sweep $C/bank0_CODE.bin $C/bank0_SRAM.bin --cache target/keydown.snap
 uv run --with unicorn --with capstone python tools/arm_vox_timing.py profile $C/bank0_CODE.bin $C/bank0_SRAM.bin --cache target/keydown.snap --keys 10
 uv run --with unicorn --with capstone python tools/arm_vox_timing.py idle $C/bank0_CODE.bin $C/bank0_SRAM.bin --cache target/keydown.snap --layers 0 1 --organs 0 1
+uv run --with unicorn --with capstone python tools/arm_vox_timing.py lists $C/bank0_CODE.bin $C/bank0_SRAM.bin --cache target/keydown.snap
 ```
 
 ## Implications
