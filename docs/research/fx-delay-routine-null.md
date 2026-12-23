@@ -19,7 +19,8 @@ Without the switch the first echo nulls and repeat `k` nulls only against the ro
 
 ## 3. Scope
 
-- The piano routine `0x1206B0` only. The synth routine `0x1208AF` runs two blocks a call and was not nulled (its level stage is [fx-delay-line](fx-delay-line.md) s5); the switch spans two frames of the unit's own rate on every unit (ASSUMED for synth and organ).
+- The piano routine `0x1206B0` only. The synth routine `0x1208AF` runs two blocks a call and the organ routine `0x1208D9` was not nulled either (their level stage is [fx-delay-line](fx-delay-line.md) s5), so the switch acts on the piano unit only.
+- At 48 kHz the two frames are 2.21 host frames, read with 4 point Lagrange: -0.3 dB at 10 kHz and -1.3 dB at 15 kHz a repeat. The null is at the unit rate, where the read is exact.
 - Static words: smoothers, time changes and Analog mode are not exercised.
 - Parameter grid, not the factory programs one by one.
 - The residual left (-32 to -44 dB) was not decomposed.
@@ -31,4 +32,4 @@ Without the switch the first echo nulls and repeat `k` nulls only against the ro
 
 ## Follow-ups
 
-1. The same null for `0x1208AF` (synth unit).
+1. The loop length of `0x1208AF` and `0x1208D9` (OQ97).
