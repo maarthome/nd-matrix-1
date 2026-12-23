@@ -806,6 +806,9 @@ pub struct PianoLayer {
     pub dyn_comp: u8,
     /// Keyboard octave transposition (`-2..=+2`).
     pub octave_shift: i8,
+    /// Lowest and highest shift the layer's key zone allows, `None` while the engine's
+    /// `piano_octave_limit` is off (`engine/zone_octave.rs`). The engine owns it.
+    pub zone_octave_limit: Option<(i8, i8)>,
     pub damper_pedal_down: bool,
     /// Half-pedal state: dampers half-raised (pedal depth in `0.2..0.5`), so keys released now fall
     /// back on the slower soft-release decay. Set by the engine pedal router.
@@ -973,6 +976,7 @@ impl PianoLayer {
             unison: 0,
             dyn_comp: 0,
             octave_shift: 0,
+            zone_octave_limit: None,
             damper_pedal_down: false,
             damper_half: false,
             sostenuto_pedal_down: false,
@@ -1075,6 +1079,13 @@ impl PianoLayer {
         self.voice_serial
     }
 
+    /// The octave shift the layer plays: the stored one within -2..=+2 and the zone limit.
+    pub(crate) fn octave_steps(&self) -> i8 {
+        let stored = self.octave_shift.clamp(-2, 2);
+        self.zone_octave_limit
+            .map_or(stored, |(lo, hi)| stored.clamp(lo, hi))
+    }
+
     pub fn note_on_with_gain(&mut self, note: u8, velocity: u8, gain: f32) {
         // Soft pedal (D279): struck as the velocity 15 lower, with the measured level residual.
         let struck = velocity;
@@ -1086,7 +1097,7 @@ impl PianoLayer {
         self.soft_struck_velocity = struck;
         let gain = gain * self.firmware_timbre_factor(note, velocity);
         let effective_note =
-            (i32::from(note) + i32::from(self.octave_shift.clamp(-2, 2)) * 12).clamp(0, 127) as u8;
+            (i32::from(note) + i32::from(self.octave_steps()) * 12).clamp(0, 127) as u8;
         let freq = 440.0 * 2.0f32.powf((f32::from(effective_note) - 69.0) / 12.0);
         let note_idx = (note as usize).min(127);
         self.undamped_keys[note_idx] = true;
@@ -1203,9 +1214,22 @@ impl PianoLayer {
         stream_edge::start_position(stroke, edges, interp, start_frame)
     }
 
+    /// The key the release sample of `note` plays. With a zone limit in force it is the key of
+    /// the voice being released, so a split edit under a held note cannot move only its release.
+    fn release_key(&self, note: u8) -> u8 {
+        let now = (i32::from(note) + i32::from(self.octave_steps()) * 12).clamp(0, 127) as u8;
+        if self.zone_octave_limit.is_none() {
+            return now;
+        }
+        self.voices
+            .iter()
+            .filter(|v| v.active && v.releasing && !v.is_release_sample && v.note == note)
+            .max_by_key(|v| v.serial)
+            .map_or(now, |v| v.sounding_key)
+    }
+
     fn spawn_release_sample(&mut self, note: u8, velocity: u8, amp: f32, gain: f32) {
-        let effective_note =
-            (i32::from(note) + i32::from(self.octave_shift.clamp(-2, 2)) * 12).clamp(0, 127) as u8;
+        let effective_note = self.release_key(note);
         // D1107, under the two opt-ins that play the firmware key-up record: its level and stroke.
         let firmware = (self.firmware_key_up || self.firmware_slew)
             .then(|| {
@@ -2160,6 +2184,23 @@ mod tests {
             piano.render_frame();
         }
         assert!(piano.voices.iter().all(|v| !v.active));
+    }
+
+    #[test]
+    fn a_zone_limit_keeps_the_release_on_the_key_of_the_held_voice() {
+        let mut piano = PianoLayer::new(48_000.0);
+        piano.octave_shift = 2;
+        piano.zone_octave_limit = Some((-1, 1));
+        piano.note_on(60, 100);
+        piano.note_off(60);
+        // a split edit now allows the stored two octaves; a zone of keys 36..95 gives -2..+2
+        for limits in [(-1, 5), (-2, 2)] {
+            piano.zone_octave_limit = Some(limits);
+            assert_eq!(piano.release_key(60), 72, "{limits:?}");
+        }
+        // without the switch the current shift is read, as before
+        piano.zone_octave_limit = None;
+        assert_eq!(piano.release_key(60), 84);
     }
 
     #[test]

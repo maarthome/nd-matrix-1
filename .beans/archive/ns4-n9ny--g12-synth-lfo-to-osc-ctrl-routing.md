@@ -1,11 +1,11 @@
 ---
 # ns4-n9ny
 title: 'Synth audit G12: LFO to Osc Ctrl does not reach stage, SHAPE, SUPER or SAMPLES oscillators'
-status: in-progress
+status: completed
 type: task
 priority: low
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-23T12:00:00Z
+updated_at: 2026-12-23T16:00:00Z
 parent: ns4-lle1
 ---
 
@@ -33,3 +33,5 @@ Any other gap of the audit; flipping a default without owner approval and a hard
 None yet: audit entry only. Related: `docs/research/dsoundman-synth-lfo.md`.
 
 2026-12-23: LFO to Osc Ctrl follows the firmware words behind `--synth-fw-osc-ctrl` ([synth-osc-ctrl-law](../docs/research/synth-osc-ctrl-law.md)). Samples never read the word, so that part is no gap. Hardware recording: not available. Open: Shape saw stage, default flip (owner).
+
+2026-12-23 audit: all criteria met; opt-in `--synth-fw-osc-ctrl` (PR #1273, D1273). Follow-ups not in the criteria: Shape saw stage, default flip (owner), stale "Now" text in audit row G12.

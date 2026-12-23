@@ -48,33 +48,42 @@ Port: `synth/fw_pure.rs`. It is not bit exact: against the models it stays under
 
 `i` is cycles per SY frame, so fades and windows keep their Hz at any engine rate.
 
-## 5. Factory sweep, switch off against on
+## 5. Factory renders before and after the default
 
-`program_sweep` over the 384 programs of the factory backup (engine defaults, 96,000 frames per program), once without and once with `--synth-pure-waves`, in shards of 16 programs (`--every 24 --skip 0..23`). 11 programs differ, 373 render identical statistics, no panic, NaN or Inf appears with the switch on.
+`optin_sweep` over the 384 programs of the factory backup at main `501309a8` (engine defaults, 96,000 frames per program): "after" is the default with D1319, "before" is `--legacy-synth-pure-waves`.
 
-| Program | RMS off | RMS on | RMS change dB | Peak off | Peak on |
-|---|---|---|---|---|---|
-| Bank A/Pinky Lead | 0.14815 | 0.14778 | -0.022 | 0.6146 | 0.6188 |
-| Bank B/Sync Pulse Whl | 0.21647 | 0.21073 | -0.233 | 0.7077 | 0.6625 |
-| Bank B/Unity Whl | 0.07788 | 0.07362 | -0.489 | 0.3872 | 0.4006 |
-| Bank C/Lyle Lead J3 | 0.02690 | 0.02676 | -0.045 | 0.0588 | 0.0577 |
-| Bank D/Chip Bass | 0.00952 | 0.00946 | -0.057 | 0.1291 | 0.1246 |
-| Bank D/Hera Pad Whl | 0.15289 | 0.14960 | -0.189 | 0.6187 | 0.6348 |
-| Bank D/Rose Synth Piano | 0.04075 | 0.04075 | +0.000 | 0.2744 | 0.2744 |
-| Bank E/Flammable AT | 0.08374 | 0.08374 | +0.000 | 0.2741 | 0.2741 |
-| Bank E/J3 Soul Lead | 0.03011 | 0.03017 | +0.017 | 0.1196 | 0.1201 |
-| Bank F/Circus Box | 0.02245 | 0.02245 | -0.001 | 0.3263 | 0.3262 |
-| Bank F/ZigZag Arp J3 | 0.00309 | 0.00309 | -0.008 | 0.0130 | 0.0123 |
+```
+printf 'legacy-pure: --legacy-synth-pure-waves\n' > variants.txt
+cargo run --release -p nord-tools --bin optin_sweep -- <backup.ns4b> variants.txt
+```
 
-These are level statistics, not a listening check and not the D22 clip score.
+13 programs differ, 371 render bit-identical audio. RMS change median 0.019 dB, max 0.489 dB; largest peak change 0.573 dB; no clipping, NaN or Inf in the changed programs. The last column is the energy of the difference relative to the old render.
+
+| Program | RMS before | RMS after | RMS change dB | Peak before | Peak after | Difference vs before, dB |
+|---|---|---|---|---|---|---|
+| Bank A/Pinky Lead | 0.14812 | 0.14775 | -0.022 | 0.6146 | 0.6188 | -28.8 |
+| Bank B/Sync Pulse Whl | 0.21647 | 0.21073 | -0.233 | 0.7077 | 0.6625 | -2.6 |
+| Bank B/Unity Whl | 0.07788 | 0.07362 | -0.489 | 0.3872 | 0.4006 | -9.5 |
+| Bank C/Lyle Lead J3 | 0.02690 | 0.02676 | -0.045 | 0.0588 | 0.0577 | -34.5 |
+| Bank D/Chip Bass | 0.00952 | 0.00946 | -0.057 | 0.1291 | 0.1246 | -26.0 |
+| Bank D/Hera Pad Whl | 0.15289 | 0.14960 | -0.189 | 0.6187 | 0.6348 | -14.2 |
+| Bank D/Rose Synth Piano | 0.04075 | 0.04075 | +0.000 | 0.2744 | 0.2744 | -107.3 |
+| Bank E/Flammable AT | 0.08374 | 0.08374 | +0.000 | 0.2741 | 0.2741 | -108.2 |
+| Bank E/J3 Soul Lead | 0.03345 | 0.03352 | +0.019 | 0.1204 | 0.1209 | -30.7 |
+| Bank F/90s Organ | 0.08940 | 0.08940 | +0.000 | 0.7228 | 0.7228 | -104.7 |
+| Bank F/Circus Box | 0.02245 | 0.02245 | -0.001 | 0.3263 | 0.3262 | -66.3 |
+| Bank F/Fresh Air Keys | 0.04433 | 0.04433 | +0.000 | 0.2850 | 0.2850 | -121.1 |
+| Bank F/ZigZag Arp J3 | 0.00309 | 0.00309 | -0.008 | 0.0130 | 0.0123 | -23.2 |
+
+The D22 17-clip guard (PR #1304, head `53a8c686`) is unchanged at 3.5047 with byte-identical renders: those clips use none of these waves. No hardware recording of them was compared.
 
 ## Implications
 
 - Tune needs no code change.
-- `--synth-pure-waves` renders PURE sine, triangle, pulses and SYNC pulses as the firmware does (D1304, opt-in). The PURE stages do not read Osc Ctrl; the SYNC pulse stage does, as its spread word.
+- The default render of PURE sine, triangle, pulses and SYNC pulses follows the firmware (D1319; `--legacy-synth-pure-waves` turns it off). The PURE stages do not read Osc Ctrl; the SYNC pulse stage does, as its spread word.
 - Level (`P[16]` 0.175 / 0.2 / 0.25 per pulse) stays with the P table.
 
 ## Follow-ups
 
-1. Default flip: run the D22 17 clips with and without `--synth-pure-waves`.
+1. A hardware recording of one of these waves: none of the 17 D22 clips uses them.
 2. SHAPE saw (`0x12169D`) is a separate opt-in ([synth-shape-saw](synth-shape-saw.md)).
