@@ -33,6 +33,10 @@ pub struct ProgramState {
     pub(super) tempo_bpm: f32,
     pub(super) compressor_amount: f32,
     pub(super) fx_sharing: FxSharing,
+    /// PSTICK switches and Synth bend ranges. Restored only under `program_performance`, where
+    /// they belong to the program; otherwise they stay panel settings.
+    pub(super) pstick: [bool; 7],
+    pub(super) pstick_range: [i8; 7],
 }
 
 impl ProgramState {
@@ -124,6 +128,8 @@ impl Stage4Engine {
             tempo_bpm: self.master_clock.bpm,
             compressor_amount: self.master_bus.compressor_amount,
             fx_sharing: self.fx_sharing,
+            pstick: self.pedals.pstick,
+            pstick_range: self.pedals.pstick_range,
         })
     }
 
@@ -157,6 +163,11 @@ impl Stage4Engine {
         self.stored_transpose = s.stored_transpose;
         self.set_program_level_db(s.program_level_db);
         self.fx_sharing = s.fx_sharing;
+        if self.program_performance {
+            self.pedals.pstick = s.pstick;
+            self.pedals.pstick_range = s.pstick_range;
+            self.refresh_pedal_routing();
+        }
         self.master_clock.bpm = s.tempo_bpm;
         self.master_bus.compressor_amount = s.compressor_amount;
         for fx in self.fx_chains.iter_mut() {

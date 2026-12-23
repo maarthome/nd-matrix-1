@@ -87,6 +87,39 @@ mod tests {
     }
 
     #[test]
+    fn undo_and_live_recall_bring_the_pitch_stick_back() {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.set_program_performance(true);
+        e.apply_program(&program());
+        let first = (e.pedals.pstick, e.pedals.pstick_range);
+        let mut state = e.capture_state();
+        let mut other = program();
+        other.global.performance = PerformanceFlags::default();
+        other.global.performance.synth_pstick = [false; 3];
+        e.apply_program(&other);
+        let second = (e.pedals.pstick, e.pedals.pstick_range);
+        assert_ne!(first, second);
+        // Undo / Redo on the audio thread swaps, Live recall applies.
+        e.swap_state(&mut state, StateMask::ALL);
+        assert_eq!((e.pedals.pstick, e.pedals.pstick_range), first);
+        e.swap_state(&mut state, StateMask::ALL);
+        assert_eq!((e.pedals.pstick, e.pedals.pstick_range), second);
+        e.apply_state(state);
+        assert_eq!((e.pedals.pstick, e.pedals.pstick_range), first);
+    }
+
+    #[test]
+    fn off_a_recall_leaves_the_pitch_stick_alone() {
+        let mut e = Stage4Engine::new(48_000.0);
+        let mut state = e.capture_state();
+        e.pedals.pstick = [true; 7];
+        e.swap_state(&mut state, StateMask::ALL);
+        assert_eq!(e.pedals.pstick, [true; 7]);
+        e.apply_state(state);
+        assert_eq!(e.pedals.pstick, [true; 7]);
+    }
+
+    #[test]
     fn switching_on_after_the_load_applies_the_loaded_program() {
         let mut e = Stage4Engine::new(48_000.0);
         e.apply_program(&program());
