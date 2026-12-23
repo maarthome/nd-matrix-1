@@ -80,9 +80,9 @@ Medians of the absolute gaps. The CSV's `native_moved` and `oracle_moved` column
 
 ## 5. Opt-in switches, scored against the same oracle renders
 
-Each switch alone, on the programs of its engine, effects on. Better or worse: the program's excess moves by over 0.1. "Removed" is excess (default total 946). Each run first gave the census audio back without a switch.
+Each switch alone, on the programs of its engine, effects on. Better or worse: the program's excess moves by over 0.1 (default total 946). Each run first gave the census audio back without a switch.
 
-| Switch | Moved | Better | Worse | Removed |
+| Switch | Moved | Better | Worse | Excess change |
 |---|---:|---:|---:|---:|
 | `synth-combo` | 267 | 151 | 66 | -140 |
 | `synth-fw-cutoff` | 179 | 95 | 45 | -65 |
@@ -121,7 +121,7 @@ Each switch alone, on the programs of its engine, effects on. Better or worse: t
 | `piano-smp-ring` | 79 | 14 | 62 | 83 |
 | `firmware-piano-chain` | 79 | 0 | 79 | 297 |
 
-In the "Removed" column a negative number is a gain, a positive one a loss. Under 1 excess either way, or no program moved: `b3-percussion-envelope`, `b3-percussion-gain`, `b3-scanner`, `b3-tail`, `farfisa-processor`, `firmware-bend-law`, `firmware-master-stage`, `firmware-piano-string-res`, `firmware-swell-law`, `fx-defaults-firmware`, `organ-key-click`, `organ-level-firmware`, `piano-stream-edges`, `piano-type-gating`, `pipe2-wave`, `program-fx-global`, `sample-pitch-fw`, `synth-arp-accent-law`, `synth-arp-range-law`, `synth-fixed-osc-ctrl`, `synth-fm-unison`, `synth-glide-law`, `synth-mono-return-law`, `synth-noise-row-oracle`, `synth-octave-limit`, `synth-osc-ctrl-env-velocity`, `synth-sustain-pedal`, `synth-vibrato-law`, `vox-key-queue`, `vox-vibrato-program`.
+A negative excess change is a gain, a positive one a loss. Under 1 excess either way, or no program moved: `b3-percussion-envelope`, `b3-percussion-gain`, `b3-scanner`, `b3-tail`, `farfisa-processor`, `firmware-bend-law`, `firmware-master-stage`, `firmware-piano-string-res`, `firmware-swell-law`, `fx-defaults-firmware`, `organ-key-click`, `organ-level-firmware`, `piano-stream-edges`, `piano-type-gating`, `pipe2-wave`, `program-fx-global`, `sample-pitch-fw`, `synth-arp-accent-law`, `synth-arp-range-law`, `synth-fixed-osc-ctrl`, `synth-fm-unison`, `synth-glide-law`, `synth-mono-return-law`, `synth-noise-row-oracle`, `synth-octave-limit`, `synth-osc-ctrl-env-velocity`, `synth-sustain-pedal`, `synth-vibrato-law`, `vox-key-queue`, `vox-vibrato-program`.
 
 `synth-combo` is `stage3`, `filter-gain`, `unison-weights`, `filter-drive`, `fw-env-law` and `knob-words` together; `synth-combo-cutoff` adds `fw-cutoff`. `organ-b3-combo` is `b3-processor` with `b3-scanner`.
 

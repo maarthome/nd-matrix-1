@@ -55,6 +55,12 @@ SWITCHES |= {
         f"--synth-{n}"
         for n in "stage3 filter-gain unison-weights filter-drive fw-env-law knob-words".split()
     ],
+    "synth-combo-cutoff": [
+        f"--synth-{n}"
+        for n in (
+            "stage3 filter-gain unison-weights filter-drive fw-env-law knob-words fw-cutoff".split()
+        )
+    ],
     "b3-processor": ["--b3-processor", "on"],
     "b3-scanner": ["--b3-scanner", "on"],
     "pipe2-wave": ["--pipe2-wave", "on"],
