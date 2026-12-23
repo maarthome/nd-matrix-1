@@ -156,7 +156,7 @@ pub use hw_saw::{firmware_blep_step, firmware_saw, firmware_saw_fade, SawModel};
 pub use key_velocity::{
     key_velocity_g, key_velocity_g_fit, key_velocity_gain, KEY_CURVE_SATURATION, KEY_VELOCITY_G,
 };
-pub use layer_pan::{layer_pan_gains, layer_pan_position, LAYER_PAN_MAX};
+pub use layer_pan::{layer_pan_gains, layer_pan_position, layer_pan_raw, LAYER_PAN_MAX};
 pub use measured::{
     supersaw_outer_cents, supersaw_voice_ratio, ENV_DECAY_TAU_FRACTION_MEASURED,
     FILTER_ENV_OCTAVES_MEASURED, OSC_ENV_PITCH_OCTAVES_MEASURED, SUPERSAW_OUTER_CENTS,

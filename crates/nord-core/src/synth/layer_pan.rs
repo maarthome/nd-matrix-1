@@ -3,7 +3,8 @@
 
 use super::SynthLayer;
 
-/// Ends of the firmware pan range.
+/// Ends of the firmware pan range. VERIFIED: the range of `Edt_SynCom_kLayerPanSynA..C`
+/// (`docs/research/data/arm-edit-params.csv`).
 pub const LAYER_PAN_MAX: i8 = 60;
 
 /// The pan position of the stored 7-bit field: two's complement, held to the panel range.
@@ -19,6 +20,11 @@ pub fn layer_pan_position(raw: u8) -> i8 {
     };
     let max = i16::from(LAYER_PAN_MAX);
     signed.clamp(-max, max) as i8
+}
+
+/// The 7-bit field of a pan position: the inverse of [`layer_pan_position`].
+pub fn layer_pan_raw(position: i8) -> u8 {
+    position.clamp(-LAYER_PAN_MAX, LAYER_PAN_MAX) as u8 & 0x7F
 }
 
 /// Left and right gain of a pan position (positive is to the right).
@@ -60,6 +66,30 @@ mod tests {
         assert_eq!(layer_pan_position(68), -60);
         assert_eq!(layer_pan_position(60), 60);
         assert_eq!(layer_pan_position(64), -60, "held to the range");
+    }
+
+    #[test]
+    fn the_raw_field_round_trips_every_position() {
+        for p in -LAYER_PAN_MAX..=LAYER_PAN_MAX {
+            assert_eq!(layer_pan_position(layer_pan_raw(p)), p);
+        }
+    }
+
+    #[test]
+    fn a_decoded_layer_reaches_the_engine_and_a_default_one_is_centred() {
+        use crate::cbin::synth_preset::SynthLayerDecoded;
+        let apply = |dec: &SynthLayerDecoded| {
+            let mut s = SynthLayer::new(48_000.0);
+            let mut cutoff = crate::morph::MorphParameter::new(0.0);
+            crate::synth_params::apply_decoded_layer(&mut s, &mut cutoff, dec);
+            s.layer_pan
+        };
+        assert_eq!(apply(&SynthLayerDecoded::default()), 0);
+        let panned = SynthLayerDecoded {
+            pan: 68.0 / 127.0,
+            ..SynthLayerDecoded::default()
+        };
+        assert_eq!(apply(&panned), -60);
     }
 
     #[test]
