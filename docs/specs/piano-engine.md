@@ -192,12 +192,13 @@ Stream edges (VERIFIED runs): a counter at or above `F-8` wraps by `F-7` and rot
 
 | `i` | Sample | Tag |
 |---|---|---|
+| below `-4` | zero (the SMP clears the ring at the start request) | VERIFIED (emulated SMP, research s4) |
 | `-4..-1` | stroke record history (`+0x14` left, `+0x1C` right) | VERIFIED against the voice model; ARM preload EMPIRICAL (D205) |
 | `0..loop_end` (or the whole stroke) | decoded PCM | VERIFIED |
 | `>= loop_end`, looped stroke | `pcm[loop_start + (i - loop_end) mod (loop_end - loop_start)]` | VERIFIED against the voice model with the wrap |
 | `>= frames`, no loop | last sample (engine rule, under the D243 fade) | ASSUMED |
 
-The older taps after a wrap need no rule: the four samples before the loop end equal those before the loop start in all 23,675 looped factory channels. Cubic, SFZ, WAV and synthetic strokes ignore the switch; away from the edges the output is bit-identical to the switch off. Measurements: [piano-stream-edges](../research/piano-stream-edges.md). Tests: `piano::stream_edge`, `piano::stream_edge_tests`, `render_opts_piano_edges`.
+The older taps after a wrap need no rule: the four samples before the loop end equal those before the loop start in all 23,675 looped factory channels. A voice (note or key-up) of a stroke with a record history starts at position `-4`: the SMP starts with counter and phase at zero and the ARM writes neither (research s4). Cubic, SFZ, WAV and synthetic strokes ignore the switch; at the same read position, output away from the edges is bit-identical to the switch off. Measurements: [piano-stream-edges](../research/piano-stream-edges.md). Tests: `piano::stream_edge`, `piano::stream_edge_tests`, `render_opts_piano_edges`.
 
 ### Extra voice and the damper-down voice list (`piano/extra_voice.rs`, `piano/pedal_voices.rs`, D123)
 

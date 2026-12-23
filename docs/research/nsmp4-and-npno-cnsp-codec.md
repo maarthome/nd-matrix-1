@@ -20,13 +20,15 @@ Container prefix: 48-byte `CBIN` header (`kind = "nsmp"`), `NSMP` at `0x2C`, 12-
 
 ### 2.1 Key & Zone Table (`\0map`)
 - `+0x0006`: 128 entries &times; 10 bytes (`key_map[n] = payload[6 + n * 10 + 6]`).
-- `+0x0524`: 16-byte big-endian zone records:
-  - `rec[1]`: `vel_max`
-  - `rec[2]`: `root_key`
-  - `rec[3]`: `key_high`
-  - `rec[4]`: `key_low`
-  - `rec[10..14]`: `u32 BE` `stroke_id`
-  - `rec[15]`: `vel_min`
+- `+0x0524`: `u16 BE` record count (corrected 2026-12-23, [sample-pitch-census](sample-pitch-census.md): the records were read from `0x524`, which took each `vel_max` from the record before and dropped stroke 0).
+- `+0x0526`: that many 16-byte big-endian zone records:
+  - `rec[0]`: `root_key`
+  - `rec[1]`: `key_high`
+  - `rec[2]`: `key_low`
+  - `rec[3..8]`: `00 00 00 00 01`
+  - `rec[8..12]`: `u32 BE` `stroke_id` (0 is a stroke)
+  - `rec[13]`: `vel_min`
+  - `rec[15]`: `vel_max`
 
 ### 2.2 Stroke Chunk (`\0stk`) Header (`+0x00..+0x44`, zero-padded to first nonzero frame word)
 - `+0x00..+0x04` (`u32 BE`): `stroke_id` matching `\0map` zones.

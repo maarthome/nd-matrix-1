@@ -520,7 +520,8 @@ impl SynthLayer {
                                 stage_ctrl,
                                 square_knob,
                                 None,
-                            );
+                            )
+                            .0;
                             v.uni_phase[k] = wrap_pos(t_k + dt_k, 1.0);
                         }
                         let (l, r) = mix.mix(s);
@@ -530,7 +531,7 @@ impl SynthLayer {
                             (Some(_), Some(u)) => Some(u.words[uni_level]),
                             (w, _) => *w,
                         };
-                        let y = fw_osc_ctrl::stage_sample(
+                        let (x, y) = fw_osc_ctrl::stage_sample(
                             &mut v.stage,
                             ctrl,
                             stage,
@@ -539,7 +540,10 @@ impl SynthLayer {
                             square_knob,
                             words.as_ref(),
                         );
-                        (y, None)
+                        // MULTI and SUPER write both lanes; only the Unison rows of
+                        // `stage_unison` tell them apart.
+                        let stereo = unison.is_some() && words.is_some() && !lanes(&stage);
+                        (x, stereo.then_some(y))
                     } else if uni_count > 0 {
                         let mut acc = (0.0f32, 0.0f32);
                         for (k, voice) in UNISON_VOICES[uni_level][..uni_count]

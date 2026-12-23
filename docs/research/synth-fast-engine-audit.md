@@ -60,9 +60,11 @@ There is no per-layer FX send level: each layer owns its chain. Polyphony is not
 | `raw.smp_timbre` | 0 215/119 |
 | `sample.channels` | stereo 154/92; mono 61/47 |
 | `sample.loop` | looped 159/97; one-shot 55/42; mixed 1/1 |
-| `sample.velocity_layers` | 2 198/113; 3+ 17/15 |
-| `sample.velocity_partial_range` | yes 215/119 |
+| `sample.velocity_layers` | 1 for every layer (corrected 2026-12-23, note below) |
+| `sample.velocity_partial_range` | no for every layer (corrected 2026-12-23, note below) |
 | `sample.zones` | >=21 206/115; 6..21 9/9 |
+
+Correction 2026-12-23 ([sample-pitch-census](sample-pitch-census.md)): the `\0map` records were read two bytes early, which gave the first zone of every sample the record count as `vel_max`. Read correctly, all 195 factory `.nsmp4` reach velocity 127 from 0 or 1 in every record and no two records share a key: **no factory sample has velocity layers**. Gap G01 below (rank, score, reasons and follow-ups) rests on the wrong reading and counts for no factory program.
 
 **Filter**
 
@@ -201,7 +203,7 @@ Path: `cbin/synth_osc.rs:36` maps (category, wave) to a legacy waveform; `synth_
 | FM-H ratio `FM_RATIOS[wave % 16]` (28/20), FM-I (10/7) | PLACEHOLDER | `synth_params.rs:82-84`, `synth/dsp.rs:6`, `synth/mod.rs:585-590` | untagged | `synth_params.rs:356` | FM-H and FM-I identical; group A..E ignored; ratio table is not the firmware list; feedback 0.25 for odd waves and sub 0.35 invented |
 | FM firmware stages (`fw_fm/`) | UNREACHABLE | `fw_fm/mod.rs:10-13` | VERIFIED stages 1240/1240, 1040/1040; wiring open | `tests_fw_fm_golden.rs` | nothing in `render.rs` calls it |
 | SAMPLES zone choice (215/119) | APPROX | `synth_sample.rs:138-153`, `voice_alloc.rs:100` | untagged | `synth_sample.rs:183` | first zone covering the key; nearest root otherwise |
-| SAMPLES velocity layers (215/119, all with >= 2 layers) | APPROX (G01 fixed: hard edge on the file's velocity ranges) | `synth_sample.rs` `zone_for`, `LoadedSynthSample::vel_low` / `vel_high`, `synth/voice_alloc.rs:101` | ranges VERIFIED data, hard edge ASSUMED | `synth/tests_sample_velocity.rs`, `synth_sample.rs` tests | ARM selection rule, cross-fade between layers and `SmpDynamic` untraced |
+| SAMPLES velocity layers (no factory sample has any, corrected 2026-12-23) | not used by the factory bank | `synth_sample.rs` `zone_for`, `LoadedSynthSample::vel_low` / `vel_high`, `synth/voice_alloc.rs` | ranges VERIFIED data, hard edge ASSUMED for layered samples | `synth/tests_sample_velocity.rs`, `synth_sample.rs` tests | ARM selection rule and `SmpDynamic` untraced |
 | SAMPLES loop (160/97), release, zone tune | APPROX / IGNORED | `sample_osc.rs:61-110` | untagged, "unverified" in [synth-sample-kernel-rule](synth-sample-kernel-rule.md) s4 | `sample_osc.rs:252` (synthetic) | loop end = stroke end; crossfade only for synthetic zones; no release sample code |
 | SAMPLES kernel by key (215/119) | EXACT | `sinc/key_rule.rs:35-41`, `render.rs:467-476` | VERIFIED rule; "key = MIDI key" ASSUMED | `sinc/key_rule.rs:71` | the firmware key includes Octave Shift, the code passes `v.note` (code reading) |
 | SAMPLES 12-tap kernels | EXACT | `sample_osc.rs:30-35` | VERIFIED 5.9e-8 | `sample_osc.rs:182` | values only |

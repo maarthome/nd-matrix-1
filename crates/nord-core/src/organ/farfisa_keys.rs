@@ -211,7 +211,7 @@ impl OrganLayer {
 
     /// Key event hook of `note_on_with_gain` / `note_off`.
     pub(super) fn farfisa_key(&mut self, note: usize, down: bool, gain: f32) {
-        let oct = i32::from(self.octave_shift.clamp(-2, 2)) * 12;
+        let oct = i32::from(self.octave_steps()) * 12;
         if let Some(k) = self.farfisa_keys.as_mut() {
             if down {
                 k.note_on(note, note as i32 + oct, gain);
