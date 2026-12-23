@@ -552,7 +552,7 @@
    "programs": 14,
    "uses": 19,
    "label": "Vibrato on a sample layer: no effect",
-   "optin": "",
+   "optin": "sample_pitch_fw",
    "ref": "synth/render.rs"
   },
   {
@@ -842,7 +842,7 @@
    "programs": 1,
    "uses": 1,
    "label": "Glide on a sample layer: no effect",
-   "optin": "",
+   "optin": "sample_pitch_fw",
    "ref": "synth/render.rs"
   },
   {
@@ -852,7 +852,7 @@
    "programs": 1,
    "uses": 1,
    "label": "Legato on a sample layer: pitch not updated",
-   "optin": "",
+   "optin": "sample_pitch_fw",
    "ref": "synth/voice_alloc.rs"
   },
   {

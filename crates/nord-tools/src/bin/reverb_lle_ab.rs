@@ -35,8 +35,7 @@ fn run(args: &[String]) -> Result<(), String> {
     let release = num("--release-s")?;
     let end = dry[0].len().min(full[0].len()) as f64 / rate;
     let ring_words = args.iter().any(|a| a == "--ring-words");
-    let port =
-        port_render(&dry, rvb_type, ui, ring_words).ok_or("no multi-tap port for this type")?;
+    let port = port_render(&dry, rvb_type, ui, ring_words).ok_or("no port for this type")?;
     let lle_wet = wet_part(&full, &dry, ui, 0);
     let port_wet = wet_part(&port, &dry, ui, PORT_LATENCY);
     if let Ok(path) = opt("--out") {
