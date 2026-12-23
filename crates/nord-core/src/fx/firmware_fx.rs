@@ -249,6 +249,10 @@ pub struct FirmwareFx {
     /// `docs/research/fx-rvbmulti-bounds.md`). Changes the echo pattern audibly. Not in
     /// `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub reverb_sharc_bounds: bool,
+    /// Opt-in: the multi-tap reverb (`reverb`, `kRvbType` 2..11) runs the tap list pointer words the
+    /// firmware sends (`ReverbMulti::set_ring_words`, `docs/research/fx-rvbmulti-bounds.md`).
+    /// Much louder and longer than the default. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    pub reverb_ring_words: bool,
 }
 
 impl Default for FirmwareFx {
@@ -321,6 +325,7 @@ impl FirmwareFx {
         mod_call_rate: false,
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,
+        reverb_ring_words: false,
         synth_cab: false,
     };
 
@@ -378,6 +383,7 @@ impl FirmwareFx {
         mod_call_rate: false,
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,
+        reverb_ring_words: false,
         synth_cab: false,
     };
 }
