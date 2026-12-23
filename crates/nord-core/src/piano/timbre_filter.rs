@@ -253,6 +253,17 @@ impl PianoLayer {
         }
     }
 
+    /// Keeps the filter table with the engine when `other`, the layer this one replaces, is
+    /// swapped out: a state captured by another engine may have none. Moves the `Arc`s only (no
+    /// allocation, no drop), so the audio thread may call it.
+    pub(crate) fn swap_engine_owned(&mut self, other: &mut PianoLayer) {
+        std::mem::swap(
+            &mut self.timbre_filter.table,
+            &mut other.timbre_filter.table,
+        );
+        self.timbre_filter.idle();
+    }
+
     /// The installed filter table.
     pub(crate) fn timbre_filter_table(&self) -> Option<Arc<TimbreFilterTable>> {
         self.timbre_filter.table.clone()
@@ -433,6 +444,35 @@ mod tests {
             &table
         ));
         assert!(e.piano_b.timbre_filter_table().is_none());
+    }
+
+    #[test]
+    fn recall_and_paste_from_an_engine_without_a_table_keep_the_installed_one() {
+        use crate::engine::StateMask;
+        use crate::morph::LayerId;
+        let mut e = Stage4Engine::new(48_000.0);
+        e.piano_a.set_timbre_filter_table(Some(synthetic()));
+        let table = e.piano_a.timbre_filter_table().unwrap();
+        let kept = |e: &Stage4Engine| {
+            e.piano_a
+                .timbre_filter_table()
+                .is_some_and(|t| Arc::ptr_eq(&t, &table))
+        };
+        // an imported Live slot is captured from a scratch engine
+        let bare = Stage4Engine::new(48_000.0).capture_state();
+        e.apply_state(bare.clone());
+        assert!(kept(&e), "apply_state");
+        let mut state = bare;
+        let mask = StateMask::panel(LayerId::PianoA);
+        e.swap_state(&mut state, mask);
+        assert!(kept(&e), "swap_state");
+        e.swap_state(&mut state, mask);
+        assert!(kept(&e), "swap back");
+        let mut other = Stage4Engine::new(48_000.0);
+        other.copy_layer(LayerId::PianoA);
+        e.clipboard = other.clipboard.take();
+        e.paste_layer(LayerId::PianoA).unwrap();
+        assert!(kept(&e), "paste_layer");
     }
 
     #[test]

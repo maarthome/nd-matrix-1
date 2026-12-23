@@ -88,8 +88,16 @@ impl Stage4Engine {
                 new.swap_engine_owned(&mut self.organ_b);
                 self.organ_b = new;
             }
-            (LayerPanel::Piano(l), LayerId::PianoA) => self.piano_a = l.clone(),
-            (LayerPanel::Piano(l), LayerId::PianoB) => self.piano_b = l.clone(),
+            (LayerPanel::Piano(l), LayerId::PianoA) => {
+                let mut new = l.clone();
+                new.swap_engine_owned(&mut self.piano_a);
+                self.piano_a = new;
+            }
+            (LayerPanel::Piano(l), LayerId::PianoB) => {
+                let mut new = l.clone();
+                new.swap_engine_owned(&mut self.piano_b);
+                self.piano_b = new;
+            }
             (LayerPanel::Synth(l), LayerId::SynthA) => self.synth_a = l.clone(),
             (LayerPanel::Synth(l), LayerId::SynthB) => self.synth_b = l.clone(),
             (LayerPanel::Synth(l), LayerId::SynthC) => self.synth_c = l.clone(),
