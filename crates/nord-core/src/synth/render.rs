@@ -953,7 +953,8 @@ impl SynthLayer {
             // noise peak 0.25 = `P[16]`), and not the filter output. Identical for a linear
             // filter; for the Ladder24 loop the saturated ring (0.12 to 0.2 at the filter output)
             // no longer shrinks by 12 dB. Envelope, velocity and voice gain stay after the filter.
-            // The drive stage takes its input in chip units, so it needs the constant before it.
+            // The drive stage takes its input in chip units, so it needs the constant before it,
+            // and on the chip the envelope and velocity reach it too (`fw_voice_drive.rs`).
             let drive = strip.is_some() && self.fw_filter_drive;
             let pre_osc = drive || (self.fw_osc_pre_filter && self.filter_on);
             let (pre_gain, env_gain) = if pre_osc {
@@ -984,8 +985,12 @@ impl SynthLayer {
                 )
             };
 
+            let (drive_in, env_gain) = match drive {
+                true => (v.amp_env * amp_vel, voice_gain * type_gain),
+                false => (1.0, env_gain),
+            };
             let driven = |x| match drive {
-                true => super::fw_voice_drive::fw_voice_drive(x, self.filter_drive),
+                true => super::fw_voice_drive::fw_voice_drive(x * drive_in, self.filter_drive),
                 false => x,
             };
             let filtered_l = driven(filtered_l);

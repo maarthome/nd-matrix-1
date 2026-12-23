@@ -12,7 +12,7 @@ Two halves, each checked against the firmware (`docs/research/fx-delay-time.md`)
   the echo of an input sits `trunc(c) + 2` samples later, and `c[0x17]` is a cross-fade weight
   that moves by `trunc(c[0x19])` per call (2 samples) between the two taps. The ARM writes
   `c[0x16] = old time`, `c[0x19] = -32768` (weight snaps to the old tap), `c[0x15] = new time`,
-  `c[0x19] = 30.199` (weight ramps to the new tap in about 45 ms).
+  `c[0x19] = 30.199` (weight ramps to the new tap (the step truncates to 30: 1093 calls, 50 ms)).
 
     python tools/fx_delay_time.py check CODE.bin docs/research/data/fx-delay-time.csv
     python tools/fx_delay_time.py rust CODE.bin           # the table as Rust (fw_delay_table.rs)
