@@ -21,6 +21,10 @@ the `word`. `tools/piano_timbre_gain.py check` compares the model with them.
 the request routine `0xC00B29E8` for each mode and each layer and compares the filter words sent to
 the sample DSP (both copies of the eleven sections) with the ROM row at `0xC02AE850`
 (`crates/nord-core/src/piano/clav_filter.rs`, `docs/research/piano-timbre-gain.md` s7).
+
+`messages` (with `--mode M --out FILE [--tick T]`) writes the layer 0 words the request routine
+sends for mode `M` as `NS4_LLE_DSP_MESSAGES` lines, so the LLE's accelerator can be fed a mode
+its ARM does not pick (`docs/research/smp-iir-accelerator.md`).
 """
 
 from __future__ import annotations
@@ -78,6 +82,11 @@ def sent_row(words: list[tuple[int, int]], layer: int, copy: int) -> list[int | 
     ]
 
 
+def message_lines(words: list[tuple[int, int]], tick: int, path: int = 1, comm: int = 4) -> str:
+    """`TICK:PATH:COMM:WORD:VALUE` lines of the sample DSP writes (`NS4_LLE_DSP_MESSAGES`)."""
+    return "".join(f"{tick}:{path}:{comm}:{a:#x}:{v:#010x}\n" for a, v in words)
+
+
 def mismatches(code: bytes, mode: int, layer: int, words: list[tuple[int, int]]) -> int:
     """Number of sent filter words (both copies) that differ from the ROM row."""
     row = rom_row(code, mode)
@@ -96,16 +105,20 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - drives the
     from unicorn import UC_HOOK_CODE
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    ap.add_argument("command", choices=["capture", "filter"])
+    ap.add_argument("command", choices=["capture", "filter", "messages"])
     ap.add_argument("image", type=Path)
     ap.add_argument("sram", type=Path)
     ap.add_argument("--cache", type=Path)
     ap.add_argument("--ns4b", type=Path, required=True)
     ap.add_argument("--npno", required=True)
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--mode", type=lambda v: int(v, 0), help="timbre mode of `messages`")
+    ap.add_argument("--tick", type=int, default=800, help="ARM tick of `messages`")
     ns = ap.parse_args(argv)
     if ns.command == "capture" and ns.out is None:
         ap.error("capture needs --out")
+    if ns.command == "messages" and (ns.out is None or ns.mode is None):
+        ap.error("messages needs --mode and --out")
     rig = kd.build_rig(ns.image, ns.sram, ns.cache)
     emu = rig.emu
     stub = pl.LibraryStub(
@@ -125,8 +138,19 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - drives the
     for store in (s for s in ec.find_stores(emu) if s.kind == "piano"):
         ec.apply_value(emu, store.address, EDIT_KEQ, 1, window=1000)
     emu.uc.hook_del(handle)
-    rig.tick(40 if ns.command == "filter" else 2)
+    rig.tick(2 if ns.command == "capture" else 40)
     blob = ast.snapshot(emu)
+    if ns.command == "messages":
+        obj = sorted(objs)[0]
+        request = emu.read32(obj + 0x48)
+        emu.write32(request + 4, ns.mode)
+        emu.write32(request + 8, 0)
+        emu.clear_messages()
+        emu.call(FILTER_REQUEST, request)
+        words = [(m.word1, m.word2) for m in emu.messages]
+        ns.out.write_text(message_lines(words, ns.tick), encoding="utf-8")
+        print(f"mode {ns.mode:#x}: {len(words)} messages")
+        return 0
     if ns.command == "filter":
         code = ns.image.read_bytes()
         bad = 0

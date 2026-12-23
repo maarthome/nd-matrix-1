@@ -100,11 +100,11 @@ uv run --with unicorn --with capstone python tools/arm_piano_timbre.py filter ta
 
 | Item | Evidence | Tag |
 |---|---|---|
-| Descriptors | The data image holds a ring of 13 word accelerator descriptors with coefficient index `0xB2073`, `0xB20C7`, ... (one per layer and channel), input `0xB2033`.., output `0xB2053`.., `CTL2 = 0xB` (twelve biquads, window one sample) | VERIFIED (data), meaning of the fields ASSUMED (the FIR descriptor order of the same chip) |
+| Descriptors | The data image holds a ring of 13 word accelerator descriptors with coefficient index `0xB2073`, `0xB20C7`, ... (one per layer and channel), input `0xB2033`.., output `0xB2053`.., `CTL2 = 0xB` (twelve biquads, window one sample) | VERIFIED (data), meaning of the fields ASSUMED (the FIR descriptor order of the same chip). Confirmed against the ADSP-214xx hardware reference: [smp-iir-accelerator](smp-iir-accelerator.md) s2 |
 | Signal | The voice loop writes each layer mix through `DM(0x9409C) = 0xB2033` | VERIFIED (disassembly) |
 | Word order | `b0, b1, a1, b2, a2`, `y = b0 x + b1 x1 + b2 x2 + a1 y1 + a2 y2`. Of the 24 placements times two signs, only those with the feedback words at positions 2 and 4 with sign `+` are stable for all 96 non-unity sections of modes `0..=0x1A`; `b1` before `b2` follows from mode 4 (`(1 - z^-1)^2` over `1 - 1.98 z^-1 + 0.98 z^-2`) | VERIFIED by elimination |
 | Rate | 43,402.34 Hz ([dsp-frame-rate](dsp-frame-rate.md)) | ASSUMED for the sample DSP |
-| Audio | The LLE does not model the IIR accelerator and renders piano programs silent (no sample flash). **No audio oracle.** | open |
+| Audio | The LLE models the accelerator (opt-in `NS4_LLE_IIR_ACCEL=1`) and its filtered output matches the ROM rows and the native Clav filter ([smp-iir-accelerator](smp-iir-accelerator.md)). An earlier text here said the LLE renders piano programs silent: wrong, the `smp-key` scenario plays them (93 of 93, [lle-smp-census](lle-smp-census.md)); its bus tap reads before the filter. No hardware recording. | EMPIRICAL |
 
 Response per `kEq` value ([clav-filter-response.csv](data/clav-filter-response.csv), dB at 50 Hz to 12.8 kHz): value 0 is flat; 1 is a band around 200 to 400 Hz (-9 dB at 50 Hz, -12 dB at 12.8 kHz); 4 cuts the bass hardest (-27 dB at 50 Hz, +9.5 dB at 3.2 kHz). Peak gains over 20 Hz to 20 kHz reach +10 dB (values 6 and 4).
 

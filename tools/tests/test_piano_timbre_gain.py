@@ -143,3 +143,9 @@ def test_filter_check_compares_both_copies_with_the_rom_row() -> None:
     assert cap.mismatches(bytes(code), 1, 0, words) == 110, "another layer got nothing"
     words.append((words[3][0], 0))
     assert cap.mismatches(bytes(code), 1, 1, words) == 1, "the last write of a word counts"
+
+
+def test_message_lines_have_the_golden_harness_format() -> None:
+    assert cap.message_lines([(0xB2031, 1), (0xB2073, 0x3F800000)], 800) == (
+        "800:1:4:0xb2031:0x00000001\n800:1:4:0xb2073:0x3f800000\n"
+    )
