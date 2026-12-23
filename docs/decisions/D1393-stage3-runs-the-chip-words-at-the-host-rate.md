@@ -6,4 +6,4 @@
 - **Decision:** the stage takes the chip's `R` and position, runs twice per host sample with both frequencies mapped to `2 fs`, keeps the chip's `kc`, and reads no fitted factor. The switch stays opt-in.
 - **Why:** at `2 F` the equations match the emulation within 0.7 dB rms; the port is within 0.1 to 1.6 dB rms on eight of nine settings ([synth-filter-t3](../research/synth-filter-t3.md) section 5).
 - **Alternatives:** run the stage once per sample with mapped frequencies (the resonance word leaves the tables at high settings). Resample the voice to `2 F` (cost, no evidence it is needed).
-- **Impact:** Without `--synth-knob-words` the static cutoff at knobs 115..127 sits above the chip's, whose knob word stops there. Default renders unchanged. Renders with `--synth-stage3` change on raw type 3 layers.
+- **Impact:** default renders unchanged. Renders with `--synth-stage3` change on raw type 3 layers.

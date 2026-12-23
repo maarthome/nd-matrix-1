@@ -34,4 +34,4 @@ None yet: audit entry only. Related: `ns4-jfym`, `docs/research/synth-filter-typ
 
 2026-12-23: the stage-rate unit in the first criterion is settled (`UNIT_2F_BASE = 1.0` VERIFIED, D276, `synth/fw_filter_law.rs`; `UNIT_2F` stays EMPIRICAL). The exact Ladder24 pole is the default (D363). The firmware cutoff knob word is opt-in `--synth-knob-words` (D490, #1077). Remaining: the per-type and per-wave factors are still EMPIRICAL (`synth/p_type.rs`, `p_table.rs`).
 
-2026-12-23: [synth-cutoff-factors-vs-lle](../docs/research/synth-cutoff-factors-vs-lle.md): the full emulation applies no per-type or per-wave factor on LP12, LP24, HighPass, BandPass; `--synth-filter-law 1.0 --synth-knob-words` matches it. Ladder24 and the clip disagreement stay open.
+2026-12-23: [synth-cutoff-factors-vs-lle](../docs/research/synth-cutoff-factors-vs-lle.md): the full emulation applies no per-type or per-wave factor on LP12, LP24, HighPass, BandPass; `--synth-filter-law 1.0 --synth-knob-words` matches it. Ladder24 and the clip disagreement (D121) stay open.

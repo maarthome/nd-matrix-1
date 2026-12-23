@@ -25,4 +25,4 @@ No code defect: 78 and 67 programs are a deliberate level change; both flags fai
 
 ## Emulation comparison (2026-12-23)
 
-[synth-cutoff-factors-vs-lle](../docs/research/synth-cutoff-factors-vs-lle.md) section 3: `--synth-filter-gain` adds 3.6 to 6 dB the full emulation does not have; `--synth-p coupled` is closer than the default on the oscillator row levels. No hardware clip.
+[synth-cutoff-factors-vs-lle](../docs/research/synth-cutoff-factors-vs-lle.md) section 3: `--synth-filter-gain` adds 3.6 to 6 dB the full emulation does not have; `--synth-p coupled` is closer than the default on four of seven oscillator row levels. No hardware clip in that comparison; on the committed clips `--synth-oracle` still fails the D22 bar, so the emulation and the clips disagree.
