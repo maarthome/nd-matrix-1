@@ -18,6 +18,7 @@ The native synth envelope and filter shape match the firmware.
 - [x] Recording, LLE and native compared on the same program.
 - [x] Causes separated: envelope rate tables and the Filter Drive stage.
 - [x] Drive stage ported per filter type; the 2nd harmonic matches the LLE at the attack on LP24 (opt-in).
+- [x] Filter envelope floor under `--synth-fw-adr-law` removed, checked against the LLE.
 - [ ] Arpeggiated SUB step and sample pad brightness measured.
 
 ## Out of Scope
