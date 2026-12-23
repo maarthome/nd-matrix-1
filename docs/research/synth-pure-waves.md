@@ -23,7 +23,7 @@ uv run --with unicorn --with capstone python tools/synth_tune_law.py \
 487 coarse/fine pairs, 5844 words, 0 mismatches, worst 1 steps of 2^-24 semitone
 ```
 
-So the two ids do not overwrite each other: each sends the sum. This corrects "the last write wins" in [synth-knob-laws](synth-knob-laws.md). That the program's stored fields (fine 7-bit signed, coarse 6-bit signed) reach the two cells unchanged is EMPIRICAL (field order and widths checked, factory values are whole octaves and fifths); the recall was not hooked.
+So the two ids do not overwrite each other. This corrects "the last write wins" in [synth-knob-laws](synth-knob-laws.md). The same law at program recall, which also covers the stored fields, is VERIFIED in [synth-knob-laws](synth-knob-laws.md#program-recall-of-the-tune-word).
 
 ## 3. Pulse words
 
@@ -76,6 +76,5 @@ These are level statistics, not a listening check and not the D22 clip score.
 
 ## Follow-ups
 
-1. Hook the program recall of the two tune cells to make the stored-field link VERIFIED.
-2. Default flip: run the D22 17 clips with and without `--synth-pure-waves`.
-3. SHAPE saw (`0x12169D`) still plays a plain saw.
+1. Default flip: run the D22 17 clips with and without `--synth-pure-waves`.
+2. SHAPE saw (`0x12169D`) is a separate opt-in ([synth-shape-saw](synth-shape-saw.md)).

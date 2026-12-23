@@ -114,8 +114,10 @@ fn apply_oscillator(synth: &mut SynthLayer, dec: &SynthLayerDecoded) {
         .then(|| crate::synth::PureWave::from_category_wave(dec.osc_category, dec.osc_wave))
         .flatten();
     synth.wavetable_index = dec.wave_id % (NUM_WAVETABLES as u8);
-    // VERIFIED: the ARM sends `(coarse + fine / 100) x 2^24` semitones (`tools/synth_tune_law.py`,
-    // 487 pairs, worst 1 step of 2^-24); the stored fields reaching it unchanged is EMPIRICAL.
+    // VERIFIED: tune word = `(coarse + fine / 100)` semitones in Q8.24 = the OS v1.66 ARM sender
+    // `0xC01CEB84` at program recall, common word 0 (`DM 0xE02E8` / `0xE0308` / `0xE0328` for layers
+    // A / B / C). Captured with `tools/arm_dsp_capture.py one` (`docs/research/synth-knob-laws.md`,
+    // "Program recall of the tune word"), checked by `tune_matches_the_recalled_words`, max err 1 LSB.
     synth.pitch_cents = f32::from(dec.pitch_fine_cents) + 100.0 * f32::from(dec.pitch_coarse_semi);
 }
 
@@ -170,6 +172,10 @@ fn apply_modulation(synth: &mut SynthLayer, dec: &SynthLayerDecoded) {
     synth.lfo_amount = dec.lfo_amount;
     synth.lfo_shape = dec.lfo_shape;
     synth.lfo_dest = dec.lfo_dest;
+    synth.lfo_clock_bin = dec
+        .raw
+        .filter(|_| dec.lfo_mst_clk)
+        .map(|r| crate::synth::clock_bin(r.lfo_rate_idx));
     synth.vibrato_mode = match dec.vibrato_mode {
         1 => VibratoMode::On,
         2 => VibratoMode::Delay,
@@ -295,6 +301,20 @@ mod tests {
     }
 
     #[test]
+    fn a_synced_lfo_keeps_the_stored_division() {
+        let mut dec = SynthLayerDecoded {
+            raw: Some(crate::cbin::synth_raw::SynthLayerRaw {
+                lfo_rate_idx: 64,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        assert_eq!(apply(&dec).lfo_clock_bin, None);
+        dec.lfo_mst_clk = true;
+        assert_eq!(apply(&dec).lfo_clock_bin, Some(8));
+    }
+
+    #[test]
     fn stored_pattern_words_become_the_layer_custom_pattern() {
         use crate::cbin::synth_pattern::SynthPatternDecoded;
         let dec = SynthLayerDecoded {
@@ -396,6 +416,29 @@ mod tests {
         });
         assert_eq!(hold.sustain_level, 1.0);
         assert_eq!(hold.amp_velocity, 0.0);
+    }
+
+    #[test]
+    fn tune_matches_the_recalled_words() {
+        // (coarse, fine, common word 0 the ARM wrote at program load)
+        for (coarse, fine, word) in [
+            (0, -6, 0xFFF0_A3D7_u32),
+            (0, 6, 0x000F_5C28),
+            (-24, 0, 0xE800_0000),
+            (-12, -4, 0xF3F5_C28F),
+            (0, 3, 0x0007_AE14),
+        ] {
+            let s = apply(&SynthLayerDecoded {
+                pitch_coarse_semi: coarse,
+                pitch_fine_cents: fine,
+                ..Default::default()
+            });
+            let ours = f64::from(s.pitch_cents) / 100.0 * f64::from(1_u32 << 24);
+            assert!(
+                (ours - f64::from(word as i32)).abs() <= 1.0,
+                "{coarse} {fine}"
+            );
+        }
     }
 
     #[test]

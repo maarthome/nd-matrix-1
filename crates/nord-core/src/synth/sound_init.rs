@@ -1,5 +1,6 @@
 //! SOUND INIT (Shift+Waveform, manual p.37): every synth parameter returns to its
-//! `SynthLayer::new` default except the Synth Mode and the selected waveform / sample.
+//! `SynthLayer::new` default except the Synth Mode and the selected waveform / sample. Run options
+//! are not parameters: they stay, as on Layer Init (`run_switches.rs`).
 
 use super::*;
 
@@ -11,8 +12,10 @@ impl SynthLayer {
     /// reset with the rest; the manual (p.37) says they return to their defaults.
     pub fn sound_init(&mut self) {
         let sample = self.sample_sound.take();
-        let old = std::mem::replace(self, Self::new(self.sample_rate));
+        let fresh = Self::new(self.sample_rate);
+        let old = std::mem::replace(self, fresh);
         self.keep_run_switches(&old);
+        self.keep_fw_lfo_state(&old);
         self.osc_mode = old.osc_mode;
         self.waveform = old.waveform;
         self.wavetable_index = old.wavetable_index;
