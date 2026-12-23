@@ -7,11 +7,11 @@ unit's equals the piano unit's, and that the port's synth export (`fx_live_insta
 differs from its piano export exactly where the firmware's units differ. `laws` checks the doubled
 delay words of the synth port at every value of a dense capture (`fx_mod2_dense.py`). `null`
 installs the synth export in the SHARC oracle and compares it with the native synth stage at twice
-the frame rate. Method and results: `docs/research/fx-mod2-unit-words.md`.
+the frame rate. Method and results: `docs/research/fx-mod2-unit-port.md`.
 
-    uv run --with unicorn python tools/fx_mod2_unit_words.py words CODE.bin SRAM.bin --cache SNAP
-    python tools/fx_mod2_unit_words.py laws ORGAN.csv PIANO.csv SYNTH.csv
-    python tools/fx_mod2_unit_words.py null target/sram/core1_sram.bin
+    uv run --with unicorn python tools/fx_mod2_unit_port.py words CODE.bin SRAM.bin --cache SNAP
+    python tools/fx_mod2_unit_port.py laws ORGAN.csv PIANO.csv SYNTH.csv
+    python tools/fx_mod2_unit_port.py null target/sram/core1_sram.bin
 
 `words` also reads the flat SRAM images (`ns4_dsp_ldr.py --sram`) and boot scripts
 (`arm_bulk_tables.py capture`) of the FX and PNO chips. All modes but `words` without the port

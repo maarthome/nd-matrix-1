@@ -1,4 +1,4 @@
-"""Tests of the comparison rules of `tools/fx_mod2_unit_words.py` (synthetic words only)."""
+"""Tests of the comparison rules of `tools/fx_mod2_unit_port.py` (synthetic words only)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import arm_edit_capture as cap
-import fx_mod2_unit_words as uw
+import fx_mod2_unit_port as uw
 import pytest
 
 

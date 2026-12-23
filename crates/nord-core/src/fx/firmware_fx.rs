@@ -250,7 +250,7 @@ pub struct FirmwareFx {
     /// in `ALL`, off by default: no hardware recording yet.
     pub mod2_variation_words: bool,
     /// Opt-in: the Mod 2 stages of the synth layers run the synth unit's own words at its own
-    /// rate, twice the piano unit's (`docs/research/fx-mod2-unit-words.md`). Organ and piano
+    /// rate, twice the piano unit's (`docs/research/fx-mod2-unit-port.md`). Organ and piano
     /// layers are unchanged. Adds about 0.7 ms to a synth layer while its Mod 2 is on (the rate
     /// converter). Only read with `mod2`. Not in `FX_PORT_NAMES`, not in `ALL`, off by default:
     /// no hardware recording yet.

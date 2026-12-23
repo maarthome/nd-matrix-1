@@ -18,8 +18,8 @@
 //! the static words are the image row of the synth unit L0 (dump of OS v1.66); the laws are the
 //! closed forms of `docs/research/data/fx-param-fits.csv` (11 samples each, VERIFIED at the
 //! samples, EMPIRICAL between them). The words are those of the organ and piano units (VERIFIED
-//! equal, `tools/fx_mod2_unit_words.py`); synth layers have their own behind
-//! `FirmwareFx::mod2_unit_words` (default off, `docs/research/fx-mod2-unit-words.md`).
+//! equal, `tools/fx_mod2_unit_port.py`); synth layers have their own behind
+//! `FirmwareFx::mod2_unit_words` (default off, `docs/research/fx-mod2-unit-port.md`).
 
 use super::fw_call::CallFrames;
 use super::fw_chorus::{ChorusKind, FwChorus, CTX_I1, CTX_N, RING_BASE, RING_N};

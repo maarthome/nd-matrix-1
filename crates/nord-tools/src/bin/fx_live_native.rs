@@ -18,7 +18,7 @@
 //!                    mod2 `--variation-words` gives `--ty 3` and `--ty 7` their own words
 //!                    (`FirmwareFx::mod2_variation_words`, `tools/fx_mod2_variation.py`)
 //!          mod2 `--synth-unit` runs a synth layer's own words at twice the frame rate
-//!                    (`FirmwareFx::mod2_unit_words`, `tools/fx_mod2_unit_words.py`)
+//!                    (`FirmwareFx::mod2_unit_words`, `tools/fx_mod2_unit_port.py`)
 //!          comp      firmware compressor (`kCmpAmt` `--amount` 0..127), `0x120630`; `--comp-row firmware`
 //!                    uses the firmware's own gain-law words (D187) instead of the ASSUMED ones
 //!          rvbm      firmware multi-tap reverb (`kRvbType` `--ty` 2..11 = Booth, Room, Stage, Hall,

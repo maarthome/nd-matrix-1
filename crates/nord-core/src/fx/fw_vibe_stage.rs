@@ -16,7 +16,7 @@
 //! the static words are the image row of the piano / synth unit (`0xC17A0`, `0xC16FE`, dump of
 //! OS v1.66) and the words of the type switch (`fx-type-words.csv`, piano kind, the organ unit's
 //! are the same; synth layers have their own behind `FirmwareFx::mod2_unit_words`,
-//! `docs/research/fx-mod2-unit-words.md`); the laws are the closed forms of `fx-param-fits.csv` (11 samples each:
+//! `docs/research/fx-mod2-unit-port.md`); the laws are the closed forms of `fx-param-fits.csv` (11 samples each:
 //! VERIFIED at the samples).
 //!
 //! Type 7 (variation): the firmware replaces both filters of the output loop by constants

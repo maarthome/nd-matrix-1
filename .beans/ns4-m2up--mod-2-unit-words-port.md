@@ -1,5 +1,5 @@
 ---
-# ns4-m2uw
+# ns4-m2up
 title: 'FX Mod 2: synth layers play the synth unit''s own words (opt-in)'
 status: completed
 type: task
@@ -24,4 +24,4 @@ The native core renders each layer with the words its own DSP unit holds.
 Default flip (no hardware recording).
 
 ## Summary of Changes
-`fx/fw_mod2_unit.rs`, `CanonRate::between`, `--fx-mod2-unit-words`, `tools/fx_mod2_unit_words.py`, `docs/research/fx-mod2-unit-words.md`.
+`fx/fw_mod2_unit.rs`, `CanonRate::between`, `--fx-mod2-unit-words`, `tools/fx_mod2_unit_port.py`, `docs/research/fx-mod2-unit-port.md`.

@@ -1,7 +1,7 @@
 # Mod 2 words of each DSP unit (organ, piano, synth)
 
 - **Checked:** 2026-12-23
-- **Sources (local, never committed):** OS v1.66 ARM images (`target/fw_unpacked/`), the settled ARM snapshot, the FX and PNO flat SRAM images (`tools/ns4_dsp_ldr.py --sram`) and boot scripts (`tools/arm_bulk_tables.py capture`), dense captures of `tools/fx_mod2_dense.py` (`--units 3,4,0`), `sharc-fxlive`. Tool: `tools/fx_mod2_unit_words.py`. Builds on [fx-mod2-types](fx-mod2-types.md) s8, [fx-mod2-validation](fx-mod2-validation.md) and [fx-mod-call-rate](fx-mod-call-rate.md).
+- **Sources (local, never committed):** OS v1.66 ARM images (`target/fw_unpacked/`), the settled ARM snapshot, the FX and PNO flat SRAM images (`tools/ns4_dsp_ldr.py --sram`) and boot scripts (`tools/arm_bulk_tables.py capture`), dense captures of `tools/fx_mod2_dense.py` (`--units 3,4,0`), `sharc-fxlive`. Tool: `tools/fx_mod2_unit_port.py`. Builds on [fx-mod2-types](fx-mod2-types.md) s8, [fx-mod2-validation](fx-mod2-validation.md) and [fx-mod-call-rate](fx-mod-call-rate.md).
 - **Question:** the native ports play the piano unit's words on every layer. Which words do the organ and synth units have of their own?
 
 ## 1. Method
@@ -40,6 +40,8 @@ The synth unit runs the same routines on 4 frames per call at `2 F` = 86,804.69 
 | 10, 11 `SPIN` | tap offsets `c[-5..-2]` and tap word `c[30]` doubled, crossover `c[15..18]` | same times |
 
 The law delay words are exactly twice the piano's at every captured value (VERIFIED, ratio 2.0).
+
+The two times that are half as long are static words of the image row, not ARM writes: the `VIBE` tap -600 (`c[-32]`, `c[22]`) and the `ENS` centre delay -167 (`c[6]`, `c[7]`, `c[10]`) read the same on the synth and piano units. A comparison of the ARM's writes alone does not show them.
 
 ## 4. Results
 
