@@ -152,6 +152,10 @@ pub struct FirmwareFx {
     /// start; the engine stage no longer restarts the word when the sync turns on or off). Only read
     /// with `pump`. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub pump_clock_law: bool,
+    /// Opt-in: with `pump_clock_law`, a program whose `MasterClockKbdSync` is 2 restarts the clock
+    /// word on the first key after all keys were released, as the ARM does (VERIFIED in the LLE,
+    /// `docs/research/pump-clock-boot-pools.md`). Not in `FX_PORT_NAMES`, not in `ALL`.
+    pub pump_clock_kbd_restart: bool,
     /// Opt-in (D362): `LayerFxChain::comp_fast` (`kCmpResponse`, 0 / 1) writes the compressor attack
     /// pair `c[-0x20]` and release pair `c[-0x1E]` the way the ARM does (word values of the Q16.16
     /// capture, `fx::fw_map::CMP_RESPONSE_*`). Without it the firmware compressor ignores the flag,
@@ -341,6 +345,7 @@ impl FirmwareFx {
         compressor_first: false,
         mod_fx_laws: false,
         pump_clock_law: false,
+        pump_clock_kbd_restart: false,
         compressor_response: false,
         chorus_ext40: false,
         delay_fb_filter: false,
@@ -405,6 +410,7 @@ impl FirmwareFx {
         compressor_first: false,
         mod_fx_laws: true,
         pump_clock_law: false,
+        pump_clock_kbd_restart: false,
         compressor_response: false,
         chorus_ext40: false,
         delay_fb_filter: true,
