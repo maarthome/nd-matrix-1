@@ -10,9 +10,9 @@ parent: ns4-lle1
 ---
 
 ## Context
-Gap G09 of the fast synth engine audit ([synth-fast-engine-audit](../docs/research/synth-fast-engine-audit.md), bean `ns4-3hga`): Amp envelope has no 0.5 stop level: finite Decay falls to silence. Rank 14 of 34: 66 factory programs, 102 sounding layers, audibility 3 of 5, score 198.
+Gap G09 of the fast synth engine audit ([synth-fast-engine-audit](../../docs/research/synth-fast-engine-audit.md), bean `ns4-3hga`): Amp envelope has no 0.5 stop level: finite Decay falls to silence. Rank 14 of 34: 66 factory programs, 102 sounding layers, audibility 3 of 5, score 198.
 
-Now: `sustain_level` is 0 or 1 (`synth_params.rs:120`); the oracle record chain stops at 0.5 (VERIFIED chain, audibility ASSUMED, [synth-env-law](../docs/research/synth-env-law.md) s3); opt-in `--synth-fw-adr-law`.
+Now: `sustain_level` is 0 or 1 (`synth_params.rs:120`); the oracle record chain stops at 0.5 (VERIFIED chain, audibility ASSUMED, [synth-env-law](../../docs/research/synth-env-law.md) s3); opt-in `--synth-fw-adr-law`.
 
 Why this audibility: 102 layers have a finite Decay; whether the note stops at 0.5 or at silence is heard on every held note of those programs, but the hardware behaviour is not confirmed.
 
@@ -34,10 +34,10 @@ None yet: audit entry only. Related: `ns4-ael4`, `ns4-lvl1`.
 
 ## Notes (2026-12-22)
 
-[synth-adr-sustain-consumer](../docs/research/synth-adr-sustain-consumer.md): `--synth-fw-adr-law` used the 0.5 chain floor as amp gain (factory jumps up to 14 dB). It now applies the floor to the filter only. No local oracle observes the amp gain: the LLE synth tap is before the amp envelope and the voice to bus stage is not installed (OQ70). The criteria above stay open.
+[synth-adr-sustain-consumer](../../docs/research/synth-adr-sustain-consumer.md): `--synth-fw-adr-law` used the 0.5 chain floor as amp gain (factory jumps up to 14 dB). It now applies the floor to the filter only. No local oracle observes the amp gain: the LLE synth tap is before the amp envelope and the voice to bus stage is not installed (OQ70). The criteria above stay open.
 
 (2026-12-23: synth envelope in progress in a parallel session; text not re-audited.)
 
 ## Closed (2026-12-23)
 
-[synth-amp-env-no-stop](../docs/research/synth-amp-env-no-stop.md): on the full emulation a held note with finite Decay falls past -72 dB. No engine or spec change.
+[synth-amp-env-no-stop](../../docs/research/synth-amp-env-no-stop.md): on the full emulation a held note with finite Decay falls past -72 dB. No engine or spec change.
