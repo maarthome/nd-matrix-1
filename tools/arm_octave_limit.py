@@ -4,13 +4,14 @@
 The zone-range method `0xC010AA00` of a layer store reads `Edt_*_kOctaveShift` and passes it to
 `0xC01B0F6C(split, code, octave, kind, [sp] = section class)`, whose result the layer plays. The
 routine asks the lower and upper key of the zone (the bound functions of `arm_zone_map.py`) and
-clamps the shift to `-((lower - 9) / 12) ..= (120 - upper) / 12`. The organ stores pass class 0 (run); class 2 is one step wider
-on each side (which section passes it is not traced). This tool holds that law as a model, checks it
-against the ARM function over every split state (`--check`) and prints the digest that the Rust
-port (`engine/zone_octave.rs`) pins.
+clamps the shift to `-((lower - 9) / 12) ..= (120 - upper) / 12`. The organ stores pass class 0
+(run); class 2 is one step wider on each side (which section passes it is not traced). This tool
+holds that law as a model, checks it against the ARM function over every split state (`--check`)
+and prints the digest that the Rust port (`engine/zone_octave.rs`) pins.
 
-    uv run --with unicorn python tools/arm_octave_limit.py --check target/fw_unpacked/bank0_CODE.bin \
-        target/fw_unpacked/bank0_SRAM.bin --cache target/keydown.snap
+    C=target/fw_unpacked
+    uv run --with unicorn python tools/arm_octave_limit.py --check $C/bank0_CODE.bin \
+        $C/bank0_SRAM.bin --cache target/keydown.snap
 
 Evidence: `docs/research/organ-octave-limit.md`.
 """
