@@ -22,10 +22,10 @@ Tags follow `.agents/rules/provenance-in-code.md`.
 
 | Item | Result | Status |
 |---|---|---|
-| Model against the ARM function, every split state (8 masks x 11^3 positions x 12 codes), both limits, classes 0 and 2 | 512,352 calls, 0 mismatches (`tools/arm_octave_limit.py --check`) | VERIFIED (run) |
+| Model against the ARM function, every split state (8 masks x 11^3 positions x 12 codes), both limits, classes 0, 1 and 2 | 767,904 calls, 0 mismatches (`tools/arm_octave_limit.py --check`) | VERIFIED (run) |
 | Rust port against the model | digest `0x2D941720E3F865DB` (`engine/zone_octave.rs`) | VERIFIED (test) |
 | Organ stores pass `kind` 0, class 0; `B3 Dual Samba` gets +2 for layer A (code 0) and +1 for layer B (code 6) | code hook during the program load | VERIFIED (run) |
-| Class 2 is one step wider on each side | same function | VERIFIED (run); that the synth passes class 2 is ASSUMED (it matches [synth-octave-limit](synth-octave-limit.md)) |
+| Class 2 is one step wider on each side; the synth stores pass it (section 5) | same function and code hook | VERIFIED (run) |
 
 ## 2. Native against the LLE
 
@@ -56,7 +56,7 @@ NS4_WAVE_TABLES=<OS update container> cargo run --release -p nord-tools --bin ll
 
 | Item | Result | Status |
 |---|---|---|
-| Piano stores call `0xC01B0F6C` with `kind` 0, class 1; synth stores class 2 (this settles the ASSUMED row of section 1) | store address of each call matched against the layer stores of the booted harness (`B3 Dual Samba`, `Rotor EP`) | VERIFIED (run) |
+| Piano stores call `0xC01B0F6C` with `kind` 0, class 1; synth stores class 2 | store address of each call matched against the layer stores of the booted harness (`B3 Dual Samba`, `Rotor EP`) | VERIFIED (run) |
 | Class 1 gets the organ limits (only class 2 is widened) | section 1 check | VERIFIED (run) |
 | Edit `Edt_Pno_kOctaveShift` (`0x14E`) on `Rotor EP`: -2, -1, 0, 1, 2 reach the layer as -1, -1, 0, 1, 1 | edit dispatch, return value of the routine | VERIFIED (run) |
 | Factory programs affected | **0 of 384** (`organ_octave_census`, which lists piano layers too) | VERIFIED (run) |
@@ -71,6 +71,8 @@ LLE against native, `Amber Upright` with the piano octave of layer A rewritten t
 | Native, stored +2, `--piano-octave-limit` | 524 Hz |
 
 EMPIRICAL (one program, one note). The harness has no piano library, so its note-on sends no voice message: the pitch evidence is the LLE's. The edited file is not a factory program.
+
+With the piano limit in force, the release sample takes the key of the voice being released, so a split edit under a held note does not move only the release. What the firmware does in that case was not run.
 
 The switch is the engine's `piano_octave_limit`, separate from the organ one (one per section, like `--synth-octave-limit`); default off, recomputed like the organ's.
 

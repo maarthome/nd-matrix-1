@@ -1213,9 +1213,22 @@ impl PianoLayer {
         stream_edge::start_position(stroke, edges, interp, start_frame)
     }
 
+    /// The key the release sample of `note` plays. With a zone limit in force it is the key of
+    /// the voice being released, so a split edit under a held note cannot move only its release.
+    fn release_key(&self, note: u8) -> u8 {
+        let now = (i32::from(note) + i32::from(self.octave_steps()) * 12).clamp(0, 127) as u8;
+        if self.zone_octave_limit == crate::organ::NO_ZONE_OCTAVE_LIMIT {
+            return now;
+        }
+        self.voices
+            .iter()
+            .filter(|v| v.active && v.releasing && !v.is_release_sample && v.note == note)
+            .max_by_key(|v| v.serial)
+            .map_or(now, |v| v.sounding_key)
+    }
+
     fn spawn_release_sample(&mut self, note: u8, velocity: u8, amp: f32, gain: f32) {
-        let effective_note =
-            (i32::from(note) + i32::from(self.octave_steps()) * 12).clamp(0, 127) as u8;
+        let effective_note = self.release_key(note);
         // D1107, under the two opt-ins that play the firmware key-up record: its level and stroke.
         let firmware = (self.firmware_key_up || self.firmware_slew)
             .then(|| {
@@ -2170,6 +2183,21 @@ mod tests {
             piano.render_frame();
         }
         assert!(piano.voices.iter().all(|v| !v.active));
+    }
+
+    #[test]
+    fn a_zone_limit_keeps_the_release_on_the_key_of_the_held_voice() {
+        let mut piano = PianoLayer::new(48_000.0);
+        piano.octave_shift = 2;
+        piano.zone_octave_limit = (-1, 1);
+        piano.note_on(60, 100);
+        piano.note_off(60);
+        // a split edit now allows the stored two octaves
+        piano.zone_octave_limit = (-1, 5);
+        assert_eq!(piano.release_key(60), 72);
+        // without a limit the current shift is read, as before
+        piano.zone_octave_limit = crate::organ::NO_ZONE_OCTAVE_LIMIT;
+        assert_eq!(piano.release_key(60), 84);
     }
 
     #[test]
