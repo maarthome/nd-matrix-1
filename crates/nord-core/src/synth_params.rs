@@ -110,9 +110,10 @@ fn apply_oscillator(synth: &mut SynthLayer, dec: &SynthLayerDecoded) {
         && (3..=5).contains(&dec.osc_wave);
     synth.pure_pulse_width = pure_pulse.then(|| pulse_base_width(dec));
     synth.wavetable_index = dec.wave_id % (NUM_WAVETABLES as u8);
-    // VERIFIED: the ARM's program recall writes common word 0 as `(coarse + fine / 100)` semitones
-    // in Q8.24, the DSP's semitone scale (`docs/research/synth-knob-laws.md`, "Program recall", checked by
-    // `tune_matches_the_recalled_words`, within one word LSB).
+    // VERIFIED: tune word = `(coarse + fine / 100)` semitones in Q8.24 = the OS v1.66 ARM sender
+    // `0xC01CEB84` at program recall, common word 0 (`DM 0xE02E8` / `0xE0308` / `0xE0328` for layers
+    // A / B / C). Captured with `tools/arm_dsp_capture.py one` (`docs/research/synth-knob-laws.md`,
+    // "Program recall of the tune word"), checked by `tune_matches_the_recalled_words`, max err 1 LSB.
     synth.pitch_cents = f32::from(dec.pitch_fine_cents) + 100.0 * f32::from(dec.pitch_coarse_semi);
 }
 
@@ -403,6 +404,7 @@ mod tests {
             (0, 6, 0x000F_5C28),
             (-24, 0, 0xE800_0000),
             (-12, -4, 0xF3F5_C28F),
+            (0, 3, 0x0007_AE14),
         ] {
             let s = apply(&SynthLayerDecoded {
                 pitch_coarse_semi: coarse,

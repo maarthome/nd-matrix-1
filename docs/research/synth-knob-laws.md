@@ -107,13 +107,24 @@ Checked 2026-12-22. `tools/synth_res_recall.py` boots OS v1.66 with a factory pr
 
 ## Program recall of the tune word
 
-Checked 2026-12-23 (OS v1.66, factory programs `12dB Sweep` and `Daft Lead` loaded in the ARM harness). Common word 0 of the layer after the load:
+Checked 2026-12-23. OS v1.66 `bank0_CODE.bin` / `bank0_SRAM.bin` in the ARM harness, factory programs `12dB Sweep` and `Daft Lead`, one capture each:
 
-| Stored coarse, fine | Word | Semitones |
-|---|---|---|
-| 0, -6 | `0xFFF0A3D7` | -0.06 |
-| 0, +6 | `0x000F5C28` | +0.06 |
-| -24, 0 | `0xE8000000` | -24 |
-| -12, -4 | `0xF3F5C28F` | -12.04 |
+```bash
+C=target/fw_unpacked
+uv run --with unicorn python tools/arm_dsp_capture.py one \
+    $C/bank0_CODE.bin $C/bank0_SRAM.bin --eeprom target/oled/eeprom.bin \
+    --out target/arm_dsp_tune "target/bank/12dB Sweep.ns4p"
+```
+
+The rows of the `load` phase sent from ARM `0xC01CEB84` to `DM 0xE02E8`, `0xE0308` and `0xE0328` (common word 0 of synth layers A, B, C; the same words go to PNO core 2 and ORG cores 1 and 2):
+
+| Program, layer | `DM` | Stored coarse, fine | Word | Semitones |
+|---|---|---|---|---|
+| 12dB Sweep A | `0xE02E8` | 0, -6 | `0xFFF0A3D7` | -0.06 |
+| 12dB Sweep B | `0xE0308` | 0, +6 | `0x000F5C28` | +0.06 |
+| 12dB Sweep C | `0xE0328` | -24, 0 | `0xE8000000` | -24 |
+| Daft Lead A | `0xE02E8` | -12, -4 | `0xF3F5C28F` | -12.04 |
+| Daft Lead B | `0xE0308` | 0, +3 | `0x0007AE14` | +0.03 |
+| Daft Lead C | `0xE0328` | 0, 0 | `0x00000000` | 0 |
 
 The engine's `fine + 100 coarse` cents is this law within one word LSB, so it needs no switch.
