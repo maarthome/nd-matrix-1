@@ -60,11 +60,14 @@ fn kb_sync_restarts_the_pattern_at_its_first_step() {
     assert_eq!(grid(&advances(&mut s, 0, 8 * STEP)), [0, 2, 3, 6, 7]);
 }
 
+/// Gates, ties, the first five triggering positions and the triggers per 8-step cycle.
+type Case = ([u8; 8], [bool; 8], [usize; 5], usize);
+
 #[test]
 fn rests_and_ties_are_not_counted_with_or_without_keys() {
     // `Q` on steps 1 and 4 holds into the next step, which triggers nothing.
     let ties = [false, true, false, false, true, false, false, false];
-    let cases: [([u8; 8], [bool; 8], [usize; 5], usize); 2] = [
+    let cases: [Case; 2] = [
         (RESTS, [false; 8], [0, 2, 3, 6, 7], 5),
         ([4, 8, 4, 4, 8, 8, 4, 4], ties, [0, 1, 3, 4, 6], 6),
     ];
