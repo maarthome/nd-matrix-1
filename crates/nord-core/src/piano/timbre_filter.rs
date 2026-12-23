@@ -210,6 +210,12 @@ impl TimbreFilter {
         self.built_for = Some((mode, sample_rate.to_bits()));
     }
 
+    /// No filter played this frame: the next one starts from cleared states, as every row the
+    /// firmware sends does.
+    pub(super) fn idle(&mut self) {
+        self.built_for = None;
+    }
+
     pub(super) fn process(&mut self, mode: u8, sample_rate: f32, x: [f32; 2]) -> [f32; 2] {
         if self.built_for != Some((mode, sample_rate.to_bits())) {
             self.build(mode, sample_rate);
@@ -399,6 +405,21 @@ mod tests {
             assert!(piano.firmware_timbre_gain);
             assert!(piano.timbre_filter.table.is_some());
         }
+    }
+
+    #[test]
+    fn a_pass_through_off_drops_the_old_filter_state() {
+        let mut rows = [[UNITY; SECTIONS]; MODES];
+        rows[0x10][0] = [1.0, -1.0, 0.9, 0.0, 0.0];
+        let table = Arc::new(TimbreFilterTable { rows });
+        let mut l = layer(1, PianoTimbre::Soft);
+        l.set_timbre_filter_table(Some(table));
+        let first = played(&mut l);
+        assert_ne!(played(&mut l), first, "the row has state");
+        l.set_timbre(PianoTimbre::Off);
+        played(&mut l);
+        l.set_timbre(PianoTimbre::Soft);
+        assert_eq!(played(&mut l), first);
     }
 
     #[test]

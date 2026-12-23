@@ -1487,6 +1487,7 @@ impl PianoLayer {
                 .timbre_filter
                 .process(mode, self.sample_rate, [sum_l, sum_r]);
         }
+        self.timbre_filter.idle();
         if self.firmware_timbre_mode().is_some() {
             return [sum_l, sum_r];
         }
