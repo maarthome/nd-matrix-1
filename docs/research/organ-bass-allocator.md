@@ -101,6 +101,8 @@ word[w] = acc[w] + leak[w]
 | Vintage 1 (default) | 1 | 14 | `s >= w - 12` |
 | Vintage 2 | 2 | 12 | all |
 
+The oracle writes the mode field before each run. The booted harness held 1, and the shifts and sources of 1 and 2 are those of the B3 wheel law's Vintage 1 and 2.
+
 `M` is at `bank0_CODE` `0x2B114C`: 103 source wheels by 79 destination wheels, bytes, `M[s][w - 24]`. Rows 24..102 are the matrix of the B3 wheel law ([organ-bleed-click](organ-bleed-click.md)); the Bass 16' item also reads rows 0..23. The port reads it from the user's file and finds it by content hash (v1.66; `+0x368` in v1.68, same bytes).
 
 | Behaviour | Detail | Tag |
@@ -113,7 +115,7 @@ word[w] = acc[w] + leak[w]
 
 Size: on a two key sequence at drawbars 8/8 and Vintage 1 the stage output differs by -65 dB RMS from the output without it (a one-off probe). On one ARM key-down the largest leak was 183 units of `2^-23` against 111,200 for a partial. This explains the chord residue of [organ-bass-real-path](organ-bass-real-path.md).
 
-Not ported: mode 3 of the routine (`>> 12` plus a second byte table), which no Tonewheel Mode of the program model reaches, and the Click Level curve the routine multiplies each word by (flat at Normal; High was not run on the Bass).
+Not ported: mode 3 of the routine (`>> 12` plus a second byte table), which none of the three Tonewheel Modes the crate models selects, and the Click Level curve the routine multiplies each word by (flat at Normal; High was not run on the Bass).
 
 Factory bank v1.66: 4 of 384 programs sound a B3 Bass layer. The default audio of all 384 is unchanged; they change only with both switches on.
 
