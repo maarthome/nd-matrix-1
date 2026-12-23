@@ -101,3 +101,11 @@ def test_the_signal_steps_through_the_levels():
     assert max(map(abs, calls[35])) > 1.0
     assert calls[-1] == [0.0] * 8
     assert calls == m.signal(70, 2, 1)
+
+
+@pytest.mark.parametrize("word", [0x7FC00000, 0xFFFFFFFF, 0x7F800000])
+def test_a_state_word_that_is_not_finite_is_rejected(word):
+    calls = oracle("organ")
+    calls[1][m.CTX + m.STATE_OFFSETS[0]] = word
+    worst = m.compare("organ", calls, inputs(1), FAST)
+    assert not m.agrees(worst), worst

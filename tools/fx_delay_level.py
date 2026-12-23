@@ -224,7 +224,9 @@ def compare(
         have = [value(got[CTX + o]) for o in STATE_OFFSETS]
         want = [*model.sends_meter, *model.fed_meter, *model.ratio]
         for h, w in zip(have, want, strict=True):
-            worst["state"] = max(worst["state"], abs(h - w) / max(abs(w), 1e-3))
+            # `max` would drop a NaN error, so a word that is not finite counts as infinite
+            error = abs(h - w) / max(abs(w), 1e-3) if math.isfinite(h) else math.inf
+            worst["state"] = max(worst["state"], error)
         for addresses, words in zip(line_addresses(name), line, strict=False):
             for address, lanes in zip(addresses, words, strict=True):
                 have_lanes = (got[address] & 0xFFFF, got[address] >> 16)
