@@ -36,12 +36,12 @@ The synth unit runs the same routines on 4 frames per call at `2 F` = 86,804.69 
 | 4 `CHOR` | delays and swings `c[-31]`, `c[-30]`, `c[-29]`, `c[-25]` doubled | same times |
 | 5 `CHOR` variation | `c[-28]`, `c[-27]` doubled; two biquads | same times and pole frequencies |
 | 6, 7 `VIBE` | the same two biquads (type 6), `c[-1]`, `c[0]`, `c[2]` | tap word `-600` is the piano's: **half as long** |
-| 8, 9 `ENS` | depths `c[2]`, `c[3]`, `c[4]` doubled | same depths; centre delay `-167` is the piano's: **half as long** |
+| 8, 9 `ENS` | depths `c[2]`, `c[3]`, `c[4]` doubled; centre word `-167` is the piano's | same times: the routine reads `c[6] depth - 2 +- lfo depth`, so the doubled depth doubles the centre in frames too |
 | 10, 11 `SPIN` | tap offsets `c[-5..-2]` and tap word `c[30]` doubled, crossover `c[15..18]` | same times |
 
 The law delay words are exactly twice the piano's at every captured value (VERIFIED, ratio 2.0).
 
-The two times that are half as long are static words of the image row, not ARM writes: the `VIBE` tap -600 (`c[-32]`, `c[22]`) and the `ENS` centre delay -167 (`c[6]`, `c[7]`, `c[10]`) read the same on the synth and piano units. A comparison of the ARM's writes alone does not show them.
+The one time that is half as long is a static word of the image row, not an ARM write: the `VIBE` tap -600 (`c[-32]`), which the routine puts straight into its address register. A comparison of the ARM's writes alone does not show it. The `ENS` centre -167 (`c[6]`, `c[7]`, `c[10]`) is also the same word on both units, but it is a factor of the depth, not a time (`fx/fw_ens.rs`). Checked with an impulse through the port at amount 127: `VIBE` 6.96 ms on piano and 3.48 ms on synth, `ENS` centred at 2.1 ms on both (`the_vibe_tap_lasts_half_as_long_on_a_synth_layer`, `ens_keeps_its_centre_delay_on_a_synth_layer`).
 
 ## 4. Results
 
@@ -71,10 +71,10 @@ Not verified: no hardware or LLE render (the LLE does not install a program's Mo
 
 ## Implications
 
-- The default stays: synth layers play the piano words at the piano rate, which gives the same times and frequencies except the `VIBE` tap and the `ENS` centre delay, twice as long as the firmware's synth unit.
-- Factory programs with `VIBE` or `ENS` on a synth layer are where the switch should be audible first.
+- The default stays: synth layers play the piano words at the piano rate, which gives the same times and frequencies except the `VIBE` tap, twice as long as the firmware's synth unit.
+- Factory programs with `VIBE` on a synth layer are where the switch should be audible first.
 
 ## Follow-ups
 
-- Hardware clips of `VIBE` and `ENS` on a synth layer against a piano layer, to flip the default.
+- Hardware clips of `VIBE` on a synth layer against a piano layer, to flip the default.
 - Trace what reads the organ unit's second channel after Mod 2 (OQ21a).

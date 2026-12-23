@@ -8,8 +8,9 @@
 //!
 //! Provenance: VERIFIED, the synth unit's context (instance row, boot log, ARM messages of OS
 //! v1.66) against the port's words: `python tools/fx_mod2_unit_port.py words`. Words that are not
-//! listed here are the same on the synth and piano units and keep their value, so their duration
-//! in seconds is half as long on the synth unit (`ENS` centre delays, `VIBE` tap).
+//! listed here are the same on the synth and piano units and keep their value. The `VIBE` tap is a
+//! time in frames, so it lasts half as long on the synth unit; the `ENS` centre words are factors
+//! of the doubled depth (`c[6] depth - 2`), so their delay keeps its duration.
 //!
 //! The organ unit is not switched: the words its routines read are the piano unit's, except the
 //! second channel output gain of `SPIN` (open, see the research note).
@@ -391,5 +392,50 @@ mod tests {
                 .collect()
         };
         assert_eq!(out(true), out(false));
+    }
+
+    /// Arrival times in ms of the delayed signal after an impulse, the dry frames left out.
+    fn echoes_ms(ty: u8, synth: bool) -> (f32, f32) {
+        let rate = if synth { UNIT_RATE_HZ } else { F };
+        let mut c = LayerFxChain::new_native(rate);
+        c.mod1_unit_frames = 4;
+        c.firmware_fx.mod2_unit_words = synth;
+        c.firmware_fx.mod_call_rate = false;
+        c.mod2_type = Mod2Type::Chorus;
+        c.mod2_type_raw = Some(ty);
+        c.mod2_rate_raw = Some(0);
+        c.mod2_amount = 1.0;
+        let n = (0.05 * rate) as usize;
+        // settle the parameter smoothers before the impulse
+        let out: Vec<f32> = (0..3 * n)
+            .map(|i| {
+                let x = if i == 2 * n { 1.0 } else { 0.0 };
+                c.process_mod2(x, x, 1.0 / rate)[0].abs()
+            })
+            .collect();
+        let tail = &out[2 * n..];
+        let ms = |i: usize| i as f32 * 1_000.0 / rate;
+        let late = |i: &usize| ms(*i) > 0.5 && tail[*i] > 0.02;
+        let first = (0..tail.len()).find(late).expect("a delayed copy");
+        let last = (0..tail.len()).rev().find(late).expect("a delayed copy");
+        (ms(first), ms(last))
+    }
+
+    #[test]
+    fn ens_keeps_its_centre_delay_on_a_synth_layer() {
+        // the routine multiplies its -167 centre by the depth, which the synth unit doubles
+        let centre = |synth: bool| {
+            let (first, last) = echoes_ms(8, synth);
+            0.5 * (first + last)
+        };
+        let (p, s) = (centre(false), centre(true));
+        assert!((s / p - 1.0).abs() < 0.1, "{p} ms piano, {s} ms synth");
+    }
+
+    #[test]
+    fn the_vibe_tap_lasts_half_as_long_on_a_synth_layer() {
+        // -600 words go straight to the address register, on both units
+        let (p, s) = (echoes_ms(6, false), echoes_ms(6, true));
+        assert!((s.0 / p.0 - 0.5).abs() < 0.1, "{p:?} {s:?}");
     }
 }
