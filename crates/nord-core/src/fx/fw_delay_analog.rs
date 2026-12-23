@@ -57,7 +57,8 @@ const LAW: [f32; 8] = [
 const TIME_POLE: f32 = f32::from_bits(0x3F7F_EBDF);
 /// VERIFIED: the piano and synth units get their time from the PRU0 program, which moves the read
 /// position by a one pole filter of `8190 / 8192` once a DSP frame: a time constant of 94 ms
-/// (`tools/pru_delay.py check`, `docs/research/fx-delay-pru.md`).
+/// (the ARM writes 8190: `tools/pru_delay.py record`; the program applies it:
+/// `tools/pru_delay.py check`, `docs/research/fx-delay-pru.md`).
 const PRU_TIME_POLE: f64 = 8190.0 / 8192.0;
 
 /// The saturation of one sample. ASSUMED: the engine's sample scale is the FX bus scale.

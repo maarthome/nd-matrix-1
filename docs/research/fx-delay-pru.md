@@ -15,20 +15,20 @@ The AM1808 PRU0 (data RAM `0x01C30000`, instruction RAM `0x01C38000`) moves the 
 | `+8` | `step` (u16) | weight step (Digital) or pole numerator (Analog) |
 | `+10` | `flags` (u8) | bit 7: two samples a frame (synth); bit 6: glide |
 
-Record 0 to 2 are the synth units, 3 and 4 the piano units. VERIFIED (ARM writes in the harness for units 0 and 4; the unit table in the program).
+Edit unit 0 (synth) writes record 0 and unit 4 (piano) record 3, no other record. VERIFIED (`tools/pru_delay.py record`). Records 1, 2 and 4 are read as the other synth and piano units (EMPIRICAL: their initial flags in the program).
 
 Once a DSP frame the program reads the two taps from SDRAM, updates the weight and hands taps and weight to the DSP, whose routine computes `w A + (1 - w) B` (`fx/fw_delay.rs`, `tap`).
 
 ## 2. What the ARM writes
 
-`0xC01FF70C` called on the delay object with three successive times (harness):
+`python tools/pru_delay.py record bank0_CODE.bin bank0_SRAM.bin` calls `0xC01FF70C` on the delay object with three successive times and checks the writes:
 
 | Mode (`object +0x78`) | Writes per change |
 |---|---|
 | Digital (0) | `lenB = old`, `step = 0` (weight to 0), `lenA = new`, `step = 15` |
 | Analog (1) | flags bit 6, `step = 8190` once (setter `0xC020564C`); then only `lenA = new` |
 
-VERIFIED (run, units 0 and 4). The organ unit gets DSP words instead ([fx-delay-fade](fx-delay-fade.md)).
+VERIFIED (`record`: units 0 and 4, both modes, three changes each). The organ unit gets DSP words instead ([fx-delay-fade](fx-delay-fade.md)).
 
 ## 3. The program, executed
 
@@ -36,9 +36,9 @@ VERIFIED (run, units 0 and 4). The organ unit gets DSP words instead ([fx-delay-
 
 | Item | Result | Tag |
 |---|---|---|
-| Fade weight after `n` frames | `min(15 n, 32768)` at `n` = 1, 10, 1000, 2184, 2185, 3000; full on frame 2185 = 50.3 ms | VERIFIED |
+| Fade weight stored to the DSP after `n` frames | `min(15 n, 32768)` at `n` = 1, 10, 1000, 2184, 2185, 3000; full on frame 2185 = 50.3 ms | VERIFIED |
 | Glide, position error after 4096 frames | 0.36766 of the start (pole `8190/8192`: 0.36783); time constant **94.3 ms** | VERIFIED |
-| Taps | `lenA` and `lenB` samples behind the write position (two samples a slot on synth) | VERIFIED |
+| Taps | `lenA` and `lenB` behind the write position: 64 bytes a slot, one sample a slot on piano, two on synth | VERIFIED |
 
 So all three delay units cross-fade for 50 ms in Digital mode. In Analog mode piano and synth glide with 94 ms, not the organ's 75 ms that the port had `ASSUMED` for them.
 
@@ -57,7 +57,7 @@ So all three delay units cross-fade for 50 ms in Digital mode. In Analog mode pi
 
 ## 6. Factory programs
 
-161 of 384 programs have a piano or synth delay on; 50 of them have one in Analog mode. None morphs the time of a Digital one. A static render changes only through the Analog glide at program start (`delay_analog_fw`); the fade is heard when the time is turned or automated.
+`python tools/fx_delay_census.py "<backup>.ns4b"`: 161 of 384 programs have a piano or synth delay on, 50 of them one in Analog mode, 118 one in Digital; none morphs the time of a Digital one. No static render changes: a program load snaps the delay time (`snap_delay_time`), so neither the fade nor the glide runs until the time or tempo changes while playing.
 
 ## Implications
 

@@ -15,8 +15,9 @@ use super::fw_delay_analog::DelayUnit;
 /// VERIFIED: the weight step of one organ call, `trunc(30.199293)`; saturates on call 1093
 /// (`sharc-fx` run of `0x1208D9`, `fx-delay-fade.md` s3).
 const ORGAN_STEP: u64 = 30;
-/// VERIFIED: the step the ARM writes into the PRU record of a piano or synth unit, added once a
-/// DSP frame; saturates on frame 2185 (`tools/pru_delay.py check`, `fx-delay-pru.md` s3).
+/// VERIFIED: the step the ARM writes into the PRU record of a piano or synth unit
+/// (`tools/pru_delay.py record`), added once a DSP frame; the PRU program saturates on frame 2185
+/// (`tools/pru_delay.py check`, `fx-delay-pru.md` s2, s3).
 const PRU_STEP: u64 = 15;
 /// VERIFIED: full scale of the weight.
 const FULL: u64 = 32_768;

@@ -31,3 +31,27 @@ def test_synth_records_carry_the_pair_flag():
 def test_time_constant_of_the_glide_pole():
     factor = (8190 / 8192) ** 4096
     assert math.isclose(pd.time_constant_s(factor, 4096, 43_402.344), 0.09436, rel_tol=1e-3)
+
+
+def stores(offset: int, data: bytes) -> list[tuple[int, int]]:
+    return [(offset + i, byte) for i, byte in enumerate(data)]
+
+
+def test_field_events_group_the_bytes_of_a_record_in_write_order():
+    base = 8 + 12 * 3
+    writes = (
+        stores(base + 4, (500).to_bytes(4, "little"))
+        + stores(base + 8, bytes(2))
+        + stores(base, (900).to_bytes(4, "little"))
+        + stores(base + 8, (15).to_bytes(2, "little"))
+    )
+    events = pd.field_events(writes, 3)
+    assert events == [("lenB", 500), ("step", 0), ("lenA", 900), ("step", 15)]
+    assert pd.digital_ok(events, 500) and not pd.digital_ok(events, 501)
+    assert pd.analog_ok([("lenA", 900)]) and not pd.analog_ok(events)
+    assert pd.field_events(stores(base, bytes([1, 0, 0, 0])) * 2, 3) == [("lenA", 1)] * 2
+
+
+def test_tap_bytes_halves_the_slots_of_a_synth_unit():
+    assert pd.tap_bytes(pd.SYNTH, 2000) == 64_000
+    assert pd.tap_bytes(pd.PIANO, 2000) == 128_000
