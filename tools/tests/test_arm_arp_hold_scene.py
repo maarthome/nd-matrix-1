@@ -14,11 +14,11 @@ def test_kb_hold_bit_is_the_one_the_recall_tool_reads():
 
 def test_a_layer_hold_switch_is_cleared_alone():
     stored = bytes([0xFF]) * 868
-    for layer in "ABC":
+    # Stored bits 2998, 3406 and 3814 after the 48-byte header, one per synth layer.
+    for layer, index in (("A", 422), ("B", 473), ("C", 524)):
         off = hs.clear_layer_hold(stored, layer)
         changed = [(i, a ^ b) for i, (a, b) in enumerate(zip(stored, off, strict=True)) if a != b]
-        assert len(changed) == 1 and bin(changed[0][1]).count("1") == 1, layer
-    assert hs.clear_layer_hold(stored, "A") != hs.clear_layer_hold(stored, "B")
+        assert changed == [(index, 0x02)], layer
 
 
 def test_script_items():
