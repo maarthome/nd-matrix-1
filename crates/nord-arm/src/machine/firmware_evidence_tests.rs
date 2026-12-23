@@ -1,7 +1,7 @@
 //! Checks of harness values against the real firmware (audit rows A03 and A18, OQ84). Each test
 //! runs for every OS version whose `NS4_ARM_CODE_166` / `_168` and `NS4_ARM_SRAM_166` / `_168`
-//! (paths of `bank0_CODE.bin` and `bank0_SRAM.bin`) are set, and returns early without them: no
-//! firmware is in the repository. Run them with `--release`:
+//! (paths of `bank0_CODE.bin` and `bank0_SRAM.bin`) are set, and returns early when they are
+//! unset (a set path that cannot be read fails): no firmware is in the repository. Run with:
 //! `cargo test --release -p nord-arm --lib firmware_evidence`.
 
 use super::boot::{PAD, TIMER_IRQ};
@@ -13,19 +13,40 @@ use super::{Hook, Machine, Stop, LOW_MEMORY, SENTINEL, STACK_TOP};
 /// The timer interrupt handler both OS versions register for system interrupt 22.
 const TICK_HANDLER: u32 = 0x8000_07D8;
 
+/// The bytes of the image at `path`; `None` when the variable is unset. A variable that is set to
+/// a path that cannot be read fails, so a stale path never looks like a passed check.
+fn image(name: &str, path: Option<std::ffi::OsString>) -> Option<Vec<u8>> {
+    let path = path?;
+    Some(std::fs::read(&path).unwrap_or_else(|e| panic!("{name}={path:?}: {e}")))
+}
+
 /// One prepared machine per available OS version.
 fn machines() -> Vec<(&'static str, Machine)> {
     ["166", "168"]
         .into_iter()
         .filter_map(|v| {
-            let read =
-                |k: &str| std::env::var_os(format!("{k}_{v}")).and_then(|p| std::fs::read(p).ok());
-            let (code, sram) = (read("NS4_ARM_CODE")?, read("NS4_ARM_SRAM")?);
+            let read = |k: &str| {
+                let name = format!("{k}_{v}");
+                image(&name, std::env::var_os(&name))
+            };
+            let (code, sram) = (read("NS4_ARM_CODE"), read("NS4_ARM_SRAM"));
+            let (code, sram) = (code?, sram?);
             let mut m = Machine::new();
             m.prepare_system(&code, &sram).expect("init array");
             Some((v, m))
         })
         .collect()
+}
+
+#[test]
+fn an_unset_image_variable_skips() {
+    assert_eq!(image("NS4_ARM_CODE_166", None), None);
+}
+
+#[test]
+#[should_panic(expected = "NS4_ARM_CODE_166=")]
+fn a_set_image_variable_that_cannot_be_read_fails() {
+    image("NS4_ARM_CODE_166", Some("no/such/image.bin".into()));
 }
 
 fn boot(m: &mut Machine) {
