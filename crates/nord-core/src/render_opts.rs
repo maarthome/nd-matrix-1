@@ -737,6 +737,9 @@ pub struct FirmwareOptions {
     /// D305: level and `x` (`DM(I2-5)`, re-examined but still `X_DEFAULT = 0.2`, see
     /// `fw_fm/voice.rs`) are not validated against a hardware or LLE clip).
     pub synth_fw_fm: bool,
+    /// `--synth-fm-phases`: `SynthLayer::fm_note_phases`, the DSP's note-on operator phases of
+    /// the firmware FM voice (opt-in, needs `--synth-fw-fm`).
+    pub synth_fm_phases: bool,
     /// `--sample-kernel key|ratio`: the `SAMPLES` oscillator picks its 12-tap kernel with the
     /// firmware key rule (`sinc::key_rule`; VERIFIED run and key field, D40) instead of the
     /// ASSUMED ratio rule. On by default; `ratio` (and `--legacy-all`) selects the old rule.
@@ -911,6 +914,7 @@ impl Default for FirmwareOptions {
             synth_knob_laws: true,
             synth_wave_bank: false,
             synth_fw_fm: false,
+            synth_fm_phases: false,
             sample_kernel_key: true,
             sample_pitch_fw: false,
             sample_deemphasis: false,
@@ -1130,6 +1134,7 @@ impl FirmwareOptions {
             synth_knob_laws: true,
             synth_wave_bank: false,
             synth_fw_fm: false,
+            synth_fm_phases: false,
             sample_kernel_key: true,
             sample_pitch_fw: false,
             sample_deemphasis: false,
@@ -1540,6 +1545,7 @@ impl FirmwareOptions {
         o.synth_knob_laws |= has("--synth-knob-laws");
         o.synth_wave_bank |= has("--synth-wave-bank");
         o.synth_fw_fm |= has("--synth-fw-fm");
+        o.synth_fm_phases |= has("--synth-fm-phases");
         if has("--no-synth-fw-fm") {
             o.synth_fw_fm = false;
         }
@@ -2312,6 +2318,9 @@ impl FirmwareOptions {
         engine.synth_a.fw_fm_voice = self.synth_fw_fm;
         engine.synth_b.fw_fm_voice = self.synth_fw_fm;
         engine.synth_c.fw_fm_voice = self.synth_fw_fm;
+        engine.synth_a.fm_note_phases = self.synth_fm_phases;
+        engine.synth_b.fm_note_phases = self.synth_fm_phases;
+        engine.synth_c.fm_note_phases = self.synth_fm_phases;
     }
 
     fn set_measured_laws(&self, engine: &mut Stage4Engine) {
@@ -2762,6 +2771,9 @@ impl FirmwareOptions {
         }
         if self.synth_fw_fm {
             parts.push("fw-fm".into());
+        }
+        if self.synth_fm_phases {
+            parts.push("fm-phases".into());
         }
         if self.rotary_cabinet {
             parts.push("rotary-cabinet=on".into());
@@ -3498,6 +3510,17 @@ mod tests {
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
         assert!(e.synth_a.fw_lfo_gen && e.synth_b.fw_lfo_gen && e.synth_c.fw_lfo_gen);
+    }
+
+    #[test]
+    fn synth_fm_phases_is_opt_in() {
+        let off = FirmwareOptions::default();
+        assert!(!off.synth_fm_phases && !off.summary().contains("fm-phases"));
+        let on = FirmwareOptions::from_args(&["--synth-fm-phases".into()]).unwrap();
+        assert!(on.synth_fm_phases && on.summary().contains("fm-phases"));
+        let mut e = Stage4Engine::new(48_000.0);
+        on.apply_to(&mut e);
+        assert!(e.synth_a.fm_note_phases && e.synth_c.fm_note_phases);
     }
 
     #[test]

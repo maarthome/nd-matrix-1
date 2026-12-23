@@ -168,6 +168,8 @@ mod tests_compressor_golden;
 #[cfg(test)]
 mod tests_delay;
 #[cfg(test)]
+mod tests_delay_bus_scale;
+#[cfg(test)]
 mod tests_delay_golden;
 #[cfg(test)]
 mod tests_delay_routine_null;
