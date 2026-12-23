@@ -92,6 +92,8 @@ Opt-in `--firmware-piano-timbre` (`PianoLayer::firmware_timbre_gain`): the layer
 | Section 0 | a second ROM table, row `[obj + 0x64]`; row 0 is unity, rows 1 and 2 are one pole low-passes. Its meaning is not decoded; the port leaves it unity | unity VERIFIED at 0 (every run of `filter`); rest OPEN |
 | DM `0xB2031` | 1, written last (update flag read by the DSP) | VERIFIED |
 
+On v1.68 the 27 ROM rows at `0xC02AEBB8` are byte identical to the v1.66 ones, and `arm-addr-v166-v168.csv` translates the request routine and the ROM address of the check. The `filter` run itself is VERIFIED on v1.66 only: on v1.68 it stops earlier, in `arm_piano_load.select_sound` (invalid instruction).
+
 ```bash
 uv run --with unicorn --with capstone python tools/arm_piano_timbre.py filter target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --cache target/keydown.snap --ns4b "<backup>.ns4b" --npno "Piano/Clavinet/Clavinet D6  6.1.npno"
 ```

@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import arm_layout  # noqa: E402
 import arm_piano_timbre as cap  # noqa: E402
 import piano_timbre_gain as pt  # noqa: E402
 
@@ -151,3 +152,9 @@ def test_filter_modes_cover_every_row_once_and_section_0_is_read() -> None:
     words = [(0xB2073 + 0xA8 * 2 + k, k) for k in range(7)]
     assert cap.head_words(words, 2) == [0, 1, 2, 3, 4]
     assert cap.head_words(words, 0) == [None] * 5
+
+
+def test_the_filter_check_addresses_have_v168_translations() -> None:
+    table = arm_layout.load_legacy_map()
+    assert table[cap.FILTER_REQUEST] == 0xC00B2A3C
+    assert table[cap.FILTER_ROM] == 0xC02AEBB8
