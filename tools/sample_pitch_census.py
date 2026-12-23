@@ -92,31 +92,34 @@ def pitch(voice: dict, zone: dict) -> float:
 
 
 def compare(native_layers: list[dict], lle: list[dict], zones: list[dict]) -> dict:
-    """Each LLE voice against the native voice of the closest sounding pitch (they carry no
-    shared id), preferring a native voice on the same zone word. A word none of the sample's zones
-    gives is counted in `unknown`, one with no native voice to compare with in `unmatched`."""
+    """The LLE voices paired one to one with the native voices (they carry no shared id): the
+    pairs on the same zone word first, then the closest sounding pitch. A word none of the
+    sample's zones gives is counted in `unknown`; a voice left without a native voice of its own
+    in `unmatched`, so a native voice never answers for two."""
     by_word = {z["word"]: z for z in zones}
     native = [v for layer in native_layers for v in layer["voices"]]
-    rows, unknown, unmatched = [], 0, 0
-    for v in lle:
-        if v["word"] not in by_word:
-            unknown += 1
-            continue
-        if not native:
-            unmatched += 1
-            continue
-        heard = pitch(v, by_word[v["word"]])
-        same_zone = [n for n in native if n["word"] == v["word"]]
-        best = min(same_zone or native, key=lambda n: abs(pitch(n, n) - heard))
-        rows.append(
-            {
-                "voice": v["voice"],
-                "cents": 100.0 * (pitch(best, best) - heard),
-                "zone": best["word"] == v["word"],
-            }
-        )
-    counts = {"lle": len(lle), "native": len(native), "unknown": unknown, "unmatched": unmatched}
-    return counts | {"voices": rows}
+    known = [(v, pitch(v, by_word[v["word"]])) for v in lle if v["word"] in by_word]
+    pairs = sorted(
+        (n["word"] != v["word"], abs(pitch(n, n) - heard), i, j)
+        for i, (v, heard) in enumerate(known)
+        for j, n in enumerate(native)
+    )
+    match, taken = {}, set()
+    for _, _, i, j in pairs:
+        if i not in match and j not in taken:
+            match[i] = native[j]
+            taken.add(j)
+    rows = [
+        {
+            "voice": v["voice"],
+            "cents": 100.0 * (pitch(match[i], match[i]) - heard),
+            "zone": match[i]["word"] == v["word"],
+        }
+        for i, (v, heard) in enumerate(known)
+        if i in match
+    ]
+    counts = {"lle": len(lle), "native": len(native), "unknown": len(lle) - len(known)}
+    return counts | {"unmatched": len(known) - len(match), "voices": rows}
 
 
 def summarize(rows: list[dict]) -> str:

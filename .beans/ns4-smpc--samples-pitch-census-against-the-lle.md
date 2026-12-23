@@ -25,3 +25,5 @@ Flipping the `--sample-pitch` default; Unison on sample layers (`ns4-9z13`); leg
 
 ## Summary of Changes
 `sample_pitch_native` and `tools/sample_pitch_census.py`. `\0map` records read from `0x526` (stroke 0 kept, `vel_max` of the right record); with `sample_pitch_fw` the layer octave picks the zone. Results and open cases: [sample-pitch-census](../docs/research/sample-pitch-census.md). Loops cannot be checked on the LLE.
+
+Follow-up (2026-12-23): the census now pairs LLE and native voices one to one. That found the PITCH tune case (research note section 4): with `sample_pitch_fw` the whole semitones go into the key of the table entry. Plain voices stay 904 of 917 within 0.02 cents; Unison is 105 of 128.

@@ -108,3 +108,13 @@ def test_an_lle_voice_with_no_native_voice_is_counted():
     got = spc.compare([], [voice(7, 60, 1.0)], ZONES)
     assert (got["unmatched"], got["unknown"], got["voices"]) == (1, 0, [])
     assert spc.compare([{"voices": [voice(7, 60, 1.0)]}], [], ZONES)["unmatched"] == 0
+
+
+def test_one_native_voice_never_answers_for_two_lle_voices():
+    lost = spc.compare(
+        [{"voices": [voice(7, 60, 1.0)]}], [voice(7, 60, 1.0), voice(7, 60, 1.0, 1)], ZONES
+    )
+    assert (len(lost["voices"]), lost["unmatched"]) == (1, 1)
+    native = [{"voices": [voice(7, 60, 1.0), voice(7, 60, 2.0)]}]
+    both = spc.compare(native, [voice(7, 60, 1.0), voice(7, 60, 1.0, 1)], ZONES)
+    assert [v["cents"] for v in both["voices"]] == [0.0, 1200.0]
