@@ -1,4 +1,4 @@
-# Organ Octave Shift limit by key zone
+# Organ and piano Octave Shift limit by key zone
 
 - **Checked:** 2026-12-23
 - **Sources (local, never committed):** OS v1.66 `bank0_CODE.bin` / `bank0_SRAM.bin` in the Unicorn harness, the OS v1.66 DSP images (LLE), factory bank `Nord Stage 4 Factory Restore RevK v1.66.ns4b`. Numbers only (D20, D128).
@@ -52,6 +52,28 @@ NS4_WAVE_TABLES=<OS update container> cargo run --release -p nord-tools --bin ll
 
 `--organ-octave-limit` (`Stage4Engine::organ_octave_limit`, default off, D22). The limit is recomputed from the current split state for every render chunk and before an organ note starts, so panel split edits reach held notes; the stored shift is kept (export unchanged). Layer Init keeps the switch. No allocation.
 
+## 5. Piano (`--piano-octave-limit`)
+
+| Item | Result | Status |
+|---|---|---|
+| Piano stores call `0xC01B0F6C` with `kind` 0, class 1; synth stores class 2 (this settles the ASSUMED row of section 1) | store address of each call matched against the layer stores of the booted harness (`B3 Dual Samba`, `Rotor EP`) | VERIFIED (run) |
+| Class 1 gets the organ limits (only class 2 is widened) | section 1 check | VERIFIED (run) |
+| Edit `Edt_Pno_kOctaveShift` (`0x14E`) on `Rotor EP`: -2, -1, 0, 1, 2 reach the layer as -1, -1, 0, 1, 1 | edit dispatch, return value of the routine | VERIFIED (run) |
+| Factory programs affected | **0 of 384** (`organ_octave_census`, which lists piano layers too) | VERIFIED (run) |
+
+LLE against native, `Amber Upright` with the piano octave of layer A rewritten to +1 and +2, no split, note 60, effects off, strongest partial:
+
+| Render | Fundamental |
+|---|---:|
+| LLE, stored +1 | 524 Hz |
+| LLE, stored +2 | 524 Hz (same partials as +1) |
+| Native, stored +2 | 1049 Hz |
+| Native, stored +2, `--piano-octave-limit` | 524 Hz |
+
+EMPIRICAL (one program, one note). The harness has no piano library, so its note-on sends no voice message: the pitch evidence is the LLE's. The edited file is not a factory program.
+
+The switch is the engine's `piano_octave_limit`, separate from the organ one (one per section, like `--synth-octave-limit`); default off, recomputed like the organ's.
+
 ## Implications
 
 - The 18 to 20 dB of `B3 Dual Samba` in [organ-dry-gap-by-model](organ-dry-gap-by-model.md) was this rule.
@@ -59,6 +81,6 @@ NS4_WAVE_TABLES=<OS update container> cargo run --release -p nord-tools --bin ll
 
 ## Follow-ups
 
-- The piano (and synth) native layers do not apply the rule. Trace which class their stores pass and port it.
+- The synth native layer applies only the unsplit +/-2 (`--synth-octave-limit`); the per-zone form (class 2: one step wider than the organ's) is not ported.
 - A split change while a key is held: the native layer moves the held note too; the firmware behaviour was not run.
 - Remaining gap on this program (8 to 9 dB): Leslie, not attributed here.

@@ -76,6 +76,7 @@ The ticks below mean the model exists and is tested. Which parts match the firmw
 - [x] Head-to-head comparison of oracle-exact `FwLeslieE40` + 402-tap `FIR0` vs native rotary and `LayerFxChain` (`ToRotary`, `Twin`, `JC`, `Small`) on identical input (`leslie_amp_compare`, [lle-leslie-amp-compare](research/lle-leslie-amp-compare.md), D356; defaults unchanged)
 - [x] Opt-in firmware Leslie on the `TO ROTARY` bus of the Piano / Synth layers (`--leslie-bus firmware`, default unchanged: feed ASSUMED; 2 of 384 factory programs, [leslie-bus](research/leslie-bus.md))
 - [x] Opt-in organ Octave Shift limit by key zone as the firmware (`--organ-octave-limit`, 1 of 384 factory programs, [organ-octave-limit](research/organ-octave-limit.md))
+- [x] The same limit on the piano Octave Shift (`--piano-octave-limit`, opt-in, 0 of 384 factory programs, [organ-octave-limit](research/organ-octave-limit.md) s5)
 
 ---
 
