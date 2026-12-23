@@ -15,7 +15,7 @@ Tags follow `.agents/rules/provenance-in-code.md`. Bean `ns4-9l1f`, decisions D1
 | Amp velocity gain `V` | `DM(0xC10B4)` of slot 0 in the ORG core 2 pass: `bits(V) = bits(a) + ((bits(a + b) - bits(a)) * G >> 7)`, `a` = strip 0 word 53, `b` = strip 6 word 53 (`synth-knob-laws.csv`), `G = g`, `G = 128` for `g = 127`. A geometric blend from `-6 s` dB at `g = 0` to `+2 s` dB at the top, `s` = setting; setting 0 is exactly 1.0. 512 of 512 words within 1 float ulp of the oracle | VERIFIED (run) |
 | Filter-envelope factor `F` | With `kFltEnvVel` on (strip 0 word 19 = 0.0, strip 6 word 19 = 1.0) the slot word `DM(0xC2723)` = `G / 128` (peak of the filter envelope scales with it, `DM(0xC117C)` follows); off it is 1.0. 256 of 256 words within 1 ulp | VERIFIED (run) |
 | Oscillator-envelope velocity | With `kOscEnvVel` on the oscillator envelope depth scales by `G / 128` on both destinations. The amount word travels in strip 6 word 14 instead of common word 12. Env To Pitch: D222 ([synth-osc-env-pitch](synth-osc-env-pitch.md)). Osc Ctrl: modulation word = amount x level x `G / 128` (s8) | VERIFIED (run) |
-| That `V` multiplies the voice amplitude and `F` the filter-envelope depth | `V` is a linear gain after the filter: the output equals `V` times the output with setting 0, within 1e-4 on every sample. `F` scales the filter envelope depth: the cutoff coefficient equals the run with `amount x F`, within 2e-4 (s8) | VERIFIED (run) |
+| That `V` multiplies the voice amplitude and `F` the filter-envelope depth | `V` is a linear gain after the filter: the output equals `V` times the output with setting 0: every sample from key-on within 2.4e-7 of the peak, relative error within 1e-4 once the onset has passed. `F` scales the filter envelope depth: the cutoff coefficient equals the run with `amount x F`, within 2e-4 (s8) | VERIFIED (run) |
 | File bits = edit value | The layer's `amp_velocity` (2b at `+216`), `filter_velocity` (`+339`) and `osc_env_velocity` equal the edit value the firmware holds after recalling the program: 27 of 27 values (3 programs x 3 layers x 3 fields, all of 0..3 for amp, 0 / 1 for the other two), s7 | VERIFIED (program recall, D142; was ASSUMED) |
 
 ## 2. The amp law
@@ -101,13 +101,13 @@ So the velocity sensitive content of the three is: Leaky Stabs II and Horizon Wh
 
 **Amp `V`** (Bank A `Smooth Lead`, output words `DM(0xB0000..0xB0007)`, 16,500 passes, strip words 53 poked per setting). Setting 0 gives the same output for `g` = 10 and 100.
 
-| Setting | `g` | `V` | Worst `abs(out / (V x out at setting 0) - 1)` |
-|---|---|---|---|
-| 1 | 40 | 0.697523 | 2.5e-5 |
-| 2 | 100 | 1.020488 | 1.4e-5 |
-| 3 | 10 | 0.164839 | 8.7e-5 |
-| 3 | 100 | 1.122861 | 1.7e-5 |
-| 3 | 127 | 1.995262 | 1.4e-5 |
+| Setting | `g` | `V` | Worst `abs(out / (V x out at setting 0) - 1)`, from the sixth pass after key-on, samples above 1e-4 of the peak | Worst `abs(out - V x out at setting 0)` over the peak, every sample from key-on |
+|---|---|---|---|---|
+| 1 | 40 | 0.697523 | 2.5e-5 | 2.2e-7 |
+| 2 | 100 | 1.020488 | 1.4e-5 | 2.1e-7 |
+| 3 | 10 | 0.164839 | 8.7e-5 | 2.3e-7 |
+| 3 | 100 | 1.122861 | 1.7e-5 | 2.2e-7 |
+| 3 | 127 | 1.995262 | 1.4e-5 | 2.0e-7 |
 
 The stage record before the gain (`DM(0xC1F96 - 13)`) does not move with `V`, so the multiply sits after the filter. No clipping at `V` = 2. The native core applies `V` there already.
 
@@ -162,4 +162,4 @@ Reading: the sign of the change depends on the replay velocity, and the velocity
 
 Only `synth_horizon` (+0.13) is clearly outside the noise of a lossy-video score; +0.01 and +0.02 are not, but the D136 rule is strict. The cause of the worse rows can be the replay velocity, a level already absorbed in fitted EMPIRICAL constants (synth level, LP24 factor, D81 / D116, tuned at the linear blend), (a wrong application of `V` is ruled out by s8); the RMS deltas in the clip data (`default_rms_db`, `fw_rms_db`) are the first thing to compare.
 
-Open after the flip (they were the blockers under the strict rule), in order: (1) the performance velocity of the clips (the score changes sign with it; a clip with known velocities, or the per-note velocity of the events in `emu_events`, would decide); (2) the multiply of `V` and `F` in the voice (s8, ASSUMED); (3) the `synth_horizon` clip (layers B and C amp setting 1), the largest regression (+0.13 at v100, +0.58 at v127). Closed: the file bits (s7, VERIFIED) and the GUI switch (added, `Synth: Firmware velocity`).
+Open after the flip (they were the blockers under the strict rule), in order: (1) the performance velocity of the clips (the score changes sign with it; a clip with known velocities, or the per-note velocity of the events in `emu_events`, would decide); (2) the multiply of `V` and `F` in the voice, settled on 2026-12-23 (s8, VERIFIED); (3) the `synth_horizon` clip (layers B and C amp setting 1), the largest regression (+0.13 at v100, +0.58 at v127). Closed: the file bits (s7, VERIFIED) and the GUI switch (added, `Synth: Firmware velocity`).
