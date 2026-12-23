@@ -17,10 +17,11 @@ Each case holds `mode`, `key`, `velocity`, `r8` (the internal velocity, argument
 `0xC00AA520`) and
 the `word`. `tools/piano_timbre_gain.py check` compares the model with them.
 
-`filter` (same arguments, no `--out`) checks the Clav modes, which have no gain tables: it calls
-the request routine `0xC00B29E8` for each mode and each layer and compares the filter words sent to
-the sample DSP (both copies of the eleven sections) with the ROM row at `0xC02AE850`
-(`crates/nord-core/src/piano/clav_filter.rs`, `docs/research/piano-timbre-gain.md` s7).
+`filter` (same arguments, no `--out`) checks the filters of the Clav modes and of the modes
+`0x10..=0x1A`: it calls the request routine `0xC00B29E8` for each mode and each layer and
+compares the filter words sent to the sample DSP (both copies of the eleven sections) with the
+ROM row at `0xC02AE850`
+(`crates/nord-core/src/piano/timbre_filter.rs`, `docs/research/piano-timbre-gain.md` s7).
 """
 
 from __future__ import annotations
@@ -43,6 +44,8 @@ FILTER_REQUEST = 0xC00B29E8
 FILTER_ROM = 0xC02AE850
 ARM_BASE = 0xC0000000
 CLAV_MODES = (0x0, 0x1, 0x4, 0x5, 0x8, 0x9, 0xC, 0xF)
+# Every mode with a filter row: the Clav values, then the generic and Electric modes.
+FILTER_MODES = CLAV_MODES + MODES
 SECTIONS, COEFFS, SECTION_WORDS = 11, 5, 7
 # Sample DSP words of layer 0: left copy, the distance to the right copy and to the next layer.
 FILTER_BASE, COPY_STRIDE, LAYER_STRIDE = 0xB2073, 0x54, 0xA8
@@ -76,6 +79,12 @@ def sent_row(words: list[tuple[int, int]], layer: int, copy: int) -> list[int | 
         for section in range(1, SECTIONS + 1)
         for k in range(COEFFS)
     ]
+
+
+def head_words(words: list[tuple[int, int]], layer: int) -> list[int | None]:
+    """The five coefficients sent for section 0 (left copy) of one layer."""
+    last = dict(words)
+    return [last.get(FILTER_BASE + layer * LAYER_STRIDE + k) for k in range(COEFFS)]
 
 
 def mismatches(code: bytes, mode: int, layer: int, words: list[tuple[int, int]]) -> int:
@@ -130,7 +139,8 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - drives the
     if ns.command == "filter":
         code = ns.image.read_bytes()
         bad = 0
-        for mode in CLAV_MODES:
+        heads = set()
+        for mode in FILTER_MODES:
             for layer, obj in enumerate(sorted(objs)):
                 ast.restore(emu, blob)
                 request = emu.read32(obj + 0x48)
@@ -141,7 +151,9 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - drives the
                 words = [(m.word1, m.word2) for m in emu.messages]
                 diff = mismatches(code, mode, layer, words)
                 bad += diff
+                heads.add(tuple(head_words(words, layer)))
                 print(f"mode {mode:#x} layer {layer}: {len(words)} messages, {diff} of 110 differ")
+        print(f"section 0 words over all runs: {sorted(heads, key=str)}")
         return 1 if bad or not objs else 0
     frames: list[tuple[int, int]] = []
 

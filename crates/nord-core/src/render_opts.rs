@@ -484,8 +484,11 @@ pub struct FirmwareOptions {
     pub legacy_b3: bool,
     /// `--firmware-piano-timbre`: `PianoLayer::firmware_timbre_gain` (the Soft / Mid / Bright timbre as
     /// the per-note gain of the firmware ROM tables, VERIFIED by the ARM run; with `NS4_WAVE_TABLES`
-    /// also the Clav rocker filter, `piano/clav_filter.rs`; opt-in, D22).
+    /// also the timbre filter of the mode, `piano/timbre_filter.rs`; opt-in, D22).
     pub piano_timbre_gain: bool,
+    /// `--firmware-piano-string-res`: `PianoLayer::firmware_string_res` (String Res picks the
+    /// stroke of the extra voice). Opt-in, not part of `--firmware-all`.
+    pub piano_string_res: bool,
     /// `--firmware-piano-chain`: `PianoLayer::receiver_chain_scale` (verified FX path 0.7464 per
     /// `y / 8192` and unit SMP gain, hold gain applied; opt-in, engine unit = DAC fraction
     /// ASSUMED).
@@ -575,6 +578,8 @@ pub struct FirmwareOptions {
     pub synth_fm_unison: bool,
     /// `--synth-fixed-osc-ctrl`: `SynthLayer::osc_ctrl_fixed` (WAVE and PURE pulse ignore Osc Ctrl).
     pub synth_fixed_osc_ctrl: bool,
+    /// `--synth-osc-ctrl-env-velocity`: `SynthLayer::osc_ctrl_env_fw_velocity` (`G / 128`).
+    pub synth_osc_ctrl_env_velocity: bool,
     /// `--synth-octave-limit`: `SynthLayer::octave_fw_limit` (Octave Shift stops at +/-2).
     pub synth_octave_limit: bool,
     /// `--synth-arp-range-law`: `SynthLayer::arp_range_law` (the ARM's arpeggiator RANGE pool).
@@ -601,6 +606,8 @@ pub struct FirmwareOptions {
     pub synth_fw_lfo_law: bool,
     /// `--synth-lfo-unipolar`: `SynthLayer::fw_lfo_unipolar` (the DSP's LFO range).
     pub synth_lfo_unipolar: bool,
+    /// `--synth-filter-drive`: `SynthLayer::fw_filter_drive` (the DSP's Drive stage).
+    pub synth_filter_drive: bool,
     /// `--synth-ladder-law`: `SynthLayer::fw_ladder_law` (Ladder24 stage at the firmware cutoff
     /// position, type factor 1.0, D276). Strip chain only.
     pub synth_ladder_law: bool,
@@ -734,6 +741,7 @@ impl Default for FirmwareOptions {
             legacy_vox: false,
             legacy_b3: false,
             piano_timbre_gain: false,
+            piano_string_res: false,
             piano_chain_scale: false,
             piano_smp_ring: false,
             piano_layer_law: true,
@@ -760,6 +768,7 @@ impl Default for FirmwareOptions {
             synth_knob_words: false,
             synth_fm_unison: false,
             synth_fixed_osc_ctrl: false,
+            synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
             synth_arp_range_law: false,
             synth_arp_accent_law: false,
@@ -771,6 +780,7 @@ impl Default for FirmwareOptions {
             synth_fw_env_law: false,
             synth_fw_lfo_law: true,
             synth_lfo_unipolar: false,
+            synth_filter_drive: false,
             synth_ladder_law: true,
             synth_ladder_rate: true,
             synth_legacy_ladder_step: false,
@@ -814,6 +824,7 @@ impl FirmwareOptions {
             synth_knob_words: false,
             synth_fm_unison: false,
             synth_fixed_osc_ctrl: false,
+            synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
             synth_arp_range_law: false,
             synth_arp_accent_law: false,
@@ -825,6 +836,7 @@ impl FirmwareOptions {
             synth_fw_env_law: false,
             synth_fw_lfo_law: false,
             synth_lfo_unipolar: false,
+            synth_filter_drive: false,
             synth_ladder_law: false,
             synth_ladder_rate: false,
             synth_legacy_ladder_step: false,
@@ -902,6 +914,7 @@ impl FirmwareOptions {
             legacy_vox: false,
             legacy_b3: false,
             piano_timbre_gain: false,
+            piano_string_res: false,
             piano_chain_scale: false,
             piano_smp_ring: false,
             piano_layer_law: true,
@@ -928,6 +941,7 @@ impl FirmwareOptions {
             synth_knob_words: false,
             synth_fm_unison: false,
             synth_fixed_osc_ctrl: false,
+            synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
             synth_arp_range_law: false,
             synth_arp_accent_law: false,
@@ -939,6 +953,7 @@ impl FirmwareOptions {
             synth_fw_env_law: false,
             synth_fw_lfo_law: true,
             synth_lfo_unipolar: false,
+            synth_filter_drive: false,
             synth_ladder_law: true,
             synth_ladder_rate: true,
             synth_legacy_ladder_step: false,
@@ -1169,6 +1184,7 @@ impl FirmwareOptions {
         o.legacy_vox |= has("--legacy-vox");
         o.legacy_b3 |= has("--legacy-b3");
         o.piano_timbre_gain |= has("--firmware-piano-timbre");
+        o.piano_string_res |= has("--firmware-piano-string-res");
         o.piano_chain_scale |= has("--firmware-piano-chain");
         o.piano_smp_ring |= has("--piano-smp-ring");
         o.piano_layer_law |= has("--firmware-piano-layer-law");
@@ -1226,6 +1242,7 @@ impl FirmwareOptions {
         o.synth_knob_words |= has("--synth-knob-words");
         o.synth_fm_unison |= has("--synth-fm-unison");
         o.synth_fixed_osc_ctrl |= has("--synth-fixed-osc-ctrl");
+        o.synth_osc_ctrl_env_velocity |= has("--synth-osc-ctrl-env-velocity");
         o.synth_octave_limit |= has("--synth-octave-limit");
         o.synth_arp_range_law |= has("--synth-arp-range-law");
         o.synth_arp_accent_law |= has("--synth-arp-accent-law");
@@ -1235,6 +1252,7 @@ impl FirmwareOptions {
         o.synth_fw_env_law |= has("--synth-fw-env-law");
         o.synth_fw_lfo_law |= has("--synth-fw-lfo-law");
         o.synth_lfo_unipolar |= has("--synth-lfo-unipolar");
+        o.synth_filter_drive |= has("--synth-filter-drive");
         if has("--legacy-synth-lfo-law") || has("--no-synth-fw-lfo-law") {
             o.synth_fw_lfo_law = false;
         }
@@ -1373,6 +1391,7 @@ impl FirmwareOptions {
         o.fx.delay_fb_space |= has("--fx-delay-fb-space");
         o.fx.delay_fb_vibe |= has("--fx-delay-fb-vibe");
         o.fx.delay_fb_flam |= has("--fx-delay-fb-flam");
+        o.fx.delay_fb_ens |= has("--fx-delay-fb-ens");
         o.fx.delay_fb_unit_rate |= has("--fx-delay-fb-rate");
         if has(crate::render_opts_synth_cab::FLAG) {
             crate::render_opts_synth_cab::check(wave_tables_env)?;
@@ -1395,6 +1414,7 @@ impl FirmwareOptions {
         o.fx.mod_call_rate |= has("--fx-mod-call-rate");
         o.fx.delay_fb_chorus |= has("--fx-delay-fb-chorus");
         o.fx.reverb_sharc_bounds |= has("--fx-reverb-sharc-bounds");
+        o.fx.reverb_ring_words |= has("--fx-reverb-ring-words");
         o.fx.mod1_rate_morph |= has("--fx-mod1-rate-morph");
         o.fx.chorus_ext40 |= has("--chorus-ext40");
         if let Some(v) = value("--amp-path") {
@@ -1522,6 +1542,8 @@ impl FirmwareOptions {
         engine
             .piano_b
             .set_firmware_piano_timbre(self.piano_timbre_gain);
+        engine.piano_a.firmware_string_res = self.piano_string_res;
+        engine.piano_b.firmware_string_res = self.piano_string_res;
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale;
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
@@ -1546,7 +1568,7 @@ impl FirmwareOptions {
         crate::render_opts_fx_rate::apply_fx_idle_skip(engine, self.fx_idle_skip);
         let wave_tables_env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV).ok();
         crate::render_opts_synth_cab::apply(engine, self.fx.synth_cab, wave_tables_env.as_deref());
-        crate::piano::clav_filter::apply(
+        crate::piano::timbre_filter::apply(
             engine,
             self.piano_timbre_gain,
             wave_tables_env.as_deref(),
@@ -1677,6 +1699,8 @@ impl FirmwareOptions {
         engine
             .piano_b
             .set_firmware_piano_timbre(self.piano_timbre_gain);
+        engine.piano_a.firmware_string_res = self.piano_string_res;
+        engine.piano_b.firmware_string_res = self.piano_string_res;
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale;
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
@@ -1874,8 +1898,11 @@ impl FirmwareOptions {
         engine.synth_b.fw_lfo_law = self.synth_fw_lfo_law;
         engine.synth_c.fw_lfo_law = self.synth_fw_lfo_law;
         engine.synth_a.fw_lfo_unipolar = self.synth_lfo_unipolar;
+        engine.synth_a.fw_filter_drive = self.synth_filter_drive;
         engine.synth_b.fw_lfo_unipolar = self.synth_lfo_unipolar;
+        engine.synth_b.fw_filter_drive = self.synth_filter_drive;
         engine.synth_c.fw_lfo_unipolar = self.synth_lfo_unipolar;
+        engine.synth_c.fw_filter_drive = self.synth_filter_drive;
         engine.synth_a.fw_ladder_law = self.synth_ladder_law;
         engine.synth_b.fw_ladder_law = self.synth_ladder_law;
         engine.synth_c.fw_ladder_law = self.synth_ladder_law;
@@ -1906,6 +1933,9 @@ impl FirmwareOptions {
         engine.synth_a.fm_unison = self.synth_fm_unison;
         engine.synth_b.fm_unison = self.synth_fm_unison;
         engine.synth_c.fm_unison = self.synth_fm_unison;
+        engine.synth_a.osc_ctrl_env_fw_velocity = self.synth_osc_ctrl_env_velocity;
+        engine.synth_b.osc_ctrl_env_fw_velocity = self.synth_osc_ctrl_env_velocity;
+        engine.synth_c.osc_ctrl_env_fw_velocity = self.synth_osc_ctrl_env_velocity;
         engine.synth_a.osc_ctrl_fixed = self.synth_fixed_osc_ctrl;
         engine.synth_b.osc_ctrl_fixed = self.synth_fixed_osc_ctrl;
         engine.synth_c.osc_ctrl_fixed = self.synth_fixed_osc_ctrl;
@@ -2151,6 +2181,9 @@ impl FirmwareOptions {
         if self.legacy_b3 {
             parts.push("legacy-b3".into());
         }
+        if self.piano_string_res {
+            parts.push("piano-string-res".into());
+        }
         if self.piano_timbre_gain {
             parts.push("piano-timbre".into());
         }
@@ -2220,6 +2253,9 @@ impl FirmwareOptions {
         if self.synth_fixed_osc_ctrl {
             parts.push("fixed-osc-ctrl".into());
         }
+        if self.synth_osc_ctrl_env_velocity {
+            parts.push("osc-ctrl-env-velocity".into());
+        }
         if self.synth_octave_limit {
             parts.push("octave-limit".into());
         }
@@ -2249,6 +2285,9 @@ impl FirmwareOptions {
         }
         if self.synth_lfo_unipolar {
             parts.push("lfo-unipolar".into());
+        }
+        if self.synth_filter_drive {
+            parts.push("filter-drive".into());
         }
         if !self.synth_fw_lfo_law {
             parts.push("legacy-lfo-law".into());
@@ -2359,6 +2398,7 @@ impl FirmwareOptions {
             (self.fx.delay_fb_space, "fx-delay-fb-space"),
             (self.fx.delay_fb_vibe, "fx-delay-fb-vibe"),
             (self.fx.delay_fb_flam, "fx-delay-fb-flam"),
+            (self.fx.delay_fb_ens, "fx-delay-fb-ens"),
             (self.fx.delay_fb_unit_rate, "fx-delay-fb-rate"),
             (self.fx.synth_cab, "fx-synth-cab"),
             (self.fx.delay_analog_fw, "fx-delay-analog"),
@@ -2373,6 +2413,7 @@ impl FirmwareOptions {
             (self.fx.mod_call_rate, "fx-mod-call-rate"),
             (self.fx.delay_fb_chorus, "fx-delay-fb-chorus"),
             (self.fx.reverb_sharc_bounds, "fx-reverb-sharc-bounds"),
+            (self.fx.reverb_ring_words, "fx-reverb-ring-words"),
             (self.fx.mod1_rate_morph, "fx-mod1-rate-morph"),
         ] {
             if on {
@@ -2587,6 +2628,14 @@ mod tests {
         let mut e = Stage4Engine::new(48_000.0);
         restrike.apply_to(&mut e);
         assert!(!e.piano_a.firmware_pedal_restrike && !e.piano_b.firmware_pedal_restrike);
+        assert!(!o.piano_string_res, "firmware String Res is opt-in");
+        let res = from_args_no_env(&args(&["--firmware-piano-string-res"])).unwrap();
+        assert!(res.piano_string_res && res.summary().contains("piano-string-res"));
+        let mut e = Stage4Engine::new(48_000.0);
+        res.apply_to(&mut e);
+        assert!(e.piano_a.firmware_string_res && e.piano_b.firmware_string_res);
+        res.apply_exact(&mut e);
+        assert!(e.piano_a.firmware_string_res);
         assert!(!o.piano_timbre_gain, "the firmware timbre gain is opt-in");
         let timbre = from_args_no_env(&args(&["--firmware-piano-timbre"])).unwrap();
         assert!(timbre.piano_timbre_gain && timbre.summary().contains("piano-timbre"));

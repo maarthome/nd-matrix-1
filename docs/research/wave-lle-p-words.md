@@ -61,7 +61,7 @@ Open: Unison 2 is 7.5 dB louder in the port than in this record (not diagnosed),
 
 ## 5. What the change does to factory programs (2026-12-23, D1259a)
 
-This is **not behind a new flag**. An OS update file named by `NS4_WAVE_TABLES` (the apps fill it from the saved setting) already turns the wave bank on, so WAVE programs sound different after D1259a with no other action. Without the file nothing changes.
+This is **not behind a new flag**. An OS update file named by `NS4_WAVE_TABLES` (the apps fill it from the saved setting) already turns the wave bank on, so WAVE programs sound different after D1259a with no other action. Without the file and without `--synth-wave-bank` nothing changes. With `--synth-wave-bank` and no file, WAVE layers play the boot table at the new stage level.
 
 Before (`main` at `cc9070b9`) and after, one note (MIDI 60, velocity 100) per program over the 351 synth programs of the factory bank, `synth_census --variant "bank=--synth-wave-bank"` with the v1.66 file, RMS of the whole program mix in dB. EMPIRICAL, native against native, not a hardware or LLE comparison.
 
@@ -78,7 +78,7 @@ Before (`main` at `cc9070b9`) and after, one note (MIDI 60, velocity 100) per pr
 | Bank D/Big Analog Pluck | -32.42 | -31.32 | +1.11 |
 | Bank F/Dreamy Syn Tines | -38.95 | -34.24 | +4.71 |
 
-The other 341 programs keep their level within 0.01 dB. With `--no-synth-wave-bank` the ten rows above are identical on both builds, and without the file all 351 are. A mix level does not show the change of waveform, which can be larger than the level change.
+The other 341 programs keep their level within 0.01 dB. With `--no-synth-wave-bank` the ten rows above are identical on both builds. Without the file and without `--synth-wave-bank`, the default render (`render_hash`) is identical. A mix level does not show the change of waveform, which can be larger than the level change.
 
 ## Implications and follow-ups
 

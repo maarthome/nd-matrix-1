@@ -12,7 +12,7 @@ No code or default changed. Neither effect can be ported yet (s5).
 |---|---|---|
 | 1 | Byte `0x44` of a `.npno` file is the sound category: 1 EGrand, 2 tine electric (EP1..EP9), 3 Wurlitzer, 4 Clavinet, 5 grand, 6 upright, 7 harpsichord, 14 / 15 digital, 16 mallet. The pool object holds it at `[sound + 0x6424]` | EMPIRICAL (38 files; object read for categories 3, 4, 5, 6, 15); the field is documented in [piano-sound-load](piano-sound-load.md) s4 |
 | 2 | Selecting a sound (`0xC00AAA58`) loads it into slot 0 (`[core + 4]`), clears slot 1 (`[core + 8]`), then searches the second list `[core + 0x14]` for a companion of category 10 (for a grand), 11 (upright) or 12 (tine electric) and loads it into slot 1 | VERIFIED (listing `0xC00AAB04..0xC00AAE20`) |
-| 3 | `0xC00BC334` (vtable `0xC02B0750`, offset `0x30`) builds a release voice (voice flags `0x200`) only when slot 1 holds a sound and `[core + 0x361] != 0`, with the gain `[core + 0x364]` | VERIFIED (listing) |
+| 3 | `0xC00BC334` (vtable `0xC02B0750`, offset `0x30`) calls the voice builder with the arguments of a note-off release voice only when slot 1 holds a sound and `[core + 0x361] != 0`, with the gain `[core + 0x364]` | VERIFIED (listing) |
 | 4 | With a copy of a grand patched to category 10 loaded next to it, slot 1 is filled and a direct call of `0xC00BC334` starts a voice. Without a companion it starts none | EMPIRICAL (harness) |
 | 5 | No category 10, 11 or 12 file is in the factory backup (38 `.npno`, no `.npdl`). The firmware knows the extension `npdl` in its file list (`0xC00B93D8`, string `0xC02AE080`) | EMPIRICAL (archive listing), VERIFIED (string, listing) |
 
@@ -38,11 +38,12 @@ Reading (ASSUMED): the companion is the `.npdl` file and holds the recorded peda
 | Finding | Tag |
 |---|---|
 | `0xC00C07D8` rewrites the gain `[voice + 0x2C]` of voices with `[voice + 0x18] & 0xC0` and recomputes the level of s2 | VERIFIED (listing) |
-| A normal note-on voice has flags `0x1A0`, so this mask does not single out resonance voices | EMPIRICAL (harness, one sound) |
 | `0xC00AD77C` takes a path at `0xC00AD8D4` when `[core + 0x2C7]` and `[core + 0x2C6]` are set and `[sound + 0x5F13 + key]` and a `[core + 0x246]` table allow it | VERIFIED (listing) |
 | Both bytes read 1 after boot, and a note with `CC64` down went through that path | EMPIRICAL (harness, uncommitted script, one run) |
 
-**Unreconciled.** The path at `0xC00AD8D4` may be the builder of the extra voice above (ASSUMED). The stroke kind it looked up read 0 in the harness, while the extra voice of a grand is kind 1; the field read may not be the kind. No DSP-side sympathetic resonance was traced.
+**Update 2026-12-23:** [piano-string-res](piano-string-res.md) shows the `0xC00AD8D4` path is the extra voice, and corrects an earlier reading: the builder's fourth argument (`0x1A0`, `0x200`) is a velocity word, not voice flags.
+
+**Unreconciled (first pass).** The path at `0xC00AD8D4` may be the builder of the extra voice above (ASSUMED). The stroke kind it looked up read 0 in the harness, while the extra voice of a grand is kind 1; the field read may not be the kind. No DSP-side sympathetic resonance was traced.
 
 ## 5. What is missing
 

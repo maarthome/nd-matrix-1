@@ -1,17 +1,19 @@
-//! Clav rockers (`Edt_Pno_kEq` on a class 4 sound) as the firmware plays them: an eleven biquad
-//! cascade on the layer's stereo sum, opt-in (`--firmware-piano-timbre`, D22).
+//! The piano timbre filter (`Edt_Pno_kEq`) as the firmware plays it: an eleven biquad cascade on
+//! the layer's stereo sum, per timbre mode, opt-in (`--firmware-piano-timbre`, D22). It covers the
+//! Clav rockers (modes below `0x10`) and the generic and Electric modes `0x10..=0x1A`, which also
+//! have a per-note gain (`piano/timbre_gain.rs`).
 //!
 //! Evidence: `docs/research/piano-timbre-gain.md` section 7, spec `docs/specs/piano-engine.md`.
-//! The ARM routine `0xC00B29E8` sends one 55 word row of a ROM table (at `0xC02AE850`, v1.66) to
-//! the sample DSP, twice per layer (left, right), and clears the filter state. The DSP's filter
-//! descriptors run twelve biquads of seven words (five coefficients, two states) from the layer
-//! mix to the layer output; the first is unity for the captured modes.
+//! The ARM routine `0xC00B29E8` sends the 55 word row of the mode from a ROM table (at
+//! `0xC02AE850`, v1.66) to the sample DSP, twice per layer (left, right), and clears the filter
+//! state. The DSP's filter descriptors run twelve biquads of seven words (five coefficients, two
+//! states) from the layer mix to the layer output; the first is unity in every run checked.
 //!
 //! | Fact | Tag |
 //! |---|---|
-//! | The sent words equal the ROM row of the mode, both copies (modes `0, 1, 4, 5, 8, 9, 0xC, 0xF`, four layers) | VERIFIED (`tools/arm_piano_timbre.py filter`, ARM run, v1.66) |
+//! | The sent words equal the ROM row of the mode, both copies (the eight Clav modes and `0x10..=0x1A`, four layers) | VERIFIED (`tools/arm_piano_timbre.py filter`, ARM run with the mode written into the request, v1.66) |
 //! | Word order `b0, b1, a1, b2, a2`, `y = b0 x + b1 x1 + b2 x2 + a1 y1 + a2 y2` | VERIFIED by elimination: the only placement of the feedback words that is stable for all 96 non-unity sections of modes `0..=0x1A` |
-//! | The cascade runs on the layer mix in the IIR accelerator | ASSUMED: read from the DSP data image (descriptors, buffer pointers); the LLE does not model the accelerator |
+//! | The cascade runs on the layer mix in the IIR accelerator | ASSUMED: read from the DSP data image (descriptors, buffer pointers) |
 //! | The sample DSP runs at [`FIRMWARE_FRAME_RATE_HZ`] | ASSUMED (measured for the other DSP images) |
 //!
 //! The table is read at setup time from the user's own OS update file (`NS4_WAVE_TABLES`, D128);
@@ -20,6 +22,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use super::timbre_gain::{mode_for_class, raw_of};
 use super::{PianoLayer, PianoTimbre};
 use crate::cbin::piano_preset::timbre_bits;
 use crate::dsp_image::{self, cache::ImageCache};
@@ -33,31 +36,32 @@ pub const CLAV_CLASS: u8 = 4;
 /// VERIFIED: the control flow of the handler `0xC011EC2C` / `0xC00B281C`, read from the code.
 pub const CLAV_MODES: [u8; 8] = [0x0, 0x1, 0x4, 0x5, 0x8, 0x9, 0xC, 0xF];
 
+/// Filter rows of the table: modes `0..=0x1A`.
+const MODES: usize = 0x1B;
 const SECTIONS: usize = 11;
 const WORDS: usize = 5;
 /// VERIFIED: 55 words per mode (`tools/arm_piano_timbre.py filter`).
 const ROW_BYTES: usize = SECTIONS * WORDS * 4;
-/// Rows of the modes `0..=0xF`.
-const BYTES: usize = 16 * ROW_BYTES;
+const BYTES: usize = MODES * ROW_BYTES;
 /// `bank0_CODE` byte offsets of the table for OS v1.66 and v1.68.
 ///
 /// VERIFIED: located in both images, content identical (fingerprint below).
 const OFFSETS: [usize; 2] = [0x2A_E850, 0x2A_EBB8];
-/// FNV-1a 64 of the sixteen rows (a check value, not firmware content).
-const TABLE_FNV: u64 = 0xa2de_0268_2c07_55d2;
+/// FNV-1a 64 of the 27 rows (a check value, not firmware content).
+const TABLE_FNV: u64 = 0x3633_eb46_ad78_94cd;
 
 /// Firmware words of one biquad section, `b0, b1, a1, b2, a2`.
 type Words = [f32; WORDS];
 
-/// The rows of the eight Clav modes, indexed by the `kEq` value.
-pub struct ClavTable {
-    rows: [[Words; SECTIONS]; 8],
+/// The filter rows, indexed by the firmware timbre mode.
+pub struct TimbreFilterTable {
+    rows: [[Words; SECTIONS]; MODES],
 }
 
 // no derive: a debug dump must not print firmware table words
-impl std::fmt::Debug for ClavTable {
+impl std::fmt::Debug for TimbreFilterTable {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("ClavTable")
+        f.write_str("TimbreFilterTable")
     }
 }
 
@@ -67,7 +71,7 @@ fn fnv1a64(bytes: &[u8]) -> u64 {
     })
 }
 
-impl ClavTable {
+impl TimbreFilterTable {
     /// Reads the table from an unpacked `bank0_CODE`.
     pub fn from_code(code: &[u8]) -> Result<Self, String> {
         for at in OFFSETS {
@@ -79,13 +83,13 @@ impl ClavTable {
             }
             let word =
                 |i: usize| f32::from_le_bytes([block[i], block[i + 1], block[i + 2], block[i + 3]]);
-            let rows = std::array::from_fn(|raw| {
-                let row = usize::from(CLAV_MODES[raw]) * ROW_BYTES;
+            let rows = std::array::from_fn(|mode| {
+                let row = mode * ROW_BYTES;
                 std::array::from_fn(|s| std::array::from_fn(|w| word(row + 4 * (WORDS * s + w))))
             });
             return Ok(Self { rows });
         }
-        Err("Clav filter table not found (OS v1.66 and v1.68 are known)".into())
+        Err("Piano timbre filter table not found (OS v1.66 and v1.68 are known)".into())
     }
 
     fn from_file(path: &Path) -> Result<Self, String> {
@@ -93,12 +97,12 @@ impl ClavTable {
     }
 }
 
-static CACHE: ImageCache<ClavTable> = ImageCache::new();
+static CACHE: ImageCache<TimbreFilterTable> = ImageCache::new();
 
 /// The table of the file `value` names (the `NS4_WAVE_TABLES` text), read once per file; `Ok(None)`
 /// when no file is named. Setup time only: it can read the file and takes a lock.
-pub fn load(value: Option<&str>) -> Result<Option<Arc<ClavTable>>, String> {
-    CACHE.get(value, ClavTable::from_file)
+pub fn load(value: Option<&str>) -> Result<Option<Arc<TimbreFilterTable>>, String> {
+    CACHE.get(value, TimbreFilterTable::from_file)
 }
 
 /// With the switch on, hands the table to the piano layers ([`attach`]). Setup time only.
@@ -116,8 +120,8 @@ pub(crate) fn attach(engine: &mut Stage4Engine, env: Option<&str>) {
     let Ok(Some(table)) = load(env) else {
         return;
     };
-    engine.piano_a.set_clav_table(Some(table.clone()));
-    engine.piano_b.set_clav_table(Some(table));
+    engine.piano_a.set_timbre_filter_table(Some(table.clone()));
+    engine.piano_b.set_timbre_filter_table(Some(table));
 }
 
 /// One section at the host rate (transposed direct form II).
@@ -165,9 +169,9 @@ impl Biquad {
 
 /// Filter of one piano layer. No allocation after [`Self::set_table`].
 #[derive(Debug, Clone, Default)]
-pub(super) struct ClavFilter {
-    table: Option<Arc<ClavTable>>,
-    /// `(kEq value, sample rate bits)` the sections were built for.
+pub(super) struct TimbreFilter {
+    table: Option<Arc<TimbreFilterTable>>,
+    /// `(mode, sample rate bits)` the sections were built for.
     built_for: Option<(u8, u32)>,
     sections: [Biquad; SECTIONS],
     /// Number of non-unity sections kept at the front of `sections`.
@@ -175,8 +179,8 @@ pub(super) struct ClavFilter {
     state: [[[f32; 2]; SECTIONS]; 2],
 }
 
-impl ClavFilter {
-    pub(super) fn set_table(&mut self, table: Option<Arc<ClavTable>>) {
+impl TimbreFilter {
+    pub(super) fn set_table(&mut self, table: Option<Arc<TimbreFilterTable>>) {
         // the same table again (options re-sent during a held note) keeps the states
         if matches!((&self.table, &table), (Some(a), Some(b)) if Arc::ptr_eq(a, b)) {
             return;
@@ -185,14 +189,17 @@ impl ClavFilter {
         self.built_for = None;
     }
 
-    fn build(&mut self, raw: u8, sample_rate: f32) {
+    fn build(&mut self, mode: u8, sample_rate: f32) {
         let Some(table) = &self.table else {
             return;
         };
         let r = f64::from(sample_rate) / FIRMWARE_FRAME_RATE_HZ;
         let k = (1.0 - r) / (1.0 + r);
         self.used = 0;
-        for words in table.rows[usize::from(raw & 7)] {
+        let Some(row) = table.rows.get(usize::from(mode)) else {
+            return;
+        };
+        for &words in row {
             if words != [1.0, 0.0, 0.0, 0.0, 0.0] {
                 self.sections[self.used] = Biquad::retuned(words, k);
                 self.used += 1;
@@ -200,12 +207,18 @@ impl ClavFilter {
         }
         // the firmware clears the states with every new row
         self.state = [[[0.0; 2]; SECTIONS]; 2];
-        self.built_for = Some((raw, sample_rate.to_bits()));
+        self.built_for = Some((mode, sample_rate.to_bits()));
     }
 
-    pub(super) fn process(&mut self, raw: u8, sample_rate: f32, x: [f32; 2]) -> [f32; 2] {
-        if self.built_for != Some((raw, sample_rate.to_bits())) {
-            self.build(raw, sample_rate);
+    /// No filter played this frame: the next one starts from cleared states, as every row the
+    /// firmware sends does.
+    pub(super) fn idle(&mut self) {
+        self.built_for = None;
+    }
+
+    pub(super) fn process(&mut self, mode: u8, sample_rate: f32, x: [f32; 2]) -> [f32; 2] {
+        if self.built_for != Some((mode, sample_rate.to_bits())) {
+            self.build(mode, sample_rate);
         }
         let sections = &self.sections[..self.used];
         let mut out = x;
@@ -220,13 +233,13 @@ impl ClavFilter {
 
 impl PianoLayer {
     /// Switches the firmware timbre (`--firmware-piano-timbre`): the per-note gain tables of the
-    /// generic modes and, when a table is installed ([`attach`]), the Clav rocker filter. Reads
+    /// generic and Electric modes and, when a table is installed ([`attach`]), the timbre filter. Reads
     /// nothing, so a host may call it on the audio thread.
     pub fn set_firmware_piano_timbre(&mut self, on: bool) {
         if on != self.firmware_timbre_gain {
             self.firmware_timbre_gain = on;
             // the states of the last time it ran are stale
-            self.clav_filter.built_for = None;
+            self.timbre_filter.built_for = None;
         }
     }
 
@@ -240,20 +253,34 @@ impl PianoLayer {
         }
     }
 
+    /// Keeps the filter table with the engine when `other`, the layer this one replaces, is
+    /// swapped out: a state captured by another engine may have none. Moves the `Arc`s only (no
+    /// allocation, no drop), so the audio thread may call it.
+    pub(crate) fn swap_engine_owned(&mut self, other: &mut PianoLayer) {
+        std::mem::swap(
+            &mut self.timbre_filter.table,
+            &mut other.timbre_filter.table,
+        );
+        self.timbre_filter.idle();
+    }
+
     /// The installed filter table.
-    pub(crate) fn clav_table(&self) -> Option<Arc<ClavTable>> {
-        self.clav_filter.table.clone()
+    pub(crate) fn timbre_filter_table(&self) -> Option<Arc<TimbreFilterTable>> {
+        self.timbre_filter.table.clone()
     }
 
-    /// Installs a Clav filter table (`None` removes it).
-    pub fn set_clav_table(&mut self, table: Option<Arc<ClavTable>>) {
-        self.clav_filter.set_table(table);
+    /// Installs a timbre filter table (`None` removes it).
+    pub fn set_timbre_filter_table(&mut self, table: Option<Arc<TimbreFilterTable>>) {
+        self.timbre_filter.set_table(table);
     }
 
-    /// The `kEq` value whose Clav filter plays on this layer, `None` when the engine contour or
-    /// the gain tables apply.
-    pub(super) fn clav_rockers(&self) -> Option<u8> {
-        if !self.firmware_timbre_gain || self.clav_filter.table.is_none() {
+    /// The firmware timbre mode whose filter plays on this layer, `None` when the opt-in is off,
+    /// there is no table or the mode has no row.
+    ///
+    /// The Clav class takes its mode from the stored rocker value ([`CLAV_MODES`]); the other
+    /// classes use [`mode_for_class`], the same map as the per-note gain.
+    pub(super) fn timbre_filter_mode(&self) -> Option<u8> {
+        if !self.firmware_timbre_gain || self.timbre_filter.table.is_none() {
             return None;
         }
         let class = self
@@ -261,7 +288,12 @@ impl PianoLayer {
             .as_ref()
             .and_then(|sound| sound.firmware_level.as_ref())
             .map(|model| model.class());
-        (class == Some(CLAV_CLASS)).then(|| timbre_bits(self.timbre, self.timbre_rocker) as u8)
+        if class == Some(CLAV_CLASS) {
+            let raw = timbre_bits(self.timbre, self.timbre_rocker) as usize;
+            Some(CLAV_MODES[raw & 7])
+        } else {
+            mode_for_class(class, raw_of(self.timbre))
+        }
     }
 }
 
@@ -274,12 +306,15 @@ mod tests {
 
     const UNITY: Words = [1.0, 0.0, 0.0, 0.0, 0.0];
 
-    /// `kEq` 1: first order high pass; `kEq` 6: half gain; the others unity.
-    fn synthetic() -> Arc<ClavTable> {
-        let mut rows = [[UNITY; SECTIONS]; 8];
-        rows[1][0] = [1.0, -1.0, 0.9, 0.0, 0.0];
-        rows[6][2] = [0.5, 0.0, 0.0, 0.0, 0.0];
-        Arc::new(ClavTable { rows })
+    /// Mode 1 (Clav `kEq` 1): first order high pass; mode `0xC` (`kEq` 6): half gain; mode `0x10`
+    /// (generic Soft): quarter gain; mode `0x15` (Electric `kEq` 3): double gain; the others unity.
+    fn synthetic() -> Arc<TimbreFilterTable> {
+        let mut rows = [[UNITY; SECTIONS]; MODES];
+        rows[0x1][0] = [1.0, -1.0, 0.9, 0.0, 0.0];
+        rows[0xC][2] = [0.5, 0.0, 0.0, 0.0, 0.0];
+        rows[0x10][1] = [0.25, 0.0, 0.0, 0.0, 0.0];
+        rows[0x15][3] = [2.0, 0.0, 0.0, 0.0, 0.0];
+        Arc::new(TimbreFilterTable { rows })
     }
 
     /// Opted-in layer with a synthetic sound of file class `class` and the synthetic table.
@@ -292,24 +327,58 @@ mod tests {
         layer.set_sound(Some(Arc::new(sound)));
         layer.timbre = timbre;
         layer.firmware_timbre_gain = true;
-        layer.set_clav_table(Some(synthetic()));
+        layer.set_timbre_filter_table(Some(synthetic()));
         layer
     }
 
+    fn played(l: &mut PianoLayer) -> [f32; 2] {
+        l.process_timbre(0.8, -0.4, 1.0 / 48_000.0)
+    }
+
     #[test]
-    fn the_filter_needs_the_opt_in_a_class_4_sound_and_a_table() {
+    fn the_sound_class_selects_the_mode_of_a_timbre() {
+        for (class, timbre, mode) in [
+            (1, PianoTimbre::Off, None),
+            (1, PianoTimbre::Soft, Some(0x10)),
+            (1, PianoTimbre::Mid, Some(0x11)),
+            (1, PianoTimbre::Bright, Some(0x12)),
+            (2, PianoTimbre::Soft, Some(0x13)),
+            (3, PianoTimbre::Dyno2, Some(0x17)),
+            (5, PianoTimbre::Soft, Some(0x19)),
+            (CLAV_CLASS, PianoTimbre::Off, Some(0x0)),
+            (CLAV_CLASS, PianoTimbre::Bright, Some(0x5)),
+        ] {
+            let l = layer(class, timbre);
+            assert_eq!(l.timbre_filter_mode(), mode, "class {class} {timbre:?}");
+        }
+    }
+
+    #[test]
+    fn generic_and_electric_modes_run_their_own_rows() {
+        let close = |a: [f32; 2], b: [f32; 2]| (a[0] - b[0]).abs() + (a[1] - b[1]).abs() < 1e-6;
+        let soft = played(&mut layer(1, PianoTimbre::Soft));
+        assert!(close(soft, [0.2, -0.1]), "{soft:?}");
+        let electric = played(&mut layer(2, PianoTimbre::Bright));
+        assert!(close(electric, [1.6, -0.8]), "{electric:?}");
+        // without a table the gain modes drop the engine contour and add no filter
+        let mut bare = layer(1, PianoTimbre::Soft);
+        bare.set_timbre_filter_table(None);
+        assert_eq!(played(&mut bare), [0.8, -0.4]);
+    }
+
+    #[test]
+    fn the_filter_needs_the_opt_in_and_a_table() {
         let mut l = layer(CLAV_CLASS, PianoTimbre::Soft);
-        assert_eq!(l.clav_rockers(), Some(1));
+        assert_eq!(l.timbre_filter_mode(), Some(1));
         l.firmware_timbre_gain = false;
-        assert_eq!(l.clav_rockers(), None, "default off");
+        assert_eq!(l.timbre_filter_mode(), None, "default off");
         l.firmware_timbre_gain = true;
-        l.set_clav_table(None);
+        l.set_timbre_filter_table(None);
         assert_eq!(
-            l.clav_rockers(),
+            l.timbre_filter_mode(),
             None,
-            "no OS file keeps the engine contour"
+            "no OS file keeps the engine path"
         );
-        assert_eq!(layer(5, PianoTimbre::Soft).clav_rockers(), None);
     }
 
     #[test]
@@ -318,9 +387,9 @@ mod tests {
         let first = l.process_timbre(1.0, 1.0, 1.0 / 48_000.0);
         l.process_timbre(1.0, 1.0, 1.0 / 48_000.0);
         l.set_firmware_piano_timbre(false);
-        assert_eq!(l.clav_rockers(), None);
+        assert_eq!(l.timbre_filter_mode(), None);
         l.set_firmware_piano_timbre(true);
-        assert_eq!(l.clav_rockers(), Some(1), "the table stayed");
+        assert_eq!(l.timbre_filter_mode(), Some(1), "the table stayed");
         assert_eq!(
             l.process_timbre(1.0, 1.0, 1.0 / 48_000.0),
             first,
@@ -336,7 +405,7 @@ mod tests {
             return;
         }
         let mut e = Stage4Engine::new(48_000.0);
-        assert!(e.piano_a.clav_filter.table.is_none());
+        assert!(e.piano_a.timbre_filter.table.is_none());
         e.reserve_audio_stages();
         let o = crate::render_opts::FirmwareOptions {
             piano_timbre_gain: true,
@@ -345,18 +414,65 @@ mod tests {
         o.apply_exact(&mut e);
         for piano in [&e.piano_a, &e.piano_b] {
             assert!(piano.firmware_timbre_gain);
-            assert!(piano.clav_filter.table.is_some());
+            assert!(piano.timbre_filter.table.is_some());
         }
+    }
+
+    #[test]
+    fn a_pass_through_off_drops_the_old_filter_state() {
+        let mut rows = [[UNITY; SECTIONS]; MODES];
+        rows[0x10][0] = [1.0, -1.0, 0.9, 0.0, 0.0];
+        let table = Arc::new(TimbreFilterTable { rows });
+        let mut l = layer(1, PianoTimbre::Soft);
+        l.set_timbre_filter_table(Some(table));
+        let first = played(&mut l);
+        assert_ne!(played(&mut l), first, "the row has state");
+        l.set_timbre(PianoTimbre::Off);
+        played(&mut l);
+        l.set_timbre(PianoTimbre::Soft);
+        assert_eq!(played(&mut l), first);
     }
 
     #[test]
     fn layer_init_keeps_the_installed_table() {
         let mut e = Stage4Engine::new(48_000.0);
-        e.piano_a.set_clav_table(Some(synthetic()));
-        let table = e.piano_a.clav_table().unwrap();
+        e.piano_a.set_timbre_filter_table(Some(synthetic()));
+        let table = e.piano_a.timbre_filter_table().unwrap();
         e.layer_init(crate::engine::LayerInitTarget::All);
-        assert!(Arc::ptr_eq(&e.piano_a.clav_table().unwrap(), &table));
-        assert!(e.piano_b.clav_table().is_none());
+        assert!(Arc::ptr_eq(
+            &e.piano_a.timbre_filter_table().unwrap(),
+            &table
+        ));
+        assert!(e.piano_b.timbre_filter_table().is_none());
+    }
+
+    #[test]
+    fn recall_and_paste_from_an_engine_without_a_table_keep_the_installed_one() {
+        use crate::engine::StateMask;
+        use crate::morph::LayerId;
+        let mut e = Stage4Engine::new(48_000.0);
+        e.piano_a.set_timbre_filter_table(Some(synthetic()));
+        let table = e.piano_a.timbre_filter_table().unwrap();
+        let kept = |e: &Stage4Engine| {
+            e.piano_a
+                .timbre_filter_table()
+                .is_some_and(|t| Arc::ptr_eq(&t, &table))
+        };
+        // an imported Live slot is captured from a scratch engine
+        let bare = Stage4Engine::new(48_000.0).capture_state();
+        e.apply_state(bare.clone());
+        assert!(kept(&e), "apply_state");
+        let mut state = bare;
+        let mask = StateMask::panel(LayerId::PianoA);
+        e.swap_state(&mut state, mask);
+        assert!(kept(&e), "swap_state");
+        e.swap_state(&mut state, mask);
+        assert!(kept(&e), "swap back");
+        let mut other = Stage4Engine::new(48_000.0);
+        other.copy_layer(LayerId::PianoA);
+        e.clipboard = other.clipboard.take();
+        e.paste_layer(LayerId::PianoA).unwrap();
+        assert!(kept(&e), "paste_layer");
     }
 
     #[test]
@@ -364,19 +480,19 @@ mod tests {
         let mut e = Stage4Engine::new(48_000.0);
         attach(&mut e, None);
         apply(&mut e, true, Some("  "));
-        assert!(e.piano_a.clav_filter.table.is_none());
+        assert!(e.piano_a.timbre_filter.table.is_none());
     }
 
     #[test]
     fn the_same_table_again_keeps_the_filter_state() {
         let mut l = layer(CLAV_CLASS, PianoTimbre::Soft);
-        let table = l.clav_filter.table.clone();
+        let table = l.timbre_filter.table.clone();
         let first = l.process_timbre(1.0, 1.0, 1.0 / 48_000.0);
-        l.set_clav_table(table);
+        l.set_timbre_filter_table(table);
         l.set_firmware_piano_timbre(true);
         let second = l.process_timbre(1.0, 1.0, 1.0 / 48_000.0);
         assert!(second[0] < first[0], "the high pass kept running");
-        l.set_clav_table(Some(synthetic()));
+        l.set_timbre_filter_table(Some(synthetic()));
         assert_eq!(l.process_timbre(1.0, 1.0, 1.0 / 48_000.0), first);
     }
 
@@ -385,24 +501,24 @@ mod tests {
         let mut l = layer(CLAV_CLASS, PianoTimbre::Bright);
         l.timbre_rocker = Some(6);
         l.set_timbre(PianoTimbre::Bright);
-        assert_eq!(l.clav_rockers(), Some(6), "no change, value kept");
+        assert_eq!(l.timbre_filter_mode(), Some(0xC), "no change, value kept");
         l.set_timbre(PianoTimbre::Soft);
-        assert_eq!(l.clav_rockers(), Some(1));
+        assert_eq!(l.timbre_filter_mode(), Some(1));
         l.set_timbre(PianoTimbre::Bright);
-        assert_eq!(l.clav_rockers(), Some(3));
+        assert_eq!(l.timbre_filter_mode(), Some(0x5));
         assert_eq!(l.timbre_rocker, Some(3), "what an export writes");
     }
 
     #[test]
     fn the_stored_rocker_value_selects_the_row() {
         let mut l = layer(CLAV_CLASS, PianoTimbre::Bright);
-        assert_eq!(l.clav_rockers(), Some(3));
+        assert_eq!(l.timbre_filter_mode(), Some(0x5));
         l.timbre_rocker = Some(6);
-        assert_eq!(l.clav_rockers(), Some(6));
+        assert_eq!(l.timbre_filter_mode(), Some(0xC));
         assert_eq!(l.process_timbre(0.8, -0.4, 1.0 / 48_000.0), [0.4, -0.2]);
         l.timbre = PianoTimbre::Soft;
         assert_eq!(
-            l.clav_rockers(),
+            l.timbre_filter_mode(),
             Some(1),
             "a stale value gives way to the timbre"
         );
@@ -451,7 +567,7 @@ mod tests {
     #[test]
     fn unknown_images_are_rejected() {
         for code in [vec![0u8; 16], vec![0u8; OFFSETS[1] + BYTES]] {
-            let err = ClavTable::from_code(&code).unwrap_err();
+            let err = TimbreFilterTable::from_code(&code).unwrap_err();
             assert!(err.contains("not found"), "{err}");
         }
     }
@@ -464,34 +580,33 @@ mod tests {
             return;
         };
         let table = load(Some(&file)).unwrap().unwrap();
-        let csv = include_str!("../../../../docs/research/data/clav-filter-response.csv");
+        let csv = include_str!("../../../../docs/research/data/piano-timbre-filter-response.csv");
         let mut lines = csv.lines().filter(|l| !l.starts_with('#'));
         let freqs: Vec<f64> = lines
             .next()
             .unwrap()
             .split(',')
-            .skip(2)
+            .skip(1)
             .map(|f| f.parse().unwrap())
             .collect();
         let mut rows = 0;
         for line in lines {
             let fields: Vec<&str> = line.split(',').collect();
-            let raw: usize = fields[0].parse().unwrap();
-            assert_eq!(fields[1].parse::<u8>().unwrap(), CLAV_MODES[raw]);
-            for (f, want) in freqs.iter().zip(&fields[2..]) {
+            let mode: usize = fields[0].parse().unwrap();
+            for (f, want) in freqs.iter().zip(&fields[1..]) {
                 let w = std::f64::consts::TAU * f / FIRMWARE_FRAME_RATE_HZ;
-                let h: f64 = table.rows[raw]
+                let h: f64 = table.rows[mode]
                     .iter()
                     .map(|&words| magnitude(Biquad::retuned(words, 0.0), w))
                     .product();
                 let (db, want) = (20.0 * h.log10(), want.parse::<f64>().unwrap());
                 assert!(
                     (db - want).abs() < 0.02,
-                    "kEq {raw} at {f} Hz: {db} != {want}"
+                    "mode {mode:#x} at {f} Hz: {db} != {want}"
                 );
             }
             rows += 1;
         }
-        assert_eq!(rows, 8);
+        assert_eq!(rows, CLAV_MODES.len() + MODES - 0x10);
     }
 }
