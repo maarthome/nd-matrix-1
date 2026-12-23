@@ -1,0 +1,165 @@
+//! `sample_pitch_fw`: glide, legato and vibrato on a `SAMPLES` layer, and the octave slots of
+//! Mono / Legato (`sample_follow.rs`).
+
+use super::*;
+use crate::sinc::step_join::output_step;
+use std::sync::Arc;
+
+const SR: f32 = 48_000.0;
+
+/// Four zones rooted an octave apart, long enough that no test reaches their end.
+fn octaves() -> Arc<SynthSampleSound> {
+    let pcm: Vec<f32> = (0..200_000).map(|i| (i as f32 / 32.0).sin()).collect();
+    let mut sound = SynthSampleSound::new_synthetic("Octaves", 48, &pcm, SR, None, 0);
+    let first = sound.zones[0].clone();
+    sound.zones = [48u8, 60, 72, 84]
+        .iter()
+        .map(|&root| {
+            let mut zone = first.clone();
+            zone.root_key = root;
+            zone.key_low = if root == 48 { 0 } else { root - 6 };
+            zone.key_high = if root == 84 { 127 } else { root + 5 };
+            zone
+        })
+        .collect();
+    Arc::new(sound)
+}
+
+fn layer(fw: bool) -> SynthLayer {
+    let mut s = SynthLayer::new(SR);
+    s.osc_mode = SynthOscMode::Sample;
+    s.sample_pitch_fw = fw;
+    s.load_sample(Some(octaves()));
+    s
+}
+
+fn legato(fw: bool) -> SynthLayer {
+    let mut s = layer(fw);
+    s.mono = true;
+    s.legato = true;
+    s
+}
+
+fn render(s: &mut SynthLayer, frames: usize) {
+    for _ in 0..frames {
+        s.render_frame();
+    }
+}
+
+/// Zone and source frames the first voice advances in one output frame.
+fn playing(s: &mut SynthLayer) -> (usize, f64) {
+    let before = s.voices[0].sample_pos;
+    s.render_frame();
+    let v = &s.voices[0];
+    (v.sample_zone_idx.unwrap(), v.sample_pos - before)
+}
+
+fn near(got: f64, want: f64) {
+    assert!((got / want - 1.0).abs() < 3e-3, "{got} vs {want}");
+}
+
+#[test]
+fn a_legato_note_moves_the_pitch_and_up_to_six_semitones_keeps_the_zone() {
+    let mut s = legato(true);
+    s.note_on(48, 100);
+    render(&mut s, 100);
+    s.note_on(54, 100);
+    let (zone, step) = playing(&mut s);
+    assert_eq!(zone, 0);
+    near(
+        step,
+        output_step(48, 48, f64::from(SR), f64::from(SR)) * 2f64.sqrt(),
+    );
+}
+
+#[test]
+fn past_six_semitones_a_legato_note_plays_the_zone_of_the_next_octave() {
+    let mut s = legato(true);
+    s.note_on(48, 100);
+    render(&mut s, 1000);
+    let at = s.voices[0].sample_pos;
+    s.note_on(60, 100);
+    render(&mut s, 1);
+    let v = &s.voices[0];
+    // As far into the new recording as into the old one: the zone of 60 runs at half the step.
+    near(v.sample_pos, at / 2.0);
+    let (zone, step) = playing(&mut s);
+    assert_eq!(zone, 1);
+    near(step, output_step(60, 60, f64::from(SR), f64::from(SR)));
+    // Back down, the first zone again.
+    s.note_off(60);
+    assert_eq!(playing(&mut s).0, 0);
+}
+
+#[test]
+fn a_mono_glide_starts_on_the_old_pitch_and_crosses_to_the_new_zone() {
+    let mut s = layer(true);
+    s.mono = true;
+    s.glide_sec = 0.1;
+    s.note_on(48, 100);
+    render(&mut s, 10);
+    s.note_on(72, 100);
+    let (zone, step) = playing(&mut s);
+    assert_eq!(zone, 0, "the glide starts at 48");
+    near(step, 1.0);
+    render(&mut s, 24_000);
+    let (zone, step) = playing(&mut s);
+    assert_eq!(zone, 2);
+    near(step, output_step(72, 72, f64::from(SR), f64::from(SR)));
+}
+
+#[test]
+fn vibrato_moves_the_step_of_a_sample_voice() {
+    let mut s = layer(true);
+    s.vibrato_mode = VibratoMode::On;
+    s.vibrato_depth_cents = 50.0;
+    s.vibrato_rate_hz = 5.0;
+    s.note_on(60, 100);
+    let steps: Vec<f64> = (0..9600).map(|_| playing(&mut s).1).collect();
+    let (lo, hi) = steps
+        .iter()
+        .fold((f64::MAX, f64::MIN), |(l, h), &x| (l.min(x), h.max(x)));
+    near(hi / lo, 2f64.powf(100.0 / 1200.0));
+}
+
+#[test]
+fn coarse_tune_picks_the_slot_of_a_single_legato_note() {
+    let mut s = legato(true);
+    s.pitch_cents = 700.0;
+    s.note_on(60, 100);
+    let (zone, step) = playing(&mut s);
+    assert_eq!(zone, 2, "67 is nearest to the octave of 72");
+    near(step, output_step(67, 72, f64::from(SR), f64::from(SR)));
+}
+
+#[test]
+fn unison_copies_move_to_the_new_slot_with_the_voice() {
+    let mut s = legato(true);
+    s.unison = 2;
+    s.note_on(48, 100);
+    render(&mut s, 1000);
+    s.note_on(60, 100);
+    render(&mut s, 1000);
+    let v = &s.voices[0];
+    assert_eq!(v.sample_zone_idx, Some(1));
+    for pos in &v.uni_sample_pos[..2] {
+        // The zone of 60 would have played key 48 at half speed (500 frames), then plays 60.
+        assert!((*pos / 1500.0 - 1.0).abs() < 0.03, "{pos}");
+    }
+}
+
+#[test]
+fn without_the_switch_the_step_and_zone_stay_those_of_the_first_note() {
+    let mut s = legato(false);
+    s.vibrato_mode = VibratoMode::On;
+    s.vibrato_depth_cents = 50.0;
+    s.note_on(48, 100);
+    let first = playing(&mut s);
+    render(&mut s, 100);
+    s.note_on(72, 100);
+    for _ in 0..4800 {
+        let (zone, step) = playing(&mut s);
+        assert_eq!(zone, first.0);
+        assert!((step - first.1).abs() < 1e-9, "{step}");
+    }
+}
