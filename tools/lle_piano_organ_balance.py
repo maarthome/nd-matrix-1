@@ -30,7 +30,10 @@ import sys
 import zipfile
 from pathlib import Path
 
+import numpy as np
+from compare_core_lle import onset_s
 from organ_level_census import held_rms_db
+from wav_stats import read_wav
 
 #: FX1 piano bus words and master word. VERIFIED: `crates/nord-core/src/level_chain.rs`.
 PIANO_BUS_WORDS = (1.14, 2.5)
@@ -130,6 +133,57 @@ def fresh_dir(path: Path) -> Path:
     return path
 
 
+def harmonic_gaps(lle: bytes, native: bytes, f0: float = 261.6256) -> list[dict]:
+    """Native minus LLE level per harmonic of `f0`, after the DAC doubling of the LLE host word.
+
+    Each file is read over 0.2 s from 50 ms after its onset (Hann window); a harmonic is the
+    strongest bin within 6 Hz. Only harmonics within 50 dB of the LLE's strongest are listed.
+    """
+    spectra = []
+    for wav, gain in ((lle, 2.0), (native, 1.0)):
+        data, rate = read_wav(wav)
+        mono = data.mean(axis=1) if data.ndim == 2 else data
+        start = onset_s(mono, int(rate))
+        if start is None:
+            return []
+        a = int((start + 0.05) * rate)
+        seg = mono[a : a + int(0.2 * rate)] * gain
+        win = np.hanning(len(seg))
+        mag = np.abs(np.fft.rfft(seg * win, 1 << 18)) * 2.0 / win.sum()
+        spectra.append((np.fft.rfftfreq(1 << 18, 1.0 / rate), mag))
+    lines = []
+    for k in range(1, 17):
+        peaks = [float(m[(f > k * f0 - 6) & (f < k * f0 + 6)].max()) for f, m in spectra]
+        lines.append((k, *peaks))
+    top = max(line[1] for line in lines)
+    return [
+        {"harmonic": k, "native_minus_lle_db": 20.0 * math.log10(nat / lle_mag)}
+        for k, lle_mag, nat in lines
+        if lle_mag > top * 10 ** (-50 / 20) and nat > 0
+    ]
+
+
+def piano_scene_counts(programs: list[dict]) -> dict:
+    """Programs (`ns4 inspect --json`) with an enabled piano layer in scene I, and in I or II."""
+    counts = {"programs": len(programs), "scene_i": 0, "scene_i_or_ii": 0}
+    for p in programs:
+        if not any(p["piano"][k]["enabled"] for k in ("layer_a", "layer_b")):
+            continue
+        one, two = p["global"]["section_enable_i"], p["global"]["section_enable_ii"]
+        counts["scene_i"] += bool(one & 2)
+        counts["scene_i_or_ii"] += bool((one | two) & 2)
+    return counts
+
+
+def inspect_all(ns4: Path, z: zipfile.ZipFile, work: Path) -> list[dict]:  # pragma: no cover
+    d = fresh_dir(work / "inspect")
+    out = []
+    for i, entry in enumerate(n for n in z.namelist() if n.endswith(".ns4p")):
+        (d / f"{i}.ns4p").write_bytes(z.read(entry))
+        out.append(json.loads(run([ns4, "inspect", d / f"{i}.ns4p", "--json"])))
+    return out
+
+
 def run(cmd: list) -> str:  # pragma: no cover - runs tools
     res = subprocess.run([str(c) for c in cmd], capture_output=True, text=True)
     if res.returncode:
@@ -185,6 +239,7 @@ def organ_row(a, z: zipfile.ZipFile, entry: str) -> dict:  # pragma: no cover - 
     row = {"entry": entry, "engine": engine, "lle": None if lle is None else lle + DAC_DB}
     for name, flags in ORGAN_NATIVE.items():
         row[name] = native_organ(a, prog, d / f"{name}.wav", flags)
+    row["chain_harmonics"] = harmonic_gaps(wav.read_bytes(), (d / "chain.wav").read_bytes())
     return row
 
 
@@ -223,9 +278,11 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs firm
     with zipfile.ZipFile(a.backup) as z:
         organ = [organ_row(a, z, e) for e in ORGAN]
         piano = [r for e in PIANO for r in piano_rows(a, z, e)]
+        affected = piano_scene_counts(inspect_all(a.bin / "ns4", z, a.work))
     result = {
         "organ": organ,
         "piano": piano,
+        "programs_with_a_piano_layer": affected,
         "organ_level_errors": level_errors(organ, tuple(ORGAN_NATIVE)),
         "piano_level_errors": level_errors(piano, tuple(PIANO_NATIVE)),
         "balance_errors": balance_errors(organ, piano),

@@ -421,7 +421,7 @@ The ticks below mean the model exists and is tested. Which parts match the firmw
 - [x] Absolute level chain tabulated (D369, [absolute-level-chain](research/absolute-level-chain.md), bean ns4-lvc1): the 16.4 dB lane gap is consistent with the LLE-only FX1 stage (residual +0.3 / -2.2 dB by census row), `level_chain.rs` pins the constants
 - [x] FX1 stage gains measured per bus, the 0.811 factor resolved (two ARM words `0.25 x 3.25`, not a start-up factor), same-program FX1-out census for synth and organ plus injection for piano ([fx1-stage-gains](research/fx1-stage-gains.md), D475)
 - [x] The organ's FX1 input traced: the ungated strip word `+0x68` at unity, no per-bus word; the SMP DAC-clip reading corrected ([organ-fx1-bus](research/organ-fx1-bus.md), OQ86)
-- [x] Piano against organ against the LLE: FX1 piano words ported opt-in (`--firmware-piano-fx1`), piano +0.42 dB and Vox within 0.06 dB of the LLE; B3, Pipe and Farfisa organ gaps measured ([piano-organ-lle-balance](research/piano-organ-lle-balance.md))
+- [x] Piano against organ against the LLE: FX1 piano words ported opt-in (`--firmware-piano-fx1`), piano +0.42 dB on three acoustic sounds (timbre off; others not covered) and Vox within 0.06 dB of the LLE; B3, Pipe and Farfisa organ gaps measured ([piano-organ-lle-balance](research/piano-organ-lle-balance.md))
 - [ ] Native B3 and Pipe `--organ-level chain` against the LLE lane (5.3 to 7.6 dB under)
 - [ ] Settle the FX1 stage on hardware: a hardware synth, organ and piano clip at a known fader (OQ86)
 - [ ] Open audio parity items are consolidated in one table with state, difficulty, impact, hardware need, PRs and decisions per item ([audio-remaining](research/audio-remaining.md)); keep it current when an item changes.

@@ -19,16 +19,18 @@ impl Stage4Engine {
         out[0]
     }
 
-    /// FX1 bus gain of layer `i` in the mix: `1.0`, except a piano layer on the receiver chain
-    /// with `--firmware-piano-fx1`. ASSUMED placement: after the layer's rack, next to the fader
-    /// (the firmware applies it before its FX stages).
+    /// FX1 bus gain of layer `i` in the mix: `1.0`, except with `--firmware-piano-fx1` on a piano
+    /// layer that [`crate::piano::PianoLayer::takes_fx1_bus_word`]. It multiplies the whole layer
+    /// output, the engine's pedal noise included (the hardware's noise is a sample on the same
+    /// bus; the native level of it is not matched). ASSUMED placement: after the layer's rack,
+    /// next to the fader (the firmware applies it before its FX stages).
     fn layer_bus_gain(&self, i: usize) -> f32 {
-        let chain = match i {
-            2 => self.piano_a.receiver_chain_scale,
-            3 => self.piano_b.receiver_chain_scale,
+        let on_bus = match i {
+            2 => self.piano_a.takes_fx1_bus_word(),
+            3 => self.piano_b.takes_fx1_bus_word(),
             _ => false,
         };
-        if self.firmware_piano_fx1 && chain {
+        if self.firmware_piano_fx1 && on_bus {
             crate::level_chain::piano_fx1_bus_gain()
         } else {
             1.0
@@ -233,11 +235,26 @@ mod tests {
     }
 
     #[test]
-    fn piano_fx1_words_apply_only_behind_the_receiver_chain() {
-        let render = |chain: bool, fx1: bool| {
+    fn piano_fx1_words_apply_to_npno_sounds_on_the_receiver_chain_only() {
+        use crate::piano::npno_level::{test_image, NpnoLevel};
+        use crate::piano::NpnoSound;
+        // a sample sound with a level model, as an `.npno` load gives
+        let pcm: Vec<f32> = (0..22_050)
+            .map(|n| (n as f32 * 0.05).sin() * 0.25)
+            .collect();
+        let mut npno = NpnoSound::new_synthetic("t", 60, &pcm, 44_100.0);
+        let image = test_image(60, &[(0, 66, 0)], 40);
+        npno.firmware_level = NpnoLevel::parse(&image).map(std::sync::Arc::new);
+        assert!(npno.firmware_level.is_some());
+        let npno = std::sync::Arc::new(npno);
+        let render = |sample: bool, chain: bool, ring: bool, fx1: bool| {
             let mut e = Stage4Engine::new(44_100.0);
             e.scene.scene_1_mask = 1 << LayerId::PianoA as u8;
+            if sample {
+                e.piano_a.set_sound(Some(std::sync::Arc::clone(&npno)));
+            }
             e.piano_a.receiver_chain_scale = chain;
+            e.piano_a.smp_ring_scale = ring;
             e.firmware_piano_fx1 = fx1;
             e.master_bus.compressor_amount = 0.0;
             e.layer_levels[LayerId::PianoA as usize] = MorphParameter::new(0.25);
@@ -250,12 +267,25 @@ mod tests {
                 .map(|_| e.render_frame_multi()[0])
                 .collect::<Vec<_>>()
         };
-        // without the chain the switch is inert, bit for bit
-        assert_eq!(render(false, false), render(false, true));
-        let (off, on) = (render(true, false), render(true, true));
-        assert!(off.iter().any(|v| *v != 0.0), "the piano sounds");
+        let (off, on) = (
+            render(true, true, false, false),
+            render(true, true, false, true),
+        );
+        assert!(off.iter().any(|v| *v != 0.0), "the sample sounds");
         for (a, b) in off.iter().zip(&on) {
             assert!((b - a * 2.85).abs() <= 1e-6 + a.abs() * 1e-5, "{a} {b}");
+        }
+        // inert, bit for bit: without the chain, on the ring unit, and on the built-in tone
+        for (sample, chain, ring) in [
+            (true, false, false),
+            (true, true, true),
+            (false, true, false),
+        ] {
+            assert_eq!(
+                render(sample, chain, ring, false),
+                render(sample, chain, ring, true),
+                "{sample} {chain} {ring}"
+            );
         }
     }
 

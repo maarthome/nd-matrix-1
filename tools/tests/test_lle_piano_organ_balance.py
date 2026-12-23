@@ -1,6 +1,8 @@
 import math
+import struct
 
 import lle_piano_organ_balance as bal
+import numpy as np
 import pytest
 
 
@@ -37,3 +39,46 @@ def test_fresh_dir_drops_what_an_earlier_run_left(tmp_path):
     (d / "wav100" / "old.wav").write_bytes(b"x")
     assert bal.fresh_dir(d) == d
     assert list(d.iterdir()) == []
+
+
+def _wav(samples, rate=48_000):
+    pcm = np.asarray(samples, dtype="<f4").tobytes()
+    head = struct.pack(
+        "<4sI4s4sIHHIIHH4sI",
+        b"RIFF",
+        36 + len(pcm),
+        b"WAVE",
+        b"fmt ",
+        16,
+        3,
+        1,
+        rate,
+        rate * 4,
+        4,
+        32,
+        b"data",
+        len(pcm),
+    )
+    return head + pcm
+
+
+def test_harmonic_gaps_read_a_flat_gain():
+    t = np.arange(24_000) / 48_000
+    tone = sum(np.sin(2 * np.pi * 261.6256 * k * t) / k for k in (1, 2, 3))
+    # the LLE host word is half the DAC word; the native file is 6 dB under the DAC
+    out = bal.harmonic_gaps(_wav(0.2 * tone), _wav(0.2 * tone))
+    assert [line["harmonic"] for line in out] == [1, 2, 3]
+    for line in out:
+        assert line["native_minus_lle_db"] == pytest.approx(-6.0206, abs=1e-3)
+    assert bal.harmonic_gaps(_wav(np.zeros(24_000)), _wav(tone)) == []
+
+
+def test_piano_scene_counts_read_the_section_bits():
+    def prog(one, two, on):
+        return {
+            "global": {"section_enable_i": one, "section_enable_ii": two},
+            "piano": {"layer_a": {"enabled": on}, "layer_b": {"enabled": False}},
+        }
+
+    got = bal.piano_scene_counts([prog(2, 0, True), prog(4, 2, True), prog(2, 2, False)])
+    assert got == {"programs": 3, "scene_i": 1, "scene_i_or_ii": 2}
