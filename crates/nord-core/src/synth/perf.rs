@@ -381,6 +381,14 @@ impl SynthLayer {
         self.voices.iter().filter(|v| v.active && v.gate).count()
     }
 
+    /// Keys the layer counts as held, physically or by KB Hold: the chord the arpeggio plays.
+    #[cfg(test)]
+    pub(crate) fn held_notes(&self) -> Vec<u8> {
+        (0..128u8)
+            .filter(|&n| self.held_keys[usize::from(n)])
+            .collect()
+    }
+
     /// Releases every note that only KB Hold keeps alive (the switch itself is left alone).
     pub(crate) fn release_latched(&mut self) {
         for n in 0..128usize {

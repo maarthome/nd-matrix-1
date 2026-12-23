@@ -92,4 +92,4 @@ Not covered by the gate switch (separate differences the census shows, not chang
 1. Native `ArpMode::Gate`: retrigger the chord every step with the 2/3 gate (3 programs).
 2. Step structure of Poly / pattern layers with rests (6 layers above).
 3. Shoreline Whl and Memory Glitch: find keys / zones that sound the arp in the harness.
-4. Hardware clip of an arp note against its step; drive Hold and scene recall.
+4. Hardware clip of an arp note against its step. (Hold and scene recall were run on 2026-12-23, and follow-up 1 is withdrawn: Gate mode sends the chord once, [arp-hold-scene](arp-hold-scene.md).)

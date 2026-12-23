@@ -81,6 +81,8 @@ mod sustain_hold;
 mod telemetry;
 mod telemetry_cell;
 #[cfg(test)]
+mod tests_arp_scene;
+#[cfg(test)]
 mod tests_cc_map;
 #[cfg(test)]
 mod tests_extern;
