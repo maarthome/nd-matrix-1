@@ -108,7 +108,7 @@ pub struct VoiceLevel {
     /// Index of the stroke record in the file.
     pub record: u16,
     pub amplitude_q23: u32,
-    /// Hold-decay rate word of this note, `F17` in Q23 (`rate_table.rs`, VERIFIED, DPRNUM).
+    /// Hold-decay rate word of this note, `F17` in Q23 (`rate_table.rs`, VERIFIED, D1383).
     pub rate_word: u32,
 }
 

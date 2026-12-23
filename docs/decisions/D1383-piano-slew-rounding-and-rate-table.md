@@ -1,4 +1,4 @@
-### DPRNUM. The piano slew rounds as MODE1 says and takes its rate word from the stroke table
+### D1383. The piano slew rounds as MODE1 says and takes its rate word from the stroke table
 
 - **Status:** accepted
 - **Decided by:** agent (inside the opt-in `--piano-slew-fw`, D22)

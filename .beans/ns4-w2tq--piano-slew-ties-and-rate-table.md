@@ -28,4 +28,4 @@ The loop rate word, the slew default, the absolute level.
 
 ## Summary of Changes
 
-Nearest-even rounding in `ext40.rs`; rate word from the stroke record table (`npno_level/rate_table.rs`); DPRNUM.
+Nearest-even rounding in `ext40.rs`; rate word from the stroke record table (`npno_level/rate_table.rs`); D1383.

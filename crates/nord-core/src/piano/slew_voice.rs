@@ -27,7 +27,7 @@ pub(super) const HOLD_GAIN: f32 = 0.21875;
 const DONE_GAIN: f32 = 1e-6;
 
 /// Rate word (`F17`) of a note-on from the stroke record's Q23 word
-/// ([`super::npno_level::VoiceLevel::rate_word`]): `word / 2^23`, exact in `f32`. VERIFIED (DPRNUM,
+/// ([`super::npno_level::VoiceLevel::rate_word`]): `word / 2^23`, exact in `f32`. VERIFIED (D1383,
 /// `npno_level/rate_table.rs`). A zero word (synthetic test data only) gives no decay.
 pub(super) fn rate_from_word(word: u32) -> f32 {
     if word == 0 {

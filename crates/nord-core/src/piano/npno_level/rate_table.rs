@@ -1,6 +1,6 @@
 //! Hold-decay rate words of a stroke: one per semitone, stored in the stroke record.
 //!
-//! VERIFIED (DPRNUM):
+//! VERIFIED (D1383):
 //! * record bytes `0x36..0x6E` hold 14 big-endian words. The loader copies them into a packed
 //!   24-bit table (`0xC00AB230..0xC00AB28C`) and the note-on reads entry
 //!   `min(root + 1 - note, 13)` as the rate word (`0xC00A90A0`): entry 0 is one semitone above
