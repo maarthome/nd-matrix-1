@@ -27,16 +27,28 @@ pub const GROUPS: [(&str, Revert); GROUP_COUNT] = [
     ("fx_delay", |o, d| {
         o.fx.delay_laws = d.fx.delay_laws;
         o.fx.delay_time = d.fx.delay_time;
-        // the delay feedback filter is part of the port since D1152
+        // the delay feedback filter is part of the port since D1152, the digital ping-pong and
+        // the swing divisions since D<PR>
         o.fx.delay_fb_filter = d.fx.delay_fb_filter;
+        o.fx.delay_ping_pong = d.fx.delay_ping_pong;
+        o.fx.delay_swing = d.fx.delay_swing;
     }),
     ("fx_compressor", |o, d| o.fx.compressor = d.fx.compressor),
     ("fx_reverb", |o, d| {
         o.fx.reverb_mix = d.fx.reverb_mix;
         o.fx.reverb = d.fx.reverb;
+        o.fx.spring_color = d.fx.spring_color;
     }),
-    ("fx_eq", |o, d| o.fx.eq = d.fx.eq),
-    ("fx_mod1", |o, d| o.fx.mod1 = d.fx.mod1),
+    ("fx_eq", |o, d| {
+        o.fx.eq = d.fx.eq;
+        o.fx.eq_word_laws = d.fx.eq_word_laws;
+        o.fx.eq_comp_rate = d.fx.eq_comp_rate;
+    }),
+    ("fx_mod1", |o, d| {
+        o.fx.mod1 = d.fx.mod1;
+        o.fx.mod1_rate_morph = d.fx.mod1_rate_morph;
+        o.fx.pump_clock_law = d.fx.pump_clock_law;
+    }),
     ("fx_mod2", |o, d| o.fx.mod2 = d.fx.mod2),
 ];
 
@@ -308,6 +320,7 @@ mod tests {
                 lp24: false, // a subgroup too (D188, D325): the flip from `pre()` leaves it off
                 mod_fx_laws: false, // a subgroup too (D380): the flip from `pre()` leaves it off
                 clean_drive: false, // a subgroup too (D1208)
+                spring_color: false, // part of `fx_reverb`, the group left out
                 ..FirmwareFx::PARITY
             }
         );

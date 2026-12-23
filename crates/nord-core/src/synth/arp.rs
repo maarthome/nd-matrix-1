@@ -354,10 +354,18 @@ mod tests {
         synth
     }
 
+    /// The firmware walk as A:16 loads under the ARM's RANGE law: raw 47 is two octaves and one
+    /// third on the panel.
+    fn captured(keys: &[u8]) -> SynthLayer {
+        let mut synth = updown_layer(keys, true);
+        synth.perf.range_extra_thirds = 1;
+        synth
+    }
+
     #[test]
     fn firmware_walk_mirrors_over_the_whole_pool_with_the_top_root() {
         // ARM capture (arp-fw-events-a16.json, layer C, 2 octaves): 64 67 72 76 79 84 79 76 72 67.
-        let seq = picked_notes(&mut updown_layer(&[60, 64, 67], true), 14);
+        let seq = picked_notes(&mut captured(&[60, 64, 67]), 14);
         assert_eq!(
             seq[..13],
             [60, 64, 67, 72, 76, 79, 84, 79, 76, 72, 67, 64, 60]
@@ -367,7 +375,7 @@ mod tests {
     #[test]
     fn firmware_walk_single_key_visits_three_octaves_and_back() {
         // ARM capture: single key 60 plays 72 84 72 60 72 84 72 60 (cycle 60 72 84 72).
-        let seq = picked_notes(&mut updown_layer(&[60], true), 8);
+        let seq = picked_notes(&mut captured(&[60]), 8);
         assert_eq!(seq[..8], [60, 72, 84, 72, 60, 72, 84, 72]);
     }
 

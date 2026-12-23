@@ -296,7 +296,8 @@ mod tests {
             (4, 0)
         );
         let mid = applied(&layer(arp(1, 64), true));
-        assert_eq!((mid.arp_octave_range, mid.perf.range_extra_thirds), (2, 2));
+        // the ARM's RANGE law: raw 64 is three octaves
+        assert_eq!((mid.arp_octave_range, mid.perf.range_extra_thirds), (3, 0));
         let gate = applied(&layer(arp(2, 127), true));
         assert_eq!(gate.perf.gate_env, 1.0);
         assert_eq!(
