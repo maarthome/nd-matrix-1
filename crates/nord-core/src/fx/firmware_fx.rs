@@ -186,6 +186,10 @@ pub struct FirmwareFx {
     /// (`fw_delay_flam`), in place of the engine's effect on the repeats. Off by default and not
     /// in `ALL` (hardware check open).
     pub delay_fb_flam: bool,
+    /// The delay feedback effect `ENS` as the firmware stage after the delay, on every chain: the
+    /// whole delay output goes once through the ensemble (`fw_delay_ens`), in place of the
+    /// engine's effect on the repeats. Off by default and not in `ALL` (no hardware check).
+    pub delay_fb_ens: bool,
     /// Opt-in: what `kDlyMode` Analog does in the firmware (`fw_delay_analog`), in place of the
     /// engine's `tanh` and 80 ms slew: a soft asymmetric saturation of the line write, a low-pass
     /// on the wet output (cutoff per engine type) and a 75 ms time glide (the organ unit's; ASSUMED
@@ -308,6 +312,7 @@ impl FirmwareFx {
         delay_fb_space: false,
         delay_fb_vibe: false,
         delay_fb_flam: false,
+        delay_fb_ens: false,
         delay_fb_unit_rate: false,
         delay_analog_fw: false,
         delay_ping_pong: false,
@@ -365,6 +370,7 @@ impl FirmwareFx {
         delay_fb_space: false,
         delay_fb_vibe: false,
         delay_fb_flam: false,
+        delay_fb_ens: false,
         delay_fb_unit_rate: false,
         delay_analog_fw: false,
         delay_ping_pong: false,

@@ -63,6 +63,7 @@ impl FirmwareFx {
         self.delay_fb_space |= other.delay_fb_space;
         self.delay_fb_vibe |= other.delay_fb_vibe;
         self.delay_fb_flam |= other.delay_fb_flam;
+        self.delay_fb_ens |= other.delay_fb_ens;
         self.delay_fb_unit_rate |= other.delay_fb_unit_rate;
         self.delay_analog_fw |= other.delay_analog_fw;
         self.delay_ping_pong |= other.delay_ping_pong;
