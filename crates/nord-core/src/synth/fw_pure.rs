@@ -1,5 +1,5 @@
 //! Firmware ANALOG PURE sine, triangle and pulse stages, and the pulse words of the SYNC pulse
-//! waves (`SynthLayer::fw_pure_waves`, opt-in `--synth-pure-waves`, D1304).
+//! waves (`SynthLayer::fw_pure_waves`, on by default through `FirmwareOptions`, D1319).
 //!
 //! Spec: `docs/specs/synth-engine.md` section 4.3; evidence `docs/research/synth-pure-waves.md`;
 //! bit-exact Python models `tools/synth_wave_model.py` (`stage_sine`, `stage_triangle`,
@@ -218,10 +218,16 @@ mod tests {
 
     #[test]
     fn the_switch_the_chain_and_a_panel_width_gate_the_firmware_wave() {
+        assert!(!SynthLayer::legacy(48_000.0).fw_pure_waves);
         let mut l = SynthLayer::new(48_000.0);
+        assert!(
+            l.fw_pure_waves,
+            "a bare layer plays the firmware waves (D1319)"
+        );
         l.pure_wave = Some(PureWave::Pulse(PURE_PULSE_WORDS[1]));
         l.pure_pulse_width = Some(0.33);
-        assert_eq!(l.pure_render_wave(true), None, "off on a bare layer");
+        l.fw_pure_waves = false;
+        assert_eq!(l.pure_render_wave(true), None, "switch off");
         l.fw_pure_waves = true;
         assert_eq!(l.pure_render_wave(true), l.pure_wave);
         assert_eq!(l.pure_render_wave(false), None, "no strip chain");

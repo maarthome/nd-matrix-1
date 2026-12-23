@@ -49,3 +49,29 @@ Reading: the second row set is table-resident and linear; whether the dry path i
 3. ~~DSoundman taper from the ARM~~ withdrawn (s5): a panel-controller fact, not in the host image.
 
 4. (2026-12-17) Follow-up 1 is partly done: the firmware installs the stage records by itself once the type edit is delivered ([lle-program-reverb](lle-program-reverb.md), D313); the run needs the reverb line lengths first.
+
+## 7. LLE attempt with the program flag and the edit (2026-12-23, still negative)
+
+- **Checked:** 2026-12-23. **Sources (local, never committed):** OS v1.66 images built in a cloud container (`ns4 inspect --unpack`, `tools/ns4_dsp_ldr.py --sram` for FX / PNO / ORG, `tools/ns4_dsp_raw.py --sram` for SY, no SMP), factory EEPROM from `tools/arm_store.py store`, programs of the factory backup with payload bit 49 (file byte `0x32`, mask `0x40`) cleared or set.
+- **Question:** does an LLE run show what Reverb GLOBAL does to the level, so that it can be ported opt-in?
+
+**Factory use.** 40 of 384 factory programs store Reverb GLOBAL (decoded bit 49). Sounding sections among them: synth 37, piano 34, organ 9 (a program can count in several).
+
+| Run | Flag off against on | Tag |
+|---|---|---|
+| `lle_golden --scenario pno-key`, "B3 Old Forest" (stored with the flag set), 6,000 ticks, bit flipped in the EEPROM record | ARM to DSP messages of all four chips, the FX core 1 words at `DM 0xC2780..0xC290F` and the host WAV identical. The host is silent in this scenario here | VERIFIED (run) |
+| `lle_engine_run`, "Smooth Lead" (one analog synth layer), 14,000 ticks, bit flipped | host WAV bit identical (peak -28.7 to -31 dBFS), with and without `--fx-reverb 3`; the ARM state digest differs | VERIFIED (run) |
+| `lle_golden`, "B3 Old Forest", `NS4_LLE_FX_EDIT=1BA=3,1B9=0` against `1B9=1` (`NS4_LLE_BOOT_POOLS=1`, 14,000 ticks) | the FX messages differ. With `1B9=0` the ARM writes 3.25 to `0xC27EA..` and 0.2867 to `0xC28D1..`; with `1B9=1` it does not, and those words stay at 1.0. The host is silent | VERIFIED (run), meaning not explained |
+| `lle_engine_run`, "Smooth Lead", `1B9` 0 / 1 and reverb amount `1BC` 0 / 64 (`NS4_LLE_FX_EDIT_UNITS=fx1`) | four WAVs bit identical: not even the reverb amount reaches the output, so the run cannot measure the level | VERIFIED (run) |
+
+Reading:
+
+- The program flag alone, recalled at boot, changes no DSP message in these runs. The edit path does, but in the opposite direction from the table of s1 (3.25 appears with the edit at 0), which these runs do not explain.
+- No run here is both audible through the reverb and sensitive to the flag. The open quantity of s3 (what the dry and the reverb input gain downstream of the second row set) is not measured.
+- **No opt-in is ported.** Applying the 2.5 / 3.25 cells to the engine's dry mix would move 40 factory programs by +8 / +10 dB on an unverified reading. No code and no default changes.
+
+### Follow-ups
+
+- Find why the FX1 output of `lle_engine_run` does not follow `1BC` for an analog synth layer (`sy -> org1 / org2 / pno2 voices` report 0 in the same runs).
+- Then repeat the last table row. A difference between `1B9` 0 and 1 at `1BC = 0` is the dry gain to port.
+- A recording of one note with GLOBAL on and off at a known fader would decide it without the simulator.

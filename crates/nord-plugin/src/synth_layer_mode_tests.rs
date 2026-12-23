@@ -97,3 +97,15 @@ fn a_saved_layer_mode_wins_again_after_reopen() {
     q.sync_to_engine(&mut e);
     assert_eq!(modes(&e), [Fm, Sample, Analog]);
 }
+
+/// D1319: the engine the plugin plays before any option arrives already uses the firmware waves.
+#[test]
+fn a_fresh_plugin_engine_plays_the_firmware_pure_waves() {
+    let e = crate::new_plugin_engine(48_000.0, Arc::default());
+    let bare = Stage4Engine::new(48_000.0);
+    for engine in [&e, &bare] {
+        for l in [&engine.synth_a, &engine.synth_b, &engine.synth_c] {
+            assert!(l.fw_pure_waves);
+        }
+    }
+}
