@@ -651,6 +651,8 @@ pub struct FirmwareOptions {
     pub synth_stage_unison: bool,
     /// `--synth-unison-sync`: `SynthLayer::unison_sync` (analog unison voices start in phase).
     pub synth_unison_sync: bool,
+    /// `--synth-layer-pan`: `SynthLayer::layer_pan_law` (the program's synth layer pan is heard).
+    pub synth_layer_pan: bool,
     /// `--synth-fw-shape`: `SynthLayer::fw_shape_waves` (Shape saw stage; Shape triangle does not
     /// depend on it).
     pub synth_fw_shape: bool,
@@ -873,6 +875,7 @@ impl Default for FirmwareOptions {
             synth_vibrato_law: false,
             synth_stage_unison: false,
             synth_unison_sync: false,
+            synth_layer_pan: false,
             synth_fw_shape: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
@@ -943,6 +946,7 @@ impl FirmwareOptions {
             synth_vibrato_law: false,
             synth_stage_unison: false,
             synth_unison_sync: false,
+            synth_layer_pan: false,
             synth_fw_shape: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
@@ -1085,6 +1089,7 @@ impl FirmwareOptions {
             synth_vibrato_law: false,
             synth_stage_unison: false,
             synth_unison_sync: false,
+            synth_layer_pan: false,
             synth_fw_shape: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
@@ -1427,6 +1432,7 @@ impl FirmwareOptions {
         o.synth_vibrato_law |= has("--synth-vibrato-law");
         o.synth_stage_unison |= has("--synth-stage-unison");
         o.synth_unison_sync |= has("--synth-unison-sync");
+        o.synth_layer_pan |= has("--synth-layer-pan");
         if o.synth_stage_unison {
             // a named but unusable OS update file is an error, as for the WAVE tables; an unset
             // variable is not (the voices keep the ASSUMED start phases)
@@ -2250,6 +2256,9 @@ impl FirmwareOptions {
         engine.synth_a.unison_sync = self.synth_unison_sync;
         engine.synth_b.unison_sync = self.synth_unison_sync;
         engine.synth_c.unison_sync = self.synth_unison_sync;
+        engine.synth_a.layer_pan_law = self.synth_layer_pan;
+        engine.synth_b.layer_pan_law = self.synth_layer_pan;
+        engine.synth_c.layer_pan_law = self.synth_layer_pan;
         engine.synth_a.fw_shape_waves = self.synth_fw_shape;
         engine.synth_b.fw_shape_waves = self.synth_fw_shape;
         engine.synth_c.fw_shape_waves = self.synth_fw_shape;
@@ -2634,6 +2643,9 @@ impl FirmwareOptions {
         if self.synth_unison_sync {
             parts.push("unison-sync".into());
         }
+        if self.synth_layer_pan {
+            parts.push("layer-pan".into());
+        }
         if self.synth_fw_shape {
             parts.push("fw-shape".into());
         }
@@ -2919,6 +2931,16 @@ mod tests {
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
         assert!(e.synth_a.unison_sync && e.synth_b.unison_sync && e.synth_c.unison_sync);
+    }
+
+    #[test]
+    fn the_layer_pan_flag_reaches_the_three_synth_layers() {
+        assert!(!from_args_no_env(&[]).unwrap().synth_layer_pan);
+        let o = from_args_no_env(&args(&["--synth-layer-pan"])).unwrap();
+        assert!(o.synth_layer_pan && o.summary().contains("layer-pan"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.synth_a.layer_pan_law && e.synth_b.layer_pan_law && e.synth_c.layer_pan_law);
     }
 
     #[test]
