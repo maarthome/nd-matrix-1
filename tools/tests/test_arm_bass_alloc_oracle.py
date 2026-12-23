@@ -83,10 +83,17 @@ def test_the_leak_golden_script_spaces_every_event() -> None:
 
 
 def test_the_period_report_wants_whole_periods() -> None:
-    assert "3 distinct ticks, gap divisor 240" in oracle.period_report([100, 340, 340, 1060])
-    for ticks in ([100, 250], [100]):
-        with pytest.raises(SystemExit):
-            oracle.period_report(ticks)
+    assert "3 distinct ticks, gap divisor 240 ticks" == oracle.period_report(
+        [100, 340, 340, 1060]
+    ).removeprefix("leakage runs at ")
+    assert "too few to pin it" in oracle.period_report([100, 580])
+    with pytest.raises(SystemExit):
+        oracle.period_report([100, 250])
+
+
+def test_a_short_run_does_not_fail_the_comparison() -> None:
+    for ticks in ([], [100], [100, 100]):
+        assert "too few to check" in oracle.period_report(ticks)
 
 
 def test_drawbar_moves_mark_the_edits_that_keep_a_position() -> None:

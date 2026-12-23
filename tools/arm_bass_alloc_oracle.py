@@ -115,13 +115,16 @@ PERIOD = 240  # ticks of 24 kHz between leakage runs
 
 
 def period_report(ticks: Sequence[int]) -> str:
-    """The common divisor of the gaps between leakage runs; raises unless it is a whole number
-    of 10 ms periods."""
+    """What the leakage run ticks say about the 10 ms period. Raises when a gap is not a whole
+    number of periods; a short run that cannot pin the period only says so."""
     moments = sorted(set(ticks))
+    if len(moments) < 2:
+        return f"leakage runs at {len(moments)} distinct tick(s): too few to check the period"
     gap = math.gcd(*(b - a for a, b in zip(moments, moments[1:], strict=False)))
-    if len(moments) < 2 or gap % PERIOD:
-        raise SystemExit(f"leakage runs {len(moments)}, gap divisor {gap}, not {PERIOD} ticks")
-    return f"leakage runs at {len(moments)} distinct ticks, gap divisor {gap} ticks"
+    if gap % PERIOD:
+        raise SystemExit(f"leakage run gaps have divisor {gap}, not a multiple of {PERIOD} ticks")
+    pinned = "" if gap == PERIOD else f" (a multiple of {PERIOD}: too few to pin it)"
+    return f"leakage runs at {len(moments)} distinct ticks, gap divisor {gap} ticks{pinned}"
 
 
 def drawbar_moves(start: tuple[int, int], steps) -> list[tuple[tuple[int, int], int, int, bool]]:

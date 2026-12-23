@@ -200,14 +200,17 @@ mod tests {
         let word = |o: &OrganLayer| o.b3_bass.as_ref().unwrap().machine().rd(SILENT);
         // 2000 frames at 48 kHz are about 1000 ARM ticks: four runs of the routine
         let run = |o: &mut OrganLayer| (0..2000).for_each(|_| _ = o.render_frame());
-        let mut o = layer(&synthetic_image());
-        o.note_on(36);
-        run(&mut o);
-        assert_eq!(word(&o), 0, "off by default");
-        o.set_b3_bass_leak(true); // under the held key, with no new key event
-        run(&mut o);
-        assert_ne!(word(&o), 0, "the periodic run adds the leakage");
-        o.b3_bass.as_mut().unwrap().release_all();
-        assert_eq!(word(&o), 0, "releasing the stage takes it back");
+        for mode in [TonewheelMode::Vintage1, TonewheelMode::Vintage2] {
+            let mut o = layer(&synthetic_image());
+            o.globals.tonewheel_mode = mode;
+            o.note_on(36);
+            run(&mut o);
+            assert_eq!(word(&o), 0, "off by default");
+            o.set_b3_bass_leak(true); // under the held key, with no new key event
+            run(&mut o);
+            assert_ne!(word(&o), 0, "the periodic run adds the leakage ({mode:?})");
+            o.b3_bass.as_mut().unwrap().release_all();
+            assert_eq!(word(&o), 0, "releasing the stage takes it back ({mode:?})");
+        }
     }
 }
