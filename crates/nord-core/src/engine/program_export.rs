@@ -120,6 +120,7 @@ impl ProgramState {
         for (dec, piano, idx) in layers {
             dec.category = piano.category;
             dec.timbre = piano.timbre;
+            dec.timbre_raw = piano.timbre_rocker.or(dec.timbre_raw);
             dec.touch = piano.touch;
             dec.string_res = piano.string_resonance_enabled;
             dec.pedal_noise = piano.pedal_noise_enabled;

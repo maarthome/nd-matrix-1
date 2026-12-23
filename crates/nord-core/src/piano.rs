@@ -46,6 +46,7 @@ pub mod velocity_level;
 mod audio_decode;
 #[cfg(test)]
 mod bus_gap;
+pub mod clav_filter;
 mod extra_voice;
 mod gating;
 #[cfg(test)]
@@ -870,6 +871,11 @@ pub struct PianoLayer {
     /// instead of the engine's IIR contour. Default `false` (D22): the gain at note start is the whole
     /// model; the firmware's retarget of sounding voices is not played.
     pub firmware_timbre_gain: bool,
+    /// `Edt_Pno_kEq` as the program stores it (`0..=7`): the Clav rocker values 6 and 7 have no
+    /// [`PianoTimbre`] of their own. Used while it still decodes to `timbre`.
+    pub timbre_rocker: Option<u8>,
+    /// The firmware Clav filter of `firmware_timbre_gain` (`piano/clav_filter.rs`).
+    clav_filter: clav_filter::ClavFilter,
     /// Scale the sample path by the SMP bus convention (`downstream::FIRMWARE_SAMPLE_SCALE`,
     /// 0.5) instead of the legacy 0.55. Default `false`: the Q31 receiver convention is ASSUMED.
     pub firmware_bus_scale: bool,
@@ -968,6 +974,8 @@ impl PianoLayer {
             soft_struck_velocity: 0,
             firmware_pedal_restrike: true,
             firmware_timbre_gain: false,
+            timbre_rocker: None,
+            clav_filter: clav_filter::ClavFilter::default(),
             firmware_bus_scale: false,
             receiver_chain_scale: false,
             smp_ring_scale: false,
@@ -1473,6 +1481,11 @@ impl PianoLayer {
     }
 
     fn process_timbre(&mut self, sum_l: f32, sum_r: f32, inv_fs: f32) -> [f32; 2] {
+        if let Some(rockers) = self.clav_rockers() {
+            return self
+                .clav_filter
+                .process(rockers, self.sample_rate, [sum_l, sum_r]);
+        }
         if self.firmware_timbre_mode().is_some() {
             return [sum_l, sum_r];
         }

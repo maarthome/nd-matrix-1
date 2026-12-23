@@ -191,8 +191,16 @@ impl SynthLayer {
             None
         };
         // Table mode: the row's gain scales every oscillator path except the shape stage, whose
-        // mix applies it itself.
+        // mix applies it itself. The opt-in firmware FM and WAVE stages already carry their
+        // `P[16]`, so they take `GAIN_PER_P16` (the D140 convention: `0.4 x` the stage) in place
+        // of the `Fm` / `Sampled` rows, which level the placeholders and samples.
+        let fw_stage = match self.osc_mode {
+            SynthOscMode::Fm => self.fw_fm_voice && self.fw_fm_program.is_some(),
+            SynthOscMode::Wavetable => self.wave_bank,
+            _ => false,
+        };
         let table_gain = match table_block {
+            Some(_) if fw_stage => GAIN_PER_P16,
             Some(b) if shape_stage.is_none() => b.gain,
             _ => 1.0,
         };
@@ -508,7 +516,8 @@ impl SynthLayer {
                 }
                 SynthOscMode::Wavetable => {
                     if strip.is_some() && self.wave_bank {
-                        let tab = super::fw_wave::wave_table(usize::from(self.wavetable_index));
+                        let id = super::fw_wave_tables::table_id(self.wavetable_index);
+                        let tab = super::fw_wave::wave_table(id);
                         let i_sy = eff_freq / super::gain_dezip::SY_FRAME_RATE_HZ;
                         let y = super::fw_wave::wave_bank_sample(
                             &mut v.stage.wb,
