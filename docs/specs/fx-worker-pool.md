@@ -26,7 +26,7 @@ On by default on Windows and Linux, off on macOS. `NS4_FX_WORKERS` overrides it 
 | `1`, `2`, `3` | that many, at most `cores - 1` |
 | `auto` | `min(cores - 1, 3)` |
 
-`ns4 bench --fx-workers N` sets it for the benchmark, which stays on one core when the flag is absent.
+`ns4 bench --fx-workers N` sets it for the engine benchmark, which stays on one core when the flag is absent. `ns4 bench --gui` times the app path and so follows the table above unless `--fx-workers` is given ([gui-audio](gui-audio.md)). Both take `--frames N` (block length), `--paced`, and report late blocks (block time over its audio duration).
 
 ## Real-time rules
 

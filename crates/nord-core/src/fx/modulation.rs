@@ -368,6 +368,7 @@ impl LayerFxChain {
         }
         self.delay_chorus.reserve(fs);
         self.delay_space.reserve(fs);
+        self.delay_flam.reserve(self.delay_unit, fs);
         self.reserve_firmware_reverbs();
     }
 

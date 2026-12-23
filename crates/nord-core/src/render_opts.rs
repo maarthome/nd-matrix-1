@@ -582,6 +582,8 @@ pub struct FirmwareOptions {
     pub synth_arp_accent_law: bool,
     /// `--synth-glide-law`: `SynthLayer::glide_law` (the DSP's glide speed).
     pub synth_glide_law: bool,
+    /// `--synth-stage-unison`: `SynthLayer::stage_unison`.
+    pub synth_stage_unison: bool,
     /// `--synth-unison-gain <factor>`: `SynthLayer::unison_gain` (opt-in, default 1.0).
     pub synth_unison_gain_milli: Option<u16>,
     /// `--synth-unison-weights`: `SynthLayer::unison_fw_weights` (unison as loud as one voice,
@@ -761,6 +763,7 @@ impl Default for FirmwareOptions {
             synth_arp_range_law: false,
             synth_arp_accent_law: false,
             synth_glide_law: false,
+            synth_stage_unison: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
             synth_filter_gain: false,
@@ -814,6 +817,7 @@ impl FirmwareOptions {
             synth_arp_range_law: false,
             synth_arp_accent_law: false,
             synth_glide_law: false,
+            synth_stage_unison: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
             synth_filter_gain: false,
@@ -927,6 +931,7 @@ impl FirmwareOptions {
             synth_arp_range_law: false,
             synth_arp_accent_law: false,
             synth_glide_law: false,
+            synth_stage_unison: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
             synth_filter_gain: false,
@@ -1224,6 +1229,7 @@ impl FirmwareOptions {
         o.synth_arp_range_law |= has("--synth-arp-range-law");
         o.synth_arp_accent_law |= has("--synth-arp-accent-law");
         o.synth_glide_law |= has("--synth-glide-law");
+        o.synth_stage_unison |= has("--synth-stage-unison");
         o.synth_unison_weights |= has("--synth-unison-weights");
         o.synth_fw_env_law |= has("--synth-fw-env-law");
         o.synth_fw_lfo_law |= has("--synth-fw-lfo-law");
@@ -1365,6 +1371,7 @@ impl FirmwareOptions {
         o.fx.delay_line |= has("--fx-delay-line");
         o.fx.delay_fb_space |= has("--fx-delay-fb-space");
         o.fx.delay_fb_vibe |= has("--fx-delay-fb-vibe");
+        o.fx.delay_fb_flam |= has("--fx-delay-fb-flam");
         o.fx.delay_fb_unit_rate |= has("--fx-delay-fb-rate");
         if has(crate::render_opts_synth_cab::FLAG) {
             crate::render_opts_synth_cab::check(wave_tables_env)?;
@@ -1906,6 +1913,9 @@ impl FirmwareOptions {
         engine.synth_a.glide_law = self.synth_glide_law;
         engine.synth_b.glide_law = self.synth_glide_law;
         engine.synth_c.glide_law = self.synth_glide_law;
+        engine.synth_a.stage_unison = self.synth_stage_unison;
+        engine.synth_b.stage_unison = self.synth_stage_unison;
+        engine.synth_c.stage_unison = self.synth_stage_unison;
         engine.synth_a.knob_laws = self.synth_knob_laws;
         engine.synth_b.knob_laws = self.synth_knob_laws;
         engine.synth_c.knob_laws = self.synth_knob_laws;
@@ -2214,6 +2224,9 @@ impl FirmwareOptions {
         if self.synth_arp_accent_law {
             parts.push("arp-accent-law".into());
         }
+        if self.synth_stage_unison {
+            parts.push("stage-unison".into());
+        }
         if self.synth_glide_law {
             parts.push("glide-law".into());
         }
@@ -2337,6 +2350,7 @@ impl FirmwareOptions {
             (self.fx.delay_line, "fx-delay-line"),
             (self.fx.delay_fb_space, "fx-delay-fb-space"),
             (self.fx.delay_fb_vibe, "fx-delay-fb-vibe"),
+            (self.fx.delay_fb_flam, "fx-delay-fb-flam"),
             (self.fx.delay_fb_unit_rate, "fx-delay-fb-rate"),
             (self.fx.synth_cab, "fx-synth-cab"),
             (self.fx.delay_analog_fw, "fx-delay-analog"),

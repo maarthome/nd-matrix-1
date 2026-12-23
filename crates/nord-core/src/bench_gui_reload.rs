@@ -6,12 +6,15 @@
 //! then alternates the programs `--program` and `--program2` (or re-applies one) and times the
 //! `apply_program` call and the blocks that follow it against the block deadline.
 
-use crate::bench::{SAMPLE_RATE, STANDALONE_MASTER_VOL};
-use crate::bench_gui::{engine, GuiBenchConfig};
+use crate::bench::SAMPLE_RATE;
+use crate::bench_gui::{callback_block, engine, GuiBenchConfig};
 use crate::bench_gui_prog::ProgramSource;
 use crate::cbin::ProgramDecoded;
 use crate::engine::Stage4Engine;
+use crate::flush_denormals::FlushDenormals;
+use crate::fx_pool::FxPool;
 use crate::midi::MidiEvent;
+use std::sync::Arc;
 use std::time::Instant;
 
 /// Blocks timed after every load (the first one carries the lazy builds).
@@ -98,14 +101,10 @@ impl ReloadReport {
     }
 }
 
-fn render_block(e: &mut Stage4Engine, frames: usize) -> f64 {
+fn render_block(e: &mut Stage4Engine, buf: &mut [[f32; 2]]) -> f64 {
     let t0 = Instant::now();
-    let mut s = 0.0f32;
-    for _ in 0..frames {
-        let [l, r] = e.render_frame();
-        s += (l + r) * STANDALONE_MASTER_VOL;
-    }
-    std::hint::black_box(s);
+    callback_block(e, buf);
+    std::hint::black_box(&*buf);
     t0.elapsed().as_secs_f64() * 1000.0
 }
 
@@ -117,8 +116,11 @@ pub fn run(
     programs: &[ProgramDecoded],
     loads: usize,
 ) -> Result<ReloadReport, String> {
+    let _flush = FlushDenormals::enable();
     let mut e = engine(cfg);
     source.apply(cfg, &mut e)?;
+    e.set_fx_pool(FxPool::new(cfg.fx_workers, || {}).map(Arc::new));
+    let mut buf = vec![[0.0f32; 2]; cfg.frames];
     for k in 0..cfg.keys {
         e.handle_midi(MidiEvent::NoteOn {
             channel: 0,
@@ -127,7 +129,7 @@ pub fn run(
         });
     }
     for _ in 0..cfg.warmup_blocks.max(4) {
-        render_block(&mut e, cfg.frames);
+        render_block(&mut e, &mut buf);
     }
     let mut steady = Vec::new();
     let mut events = Vec::with_capacity(loads);
@@ -139,11 +141,11 @@ pub fn run(
         let apply_ms = t0.elapsed().as_secs_f64() * 1000.0;
         let mut after_ms = [0.0; AFTER_BLOCKS];
         for a in after_ms.iter_mut() {
-            *a = render_block(&mut e, cfg.frames);
+            *a = render_block(&mut e, &mut buf);
         }
         events.push(ReloadEvent { apply_ms, after_ms });
         for _ in 0..4 {
-            steady.push(render_block(&mut e, cfg.frames));
+            steady.push(render_block(&mut e, &mut buf));
         }
     }
     Ok(ReloadReport {
