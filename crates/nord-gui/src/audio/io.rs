@@ -193,14 +193,15 @@ fn refresh_audio_output(
         // Raised like the callback thread.
         engine.set_fx_pool(fx_pool(boost));
         // A rebuilt engine gets the switches directly, before its stream starts.
-        if let Some(opts) = control
+        let restore = control
             .as_ref()
-            .and_then(|link| link.attach(sample_rate, to_audio.clone(), rx))
-        {
+            .and_then(|link| link.attach(sample_rate, to_audio.clone(), rx));
+        if let Some((opts, _)) = restore {
             opts.apply_exact(&mut engine);
         }
         let mut cb = AudioCallback::new(engine, rx.clone(), channels, Arc::clone(meter))
             .with_thread_boost(boost)
+            .with_restore(restore)
             .with_garbage(bin.clone());
         let err_fn = |err| eprintln!("[Audio] Stream error: {}", err);
         let cfg = stream_config(base_config.clone(), frames);

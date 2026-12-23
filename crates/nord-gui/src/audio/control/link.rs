@@ -57,17 +57,17 @@ impl ControlLink {
     /// call (the output device changed) returns the last firmware switches, opt-outs included, so
     /// the new engine does not fall back to its own defaults. The caller applies them to that engine
     /// before its stream starts: nothing goes through the command queue, so a full queue cannot lose
-    /// them. Switch commands still waiting in `queued` (the old stream stopped draining) are older
-    /// than those and are removed, so they cannot undo them in the first callback; the other
-    /// commands keep their order. The rest of the panel state is not restored.
+    /// them. Commands still waiting in `queued` (the old stream stopped draining) may hold older
+    /// switches, so their count is returned too: the new callback applies the switches again after
+    /// that many commands (`AudioCallback::with_restore`). The queue is not touched, so no
+    /// producer can be overtaken. The rest of the panel state is not restored.
     #[must_use]
     pub fn attach(
         &self,
         sample_rate: f32,
         to_audio: Sender<AudioCommand>,
         queued: &Receiver<AudioCommand>,
-    ) -> Option<FirmwareOptions> {
-        let requeue = to_audio.clone();
+    ) -> Option<(FirmwareOptions, usize)> {
         let mut control = Box::new(ProgramControl::new(sample_rate, to_audio));
         let mut state = self.lock();
         let replay = match &mut *state {
@@ -83,9 +83,9 @@ impl ControlLink {
                 if let Some(opts) = last {
                     // The shadow only: the caller applies the same switches to the new engine.
                     control.dispatch(AudioCommand::SetFirmwareOptions(opts));
-                    drop_queued_switches(queued, &requeue);
                 }
-                last
+                // Counted under the lock: no newer switch command can be among them.
+                last.map(|opts| (opts, queued.len()))
             }
         };
         *state = State::Active(control);
@@ -156,20 +156,6 @@ impl ControlLink {
     }
 }
 
-/// Removes the `SetFirmwareOptions` waiting in the queue; the rest goes back in order. No switch
-/// command can arrive meanwhile: the caller holds the link's lock.
-fn drop_queued_switches(queued: &Receiver<AudioCommand>, to_audio: &Sender<AudioCommand>) {
-    for _ in 0..queued.len() {
-        match queued.try_recv() {
-            Ok(AudioCommand::SetFirmwareOptions(_)) => {}
-            Ok(cmd) => {
-                let _ = to_audio.try_send(cmd);
-            }
-            Err(_) => break,
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -190,12 +176,8 @@ mod tests {
         assert!(link.send(AudioCommand::SetFirmwareOptions(opts), &tx));
         assert!(tx.is_full(), "the old stream stopped draining");
 
-        assert_eq!(link.attach(44_100.0, tx, &rx), Some(opts));
-        assert_eq!(
-            rx.try_iter().count(),
-            0,
-            "the queued switches are superseded"
-        );
+        assert_eq!(link.attach(44_100.0, tx, &rx), Some((opts, 1)));
+        assert_eq!(rx.try_iter().count(), 1, "the queue is left alone");
     }
 
     #[test]
@@ -206,33 +188,6 @@ mod tests {
         assert!(link.send(AudioCommand::SetFirmwareOptions(opts), &tx));
         assert_eq!(link.attach(48_000.0, tx, &rx), None);
         assert_eq!(rx.try_iter().count(), 1);
-    }
-
-    #[test]
-    fn older_queued_switches_cannot_undo_the_restored_ones() {
-        let link = ControlLink::new();
-        let (tx, rx) = crossbeam_channel::bounded(2);
-        assert_eq!(link.attach(48_000.0, tx.clone(), &rx), None);
-        let older = FirmwareOptions::default();
-        let newer = FirmwareOptions::legacy_all();
-        assert!(link.send(AudioCommand::SetFirmwareOptions(older), &tx));
-        let midi = MidiEvent::PitchBend {
-            channel: 0,
-            value: 9000,
-        };
-        assert!(tx.try_send(AudioCommand::Midi(midi)).is_ok());
-        assert!(
-            !link.send(AudioCommand::SetFirmwareOptions(newer), &tx),
-            "full"
-        );
-
-        assert_eq!(link.attach(44_100.0, tx, &rx), Some(newer));
-        let left: Vec<_> = rx.try_iter().collect();
-        assert!(
-            matches!(left.as_slice(), [AudioCommand::Midi(_)]),
-            "{}",
-            left.len()
-        );
     }
 
     #[test]
