@@ -4,7 +4,7 @@
 - **Sources (local, never committed):** OS v1.66 firmware (`target/fw_unpacked/bank0_CODE.bin`, `bank0_SRAM.bin`, ARM base `0xC0000000`), settled snapshot `target/keydown.snap`, the ARM harness (`tools/arm_*.py`), factory backup `.ns4b` (`Piano/Clavinet/Clavinet D6  6.1.npno` as the loaded sound). Committed: derived tables (`crates/nord-core/src/piano/timbre_gain_tables.rs`) and 108 oracle cases (`docs/research/data/piano-timbre-gain-cases.json`).
 - **Question:** audio-remaining row 22 lists the Clav EQ and the LP+HP filter type as unmodelled. Which firmware routine consumes the piano `kEq` value, what does it do, and can it be ported with a check against an oracle render?
 
-Tags follow `.agents/rules/provenance-in-code.md`. Decisions D209, D1259b. Earlier negative result: [amp-types-789](amp-types-789.md) s4 (the edit sends only a reload trigger; the consumer was not found).
+Tags follow `.agents/rules/provenance-in-code.md`. Decisions D209, D1259b, D1259c. Earlier negative result: [amp-types-789](amp-types-789.md) s4 (the edit sends only a reload trigger; the consumer was not found).
 
 ## 1. Result
 
@@ -68,12 +68,12 @@ Opt-in `--firmware-piano-timbre` (`PianoLayer::firmware_timbre_gain`): the layer
 ## Implications
 
 - The hardware piano timbre is a filter on the layer mix (s7) plus, for the generic and Electric modes, a velocity-dependent level tilt on the sample voice. The engine EQ contour (`piano.rs`) is a different model; both stay selectable.
-- Row 22: To Rotary is closed (D195), the morph slots are D159 / D166 / D204, the Clav rocker filter is ported opt-in (s7).
-- The opt-in still lacks the filter of the generic and Electric modes (s7.3).
+- Row 22: To Rotary is closed (D195), the morph slots are D159 / D166 / D204, the Clav rocker filter and the filters of the generic and Electric modes are ported opt-in (s7).
+- The opt-in plays both the gain and the filter of the generic and Electric modes; no audio comparison exists for either filter (s7.2).
 
 ## Follow-ups
 
-1. Port the filter rows of modes `0x10..=0x1A` (s7.3) and decode the second setting `[obj + 0x64]` (s7.1).
+1. Model the IIR accelerator in the LLE and compare the filtered piano output (s7.2); decode the second setting `[obj + 0x64]` (s7.1).
 2. Decode `[sound + 0x64B8]` (five versus three EP modes).
 3. Model the voice retarget (`0xC00C07D8`), the `0x19` -3 dB word, the flag branch and the octave shift.
 4. Hardware clip of Soft / Mid / Bright to decide a default.
@@ -88,8 +88,8 @@ Opt-in `--firmware-piano-timbre` (`PianoLayer::firmware_timbre_gain`): the layer
 |---|---|---|
 | Layer blocks | DM `0xB2073 + 0xA8 * layer`, four layers; inside a block the right copy is `+0x54` | VERIFIED (ARM run) |
 | Block layout | 12 sections of 7 words: 5 coefficients, 2 states (written 0 with every row) | VERIFIED |
-| Sections 1..11 | the 55 word ROM row `0xC02AE850 + 220 * mode` (OS v1.66; `0xC02AEBB8` on v1.68), both copies | VERIFIED: 0 of 110 words differ for 8 modes x 4 layers (`filter` below) |
-| Section 0 | a second ROM table, row `[obj + 0x64]`; row 0 is unity, rows 1 and 2 are one pole low-passes. Its meaning is not decoded; the port leaves it unity | unity VERIFIED at 0; rest OPEN |
+| Sections 1..11 | the 55 word ROM row `0xC02AE850 + 220 * mode` (OS v1.66; `0xC02AEBB8` on v1.68), both copies | VERIFIED: 0 of 110 words differ for 19 modes (the eight Clav ones and `0x10..=0x1A`) x 4 layers, with the mode written into the request (`filter` below) |
+| Section 0 | a second ROM table, row `[obj + 0x64]`; row 0 is unity, rows 1 and 2 are one pole low-passes. Its meaning is not decoded; the port leaves it unity | unity VERIFIED at 0 (every run of `filter`); rest OPEN |
 | DM `0xB2031` | 1, written last (update flag read by the DSP) | VERIFIED |
 
 ```bash
@@ -106,17 +106,29 @@ uv run --with unicorn --with capstone python tools/arm_piano_timbre.py filter ta
 | Rate | 43,402.34 Hz ([dsp-frame-rate](dsp-frame-rate.md)) | ASSUMED for the sample DSP |
 | Audio | The LLE does not model the IIR accelerator, so it cannot play this filter. It does play piano programs (`smp-key` with the `SMP_BUS_TAP` stand-in, [lle-smp-census](lle-smp-census.md)). **No audio oracle for the filter.** | open |
 
-Response per `kEq` value ([clav-filter-response.csv](data/clav-filter-response.csv), dB at 50 Hz to 12.8 kHz): value 0 is flat; 1 is a band around 200 to 400 Hz (-9 dB at 50 Hz, -12 dB at 12.8 kHz); 4 cuts the bass hardest (-27 dB at 50 Hz, +9.5 dB at 3.2 kHz). Peak gains over 20 Hz to 20 kHz reach +10 dB (values 6 and 4).
+Response per mode ([piano-timbre-filter-response.csv](data/piano-timbre-filter-response.csv), dB at 50 Hz to 12.8 kHz):
 
-### 7.3 The generic and Electric modes send filters too
+| Modes | Used by | Shape | Peak gain 20 Hz to 20 kHz |
+|---|---|---|---|
+| `0, 1, 4, 5, 8, 9, 0xC, 0xF` | Clav, `kEq` `0..=7` | `0` flat; `1` a band around 200 to 400 Hz; `4` cuts the bass hardest (-27 dB at 50 Hz) | up to +10 dB |
+| `0x10` | generic Soft | low-pass: +6 dB to 800 Hz, -32 dB at 12.8 kHz | +6 dB |
+| `0x11` | generic and classes 5/6 Mid | bell near 800 Hz | +7.5 dB |
+| `0x12` | generic and classes 5/6 Bright | treble boost, +11 dB at 6.4 kHz | +11 dB |
+| `0x13..=0x15` | Electric Soft, Mid, Bright | low-pass, bell near 1.6 kHz, wide treble boost | +2, +10, +14 dB |
+| `0x16..=0x18` | `0x16`, `0x17`: Electric Dyno1, Dyno2; `0x18` not reached by the map | treble boosts around +20 dB from 3.2 kHz up | +19 to +21 dB |
+| `0x19` | classes 5/6 Soft | unity | 0 dB |
+| `0x1A` | not reached by the map | bass-side boost, -28 dB at 12.8 kHz | +11 dB |
 
-The same table holds non-unity rows for modes `0x10..=0x18` and `0x1A` (`0x19` is unity), and the `0x10..=0x12` rows were seen in the sent messages. Mode `0x10` (Soft) is +6 dB at 50 Hz and -32 dB at 12.8 kHz; `0x12` (Bright) is +7 dB at 12.8 kHz. So section 1's "not a filter" was wrong: `--firmware-piano-timbre` plays the gain of these modes and drops the engine contour, without the firmware filter. Porting them is a follow-up (not done here).
+The mode of an Electric timbre follows `mode_for_class` (five-mode family, EMPIRICAL, s3).
+
+### 7.3 The generic and Electric modes are filtered too
+
+Section 1 read these modes as a gain only. That was incomplete: the request routine sends the row of every mode, and the rows of `0x10..=0x18` and `0x1A` are not unity. The firmware therefore applies both the per-note gain and the filter.
 
 ### 7.4 Port
 
-Opt-in `--firmware-piano-timbre` plus an OS update file in `NS4_WAVE_TABLES` (`piano/clav_filter.rs`): on a class 4 sound the eleven sections replace the engine contour on the layer's stereo sum, moved from 43,402.34 Hz to the host rate by a bilinear all-pass substitution (DC and Nyquist gains kept). The stored `kEq` value selects the row (`PianoLayer::timbre_rocker`, so the Clav values 6 and 7 are played). Without the file, on other classes and by default nothing changes.
+Opt-in `--firmware-piano-timbre` plus an OS update file in `NS4_WAVE_TABLES` (`piano/timbre_filter.rs`): the eleven sections of the layer's mode replace the engine contour on the layer's stereo sum, moved from 43,402.34 Hz to the host rate by a bilinear all-pass substitution (DC and Nyquist gains kept). The mode is the stored `kEq` value on a class 4 sound (`PianoLayer::timbre_rocker`, so the Clav values 6 and 7 are played) and `mode_for_class` otherwise, the same map as the per-note gain. Without the file, gain modes play the gain only and the Clav keeps the contour. By default nothing changes.
 
-Checked: with the real Clavinet D6 sample the ratio of the filtered to the unfiltered layer output equals the retuned table response (harmonics 1 to 40 of a C3 note within 0.06 dB for all eight values; layer RMS against the flat output -10.0 to +8.0 dB, peak 0.38; a scratch test, not committed).
+Checked: with the real Clavinet D6 sample the ratio of the filtered to the unfiltered layer output equals the retuned table response (harmonics 1 to 40 of a C3 note within 0.06 dB for all eight Clav values; layer RMS against the flat output -10.0 to +8.0 dB, peak 0.38; a scratch test, not committed).
 
-Open: which panel rocker combination is which `kEq` value; section 0; the gain of the whole path against a hardware clip (no keyboard).
-
+Open: which panel rocker combination is which `kEq` value; section 0; the Electric mode family; the gain of the whole path against a hardware clip (no keyboard).

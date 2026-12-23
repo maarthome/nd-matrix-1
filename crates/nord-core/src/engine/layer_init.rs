@@ -113,10 +113,10 @@ impl Stage4Engine {
     fn reset_piano(piano: &mut PianoLayer, fs: f32) {
         let sound = piano.sound.clone();
         // read at engine build, not part of the layer's settings: nothing reads it again
-        let timbre_table = piano.clav_table();
+        let timbre_table = piano.timbre_filter_table();
         *piano = PianoLayer::new(fs);
         piano.set_sound(sound);
-        piano.set_clav_table(timbre_table);
+        piano.set_timbre_filter_table(timbre_table);
     }
 }
 

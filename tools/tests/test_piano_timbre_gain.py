@@ -143,3 +143,11 @@ def test_filter_check_compares_both_copies_with_the_rom_row() -> None:
     assert cap.mismatches(bytes(code), 1, 0, words) == 110, "another layer got nothing"
     words.append((words[3][0], 0))
     assert cap.mismatches(bytes(code), 1, 1, words) == 1, "the last write of a word counts"
+
+
+def test_filter_modes_cover_every_row_once_and_section_0_is_read() -> None:
+    assert cap.FILTER_MODES == (*cap.CLAV_MODES, *range(0x10, 0x1B))
+    assert len(set(cap.FILTER_MODES)) == 19
+    words = [(0xB2073 + 0xA8 * 2 + k, k) for k in range(7)]
+    assert cap.head_words(words, 2) == [0, 1, 2, 3, 4]
+    assert cap.head_words(words, 0) == [None] * 5
