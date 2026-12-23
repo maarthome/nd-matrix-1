@@ -27,13 +27,22 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROW_BASE, ROW_SPAN = 0x95E46, 4 * 96  # four weight records (engine A and B)
+#: VERIFIED (run): DSP memory words of the four weight records (engine A and B). `sweep` fails
+#: unless the four messages of a default key land in this window.
+ROW_BASE, ROW_SPAN = 0x95E46, 4 * 96
+#: The keys `profile` and `idle` press, in order (a choice, not firmware).
 NOTES = (60, 64, 67, 72, 48, 52, 55, 76, 79, 84)
-# entry points (OS v1.66)
-PARSER_HOOK, VOX_KEY = 0x800015A8, 0xC0225D78
+# Entry points (OS v1.66).
+#: VERIFIED (run, `profile`): where the parser picks a key up and the two posts of a note; the
+#: printed pickup to first message count (3,037) starts at them.
+PARSER_HOOK = 0x800015A8
 NOTE_POSTS = (0xC0085630, 0xC00855B8)
+#: EMPIRICAL: the Vox key handler, from the listing; recorded as an event and not used by a result.
+VOX_KEY = 0xC0225D78
+#: VERIFIED (run, `lists`): the periodic list service, the weight drain, and the return address in
+#: the timer handler's call of the service (any other return address is the main loop).
 LIST_SERVICE, DRAIN = 0x8000030C, 0xC022430C
-ISR_RETURN = 0x80000A38  # the timer handler's call of `LIST_SERVICE`; other callers: main loop
+ISR_RETURN = 0x80000A38
 
 
 def group_gaps(rows: list[list[tuple[int, int]]]) -> dict[str, dict[int, int]]:
