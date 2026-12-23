@@ -206,8 +206,9 @@ pub struct FirmwareFx {
     /// line, left to right at unity, right to left at the feedback; words VERIFIED). Not in
     /// `FX_PORT_NAMES`. The D22 guard scores it slightly worse (D1152, D1284).
     pub delay_ping_pong: bool,
-    /// `delay_ping_pong` also on an analog delay. Opt-in, in no preset (`--fx-delay-ping-pong` sets it):
-    /// where the drive sits in the crossed loop is ASSUMED (D1284).
+    /// `delay_ping_pong` also on an analog delay and on the organ units. Opt-in, in no preset
+    /// (`--fx-delay-ping-pong` sets it): where the drive sits in the crossed analog loop is ASSUMED,
+    /// and the organ unit's capture stays straight (D1284).
     pub delay_ping_pong_analog: bool,
     /// Default since D1284 (D1084, `--legacy-delay-swing`): the engine's tempo synced delay (no `kDlyRateClkDiv` value, so no firmware
     /// time) takes the three swing divisions from the ARM ratio table (`fw_delay_sync`) instead of
@@ -229,7 +230,9 @@ pub struct FirmwareFx {
     pub clean_drive: bool,
     /// Default since D1284 (D1140, `--legacy-eq-comp-rate`): the firmware Amp EQ and compressor run once per DSP frame (43,402.34 Hz) behind
     /// their own rate converter, like the amp and reverb stages, so the tone stack's response in
-    /// Hz and the compressor's attack and release are the firmware's (`fx/amp_tone.rs`). Adds
+    /// Hz and the compressor's attack and release are the firmware's (`fx/amp_tone.rs`). The
+    /// compressor of a synth unit is the exception and stays at the host rate (cadence at `2 F`
+    /// not measured). Adds
     /// about 0.8 ms of latency per layer. Needs the FX rate match; only read with `eq`,
     /// `compressor` or `clean_drive`, and the default EQ and compressor
     /// stages always run, so every layer carries that latency. Not in `FX_PORT_NAMES`.
@@ -264,9 +267,11 @@ pub struct FirmwareFx {
     /// `docs/research/fx-rvbmulti-bounds.md`). Changes the echo pattern audibly. Not in
     /// `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub reverb_sharc_bounds: bool,
-    /// Opt-in: the multi-tap reverb (`reverb`, `kRvbType` 2..11) runs the tap list pointer words the
-    /// firmware sends (`ReverbMulti::set_ring_words`, `docs/research/fx-rvbmulti-bounds.md`).
-    /// Much louder and longer than the default. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    /// The multi-tap reverb (`reverb`, `kRvbType` 2..11) runs the tap list pointer words the
+    /// firmware sends (`ReverbMulti::set_ring_words`, `docs/research/fx-rvbmulti-bounds.md`):
+    /// much louder and longer than the captured set. On by default since D1250 (owner approval;
+    /// no hardware recording, and the ARM's T60 table is not explained by these words);
+    /// `--legacy-reverb-ring-words` restores the captured words. Not in `FX_PORT_NAMES`.
     pub reverb_ring_words: bool,
 }
 
@@ -402,7 +407,7 @@ impl FirmwareFx {
         mod_call_rate: true,
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,
-        reverb_ring_words: false,
+        reverb_ring_words: true,
         synth_cab: false,
     };
 }

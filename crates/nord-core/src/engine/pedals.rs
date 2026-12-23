@@ -125,7 +125,7 @@ impl Default for PedalState {
             foot_switch_b: super::foot_switch::FootSwitchB::default(),
             swell_gain: 1.0,
             control_gain: 1.0,
-            sustped: [false, false, true, true, false, false, false],
+            sustped: [false, false, true, true, true, true, true],
             pstick: [false, false, false, false, true, true, true],
             pstick_range: [2; 7],
             triple: super::pedal_assign::TripleState::default(),
@@ -488,7 +488,7 @@ mod tests {
         assert_eq!(p.organ_swell_gain(OrganModel::B3), 1.0);
         assert_eq!(p.organ_swell_gain(OrganModel::Vox), 1.0);
         assert_eq!(p.volume_gain(), 1.0);
-        assert_eq!(p.sustped, [false, false, true, true, false, false, false]);
+        assert_eq!(p.sustped, [false, false, true, true, true, true, true]);
         assert_eq!(p.pstick_range, [2; 7]);
         let e = Stage4Engine::new(48_000.0);
         assert_eq!(e.synth_a.bend_cents, 0.0);

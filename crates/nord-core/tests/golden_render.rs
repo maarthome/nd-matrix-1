@@ -32,11 +32,11 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "engine",
         480000,
-        0.734874,
-        0.158419,
-        // D1284 and D1250 together (D1250: the synth Amp EQ runs its unit's 4-frame routine):
-        // Linux x86_64 release; not yet re-run on Windows, so `WHOLE` below is stale too.
-        "46d0547b25b045f9c1c8b8fe20ed4889bd9f874c478596ac931c9a9a0bb6f132",
+        0.735941,
+        0.162569,
+        // D1284 and D1250 (the synth Amp EQ's 4-frame routine, the firmware reverb words): Linux
+        // x86_64 release; not yet re-run on Windows, so `WHOLE` below is stale too.
+        "74d79b166a0255f943522ddc591745dcf5520a0fdab40137c2173264a69485b0",
     ),
     (
         "synth",
@@ -63,8 +63,9 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         "fx",
         800000,
         0.995186,
-        0.190743,
-        "beec3d28d43b2e3616a650a2042140381a3367f0a70f80600f87cb36876cee6f",
+        0.191248,
+        // D1250 (the firmware reverb words): Linux x86_64 release.
+        "54643093ad4321cde803dabe0a23a5a8fa916ddf69e95eb192b2e5b9ac41d30d",
     ),
 ];
 

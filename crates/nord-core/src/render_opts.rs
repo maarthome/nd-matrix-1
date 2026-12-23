@@ -760,7 +760,7 @@ impl Default for FirmwareOptions {
             fx_idle_skip: false,
             synth_layer_law: true,
             measured_tick: true,
-            synth_sustain_pedal: false,
+            synth_sustain_pedal: true,
             firmware_morph: true,
             arp_firmware: true,
             arp_firmware_gate: true,
@@ -939,7 +939,7 @@ impl FirmwareOptions {
             fx_idle_skip: false,
             synth_layer_law: true,
             measured_tick: true,
-            synth_sustain_pedal: false,
+            synth_sustain_pedal: true,
             firmware_morph: true,
             arp_firmware: true,
             arp_firmware_gate: true,
@@ -1229,7 +1229,6 @@ impl FirmwareOptions {
         }
         o.fx_idle_skip |= has("--fx-idle-skip");
         o.synth_layer_law |= has("--firmware-synth-layer-law");
-        o.synth_sustain_pedal |= has("--synth-sustain-pedal");
         o.firmware_morph |= has("--firmware-morph");
         if has("--legacy-morph") {
             o.firmware_morph = false;
@@ -1434,7 +1433,6 @@ impl FirmwareOptions {
         o.apply_fx_flip_args(args);
         o.apply_flip_args(args);
         o.apply_ported_args(args);
-        o.fx.reverb_ring_words |= has("--fx-reverb-ring-words");
         o.fx.chorus_ext40 |= has("--chorus-ext40");
         if let Some(v) = value("--amp-path") {
             o.amp_path = Some(parse_amp_path(v)?);
@@ -2224,9 +2222,6 @@ impl FirmwareOptions {
         if !self.measured_tick {
             parts.push("legacy-1khz-tick".into());
         }
-        if self.synth_sustain_pedal {
-            parts.push("synth-sustain-pedal".into());
-        }
         if !self.firmware_morph {
             parts.push("legacy-morph".into());
         }
@@ -2391,7 +2386,6 @@ impl FirmwareOptions {
             (self.fx.mod1_clock, "fx-mod1-clock"),
             (self.fx.delay_fb_chorus, "fx-delay-fb-chorus"),
             (self.fx.reverb_sharc_bounds, "fx-reverb-sharc-bounds"),
-            (self.fx.reverb_ring_words, "fx-reverb-ring-words"),
         ] {
             if on {
                 parts.push(name.into());
@@ -2442,31 +2436,30 @@ mod tests {
     }
 
     #[test]
-    fn synth_sustain_pedal_is_opt_in_and_only_touches_the_synth_layers() {
+    fn synth_sustain_pedal_is_on_by_default_and_only_touches_the_synth_layers() {
+        let synth_off = [false, false, true, true, false, false, false];
+        let synth_on = [false, false, true, true, true, true, true];
         let o = FirmwareOptions::default();
-        assert!(!o.synth_sustain_pedal && !o.summary().contains("synth-sustain-pedal"));
+        assert!(o.synth_sustain_pedal && o.summary() == "defaults");
         let mut e = Stage4Engine::new(48_000.0);
-        o.apply_to(&mut e);
-        assert_eq!(
-            e.pedals.sustped,
-            [false, false, true, true, false, false, false]
-        );
-        let on = FirmwareOptions::from_args(&args(&["--synth-sustain-pedal"])).unwrap();
-        assert!(on.summary().contains("synth-sustain-pedal"));
-        on.apply_to(&mut e);
-        assert_eq!(
-            e.pedals.sustped,
-            [false, false, true, true, true, true, true]
-        );
+        assert!(e.synth_sustain_program);
+        assert_eq!(e.pedals.sustped, synth_on);
+        let off = FirmwareOptions::from_args(&args(&["--legacy-synth-sustain-pedal"])).unwrap();
+        assert!(off.summary().contains("legacy-synth-sustain-pedal"));
+        off.apply_to(&mut e);
+        assert_eq!(e.pedals.sustped, synth_off);
         assert!(!FirmwareOptions::legacy_all().synth_sustain_pedal);
+        // the old opt-in spelling stays accepted
+        let on = FirmwareOptions::from_args(&args(&["--synth-sustain-pedal"])).unwrap();
+        assert!(on.synth_sustain_pedal);
         // a loaded program's own SUSTPED bits win over the blanket default
         let mut prog = crate::cbin::ProgramDecoded::default();
         prog.global.synth_sustain = [true, false, true];
         let mut e = Stage4Engine::new(48_000.0);
         e.apply_program(&prog);
-        on.apply_to(&mut e);
+        o.apply_to(&mut e);
         assert_eq!(e.pedals.sustped[4..7], [true, false, true]);
-        FirmwareOptions::default().apply_to(&mut e);
+        off.apply_to(&mut e);
         assert_eq!(e.pedals.sustped[4..7], [false; 3]);
     }
 

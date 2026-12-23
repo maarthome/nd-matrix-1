@@ -21,6 +21,7 @@ fn render_fingerprint() -> (u64, f64, f64) {
         fx.firmware_fx.delay_ping_pong = false;
         fx.firmware_fx.delay_swing = false;
         fx.firmware_fx.eq_comp_rate = false;
+        fx.firmware_fx.reverb_ring_words = false;
         fx.comp_enabled = true;
         fx.comp_fast = true;
         fx.comp_amount = 0.8;

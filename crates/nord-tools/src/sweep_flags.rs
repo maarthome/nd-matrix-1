@@ -452,26 +452,30 @@ mod tests {
                 o.fx.mod_call_rate,
                 o.fx.delay_fb_unit_rate,
                 o.fx.eq_unit_calls,
+                o.fx.reverb_ring_words,
                 o.synth_glide_law,
                 o.synth_arp_accent_law,
                 o.synth_fixed_osc_ctrl,
+                o.synth_sustain_pedal,
             ]
         };
         let opt_outs = [
             "--legacy-mod-call-rate",
             "--legacy-delay-fb-rate",
             "--legacy-eq-unit-calls",
+            "--legacy-reverb-ring-words",
             "--legacy-glide-law",
             "--legacy-arp-accent-law",
             "--legacy-fixed-osc-ctrl",
+            "--legacy-synth-sustain-pedal",
         ];
         for mode in [FirmwareOptions::default(), FirmwareOptions::firmware_all()] {
             for (i, flag) in opt_outs.iter().enumerate() {
                 let mut o = mode;
                 apply_legacy_flags(&mut o, &[]);
-                assert_eq!(state(&o), [true; 6]);
+                assert_eq!(state(&o), [true; 8]);
                 apply_legacy_flags(&mut o, &args(&[flag]));
-                let mut want = [true; 6];
+                let mut want = [true; 8];
                 want[i] = false;
                 assert_eq!(state(&o), want, "{flag}");
             }

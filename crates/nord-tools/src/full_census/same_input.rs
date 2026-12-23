@@ -17,7 +17,7 @@ const SETTLE_FRAMES: usize = 48_000;
 /// (`no_clean_drive`: the `tanh` drive of before D1208; `no_delay_fb_filter`: before D1152; the
 /// others: before D1250 and D1284). The names the D1250 ones had while off are still accepted and
 /// change nothing.
-pub const FX_SWITCHES: [&str; 20] = [
+pub const FX_SWITCHES: [&str; 21] = [
     "mod1_unit_calls",
     "compressor_first",
     "no_pump_clock_law",
@@ -38,6 +38,7 @@ pub const FX_SWITCHES: [&str; 20] = [
     "mod1_clock",
     "no_mod_call_rate",
     "no_delay_fb_unit_rate",
+    "no_reverb_ring_words",
 ];
 
 /// The default ports with the changes of the comma separated `names` applied.
@@ -85,6 +86,10 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
             }
             "no_mod_call_rate" => {
                 fx.mod_call_rate = false;
+                continue;
+            }
+            "no_reverb_ring_words" => {
+                fx.reverb_ring_words = false;
                 continue;
             }
             "no_delay_fb_unit_rate" => {
@@ -173,8 +178,11 @@ mod tests {
         (sum / tail.len() as f64).sqrt()
     }
 
+    /// A new engine without its default reverb, whose long tail would still be building up.
     fn engine() -> Stage4Engine {
-        Stage4Engine::new(48_000.0)
+        let mut e = Stage4Engine::new(48_000.0);
+        e.fx_chains[4].reverb_mix = 0.0;
+        e
     }
 
     #[test]

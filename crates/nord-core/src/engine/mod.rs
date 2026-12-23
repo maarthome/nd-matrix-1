@@ -241,8 +241,9 @@ pub struct Stage4Engine {
     /// switching it on in the audio thread allocates nothing (D483). Engine owned, so program
     /// state, clipboards and layer swaps never copy or drop it.
     pub(crate) leslie_parked: [Option<Box<crate::fx::FwLeslie>>; 2],
-    /// Opt-in (`--synth-sustain-pedal`): the Synth layers follow the SUSTPED bit of the loaded
-    /// program (`cbin::synth_sustain`), and the firmware default (on) when no program is loaded.
+    /// The Synth layers follow the SUSTPED bit of the loaded program (`cbin::synth_sustain`), and
+    /// the firmware default (on) when no program is loaded. On by default since D1250;
+    /// `--legacy-synth-sustain-pedal` keeps them released.
     pub synth_sustain_program: bool,
     /// Copy/Paste buffer; survives program changes. Control thread only.
     pub clipboard: Option<Clip>,
@@ -351,7 +352,7 @@ impl Stage4Engine {
             program_gain: 1.0,
             synth_layer_law: true,
             leslie_parked: [None, None],
-            synth_sustain_program: false,
+            synth_sustain_program: true,
             clipboard: None,
             undo: undo::UndoSlot::default(),
             undo_hint: UndoHint::default(),

@@ -9,6 +9,8 @@ fn render(midi_velocity: u8, set: impl Fn(&mut SynthLayer)) -> Vec<f32> {
     s.osc_mode = SynthOscMode::Wavetable;
     s.wavetable_index = 3;
     s.wavetable_position = 0.1;
+    // With the fixed Osc Ctrl of D1250 a wavetable ignores the oscillator envelope altogether.
+    s.osc_ctrl_fixed = false;
     s.osc_env_amount = 0.8;
     s.osc_env_velocity = true;
     // The amp velocity is off so only the envelope depth follows the key.
