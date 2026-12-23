@@ -16,7 +16,7 @@ Tags follow `.agents/rules/provenance-in-code.md`.
 | Shape | **not a low pass**: unity gain at DC and Nyquist, a peak (up to +6 dB) at low position index or a notch (down to -15 dB) at high index, around a cutoff set by `R` (section 3). The `Lp12` stand-in is wrong in kind, not only in corner | VERIFIED (model run) |
 | Rust port | `synth/fw_stage3.rs` (`Stage3Coefs`, `FwStage3`), tables `fw_stage3_tables.rs`, goldens `tests_fw_stage3_golden.rs` (5 rows x 64 samples, worst deviation under `2e-5`) | VERIFIED (golden test) |
 | Engine switch | **opt-in** `--synth-stage3` (`SynthLayer::fw_stage3`), read only on the strip chain for layers decoded with raw type 3 (`SynthLayer::filter_raw3`). Default unchanged (D22) | decision |
-| Cutoff unit | unchanged: the stage takes the strip coefficient `R = tan(pi fc / fs)` like the other stages, and the engine feeds it the same `R` (uniform `2 F` reading not applied here) | ASSUMED |
+| Cutoff unit | `R = tan(pi fc / 2F)`, mapped to the host rate under the switch (section 5) | VERIFIED (chip), EMPIRICAL (host form) |
 
 ## 2. Equations (VERIFIED, `tools/synth_filter_t3.py`)
 
