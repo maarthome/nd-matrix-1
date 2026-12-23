@@ -1,4 +1,5 @@
 import struct
+import subprocess
 
 import nsmp4_tail_census as tc
 
@@ -34,3 +35,23 @@ def test_predicting_bytes_finds_the_selector_and_not_a_constant():
 def test_check_needs_a_program():
     ns = tc.parser().parse_args(["scan", "--backup", "b.ns4b"])
     assert ns.func is tc.cmd_scan
+
+
+def test_a_failed_run_fails_the_check_unless_the_sample_has_no_zone():
+    samples = [nsmp4([2]), nsmp4([0])]
+    good = (tc.PAIRS[2], None)
+    no_zone = (None, "exit 1: no zone for note 60 velocity 100")
+    lines, ok = tc.judge(samples, [good, no_zone])
+    assert ok and "no zone for the note 1, failed 0" in lines[0]
+    for other in [(None, "exit 101: panicked"), (None, None)]:
+        lines, ok = tc.judge(samples, [good, other])
+        assert not ok and lines[1].startswith("sample 1: ")
+
+
+def test_run_one_reports_the_exit_status(tmp_path, monkeypatch):
+    monkeypatch.setattr(tc.fc, "build_world", lambda *a: None)
+    monkeypatch.setattr(tc.fc, "oracle_config", lambda *a: ["--ticks", "1"])
+    failed = subprocess.CompletedProcess([], 1, "", "boom")
+    monkeypatch.setattr(tc.subprocess, "run", lambda *a, **k: failed)
+    got = tc.run_one(tmp_path, tmp_path, tmp_path, tmp_path / "000.nsmp4", tmp_path)
+    assert got == (None, "exit 1: boom")

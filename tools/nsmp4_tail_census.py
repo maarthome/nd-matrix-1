@@ -33,6 +33,9 @@ TAIL_OFFSET = 0x37
 #: Selector to `(DM 0x92420, DM 0x92421)` (the ARM literal pool `0xC01E23B8..0xC01E23C8`).
 PAIRS = {0: (0, 0xBF800000), 1: (0x3F2F8A09, 0xBEA0EBEE), 2: (0x3F128F5C, 0xBEDAE148)}
 TICKS = 1800
+#: The only failure `check` accepts: the sample has no zone for the test note, so the oracle cannot
+#: play it (`lle_engine_run --sample`).
+NO_ZONE = "no zone for note"
 #: Offsets searched in each chunk, and the most distinct values a selector byte may take.
 SEARCH_BYTES = 200
 SEARCH_VALUES = 8
@@ -96,7 +99,8 @@ def predicting_bytes(rows: list[tuple[bytes, tuple[int, int]]]) -> list[tuple[st
 
 
 def run_one(exe: Path, lle_dir: Path, program: Path, sample: Path, work: Path):
-    """The pair the ARM sends with `sample` bound to `program`."""
+    """`(pair, error)` with `sample` bound to `program`: the pair the ARM sends (`None` when it sent
+    none) and, for a run that failed, the end of its stderr."""
     row = {"slug": sample.stem, "engines": ["sample"], "fx": "", "sample": str(sample)}
     row["program"] = str(program)
     world, msgs = work / f"world-{sample.stem}", work / f"msgs-{sample.stem}"
@@ -104,12 +108,32 @@ def run_one(exe: Path, lle_dir: Path, program: Path, sample: Path, work: Path):
     args = fc.oracle_config(row, "wet")
     args[args.index("--ticks") + 1] = str(TICKS)
     cmd = [str(exe), "--dir", str(world), *args, "--dump-msgs", str(msgs)]
-    subprocess.run(cmd, capture_output=True, timeout=fc.TIMEOUT_S, check=False)
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=fc.TIMEOUT_S, check=False)
     sy = msgs / "sy.msgs"
-    pair = sent_pair(sy.read_text()) if sy.exists() else None
+    pair = sent_pair(sy.read_text()) if r.returncode == 0 and sy.exists() else None
+    error = None if r.returncode == 0 else f"exit {r.returncode}: {r.stderr.strip()[-300:]}"
     shutil.rmtree(world, ignore_errors=True)
     shutil.rmtree(msgs, ignore_errors=True)
-    return pair
+    return pair, error
+
+
+def judge(samples: list[bytes], results: list[tuple]) -> tuple[list[str], bool]:
+    """Report lines of the runs and whether every sample was checked (or has no zone) and agrees."""
+    sent = [(d, p) for d, (p, _) in zip(samples, results, strict=True) if p]
+    agree = sum(PAIRS.get(selectors(d)[0]) == p for d, p in sent)
+    no_zone = sum(bool(e) and NO_ZONE in e for _, e in results)
+    bad = [
+        f"sample {i}: {e or 'ran but sent no pair'}"
+        for i, (p, e) in enumerate(results)
+        if not p and not (e and NO_ZONE in e)
+    ]
+    lines = [
+        f"multisamples {len(samples)}, with a pair sent {len(sent)}, agree with +0x37 {agree}, "
+        f"no zone for the note {no_zone}, failed {len(bad)}",
+        *bad,
+    ]
+    lines.append(f"bytes that determine the pair: {predicting_bytes(sent)}")
+    return lines, bool(sent) and agree == len(sent) and not bad
 
 
 def backup_samples(backup: Path) -> list[bytes]:
@@ -131,12 +155,10 @@ def cmd_check(ns: argparse.Namespace) -> int:
         paths[-1].write_bytes(data)
     exe = (ns.bin / "lle_engine_run").resolve()
     with ThreadPoolExecutor(ns.jobs) as pool:
-        pairs = list(pool.map(lambda p: run_one(exe, ns.lle_dir, ns.program, p, ns.work), paths))
-    sent = [(d, p) for d, p in zip(samples, pairs, strict=True) if p]
-    agree = sum(PAIRS.get(selectors(d)[0]) == p for d, p in sent)
-    print(f"multisamples {len(samples)}, with a pair sent {len(sent)}, agree with +0x37 {agree}")
-    print(f"bytes that determine the pair: {predicting_bytes(sent)}")
-    return 0 if agree == len(sent) and sent else 1
+        results = list(pool.map(lambda p: run_one(exe, ns.lle_dir, ns.program, p, ns.work), paths))
+    lines, ok = judge(samples, results)
+    print("\n".join(lines))
+    return 0 if ok else 1
 
 
 def parser() -> argparse.ArgumentParser:

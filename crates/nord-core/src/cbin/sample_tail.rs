@@ -6,7 +6,7 @@
 //! `0xC01E0D38..0xC01E0D50` (OS v1.66); `0`, `1`, `2` load the pairs of the literal pool
 //! `0xC01E23B8..0xC01E23C8` and the ARM sends them to the SY voice record (`rec + 0x20 / 0x21`).
 //! The messages of 194 factory multisamples agree with the byte on all 194
-//! (`tools/nsmp4_tail_census.py check`; the 195th sends none for the test note).
+//! (`tools/nsmp4_tail_census.py check`; the 195th has no zone for the test note).
 //! VERIFIED (filter): the SY unpacker output equals the decoded stroke through this recurrence
 //! (`the_unpacker_decodes_the_chain_stream_to_the_note`, `sy-pitch-entry-writer.md` s8).
 
