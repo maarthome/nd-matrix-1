@@ -70,19 +70,12 @@ impl Stage4Engine {
 
     fn init_layer(&mut self, layer: LayerId, fx: &FxParams) {
         let fs = self.sample_rate;
-        // The ARM tick choice (`--legacy-1khz-tick`, D131) and the arp switch (`--legacy-arp`, D166)
-        // are run options, not program state:
-        // a fresh layer keeps the one the engine was set to.
+        // The organ run options (`organ/run_switches.rs`), the ARM tick choice (`--legacy-1khz-tick`,
+        // D131) and the arp switch (`--legacy-arp`, D166) are not program state: a fresh layer keeps
+        // the ones the engine was set to.
         let organ = |old: &mut OrganLayer| {
             let mut o = OrganLayer::new(fs);
-            o.set_measured_tick(old.measured_tick());
-            o.set_vox_key_queue(old.vox_key_queue());
-            // the Classic opt-outs of the D292 and D225 firmware defaults are run options too
-            o.legacy_vox = old.legacy_vox;
-            o.legacy_b3 = old.legacy_b3;
-            o.keep_b3_wheel_law(old);
-            o.keep_b3_key_weights(old);
-            o.keep_b3_percussion_weights(old);
+            o.keep_run_switches(old);
             o.swap_engine_owned(old);
             o
         };

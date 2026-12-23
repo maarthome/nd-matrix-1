@@ -105,6 +105,7 @@ impl LayerFxChain {
         match &mut self.fw_reverb_multi {
             Some(rv) => {
                 rv.set_signed_bounds(self.firmware_fx.reverb_sharc_bounds);
+                rv.set_ring_words(self.firmware_fx.reverb_ring_words);
                 if rv.color() != color {
                     rv.set_color(color);
                 }

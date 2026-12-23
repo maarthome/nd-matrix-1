@@ -288,7 +288,11 @@ D237 ([synth-env-pass-period](../research/synth-env-pass-period.md)) closes the 
 
 **D335 guard result.** The oracle envelope law and the oracle white-noise row (`--synth-noise-row-oracle`, gain 1.0 instead of 0.4, EMPIRICAL from the ORG oracle) were run through the D22 guards on 2026-12-18 and both fail (17-clip mean 3.407 default, 3.656 envelope law, 3.461 noise row, 3.718 both; 14 of 384 programs move by more than 3 dB with both): they stay opt-in. Numbers: [boxxx-oracle-corrections](../research/boxxx-oracle-corrections.md).
 
+**Filter Drive (opt-in `--synth-filter-drive`, [synth-filter-drive](../research/synth-filter-drive.md)):** strip chain only. After the filter and before the envelope, `y = level * T(gain * x)`, `(gain, level)` = `(0.9, 0.46)`, `(1.5, 0.28)`, `(2.5, 0.2)`, `(4, 0.16)` for Drive 0..3 (VERIFIED words; placement ASSUMED), `T` the fitted saturator (EMPIRICAL, max error 0.0025). The stage also runs at Drive 0.
+
 **LFO range (opt-in `--synth-lfo-unipolar`, [synth-lfo-output](../research/synth-lfo-output.md)):** the DSP's LFO word is `(wave + 1) / 4`, so the cutoff term is `64 amt (1 + wave)` semitones, `0 .. 128 amt` above the knob. The default keeps `128 amt wave`.
+
+**Unison on stage waves (opt-in `--synth-stage-unison`, [synth-stage-unison](../research/synth-stage-unison.md)):** the ARM's `a = b = Unison` P-block rows. A single-oscillator stage plays two lanes (and from Unison 2 a second oscillator) with the captured ratios, weights and `P[16]`; MULTI and SUPER read the same rows. Default: the knob has no effect on these waves.
 
 ## 5. Envelopes, LFO & Arpeggiator
 
