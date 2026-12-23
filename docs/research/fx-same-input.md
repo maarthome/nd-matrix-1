@@ -1,7 +1,7 @@
 # The same signal through the oracle and native FX chains
 
 - **Checked:** 2026-12-22 (branch from `main` at `7ae089b7`; tables identical to the run at `cad33ed4`), OS v1.66, release build.
-- **Sources (local, never committed):** the oracle renders of [native-vs-lle-full-sound](native-vs-lle-full-sound.md); `fx_same_input`, `tools/lle_fx_same_input.py`. Data (numbers and program names only, D20, D128): [fx-same-input.csv](data/fx-same-input.csv) (default at the time of D1208, clean drive on; the four D1250 FX switches were still off), [fx-same-input-tanh-drive.csv](data/fx-same-input-tanh-drive.csv) (`--fx-on no_clean_drive`, the default before it).
+- **Sources (local, never committed):** the oracle renders of [native-vs-lle-full-sound](native-vs-lle-full-sound.md); `fx_same_input`, `tools/lle_fx_same_input.py`. Data (numbers and program names only, D20, D128): [fx-same-input.csv](data/fx-same-input.csv) (default at the time of D1208, clean drive on; the three D1250 FX switches were still off), [fx-same-input-tanh-drive.csv](data/fx-same-input-tanh-drive.csv) (`--fx-on no_clean_drive`, the default before it).
 - **Question:** given an identical input, where do the native effects differ from the firmware's?
 
 Every number is **EMPIRICAL**.

@@ -1390,6 +1390,7 @@ impl FirmwareOptions {
         o.apply_delay_args(args);
         o.apply_ported_args(args);
         o.fx.delay_ping_pong |= has("--fx-delay-ping-pong");
+        o.fx.mod1_clock |= has("--fx-mod1-clock");
         o.fx.delay_fb_chorus |= has("--fx-delay-fb-chorus");
         o.fx.reverb_sharc_bounds |= has("--fx-reverb-sharc-bounds");
         o.fx.mod1_rate_morph |= has("--fx-mod1-rate-morph");
@@ -1455,8 +1456,7 @@ impl FirmwareOptions {
         apply_firmware_options(engine, self.tone_source, self.filter_engine, false);
         for c in engine.fx_chains.iter_mut() {
             c.firmware_fx.merge_on(&self.fx);
-            // On in the engine default (D1250): the opt-outs have to switch them off, before
-            // the Mod 1 clock is applied.
+            // On in the engine default (D1250): the opt-outs have to switch them off.
             crate::render_opts_ported::write(&self.fx, &mut c.firmware_fx);
             c.apply_mod1_clock();
             // On in the engine default (D187): `--legacy-compressor-row` has to switch it off.
@@ -1632,7 +1632,6 @@ impl FirmwareOptions {
         }
         for c in engine.fx_chains.iter_mut() {
             c.firmware_fx = fx;
-            c.apply_mod1_clock();
         }
         engine.piano_a.firmware_velocity_level = self.piano_firmware_level;
         engine.piano_b.firmware_velocity_level = self.piano_firmware_level;
@@ -2351,6 +2350,7 @@ impl FirmwareOptions {
             (self.fx.spring_color, "fx-spring-color"),
             (self.fx.eq_comp_rate, "fx-eq-comp-rate"),
             (self.fx.eq_word_laws, "eq-word-laws"),
+            (self.fx.mod1_clock, "fx-mod1-clock"),
             (self.fx.delay_fb_chorus, "fx-delay-fb-chorus"),
             (self.fx.reverb_sharc_bounds, "fx-reverb-sharc-bounds"),
             (self.fx.mod1_rate_morph, "fx-mod1-rate-morph"),

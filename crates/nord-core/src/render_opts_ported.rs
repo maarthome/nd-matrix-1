@@ -1,5 +1,5 @@
 //! The firmware ports that joined the engine default together (D1250): the Mod 1 / Mod 2 call
-//! rate, the delay filter corners at the unit rate, the Master Clock of A-PAN / TREM, the 4-frame
+//! rate, the delay filter corners at the unit rate, the 4-frame
 //! tone stack of the synth units, the glide speed, the arpeggiator accent, the fixed Osc Ctrl of
 //! WAVE / PURE pulse sounds and the Vox key queue. Each has a `--legacy-*` opt-out, covered by
 //! `--legacy-all`; the old opt-in spellings stay accepted.
@@ -21,7 +21,7 @@ struct Ported {
 ///
 /// ASSUMED: the flag spellings are project-defined (no hardware counterpart); the tests below pin
 /// them. The evidence of each switch is on its field in [`FirmwareFx`].
-const FX: [Ported; 4] = [
+const FX: [Ported; 3] = [
     Ported {
         opt_in: "--fx-mod-call-rate",
         opt_out: "--legacy-mod-call-rate",
@@ -31,11 +31,6 @@ const FX: [Ported; 4] = [
         opt_in: "--fx-delay-fb-rate",
         opt_out: "--legacy-delay-fb-rate",
         field: |o| &mut o.fx.delay_fb_unit_rate,
-    },
-    Ported {
-        opt_in: "--fx-mod1-clock",
-        opt_out: "--legacy-mod1-clock",
-        field: |o| &mut o.fx.mod1_clock,
     },
     Ported {
         opt_in: "--eq-unit-calls",
@@ -88,7 +83,6 @@ impl FirmwareOptions {
 pub(crate) fn write(opts: &FirmwareFx, chain: &mut FirmwareFx) {
     chain.mod_call_rate = opts.mod_call_rate;
     chain.delay_fb_unit_rate = opts.delay_fb_unit_rate;
-    chain.mod1_clock = opts.mod1_clock;
     chain.eq_unit_calls = opts.eq_unit_calls;
 }
 
@@ -127,7 +121,7 @@ mod tests {
             .collect()
     }
 
-    /// The state of the eight switches on an engine: four FX, three synth, the Vox queue.
+    /// The state of the seven switches on an engine: three FX, three synth, the Vox queue.
     fn engine_state(e: &Stage4Engine) -> Vec<bool> {
         let fx = |f: fn(&FirmwareFx) -> bool| e.fx_chains.iter().all(|c| f(&c.firmware_fx));
         let synth = |f: fn(&crate::synth::SynthLayer) -> bool| {
@@ -136,7 +130,6 @@ mod tests {
         vec![
             fx(|f| f.mod_call_rate),
             fx(|f| f.delay_fb_unit_rate),
-            fx(|f| f.mod1_clock),
             fx(|f| f.eq_unit_calls),
             synth(|s| s.glide_law),
             synth(|s| s.arp_accent_law),
@@ -147,15 +140,15 @@ mod tests {
 
     #[test]
     fn a_new_engine_and_the_default_options_have_every_switch_on() {
-        assert_eq!(engine_state(&Stage4Engine::new(48_000.0)), [true; 8]);
+        assert_eq!(engine_state(&Stage4Engine::new(48_000.0)), [true; 7]);
         for o in [parse(&[]), parse(&["--firmware-all"])] {
-            assert_eq!(values(&o), [true; 7]);
+            assert_eq!(values(&o), [true; 6]);
             assert_eq!(o.vox_key_queue, None, "the engine default");
         }
         assert_eq!(parse(&[]).summary(), "defaults");
         let mut e = Stage4Engine::new(48_000.0);
         parse(&[]).apply_to(&mut e);
-        assert_eq!(engine_state(&e), [true; 8]);
+        assert_eq!(engine_state(&e), [true; 7]);
     }
 
     #[test]
@@ -163,7 +156,6 @@ mod tests {
         let flags = [
             "--legacy-mod-call-rate",
             "--legacy-delay-fb-rate",
-            "--legacy-mod1-clock",
             "--legacy-eq-unit-calls",
             "--legacy-glide-law",
             "--legacy-arp-accent-law",
@@ -171,7 +163,7 @@ mod tests {
         ];
         for (i, flag) in flags.iter().enumerate() {
             let o = parse(&[flag]);
-            let want: Vec<bool> = (0..7).map(|k| k != i).collect();
+            let want: Vec<bool> = (0..6).map(|k| k != i).collect();
             assert_eq!(values(&o), want, "{flag}");
             assert!(o.summary().contains(&flag[2..]), "{}", o.summary());
             // the opt-out wins over the preset and over the old opt-in spelling
@@ -181,7 +173,7 @@ mod tests {
             assert!(!engine_state(&e)[i], "{flag}");
             assert_eq!(engine_state(&e).iter().filter(|on| !**on).count(), 1);
             parse(&[]).apply_exact(&mut e);
-            assert_eq!(engine_state(&e), [true; 8], "{flag} reverts");
+            assert_eq!(engine_state(&e), [true; 7], "{flag} reverts");
         }
     }
 
@@ -200,11 +192,11 @@ mod tests {
     #[test]
     fn legacy_all_covers_every_switch() {
         let o = parse(&["--legacy-all"]);
-        assert_eq!(values(&o), [false; 7]);
+        assert_eq!(values(&o), [false; 6]);
         assert_eq!(o.vox_key_queue, Some(false));
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
-        assert_eq!(engine_state(&e), [false; 8]);
+        assert_eq!(engine_state(&e), [false; 7]);
         // the opt-in spellings still switch a port back on over the preset
         let o = parse(&["--legacy-all", "--synth-glide-law", "--eq-unit-calls"]);
         assert!(o.synth_glide_law && o.fx.eq_unit_calls && !o.fx.mod_call_rate);
@@ -213,11 +205,11 @@ mod tests {
     #[test]
     fn legacy_fx_ports_drops_the_fx_switches_only() {
         let o = parse(&["--legacy-fx-ports"]);
-        assert_eq!(values(&o), [false, false, false, false, true, true, true]);
+        assert_eq!(values(&o), [false, false, false, true, true, true]);
         let s = o.summary();
         assert!(!s.contains("legacy-mod-call-rate"), "implied: {s}");
-        let s = parse(&["--legacy-fx-ports", "--fx-mod1-clock"]).summary();
-        assert!(s.contains("fx-mod1-clock"), "{s}");
+        let s = parse(&["--legacy-fx-ports", "--fx-mod-call-rate"]).summary();
+        assert!(s.contains("fx-mod-call-rate"), "{s}");
     }
 
     #[test]
@@ -231,23 +223,6 @@ mod tests {
         ])
         .apply_to(&mut e);
         e.layer_init(crate::engine::LayerInitTarget::All);
-        assert_eq!(engine_state(&e)[4..], [false; 4]);
-    }
-
-    /// The opt-out drops the stored MST CLK division of a loaded A-PAN again, so the layer runs
-    /// free as before the switch was on, and the opt-in brings it back.
-    #[test]
-    fn the_mod1_clock_opt_out_releases_a_loaded_division() {
-        let mut e = Stage4Engine::new(48_000.0);
-        e.fx_chains[0].load_mod1_clock(0, Some(1.0));
-        assert_eq!(e.fx_chains[0].mod1_sync_beats, Some(1.0));
-        parse(&["--legacy-mod1-clock"]).apply_to(&mut e);
-        assert_eq!(e.fx_chains[0].mod1_sync_beats, None);
-        parse(&[]).apply_exact(&mut e);
-        assert_eq!(e.fx_chains[0].mod1_sync_beats, Some(1.0));
-        // a PUMP keeps its division either way
-        e.fx_chains[0].load_mod1_clock(10, Some(0.5));
-        parse(&["--legacy-mod1-clock"]).apply_exact(&mut e);
-        assert_eq!(e.fx_chains[0].mod1_sync_beats, Some(0.5));
+        assert_eq!(engine_state(&e)[3..], [false; 4]);
     }
 }

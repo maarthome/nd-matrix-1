@@ -234,11 +234,10 @@ pub struct FirmwareFx {
     /// of `kRvbColor` Dark / Bright (`fw_rvb_words.rs`) instead of Normal for every colour. Not in
     /// `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub spring_color: bool,
-    /// On by default since D1250 (`--legacy-mod1-clock`, `--legacy-fx-ports` and `--legacy-all`
-    /// turn it off): an A-PAN or TREM program with MST CLK follows the Master Clock in its firmware
+    /// Opt-in: an A-PAN or TREM program with MST CLK follows the Master Clock in its firmware
     /// routine (`fx/mod1_clock.rs`) instead of running free at the stored rate. Without `mod1` the
     /// engine's auto-pan and tremolo take the tempo too.
-    /// Not in `FX_PORT_NAMES`; on in `ALL` and `PARITY`.
+    /// Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub mod1_clock: bool,
     /// On by default since D1250 (`--legacy-mod-call-rate`, `--legacy-fx-ports` and `--legacy-all`
     /// turn it off): the A-Pan, Tremolo and Mod 2 routines run one call per 2 frames, the
@@ -380,7 +379,7 @@ impl FirmwareFx {
         spring_color: false,
         eq_comp_rate: false,
         mod1_rate_morph: false,
-        mod1_clock: true,
+        mod1_clock: false,
         mod_call_rate: true,
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,

@@ -42,11 +42,7 @@ pub const GROUPS: [(&str, Revert); GROUP_COUNT] = [
         // the unit's routine is part of the port since D1250
         o.fx.eq_unit_calls = d.fx.eq_unit_calls;
     }),
-    ("fx_mod1", |o, d| {
-        o.fx.mod1 = d.fx.mod1;
-        // the Master Clock path is part of the port since D1250
-        o.fx.mod1_clock = d.fx.mod1_clock;
-    }),
+    ("fx_mod1", |o, d| o.fx.mod1 = d.fx.mod1),
     ("fx_mod2", |o, d| o.fx.mod2 = d.fx.mod2),
 ];
 

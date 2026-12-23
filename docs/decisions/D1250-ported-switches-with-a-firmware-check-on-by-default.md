@@ -3,13 +3,12 @@
 - **Status:** proposed 2026-12-23
 - **Decided by:** the repo owner (2026-12-22: "pode ligar por padrao o que ja esta portado", limited by an earlier rule of the same owner to what is validated against the firmware or the LLE). The list below is the implementing agent's and the owner reviews it with the pull request.
 - **Context:** several ports were opt-in only because no owner approval existed when they were written. Others are opt-in because evidence is missing. The D22 / D136 guard compares renders before and after.
-- **Decision:** the eight switches below are on by default. Each has its own opt-out and `--legacy-all` covers all of them (`render_opts_ported.rs`).
+- **Decision:** the seven switches below are on by default. Each has its own opt-out and `--legacy-all` covers all of them (`render_opts_ported.rs`).
 
 | Switch | Opt-out | Firmware check | Still ASSUMED |
 |---|---|---|---|
 | Mod 1 / Mod 2 call rate (D1215) | `--legacy-mod-call-rate` | oracle | no hardware recording |
 | Delay feedback filter rate | `--legacy-delay-fb-rate` | words and unit rates | |
-| A-PAN / TREM under Master Clock (D1170) | `--legacy-mod1-clock` | ARM run and oracle | start phase of the clock word |
 | Synth Amp EQ routine (D1179) | `--legacy-eq-unit-calls` | install rows and oracle | piano words on the synth routine |
 | Synth glide law | `--legacy-glide-law` | ARM and DSP run | only Analog layer A probed |
 | Arp accent law | `--legacy-arp-accent-law` | run | the first note after a key press |
@@ -31,6 +30,7 @@ Left off:
 | `piano_timbre_gain` | class family map EMPIRICAL |
 | `synth_stage3` | cutoff unit ASSUMED; worse on its only clip |
 | `compressor_first` | position ASSUMED |
+| `mod1_clock` (A-PAN / TREM under Master Clock, D1170) | where the clock word starts is ASSUMED (the same reason as in the third batch, pull request 1284) |
 | `compressor_response` | polarity ASSUMED |
 | `sample_pitch_fw` | regression in the D1158 batch; root and sample rate fields ASSUMED |
 | `synth_fm_unison`, `synth_fw_fm` | built on a placeholder FM voice; level and depth not validated |

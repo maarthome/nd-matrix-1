@@ -416,7 +416,6 @@ mod tests {
             [
                 o.fx.mod_call_rate,
                 o.fx.delay_fb_unit_rate,
-                o.fx.mod1_clock,
                 o.fx.eq_unit_calls,
                 o.synth_glide_law,
                 o.synth_arp_accent_law,
@@ -426,7 +425,6 @@ mod tests {
         let opt_outs = [
             "--legacy-mod-call-rate",
             "--legacy-delay-fb-rate",
-            "--legacy-mod1-clock",
             "--legacy-eq-unit-calls",
             "--legacy-glide-law",
             "--legacy-arp-accent-law",
@@ -436,9 +434,9 @@ mod tests {
             for (i, flag) in opt_outs.iter().enumerate() {
                 let mut o = mode;
                 apply_legacy_flags(&mut o, &[]);
-                assert_eq!(state(&o), [true; 7]);
+                assert_eq!(state(&o), [true; 6]);
                 apply_legacy_flags(&mut o, &args(&[flag]));
-                let mut want = [true; 7];
+                let mut want = [true; 6];
                 want[i] = false;
                 assert_eq!(state(&o), want, "{flag}");
             }

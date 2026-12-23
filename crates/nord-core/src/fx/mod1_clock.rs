@@ -1,5 +1,4 @@
-//! Mod 1 under the Master Clock for A-PAN and TREM (`FirmwareFx::mod1_clock`, on by default
-//! since D1250; `--legacy-mod1-clock` turns it off).
+//! Mod 1 under the Master Clock for A-PAN and TREM (opt-in `FirmwareFx::mod1_clock`).
 //!
 //! With `kFx1ClkEnable` = 1 the ARM handler of `kFx1RateClkDiv` rewrites the A-PAN (`0x122D93`)
 //! and TREM (`0x122C39`) rows like the PUMP's (`fw_pump_clock`): the LFO position pointer
@@ -62,15 +61,10 @@ impl LayerFxChain {
         self.apply_mod1_clock();
     }
 
-    /// Switches the stored A-PAN / TREM division on under `FirmwareFx::mod1_clock`, and releases
-    /// it when the switch is off.
+    /// Switches the stored A-PAN / TREM division on under `FirmwareFx::mod1_clock`.
     pub(crate) fn apply_mod1_clock(&mut self) {
         if self.firmware_fx.mod1_clock {
             self.mod1_sync_beats = self.mod1_sync_beats.or(self.mod1_program_beats);
-        } else if self.mod1_program_beats.is_some()
-            && self.mod1_sync_beats == self.mod1_program_beats
-        {
-            self.mod1_sync_beats = None;
         }
     }
 

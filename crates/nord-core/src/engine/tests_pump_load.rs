@@ -70,18 +70,12 @@ fn without_mst_clk_or_when_disabled_the_pump_free_runs() {
 }
 
 #[test]
-fn only_the_pump_types_load_the_clock_without_the_mod1_clock() {
+fn only_the_pump_types_load_the_clock() {
     let mut prog = program(73, true, true, 126.0);
     prog.synth.fx_a.mod1_type_raw = 0; // A-PAN keeps its free running engine model
     let mut engine = Stage4Engine::new(48_000.0);
-    clock_off().apply_to(&mut engine);
     engine.apply_program(&prog);
     assert!(engine.fx_chains.iter().all(|c| c.mod1_sync_beats.is_none()));
-}
-
-fn clock_off() -> crate::render_opts::FirmwareOptions {
-    crate::render_opts::FirmwareOptions::from_args(&["--legacy-mod1-clock".to_string()])
-        .expect("flag")
 }
 
 #[test]
@@ -100,7 +94,7 @@ fn the_stored_rate_selects_the_captured_division() {
 }
 
 #[test]
-fn an_auto_pan_follows_the_clock_and_the_legacy_flag_releases_it_before_or_after_the_load() {
+fn an_auto_pan_keeps_the_stored_division_for_the_opt_in_before_or_after_the_load() {
     let mut prog = program(73, true, true, 126.0);
     prog.synth.fx_a.mod1_type_raw = 0;
     let chain_of = |engine: &Stage4Engine| {
@@ -110,18 +104,21 @@ fn an_auto_pan_follows_the_clock_and_the_legacy_flag_releases_it_before_or_after
             .position(|c| c.mod1_type_raw == Some(0) && c.mod1_amount > 0.0)
             .expect("the A-PAN chain")
     };
+    let opts = crate::render_opts::FirmwareOptions::from_args(&["--fx-mod1-clock".to_string()])
+        .expect("flag");
 
     let mut after = Stage4Engine::new(48_000.0);
     after.apply_program(&prog);
     let i = chain_of(&after);
-    assert_eq!(after.fx_chains[i].mod1_sync_beats, Some(1.0));
-    clock_off().apply_to(&mut after);
     assert_eq!(after.fx_chains[i].mod1_sync_beats, None);
-    crate::render_opts::FirmwareOptions::default().apply_exact(&mut after);
+    opts.apply_to(&mut after);
     assert_eq!(after.fx_chains[i].mod1_sync_beats, Some(1.0));
 
     let mut before = Stage4Engine::new(48_000.0);
-    clock_off().apply_to(&mut before);
+    opts.apply_to(&mut before);
     before.apply_program(&prog);
-    assert_eq!(before.fx_chains[chain_of(&before)].mod1_sync_beats, None);
+    assert_eq!(
+        before.fx_chains[chain_of(&before)].mod1_sync_beats,
+        Some(1.0)
+    );
 }
