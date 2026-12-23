@@ -15,15 +15,23 @@
 
 The delay rewrites its buffer with dry plus repeats, so the second record processes the dry note. **VERIFIED** (LLE, ARM-linked, `CHOR` and `SPACE`). `VIBE`, `FLAM` and `ENS` were wired in the harness only ([fx-delay-vibe](fx-delay-vibe.md), [fx-delay-flam](fx-delay-flam.md), [fx-delay-ens](fx-delay-ens.md)). No hardware recording.
 
-## 2. The bus scale
+## 2. The bus scale: one gain after the bus, no one scale before it
 
 | Measurement | Value | Tag |
 |---|---|---|
-| Host peak over the peak of the loudest FX1 bus buffer (`B3 Old Forest`, 6,000 ticks, `lle_fx_bus.py gain`) | 0.1865 (0.007757 / 0.04160): the master word `0x3E3F1412` = 0.1866 and nothing else | VERIFIED (LLE, one program; the trace samples the last block of each tick) |
-| Bus over engine sample, if the engine's scale is the DAC fraction (`DAC = 2 * host`, [absolute-level-chain](absolute-level-chain.md)) | `1 / (2 * 0.1866)` = 2.68 | ASSUMED (the premise) |
-| Bus over engine from the levels of the same program and note: bus peak 0.04160 over the native `ns4 render-patch` peak 0.308 (command below) | 0.135 | EMPIRICAL (one program; the effect paths differ) |
+| Host peak over the peak of the loudest FX1 bus buffer (`B3 Old Forest`, 6,000 ticks, `lle_fx_bus.py gain`) | 0.1865 (0.007757 / 0.04160): the master word `0x3E3F1412` = 0.1866 and nothing else, so `DAC = 2 * host = 0.3732 * bus` | VERIFIED (LLE, one program) |
 
-The two do not agree. Against the LLE output in DAC terms (`2 * host` = 2 * 0.007757 = 0.0155), the native peak 0.308 is 26 dB higher. **The absolute scale stays open**; it belongs to the level chain work (row 25 of [audio-remaining](audio-remaining.md), bean `ns4-lvc1`).
+**Bus over engine sample depends on the source**, because the native engine does not scale its organ, piano and synth paths to the DAC alike ([level-spread-budget](level-spread-budget.md)).
+
+| Source path | Bus / engine | How | Tag |
+|---|---|---|---|
+| Piano, default | 3.64 | firmware DAC `0.7464 u g` against the native `0.55 u g` ([piano-bus-scale-end-to-end](piano-bus-scale-end-to-end.md)): `0.7464 / (0.3732 * 0.55)` | VERIFIED arithmetic on measured stages |
+| Piano, `--firmware-piano-chain` | 2.68 | the engine sample is the DAC fraction: `1 / 0.3732` | VERIFIED arithmetic |
+| Synth | 2.68 | the premise that the native synth is on the DAC scale ([absolute-level-chain](absolute-level-chain.md), finding 6) | ASSUMED |
+| Organ, `B3 Old Forest` | 0.135 | `lle_fx_bus.py scale`: LLE host 0.007757, native 0.3084, note 60 velocity 100 | EMPIRICAL |
+| Organ, `Farfisa II` | 0.188 | the same: 0.016812 / 0.4785 | EMPIRICAL |
+
+So 2.68 and 0.135 are both right, for different paths. Seven other organ-only programs (B3, Vox, transistor) are silent in this LLE run and were not measured.
 
 ## 3. How much the scale matters to the delay
 
@@ -47,11 +55,11 @@ In the delay, the level stage's floor and cap and the Analog shaper see the abso
 ## Implications
 
 - The wiring premise of `--fx-delay-fb-chorus` and `--fx-delay-fb-space` is confirmed against the firmware: the ARM links them after the delay. D1223 and D1227 still keep both off until a hardware recording shows the colour, and that condition stands. Their independence of the bus scale is ASSUMED.
-- `delay_line` and `delay_analog_fw` depend on the bus scale: little with the filter Off or High-pass, strongly for quiet signals with Low-pass or Band-pass if the scale is 0.135. Settling the scale matters for those.
+- `delay_line` and `delay_analog_fw` on **piano and synth** chains run near the 2.68 rows of the table below: Low-pass and Band-pass still depart by about 24 dB under the signal when quiet. On **organ** chains they are near the 0.135 rows, up to -1.8 dB. Two factory programs have an organ delay, both Analog. No scale is ported: the organ figures rest on two programs, and the cause is the organ path's level, not the delay.
 
 ## Follow-ups
 
-1. The absolute scale (level chain).
+1. The organ path's level (level chain, `ns4-lvc1`); then either it or a per-unit scale in the delay.
 2. A hardware recording of one short note with a feedback effect.
 3. The same ARM-linked check for `VIBE`, `FLAM`, `ENS`.
 
@@ -72,6 +80,7 @@ NS4_LLE_BOOT_POOLS=1 NS4_LLE_DM_TRACE=fx1:C0458:64 NS4_LLE_DM_TRACE_FILE=T \
     target/release/lle_golden --dir DIR --scenario pno-key --ticks 6000 --write --pins PINS --wav WAV
 python tools/lle_fx_bus.py links WAV/pno-key_6000
 python tools/lle_fx_bus.py gain T WAV/pno-key_6000.wav
+python tools/lle_fx_bus.py scale WAV/pno-key_6000.wav native.wav
 ```
 
 The `--value 0` of `patch` is the stored keyboard-sync value of these programs, except where the program stores another.
