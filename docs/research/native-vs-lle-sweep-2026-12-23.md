@@ -6,7 +6,7 @@
 
 Every number is **EMPIRICAL**: one deterministic run, one note (60, velocity 100, held 0.33 s). The oracle is not the instrument.
 
-> **Being re-measured.** These numbers were taken before the oracle fix [D1317](../decisions/D1317-sample-tail-filter-is-opt-in-and-the-voice-buses-run-at-half-rate.md) (every synth and sample voice had images at 10,850.6 Hz +- f) and without `NS4_WAVE_TABLES`. Do not rank synth or sample work from them.
+> **Being re-measured.** [The census CSV](data/native-vs-lle-full-sound-2026-12-23.csv) is new: fixed oracle ([D1317](../decisions/D1317-sample-tail-filter-is-opt-in-and-the-voice-buses-run-at-half-rate.md) and the organ fix of #1327) and `NS4_WAVE_TABLES` set. The text, tables and other CSVs below are still from the old run. Do not rank work from them.
 
 ## 1. Result
 
