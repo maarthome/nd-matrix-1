@@ -1,10 +1,10 @@
 //! The three OLED dials: what each does on the current page (manual p.27-38).
 
-use super::layer::{step_time, SynthLayerUi};
+use super::layer::step_time;
 use super::page::{dial_defs, SynthPage};
 use super::tables::FILTER_TYPES;
 use super::{Scope, SynthUi};
-use crate::audio::{SynthEdit, SynthParam, SynthTarget};
+use crate::audio::{SynthEdit, SynthParam};
 use nord_core::synth::SampleTimbre;
 
 fn bump(v: u8, steps: i32, max: u8) -> u8 {
@@ -102,8 +102,7 @@ impl SynthUi {
             }
             return;
         }
-        let selection = |l: &SynthLayerUi| (l.wave_type, l.fm_algo, l.wave_idx);
-        let before = selection(self.layer());
+        let before = self.layer().wave_selection();
         match dial {
             0 => {
                 let t = bump(self.layer().wave_type, steps, 3);
@@ -132,18 +131,8 @@ impl SynthUi {
         }
         self.resend_osc();
         // a turn clamped at the end of the dial changes nothing and must not replace the wave
-        if selection(self.layer()) != before {
-            self.send_fm_wave();
-        }
-    }
-
-    /// Queue the FM wave of the layers the last selector turn wrote.
-    fn send_fm_wave(&mut self) {
-        for i in self.edit_layers() {
-            if let Some(p) = self.layers[i].fm_wave() {
-                self.out
-                    .push(SynthEdit::Param(SynthTarget::Layer(i as u8), p));
-            }
+        if self.layer().wave_selection() != before {
+            self.send_fm_wave(self.focus);
         }
     }
 
@@ -263,6 +252,25 @@ mod tests {
         assert_eq!(s.layer().wave_idx, 6, "PURE has seven waveforms");
         s.turn_dial(1, 1, false); // SUB OSC has three
         assert_eq!(s.layer().wave_idx, 2);
+    }
+
+    #[test]
+    fn section_edit_sends_the_fm_wave_to_every_layer_a_turn_moves() {
+        let mut s = SynthUi::new();
+        s.turn_dial(0, 1, false); // layer A: FM-H, the others stay ANALOG
+        s.take_edits();
+        s.section_edit = true;
+        s.turn_dial(1, -1, false); // clamped on A, but it copies A to B and C
+        let mut layers: Vec<u8> = s
+            .take_edits()
+            .iter()
+            .filter_map(|e| match e {
+                SynthEdit::Param(SynthTarget::Layer(i), SynthParam::FmWave { .. }) => Some(*i),
+                _ => None,
+            })
+            .collect();
+        layers.sort_unstable();
+        assert_eq!(layers, [1, 2]);
     }
 
     #[test]

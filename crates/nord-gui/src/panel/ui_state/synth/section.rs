@@ -14,22 +14,36 @@ impl SynthUi {
         layers_for(self.focus, 3, self.section_edit)
     }
 
+    /// Queue the FM wave of layer `i` (nothing outside `FM-H` / `FM-I`).
+    pub(crate) fn send_fm_wave(&mut self, i: usize) {
+        if let Some(p) = self.layers[i].fm_wave() {
+            self.out
+                .push(SynthEdit::Param(SynthTarget::Layer(i as u8), p));
+        }
+    }
+
     /// Queue the oscillator writes of the focused layer's selection (mode, waveform, OSC CTRL ...).
     /// With SECTION EDIT the other layers take the same waveform selection first and get the same
     /// writes; each layer keeps its own Sample / Synth mode.
     pub(crate) fn resend_osc(&mut self) {
         let src = self.layer().clone();
         for i in self.edit_layers() {
+            let before = self.layers[i].wave_selection();
             if i != self.focus {
                 let l = &mut self.layers[i];
                 (l.wave_type, l.wave_cat, l.wave_idx) = (src.wave_type, src.wave_cat, src.wave_idx);
                 (l.fm_algo, l.osc_ctrl) = (src.fm_algo, src.osc_ctrl);
             }
+            // a layer the copy moved gets the FM wave too (the focused one: the dial's check)
+            let moved = self.layers[i].wave_selection() != before;
             let mut v = Vec::new();
             self.layers[i].emit_osc(&mut |p| v.push(p));
             let target = SynthTarget::Layer(i as u8);
             self.out
                 .extend(v.into_iter().map(|p| SynthEdit::Param(target, p)));
+            if moved {
+                self.send_fm_wave(i);
+            }
         }
     }
 

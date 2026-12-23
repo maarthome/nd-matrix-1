@@ -54,6 +54,17 @@ impl SynthLayerUi {
         }
     }
 
+    /// What the Waveform dials select: oscillator mode, type, group and item.
+    pub fn wave_selection(&self) -> (SynthOscMode, u8, u8, u8, u8) {
+        (
+            self.osc_mode(),
+            self.wave_type,
+            self.wave_cat,
+            self.fm_algo,
+            self.wave_idx,
+        )
+    }
+
     /// The FM wave selector's write, `None` outside `FM-H` / `FM-I`. Sent only when the selector
     /// moves: the panel does not adopt bank, group and item from a loaded program, so a resend
     /// would replace the program's wave.
