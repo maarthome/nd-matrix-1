@@ -18,7 +18,8 @@ const AFTER: usize = 230;
 /// voice's table slot after [`BEFORE`] interrupts.
 fn run_with(data: &[u8], entry: u32) -> (Vec<f32>, Vec<f32>) {
     let body = "poke 0x92410 0x200\nirq 17\ncapture ramp 0x921a0 1\ncapture L 0x932ca 1\nend\n";
-    let head = &SCENARIO[..SCENARIO.find("loop 240\n").expect("the scenario's loop")];
+    // no "\n" in the needles: a Windows checkout has CRLF line ends
+    let head = &SCENARIO[..SCENARIO.find("loop 240").expect("the scenario's loop")];
     let text = format!("{head}loop {BEFORE}\n{body}poke 0x93580 {entry:#x}\nloop {AFTER}\n{body}");
     let mut runner = exec::Runner::new(data, false);
     runner.exec(&script::parse_script(&text).unwrap()).unwrap();
@@ -31,8 +32,9 @@ fn run_with(data: &[u8], entry: u32) -> (Vec<f32>, Vec<f32>) {
 
 #[test]
 fn the_scenario_has_the_loop_this_test_replaces() {
-    assert!(SCENARIO.contains("loop 240\n"));
-    assert!(SCENARIO.contains("poke 0x93580 0x0800\n"));
+    for line in ["loop 240", "poke 0x93580 0x0800"] {
+        assert!(SCENARIO.lines().any(|l| l == line), "{line}");
+    }
 }
 
 #[test]
