@@ -13,6 +13,7 @@
 //! linear interpolation here is a reasonable, unverified stand-in with no hardware or LLE
 //! measurement behind it yet (`docs/research/fm-banks-1-2.md` s9, D305).
 
+use super::phases::NotePhases;
 use super::{fm_stage1, fm_stage2, FmInputs, FmState, FmTable};
 use crate::synth::fw_cutoff_env::FW_STAGE_RATE_HZ;
 
@@ -68,6 +69,17 @@ impl FmVoiceStream {
     /// otherwise). Compare against the live `FmProgram::ty` to detect a changed selection.
     pub fn ty(&self) -> u8 {
         self.ty
+    }
+
+    /// The stream of strip type `ty` for a new note of this voice slot. The slot's `previous`
+    /// stream goes on: its accumulators (the DSP keeps them) and the samples already computed but
+    /// not yet played, so the phases stay continuous with what is heard. `phases` is applied on
+    /// top and takes effect after those samples, as a note-on between two passes does.
+    pub fn note_on(ty: u8, previous: Option<&Self>, phases: &NotePhases) -> Self {
+        let mut next = previous.copied().unwrap_or_else(|| Self::new(ty));
+        next.ty = ty;
+        next.state.note_on(phases);
+        next
     }
 
     /// Resets to a fresh phase state for `ty` when it differs from the current one (an edit
@@ -266,5 +278,52 @@ mod tests {
             (f_est - 261.63).abs() < 15.0,
             "expected MIDI 60 fundamental near 261.63 Hz, got {f_est:.1} Hz"
         );
+    }
+
+    /// A second note on the slot goes on from the first note's accumulators (the common record of
+    /// an `FM-H` wave 8 resets no operator).
+    #[test]
+    fn a_second_note_carries_the_accumulators_of_the_slot() {
+        use crate::synth::{SynthLayer, SynthOscMode};
+        let mut s = SynthLayer::new(48_000.0);
+        s.osc_mode = SynthOscMode::Fm;
+        s.fw_fm_voice = true;
+        s.fm_note_phases = true;
+        s.fw_fm_program = crate::synth::FmProgram::select(1, 0, 8);
+        let offset = s.fw_fm_program.as_ref().unwrap().note_phases(0).offset;
+        let first_pass = |s: &SynthLayer| s.voices[0].fw_fm.unwrap().state.acc[0];
+        s.note_on(60, 100);
+        for _ in 0..333 {
+            s.render_frame();
+        }
+        let before = first_pass(&s);
+        assert_ne!(before[0][0], offset[0], "the first note has advanced");
+        s.note_on(60, 100);
+        let after = first_pass(&s);
+        for k in 0..4 {
+            assert_eq!(
+                after[k][0],
+                before[k][0].wrapping_add(offset[k]),
+                "operator {k}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_retrigger_plays_out_the_samples_already_computed() {
+        let program = crate::synth::FmProgram::select(1, 0, 8).unwrap();
+        let inp = program.inputs_at(60.0, 0.5);
+        let mut old = FmVoiceStream::new(program.ty);
+        old.next_sample(&inp, &program.table, STAGE_RATE as f32);
+        assert!(old.len > 1, "samples computed ahead of playback");
+        let mut new = FmVoiceStream::note_on(program.ty, Some(&old), &program.note_phases(0));
+        assert_eq!((new.ring, new.head, new.len), (old.ring, old.head, old.len));
+        for _ in 0..old.len - 1 {
+            let want = old.next_sample(&inp, &program.table, STAGE_RATE as f32);
+            assert_eq!(
+                new.next_sample(&inp, &program.table, STAGE_RATE as f32),
+                want
+            );
+        }
     }
 }
