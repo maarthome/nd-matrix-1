@@ -1,6 +1,6 @@
 ### D466. The B3 Bass stage follows drawbars and percussion harmonic; `G` stops halving after three steps
 
-- **Status:** proposed 2026-12-22 (renumber on merge). No default changes.
+- **Status:** proposed 2026-12-22 (renumber on merge). No default changes. Partly superseded by [D1254](D1254-b3-bass-stage-runs-the-arm-key-routines.md): the Bass variant's window words and `G` come from the ARM key routines; the B3 model variant keeps this decision.
 - **Decided by:** task (ROADMAP 7b.3 B3 Bass item); owner decides any default (D22).
 - **Context:** The opt-in Bass stage wrote the `888888888` key tables for every registration, and its `G = phi(S)` halved without limit.
 - **Decision:** The stage takes window words and `S` steps per drawbar footage (firmware drawbar law) and window 2 per percussion harmonic, from ARM captures ([bass-fw-keys.csv](../research/data/bass-fw-keys.csv), [bass-voice-perc3.csv](../research/data/bass-voice-perc3.csv)); `phi` stops halving at `2^-3` in both firmware organ stages. Evidence: [organ-bass-key-tables](../research/organ-bass-key-tables.md).
