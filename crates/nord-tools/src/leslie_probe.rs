@@ -11,20 +11,10 @@ pub const FS_DSP: f64 = nord_sharc::audio_clock::FRAME_RATE_HZ;
 /// Frames per envelope block (about 2.95 ms at [`FS_DSP`]).
 pub const BLOCK: usize = 128;
 
-/// ARM speed word of a nominal rotor rate: `int(hz * 8388607 / 11025) << 8`
-/// (VERIFIED, `docs/research/arm-part-activation.md`; slow 0.80 Hz gives `0x26000`).
-pub fn speed_word(nominal_hz: f64) -> u32 {
-    ((nominal_hz * 8_388_607.0 / 11_025.0).trunc().max(0.0) as u32) << 8
-}
-
-/// The three words `[0xB2F25 rotor, 0xB2F26 horn, 0xB2FA1 horn follower]` for nominal rates;
-/// the follower is `0.5748 x` the horn (EMPIRICAL, `organ/rotary.rs`).
+/// The three words `[0xB2F25 rotor, 0xB2F26 horn, 0xB2FA1 horn follower]` for nominal rates, the
+/// ARM's law ([`nord_core::organ::leslie_speed_words`]).
 pub fn speed_words(rotor_hz: f64, horn_hz: f64) -> [u32; 3] {
-    [
-        speed_word(rotor_hz),
-        speed_word(horn_hz),
-        speed_word(horn_hz * 0.5748),
-    ]
+    nord_core::organ::leslie_speed_words(rotor_hz, horn_hz)
 }
 
 /// RMS of consecutive blocks of [`BLOCK`] samples.
@@ -145,9 +135,8 @@ mod tests {
 
     #[test]
     fn slow_horn_word_is_the_arm_word() {
-        assert_eq!(speed_word(0.80), 0x26000);
-        assert_eq!(speed_word(0.73), 0x22b00);
         assert_eq!(speed_words(0.73, 0.80), [0x22b00, 0x26000, 0x15d00]);
+        assert_eq!(speed_words(6.4, 7.0), [0x13_0500, 0x14_CE00, 0x0B_F700]);
     }
 
     #[test]

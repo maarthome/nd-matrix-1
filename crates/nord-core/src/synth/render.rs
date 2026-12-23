@@ -99,11 +99,19 @@ impl SynthLayer {
 
         let bank = wavetable_bank();
         let sample_sound = self.sample_sound.as_deref();
+        // Opt-in `fw_osc_ctrl` (strip chain): the control words of the ORG core 2 pass.
+        let fw_ctrl = strip.is_some() && self.fw_osc_ctrl;
+        let ctrl_lfo = if self.lfo_dest == LfoDestination::OscCtrl {
+            self.lfo_amount
+        } else {
+            0.0
+        };
         // Opt-in `osc_ctrl_fixed`: the DSP stages of these sounds never read the spread word.
+        let ignores_ctrl = self.osc_ctrl_fixed || fw_ctrl;
         let fixed_width = self
             .pure_pulse_width
-            .filter(|_| self.osc_ctrl_fixed && self.osc_mode == SynthOscMode::Analog);
-        let fixed_wave = self.osc_ctrl_fixed && self.osc_mode == SynthOscMode::Wavetable;
+            .filter(|_| ignores_ctrl && self.osc_mode == SynthOscMode::Analog);
+        let fixed_wave = ignores_ctrl && self.osc_mode == SynthOscMode::Wavetable;
         let pulse_lfo_amount = if fixed_width.is_some() && self.lfo_dest == LfoDestination::OscCtrl
         {
             0.0
@@ -296,7 +304,9 @@ impl SynthLayer {
                 } else if self.osc_env_decay_sec < 44.0 {
                     let dec = (self.osc_env_decay_sec * tau_frac).max(0.003);
                     v.oenv -= v.oenv * (inv_fs / dec).min(1.0);
-                    if self.osc_env_fw_pitch && self.osc_env_to_pitch {
+                    if (self.osc_env_fw_pitch && self.osc_env_to_pitch)
+                        || (fw_ctrl && !self.osc_env_to_pitch)
+                    {
                         // VERIFIED (D217): the oracle osc chain `F + 6` stops at 0.5 (Wooden
                         // Queen, Circus Box, Saw Horn: 3 of 3 programs, pitch steady at
                         // `24 * word`), as the amp and filter chains do (D210).
@@ -324,9 +334,30 @@ impl SynthLayer {
             } else {
                 osc_env_mod
             };
+            let ctrl = fw_ctrl.then(|| {
+                let env = if self.osc_env_to_pitch {
+                    0.0
+                } else if self.osc_env_velocity {
+                    // VERIFIED: the control word takes amount times level times `G / 128`
+                    // (`tools/synth_velocity_apply.py depth`, 7 of 7 key bytes).
+                    let key = super::fw_velocity::key_byte(v.velocity);
+                    self.osc_env_amount * v.oenv * super::fw_velocity::filter_factor(key)
+                } else {
+                    self.osc_env_amount * v.oenv
+                };
+                // the live Osc Ctrl dial of an FM layer writes `fm_amount` only
+                let knob = if self.osc_mode == SynthOscMode::Fm {
+                    self.fm_amount
+                } else {
+                    self.supersaw_detune
+                };
+                fw_osc_ctrl::ctrl_words(knob, ctrl_lfo, lfo_val, env)
+            });
             // Osc Ctrl (plus its LFO and oscillator-envelope modulation) as the FM depth `0..1`;
             // the legacy placeholder's own depth knob, shared with the firmware FM path below.
-            let fm_amt = if self.lfo_dest == LfoDestination::OscCtrl {
+            let fm_amt = if let Some(c) = ctrl {
+                c.spread
+            } else if self.lfo_dest == LfoDestination::OscCtrl {
                 (self.fm_amount + self.lfo_amount * lfo_val * 0.4 + osc_ctrl_mod * 0.4)
                     .clamp(0.0, 1.0)
             } else {
@@ -425,9 +456,14 @@ impl SynthLayer {
             let eff_freq = v.freq_hz * pitch_mod * env_pitch * vib_pitch;
             let dt = (eff_freq * inv_fs).clamp(1e-5, 0.49);
             let t = v.phase;
+            let shape_stage = match ctrl {
+                Some(c) => shape_stage.map(|s| fw_osc_ctrl::shape_word(s, c.shape_mod)),
+                None => shape_stage,
+            };
 
             let (raw_osc_l, raw_osc_r) = match self.osc_mode {
                 SynthOscMode::Analog => {
+                    let square_knob = self.strip_shape.unwrap_or(self.supersaw_detune);
                     let unison = self
                         .stage_unison_words
                         .as_ref()
@@ -454,7 +490,15 @@ impl SynthLayer {
                                 0 => &mut v.stage,
                                 _ => &mut uni_stage[k - 1],
                             };
-                            *out = state.sample(stage, t_k, dt_k, eff_freq * ratio, stage_ctrl);
+                            *out = fw_osc_ctrl::stage_sample(
+                                state,
+                                ctrl,
+                                stage,
+                                (t_k, dt_k, eff_freq * ratio),
+                                stage_ctrl,
+                                square_knob,
+                                None,
+                            );
                             v.uni_phase[k] = wrap_pos(t_k + dt_k, 1.0);
                         }
                         let (l, r) = mix.mix(s);
@@ -464,10 +508,15 @@ impl SynthLayer {
                             (Some(_), Some(u)) => Some(u.words[uni_level]),
                             (w, _) => *w,
                         };
-                        let y = match &words {
-                            Some(w) => v.stage.sample_words(stage, t, dt, eff_freq, stage_ctrl, w),
-                            None => v.stage.sample(stage, t, dt, eff_freq, stage_ctrl),
-                        };
+                        let y = fw_osc_ctrl::stage_sample(
+                            &mut v.stage,
+                            ctrl,
+                            stage,
+                            (t, dt, eff_freq),
+                            stage_ctrl,
+                            square_knob,
+                            words.as_ref(),
+                        );
                         (y, None)
                     } else if uni_count > 0 {
                         let mut acc = (0.0f32, 0.0f32);
