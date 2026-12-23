@@ -6,4 +6,4 @@
 - **Decision:** `Core::cb_unsigned32` (`sharc-fx --cb-unsigned32`), off by default, selects those bounds. Only the multi-tap reverb tools pass it.
 - **Why:** The native port is pinned to these fingerprints, and porting the SHARC+ rule changes the default reverb audibly, which is the owner's call (D22). What the chip reads through the flagged tap addresses is not decidable on the simulator.
 - **Alternatives:** run `sharc-fx` as SHARC+ and re-take the pins together with the port; revert D1160 (it is measured on the ADSP-21489).
-- **Impact:** `nord-sharc` interpreter, `sharc-fx`, two FX tools. No render changes. The port's parity claim holds against the unsigned rule only ([fx-rvbmulti-bounds](../research/fx-rvbmulti-bounds.md)).
+- **Impact:** `nord-sharc` interpreter, `sharc-fx` and `sharc-fxlive`, three FX tools (the live comparison passes it for the `RVBM` families only). No render changes. The port's parity claim holds against the unsigned rule only ([fx-rvbmulti-bounds](../research/fx-rvbmulti-bounds.md)).

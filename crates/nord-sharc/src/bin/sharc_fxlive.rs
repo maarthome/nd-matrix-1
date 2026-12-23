@@ -24,6 +24,7 @@
 //!                          first executed (the entry registers of a stage routine)
 //! --dump ADDR:COUNT        print data words after the last pass
 //! --census                 count every access outside SRAM
+//! --cb-unsigned32          circular bounds as unsigned 32-bit words (`Core::cb_unsigned32`)
 //! ```
 //! Evidence: `docs/research/fx-oracle-live.md`.
 use nord_sharc::audio_clock::FRAME_RATE_HZ;
@@ -34,6 +35,7 @@ use nord_sharc::runner::fx_run::{
 };
 use nord_sharc::runner::msg::{parse_msg, parse_script, Msg};
 use nord_sharc::runner::parse_number;
+use nord_sharc::runner::pass::{fault_text, run_steps};
 use nord_sharc::runner::periph_run::PeriphOpts;
 use std::fmt::Write as _;
 use std::process::ExitCode;
@@ -63,6 +65,7 @@ struct Options {
     regs_at: Option<u32>,
     calls_at: Option<u32>,
     periph: PeriphOpts,
+    cb_unsigned32: bool,
 }
 
 fn parse_args(args: &[String]) -> Result<Options, String> {
@@ -82,6 +85,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         regs_at: None,
         calls_at: None,
         periph: PeriphOpts::default(),
+        cb_unsigned32: false,
     };
     let mut it = args.iter();
     while let Some(a) = it.next() {
@@ -137,6 +141,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     parse_number(n).ok_or("bad --dump count")?,
                 ));
             }
+            "--cb-unsigned32" => o.cb_unsigned32 = true,
             _ if o.periph.take_flag(a) => {}
             _ if o.image.is_empty() && !a.starts_with("--") => o.image = a.clone(),
             _ => return Err(format!("unknown argument {a:?}")),
@@ -188,10 +193,20 @@ fn stats(v: &[f32]) -> (f32, f64) {
     (peak, rms)
 }
 
+/// The booted core of the run. The bounds option is set first, so the boot runs under it too.
+fn boot_core(o: &Options, data: &[u8]) -> Result<Core, String> {
+    let mut core = o.core.boot(data, 0, &o.periph)?;
+    core.cb_unsigned32 = o.cb_unsigned32;
+    match run_steps(&mut core, o.boot) {
+        Some(f) => Err(format!("boot faulted: {}", fault_text(&f))),
+        None => Ok(core),
+    }
+}
+
 fn run(args: &[String]) -> Result<String, String> {
     let o = parse_args(args)?;
     let data = std::fs::read(&o.image).map_err(|e| format!("{}: {e}", o.image))?;
-    let mut core = o.core.boot(&data, o.boot, &o.periph)?;
+    let mut core = boot_core(&o, &data)?;
     let frames = o.passes as usize * FRAMES_PER_PASS;
     let lead = o.lead as usize * FRAMES_PER_PASS;
     let (mut il, mut ir) = make_input(&o.source, frames.saturating_sub(lead), o.rate)?;
@@ -316,6 +331,17 @@ mod tests {
         assert_eq!(flat.msgs.iter().map(|m| m.pass).collect::<Vec<_>>(), [0, 0]);
         assert!(parse_args(&args(&["img", "--script"])).is_err());
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn the_bounds_option_reaches_the_booted_core() {
+        let data = vec![0u8; 0x40_0000];
+        for (extra, want) in [(None, false), (Some("--cb-unsigned32"), true)] {
+            let mut a = args(&["img", "--boot", "0"]);
+            a.extend(extra.map(String::from));
+            let o = parse_args(&a).unwrap();
+            assert_eq!(boot_core(&o, &data).unwrap().cb_unsigned32, want);
+        }
     }
 
     #[test]
