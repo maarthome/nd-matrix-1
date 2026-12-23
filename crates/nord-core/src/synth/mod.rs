@@ -94,6 +94,7 @@ mod render;
 mod render_va;
 mod run_switches;
 mod sample_dyn;
+mod sample_follow;
 mod sample_osc;
 pub mod sample_preset;
 mod sound_init;
@@ -136,7 +137,7 @@ pub use fw_pure::PureWave;
 pub use fw_shape::{fw_shape_wave, fw_shape_width};
 pub use fw_stages::{noise_sample, noise_step, saw_diff, spread_u, FwStage, FwStageState};
 pub use fw_strip_cutoff::{fw_cutoff_cycles_per_sample, fw_strip_cutoff_r, FW_CUTOFF_CLIP};
-pub use fw_super2::tables as boot_tables;
+pub use fw_super2::{tables as boot_tables, Super24Tables};
 pub use fw_velocity::{
     amp_gain as fw_amp_velocity_gain, filter_factor as fw_filter_velocity_factor,
 };
@@ -199,6 +200,8 @@ mod tests_fw_adr_law;
 #[cfg(test)]
 mod tests_fw_cutoff;
 #[cfg(test)]
+mod tests_fw_fm_level;
+#[cfg(test)]
 mod tests_fw_ladder_golden;
 #[cfg(test)]
 mod tests_fw_ladder_law;
@@ -241,6 +244,8 @@ mod tests_fw_stage_golden8;
 #[cfg(test)]
 mod tests_fw_stage_golden9;
 #[cfg(test)]
+mod tests_fw_wave_level;
+#[cfg(test)]
 mod tests_hw_saw_golden;
 #[cfg(test)]
 mod tests_knob_select;
@@ -256,6 +261,8 @@ mod tests_pattern_tie;
 mod tests_perf;
 #[cfg(test)]
 mod tests_resonance;
+#[cfg(test)]
+mod tests_sample_follow;
 #[cfg(test)]
 mod tests_sample_pitch;
 #[cfg(test)]
@@ -545,7 +552,7 @@ pub struct SynthLayer {
     /// Firmware identity of the program's wave for the PURE stages and SYNC pulse words.
     pub pure_wave: Option<PureWave>,
     /// Strip chain: PURE sine, triangle, pulses and SYNC pulses play the firmware stages
-    /// (`fw_pure.rs`, VERIFIED; opt-in `--synth-pure-waves`, D1304).
+    /// (`fw_pure.rs`, VERIFIED; on in `new` and `FirmwareOptions::default()`, off in `legacy`, D1319).
     pub fw_pure_waves: bool,
     /// Strip chain only, opt-in (`--synth-fw-osc-ctrl`): Osc Ctrl follows the knob, the LFO and the
     /// oscillator envelope as the ORG core 2 pass builds it (`fw_osc_ctrl.rs`). Implies
@@ -735,6 +742,7 @@ impl SynthLayer {
             super_lp24_scale: None,
             fw_resonance: false,
             fw_res_smooth: false,
+            fw_pure_waves: false,
             res_smoother: fw_res_smoother::ResonanceSmoother::default(),
             filter_raw3: false,
             unison_gain: 1.0,
@@ -832,7 +840,7 @@ impl SynthLayer {
             pure_pulse_width: None,
             osc_ctrl_fixed: false,
             pure_wave: None,
-            fw_pure_waves: false,
+            fw_pure_waves: true,
             fw_osc_ctrl: false,
             osc_ctrl_env_fw_velocity: false,
             fm_amount: 0.35,

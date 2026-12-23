@@ -4,7 +4,7 @@ title: 'FFS: check SMP mailbox addresses and staged halfword order on v1.68 and 
 status: todo
 type: task
 created_at: 2026-12-07T21:13:15Z
-updated_at: 2026-12-07T21:13:15Z
+updated_at: 2026-12-23T16:00:00Z
 ---
 
 **Context**
@@ -15,7 +15,7 @@ OS-version agnostic FFS (audit of PR 870).
 
 **Acceptance Criteria**
 - [ ] Same listing check on the 1.68 SMP image; signatures still unique
-- [ ] Halfword order confirmed against a real piano read or marked ASSUMED with reason
+- [x] Halfword order confirmed against a real piano read or marked ASSUMED with reason
 
 **Out of Scope**
 New models.

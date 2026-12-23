@@ -76,22 +76,42 @@ impl Machine {
             self.write32(self.layout.comm_table + 4 * (c + 1), obj);
         }
         self.write32(self.layout.port_object_ptr, FAKE_BASE);
+        // ASSUMED: the DSP link flow control always passes. 31,851 hits; returning 0 moves nothing
+        // in the lane (audit s5.4).
         self.add_hook(self.layout.flow_control, Hook::Return(1));
     }
 
     /// `install_boot_stubs` + `install_ui_stubs(display_stubs=True)` of the Python harness.
+    ///
+    /// Every answer below is ASSUMED: a harness stand-in for a firmware function, not a measured
+    /// behaviour. Hits (boot plus 1,900 ticks, v1.66 and v1.68) and what a changed answer moved are
+    /// from `docs/research/lle-assumption-audit.md` s5.4 (`arm-poll-census`,
+    /// `tools/lle_sensitivity.py`); "none" is about that lane only and does not show the answer is
+    /// right. The meaning of each replaced function is read from its use, also ASSUMED.
     pub fn install_boot_stubs(&mut self) {
+        // ASSUMED: a call into unmapped low memory returns 0. 25 hits; answering 1 moves only
+        // the ARM hash.
         self.guard_null_calls();
         self.heap_top = HEAP_BASE;
+        // ASSUMED: 101,576 hits, never frees; moving the heap base moves only the ARM hash.
         self.add_hook(self.layout.operator_new, Hook::BumpNew);
+        // ASSUMED: 1 hit, the MMU stays off; removing the stub moves only the boot count.
         self.add_hook(self.layout.mmu_enable_mcr, Hook::SkipInsn);
+        // ASSUMED: 1 hit; answering 1 or removing it moves only the boot count.
         self.add_hook(self.layout.dsp_download, Hook::Return(0));
+        // ASSUMED: 4 hits; answering 1 moves nothing, removing it makes the run fail.
         self.add_hook(self.layout.spi_download_block, Hook::Return(0));
+        // ASSUMED: 88,464 hits; answering 1 moves nothing (the real kind 8 blinks forever).
         self.add_hook(self.layout.logger, Hook::Return(0));
+        // ASSUMED: value 0, 2 hits; value 1 moves nothing.
         self.add_hook(self.layout.board_config_query, Hook::BoardConfig);
+        // ASSUMED: removed by `prepare_system`, so 0 hits in the lane; not measured.
         self.add_hook(self.layout.event_insert, Hook::Return(0));
+        // ASSUMED: DSP reply 0, 30,021 hits; a boot answer of 1 makes the run fail (OQ51).
         self.add_hook(self.layout.spi_transfer, Hook::SpiTransfer);
+        // ASSUMED: `r5 = 0`, 24 hits; `r5 = 1` moves messages and core pno1 (OQ85).
         self.add_hook(self.layout.spi_count_check, Hook::ZeroR5);
+        // ASSUMED: removed by `prepare_system`, so 0 hits in the lane; not measured.
         self.add_hook(self.layout.text_measure, Hook::Return(0));
         self.bus.mem.map(HIGH_PAGE, 0x1_0000);
     }

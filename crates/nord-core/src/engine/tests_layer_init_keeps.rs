@@ -19,6 +19,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         rotary_drive: RotaryDrive::Unity,
         rotary_cabinet: true,
         organ_octave_limit: true,
+        piano_octave_limit: true,
         piano_bus_scale: true,
         piano_chain_scale: true,
         piano_smp_ring: true,
@@ -104,6 +105,10 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         leslie_ring: RingAdvance::FROZEN,
         leslie_drive: true,
         leslie_bus: true,
+        fx: crate::fx::FirmwareFx {
+            delay_time_fade: true,
+            ..FirmwareOptions::firmware_all().fx
+        },
         ..FirmwareOptions::firmware_all()
     }
 }

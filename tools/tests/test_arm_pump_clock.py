@@ -46,3 +46,8 @@ def test_the_step_per_pass_is_the_floor_of_r1_over_256() -> None:
 @pytest.mark.parametrize("bpm", [30, 90, 120, 126, 200])
 def test_one_wrap_is_32_beats_within_the_floor_error(bpm: int) -> None:
     assert pc.wrap_beats(bpm) == pytest.approx(32.0, rel=4.0e-4)
+
+
+def test_tempo_stores_keep_only_the_pno_clock_words():
+    rows = [("PNO", 0xB016E, 5), ("FX", 0xB016E, 6), ("PNO", 0xB0150, 7), ("PNO", 0xB0164, 8)]
+    assert pc.tempo_stores(rows) == [(0xB016E, 5), (0xB0164, 8)]

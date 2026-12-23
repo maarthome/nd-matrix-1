@@ -110,6 +110,22 @@ Checked 2026-12-16. Sources: [leslie-gate](leslie-gate.md) row 1 (D148), [pump-d
 
 **Result.** No code change is justified: a "firmware faithful" To Rotary would either change nothing (amp stage already inert) or replace the rotary bus with a model that has no reference. An opt-in would have no firmware reference (no LLE run of any To Rotary program). Left for the Leslie install (OQ42): the LLE run of a type 7 recall once the chain region is served.
 
+## 10. 2026-12-23: what an amp type 7 edit sends the FX chip
+
+Question (D135 follow-up): does a `To Rotary` recall or edit install anything of the Leslie on the FX chip? Run on a factory program that stores type 7, editing every FX unit that holds 7 to 0 and back.
+
+| Finding | Tag |
+|---|---|
+| The recall names no Leslie routine (`0x1256AD`, `0x1237F8`) on the FX chip; `0x1237F8` appears twice, both on PNO | VERIFIED (ARM harness) |
+| Each edit sends the unit's FX core 72 words (111 on some core 2 edits), none naming a Leslie routine | VERIFIED |
+| The routine words that differ between type 7 and type 0: core 1 `0x125142` or `0x125103` in place of `0x12500A`; core 2 `0x1247CE` or `0x12478F` in place of `0x124696` | VERIFIED |
+
+These are the type 7 chain words of section 8. There is no Leslie stage or module state block for the FX chip to replay, so no FX replay was run and nothing new is ported. The programs with `To Rotary` are 2 of 384; `--leslie-bus firmware` (D1308) and `--fx-to-rotary-bypass` (D1096) remain the opt-ins.
+
+```bash
+uv run --with unicorn python tools/arm_amp_type_messages.py <program with To Rotary>.ns4p
+```
+
 ## Implications
 
 - Amp LP24 / HP24 are a state variable pair, not a biquad: the engine's biquad stand-ins differ in damping, clipping and the smoothing law. The port is available as `--firmware-fx-ports lp24`.

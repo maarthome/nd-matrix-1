@@ -75,3 +75,7 @@ Reading:
 - Find why the FX1 output of `lle_engine_run` does not follow `1BC` for an analog synth layer (`sy -> org1 / org2 / pno2 voices` report 0 in the same runs).
 - Then repeat the last table row. A difference between `1B9` 0 and 1 at `1BC = 0` is the dry gain to port.
 - A recording of one note with GLOBAL on and off at a known fader would decide it without the simulator.
+
+## 8. Correction to s7: why those runs were silent (2026-12-23)
+
+The `lle_golden` runs of s7 had no `boot_log.jsonl` in the image directory, so the B3 program was silent on every chip. With it, "B3 Old Forest" sounds. Repeated at 40,000 ticks with Hall installed (`1BA=8`), amount 0 and 127, payload bit 49 cleared and set: host WAV and the FX core 1 words `0xC2780..0xC290F` are still **bit identical** between flag off and on, while amount 0 and 127 differ. VERIFIED (run). The stored flag has no effect in this harness; the conclusions of s7 stand. The `1B9` edit rows of s7 were not repeated.

@@ -5,10 +5,13 @@ Evidence for `docs/research/pump-clock-writer.md`. Two runs, both firmware only 
 
 * `capture`  boot the ARM harness with a `.ns4p` in the EEPROM and print every DSP store to the PNO
              clock words `DM(0xB0150..0xB0180)`: tempo word `R1` at `DM(0xB016E)` (pc `0xC023D7B4`);
+* `edit`     boot with a program, then run the firmware's tempo listener with new tempos (a
+             runtime Master Clock edit) and print the clock words the ARM stores;
 * `live`     drive the PNO core 1 image in `sharc-live`, send `M 0xB016E R1`, run passes and read
              `DM(0xB0164)`: the clock word steps `R1 >> 8` per pass (floor, no carry).
 
     uv run --with unicorn --with capstone python tools/arm_pump_clock.py capture a25.ns4p
+    python tools/arm_pump_clock.py edit a25.ns4p --bpm 90 150 126
     python tools/arm_pump_clock.py live target/PNO/core1_sram.bin target/release/sharc-live
 
 Only addresses and counts are printed (no firmware bytes).
@@ -44,6 +47,65 @@ def wrap_beats(bpm: float) -> float:
     """Beats per wrap of the 32 bit position at `bpm` (passes at `F / 2`): 32 up to the floor."""
     seconds = 2**32 / step_per_pass(clock_increment(bpm)) / (DSP_FRAME_RATE_HZ / 2.0)
     return seconds * bpm / 60.0
+
+
+# VERIFIED (listing and run): the clock object's change listener `(obj, _, _, &id, value)` with the
+# value as the first stack word. It handles `0x97` (`kMasterClockKbdSync`) and `0xDA`, and is the
+# function the program recall itself reaches (from the notify call `0xC00EFB78`).
+TEMPO_LISTENER = 0xC023D488
+# VERIFIED (`docs/research/arm-edit-params.csv`): `Edt_Com_kMasterClockRate`, 30..240 BPM.
+TEMPO_EDIT_ID = 0xDA
+CLOCK_WORDS = range(0xB0164, 0xB0172)
+
+
+def tempo_stores(rows: list[tuple[str, int, int]]) -> list[tuple[int, int]]:
+    """`(dm, value)` of the PNO clock words among `(chip, dm, value)` messages."""
+    return [(dm, value) for chip, dm, value in rows if chip == "PNO" and dm in CLOCK_WORDS]
+
+
+def edit(program: Path, tempos: list[int]) -> int:  # pragma: no cover - needs the local firmware
+    sys.path.insert(0, str(Path(__file__).parent))
+    import arm_bulk_tables as abt
+    import arm_edit_capture as aec
+    import arm_keydown as kd
+    import arm_program_load as apl
+    import arm_screens as sc
+    import arm_steady as ast
+    import unicorn.arm_const as uc_arm
+
+    d = Path("target/fw_unpacked")
+    session = sc.Session(d / "bank0_CODE.bin", d / "bank0_SRAM.bin")
+    emu = session.emu
+    objects: list[int] = []
+    emu.uc.hook_add(
+        emu._u.UC_HOOK_CODE,
+        lambda uc, *_: objects.append(uc.reg_read(uc_arm.UC_ARM_REG_R0)),
+        begin=TEMPO_LISTENER,
+        end=TEMPO_LISTENER,
+    )
+    eeprom = Path("target/oled/eeprom.bin").read_bytes()
+    session.load_eeproms(apl.build_image(eeprom, program.read_bytes(), "p"))
+    kd.install_board_present(emu)
+    abt.real_port_capture(emu)
+    session.boot()
+    session.run(600)
+    if not objects:
+        sys.exit("the recall never reached the tempo listener")
+    this = objects[0]
+    emu.clear_messages()
+    bad = 0
+    for bpm in tempos:
+        # the value is the first stack word of the callee: `call_preserving` starts it at this sp
+        emu.write32((emu.reg(13) - 0x800) & ~7, bpm)
+        emu.write32(aec.SCRATCH, TEMPO_EDIT_ID)
+        ast.call_preserving(emu, TEMPO_LISTENER, this, 0, 0, aec.SCRATCH, max_insns=5_000_000)
+        session.run(50)
+        stores = tempo_stores([(m.chip, m.dm_word, m.word2) for m in emu.messages])
+        emu.clear_messages()
+        want = [(CLOCK_WORD_DM, clock_increment(bpm))]
+        bad += stores != want
+        print(bpm, "BPM:", [(hex(a), hex(v)) for a, v in stores], "law", hex(want[0][1]))
+    return int(bool(bad))
 
 
 def parse_capture_line(line: str) -> tuple[int, int] | None:  # pragma: no cover - trivial
@@ -124,6 +186,9 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
     cap = sub.add_parser("capture")
     cap.add_argument("program", type=Path)
     cap.add_argument("--ticks", type=int, default=0)
+    ed = sub.add_parser("edit")
+    ed.add_argument("program", type=Path)
+    ed.add_argument("--bpm", type=int, nargs="+", default=[90, 150, 126])
     lv = sub.add_parser("live")
     lv.add_argument("image", type=Path)
     lv.add_argument("exe", type=Path)
@@ -134,6 +199,8 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
         default=[0x7F, 0x80, 0x17F, 0x180, 0x200, 0x32BC1C, 0x3051A1, 0x50880D, 0xC1468],
     )
     args = ap.parse_args(argv)
+    if args.cmd == "edit":
+        return edit(args.program, args.bpm)
     if args.cmd == "capture":
         capture(args.program, args.ticks)
     else:

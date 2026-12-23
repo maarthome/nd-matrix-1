@@ -39,6 +39,7 @@ pub mod smp_slew;
 pub mod smp_unpack;
 pub mod smp_voice;
 pub mod step_q32;
+pub mod timbre_filter;
 pub mod timbre_gain;
 pub mod touch_curve;
 pub mod velocity_curve;
@@ -806,6 +807,9 @@ pub struct PianoLayer {
     pub dyn_comp: u8,
     /// Keyboard octave transposition (`-2..=+2`).
     pub octave_shift: i8,
+    /// Lowest and highest shift the layer's key zone allows, `None` while the engine's
+    /// `piano_octave_limit` is off (`engine/zone_octave.rs`). The engine owns it.
+    pub zone_octave_limit: Option<(i8, i8)>,
     pub damper_pedal_down: bool,
     /// Half-pedal state: dampers half-raised (pedal depth in `0.2..0.5`), so keys released now fall
     /// back on the slower soft-release decay. Set by the engine pedal router.
@@ -884,9 +888,15 @@ pub struct PianoLayer {
     pub firmware_pedal_restrike: bool,
     /// Play the Soft / Mid / Bright timbre as the firmware does: a gain per note from the ROM tables of
     /// `kEq` (`piano/timbre_gain.rs`, VERIFIED by the ARM run, `docs/research/piano-timbre-gain.md`)
-    /// instead of the engine's IIR contour. Default `false` (D22): the gain at note start is the whole
-    /// model; the firmware's retarget of sounding voices is not played.
+    /// instead of the engine's IIR contour, plus the firmware filter of the mode when an OS update
+    /// file is configured (`piano/timbre_filter/`). Default `false` (D22). The firmware's retarget
+    /// of the gain of sounding voices is not played.
     pub firmware_timbre_gain: bool,
+    /// `Edt_Pno_kEq` as the program stores it (`0..=7`): the Clav rocker values 6 and 7 have no
+    /// [`PianoTimbre`] of their own. Used while it still decodes to `timbre`.
+    pub timbre_rocker: Option<u8>,
+    /// The firmware timbre filter of `firmware_timbre_gain` (`piano/timbre_filter/`).
+    timbre_filter: timbre_filter::TimbreFilter,
     /// String Res as the firmware plays it (opt-in, `--firmware-piano-string-res`): off, the
     /// extra voice of grands and uprights takes a normal stroke instead of the damper-down one,
     /// and the 12 modal resonators are silent. VERIFIED for the stroke choice (ARM run,
@@ -973,6 +983,7 @@ impl PianoLayer {
             unison: 0,
             dyn_comp: 0,
             octave_shift: 0,
+            zone_octave_limit: None,
             damper_pedal_down: false,
             damper_half: false,
             sostenuto_pedal_down: false,
@@ -992,6 +1003,8 @@ impl PianoLayer {
             soft_struck_velocity: 0,
             firmware_pedal_restrike: true,
             firmware_timbre_gain: false,
+            timbre_rocker: None,
+            timbre_filter: timbre_filter::TimbreFilter::default(),
             firmware_string_res: false,
             firmware_bus_scale: false,
             receiver_chain_scale: false,
@@ -1075,6 +1088,13 @@ impl PianoLayer {
         self.voice_serial
     }
 
+    /// The octave shift the layer plays: the stored one within -2..=+2 and the zone limit.
+    pub(crate) fn octave_steps(&self) -> i8 {
+        let stored = self.octave_shift.clamp(-2, 2);
+        self.zone_octave_limit
+            .map_or(stored, |(lo, hi)| stored.clamp(lo, hi))
+    }
+
     pub fn note_on_with_gain(&mut self, note: u8, velocity: u8, gain: f32) {
         // Soft pedal (D279): struck as the velocity 15 lower, with the measured level residual.
         let struck = velocity;
@@ -1086,7 +1106,7 @@ impl PianoLayer {
         self.soft_struck_velocity = struck;
         let gain = gain * self.firmware_timbre_factor(note, velocity);
         let effective_note =
-            (i32::from(note) + i32::from(self.octave_shift.clamp(-2, 2)) * 12).clamp(0, 127) as u8;
+            (i32::from(note) + i32::from(self.octave_steps()) * 12).clamp(0, 127) as u8;
         let freq = 440.0 * 2.0f32.powf((f32::from(effective_note) - 69.0) / 12.0);
         let note_idx = (note as usize).min(127);
         self.undamped_keys[note_idx] = true;
@@ -1203,9 +1223,22 @@ impl PianoLayer {
         stream_edge::start_position(stroke, edges, interp, start_frame)
     }
 
+    /// The key the release sample of `note` plays. With a zone limit in force it is the key of
+    /// the voice being released, so a split edit under a held note cannot move only its release.
+    fn release_key(&self, note: u8) -> u8 {
+        let now = (i32::from(note) + i32::from(self.octave_steps()) * 12).clamp(0, 127) as u8;
+        if self.zone_octave_limit.is_none() {
+            return now;
+        }
+        self.voices
+            .iter()
+            .filter(|v| v.active && v.releasing && !v.is_release_sample && v.note == note)
+            .max_by_key(|v| v.serial)
+            .map_or(now, |v| v.sounding_key)
+    }
+
     fn spawn_release_sample(&mut self, note: u8, velocity: u8, amp: f32, gain: f32) {
-        let effective_note =
-            (i32::from(note) + i32::from(self.octave_shift.clamp(-2, 2)) * 12).clamp(0, 127) as u8;
+        let effective_note = self.release_key(note);
         // D1107, under the two opt-ins that play the firmware key-up record: its level and stroke.
         let firmware = (self.firmware_key_up || self.firmware_slew)
             .then(|| {
@@ -1517,6 +1550,12 @@ impl PianoLayer {
     }
 
     fn process_timbre(&mut self, sum_l: f32, sum_r: f32, inv_fs: f32) -> [f32; 2] {
+        if let Some(mode) = self.timbre_filter_mode() {
+            return self
+                .timbre_filter
+                .process(mode, self.sample_rate, [sum_l, sum_r]);
+        }
+        self.timbre_filter.idle();
         if self.firmware_timbre_mode().is_some() {
             return [sum_l, sum_r];
         }
@@ -2160,6 +2199,23 @@ mod tests {
             piano.render_frame();
         }
         assert!(piano.voices.iter().all(|v| !v.active));
+    }
+
+    #[test]
+    fn a_zone_limit_keeps_the_release_on_the_key_of_the_held_voice() {
+        let mut piano = PianoLayer::new(48_000.0);
+        piano.octave_shift = 2;
+        piano.zone_octave_limit = Some((-1, 1));
+        piano.note_on(60, 100);
+        piano.note_off(60);
+        // a split edit now allows the stored two octaves; a zone of keys 36..95 gives -2..+2
+        for limits in [(-1, 5), (-2, 2)] {
+            piano.zone_octave_limit = Some(limits);
+            assert_eq!(piano.release_key(60), 72, "{limits:?}");
+        }
+        // without the switch the current shift is read, as before
+        piano.zone_octave_limit = None;
+        assert_eq!(piano.release_key(60), 84);
     }
 
     #[test]
