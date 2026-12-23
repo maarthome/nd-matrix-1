@@ -477,7 +477,7 @@ The ticks below mean the model exists and is tested. Which parts match the firmw
 - [x] Horizon Whl (A:16) hardware clip and the MULTI / SUPER verified words as default (D81, [synth-validation](research/synth-validation.md) s12): score 10.2 to 1.6, 16-clip set 3.82 to 3.34, `horizon_whl` added to `synth_validation.json`
 - [x] Factory program sweep regenerated for the D59 defaults (`tools/program_sweep.py`, [program-coverage](research/program-coverage.md), `--frames` passed through, hand-written SAMPLE kernel paragraph and sections 9 and 10 now regenerated or preserved): panic 0, non-finite 0, silent 0 in both modes, no new clipping program at >= 0.1 %, largest level shifts against the previous sweep +13.3 dB (Scream Lead AT) and -9.3 dB (Glow Chords Whl) in `default` (TD-11)
 - [x] PURE sine, triangle, pulse and SYNC pulse shapes: the engine renders the firmware stages by default (`synth/fw_pure.rs`, [synth-pure-waves](research/synth-pure-waves.md), D1304, D1319)
-- [ ] Amp envelope smoothing (2026-12-23: in progress in a parallel session)
+- [ ] Amp envelope smoothing (no smoother on the control side; the audio-side multiply is not observed, [synth-osc-env-analog-and-amp-smoothing](research/synth-osc-env-analog-and-amp-smoothing.md))
 - [ ] Hardware sweeps for the remaining ASSUMED scales ([synth-hardware-sweep-plan](research/synth-hardware-sweep-plan.md), OQ7)
 
 ---
