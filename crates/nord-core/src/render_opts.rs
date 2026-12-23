@@ -1495,6 +1495,7 @@ impl FirmwareOptions {
         }
         o.fx.pump_clock_law |= has("--pump-clock-law");
         o.fx.compressor_response |= has("--fx-compressor-response");
+        o.fx.compressor_limiter |= has("--fx-compressor-limiter");
         o.fx.delay_line |= has("--fx-delay-line");
         o.fx.delay_fb_space |= has("--fx-delay-fb-space");
         o.fx.delay_fb_vibe |= has("--fx-delay-fb-vibe");
@@ -2602,6 +2603,9 @@ impl FirmwareOptions {
         }
         if self.fx.compressor_response {
             parts.push("fx-compressor-response".into());
+        }
+        if self.fx.compressor_limiter {
+            parts.push("fx-compressor-limiter".into());
         }
         for (on, name) in [
             (self.fx.delay_line, "fx-delay-line"),
