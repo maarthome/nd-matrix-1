@@ -83,6 +83,7 @@ impl Stage4Engine {
         let synth = |old: &SynthLayer| {
             let mut s = SynthLayer::new(fs);
             s.keep_run_switches(old);
+            s.keep_fw_lfo_state(old);
             s
         };
         match layer {
@@ -160,6 +161,31 @@ mod tests {
         e.layer_init(LayerInitTarget::OrganAb);
         e.layer_init(LayerInitTarget::SynthA);
         assert!(e.organ_a.measured_tick() && e.synth_a.measured_tick);
+    }
+
+    #[test]
+    fn synth_layer_init_keeps_the_firmware_lfo_switch() {
+        let mut engine = Stage4Engine::new(48_000.0);
+        engine.synth_b.fw_lfo_gen = true;
+        engine.synth_b.lfo_shape = crate::synth::LfoShape::SampleAndHold;
+        engine.synth_b.note_on(48, 100);
+        engine.synth_b.render_frame();
+        let generator = engine.synth_b.fw_lfo_dump();
+        let fresh = SynthLayer::new(48_000.0).with_fw_lfo_seed(1);
+        assert_ne!(generator, fresh.fw_lfo_dump());
+        engine.layer_init(LayerInitTarget::SynthB);
+        assert!(engine.synth_b.fw_lfo_gen);
+        assert_eq!(engine.synth_b.fw_lfo_dump(), generator);
+        assert!(!engine.synth_a.fw_lfo_gen);
+    }
+
+    #[test]
+    fn synth_layer_init_keeps_the_firmware_osc_ctrl_switch() {
+        let mut engine = Stage4Engine::new(48_000.0);
+        engine.synth_b.fw_osc_ctrl = true;
+        engine.layer_init(LayerInitTarget::SynthB);
+        assert!(engine.synth_b.fw_osc_ctrl);
+        assert!(!engine.synth_a.fw_osc_ctrl);
     }
 
     #[test]

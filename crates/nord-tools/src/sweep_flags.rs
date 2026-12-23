@@ -61,11 +61,20 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-lfo-unipolar") {
         o.synth_lfo_unipolar = true;
     }
+    if has("--synth-fw-lfo-gen") {
+        o.synth_fw_lfo_gen = true;
+    }
     if has("--synth-filter-drive") {
         o.synth_filter_drive = true;
     }
     if has("--synth-glide-law") {
         o.synth_glide_law = true;
+    }
+    if has("--synth-fw-osc-ctrl") {
+        o.synth_fw_osc_ctrl = true;
+    }
+    if has("--synth-mono-return-law") {
+        o.synth_mono_return_law = true;
     }
     if has("--synth-stage-unison") {
         o.synth_stage_unison = true;
@@ -426,12 +435,39 @@ mod tests {
     }
 
     #[test]
+    fn the_mono_return_law_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_mono_return_law);
+        apply_legacy_flags(&mut o, &["--synth-mono-return-law".to_string()]);
+        assert!(o.synth_mono_return_law);
+    }
+
+    #[test]
+    fn the_firmware_osc_ctrl_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_fw_osc_ctrl);
+        apply_legacy_flags(&mut o, &["--synth-fw-osc-ctrl".to_string()]);
+        assert!(o.synth_fw_osc_ctrl);
+    }
+
+    #[test]
     fn the_stage_unison_flag_is_opt_in() {
         let mut o = FirmwareOptions::default();
         apply_legacy_flags(&mut o, &[]);
         assert!(!o.synth_stage_unison);
         apply_legacy_flags(&mut o, &["--synth-stage-unison".to_string()]);
         assert!(o.synth_stage_unison);
+    }
+
+    #[test]
+    fn the_firmware_lfo_generator_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_fw_lfo_gen);
+        apply_legacy_flags(&mut o, &["--synth-fw-lfo-gen".to_string()]);
+        assert!(o.synth_fw_lfo_gen);
     }
 
     #[test]

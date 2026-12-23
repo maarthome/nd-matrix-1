@@ -150,7 +150,7 @@ Allocating engine operations run on the audio thread today: TD-12 in [TECH_DEBT]
 
 ## 9. Organ, Piano and Master rewire (`crates/nord-gui`, `ns4-h7he`)
 
-Since poly percussion, Drawbar Live, Aux KB, pedals and system settings landed in the engine, every Organ and Master control and every Piano control except `piano.select_dial` is `Bound` and no longer dimmed (`panel/organ_master_tests.rs` and `panel/organ_rewire_tests.rs` pin the dimmed set to the `Unsupported` set). Engine edits are `OrganEdit` / `PianoEdit` variants (`audio/edits/{organ,piano}.rs`), each applied without allocation.
+Since poly percussion, Drawbar Live, Aux KB, pedals and system settings landed in the engine, no Organ, Piano or Master control is `Unsupported`; the ones with no host parameter are `UiOnly` (section 10; pinned by `the_unsupported_set_is_pinned` in `nord-panel/src/inventory/tests.rs`). Engine edits are `OrganEdit` / `PianoEdit` variants (`audio/edits/{organ,piano}.rs`), each applied without allocation.
 
 | Control | Binding | Engine effect | Status |
 |---|---|---|---|
@@ -165,7 +165,8 @@ Since poly percussion, Drawbar Live, Aux KB, pedals and system settings landed i
 | `rotary.stop_angle` | `organy_stop_angle_{n}` | Shift + STOP MODE opens the ANGLE popup (`panel/rotor_angle.rs`: `Free`, `1: Front Center` .. `6: Back Center`); a pick sends `OrganEdit::RotaryStopAngle(0..=6)` -> `rotary_stop_angle` on both layers (manual p.53, course video ORG 10:08-10:22) | list text `VERIFIED` for 5 of 7 entries, rest phases `ASSUMED` |
 | `rotary.angle` | `organy_mic_angle_{n}` | Last row of the ANGLE popup: `OrganEdit::RotaryAngle`, wide 120 deg (engine default), narrow 60 deg. The manual does not describe a mic separation control, so this entry is `Assumed` | both degrees `ASSUMED` |
 
-Still dimmed in these bays: `piano.select_dial` (`ns4-h7he`; the dial still cycles the loaded library models, the inventory keeps it `Unsupported` until the model list is a host parameter). 
+`piano.select_dial` is `UiOnly` (`nord-panel/src/inventory/piano.rs`): it walks the models of the TYPE in the loaded piano library, which is GUI state with no host parameter. The classic bays that drew and dimmed these controls were removed. `panel/piano_models.rs` (`model_step`) keeps the dial logic, but no Modern UI widget calls it; piano models are picked in the browser.
+
 ## 9b. Synth strip and Extern rewire (`ns4-4w9l`)
 
 The Synth strip now matches Organ and Piano: `synth.on`, `synth.kb_zone_down/up`, `synth.zone_leds`, `synth.aux_led.a/b/c` and `synth.extern` are `Bound`, so 8 entries leave `Unsupported` (`Bound` 142 to 150, `Unsupported` 75 to 67). The inventory totals per section do not change.
