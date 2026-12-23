@@ -807,9 +807,9 @@ pub struct PianoLayer {
     pub dyn_comp: u8,
     /// Keyboard octave transposition (`-2..=+2`).
     pub octave_shift: i8,
-    /// Lowest and highest shift the layer's key zone allows (no limit beyond -2..=+2 unless the
-    /// engine's `piano_octave_limit` is on, `engine/zone_octave.rs`). The engine owns it.
-    pub zone_octave_limit: (i8, i8),
+    /// Lowest and highest shift the layer's key zone allows, `None` while the engine's
+    /// `piano_octave_limit` is off (`engine/zone_octave.rs`). The engine owns it.
+    pub zone_octave_limit: Option<(i8, i8)>,
     pub damper_pedal_down: bool,
     /// Half-pedal state: dampers half-raised (pedal depth in `0.2..0.5`), so keys released now fall
     /// back on the slower soft-release decay. Set by the engine pedal router.
@@ -983,7 +983,7 @@ impl PianoLayer {
             unison: 0,
             dyn_comp: 0,
             octave_shift: 0,
-            zone_octave_limit: crate::organ::NO_ZONE_OCTAVE_LIMIT,
+            zone_octave_limit: None,
             damper_pedal_down: false,
             damper_half: false,
             sostenuto_pedal_down: false,
@@ -1090,8 +1090,9 @@ impl PianoLayer {
 
     /// The octave shift the layer plays: the stored one within -2..=+2 and the zone limit.
     pub(crate) fn octave_steps(&self) -> i8 {
-        let (lo, hi) = self.zone_octave_limit;
-        self.octave_shift.clamp(-2, 2).clamp(lo, hi)
+        let stored = self.octave_shift.clamp(-2, 2);
+        self.zone_octave_limit
+            .map_or(stored, |(lo, hi)| stored.clamp(lo, hi))
     }
 
     pub fn note_on_with_gain(&mut self, note: u8, velocity: u8, gain: f32) {
@@ -1226,7 +1227,7 @@ impl PianoLayer {
     /// the voice being released, so a split edit under a held note cannot move only its release.
     fn release_key(&self, note: u8) -> u8 {
         let now = (i32::from(note) + i32::from(self.octave_steps()) * 12).clamp(0, 127) as u8;
-        if self.zone_octave_limit == crate::organ::NO_ZONE_OCTAVE_LIMIT {
+        if self.zone_octave_limit.is_none() {
             return now;
         }
         self.voices
@@ -2204,14 +2205,16 @@ mod tests {
     fn a_zone_limit_keeps_the_release_on_the_key_of_the_held_voice() {
         let mut piano = PianoLayer::new(48_000.0);
         piano.octave_shift = 2;
-        piano.zone_octave_limit = (-1, 1);
+        piano.zone_octave_limit = Some((-1, 1));
         piano.note_on(60, 100);
         piano.note_off(60);
-        // a split edit now allows the stored two octaves
-        piano.zone_octave_limit = (-1, 5);
-        assert_eq!(piano.release_key(60), 72);
-        // without a limit the current shift is read, as before
-        piano.zone_octave_limit = crate::organ::NO_ZONE_OCTAVE_LIMIT;
+        // a split edit now allows the stored two octaves; a zone of keys 36..95 gives -2..+2
+        for limits in [(-1, 5), (-2, 2)] {
+            piano.zone_octave_limit = Some(limits);
+            assert_eq!(piano.release_key(60), 72, "{limits:?}");
+        }
+        // without the switch the current shift is read, as before
+        piano.zone_octave_limit = None;
         assert_eq!(piano.release_key(60), 84);
     }
 
