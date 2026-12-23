@@ -38,7 +38,7 @@ const LADDER_CURVE: Curve = [
 
 /// EMPIRICAL: least squares against the 1025 words of the table of the other filter types at
 /// `DM(0xB02E8)` (not copied), slope at zero held at the table's 1.568, max error 0.0053 of full
-/// scale. The table is strongly asymmetric: the positive side stops near 0.31, the negative side
+/// scale (measured once over all words; the test below checks 8 of them). The table is strongly asymmetric: the positive side stops near 0.31, the negative side
 /// reaches -1. That asymmetry is where the even harmonics of a driven voice come from.
 const CURVE: Curve = [
     [
@@ -97,6 +97,56 @@ mod tests {
             assert!((saturate(&CURVE, x) - want).abs() < 0.0053, "{x}");
         }
         assert!((saturate(&CURVE, 1e-4) / 1e-4 - 1.568).abs() < 0.01);
+    }
+
+    #[test]
+    fn every_other_type_takes_its_own_words_at_drive_one_to_three() {
+        let types = [
+            FilterModel::Lp12,
+            FilterModel::Lp24,
+            FilterModel::HighPass,
+            FilterModel::BandPass,
+        ];
+        for model in types {
+            for (drive, gain, level) in [(1.0, 0.85, 1.0), (2.0, 1.8, 0.6), (3.0, 3.0, 0.4)] {
+                for x in [-0.4, 0.05, 0.3] {
+                    let want = level * saturate(&CURVE, gain * x);
+                    assert_eq!(fw_voice_drive(x, drive / 3.0, model), want, "{model:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_rendered_layer_takes_the_stage_of_its_filter_type() {
+        use crate::synth::{SynthChain, SynthLayer};
+        // Drive 0 is a bypass outside the ladder, so the switch leaves such a layer as it was.
+        let gap = |model| {
+            let render = |on: bool| {
+                let mut s = SynthLayer::new(48_000.0);
+                s.chain = SynthChain::FirmwareStrip;
+                s.filter_model = model;
+                s.filter_drive = 0.0;
+                s.fw_filter_drive = on;
+                // the switch moves the oscillator constant before the filter; hold that equal
+                s.fw_osc_pre_filter = true;
+                s.note_on(48, 127);
+                (0..4_800).map(|_| s.render_frame()[0]).collect::<Vec<_>>()
+            };
+            let (off, on) = (render(false), render(true));
+            let peak = off.iter().fold(0.0_f32, |m, v| m.max(v.abs()));
+            let diff = off
+                .iter()
+                .zip(&on)
+                .fold(0.0_f32, |m, (a, b)| m.max((a - b).abs()));
+            diff / peak
+        };
+        assert!(gap(FilterModel::Lp24) < 1e-3, "{}", gap(FilterModel::Lp24));
+        assert!(
+            gap(FilterModel::Ladder24) > 0.05,
+            "{}",
+            gap(FilterModel::Ladder24)
+        );
     }
 
     #[test]

@@ -31,7 +31,7 @@ The table above is Ladder24. LP12, LP24, HighPass and BandPass share the other s
 | 2 | 1.8 | 0.6 | 1 | `0xB02E8` | 1.69 |
 | 3 | 3.0 | 0.4 | 1 | `0xB02E8` | 1.88 |
 
-The table at `DM(0xB02E8)` (index `floor(512 x)`, 1025 words, slope 1.568 at zero) is strongly asymmetric: the positive side stops near 0.31, the negative side reaches -1. Its fit is `a tanh(b1 u + .. + b5 u^5)` per side, max error 0.0053 of full scale.
+The table at `DM(0xB02E8)` (index `floor(512 x)`, 1025 words, slope 1.568 at zero) is strongly asymmetric: the positive side stops near 0.31, the negative side reaches -1. Its fit is `a tanh(b1 u + .. + b5 u^5)` per side, max error 0.0053 of full scale (measured once over the 1025 probed words; the unit test checks 8 of them).
 
 The Ladder24 curve fit is `a tanh(b1 u + b2 u^2 + b3 u^3)` per side, max error 0.0025 of full scale (`synth/fw_voice_drive.rs`). The table is not copied (D128).
 
@@ -55,7 +55,7 @@ Six single-layer factory programs, each re-saved with Drive 0, 1, 2, 3 (nothing 
 - **Order (VERIFIED, run):** in the LLE the Drive 3 to Drive 0 ratio returns to the small-signal value (`1.75 / 1.13`, +3.8 dB) as the note decays, so the envelope acts before the stage. On `Scream Lead AT`, saturated at full level, re-saving with amp velocity setting 3 and playing velocity 30 moves the ratio from -9.2 to -6.6 dB (Drive 3 level unchanged): velocity acts before it. Layer level `0.2` leaves the ratio at -9.2 dB: the layer level acts after it.
 - **Level word (VERIFIED, run):** those -4.3 / -7.2 / -9.2 dB are `20 log10` of the level words over `0.46`, to 0.1 dB.
 - Where the steps differ, the level reaching the stage differs: `Scream Lead AT` is a SUPER wave whose default stand-in is far from the chip (mean band gap 36 dB with or without the switch), `Dramatic Opening` renders 34 dB low natively, and the SHAPE programs are louder or quieter at the stage than in the chip. None of this is the drive stage's own law.
-- With the switch, `Burning Lead` at Drive 0 moves away from the LLE spectrum (mean band gap 8.5 to 14.3 dB) and at Drive 3 toward it (26.5 to 5.4 dB).
+- The table and the bullets above were measured with the first port, which used the Ladder24 words on every type. With it, `Burning Lead` at Drive 0 moves away from the LLE spectrum (mean band gap 8.5 to 14.3 dB) and at Drive 3 toward it (26.5 to 5.4 dB).
 
 ## Filter types, one program (2026-12-23)
 
@@ -69,15 +69,15 @@ The pluck program of [synth-pluck-hardware-vs-lle-drive-envelope](synth-pluck-ha
 | BandPass | +2.4 / +4.2 / +5.6 | +2.5 / +4.5 / +5.3 | -35 / -7 / 0 / +2 | -43 / -23 / -18 / -14 |
 | Ladder24 | -0.1 / +0.7 / +1.0 | +0.1 / +1.5 / +3.5 | -47 / -47 / -47 / -47 | -50 / -49 / -49 / -48 |
 
-LP12 and LP24 follow the LLE within 1.8 dB in level and 4 dB in the 2nd harmonic. HighPass and BandPass levels follow within 0.4 dB, but the LLE has 10 to 20 dB more 2nd harmonic relative to the fundamental: the native filter output or the scale into the table differs there. At high Drive the native level rises more than the LLE (LP, Ladder24).
+LP12 and LP24 follow the LLE within 1.8 dB in level and 4 dB in the 2nd harmonic. HighPass and BandPass levels follow within 0.4 dB, but at Drive 1 to 3 the LLE has 16 to 23 dB more 2nd harmonic relative to the fundamental: the native filter output or the scale into the table differs there. At high Drive the native level rises more than the LLE (LP, Ladder24).
 
 ## Factory use
 
-Programs with a sounding synth layer: 278, with 554 layers. Drive 1 to 3: **77 programs, 106 layers** (Drive 1: 75, 2: 19, 3: 12 layers). Every strip-chain layer changes with the switch, because the stage runs at Drive 0 too. Every fourth factory program, pianos muted: all 72 with a synth layer change, -0.3 to +4.4 dB RMS (median +1.0), no NaN, Inf or new clipping. Default `render_hash` unchanged.
+Programs with a sounding synth layer: 278, with 554 layers. Drive 1 to 3: **77 programs, 106 layers** (Drive 1: 75, 2: 19, 3: 12 layers). Measured with the first port (Ladder24 words on every type), not re-run: every strip-chain layer changed, and in every fourth factory program, pianos muted, all 72 with a synth layer changed, -0.3 to +4.4 dB RMS (median +1.0), no NaN, Inf or new clipping. Default `render_hash` unchanged.
 
 ## Implications
 
-A default flip changes most strip-chain programs, because the chip runs the stage at Drive 0 too.
+A default flip changes every strip-chain Ladder24 layer, because the chip runs that stage at Drive 0 too. On the other filter types only Drive 1 to 3 change the level or spectrum (Drive 0 is a bypass).
 
 ## Follow-ups
 
