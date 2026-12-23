@@ -108,3 +108,22 @@ fn without_the_step_law_kb_sync_still_starts_at_the_second_step() {
     press(&mut s);
     assert_eq!(grid(&advances(&mut s, 0, 8 * STEP)), [1, 2, 5, 6, 7]);
 }
+
+#[test]
+fn a_gate_turned_on_after_the_key_press_starts_at_the_first_step() {
+    let mut s = layer(RESTS, [false; 8], true);
+    s.arp_mode = ArpMode::Off;
+    press(&mut s);
+    s.arp_mode = ArpMode::Gate;
+    // Gate length in the middle of each step of one cycle.
+    let mut lengths = [0; 8];
+    for length in &mut lengths {
+        for frame in 0..STEP {
+            s.render_frame();
+            if frame == STEP / 2 {
+                *length = s.perf.cur_len;
+            }
+        }
+    }
+    assert_eq!(lengths, RESTS);
+}
