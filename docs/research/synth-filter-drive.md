@@ -55,6 +55,7 @@ A default flip changes most strip-chain programs, because the chip runs the stag
 
 ## Follow-ups
 
+- The port does not make the 2nd harmonic the LLE and a recording show on a filtered square ([synth-pluck-hardware-vs-lle-drive-envelope](synth-pluck-hardware-vs-lle-drive-envelope.md), 2026-12-23).
 - ASSUMED: the filter output is in the table's units, and the engine's voice gain and filter type factor act after the stage.
 - Not done: comparison with hardware, the chip's oversampling filters.
 - The second table next to it (`DM(0xC02DE)`) is the Ladder24 shaper.
