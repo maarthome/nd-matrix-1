@@ -25,9 +25,10 @@ const RATIO_LO: f32 = 0.25;
 const RATIO_HI: f32 = 1.5;
 /// VERIFIED: lower clamp of both level estimates, an immediate of the routine.
 const FLOOR: f32 = 0.01;
-/// VERIFIED (disassembly of `0x1208AF`): the peak meters update once per block of this many
-/// stereo frames, at the sample rate of the unit: piano `0x1206B0` runs one block a call, synth
-/// `0x1208AF` two. ASSUMED: organ `0x1208D9` likewise.
+/// VERIFIED: the peak meters update once per block of this many stereo frames, at the sample rate
+/// of the unit: piano `0x1206B0` and organ `0x1208D9` run one block a call, synth `0x1208AF` two
+/// (`tools/fx_delay_level.py` against the oracle, ratio and meters within 1.5e-4 relative,
+/// `docs/research/fx-delay-line.md` s5).
 const FRAMES_PER_BLOCK: f64 = 2.0;
 /// VERIFIED: the ratio smoother runs once a call and every unit makes one call a DSP pass,
 /// 21,701 a second (`docs/research/fx-unit-rates.md`).

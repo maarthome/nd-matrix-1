@@ -22,6 +22,7 @@ impl SynthLayer {
         self.wave_bank = old.wave_bank;
         self.fw_fm_voice = old.fw_fm_voice;
         self.osc_ctrl_fixed = old.osc_ctrl_fixed;
+        self.fw_osc_ctrl = old.fw_osc_ctrl;
         self.octave_fw_limit = old.octave_fw_limit;
         self.fw_osc_pre_filter = old.fw_osc_pre_filter;
         // unison
@@ -45,8 +46,10 @@ impl SynthLayer {
         self.settled_rates = old.settled_rates;
         self.fw_lfo_law = old.fw_lfo_law;
         self.fw_lfo_unipolar = old.fw_lfo_unipolar;
+        self.fw_lfo_gen = old.fw_lfo_gen;
         self.knob_laws = old.knob_laws;
         self.knob_words = old.knob_words;
+        self.fw_cutoff = old.fw_cutoff;
         self.glide_law = old.glide_law;
         self.arp_firmware_walk = old.arp_firmware_walk;
         self.arp_firmware_gate = old.arp_firmware_gate;

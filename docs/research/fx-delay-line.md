@@ -42,10 +42,24 @@ Chain run, 48 kHz, filter Low-pass, `kDlyFbkAmt` 0.8, a 50 ms 1.5 kHz burst; ene
 
 ## 4. Still not the whole routine
 
-- **ASSUMED:** the two frame call of `0x1206B0` for every unit (synth units run `0x1208AF`, two blocks per call); the engine sample scale is the bus scale.
+- **ASSUMED:** the engine sample scale is the bus scale. The block counts of the synth and organ routines are measured (s5).
 - The words are the same on every unit. The meters decay once per block of 2 frames and the ratio is smoothed once per call ([fx-unit-rates](fx-unit-rates.md)): the meters fall to 1/e in 0.12 s on a synth unit and 0.23 s on a piano or organ unit, the ratio in 0.23 s on all. Corrected 2026-12-22: earlier versions assumed half these sample rates.
 - **Feedback effects** (`kDlyFbFxType`): the second stage record after the delay processes the whole delay output, dry signal included. All five are ported as opt-ins ([fx-delay-chorus](fx-delay-chorus.md), [fx-delay-ens](fx-delay-ens.md), [fx-delay-vibe](fx-delay-vibe.md), [fx-delay-flam](fx-delay-flam.md), [fx-delay-space](fx-delay-space.md)); no hardware recording confirms it.
-- The organ unit's variant `0x1208D9` reads other time words; ASSUMED: its level stage is the one above.
+- The organ unit's variant `0x1208D9` reads other time words; its level stage is the one above (s5).
+
+## 5. The level stage of `0x1208AF` and `0x1208D9` on the oracle
+
+Added 2026-12-23. `python tools/fx_delay_level.py synth|organ <core 1 image>` calls the synth routine (FX image) or the organ routine (piano image) 3,000 times on synthetic words and noise from under the 0.01 floor to 8, with a silent read side, and compares the state with a model of the stage. Each unit runs twice: with the image's smoothing word `c[0xE]` and with 0.9, which drives the ratio into both clamps.
+
+| Unit | Routine | Blocks of 2 frames a call | Meters and ratio | Line words | As one block a call |
+|---|---|---:|---:|---:|---:|
+| Synth | `0x1208AF` | 2 | 1.4e-4 relative | within 1 `fpack` step | 1.9 relative, rejected |
+| Organ | `0x1208D9` | 1 | 1.0e-4 relative | within 1 `fpack` step | (is the model) |
+
+- VERIFIED: the ratio is smoothed once a call and serves both blocks of a synth call; the peak meters update once a block.
+- The remaining error is in the meters after long pure decay and grows with the number of blocks.
+- This is what `fx/fw_delay_line.rs` already does: meter decay per block at the unit's sample rate, ratio smoothing per call. No behaviour change.
+- Not covered: the waveshaper, the interpolated read side and the organ routine's time words (`c[20]` to `c[27]`, `c[33]`), which the run leaves inert.
 
 ## Implications
 

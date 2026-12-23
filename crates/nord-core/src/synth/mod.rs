@@ -16,6 +16,7 @@ pub use crate::synth_types::{
 };
 pub use crate::synth_wavetable::NUM_WAVETABLES;
 use crate::synth_wavetable::{sample_wavetable, wavetable_bank};
+pub use fw_lfo::{clock_bin, clock_hz, SH_SEEDS};
 pub use sample_dyn::SampleDynamics;
 
 mod arp;
@@ -43,8 +44,10 @@ mod fw_knob_words;
 mod fw_ladder;
 pub mod fw_ladder_law;
 mod fw_ladder_tables;
+mod fw_lfo;
 mod fw_lfo_output;
 mod fw_misc;
+mod fw_osc_ctrl;
 pub mod fw_res_smoother;
 mod fw_shape;
 mod fw_shape34;
@@ -94,6 +97,8 @@ mod strip_map;
 mod strip_path;
 #[cfg(test)]
 mod tests_fixed_osc_ctrl;
+#[cfg(test)]
+mod tests_fw_osc_ctrl;
 #[cfg(test)]
 mod tests_osc_ctrl_env_velocity;
 pub use arp_order::{extra_notes, zigzag_index, MAX_RANGE_EXTRA_THIRDS};
@@ -181,6 +186,8 @@ mod tests_fw_fm_golden;
 mod tests_boxxx_default;
 #[cfg(test)]
 mod tests_fw_adr_law;
+#[cfg(test)]
+mod tests_fw_cutoff;
 #[cfg(test)]
 mod tests_fw_ladder_golden;
 #[cfg(test)]
@@ -410,6 +417,12 @@ pub struct SynthLayer {
     /// Opt-in `--synth-lfo-unipolar`: under the firmware LFO law the cutoff LFO only opens the
     /// filter, as the DSP's LFO word does (`fw_lfo_output.rs`).
     pub fw_lfo_unipolar: bool,
+    /// Opt-in `--synth-fw-lfo-gen`: the firmware's LFO wave phases, S&H generator, one-pole
+    /// smoother and the program's Master Clock sync (`fw_lfo.rs`, spec s5.1).
+    pub fw_lfo_gen: bool,
+    /// Master Clock division `0..=16` of the loaded program's LFO, `None` when it runs free. Read
+    /// only with `fw_lfo_gen`.
+    pub lfo_clock_bin: Option<u8>,
     /// Opt-in: the firmware's Filter Drive stage after the filter (strip chain only,
     /// `fw_voice_drive.rs`).
     pub fw_filter_drive: bool,
@@ -468,6 +481,9 @@ pub struct SynthLayer {
     /// `--synth-knob-words` (opt-in, D490): the static cutoff goes through the firmware word
     /// (`fw_knob_words.rs`) instead of the display-Hz strip inverse. Needs the strip chain.
     pub knob_words: bool,
+    /// `--synth-fw-cutoff` (opt-in): the whole firmware cutoff path of the strip chain: knob word
+    /// corner, envelope and LFO in semitones, and **no** fitted row, type or SUPER LP24 factor.
+    pub fw_cutoff: bool,
     /// Stored cutoff knob of the loaded program (`None`: built in code).
     pub cutoff_knob: Option<u8>,
     /// Raw envelope knobs of the loaded program (set by the decoded-layer import).
@@ -489,6 +505,10 @@ pub struct SynthLayer {
     pub pure_pulse_width: Option<f32>,
     /// WAVE and PURE pulse sounds ignore Osc Ctrl, as the DSP stages do (OQ67, opt-in).
     pub osc_ctrl_fixed: bool,
+    /// Strip chain only, opt-in (`--synth-fw-osc-ctrl`): Osc Ctrl follows the knob, the LFO and the
+    /// oscillator envelope as the ORG core 2 pass builds it (`fw_osc_ctrl.rs`). Implies
+    /// `osc_ctrl_fixed`.
+    pub fw_osc_ctrl: bool,
     /// Under Osc Ctrl the oscillator envelope velocity scales by the firmware's `G / 128` instead
     /// of the linear velocity (opt-in; no effect with `osc_env_velocity` off or Env To Pitch).
     pub osc_ctrl_env_fw_velocity: bool,
@@ -600,6 +620,7 @@ pub struct SynthLayer {
     pub lfo_amount: f32,
     lfo_phase: f32,
     lfo_sh_val: f32,
+    fw_lfo_state: fw_lfo::FwLfoState,
 
     // Arpeggiator & Gate
     pub arp_mode: ArpMode,
@@ -671,6 +692,8 @@ impl SynthLayer {
             fw_env_law: false,
             fw_lfo_law: false,
             fw_lfo_unipolar: false,
+            fw_lfo_gen: false,
+            lfo_clock_bin: None,
             fw_filter_drive: false,
             fw_ladder_law: false,
             fw_ladder_rate: false,
@@ -724,6 +747,8 @@ impl SynthLayer {
             fw_env_law: false,
             fw_lfo_law: true,
             fw_lfo_unipolar: false,
+            fw_lfo_gen: false,
+            lfo_clock_bin: None,
             fw_filter_drive: false,
             fw_ladder_law: true,
             fw_ladder_rate: false,
@@ -737,6 +762,7 @@ impl SynthLayer {
             fw_fm_program: None,
             knob_laws: true,
             knob_words: false,
+            fw_cutoff: false,
             cutoff_knob: None,
             strip_knobs: None,
             sample_kernel_by_key: true,
@@ -747,6 +773,7 @@ impl SynthLayer {
             pulse_width: 0.5,
             pure_pulse_width: None,
             osc_ctrl_fixed: false,
+            fw_osc_ctrl: false,
             osc_ctrl_env_fw_velocity: false,
             fm_amount: 0.35,
             fm_ratio: 2.0,
@@ -813,6 +840,7 @@ impl SynthLayer {
             lfo_amount: 0.0,
             lfo_phase: 0.0,
             lfo_sh_val: 0.0,
+            fw_lfo_state: fw_lfo::FwLfoState::default(),
 
             arp_mode: ArpMode::Off,
             arp_octave_range: 1,

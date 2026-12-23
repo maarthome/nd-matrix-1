@@ -108,6 +108,12 @@ S5_STAGES = (
     STAGE_SHAPE_SINE3,
     STAGE_SHAPE_SINE4,
     STAGE_SHAPE_SINE5,
+    STAGE_SHAPE_SAW,
+    STAGE_SHAPE_SQUARE,
+    STAGE_SUPER,
+    STAGE_SUPER1,
+    STAGE_MULTI,
+    STAGE_MISC1,
 )
 # VERIFIED (watch of the store site `pc 0x1262E8`, listing `0x24C500..0x24C5D6`, poke probe over
 # -36..72 semitones): the pass writes the pitch word `DM(-29, I2) = DM(0xC1F79 + lane)` as the

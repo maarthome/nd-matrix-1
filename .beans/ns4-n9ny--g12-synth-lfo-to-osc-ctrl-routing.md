@@ -1,11 +1,11 @@
 ---
 # ns4-n9ny
 title: 'Synth audit G12: LFO to Osc Ctrl does not reach stage, SHAPE, SUPER or SAMPLES oscillators'
-status: todo
+status: in-progress
 type: task
 priority: low
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-11-28T20:30:00Z
+updated_at: 2026-12-23T12:00:00Z
 parent: ns4-lle1
 ---
 
@@ -20,14 +20,16 @@ Why this audibility: LFO to Osc Ctrl is a common sweep on SHAPE and SUPER leads 
 Make the fast synth engine sound like the firmware on the factory programs that use this parameter, with the LLE (ARM0 + SHARC) as the reference once SY1SY2 and SMP are driven offline (epic `ns4-lle1`).
 
 ## Acceptance Criteria
-- [ ] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: Which strip word the LFO adds to for Osc Ctrl and whether it enters the stage shape word.
-- [ ] LLE trace taken (or recorded as not needed): ORG stage trace with LFO to Osc Ctrl at depth 5.
-- [ ] Hardware recording compared (or recorded as not available): LFO on SHAPE SINE 0, 1 Hz, depth 5.
-- [ ] Engine change with a unit test that fails without it and provenance tags (VERIFIED / EMPIRICAL / ASSUMED) on every new constant: Modulate the stage control with the LFO per the traced sum.
-- [ ] `docs/specs/synth-engine.md` and the audit table updated in the same commit; `python tools/check_tests.py` and the checks of `AGENTS.md` pass
+- [x] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: Which strip word the LFO adds to for Osc Ctrl and whether it enters the stage shape word.
+- [x] LLE trace taken (or recorded as not needed): ORG stage trace with LFO to Osc Ctrl at depth 5.
+- [x] Hardware recording compared (or recorded as not available): LFO on SHAPE SINE 0, 1 Hz, depth 5.
+- [x] Engine change with a unit test that fails without it and provenance tags (VERIFIED / EMPIRICAL / ASSUMED) on every new constant: Modulate the stage control with the LFO per the traced sum.
+- [x] `docs/specs/synth-engine.md` and the audit table updated in the same commit; `python tools/check_tests.py` and the checks of `AGENTS.md` pass
 
 ## Out of Scope
 Any other gap of the audit; flipping a default without owner approval and a hardware or oracle comparison; committing firmware bytes, bank data or recordings (D20, D128).
 
 ## Summary of Changes
 None yet: audit entry only. Related: `docs/research/dsoundman-synth-lfo.md`.
+
+2026-12-23: LFO to Osc Ctrl follows the firmware words behind `--synth-fw-osc-ctrl` ([synth-osc-ctrl-law](../docs/research/synth-osc-ctrl-law.md)). Samples never read the word, so that part is no gap. Hardware recording: not available. Open: Shape saw stage, default flip (owner).
