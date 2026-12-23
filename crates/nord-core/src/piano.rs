@@ -56,6 +56,7 @@ mod layer_chain;
 mod loop_tests;
 mod pedal_restrike;
 mod pedal_voices;
+mod run_switches;
 mod sample_loop;
 mod sfz;
 #[cfg(test)]

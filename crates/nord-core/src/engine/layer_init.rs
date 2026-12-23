@@ -66,13 +66,14 @@ impl Stage4Engine {
             LayerInitTarget::SynthB => self.init_layer(LayerId::SynthB, &fx),
             LayerInitTarget::SynthC => self.init_layer(LayerId::SynthC, &fx),
         }
+        // the Global menu values the fresh layers hold (fine tune, piano levels, organ menu)
+        self.set_global_settings(self.settings);
     }
 
     fn init_layer(&mut self, layer: LayerId, fx: &FxParams) {
         let fs = self.sample_rate;
-        // The organ run options (`organ/run_switches.rs`), the ARM tick choice (`--legacy-1khz-tick`,
-        // D131) and the arp switch (`--legacy-arp`, D166) are not program state: a fresh layer keeps
-        // the ones the engine was set to.
+        // Run options are not program state: a fresh layer keeps the ones the engine was set to
+        // (`run_switches.rs` of `organ`, `piano` and `synth`).
         let organ = |old: &mut OrganLayer| {
             let mut o = OrganLayer::new(fs);
             o.keep_run_switches(old);
@@ -81,9 +82,7 @@ impl Stage4Engine {
         };
         let synth = |old: &SynthLayer| {
             let mut s = SynthLayer::new(fs);
-            s.measured_tick = old.measured_tick;
-            s.arp_firmware_walk = old.arp_firmware_walk;
-            s.arp_firmware_gate = old.arp_firmware_gate;
+            s.keep_run_switches(old);
             s
         };
         match layer {
@@ -104,9 +103,10 @@ impl Stage4Engine {
     }
 
     fn reset_piano(piano: &mut PianoLayer, fs: f32) {
-        let sound = piano.sound.clone();
-        *piano = PianoLayer::new(fs);
-        piano.set_sound(sound);
+        let mut fresh = PianoLayer::new(fs);
+        fresh.keep_run_switches(piano);
+        fresh.set_sound(piano.sound.clone());
+        *piano = fresh;
     }
 }
 
