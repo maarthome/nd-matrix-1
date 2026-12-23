@@ -80,3 +80,45 @@ def test_main_instance_prints_csv(tmp_path, capsys):
     assert rm.main(["instance", str(img), "--core", "2"]) == 0
     out = capsys.readouterr().out.splitlines()
     assert out[0] == "core,row,ctx,word" and out[1] == "2,0,0,0x000c1a94"
+
+
+def test_the_oracle_runs_the_wrapper_with_the_bounds_rule_of_the_pins(monkeypatch):
+    seen = {}
+
+    def fake(image, binary, rt, cases, dumps):
+        seen["args"] = rm.fo.oracle_args(image, rt, cases, dumps)
+        return ""
+
+    monkeypatch.setattr(rm.fo, "run_oracle", fake)
+    rm.run_oracle("img.bin", "sharc-fx", [[0] * 8], {})
+    assert "--cb-unsigned32" in seen["args"]
+
+
+def test_line_words_replace_only_the_tap_block(tmp_path):
+    image = tmp_path / "sram.bin"
+    image.write_bytes(bytes(4 * (rm.ROW + rm.ROW_WORDS)))
+    plain = rm.layout(str(image), 8)
+    lines = rm.layout(str(image), 8, lines=True)
+    changed = {a for a in plain if plain[a] != lines[a]}
+    assert len(changed) == 18 and all(a in rm.TAP_BLOCK for a in changed)
+    assert set(lines) == set(plain)
+
+
+def test_every_line_word_is_a_step_inside_the_delay_line():
+    for t in rm.TYPES:
+        words = rm.line_words(t)
+        assert len(words) == 41, t
+        assert all(min(w, 2**32 - w) < 0x5000 for w in words.values()), t
+
+
+def test_the_oracle_can_run_the_rules_of_the_chip(monkeypatch):
+    seen = {}
+
+    def fake(image, binary, rt, cases, dumps):
+        seen["args"] = rm.fo.oracle_args(image, rt, cases, dumps)
+        return ""
+
+    monkeypatch.setattr(rm.fo, "run_oracle", fake)
+    rm.run_oracle("img.bin", "sharc-fx", [[0] * 8], {}, rm.SHARC_PLUS_FLAGS)
+    assert "--sharc-plus" in seen["args"]
+    assert "--cb-unsigned32" not in seen["args"]
