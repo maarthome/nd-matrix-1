@@ -31,6 +31,6 @@ Any other gap of the audit; flipping a default without owner approval and a hard
 
 ## Summary of Changes
 
-SAMPLES: the firmware plays neighbour zones of the sample, spread by the sample's own width, with a fixed detune ([synth-sample-unison](../../docs/research/synth-sample-unison.md), `tools/sample_unison_check.py`, 135 of 135 notes). Ported under `--sample-pitch fw` (`synth/sample_unison.rs`, `cbin/sample_unison.rs`); the default is unchanged. Hardware recording: not available.
+SAMPLES: the firmware plays neighbour zones of the sample, spread by the sample's own width, with a fixed detune ([synth-sample-unison](../../docs/research/synth-sample-unison.md), `tools/sample_unison_check.py`, 216 of 216 notes, Legato and coarse tune included). Ported under `--sample-pitch fw` (`synth/sample_unison.rs`, `cbin/sample_unison.rs`); the default is unchanged. Hardware recording: not available.
 
 FM: already ported as `--synth-fm-unison` ([synth-fm-unison](../../docs/research/synth-fm-unison.md)); not measured again.
