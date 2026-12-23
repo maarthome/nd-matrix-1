@@ -318,9 +318,16 @@ mod tests {
         assert!(render("comp", &x, &args("nope")).is_err());
         let mut fast = args("firmware");
         fast.push("--comp-fast".to_string());
-        let (l, _) = render("comp", &x, &fast).unwrap();
-        let (slow, _) = render("comp", &x, &args("firmware")).unwrap();
-        assert!(l.iter().zip(&slow).any(|(a, b)| (a - b).abs() > 1e-3));
+        // the Fast words change attack and release, so a loud to quiet step separates the two
+        let step: Vec<f32> = (0..12_000)
+            .map(|i| if i < 6_000 { 0.6 } else { 0.02 } * (i as f32 * 0.07).sin())
+            .collect();
+        let y = vec![step.clone(), step];
+        let (l, _) = render("comp", &y, &fast).unwrap();
+        let (slow, _) = render("comp", &y, &args("firmware")).unwrap();
+        let tail = |v: &[f32]| v[7_000..].iter().fold(0f32, |m, x| m.max(x.abs()));
+        let (f, s) = (tail(&l), tail(&slow));
+        assert!(f > 1.2 * s, "Fast recovers sooner: {f} against {s}");
     }
 
     #[test]
