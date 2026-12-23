@@ -18,7 +18,7 @@
 //! Everything is allocated in `new()`; `step` only reads and writes the fixed arrays.
 
 use super::lane_mix::FIRMWARE_FRAME_RATE_HZ;
-use super::vox_image as img;
+use super::vox_data::VoxData;
 use super::vox_shaper::{shape, shared_blep_table, TABLE_POINTS};
 use std::f64::consts::PI;
 use std::sync::Arc;
@@ -170,12 +170,12 @@ impl VoxBank {
         2.0 * m
     }
 
-    /// Loads the image start state: the 84 note phases and the LFO phase (`vox_image`).
-    pub fn load_start_state(&mut self) {
-        for (p, &w) in self.phase.iter_mut().zip(&img::NOTE_START) {
+    /// Loads the image start state: the 84 note phases and the LFO phase (`vox_data`).
+    pub(super) fn load_start_state(&mut self, data: &VoxData) {
+        for (p, &w) in self.phase.iter_mut().zip(&data.note_start) {
             *p = u64::from(w) << 32;
         }
-        self.lfo_phase = u64::from(img::LFO_START) << 32;
+        self.lfo_phase = u64::from(data.lfo_start) << 32;
     }
 
     /// Phase of note `k` as a signed fraction `-1..1` of half a cycle (test view).

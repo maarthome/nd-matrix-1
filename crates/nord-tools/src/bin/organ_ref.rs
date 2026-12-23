@@ -192,6 +192,11 @@ fn render_layer(o: &Opts) -> Vec<[f32; 2]> {
         .collect()
 }
 
+/// Whether the Vox note bank can be built (it reads the OS update file, D128).
+fn has_vox_bank() -> bool {
+    matches!(nord_core::organ::vox_firmware_status(), Ok(true))
+}
+
 fn write_outputs(o: &Opts, frames: &[[f32; 2]]) -> Result<(), String> {
     let mut csv = format!("# mode: {}\n# rate: {}\nindex,L,R\n", o.mode, o.rate);
     let mut pcm = Vec::with_capacity(frames.len() * 8);
@@ -224,6 +229,10 @@ fn main() {
             std::process::exit(2);
         }
     };
+    if o.mode == "vox" && !has_vox_bank() {
+        eprintln!("--mode vox needs the OS update file in NS4_WAVE_TABLES");
+        std::process::exit(1);
+    }
     let frames = render_layer(&o);
     if let Err(e) = write_outputs(&o, &frames) {
         eprintln!("{e}");
@@ -293,6 +302,10 @@ mod tests {
         let mut o = parse(&strings(&["--mode", "vox", "--vibrato", "3"])).unwrap();
         assert_eq!((o.mode.as_str(), o.vibrato), ("vox", 3));
         assert!(parse(&strings(&["--vibrato", "4"])).is_err());
+        if !has_vox_bank() {
+            eprintln!("NS4_WAVE_TABLES unset: skipping the Vox render");
+            return;
+        }
         o.frames = 4000;
         let f = render_layer(&o);
         assert!(f.iter().flatten().all(|v| v.is_finite()));

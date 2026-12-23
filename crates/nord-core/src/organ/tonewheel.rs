@@ -109,7 +109,11 @@ impl OrganLayer {
         {
             return ToneWheelSource::Legacy;
         }
-        self.tonewheel_source.resolve(self.model)
+        match self.tonewheel_source.resolve(self.model) {
+            // an explicit Vox source cannot be built without the OS update file either
+            ToneWheelSource::Vox if self.vox.is_none() => ToneWheelSource::Legacy,
+            source => source,
+        }
     }
 
     /// Single-lane view of [`Self::render_tonewheel_lanes`] (lane x).

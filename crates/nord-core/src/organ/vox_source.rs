@@ -10,6 +10,7 @@
 //! slots and no velocity.
 
 use super::vox_bank::{VoxBank, NOTES};
+use super::vox_data::VoxData;
 use super::vox_keys::ROWS;
 use super::vox_output::VoxOutput;
 use super::vox_sines::{VoxSines, BUCKETS};
@@ -42,12 +43,12 @@ pub struct VoxSource {
 
 impl VoxSource {
     /// Source for engine rate `fs`, oscillators at the image start phases.
-    pub fn new(fs: f32) -> Self {
+    pub(super) fn new(fs: f32, data: &VoxData) -> Self {
         let mut bank = VoxBank::new(fs);
-        bank.load_start_state();
+        bank.load_start_state(data);
         Self {
             bank,
-            sines: VoxSines::new(fs),
+            sines: VoxSines::new(fs, data),
             output: VoxOutput::new(fs),
             block: [0.0; NOTES],
             buckets: [0.0; BUCKETS],
@@ -113,13 +114,17 @@ impl VoxSource {
 mod tests {
     use super::*;
 
+    fn source(fs: f32) -> VoxSource {
+        VoxSource::new(fs, &VoxData::synthetic())
+    }
+
     fn run(src: &mut VoxSource, w: &[f32; ROWS], n: usize) -> Vec<f32> {
         (0..n).map(|_| src.render(w, 0.0)).collect()
     }
 
     #[test]
     fn silence_without_weights() {
-        let mut s = VoxSource::new(48_000.0);
+        let mut s = source(48_000.0);
         let out = run(&mut s, &[0.0; ROWS], 5000);
         assert!(out.iter().all(|&v| v == 0.0));
         assert!(s.is_idle());
@@ -127,7 +132,7 @@ mod tests {
 
     #[test]
     fn weights_act_instantly_and_release_to_exact_silence() {
-        let mut s = VoxSource::new(48_000.0);
+        let mut s = source(48_000.0);
         let mut w = [0.0f32; ROWS];
         w[36] = 1.0;
         // a step on a free-running oscillator: the first sample after the step is already weighted
@@ -143,7 +148,7 @@ mod tests {
 
     #[test]
     fn bucket_weights_sound_the_sine_bank() {
-        let mut s = VoxSource::new(48_000.0);
+        let mut s = source(48_000.0);
         let mut w = [0.0f32; ROWS];
         w[NOTES] = 1.0; // bucket 0 only
         let out = run(&mut s, &w, 4000);
@@ -153,16 +158,16 @@ mod tests {
 
     #[test]
     fn oscillators_start_at_the_image_phases() {
-        let s = VoxSource::new(48_000.0);
+        let s = source(48_000.0);
         let k = 40;
-        let want = f64::from(super::super::vox_image::NOTE_START[k] as i32) / 2_147_483_648.0;
+        let want = f64::from(VoxData::synthetic().note_start[k] as i32) / 2_147_483_648.0;
         assert!((f64::from(s.bank().signed_phase(k)) - want).abs() < 1e-6);
         assert!(s.bank().signed_phase(k) != 0.0);
     }
 
     #[test]
     fn fine_tune_scales_the_phase_advance() {
-        let mut s = VoxSource::new(48_000.0);
+        let mut s = source(48_000.0);
         s.set_fine_cents(100.0);
         let advance = |src: &mut VoxSource| {
             let p0 = src.bank().signed_phase(40);
@@ -171,7 +176,7 @@ mod tests {
             d.rem_euclid(2.0)
         };
         let a = advance(&mut s);
-        let b = advance(&mut VoxSource::new(48_000.0));
+        let b = advance(&mut source(48_000.0));
         let ratio = a / b;
         assert!((ratio - 2.0f64.powf(1.0 / 12.0)).abs() < 1e-3, "{ratio}");
     }
@@ -179,7 +184,7 @@ mod tests {
     #[test]
     fn a_chord_has_its_three_fundamentals_at_twelve_tet_ratios() {
         let fs = 48_000.0f32;
-        let mut s = VoxSource::new(fs);
+        let mut s = source(fs);
         let mut t = [0.0f32; ROWS];
         for n in [60usize, 64, 67] {
             t[n - 24] = 1.0;

@@ -31,8 +31,9 @@ Added in early research commits `d2a59e70` and `ede626f2`. Docs mention `SRAM/co
 
 | Path | Size | What | Used by | Runtime source | Replacement fixture |
 |---|---|---|---|---|---|
-| `crates/nord-core/src/organ/vox_image.rs` | 4 KB | 84 start words, sine phases, 36 ladder words | Vox post stage | PNO image, `tools/organ_vox_image.py` | Synthetic words |
 | `crates/nord-core/src/organ/firmware_bank.rs` | 19 KB | tonewheel bank constants and table notes | organ tonewheel bank | PNO image (`tools/organ_oracle_audio.py table`) | Synthetic table |
+
+**Migrated: Vox start state (bean `ns4-u8o2`).** `organ/vox_image.rs` is removed. `organ/vox_data.rs` reads the same 169 words (84 note phases, LFO phase, sine ladder, gains, start phases, base, polynomial, bucket pairs) from the loader data of the user's file; no delta, nothing stored; tests use made-up words. With the file the render is byte identical. Without it the Vox model plays the float path (`--legacy-vox`). The row "Vox organ" of the table below describes the state before this move. `firmware_bank.rs` holds closed forms only (below), so there is nothing to load from the file.
 
 **Migrated: Farfisa processor (2026-11-23, D128 update).** `farfisa-fw-image.csv`, `farfisa_fw/prog_proc.rs` and, found while doing it, `b3_bass_fw/native_farfisa.rs` (29 KB of Rust generated from the same rows, not listed above) are removed. `organ/farfisa_fw/image.rs` builds the image from the user's update file (`NS4_WAVE_TABLES`), `rows.rs` decodes the rows, `crate::dsp_image` finds the PNO image and lays out core 1; tests use a synthetic image. **Migrated: B3 Bass chain (2026-11-24, D128 update).** `b3_bass_fw/prog_gen.rs`, `prog_proc.rs`, `native_bass_gen.rs`, `native_bass_proc.rs` (generated straight line translations of the same rows), `native_gen.rs` (their generator, a class D name false positive) and `bass-fw-image.csv` are removed. `organ/b3_bass_fw/image.rs` builds the 555 and 898 rows and the 6,881 word DM image from the user's update file; the shared row decoder is now `organ/sharc_rows/`, the DM text builder `dsp_image::dm_text`. Of the 6,881 words 2,156 are loader data; 4,732 differ from it: ARM boot and install output. Of those, 2,834 are words the ARM copies from its own constants, which `bank0_CODE` of the same file holds, so the delta names them by byte offset (`A,addr,count,offset`) and carries no value; 1,898 (7 of them clears) are inline in `bass-fw-install-delta.csv`. The delta is **class D by the Farfisa precedent (our capture of ARM output), flagged for owner review**: at 1,898 inline words it is not small, and the owner may prefer to hold it locally.
 
@@ -122,7 +123,7 @@ For "identical with the file", the ARM computed groups (LP24, EQ mid, Mod 2 dens
 
 ## Enforcement
 
-`python tools/check_fw_derived.py` (CI step "Firmware-derived files only shrink (ratchet)", tests in `tools/tests/test_check_fw_derived.py`) reads `tools/fw-derived-baseline.txt`, which lists every tracked class B and C path (2 B, 27 C) plus 2 reviewed class D false positives of the name heuristics (`fw_wave_tables.rs`, `arm-bulk-tables.json`). It fails when:
+`python tools/check_fw_derived.py` (CI step "Firmware-derived files only shrink (ratchet)", tests in `tools/tests/test_check_fw_derived.py`) reads `tools/fw-derived-baseline.txt`, which lists every tracked class B and C path (1 B, 27 C) plus 2 reviewed class D false positives of the name heuristics (`fw_wave_tables.rs`, `arm-bulk-tables.json`). It fails when:
 
 - a baseline path is no longer tracked (stale: remove the line, the ratchet only goes down);
 - a new tracked file looks derived and is not in the baseline: class A patterns, `*-fw-image.*`, `fw_*_tables.rs`, `prog_*.rs` or `native_*.rs` under `*_fw/`, or names containing `fw-image`, `-tables.`, `p-words` under `docs/research/data/` or `crates/`;

@@ -46,27 +46,32 @@ impl OrganLayer {
 
     /// One stereo frame of the Vox path: bank and output stage, key click, rotary speaker.
     pub(super) fn render_vox_frame(&mut self, inv_fs: f32) -> [f32; 2] {
-        if self.vox.sample_rate() != self.sample_rate {
-            self.vox.set_sample_rate(self.sample_rate);
+        let fine = clamp_fine_tune(self.effective_fine_cents());
+        let gain = self.weight_level * self.level_law().vox_gain();
+        let shift = i32::from(self.octave_steps()) * 12;
+        let depth = vox_depth(self.scanner_mode);
+        let Some(vox) = self.vox.as_mut() else {
+            return [0.0, 0.0];
+        };
+        if vox.sample_rate() != self.sample_rate {
+            vox.set_sample_rate(self.sample_rate);
         }
-        self.vox
-            .set_fine_cents(clamp_fine_tune(self.effective_fine_cents()));
-        self.vox.set_tone(self.drawbars[8]);
+        vox.set_fine_cents(fine);
+        vox.set_tone(self.drawbars[8]);
         // a key drives the rows `fold(key - 36 + SLOT_OFFSETS[slot])` of the default footage
         // slots with their level and no velocity (`vox_keys`, VERIFIED, keydown-zones.md s5)
-        let shift = i32::from(self.octave_steps()) * 12;
         let levels = vox_keys::levels_from_drawbars(&self.drawbars);
         let mut targets =
             *self
                 .vox_timeline
                 .step(&self.held_notes, shift, &levels, self.sample_rate);
         for t in &mut targets {
-            *t *= self.weight_level * self.level_law().vox_gain();
+            *t *= gain;
         }
-        let dry = self.vox.render(&targets, vox_depth(self.scanner_mode));
+        let dry = vox.render(&targets, depth);
         // No key click on the firmware path: the weight steps of the ARM timeline are the attack
         // (docs/research/organ-vox-click.md).
-        if self.active_key_count == 0 && self.vox.is_idle() {
+        if self.active_key_count == 0 && vox.is_idle() {
             return [0.0, 0.0];
         }
         if self.rotary_enabled {
@@ -78,17 +83,55 @@ impl OrganLayer {
 }
 
 #[cfg(test)]
+impl OrganLayer {
+    /// Gives a layer built without an OS update file a Vox bank of made-up words, so that tests
+    /// of the wiring run; with `NS4_WAVE_TABLES` set the file's words stay.
+    pub(super) fn ensure_vox_bank(&mut self) {
+        if self.vox.is_none() {
+            let data = super::vox_data::VoxData::synthetic();
+            self.vox = Some(super::vox_source::VoxSource::new(self.sample_rate, &data));
+        }
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::organ::OrganModel;
 
     fn vox_layer() -> OrganLayer {
         let mut o = OrganLayer::new(48_000.0);
+        o.ensure_vox_bank();
         o.model = OrganModel::Vox;
         o.tonewheel_source = ToneWheelSource::Vox;
         o.rotary_enabled = false;
         o.key_click_enabled = false;
         o
+    }
+
+    #[test]
+    fn without_the_update_file_the_vox_model_plays_the_float_path() {
+        let mut o = OrganLayer::new(48_000.0);
+        o.model = OrganModel::Vox;
+        if o.vox.is_some() {
+            return; // NS4_WAVE_TABLES is set: covered by the tests below
+        }
+        for source in [ToneWheelSource::ModelDefault, ToneWheelSource::Vox] {
+            o.tonewheel_source = source;
+            assert_eq!(o.effective_tone_source(), ToneWheelSource::Legacy);
+            assert_eq!(o.level_law(), crate::organ::OutputLevel::Legacy);
+        }
+        // the fallback is the `legacy_vox` sound, sample for sample
+        let render = |legacy_vox: bool| {
+            let mut o = OrganLayer::new(48_000.0);
+            o.model = OrganModel::Vox;
+            o.legacy_vox = legacy_vox;
+            o.note_on(60);
+            (0..4800).map(|_| o.render_frame()).collect::<Vec<_>>()
+        };
+        let fallback = render(false);
+        assert_eq!(fallback, render(true));
+        assert!(fallback.iter().any(|f| f[0] != 0.0));
     }
 
     #[test]
@@ -263,6 +306,9 @@ mod tests {
 
     #[test]
     fn the_vox_bank_times_the_arm_chain_words_and_boot_swell_is_the_real_firmware_lane() {
+        if super::super::vox_data::real_data().is_none() {
+            return;
+        }
         // lane = bank * swell word (0.6199, pedal 100) * 1.6 * 1.3; `Legacy` is the bank times
         // the baked swell word, so the lane is `Legacy` plus the two chain words
         let words_db = 20.0

@@ -3,7 +3,7 @@
 //! 96-word block that the output stage weights.
 //!
 //! Spec: `docs/specs/organ-engine.md` section 3.1.7; golden vectors `vox_golden.rs` from the
-//! bit-exact model `tools/organ_post_ref.py` (`sines`), data `vox_image.rs`. Per firmware frame:
+//! bit-exact model `tools/organ_post_ref.py` (`sines`), data `vox_data.rs`. Per firmware frame:
 //!
 //! ```text
 //! base   = B (1 + mod) = 2 B m                     B = DM(0xE2BE0) / 2^31, m = the note pitch factor
@@ -18,10 +18,10 @@
 //! map (keys above C6 with the 2' footage fold onto them). Everything is allocated in `new()`.
 
 use super::lane_mix::FIRMWARE_FRAME_RATE_HZ;
-use super::vox_image as img;
+use super::vox_data::{VoxData, SINES as DATA_SINES};
 
 /// Number of sine oscillators.
-pub const SINES: usize = 36;
+pub const SINES: usize = DATA_SINES;
 /// Number of bucket words (rows 84..95 of the block).
 pub const BUCKETS: usize = 12;
 
@@ -36,36 +36,40 @@ pub struct VoxSines {
     ladder: [f64; SINES],
     gain: [f32; SINES],
     poly: [f32; 4],
+    base: u32,
+    bucket: [u8; SINES],
     scale: f64,
 }
 
-fn group_gain(j: usize) -> f32 {
+fn group_gain(data: &VoxData, j: usize) -> f32 {
     let g = match j {
         0..=11 => 0,
         12..=23 => 1,
         24..=31 => 2,
         _ => 3,
     };
-    f32::from_bits(img::SINE_GAIN_WORDS[g])
+    f32::from_bits(data.sine_gain_words[g])
 }
 
-fn group_phase(j: usize) -> u64 {
+fn group_phase(data: &VoxData, j: usize) -> u64 {
     let g = match j {
         0..=23 => 0,
         24..=31 => 1,
         _ => 2,
     };
-    u64::from(img::SINE_START[g]) << 32
+    u64::from(data.sine_start[g]) << 32
 }
 
 impl VoxSines {
     /// Bank at the image start phases, engine rate `fs`.
-    pub fn new(fs: f32) -> Self {
+    pub(super) fn new(fs: f32, data: &VoxData) -> Self {
         let mut s = Self {
-            phase: std::array::from_fn(group_phase),
-            ladder: std::array::from_fn(|j| f64::from(img::SINE_LADDER[j])),
-            gain: std::array::from_fn(group_gain),
-            poly: std::array::from_fn(|i| f32::from_bits(img::SINE_POLY_WORDS[i])),
+            phase: std::array::from_fn(|j| group_phase(data, j)),
+            ladder: std::array::from_fn(|j| f64::from(data.sine_ladder[j])),
+            gain: std::array::from_fn(|j| group_gain(data, j)),
+            poly: data.sine_poly_words.map(f32::from_bits),
+            base: data.sine_base,
+            bucket: data.sine_bucket,
             scale: 1.0,
         };
         s.set_sample_rate(fs);
@@ -80,7 +84,7 @@ impl VoxSines {
     /// One frame: `two_m = 1 + mod` (twice the note pitch factor) advances the 36 phases and the
     /// 12 bucket sums are written to `out`.
     pub fn step(&mut self, two_m: f32, out: &mut [f32; BUCKETS]) {
-        let per_word = f64::from(img::SINE_BASE) / WORD * f64::from(two_m) * self.scale * COUNTS;
+        let per_word = f64::from(self.base) / WORD * f64::from(two_m) * self.scale * COUNTS;
         out.fill(0.0);
         for (j, ((ph, &l), &g)) in self
             .phase
@@ -95,7 +99,7 @@ impl VoxSines {
             let u2 = u * u;
             let [c7, c5, c3, c1] = self.poly;
             let p = ((c7 * u2 + c5) * u2 + c3) * u2 + c1;
-            out[usize::from(img::SINE_BUCKET[j])] += u * g * p;
+            out[usize::from(self.bucket[j])] += u * g * p;
         }
     }
 }
@@ -113,11 +117,17 @@ fn bucket(j: usize) -> u8 {
 
 #[cfg(test)]
 mod tests {
+    use super::super::vox_data::real_data;
     use super::super::vox_golden as g;
     use super::*;
 
+    fn bank_of(fs: f32) -> VoxSines {
+        VoxSines::new(fs, &VoxData::synthetic())
+    }
+
     #[test]
     fn ladder_is_the_closed_form_of_the_image_words() {
+        let Some(data) = real_data() else { return };
         for j in 0..SINES {
             let fold = match j {
                 0..=23 => 1.0,
@@ -126,24 +136,28 @@ mod tests {
             };
             let want =
                 (f64::from(0x1AE8_9F99u32) * (j as f64 / 12.0).exp2() * fold).min(WORD - 1.0);
-            let got = f64::from(img::SINE_LADDER[j]);
+            let got = f64::from(data.sine_ladder[j]);
             assert!((got / want - 1.0).abs() < 1e-3, "{j}: {got} {want}"); // 0.75 and 0.63 are rounded
         }
     }
 
     #[test]
     fn buckets_cover_twelve_words_in_octave_groups() {
+        let data = real_data();
         let mut count = [0usize; BUCKETS];
         for j in 0..SINES {
             count[usize::from(bucket(j))] += 1;
-            assert_eq!(bucket(j), img::SINE_BUCKET[j], "{j}");
+            if let Some(data) = &data {
+                assert_eq!(bucket(j), data.sine_bucket[j], "{j}");
+            }
         }
         assert_eq!(count, [4, 4, 4, 4, 3, 3, 3, 3, 2, 2, 2, 2]);
     }
 
     #[test]
     fn golden_buckets_match_the_python_model() {
-        let mut bank = VoxSines::new(FIRMWARE_FRAME_RATE_HZ as f32);
+        let Some(data) = real_data() else { return };
+        let mut bank = VoxSines::new(FIRMWARE_FRAME_RATE_HZ as f32, &data);
         let mut out = [0.0f32; BUCKETS];
         let mut worst = 0.0f32;
         for f in 0..g::FRAMES {
@@ -159,12 +173,13 @@ mod tests {
 
     #[test]
     fn one_sine_runs_at_the_image_rate_and_reaches_its_gain() {
-        let mut bank = VoxSines::new(FIRMWARE_FRAME_RATE_HZ as f32);
+        let Some(data) = real_data() else { return };
+        let mut bank = VoxSines::new(FIRMWARE_FRAME_RATE_HZ as f32, &data);
         let mut out = [0.0f32; BUCKETS];
         let before = bank.phase[0];
         bank.step(1.0, &mut out);
         let cycles = bank.phase[0].wrapping_sub(before) as f64 / (COUNTS * COUNTS);
-        let want = f64::from(img::SINE_BASE) / WORD * f64::from(img::SINE_LADDER[0]) / COUNTS;
+        let want = f64::from(data.sine_base) / WORD * f64::from(data.sine_ladder[0]) / COUNTS;
         assert!((cycles / want - 1.0).abs() < 1e-6, "{cycles} {want}");
         // 0.096 cycles per frame = 4.2 kHz at the firmware frame rate
         assert!((cycles * FIRMWARE_FRAME_RATE_HZ - 4_180.0).abs() < 30.0);
@@ -179,7 +194,7 @@ mod tests {
     #[test]
     fn frequency_follows_the_pitch_factor_and_engine_rate() {
         let rate = |fs: f32, two_m: f32| {
-            let mut b = VoxSines::new(fs);
+            let mut b = bank_of(fs);
             let mut out = [0.0f32; BUCKETS];
             let before = b.phase[5];
             b.step(two_m, &mut out);
@@ -192,7 +207,7 @@ mod tests {
 
     #[test]
     fn output_is_finite_and_bounded() {
-        let mut bank = VoxSines::new(48_000.0);
+        let mut bank = bank_of(48_000.0);
         let mut out = [0.0f32; BUCKETS];
         for _ in 0..20_000 {
             bank.step(1.035, &mut out);

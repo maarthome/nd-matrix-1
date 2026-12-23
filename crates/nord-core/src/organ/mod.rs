@@ -73,7 +73,7 @@ mod vibrato_link;
 mod vox_bank;
 #[cfg(test)]
 mod vox_bank_tests;
-mod vox_image;
+mod vox_data;
 mod vox_keys;
 mod vox_layer;
 mod vox_output;
@@ -149,6 +149,7 @@ pub use vibrato_bank::{
     gain_value, lane_matrix, smooth, wheel_hz, BANK_WHEELS, DETUNE_CENTS, GAINS_DETUNED,
     GAINS_EXACT,
 };
+pub use vox_data::{firmware_status as vox_firmware_status, install_from as install_vox_firmware};
 pub use wheel_cache::WheelCache;
 
 pub use vibrato_link::{level_for_scanner, VibratoLevel, VibratoLink};
@@ -274,7 +275,8 @@ pub struct OrganLayer {
     tonewheel_freqs_hz: [f64; NUM_TONEWHEELS],
     synced_fine_cents: f32,
     tone_bank: ToneBank,
-    vox: vox_source::VoxSource,
+    /// `None` without an OS update file (`vox_data`): the Vox model then plays its float path.
+    vox: Option<vox_source::VoxSource>,
     vox_timeline: vox_timeline::VoxTimeline,
     b3_wheels: B3Wheels,
     b3_weights: b3_weights::B3Weights,
@@ -410,7 +412,10 @@ impl OrganLayer {
             tonewheel_freqs_hz: freqs_hz,
             synced_fine_cents: 0.0,
             tone_bank,
-            vox: vox_source::VoxSource::new(sample_rate),
+            vox: vox_data::current()
+                .ok()
+                .flatten()
+                .map(|d| vox_source::VoxSource::new(sample_rate, &d)),
             vox_timeline: vox_timeline::VoxTimeline::default(),
             b3_wheels: B3Wheels::new(),
             b3_weights: b3_weights::B3Weights::new(sample_rate),
