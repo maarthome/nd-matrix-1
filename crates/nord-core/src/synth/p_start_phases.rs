@@ -1,0 +1,182 @@
+//! Start phases of the word-fed unison voices (MULTI, SUPER) under `--synth-stage-unison`, read
+//! from the user's OS update file (`NS4_WAVE_TABLES`) at setup time: firmware data, never in the
+//! repository (D128).
+//!
+//! VERIFIED (run, LLE, OS v1.66, `docs/research/synth-stage-unison.md`): the PNO core 2 image
+//! initialises one table of phase words per synth voice channel `c` in `0..16`, at DM
+//! `0xC2336 + 32 c`: sixteen words (lane x at even offsets, lane y one above, as
+//! `tools/synth_wave_oracle.py` pokes them) and then sixteen zeros. The words of a channel are
+//! unchanged up to its first note, and only the stage was seen to write them after that
+//! (`lle_engine_run --probe` / `--wwatch`).
+//!
+//! ASSUMED: engine voice slot `c` of every layer starts from channel `c`, on every note. The
+//! firmware channels are shared by the layers and keep running between notes.
+
+use std::path::Path;
+use std::sync::Arc;
+
+use super::FwStageState;
+use crate::dsp_image::{self, cache::ImageCache, ldr};
+use crate::engine::Stage4Engine;
+
+/// Synth voice channels with a table of their own.
+pub const CHANNELS: usize = 16;
+/// DM word address of channel 0's table.
+const BASE: u32 = 0xC2336;
+/// Words from one channel's table to the next.
+const STRIDE: u32 = 32;
+/// Phase words of a channel: eight voices, two lanes.
+const WORDS: usize = 16;
+/// `ldr::core_sram` index of the second PNO core, where the voice stages run.
+const PNO_CORE2: usize = 1;
+
+/// The phase words of every voice channel.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StartPhases([[u32; WORDS]; CHANNELS]);
+
+impl StartPhases {
+    /// Reads the tables from a flat SRAM image. Fails when the layout does not match: a table of
+    /// zeros only, or a word set in the sixteen that follow it.
+    fn from_sram(sram: &[u8]) -> Result<Self, String> {
+        let mut tables = [[0u32; WORDS]; CHANNELS];
+        for (c, table) in tables.iter_mut().enumerate() {
+            let at = BASE + STRIDE * c as u32;
+            for (i, w) in table.iter_mut().enumerate() {
+                *w = ldr::dm_word(sram, at + i as u32);
+            }
+            let spare_clear = (WORDS as u32..STRIDE).all(|i| ldr::dm_word(sram, at + i) == 0);
+            if !spare_clear || table.iter().all(|&w| w == 0) {
+                return Err(format!("voice phase table of channel {c} not found"));
+            }
+        }
+        Ok(Self(tables))
+    }
+
+    fn from_file(path: &Path) -> Result<Self, String> {
+        let at = |e: String| format!("{}: {e}", path.display());
+        let (code, os_ver) = dsp_image::bank0_code_and_version(path)?;
+        let pno = dsp_image::image_of(&code, dsp_image::PNO).map_err(at)?;
+        dsp_image::check_pno_support("Stage unison", os_ver, pno).map_err(|e| at(e.to_string()))?;
+        Self::from_sram(&ldr::core_sram(pno, PNO_CORE2).map_err(at)?).map_err(at)
+    }
+
+    /// Fresh stage state of a note on voice slot `channel`.
+    pub(super) fn state(&self, channel: usize) -> FwStageState {
+        let words = &self.0[channel % CHANNELS];
+        let mut s = FwStageState::default();
+        // 24 bits are exact in an `f32` and never round up to a whole cycle.
+        let cycles = |w: u32| (w >> 8) as f32 / 16_777_216.0;
+        for (j, pair) in words.chunks_exact(2).enumerate() {
+            s.phases[j] = cycles(pair[0]);
+            s.phases_y[j] = cycles(pair[1]);
+        }
+        for (j, pair) in words.chunks_exact(2).take(s.s24.phase.len()).enumerate() {
+            s.s24.phase[j] = pair[0];
+            s.s24.phase_y[j] = pair[1];
+        }
+        s
+    }
+}
+
+static CACHE: ImageCache<StartPhases> = ImageCache::new();
+
+/// The tables of the file `env` names (the `NS4_WAVE_TABLES` text): `Ok(None)` when it names none,
+/// an error when the file cannot be used. Read once per path. Setup time only.
+pub(crate) fn load(env: Option<&str>) -> Result<Option<Arc<StartPhases>>, String> {
+    CACHE.get(env, StartPhases::from_file)
+}
+
+/// Reads the tables (once per file) and hands them to the three synth layers, which use them only
+/// under `stage_unison`: a real-time host moves that switch with `apply_exact` on the audio thread,
+/// which reads no file, so `Stage4Engine::reserve_audio_stages` calls this while the engine is
+/// built. Setup time only; without a usable file the layers keep the ASSUMED spread of
+/// `FwStageState::staggered`.
+pub(crate) fn attach(engine: &mut Stage4Engine, env: Option<&str>) {
+    let Ok(Some(phases)) = load(env) else {
+        return;
+    };
+    for layer in [
+        &mut engine.synth_a,
+        &mut engine.synth_b,
+        &mut engine.synth_c,
+    ] {
+        layer.stage_unison_phases = Some(phases.clone());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::synth::{PTable, StageWords, SynthLayer};
+
+    /// Flat SRAM image with made-up words in the layout of the firmware tables.
+    fn sram() -> Vec<u8> {
+        let mut m = vec![0u8; ldr::SRAM_BYTES];
+        for c in 0..CHANNELS as u32 {
+            for i in 0..WORDS as u32 {
+                let w = (c << 28) | (i << 20) | 0x100;
+                let at = 4 * (BASE + STRIDE * c + i) as usize;
+                m[at..at + 4].copy_from_slice(&w.to_le_bytes());
+            }
+        }
+        m
+    }
+
+    #[test]
+    fn a_channel_takes_its_own_words_by_lane() {
+        let p = StartPhases::from_sram(&sram()).unwrap();
+        let s = p.state(1);
+        assert_eq!(s.phases[2], p.0[1][4] as f32 / 4_294_967_296.0);
+        assert_eq!(s.phases_y[2], p.0[1][5] as f32 / 4_294_967_296.0);
+        assert_eq!((s.s24.phase[3], s.s24.phase_y[3]), (p.0[1][6], p.0[1][7]));
+        assert_eq!(p.state(CHANNELS + 1).phases, s.phases);
+        assert_ne!(p.state(0).phases, s.phases);
+    }
+
+    #[test]
+    fn another_layout_is_refused() {
+        let mut spare = sram();
+        spare[4 * (BASE + STRIDE + WORDS as u32) as usize] = 1;
+        assert!(StartPhases::from_sram(&spare)
+            .unwrap_err()
+            .contains("channel 1"));
+        assert!(StartPhases::from_sram(&vec![0u8; ldr::SRAM_BYTES]).is_err());
+    }
+
+    #[test]
+    fn a_note_uses_the_tables_only_under_the_switch() {
+        let mut layer = SynthLayer::new(48_000.0);
+        layer.stage_words = StageWords::for_wave(6, 0);
+        layer.p_table = Some(PTable::FITTED);
+        layer.stage_unison_phases = Some(Arc::new(StartPhases::from_sram(&sram()).unwrap()));
+        assert_eq!(
+            layer.new_stage_state(3).phases,
+            FwStageState::staggered().phases
+        );
+        layer.stage_unison = true;
+        let want = layer.stage_unison_phases.as_ref().unwrap().state(3).phases;
+        assert_eq!(layer.new_stage_state(3).phases, want);
+        layer.stage_words = None;
+        assert_eq!(layer.new_stage_state(3).phases, [0.0; 8]);
+    }
+
+    #[test]
+    fn without_a_file_the_layers_keep_no_tables() {
+        assert_eq!(load(None), Ok(None));
+        let mut engine = Stage4Engine::new(48_000.0);
+        attach(&mut engine, None);
+        assert!(engine.synth_a.stage_unison_phases.is_none());
+    }
+
+    #[test]
+    fn the_update_file_has_a_table_per_channel() {
+        // Needs the OS update file, like the other file-gated tests here.
+        let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            return;
+        };
+        let p = load(Some(&path)).unwrap().unwrap();
+        for c in 1..CHANNELS {
+            assert_ne!(p.0[c], p.0[0], "channel {c}");
+        }
+    }
+}

@@ -173,7 +173,7 @@ impl SynthLayer {
         };
 
         if self.stage_unison {
-            self.uni_stages[idx] = std::array::from_fn(|_| self.new_stage_state());
+            self.uni_stages[idx] = std::array::from_fn(|_| self.new_stage_state(idx));
         }
         self.voices[idx] = SynthVoice {
             active: true,
@@ -202,7 +202,7 @@ impl SynthLayer {
             fm_uni: Default::default(),
             mod_env: 1.0,
             supersaw_phases: SUPERSAW_PHASE_INITS,
-            stage: self.new_stage_state(),
+            stage: self.new_stage_state(idx),
             amp_env: 0.01,
             filter: self.voices[idx].filter,
             filter_right: self.voices[idx].filter_right,

@@ -21,7 +21,7 @@ impl Stage4Engine {
     /// on the audio thread only re-initialises them in place (TD-18, D480,
     /// `LayerFxChain::reserve_firmware_stages`), and the opt-in firmware Leslie of both organ
     /// layers (D483), and the organ tables and stages of the OS update file, if one is named
-    /// (D1200), and the synth units' amp cabinets of that file (D1248). Call it where the engine is
+    /// (D1200), and the synth units' amp cabinets and voice start phases of that file (D1248). Call it where the engine is
     /// built for the audio thread. Rendering is unchanged.
     pub fn reserve_audio_stages(&mut self) {
         for fx in self.fx_chains.iter_mut() {
@@ -32,6 +32,12 @@ impl Stage4Engine {
         self.organ_a.reserve_firmware_parts();
         self.organ_b.reserve_firmware_parts();
         crate::render_opts_synth_cab::attach(
+            self,
+            std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV)
+                .ok()
+                .as_deref(),
+        );
+        crate::synth::attach_start_phases(
             self,
             std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV)
                 .ok()

@@ -1401,6 +1401,11 @@ impl FirmwareOptions {
         o.synth_mono_return_law |= has("--synth-mono-return-law");
         o.synth_vibrato_law |= has("--synth-vibrato-law");
         o.synth_stage_unison |= has("--synth-stage-unison");
+        if o.synth_stage_unison {
+            // a named but unusable OS update file is an error, as for the WAVE tables; an unset
+            // variable is not (the voices keep the ASSUMED start phases)
+            crate::synth::load_start_phases(wave_tables_env)?;
+        }
         o.synth_fw_shape |= has("--synth-fw-shape");
         o.synth_unison_weights |= has("--synth-unison-weights");
         o.synth_fw_env_law |= has("--synth-fw-env-law");
@@ -1755,6 +1760,10 @@ impl FirmwareOptions {
                 .ok()
                 .as_deref(),
         );
+        if self.synth_stage_unison {
+            let env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV).ok();
+            crate::synth::attach_start_phases(engine, env.as_deref());
+        }
         apply_b3_tail(engine, self.b3_tail);
         crate::render_opts_organ_click::apply_organ_key_click(engine, self.organ_key_click);
         crate::render_opts_organ_click::apply_b3_wheel_law(engine, self.b3_wheel_law);
