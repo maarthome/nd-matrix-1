@@ -27,11 +27,16 @@
 //! are never used by them and are not modelled.
 
 use super::touch_curve::TouchCurve;
+use super::velocity_curve::x_from_position_dyn;
 use super::velocity_level::amplitude_q23;
 
+mod fw_facts;
 mod key_up;
 #[cfg(test)]
 mod string_res_tests;
+
+#[cfg(test)]
+pub(crate) use fw_facts::set_facts;
 
 const KEYMAP: usize = 0xB8;
 const B1: usize = 0x138;
@@ -49,6 +54,9 @@ const THRESHOLD_FIELD: usize = 0x74;
 const POSITION_MAX: u16 = 249;
 const CLASS_BYTE: usize = 0x44;
 const FLOOR_FIELD: usize = 0x33;
+/// Record bytes `0x72` / `0x73`: release code, normal and Soft Release (`fw_facts.rs`).
+/// EMPIRICAL: ARM runs, not committed (`piano-dyncomp-soft-release.md` s3).
+const RELEASE_CODES_FIELD: usize = 0x72;
 /// Record bytes `0x3C..0x3E` (big-endian `i16`): the SMP hold-decay field, see [`VoiceLevel::decay`].
 const DECAY_FIELD: usize = 0x3C;
 /// Class bytes whose notes start the extra first voice (VERIFIED by run, see the module note).
@@ -68,6 +76,8 @@ struct Stroke {
     limit: u8,
     /// Record `i16` at `0x3C`, see [`VoiceLevel::decay`].
     decay: i16,
+    /// Record bytes `0x72` / `0x73`, see [`NpnoLevel::soft_release_tau_s`].
+    release_codes: [u8; 2],
 }
 
 /// The (at most two) voices of a note-on, stored inline (no heap allocation).
@@ -118,6 +128,7 @@ pub struct NpnoLevel {
     b3: i8,
     key_up_bytes: [i8; 128],
     class: u8,
+    facts: fw_facts::FwFacts,
     /// `(root, strokes of that root in file order)`.
     roots: Vec<(u8, Vec<Stroke>)>,
 }
@@ -165,6 +176,7 @@ impl NpnoLevel {
                     offset: i16::from_be_bytes([record[LEVEL_FIELD], record[LEVEL_FIELD + 1]]),
                     threshold: record[THRESHOLD_FIELD],
                     layer: record[4] & 3,
+                    release_codes: [record[RELEASE_CODES_FIELD], record[RELEASE_CODES_FIELD + 1]],
                 });
             }
             next += count;
@@ -177,6 +189,7 @@ impl NpnoLevel {
             b3,
             key_up_bytes,
             class,
+            facts: fw_facts::FwFacts::parse(bytes)?,
             roots: list,
         })
     }
@@ -246,10 +259,18 @@ impl NpnoLevel {
             .is_some_and(|(_, strokes)| strokes.iter().any(|s| s.layer == layer))
     }
 
-    fn level(&self, note: u8, velocity: u8, stroke: &Stroke, touch: TouchCurve) -> VoiceLevel {
+    fn level(
+        &self,
+        note: u8,
+        velocity: u8,
+        stroke: &Stroke,
+        touch: TouchCurve,
+        dyn_comp: u8,
+    ) -> VoiceLevel {
+        let x = x_from_position_dyn(touch.velocity_position(velocity), dyn_comp);
         VoiceLevel {
             record: stroke.index,
-            amplitude_q23: amplitude_q23(stroke.offset, touch.x(velocity), self.key_sum(note)),
+            amplitude_q23: amplitude_q23(stroke.offset, x, self.key_sum(note)),
             decay: stroke.decay,
         }
     }
@@ -275,7 +296,7 @@ impl NpnoLevel {
     ) -> Option<u32> {
         let position = (u16::from(touch.velocity_position(velocity)) + bias).min(POSITION_MAX);
         let stroke = self.pick(note, layer, position)?;
-        Some(self.level(note, velocity, stroke, touch).amplitude_q23)
+        Some(self.level(note, velocity, stroke, touch, 0).amplitude_q23)
     }
 
     /// The voices a note-on starts, extra first voice (if any) then the main voice; empty when
@@ -301,6 +322,19 @@ impl NpnoLevel {
         touch: TouchCurve,
         string_res: bool,
     ) -> VoiceList {
+        self.voices_dyn(note, velocity, touch, string_res, 0)
+    }
+
+    /// [`Self::voices_string_res`] with the level under Dyn Comp `0..=3` (firmware law). The
+    /// stroke records are the ones Dyn Comp off picks.
+    pub fn voices_dyn(
+        &self,
+        note: u8,
+        velocity: u8,
+        touch: TouchCurve,
+        string_res: bool,
+        dyn_comp: u8,
+    ) -> VoiceList {
         let velocity = velocity.clamp(1, 127);
         let t = u16::from(touch.velocity_position(velocity));
         let Some(main) = self.pick(note, 0, t) else {
@@ -314,10 +348,10 @@ impl NpnoLevel {
                 self.pick(note, 0, (t + EXTRA_VOICE_BIAS).min(POSITION_MAX))
             };
             if let Some(extra) = extra {
-                out.push(self.level(note, velocity, extra, touch));
+                out.push(self.level(note, velocity, extra, touch, dyn_comp));
             }
         }
-        out.push(self.level(note, velocity, main, touch));
+        out.push(self.level(note, velocity, main, touch, dyn_comp));
         out
     }
 
@@ -329,6 +363,22 @@ impl NpnoLevel {
     /// [`Self::main_voice_q23`] under a Touch curve ([`TouchCurve`], opt-in).
     pub fn main_voice_q23_touch(&self, note: u8, velocity: u8, touch: TouchCurve) -> Option<u32> {
         self.amplitude_q23_touch(note, velocity, 0, 0, touch)
+    }
+
+    /// [`Self::main_voice_q23_touch`] under Dyn Comp `0..=3` (firmware law).
+    pub fn main_voice_q23_dyn(
+        &self,
+        note: u8,
+        velocity: u8,
+        touch: TouchCurve,
+        dyn_comp: u8,
+    ) -> Option<u32> {
+        let position = u16::from(touch.velocity_position(velocity)).min(POSITION_MAX);
+        let stroke = self.pick(note, 0, position)?;
+        Some(
+            self.level(note, velocity, stroke, touch, dyn_comp)
+                .amplitude_q23,
+        )
     }
 }
 

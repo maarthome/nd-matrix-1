@@ -33,9 +33,10 @@ struct VoiceStart<'a> {
 }
 
 impl PianoLayer {
-    /// The Dyn Comp setting the DSP acts on (0 under `firmware_dyn_comp`, D450).
+    /// The setting of the engine's own Dyn Comp (power law and output compressor): 0 under
+    /// `firmware_dyn_comp` (D450) and when the firmware law replaces it (D1293).
     pub(super) fn effective_dyn_comp(&self) -> u8 {
-        if self.firmware_dyn_comp {
+        if self.firmware_dyn_comp || self.dyn_comp_law_active() {
             0
         } else {
             self.dyn_comp
@@ -65,11 +66,13 @@ impl PianoLayer {
         let Some(model) = sound.firmware_level.as_ref() else {
             return false;
         };
-        let voices = model.voices_string_res(
+        let dyn_comp = self.level_dyn_comp();
+        let voices = model.voices_dyn(
             effective_note,
             velocity,
             self.touch_curve(),
             self.extra_voice_string_res(),
+            dyn_comp,
         );
         // Every voice needs a stroke; otherwise keep the legacy path.
         let usable = !voices.is_empty()
@@ -85,7 +88,13 @@ impl PianoLayer {
         // Unison as the firmware plays it (`unison.rs`): detune, pan and one added voice.
         let unison = (self.firmware_unison && self.unison > 0).then(|| {
             let (main_pan, added_pan) = unison::pan_gains(model.class());
-            let added = unison::added_voice(model, effective_note, velocity, self.touch_curve());
+            let added = unison::added_voice(
+                model,
+                effective_note,
+                velocity,
+                self.touch_curve(),
+                dyn_comp,
+            );
             (
                 unison::detune_cents(self.unison),
                 main_pan,
@@ -176,6 +185,7 @@ impl PianoLayer {
             sample_pos: pos,
             sample_pos_detune: pos,
             note: start.note,
+            sounding_key: start.effective_note,
             last_velocity: start.velocity,
             freq: start.freq,
             slew,
