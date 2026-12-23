@@ -320,14 +320,15 @@ mod tests {
         data.extend_from_slice(&(hdr.len() as u32).to_be_bytes());
         data.extend_from_slice(&hdr);
 
-        let mut map = vec![0u8; 0x524 + 16];
-        let p = 0x524;
-        map[p + 1] = 127;
-        map[p + 2] = 60;
-        map[p + 3] = 72;
-        map[p + 4] = 48;
-        map[p + 10..p + 14].copy_from_slice(&1u32.to_be_bytes());
-        map[p + 15] = 1;
+        let mut map = vec![0u8; 0x526 + 16];
+        map[0x524..0x526].copy_from_slice(&1u16.to_be_bytes());
+        let p = 0x526;
+        map[p] = 60;
+        map[p + 1] = 72;
+        map[p + 2] = 48;
+        map[p + 8..p + 12].copy_from_slice(&1u32.to_be_bytes());
+        map[p + 13] = 1;
+        map[p + 15] = 127;
         data.extend_from_slice(b"\0map");
         data.extend_from_slice(&1u32.to_be_bytes());
         data.extend_from_slice(&(map.len() as u32).to_be_bytes());

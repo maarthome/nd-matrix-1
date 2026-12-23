@@ -295,31 +295,24 @@ fn parse_map_chunk(payload: &[u8]) -> (Vec<u8>, Vec<SampleZone>) {
         }
     }
 
-    if payload.len() >= 0x524 + 16 {
-        let mut p = 0x524;
-        let mut idx = 0;
-        while p + 16 <= payload.len() {
-            let rec = &payload[p..p + 16];
-            let vel_max = rec[1];
-            let root = rec[2];
-            let high = rec[3];
-            let low = rec[4];
-            let stroke_id = u32::from_be_bytes([rec[10], rec[11], rec[12], rec[13]]);
-            let vel_min = rec[15];
-
-            if stroke_id > 0 {
-                zones.push(SampleZone {
-                    zone_index: idx,
-                    root_key: root,
-                    key_low: low,
-                    key_high: high,
-                    vel_low: vel_min,
-                    vel_high: vel_max,
-                    stroke_id,
-                });
-                idx += 1;
-            }
-            p += 16;
+    // VERIFIED: a `u16` record count at `0x524`, then 16-byte records from `0x526`
+    // (`root, high, low, 0, 0, 0, 0, 1, stroke_id: u32, 0, vel_min, 0, vel_max`). On the 103
+    // factory samples of the census the count is the number of strokes and the ids are exactly
+    // theirs, stroke 0 included, and the ARM picks the zones these records give
+    // (`docs/research/sample-pitch-census.md`).
+    if let Some(count) = payload.get(0x524..0x526) {
+        let count = usize::from(u16::from_be_bytes([count[0], count[1]]));
+        let records = payload[0x526..].as_chunks::<16>().0.iter().take(count);
+        for (idx, rec) in (0u16..).zip(records) {
+            zones.push(SampleZone {
+                zone_index: idx,
+                root_key: rec[0],
+                key_high: rec[1],
+                key_low: rec[2],
+                stroke_id: u32::from_be_bytes([rec[8], rec[9], rec[10], rec[11]]),
+                vel_low: rec[13],
+                vel_high: rec[15],
+            });
         }
     }
 
@@ -596,14 +589,15 @@ mod tests {
             map_payload[off + 6] = 60; // assign all to middle C root
             map_payload[off + 7] = 72;
         }
-        // Zone at 0x524
-        let p = 0x524;
-        map_payload[p + 1] = 127; // vel_max
-        map_payload[p + 2] = 60; // root
-        map_payload[p + 3] = 72; // high
-        map_payload[p + 4] = 48; // low
-        map_payload[p + 10..p + 14].copy_from_slice(&1u32.to_be_bytes()); // stroke_id = 1
-        map_payload[p + 15] = 1; // vel_min
+        // One zone record after the count at 0x524
+        map_payload[0x524..0x526].copy_from_slice(&1u16.to_be_bytes());
+        let p = 0x526;
+        map_payload[p] = 60; // root
+        map_payload[p + 1] = 72; // high
+        map_payload[p + 2] = 48; // low
+        map_payload[p + 8..p + 12].copy_from_slice(&1u32.to_be_bytes()); // stroke_id = 1
+        map_payload[p + 13] = 1; // vel_min
+        map_payload[p + 15] = 127; // vel_max
 
         data.extend_from_slice(b"\0map");
         data.extend_from_slice(&21u32.to_be_bytes());
@@ -642,6 +636,38 @@ mod tests {
         assert!(hit.is_some());
         assert_eq!(hit.unwrap().root_key, 60);
         assert!(inst.find_zone(36, 100).is_none());
+    }
+
+    #[test]
+    fn test_map_records_follow_the_count_and_stroke_zero_is_a_zone() {
+        let mut map = vec![0u8; 0x526 + 16 * 3];
+        map[0x524..0x526].copy_from_slice(&2u16.to_be_bytes());
+        // two records; the third slot is past the count and is not read
+        for (i, rec) in [
+            [72u8, 108, 60, 0, 0, 0, 0, 1, 0, 0, 0, 7, 0, 1, 0, 127],
+            [48, 59, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 100],
+            [1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 9, 0, 1, 0, 127],
+        ]
+        .iter()
+        .enumerate()
+        {
+            map[0x526 + 16 * i..0x526 + 16 * (i + 1)].copy_from_slice(rec);
+        }
+        let (_, zones) = parse_map_chunk(&map);
+        let got: Vec<_> = zones
+            .iter()
+            .map(|z| {
+                (
+                    z.root_key,
+                    z.key_low,
+                    z.key_high,
+                    z.vel_low,
+                    z.vel_high,
+                    z.stroke_id,
+                )
+            })
+            .collect();
+        assert_eq!(got, [(72, 60, 108, 1, 127, 7), (48, 0, 59, 1, 100, 0)]);
     }
 
     #[test]
