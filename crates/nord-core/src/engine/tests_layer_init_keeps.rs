@@ -50,6 +50,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         synth_wave_bank: true,
         synth_fw_fm: true,
         synth_knob_words: true,
+        synth_fw_cutoff: true,
         synth_fixed_osc_ctrl: true,
         synth_fw_osc_ctrl: true,
         synth_octave_limit: true,

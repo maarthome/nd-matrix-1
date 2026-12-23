@@ -55,6 +55,7 @@ impl SynthLayer {
         self.fw_lfo_gen = old.fw_lfo_gen;
         self.knob_laws = old.knob_laws;
         self.knob_words = old.knob_words;
+        self.fw_cutoff = old.fw_cutoff;
         self.glide_law = old.glide_law;
         self.mono_return_law = old.mono_return_law;
         self.arp_firmware_walk = old.arp_firmware_walk;
