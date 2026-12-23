@@ -612,6 +612,8 @@ pub struct FirmwareOptions {
     /// `SynthLayer::arp_range_law` (the ARM's arpeggiator RANGE pool), on by default (D1284;
     /// `--legacy-synth-arp-range-law`).
     pub synth_arp_range_law: bool,
+    /// `--synth-arp-step-law`: `SynthLayer::arp_step_law` (the ARM's Arp / Poly step selector).
+    pub synth_arp_step_law: bool,
     /// `SynthLayer::arp_accent_law` (the ARM's accent on the key byte). On by default since D1314;
     /// `--legacy-arp-accent-law` opts out.
     pub synth_arp_accent_law: bool,
@@ -828,6 +830,7 @@ impl Default for FirmwareOptions {
             synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
             synth_arp_range_law: true,
+            synth_arp_step_law: false,
             synth_arp_accent_law: true,
             synth_glide_law: true,
             synth_mono_return_law: false,
@@ -893,6 +896,7 @@ impl FirmwareOptions {
             synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
             synth_arp_range_law: false,
+            synth_arp_step_law: false,
             synth_arp_accent_law: false,
             synth_glide_law: false,
             synth_mono_return_law: false,
@@ -1027,6 +1031,7 @@ impl FirmwareOptions {
             synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
             synth_arp_range_law: true,
+            synth_arp_step_law: false,
             synth_arp_accent_law: true,
             synth_glide_law: true,
             synth_mono_return_law: false,
@@ -1358,6 +1363,7 @@ impl FirmwareOptions {
         o.synth_osc_ctrl_env_velocity |= has("--synth-osc-ctrl-env-velocity");
         o.synth_octave_limit |= has("--synth-octave-limit");
         o.synth_arp_range_law |= has("--synth-arp-range-law");
+        o.synth_arp_step_law |= has("--synth-arp-step-law");
         o.synth_mono_return_law |= has("--synth-mono-return-law");
         o.synth_vibrato_law |= has("--synth-vibrato-law");
         o.synth_stage_unison |= has("--synth-stage-unison");
@@ -2096,6 +2102,9 @@ impl FirmwareOptions {
         engine.synth_a.set_arp_range_law(self.synth_arp_range_law);
         engine.synth_b.set_arp_range_law(self.synth_arp_range_law);
         engine.synth_c.set_arp_range_law(self.synth_arp_range_law);
+        engine.synth_a.set_arp_step_law(self.synth_arp_step_law);
+        engine.synth_b.set_arp_step_law(self.synth_arp_step_law);
+        engine.synth_c.set_arp_step_law(self.synth_arp_step_law);
         engine.synth_a.arp_accent_law = self.synth_arp_accent_law;
         engine.synth_b.arp_accent_law = self.synth_arp_accent_law;
         engine.synth_c.arp_accent_law = self.synth_arp_accent_law;
@@ -2421,6 +2430,9 @@ impl FirmwareOptions {
         }
         if self.synth_fw_cutoff {
             parts.push("fw-cutoff".into());
+        }
+        if self.synth_arp_step_law {
+            parts.push("arp-step-law".into());
         }
         if self.synth_stage_unison {
             parts.push("stage-unison".into());

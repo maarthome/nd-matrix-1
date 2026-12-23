@@ -55,6 +55,7 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-arp-range-law") {
         o.synth_arp_range_law = true;
     }
+    o.synth_arp_step_law |= has("--synth-arp-step-law");
     if has("--synth-lfo-unipolar") {
         o.synth_lfo_unipolar = true;
     }
@@ -570,6 +571,15 @@ mod tests {
         assert!(o.synth_arp_range_law);
         apply_legacy_flags(&mut o, &["--legacy-synth-arp-range-law".to_string()]);
         assert!(!o.synth_arp_range_law);
+    }
+
+    #[test]
+    fn the_arp_step_law_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_arp_step_law);
+        apply_legacy_flags(&mut o, &["--synth-arp-step-law".to_string()]);
+        assert!(o.synth_arp_step_law);
     }
 
     #[test]
