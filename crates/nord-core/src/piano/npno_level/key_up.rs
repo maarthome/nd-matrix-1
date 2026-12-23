@@ -67,7 +67,8 @@ impl NpnoLevel {
     /// VERIFIED: listing `0xC00A2130..0xC00A218C` (the stored value) and ARM runs from a fresh
     /// boot per note (`tools/arm_piano_keyup_select.py`, D1373). The two voices tie in the
     /// selector's score, and the first one built wins from a fresh boot; with older voices in the
-    /// slots the main voice can win instead, which is not modelled (ASSUMED).
+    /// slots the main voice can win instead, which is not modelled (ASSUMED). Library versions 2
+    /// and 3 store the position alone; no factory file is one, and that is not modelled either.
     fn key_up_start(&self, note: u8, t: u16, string_res: bool) -> Option<u16> {
         let main = self.pick(note, 0, t)?;
         let (voice, position) = if !TWO_VOICE_CLASSES.contains(&self.class) {

@@ -30,8 +30,8 @@ const KEY_RELEASE_CODE: usize = 0x238;
 const B_KEY_UP_SOFT: usize = 0x5CE;
 /// Non-zero when the sound takes String Res resonance: the ARM skips that job on zero.
 /// VERIFIED: listing `0xC00BD7D0..0xC00BD7E8` and `0xC00AF100` (the job runs with the layer's
-/// String Res on and this byte, at `sound + 0x641C`, non-zero; a run with the byte patched to 0
-/// reads it and keeps the same note-on levels), D1373.
+/// String Res on and this byte, at `sound + 0x641C`, non-zero), D1373. EMPIRICAL: that the byte
+/// sits there and leaves the note-on levels alone is a one-off patched-byte run, not committed.
 const STRING_RES_FLAG: usize = 0x54B;
 /// Classes whose normal release code is the stroke record byte `+0x72`.
 /// EMPIRICAL: same source (s3).

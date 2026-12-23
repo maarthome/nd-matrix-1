@@ -115,6 +115,56 @@ mod tests {
         assert!(p.extra_voice_string_res() && !p.modal_resonance_active());
     }
 
+    /// The program counts of `docs/research/piano-dyncomp-soft-release.md` s4. Returns early
+    /// without the factory bank (D20).
+    #[test]
+    fn factory_program_census_of_the_string_res_gate() {
+        let path = std::env::var_os("NS4_FACTORY_BACKUP")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| {
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b")
+            });
+        if !path.is_file() {
+            return;
+        }
+        let archive = crate::cbin::Ns4BackupArchive::open(&path).unwrap();
+        let mut file = std::fs::File::open(&path).unwrap();
+        let names: Vec<String> = archive.entries().iter().map(|e| e.name.clone()).collect();
+        let mut silent = std::collections::BTreeSet::new();
+        for name in names.iter().filter(|n| n.ends_with(".npno")) {
+            let bytes = archive.read_entry(&mut file, name).unwrap();
+            let model = super::super::npno_level::NpnoLevel::parse(&bytes).unwrap();
+            if !model.has_string_res() {
+                silent.insert(name.clone());
+            }
+        }
+        let (mut layers, mut programs) = (0, 0);
+        for name in names.iter().filter(|n| n.ends_with(".ns4p")) {
+            let bytes = archive.read_entry(&mut file, name).unwrap();
+            let prog = crate::cbin::CbinFile::parse(&bytes)
+                .unwrap()
+                .decode_program()
+                .unwrap();
+            let refs = archive.resolve_program_sounds(&prog);
+            let mask = prog.global.scene_1_mask | prog.global.scene_2_mask;
+            let hits = [
+                (&prog.piano.layer_a, &refs.piano_a, 2u8),
+                (&prog.piano.layer_b, &refs.piano_b, 3),
+            ]
+            .into_iter()
+            .filter(|(layer, sound, bit)| {
+                (layer.enabled || mask & (1 << bit) != 0)
+                    && layer.string_res
+                    && sound.as_ref().is_some_and(|s| silent.contains(s.as_str()))
+            })
+            .count();
+            layers += hits;
+            programs += usize::from(hits > 0);
+        }
+        assert_eq!((silent.len(), layers, programs), (21, 52, 48));
+    }
+
     #[test]
     fn a_held_note_keeps_the_string_res_it_was_struck_with() {
         let mut p = layer(None, None, false);
