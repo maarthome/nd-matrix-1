@@ -40,9 +40,11 @@ pub(crate) use fw_delay_analog::DelayUnit;
 mod fw_call;
 mod fw_delay_line;
 mod fw_delay_space;
+mod fw_delay_stages;
 pub mod fw_delay_sync;
 mod fw_delay_table;
 pub mod fw_delay_time;
+mod fw_delay_vibe;
 mod fw_drive_tables;
 mod fw_ens;
 mod fw_eq;
@@ -115,6 +117,8 @@ mod fw_rvbm_words;
 pub(crate) mod fw_short_float;
 mod fw_spin;
 mod fw_stage;
+pub(crate) mod fw_synth_cab;
+mod fw_synth_cab_data;
 mod fw_tone_stack;
 mod fw_vibe;
 mod fw_vibe_stage;
@@ -238,6 +242,8 @@ mod tests_fw_rvbm_levels;
 mod tests_fw_rvbm_long;
 #[cfg(test)]
 mod tests_fw_rvbm_long_data;
+#[cfg(test)]
+mod tests_fw_rvbm_signed;
 #[cfg(test)]
 mod tests_fw_rvbm_tail;
 #[cfg(test)]
@@ -477,6 +483,9 @@ pub struct LayerFxChain {
     fw_mod2_live: modulation::Mod2Live,
     fw_comp: Option<fw_stage::FwCompressorStage>,
     fw_amp: Option<fw_amp_stage::FwAmpStage>,
+    /// The synth units' cabinets from the user's update file (`firmware_fx.synth_cab`), handed in
+    /// at setup time.
+    synth_cabs: Option<&'static fw_synth_cab::SynthCabs>,
     /// Runs the firmware amp stage at the DSP frame rate (`set_fx_rate_match`), default on (D176)
     /// when the host rate is supported.
     fw_rate_match: Option<Box<RateMatch>>,
@@ -554,6 +563,8 @@ pub struct LayerFxChain {
     dfx_ap_idx: [usize; 4],
     /// The firmware `SPACE` stage after the delay (`FirmwareFx::delay_fb_space`).
     delay_space: fw_delay_space::DelaySpace,
+    /// The firmware `VIBE` stage after the delay (`FirmwareFx::delay_fb_vibe`).
+    delay_vibe: fw_delay_vibe::DelayVibe,
     delay_lp_state: [f32; 2],
     /// Firmware feedback filter of `FirmwareFx::delay_fb_filter`.
     fw_delay_filter: fw_delay_fb::FeedbackFilter,
@@ -668,6 +679,7 @@ impl LayerFxChain {
             fw_mod2_live: modulation::Mod2Live::None,
             fw_comp: None,
             fw_amp: None,
+            synth_cabs: None,
             fw_rate_match: RateMatch::supports(fs).then(|| Box::new(RateMatch::new(fs))),
             fw_rate_match_rvb: RateMatch::supports(fs).then(|| Box::new(RateMatch::new(fs))),
             fw_rate_match_tone: RateMatch::supports(fs).then(|| Box::new(RateMatch::new(fs))),
@@ -720,6 +732,7 @@ impl LayerFxChain {
             dfx_ap: crate::heap_array::zeroed_rows::<4, 512>(),
             dfx_ap_idx: [0; 4],
             delay_space: Default::default(),
+            delay_vibe: Default::default(),
             delay_lp_state: [0.0; 2],
             fw_delay_filter: fw_delay_fb::FeedbackFilter::default(),
             fw_delay_line: fw_delay_line::FwDelayLine::default(),

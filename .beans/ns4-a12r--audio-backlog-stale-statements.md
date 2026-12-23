@@ -17,7 +17,7 @@ Docs, comments and tool output say what the code does.
 ## Acceptance Criteria
 - [x] `lle-engine.md`: which cores make audio, and when FX2 does
 - [x] Multi-tap reverb comments: type 6 is covered (D297)
-- [x] One `OQ34`; the `DM(0x3E021)` row is `OQ91`
+- [x] One `OQ34`; the `DM(0x3E021)` row is `OQ93`
 - [x] `control-inventory.md`: `piano.select_dial` is `UiOnly`
 - [x] Synth audit G19 and G31 match the defaults
 - [x] `OQ90` is back, narrowed to what is still unanswered
