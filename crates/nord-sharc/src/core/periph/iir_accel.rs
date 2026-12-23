@@ -230,7 +230,8 @@ fn circ(base: u32, len: u32, idx: u32, delta: i64) -> u32 {
         return idx;
     }
     let off = (i64::from(idx) - i64::from(base) + delta).rem_euclid(i64::from(len));
-    base + off as u32
+    // `len` is a register value: a nonsense count must not overflow
+    base.wrapping_add(off as u32)
 }
 
 /// One window of one channel, then the index write back. Returns the samples written.
@@ -443,6 +444,11 @@ mod tests {
         );
         assert_eq!(addr(m.read32(TCB0 + 11)), 0xB_0002);
         assert_eq!(addr(m.read32(TCB0 + 7)), 0xB_3003);
+    }
+
+    #[test]
+    fn a_nonsense_buffer_count_does_not_overflow() {
+        assert_eq!(circ(10, u32::MAX, 9, 0), 8);
     }
 
     #[test]
