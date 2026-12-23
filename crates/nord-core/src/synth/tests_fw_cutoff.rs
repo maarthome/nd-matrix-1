@@ -60,3 +60,27 @@ fn fw_cutoff_keeps_the_lfo_on_top_of_the_word() {
     assert_ne!(lfo(0.0), lfo(0.5));
     assert!(lfo(1.0).iter().all(|x| x.is_finite()));
 }
+
+/// The limits apply after every term joined: an LFO trough under 14 Hz that key tracking lifts
+/// back into range is not flattened first. 440 Hz, note 84 (+2 octaves), square LFO at its low
+/// half: amounts 0.5 and 0.6 give about 44 Hz and 21 Hz, not the same clipped 56 Hz.
+#[test]
+fn fw_cutoff_does_not_clip_the_lfo_before_key_tracking() {
+    let trough = |amount: f32| {
+        let mut s = SynthLayer::new(48_000.0);
+        s.chain = SynthChain::FirmwareStrip;
+        s.waveform = VaWaveform::Saw;
+        s.filter_model = FilterModel::Lp24;
+        s.cutoff_hz = 440.0;
+        s.cutoff_knob = Some(60);
+        s.kb_track = 3;
+        s.fw_cutoff = true;
+        s.lfo_dest = LfoDestination::FilterCutoff;
+        s.lfo_shape = LfoShape::Square;
+        s.lfo_amount = amount;
+        s.lfo_phase = 4.0; // past pi: the low half of the square
+        s.note_on(84, 100);
+        (0..2_000).map(|_| s.render_frame()[0]).collect::<Vec<_>>()
+    };
+    assert_ne!(trough(0.5), trough(0.6));
+}

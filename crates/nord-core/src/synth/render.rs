@@ -65,9 +65,19 @@ impl SynthLayer {
         let mut mix_r = 0.0f32;
 
         let eff_cutoff = match self.lfo_dest {
+            // `fw_cutoff` limits the corner only after key tracking and the envelope joined, so
+            // the LFO factor is not clipped here.
+            LfoDestination::FilterCutoff if strip.is_some() && self.fw_cutoff => {
+                let semitones = if self.fw_lfo_unipolar {
+                    super::fw_lfo_output::unipolar_semitones(self.lfo_amount, lfo_val)
+                } else {
+                    super::fw_cutoff_env::fw_lfo_semitones(self.lfo_amount, lfo_val)
+                };
+                self.cutoff_hz * (semitones / 12.0).exp2()
+            }
             // Opt-in `fw_env_law` (D207): the LFO adds `128 amount lfo` semitones to the index sum.
             LfoDestination::FilterCutoff
-                if strip.is_some() && (self.fw_env_law || self.fw_lfo_law || self.fw_cutoff) =>
+                if strip.is_some() && (self.fw_env_law || self.fw_lfo_law) =>
             {
                 let law = if self.fw_lfo_unipolar {
                     super::fw_lfo_output::unipolar_cutoff_hz
