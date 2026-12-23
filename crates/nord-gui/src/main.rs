@@ -202,6 +202,7 @@ impl Stage4App {
         }
         let state = Stage4PanelState {
             program_fx_global: cli.firmware.program_fx_global,
+            program_performance: cli.firmware.program_performance,
             ..Default::default()
         };
         let prefs_at_start = nord_gui::modern_ui::persist::snapshot(&modern, None);

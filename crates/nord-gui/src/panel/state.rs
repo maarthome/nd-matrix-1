@@ -125,6 +125,9 @@ pub struct Stage4PanelState {
     /// `--program-fx-global`: a loaded program shows its stored GLOBAL modes, as the engine
     /// applies them.
     pub program_fx_global: bool,
+    /// `--program-performance`: a loaded program shows its KB Hold and pitch stick switches, as
+    /// the engine applies them.
+    pub program_performance: bool,
     /// Synth B and C got a user-picked sample that the Modern UI view has not adopted yet.
     pub synth_sample_picks: [bool; 2],
     /// The Preset Library load (preset, single layer) the Modern UI has not mirrored yet.
@@ -146,6 +149,7 @@ impl Default for Stage4PanelState {
             program_ui: Default::default(),
             master_volume: 0.85,
             program_fx_global: false,
+            program_performance: false,
             pitch_stick: 0.0,
             mod_wheel: 0.0,
             rotary_speed: RotarySpeed::Slow,
@@ -245,6 +249,22 @@ impl Default for Stage4PanelState {
 
 impl Stage4PanelState {
     /// Synchronizes the front-panel controls with a loaded Clavia `ProgramDecoded`.
+    /// The panel's KB Hold and PSTICK controls from the program's stored switches, matching
+    /// `Stage4Engine::set_program_performance`. The Piano has one PSTICK button for both layers.
+    fn mirror_performance(&mut self, f: &nord_core::cbin::program_perf::PerformanceFlags) {
+        let ranges = nord_core::engine::PSTICK_RANGE_LIST;
+        self.organ_ui.pstick = [f.organ_pstick; 2];
+        self.piano_ui.pstick = f.piano_pstick[0] || f.piano_pstick[1];
+        self.synth_ui.pstick = f.synth_pstick;
+        self.synth_ui.pstick_range = f
+            .synth_range_index
+            .map(|i| ranges[usize::from(i).min(ranges.len() - 1)]);
+        self.synth_ui.kb_hold = f.kb_hold;
+        for (layer, follows) in self.synth_ui.layers.iter_mut().zip(f.synth_hold_layer) {
+            layer.kb_hold_exclude = !follows;
+        }
+    }
+
     pub fn apply_program(&mut self, prog: &nord_core::cbin::ProgramDecoded) {
         self.program_seq = self.program_seq.wrapping_add(1);
         self.synth_sample_picks = [false; 2]; // the program's oscillator modes win
@@ -323,6 +343,10 @@ impl Stage4PanelState {
         self.synth_waveform = prog.synth.layer_a.waveform;
         self.synth_filter_model = prog.synth.layer_a.filter_model;
 
+        if self.program_performance {
+            self.mirror_performance(&prog.global.performance);
+        }
+
         // The focus below moves off a GROUP / GLOBAL tab; the engine ends the modes on load too.
         self.fx_ui.clear_sharing();
 
@@ -400,6 +424,29 @@ impl Stage4PanelState {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn under_the_switch_the_panel_shows_the_program_performance_state() {
+        let mut prog = nord_core::cbin::ProgramDecoded::default();
+        let f = &mut prog.global.performance;
+        f.kb_hold = true;
+        f.synth_hold_layer = [true, false, true];
+        f.synth_pstick = [false, true, true];
+        f.synth_range_index = [8, 1, 7];
+        f.piano_pstick = [false, true];
+        f.organ_pstick = true;
+        let mut s = Stage4PanelState::default();
+        s.apply_program(&prog);
+        assert!(!s.synth_ui.kb_hold && !s.organ_ui.pstick[0]);
+        s.program_performance = true;
+        s.apply_program(&prog);
+        assert!(s.synth_ui.kb_hold && s.piano_ui.pstick);
+        assert_eq!(s.organ_ui.pstick, [true; 2]);
+        assert_eq!(s.synth_ui.pstick, [false, true, true]);
+        assert_eq!(s.synth_ui.pstick_range, [-12, 2, 12]);
+        assert!(s.synth_ui.layers[1].kb_hold_exclude);
+        assert!(!s.synth_ui.layers[0].kb_hold_exclude);
+    }
+
     #[test]
     fn under_the_switch_the_panel_shows_the_program_global_modes() {
         let mut prog = nord_core::cbin::ProgramDecoded::default();
