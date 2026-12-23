@@ -448,6 +448,9 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-soft-release`: `PianoLayer::firmware_soft_release`, Soft Release from the
     /// sound's own data (opt-in, D1293; not part of `--firmware-all`).
     pub piano_soft_release: bool,
+    /// `--firmware-piano-string-res-gate`: `PianoLayer::firmware_string_res_gate`, no String Res
+    /// resonance on the sounds the ARM skips (opt-in, D1373; not part of `--firmware-all`).
+    pub piano_string_res_gate: bool,
     /// `--firmware-velocity-curves`: `Stage4Engine::firmware_velocity_curves`, the Aux KB and
     /// Extern curves of the OS update file (opt-in, D1307; not part of `--firmware-all`; needs
     /// `NS4_WAVE_TABLES`).
@@ -805,6 +808,7 @@ impl Default for FirmwareOptions {
             piano_dyn_comp: false,
             piano_dyn_comp_law: false,
             piano_soft_release: false,
+            piano_string_res_gate: false,
             velocity_curves: false,
             program_transpose: true,
             master_stage: false,
@@ -1014,6 +1018,7 @@ impl FirmwareOptions {
             piano_dyn_comp: false,
             piano_dyn_comp_law: false,
             piano_soft_release: false,
+            piano_string_res_gate: false,
             velocity_curves: false,
             program_transpose: true,
             master_stage: false,
@@ -1298,6 +1303,7 @@ impl FirmwareOptions {
         o.piano_dyn_comp |= has("--firmware-piano-dyn-comp");
         o.piano_dyn_comp_law |= has("--firmware-piano-dyn-comp-law");
         o.piano_soft_release |= has("--firmware-piano-soft-release");
+        o.piano_string_res_gate |= has("--firmware-piano-string-res-gate");
         if has("--firmware-velocity-curves") {
             o.velocity_curves = true;
             // a named but unusable OS update file is an error; an unset variable is not (the
@@ -1709,6 +1715,7 @@ impl FirmwareOptions {
             engine,
             self.piano_dyn_comp_law,
             self.piano_soft_release,
+            self.piano_string_res_gate,
         );
         engine.set_firmware_velocity_curves(self.velocity_curves);
         engine.master_bus.firmware_output = self.master_stage;
@@ -1889,6 +1896,7 @@ impl FirmwareOptions {
             engine,
             self.piano_dyn_comp_law,
             self.piano_soft_release,
+            self.piano_string_res_gate,
         );
         engine.set_firmware_velocity_curves(self.velocity_curves);
         engine.master_bus.firmware_output = self.master_stage;
@@ -2410,6 +2418,9 @@ impl FirmwareOptions {
         }
         if self.piano_soft_release {
             parts.push("piano-soft-release".into());
+        }
+        if self.piano_string_res_gate {
+            parts.push("piano-string-res-gate".into());
         }
         if self.velocity_curves {
             let loaded = matches!(
