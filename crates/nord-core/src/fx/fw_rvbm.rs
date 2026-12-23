@@ -11,8 +11,9 @@
 //! (`c[42]`, `c[43]`), so the stage has a **latency of 4 frames** and replaces the engine's reverb
 //! send / dry. VERIFIED word for word against the `sharc-fx` oracle by `tests_fw_rvbm_golden.rs`
 //! with the [`E40`] arithmetic; `f32` is the fast path. All memory is allocated in
-//! [`ReverbMulti::new`]; none while processing. Organ unit rows (zero in the image) and type 6
-//! (no captured block) are not covered: [`ReverbMulti::new`] returns `None` for them.
+//! [`ReverbMulti::new`]; none while processing. Organ unit rows (zero in the image) are not
+//! covered. Type 6 (Stage without the variation) has no captured block: it runs on type 7's words
+//! with the instance words the tap probe shows differing (D297, `tools/fx_rvb_type6_words.py`).
 
 use super::biquad::FW_BUTTERWORTH_FS4_WORDS;
 use super::fw_ext40::{Fp, E40};
@@ -60,11 +61,11 @@ pub type FwReverbMulti = ReverbMulti<E40>;
 pub type FwReverbMultiF32 = ReverbMulti<f32>;
 
 impl<F: Fp> ReverbMulti<F> {
-    /// The `kRvbType` values this port covers (2..=5 and 7..=11).
+    /// The `kRvbType` values this port covers (2..=11).
     pub const TYPES: [usize; 10] = words::TYPES;
 
     /// The reverb of `kRvbType` `rvb_type` at amount 127 (wet only), cleared buffers; `None` for
-    /// a type without captured words (0 and 1 are `FwReverb`, 6 has no block).
+    /// a type without captured words (0 and 1 are `FwReverb`).
     pub fn new(rvb_type: usize) -> Option<Self> {
         let k = words::TYPES.iter().position(|&t| t == rvb_type)?;
         // The windows are fixed, so the table is built once per process and shared (D480).
