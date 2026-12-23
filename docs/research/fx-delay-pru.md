@@ -47,6 +47,7 @@ So all three delay units cross-fade for 50 ms in Digital mode. In Analog mode pi
 - `FirmwareFx::delay_time_fade` now runs on every unit.
 - `FirmwareFx::delay_analog_fw` uses the 8190/8192 pole on piano and synth.
 - Both stay off by default. The default render is unchanged.
+- A Master Clock tap is a live change: it no longer drops the fade or snaps the Analog glide (`retune_delay_time`; only a program load snaps).
 
 ## 5. Limits
 

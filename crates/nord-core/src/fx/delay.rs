@@ -34,10 +34,20 @@ impl LayerFxChain {
         (target_ms * 0.001 * self.sample_rate).clamp(1.0, (DELAY_LINE_LEN - 8) as f32)
     }
 
-    /// Snaps the smoothed analog delay read position to the current target without slewing.
+    /// Program load: snaps the smoothed delay read position to the current target without slewing
+    /// and drops any time cross-fade.
     pub fn snap_delay_time(&mut self, bpm: f32) {
         self.delay_smoothed_samples = self.target_delay_samples(bpm);
         self.fw_delay_fade.park();
+    }
+
+    /// A tempo change while playing (Master Clock tap): the engine's read position snaps to the new
+    /// time as on a load, but the firmware's cross-fade (`delay_time_fade`) keeps its old tap, and
+    /// the firmware Analog glide (`delay_analog_fw`) glides there.
+    pub(crate) fn retune_delay_time(&mut self, bpm: f32) {
+        if !(self.delay_analog && self.firmware_fx.delay_analog_fw) {
+            self.delay_smoothed_samples = self.target_delay_samples(bpm);
+        }
     }
 
     /// Delay feedback effect on one repeat (`l`, `r`): Ensemble / Vibe / Chorus / Flam / Space.
