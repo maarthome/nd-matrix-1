@@ -132,6 +132,22 @@ impl SynthLayer {
         }
     }
 
+    /// The `PITCH` tune of a new sample voice as `(semitones added to the key of the pitch table
+    /// entry, cents applied as a ratio)`. With `sample_pitch_fw` the whole semitones go into the
+    /// key, so the entry's rounding is that of the sounding note; the zone is picked without them.
+    ///
+    /// VERIFIED (LLE census, `docs/research/sample-pitch-census.md`): whole semitones, on the two
+    /// factory programs that tune a sample layer (both by octaves). ASSUMED: a fraction stays a
+    /// ratio; no factory program has one on a sample layer.
+    pub(super) fn sample_tune(&self) -> (i32, f32) {
+        if self.sample_pitch_fw {
+            let semis = (self.pitch_cents / 100.0).trunc();
+            (semis as i32, self.pitch_cents - 100.0 * semis)
+        } else {
+            (0, self.pitch_cents)
+        }
+    }
+
     /// The active `SAMPLES` voices in slot order. Allocates: offline tooling only, never call
     /// from the audio path.
     pub fn sample_voice_steps(&self) -> Vec<SampleVoiceStep> {

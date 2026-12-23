@@ -27,18 +27,18 @@ python3 tools/sample_pitch_census.py target/sample_pitch/cases.jsonl target/lled
 | Notes | 36, 60, 84, velocity 100, note-on only |
 | LLE side | zone pitch word `DM(0x9219E + 22 (v // 2) + 8 + v % 2)` from the ARM messages; table entry `DM(0x9354A + v)`; step word `DM(0x9242D + 0x38 v)` |
 | Native side | the engine's voices after the same note (`SynthLayer::sample_voice_steps`) |
-| Compared | the sounding pitch: zone root plus `12 log2(step_43k * 43402.34375 / zone rate)`, each LLE voice against the closest native one, on the same zone word when there is one |
+| Compared | the sounding pitch: zone root plus `12 log2(step_43k * 43402.34375 / zone rate)`, LLE and native voices paired one to one, on the same zone word first, then the closest pitch; an LLE voice left alone is counted |
 
 ## 2. Result
 
-603 runs, 0 errors, final code. The LLE voices are compared with the native engine after the fixes of sections 3 and 4.
+603 runs, 0 errors. The LLE voices are compared with the native engine after the fixes of sections 3 and 4 (rerun 2026-12-23 with one-to-one pairing; no LLE voice is left without a native voice).
 
 | Voices | Law | Compared | Within 0.02 cents | Same zone | Over 1 cent |
 |---|---|---:|---:|---:|---:|
 | no Unison | `--sample-pitch fw` | 917 | **904** | **916** | 13 |
 | no Unison | default | 917 | 37 | 677 | 32 |
-| Unison (17 programs) | `--sample-pitch fw` | 128 | 111 | 93 | 0 |
-| Unison (17 programs) | default | 128 | 9 | 62 | 0 |
+| Unison (17 programs) | `--sample-pitch fw` | 128 | 105 | 93 | 8 |
+| Unison (17 programs) | default | 128 | 8 | 62 | 8 |
 
 LLE words that are no zone's word, not compared: 5 without Unison, 79 with it.
 
@@ -59,11 +59,15 @@ VERIFIED on all 195 `.nsmp4` of the factory bank: the count equals the number of
 
 The ARM picks the zone, and the table entry, by the key with the layer octave. The native engine picked the zone by the struck key and doubled the step per octave. With `sample_pitch_fw`, `SynthLayer::sample_key` now applies the octave before both (tests `the_layer_octave_picks_the_zone_only_with_the_firmware_law`, `firmware_law_takes_the_entry_of_the_key_with_the_octave`). The default is unchanged.
 
+### The whole semitones of the tune go into the same key
+
+The first pairing let one native voice answer for two LLE voices. That hid one program with two layers that cancel (octave `-1` with `+12` semitones of PITCH, and the reverse): the LLE gives both voices the entry of the struck key, while the engine took the entry of the key an octave away and doubled it, `-7.0` cents off at key 28 and `+4.4` at key 36. With `sample_pitch_fw` the whole semitones of the tune now go into the key of the table entry, not into the zone choice (`SynthLayer::sample_tune`, test `whole_semitones_of_the_tune_go_into_the_table_key_with_the_firmware_law`). VERIFIED on the two factory programs that tune a sample layer, both by octaves. ASSUMED: a fraction of a semitone stays a ratio.
+
 ## 5. What does not match, and is left
 
 | Case | What the LLE does | State |
 |---|---|---|
-| Unison on a SAMPLE layer | the ARM sends more voices, each with its own zone word: detuned by about `+-0.6` or `+-1.5` cents, some on a neighbouring zone (root 2 semitones off, pitched to the same note). The native engine detunes copies of one zone by the manual's cents | not ported, bean `ns4-9z13` |
+| Unison on a SAMPLE layer | the ARM sends more voices, each with its own zone word: detuned by about `+-0.6` or `+-1.5` cents, some on a neighbouring zone (root 2 semitones off, pitched to the same note). The native engine detunes copies of one zone by the manual's cents. In 2 programs (8 voices) the pair of a detuned LLE voice is a native voice of another layer, an octave off | not ported, bean `ns4-9z13` |
 | 2 programs, 5 rows, no Unison | the zone word is 15.6 cents below the zone's | not explained |
 | 1 program (mod-wheel patch), 12 voices | 1.1 to 2.2 cents on the same zone | not explained; a pitch modulation at the probe tick is ASSUMED |
 | 1 program (mono solo patch) | entries with the FPACK sign bit and a step of exactly 1.0; one voice at 827 cents | not explained; the sign-bit entries are skipped |
