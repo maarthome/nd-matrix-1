@@ -16,7 +16,8 @@
 //!                    mod1 / mod2 `--mod-call-rate` runs A-Pan, Tremolo and Mod 2 on 2 frames per call
 //!                    (`FirmwareFx::mod_call_rate`, `tools/fx_mod_call_rate.py`)
 //!          comp      firmware compressor (`kCmpAmt` `--amount` 0..127), `0x120630`; `--comp-row firmware`
-//!                    uses the firmware's own gain-law words (D187) instead of the ASSUMED ones
+//!                    uses the firmware's own gain-law words (D187) instead of the ASSUMED ones;
+//!                    `--comp-limiter image` keeps the second detector's image threshold (0.0)
 //!          rvbm      firmware multi-tap reverb (`kRvbType` `--ty` 2..11 = Booth, Room, Stage, Hall,
 //!                    Cathedral and their variations) at `--amount` 0..127 through `LayerFxChain`
 //!          eq        firmware Amp EQ tone stack (`--bass N --mid N --treble N` counts -60..60, `--freq I`
@@ -151,6 +152,12 @@ fn render(
                     "firmware" => true,
                     "assumed" => false,
                     other => return Err(format!("bad --comp-row {other:?} (assumed|firmware)")),
+                };
+            fx.firmware_fx.compressor_limiter =
+                match opt(args, "--comp-limiter", "port".to_string())?.as_str() {
+                    "image" => true,
+                    "port" => false,
+                    other => return Err(format!("bad --comp-limiter {other:?} (port|image)")),
                 };
             fx.comp_enabled = true;
             fx.comp_amount = opt(args, "--amount", 64.0f32)? / 127.0;
@@ -312,6 +319,24 @@ mod tests {
             "assumed {assumed} firmware {firmware}"
         );
         assert!(render("comp", &x, &args("nope")).is_err());
+    }
+
+    #[test]
+    fn the_compressor_limiter_switch_lets_the_level_through_and_rejects_garbage() {
+        let loud: Vec<f32> = (0..12_000).map(|i| 0.6 * (i as f32 * 0.07).sin()).collect();
+        let x = vec![loud.clone(), loud];
+        let peak = |limiter: &str| {
+            let args: Vec<String> = ["--amount", "95", "--comp-row", "firmware", "--comp-limiter"]
+                .iter()
+                .chain([&limiter])
+                .map(|s| s.to_string())
+                .collect();
+            let (l, _) = render("comp", &x, &args).unwrap();
+            l[8_000..].iter().fold(0f32, |m, v| m.max(v.abs()))
+        };
+        assert!(peak("image") > 1.3 * peak("port"));
+        let bad = ["--comp-limiter".to_string(), "nope".to_string()];
+        assert!(render("comp", &x, &bad).is_err());
     }
 
     #[test]

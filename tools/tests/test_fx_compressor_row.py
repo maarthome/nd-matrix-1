@@ -50,3 +50,16 @@ def test_scan_reports_no_write_at_the_gain_law_offsets(tmp_path, capsys):
     lines.append(log_line("settle 2", 1, i1 - 0x15, "0x3f000000"))
     p.write_text("\n".join(lines))
     assert cr.cmd_scan(Namespace(log=str(p))) == 1
+
+
+def test_oracle_words_leave_the_second_threshold_to_the_image(tmp_path, monkeypatch):
+    i1 = cr.ROWS[0]
+    boot = tmp_path / "boot.script"
+    boot.write_text(f"0 {i1 - 0x20:x} 3dd10ac8\n")
+    monkeypatch.setattr(cr, "amount_words", lambda _amount: {o: 1 for o in range(-0x1C, -0x17)})
+    monkeypatch.setattr(cr.live, "install", lambda _pc, _i1: [])
+    port = dict(cr.oracle_words(boot, 95))
+    image = dict(cr.oracle_words(boot, 95, "image"))
+    assert port[i1 - 0x18] == 1
+    assert i1 - 0x18 not in image
+    assert image[i1 - 0x19] == 1 and image[i1 - 0x20] == 0x3DD10AC8
