@@ -276,9 +276,12 @@ pub struct FirmwareFx {
     /// `docs/research/fx-rvbmulti-bounds.md`). Changes the echo pattern audibly. Not in
     /// `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub reverb_sharc_bounds: bool,
-    /// Opt-in: the multi-tap reverb (`reverb`, `kRvbType` 2..11) runs the tap list pointer words the
-    /// firmware sends (`ReverbMulti::set_ring_words`, `docs/research/fx-rvbmulti-bounds.md`).
-    /// Much louder and longer than the default. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    /// The multi-tap reverb (`reverb`, `kRvbType` 2..11) runs the tap list pointer words the
+    /// firmware sends (`ReverbMulti::set_ring_words`, `docs/research/fx-rvbmulti-bounds.md`):
+    /// much louder and longer than the captured set. On by default (owner approval);
+    /// `--legacy-reverb-ring-words`, `--legacy-fx-ports` and `--legacy-all` restore the captured
+    /// words. VERIFIED words against an emulated full boot (`lle_golden`); no hardware recording,
+    /// and the ARM's T60 table is not explained by them. Not in `FX_PORT_NAMES`.
     pub reverb_ring_words: bool,
 }
 
@@ -420,7 +423,7 @@ impl FirmwareFx {
         mod2_unit_words: false,
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,
-        reverb_ring_words: false,
+        reverb_ring_words: true,
         synth_cab: false,
     };
 }
