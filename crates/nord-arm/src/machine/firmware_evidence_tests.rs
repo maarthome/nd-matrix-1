@@ -200,7 +200,7 @@ fn after_the_boot_a_5000_step_sends_the_timer_driven_set_and_1000_sends_28_more(
         let short = run(&mut b, 1_000);
         boot_timer_driven(&mut c, 19_000);
         let mut timer = after_boot(&mut c);
-        assert_eq!(short.len(), timer.len() + 28, "v{v}");
+        assert_eq!((timer.len(), short.len()), (15_311, 15_339), "v{v}");
         assert_ne!(harness, timer, "v{v}: the order differs");
         harness.sort_unstable();
         timer.sort_unstable();
