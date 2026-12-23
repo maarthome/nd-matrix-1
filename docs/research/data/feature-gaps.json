@@ -36,6 +36,16 @@
    "ref": "docs/decisions/D1243"
   },
   {
+   "key": "fx.reverb.ring_words",
+   "area": "fx",
+   "status": "assumed",
+   "programs": 325,
+   "uses": 709,
+   "label": "Booth to Cathedral: captured, saturated pointer words",
+   "optin": "reverb_ring_words",
+   "ref": "docs/research/fx-rvbmulti-bounds.md"
+  },
+  {
    "key": "synth.envelope.rates",
    "area": "synth",
    "status": "assumed",
@@ -122,8 +132,8 @@
    "programs": 223,
    "uses": 244,
    "label": "String Resonance: assumed resonators",
-   "optin": "",
-   "ref": "piano.rs"
+   "optin": "piano_string_res",
+   "ref": "docs/decisions/D1262"
   },
   {
    "key": "synth.filter.env_amount",
@@ -252,8 +262,8 @@
    "programs": 80,
    "uses": 110,
    "label": "Filter drive: ignored",
-   "optin": "",
-   "ref": "synth/render.rs"
+   "optin": "synth_filter_drive",
+   "ref": "docs/decisions/D1271"
   },
   {
    "key": "piano.timbre",
@@ -302,7 +312,7 @@
    "programs": 59,
    "uses": 84,
    "label": "Mono/Legato: engine voice logic",
-   "optin": "",
+   "optin": "synth_mono_return_law",
    "ref": "synth/voice_alloc.rs"
   },
   {
@@ -366,6 +376,16 @@
    "ref": "synth/render.rs"
   },
   {
+   "key": "fx.mod2.variation_words",
+   "area": "fx",
+   "status": "assumed",
+   "programs": 37,
+   "uses": 44,
+   "label": "Flanger and Vibe variations: base type's words",
+   "optin": "mod2_variation_words",
+   "ref": "docs/decisions/D1267"
+  },
+  {
    "key": "synth.lfo.unipolar",
    "area": "synth",
    "status": "assumed",
@@ -374,16 +394,6 @@
    "label": "Cutoff LFO: swing centred on the knob, the DSP's is unipolar",
    "optin": "synth_lfo_unipolar",
    "ref": "docs/decisions/D1242"
-  },
-  {
-   "key": "fx.mod2.vibe_variation",
-   "area": "fx",
-   "status": "assumed",
-   "programs": 32,
-   "uses": 36,
-   "label": "Vibe variation: plays as the base type",
-   "optin": "",
-   "ref": "fx/fw_vibe_stage.rs"
   },
   {
    "key": "synth.glide",
@@ -412,7 +422,7 @@
    "programs": 26,
    "uses": 41,
    "label": "Delay feedback ENS/VIBE/FLAM: engine effects",
-   "optin": "delay_fb_vibe, delay_fb_flam",
+   "optin": "delay_fb_ens, delay_fb_vibe, delay_fb_flam",
    "ref": "fx/delay.rs"
   },
   {
@@ -524,6 +534,16 @@
    "label": "SHAPE triangle: fitted shape word",
    "optin": "",
    "ref": "synth/render.rs"
+  },
+  {
+   "key": "synth.osc_env.ctrl_velocity",
+   "area": "synth",
+   "status": "assumed",
+   "programs": 15,
+   "uses": 25,
+   "label": "Osc envelope velocity on Osc Ctrl: linear",
+   "optin": "synth_osc_ctrl_env_velocity",
+   "ref": "docs/decisions/D1281"
   },
   {
    "key": "fx.comp.fast",

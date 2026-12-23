@@ -62,6 +62,7 @@ def synth(**kw):
         "filter_env_amount": 0.0,
         "osc_env_amount": 0.0,
         "osc_env_to_pitch": False,
+        "osc_env_velocity": False,
         "lfo_dest": "Off",
         "lfo_amount": 0.0,
         "lfo_mst_clk": False,
@@ -226,6 +227,25 @@ def test_mod2_on_a_synth_layer_borrows_the_piano_words():
     rec["program"]["piano"]["fx_a"] = block
     found = keys(rec)
     assert "fx.mod2.half_rate" in found and "fx.mod2.unit_words" not in found
+
+
+def test_osc_env_velocity_counts_only_where_the_envelope_reaches_osc_ctrl():
+    def found(**kw):
+        s = synth(osc_env_amount=0.5, osc_env_velocity=True, **kw)
+        return keys(record("synth_a", synth_a=s))
+
+    assert "synth.osc_env.ctrl_velocity" in found(osc_mode="Wavetable")
+    assert "synth.osc_env.ctrl_velocity" not in found(osc_mode="Analog")
+    assert "synth.osc_env.ctrl_velocity" not in found(osc_mode="Fm", osc_env_to_pitch=True)
+
+
+def test_mod2_variations_and_multi_tap_reverb_words():
+    for raw, expected in ((2, False), (3, True), (7, True)):
+        block = fx(mod2_enabled=True, mod2_type_raw=raw)
+        assert ("fx.mod2.variation_words" in keys(record("synth_a", synth_fx=block))) is expected
+    for model, expected in ((0, False), (1, True)):
+        block = fx(reverb_enabled=True, reverb_type_raw=model)
+        assert ("fx.reverb.ring_words" in keys(record("synth_a", synth_fx=block))) is expected
 
 
 def test_arp_kb_sync_is_engine_logic():

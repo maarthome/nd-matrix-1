@@ -71,9 +71,10 @@ FX_RULES = (
         lambda f: f["mod2_enabled"], "mod_call_rate",
     ),
     _rule(
-        "fx.mod2.vibe_variation", A, "Vibe variation: plays as the base type",
-        "fx/fw_vibe_stage.rs",
-        lambda f: f["mod2_enabled"] and f["mod2_type_raw"] == 7,
+        "fx.mod2.variation_words", A, "Flanger and Vibe variations: base type's words",
+        "docs/decisions/D1267",
+        lambda f: f["mod2_enabled"] and f["mod2_type_raw"] in (3, 7),
+        "mod2_variation_words",
     ),
     Rule(
         "fx.mod2.unit_words", A, "Mod 2 on organ/synth layers: the piano unit's words",
@@ -133,7 +134,7 @@ FX_RULES = (
         "fx.delay.fb_ens_vibe_flam", A, "Delay feedback ENS/VIBE/FLAM: engine effects",
         "fx/delay.rs",
         lambda f: _fb(f, 2, 3, 4, 5, 8, 9),
-        "delay_fb_vibe, delay_fb_flam",
+        "delay_fb_ens, delay_fb_vibe, delay_fb_flam",
     ),
     _rule(
         "fx.delay.fb_chorus", A, "Delay feedback CHOR: engine effect", "docs/decisions/D1223",
@@ -154,5 +155,11 @@ FX_RULES = (
         "docs/decisions/D1243",
         lambda f: f["reverb_enabled"] and f["reverb_type_raw"] >= 1,
         "reverb_sharc_bounds",
+    ),
+    _rule(
+        "fx.reverb.ring_words", A, "Booth to Cathedral: captured, saturated pointer words",
+        "docs/research/fx-rvbmulti-bounds.md",
+        lambda f: f["reverb_enabled"] and f["reverb_type_raw"] >= 1,
+        "reverb_ring_words",
     ),
 )  # fmt: skip

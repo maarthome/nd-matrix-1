@@ -142,7 +142,7 @@ SYNTH_RULES = (
     ),
     _rule(
         "synth.mono", A, "Mono/Legato: engine voice logic", "synth/voice_alloc.rs",
-        mono_or_legato,
+        mono_or_legato, "synth_mono_return_law",
     ),
     _rule(
         "synth.glide", A, "Glide: assumed time law", "docs/decisions/D1240",
@@ -180,8 +180,8 @@ SYNTH_RULES = (
         lambda s: s["filter_on"] and s["raw"]["filter_type"] == 3, "synth_stage3",
     ),
     _rule(
-        "synth.filter.drive", N, "Filter drive: ignored", "synth/render.rs",
-        lambda s: s["filter_on"] and s["filter_drive"] > 0,
+        "synth.filter.drive", N, "Filter drive: ignored", "docs/decisions/D1271",
+        lambda s: s["filter_on"] and s["filter_drive"] > 0, "synth_filter_drive",
     ),
     _rule(
         "synth.filter.env_amount", A, "Filter envelope amount: fitted 8 octave law",
@@ -204,6 +204,15 @@ SYNTH_RULES = (
         lambda s: s["osc_env_amount"] != 0
         and not s["osc_env_to_pitch"]
         and mode(s, "Analog", "Sample"),
+    ),
+    _rule(
+        "synth.osc_env.ctrl_velocity", A, "Osc envelope velocity on Osc Ctrl: linear",
+        "docs/decisions/D1281",
+        lambda s: s["osc_env_amount"] != 0
+        and s["osc_env_velocity"]
+        and not s["osc_env_to_pitch"]
+        and not mode(s, "Analog", "Sample"),
+        "synth_osc_ctrl_env_velocity",
     ),
     # LFO and vibrato
     _rule(
