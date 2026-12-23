@@ -67,7 +67,7 @@ pub fn chain_ir(fx: &mut LayerFxChain, n: usize) -> (Vec<f32>, Vec<f32>) {
 
 /// Stereo impulse response of the firmware oracle alone at `kRvbAmt` word `ui` (0..=127).
 pub fn oracle_ir(rvb_type: usize, ui: f32, n: usize) -> (Vec<f32>, Vec<f32>) {
-    // the same pointer words as a default chain (D1314)
+    // the same pointer words as a default chain
     let ring = nord_core::fx::FirmwareFx::DEFAULT.reverb_ring_words;
     oracle_ir_words(rvb_type, ui, n, ring)
 }
@@ -238,7 +238,7 @@ mod tests {
         // EMPIRICAL (PR #1000 note, firmware oracle at 48 kHz without the converter): Hall
         // 1.20 s and 179.9 ms, Cathedral 1.19 s and 252.2 ms; at the firmware rate the times are
         // 48000 / 43402.34 = 1.106 times longer. These are the numbers of the captured pointer
-        // words; the default since D1314 runs the firmware's words, with much longer tails
+        // words; the default runs the firmware's words, with much longer tails
         // (`fx-rvbmulti-bounds.md`), so the chain takes the captured ones here.
         let k = HOST_FS / FW_FS;
         for (model, t60_ref, echo_ref) in [

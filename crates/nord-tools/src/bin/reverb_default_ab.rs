@@ -58,19 +58,16 @@ fn main() {
     println!("# impulse, mix {mix}, host {HOST_FS} Hz, oracle at {FW_FS} Hz");
     for (name, model, type0) in MODELS {
         for variation in [false, true] {
+            let n = window_len(type0);
             for (label, engine) in [("engine", true), ("firmware", false)] {
                 let mut fx = chain(engine, model, variation, mix);
-                let (l, r) = chain_ir(&mut fx, window_len(type0));
+                let (l, r) = chain_ir(&mut fx, n);
                 print_row(
                     &format!("{name}{} {label}", if variation { " v" } else { "" }),
                     &measure(&l, &r, HOST_FS),
                 );
             }
-            let (l, r) = oracle_ir(
-                type0 + usize::from(variation),
-                mix_to_ui(mix),
-                window_len(type0),
-            );
+            let (l, r) = oracle_ir(type0 + usize::from(variation), mix_to_ui(mix), n);
             let o = measure(&l, &r, FW_FS);
             print_row(
                 &format!("{name}{} oracle", if variation { " v" } else { "" }),

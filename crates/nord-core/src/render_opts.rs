@@ -444,6 +444,12 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-dyn-comp`: `PianoLayer::firmware_dyn_comp` (opt-in, D450; not part of
     /// `--firmware-all`, the evidence is the LLE only).
     pub piano_dyn_comp: bool,
+    /// `--firmware-piano-dyn-comp-law`: `PianoLayer::firmware_dyn_comp_law`, Dyn Comp as the ARM
+    /// computes it (opt-in, D1293; not part of `--firmware-all`).
+    pub piano_dyn_comp_law: bool,
+    /// `--firmware-piano-soft-release`: `PianoLayer::firmware_soft_release`, Soft Release from the
+    /// sound's own data (opt-in, D1293; not part of `--firmware-all`).
+    pub piano_soft_release: bool,
     /// `--firmware-velocity-curves`: `Stage4Engine::firmware_velocity_curves`, the Aux KB and
     /// Extern curves of the OS update file (opt-in, D1307; not part of `--firmware-all`; needs
     /// `NS4_WAVE_TABLES`).
@@ -800,6 +806,8 @@ impl Default for FirmwareOptions {
             piano_touch: true,
             piano_slew: false,
             piano_dyn_comp: false,
+            piano_dyn_comp_law: false,
+            piano_soft_release: false,
             velocity_curves: false,
             program_transpose: true,
             master_stage: false,
@@ -1008,6 +1016,8 @@ impl FirmwareOptions {
             piano_touch: true,
             piano_slew: false,
             piano_dyn_comp: false,
+            piano_dyn_comp_law: false,
+            piano_soft_release: false,
             velocity_curves: false,
             program_transpose: true,
             master_stage: false,
@@ -1302,6 +1312,8 @@ impl FirmwareOptions {
             o.program_transpose = false;
         }
         o.piano_dyn_comp |= has("--firmware-piano-dyn-comp");
+        o.piano_dyn_comp_law |= has("--firmware-piano-dyn-comp-law");
+        o.piano_soft_release |= has("--firmware-piano-soft-release");
         if has("--firmware-velocity-curves") {
             o.velocity_curves = true;
             // a named but unusable OS update file is an error; an unset variable is not (the
@@ -1582,6 +1594,7 @@ impl FirmwareOptions {
         o.apply_fx_flip_args(args);
         o.apply_flip_args(args);
         o.apply_ported_args(args);
+        o.apply_reverb_words_args(args);
         o.fx.chorus_ext40 |= has("--chorus-ext40");
         if let Some(v) = value("--amp-path") {
             o.amp_path = Some(parse_amp_path(v)?);
@@ -1664,6 +1677,8 @@ impl FirmwareOptions {
             c.firmware_fx.clean_drive = self.fx.clean_drive;
             // On in the engine default (D1152): `--legacy-delay-fb-filter` has to switch it off.
             crate::render_opts_fx_flips::write(&self.fx, &mut c.firmware_fx);
+            // On in the engine default: `--legacy-reverb-ring-words` has to switch it off.
+            crate::render_opts_reverb::write(&self.fx, &mut c.firmware_fx);
             // The parity ports are on in the engine default (D163, D173), so the opt-outs
             // (`--legacy-fx-ports`, `--legacy-mod2`) have to switch them off.
             if self.legacy_pump {
@@ -1687,6 +1702,11 @@ impl FirmwareOptions {
         engine.piano_b.firmware_slew = self.piano_slew;
         engine.piano_a.firmware_dyn_comp = self.piano_dyn_comp;
         engine.piano_b.firmware_dyn_comp = self.piano_dyn_comp;
+        crate::render_opts_piano_laws::apply_piano_laws(
+            engine,
+            self.piano_dyn_comp_law,
+            self.piano_soft_release,
+        );
         engine.set_firmware_velocity_curves(self.velocity_curves);
         engine.master_bus.firmware_output = self.master_stage;
         engine
@@ -1853,6 +1873,11 @@ impl FirmwareOptions {
         engine.piano_b.firmware_slew = self.piano_slew;
         engine.piano_a.firmware_dyn_comp = self.piano_dyn_comp;
         engine.piano_b.firmware_dyn_comp = self.piano_dyn_comp;
+        crate::render_opts_piano_laws::apply_piano_laws(
+            engine,
+            self.piano_dyn_comp_law,
+            self.piano_soft_release,
+        );
         engine.set_firmware_velocity_curves(self.velocity_curves);
         engine.master_bus.firmware_output = self.master_stage;
         engine
@@ -2353,6 +2378,12 @@ impl FirmwareOptions {
         if self.piano_dyn_comp {
             parts.push("piano-dyn-comp".into());
         }
+        if self.piano_dyn_comp_law {
+            parts.push("piano-dyn-comp-law".into());
+        }
+        if self.piano_soft_release {
+            parts.push("piano-soft-release".into());
+        }
         if self.velocity_curves {
             let loaded = matches!(
                 crate::engine::fw_velocity_curves::velocity_curves_status(),
@@ -2690,6 +2721,7 @@ impl FirmwareOptions {
         crate::render_opts_fx_flips::summarize(&self.fx, &mut parts);
         crate::render_opts_flips::summarize(self, &mut parts);
         crate::render_opts_ported::summarize(self, &mut parts);
+        crate::render_opts_reverb::summarize(&self.fx, &mut parts);
         if self.fx.chorus_ext40 {
             parts.push("chorus-ext40".into());
         }

@@ -293,9 +293,10 @@ pub struct FirmwareFx {
     pub reverb_sharc_bounds: bool,
     /// The multi-tap reverb (`reverb`, `kRvbType` 2..11) runs the tap list pointer words the
     /// firmware sends (`ReverbMulti::set_ring_words`, `docs/research/fx-rvbmulti-bounds.md`):
-    /// much louder and longer than the captured set. On by default since D1314 (owner approval;
-    /// no hardware recording, and the ARM's T60 table is not explained by these words);
-    /// `--legacy-reverb-ring-words` restores the captured words. Not in `FX_PORT_NAMES`.
+    /// much louder and longer than the captured set. On by default (owner approval);
+    /// `--legacy-reverb-ring-words`, `--legacy-fx-ports` and `--legacy-all` restore the captured
+    /// words. VERIFIED words against an emulated full boot (`lle_golden`); no hardware recording,
+    /// and the ARM's T60 table is not explained by them. Not in `FX_PORT_NAMES`.
     pub reverb_ring_words: bool,
 }
 

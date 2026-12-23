@@ -16,6 +16,8 @@ impl PianoLayer {
         self.firmware_touch = old.firmware_touch;
         self.firmware_slew = old.firmware_slew;
         self.firmware_dyn_comp = old.firmware_dyn_comp;
+        self.firmware_dyn_comp_law = old.firmware_dyn_comp_law;
+        self.firmware_soft_release = old.firmware_soft_release;
         self.firmware_key_up = old.firmware_key_up;
         self.firmware_stream_edges = old.firmware_stream_edges;
         self.firmware_unison = old.firmware_unison;

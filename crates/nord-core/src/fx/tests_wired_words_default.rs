@@ -1,4 +1,4 @@
-//! The delay filter opt-out (`--legacy-delay-fb-filter`, D1152) with the ping-pong matrix, delay
+//! The delay filter opt-out (`--legacy-delay-fb-filter`, D1152) with the captured reverb words, ping-pong matrix, delay
 //! swing, EQ frame rate and compressor words off reproduces the render of the chain before the
 //! switches existed: the values below were taken from it (`origin/main` 37940c5). The hash was
 //! re-taken for D1232 (`FPACK` ties up; peak and RMS unchanged), from the Linux CI run.

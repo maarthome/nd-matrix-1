@@ -256,7 +256,7 @@ fn render_hash(
 /// `--legacy-reverb` plus `Reverb Mix` 0.15 renders the old path).
 /// D1314a and D1314 move the Linux value from `0xa71f_a63a_283d_717c` to the one below (printed by
 /// this test on Linux x86_64 release): the third batch of default flips, the synth Amp EQ running
-/// its unit's 4-frame routine and the firmware reverb words.
+/// its unit's 4-frame routine and the firmware reverb words (D1330).
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 const GOLDEN_HASH: u64 = 0xf92b_1c46_a2b3_42bd;
 

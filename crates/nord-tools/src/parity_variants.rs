@@ -109,6 +109,18 @@ pub const VARIANTS: &[Variant] = &[
     ),
     v("piano_slew", "piano", &["--piano-slew-fw"], "MIXED"),
     v("piano_key_up", "piano", &["--piano-keyup-fw"], "MIXED"),
+    v(
+        "piano_dyn_comp_law",
+        "piano",
+        &["--firmware-piano-dyn-comp-law"],
+        "EMPIRICAL",
+    ),
+    v(
+        "piano_soft_release",
+        "piano",
+        &["--firmware-piano-soft-release"],
+        "MIXED",
+    ),
     v("piano_unison", "piano", &["--piano-unison-fw"], "MIXED"),
     v(
         "piano_stream_edges",

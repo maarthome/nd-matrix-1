@@ -14,8 +14,8 @@ const SETTLE_FRAMES: usize = 48_000;
 
 /// The changes to the default `FirmwareFx` this harness can apply: the off-by-default switches of
 /// `docs/research/fx-same-input.md` s4 by field name, and `no_<field>` to take a default away
-/// (`no_clean_drive`: the `tanh` drive of before D1208; `no_delay_fb_filter`: before D1152; the
-/// others: before D1314 and D1314a). The names the D1314 ones had while off are still accepted and
+/// (`no_clean_drive`: the `tanh` drive of before D1208; `no_delay_fb_filter`: before D1152;
+/// `no_reverb_ring_words`: the captured reverb words; the others: before D1314 and D1314a). The names the D1314 ones had while off are still accepted and
 /// change nothing.
 pub const FX_SWITCHES: [&str; 22] = [
     "mod1_unit_calls",
@@ -23,6 +23,7 @@ pub const FX_SWITCHES: [&str; 22] = [
     "no_pump_clock_law",
     "chorus_ext40",
     "no_delay_fb_filter",
+    "no_reverb_ring_words",
     "delay_line",
     "no_delay_ping_pong",
     "no_delay_swing",
@@ -37,7 +38,6 @@ pub const FX_SWITCHES: [&str; 22] = [
     "mod1_clock",
     "no_mod_call_rate",
     "no_delay_fb_unit_rate",
-    "no_reverb_ring_words",
     "no_compressor_response",
     "mod2_fw_rate",
 ];
@@ -58,6 +58,10 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
             }
             "compressor_response" => &mut fx.compressor_response,
             "chorus_ext40" => &mut fx.chorus_ext40,
+            "no_reverb_ring_words" => {
+                fx.reverb_ring_words = false;
+                continue;
+            }
             "no_delay_fb_filter" => {
                 fx.delay_fb_filter = false;
                 continue;
@@ -94,10 +98,6 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
             }
             "no_compressor_response" => {
                 fx.compressor_response = false;
-                continue;
-            }
-            "no_reverb_ring_words" => {
-                fx.reverb_ring_words = false;
                 continue;
             }
             "no_delay_fb_unit_rate" => {
