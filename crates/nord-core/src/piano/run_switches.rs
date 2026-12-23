@@ -33,6 +33,7 @@ impl PianoLayer {
         self.receiver_chain_scale = old.receiver_chain_scale;
         self.smp_ring_scale = old.smp_ring_scale;
         self.modeled_pedal_noise = old.modeled_pedal_noise;
+        self.set_pedal_noise_seed(old.pedal_model.seed());
     }
 }
 

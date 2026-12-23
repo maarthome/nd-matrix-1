@@ -46,6 +46,11 @@ impl Band {
         }
     }
 
+    pub(super) fn clear(&mut self) {
+        self.hp_state = 0.0;
+        self.lp_state = 0.0;
+    }
+
     #[inline]
     pub(super) fn process(&mut self, x: f32) -> f32 {
         self.hp_state += self.hp_a * (x - self.hp_state);

@@ -19,6 +19,14 @@ pub(super) const KINDS: [Kind; 4] = [
     Kind::Sostenuto,
 ];
 
+/// ASSUMED response to the foot and variation: knock force of the slowest movement, how much a
+/// slow one stretches every time, and the click decay. The `gain_jitter` arguments in
+/// [`Event::start`] (1.5 to 3 dB) and the rustle's speed range (half to full) are ASSUMED too,
+/// chosen so that repeated presses differ without sounding like other events.
+const MIN_FORCE: f32 = 0.25;
+const SLOW_STRETCH: f32 = 1.6;
+const CLICK_TAU_S: f32 = 0.0012;
+
 /// Character of one kind of event.
 #[derive(Debug, Clone, Copy)]
 struct Shape {
@@ -138,8 +146,8 @@ impl Event {
     pub(super) fn start(&mut self, speed: f32, sample_rate: f32, rng: &mut Rng) {
         let s = shape(self.kind);
         let speed = speed.clamp(0.0, 1.0);
-        let force = 0.25 + 0.75 * speed;
-        let stretch = 1.0 + 1.6 * (1.0 - speed);
+        let force = MIN_FORCE + (1.0 - MIN_FORCE) * speed;
+        let stretch = 1.0 + SLOW_STRETCH * (1.0 - speed);
         let frames = |secs: f32| ((secs * sample_rate) as u32).max(1);
         let column = self.kind as usize;
 
@@ -154,7 +162,7 @@ impl Event {
         self.rise = s.rustle_rise_s * stretch * sample_rate;
         self.tau = s.rustle_tau_s * stretch * rng.gain_jitter(2.0) * sample_rate;
         self.click_amp = s.click * speed * speed * rng.gain_jitter(3.0);
-        self.click_tau = 0.0012 * sample_rate;
+        self.click_tau = CLICK_TAU_S * sample_rate;
         self.strings_amp = s.strings * force;
         let tail = (self.rise + 9.0 * self.tau) as u32;
         self.end = (self.knock_at + self.pulse_len + frames(0.012)).max(tail);

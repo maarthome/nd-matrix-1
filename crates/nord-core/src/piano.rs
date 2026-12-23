@@ -56,7 +56,7 @@ mod interp_switch;
 mod layer_chain;
 #[cfg(test)]
 mod loop_tests;
-mod pedal_noise;
+pub(crate) mod pedal_noise;
 mod pedal_restrike;
 mod pedal_voices;
 mod run_switches;
@@ -986,7 +986,7 @@ impl PianoLayer {
             pedal_noise_enabled: true,
             pedal_noise_gain: 1.0,
             modeled_pedal_noise: false,
-            pedal_model: pedal_noise::PedalNoise::new(fs, 0x5EDA_1A7E),
+            pedal_model: pedal_noise::PedalNoise::new(fs, pedal_noise::FIRST_LAYER_SEED),
             string_res_gain: 1.0,
             master_tune_cents: 0.0,
             bend_cents: 0.0,
@@ -1380,6 +1380,18 @@ impl PianoLayer {
     /// pedal state.
     pub(crate) fn observe_pedal_travel(&mut self, value: u8) {
         self.pedal_model.observe_damper(value);
+    }
+
+    /// Noise seed of the modelled pedal noise; the engine gives each layer its own.
+    pub(crate) fn set_pedal_noise_seed(&mut self, seed: u32) {
+        if seed != self.pedal_model.seed() {
+            self.pedal_model = pedal_noise::PedalNoise::new(self.sample_rate, seed);
+        }
+    }
+
+    /// Stops the modelled pedal noise at once (PANIC).
+    pub(crate) fn silence_pedal_noise(&mut self) {
+        self.pedal_model.silence();
     }
 
     /// Updates Damper (`CC64`) sustain pedal state and velocity-sensitive pedal noise.
@@ -1848,6 +1860,9 @@ impl PianoLayer {
         }
 
         if self.modeled_pedal_noise {
+            if !self.pedal_noise_enabled {
+                self.pedal_model.silence();
+            }
             let [l, r, send] = self.pedal_model.next_frame();
             sum_l += l * self.pedal_noise_gain;
             sum_r += r * self.pedal_noise_gain;

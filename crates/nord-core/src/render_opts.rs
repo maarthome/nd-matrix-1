@@ -3039,6 +3039,13 @@ mod tests {
         assert!(e.piano_a.firmware_string_res && e.piano_b.firmware_string_res);
         res.apply_exact(&mut e);
         assert!(e.piano_a.firmware_string_res);
+        let mut e = Stage4Engine::new(48_000.0);
+        modeled.apply_to(&mut e);
+        assert!(e.piano_a.modeled_pedal_noise && e.piano_b.modeled_pedal_noise);
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(!e.piano_a.modeled_pedal_noise && !e.piano_b.modeled_pedal_noise);
+        modeled.apply_exact(&mut e);
+        assert!(e.piano_a.modeled_pedal_noise && e.piano_b.modeled_pedal_noise);
         assert!(!o.piano_timbre_gain, "the firmware timbre gain is opt-in");
         let timbre = from_args_no_env(&args(&["--firmware-piano-timbre"])).unwrap();
         assert!(timbre.piano_timbre_gain && timbre.summary().contains("piano-timbre"));

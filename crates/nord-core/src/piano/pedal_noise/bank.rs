@@ -69,6 +69,7 @@ impl Bank {
             let w = std::f32::consts::TAU * spec.hz.min(0.45 * sample_rate) / sample_rate;
             let r = (-6.907_755 / (spec.t60_s * sample_rate)).exp();
             // Constant-power pan; low modes stay near the centre, high ones spread.
+            // ASSUMED: spread grows with frequency (hz / 600, kept in 0.15..0.8).
             let spread = (spec.hz / 600.0).clamp(0.15, 0.8);
             let angle = std::f32::consts::FRAC_PI_4 * (1.0 + spread * rng.bipolar());
             *m = Mode {
@@ -99,6 +100,14 @@ impl Bank {
             out[1] += y * m.pan[1];
         }
         out
+    }
+
+    /// Stops every mode.
+    pub(super) fn clear(&mut self) {
+        for m in &mut self.modes {
+            m.y1 = 0.0;
+            m.y2 = 0.0;
+        }
     }
 
     /// `true` while any mode still rings above about -120 dBFS.

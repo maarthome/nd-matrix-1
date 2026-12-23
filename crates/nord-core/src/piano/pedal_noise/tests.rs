@@ -1,4 +1,6 @@
 use super::*;
+use crate::engine::Stage4Engine;
+use crate::midi::MidiEvent;
 use crate::piano::PianoLayer;
 
 const FS: f32 = 48_000.0;
@@ -89,22 +91,93 @@ fn pedal_noise_off_silences_the_model_too() {
 /// The default CC64 law drops intermediate values; the speed must still see them.
 #[test]
 fn a_slow_midi_ramp_reaches_the_speed_through_the_engine() {
-    use crate::engine::{PedalSource, Stage4Engine};
     let rumble = |ramp: &[u8]| {
         let mut e = Box::new(Stage4Engine::new(FS));
         assert!(e.firmware_cc64);
         e.piano_a.modeled_pedal_noise = true;
         for &value in ramp {
-            e.set_sustain_cc(PedalSource::Global, value);
+            cc64(&mut e, value);
             (0..2400).for_each(|_| {
                 e.piano_a.render_frame();
             });
         }
-        e.set_sustain_cc(PedalSource::Global, 127);
+        cc64(&mut e, 127);
         assert!(e.piano_a.damper_pedal_down);
         e.piano_a.pedal_model.rumble
     };
     let fast = rumble(&[]);
     let slow = rumble(&[10, 25, 40, 55, 70, 85, 100]);
     assert!(slow < 0.7 * fast, "slow {slow} fast {fast}");
+}
+
+fn cc64(e: &mut Stage4Engine, value: u8) {
+    e.handle_midi(MidiEvent::ControlChange {
+        channel: 0,
+        controller: crate::midi::cc::SUSTAIN_PEDAL,
+        value,
+    });
+}
+
+#[test]
+fn soft_and_sostenuto_reach_their_own_events() {
+    let mut p = PianoLayer::new(FS);
+    p.modeled_pedal_noise = true;
+    p.set_soft_pedal(true, 127);
+    assert!(p.pedal_model.events[Kind::SoftShift as usize].active());
+    assert!(!p.pedal_model.events[Kind::Sostenuto as usize].active());
+    p.set_sostenuto_pedal(true, 127);
+    assert!(p.pedal_model.events[Kind::Sostenuto as usize].active());
+    assert!(!p.pedal_model.events[Kind::DamperDown as usize].active());
+}
+
+#[test]
+fn the_two_engine_layers_do_not_share_noise() {
+    let mut e = Box::new(Stage4Engine::new(FS));
+    for p in [&mut e.piano_a, &mut e.piano_b] {
+        p.pedal_model.damper(true);
+    }
+    let a = render(&mut e.piano_a.pedal_model, 4800);
+    assert_ne!(a, render(&mut e.piano_b.pedal_model, 4800));
+    // Layer Init and recall keep each layer's own seed.
+    let mut fresh = PianoLayer::new(FS);
+    fresh.keep_run_switches(&e.piano_b);
+    assert_eq!(fresh.pedal_model.seed(), SECOND_LAYER_SEED);
+}
+
+#[test]
+fn the_level_does_not_follow_the_sample_rate() {
+    let rms = |fs: f32| {
+        let mut m = PedalNoise::new(fs, 9);
+        m.damper(true);
+        let n = (0.5 * fs) as usize;
+        10.0 * (energy(&render(&mut m, n)) / n as f32).log10()
+    };
+    let reference = rms(48_000.0);
+    for fs in [22_050.0, 96_000.0, 192_000.0] {
+        let diff = rms(fs) - reference;
+        assert!(diff.abs() < 1.5, "{fs} Hz: {diff} dB");
+    }
+}
+
+#[test]
+fn panic_and_switching_the_noise_off_end_the_rumble() {
+    let mut e = Box::new(Stage4Engine::new(FS));
+    e.piano_a.modeled_pedal_noise = true;
+    e.piano_a.string_resonance_enabled = false;
+    cc64(&mut e, 127);
+    (0..4800).for_each(|_| {
+        e.piano_a.render_frame();
+    });
+    e.panic();
+    assert!((0..4800).all(|_| e.piano_a.render_frame() == [0.0, 0.0]));
+
+    let mut p = PianoLayer::new(FS);
+    p.modeled_pedal_noise = true;
+    p.string_resonance_enabled = false;
+    p.set_damper_pedal(true, 127);
+    (0..4800).for_each(|_| {
+        p.render_frame();
+    });
+    p.pedal_noise_enabled = false;
+    assert!((0..4800).all(|_| p.render_frame() == [0.0, 0.0]));
 }

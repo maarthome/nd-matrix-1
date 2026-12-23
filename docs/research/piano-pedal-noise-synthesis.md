@@ -31,7 +31,7 @@ No paper with a synthesis model of the pedal mechanism noise itself was found.
 
 ## 3. What was built (`crates/nord-core/src/piano/pedal_noise/`)
 
-Everything is ASSUMED except the output level (EMPIRICAL). Switch: `PianoLayer::modeled_pedal_noise`, `ns4 ... --modeled-pedal-noise`, default off.
+Everything is ASSUMED. Switch: `PianoLayer::modeled_pedal_noise`, `ns4 ... --modeled-pedal-noise`, default off.
 
 | Layer | Method |
 |---|---|
@@ -42,7 +42,7 @@ Everything is ASSUMED except the output level (EMPIRICAL). Switch: `PianoLayer::
 | Strings (down only) | Noise send into the existing 12 resonators (damper lift) |
 | Down / up | Separate mode gains, timing and envelopes: down is rustle then knock, up is knock then a short brush |
 | Soft, sostenuto | Lighter events of their own |
-| Speed | From the CC64 travel time between a stop and the switching point, read from every value (also those the default CC64 law ignores); a switch pedal reads as fast. Slower: later, longer, softer |
+| Speed | From the CC64 travel time between a stop and the switching point, read from every value (also those the default CC64 law ignores); a switch pedal reads as fast. A pause of 0.25 s or a turn starts a new movement. Slower: later, longer, softer |
 | Variation | Contact time, delay, mode gains, levels and click position drawn from a seeded generator at each press |
 
 ## 4. Measured on the White Grand (EMPIRICAL)
@@ -57,6 +57,8 @@ Pedal only, first 300 ms after a full press and release, `--cc 64:127@24000 --cc
 | Energy 40..150 Hz, dB of total | -17 | -1 | -17 | -2 |
 
 Most of the older thump is below 40 Hz, which small speakers do not reproduce. At equal RMS the new one is therefore heard as louder. `Piano Pedal Noise Level` still scales both.
+
+Licences of the recordings those two projects measured (we read their numbers and use no audio): Salamander Grand Piano V3 is CC BY 3.0 (Alexander Holm). Maestro Concert Grand is all rights reserved (Mats Helgesson, `mcgreadme.txt` in its [repository](https://github.com/sfzinstruments/MatsHelgesson.MaestroConcertGrandPiano)): free to pass on unmodified, not to sell. Do not add it, or anything cut from it, to this repository.
 
 ## Implications
 
