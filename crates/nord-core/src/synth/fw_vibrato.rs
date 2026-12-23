@@ -7,8 +7,8 @@
 
 use super::VibratoMode;
 
-/// VERIFIED (LLE pitch of the PNO core 2 synth tap, five amounts, error below 0.03 cent): one
-/// step of the depth parameter is `1/128` semitone.
+/// VERIFIED (LLE pitch of the PNO core 2 synth tap, four amounts and zero, error below 0.03
+/// cent): one step of the depth parameter is `1/128` semitone.
 const CENTS_PER_STEP: f32 = 100.0 / 128.0;
 /// VERIFIED (ARM listing and harness): the parameter is `floor(source * amount_raw / 50)`, the
 /// source `0..=127`, `amount_raw` the stored `0..=50`.
@@ -17,7 +17,7 @@ const FULL_SOURCE: f32 = 127.0;
 /// only recovers the amount from the stored depth.
 const ENGINE_FULL_CENTS: f32 = 92.0;
 /// VERIFIED: a fit of the ARM's 30 fade-in step words (`tools/arm_vibrato.py law`, max error
-/// 0.1 ms); the LLE measured the same fade times at 12 settings. Cubic in `D`, seconds.
+/// 0.1 ms); the LLE measured the same fade times at five settings. Cubic in `D`, seconds.
 const FADE: [f32; 4] = [0.149_994, 0.023_531_3, 0.000_788_671, -0.000_026_507_8];
 
 /// Peak depth in cents. `engine_cents` is `SynthLayer::vibrato_depth_cents` (the Amount knob),
