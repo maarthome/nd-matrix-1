@@ -148,6 +148,17 @@ mod tests {
     use crate::load::master_volume_message;
     use std::path::PathBuf;
 
+    #[test]
+    fn edit_and_unit_texts_enter_the_fingerprint_parts() {
+        assert!(edit_parts(None, None).is_empty());
+        // without the unit limit the parts are what a run with edits always pushed, so old pins hold
+        assert_eq!(edit_parts(Some("1BA=8"), None), [&b"fx edit"[..], b"1BA=8"]);
+        assert_eq!(
+            edit_parts(Some("1BA=8"), Some("fx1")),
+            [&b"fx edit"[..], b"1BA=8", b"fx edit units", b"fx1"]
+        );
+    }
+
     /// A directory with placeholder files: `open` reads bytes and parses nothing.
     fn fake_dir(tag: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("nord_lle_fw_{tag}_{}", std::process::id()));
