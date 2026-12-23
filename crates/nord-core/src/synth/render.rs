@@ -215,7 +215,10 @@ impl SynthLayer {
         // Table mode: the row's gain scales every oscillator path except the shape stage, whose
         // mix applies it itself.
         let table_gain = match table_block {
-            Some(b) if shape_stage.is_none() => b.gain,
+            Some(b) if shape_stage.is_none() => self
+                .lle_level
+                .filter(|_| self.lle_table())
+                .unwrap_or(b.gain),
             _ => 1.0,
         };
         let waveform = if strip.is_some()
@@ -871,7 +874,7 @@ impl SynthLayer {
                                 1.0
                             } else if let Some(u) = self.fw_filter_law {
                                 u
-                            } else if self.p_table.is_some() {
+                            } else if self.p_table.is_some_and(|t| !t.lle) {
                                 row_type_cutoff_scale_with(
                                     self.p_wave,
                                     p_block.map_or(1.0, |p| p.cutoff_scale),
