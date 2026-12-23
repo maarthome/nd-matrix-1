@@ -57,7 +57,7 @@ So all three delay units cross-fade for 50 ms in Digital mode. In Analog mode pi
 
 ## 6. Factory programs
 
-`python tools/fx_delay_census.py "<backup>.ns4b"`: 147 of 384 programs have a delay on in a piano or synth layer that is on (Scene I), 45 of them one in Analog mode, 107 one in Digital; none morphs the time of a Digital one. No static render changes: a program load snaps the delay time (`snap_delay_time`), so neither the fade nor the glide runs until the time or tempo changes while playing.
+`python tools/fx_delay_census.py "<backup>.ns4b"`: 148 of 384 programs have a delay on in a piano or synth layer that sounds in Scene I (section and layer on), 45 of them one in Analog mode, 107 one in Digital; none morphs the time of a Digital one. No static render changes: a program load snaps the delay time (`snap_delay_time`), so neither the fade nor the glide runs until the time or tempo changes while playing.
 
 ## Implications
 
