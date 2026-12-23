@@ -104,13 +104,44 @@ The LLE cannot check them. The SY audio ring is filled by a harness model (`PcmF
 
 The D22 clip set does not see the change: none of its 11 Part A programs has a SAMPLE layer, and its 6 other clips are `ag_synth` panel patches without samples.
 
+## 8. Vibrato, glide, Legato and Mono on a sample layer
+
+Before this the native engine kept the step of note on: vibrato, glide and a Legato note did nothing to a sample voice. One factory program (one SAMPLE layer, zones differing per octave) with its voice mode, glide and vibrato fields rewritten:
+
+```bash
+python3 tools/sample_follow_check.py target/sample_pitch/cases.jsonl target/lledir --slug SLUG
+```
+
+33 of 33 lines as expected (crossfade snapshots included). VERIFIED for one program and OS v1.66.
+
+| Item | What the LLE does |
+|---|---|
+| Vibrato, glide | move the voice's table entry; the step follows |
+| Legato note | the ARM sends the SY nothing new: only the entry moves |
+| Zones in Mono / Legato | four per voice, loaded at note on, an octave apart: the pitch class at MIDI 48, 60, 72, 84; a first key below 48 takes `key, key+12, key+24, 84+pc`, one from 96 up `key-36 .. key` |
+| Which of the four plays | the octave nearest the sounding pitch (entry, so layer octave and coarse in, fine out), from the first of the four; exactly 6 semitones stays in the lower one; the same up and down |
+| At a change | both slots run for a short crossfade (8 to 12 ms) |
+| Poly | one zone, that of the key, as before |
+
+With `sample_pitch_fw` the engine does the same (`synth/sample_follow.rs`, tests `synth/tests_sample_follow.rs`): the step is that of note on times the present pitch over the note's and the vibrato ratio. The default does not change.
+
+| ASSUMED | Why |
+|---|---|
+| The new zone continues as far into its recording as if it had played from note on | the harness ring cannot say where a slot reads (section 6) |
+| The crossfade is linear over 10 ms; the zone left plays once, centred, under Unison | only the two running slots were seen |
+| Velocity switches and the start offset of `SmpDynamic` stay those of note on | no factory sample has velocity layers |
+
+Not copied: the LLE starts a single Mono / Legato note with a coarse tune on the key's slot and crossfades at once to the pitch's; the engine starts on the pitch's. Not measured: the oscillator envelope to pitch on a sample layer, which the engine still ignores.
+
 ## Implications
 
 - `--sample-pitch fw` matches the firmware's pitch and zone on the plain (no Unison) sample voices of the factory programs, up to the cases of section 5. It can be a default candidate; this note moves no default.
 - Sample layers at the bottom of an affected sample change sound by default after the parser fix.
+- With `--sample-pitch fw` vibrato, glide and Legato now act on sample layers (section 8). In the factory programs: vibrato 14 programs, glide and Legato 1 each ([feature-gap-census](feature-gap-census.md)).
 
 ## Follow-ups
 
 - Unison on sample layers (`ns4-9z13`).
 - A sample ring that follows the zone and loops, to turn the LLE into an audio oracle (`ns4-fsm1`).
 - Scene II sample layers and other velocities.
+- The oscillator envelope to pitch on a sample layer.

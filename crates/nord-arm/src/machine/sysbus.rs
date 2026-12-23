@@ -12,7 +12,10 @@ use crate::cpu::Bus;
 use crate::mem::{Mem, HOOK_R, HOOK_W};
 
 /// ASSUMED: address of the 64 bit RTOS tick read by the `ldrd` delay loop at `0xC0080684`
-/// (`tools/arm_boot.py` TICK_ADDRESS); confirm by tracing that loop on a boot.
+/// (`tools/arm_boot.py` TICK_ADDRESS). D130 (`docs/research/arm-tick-timers.md`, v1.66) reads the
+/// same word as the counter the 24 kHz timer handler `0x800007D8` increments; no check here
+/// asserts that for this constant. A test that runs the handler once on the v1.66 and v1.68
+/// images and sees this word grow by 1 would confirm it.
 pub const TICK_ADDRESS: u32 = 0x8000_1DC0;
 /// VERIFIED: GPIO block base, data sheet table 3-2 (`tools/check_am17x.py`).
 pub const GPIO_BASE: u32 = 0x01E2_6000;
@@ -59,7 +62,8 @@ pub struct SysBus {
     /// Address of the executing instruction (set by the run loop before each step).
     pub pc: u32,
     /// Increment of the 64 bit tick per read; `0` once the real timer interrupt runs.
-    /// ASSUMED (5000): a boot-only stand-in for the timer (`tools/arm_boot.py`).
+    /// ASSUMED (5000): a boot-only stand-in for the timer (`tools/arm_boot.py`). At the 24 kHz of
+    /// D130 it is 208 ms of firmware time per read; the lane moves at 1,000 (OQ84).
     pub tick_step: u64,
     pub tick_t: u64,
     /// `tick_t` when the running interrupt began; `None` outside an interrupt that counts ticks.

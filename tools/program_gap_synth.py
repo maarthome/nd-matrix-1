@@ -154,11 +154,13 @@ SYNTH_RULES = (
     _rule(
         "synth.glide.sample", N, "Glide on a sample layer: no effect", "synth/render.rs",
         lambda s: s["glide"] > 0 and mono_or_legato(s) and mode(s, "Sample"),
+        "sample_pitch_fw",
     ),
     _rule(
         "synth.legato.sample", N, "Legato on a sample layer: pitch not updated",
         "synth/voice_alloc.rs",
         lambda s: s["legato"] and mode(s, "Sample"),
+        "sample_pitch_fw",
     ),
     # Samples
     _rule(
@@ -247,6 +249,7 @@ SYNTH_RULES = (
     _rule(
         "synth.vibrato.sample", N, "Vibrato on a sample layer: no effect", "synth/render.rs",
         lambda s: s["vibrato_mode"] > 0 and s["vibrato_amount"] > 0 and mode(s, "Sample"),
+        "sample_pitch_fw",
     ),
     # Arpeggiator
     _rule(
