@@ -13,6 +13,7 @@
 //! linear interpolation here is a reasonable, unverified stand-in with no hardware or LLE
 //! measurement behind it yet (`docs/research/fm-banks-1-2.md` s9, D305).
 
+use super::phases::NotePhases;
 use super::{fm_stage1, fm_stage2, FmInputs, FmState, FmTable};
 use crate::synth::fw_cutoff_env::FW_STAGE_RATE_HZ;
 
@@ -68,6 +69,17 @@ impl FmVoiceStream {
     /// otherwise). Compare against the live `FmProgram::ty` to detect a changed selection.
     pub fn ty(&self) -> u8 {
         self.ty
+    }
+
+    /// A fresh stream of strip type `ty` for a new note of this voice slot: the accumulators of
+    /// the slot's `previous` note go on (the DSP keeps them), then `phases` is applied.
+    pub fn note_on(ty: u8, previous: Option<&Self>, phases: &NotePhases) -> Self {
+        let mut next = Self::new(ty);
+        if let Some(old) = previous {
+            next.state = old.state;
+        }
+        next.state.note_on(phases);
+        next
     }
 
     /// Resets to a fresh phase state for `ty` when it differs from the current one (an edit

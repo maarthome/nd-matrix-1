@@ -60,6 +60,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         synth_legacy_ladder_step: true,
         synth_wave_bank: true,
         synth_fw_fm: true,
+        synth_fm_phases: true,
         synth_knob_words: true,
         synth_fw_cutoff: true,
         synth_fixed_osc_ctrl: true,
