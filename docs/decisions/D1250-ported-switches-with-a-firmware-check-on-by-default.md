@@ -3,7 +3,7 @@
 - **Status:** proposed 2026-12-23
 - **Decided by:** the repo owner (2026-12-22: "pode ligar por padrao o que ja esta portado", limited by an earlier rule of the same owner to what is validated against the firmware or the LLE). For the reverb words the owner also said "Entra no flip" (relayed by the coordinating session). The list below is the implementing agent's and the owner reviews it with the pull request.
 - **Context:** several ports were opt-in only because no owner approval existed when they were written. Others are opt-in because evidence is missing. The third batch ([D1284](D1284-every-verified-switch-is-the-default.md), 15 switches) is carried by the same pull request, which replaces pull request 1284; this record covers the switches added on top of it and the fixes from its review.
-- **Decision:** the nine switches below are on by default. Each has its own opt-out and `--legacy-all` covers all of them (`render_opts_ported.rs`).
+- **Decision:** the ten switches below are on by default. Each has its own opt-out and `--legacy-all` covers all of them (`render_opts_ported.rs`).
 
 | Switch | Opt-out | Firmware check | Still ASSUMED or open |
 |---|---|---|---|
@@ -16,6 +16,7 @@
 | Vox key queue (D1104) | `--legacy-vox-key-queue` | ARM, 127 of 127 | drain phase of the queue, as in the old default |
 | Multi-tap reverb pointer words | `--legacy-reverb-ring-words` | full boot words and oracle | see below |
 | Synth sustain pedal (SUSTPED) | `--legacy-synth-sustain-pedal` | program bit and ARM hold logic | see below |
+| Compressor Fast words (D362) | `--legacy-compressor-response` | words and bit polarity, oracle null -110 to -120 dB ([D1288](D1288-compressor-position-is-after-the-amp-fast-words-verified.md): ready for default) | changes the programs that set Fast (14 factory programs) |
 
 Four of these were left off by D1284. Its own rule decides here: a flip must add no new `ASSUMED` part that shapes the sound, and assumptions the old default already carried do not count.
 
@@ -26,7 +27,7 @@ Four of these were left off by D1284. Its own rule decides here: a flip must add
 | `synth_fixed_osc_ctrl` | listed with the fitted or not run switches | the two stage listings never read the word, the pulse width word is a run result and the manual says Osc Ctrl does not affect these waves ([synth-osc-ctrl-fixed](../research/synth-osc-ctrl-fixed.md)). A wavetable therefore also ignores the oscillator envelope and LFO on Osc Ctrl |
 | `synth_sustain_pedal` | listed with the fitted or not run switches | see below |
 
-**Reverb pointer words.** Types 2..11 run the list pointer words the firmware sends ([fx-rvbmulti-bounds](../research/fx-rvbmulti-bounds.md)). This is the largest change in the list: the large rooms ring far longer (at amount 127, T60 about 8 s for Hall and 19 s for Cathedral in the native chain and in the oracle) and the level rises by 6 to 15 dB on the impulse. Open: the ARM table of 0.58 to 1.42 s that reads as a T60 per size is not explained by these words; the LLE tail is long on the large types ([reverb-lle-vs-port](../research/reverb-lle-vs-port.md)); no hardware tail was recorded. The LLE note numbers of pull request 1000 (T60 1.2 s) were measured with the captured words, and their test now selects those.
+**Reverb pointer words.** Types 2..11 run the list pointer words the firmware sends ([fx-rvbmulti-bounds](../research/fx-rvbmulti-bounds.md)). This is the largest change in the list: the large rooms ring far longer (at amount 127, T60 about 8 s for Hall and 19 s for Cathedral in the native chain and in the oracle) and the level rises by 6 to 15 dB on the impulse. With one reverb in the LLE these words are within 0.5 dB of its held wet level on all ten types and the captured words 6 to 18 dB low ([reverb-lle-double](../research/reverb-lle-double.md), pull request 1298). Open: the ARM table of 0.58 to 1.42 s that reads as a T60 per size is not explained by these words, and no hardware tail was recorded; the simulator and the port take the line lengths from the same ARM code run in emulation. The LLE note numbers of pull request 1000 (T60 1.2 s) were measured with the captured words, and their test now selects those.
 
 **Sustain pedal.** A program's own SUSTPED bits are decoded (firmware default on, D97), and the app and the plugin already hold synth layers on CC64 (D97a); only the engine and the offline renders did not. The ARM hold logic has been run (`synth-sustped.md` s5 in pull request 1277, not merged yet). Against it: the research asks for a second pedal clip before promoting, which was not measured, and the one clip measured with the pedal got a worse spectral score (1.42 to 1.68, with tail, hold and release closer, D97). The cause of that score is not root-caused (the held pad piles up below 130 Hz) and no constant was tuned. The half pedal (the firmware holds from CC64 = 64 and releases only at 0) and sostenuto stay opt-in (pull request 1277).
 
@@ -54,15 +55,14 @@ Left off:
 | `piano_dyn_comp` | evidence is absence in the LLE only (D450, D1226) |
 | `piano_timbre_gain` | class family map EMPIRICAL |
 | `synth_stage3` | cutoff unit ASSUMED; worse on its only clip |
-| `compressor_first` | position ASSUMED |
+| `compressor_first` | not firmware behaviour: the ARM links the compressor after the amp / EQ (D1288) |
 | `mod1_clock` (A-PAN / TREM under Master Clock, D1170) | where the clock word starts is ASSUMED (the same reason as in the third batch, pull request 1284) |
-| `compressor_response` | polarity ASSUMED |
 | `sample_pitch_fw` | regression in the D1158 batch; root and sample rate fields ASSUMED |
 | `synth_fm_unison`, `synth_fw_fm` | built on a placeholder FM voice; level and depth not validated |
 | `chorus_ext40` | CPU: about six times the f32 port for a difference below -80 dB (D1152) |
 | `synth_octave_limit` | split keyboard not measured |
 | `mod1_unit_calls` | pass structure ASSUMED |
-| `lfo_unipolar`, `piano_stream_edges`, `synth_cab`, delay `vibe`, `flam` and `ens`, `stage_unison`, `filter_drive`, `mono_return_law`, `osc_ctrl_env_velocity`, pedal hold and re-strike (1277) | merged or opened while this was prepared; reviewed in a follow-up pull request |
+| `lfo_unipolar`, `piano_stream_edges`, `synth_cab`, delay `vibe`, `flam` and `ens`, `stage_unison`, `filter_drive`, `mono_return_law`, `osc_ctrl_env_velocity`, pedal hold and re-strike (1277), `synth_fw_osc_ctrl` (D1273), `b3_scanner` (D1261), `mod2_variation_words`, `synth_fw_lfo_gen` | merged or opened while this was prepared; reviewed in a follow-up pull request |
 | `to_rotary_no_drive` | hardware behaviour ASSUMED |
 | `piano_slew` and the piano chain | the owner listened on 2026-11-15 and preferred the default. The owner may reconsider. |
 | SHARC+ reverb bounds (`--fx-reverb-sharc-bounds`) | on hold at the owner's request (relayed 2026-12-23) while the reverb capture is investigated: the captured multi-tap words may be missing inputs, so which tail is right is open |
