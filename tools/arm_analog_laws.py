@@ -7,7 +7,9 @@ synthetic inputs (no boot needed).
         target/fw_unpacked/bank0_SRAM.bin
 
 The expression pedal needs a detected pedal to run inside the firmware, which the harness does not
-have, so only the function is checked. Evidence: `docs/research/panel-analog-inputs.md`.
+have, so only the function is checked. The addresses are OS v1.66 only (not in
+`docs/research/data/arm-addr-v166-v168.csv`): another image is refused.
+Evidence: `docs/research/panel-analog-inputs.md`.
 """
 
 from __future__ import annotations
@@ -26,8 +28,16 @@ AFTERTOUCH_CONVERT = 0xC0071F74
 # VERIFIED (same): object fields read by the functions.
 PEDAL_TYPE, PEDAL_SUBTYPE, PEDAL_GAIN, PEDAL_REFERENCE = 0x38, 0x3C, 0x40, 0x4C
 TOUCH_TABLES = (0x38, 0x238)
+# VERIFIED (`nord-arm` `Layout::V166.image_len`): size of the v1.66 `bank0_CODE.bin`.
+V166_IMAGE_LEN = 5_499_504
 # Scratch RAM past the firmware's BSS (the same window as `arm_panel.py`).
 OBJECT, SAMPLE = 0xC0F10000, 0xC0F11000
+
+
+def require_v166(image_len: int) -> None:
+    """Stops on an image the addresses above do not belong to."""
+    if image_len != V166_IMAGE_LEN:
+        raise SystemExit(f"OS v1.66 only: bank0_CODE.bin is {image_len} bytes")
 
 
 def wheel(raw: int) -> int:
@@ -61,6 +71,7 @@ def aftertouch(first: int, second: int, table_a: list[int], table_b: list[int]) 
 def check(code: Path, sram: Path | None) -> int:  # pragma: no cover - needs firmware
     import arm_emu as ae
 
+    require_v166(code.stat().st_size)
     emu = ae.load_firmware(code, sram)
 
     def put(*sample: int) -> None:

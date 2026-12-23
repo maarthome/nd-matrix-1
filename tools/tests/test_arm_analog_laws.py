@@ -1,6 +1,7 @@
 """Pure models of `tools/arm_analog_laws.py` (no firmware)."""
 
 import arm_analog_laws as al
+import pytest
 
 
 def test_wheel_is_the_seven_high_bits():
@@ -25,3 +26,9 @@ def test_aftertouch_takes_the_larger_sensor_and_clips():
     assert al.aftertouch(20, 0, low, low) == 10
     assert al.aftertouch(0, 255, low, low) == 127
     assert al.aftertouch(0, 0, low, high) == 127
+
+
+def test_only_the_v166_image_is_accepted():
+    al.require_v166(al.V166_IMAGE_LEN)
+    with pytest.raises(SystemExit):
+        al.require_v166(al.V166_IMAGE_LEN + 928)

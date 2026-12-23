@@ -56,32 +56,108 @@ fn master_level_is_the_square_of_the_seven_bit_sample() {
     }
 }
 
+/// The FX core 1 master word `DM(0xB6518)` as the ARM addresses it (`tools/arm_master_level.py`).
+const MASTER_WORD: (u8, u8, u32) = (2, 0, 0x282D_9460);
+
 #[test]
-fn the_panel_wheel_sends_what_midi_cc1_sends() {
-    let (Some((code, sram)), Ok(template)) = (images(), std::env::var("NS4_STORE_TEMPLATE")) else {
+fn a_one_step_sweep_sends_the_current_sample_at_least_every_third_step() {
+    let Some((code, sram)) = images() else {
         return;
     };
-    let template = std::fs::read(template).expect("template");
+    let mut arm = Arm0::boot(&code, &sram, None).expect("boot");
+    run(&mut arm, 600);
+    for up in [true, false] {
+        let mut sent = Vec::new();
+        for step in 0..=255u8 {
+            let raw = if up { step } else { 255 - step };
+            turn(&mut arm, panel_analog::MASTER_LEVEL, raw);
+            if let Some(&word) = run(&mut arm, 40).get(&MASTER_WORD) {
+                let v = f32::from(raw >> 1) / 127.0;
+                assert!((f32::from_bits(word) - v * v).abs() < 1e-6, "raw {raw}");
+                sent.push(raw);
+            }
+        }
+        // so the level trails `raw >> 1` by one step at most
+        assert!(
+            sent.windows(2).all(|w| w[0].abs_diff(w[1]) <= 3),
+            "{sent:?}"
+        );
+        let (first, last) = (sent[0], *sent.last().unwrap());
+        if up {
+            assert!(first <= 8 && last >= 254, "{sent:?}");
+        } else {
+            assert!(first >= 250 && last <= 1, "{sent:?}");
+        }
+    }
+}
+
+/// Template and factory backup of the store, when both are there.
+fn store() -> Option<(Vec<u8>, PathBuf)> {
+    let template = std::fs::read(std::env::var("NS4_STORE_TEMPLATE").ok()?).expect("template");
     let backup = std::env::var("NS4_FACTORY_BACKUP").map_or_else(
         |_| root(".reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b"),
         PathBuf::from,
     );
-    if !backup.exists() {
+    backup.exists().then_some((template, backup))
+}
+
+fn boot_program(code: &[u8], sram: &[u8], image: &[u8]) -> Arm0 {
+    let mut arm = Arm0::boot(code, sram, Some(image)).expect("boot");
+    run(&mut arm, 3000);
+    arm
+}
+
+/// Words of `after` that are new or differ from `before`.
+fn changed(before: &Words, after: &Words) -> Words {
+    after
+        .iter()
+        .filter(|&(k, v)| before.get(k) != Some(v))
+        .map(|(k, v)| (*k, *v))
+        .collect()
+}
+
+#[test]
+fn the_panel_wheel_sends_what_midi_cc1_sends() {
+    let (Some((code, sram)), Some((template, backup))) = (images(), store()) else {
         return;
-    }
+    };
     // factory programs with a wheel morph: E:45 `Vibra-Spin Whl`, C:42 `EP Chop Whl`
     for (bank, location) in [(4, 28), (2, 25)] {
         let image = program_store::from_backup(&template, &backup, bank, location).unwrap();
-        let boot = || {
-            let mut arm = Arm0::boot(&code, &sram, Some(&image)).expect("boot");
-            run(&mut arm, 3000);
-            arm
-        };
-        let (mut panel, mut midi) = (boot(), boot());
+        let boot = || boot_program(&code, &sram, &image);
+        // the programs send words with no input at all: that run is the control
+        let (mut idle, mut panel, mut midi) = (boot(), boot(), boot());
         turn(&mut panel, panel_analog::WHEEL, 254);
         midi.midi(&[0xB0, 1, 127]);
+        let idle = run(&mut idle, 600);
         let (from_panel, from_midi) = (run(&mut panel, 600), run(&mut midi, 600));
-        assert!(!from_midi.is_empty());
-        assert_eq!(from_panel, from_midi, "bank {bank} location {location}");
+        let by_cc1 = changed(&idle, &from_midi);
+        assert!(!by_cc1.is_empty(), "CC1 changes nothing over the idle run");
+        assert_eq!(changed(&idle, &from_panel), by_cc1, "{bank}:{location}");
+        assert_eq!(from_panel, from_midi, "{bank}:{location}");
+    }
+}
+
+#[test]
+fn every_seven_bit_step_of_the_wheel_is_applied() {
+    let (Some((code, sram)), Some((template, backup))) = (images(), store()) else {
+        return;
+    };
+    let image = program_store::from_backup(&template, &backup, 2, 25).unwrap();
+    let mut idle = boot_program(&code, &sram, &image);
+    let idle = run(&mut idle, 600);
+    let mut arm = boot_program(&code, &sram, &image);
+    turn(&mut arm, panel_analog::WHEEL, 188);
+    let mut held = run(&mut arm, 600);
+    for raw in [190u8, 192, 194, 200, 202, 204] {
+        turn(&mut arm, panel_analog::WHEEL, raw);
+        let now = run(&mut arm, 600);
+        let moved = changed(&held, &now);
+        assert!(moved.keys().any(|k| !idle.contains_key(k)), "raw {raw}");
+        held.extend(now);
+        // the low bit is dropped: the odd neighbour moves no wheel word
+        turn(&mut arm, panel_analog::WHEEL, raw + 1);
+        let odd = changed(&held, &run(&mut arm, 600));
+        assert!(odd.keys().all(|k| idle.contains_key(k)), "raw {}", raw + 1);
     }
 }
