@@ -1,6 +1,6 @@
 # Organ dry colour, native against the LLE, by model
 
-**Checked:** 2026-12-23, this change on `main`. **Sources (local, never committed):** the factory bank `.ns4b` v1.66, the v1.66 OS update file (`NS4_WAVE_TABLES`), the LLE (`lle_engine_run`, full ARM and SHARC, chips PNO, ORG, FX, with the stereo organ lane of [lle-fx-routing](lle-fx-routing.md) s9; every number here was re-measured after that fix). **Question:** how far is the native organ from the firmware, per model, and what explains it?
+**Checked:** 2026-12-23, this change on `main`. **Sources (local, never committed):** the factory bank `.ns4b` v1.66, the v1.66 OS update file (`NS4_WAVE_TABLES`), the LLE (`lle_engine_run`, full ARM and SHARC, chips PNO, ORG, FX, with the stereo organ lane of D1404, [lle-fx-routing](lle-fx-routing.md) s9; every number here was re-measured after that fix). **Question:** how far is the native organ from the firmware, per model, and what explains it?
 
 ## Method
 
