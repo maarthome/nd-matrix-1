@@ -1,4 +1,4 @@
-//! `PianoLayer` side of the opt-ins `firmware_dyn_comp_law` and `firmware_soft_release` (D1281).
+//! `PianoLayer` side of the opt-ins `firmware_dyn_comp_law` and `firmware_soft_release` (D1293).
 //! Both act only on sounds with a `.npno` level model; SFZ and synthetic sounds are unchanged.
 
 use super::npno_level::NpnoLevel;

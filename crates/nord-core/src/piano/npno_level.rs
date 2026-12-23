@@ -32,6 +32,8 @@ use super::velocity_level::amplitude_q23;
 
 mod fw_facts;
 mod key_up;
+#[cfg(test)]
+mod string_res_tests;
 
 #[cfg(test)]
 pub(crate) use fw_facts::set_facts;
@@ -304,12 +306,34 @@ impl NpnoLevel {
 
     /// [`Self::voices`] under a Touch curve ([`TouchCurve`], opt-in).
     pub fn voices_touch(&self, note: u8, velocity: u8, touch: TouchCurve) -> VoiceList {
-        self.voices_dyn(note, velocity, touch, 0)
+        self.voices_string_res(note, velocity, touch, true)
     }
 
-    /// [`Self::voices_touch`] with the level under Dyn Comp `0..=3` (firmware law). The stroke
-    /// records are the ones Dyn Comp off picks.
-    pub fn voices_dyn(&self, note: u8, velocity: u8, touch: TouchCurve, dyn_comp: u8) -> VoiceList {
+    /// [`Self::voices_touch`] with the String Res state: off, the extra voice never takes the
+    /// damper-down stroke and plays the second normal stroke instead.
+    ///
+    /// VERIFIED: ARM run on `[core + 0x2C7]` (`docs/research/piano-string-res.md` s2), checked
+    /// by `string_res_off_matches_the_firmware_levels`.
+    pub fn voices_string_res(
+        &self,
+        note: u8,
+        velocity: u8,
+        touch: TouchCurve,
+        string_res: bool,
+    ) -> VoiceList {
+        self.voices_dyn(note, velocity, touch, string_res, 0)
+    }
+
+    /// [`Self::voices_string_res`] with the level under Dyn Comp `0..=3` (firmware law). The
+    /// stroke records are the ones Dyn Comp off picks.
+    pub fn voices_dyn(
+        &self,
+        note: u8,
+        velocity: u8,
+        touch: TouchCurve,
+        string_res: bool,
+        dyn_comp: u8,
+    ) -> VoiceList {
         let velocity = velocity.clamp(1, 127);
         let t = u16::from(touch.velocity_position(velocity));
         let Some(main) = self.pick(note, 0, t) else {
@@ -317,7 +341,7 @@ impl NpnoLevel {
         };
         let mut out = VoiceList::default();
         if TWO_VOICE_CLASSES.contains(&self.class) {
-            let extra = if self.has_layer(note, 1) {
+            let extra = if string_res && self.has_layer(note, 1) {
                 self.pick(note, 1, u16::from(main.floor))
             } else {
                 self.pick(note, 0, (t + EXTRA_VOICE_BIAS).min(POSITION_MAX))

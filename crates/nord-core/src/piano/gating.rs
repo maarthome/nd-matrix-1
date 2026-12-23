@@ -8,7 +8,7 @@
 //! Type and size come from the `.npno` header (`category.rs`, `label.rs`). A sound without them
 //! (synthetic, SFZ) is not gated. The stored program settings are never changed, only what sounds.
 //! Not gated here: Dyn Comp and Soft Release by the sound's own data, which are the opt-ins of
-//! `fw_laws.rs` (D1281).
+//! `fw_laws.rs` (D1293).
 
 use super::label::PianoSize;
 use super::{PianoCategory, PianoLayer};
@@ -28,6 +28,18 @@ impl PianoLayer {
         self.string_resonance_enabled
             && category != Some(PianoCategory::Electric)
             && size != Some(PianoSize::Small)
+    }
+
+    /// Whether the extra voice may take the damper-down stroke: always, unless
+    /// `firmware_string_res` lets the layer's String Res decide.
+    pub(super) fn extra_voice_string_res(&self) -> bool {
+        !self.firmware_string_res || self.effective_string_res()
+    }
+
+    /// Whether the 12 modal resonators run. `firmware_string_res` silences them: the
+    /// firmware's String Res picks a recorded stroke instead.
+    pub(super) fn modal_resonance_active(&self) -> bool {
+        !self.firmware_string_res && self.effective_string_res()
     }
 
     /// `soft_release` as it sounds on the loaded piano.
@@ -59,6 +71,21 @@ mod tests {
         piano.type_gating = on;
         piano.soft_release = true;
         piano
+    }
+
+    #[test]
+    fn firmware_string_res_moves_the_switch_to_the_extra_voice() {
+        let mut p = layer(None, None, true);
+        assert!(p.extra_voice_string_res() && p.modal_resonance_active());
+        p.string_resonance_enabled = false;
+        assert!(
+            p.extra_voice_string_res(),
+            "default: the stroke ignores String Res"
+        );
+        p.firmware_string_res = true;
+        assert!(!p.extra_voice_string_res() && !p.modal_resonance_active());
+        p.string_resonance_enabled = true;
+        assert!(p.extra_voice_string_res() && !p.modal_resonance_active());
     }
 
     #[test]

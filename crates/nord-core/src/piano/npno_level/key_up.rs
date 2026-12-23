@@ -143,7 +143,7 @@ mod tests {
         }
     }
 
-    /// ARM `F15` words (Q23) at note 60, velocity 90, String Res on (the default program), D1281.
+    /// ARM `F15` words (Q23) at note 60, velocity 90, String Res on (the default program), D1293.
     /// Velvet Grand is compared through `key_up`. For the other sounds the engine's record choice
     /// differs from the ARM's (open, OQ in `piano-dyncomp-soft-release.md`), so the two per-key
     /// tables are checked against the record offset the ARM used. Returns early without the

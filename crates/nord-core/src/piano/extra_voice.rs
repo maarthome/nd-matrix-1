@@ -34,7 +34,7 @@ struct VoiceStart<'a> {
 
 impl PianoLayer {
     /// The setting of the engine's own Dyn Comp (power law and output compressor): 0 under
-    /// `firmware_dyn_comp` (D450) and when the firmware law replaces it (D1281).
+    /// `firmware_dyn_comp` (D450) and when the firmware law replaces it (D1293).
     pub(super) fn effective_dyn_comp(&self) -> u8 {
         if self.firmware_dyn_comp || self.dyn_comp_law_active() {
             0
@@ -67,7 +67,13 @@ impl PianoLayer {
             return false;
         };
         let dyn_comp = self.level_dyn_comp();
-        let voices = model.voices_dyn(effective_note, velocity, self.touch_curve(), dyn_comp);
+        let voices = model.voices_dyn(
+            effective_note,
+            velocity,
+            self.touch_curve(),
+            self.extra_voice_string_res(),
+            dyn_comp,
+        );
         // Every voice needs a stroke; otherwise keep the legacy path.
         let usable = !voices.is_empty()
             && voices

@@ -43,7 +43,9 @@ pub(super) fn added_voice(
     dyn_comp: u8,
 ) -> Option<(u8, VoiceLevel)> {
     let root = model.unison_root(note)?;
-    let voice = *model.voices_dyn(root, velocity, touch, dyn_comp).last()?;
+    let voice = *model
+        .voices_dyn(root, velocity, touch, true, dyn_comp)
+        .last()?;
     Some((root, voice))
 }
 

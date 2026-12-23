@@ -1,5 +1,5 @@
 //! The Dyn Comp and Soft Release switches of the shared firmware options
-//! (`--firmware-piano-dyn-comp-law`, `--firmware-piano-soft-release`, D1281). Both opt-in and in
+//! (`--firmware-piano-dyn-comp-law`, `--firmware-piano-soft-release`, D1293). Both opt-in and in
 //! no bundle; plain field writes, safe between blocks.
 
 use crate::engine::Stage4Engine;

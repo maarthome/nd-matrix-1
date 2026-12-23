@@ -77,7 +77,7 @@ VERIFIED (ARM run). `continuous`: the words at a fraction differ from the words 
 | Parameter | Firmware | Native |
 |---|---|---|
 | Layer levels, filter frequency / resonance / envelope amount, LFO amount / rate, Osc Ctrl, Osc Env Amount, Amp drive, Amp mid frequency, delay mix / feedback / rate, reverb amount, Fx1 amount, Fx2 amount | continuous | `f32`, except the 7 bit rounding of Fx1 / Fx2 amount and of the Amp mid frequency index (at most half a step, not ported) |
-| Fx2 rate | program dependent: continuous (Roto EP Ondre J) or nearest step (B3 Old Forest) | nearest step (D163) |
+| Fx2 rate | nearest step, half up, all 12 `kFx2Type` (s8) | nearest step (D163); some exact halves go down (s8) |
 | Fx1 rate | s5 | ignored by the firmware stages (s5) |
 | Arp range | nearest step, half up (s6) | dropped at load (s6) |
 | Layer level of a layer that sends nothing (Crackle n Pd, Affection, Ballad Layer, Strings Trem) | no words | not compared |
@@ -134,6 +134,20 @@ uv run --with unicorn python tools/arm_arp_range.py run target/fw_unpacked/bank0
 | Physical panel wheel and pedal jack | not observed: the three sources were driven as MIDI (CC1, CC11, channel aftertouch). The morph group cells stayed zero in the emulator, so the path from the panel controls to the group value is ASSUMED to follow the same law |
 | Organ drawbars, Leslie speed, arp rate, `kCCValue1/2` | no factory program morphs them (s3); not played |
 
+## 8. Fx2 rate (`kFx2Rate`)
+
+**Correction (2026-12-23).** An earlier version of s4 said that the rounding depends on the program (continuous on Roto EP Ondre J). No `kFx2Type` interpolates.
+
+| Check | Result |
+|---|---|
+| `tools/fx2_rate_fraction.py --unit 0`, `3`, `4` (synth, organ, piano chain): rates 40.25, 64.75, 100.5 against the whole steps | all 12 types on all 3 units send the words of the nearest step (VERIFIED, ARM run) |
+| Positive control: the same dispatch on `kFx1RateClkDiv` | types 0, 2 and 4 give words between the two steps, type 6 gives the nearest (s5) |
+| `tools/arm_morph_fraction.py`, Roto EP Ondre J, `fx4`, 54.25 / 77.5 / 69.75 | `floor` / `ceil` / `ceil` after the fix below |
+
+**Cause of the wrong row.** Roto EP Ondre J morphs the rate on both piano chains (FX A and FX B). The Morph writes both; the whole step dispatch writes one. The classifier took the addresses of the second chain as words unlike every whole step. It now compares only addresses that some whole step writes (`classify`, test `test_classify_ignores_a_second_chain_that_only_the_morph_writes`). The other `continuous` rows of s4 were not rerun.
+
+**Native rounding at an exact half.** `apply_morph` adds `base = steps / 127` and `w * depth / 127` in `f32`, so some sums that are exactly `n + 0.5` steps land just below it and round down. The firmware rounds them up. One factory program reaches such a value: Vibra-Spin Whl (base 6, depth 108) at wheel CC 80 (73.5: native 73, firmware 74). The other 4 programs with a morphed Fx2 rate agree at all 128 wheel values (EMPIRICAL: the `f32` operations recomputed outside the engine). Not changed: it is one step at one wheel position, and a fix would change the default render there.
+
 ## Implications
 
 1. On the factory bank the engine holds every depth the firmware loads on an enabled layer or unit (s3).
@@ -141,7 +155,6 @@ uv run --with unicorn python tools/arm_arp_range.py run target/fw_unpacked/bank0
 
 ## Follow-ups
 
-1. Fx2 rate: trace which `kFx2Type` rounds and which interpolates, then carry the fraction into the continuous ones.
-2. Measure the firmware's Osc Env Amount path on an analog wave.
-3. Capture the ARM's ZIG ZAG arpeggio walk; then the FM Harpies Range Morph can be played.
-4. Hardware recording of the panel wheel and the pedal jack.
+1. Measure the firmware's Osc Env Amount path on an analog wave.
+2. Capture the ARM's ZIG ZAG arpeggio walk; then the FM Harpies Range Morph can be played.
+3. Hardware recording of the panel wheel and the pedal jack.

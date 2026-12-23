@@ -30,7 +30,7 @@ STORED_FIELD = (0x9103DAB0, 0xC055B154)
 
 
 def dispatch_value(value: int) -> int:
-    """The word the edit dispatcher takes for an integer setting: Q16.16 (D1281).
+    """The word the edit dispatcher takes for an integer setting: Q16.16 (D1293).
 
     VERIFIED (ARM, `0xC00CC4F0`): it rounds `(v + 0x8000) >> 16`, so a raw 0..=3 reads as 0.
     """

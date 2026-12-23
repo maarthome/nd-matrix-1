@@ -1,7 +1,7 @@
 //! Per-sound data behind Dyn Comp and Soft Release, read from the `.npno` file for the opt-ins
 //! `PianoLayer::firmware_dyn_comp_law` and `PianoLayer::firmware_soft_release`.
 //!
-//! VERIFIED: ARM runs of OS v1.66 over the 38 factory files (D1281,
+//! VERIFIED: ARM runs of OS v1.66 over the 38 factory files (D1293,
 //! `docs/research/piano-dyncomp-soft-release.md`). Offsets are file offsets. EMPIRICAL: the version
 //! compare is read from the listing, and which of the file's copies of the word the loader reads
 //! is not traced (this module reads the one at `0x648`).
