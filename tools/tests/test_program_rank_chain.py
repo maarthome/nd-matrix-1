@@ -42,8 +42,8 @@ def test_chips_follow_the_engines_of_scene_one() -> None:
     assert "--sy-timeline" not in cmd and cmd.count("--chip") == 1
 
 
-def test_the_sy_tap_sums_every_synth_layer_pair() -> None:
-    # a sample voice on layer B or C writes SY frame word 2 or 4 (sample-sy-slots.md): the layer A
+def test_the_sy_tap_sums_every_voice_slot_pair() -> None:
+    # a sample voice in another slot writes SY frame word 2 or 4 (sample-sy-slots.md): the plain
     # tap read 6 of the 384 factory programs as silent although their voice plays
     cmd = pc.live_command(ns(), Path("P"), Path("o"), audio=False, chips=["SY0"])
     assert cmd[cmd.index("--chip") + 1] == "SY:0=sy=x/sy=slots"

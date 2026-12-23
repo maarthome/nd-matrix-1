@@ -82,8 +82,8 @@ def chip_args(ns: argparse.Namespace, chips: list[str]) -> list[str]:
     spec = {
         "PNO1": f"PNO:1=pno={ns.pno1}",
         "PNO2": f"PNO:2=org={ns.pno2}={WINDOW}",
-        # `slots`: the tap sums the SY frame words of all three synth layers; the plain tap reads
-        # words 0 and 1 only and reports a layer B or C voice as silent (sample-sy-slots.md, D301)
+        # `slots`: the tap sums all three voice slot pairs of the SY frame; the plain tap reads
+        # words 0 and 1 only and reports a voice in another slot as silent (sample-sy-slots.md)
         "SY0": f"SY:0=sy={ns.sy}=slots",
         "SMP0": f"SMP:0=smp={getattr(ns, 'smp', None)}",
     }
