@@ -1,4 +1,4 @@
-### D1376. Pattern step numbering follows the ARM under the step law
+### D1382. Pattern step numbering follows the ARM under the step law
 
 - **Status:** accepted
 - **Decided by:** agent (opt-in only, D22)
