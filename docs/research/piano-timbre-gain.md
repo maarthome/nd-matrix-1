@@ -122,15 +122,19 @@ Checked: with the real Clavinet D6 sample the ratio of the filtered to the unfil
 
 Open: which panel rocker combination is which `kEq` value; section 0; the Electric mode family; the gain of the whole path against a hardware clip (no keyboard).
 
+## 8. Audio comparison with the LLE (2026-12-23)
+
+The LLE now has an opt-in model of the IIR accelerator, and the native filters were compared with it: [smp-iir-accelerator](smp-iir-accelerator.md). It supersedes the "no audio oracle" statements of s7.
+
 ## Implications
 
 - The hardware piano timbre is, under the s7.2 assumptions (not checked against audio), a filter on the layer mix (s7) plus, for the generic and Electric modes, a velocity-dependent level tilt on the sample voice. The engine EQ contour (`piano.rs`) is a different model; both stay selectable.
 - Row 22: To Rotary is closed (D195), the morph slots are D159 / D166 / D204, the Clav rocker filter and the filters of the generic and Electric modes are ported opt-in (s7).
-- With an OS update file, the opt-in plays both the gain and the filter of the generic and Electric modes (without it, the gain only); no audio comparison exists for either filter (s7.2).
+- With an OS update file, the opt-in plays both the gain and the filter of the generic and Electric modes (without it, the gain only). The filters are compared with the LLE accelerator model (s8), not with a hardware recording.
 
 ## Follow-ups
 
-1. Model the IIR accelerator in the LLE and compare the filtered piano output (s7.2); decode the second setting `[obj + 0x64]` (s7.1).
+1. Decode the second setting `[obj + 0x64]` (s7.1).
 2. Decode `[sound + 0x64B8]` (five versus three EP modes).
 3. Model the voice retarget (`0xC00C07D8`), the `0x19` -3 dB word, the flag branch and the octave shift.
 4. Hardware clip of Soft / Mid / Bright to decide a default.
