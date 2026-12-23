@@ -9,7 +9,8 @@
 //! (`nd-matrix-1 --audio-probe` has those).
 
 use crate::bench::{
-    block_period, fnv1a_f32, pace, BLOCK_FRAMES, FNV_BASIS, SAMPLE_RATE, STANDALONE_MASTER_VOL,
+    block_period, fnv1a_f32, late_blocks, pace, BLOCK_FRAMES, FNV_BASIS, SAMPLE_RATE,
+    STANDALONE_MASTER_VOL,
 };
 use crate::bench_gui_chord::Chord;
 use crate::engine::Stage4Engine;
@@ -106,13 +107,13 @@ pub fn engine(cfg: &GuiBenchConfig) -> Stage4Engine {
     e.scene.scene_2_active = cfg.layers > 3;
     cfg.options.apply_exact(&mut e);
     // `apply_exact` reads no file: the synth cabinets (D1248) are read here, at setup
-    crate::render_opts_synth_cab::apply(
-        &mut e,
-        cfg.options.fx.synth_cab,
-        std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV)
-            .ok()
-            .as_deref(),
-    );
+    let env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV).ok();
+    crate::render_opts_synth_cab::apply(&mut e, cfg.options.fx.synth_cab, env.as_deref());
+    // likewise the piano timbre filter table (D1259b), as `reserve_audio_stages` does in the app
+    crate::piano::timbre_filter::attach(&mut e, env.as_deref());
+    // The app attaches a cell; without one `publish_telemetry` and `forward_host_requests`
+    // return at once and would not be timed.
+    e.attach_telemetry(Arc::default());
     e
 }
 
@@ -253,7 +254,7 @@ pub fn report(cfg: GuiBenchConfig, t: Timed) -> GuiBenchReport {
         p99_ms: quantile(&sorted, 0.99),
         max_ms,
         worst_index,
-        late: times.iter().filter(|&&t| t > deadline_ms).count(),
+        late: late_blocks(&times, deadline_ms),
         deadline_ms,
         first_ms: times.first().copied().unwrap_or(0.0),
         press_mean_ms: mean(&press),
@@ -289,6 +290,18 @@ mod tests {
             blocks: 40,
             ..GuiBenchConfig::default()
         }
+    }
+
+    /// Needs the user's OS update file, like the app it stands for.
+    #[test]
+    fn the_bench_engine_gets_the_piano_filter_table_of_a_named_file() {
+        let env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV);
+        if env.map_or(true, |path| path.trim().is_empty()) {
+            return;
+        }
+        let e = engine(&quick());
+        assert!(e.piano_a.timbre_filter_table().is_some());
+        assert!(e.piano_b.timbre_filter_table().is_some());
     }
 
     #[test]
@@ -352,6 +365,18 @@ mod tests {
             assert_eq!(buf[f][0], l * STANDALONE_MASTER_VOL);
         });
         assert!(buf.iter().any(|s| s[0] != 0.0));
+    }
+
+    #[test]
+    fn the_bench_engine_has_a_telemetry_cell_so_the_callback_block_times_it() {
+        let mut e = engine(&GuiBenchConfig::default());
+        e.handle_midi(MidiEvent::ProgramChange {
+            channel: 0,
+            program: 5,
+        });
+        callback_block(&mut e, &mut [[0.0f32; 2]; 16]);
+        // `forward_host_requests` moves the request into the cell; without one it stays queued.
+        assert_eq!(e.take_program_change(), None);
     }
 
     #[test]

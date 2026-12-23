@@ -98,7 +98,10 @@ pub(super) fn with_dsp_messages(arm: Box<dyn ArmHost>) -> Result<Box<dyn ArmHost
 
 /// Applies the `NS4_LLE_FX_AMP` types to an install host, when set.
 pub(super) fn fx_install<H: ArmHost + HasMachine>(fx: FxInstallAt<H>) -> FxInstallAt<H> {
-    let fx = fx.with_edits(crate::fx_unit_edit::from_env());
+    let mut fx = fx.with_edits(crate::fx_unit_edit::from_env());
+    if let Some(units) = crate::fx_unit_edit::units_from_env() {
+        fx = fx.with_edit_units(&units);
+    }
     match fx_amp_from_env() {
         Some((c1, c2)) => fx.with_amp_types(c1, c2),
         None => fx,
