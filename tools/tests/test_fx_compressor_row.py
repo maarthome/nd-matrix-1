@@ -77,3 +77,8 @@ def test_native_command_adds_the_fast_switch_only_when_asked() -> None:
 def test_native_command_passes_a_non_default_limiter() -> None:
     cmd = cr.native_cmd(Path("rel"), Path("work"), "firmware", 64, False, "image")
     assert cmd[-2:] == ["--comp-limiter", "image"]
+
+
+def test_the_assumed_row_is_only_compared_on_the_port_limiter():
+    assert cr.native_rows("port") == ("assumed", "firmware")
+    assert cr.native_rows("image") == ("firmware",)

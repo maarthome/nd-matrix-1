@@ -132,6 +132,12 @@ def native_cmd(
     return [*cmd, "--comp-fast"] if fast else cmd
 
 
+def native_rows(limiter: str) -> tuple[str, ...]:
+    """The native rows comparable with the oracle. The engine applies `--comp-limiter` with the
+    firmware row only, so under `image` the assumed row would mix in the threshold difference."""
+    return ("assumed", "firmware") if limiter == "port" else ("firmware",)
+
+
 def cmd_chain(args: argparse.Namespace) -> int:
     rel = REPO / "target" / "release"
     work = Path(tempfile.mkdtemp(prefix="cmprow_"))
@@ -151,7 +157,7 @@ def cmd_chain(args: argparse.Namespace) -> int:
                 "--script-flat", str(work / "w.script"),
                 "--wav", str(work / "oracle.wav")])  # fmt: skip
         ora = live.read_wav(work / "oracle.wav")[lead:]
-        for row in ("assumed", "firmware"):
+        for row in native_rows(args.limiter):
             vs.run(native_cmd(rel, work, row, amount, args.fast, args.limiter))
             nat = live.read_wav(work / f"{row}.wav")[lead:]
             m = vs.metrics(ora, nat, frames, vs.CHAIN_GAIN)
