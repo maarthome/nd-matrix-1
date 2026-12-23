@@ -152,6 +152,7 @@ impl SynthLayer {
                 semis,
                 cents,
                 velocity: velocity.clamp(1, 127),
+                fast_atk: self.sample_dynamics.fast_atk(),
                 slot: 0,
             });
             sample_follow::SampleFollow::new(freq, glide_from, ladder)

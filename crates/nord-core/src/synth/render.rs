@@ -717,7 +717,13 @@ impl SynthLayer {
                     // Glide, legato and vibrato (`sample_pitch_fw`), before the zone is read:
                     // a Mono / Legato voice may move to another one.
                     let follow = sample_sound.map_or(1.0, |sound| {
-                        super::sample_follow::advance(v, sound, vib_pitch, self.sample_rate)
+                        super::sample_follow::advance(
+                            v,
+                            sound,
+                            vib_pitch,
+                            uni_level,
+                            self.sample_rate,
+                        )
                     });
                     if let Some((sound, z_idx)) = sample_sound.zip(v.sample_zone_idx) {
                         if let Some(zone) = sound.zones.get(z_idx) {

@@ -84,18 +84,24 @@ impl SynthLayer {
 
     /// Start position (zone samples) of a new sample voice after the dynamics option.
     pub(super) fn sample_dyn_start(&self, zone: &LoadedSynthSample) -> f64 {
-        if !self.sample_dynamics.fast_atk() {
-            return 0.0;
-        }
-        // The firmware's start is the stroke's own (VERIFIED, `synth-sample-loop-words.md`).
-        if let Some(frame) = zone.fast_start.filter(|_| self.sample_pitch_fw) {
-            return frame as f64;
-        }
-        let skip = (FAST_ATK_SKIP_SEC * f64::from(zone.sample_rate)).floor();
-        // Keep half of a short recording and never start past the loop end.
-        let limit = zone.loop_end.unwrap_or(zone.pcm.len()).min(zone.pcm.len());
-        skip.min(limit as f64 * 0.5)
+        start_in(zone, self.sample_dynamics.fast_atk(), self.sample_pitch_fw)
     }
+}
+
+/// Where a voice starts reading `zone`: `fast_atk` as the note has it, `fw` for the firmware's
+/// pitch (`sample_pitch_fw`).
+pub(super) fn start_in(zone: &LoadedSynthSample, fast_atk: bool, fw: bool) -> f64 {
+    if !fast_atk {
+        return 0.0;
+    }
+    // The firmware's start is the stroke's own (VERIFIED, `synth-sample-loop-words.md`).
+    if let Some(frame) = zone.fast_start.filter(|_| fw) {
+        return frame as f64;
+    }
+    let skip = (FAST_ATK_SKIP_SEC * f64::from(zone.sample_rate)).floor();
+    // Keep half of a short recording and never start past the loop end.
+    let limit = zone.loop_end.unwrap_or(zone.pcm.len()).min(zone.pcm.len());
+    skip.min(limit as f64 * 0.5)
 }
 
 #[cfg(test)]
