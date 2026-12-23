@@ -68,3 +68,15 @@ def test_a_missing_or_different_baseline_render_is_named(tmp_path: Path):
         if data:
             (tmp_path / "out" / "native" / f"{slug}.dry.wav").write_bytes(data)
     assert ab.differing(tmp_path / "work", tmp_path / "out", rows) == ["diff", "gone"]
+
+
+def test_a_new_oracle_image_changes_the_stamp(tmp_path: Path):
+    for name in ("lle_census_native", "lle_engine_run"):
+        (tmp_path / name).write_bytes(b"exe")
+    image = tmp_path / "lle" / "FX" / "core1_sram.bin"
+    image.parent.mkdir(parents=True)
+    image.write_bytes(b"one")
+    ns = ab.argparse.Namespace(bin=tmp_path, lle_dir=tmp_path / "lle")
+    before = ab.stamp(ns)
+    image.write_bytes(b"two")
+    assert ab.stamp(ns) != before

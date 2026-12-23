@@ -52,10 +52,13 @@ def changed(work: Path, out: Path, rows: list[dict]) -> list[dict]:
 
 
 def stamp(ns: argparse.Namespace) -> str:
-    """Identity of what an ablation render comes from: both binaries and the wave tables."""
+    """Identity of what an ablation render comes from: both binaries, the oracle's images and
+    the wave tables."""
     parts = [os.environ.get("NS4_WAVE_TABLES", "")]
-    for name in ("lle_census_native", "lle_engine_run"):
-        parts.append(hashlib.sha256((ns.bin / name).read_bytes()).hexdigest())
+    files = [ns.bin / name for name in ("lle_census_native", "lle_engine_run")]
+    files += sorted(ns.lle_dir.glob("*/*.bin"))
+    for path in files:
+        parts.append(f"{path.name} {hashlib.sha256(path.read_bytes()).hexdigest()}")
     return "\n".join(parts)
 
 
