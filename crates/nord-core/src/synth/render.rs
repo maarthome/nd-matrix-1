@@ -192,8 +192,8 @@ impl SynthLayer {
         // Opt-in `p_block` (empirical fit, `p_block.rs`): its shape word stands in for an unset
         // `strip_shape`, its gain and second oscillator apply to the saw / shape stages.
         // The per-wave table replaces the single block and scales every oscillator path.
-        let table_block = self
-            .p_table
+        let p_table = self.effective_p_table();
+        let table_block = p_table
             .filter(|_| strip.is_some())
             .map(|t| t.block(self.p_wave));
         let p_block = if strip.is_some() {
@@ -223,7 +223,10 @@ impl SynthLayer {
         };
         let table_gain = match table_block {
             Some(_) if fw_stage => GAIN_PER_P16,
-            Some(b) if shape_stage.is_none() => b.gain,
+            Some(b) if shape_stage.is_none() => self
+                .lle_level
+                .filter(|_| self.lle_table())
+                .unwrap_or(b.gain),
             _ => 1.0,
         };
         let waveform = if strip.is_some()
@@ -248,7 +251,7 @@ impl SynthLayer {
         // Verified-words table (the default since D81, `--synth-p verified`): the unison stages read the ARM words.
         let stage_words = self
             .stage_words
-            .filter(|_| self.p_table.is_some_and(|t| t.words));
+            .filter(|_| p_table.is_some_and(|t| t.words));
         let stage_ctrl = if self.strip_stage == Some(FwStage::ShapeSquare) {
             self.strip_shape.unwrap_or(0.5)
         } else {
@@ -722,7 +725,24 @@ impl SynthLayer {
                                 .sample_kernel_by_key
                                 .then(|| crate::sinc::key_rule::kernel_for_key(v.note));
                             let step = v.sample_step * f64::from(pitch_mod) * follow;
-                            let (sl, sr) = if uni_count > 0 {
+                            let plan = v
+                                .sample_unison
+                                .filter(|p| usize::from(p.level) == uni_level);
+                            let (sl, sr) = if let Some(plan) = plan {
+                                // The firmware's Unison (`sample_pitch_fw`, `sample_unison.rs`).
+                                let gain = self.unison_gain.clamp(0.0, 8.0);
+                                let (l, r) = super::sample_unison::render(
+                                    v,
+                                    sound,
+                                    &plan,
+                                    &self.sinc_kernels,
+                                    step,
+                                    gain,
+                                    kernel_key,
+                                    self.sample_deemphasis,
+                                );
+                                (l, Some(r))
+                            } else if uni_count > 0 {
                                 // Unison (manual p.36): detuned, panned copies of the same recording.
                                 let mut acc = (0.0f32, 0.0f32);
                                 let mut any_alive = false;
@@ -897,7 +917,7 @@ impl SynthLayer {
                                 1.0
                             } else if let Some(u) = self.fw_filter_law {
                                 u
-                            } else if self.p_table.is_some() {
+                            } else if p_table.is_some_and(|t| !t.lle) {
                                 row_type_cutoff_scale_with(
                                     self.p_wave,
                                     p_block.map_or(1.0, |p| p.cutoff_scale),
@@ -1019,7 +1039,10 @@ impl SynthLayer {
                 false => (1.0, env_gain),
             };
             let driven = |x| match drive {
-                true => super::fw_voice_drive::fw_voice_drive(x * drive_in, self.filter_drive),
+                true => {
+                    let model = self.filter_model;
+                    super::fw_voice_drive::fw_voice_drive(x * drive_in, self.filter_drive, model)
+                }
                 false => x,
             };
             let filtered_l = driven(filtered_l);

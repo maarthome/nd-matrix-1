@@ -15,7 +15,8 @@ const SETTLE_FRAMES: usize = 48_000;
 /// The changes to the default `FirmwareFx` this harness can apply: the off-by-default switches of
 /// `docs/research/fx-same-input.md` s4 by field name, and `no_clean_drive` (the `tanh` drive of
 /// before D1208), `no_delay_fb_filter` (before D1152) and `no_reverb_ring_words` (the captured
-/// reverb words) to take a default away.
+/// reverb words) to take a default away. `pump_clock_kbd_restart` is not offered: it acts on a key
+/// press and this harness sends none.
 pub const FX_SWITCHES: [&str; 22] = [
     "mod1_unit_calls",
     "compressor_first",
@@ -130,6 +131,12 @@ pub fn transfer(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_switch_that_needs_a_key_press_is_refused() {
+        assert!(fx_with("pump_clock_kbd_restart").is_err());
+        assert!(fx_with("pump_clock_law").is_ok());
+    }
 
     fn input() -> Vec<[f32; 2]> {
         (0..8000)

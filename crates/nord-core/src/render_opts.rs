@@ -448,6 +448,9 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-soft-release`: `PianoLayer::firmware_soft_release`, Soft Release from the
     /// sound's own data (opt-in, D1293; not part of `--firmware-all`).
     pub piano_soft_release: bool,
+    /// `--firmware-piano-string-res-gate`: `PianoLayer::firmware_string_res_gate`, no String Res
+    /// resonance on the sounds the ARM skips (opt-in, D1373; not part of `--firmware-all`).
+    pub piano_string_res_gate: bool,
     /// `--firmware-velocity-curves`: `Stage4Engine::firmware_velocity_curves`, the Aux KB and
     /// Extern curves of the OS update file (opt-in, D1307; not part of `--firmware-all`; needs
     /// `NS4_WAVE_TABLES`).
@@ -521,6 +524,9 @@ pub struct FirmwareOptions {
     /// `y / 8192` and unit SMP gain, hold gain applied; opt-in, engine unit = DAC fraction
     /// ASSUMED).
     pub piano_chain_scale: bool,
+    /// `--firmware-piano-fx1`: the piano layers take the FX core 1 bus words `1.14 x 2.5` behind
+    /// the receiver chain, which it turns on (`render_opts_piano_fx1`; opt-in).
+    pub piano_fx1: bool,
     /// `--piano-smp-ring`: `PianoLayer::smp_ring_scale`, the SMP ring float scale (OQ20 measurement
     /// mode, see `render_opts_piano_ring`; opt-in).
     pub piano_smp_ring: bool,
@@ -643,6 +649,8 @@ pub struct FirmwareOptions {
     pub synth_mono_return_law: bool,
     /// `--synth-stage-unison`: `SynthLayer::stage_unison`.
     pub synth_stage_unison: bool,
+    /// `--synth-unison-sync`: `SynthLayer::unison_sync` (analog unison voices start in phase).
+    pub synth_unison_sync: bool,
     /// `--synth-fw-shape`: `SynthLayer::fw_shape_waves` (Shape saw stage; Shape triangle does not
     /// depend on it).
     pub synth_fw_shape: bool,
@@ -690,8 +698,8 @@ pub struct FirmwareOptions {
     /// `--legacy-synth-osc-pre-filter` and `--legacy-all` turn it off; `--synth-osc-pre-filter`
     /// stays accepted.
     pub synth_osc_pre_filter: bool,
-    /// `--synth-fw-adr-law`: `SynthLayer::fw_adr_law` (amp attack scaled by the key velocity, filter
-    /// decay record sustain 0.5, oracle envelope law, D210, D1153). Strip chain only.
+    /// `--synth-fw-adr-law`: `SynthLayer::fw_adr_law` (amp attack scaled by the key velocity, settled
+    /// attack law of the oracle, D210; no 0.5 decay floor, D1153, D1380). Strip chain only.
     pub synth_fw_adr_law: bool,
     /// `--synth-noise-row-oracle`: the PURE white-noise row of the per-wave P table takes gain 1.0
     /// (the oracle oscillator output, `docs/research/boxxx-oracle-corrections.md`) instead of the
@@ -802,6 +810,7 @@ impl Default for FirmwareOptions {
             piano_dyn_comp: false,
             piano_dyn_comp_law: false,
             piano_soft_release: false,
+            piano_string_res_gate: false,
             velocity_curves: false,
             program_transpose: true,
             master_stage: false,
@@ -822,6 +831,7 @@ impl Default for FirmwareOptions {
             piano_timbre_gain: false,
             piano_string_res: false,
             piano_chain_scale: false,
+            piano_fx1: false,
             piano_smp_ring: false,
             piano_layer_law: true,
             fx_defaults: false,
@@ -862,6 +872,7 @@ impl Default for FirmwareOptions {
             synth_mono_return_law: false,
             synth_vibrato_law: false,
             synth_stage_unison: false,
+            synth_unison_sync: false,
             synth_fw_shape: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
@@ -931,6 +942,7 @@ impl FirmwareOptions {
             synth_mono_return_law: false,
             synth_vibrato_law: false,
             synth_stage_unison: false,
+            synth_unison_sync: false,
             synth_fw_shape: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
@@ -1010,6 +1022,7 @@ impl FirmwareOptions {
             piano_dyn_comp: false,
             piano_dyn_comp_law: false,
             piano_soft_release: false,
+            piano_string_res_gate: false,
             velocity_curves: false,
             program_transpose: true,
             master_stage: false,
@@ -1030,6 +1043,7 @@ impl FirmwareOptions {
             piano_timbre_gain: false,
             piano_string_res: false,
             piano_chain_scale: false,
+            piano_fx1: false,
             piano_smp_ring: false,
             piano_layer_law: true,
             fx_defaults: false,
@@ -1070,6 +1084,7 @@ impl FirmwareOptions {
             synth_mono_return_law: false,
             synth_vibrato_law: false,
             synth_stage_unison: false,
+            synth_unison_sync: false,
             synth_fw_shape: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
@@ -1293,6 +1308,7 @@ impl FirmwareOptions {
         o.piano_dyn_comp |= has("--firmware-piano-dyn-comp");
         o.piano_dyn_comp_law |= has("--firmware-piano-dyn-comp-law");
         o.piano_soft_release |= has("--firmware-piano-soft-release");
+        o.piano_string_res_gate |= has("--firmware-piano-string-res-gate");
         if has("--firmware-velocity-curves") {
             o.velocity_curves = true;
             // a named but unusable OS update file is an error; an unset variable is not (the
@@ -1333,7 +1349,8 @@ impl FirmwareOptions {
         o.legacy_b3 |= has("--legacy-b3");
         o.piano_timbre_gain |= has("--firmware-piano-timbre");
         o.piano_string_res |= has("--firmware-piano-string-res");
-        o.piano_chain_scale |= has("--firmware-piano-chain");
+        o.piano_fx1 |= has("--firmware-piano-fx1");
+        o.piano_chain_scale |= has("--firmware-piano-chain") || o.piano_fx1;
         o.piano_smp_ring |= has("--piano-smp-ring");
         o.piano_layer_law |= has("--firmware-piano-layer-law");
         if has("--legacy-piano-layer-law") {
@@ -1409,6 +1426,7 @@ impl FirmwareOptions {
         o.synth_mono_return_law |= has("--synth-mono-return-law");
         o.synth_vibrato_law |= has("--synth-vibrato-law");
         o.synth_stage_unison |= has("--synth-stage-unison");
+        o.synth_unison_sync |= has("--synth-unison-sync");
         if o.synth_stage_unison {
             // a named but unusable OS update file is an error, as for the WAVE tables; an unset
             // variable is not (the voices keep the ASSUMED start phases)
@@ -1559,6 +1577,7 @@ impl FirmwareOptions {
             o.fx.mod_fx_laws = false;
         }
         o.fx.pump_clock_law |= has("--pump-clock-law");
+        o.fx.pump_clock_kbd_restart |= has("--pump-clock-kbd-restart");
         o.fx.compressor_response |= has("--fx-compressor-response");
         o.fx.compressor_limiter |= has("--fx-compressor-limiter");
         o.fx.delay_line |= has("--fx-delay-line");
@@ -1703,6 +1722,7 @@ impl FirmwareOptions {
             engine,
             self.piano_dyn_comp_law,
             self.piano_soft_release,
+            self.piano_string_res_gate,
         );
         engine.set_firmware_velocity_curves(self.velocity_curves);
         engine.master_bus.firmware_output = self.master_stage;
@@ -1742,8 +1762,9 @@ impl FirmwareOptions {
             .set_firmware_piano_timbre(self.piano_timbre_gain);
         engine.piano_a.firmware_string_res = self.piano_string_res;
         engine.piano_b.firmware_string_res = self.piano_string_res;
-        engine.piano_a.receiver_chain_scale = self.piano_chain_scale;
-        engine.piano_b.receiver_chain_scale = self.piano_chain_scale;
+        engine.piano_a.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
+        engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
+        crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
         engine.piano_b.firmware_layer_law = self.piano_layer_law;
@@ -1882,6 +1903,7 @@ impl FirmwareOptions {
             engine,
             self.piano_dyn_comp_law,
             self.piano_soft_release,
+            self.piano_string_res_gate,
         );
         engine.set_firmware_velocity_curves(self.velocity_curves);
         engine.master_bus.firmware_output = self.master_stage;
@@ -1921,8 +1943,9 @@ impl FirmwareOptions {
             .set_firmware_piano_timbre(self.piano_timbre_gain);
         engine.piano_a.firmware_string_res = self.piano_string_res;
         engine.piano_b.firmware_string_res = self.piano_string_res;
-        engine.piano_a.receiver_chain_scale = self.piano_chain_scale;
-        engine.piano_b.receiver_chain_scale = self.piano_chain_scale;
+        engine.piano_a.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
+        engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
+        crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
         engine.piano_b.firmware_layer_law = self.piano_layer_law;
@@ -2224,6 +2247,9 @@ impl FirmwareOptions {
         engine.synth_a.stage_unison = self.synth_stage_unison;
         engine.synth_b.stage_unison = self.synth_stage_unison;
         engine.synth_c.stage_unison = self.synth_stage_unison;
+        engine.synth_a.unison_sync = self.synth_unison_sync;
+        engine.synth_b.unison_sync = self.synth_unison_sync;
+        engine.synth_c.unison_sync = self.synth_unison_sync;
         engine.synth_a.fw_shape_waves = self.synth_fw_shape;
         engine.synth_b.fw_shape_waves = self.synth_fw_shape;
         engine.synth_c.fw_shape_waves = self.synth_fw_shape;
@@ -2403,6 +2429,9 @@ impl FirmwareOptions {
         if self.piano_soft_release {
             parts.push("piano-soft-release".into());
         }
+        if self.piano_string_res_gate {
+            parts.push("piano-string-res-gate".into());
+        }
         if self.velocity_curves {
             let loaded = matches!(
                 crate::engine::fw_velocity_curves::velocity_curves_status(),
@@ -2493,6 +2522,9 @@ impl FirmwareOptions {
         }
         if self.piano_chain_scale {
             parts.push("piano-chain".into());
+        }
+        if self.piano_fx1 {
+            parts.push("piano-fx1".into());
         }
         if self.piano_smp_ring {
             parts.push("piano-smp-ring".into());
@@ -2598,6 +2630,9 @@ impl FirmwareOptions {
         }
         if self.synth_stage_unison {
             parts.push("stage-unison".into());
+        }
+        if self.synth_unison_sync {
+            parts.push("unison-sync".into());
         }
         if self.synth_fw_shape {
             parts.push("fw-shape".into());
@@ -2744,6 +2779,9 @@ impl FirmwareOptions {
         if self.fx.pump_clock_law {
             parts.push("pump-clock-law".into());
         }
+        if self.fx.pump_clock_kbd_restart {
+            parts.push("pump-clock-kbd-restart".into());
+        }
         if self.fx.compressor_response {
             parts.push("fx-compressor-response".into());
         }
@@ -2870,6 +2908,17 @@ mod tests {
 
     fn from_args_no_env(a: &[String]) -> Result<FirmwareOptions, String> {
         FirmwareOptions::from_args_with_env(a, None)
+    }
+
+    #[test]
+    fn the_unison_sync_flag_reaches_the_three_synth_layers() {
+        assert!(!from_args_no_env(&[]).unwrap().synth_unison_sync);
+        let o = from_args_no_env(&args(&["--synth-unison-sync"])).unwrap();
+        assert!(o.synth_unison_sync);
+        assert!(o.summary().contains("unison-sync"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.synth_a.unison_sync && e.synth_b.unison_sync && e.synth_c.unison_sync);
     }
 
     #[test]
@@ -4355,12 +4404,24 @@ mod tests {
 
         let o = FirmwareOptions::from_args(&args(&["--pump-clock-law"])).unwrap();
         assert!(o.fx.pump_clock_law && o.summary().contains("pump-clock-law"));
+        assert!(!o.fx.pump_clock_kbd_restart && !d.fx.pump_clock_kbd_restart);
+        let k = FirmwareOptions::from_args(&args(&["--pump-clock-kbd-restart"])).unwrap();
+        assert!(k.fx.pump_clock_kbd_restart && k.summary().contains("pump-clock-kbd-restart"));
 
         let mut e = Stage4Engine::new(48_000.0);
         d.apply_to(&mut e);
         assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.pump_clock_law));
         o.apply_to(&mut e);
         assert!(e.fx_chains.iter().all(|c| c.firmware_fx.pump_clock_law));
+        assert!(e
+            .fx_chains
+            .iter()
+            .all(|c| !c.firmware_fx.pump_clock_kbd_restart));
+        k.apply_to(&mut e);
+        assert!(e
+            .fx_chains
+            .iter()
+            .all(|c| c.firmware_fx.pump_clock_kbd_restart));
     }
 
     #[test]
