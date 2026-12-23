@@ -67,7 +67,7 @@ The engine applies the word next to the layer fader, after the layer's FX rack. 
 
 ### 5.1 Sound dependence of the piano voice level (not covered here)
 
-PR #1370 (`piano-layer-b-bus.md`, open at this date) reads `LLE - native` at the SMP bus, before the fader and the FX, over 66 runs of the two-layer programs: -16.98 to +1.38 dB, median -9.96, following the sound and its settings, the same on both layers. The FX1 word is one constant behind every piano voice, so it is not the cause and does not change that spread. It does limit finding 3: other sounds can read several dB from the three measured here. The cause is open, in the piano voice level model.
+[piano-layer-b-bus](piano-layer-b-bus.md) (PR #1370) reads `LLE - native` at the SMP bus, before the fader and the FX, over 66 runs of the two-layer programs: -16.98 to +1.38 dB, median -9.96, following the sound and its settings, the same on both layers. The FX1 word is one constant behind every piano voice, so it is not the cause and does not change that spread. It does limit finding 3: other sounds can read several dB from the three measured here. The cause is open, in the piano voice level model.
 
 ## 6. What a recording would settle
 

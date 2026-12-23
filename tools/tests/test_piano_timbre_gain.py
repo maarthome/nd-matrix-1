@@ -154,6 +154,12 @@ def test_filter_modes_cover_every_row_once_and_section_0_is_read() -> None:
     assert cap.head_words(words, 0) == [None] * 5
 
 
+def test_message_lines_have_the_golden_harness_format() -> None:
+    assert cap.message_lines([(0xB2031, 1), (0xB2073, 0x3F800000)], 800) == (
+        "800:1:4:0xb2031:0x00000001\n800:1:4:0xb2073:0x3f800000\n"
+    )
+
+
 def test_the_filter_check_addresses_have_v168_translations() -> None:
     table = arm_layout.load_legacy_map()
     assert table[cap.FILTER_REQUEST] == 0xC00B2A3C
