@@ -259,6 +259,9 @@ pub struct Stage4Engine {
     /// `(v / 127)^2` (`-0.05` at 0) for v = 0..127, checked by `tools/arm_layer_level.py`
     /// (D87, `docs/research/synth-layer-level-law.md`).
     pub synth_layer_law: bool,
+    /// Opt-in (`--firmware-piano-fx1`): a piano layer on the receiver chain also takes the FX core
+    /// 1 bus words of its SMP pair (`level_chain::piano_fx1_bus_gain`). Default `false` (D22).
+    pub firmware_piano_fx1: bool,
     /// The firmware Leslie of Organ A, Organ B and the `TO ROTARY` bus while it is switched off,
     /// or built ahead of time, so
     /// switching it on in the audio thread allocates nothing (D483). Engine owned, so program
@@ -389,6 +392,7 @@ impl Stage4Engine {
             program_level_db: 0.0,
             program_gain: 1.0,
             synth_layer_law: true,
+            firmware_piano_fx1: false,
             leslie_parked: [None, None, None],
             organ_octave_limit: false,
             piano_octave_limit: false,

@@ -194,6 +194,8 @@ mod tests_pass_period;
 #[rustfmt::skip]
 mod tests_fw_fm_golden;
 #[cfg(test)]
+mod tests_arp_pattern_steps;
+#[cfg(test)]
 mod tests_boxxx_default;
 #[cfg(test)]
 mod tests_fw_adr_law;
