@@ -42,3 +42,8 @@ New device models the census does not call for. The keybed link (`ns4-lla2`). Ti
 - `tools/arm_flash_model.py` is not retagged (flash is not attached in the lane, no public source for the parts).
 - Left open: OQ51, OQ84, OQ85.
 
+## Summary of Changes (2026-12-23, stub tags)
+
+- Each boot stub now carries its `ASSUMED` tag next to its installation, with the hit count and sensitivity of audit s5.4. Comments and docs only: no value or behaviour changed, nothing promoted, nothing re-measured.
+- `TICK_ADDRESS` stays `ASSUMED`; the comment names the D130 reading and the check that would settle it.
+
