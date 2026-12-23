@@ -33,7 +33,7 @@ Limits: organ layers keep the engine path; the delay's feedback all-pass words t
 
 ## Implications
 
-- All four second stages with their own routine (`ENS`, `VIBE`, `FLAM`, `SPACE`) and `CHOR` now have an opt-in port, and all of them process the dry signal. One hardware recording of a short note would confirm or reject that for the five at once.
+- All five delay feedback effects now have an opt-in port, and all of them process the dry signal. One hardware recording of a short note would confirm or reject that for the five at once.
 
 ## Follow-ups
 
