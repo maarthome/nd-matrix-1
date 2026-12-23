@@ -317,7 +317,7 @@ s19 = clip((A/127) wave + env, -1, 1)                   Shape triangle and squar
 
 MULTI reads `s5` through the verified P words (the default table). The legacy `--synth-p off` and `--synth-p fitted` modes drop those words, and their MULTI stand-in hears neither the knob nor its modulation, with the switch off or on.
 
-Gaps: the LFO shapes are the engine's (section 5) and its one-pole smoother is not ported; the envelope velocity factor `G / 128` is applied with this switch alone (VERIFIED, [synth-velocity](../research/synth-velocity.md) s8); the Shape saw stage is not modelled, so Shape saw still plays a plain saw that ignores Osc Ctrl.
+Gaps: the LFO shapes and its one-pole smoother are the firmware's only with `--synth-fw-lfo-gen` as well (section 5.1; without it, the engine's); the envelope velocity factor `G / 128` is applied with this switch alone (VERIFIED, [synth-velocity](../research/synth-velocity.md) s8); the Shape saw stage is not modelled, so Shape saw still plays a plain saw that ignores Osc Ctrl.
 
 ## 5. Envelopes, LFO & Arpeggiator
 
@@ -335,13 +335,40 @@ Gaps: the LFO shapes are the engine's (section 5) and its one-pole smoother is n
   - ARM RANGE law (opt-in `--synth-arp-range-law`, [arp-range-law](../research/arp-range-law.md)): 13 positions `k = min(raw / 8, 12)`, `k / 4 + 1` octaves plus `k % 4` chord notes. A panel range with no matching stored raw uses `k = 4 * (thirds / 3) + [0, 1, 3][thirds % 3]` (`synth/arp_pool.rs`; whole octaves VERIFIED, fractions ASSUMED). Under the law a stored raw shows as `(k / 4) * 3 + [0, 1, 2, 2][k % 4]` thirds (max 9), so a saved panel range reloads unchanged; `SynthLayer::set_arp_range_law` re-reads an unedited range when the switch changes.
   - ZIG ZAG (`perf.zigzag`, `arp_order::zigzag_index`): step positions `0, 2, 1, 3, 2, 4, ...` over the arp pool (Up, Down, UpDown); no effect on Random/Poly/Gate (manual p.36).
   - Fractional RANGE (`perf.range_extra_thirds` 0..2, `arp_order::extra_notes`): the held notes within `thirds * 4` semitones of the lowest note repeat once more above `arp_octave_range` (`ASSUMED` 4 semitones per 1/3 octave, manual p.35-36 "2 octaves and a fifth"; confirm on hardware).
-  - SOUND INIT (`SynthLayer::sound_init`, `Stage4Engine::sound_init(layer)`, `UndoOp::SynthInit`): rebuilds the layer from `SynthLayer::new` keeping `osc_mode`, `waveform`, `wavetable_index` and the loaded sample (manual p.37); also resets that layer's cutoff morph.
+  - SOUND INIT (`SynthLayer::sound_init`, `Stage4Engine::sound_init(layer)`, `UndoOp::SynthInit`): rebuilds the layer from `SynthLayer::new` keeping `osc_mode`, `waveform`, `wavetable_index` and the loaded sample (manual p.37); also resets that layer's cutoff morph. Run switches and Global menu values are not parameters and stay, as on Layer Init (test `sound_init_keeps_the_global_settings_and_run_options`).
   - Standalone panel wiring (`ns4-4w9l`): ARP menu pages 1-5 drive Zig Zag, PRESET, LENGTH and the per-step Gate / Accent / Pan through `SynthParam::Pattern(PatternParam)` (`nord-gui/src/audio/edits/synth/pattern.rs`; the first edit sends `Customize(preset)` so the panel grid and the engine grid agree); the RANGE knob has ten detents (1 octave to 4 octaves in 1/3 steps) sent as `ArpRange` plus `RangeThirds`; Shift+Waveform sends `SynthEdit::SoundInit`, which calls `SynthLayer::sound_init` (no allocation: `SynthLayer::new` only clones the shared sinc-kernel `Arc`) and resets the layer's cutoff morph, but takes no Undo snapshot, unlike `Stage4Engine::sound_init`; Shift+Layer A / B send `Sustped` / `Pstick` for the three Synth layers. Aux KB LEDs and KB ZONE stay dimmed: the Aux KB menu is not driven by the panel, and zone codes only act in the opt-in `FirmwareRouting::On` mode.
   - Sample Library dials (`nord-gui` `ui_state/synth/samples.rs`): in Sample mode the Waveform page's CAT dial walks the archive folders of the backup's `.nsmp4` entries (`Samp Lib/<category>/<name>.nsmp4`, categories and samples sorted by name, ASSUMED order) and picks the first sample, the SAMPLE dial walks the category; every change queues `LoadRequest::Sample { entry, layer, keep_edits }` for the focused layer (newest request per layer wins: every load of a layer takes a ticket, and an outcome whose ticket a newer load, a program or a Synth preset superseded installs neither its audio nor its preset, `library/poll.rs`) through `program_ui.requests`, handled by `sync_program_panel`; the Program list, the drawer and dropped files load a sample the same way and all bring the sample's preset on a normal load. Shift+dial is the LIST view (three neighbours), Shift+left dial the INFO screen, BRIGHT is `SampleTimbre`. A normal load (Waveform not held) applies the sample's own preset once the sample has decoded (see the Sample preset row below); KEEP EDITS (hold Waveform while turning, p.29, `keep_edits = true`) swaps only the audio and leaves every edit alone. The Natural / No Dyn / Fast Atk option dial (`SAMPLE OPT`, `SampleDynamics`) drives the engine; the panel shows the stored `kSmpDynamic` word of a loaded program per layer (`Stage4PanelState::apply_program`), value 3 (both) is shown and the dial steps back into the three listed options. With no backup open the dials do nothing and the OLED shows `-`.
   - KB Hold (`kb_hold`, `kb_hold_exclude` per layer): `note_off` keeps the key logically held; the held set is replaced when a new key goes down with no physical keys pressed, or released when hold is switched off. The arpeggio keeps running on held keys.
-  - KB Sync (`kb_sync`): the first key after all keys were lifted restarts the arp/gate (first step fires at once), the synced LFO phase, and requests a Master Clock reset (`take_clock_reset`, applied by the engine to `master_clock.beat_phase`). Other layers keep their own sample counters, so the reset only affects beat-phase consumers (FX delay sync).
+  - KB Sync (`kb_sync`): the first key after all keys were lifted restarts the arp/gate (first step fires at once), the synced LFO phase, and requests a Master Clock reset (`take_clock_reset`, applied by the engine to `master_clock.beat_phase`). Other layers keep their own sample counters, so the reset only affects beat-phase consumers (FX delay sync). With `--synth-fw-lfo-gen` it also restarts the LFO clock count of all three layers (s5.1).
   - Master Clock sync: `Stage4Engine::render_frame` copies `master_clock.bpm` to `perf.master_bpm`. With `arp_clock_sync` the step is `beats(division) * 60 / bpm`; with `lfo_clock_sync` the LFO rate is `bpm / (60 * beats(division))`. Divisions 1/2, 1/4, 1/8, 1/16, 1/32 and their triplets (`ASSUMED` list). Tests in `synth/tests_perf.rs`.
 - **Arpeggiator:** `Up`, `Down`, `UpDown`, `Random`, `Poly` modes. `Poly` triggers the held chord together; the other modes allocate each step through the regular polyphonic voice allocator. `Random` uses a seeded pseudo-random sequence so rendering is deterministic. **Step length and rate (`synth/arp_rate.rs`, `VERIFIED`, D66):** a step lasts `30 / D` s, an 1/8 note at the displayed quarter-note tempo `D` (`SynthLayer::step_seconds`, `arp_rate_bpm` = `D`, clamped to 16..1200). The firmware clock runs `R[v] / 60 * 2**19` phase units per second (`R[v] = 2 D`, table `0xC02BBF98 + 0x458`, `tools/ns4_arp_gate.py clock`) and the record player `0xC023B3EC` plays one pattern record per grid point of `2**18` units (`15 / D` s); a step is two records (`tools/ns4_arp_player.py`; booted firmware: 25 ms at dial 127, 66.7 ms at dial 105). Master Clock sync already used step = division length. The stored Rate of a program is `arp_bpm_from_raw(raw)` (`SynthLayerDecoded::arp_rate_raw` keeps the raw); the GUI / host knob spans 20..300 BPM (`SynthParam::ArpRate` accepts 16..1200). Programs load their arp mode: `synth_params_arp::apply_arp_modes` maps the stored mode (Arp / Poly / Gate), direction, zig zag, KB sync, Master Clock sync (subdivision `floor(9 * raw / 128)`, `EMPIRICAL`) and range (octaves in thirds, Gate envelope; scale `ASSUMED`) when the RUN bit is on. The GUI GATE dial of the ARP pattern page has a tie detent after 8 eighths (`PatternParam::Tie`, `set_step_tie`); no host parameter carries the ties.
+
+### 5.1 Firmware LFO generator (`synth/fw_lfo.rs`, `SynthLayer::fw_lfo_gen`, opt-in `--synth-fw-lfo-gen`, default off)
+
+Decision: [D1286](../decisions/D1286-synth-firmware-lfo-generator-opt-in.md).
+
+VERIFIED against the SHARC oracles and the ARM harness ([synth-lfo-law](../research/synth-lfo-law.md), `tools/synth_lfo_law.py`).
+
+```text
+phase t in cycles 0..1, one per layer
+triangle  2 |2 frac(t + 0.75) - 1| - 1        starts at 0 and rises
+saw down  1 - 2t          saw up  2t - 1      square  +1 while t < 0.5, then -1
+S&H       state = state * 0x0BB38435 + 0x3619636B when t wraps; output int32(state) / 2^31
+smoother  y = x + c (y - x), c = 0x3F7DA3C2 (0.9908) once per 21,701 Hz pass (rate ASSUMED), about 5 ms
+```
+
+| Item | With the switch on |
+|---|---|
+| S&H seed | layer A `0x1267`, B `0x1269`, C `0x126B`, drawn from before the first output (VERIFIED) |
+| Synced program (`lfo_mst_clk`) | division `n = floor(17 raw / 128)`: `4/1, 4/1T, 2/1, ... 1/32T, 1/64`; one cycle is `32 / M` beats, `M = 2 3 4 6 8 12 16 24 32 48 64 96 128 192 256 384 512` |
+| Synced phase | `clock phase * M` mod one cycle, so a new division lands on the clock grid at once (VERIFIED, research s1). Each layer counts the clock from the last clock start; a Master Clock reset from any layer restarts all three counts, so they stay on one grid (ASSUMED) |
+| LFO rate morph on a synced program | picks the division from the morphed knob |
+| Host `lfo_clock_sync` | still wins, with its own ten divisions |
+| KB Sync | a first key restarts a program-synced LFO and requests the Master Clock reset, as for the host sync (ASSUMED) |
+| Beat unit | one clock cycle before `M` is 32 quarter-note beats (ASSUMED, from the ARM label array) |
+| Host LFO rate on a synced program | no effect on the division |
+
+The free-running rate is unchanged: the ARM's increment words give the displayed Hz table. Open: the second lane of each layer's generator, and whether a key or a program load resets the phase.
 
 ## 6. Voice Modes, Modulation and Decoded-Parameter Wiring
 
