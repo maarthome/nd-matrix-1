@@ -2378,3462 +2378,6 @@
    }
   },
   {
-   "entry": "Program/Bank A/B3 Praise Split.ns4p",
-   "rms_delta_db": 4.025684356689453,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4156,
-    "rms": 0.08986,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7409,
-    "rms": 0.14284,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/Hybrid Str Whl.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3227,
-    "rms": 0.071,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3227,
-    "rms": 0.071,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/Shimmer Upright.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.8931,
-    "rms": 0.15282,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.8931,
-    "rms": 0.15282,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/The Long Dark Whl.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6827,
-    "rms": 0.14026,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6827,
-    "rms": 0.14026,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/Chrome Layer.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3841,
-    "rms": 0.08877,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3841,
-    "rms": 0.08877,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/Grand EP Whl.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4291,
-    "rms": 0.08135,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4291,
-    "rms": 0.08135,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/Organ Pipe Mix.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2916,
-    "rms": 0.07087,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2916,
-    "rms": 0.07087,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/Velvet Strings.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.798,
-    "rms": 0.11049,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.798,
-    "rms": 0.11049,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/Dance Lead.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1328,
-    "rms": 0.02833,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1328,
-    "rms": 0.02833,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/LoveBallad Layer.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4281,
-    "rms": 0.09509,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4281,
-    "rms": 0.09509,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/Royal Grand 3D.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.8786,
-    "rms": 0.12191,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.8786,
-    "rms": 0.12191,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/Vintage Pan Mk I.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6743,
-    "rms": 0.14608,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6743,
-    "rms": 0.14608,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/Calling Whl.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3692,
-    "rms": 0.07991,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3692,
-    "rms": 0.07991,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/HP Splash Whl.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1079,
-    "rms": 0.02137,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1079,
-    "rms": 0.02137,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/Rehearsal Pipes.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4842,
-    "rms": 0.13702,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4842,
-    "rms": 0.13702,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/Upright Bass.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.641,
-    "rms": 0.07617,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.641,
-    "rms": 0.07617,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/Breath Pad.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3244,
-    "rms": 0.08984,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3244,
-    "rms": 0.08984,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/J3 Electric Pno.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6286,
-    "rms": 0.10525,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6286,
-    "rms": 0.10525,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/Sine Rain Pad.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1802,
-    "rms": 0.04373,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1802,
-    "rms": 0.04373,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/Vox Im Down.ns4p",
-   "rms_delta_db": 18.255678176879883,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1477,
-    "rms": 0.03558,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 1.0,
-    "rms": 0.29107,
-    "clipped": 9,
-    "clip_fraction": 4.7e-05,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/Bell Strings.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6726,
-    "rms": 0.06152,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6726,
-    "rms": 0.06152,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/Felt Tines.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6601,
-    "rms": 0.17677,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6601,
-    "rms": 0.17677,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/Plucked EP.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.5468,
-    "rms": 0.09508,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.5468,
-    "rms": 0.09508,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/Unclocked Pad.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.9978,
-    "rms": 0.17842,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.9978,
-    "rms": 0.17842,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/B3 Shade.ns4p",
-   "rms_delta_db": 3.648348808288574,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 1.0,
-    "rms": 0.29151,
-    "clipped": 33,
-    "clip_fraction": 0.000172,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 1.0,
-    "rms": 0.44368,
-    "clipped": 5078,
-    "clip_fraction": 0.026448,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/In Stereo Mk I .ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3239,
-    "rms": 0.10521,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3239,
-    "rms": 0.10521,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/Shoreline Whl.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3472,
-    "rms": 0.08072,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3472,
-    "rms": 0.08072,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/Tines Layer.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4882,
-    "rms": 0.07644,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4882,
-    "rms": 0.07644,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/Cinematic Grand.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7549,
-    "rms": 0.12135,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7549,
-    "rms": 0.12135,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/Grand Vibra Bs.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6377,
-    "rms": 0.06971,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6377,
-    "rms": 0.06971,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/Piano Room.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.8551,
-    "rms": 0.09274,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.8551,
-    "rms": 0.09274,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/Vintage Str Whl.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2948,
-    "rms": 0.05999,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2948,
-    "rms": 0.05999,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/Digi Heaven.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 1.0,
-    "rms": 0.15006,
-    "clipped": 11,
-    "clip_fraction": 5.7e-05,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 1.0,
-    "rms": 0.15006,
-    "clipped": 11,
-    "clip_fraction": 5.7e-05,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/Lush Pluck Whl.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3574,
-    "rms": 0.0979,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3574,
-    "rms": 0.0979,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/Samba Mk II.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 1.0,
-    "rms": 0.19523,
-    "clipped": 1,
-    "clip_fraction": 5e-06,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 1.0,
-    "rms": 0.19523,
-    "clipped": 1,
-    "clip_fraction": 5e-06,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/Vintage Wurly.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6189,
-    "rms": 0.12138,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6189,
-    "rms": 0.12138,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/Chip Bass.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1291,
-    "rms": 0.00952,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1291,
-    "rms": 0.00952,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/Ice Grand.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.8399,
-    "rms": 0.12178,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.8399,
-    "rms": 0.12178,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/Rich FM Pad Whl.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6245,
-    "rms": 0.13506,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6245,
-    "rms": 0.13506,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/Vibra Band.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3651,
-    "rms": 0.0747,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3651,
-    "rms": 0.0747,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/Calm Before Whl.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.192,
-    "rms": 0.03341,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.192,
-    "rms": 0.03341,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/J3 Grand Layers.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7144,
-    "rms": 0.07794,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7144,
-    "rms": 0.07794,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/Singing Upright.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.546,
-    "rms": 0.10532,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.546,
-    "rms": 0.10532,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/Wah EP Ondre J.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.548,
-    "rms": 0.11884,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.548,
-    "rms": 0.11884,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/Big Synth Whl.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.141,
-    "rms": 0.02747,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.141,
-    "rms": 0.02747,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/FM Harpies.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3522,
-    "rms": 0.06836,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3522,
-    "rms": 0.06836,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/Resonant Peaks.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.09,
-    "rms": 0.01619,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.09,
-    "rms": 0.01619,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/Unstable CP.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4927,
-    "rms": 0.10994,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4927,
-    "rms": 0.10994,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/Believer.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.5221,
-    "rms": 0.08457,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.5221,
-    "rms": 0.08457,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/Intense Score.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4713,
-    "rms": 0.05968,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4713,
-    "rms": 0.05968,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/Sidechain Whl II.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3605,
-    "rms": 0.07007,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3605,
-    "rms": 0.07007,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/Tiny Transistor.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4002,
-    "rms": 0.14131,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4002,
-    "rms": 0.14131,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/Clav LFO Wah Whl.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4819,
-    "rms": 0.07628,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4819,
-    "rms": 0.07628,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/Guitar Concerto.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3548,
-    "rms": 0.03929,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3548,
-    "rms": 0.03929,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/PWM Pan Pad.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6549,
-    "rms": 0.13892,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6549,
-    "rms": 0.13892,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/Waits Upright.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2703,
-    "rms": 0.05556,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2703,
-    "rms": 0.05556,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/Distorted Whl II.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.224,
-    "rms": 0.05551,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.224,
-    "rms": 0.05551,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/Lyle Lead J3.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.0588,
-    "rms": 0.0269,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.0588,
-    "rms": 0.0269,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/Santoor Pluck.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4854,
-    "rms": 0.09517,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4854,
-    "rms": 0.09517,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/Vista Layer Whl.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7372,
-    "rms": 0.10459,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7372,
-    "rms": 0.10459,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/Cinematic Str II.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.321,
-    "rms": 0.07181,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.321,
-    "rms": 0.07181,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/Innocense.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6015,
-    "rms": 0.06774,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6015,
-    "rms": 0.06774,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/Rose Synth Piano.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2744,
-    "rms": 0.04075,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2744,
-    "rms": 0.04075,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/Vibraphone Whl.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4541,
-    "rms": 0.09526,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4541,
-    "rms": 0.09526,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/Church Layer 1.ns4p",
-   "rms_delta_db": 1.7273809909820557,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.66,
-    "rms": 0.11555,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7951,
-    "rms": 0.14097,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/J3 HardPan 80 EP.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.5822,
-    "rms": 0.08077,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.5822,
-    "rms": 0.08077,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/Slow Octaves.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3014,
-    "rms": 0.07136,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3014,
-    "rms": 0.07136,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/Wet Funk Syn Bs.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1478,
-    "rms": 0.03317,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1478,
-    "rms": 0.03317,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/Bright Bambino.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7331,
-    "rms": 0.08561,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7331,
-    "rms": 0.08561,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/FM Keys Pad Whl.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6654,
-    "rms": 0.11742,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6654,
-    "rms": 0.11742,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/Rich Velvet.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.5519,
-    "rms": 0.06523,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.5519,
-    "rms": 0.06523,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/Vintage Strings.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1425,
-    "rms": 0.02994,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1425,
-    "rms": 0.02994,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/Boxxx.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.5249,
-    "rms": 0.11821,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.5249,
-    "rms": 0.11821,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/J3 Open Sky.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.8341,
-    "rms": 0.14233,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.8341,
-    "rms": 0.14233,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/Silk Pad.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.223,
-    "rms": 0.06037,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.223,
-    "rms": 0.06037,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/Velvet Grand.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.8055,
-    "rms": 0.09602,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.8055,
-    "rms": 0.09602,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/Continuo.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3578,
-    "rms": 0.08275,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3578,
-    "rms": 0.08275,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/Heart Strings II.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1417,
-    "rms": 0.02918,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1417,
-    "rms": 0.02918,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/Q and A.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7355,
-    "rms": 0.17659,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7355,
-    "rms": 0.17659,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/Warm Syn Brass.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.5446,
-    "rms": 0.11981,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.5446,
-    "rms": 0.11981,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/Dyn Octave Pad.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4081,
-    "rms": 0.08559,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4081,
-    "rms": 0.08559,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/Melody Pearls.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.35,
-    "rms": 0.07505,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.35,
-    "rms": 0.07505,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/Saw Horn.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1704,
-    "rms": 0.03213,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1704,
-    "rms": 0.03213,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/Vox Like Me.ns4p",
-   "rms_delta_db": 12.955851554870605,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3147,
-    "rms": 0.06916,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 1.0,
-    "rms": 0.30734,
-    "clipped": 42,
-    "clip_fraction": 0.000219,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/CP Chorus Grand.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7951,
-    "rms": 0.09448,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7951,
-    "rms": 0.09448,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/Jealous Upright.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6504,
-    "rms": 0.11354,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6504,
-    "rms": 0.11354,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/Rotor Clav.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.603,
-    "rms": 0.08564,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.603,
-    "rms": 0.08564,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/Vox Inna-Gadda.ns4p",
-   "rms_delta_db": 21.00136947631836,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1178,
-    "rms": 0.02969,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 1.0,
-    "rms": 0.33323,
-    "clipped": 2,
-    "clip_fraction": 1e-05,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/Cinema Rise.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.707,
-    "rms": 0.15858,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.707,
-    "rms": 0.15858,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/J3 Soul Lead.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1196,
-    "rms": 0.03011,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1196,
-    "rms": 0.03011,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/Snappy D6.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.0732,
-    "rms": 0.02305,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.0732,
-    "rms": 0.02305,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/Widthh.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.5691,
-    "rms": 0.09625,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.5691,
-    "rms": 0.09625,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/Cassette Pad AT.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1267,
-    "rms": 0.03672,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1267,
-    "rms": 0.03672,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/Forever Split.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2117,
-    "rms": 0.05465,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2117,
-    "rms": 0.05465,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/Rudiments.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.388,
-    "rms": 0.08185,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.388,
-    "rms": 0.08185,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/Vox DC5.ns4p",
-   "rms_delta_db": 14.555973052978516,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1241,
-    "rms": 0.02646,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.8118,
-    "rms": 0.14137,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/Bright Vibe Mk I.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3283,
-    "rms": 0.10217,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3283,
-    "rms": 0.10217,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/Jazz Guitar II.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4457,
-    "rms": 0.07924,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4457,
-    "rms": 0.07924,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/Silver Rush.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4383,
-    "rms": 0.06117,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4383,
-    "rms": 0.06117,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/Vintage Vox J3.ns4p",
-   "rms_delta_db": 10.064740180969238,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.265,
-    "rms": 0.05754,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7544,
-    "rms": 0.1833,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/Coral Whl.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6336,
-    "rms": 0.10737,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6336,
-    "rms": 0.10737,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/Hi-Fi Grand.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7546,
-    "rms": 0.10257,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7546,
-    "rms": 0.10257,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/Replica Lead.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.0314,
-    "rms": 0.00872,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.0314,
-    "rms": 0.00872,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/Wind Section 1.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2648,
-    "rms": 0.07993,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2648,
-    "rms": 0.07993,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/Dyno Pan Mk I.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2572,
-    "rms": 0.0804,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2572,
-    "rms": 0.0804,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/Night Gaunts Whl.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1455,
-    "rms": 0.03416,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1455,
-    "rms": 0.03416,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/Stage Pianos 1.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4633,
-    "rms": 0.07871,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4633,
-    "rms": 0.07871,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/Vox Rising Sun.ns4p",
-   "rms_delta_db": 16.285600662231445,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1806,
-    "rms": 0.03996,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 1.0,
-    "rms": 0.26054,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/Danceflr Peak MW.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.0443,
-    "rms": 0.00401,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.0443,
-    "rms": 0.00401,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/Lush Synth Str.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7802,
-    "rms": 0.1691,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7802,
-    "rms": 0.1691,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/Rotor EP.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6758,
-    "rms": 0.18072,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6758,
-    "rms": 0.18072,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/White Chorus.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.5349,
-    "rms": 0.0706,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.5349,
-    "rms": 0.0706,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/Classic Syn Bass.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.0987,
-    "rms": 0.03351,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.0987,
-    "rms": 0.03351,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/J3 Split Special.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.469,
-    "rms": 0.08104,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.469,
-    "rms": 0.08104,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/Solo Flute.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4669,
-    "rms": 0.13231,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4669,
-    "rms": 0.13231,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/Wind Section 2.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2753,
-    "rms": 0.06586,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2753,
-    "rms": 0.06586,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/Chamber Upright.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.8196,
-    "rms": 0.08833,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.8196,
-    "rms": 0.08833,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/Fresh Air Keys.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2692,
-    "rms": 0.04318,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2692,
-    "rms": 0.04318,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/ScissorSplit Whl.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2291,
-    "rms": 0.02082,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2291,
-    "rms": 0.02082,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/Wooden Queen.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7945,
-    "rms": 0.20477,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7945,
-    "rms": 0.20477,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/Bubbles Mk I.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 1.0,
-    "rms": 0.18834,
-    "clipped": 6,
-    "clip_fraction": 3.1e-05,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 1.0,
-    "rms": 0.18834,
-    "clipped": 6,
-    "clip_fraction": 3.1e-05,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/Leaky Stabs II.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1561,
-    "rms": 0.02986,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1561,
-    "rms": 0.02986,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/Silverface Mk I .ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4296,
-    "rms": 0.09783,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.4296,
-    "rms": 0.09783,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank A/White Grand.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.8423,
-    "rms": 0.09171,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.8423,
-    "rms": 0.09171,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/Dark Matter Mk I.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6233,
-    "rms": 0.13715,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.6233,
-    "rms": 0.13715,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/HiFi Grand Str.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7516,
-    "rms": 0.10833,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.7516,
-    "rms": 0.10833,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/Roto EP Ondre J.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3342,
-    "rms": 0.0929,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3342,
-    "rms": 0.0929,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank B/Wormhole Organ.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.0931,
-    "rms": 0.02725,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.0931,
-    "rms": 0.02725,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/EP Chop Whl.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3778,
-    "rms": 0.11329,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3778,
-    "rms": 0.11329,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/OB Fanfare.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1695,
-    "rms": 0.0319,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1695,
-    "rms": 0.0319,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/Stereo AnaStr II.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1521,
-    "rms": 0.03119,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1521,
-    "rms": 0.03119,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank C/Winter Breeze Db.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1791,
-    "rms": 0.04491,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1791,
-    "rms": 0.04491,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/Door Knob.ns4p",
-   "rms_delta_db": 13.306106567382812,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2731,
-    "rms": 0.05015,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 1.0,
-    "rms": 0.23203,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/Marimba Pad Whl.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.5196,
-    "rms": 0.10558,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.5196,
-    "rms": 0.10558,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/Sidechain String.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2677,
-    "rms": 0.05007,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2677,
-    "rms": 0.05007,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank D/Windhoek B3 II.ns4p",
-   "rms_delta_db": 4.347098350524902,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1479,
-    "rms": 0.07232,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2318,
-    "rms": 0.1193,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/Cut Trough Lead.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1971,
-    "rms": 0.10111,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1971,
-    "rms": 0.10111,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/J3 Super Sawz.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2834,
-    "rms": 0.04074,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2834,
-    "rms": 0.04074,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/Solo Trumpet.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3734,
-    "rms": 0.03855,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.3734,
-    "rms": 0.03855,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank E/Worn Out Poly.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2409,
-    "rms": 0.04871,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.2409,
-    "rms": 0.04871,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/Chop Sync Whl.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.5989,
-    "rms": 0.14061,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.5989,
-    "rms": 0.14061,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/Glass Pad.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.214,
-    "rms": 0.05907,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.214,
-    "rms": 0.05907,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/Scream Lead AT.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1125,
-    "rms": 0.0424,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.1125,
-    "rms": 0.0424,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
-   "entry": "Program/Bank F/ZigZag Arp J3.ns4p",
-   "rms_delta_db": 0.0,
-   "default": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.013,
-    "rms": 0.00309,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   },
-   "firmware": {
-    "finite": true,
-    "nan": 0,
-    "inf": 0,
-    "peak": 0.013,
-    "rms": 0.00309,
-    "clipped": 0,
-    "clip_fraction": 0.0,
-    "silent": false
-   }
-  },
-  {
    "entry": "Program/Bank A/70s Phase Mk I.ns4p",
    "rms_delta_db": 0.0,
    "default": {
@@ -10436,6 +6980,3462 @@
     "inf": 0,
     "peak": 0.1653,
     "rms": 0.02,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/B3 Praise Split.ns4p",
+   "rms_delta_db": 4.025684356689453,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4156,
+    "rms": 0.08986,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7409,
+    "rms": 0.14284,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/Hybrid Str Whl.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3227,
+    "rms": 0.071,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3227,
+    "rms": 0.071,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/Shimmer Upright.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.8931,
+    "rms": 0.15282,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.8931,
+    "rms": 0.15282,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/The Long Dark Whl.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6827,
+    "rms": 0.14026,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6827,
+    "rms": 0.14026,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/Chrome Layer.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3841,
+    "rms": 0.08877,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3841,
+    "rms": 0.08877,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/Grand EP Whl.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4291,
+    "rms": 0.08135,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4291,
+    "rms": 0.08135,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/Organ Pipe Mix.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2916,
+    "rms": 0.07087,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2916,
+    "rms": 0.07087,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/Velvet Strings.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.798,
+    "rms": 0.11049,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.798,
+    "rms": 0.11049,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/Dance Lead.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1328,
+    "rms": 0.02833,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1328,
+    "rms": 0.02833,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/LoveBallad Layer.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4281,
+    "rms": 0.09509,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4281,
+    "rms": 0.09509,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/Royal Grand 3D.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.8786,
+    "rms": 0.12191,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.8786,
+    "rms": 0.12191,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/Vintage Pan Mk I.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6743,
+    "rms": 0.14608,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6743,
+    "rms": 0.14608,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/Calling Whl.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3692,
+    "rms": 0.07991,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3692,
+    "rms": 0.07991,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/HP Splash Whl.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1079,
+    "rms": 0.02137,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1079,
+    "rms": 0.02137,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/Rehearsal Pipes.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4842,
+    "rms": 0.13702,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4842,
+    "rms": 0.13702,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/Upright Bass.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.641,
+    "rms": 0.07617,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.641,
+    "rms": 0.07617,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/Breath Pad.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3244,
+    "rms": 0.08984,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3244,
+    "rms": 0.08984,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/J3 Electric Pno.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6286,
+    "rms": 0.10525,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6286,
+    "rms": 0.10525,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/Sine Rain Pad.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1802,
+    "rms": 0.04373,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1802,
+    "rms": 0.04373,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/Vox Im Down.ns4p",
+   "rms_delta_db": 18.255678176879883,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1477,
+    "rms": 0.03558,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 1.0,
+    "rms": 0.29107,
+    "clipped": 9,
+    "clip_fraction": 4.7e-05,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/Bell Strings.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6726,
+    "rms": 0.06152,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6726,
+    "rms": 0.06152,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/Felt Tines.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6601,
+    "rms": 0.17677,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6601,
+    "rms": 0.17677,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/Plucked EP.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.5468,
+    "rms": 0.09508,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.5468,
+    "rms": 0.09508,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/Unclocked Pad.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.9978,
+    "rms": 0.17842,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.9978,
+    "rms": 0.17842,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/B3 Shade.ns4p",
+   "rms_delta_db": 3.648348808288574,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 1.0,
+    "rms": 0.29151,
+    "clipped": 33,
+    "clip_fraction": 0.000172,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 1.0,
+    "rms": 0.44368,
+    "clipped": 5078,
+    "clip_fraction": 0.026448,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/In Stereo Mk I .ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3239,
+    "rms": 0.10521,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3239,
+    "rms": 0.10521,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/Shoreline Whl.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3472,
+    "rms": 0.08072,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3472,
+    "rms": 0.08072,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/Tines Layer.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4882,
+    "rms": 0.07644,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4882,
+    "rms": 0.07644,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/Cinematic Grand.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7549,
+    "rms": 0.12135,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7549,
+    "rms": 0.12135,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/Grand Vibra Bs.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6377,
+    "rms": 0.06971,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6377,
+    "rms": 0.06971,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/Piano Room.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.8551,
+    "rms": 0.09274,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.8551,
+    "rms": 0.09274,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/Vintage Str Whl.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2948,
+    "rms": 0.05999,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2948,
+    "rms": 0.05999,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/Digi Heaven.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 1.0,
+    "rms": 0.15006,
+    "clipped": 11,
+    "clip_fraction": 5.7e-05,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 1.0,
+    "rms": 0.15006,
+    "clipped": 11,
+    "clip_fraction": 5.7e-05,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/Lush Pluck Whl.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3574,
+    "rms": 0.0979,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3574,
+    "rms": 0.0979,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/Samba Mk II.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 1.0,
+    "rms": 0.19523,
+    "clipped": 1,
+    "clip_fraction": 5e-06,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 1.0,
+    "rms": 0.19523,
+    "clipped": 1,
+    "clip_fraction": 5e-06,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/Vintage Wurly.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6189,
+    "rms": 0.12138,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6189,
+    "rms": 0.12138,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/Chip Bass.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1291,
+    "rms": 0.00952,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1291,
+    "rms": 0.00952,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/Ice Grand.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.8399,
+    "rms": 0.12178,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.8399,
+    "rms": 0.12178,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/Rich FM Pad Whl.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6245,
+    "rms": 0.13506,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6245,
+    "rms": 0.13506,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/Vibra Band.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3651,
+    "rms": 0.0747,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3651,
+    "rms": 0.0747,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/Calm Before Whl.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.192,
+    "rms": 0.03341,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.192,
+    "rms": 0.03341,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/J3 Grand Layers.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7144,
+    "rms": 0.07794,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7144,
+    "rms": 0.07794,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/Singing Upright.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.546,
+    "rms": 0.10532,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.546,
+    "rms": 0.10532,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/Wah EP Ondre J.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.548,
+    "rms": 0.11884,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.548,
+    "rms": 0.11884,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/Big Synth Whl.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.141,
+    "rms": 0.02747,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.141,
+    "rms": 0.02747,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/FM Harpies.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3522,
+    "rms": 0.06836,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3522,
+    "rms": 0.06836,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/Resonant Peaks.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.09,
+    "rms": 0.01619,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.09,
+    "rms": 0.01619,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/Unstable CP.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4927,
+    "rms": 0.10994,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4927,
+    "rms": 0.10994,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/Believer.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.5221,
+    "rms": 0.08457,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.5221,
+    "rms": 0.08457,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/Intense Score.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4713,
+    "rms": 0.05968,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4713,
+    "rms": 0.05968,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/Sidechain Whl II.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3605,
+    "rms": 0.07007,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3605,
+    "rms": 0.07007,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/Tiny Transistor.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4002,
+    "rms": 0.14131,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4002,
+    "rms": 0.14131,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/Clav LFO Wah Whl.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4819,
+    "rms": 0.07628,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4819,
+    "rms": 0.07628,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/Guitar Concerto.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3548,
+    "rms": 0.03929,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3548,
+    "rms": 0.03929,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/PWM Pan Pad.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6549,
+    "rms": 0.13892,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6549,
+    "rms": 0.13892,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/Waits Upright.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2703,
+    "rms": 0.05556,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2703,
+    "rms": 0.05556,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/Distorted Whl II.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.224,
+    "rms": 0.05551,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.224,
+    "rms": 0.05551,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/Lyle Lead J3.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.0588,
+    "rms": 0.0269,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.0588,
+    "rms": 0.0269,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/Santoor Pluck.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4854,
+    "rms": 0.09517,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4854,
+    "rms": 0.09517,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/Vista Layer Whl.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7372,
+    "rms": 0.10459,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7372,
+    "rms": 0.10459,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/Cinematic Str II.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.321,
+    "rms": 0.07181,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.321,
+    "rms": 0.07181,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/Innocense.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6015,
+    "rms": 0.06774,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6015,
+    "rms": 0.06774,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/Rose Synth Piano.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2744,
+    "rms": 0.04075,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2744,
+    "rms": 0.04075,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/Vibraphone Whl.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4541,
+    "rms": 0.09526,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4541,
+    "rms": 0.09526,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/Church Layer 1.ns4p",
+   "rms_delta_db": 1.7273809909820557,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.66,
+    "rms": 0.11555,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7951,
+    "rms": 0.14097,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/J3 HardPan 80 EP.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.5822,
+    "rms": 0.08077,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.5822,
+    "rms": 0.08077,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/Slow Octaves.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3014,
+    "rms": 0.07136,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3014,
+    "rms": 0.07136,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/Wet Funk Syn Bs.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1478,
+    "rms": 0.03317,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1478,
+    "rms": 0.03317,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/Bright Bambino.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7331,
+    "rms": 0.08561,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7331,
+    "rms": 0.08561,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/FM Keys Pad Whl.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6654,
+    "rms": 0.11742,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6654,
+    "rms": 0.11742,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/Rich Velvet.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.5519,
+    "rms": 0.06523,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.5519,
+    "rms": 0.06523,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/Vintage Strings.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1425,
+    "rms": 0.02994,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1425,
+    "rms": 0.02994,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/Boxxx.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.5249,
+    "rms": 0.11821,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.5249,
+    "rms": 0.11821,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/J3 Open Sky.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.8341,
+    "rms": 0.14233,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.8341,
+    "rms": 0.14233,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/Silk Pad.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.223,
+    "rms": 0.06037,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.223,
+    "rms": 0.06037,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/Velvet Grand.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.8055,
+    "rms": 0.09602,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.8055,
+    "rms": 0.09602,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/Continuo.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3578,
+    "rms": 0.08275,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3578,
+    "rms": 0.08275,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/Heart Strings II.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1417,
+    "rms": 0.02918,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1417,
+    "rms": 0.02918,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/Q and A.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7355,
+    "rms": 0.17659,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7355,
+    "rms": 0.17659,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/Warm Syn Brass.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.5446,
+    "rms": 0.11981,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.5446,
+    "rms": 0.11981,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/Dyn Octave Pad.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4081,
+    "rms": 0.08559,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4081,
+    "rms": 0.08559,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/Melody Pearls.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.35,
+    "rms": 0.07505,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.35,
+    "rms": 0.07505,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/Saw Horn.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1704,
+    "rms": 0.03213,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1704,
+    "rms": 0.03213,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/Vox Like Me.ns4p",
+   "rms_delta_db": 12.955851554870605,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3147,
+    "rms": 0.06916,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 1.0,
+    "rms": 0.30734,
+    "clipped": 42,
+    "clip_fraction": 0.000219,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/CP Chorus Grand.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7951,
+    "rms": 0.09448,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7951,
+    "rms": 0.09448,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/Jealous Upright.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6504,
+    "rms": 0.11354,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6504,
+    "rms": 0.11354,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/Rotor Clav.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.603,
+    "rms": 0.08564,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.603,
+    "rms": 0.08564,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/Vox Inna-Gadda.ns4p",
+   "rms_delta_db": 21.00136947631836,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1178,
+    "rms": 0.02969,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 1.0,
+    "rms": 0.33323,
+    "clipped": 2,
+    "clip_fraction": 1e-05,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/Cinema Rise.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.707,
+    "rms": 0.15858,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.707,
+    "rms": 0.15858,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/J3 Soul Lead.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1196,
+    "rms": 0.03011,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1196,
+    "rms": 0.03011,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/Snappy D6.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.0732,
+    "rms": 0.02305,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.0732,
+    "rms": 0.02305,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/Widthh.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.5691,
+    "rms": 0.09625,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.5691,
+    "rms": 0.09625,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/Cassette Pad AT.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1267,
+    "rms": 0.03672,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1267,
+    "rms": 0.03672,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/Forever Split.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2117,
+    "rms": 0.05465,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2117,
+    "rms": 0.05465,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/Rudiments.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.388,
+    "rms": 0.08185,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.388,
+    "rms": 0.08185,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/Vox DC5.ns4p",
+   "rms_delta_db": 14.555973052978516,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1241,
+    "rms": 0.02646,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.8118,
+    "rms": 0.14137,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/Bright Vibe Mk I.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3283,
+    "rms": 0.10217,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3283,
+    "rms": 0.10217,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/Jazz Guitar II.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4457,
+    "rms": 0.07924,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4457,
+    "rms": 0.07924,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/Silver Rush.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4383,
+    "rms": 0.06117,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4383,
+    "rms": 0.06117,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/Vintage Vox J3.ns4p",
+   "rms_delta_db": 10.064740180969238,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.265,
+    "rms": 0.05754,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7544,
+    "rms": 0.1833,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/Coral Whl.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6336,
+    "rms": 0.10737,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6336,
+    "rms": 0.10737,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/Hi-Fi Grand.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7546,
+    "rms": 0.10257,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7546,
+    "rms": 0.10257,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/Replica Lead.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.0314,
+    "rms": 0.00872,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.0314,
+    "rms": 0.00872,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/Wind Section 1.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2648,
+    "rms": 0.07993,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2648,
+    "rms": 0.07993,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/Dyno Pan Mk I.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2572,
+    "rms": 0.0804,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2572,
+    "rms": 0.0804,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/Night Gaunts Whl.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1455,
+    "rms": 0.03416,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1455,
+    "rms": 0.03416,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/Stage Pianos 1.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4633,
+    "rms": 0.07871,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4633,
+    "rms": 0.07871,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/Vox Rising Sun.ns4p",
+   "rms_delta_db": 16.285600662231445,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1806,
+    "rms": 0.03996,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 1.0,
+    "rms": 0.26054,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/Danceflr Peak MW.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.0443,
+    "rms": 0.00401,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.0443,
+    "rms": 0.00401,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/Lush Synth Str.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7802,
+    "rms": 0.1691,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7802,
+    "rms": 0.1691,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/Rotor EP.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6758,
+    "rms": 0.18072,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6758,
+    "rms": 0.18072,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/White Chorus.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.5349,
+    "rms": 0.0706,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.5349,
+    "rms": 0.0706,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/Classic Syn Bass.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.0987,
+    "rms": 0.03351,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.0987,
+    "rms": 0.03351,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/J3 Split Special.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.469,
+    "rms": 0.08104,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.469,
+    "rms": 0.08104,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/Solo Flute.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4669,
+    "rms": 0.13231,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4669,
+    "rms": 0.13231,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/Wind Section 2.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2753,
+    "rms": 0.06586,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2753,
+    "rms": 0.06586,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/Chamber Upright.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.8196,
+    "rms": 0.08833,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.8196,
+    "rms": 0.08833,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/Fresh Air Keys.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2692,
+    "rms": 0.04318,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2692,
+    "rms": 0.04318,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/ScissorSplit Whl.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2291,
+    "rms": 0.02082,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2291,
+    "rms": 0.02082,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/Wooden Queen.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7945,
+    "rms": 0.20477,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7945,
+    "rms": 0.20477,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/Bubbles Mk I.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 1.0,
+    "rms": 0.18834,
+    "clipped": 6,
+    "clip_fraction": 3.1e-05,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 1.0,
+    "rms": 0.18834,
+    "clipped": 6,
+    "clip_fraction": 3.1e-05,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/Leaky Stabs II.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1561,
+    "rms": 0.02986,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1561,
+    "rms": 0.02986,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/Silverface Mk I .ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4296,
+    "rms": 0.09783,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.4296,
+    "rms": 0.09783,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank A/White Grand.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.8423,
+    "rms": 0.09171,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.8423,
+    "rms": 0.09171,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/Dark Matter Mk I.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6233,
+    "rms": 0.13715,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.6233,
+    "rms": 0.13715,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/HiFi Grand Str.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7516,
+    "rms": 0.10833,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.7516,
+    "rms": 0.10833,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/Roto EP Ondre J.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3342,
+    "rms": 0.0929,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3342,
+    "rms": 0.0929,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank B/Wormhole Organ.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.0931,
+    "rms": 0.02725,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.0931,
+    "rms": 0.02725,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/EP Chop Whl.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3778,
+    "rms": 0.11329,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3778,
+    "rms": 0.11329,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/OB Fanfare.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1695,
+    "rms": 0.0319,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1695,
+    "rms": 0.0319,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/Stereo AnaStr II.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1521,
+    "rms": 0.03119,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1521,
+    "rms": 0.03119,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank C/Winter Breeze Db.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1791,
+    "rms": 0.04491,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1791,
+    "rms": 0.04491,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/Door Knob.ns4p",
+   "rms_delta_db": 13.306106567382812,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2731,
+    "rms": 0.05015,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 1.0,
+    "rms": 0.23203,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/Marimba Pad Whl.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.5196,
+    "rms": 0.10558,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.5196,
+    "rms": 0.10558,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/Sidechain String.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2677,
+    "rms": 0.05007,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2677,
+    "rms": 0.05007,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank D/Windhoek B3 II.ns4p",
+   "rms_delta_db": 4.347098350524902,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1479,
+    "rms": 0.07232,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2318,
+    "rms": 0.1193,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/Cut Trough Lead.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1971,
+    "rms": 0.10111,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1971,
+    "rms": 0.10111,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/J3 Super Sawz.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2834,
+    "rms": 0.04074,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2834,
+    "rms": 0.04074,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/Solo Trumpet.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3734,
+    "rms": 0.03855,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.3734,
+    "rms": 0.03855,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank E/Worn Out Poly.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2409,
+    "rms": 0.04871,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.2409,
+    "rms": 0.04871,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/Chop Sync Whl.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.5989,
+    "rms": 0.14061,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.5989,
+    "rms": 0.14061,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/Glass Pad.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.214,
+    "rms": 0.05907,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.214,
+    "rms": 0.05907,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/Scream Lead AT.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1125,
+    "rms": 0.0424,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.1125,
+    "rms": 0.0424,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   }
+  },
+  {
+   "entry": "Program/Bank F/ZigZag Arp J3.ns4p",
+   "rms_delta_db": 0.0,
+   "default": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.013,
+    "rms": 0.00309,
+    "clipped": 0,
+    "clip_fraction": 0.0,
+    "silent": false
+   },
+   "firmware": {
+    "finite": true,
+    "nan": 0,
+    "inf": 0,
+    "peak": 0.013,
+    "rms": 0.00309,
     "clipped": 0,
     "clip_fraction": 0.0,
     "silent": false

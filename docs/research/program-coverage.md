@@ -299,7 +299,32 @@ Counts: panic 0, non-finite 0, silent 0, clipping 1, level jump 10.
 
 ## 9. Implications
 
-2026-12-23: regenerated on current main. The status table was brought up to date (it predated D225, D292, D325 and D410), and three generator bugs are fixed: the reverb model was read as `reverb_type_raw // 2`, layer B percussion used layer A's flag, and the EQ was counted while the Amp/EQ section was off. The per-feature ranking of what is still assumed or unmodelled is in [feature-gap-census](feature-gap-census.md). The text below describes the 2026-11-14 run.
+2026-12-23: regenerated on current main. The status table was brought up to date (it predated D225, D292, D325 and D410), and three generator bugs are fixed: the reverb model was read as `reverb_type_raw // 2`, layer B percussion used layer A's flag, and the EQ was counted while the Amp/EQ section was off. The per-feature ranking of what is still assumed or unmodelled is in [feature-gap-census](feature-gap-census.md). The text below the totals describes the 2026-11-14 run.
+
+**Path-use totals** (the way [emulation-coverage](emulation-coverage.md) section 1 states them):
+
+| Run | Config | Verified | Assumed | Unmodelled | Path uses |
+|---|---|---|---|---|---|
+| 2026-11-15 | default | 1,015 (15 %) | 5,677 (83 %) | 119 (2 %) | 6,811 |
+| 2026-12-23 | default | 2,627 (39 %) | 4,074 (60 %) | 52 (1 %) | 6,753 |
+| 2026-11-15 | `--firmware-all` | 2,634 (39 %) | 4,058 (60 %) | 119 (2 %) | 6,811 |
+| 2026-12-23 | `--firmware-all` | 2,523 (37 %) | 4,178 (62 %) | 52 (1 %) | 6,753 |
+
+**The two runs are not like for like.** The unit (path uses) and the summing are the same; these differ:
+
+- **Uses counted:** 58 fewer. EQ with the Amp/EQ section off is no longer counted (59 uses), and one layer B percussion is added.
+- **Code changes since November:** B3 and Vox banks (D225, D292), LP24 / HP24 (D325), firmware reverbs (D410), split routing (D73) and the SYNC, MULTI, MISC, SHAPE SINE, SUB OSC and SUPER stages moved to verified by default. `FirmwareFx::DEFAULT` is now `ALL`.
+- **Rated differently by judgement:** Sample playback verified to assumed (215 uses: 12-TET step and zones), FM assumed to unmodelled (38), To Rotary unmodelled to assumed (2), and under `--firmware-all` compressor, delay, envelopes and PURE verified to assumed.
+- **`--firmware-all` is now below the default** because it differs from it only in the tone source and filter engine, and it forces the Pipe bank on B3 and Vox (104 uses with their drawbars).
+- **Verified** means a firmware-verified algorithm runs for that path, not that every value in it is checked. [feature-gap-census](feature-gap-census.md) finds at least one assumed or unmodelled feature in all 384 programs.
+
+**Two judgement calls move the share a lot** (default / `--firmware-all` verified uses):
+
+| Alternative | Default | `--firmware-all` |
+|---|---|---|
+| Table as above | 2,627 (39 %) | 2,523 (37 %) |
+| Compressor and delay counted verified (November's `--firmware-all` rule; today: assumed position and host rate, engine delay line) | 3,083 (46 %) | 2,979 (44 %) |
+| Booth to Cathedral reverb counted assumed (its port matches the oracle only with unsigned delay-line bounds, D1243; 709 uses) | 1,918 (28 %) | 1,814 (27 %) |
 
 Regenerated 2026-11-14 for the D59 synth defaults (per-wave P rows, Ladder24 cutoff factor 0.8, knob laws default since D57, SUPER and SHAPE stages), `96000` frames, both modes in one run (`default` and `--firmware-all --firmware-routing`), against the numbers committed before (same 384 programs, same notes). Derived numbers only.
 

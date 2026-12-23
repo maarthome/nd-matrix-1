@@ -18,13 +18,23 @@
   },
   "fx": {
    "programs_using": 384,
-   "with_gap": 320,
+   "with_gap": 373,
    "with_unmodelled": 34
   }
  },
  "with_gap": 384,
  "with_unmodelled": 307,
  "rules": [
+  {
+   "key": "fx.reverb.multi_bounds",
+   "area": "fx",
+   "status": "assumed",
+   "programs": 325,
+   "uses": 709,
+   "label": "Booth to Cathedral: delay-line bounds rule undecided",
+   "optin": "reverb_sharc_bounds",
+   "ref": "docs/decisions/D1243"
+  },
   {
    "key": "synth.envelope.rates",
    "area": "synth",
@@ -64,6 +74,16 @@
    "label": "Key release (every piano layer): engine decay",
    "optin": "piano_key_up",
    "ref": "docs/decisions/D226"
+  },
+  {
+   "key": "piano.stream_edges",
+   "area": "piano",
+   "status": "assumed",
+   "programs": 272,
+   "uses": 311,
+   "label": "Stroke start and loop seam: not the chip's samples",
+   "optin": "piano_stream_edges",
+   "ref": "docs/decisions/D1247"
   },
   {
    "key": "fx.eq.rate",
@@ -212,7 +232,7 @@
    "programs": 95,
    "uses": 127,
    "label": "Unison ignored on ported stage waves",
-   "optin": "",
+   "optin": "synth_stage_unison",
    "ref": "synth/render.rs"
   },
   {
@@ -322,8 +342,8 @@
    "programs": 44,
    "uses": 50,
    "label": "Amp cabinet on piano/synth: the organ unit's response",
-   "optin": "",
-   "ref": "fx/fw_cabinet.rs"
+   "optin": "synth_cab (synth only)",
+   "ref": "docs/decisions/D1248"
   },
   {
    "key": "synth.filter.lp_hp",
@@ -346,6 +366,16 @@
    "ref": "synth/render.rs"
   },
   {
+   "key": "synth.lfo.unipolar",
+   "area": "synth",
+   "status": "assumed",
+   "programs": 33,
+   "uses": 43,
+   "label": "Cutoff LFO: swing centred on the knob, the DSP's is unipolar",
+   "optin": "synth_lfo_unipolar",
+   "ref": "docs/decisions/D1242"
+  },
+  {
    "key": "fx.mod2.vibe_variation",
    "area": "fx",
    "status": "assumed",
@@ -362,8 +392,8 @@
    "programs": 28,
    "uses": 37,
    "label": "Glide: assumed time law",
-   "optin": "",
-   "ref": "synth_params.rs"
+   "optin": "synth_glide_law",
+   "ref": "docs/decisions/D1240"
   },
   {
    "key": "synth.osc_env.ctrl",
@@ -382,7 +412,7 @@
    "programs": 26,
    "uses": 41,
    "label": "Delay feedback ENS/VIBE/FLAM: engine effects",
-   "optin": "",
+   "optin": "delay_fb_vibe, delay_fb_flam",
    "ref": "fx/delay.rs"
   },
   {
