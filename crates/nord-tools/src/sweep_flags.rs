@@ -252,6 +252,7 @@ mod tests {
             assert!(
                 o.fx.mod_fx_laws
                     && !o.fx.pump_clock_law
+                    && !o.fx.pump_clock_kbd_restart
                     && !o.fx.chorus_ext40
                     && !o.fx.delay_ping_pong
                     && !o.fx.compressor_response
@@ -265,6 +266,7 @@ mod tests {
                 &args(&[
                     "--mod-fx-laws",
                     "--pump-clock-law",
+                    "--pump-clock-kbd-restart",
                     "--chorus-ext40",
                     "--fx-compressor-response",
                     "--fx-compressor-limiter",
@@ -275,6 +277,7 @@ mod tests {
             assert!(
                 o.fx.mod_fx_laws
                     && o.fx.pump_clock_law
+                    && o.fx.pump_clock_kbd_restart
                     && o.fx.chorus_ext40
                     && o.fx.compressor_response
                     && o.fx.compressor_limiter

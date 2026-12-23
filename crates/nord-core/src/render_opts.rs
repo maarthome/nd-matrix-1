@@ -4379,6 +4379,15 @@ mod tests {
         assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.pump_clock_law));
         o.apply_to(&mut e);
         assert!(e.fx_chains.iter().all(|c| c.firmware_fx.pump_clock_law));
+        assert!(e
+            .fx_chains
+            .iter()
+            .all(|c| !c.firmware_fx.pump_clock_kbd_restart));
+        k.apply_to(&mut e);
+        assert!(e
+            .fx_chains
+            .iter()
+            .all(|c| c.firmware_fx.pump_clock_kbd_restart));
     }
 
     #[test]

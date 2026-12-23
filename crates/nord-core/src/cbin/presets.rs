@@ -619,6 +619,17 @@ impl ProgramDecoded {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_keyboard_sync_value_is_read_from_bits_43_to_45_alone() {
+        let mut payload = vec![0u8; GlobalProgramDecoded::PAYLOAD_LEN];
+        for value in 0..3u8 {
+            // every neighbouring bit of byte 5 set, the two value bits replaced
+            payload[5] = 0b1110_0111 | value << 3;
+            let got = GlobalProgramDecoded::unpack(&payload).unwrap();
+            assert_eq!(got.master_clock_kbd_sync, value);
+        }
+    }
     use crate::cbin::synth_preset::SynthLayerDecoded;
     use crate::organ::OrganModel;
     use crate::piano::PianoTimbre;
