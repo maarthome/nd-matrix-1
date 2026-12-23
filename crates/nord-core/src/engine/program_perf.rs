@@ -35,11 +35,13 @@ impl Stage4Engine {
         }
     }
 
-    /// Switches the program performance state on or off. Turning it on applies the loaded
-    /// program at once; turning it off leaves the state as it is.
+    /// Switches the program performance state on or off. Turning it from off to on applies the
+    /// loaded program at once; setting it again, or off, leaves the state (and panel edits) as is.
     pub fn set_program_performance(&mut self, on: bool) {
-        self.program_performance = on;
-        self.apply_program_performance();
+        let was = std::mem::replace(&mut self.program_performance, on);
+        if !was {
+            self.apply_program_performance();
+        }
     }
 }
 
@@ -117,6 +119,57 @@ mod tests {
         assert_eq!(e.pedals.pstick, [true; 7]);
         e.apply_state(state);
         assert_eq!(e.pedals.pstick, [true; 7]);
+    }
+
+    /// Engine with KB Hold on Synth A and one note played and let go.
+    fn latched() -> Stage4Engine {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.synth_a.perf.kb_hold = true;
+        e.scene.scene_1_mask = 0b0001_0000;
+        for velocity in [100, 0] {
+            e.handle_midi(MidiEvent::NoteOn {
+                channel: 0,
+                note: 60,
+                velocity,
+            });
+        }
+        assert_eq!(e.synth_a.gated_voices(), 1, "KB Hold keeps the note");
+        e
+    }
+
+    #[test]
+    fn panic_releases_the_latched_notes() {
+        let mut e = latched();
+        e.panic();
+        assert_eq!(e.synth_a.gated_voices(), 0);
+        assert!(e.synth_a.perf.kb_hold, "the switch itself stays on");
+    }
+
+    #[test]
+    fn a_stored_snapshot_carries_no_latched_note() {
+        let e = latched();
+        assert_eq!(e.capture_state().synth_a.gated_voices(), 0);
+        let mut state = e.capture_state();
+        state.synth_a = e.synth_a.clone();
+        state.release_voices(StateMask::ALL);
+        assert_eq!(state.synth_a.gated_voices(), 0);
+        assert_eq!(
+            e.synth_a.gated_voices(),
+            1,
+            "the sounding layer is untouched"
+        );
+    }
+
+    #[test]
+    fn switching_on_again_keeps_the_panel_edits() {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.set_program_performance(true);
+        e.apply_program(&program());
+        e.synth_a.perf.kb_hold = false;
+        e.pedals.pstick = [false; 7];
+        e.set_program_performance(true);
+        assert!(!e.synth_a.perf.kb_hold);
+        assert_eq!(e.pedals.pstick, [false; 7]);
     }
 
     #[test]

@@ -95,6 +95,15 @@ impl ProgramState {
                 self.synth_c.note_off(n);
             }
         }
+        for (id, synth) in [
+            (LayerId::SynthA, &mut self.synth_a),
+            (LayerId::SynthB, &mut self.synth_b),
+            (LayerId::SynthC, &mut self.synth_c),
+        ] {
+            if on(id) {
+                synth.release_latched();
+            }
+        }
     }
 }
 

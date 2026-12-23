@@ -28,11 +28,13 @@ impl Stage4Engine {
         };
     }
 
-    /// Switches the program GLOBAL flags on or off. Turning it on applies the loaded program's
-    /// flags at once; turning it off leaves the sharing state as it is.
+    /// Switches the program GLOBAL flags on or off. Turning it from off to on applies the loaded
+    /// program's flags at once; setting it again, or off, leaves the sharing state as it is.
     pub fn set_program_fx_global(&mut self, on: bool) {
-        self.program_fx_global = on;
-        self.apply_program_globals();
+        let was = std::mem::replace(&mut self.program_fx_global, on);
+        if !was {
+            self.apply_program_globals();
+        }
     }
 }
 
@@ -80,6 +82,16 @@ mod tests {
         };
         assert_eq!(e.fx_sharing, want);
         e.apply_program(&program(GlobalFxFlags::default()));
+        assert_eq!(e.fx_sharing, FxSharing::default());
+    }
+
+    #[test]
+    fn switching_on_again_keeps_the_panel_edits() {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.set_program_fx_global(true);
+        e.apply_program(&program(ALL));
+        e.fx_sharing = FxSharing::default();
+        e.set_program_fx_global(true);
         assert_eq!(e.fx_sharing, FxSharing::default());
     }
 

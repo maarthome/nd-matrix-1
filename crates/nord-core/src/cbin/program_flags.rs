@@ -9,13 +9,17 @@ use serde::{Deserialize, Serialize};
 use super::bitstream::{BitReader, BitWriter};
 use super::container::CbinError;
 
-/// Payload bit of the Compressor GLOBAL flag; Delay and Reverb follow at `+1` and `+2`.
-/// VERIFIED: position = the `Buffer_kMultiCom` field order of `bank0_CODE.bin` packed with the
-/// stored widths of `arm-edit-params.csv` from bit 8 (it reproduces the split, transpose, tempo and
-/// section enable positions already decoded), and the firmware's own recall of the factory programs
-/// holds the value read here, `tools/arm_program_globals.py` (result in
-/// `docs/research/data/program-globals-recall.json`).
+/// Payload bit of the Compressor GLOBAL flag; Delay follows at `+1`, Reverb at `+2`.
+/// EMPIRICAL (bits 47 and 48): position = the `Buffer_kMultiCom` field order of `bank0_CODE.bin`
+/// packed with the stored widths of `arm-edit-params.csv` from bit 8 (it reproduces the split,
+/// transpose, tempo and section enable positions already decoded), corroborated by the factory
+/// programs (`docs/research/program-globals.md` s3). The firmware recall does not read them.
 pub const FIRST_BIT: usize = 47;
+
+/// Payload bit of the Reverb GLOBAL flag.
+/// VERIFIED: the firmware's recall of 122 factory programs holds the value read here,
+/// `tools/arm_program_globals.py` (`docs/research/data/program-globals-recall.json`).
+pub const REVERB_BIT: usize = FIRST_BIT + 2;
 
 /// The GLOBAL modes a program stores. GROUP modes are not stored (they copy settings to the layers).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -60,7 +64,7 @@ mod tests {
         for (i, want) in [
             (47, [true, false, false]),
             (48, [false, true, false]),
-            (49, [false, false, true]),
+            (REVERB_BIT, [false, false, true]),
         ] {
             let mut payload = vec![0u8; 820];
             payload[i / 8] |= 0x80 >> (i % 8);
