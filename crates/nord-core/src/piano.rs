@@ -889,13 +889,13 @@ pub struct PianoLayer {
     /// Play the Soft / Mid / Bright timbre as the firmware does: a gain per note from the ROM tables of
     /// `kEq` (`piano/timbre_gain.rs`, VERIFIED by the ARM run, `docs/research/piano-timbre-gain.md`)
     /// instead of the engine's IIR contour, plus the firmware filter of the mode when an OS update
-    /// file is configured (`piano/timbre_filter.rs`). Default `false` (D22). The firmware's retarget
+    /// file is configured (`piano/timbre_filter/`). Default `false` (D22). The firmware's retarget
     /// of the gain of sounding voices is not played.
     pub firmware_timbre_gain: bool,
     /// `Edt_Pno_kEq` as the program stores it (`0..=7`): the Clav rocker values 6 and 7 have no
     /// [`PianoTimbre`] of their own. Used while it still decodes to `timbre`.
     pub timbre_rocker: Option<u8>,
-    /// The firmware timbre filter of `firmware_timbre_gain` (`piano/timbre_filter.rs`).
+    /// The firmware timbre filter of `firmware_timbre_gain` (`piano/timbre_filter/`).
     timbre_filter: timbre_filter::TimbreFilter,
     /// String Res as the firmware plays it (opt-in, `--firmware-piano-string-res`): off, the
     /// extra voice of grands and uprights takes a normal stroke instead of the damper-down one,

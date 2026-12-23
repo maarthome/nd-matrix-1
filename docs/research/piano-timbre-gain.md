@@ -116,7 +116,7 @@ Section 1 read these modes as a gain only. That was incomplete: the request rout
 
 ### 7.4 Port
 
-Opt-in `--firmware-piano-timbre` plus an OS update file in `NS4_WAVE_TABLES` (`piano/timbre_filter.rs`): the eleven sections of the layer's mode replace the engine contour on the layer's stereo sum, moved from 43,402.34 Hz to the host rate by a bilinear all-pass substitution (DC and Nyquist gains kept). On a class 4 sound the stored `kEq` value (`PianoLayer::timbre_rocker`) indexes the Clav modes of s4 (`CLAV_MODES`: value 6 selects mode `0xC`, so the values 6 and 7 are played) and `mode_for_class` otherwise, the same map as the per-note gain. Without the file, gain modes play the gain only and the Clav keeps the contour. By default nothing changes.
+Opt-in `--firmware-piano-timbre` plus an OS update file in `NS4_WAVE_TABLES` (`piano/timbre_filter/`): the eleven sections of the layer's mode replace the engine contour on the layer's stereo sum, moved from 43,402.34 Hz to the host rate by a bilinear all-pass substitution (DC and Nyquist gains kept). On a class 4 sound the stored `kEq` value (`PianoLayer::timbre_rocker`) indexes the Clav modes of s4 (`CLAV_MODES`: value 6 selects mode `0xC`, so the values 6 and 7 are played) and `mode_for_class` otherwise, the same map as the per-note gain. Without the file, gain modes play the gain only and the Clav keeps the contour. By default nothing changes.
 
 Checked: with the real Clavinet D6 sample the ratio of the filtered to the unfiltered layer output equals the retuned table response (harmonics 1 to 40 of a C3 note within 0.06 dB for all eight Clav values; layer RMS against the flat output -10.0 to +8.0 dB, peak 0.38; a scratch test, not committed).
 

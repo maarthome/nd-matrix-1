@@ -43,3 +43,28 @@ python tools/fx_rvbcore_gen.py
 python tools/fx_rvbcore_golden.py DIR/core2_sram.bin > crates/nord-core/src/fx/tests_fw_rvb_golden_data.rs
 cargo test -p nord-core --lib fw_rvb
 ```
+
+## What a default flip would move (factory sweep, 2026-12-23)
+
+`main` at `a58ec688`, 384 factory programs, `optin_sweep` (2 s, C3 G3 E4 C5 at velocity 100) with `NS4_WAVE_TABLES` = OS v1.66, default against `--fx-spring-color`. No default changes here; the flip is the owner's decision.
+
+- **14 programs change**, 370 are bit identical. No NaN, Inf, new silence or new clipping. Two programs that already clip move: `Solo n Walk B3` 23 to 27 samples, `B3 Shade` 42 to 21.
+- RMS moves by 0.7 dB at most; only two programs move more than 0.2 dB.
+- The window is 2 s, shorter than a Spring tail (about 5.6 s).
+
+| Program | RMS, dB | peak, dB | difference signal against the render, dB |
+|---|---:|---:|---:|
+| Bank F/Vintage Strings | -0.68 | -0.27 | -10.6 |
+| Bank A/B3 Shade | -0.24 | +0.00 | -23.3 |
+| Bank A/The Gospel II | +0.12 | +0.05 | -27.0 |
+| Bank B/Blues Amp Mk I | -0.07 | +0.00 | -29.9 |
+| Bank B/Roto EP Ondre J | -0.04 | -0.27 | -25.4 |
+| Bank C/B3 70s Rock | -0.01 | +0.00 | -35.2 |
+| Bank B/Solo n Walk B3 | +0.01 | +0.00 | -40.0 |
+| Bank F/OD Rock Bass | +0.01 | -0.02 | -40.1 |
+| Bank E/Spin Wurly II | +0.01 | -0.01 | -40.2 |
+| Bank B/Taped Wurly | -0.01 | -0.02 | -40.4 |
+| Bank E/Snappy D6 | +0.01 | -0.04 | -39.5 |
+| Bank A/Vintage Vox J3 | -0.00 | -0.01 | -38.4 |
+| Bank D/Amped Phase Clav | -0.00 | +0.00 | -46.8 |
+| Bank A/Bright Vibe Mk I | -0.00 | -0.01 | -33.4 |
