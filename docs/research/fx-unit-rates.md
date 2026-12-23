@@ -57,7 +57,7 @@ The filter runs for Off too, so it is part of every program with the delay on (1
 ## 4. Limits
 
 - No hardware recording was compared. The D1152 guard scored the default filter with the low corners.
-- ASSUMED: the organ delay variant `0x1208D9` updates its meters once per call, as the piano routine does.
+- VERIFIED: the organ delay variant `0x1208D9` updates its meters once per call, as the piano routine does ([fx-delay-line](fx-delay-line.md) s5).
 - Not rechecked: compressor, LP24, amp stages and reverbs. [reverb-stage-gain](reverb-stage-gain.md) counts 10,850.6 blocks a second from a synth rate of `F`.
 
 ## Implications
