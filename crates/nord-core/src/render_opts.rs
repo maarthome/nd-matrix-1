@@ -589,6 +589,8 @@ pub struct FirmwareOptions {
     pub synth_fm_unison: bool,
     /// `--synth-fixed-osc-ctrl`: `SynthLayer::osc_ctrl_fixed` (WAVE and PURE pulse ignore Osc Ctrl).
     pub synth_fixed_osc_ctrl: bool,
+    /// `--synth-osc-ctrl-env-velocity`: `SynthLayer::osc_ctrl_env_fw_velocity` (`G / 128`).
+    pub synth_osc_ctrl_env_velocity: bool,
     /// `--synth-octave-limit`: `SynthLayer::octave_fw_limit` (Octave Shift stops at +/-2).
     pub synth_octave_limit: bool,
     /// `--synth-arp-range-law`: `SynthLayer::arp_range_law` (the ARM's arpeggiator RANGE pool).
@@ -597,6 +599,8 @@ pub struct FirmwareOptions {
     pub synth_arp_accent_law: bool,
     /// `--synth-glide-law`: `SynthLayer::glide_law` (the DSP's glide speed).
     pub synth_glide_law: bool,
+    /// `--synth-mono-return-law`: `SynthLayer::mono_return_law` (Mono returns to the last key).
+    pub synth_mono_return_law: bool,
     /// `--synth-stage-unison`: `SynthLayer::stage_unison`.
     pub synth_stage_unison: bool,
     /// `--synth-unison-gain <factor>`: `SynthLayer::unison_gain` (opt-in, default 1.0).
@@ -778,10 +782,12 @@ impl Default for FirmwareOptions {
             synth_knob_words: false,
             synth_fm_unison: false,
             synth_fixed_osc_ctrl: false,
+            synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
             synth_arp_range_law: false,
             synth_arp_accent_law: false,
             synth_glide_law: false,
+            synth_mono_return_law: false,
             synth_stage_unison: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
@@ -833,10 +839,12 @@ impl FirmwareOptions {
             synth_knob_words: false,
             synth_fm_unison: false,
             synth_fixed_osc_ctrl: false,
+            synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
             synth_arp_range_law: false,
             synth_arp_accent_law: false,
             synth_glide_law: false,
+            synth_mono_return_law: false,
             synth_stage_unison: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
@@ -950,10 +958,12 @@ impl FirmwareOptions {
             synth_knob_words: false,
             synth_fm_unison: false,
             synth_fixed_osc_ctrl: false,
+            synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
             synth_arp_range_law: false,
             synth_arp_accent_law: false,
             synth_glide_law: false,
+            synth_mono_return_law: false,
             synth_stage_unison: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
@@ -1253,10 +1263,12 @@ impl FirmwareOptions {
         o.synth_knob_words |= has("--synth-knob-words");
         o.synth_fm_unison |= has("--synth-fm-unison");
         o.synth_fixed_osc_ctrl |= has("--synth-fixed-osc-ctrl");
+        o.synth_osc_ctrl_env_velocity |= has("--synth-osc-ctrl-env-velocity");
         o.synth_octave_limit |= has("--synth-octave-limit");
         o.synth_arp_range_law |= has("--synth-arp-range-law");
         o.synth_arp_accent_law |= has("--synth-arp-accent-law");
         o.synth_glide_law |= has("--synth-glide-law");
+        o.synth_mono_return_law |= has("--synth-mono-return-law");
         o.synth_stage_unison |= has("--synth-stage-unison");
         o.synth_unison_weights |= has("--synth-unison-weights");
         o.synth_fw_env_law |= has("--synth-fw-env-law");
@@ -1422,6 +1434,7 @@ impl FirmwareOptions {
         o.fx.delay_ping_pong |= has("--fx-delay-ping-pong");
         o.fx.mod1_clock |= has("--fx-mod1-clock");
         o.fx.mod_call_rate |= has("--fx-mod-call-rate");
+        o.fx.mod2_variation_words |= has("--fx-mod2-variation-words");
         o.fx.delay_fb_chorus |= has("--fx-delay-fb-chorus");
         o.fx.reverb_sharc_bounds |= has("--fx-reverb-sharc-bounds");
         o.fx.reverb_ring_words |= has("--fx-reverb-ring-words");
@@ -1937,6 +1950,9 @@ impl FirmwareOptions {
         engine.synth_a.fm_unison = self.synth_fm_unison;
         engine.synth_b.fm_unison = self.synth_fm_unison;
         engine.synth_c.fm_unison = self.synth_fm_unison;
+        engine.synth_a.osc_ctrl_env_fw_velocity = self.synth_osc_ctrl_env_velocity;
+        engine.synth_b.osc_ctrl_env_fw_velocity = self.synth_osc_ctrl_env_velocity;
+        engine.synth_c.osc_ctrl_env_fw_velocity = self.synth_osc_ctrl_env_velocity;
         engine.synth_a.osc_ctrl_fixed = self.synth_fixed_osc_ctrl;
         engine.synth_b.osc_ctrl_fixed = self.synth_fixed_osc_ctrl;
         engine.synth_c.osc_ctrl_fixed = self.synth_fixed_osc_ctrl;
@@ -1952,6 +1968,9 @@ impl FirmwareOptions {
         engine.synth_a.glide_law = self.synth_glide_law;
         engine.synth_b.glide_law = self.synth_glide_law;
         engine.synth_c.glide_law = self.synth_glide_law;
+        engine.synth_a.mono_return_law = self.synth_mono_return_law;
+        engine.synth_b.mono_return_law = self.synth_mono_return_law;
+        engine.synth_c.mono_return_law = self.synth_mono_return_law;
         engine.synth_a.stage_unison = self.synth_stage_unison;
         engine.synth_b.stage_unison = self.synth_stage_unison;
         engine.synth_c.stage_unison = self.synth_stage_unison;
@@ -2257,6 +2276,9 @@ impl FirmwareOptions {
         if self.synth_fixed_osc_ctrl {
             parts.push("fixed-osc-ctrl".into());
         }
+        if self.synth_osc_ctrl_env_velocity {
+            parts.push("osc-ctrl-env-velocity".into());
+        }
         if self.synth_octave_limit {
             parts.push("octave-limit".into());
         }
@@ -2274,6 +2296,9 @@ impl FirmwareOptions {
         }
         if self.synth_glide_law {
             parts.push("glide-law".into());
+        }
+        if self.synth_mono_return_law {
+            parts.push("mono-return-law".into());
         }
         if self.synth_unison_weights {
             parts.push("unison-weights".into());
@@ -2412,6 +2437,7 @@ impl FirmwareOptions {
             (self.fx.eq_word_laws, "eq-word-laws"),
             (self.fx.mod1_clock, "fx-mod1-clock"),
             (self.fx.mod_call_rate, "fx-mod-call-rate"),
+            (self.fx.mod2_variation_words, "fx-mod2-variation-words"),
             (self.fx.delay_fb_chorus, "fx-delay-fb-chorus"),
             (self.fx.reverb_sharc_bounds, "fx-reverb-sharc-bounds"),
             (self.fx.reverb_ring_words, "fx-reverb-ring-words"),
