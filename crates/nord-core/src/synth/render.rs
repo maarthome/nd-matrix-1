@@ -567,7 +567,26 @@ impl SynthLayer {
                             // glide, vibrato, bend) every sample, same as the legacy placeholder;
                             // the table and P / ARM words are the layer-constant program (TD-05),
                             // only the position word, pitch term and depth are rebuilt per sample.
-                            let inp = program.inputs_at(fm_midi_of_freq(eff_freq), fm_amt);
+                            // The stage's depth is Osc Ctrl (with the ASSUMED LFO term)
+                            // plus the envelope by the law read on the LLE (`fw_fm::depth`).
+                            let ctrl = if self.lfo_dest == LfoDestination::OscCtrl {
+                                self.fm_amount + self.lfo_amount * lfo_val * 0.4
+                            } else {
+                                self.fm_amount
+                            };
+                            let x = super::fw_fm::depth::depth(
+                                ctrl,
+                                if self.osc_env_to_pitch {
+                                    0.0
+                                } else {
+                                    self.osc_env_amount
+                                },
+                                v.oenv,
+                                self.osc_env_velocity.then_some(v.velocity),
+                            );
+                            let inp = program
+                                .inputs_at(fm_midi_of_freq(eff_freq), x)
+                                .with_unison(self.unison);
                             let (l, r) = stream.next_sample(&inp, &program.table, self.sample_rate);
                             (l, Some(r))
                         }
