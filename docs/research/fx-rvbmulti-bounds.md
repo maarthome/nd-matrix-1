@@ -73,6 +73,8 @@ The level of the same responses rises by 6 to 15 dB.
 
 **Open:** the ARM routine holds a table of 0.58 to 1.42 s ([reverb-leftovers](reverb-leftovers.md)) read as T60 per size. The captured words happen to follow it and the firmware words do not, so what that table means is not settled. No hardware tail clip was compared.
 
+**How far the boot goes.** It is the LLE's ARM emulator, which [reverb-lle-vs-port](reverb-lle-vs-port.md) already compared for type 8: it rules out a probe mistake, not an input that both emulators lack. What argues for the firmware words independently is the captured set itself: its flagged steps leave the delay line, a load ADI's anomaly 20000083 calls undefined and the 21571 simulator stalls on, so a running unit is unlikely to execute them (inference, not a hardware check).
+
 In the port: `FirmwareFx::reverb_ring_words` (`--fx-reverb-ring-words`, default off) with the words of [data/fx-reverb-tapprobe-lines.csv](data/fx-reverb-tapprobe-lines.csv) ([reverb-lle-vs-port](reverb-lle-vs-port.md), which also finds the LLE tail long on the large types); 3,600 and 30,000 call fingerprints against the oracle in `tests_fw_rvbm_ring.rs`.
 
 ## The manuals on the flagged addresses
