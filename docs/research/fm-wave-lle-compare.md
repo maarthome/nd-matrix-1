@@ -72,12 +72,12 @@ Law: `x = clip(knob + lfo + e, 0, 1)`, `e = g a L` (`a >= 0`), `g |a| (1 - L)` (
 
 ## 5. What the WAVE change does to whole programs (D1313)
 
-`ns4 render-patch`, note 60, velocity 100, 2 s, the factory program as stored, v1.66 update file; `before` is the head of #1259, `after` this branch. Native against native, EMPIRICAL. Per program: [data/wave-rate-stereo-before-after.csv](data/wave-rate-stereo-before-after.csv).
+`ns4 render-patch`, note 60, velocity 100, 2 s, the factory program as stored, v1.66 update file; `before` is `main` at `fd8173f1` (with #1259), `after` this branch merged with it. Native against native, EMPIRICAL. Per program: [data/wave-rate-stereo-before-after.csv](data/wave-rate-stereo-before-after.csv).
 
 | Item | Result |
 |---|---|
-| Mix level change, 13 WAVE programs | `-0.07 .. +0.05 dB` |
-| `rms(after - before)` under `rms(before)` | `-13.8 dB` (`Broken Chip`) to `-42 dB`; four programs under `-110 dB` (no audible change) |
+| Mix level change, 13 WAVE programs | `-0.12 .. +0.02 dB` |
+| `rms(after - before)` under `rms(before)` | `-13.8 dB` (`Broken Chip`) to `-43 dB`; three programs under `-100 dB` (no audible change) |
 | Without the OS file | byte identical on all 13 |
 
 ## Implications
