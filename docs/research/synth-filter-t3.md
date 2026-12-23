@@ -88,18 +88,30 @@ Error of `ns4 render-patch --synth-stage3` against the emulation, dB rms (resona
 
 The port runs the recursion twice per host sample with `R` and the table word `Wv` mapped to `2 fs`, `kc` from the chip's `R`, the chip's resonance position, and no fitted `Lp12` factor (`Stage3Coefs::at_host_rate`).
 
+Commands (the program is the raw type 3 copy described above; `<world>` as in [synth-filter-env-floor](synth-filter-env-floor.md)):
+
+```bash
+NS4_LLE_FIR_ACCEL=1 cargo run --release -p nord-tools --bin lle_engine_run -- --dir <world> --wav lle.wav \
+  --runs 1 --ticks 8000 --keep-boot-ports --volume 127 --note-on 1500:36:100 --note-off 60000:36 \
+  --fx-reverb off --fx-routing firmware --master-clock
+cargo run --release -p nord-core --bin ns4 -- render-patch program.ns4p --wav native.wav \
+  --note 36 --velocity 100 --frames 14400 --hold 14400 --synth-stage3
+```
+
+The stage has no idle-ramp cutoff cap (the other stages' round trip holds near 10.9 kHz); only the chip's `R` clip applies.
+
 - ASSUMED: the input is held over both steps and the two outputs averaged (-4 dB at 20 kHz).
 - Open: knob 59 at resonance 1, where the notch word sits at its 1.99 clip. Harmonics above 5 kHz, envelope and keyboard tracking were not compared. No hardware recording.
 
 ## Implications
 
-- The stand-in for raw type 3 can be replaced by the real stage word for word; the remaining error of a type 3 layer is then the cutoff unit and the oscillator, not the filter shape.
+- The stand-in for raw type 3 can be replaced by the real stage word for word; the cutoff unit is settled (section 5), so what remains of a type 3 layer's error is the host-rate form and the oscillator.
 - The `--synth-stage3` switch stays opt-in: none of the 12 Part A synth clips was verified to carry a raw type 3 layer, so there is no clip evidence for the flip (D22). The clip table is in [synth-unison-level](synth-unison-level.md) s4.
 
 ## Follow-ups
 
-1. A hardware clip of a raw type 3 program (61 factory layers) with a long held note to confirm the bump or notch and the cutoff unit.
-2. The type 3 position law `W` assumes the engine's resonance map; it follows `TablePos::from_resonance` (settled `128 knob / 127` behind `--synth-fw-resonance`, D121).
+1. A hardware clip of a raw type 3 program (61 factory layers) with a long held note to confirm the bump or notch (section 5 compares with the emulation only).
+2. With `--synth-stage3` the stage takes the chip's resonance position `128 knob / 127` (section 5), with or without `--synth-fw-resonance`.
 
 ## Reproduce
 

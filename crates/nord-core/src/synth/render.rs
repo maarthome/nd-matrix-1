@@ -936,8 +936,9 @@ impl SynthLayer {
                             } else {
                                 p_block.map_or(1.0, |p| p.cutoff_scale)
                             };
-                        if knob_words {
-                            // no idle-ramp round trip: only the firmware `R` clip
+                        if knob_words || stage3 {
+                            // no idle-ramp round trip (it caps near 10.9 kHz): only the firmware
+                            // `R` clip
                             scaled.min(super::fw_hz_of_r(super::FW_R_CLIP))
                         } else {
                             v.fw_memo.strip_cutoff(scaled)

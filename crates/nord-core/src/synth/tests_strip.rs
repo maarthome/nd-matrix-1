@@ -299,6 +299,25 @@ fn stage3_reads_the_chip_cutoff_not_the_fitted_lp12_factor() {
 }
 
 #[test]
+fn stage3_takes_the_firmware_resonance_and_cutoff_above_the_idle_ramp() {
+    let render = |fw_resonance: bool, cutoff_hz: f32| {
+        let mut s = layer(SynthChain::FirmwareStrip);
+        s.filter_raw3 = true;
+        s.fw_stage3 = true;
+        s.fw_resonance = fw_resonance;
+        s.resonance = 0.5;
+        s.filter_env_amount = 0.0;
+        s.cutoff_hz = cutoff_hz;
+        s.note_on(57, 100);
+        render_n(&mut s, 2_400)
+    };
+    // the firmware resonance position is forced, so the switch for the other stages adds nothing
+    assert_eq!(render(false, 1_000.0), render(true, 1_000.0));
+    // the idle-ramp round trip of the other stages would hold both at about 10.9 kHz
+    assert_ne!(render(false, 12_000.0), render(false, 20_000.0));
+}
+
+#[test]
 fn unison_gain_scales_the_analog_unison_sum_and_defaults_to_one() {
     let render = |unison: u8, gain: f32| {
         let mut s = layer(SynthChain::FirmwareStrip);

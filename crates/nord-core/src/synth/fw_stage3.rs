@@ -25,9 +25,10 @@
 //! The chip runs it at `2 F` ([`FW_STAGE_RATE_HZ`]) with `R = tan(pi fc / 2F)`, and both `R` and
 //! the table word `Wv` are frequencies at that rate. The engine runs the recursion twice per host
 //! sample ([`Stage3Coefs::at_host_rate`]) with both mapped to `2 fs`, and keeps `kc`, a level that
-//! depends on the chip's `g`, at its chip value. VERIFIED (run, `docs/research/synth-filter-t3.md`
-//! section 5): the recursion at twice 48 kHz with these coefficients is within 0.72 dB rms of the
-//! full emulation below 5 kHz on nine settings.
+//! depends on the chip's `g`, at its chip value. The words and equations at `2 F` are VERIFIED; the
+//! host-rate form is EMPIRICAL: against the full emulation, harmonics below 5 kHz, it is 0.1 to
+//! 1.6 dB rms on eight of nine settings and 3.9 dB at cutoff knob 59 with full resonance
+//! (`docs/research/synth-filter-t3.md` section 5).
 
 use super::fw_cutoff_env::{FW_R_CLIP, FW_STAGE_RATE_HZ};
 use super::fw_filter::TablePos;
@@ -281,6 +282,15 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn the_filter_coefficients_of_a_cutoff_in_hz_use_the_host_rate_form() {
+        use super::super::fw_filter::{FwCoefs, FwFilterType};
+        let co = FwCoefs::from_params(FwFilterType::Stage3, 1_000.0, 0.5, 48_000.0);
+        let want = Stage3Coefs::at_host_rate(1_000.0, TablePos::from_resonance(0.5), 48_000.0);
+        assert!(co.stage3.twice);
+        assert_eq!(co.stage3, want);
     }
 
     #[test]
