@@ -147,17 +147,22 @@ fn every_seven_bit_step_of_the_wheel_is_applied() {
     let mut idle = boot_program(&code, &sram, &image);
     let idle = run(&mut idle, 600);
     let mut arm = boot_program(&code, &sram, &image);
-    turn(&mut arm, panel_analog::WHEEL, 188);
+    turn(&mut arm, panel_analog::WHEEL, 0);
     let mut held = run(&mut arm, 600);
-    for raw in [190u8, 192, 194, 200, 202, 204] {
-        turn(&mut arm, panel_analog::WHEEL, raw);
-        let now = run(&mut arm, 600);
+    // all 127 steps of the seven bit value, upwards from rest
+    for v in 1..=127u8 {
+        turn(&mut arm, panel_analog::WHEEL, v * 2);
+        let now = run(&mut arm, 200);
         let moved = changed(&held, &now);
-        assert!(moved.keys().any(|k| !idle.contains_key(k)), "raw {raw}");
+        assert!(moved.keys().any(|k| !idle.contains_key(k)), "v {v}");
         held.extend(now);
         // the low bit is dropped: the odd neighbour moves no wheel word
-        turn(&mut arm, panel_analog::WHEEL, raw + 1);
-        let odd = changed(&held, &run(&mut arm, 600));
-        assert!(odd.keys().all(|k| idle.contains_key(k)), "raw {}", raw + 1);
+        turn(&mut arm, panel_analog::WHEEL, v * 2 + 1);
+        let odd = changed(&held, &run(&mut arm, 200));
+        assert!(
+            odd.keys().all(|k| idle.contains_key(k)),
+            "raw {}",
+            v * 2 + 1
+        );
     }
 }

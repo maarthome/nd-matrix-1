@@ -9,7 +9,7 @@
 | Input | Path | Law | Tag |
 |---|---|---|---|
 | Master Level | converter, digital | DSP word `DM(0xB6518)` (FX core 1) = `(v / 127)^2`, `v = raw >> 1` | `VERIFIED` (test) |
-| Mod wheel | converter, digital | `v = raw >> 1`; every step of `v` is applied | `VERIFIED` (tool and test) |
+| Mod wheel | converter, digital | `v = raw >> 1`; every step of `v` is applied (checked upwards, one program) | `VERIFIED` (tool and test) |
 | Aftertouch | converter, two sensors | `min(127, max(table_a[raw_a >> 1], table_b[raw_b >> 1]))` | `VERIFIED` (function); the tables are calibration |
 | Expression / control / swell pedal | converter, function of the detected pedal | s4 | `VERIFIED` (function); not reached end to end |
 | Pitch stick | converter | calibration table, then an adaptive one-pole smoother | disassembly only, `ASSUMED` |
@@ -30,7 +30,7 @@ Writing a byte of the buffer below changes what the firmware sends (input 0 and 
 
 ## 3. Mod wheel and MIDI CC1 are the same path (`VERIFIED`)
 
-With factory programs E:45 `Vibra-Spin Whl` and C:42 `EP Chop Whl` in the program store, the panel wheel at raw 254 and MIDI `CC1 = 127` send identical DSP words. Both programs send 3 words with no input at all (the control run); over that run the wheel and CC1 change the same 12 and 20 words. `tests/panel_analog_fw.rs::the_panel_wheel_sends_what_midi_cc1_sends`; the step behaviour is `every_seven_bit_step_of_the_wheel_is_applied`. So the morph law of [morph-census](morph-census.md), measured through MIDI, holds for the panel wheel.
+With factory programs E:45 `Vibra-Spin Whl` and C:42 `EP Chop Whl` in the program store, the panel wheel at raw 254 and MIDI `CC1 = 127` send identical DSP words. Both programs send 3 words with no input at all (the control run); over that run the wheel and CC1 change the same 12 and 20 words. `tests/panel_analog_fw.rs::the_panel_wheel_sends_what_midi_cc1_sends`; the step behaviour is `every_seven_bit_step_of_the_wheel_is_applied` (all 127 steps upwards from rest, on C:42 only; a downward sweep was not checked). So the morph law of [morph-census](morph-census.md), measured through MIDI, holds for the panel wheel.
 
 ## 4. Conversion laws
 

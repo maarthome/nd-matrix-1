@@ -14,8 +14,9 @@ pub const BASE: u16 = 0x8000;
 pub const WHEEL: u16 = BASE + 0x100;
 /// ASSUMED: id of the Master Level pot is its firmware logical index 0 plus [`BASE`].
 pub const MASTER_LEVEL: u16 = BASE;
-/// VERIFIED (OS v1.66, `tests/panel_analog_fw.rs`: a byte written here reaches the DSP words for
-/// Master Level and the mod wheel): the sample of channel `n` of group `g` is byte `g * 8 + n`.
+/// The sample of channel `n` of group `g` is byte `g * 8 + n`. VERIFIED for group 1, channels 0
+/// (Master Level) and 7 (mod wheel) on OS v1.66 (`tests/panel_analog_fw.rs`); ASSUMED for the
+/// others, read once from the firmware's reader map with no committed check.
 const BUFFER: u32 = 0x8000_F800;
 /// ASSUMED beyond the first input: the 43 panel pots fill groups 1 to 7 in order with these
 /// counts, read once from the firmware's reader map with no committed check (research note s2).
