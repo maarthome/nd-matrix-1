@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-11-12T03:26:34Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-23T16:00:00Z
 parent: ns4-trkb
 ---
 
@@ -20,4 +20,4 @@ Manual p.51-52: Twin and JC boost treble (non-variation especially); variations 
 
 - [x] Voicings follow the manual direction (Twin/JC treble shelf, variations modelled); magnitudes ASSUMED. TO ROTARY routing still open.
 
-(2026-12-23: cabinets in progress in a parallel session; text not re-audited.)
+(2026-12-23: no open PR or session covers this; text not re-audited.)
