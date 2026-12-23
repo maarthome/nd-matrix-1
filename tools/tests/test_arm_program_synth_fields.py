@@ -42,3 +42,24 @@ def test_no_two_fields_share_a_value_pattern():
     }
     assert all(len(set(v)) > 1 for v in patterns.values())
     assert len(set(patterns.values())) == len(patterns)
+
+
+def test_report_passes_when_every_value_comes_back(tmp_path):
+    out = tmp_path / "ok.csv"
+    rows = [(0, "glide", 12, [12, 12]), (1, "vibrato_delay", 6, [7])]
+    assert a.report(out, 0, rows) == 0
+    assert [line.split(",")[-1] for line in out.read_text().splitlines()[1:]] == ["1", "1"]
+
+
+def test_report_fails_on_a_difference_and_still_writes_every_row(tmp_path, capsys):
+    out = tmp_path / "bad.csv"
+    rows = [
+        (0, "glide", 12, [13]),
+        (1, "glide", 5, []),
+        (2, "glide", 5, [5, 6]),
+        (2, "unison", 1, [1]),
+    ]
+    assert a.report(out, 2, rows) == 1
+    lines = out.read_text().splitlines()[1:]
+    assert [line.split(",")[-1] for line in lines] == ["0", "0", "0", "1"]
+    assert "3 values differ" in capsys.readouterr().err

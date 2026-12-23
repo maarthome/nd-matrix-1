@@ -122,6 +122,24 @@ def patch(program: bytes, values: dict[tuple[int, str], int]) -> bytes:
     return program
 
 
+def report(out: Path, variant: int, recalled: list[tuple[int, str, int, list[int]]]) -> int:
+    """Writes every `(layer, field, written, edit values)` row; 1 when any row does not match.
+
+    A field with no value cell, or with stores that disagree, is a mismatch."""
+    wrong = 0
+    with out.open("w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["variant", "layer", "field", "written", "recalled", "match"])
+        for layer, name, written, got in recalled:
+            text = "/".join(str(v) for v in sorted(set(got)))
+            match = int(text == str(expected(name, written)))
+            w.writerow([variant, "ABC"[layer], name, written, text, match])
+            wrong += not match
+    if wrong:
+        print(f"{wrong} values differ, see {out}", file=sys.stderr)
+    return int(bool(wrong))
+
+
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the local firmware
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("image", type=Path)
@@ -146,24 +164,16 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     emu = session.emu
     stores = [s for s in aec.find_stores(emu) if s.kind == "synth"]
     clients = sorted({s.layer for s in stores})
-    wrong = 0
-    with ns.out.open("w", newline="") as f:
-        w = csv.writer(f, lineterminator="\n")
-        w.writerow(["variant", "layer", "field", "written", "recalled", "match"])
-        for (layer, name), written in sorted(values.items()):
-            got = []
-            for store in (s for s in stores if s.layer == clients[layer]):
-                cell = aec.value_cell(emu, store.address, table[name][0])
-                if cell:
-                    raw = emu.read32(cell)
-                    got.append(raw - (1 << 32) if raw >> 31 else raw)
-            recalled = "/".join(str(v) for v in sorted(set(got)))
-            match = int(recalled == str(expected(name, written)))
-            w.writerow([ns.variant, "ABC"[layer], name, written, recalled, match])
-            wrong += not match
-    if wrong:
-        print(f"{wrong} values differ, see {ns.out}", file=sys.stderr)
-    return int(bool(wrong))
+    recalled = []
+    for (layer, name), written in sorted(values.items()):
+        got = []
+        for store in (s for s in stores if s.layer == clients[layer]):
+            cell = aec.value_cell(emu, store.address, table[name][0])
+            if cell:
+                raw = emu.read32(cell)
+                got.append(raw - (1 << 32) if raw >> 31 else raw)
+        recalled.append((layer, name, written, got))
+    return report(ns.out, ns.variant, recalled)
 
 
 if __name__ == "__main__":
