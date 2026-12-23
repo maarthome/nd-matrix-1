@@ -2,6 +2,7 @@
 //! when `target/fw_unpacked` (or `NS4_FW_DIR`) is absent. Frames are firmware output: they are
 //! written only when `NS4_OLED_OUT` names a local directory (keep it under `target/`).
 
+use nord_core::cbin::{Ns4BackupArchive, SlotIndex};
 use nord_core::lle_io::telemetry::OLED_BYTES;
 use nord_core::lle_io::PanelEvent;
 use nord_lle::arm::{Arm0, ArmHost};
@@ -29,6 +30,16 @@ fn frames(arm: &Arm0) -> Frames {
     let mut f = [[0; OLED_BYTES]; 2];
     assert!(arm.oled(&mut f), "the mirror is installed");
     f
+}
+
+/// Display 0 rows 16 to 31 (pages 2 and 3): the program name, drawn at y = 18 in the 13 px font
+/// (`docs/research/arm-oled-render.md` s9).
+fn name_line(f: &Frames) -> &[u8] {
+    &f[0][2 * 128..4 * 128]
+}
+
+fn outside_name_line(f: &Frames) -> (&[u8], &[u8], &[u8]) {
+    (&f[0][..2 * 128], &f[0][4 * 128..], &f[1])
 }
 
 fn dump(name: &str, f: &Frames) {
@@ -97,12 +108,21 @@ fn a_stored_program_name_reaches_the_home_screen() {
     if !backup.exists() {
         return;
     }
+    let archive = Ns4BackupArchive::open(&backup).unwrap();
+    let slots = SlotIndex::read_file(&backup).unwrap();
     for (bank, location) in [(0, 0), (0, 1), (0, 8)] {
         let image = program_store::from_backup(&template, &backup, bank, location).unwrap();
         let name = program_store::stored_name(&image).unwrap();
         let new = frames(&boot(&code, &sram, Some(&image)));
         println!("bank {bank} location {location}: {name}");
         dump(&format!("factory_{bank}_{location}"), &new);
-        assert_ne!(new, stored, "{name}");
+        // the control: the same program under another name differs in the name line only
+        let entry = slots.program_at(bank, location).expect("program");
+        let bytes = archive.read_entry_from_file(&backup, entry).unwrap();
+        let control = program_store::with_program(&template, "Lle Control", &bytes).unwrap();
+        let other = frames(&boot(&code, &sram, Some(&control)));
+        assert_ne!(name_line(&new), name_line(&other), "{name}");
+        assert_eq!(outside_name_line(&new), outside_name_line(&other), "{name}");
+        assert_ne!(name_line(&new), name_line(&stored), "{name}");
     }
 }
