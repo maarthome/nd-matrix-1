@@ -15,6 +15,14 @@ members = [
     "crates/xtask",
 ]
 
+# Fork (maarthome): LV2-only by default. A bare `cargo build --release` on a Raspberry Pi
+# builds just the LV2 plugin and its X11 GUI; the CLAP/VST3/standalone wrapper (`nord-plugin`),
+# the eval harness and the manager are built only on request (`-p <crate>` / `--workspace`).
+default-members = [
+    "crates/nord-lv2",
+    "crates/nord-lv2-ui",
+]
+
 [workspace.package]
 version = "0.1.16"
 edition = "2021"

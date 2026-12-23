@@ -9,12 +9,19 @@ headers, and the only dependency is `nord-core`.
 ## Build and install
 
 ```bash
-crates/nord-lv2/install-lv2.sh
+./build-nd-matrix-1.sh          # Pi 5 bundle -> dist/pi5/nord-stage4.lv2
+./build-nd-matrix-1.sh --pi4    # also a Pi 4 bundle -> dist/pi4 (PiPedal)
+./deploy-nd-matrix-1.sh         # copy it to every device this repo supports
 ```
 
-This builds `target/release/libnord_lv2.so` (plugin) and `libnord_lv2_ui.so` (GUI) and copies them, with the TTL files from
-`bundle/nord-stage4.lv2/`, to `~/.lv2/nord-stage4.lv2/`. Set `LV2_DEST` to install somewhere
-else, for example `LV2_DEST=/usr/local/lib/lv2` (that path needs sudo).
+Both scripts live in the repository root and take `-?` for their options; the deploy script's
+help also lists the install path per device. The build is LV2 only: the workspace's
+`default-members` holds just `nord-lv2` and `nord-lv2-ui`, so nothing pulls in the CLAP / VST3 /
+standalone wrapper, egui or the eval harness. A bundle holds `manifest.ttl`, `nord-stage4.ttl`,
+`libnord_lv2.so` and `libnord_lv2_ui.so`.
+
+To install by hand instead, copy that bundle directory into any LV2 path, for example
+`~/.lv2/nord-stage4.lv2/`.
 
 Quick test with jalv (`sudo apt install jalv lilv-utils`). `jalv.gtk3` shows the plugin's own GUI; plain `jalv` is the console version:
 

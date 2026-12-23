@@ -2867,6 +2867,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "nord-lv2"
+version = "0.1.16"
+dependencies = [
+ "nord-core",
+]
+
+[[package]]
+name = "nord-lv2-ui"
+version = "0.1.16"
+
+[[package]]
 name = "nord-manager"
 version = "0.1.16"
 dependencies = [

@@ -43,3 +43,5 @@ Thumbs.db
 
 # Generated at release time by `cargo about generate` (D238); never committed
 THIRD_PARTY_LICENSES.html
+dist/
+target-pi4/
