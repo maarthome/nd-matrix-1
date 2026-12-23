@@ -46,11 +46,11 @@ The right words `c[-0x1F] = 1.0` and `c[-0x1D] = 0.04` (`0xB0149`, `0xB014B`) do
 
 - VERIFIED (words): the committed CSV `docs/research/data/fx-small-id-laws.csv`, produced by `tools/arm_edit_knobs.py capture --small` (needs the booted ARM harness, not re-run here; [synth-knob-laws](synth-knob-laws.md) s2). Test `fx::fw_params::tests::the_response_constants_equal_the_committed_csv_rows` parses that CSV and compares all four words (a one copy check against the capture file, not against the firmware).
 - EMPIRICAL (role): attack / release pair position in the routine model ([fx-routine-models](fx-routine-models.md)).
-- ASSUMED: value 1 is the panel's "fast" position (`comp_fast`); the polarity needs one UI capture of the label or a clip.
+- VERIFIED since 2026-12-23: the program's Fast bit gives the value 1 words on the ARM, so value 1 is Fast (`comp_fast`), [fx-compressor-validate](fx-compressor-validate.md) s3.
 - Port: opt-in `FirmwareFx::compressor_response` (`--fx-compressor-response`), default off, nothing flipped. At value 0 the words equal the old constants to 6 digits.
 - Tests (cargo `-p nord-core --lib fx::`): `opt_in_response_changes_the_firmware_compressor_with_the_flag` (fails before the change: both renders were identical), `opt_in_response_follows_a_live_flag_change_and_a_rebuilt_stage`, `firmware_compressor_ignores_the_response_flag_by_default`, `compressor_response_is_opt_in_and_parses`.
 
-Not done: M6 null of the response words against the oracle chain (needs the FX image and `fx_live_install`, vendor files), and the delay words `kDlyFbkFilt` 0..3 and `kDlyFbkPingPong` (`DM(0xC1CEF..CFF, 0xC1D00)`): the CSV rows exist but no delay feedback port exists to receive them (fx-vs-oracle s5: "port first"), so wiring them is the next PR together with the feedback filter routine.
+The M6 null of the response words against the oracle was done on 2026-12-23 (-110 to -120 dB, [fx-compressor-validate](fx-compressor-validate.md) s4); the default flip is a separate PR. Not done: the delay words `kDlyFbkFilt` 0..3 and `kDlyFbkPingPong` (`DM(0xC1CEF..CFF, 0xC1D00)`): the CSV rows exist but no delay feedback port exists to receive them (fx-vs-oracle s5: "port first"), so wiring them is the next PR together with the feedback filter routine.
 
 ## Implications
 

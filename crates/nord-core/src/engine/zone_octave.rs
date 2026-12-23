@@ -1,14 +1,16 @@
-//! Firmware limit of the organ Octave Shift by the layer's key zone (`--organ-octave-limit`).
+//! Firmware limit of the organ and piano Octave Shift by the layer's key zone
+//! (`--organ-octave-limit`, `--piano-octave-limit`).
 //!
 //! VERIFIED: `0xC01B0F6C` clamps a layer's stored shift to `-((lower - 9) / 12) ..= (120 - upper) /
 //! 12`, where `lower` and `upper` are the zone's keys ([`super::zone_table`]); without a split that
-//! is -1..+1. Checked by `tools/arm_octave_limit.py --check` (0 mismatches over every split state)
-//! and [`digest`]. Evidence: `docs/research/organ-octave-limit.md`.
+//! is -1..+1. The organ (class 0) and piano (class 1) stores get the same limits. Checked by
+//! `tools/arm_octave_limit.py --check` (0 mismatches over every split state) and [`digest`].
+//! Evidence: `docs/research/organ-octave-limit.md`.
 
 use super::zone_table::{self, ZoneRange};
 use super::*;
 
-/// Lowest and highest octave shift an organ layer plays in `range`.
+/// Lowest and highest octave shift an organ or piano layer plays in `range`.
 pub fn octave_limits(range: ZoneRange) -> (i8, i8) {
     let lo = -((i32::from(range.lower.0) - 9) / 12);
     let hi = (120 - i32::from(range.upper.0)) / 12;
@@ -43,18 +45,23 @@ pub fn digest() -> u64 {
 }
 
 impl Stage4Engine {
-    /// Gives both organ layers the shift limits of their current zones, or none when the switch is
-    /// off. Allocation free; runs for every render chunk and before an organ note starts.
-    pub(super) fn apply_organ_octave_limit(&mut self) {
-        let limits = [LayerId::OrganA, LayerId::OrganB].map(|layer| {
-            if self.organ_octave_limit {
-                octave_limits(self.routing.zone_range(layer, &self.split_router.splits))
-            } else {
-                crate::organ::NO_ZONE_OCTAVE_LIMIT
-            }
+    /// Gives the organ and piano layers the shift limits of their current zones, or none for a
+    /// section whose switch is off. Allocation free; runs for every render chunk and before an
+    /// organ or piano note starts.
+    pub(super) fn apply_zone_octave_limits(&mut self) {
+        let [oa, ob, pa, pb] = [
+            (LayerId::OrganA, self.organ_octave_limit),
+            (LayerId::OrganB, self.organ_octave_limit),
+            (LayerId::PianoA, self.piano_octave_limit),
+            (LayerId::PianoB, self.piano_octave_limit),
+        ]
+        .map(|(layer, on)| {
+            on.then(|| octave_limits(self.routing.zone_range(layer, &self.split_router.splits)))
         });
-        self.organ_a.zone_octave_limit = limits[0];
-        self.organ_b.zone_octave_limit = limits[1];
+        self.organ_a.zone_octave_limit = oa.unwrap_or(crate::organ::NO_ZONE_OCTAVE_LIMIT);
+        self.organ_b.zone_octave_limit = ob.unwrap_or(crate::organ::NO_ZONE_OCTAVE_LIMIT);
+        self.piano_a.zone_octave_limit = pa;
+        self.piano_b.zone_octave_limit = pb;
     }
 }
 
@@ -101,11 +108,11 @@ mod tests {
     #[test]
     fn each_organ_layer_takes_the_limit_of_its_own_zone() {
         let mut e = split_organs(true);
-        e.apply_organ_octave_limit();
+        e.apply_zone_octave_limits();
         assert_eq!((e.organ_a.octave_steps(), e.organ_b.octave_steps()), (2, 1));
         assert_eq!(e.organ_b.octave_shift, 2, "the stored shift is kept");
         let mut off = split_organs(false);
-        off.apply_organ_octave_limit();
+        off.apply_zone_octave_limits();
         assert_eq!(off.organ_b.octave_steps(), 2);
     }
 
@@ -148,17 +155,65 @@ mod tests {
         assert_eq!(e.organ_b.octave_steps(), 2);
     }
 
+    /// Piano A below a middle split and Piano B above it, both stored two octaves up.
+    fn split_pianos(limit: bool) -> Stage4Engine {
+        let mut e = Stage4Engine::new(48_000.0);
+        FirmwareOptions {
+            piano_octave_limit: limit,
+            ..FirmwareOptions::default()
+        }
+        .apply_exact(&mut e);
+        e.routing.kb_zone[2..4].copy_from_slice(&[0, 6]);
+        e.routing.split_active = [false, true, false];
+        e.split_router.splits[1].midi_note = 60;
+        e.piano_a.octave_shift = 2;
+        e.piano_b.octave_shift = 2;
+        e
+    }
+
+    #[test]
+    fn a_piano_note_above_the_split_sounds_one_octave_down_from_the_stored_two() {
+        let render = |mut e: Stage4Engine| -> Vec<[f32; 2]> {
+            e.scene.scene_1_mask = 1 << LayerId::PianoB as u8;
+            e.handle_midi(MidiEvent::NoteOn {
+                channel: 0,
+                note: 72,
+                velocity: 100,
+            });
+            (0..2048).map(|_| e.render_frame()).collect()
+        };
+        let limited = render(split_pianos(true));
+        let stored = |shift| {
+            let mut e = split_pianos(false);
+            e.piano_b.octave_shift = shift;
+            render(e)
+        };
+        assert!(limited.iter().any(|f| f[0] != 0.0));
+        assert_eq!(limited, stored(1));
+        assert_ne!(limited, stored(2));
+        let mut e = split_pianos(true);
+        e.render_frames(64, |_, _| {});
+        assert_eq!((e.piano_a.octave_steps(), e.piano_b.octave_steps()), (2, 1));
+        assert_eq!(e.piano_b.octave_shift, 2, "the stored shift is kept");
+        assert_eq!(e.organ_b.zone_octave_limit, (-2, 2), "its own switch");
+    }
+
     #[test]
     fn the_flag_parses_and_every_preset_leaves_it_off() {
         let args = ["--organ-octave-limit".to_string()];
         let o = FirmwareOptions::from_args_with_env(&args, None).unwrap();
         assert!(o.organ_octave_limit && o.summary().contains("organ-octave-limit"));
+        assert!(!o.piano_octave_limit);
+        let args = ["--piano-octave-limit".to_string()];
+        let o = FirmwareOptions::from_args_with_env(&args, None).unwrap();
+        assert!(o.piano_octave_limit && o.summary().contains("piano-octave-limit"));
+        assert!(!o.organ_octave_limit);
         for o in [
             FirmwareOptions::default(),
             FirmwareOptions::firmware_all(),
             FirmwareOptions::legacy_all(),
         ] {
-            assert!(!o.organ_octave_limit);
+            assert!(!o.organ_octave_limit && !o.piano_octave_limit);
         }
     }
 }
