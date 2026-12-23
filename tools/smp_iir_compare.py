@@ -84,7 +84,12 @@ def cascade(x: np.ndarray, row: list[int]) -> np.ndarray:
 
 
 def rel_error(pre: np.ndarray, post: np.ndarray, row: list[int]) -> float:
-    """RMS of `cascade(pre) - post` over the RMS of `post`, both channels."""
+    """RMS of `cascade(pre) - post` over the RMS of `post`, both channels.
+
+    Raises `ValueError` when `post` cannot be a reference: empty, not finite or silent.
+    """
+    if post.size == 0 or not np.isfinite(post).all() or not np.any(post):
+        raise ValueError("the filtered output is empty, not finite or silent")
     model = np.stack([cascade(pre[:, c], row) for c in range(pre.shape[1])], axis=1)
     return float(np.sqrt(np.mean((model - post) ** 2) / np.mean(post**2)))
 

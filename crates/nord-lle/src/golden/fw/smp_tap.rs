@@ -25,6 +25,9 @@ pub fn parse_tap(v: &str) -> Option<BusTap> {
     let addr = it.next()?.trim_start_matches("0x");
     let addr = u32::from_str_radix(addr, 16).ok()?;
     let mode = it.next();
+    if it.next().is_some() {
+        return None;
+    }
     BusTap::parse(addr, mode).ok().flatten()
 }
 
@@ -69,7 +72,7 @@ mod tests {
     fn a_tap_that_does_not_parse_is_an_error() {
         assert_eq!(check_tap_value(None), Ok(()));
         assert_eq!(check_tap_value(Some("B2033,f")), Ok(()));
-        for bad in ["zz", "0", "9404E,q"] {
+        for bad in ["zz", "0", "9404E,q", "B2033,f,typo"] {
             assert!(check_tap_value(Some(bad))
                 .unwrap_err()
                 .contains(SMP_TAP_ENV));

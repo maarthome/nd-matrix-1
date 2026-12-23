@@ -5,6 +5,7 @@ from __future__ import annotations
 import struct
 
 import numpy as np
+import pytest
 import smp_iir_compare as m
 
 
@@ -47,3 +48,9 @@ def test_rel_error_is_zero_for_the_filtered_signal_and_one_for_silence_in() -> N
     y = np.stack([m.cascade(x[:, c], row) for c in range(2)], axis=1)
     assert m.rel_error(x, y, row) == 0.0
     assert m.rel_error(np.zeros_like(x), y, row) == 1.0
+
+
+@pytest.mark.parametrize("post", [np.zeros((8, 2)), np.zeros((0, 2)), np.full((8, 2), np.nan)])
+def test_rel_error_rejects_an_output_that_cannot_be_a_reference(post: np.ndarray) -> None:
+    with pytest.raises(ValueError, match="silent"):
+        m.rel_error(np.ones_like(post), post, row_words((1.0, 0.0, 0.0, 0.0, 0.0)))
