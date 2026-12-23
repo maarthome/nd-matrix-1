@@ -15,7 +15,7 @@ use crate::flush_denormals::FlushDenormals;
 use crate::fx_pool::FxPool;
 use crate::midi::MidiEvent;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 /// Blocks timed after every load (the first one carries the lazy builds).
 pub const AFTER_BLOCKS: usize = 3;
@@ -116,6 +116,17 @@ pub fn run(
     programs: &[ProgramDecoded],
     loads: usize,
 ) -> Result<ReloadReport, String> {
+    run_with_pacer(cfg, source, programs, loads, pace)
+}
+
+/// [`run`] with the sleep of `--paced` injected, so a test can count the callbacks it paces.
+fn run_with_pacer(
+    cfg: &GuiBenchConfig,
+    source: &ProgramSource,
+    programs: &[ProgramDecoded],
+    loads: usize,
+    mut pacer: impl FnMut(&mut Instant, Duration),
+) -> Result<ReloadReport, String> {
     let _flush = FlushDenormals::enable();
     let mut e = engine(cfg);
     source.apply(cfg, &mut e)?;
@@ -138,7 +149,7 @@ pub fn run(
     let mut deadline = Instant::now();
     let mut wait = || {
         if cfg.paced {
-            pace(&mut deadline, period);
+            pacer(&mut deadline, period);
         }
     };
     for i in 0..loads {
@@ -227,19 +238,25 @@ mod tests {
     }
 
     #[test]
-    fn a_paced_reload_takes_real_time() {
-        let cfg = GuiBenchConfig {
-            layers: 3,
-            keys: 1,
-            frames: 480,
-            paced: true,
-            ..GuiBenchConfig::default()
+    fn a_paced_reload_waits_once_per_callback_and_an_unpaced_one_never() {
+        let waits = |paced| {
+            let cfg = GuiBenchConfig {
+                layers: 3,
+                keys: 1,
+                frames: 480,
+                paced,
+                ..GuiBenchConfig::default()
+            };
+            let programs = [ProgramDecoded::default()];
+            let mut periods = Vec::new();
+            let pacer = |_: &mut Instant, period| periods.push(period);
+            run_with_pacer(&cfg, &ProgramSource::default(), &programs, 2, pacer).unwrap();
+            periods
         };
-        let started = Instant::now();
-        let programs = [ProgramDecoded::default()];
-        run(&cfg, &ProgramSource::default(), &programs, 2).unwrap();
-        // Two loads of 7 callbacks of 10 ms; the first one is due one period after the start.
-        assert!(started.elapsed().as_secs_f64() >= 0.13);
+        // Per load: the callback that applies and renders, two more after it and four steady
+        // ones; the load shares its callback with the first block.
+        assert_eq!(waits(true), vec![Duration::from_millis(10); 2 * 7]);
+        assert!(waits(false).is_empty());
     }
 
     #[test]

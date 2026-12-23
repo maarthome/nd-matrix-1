@@ -359,6 +359,18 @@ mod tests {
     }
 
     #[test]
+    fn the_bench_engine_has_a_telemetry_cell_so_the_callback_block_times_it() {
+        let mut e = engine(&GuiBenchConfig::default());
+        e.handle_midi(MidiEvent::ProgramChange {
+            channel: 0,
+            program: 5,
+        });
+        callback_block(&mut e, &mut [[0.0f32; 2]; 16]);
+        // `forward_host_requests` moves the request into the cell; without one it stays queued.
+        assert_eq!(e.take_program_change(), None);
+    }
+
+    #[test]
     fn warmup_blocks_are_not_reported() {
         let r = run(GuiBenchConfig {
             warmup_blocks: 5,
