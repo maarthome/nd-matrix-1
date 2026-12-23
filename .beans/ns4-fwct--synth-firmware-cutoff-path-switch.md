@@ -1,7 +1,7 @@
 ---
 # ns4-fwct
 title: 'Synth: firmware filter cutoff path as one opt-in switch'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-23T05:00:00Z
@@ -19,7 +19,7 @@ The native synth filter opens like the firmware.
 - [x] Inventory of the empirical and assumed parts per filter type.
 - [x] `--synth-fw-cutoff`, default off, static corner checked against the LLE.
 - [x] Default `render_hash` unchanged.
-- [ ] D22 clip guard with and without `--synth-settled-rates` (clip audio not in the build container).
+- [x] D22 clip guard with and without `--synth-settled-rates`: fails (+0.691), stays opt-in.
 
 ## Out of Scope
 Default flip, envelope rate tables, stage models.

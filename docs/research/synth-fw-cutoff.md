@@ -64,9 +64,34 @@ target/release/lle_engine_run --dir IMG --runs 1 --ticks 9000 --master-clock --s
   --probe org2:0xC2925:1 --probe pno2:0xC2925:1
 ```
 
-## 4. Hardware clips (not run here)
+## 4. Hardware clips (17-clip D22 guard)
 
-The audio of the 17 validation clips is not in this container, so the D22 guard has **no numbers** for the switch and it stays opt-in. The variants `fw-cutoff`, `settled` and `fw-cutoff+settled` are in [data/synth_validation.json](data/synth_validation.json) (`ag_synth` keys `fw_cutoff`, `settled`):
+Run outside the build container and posted on PR 1296, head `0934c328` (before the LFO clip-order fix `1fba0ad55`, not re-run since). Lower is better.
+
+| Build | Mean | Against default | Clips whose render changes |
+|---|---|---|---|
+| default | 3.5047 | | |
+| `fw-cutoff` | 4.1959 | **+0.691** (worse) | 11 |
+| `settled` | 3.5865 | +0.082 | 10 |
+| `fw-cutoff+settled` | 4.2329 | +0.728 | 11 |
+
+| Clip | Default | fw cutoff | Settled | Both |
+|---|---|---|---|---|
+| `pad_silk` | 1.71 | 7.05 | 1.81 | 7.16 |
+| `mega_line` | 2.91 | 6.47 | 2.91 | 6.47 |
+| `sweep_12db` | 1.65 | 2.62 | 2.52 | 2.98 |
+| `lead_smooth` | 0.69 | 1.47 | 0.71 | 1.67 |
+| `horizon_whl` | 1.43 | 2.05 | 1.50 | 1.94 |
+| `sci_fi_80s` | 1.88 | 2.30 | 1.81 | 2.36 |
+| `leaky_stabs` | 1.47 | 1.87 | 1.58 | 1.96 |
+| `phat_3osc` | 2.55 | 2.71 | 2.55 | 2.71 |
+| `lead_crunch` | 2.41 | 2.14 | 2.39 | 2.14 |
+| `filter_bank` | 2.85 | 2.70 | 2.85 | 2.69 |
+| `sine_pluck` | 8.28 | 8.20 | 8.59 | 8.13 |
+
+The switch fails the guard and stays opt-in. It does not remove the `settled-rates` loss on `sweep_12db` (both on: 2.98, worse than either alone). `pad_silk` turns much brighter (brilliance +2.2 to +15.4 dB) and `mega_line` much darker (-1.9 to -13.8 dB); both lose a fitted factor far from 1 (0.63 and above 2).
+
+To repeat:
 
 ```bash
 python tools/synth_validate.py run --video PartA.webm --backup factory.ns4b --workdir W --ag-dir DIR \
@@ -80,10 +105,10 @@ python tools/synth_validate.py summary fw_cutoff_guard.json
 
 ## Implications
 
-- The firmware path is complete as a switch; a default flip waits on the clip numbers and the owner (D22).
-- The fitted factors are not explained: if the clips get worse with the switch, the difference is outside the cutoff word (stage gains, oscillator spectrum, envelope times), and fitting the factors again would not be evidence.
+- The firmware cutoff path is worse on the clips (s4), so it stays opt-in.
+- The fitted factors are not explained. The static corner matches the LLE, so the hypothesis is that they compensate something outside it (stage, oscillator spectrum, `R` in the other stages, envelope); not tested. Fitting them again would not be evidence.
 
 ## Follow-ups
 
-- Run the guard of s4.
+- Compare `pad_silk` and `mega_line` native against LLE audio with the firmware words, to find what the factors compensate.
 - LLE check of envelope, LFO and key terms on the full machine.
