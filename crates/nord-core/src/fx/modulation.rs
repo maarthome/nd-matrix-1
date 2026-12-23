@@ -268,15 +268,13 @@ impl LayerFxChain {
         }
     }
 
-    /// The firmware Mod 2 stages (`FirmwareFx::mod2`): `None` unless the program is `kFx2Type` 0
-    /// to 11 with its raw values (engine path otherwise). Types 0 to 3 and 8 to 11 run through
-    /// the law stage (`PHAS`, `FLANG`, `ENS`, `SPIN`), 4 and 5 through the chorus, 6 and 7 through
-    /// `VIBE`; only one stage is kept alive.
-    pub(super) fn process_fw_mod2(&mut self, l: f32, r: f32) -> Option<[f32; 2]> {
+    /// One frame of the firmware Mod 2 stage built for rate `fs` (see `fw_mod2_rate.rs`). Types
+    /// 0 to 3 and 8 to 11 run through the law stage (`PHAS`, `FLANG`, `ENS`, `SPIN`), 4 and 5
+    /// through the chorus, 6 and 7 through `VIBE`; only one stage is kept alive.
+    pub(super) fn process_fw_mod2_at(&mut self, l: f32, r: f32, fs: f32) -> Option<[f32; 2]> {
         let (ty, rate) = (self.mod2_type_raw?, self.mod2_rate_raw?);
         let amount = (self.mod2_amount.clamp(0.0, 1.0) * 127.0).round() as u32;
         let rate = u32::from(rate);
-        let fs = self.sample_rate;
         let short = self.firmware_fx.mod_call_rate;
         // A box that is not the live one is re-initialised in place: the stage constructors build
         // on the stack, so a type change makes no heap allocation and frees nothing (TD-18).
@@ -288,7 +286,9 @@ impl LayerFxChain {
                 slot => *slot = Some(Box::new(fw_vibe_stage::FwVibeStage::new(rate, amount, fs))),
             }
             self.fw_mod2_live = Mod2Live::Vibe;
+            let variation = ty == 7 && self.firmware_fx.mod2_variation_words;
             return self.fw_vibe.as_mut().map(|st| {
+                st.set_variation(variation);
                 st.set_short_calls(short);
                 st.process_frame([l, r])
             });
@@ -313,7 +313,9 @@ impl LayerFxChain {
                 },
             }
             self.fw_mod2_live = Mod2Live::Law;
+            let variation_words = self.firmware_fx.mod2_variation_words;
             return self.fw_law.as_mut().map(|st| {
+                st.set_variation_words(variation_words);
                 st.set_short_calls(short);
                 st.process_frame([l, r])
             });

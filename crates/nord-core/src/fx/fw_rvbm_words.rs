@@ -5,7 +5,8 @@
 //! `INSTANCE` is the static initial DM of the FX image, core 2 row 0 (synth unit L6,
 //! `docs/research/data/fx-rvbmulti-instance.csv`); `TYPE_WORDS` are the ARM's words of
 //! `kRvbType` (`docs/research/data/fx-type-words.csv`, kind synth, moved onto row 0 of core 2).
-//! Type 6 has no captured block and the organ rows are zero in the image: not here.
+//! Type 6 has no captured block: its words are derived from type 7 and the tap probe
+//! (`tools/fx_rvb_type6_words.py`, D297). The organ rows are zero in the image: not here.
 
 /// DM address of the context base `I1` (`c[0]`) of the instance row.
 pub(super) const CTX: u32 = 0xc1a48;

@@ -125,10 +125,11 @@ pub struct FirmwareFx {
     /// tables and the product form of mid gain and mid frequency. VERIFIED against a full ARM
     /// capture (`tools/fx_eq_law.py`). Only read with `eq`. Not in `FX_PORT_NAMES`, not in `ALL`.
     pub eq_word_laws: bool,
-    /// Opt-in (D214): the firmware compressor runs ahead of the amp / LP24 stage instead of after
-    /// the EQ. The block-rate gain steps of the gain computer then meet the amp low-pass; after the
+    /// Opt-in diagnostic (D214): the firmware compressor runs ahead of the amp / LP24 stage instead
+    /// of after the EQ. **Not firmware behaviour** (D1288: the ARM links it after the amp / EQ,
+    /// `docs/research/fx-compressor-validate.md` s2), so not a default candidate. The block-rate gain steps of the gain computer then meet the amp low-pass; after the
     /// amp they leave a broadband floor 15 to 17 dB above the hardware clip A:25 at 5 to 16 kHz
-    /// (`docs/research/treble-excess-by-engine.md`). ASSUMED position. Only read with
+    /// (`docs/research/treble-excess-by-engine.md`). Only read with
     /// `compressor`. Not in `FX_PORT_NAMES`, not in `ALL`.
     pub compressor_first: bool,
     /// Verified Mod 1/2 law refinements across all 128 values and engine sample rates:
@@ -244,6 +245,15 @@ pub struct FirmwareFx {
     /// smoothers then run twice as fast, and the stage latency is 2 frames. Not in
     /// `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub mod_call_rate: bool,
+    /// Opt-in: the Mod 2 stages run at the DSP frame rate behind the rate converter, so their
+    /// filters and all-passes sit where the firmware puts them (`fx/fw_mod2_rate.rs`). Only read
+    /// with `mod2`. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    pub mod2_fw_rate: bool,
+    /// Opt-in: the Mod 2 variations that inherit words of their base type run the firmware's own:
+    /// type 7 (`VIBE`) silences the delayed copy and leaves the all-pass output flat, type 3
+    /// (`FLANG`) is mono (`docs/research/fx-mod2-variations.md`). Only read with `mod2`. Not in `FX_PORT_NAMES`, not
+    /// in `ALL`, off by default: no hardware recording yet.
+    pub mod2_variation_words: bool,
     /// Delay feedback effect `CHOR` as installed by the firmware: the Mod 2 chorus on the whole
     /// delay output (dry included) instead of the engine's effect on the repeats
     /// (`fx/fw_delay_chorus.rs`). Off by default and in `ALL`: no hardware recording yet.
@@ -328,6 +338,8 @@ impl FirmwareFx {
         mod1_rate_morph: false,
         mod1_clock: false,
         mod_call_rate: false,
+        mod2_fw_rate: false,
+        mod2_variation_words: false,
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,
         reverb_ring_words: false,
@@ -387,6 +399,8 @@ impl FirmwareFx {
         mod1_rate_morph: false,
         mod1_clock: false,
         mod_call_rate: false,
+        mod2_fw_rate: false,
+        mod2_variation_words: false,
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,
         reverb_ring_words: false,

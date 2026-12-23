@@ -15,7 +15,10 @@
 //!                    WAH / PUMP routines on 4 frames per call like the live pass), the families of `tools/fx_vs_oracle.py`
 //!                    mod1 / mod2 `--mod-call-rate` runs A-Pan, Tremolo and Mod 2 on 2 frames per call
 //!                    (`FirmwareFx::mod_call_rate`, `tools/fx_mod_call_rate.py`)
-//!          comp      firmware compressor (`kCmpAmt` `--amount` 0..127), `0x120630`; `--comp-row firmware`
+//!                    mod2 `--variation-words` gives `--ty 3` and `--ty 7` their own words
+//!                    (`FirmwareFx::mod2_variation_words`, `tools/fx_mod2_variation.py`)
+//!          comp      firmware compressor (`kCmpAmt` `--amount` 0..127), `0x120630`; `--comp-fast` the
+//!                    Fast words; `--comp-row firmware`
 //!                    uses the firmware's own gain-law words (D187) instead of the ASSUMED ones
 //!          rvbm      firmware multi-tap reverb (`kRvbType` `--ty` 2..11 = Booth, Room, Stage, Hall,
 //!                    Cathedral and their variations) at `--amount` 0..127 through `LayerFxChain`
@@ -152,6 +155,9 @@ fn render(
                     "assumed" => false,
                     other => return Err(format!("bad --comp-row {other:?} (assumed|firmware)")),
                 };
+            // `--comp-fast`: the program's Fast bit with `compressor_response` on (D362).
+            fx.comp_fast = args.iter().any(|a| a == "--comp-fast");
+            fx.firmware_fx.compressor_response = fx.comp_fast;
             fx.comp_enabled = true;
             fx.comp_amount = opt(args, "--amount", 64.0f32)? / 127.0;
             for k in 0..n {
@@ -187,6 +193,7 @@ fn render(
             let mut fx = LayerFxChain::new_native(FRAME_RATE);
             fx.firmware_fx = FirmwareFx::OFF;
             fx.firmware_fx.mod_call_rate = args.iter().any(|a| a == "--mod-call-rate");
+            fx.firmware_fx.mod2_variation_words = args.iter().any(|a| a == "--variation-words");
             fx.bypass_reverb = true;
             fx.firmware_fx.mod2 = true;
             fx.mod2_type = Mod2Type::Chorus;
@@ -293,6 +300,31 @@ mod tests {
     }
 
     #[test]
+    fn the_variation_words_switch_changes_types_3_and_7_only() {
+        let x = sine(12_000);
+        let out = |a: &[&str]| {
+            let a: Vec<String> = a.iter().map(|s| s.to_string()).collect();
+            // both channels: the Flanger variation changes only the right one
+            render("mod2", &x, &a).unwrap()
+        };
+        let base = out(&["--ty", "7"]);
+        assert_eq!(base, out(&["--ty", "6"]));
+        assert_ne!(base, out(&["--ty", "7", "--variation-words"]));
+        assert_eq!(base, out(&["--ty", "6", "--variation-words"]));
+        assert_ne!(
+            out(&["--ty", "3"]),
+            out(&["--ty", "3", "--variation-words"])
+        );
+        for ty in ["2", "9", "11"] {
+            assert_eq!(
+                out(&["--ty", ty]),
+                out(&["--ty", ty, "--variation-words"]),
+                "{ty}"
+            );
+        }
+    }
+
+    #[test]
     fn the_compressor_row_switch_changes_the_gain_law_and_rejects_garbage() {
         let loud: Vec<f32> = (0..12_000).map(|i| 0.6 * (i as f32 * 0.07).sin()).collect();
         let x = vec![loud.clone(), loud];
@@ -312,6 +344,18 @@ mod tests {
             "assumed {assumed} firmware {firmware}"
         );
         assert!(render("comp", &x, &args("nope")).is_err());
+        let mut fast = args("firmware");
+        fast.push("--comp-fast".to_string());
+        // the Fast words change attack and release, so a loud to quiet step separates the two
+        let step: Vec<f32> = (0..12_000)
+            .map(|i| if i < 6_000 { 0.6 } else { 0.02 } * (i as f32 * 0.07).sin())
+            .collect();
+        let y = vec![step.clone(), step];
+        let (l, _) = render("comp", &y, &fast).unwrap();
+        let (slow, _) = render("comp", &y, &args("firmware")).unwrap();
+        let tail = |v: &[f32]| v[7_000..].iter().fold(0f32, |m, x| m.max(x.abs()));
+        let (f, s) = (tail(&l), tail(&slow));
+        assert!(f > 1.2 * s, "Fast recovers sooner: {f} against {s}");
     }
 
     #[test]
