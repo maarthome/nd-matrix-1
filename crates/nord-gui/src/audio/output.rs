@@ -263,6 +263,8 @@ impl Output {
         match built {
             Ok(stream) => match stream.play() {
                 Ok(()) => {
+                    // A deferred change is applied by any stream opened since.
+                    self.buffer.note.clear();
                     self.active = Some(Active {
                         name: target.clone(),
                         stream,

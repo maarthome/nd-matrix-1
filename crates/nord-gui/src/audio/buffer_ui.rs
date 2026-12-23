@@ -53,7 +53,12 @@ pub fn offered_sizes(range: Option<(u32, u32)>, requested: Option<u32>) -> Vec<u
 pub fn describe(view: &BufferView, block: u32, sample_rate: u32) -> String {
     let mut text = match (view.in_use, view.requested) {
         (BufferInUse::Default, _) => "In use: driver default.".to_string(),
-        (BufferInUse::Fixed(n), Some(asked)) if asked != n => {
+        // A difference inside the range is a change not applied yet; `note` says why.
+        (BufferInUse::Fixed(n), Some(asked))
+            if view
+                .range
+                .is_some_and(|(min, max)| !(min..=max).contains(&asked)) =>
+        {
             format!("In use: {n} frames ({asked} is outside the device range).")
         }
         (BufferInUse::Fixed(n), _) => format!("In use: {n} frames."),
@@ -150,7 +155,13 @@ mod tests {
             describe(&view(Some(256), BufferInUse::Fixed(256)), 64, 48_000),
             "In use: 256 frames. Callback block: 64 frames (1.3 ms)."
         );
-        assert!(describe(&view(Some(64), BufferInUse::Fixed(128)), 0, 0).contains("64 is outside"));
+        let ranged = |asked, got| BufferView {
+            range: Some((128, 1024)),
+            ..view(Some(asked), BufferInUse::Fixed(got))
+        };
+        assert!(describe(&ranged(64, 128), 0, 0).contains("64 is outside"));
+        // A deferred change: 512 is supported, 256 is still running.
+        assert_eq!(describe(&ranged(512, 256), 0, 0), "In use: 256 frames.");
         assert!(describe(&view(Some(64), BufferInUse::Rejected(64)), 0, 0)
             .starts_with("The device rejected 64 frames"));
     }
