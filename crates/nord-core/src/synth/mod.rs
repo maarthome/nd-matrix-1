@@ -79,6 +79,7 @@ mod hw_saw;
 mod key_velocity;
 mod measured;
 mod p_block;
+mod p_lle;
 mod p_stage_words;
 mod p_start_phases;
 mod p_table;
@@ -97,6 +98,7 @@ mod sample_dyn;
 mod sample_follow;
 mod sample_osc;
 pub mod sample_preset;
+mod sample_unison;
 mod sound_init;
 mod strip_map;
 mod strip_path;
@@ -158,6 +160,7 @@ pub use measured::{
     SUPERSAW_VOICES, VIBRATO_DEPTH_SCALE_MEASURED,
 };
 pub use p_block::{PBlock, PSpec};
+pub use p_lle::lle_level;
 pub use p_stage_words::StageWords;
 pub(crate) use p_start_phases::{attach as attach_start_phases, load as load_start_phases};
 pub use p_table::{PTable, PTableSpec, PWave, PWAVE_COUNT};
@@ -269,6 +272,8 @@ mod tests_sample_follow;
 mod tests_sample_pitch;
 #[cfg(test)]
 mod tests_sample_unison;
+#[cfg(test)]
+mod tests_sample_unison_fw;
 #[cfg(test)]
 mod tests_sample_velocity;
 #[cfg(test)]
@@ -391,6 +396,9 @@ pub struct SynthLayer {
     pub p_table: Option<PTable>,
     /// Row of the table the decoded oscillator plays through (set from `(category, wave)`).
     pub p_wave: PWave,
+    /// Row gain of the decoded ANALOG wave under `--synth-p lle` ([`lle_level`]); `None` keeps the
+    /// gain of the table row.
+    pub lle_level: Option<f32>,
     /// P words of the unison stage of the oscillator (MULTI, SUPER), used when the table is the
     /// verified-words one (`PTable::words`, `--synth-p verified`).
     pub stage_words: Option<StageWords>,
@@ -489,8 +497,8 @@ pub struct SynthLayer {
     pub fw_osc_pre_filter: bool,
     /// Opt-in (default off, `--synth-fw-adr-law`, D210): the oracle envelope law of `fw_adr_law.rs`:
     /// the amp attack index of a negative word is scaled by `g / 127` (key byte `g`) per voice and
-    /// the filter decay record stops at the sustain level 0.5. The amp decay falls as without the
-    /// switch (D1153). Strip chain only.
+    /// both decay records are those of the settled tables, with no 0.5 floor (D1153, D1380).
+    /// Strip chain only.
     pub fw_adr_law: bool,
     /// Opt-in (default off, `--synth-settled-rates`, D237): the strip chain reads the settled rate
     /// tables (`fw_env_settled.rs`) without the rest of `fw_adr_law`.
@@ -793,6 +801,7 @@ impl SynthLayer {
             p_block: None,
             p_table: Some(PTable::FITTED),
             p_wave: PWave::Other,
+            lle_level: None,
             stage_words: None,
             stage_unison_words: None,
             stage_unison: false,
