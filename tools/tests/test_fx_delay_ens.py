@@ -39,3 +39,11 @@ def test_the_code_is_compared_parcel_by_parcel():
         fe.TABLE_PARCEL,
         fe.ROUTINE + fe.LENGTH - 1,
     ]
+
+
+def test_wiring_needs_an_audible_stage_behind_the_delay() -> None:
+    assert fe.wiring_ok(peak=0.09, muted=0.0, changed=0.05)
+    # A bypassed ensemble record still passes the dry note and still mutes with it.
+    assert not fe.wiring_ok(peak=0.09, muted=0.0, changed=0.0)
+    assert not fe.wiring_ok(peak=0.0, muted=0.0, changed=0.0)
+    assert not fe.wiring_ok(peak=0.09, muted=0.09, changed=0.05)

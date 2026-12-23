@@ -23,7 +23,7 @@ On a piano unit every word is the amount law at that amount `A`. On a synth unit
 
 ## 3. The signal it processes
 
-Both records name the delay's buffer, so the stage takes dry plus repeats and writes the ensemble over them: the **dry note** goes through it too, once, outside the feedback loop. With the two records chained, a delay dry gain of 0 silences the output (`tools/fx_delay_ens.py wiring`, both types, live oracle). VERIFIED (run). **ASSUMED** on hardware: no recording confirms it.
+Both records name the delay's buffer, so the stage takes dry plus repeats and writes the ensemble over them: the **dry note** goes through it too, once, outside the feedback loop. With the two records chained, the output differs from the delay without a feedback effect (0.16 on a note of peak 0.09 to 0.12, so the stage runs) and a delay dry gain of 0 silences it (`tools/fx_delay_ens.py wiring`, both types, live oracle). VERIFIED (run). **ASSUMED** on hardware: no recording confirms it.
 
 ## 4. Port
 

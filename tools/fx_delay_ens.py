@@ -107,8 +107,15 @@ def code_report(ns) -> int:  # pragma: no cover - needs both images
     return 0 if differ == [TABLE_PARCEL] and table else 1
 
 
+def wiring_ok(peak: float, muted: float, changed: float) -> bool:
+    """A dry note behind the delay record: heard (`peak`), silenced by the delay's dry gain 0
+    (`muted`), and `changed` from the delay without a feedback effect, so the stage ran."""
+    return peak > 0.0 and muted <= 1e-6 * peak and changed > 1e-3 * peak
+
+
 def wiring_report(rig, ns) -> int:  # pragma: no cover - needs the booted firmware and the oracle
-    """Behind the delay record, the delay's dry gain 0 must silence the output of the stage."""
+    """The stage processes the delay output: it changes the dry note, and the delay's dry gain 0
+    silences it."""
     import fx_oracle_live as live
     import numpy as np
 
@@ -117,15 +124,22 @@ def wiring_report(rig, ns) -> int:  # pragma: no cover - needs the booted firmwa
     sig[12_000:12_200] = tone[:, None]
     failed = 0
     for delay_type in VARIANTS:
-        peaks = []
-        for extra in ([], [(DLY_DRY, live.f32(0.0))]):
-            e = delay_edits(rig, 0, delay_type)
+        outputs = []
+        muted_gain = [(DLY_DRY, live.f32(0.0))]
+        for effect, extra in ((delay_type, []), (0, []), (delay_type, muted_gain)):
+            e = delay_edits(rig, 0, effect)
             e.set("kDlyMix", 64)
             words = live.null_chain() + [(live.MASTER, live.F_ONE)]
             words += sorted(e.words.items()) + extra
-            peaks.append(float(np.abs(run_oracle(ns, words, sig)[12_000:12_300]).max()))
-        print(f"type {delay_type}: peak {peaks[0]:.5f}, with the delay's dry gain 0 {peaks[1]:.5f}")
-        failed += peaks[0] == 0.0 or peaks[1] > 1e-6 * peaks[0]
+            outputs.append(run_oracle(ns, words, sig)[12_000:12_300])
+        full, delay_only, muted = outputs
+        peak, quiet = float(np.abs(full).max()), float(np.abs(muted).max())
+        changed = float(np.abs(full - delay_only).max())
+        print(
+            f"type {delay_type}: peak {peak:.5f}, {changed:.5f} from the delay alone, "
+            f"with the delay's dry gain 0 {quiet:.5f}"
+        )
+        failed += not wiring_ok(peak, quiet, changed)
     return failed
 
 
