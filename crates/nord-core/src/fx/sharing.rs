@@ -42,6 +42,8 @@ impl LayerFxChain {
         self.reverb_mix = src.reverb_mix;
         self.firmware_fx.reverb_mix = src.firmware_fx.reverb_mix;
         self.firmware_fx.reverb = src.firmware_fx.reverb;
+        self.firmware_fx.reverb_sharc_bounds = src.firmware_fx.reverb_sharc_bounds;
+        self.firmware_fx.reverb_ring_words = src.firmware_fx.reverb_ring_words;
         self.morph.reverb_amount = src.morph.reverb_amount;
     }
 
@@ -174,6 +176,45 @@ mod tests {
         let mut dst = LayerFxChain::new(48_000.0);
         dst.copy_delay_settings_from(&src);
         assert_eq!((dst.delay_feedback, dst.delay_feedback_knob), (0.95, 1.0));
+    }
+
+    #[test]
+    fn the_shared_reverb_runs_the_signed_bounds_only_with_the_flag() {
+        // GLOBAL Reverb: the shared chain takes its settings from `copy_reverb_settings_from`.
+        let run = |signed| {
+            let mut src = LayerFxChain::new(48_000.0);
+            src.reverb_model = ReverbModel::Hall;
+            src.reverb_mix = 1.0;
+            src.firmware_fx.reverb_sharc_bounds = signed;
+            let mut shared = LayerFxChain::new(48_000.0);
+            shared.copy_reverb_settings_from(&src);
+            (0..24_000)
+                .map(|n| {
+                    let x = if n == 0 { 1.0 } else { 0.0 };
+                    shared.process_reverb_frame([x, x]).map(f32::to_bits)
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_ne!(run(true), run(false));
+    }
+
+    #[test]
+    fn the_shared_reverb_runs_the_firmware_pointer_words_only_with_the_flag() {
+        let run = |ring| {
+            let mut src = LayerFxChain::new(48_000.0);
+            src.reverb_model = ReverbModel::Hall;
+            src.reverb_mix = 1.0;
+            src.firmware_fx.reverb_ring_words = ring;
+            let mut shared = LayerFxChain::new(48_000.0);
+            shared.copy_reverb_settings_from(&src);
+            (0..24_000)
+                .map(|n| {
+                    let x = if n == 0 { 1.0 } else { 0.0 };
+                    shared.process_reverb_frame([x, x]).map(f32::to_bits)
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_ne!(run(true), run(false));
     }
 
     #[test]

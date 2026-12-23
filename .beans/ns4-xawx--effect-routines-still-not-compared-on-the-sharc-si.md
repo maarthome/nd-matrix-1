@@ -3,10 +3,12 @@
 title: Effect routines still not compared on the SHARC+ simulator
 status: todo
 type: task
+priority: normal
 created_at: 2026-12-22T04:07:55Z
-updated_at: 2026-12-22T04:07:55Z
+updated_at: 2026-12-23T04:32:52Z
 parent: ns4-trkb
 ---
+
 
 ## Context
 docs/research/sharc-fx-sim-diff.md compared the effect routines; four items are left.
@@ -31,3 +33,7 @@ Peripheral timing.
 Every effect routine compared. SHARC+ circular-buffer bounds (D1110) and SIMD system-register pairs (D1138) fixed. The 21489 circular-buffer rule is found. Left: the flagged tap words (needs silicon).
 
 2026-12-22: the multi-tap reverb port follows the unsigned bounds, not D1110; the difference is audible (`docs/research/fx-rvbmulti-bounds.md`). Owner decision pending.
+
+2026-12-23: the signed bounds are now in the port as an opt-in, `--fx-reverb-sharc-bounds`, off by default (D1243, PR 1243). The default still follows the unsigned bounds. The flagged tap words still need silicon.
+
+2026-12-23: the flagged tap words of the multi-tap rows were a capture artefact (reverb line length 0). With the installed length no access leaves the line, so the silicon question no longer blocks anything (docs/research/fx-rvbmulti-bounds.md).

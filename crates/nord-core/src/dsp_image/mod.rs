@@ -11,6 +11,10 @@
 
 pub mod cache;
 mod dm_hash;
+pub use dm_hash::locate_tables;
+pub(crate) use dm_hash::resolve_hashed;
+#[cfg(test)]
+pub(crate) use dm_hash::rolling_hash;
 pub mod dm_text;
 pub mod ldr;
 pub mod shared;

@@ -11,8 +11,9 @@
 //! (`c[42]`, `c[43]`), so the stage has a **latency of 4 frames** and replaces the engine's reverb
 //! send / dry. VERIFIED word for word against the `sharc-fx` oracle by `tests_fw_rvbm_golden.rs`
 //! with the [`E40`] arithmetic; `f32` is the fast path. All memory is allocated in
-//! [`ReverbMulti::new`]; none while processing. Organ unit rows (zero in the image) and type 6
-//! (no captured block) are not covered: [`ReverbMulti::new`] returns `None` for them.
+//! [`ReverbMulti::new`]; none while processing. Organ unit rows (zero in the image) are not
+//! covered. Type 6 (Stage without the variation) has no captured block: it runs on type 7's words
+//! with the instance words the tap probe shows differing (D297, `tools/fx_rvb_type6_words.py`).
 
 use super::biquad::FW_BUTTERWORTH_FS4_WORDS;
 use super::fw_ext40::{Fp, E40};
@@ -34,6 +35,14 @@ const PM: (u32, u32) = (0x94370, 0x90);
 const RING: (u32, u32) = (0xE0000, 0xC60);
 /// VERIFIED (instance row `c[-15 .. -13]` = `0x08020000`, `0x5000`): the SDRAM line, 20,480 words.
 const LINE: (u32, u32) = (0x0802_0000, 0x5000);
+/// Words mapped past the end of the line. Under `set_signed_bounds` the routine reads and writes
+/// there; the default rule never does.
+///
+/// VERIFIED: with them the port equals `sharc-fx --sharc-plus` word for word
+/// (`tests_fw_rvbm_signed.rs`; 4 words are enough, without any it differs from call 11,312 of
+/// type 2 noise). ASSUMED: they are private to this reverb, as in the oracle, which runs one
+/// unit; on the chip `0x0802_5000` is where the next unit's line starts.
+const LINE_SPILL: u32 = 0x40;
 /// Stage coefficient addresses of the first and the second bank (the same Butterworth words).
 const BANKS: [u32; 2] = [0x9437A, 0x9437F];
 
@@ -41,9 +50,11 @@ const BANKS: [u32; 2] = [0x9437A, 0x9437F];
 #[derive(Clone, Debug)]
 pub struct ReverbMulti<F: Fp> {
     pub(super) core: Core<F>,
-    rvb_type: usize,
+    pub(super) rvb_type: usize,
     /// `kRvbColor`: 0 Normal, 1 Dark, 2 Bright (0 is the type's own block).
-    color: usize,
+    pub(super) color: usize,
+    /// `set_ring_words`.
+    pub(super) ring_words: bool,
     last_ui: f32,
     inp: [Frame; 4],
     out: [Frame; 4],
@@ -60,23 +71,30 @@ pub type FwReverbMulti = ReverbMulti<E40>;
 pub type FwReverbMultiF32 = ReverbMulti<f32>;
 
 impl<F: Fp> ReverbMulti<F> {
-    /// The `kRvbType` values this port covers (2..=5 and 7..=11).
+    /// The `kRvbType` values this port covers (2..=11).
     pub const TYPES: [usize; 10] = words::TYPES;
 
     /// The reverb of `kRvbType` `rvb_type` at amount 127 (wet only), cleared buffers; `None` for
-    /// a type without captured words (0 and 1 are `FwReverb`, 6 has no block).
+    /// a type without captured words (0 and 1 are `FwReverb`).
     pub fn new(rvb_type: usize) -> Option<Self> {
         let k = words::TYPES.iter().position(|&t| t == rvb_type)?;
         // The windows are fixed, so the table is built once per process and shared (D480).
         static PAGES: OnceLock<PageMap> = OnceLock::new();
         let core = Core::<F>::blank_with(
-            &[(words::ROW, words::ROW_WORDS), (IN, 8), PM, RING, LINE],
+            &[
+                (words::ROW, words::ROW_WORDS),
+                (IN, 8),
+                PM,
+                RING,
+                (LINE.0, LINE.1 + LINE_SPILL),
+            ],
             |w| PAGES.get_or_init(|| PageMap::new(w)).clone(),
         );
         let mut r = Self {
             core,
             rvb_type,
             color: 0,
+            ring_words: false,
             last_ui: f32::NAN,
             inp: [[0.0; 2]; 4],
             out: [[0.0; 2]; 4],
@@ -130,6 +148,28 @@ impl<F: Fp> ReverbMulti<F> {
         self.set_amount_words(1.0, 0.0, true);
     }
 
+    /// Compares the circular-buffer bounds as signed words, as a SHARC+ does, in place of the
+    /// unsigned compare the port was made with. It moves the taps reached through the flagged
+    /// words (`0xC000_xxxx`); the delay line and the filter state are kept.
+    ///
+    /// VERIFIED for the index arithmetic (ADSP-21571 simulator, D1110) and word for word against
+    /// `sharc-fx --sharc-plus` (`tests_fw_rvbm_signed.rs`). ASSUMED for the sound of the
+    /// hardware: what the chip reads through a flagged address is not decidable on the simulator
+    /// (the load stalls it) and the port reads zero there, as the model does.
+    pub fn set_signed_bounds(&mut self, on: bool) {
+        if self.core.signed_bounds != on {
+            self.catch_up();
+            self.idle.unsettle();
+            self.core.signed_bounds = on;
+        }
+    }
+
+    /// Runs the calls the idle skip only counted, before the memory or a rule changes under them.
+    pub(super) fn before_change(&mut self) {
+        self.catch_up();
+        self.idle.unsettle();
+    }
+
     /// Switches `kRvbColor` (0 Normal, 1 Dark, 2 Bright) in place, as the ARM handler does: it
     /// rewrites the colour words and keeps the delay line and the filter state. Returns `false`
     /// (and keeps the state) for a value above 2.
@@ -150,7 +190,7 @@ impl<F: Fp> ReverbMulti<F> {
 
     /// Restores the type's own words at every address any colour touches, then writes the delta
     /// of `color` (none for 0).
-    fn write_color(&mut self, k: usize, color: usize) {
+    pub(super) fn write_color(&mut self, k: usize, color: usize) {
         for delta in COLOR_WORDS[k] {
             for &(a, _) in delta {
                 if let Some(&(_, w)) = words::TYPE_WORDS[k].iter().find(|(b, _)| *b == a) {
@@ -164,6 +204,7 @@ impl<F: Fp> ReverbMulti<F> {
             }
         }
         self.color = color;
+        self.apply_ring_words(k);
     }
 
     /// The `kRvbColor` this instance runs.

@@ -82,6 +82,8 @@ Each Piano layer offers selectable spectral contours modeled via 2nd-order biqua
 
 ## 4. Advanced String Resonance (Modal Sympathetic DSP)
 
+**Firmware String Res (opt-in `--firmware-piano-string-res`, `PianoLayer::firmware_string_res`, [piano-string-res](../research/piano-string-res.md)).** The firmware's String Res picks the stroke of the extra voice on grands and uprights: on, the damper-down stroke; off, a second normal stroke (VERIFIED, ARM run). With the flag, String Res does that and the 12 resonators below are silent; `String Res Level` has no effect (its firmware routine is not reached yet). Default off: the extra voice always takes the damper-down stroke and String Res runs the invented resonators described below (ASSUMED).
+
 When `String Resonance` is active on an Acoustic `Grand` or `Upright` model:
 1. **Damper Pedal Down (`CC64 >= 64`):** A bank of 12 tuned modal harmonic resonators (covering the fundamental and low overtones of the soundboard harp) is excited by the audio output of struck notes ($g_{\text{res}} \approx -21\text{ dB}$, decay $T_{60} \approx 4.5\text{ s}$) and summed with balanced alternating stereo panning (`0.72 / 0.28`, avoiding anti-phase cancellation).
 2. **Undamped Held Notes (Pedal Up):** Any key held silently (or after note decay) keeps its pitch-class (`midi_note % 12`) resonator undamped across octaves; striking a note excites sympathetic ringing in held strings without artificial high-frequency ringing.
@@ -159,7 +161,7 @@ Source: [smp-kernel-fit](../research/smp-kernel-fit.md) (VERIFIED, `tools/ns4_sm
 | Item | Definition |
 |---|---|
 | Position | `pos = n + frac`; `phase p = floor(frac * 256)` (hardware: `frac >> 24`, truncation) |
-| Taps | tap `t = 0..5` weighs sample `n - 2 + t`; samples past either end repeat the edge sample (ASSUMED) |
+| Taps | tap `t = 0..5` weighs sample `n - 2 + t`; samples past either end repeat the edge sample (ASSUMED; `--piano-stream-edges` reads the hardware's samples at a `.npno` start and loop seam, below) |
 | Offset | `d = (2 - t) + p / 256` |
 | Kernel | `u(d) = sinc(d) * (0.54 + 0.46 cos(pi d / 3))`; `h[t][p] = u + (1 - sum_t u) / 6` |
 | Word | `min(round(h * 2^23), 2^23 - 1) << 8` (Q31, low byte zero; the peak saturates to `0x7FFFFF00`) |
@@ -172,7 +174,7 @@ The table is built once (`SmpKernel::shared()`, called in `PianoLayer::new`); `r
 
 `piano/smp_unpack.rs` models the voice-loop residual unpacker (LSB-first, 16 payload bits per 32-bit word, `FEXT`/`FDEP (SE)`, widths 1..16) and the 4-tap integer predictor; tests prove it equals `cbin::sample` decoding of the same synthetic residuals for widths 1..16 and orders 0..4.
 
-`piano/smp_voice.rs` and `piano/smp_page.rs` model the whole voice call (stream fetch, predictor, history ring, kernel, shift by 17, gain, bus add, position update) and play a `.npno` page; they equal the SMP image on the oracle bit for bit ([smp-voice](../research/smp-voice.md): counter, phase, history, interpolated value and bus, 17 runs on real piano strokes and two committed synthetic goldens). Two differences to the f32 engine path are VERIFIED there: the DSP rounds the six-tap sum to a whole decoded sample (`R2 = MRF (SSFR)`) before scaling, so its output is a multiple of 1/8192 (`SmpKernel::interpolate_hw` reproduces it; the f32 path differs by at most 0.5/8192, 76 dB SNR typical); and the DSP starts from a zero history while the engine repeats the first sample (ASSUMED rule, the ARM preload is unknown). The voice decodes one sample per call, so the per-voice step must stay at or below 1 (ASSUMED consequence for the ARM's multisample choice).
+`piano/smp_voice.rs` and `piano/smp_page.rs` model the whole voice call (stream fetch, predictor, history ring, kernel, shift by 17, gain, bus add, position update) and play a `.npno` page; they equal the SMP image on the oracle bit for bit ([smp-voice](../research/smp-voice.md): counter, phase, history, interpolated value and bus, 17 runs on real piano strokes and two committed synthetic goldens). Two differences to the f32 engine path are VERIFIED there: the DSP rounds the six-tap sum to a whole decoded sample (`R2 = MRF (SSFR)`) before scaling, so its output is a multiple of 1/8192 (`SmpKernel::interpolate_hw` reproduces it; the f32 path differs by at most 0.5/8192, 76 dB SNR typical); and the DSP reads the stroke record's history in front of the stroke while the engine repeats the first sample by default. The voice decodes one sample per call, so the per-voice step must stay at or below 1. Factory key maps keep it there: no mapped key is more than 1.43 semitones above its root against a limit of 3.73 (VERIFIED, `piano_stream_census`), so the engine has no step limit.
 
 ### SMP gain slew and stream edges (`piano/smp_slew.rs`, `piano/ext40.rs`)
 
@@ -185,6 +187,17 @@ Key-up sample of a slewed voice (D103, [piano-attack-fw](../research/piano-attac
 Slew rate word (D110, [piano-attack-oracle](../research/piano-attack-oracle.md)): `F17 = 1 - d / 2^24`, `d = 2 * round(-s * 2^(semitones / 12))`, `s` the `i16` at stroke record byte `0x3C` (VERIFIED 48/48 Felt Upright, 7/7 Velvet Grand; rounding and cents ASSUMED); used by `--piano-slew-fw`.
 
 Stream edges (VERIFIED runs): a counter at or above `F-8` wraps by `F-7` and rotates the history offset `F-24` by the same amount; the slew rate `F17` is `F+6` above `F-8 - F-7` and `F+7` below; a counter at or above `F-9` frees the voice; there is no step clamp (step above 1 skips residuals) and no end test on the 256-word ring. The engine's edge-sample repeat (section 9) is an approximation of loop and stop by position.
+
+**Stream edge switch (`PianoLayer::firmware_stream_edges`, `--piano-stream-edges`, `piano/stream_edge.rs`, opt-in, D22).** Sample `i` of a `.npno` stroke as the kernel sees it:
+
+| `i` | Sample | Tag |
+|---|---|---|
+| `-4..-1` | stroke record history (`+0x14` left, `+0x1C` right) | VERIFIED against the voice model; ARM preload EMPIRICAL (D205) |
+| `0..loop_end` (or the whole stroke) | decoded PCM | VERIFIED |
+| `>= loop_end`, looped stroke | `pcm[loop_start + (i - loop_end) mod (loop_end - loop_start)]` | VERIFIED against the voice model with the wrap |
+| `>= frames`, no loop | last sample (engine rule, under the D243 fade) | ASSUMED |
+
+The older taps after a wrap need no rule: the four samples before the loop end equal those before the loop start in all 23,675 looped factory channels. Cubic, SFZ, WAV and synthetic strokes ignore the switch; away from the edges the output is bit-identical to the switch off. Measurements: [piano-stream-edges](../research/piano-stream-edges.md). Tests: `piano::stream_edge`, `piano::stream_edge_tests`, `render_opts_piano_edges`.
 
 ### Extra voice and the damper-down voice list (`piano/extra_voice.rs`, `piano/pedal_voices.rs`, D123)
 

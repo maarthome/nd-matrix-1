@@ -13,9 +13,13 @@
 //!   `F = G / 128` (`DM(0xC2723)`), off it is 1.0.
 //!
 //! VERIFIED: every `V` and `F` word equals the oracle series of 768 rows within 1 float ulp (test
-//! `law_matches_the_oracle_series`, `python tools/synth_velocity_law.py --check`). ASSUMED: that `V`
-//! multiplies the voice amplitude and `F` the filter envelope depth the way the engine applies them
-//! (the slot words are read by the envelope loop; the final multiply is not isolated).
+//! `law_matches_the_oracle_series`, `python tools/synth_velocity_law.py --check`).
+//!
+//! VERIFIED (real program recall, `tools/synth_velocity_apply.py`, synth-velocity section 8): `V`
+//! is a linear gain on the voice after the filter (core 2 output words equal `V` times the output
+//! with setting 0: every sample from key-on within 2.4e-7 of the peak, relative error within 1e-4
+//! once the onset has passed), and `F` multiplies the filter envelope depth (cutoff coefficient
+//! within 2e-4 of the run with `amount * F`).
 
 /// VERIFIED: `kAmpEnvVel` strip 0 word 53 (`a`) for the settings `0..=3` (float32 bits).
 const AMP_A: [u32; 4] = [0x3F80_0000, 0x3F00_4DCE, 0x3E80_9BCC, 0x3E00_E9F9];

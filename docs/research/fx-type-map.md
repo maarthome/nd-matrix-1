@@ -219,6 +219,8 @@ cargo test -p nord-core --lib fx::fw_
 
 **Routine B is the Leslie cabinet (VERIFIED, 2026-12-22).** `0x122B1D` (FX core 2), `0x123491` (FX core 1) and `0x1237F8` (PNO core 1) are the same 284 short words. The PNO copy is the organ unit's Leslie row, ported word for word as `fx/fw_leslie_callee.rs` ([fx-leslie](fx-leslie.md) s7), so there is nothing left to model. Routine A is also identical in its three copies (256 words compared).
 
+**Update 2026-12-23:** the synth units install the same code as their cabinet, with their own words. The "second buffer" is the same channel's input delayed ([fx-synth-cabinet](fx-synth-cabinet.md)).
+
 ```bash
 python -I tools/fx_cabinet_copies.py FX/core2_sram.bin FX/core1_sram.bin PNO/core1_sram.bin
 ```
@@ -235,6 +237,13 @@ python -I tools/fx_cabinet_copies.py FX/core2_sram.bin FX/core1_sram.bin PNO/cor
 
 **Oracle chain check (VERIFIED).** `tests_cabinet_golden.rs` is the output of drive stage `0x1228CF` then cabinet `0x122A1D` in the oracle (Twin, `kAmpDrive 14`) on a seeded 768 frame broadband signal; `FwAmpDrive` + `FwCabinet` differ by at most 9.0e-4 of the output peak (-61 dB, the 400 sample truncation and f32), asserted below 2e-3 in `fw_amp_stage.rs`. The tone stack `0x1243F4 / 0x124497` belongs to the piano and synth units only (s2: module `0xC04438D8#2`), so the organ chain is drive, cabinet and then the organ unit's own EQ routines (not modelled; the engine EQ follows).
 
+**Piano units (VERIFIED, checked 2026-12-23, OS v1.66).** An amp type switch writes the organ unit's cabinet words into the piano unit as well. For all six types, every word of the context block (`0xE3700` organ, `0xB0E2A` piano) and of the FIR block (`0x96980` organ, `0x94206` piano) is equal at the same offset, and neither unit gets a word the other does not (193 words, 183 for JC). Piano units install routine `0x122A1D` ([fx-amp-pno-lane](fx-amp-pno-lane.md)) and run at `F` like the organ unit ([fx-unit-rates](fx-unit-rates.md)), so the organ response stands for piano layers. Scope: organ unit 3 and piano unit 4, the words a type switch sends; the other units of each kind were not captured. Run the capture once for `N` = 3 and once for `N` = 4:
+
+```sh
+uv run --with unicorn --with capstone python tools/fx_clients.py target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --cache target/settled.snap --slots target/amp_uN.csv --slot Amp --units N --types-only
+python tools/fx_amp_cabinet.py units target/amp_u3.csv target/amp_u4.csv
+```
+
 ## 11. Amp level staging, Vox against the hardware, default and rotary drive
 
 **Where the 11 dB came from.** The missing cabinet. The Twin drive sections have about +12 dB of gain at 1 kHz and the cabinet response has an energy of 0.074 (white noise -11.3 dB; for the Vox spectrum the net chain is close to unity). No other gain stage between the organ output and the amp was needed: with the cabinet the RMS of `vox_fwamp` is +0.5 dB against the hardware (+11.6 dB without it).
@@ -249,7 +258,7 @@ python -I tools/fx_cabinet_copies.py FX/core2_sram.bin FX/core1_sram.bin PNO/cor
 
 Every band is within 3.6 dB (mid, the bank's own excess, s8 of [b3-vox-video-gap](b3-vox-video-gap.md)), presence and brilliance within 1.3 dB, RMS +0.5 dB.
 
-**Default switched (D22).** Criteria of the task: oracle chain match (9e-4 of peak, far inside 1 dB), score 1.30 < 3.0, RMS within 3 dB. `FirmwareFx::amp` is therefore **on by default** for Twin, Twin II, JC, JC II, Small and Small II (`FirmwareFx::DEFAULT`; `FirmwareFx::OFF` and `render-patch --amp-path engine` restore the engine amp; `--firmware-fx` still turns every switch on). Consequences: the layer gains 4 frames (83 us) of latency while such an amp is selected; the `render_hash` of the golden dump changes from `25baa387b0219c0835094150106a35ce751b9c16b68109d2a030596e78e7b59a` to `c7f06ca7ff6f8663be3bf2af772c6d6854f23593808ff3382d1895cf5f5ddbd5` (only the FX sweep section with amp modes). Not verified end to end: JC and Small against a recording (the video has only the Twin on the Vox program), the cabinet in the piano and synth units (ASSUMED equal to the organ unit's), the organ unit's own EQ routines.
+**Default switched (D22).** Criteria of the task: oracle chain match (9e-4 of peak, far inside 1 dB), score 1.30 < 3.0, RMS within 3 dB. `FirmwareFx::amp` is therefore **on by default** for Twin, Twin II, JC, JC II, Small and Small II (`FirmwareFx::DEFAULT`; `FirmwareFx::OFF` and `render-patch --amp-path engine` restore the engine amp; `--firmware-fx` still turns every switch on). Consequences: the layer gains 4 frames (83 us) of latency while such an amp is selected; the `render_hash` of the golden dump changes from `25baa387b0219c0835094150106a35ce751b9c16b68109d2a030596e78e7b59a` to `c7f06ca7ff6f8663be3bf2af772c6d6854f23593808ff3382d1895cf5f5ddbd5` (only the FX sweep section with amp modes). Not verified end to end: JC and Small against a recording (the video has only the Twin on the Vox program), the organ unit's own EQ routines. The cabinet of the piano units was verified later (above); the synth units run another routine ([fx-synth-cabinet](fx-synth-cabinet.md)).
 
 **Rotary drive switch (opt-in, default unchanged).** `render-patch --rotary-drive unity` / `OrganLayer::rotary_drive_unity`: `tanh(g x) / g`, `g = 1 + 3 drive` (`organ/rotary.rs`). Measured on the B3 segment (`docs/research/data/emu_vs_hw_rotary_b3.json`, 25 s, hardware peak -2.9 dBFS, RMS about -20.6 dBFS, crest 17.7 dB):
 

@@ -48,6 +48,8 @@ The GUI shows it in the bottom bar (`late n/blocks  worst x/deadline ms  load  p
 
 ## Findings (bench `ns4 bench --gui`, GUI default options, 128 frames, 48 kHz, one noisy Windows host)
 
+The figures in this section are from the earlier frame by frame path on one core; `--gui` now renders in blocks with the app's workers (see Callback path bench below), so they do not compare with new runs.
+
 | Workload | mean | p99 | max | late of 4000 |
 |---|---|---|---|---|
 | 7 layers, 88 keys | 1.2 to 1.4 ms | 2.0 to 2.5 | 3 to 5 | 7 to 21 |
@@ -75,6 +77,17 @@ Code: `audio/{priority,garbage,probe}.rs`, `audio/callback.rs`, `fx/master.rs`, 
 ### Real callback probe
 
 `nd-matrix-1 --audio-probe <secs> [--backup <.ns4b> --program "Program/Bank A/Horizon Whl.ns4p"] [--arp up] [--keys 6] [--layers 3|7] [--audio-buffer N] [--no-thread-boost] [firmware flags]` opens the default output device like the GUI (same `AudioCallback`, buffer and boost flags), plays the bench engine for `<secs>` after 2 s of warm-up and prints the meter. It makes sound and needs a device. `ns4 bench --gui` times the render alone; the probe adds the driver, the thread class and the scheduler.
+
+### Callback path bench
+
+`ns4 bench --gui [--layers 3|7] [--keys N] [--frames N] [--churn N] [--fx-workers N|auto] [--paced]` times one engine callback per block without a device (`bench_gui::callback_block`): `apply_fx_sharing`, `render_frames` with the standalone master volume, `publish_telemetry`, `forward_host_requests`, with flush-to-zero on.
+
+| Item | Value |
+|---|---|
+| Workers | what the app starts (`NS4_FX_WORKERS`, [fx-worker-pool](fx-worker-pool.md)); `--fx-workers` overrides, `0` is one core |
+| `--paced` | one block per block period, sleeping in between, so waking a parked worker is timed |
+| Late blocks | block time over `frames / sample_rate`, as in the meter |
+| Not covered | command drain, meter, device, thread boost of the callback and of the Windows workers (use `--audio-probe`) |
 
 ### Program reload bench
 

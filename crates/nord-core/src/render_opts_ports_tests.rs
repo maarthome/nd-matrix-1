@@ -519,6 +519,39 @@ fn delay_fb_space_is_off_by_default_and_reaches_every_fx_chain() {
 }
 
 #[test]
+fn delay_fb_vibe_is_off_by_default_and_reaches_every_fx_chain() {
+    assert!(!FirmwareOptions::default().fx.delay_fb_vibe);
+    assert!(!FirmwareOptions::firmware_all().fx.delay_fb_vibe);
+    let o = FirmwareOptions::from_args(&args(&["--fx-delay-fb-vibe"])).unwrap();
+    assert!(o.fx.delay_fb_vibe && o.summary().contains("fx-delay-fb-vibe"));
+    let mut e = crate::engine::Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_fb_vibe));
+}
+
+#[test]
+fn delay_fb_flam_is_off_by_default_and_reaches_every_fx_chain() {
+    assert!(!FirmwareOptions::default().fx.delay_fb_flam);
+    assert!(!FirmwareOptions::firmware_all().fx.delay_fb_flam);
+    let o = FirmwareOptions::from_args(&args(&["--fx-delay-fb-flam"])).unwrap();
+    assert!(o.fx.delay_fb_flam && o.summary().contains("fx-delay-fb-flam"));
+    let mut e = crate::engine::Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_fb_flam));
+}
+
+#[test]
+fn delay_fb_ens_is_off_by_default_and_reaches_every_fx_chain() {
+    assert!(!FirmwareOptions::default().fx.delay_fb_ens);
+    assert!(!FirmwareOptions::firmware_all().fx.delay_fb_ens);
+    let o = FirmwareOptions::from_args(&args(&["--fx-delay-fb-ens"])).unwrap();
+    assert!(o.fx.delay_fb_ens && o.summary().contains("fx-delay-fb-ens"));
+    let mut e = crate::engine::Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_fb_ens));
+}
+
+#[test]
 fn spring_color_is_off_by_default_and_reaches_every_fx_chain() {
     assert!(!FirmwareOptions::default().fx.spring_color);
     let o = FirmwareOptions::from_args(&args(&["--fx-spring-color"])).unwrap();
@@ -588,4 +621,60 @@ fn mod_call_rate_is_off_by_default_and_reaches_every_fx_chain() {
     assert!(e.fx_chains.iter().all(|c| c.firmware_fx.mod_call_rate));
     FirmwareOptions::default().apply_exact(&mut e);
     assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.mod_call_rate));
+}
+
+#[test]
+fn reverb_sharc_bounds_is_opt_in_and_reaches_the_layer_chains() {
+    let mut e = Stage4Engine::new(48_000.0);
+    let off = from_args_no_env(&args(&["--firmware-fx"])).unwrap();
+    assert!(!off.fx.reverb_sharc_bounds, "not in ALL");
+    let on = from_args_no_env(&args(&["--fx-reverb-sharc-bounds"])).unwrap();
+    on.apply_exact(&mut e);
+    assert!(e
+        .fx_chains
+        .iter()
+        .all(|c| c.firmware_fx.reverb_sharc_bounds));
+    off.apply_exact(&mut e);
+    assert!(e
+        .fx_chains
+        .iter()
+        .all(|c| !c.firmware_fx.reverb_sharc_bounds));
+}
+
+#[test]
+fn mod2_variation_words_is_off_by_default_and_reaches_every_fx_chain() {
+    assert!(!FirmwareOptions::default().fx.mod2_variation_words);
+    assert!(!FirmwareOptions::firmware_all().fx.mod2_variation_words);
+    let o = FirmwareOptions::from_args(&args(&["--fx-mod2-variation-words"])).unwrap();
+    assert!(o.fx.mod2_variation_words && o.summary().contains("fx-mod2-variation-words"));
+    let mut e = crate::engine::Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e
+        .fx_chains
+        .iter()
+        .all(|c| c.firmware_fx.mod2_variation_words));
+}
+
+#[test]
+fn mod2_unit_words_is_off_by_default_and_reaches_every_fx_chain() {
+    assert!(!FirmwareOptions::default().fx.mod2_unit_words);
+    assert!(!FirmwareOptions::firmware_all().fx.mod2_unit_words);
+    let o = FirmwareOptions::from_args(&args(&["--fx-mod2-unit-words"])).unwrap();
+    assert!(o.fx.mod2_unit_words && o.summary().contains("fx-mod2-unit-words"));
+    let mut e = crate::engine::Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.mod2_unit_words));
+}
+
+#[test]
+fn mod2_fw_rate_is_off_by_default_and_reaches_every_fx_chain() {
+    assert!(!FirmwareOptions::default().fx.mod2_fw_rate);
+    assert!(!FirmwareOptions::firmware_all().fx.mod2_fw_rate);
+    let o = FirmwareOptions::from_args(&args(&["--fx-mod2-fw-rate"])).unwrap();
+    assert!(o.fx.mod2_fw_rate && o.summary().contains("fx-mod2-fw-rate"));
+    let mut e = Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.mod2_fw_rate));
+    FirmwareOptions::default().apply_exact(&mut e);
+    assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.mod2_fw_rate));
 }

@@ -14,6 +14,7 @@ impl SynthLayer {
         self.held_keys[note_idx] = true;
         self.held_velocities[note_idx] = velocity.clamp(1, 127);
         self.held_gains[note_idx] = gain.clamp(0.0, 1.0);
+        self.press_order.press(note_idx, velocity.clamp(1, 127));
 
         if self.arp_consumes_notes() {
             return;
@@ -49,7 +50,8 @@ impl SynthLayer {
             velocity
         };
         let vel_norm = f32::from(velocity.clamp(1, 127)) / 127.0;
-        let oct = f32::from(self.sounding_octave());
+        let octave = self.sounding_octave();
+        let oct = f32::from(octave);
         let freq =
             440.0 * 2.0f32.powf((f32::from(note) - 69.0) / 12.0 + oct + self.pitch_cents / 1200.0);
 
@@ -74,18 +76,28 @@ impl SynthLayer {
 
         // Mono glides on every note; Legato only glides between overlapping notes.
         let glide_allowed = self.mono && (!self.legato || legato_hit);
+        let fw_rate = self.fw_glide();
+        // The firmware law starts from the pitch the mono voice has now, which during a glide is
+        // not the previous note's pitch. The default law keeps starting from the previous note.
+        let sounding_hz = mono_idx
+            .filter(|&i| fw_rate.is_some() && self.voices[i].active)
+            .map(|i| self.voices[i].freq_hz);
         let glide_from = if self.glide_sec > 0.0 && self.last_freq_hz > 0.0 && glide_allowed {
-            self.last_freq_hz
+            sounding_hz.unwrap_or(self.last_freq_hz)
         } else {
             freq
         };
         self.last_freq_hz = freq;
-        let fw_rate = self.fw_glide();
 
         if legato_hit {
             if let Some(i) = mono_idx {
                 let v = &mut self.voices[i];
                 v.note = note;
+                v.octave = octave;
+                if self.fw_vibrato_law {
+                    // The DSP restarts the DLY fade on every change of the sounding note.
+                    v.age_sec = 0.0;
+                }
                 v.glide_rate = fw_rate.map_or(0.0, |r| r.for_move(v.freq_hz, freq));
                 v.target_freq_hz = freq;
                 if self.glide_sec <= 0.0 {
@@ -151,10 +163,14 @@ impl SynthLayer {
             (None, 1.0, 0.0)
         };
 
+        if self.stage_unison {
+            self.uni_stages[idx] = std::array::from_fn(|_| self.new_stage_state());
+        }
         self.voices[idx] = SynthVoice {
             active: true,
             gate: true,
             note,
+            octave,
             velocity: vel_norm,
             pan: self.perf.voice_pan,
             gain: gain.clamp(0.0, 1.0),
@@ -211,9 +227,13 @@ impl SynthLayer {
         }
 
         if self.mono {
-            // Fall back to a remaining key when the sounding key is released (Lo = lowest, else highest).
+            // Fall back to a remaining key when the sounding key is released (Lo = lowest, else highest;
+            // priority Off under `mono_return_law`: the previously pressed one, `press_order.rs`).
+            let last_note = self.mono_return_law && self.note_priority == NotePriority::Off;
             let fallback = if self.note_priority == NotePriority::Lo {
                 (0..128usize).find(|&n| self.held_keys[n])
+            } else if last_note {
+                self.press_order.latest_held(&self.held_keys)
             } else {
                 (0..128usize).rev().find(|&n| self.held_keys[n])
             };
@@ -223,7 +243,12 @@ impl SynthLayer {
                     .iter()
                     .any(|v| v.active && v.gate && v.note == note)
                 {
-                    self.trigger_voice(n as u8, self.held_velocities[n], self.held_gains[n]);
+                    let velocity = if last_note {
+                        self.press_order.last_velocity()
+                    } else {
+                        self.held_velocities[n]
+                    };
+                    self.trigger_voice(n as u8, velocity, self.held_gains[n]);
                 }
                 return;
             }

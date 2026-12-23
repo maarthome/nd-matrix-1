@@ -1,8 +1,10 @@
 // Declaration-only crate root exposing all ND Matrix 1 subsystems.
 pub mod bench;
+pub mod bench_cli;
 pub mod bench_fw_mod2;
 pub mod bench_gui;
 pub mod bench_gui_breakdown;
+mod bench_gui_chord;
 pub mod bench_gui_cli;
 pub mod bench_gui_prog;
 pub mod bench_gui_reload;
@@ -43,7 +45,10 @@ mod render_opts_delay;
 mod render_opts_fx_defaults;
 mod render_opts_fx_rate;
 mod render_opts_organ_click;
+mod render_opts_piano_edges;
 mod render_opts_piano_ring;
+mod render_opts_pure_waves;
+mod render_opts_synth_cab;
 mod render_opts_tick;
 mod render_opts_wave;
 pub mod sinc;

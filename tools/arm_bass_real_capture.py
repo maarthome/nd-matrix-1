@@ -29,7 +29,8 @@ from typing import NamedTuple
 import arm_bass_drawbars as bd
 
 # VERIFIED (run): the ranges the Bass note-on writes (generator weights, the two windows, one gain
-# word per window). Wheel note of the generator word at `GEN_BASE` is 36.
+# word per window). The generator range starts at 0x95100; the word of wheel note 36 is
+# `FIRST_WHEEL_AT`, not `GEN_BASE`.
 GEN_BASE, GEN_END = 0x95100, 0x951F1
 W1_BASE, W2_BASE, W2_END = 0x951F1, 0x95241, 0x952A0
 GAINS = (0xB44C9, 0xB44CB)
@@ -129,6 +130,7 @@ def linearity_error(
 ) -> float:
     """Largest difference of weight per level unit between two captures of one key.
 
+    The levels are in item order (2 entries, then 6), the order the partials are written in.
     A weight at level zero breaks the proportional model, so it counts as `inf`.
     """
     errors = []

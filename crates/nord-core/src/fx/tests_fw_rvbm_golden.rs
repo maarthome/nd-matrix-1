@@ -50,7 +50,24 @@ impl Input {
 }
 
 pub(super) fn run<F: Fp>(g: &Golden, calls: usize) -> Vec<[u32; 8]> {
+    run_with::<F>(g, calls, false)
+}
+
+/// [`run`] with `set_signed_bounds`.
+pub(super) fn run_with<F: Fp>(g: &Golden, calls: usize, signed: bool) -> Vec<[u32; 8]> {
     let mut r = ReverbMulti::<F>::new(g.rvb_type).expect("a captured type");
+    r.set_signed_bounds(signed);
+    drive(r, g, calls)
+}
+
+/// [`run_with`] on the pointer words the firmware sends.
+pub(super) fn run_ring<F: Fp>(g: &Golden, calls: usize) -> Vec<[u32; 8]> {
+    let mut r = ReverbMulti::<F>::new(g.rvb_type).expect("a captured type");
+    r.set_ring_words(true);
+    drive(r, g, calls)
+}
+
+fn drive<F: Fp>(mut r: ReverbMulti<F>, g: &Golden, calls: usize) -> Vec<[u32; 8]> {
     let (send, dry) = if g.amount == 127 { AMT_127 } else { AMT_63 };
     r.set_amount_words(f32::from_bits(send), f32::from_bits(dry), true);
     let mut input = Input {

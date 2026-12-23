@@ -78,6 +78,12 @@ pub struct FirmwareFx {
     pub reverb: bool,
     /// Firmware Amp drive stage with the `kAmpTypeNew` words (Twin, JC, Small families).
     pub amp: bool,
+    /// Opt-in: the synth layers run the synth units' own amp cabinet (routine `0x122B1D` at twice
+    /// the DSP frame rate, [`super::fw_synth_cab`]) instead of the organ and piano one; about 6 dB
+    /// louder. The words come from the user's OS update file (`NS4_WAVE_TABLES`, D128); without it
+    /// the switch changes nothing. Only read with `amp`. VERIFIED against the oracle
+    /// (`docs/research/fx-synth-cabinet.md`). Not in `FX_PORT_NAMES`, not in `ALL`.
+    pub synth_cab: bool,
     /// Firmware A-PAN (Fx1 types 0, 1) and TREM (types 2, 3) with the `kFx1Amt` /
     /// `kFx1RateClkDiv` words.
     pub mod1: bool,
@@ -119,10 +125,11 @@ pub struct FirmwareFx {
     /// tables and the product form of mid gain and mid frequency. VERIFIED against a full ARM
     /// capture (`tools/fx_eq_law.py`). Only read with `eq`. Not in `FX_PORT_NAMES`, not in `ALL`.
     pub eq_word_laws: bool,
-    /// Opt-in (D214): the firmware compressor runs ahead of the amp / LP24 stage instead of after
-    /// the EQ. The block-rate gain steps of the gain computer then meet the amp low-pass; after the
+    /// Opt-in diagnostic (D214): the firmware compressor runs ahead of the amp / LP24 stage instead
+    /// of after the EQ. **Not firmware behaviour** (D1288: the ARM links it after the amp / EQ,
+    /// `docs/research/fx-compressor-validate.md` s2), so not a default candidate. The block-rate gain steps of the gain computer then meet the amp low-pass; after the
     /// amp they leave a broadband floor 15 to 17 dB above the hardware clip A:25 at 5 to 16 kHz
-    /// (`docs/research/treble-excess-by-engine.md`). ASSUMED position. Only read with
+    /// (`docs/research/treble-excess-by-engine.md`). Only read with
     /// `compressor`. Not in `FX_PORT_NAMES`, not in `ALL`.
     pub compressor_first: bool,
     /// Verified Mod 1/2 law refinements across all 128 values and engine sample rates:
@@ -170,6 +177,20 @@ pub struct FirmwareFx {
     /// engine's effect on the repeats. Not on organ layers. Not in `FX_PORT_NAMES`, not in `ALL`,
     /// off by default.
     pub delay_fb_space: bool,
+    /// Opt-in: the delay feedback effect `VIBE` as the stage the firmware installs after the delay,
+    /// three swept all-passes per channel on the whole delay output (`fw_delay_vibe`), in place of
+    /// the engine's effect on the repeats. Not on organ layers. Not in `FX_PORT_NAMES`, not in
+    /// `ALL`, off by default.
+    pub delay_fb_vibe: bool,
+    /// The delay feedback effect `FLAM` as the firmware stage after the delay, on every chain:
+    /// the first channel of the whole delay output comes back 41 ms (variation 83 ms) late
+    /// (`fw_delay_flam`), in place of the engine's effect on the repeats. Off by default and not
+    /// in `ALL` (hardware check open).
+    pub delay_fb_flam: bool,
+    /// The delay feedback effect `ENS` as the firmware stage after the delay, on every chain: the
+    /// whole delay output goes once through the ensemble (`fw_delay_ens`), in place of the
+    /// engine's effect on the repeats. Off by default and not in `ALL` (no hardware check).
+    pub delay_fb_ens: bool,
     /// Opt-in: what `kDlyMode` Analog does in the firmware (`fw_delay_analog`), in place of the
     /// engine's `tanh` and 80 ms slew: a soft asymmetric saturation of the line write, a low-pass
     /// on the wet output (cutoff per engine type) and a 75 ms time glide (the organ unit's; ASSUMED
@@ -224,10 +245,34 @@ pub struct FirmwareFx {
     /// smoothers then run twice as fast, and the stage latency is 2 frames. Not in
     /// `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub mod_call_rate: bool,
+    /// Opt-in: the Mod 2 stages run at the DSP frame rate behind the rate converter, so their
+    /// filters and all-passes sit where the firmware puts them (`fx/fw_mod2_rate.rs`). Only read
+    /// with `mod2`. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    pub mod2_fw_rate: bool,
+    /// Opt-in: the Mod 2 variations that inherit words of their base type run the firmware's own:
+    /// type 7 (`VIBE`) silences the delayed copy and leaves the all-pass output flat, type 3
+    /// (`FLANG`) is mono (`docs/research/fx-mod2-variations.md`). Only read with `mod2`. Not in `FX_PORT_NAMES`, not
+    /// in `ALL`, off by default: no hardware recording yet.
+    pub mod2_variation_words: bool,
+    /// Opt-in: the Mod 2 stages of the synth layers run the synth unit's own words at its own
+    /// rate, twice the piano unit's (`docs/research/fx-mod2-unit-port.md`). Organ and piano
+    /// layers are unchanged. Adds about 0.7 ms to a synth layer while its Mod 2 is on (the rate
+    /// converter). Only read with `mod2`. Not in `FX_PORT_NAMES`, not in `ALL`, off by default:
+    /// no hardware recording yet.
+    pub mod2_unit_words: bool,
     /// Delay feedback effect `CHOR` as installed by the firmware: the Mod 2 chorus on the whole
     /// delay output (dry included) instead of the engine's effect on the repeats
     /// (`fx/fw_delay_chorus.rs`). Off by default and in `ALL`: no hardware recording yet.
     pub delay_fb_chorus: bool,
+    /// Opt-in: the multi-tap reverb (`reverb`, `kRvbType` 2..11) wraps its delay line index as a
+    /// SHARC+ does (`ReverbMulti::set_signed_bounds`,
+    /// `docs/research/fx-rvbmulti-bounds.md`). Changes the echo pattern audibly. Not in
+    /// `FX_PORT_NAMES`, not in `ALL`, off by default.
+    pub reverb_sharc_bounds: bool,
+    /// Opt-in: the multi-tap reverb (`reverb`, `kRvbType` 2..11) runs the tap list pointer words the
+    /// firmware sends (`ReverbMulti::set_ring_words`, `docs/research/fx-rvbmulti-bounds.md`).
+    /// Much louder and longer than the default. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    pub reverb_ring_words: bool,
 }
 
 impl Default for FirmwareFx {
@@ -285,6 +330,9 @@ impl FirmwareFx {
         delay_fb_filter: false,
         delay_line: false,
         delay_fb_space: false,
+        delay_fb_vibe: false,
+        delay_fb_flam: false,
+        delay_fb_ens: false,
         delay_fb_unit_rate: false,
         delay_analog_fw: false,
         delay_ping_pong: false,
@@ -296,7 +344,13 @@ impl FirmwareFx {
         mod1_rate_morph: false,
         mod1_clock: false,
         mod_call_rate: false,
+        mod2_fw_rate: false,
+        mod2_variation_words: false,
+        mod2_unit_words: false,
         delay_fb_chorus: false,
+        reverb_sharc_bounds: false,
+        reverb_ring_words: false,
+        synth_cab: false,
     };
 
     /// Every firmware port except the two reverb ports: delay laws and time, compressor, Mod 1,
@@ -338,6 +392,9 @@ impl FirmwareFx {
         delay_fb_filter: true,
         delay_line: false,
         delay_fb_space: false,
+        delay_fb_vibe: false,
+        delay_fb_flam: false,
+        delay_fb_ens: false,
         delay_fb_unit_rate: false,
         delay_analog_fw: false,
         delay_ping_pong: false,
@@ -349,7 +406,13 @@ impl FirmwareFx {
         mod1_rate_morph: false,
         mod1_clock: false,
         mod_call_rate: false,
+        mod2_fw_rate: false,
+        mod2_variation_words: false,
+        mod2_unit_words: false,
         delay_fb_chorus: false,
+        reverb_sharc_bounds: false,
+        reverb_ring_words: false,
+        synth_cab: false,
     };
 }
 

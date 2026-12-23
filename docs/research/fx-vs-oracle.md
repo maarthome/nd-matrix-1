@@ -21,6 +21,8 @@ Chain gain: the identity stage in the live chain has gain 0.1866 = master gain `
 
 Status words: `match` (level delta below 0.01 dB and null depth below -70 dB after the fit gain), `differs by X dB`, `not runnable` (reason given).
 
+The `RVBM` families run the oracle with `--cb-unsigned32`, the circular bounds their port is pinned to ([fx-rvbmulti-bounds](fx-rvbmulti-bounds.md), D1238). A silent oracle (RMS below -180 dB) against a sounding port reads null depth 0.0 dB, so it cannot read `match`: gain 0 would otherwise leave no residual.
+
 ## 2. Summary
 
 | Family | Port against oracle (A) | Engine against port (B) |
@@ -261,7 +263,7 @@ The live stage output replaces the FX bus, and every type gives the same chain g
 ## 9. Follow-ups
 
 - OQ38: real Mod 1 call count (amp drive 127 is closed, [fx-amp-drive-127](fx-amp-drive-127.md)).
-- Leslie needs the PNO lane installed on the SHARC oracle; the synth units' cabinet routine B is not measured ([fx-amp-pno-lane](fx-amp-pno-lane.md) s3).
+- Leslie needs the PNO lane installed on the SHARC oracle; the synth units' cabinet routine B is measured since 2026-12-23 ([fx-synth-cabinet](fx-synth-cabinet.md)).
 - Wire the synth unit's own EQ words at `2 F` ([fx-eq-words](fx-eq-words.md) s8).
 - Wire `FwDelay`; port the delay feedback FX.
 

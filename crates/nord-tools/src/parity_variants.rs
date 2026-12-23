@@ -98,6 +98,12 @@ pub const VARIANTS: &[Variant] = &[
     v("piano_key_up", "piano", &["--piano-keyup-fw"], "MIXED"),
     v("piano_unison", "piano", &["--piano-unison-fw"], "MIXED"),
     v(
+        "piano_stream_edges",
+        "piano",
+        &["--piano-stream-edges"],
+        "MIXED",
+    ),
+    v(
         "piano_type_gating",
         "piano",
         &["--piano-type-gating"],
@@ -172,6 +178,18 @@ pub const VARIANTS: &[Variant] = &[
         "synth_sustain_pedal",
         "synth",
         &["--synth-sustain-pedal"],
+        "ASSUMED",
+    ),
+    v(
+        "program_fx_global",
+        "fx",
+        &["--program-fx-global"],
+        "ASSUMED",
+    ),
+    v(
+        "program_performance",
+        "synth",
+        &["--program-performance"],
         "ASSUMED",
     ),
     v("measured_laws", "synth", &["--measured-laws"], "EMPIRICAL"),

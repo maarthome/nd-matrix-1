@@ -27,9 +27,11 @@ if __package__ in (None, ""):
 GENERATOR_PC = 0xC020FED0
 #: Offsets of the two line length fields read as `[r8 + 0x34]` and `[r8 + 0x38]`.
 FIELD_A, FIELD_B = 0x34, 0x38
-#: EMPIRICAL: any `FIELD_B` of 0xA000 or more (0x5000 for types 2 to 4) gives the same 23 words
-#: of each captured type block; 0x14000 is inside that plateau.
-RING_A, RING_B = 0x5000, 0x14000
+#: VERIFIED: the values the FX unit constructor installs on the machine (`0xC44` and
+#: `0x5000 << 1`, `docs/research/lle-program-reverb.md` s6). `fx-reverb-tapprobe.csv` was captured
+#: with the earlier probe values 0x5000 / 0x14000: its tap words are the same, its pointer words
+#: are not (`fx-reverb-tapprobe-lines.csv` holds the pointer words for these lengths).
+RING_A, RING_B = 0xC44, 0xA000
 #: The synth unit whose reverb row is core 2 row 0 (`fx_rvb_color_capture.UNIT`).
 UNIT = 6
 FIELDS = ["type", "color", "core", "dm_word", "word"]
@@ -76,6 +78,8 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     ap.add_argument("--colors", default="0,1,2")
     ap.add_argument("--window", type=int, default=20_000_000)
     ap.add_argument("--no-poke", action="store_true", help="leave both fields at 0 (the harness)")
+    ap.add_argument("--ring-a", type=lambda v: int(v, 0), default=RING_A, help="[obj+0x34]")
+    ap.add_argument("--ring-b", type=lambda v: int(v, 0), default=RING_B, help="[obj+0x38]")
     ap.add_argument("--out", type=Path, required=True)
     ns = ap.parse_args(argv)
     emu, blob = fc.fx_snapshot(ns.image, ns.sram, ns.cache)
@@ -87,8 +91,8 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
 
     def poke(_uc, _address, _size, _user) -> None:  # noqa: ANN001
         obj = emu.reg(0)
-        emu.write32(obj + FIELD_A, RING_A)
-        emu.write32(obj + FIELD_B, RING_B)
+        emu.write32(obj + FIELD_A, ns.ring_a)
+        emu.write32(obj + FIELD_B, ns.ring_b)
 
     if not ns.no_poke:
         emu.uc.hook_add(4, poke, begin=GENERATOR_PC, end=GENERATOR_PC)  # 4 = UC_HOOK_CODE

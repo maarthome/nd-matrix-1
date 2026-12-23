@@ -61,6 +61,7 @@ fn wave_pc(stage: FwStage) -> u32 {
     use FwStage::*;
     match stage {
         Noise => 0x12_1fd8,
+        ShapeSaw => 0x12_169d,
         ShapeSquare => 0x12_1ab5,
         Super => 0x12_1d6d,
         Super1 => 0x12_1e9d,
@@ -76,7 +77,7 @@ fn wave_pc(stage: FwStage) -> u32 {
         ShapeSineRes => 0x12_2f1f,
         Sync1 => 0x12_26dd,
         Sync2 => 0x12_2a32,
-        Sync3 => 0x12_2c5c,
+        Sync3 | Sync3Pulse(_) => 0x12_2c5c,
         Sync6 => 0x12_39be,
         Sync7 => 0x12_3c7c,
         Sync8 => 0x12_3fe9,

@@ -67,7 +67,11 @@ def classify(morphed: dict, whole: dict[int, dict], floor: int) -> str:
 
     Only the addresses that differ between some whole step and another, or that the morphed run
     wrote differently from all of them, are compared (an address every run writes alike says
-    nothing about the value)."""
+    nothing about the value). An address that no whole step writes is left out: a morph moves
+    every chain of the program that carries it (FX A and FX B), a whole step goes to one chain."""
+    reached = {k for run in whole.values() for k in run}
+    if reached:
+        morphed = {k: v for k, v in morphed.items() if k in reached}
     runs = [morphed, *whole.values()]
     keys = {k for run in runs for k in run}
     varying = {k for k in keys if len({run.get(k) for run in runs}) > 1}

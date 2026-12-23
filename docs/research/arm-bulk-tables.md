@@ -67,6 +67,9 @@ Not done: the L2 block (needs an oracle that maps the L2 byte window or a conver
 
 ## 4. Vibrato type words (VERIFIED, from the settled snapshot)
 
+> **Correction (2026-12-23, [organ-scanner-firmware](organ-scanner-firmware.md)):** `DM 0xB44B0 = 0` is the mute around a type change, not the type's value. A second routine (`0xC00CA950` for B3) then sends taps, dry gain and filter sections per type.
+
+
 `Edt_OrgCom_kVibratoType*` (`0x168..0x16A`) reach `0xC0120DB0..` (store type in `layer + 0x74`), then `0xC0121050` calls `0xC00C89F4(this, 0, type)`; `0x16C` (enable) is handled in `0xC011CB60`, which stores `(value == 1)` at `0xC059FF5C + [layer + 0x876C] + 0x458` (`strb` at `0xC011CBB8`).
 
 | Item | Result |
