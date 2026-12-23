@@ -1,4 +1,4 @@
-### D1296. The firmware synth filter cutoff path is one switch, opt-in until the clip guard runs
+### D1296. The firmware synth filter cutoff path is one switch, opt-in because it fails the clip guard
 
 - **Status:** proposed
 - **Decided by:** this session, on the task relayed for the owner; the owner decides any default flip.
