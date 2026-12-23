@@ -32,8 +32,8 @@ This removes the "9 to 18 kHz on the firmware routing" limit of [native-vs-lle-f
 | Finding | Evidence | Tag |
 |---|---|---|
 | The ARM compares the stroke field with 1, 2 and 0 and loads the pair from the literal pool `0xC01E23B8..0xC01E23C8` into voice words `+0x40 / +0x44` | listing `0xC01E0D38..0xC01E0D50`, `0xC01E2234..0xC01E226C` | VERIFIED |
-| The field is byte `+0x37` of the `\0stk` payload: it agrees with the `DM(0x92420 / 0x92421)` messages on 194 of 194 multisamples (the 195th sends none for key 60); no other byte of `hdr`, `sty`, `map` or `stk` does with at most 8 values | each factory multisample bound to one program, `--dump-msgs` | VERIFIED (run) |
-| All strokes of an instrument hold the same value; no stroke holds a value other than 0, 1, 2 | scan of 7,418 strokes | VERIFIED (data) |
+| The field is byte `+0x37` of the `\0stk` payload: it agrees with the `DM(0x92420 / 0x92421)` messages on 194 of 194 multisamples (the 195th sends none for key 60); no other byte in the first 200 of any chunk every file holds (first `stk` only) does with at most 8 values | `tools/nsmp4_tail_census.py check` (section 4) | VERIFIED (run) |
+| All strokes of an instrument hold the same value; no stroke holds a value other than 0, 1, 2 | `tools/nsmp4_tail_census.py scan` (section 4): 195 instruments, 7,418 strokes, 0 mixed | VERIFIED (data) |
 | The SY unpacker applies exactly this recurrence | [sy-pitch-entry-writer](sy-pitch-entry-writer.md) s8, `the_unpacker_decodes_the_chain_stream_to_the_note` | VERIFIED |
 | `lle_engine_run --sample` fed every sample with the pair of selector 2; it now takes the pair of the stroke | `nord_lle::sample_pcm::stroke_tail` | |
 
@@ -63,6 +63,12 @@ uv run python tools/lle_census_metrics.py measure --work W --out fix.csv
 # native with the flag: the same census command with --sample-deemphasis into a second work dir,
 # then copy W/lle into it and measure
 target/release/lle_census_native BK.ns4b W2 --ticks 14000 --event 1500:on:60:100 --event 9500:off:60 --only-file sample.txt --sample-deemphasis
+# section 2: the strokes, then the ARM messages (195 oracle runs of 1,800 ticks)
+uv run python tools/nsmp4_tail_census.py scan --backup BK.ns4b
+# {'instruments': 195, 'strokes': {0: 1304, 1: 430, 2: 5684}, 'mixed': 0}
+uv run python tools/nsmp4_tail_census.py check --backup BK.ns4b --lle-dir DIR --program "Acoustic Guitar.ns4p" --work W3
+# multisamples 195, with a pair sent 194, agree with +0x37 194
+# bytes that determine the pair: [('stk', 55)]
 ```
 
 `DIR` as in [native-vs-lle-full-sound](native-vs-lle-full-sound.md) s6. `sample.txt` holds the backup entry names of the `engines = sample`, no `sample_octave` rows of its CSV.
