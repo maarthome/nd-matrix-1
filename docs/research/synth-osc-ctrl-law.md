@@ -38,7 +38,7 @@ env = G/128 (a L)            a >= 0
 env = G/128 (|a| (1 - L))    a < 0
 ```
 
-A negative amount starts at `|a|` and closes as the envelope rises. `G` is the key byte with Osc Env velocity, else `G / 128 = 1`. VERIFIED, `tools/synth_osc_ctrl_law.py`.
+A negative amount starts at `|a|` and closes as the envelope rises. With Osc Env velocity `G` is the `g` of the key word, whose byte 1 is `0x80 + g` ([keydown-zones](keydown-zones.md) s7), and reads 128 at 127; without it the factor is 1. VERIFIED, `tools/synth_osc_ctrl_law.py`.
 
 | Evidence | Detail |
 |---|---|

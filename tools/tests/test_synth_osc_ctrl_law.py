@@ -58,3 +58,10 @@ def test_envelope_messages_route_the_amount_by_velocity():
     assert vel[law.MSG_ENV_AMT] == 0.0 and vel[law.MSG_ENV_AMT_VEL] == -0.5
     words = [w for _, a, w in law.envelope_messages(0.5, False) if a in law.MSG_OSC_ADR]
     assert words == list(law.SLOW_ADR)
+
+
+def test_the_key_word_carries_0x80_plus_g():
+    # the captured ARM word of velocity 100 has `g = 98` in byte 1
+    assert law.key_word(98) == 0x0B00E200
+    assert law.key_word(64) == 0x0B00C000
+    assert law.key_word(None) == law.key_word(127) == 0x0B00FF00

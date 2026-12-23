@@ -130,6 +130,12 @@ def run_case(
     }
 
 
+def key_word(key_byte: int | None) -> int:
+    """The ARM's note-on word of middle C: byte 1 is `0x80 + g` (`keydown-zones.md` s7), here
+    `g = key_byte`, or 127 for a run without velocity."""
+    return probe.voice_word(60, 0x80 + (127 if key_byte is None else key_byte))
+
+
 def envelope_messages(amount: float, velocity: bool) -> list[tuple[int, int, int]]:
     """Messages of one envelope-chain run with the slow attack."""
     msgs = [m for m in messages(64, 0.0, 0.0 if velocity else amount) if m[1] not in MSG_OSC_ADR]
@@ -148,9 +154,7 @@ def run_envelope(
         image,
         PASSES,
         msgs=envelope_messages(amount, key_byte is not None),
-        pokes=[
-            (KEY_PASS, adr.CONTROLLER, probe.voice_word(60, 0x7F if key_byte is None else key_byte))
-        ],
+        pokes=[(KEY_PASS, adr.CONTROLLER, key_word(key_byte))],
         bufs=[f"{ENV:#x}:1:f32"],
     )
     return value(rows[(PASSES - 1, 0)][0])
@@ -163,7 +167,7 @@ def envelope_errors(
     out = []
     for amount in (0.5, 0.15):
         level = run_envelope(sharc_org, image, amount, None) / amount
-        for signed, key_byte in ((-amount, None), (amount, 64), (-amount, 64)):
+        for signed, key_byte in ((-amount, None), (amount, 64), (-amount, 64), (-amount, 127)):
             got = run_envelope(sharc_org, image, signed, key_byte)
             want = envelope_term(signed, level, key_byte)
             out.append(abs(got - want))
