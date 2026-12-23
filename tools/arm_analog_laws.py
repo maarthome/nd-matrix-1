@@ -91,18 +91,21 @@ def check(code: Path, sram: Path | None) -> int:  # pragma: no cover - needs fir
                         bad += got != expression(raw, kind, subtype, gain, reference)
     print(f"expression: {total} inputs, {bad} differ")
     failed, bad, total = failed + bad, 0, 0
-    # synthetic calibration tables: any monotonic pair shows the indexing and the maximum
-    tables = ([min(255, 2 * i) for i in range(128)], [255 - i for i in range(128)])
-    for base, table in zip(TOUCH_TABLES, tables, strict=True):
-        for i, value in enumerate(table):
-            # the function indexes words from the object: (0xE + i) and (0x8E + i)
-            emu.write32(OBJECT + base + 4 * i, value)
-    for first in range(0, 256, 5):
-        for second in range(0, 256, 5):
-            put(first, second)
-            total += 1
-            got = emu.call(AFTERTOUCH_CONVERT, OBJECT, SAMPLE)
-            bad += got != aftertouch(first, second, *tables)
+    # Synthetic calibration tables. The first pair stays below 127, so the result shows which
+    # sensor and table were read (each sensor wins part of the cases); the second only clips.
+    varied = ([(3 * i) % 101 for i in range(128)], [(7 * i) % 97 for i in range(128)])
+    clipping = ([200] * 128, [i for i in range(128)])
+    for tables in (varied, clipping):
+        for base, table in zip(TOUCH_TABLES, tables, strict=True):
+            for i, value in enumerate(table):
+                # the function indexes words from the object: (0xE + i) and (0x8E + i)
+                emu.write32(OBJECT + base + 4 * i, value)
+        for first in range(0, 256, 5):
+            for second in range(0, 256, 5):
+                put(first, second)
+                total += 1
+                got = emu.call(AFTERTOUCH_CONVERT, OBJECT, SAMPLE)
+                bad += got != aftertouch(first, second, *tables)
     print(f"aftertouch: {total} inputs, {bad} differ")
     return int(bool(failed + bad))
 

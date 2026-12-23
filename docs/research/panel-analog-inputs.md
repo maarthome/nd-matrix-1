@@ -32,7 +32,7 @@ With factory programs E:45 `Vibra-Spin Whl` and C:42 `EP Chop Whl` in the progra
 
 ## 4. Conversion laws
 
-Check: `uv run --with unicorn python tools/arm_analog_laws.py check target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin` calls each firmware function on synthetic inputs (wheel 256, expression 16,384, aftertouch 2,704: no difference from the model).
+Check: `uv run --with unicorn python tools/arm_analog_laws.py check target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin` calls each firmware function on synthetic inputs (wheel 256, expression 16,384, aftertouch 5,408, over tables below 127 and a clipping pair: no difference from the model).
 
 Expression pedal (`0xC0071BE8`), `x = raw * (gain + 64)`:
 
