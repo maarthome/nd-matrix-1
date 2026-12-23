@@ -104,3 +104,16 @@ Re-scored in D57 (harness restored as `crates/nord-tools`, [synth-validation](sy
 ## Resonance on program recall (OQ46 b)
 
 Checked 2026-12-22. `tools/synth_res_recall.py` boots OS v1.66 with a factory program in the Store record and hooks the `kFltRes` apply case (`0xC001798C`). The integer in its value cell equals the stored 7-bit field (synth sound base + 252) on 111 of 111 layers of 37 programs, 53 distinct values ([synth-res-recall.csv](data/synth-res-recall.csv)). Tag: VERIFIED (run). The morph and the DSP side of a recalled word were not captured: the harness sends no resonance message at load, since the case sends only once the filter selector is set.
+
+## Program recall of the tune word
+
+Checked 2026-12-23 (OS v1.66, factory programs `12dB Sweep` and `Daft Lead` loaded in the ARM harness). Common word 0 of the layer after the load:
+
+| Stored coarse, fine | Word | Semitones |
+|---|---|---|
+| 0, -6 | `0xFFF0A3D7` | -0.06 |
+| 0, +6 | `0x000F5C28` | +0.06 |
+| -24, 0 | `0xE8000000` | -24 |
+| -12, -4 | `0xF3F5C28F` | -12.04 |
+
+The engine's `fine + 100 coarse` cents is this law within one word LSB, so it needs no switch.
