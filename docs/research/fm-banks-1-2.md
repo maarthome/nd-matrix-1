@@ -158,4 +158,6 @@ At note-on the DSP (`0x240D00..0x240E16`) builds each operator phase as `accumul
 | Where they come from | At boot the ARM builds sixteen groups of 48 records (`0xC01C3314`), one `rand()` (newlib, seed 1) per record, picking multiples of an eighth of a turn or less; the 17th pattern is one constant record. Reimplemented in `synth/fw_fm/phases.rs`: all groups, types, waves and voices equal the captured words | VERIFIED (emulated boot; ASSUMED that the hardware draws nothing earlier) |
 | Note-on (`0x240D00..0x240E3A`) | Operator 0: `(flag ? 0 : acc) + offset`; operator k: `(flag ? phase of operator 0 : acc) + offset`; the second set of accumulators is zeroed | VERIFIED (listing); ASSUMED: operator k is accumulator slot k |
 
+Reproduce: `uv run --with unicorn --with capstone python tools/synth_fm_phases.py target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --cache target/settled.snap` (about 10 minutes) prints `0x25fd966d0b7c2965`, the value `flags_and_offsets_keep_the_fingerprint_of_the_arm_run` expects (run 2026-12-23).
+
 No firmware table is needed. Ported opt-in as `--synth-fm-phases` (with `--synth-fw-fm`); the engine voice slot takes the record of the same number (ASSUMED: the firmware's voice allocation is not matched). Open: LLE comparison of the onset with several voices.
