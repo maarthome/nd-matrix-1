@@ -47,6 +47,9 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
     let mut fx = FirmwareFx::DEFAULT;
     for name in names.split(',').filter(|n| !n.is_empty()) {
         let flag = match name {
+            // on by default now: saved commands that turn them on change nothing
+            "pump_clock_law" | "delay_ping_pong" | "delay_swing" | "eq_word_laws"
+            | "spring_color" => continue,
             "mod1_unit_calls" => &mut fx.mod1_unit_calls,
             "compressor_first" => &mut fx.compressor_first,
             "no_pump_clock_law" => {
@@ -221,6 +224,12 @@ mod tests {
         }
         assert_eq!(fx_with("").unwrap(), FirmwareFx::DEFAULT);
         assert!(fx_with("nope").is_err());
+    }
+
+    #[test]
+    fn the_names_of_switches_that_are_now_on_by_default_still_parse() {
+        let old = "pump_clock_law,delay_ping_pong,delay_swing,eq_word_laws,spring_color";
+        assert_eq!(fx_with(old).unwrap(), FirmwareFx::DEFAULT);
     }
 
     #[test]

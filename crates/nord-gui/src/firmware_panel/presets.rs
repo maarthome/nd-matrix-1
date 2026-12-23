@@ -41,6 +41,9 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.b3_tail = src.b3_tail;
             dst.organ_key_click = src.organ_key_click;
             dst.vox_key_queue = src.vox_key_queue;
+            dst.b3_wheel_law = src.b3_wheel_law;
+            dst.b3_key_weights = src.b3_key_weights;
+            dst.b3_percussion_weights = src.b3_percussion_weights;
             dst.farfisa_processor = src.farfisa_processor;
             dst.b3_bass_processor = src.b3_bass_processor;
             dst.b3_bass_exact = src.b3_bass_exact;
@@ -131,6 +134,19 @@ mod tests {
         copy_engine(&mut dst, &src, Engine::Organ);
         assert_eq!(dst.b3_percussion_gain, Some(true));
         assert_eq!(dst.b3_percussion_envelope, Some(true));
+    }
+
+    #[test]
+    fn the_organ_copy_carries_the_file_backed_tables() {
+        let mut src = classic();
+        src.b3_wheel_law = Some(true);
+        src.b3_key_weights = Some(true);
+        src.b3_percussion_weights = Some(true);
+        let mut dst = classic();
+        copy_engine(&mut dst, &src, Engine::Organ);
+        assert_eq!(dst.b3_wheel_law, Some(true));
+        assert_eq!(dst.b3_key_weights, Some(true));
+        assert_eq!(dst.b3_percussion_weights, Some(true));
     }
 
     #[test]
