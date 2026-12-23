@@ -109,7 +109,13 @@ impl SynthLayer {
 
         // Find existing note voice to re-trigger, or first inactive voice, or steal oldest/quietest
         let idx = mono_idx
-            .or_else(|| self.voices.iter().position(|v| v.active && v.note == note))
+            // Opt-in `firmware_restrike`: the ARM gives every strike a new voice and the old one
+            // keeps sounding (`docs/research/synth-sustped.md` s5).
+            .or_else(|| {
+                (!self.firmware_restrike)
+                    .then(|| self.voices.iter().position(|v| v.active && v.note == note))
+                    .flatten()
+            })
             .or_else(|| self.voices.iter().position(|v| !v.active))
             .unwrap_or_else(|| {
                 // Steal voice with lowest amp envelope
@@ -268,6 +274,22 @@ impl SynthLayer {
 mod tests {
     use super::super::test_util::*;
     use super::*;
+
+    #[test]
+    fn the_restrike_switch_gives_each_strike_its_own_voice() {
+        for on in [false, true] {
+            let mut synth = SynthLayer::new(48_000.0);
+            synth.firmware_restrike = on;
+            synth.note_on(60, 100);
+            synth.note_off(60);
+            synth.note_on(60, 100);
+            let of_note =
+                |s: &SynthLayer| s.voices.iter().filter(|v| v.active && v.note == 60).count();
+            assert_eq!(of_note(&synth), if on { 2 } else { 1 }, "switch {on}");
+            synth.note_off(60);
+            assert!(synth.voices.iter().all(|v| !v.gate), "switch {on}");
+        }
+    }
 
     #[test]
     fn unison_decorrelates_stereo_and_off_is_mono_identical() {

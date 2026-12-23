@@ -1,7 +1,7 @@
 ---
 # ns4-zyx9
 title: 'Synth audit G19: Synth SUSTPED program bit ignored: CC64 never holds synth notes'
-status: todo
+status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T20:30:00Z
@@ -20,8 +20,8 @@ Why this audibility: Audible whenever CC64 is used with a synth layer, which is 
 Make the fast synth engine sound like the firmware on the factory programs that use this parameter, with the LLE (ARM0 + SHARC) as the reference once SY1SY2 and SMP are driven offline (epic `ns4-lle1`).
 
 ## Acceptance Criteria
-- [ ] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: Which ARM routine consumes `pedals.sustped[4..7]` and what the hold does to the SY voice (release gate deferred, envelope state): untraced ([synth-sustped](../docs/research/synth-sustped.md) s4).
-- [ ] LLE trace taken (or recorded as not needed): ARM0 harness: recall a factory program with a synth layer, send CC64 down, key on, key off, CC64 up; read the SY gate and release words (needs SY driven offline).
+- [x] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: Which ARM routine consumes `pedals.sustped[4..7]` and what the hold does to the SY voice (release gate deferred, envelope state): untraced ([synth-sustped](../docs/research/synth-sustped.md) s4).
+- [x] LLE trace taken (or recorded as not needed): ARM0 harness: recall a factory program with a synth layer, send CC64 down, key on, key off, CC64 up; read the SY gate and release words (needs SY driven offline).
 - [ ] Hardware recording compared (or recorded as not available): One pad program, note held and released with CC64 down, then pedal up: release start time.
 - [ ] Engine change with a unit test that fails without it and provenance tags (VERIFIED / EMPIRICAL / ASSUMED) on every new constant: Default `synth_sustain_pedal` to the program bit once the hold semantics are confirmed (owner approval, as for every default flip).
 - [ ] `docs/specs/synth-engine.md` and the audit table updated in the same commit; `python tools/check_tests.py` and the checks of `AGENTS.md` pass
@@ -33,3 +33,5 @@ Any other gap of the audit; flipping a default without owner approval and a hard
 None yet: audit entry only. Related: `docs/research/synth-sustped.md`, [issue 678](https://github.com/ymatrix1/nd-matrix-1/issues/678).
 
 2026-12-23: the windowed app and the plugin already apply the program bit (`crates/nord-gui/src/firmware_panel/live.rs`, D97a; `crates/nord-plugin/src/lib.rs` `synth_sustain_program`; issue #678). Remaining: the engine and offline render default (still off, owner decision), the ARM hold trace ([synth-sustped](../docs/research/synth-sustped.md) s4) and a recording of the release timing.
+
+2026-12-23: the ARM hold logic is traced and run ([synth-sustped](../docs/research/synth-sustped.md) s5, `tools/arm_synth_sustain.py`): the hold is note logic on the ARM, the half pedal holds, sostenuto holds and latches, a re-strike takes a new voice. Engine: opt-in `--firmware-sustain-hold` and `--firmware-synth-restrike` with tests. Open: a hardware recording of the release timing, the owner's decision on the defaults, mono / legato under the pedal.
