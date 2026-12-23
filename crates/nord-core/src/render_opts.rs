@@ -485,6 +485,9 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-timbre`: `PianoLayer::firmware_timbre_gain` (the Soft / Mid / Bright timbre as
     /// the per-note gain of the firmware ROM tables, VERIFIED by the ARM run; opt-in, D22).
     pub piano_timbre_gain: bool,
+    /// `--firmware-piano-string-res`: `PianoLayer::firmware_string_res` (String Res picks the
+    /// stroke of the extra voice). Opt-in, not part of `--firmware-all`.
+    pub piano_string_res: bool,
     /// `--firmware-piano-chain`: `PianoLayer::receiver_chain_scale` (verified FX path 0.7464 per
     /// `y / 8192` and unit SMP gain, hold gain applied; opt-in, engine unit = DAC fraction
     /// ASSUMED).
@@ -731,6 +734,7 @@ impl Default for FirmwareOptions {
             legacy_vox: false,
             legacy_b3: false,
             piano_timbre_gain: false,
+            piano_string_res: false,
             piano_chain_scale: false,
             piano_smp_ring: false,
             piano_layer_law: true,
@@ -897,6 +901,7 @@ impl FirmwareOptions {
             legacy_vox: false,
             legacy_b3: false,
             piano_timbre_gain: false,
+            piano_string_res: false,
             piano_chain_scale: false,
             piano_smp_ring: false,
             piano_layer_law: true,
@@ -1163,6 +1168,7 @@ impl FirmwareOptions {
         o.legacy_vox |= has("--legacy-vox");
         o.legacy_b3 |= has("--legacy-b3");
         o.piano_timbre_gain |= has("--firmware-piano-timbre");
+        o.piano_string_res |= has("--firmware-piano-string-res");
         o.piano_chain_scale |= has("--firmware-piano-chain");
         o.piano_smp_ring |= has("--piano-smp-ring");
         o.piano_layer_law |= has("--firmware-piano-layer-law");
@@ -1509,7 +1515,9 @@ impl FirmwareOptions {
         engine.organ_a.legacy_b3 = self.legacy_b3;
         engine.organ_b.legacy_b3 = self.legacy_b3;
         engine.piano_a.firmware_timbre_gain = self.piano_timbre_gain;
+        engine.piano_a.firmware_string_res = self.piano_string_res;
         engine.piano_b.firmware_timbre_gain = self.piano_timbre_gain;
+        engine.piano_b.firmware_string_res = self.piano_string_res;
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale;
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
@@ -1660,7 +1668,9 @@ impl FirmwareOptions {
         engine.organ_a.legacy_b3 = self.legacy_b3;
         engine.organ_b.legacy_b3 = self.legacy_b3;
         engine.piano_a.firmware_timbre_gain = self.piano_timbre_gain;
+        engine.piano_a.firmware_string_res = self.piano_string_res;
         engine.piano_b.firmware_timbre_gain = self.piano_timbre_gain;
+        engine.piano_b.firmware_string_res = self.piano_string_res;
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale;
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
@@ -2132,6 +2142,9 @@ impl FirmwareOptions {
         if self.legacy_b3 {
             parts.push("legacy-b3".into());
         }
+        if self.piano_string_res {
+            parts.push("piano-string-res".into());
+        }
         if self.piano_timbre_gain {
             parts.push("piano-timbre".into());
         }
@@ -2564,6 +2577,14 @@ mod tests {
         let mut e = Stage4Engine::new(48_000.0);
         restrike.apply_to(&mut e);
         assert!(!e.piano_a.firmware_pedal_restrike && !e.piano_b.firmware_pedal_restrike);
+        assert!(!o.piano_string_res, "firmware String Res is opt-in");
+        let res = from_args_no_env(&args(&["--firmware-piano-string-res"])).unwrap();
+        assert!(res.piano_string_res && res.summary().contains("piano-string-res"));
+        let mut e = Stage4Engine::new(48_000.0);
+        res.apply_to(&mut e);
+        assert!(e.piano_a.firmware_string_res && e.piano_b.firmware_string_res);
+        res.apply_exact(&mut e);
+        assert!(e.piano_a.firmware_string_res);
         assert!(!o.piano_timbre_gain, "the firmware timbre gain is opt-in");
         let timbre = from_args_no_env(&args(&["--firmware-piano-timbre"])).unwrap();
         assert!(timbre.piano_timbre_gain && timbre.summary().contains("piano-timbre"));
