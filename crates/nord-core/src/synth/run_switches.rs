@@ -46,6 +46,7 @@ impl SynthLayer {
         self.settled_rates = old.settled_rates;
         self.fw_lfo_law = old.fw_lfo_law;
         self.fw_lfo_unipolar = old.fw_lfo_unipolar;
+        self.fw_lfo_gen = old.fw_lfo_gen;
         self.knob_laws = old.knob_laws;
         self.knob_words = old.knob_words;
         self.glide_law = old.glide_law;

@@ -95,7 +95,8 @@ pub const CMP_ATTACK: [f32; 2] = [0.102_071, 1.0];
 /// patterns of the Q16.16 capture. VERIFIED words: `docs/research/data/fx-small-id-laws.csv` rows
 /// `0x1ab ... 0xb0148 ... q16` (made by `tools/arm_edit_knobs.py capture --small`; checked against the
 /// committed CSV by `fx::fw_params` test `the_response_constants_equal_the_committed_csv_rows`); the right word `c[-0x1F]`
-/// stays `1.0`. EMPIRICAL role; ASSUMED that value 1 is the panel's "fast" position.
+/// stays `1.0`. EMPIRICAL role. VERIFIED that the program's Fast bit gives value 1 (ARM recall of 5
+/// factory programs, `docs/research/fx-compressor-validate.md` s3; oracle null -110 to -120 dB, s4).
 pub const CMP_RESPONSE_ATTACK_WORDS: [u32; 2] = [0x3DD1_0AC8, 0x3CBA_9680];
 /// `kCmpResponse` (0, 1) written to the left release word `c[-0x1E]` (`DM(0xB014A)`); same source as
 /// [`CMP_RESPONSE_ATTACK_WORDS`], the right word `c[-0x1D]` stays `0.04`.
