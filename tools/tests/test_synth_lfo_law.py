@@ -57,3 +57,12 @@ def test_the_divisions_run_from_four_bars_to_a_sixty_fourth():
 
 def test_as_float_reads_ieee_bits():
     assert law.as_float(0x3F800000) == 1.0
+
+
+def test_parse_dump_reads_the_state_words():
+    text = "pass 0: 0 msgs\nDM(0xb0110..): 1267 1268 ffffffff\n"
+    assert law.parse_dump(text) == (0x1267, 0x1268, 0xFFFFFFFF)
+
+
+def test_the_first_draws_are_the_recurrence_of_the_image_words():
+    assert [law.lcg(s) for s in law.SEEDS[::2]] == [0x8A9F4EBE, 0xA2065728, 0xB96D5F92]

@@ -36,8 +36,10 @@ PHASE_IN, STATE_IN, OUT = 0xB00C8, 0xB00CE, 0xC1E34
 INC, MULT, SOURCE, ACC, STATE = 0xB00F8, 0xB010A, 0xB00F2, 0xB00FE, 0xB0110
 BUFFERS = (0xA2B00C8, 0xA2C00C8)
 LCG_MULT, LCG_INC = 0x0BB38435, 0x3619636B
-# VERIFIED (image word `DM(0xB0110)`): the S&H state of lane x of LFO 0 before the first draw.
-SEED = 0x1267
+# VERIFIED (`dsp`, image words from `DM(0xB0110)`): the S&H states of lanes x and y of the three
+# LFOs before their first draw. The engine uses lane x (`SH_SEEDS`).
+SEEDS = (0x1267, 0x1268, 0x1269, 0x126A, 0x126B, 0x126C)
+SEED = SEEDS[0]
 # VERIFIED (`clock`): the multiplier of each of the 17 divisions, `4/1` to `1/64`.
 MULTIPLIERS = (2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512)
 TOLERANCE = 1e-6
@@ -98,6 +100,19 @@ def as_float(word: int) -> float:
     return struct.unpack("<f", struct.pack("<I", word & MASK))[0]
 
 
+def parse_dump(text: str) -> tuple[int, ...]:
+    """The words of the `DM(0x...): a b c` line that `sharc-pass --dump` prints."""
+    line = next(line for line in text.splitlines() if line.startswith("DM("))
+    return tuple(int(word, 16) for word in line.split(":", 1)[1].split())
+
+
+def run_seeds(sharc_pass: str, image: str, passes: int) -> tuple[int, ...]:
+    """The six S&H states after `passes` passes."""  # pragma: no cover - needs the firmware
+    cmd = [sharc_pass, image, "--passes", str(passes), "--quiet"]
+    cmd += ["--dump", f"{STATE:#x}:{len(SEEDS)}"]
+    return parse_dump(subprocess.run(cmd, capture_output=True, check=True, text=True).stdout)
+
+
 def run_wave(sharc_org: str, image: str, shape: int, phase: int, state: int) -> float:
     """One routine of ORG core 2 with offset and smoothing cleared."""  # pragma: no cover
     rows = adr.run_script(
@@ -145,7 +160,11 @@ def check_dsp(ns: argparse.Namespace) -> int:  # pragma: no cover - needs the fi
         ]
         worst = max(worst, *errs)
         print(f"wave {shape} {name}: {len(errs)} phases, worst {max(errs):.2e}")
-    mismatches = 0
+    before = run_seeds(ns.sharc_pass, ns.pno, 0)
+    after = run_seeds(ns.sharc_pass, ns.pno, 1)
+    mismatches = sum(a != b for a, b in zip(before, SEEDS, strict=True))
+    mismatches += sum(a != lcg(b) for a, b in zip(after, SEEDS, strict=True))
+    print(f"seeds: {len(SEEDS)} lanes before and after one pass, {mismatches} mismatches")
     for inc, mult in ((0x30000000, 3), (0x05000000, 1), (0x00100000, 512)):
         got = run_generator(ns.sharc_pass, ns.pno, inc, mult, 200)
         want = generator(inc, mult, 200, SEED)

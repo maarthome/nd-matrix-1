@@ -99,6 +99,20 @@ mod tests {
     }
 
     #[test]
+    fn a_rate_morph_picks_the_division_of_a_synced_lfo() {
+        let mut synth = SynthLayer::new(48_000.0);
+        synth.lfo_clock_bin = Some(0);
+        write_field(&mut synth, 2, 64.0 / 127.0, 0.5);
+        assert_eq!(synth.lfo_clock_bin, Some(8));
+        write_field(&mut synth, 2, 1.0, 0.5);
+        assert_eq!(synth.lfo_clock_bin, Some(16));
+        // a free LFO stays free
+        synth.lfo_clock_bin = None;
+        write_field(&mut synth, 2, 1.0, 0.5);
+        assert_eq!(synth.lfo_clock_bin, None);
+    }
+
+    #[test]
     fn a_written_range_leaves_the_panel_alone() {
         let mut synth = SynthLayer::new(48_000.0);
         write_field(&mut synth, 6, 64.0 / 127.0, 0.5);

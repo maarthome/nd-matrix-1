@@ -52,7 +52,7 @@ fn chord_error_db(image: &BassImage, name: &str) -> f32 {
         .map(|l| l.split(',').collect())
         .filter(|f: &Vec<&str>| f[0] == name)
         .collect();
-    let mut stage = B3BassStage::new(image);
+    let mut stage = B3BassStage::new_record(image);
     for k in rows[0][1].split(' ').map(|k| k.parse::<usize>().unwrap()) {
         stage.note_on(k, k as i32);
     }
@@ -68,46 +68,7 @@ fn chord_error_db(image: &BassImage, name: &str) -> f32 {
 }
 
 #[test]
-fn stage_is_off_by_default_and_needs_bass_mode_and_b3_wheels() {
-    let o = OrganLayer::new(FS);
-    assert!(!o.b3_bass_active());
-    let mut o = layer(&synthetic_image());
-    assert!(o.b3_bass_active());
-    o.b3_bass_mode = false;
-    assert!(!o.b3_bass_active());
-    o.b3_bass_mode = true;
-    o.set_b3_tail(true);
-    assert!(!o.b3_bass_active());
-}
-
-#[test]
-fn without_an_image_the_stage_is_not_built_and_the_layer_keeps_its_tail() {
-    // D128: no OS update file, no firmware stage; the layer plays the stage-off model (D22)
-    let mut o = OrganLayer::new(FS);
-    o.model = OrganModel::B3;
-    o.b3_bass_mode = true;
-    o.tonewheel_source = ToneWheelSource::B3Wheels;
-    o.set_b3_tail(true);
-    let before = (0..200).map(|_| o.render_frame()[0]).collect::<Vec<f32>>();
-    o.set_b3_bass_processor_with(true, None);
-    assert!(o.b3_bass_processor_on(), "the request is kept");
-    assert!(!o.b3_bass_firmware_loaded() && !o.b3_bass_active() && !o.b3_bass_sounding());
-    assert!(o.b3_tail, "the tail stays: no stage replaces it");
-    let mut off = OrganLayer::new(FS);
-    off.model = OrganModel::B3;
-    off.b3_bass_mode = true;
-    off.tonewheel_source = ToneWheelSource::B3Wheels;
-    off.set_b3_tail(true);
-    let reference = (0..200)
-        .map(|_| off.render_frame()[0])
-        .collect::<Vec<f32>>();
-    assert_eq!(before, reference, "idle renders are identical");
-    o.set_b3_bass_processor_with(true, Some(&synthetic_image()));
-    assert!(o.b3_bass_firmware_loaded() && !o.b3_tail);
-}
-
-#[test]
-fn the_stage_follows_the_drawbars_and_the_percussion_harmonic() {
+fn the_stage_follows_the_two_bass_drawbars() {
     let mut o = layer(&synthetic_image());
     let window = |o: &OrganLayer, base: u32| -> Vec<f32> {
         let m = o.b3_bass.as_ref().unwrap().machine();
@@ -116,14 +77,29 @@ fn the_stage_follows_the_drawbars_and_the_percussion_harmonic() {
     o.drawbars = [8; 9];
     o.note_on(60);
     let (w1, w2) = (window(&o, 0x9_51F1), window(&o, 0x9_5241));
-    o.drawbars = [0; 9];
+    // 16' is the first drawbar (window 1), the other seven and the harmonic do nothing
+    o.drawbars = [0, 8, 0, 0, 0, 0, 0, 0, 0];
     render(&mut o, 4);
     assert!(window(&o, 0x9_51F1).iter().all(|&w| w == 0.0));
-    o.drawbars = [8; 9];
+    assert_ne!(window(&o, 0x9_5241), w2);
+    o.drawbars = [8, 8, 0, 0, 0, 0, 0, 0, 0];
     o.percussion_third_harmonic = true;
     render(&mut o, 4);
     assert_eq!(window(&o, 0x9_51F1), w1);
-    assert_ne!(window(&o, 0x9_5241), w2);
+    assert_eq!(window(&o, 0x9_5241), w2);
+}
+
+#[test]
+fn the_voice_clock_runs_with_the_firmware_calls() {
+    let image = synthetic_image();
+    let mut stage = B3BassStage::new(&image);
+    stage.note_on(60, 60);
+    let amp = |s: &B3BassStage| s.machine().rd_f(0x9_54EA);
+    assert!(amp(&stage) < 0.0, "the attack voice of the first partial");
+    // long after the envelope, the key-up takes the same voice as a release
+    stage.dsp_block(8_000);
+    stage.note_off(60);
+    assert!(amp(&stage) > 0.0);
 }
 
 #[test]

@@ -10,13 +10,14 @@ use std::f32::consts::TAU;
 /// VERIFIED: S&H multiplier and increment of the PNO core 1 pass, the noise stage's generator.
 const SH_MULT: u32 = 0x0BB3_8435;
 const SH_INC: u32 = 0x3619_636B;
-/// VERIFIED (image words `DM(0xB0110)`, `DM(0xB0112)`, `DM(0xB0114)`): the S&H state of the three
-/// layers before their first draw.
-pub const SH_SEEDS: [u32; 3] = [0x1267, 0xA206_5728, 0xB96D_5F92];
+/// VERIFIED (image words `DM(0xB0110)`, `DM(0xB0112)`, `DM(0xB0114)`, checked by
+/// `tools/synth_lfo_law.py dsp`): the S&H state of the three layers before their first draw.
+pub const SH_SEEDS: [u32; 3] = [0x1267, 0x1269, 0x126B];
 /// VERIFIED (image word, record word 4 of the ORG core 2 LFO pass): the smoothing coefficient.
 const SMOOTH_COEF: u32 = 0x3F7D_A3C2;
-/// The LFO pass runs once per two SY frames, the rate the displayed free-running Hz values
-/// reproduce with the ARM's increment words.
+/// ASSUMED: the smoother of the ORG core 2 LFO pass runs once per two SY frames. That is the rate
+/// at which the ARM's increment words give the displayed free-running Hz of the PNO core 1
+/// generator; the core 2 pass itself was not timed.
 const PASS_RATE_HZ: f32 = SY_FRAME_RATE_HZ / 2.0;
 /// VERIFIED: Master Clock phase multiplier of the 17 divisions `4/1` to `1/64`
 /// (`tools/synth_lfo_law.py clock`, all 128 stored rate values).
@@ -30,7 +31,7 @@ pub(super) struct FwLfoState {
     sh: u32,
     last_phase: f32,
     smoothed: f32,
-    /// Master Clock phase in cycles of 32 quarter-note beats, `0..1`.
+    /// Master Clock phase in cycles of [`CLOCK_BEATS`] quarter-note beats, `0..1`.
     clock: f64,
 }
 
@@ -78,7 +79,9 @@ pub fn clock_hz(bin: u8, bpm: f32) -> f32 {
     bpm * f32::from(multiplier(bin)) / (60.0 * CLOCK_BEATS as f32)
 }
 
-/// Quarter-note beats of one Master Clock cycle before the multiplier.
+/// ASSUMED: one Master Clock cycle before the multiplier is 32 quarter-note beats. Inferred from
+/// the ARM's label array `4/1 .. 1/64`, whose ratios match the multipliers; the clock phase word
+/// itself was not timed (`docs/research/synth-lfo-law.md` s3).
 const CLOCK_BEATS: f64 = 32.0;
 
 fn multiplier(bin: u8) -> u16 {
@@ -95,6 +98,12 @@ impl SynthLayer {
     /// Takes over the generator state of the layer this one replaces.
     pub fn keep_fw_lfo_state(&mut self, old: &Self) {
         self.fw_lfo_state = old.fw_lfo_state;
+    }
+
+    /// The generator state as text, for the engine's Layer Init test.
+    #[cfg(test)]
+    pub(crate) fn fw_lfo_dump(&self) -> String {
+        format!("{:?}", self.fw_lfo_state)
     }
 
     /// Advances `lfo_phase` by one sample.
@@ -211,6 +220,37 @@ mod tests {
         // the host control still wins
         s.perf.lfo_clock_sync = true;
         assert!(close(s.lfo_hz(), 90.0 / 30.0));
+    }
+
+    #[test]
+    fn each_layer_draws_first_from_its_image_word() {
+        // the states the whole-pass oracle holds after the first pass, lane x of the three LFOs
+        for (layer, first) in [0x8A9F_4EBE_u32, 0xA206_5728, 0xB96D_5F92]
+            .into_iter()
+            .enumerate()
+        {
+            let mut s = SynthLayer::new(48_000.0).with_fw_lfo_seed(layer);
+            s.lfo_phase = 0.1;
+            s.fw_lfo_value(1.0 / 48_000.0);
+            assert_eq!(s.fw_lfo_state.sh, first, "layer {layer}");
+        }
+    }
+
+    #[test]
+    fn kb_sync_restarts_a_program_synced_lfo_and_asks_for_the_clock() {
+        let run = |on: bool| {
+            let mut s = SynthLayer::new(48_000.0);
+            s.fw_lfo_gen = on;
+            s.lfo_clock_bin = Some(8);
+            s.perf.kb_sync = true;
+            s.lfo_phase = 2.0;
+            s.fw_lfo_state.clock = 0.4;
+            s.note_on(48, 100);
+            (s.lfo_phase, s.fw_lfo_state.clock, s.take_clock_reset())
+        };
+        assert_eq!(run(true), (0.0, 0.0, true));
+        // without the switch the program's sync is not loaded, so nothing restarts
+        assert_eq!(run(false), (2.0, 0.4, false));
     }
 
     #[test]

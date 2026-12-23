@@ -16,7 +16,7 @@ Question: what waves, S&H values and clock divisions does the Synth LFO produce?
 | Wave | ORG core 2 | routine pointer `DM(0xC13A6)`, record per LFO |
 | Smoother | ORG core 2 | `y = x + c (y - x)`, `c = 0x3F7DA3C2` |
 
-The S&H generator is the noise stage's. The three layers start from `0x1267`, `0xA2065728` and `0xB96D5F92` (image words `DM(0xB0110)`, `0xB0112`, `0xB0114`).
+The S&H generator is the noise stage's. The three layers start from `0x1267`, `0x1269` and `0x126B` (image words `DM(0xB0110)`, `0xB0112`, `0xB0114`), so their first draws give `0x8A9F4EBE`, `0xA2065728` and `0xB96D5F92` (`tools/synth_lfo_law.py dsp`, six lanes before and after one pass).
 
 ## 2. Waves (VERIFIED, 7 phases each, worst error 6e-8)
 
@@ -49,7 +49,7 @@ Sync (VERIFIED, all 128 rate values): division `n = floor(17 raw / 128)`, multip
 2 3 4 6 8 12 16 24 32 48 64 96 128 192 256 384 512
 ```
 
-The ARM's label array for these is `4/1, 4/1T, 2/1, 2/1T, 1/1, 1/1T, 1/2, 1/2T, 1/4, 1/4T, 1/8, 1/8T, 1/16, 1/16T, 1/32, 1/32T, 1/64`. The ratios equal the multiplier ratios, so one cycle is `32 / M` quarter-note beats.
+The ARM's label array for these is `4/1, 4/1T, 2/1, 2/1T, 1/1, 1/1T, 1/2, 1/2T, 1/4, 1/4T, 1/8, 1/8T, 1/16, 1/16T, 1/32, 1/32T, 1/64`. The ratios equal the multiplier ratios, so one cycle is `32 / M` quarter-note beats. The unit 32 is inferred from those labels (ASSUMED): the clock phase word was not timed.
 
 ## 4. Implications
 
@@ -58,6 +58,6 @@ The ARM's label array for these is `4/1, 4/1T, 2/1, 2/1T, 1/1, 1/1T, 1/2, 1/2T, 
 
 ## 5. Follow-ups
 
-- The second lane of each layer's generator (seeds `0x9652D2F3`, `0xADB9DB5D`, `0xC520E3C7`) is not used by the engine; which voices read it is open.
+- The second lane of each layer's generator (image words `0x1268`, `0x126A`, `0x126C`) is not used by the engine; which voices read it is open.
 - Phase reset: the ARM writes `DM(0xB00FE) = 0x40000000` when sync is switched. Whether a program load or a key does so is open.
 - A hardware recording would confirm the absolute phase and the clock unit.

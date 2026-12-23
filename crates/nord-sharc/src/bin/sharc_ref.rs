@@ -31,6 +31,9 @@ mod stream;
 mod two_frames;
 #[path = "sharc_ref/voice.rs"]
 mod voice;
+#[cfg(test)]
+#[path = "sharc_ref/voice_ramp.rs"]
+mod voice_ramp;
 
 use std::process::ExitCode;
 
