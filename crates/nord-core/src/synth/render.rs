@@ -69,8 +69,12 @@ impl SynthLayer {
             LfoDestination::FilterCutoff
                 if strip.is_some() && (self.fw_env_law || self.fw_lfo_law) =>
             {
-                super::fw_cutoff_env::fw_lfo_cutoff_hz(self.cutoff_hz, self.lfo_amount, lfo_val)
-                    .clamp(14.0, 0.48 * self.sample_rate)
+                let law = if self.fw_lfo_unipolar {
+                    super::fw_lfo_output::unipolar_cutoff_hz
+                } else {
+                    super::fw_cutoff_env::fw_lfo_cutoff_hz
+                };
+                law(self.cutoff_hz, self.lfo_amount, lfo_val).clamp(14.0, 0.48 * self.sample_rate)
             }
             LfoDestination::FilterCutoff => (self.cutoff_hz
                 * (1.0 + self.lfo_amount * lfo_val * 0.8))
@@ -263,6 +267,11 @@ impl SynthLayer {
             }
             v.mod_env *= mod_decay_coeff;
 
+            let glide_step_semi = if v.glide_rate > 0.0 {
+                v.glide_rate * inv_fs
+            } else {
+                glide_step_semi
+            };
             if glide_step_semi > 0.0 && v.freq_hz != v.target_freq_hz {
                 let d = 12.0 * (v.target_freq_hz / v.freq_hz.max(1.0)).log2();
                 if d.abs() <= glide_step_semi {

@@ -37,11 +37,13 @@ pub mod fw_filter_law;
 mod fw_filter_table_d;
 mod fw_filter_tables;
 mod fw_fm;
+mod fw_glide;
 mod fw_knob_laws;
 mod fw_knob_words;
 mod fw_ladder;
 pub mod fw_ladder_law;
 mod fw_ladder_tables;
+mod fw_lfo_output;
 mod fw_misc;
 pub mod fw_res_smoother;
 mod fw_shape;
@@ -393,6 +395,9 @@ pub struct SynthLayer {
     /// moves the cutoff by `128 lfo_amount lfo` semitones (oracle law, D207) instead of
     /// `1 + 0.8 lfo_amount lfo` on the Hz cutoff; the filter envelope keeps its own law. Strip chain only.
     pub fw_lfo_law: bool,
+    /// Opt-in `--synth-lfo-unipolar`: under the firmware LFO law the cutoff LFO only opens the
+    /// filter, as the DSP's LFO word does (`fw_lfo_output.rs`).
+    pub fw_lfo_unipolar: bool,
     /// Default on since D276 (`--no-synth-ladder-law` turns it off): Ladder24 layers run the modelled stage `0x12549D`
     /// at the firmware cutoff position (the linear ramp of the panel knob, [`fw_ladder_law`]) with
     /// the type factor 1.0 instead of the pole matching `from_r` and the fitted 0.8. Strip chain only.
@@ -525,6 +530,8 @@ pub struct SynthLayer {
     /// ASSUMED: linear-in-semitones slew; the seconds-per-octave scale is not measured.
     /// Confirm by recording a one-octave glide at several Glide knob values.
     pub glide_sec: f32,
+    /// Opt-in `--synth-glide-law`: the firmware's speed for `glide_sec`'s knob (`fw_glide.rs`).
+    pub glide_law: bool,
     pub note_priority: NotePriority,
     /// Fine + coarse tuning in cents.
     pub pitch_cents: f32,
@@ -638,6 +645,7 @@ impl SynthLayer {
             filter_type_gain: false,
             fw_env_law: false,
             fw_lfo_law: false,
+            fw_lfo_unipolar: false,
             fw_ladder_law: false,
             fw_ladder_rate: false,
             fw_ladder_host_rate: true,
@@ -687,6 +695,7 @@ impl SynthLayer {
             filter_type_gain: false,
             fw_env_law: false,
             fw_lfo_law: true,
+            fw_lfo_unipolar: false,
             fw_ladder_law: true,
             fw_ladder_rate: false,
             fw_ladder_host_rate: true,
@@ -743,6 +752,7 @@ impl SynthLayer {
             mono: false,
             legato: false,
             glide_sec: 0.0,
+            glide_law: false,
             note_priority: NotePriority::Off,
             pitch_cents: 0.0,
             amp_velocity: 1.0,
