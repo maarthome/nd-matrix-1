@@ -1,5 +1,5 @@
 use super::*;
-use crate::organ::b3_bass_fw::{from_env, synthetic_image, BassImage, Machine, B3_INSTALL_DELTA};
+use crate::organ::b3_bass_fw::{real_image, synthetic_image, BassImage, Machine, B3_INSTALL_DELTA};
 use crate::organ::ToneWheelSource;
 
 const CHORD_DELTA: &str = include_str!("../../../../docs/research/data/b3-fw-chord-delta.csv");
@@ -61,10 +61,6 @@ fn the_switch_is_off_by_default_and_needs_the_stage() {
     assert!(new.b3_scanner_on(), "the choice stays with the engine");
 }
 
-fn real_image() -> Option<std::sync::Arc<BassImage>> {
-    from_env().ok().flatten()
-}
-
 fn fnv(words: impl Iterator<Item = u32>) -> u64 {
     words
         .flat_map(u32::to_le_bytes)
@@ -74,7 +70,8 @@ fn fnv(words: impl Iterator<Item = u32>) -> u64 {
 }
 
 /// The oracle (`sharc-chain`) runs the same chord with the words of each type: 2,000 calls of
-/// output per type, hashed (`tools/organ_b3_scanner.py golden`). Needs the OS update file.
+/// output per type, hashed (`tools/organ_b3_scanner.py golden`). Both the interpreter and the
+/// native equations, which the stage runs, must give them. Needs the OS update file.
 #[test]
 fn the_scanner_types_are_bit_exact_against_the_oracle_golden() {
     let Some(image) = real_image() else { return };
@@ -82,20 +79,26 @@ fn the_scanner_types_are_bit_exact_against_the_oracle_golden() {
     for line in GOLDEN.lines().filter(|l| !l.starts_with('#')) {
         let (name, hex) = line.split_once(',').unwrap();
         let want = u64::from_str_radix(hex.trim_start_matches("0x"), 16).unwrap();
-        let mut m = Machine::new();
-        m.load_image(&image.csv);
-        m.load_image(B3_INSTALL_DELTA);
-        m.load_image(CHORD_DELTA);
-        m.set_programs(Some(&image.gen), &image.b3);
-        if let Ok(kind) = name.parse::<u8>() {
-            for (address, bits) in image.scanner.words(kind) {
-                m.wr(address, bits);
+        for native in [false, true] {
+            let mut m = Machine::new();
+            m.load_image(&image.csv);
+            m.load_image(B3_INSTALL_DELTA);
+            m.load_image(CHORD_DELTA);
+            m.set_programs(Some(&image.gen), &image.b3);
+            if native {
+                m.enable_native();
             }
-            m.wr(UNMUTE, 1.0f32.to_bits());
-            m.wr(ENABLE, ENABLE_ON);
+            assert_eq!(m.native_parts(), (native, native), "generator, processor");
+            if let Ok(kind) = name.parse::<u8>() {
+                for (address, bits) in image.scanner.words(kind) {
+                    m.wr(address, bits);
+                }
+                m.wr(UNMUTE, 1.0f32.to_bits());
+                m.wr(ENABLE, ENABLE_ON);
+            }
+            let got = fnv((0..2_000).flat_map(|_| m.step().map(f32::to_bits)));
+            assert_eq!(got, want, "type {name}, native {native}");
         }
-        let got = fnv((0..2_000).flat_map(|_| m.step().map(f32::to_bits)));
-        assert_eq!(got, want, "type {name}");
         seen += 1;
     }
     assert_eq!(seen, 7);
