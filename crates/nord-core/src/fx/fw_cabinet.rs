@@ -11,10 +11,15 @@
 //! VERIFIED: the taps are oracle words; `tests_cabinet_golden.rs` (drive stage then cabinet on a
 //! broadband seeded signal) bounds the truncation error. The structure of the routine (which
 //! sections are IIR) is not transliterated. The response was measured with the organ unit's context
-//! (PNO image, `I1 = 0xE376A`); the same cabinet in the piano units is ASSUMED. The synth units
-//! install the other routine, `0x122B1D`, with words of their own: [`super::fw_synth_cab`]
-//! (opt-in). The same code is the organ unit's Leslie cabinet row `0x1237F8`
-//! (`tools/fx_cabinet_copies.py`, `super::fw_leslie_callee`).
+//! (PNO image, `I1 = 0xE376A`).
+//!
+//! VERIFIED: a piano unit gets the same cabinet words on a type switch as the organ unit, so the
+//! response stands for piano layers. Check: `python tools/fx_amp_cabinet.py units` on the amp type
+//! captures of units 3 and 4 (OS v1.66), all six types word equal (`fx-type-map.md` s10).
+//!
+//! The synth units install the other routine, `0x122B1D`, with words of their own:
+//! [`super::fw_synth_cab`] (opt-in). The same code is the organ unit's Leslie cabinet row
+//! `0x1237F8` (`tools/fx_cabinet_copies.py`, `super::fw_leslie_callee`).
 
 use super::fw_cabinet_taps::{TAPS_1, TAPS_3, TAPS_5};
 

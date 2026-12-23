@@ -73,11 +73,11 @@ Not matched: after the decay the oracle filter envelope holds at 0.5 on Shorelin
 
 - The envelope law on Ladder24 layers is the default (owner, chat 2026-12-23: flip if validated against the firmware). `--legacy-synth-fw-env-law-ladder` restores the 96 semitone sweep.
 - Every non Ladder24 layer renders bit for bit as before.
-- The D22 clip guard was not run; this is an owner exception, as in D363. On the D363 build the full law moved `leaky_stabs` from 1.53 to 1.68 (worse) and `sci_fi_80s` to 1.66. The decision file takes its number from the pull request (not opened yet).
+- D22, as reported on pull request 1302 (head `0fdf8ed9` against `611d7ca8`; not run by this note's author, who had no clip audio): 17 clip mean 3.5047 to 3.5006, `sci_fi_80s` 1.88 to 1.66, `leaky_stabs` 1.47 to 1.62 (worse), no other clip changes. None of the Audible Genius clips uses a Ladder24 filter with an envelope. Decision: [D1302](../decisions/D1302-ladder24-filter-envelope-sweeps-127-semitones.md).
 
 ## Follow-ups
 
-1. Run the D22 guard (needs the audio): `tools/synth_validate.py` with and without `--extra=--legacy-synth-fw-env-law-ladder`, and `ag_synth ... env_ladder=1` for the Audible Genius clips.
+1. Explain the `leaky_stabs` loss (1.47 to 1.62).
 2. Diagnose the 12 inconclusive and 3 failed oracle runs.
 3. The D210 decay sustain 0.5, then the LP12 / LP24 gap (OQ57).
 4. Check the filter words of the `synth-rows-unison` oracle runs.

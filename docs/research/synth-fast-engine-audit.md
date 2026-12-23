@@ -339,6 +339,8 @@ Caveat on the population-driven rows: G19, G21, G27 and G34 count the layers tha
 
 Reading the table: the formula favours broad, moderately audible items (G19, G07, G08, G10) over narrow, certain ones. The certain, high-audibility items with few programs sit lower and are the cheapest to settle: G15 WAVE bank (12 programs), G16 FM (25), G18 vibrato WHL / A.T. (31), G29 osc envelope to pitch depth (9), G11 LFO to cutoff depth (26), G13 osc envelope to Osc Ctrl (27). G21 ranks 8th only through its population (audibility 1).
 
+2026-12-23, G12 / G13 / G14: the control words are derived in [synth-osc-ctrl-law](synth-osc-ctrl-law.md) and played by the opt-in `--synth-fw-osc-ctrl`. Samples, WAVE, pure, noise and Misc 0 / 1 oscillators never read them, so those parts of G12 / G13 are not gaps. Shape saw is not modelled yet. Default unchanged.
+
 ### 5.1 Audibility reasons and current state of the top 20
 
 | Gap | Why this audibility | What the engine does now |
