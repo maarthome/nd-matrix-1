@@ -48,6 +48,26 @@ Port: `synth/fw_pure.rs`. It is not bit exact: against the models it stays under
 
 `i` is cycles per SY frame, so fades and windows keep their Hz at any engine rate.
 
+## 5. Factory sweep, switch off against on
+
+`program_sweep` over the 384 programs of the factory backup (engine defaults, 96,000 frames per program), once without and once with `--synth-pure-waves`, in shards of 16 programs (`--every 24 --skip 0..23`). 11 programs differ, 373 render identical statistics, no panic, NaN or Inf appears with the switch on.
+
+| Program | RMS off | RMS on | RMS change dB | Peak off | Peak on |
+|---|---|---|---|---|---|
+| Bank A/Pinky Lead | 0.14815 | 0.14778 | -0.022 | 0.6146 | 0.6188 |
+| Bank B/Sync Pulse Whl | 0.21647 | 0.21073 | -0.233 | 0.7077 | 0.6625 |
+| Bank B/Unity Whl | 0.07788 | 0.07362 | -0.489 | 0.3872 | 0.4006 |
+| Bank C/Lyle Lead J3 | 0.02690 | 0.02676 | -0.045 | 0.0588 | 0.0577 |
+| Bank D/Chip Bass | 0.00952 | 0.00946 | -0.057 | 0.1291 | 0.1246 |
+| Bank D/Hera Pad Whl | 0.15289 | 0.14960 | -0.189 | 0.6187 | 0.6348 |
+| Bank D/Rose Synth Piano | 0.04075 | 0.04075 | +0.000 | 0.2744 | 0.2744 |
+| Bank E/Flammable AT | 0.08374 | 0.08374 | +0.000 | 0.2741 | 0.2741 |
+| Bank E/J3 Soul Lead | 0.03011 | 0.03017 | +0.017 | 0.1196 | 0.1201 |
+| Bank F/Circus Box | 0.02245 | 0.02245 | -0.001 | 0.3263 | 0.3262 |
+| Bank F/ZigZag Arp J3 | 0.00309 | 0.00309 | -0.008 | 0.0130 | 0.0123 |
+
+These are level statistics, not a listening check and not the D22 clip score.
+
 ## Implications
 
 - Tune needs no code change.
