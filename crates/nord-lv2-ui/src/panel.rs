@@ -33,10 +33,20 @@ pub const DEFAULT_SIZE: (u32, u32) = (1280, 820);
 /// `GLX_FRAMEBUFFER_SRGB_CAPABLE_ARB` and 0 with it, and baseview turns that into a panic that
 /// aborts the host. So the panel asks for a plain framebuffer; set `NS4_LV2_SRGB=1` on a machine
 /// with a GPU driver that offers one.
+pub fn wants_srgb() -> bool {
+    std::env::var("NS4_LV2_SRGB").is_ok_and(|v| v == "1")
+}
+
 #[cfg(feature = "opengl")]
-fn gl_config() -> baseview::gl::GlConfig {
+fn gl_config(choice: crate::glprobe::GlChoice) -> baseview::gl::GlConfig {
     baseview::gl::GlConfig {
-        srgb: std::env::var("NS4_LV2_SRGB").is_ok_and(|v| v == "1"),
+        version: (choice.major as u8, choice.minor as u8),
+        profile: if choice.core {
+            baseview::gl::Profile::Core
+        } else {
+            baseview::gl::Profile::Compatibility
+        },
+        srgb: wants_srgb(),
         ..Default::default()
     }
 }
@@ -85,7 +95,10 @@ pub struct PanelWindow {
 
 impl PanelWindow {
     /// Opens the panel inside `parent` (an X11 `Window` id) and binds it to `bridge`.
-    pub fn open(parent: u32, bridge: *const UiBridge) -> Self {
+    ///
+    /// `gl` is the context `glprobe` found; asking for one X does not give out makes baseview
+    /// panic and abort the host.
+    pub fn open(parent: u32, bridge: *const UiBridge, gl: crate::glprobe::GlChoice) -> Self {
         let (handle, edits) = AudioHandle::new();
         let os_update = OsUpdatePanel::new(None, None);
         let state = PanelState {
@@ -107,7 +120,7 @@ impl PanelWindow {
                 size: Size::new(DEFAULT_SIZE.0 as f64, DEFAULT_SIZE.1 as f64),
                 scale: WindowScalePolicy::SystemScaleFactor,
                 #[cfg(feature = "opengl")]
-                gl_config: Some(gl_config()),
+                gl_config: Some(gl_config(gl)),
             },
             Default::default(),
             state,
@@ -171,7 +184,9 @@ mod tests {
     #[test]
     fn the_framebuffer_asks_for_no_srgb_by_default() {
         // The software GL stack the Zynthian renders with offers no sRGB-capable config.
-        assert!(!gl_config().srgb);
+        let c = gl_config(crate::glprobe::CANDIDATES[0]);
+        assert_eq!(c.srgb, wants_srgb());
+        assert_eq!(c.version, (3, 2));
     }
 
     #[test]

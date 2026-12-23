@@ -4,6 +4,8 @@
 //! Hosts drive it through `ui:idleInterface` (jalv, Carla, Ardour, Zynthian's UI host). Control
 //! values travel as plain `float` port writes; the panel model lives in [`model`].
 
+#[cfg(target_os = "linux")]
+pub mod glprobe;
 pub mod layout;
 /// The plugin's program-folder rules, shared verbatim so the GUI numbers programs the same way.
 #[path = "../../nord-lv2/src/library.rs"]
@@ -14,7 +16,7 @@ pub mod panel;
 #[cfg(target_os = "linux")]
 mod view;
 #[cfg(target_os = "linux")]
-mod xlib;
+pub mod xlib;
 
 /// UI URI; must equal the `ui:ui` object in the bundle's `manifest.ttl` (checked by a test).
 pub const UI_URI: &std::ffi::CStr = c"https://github.com/ymatrix1/nord-stage-4-emulator#ui";
@@ -167,15 +169,30 @@ mod lv2ui {
 
         // Full panel: the host embeds us and lets us reach the plugin instance in this process.
         let bridged = bridge(features);
-        match (parent, &bridged) {
-            (Some(_), Ok(_)) => eprintln!("nd-matrix-1 LV2 UI: full panel"),
-            (None, _) => eprintln!(
+        // baseview panics if X cannot give it the GL it wants, and that panic crosses this
+        // extern "C" frame: it aborts the host (jalv dies with SIGABRT and the Zynthian restarts
+        // it in a loop). Ask GLX the same questions first and keep the small panel if the answer
+        // is no.
+        let gl = crate::glprobe::can_open_gl_window(crate::panel::wants_srgb());
+        match (parent, &bridged, &gl) {
+            (Some(_), Ok(_), Ok(gl)) => eprintln!(
+                "nd-matrix-1 LV2 UI: full panel (OpenGL {}.{} {})",
+                gl.major,
+                gl.minor,
+                if gl.core { "core" } else { "compatibility" }
+            ),
+            (None, _, _) => eprintln!(
                 "nd-matrix-1 LV2 UI: small panel, because the host passed no ui:parent window"
             ),
-            (Some(_), Err(why)) => eprintln!("nd-matrix-1 LV2 UI: small panel, because {why}"),
+            (Some(_), Err(why), _) => eprintln!("nd-matrix-1 LV2 UI: small panel, because {why}"),
+            (Some(_), Ok(_), Err(why)) => eprintln!(
+                "nd-matrix-1 LV2 UI: small panel, because DISPLAY={} cannot give the panel an \
+                 OpenGL window: {why}",
+                crate::glprobe::display_name()
+            ),
         }
-        if let (Some(parent), Ok(b)) = (parent, bridged) {
-            let window = crate::panel::PanelWindow::open(parent as u32, b);
+        if let (Some(parent), Ok(b), Ok(gl)) = (parent, bridged, gl) {
+            let window = crate::panel::PanelWindow::open(parent as u32, b, gl);
             if !widget.is_null() {
                 *widget = window.window_id().unwrap_or(parent as u32) as *mut c_void;
             }
