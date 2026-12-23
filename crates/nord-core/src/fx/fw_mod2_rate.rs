@@ -8,21 +8,32 @@
 //!
 //! VERIFIED: at `F` the stages equal the SHARC routines word for word (their golden tests);
 //! the response at 48 kHz is measured in `docs/research/fx-mod2-fw-rate.md`.
+//! A synth layer on the synth unit's words (`FirmwareFx::mod2_unit_words`) takes no part: those
+//! stages have their own converter, to twice `F` (`fw_mod2_unit.rs`).
 //! ASSUMED: the converter is transparent enough for the comparison with the hardware.
 
 use super::modulation::Mod2Live;
-use super::LayerFxChain;
+use super::{fw_mod2_unit, LayerFxChain};
 
 /// The DSP frame rate `F`.
 const STAGE_RATE_HZ: f32 = crate::organ::FIRMWARE_FRAME_RATE_HZ as f32;
 
 impl LayerFxChain {
+    /// Whether Mod 2 plays the synth unit's words (`FirmwareFx::mod2_unit_words`). The synth
+    /// units are the chains that call Mod 1 on 4 frames.
+    pub(super) fn mod2_synth_unit(&self) -> bool {
+        self.firmware_fx.mod2_unit_words
+            && self.mod1_unit_frames == 4
+            && fw_mod2_unit::supports(self.sample_rate)
+    }
+
     /// The firmware Mod 2 stages (`FirmwareFx::mod2`): `None` unless the program is `kFx2Type` 0
     /// to 11 with its raw values (engine path otherwise).
     pub(super) fn process_fw_mod2(&mut self, l: f32, r: f32) -> Option<[f32; 2]> {
         self.mod2_type_raw.filter(|&ty| ty <= 11)?;
         self.mod2_rate_raw?;
-        let matched = self.firmware_fx.mod2_fw_rate && self.fw_mod2_rm.is_some();
+        let matched =
+            self.firmware_fx.mod2_fw_rate && !self.mod2_synth_unit() && self.fw_mod2_rm.is_some();
         let fs = if matched {
             STAGE_RATE_HZ
         } else {
@@ -118,6 +129,23 @@ mod tests {
                 assert_eq!(fx.fw_mod2_fs, want);
             }
         }
+    }
+
+    #[test]
+    fn a_synth_unit_layer_does_not_nest_the_two_converters() {
+        let out = |fw_rate: bool| -> Vec<[f32; 2]> {
+            let mut fx = chain(48_000.0, 6, fw_rate);
+            fx.firmware_fx.mod2_unit_words = true;
+            fx.mod1_unit_frames = 4;
+            fx.mod2_amount = 0.8;
+            (0..4_000)
+                .map(|i| {
+                    let x = 0.3 * (i as f32 * 0.07).sin();
+                    fx.process_mod2(x, x, 1.0 / 48_000.0)
+                })
+                .collect()
+        };
+        assert_eq!(out(true), out(false));
     }
 
     #[test]

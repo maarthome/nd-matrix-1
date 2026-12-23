@@ -1468,6 +1468,7 @@ impl FirmwareOptions {
         o.fx.mod_call_rate |= has("--fx-mod-call-rate");
         o.fx.mod2_fw_rate |= has("--fx-mod2-fw-rate");
         o.fx.mod2_variation_words |= has("--fx-mod2-variation-words");
+        o.fx.mod2_unit_words |= has("--fx-mod2-unit-words");
         o.fx.delay_fb_chorus |= has("--fx-delay-fb-chorus");
         o.fx.reverb_sharc_bounds |= has("--fx-reverb-sharc-bounds");
         o.fx.reverb_ring_words |= has("--fx-reverb-ring-words");
@@ -2528,6 +2529,7 @@ impl FirmwareOptions {
             (self.fx.mod_call_rate, "fx-mod-call-rate"),
             (self.fx.mod2_fw_rate, "fx-mod2-fw-rate"),
             (self.fx.mod2_variation_words, "fx-mod2-variation-words"),
+            (self.fx.mod2_unit_words, "fx-mod2-unit-words"),
             (self.fx.delay_fb_chorus, "fx-delay-fb-chorus"),
             (self.fx.reverb_sharc_bounds, "fx-reverb-sharc-bounds"),
             (self.fx.reverb_ring_words, "fx-reverb-ring-words"),

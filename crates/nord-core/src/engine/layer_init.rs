@@ -198,6 +198,17 @@ mod tests {
     }
 
     #[test]
+    fn synth_layer_init_keeps_the_mod2_unit_words_switch() {
+        let mut e = Stage4Engine::new(48_000.0);
+        let chain = LayerId::SynthA as usize;
+        e.fx_chains[chain].firmware_fx.mod2_unit_words = true;
+        e.layer_init(LayerInitTarget::SynthA);
+        assert!(e.fx_chains[chain].firmware_fx.mod2_unit_words);
+        // the unit is how a synth stage is recognised
+        assert_eq!(e.fx_chains[chain].mod1_unit_frames, 4);
+    }
+
+    #[test]
     fn layer_init_clears_the_loaded_program_marker_so_the_fx_defaults_apply_again() {
         let mut e = Stage4Engine::new(48_000.0);
         e.apply_program(&crate::cbin::ProgramDecoded::default());

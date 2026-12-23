@@ -254,6 +254,12 @@ pub struct FirmwareFx {
     /// (`FLANG`) is mono (`docs/research/fx-mod2-variations.md`). Only read with `mod2`. Not in `FX_PORT_NAMES`, not
     /// in `ALL`, off by default: no hardware recording yet.
     pub mod2_variation_words: bool,
+    /// Opt-in: the Mod 2 stages of the synth layers run the synth unit's own words at its own
+    /// rate, twice the piano unit's (`docs/research/fx-mod2-unit-port.md`). Organ and piano
+    /// layers are unchanged. Adds about 0.7 ms to a synth layer while its Mod 2 is on (the rate
+    /// converter). Only read with `mod2`. Not in `FX_PORT_NAMES`, not in `ALL`, off by default:
+    /// no hardware recording yet.
+    pub mod2_unit_words: bool,
     /// Delay feedback effect `CHOR` as installed by the firmware: the Mod 2 chorus on the whole
     /// delay output (dry included) instead of the engine's effect on the repeats
     /// (`fx/fw_delay_chorus.rs`). Off by default and in `ALL`: no hardware recording yet.
@@ -340,6 +346,7 @@ impl FirmwareFx {
         mod_call_rate: false,
         mod2_fw_rate: false,
         mod2_variation_words: false,
+        mod2_unit_words: false,
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,
         reverb_ring_words: false,
@@ -401,6 +408,7 @@ impl FirmwareFx {
         mod_call_rate: false,
         mod2_fw_rate: false,
         mod2_variation_words: false,
+        mod2_unit_words: false,
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,
         reverb_ring_words: false,
