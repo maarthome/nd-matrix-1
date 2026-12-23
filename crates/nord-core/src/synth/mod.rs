@@ -84,6 +84,7 @@ mod pattern_presets;
 mod perf;
 mod render;
 mod render_va;
+mod run_switches;
 mod sample_dyn;
 mod sample_osc;
 pub mod sample_preset;
