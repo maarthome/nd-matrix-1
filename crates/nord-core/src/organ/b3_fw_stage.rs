@@ -110,8 +110,14 @@ impl OrganLayer {
             self.percussion_soft,
         );
         let third = on && self.percussion_third_harmonic;
+        let scanner = if self.b3_scanner {
+            super::b3_scanner::type_of(self.scanner_mode)
+        } else {
+            None
+        };
         level
             * self.b3_fw.as_mut().map_or(0.0, |b| {
+                b.set_scanner(scanner);
                 b.set_percussion(on, fast, soft);
                 b.set_registration(&drawbars, third);
                 b.process(fs)

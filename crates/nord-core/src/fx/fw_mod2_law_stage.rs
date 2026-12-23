@@ -18,6 +18,10 @@
 //! 44 amounts to 1.3e-7), `FLANG` `c[-16]` is `A(amt) R(rate) / R(64)` (VERIFIED on the same
 //! grid to 1e-7). `FLANG` `c[-15] = -100 - c[-16]` (VERIFIED, test
 //! `flang_center_plus_swing_is_constant`).
+//!
+//! `FLANG` variation: the port starts type 3 from the words of type 2, which includes the stereo
+//! flag `c[-3] = 1`; the firmware has 0 there (mono). `FirmwareFx::mod2_variation_words` (default
+//! off) writes it (`docs/research/fx-mod2-variations.md`).
 
 use super::fw_call::CallFrames;
 use super::fw_chorus::{CTX_I1, RING_BASE};
@@ -228,6 +232,7 @@ impl FwLawStage {
         }
         // A variation switch from its base type writes only the words that differ (same module,
         // `fx-type-modules.csv`): the words of the base type stay (EMPIRICAL, see the docs).
+        // The one known difference, `FLANG` `c[-3]`, is written by `set_variation_words`.
         if matches!(ty, 3 | 9 | 11) {
             for &(o, w) in spec(ty - 1, exact_laws).map_or(&[][..], |b| b.words) {
                 st.ctx[index(o)] = w;
@@ -302,6 +307,16 @@ impl FwLawStage {
             let w = self.st.ctx[index(o)];
             self.st.ctx[index(o)] =
                 ((f64::from(f32::from_bits(w)) * self.delay_scale) as f32).to_bits();
+        }
+    }
+
+    /// `FLANG` only: `c[-3]`, the flag that gives the right channel its own LFO phase. With `on`
+    /// the variation (type 3) has 0: VERIFIED, the ARM harness leaves 0 there on the organ,
+    /// piano and synth units, both from power on and from type 2
+    /// (`python tools/fx_mod2_variation.py words`). Without it type 3 keeps the 1 of type 2.
+    pub(super) fn set_variation_words(&mut self, on: bool) {
+        if self.ty == 3 {
+            self.st.ctx[index(-3)] = u32::from(!on);
         }
     }
 
@@ -613,6 +628,20 @@ mod tests {
         let fs = 48_000.0;
         let f3 = FwLawStage::new(3, 64, 64, fs).unwrap();
         assert_eq!(word(&f3, -29), 0x3f80_0000, "c[-29] of the type 2 switch");
+    }
+
+    #[test]
+    fn the_flanger_variation_words_make_it_mono() {
+        let stereo = |ty: u8, on: bool| {
+            let mut st = FwLawStage::new(ty, 64, 100, 48_000.0).unwrap();
+            st.set_variation_words(on);
+            (0..6000)
+                .map(|i| st.process_frame([((i as f32) * 0.05).sin(); 2]))
+                .fold(0.0f32, |m, f| m.max((f[0] - f[1]).abs()))
+        };
+        assert!(stereo(3, true) == 0.0, "mono input stays mono");
+        assert!(stereo(3, false) > 0.01, "the inherited flag");
+        assert!(stereo(2, true) > 0.01, "the base type is untouched");
     }
 
     #[test]
