@@ -439,6 +439,10 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-dyn-comp`: `PianoLayer::firmware_dyn_comp` (opt-in, D450; not part of
     /// `--firmware-all`, the evidence is the LLE only).
     pub piano_dyn_comp: bool,
+    /// `--firmware-velocity-curves`: `Stage4Engine::firmware_velocity_curves`, the Aux KB and
+    /// Extern curves of the OS update file (opt-in, D1307; not part of `--firmware-all`; needs
+    /// `NS4_WAVE_TABLES`).
+    pub velocity_curves: bool,
     /// `Stage4Engine::firmware_program_transpose` (default on, owner OK 2026-12-22, OQ64;
     /// `--legacy-program-transpose` opts out;
     /// not part of `--firmware-all`).
@@ -775,6 +779,7 @@ impl Default for FirmwareOptions {
             piano_touch: true,
             piano_slew: false,
             piano_dyn_comp: false,
+            velocity_curves: false,
             program_transpose: true,
             master_stage: false,
             master_compressor: false,
@@ -973,6 +978,7 @@ impl FirmwareOptions {
             piano_touch: true,
             piano_slew: false,
             piano_dyn_comp: false,
+            velocity_curves: false,
             program_transpose: true,
             master_stage: false,
             master_compressor: false,
@@ -1243,6 +1249,12 @@ impl FirmwareOptions {
             o.program_transpose = false;
         }
         o.piano_dyn_comp |= has("--firmware-piano-dyn-comp");
+        if has("--firmware-velocity-curves") {
+            o.velocity_curves = true;
+            // a named but unusable OS update file is an error; an unset variable is not (the
+            // engine keeps its own curves, D22)
+            crate::engine::fw_velocity_curves::velocity_curves_status()?;
+        }
         o.master_stage |= has("--firmware-master-stage");
         o.master_compressor |= has("--firmware-master-compressor");
         o.piano_key_up |= has("--piano-keyup-fw");
@@ -1631,6 +1643,7 @@ impl FirmwareOptions {
         engine.piano_b.firmware_slew = self.piano_slew;
         engine.piano_a.firmware_dyn_comp = self.piano_dyn_comp;
         engine.piano_b.firmware_dyn_comp = self.piano_dyn_comp;
+        engine.set_firmware_velocity_curves(self.velocity_curves);
         engine.master_bus.firmware_output = self.master_stage;
         engine
             .master_bus
@@ -1790,6 +1803,7 @@ impl FirmwareOptions {
         engine.piano_b.firmware_slew = self.piano_slew;
         engine.piano_a.firmware_dyn_comp = self.piano_dyn_comp;
         engine.piano_b.firmware_dyn_comp = self.piano_dyn_comp;
+        engine.set_firmware_velocity_curves(self.velocity_curves);
         engine.master_bus.firmware_output = self.master_stage;
         engine
             .master_bus
@@ -2284,6 +2298,17 @@ impl FirmwareOptions {
         }
         if self.piano_dyn_comp {
             parts.push("piano-dyn-comp".into());
+        }
+        if self.velocity_curves {
+            let loaded = matches!(
+                crate::engine::fw_velocity_curves::velocity_curves_status(),
+                Ok(true)
+            );
+            parts.push(if loaded {
+                "velocity-curves".into()
+            } else {
+                "velocity-curves (no OS file: engine curves)".into()
+            });
         }
         if self.master_stage {
             parts.push("master-stage".into());
@@ -2966,6 +2991,27 @@ mod tests {
             assert!(flag);
             assert_ne!(out, reference);
         }
+    }
+
+    #[test]
+    fn firmware_velocity_curves_are_opt_in_only() {
+        for o in [
+            FirmwareOptions::default(),
+            FirmwareOptions::firmware_all(),
+            FirmwareOptions::legacy_all(),
+        ] {
+            assert!(!o.velocity_curves);
+        }
+        let o = FirmwareOptions {
+            velocity_curves: true,
+            ..FirmwareOptions::default()
+        };
+        assert!(o.summary().contains("velocity-curves"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_exact(&mut e);
+        assert!(e.firmware_velocity_curves);
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(!e.firmware_velocity_curves);
     }
 
     #[test]
