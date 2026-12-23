@@ -34,7 +34,7 @@ Ordered by programs. "Opt-in" is a switch that already replaces the item; none o
 
 | Unit and type | Programs | ASSUMED part | Opt-in |
 |---|---:|---|---|
-| Mod 2 CHOR, CHOR var | 48, 55 | Every layer gets the piano unit's words (synth writes doubled delay words, [fx-mod2-types](fx-mod2-types.md)); words are rescaled to 48 kHz | `chorus_ext40` (var: precision only) |
+| Mod 2 CHOR, CHOR var | 48, 55 | Every layer gets the piano unit's words, rescaled to 48 kHz. The synth unit's are the same times and corners ([fx-mod2-unit-words](fx-mod2-unit-words.md)); ASSUMED: the filter words run unscaled at 48 kHz (corners 1.106 times high) | `chorus_ext40` (var: precision only) |
 | Mod 2 VIBE, VIBE var | 14, 32 | same | none |
 | Mod 2 SPIN, PHAS, PHAS var | 11, 10, 1 | same | none |
 | Mod 2 FLANG, FLANG var | 5, 4 | same | none |
