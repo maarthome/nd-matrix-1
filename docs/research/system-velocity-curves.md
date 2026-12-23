@@ -17,7 +17,7 @@ Tags: VERIFIED = reproduced by a run. EMPIRICAL = read from the listing. ASSUMED
 ## 2. Where
 
 - Note handler `0xC00D1F48` replaces the velocity `v` with `r8 = C_k[v]` (`s16`, 9 curves of 128 from `0xC02B3140`). `k` = 2 or 1 by the virtual channel's profile type, else 6. VERIFIED.
-- The Aux KB handler `0xC01047C4` stores the menu value into the profile type of virtual channel 16. Global, section and layer channels stayed on curve 6 across the settings tried. VERIFIED.
+- The Aux KB handler `0xC01047C4` stores the menu value into the profile type of virtual channel 16. The global channel stayed on curve 6 across the settings tried. VERIFIED. Section and layer channels did too. EMPIRICAL (the committed script sends only the global and Aux KB channels).
 - Extern: `out = T_j[r8]`, 1024-byte tables from `0xC02B3AB8`, `j` = menu value + 1 (note-on `0xC01AD430`). VERIFIED to the MIDI-out queue; wire bytes not observed.
 - Keyboard MIDI out uses the same tables at index 6, so it sends the velocity unchanged. EMPIRICAL.
 - v1.68: curves at `0xC02B34A8`, tables at `0xC02B3E20`, contents identical (file check).
