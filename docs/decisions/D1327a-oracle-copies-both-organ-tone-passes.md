@@ -1,4 +1,4 @@
-### D1316a. The oracle's firmware routing copies both tone passes of the organ lane
+### D1327a. The oracle's firmware routing copies both tone passes of the organ lane
 
 - **Status:** accepted
 - **Decided by:** task brief (LLE as oracle), after the coordinating session asked to confirm the oracle before attributing the gap to the port

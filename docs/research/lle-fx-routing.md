@@ -50,7 +50,7 @@ The plan is refused when the images differ: transmitter count per core, X = 2 / 
 | Step | Behaviour | Tag |
 |---|---|---|
 | Plan | Parsed from the images' L2 descriptor tables at start-up; a missing ring is an error | VERIFIED |
-| Before each FX core 1 pass | Each source's last changed transmit half is copied into the receive half FX core 1 reads (`DM(0xC02C5)`), split over both cores. The voice buses (words 0..23 of each core half) take every second sample of the last two passes (D1317, [sample-deemphasis](sample-deemphasis.md) s1). PNO core 2's organ words (24..27) take both passes too (D1316a, section 9) | ASSUMED timing, ASSUMED decimator |
+| Before each FX core 1 pass | Each source's last changed transmit half is copied into the receive half FX core 1 reads (`DM(0xC02C5)`), split over both cores. The voice buses (words 0..23 of each core half) take every second sample of the last two passes (D1317, [sample-deemphasis](sample-deemphasis.md) s1). PNO core 2's organ words (24..27) take both passes too (D1327a, section 9) | ASSUMED timing, ASSUMED decimator |
 | After the PNO core 1 pass | Its window writes are delivered to PNO core 2 | VERIFIED path, ASSUMED timing |
 | After the FX core 2 pass | 8 words at its output pointer go to the same strip offset of FX core 1 | ASSUMED timing |
 | Before each synth core pass | The SY frame goes into the core's receive ring (section 5) | VERIFIED rings, ASSUMED timing |
@@ -213,7 +213,7 @@ So the reverb of D455 does receive gated audio. It does not receive the ungated 
 
 On B3 Old Forest, amount 127 also removes the dry attack, and type Cathedral gives a longer tail. The enable is bit 371 of the organ layer block's FX chain, which starts at file byte 173 of the `.ns4p` (`tools/ns4_inspect.py`, `decode_fx_payload`). How close this reverb is to the instrument's was not compared.
 
-## 9. The organ lane needs both tone passes (D1316a)
+## 9. The organ lane needs both tone passes (D1327a)
 
 | Fact | How known | Status |
 |---|---|---|
@@ -222,7 +222,7 @@ On B3 Old Forest, amount 127 also removes the dry attack, and type Cathedral giv
 | Copying the newest half alone played 2 of every 4 samples twice: images at `10,850.6 Hz +- f` (-37 dB of the fundamental at 262 Hz in the stream, -43 dB at the output) and a `cos^2` treble droop (-1.2 dB at 5 kHz, -3 dB at 8 kHz) | oracle output before | EMPIRICAL |
 | With both passes the output follows the stream: images below -105 dB, partials to 4.2 kHz within 0.04 dB, residual -52 dB | `lle_engine_run` after; `cargo test -p nord-lle --lib fw_route` | EMPIRICAL |
 
-`nord_lle::fw_route::organ` copies samples 0 and 2 of both passes. FX core 1 reads the four words as four frames ([lle-core-alias](lle-core-alias.md), [lle-amp-stage](lle-amp-stage.md) addendum 4). That the hardware delivers both passes is ASSUMED: the timing of the cores is not modelled. Every organ render made through this route before D1316a carries the images and the droop.
+`nord_lle::fw_route::organ` copies samples 0 and 2 of both passes. FX core 1 reads the four words as four frames ([lle-core-alias](lle-core-alias.md), [lle-amp-stage](lle-amp-stage.md) addendum 4). That the hardware delivers both passes is ASSUMED: the timing of the cores is not modelled. Every organ render made through this route before D1327a carries the images and the droop.
 
 ## Implications
 

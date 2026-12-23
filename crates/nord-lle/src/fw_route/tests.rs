@@ -394,7 +394,7 @@ fn consecutive_tone_passes_reach_fx_while_the_organ_half_ping_pongs() {
             .flat_map(|p| [0, 1, 4, 5].map(|m| 1000 * p + m))
             .collect();
         assert_eq!(got, want, "n={n}");
-        // the organ lane takes both passes too (D1316a): samples 0 and 2 of the older half,
+        // the organ lane takes both passes too (D1327a): samples 0 and 2 of the older half,
         // then of the newer one
         let organ = [0, 2].map(|k| dm(&mut e, 4).dm_read(0x90 + ORGAN_WORD + k).unwrap());
         assert_eq!(organ, [n - 1, n], "n={n}");

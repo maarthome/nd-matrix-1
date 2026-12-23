@@ -1,6 +1,6 @@
 # Organ dry colour, native against the LLE, by model
 
-**Checked:** 2026-12-23, this change on `main`. **Sources (local, never committed):** the factory bank `.ns4b` v1.66, the v1.66 OS update file (`NS4_WAVE_TABLES`), the LLE (`lle_engine_run`, full ARM and SHARC, chips PNO, ORG, FX, with the organ lane fix D1316a). **Question:** how far is the native organ from the firmware, per model, and what explains it?
+**Checked:** 2026-12-23, this change on `main`. **Sources (local, never committed):** the factory bank `.ns4b` v1.66, the v1.66 OS update file (`NS4_WAVE_TABLES`), the LLE (`lle_engine_run`, full ARM and SHARC, chips PNO, ORG, FX, with the organ lane fix D1327a). **Question:** how far is the native organ from the firmware, per model, and what explains it?
 
 ## Method
 
@@ -12,7 +12,7 @@
 | Metric | third-octave colour of `tools/lle_census_audio.py`: mean absolute gap, dB, over the bands where either render is within 45 dB of the oracle's top band, both floored 60 dB below the oracle's peak. `c9` = the same below 9 kHz |
 | Scored | 33 programs; 5 are silent in the oracle (`Ballad Layer Whl`, `Wormhole Organ`, `Nox Split`, `24 Frames J3`, `J3 Grand Layers`) |
 
-The native default render changes when `NS4_WAVE_TABLES` is set (tables are loaded from the file), so every run here sets it. `B3 Bassline` scored 10.6 dB without it and 7.7 dB with it (against the oracle before D1316a).
+The native default render changes when `NS4_WAVE_TABLES` is set (tables are loaded from the file), so every run here sets it. `B3 Bassline` scored 10.6 dB without it and 7.7 dB with it (against the oracle before D1327a).
 
 ## The oracle had to be fixed first
 
@@ -84,7 +84,7 @@ Programs: the 21 factory `B3` programs with rotary on (18 sound in the oracle), 
 
 | Finding | Status |
 |---|---|
-| The oracle lost one organ pass in two. Fixed in `nord_lle::fw_route::organ` (D1316a) | EMPIRICAL (run) |
+| The oracle lost one organ pass in two. Fixed in `nord_lle::fw_route::organ` (D1327a) | EMPIRICAL (run) |
 | Pipe2 reads the `y` column of the bank's wave table; the native engine played the `x` wave of Pipe1. Ported as `--pipe2-wave on` | VERIFIED (run): 0.0 and 0.2 dB, Pipe1 unchanged |
 | The B3 stage cut both weight windows at the Bass limits (56 and 68 words). The B3 processor reads 80 of each. Drawbar 9 of key 60 (word 60) was silent. Fixed; `b3-fw-keys.csv` rebuilt from our own ARM capture: 0 rows changed, rows only added | VERIFIED (run) |
 | Farfisa is mostly covered by the two existing opt-ins | VERIFIED (run) |
@@ -97,7 +97,7 @@ Programs: the 21 factory `B3` programs with rotary on (18 sound in the oracle), 
 | step of `S` | a quarter of the same | bit exact, 765 of 765 |
 | window 2 increment | `percussion key weight byte x 127 / 2^19` ([organ-percussion-key-weights](organ-percussion-key-weights.md)) | bit exact, 85 of 85; keys 103..108 write the word an octave down |
 
-So the file held firmware tables in another encoding (D128). It now holds window positions only, and `organ/b3_fw_key_tables.rs` computes the values from the user's OS update file (D1316b). The 76 native B3 renders with `--b3-processor on --b3-scanner on` are byte identical before and after (VERIFIED (run)). Git history before this change still holds the values.
+So the file held firmware tables in another encoding (D128). It now holds window positions only, and `organ/b3_fw_key_tables.rs` computes the values from the user's OS update file (D1327b). The 76 native B3 renders with `--b3-processor on --b3-scanner on` are byte identical before and after (VERIFIED (run)). Git history before this change still holds the values.
 
 ## What is left
 
@@ -153,7 +153,7 @@ The rotary-off row also needs `p.organ.rotary_enabled = false;` added to `mute_a
 
 - The organ defaults and `render_hash` are unchanged; every gain in the engine needs an option.
 - With its options the median gap is under 1 dB for Pipe, for Vox below 9 kHz and for the B3 without a Bass layer with the rotary off (1.9 dB with one). The Leslie is the largest B3 gap left.
-- Organ scores made against the LLE before D1316a are not comparable, the organ-involving rows of earlier censuses included.
+- Organ scores made against the LLE before D1327a are not comparable, the organ-involving rows of earlier censuses included.
 
 ## Follow-ups
 

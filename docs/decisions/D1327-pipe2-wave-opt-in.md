@@ -1,4 +1,4 @@
-### D1316. The Pipe2 wave is opt-in and loaded from the user's file
+### D1327. The Pipe2 wave is opt-in and loaded from the user's file
 
 - **Status:** accepted
 - **Decided by:** task brief (port what explains the gap, never change a default)

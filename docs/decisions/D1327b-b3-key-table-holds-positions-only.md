@@ -1,4 +1,4 @@
-### D1316b. The B3 key table holds window positions only
+### D1327b. The B3 key table holds window positions only
 
 - **Status:** accepted
 - **Decided by:** coordinating session's review (D20 / D128 block) applying the owner's rule that no firmware table is tracked

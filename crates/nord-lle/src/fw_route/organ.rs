@@ -1,4 +1,4 @@
-//! The organ lane of PNO core 2's strip (D1316a, `docs/research/organ-dry-gap-by-model.md`).
+//! The organ lane of PNO core 2's strip (D1327a, `docs/research/organ-dry-gap-by-model.md`).
 //!
 //! A tone pass writes its organ words into one half of the transmit ring and the next pass into
 //! the other, two passes per FX pass of 4 frames. Each pass holds 2 samples, each written twice.
