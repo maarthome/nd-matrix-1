@@ -618,14 +618,15 @@ impl SynthLayer {
                         let id = super::fw_wave_tables::table_id(self.wavetable_index);
                         let tab = super::fw_wave::wave_table(id);
                         let i_sy = eff_freq / super::gain_dezip::SY_FRAME_RATE_HZ;
-                        let y = super::fw_wave::wave_bank_sample(
+                        let [l, r] = super::fw_wave::wave_bank_sample(
                             &mut v.stage.wb,
                             tab,
                             super::fw_wave_words::WaveWords::for_unison(self.unison),
                             dt,
                             i_sy,
                         );
-                        (y, None)
+                        // one voice: both lanes are the same, keep the mono path
+                        (l, (self.unison > 0).then_some(r))
                     } else if uni_count > 0 {
                         let mut acc = (0.0f32, 0.0f32);
                         for (k, voice) in UNISON_VOICES[uni_level][..uni_count]
@@ -666,7 +667,23 @@ impl SynthLayer {
                             // glide, vibrato, bend) every sample, same as the legacy placeholder;
                             // the table and P / ARM words are the layer-constant program (TD-05),
                             // only the position word, pitch term and depth are rebuilt per sample.
-                            let inp = program.inputs_at(fm_midi_of_freq(eff_freq), fm_amt);
+                            // The stage reads the spread word `s5` (`fw_fm::depth`).
+                            let x = super::fw_fm::depth::Depth {
+                                knob: self.fm_amount,
+                                lfo_amount: ctrl_lfo,
+                                lfo_val,
+                                env_amount: if self.osc_env_to_pitch {
+                                    0.0
+                                } else {
+                                    self.osc_env_amount
+                                },
+                                env_level: v.oenv,
+                                velocity: self.osc_env_velocity.then_some(v.velocity),
+                            }
+                            .value();
+                            let inp = program
+                                .inputs_at(fm_midi_of_freq(eff_freq), x)
+                                .with_unison(self.unison);
                             let (l, r) = stream.next_sample(&inp, &program.table, self.sample_rate);
                             (l, Some(r))
                         }
@@ -705,7 +722,24 @@ impl SynthLayer {
                                 .sample_kernel_by_key
                                 .then(|| crate::sinc::key_rule::kernel_for_key(v.note));
                             let step = v.sample_step * f64::from(pitch_mod) * follow;
-                            let (sl, sr) = if uni_count > 0 {
+                            let plan = v
+                                .sample_unison
+                                .filter(|p| usize::from(p.level) == uni_level);
+                            let (sl, sr) = if let Some(plan) = plan {
+                                // The firmware's Unison (`sample_pitch_fw`, `sample_unison.rs`).
+                                let gain = self.unison_gain.clamp(0.0, 8.0);
+                                let (l, r) = super::sample_unison::render(
+                                    v,
+                                    sound,
+                                    &plan,
+                                    &self.sinc_kernels,
+                                    step,
+                                    gain,
+                                    kernel_key,
+                                    self.sample_deemphasis,
+                                );
+                                (l, Some(r))
+                            } else if uni_count > 0 {
                                 // Unison (manual p.36): detuned, panned copies of the same recording.
                                 let mut acc = (0.0f32, 0.0f32);
                                 let mut any_alive = false;

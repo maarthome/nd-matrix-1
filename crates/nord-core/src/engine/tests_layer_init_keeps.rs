@@ -22,6 +22,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         piano_octave_limit: true,
         piano_bus_scale: true,
         piano_chain_scale: true,
+        piano_fx1: true,
         piano_smp_ring: true,
         piano_slew: true,
         piano_dyn_comp: true,

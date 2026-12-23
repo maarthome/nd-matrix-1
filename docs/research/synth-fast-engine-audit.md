@@ -366,7 +366,7 @@ Reading the table: the formula favours broad, moderately audible items (G19, G07
 | G12 | LFO to Osc Ctrl is a common sweep on SHAPE and SUPER leads (55 layers) and has no effect there. | Reaches WAVE (+/-0.5), FM (+/-0.4) and PURE pulses only (`render.rs:80-86,459`, `render_va.rs:67-70`); stage oscillators never read it. |
 | G06 | Maximum resonance Q is several times too low on 56 programs with a knob at 64 or more; the fix needs no hardware, which makes it cheap. | The decode multiplies the knob by 0.95 (`cbin/synth_preset.rs:455`, covered only by the blanket 'scales ASSUMED'), then `fw_filter_law.rs:48` maps to table position 64 + 128 (r - 0.5): knob 127 reaches 121.6 instead of 127.999, knob 64 reaches 61.3 instead of 64.5. The oracle test feeds `knob / 127` and skips the decode. |
 | G03 | Native unison is 3 to 6 dB low per channel on the VA and WAVE paths (36 programs). | Level `1 / sqrt(N)` (`render.rs:118-131`, EMPIRICAL); the firmware weights `0.92388 / 0.38268` are VERIFIED words (`--synth-unison-weights`, D178) and stay off until the SHAPE / MULTI / SUPER rows are refit (D194). |
-| G04 | Unison on a SAMPLES or FM layer (46 layers) is silently dropped. | `render.rs:453-496`; the doc says 'unmodelled'; the firmware has a detune set for samples that is not captured. |
+| G04 | Unison on a SAMPLES or FM layer (46 layers) is silently dropped. | `render.rs:453-496`; the doc says 'unmodelled'; the firmware has a detune set for samples that is not captured. Since captured: SAMPLES play neighbour zones under `--sample-pitch fw` ([synth-sample-unison](synth-sample-unison.md)), FM under `--synth-fm-unison`; both opt-in. |
 
 ## 6. What a fix needs (top 20)
 
