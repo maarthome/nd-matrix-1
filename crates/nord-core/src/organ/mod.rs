@@ -161,6 +161,9 @@ use types::{ROTARY_BUFFER_SIZE, SCANNER_BUFFER_SIZE};
 use weight_state::{velocity_for_gain, WeightState};
 
 /// [`OrganLayer::zone_octave_limit`] that limits nothing beyond the stored -2..=+2.
+///
+/// ASSUMED: the engine's own stored range (`preset_load` clamps there, factory files hold no other
+/// value); the firmware edit range is -6..=6, so a file or edit outside -2..=+2 would confirm it.
 pub const NO_ZONE_OCTAVE_LIMIT: (i8, i8) = (-2, 2);
 
 /// Physical modeling B3 & Transistor/Pipe Organ layer with integrated Model 122 Rotary Speaker.

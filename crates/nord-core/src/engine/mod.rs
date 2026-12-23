@@ -425,7 +425,6 @@ impl Stage4Engine {
         self.extern_sync_volume();
         self.apply_fx_sharing();
         self.apply_organ_sharing();
-        self.apply_organ_octave_limit();
     }
 
     /// Processes an interleaved or dual-channel block in place with zero heap allocations.

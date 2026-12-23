@@ -44,7 +44,7 @@ pub fn digest() -> u64 {
 
 impl Stage4Engine {
     /// Gives both organ layers the shift limits of their current zones, or none when the switch is
-    /// off. Allocation free; runs at the start of a block and before an organ note starts.
+    /// off. Allocation free; runs for every render chunk and before an organ note starts.
     pub(super) fn apply_organ_octave_limit(&mut self) {
         let limits = [LayerId::OrganA, LayerId::OrganB].map(|layer| {
             if self.organ_octave_limit {
@@ -131,6 +131,21 @@ mod tests {
         two.organ_b.octave_shift = 2;
         assert_eq!(limited, render(one));
         assert_ne!(limited, render(two));
+    }
+
+    /// The GUI and the plugin render through `render_frames`, which has no `begin_block`.
+    #[test]
+    fn a_split_edit_reaches_the_layer_on_the_next_render_without_a_new_note() {
+        let mut e = split_organs(true);
+        e.render_frames(64, |_, _| {});
+        assert_eq!(e.organ_b.octave_steps(), 1);
+        e.routing.split_active = [false; 3];
+        e.routing.kb_zone[..2].copy_from_slice(&[0, 0]);
+        e.split_router.splits[1].midi_note = 72;
+        e.routing.split_active = [false, true, false];
+        e.render_frames(64, |_, _| {});
+        // Organ B now sits below a split at C5: the stored two octaves are allowed
+        assert_eq!(e.organ_b.octave_steps(), 2);
     }
 
     #[test]

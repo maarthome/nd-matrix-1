@@ -50,7 +50,7 @@ NS4_WAVE_TABLES=<OS update container> cargo run --release -p nord-tools --bin ll
 
 ## 4. The switch
 
-`--organ-octave-limit` (`Stage4Engine::organ_octave_limit`, default off, D22). The limit is recomputed from the current split state at the start of a block and before an organ note starts, so panel split edits follow; the stored shift is kept (export unchanged). Layer Init keeps the switch. No allocation.
+`--organ-octave-limit` (`Stage4Engine::organ_octave_limit`, default off, D22). The limit is recomputed from the current split state for every render chunk and before an organ note starts, so panel split edits reach held notes; the stored shift is kept (export unchanged). Layer Init keeps the switch. No allocation.
 
 ## Implications
 

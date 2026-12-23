@@ -540,4 +540,4 @@ The legacy (float phase) tonewheel source evaluates `sin` per wheel and sample. 
 
 ## Octave Shift limit by key zone (`--organ-octave-limit`)
 
-Opt-in. The firmware plays `clamp(stored, -((lower - 9) / 12), (120 - upper) / 12)`, `lower` / `upper` being the keys of the layer's zone: -1..+1 without a split. VERIFIED (`0xC01B0F6C`, [organ-octave-limit](../research/organ-octave-limit.md)). The engine recomputes it per block and before an organ note; the stored shift is unchanged.
+Opt-in. The firmware plays `clamp(stored, -((lower - 9) / 12), (120 - upper) / 12)`, `lower` / `upper` being the keys of the layer's zone: -1..+1 without a split. VERIFIED (`0xC01B0F6C`, [organ-octave-limit](../research/organ-octave-limit.md)). The engine recomputes it for every render chunk and before an organ note; the stored shift is unchanged.
