@@ -33,12 +33,14 @@ def test_solo_switches_only_the_other_layer_off_and_refreshes_the_checksum():
 def test_commands_name_the_layer_bus_and_the_native_layer():
     args = argparse.Namespace(
         fw_dir=Path("fw"), eeprom=Path("e"), live=Path("l"), ns4b=Path("b"), smp=Path("s"),
-        native=Path("n"),
+        native=Path("n"), note=48,
     )  # fmt: skip
     for layer, bus in (("a", "0x9404e"), ("b", "0x9405a")):
         cmd = plb.lle_command(args, Path("p"), layer, Path("w"))
         assert cmd[cmd.index("--bus-tap") + 1] == bus
-        assert plb.native_command(args, Path("p"), layer, Path("o")) == ["n", "b", "p", layer, "o"]
+        assert cmd[cmd.index("--key") + 1] == "48"
+        native = plb.native_command(args, Path("p"), layer, Path("o"))
+        assert native == ["n", "b", "p", layer, "o", "--note", "48"]
 
 
 def test_record_gap_needs_both_levels():
@@ -48,14 +50,46 @@ def test_record_gap_needs_both_levels():
     assert plb.measure(Path("does-not-exist.f32"))["held_rms_db"] is None
 
 
-def test_summary_reports_delta_outliers_and_unmeasured_programs():
+def test_the_control_moves_layer_b_settings_into_layer_a():
+    both = bytearray(program())
+    lo = plb.pb.CBIN_HEADER + plb.pb.PIANO_BLOCK[0]
+    a, b = (slice(lo + plb.BLOCK_AT[x], lo + plb.BLOCK_AT[x] + plb.BLOCK_LEN) for x in "ab")
+    both[a], both[b] = b"A" * plb.BLOCK_LEN, b"B" * plb.BLOCK_LEN
+    out = plb.solo(bytes(both), "m")
+    assert out[a] == b"B" * plb.BLOCK_LEN and out[b] == b"B" * plb.BLOCK_LEN
+    assert enabled(out) == [True, False]
+    assert plb.solo(bytes(both), "a")[a] == b"A" * plb.BLOCK_LEN
+    assert struct.unpack_from("<I", out, 0x18)[0] == zlib.crc32(out[0x2C:])
+
+
+def test_compare_reports_identity_and_residual(tmp_path):
+    b, m = tmp_path / "b", tmp_path / "m"
+    for d, lle in ((b, [0.5, 0.5]), (m, [0.5, 0.25])):
+        d.mkdir()
+        (d / "smp_bus.f32").write_bytes(struct.pack("<2f", *lle))
+        (d / "native.f32").write_bytes(struct.pack("<2f", 0.5, 0.5))
+    out = plb.compare(b, m)
+    assert out["native_identical"] and out["native_residual_db"] is None
+    assert not out["lle_identical"]
+    assert round(out["lle_residual_db"], 2) == -6.99
+    assert not plb.compare(tmp_path / "x", tmp_path / "y")["lle_identical"]
+
+
+def test_summary_reports_both_comparisons_and_unmeasured_programs():
     rows = [
         {"program": p, "layer": layer, "gap_db": gap}
-        for p, a, b in (("x", -12.0, -11.8), ("y", -12.0, -9.0), ("z", None, -9.0))
-        for layer, gap in (("a", a), ("b", b))
+        for p, a, b, m in (
+            ("x", -12.0, -11.8, -11.8),
+            ("y", -12.0, -9.0, -9.5),
+            ("z", None, -9.0, None),
+        )
+        for layer, gap in (("a", a), ("b", b), ("m", m))
     ]
-    text = "\n".join(plb.summary(rows, 1.0))
-    assert "programs: 3, with both layers measured: 2" in text
-    assert "median +1.60 dB, range +0.20 to +3.00 dB" in text
-    assert "past +-1.0 dB: 1\n  y: +3.00 dB" in text
+    rows[2].update(lle_identical=True, native_identical=True)
+    text = "\n".join(plb.summary(rows, 0.1))
+    assert "programs: 3\n" in text
+    assert "same sound and settings: 2 measured\n  median +0.25 dB" in text
+    assert "past +-0.1 dB: 1\n    y: +0.50 dB" in text
+    assert "different sounds: 2 measured\n  median +1.60 dB, range +0.20 to +3.00 dB" in text
+    assert "lle b and m byte identical: 1 of 1" in text
     assert "not measured: z" in text

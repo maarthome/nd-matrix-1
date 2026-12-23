@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 r"""Piano layers A and B of every two-layer program: the LLE layer bus against the native voices.
 
-For each program with both piano layers enabled, and for each layer, a copy with the other layer
-switched off (checksum refreshed) goes through both sides:
+For each program with both piano layers enabled, three copies with one layer enabled (checksum
+refreshed) go through both sides: `a` (layer A), `b` (layer B) and `m`, the control, with layer
+B's settings block moved into layer A's slot. The sides are:
 
 * LLE: the emulated ARM recalls it, one note is held and the SMP layer bus is tapped
   (`arm_dsp_live.py --bus-tap`, bus `0x9404E` layer A, `0x9405A` layer B);
 * native: `piano_layer_dry` renders the same layer of the same bytes before level and FX.
 
-The held-window level of each side gives `gap = LLE - native` per layer. Both sides carry the same
-fixed scale error, so `delta = gap(B) - gap(A)` is what layer B does differently. One JSON line per
-program and layer (numbers only). Scratch copies of the sound are deleted after each run.
+The held-window level of each side gives `gap = LLE - native` per run. `gap(b) - gap(a)` compares
+two different sounds, so it mixes any per-sound error with any layer effect; `gap(b) - gap(m)`
+plays one sound with one set of settings on both layers and is the layer effect alone. One JSON
+line per program and run (numbers only). Scratch copies of the sound are deleted after each run.
 
     cargo build --release -p nord-sharc --bin sharc-live
     cargo build --release -p nord-tools --bin piano_layer_dry
@@ -23,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import statistics
 import struct
 import subprocess
@@ -35,6 +38,11 @@ import arm_piano_bind as pb
 import smp_bus_levels
 
 LAYERS = {"a": "layer_a", "b": "layer_b"}
+#: run -> the layer slot it plays on (`m` is layer B's settings on layer A).
+RUNS = {"a": "a", "b": "b", "m": "a"}
+#: Byte offset of each layer's settings block in the piano section, and its length. VERIFIED:
+#: `cbin/piano_preset.rs` unpacks layer A at bit 104 and layer B at bit 200; FX A starts at 296.
+BLOCK_AT, BLOCK_LEN = {"a": 13, "b": 25}, 12
 #: `CBIN` header checksum: little endian CRC-32 of the bytes from `0x2C`. VERIFIED:
 #: `cbin/checksum.rs`, 937 of 937 factory files.
 CHECKSUM_AT, CHECKSUM_FROM = 0x18, 0x2C
@@ -50,11 +58,14 @@ def two_layers(program: bytes) -> bool:
     return all(v["enabled"] for v in pb.program_piano_layers(program).values())
 
 
-def solo(program: bytes, layer: str) -> bytes:
-    """`program` with the other piano layer switched off and the checksum refreshed."""
-    other = LAYERS["b" if layer == "a" else "a"]
+def solo(program: bytes, run_name: str) -> bytes:
+    """The one-layer copy of `program` for `run_name` (`a`, `b` or `m`), checksum refreshed."""
+    other = LAYERS["b" if RUNS[run_name] == "a" else "a"]
     bit = pb.ENABLE_BIT[other]
     out = bytearray(program)
+    if run_name == "m":
+        a, b = (pb.CBIN_HEADER + pb.PIANO_BLOCK[0] + BLOCK_AT[x] for x in "ab")
+        out[a : a + BLOCK_LEN] = program[b : b + BLOCK_LEN]
     out[pb.CBIN_HEADER + pb.PIANO_BLOCK[0] + bit // 8] &= 0xFF ^ (0x80 >> bit % 8)
     struct.pack_into("<I", out, CHECKSUM_AT, zlib.crc32(out[CHECKSUM_FROM:]))
     return bytes(out)
@@ -68,12 +79,15 @@ def lle_command(args: argparse.Namespace, program: Path, layer: str, work: Path)
         "--eeprom", str(args.eeprom), "--program", str(program), "--live", str(args.live),
         "--poll-advance", "64", "--ns4b", str(args.ns4b), "--piano-bind", str(args.ns4b),
         "--chip", f"SMP:0=smp={args.smp}", "--log", str(work), "--out", str(work / "run.json"),
-        "--key-ticks", str(KEY_TICKS), "--bus-tap", hex(bus), "--bus-side",
+        "--key", str(args.note), "--key-ticks", str(KEY_TICKS), "--bus-tap", hex(bus), "--bus-side",
     ]  # fmt: skip
 
 
 def native_command(args: argparse.Namespace, program: Path, layer: str, out: Path) -> list[str]:
-    return [str(args.native), str(args.ns4b), str(program), layer, str(out)]
+    return [
+        str(args.native), str(args.ns4b), str(program), layer, str(out),
+        "--note", str(args.note),
+    ]  # fmt: skip
 
 
 def measure(path: Path) -> dict:
@@ -90,50 +104,82 @@ def record(program: str, layer: str, lle: dict, native: dict) -> dict:
     return {"program": program, "layer": layer, "lle": lle, "native": native, "gap_db": gap}
 
 
-def summary(records: list[dict], tolerance_db: float) -> list[str]:
-    """`delta = gap(B) - gap(A)` per program, its spread and the programs past `tolerance_db`."""
+def compare(layer_b: Path, moved: Path) -> dict:
+    """Layer B's bus and voices against the control's: the same bytes, and the residual in dB."""
+    out = {}
+    for side, name in (("lle", "smp_bus.f32"), ("native", "native.f32")):
+        x, y = ((d / name).read_bytes() if (d / name).exists() else b"" for d in (layer_b, moved))
+        n = min(len(x), len(y)) // 4
+        u, v = (struct.unpack(f"<{n}f", d[: 4 * n]) for d in (x, y))
+        err = sum((p - q) ** 2 for p, q in zip(u, v, strict=True))
+        ref = sum(q * q for q in v)
+        out[f"{side}_identical"] = bool(x) and x == y
+        out[f"{side}_residual_db"] = 10 * math.log10(err / ref) if err and ref else None
+    return out
+
+
+def deltas(records: list[dict], against: str) -> dict[str, float]:
+    """`gap(b) - gap(against)` of every program where both have a gap."""
     gaps: dict[str, dict[str, float | None]] = {}
     for r in records:
         gaps.setdefault(r["program"], {})[r["layer"]] = r["gap_db"]
-    deltas = {
-        p: g["b"] - g["a"]
+    return {
+        p: g["b"] - g[against]
         for p, g in gaps.items()
-        if g.get("a") is not None and g.get("b") is not None
+        if g.get("b") is not None and g.get(against) is not None
     }
-    lines = [f"programs: {len(gaps)}, with both layers measured: {len(deltas)}"]
-    if deltas:
-        values = sorted(deltas.values())
-        lines.append(
-            f"delta gap(B) - gap(A): median {statistics.median(values):+.2f} dB, "
-            f"range {values[0]:+.2f} to {values[-1]:+.2f} dB"
-        )
-    out = {p: d for p, d in deltas.items() if abs(d) > tolerance_db}
-    lines.append(f"past +-{tolerance_db} dB: {len(out)}")
-    lines += [f"  {p}: {d:+.2f} dB" for p, d in sorted(out.items(), key=lambda x: -abs(x[1]))]
-    lines += [f"  not measured: {p}" for p in sorted(set(gaps) - set(deltas))]
+
+
+def summary(records: list[dict], tolerance_db: float) -> list[str]:
+    """Both comparisons (spread and programs past `tolerance_db`) and the byte identity counts."""
+    programs = sorted({r["program"] for r in records})
+    lines = [f"programs: {len(programs)}"]
+    for against, label in (("m", "same sound and settings"), ("a", "different sounds")):
+        found = deltas(records, against)
+        lines.append(f"gap(b) - gap({against}), {label}: {len(found)} measured")
+        if found:
+            values = sorted(found.values())
+            lines.append(
+                f"  median {statistics.median(values):+.2f} dB, "
+                f"range {values[0]:+.2f} to {values[-1]:+.2f} dB"
+            )
+        past = {p: d for p, d in found.items() if abs(d) > tolerance_db}
+        lines.append(f"  past +-{tolerance_db} dB: {len(past)}")
+        worst = sorted(past.items(), key=lambda x: -abs(x[1]))
+        lines += [f"    {p}: {d:+.2f} dB" for p, d in worst]
+    control = [r for r in records if "lle_identical" in r]
+    for side in ("lle", "native"):
+        same = sum(r[f"{side}_identical"] for r in control)
+        lines.append(f"{side} b and m byte identical: {same} of {len(control)}")
+    lines += [f"  not measured: {p}" for p in sorted(set(programs) - set(deltas(records, "m")))]
     return lines
 
 
-def run(args: argparse.Namespace, source: Path, layer: str) -> dict:  # pragma: no cover
-    """Both sides for one program and layer."""
+def work_dir(out: Path, source: Path, run_name: str) -> Path:
+    return out / f"{source.parent.name}__{source.stem}__{run_name}".replace(" ", "_")
+
+
+def run(args: argparse.Namespace, source: Path, run_name: str) -> dict:  # pragma: no cover
+    """Both sides for one program and run."""
     name = f"{source.parent.name}/{source.stem}"
-    work = args.out / f"{source.parent.name}__{source.stem}__{layer}".replace(" ", "_")
+    work = work_dir(args.out, source, run_name)
     done = work / "record.json"
     if done.exists():
         return json.loads(done.read_text("utf-8"))
     work.mkdir(parents=True, exist_ok=True)
     program = work / "solo.ns4p"
-    program.write_bytes(solo(source.read_bytes(), layer))
+    program.write_bytes(solo(source.read_bytes(), run_name))
     native = work / "native.f32"
+    slot = RUNS[run_name]
     failed = None
     for cmd in (
-        lle_command(args, program, layer, work),
-        native_command(args, program, layer, native),
+        lle_command(args, program, slot, work),
+        native_command(args, program, slot, native),
     ):
         got = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=False)
         if got.returncode:
             failed = got.stderr.strip().splitlines()[-1:] or [f"exit {got.returncode}"]
-    out = record(name, layer, measure(work / "smp_bus.f32"), measure(native))
+    out = record(name, run_name, measure(work / "smp_bus.f32"), measure(native))
     for scratch in ("smp_flash.npno", "solo.ns4p"):
         (work / scratch).unlink(missing_ok=True)
     if failed:
@@ -149,6 +195,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     ap.add_argument("--live", type=Path, default=ROOT / "target/release/sharc-live")
     ap.add_argument("--native", type=Path, default=ROOT / "target/release/piano_layer_dry")
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--note", type=int, default=60, help="key held on both sides")
     ap.add_argument("--only", default="", help="substring of Bank/Name")
     ap.add_argument("--tolerance-db", type=float, default=1.0)
     args = ap.parse_args(argv)
@@ -159,9 +206,12 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         for p in sorted(args.programs.rglob("*.ns4p"))
         if args.only in f"{p.parent.name}/{p.stem}" and two_layers(p.read_bytes())
     ]
-    jobs = [(p, layer) for p in programs for layer in LAYERS]
+    jobs = [(p, run_name) for p in programs for run_name in RUNS]
     with ThreadPoolExecutor(args.workers) as pool:
         records = list(pool.map(lambda j: run(args, *j), jobs))
+    for (source, run_name), r in zip(jobs, records, strict=True):
+        if run_name == "m":
+            r.update(compare(work_dir(args.out, source, "b"), work_dir(args.out, source, "m")))
     (args.out / "layers.jsonl").write_text("".join(json.dumps(r) + "\n" for r in records), "utf-8")
     print("\n".join(summary(records, args.tolerance_db)))
     return 1 if any("error" in r for r in records) else 0
