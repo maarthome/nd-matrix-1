@@ -4,7 +4,7 @@
 - **Sources (local, never committed):** OS v1.66 images, factory bank v1.66, `lle_engine_run --fx-routing firmware` (note 60 at tick 2,000 of 12,000, `--keep-boot-ports --volume 127 --fx-reverb off --cc 1000:4:127`, `--dump-msgs`, `--probe`), `ns4 render-patch`, `ns4 store-program`, `tools/organ_pipe_weights.py`, `tools/lle_piano_organ_balance.py`. Numbers only.
 - **Question:** why does native `--organ-level chain` read 5.3 to 7.6 dB under the LLE for Pipe and B3 ([piano-organ-lle-balance](piano-organ-lle-balance.md) finding 5)?
 
-Tags per `.agents/rules/provenance-in-code.md`. No default changed.
+Tags per `.agents/rules/provenance-in-code.md`. No default changed. Decision: [D1394](../decisions/D1394-organ-chain-operands-are-opt-in.md).
 
 ## 1. Short answer
 
