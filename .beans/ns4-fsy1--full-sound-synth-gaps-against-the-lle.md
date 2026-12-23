@@ -37,3 +37,5 @@ FX, bus and master level (no fault found there).
 None yet.
 
 2026-12-23: #1233 found that the oracle runs the FX core units at half the firmware call rate ([fx-same-input](../docs/research/fx-same-input.md) s6), so the bracketed effects-on values are not evidence for EQ, modulation or time effects (Time Warp Saw among them). The effects-off gaps are still unexplained. The app and plugin hold `CC 64` by the program bit (`ns4-zyx9`).
+
+2026-12-23: under `--synth-stage-unison`, MULTI and SUPER now play both output lanes, so they are no longer mono ([synth-stage-unison](../docs/research/synth-stage-unison.md)). MULTI widths follow the LLE; SUPER is wider than the oracle, mostly from the engine's ASSUMED start phases. The default is unchanged.
