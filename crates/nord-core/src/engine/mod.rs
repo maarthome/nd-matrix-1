@@ -218,6 +218,7 @@ pub struct Stage4Engine {
     pub firmware_velocity_curves: bool,
     /// The curves read from the user's OS update file, once preloaded.
     velocity_curves: Option<std::sync::Arc<fw_velocity_curves::VelocityCurves>>,
+    velocity_curves_tried: bool,
     /// Pedals, pitch stick and per-layer SUSTPED / PSTICK routing.
     pub pedals: PedalState,
     /// Global System/Sound/Output menu settings (apply with [`Self::set_global_settings`]).
@@ -358,6 +359,7 @@ impl Stage4Engine {
             aux_kb: AuxKb::default(),
             firmware_velocity_curves: false,
             velocity_curves: None,
+            velocity_curves_tried: false,
             pedals: PedalState::default(),
             settings: GlobalSettings::default(),
             extern_out: ExternState::default(),

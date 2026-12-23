@@ -39,6 +39,12 @@ So the default Aux Medium is quieter than the global channel, and no Aux setting
 
 Check: all 127 velocities through the emulated MIDI parser for each of the three settings, set through the real menus; Aux `r8`, global `r8` and Extern A output matched the formulas (9 rows of 127). An Aux note on an Extern layer was not sent: `T_j[C_k[v]]` for it is EMPIRICAL.
 
+Reproduce (local image, never committed):
+
+```bash
+uv run --with unicorn --with capstone python tools/arm_velocity_curves.py target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --cache target/velocity-curves.snap
+```
+
 No exact closed form was found (power-law fits are off by 21 to 35 `r8` units), so the engine reads the tables from the user's OS update file.
 
 ## Implications

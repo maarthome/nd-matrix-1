@@ -2,7 +2,7 @@
 //! (`--firmware-velocity-curves`, opt-in, D1307). Research:
 //! `docs/research/system-velocity-curves.md`.
 //!
-//! VERIFIED (ARM runs of OS v1.66): a received note's velocity `v` becomes the internal velocity
+//! VERIFIED (ARM runs of OS v1.66, `tools/arm_velocity_curves.py`): a received note's velocity `v` becomes the internal velocity
 //! `r8 = C_k[v]` (`k` = 6 on the global and layer channels; 6, 2, 1 for Aux Soft, Medium, Hard),
 //! and an Extern layer transmits `T_j[r8]` (`j` = 1, 2, 3 for Soft, Medium, Hard). EMPIRICAL: an
 //! Aux note on an Extern layer composes both (from the code path; no run sent one). The piano and
@@ -21,11 +21,14 @@ use std::sync::Arc;
 /// tables `T_0..T_6` of 1024 bytes each. VERIFIED: fingerprints below match both images.
 const CURVE_OFFSETS: [usize; 2] = [0x2B_3140, 0x2B_34A8];
 const TABLE_OFFSETS: [usize; 2] = [0x2B_3AB8, 0x2B_3E20];
+/// VERIFIED: the block sizes of the listing (`docs/research/system-velocity-curves.md` s2), checked
+/// by the fingerprints below over exactly these lengths.
 const CURVES: usize = 9;
 const CURVE_BYTES: usize = CURVES * 256;
 const TABLE_LEN: usize = 1024;
 const TABLES: usize = 7;
-/// FNV-1a 64 of the two blocks (check values, not firmware content).
+/// FNV-1a 64 of the two blocks (check values, not firmware content). VERIFIED: both OS images give
+/// them, `tests::the_os_file_reproduces_the_arm_velocities` under `NS4_WAVE_TABLES`.
 const CURVE_FNV: u64 = 0x41bf_0069_b41e_728c;
 const TABLE_FNV: u64 = 0x8265_a22c_d811_22d8;
 
@@ -155,16 +158,24 @@ impl Stage4Engine {
     /// Reads the curves once, if an OS update file is named. Setup-time call (reads the file);
     /// installing them changes nothing until [`Self::set_firmware_velocity_curves`].
     pub fn preload_velocity_curves(&mut self) {
-        if self.velocity_curves.is_none() {
-            self.velocity_curves = from_env().ok().flatten();
+        self.velocity_curves_tried = false;
+        self.load_velocity_curves_once(|| from_env().ok().flatten());
+    }
+
+    /// Runs `load` unless curves are installed or an earlier load already ran.
+    fn load_velocity_curves_once(&mut self, load: impl FnOnce() -> Option<Arc<VelocityCurves>>) {
+        if self.velocity_curves.is_none() && !self.velocity_curves_tried {
+            self.velocity_curves = load();
+            self.velocity_curves_tried = true;
         }
     }
 
     /// Switches the firmware Aux KB and Extern curves. Without an OS update file the engine keeps
-    /// its own curves (D22). Reads the file only when the curves were not preloaded.
+    /// its own curves (D22). Reads the file only if no load was tried yet, so a missing file is not
+    /// looked for again from the audio thread.
     pub fn set_firmware_velocity_curves(&mut self, on: bool) {
         if on {
-            self.preload_velocity_curves();
+            self.load_velocity_curves_once(|| from_env().ok().flatten());
         }
         self.firmware_velocity_curves = on;
     }
@@ -260,6 +271,20 @@ mod tests {
         let mut off = engine();
         off.velocity_curves = Some(Arc::new(synthetic()));
         assert_eq!(sent(&mut off, 0), 60, "loaded but switched off");
+    }
+
+    #[test]
+    fn a_failed_load_is_not_repeated_by_the_switch() {
+        let mut e = Stage4Engine::new(48_000.0);
+        let mut loads = 0;
+        for _ in 0..3 {
+            e.load_velocity_curves_once(|| {
+                loads += 1;
+                None
+            });
+        }
+        assert_eq!(loads, 1);
+        assert!(e.velocity_curves_tried);
     }
 
     #[test]
