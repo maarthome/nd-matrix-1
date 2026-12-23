@@ -53,8 +53,8 @@
 ///   VERIFIED; the joint mid words, the interpolation between captured indices and the
 ///   organ unit's routine layout are ASSUMED; the recurrence runs at the engine rate (the
 ///   firmware's is 43,402 Hz, so frequencies are 1.106 times higher at 48 kHz). **Latency 2
-///   frames** on that layer. `kCmpResponse` reaches the compressor only with
-///   `compressor_response` (D362).
+///   frames** on that layer. `kCmpResponse` reaches the compressor through
+///   `compressor_response` (D362, default since D1250).
 /// * `delay_fb_filter` (default since D1152), `delay_ping_pong` (default since D1284, D486): the `kDlyFbkFilt` all-pass pair
 ///   and the `kDlyFbkPingPong` send matrix (`docs/research/fx-delay-feedback-words.md`). Words
 ///   VERIFIED against the ARM, kernels against the `sharc-fx` oracle.
@@ -128,10 +128,11 @@ pub struct FirmwareFx {
     /// tables and the product form of mid gain and mid frequency. VERIFIED against a full ARM
     /// capture (`tools/fx_eq_law.py`). Only read with `eq`. Not in `FX_PORT_NAMES`. In `ALL`.
     pub eq_word_laws: bool,
-    /// Opt-in (D214): the firmware compressor runs ahead of the amp / LP24 stage instead of after
-    /// the EQ. The block-rate gain steps of the gain computer then meet the amp low-pass; after the
+    /// Opt-in diagnostic (D214): the firmware compressor runs ahead of the amp / LP24 stage instead
+    /// of after the EQ. **Not firmware behaviour** (D1288: the ARM links it after the amp / EQ,
+    /// `docs/research/fx-compressor-validate.md` s2), so not a default candidate. The block-rate gain steps of the gain computer then meet the amp low-pass; after the
     /// amp they leave a broadband floor 15 to 17 dB above the hardware clip A:25 at 5 to 16 kHz
-    /// (`docs/research/treble-excess-by-engine.md`). ASSUMED position. Only read with
+    /// (`docs/research/treble-excess-by-engine.md`). Only read with
     /// `compressor`. Not in `FX_PORT_NAMES`, not in `ALL`.
     pub compressor_first: bool,
     /// Verified Mod 1/2 law refinements across all 128 values and engine sample rates:
@@ -147,11 +148,12 @@ pub struct FirmwareFx {
     /// start; the engine stage no longer restarts the word when the sync turns on or off). Only read
     /// with `pump`. Not in `FX_PORT_NAMES`. In `ALL` since D1284 (`--legacy-pump-clock-law`).
     pub pump_clock_law: bool,
-    /// Opt-in (D362): `LayerFxChain::comp_fast` (`kCmpResponse`, 0 / 1) writes the compressor attack
-    /// pair `c[-0x20]` and release pair `c[-0x1E]` the way the ARM does (word values of the Q16.16
-    /// capture, `fx::fw_map::CMP_RESPONSE_*`). Without it the firmware compressor ignores the flag,
-    /// which the old `cell_word` capture had shown (the cell is Q16.16 for this id). Only read with
-    /// `compressor`. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    /// On by default since D1250 (`--legacy-compressor-response`, `--legacy-fx-ports` and
+    /// `--legacy-all` turn it off): `LayerFxChain::comp_fast` (`kCmpResponse`, 0 / 1) writes the
+    /// compressor attack pair `c[-0x20]` and release pair `c[-0x1E]` the way the ARM does (word
+    /// values of the Q16.16 capture, `fx::fw_map::CMP_RESPONSE_*`). VERIFIED words and bit polarity
+    /// (D1288, `docs/research/fx-compressor-validate.md`). Only read with `compressor`. Not in
+    /// `FX_PORT_NAMES`; on in `ALL` and `PARITY`.
     pub compressor_response: bool,
     /// Opt-in (D365): the CHOR variation (Mod 2 type 5) runs on 40-bit extended-precision registers
     /// (`fw_chorus5x`), which the firmware has and the f32 port lacks; null against the live
@@ -258,6 +260,11 @@ pub struct FirmwareFx {
     /// LFOs and per call smoothers then run twice as fast as before, and the stage latency is 2
     /// frames. Not in `FX_PORT_NAMES`; on in `ALL` and `PARITY`.
     pub mod_call_rate: bool,
+    /// Opt-in: the Mod 2 variations that inherit words of their base type run the firmware's own:
+    /// type 7 (`VIBE`) silences the delayed copy and leaves the all-pass output flat, type 3
+    /// (`FLANG`) is mono (`docs/research/fx-mod2-variations.md`). Only read with `mod2`. Not in `FX_PORT_NAMES`, not
+    /// in `ALL`, off by default: no hardware recording yet.
+    pub mod2_variation_words: bool,
     /// Delay feedback effect `CHOR` as installed by the firmware: the Mod 2 chorus on the whole
     /// delay output (dry included) instead of the engine's effect on the repeats
     /// (`fx/fw_delay_chorus.rs`). Off by default and in `ALL`: no hardware recording yet.
@@ -345,6 +352,7 @@ impl FirmwareFx {
         mod1_rate_morph: false,
         mod1_clock: false,
         mod_call_rate: false,
+        mod2_variation_words: false,
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,
         reverb_ring_words: false,
@@ -385,7 +393,7 @@ impl FirmwareFx {
         compressor_first: false,
         mod_fx_laws: true,
         pump_clock_law: true,
-        compressor_response: false,
+        compressor_response: true,
         chorus_ext40: false,
         delay_fb_filter: true,
         delay_line: false,
@@ -405,6 +413,7 @@ impl FirmwareFx {
         mod1_rate_morph: true,
         mod1_clock: false,
         mod_call_rate: true,
+        mod2_variation_words: false,
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,
         reverb_ring_words: true,

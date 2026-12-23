@@ -35,7 +35,11 @@ pub const GROUPS: [(&str, Revert); GROUP_COUNT] = [
         // and its corners at the delay unit's rate since D1250
         o.fx.delay_fb_unit_rate = d.fx.delay_fb_unit_rate;
     }),
-    ("fx_compressor", |o, d| o.fx.compressor = d.fx.compressor),
+    ("fx_compressor", |o, d| {
+        o.fx.compressor = d.fx.compressor;
+        // the Fast words are part of the port since D1250
+        o.fx.compressor_response = d.fx.compressor_response;
+    }),
     ("fx_reverb", |o, d| {
         o.fx.reverb_mix = d.fx.reverb_mix;
         o.fx.reverb = d.fx.reverb;

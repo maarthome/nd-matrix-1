@@ -124,7 +124,7 @@ pub const GAPS: &[Gap] = &[
         test: |l| l.any("osc.analog.wave", &PLACEHOLDER_WAVES) },
     Gap { id: "G18", title: "Vibrato WHL and A.T. are not wired to the controllers (fixed in the engine, population only)", audibility: 4,
         test: |l| l.any("vibrato.mode", &["WHL", "A.T."]) },
-    Gap { id: "G19", title: "Synth SUSTPED program bit ignored: CC64 never holds synth notes", audibility: 3,
+    Gap { id: "G19", title: "Synth SUSTPED program bit: applied by the engine, offline renders, app and plugin (population only)", audibility: 3,
         test: |l| l.is("layer.sustped", "on") },
     Gap { id: "G20", title: "Master Clock sync: arpeggiator tempo coupling open (OQ39); a stored LFO sync flag is not applied by the program import", audibility: 3,
         test: |l| l.is("arp.mst_clk", "on") || l.is("lfo.mst_clk", "on") },
@@ -147,7 +147,7 @@ pub const GAPS: &[Gap] = &[
         test: |l| l.is("oscenv.target", "pitch") },
     Gap { id: "G30", title: "Filter Drive is decoded but plays nothing on the strip chain", audibility: 3,
         test: |l| l.is("filter.on", "on") && l.not("filter.drive", "0.00") },
-    Gap { id: "G31", title: "Per-layer FX chain: engine reverb FDN and Mod 2 / amp stand-ins by default", audibility: 2,
+    Gap { id: "G31", title: "Per-layer FX chain: Mod 2 and delay stand-ins by default (firmware reverb on; population is reverb users)", audibility: 2,
         test: |l| l.any("fx.reverb.type_raw", &["0", "1", "2", "3", "4", "5"]) },
     Gap { id: "G32", title: "Pitch Stick enable and range of the program are not decoded", audibility: 2,
         test: |l| l.is("raw.pstick_enable", "0") || l.not("raw.pitch_stick_range", "1") },
@@ -219,6 +219,20 @@ mod tests {
             let g = GAPS.iter().find(|g| g.id == id).unwrap();
             assert!(g.title.contains("fixed in the engine"), "{id}: {}", g.title);
         }
+    }
+
+    #[test]
+    fn g19_and_g31_titles_match_the_defaults() {
+        use nord_core::fx::FirmwareFx;
+        use nord_core::render_opts::FirmwareOptions;
+        let title = |id: &str| GAPS.iter().find(|g| g.id == id).unwrap().title;
+        // A default flip here makes the title stale: update both together.
+        assert!(FirmwareOptions::default().synth_sustain_pedal);
+        assert!(title("G19").contains("applied by the engine, offline renders"));
+        let fx = std::hint::black_box(FirmwareFx::DEFAULT);
+        assert!(fx.reverb && fx.lp24 && fx.mod2);
+        assert!(!fx.delay_analog_fw && !fx.delay_line);
+        assert!(title("G31").contains("firmware reverb on"));
     }
 
     #[test]

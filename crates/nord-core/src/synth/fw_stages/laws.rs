@@ -80,9 +80,19 @@ pub fn spread_u(s5: f32) -> f32 {
 /// `i_sy` is the increment in cycles per SY frame (fade and width law), `dt` the render increment.
 #[inline]
 pub fn square_wave(t: f32, dt: f32, i_sy: f32, shape: f32) -> f32 {
+    square_wave_mod(t, dt, i_sy, shape, 0.0)
+}
+
+/// [`square_wave`] with the modulation word `s19`: only the base word `s17` is limited by the
+/// room left at this pitch, `W = clip(clip(s17, room) + s19, 1)`.
+///
+/// VERIFIED: the width line of `tools/synth_stage_shapes.py` `square_offset` (bit exact, 160 of
+/// 160 oracle words at random `s17`, `tools/synth_wave_oracle.py --stage 0x121AB5`).
+#[inline]
+pub fn square_wave_mod(t: f32, dt: f32, i_sy: f32, shape: f32, modulation: f32) -> f32 {
     let a = 2.0 * i_sy;
     let room = 1.0 - (a * SQUARE_FADE).min(1.0);
-    let w = shape.clamp(-room, room).clamp(-1.0, 1.0);
+    let w = (shape.clamp(-room, room) + modulation).clamp(-1.0, 1.0);
     let g = SQUARE_AMP * fade(a);
     // `saw_diff` is minus the helper saw, so the firmware `-(saw(x) - saw(x - off))` is its difference
     g * (saw_diff(t + 0.5 * (1.0 - w), dt) - saw_diff(t, dt))

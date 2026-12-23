@@ -63,9 +63,9 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         "fx",
         800000,
         0.995186,
-        0.191248,
-        // D1250 (the firmware reverb words): Linux x86_64 release.
-        "54643093ad4321cde803dabe0a23a5a8fa916ddf69e95eb192b2e5b9ac41d30d",
+        0.193461,
+        // D1250 (the firmware reverb words and compressor Fast words): Linux x86_64 release.
+        "64d5ab95ecabf6ffbbc149c43f4bd177b6965ca4c1b1224d85894b985eb8fd7b",
     ),
 ];
 

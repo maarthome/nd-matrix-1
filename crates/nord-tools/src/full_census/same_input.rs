@@ -21,7 +21,6 @@ pub const FX_SWITCHES: [&str; 21] = [
     "mod1_unit_calls",
     "compressor_first",
     "no_pump_clock_law",
-    "compressor_response",
     "chorus_ext40",
     "no_delay_fb_filter",
     "delay_line",
@@ -39,6 +38,7 @@ pub const FX_SWITCHES: [&str; 21] = [
     "no_mod_call_rate",
     "no_delay_fb_unit_rate",
     "no_reverb_ring_words",
+    "no_compressor_response",
 ];
 
 /// The default ports with the changes of the comma separated `names` applied.
@@ -86,6 +86,10 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
             }
             "no_mod_call_rate" => {
                 fx.mod_call_rate = false;
+                continue;
+            }
+            "no_compressor_response" => {
+                fx.compressor_response = false;
                 continue;
             }
             "no_reverb_ring_words" => {

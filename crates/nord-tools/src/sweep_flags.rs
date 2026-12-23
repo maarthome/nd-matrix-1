@@ -58,6 +58,7 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-filter-drive") {
         o.synth_filter_drive = true;
     }
+    o.synth_fw_osc_ctrl |= has("--synth-fw-osc-ctrl");
     if has("--synth-mono-return-law") {
         o.synth_mono_return_law = true;
     }
@@ -145,7 +146,6 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--legacy-mod-fx-laws") {
         o.fx.mod_fx_laws = false;
     }
-    o.fx.compressor_response |= has("--fx-compressor-response");
     // D1152, D1250, D1284: these switches are the default in both modes; an opt-out turns its
     // switch off in both (after `--legacy-fx-ports`). The old opt-in spellings stay accepted.
     o.apply_fx_flip_args(args);
@@ -197,12 +197,12 @@ mod tests {
                     && o.fx.pump_clock_law
                     && !o.fx.chorus_ext40
                     && o.fx.delay_ping_pong
-                    && !o.fx.compressor_response
+                    && o.fx.compressor_response
             );
             apply_legacy_flags(&mut o, &args(&["--legacy-mod-fx-laws"]));
             assert!(!o.fx.mod_fx_laws);
             // the opt-in spellings stay accepted: they switch the mod FX laws back on and add the
-            // two paths that stay opt-in (D365); the rest are on already
+            // path that stays opt-in (D365, the 40 bit chorus); the rest are on already
             apply_legacy_flags(
                 &mut o,
                 &args(&[
@@ -428,6 +428,15 @@ mod tests {
     }
 
     #[test]
+    fn the_firmware_osc_ctrl_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_fw_osc_ctrl);
+        apply_legacy_flags(&mut o, &["--synth-fw-osc-ctrl".to_string()]);
+        assert!(o.synth_fw_osc_ctrl);
+    }
+
+    #[test]
     fn the_stage_unison_flag_is_opt_in() {
         let mut o = FirmwareOptions::default();
         apply_legacy_flags(&mut o, &[]);
@@ -453,6 +462,7 @@ mod tests {
                 o.fx.delay_fb_unit_rate,
                 o.fx.eq_unit_calls,
                 o.fx.reverb_ring_words,
+                o.fx.compressor_response,
                 o.synth_glide_law,
                 o.synth_arp_accent_law,
                 o.synth_fixed_osc_ctrl,
@@ -464,6 +474,7 @@ mod tests {
             "--legacy-delay-fb-rate",
             "--legacy-eq-unit-calls",
             "--legacy-reverb-ring-words",
+            "--legacy-compressor-response",
             "--legacy-glide-law",
             "--legacy-arp-accent-law",
             "--legacy-fixed-osc-ctrl",
@@ -473,9 +484,9 @@ mod tests {
             for (i, flag) in opt_outs.iter().enumerate() {
                 let mut o = mode;
                 apply_legacy_flags(&mut o, &[]);
-                assert_eq!(state(&o), [true; 8]);
+                assert_eq!(state(&o), [true; 9]);
                 apply_legacy_flags(&mut o, &args(&[flag]));
-                let mut want = [true; 8];
+                let mut want = [true; 9];
                 want[i] = false;
                 assert_eq!(state(&o), want, "{flag}");
             }

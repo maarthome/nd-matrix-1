@@ -45,6 +45,7 @@ pub mod fw_ladder_law;
 mod fw_ladder_tables;
 mod fw_lfo_output;
 mod fw_misc;
+mod fw_osc_ctrl;
 pub mod fw_res_smoother;
 mod fw_shape;
 mod fw_shape34;
@@ -94,6 +95,8 @@ mod strip_map;
 mod strip_path;
 #[cfg(test)]
 mod tests_fixed_osc_ctrl;
+#[cfg(test)]
+mod tests_fw_osc_ctrl;
 #[cfg(test)]
 mod tests_osc_ctrl_env_velocity;
 pub use arp_order::{extra_notes, zigzag_index, MAX_RANGE_EXTRA_THIRDS};
@@ -490,6 +493,10 @@ pub struct SynthLayer {
     /// WAVE and PURE pulse sounds ignore Osc Ctrl, as the DSP stages do (OQ67). On by default
     /// since D1250; `--legacy-fixed-osc-ctrl` turns it off.
     pub osc_ctrl_fixed: bool,
+    /// Strip chain only, opt-in (`--synth-fw-osc-ctrl`): Osc Ctrl follows the knob, the LFO and the
+    /// oscillator envelope as the ORG core 2 pass builds it (`fw_osc_ctrl.rs`). Implies
+    /// `osc_ctrl_fixed`.
+    pub fw_osc_ctrl: bool,
     /// Under Osc Ctrl the oscillator envelope velocity scales by the firmware's `G / 128` instead
     /// of the linear velocity (opt-in; no effect with `osc_env_velocity` off or Env To Pitch).
     pub osc_ctrl_env_fw_velocity: bool,
@@ -753,6 +760,7 @@ impl SynthLayer {
             pulse_width: 0.5,
             pure_pulse_width: None,
             osc_ctrl_fixed: true,
+            fw_osc_ctrl: false,
             osc_ctrl_env_fw_velocity: false,
             fm_amount: 0.35,
             fm_ratio: 2.0,

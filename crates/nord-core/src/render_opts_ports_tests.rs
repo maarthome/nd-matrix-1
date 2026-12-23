@@ -362,7 +362,7 @@ fn b3_bass_exact_flag_parses_and_switches_both_organ_layers() {
 fn wired_word_flags_parse_summarize_and_apply() {
     let d = FirmwareOptions::default();
     for c in [&d, &FirmwareOptions::firmware_all()] {
-        assert!(!c.fx.compressor_response && !c.fx.delay_ping_pong_analog);
+        assert!(c.fx.compressor_response && !c.fx.delay_ping_pong_analog);
         assert!(c.fx.delay_swing && c.fx.delay_ping_pong);
     }
     let flags = [
@@ -372,17 +372,15 @@ fn wired_word_flags_parse_summarize_and_apply() {
     ];
     let o = FirmwareOptions::from_args(&args(&flags)).unwrap();
     assert!(o.fx.compressor_response && o.fx.delay_swing && o.fx.delay_ping_pong);
-    // swing is the default, so only the two that change something are named
-    for f in &flags[..2] {
-        assert!(o.summary().contains(f.trim_start_matches('-')), "{f}");
-    }
+    // swing and the compressor response are defaults, so only the analog ping-pong is named
+    assert!(o.summary().contains("fx-delay-ping-pong"));
     assert!(o.fx.delay_ping_pong_analog);
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
     d.apply_to(&mut e);
     assert!(e
         .fx_chains
         .iter()
-        .all(|c| !c.firmware_fx.delay_ping_pong_analog && !c.firmware_fx.compressor_response));
+        .all(|c| !c.firmware_fx.delay_ping_pong_analog && c.firmware_fx.compressor_response));
     o.apply_to(&mut e);
     assert!(e.fx_chains.iter().all(|c| c.firmware_fx.compressor_response
         && c.firmware_fx.delay_ping_pong
@@ -663,4 +661,18 @@ fn reverb_sharc_bounds_is_opt_in_and_reaches_the_layer_chains() {
         .fx_chains
         .iter()
         .all(|c| !c.firmware_fx.reverb_sharc_bounds));
+}
+
+#[test]
+fn mod2_variation_words_is_off_by_default_and_reaches_every_fx_chain() {
+    assert!(!FirmwareOptions::default().fx.mod2_variation_words);
+    assert!(!FirmwareOptions::firmware_all().fx.mod2_variation_words);
+    let o = FirmwareOptions::from_args(&args(&["--fx-mod2-variation-words"])).unwrap();
+    assert!(o.fx.mod2_variation_words && o.summary().contains("fx-mod2-variation-words"));
+    let mut e = crate::engine::Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e
+        .fx_chains
+        .iter()
+        .all(|c| c.firmware_fx.mod2_variation_words));
 }

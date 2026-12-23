@@ -151,6 +151,8 @@ pub fn chain(case: &Case, fw: bool) -> LayerFxChain {
         if case.port == "compressor" {
             // The firmware model of the compressor carries the image row since D187.
             fx.firmware_fx.compressor_row = true;
+            // and the Fast words, the default since D1250
+            fx.firmware_fx.compressor_response = true;
         }
         if case.port == "mod1" {
             // PUMP (types 10, 11) has its own switch since D134; the other Mod 1 types follow `mod1`.

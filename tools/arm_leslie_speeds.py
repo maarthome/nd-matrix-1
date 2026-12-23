@@ -23,9 +23,10 @@ from pathlib import Path
 #: values `0x26000` (0.8 Hz), `0x22B00` (0.73 Hz) and the ramp step words `0x28E00`, `0x23300`
 #: (0.86, 0.74 Hz) are reproduced by it.
 SCALE = 8388607.0 / 11025.0
-#: EMPIRICAL: `0xB2FA1 = int(HORN_FOLLOW * horn_hz * SCALE) << 8` fits the three words observed
-#: (`0x15D00` at 0.80 Hz, `0x17800` at 0.86 Hz): the factor lies in [0.57456, 0.57502].
-HORN_FOLLOW = 0.5748
+#: VERIFIED: the double at state block `+0x58` (constructor `0xC0118428`); `0xB2FA1` is
+#: `int(2 * (horn_word * FOLLOW_HALF)) << 8` of the horn's integer word. It gives the words the
+#: ARM writes at 0.80, 0.86 and 7.0 Hz (`docs/research/leslie-program-recall.md`).
+FOLLOW_HALF = 0.2876212
 
 
 def speed_word(hz: float) -> int:
@@ -33,12 +34,17 @@ def speed_word(hz: float) -> int:
     return int(hz * SCALE) << 8
 
 
+def follower_word(horn_hz: float) -> int:
+    """The `0xB2FA1` word, computed from the horn's integer word."""
+    return int(2 * ((speed_word(horn_hz) >> 8) * FOLLOW_HALF)) << 8
+
+
 def words(horn_hz: float, rotor_hz: float) -> dict[int, int]:
     """`{DM address: word}` of the three speed words for the current horn and rotor speeds."""
     return {
         0xB2F25: speed_word(rotor_hz),
         0xB2F26: speed_word(horn_hz),
-        0xB2FA1: speed_word(horn_hz * HORN_FOLLOW),
+        0xB2FA1: follower_word(horn_hz),
     }
 
 

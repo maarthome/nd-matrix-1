@@ -15,11 +15,12 @@
 //! Provenance (`docs/research/fx-mod2-types.md` s6): the routine is VERIFIED against the oracle;
 //! the static words are the image row of the piano / synth unit (`0xC17A0`, `0xC16FE`, dump of
 //! OS v1.66) and the words of the type switch (`fx-type-words.csv`, piano kind, used for every
-//! layer kind: ASSUMED); type 7 (variation) writes only three words because the capture switched
-//! from type 6 inside the same module (`0xC0279128`, `fx-type-modules.csv`: 12 words for type 6,
-//! 3 for type 7), so a switch into type 7 from another module writes the whole set and the
-//! stage uses the words of type 6 for both (EMPIRICAL, OQ21); the laws are the closed forms of `fx-param-fits.csv` (11 samples
-//! each: VERIFIED at the samples).
+//! layer kind: ASSUMED); the laws are the closed forms of `fx-param-fits.csv` (11 samples each:
+//! VERIFIED at the samples).
+//!
+//! Type 7 (variation): the firmware replaces both filters of the output loop by constants
+//! ([`VARIATION_WORDS`], `FirmwareFx::mod2_variation_words`, default off). Without the switch
+//! type 7 plays the words of type 6. `docs/research/fx-mod2-variations.md`.
 
 use super::fw_call::CallFrames;
 use super::fw_chorus::{CTX_I1, RING_BASE};
@@ -46,6 +47,23 @@ const TYPE_WORDS: [(i32, u32); 10] = [
     (-21, 0x3F7A_8EEC),
     (3, 0x3FC9_006A),
 ];
+/// The words of `kFx2Type` 7 that differ from [`TYPE_WORDS`]: offset, word. VERIFIED: the organ,
+/// piano and synth units hold these after entering type 7 from power on, from type 6 and from
+/// type 6 by way of `PHAS` in the ARM harness (`python tools/fx_mod2_variation.py words`); from
+/// power on they are already there (image row and boot messages). `c[-9]` and `c[-8]` at 1.0
+/// with the other six at 0
+/// silence the delayed tap and leave the all-pass output flat (test
+/// `the_variation_is_flat_and_drops_the_delayed_copy`).
+const VARIATION_WORDS: [(i32, u32); 8] = [
+    (-8, 0x3F80_0000),
+    (-9, 0x3F80_0000),
+    (-12, 0),
+    (-13, 0),
+    (-18, 0),
+    (-19, 0),
+    (-20, 0),
+    (-21, 0),
+];
 /// Image words `c[2]` (`0x3FBE0029`), the delay `c[-0x20]` (`-600` words) of the image row.
 const GAIN_WORD: u32 = 0x3FBE_0029;
 const DELAY_WORD: u32 = (-600i32) as u32;
@@ -56,6 +74,8 @@ pub(super) struct FwVibeStage {
     st: Mod2State,
     scale: f64,
     calls: CallFrames,
+    /// Which words are in: [`VARIATION_WORDS`] or those of type 6.
+    variation: bool,
 }
 
 fn index(offset: i32) -> usize {
@@ -104,6 +124,7 @@ impl FwVibeStage {
             st: state,
             scale,
             calls: CallFrames::default(),
+            variation: false,
         };
         st.set_params(rate, amount);
         st
@@ -114,6 +135,23 @@ impl FwVibeStage {
         let inc = (f64::from(rate_word(rate.min(127))) * self.scale).round() as u32;
         self.st.ctx[index(-0x17)] = inc;
         self.st.ctx[index(-2)] = depth_word(amount.min(127));
+    }
+
+    /// Selects the type switch words: [`VARIATION_WORDS`] (`kFx2Type` 7) or those of type 6.
+    /// Entering the variation clears the state of the direct section, `c[-7]` and its SIMD
+    /// partner `c[-6]`: with `c[-9] = c[-8] = 1` it is `s' = -s`, so a leftover value would ring
+    /// at half the frame rate for ever. A deliberate difference: the ARM writes no state word on
+    /// the switch, so the hardware may keep it (not measured).
+    pub(super) fn set_variation(&mut self, on: bool) {
+        if on && !self.variation {
+            self.st.ctx[index(-7)] = 0;
+            self.st.ctx[index(-6)] = 0;
+        }
+        self.variation = on;
+        let words: &[(i32, u32)] = if on { &VARIATION_WORDS } else { &TYPE_WORDS };
+        for &(o, w) in words {
+            self.st.ctx[index(o)] = w;
+        }
     }
 
     /// Pushes one frame and returns the frame of the previous block at the same position.
@@ -166,6 +204,58 @@ mod tests {
             assert!(out[..4].iter().all(|f| *f == [0.0, 0.0]), "latency");
             assert!(out.iter().skip(4).any(|f| f[0] != 0.0), "{rate} {amount}");
         }
+    }
+
+    /// Output level over input level, in dB, of a settled sine at depth 0.
+    fn gain_db(variation: bool, hz: f64) -> f64 {
+        let fs = crate::organ::FIRMWARE_FRAME_RATE_HZ;
+        let mut st = FwVibeStage::new(0, 0, fs as f32);
+        st.set_variation(variation);
+        let (mut e_in, mut e_out) = (0f64, 0f64);
+        for i in 0..40_000usize {
+            let x = (0.25 * (std::f64::consts::TAU * hz * i as f64 / fs).sin()) as f32;
+            let y = st.process_frame([x, x])[0];
+            if i > 20_000 {
+                e_in += f64::from(x * x);
+                e_out += f64::from(y * y);
+            }
+        }
+        10.0 * (e_out / e_in).log10()
+    }
+
+    #[test]
+    fn the_variation_is_flat_and_drops_the_delayed_copy() {
+        for hz in [200.0, 800.0, 2000.0, 6000.0, 12_000.0] {
+            let v = gain_db(true, hz);
+            assert!(v.abs() < 0.05, "variation at {hz} Hz: {v} dB");
+        }
+        // the base type combs the delayed copy against the direct path
+        assert!(gain_db(false, 800.0) < -3.0);
+    }
+
+    #[test]
+    fn switching_to_the_variation_leaves_no_tone_behind() {
+        let mut st = FwVibeStage::new(60, 100, 48_000.0);
+        for i in 0..4_001 {
+            st.process_frame([((i as f32) * 0.3).sin(), ((i as f32) * 0.21).cos()]);
+        }
+        st.set_variation(true);
+        let tail: Vec<[f32; 2]> = (0..48_000).map(|_| st.process_frame([0.0; 2])).collect();
+        let peak = tail[24_000..]
+            .iter()
+            .flatten()
+            .fold(0f32, |m, x| m.max(x.abs()));
+        assert!(peak < 1.0e-6, "{peak}");
+    }
+
+    #[test]
+    fn switching_the_variation_back_restores_the_type_words() {
+        let plain = FwVibeStage::new(60, 60, 48_000.0);
+        let mut st = FwVibeStage::new(60, 60, 48_000.0);
+        st.set_variation(true);
+        assert_ne!(st.st.ctx, plain.st.ctx);
+        st.set_variation(false);
+        assert_eq!(st.st.ctx, plain.st.ctx);
     }
 
     #[test]
