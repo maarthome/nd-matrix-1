@@ -27,21 +27,27 @@ The two do not agree. Against the LLE output in DAC terms (`2 * host` = 2 * 0.00
 
 ## 3. How much the scale matters to the delay
 
-`cargo test -p nord-core --lib tests_delay_bus_scale -- --nocapture`: the engine delay (`delay_line`, filter, feedback 0.8, 20 ms) run with its samples scaled to each candidate and back; level of the difference after the burst.
+`cargo test -p nord-core --lib tests_delay_bus_scale -- --nocapture`: the engine delay (`delay_line`, feedback 0.8, 20 ms), each `delay_filter` mode, run with its samples scaled to each candidate and back; level of the difference after the burst, in dB.
 
-| Burst level | Bus / engine | Digital | Analog (`delay_analog_fw`) |
-|---|---|---|---|
-| 0.05 | 2.68 | -54.1 dB | -45.9 dB |
-| 0.3 | 2.68 | -74.4 dB | -31.2 dB |
-| 0.05 | 0.135 | -21.2 dB | -20.4 dB |
-| 0.3 | 0.135 | -46.5 dB | -36.3 dB |
+| Burst level | Bus / engine | Mode | Off | Low-pass | High-pass | Band-pass |
+|---|---|---|---|---|---|---|
+| 0.05 | 2.68 | Digital | -54.1 | -24.5 | -55.1 | -23.8 |
+| 0.3 | 2.68 | Digital | -74.4 | -60.0 | -74.3 | -60.1 |
+| 0.05 | 0.135 | Digital | -21.2 | **-1.8** | -21.9 | **-2.2** |
+| 0.3 | 0.135 | Digital | -46.5 | -16.8 | -47.5 | -17.6 |
+| 0.05 | 2.68 | Analog | -45.9 | -23.1 | -47.4 | -23.7 |
+| 0.3 | 2.68 | Analog | -31.2 | -30.9 | -32.7 | -36.3 |
+| 0.05 | 0.135 | Analog | -20.4 | **-2.0** | -21.1 | **-2.4** |
+| 0.3 | 0.135 | Analog | -36.3 | -16.4 | -37.8 | -17.9 |
+
+The low-pass and band-pass lose more in the loop, so the level ratio works harder and its floor is reached sooner. **With them on, a quiet delay depends strongly on the scale.**
 
 In the delay, the level stage's floor and cap and the Analog shaper see the absolute level; its line also stores 16 bit short floats, whose step is relative to the value. `CHOR` and `SPACE` were **not** run at another scale: that they do not depend on it is **ASSUMED** (they have no floor or shaper that the notes know of, and `SPACE` also stores short floats).
 
 ## Implications
 
 - The wiring premise of `--fx-delay-fb-chorus` and `--fx-delay-fb-space` is confirmed against the firmware: the ARM links them after the delay. D1223 and D1227 still keep both off until a hardware recording shows the colour, and that condition stands. Their independence of the bus scale is ASSUMED.
-- `delay_line` and `delay_analog_fw` depend on the scale only for quiet tails (Digital) and drive (Analog), by the table above.
+- `delay_line` and `delay_analog_fw` depend on the bus scale: little with the filter Off or High-pass, strongly for quiet signals with Low-pass or Band-pass if the scale is 0.135. Settling the scale matters for those.
 
 ## Follow-ups
 
