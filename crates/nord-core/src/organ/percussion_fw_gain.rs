@@ -26,8 +26,8 @@ impl OrganLayer {
     }
 
     /// The drawbar bus scale of the percussion: the legacy dip (`0.708` for Normal while the
-    /// envelope sounds, else 1.0) or, with the opt-in, the firmware `DM 0xB44C0` (0.7 while the
-    /// percussion is enabled, 1.0 otherwise), on B3 layers only. The firmware envelope opt-in
+    /// envelope sounds, else 1.0) or, with `percussion_fw_gain` (on by default since D1284), the firmware `DM 0xB44C0` (0.7
+    /// while the percussion is enabled, 1.0 otherwise), on B3 layers only. The firmware envelope
     /// (`percussion_fw_env.rs`) implies the latter: a dip that follows its envelope would step the
     /// held drawbars up by 3 dB when it ends.
     pub(super) fn percussion_dip(&self) -> f32 {

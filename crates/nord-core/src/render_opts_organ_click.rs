@@ -30,6 +30,32 @@ impl Stage4Engine {
     }
 }
 
+impl crate::render_opts::FirmwareOptions {
+    /// Sets the file backed organ tables that are on by default with a readable OS update file
+    /// (the wheel law, the key taper and the percussion key weights) where the options leave them
+    /// unset, as `from_args` does. For presets built from [`Self::firmware_all`], which
+    /// `apply_exact` would otherwise turn off. Setup-time call: it reads the file.
+    pub fn with_default_organ_tables(self) -> Self {
+        self.with_organ_tables_of(std::env::var("NS4_WAVE_TABLES").ok().as_deref())
+    }
+
+    pub(crate) fn with_organ_tables_of(mut self, env: Option<&str>) -> Self {
+        type Status = fn(Option<&str>) -> Result<bool, String>;
+        let on =
+            |status: Status| default_with_image(false, env, || matches!(status(env), Ok(true)));
+        self.b3_wheel_law = self
+            .b3_wheel_law
+            .or_else(|| on(crate::organ::b3_wheel_law_status_of));
+        self.b3_key_weights = self
+            .b3_key_weights
+            .or_else(|| on(crate::organ::b3_key_weights_status_of));
+        self.b3_percussion_weights = self
+            .b3_percussion_weights
+            .or_else(|| on(crate::organ::b3_perc_weights_status_of));
+        self
+    }
+}
+
 /// Applies `--organ-key-click` to both organ layers (`None` leaves the engine untouched).
 pub fn apply_organ_key_click(engine: &mut Stage4Engine, on: Option<bool>) {
     if let Some(on) = on {
@@ -114,6 +140,22 @@ mod tests {
         } else {
             // without an OS update file the explicit request is refused, not dropped
             assert!(parsed.is_err());
+        }
+    }
+
+    #[test]
+    fn the_default_organ_tables_need_a_readable_file_and_keep_an_explicit_choice() {
+        let asked = FirmwareOptions {
+            b3_key_weights: Some(false),
+            ..FirmwareOptions::firmware_all()
+        };
+        for env in [None, Some("/nonexistent/update.exe")] {
+            let o = asked.with_organ_tables_of(env);
+            assert_eq!(
+                (o.b3_wheel_law, o.b3_key_weights, o.b3_percussion_weights),
+                (None, Some(false), None),
+                "{env:?}"
+            );
         }
     }
 

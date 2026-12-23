@@ -27,7 +27,8 @@ pub fn classic() -> FirmwareOptions {
 
 /// Every verified firmware path (`--firmware-all`).
 pub fn firmware() -> FirmwareOptions {
-    FirmwareOptions::firmware_all()
+    // the file backed organ tables are on by default too (D1284)
+    FirmwareOptions::firmware_all().with_default_organ_tables()
 }
 
 /// Copies the fields of `engine` from `src` into `dst`.
