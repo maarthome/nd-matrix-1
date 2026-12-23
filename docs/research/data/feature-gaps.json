@@ -136,16 +136,6 @@
    "ref": "docs/decisions/D1262"
   },
   {
-   "key": "synth.filter.env_amount",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 192,
-   "uses": 348,
-   "label": "Filter envelope amount: fitted 8 octave law",
-   "optin": "synth_fw_env_law, synth_fw_cutoff",
-   "ref": "synth/render.rs"
-  },
-  {
    "key": "fx.eq.mid_words",
    "area": "fx",
    "status": "assumed",
@@ -154,6 +144,16 @@
    "label": "EQ mid gain: default words off by up to 12.5 dB",
    "optin": "eq_word_laws",
    "ref": "docs/decisions/D1179a"
+  },
+  {
+   "key": "synth.filter.env_amount",
+   "area": "synth",
+   "status": "assumed",
+   "programs": 164,
+   "uses": 286,
+   "label": "Filter envelope amount (not Ladder24): fitted 8 octave law",
+   "optin": "synth_fw_env_law, synth_fw_cutoff",
+   "ref": "docs/decisions/D1302"
   },
   {
    "key": "fx.mod2.half_rate",
@@ -222,7 +222,7 @@
    "programs": 112,
    "uses": 184,
    "label": "Mod 2 on organ/synth layers: the piano unit's words",
-   "optin": "",
+   "optin": "mod2_unit_words (synth only)",
    "ref": "fx/fw_mod2_data.rs"
   },
   {
@@ -312,7 +312,7 @@
    "programs": 66,
    "uses": 89,
    "label": "Vibrato: fitted depth and delay",
-   "optin": "",
+   "optin": "synth_vibrato_law",
    "ref": "synth_params.rs"
   },
   {
@@ -492,8 +492,8 @@
    "programs": 20,
    "uses": 26,
    "label": "SHAPE saw: plays a plain saw",
-   "optin": "",
-   "ref": "synth/render.rs"
+   "optin": "synth_fw_shape",
+   "ref": "docs/decisions/D1291"
   },
   {
    "key": "organ.vibrato",
@@ -682,7 +682,7 @@
    "programs": 7,
    "uses": 7,
    "label": "Osc Ctrl moves WAVE/PURE pulse, the firmware ignores it",
-   "optin": "synth_fixed_osc_ctrl, synth_fw_osc_ctrl",
+   "optin": "synth_fixed_osc_ctrl, synth_fw_osc_ctrl, synth_pure_waves (pulses)",
    "ref": "docs/research/synth-osc-ctrl-fixed.md"
   },
   {
@@ -692,7 +692,7 @@
    "programs": 6,
    "uses": 8,
    "label": "PURE pulse: polyBLEP with assumed widths",
-   "optin": "",
+   "optin": "synth_pure_waves",
    "ref": "synth_params.rs"
   },
   {
@@ -702,7 +702,7 @@
    "programs": 6,
    "uses": 8,
    "label": "PURE sine/triangle: analytic stand-in",
-   "optin": "",
+   "optin": "synth_pure_waves",
    "ref": "synth/render_va.rs"
   },
   {
@@ -832,7 +832,7 @@
    "programs": 2,
    "uses": 2,
    "label": "SYNC pulse 33/10: runs the 50% stage",
-   "optin": "",
+   "optin": "synth_pure_waves",
    "ref": "synth/fw_sync3.rs"
   },
   {
