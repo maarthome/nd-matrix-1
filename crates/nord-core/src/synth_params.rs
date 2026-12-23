@@ -164,6 +164,10 @@ fn apply_modulation(synth: &mut SynthLayer, dec: &SynthLayerDecoded) {
     synth.lfo_amount = dec.lfo_amount;
     synth.lfo_shape = dec.lfo_shape;
     synth.lfo_dest = dec.lfo_dest;
+    synth.lfo_clock_bin = dec
+        .raw
+        .filter(|_| dec.lfo_mst_clk)
+        .map(|r| crate::synth::clock_bin(r.lfo_rate_idx));
     synth.vibrato_mode = match dec.vibrato_mode {
         1 => VibratoMode::On,
         2 => VibratoMode::Delay,
@@ -286,6 +290,20 @@ mod tests {
         assert!((s.vibrato_depth_cents - 46.0).abs() < 1e-4);
         assert_eq!(s.arp_mode, ArpMode::Up);
         assert_eq!(apply(&SynthLayerDecoded::default()).arp_mode, ArpMode::Off);
+    }
+
+    #[test]
+    fn a_synced_lfo_keeps_the_stored_division() {
+        let mut dec = SynthLayerDecoded {
+            raw: Some(crate::cbin::synth_raw::SynthLayerRaw {
+                lfo_rate_idx: 64,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        assert_eq!(apply(&dec).lfo_clock_bin, None);
+        dec.lfo_mst_clk = true;
+        assert_eq!(apply(&dec).lfo_clock_bin, Some(8));
     }
 
     #[test]

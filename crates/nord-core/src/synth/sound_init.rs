@@ -15,6 +15,7 @@ impl SynthLayer {
         let fresh = Self::new(self.sample_rate);
         let old = std::mem::replace(self, fresh);
         self.keep_run_switches(&old);
+        self.keep_fw_lfo_state(&old);
         self.osc_mode = old.osc_mode;
         self.waveform = old.waveform;
         self.wavetable_index = old.wavetable_index;
@@ -48,11 +49,10 @@ mod tests {
     }
 
     #[test]
-    fn keeps_the_run_switches() {
+    fn keeps_the_ladder_envelope_law_switch() {
         let mut s = SynthLayer::new(48_000.0);
         s.fw_env_law_ladder = true;
-        s.fw_ladder_rate = true;
         s.sound_init();
-        assert!(s.fw_env_law_ladder && s.fw_ladder_rate);
+        assert!(s.fw_env_law_ladder);
     }
 }

@@ -37,8 +37,9 @@ impl SynthLayer {
 
         // 1. Advance LFO
         let lfo_hz = self.lfo_hz();
-        self.lfo_phase = wrap_pos(self.lfo_phase + TAU * lfo_hz * inv_fs, TAU);
+        self.advance_lfo_phase(lfo_hz, inv_fs);
         let lfo_val = match self.lfo_shape {
+            _ if self.fw_lfo_gen => self.fw_lfo_value(inv_fs),
             LfoShape::Triangle => 1.0 - 4.0 * ((self.lfo_phase / TAU) - 0.5).abs(),
             LfoShape::Saw => 2.0 * (self.lfo_phase / TAU) - 1.0,
             LfoShape::SawDown => 1.0 - 2.0 * (self.lfo_phase / TAU),
