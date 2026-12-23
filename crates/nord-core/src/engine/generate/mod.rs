@@ -6,7 +6,7 @@
 //! may run in any order. What the layers share is constant over a range: morph controllers, tempo,
 //! swell and every switch change only between render calls.
 
-use super::block::MIN_PARALLEL_FRAMES;
+use super::block::worth_waking;
 use super::pedals::apply_organ_swell;
 use super::*;
 use crate::synth_morph::SynthMorphSet;
@@ -150,7 +150,7 @@ impl Stage4Engine {
         // keeps its own, so a panicking job never leaves the workers to be joined here.
         let pool = self.fx_pool.clone();
         match &pool {
-            Some(pool) if frames >= MIN_PARALLEL_FRAMES => {
+            Some(pool) if worth_waking(frames) => {
                 let mut slots = self.gen_jobs(frames, &mut resets).map(Some);
                 if !pool.run(&mut slots, run_slot) {
                     // Another engine holds the workers: this range runs on one core.

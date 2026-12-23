@@ -12,6 +12,7 @@ def test_chorus_state_is_read_from_the_record():
     words = {0xB63EE: 0x1208AF, 0xB63F0: 0xC1D0A, 0xB63F6: 0x123798, 0xB63F8: 0xC23F4}
     assert fc.chorus_state(words) == 0xC23F4
     assert fc.chorus_state({0xB63EE: 0x1208AF}) is None
+    assert fc.chorus_state({0xB63EE: 0x1208AF, 0xB63F0: 7}, (0x1208AF,)) == 7
 
 
 def test_context_and_differences():

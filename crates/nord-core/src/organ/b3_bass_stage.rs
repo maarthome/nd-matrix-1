@@ -4,26 +4,30 @@
 //! s15. Opt-in (`OrganLayer::set_b3_bass_processor`, `--b3-bass-processor on`), only on the `B3`
 //! model in Bass mode and without a processor tail (the stage is the tail of this model).
 //!
+//! The layer hooks are in [`super::b3_bass_layer`].
+//!
 //! The stage runs the decoded firmware routines (`b3_bass_fw`: scanner, lattice sections, delay
 //! taps, biquads, DC blocker, 40 bit float) on a DM image of the installed model 5, both built at
 //! setup time from the user's own OS update file (D128, no file: no stage), and feeds them
-//! the key-down state the ARM would write: the weight windows and `G`
-//! ([`super::b3_fw_keys`]), the generator weights ([`super::b3_bass_gen`]) and the voice records
-//! ([`super::b3_bass_voice`]). Two output samples per call at the DSP frame rate
+//! the state the ARM would write. The Bass takes the ARM's own key routines
+//! ([`super::b3_bass_alloc`]: windows, `G`, generator weights and envelope voices, on key-down and
+//! key-up). The B3 stage writes the windows and `G` ([`super::b3_fw_keys`]), the generator weights
+//! ([`super::b3_bass_gen`]) and the captured voice records ([`super::b3_bass_voice`]). Two output samples per call at the DSP frame rate
 //! ([`super::farfisa_wheels::DSP_FRAME_RATE`]) are resampled to the host rate (cubic Hermite).
 //!
-//! Tags: routines and window / weight / `G` state VERIFIED (bit exact against `sharc-chain` for the
-//! recorded states), drawbar and percussion harmonic tables VERIFIED (ARM runs, D466); voice record
-//! jitter, the slot reuse, `DM 0xB44CB`, the voice records of other drawbar groups, a registration
-//! change under held keys and the `G` resync after a key-up ASSUMED.
+//! Tags: routines VERIFIED (bit exact against `sharc-chain` for the recorded states); the Bass key
+//! writes VERIFIED against the ARM (`b3_bass_alloc`); B3 stage drawbar and percussion harmonic
+//! tables VERIFIED (ARM runs, D466), its voice record jitter, slot reuse, voice records of other
+//! drawbar groups and the `G` resync after a key-up ASSUMED. ASSUMED: the voice clock counts
+//! firmware calls and stands still while the stage idles.
 
-use super::b3_bass_fw::{from_env, BassImage, Machine, B3_INSTALL_DELTA};
+use super::b3_bass_alloc::BassAlloc;
+use super::b3_bass_fw::{BassImage, Machine, B3_INSTALL_DELTA};
 use super::b3_bass_gen::GenWeights;
 use super::b3_bass_voice::{word_addr, VoiceTable, SLOTS};
 use super::b3_fw_keys::B3Keys;
 use super::b3_perc_fw::for_each_perc_word;
 use super::farfisa_wheels::DSP_FRAME_RATE;
-use super::{OrganLayer, OrganModel, ToneWheelSource};
 
 /// Keys `24..=108` carry key-down tables.
 const MIN_KEY: i32 = 24;
@@ -45,6 +49,11 @@ const ENV_ADDR: u32 = 0xB_44B4;
 /// ASSUMED: calls to keep running after the last key-up (about 0.46 s) before the stage idles.
 const RING_DOWN_CALLS: u32 = 10_000;
 
+/// Ticks of the ARM counter `0x80001DC0` (24 kHz, D130) per firmware call (two DSP frames).
+const TICKS_PER_CALL: f64 = 2.0 * 24_000.0 / DSP_FRAME_RATE;
+/// Tick of a fresh stage: past the end of every never used voice.
+const FIRST_TICK: u64 = 1 << 20;
+
 /// Catmull-Rom interpolation between `h[1]` and `h[2]` at `mu` in `[0, 1)`.
 pub(super) fn cubic(h: &[f32; 4], mu: f32) -> f32 {
     let (a, b, c, d) = (h[0], h[1], h[2], h[3]);
@@ -61,6 +70,11 @@ pub(super) fn cubic(h: &[f32; 4], mu: f32) -> f32 {
 #[derive(Debug, Clone)]
 pub(super) struct B3BassStage {
     machine: Machine,
+    /// The ARM's Bass key routines (the Bass model). `None` for the B3 stage, which writes the
+    /// record path fields below.
+    alloc: Option<Box<BassAlloc>>,
+    /// Firmware calls run, the clock of the voice allocator.
+    calls: u64,
     gen: GenWeights,
     voices: VoiceTable,
     /// Key-down tables of the model: window words and `G` per drawbar footage.
@@ -89,15 +103,30 @@ impl B3BassStage {
     /// Builds the machine from the image of the user's OS update file (setup time only:
     /// allocates and compiles the rows).
     pub(super) fn new(image: &BassImage) -> Self {
+        let mut s = Self::record(image, VoiceTable::new_b3(), B3Keys::new());
+        s.alloc = Some(Box::new(BassAlloc::new(image.alloc.clone())));
+        s
+    }
+
+    /// The Bass stage fed with the record 0 key-down of the oracle captures instead of the ARM's
+    /// Bass object, the state the line goldens of the firmware machine were taken with.
+    #[cfg(test)]
+    pub(super) fn new_record(image: &BassImage) -> Self {
+        Self::record(image, VoiceTable::new(), B3Keys::new_bass())
+    }
+
+    fn record(image: &BassImage, voices: VoiceTable, tables: B3Keys) -> Self {
         let mut machine = Machine::new();
         machine.load_image(&image.csv);
         machine.set_programs(Some(&image.gen), &image.proc);
         machine.enable_native();
         Self {
             machine,
+            alloc: None,
+            calls: 0,
             gen: GenWeights::new(),
-            voices: VoiceTable::new(),
-            tables: B3Keys::new_bass(),
+            voices,
+            tables,
             is_b3: false,
             third: false,
             percussion: (false, false, false),
@@ -119,13 +148,11 @@ impl B3BassStage {
     /// The B3 stage: generator `0x121BBE` and processor `0x121E2B` on the Bass image plus the
     /// model 0 install delta (research `b3-stage-fw.md`).
     pub(super) fn new_b3(image: &BassImage) -> Self {
-        let mut s = Self::new(image);
+        let mut s = Self::record(image, VoiceTable::new_b3(), B3Keys::new());
         s.machine.load_image(B3_INSTALL_DELTA);
         s.machine.set_programs(Some(&image.gen), &image.b3);
         // native generator (the Bass one) and B3 processor, exact unless `set_fast`
         s.machine.enable_native();
-        s.voices = VoiceTable::new_b3();
-        s.tables = B3Keys::new();
         s.is_b3 = true;
         s
     }
@@ -167,6 +194,11 @@ impl B3BassStage {
     /// Drawbar levels and percussion harmonic of the key tables; held keys are replayed into the
     /// machine at once (a move or the first render after a key-down must reach the DM words).
     pub(super) fn set_registration(&mut self, d: &[u8; 9], third: bool) {
+        if let Some(a) = self.alloc.as_mut() {
+            let machine = &mut self.machine;
+            a.set_drawbars(d[0], d[1], &mut |at, v| machine.wr(at, v));
+            return;
+        }
         self.third = third;
         if self.tables.set_registration(d, self.third) {
             self.push_state();
@@ -188,6 +220,14 @@ impl B3BassStage {
     /// Key-down of `note` at the transposed `key`.
     pub(super) fn note_on(&mut self, note: usize, key: i32) {
         if !(MIN_KEY..=MAX_KEY).contains(&key) || self.keys[note] >= 0 {
+            return;
+        }
+        let now = self.now();
+        if let Some(a) = self.alloc.as_mut() {
+            let machine = &mut self.machine;
+            a.key_on(key as usize, now, &mut |at, v| machine.wr(at, v));
+            self.keys[note] = key as i16;
+            self.cooldown = u32::MAX;
             return;
         }
         // The instrument's processor runs all the time, so between keys the envelope is charged.
@@ -222,9 +262,18 @@ impl B3BassStage {
             return;
         }
         self.keys[note] = -1;
-        self.tables.key_up(key as u8);
-        self.gen.key_up(key as usize);
-        self.push_state();
+        let now = self.now();
+        if let Some(a) = self.alloc.as_mut() {
+            // two notes can reach one key (an octave shift): it is up with the last of them
+            if !self.keys.contains(&key) {
+                let machine = &mut self.machine;
+                a.key_off(key as usize, now, &mut |at, v| machine.wr(at, v));
+            }
+        } else {
+            self.tables.key_up(key as u8);
+            self.gen.key_up(key as usize);
+            self.push_state();
+        }
         if !self.keys.iter().any(|&k| k >= 0) {
             if self.is_b3 {
                 self.machine.wr(GATE_ADDR, GATE_RELEASED);
@@ -239,6 +288,10 @@ impl B3BassStage {
         for note in 0..self.keys.len() {
             self.note_off(note);
         }
+        if let Some(a) = self.alloc.as_mut() {
+            let machine = &mut self.machine;
+            a.silence(&mut |at, v| machine.wr(at, v));
+        }
         self.cooldown = 0;
         self.pending = 0;
         self.hist = [0.0; 4];
@@ -250,11 +303,17 @@ impl B3BassStage {
         self.cooldown > 0
     }
 
+    /// The ARM tick of the next key event.
+    fn now(&self) -> u64 {
+        FIRST_TICK + (self.calls as f64 * TICKS_PER_CALL) as u64
+    }
+
     /// One call of the firmware (two output samples at the DSP rate).
     fn call(&mut self) -> [f32; 2] {
         if self.cooldown != u32::MAX {
             self.cooldown = self.cooldown.saturating_sub(1);
         }
+        self.calls += 1;
         self.machine.step()
     }
 
@@ -290,114 +349,6 @@ impl B3BassStage {
     }
 }
 
-impl OrganLayer {
-    /// Switches the Bass processor stage (setup time: allocates the stage on first use). Turning
-    /// it on selects the plain wheel tables (no B3 tail): the stage replaces the tail for this
-    /// model.
-    ///
-    /// The routines and their DM image come from the user's own OS update file, named by
-    /// `NS4_WAVE_TABLES` or the saved app setting (D128, D129). Without a readable file the stage
-    /// is not built: `b3_bass_processor` stays as requested, [`Self::b3_bass_firmware_loaded`] is
-    /// `false`, the tail is left alone and the layer plays the stage-off model (D22).
-    pub fn set_b3_bass_processor(&mut self, on: bool) {
-        if on && self.b3_bass.is_none() {
-            self.b3_bass = self.parts.b3_bass.take();
-            if let Some(stage) = self.b3_bass.as_mut() {
-                stage.set_fast(!self.b3_bass_exact);
-            }
-        }
-        let image = if on && self.b3_bass.is_none() && self.parts.may_load() {
-            from_env().ok().flatten()
-        } else {
-            None
-        };
-        self.set_b3_bass_processor_with(on, image.as_deref());
-    }
-
-    /// [`Self::set_b3_bass_processor`] with an explicit image (`None`: no OS update file).
-    pub(super) fn set_b3_bass_processor_with(&mut self, on: bool, image: Option<&BassImage>) {
-        self.b3_bass_processor = on;
-        if on {
-            if let (None, Some(image)) = (&self.b3_bass, image) {
-                let mut stage = B3BassStage::new(image);
-                stage.set_fast(!self.b3_bass_exact);
-                self.b3_bass = Some(Box::new(stage));
-            }
-            if self.b3_bass.is_some() {
-                self.set_b3_tail(false);
-            }
-        }
-    }
-
-    /// Chooses the exact (bit identical, slower) native Bass routines instead of the fast f64
-    /// ones, which are the default when the stage is on (`--b3-bass-exact on`, D299).
-    pub fn set_b3_bass_exact(&mut self, exact: bool) {
-        self.b3_bass_exact = exact;
-        if let Some(stage) = self.b3_bass.as_mut() {
-            stage.set_fast(!exact);
-        }
-    }
-
-    /// Whether the exact Bass routines are chosen (`--b3-bass-exact on`).
-    pub fn b3_bass_exact_on(&self) -> bool {
-        self.b3_bass_exact
-    }
-
-    /// `true` when the firmware Bass stage exists (the OS update file was read); `false` when it
-    /// was switched on without one and the stage-off model plays.
-    pub fn b3_bass_firmware_loaded(&self) -> bool {
-        self.b3_bass.is_some()
-    }
-
-    /// Whether the Bass processor stage is switched on (`--b3-bass-processor on`).
-    pub fn b3_bass_processor_on(&self) -> bool {
-        self.b3_bass_processor
-    }
-
-    /// `true` when the Bass stage replaces the drawbar sum of this layer.
-    pub(super) fn b3_bass_active(&self) -> bool {
-        self.b3_bass_processor
-            && self.b3_bass.is_some()
-            && self.model == OrganModel::B3
-            && self.b3_bass_mode
-            && !self.b3_tail
-            && self.effective_tone_source() == ToneWheelSource::B3Wheels
-    }
-
-    /// `true` while the stage still carries signal.
-    pub(super) fn b3_bass_sounding(&self) -> bool {
-        self.b3_bass_active() && self.b3_bass.as_ref().is_some_and(|b| b.active())
-    }
-
-    /// Key event hook of `note_on` / `note_off`.
-    pub(super) fn b3_bass_key(&mut self, note: usize, down: bool) {
-        let oct = i32::from(self.octave_shift.clamp(-2, 2)) * 12;
-        let drawbars = *self.active_drawbars();
-        let third = self.percussion_third_harmonic;
-        if let Some(b) = self.b3_bass.as_mut() {
-            if down {
-                b.set_registration(&drawbars, third);
-                b.note_on(note, note as i32 + oct);
-            } else {
-                b.note_off(note);
-            }
-        }
-    }
-
-    /// Output of the Bass stage (level law of the B3 weight path).
-    pub(super) fn sum_b3_bass(&mut self) -> f32 {
-        let level = super::b3_weights::DRY_GAIN * self.level_law().bus_gain();
-        let fs = self.sample_rate;
-        let drawbars = *self.active_drawbars();
-        let third = self.percussion_third_harmonic;
-        level
-            * self.b3_bass.as_mut().map_or(0.0, |b| {
-                b.set_registration(&drawbars, third);
-                b.process(fs)
-            })
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -412,7 +363,7 @@ mod tests {
 
     #[test]
     fn voice_slots_cycle_over_five_presses() {
-        let mut s = B3BassStage::new(&super::super::b3_bass_fw::synthetic_image());
+        let mut s = B3BassStage::new_record(&super::super::b3_bass_fw::synthetic_image());
         for (n, k) in [
             (60usize, 60i32),
             (64, 64),
