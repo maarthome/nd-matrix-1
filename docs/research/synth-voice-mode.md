@@ -80,7 +80,7 @@ Glide: write a patched program (`arm_voice_mode.py patch "$P" p.ns4p --legato 1 
 
 ## Implications
 
-- Engine against firmware: the one provable difference is priority Off, where the engine returned to the **highest** held key with that key's velocity. Ported as the opt-in `--synth-mono-return-law` (`synth/press_order.rs`).
+- Engine against firmware: the one provable difference is priority Off, where the engine returned to the **highest** held key with that key's velocity. Ported as the opt-in `--synth-mono-return-law` (`synth/press_order.rs`, [D1283](../decisions/D1283-mono-priority-off-return-opt-in.md)).
 - Low and High priority and the glide rule already match.
 - Factory census (`ns4 convert` of the 384 programs): 58 programs have an enabled Mono or Legato layer. Priority is Off on 74 of those layers, High on 6 and Low on 1.
 
