@@ -147,4 +147,13 @@ At note-on the DSP (`0x240D00..0x240E16`) builds each operator phase as `accumul
 | Unison on (one program) | All flags and offsets 0: every operator free-runs | VERIFIED (run, `Dyn FM Keys`) |
 | Unflagged operators | Keep the accumulator of earlier notes (on the LLE: a fixed boot value per slot), so hardware phases depend on playing history | VERIFIED (run) |
 
-Follow-up: port the flags and offsets. It needs the ARM's rule that picks the offset per voice group; until then `FmState` starts at zero.
+**Layout, captured 2026-12-23** (ARM harness, strip apply `0xC01CE7D8` with strip `+0xA4` / `+0xA8` set per wave, all types 49..53 and all 86 waves; values not tracked, D128):
+
+| Item | Result | Tag |
+|---|---|---|
+| Messages per apply | 216: for each of PNO core 2, ORG core 1 and ORG core 2, four flag pairs at `0xC1B2A + 4 op` and 16 voice blocks `0xC1C4A + 0x18 v` of four offsets (operators 0..3) | VERIFIED (run) |
+| Determinism | Two further applies without a restore send the same words; no random source at apply time | VERIFIED (run) |
+| Dependence | 17 distinct patterns over the 430 cases: one per type for the ratios other than 0.5, 1, 2 (49 and 51 share one, 50 and 52 share one), and separate ones for waves 0.5, 1, 2 (`FM-I` items 0, 12 and, for 51 and 53, 24) and a few more on type 51 | VERIFIED (run) |
+| Offsets | For every pattern except the common-offset one, they differ from voice to voice and core to core with no rule found (multiples of 1/32 turn) | VERIFIED (run); rule not found |
+
+Follow-up: an exact port needs those per-voice words at run time (extraction from the user's own firmware, as for the wave tables), since a per-voice table is firmware data that cannot be tracked (D128). A pseudo-random substitute would not equal the firmware. Until one of these, `FmState` starts at zero.
