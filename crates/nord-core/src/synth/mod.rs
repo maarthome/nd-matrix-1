@@ -50,6 +50,7 @@ mod fw_lfo_output;
 mod fw_misc;
 mod fw_osc_ctrl;
 mod fw_pure;
+mod fw_rare;
 pub mod fw_res_smoother;
 mod fw_shape;
 mod fw_shape34;
@@ -108,6 +109,8 @@ mod strip_path;
 mod tests_fixed_osc_ctrl;
 #[cfg(test)]
 mod tests_fw_osc_ctrl;
+#[cfg(test)]
+mod tests_fw_rare_golden;
 #[cfg(test)]
 mod tests_fw_shape_switch;
 #[cfg(test)]
@@ -392,6 +395,9 @@ pub struct SynthLayer {
     /// Opt-in `--synth-fw-shape`: Shape saw plays stage `0x12169D` (Osc Ctrl moves its second saw)
     /// instead of a plain saw.
     pub fw_shape_waves: bool,
+    /// Opt-in `--synth-fw-rare-waves`: SUB OSC 1 and 2, SYNC 0 and SHAPE SINE 6 play their stages
+    /// (`fw_rare.rs`) instead of the stand-in waveform; strip chain with `strip_stages` only.
+    pub fw_rare_waves: bool,
     /// Strip chain only (opt-in): empirical oscillator-stage parameter block (`p_block.rs`).
     pub p_block: Option<PBlock>,
     /// Strip chain only (opt-in): the per-wave P table (`p_table.rs`); overrides `p_block` and also
@@ -812,6 +818,7 @@ impl SynthLayer {
             firmware_velocity: true,
             strip_shape: None,
             fw_shape_waves: false,
+            fw_rare_waves: false,
             p_block: None,
             p_table: Some(PTable::FITTED),
             p_wave: PWave::Other,

@@ -201,6 +201,12 @@ pub const VARIANTS: &[Variant] = &[
     v("synth_stage3", "synth", &["--synth-stage3"], "VERIFIED"),
     v("synth_p_lle", "synth", &["--synth-p", "lle"], "MIXED"),
     v(
+        "synth_fw_rare_waves",
+        "synth",
+        &["--synth-fw-rare-waves"],
+        "VERIFIED",
+    ),
+    v(
         "synth_unison_weights",
         "synth",
         &["--synth-unison-weights"],

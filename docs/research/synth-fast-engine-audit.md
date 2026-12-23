@@ -193,7 +193,7 @@ Path: `cbin/synth_osc.rs:36` maps (category, wave) to a legacy waveform; `synth_
 | SUPER 1 (3/3) | EXACT\* | `fw_super1.rs` | VERIFIED | `fw_super1.rs:49` | row 1.6 / 2.2 |
 | SUPER 2 Organ (2/2), 3 (5/3), 4 (1/1) | EXACT\* core | `fw_super2.rs:192` | VERIFIED; `SUPER24_RATIOS` ASSUMED without words | `fw_super2.rs:252,263,274` | one shared table; waves differ only by words |
 | MISC 0 (3/3), 1 (2/2), 2 Bell (3/3) | EXACT\* | `fw_misc.rs` | VERIFIED 320/320 | `fw_misc.rs:94,107,119` | row idle, never fitted |
-| SUB OSC 1, 2; SYNC 0, 5; SHAPE SINE 6 | PLACEHOLDER (no factory use) | `cbin/synth_osc.rs:48-54` | ASSUMED | none | plain saw or sine |
+| SUB OSC 1, 2; SYNC 0; SHAPE SINE 6 | stage ported, opt-in `--synth-fw-rare-waves` (no factory use); PLACEHOLDER by default | `synth/fw_rare.rs`, `cbin/synth_osc.rs:48-54` | stage VERIFIED, level ASSUMED | [synth-stage-models-rare](synth-stage-models-rare.md) | by default plain saw or sine |
 
 ### 4.2 WAVE, FM, SAMPLES
 
