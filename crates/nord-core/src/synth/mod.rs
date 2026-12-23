@@ -89,6 +89,7 @@ mod p_wave_mode;
 mod p_words;
 mod pattern;
 mod pattern_presets;
+mod pedal_release;
 mod perf;
 mod press_order;
 mod render;
