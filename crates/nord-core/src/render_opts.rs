@@ -1585,6 +1585,7 @@ impl FirmwareOptions {
             o.fx.mod_fx_laws = false;
         }
         o.fx.pump_clock_law |= has("--pump-clock-law");
+        o.fx.pump_clock_kbd_restart |= has("--pump-clock-kbd-restart");
         o.fx.compressor_response |= has("--fx-compressor-response");
         o.fx.compressor_limiter |= has("--fx-compressor-limiter");
         o.fx.delay_line |= has("--fx-delay-line");
@@ -2789,6 +2790,9 @@ impl FirmwareOptions {
         }
         if self.fx.pump_clock_law {
             parts.push("pump-clock-law".into());
+        }
+        if self.fx.pump_clock_kbd_restart {
+            parts.push("pump-clock-kbd-restart".into());
         }
         if self.fx.compressor_response {
             parts.push("fx-compressor-response".into());
@@ -4401,12 +4405,24 @@ mod tests {
 
         let o = FirmwareOptions::from_args(&args(&["--pump-clock-law"])).unwrap();
         assert!(o.fx.pump_clock_law && o.summary().contains("pump-clock-law"));
+        assert!(!o.fx.pump_clock_kbd_restart && !d.fx.pump_clock_kbd_restart);
+        let k = FirmwareOptions::from_args(&args(&["--pump-clock-kbd-restart"])).unwrap();
+        assert!(k.fx.pump_clock_kbd_restart && k.summary().contains("pump-clock-kbd-restart"));
 
         let mut e = Stage4Engine::new(48_000.0);
         d.apply_to(&mut e);
         assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.pump_clock_law));
         o.apply_to(&mut e);
         assert!(e.fx_chains.iter().all(|c| c.firmware_fx.pump_clock_law));
+        assert!(e
+            .fx_chains
+            .iter()
+            .all(|c| !c.firmware_fx.pump_clock_kbd_restart));
+        k.apply_to(&mut e);
+        assert!(e
+            .fx_chains
+            .iter()
+            .all(|c| c.firmware_fx.pump_clock_kbd_restart));
     }
 
     #[test]

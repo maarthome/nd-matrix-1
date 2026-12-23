@@ -926,6 +926,20 @@ impl LayerFxChain {
         self.process_reverb(l4, r4, inv_fs)
     }
 
+    /// Zeroes the PUMP clock word (opt-in `FirmwareFx::pump_clock_kbd_restart`; only the word of
+    /// `pump_clock_law` is affected). VERIFIED in the LLE: `docs/research/pump-clock-boot-pools.md`.
+    pub(crate) fn restart_pump_clock(&mut self) {
+        if self.firmware_fx.pump_clock_kbd_restart {
+            self.pump_clock = fw_pump_clock::FwClock::default();
+            self.pump_clock_word = 0;
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn pump_clock_word(&self) -> u32 {
+        self.pump_clock_word
+    }
+
     /// Processes a single stereo frame `[left, right]` through all 5 layer FX stages (120 BPM default).
     pub fn process_frame(&mut self, frame: [f32; 2]) -> [f32; 2] {
         self.process_frame_with_bpm(frame, 120.0)
