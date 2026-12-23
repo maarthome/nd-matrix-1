@@ -38,7 +38,7 @@ python tools/organ_bass_fw_gen.py golden target/PNO/core1_sram.bin b3_m0.script 
 
 ## 4. B3 key-down against the Bass key-down for the same chord (2026-12-05, scoping of the B3 stage)
 
-Both deltas are the DM words the ARM writes for key-down 60 64 67 ([b3-fw-chord-delta.csv](data/b3-fw-chord-delta.csv), drawbars `888000000`; [bass-fw-chord-delta.csv](data/bass-fw-chord-delta.csv)), compared by address window (`M` lines, 131 and 209 words):
+Both deltas are the DM words the ARM writes for key-down 60 64 67 ([b3-fw-chord-delta.csv](data/b3-fw-chord-delta.csv), drawbars `888000000`; [bass-fw-chord-delta.csv](data/bass-fw-chord-delta.csv)), compared by address window (`M` lines, 131 and 209 words). The B3 file now stores 118 of them: windows 1 and 2, `G` and the carrier come from the OS update file (`organ/b3_fw_chord_words.rs`, D128):
 
 | Window | B3 words | Bass words | Same address | Same value |
 |---|---|---|---|---|

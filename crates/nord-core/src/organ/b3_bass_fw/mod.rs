@@ -406,9 +406,7 @@ mod tests {
         let mut m = Machine::new();
         m.load_image(&image.csv);
         m.load_image(B3_INSTALL_DELTA);
-        m.load_image(include_str!(
-            "../../../../../docs/research/data/b3-fw-chord-delta.csv"
-        ));
+        crate::organ::b3_fw_chord_words::load_chord(&mut m, &image.keys);
         m.set_programs(Some(&image.gen), &image.b3);
         m
     }
