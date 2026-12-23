@@ -5,9 +5,8 @@
 //!   24-bit table (`0xC00AB230..0xC00AB28C`) and the note-on reads entry
 //!   `min(root + 1 - note, 13)` as the rate word (`0xC00A90A0`): entry 0 is one semitone above
 //!   the stroke root, entry 1 the root, entry 13 twelve below;
-//! * the word is `F17` in Q23 (`F17 = word / 2^23`). No pitch ratio is computed at note-on, and
-//!   tuning cents do not reach it (note 57 of Felt Upright plays 400 cents off its root's tuning
-//!   and stores the entry unchanged);
+//! * the word is `F17` in Q23 (`F17 = word / 2^23`). No pitch ratio is computed at note-on: the
+//!   read is indexed by whole semitones, so tuning cents have no way in;
 //! * entry 1 equals `2^23 + s`, `s` the `i16` at byte `0x3C`, on all 14,461 factory normal and
 //!   damper strokes; the other entries are within 1 of `-s * 2^((1 - k) / 12)` rounded, not
 //!   always equal to it;

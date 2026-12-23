@@ -26,7 +26,7 @@ Per record (x lane = word `f`, y lane = word `f + 1` of each field pair read as 
 d_x = F13 * F17                       v  = max(F11 + F15 * d_x, 0)      -> F15
 d_y = F14 * F18                       u  = max(F12 + F16 * d_y, 0)      -> F16, F13;   F14 <- d_y
 w   = max(clip(F-2 + F-1, |F3|), F2)                                      -> F-2
-q   = round_to_nearest(w * v * 2^31)  (saturating, 40-bit float product)
+q   = round_to_nearest_even(w * v * 2^31)  (-1, all ones, when out of range; 40-bit float product)
 F0  = (q * F19) >> 31     F1 = (q * F20) >> 31                           (floor)
 ```
 
@@ -49,7 +49,7 @@ The engine's edge rule (repeat the edge sample, [piano-engine](../specs/piano-en
 
 **Update (D103).** The key-up sample record is wired into the opt-in slew voice (`slew_voice.rs::start_release_sample`): `F15` 1.0 (0.922 at velocity 127), `F17 = 0x3F7FF38E`; see [piano-attack-fw](piano-attack-fw.md). No attack-shaping word exists in the lists.
 
-**Update (D110).** The rate word `F17` is derived from the stroke record (`i16` at `0x3C`, pitch ratio), see [piano-attack-oracle](piano-attack-oracle.md).
+**Update (D1383, replaces the D110 pitch-ratio law).** The rate word `F17` is one of 14 words in the stroke record, picked by semitone, see [piano-attack-oracle](piano-attack-oracle.md).
 
 ## 4. Damper-down strokes, unison, dynamics compressor, EQ
 

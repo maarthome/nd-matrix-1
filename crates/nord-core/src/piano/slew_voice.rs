@@ -28,12 +28,14 @@ const DONE_GAIN: f32 = 1e-6;
 
 /// Rate word (`F17`) of a note-on from the stroke record's Q23 word
 /// ([`super::npno_level::VoiceLevel::rate_word`]): `word / 2^23`, exact in `f32`. VERIFIED (D1383,
-/// `npno_level/rate_table.rs`). A zero word (synthetic test data only) gives no decay.
+/// `npno_level/rate_table.rs`). A zero word (synthetic test data only) gives no decay. A word
+/// above `2^23` (not in any factory file) is held at no decay, so a crafted `.npno` cannot make
+/// the gain grow (ASSUMED: the firmware's own handling is not known).
 pub(super) fn rate_from_word(word: u32) -> f32 {
     if word == 0 {
         1.0
     } else {
-        word as f32 / 8_388_608.0
+        word.min(0x80_0000) as f32 / 8_388_608.0
     }
 }
 
@@ -250,6 +252,7 @@ mod tests {
         }
         assert_eq!(rate_from_word(0x80_0000), 1.0);
         assert_eq!(rate_from_word(0), 1.0);
+        assert_eq!(rate_from_word(u32::MAX), 1.0);
     }
 
     /// Oracle (`sharc-ref`, SMP image) replay of the real ARM note-on messages of Felt Upright,
