@@ -57,7 +57,7 @@ Causes 1 to 5 and 9 are about the measuring point, not the engines: no program c
 | **Tool fix:** `program_rank_chain.py` starts the SY chip with `=slots`, so the tap sums all three voice slot pairs of the SY frame (before: words 0 and 1 only; [sample-sy-slots](sample-sy-slots.md), D1106) | silent SY ring 7 to 1: Oo Pad Whl, Hangar Choir, Pillow Fight, Helium Whl, Bell Strings, Glass Pad now read. 12 programs now select the SY tap (11 from SMP, 1 from PNO 1); SY taps 90 to 102. It is a presence tap, not a level | EMPIRICAL |
 | Tap levels for programs whose selected tap is PNO 1, PNO 2 or SMP in both runs | unchanged within 0.1 dB | EMPIRICAL |
 | Native defaults (level and default changes on `main` between the runs, not attributed one by one) | held-window peak differs by more than 0.5 dB in 235 programs; median whole-render peak -16.5 to -18.4 dBFS; "far" 137 to 153 | EMPIRICAL |
-| `sharc-live` rebuilt on current `main` after the run (the full run used the build of the session's start) | 24 programs of a sample rerun so far, tap levels identical (largest difference 0.0 dB) | EMPIRICAL |
+| `sharc-live` rebuilt on current `main` after the run (the full run used the build of the session's start) | 34 programs rerun, tap levels identical (largest difference 0.0 dB) | EMPIRICAL |
 
 ## 5. What this does not claim
 
