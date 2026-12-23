@@ -2,10 +2,12 @@
 //! `Stage4Engine` playing the audio thread.
 
 use super::*;
-use crate::audio::{CopyItem, ProgramEdit};
+use crate::audio::{CopyItem, ProgramEdit, SettingsEdit};
 use crossbeam_channel::unbounded;
 use nord_core::engine::LayerInitTarget;
 use nord_core::morph::{LayerId, MorphSource};
+use nord_core::render_opts::FirmwareOptions;
+use nord_panel::menus::Value;
 
 /// A control thread plus a live engine that applies what the queue delivers.
 struct Rig {
@@ -73,6 +75,47 @@ fn control_ops_never_reach_the_audio_queue() {
     }
     assert!(!r.delivered.contains(&"control-op"), "{:?}", r.delivered);
     assert!(r.delivered.contains(&"swap"));
+}
+
+/// The standalone sends the options once, at start-up: Layer Init itself has to keep the organ
+/// switches on the live engine.
+#[test]
+fn organ_layer_init_keeps_the_firmware_switches_on_the_live_engine() {
+    let mut r = Rig::new();
+    r.send(AudioCommand::SetFirmwareOptions(FirmwareOptions {
+        farfisa_processor: Some(true),
+        b3_processor: Some(true),
+        b3_percussion_gain: Some(true),
+        ..FirmwareOptions::default()
+    }));
+    r.edit(ProgramEdit::LayerInit(LayerInitTarget::OrganAb));
+    assert!(r.delivered.contains(&"swap"));
+    for o in [&r.live.organ_a, &r.live.organ_b] {
+        assert!(o.farfisa_processor, "Farfisa stage");
+        assert!(o.b3_processor_on(), "B3 stage");
+        assert!(o.percussion_fw_gain_on(), "percussion gain");
+    }
+}
+
+/// The Global menu values live on the layers and the options are sent once, so Layer Init has to
+/// keep both on the live engine.
+#[test]
+fn layer_init_keeps_global_fine_tune_and_the_synth_and_piano_switches_on_the_live_engine() {
+    let mut r = Rig::new();
+    r.send(AudioCommand::SetFirmwareOptions(FirmwareOptions::default()));
+    r.edit(ProgramEdit::Settings(SettingsEdit {
+        id: "system.3.fine_tune",
+        value: Value::Float(-30.0),
+    }));
+    assert!(r.live.synth_a.fw_ladder_rate && r.live.piano_a.firmware_touch);
+    r.edit(ProgramEdit::LayerInit(LayerInitTarget::All));
+    assert!(r.delivered.contains(&"swap"));
+    let live = &r.live;
+    assert_eq!(live.organ_a.globals.master_tune_cents, -30.0, "organ tune");
+    assert_eq!(live.piano_a.master_tune_cents, -30.0, "piano tune");
+    assert_eq!(live.synth_a.master_tune_cents, -30.0, "synth tune");
+    assert!(live.synth_a.fw_ladder_rate, "ladder rate, on by default");
+    assert!(live.synth_a.fw_osc_pre_filter, "pre-filter, on by default");
 }
 
 #[test]

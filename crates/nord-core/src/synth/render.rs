@@ -307,10 +307,16 @@ impl SynthLayer {
                 let rel = self.osc_env_release_sec.max(0.003);
                 v.oenv *= (-inv_fs / rel).exp();
             }
-            let oenv_depth = if self.osc_env_velocity {
-                self.osc_env_amount * v.velocity
-            } else {
+            let oenv_depth = if !self.osc_env_velocity {
                 self.osc_env_amount
+            } else if self.osc_ctrl_env_fw_velocity && !self.osc_env_to_pitch {
+                // VERIFIED: under Osc Ctrl the ORG core 2 modulation word is amount times level
+                // times `G / 128` (`tools/synth_velocity_apply.py depth`, 7 of 7 key bytes).
+                let g = super::fw_velocity::key_byte(v.velocity);
+                self.osc_env_amount * super::fw_velocity::filter_factor(g)
+            } else {
+                // ASSUMED: linear velocity.
+                self.osc_env_amount * v.velocity
             };
             let osc_env_mod = oenv_depth * v.oenv;
             let osc_ctrl_mod = if self.osc_env_to_pitch {
@@ -823,7 +829,9 @@ impl SynthLayer {
             // noise peak 0.25 = `P[16]`), and not the filter output. Identical for a linear
             // filter; for the Ladder24 loop the saturated ring (0.12 to 0.2 at the filter output)
             // no longer shrinks by 12 dB. Envelope, velocity and voice gain stay after the filter.
-            let pre_osc = self.fw_osc_pre_filter && self.filter_on;
+            // The drive stage takes its input in chip units, so it needs the constant before it.
+            let drive = strip.is_some() && self.fw_filter_drive;
+            let pre_osc = drive || (self.fw_osc_pre_filter && self.filter_on);
             let (pre_gain, env_gain) = if pre_osc {
                 (
                     VOICE_OSC_SCALE,
@@ -852,6 +860,11 @@ impl SynthLayer {
                 )
             };
 
+            let driven = |x| match drive {
+                true => super::fw_voice_drive::fw_voice_drive(x, self.filter_drive),
+                false => x,
+            };
+            let filtered_l = driven(filtered_l);
             let (mut out_l, mut out_r) = (filtered_l * env_gain, filtered_l * env_gain);
             if let Some(osc_r) = raw_osc_r {
                 let filtered_r = if !self.filter_on {
@@ -868,7 +881,7 @@ impl SynthLayer {
                         self.sample_rate,
                     )
                 };
-                out_r = filtered_r * env_gain;
+                out_r = driven(filtered_r) * env_gain;
             }
             if v.pan != 0.0 {
                 let (gl, gr) = pan_gains(v.pan);

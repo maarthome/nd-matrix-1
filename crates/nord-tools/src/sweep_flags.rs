@@ -40,6 +40,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-fm-unison") {
         o.synth_fm_unison = true;
     }
+    if has("--synth-osc-ctrl-env-velocity") {
+        o.synth_osc_ctrl_env_velocity = true;
+    }
     if has("--synth-octave-limit") {
         o.synth_octave_limit = true;
     }
@@ -51,6 +54,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     }
     if has("--synth-lfo-unipolar") {
         o.synth_lfo_unipolar = true;
+    }
+    if has("--synth-filter-drive") {
+        o.synth_filter_drive = true;
     }
     if has("--synth-stage-unison") {
         o.synth_stage_unison = true;
@@ -389,6 +395,24 @@ mod tests {
         assert!(o.synth_knob_words);
         apply_legacy_flags(&mut o, &["--legacy-synth-knob-words".to_string()]);
         assert!(!o.synth_knob_words);
+    }
+
+    #[test]
+    fn the_osc_ctrl_env_velocity_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_osc_ctrl_env_velocity);
+        apply_legacy_flags(&mut o, &["--synth-osc-ctrl-env-velocity".to_string()]);
+        assert!(o.synth_osc_ctrl_env_velocity);
+    }
+
+    #[test]
+    fn the_filter_drive_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_filter_drive);
+        apply_legacy_flags(&mut o, &["--synth-filter-drive".to_string()]);
+        assert!(o.synth_filter_drive);
     }
 
     #[test]

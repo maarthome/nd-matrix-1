@@ -556,6 +556,17 @@ fn delay_fb_flam_is_off_by_default_and_reaches_every_fx_chain() {
 }
 
 #[test]
+fn delay_fb_ens_is_off_by_default_and_reaches_every_fx_chain() {
+    assert!(!FirmwareOptions::default().fx.delay_fb_ens);
+    assert!(!FirmwareOptions::firmware_all().fx.delay_fb_ens);
+    let o = FirmwareOptions::from_args(&args(&["--fx-delay-fb-ens"])).unwrap();
+    assert!(o.fx.delay_fb_ens && o.summary().contains("fx-delay-fb-ens"));
+    let mut e = crate::engine::Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_fb_ens));
+}
+
+#[test]
 fn spring_color_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
     assert!(FirmwareOptions::default().fx.spring_color);
     let o =
