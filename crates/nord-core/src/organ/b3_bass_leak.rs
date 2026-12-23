@@ -18,8 +18,10 @@
 //! Only destination wheels 24 and up leak. The key routines then write `acc + leak`. `M` is read
 //! from the user's OS file (D128). Nothing here allocates after [`Leak::new`].
 //!
+//! The Tonewheel Mode is the global setting of the Sound menu, not part of a program.
+//!
 //! VERIFIED: the words equal the ARM's in all three modes
-//! (`tools/arm_bass_alloc_oracle.py --leak --mode 0|1|2`).
+//! (`tools/arm_bass_alloc_oracle.py --leak --mode 0|1|2`, research s4).
 
 use super::b3_bass_tables::{LEAK_COLUMNS, WHEELS};
 use super::b3_wheel_law::{VINTAGE1_REACH, VINTAGE1_SHIFT, VINTAGE2_SHIFT};
@@ -27,10 +29,14 @@ use crate::engine::TonewheelMode;
 
 /// Ticks of 24 kHz between two runs of the routine (10 ms).
 ///
-/// VERIFIED (run): the call ticks of 28 runs on the ARM differ by multiples of 240. ASSUMED: the
-/// phase (runs at multiples of 240 of our clock).
+/// VERIFIED (run): the gaps between the ARM's runs have the common divisor 240
+/// (`tools/arm_bass_alloc_oracle.py --leak --mode 1 --seeds 1 --events 80`, `period_report`).
+/// ASSUMED: the phase (runs at multiples of 240 of our clock).
 pub(super) const PERIOD: u64 = 240;
-/// First destination wheel, the ARM global `0xC05415E4`.
+/// First destination wheel.
+///
+/// VERIFIED: the value of the ARM global `0xC05415E4`; with it every write equals the ARM's
+/// (`tools/arm_bass_alloc_oracle.py --leak --mode 1|2`).
 const FIRST_DEST: usize = 24;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

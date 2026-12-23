@@ -414,7 +414,7 @@ pub struct FirmwareOptions {
     /// the default fast f64 ones (about 1e-5 relative RMS apart, D299); only with the stage on.
     pub b3_bass_exact: Option<bool>,
     /// `--b3-bass-leak on|off` (`None` = off): the ARM's periodic tonewheel leakage in the Bass
-    /// stage, after the program's Tonewheel Mode (needs `--b3-bass-processor on`).
+    /// stage, after the global Tonewheel Mode (needs `--b3-bass-processor on`).
     pub b3_bass_leak: Option<bool>,
     /// `--b3-percussion-gain on|off` (`None` = off): the firmware percussion dry gain 0.7 (`DM
     /// 0xB44C0`, D289) instead of the legacy Normal-only 0.708 dip.

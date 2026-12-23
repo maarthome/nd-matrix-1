@@ -62,7 +62,7 @@ impl OrganLayer {
     }
 
     /// Adds the ARM's periodic tonewheel leakage to the windows of the Bass stage, after the
-    /// program's Tonewheel Mode (`--b3-bass-leak on`; off by default).
+    /// global Tonewheel Mode of the Sound menu (`--b3-bass-leak on`; off by default).
     pub fn set_b3_bass_leak(&mut self, on: bool) {
         self.b3_bass_leak = on;
     }
@@ -112,9 +112,7 @@ impl OrganLayer {
         let oct = i32::from(self.octave_steps()) * 12;
         let drawbars = *self.active_drawbars();
         let third = self.percussion_third_harmonic;
-        let leak = self.b3_bass_leak_mode();
         if let Some(b) = self.b3_bass.as_mut() {
-            b.set_leak(leak);
             if down {
                 b.set_registration(&drawbars, third);
                 b.note_on(note, note as i32 + oct);
@@ -193,5 +191,23 @@ mod tests {
         assert_eq!(before, reference, "idle renders are identical");
         o.set_b3_bass_processor_with(true, Some(&synthetic_image()));
         assert!(o.b3_bass_firmware_loaded() && !o.b3_tail);
+    }
+
+    #[test]
+    fn the_leak_switch_reaches_the_windows_of_the_stage() {
+        // 16' window of wheel 25: no key of the test sounds it, so only the leakage writes it
+        const SILENT: u32 = 0x9_51F1 + 25;
+        let word = |o: &OrganLayer| o.b3_bass.as_ref().unwrap().machine().rd(SILENT);
+        // 2000 frames at 48 kHz are about 1000 ARM ticks: four runs of the routine
+        let run = |o: &mut OrganLayer| (0..2000).for_each(|_| _ = o.render_frame());
+        let mut o = layer(&synthetic_image());
+        o.note_on(36);
+        run(&mut o);
+        assert_eq!(word(&o), 0, "off by default");
+        o.set_b3_bass_leak(true); // under the held key, with no new key event
+        run(&mut o);
+        assert_ne!(word(&o), 0, "the periodic run adds the leakage");
+        o.b3_bass.as_mut().unwrap().release_all();
+        assert_eq!(word(&o), 0, "releasing the stage takes it back");
     }
 }

@@ -16,7 +16,10 @@ const CURVE: usize = 100;
 const SOFT_SEGMENTS: usize = 15;
 pub(super) const ATTACK_ENTRIES: usize = 7;
 pub(super) const RELEASE_ENTRIES: usize = 15;
-/// Source wheels and destination wheels of the tonewheel leakage matrix.
+/// Source wheels and destination wheels (24..102) of the tonewheel leakage matrix.
+///
+/// VERIFIED: the row stride and row count of the routine `0xC00BD9E0` (research s5); with them
+/// every write equals the ARM's (`tools/arm_bass_alloc_oracle.py --leak --mode 1|2`).
 pub(super) const LEAK_ROWS: usize = 103;
 pub(super) const LEAK_COLUMNS: usize = 79;
 

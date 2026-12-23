@@ -78,7 +78,8 @@ uv run --with unicorn --with capstone python tools/arm_bass_alloc_oracle.py targ
 | The same, 150 events at drawbars 3/6 (the tool) | 14,169 writes equal |
 | Three drawbar moves under three held keys | the 126 words equal, same order |
 | Fixed script of 20 events (the tool's `--golden`) | 1,843 writes; the Rust port gives the same FNV-1a64 `0xba5ffefc290906fc` (`b3_bass_alloc_tests`) |
-| `--leak --mode 1` and `2`: 80 and 60 event sequences with the leakage routine running | every write equal, its own included (8,563 and 6,387 writes at mode 1; 8,740 and 6,480 at mode 2); 3 drawbar rewrites under held keys equal |
+| `--leak --mode 1` and `2`: 80 and 60 event sequences with the leakage routine running | every write equal, its own included (8,563 and 6,387 writes at mode 1; 8,740 and 6,480 at mode 2); 6 drawbar edits under held keys, each rewrite equal (modes 1 and 2) |
+| `--leak --mode 0`, seed 1, 80 events (Clean: the routine runs and writes nothing) | 7,642 writes equal |
 | `--golden --leak --mode 1` and `2` (every event 300 ticks apart) | 2,522 and 2,754 writes; the Rust port gives the same FNV-1a64 `0x391321969f8fb178` and `0xa84e7350514ea5da` |
 | These voice states through the native processor | equal to the compiled interpreter on the whole DM window after every one of 2,400 calls (`native/tests.rs`) |
 
@@ -86,7 +87,7 @@ The DSP side of this is the same machine as before; no `sharc-chain` audio run o
 
 ## 5. Tonewheel leakage (`0xC00BD9E0`)
 
-Opt-in `--b3-bass-leak on` (`organ/b3_bass_leak.rs`), needs `--b3-bass-processor on`. It follows the program setting Tonewheel Mode.
+Opt-in `--b3-bass-leak on` (`organ/b3_bass_leak.rs`), needs `--b3-bass-processor on`. It follows the global Tonewheel Mode of the Sound menu (not stored per program).
 
 For each item (16', 8') the routine sums its window words through the leakage matrix and adds the sum to the window words:
 
@@ -109,7 +110,7 @@ The oracle writes the mode field before each run. The booted harness held 1, and
 |---|---|---|
 | Words sent | only those whose leak changed, also for wheels no key sounds | VERIFIED (run) |
 | Key-down, key-up, drawbar rewrite | write `acc + leak` with the leak of the last run | VERIFIED (run) |
-| Period | 240 ticks of 24 kHz (10 ms): the call ticks of 28 runs differ by multiples of 240; no run while nothing changed | VERIFIED (run) |
+| Period | 240 ticks of 24 kHz (10 ms): the gaps between 22 distinct run ticks have the common divisor 240 (`period_report`, mode 1 and 2, seed 1, 80 events); no run while nothing changed | VERIFIED (run) |
 | Phase of that period | runs at multiples of 240 of the stage's voice clock | ASSUMED |
 | Tonewheel Mode change under held keys | runs at the next period | ASSUMED |
 

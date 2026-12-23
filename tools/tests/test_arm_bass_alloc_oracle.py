@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import arm_bass_alloc_oracle as oracle
+import pytest
 
 
 def test_fnv1a_matches_the_published_vectors() -> None:
@@ -79,3 +80,22 @@ def test_the_leak_golden_script_spaces_every_event() -> None:
     spaced = oracle.golden_events(True)
     assert [e[:2] for e in spaced] == [e[:2] for e in oracle.SCRIPT]
     assert {e[2] for e in spaced} == {oracle.LEAK_GOLDEN_GAP}
+
+
+def test_the_period_report_wants_whole_periods() -> None:
+    assert "3 distinct ticks, gap divisor 240" in oracle.period_report([100, 340, 340, 1060])
+    for ticks in ([100, 250], [100]):
+        with pytest.raises(SystemExit):
+            oracle.period_report(ticks)
+
+
+def test_drawbar_moves_mark_the_edits_that_keep_a_position() -> None:
+    moves = oracle.drawbar_moves((8, 8), oracle.DRAWBAR_STEPS)
+    assert [(value, moved) for _pair, _edit, value, moved in moves] == [
+        (5, True),
+        (3, True),
+        (0, True),
+        (8, True),
+        (8, True),
+        (8, False),
+    ]

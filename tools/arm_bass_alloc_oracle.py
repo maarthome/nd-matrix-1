@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import math
 import random
 import struct
 import sys
@@ -110,6 +111,27 @@ def model_state(model: oa.Bass) -> list[tuple]:
 # the two item objects of the routine, by their second send argument
 ITEM_OF_ARG = {2: 0, 3: 1}
 MODE_FIELD = 0x1C
+PERIOD = 240  # ticks of 24 kHz between leakage runs
+
+
+def period_report(ticks: Sequence[int]) -> str:
+    """The common divisor of the gaps between leakage runs; raises unless it is a whole number
+    of 10 ms periods."""
+    moments = sorted(set(ticks))
+    gap = math.gcd(*(b - a for a, b in zip(moments, moments[1:], strict=False)))
+    if len(moments) < 2 or gap % PERIOD:
+        raise SystemExit(f"leakage runs {len(moments)}, gap divisor {gap}, not {PERIOD} ticks")
+    return f"leakage runs at {len(moments)} distinct ticks, gap divisor {gap} ticks"
+
+
+def drawbar_moves(start: tuple[int, int], steps) -> list[tuple[tuple[int, int], int, int, bool]]:
+    """`(pair, edit code, position, moved)` of every drawbar edit from the `start` positions."""
+    held, out = list(start), []
+    for pair in steps:
+        for side, (edit, value) in enumerate(zip(EDITS, pair, strict=True)):
+            out.append((pair, edit, value, held[side] != value))
+            held[side] = value
+    return out
 
 
 def merge_leak(
@@ -145,6 +167,7 @@ class Arm:  # pragma: no cover - needs the firmware
         self.mode = mode  # None: the leakage routine is off
         self.calls: list[tuple[int, int, int]] = []
         self.seen = 0
+        self.run_ticks: list[int] = []  # every leakage run since `reset`
         if mode is not None:
             from unicorn import UC_HOOK_CODE
 
@@ -160,6 +183,7 @@ class Arm:  # pragma: no cover - needs the firmware
             1 for m in self.emu.messages if m.chip == "PNO" and m.dm_word not in IDLE_WORDS
         )
         self.calls.append((self.word(TICK_WORD), self.seen + pending, item))
+        self.run_ticks.append(self.word(TICK_WORD))
 
     def reset(self, pair: tuple[int, int]) -> None:
         self.capture.arm(pair)
@@ -169,7 +193,7 @@ class Arm:  # pragma: no cover - needs the firmware
         if self.mode is None:
             self.emu.uc.mem_write(LEAKAGE, struct.pack("<I", BX_LR))
         self.emu.uc.ctl_remove_cache(LEAKAGE, LEAKAGE + 0x250)
-        self.calls, self.seen = [], 0
+        self.calls, self.seen, self.run_ticks = [], 0, []
 
     def word(self, address: int) -> int:
         return self.emu.read32(address)
@@ -257,8 +281,10 @@ EDITS = (0x16D, 0x16E)
 REWRITE_WORDS = sum(oa.WINDOW_WORDS) + 2
 
 
-def run_drawbars(arm: Arm, tables, keys, levels) -> int:  # pragma: no cover
-    """Holds three keys, edits the drawbars and compares each rewrite with the model."""
+def run_drawbars(arm: Arm, tables, keys, levels) -> tuple[int, int]:  # pragma: no cover
+    """Holds three keys, edits the drawbars and compares each rewrite with the model.
+
+    Returns the edits compared and the edits that leave a position as it is (no write)."""
     arm.reset((8, 8))
     model = oa.Bass(tables, keys, levels(8, 8))
     if arm.mode is not None:
@@ -274,22 +300,25 @@ def run_drawbars(arm: Arm, tables, keys, levels) -> int:  # pragma: no cover
 
     for k in (36, 48, 67):
         key(True, k)
-    for pair in DRAWBAR_STEPS:
-        for edit, value in zip(EDITS, pair, strict=True):
-            arm.capture.bass.edit(edit, value)
-            got = arm.drain(1500)
-            if not got:  # the position did not move
-                continue
+    compared = unmoved = 0
+    for pair, edit, value, moved in drawbar_moves((8, 8), DRAWBAR_STEPS):
+        arm.capture.bass.edit(edit, value)
+        got = arm.drain(1500)
+        if not moved and not got:
+            unmoved += 1
+        else:
             want = model.set_levels(arm.capture.bass.levels())
             for _tick, _n, item in arm.calls:
                 want += model.leak(item)
-            if got[-len(want) :] != want:
+            if not got or got[-len(want) :] != want:
                 raise SystemExit(f"difference in the rewrite for drawbars {pair}")
-        if arm.capture.bass.levels() != levels(*pair):
-            raise SystemExit(f"the ARM did not reach the levels of {pair}")
-        key(False, 48)
-        key(True, 48)
-    return len(DRAWBAR_STEPS)
+            compared += 1
+        if edit == EDITS[-1]:
+            if arm.capture.bass.levels() != levels(*pair):
+                raise SystemExit(f"the ARM did not reach the levels of {pair}")
+            key(False, 48)
+            key(True, 48)
+    return compared, unmoved
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -322,8 +351,14 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
         events = script(seed, a.events, (a.low, a.high))
         _ticks, stream = run(arm, tables, keys, levels, events, pair)
         print(f"seed {seed} drawbars {pair}: {len(events)} events, {len(stream)} writes equal")
+        if a.leak and a.mode:
+            print(period_report(arm.run_ticks))
     if a.drawbars:
-        print(f"{run_drawbars(arm, tables, keys, levels)} drawbar rewrites under held keys equal")
+        compared, unmoved = run_drawbars(arm, tables, keys, levels)
+        print(
+            f"{compared} drawbar rewrites under held keys equal; "
+            f"{unmoved} edit(s) kept the position and wrote nothing"
+        )
     if a.golden:
         ticks, stream = run(arm, tables, keys, levels, golden_events(a.leak), (8, 8))
         print(f"golden: {len(stream)} writes, fnv1a64 {stream_hash(stream):#018x}")
