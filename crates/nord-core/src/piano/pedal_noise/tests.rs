@@ -106,7 +106,7 @@ fn a_slow_midi_ramp_reaches_the_speed_through_the_engine() {
         e.piano_a.pedal_model.rumble
     };
     let fast = rumble(&[]);
-    let slow = rumble(&[10, 25, 40, 55, 70, 85, 100]);
+    let slow = rumble(&[10, 25, 40, 55, 64, 70, 85, 100]);
     assert!(slow < 0.7 * fast, "slow {slow} fast {fast}");
 }
 
@@ -210,4 +210,19 @@ fn switching_the_model_off_and_on_does_not_resume_old_sound() {
     run(&mut p);
     p.modeled_pedal_noise = true;
     assert!(run(&mut p).iter().all(|f| *f == [0.0, 0.0]));
+}
+
+#[test]
+fn a_recalled_layer_does_not_replay_the_old_rumble() {
+    let mut e = Box::new(Stage4Engine::new(FS));
+    e.piano_a.modeled_pedal_noise = true;
+    cc64(&mut e, 127);
+    (0..4800).for_each(|_| {
+        e.piano_a.render_frame();
+    });
+    let state = e.capture_state();
+    cc64(&mut e, 0);
+    e.apply_state(state);
+    assert_eq!(e.piano_a.pedal_model.rumble, 0.0);
+    assert!(!e.piano_a.pedal_model.events.iter().any(|ev| ev.active()));
 }

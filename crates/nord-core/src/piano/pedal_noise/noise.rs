@@ -55,6 +55,13 @@ impl Band {
     pub(super) fn process(&mut self, x: f32) -> f32 {
         self.hp_state += self.hp_a * (x - self.hp_state);
         self.lp_state += self.lp_a * ((x - self.hp_state) - self.lp_state);
+        // No denormals while a tail dies away.
+        if self.hp_state.abs() < 1e-20 {
+            self.hp_state = 0.0;
+        }
+        if self.lp_state.abs() < 1e-20 {
+            self.lp_state = 0.0;
+        }
         self.lp_state
     }
 }

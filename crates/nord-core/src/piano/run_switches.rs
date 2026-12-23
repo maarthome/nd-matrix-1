@@ -34,6 +34,8 @@ impl PianoLayer {
         self.smp_ring_scale = old.smp_ring_scale;
         self.modeled_pedal_noise = old.modeled_pedal_noise;
         self.set_pedal_noise_seed(old.pedal_model.seed());
+        // A stored layer may carry a knock or rumble from when it was captured.
+        self.silence_pedal_noise();
     }
 }
 
