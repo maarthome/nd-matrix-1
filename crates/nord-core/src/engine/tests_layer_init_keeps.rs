@@ -48,6 +48,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         synth_unison_gain_milli: Some(700),
         synth_unison_weights: true,
         synth_stage_unison: true,
+        synth_unison_sync: true,
         synth_fm_unison: true,
         synth_filter_gain: true,
         synth_fw_env_law: true,
