@@ -51,8 +51,11 @@ Variants of `Synth Clarinet`, envelope level 1 (decay at the top) or 0 (decayed)
 | 2.5 | -0.5 | 0 | no | 0.752 |
 | 2.5 | +0.5 | 0 | no | 0.252 |
 | 0 | +1 | 1 | yes (100) | 0.766 (`98 / 128`) |
+| 0 | -0.5 / -1 | 1 | yes (100) | 0.000 / 0.000 |
+| 0 | -0.5 / -1 | 0 | yes (100) | 0.383 / 0.766 |
+| 2.5 | -0.5 | 1 / 0 | yes (100) | 0.252 / 0.635 |
 
-Law: `x = clip(knob + lfo + e, 0, 1)`, `e = a L` (`a >= 0`), `|a| (1 - L)` (`a < 0`). The `lfo` term is that of [synth-osc-ctrl-law](synth-osc-ctrl-law.md); it did not move in these runs and was not re-measured here.
+Law: `x = clip(knob + lfo + e, 0, 1)`, `e = g a L` (`a >= 0`), `g |a| (1 - L)` (`a < 0`), with `g = G / 128` under Osc Env velocity, else 1. The velocity factor scales the whole term (the negative case was first reported by the session working on Osc Ctrl and reproduced here). The `lfo` term is that of [synth-osc-ctrl-law](synth-osc-ctrl-law.md); it did not move in these runs and was not re-measured here.
 
 **Note for `--synth-fw-osc-ctrl`:** it uses `a L` for both signs; the negative case above says `|a| (1 - L)`. That path was not changed.
 

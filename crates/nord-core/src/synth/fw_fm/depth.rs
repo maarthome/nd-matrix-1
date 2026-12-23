@@ -3,7 +3,7 @@
 //! Knob and LFO follow [`crate::synth::fw_osc_ctrl`] (`docs/research/synth-osc-ctrl-law.md`; the
 //! stage reads `DM(-5, I2)`). VERIFIED (LLE `pno2:0xC1F91`, `docs/research/fm-wave-lle-compare.md`
 //! s3) on top of it: a negative Osc Env Amount reads inverted, `|amount| * (1 - level)`, and with
-//! Osc Env velocity the level is scaled by the key byte factor.
+//! Osc Env velocity the whole envelope term is scaled by the key byte factor.
 
 use crate::synth::fw_osc_ctrl::ctrl_words;
 use crate::synth::fw_velocity::{filter_factor, key_byte};
@@ -29,9 +29,9 @@ impl Depth {
     /// The depth `0..=1`; non-finite inputs give 0.
     pub fn value(self) -> f32 {
         let velocity = self.velocity.map_or(1.0, |v| filter_factor(key_byte(v)));
-        let level = self.env_level.clamp(0.0, 1.0) * velocity;
-        // `a L` for a positive amount, `|a| (1 - L)` for a negative one
-        let env = self.env_amount * level + (-self.env_amount).max(0.0);
+        let level = self.env_level.clamp(0.0, 1.0);
+        // `g a L` for a positive amount, `g |a| (1 - L)` for a negative one
+        let env = velocity * (self.env_amount * level + (-self.env_amount).max(0.0));
         let x = ctrl_words(self.knob, self.lfo_amount, self.lfo_val, env).spread;
         if x.is_finite() {
             x
@@ -60,6 +60,11 @@ mod tests {
             (0.252, -0.5, 0.0, None, 0.752),
             (0.252, 0.5, 0.0, None, 0.252),
             (0.0, 1.0, 1.0, v100, 0.7656),
+            // negative amount with velocity: the factor scales the whole envelope term
+            (0.0, -0.5, 1.0, v100, 0.0),
+            (0.0, -0.5, 0.0, v100, 0.3828),
+            (0.0, -1.0, 0.0, v100, 0.7656),
+            (0.252, -0.5, 0.0, v100, 0.6348),
         ] {
             let got = Depth {
                 knob: ctrl,
