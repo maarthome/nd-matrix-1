@@ -31,6 +31,16 @@ Types 8 and 9 are Hall and Hall chorale, 10 and 11 Cathedral and Cathedral chora
 
 Renders at type 8 with amounts 0, 38 and 127 give the harness's direct dry path `D` ([reverb-wet-level-lle](reverb-wet-level-lle.md) s3). `wet = a127 - D`; the port is fed `bus = a0 - D`. Each signal is cut into octave bands by zeroing FFT bins, levels are taken in 0.5 s windows and a line is fitted until the level has fallen 45 dB.
 
+The table and the CSV come from `tools/reverb_tail_bands.py` (band edges, fit window and the 45 dB cutoff are its constants):
+
+```bash
+export NS4_LLE_FIR_ACCEL=1 NS4_LLE_CORE_ALIAS=pno1:pno2 NS4_LLE_STRIP_TX=pno2:c0000:fx1:2 NS4_LLE_BOOT_POOLS=1 NS4_LLE_FX_INSTALL=2600,50 NS4_LLE_FX_EDIT_UNITS=fx1
+# DIR/t<type>a<amount>.wav for type 8 at amounts 0, 38, 127 and types 9, 10, 11 at 127
+NS4_LLE_FX_EDIT="1BA=<type>,1BC=<amount x 65536>" lle_golden --dir <lle dir> --scenario pno-key --ticks 300000 --wav <out> --write --pins <pins>
+cargo build --release -p nord-tools --bin reverb_lle_ab
+uv run python tools/reverb_tail_bands.py DIR > docs/research/data/fx-reverb-tail-bands.csv
+```
+
 ## 4. What only a recording closes
 
 - Whether the instrument sends the same line lengths. The simulator and the port take them from the same ARM code, and the ARM's T60 table (0.58 to 1.42 s) does not agree with these tails ([reverb-lle-vs-port](reverb-lle-vs-port.md) s2).
