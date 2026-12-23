@@ -6,6 +6,7 @@
 use super::b3_bass_fw::{from_env, BassImage};
 use super::b3_bass_stage::B3BassStage;
 use super::{OrganLayer, OrganModel, ToneWheelSource};
+use crate::engine::TonewheelMode;
 
 impl OrganLayer {
     /// Switches the Bass processor stage (setup time: allocates the stage on first use). Turning
@@ -60,6 +61,26 @@ impl OrganLayer {
         self.b3_bass_exact
     }
 
+    /// Adds the ARM's periodic tonewheel leakage to the windows of the Bass stage, after the
+    /// program's Tonewheel Mode (`--b3-bass-leak on`; off by default).
+    pub fn set_b3_bass_leak(&mut self, on: bool) {
+        self.b3_bass_leak = on;
+    }
+
+    /// Whether the Bass leakage is switched on (`--b3-bass-leak on`).
+    pub fn b3_bass_leak_on(&self) -> bool {
+        self.b3_bass_leak
+    }
+
+    /// The Tonewheel Mode the stage leaks with.
+    fn b3_bass_leak_mode(&self) -> TonewheelMode {
+        if self.b3_bass_leak {
+            self.globals.tonewheel_mode
+        } else {
+            TonewheelMode::Clean
+        }
+    }
+
     /// `true` when the firmware Bass stage exists (the OS update file was read); `false` when it
     /// was switched on without one and the stage-off model plays.
     pub fn b3_bass_firmware_loaded(&self) -> bool {
@@ -91,7 +112,9 @@ impl OrganLayer {
         let oct = i32::from(self.octave_steps()) * 12;
         let drawbars = *self.active_drawbars();
         let third = self.percussion_third_harmonic;
+        let leak = self.b3_bass_leak_mode();
         if let Some(b) = self.b3_bass.as_mut() {
+            b.set_leak(leak);
             if down {
                 b.set_registration(&drawbars, third);
                 b.note_on(note, note as i32 + oct);
@@ -107,8 +130,10 @@ impl OrganLayer {
         let fs = self.sample_rate;
         let drawbars = *self.active_drawbars();
         let third = self.percussion_third_harmonic;
+        let leak = self.b3_bass_leak_mode();
         level
             * self.b3_bass.as_mut().map_or(0.0, |b| {
+                b.set_leak(leak);
                 b.set_registration(&drawbars, third);
                 b.process(fs)
             })

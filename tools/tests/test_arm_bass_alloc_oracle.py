@@ -56,3 +56,26 @@ def test_event_tick_reads_the_allocation_time_or_searches_the_model() -> None:
     assert oracle.event_tick([empty], [taken], 70, None, True, 36) == 77
     state = [(None, 0, 0, 0, False, True)]
     assert oracle.event_tick(state, state, 70, _Model(73), True, 36) == 73
+
+
+def test_leak_runs_without_writes_before_the_event_precede_it() -> None:
+    order: list[str] = []
+
+    def leak(item: int) -> list[tuple[int, int]]:
+        order.append(f"leak{item}")
+        return [(item, 0)]
+
+    def keys() -> list[tuple[int, int]]:
+        order.append("keys")
+        return [(9, 9)]
+
+    calls = [(5, 0, 0), (7, 0, 1), (20, 1, 0)]
+    assert oracle.merge_leak([(9, 9)], calls, 6, leak, keys) == [(0, 0), (9, 9), (1, 0), (0, 0)]
+    assert order == ["leak0", "keys", "leak1", "leak0"]
+
+
+def test_the_leak_golden_script_spaces_every_event() -> None:
+    assert oracle.golden_events(False) == list(oracle.SCRIPT)
+    spaced = oracle.golden_events(True)
+    assert [e[:2] for e in spaced] == [e[:2] for e in oracle.SCRIPT]
+    assert {e[2] for e in spaced} == {oracle.LEAK_GOLDEN_GAP}
