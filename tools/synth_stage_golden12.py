@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Golden grid of the PURE sine, triangle and pulse stages for the Rust port (`synth/fw_pure.rs`).
 
-    python tools/synth_stage_golden12.py > crates/nord-core/src/synth/tests_fw_stage_golden12.rs
+    python tools/synth_stage_golden12.py <part> > crates/nord-core/src/synth/<file>
+
+with `<part>` and `<file>` from `PARTS` (`sine_tri`, `pulse`, `sync`).
 
 Derived values of the bit-exact models of `tools/synth_wave_model.py` (checked against the SHARC
 oracle by `tools/synth_wave_oracle.py --stage 0x120CD0 / 0x121183 / 0x121B99`): one oscillator at
@@ -80,34 +82,59 @@ def sync_rows(pulse: int) -> list[tuple[int, int, int, int]]:
     return out_rows
 
 
-def rust() -> str:
+# One generated file per part, to stay under the repository's file size rule.
+PARTS = {
+    "sine_tri": "tests_fw_stage_golden12.rs",
+    "pulse": "tests_fw_stage_golden12_pulse.rs",
+    "sync": "tests_fw_stage_golden12_sync.rs",
+}
+
+
+def tables(part: str) -> dict[str, dict[str, list[int]]]:
+    """`{prefix: {column: words}}` of one part."""
+
+    def columns(data: list[tuple[int, int, int, int]], names: tuple[str, ...]):
+        return {n: [r[i] for r in data] for i, n in enumerate(names) if n}
+
+    if part == "sine_tri":
+        names = ("PHASE", "DT", "", "OUT")
+        return {
+            "SINE": columns(rows(m.stage_sine, 0), names),
+            "TRI": columns(rows(m.stage_triangle, 0), names),
+        }
+    if part == "pulse":
+        data = [r for w in PULSE_WORDS for r in rows(m.stage_pulse, w)]
+        return {"PULSE": columns(data, ("PHASE", "DT", "", "OUT"))}
+    data = [r for w in SYNC_WORDS for r in sync_rows(w)]
+    return {"SYNC": columns(data, ("PHASE", "SHAPE", "WORD", "OUT"))}
+
+
+def rust(part: str) -> str:
     parts = [
-        "//! Firmware parity of the PURE stages (`fw_pure.rs`).\n"
+        f"//! Firmware parity of the PURE stages (`fw_pure.rs`), part `{part}`.\n"
         "//!\n"
-        "//! Derived values only, made by `python tools/synth_stage_golden12.py > <file>` from\n"
-        "//! the bit-exact models (`docs/research/synth-pure-waves.md`).\n"
+        "//! Derived values only, made by `python tools/synth_stage_golden12.py <part> > <file>`\n"
+        "//! from the bit-exact models (`docs/research/synth-pure-waves.md`).\n"
     ]
-    tables = {
-        "SINE": rows(m.stage_sine, 0),
-        "TRI": rows(m.stage_triangle, 0),
-        "PULSE": [r for w in PULSE_WORDS for r in rows(m.stage_pulse, w)],
-    }
-    for prefix, data in tables.items():
-        for i, name in enumerate(("PHASE", "DT", "WORD", "OUT")):
-            if name != "WORD" or prefix == "PULSE":
-                parts.append(TAG + g.words_rust(f"{prefix}_{name}", [r[i] for r in data]))
-    sync = [r for w in SYNC_WORDS for r in sync_rows(w)]
-    for i, name in enumerate(("PHASE", "SHAPE", "WORD", "OUT")):
-        parts.append(TAG + g.words_rust(f"SYNC_{name}", [r[i] for r in sync]))
-    parts.append(TAG + f"pub(super) const SYNC_DT: u32 = {m.f2u(g.INCREMENTS[1]):#010x};\n")
-    n = len(tables["SINE"])
+    made = tables(part)
+    for prefix, columns in made.items():
+        for name, words in columns.items():
+            parts.append(TAG + g.words_rust(f"{prefix}_{name}", words))
+    if part == "pulse":
+        # the rows run in equal blocks, one per pulse word
+        parts.append(TAG + g.words_rust("PULSE_WORDS", list(PULSE_WORDS)))
+    if part == "sync":
+        dt = m.f2u(g.INCREMENTS[1])
+        parts.append(TAG + f"pub(super) const SYNC_DT: u32 = {dt:#010x};\n")
+    first = next(iter(made))
+    n = len(made[first]["OUT"])
     tail = (
         "\n#[test]\nfn golden_tables_have_the_documented_shape() {\n"
-        f"    assert_eq!(SINE_PHASE.len(), {n});\n"
-        "    assert!(PULSE_OUT.iter().all(|&w| f32::from_bits(w).is_finite()));\n}\n"
+        f"    assert_eq!({first}_PHASE.len(), {n});\n"
+        f"    assert!({first}_OUT.iter().all(|&w| f32::from_bits(w).is_finite()));\n}}\n"
     )
     return "\n".join(parts) + tail
 
 
 if __name__ == "__main__":
-    sys.stdout.write(rust())
+    sys.stdout.write(rust(sys.argv[1]))

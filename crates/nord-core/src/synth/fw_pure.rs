@@ -146,6 +146,8 @@ pub(super) fn pure_pulse(t: f32, dt: f32, i_sy: f32, word: u32) -> f32 {
 mod tests {
     use super::super::fw_sync3::sync3_pulse;
     use super::super::tests_fw_stage_golden12 as gold;
+    use super::super::tests_fw_stage_golden12_pulse as pulses;
+    use super::super::tests_fw_stage_golden12_sync as syncs;
     use super::*;
 
     fn worst(out: &[u32], mut got: impl FnMut(usize) -> f32) -> f32 {
@@ -170,9 +172,12 @@ mod tests {
     #[test]
     fn pulse_matches_the_stage_model_golden_grid() {
         let v = |w: &[u32], i: usize| f32::from_bits(w[i]);
-        let e = worst(&gold::PULSE_OUT, |i| {
-            let dt = v(&gold::PULSE_DT, i);
-            pure_pulse(v(&gold::PULSE_PHASE, i), dt, dt, gold::PULSE_WORD[i])
+        let e = worst(&pulses::PULSE_OUT, |i| {
+            let dt = v(&pulses::PULSE_DT, i);
+            // equal blocks of rows, one per pulse word
+            let block = pulses::PULSE_OUT.len() / pulses::PULSE_WORDS.len();
+            let word = pulses::PULSE_WORDS[i / block];
+            pure_pulse(v(&pulses::PULSE_PHASE, i), dt, dt, word)
         });
         assert!(e < 2e-5, "pulse {e}");
     }
@@ -180,10 +185,10 @@ mod tests {
     #[test]
     fn sync_pulses_match_the_stage_model_golden_grid() {
         let v = |w: &[u32], i: usize| f32::from_bits(w[i]);
-        let i_sy = f32::from_bits(gold::SYNC_DT);
-        let e = worst(&gold::SYNC_OUT, |i| {
-            let (t, s) = (v(&gold::SYNC_PHASE, i), v(&gold::SYNC_SHAPE, i));
-            sync3_pulse(t, i_sy, s, gold::SYNC_WORD[i])
+        let i_sy = f32::from_bits(syncs::SYNC_DT);
+        let e = worst(&syncs::SYNC_OUT, |i| {
+            let (t, s) = (v(&syncs::SYNC_PHASE, i), v(&syncs::SYNC_SHAPE, i));
+            sync3_pulse(t, i_sy, s, syncs::SYNC_WORD[i])
         });
         assert!(e < 2e-5, "sync {e}");
     }

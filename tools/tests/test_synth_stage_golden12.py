@@ -3,7 +3,7 @@ from pathlib import Path
 
 import synth_stage_golden12 as gold
 
-RUST = Path(__file__).resolve().parents[2] / "crates/nord-core/src/synth/tests_fw_stage_golden12.rs"
+SYNTH = Path(__file__).resolve().parents[2] / "crates/nord-core/src/synth"
 
 
 def words(text: str, name: str) -> list[int]:
@@ -12,12 +12,19 @@ def words(text: str, name: str) -> list[int]:
 
 
 def test_committed_rust_tables_equal_the_model():
-    text = RUST.read_text(encoding="utf-8")
-    fresh = gold.rust()
-    names = re.findall(r"const (\w+): \[u32;", fresh)
-    assert "SINE_OUT" in names and "SYNC_OUT" in names
-    for name in names:
-        assert words(text, name) == words(fresh, name), name
+    seen = []
+    for part, file in gold.PARTS.items():
+        text = (SYNTH / file).read_text(encoding="utf-8")
+        fresh = gold.rust(part)
+        for name in re.findall(r"const (\w+): \[u32;", fresh):
+            assert words(text, name) == words(fresh, name), name
+            seen.append(name)
+    assert "SINE_OUT" in seen and "PULSE_OUT" in seen and "SYNC_OUT" in seen
+
+
+def test_the_committed_files_stay_under_the_size_rule():
+    for file in gold.PARTS.values():
+        assert len((SYNTH / file).read_text(encoding="utf-8").splitlines()) <= 400, file
 
 
 def test_pulse_rows_carry_their_word():

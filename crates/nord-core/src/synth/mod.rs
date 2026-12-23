@@ -218,6 +218,10 @@ mod tests_fw_stage_golden11;
 #[cfg(test)]
 mod tests_fw_stage_golden12;
 #[cfg(test)]
+mod tests_fw_stage_golden12_pulse;
+#[cfg(test)]
+mod tests_fw_stage_golden12_sync;
+#[cfg(test)]
 mod tests_fw_stage_golden2;
 #[cfg(test)]
 mod tests_fw_stage_golden3;
