@@ -26,4 +26,4 @@ Acoustic and Electric Timbre curves.
 2026-12-23: #1119 traced the eight Clav modes ([piano-timbre-gain](../docs/research/piano-timbre-gain.md) s2.1): they change no note-on word and can only act through request `0xC00B29E8` or the sound chips. The consumer was found the same day (see the summary below).
 
 ## Summary of Changes
-2026-12-23 (D<PR>b): the curves are the firmware filter rows of modes below `0x10`, ported opt-in (`piano/clav_filter.rs`, `PianoLayer::timbre_rocker`, `--firmware-piano-timbre` with `NS4_WAVE_TABLES`). Open (OQ74): which rocker combination is which `kEq` value, so "as named" is not checked and the GUI rocker switches are not wired.
+2026-12-23 (D1259b): the curves are the firmware filter rows of modes below `0x10`, ported opt-in (`piano/clav_filter.rs`, `PianoLayer::timbre_rocker`, `--firmware-piano-timbre` with `NS4_WAVE_TABLES`). Open (OQ74): which rocker combination is which `kEq` value, so "as named" is not checked and the GUI rocker switches are not wired.

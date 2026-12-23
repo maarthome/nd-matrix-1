@@ -121,7 +121,7 @@ Conclusion: `x` is not the type's own P-word (no FM type writes it) and is not r
 
 Not done: the hardware or LLE level clip itself, a from-scratch program's FX-install reaching an audible host stream, and `x`'s real source.
 
-## 11. Level against the LLE, the wave ratio word and the note-on phases (added 2026-12-23)
+## 11. Level against the LLE, the wave ratio word and the note-on phases (added 2026-12-23, D1259)
 
 - **Checked:** 2026-12-23
 - **Sources (local, never committed):** OS v1.66, `lle_engine_run` (`--probe`, `--synth-tap`, `--master-clock`, `NS4_LLE_SY_LAYERS=1`, note 60 velocity 100) on factory programs, ARM harness (strip apply `0xC01CE7D8`), listing `sharc-disasm PNO/core2_sram.bin 0x240C40 0x240E30`.
