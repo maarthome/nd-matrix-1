@@ -6,4 +6,4 @@
 - **Decision:** add `--firmware-sustain-hold` and, separately, `--firmware-synth-restrike`; keep the defaults.
 - **Why:** the behaviour is run on the ARM, but no hardware recording exists, and a new voice per strike steals sooner with 16 voices a layer.
 - **Alternatives:** put the half pedal under the default `firmware_cc64` law (changes the GUI and plugin without approval); one switch for all three (ties the stealing risk to the hold).
-- **Impact:** behaviour is unchanged with both off, except that PANIC also forgets deferred releases. A default flip needs the owner's approval.
+- **Impact:** behaviour is unchanged with both off, except that PANIC now releases the notes a pedal had deferred (they used to sound on until the pedal lift). Turning SUSTPED off drops a layer's sostenuto capture and latch. A default flip needs the owner's approval.

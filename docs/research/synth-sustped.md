@@ -66,7 +66,7 @@ Open: the same test needs a recalled program with an active Synth layer (`tools/
 
 Reader of the flag: the layer pedal handler `0xC00C7CE0` reads client `+0x5EB8` (sustain) and `+0x6148` (sostenuto) at `0xC00C7D3C` (read watch); the hold levels sit in one key manager (`0xC00C73EC`, `0xC00C7160`, `0xC00C7650`, EMPIRICAL). Two programs recalled through the firmware's own loader (`Forever Split`, `ScissorSplit Whl`) set the flags to the program bits of s1.
 
-Engine: opt-in `Stage4Engine::firmware_sustain_hold` / `--firmware-sustain-hold` (half pedal and sostenuto for organ and synth layers, with the latch) and `SynthEngine::firmware_restrike` / `--firmware-synth-restrike` (a new voice per strike; with 16 voices a layer against 48 shared slots it steals sooner). Both off by default (D22).
+Engine: opt-in `Stage4Engine::firmware_sustain_hold` / `--firmware-sustain-hold` (half pedal and sostenuto for organ and synth layers, with the latch) and `SynthLayer::firmware_restrike` / `--firmware-synth-restrike` (a new voice per strike; with 16 voices a layer against 48 shared slots it steals sooner). Both off by default (D22).
 
 Not settled: mono and legato under the pedal (editing the voice mode had no effect in the harness), arpeggiator and KB Hold, sample-wave voices (the voice record carries a "pedal full" word whose consumer was not traced), release timing on hardware.
 

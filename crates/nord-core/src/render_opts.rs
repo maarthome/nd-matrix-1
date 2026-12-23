@@ -459,7 +459,7 @@ pub struct FirmwareOptions {
     pub piano_stream_edges: bool,
     /// `--firmware-sustain-hold`: `Stage4Engine::firmware_sustain_hold` (opt-in).
     pub sustain_hold: bool,
-    /// `--firmware-synth-restrike`: `SynthEngine::firmware_restrike` on the three layers (opt-in).
+    /// `--firmware-synth-restrike`: `SynthLayer::firmware_restrike` on the three layers (opt-in).
     pub synth_restrike: bool,
     /// `--piano-unison-fw`: `PianoLayer::firmware_unison` (opt-in, needs the firmware piano
     /// level law; not part of `--firmware-all`).

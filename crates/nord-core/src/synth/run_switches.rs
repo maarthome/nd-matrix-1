@@ -14,6 +14,7 @@ impl SynthLayer {
         self.chain = old.chain;
         self.measured_tick = old.measured_tick;
         self.measured_laws = old.measured_laws;
+        self.firmware_restrike = old.firmware_restrike;
         // oscillator stages and their parameter words
         self.strip_stages = old.strip_stages;
         self.strip_shape = old.strip_shape;

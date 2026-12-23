@@ -58,11 +58,22 @@ impl Stage4Engine {
         }
     }
 
-    /// Forgets the sostenuto capture and the deferred releases (PANIC).
+    /// Forgets the sostenuto capture and latch and releases the deferred notes (PANIC).
     pub(super) fn clear_pedal_holds(&mut self) {
-        self.pedals.held = [0; 7];
         self.pedals.sost_captured = [0; 7];
         self.pedals.sost_latch = [false; 7];
+        for layer in HELD_LAYERS {
+            self.release_held(layer);
+        }
+    }
+
+    /// SUSTPED off takes the pedals off a layer: its sostenuto capture and latch go with it.
+    pub(super) fn drop_sostenuto_without_sustped(&mut self, layer: LayerId) {
+        let idx = layer as usize;
+        if !self.pedals.sustped[idx] {
+            self.pedals.sost_captured[idx] = 0;
+            self.pedals.sost_latch[idx] = false;
+        }
     }
 
     /// Sounding notes of `layer` whose key is physically down on any channel.
@@ -236,5 +247,51 @@ mod tests {
         key(&mut e, 62, true);
         key(&mut e, 62, false);
         assert!(!gated(&e, 62));
+    }
+
+    #[test]
+    fn panic_releases_the_deferred_notes_on_synth_and_organ_layers() {
+        for on in [false, true] {
+            let mut e = engine(on);
+            e.pedals.sustped[LayerId::OrganA as usize] = true;
+            key(&mut e, 60, true);
+            pedal(&mut e, 64, 127);
+            key(&mut e, 60, false);
+            assert!(gated(&e, 60));
+            e.pedals.held[LayerId::OrganA as usize] |= bit(61);
+            e.panic();
+            assert!(!gated(&e, 60), "PANIC releases, switch {on}");
+            assert_eq!(e.pedals.held, [0; 7]);
+            pedal(&mut e, 64, 0);
+            assert!(!gated(&e, 60));
+        }
+    }
+
+    #[test]
+    fn panic_releases_a_note_the_sostenuto_pedal_holds() {
+        let mut e = engine(true);
+        key(&mut e, 60, true);
+        pedal(&mut e, 66, 127);
+        key(&mut e, 60, false);
+        assert!(gated(&e, 60));
+        e.panic();
+        assert!(!gated(&e, 60));
+    }
+
+    #[test]
+    fn turning_sustped_off_drops_the_sostenuto_latch_and_capture() {
+        let mut e = engine(true);
+        key(&mut e, 60, true);
+        pedal(&mut e, 64, 127);
+        pedal(&mut e, 66, 127);
+        pedal(&mut e, 64, 0);
+        key(&mut e, 60, false);
+        assert!(gated(&e, 60));
+        e.pedals.sustped[LAYER as usize] = false;
+        e.refresh_pedal_routing();
+        assert!(!gated(&e, 60), "the deferred note releases");
+        key(&mut e, 62, true);
+        key(&mut e, 62, false);
+        assert!(!gated(&e, 62), "no latch left");
     }
 }

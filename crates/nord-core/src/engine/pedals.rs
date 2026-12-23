@@ -390,6 +390,7 @@ impl Stage4Engine {
 
     fn apply_sustain(&mut self) {
         for layer in LayerId::ALL {
+            self.drop_sostenuto_without_sustped(layer);
             let value = self.layer_sustain_value(layer);
             let down = value >= SUSTAIN_DOWN;
             if let Some(i) = self.extern_index(layer) {
