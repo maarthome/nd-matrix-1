@@ -188,7 +188,8 @@ pub struct ModernUiState {
     pub piano_view_b: super::layer_views::PianoView,
 
     // Synth Env / LFO / Arp extras
-    pub arp_steps: [bool; 16],
+    /// Layer A's pattern; B and C keep theirs in `synth_view`.
+    pub arp_pattern: super::arp_pattern::ArpPattern,
     pub arp_run: bool,
     pub arp_kb_sync: bool,
     pub arp_mst_clk: bool,
@@ -308,10 +309,7 @@ impl ModernUiState {
             organ_view_b: super::layer_views::OrganView::default(),
             views_before_preset: None,
             piano_view_b: super::layer_views::PianoView::default(),
-            arp_steps: [
-                true, false, true, false, true, true, false, true, true, false, true, false, true,
-                true, true, false,
-            ],
+            arp_pattern: Default::default(),
             arp_run: false,
             arp_kb_sync: true,
             arp_mst_clk: true,
