@@ -1,5 +1,6 @@
 //! Voice allocation: note on/off, mono/legato, note priority, glide and pitch offsets.
 
+use super::sample_follow;
 use super::*;
 
 impl SynthLayer {
@@ -140,11 +141,26 @@ impl SynthLayer {
             .and(self.fw_fm_program.as_ref())
             .map(|p| FmVoiceStream::new(p.ty));
 
+        let key = self.sample_key(note, octave);
+        let (semis, cents) = self.sample_tune();
+        // Glide, legato and vibrato follow the voice (`sample_follow.rs`); Mono and Legato start
+        // on the octave slot of the pitch they start from.
+        let sample_follow = if self.sample_pitch_fw {
+            let ladder = self.mono.then_some(sample_follow::Ladder {
+                key,
+                semis,
+                cents,
+                velocity: velocity.clamp(1, 127),
+                slot: 0,
+            });
+            sample_follow::SampleFollow::new(freq, glide_from, ladder)
+        } else {
+            Default::default()
+        };
         let (sample_zone_idx, sample_step, sample_start) = if let Some(sound) = &self.sample_sound {
-            let key = self.sample_key(note, octave);
-            if let Some(z_idx) = sound.zone_for(key, velocity.clamp(1, 127)) {
+            if let Some(z_idx) = sound.zone_for(sample_follow.zone_key(key), velocity.clamp(1, 127))
+            {
                 let zone = &sound.zones[z_idx];
-                let (semis, cents) = self.sample_tune();
                 let step = if self.sample_pitch_fw {
                     crate::sinc::step_join::output_step(
                         i32::from(key) + semis,
@@ -214,6 +230,7 @@ impl SynthLayer {
             sample_pos: sample_start,
             uni_sample_pos: [sample_start; 4],
             sample_step,
+            sample_follow,
             sample_lp_state: 0.0,
             sample_lp_state_right: 0.0,
             fw_fm,
