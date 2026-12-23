@@ -99,6 +99,12 @@ impl FirmwareWorld {
             parts.push(b"fx edit");
             parts.push(e.as_bytes());
         }
+        let units_env = std::env::var("NS4_LLE_FX_EDIT_UNITS").ok();
+        if let Some(u) = &units_env {
+            // edits limited to some units install other stages than edits to every unit
+            parts.push(b"fx edit units");
+            parts.push(u.as_bytes());
+        }
         if sy_layers {
             // a pin made with SY layer B/C routing is not comparable with one made without it
             parts.push(b"sy layers");
