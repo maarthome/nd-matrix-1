@@ -1459,6 +1459,7 @@ impl FirmwareOptions {
         o.fx.delay_ping_pong |= has("--fx-delay-ping-pong");
         o.fx.mod1_clock |= has("--fx-mod1-clock");
         o.fx.mod_call_rate |= has("--fx-mod-call-rate");
+        o.fx.mod2_fw_rate |= has("--fx-mod2-fw-rate");
         o.fx.mod2_variation_words |= has("--fx-mod2-variation-words");
         o.fx.delay_fb_chorus |= has("--fx-delay-fb-chorus");
         o.fx.reverb_sharc_bounds |= has("--fx-reverb-sharc-bounds");
@@ -2512,6 +2513,7 @@ impl FirmwareOptions {
             (self.fx.eq_word_laws, "eq-word-laws"),
             (self.fx.mod1_clock, "fx-mod1-clock"),
             (self.fx.mod_call_rate, "fx-mod-call-rate"),
+            (self.fx.mod2_fw_rate, "fx-mod2-fw-rate"),
             (self.fx.mod2_variation_words, "fx-mod2-variation-words"),
             (self.fx.delay_fb_chorus, "fx-delay-fb-chorus"),
             (self.fx.reverb_sharc_bounds, "fx-reverb-sharc-bounds"),
