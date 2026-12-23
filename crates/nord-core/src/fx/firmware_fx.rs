@@ -198,15 +198,15 @@ pub struct FirmwareFx {
     /// whole delay output goes once through the ensemble (`fw_delay_ens`), in place of the
     /// engine's effect on the repeats. Off by default and not in `ALL` (no hardware check).
     pub delay_fb_ens: bool,
-    /// Opt-in: a delay time change on an organ unit in Digital mode cross-fades from the old tap to
-    /// the new one as the firmware does (`fw_delay_fade`: weight +30 of 32768 per call, 1093 calls,
-    /// 50 ms), in place of the engine's jump. Piano and synth units are not touched. Not in
-    /// `FX_PORT_NAMES`, not in `ALL`, off by default.
+    /// Opt-in: a delay time change in Digital mode cross-fades from the old tap to the new one as
+    /// the firmware does (`fw_delay_fade`: 50 ms; the DSP ramps it on the organ units, the PRU on
+    /// piano and synth), in place of the engine's jump. Not in `FX_PORT_NAMES`, not in `ALL`, off
+    /// by default.
     pub delay_time_fade: bool,
     /// Opt-in: what `kDlyMode` Analog does in the firmware (`fw_delay_analog`), in place of the
     /// engine's `tanh` and 80 ms slew: a soft asymmetric saturation of the line write, a low-pass
-    /// on the wet output (cutoff per engine type) and a 75 ms time glide (the organ unit's; ASSUMED
-    /// for the others). Implies the
+    /// on the wet output (cutoff per engine type) and a time glide (75 ms
+    /// on the organ units, 94 ms on piano and synth, `fx-delay-pru.md`). Implies the
     /// `delay_fb_filter` all-passes. No effect in Digital mode. Not in `FX_PORT_NAMES`, not in
     /// `ALL`, off by default.
     pub delay_analog_fw: bool,
