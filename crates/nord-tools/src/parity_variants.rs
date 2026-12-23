@@ -121,6 +121,12 @@ pub const VARIANTS: &[Variant] = &[
         &["--firmware-piano-soft-release"],
         "MIXED",
     ),
+    v(
+        "piano_string_res_gate",
+        "piano",
+        &["--firmware-piano-string-res-gate"],
+        "MIXED",
+    ),
     v("piano_unison", "piano", &["--piano-unison-fw"], "MIXED"),
     v(
         "piano_stream_edges",
@@ -144,6 +150,12 @@ pub const VARIANTS: &[Variant] = &[
         "piano_chain_scale",
         "piano",
         &["--firmware-piano-chain"],
+        "ASSUMED",
+    ),
+    v(
+        "piano_chain_fx1",
+        "piano",
+        &["--firmware-piano-fx1"],
         "ASSUMED",
     ),
     v(
@@ -174,6 +186,7 @@ pub const VARIANTS: &[Variant] = &[
         "MIXED",
     ),
     v("synth_stage3", "synth", &["--synth-stage3"], "VERIFIED"),
+    v("synth_p_lle", "synth", &["--synth-p", "lle"], "MIXED"),
     v(
         "synth_unison_weights",
         "synth",

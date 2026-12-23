@@ -1,6 +1,7 @@
 //! Voice allocation: note on/off, mono/legato, note priority, glide and pitch offsets.
 
 use super::sample_follow;
+use super::sample_unison;
 use super::*;
 
 impl SynthLayer {
@@ -188,6 +189,19 @@ impl SynthLayer {
             (None, 1.0, 0.0)
         };
 
+        // Unison on the sample's neighbouring zones (`sample_unison.rs`), each from its own start.
+        let zone_key = sample_follow.zone_key(key);
+        let (sample_unison, uni_sample_pos) = self.sample_unison_start(
+            sample_unison::UnisonNote {
+                key: zone_key,
+                pitch_key: i32::from(key) + semis,
+                velocity: velocity.clamp(1, 127),
+                level: self.unison,
+                rate: self.sample_rate,
+            },
+            sample_start,
+        );
+
         if self.stage_unison {
             self.uni_stages[idx] = std::array::from_fn(|_| self.new_stage_state(idx));
         }
@@ -237,9 +251,10 @@ impl SynthLayer {
             strip: self.new_strip_voice(super::fw_velocity::key_byte(vel_norm)),
             sample_zone_idx,
             sample_pos: sample_start,
-            uni_sample_pos: [sample_start; 4],
+            uni_sample_pos,
             sample_step,
             sample_follow,
+            sample_unison,
             sample_lp_state: 0.0,
             sample_lp_state_right: 0.0,
             fw_fm,
