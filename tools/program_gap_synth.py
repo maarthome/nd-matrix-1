@@ -103,12 +103,14 @@ SYNTH_RULES = (
         "synth.osc_ctrl.stage_word", A, "Osc Ctrl as stage shape word: checked at idle only",
         "docs/research/synth-fast-engine-audit.md G14",
         lambda s: s["detune"] > 0 and stage(s) and not analog(s, 3, 2) and not analog(s, 7, 0, 1),
+        "synth_fw_osc_ctrl",
     ),
     _rule(
         "synth.osc_ctrl.ignored", N, "Osc Ctrl ignored: SHAPE saw/square, MISC 0-1, SUB, SYNC 0",
         "synth/render.rs",
         lambda s: s["detune"] > 0
         and (analog(s, 3, 1, 2) or analog(s, 7, 0, 1) or analog(s, 1, 1, 2) or analog(s, 2, 0)),
+        "synth_fw_osc_ctrl",
     ),
     _rule(
         "synth.osc_ctrl.sample", N, "Osc Ctrl on a sample layer: no effect (hardware UNCONFIRMED)",
@@ -119,7 +121,7 @@ SYNTH_RULES = (
         "synth.osc_ctrl.fixed", A, "Osc Ctrl moves WAVE/PURE pulse, the firmware ignores it",
         "docs/research/synth-osc-ctrl-fixed.md",
         lambda s: s["detune"] > 0 and (mode(s, "Wavetable") or pulse(s)),
-        "synth_fixed_osc_ctrl",
+        "synth_fixed_osc_ctrl, synth_fw_osc_ctrl",
     ),
     # Voices and pitch
     _rule(
@@ -173,7 +175,7 @@ SYNTH_RULES = (
     _rule(
         "synth.filter.cutoff", A, "Filter cutoff: fitted per-type and per-wave factors",
         "docs/research/synth-fast-engine-audit.md G07",
-        lambda s: s["filter_on"], "synth_knob_words",
+        lambda s: s["filter_on"], "synth_knob_words, synth_fw_cutoff",
     ),
     _rule(
         "synth.filter.lp_hp", N, "LP+HP filter: plays as LP12", "cbin/synth_raw.rs",
@@ -186,7 +188,8 @@ SYNTH_RULES = (
     _rule(
         "synth.filter.env_amount", A, "Filter envelope amount: fitted 8 octave law",
         "synth/render.rs",
-        lambda s: s["filter_on"] and s["filter_env_amount"] != 0, "synth_fw_env_law",
+        lambda s: s["filter_on"] and s["filter_env_amount"] != 0,
+        "synth_fw_env_law, synth_fw_cutoff",
     ),
     _rule(
         "synth.envelope.rates", A, "Envelope times (every synth layer): stale rate tables",
@@ -203,7 +206,7 @@ SYNTH_RULES = (
         "synth/render.rs",
         lambda s: s["osc_env_amount"] != 0
         and not s["osc_env_to_pitch"]
-        and mode(s, "Analog", "Sample"),
+        and mode(s, "Analog", "Sample"), "synth_fw_osc_ctrl",
     ),
     _rule(
         "synth.osc_env.ctrl_velocity", A, "Osc envelope velocity on Osc Ctrl: linear",
@@ -212,12 +215,12 @@ SYNTH_RULES = (
         and s["osc_env_velocity"]
         and not s["osc_env_to_pitch"]
         and not mode(s, "Analog", "Sample"),
-        "synth_osc_ctrl_env_velocity",
+        "synth_osc_ctrl_env_velocity, synth_fw_osc_ctrl",
     ),
     # LFO and vibrato
     _rule(
         "synth.lfo.shape", A, "LFO: analytic shapes, one free phase per layer, stand-in S&H",
-        "synth/render.rs", lfo,
+        "synth/render.rs", lfo, "synth_fw_lfo_gen",
     ),
     _rule(
         "synth.lfo.unipolar", A, "Cutoff LFO: swing centred on the knob, the DSP's is unipolar",
@@ -226,12 +229,13 @@ SYNTH_RULES = (
     ),
     _rule(
         "synth.lfo.clock", N, "LFO Master Clock sync: ignored on load", "synth_params.rs",
-        lambda s: s["lfo_mst_clk"] and lfo(s),
+        lambda s: s["lfo_mst_clk"] and lfo(s), "synth_fw_lfo_gen",
     ),
     _rule(
         "synth.lfo.ctrl", N, "LFO to Osc Ctrl: never reaches ANALOG (not pulse) or samples",
         "synth/render.rs",
         lambda s: lfo(s, "OscCtrl") and mode(s, "Analog", "Sample") and not pulse(s),
+        "synth_fw_osc_ctrl",
     ),
     _rule(
         "synth.vibrato", A, "Vibrato: fitted depth and delay", "synth_params.rs",

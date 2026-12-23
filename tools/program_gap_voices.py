@@ -26,7 +26,7 @@ ORGAN_RULES = (
     Rule(
         "organ.vibrato", A, "Vibrato/chorus (B3, Farfisa, Pipe): assumed scanner",
         "organ/scanner.rs",
-        lambda c: c["vib"] and c["model"] != "Vox",
+        lambda c: c["vib"] and c["model"] != "Vox", "b3_scanner (B3 only)",
     ),
     Rule(
         "organ.vibrato.vox", A, "Vox vibrato: depth read from the B3 type, not the Vox type",

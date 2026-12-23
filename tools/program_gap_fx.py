@@ -71,6 +71,11 @@ FX_RULES = (
         lambda f: f["mod2_enabled"], "mod_call_rate",
     ),
     _rule(
+        "fx.mod2.host_rate", A, "Mod 2 filters at the host rate (1.106x high at 48 kHz)",
+        "docs/decisions/D1309",
+        lambda f: f["mod2_enabled"], "mod2_fw_rate",
+    ),
+    _rule(
         "fx.mod2.variation_words", A, "Flanger and Vibe variations: base type's words",
         "docs/decisions/D1267",
         lambda f: f["mod2_enabled"] and f["mod2_type_raw"] in (3, 7),
@@ -91,7 +96,7 @@ FX_RULES = (
     Rule(
         "fx.amp.to_rotary", A, "To Rotary on piano/synth: engine rotary and drive",
         "fx/amp_eq.rs, engine/mix.rs",
-        lambda c: c["kind"] != "organ" and _amp(c["f"], 7),
+        lambda c: c["kind"] != "organ" and _amp(c["f"], 7), "leslie_bus",
     ),
     _rule(
         "fx.eq.rate", A, "EQ: runs at the host rate, not the unit rate", "docs/decisions/D1179",

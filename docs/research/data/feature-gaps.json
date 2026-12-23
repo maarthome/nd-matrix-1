@@ -122,7 +122,7 @@
    "programs": 233,
    "uses": 444,
    "label": "Filter cutoff: fitted per-type and per-wave factors",
-   "optin": "synth_knob_words",
+   "optin": "synth_knob_words, synth_fw_cutoff",
    "ref": "docs/research/synth-fast-engine-audit.md G07"
   },
   {
@@ -142,7 +142,7 @@
    "programs": 192,
    "uses": 348,
    "label": "Filter envelope amount: fitted 8 octave law",
-   "optin": "synth_fw_env_law",
+   "optin": "synth_fw_env_law, synth_fw_cutoff",
    "ref": "synth/render.rs"
   },
   {
@@ -164,6 +164,16 @@
    "label": "Mod 2 (all types): LFO at half the firmware rate",
    "optin": "mod_call_rate",
    "ref": "docs/decisions/D1215"
+  },
+  {
+   "key": "fx.mod2.host_rate",
+   "area": "fx",
+   "status": "assumed",
+   "programs": 158,
+   "uses": 260,
+   "label": "Mod 2 filters at the host rate (1.106x high at 48 kHz)",
+   "optin": "mod2_fw_rate",
+   "ref": "docs/decisions/D1309"
   },
   {
    "key": "fx.delay.filter_rate",
@@ -222,7 +232,7 @@
    "programs": 108,
    "uses": 147,
    "label": "Osc Ctrl as stage shape word: checked at idle only",
-   "optin": "",
+   "optin": "synth_fw_osc_ctrl",
    "ref": "docs/research/synth-fast-engine-audit.md G14"
   },
   {
@@ -232,7 +242,7 @@
    "programs": 105,
    "uses": 140,
    "label": "LFO: analytic shapes, one free phase per layer, stand-in S&H",
-   "optin": "",
+   "optin": "synth_fw_lfo_gen",
    "ref": "synth/render.rs"
   },
   {
@@ -372,7 +382,7 @@
    "programs": 40,
    "uses": 51,
    "label": "LFO to Osc Ctrl: never reaches ANALOG (not pulse) or samples",
-   "optin": "",
+   "optin": "synth_fw_osc_ctrl",
    "ref": "synth/render.rs"
   },
   {
@@ -412,7 +422,7 @@
    "programs": 27,
    "uses": 30,
    "label": "Osc envelope to Osc Ctrl: never reaches ANALOG or samples",
-   "optin": "",
+   "optin": "synth_fw_osc_ctrl",
    "ref": "synth/render.rs"
   },
   {
@@ -492,7 +502,7 @@
    "programs": 19,
    "uses": 23,
    "label": "Vibrato/chorus (B3, Farfisa, Pipe): assumed scanner",
-   "optin": "",
+   "optin": "b3_scanner (B3 only)",
    "ref": "organ/scanner.rs"
   },
   {
@@ -502,7 +512,7 @@
    "programs": 17,
    "uses": 22,
    "label": "Osc Ctrl ignored: SHAPE saw/square, MISC 0-1, SUB, SYNC 0",
-   "optin": "",
+   "optin": "synth_fw_osc_ctrl",
    "ref": "synth/render.rs"
   },
   {
@@ -542,7 +552,7 @@
    "programs": 15,
    "uses": 25,
    "label": "Osc envelope velocity on Osc Ctrl: linear",
-   "optin": "synth_osc_ctrl_env_velocity",
+   "optin": "synth_osc_ctrl_env_velocity, synth_fw_osc_ctrl",
    "ref": "docs/decisions/D1281"
   },
   {
@@ -642,7 +652,7 @@
    "programs": 8,
    "uses": 11,
    "label": "LFO Master Clock sync: ignored on load",
-   "optin": "",
+   "optin": "synth_fw_lfo_gen",
    "ref": "synth_params.rs"
   },
   {
@@ -672,7 +682,7 @@
    "programs": 7,
    "uses": 7,
    "label": "Osc Ctrl moves WAVE/PURE pulse, the firmware ignores it",
-   "optin": "synth_fixed_osc_ctrl",
+   "optin": "synth_fixed_osc_ctrl, synth_fw_osc_ctrl",
    "ref": "docs/research/synth-osc-ctrl-fixed.md"
   },
   {
@@ -802,7 +812,7 @@
    "programs": 2,
    "uses": 2,
    "label": "To Rotary on piano/synth: engine rotary and drive",
-   "optin": "",
+   "optin": "leslie_bus",
    "ref": "fx/amp_eq.rs, engine/mix.rs"
   },
   {
