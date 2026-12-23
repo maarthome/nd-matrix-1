@@ -198,6 +198,11 @@ fn layer_init_keeps_the_global_settings_and_run_options() {
         assert_same(&at("Piano B"), &kept.piano_b, &reference.piano_b);
         assert_same(&at("Organ A"), &kept.organ_a, &reference.organ_a);
         assert_same(&at("Organ B"), &kept.organ_b, &reference.organ_b);
+        // a run option on the engine itself, not on a layer
+        assert_eq!(
+            kept.zone_transposed_key, options.zone_transposed_key,
+            "{name}: zone test"
+        );
     }
 }
 
