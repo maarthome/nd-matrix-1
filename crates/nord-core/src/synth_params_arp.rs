@@ -43,6 +43,7 @@ fn rate_raw(dec: &SynthLayerDecoded) -> usize {
 /// Applies mode, direction, zig zag, Master Clock sync, KB sync and range to `synth`.
 pub fn apply_arp_modes(synth: &mut SynthLayer, dec: &SynthLayerDecoded) {
     synth.arp_mode = engine_arp_mode(dec);
+    synth.arp_direction = dec.arp.direction;
     let perf = &mut synth.perf;
     perf.zigzag = dec.arp.zigzag;
     perf.kb_sync = dec.arp.kb_sync;
@@ -202,6 +203,7 @@ mod tests {
         );
         let mut s = applied(&dec);
         assert_eq!(s.arp_mode, ArpMode::Poly);
+        assert_eq!(s.arp_direction, dec.arp.direction, "Poly walks it");
         s.arp_rate_bpm = 480.0;
         for note in [60, 64, 67] {
             s.note_on(note, 100);

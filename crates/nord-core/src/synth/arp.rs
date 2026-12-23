@@ -31,7 +31,9 @@ impl SynthLayer {
             self.release_arp_notes();
             self.perf.tie_out = false;
             self.perf.tied_in = false;
-            self.arp_step = 0;
+            if !self.step_law_free_runs(inv_fs) {
+                self.arp_step = 0;
+            }
             return;
         }
 
@@ -60,6 +62,10 @@ impl SynthLayer {
                 return;
             }
 
+            if self.arp_step_law {
+                self.trigger_step_law(&held_list[..count]);
+                return;
+            }
             if self.arp_mode == ArpMode::Poly {
                 for (slot, &note) in held_list
                     .iter()
