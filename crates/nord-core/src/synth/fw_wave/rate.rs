@@ -15,7 +15,7 @@ const STAGE_PER_SY: f32 = 2.0;
 /// flat), so a degenerate increment cannot stall the audio thread.
 const MAX_STAGE_STEPS: f32 = 8.0;
 
-/// One output sample at the host rate for the render increment `dt` (cycles per host sample) and
+/// One output sample (lanes x and y: left and right) at the host rate for the render increment `dt` (cycles per host sample) and
 /// SY increment `i_sy` (cycles per SY frame). Linear interpolation between stage samples
 /// (ASSUMED, as [`super::super::fw_fm::FmVoiceStream`]).
 pub fn wave_bank_sample(
@@ -24,7 +24,7 @@ pub fn wave_bank_sample(
     w: &WaveWords,
     dt: f32,
     i_sy: f32,
-) -> f32 {
+) -> [f32; 2] {
     let stage_dt = i_sy / STAGE_PER_SY;
     let ratio = dt / stage_dt;
     let ratio = if ratio.is_finite() {
@@ -37,7 +37,8 @@ pub fn wave_bank_sample(
         st.out = [st.out[1], wave_stage_sample(st, t, w, stage_dt, i_sy)];
         st.pos -= 1.0;
     }
-    st.out[0] + (st.out[1] - st.out[0]) * st.pos
+    let [a, b] = st.out;
+    [0, 1].map(|l| a[l] + (b[l] - a[l]) * st.pos)
 }
 
 #[cfg(test)]
@@ -54,7 +55,7 @@ mod tests {
         super::super::prepare_wave_bank();
         let mut st = WaveBankState::default();
         (0..n)
-            .map(|_| wave_bank_sample(&mut st, tables(), &WAVE_WORDS[0], F / rate, F / F_SY))
+            .map(|_| wave_bank_sample(&mut st, tables(), &WAVE_WORDS[0], F / rate, F / F_SY)[0])
             .collect()
     }
 
@@ -66,13 +67,15 @@ mod tests {
         let mut st = WaveBankState::default();
         let mut stage = vec![0.0f32; 2];
         while stage.len() < (2_000.0 * ratio) as usize + 4 {
-            stage.push(wave_stage_sample(
-                &mut st,
-                tables(),
-                &WAVE_WORDS[0],
-                F / (STAGE_PER_SY * F_SY),
-                F / F_SY,
-            ));
+            stage.push(
+                wave_stage_sample(
+                    &mut st,
+                    tables(),
+                    &WAVE_WORDS[0],
+                    F / (STAGE_PER_SY * F_SY),
+                    F / F_SY,
+                )[0],
+            );
         }
         for (n, got) in host.iter().enumerate() {
             let at = (n + 1) as f64 * f64::from(F / 48_000.0) / f64::from(F / F_SY / 2.0);
@@ -103,7 +106,20 @@ mod tests {
         let mut st = WaveBankState::default();
         for (dt, i_sy) in [(0.49, 0.0), (f32::NAN, 0.01), (0.49, 1e-12)] {
             let y = wave_bank_sample(&mut st, tables(), &WAVE_WORDS[0], dt, i_sy);
-            assert!(y.is_finite() && st.pos < 1.0);
+            assert!(y.iter().all(|v| v.is_finite()) && st.pos < 1.0);
+        }
+    }
+
+    #[test]
+    fn unison_splits_the_two_lanes_and_one_voice_does_not() {
+        super::super::prepare_wave_bank();
+        for (unison, same) in [(0, true), (1, false), (2, false), (3, false)] {
+            let mut st = WaveBankState::default();
+            let w = WaveWords::for_unison(unison);
+            let differs = (0..4_000)
+                .map(|_| wave_bank_sample(&mut st, tables(), w, F / 48_000.0, F / F_SY))
+                .any(|[l, r]| (l - r).abs() > 1e-4);
+            assert_eq!(differs, !same, "unison {unison}");
         }
     }
 }

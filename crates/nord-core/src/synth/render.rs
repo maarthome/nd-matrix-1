@@ -575,14 +575,15 @@ impl SynthLayer {
                         let id = super::fw_wave_tables::table_id(self.wavetable_index);
                         let tab = super::fw_wave::wave_table(id);
                         let i_sy = eff_freq / super::gain_dezip::SY_FRAME_RATE_HZ;
-                        let y = super::fw_wave::wave_bank_sample(
+                        let [l, r] = super::fw_wave::wave_bank_sample(
                             &mut v.stage.wb,
                             tab,
                             super::fw_wave_words::WaveWords::for_unison(self.unison),
                             dt,
                             i_sy,
                         );
-                        (y, None)
+                        // one voice: both lanes are the same, keep the mono path
+                        (l, (self.unison > 0).then_some(r))
                     } else if uni_count > 0 {
                         let mut acc = (0.0f32, 0.0f32);
                         for (k, voice) in UNISON_VOICES[uni_level][..uni_count]
@@ -623,23 +624,20 @@ impl SynthLayer {
                             // glide, vibrato, bend) every sample, same as the legacy placeholder;
                             // the table and P / ARM words are the layer-constant program (TD-05),
                             // only the position word, pitch term and depth are rebuilt per sample.
-                            // The stage's depth is Osc Ctrl (with the ASSUMED LFO term)
-                            // plus the envelope by the law read on the LLE (`fw_fm::depth`).
-                            let ctrl = if self.lfo_dest == LfoDestination::OscCtrl {
-                                self.fm_amount + self.lfo_amount * lfo_val * 0.4
-                            } else {
-                                self.fm_amount
-                            };
-                            let x = super::fw_fm::depth::depth(
-                                ctrl,
-                                if self.osc_env_to_pitch {
+                            // The stage reads the spread word `s5` (`fw_fm::depth`).
+                            let x = super::fw_fm::depth::Depth {
+                                knob: self.fm_amount,
+                                lfo_amount: ctrl_lfo,
+                                lfo_val,
+                                env_amount: if self.osc_env_to_pitch {
                                     0.0
                                 } else {
                                     self.osc_env_amount
                                 },
-                                v.oenv,
-                                self.osc_env_velocity.then_some(v.velocity),
-                            );
+                                env_level: v.oenv,
+                                velocity: self.osc_env_velocity.then_some(v.velocity),
+                            }
+                            .value();
                             let inp = program
                                 .inputs_at(fm_midi_of_freq(eff_freq), x)
                                 .with_unison(self.unison);

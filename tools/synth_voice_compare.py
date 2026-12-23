@@ -140,6 +140,14 @@ def peak_hz(x, rate: float) -> float:
     return float((i + delta) * rate / (8 * len(x)))
 
 
+def width(sig) -> float:
+    """RMS of `left - right` over the RMS of `left`: 0 for a mono signal."""
+    import numpy as np
+
+    a, b = (np.asarray(v, dtype=np.float64) for v in sig)
+    return float(np.sqrt(np.mean((a - b) ** 2) / (np.mean(a**2) + 1e-20)))
+
+
 def db(x) -> float:
     import numpy as np
 
@@ -240,14 +248,15 @@ def compare(args, spec: str) -> dict:
         a = first + int(skip * r)
         cut.append([sig[0][a : a + int(length * r)], sig[1][a : a + int(length * r)]])
     n, m = cut
-    shape = shape_error_db(band_levels(n[0], rate), band_levels(m[0], STAGE_RATE))
+    shape = [shape_error_db(band_levels(n[k], rate), band_levels(m[k], STAGE_RATE)) for k in (0, 1)]
     return {
         "spec": spec,
         "seconds": round(length, 3),
         "lle_db": [round(db(m[0]), 2), round(db(m[1]), 2)],
         "native_db": [round(db(n[0]), 2), round(db(n[1]), 2)],
         "gain_db": [round(db(n[0]) - db(m[0]), 2), round(db(n[1]) - db(m[1]), 2)],
-        "shape_db": round(shape, 2),
+        "shape_db": [round(v, 2) for v in shape],
+        "width": [round(width(n), 3), round(width(m), 3)],
         "peak_hz": [round(peak_hz(n[0], rate), 2), round(peak_hz(m[0], STAGE_RATE), 2)],
     }
 

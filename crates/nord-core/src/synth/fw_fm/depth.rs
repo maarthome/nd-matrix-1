@@ -1,28 +1,43 @@
-//! The modulation depth `x = DM(I2-5)` of the firmware FM stage: Osc Ctrl plus the oscillator
-//! envelope.
+//! The modulation depth `x = DM(I2-5)` of the firmware FM stage: the Osc Ctrl spread word `s5`.
 //!
-//! VERIFIED (LLE, `pno2:0xC1F91`, `docs/research/fm-wave-lle-compare.md` s3): `Osc Ctrl = knob /
-//! 10`, the envelope adds `amount * level` for a positive amount and `|amount| * (1 - level)` for
-//! a negative one, the sum is clipped to `0..=1`, and with Osc Env velocity the level is scaled by
-//! `g / 128` of the ARM key byte.
+//! Knob and LFO follow [`crate::synth::fw_osc_ctrl`] (`docs/research/synth-osc-ctrl-law.md`; the
+//! stage reads `DM(-5, I2)`). VERIFIED (LLE `pno2:0xC1F91`, `docs/research/fm-wave-lle-compare.md`
+//! s3) on top of it: a negative Osc Env Amount reads inverted, `|amount| * (1 - level)`, and with
+//! Osc Env velocity the level is scaled by the key byte factor.
 
-use crate::synth::fw_velocity::key_byte;
+use crate::synth::fw_osc_ctrl::ctrl_words;
+use crate::synth::fw_velocity::{filter_factor, key_byte};
 
-/// The depth of one sample. `osc_ctrl` is the layer's Osc Ctrl in `0..=1` (its LFO term included
-/// by the caller), `amount` the Osc Env Amount `-1..=1`, `level` the envelope `0..=1`, `velocity`
-/// the note velocity `0..=1` when Osc Env velocity is on.
-pub fn depth(osc_ctrl: f32, amount: f32, level: f32, velocity: Option<f32>) -> f32 {
-    let level = level.clamp(0.0, 1.0) * velocity.map_or(1.0, |v| f32::from(key_byte(v)) / 128.0);
-    let envelope = if amount >= 0.0 {
-        amount * level
-    } else {
-        -amount * (1.0 - level)
-    };
-    let x = osc_ctrl + envelope;
-    if x.is_finite() {
-        x.clamp(0.0, 1.0)
-    } else {
-        0.0
+/// The inputs of one sample's depth.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Depth {
+    /// Osc Ctrl knob, `0..=1`.
+    pub knob: f32,
+    /// LFO amount `0..=1`, zero unless the LFO points at Osc Ctrl.
+    pub lfo_amount: f32,
+    /// LFO value `-1..=1`.
+    pub lfo_val: f32,
+    /// Osc Env Amount `-1..=1`, zero when the envelope points at pitch.
+    pub env_amount: f32,
+    /// Oscillator envelope level `0..=1`.
+    pub env_level: f32,
+    /// Note velocity `0..=1` when Osc Env velocity is on.
+    pub velocity: Option<f32>,
+}
+
+impl Depth {
+    /// The depth `0..=1`; non-finite inputs give 0.
+    pub fn value(self) -> f32 {
+        let velocity = self.velocity.map_or(1.0, |v| filter_factor(key_byte(v)));
+        let level = self.env_level.clamp(0.0, 1.0) * velocity;
+        // `a L` for a positive amount, `|a| (1 - L)` for a negative one
+        let env = self.env_amount * level + (-self.env_amount).max(0.0);
+        let x = ctrl_words(self.knob, self.lfo_amount, self.lfo_val, env).spread;
+        if x.is_finite() {
+            x
+        } else {
+            0.0
+        }
     }
 }
 
@@ -46,15 +61,41 @@ mod tests {
             (0.252, 0.5, 0.0, None, 0.252),
             (0.0, 1.0, 1.0, v100, 0.7656),
         ] {
-            let got = depth(ctrl, amount, level, velocity);
+            let got = Depth {
+                knob: ctrl,
+                env_amount: amount,
+                env_level: level,
+                velocity,
+                ..Depth::default()
+            }
+            .value();
             assert!((got - x).abs() < 2e-3, "{ctrl} {amount} {level}: {got}");
         }
     }
 
     #[test]
-    fn it_stays_in_range_for_bad_input() {
-        assert_eq!(depth(2.0, 1.0, 1.0, None), 1.0);
-        assert_eq!(depth(f32::NAN, 0.0, 0.0, None), 0.0);
+    fn the_lfo_adds_upward_and_bad_input_stays_in_range() {
+        let lfo = |lfo_val: f32| {
+            Depth {
+                knob: 0.2,
+                lfo_amount: 0.5,
+                lfo_val,
+                ..Depth::default()
+            }
+            .value()
+        };
+        assert!((lfo(-1.0) - 0.2).abs() < 1e-6 && (lfo(1.0) - 0.7).abs() < 1e-6);
+        let bad = |knob: f32, env_amount: f32| {
+            Depth {
+                knob,
+                env_amount,
+                env_level: 1.0,
+                ..Depth::default()
+            }
+            .value()
+        };
+        assert_eq!(bad(2.0, 1.0), 1.0);
+        assert_eq!(bad(f32::NAN, 0.0), 0.0);
     }
 
     fn layer(amount: f32, unison: u8) -> Vec<[f32; 2]> {

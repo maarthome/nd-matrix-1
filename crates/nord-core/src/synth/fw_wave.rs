@@ -37,8 +37,12 @@ pub struct WaveBankState {
     pub second: bool,
     /// Biquad states `s1, s2` of the three sections.
     pub bq: [f32; 6],
+    /// Lane y of the held value.
+    pub held_y: f32,
+    /// Lane y biquad states.
+    pub bq_y: [f32; 6],
     /// Resampler to the host rate ([`wave_bank_sample`]): the last two stage samples.
-    pub out: [f32; 2],
+    pub out: [[f32; 2]; 2],
     /// Resampler position between `out[0]` and `out[1]`, in stage samples.
     pub pos: f32,
 }
@@ -74,12 +78,12 @@ fn wave_stage_sample(
     w: &WaveWords,
     dt: f32,
     i_sy: f32,
-) -> f32 {
+) -> [f32; 2] {
     if !st.second {
         let f = (2.0 * i_sy).min(PITCH_CLIP);
         let idx = band_index(f).min(t.rows.len() / 4 - 1);
         let (offset, count) = (t.rows[4 * idx] as usize, t.rows[4 * idx + 1] as usize);
-        let mut sum = 0.0;
+        let mut sum = [0.0f32; 2];
         // two output samples per held value: the phase advances by twice the sample step
         let adv = |ph: &mut u32, rho: f32| {
             let step = 2.0 * dt * rho;
@@ -89,18 +93,27 @@ fn wave_stage_sample(
         for j in 0..2 {
             let x = adv(&mut st.phase[j], w.ratios[j][0]);
             let y = adv(&mut st.phase_y[j], w.ratios[j][1]);
-            sum += w.own[j] * x + w.cross[j] * y;
+            sum[0] += w.own[j] * x + w.cross[j] * y;
+            sum[1] += w.own_y[j] * y + w.cross_y[j] * x;
         }
-        st.held = sum * w.gain * fade(2.0 * i_sy);
+        let g = w.gain * fade(2.0 * i_sy);
+        (st.held, st.held_y) = (sum[0] * g, sum[1] * g);
     }
     st.second = !st.second;
-    let c = &t.lattice;
-    let mut x = st.held;
+    [
+        biquads(&t.lattice, &mut st.bq, st.held),
+        biquads(&t.lattice, &mut st.bq_y, st.held_y),
+    ]
+}
+
+/// The three output biquads of one lane.
+#[inline]
+fn biquads(c: &[f32; 5], state: &mut [f32; 6], mut x: f32) -> f32 {
     for n in 0..3 {
-        let (s1, s2) = (st.bq[2 * n], st.bq[2 * n + 1]);
+        let (s1, s2) = (state[2 * n], state[2 * n + 1]);
         let y = c[0] * x + s1;
-        st.bq[2 * n] = c[1] * x + s2 - c[3] * y;
-        st.bq[2 * n + 1] = c[2] * x - c[4] * y;
+        state[2 * n] = c[1] * x + s2 - c[3] * y;
+        state[2 * n + 1] = c[2] * x - c[4] * y;
         x = y;
     }
     x
@@ -115,7 +128,7 @@ mod tests {
         prepare_wave_bank();
         let mut st = WaveBankState::default();
         (0..n)
-            .map(|_| wave_bank_sample(&mut st, tables(), &WAVE_WORDS[0], dt, i_sy))
+            .map(|_| wave_bank_sample(&mut st, tables(), &WAVE_WORDS[0], dt, i_sy)[0])
             .collect()
     }
 

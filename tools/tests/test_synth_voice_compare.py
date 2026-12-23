@@ -75,6 +75,12 @@ def test_spectrum_helpers_see_the_tone_and_its_level():
     assert c.shape_error_db(other, bands) > 1.0
 
 
+def test_width_is_zero_for_mono_and_two_for_opposite_channels():
+    pytest.importorskip("numpy")
+    assert c.width(([1.0, -1.0], [1.0, -1.0])) == 0.0
+    assert c.width(([1.0, -1.0], [-1.0, 1.0])) == pytest.approx(2.0)
+
+
 def test_read_wav_reads_float_stereo(tmp_path):
     pytest.importorskip("numpy")
     data = struct.pack("<4f", 0.25, -0.25, 0.5, -0.5)
