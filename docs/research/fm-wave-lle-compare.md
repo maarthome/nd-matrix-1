@@ -1,0 +1,88 @@
+# FM and WAVE oscillator stages: native engine against the LLE voice record, every factory layer
+
+- **Checked:** 2026-12-23
+- **Sources (local, never committed):** OS v1.66 images (`ns4_dsp_images.py`, `ns4_dsp_ldr.py`, `ns4_dsp_raw.py`), factory bank `.ns4p` files, `lle_engine_run --synth-tap --master-clock` with `NS4_LLE_SY_LAYERS=1` and the new `NS4_VOICE_DUMP`, `ns4 render-patch --synth-fw-fm --synth-wave-tables`, `tools/synth_voice_compare.py`.
+- **Question:** how far are the firmware FM and WAVE ports from the firmware, in pitch, level, spectrum and stereo?
+
+Tags follow `.agents/rules/provenance-in-code.md`. The oracle is the LLE, not a recording.
+
+## 1. Method
+
+| Item | Rule |
+|---|---|
+| Program | One synth layer of a factory program: other layers, organ and piano muted, filter, FX and arpeggiator off, amp envelope flat, level 1, octave and coarse pitch 0. Oscillator envelope, LFO, Unison and detune stay as stored |
+| LLE signal | `DM(0xC1F89 + 0x36 c)` of every pass: the oscillator stage, before layer gain, envelope and pan |
+| Native signal | The engine at 48 kHz; its convention is `0.4 x` the stage (D140), `-7.96 dB` |
+| Window | 0.89 s from 50 ms after each onset, note 60, velocity 100 |
+| Shape | Mean absolute third-octave difference after removing total level, bands within 40 dB of the loudest |
+| Width | `rms(L - R) / rms(L)` |
+
+## 2. Results
+
+Per layer: [data/fm-wave-lle-compare.csv](data/fm-wave-lle-compare.csv). `before` is the port of #1259 (FM only).
+
+| Set | Layers compared | Median shape (dB) | Shape <= 1 dB | <= 3 dB | > 10 dB | Gain within 0.5 dB of -7.96 |
+|---|---:|---:|---:|---:|---:|---:|
+| FM before | 38 | 6.01 | 5 | 12 | 14 | 23 |
+| FM after | 38 | 1.35 | 15 | 29 | 1 | 31 |
+| FM with Unison, before | 24 | 9.72 | 1 | 5 | 12 | 14 |
+| FM with Unison, after | 24 | 1.27 | 11 | 17 | 1 | 22 |
+| WAVE after | 13 | 2.15 | 0 | 12 | 0 | 10 |
+
+- **Silent on both or one side (not compared):** `B3 Praise Split`, `Clav LFO Wah Whl` (native silent), `Felt Upright` (also silent in the LLE, [lle-synth-fm-wavetable-gaps](lle-synth-fm-wavetable-gaps.md) s3.3).
+- **WAVE level** is `-7.99 .. -8.76 dB` on all 13 layers; the right channel shape equals the left within 0.3 dB.
+- **Stereo:** before D1313 every WAVE Unison layer was mono (width 0, LLE 0.6 to 0.9). After it the widths agree within 0.02.
+- **Pitch:** the strongest line agrees wherever the LLE has one above DC.
+
+## 3. Depth `x` of the FM stage (VERIFIED, LLE `pno2:0xC1F91`)
+
+Variants of `Synth Clarinet`, envelope level 1 (decay at the top) or 0 (decayed), read after the run.
+
+| Osc Ctrl | Env amount | Level | Velocity on | x |
+|---:|---:|---:|---|---:|
+| 0 / 2.5 / 5 / 7.5 / 10 (of 10) | 0 | n/a | no | 0.000 / 0.252 / 0.504 / 0.748 / 1.000 |
+| 0 | +0.5 / +1 | 1 | no | 0.500 / 1.000 |
+| 5 | +0.5 | 1 | no | 1.000 |
+| 5 | -0.5 | 1 | no | 0.504 |
+| 0 | -0.5 / -1 | 1 | no | 0.000 |
+| 0 | -0.5 | 0 | no | 0.500 |
+| 2.5 | -0.5 | 0 | no | 0.752 |
+| 2.5 | +0.5 | 0 | no | 0.252 |
+| 0 | +1 | 1 | yes (100) | 0.766 (`98 / 128`) |
+
+Law: `x = clip(knob + lfo + e, 0, 1)`, `e = a L` (`a >= 0`), `|a| (1 - L)` (`a < 0`). The `lfo` term is that of [synth-osc-ctrl-law](synth-osc-ctrl-law.md); it did not move in these runs and was not re-measured here.
+
+**Note for `--synth-fw-osc-ctrl`:** it uses `a L` for both signs; the negative case above says `|a| (1 - L)`. That path was not changed.
+
+## 4. What still differs
+
+| Item | Evidence | Tag |
+|---|---|---|
+| Oscillator envelope time | `Synth Clarinet` 8.97 dB as stored, 0.01 dB with a flat envelope. LLE `x` rises linearly over the stored attack (84 ms) and decays with `tau = 0.217 x` the displayed time (the `--measured-laws` constant is `0.2171`); the engine's attack is exponential and its default decay factor `0.18` | VERIFIED (LLE readings); owned by the envelope work |
+| Envelope levels | `-9.0 .. -11.2 dB` on `FM Harpies` C, `Dyn FM Keys` B, `Digi Keys Pad`, `Aeon Pad Whl` | cause not isolated |
+| Note-on operator phases | Not ported ([fm-banks-1-2](fm-banks-1-2.md) s11) | open |
+| WAVE shape `~2 dB` | Images of the stage above 5 kHz differ (LLE near `F_SY / 4`, native near `F_SY / 2`), 40 dB under the fundamental; harmonics 1 to 8 agree (checked on `90s Organ`, `Gravity Whl`) | not diagnosed |
+| Hardware | No clip of an FM or WAVE program exists | open (D22) |
+
+## Implications
+
+- **FM (`--synth-fw-fm`)**: stage, level, Unison and depth are proven against the LLE where the envelope is steady. As a default it is better than the placeholder; the remaining error on moving programs is the oscillator envelope model.
+- **WAVE**: proven against the LLE in level, Unison stereo and harmonics. Without the OS file the placeholder stays (the tables cannot be committed, D128); D127 is the owner's call.
+- The LLE shares the model "4 stage samples per pass of 2 SY frames" with the port (D440, EMPIRICAL); pitch at MIDI 60 is the independent check.
+
+## Follow-ups
+
+- Oscillator ADR: linear attack and the `0.217` decay factor by default.
+- Negative Osc Env Amount in `fw_osc_ctrl`.
+- Note-on operator phases.
+
+## Reproduce
+
+```bash
+cargo build --release -p nord-core --bin ns4 -p nord-tools --bin lle_engine_run
+uv run --with numpy python tools/synth_voice_compare.py --images target/img \
+    --eeprom target/oled/eeprom.bin --programs target/progs/p --work target/voice \
+    --os-exe "Update Nord Stage 4 OS v1.66.exe" "Synth Clarinet:a" "Pillow Fight:a" "Gravity Whl:a"
+```
+
+A flat envelope is the override `:osc_env_attack_ms=0.5:osc_env_decay_ms=45000.0` on a layer. Image directory and EEPROM: [golden-audio](golden-audio.md) s2 and [lle-synth-fm-wavetable-gaps](lle-synth-fm-wavetable-gaps.md) s6.
