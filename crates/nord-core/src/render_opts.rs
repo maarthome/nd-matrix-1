@@ -612,6 +612,9 @@ pub struct FirmwareOptions {
     pub synth_osc_ctrl_env_velocity: bool,
     /// `--synth-octave-limit`: `SynthLayer::octave_fw_limit` (Octave Shift stops at +/-2).
     pub synth_octave_limit: bool,
+    /// `--organ-octave-limit`: the organ Octave Shift limited by the layer's key zone
+    /// (`Stage4Engine::organ_octave_limit`, VERIFIED `0xC01B0F6C`). Off by default (D22).
+    pub organ_octave_limit: bool,
     /// `--synth-arp-range-law`: `SynthLayer::arp_range_law` (the ARM's arpeggiator RANGE pool).
     pub synth_arp_range_law: bool,
     /// `--synth-arp-step-law`: `SynthLayer::arp_step_law` (the ARM's Arp / Poly step selector).
@@ -832,6 +835,7 @@ impl Default for FirmwareOptions {
             synth_fw_osc_ctrl: false,
             synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
+            organ_octave_limit: false,
             synth_arp_range_law: false,
             synth_arp_step_law: false,
             synth_arp_accent_law: false,
@@ -899,6 +903,7 @@ impl FirmwareOptions {
             synth_fw_osc_ctrl: false,
             synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
+            organ_octave_limit: false,
             synth_arp_range_law: false,
             synth_arp_step_law: false,
             synth_arp_accent_law: false,
@@ -1032,6 +1037,7 @@ impl FirmwareOptions {
             synth_fw_osc_ctrl: false,
             synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
+            organ_octave_limit: false,
             synth_arp_range_law: false,
             synth_arp_step_law: false,
             synth_arp_accent_law: false,
@@ -1365,6 +1371,7 @@ impl FirmwareOptions {
         o.synth_fw_osc_ctrl |= has("--synth-fw-osc-ctrl");
         o.synth_osc_ctrl_env_velocity |= has("--synth-osc-ctrl-env-velocity");
         o.synth_octave_limit |= has("--synth-octave-limit");
+        o.organ_octave_limit |= has("--organ-octave-limit");
         o.synth_arp_range_law |= has("--synth-arp-range-law");
         o.synth_arp_step_law |= has("--synth-arp-step-law");
         o.synth_arp_accent_law |= has("--synth-arp-accent-law");
@@ -2124,6 +2131,7 @@ impl FirmwareOptions {
         engine.synth_a.octave_fw_limit = self.synth_octave_limit;
         engine.synth_b.octave_fw_limit = self.synth_octave_limit;
         engine.synth_c.octave_fw_limit = self.synth_octave_limit;
+        engine.organ_octave_limit = self.organ_octave_limit;
         engine.synth_a.set_arp_range_law(self.synth_arp_range_law);
         engine.synth_b.set_arp_range_law(self.synth_arp_range_law);
         engine.synth_c.set_arp_range_law(self.synth_arp_range_law);
@@ -2478,6 +2486,9 @@ impl FirmwareOptions {
         }
         if self.synth_osc_ctrl_env_velocity {
             parts.push("osc-ctrl-env-velocity".into());
+        }
+        if self.organ_octave_limit {
+            parts.push("organ-octave-limit".into());
         }
         if self.synth_octave_limit {
             parts.push("octave-limit".into());

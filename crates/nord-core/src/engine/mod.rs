@@ -114,6 +114,7 @@ mod undo_ops;
 mod vibrato_ctrl;
 mod vox_vibrato;
 mod zone_assign;
+pub mod zone_octave;
 pub mod zone_table;
 
 pub use clipboard::{Clip, ClipboardError, LayerClip};
@@ -257,6 +258,9 @@ pub struct Stage4Engine {
     /// switching it on in the audio thread allocates nothing (D483). Engine owned, so program
     /// state, clipboards and layer swaps never copy or drop it.
     pub(crate) leslie_parked: [Option<Box<crate::fx::FwLeslie>>; 3],
+    /// Opt-in (`--organ-octave-limit`): the organ Octave Shift is limited by the layer's key zone
+    /// as the firmware does it ([`zone_octave`]). A run option, so Layer Init keeps it.
+    pub organ_octave_limit: bool,
     /// Opt-in (`--synth-sustain-pedal`): the Synth layers follow the SUSTPED bit of the loaded
     /// program (`cbin::synth_sustain`), and the firmware default (on) when no program is loaded.
     pub synth_sustain_program: bool,
@@ -377,6 +381,7 @@ impl Stage4Engine {
             program_gain: 1.0,
             synth_layer_law: true,
             leslie_parked: [None, None, None],
+            organ_octave_limit: false,
             synth_sustain_program: false,
             program_fx_global: false,
             program_performance: false,
@@ -420,6 +425,7 @@ impl Stage4Engine {
         self.extern_sync_volume();
         self.apply_fx_sharing();
         self.apply_organ_sharing();
+        self.apply_organ_octave_limit();
     }
 
     /// Processes an interleaved or dual-channel block in place with zero heap allocations.

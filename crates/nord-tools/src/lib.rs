@@ -17,6 +17,7 @@ pub mod leslie_probe;
 pub mod morph_engine_census;
 pub mod native_events;
 pub mod optin_sweep;
+pub mod organ_octave_census;
 pub mod parity_metrics;
 pub mod parity_variants;
 pub mod piano_pedal_level;
