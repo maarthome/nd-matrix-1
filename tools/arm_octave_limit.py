@@ -26,7 +26,10 @@ import arm_zone_map as zm
 
 # VERIFIED (`0xC01B0F6C`, `--check`): the two offsets of the law, in keys.
 BELOW_KEY, ABOVE_KEY = 9, 120
+# VERIFIED (OS v1.66 `bank0_CODE.bin`): the limit routine; `--check` calls it, 0 mismatches.
 FUNCTION = 0xC01B0F6C
+# VERIFIED (OS v1.66): address of the pointer to the split state object (flags `+0xD0`, point
+# positions `+0xD4`, `docs/research/zone-key-ranges.md`); `--check` writes the split states there.
 SPLIT_STATE = 0xC059B334
 
 
