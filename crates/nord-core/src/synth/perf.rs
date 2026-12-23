@@ -381,6 +381,16 @@ impl SynthLayer {
         self.voices.iter().filter(|v| v.active && v.gate).count()
     }
 
+    /// Seconds since note on of each voice with the gate open. A restarted voice reads 0.
+    #[cfg(test)]
+    pub(crate) fn gated_voice_ages(&self) -> Vec<f32> {
+        self.voices
+            .iter()
+            .filter(|v| v.active && v.gate)
+            .map(|v| v.age_sec)
+            .collect()
+    }
+
     /// Keys the layer counts as held, physically or by KB Hold: the chord the arpeggio plays.
     #[cfg(test)]
     pub(crate) fn held_notes(&self) -> Vec<u8> {

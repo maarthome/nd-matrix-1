@@ -93,10 +93,18 @@ fn gate_mode_keeps_its_one_latched_chord_across_scenes() {
     let mut e = engine(ArpMode::Gate, true);
     CHORD.iter().for_each(|&n| press(&mut e, n));
     CHORD.iter().for_each(|&n| release(&mut e, n));
-    for scene_2 in [false, true, false] {
+    // Each window is 0.5 s, four steps at 480 BPM. A voice that any step or scene switch had
+    // restarted would be younger than the time rendered since the key press.
+    for (window, scene_2) in [false, true, false].into_iter().enumerate() {
         e.scene.scene_2_active = scene_2;
         assert!(a_plays(&mut e));
-        assert_eq!(e.synth_a.gated_voices(), 3, "no retrigger, no extra voice");
+        let ages = e.synth_a.gated_voice_ages();
+        assert_eq!(ages.len(), 3, "no extra voice");
+        let rendered = 0.5 * (window + 1) as f32;
+        assert!(
+            ages.iter().all(|&age| age > rendered - 0.01),
+            "retrigger: ages {ages:?} after {rendered} s"
+        );
     }
 }
 
