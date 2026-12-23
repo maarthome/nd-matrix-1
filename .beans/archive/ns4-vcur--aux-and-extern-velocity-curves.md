@@ -23,4 +23,4 @@ Make the native core match the firmware, with the LLE as oracle (epic `ns4-lle1`
 An internal-velocity input on piano and synth. Plugin parameter. Hardware check.
 
 ## Summary of Changes
-D1300, `engine/fw_velocity_curves.rs`.
+D1307, `engine/fw_velocity_curves.rs`.

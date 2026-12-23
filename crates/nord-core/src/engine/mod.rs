@@ -206,7 +206,7 @@ pub struct Stage4Engine {
     /// Aux KB (auxiliary keyboard) configuration.
     pub aux_kb: AuxKb,
     /// Aux KB and Extern velocity curves as the ARM applies them (`fw_velocity_curves.rs`,
-    /// default `false`, D22, D1300).
+    /// default `false`, D22, D1307).
     pub firmware_velocity_curves: bool,
     /// The curves read from the user's OS update file, once preloaded.
     velocity_curves: Option<std::sync::Arc<fw_velocity_curves::VelocityCurves>>,

@@ -1,4 +1,4 @@
-### D1300. The firmware Aux KB and Extern velocity curves are opt-in
+### D1307. The firmware Aux KB and Extern velocity curves are opt-in
 
 - **Status:** accepted
 - **Decided by:** agent (opt-in only, D22)

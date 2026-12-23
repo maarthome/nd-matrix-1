@@ -1,5 +1,5 @@
 //! Aux KB "Keyboard Curve" and Extern "Keyboard Velocity" as the ARM applies them
-//! (`--firmware-velocity-curves`, opt-in, D1300). Research:
+//! (`--firmware-velocity-curves`, opt-in, D1307). Research:
 //! `docs/research/system-velocity-curves.md`.
 //!
 //! VERIFIED (ARM runs of OS v1.66): a received note's velocity `v` becomes the internal velocity
@@ -268,7 +268,7 @@ mod tests {
         assert!(VelocityCurves::from_code(&[]).is_err());
     }
 
-    /// The anchor values the ARM runs gave (D1300). Runs only with an OS update file
+    /// The anchor values the ARM runs gave (D1307). Runs only with an OS update file
     /// (`NS4_WAVE_TABLES`, local, never committed).
     #[test]
     fn the_os_file_reproduces_the_arm_velocities() {

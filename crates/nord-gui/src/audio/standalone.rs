@@ -20,7 +20,7 @@ pub fn standalone_engine(sample_rate: f32) -> Stage4Engine {
     engine.reserve_audio_stages();
     // and the file backed organ tables are read here, not on the audio thread (D1158)
     engine.preload_default_organ_tables();
-    // read here so that `--firmware-velocity-curves` reads no file on the audio thread (D1300)
+    // read here so that `--firmware-velocity-curves` reads no file on the audio thread (D1307)
     engine.preload_velocity_curves();
     engine
 }

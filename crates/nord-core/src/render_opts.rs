@@ -429,7 +429,7 @@ pub struct FirmwareOptions {
     /// `--firmware-all`, the evidence is the LLE only).
     pub piano_dyn_comp: bool,
     /// `--firmware-velocity-curves`: `Stage4Engine::firmware_velocity_curves`, the Aux KB and
-    /// Extern curves of the OS update file (opt-in, D1300; not part of `--firmware-all`; needs
+    /// Extern curves of the OS update file (opt-in, D1307; not part of `--firmware-all`; needs
     /// `NS4_WAVE_TABLES`).
     pub velocity_curves: bool,
     /// `Stage4Engine::firmware_program_transpose` (default on, owner OK 2026-12-22, OQ64;
