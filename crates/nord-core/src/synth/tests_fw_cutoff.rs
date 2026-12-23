@@ -124,3 +124,26 @@ fn fw_cutoff_key_tracking_includes_the_layer_octave() {
     };
     assert_eq!(play(1, 60), play(0, 72));
 }
+
+/// OCTAVE SHIFT on a held note changes neither its pitch nor its key tracking.
+#[test]
+fn fw_cutoff_key_tracking_of_a_held_note_ignores_later_octave_edits() {
+    let play = |edit: bool| {
+        let mut s = SynthLayer::new(48_000.0);
+        s.chain = SynthChain::FirmwareStrip;
+        s.waveform = VaWaveform::Saw;
+        s.filter_model = FilterModel::Lp24;
+        s.cutoff_hz = 440.0;
+        s.cutoff_knob = Some(60);
+        s.kb_track = 3;
+        s.fw_cutoff = true;
+        s.note_on(60, 100);
+        let mut out: Vec<f32> = (0..500).map(|_| s.render_frame()[0]).collect();
+        if edit {
+            s.octave_offset = 1;
+        }
+        out.extend((0..1_500).map(|_| s.render_frame()[0]));
+        out
+    };
+    assert_eq!(play(true), play(false));
+}
