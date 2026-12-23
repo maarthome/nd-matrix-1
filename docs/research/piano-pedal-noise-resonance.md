@@ -67,6 +67,7 @@ Reading (ASSUMED): the companion is the `.npdl` file and holds the recorded peda
 | Where | Result | Tag |
 |---|---|---|
 | Nord Sound Manager v9.26 (Windows), static strings | Has a `Piano Pedal` partition name, classes `SPartitionPedal` and `CCheckOldPedalSounds`, and `npdl` in its file extension list | VERIFIED (strings of the program) |
+| The same program, PE resources | Icons (3.9 MB), 30 small `RCDATA` entries (48 KB) and a manifest; no room there for a recording, and no `CNSP` file found elsewhere in it | EMPIRICAL (7-Zip listing, byte scan) |
 | Its online catalog `https://nord-sound-manager.s3.eu-west-3.amazonaws.com/nord_content.xml` (dated 2026-12-16) | Neither `npdl` nor `pedal` occurs; the sound links end in `npno`, `nsmp`, `nsmp3`, `nsmp4` | EMPIRICAL (case-insensitive search) |
 | The program run with no instrument and no network (Wine) | Stops at "Connect your Nord instrument" | EMPIRICAL (one run) |
 | v1.66 OS firmware containers | All six segments unpack; no pedal file seen | EMPIRICAL |
