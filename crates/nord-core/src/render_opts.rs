@@ -591,7 +591,8 @@ pub struct FirmwareOptions {
     pub synth_mono_return_law: bool,
     /// `--synth-stage-unison`: `SynthLayer::stage_unison`.
     pub synth_stage_unison: bool,
-    /// `--synth-fw-shape`: `SynthLayer::fw_shape_waves` (Shape saw stage and triangle shape word).
+    /// `--synth-fw-shape`: `SynthLayer::fw_shape_waves` (Shape saw stage; Shape triangle does not
+    /// depend on it).
     pub synth_fw_shape: bool,
     /// `--synth-unison-gain <factor>`: `SynthLayer::unison_gain` (opt-in, default 1.0).
     pub synth_unison_gain_milli: Option<u16>,

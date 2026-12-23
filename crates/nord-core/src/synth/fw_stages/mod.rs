@@ -175,8 +175,9 @@ impl FwStageState {
                 self.noise = noise_step(self.noise);
                 noise_sample(self.noise)
             }
-            // ASSUMED: shape word = Osc Ctrl scaled to the idle 0.5 at 0.5 (the knob scale is open).
+            // VERIFIED: the word is `s5 = knob / 127` (`docs/research/synth-shape-saw.md` s3).
             FwStage::ShapeSaw => shape_saw(t, dt, i_sy, ctrl),
+            // ASSUMED: shape word = Osc Ctrl scaled to the idle 0.5 at 0.5 (the knob scale is open).
             FwStage::ShapeSquare => square_wave(t, dt, i_sy, ctrl),
             FwStage::Super => {
                 let u = spread_u(SUPER_SPREAD_MAX * ctrl);
@@ -300,6 +301,7 @@ mod tests {
     fn stages_are_finite_bounded_and_deterministic() {
         for stage in [
             FwStage::Noise,
+            FwStage::ShapeSaw,
             FwStage::ShapeSquare,
             FwStage::Super,
             FwStage::Super1,
