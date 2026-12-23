@@ -691,12 +691,17 @@ impl SynthLayer {
                     }
                 }
                 SynthOscMode::Sample => {
+                    // Glide, legato and vibrato (`sample_pitch_fw`), before the zone is read:
+                    // a Mono / Legato voice may move to another one.
+                    let follow = sample_sound.map_or(1.0, |sound| {
+                        super::sample_follow::advance(v, sound, vib_pitch, self.sample_rate)
+                    });
                     if let Some((sound, z_idx)) = sample_sound.zip(v.sample_zone_idx) {
                         if let Some(zone) = sound.zones.get(z_idx) {
                             let kernel_key = self
                                 .sample_kernel_by_key
                                 .then(|| crate::sinc::key_rule::kernel_for_key(v.note));
-                            let step = v.sample_step * f64::from(pitch_mod);
+                            let step = v.sample_step * f64::from(pitch_mod) * follow;
                             let (sl, sr) = if uni_count > 0 {
                                 // Unison (manual p.36): detuned, panned copies of the same recording.
                                 let mut acc = (0.0f32, 0.0f32);
@@ -740,6 +745,15 @@ impl SynthLayer {
                                 v.uni_sample_pos = [v.sample_pos; 4];
                                 out
                             };
+                            let (sl, sr) = super::sample_follow::fade_out_old(
+                                v,
+                                sound,
+                                &self.sinc_kernels,
+                                (sl, sr),
+                                f64::from(pitch_mod) * follow,
+                                kernel_key,
+                                self.sample_deemphasis,
+                            );
                             let fl = Self::apply_sample_timbre(
                                 self.sample_timbre,
                                 sl,
@@ -948,7 +962,8 @@ impl SynthLayer {
             // noise peak 0.25 = `P[16]`), and not the filter output. Identical for a linear
             // filter; for the Ladder24 loop the saturated ring (0.12 to 0.2 at the filter output)
             // no longer shrinks by 12 dB. Envelope, velocity and voice gain stay after the filter.
-            // The drive stage takes its input in chip units, so it needs the constant before it.
+            // The drive stage takes its input in chip units, so it needs the constant before it,
+            // and on the chip the envelope and velocity reach it too (`fw_voice_drive.rs`).
             let drive = strip.is_some() && self.fw_filter_drive;
             let pre_osc = drive || (self.fw_osc_pre_filter && self.filter_on);
             let (pre_gain, env_gain) = if pre_osc {
@@ -979,8 +994,12 @@ impl SynthLayer {
                 )
             };
 
+            let (drive_in, env_gain) = match drive {
+                true => (v.amp_env * amp_vel, voice_gain * type_gain),
+                false => (1.0, env_gain),
+            };
             let driven = |x| match drive {
-                true => super::fw_voice_drive::fw_voice_drive(x, self.filter_drive),
+                true => super::fw_voice_drive::fw_voice_drive(x * drive_in, self.filter_drive),
                 false => x,
             };
             let filtered_l = driven(filtered_l);

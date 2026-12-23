@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-23T05:30:00Z
+updated_at: 2026-12-23T16:30:00Z
 parent: ns4-lle1
 ---
 
@@ -24,10 +24,12 @@ Make the fast synth engine sound like the firmware on the factory programs that 
 - [x] LLE trace taken (or recorded as not needed): SY filter stage run with drive 0..3 at fixed input.
 - [ ] Hardware recording compared (or recorded as not available): Saw through a closed LP24 at Drive 0 and 3: level and harmonics.
 - [x] Engine change with a unit test that fails without it and provenance tags (VERIFIED / EMPIRICAL / ASSUMED) on every new constant: Add the drive stage per the trace; test against the recorded words.
-- [ ] `docs/specs/synth-engine.md` and the audit table updated in the same commit; `python tools/check_tests.py` and the checks of `AGENTS.md` pass
+- [x] `docs/specs/synth-engine.md` and the audit table updated in the same commit; `python tools/check_tests.py` and the checks of `AGENTS.md` pass
 
 ## Out of Scope
 Any other gap of the audit; flipping a default without owner approval and a hardware or oracle comparison; committing firmware bytes, bank data or recordings (D20, D128).
 
 ## Summary of Changes
 Opt-in `--synth-filter-drive` ([synth-filter-drive](../docs/research/synth-filter-drive.md)). Open: no audio comparison with the chip or hardware. Related: `ns4-wdo6`.
+
+2026-12-23: audio compared with the LLE on six programs re-saved at Drive 0..3. The stage sits after the amp envelope and velocity, not before (fixed). Two programs match within 0.2 dB; the other four differ through the level reaching the stage (other synth gaps). Factory use: 77 programs, 106 layers. Open: hardware recording, the level reaching the stage on SHAPE and SUPER.

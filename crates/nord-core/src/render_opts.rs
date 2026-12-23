@@ -1566,6 +1566,7 @@ impl FirmwareOptions {
         o.fx.delay_fb_vibe |= has("--fx-delay-fb-vibe");
         o.fx.delay_fb_flam |= has("--fx-delay-fb-flam");
         o.fx.delay_fb_ens |= has("--fx-delay-fb-ens");
+        o.fx.delay_time_fade |= has("--fx-delay-time-fade");
         o.fx.delay_fb_unit_rate |= has("--fx-delay-fb-rate");
         if has(crate::render_opts_synth_cab::FLAG) {
             crate::render_opts_synth_cab::check(wave_tables_env)?;
@@ -2755,6 +2756,7 @@ impl FirmwareOptions {
             (self.fx.delay_fb_vibe, "fx-delay-fb-vibe"),
             (self.fx.delay_fb_flam, "fx-delay-fb-flam"),
             (self.fx.delay_fb_ens, "fx-delay-fb-ens"),
+            (self.fx.delay_time_fade, "fx-delay-time-fade"),
             (self.fx.delay_fb_unit_rate, "fx-delay-fb-rate"),
             (self.fx.synth_cab, "fx-synth-cab"),
             (self.fx.delay_analog_fw, "fx-delay-analog"),
