@@ -1,7 +1,7 @@
 # Chain tap census of the 384 programs, rerun on current main (2026-12-23)
 
 - **Checked:** 2026-12-23
-- **Sources (local, never committed):** `Nord Stage 4 Factory Restore RevK v1.66.ns4b`, OS v1.66 `target/fw_unpacked`, `target/PNO/core{1,2}_sram.bin`, `target/oracle/{sy,smp}.bin`; `tools/program_rank_chain.py` (live ARM + SHARC, key 60 velocity 100, `--smp`, `--expect`, `--audio-for` the SAMPLE programs; the SY chip now runs with the `slots` tap), `tools/program_expect.py`, `ns4 render-patch ENTRY --note 60 --velocity 100 --frames 24000 --hold 12000` (checkout defaults), `tools/census_tap_gap.py`. Data: [chain-tap-census.csv](data/chain-tap-census.csv) (numbers only). Previous run: 2026-12-07.
+- **Sources (local, never committed):** `Nord Stage 4 Factory Restore RevK v1.66.ns4b`, OS v1.66 `target/fw_unpacked`, `target/PNO/core{1,2}_sram.bin`, `target/oracle/{sy,smp}.bin`; `tools/program_rank_chain.py` (live ARM + SHARC, key 60 velocity 100, `--smp`, `--expect`, `--audio-for` the SAMPLE programs; the SY chip now runs with the `slots` tap), `tools/program_expect.py`, `ns4 render-patch ENTRY --note 60 --velocity 100 --frames 24000 --hold 12000` (checkout defaults; native renders from `main` at `501309a8`, with the Ladder24 filter envelope default of D1302), `tools/census_tap_gap.py`. Data: [chain-tap-census.csv](data/chain-tap-census.csv) (numbers only). Previous run: 2026-12-07.
 - **Question:** ([audio-remaining](audio-remaining.md) row 24) which of the 384 programs are silent, clipped or far from the LLE under the `tools/compare_core_lle.py` convention (mono, held window 0.0875 to 0.2375 s, DAC = host x + 6.02 dB), and what are the top causes?
 
 What each program still uses that is assumed or unmodelled is a separate, static count: [feature-gap-census](feature-gap-census.md).
@@ -18,7 +18,7 @@ Tags: **EMPIRICAL** (one run, one note, harness numbers).
 | Chain tap silent although `program_expect.py` marks the engine audible | 1: Unclocked Pad (SY) | 7 |
 | No tap at all for an audible engine | 0 | 0 |
 | Chain clipped (PNO core 1 lane word >= 0.5) | 0 of 25 programs whose selected tap is PNO core 1 | 0 of 26 |
-| "Far" (more than 6 dB from the median offset of its tap kind) | 153 of 384, **mostly the tap's own scale** (s2) | 137 |
+| "Far" (more than 6 dB from the median offset of its tap kind) | 152 of 384, **mostly the tap's own scale** (s2) | 137 |
 
 **The census still cannot give a level verdict for 5 of the 6 tap kinds.** Gap = tap peak (DAC terms) minus the native peak inside the held window.
 
@@ -29,7 +29,7 @@ Tags: **EMPIRICAL** (one run, one note, harness numbers).
 | PNO core 1 lane (organ) | 25 | +3.4 | -4.7 .. +10.1 | 0.76 | host-scale word, the only tap with a usable level |
 | SMP ring (piano layer A) | 97 | -4.5 | -16.3 .. +10.0 | 0.42 | layer A before the chain; no program level |
 | SY ring (SAMPLE, three voice slots) | 102 | +5.9 | -5.7 .. +32.7 | 0.02 | stand-in sample; 67 read exactly 1, 2 or 3 times one value |
-| PNO core 2 voice window (synth) | 160 (159 with a gap) | +16.2 | -6.2 .. +47.2 | 0.17 | voice record before layer gain and FX |
+| PNO core 2 voice window (synth) | 160 (159 with a gap) | +16.2 | -6.2 .. +47.2 | 0.16 | voice record before layer gain and FX |
 
 ## 3. Top 10 causes
 
@@ -56,7 +56,7 @@ Causes 1 to 5 and 9 are about the measuring point, not the engines: no program c
 |---|---|---|
 | **Tool fix:** `program_rank_chain.py` starts the SY chip with `=slots`, so the tap sums all three voice slot pairs of the SY frame (before: words 0 and 1 only; [sample-sy-slots](sample-sy-slots.md), D1106) | silent SY ring 7 to 1: Oo Pad Whl, Hangar Choir, Pillow Fight, Helium Whl, Bell Strings, Glass Pad now read. 12 programs now select the SY tap (11 from SMP, 1 from PNO 1); SY taps 90 to 102. It is a presence tap, not a level | EMPIRICAL |
 | Tap levels for programs whose selected tap is PNO 1, PNO 2 or SMP in both runs | unchanged within 0.1 dB | EMPIRICAL |
-| Native defaults (level and default changes on `main` between the runs, not attributed one by one) | held-window peak differs by more than 0.5 dB in 235 programs; median whole-render peak -16.5 to -18.4 dBFS; "far" 137 to 153 | EMPIRICAL |
+| Native defaults (level and default changes on `main` between the runs, not attributed one by one) | held-window peak differs by more than 0.5 dB in 238 programs; median whole-render peak -16.5 to -18.4 dBFS; "far" 137 to 152 | EMPIRICAL |
 | `sharc-live` rebuilt on current `main` after the run (the full run used the build of the session's start) | 34 programs rerun, tap levels identical (largest difference 0.0 dB) | EMPIRICAL |
 
 ## 5. What this does not claim
