@@ -185,10 +185,11 @@ mod lv2ui {
         let gl = crate::glprobe::can_open_gl_window(crate::panel::wants_srgb());
         match (parent, &bridged, &gl) {
             (Some(_), Ok(_), Ok(gl)) => eprintln!(
-                "nd-matrix-1 LV2 UI: full panel (OpenGL {}.{} {})",
+                "nd-matrix-1 LV2 UI: full panel (OpenGL {}.{} {}, sRGB {})",
                 gl.major,
                 gl.minor,
-                if gl.core { "core" } else { "compatibility" }
+                if gl.core { "core" } else { "compatibility" },
+                if gl.srgb { "on" } else { "off" }
             ),
             (None, _, _) => eprintln!(
                 "nd-matrix-1 LV2 UI: small panel, because the host passed no ui:parent window"

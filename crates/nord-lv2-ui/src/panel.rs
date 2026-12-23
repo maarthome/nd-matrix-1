@@ -47,7 +47,8 @@ fn gl_config(choice: crate::glprobe::GlChoice) -> baseview::gl::GlConfig {
         } else {
             baseview::gl::Profile::Compatibility
         },
-        srgb: wants_srgb(),
+        // Whatever the probe found a framebuffer for on this display, not a fixed value.
+        srgb: choice.srgb,
         ..Default::default()
     }
 }
@@ -239,9 +240,25 @@ mod tests {
     #[test]
     fn the_framebuffer_asks_for_no_srgb_by_default() {
         // The software GL stack the Zynthian renders with offers no sRGB-capable config.
-        let c = gl_config(crate::glprobe::CANDIDATES[0]);
-        assert_eq!(c.srgb, wants_srgb());
+        let probed = crate::glprobe::GlChoice {
+            major: 3,
+            minor: 2,
+            core: true,
+            srgb: true,
+        };
+        let c = gl_config(probed);
+        assert!(
+            c.srgb,
+            "the window must use the framebuffer the probe found"
+        );
         assert_eq!(c.version, (3, 2));
+        assert!(
+            !gl_config(crate::glprobe::GlChoice {
+                srgb: false,
+                ..probed
+            })
+            .srgb
+        );
     }
 
     #[test]

@@ -23,6 +23,10 @@ type GLXContext = *mut c_void;
 
 // GLX attribute ids (GL/glx.h, GL/glxext.h).
 const GLX_X_RENDERABLE: c_int = 0x8012;
+const GLX_X_VISUAL_TYPE: c_int = 0x22;
+const GLX_TRUE_COLOR: c_int = 0x8002;
+const GLX_SAMPLE_BUFFERS: c_int = 100_000;
+const GLX_SAMPLES: c_int = 100_001;
 const GLX_DRAWABLE_TYPE: c_int = 0x8010;
 const GLX_WINDOW_BIT: c_int = 0x0001;
 const GLX_RENDER_TYPE: c_int = 0x8011;
@@ -53,6 +57,7 @@ extern "C" {
 #[link(name = "GL")]
 extern "C" {
     fn glXQueryVersion(dpy: *mut Display, major: *mut c_int, minor: *mut c_int) -> c_int;
+    fn glXGetVisualFromFBConfig(dpy: *mut Display, config: GLXFBConfig) -> *mut c_void;
     fn glXChooseFBConfig(
         dpy: *mut Display,
         screen: c_int,
@@ -71,11 +76,17 @@ unsafe extern "C" fn ignore_x_error(_dpy: *mut Display, _event: *mut c_void) -> 
     0
 }
 
-/// The framebuffer attributes baseview will ask for, as a NULL-terminated GLX attribute list.
+/// The framebuffer attributes baseview asks for, copied from its X11 backend
+/// (`gl/x11.rs::get_fb_config_and_visual`) attribute for attribute — including the ones that are
+/// easy to miss: a TRUE_COLOR visual, multisampling pinned off, and the sRGB attribute always
+/// present with its value, never left out. Asking for `sRGB = 0` is a real filter: a driver
+/// whose configs are all sRGB-capable then matches none, which is why both values are probed.
 pub fn fb_attributes(srgb: bool) -> Vec<c_int> {
-    let mut a = vec![
+    vec![
         GLX_X_RENDERABLE,
         1,
+        GLX_X_VISUAL_TYPE,
+        GLX_TRUE_COLOR,
         GLX_DRAWABLE_TYPE,
         GLX_WINDOW_BIT,
         GLX_RENDER_TYPE,
@@ -94,12 +105,14 @@ pub fn fb_attributes(srgb: bool) -> Vec<c_int> {
         8,
         GLX_DOUBLEBUFFER,
         1,
-    ];
-    if srgb {
-        a.extend_from_slice(&[GLX_FRAMEBUFFER_SRGB_CAPABLE_ARB, 1]);
-    }
-    a.push(0);
-    a
+        GLX_SAMPLE_BUFFERS,
+        0,
+        GLX_SAMPLES,
+        0,
+        GLX_FRAMEBUFFER_SRGB_CAPABLE_ARB,
+        srgb as c_int,
+        0,
+    ]
 }
 
 /// Context attributes for one candidate context.
@@ -119,35 +132,20 @@ pub fn context_attributes(major: c_int, minor: c_int, core: bool) -> Vec<c_int> 
     ]
 }
 
-/// A GL context this display actually gives out.
+/// A framebuffer and context this display actually gives out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GlChoice {
     pub major: c_int,
     pub minor: c_int,
     /// `false` = compatibility profile.
     pub core: bool,
+    /// What to pass as `GlConfig::srgb`; whichever value the driver has configs for.
+    pub srgb: bool,
 }
 
 /// What the UI asks for, best first. egui_glow needs GL 3.0 or newer; Mesa's V3D driver on a
 /// Raspberry Pi tops out below 3.2 core, so a compatibility context is tried after it.
-pub const CANDIDATES: [GlChoice; 3] = [
-    GlChoice {
-        major: 3,
-        minor: 2,
-        core: true,
-    },
-    GlChoice {
-        major: 3,
-        minor: 1,
-        core: false,
-    },
-    GlChoice {
-        major: 3,
-        minor: 0,
-        core: false,
-    },
-];
-
+pub const CANDIDATES: [(c_int, c_int, bool); 3] = [(3, 2, true), (3, 1, false), (3, 0, false)];
 /// The first context in [`CANDIDATES`] this display gives out, or why none of them work.
 ///
 /// `Err` means baseview would panic and abort the host, so the caller keeps the small panel.
@@ -165,7 +163,7 @@ pub fn can_open_gl_window(srgb: bool) -> Result<GlChoice, String> {
 
 /// # Safety
 /// `dpy` must be an open X display; it stays open.
-unsafe fn probe(dpy: *mut Display, srgb: bool) -> Result<GlChoice, String> {
+unsafe fn probe(dpy: *mut Display, prefer_srgb: bool) -> Result<GlChoice, String> {
     let (mut major, mut minor) = (0, 0);
     if glXQueryVersion(dpy, &mut major, &mut minor) == 0 {
         return Err("the X server has no GLX extension".into());
@@ -176,51 +174,77 @@ unsafe fn probe(dpy: *mut Display, srgb: bool) -> Result<GlChoice, String> {
         ));
     }
 
-    let attribs = fb_attributes(srgb);
-    let mut count: c_int = 0;
-    // Screen 0: the same screen baseview opens its window on.
-    let configs = glXChooseFBConfig(dpy, 0, attribs.as_ptr(), &mut count);
-    if configs.is_null() || count == 0 {
-        if !configs.is_null() {
-            XFree(configs.cast());
-        }
-        return Err(format!(
-            "no RGBA8 depth-24 stencil-8 double-buffered framebuffer config{}",
-            if srgb {
-                " with sRGB (try without NS4_LV2_SRGB)"
-            } else {
-                ""
-            }
-        ));
-    }
-
     let create = glXGetProcAddressARB(c"glXCreateContextAttribsARB".as_ptr().cast());
     if create.is_null() {
-        XFree(configs.cast());
         return Err("the driver has no glXCreateContextAttribsARB (GLX_ARB_create_context)".into());
     }
     let create: CreateContextAttribs = std::mem::transmute(create);
 
-    let old = XSetErrorHandler(Some(ignore_x_error));
-    let mut got = None;
-    for want in CANDIDATES {
-        let attribs = context_attributes(want.major, want.minor, want.core);
-        let ctx = create(dpy, *configs, ptr::null_mut(), 1, attribs.as_ptr());
-        XSync(dpy, 0);
-        if !ctx.is_null() {
-            glXDestroyContext(dpy, ctx);
-            got = Some(want);
-            break;
-        }
-    }
-    XSetErrorHandler(old);
-    XFree(configs.cast());
+    // sRGB first or last, depending on what the caller would rather have; both are tried,
+    // because each is the only one that works on some driver.
+    let srgb_order = if prefer_srgb {
+        [true, false]
+    } else {
+        [false, true]
+    };
+    let mut tried = Vec::new();
 
-    got.ok_or_else(|| {
-        "the driver gives out no OpenGL 3.0 or newer context (Mesa's V3D driver on a Pi screen \
-         can be below that; the panel does work over a VNC server, which renders with llvmpipe)"
-            .into()
-    })
+    for srgb in srgb_order {
+        let attribs = fb_attributes(srgb);
+        let mut count: c_int = 0;
+        let configs = glXChooseFBConfig(dpy, 0, attribs.as_ptr(), &mut count);
+        if configs.is_null() || count == 0 {
+            if !configs.is_null() {
+                XFree(configs.cast());
+            }
+            tried.push(format!("sRGB={}: no framebuffer config", srgb as u8));
+            continue;
+        }
+
+        // baseview needs an X visual for that config, and panics without one.
+        let visual = glXGetVisualFromFBConfig(dpy, *configs);
+        if visual.is_null() {
+            XFree(configs.cast());
+            tried.push(format!("sRGB={}: config has no X visual", srgb as u8));
+            continue;
+        }
+        XFree(visual.cast());
+
+        let old = XSetErrorHandler(Some(ignore_x_error));
+        let mut got = None;
+        for (major, minor, core) in CANDIDATES {
+            let ctx_attribs = context_attributes(major, minor, core);
+            let ctx = create(dpy, *configs, ptr::null_mut(), 1, ctx_attribs.as_ptr());
+            XSync(dpy, 0);
+            if !ctx.is_null() {
+                glXDestroyContext(dpy, ctx);
+                got = Some(GlChoice {
+                    major,
+                    minor,
+                    core,
+                    srgb,
+                });
+                break;
+            }
+        }
+        XSetErrorHandler(old);
+        XFree(configs.cast());
+
+        if let Some(choice) = got {
+            return Ok(choice);
+        }
+        tried.push(format!(
+            "sRGB={}: no OpenGL 3.0 or newer context",
+            srgb as u8
+        ));
+    }
+
+    Err(format!(
+        "this display gives the panel no usable OpenGL ({}). Over an SSH-forwarded X \
+         connection that is expected: GLX is indirect there and stops below OpenGL 3; run the \
+         plugin on a display that renders on this machine (its own screen or a VNC session).",
+        tried.join("; ")
+    ))
 }
 
 /// Name of the GL renderer, when one can be had; only for the diagnostic line.
@@ -243,17 +267,31 @@ mod tests {
         assert_eq!(*a.last().unwrap(), 0);
         assert_eq!((a.len() - 1) % 2, 0);
         assert!(a.windows(2).any(|w| w == [GLX_DEPTH_SIZE, 24]));
-        assert!(!a.contains(&GLX_FRAMEBUFFER_SRGB_CAPABLE_ARB));
     }
 
     #[test]
-    fn srgb_adds_exactly_one_pair() {
+    fn the_srgb_attribute_is_always_sent_with_its_value() {
+        // baseview sends it either way, so leaving it out would probe a different framebuffer
+        // than the one the window is then opened with.
         let plain = fb_attributes(false);
         let srgb = fb_attributes(true);
-        assert_eq!(srgb.len(), plain.len() + 2);
+        assert_eq!(plain.len(), srgb.len());
+        assert!(plain
+            .windows(2)
+            .any(|w| w == [GLX_FRAMEBUFFER_SRGB_CAPABLE_ARB, 0]));
         assert!(srgb
             .windows(2)
             .any(|w| w == [GLX_FRAMEBUFFER_SRGB_CAPABLE_ARB, 1]));
+    }
+
+    #[test]
+    fn the_visual_type_and_multisampling_match_baseview() {
+        let a = fb_attributes(false);
+        assert!(a
+            .windows(2)
+            .any(|w| w == [GLX_X_VISUAL_TYPE, GLX_TRUE_COLOR]));
+        assert!(a.windows(2).any(|w| w == [GLX_SAMPLE_BUFFERS, 0]));
+        assert!(a.windows(2).any(|w| w == [GLX_SAMPLES, 0]));
     }
 
     #[test]
@@ -268,21 +306,25 @@ mod tests {
 
     #[test]
     fn candidates_run_from_best_to_oldest_and_never_below_gl_3() {
-        assert_eq!(
-            CANDIDATES[0],
-            GlChoice {
-                major: 3,
-                minor: 2,
-                core: true
-            }
-        );
-        for c in CANDIDATES {
-            assert!(c.major >= 3, "egui_glow needs OpenGL 3.0 or newer");
+        assert_eq!(CANDIDATES[0], (3, 2, true));
+        for (major, _, _) in CANDIDATES {
+            assert!(major >= 3, "egui_glow needs OpenGL 3.0 or newer");
         }
-        let versions: Vec<_> = CANDIDATES.iter().map(|c| (c.major, c.minor)).collect();
+        let versions: Vec<_> = CANDIDATES.iter().map(|c| (c.0, c.1)).collect();
         let mut sorted = versions.clone();
         sorted.sort_unstable_by(|a, b| b.cmp(a));
         assert_eq!(versions, sorted);
+    }
+
+    #[test]
+    fn a_probe_result_carries_the_framebuffer_it_found() {
+        let c = GlChoice {
+            major: 3,
+            minor: 1,
+            core: false,
+            srgb: true,
+        };
+        assert!(c.srgb && !c.core && (c.major, c.minor) == (3, 1));
     }
 
     #[test]
