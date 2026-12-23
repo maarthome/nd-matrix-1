@@ -57,6 +57,10 @@ SWITCHES |= {
     ],
     "b3-processor": ["--b3-processor", "on"],
     "b3-scanner": ["--b3-scanner", "on"],
+    "pipe2-wave": ["--pipe2-wave", "on"],
+    # the organ options of `organ-dry-gap-by-model.md`, together
+    "organ-b3-combo": ["--b3-processor", "on", "--b3-scanner", "on"],
+    "organ-farfisa": ["--tone-source", "farfisa", "--farfisa-processor", "on"],
     "b3-percussion-gain": ["--b3-percussion-gain", "on"],
     "b3-percussion-envelope": ["--b3-percussion-envelope", "on"],
     "b3-tail": ["--b3-tail", "on"],
@@ -118,7 +122,7 @@ def engines_of(name: str) -> set[str]:
         return {"sample"}
     if name.startswith(("piano-", "firmware-piano-")):
         return {"piano"}
-    if name.startswith(("b3-", "vox-", "organ-", "farfisa-", "leslie-")):
+    if name.startswith(("b3-", "vox-", "organ-", "farfisa-", "leslie-", "pipe2-")):
         return {"organ"}
     return set()
 

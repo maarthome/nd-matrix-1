@@ -64,7 +64,7 @@ The sample gap is concentrated in the 37 programs with a flag (layer octave or s
 | unison | 71 | 11.1 to 10.8 | 14.2 to 0.0 | 6.1 to 3.5 | 19% |
 | LFO, vibrato, env amounts | 113 | 10.8 to 10.3 | 8.0 to 7.8 | 5.0 to 5.1 | 0% |
 
-Medians of the absolute gaps. Unison: turning it off moves the native spectrum by under 0.3 dB in 48 of 71 programs.
+Medians of the absolute gaps.
 
 ## 5. Opt-in switches, scored against the same oracle renders
 
@@ -72,7 +72,7 @@ Each switch alone, on the programs of its engine, effects on. Better or worse: t
 
 | Switch | Moved | Better | Worse | Removed | Gain is in | Note |
 |---|---:|---:|---:|---:|---|---|
-| **combo** of the six below marked + | 269 | 151 | 69 | 149 | level 85, colour 63 | 21% of the synth plus sample excess |
+| **combo** of the six below marked + | 269 | 151 | 69 | 149 | level 85, colour 63 | 17% of the excess of the programs with a synth or sample layer (892) |
 | + `synth-filter-gain` | 207 | 111 | 60 | 52 | level | gains fitted from the oracle (D195), so partly circular |
 | + `synth-stage3` | 32 | 27 | 5 | 51 | colour, level | only filter type 3; best ratio |
 | + `synth-filter-drive` | 268 | 113 | 66 | 31 | level, colour | |

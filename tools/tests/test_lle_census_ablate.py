@@ -25,3 +25,11 @@ def test_the_summary_reports_how_much_excess_an_ablation_removes():
     line = ab.summarise([row])[-1]
     assert line.startswith("| filter | 1 | 12.0 | 8.0 |")
     assert line.endswith("| 1.0 (50%) |")
+
+
+def test_a_render_compared_with_itself_has_not_moved(monkeypatch):
+    bands = ab.au.np.zeros(len(ab.au.CENTRES))
+    sound = {"level": -20.0, "tail": -30.0, "width": -10.0, "bands": bands}
+    monkeypatch.setattr(ab.au, "read_wav", lambda path: path)
+    monkeypatch.setattr(ab.au, "measure", lambda x: sound)
+    assert ab.moved(Path("a"), Path("b")) == 0.0

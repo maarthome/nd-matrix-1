@@ -25,7 +25,9 @@ import lle_full_census as fc
 
 KINDS = ("filter", "unison", "mod")
 METRICS = ("level", "colour", "tail", "width")
-FIELDS = ["ablation", "slug"] + [f"{s}_{m}" for s in ("base", "abl") for m in METRICS]
+FIELDS = ["ablation", "slug", "oracle_moved", "native_moved"] + [
+    f"{s}_{m}" for s in ("base", "abl") for m in METRICS
+]
 
 
 def synth_programs(rows: list[dict], engines: tuple[tuple[str, ...], ...]) -> list[dict]:
@@ -55,6 +57,24 @@ def dry_gaps(work: Path, row: dict, median: float) -> dict | None:
     g = au.compare(native, oracle)
     g["level"] -= median
     return {k: g[k] for k in METRICS}
+
+
+def moved(before: Path, after: Path) -> float:
+    """How far the ablation moves one side: the colour gap between its two renders (dB)."""
+    return au.compare(au.measure(au.read_wav(after)), au.measure(au.read_wav(before)))["colour"]
+
+
+def sides_moved(work: Path, out: Path, whole: dict, row: dict) -> dict[str, str]:
+    """`oracle_moved` and `native_moved` of one program, effects off."""
+    oracle = [
+        fc.paths(d, r["slug"], "wet" if fc.has_no_effects(r) else "dry")[0]
+        for d, r in ((work, whole), (out, row))
+    ]
+    native = [
+        d / "native" / f"{r['slug']}.{fc.native_variant(r, 'dry')}.wav"
+        for d, r in ((work, whole), (out, row))
+    ]
+    return {"oracle_moved": f"{moved(*oracle):.1f}", "native_moved": f"{moved(*native):.1f}"}
 
 
 def excess(gap: dict) -> float:
@@ -90,6 +110,7 @@ def run_kind(ns: argparse.Namespace, kind: str, base: list[dict], median: float)
         if before is None or after is None:
             continue
         r = {"ablation": kind, "slug": row["slug"]}
+        r |= sides_moved(ns.work, out, whole[row["slug"]], row)
         r |= {f"base_{m}": f"{before[m]:.1f}" for m in METRICS}
         r |= {f"abl_{m}": f"{after[m]:.1f}" for m in METRICS}
         result.append(r)
