@@ -16,6 +16,7 @@ pub use crate::synth_types::{
 };
 pub use crate::synth_wavetable::NUM_WAVETABLES;
 use crate::synth_wavetable::{sample_wavetable, wavetable_bank};
+pub use fw_lfo::{clock_bin, clock_hz, SH_SEEDS};
 pub use sample_dyn::SampleDynamics;
 
 mod arp;
@@ -43,6 +44,7 @@ mod fw_knob_words;
 mod fw_ladder;
 pub mod fw_ladder_law;
 mod fw_ladder_tables;
+mod fw_lfo;
 mod fw_lfo_output;
 mod fw_misc;
 pub mod fw_res_smoother;
@@ -405,6 +407,12 @@ pub struct SynthLayer {
     /// Opt-in `--synth-lfo-unipolar`: under the firmware LFO law the cutoff LFO only opens the
     /// filter, as the DSP's LFO word does (`fw_lfo_output.rs`).
     pub fw_lfo_unipolar: bool,
+    /// Opt-in `--synth-fw-lfo-gen`: the firmware's LFO wave phases, S&H generator, one-pole
+    /// smoother and the program's Master Clock sync (`fw_lfo.rs`, spec s5.1).
+    pub fw_lfo_gen: bool,
+    /// Master Clock division `0..=16` of the loaded program's LFO, `None` when it runs free. Read
+    /// only with `fw_lfo_gen`.
+    pub lfo_clock_bin: Option<u8>,
     /// Default on since D276 (`--no-synth-ladder-law` turns it off): Ladder24 layers run the modelled stage `0x12549D`
     /// at the firmware cutoff position (the linear ramp of the panel knob, [`fw_ladder_law`]) with
     /// the type factor 1.0 instead of the pole matching `from_r` and the fitted 0.8. Strip chain only.
@@ -586,6 +594,7 @@ pub struct SynthLayer {
     pub lfo_amount: f32,
     lfo_phase: f32,
     lfo_sh_val: f32,
+    fw_lfo_state: fw_lfo::FwLfoState,
 
     // Arpeggiator & Gate
     pub arp_mode: ArpMode,
@@ -656,6 +665,8 @@ impl SynthLayer {
             fw_env_law: false,
             fw_lfo_law: false,
             fw_lfo_unipolar: false,
+            fw_lfo_gen: false,
+            lfo_clock_bin: None,
             fw_ladder_law: false,
             fw_ladder_rate: false,
             fw_ladder_host_rate: true,
@@ -708,6 +719,8 @@ impl SynthLayer {
             fw_env_law: false,
             fw_lfo_law: true,
             fw_lfo_unipolar: false,
+            fw_lfo_gen: false,
+            lfo_clock_bin: None,
             fw_ladder_law: true,
             fw_ladder_rate: false,
             fw_ladder_host_rate: true,
@@ -794,6 +807,7 @@ impl SynthLayer {
             lfo_amount: 0.0,
             lfo_phase: 0.0,
             lfo_sh_val: 0.0,
+            fw_lfo_state: fw_lfo::FwLfoState::default(),
 
             arp_mode: ArpMode::Off,
             arp_octave_range: 1,

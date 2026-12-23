@@ -91,6 +91,7 @@ impl Stage4Engine {
             s.measured_tick = old.measured_tick;
             s.arp_firmware_walk = old.arp_firmware_walk;
             s.arp_firmware_gate = old.arp_firmware_gate;
+            s.keep_fw_lfo_state(old);
             s
         };
         match layer {

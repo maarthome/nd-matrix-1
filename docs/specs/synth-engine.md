@@ -316,6 +316,28 @@ D237 ([synth-env-pass-period](../research/synth-env-pass-period.md)) closes the 
   - Master Clock sync: `Stage4Engine::render_frame` copies `master_clock.bpm` to `perf.master_bpm`. With `arp_clock_sync` the step is `beats(division) * 60 / bpm`; with `lfo_clock_sync` the LFO rate is `bpm / (60 * beats(division))`. Divisions 1/2, 1/4, 1/8, 1/16, 1/32 and their triplets (`ASSUMED` list). Tests in `synth/tests_perf.rs`.
 - **Arpeggiator:** `Up`, `Down`, `UpDown`, `Random`, `Poly` modes. `Poly` triggers the held chord together; the other modes allocate each step through the regular polyphonic voice allocator. `Random` uses a seeded pseudo-random sequence so rendering is deterministic. **Step length and rate (`synth/arp_rate.rs`, `VERIFIED`, D66):** a step lasts `30 / D` s, an 1/8 note at the displayed quarter-note tempo `D` (`SynthLayer::step_seconds`, `arp_rate_bpm` = `D`, clamped to 16..1200). The firmware clock runs `R[v] / 60 * 2**19` phase units per second (`R[v] = 2 D`, table `0xC02BBF98 + 0x458`, `tools/ns4_arp_gate.py clock`) and the record player `0xC023B3EC` plays one pattern record per grid point of `2**18` units (`15 / D` s); a step is two records (`tools/ns4_arp_player.py`; booted firmware: 25 ms at dial 127, 66.7 ms at dial 105). Master Clock sync already used step = division length. The stored Rate of a program is `arp_bpm_from_raw(raw)` (`SynthLayerDecoded::arp_rate_raw` keeps the raw); the GUI / host knob spans 20..300 BPM (`SynthParam::ArpRate` accepts 16..1200). Programs load their arp mode: `synth_params_arp::apply_arp_modes` maps the stored mode (Arp / Poly / Gate), direction, zig zag, KB sync, Master Clock sync (subdivision `floor(9 * raw / 128)`, `EMPIRICAL`) and range (octaves in thirds, Gate envelope; scale `ASSUMED`) when the RUN bit is on. The GUI GATE dial of the ARP pattern page has a tie detent after 8 eighths (`PatternParam::Tie`, `set_step_tie`); no host parameter carries the ties.
 
+### 5.1 Firmware LFO generator (`synth/fw_lfo.rs`, `SynthLayer::fw_lfo_gen`, opt-in `--synth-fw-lfo-gen`, default off)
+
+VERIFIED against the SHARC oracles and the ARM harness ([synth-lfo-law](../research/synth-lfo-law.md), `tools/synth_lfo_law.py`).
+
+```text
+phase t in cycles 0..1, one per layer
+triangle  2 |2 frac(t + 0.75) - 1| - 1        starts at 0 and rises
+saw down  1 - 2t          saw up  2t - 1      square  +1 while t < 0.5, then -1
+S&H       state = state * 0x0BB38435 + 0x3619636B when t wraps; output int32(state) / 2^31
+smoother  y = x + c (y - x), c = 0x3F7DA3C2 (0.9908) once per 21,701 Hz pass, about 5 ms
+```
+
+| Item | With the switch on |
+|---|---|
+| S&H seed | layer A `0x1267`, B `0xA2065728`, C `0xB96D5F92` |
+| Synced program (`lfo_mst_clk`) | division `n = floor(17 raw / 128)`: `4/1, 4/1T, 2/1, ... 1/32T, 1/64`; one cycle is `32 / M` beats, `M = 2 3 4 6 8 12 16 24 32 48 64 96 128 192 256 384 512` |
+| LFO rate morph on a synced program | picks the division from the morphed knob |
+| Host `lfo_clock_sync` | still wins, with its own ten divisions |
+| Host LFO rate on a synced program | no effect on the division |
+
+The free-running rate is unchanged: the ARM's increment words give the displayed Hz table. Open: the second lane of each layer's generator, and whether a key or a program load resets the phase.
+
 ## 6. Voice Modes, Modulation and Decoded-Parameter Wiring
 
 `crates/nord-core/src/synth_params.rs` (`apply_decoded_layer`) maps the decoded `0x32`/`0x2F` fields (see `docs/specs/cbin-and-presets.md`) onto `SynthLayer`. Status tags follow `.agents/rules/provenance-in-code.md`.
