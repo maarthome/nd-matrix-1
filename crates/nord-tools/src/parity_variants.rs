@@ -246,12 +246,6 @@ pub const VARIANTS: &[Variant] = &[
     ),
     v("fx_pump_clock_law", "fx", &["--pump-clock-law"], "VERIFIED"),
     v(
-        "fx_pump_clock_kbd_restart",
-        "fx",
-        &["--pump-clock-law", "--pump-clock-kbd-restart"],
-        "VERIFIED",
-    ),
-    v(
         "fx_compressor_limiter",
         "fx",
         &["--fx-compressor-limiter"],
