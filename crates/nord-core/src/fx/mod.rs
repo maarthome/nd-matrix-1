@@ -110,6 +110,7 @@ mod fw_rvbm;
 mod fw_rvbm_colors;
 mod fw_rvbm_flat;
 mod fw_rvbm_ops;
+mod fw_rvbm_ring;
 mod fw_rvbm_steps_core;
 #[cfg(test)]
 mod fw_rvbm_steps_wrap;
@@ -240,6 +241,8 @@ mod tests_fw_rvbm_levels;
 mod tests_fw_rvbm_long;
 #[cfg(test)]
 mod tests_fw_rvbm_long_data;
+#[cfg(test)]
+mod tests_fw_rvbm_ring;
 #[cfg(test)]
 mod tests_fw_rvbm_signed;
 #[cfg(test)]
