@@ -1861,10 +1861,11 @@ impl PianoLayer {
             self.pedal_brush_env *= (-inv_fs / 0.030).exp();
         }
 
+        // Switched off (either switch): drop what is sounding, so it cannot resume later.
+        if !(self.modeled_pedal_noise && self.pedal_noise_enabled) {
+            self.pedal_model.silence();
+        }
         if self.modeled_pedal_noise {
-            if !self.pedal_noise_enabled {
-                self.pedal_model.silence();
-            }
             let [l, r, send] = self.pedal_model.next_frame();
             sum_l += l * self.pedal_noise_gain;
             sum_r += r * self.pedal_noise_gain;

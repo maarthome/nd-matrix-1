@@ -197,3 +197,17 @@ fn a_pedal_the_layer_does_not_use_leaves_its_speed_alone() {
     cc64(&mut e, 127);
     assert!(e.piano_a.pedal_model.rumble < 0.7 * RUMBLE_LEVEL);
 }
+
+#[test]
+fn switching_the_model_off_and_on_does_not_resume_old_sound() {
+    let mut p = PianoLayer::new(FS);
+    p.modeled_pedal_noise = true;
+    p.string_resonance_enabled = false;
+    p.set_damper_pedal(true, 127);
+    let run = |p: &mut PianoLayer| (0..4800).map(|_| p.render_frame()).collect::<Vec<_>>();
+    run(&mut p);
+    p.modeled_pedal_noise = false;
+    run(&mut p);
+    p.modeled_pedal_noise = true;
+    assert!(run(&mut p).iter().all(|f| *f == [0.0, 0.0]));
+}
