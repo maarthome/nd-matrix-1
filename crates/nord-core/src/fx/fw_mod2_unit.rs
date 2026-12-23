@@ -132,7 +132,13 @@ pub(super) fn through(
         .process_frame(frame, stage)
 }
 
-/// The converter between the chain rate `fs` and the synth unit's rate.
+/// Whether a chain at `fs` can run a synth stage. A chain at a host rate outside the D329
+/// converter's range can be too far from [`UNIT_RATE_HZ`] for the ring; it keeps the piano words.
+pub(super) fn supports(fs: f32) -> bool {
+    fs == UNIT_RATE_HZ || CanonRate::fits(fs, UNIT_RATE_HZ)
+}
+
+/// The converter between the chain rate `fs` and the synth unit's rate, if [`supports`].
 pub(super) fn converter(fs: f32) -> CanonRate {
     CanonRate::between(fs, UNIT_RATE_HZ)
 }
@@ -360,5 +366,30 @@ mod tests {
             (y2, y1) = (y1, y);
         }
         assert!((peak - 1.0).abs() < 0.01, "{peak}");
+    }
+
+    #[test]
+    fn a_chain_too_far_from_the_unit_rate_keeps_the_piano_words() {
+        for fs in [44_100.0, 48_000.0, 96_000.0, 192_000.0, UNIT_RATE_HZ] {
+            assert!(supports(fs), "{fs}");
+        }
+        assert!(!supports(8_000.0) && !supports(768_000.0));
+        let out = |on: bool| -> Vec<[f32; 2]> {
+            let mut c = LayerFxChain::new(768_000.0);
+            c.mod1_unit_frames = 4;
+            c.firmware_fx.mod2_unit_words = on;
+            c.mod2_type = Mod2Type::Chorus;
+            c.mod2_type_raw = Some(4);
+            c.mod2_rate_raw = Some(80);
+            c.mod2_amount = 0.8;
+            c.reserve_firmware_stages();
+            (0..4_000)
+                .map(|i| {
+                    let x = (i as f32 * 0.01).sin();
+                    c.process_mod2(x, x, 1.0 / 768_000.0)
+                })
+                .collect()
+        };
+        assert_eq!(out(true), out(false));
     }
 }

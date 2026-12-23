@@ -142,10 +142,14 @@ pub struct CanonRate {
 impl CanonRate {
     /// Whether host rate `fs` can be converted (both kernels fit the ring: about 8 kHz to 384 kHz).
     pub fn supports(fs: f32) -> bool {
-        let fits =
-            |i: f64, o: f64| 2 * ((ZC as f64 / (o / i).min(1.0)).ceil() as usize + 1) <= RING;
-        let (h, c) = (f64::from(fs), f64::from(CANON_RATE_HZ));
-        (8_000.0..=384_000.0).contains(&fs) && fits(h, c) && fits(c, h)
+        (8_000.0..=384_000.0).contains(&fs) && Self::fits(fs, CANON_RATE_HZ)
+    }
+
+    /// Whether the kernels of both directions between `outer` and `inner` fit the ring.
+    pub(super) fn fits(outer: f32, inner: f32) -> bool {
+        let one = |i: f64, o: f64| 2 * ((ZC as f64 / (o / i).min(1.0)).ceil() as usize + 1) <= RING;
+        let (h, c) = (f64::from(outer), f64::from(inner));
+        one(h, c) && one(c, h)
     }
 
     /// A converter for host rate `fs` (may build tables; call outside the audio thread).
@@ -154,7 +158,7 @@ impl CanonRate {
     }
 
     /// A converter that runs its stage at `inner` inside a stream of `outer` (may build tables;
-    /// call outside the audio thread). Both rates have to fit the ring, as [`Self::supports`].
+    /// call outside the audio thread). The pair has to pass [`Self::fits`].
     pub(super) fn between(outer: f32, inner: f32) -> Self {
         let [down, up] = shared_kernels(outer, inner);
         Self {

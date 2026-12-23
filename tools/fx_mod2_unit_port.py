@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import csv
 import functools
+import math
 import struct
 import subprocess
 import sys
@@ -282,6 +283,11 @@ def cmd_laws(args: argparse.Namespace) -> int:
     return 1 if bad else 0
 
 
+def worse(worst: float, null_db: float) -> float:
+    """The higher of two nulls; a NaN (silent or non-finite output) is the worst there is."""
+    return math.inf if math.isnan(null_db) else max(worst, null_db)
+
+
 def cmd_null(args: argparse.Namespace) -> int:
     work = Path(tempfile.mkdtemp(prefix="modunit_"))
     x = 0.2 * np.random.default_rng(3).standard_normal((mcr.LEAD + mcr.FRAMES, 2))
@@ -309,7 +315,7 @@ def cmd_null(args: argparse.Namespace) -> int:
         mcr.oracle(args, work, passes, ["--wav", str(work / "oracle.wav")])
         own = var.null_one(args, work, ty, ["--synth-unit", *extra])
         other = var.null_one(args, work, ty, extra)
-        worst = max(worst, own)
+        worst = worse(worst, own)
         print(f"{ty:4} {own:11.1f} {other:11.1f}")
     return 1 if worst > args.limit else 0
 

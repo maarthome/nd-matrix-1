@@ -279,7 +279,9 @@ impl LayerFxChain {
         let fs = self.sample_rate;
         // The synth units are the chains that call Mod 1 on 4 frames. Their Mod 2 always runs
         // on 4 frames of the synth rate, as the firmware does.
-        let synth = self.firmware_fx.mod2_unit_words && self.mod1_unit_frames == 4;
+        let synth = self.firmware_fx.mod2_unit_words
+            && self.mod1_unit_frames == 4
+            && fw_mod2_unit::supports(fs);
         let short = self.firmware_fx.mod_call_rate && !synth;
         // A box that is not the live one is re-initialised in place: the stage constructors build
         // on the stack, so a type change makes no heap allocation and frees nothing (TD-18).
@@ -383,7 +385,7 @@ impl LayerFxChain {
     /// with the constructor before use (`reserved_stages_render_like_lazy_ones`).
     pub fn reserve_firmware_stages(&mut self) {
         let fs = self.sample_rate;
-        if self.mod1_unit_frames == 4 && self.fw_mod2_rate.is_none() {
+        if self.mod1_unit_frames == 4 && fw_mod2_unit::supports(fs) && self.fw_mod2_rate.is_none() {
             self.fw_mod2_rate = Some(Box::new(fw_mod2_unit::converter(fs)));
         }
         if self.fw_mod2.is_none() {

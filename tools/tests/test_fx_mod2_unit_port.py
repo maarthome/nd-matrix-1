@@ -108,3 +108,10 @@ def test_switch_words_drop_noise_and_reject_a_faulted_call() -> None:
     assert uw.switch_words(lambda _: ([message], [], ""), 3, noise, "t") == {}
     with pytest.raises(RuntimeError, match="t value 3: fault"):
         uw.switch_words(lambda _: ([message], [], "fault"), 3, set(), "t")
+
+
+def test_a_nan_null_fails_whatever_comes_after() -> None:
+    worst = uw.worse(-100.0, float("nan"))
+    assert worst == float("inf")
+    assert uw.worse(worst, -120.0) == float("inf")
+    assert uw.worse(-100.0, -60.0) == -60.0
