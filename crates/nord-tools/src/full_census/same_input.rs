@@ -16,10 +16,11 @@ const SETTLE_FRAMES: usize = 48_000;
 /// `docs/research/fx-same-input.md` s4 by field name, and `no_clean_drive` (the `tanh` drive of
 /// before D1208), `no_delay_fb_filter` (before D1152) and `no_reverb_ring_words` (the captured
 /// reverb words) to take a default away.
-pub const FX_SWITCHES: [&str; 22] = [
+pub const FX_SWITCHES: [&str; 23] = [
     "mod1_unit_calls",
     "compressor_first",
     "pump_clock_law",
+    "pump_clock_kbd_restart",
     "compressor_response",
     "chorus_ext40",
     "no_delay_fb_filter",
@@ -49,6 +50,7 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
             "mod1_unit_calls" => &mut fx.mod1_unit_calls,
             "compressor_first" => &mut fx.compressor_first,
             "pump_clock_law" => &mut fx.pump_clock_law,
+            "pump_clock_kbd_restart" => &mut fx.pump_clock_kbd_restart,
             "compressor_response" => &mut fx.compressor_response,
             "chorus_ext40" => &mut fx.chorus_ext40,
             "no_reverb_ring_words" => {

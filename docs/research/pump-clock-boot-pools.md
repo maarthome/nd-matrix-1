@@ -51,7 +51,7 @@ Keys: on at ticks 200, 500, 600, 1,000; off at 400, 900, 800, 1,200 (`--keys 60:
 
 ## Follow-ups
 
-1. Port the restart: decode header bits `43..45` and restart the chain's clock word on the first key after all keys were released when the value is 2. All seven chains own a copy of the word and must restart together.
+1. ~~Port the restart.~~ Done, opt-in `--pump-clock-kbd-restart` (`engine/clock_sync.rs`). The arpeggiator does not use it yet.
 2. Value 1: what restarts it, if anything (sustain pedal, clock start, program change).
 
 ## Reproduce

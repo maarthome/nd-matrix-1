@@ -25,7 +25,8 @@
 //! `MasterClockKbdSync` = 0 no ARM write resets it (96,111 boot messages and 1,500 ticks of A:25: no
 //! store to `0xB0164..0xB016D`). With value 2 the ARM restarts it on the first key after all keys
 //! were released (VERIFIED in the LLE, `tools/lle_pump_clock.py`,
-//! `docs/research/pump-clock-boot-pools.md`); **not ported**.
+//! `docs/research/pump-clock-boot-pools.md`); opt-in `FirmwareFx::pump_clock_kbd_restart`
+//! (`engine/clock_sync.rs`).
 //! VERIFIED: `R1` at five tempos (30, 90, 120, 126, 200 BPM) = ARM harness,
 //! `docs/research/data/pump-clock-arm-words.csv`, checked by [`arm_increment`] and the test
 //! `the_arm_word_follows_the_law_at_five_tempos`; the routine step `R1 >> 8` per pass = LLE run of
@@ -69,8 +70,8 @@ pub fn arm_increment(bpm: f64) -> u32 {
 
 /// The PNO core 1 clock word (`0x242368`): `word += R1 >> 8` (wrapping, 32 bit) per DSP pass. The
 /// routine adds the fractional product `R1 * 0x800000` to `{word, R4}` but `R4` is not kept, so the
-/// low part is dropped every pass (floor, no carry). Starts at 0; this port never resets it (the firmware
-/// restarts it on a key with `MasterClockKbdSync` = 2, not ported, see the module note).
+/// low part is dropped every pass (floor, no carry). Starts at 0; only the opt-in keyboard restart
+/// (`pump_clock_kbd_restart`, see the module note) replaces it with a new one.
 /// VERIFIED against the LLE run of the PNO core 1 image: step per pass 12,988 at `0x32BC1C`
 /// (`R1 / 256` = 12,988.1), 12,369 at `0x3051A1` (12,369.6: floor, not round), 20,616 at
 /// `0x50880D`, 3,092 at `0xC1468`, and 0, 0, 0, 1, 1, 1, 1, 2 at `0x7F, 0x80, 0x81, 0x17F, 0x180,
