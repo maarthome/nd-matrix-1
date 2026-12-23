@@ -36,7 +36,9 @@
 | `piano_slew` and the piano chain | the owner listened on 2026-11-15 and preferred the default |
 | `--fx-reverb-sharc-bounds` | on hold at the owner's request |
 | `--fx-synth-cab`, `--fx-delay-line`, `--fx-delay-analog-fw`, delay feedback `vibe`, `flam`, `ens`, `chorus` and `space`, `--fx-mod1-unit-calls`, `--fx-mod2-fw-rate`, `--fx-mod2-unit-words`, `--fx-to-rotary-no-drive` | bus scale, dry-note processing, ring or behaviour ASSUMED, or CPU not measured |
-| `--synth-fm-unison`, `--synth-fw-fm` | placeholder FM voice; `x` ASSUMED and level not validated (pull request 1259 is open) |
+| `--synth-fw-fm` (D1259, merged while this was prepared) | its level now matches the LLE, but the panel's FM wave selector writes only `fm_ratio`, which the firmware voice does not read, so the control would stop working on a loaded FM program; note-on operator phases not ported; types 50 to 53 not compared end to end |
+| `--synth-fm-unison` | placeholder FM voice |
+| `--fx-delay-time-fade` (D1342, merged while this was prepared) | what a second time change does during a fade and the tap read are ASSUMED; no factory program renders differently until the time is turned |
 | `--synth-fw-env-law`, `--synth-fw-adr-law`, `--synth-filter-drive`, `--synth-filter-gain`, `--synth-fw-lfo-gen` | guard regressions, EMPIRICAL fit or ASSUMED rates |
 | `--program-fx-global`, `--program-performance` | reverb scale and KB Hold latching not compared |
 | `compressor_first` | not the firmware's order (D1288) |
