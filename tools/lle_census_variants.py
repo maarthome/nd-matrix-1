@@ -35,7 +35,10 @@ SWITCHES: dict[str, list[str]] = {
         "synth-arp-accent-law synth-glide-law synth-stage-unison synth-unison-weights "
         "synth-fw-env-law synth-lfo-unipolar synth-filter-drive synth-fw-adr-law "
         "synth-settled-rates synth-wave-bank synth-fw-fm synth-filter-gain synth-fw-filter "
-        "synth-noise-row-oracle synth-sustain-pedal firmware-piano-bus piano-slew-fw "
+        "synth-noise-row-oracle synth-sustain-pedal synth-fw-cutoff synth-fw-osc-ctrl "
+        "synth-arp-step-law synth-mono-return-law synth-vibrato-law synth-fw-shape "
+        "synth-fw-lfo-gen synth-pure-waves sample-deemphasis program-fx-global program-performance "
+        "firmware-piano-bus piano-slew-fw "
         "firmware-piano-dyn-comp piano-keyup-fw piano-unison-fw piano-stream-edges "
         "firmware-piano-timbre firmware-piano-string-res firmware-piano-chain piano-smp-ring "
         "piano-type-gating firmware-master-stage firmware-swell-law firmware-bend-law "
@@ -50,6 +53,7 @@ SWITCHES |= {
         for n in "stage3 filter-gain unison-weights filter-drive fw-env-law knob-words".split()
     ],
     "b3-processor": ["--b3-processor", "on"],
+    "b3-scanner": ["--b3-scanner", "on"],
     "b3-percussion-gain": ["--b3-percussion-gain", "on"],
     "b3-percussion-envelope": ["--b3-percussion-envelope", "on"],
     "b3-tail": ["--b3-tail", "on"],

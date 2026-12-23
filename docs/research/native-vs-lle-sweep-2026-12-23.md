@@ -6,6 +6,8 @@
 
 Every number is **EMPIRICAL**: one deterministic run, one note (60, velocity 100, held 0.33 s). The oracle is not the instrument.
 
+> **Being re-measured.** These numbers were taken before the oracle fix [D1317](../decisions/D1317-sample-tail-filter-is-opt-in-and-the-voice-buses-run-at-half-rate.md) (every synth and sample voice had images at 10,850.6 Hz +- f) and without `NS4_WAVE_TABLES`. Do not rank synth or sample work from them.
+
 ## 1. Result
 
 **372 of 384 programs compare; 359 are over at least one limit** (level 3 dB, colour 4 dB, tail 10 dB, width 10 dB). "Excess" below is the sum over programs and metrics of `max(|gap| / limit - 1, 0)`. The default has 1048 in total: synth programs 698, piano 356, sample 288, organ 70 (mixed programs count in each).
