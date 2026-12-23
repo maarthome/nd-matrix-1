@@ -99,7 +99,10 @@ pub fn invert_arp_modes(synth: &SynthLayer, dec: &mut SynthLayerDecoded) {
         }
     } else {
         let thirds = synth.arp_octave_range.saturating_sub(1) * 3 + perf.range_extra_thirds;
-        if synth.range_thirds_of(dec.arp.range) != u32::from(thirds) {
+        if synth.arm_range_scale() {
+            // The ARM laws play the raw value itself, so two values of one panel step differ.
+            dec.arp.range = synth.panel_range_raw().round() as u8;
+        } else if synth.range_thirds_of(dec.arp.range) != u32::from(thirds) {
             dec.arp.range = synth.range_raw_for(u32::from(thirds)).round() as u8;
         }
     }
@@ -127,7 +130,7 @@ pub fn sync_arp_modes(
         arp.direction => arp_direction,
         arp.zigzag => perf.zigzag, arp.kb_sync => perf.kb_sync, arp.mst_clk => perf.arp_clock_sync,
         arp.range => perf.gate_env, arp.range => arp_octave_range,
-        arp.range => perf.range_extra_thirds,
+        arp.range => perf.range_extra_thirds, arp.range => arp_range_raw,
         arp_bpm => arp_rate_bpm, arp_bpm => perf.arp_division,
         arp_rate_raw => arp_rate_bpm, arp_rate_raw => perf.arp_division,
     );
@@ -345,6 +348,26 @@ mod tests {
             apply_arp_modes(&mut back, &dec);
             assert_eq!(back.panel_range_raw(), s.panel_range_raw(), "{thirds}");
         }
+    }
+
+    #[test]
+    fn under_the_step_law_store_keeps_a_raw_range_of_the_same_panel_step() {
+        // Raw 16 and 24 show two thirds, and play a different number of notes.
+        let base = layer(
+            SynthArpDecoded {
+                range: 24,
+                ..Default::default()
+            },
+            true,
+        );
+        let mut s = SynthLayer::new(48_000.0);
+        s.set_arp_step_law(true);
+        let cutoff = crate::morph::MorphParameter::new(0.0);
+        crate::synth_params::apply_decoded_layer(&mut s, &mut cutoff.clone(), &base);
+        s.arp_range_raw = 16; // as GROUP copies it from another layer
+        let mut dec = base.clone();
+        crate::synth_params_export::export_decoded_layer(&s, &cutoff, &mut dec);
+        assert_eq!(dec.arp.range, 16);
     }
 
     #[test]
