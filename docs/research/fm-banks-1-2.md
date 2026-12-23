@@ -137,7 +137,7 @@ Not done: the hardware or LLE level clip itself, a from-scratch program's FX-ins
 | Level convention | The stage output already carries `P[16] = 0.25`. The engine plays an oscillator at `0.4 x` its stage (`GAIN_PER_P16` times the `0.25` voice constant, D140); the FM voice took the `Fm` row (idle `1.0`), so `-4.07` dB, and `-12` dB under `--synth-p oracle`. **Fixed:** the stage path takes `GAIN_PER_P16` and ignores the row (`synth/tests_fw_fm_level.rs`) | VERIFIED (convention EMPIRICAL, one hardware anchor) |
 | Depth `x = DM(I2-5)` | Live per pass; follows the Osc Ctrl word and its modulation (`Synth Clarinet` starts at `0.142`). The engine passes its own `fm_amt`, unchanged here | ASSUMED mapping |
 
-### Note-on phases (found, not ported)
+### Note-on phases (ported opt-in, `--synth-fm-phases`)
 
 At note-on the DSP (`0x240D00..0x240E16`) builds each operator phase as `accumulator + offset`, and zeroes the accumulator only when a per-operator flag is set (operator 0: to zero; operators 1..3: to operator 0's phase).
 
@@ -153,7 +153,7 @@ At note-on the DSP (`0x240D00..0x240E16`) builds each operator phase as `accumul
 |---|---|---|
 | Messages per apply | 216: for each of PNO core 2, ORG core 1 and ORG core 2, four flag pairs at `0xC1B2A + 4 op` and 16 voice blocks `0xC1C4A + 0x18 v` of four offsets (operators 0..3) | VERIFIED (run) |
 | Determinism | Two further applies without a restore send the same words; no random source at apply time | VERIFIED (run) |
-| Dependence | 17 distinct patterns over the 430 cases: one per type for the ratios other than 0.5, 1, 2 (49 and 51 share one, 50 and 52 share one), and separate ones for waves 0.5, 1, 2 (`FM-I` items 0, 12 and, for 51 and 53, 24) and a few more on type 51 | VERIFIED (run) |
+| Dependence | 17 distinct patterns over the 430 cases. All other ratios: types 49 and 51 share one (the constant record), 50 and 52 one, 53 one. Ratios 0.5, 1 and 2 have their own per type (50 and 52 shared); `FM-I` item 0 sends what `FM-H` wave 1 sends and `FM-I` item 12 what `FM-H` wave 2 sends. Type 51 alone has further patterns for `FM-H` waves 3, 4 (also `FM-I` item 24), 5 and 6, and none for waves 0 and 1 | VERIFIED (run) |
 | Offsets | For every pattern except the common-offset one, they differ from voice to voice and core to core | VERIFIED (run) |
 | Where they come from | At boot the ARM builds sixteen groups of 48 records (`0xC01C3314`), one `rand()` (newlib, seed 1) per record, picking multiples of an eighth of a turn or less; the 17th pattern is one constant record. Reimplemented in `synth/fw_fm/phases.rs`: all groups, types, waves and voices equal the captured words | VERIFIED (emulated boot; ASSUMED that the hardware draws nothing earlier) |
 | Note-on (`0x240D00..0x240E3A`) | Operator 0: `(flag ? 0 : acc) + offset`; operator k: `(flag ? phase of operator 0 : acc) + offset`; the second set of accumulators is zeroed | VERIFIED (listing); ASSUMED: operator k is accumulator slot k |

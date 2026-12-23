@@ -279,4 +279,33 @@ mod tests {
             "expected MIDI 60 fundamental near 261.63 Hz, got {f_est:.1} Hz"
         );
     }
+
+    /// A second note on the slot goes on from the first note's accumulators (the common record of
+    /// an `FM-H` wave 8 resets no operator).
+    #[test]
+    fn a_second_note_carries_the_accumulators_of_the_slot() {
+        use crate::synth::{SynthLayer, SynthOscMode};
+        let mut s = SynthLayer::new(48_000.0);
+        s.osc_mode = SynthOscMode::Fm;
+        s.fw_fm_voice = true;
+        s.fm_note_phases = true;
+        s.fw_fm_program = crate::synth::FmProgram::select(1, 0, 8);
+        let offset = s.fw_fm_program.as_ref().unwrap().note_phases(0).offset;
+        let first_pass = |s: &SynthLayer| s.voices[0].fw_fm.unwrap().state.acc[0];
+        s.note_on(60, 100);
+        for _ in 0..333 {
+            s.render_frame();
+        }
+        let before = first_pass(&s);
+        assert_ne!(before[0][0], offset[0], "the first note has advanced");
+        s.note_on(60, 100);
+        let after = first_pass(&s);
+        for k in 0..4 {
+            assert_eq!(
+                after[k][0],
+                before[k][0].wrapping_add(offset[k]),
+                "operator {k}"
+            );
+        }
+    }
 }

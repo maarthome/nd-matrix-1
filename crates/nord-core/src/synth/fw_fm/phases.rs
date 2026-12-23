@@ -15,8 +15,13 @@ const RECORDS: usize = 48;
 const GROUPS: usize = 16;
 
 /// Offset of every operator of the common record: `0.37` of half a turn.
+///
+/// VERIFIED: the word the ARM sends for every ratio without a group (emulated boot and strip
+/// apply), checked by `flags_and_offsets_keep_the_fingerprint_of_the_arm_run`, exact.
 const COMMON: u32 = 0x2F5C_2900;
 
+/// VERIFIED: the value sets of the record builder `0xC01C3314` (in half turns), checked through
+/// the records by `flags_and_offsets_keep_the_fingerprint_of_the_arm_run`, exact.
 const EIGHTHS: [f32; 4] = [-0.875, -0.125, 0.125, 0.875];
 const QUARTERS: [f32; 4] = [-0.75, -0.25, 0.25, 0.75];
 const HALVES: [f32; 4] = [-1.0, -0.5, 0.0, 0.5];
@@ -33,6 +38,9 @@ pub struct NotePhases {
 }
 
 /// The first `rand()` results of the boot (newlib, seed 1); the groups take 48 each, in order.
+///
+/// VERIFIED: the generator `0xC024DF24` and this order reproduce the emulated boot's records
+/// (same test, exact). ASSUMED: the hardware boot makes no earlier `rand()` call.
 const DRAWS: [u32; GROUPS * RECORDS] = {
     let mut out = [0; GROUPS * RECORDS];
     let mut state: u64 = 1;
@@ -112,7 +120,8 @@ fn group_of(ty: u8, bank: u8, wave: u8) -> Option<usize> {
 /// Note-on words of voice record `voice` (taken modulo 48) for the selection.
 ///
 /// VERIFIED: offsets and flags equal the ARM's messages for all five types, 86 waves and 48
-/// records (emulated boot and strip apply), checked by `offsets_keep_the_fingerprint_of_the_arm_run`.
+/// records (emulated boot and strip apply), checked by
+/// `flags_and_offsets_keep_the_fingerprint_of_the_arm_run`.
 /// VERIFIED (one program): with Unison on, all flags and offsets are zero (the caller's part).
 /// ASSUMED: the hardware boot draws nothing from `rand()` before this table, as the emulated one.
 pub fn note_phases(ty: u8, bank: u8, wave: u8, voice: usize) -> NotePhases {
@@ -162,41 +171,26 @@ impl FmState {
 mod tests {
     use super::*;
 
-    /// FNV-1a over the offset words of the sixteen groups as the ARM sent them (little endian,
-    /// group, voice, operator order).
+    /// FNV-1a over what the ARM sent for every case: types 49..=53, the 25 `FM-H` and 61 `FM-I`
+    /// waves, 48 records; per record four flag bytes, then four little-endian offset words.
     #[test]
-    fn offsets_keep_the_fingerprint_of_the_arm_run() {
-        let reps: [(u8, u8, u8); GROUPS] = [
-            (49, 1, 0),
-            (49, 1, 1),
-            (49, 1, 2),
-            (50, 1, 0),
-            (50, 1, 1),
-            (50, 1, 2),
-            (50, 1, 3),
-            (51, 1, 2),
-            (51, 1, 3),
-            (51, 1, 4),
-            (51, 1, 5),
-            (51, 1, 6),
-            (53, 1, 0),
-            (53, 1, 1),
-            (53, 1, 2),
-            (53, 1, 3),
-        ];
+    fn flags_and_offsets_keep_the_fingerprint_of_the_arm_run() {
         let mut h = 0xcbf2_9ce4_8422_2325u64;
-        for (ty, bank, wave) in reps {
-            for voice in 0..RECORDS {
-                for b in note_phases(ty, bank, wave, voice)
-                    .offset
-                    .iter()
-                    .flat_map(|w| w.to_le_bytes())
-                {
-                    h = (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3);
+        for ty in 49..=53 {
+            for (bank, waves) in [(1, 25), (2, 61)] {
+                for wave in 0..waves {
+                    for voice in 0..RECORDS {
+                        let p = note_phases(ty, bank, wave, voice);
+                        let flags = p.reset.map(u8::from);
+                        let words = p.offset.iter().flat_map(|w| w.to_le_bytes());
+                        for b in flags.into_iter().chain(words) {
+                            h = (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3);
+                        }
+                    }
                 }
             }
         }
-        assert_eq!(h, 0x7360_533f_2a7f_fc85);
+        assert_eq!(h, 0x25fd_966d_0b7c_2965);
     }
 
     #[test]
