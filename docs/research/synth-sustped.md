@@ -81,7 +81,11 @@ The two sostenuto rows:
 uv run --with unicorn --with capstone python tools/arm_synth_sustain.py target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --cache target/keydown.snap "second=on:60:100:120,cc:66:127:60,off:60:0:120,on:64:100:120,cc:66:127:60,off:64:0:120,cc:66:0:240" "count=on:60:100:120,cc:66:127:60,cc:66:127:60,off:60:0:120,cc:66:0:240"
 ```
 
-In `second`, `off:64` sends `0x08` at once and `cc:66:0` sends it for note 60. In `count`, the single `cc:66:0` sends it. The key manager keeps one sostenuto flag (`0xC00C73EC`, VERIFIED static read: a press with the flag set returns, a release with it clear does nothing). Two pedals assigned Sostenuto were not run (no pedal board in the harness): ASSUMED to reach it as the same presses and releases. Pianos were not checked for a second press; the engine's piano rule is unchanged.
+In `second`, `off:64` sends `0x08` at once and `cc:66:0` sends it for note 60. In `count`, the single `cc:66:0` sends it. The key manager keeps one sostenuto flag, the word at `+0xA48` of its object (`0xC00C73EC`, VERIFIED static read, command below): the press branch at `0xC00C75F8` returns when it is 1, the release branch at `0xC00C7430` returns when it is 0. Two pedals assigned Sostenuto were not run (no pedal board in the harness): ASSUMED to reach it as the same presses and releases. Pianos were not checked for a second press; the engine's piano rule is unchanged.
+
+```bash
+uv run --with capstone python tools/arm_xref.py dis target/fw_unpacked/bank0_CODE.bin 0xC00C73EC 0xC00C7650
+```
 
 Reader of the flag: the layer pedal handler `0xC00C7CE0` reads client `+0x5EB8` (sustain) and `+0x6148` (sostenuto) at `0xC00C7D3C` (read watch); the hold levels sit in one key manager (`0xC00C73EC`, `0xC00C7160`, `0xC00C7650`, EMPIRICAL). Two programs recalled through the firmware's own loader (`Forever Split`, `ScissorSplit Whl`) set the flags to the program bits of s1.
 
