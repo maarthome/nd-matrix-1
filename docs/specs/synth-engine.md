@@ -318,6 +318,8 @@ D237 ([synth-env-pass-period](../research/synth-env-pass-period.md)) closes the 
 
 ### 5.1 Firmware LFO generator (`synth/fw_lfo.rs`, `SynthLayer::fw_lfo_gen`, opt-in `--synth-fw-lfo-gen`, default off)
 
+Decision: [D1286](../decisions/D1286-synth-firmware-lfo-generator-opt-in.md).
+
 VERIFIED against the SHARC oracles and the ARM harness ([synth-lfo-law](../research/synth-lfo-law.md), `tools/synth_lfo_law.py`).
 
 ```text
