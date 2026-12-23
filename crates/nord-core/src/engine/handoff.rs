@@ -166,8 +166,14 @@ impl Stage4Engine {
                 swap(&mut self.organ_b, &mut s.organ_b);
                 self.organ_b.swap_engine_owned(&mut s.organ_b);
             }
-            LayerId::PianoA => swap(&mut self.piano_a, &mut s.piano_a),
-            LayerId::PianoB => swap(&mut self.piano_b, &mut s.piano_b),
+            LayerId::PianoA => {
+                swap(&mut self.piano_a, &mut s.piano_a);
+                self.piano_a.swap_engine_owned(&mut s.piano_a);
+            }
+            LayerId::PianoB => {
+                swap(&mut self.piano_b, &mut s.piano_b);
+                self.piano_b.swap_engine_owned(&mut s.piano_b);
+            }
             LayerId::SynthA => swap(&mut self.synth_a, &mut s.synth_a),
             LayerId::SynthB => swap(&mut self.synth_b, &mut s.synth_b),
             LayerId::SynthC => swap(&mut self.synth_c, &mut s.synth_c),

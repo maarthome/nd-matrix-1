@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import arm_layout  # noqa: E402
 import arm_piano_timbre as cap  # noqa: E402
 import piano_timbre_gain as pt  # noqa: E402
 
@@ -157,3 +158,9 @@ def test_message_lines_have_the_golden_harness_format() -> None:
     assert cap.message_lines([(0xB2031, 1), (0xB2073, 0x3F800000)], 800) == (
         "800:1:4:0xb2031:0x00000001\n800:1:4:0xb2073:0x3f800000\n"
     )
+
+
+def test_the_filter_check_addresses_have_v168_translations() -> None:
+    table = arm_layout.load_legacy_map()
+    assert table[cap.FILTER_REQUEST] == 0xC00B2A3C
+    assert table[cap.FILTER_ROM] == 0xC02AEBB8

@@ -40,6 +40,8 @@ fn the_wave_stage_plays_at_the_stage_level_convention() {
 fn the_wave_stage_level_does_not_follow_the_sampled_row() {
     // the `Sampled` row levels samples and the placeholder bank; the stage carries its own `P[16]`
     let built_in = steady_rms(Some(PTableSpec::BUILTIN));
-    let oracle = steady_rms(Some(PTableSpec::oracle()));
-    assert!((built_in - oracle).abs() < 1e-6, "{built_in} vs {oracle}");
+    // gain 0.1 instead of the built-in 1.0
+    let quiet = PTableSpec::parse("sampled=0.1/0/1/0.5/1").expect("a Sampled row");
+    let moved = steady_rms(Some(quiet));
+    assert!((built_in - moved).abs() < 1e-6, "{built_in} vs {moved}");
 }
