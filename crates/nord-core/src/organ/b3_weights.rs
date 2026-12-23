@@ -114,6 +114,7 @@ impl B3Weights {
         self.wheel_law = law;
     }
 
+    #[cfg(test)]
     pub(super) fn law(&self) -> Option<Arc<B3WheelLaw>> {
         self.wheel_law.clone()
     }

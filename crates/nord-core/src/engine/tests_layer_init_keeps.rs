@@ -148,11 +148,7 @@ pub(super) fn assert_same(what: &str, got: &dyn std::fmt::Debug, want: &dyn std:
         .enumerate()
         .find(|(_, (g, w))| g != w)
     {
-        panic!(
-            "{what}, line {n}: got `{}`, want `{}`",
-            g.trim(),
-            w.trim()
-        );
+        panic!("{what}, line {n}: got `{}`, want `{}`", g.trim(), w.trim());
     }
     assert_eq!(got.len(), want.len(), "{what}");
 }

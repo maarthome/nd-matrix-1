@@ -54,10 +54,16 @@ impl OrganLayer {
         swap(&mut self.detuned_copies, &mut other.detuned_copies);
         swap(&mut self.crosstalk_level, &mut other.crosstalk_level);
         swap(&mut self.rotary_close_mic, &mut other.rotary_close_mic);
-        swap(&mut self.rotary_mic_angle_deg, &mut other.rotary_mic_angle_deg);
+        swap(
+            &mut self.rotary_mic_angle_deg,
+            &mut other.rotary_mic_angle_deg,
+        );
         swap(&mut self.rotary_stop_angle, &mut other.rotary_stop_angle);
         swap(&mut self.rotary_drive_unity, &mut other.rotary_drive_unity);
-        swap(&mut self.rotary_drive_scaled, &mut other.rotary_drive_scaled);
+        swap(
+            &mut self.rotary_drive_scaled,
+            &mut other.rotary_drive_scaled,
+        );
         swap(&mut self.rotary_cabinet, &mut other.rotary_cabinet);
     }
 

@@ -171,9 +171,11 @@ fn recall_and_snapshot_are_allocation_free_on_the_audio_thread() {
 #[test]
 fn undo_keeps_run_options_changed_after_the_snapshot_without_allocating() {
     let (handle, rx, mut engine) = rig();
-    assert!(handle.send_command(AudioCommand::Program(ProgramEdit::LayerInit(
-        LayerInitTarget::All
-    ))));
+    assert!(
+        handle.send_command(AudioCommand::Program(ProgramEdit::LayerInit(
+            LayerInitTarget::All
+        )))
+    );
     audio_callback(&rx, &mut engine);
     let options = FirmwareOptions {
         b3_tail: Some(false),
