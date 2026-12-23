@@ -332,6 +332,7 @@ impl OrganLayer {
         std::mem::swap(&mut self.b3_scanner, &mut other.b3_scanner);
         // a stage handed over from the parts has not seen the choice yet
         self.set_b3_processor_fast(self.b3_fw_fast);
+        self.set_b3_bass_exact(self.b3_bass_exact);
     }
 
     /// Initializes the 91 tonewheel frequencies and pre-allocated state for `sample_rate`.
