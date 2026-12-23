@@ -335,4 +335,44 @@ mod tests {
         assert_eq!(key_up.stroke_idx, Some(2));
         assert!((key_up.amp - want).abs() < 1e-5, "{} {want}", key_up.amp);
     }
+
+    #[test]
+    fn string_res_changed_while_held_does_not_move_the_key_up_record() {
+        let sfz = "<group> lokey=c4 hikey=b4 pitch_keycenter=60
+<region> sample=n.wav
+<region> sample=r.wav trigger=release
+";
+        let wav = crate::piano::tests::build_test_wav_i16(48_000, 261.63, 4096);
+        let mut sound =
+            crate::piano::NpnoSound::from_sfz_str("Held", sfz, |_| Ok(wav.clone())).unwrap();
+        let stroke = sound.strokes[0].clone();
+        sound.strokes = vec![stroke; 4];
+        // Main, damper-down, then key-up records from positions 0 and 15.
+        let records = [
+            (0, 0, 0),
+            (1, 0, 0),
+            (KEY_UP_LAYER, -5, 0),
+            (KEY_UP_LAYER, -5, 15),
+        ];
+        let mut image = test_image(60, &records, 0);
+        image[super::super::CLASS_BYTE] = 5;
+        for key_up in [2, 3] {
+            image[RECORDS + RECORD_LEN * key_up + 0x05] = 255;
+        }
+        sound.firmware_level = NpnoLevel::parse(&image).map(std::sync::Arc::new);
+        let sound = std::sync::Arc::new(sound);
+        // Struck with String Res on (damper voice, position 0) or off (position T + 20).
+        for (struck, record) in [(true, 2), (false, 3)] {
+            let mut piano = crate::piano::PianoLayer::new(48_000.0);
+            piano.set_sound(Some(sound.clone()));
+            piano.firmware_key_up = true;
+            piano.firmware_string_res = true;
+            piano.string_resonance_enabled = struck;
+            piano.note_on(60, 127);
+            piano.string_resonance_enabled = !struck;
+            piano.note_off(60);
+            let key_up = piano.voices.iter().find(|v| v.is_release_sample).unwrap();
+            assert_eq!(key_up.stroke_idx, Some(record), "struck {struck}");
+        }
+    }
 }

@@ -36,6 +36,22 @@ impl PianoLayer {
         !self.firmware_string_res || self.effective_string_res()
     }
 
+    /// Keeps the String Res state `note` is struck with: the key-up starts from the voice the
+    /// strike built, whatever the switch says at release.
+    pub(super) fn remember_strike_string_res(&mut self, note: u8) {
+        let bit = 1u128 << note.min(127);
+        if self.extra_voice_string_res() {
+            self.struck_without_string_res &= !bit;
+        } else {
+            self.struck_without_string_res |= bit;
+        }
+    }
+
+    /// [`Self::extra_voice_string_res`] as it was at the last strike of `note`.
+    pub(super) fn struck_string_res(&self, note: u8) -> bool {
+        self.struck_without_string_res & (1u128 << note.min(127)) == 0
+    }
+
     /// Whether the 12 modal resonators run. `firmware_string_res` silences them: the
     /// firmware's String Res picks a recorded stroke instead.
     pub(super) fn modal_resonance_active(&self) -> bool {
@@ -97,6 +113,20 @@ mod tests {
         assert!(!p.extra_voice_string_res() && !p.modal_resonance_active());
         p.string_resonance_enabled = true;
         assert!(p.extra_voice_string_res() && !p.modal_resonance_active());
+    }
+
+    #[test]
+    fn a_held_note_keeps_the_string_res_it_was_struck_with() {
+        let mut p = layer(None, None, false);
+        p.firmware_string_res = true;
+        p.note_on(60, 100);
+        p.string_resonance_enabled = false;
+        assert!(p.struck_string_res(60));
+        p.note_on(64, 100);
+        p.string_resonance_enabled = true;
+        assert!(!p.struck_string_res(64) && p.struck_string_res(60));
+        p.note_on(64, 100);
+        assert!(p.struck_string_res(64), "the latest strike counts");
     }
 
     #[test]
