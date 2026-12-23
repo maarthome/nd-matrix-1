@@ -122,6 +122,31 @@ impl NpnoLevel {
         }
     }
 
+    /// The sound's own release time of `note` on stroke `record` (DPRNUM), `soft` with Soft
+    /// Release: `None` for a shaped release, for the timed ramp without Soft Release (its
+    /// mechanism is not known) and for an unknown record.
+    ///
+    /// VERIFIED: the law of the code against ARM `F16` words of the plain key release at codes
+    /// 41..=55, within 0.3 %, on classes 5, 6 and 15 (`piano-release-time.md`).
+    pub fn release_tau_s(&self, record: usize, note: u8, soft: bool) -> Option<f32> {
+        let stroke = self
+            .roots
+            .iter()
+            .flat_map(|(_, strokes)| strokes)
+            .find(|s| usize::from(s.index) == record)?;
+        let [normal, soft_code] = stroke.release_codes;
+        let soft = soft && self.facts.soft_data;
+        match (self.facts.release_type, soft) {
+            (0, true) => Some(tau_of_code(soft_code)),
+            (0, false) if RECORD_CODE_CLASSES.contains(&self.class) => Some(tau_of_code(normal)),
+            (0, false) => Some(tau_of_code(
+                self.facts.key_codes[usize::from(note.min(127))],
+            )),
+            (1, true) => Some(tau_of_code(soft_code)),
+            _ => None,
+        }
+    }
+
     /// Release type 2: Soft Release does not change the release time.
     pub fn release_is_shaped(&self) -> bool {
         self.facts.release_type == 2
@@ -181,6 +206,25 @@ mod tests {
         let bare = model(0x0464, 0, 0, [46, 52], 5);
         assert_eq!(bare.soft_release_tau_s(0, 60, 0.080), None);
         assert_eq!(exp.soft_release_tau_s(9, 60, 0.080), None, "unknown record");
+    }
+
+    #[test]
+    fn the_release_time_is_the_code_of_the_sound() {
+        // Codes 46 / 52: 44 and 88 ms.
+        let near = |got: Option<f32>, want: f32| (got.unwrap() - want).abs() < 1e-6;
+        let exp = model(0x0464, 1, 0, [46, 52], 5);
+        assert!(near(exp.release_tau_s(0, 60, false), 0.044));
+        assert!(near(exp.release_tau_s(0, 60, true), 0.088));
+        let bare = model(0x0464, 0, 0, [46, 52], 5);
+        assert!(near(bare.release_tau_s(0, 60, true), 0.044), "no soft data");
+        let ramp = model(0x0464, 1, 1, [46, 52], 14);
+        assert_eq!(ramp.release_tau_s(0, 60, false), None);
+        assert!(near(ramp.release_tau_s(0, 60, true), 0.088));
+        assert_eq!(
+            model(0x0464, 1, 2, [46, 52], 2).release_tau_s(0, 60, false),
+            None
+        );
+        assert_eq!(exp.release_tau_s(9, 60, false), None, "unknown record");
     }
 
     #[test]

@@ -1,6 +1,6 @@
 //! The Dyn Comp, Soft Release and String Res gate switches of the shared firmware options
 //! (`--firmware-piano-dyn-comp-law`, `--firmware-piano-soft-release`, D1293;
-//! `--firmware-piano-string-res-gate`, D1373). All opt-in and in no bundle; plain field writes,
+//! `--firmware-piano-string-res-gate`, D1373; `--firmware-piano-release-time`, DPRNUM). All opt-in and in no bundle; plain field writes,
 //! safe between blocks.
 
 use crate::engine::Stage4Engine;
@@ -11,11 +11,13 @@ pub fn apply_piano_laws(
     dyn_comp_law: bool,
     soft_release: bool,
     string_res_gate: bool,
+    release_time: bool,
 ) {
     for piano in [&mut engine.piano_a, &mut engine.piano_b] {
         piano.firmware_dyn_comp_law = dyn_comp_law;
         piano.firmware_soft_release = soft_release;
         piano.firmware_string_res_gate = string_res_gate;
+        piano.firmware_release_time = release_time;
     }
 }
 
@@ -36,6 +38,7 @@ mod tests {
             FirmwareOptions::legacy_all(),
         ] {
             assert!(!o.piano_dyn_comp_law && !o.piano_soft_release && !o.piano_string_res_gate);
+            assert!(!o.piano_release_time);
         }
     }
 
@@ -51,6 +54,21 @@ mod tests {
                 o.apply_to(&mut e);
             }
             assert!(e.piano_a.firmware_string_res_gate && e.piano_b.firmware_string_res_gate);
+        }
+    }
+
+    #[test]
+    fn the_release_time_flag_reaches_both_layers() {
+        let o = FirmwareOptions::from_args(&args(&["--firmware-piano-release-time"])).unwrap();
+        assert!(o.summary().contains("piano-release-time"));
+        for exact in [false, true] {
+            let mut e = Stage4Engine::new(48_000.0);
+            if exact {
+                o.apply_exact(&mut e);
+            } else {
+                o.apply_to(&mut e);
+            }
+            assert!(e.piano_a.firmware_release_time && e.piano_b.firmware_release_time);
         }
     }
 
