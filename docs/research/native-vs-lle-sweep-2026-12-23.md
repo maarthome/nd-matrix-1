@@ -10,7 +10,7 @@ Every number is **EMPIRICAL**: one deterministic run, one note (60, velocity 100
 ## Implications
 
 - Synth first: the filter ports that already exist, then unison width. Effects and the piano source gain little now.
-- `synth-unison-weights` and `synth-stage3` are the safest default candidates. The combined switches gain more but make many programs worse, so they need a per-switch check.
+- `synth-unison-weights` and `synth-stage3` are the safest default candidates. The seven switches together gain the most but make 58 programs worse, so they need a per-switch check.
 - The organ width number needs the oracle checked before anyone changes the native rotary.
 
 ## 1. Result
@@ -20,7 +20,7 @@ Every number is **EMPIRICAL**: one deterministic run, one note (60, velocity 100
 | Rank | Work | Programs | Evidence | State |
 |---:|---|---:|---|---|
 | 1 | **Synth filter** (cutoff, type gain, envelope, drive) | 116 synth-only measured; 51 improve by over 2 dB colour with it off | Ablation: colour 7.2 to 3.7 dB, 39% of their excess | Opt-in ports exist, rank 2 |
-| 2 | **Turn on the filter switches that gain** | 267 | Together (`synth-combo`): 151 better, 66 worse, -140 excess (18% of the synth and sample excess). Alone: `fw-cutoff` -65, `filter-gain` -55, `stage3` -49, `filter-drive` -33 | Section 5 |
+| 2 | **Turn on the filter switches that gain** | 268 | `synth-combo-cutoff` (seven switches): 164 better, 58 worse, -187 excess (24% of the synth and sample excess). Without `fw-cutoff`: 151, 66, -140. Alone: `fw-cutoff` -65, `filter-gain` -55, `stage3` -49, `filter-drive` -33 | Section 5 |
 | 3 | **Synth unison width** | 71 synth-only with unison | Ablation: width gap 14.2 to 0.0 dB, level 5.9 to 3.6 dB, 24% of excess. 45 are over the width limit, 7 without unison | No switch fixes width: new work |
 | 4 | **`unison-weights`** | 24 | 23 better, 1 worse, -19, level | Ready |
 | 5 | **Synth level and the rest of the synth** | 115 synth-only: 76 over the level limit, 95 over colour | With the filter off the median colour is 3.7 dB, inside the limit | `fw-lfo-gen` -21, `fw-osc-ctrl` -13, `fw-shape` -10, `arp-step-law` -9 |
@@ -84,6 +84,7 @@ Each switch alone, on the programs of its engine, effects on. Better or worse: t
 
 | Switch | Moved | Better | Worse | Excess change |
 |---|---:|---:|---:|---:|
+| `synth-combo-cutoff` | 268 | 164 | 58 | -187 |
 | `synth-combo` | 267 | 151 | 66 | -140 |
 | `synth-fw-cutoff` | 179 | 95 | 45 | -65 |
 | `synth-filter-gain` | 208 | 112 | 58 | -55 |
