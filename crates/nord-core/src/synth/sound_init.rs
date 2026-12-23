@@ -1,5 +1,6 @@
 //! SOUND INIT (Shift+Waveform, manual p.37): every synth parameter returns to its
-//! `SynthLayer::new` default except the Synth Mode and the selected waveform / sample.
+//! `SynthLayer::new` default except the Synth Mode and the selected waveform / sample. Run options
+//! are not parameters: they stay, as on Layer Init (`run_switches.rs`).
 
 use super::*;
 
@@ -10,24 +11,40 @@ impl SynthLayer {
     /// ASSUMED: "sample preset values" (timbre, envelope presets) are plain layer fields and so are
     /// reset with the rest; the manual (p.37) says they return to their defaults.
     pub fn sound_init(&mut self) {
-        let keep = (
-            self.osc_mode,
-            self.waveform,
-            self.wavetable_index,
-            self.sample_sound.take(),
-            self.sample_rate,
-        );
-        *self = Self::new(keep.4);
-        self.osc_mode = keep.0;
-        self.waveform = keep.1;
-        self.wavetable_index = keep.2;
-        self.sample_sound = keep.3;
+        let sample = self.sample_sound.take();
+        let fresh = Self::new(self.sample_rate);
+        let old = std::mem::replace(self, fresh);
+        self.keep_run_switches(&old);
+        self.keep_fw_lfo_state(&old);
+        self.osc_mode = old.osc_mode;
+        self.waveform = old.waveform;
+        self.wavetable_index = old.wavetable_index;
+        self.sample_sound = sample;
+        // the selected wave's firmware identity, with its fixed pulse width
+        self.pure_wave = old.pure_wave;
+        self.pure_pulse_width = old.pure_pulse_width;
+        if let Some(width) = old.pure_pulse_width {
+            self.pulse_width = width;
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keeps_the_run_switches_and_the_selected_firmware_wave() {
+        let mut s = SynthLayer::new(48_000.0);
+        s.fw_pure_waves = true;
+        s.waveform = VaWaveform::Pulse;
+        s.pure_wave = PureWave::from_category_wave(0, 4);
+        s.pure_pulse_width = Some(0.33);
+        s.sound_init();
+        assert!(s.fw_pure_waves);
+        assert_eq!(s.pure_wave, PureWave::from_category_wave(0, 4));
+        assert_eq!((s.pure_pulse_width, s.pulse_width), (Some(0.33), 0.33));
+    }
 
     #[test]
     fn keeps_mode_and_waveform_resets_the_rest() {
@@ -48,5 +65,13 @@ mod tests {
         assert!(!s.perf.zigzag);
         assert_eq!(s.perf.custom, fresh.perf.custom);
         assert_eq!(s.render_frame(), [0.0, 0.0]);
+    }
+
+    #[test]
+    fn keeps_the_ladder_envelope_law_switch() {
+        let mut s = SynthLayer::new(48_000.0);
+        s.fw_env_law_ladder = true;
+        s.sound_init();
+        assert!(s.fw_env_law_ladder);
     }
 }

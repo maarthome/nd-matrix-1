@@ -20,6 +20,7 @@ def test_the_third_word_follows_the_horn_word_in_both_observed_states():
 def test_fast_words_and_the_hz_they_mean_at_the_dsp_rate():
     fast = als.words(7.0, 6.4)
     assert fast[0xB2F26] == 0x14CE00 and fast[0xB2F25] == 0x130500
+    assert fast[0xB2FA1] == 0xBF700
     assert abs(als.hz_of_word(0x26000) - 0.786) < 0.002
     assert abs(als.hz_of_word(0x22B00) - 0.718) < 0.002
 

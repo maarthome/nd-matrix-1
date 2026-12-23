@@ -19,7 +19,7 @@ use super::fw_super1::super1_sample;
 use super::fw_super2::{prepare, super24_sample, Super24State};
 use super::fw_sync::sync2_core;
 use super::fw_sync1::sync1_core;
-use super::fw_sync3::sync3_core;
+use super::fw_sync3::{sync3_core, sync3_pulse};
 use super::fw_sync6::{sync6_core, sync7_core, sync8_core};
 use super::fw_wave::WaveBankState;
 use super::gain_dezip::SY_FRAME_RATE_HZ;
@@ -28,8 +28,9 @@ use crate::phase_wrap::wrap_pos;
 mod laws;
 mod words;
 pub(in crate::synth) use laws::fade;
-use laws::square_wave;
+pub(in crate::synth) use laws::square_wave_mod;
 pub use laws::{noise_sample, noise_step, saw_diff, spread_u, NOISE_SEED};
+use laws::{shape_saw, square_wave};
 pub use laws::{MULTI_OCTAVES, SUPER_RATIOS, SUPER_SPREAD_MAX};
 
 /// Which firmware stage an ANALOG category / wave selects (`data/synth-wave-types.csv`).
@@ -37,6 +38,8 @@ pub use laws::{MULTI_OCTAVES, SUPER_RATIOS, SUPER_SPREAD_MAX};
 pub enum FwStage {
     /// PURE wave 6 (stage `0x121FD8`).
     Noise,
+    /// SHAPE wave 1 (stage `0x12169D`). Played only with `SynthLayer::fw_shape_waves`.
+    ShapeSaw,
     /// SHAPE wave 2 (stage `0x121AB5`).
     ShapeSquare,
     /// SUPER wave 0 (stage `0x121D6D`, eight detuned saws).
@@ -65,6 +68,8 @@ pub enum FwStage {
     Sync2,
     /// SYNC waves 3..5 (stage `0x122C5C`, square edges on a table-driven sync phase, high pass).
     Sync3,
+    /// `Sync3` with the pulse word of SYNC waves 4 and 5 (`fw_pure.rs`).
+    Sync3Pulse(u32),
     /// SYNC wave 6 (stage `0x1239BE`, `Sync3` family without pulse word and high pass).
     Sync6,
     /// SYNC wave 7 (stage `0x123C7C`, three stacked edges and the SYNC 6 ramp).
@@ -100,6 +105,7 @@ impl FwStage {
             (2, 6) => Some(Self::Sync6),
             (2, 7) => Some(Self::Sync7),
             (2, 8) => Some(Self::Sync8),
+            (3, 1) => Some(Self::ShapeSaw),
             (3, 2) => Some(Self::ShapeSquare),
             (3, 3) => Some(Self::Shape3),
             (3, 4) => Some(Self::Shape4),
@@ -172,6 +178,8 @@ impl FwStageState {
                 self.noise = noise_step(self.noise);
                 noise_sample(self.noise)
             }
+            // VERIFIED: the word is `s5 = knob / 127` (`docs/research/synth-shape-saw.md` s3).
+            FwStage::ShapeSaw => shape_saw(t, dt, i_sy, ctrl),
             // ASSUMED: shape word = Osc Ctrl scaled to the idle 0.5 at 0.5 (the knob scale is open).
             FwStage::ShapeSquare => square_wave(t, dt, i_sy, ctrl),
             FwStage::Super => {
@@ -193,6 +201,7 @@ impl FwStageState {
             FwStage::ShapeSineRes => shape_sine_res(t, i_sy, ctrl),
             FwStage::Sync2 => sync2_core(t, i_sy, ctrl),
             FwStage::Sync3 => self.hp.process(sync3_core(t, i_sy, ctrl)),
+            FwStage::Sync3Pulse(word) => self.hp.process(sync3_pulse(t, i_sy, ctrl, word)),
             FwStage::Sync1 => self.hp.process(sync1_core(t, i_sy, ctrl)),
             FwStage::Sync6 => sync6_core(t, i_sy, ctrl),
             FwStage::Sync7 => sync7_core(t, i_sy, ctrl),
@@ -296,6 +305,7 @@ mod tests {
     fn stages_are_finite_bounded_and_deterministic() {
         for stage in [
             FwStage::Noise,
+            FwStage::ShapeSaw,
             FwStage::ShapeSquare,
             FwStage::Super,
             FwStage::Super1,
