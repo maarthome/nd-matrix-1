@@ -23,6 +23,7 @@
 use super::Row;
 use crate::dsp_image::dm_text::{dm_image_text_by_hash, dm_image_text_shifted};
 use crate::dsp_image::{self, cache::ImageCache, ldr};
+use crate::organ::b3_bass_tables::AllocTables;
 use crate::organ::sharc_rows::routine_rows;
 use crate::render_opts_wave::WAVE_TABLES_ENV;
 use std::path::Path;
@@ -105,6 +106,8 @@ pub(in crate::organ) struct BassImage {
     pub(in crate::organ) proc: Vec<Row>,
     /// The B3 processor `0x121E2B` (the generator is shared).
     pub(in crate::organ) b3: Vec<Row>,
+    /// ARM constants of the Bass key routines ([`crate::organ::b3_bass_tables`]).
+    pub(in crate::organ) alloc: AllocTables,
 }
 
 impl BassImage {
@@ -142,7 +145,19 @@ impl BassImage {
                 ROWS.1
             ));
         }
-        Ok(Self { csv, gen, proc, b3 })
+        // the synthetic images of the tests carry no ARM tables: zeros until a test sets them
+        let alloc = if guard {
+            AllocTables::read(code)?
+        } else {
+            AllocTables::at(&[], &[0; 8])
+        };
+        Ok(Self {
+            csv,
+            gen,
+            proc,
+            b3,
+            alloc,
+        })
     }
 
     /// The image of the user's OS update file `path` (`.exe`, `.dmg`, `.zip` or the container).
@@ -212,7 +227,10 @@ pub(in crate::organ) mod tests {
 
     /// The synthetic image with the start registers `i0` / `i1`.
     pub(in crate::organ) fn synthetic_image() -> BassImage {
-        BassImage::from_parts(&synthetic_sram(), &[], "R,i0,c00ea\n", false).unwrap()
+        let mut image =
+            BassImage::from_parts(&synthetic_sram(), &[], "R,i0,c00ea\n", false).unwrap();
+        image.alloc = AllocTables::synthetic();
+        image
     }
 
     /// The image of the user's OS update file named by `NS4_WAVE_TABLES`, or `None` with a note

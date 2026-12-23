@@ -328,6 +328,8 @@ The voice records are the part that s11 called "not read by the processor": the 
 
 Cost. Release build: 3.6 s of CPU per second of audio (about 21.7 k calls per second, 70 ns per decoded instruction): the stage is for **offline rendering** (`ns4 render`, `emu_vs_hw.py`) and not real time. Faster paths (a single precision or fixed point recursion with the same rows, a Rust code generator from the rows) are open. The stage does no work with no key held after a 10,000 call ring-down (ASSUMED).
 
+Since 2026-12-23 the Bass stage writes the ARM's real key routines instead of these key tables ([organ-bass-allocator](organ-bass-allocator.md)).
+
 Defaults. `--b3-bass-processor on` stays opt-in (D22): the key tables are the `888888888` key-down (the real default program writes smaller window steps), the `G` resync after a key-up is replayed (0.01 dB), and no B3 Bass hardware clip exists (the B3 clip of [organ-presence-gap](organ-presence-gap.md) plays the B3 model, so the `emu_vs_hw.py` bass band delta is 0.00 dB by construction). `render_hash` is unchanged.
 
 Not done (time box; the Farfisa part and the real time path are s16 / s17): drawbar and percussion dependence of the key tables (only `888000000` and `888888888` were captured), key-up capture and the `G` resync, a closed form of the voice jitter, `tools/emu_vs_hw.py` on a Bass clip (none exists).

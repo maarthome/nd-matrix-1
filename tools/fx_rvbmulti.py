@@ -90,13 +90,13 @@ def type_words(rvb_type: int) -> dict[int, int]:
     return out
 
 
-def line_words(rvb_type: int) -> dict[int, int]:
-    """The tap block of `rvb_type` (colour 0) for the line lengths the firmware reads (D349)."""
+def line_words(rvb_type: int, color: int = 0) -> dict[int, int]:
+    """The tap block of `rvb_type` and `kRvbColor` for the installed line lengths (D349)."""
     with open(DATA / LINE_CSV, newline="") as f:
         return {
             int(r["dm_word"], 16): int(r["word"], 16)
             for r in csv.DictReader(f)
-            if (r["type"], r["color"], r["core"]) == (str(rvb_type), "0", "2")
+            if (r["type"], r["color"], r["core"]) == (str(rvb_type), str(color), "2")
             and int(r["dm_word"], 16) in TAP_BLOCK
         }
 
