@@ -115,10 +115,11 @@ fn a_transmit_half_is_split_over_the_two_fx_cores_only_when_the_wiring_is_on() {
 fn pno_core_1_reaches_fx_through_the_window_of_pno_core_2() {
     let mut e = engine();
     e.set_fw_routing(plan()).unwrap();
-    let _ = dm(&mut e, 0).dm_write(0x0A20_0102, 7);
+    // memory word 26, past the voice buses (those are taken at half rate)
+    let _ = dm(&mut e, 0).dm_write(0x0A20_011A, 7);
     run(&mut e);
-    assert_eq!(dm(&mut e, 1).dm_read(0x102), Ok(7));
-    assert_eq!(dm(&mut e, 4).dm_read(0x92), Ok(7));
+    assert_eq!(dm(&mut e, 1).dm_read(0x11A), Ok(7));
+    assert_eq!(dm(&mut e, 4).dm_read(0xAA), Ok(7));
 }
 
 #[test]

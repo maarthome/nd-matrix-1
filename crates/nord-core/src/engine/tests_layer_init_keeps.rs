@@ -27,6 +27,7 @@ fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         piano_type_gating: true,
         piano_timbre_gain: true,
         sample_pitch_fw: true,
+        sample_deemphasis: true,
         measured_laws: true,
         synth_p: Some(synth_p),
         synth_shape_milli: Some(300),
