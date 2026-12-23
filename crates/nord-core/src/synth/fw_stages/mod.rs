@@ -28,6 +28,7 @@ use crate::phase_wrap::wrap_pos;
 mod laws;
 mod words;
 pub(in crate::synth) use laws::fade;
+pub(in crate::synth) use laws::square_wave_mod;
 pub use laws::{noise_sample, noise_step, saw_diff, spread_u, NOISE_SEED};
 use laws::{shape_saw, square_wave};
 pub use laws::{MULTI_OCTAVES, SUPER_RATIOS, SUPER_SPREAD_MAX};

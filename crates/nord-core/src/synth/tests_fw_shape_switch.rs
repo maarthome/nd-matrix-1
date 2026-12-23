@@ -84,3 +84,21 @@ fn shape_saw_keeps_its_unison_with_the_switch() {
     assert!(one.iter().all(|f| f[0] == f[1]));
     assert!(two.iter().any(|f| f[0] != f[1]), "Unison spreads in stereo");
 }
+
+#[test]
+fn with_the_osc_ctrl_switch_too_the_lfo_reaches_the_shape_saw() {
+    let run = |shape_on: bool, amount: f32| {
+        let mut s = layer(shape_on, 0.3);
+        s.waveform = VaWaveform::Saw;
+        s.p_wave = PWave::from_category_wave(3, 1);
+        s.strip_stage = FwStage::from_category_wave(3, 1);
+        s.fw_osc_ctrl = true;
+        s.lfo_dest = LfoDestination::OscCtrl;
+        s.lfo_rate_hz = 20.0;
+        s.lfo_amount = amount;
+        render(s)
+    };
+    assert_ne!(run(true, 1.0), run(true, 0.0));
+    // the plain saw of the Shape saw switch off never reads the control word
+    assert_eq!(run(false, 1.0), run(false, 0.0));
+}

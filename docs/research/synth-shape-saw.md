@@ -25,7 +25,7 @@ At knob 0 it is the plain saw. At 127 it is the saw an octave up. The engine pla
 
 ## 2. Shape triangle (VERIFIED, no change)
 
-`--stage 0x1212D3`: 320 of 320 words equal. Its shape word is `clip(s17 + s19, 1)` with `s17 = knob / 127` (s3). The default table's SHAPE row multiplies the knob by 1.0, so the engine already gives the stage the firmware word. The row's gain and cutoff factor stay empirical.
+`--stage 0x1212D3`: 320 of 320 words equal. Its shape word is `clip(s17 + s19, 1)` with `s17 = knob / 127` (s3; [synth-osc-ctrl-law](synth-osc-ctrl-law.md) has the control words). The default table's SHAPE row multiplies the knob by 1.0, so the engine already gives the stage the firmware word. The row's gain and cutoff factor stay empirical.
 
 ## 3. The knob word (VERIFIED)
 
