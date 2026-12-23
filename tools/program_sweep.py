@@ -18,6 +18,9 @@ Usage:
     cargo build --release -p nord-tools --bin program_sweep
     uv run python tools/program_sweep.py --ns4b ".reference/<backup>.ns4b"
     uv run python tools/program_sweep.py --jsonl sweep.jsonl      # reuse a previous run
+
+With `NS4_WAVE_TABLES` set to an OS update file, the binary renders both modes with its tables
+(WAVE bank, B3 key weights and wheel law); without it they are not measured.
 """
 
 from __future__ import annotations
@@ -707,7 +710,8 @@ def markdown(result: dict, meta: dict) -> str:
         "",
         "Data: [data/program-sweep.json](data/program-sweep.json). Reproduce: "
         "`cargo build --release -p nord-tools --bin program_sweep` then "
-        '`uv run python tools/program_sweep.py --ns4b ".reference/<backup>.ns4b"`.',
+        '`uv run python tools/program_sweep.py --ns4b ".reference/<backup>.ns4b"`. '
+        "Set `NS4_WAVE_TABLES` to an OS update file to measure the table-fed paths.",
         "",
     ]
     return "\n".join(lines)

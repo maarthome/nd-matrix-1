@@ -13,7 +13,8 @@
 //! `--legacy-piano-touch` force the firmware Touch curves on / off in both modes; `--wheel`,
 //! `--aftertouch` and `--pedal` send that controller value (0..127) before the notes, so the
 //! morph law is exercised);
-//! `tools/program_sweep.py` drives it. An argument that nothing reads is an error. Each render
+//! `tools/program_sweep.py` drives it. With `NS4_WAVE_TABLES` set to an OS update file both modes
+//! render with its tables, as `optin_sweep` does. An argument that nothing reads is an error. Each render
 //! also reports `clamped_frames`, the frames the master bus clamped. Output
 //! holds derived numbers only (no audio, no firmware or sample content). Release build only: a
 //! debug build overflows the stack in the FX chains.
@@ -81,6 +82,19 @@ fn apply_piano_touch_flags(o: &mut FirmwareOptions, args: &[String]) {
     }
 }
 
+/// The options of the two modes, parsed like any engine command line: `FirmwareOptions::from_args`
+/// also installs what the OS update file named by `NS4_WAVE_TABLES` provides (WAVE tables, B3 key
+/// weights and wheel law). Without the variable they are the engine defaults and `firmware_all`.
+fn mode_options(
+    parse: impl Fn(&[String]) -> Result<FirmwareOptions, String>,
+) -> Result<[(&'static str, FirmwareOptions); 2], String> {
+    let of = |flags: &[&str]| parse(&flags.iter().map(|f| f.to_string()).collect::<Vec<_>>());
+    Ok([
+        ("default", of(&[])?),
+        ("firmware", of(&["--firmware-all", "--firmware-routing"])?),
+    ])
+}
+
 /// Every switch that changes the options of both modes.
 fn apply_switches(o: &mut FirmwareOptions, args: &[String]) {
     apply_synth_velocity_flags(o, args);
@@ -132,16 +146,7 @@ fn main() -> Result<(), String> {
         .take(limit)
         .collect();
     std::panic::set_hook(Box::new(|_| {}));
-    let mut modes = [
-        ("default", FirmwareOptions::default()),
-        (
-            "firmware",
-            FirmwareOptions {
-                firmware_routing: true,
-                ..FirmwareOptions::firmware_all()
-            },
-        ),
-    ];
+    let mut modes = mode_options(FirmwareOptions::from_args)?;
     for (_, o) in &mut modes {
         apply_switches(o, &args);
     }
@@ -253,6 +258,39 @@ mod tests {
         assert!(o.piano_touch);
         apply_piano_touch_flags(&mut o, &args(&["--piano-touch", "--legacy-piano-touch"]));
         assert!(!o.piano_touch);
+    }
+
+    #[test]
+    fn both_modes_are_parsed_from_their_flags() {
+        let seen = std::cell::RefCell::new(Vec::new());
+        let modes = mode_options(|a| {
+            seen.borrow_mut().push(a.to_vec());
+            Ok(FirmwareOptions::default())
+        })
+        .unwrap();
+        assert_eq!(modes.map(|m| m.0), ["default", "firmware"]);
+        assert_eq!(
+            seen.into_inner(),
+            [args(&[]), args(&["--firmware-all", "--firmware-routing"])]
+        );
+        // an unusable OS update file is reported, not skipped
+        assert!(mode_options(|_| Err("bad file".into())).is_err());
+    }
+
+    #[test]
+    fn without_an_os_file_the_modes_are_the_built_in_ones() {
+        if std::env::var_os("NS4_WAVE_TABLES").is_some() {
+            return;
+        }
+        let [(_, default), (_, firmware)] = mode_options(FirmwareOptions::from_args).unwrap();
+        assert_eq!(default, FirmwareOptions::default());
+        assert_eq!(
+            firmware,
+            FirmwareOptions {
+                firmware_routing: true,
+                ..FirmwareOptions::firmware_all()
+            }
+        );
     }
 
     #[test]
