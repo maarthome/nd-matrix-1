@@ -636,7 +636,7 @@ pub struct FirmwareOptions {
     pub synth_arp_accent_law: bool,
     /// `--synth-glide-law`: `SynthLayer::glide_law` (the DSP's glide speed).
     pub synth_glide_law: bool,
-    /// `--synth-vibrato-law`: `SynthLayer::fw_vibrato_law` (the firmware's depth and delay).
+    /// `--synth-vibrato-law`: `SynthLayer::fw_vibrato_law` (the firmware's depth, delay and rate).
     pub synth_vibrato_law: bool,
     /// `--synth-mono-return-law`: `SynthLayer::mono_return_law` (Mono returns to the last key).
     pub synth_mono_return_law: bool,
