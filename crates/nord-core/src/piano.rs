@@ -721,6 +721,9 @@ struct PianoVoice {
     own_release_dec: Option<Option<f32>>,
     is_release_sample: bool,
     note: u8,
+    /// Key the stroke was chosen for: `note` plus the octave shift. Per-key file tables are
+    /// read with it; `note` only matches the key-up.
+    sounding_key: u8,
     last_velocity: u8,
     freq: f32,
     phase: f32,
@@ -1172,6 +1175,7 @@ impl PianoLayer {
             own_release_dec: None,
             is_release_sample: false,
             note,
+            sounding_key: effective_note,
             last_velocity: velocity,
             freq,
             phase: 0.0,
@@ -1269,6 +1273,7 @@ impl PianoLayer {
             own_release_dec: None,
             is_release_sample: true,
             note,
+            sounding_key: effective_note,
             last_velocity: velocity,
             freq: 0.0,
             phase: 0.0,
@@ -1719,8 +1724,9 @@ impl PianoLayer {
                     let own = v.stroke_idx.filter(|_| soft_law).and_then(|i| {
                         *v.own_release_dec.get_or_insert_with(|| {
                             let model = self.sound.as_ref()?.firmware_level.as_ref()?;
+                            let key = v.sounding_key;
                             let tau =
-                                model.soft_release_tau_s(i, v.note, fw_laws::RELEASE_TAU_S)?;
+                                model.soft_release_tau_s(i, key, fw_laws::RELEASE_TAU_S)?;
                             Some((-inv_fs / tau).exp())
                         })
                     });

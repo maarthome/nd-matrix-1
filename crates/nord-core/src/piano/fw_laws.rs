@@ -62,6 +62,10 @@ mod tests {
 
     /// One-stroke sound of class 5 with release codes 46 / 52 and a soft key-up byte.
     fn layer(flag: u8, kind: u8) -> PianoLayer {
+        layer_of(flag, kind, |_| ())
+    }
+
+    fn layer_of(flag: u8, kind: u8, edit: impl Fn(&mut [u8])) -> PianoLayer {
         let mut image = test_image(60, &[(0, 0, 0), (2, -5, 0)], 0);
         set_facts(&mut image, 0x0464, flag, kind);
         image[0x44] = 5;
@@ -71,6 +75,7 @@ mod tests {
             image[at + 0x72..at + 0x74].copy_from_slice(&[46, 52]);
             image[at + 0x05] = 255;
         }
+        edit(&mut image);
         let mut sound = NpnoSound::new_synthetic("s", 60, &[0.2; 96_000], 48_000.0);
         let stroke = sound.strokes[0].clone();
         sound.strokes = vec![stroke; 2];
@@ -110,6 +115,25 @@ mod tests {
             .and_then(|v| v.own_release_dec.flatten())
             .expect("cached");
         assert!((dec - (-1.0f32 / (48_000.0 * 0.160)).exp()).abs() < 1e-6);
+    }
+
+    /// A class without per-stroke codes reads the key code of the key that sounds: with the
+    /// octave shift that is not the key played.
+    #[test]
+    fn soft_release_reads_the_code_of_the_shifted_key() {
+        // Stroke codes 46 / 52; key code 46 at key 60 (time doubles) and 52 at key 72 (same).
+        let by_key = |image: &mut [u8]| {
+            image[0x44] = 14;
+            image[0x238 + 60] = 46;
+            image[0x238 + 72] = 52;
+        };
+        for (shift, tau) in [(0, 0.160f32), (1, 0.080)] {
+            let mut piano = layer_of(1, 0, by_key);
+            piano.firmware_soft_release = true;
+            piano.octave_shift = shift;
+            let env = env_after(&mut piano, 100);
+            assert!((env - (-0.1 / tau).exp()).abs() < 1e-3, "{shift} {env}");
+        }
     }
 
     #[test]

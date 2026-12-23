@@ -182,6 +182,7 @@ impl PianoLayer {
         self.voices[slot] = PianoVoice {
             active: true,
             note: start.note,
+            sounding_key: start.effective_note,
             last_velocity: start.velocity,
             freq: start.freq,
             slew,

@@ -9,22 +9,32 @@
 use super::{be16, NpnoLevel, COUNTS};
 
 /// Library version word. The firmware applies Dyn Comp only to version 6 (`0x464`).
+/// EMPIRICAL: compare read from the listing and one forced version 5 run, not committed
+/// (`piano-dyncomp-soft-release.md` s2).
 const VERSION_V6: u16 = 0x0464;
 /// Harpsichord class (file byte `0x44`): no Dyn Comp.
+/// EMPIRICAL: forced French Harpsichord run, not committed (same s2).
 const CLASS_HARPSICHORD: u8 = 7;
 /// `1` when the sound has Soft Release data.
+/// EMPIRICAL: ARM runs over the 38 files, not committed (same s3).
 const SOFT_FLAG: usize = 0x43C;
 /// Release type: 0 exponential, 1 timed ramp, 2 shaped (electric pianos, Wurlitzers, Clavinet).
+/// EMPIRICAL: same source (s3).
 const RELEASE_TYPE: usize = 0x4C8;
 /// Per-key release code, used as the normal code by classes without a per-stroke one.
+/// EMPIRICAL: same source (s3). That the key is the sounding one (octave shift included) is
+/// ASSUMED.
 const KEY_RELEASE_CODE: usize = 0x238;
 /// Per-key signed byte of the key-up level with Soft Release on (the normal table is `0x2B8`).
+/// EMPIRICAL: same source (s3, 144 of 144 words).
 const B_KEY_UP_SOFT: usize = 0x5CE;
 /// Classes whose normal release code is the stroke record byte `+0x72`.
+/// EMPIRICAL: same source (s3).
 const RECORD_CODE_CLASSES: [u8; 5] = [1, 2, 3, 5, 6];
 /// Time constant of release code [`REF_CODE`]; six codes double it. EMPIRICAL: fit of the firmware
 /// table (one-off script, not committed), within 1.1 % for codes 20..=70.
 const REF_TAU_S: f32 = 0.044;
+/// EMPIRICAL: the code of [`REF_TAU_S`], same fit.
 const REF_CODE: f32 = 46.0;
 
 /// Data of one file that only the two opt-ins read.

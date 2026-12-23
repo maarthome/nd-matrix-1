@@ -55,6 +55,7 @@ const POSITION_MAX: u16 = 249;
 const CLASS_BYTE: usize = 0x44;
 const FLOOR_FIELD: usize = 0x33;
 /// Record bytes `0x72` / `0x73`: release code, normal and Soft Release (`fw_facts.rs`).
+/// EMPIRICAL: ARM runs, not committed (`piano-dyncomp-soft-release.md` s3).
 const RELEASE_CODES_FIELD: usize = 0x72;
 /// Record bytes `0x3C..0x3E` (big-endian `i16`): the SMP hold-decay field, see [`VoiceLevel::decay`].
 const DECAY_FIELD: usize = 0x3C;
