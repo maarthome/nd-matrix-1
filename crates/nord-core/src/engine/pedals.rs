@@ -3,6 +3,7 @@
 //!
 //! Spec: `docs/specs/midi-and-control.md` (manual OS v1.6x p.18, p.21-22, p.26-28, p.43-45, p.60-61).
 
+use super::sustain_hold::SostInput;
 use super::*;
 use crate::organ::OrganModel;
 
@@ -111,6 +112,8 @@ pub struct PedalState {
     sustain_half_cc: [bool; 2],
     /// Notes each layer holds for the sostenuto pedal (`sustain_hold.rs`).
     pub(super) sost_captured: [u128; 7],
+    /// Inputs (bit per [`SostInput`](super::sustain_hold::SostInput)) whose press was Sostenuto.
+    pub(super) sost_inputs: u8,
     /// Sostenuto was pressed on a full sustain pedal: the layer holds as if it were still down.
     pub(super) sost_latch: [bool; 7],
     sustain_was_down: bool,
@@ -140,6 +143,7 @@ impl Default for PedalState {
             held: [0; 7],
             sustain_half_cc: [false; 2],
             sost_captured: [0; 7],
+            sost_inputs: 0,
             sost_latch: [false; 7],
             sustain_was_down: false,
             rotor_pedal_down: false,
@@ -312,6 +316,11 @@ impl Stage4Engine {
                 self.apply_pedal_func(func, value, down, !down);
             }
         }
+        let func = match self.pedals.foot_switch {
+            FootSwitchFunc::Triple(f) => Some(self.pedals.triple.resolve(f)),
+            _ => None,
+        };
+        self.finish_sostenuto_edge(SostInput::FootSwitch, func, down, !down);
     }
 
     fn set_rotor_speed(&mut self, speed: RotarySpeed) {

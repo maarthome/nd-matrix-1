@@ -7,6 +7,7 @@
 //! not committed. The firmware holds on the ARM and sends the key-off word at pedal up. Pianos hold
 //! by their own rules; Extern layers forward the pedal.
 
+use super::pedal_assign::TripleFunc;
 use super::{LayerId, Stage4Engine};
 
 /// The layers whose release the engine defers.
@@ -20,6 +21,25 @@ const HELD_LAYERS: [LayerId; 5] = [
 
 fn bit(note: u8) -> u128 {
     1u128 << note.min(127)
+}
+
+/// A pedal input that can be assigned Sostenuto.
+#[derive(Clone, Copy)]
+pub(super) enum SostInput {
+    /// Triple Pedal `2 * unit + pedal` (0..4).
+    Triple(u8),
+    FootSwitch,
+    FootSwitchB,
+}
+
+impl SostInput {
+    fn mask(self) -> u8 {
+        1 << match self {
+            SostInput::Triple(i) => i.min(3),
+            SostInput::FootSwitch => 4,
+            SostInput::FootSwitchB => 5,
+        }
+    }
 }
 
 impl Stage4Engine {
@@ -65,6 +85,27 @@ impl Stage4Engine {
         self.pedals.sost_latch = [false; 7];
         for layer in HELD_LAYERS {
             self.release_held(layer);
+        }
+    }
+
+    /// Call after a pedal edge ran `func` (`None`: the input has no pedal function now). A release
+    /// of an input whose press was Sostenuto ends that hold even if it was reassigned meanwhile.
+    pub(super) fn finish_sostenuto_edge(
+        &mut self,
+        input: SostInput,
+        func: Option<TripleFunc>,
+        pressed: bool,
+        released: bool,
+    ) {
+        let mask = input.mask();
+        if pressed && func == Some(TripleFunc::Sostenuto) {
+            self.pedals.sost_inputs |= mask;
+        }
+        if released && self.pedals.sost_inputs & mask != 0 {
+            self.pedals.sost_inputs &= !mask;
+            if func != Some(TripleFunc::Sostenuto) {
+                self.apply_pedal_func(TripleFunc::Sostenuto, 0, false, true);
+            }
         }
     }
 
@@ -323,5 +364,38 @@ mod tests {
         assert!(gated(&e, 60));
         crate::render_opts_pedal_hold::apply_pedal_hold(&mut e, false, false);
         assert!(!gated(&e, 60), "no capture survives the switch");
+    }
+
+    #[test]
+    fn a_reassigned_pedal_still_releases_its_sostenuto_hold() {
+        use crate::engine::pedal_assign::{TripleFunc, TriplePedal, TripleUnit};
+        use crate::engine::pedals::FootSwitchFunc;
+        let mut e = engine(true);
+        key(&mut e, 60, true);
+        pedal(&mut e, 66, 127);
+        key(&mut e, 60, false);
+        e.pedals
+            .triple
+            .set_func(TripleUnit::Tp2, TriplePedal::Middle, TripleFunc::Pump);
+        pedal(&mut e, 66, 0);
+        assert!(!gated(&e, 60), "triple pedal");
+
+        e.pedals.foot_switch = FootSwitchFunc::Triple(TripleFunc::Sostenuto);
+        key(&mut e, 62, true);
+        e.foot_switch(true);
+        key(&mut e, 62, false);
+        assert!(gated(&e, 62));
+        e.pedals.foot_switch = FootSwitchFunc::Off;
+        e.foot_switch(false);
+        assert!(!gated(&e, 62), "foot switch");
+
+        e.pedals.foot_switch_b.func = TripleFunc::Sostenuto;
+        key(&mut e, 64, true);
+        e.foot_switch_b(true);
+        key(&mut e, 64, false);
+        assert!(gated(&e, 64));
+        e.pedals.foot_switch_b.func = TripleFunc::Pump;
+        e.foot_switch_b(false);
+        assert!(!gated(&e, 64), "foot switch B");
     }
 }

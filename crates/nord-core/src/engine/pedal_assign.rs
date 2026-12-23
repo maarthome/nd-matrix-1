@@ -7,6 +7,7 @@
 //! Defaults reproduce the previous behaviour: Left = Una Corda, Middle = Sostenuto, so `CC67`
 //! and `CC66` still drive the piano soft and sostenuto pedals exactly as before.
 
+use super::sustain_hold::SostInput;
 use super::*;
 
 /// Pedal-down threshold shared with the sustain pedal (`value >= 64`).
@@ -205,6 +206,8 @@ impl Stage4Engine {
         let was = std::mem::replace(&mut self.pedals.triple.down[u][p], down);
         let func = self.pedals.triple.resolve(self.pedals.triple.funcs[u][p]);
         self.apply_pedal_func(func, value, down && !was, !down && was);
+        let input = SostInput::Triple((2 * u + p) as u8);
+        self.finish_sostenuto_edge(input, Some(func), down && !was, !down && was);
     }
 
     /// Runs a resolved pedal function for an input of `value` (`0..=127`); `pressed` / `released`
