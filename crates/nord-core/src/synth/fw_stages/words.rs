@@ -15,8 +15,8 @@ use super::super::p_stage_words::{spread_word, StageWords, WORD_VOICES};
 use super::{fade, saw_diff, spread_u, FwStage, FwStageState};
 use crate::phase_wrap::wrap_pos;
 
-/// Both lanes of one unison voice loop: `own` weights the lane x voice, `cross` the lane y voice.
-/// `osc(phase, increment)` is the inline oscillator of the stage.
+/// Both outputs of one unison voice loop: lane x is `own . s_x + cross . s_y`, lane y is
+/// `own_y . s_y + cross_y . s_x`. `osc(phase, increment)` is the inline oscillator of the stage.
 #[inline]
 fn unison_mix(
     phases: [&mut [f32; 8]; 2],
@@ -25,27 +25,34 @@ fn unison_mix(
     voices: usize,
     w: &StageWords,
     osc: fn(f32, f32) -> f32,
-) -> f32 {
+) -> (f32, f32) {
     let [px, py] = phases;
-    let mut sum = 0.0;
+    let (mut sum, mut sum_y) = (0.0, 0.0);
     for (j, (x, y)) in px.iter_mut().zip(py.iter_mut()).take(voices).enumerate() {
         let dx = dt * (w.ratios[0][j] * u + 1.0 - u);
         let dy = dt * (w.ratios[1][j] * u + 1.0 - u);
-        sum += w.own[j] * osc(*x, dx);
+        let sx = osc(*x, dx);
+        sum += w.own[j] * sx;
         *x = wrap_pos(*x + dx, 1.0);
+        let sy = if w.cross[j] != 0.0 || w.own_y[j] != 0.0 {
+            osc(*y, dy)
+        } else {
+            0.0
+        };
         if w.cross[j] != 0.0 {
-            sum += w.cross[j] * osc(*y, dy);
+            sum += w.cross[j] * sy;
         }
+        sum_y += w.own_y[j] * sy + w.cross_y[j] * sx;
         *y = wrap_pos(*y + dy, 1.0);
     }
-    sum
+    (sum, sum_y)
 }
 
 /// MULTI: three voices, increment `(r_v s5 + 1 - s5) oct_v r_0 f` (voice 0 without the first
 /// factor), each with its own high-pitch fade folded into the weights (`0x243A3C`).
 #[inline]
-fn multi_mix(st: &mut FwStageState, dt: f32, i_sy: f32, s5: f32, w: &StageWords) -> f32 {
-    let mut sum = 0.0;
+fn multi_mix(st: &mut FwStageState, dt: f32, i_sy: f32, s5: f32, w: &StageWords) -> (f32, f32) {
+    let (mut sum, mut sum_y) = (0.0, 0.0);
     let phases = st.phases.iter_mut().zip(st.phases_y.iter_mut());
     for (v, (px, py)) in phases.take(3).enumerate() {
         let mult = |lane: usize| {
@@ -58,15 +65,23 @@ fn multi_mix(st: &mut FwStageState, dt: f32, i_sy: f32, s5: f32, w: &StageWords)
         };
         let (mx, my) = (mult(0), mult(1));
         let (dx, dy) = (dt * mx, dt * my);
-        let g = fade(2.0 * i_sy * mx);
-        sum += g * w.own[v] * saw_diff(*px, dx);
+        // the fade belongs to the output lane, for its own and its crossed voice
+        let (g, gy) = (fade(2.0 * i_sy * mx), fade(2.0 * i_sy * my));
+        let sx = saw_diff(*px, dx);
+        sum += g * w.own[v] * sx;
         *px = wrap_pos(*px + dx, 1.0);
+        let sy = if w.cross[v] != 0.0 || w.own_y[v] != 0.0 {
+            saw_diff(*py, dy)
+        } else {
+            0.0
+        };
         if w.cross[v] != 0.0 {
-            sum += g * w.cross[v] * saw_diff(*py, dy);
+            sum += g * w.cross[v] * sy;
         }
+        sum_y += gy * (w.own_y[v] * sy + w.cross_y[v] * sx);
         *py = wrap_pos(*py + dy, 1.0);
     }
-    sum
+    (sum, sum_y)
 }
 
 /// Start phases of the sixteen unison voices (lane x `0..8`, lane y `8..16`).
@@ -102,8 +117,8 @@ impl FwStageState {
         s
     }
 
-    /// One sample of `stage` with the P words of the program. Stages without unison words play
-    /// as [`FwStageState::sample`].
+    /// One sample of `stage` with the P words of the program, as the two output lanes `(x, y)`.
+    /// Stages without unison words play as [`FwStageState::sample`] on both.
     #[inline]
     pub fn sample_words(
         &mut self,
@@ -113,30 +128,42 @@ impl FwStageState {
         freq_hz: f32,
         ctrl: f32,
         w: &StageWords,
-    ) -> f32 {
+    ) -> (f32, f32) {
         let i_sy = freq_hz / SY_FRAME_RATE_HZ;
         match stage {
             FwStage::Super => {
                 let u = spread_u(spread_word(ctrl));
                 let g = fade(2.0 * i_sy);
                 let (a, b) = (&mut self.phases, &mut self.phases_y);
-                w.gain * g * unison_mix([a, b], dt, u, WORD_VOICES, w, saw_diff)
+                let k = w.gain * g;
+                let (x, y) = unison_mix([a, b], dt, u, WORD_VOICES, w, saw_diff);
+                (k * x, k * y)
             }
             FwStage::Super1 => {
                 let u = spread_u(spread_word(ctrl));
                 let g = fade(2.0 * i_sy);
                 let (a, b) = (&mut self.phases, &mut self.phases_y);
-                w.gain * g * unison_mix([a, b], dt, u, SUPER1_VOICES, w, fold_diff)
+                let k = w.gain * g;
+                let (x, y) = unison_mix([a, b], dt, u, SUPER1_VOICES, w, fold_diff);
+                (k * x, k * y)
             }
-            FwStage::Multi => w.gain * multi_mix(self, dt, i_sy, spread_word(ctrl), w),
+            FwStage::Multi => {
+                let (x, y) = multi_mix(self, dt, i_sy, spread_word(ctrl), w);
+                (w.gain * x, w.gain * y)
+            }
             FwStage::Super24 => super24_sample_words(&mut self.s24, dt, i_sy, ctrl, w),
-            _ => self.sample(stage, t, dt, freq_hz, ctrl),
+            _ => {
+                let s = self.sample(stage, t, dt, freq_hz, ctrl);
+                (s, s)
+            }
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::super::p_unison::stage_unison;
+    use super::super::super::p_words::type_of;
     use super::*;
 
     fn run(stage: FwStage, cat: u8, wave: u8, ctrl: f32, n: usize) -> Vec<f32> {
@@ -144,7 +171,7 @@ mod tests {
         let mut s = FwStageState::default();
         let dt = 220.0 / 48_000.0;
         (0..n)
-            .map(|_| s.sample_words(stage, 0.0, dt, 220.0, ctrl, &w))
+            .map(|_| s.sample_words(stage, 0.0, dt, 220.0, ctrl, &w).0)
             .collect()
     }
 
@@ -152,13 +179,16 @@ mod tests {
         (x.iter().map(|v| v * v).sum::<f32>() / x.len() as f32).sqrt()
     }
 
-    /// `(case id, category, wave, stage)` of `tools/synth_stage_golden11.py`.
-    const CASES: [(u8, u8, FwStage); 5] = [
-        (6, 0, FwStage::Super),
-        (6, 1, FwStage::Super1),
-        (5, 0, FwStage::Multi),
-        (5, 4, FwStage::Multi),
-        (5, 2, FwStage::Multi),
+    /// `(category, wave, stage, Unison)` of `tools/synth_stage_golden11.py`, in case order.
+    const CASES: [(u8, u8, FwStage, usize); 8] = [
+        (6, 0, FwStage::Super, 0),
+        (6, 1, FwStage::Super1, 0),
+        (5, 0, FwStage::Multi, 0),
+        (5, 4, FwStage::Multi, 0),
+        (5, 2, FwStage::Multi, 0),
+        (6, 0, FwStage::Super, 2),
+        (5, 0, FwStage::Multi, 2),
+        (5, 4, FwStage::Multi, 3),
     ];
 
     /// Start phase of voice `j` of `lane` in case `n` (`phase_word` of the generator).
@@ -170,10 +200,15 @@ mod tests {
     #[test]
     fn matches_the_python_stage_models_fed_the_arm_words() {
         use super::super::super::tests_fw_stage_golden11 as gold;
-        let mut worst = 0.0f32;
+        // worst deviation of the Unison 0 cases and of the Unison cases
+        let mut worst = [0.0f32; 2];
         for (row, &case) in gold::CASE.iter().enumerate() {
-            let (cat, wave, stage) = CASES[case as usize];
-            let w = StageWords::for_wave(cat, wave).unwrap();
+            let (cat, wave, stage, unison) = CASES[case as usize];
+            let t = type_of(cat, wave).unwrap();
+            let w = stage_unison(t).unwrap().words[unison];
+            if unison == 0 {
+                assert_eq!(w, StageWords::for_wave(cat, wave).unwrap());
+            }
             let dt = f32::from_bits(gold::DT[row]);
             let s5 = f32::from_bits(gold::S5[row]);
             let mut st = FwStageState::default();
@@ -204,12 +239,20 @@ mod tests {
                 *py = wrap_pos((y + f64::from(inc(1, j))) as f32, 1.0);
             }
             for k in 0..4 {
-                let got = st.sample_words(stage, 0.0, dt, dt * SY_FRAME_RATE_HZ, s5, &w);
-                let want = f32::from_bits(gold::OUT[4 * row + k]);
-                worst = worst.max((got - want).abs());
+                let (x, y) = st.sample_words(stage, 0.0, dt, dt * SY_FRAME_RATE_HZ, s5, &w);
+                let want = |out: &[u32]| f32::from_bits(out[4 * row + k]);
+                let dev = (x - want(&gold::OUT))
+                    .abs()
+                    .max((y - want(&gold::OUT_Y)).abs());
+                let w = &mut worst[usize::from(unison != 0)];
+                *w = w.max(dev);
             }
         }
-        assert!(worst < 5e-4, "worst deviation {worst}");
+        // The models keep fixed point phases, the port floats, and a wide spread near a saw edge
+        // shows it. The Unison cases have their own start phases: with the Unison 0 words the
+        // phases of case 5 already deviate 6.6e-4. A wrong lane weight is off by over 0.05.
+        assert!(worst[0] < 5e-4, "worst deviation {}", worst[0]);
+        assert!(worst[1] < 1e-3, "worst deviation {}", worst[1]);
     }
 
     #[test]
@@ -244,7 +287,8 @@ mod tests {
         let w = StageWords::for_wave(6, 0).unwrap();
         let (mut a, mut b) = (FwStageState::default(), FwStageState::default());
         for _ in 0..50 {
-            let x = a.sample_words(FwStage::Noise, 0.0, 0.0, 0.0, 0.0, &w);
+            let (x, side) = a.sample_words(FwStage::Noise, 0.0, 0.0, 0.0, 0.0, &w);
+            assert_eq!(x.to_bits(), side.to_bits());
             let y = b.sample(FwStage::Noise, 0.0, 0.0, 0.0, 0.0);
             assert_eq!(x.to_bits(), y.to_bits());
         }
@@ -258,7 +302,7 @@ mod tests {
             let mut s = mk();
             let dt = 220.0 / 48_000.0;
             let x: Vec<f32> = (0..9000)
-                .map(|_| s.sample_words(FwStage::Super, 0.0, dt, 220.0, ctrl, &w))
+                .map(|_| s.sample_words(FwStage::Super, 0.0, dt, 220.0, ctrl, &w).0)
                 .collect();
             rms(&x[1000..])
         };
@@ -269,6 +313,53 @@ mod tests {
         assert!((20.0 * (a / b).log10()).abs() < 6.0, "{a} {b}");
         let c = level(0.0, FwStageState::default);
         assert!(c > 1.5 * a, "coherent start is louder: {c} {a}");
+    }
+
+    #[test]
+    fn unison_rows_split_the_lanes_of_multi_and_super() {
+        for (stage, cat, wave) in [(FwStage::Multi, 5, 0), (FwStage::Super, 6, 0)] {
+            let words = stage_unison(type_of(cat, wave).unwrap()).unwrap().words;
+            let width = |unison: usize| {
+                let mut s = FwStageState::staggered();
+                let dt = 220.0 / 48_000.0;
+                let (mut mid, mut side) = (0.0, 0.0);
+                for _ in 0..9000 {
+                    let (x, y) = s.sample_words(stage, 0.0, dt, 220.0, 0.5, &words[unison]);
+                    mid += (x + y) * (x + y);
+                    side += (x - y) * (x - y);
+                }
+                side / mid
+            };
+            assert!(width(0) < 1e-9, "{stage:?} {}", width(0));
+            assert!(width(3) > 0.01, "{stage:?} {}", width(3));
+        }
+    }
+
+    /// The stage model is symmetric: swapping the lanes (phases, ratios and weights) swaps the
+    /// outputs. SUPER 2..4 has no golden of its word mix, so this pins its lane y to lane x.
+    #[test]
+    fn super24_lane_y_mirrors_lane_x() {
+        let w = stage_unison(type_of(6, 2).unwrap()).unwrap().words[2];
+        assert_ne!(w.own, w.cross);
+        let mirrored = StageWords {
+            ratios: [w.ratios[1], w.ratios[0]],
+            own: w.own_y,
+            cross: w.cross_y,
+            own_y: w.own,
+            cross_y: w.cross,
+            ..w
+        };
+        let mut a = FwStageState::staggered();
+        let mut b = a;
+        std::mem::swap(&mut b.s24.phase, &mut b.s24.phase_y);
+        let mut differ = false;
+        for _ in 0..2000 {
+            let (x, y) = a.sample_words(FwStage::Super24, 0.0, 0.01, 440.0, 0.6, &w);
+            let (mx, my) = b.sample_words(FwStage::Super24, 0.0, 0.01, 440.0, 0.6, &mirrored);
+            assert!((x - my).abs() < 1e-6 && (y - mx).abs() < 1e-6);
+            differ |= (x - y).abs() > 1e-3;
+        }
+        assert!(differ);
     }
 
     #[test]

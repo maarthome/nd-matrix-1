@@ -73,6 +73,7 @@ pub(super) fn shape_word(base: f32, shape_mod: f32) -> f32 {
 
 /// One stage oscillator sample. With the switch off (`ctrl` none) the stage reads `idle`; with
 /// it on it reads `s5`, except Shape square, which reads the knob `square_knob` and `s19`.
+/// Returns the output lanes `(x, y)`; they differ only on the word-fed MULTI and SUPER stages.
 #[inline]
 #[allow(clippy::too_many_arguments)]
 pub(super) fn stage_sample(
@@ -83,15 +84,19 @@ pub(super) fn stage_sample(
     idle: f32,
     square_knob: f32,
     words: Option<&StageWords>,
-) -> f32 {
+) -> (f32, f32) {
     if let (Some(c), FwStage::ShapeSquare) = (ctrl, stage) {
         let i_sy = freq_hz / SY_FRAME_RATE_HZ;
-        return square_wave_mod(t, dt, i_sy, square_knob, c.shape_mod);
+        let y = square_wave_mod(t, dt, i_sy, square_knob, c.shape_mod);
+        return (y, y);
     }
     let x = ctrl.map_or(idle, |c| c.spread);
     match words {
         Some(w) => state.sample_words(stage, t, dt, freq_hz, x, w),
-        None => state.sample(stage, t, dt, freq_hz, x),
+        None => {
+            let y = state.sample(stage, t, dt, freq_hz, x);
+            (y, y)
+        }
     }
 }
 

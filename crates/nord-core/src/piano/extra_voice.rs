@@ -169,9 +169,12 @@ impl PianoLayer {
         } else {
             compressed * self.una_corda_scale()
         };
+        let pos = self.start_position(Some(usize::from(voice.record)), stroke.start_frame as f64);
         let slot = self.allocate_voice_slot(None);
         self.voices[slot] = PianoVoice {
             active: true,
+            sample_pos: pos,
+            sample_pos_detune: pos,
             note: start.note,
             last_velocity: start.velocity,
             freq: start.freq,
