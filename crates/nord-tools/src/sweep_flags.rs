@@ -58,6 +58,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-arp-range-law") {
         o.synth_arp_range_law = true;
     }
+    if has("--synth-arp-step-law") {
+        o.synth_arp_step_law = true;
+    }
     if has("--synth-arp-accent-law") {
         o.synth_arp_accent_law = true;
     }
@@ -154,6 +157,12 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
         o.synth_fw_lfo_law = false;
     }
     // D327: the resonance pass smoother is the default in both modes; the opt-out turns it off in both.
+    if has("--synth-pure-waves") {
+        o.synth_pure_waves = true;
+    }
+    if has("--legacy-synth-pure-waves") {
+        o.synth_pure_waves = false;
+    }
     if has("--legacy-synth-res-smooth") {
         o.synth_res_smooth = false;
     }
@@ -558,6 +567,15 @@ mod tests {
         assert!(!o.synth_arp_range_law);
         apply_legacy_flags(&mut o, &["--synth-arp-range-law".to_string()]);
         assert!(o.synth_arp_range_law);
+    }
+
+    #[test]
+    fn the_arp_step_law_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_arp_step_law);
+        apply_legacy_flags(&mut o, &["--synth-arp-step-law".to_string()]);
+        assert!(o.synth_arp_step_law);
     }
 
     #[test]
