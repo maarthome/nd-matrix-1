@@ -1578,7 +1578,7 @@ impl FirmwareOptions {
         o.fx.mod2_unit_words |= has("--fx-mod2-unit-words");
         o.fx.delay_fb_chorus |= has("--fx-delay-fb-chorus");
         o.fx.reverb_sharc_bounds |= has("--fx-reverb-sharc-bounds");
-        o.fx.reverb_ring_words |= has("--fx-reverb-ring-words");
+        o.apply_reverb_words_args(args);
         o.fx.mod1_rate_morph |= has("--fx-mod1-rate-morph");
         o.fx.chorus_ext40 |= has("--chorus-ext40");
         if let Some(v) = value("--amp-path") {
@@ -1660,6 +1660,8 @@ impl FirmwareOptions {
             c.firmware_fx.clean_drive = self.fx.clean_drive;
             // On in the engine default (D1152): `--legacy-delay-fb-filter` has to switch it off.
             crate::render_opts_delay::write(&self.fx, &mut c.firmware_fx);
+            // On in the engine default: `--legacy-reverb-ring-words` has to switch it off.
+            crate::render_opts_reverb::write(&self.fx, &mut c.firmware_fx);
             // The parity ports are on in the engine default (D163, D173), so the opt-outs
             // (`--legacy-fx-ports`, `--legacy-mod2`) have to switch them off.
             if self.legacy_pump {
@@ -2741,7 +2743,6 @@ impl FirmwareOptions {
             (self.fx.mod2_unit_words, "fx-mod2-unit-words"),
             (self.fx.delay_fb_chorus, "fx-delay-fb-chorus"),
             (self.fx.reverb_sharc_bounds, "fx-reverb-sharc-bounds"),
-            (self.fx.reverb_ring_words, "fx-reverb-ring-words"),
             (self.fx.mod1_rate_morph, "fx-mod1-rate-morph"),
         ] {
             if on {
@@ -2749,6 +2750,7 @@ impl FirmwareOptions {
             }
         }
         crate::render_opts_delay::summarize(&self.fx, &mut parts);
+        crate::render_opts_reverb::summarize(&self.fx, &mut parts);
         if self.fx.chorus_ext40 {
             parts.push("chorus-ext40".into());
         }

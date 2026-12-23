@@ -1,0 +1,92 @@
+//! The multi-tap reverb's pointer words of the shared firmware options. The firmware's words are
+//! the engine default, so they have the `--legacy-reverb-ring-words` opt-out; the old opt-in
+//! spelling `--fx-reverb-ring-words` stays accepted.
+
+use crate::fx::FirmwareFx;
+use crate::render_opts::FirmwareOptions;
+
+/// ASSUMED: the flag spellings are project-defined (no hardware counterpart); the parse and
+/// summary tests below pin them.
+const OPT_IN: &str = "--fx-reverb-ring-words";
+/// ASSUMED: project-defined like `OPT_IN`, pinned by the same tests.
+const OPT_OUT: &str = "--legacy-reverb-ring-words";
+
+impl FirmwareOptions {
+    /// Applies the opt-in spelling, then the opt-out (which wins). Public so `program_sweep` can
+    /// apply them to both of its modes.
+    pub fn apply_reverb_words_args(&mut self, args: &[String]) {
+        let has = |name: &str| args.iter().any(|a| a == name);
+        self.fx.reverb_ring_words |= has(OPT_IN);
+        if has(OPT_OUT) {
+            self.fx.reverb_ring_words = false;
+        }
+    }
+}
+
+/// Writes the switch of `opts` to a chain, off included (`merge_on` only switches on).
+pub(crate) fn write(opts: &FirmwareFx, chain: &mut FirmwareFx) {
+    chain.reverb_ring_words = opts.reverb_ring_words;
+}
+
+/// Names the switch where it differs from what `parts` implies: `legacy-fx-ports` alone means
+/// off, anything else means on.
+pub(crate) fn summarize(opts: &FirmwareFx, parts: &mut Vec<String>) {
+    let implied = !parts.iter().any(|p| p == "legacy-fx-ports");
+    if opts.reverb_ring_words != implied {
+        let name = if opts.reverb_ring_words {
+            OPT_IN
+        } else {
+            OPT_OUT
+        };
+        parts.push(name.trim_start_matches("--").into());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::engine::Stage4Engine;
+
+    fn parse(a: &[&str]) -> FirmwareOptions {
+        let a: Vec<String> = a.iter().map(|s| (*s).to_string()).collect();
+        FirmwareOptions::from_args_with_env(&a, None).unwrap()
+    }
+
+    fn all_chains(e: &Stage4Engine, on: bool) -> bool {
+        e.fx_chains
+            .iter()
+            .all(|c| c.firmware_fx.reverb_ring_words == on)
+    }
+
+    #[test]
+    fn on_in_the_default_and_a_new_engine_and_off_in_the_older_sets() {
+        for set in [FirmwareFx::DEFAULT, FirmwareFx::ALL] {
+            assert!(set.reverb_ring_words);
+        }
+        for set in [FirmwareFx::OFF, FirmwareFx::LEGACY, FirmwareFx::PRE_PARITY] {
+            assert!(!set.reverb_ring_words);
+        }
+        const { assert!(!FirmwareFx::DEFAULT.reverb_sharc_bounds) };
+        assert!(all_chains(&Stage4Engine::new(48_000.0), true));
+        assert_eq!(parse(&[]).summary(), "defaults");
+        assert!(!FirmwareOptions::legacy_all().fx.reverb_ring_words);
+        assert!(!parse(&["--legacy-all"]).fx.reverb_ring_words);
+        assert!(!parse(&["--legacy-fx-ports"]).fx.reverb_ring_words);
+    }
+
+    #[test]
+    fn the_opt_out_switches_every_chain_off_and_names_itself() {
+        for args in [&[OPT_OUT][..], &["--firmware-fx", OPT_IN, OPT_OUT]] {
+            let o = parse(args);
+            assert!(!o.fx.reverb_ring_words);
+            assert!(
+                o.summary().contains("legacy-reverb-ring-words"),
+                "{}",
+                o.summary()
+            );
+            let mut e = Stage4Engine::new(48_000.0);
+            o.apply_to(&mut e);
+            assert!(all_chains(&e, false));
+        }
+    }
+}
