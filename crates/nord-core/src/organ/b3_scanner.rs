@@ -38,7 +38,10 @@ const ENABLE_ON: u32 = 0x3F7F_FFFE;
 /// types pass 0.
 const CHORUS_DRY_Q23: u32 = 0x59_9999;
 
-/// Words one type sends.
+/// Words one type sends: 9 tap indices, the dry gain and 5 coefficients of each of 4 sections.
+///
+/// VERIFIED: the words of `0xC00CA950` (`docs/research/organ-scanner-firmware.md`), checked by the
+/// oracle hashes of `b3_scanner_tests.rs`.
 pub(super) const TYPE_WORDS: usize = 30;
 
 /// The routine's tables, raw.

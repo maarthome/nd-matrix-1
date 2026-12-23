@@ -2,7 +2,11 @@ use super::*;
 use crate::organ::b3_bass_fw::{real_image, synthetic_image, BassImage, Machine, B3_INSTALL_DELTA};
 use crate::organ::ToneWheelSource;
 
+/// VERIFIED: the DM words of the C4 E4 G4 key-down that differ from the image
+/// (`docs/research/b3-processor-fw.md`), the input of the oracle run behind [`GOLDEN`].
 const CHORD_DELTA: &str = include_str!("../../../../docs/research/data/b3-fw-chord-delta.csv");
+/// VERIFIED: per vibrato type, fnv1a64 of the two output words over 2,000 `sharc-chain` calls;
+/// written by `tools/organ_b3_scanner.py golden`, our measured oracle output (D20).
 const GOLDEN: &str = include_str!("../../../../docs/research/data/b3-fw-scanner-golden.csv");
 
 #[test]
