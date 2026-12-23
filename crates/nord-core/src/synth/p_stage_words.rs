@@ -6,6 +6,9 @@
 //! `synth_stage_super2.py`: 320 of 320 oracle words each) fed the verified words
 //! (`tools/synth_stage_golden11.py` -> `tests_fw_stage_golden11.rs`):
 //!
+//! Output lane x is `own . s_x + cross . s_y` and lane y is `own_y . s_y + cross_y . s_x`
+//! (VERIFIED, both lanes of the stage models against the oracle).
+//!
 //! | Stage | Per voice `j`, lane `i` | Mix of lane x |
 //! |---|---|---|
 //! | SUPER 0 / 1 / 2..4 | increment `(rho u + 1 - u) f`, `rho = P[-32 + 2 j + i]` | `P[16] g Sum_j (P[-16 + 4 j] s_xj + P[-13 + 4 j] s_yj)` |
@@ -29,6 +32,10 @@ pub struct StageWords {
     pub own: [f32; WORD_VOICES],
     /// Weight of voice `j` of the other lane at the lane x output: `P[-13 + 4 j]`.
     pub cross: [f32; WORD_VOICES],
+    /// Weight of voice `j` of lane y at the lane y output: `P[-15 + 4 j]`.
+    pub own_y: [f32; WORD_VOICES],
+    /// Weight of voice `j` of lane x at the lane y output: `P[-14 + 4 j]`.
+    pub cross_y: [f32; WORD_VOICES],
     /// MULTI voice multipliers `DM(0xC1596 .. 0xC1598)` (idle `1, 2, 0.5`).
     pub octaves: [f32; 3],
 }
@@ -42,6 +49,8 @@ impl StageWords {
             ratios: [[1.0; WORD_VOICES]; 2],
             own: [0.0; WORD_VOICES],
             cross: [0.0; WORD_VOICES],
+            own_y: [0.0; WORD_VOICES],
+            cross_y: [0.0; WORD_VOICES],
             octaves: [at(-260), at(-259), at(-258)],
         };
         for (lane, row) in s.ratios.iter_mut().enumerate() {
@@ -49,9 +58,12 @@ impl StageWords {
                 *r = w.get(-32 + 2 * j as i32 + lane as i32).unwrap_or(1.0);
             }
         }
-        for (j, (own, cross)) in s.own.iter_mut().zip(s.cross.iter_mut()).enumerate() {
-            *own = at(-16 + 4 * j as i32);
-            *cross = at(-13 + 4 * j as i32);
+        for j in 0..WORD_VOICES {
+            let group = -16 + 4 * j as i32;
+            s.own[j] = at(group);
+            s.own_y[j] = at(group + 1);
+            s.cross_y[j] = at(group + 2);
+            s.cross[j] = at(group + 3);
         }
         s
     }
