@@ -1,6 +1,7 @@
 """`piano_layer_bus`: the solo copies, the per layer record and the layer B against A summary."""
 
 import argparse
+import json
 import struct
 import zlib
 from pathlib import Path
@@ -93,3 +94,22 @@ def test_summary_reports_both_comparisons_and_unmeasured_programs():
     assert "different sounds: 2 measured\n  median +1.60 dB, range +0.20 to +3.00 dB" in text
     assert "lle b and m byte identical: 1 of 1" in text
     assert "not measured: z" in text
+
+
+def test_a_saved_record_is_reused_only_for_the_same_inputs(tmp_path):
+    names = ("live", "native", "smp", "eeprom", "ns4b", "bank0_CODE.bin", "bank0_SRAM.bin")
+    for name in names:
+        (tmp_path / name).write_bytes(name.encode())
+    args = argparse.Namespace(
+        fw_dir=tmp_path, note=60, **{n: tmp_path / n for n in names if "." not in n}
+    )
+    key = plb.input_key(args, b"program")
+    assert plb.input_key(args, b"program") == key
+    assert plb.input_key(args, b"edited") != key
+    (tmp_path / "native").write_bytes(b"rebuilt")
+    assert plb.input_key(args, b"program") != key
+    done = tmp_path / "record.json"
+    assert plb.saved(done, key) is None
+    done.write_text(json.dumps({"inputs": key, "gap_db": 1.0}), "utf-8")
+    assert plb.saved(done, key)["gap_db"] == 1.0
+    assert plb.saved(done, "other") is None

@@ -24,6 +24,7 @@ line per program and run (numbers only). Scratch copies of the sound are deleted
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import statistics
@@ -159,17 +160,41 @@ def work_dir(out: Path, source: Path, run_name: str) -> Path:
     return out / f"{source.parent.name}__{source.stem}__{run_name}".replace(" ", "_")
 
 
+def input_key(args: argparse.Namespace, program: bytes) -> str:
+    """Hash of what a run reads: the program, the key, the renderers and the images. The backup is
+    too large to hash, so its size and modification time stand in."""
+    code, sram = (args.fw_dir / f"bank0_{x}.bin" for x in ("CODE", "SRAM"))
+    stat = args.ns4b.stat()
+    h = hashlib.sha256(f"{args.note} {KEY_TICKS} {stat.st_size} {stat.st_mtime_ns}".encode())
+    for blob in (
+        program,
+        *(p.read_bytes() for p in (args.live, args.native, args.smp, args.eeprom, code, sram)),
+    ):
+        h.update(hashlib.sha256(blob).digest())
+    return h.hexdigest()
+
+
+def saved(done: Path, key: str) -> dict | None:
+    """The record at `done` if it was measured from the inputs of `key`."""
+    out = json.loads(done.read_text("utf-8")) if done.exists() else {}
+    return out if out.get("inputs") == key else None
+
+
 def run(args: argparse.Namespace, source: Path, run_name: str) -> dict:  # pragma: no cover
     """Both sides for one program and run."""
     name = f"{source.parent.name}/{source.stem}"
     work = work_dir(args.out, source, run_name)
     done = work / "record.json"
-    if done.exists():
-        return json.loads(done.read_text("utf-8"))
+    data = solo(source.read_bytes(), run_name)
+    key = input_key(args, data)
+    if (kept := saved(done, key)) is not None:
+        return kept
     work.mkdir(parents=True, exist_ok=True)
     program = work / "solo.ns4p"
-    program.write_bytes(solo(source.read_bytes(), run_name))
+    program.write_bytes(data)
     native = work / "native.f32"
+    for stale in (done, native, work / "smp_bus.f32"):
+        stale.unlink(missing_ok=True)
     slot = RUNS[run_name]
     failed = None
     for cmd in (
@@ -180,6 +205,7 @@ def run(args: argparse.Namespace, source: Path, run_name: str) -> dict:  # pragm
         if got.returncode:
             failed = got.stderr.strip().splitlines()[-1:] or [f"exit {got.returncode}"]
     out = record(name, run_name, measure(work / "smp_bus.f32"), measure(native))
+    out["inputs"] = key
     for scratch in ("smp_flash.npno", "solo.ns4p"):
         (work / scratch).unlink(missing_ok=True)
     if failed:

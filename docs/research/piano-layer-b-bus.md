@@ -48,7 +48,7 @@ uv run --with unicorn --with capstone python tools/piano_layer_bus.py --programs
     --ns4b "$B" --fw-dir $M --eeprom $W/eeprom.bin --smp $W/smp.bin --out $W/out
 ```
 
-About 2 minutes per run and 108 runs; finished runs are kept, so a repeat only fills the gaps. The tool prints both comparisons, the byte identity counts and the programs not measured. For Chord N Melody add `--only "Chord N Melody" --note 48` and another `--out`.
+About 2 minutes per run and 108 runs; a repeat runs only what is missing or whose program, key, renderer or image changed. The tool prints both comparisons, the byte identity counts and the programs not measured. For Chord N Melody add `--only "Chord N Melody" --note 48` and another `--out`.
 
 ## 4. Not covered
 
