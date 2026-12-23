@@ -6,7 +6,7 @@
 //! then alternates the programs `--program` and `--program2` (or re-applies one) and times the
 //! `apply_program` call and the blocks that follow it against the block deadline.
 
-use crate::bench::SAMPLE_RATE;
+use crate::bench::{block_period, pace, SAMPLE_RATE};
 use crate::bench_gui::{callback_block, engine, GuiBenchConfig};
 use crate::bench_gui_prog::ProgramSource;
 use crate::cbin::ProgramDecoded;
@@ -133,18 +133,31 @@ pub fn run(
     }
     let mut steady = Vec::new();
     let mut events = Vec::with_capacity(loads);
+    // `--paced`: one callback per block period; the load shares its callback with the first block.
+    let period = block_period(cfg.frames);
+    let mut deadline = Instant::now();
+    let mut wait = || {
+        if cfg.paced {
+            pace(&mut deadline, period);
+        }
+    };
     for i in 0..loads {
+        wait();
         let prog = &programs[i % programs.len()];
         let t0 = Instant::now();
         e.apply_program(prog);
         cfg.options.apply_exact(&mut e);
         let apply_ms = t0.elapsed().as_secs_f64() * 1000.0;
         let mut after_ms = [0.0; AFTER_BLOCKS];
-        for a in after_ms.iter_mut() {
+        for (k, a) in after_ms.iter_mut().enumerate() {
+            if k > 0 {
+                wait();
+            }
             *a = render_block(&mut e, &mut buf);
         }
         events.push(ReloadEvent { apply_ms, after_ms });
         for _ in 0..4 {
+            wait();
             steady.push(render_block(&mut e, &mut buf));
         }
     }
@@ -211,6 +224,22 @@ mod tests {
             text.contains("5 loads") && text.contains("apply_program worst"),
             "{text}"
         );
+    }
+
+    #[test]
+    fn a_paced_reload_takes_real_time() {
+        let cfg = GuiBenchConfig {
+            layers: 3,
+            keys: 1,
+            frames: 480,
+            paced: true,
+            ..GuiBenchConfig::default()
+        };
+        let started = Instant::now();
+        let programs = [ProgramDecoded::default()];
+        run(&cfg, &ProgramSource::default(), &programs, 2).unwrap();
+        // Two loads of 7 callbacks of 10 ms; the first one is due one period after the start.
+        assert!(started.elapsed().as_secs_f64() >= 0.13);
     }
 
     #[test]

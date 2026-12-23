@@ -9,7 +9,8 @@
 //! (`nd-matrix-1 --audio-probe` has those).
 
 use crate::bench::{
-    block_period, fnv1a_f32, pace, BLOCK_FRAMES, FNV_BASIS, SAMPLE_RATE, STANDALONE_MASTER_VOL,
+    block_period, fnv1a_f32, late_blocks, pace, BLOCK_FRAMES, FNV_BASIS, SAMPLE_RATE,
+    STANDALONE_MASTER_VOL,
 };
 use crate::bench_gui_chord::Chord;
 use crate::engine::Stage4Engine;
@@ -105,6 +106,9 @@ pub fn engine(cfg: &GuiBenchConfig) -> Stage4Engine {
     let mut e = Stage4Engine::new(SAMPLE_RATE);
     e.scene.scene_2_active = cfg.layers > 3;
     cfg.options.apply_exact(&mut e);
+    // The app attaches a cell; without one `publish_telemetry` and `forward_host_requests`
+    // return at once and would not be timed.
+    e.attach_telemetry(Arc::default());
     e
 }
 
@@ -245,7 +249,7 @@ pub fn report(cfg: GuiBenchConfig, t: Timed) -> GuiBenchReport {
         p99_ms: quantile(&sorted, 0.99),
         max_ms,
         worst_index,
-        late: times.iter().filter(|&&t| t > deadline_ms).count(),
+        late: late_blocks(&times, deadline_ms),
         deadline_ms,
         first_ms: times.first().copied().unwrap_or(0.0),
         press_mean_ms: mean(&press),
