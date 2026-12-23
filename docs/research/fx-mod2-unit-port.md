@@ -60,7 +60,7 @@ The null checks the native routine running these words, not the words themselves
 
 ## 5. The port
 
-`FirmwareFx::mod2_unit_words` (`--fx-mod2-unit-words`, default off) on the three synth chains:
+`FirmwareFx::mod2_unit_words` (`--fx-mod2-unit-words`, default off, [D1305](../decisions/D1305-mod2-unit-words-are-opt-in.md)) on the three synth chains:
 
 - the stages are built at `F` and patched with the synth words (`fx/fw_mod2_unit.rs`);
 - they run on 4 frame calls at `2 F`, behind a windowed sinc converter from the chain's 48 kHz (`CanonRate::between`);
