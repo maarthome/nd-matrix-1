@@ -587,6 +587,9 @@ pub struct FirmwareOptions {
     /// `--synth-fw-env-law`: `SynthLayer::fw_env_law` (filter envelope and cutoff LFO in semitones
     /// of the stage coefficient, `127 / 12` octaves at full amount; oracle composition, D200 / D207).
     pub synth_fw_env_law: bool,
+    /// `--synth-fw-env-law-ladder`: `SynthLayer::fw_env_law_ladder` (the envelope law on
+    /// Ladder24 layers only; the A:18 Shoreline Whl kick). Opt-in in every mode (D22).
+    pub synth_fw_env_law_ladder: bool,
     /// Default on since D326: `SynthLayer::fw_lfo_law` (cutoff LFO in semitones, `128 amount lfo`).
     /// `--legacy-synth-lfo-law` and `--legacy-all` turn it off; `--synth-fw-lfo-law` stays accepted.
     pub synth_fw_lfo_law: bool,
@@ -755,6 +758,7 @@ impl Default for FirmwareOptions {
             synth_unison_weights: false,
             synth_filter_gain: false,
             synth_fw_env_law: false,
+            synth_fw_env_law_ladder: false,
             synth_fw_lfo_law: true,
             synth_ladder_law: true,
             synth_ladder_rate: true,
@@ -806,6 +810,7 @@ impl FirmwareOptions {
             synth_unison_weights: false,
             synth_filter_gain: false,
             synth_fw_env_law: false,
+            synth_fw_env_law_ladder: false,
             synth_fw_lfo_law: false,
             synth_ladder_law: false,
             synth_ladder_rate: false,
@@ -916,6 +921,7 @@ impl FirmwareOptions {
             synth_unison_weights: false,
             synth_filter_gain: false,
             synth_fw_env_law: false,
+            synth_fw_env_law_ladder: false,
             synth_fw_lfo_law: true,
             synth_ladder_law: true,
             synth_ladder_rate: true,
@@ -1208,6 +1214,7 @@ impl FirmwareOptions {
         o.synth_arp_accent_law |= has("--synth-arp-accent-law");
         o.synth_unison_weights |= has("--synth-unison-weights");
         o.synth_fw_env_law |= has("--synth-fw-env-law");
+        o.synth_fw_env_law_ladder |= has("--synth-fw-env-law-ladder");
         o.synth_fw_lfo_law |= has("--synth-fw-lfo-law");
         if has("--legacy-synth-lfo-law") || has("--no-synth-fw-lfo-law") {
             o.synth_fw_lfo_law = false;
@@ -1820,6 +1827,9 @@ impl FirmwareOptions {
         engine.synth_a.fw_env_law = self.synth_fw_env_law;
         engine.synth_b.fw_env_law = self.synth_fw_env_law;
         engine.synth_c.fw_env_law = self.synth_fw_env_law;
+        engine.synth_a.fw_env_law_ladder = self.synth_fw_env_law_ladder;
+        engine.synth_b.fw_env_law_ladder = self.synth_fw_env_law_ladder;
+        engine.synth_c.fw_env_law_ladder = self.synth_fw_env_law_ladder;
         engine.synth_a.fw_lfo_law = self.synth_fw_lfo_law;
         engine.synth_b.fw_lfo_law = self.synth_fw_lfo_law;
         engine.synth_c.fw_lfo_law = self.synth_fw_lfo_law;
@@ -2178,6 +2188,9 @@ impl FirmwareOptions {
         }
         if self.synth_fw_env_law {
             parts.push("fw-env-law".into());
+        }
+        if self.synth_fw_env_law_ladder {
+            parts.push("fw-env-law-ladder".into());
         }
         if !self.synth_fw_lfo_law {
             parts.push("legacy-lfo-law".into());
@@ -2917,6 +2930,19 @@ mod tests {
         let o = FirmwareOptions::from_args(&["--synth-fw-env-law".into()]).unwrap();
         assert!(o.synth_fw_env_law && o.summary().contains("fw-env-law"));
         assert!(!FirmwareOptions::default().synth_fw_env_law);
+    }
+
+    #[test]
+    fn fw_env_law_ladder_flag_is_opt_in_and_reaches_every_synth_layer() {
+        let o = FirmwareOptions::from_args(&["--synth-fw-env-law-ladder".into()]).unwrap();
+        assert!(o.synth_fw_env_law_ladder && !o.synth_fw_env_law);
+        assert!(o.summary().contains("fw-env-law-ladder"));
+        assert!(!FirmwareOptions::default().synth_fw_env_law_ladder);
+        assert!(!FirmwareOptions::firmware_all().synth_fw_env_law_ladder);
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.synth_a.fw_env_law_ladder && e.synth_b.fw_env_law_ladder);
+        assert!(e.synth_c.fw_env_law_ladder);
     }
 
     #[test]

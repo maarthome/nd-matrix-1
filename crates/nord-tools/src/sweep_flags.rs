@@ -90,6 +90,10 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-fw-adr-law") {
         o.synth_fw_adr_law = true;
     }
+    // Opt-in Shoreline kick: the envelope law on Ladder24 layers only.
+    if has("--synth-fw-env-law-ladder") {
+        o.synth_fw_env_law_ladder = true;
+    }
     if has("--synth-noise-row-oracle") {
         o.synth_noise_row_oracle = true;
     }
@@ -327,6 +331,16 @@ mod tests {
             assert!(o.synth_fw_adr_law && !o.synth_noise_row_oracle);
             apply_legacy_flags(&mut o, &args(&["--synth-noise-row-oracle"]));
             assert!(o.synth_noise_row_oracle);
+        }
+    }
+
+    #[test]
+    fn env_law_ladder_flag_is_off_by_default_and_turns_on_in_both_modes() {
+        for mut o in [FirmwareOptions::default(), FirmwareOptions::firmware_all()] {
+            apply_legacy_flags(&mut o, &args(&[]));
+            assert!(!o.synth_fw_env_law_ladder);
+            apply_legacy_flags(&mut o, &args(&["--synth-fw-env-law-ladder"]));
+            assert!(o.synth_fw_env_law_ladder);
         }
     }
 

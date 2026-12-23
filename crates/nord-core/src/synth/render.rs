@@ -640,7 +640,11 @@ impl SynthLayer {
             } else {
                 1.0
             };
-            let fw_env = strip.is_some() && self.fw_env_law;
+            // `fw_env_law_ladder` takes the same law on the ladder layers only.
+            let ladder_env = self.fw_env_law_ladder
+                && self.fw_ladder_law
+                && self.filter_model == FilterModel::Ladder24;
+            let fw_env = strip.is_some() && (self.fw_env_law || ladder_env);
             let env_scale = if fw_env || self.filter_env_amount.abs() <= 1e-4 {
                 1.0
             } else {

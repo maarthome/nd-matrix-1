@@ -1,0 +1,28 @@
+---
+# ns4-shrk
+title: 'Shoreline Whl (A:18) missing kick: filter envelope sweep'
+status: in-progress
+type: task
+priority: high
+created_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-23T00:00:00Z
+---
+
+## Context
+Owner report: A:18 lacks the kick the hardware plays in the z0UQuhlwkWI video (A:18 starts at 202 s).
+
+## Higher Goal
+Make the fast synth engine sound like the firmware on the factory programs.
+
+## Acceptance Criteria
+- [x] Cause found with evidence: default filter envelope sweeps 96 semitones, firmware 127 ([shoreline-kick-env-law](../docs/research/shoreline-kick-env-law.md)).
+- [x] Opt-in `--synth-fw-env-law-ladder` with tests that fail without it.
+- [ ] D22 guard with the flag (hardware clips not available in the cloud container).
+- [ ] Owner listening and default decision (decision file takes the PR number).
+- [ ] Root cause of the LP12 / LP24 clip regressions of the full law.
+
+## Out of Scope
+Flipping the default.
+
+## Summary of Changes
+`SynthLayer::fw_env_law_ladder`, render option and `program_sweep` flag, tests, spec s4.7, research note.
