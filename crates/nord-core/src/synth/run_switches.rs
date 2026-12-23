@@ -28,6 +28,7 @@ impl SynthLayer {
         self.unison_gain = old.unison_gain;
         self.unison_fw_weights = old.unison_fw_weights;
         self.fm_unison = old.fm_unison;
+        self.stage_unison = old.stage_unison;
         // filter
         self.fw_filter_law = old.fw_filter_law;
         self.super_lp24_scale = old.super_lp24_scale;
