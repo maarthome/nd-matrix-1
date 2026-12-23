@@ -179,3 +179,19 @@ def test_with_velocity_replaces_only_note_on_values():
     assert [v for k, v, _ in swept if k == "on"] == [117]
     assert [s for s in swept if s[0] != "on"] == [s for s in steps if s[0] != "on"]
     assert ku.with_velocity(steps, None) == list(steps)
+
+
+def test_apply_soft_release_writes_the_core_byte_only_when_on() -> None:
+    writes: list[tuple[int, bytes]] = []
+
+    class Uc:
+        def mem_write(self, address: int, data: bytes) -> None:
+            writes.append((address, data))
+
+    class Emu:
+        uc = Uc()
+
+    ku.apply_soft_release(Emu(), 0x1000, False)
+    assert writes == []
+    ku.apply_soft_release(Emu(), 0x1000, True)
+    assert writes == [(0x1000 + ku.CORE_SOFT_RELEASE, b"\x01")]

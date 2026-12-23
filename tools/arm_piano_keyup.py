@@ -281,6 +281,12 @@ def rows(scenario: str, phase: int, label: str, clock: int, evs: Iterable[Event]
 CSV_HEADER = "scenario,phase,step,tick,us,event,record,f16,tau_ms,level,rate_d,ramp"
 
 
+def apply_soft_release(emu, core: int, on: bool) -> None:  # noqa: ANN001
+    """Turns Soft Release on in the layer core at `core` when `on`; off leaves the boot value."""
+    if on:
+        emu.uc.mem_write(core + CORE_SOFT_RELEASE, b"\x01")
+
+
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
     import arm_keydown as kd
     import arm_piano_load as pl
@@ -316,8 +322,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
         pl.load_sound(rig.emu, pl.managers(rig.emu)[0], 1)
         pl.select_sound(rig.emu, 1)
         pl.install_dsp_ready(rig.emu)
-        if ns.soft_release:
-            rig.emu.uc.mem_write(pl.CORE0 + CORE_SOFT_RELEASE, b"\x01")
+        apply_soft_release(rig.emu, pl.CORE0, ns.soft_release)
         rig.tick(2)
         skipped: list[int] = []
         if ns.skip_spin:

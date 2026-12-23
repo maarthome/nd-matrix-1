@@ -53,6 +53,21 @@ fn a_pedal_lift_releases_like_a_key_release() {
     assert!(soft > plain, "{soft} {plain}");
 }
 
+/// ARM scenario `c`: the pedal goes down and up while the key is held, then the key is released.
+#[test]
+fn a_key_release_after_the_lift_is_a_plain_release() {
+    let after_lift = |p: &mut PianoLayer| {
+        p.set_damper_pedal(true, 100);
+        p.set_damper_pedal(false, 100);
+        p.note_off(60);
+    };
+    for soft in [false, true] {
+        let key = env_after(&mut layer(soft), |p| p.note_off(60));
+        let got = env_after(&mut layer(soft), after_lift);
+        assert!((key - got).abs() < 1e-6, "soft {soft}: {key} vs {got}");
+    }
+}
+
 #[test]
 fn the_half_pedal_damping_ignores_the_switch() {
     let half = |p: &mut PianoLayer| {

@@ -13,7 +13,8 @@
 | Half pedal (CC64 = 64) at key-up, Velvet | `0.999958`, `0.999814` | the same | VERIFIED (run, scenario `half`) |
 | Half pedal at key-up, EP1 | `0.999411`, `0.997374` | the same | VERIFIED (run) |
 | Shaped release (EP1): note records | hold and the shaped words | the same | VERIFIED (run) |
-| Key-up sample level after a half pedal then a lift, Velvet | `1.0` | `0.5176` (plain release: `0.4559`) | EMPIRICAL, not modelled |
+| Level of the key-up sample, Velvet, plain release | `1.0` | `0.4559` | VERIFIED (run) |
+| Level of the key-up sample, Velvet, half pedal then lift | `1.0` | `0.5176`, not the plain 0.4559 | EMPIRICAL, not modelled |
 
 ## Implications
 
