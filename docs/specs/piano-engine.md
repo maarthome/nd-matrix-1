@@ -82,6 +82,8 @@ Each Piano layer offers selectable spectral contours modeled via 2nd-order biqua
 
 ## 4. Advanced String Resonance (Modal Sympathetic DSP)
 
+**Firmware String Res (opt-in `--firmware-piano-string-res`, `PianoLayer::firmware_string_res`, [piano-string-res](../research/piano-string-res.md)).** The firmware's String Res picks the stroke of the extra voice on grands and uprights: on, the damper-down stroke; off, a second normal stroke (VERIFIED, ARM run). With the flag, String Res does that and the 12 resonators below are silent; `String Res Level` has no effect (its firmware routine is not reached yet). Default off: the extra voice always takes the damper-down stroke and String Res runs the invented resonators described below (ASSUMED).
+
 When `String Resonance` is active on an Acoustic `Grand` or `Upright` model:
 1. **Damper Pedal Down (`CC64 >= 64`):** A bank of 12 tuned modal harmonic resonators (covering the fundamental and low overtones of the soundboard harp) is excited by the audio output of struck notes ($g_{\text{res}} \approx -21\text{ dB}$, decay $T_{60} \approx 4.5\text{ s}$) and summed with balanced alternating stereo panning (`0.72 / 0.28`, avoiding anti-phase cancellation).
 2. **Undamped Held Notes (Pedal Up):** Any key held silently (or after note decay) keeps its pitch-class (`midi_note % 12`) resonator undamped across octaves; striking a note excites sympathetic ringing in held strings without artificial high-frequency ringing.

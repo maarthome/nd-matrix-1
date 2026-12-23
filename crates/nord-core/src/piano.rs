@@ -56,6 +56,7 @@ mod layer_chain;
 mod loop_tests;
 mod pedal_restrike;
 mod pedal_voices;
+mod run_switches;
 mod sample_loop;
 mod sfz;
 #[cfg(test)]
@@ -870,6 +871,11 @@ pub struct PianoLayer {
     /// instead of the engine's IIR contour. Default `false` (D22): the gain at note start is the whole
     /// model; the firmware's retarget of sounding voices is not played.
     pub firmware_timbre_gain: bool,
+    /// String Res as the firmware plays it (opt-in, `--firmware-piano-string-res`): off, the
+    /// extra voice of grands and uprights takes a normal stroke instead of the damper-down one,
+    /// and the 12 modal resonators are silent. VERIFIED for the stroke choice (ARM run,
+    /// `docs/research/piano-string-res.md`); the String Res Level path is not ported.
+    pub firmware_string_res: bool,
     /// Scale the sample path by the SMP bus convention (`downstream::FIRMWARE_SAMPLE_SCALE`,
     /// 0.5) instead of the legacy 0.55. Default `false`: the Q31 receiver convention is ASSUMED.
     pub firmware_bus_scale: bool,
@@ -968,6 +974,7 @@ impl PianoLayer {
             soft_struck_velocity: 0,
             firmware_pedal_restrike: true,
             firmware_timbre_gain: false,
+            firmware_string_res: false,
             firmware_bus_scale: false,
             receiver_chain_scale: false,
             smp_ring_scale: false,
@@ -1753,7 +1760,7 @@ impl PianoLayer {
         let shaped_mono = 0.5 * (shaped_l + shaped_r) + brush_excite;
         let mut res_l = 0.0f32;
         let mut res_r = 0.0f32;
-        if self.effective_string_res() {
+        if self.modal_resonance_active() {
             if self.damper_pedal_down {
                 for (i, r) in self.resonators.iter_mut().enumerate() {
                     let y = r.process(shaped_mono * 0.0045);

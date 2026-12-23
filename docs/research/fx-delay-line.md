@@ -44,7 +44,7 @@ Chain run, 48 kHz, filter Low-pass, `kDlyFbkAmt` 0.8, a 50 ms 1.5 kHz burst; ene
 
 - **ASSUMED:** the engine sample scale is the bus scale. The block counts of the synth and organ routines are measured (s5).
 - The words are the same on every unit. The meters decay once per block of 2 frames and the ratio is smoothed once per call ([fx-unit-rates](fx-unit-rates.md)): the meters fall to 1/e in 0.12 s on a synth unit and 0.23 s on a piano or organ unit, the ratio in 0.23 s on all. Corrected 2026-12-22: earlier versions assumed half these sample rates.
-- **Feedback effects** (`kDlyFbFxType`): the ARM installs a second stage record after the delay (`0x123798` / `0x1238EB` Chorus, the Mod 2 routines; `0x1243EF` Ensemble; `0x124562` Vibe; `0x123A3E` Flam; `0x123C0F` or `0x123ABE` Space). Both records name the same input buffer (`0xC0458` on synth unit 0). Read as a plain series chain, that would put the effect on the dry signal too, so how the DSP's stage walker routes it has to be decoded before any of them is ported. Not ported.
+- **Feedback effects** (`kDlyFbFxType`): the second stage record after the delay processes the whole delay output, dry signal included. All five are ported as opt-ins ([fx-delay-chorus](fx-delay-chorus.md), [fx-delay-ens](fx-delay-ens.md), [fx-delay-vibe](fx-delay-vibe.md), [fx-delay-flam](fx-delay-flam.md), [fx-delay-space](fx-delay-space.md)); no hardware recording confirms it.
 - The organ unit's variant `0x1208D9` reads other time words; its level stage is the one above (s5).
 
 ## 5. The level stage of `0x1208AF` and `0x1208D9` on the oracle
@@ -68,4 +68,4 @@ Added 2026-12-23. `python tools/fx_delay_level.py synth|organ <core 1 image>` ca
 ## Follow-ups
 
 1. A recording of a filtered delay with high feedback would confirm the level of the repeats.
-2. Decode the stage walker (`0x12128B` loop) for the feedback effects.
+2. A hardware recording of a single short note with a feedback effect: is the dry note processed?
