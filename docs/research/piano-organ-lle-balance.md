@@ -4,7 +4,7 @@
 - **Sources (local, never committed):** OS v1.66 update (container at `0x79CB30`, fnv1a64 `5fd75f195e3671be` reproduced), factory bank `Nord Stage 4 Factory Restore RevK v1.66.ns4b`, `tools/lle_piano_organ_balance.py` (new), `lle_engine_run --fx-routing firmware`, `lle_golden --scenario smp-key`, `ns4 render-patch`. Numbers only: [piano-organ-lle-balance.json](data/piano-organ-lle-balance.json). No hardware clip, no audio committed.
 - **Question:** with the organ path settled ([organ-fx1-bus](organ-fx1-bus.md)), does the native core read piano against organ as the firmware does, and if not, which stage is missing?
 
-Tags per `.agents/rules/provenance-in-code.md`. No default changed.
+Tags per `.agents/rules/provenance-in-code.md`. No default changed. Decision: [D1367](../decisions/D1367-piano-fx1-bus-words-are-opt-in.md).
 
 ## 1. Short answer
 
