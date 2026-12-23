@@ -1,4 +1,4 @@
-//! Layer Init keeps what is not program state: the Global menu values and the run options. The
+//! Layer Init and Sound Init keep what is not program state: the Global menu values and the run options. The
 //! reference is a Layer Init followed by the settings, so an option field added later fails here
 //! until the fresh layer takes it over.
 
@@ -81,7 +81,7 @@ fn assert_same(what: &str, got: &dyn std::fmt::Debug, want: &dyn std::fmt::Debug
         .find(|(_, (g, w))| g != w)
     {
         panic!(
-            "{what}, line {n}: after Layer Init `{}`, set `{}`",
+            "{what}, line {n}: after the init `{}`, set `{}`",
             g.trim(),
             w.trim()
         );
@@ -115,5 +115,31 @@ fn layer_init_keeps_the_global_settings_and_run_options() {
         assert_same(&at("Piano B"), &kept.piano_b, &reference.piano_b);
         assert_same(&at("Organ A"), &kept.organ_a, &reference.organ_a);
         assert_same(&at("Organ B"), &kept.organ_b, &reference.organ_b);
+    }
+}
+
+#[test]
+fn sound_init_keeps_the_global_settings_and_run_options() {
+    for (name, options) in [
+        ("default", FirmwareOptions::default()),
+        ("legacy_all", FirmwareOptions::legacy_all()),
+        ("opt_ins, P table", opt_ins(PSpec::Coupled)),
+        ("opt_ins, P block", opt_ins(PSpec::Fitted)),
+    ] {
+        let set = |e: &mut Stage4Engine| {
+            e.set_global_settings(globals());
+            options.apply_exact(e);
+        };
+        let init = |e: &mut Stage4Engine| (0..3).for_each(|layer| e.sound_init(layer));
+        let mut kept = Box::new(Stage4Engine::new(48_000.0));
+        set(&mut kept);
+        init(&mut kept);
+        let mut reference = Box::new(Stage4Engine::new(48_000.0));
+        init(&mut reference);
+        set(&mut reference);
+        let at = |layer: &str| format!("Sound Init, {name}: {layer}");
+        assert_same(&at("Synth A"), &kept.synth_a, &reference.synth_a);
+        assert_same(&at("Synth B"), &kept.synth_b, &reference.synth_b);
+        assert_same(&at("Synth C"), &kept.synth_c, &reference.synth_c);
     }
 }
