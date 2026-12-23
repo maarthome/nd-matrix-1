@@ -24,6 +24,7 @@ mod arp_gate;
 mod arp_order;
 mod arp_pool;
 pub mod arp_rate;
+mod arp_step_law;
 mod dsp;
 pub mod filter_gain;
 mod fm_unison;
@@ -48,6 +49,7 @@ mod fw_lfo;
 mod fw_lfo_output;
 mod fw_misc;
 mod fw_osc_ctrl;
+mod fw_pure;
 pub mod fw_res_smoother;
 mod fw_shape;
 mod fw_shape34;
@@ -129,6 +131,7 @@ pub use fw_knob_laws::{
     cutoff_word_for_knob, rate_index_for_knob, rate_word_for_knob, unit_word_for_knob, EnvKnobs,
     StripKnobs, DECAY_DISPLAY_TAU,
 };
+pub use fw_pure::PureWave;
 pub use fw_shape::{fw_shape_wave, fw_shape_width};
 pub use fw_stages::{noise_sample, noise_step, saw_diff, spread_u, FwStage, FwStageState};
 pub use fw_strip_cutoff::{fw_cutoff_cycles_per_sample, fw_strip_cutoff_r, FW_CUTOFF_CLIP};
@@ -202,6 +205,8 @@ mod tests_fw_ladder_strip;
 #[cfg(test)]
 mod tests_fw_lfo_dual_gates;
 #[cfg(test)]
+mod tests_fw_pure_render;
+#[cfg(test)]
 mod tests_fw_shape_golden;
 #[cfg(test)]
 mod tests_fw_stage3_golden;
@@ -211,6 +216,12 @@ mod tests_fw_stage_golden;
 mod tests_fw_stage_golden10;
 #[cfg(test)]
 mod tests_fw_stage_golden11;
+#[cfg(test)]
+mod tests_fw_stage_golden12;
+#[cfg(test)]
+mod tests_fw_stage_golden12_pulse;
+#[cfg(test)]
+mod tests_fw_stage_golden12_sync;
 #[cfg(test)]
 mod tests_fw_stage_golden2;
 #[cfg(test)]
@@ -519,6 +530,11 @@ pub struct SynthLayer {
     pub pure_pulse_width: Option<f32>,
     /// WAVE and PURE pulse sounds ignore Osc Ctrl, as the DSP stages do (OQ67, opt-in).
     pub osc_ctrl_fixed: bool,
+    /// Firmware identity of the program's wave for the PURE stages and SYNC pulse words.
+    pub pure_wave: Option<PureWave>,
+    /// Strip chain: PURE sine, triangle, pulses and SYNC pulses play the firmware stages
+    /// (`fw_pure.rs`, VERIFIED; opt-in `--synth-pure-waves`, D1304).
+    pub fw_pure_waves: bool,
     /// Strip chain only, opt-in (`--synth-fw-osc-ctrl`): Osc Ctrl follows the knob, the LFO and the
     /// oscillator envelope as the ORG core 2 pass builds it (`fw_osc_ctrl.rs`). Implies
     /// `osc_ctrl_fixed`.
@@ -652,6 +668,13 @@ pub struct SynthLayer {
     /// The firmware walk builds its pool with the ARM's RANGE law (`arp_pool::counted_pool`)
     /// instead of the interpolated span. Off by default.
     pub arp_range_law: bool,
+    /// Opt-in `--synth-arp-step-law`: the ARM's step selector for Arp and Poly, and its step count
+    /// with KB Sync off (`arp_step_law.rs`, `docs/research/arp-step-law.md`).
+    pub arp_step_law: bool,
+    /// Program direction (`0` Up, `1` Down, `2` Up/Down, `3` Random), which Poly also walks
+    /// under `arp_step_law`.
+    pub arp_direction: u8,
+    arp_law_rng: arp_step_law::ArpRng,
     /// Stored RANGE value `0..=127` of the program (`apply_arp_modes`); the firmware walk reads its
     /// span while it still projects onto `arp_octave_range` and `perf.range_extra_thirds`.
     pub arp_range_raw: u8,
@@ -793,6 +816,8 @@ impl SynthLayer {
             pulse_width: 0.5,
             pure_pulse_width: None,
             osc_ctrl_fixed: false,
+            pure_wave: None,
+            fw_pure_waves: false,
             fw_osc_ctrl: false,
             osc_ctrl_env_fw_velocity: false,
             fm_amount: 0.35,
@@ -867,6 +892,9 @@ impl SynthLayer {
             arp_octave_range: 1,
             arp_firmware_walk: true,
             arp_range_law: false,
+            arp_step_law: false,
+            arp_direction: 0,
+            arp_law_rng: Default::default(),
             arp_accent_law: false,
             arp_range_raw: 0,
             arp_range_morphed: None,

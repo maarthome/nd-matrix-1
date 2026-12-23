@@ -27,6 +27,7 @@ impl SynthLayer {
         self.wave_bank = old.wave_bank;
         self.fw_fm_voice = old.fw_fm_voice;
         self.osc_ctrl_fixed = old.osc_ctrl_fixed;
+        self.fw_pure_waves = old.fw_pure_waves;
         self.osc_ctrl_env_fw_velocity = old.osc_ctrl_env_fw_velocity;
         self.fw_osc_ctrl = old.fw_osc_ctrl;
         self.octave_fw_limit = old.octave_fw_limit;
@@ -65,6 +66,7 @@ impl SynthLayer {
         self.arp_firmware_gate = old.arp_firmware_gate;
         self.arp_accent_law = old.arp_accent_law;
         self.set_arp_range_law(old.arp_range_law);
+        self.set_arp_step_law(old.arp_step_law);
         // samples and velocity
         self.sample_kernel_by_key = old.sample_kernel_by_key;
         self.sample_pitch_fw = old.sample_pitch_fw;
