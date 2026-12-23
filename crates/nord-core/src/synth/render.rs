@@ -228,6 +228,7 @@ impl SynthLayer {
         // waveform; the shape word of Shape Square is the strip shape (idle 0.5), SUPER spread = Osc Ctrl.
         let stage_osc = if strip.is_some() && self.strip_stages {
             self.strip_stage
+                .filter(|&s| s != FwStage::ShapeSaw || self.fw_shape_waves)
         } else {
             None
         };
@@ -465,7 +466,11 @@ impl SynthLayer {
                     let unison = self
                         .stage_unison_words
                         .as_ref()
-                        .filter(|_| self.stage_unison && uni_level > 0);
+                        // Shape saw keeps the Unison it had as a plain saw, without `stage_unison`.
+                        .filter(|_| {
+                            (self.stage_unison || stage_osc == Some(FwStage::ShapeSaw))
+                                && uni_level > 0
+                        });
                     // MULTI and SUPER read the Unison rows as `StageWords`, never as lane weights:
                     // without the P words (`--synth-p off` / `fitted`) they ignore the knob.
                     let lanes = |s: &FwStage| {

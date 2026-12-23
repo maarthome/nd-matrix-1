@@ -44,6 +44,7 @@ fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         synth_settled_rates: true,
         synth_stage3: true,
         synth_stages: true,
+        synth_fw_shape: true,
         synth_legacy_ladder_step: true,
         synth_wave_bank: true,
         synth_fw_fm: true,
