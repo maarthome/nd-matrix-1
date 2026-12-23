@@ -92,6 +92,10 @@ impl SynthLayer {
             if let Some(i) = mono_idx {
                 let v = &mut self.voices[i];
                 v.note = note;
+                if self.fw_vibrato_law {
+                    // The DSP restarts the DLY fade on every change of the sounding note.
+                    v.age_sec = 0.0;
+                }
                 v.glide_rate = fw_rate.map_or(0.0, |r| r.for_move(v.freq_hz, freq));
                 v.target_freq_hz = freq;
                 if self.glide_sec <= 0.0 {

@@ -64,6 +64,7 @@ mod fw_sync3;
 mod fw_sync6;
 mod fw_sync_table;
 mod fw_velocity;
+mod fw_vibrato;
 mod fw_voice_drive;
 mod fw_wave;
 pub(crate) mod fw_wave_tables;
@@ -579,6 +580,9 @@ pub struct SynthLayer {
     pub vibrato_delay_sec: f32,
     /// Controller value `0..1` for `Wheel`/`Aftertouch`/`Pedal` vibrato modes.
     pub vibrato_ctrl: f32,
+    /// Opt-in `--synth-vibrato-law`: the firmware's depth and delay laws (`fw_vibrato.rs`,
+    /// `docs/research/synth-vibrato-law.md`).
+    pub fw_vibrato_law: bool,
     /// Live pitch-stick offset in cents, set by the engine pedal router (`0.0` = no bend).
     pub bend_cents: f32,
     /// System menu Fine Tune in cents (`0.0` = concert pitch, the default).
@@ -800,6 +804,7 @@ impl SynthLayer {
             vibrato_depth_cents: 0.0,
             vibrato_delay_sec: 0.0,
             vibrato_ctrl: 0.0,
+            fw_vibrato_law: false,
             bend_cents: 0.0,
             master_tune_cents: 0.0,
             vib_phase: 0.0,
