@@ -584,6 +584,10 @@ pub struct FirmwareOptions {
     pub synth_stage3: bool,
     /// `--synth-knob-words`: `SynthLayer::knob_words` (cutoff through the firmware word, D490).
     pub synth_knob_words: bool,
+    /// `SynthLayer::fw_pure_waves`: PURE sine, triangle, pulses and SYNC pulses play the firmware
+    /// stages (VERIFIED, D1304). Opt-in `--synth-pure-waves`: the default
+    /// flip waits for the D22 clip numbers. `--legacy-synth-pure-waves` turns it off.
+    pub synth_pure_waves: bool,
     /// `--synth-fm-unison`: `SynthLayer::fm_unison` (FM sounds play Unison).
     pub synth_fm_unison: bool,
     /// `--synth-fixed-osc-ctrl`: `SynthLayer::osc_ctrl_fixed` (WAVE and PURE pulse ignore Osc Ctrl).
@@ -601,10 +605,15 @@ pub struct FirmwareOptions {
     pub synth_arp_accent_law: bool,
     /// `--synth-glide-law`: `SynthLayer::glide_law` (the DSP's glide speed).
     pub synth_glide_law: bool,
+    /// `--synth-vibrato-law`: `SynthLayer::fw_vibrato_law` (the firmware's depth and delay).
+    pub synth_vibrato_law: bool,
     /// `--synth-mono-return-law`: `SynthLayer::mono_return_law` (Mono returns to the last key).
     pub synth_mono_return_law: bool,
     /// `--synth-stage-unison`: `SynthLayer::stage_unison`.
     pub synth_stage_unison: bool,
+    /// `--synth-fw-shape`: `SynthLayer::fw_shape_waves` (Shape saw stage; Shape triangle does not
+    /// depend on it).
+    pub synth_fw_shape: bool,
     /// `--synth-unison-gain <factor>`: `SynthLayer::unison_gain` (opt-in, default 1.0).
     pub synth_unison_gain_milli: Option<u16>,
     /// `--synth-unison-weights`: `SynthLayer::unison_fw_weights` (unison as loud as one voice,
@@ -618,6 +627,10 @@ pub struct FirmwareOptions {
     /// `--synth-fw-env-law`: `SynthLayer::fw_env_law` (filter envelope and cutoff LFO in semitones
     /// of the stage coefficient, `127 / 12` octaves at full amount; oracle composition, D200 / D207).
     pub synth_fw_env_law: bool,
+    /// Default on: `SynthLayer::fw_env_law_ladder` (the 127 semitone filter envelope law on
+    /// Ladder24 layers only; the A:18 Shoreline Whl kick). `--legacy-synth-fw-env-law-ladder` and
+    /// `--legacy-all` turn it off; `--synth-fw-env-law-ladder` stays accepted.
+    pub synth_fw_env_law_ladder: bool,
     /// Default on since D326: `SynthLayer::fw_lfo_law` (cutoff LFO in semitones, `128 amount lfo`).
     /// `--legacy-synth-lfo-law` and `--legacy-all` turn it off; `--synth-fw-lfo-law` stays accepted.
     pub synth_fw_lfo_law: bool,
@@ -789,6 +802,7 @@ impl Default for FirmwareOptions {
             synth_super_lp24_milli: None,
             synth_fw_resonance: true,
             synth_res_smooth: true,
+            synth_pure_waves: false,
             synth_stage3: false,
             synth_knob_words: false,
             synth_fm_unison: false,
@@ -800,12 +814,15 @@ impl Default for FirmwareOptions {
             synth_arp_accent_law: false,
             synth_glide_law: false,
             synth_mono_return_law: false,
+            synth_vibrato_law: false,
             synth_stage_unison: false,
+            synth_fw_shape: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
             synth_filter_gain: false,
             synth_fw_cutoff: false,
             synth_fw_env_law: false,
+            synth_fw_env_law_ladder: true,
             synth_fw_lfo_law: true,
             synth_lfo_unipolar: false,
             synth_fw_lfo_gen: false,
@@ -850,6 +867,7 @@ impl FirmwareOptions {
             synth_super_lp24_milli: None,
             synth_fw_resonance: false,
             synth_res_smooth: false,
+            synth_pure_waves: false,
             synth_stage3: false,
             synth_knob_words: false,
             synth_fm_unison: false,
@@ -861,12 +879,15 @@ impl FirmwareOptions {
             synth_arp_accent_law: false,
             synth_glide_law: false,
             synth_mono_return_law: false,
+            synth_vibrato_law: false,
             synth_stage_unison: false,
+            synth_fw_shape: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
             synth_filter_gain: false,
             synth_fw_cutoff: false,
             synth_fw_env_law: false,
+            synth_fw_env_law_ladder: false,
             synth_fw_lfo_law: false,
             synth_lfo_unipolar: false,
             synth_fw_lfo_gen: false,
@@ -972,6 +993,7 @@ impl FirmwareOptions {
             synth_super_lp24_milli: None,
             synth_fw_resonance: true,
             synth_res_smooth: true,
+            synth_pure_waves: false,
             synth_stage3: false,
             synth_knob_words: false,
             synth_fm_unison: false,
@@ -983,12 +1005,15 @@ impl FirmwareOptions {
             synth_arp_accent_law: false,
             synth_glide_law: false,
             synth_mono_return_law: false,
+            synth_vibrato_law: false,
             synth_stage_unison: false,
+            synth_fw_shape: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
             synth_filter_gain: false,
             synth_fw_cutoff: false,
             synth_fw_env_law: false,
+            synth_fw_env_law_ladder: true,
             synth_fw_lfo_law: true,
             synth_lfo_unipolar: false,
             synth_fw_lfo_gen: false,
@@ -1282,6 +1307,10 @@ impl FirmwareOptions {
             o.synth_p = Some(PSpec::OracleRows);
         }
         o.synth_stage3 |= has("--synth-stage3");
+        o.synth_pure_waves |= has("--synth-pure-waves");
+        if has("--legacy-synth-pure-waves") {
+            o.synth_pure_waves = false;
+        }
         o.synth_knob_words |= has("--synth-knob-words");
         o.synth_fw_cutoff |= has("--synth-fw-cutoff");
         o.synth_fm_unison |= has("--synth-fm-unison");
@@ -1293,9 +1322,15 @@ impl FirmwareOptions {
         o.synth_arp_accent_law |= has("--synth-arp-accent-law");
         o.synth_glide_law |= has("--synth-glide-law");
         o.synth_mono_return_law |= has("--synth-mono-return-law");
+        o.synth_vibrato_law |= has("--synth-vibrato-law");
         o.synth_stage_unison |= has("--synth-stage-unison");
+        o.synth_fw_shape |= has("--synth-fw-shape");
         o.synth_unison_weights |= has("--synth-unison-weights");
         o.synth_fw_env_law |= has("--synth-fw-env-law");
+        o.synth_fw_env_law_ladder |= has("--synth-fw-env-law-ladder");
+        if has("--legacy-synth-fw-env-law-ladder") {
+            o.synth_fw_env_law_ladder = false;
+        }
         o.synth_fw_lfo_law |= has("--synth-fw-lfo-law");
         o.synth_lfo_unipolar |= has("--synth-lfo-unipolar");
         o.synth_fw_lfo_gen |= has("--synth-fw-lfo-gen");
@@ -1461,6 +1496,7 @@ impl FirmwareOptions {
         o.fx.mod_call_rate |= has("--fx-mod-call-rate");
         o.fx.mod2_fw_rate |= has("--fx-mod2-fw-rate");
         o.fx.mod2_variation_words |= has("--fx-mod2-variation-words");
+        o.fx.mod2_unit_words |= has("--fx-mod2-unit-words");
         o.fx.delay_fb_chorus |= has("--fx-delay-fb-chorus");
         o.fx.reverb_sharc_bounds |= has("--fx-reverb-sharc-bounds");
         o.fx.reverb_ring_words |= has("--fx-reverb-ring-words");
@@ -1961,6 +1997,9 @@ impl FirmwareOptions {
         engine.synth_a.fw_env_law = self.synth_fw_env_law;
         engine.synth_b.fw_env_law = self.synth_fw_env_law;
         engine.synth_c.fw_env_law = self.synth_fw_env_law;
+        engine.synth_a.fw_env_law_ladder = self.synth_fw_env_law_ladder;
+        engine.synth_b.fw_env_law_ladder = self.synth_fw_env_law_ladder;
+        engine.synth_c.fw_env_law_ladder = self.synth_fw_env_law_ladder;
         engine.synth_a.fw_lfo_law = self.synth_fw_lfo_law;
         engine.synth_b.fw_lfo_law = self.synth_fw_lfo_law;
         engine.synth_c.fw_lfo_law = self.synth_fw_lfo_law;
@@ -1994,6 +2033,9 @@ impl FirmwareOptions {
         engine.synth_osc_env_morph = self.synth_osc_env_morph;
         engine.synth_b.unison_gain = uni;
         engine.synth_c.unison_gain = uni;
+        engine.synth_a.fw_pure_waves = self.synth_pure_waves;
+        engine.synth_b.fw_pure_waves = self.synth_pure_waves;
+        engine.synth_c.fw_pure_waves = self.synth_pure_waves;
         engine.synth_a.fw_stage3 = self.synth_stage3;
         engine.synth_b.fw_stage3 = self.synth_stage3;
         engine.synth_c.fw_stage3 = self.synth_stage3;
@@ -2030,9 +2072,15 @@ impl FirmwareOptions {
         engine.synth_a.mono_return_law = self.synth_mono_return_law;
         engine.synth_b.mono_return_law = self.synth_mono_return_law;
         engine.synth_c.mono_return_law = self.synth_mono_return_law;
+        engine.synth_a.fw_vibrato_law = self.synth_vibrato_law;
+        engine.synth_b.fw_vibrato_law = self.synth_vibrato_law;
+        engine.synth_c.fw_vibrato_law = self.synth_vibrato_law;
         engine.synth_a.stage_unison = self.synth_stage_unison;
         engine.synth_b.stage_unison = self.synth_stage_unison;
         engine.synth_c.stage_unison = self.synth_stage_unison;
+        engine.synth_a.fw_shape_waves = self.synth_fw_shape;
+        engine.synth_b.fw_shape_waves = self.synth_fw_shape;
+        engine.synth_c.fw_shape_waves = self.synth_fw_shape;
         engine.synth_a.knob_laws = self.synth_knob_laws;
         engine.synth_b.knob_laws = self.synth_knob_laws;
         engine.synth_c.knob_laws = self.synth_knob_laws;
@@ -2326,6 +2374,9 @@ impl FirmwareOptions {
         if !self.synth_res_smooth {
             parts.push("legacy-res-smooth".into());
         }
+        if self.synth_pure_waves {
+            parts.push("pure-waves".into());
+        }
         if self.synth_stage3 {
             parts.push("stage3".into());
         }
@@ -2359,11 +2410,17 @@ impl FirmwareOptions {
         if self.synth_stage_unison {
             parts.push("stage-unison".into());
         }
+        if self.synth_fw_shape {
+            parts.push("fw-shape".into());
+        }
         if self.synth_glide_law {
             parts.push("glide-law".into());
         }
         if self.synth_mono_return_law {
             parts.push("mono-return-law".into());
+        }
+        if self.synth_vibrato_law {
+            parts.push("vibrato-law".into());
         }
         if self.synth_unison_weights {
             parts.push("unison-weights".into());
@@ -2373,6 +2430,9 @@ impl FirmwareOptions {
         }
         if self.synth_fw_env_law {
             parts.push("fw-env-law".into());
+        }
+        if !self.synth_fw_env_law_ladder {
+            parts.push("legacy-fw-env-law-ladder".into());
         }
         if self.synth_lfo_unipolar {
             parts.push("lfo-unipolar".into());
@@ -2515,6 +2575,7 @@ impl FirmwareOptions {
             (self.fx.mod_call_rate, "fx-mod-call-rate"),
             (self.fx.mod2_fw_rate, "fx-mod2-fw-rate"),
             (self.fx.mod2_variation_words, "fx-mod2-variation-words"),
+            (self.fx.mod2_unit_words, "fx-mod2-unit-words"),
             (self.fx.delay_fb_chorus, "fx-delay-fb-chorus"),
             (self.fx.reverb_sharc_bounds, "fx-reverb-sharc-bounds"),
             (self.fx.reverb_ring_words, "fx-reverb-ring-words"),
@@ -3065,6 +3126,18 @@ mod tests {
     }
 
     #[test]
+    fn synth_fw_shape_is_opt_in_and_reaches_every_synth_layer() {
+        assert!(!FirmwareOptions::default().synth_fw_shape);
+        assert!(!FirmwareOptions::firmware_all().synth_fw_shape);
+        assert!(!FirmwareOptions::legacy_all().synth_fw_shape);
+        let o = FirmwareOptions::from_args(&["--synth-fw-shape".into()]).unwrap();
+        assert!(o.synth_fw_shape && o.summary().contains("fw-shape"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.synth_a.fw_shape_waves && e.synth_b.fw_shape_waves && e.synth_c.fw_shape_waves);
+    }
+
+    #[test]
     fn synth_fw_lfo_gen_is_opt_in_and_reaches_every_synth_layer() {
         assert!(!FirmwareOptions::default().synth_fw_lfo_gen);
         assert!(!FirmwareOptions::firmware_all().synth_fw_lfo_gen);
@@ -3157,6 +3230,23 @@ mod tests {
         let o = FirmwareOptions::from_args(&["--synth-fw-env-law".into()]).unwrap();
         assert!(o.synth_fw_env_law && o.summary().contains("fw-env-law"));
         assert!(!FirmwareOptions::default().synth_fw_env_law);
+    }
+
+    #[test]
+    fn fw_env_law_ladder_is_the_default_and_the_legacy_flags_opt_out() {
+        let d = FirmwareOptions::default();
+        assert!(d.synth_fw_env_law_ladder && !d.summary().contains("fw-env-law-ladder"));
+        assert!(FirmwareOptions::firmware_all().synth_fw_env_law_ladder);
+        for flag in ["--legacy-synth-fw-env-law-ladder", "--legacy-all"] {
+            let o = FirmwareOptions::from_args(&[flag.into()]).unwrap();
+            assert!(!o.synth_fw_env_law_ladder, "{flag}");
+        }
+        let o = FirmwareOptions::from_args(&["--legacy-synth-fw-env-law-ladder".into()]).unwrap();
+        assert!(o.summary().contains("legacy-fw-env-law-ladder"));
+        let mut e = Stage4Engine::new(48_000.0);
+        d.apply_to(&mut e);
+        assert!(e.synth_a.fw_env_law_ladder && e.synth_b.fw_env_law_ladder);
+        assert!(e.synth_c.fw_env_law_ladder);
     }
 
     #[test]
