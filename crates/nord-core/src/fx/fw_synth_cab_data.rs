@@ -101,7 +101,7 @@ fn gains(code: &[u8], banks: [usize; 3]) -> Result<[f32; 3], String> {
         (6, ptr(twin).wrapping_sub(8)),
         (9, ptr(jc)),
     ];
-    let mut found = (0..code.len().saturating_sub(40))
+    let mut found = (0..=code.len().saturating_sub(40))
         .step_by(4)
         .filter(|&p| want.iter().all(|&(i, v)| word(code, p + 4 * i) == Some(v)));
     let (Some(p), None) = (found.next(), found.next()) else {
@@ -210,6 +210,12 @@ pub(super) mod tests {
         assert_eq!(cabs[1].fir[0], 0.125);
         assert_eq!(cabs[2].sections[0], [0.5, 0.1, -0.4, 0.05, 0.3]);
         assert_eq!(cabs[0].delay, 8);
+    }
+
+    #[test]
+    fn a_gain_pool_that_ends_the_image_is_found() {
+        let (code, records) = fixture();
+        assert!(read(&code[..0x2000 + 40], &records).is_ok());
     }
 
     #[test]

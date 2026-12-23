@@ -53,7 +53,7 @@ Layer A: all 95 `Edt_Syn*`/`Edt_SynCom*` ids (6321 messages); layers B and C: th
 | 26, 27, 28 | `0xE001A..1C` | `kAmpEnvAtk / Dcy / Rls` | `-2.0` | amp ADR |
 | 29, 30, 31 | `0xE001D..1F` | `kFltEnvAtk / Dcy / Rls` | `-2.0` | filter ADR |
 | 32, 33, 34 | `0xE0020..22` | `kOscEnvAtk / Dcy / Rls` | `-2.0` | osc (pitch) ADR |
-| 36, 57, 58 | `0xE0024, 39, 3A` | `kVoiceMode` | `0, -0.0, -0.0` | |
+| 36, 57, 58 | `0xE0024, 39, 3A` | `kVoiceMode` | `0, -0.0, -0.0` | Legato flag and poly flag; the values here are the integer-write artefact, see [synth-voice-mode](synth-voice-mode.md) |
 | 38 | `0xE0026` | `kFltKbdTrk` | `0.0` | key tracking |
 | 48..51 | `0xE0030..33` | `kKbZone, kOctaveShift, kAuxKbdControl` | `-39.5, 1.0, 48.5, -1.0` (octave shift varies the first and third word) | key zone / transpose |
 | 53 | `0xE0035` | `kAmpEnvVel` | `1.0` | velocity amount |

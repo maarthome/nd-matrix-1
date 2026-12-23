@@ -137,6 +137,8 @@ mod tests_footprint;
 #[cfg(test)]
 mod tests_global_reverb_bypass;
 #[cfg(test)]
+mod tests_layer_init_keeps;
+#[cfg(test)]
 mod tests_level_chain;
 #[cfg(test)]
 mod tests_sharing;
