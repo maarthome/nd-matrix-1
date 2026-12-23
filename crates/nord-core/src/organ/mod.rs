@@ -411,10 +411,7 @@ impl OrganLayer {
             tonewheel_freqs_hz: freqs_hz,
             synced_fine_cents: 0.0,
             tone_bank,
-            vox: vox_source::VoxSource::new(
-                sample_rate,
-                vox_data::current().ok().flatten().as_deref(),
-            ),
+            vox: vox_source::VoxSource::new(sample_rate, vox_data::current_or_report().as_deref()),
             vox_timeline: vox_timeline::VoxTimeline::default(),
             b3_wheels: B3Wheels::new(),
             b3_weights: b3_weights::B3Weights::new(sample_rate),
