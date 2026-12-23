@@ -7,8 +7,12 @@ are kept; the audio is deleted after each switch.
 
     uv run python tools/lle_census_variants.py --work W --backup BK.ns4b --out X.csv [--only NAME]
 
-One CSV row per (switch, program) the switch changes. Gaps are native minus oracle; `level` is
-relative to the median dry gap of the oracle configuration, as in the census.
+Run it in the environment of the census (`NS4_WAVE_TABLES` turns defaults on): it first renders
+with no switch and stops unless that gives the census audio back, so a row holds one switch only.
+
+One CSV row per (switch, program) the switch changes, `status` `ok`; a program whose render is
+`missing` or `silent` gets a row without gaps. Gaps are native minus oracle; `level` is relative
+to the median dry gap of the oracle configuration, as in the census.
 """
 
 from __future__ import annotations
@@ -16,7 +20,6 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
-import os
 import shutil
 import subprocess
 import sys
@@ -26,7 +29,7 @@ import lle_census_audio as au
 import lle_census_metrics as cm
 import lle_full_census as fc
 
-#: Name to the engine flags of `lle_census_native`; `wave_tables` also needs `--wave-tables`.
+#: Name to the engine flags of `lle_census_native`.
 SWITCHES: dict[str, list[str]] = {
     name: [f"--{name}"]
     for name in (
@@ -34,7 +37,7 @@ SWITCHES: dict[str, list[str]] = {
         "synth-osc-ctrl-env-velocity synth-octave-limit synth-arp-range-law "
         "synth-arp-accent-law synth-glide-law synth-stage-unison synth-unison-weights "
         "synth-fw-env-law synth-lfo-unipolar synth-filter-drive synth-fw-adr-law "
-        "synth-settled-rates synth-wave-bank synth-fw-fm synth-filter-gain synth-fw-filter "
+        "synth-settled-rates synth-fw-fm synth-filter-gain synth-fw-filter "
         "synth-noise-row-oracle synth-sustain-pedal synth-fw-cutoff synth-fw-osc-ctrl "
         "synth-arp-step-law synth-mono-return-law synth-vibrato-law synth-fw-shape "
         "synth-fw-lfo-gen synth-pure-waves sample-deemphasis program-fx-global program-performance "
@@ -65,13 +68,11 @@ SWITCHES |= {
     "organ-level-firmware": ["--organ-level", "firmware"],
     "organ-tone-firmware": ["--tone-source", "firmware"],
     "leslie-firmware": ["--leslie", "firmware"],
-    # the defaults, with the OS update file the app takes as input (D129)
-    "wave-tables": [],
 }
 #: A gap that moves by less than this (dB) on every metric counts as unchanged.
 MOVED_DB = 0.3
 METRICS = ("level", "colour", "tail", "width")
-FIELDS = ["switch", "slug"] + [f"{s}_{m}" for s in ("base", "new") for m in METRICS]
+FIELDS = ["switch", "slug", "status"] + [f"{s}_{m}" for s in ("base", "new") for m in METRICS]
 
 
 def gaps(native: Path, oracle: dict, median: float) -> dict | None:
@@ -109,12 +110,6 @@ def moved(base: dict, new: dict) -> bool:
     return any(abs(base[m] - new[m]) >= MOVED_DB for m in METRICS)
 
 
-def needs_wave_tables(name: str) -> bool:
-    """Switches whose firmware path reads tables of the OS update file (`NS4_WAVE_TABLES`)."""
-    prefixes = ("wave-tables", "synth-wave-bank", "firmware-all", "farfisa-", "b3-", "vox-")
-    return name.startswith((*prefixes, "organ-"))
-
-
 def engines_of(name: str) -> set[str]:
     """Engines whose programs switch `name` can change; empty means every program."""
     if name.startswith("synth-"):
@@ -133,35 +128,59 @@ def programs_of(name: str, base: dict[str, dict]) -> dict[str, dict]:
     return {k: b for k, b in base.items() if not want or want & set(b["row"]["engines"])}
 
 
-def run_switch(ns: argparse.Namespace, name: str, base: dict[str, dict]) -> list[dict]:
-    """Rows of the programs whose gaps switch `name` moves."""
+def render(ns: argparse.Namespace, name: str, flags: list[str], base: dict[str, dict]) -> Path:
+    """The native wet renders of `base` with `flags`, in the caller's environment."""
     out = ns.work / "var" / name
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     # the extracted sounds are the same for every switch
     (out / "sounds").symlink_to((ns.work / "sounds").resolve())
-    exe = ns.bin / "lle_census_native"
-    base = programs_of(name, base)
     only = out / "only.txt"
     only.write_text("".join(f"{b['row']['entry']}\n" for b in base.values()))
-    cmd = fc.native_command(exe, ns.backup, out, ns.jobs, only)
-    env = dict(os.environ)
-    if needs_wave_tables(name):
-        env["NS4_WAVE_TABLES"] = str(ns.wave_tables.resolve())
-    subprocess.run(cmd + ["--no-dry"] + SWITCHES[name], check=True, capture_output=True, env=env)
-    rows = []
-    for slug, b in base.items():
-        wav = out / "native" / b["name"]
-        if not wav.exists() or hashlib.sha256(wav.read_bytes()).digest() == b["hash"]:
-            continue
-        new = gaps(wav, b["oracle"], b["median"])
-        if new is None or b["gaps"] is None:
-            continue
-        if moved(b["gaps"], new):
-            row = {"switch": name, "slug": slug}
-            row |= {f"base_{m}": f"{b['gaps'][m]:.1f}" for m in METRICS}
-            row |= {f"new_{m}": f"{new[m]:.1f}" for m in METRICS}
-            rows.append(row)
+    cmd = fc.native_command(ns.bin / "lle_census_native", ns.backup, out, ns.jobs, only)
+    subprocess.run(cmd + ["--no-dry"] + flags, check=True, capture_output=True)
+    return out
+
+
+def differs(wav: Path, base: dict) -> bool:
+    return not wav.exists() or hashlib.sha256(wav.read_bytes()).digest() != base["hash"]
+
+
+def check_baseline(ns: argparse.Namespace, base: dict[str, dict]) -> None:
+    """Stops unless the engine without a switch still gives the census audio."""
+    out = render(ns, "no-switch", [], base)
+    changed = [s for s, b in base.items() if differs(out / "native" / b["name"], b)]
+    shutil.rmtree(out)
+    if changed:
+        raise SystemExit(
+            f"{len(changed)} programs differ from the census without any switch "
+            f"(first: {changed[0]}): rebuilt binary or another NS4_WAVE_TABLES"
+        )
+
+
+def compare_render(name: str, slug: str, wav: Path, base: dict) -> dict | None:
+    """The CSV row of one program, `None` when the switch leaves it as it was."""
+    if not differs(wav, base):
+        return None
+    row = {"switch": name, "slug": slug}
+    if not wav.exists():
+        return row | {"status": "missing"}
+    new = gaps(wav, base["oracle"], base["median"])
+    if new is None:
+        return row | {"status": "silent"}
+    if base["gaps"] is None or not moved(base["gaps"], new):
+        return None
+    row["status"] = "ok"
+    row |= {f"base_{m}": f"{base['gaps'][m]:.1f}" for m in METRICS}
+    return row | {f"new_{m}": f"{new[m]:.1f}" for m in METRICS}
+
+
+def run_switch(ns: argparse.Namespace, name: str, base: dict[str, dict]) -> list[dict]:
+    """Rows of the programs whose gaps switch `name` moves or whose render fails."""
+    base = programs_of(name, base)
+    out = render(ns, name, SWITCHES[name], base)
+    found = (compare_render(name, s, out / "native" / b["name"], b) for s, b in base.items())
+    rows = [r for r in found if r]
     shutil.rmtree(out)
     return rows
 
@@ -175,6 +194,8 @@ def summarise(rows: list[dict]) -> list[tuple]:
     """Per switch: programs moved, better, worse, and the summed excess it removes."""
     out: dict[str, list] = {}
     for r in rows:
+        if r.get("status", "ok") != "ok":
+            continue
         s = out.setdefault(r["switch"], [0, 0, 0, 0.0])
         d = excess(r, "base") - excess(r, "new")
         s[0] += 1
@@ -189,13 +210,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--work", type=Path, required=True)
     ap.add_argument("--backup", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--wave-tables", type=Path, required=True, help="OS update file")
     ap.add_argument("--bin", type=Path, default=Path("target/release"))
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--only", action="append", choices=sorted(SWITCHES))
     ns = ap.parse_args(argv)
     ns.work = ns.work.resolve()
     base = baselines(ns.work, [r for r in fc.load_index(ns.work) if "error" not in r])
+    check_baseline(ns, base)
     rows: list[dict] = []
     for name in ns.only or SWITCHES:
         try:
@@ -204,7 +225,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{name}: failed: {e.stderr[-300:]!r}", file=sys.stderr, flush=True)
             continue
         rows += got
-        print(name, summarise(got) or "no program moved", flush=True)
+        failed = sum(r["status"] != "ok" for r in got)
+        note = f" ({failed} missing or silent)" if failed else ""
+        print(name, f"{summarise(got) or 'no program moved'}{note}", flush=True)
         with ns.out.open("w", newline="") as f:
             w = csv.DictWriter(f, FIELDS, lineterminator="\n")
             w.writeheader()

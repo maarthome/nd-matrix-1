@@ -32,14 +32,7 @@ def test_a_small_move_is_not_a_change():
 
 
 def test_every_switch_is_a_flag_list():
-    assert all(isinstance(f, list) for f in v.SWITCHES.values())
-    assert v.SWITCHES["wave-tables"] == []
-
-
-def test_the_organ_switches_get_the_os_update_file():
-    assert v.needs_wave_tables("b3-processor")
-    assert v.needs_wave_tables("wave-tables")
-    assert not v.needs_wave_tables("synth-filter-drive")
+    assert all(flags and isinstance(flags, list) for flags in v.SWITCHES.values())
 
 
 def test_a_switch_only_renders_the_programs_of_its_engine():
@@ -50,3 +43,17 @@ def test_a_switch_only_renders_the_programs_of_its_engine():
     assert list(v.programs_of("b3-tail", base)) == ["o"]
     assert list(v.programs_of("synth-stage3", base)) == ["s"]
     assert list(v.programs_of("firmware-all", base)) == ["o", "s"]
+
+
+def test_a_missing_render_is_reported_and_not_scored(tmp_path):
+    base = {"hash": b"", "gaps": None}
+    r = v.compare_render("s", "p", tmp_path / "none.wav", base)
+    assert r == {"switch": "s", "slug": "p", "status": "missing"}
+    assert v.summarise([r]) == []
+
+
+def test_an_identical_render_gives_no_row(tmp_path):
+    wav = tmp_path / "a.wav"
+    wav.write_bytes(b"x")
+    base = {"hash": v.hashlib.sha256(b"x").digest()}
+    assert v.compare_render("s", "p", wav, base) is None
