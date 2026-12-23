@@ -26,6 +26,8 @@ The FX core 1 output is `D + dry x B + send x wet(B)`. `B`, solved from the thre
 
 The piano buses run the 2-frame routine `0x1211C1` ([lle-program-reverb](lle-program-reverb.md) s1); the port is the 4-frame routine `0x120FDB` of the synth buses. Both call the core `0x120D8A`. Held wet level (dB, the second before the release), T60 after it (s, straight-line fit over the remaining 1.6 s or so, so long values are rough) and the sample-by-sample difference under the LLE wet (dB, no gain fitted). Data: [fx-reverb-lle-single.csv](data/fx-reverb-lle-single.csv).
 
+Since [D1330](../decisions/D1330-reverb-ring-words-on-by-default.md) the ring words are the default; "default words" below means the captured set.
+
 | Type, amount 127 | LLE | Port, default words | Port, `--fx-reverb-ring-words` | Difference, ring words |
 |---|---|---|---|---:|
 | 2 Booth | -28.2, 1.5 | -45.8, 1.1 | -28.2, 1.1 | -19.9 |

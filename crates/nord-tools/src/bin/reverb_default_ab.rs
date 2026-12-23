@@ -6,7 +6,7 @@
 //! an A/B pair of WAVs per type (`<type>_engine.wav`, `<type>_firmware.wav`: a held C major triad
 //! through the chain). Nothing here reads firmware bytes. See `docs/research/reverb-default-fw.md`.
 use nord_tools::reverb_default_check::{
-    chain, chain_ir, measure, oracle_ir, Row, FW_FS, HOST_FS, IR_LEN, MODELS,
+    chain, chain_ir, measure, oracle_ir, window_len, Row, FW_FS, HOST_FS, MODELS,
 };
 use nord_tools::wav_io::write_wav;
 use std::path::PathBuf;
@@ -58,15 +58,16 @@ fn main() {
     println!("# impulse, mix {mix}, host {HOST_FS} Hz, oracle at {FW_FS} Hz");
     for (name, model, type0) in MODELS {
         for variation in [false, true] {
+            let n = window_len(type0);
             for (label, engine) in [("engine", true), ("firmware", false)] {
                 let mut fx = chain(engine, model, variation, mix);
-                let (l, r) = chain_ir(&mut fx, IR_LEN);
+                let (l, r) = chain_ir(&mut fx, n);
                 print_row(
                     &format!("{name}{} {label}", if variation { " v" } else { "" }),
                     &measure(&l, &r, HOST_FS),
                 );
             }
-            let (l, r) = oracle_ir(type0 + usize::from(variation), mix_to_ui(mix), IR_LEN);
+            let (l, r) = oracle_ir(type0 + usize::from(variation), mix_to_ui(mix), n);
             let o = measure(&l, &r, FW_FS);
             print_row(
                 &format!("{name}{} oracle", if variation { " v" } else { "" }),
