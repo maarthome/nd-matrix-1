@@ -643,6 +643,8 @@ pub struct FirmwareOptions {
     pub synth_mono_return_law: bool,
     /// `--synth-stage-unison`: `SynthLayer::stage_unison`.
     pub synth_stage_unison: bool,
+    /// `--synth-unison-sync`: `SynthLayer::unison_sync` (analog unison voices start in phase).
+    pub synth_unison_sync: bool,
     /// `--synth-fw-shape`: `SynthLayer::fw_shape_waves` (Shape saw stage; Shape triangle does not
     /// depend on it).
     pub synth_fw_shape: bool,
@@ -862,6 +864,7 @@ impl Default for FirmwareOptions {
             synth_mono_return_law: false,
             synth_vibrato_law: false,
             synth_stage_unison: false,
+            synth_unison_sync: false,
             synth_fw_shape: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
@@ -931,6 +934,7 @@ impl FirmwareOptions {
             synth_mono_return_law: false,
             synth_vibrato_law: false,
             synth_stage_unison: false,
+            synth_unison_sync: false,
             synth_fw_shape: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
@@ -1070,6 +1074,7 @@ impl FirmwareOptions {
             synth_mono_return_law: false,
             synth_vibrato_law: false,
             synth_stage_unison: false,
+            synth_unison_sync: false,
             synth_fw_shape: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
@@ -1409,6 +1414,7 @@ impl FirmwareOptions {
         o.synth_mono_return_law |= has("--synth-mono-return-law");
         o.synth_vibrato_law |= has("--synth-vibrato-law");
         o.synth_stage_unison |= has("--synth-stage-unison");
+        o.synth_unison_sync |= has("--synth-unison-sync");
         if o.synth_stage_unison {
             // a named but unusable OS update file is an error, as for the WAVE tables; an unset
             // variable is not (the voices keep the ASSUMED start phases)
@@ -2224,6 +2230,9 @@ impl FirmwareOptions {
         engine.synth_a.stage_unison = self.synth_stage_unison;
         engine.synth_b.stage_unison = self.synth_stage_unison;
         engine.synth_c.stage_unison = self.synth_stage_unison;
+        engine.synth_a.unison_sync = self.synth_unison_sync;
+        engine.synth_b.unison_sync = self.synth_unison_sync;
+        engine.synth_c.unison_sync = self.synth_unison_sync;
         engine.synth_a.fw_shape_waves = self.synth_fw_shape;
         engine.synth_b.fw_shape_waves = self.synth_fw_shape;
         engine.synth_c.fw_shape_waves = self.synth_fw_shape;
@@ -2598,6 +2607,9 @@ impl FirmwareOptions {
         }
         if self.synth_stage_unison {
             parts.push("stage-unison".into());
+        }
+        if self.synth_unison_sync {
+            parts.push("unison-sync".into());
         }
         if self.synth_fw_shape {
             parts.push("fw-shape".into());
