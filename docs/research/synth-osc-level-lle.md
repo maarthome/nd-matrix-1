@@ -16,7 +16,7 @@ python tools/synth_osc_level_lle.py render --work OUT/open --lle-dir target/tmp/
 python tools/synth_osc_level_lle.py report --work OUT/lp24_500 --open OUT/open --tags def lle
 ```
 
-Each level is the RMS of the held note, relative to the PURE saw of the same engine, so the constant output gain between the two engines (about 8.4 dB) cancels. Anything common to every wave is therefore not measured here; the saw level itself stays the EMPIRICAL anchor.
+Each level is the RMS of 103 ms of the held note (from 0.23 s to 0.33 s after note on), relative to the PURE saw of the same engine, so the constant output gain between the two engines (about 8.4 dB) cancels. Anything common to every wave is therefore not measured here; the saw level itself stays the EMPIRICAL anchor.
 
 ## 2. Level by wave, filter off
 
@@ -91,6 +91,7 @@ The lead against pad error is the SHAPE square row of section 2 (6.4 dB too loud
 ## 6. Follow-ups
 
 - SYNC sine (3.2 dB), SHAPE square (1.3 dB), MULTI wave 5:0 (2.7 dB) and SUPER wave 1 (3.3 dB) still differ under `--synth-p lle`: stage models, not row gains.
-- Sample, wavetable and FM rows were not measured here.
+- Sample, wavetable and FM rows were not measured here; `--synth-p lle` renders those layers as the default does.
+- The MULTI figures come from one phase of the detune beat. A longer note would average it.
 - Unison 1 phase and detune, and the even harmonics of Filter Drive (section 4).
 - Score `--synth-p lle` on the hardware clips before any default change.

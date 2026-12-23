@@ -26,10 +26,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lle_census_audio as ca
 import lle_full_census as fc
 
-#: Start of the measured window after the held region begins, and its length. ASSUMED: past the
-#: attack, long enough for 6 Hz resolution.
+#: Start of the measured window after the held region begins. ASSUMED: past the attack. The census
+#: note is 0.33 s long (ticks 1500 to 9500 of 24 kHz), so the window that remains is 103 ms; a
+#: detuned wave (MULTI) reads one phase of its beat there.
 SKIP_S = 0.2
-WINDOW = 32_768
 #: The note of the census, MIDI 60, in Hz.
 NOTE_HZ = 261.625_565
 FFT = 1 << 18
@@ -39,7 +39,7 @@ def held(x: np.ndarray) -> np.ndarray:
     """Mono mean of the measured window of a stereo render."""
     a, b = ca.HELD
     a += round(SKIP_S * ca.RATE)
-    return x.mean(axis=1)[a : min(b, a + WINDOW)]
+    return x.mean(axis=1)[a:b]
 
 
 def level_db(x: np.ndarray) -> float:

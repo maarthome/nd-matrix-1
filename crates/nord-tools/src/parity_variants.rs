@@ -180,6 +180,7 @@ pub const VARIANTS: &[Variant] = &[
         "MIXED",
     ),
     v("synth_stage3", "synth", &["--synth-stage3"], "VERIFIED"),
+    v("synth_p_lle", "synth", &["--synth-p", "lle"], "MIXED"),
     v(
         "synth_unison_weights",
         "synth",

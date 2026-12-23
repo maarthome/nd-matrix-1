@@ -6,6 +6,9 @@
 //! 4.8 to 8.5 dB too loud and the unfitted rows (sine, triangle, SUB OSC, SYNC) are about 8 dB too
 //! loud (`docs/research/synth-osc-level-lle.md`). This table keeps the saw level as the anchor and takes
 //! every other level from the ARM's `P[16]` word of the wave.
+//!
+//! The options that tune fitted rows (`--synth-noise-row-oracle`, `--synth-super-lp24`) have no
+//! effect on a measured layer under this table.
 
 use super::p_stage_words::StageWords;
 use super::p_table::{PTableSpec, PWAVE_COUNT};
@@ -18,7 +21,7 @@ use super::{PTable, PWave};
 /// VERIFIED (ratios against the pure saw): `GAIN_PER_P16 * P[16]` of the wave's type
 /// (`docs/research/data/synth-p-words.csv`; square 0.7, pulse 33 0.8, pulse 10 1.0 of the saw),
 /// and `GAIN_PER_P16` for the MULTI and SUPER stages, which apply their own `P[16]`. LLE, filter
-/// off, one note: within 0.2 dB for PURE, SUB OSC, SYNC 2 to 9, SHAPE triangle and saw, SHAPE
+/// off, one note: within 0.2 dB for PURE, SUB OSC, SYNC 2:1 to 2:8, SHAPE triangle and saw, SHAPE
 /// SINE and SUPER wave 0; MULTI within 2.7 dB; SHAPE square 1.3 dB; SYNC sine and SUPER wave 1
 /// 3.3 dB (`docs/research/synth-osc-level-lle.md` s2). `GAIN_PER_P16` itself is the EMPIRICAL saw
 /// anchor.
@@ -56,10 +59,24 @@ impl PTableSpec {
 }
 
 impl super::SynthLayer {
+    /// The table this layer renders with. `--synth-p lle` covers the measured ANALOG waves only:
+    /// a layer with no [`lle_level`] (sample, FM, wavetable, or no preset) keeps the built-in
+    /// table, so it renders as the default does, cutoff factors included.
+    #[inline]
+    pub(super) fn effective_p_table(&self) -> Option<PTable> {
+        self.p_table.map(|t| {
+            if t.lle && self.lle_level.is_none() {
+                PTable::FITTED
+            } else {
+                t
+            }
+        })
+    }
+
     /// Whether the table takes the level and cutoff of the emulator (`--synth-p lle`).
     #[inline]
     pub(super) fn lle_table(&self) -> bool {
-        self.p_table.is_some_and(|t: PTable| t.lle)
+        self.effective_p_table().is_some_and(|t| t.lle)
     }
 }
 
@@ -68,13 +85,27 @@ mod tests {
     use super::super::{FilterModel, FwStage, SynthChain, SynthLayer, VaWaveform};
     use super::*;
 
+    /// RMS of a held pure saw through `model` at `hz`.
+    fn filtered(table: PTable, model: FilterModel, hz: f32) -> f32 {
+        rms_of(table, 0, 2, Some((model, hz)))
+    }
+
     /// RMS of one held note of a strip layer with `table` on the wave `(category, wave)`.
     fn rms(table: PTable, category: u8, wave: u8, filter: Option<f32>) -> f32 {
+        rms_of(
+            table,
+            category,
+            wave,
+            filter.map(|hz| (FilterModel::Lp24, hz)),
+        )
+    }
+
+    fn rms_of(table: PTable, category: u8, wave: u8, filter: Option<(FilterModel, f32)>) -> f32 {
         let mut s = SynthLayer::new(48_000.0);
         s.chain = SynthChain::FirmwareStrip;
         s.filter_on = filter.is_some();
-        s.filter_model = FilterModel::Lp24;
-        s.cutoff_hz = filter.unwrap_or(s.cutoff_hz);
+        s.filter_model = filter.map_or(FilterModel::Lp24, |f| f.0);
+        s.cutoff_hz = filter.map_or(s.cutoff_hz, |f| f.1);
         s.resonance = 0.0;
         s.waveform = VaWaveform::Saw;
         s.p_table = Some(table);
@@ -173,5 +204,64 @@ mod tests {
         dec.osc_mode = SynthOscMode::Fm;
         crate::synth_params::apply_decoded_layer(&mut s, &mut morph, &dec);
         assert_eq!(s.lle_level, None, "only the ANALOG waves were measured");
+    }
+
+    #[test]
+    fn a_measured_layer_takes_the_displayed_cutoff_on_every_filter_type() {
+        use super::super::type_cutoff_scale;
+        let lle = PTableSpec::lle().table();
+        let row = PTable::FITTED.block(PWave::PureSaw);
+        assert!((row.gain - 0.4).abs() < 1e-6, "same level in both tables");
+        for model in [
+            FilterModel::Lp12,
+            FilterModel::Lp24,
+            FilterModel::BandPass,
+            FilterModel::Ladder24,
+        ] {
+            let got = filtered(lle, model, 500.0);
+            // The fitted table reaches the same corner from a displayed value divided by its factors.
+            // The layer default runs the firmware ladder law, which has no Ladder24 type factor
+            // (D276).
+            let ladder = model == FilterModel::Ladder24 && SynthLayer::new(48_000.0).fw_ladder_law;
+            let factor = row.cutoff_scale
+                * if ladder {
+                    1.0
+                } else {
+                    type_cutoff_scale(model)
+                };
+            let want = filtered(PTable::FITTED, model, 500.0 / factor);
+            assert!(
+                (got / want - 1.0).abs() < 0.02,
+                "{model:?}: {got} vs {want}"
+            );
+        }
+    }
+
+    /// Samples of a layer that has no measured level, in `mode`, with `table`.
+    fn unmeasured(mode: super::super::SynthOscMode, table: PTable) -> Vec<f32> {
+        let mut s = SynthLayer::new(48_000.0);
+        s.chain = SynthChain::FirmwareStrip;
+        s.osc_mode = mode;
+        s.filter_on = true;
+        s.filter_model = FilterModel::Lp12;
+        s.cutoff_hz = 500.0;
+        s.p_table = Some(table);
+        s.note_on(60, 127);
+        (0..4_800).map(|_| s.render_frame()[0]).collect()
+    }
+
+    #[test]
+    fn a_layer_without_a_measured_level_renders_as_the_default_table() {
+        use super::super::SynthOscMode;
+        let lle = PTableSpec::lle().table();
+        for mode in [
+            SynthOscMode::Analog,
+            SynthOscMode::Fm,
+            SynthOscMode::Wavetable,
+            SynthOscMode::Sample,
+        ] {
+            let want = unmeasured(mode, PTable::FITTED);
+            assert_eq!(unmeasured(mode, lle), want, "{mode:?}");
+        }
     }
 }

@@ -192,8 +192,8 @@ impl SynthLayer {
         // Opt-in `p_block` (empirical fit, `p_block.rs`): its shape word stands in for an unset
         // `strip_shape`, its gain and second oscillator apply to the saw / shape stages.
         // The per-wave table replaces the single block and scales every oscillator path.
-        let table_block = self
-            .p_table
+        let p_table = self.effective_p_table();
+        let table_block = p_table
             .filter(|_| strip.is_some())
             .map(|t| t.block(self.p_wave));
         let p_block = if strip.is_some() {
@@ -251,7 +251,7 @@ impl SynthLayer {
         // Verified-words table (the default since D81, `--synth-p verified`): the unison stages read the ARM words.
         let stage_words = self
             .stage_words
-            .filter(|_| self.p_table.is_some_and(|t| t.words));
+            .filter(|_| p_table.is_some_and(|t| t.words));
         let stage_ctrl = if self.strip_stage == Some(FwStage::ShapeSquare) {
             self.strip_shape.unwrap_or(0.5)
         } else {
@@ -900,7 +900,7 @@ impl SynthLayer {
                                 1.0
                             } else if let Some(u) = self.fw_filter_law {
                                 u
-                            } else if self.p_table.is_some_and(|t| !t.lle) {
+                            } else if p_table.is_some_and(|t| !t.lle) {
                                 row_type_cutoff_scale_with(
                                     self.p_wave,
                                     p_block.map_or(1.0, |p| p.cutoff_scale),

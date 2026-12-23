@@ -56,3 +56,8 @@ def test_a_render_tag_called_lle_keeps_the_emulated_level(tmp_path):
     wav(tmp_path / "native" / "a.lle.wav", tone(0.4))
     v = m.levels_of(tmp_path, ["lle"])["a"]
     assert abs(v["lle"] - v[m.EMU] - 12.04) < 0.01
+
+
+def test_the_measured_window_is_what_the_census_note_leaves():
+    n = len(m.held(np.zeros((100_000, 2))))
+    assert abs(n / m.ca.RATE - 0.103) < 0.001

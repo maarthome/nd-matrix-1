@@ -24,4 +24,4 @@ Layer levels follow the firmware.
 Default flip (owner); sample, wavetable and FM rows.
 
 ## Summary of Changes
-`--synth-p lle` (`synth/p_lle.rs`), `synth_wave_variants`, `tools/synth_osc_level_lle.py`, [synth-osc-level-lle](../docs/research/synth-osc-level-lle.md).
+`--synth-p lle` (`synth/p_lle.rs`), `synth_wave_variants`, `tools/synth_osc_level_lle.py`, [synth-osc-level-lle](../../docs/research/synth-osc-level-lle.md).
