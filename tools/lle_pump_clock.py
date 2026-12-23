@@ -38,6 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import arm_program_routing as apr  # noqa: E402
 from arm_program_amp_mid import decode  # noqa: E402
 from arm_program_load import build_image  # noqa: E402
+from arm_store import NAME_BYTES  # noqa: E402
 from fx_delay_census import fx_blocks, layers_on  # noqa: E402
 from fx_stage_order import chains, posted_words  # noqa: E402
 
@@ -233,6 +234,11 @@ def patch_kbd_sync(program: bytes, value: int) -> bytes:
     return bytes(out)
 
 
+def record_name(stem: str) -> str:
+    """`stem` cut to what a stored record holds (`arm_store.NAME_BYTES`, with its terminator)."""
+    return stem.encode("latin-1", "replace")[: NAME_BYTES - 1].decode("latin-1")
+
+
 def run_census(args: argparse.Namespace) -> int:  # pragma: no cover - needs the local backup
     with zipfile.ZipFile(args.ns4b) as archive:
         blobs = [archive.read(n) for n in archive.namelist() if n.endswith(".ns4p")]
@@ -277,7 +283,9 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         return run_census(args)
     if args.command == "patch":
         program = patch_kbd_sync(args.program.read_bytes(), args.value)
-        args.out.write_bytes(build_image(args.eeprom.read_bytes(), program, args.program.stem))
+        args.out.write_bytes(
+            build_image(args.eeprom.read_bytes(), program, record_name(args.program.stem))
+        )
         return 0
     world = work_dir(args.dir, args.eeprom, args.boot_log, args.out)
     traces, ok = [], True
