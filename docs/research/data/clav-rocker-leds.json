@@ -17,11 +17,41 @@
    6
   ]
  },
+ "keq_sequence": {
+  "acoustic": [
+   0,
+   1,
+   2,
+   3,
+   0
+  ],
+  "clav": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   0
+  ],
+  "electric": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   0
+  ]
+ },
  "clav": [
   {
    "keq": 0,
    "rockers": [],
-   "oled": [
+   "popup_name": "Brilliant",
+   "drawn": [
     "Brilliant"
    ]
   },
@@ -30,7 +60,8 @@
    "rockers": [
     "soft"
    ],
-   "oled": [
+   "popup_name": "Soft+Brill",
+   "drawn": [
     "Soft+Brill"
    ]
   },
@@ -39,7 +70,8 @@
    "rockers": [
     "treble"
    ],
-   "oled": [
+   "popup_name": "Treb+Brill",
+   "drawn": [
     "Treb+Brill"
    ]
   },
@@ -49,7 +81,8 @@
     "soft",
     "treble"
    ],
-   "oled": [
+   "popup_name": "Soft+Trb+Brill",
+   "drawn": [
     "Soft+Trb+Brill"
    ]
   },
@@ -58,7 +91,8 @@
    "rockers": [
     "brilliant"
    ],
-   "oled": []
+   "popup_name": "Soft+Trb+Brill",
+   "drawn": []
   },
   {
    "keq": 5,
@@ -66,7 +100,8 @@
     "soft",
     "brilliant"
    ],
-   "oled": []
+   "popup_name": "Soft+Trb+Brill",
+   "drawn": []
   },
   {
    "keq": 6,
@@ -74,7 +109,8 @@
     "treble",
     "brilliant"
    ],
-   "oled": []
+   "popup_name": "Soft+Trb+Brill",
+   "drawn": []
   },
   {
    "keq": 7,
@@ -83,7 +119,8 @@
     "treble",
     "brilliant"
    ],
-   "oled": []
+   "popup_name": "Soft+Trb+Brill",
+   "drawn": []
   }
  ]
 }
