@@ -484,7 +484,7 @@ pub struct FirmwareOptions {
     pub legacy_b3: bool,
     /// `--firmware-piano-timbre`: `PianoLayer::firmware_timbre_gain` (the Soft / Mid / Bright timbre as
     /// the per-note gain of the firmware ROM tables, VERIFIED by the ARM run; with `NS4_WAVE_TABLES`
-    /// also the Clav rocker filter, `piano/clav_filter.rs`; opt-in, D22).
+    /// also the timbre filter of the mode, `piano/timbre_filter.rs`; opt-in, D22).
     pub piano_timbre_gain: bool,
     /// `--firmware-piano-chain`: `PianoLayer::receiver_chain_scale` (verified FX path 0.7464 per
     /// `y / 8192` and unit SMP gain, hold gain applied; opt-in, engine unit = DAC fraction
@@ -1539,7 +1539,7 @@ impl FirmwareOptions {
         crate::render_opts_fx_rate::apply_fx_idle_skip(engine, self.fx_idle_skip);
         let wave_tables_env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV).ok();
         crate::render_opts_synth_cab::apply(engine, self.fx.synth_cab, wave_tables_env.as_deref());
-        crate::piano::clav_filter::apply(
+        crate::piano::timbre_filter::apply(
             engine,
             self.piano_timbre_gain,
             wave_tables_env.as_deref(),

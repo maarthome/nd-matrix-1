@@ -38,6 +38,7 @@ pub mod smp_slew;
 pub mod smp_unpack;
 pub mod smp_voice;
 pub mod step_q32;
+pub mod timbre_filter;
 pub mod timbre_gain;
 pub mod touch_curve;
 pub mod velocity_curve;
@@ -46,7 +47,6 @@ pub mod velocity_level;
 mod audio_decode;
 #[cfg(test)]
 mod bus_gap;
-pub mod clav_filter;
 mod extra_voice;
 mod gating;
 #[cfg(test)]
@@ -868,14 +868,15 @@ pub struct PianoLayer {
     pub firmware_pedal_restrike: bool,
     /// Play the Soft / Mid / Bright timbre as the firmware does: a gain per note from the ROM tables of
     /// `kEq` (`piano/timbre_gain.rs`, VERIFIED by the ARM run, `docs/research/piano-timbre-gain.md`)
-    /// instead of the engine's IIR contour. Default `false` (D22): the gain at note start is the whole
-    /// model; the firmware's retarget of sounding voices is not played.
+    /// instead of the engine's IIR contour, plus the firmware filter of the mode when an OS update
+    /// file is configured (`piano/timbre_filter.rs`). Default `false` (D22). The firmware's retarget
+    /// of the gain of sounding voices is not played.
     pub firmware_timbre_gain: bool,
     /// `Edt_Pno_kEq` as the program stores it (`0..=7`): the Clav rocker values 6 and 7 have no
     /// [`PianoTimbre`] of their own. Used while it still decodes to `timbre`.
     pub timbre_rocker: Option<u8>,
-    /// The firmware Clav filter of `firmware_timbre_gain` (`piano/clav_filter.rs`).
-    clav_filter: clav_filter::ClavFilter,
+    /// The firmware timbre filter of `firmware_timbre_gain` (`piano/timbre_filter.rs`).
+    timbre_filter: timbre_filter::TimbreFilter,
     /// Scale the sample path by the SMP bus convention (`downstream::FIRMWARE_SAMPLE_SCALE`,
     /// 0.5) instead of the legacy 0.55. Default `false`: the Q31 receiver convention is ASSUMED.
     pub firmware_bus_scale: bool,
@@ -975,7 +976,7 @@ impl PianoLayer {
             firmware_pedal_restrike: true,
             firmware_timbre_gain: false,
             timbre_rocker: None,
-            clav_filter: clav_filter::ClavFilter::default(),
+            timbre_filter: timbre_filter::TimbreFilter::default(),
             firmware_bus_scale: false,
             receiver_chain_scale: false,
             smp_ring_scale: false,
@@ -1481,10 +1482,10 @@ impl PianoLayer {
     }
 
     fn process_timbre(&mut self, sum_l: f32, sum_r: f32, inv_fs: f32) -> [f32; 2] {
-        if let Some(rockers) = self.clav_rockers() {
+        if let Some(mode) = self.timbre_filter_mode() {
             return self
-                .clav_filter
-                .process(rockers, self.sample_rate, [sum_l, sum_r]);
+                .timbre_filter
+                .process(mode, self.sample_rate, [sum_l, sum_r]);
         }
         if self.firmware_timbre_mode().is_some() {
             return [sum_l, sum_r];

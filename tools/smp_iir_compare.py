@@ -5,7 +5,9 @@ Inputs (local renders, never committed; `docs/research/smp-iir-accelerator.md` s
 
 * `LLE/pre.wav` the filter input (LLE tap `DM(0xB2033)`), `LLE/m<mode>.wav` the filter output
   (tap `DM(0xB2053)`) with the row of `<mode>`;
-* `NATIVE/nat_{off,on}_<rate>_<kEq>.wav` from `piano_filter_native`.
+* `NATIVE/nat_{off,on}_<rate>_<case>.wav` from `piano_filter_native`; the cases are `clav0..7`
+  (Clavinet, `kEq` 0..7), `gen1..3` (a class 1 sound, Soft, Mid, Bright) and `ep1..5` (a class 2
+  sound, `kEq` 1..5).
 
 Both filters are linear, so each one's response is the spectral ratio of its output to its own
 input. The script also evaluates the ROM row of the OS update as a third, independent response.
@@ -33,6 +35,13 @@ GRID = np.geomspace(100.0, 8000.0, 160)
 # ratio of two near-zero spectra is noise.
 FLOOR = 1e-3
 POINTS = (100, 500, 1000, 3200, 8000)
+# `(case, firmware mode)`: the mode the native path picks for that sound class and `kEq` value
+# (`timbre_gain::mode_for_class`, `CLAV_MODES`).
+CASES = (
+    *((f"clav{keq}", mode) for keq, mode in enumerate(CLAV_MODES)),
+    *((f"gen{keq}", 0x0F + keq) for keq in (1, 2, 3)),
+    *((f"ep{keq}", 0x12 + keq) for keq in (1, 2, 3, 4, 5)),
+)
 
 
 def spectrum(x: np.ndarray, rate: float, freqs: np.ndarray) -> np.ndarray:
@@ -72,19 +81,19 @@ def load(path: Path) -> tuple[int, np.ndarray]:
 
 
 def compare(lle: Path, native: Path, code: bytes) -> list[dict[str, object]]:
-    """One row per `kEq` value."""
+    """One row per entry of `CASES`."""
     _, pre = load(lle / "pre.wav")
     points = np.array(POINTS, dtype=float)
     rows = []
-    for keq, mode in enumerate(CLAV_MODES):
+    for case, mode in CASES:
         _, post = load(lle / f"m{mode}.wav")
         h_lle = response_db(pre, post, DSP_RATE, GRID)
         rom = rom_response_db(rom_row(code, mode), GRID)
-        row: dict[str, object] = {"keq": keq, "mode": f"{mode:#x}"}
+        row: dict[str, object] = {"case": case, "mode": f"{mode:#x}"}
         row["lle_vs_rom_median_db"], row["lle_vs_rom_max_db"] = stats(h_lle - rom)
         for rate in (43402, 48000):
-            r, off = load(native / f"nat_off_{rate}_{keq}.wav")
-            _, on = load(native / f"nat_on_{rate}_{keq}.wav")
+            r, off = load(native / f"nat_off_{rate}_{case}.wav")
+            _, on = load(native / f"nat_on_{rate}_{case}.wav")
             h = response_db(off, on, r, GRID)
             median, peak = stats(h - h_lle)
             row[f"native{rate}_median_db"], row[f"native{rate}_max_db"] = median, peak
