@@ -853,7 +853,8 @@ pub struct PianoLayer {
     pub firmware_key_up: bool,
     /// At the edges of a `.npno` stroke the SMP kernel reads the samples the hardware voice has
     /// there (`stream_edge`): the record's history before the start and the loop start after the
-    /// loop end, instead of repeating the edge sample and reading past the loop. No effect with
+    /// loop end, instead of repeating the edge sample and reading past the loop. A voice of such a
+    /// stroke also starts four positions early (`stream_edge::LEAD`). No effect with
     /// `SampleInterp::Cubic` or on SFZ / WAV strokes. Default `false` (D22).
     pub firmware_stream_edges: bool,
     /// Unison as the firmware plays it (`piano/unison.rs`), for sounds with a level model. Off:
@@ -1165,6 +1166,7 @@ impl PianoLayer {
         let una_corda_scale = self.una_corda_scale();
         let amp = (shaped_amp * una_corda_scale).clamp(0.0, 1.0);
 
+        let start = self.start_position(stroke_idx, start_frame);
         let idx = self.allocate_voice_slot(None);
         self.voices[idx] = PianoVoice {
             active: true,
@@ -1185,14 +1187,20 @@ impl PianoLayer {
             gain: gain.clamp(0.0, 1.0),
             stroke_idx,
             serial: self.take_serial(),
-            sample_pos: start_frame,
-            sample_pos_detune: start_frame,
+            sample_pos: start,
+            sample_pos_detune: start,
             sample_step,
             sample_step_detune: sample_step * detune_ratio,
             extra: false,
             firmware_pan: None,
             slew: slew_voice::SlewVoice::default(),
         };
+    }
+
+    fn start_position(&self, stroke_idx: Option<usize>, start_frame: f64) -> f64 {
+        let stroke = stroke_idx.and_then(|i| self.sound.as_ref()?.strokes.get(i));
+        let (edges, interp) = (self.firmware_stream_edges, self.sample_interp);
+        stream_edge::start_position(stroke, edges, interp, start_frame)
     }
 
     fn spawn_release_sample(&mut self, note: u8, velocity: u8, amp: f32, gain: f32) {
@@ -1264,6 +1272,7 @@ impl PianoLayer {
         } else {
             (rel_scale, slew_voice::SlewVoice::default())
         };
+        let rel_start = self.start_position(Some(rel_idx), rel_start);
         self.voices[slot] = PianoVoice {
             active: true,
             sustained: false,
@@ -1458,20 +1467,22 @@ impl PianoLayer {
         edges: bool,
     ) -> Option<(f32, f32)> {
         let p = *pos;
+        // A lead position (below 0) read without the edges, after a switch-off mid-note.
+        let plain = p.max(0.0);
         let history = stroke.hw_history.filter(|_| edges);
         let loop_points = stroke.loop_start.zip(stroke.loop_end);
         let at = |pcm: &[f32], ch: usize| {
             let integer = interp == SampleInterp::SmpQ31Hw && stroke.integer_pcm;
             match history {
-                _ if interp == SampleInterp::Cubic => Self::sample_pcm_at(pcm, p),
+                _ if interp == SampleInterp::Cubic => Self::sample_pcm_at(pcm, plain),
                 Some(h) if !pcm.is_empty() => stream_edge::HwStream {
                     pcm,
                     history: h[ch],
                     loop_points,
                 }
                 .interpolate(kernel, p, integer),
-                _ if integer => kernel.interpolate_hw(pcm, p),
-                _ => kernel.interpolate(pcm, p),
+                _ if integer => kernel.interpolate_hw(pcm, plain),
+                _ => kernel.interpolate(pcm, plain),
             }
         };
         // SFZ `volume` is a property of the stroke played, not of the note's excitation, so a
