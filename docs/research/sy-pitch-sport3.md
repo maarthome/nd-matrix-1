@@ -130,12 +130,38 @@ Limit: the stand-in sample feed still sends the zone data of note 60, so an octa
 
 Not measured: release timing against hardware, OS v1.68 (the link checks the v1.66 ring addresses and stays off if they differ, with a warning).
 
+## 9. Envelope timing after the flip (2026-12-23)
+
+Question: what in a sample voice of the SY takes time counted in interrupts, and does the LLE now run it at the oracle's rate? OS v1.66 SY image, `sharc-ref`, the one-voice sine scenario; LLE runs with all chips loaded and the Carina stand-in sample.
+
+| What | Behaviour | Evidence |
+|---|---|---|
+| Voice ramp: pair block word 2 (`DM(0x921A0)` for voice 0) | moves by word 4 once per interrupt, held in `0..1`, scales the voice. Step `0.004651` (about 1/215), so 215 interrupts end to end: **9.91 ms** at 21,701 Hz | VERIFIED (run, `voice_ramp.rs`) |
+| Direction | a negative pitch entry (`0x8800`) turns it down; the voice is silent after 215 interrupts and the step word reads `1/64`. An entry of `0` written mid-note does **not** fade: the ramp stays at 1 and the voice holds its last sample | VERIFIED (run) |
+| Note-on | the voice reset (`0x1C0794`) sets the step to `1`, so the ramp jumps to full in one interrupt and the step then returns to `0.004651`. No fade-in | VERIFIED (run); LLE: full ramp at the GO pass |
+| Pitch entry and ARM gain word (`+14`) | a new value acts on the first interrupt, no slew found | VERIFIED (run) |
+| Who sets the step | no ARM message writes pair block words 2 to 7 in the note run | EMPIRICAL (message dump) |
+
+**In the LLE** (temporary prints and patches, not committed):
+
+| Run | Ramp | Passes |
+|---|---|---:|
+| Default, idle after boot | 1 to 0 | 215 |
+| `--legacy-sy-two-isrs`, idle after boot | 1 to 0 | 107 |
+| Default, `0x8800` written to slot 0 during a held note | 1 to 0, output silent | 215 |
+
+So the ramp takes one step per interrupt in both modes, lasts twice as long by default as in legacy mode, and matches the oracle's 215 interrupts.
+
+**Why the flip did not change the sound of the runs above (sections 7, 8).** Note-on is instant in both modes, and nothing in those runs fades a sounding voice: after note-off the voice cores keep sending the same pitch word, and the ARM sends the SY no message. EMPIRICAL (runs: one note, and the same key twice).
+
+Open: when the voice cores send a negative entry (voice stealing is the likely case, ASSUMED); why the ramp falls at idle with a table still empty, while an entry of `0` written mid-note does not turn it.
+
 ## Implications
 
 - The pitch of a sample voice is computed by the synth voice core, not by the ARM or the SY: the entry follows whatever that core does to the voice pitch.
 - `--sample-pitch fw` (native) now uses `e = FPACK(word(key))` (`sinc::step_join::entry_for_key`). The step it gives differs from the former modelled entry only by the rounding of `FPACK`. The default stays equal temperament.
 - The writer of `e` is no longer open (OQ22, [audio-remaining](audio-remaining.md) row 2).
-- The LLE runs one SY interrupt per pass since section 8, so what the SY counts per interrupt (step and gain slewing) now runs at the rate this note reads from the hardware.
+- The LLE runs one SY interrupt per pass since section 8, so the voice ramp of section 9 now runs at the rate this note reads from the hardware.
 
 ## Follow-ups
 
