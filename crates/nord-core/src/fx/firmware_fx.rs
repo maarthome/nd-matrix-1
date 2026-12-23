@@ -78,6 +78,12 @@ pub struct FirmwareFx {
     pub reverb: bool,
     /// Firmware Amp drive stage with the `kAmpTypeNew` words (Twin, JC, Small families).
     pub amp: bool,
+    /// Opt-in: the synth layers run the synth units' own amp cabinet (routine `0x122B1D` at twice
+    /// the DSP frame rate, [`super::fw_synth_cab`]) instead of the organ and piano one; about 6 dB
+    /// louder. The words come from the user's OS update file (`NS4_WAVE_TABLES`, D128); without it
+    /// the switch changes nothing. Only read with `amp`. VERIFIED against the oracle
+    /// (`docs/research/fx-synth-cabinet.md`). Not in `FX_PORT_NAMES`, not in `ALL`.
+    pub synth_cab: bool,
     /// Firmware A-PAN (Fx1 types 0, 1) and TREM (types 2, 3) with the `kFx1Amt` /
     /// `kFx1RateClkDiv` words.
     pub mod1: bool,
@@ -179,6 +185,11 @@ pub struct FirmwareFx {
     /// the engine's effect on the repeats. Not on organ layers. Not in `FX_PORT_NAMES`, not in
     /// `ALL`, off by default.
     pub delay_fb_vibe: bool,
+    /// The delay feedback effect `FLAM` as the firmware stage after the delay, on every chain:
+    /// the first channel of the whole delay output comes back 41 ms (variation 83 ms) late
+    /// (`fw_delay_flam`), in place of the engine's effect on the repeats. Off by default and not
+    /// in `ALL` (hardware check open).
+    pub delay_fb_flam: bool,
     /// Opt-in: what `kDlyMode` Analog does in the firmware (`fw_delay_analog`), in place of the
     /// engine's `tanh` and 80 ms slew: a soft asymmetric saturation of the line write, a low-pass
     /// on the wet output (cutoff per engine type) and a 75 ms time glide (the organ unit's; ASSUMED
@@ -302,6 +313,7 @@ impl FirmwareFx {
         delay_line: false,
         delay_fb_space: false,
         delay_fb_vibe: false,
+        delay_fb_flam: false,
         delay_fb_unit_rate: false,
         delay_analog_fw: false,
         delay_ping_pong: false,
@@ -315,6 +327,7 @@ impl FirmwareFx {
         mod_call_rate: false,
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,
+        synth_cab: false,
     };
 
     /// Every firmware port except the two reverb ports: delay laws and time, compressor, Mod 1,
@@ -357,6 +370,7 @@ impl FirmwareFx {
         delay_line: false,
         delay_fb_space: false,
         delay_fb_vibe: false,
+        delay_fb_flam: false,
         delay_fb_unit_rate: true,
         delay_analog_fw: false,
         delay_ping_pong: false,
@@ -370,6 +384,7 @@ impl FirmwareFx {
         mod_call_rate: true,
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,
+        synth_cab: false,
     };
 }
 
