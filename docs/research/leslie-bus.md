@@ -13,6 +13,7 @@ Tags follow `.agents/rules/provenance-in-code.md`.
 | Item | Result | Status |
 |---|---|---|
 | Processor | the `0x1256AD` port the organ uses | VERIFIED (oracle goldens, [fx-leslie](fx-leslie.md)) |
+| Speed words | the ARM law (`rotor_arm::speed_words`) | VERIFIED ([leslie-program-recall](leslie-program-recall.md)) |
 | Feed: mono sum `0.5 (L + R)` of the post-fader layers into the left lane, at engine level | the lane layout is the organ one; no firmware path for a piano or synth layer has been traced | ASSUMED |
 | History ring `advance` | surrogate, as for the organ | EMPIRICAL |
 | Level after the processor | `--leslie-gain-db`, 0 dB | ASSUMED |
@@ -36,7 +37,7 @@ Tags follow `.agents/rules/provenance-in-code.md`.
 
 ## 3. Before / after
 
-`ns4 render-patch "Program/Bank D/<name>.ns4p" --backup <bank> --notes 48,60,64,67 --frames 480000 --hold 384000 --leslie-bus engine|firmware --wav out.wav`, 48 kHz, levels over 1 s to 8 s. Before equals `main` at `9920ba88` byte for byte.
+`ns4 render-patch "Program/Bank D/<name>.ns4p" --backup <bank> --notes 48,60,64,67 --frames 480000 --hold 384000 --leslie-bus engine|firmware --wav out.wav`, 48 kHz, levels over 1 s to 8 s. Before equals `main` at `8c3d74e5` (its `render_hash`, and the `engine` renders are unchanged since `9920ba88`).
 
 | Program | Bus | RMS dB (mono) | Peak dB | Width | 20-100 | 100-400 | 400-2k | 2k-8k | 8k-16k |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
