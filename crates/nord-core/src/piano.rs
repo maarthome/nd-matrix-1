@@ -1396,10 +1396,12 @@ impl PianoLayer {
 
     /// Updates Damper (`CC64`) sustain pedal state and velocity-sensitive pedal noise.
     pub fn set_damper_pedal(&mut self, down: bool, velocity: u8) {
-        self.pedal_model.observe_damper(velocity);
         if down == self.damper_pedal_down {
             return;
         }
+        // Only a movement that switches the dampers: the router also calls with a stale value of
+        // the other pedal, which must not count. Intermediate values come from the engine.
+        self.pedal_model.observe_damper(velocity);
         self.damper_pedal_down = down;
         if self.pedal_noise_enabled && self.modeled_pedal_noise {
             self.pedal_model.damper(down);

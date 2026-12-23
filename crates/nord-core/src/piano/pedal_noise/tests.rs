@@ -1,5 +1,5 @@
 use super::*;
-use crate::engine::Stage4Engine;
+use crate::engine::{PedalSource, Stage4Engine};
 use crate::midi::MidiEvent;
 use crate::piano::PianoLayer;
 
@@ -180,4 +180,20 @@ fn panic_and_switching_the_noise_off_end_the_rumble() {
     });
     p.pedal_noise_enabled = false;
     assert!((0..4800).all(|_| p.render_frame() == [0.0, 0.0]));
+}
+
+#[test]
+fn a_pedal_the_layer_does_not_use_leaves_its_speed_alone() {
+    let mut e = Box::new(Stage4Engine::new(FS));
+    e.piano_a.modeled_pedal_noise = true;
+    for value in [10, 25, 40, 55, 70, 85, 100] {
+        cc64(&mut e, value);
+        // Aux KB is off, so its release reaches no layer.
+        e.set_sustain_cc(PedalSource::Aux, 0);
+        (0..2400).for_each(|_| {
+            e.piano_a.render_frame();
+        });
+    }
+    cc64(&mut e, 127);
+    assert!(e.piano_a.pedal_model.rumble < 0.7 * RUMBLE_LEVEL);
 }
