@@ -51,6 +51,8 @@ def reduce_program(doc: dict, layer: str, overrides: dict) -> dict:
     # The file stores which sections play (`section_enable_*`, bit 0 = Synth); the scene masks are
     # derived from them and the layer switches, so the Synth section has to be on.
     doc["global"].update(section_enable_i=1, section_enable_ii=1, split_enabled=False)
+    # the LLE record is taken before the master stage, so the native render must not pass through it
+    doc["global"]["master_compressor"] = 0.0
     for name in ("organ", "piano"):
         for key in ("layer_a_enabled", "layer_b_enabled"):
             if key in doc[name]:

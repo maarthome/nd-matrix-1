@@ -29,7 +29,7 @@ def doc() -> dict:
     synth = {f"layer_{n}": {"enabled": True, "knobs": {"amp": {}}} for n in "abc"}
     synth.update({f"fx_{n}": dict(fx) for n in "abc"})
     return {
-        "global": {},
+        "global": {"master_compressor": 0.7},
         "organ": {"layer_a_enabled": True, "layer_a_level": 1.0},
         "piano": {"layer_a": {"enabled": True, "level": 0.5}},
         "synth": synth,
@@ -46,6 +46,7 @@ def test_reduce_leaves_only_the_layer_under_test():
     assert not any(out["synth"]["fx_b"].values())
     assert out["organ"] == {"layer_a_enabled": False, "layer_a_level": 0.0}
     assert out["piano"]["layer_a"] == {"enabled": False, "level": 0.0}
+    assert out["global"]["master_compressor"] == 0.0
     assert out["global"]["section_enable_i"] == out["global"]["section_enable_ii"] == 1
     assert before == doc(), "the input is not changed"
 

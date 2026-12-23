@@ -5,7 +5,7 @@
 //! s3) on top of it: a negative Osc Env Amount reads inverted, `|amount| * (1 - level)`, and with
 //! Osc Env velocity the whole envelope term is scaled by the key byte factor.
 
-use crate::synth::fw_osc_ctrl::ctrl_words;
+use crate::synth::fw_osc_ctrl::{ctrl_words, env_term};
 use crate::synth::fw_velocity::{filter_factor, key_byte};
 
 /// The inputs of one sample's depth.
@@ -31,7 +31,7 @@ impl Depth {
         let velocity = self.velocity.map_or(1.0, |v| filter_factor(key_byte(v)));
         let level = self.env_level.clamp(0.0, 1.0);
         // `g a L` for a positive amount, `g |a| (1 - L)` for a negative one
-        let env = velocity * (self.env_amount * level + (-self.env_amount).max(0.0));
+        let env = velocity * env_term(self.env_amount, level);
         let x = ctrl_words(self.knob, self.lfo_amount, self.lfo_val, env).spread;
         if x.is_finite() {
             x
