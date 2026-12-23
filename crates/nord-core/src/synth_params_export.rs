@@ -318,14 +318,13 @@ mod tests {
 
     #[test]
     fn an_fm_wave_edit_is_stored_as_bank_group_and_wave() {
-        let mut base = SynthLayerDecoded::default();
-        base.osc_mode = SynthOscMode::Fm;
-        (
-            base.osc_type,
-            base.osc_category,
-            base.osc_wave,
-            base.wave_id,
-        ) = (1, 0, 8, 8);
+        let base = SynthLayerDecoded {
+            osc_mode: SynthOscMode::Fm,
+            osc_type: 1,
+            osc_wave: 8,
+            wave_id: 8,
+            ..SynthLayerDecoded::default()
+        };
         let (mut s, m) = applied(&base);
         // FM-I, group 2, item 40: the ratio alone cannot name it.
         s.fw_fm_program = crate::synth::FmProgram::select(2, 2, 40);
