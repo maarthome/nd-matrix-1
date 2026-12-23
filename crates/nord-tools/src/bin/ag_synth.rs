@@ -106,6 +106,9 @@ fn configure(kv: &HashMap<String, String>) -> SynthLayer {
     s.fw_env_law = num(kv, "fw_env", 0.0) > 0.5;
     // Default off here (like `ladder_rate`); the D22 guard passes `env_ladder=1` for the new default.
     s.fw_env_law_ladder = num(kv, "env_ladder", 0.0) > 0.5;
+    // `fw_cutoff=1` is `--synth-fw-cutoff`, `settled=1` is `--synth-settled-rates`
+    s.fw_cutoff = num(kv, "fw_cutoff", 0.0) > 0.5;
+    s.settled_rates = num(kv, "settled", 0.0) > 0.5;
     // the lesson scenarios start from unit P (the engine default is the per-wave table)
     s.p_table = None;
     s.p_block = None;
