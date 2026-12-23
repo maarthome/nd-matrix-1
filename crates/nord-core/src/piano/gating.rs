@@ -39,7 +39,18 @@ impl PianoLayer {
     /// Whether the 12 modal resonators run. `firmware_string_res` silences them: the
     /// firmware's String Res picks a recorded stroke instead.
     pub(super) fn modal_resonance_active(&self) -> bool {
-        !self.firmware_string_res && self.effective_string_res()
+        !self.firmware_string_res && self.effective_string_res() && self.sound_takes_string_res()
+    }
+
+    /// `false` only under `firmware_string_res_gate` for a sound whose file byte `0x54B` is 0
+    /// (`npno_level/fw_facts.rs`, D1371). The extra voice's stroke does not depend on the byte.
+    fn sound_takes_string_res(&self) -> bool {
+        !self.firmware_string_res_gate
+            || self
+                .sound
+                .as_ref()
+                .and_then(|s| s.firmware_level.as_ref())
+                .is_none_or(|m| m.has_string_res())
     }
 
     /// `soft_release` as it sounds on the loaded piano.
@@ -86,6 +97,27 @@ mod tests {
         assert!(!p.extra_voice_string_res() && !p.modal_resonance_active());
         p.string_resonance_enabled = true;
         assert!(p.extra_voice_string_res() && !p.modal_resonance_active());
+    }
+
+    #[test]
+    fn the_string_res_gate_follows_the_sound_byte() {
+        use super::super::npno_level::{test_image, NpnoLevel};
+        let with_byte = |byte: u8, gate: bool| {
+            let mut image = test_image(60, &[(0, 0, 0)], 0);
+            image[0x54B] = byte;
+            let mut sound = NpnoSound::new_synthetic("g", 60, &[0.2; 16], 48_000.0);
+            sound.firmware_level = NpnoLevel::parse(&image).map(Arc::new);
+            let mut p = PianoLayer::new(48_000.0);
+            p.set_sound(Some(Arc::new(sound)));
+            p.firmware_string_res_gate = gate;
+            (p.modal_resonance_active(), p.extra_voice_string_res())
+        };
+        assert_eq!(with_byte(0, false), (true, true), "off by default");
+        assert_eq!(with_byte(0, true), (false, true));
+        assert_eq!(with_byte(1, true), (true, true));
+        let mut bare = layer(None, None, false);
+        bare.firmware_string_res_gate = true;
+        assert!(bare.modal_resonance_active(), "no level data: not gated");
     }
 
     #[test]

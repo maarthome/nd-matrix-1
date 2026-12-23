@@ -902,6 +902,9 @@ pub struct PianoLayer {
     /// and the 12 modal resonators are silent. VERIFIED for the stroke choice (ARM run,
     /// `docs/research/piano-string-res.md`); the String Res Level path is not ported.
     pub firmware_string_res: bool,
+    /// `--firmware-piano-string-res-gate`: no String Res resonance on a sound whose file byte
+    /// `0x54B` is 0 (`piano/gating.rs`, D1371).
+    pub firmware_string_res_gate: bool,
     /// Scale the sample path by the SMP bus convention (`downstream::FIRMWARE_SAMPLE_SCALE`,
     /// 0.5) instead of the legacy 0.55. Default `false`: the Q31 receiver convention is ASSUMED.
     pub firmware_bus_scale: bool,
@@ -1006,6 +1009,7 @@ impl PianoLayer {
             timbre_rocker: None,
             timbre_filter: timbre_filter::TimbreFilter::default(),
             firmware_string_res: false,
+            firmware_string_res_gate: false,
             firmware_bus_scale: false,
             receiver_chain_scale: false,
             smp_ring_scale: false,
@@ -1245,8 +1249,9 @@ impl PianoLayer {
                 let snd = self.sound.as_ref()?;
                 let model = snd.firmware_level.as_ref()?;
                 let soft = self.soft_key_up();
+                let res = self.extra_voice_string_res();
                 let (record, q23) =
-                    model.key_up(effective_note, velocity, self.touch_curve(), soft)?;
+                    model.key_up(effective_note, velocity, self.touch_curve(), soft, res)?;
                 snd.strokes.get(usize::from(record))?;
                 Some((usize::from(record), q23 as f32 / extra_voice::Q23_ONE))
             })

@@ -121,6 +121,12 @@ pub const VARIANTS: &[Variant] = &[
         &["--firmware-piano-soft-release"],
         "MIXED",
     ),
+    v(
+        "piano_string_res_gate",
+        "piano",
+        &["--firmware-piano-string-res-gate"],
+        "MIXED",
+    ),
     v("piano_unison", "piano", &["--piano-unison-fw"], "MIXED"),
     v(
         "piano_stream_edges",

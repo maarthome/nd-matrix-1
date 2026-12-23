@@ -47,8 +47,9 @@ impl PianoLayer {
             return Some(KEY_UP_SCALE);
         }
         let touch = self.touch_curve();
-        let (_, normal) = model.key_up(note, velocity, touch, false)?;
-        let (_, soft) = model.key_up(note, velocity, touch, true)?;
+        let res = self.extra_voice_string_res();
+        let (_, normal) = model.key_up(note, velocity, touch, false, res)?;
+        let (_, soft) = model.key_up(note, velocity, touch, true, res)?;
         Some(KEY_UP_SCALE * (soft as f32 / normal.max(1) as f32))
     }
 }
@@ -158,7 +159,7 @@ mod tests {
         let model = piano.level_model().unwrap();
         let word = |soft| {
             let touch = piano.touch_curve();
-            model.key_up(60, 90, touch, soft).unwrap().1 as f32
+            model.key_up(60, 90, touch, soft, true).unwrap().1 as f32
         };
         let scale = piano.soft_release_key_up_scale(60, 90).unwrap();
         assert_eq!(scale, KEY_UP_SCALE * (word(true) / word(false)));
