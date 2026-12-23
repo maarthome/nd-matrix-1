@@ -102,6 +102,14 @@ mod tests {
         let mut on = layer(1, 0);
         on.firmware_soft_release = true;
         assert!((env_after(&mut on, 100) - (-0.1f32 / 0.160).exp()).abs() < 1e-3);
+        // Computed once per voice, not on every frame.
+        let dec = on
+            .voices
+            .iter()
+            .find(|v| v.active && v.releasing && !v.is_release_sample)
+            .and_then(|v| v.own_release_dec.flatten())
+            .expect("cached");
+        assert!((dec - (-1.0f32 / (48_000.0 * 0.160)).exp()).abs() < 1e-6);
     }
 
     #[test]

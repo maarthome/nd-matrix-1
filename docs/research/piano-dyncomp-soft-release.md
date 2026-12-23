@@ -4,7 +4,7 @@
 - **Sources (local, never committed):** OS v1.66 ARM image under the unicorn harness, the 38 `.npno` files of the v1.66 factory bank. Nothing was checked on hardware.
 - **Question (OQ73, bean `ns4-pn7u`):** how does the firmware gate Dyn Comp and Soft Release, and what does Soft Release do on electric pianos?
 
-Tags: VERIFIED = reproduced by a run. EMPIRICAL = read from the listing or measured indirectly. ASSUMED = no evidence.
+Tags: VERIFIED = reproduced by a committed command. EMPIRICAL = read from the listing, measured indirectly, or run with a one-off script that is not committed. ASSUMED = no evidence.
 
 ## 1. The earlier "Dyn Comp sends nothing" result was a harness error (VERIFIED)
 
@@ -20,8 +20,8 @@ Piano listener `0xC011A87C`: `0x157` kAcoustic sets `core+0x360` (Soft Release, 
 |---|---|---|
 | Gate | Off with no sound, with a library version below 6, or on class 7 (Harpsichord). Clavinet (class 4) takes it | behaviour VERIFIED (forced version 5, French Harpsichord); the compare is EMPIRICAL |
 | Version | Loader code for word `0x464` is 6. All factory files carry `0x464` at file offsets `0x30`, `0x42` and `0x648`; which one the loader reads is not traced | EMPIRICAL |
-| Law (routine `0xC00AA63C`) | `X = clamp(b + (((128 - a) * T) >> 7), 0, 249)`, `(a, b)` = Off (19, 0), 1 (38, 5), 2 (57, 10), 3 (76, 15) | VERIFIED, 52 of 52 level calls (Velvet Grand note 60); same pairs for 38 sounds |
-| Effect | Level only; stroke records and rate words do not change. Dyn Comp 3 is about +7.6 dB at velocity 40 and -3.0 dB at velocity 127 | VERIFIED |
+| Law (routine `0xC00AA63C`) | `X = clamp(b + (((128 - a) * T) >> 7), 0, 249)`, `(a, b)` = Off (19, 0), 1 (38, 5), 2 (57, 10), 3 (76, 15) | EMPIRICAL, 52 of 52 level calls (Velvet Grand note 60); same pairs for 38 sounds |
+| Effect | Level only; stroke records and rate words do not change. Dyn Comp 3 is about +7.6 dB at velocity 40 and -3.0 dB at velocity 127 | EMPIRICAL |
 
 `X` at velocities 10, 40, 64, 90, 110, 127: Off 151, 100, 66, 34, 11, 0. Dyn Comp 1: 130, 87, 59, 33, 14, 5. 2: 108, 75, 53, 32, 17, 10. 3: 87, 62, 46, 31, 20, 15.
 
@@ -37,9 +37,9 @@ It acts only when file byte `0x43C` is 1. That byte is 0 on Bright Grand Sml, St
 | `0x2B8 + note`, `0x5CE + note` | key-up level byte, normal and Soft Release |
 | stroke record `+0x72`, `+0x73` | release code, normal and Soft Release |
 
-- **Electric pianos (VERIFIED):** the release time does not change. The key-up sample gets quieter. All 11 Electric sounds are shaped type, with identical release words off and on; the only extra message difference on EP1 and Wurlitzer 1 is the key-up level word.
-- **Key-up level (VERIFIED formula):** `F15 = level_q23(max(0, rec[0x5E] + 10 - 2 b))`, 144 of 144 words with the record the ARM used. Note 60, velocity 90, off to on: EP1 -13.8 dB, Wurlitzer 1 -4.7 dB, Velvet Grand -5.7 dB, Bright Grand Sml 0.
-- **Exponential release (VERIFIED):** the time constant is `44 ms * 2^((code - 46) / 6)` within 1.1 % for codes 20..=70. Classes 1, 2, 3, 5 and 6 take the normal code from record `+0x72`, others from the per-key table (the latter EMPIRICAL). Most acoustics roughly double (Velvet Grand note 60: 46 to 52, 44 to 88 ms).
+- **Electric pianos (EMPIRICAL):** the release time does not change. The key-up sample gets quieter. All 11 Electric sounds are shaped type, with identical release words off and on; the only extra message difference on EP1 and Wurlitzer 1 is the key-up level word.
+- **Key-up level (EMPIRICAL formula):** `F15 = level_q23(max(0, rec[0x5E] + 10 - 2 b))`, 144 of 144 words with the record the ARM used. Note 60, velocity 90, off to on: EP1 -13.8 dB, Wurlitzer 1 -4.7 dB, Velvet Grand -5.7 dB, Bright Grand Sml 0.
+- **Exponential release (EMPIRICAL):** the time constant is `44 ms * 2^((code - 46) / 6)` within 1.1 % for codes 20..=70. Classes 1, 2, 3, 5 and 6 take the normal code from record `+0x72`, others from the per-key table (the latter EMPIRICAL). Most acoustics roughly double (Velvet Grand note 60: 46 to 52, 44 to 88 ms).
 - **Timed ramp** (DX RubbaTines, DX7, DigiGrand 2, EGrand 3, one Italian harpsichord): with Soft Release it becomes exponential.
 - **Shaped** (EP, Wurlitzer, Clavinet): a short S-shaped fall (EP1 note 60: -20 dB in 11 ms). The engine does not model it.
 

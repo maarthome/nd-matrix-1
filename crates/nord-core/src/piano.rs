@@ -716,6 +716,9 @@ struct PianoVoice {
     sostenuto_held: bool,
     releasing: bool,
     soft_release: bool,
+    /// Decay factor of the sound's own Soft Release time, computed once per voice
+    /// (`Some(None)`: the sound leaves the time alone).
+    own_release_dec: Option<Option<f32>>,
     is_release_sample: bool,
     note: u8,
     last_velocity: u8,
@@ -1166,6 +1169,7 @@ impl PianoLayer {
             sostenuto_held: false,
             releasing: false,
             soft_release: false,
+            own_release_dec: None,
             is_release_sample: false,
             note,
             last_velocity: velocity,
@@ -1262,6 +1266,7 @@ impl PianoLayer {
             sostenuto_held: false,
             releasing: true,
             soft_release: self.effective_soft_release(),
+            own_release_dec: None,
             is_release_sample: true,
             note,
             last_velocity: velocity,
@@ -1712,11 +1717,15 @@ impl PianoLayer {
                     // Under `firmware_soft_release` the sound's own codes set the time; a half
                     // pedal release keeps the engine's.
                     let own = v.stroke_idx.filter(|_| soft_law).and_then(|i| {
-                        let model = self.sound.as_ref()?.firmware_level.as_ref()?;
-                        model.soft_release_tau_s(i, v.note, fw_laws::RELEASE_TAU_S)
+                        *v.own_release_dec.get_or_insert_with(|| {
+                            let model = self.sound.as_ref()?.firmware_level.as_ref()?;
+                            let tau =
+                                model.soft_release_tau_s(i, v.note, fw_laws::RELEASE_TAU_S)?;
+                            Some((-inv_fs / tau).exp())
+                        })
                     });
                     v.env *= match own {
-                        Some(tau) => (-inv_fs / tau).exp(),
+                        Some(dec) => dec,
                         None => *dec_soft.get_or_insert_with(|| (-inv_fs / 0.180).exp()),
                     };
                 } else {

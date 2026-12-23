@@ -1,10 +1,10 @@
 //! Per-sound data behind Dyn Comp and Soft Release, read from the `.npno` file for the opt-ins
 //! `PianoLayer::firmware_dyn_comp_law` and `PianoLayer::firmware_soft_release`.
 //!
-//! VERIFIED: ARM runs of OS v1.66 over the 38 factory files (D1293,
-//! `docs/research/piano-dyncomp-soft-release.md`). Offsets are file offsets. EMPIRICAL: the version
-//! compare is read from the listing, and which of the file's copies of the word the loader reads
-//! is not traced (this module reads the one at `0x648`).
+//! EMPIRICAL: ARM runs of OS v1.66 over the 38 factory files with one-off scripts that are not
+//! committed (D1293, `docs/research/piano-dyncomp-soft-release.md`). Offsets are file offsets. The
+//! version compare is read from the listing, and which of the file's copies of the word the loader
+//! reads is not traced (this module reads the one at `0x648`).
 
 use super::{be16, NpnoLevel, COUNTS};
 
@@ -22,8 +22,8 @@ const KEY_RELEASE_CODE: usize = 0x238;
 const B_KEY_UP_SOFT: usize = 0x5CE;
 /// Classes whose normal release code is the stroke record byte `+0x72`.
 const RECORD_CODE_CLASSES: [u8; 5] = [1, 2, 3, 5, 6];
-/// Time constant of release code [`REF_CODE`]; six codes double it. VERIFIED: fit of the firmware
-/// table, within 1.1 % for codes 20..=70.
+/// Time constant of release code [`REF_CODE`]; six codes double it. EMPIRICAL: fit of the firmware
+/// table (one-off script, not committed), within 1.1 % for codes 20..=70.
 const REF_TAU_S: f32 = 0.044;
 const REF_CODE: f32 = 46.0;
 
