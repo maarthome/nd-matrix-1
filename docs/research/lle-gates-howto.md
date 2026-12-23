@@ -13,7 +13,7 @@ Checked in a cloud container (4 vCPU x86-64 Linux) with no vendor files.
 | Item | Needs | What to run |
 |---|---|---|
 | Gate 1a (ARM0 under 1 ms on every tick), 1b, 1c (G3, G3-RT) | the user's OS files under `target/`, a quiet machine | `lle-gates` as below |
-| B3 Bass block time against 0.8 ms (last recorded 1.41 to 1.68 ms exact, TD-15) | the user's OS v1.66 update file: without it `ns4 bench --scenario organ-bass` and `organ-bass-fast` give one output hash, so the firmware stage did not run and the time is not the stage's | `ns4 bench --scenario organ-bass` and `organ-bass-fast` on the owner's machine; TD-15 lists the structural options, each needs an owner decision |
+| B3 Bass block time against 0.8 ms (last recorded 1.41 to 1.68 ms exact, TD-15) | the user's OS v1.66 update file: without it `ns4 bench --scenario organ-bass` and `organ-bass-fast` give one output hash, so the firmware stage did not run and the time is not the stage's | on the owner's machine: `ns4 firmware set <OS update file>` once (or set `NS4_WAVE_TABLES` to the file for the run), then `ns4 bench --scenario organ-bass` and `organ-bass-fast`; TD-15 lists the structural options, each needs an owner decision |
 | `rt_sched` wake-up latency | Windows | `rt_sched::latency::measure_wakeup` with and without the policy ([windows-rt-scheduling](windows-rt-scheduling.md) s5) |
 | Arming uop tier 2 from `arm_for` (D260) | the OQ53 gate: 10 or more green macOS runs of one head AND an arm64 host loop | on an Apple Silicon Mac, 30 or more times: `NORD_UOP_NATIVE_OPT=speed cargo test -p nord-sharc --all-features --lib every_exit_placement`, and the native differential tests (`--lib diff_`) |
 

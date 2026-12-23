@@ -4,6 +4,15 @@ use crate::runner::rt_sched::{
     apply_if_enabled, default_backend, rt_sched_enabled, DefaultBackend, PinMode, RtGuard,
     RtPolicy, ThreadRole,
 };
+use std::fmt;
+use std::io::Write;
+
+/// One diagnostic line, best effort. The hook runs before the worker's `catch_unwind`, so it must
+/// not panic (`eprintln!` does when the write fails): a worker lost there would leave the barrier
+/// waiting for ever.
+fn report(out: &mut dyn Write, role: ThreadRole, what: fmt::Arguments<'_>) {
+    let _ = writeln!(out, "rt_sched {role:?}: {what}");
+}
 
 /// The thread-start hook of a run over `cores` core threads plus the coordinator. The policy is
 /// planned here, once, before the threads exist: applying it allocates and makes system calls, so
@@ -22,12 +31,13 @@ pub(super) fn thread_policy(
             .and_then(|p| match apply_if_enabled(p, role) {
                 Ok(guard) => {
                     if let Some(g) = guard.as_ref().filter(|g| !g.applied().ok()) {
-                        eprintln!("rt_sched {role:?}: {:?}", g.applied());
+                        let what = format_args!("{:?}", g.applied());
+                        report(&mut std::io::stderr(), role, what);
                     }
                     guard
                 }
                 Err(e) => {
-                    eprintln!("rt_sched {role:?}: {e}");
+                    report(&mut std::io::stderr(), role, format_args!("{e}"));
                     None
                 }
             })
@@ -54,6 +64,25 @@ mod tests {
             .map(|n| poll_job(n, Engine::Interp))
             .into_iter()
             .collect()
+    }
+
+    /// A stderr that refuses every write.
+    struct Closed;
+    impl Write for Closed {
+        fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+            Err(std::io::ErrorKind::BrokenPipe.into())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_diagnostic_that_cannot_be_written_is_dropped_without_a_panic() {
+        report(&mut Closed, ThreadRole::Core(0), format_args!("refused"));
+        let mut kept = Vec::new();
+        report(&mut kept, ThreadRole::Coordinator, format_args!("refused"));
+        assert_eq!(kept, b"rt_sched Coordinator: refused\n");
     }
 
     #[test]
