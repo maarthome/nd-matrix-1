@@ -43,7 +43,7 @@ uv run python tools/reverb_tail_bands.py DIR > docs/research/data/fx-reverb-tail
 
 ## 4. What only a recording closes
 
-- Whether the instrument sends the same line lengths. The simulator and the port take them from the same ARM code, and the ARM's T60 table (0.58 to 1.42 s) does not agree with these tails ([reverb-lle-vs-port](reverb-lle-vs-port.md) s2).
+- Whether the instrument sends the same line lengths. The simulator and the port take them from the same ARM code. The ARM table `0xC02BB530`, once read as T60, is a size multiplier ([reverb-lle-vs-port](reverb-lle-vs-port.md) s3).
 - The absolute wet level at the analog output.
 
 ## Implications
