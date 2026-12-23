@@ -63,17 +63,61 @@ fn step_at_octave(fw: bool, note: u8, octave: i8) -> f64 {
 
 #[test]
 fn octave_offset_scales_the_sample_step_by_two_per_octave() {
-    for fw in [false, true] {
-        let base = step_at_octave(fw, 60, 0);
-        for oct in [-3i8, -1, 1, 2, 3] {
-            let got = step_at_octave(fw, 60, oct);
-            let want = base * 2.0f64.powi(i32::from(oct));
-            assert!(
-                (got / want - 1.0).abs() < 1e-9,
-                "fw {fw} oct {oct}: {got} vs {want}"
-            );
-        }
+    let base = step_at_octave(false, 60, 0);
+    for oct in [-3i8, -1, 1, 2, 3] {
+        let got = step_at_octave(false, 60, oct);
+        let want = base * 2.0f64.powi(i32::from(oct));
+        assert!(
+            (got / want - 1.0).abs() < 1e-9,
+            "oct {oct}: {got} vs {want}"
+        );
     }
+}
+
+#[test]
+fn firmware_law_takes_the_entry_of_the_key_with_the_octave() {
+    // one zone rooted at 60: the step of key 36 an octave down is that of key 24, rounding of
+    // the low entry included, not half that of key 36
+    for (note, oct) in [(36u8, -1i8), (60, 1), (84, -2)] {
+        let shifted = i32::from(note) + 12 * i32::from(oct);
+        let want = crate::sinc::step_join::output_step(shifted, 60, 48_000.0, 48_000.0);
+        let got = step_at_octave(true, note, oct);
+        assert!((got - want).abs() < 1e-12, "{note} {oct}: {got} vs {want}");
+    }
+}
+
+/// The root key of the zone a new voice plays, on three zones an octave apart.
+fn zone_root_at_octave(fw: bool, note: u8, octave: i8) -> u8 {
+    let pcm: Vec<f32> = (0..512).map(|i| (i as f32 / 32.0).sin()).collect();
+    let mut sound = SynthSampleSound::new_synthetic("Zones", 60, &pcm, 48_000.0, None, 0);
+    let zone = sound.zones[0].clone();
+    sound.zones = [(48, 0, 53), (60, 54, 65), (72, 66, 127)]
+        .into_iter()
+        .map(|(root_key, key_low, key_high)| {
+            let mut z = zone.clone();
+            (z.root_key, z.key_low, z.key_high) = (root_key, key_low, key_high);
+            z
+        })
+        .collect();
+    let mut s = SynthLayer::new(48_000.0);
+    s.osc_mode = SynthOscMode::Sample;
+    s.sample_pitch_fw = fw;
+    s.octave_offset = octave;
+    s.load_sample(Some(Arc::new(sound)));
+    s.note_on(note, 100);
+    s.sample_voice_steps()[0].root_key
+}
+
+#[test]
+fn the_layer_octave_picks_the_zone_only_with_the_firmware_law() {
+    for oct in [-1i8, 0, 1] {
+        assert_eq!(zone_root_at_octave(false, 60, oct), 60, "oct {oct}");
+        let want = (60 + 12 * i16::from(oct)) as u8;
+        assert_eq!(zone_root_at_octave(true, 60, oct), want, "oct {oct}");
+    }
+    // the shifted key stays a MIDI key
+    assert_eq!(zone_root_at_octave(true, 126, 2), 72);
+    assert_eq!(zone_root_at_octave(true, 1, -2), 48);
 }
 
 #[test]

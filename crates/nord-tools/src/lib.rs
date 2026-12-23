@@ -28,6 +28,7 @@ pub mod reverb_default_check;
 pub mod reverb_lle_ab;
 pub mod reverb_lle_metrics;
 pub mod reverb_measure;
+pub mod sample_pitch;
 pub mod smp_stream;
 pub mod spectral;
 pub mod sweep_args;
