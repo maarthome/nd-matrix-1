@@ -46,6 +46,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-octave-limit") {
         o.synth_octave_limit = true;
     }
+    if has("--synth-fw-cutoff") {
+        o.synth_fw_cutoff = true;
+    }
     if has("--synth-knob-words") {
         o.synth_knob_words = true;
     }
@@ -67,6 +70,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     }
     if has("--synth-stage-unison") {
         o.synth_stage_unison = true;
+    }
+    if has("--synth-fw-shape") {
+        o.synth_fw_shape = true;
     }
     if has("--arp-fw-gate") {
         o.arp_firmware_gate = true;
@@ -395,6 +401,15 @@ mod tests {
     }
 
     #[test]
+    fn the_fw_cutoff_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_fw_cutoff);
+        apply_legacy_flags(&mut o, &["--synth-fw-cutoff".to_string()]);
+        assert!(o.synth_fw_cutoff);
+    }
+
+    #[test]
     fn the_knob_words_are_on_and_the_legacy_flag_turns_them_off() {
         let mut o = FirmwareOptions::default();
         apply_legacy_flags(&mut o, &[]);
@@ -428,6 +443,15 @@ mod tests {
         assert!(!o.synth_mono_return_law);
         apply_legacy_flags(&mut o, &["--synth-mono-return-law".to_string()]);
         assert!(o.synth_mono_return_law);
+    }
+
+    #[test]
+    fn the_firmware_shape_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_fw_shape);
+        apply_legacy_flags(&mut o, &["--synth-fw-shape".to_string()]);
+        assert!(o.synth_fw_shape);
     }
 
     #[test]

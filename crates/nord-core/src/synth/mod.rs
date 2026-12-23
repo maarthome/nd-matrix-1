@@ -100,6 +100,8 @@ mod tests_fixed_osc_ctrl;
 #[cfg(test)]
 mod tests_fw_osc_ctrl;
 #[cfg(test)]
+mod tests_fw_shape_switch;
+#[cfg(test)]
 mod tests_osc_ctrl_env_velocity;
 pub use arp_order::{extra_notes, zigzag_index, MAX_RANGE_EXTRA_THIRDS};
 use dsp::unison_pan;
@@ -186,6 +188,8 @@ mod tests_fw_fm_golden;
 mod tests_boxxx_default;
 #[cfg(test)]
 mod tests_fw_adr_law;
+#[cfg(test)]
+mod tests_fw_cutoff;
 #[cfg(test)]
 mod tests_fw_ladder_golden;
 #[cfg(test)]
@@ -352,6 +356,9 @@ pub struct SynthLayer {
     /// shape word (`fw_shape.rs`; the idle frame holds 0.5, the knob scale is open); `None` keeps
     /// the ASSUMED saw placeholder.
     pub strip_shape: Option<f32>,
+    /// Opt-in `--synth-fw-shape`: Shape saw plays stage `0x12169D` (Osc Ctrl moves its second saw)
+    /// instead of a plain saw.
+    pub fw_shape_waves: bool,
     /// Strip chain only (opt-in): empirical oscillator-stage parameter block (`p_block.rs`).
     pub p_block: Option<PBlock>,
     /// Strip chain only (opt-in): the per-wave P table (`p_table.rs`); overrides `p_block` and also
@@ -479,6 +486,9 @@ pub struct SynthLayer {
     /// Default since D1284 (D490, `--legacy-synth-knob-words`): the static cutoff goes through the firmware word
     /// (`fw_knob_words.rs`) instead of the display-Hz strip inverse. Needs the strip chain.
     pub knob_words: bool,
+    /// `--synth-fw-cutoff` (opt-in): the whole firmware cutoff path of the strip chain: knob word
+    /// corner, envelope and LFO in semitones, and **no** fitted row, type or SUPER LP24 factor.
+    pub fw_cutoff: bool,
     /// Stored cutoff knob of the loaded program (`None`: built in code).
     pub cutoff_knob: Option<u8>,
     /// Raw envelope knobs of the loaded program (set by the decoded-layer import).
@@ -727,6 +737,7 @@ impl SynthLayer {
             strip_key_velocity: true,
             firmware_velocity: true,
             strip_shape: None,
+            fw_shape_waves: false,
             p_block: None,
             p_table: Some(PTable::FITTED),
             p_wave: PWave::Other,
@@ -763,6 +774,7 @@ impl SynthLayer {
             fw_fm_program: None,
             knob_laws: true,
             knob_words: true,
+            fw_cutoff: false,
             cutoff_knob: None,
             strip_knobs: None,
             sample_kernel_by_key: true,

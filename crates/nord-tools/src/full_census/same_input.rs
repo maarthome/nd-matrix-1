@@ -17,7 +17,7 @@ const SETTLE_FRAMES: usize = 48_000;
 /// (`no_clean_drive`: the `tanh` drive of before D1208; `no_delay_fb_filter`: before D1152; the
 /// others: before D1250 and D1284). The names the D1250 ones had while off are still accepted and
 /// change nothing.
-pub const FX_SWITCHES: [&str; 21] = [
+pub const FX_SWITCHES: [&str; 22] = [
     "mod1_unit_calls",
     "compressor_first",
     "no_pump_clock_law",
@@ -39,6 +39,7 @@ pub const FX_SWITCHES: [&str; 21] = [
     "no_delay_fb_unit_rate",
     "no_reverb_ring_words",
     "no_compressor_response",
+    "mod2_fw_rate",
 ];
 
 /// The default ports with the changes of the comma separated `names` applied.
@@ -114,6 +115,7 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
             }
             "mod1_clock" => &mut fx.mod1_clock,
             "mod_call_rate" => &mut fx.mod_call_rate,
+            "mod2_fw_rate" => &mut fx.mod2_fw_rate,
             "delay_fb_unit_rate" => &mut fx.delay_fb_unit_rate,
             _ => return Err(format!("unknown FX switch {name:?}")),
         };

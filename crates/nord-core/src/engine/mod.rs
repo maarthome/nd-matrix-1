@@ -137,6 +137,8 @@ mod tests_global_reverb_bypass;
 #[cfg(test)]
 mod tests_layer_init_keeps;
 #[cfg(test)]
+mod tests_leslie_bus;
+#[cfg(test)]
 mod tests_level_chain;
 #[cfg(test)]
 mod tests_sharing;
@@ -237,10 +239,11 @@ pub struct Stage4Engine {
     /// `(v / 127)^2` (`-0.05` at 0) for v = 0..127, checked by `tools/arm_layer_level.py`
     /// (D87, `docs/research/synth-layer-level-law.md`).
     pub synth_layer_law: bool,
-    /// The firmware Leslie of Organ A and B while it is switched off, or built ahead of time, so
+    /// The firmware Leslie of Organ A, Organ B and the `TO ROTARY` bus while it is switched off,
+    /// or built ahead of time, so
     /// switching it on in the audio thread allocates nothing (D483). Engine owned, so program
     /// state, clipboards and layer swaps never copy or drop it.
-    pub(crate) leslie_parked: [Option<Box<crate::fx::FwLeslie>>; 2],
+    pub(crate) leslie_parked: [Option<Box<crate::fx::FwLeslie>>; 3],
     /// The Synth layers follow the SUSTPED bit of the loaded program (`cbin::synth_sustain`), and
     /// the firmware default (on) when no program is loaded. On by default since D1250;
     /// `--legacy-synth-sustain-pedal` keeps them released.
@@ -351,7 +354,7 @@ impl Stage4Engine {
             program_level_db: 0.0,
             program_gain: 1.0,
             synth_layer_law: true,
-            leslie_parked: [None, None],
+            leslie_parked: [None, None, None],
             synth_sustain_program: true,
             clipboard: None,
             undo: undo::UndoSlot::default(),
@@ -360,6 +363,25 @@ impl Stage4Engine {
             midi_in_count: 0,
             telemetry_out: TelemetrySink::default(),
         }
+    }
+
+    /// The organ layers and the `TO ROTARY` bus (in that order), each with the slot that parks its
+    /// firmware Leslie. None of the three boxes is replaced by Layer Init, Undo or a program load
+    /// without [`OrganLayer::swap_engine_owned`].
+    pub(crate) fn leslie_units(
+        &mut self,
+    ) -> [(&mut OrganLayer, &mut Option<Box<crate::fx::FwLeslie>>); 3] {
+        let [a, b, bus] = &mut self.leslie_parked;
+        [
+            (&mut self.organ_a, a),
+            (&mut self.organ_b, b),
+            (&mut self.rotary_bus, bus),
+        ]
+    }
+
+    /// The firmware Leslie processor of the `TO ROTARY` bus (`--leslie-bus firmware`), if on.
+    pub fn rotary_bus_leslie(&self) -> Option<&crate::fx::FwLeslie> {
+        self.rotary_bus.leslie_fw.as_deref()
     }
 
     /// Renders a single stereo frame `[left, right]` across all 7 layers + 7 FX racks + Master Bus.
