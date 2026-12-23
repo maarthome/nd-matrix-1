@@ -42,6 +42,11 @@ ROW_REF = 0xC1AC8
 ROW = 0xC1A28
 ROW_WORDS = 108
 CTX = ROW + 0x20
+# The port and its committed fingerprints wrap the delay line index as unsigned 32-bit words. A
+# SHARC+ compares signed (D1110), which moves the output; see docs/research/fx-rvbmulti-bounds.md.
+ORACLE_FLAGS = ("--cb-unsigned32",)
+# `--sharc-plus`: the rules of the chip instead, the reference of `set_signed_bounds`.
+SHARC_PLUS_FLAGS = ("--sharc-plus",)
 PC = 0x120FDB  # wrapper: three fs/4 biquads, hold, core 0x120D8A, mix (fx-reverb-leslie s11)
 END = 0x1FFFFF  # never reached: the routine's RTS returns here
 IN_ADDR = chk.IN_ADDR
@@ -49,6 +54,8 @@ DATA = Path(__file__).resolve().parents[1] / "docs/research/data"
 TYPES = (2, 3, 4, 5, 6, 7, 8, 9, 10, 11)  # 0, 1: FwReverb; 6: derived words (fx_rvb_type6_words.py)
 TYPE6_WORDS = DATA / "fx-reverb-type6-words-derived.csv"
 KIND = "synth"
+LINE_CSV = "fx-reverb-tapprobe-lines.csv"
+TAP_BLOCK = range(0x94384, 0x943AE)
 
 
 def amount_words(value: int) -> tuple[int, int]:
@@ -83,20 +90,34 @@ def type_words(rvb_type: int) -> dict[int, int]:
     return out
 
 
-def layout(image: str, rvb_type: int, amount: int = 127) -> dict[int, int]:
-    """Initial DM of the instance: image row, PM lists of the type, amount words."""
+def line_words(rvb_type: int) -> dict[int, int]:
+    """The tap block of `rvb_type` (colour 0) for the line lengths the firmware reads (D349)."""
+    with open(DATA / LINE_CSV, newline="") as f:
+        return {
+            int(r["dm_word"], 16): int(r["word"], 16)
+            for r in csv.DictReader(f)
+            if (r["type"], r["color"], r["core"]) == (str(rvb_type), "0", "2")
+            and int(r["dm_word"], 16) in TAP_BLOCK
+        }
+
+
+def layout(image: str, rvb_type: int, amount: int = 127, lines: bool = False) -> dict[int, int]:
+    """Initial DM of the instance: image row, PM lists of the type, amount words; with `lines`
+    the tap block of [`line_words`] over the committed one."""
     mem = {a: w for a, w in rr.image_words(image, ROW, ROW_WORDS).items() if w}
     mem.update(type_words(rvb_type))
+    if lines:
+        mem.update(line_words(rvb_type))
     send, dry = amount_words(amount)
     mem[CTX - 31], mem[CTX - 30] = send, dry
     mem[CTX - 29] = send  # smoothed state already settled
     return mem
 
 
-def run_oracle(image: str, binary: Path, frames, mem0):
+def run_oracle(image: str, binary: Path, frames, mem0, flags=ORACLE_FLAGS):
     """Oracle text for `0x120FDB` on `frames` (8 words per call at `IN_ADDR`)."""
     sets = {"I0": IN_ADDR, "I1": CTX, "M0": 0, "M1": 1, "M2": 2, "M9": 1, "M10": 2}
-    rt = fo.Routine("rvbmulti", PC, END, sets, lambda *_: None, lambda *_: {}, mem0)
+    rt = fo.Routine("rvbmulti", PC, END, sets, lambda *_: None, lambda *_: {}, mem0, flags)
     dumps = {IN_ADDR + k for k in range(8)}
     cases = [{IN_ADDR + k: w for k, w in enumerate(f)} for f in frames]
     return fo.run_oracle(image, binary, rt, cases, dumps)
@@ -151,7 +172,9 @@ def instance_rows(image: str, core: int) -> list[tuple[int, int, int, int]]:
     return out
 
 
-def golden_rows(image: str, binary: Path, calls: int = 3000) -> list[dict]:
+def golden_rows(
+    image: str, binary: Path, calls: int = 3000, flags=ORACLE_FLAGS, lines: bool = False
+) -> list[dict]:
     """Derived numbers of the oracle output for every type: impulse at amount 127 and noise at
     amount 63 (hash of the output words, non-zero count, first call with output)."""
     import fx_rvbcore_golden as gold
@@ -160,7 +183,8 @@ def golden_rows(image: str, binary: Path, calls: int = 3000) -> list[dict]:
     for t in TYPES:
         for kind, amount in (("impulse", 127), ("noise", 63)):
             frames = (gold.impulse_words if kind == "impulse" else gold.noise_words)(calls)
-            got = fb.parse_dumps(run_oracle(image, binary, frames, layout(image, t, amount)))
+            mem = layout(image, t, amount, lines)
+            got = fb.parse_dumps(run_oracle(image, binary, frames, mem, flags))
             flat = [w for k in range(calls) for w in (got[k][IN_ADDR + j] for j in range(8))]
             live = [any(got[k][IN_ADDR + j] & 0x7FFFFFFF for j in range(8)) for k in range(calls)]
             nz = [k for k, on in enumerate(live) if on]
@@ -197,6 +221,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--type", type=int, action="append", help="restrict `responses` to a type")
     p.add_argument("--core", type=int, default=2, choices=[1, 2])
     p.add_argument("--bin")
+    p.add_argument(
+        "--line-words", action="store_true", help="`golden` with the line-length tap block"
+    )
+    p.add_argument("--sharc-plus", action="store_true", help="`golden` with the rules of the chip")
     a = p.parse_args(argv)
     if a.cmd == "instance":
         w = csv.writer(sys.stdout, lineterminator="\n")
@@ -211,7 +239,8 @@ def main(argv: list[str] | None = None) -> int:
         cols = ["type", "kind", "amount", "calls", "hash", "nonzero", "first"]
         w = csv.DictWriter(sys.stdout, cols)
         w.writeheader()
-        w.writerows(golden_rows(a.image, binary, a.calls))
+        flags = SHARC_PLUS_FLAGS if a.sharc_plus else ORACLE_FLAGS
+        w.writerows(golden_rows(a.image, binary, a.calls, flags, a.line_words))
         return 0
     print("type   first    T60     EDT   echo density 0.1/0.2/0.4/0.8 s   wet/in dB per band")
     for t in a.type or TYPES:

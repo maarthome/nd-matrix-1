@@ -74,8 +74,14 @@ impl SynthLayer {
 
         // Mono glides on every note; Legato only glides between overlapping notes.
         let glide_allowed = self.mono && (!self.legato || legato_hit);
+        let fw_rate = self.fw_glide();
+        // The firmware law starts from the pitch the mono voice has now, which during a glide is
+        // not the previous note's pitch. The default law keeps starting from the previous note.
+        let sounding_hz = mono_idx
+            .filter(|&i| fw_rate.is_some() && self.voices[i].active)
+            .map(|i| self.voices[i].freq_hz);
         let glide_from = if self.glide_sec > 0.0 && self.last_freq_hz > 0.0 && glide_allowed {
-            self.last_freq_hz
+            sounding_hz.unwrap_or(self.last_freq_hz)
         } else {
             freq
         };
@@ -85,6 +91,7 @@ impl SynthLayer {
             if let Some(i) = mono_idx {
                 let v = &mut self.voices[i];
                 v.note = note;
+                v.glide_rate = fw_rate.map_or(0.0, |r| r.for_move(v.freq_hz, freq));
                 v.target_freq_hz = freq;
                 if self.glide_sec <= 0.0 {
                     v.freq_hz = freq;
@@ -149,6 +156,9 @@ impl SynthLayer {
             (None, 1.0, 0.0)
         };
 
+        if self.stage_unison {
+            self.uni_stages[idx] = std::array::from_fn(|_| self.new_stage_state());
+        }
         self.voices[idx] = SynthVoice {
             active: true,
             gate: true,
@@ -160,6 +170,7 @@ impl SynthLayer {
             gain_state: self.voices[idx].gain_state,
             freq_hz: glide_from,
             target_freq_hz: freq,
+            glide_rate: fw_rate.map_or(0.0, |r| r.for_move(glide_from, freq)),
             fenv: 0.0,
             fenv_attack_done: false,
             oenv: 0.0,

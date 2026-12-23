@@ -1,6 +1,7 @@
 //! Command line of `ns4 bench --gui` (see [`crate::bench_gui`]).
 
 use crate::bench_gui::{breakdown_with, format_row, run_with, GuiBenchConfig};
+use crate::fx_pool::{workers_from_setting, ENV, ON_BY_DEFAULT};
 use crate::render_opts::FirmwareOptions;
 
 fn num<T: std::str::FromStr>(args: &[String], flag: &str) -> Result<Option<T>, String> {
@@ -17,7 +18,25 @@ fn num<T: std::str::FromStr>(args: &[String], flag: &str) -> Result<Option<T>, S
 /// Parses the flags of `ns4 bench --gui`. Firmware flags go through [`FirmwareOptions::from_args`],
 /// so no flag means the GUI's start-up options.
 pub fn parse(args: &[String]) -> Result<GuiBenchConfig, String> {
-    parse_with(args, FirmwareOptions::from_args(args)?)
+    let env = std::env::var(ENV).ok();
+    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let mut cfg = parse_with(args, FirmwareOptions::from_args(args)?)?;
+    cfg.fx_workers = fx_workers(args, env.as_deref(), cores)?;
+    Ok(cfg)
+}
+
+/// `--fx-workers N|auto`, else what the standalone app starts for `env` (`NS4_FX_WORKERS`).
+fn fx_workers(args: &[String], env: Option<&str>, cores: usize) -> Result<usize, String> {
+    let setting = match args.iter().position(|a| a == "--fx-workers") {
+        None => env,
+        Some(i) => Some(
+            args.get(i + 1)
+                .map(String::as_str)
+                .filter(|v| *v == "auto" || v.parse::<usize>().is_ok())
+                .ok_or("--fx-workers needs a number or auto")?,
+        ),
+    };
+    Ok(workers_from_setting(setting, cores, ON_BY_DEFAULT))
 }
 
 /// The bench's own flags on top of already parsed firmware options.
@@ -36,6 +55,7 @@ fn parse_with(args: &[String], options: FirmwareOptions) -> Result<GuiBenchConfi
     cfg.warmup_blocks = num(args, "--warmup")?.unwrap_or(cfg.warmup_blocks);
     cfg.churn_every = num(args, "--churn")?.unwrap_or(cfg.churn_every);
     cfg.repeats = num(args, "--repeat")?.unwrap_or(cfg.repeats).max(1);
+    cfg.paced = args.iter().any(|a| a == "--paced");
     Ok(cfg)
 }
 
@@ -55,15 +75,17 @@ pub fn cli(args: &[String]) -> Result<String, String> {
     let fx = crate::bench_gui_prog::fx_summary(&probe);
     let r = run_with(cfg, base);
     let mut out = format!(
-        "ns4 bench --gui: {} layers, {} keys, {} frames @ 48000 Hz (deadline {:.3} ms), churn {}, options {}\nFX racks:\n{}\n{}\nhash {:#018x} (peak {:.3}, master clamp hit {} of {} frames)",
+        "ns4 bench --gui: {} layers, {} keys, {} frames @ 48000 Hz (deadline {:.3} ms), churn {}, {} workers{}, options {}\nFX racks:\n{}\n{}\nhash {:#018x} (peak {:.3}, master clamp hit {} of {} frames)",
         cfg.layers,
         cfg.keys,
         cfg.frames,
         r.deadline_ms,
         cfg.churn_every,
+        cfg.fx_workers,
+        if cfg.paced { ", paced" } else { "" },
         cfg.options.summary(),
         fx,
-        format_row("render_frame path", &r),
+        format_row("callback path", &r),
         r.hash,
         r.peak,
         r.clamped,
@@ -131,6 +153,17 @@ mod tests {
     }
 
     #[test]
+    fn workers_default_to_the_app_setting_and_the_flag_wins() {
+        let n = |v: &[&str], env| fx_workers(&a(v), env, 4).unwrap();
+        assert_eq!(n(&[], None), if ON_BY_DEFAULT { 3 } else { 0 });
+        assert_eq!(n(&[], Some("1")), 1);
+        assert_eq!(n(&["--fx-workers", "0"], Some("2")), 0);
+        assert_eq!(n(&["--fx-workers", "auto"], Some("0")), 3);
+        assert!(fx_workers(&a(&["--fx-workers", "many"]), None, 4).is_err());
+        assert!(fx_workers(&a(&["--fx-workers"]), None, 4).is_err());
+    }
+
+    #[test]
     fn bad_values_are_rejected() {
         assert!(parse(&a(&["bench", "--layers", "5"])).is_err());
         assert!(parse(&a(&["bench", "--keys", "many"])).is_err());
@@ -153,10 +186,7 @@ mod tests {
             "--breakdown",
         ]))
         .unwrap();
-        assert!(
-            t.contains("render_frame path") && t.contains("hash 0x"),
-            "{t}"
-        );
+        assert!(t.contains("callback path") && t.contains("hash 0x"), "{t}");
         assert!(
             t.contains("key-press blocks") && t.contains("Organ A only"),
             "{t}"
