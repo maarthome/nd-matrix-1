@@ -2,9 +2,10 @@
 //! (`Stage4Engine::firmware_sustain_hold`, `--firmware-sustain-hold`): the half pedal holds, the
 //! sostenuto pedal holds, and sostenuto pressed on a fully pressed sustain pedal latches it.
 //!
-//! VERIFIED: ARM run of OS v1.66 (`docs/research/synth-sustped.md` s4). The firmware holds on the
-//! ARM and sends the key-off word at pedal up. Pianos hold by their own rules; Extern layers
-//! forward the pedal.
+//! VERIFIED for synth layers: ARM run of OS v1.66 (`tools/arm_synth_sustain.py`,
+//! `docs/research/synth-sustped.md` s5). EMPIRICAL for organ layers: a one-off run whose script is
+//! not committed. The firmware holds on the ARM and sends the key-off word at pedal up. Pianos hold
+//! by their own rules; Extern layers forward the pedal.
 
 use super::{LayerId, Stage4Engine};
 
@@ -65,6 +66,12 @@ impl Stage4Engine {
         for layer in HELD_LAYERS {
             self.release_held(layer);
         }
+    }
+
+    /// Forgets every sostenuto capture and latch (the firmware hold switched off).
+    pub(crate) fn drop_sostenuto_holds(&mut self) {
+        self.pedals.sost_captured = [0; 7];
+        self.pedals.sost_latch = [false; 7];
     }
 
     /// SUSTPED off takes the pedals off a layer: its sostenuto capture and latch go with it.
@@ -293,5 +300,28 @@ mod tests {
         key(&mut e, 62, true);
         key(&mut e, 62, false);
         assert!(!gated(&e, 62), "no latch left");
+    }
+
+    #[test]
+    fn panic_releases_a_deferred_note_under_kb_hold() {
+        let mut e = engine(false);
+        e.synth_a.perf.kb_hold = true;
+        key(&mut e, 60, true);
+        pedal(&mut e, 64, 127);
+        key(&mut e, 60, false);
+        assert!(gated(&e, 60));
+        e.panic();
+        assert!(!gated(&e, 60), "the pedal release must not latch again");
+    }
+
+    #[test]
+    fn switching_the_firmware_hold_off_drops_the_sostenuto_capture() {
+        let mut e = engine(true);
+        key(&mut e, 60, true);
+        pedal(&mut e, 66, 127);
+        key(&mut e, 60, false);
+        assert!(gated(&e, 60));
+        crate::render_opts_pedal_hold::apply_pedal_hold(&mut e, false, false);
+        assert!(!gated(&e, 60), "no capture survives the switch");
     }
 }

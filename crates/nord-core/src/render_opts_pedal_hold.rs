@@ -9,6 +9,9 @@ use crate::engine::Stage4Engine;
 /// Applies the two switches to the engine and its three synth layers.
 pub fn apply_pedal_hold(engine: &mut Stage4Engine, hold: bool, restrike: bool) {
     engine.firmware_sustain_hold = hold;
+    if !hold {
+        engine.drop_sostenuto_holds();
+    }
     for synth in [
         &mut engine.synth_a,
         &mut engine.synth_b,

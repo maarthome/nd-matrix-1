@@ -96,13 +96,14 @@ pub const VARIANTS: &[Variant] = &[
     ),
     v(
         "sustain_hold",
-        "pedals",
+        // organ and synth layers: every clip (`hw_spec` has no scope for two families)
+        "global",
         &["--firmware-sustain-hold"],
-        "VERIFIED",
+        "MIXED",
     ),
     v(
         "synth_restrike",
-        "pedals",
+        "synth",
         &["--firmware-synth-restrike"],
         "VERIFIED",
     ),
@@ -285,6 +286,19 @@ mod tests {
         ids.sort_unstable();
         ids.dedup();
         assert_eq!(ids.len(), VARIANTS.len());
+    }
+
+    /// `tools/fw_parity_audit.py` `hw_spec` drops a variant whose scope it does not know.
+    #[test]
+    fn every_scope_is_one_the_hardware_spec_selects() {
+        for var in VARIANTS {
+            assert!(
+                ["fx", "global", "organ", "piano", "synth", "sample"].contains(&var.scope),
+                "{}: {}",
+                var.id,
+                var.scope
+            );
+        }
     }
 
     #[test]

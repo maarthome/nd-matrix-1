@@ -61,7 +61,7 @@ Open: the same test needs a recalled program with an active Synth layer (`tools/
 | Sostenuto (CC66), flag 1 | holds the keys down, and the sustain-held notes, at the press; later notes release | VERIFIED (run) |
 | Sostenuto pressed on a full sustain pedal | latches it: after CC64 = 0 old and new notes stay held until CC66 = 0. Not from half | VERIFIED (run) |
 | Re-strike | a new voice slot each strike, the old one keeps sounding (with or without pedal) | VERIFIED (run) |
-| Organ (`0x164` set) | wheel releases wait for pedal up, at 127 and at 64; sostenuto holds too | VERIFIED (run, one-off script not committed) |
+| Organ (`0x164` set) | wheel releases wait for pedal up, at 127 and at 64; sostenuto holds too | EMPIRICAL (one-off script, not committed) |
 | Voices | 48 slots shared by the three layers in the harness; a stolen voice gets `0x0C` | EMPIRICAL (one-off script; no DSP feedback in the harness) |
 
 Reader of the flag: the layer pedal handler `0xC00C7CE0` reads client `+0x5EB8` (sustain) and `+0x6148` (sostenuto) at `0xC00C7D3C` (read watch); the hold levels sit in one key manager (`0xC00C73EC`, `0xC00C7160`, `0xC00C7650`, EMPIRICAL). Two programs recalled through the firmware's own loader (`Forever Split`, `ScissorSplit Whl`) set the flags to the program bits of s1.
