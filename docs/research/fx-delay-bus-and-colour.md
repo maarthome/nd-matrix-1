@@ -21,9 +21,9 @@ The delay rewrites its buffer with dry plus repeats, so the second record proces
 |---|---|---|
 | Host peak over the peak of the loudest FX1 bus buffer (`B3 Old Forest`, 6,000 ticks, `lle_fx_bus.py gain`) | 0.1865 (0.007757 / 0.04160): the master word `0x3E3F1412` = 0.1866 and nothing else | VERIFIED (LLE, one program; the trace samples the last block of each tick) |
 | Bus over engine sample, if the engine's scale is the DAC fraction (`DAC = 2 * host`, [absolute-level-chain](absolute-level-chain.md)) | `1 / (2 * 0.1866)` = 2.68 | ASSUMED (the premise) |
-| Bus over engine from the levels of the same program and note (`ns4 render-patch`, peak 0.308, against the bus peak) | 0.135 | EMPIRICAL (one program; the effect paths differ) |
+| Bus over engine from the levels of the same program and note: bus peak 0.04160 over the native `ns4 render-patch` peak 0.308 (command below) | 0.135 | EMPIRICAL (one program; the effect paths differ) |
 
-The two do not agree: the native render of this program is 26 dB above the LLE output. **The absolute scale stays open**; it belongs to the level chain work (row 25 of [audio-remaining](audio-remaining.md), bean `ns4-lvc1`).
+The two do not agree. Against the LLE output in DAC terms (`2 * host` = 2 * 0.007757 = 0.0155), the native peak 0.308 is 26 dB higher. **The absolute scale stays open**; it belongs to the level chain work (row 25 of [audio-remaining](audio-remaining.md), bean `ns4-lvc1`).
 
 ## 3. How much the scale matters to the delay
 
@@ -36,11 +36,11 @@ The two do not agree: the native render of this program is 26 dB above the LLE o
 | 0.05 | 0.135 | -21.2 dB | -20.4 dB |
 | 0.3 | 0.135 | -46.5 dB | -36.3 dB |
 
-Only the level stage's floor and cap and the Analog shaper see the absolute level; the `CHOR` and `SPACE` routines are linear stages on the delay output (ASSUMED for the chorus's modulation path).
+In the delay, the level stage's floor and cap and the Analog shaper see the absolute level; its line also stores 16 bit short floats, whose step is relative to the value. `CHOR` and `SPACE` were **not** run at another scale: that they do not depend on it is **ASSUMED** (they have no floor or shaper that the notes know of, and `SPACE` also stores short floats).
 
 ## Implications
 
-- Neither point is a reason to hold `--fx-delay-feedback-chorus` or `--fx-delay-feedback-space` back against the firmware: the wiring is the ARM's, and the scale does not enter them.
+- The wiring premise of `--fx-delay-fb-chorus` and `--fx-delay-fb-space` is confirmed against the firmware: the ARM links them after the delay. D1223 and D1227 still keep both off until a hardware recording shows the colour, and that condition stands. Their independence of the bus scale is ASSUMED.
 - `delay_line` and `delay_analog_fw` depend on the scale only for quiet tails (Digital) and drive (Analog), by the table above.
 
 ## Follow-ups
@@ -54,6 +54,8 @@ Only the level stage's floor and cap and the Analog shaper see the absolute leve
 ```bash
 cargo build --release -p nord-tools --bin lle_golden
 cargo build --release -p nord-core --bin ns4
+# the native level of the same program and note
+target/release/ns4 render-patch "B3 Old Forest.ns4p" --note 60 --velocity 100 --frames 17000 --hold 17000 --wav native.wav
 # one EEPROM and boot capture per program
 uv run --with unicorn --with capstone python tools/lle_pump_clock.py patch --eeprom BASE.eeprom \
     --program P.ns4p --value 0 --out P.eeprom
