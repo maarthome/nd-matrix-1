@@ -51,3 +51,8 @@ crates/nord-lv2/bundle/nord-stage4.lv2/sounds/*
 !crates/nord-lv2/bundle/nord-stage4.lv2/sounds/README.md
 crates/nord-lv2/bundle/nord-stage4.lv2/programs/*
 !crates/nord-lv2/bundle/nord-stage4.lv2/programs/README.md
+
+# Data folders in the repository root: the user's own Nord files (D20, D22).
+/roms/
+/sounds/
+/programs/
