@@ -29,6 +29,7 @@ mod laws;
 mod words;
 pub(in crate::synth) use laws::fade;
 use laws::square_wave;
+pub(in crate::synth) use laws::square_wave_mod;
 pub use laws::{noise_sample, noise_step, saw_diff, spread_u, NOISE_SEED};
 pub use laws::{MULTI_OCTAVES, SUPER_RATIOS, SUPER_SPREAD_MAX};
 
