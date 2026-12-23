@@ -117,9 +117,15 @@ fn sample_node(model: SyModel) -> Box<dyn BusNode> {
 }
 
 /// Byte address of data word 0 of a core 1 in a path 2 message (`route::resolve`).
+///
+/// ASSUMED here: a copy of the private `route::SYS_BASE`; the routed-message assert below fails
+/// if the two differ.
 const SYS_BASE: u32 = 0x2800_0000;
 
 /// Ticks of the warm-up and of the counted run.
+///
+/// ASSUMED: 64 ticks fill every buffer and FIFO and 1,024 show a buffer that keeps growing;
+/// an allocation that first happens later than tick 1,088 would not be seen.
 const WARMUP: u64 = 64;
 const COUNTED: u64 = 1024;
 

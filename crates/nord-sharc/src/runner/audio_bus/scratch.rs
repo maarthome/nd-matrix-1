@@ -5,6 +5,9 @@ use std::collections::{BTreeMap, VecDeque};
 /// Ports of one node whose slice list fits on the stack. Three port numbers exist
 /// (`audio_bus_node::{SMP_FX_PORT, LAYER_B_FX_PORT, LAYER_C_FX_PORT}`); a node with more ports
 /// than this still runs, through a `Vec`.
+///
+/// ASSUMED: twice the three ports and more, so the stack path covers every wiring in the tree.
+/// A node with more than 8 ports on a path that must not allocate would show it is too small.
 const STACK_PORTS: usize = 8;
 
 /// Per-tick buffers, one slot per node.
