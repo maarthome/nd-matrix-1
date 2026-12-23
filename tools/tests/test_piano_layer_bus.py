@@ -87,7 +87,8 @@ def test_summary_reports_both_comparisons_and_unmeasured_programs():
         for layer, gap in (("a", a), ("b", b), ("m", m))
     ]
     rows[2].update(lle_identical=True, native_identical=True)
-    rows[8].update(lle_identical=True, native_identical=True, gap_db=None)
+    zeros = {"frames": 8, "peak_db": None}
+    rows[8].update(lle_identical=True, native_identical=True, gap_db=None, lle=zeros, native=zeros)
     text = "\n".join(plb.summary(rows, 0.1))
     assert "programs: 3\n" in text
     assert "same sound and settings: 2 measured\n  median +0.25 dB" in text
@@ -98,6 +99,11 @@ def test_summary_reports_both_comparisons_and_unmeasured_programs():
     assert "lle b and m byte identical: 1 of 1 with sound" in text
     assert "controls silent on both sides, not counted: 1" in text
     assert "not measured: z" in text
+    assert "FAILED" not in text
+    for broken in ({"peak_db": None}, {"frames": 8, "peak_db": -3.0}):
+        rows[8]["lle"] = broken
+        bad = "\n".join(plb.summary(rows, 0.1))
+        assert "not counted: 0" in bad and "FAILED capture or one side silent: z" in bad
 
 
 def test_a_saved_record_is_reused_only_for_the_same_inputs(tmp_path):

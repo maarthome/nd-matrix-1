@@ -131,6 +131,12 @@ def deltas(records: list[dict], against: str) -> dict[str, float]:
     }
 
 
+def silent(r: dict) -> bool:
+    """Both captures exist and hold only zeros. A missing capture, or sound on one side only, is
+    not silence."""
+    return all(r[s].get("frames") and r[s].get("peak_db") is None for s in ("lle", "native"))
+
+
 def summary(records: list[dict], tolerance_db: float) -> list[str]:
     """Both comparisons (spread and programs past `tolerance_db`), whether the control differs from
     layer A, the spread of the gap itself and the byte identity counts of the runs with sound."""
@@ -165,7 +171,12 @@ def summary(records: list[dict], tolerance_db: float) -> list[str]:
     for side in ("lle", "native"):
         same = sum(r[f"{side}_identical"] for r in sounding)
         lines.append(f"{side} b and m byte identical: {same} of {len(sounding)} with sound")
-    lines.append(f"controls silent on both sides, not counted: {len(control) - len(sounding)}")
+    unmeasured = [r for r in control if r["gap_db"] is None]
+    quiet = [r for r in unmeasured if silent(r)]
+    lines.append(f"controls silent on both sides, not counted: {len(quiet)}")
+    lines += [
+        f"  FAILED capture or one side silent: {r['program']}" for r in unmeasured if r not in quiet
+    ]
     lines += [f"  not measured: {p}" for p in sorted(set(programs) - set(deltas(records, "m")))]
     return lines
 
