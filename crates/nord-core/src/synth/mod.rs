@@ -90,6 +90,8 @@ mod strip_map;
 mod strip_path;
 #[cfg(test)]
 mod tests_fixed_osc_ctrl;
+#[cfg(test)]
+mod tests_osc_ctrl_env_velocity;
 pub use arp_order::{extra_notes, zigzag_index, MAX_RANGE_EXTRA_THIRDS};
 use dsp::unison_pan;
 pub use dsp::{poly_blep, ZdfFilter, FM_RATIOS};
@@ -474,6 +476,9 @@ pub struct SynthLayer {
     pub pure_pulse_width: Option<f32>,
     /// WAVE and PURE pulse sounds ignore Osc Ctrl, as the DSP stages do (OQ67, opt-in).
     pub osc_ctrl_fixed: bool,
+    /// Under Osc Ctrl the oscillator envelope velocity scales by the firmware's `G / 128` instead
+    /// of the linear velocity (opt-in; no effect with `osc_env_velocity` off or Env To Pitch).
+    pub osc_ctrl_env_fw_velocity: bool,
     pub fm_amount: f32,
     pub fm_ratio: f32,
     pub fm_feedback: f32,
@@ -717,6 +722,7 @@ impl SynthLayer {
             pulse_width: 0.5,
             pure_pulse_width: None,
             osc_ctrl_fixed: false,
+            osc_ctrl_env_fw_velocity: false,
             fm_amount: 0.35,
             fm_ratio: 2.0,
             fm_feedback: 0.0,

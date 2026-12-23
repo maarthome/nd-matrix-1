@@ -307,10 +307,16 @@ impl SynthLayer {
                 let rel = self.osc_env_release_sec.max(0.003);
                 v.oenv *= (-inv_fs / rel).exp();
             }
-            let oenv_depth = if self.osc_env_velocity {
-                self.osc_env_amount * v.velocity
-            } else {
+            let oenv_depth = if !self.osc_env_velocity {
                 self.osc_env_amount
+            } else if self.osc_ctrl_env_fw_velocity && !self.osc_env_to_pitch {
+                // VERIFIED: under Osc Ctrl the ORG core 2 modulation word is amount times level
+                // times `G / 128` (`tools/synth_velocity_apply.py depth`, 7 of 7 key bytes).
+                let g = super::fw_velocity::key_byte(v.velocity);
+                self.osc_env_amount * super::fw_velocity::filter_factor(g)
+            } else {
+                // ASSUMED: linear velocity.
+                self.osc_env_amount * v.velocity
             };
             let osc_env_mod = oenv_depth * v.oenv;
             let osc_ctrl_mod = if self.osc_env_to_pitch {
