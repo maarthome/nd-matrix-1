@@ -104,9 +104,8 @@ impl SynthParam {
             P::Waveform(w) => l.waveform = w,
             P::PureWave(w) => {
                 l.pure_wave = w;
-                if matches!(w, Some(PureWave::Pulse(_))) {
-                    l.pure_pulse_width = Some(l.pulse_width);
-                }
+                // any other wave drops the previous wave's fixed width
+                l.pure_pulse_width = matches!(w, Some(PureWave::Pulse(_))).then_some(l.pulse_width);
             }
             P::OscCtrl(v) => apply_osc_ctrl(l, v.clamp(0.0, 1.0)),
             P::PulseWidth(v) => {
@@ -448,7 +447,7 @@ mod tests {
         assert_eq!(l.pure_pulse_width, Some(0.1));
         assert_eq!(l.pure_wave, PureWave::from_category_wave(0, 5));
         SynthParam::PureWave(None).apply(&mut l);
-        assert_eq!(l.pure_wave, None);
+        assert_eq!((l.pure_wave, l.pure_pulse_width), (None, None));
     }
 
     #[test]
