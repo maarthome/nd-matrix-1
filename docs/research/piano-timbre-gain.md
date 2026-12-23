@@ -65,19 +65,6 @@ python tools/piano_timbre_gain.py rust target/fw_unpacked/bank0_CODE.bin > crate
 
 Opt-in `--firmware-piano-timbre` (`PianoLayer::firmware_timbre_gain`): the layer gain of a new note is multiplied by the timbre factor, and `process_timbre` skips the engine EQ contour while a gain mode is active. Default off; no default flip. A hardware clip of Soft / Mid / Bright against the engine contour is needed to approve a flip.
 
-## Implications
-
-- The hardware piano timbre is a filter on the layer mix (s7) plus, for the generic and Electric modes, a velocity-dependent level tilt on the sample voice. The engine EQ contour (`piano.rs`) is a different model; both stay selectable.
-- Row 22: To Rotary is closed (D195), the morph slots are D159 / D166 / D204, the Clav rocker filter and the filters of the generic and Electric modes are ported opt-in (s7).
-- The opt-in plays both the gain and the filter of the generic and Electric modes; no audio comparison exists for either filter (s7.2).
-
-## Follow-ups
-
-1. Model the IIR accelerator in the LLE and compare the filtered piano output (s7.2); decode the second setting `[obj + 0x64]` (s7.1).
-2. Decode `[sound + 0x64B8]` (five versus three EP modes).
-3. Model the voice retarget (`0xC00C07D8`), the `0x19` -3 dB word, the flag branch and the octave shift.
-4. Hardware clip of Soft / Mid / Bright to decide a default.
-
 ## 7. The filter on the sample DSP (2026-12-23, OQ74)
 
 ### 7.1 What the ARM sends
@@ -104,7 +91,7 @@ uv run --with unicorn --with capstone python tools/arm_piano_timbre.py filter ta
 |---|---|---|
 | Descriptors | The data image holds a ring of 13 word accelerator descriptors with coefficient index `0xB2073`, `0xB20C7`, ... (one per layer and channel), input `0xB2033`.., output `0xB2053`.., `CTL2 = 0xB` (twelve biquads, window one sample) | VERIFIED (data), meaning of the fields ASSUMED (the FIR descriptor order of the same chip) |
 | Signal | The voice loop writes each layer mix through `DM(0x9409C) = 0xB2033` | VERIFIED (disassembly) |
-| Word order | `b0, b1, a1, b2, a2`, `y = b0 x + b1 x1 + b2 x2 + a1 y1 + a2 y2`. Of the 24 placements times two signs, only those with the feedback words at positions 2 and 4 with sign `+` are stable for all 96 non-unity sections of modes `0..=0x1A`; `b1` before `b2` follows from mode 4 (`(1 - z^-1)^2` over `1 - 1.98 z^-1 + 0.98 z^-2`) | VERIFIED by elimination |
+| Word order | `b0, b1, a1, b2, a2`, `y = b0 x + b1 x1 + b2 x2 + a1 y1 + a2 y2`. Of the 24 placements times two signs, only those with the feedback words at positions 2 and 4 with sign `+` are stable for all 96 non-unity sections of modes `0..=0x1A`; `b1` before `b2` follows from mode 4 (`(1 - z^-1)^2` over `1 - 1.98 z^-1 + 0.98 z^-2`) | ASSUMED: inferred by elimination from stability, not compared with accelerator or hardware output |
 | Rate | 43,402.34 Hz ([dsp-frame-rate](dsp-frame-rate.md)) | ASSUMED for the sample DSP |
 | Audio | The LLE does not model the IIR accelerator, so it cannot play this filter. It does play piano programs (`smp-key` with the `SMP_BUS_TAP` stand-in, [lle-smp-census](lle-smp-census.md)). **No audio oracle for the filter.** | open |
 
@@ -129,8 +116,21 @@ Section 1 read these modes as a gain only. That was incomplete: the request rout
 
 ### 7.4 Port
 
-Opt-in `--firmware-piano-timbre` plus an OS update file in `NS4_WAVE_TABLES` (`piano/timbre_filter.rs`): the eleven sections of the layer's mode replace the engine contour on the layer's stereo sum, moved from 43,402.34 Hz to the host rate by a bilinear all-pass substitution (DC and Nyquist gains kept). The mode is the stored `kEq` value on a class 4 sound (`PianoLayer::timbre_rocker`, so the Clav values 6 and 7 are played) and `mode_for_class` otherwise, the same map as the per-note gain. Without the file, gain modes play the gain only and the Clav keeps the contour. By default nothing changes.
+Opt-in `--firmware-piano-timbre` plus an OS update file in `NS4_WAVE_TABLES` (`piano/timbre_filter.rs`): the eleven sections of the layer's mode replace the engine contour on the layer's stereo sum, moved from 43,402.34 Hz to the host rate by a bilinear all-pass substitution (DC and Nyquist gains kept). On a class 4 sound the stored `kEq` value (`PianoLayer::timbre_rocker`) indexes the Clav modes of s4 (`CLAV_MODES`: value 6 selects mode `0xC`, so the values 6 and 7 are played) and `mode_for_class` otherwise, the same map as the per-note gain. Without the file, gain modes play the gain only and the Clav keeps the contour. By default nothing changes.
 
 Checked: with the real Clavinet D6 sample the ratio of the filtered to the unfiltered layer output equals the retuned table response (harmonics 1 to 40 of a C3 note within 0.06 dB for all eight Clav values; layer RMS against the flat output -10.0 to +8.0 dB, peak 0.38; a scratch test, not committed).
 
 Open: which panel rocker combination is which `kEq` value; section 0; the Electric mode family; the gain of the whole path against a hardware clip (no keyboard).
+
+## Implications
+
+- The hardware piano timbre is a filter on the layer mix (s7) plus, for the generic and Electric modes, a velocity-dependent level tilt on the sample voice. The engine EQ contour (`piano.rs`) is a different model; both stay selectable.
+- Row 22: To Rotary is closed (D195), the morph slots are D159 / D166 / D204, the Clav rocker filter and the filters of the generic and Electric modes are ported opt-in (s7).
+- With an OS update file, the opt-in plays both the gain and the filter of the generic and Electric modes (without it, the gain only); no audio comparison exists for either filter (s7.2).
+
+## Follow-ups
+
+1. Model the IIR accelerator in the LLE and compare the filtered piano output (s7.2); decode the second setting `[obj + 0x64]` (s7.1).
+2. Decode `[sound + 0x64B8]` (five versus three EP modes).
+3. Model the voice retarget (`0xC00C07D8`), the `0x19` -3 dB word, the flag branch and the octave shift.
+4. Hardware clip of Soft / Mid / Bright to decide a default.

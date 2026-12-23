@@ -245,6 +245,10 @@ pub struct FirmwareFx {
     /// smoothers then run twice as fast, and the stage latency is 2 frames. Not in
     /// `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub mod_call_rate: bool,
+    /// Opt-in: the Mod 2 stages run at the DSP frame rate behind the rate converter, so their
+    /// filters and all-passes sit where the firmware puts them (`fx/fw_mod2_rate.rs`). Only read
+    /// with `mod2`. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    pub mod2_fw_rate: bool,
     /// Opt-in: the Mod 2 variations that inherit words of their base type run the firmware's own:
     /// type 7 (`VIBE`) silences the delayed copy and leaves the all-pass output flat, type 3
     /// (`FLANG`) is mono (`docs/research/fx-mod2-variations.md`). Only read with `mod2`. Not in `FX_PORT_NAMES`, not
@@ -334,6 +338,7 @@ impl FirmwareFx {
         mod1_rate_morph: false,
         mod1_clock: false,
         mod_call_rate: false,
+        mod2_fw_rate: false,
         mod2_variation_words: false,
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,
@@ -394,6 +399,7 @@ impl FirmwareFx {
         mod1_rate_morph: false,
         mod1_clock: false,
         mod_call_rate: false,
+        mod2_fw_rate: false,
         mod2_variation_words: false,
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,

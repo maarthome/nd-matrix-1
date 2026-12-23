@@ -49,6 +49,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-octave-limit") {
         o.synth_octave_limit = true;
     }
+    if has("--synth-fw-cutoff") {
+        o.synth_fw_cutoff = true;
+    }
     if has("--synth-knob-words") {
         o.synth_knob_words = true;
     }
@@ -402,6 +405,15 @@ mod tests {
             ev[2].event,
             MidiEvent::ChannelAftertouch { pressure: 64, .. }
         ));
+    }
+
+    #[test]
+    fn the_fw_cutoff_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_fw_cutoff);
+        apply_legacy_flags(&mut o, &["--synth-fw-cutoff".to_string()]);
+        assert!(o.synth_fw_cutoff);
     }
 
     #[test]

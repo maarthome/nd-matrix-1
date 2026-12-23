@@ -284,6 +284,18 @@ mod tests {
     }
 
     #[test]
+    fn export_writes_the_rocker_value_that_plays_over_any_template() {
+        let mut template = crate::cbin::ProgramDecoded::default();
+        template.piano.layer_a.timbre = crate::piano::PianoTimbre::Bright;
+        template.piano.layer_a.timbre_raw = Some(6);
+        // no rocker value on the layer: it plays the canonical one
+        let mut e = Stage4Engine::new(48_000.0);
+        e.piano_a.timbre = crate::piano::PianoTimbre::Bright;
+        let out = e.export_program(&template);
+        assert_eq!(out.piano.layer_a.timbre_raw, Some(3));
+    }
+
+    #[test]
     fn synth_preset_sets_every_layer_and_the_active_scene_only() {
         let mut s = SynthPresetDecoded::default();
         s.layer_a.level = 0.4;

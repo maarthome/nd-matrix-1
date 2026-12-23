@@ -88,6 +88,7 @@ mod fw_mod2;
 mod fw_mod2_data;
 mod fw_mod2_dense;
 mod fw_mod2_law_stage;
+mod fw_mod2_rate;
 mod fw_mod2_run;
 mod fw_mod2_tables;
 mod fw_params;
@@ -486,6 +487,9 @@ pub struct LayerFxChain {
     /// Which of the three boxes above processes frames. The others stay allocated (parked) so a
     /// type change re-initialises a box in place (TD-18: no allocation or free in `process_frame`).
     fw_mod2_live: modulation::Mod2Live,
+    /// Converter of `FirmwareFx::mod2_fw_rate`, and the rate the live Mod 2 stage was built for.
+    fw_mod2_rm: Option<Box<RateMatch>>,
+    fw_mod2_fs: f32,
     fw_comp: Option<fw_stage::FwCompressorStage>,
     fw_amp: Option<fw_amp_stage::FwAmpStage>,
     /// The synth units' cabinets from the user's update file (`firmware_fx.synth_cab`), handed in
@@ -617,6 +621,8 @@ impl LayerFxChain {
         // D410: reverb_mix is the boot word `kRvbAmt` 38 / 127 too, since the reverb is the
         // firmware routine (VERIFIED boot word, D308 `fx-defaults-flip.md`).
         let default_delay_ms = 250.0;
+        // one set of converter tables, shared by the two converters of the chain
+        let rate_match = RateMatch::supports(fs).then(|| RateMatch::new(fs));
         Self {
             sample_rate: fs,
             canon,
@@ -686,10 +692,12 @@ impl LayerFxChain {
             fw_vibe: None,
             fw_law: None,
             fw_mod2_live: modulation::Mod2Live::None,
+            fw_mod2_rm: rate_match.clone().map(Box::new),
+            fw_mod2_fs: fs,
             fw_comp: None,
             fw_amp: None,
             synth_cabs: None,
-            fw_rate_match: RateMatch::supports(fs).then(|| Box::new(RateMatch::new(fs))),
+            fw_rate_match: rate_match.map(Box::new),
             fw_rate_match_rvb: RateMatch::supports(fs).then(|| Box::new(RateMatch::new(fs))),
             fw_rate_match_tone: RateMatch::supports(fs).then(|| Box::new(RateMatch::new(fs))),
             fw_rate_match_parked: [None, None, None],
