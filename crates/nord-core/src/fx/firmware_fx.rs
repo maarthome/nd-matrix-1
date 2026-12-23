@@ -78,6 +78,12 @@ pub struct FirmwareFx {
     pub reverb: bool,
     /// Firmware Amp drive stage with the `kAmpTypeNew` words (Twin, JC, Small families).
     pub amp: bool,
+    /// Opt-in: the synth layers run the synth units' own amp cabinet (routine `0x122B1D` at twice
+    /// the DSP frame rate, [`super::fw_synth_cab`]) instead of the organ and piano one; about 6 dB
+    /// louder. The words come from the user's OS update file (`NS4_WAVE_TABLES`, D128); without it
+    /// the switch changes nothing. Only read with `amp`. VERIFIED against the oracle
+    /// (`docs/research/fx-synth-cabinet.md`). Not in `FX_PORT_NAMES`, not in `ALL`.
+    pub synth_cab: bool,
     /// Firmware A-PAN (Fx1 types 0, 1) and TREM (types 2, 3) with the `kFx1Amt` /
     /// `kFx1RateClkDiv` words.
     pub mod1: bool,
@@ -170,6 +176,11 @@ pub struct FirmwareFx {
     /// engine's effect on the repeats. Not on organ layers. Not in `FX_PORT_NAMES`, not in `ALL`,
     /// off by default.
     pub delay_fb_space: bool,
+    /// Opt-in: the delay feedback effect `VIBE` as the stage the firmware installs after the delay,
+    /// three swept all-passes per channel on the whole delay output (`fw_delay_vibe`), in place of
+    /// the engine's effect on the repeats. Not on organ layers. Not in `FX_PORT_NAMES`, not in
+    /// `ALL`, off by default.
+    pub delay_fb_vibe: bool,
     /// Opt-in: what `kDlyMode` Analog does in the firmware (`fw_delay_analog`), in place of the
     /// engine's `tanh` and 80 ms slew: a soft asymmetric saturation of the line write, a low-pass
     /// on the wet output (cutoff per engine type) and a 75 ms time glide (the organ unit's; ASSUMED
@@ -228,6 +239,11 @@ pub struct FirmwareFx {
     /// delay output (dry included) instead of the engine's effect on the repeats
     /// (`fx/fw_delay_chorus.rs`). Off by default and in `ALL`: no hardware recording yet.
     pub delay_fb_chorus: bool,
+    /// Opt-in: the multi-tap reverb (`reverb`, `kRvbType` 2..11) wraps its delay line index as a
+    /// SHARC+ does (`ReverbMulti::set_signed_bounds`,
+    /// `docs/research/fx-rvbmulti-bounds.md`). Changes the echo pattern audibly. Not in
+    /// `FX_PORT_NAMES`, not in `ALL`, off by default.
+    pub reverb_sharc_bounds: bool,
 }
 
 impl Default for FirmwareFx {
@@ -285,6 +301,7 @@ impl FirmwareFx {
         delay_fb_filter: false,
         delay_line: false,
         delay_fb_space: false,
+        delay_fb_vibe: false,
         delay_fb_unit_rate: false,
         delay_analog_fw: false,
         delay_ping_pong: false,
@@ -297,6 +314,8 @@ impl FirmwareFx {
         mod1_clock: false,
         mod_call_rate: false,
         delay_fb_chorus: false,
+        reverb_sharc_bounds: false,
+        synth_cab: false,
     };
 
     /// Every firmware port except the two reverb ports: delay laws and time, compressor, Mod 1,
@@ -338,6 +357,7 @@ impl FirmwareFx {
         delay_fb_filter: true,
         delay_line: false,
         delay_fb_space: false,
+        delay_fb_vibe: false,
         delay_fb_unit_rate: false,
         delay_analog_fw: false,
         delay_ping_pong: false,
@@ -350,6 +370,8 @@ impl FirmwareFx {
         mod1_clock: false,
         mod_call_rate: false,
         delay_fb_chorus: false,
+        reverb_sharc_bounds: false,
+        synth_cab: false,
     };
 }
 
