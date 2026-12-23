@@ -1,5 +1,5 @@
-//! `organ_octave_census <backup.ns4b> [--out FILE]`: programs of a backup whose organ Octave Shift
-//! the key zone limits (`docs/research/organ-octave-limit.md`).
+//! `organ_octave_census <backup.ns4b> [--out FILE]`: programs of a backup whose organ or piano
+//! Octave Shift the key zone limits (`docs/research/organ-octave-limit.md`).
 
 use nord_core::cbin::{CbinFile, Ns4BackupArchive};
 use nord_core::engine::Stage4Engine;

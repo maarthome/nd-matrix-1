@@ -267,6 +267,8 @@ pub struct Stage4Engine {
     /// Opt-in (`--organ-octave-limit`): the organ Octave Shift is limited by the layer's key zone
     /// as the firmware does it ([`zone_octave`]). A run option, so Layer Init keeps it.
     pub organ_octave_limit: bool,
+    /// Opt-in (`--piano-octave-limit`): the same limit on the Piano Octave Shift. A run option.
+    pub piano_octave_limit: bool,
     /// Opt-in (`--synth-sustain-pedal`): the Synth layers follow the SUSTPED bit of the loaded
     /// program (`cbin::synth_sustain`), and the firmware default (on) when no program is loaded.
     pub synth_sustain_program: bool,
@@ -389,6 +391,7 @@ impl Stage4Engine {
             synth_layer_law: true,
             leslie_parked: [None, None, None],
             organ_octave_limit: false,
+            piano_octave_limit: false,
             synth_sustain_program: false,
             program_fx_global: false,
             program_performance: false,
