@@ -360,6 +360,33 @@ impl FwLawStage {
         }
     }
 
+    /// The words of the delay unit's `ENS` install ([`super::fw_delay_ens`]): the rate word at
+    /// `rate`, the level word `c[-3]` at amount `level`, the depth words `c[2..4]` at amount
+    /// `depth`, scaled by `scale` up to `depth_max`.
+    pub(super) fn set_ens_delay(
+        &mut self,
+        rate: u32,
+        level: u32,
+        depth: u32,
+        scale: f32,
+        depth_max: f32,
+    ) {
+        self.set_params(rate, level);
+        let level_word = self.st.ctx[index(-3)];
+        self.set_params(rate, depth);
+        self.st.ctx[index(-3)] = level_word;
+        for off in 2..=4 {
+            let d = f32::from_bits(self.st.ctx[index(off)]) * scale;
+            self.st.ctx[index(off)] = d.min(depth_max).to_bits();
+        }
+    }
+
+    /// Context word `c[off]` (tests).
+    #[cfg(test)]
+    pub(super) fn word(&self, off: i32) -> u32 {
+        self.st.ctx[index(off)]
+    }
+
     /// Pushes one frame and returns the frame of the previous block at the same position.
     #[inline]
     pub(super) fn process_frame(&mut self, frame: [f32; 2]) -> [f32; 2] {

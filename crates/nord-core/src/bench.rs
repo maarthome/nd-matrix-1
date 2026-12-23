@@ -21,7 +21,8 @@ use crate::midi::MidiEvent;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-/// Block length of the benchmark, in frames (a common host buffer, PRD section 5 budget row).
+/// Default block length of the benchmark, in frames (a common host buffer, PRD section 5 budget
+/// row). `ns4 bench --frames` changes it.
 pub const BLOCK_FRAMES: usize = 128;
 /// Sample rate of the benchmark.
 pub const SAMPLE_RATE: f32 = 48_000.0;
@@ -34,6 +35,8 @@ pub const KEY_RANGE: std::ops::RangeInclusive<u8> = 21..=108;
 pub const STANDALONE_MASTER_VOL: f32 = 0.85;
 /// PRD section 5 budget: CPU time of one 128-frame block at 48 kHz with all layers and FX active.
 pub const PRD_BLOCK_BUDGET_MS: f64 = 0.8;
+
+pub use crate::bench_cli::format_report;
 
 /// Which workload `ns4 bench` renders.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -136,6 +139,8 @@ pub struct BenchConfig {
     /// Start one block every block period, sleeping in between like an audio callback, so the
     /// cost of waking a parked worker is in the times. Only the render is timed.
     pub paced: bool,
+    /// Frames per block.
+    pub frames: usize,
     /// Worker threads that run the layer and FX jobs besides the caller (`fx_pool/`); `0` is one
     /// core.
     pub fx_workers: usize,
@@ -150,6 +155,7 @@ impl Default for BenchConfig {
             multi_out: true,
             fx_workers: 0,
             paced: false,
+            frames: BLOCK_FRAMES,
         }
     }
 }
@@ -163,6 +169,8 @@ pub struct BenchReport {
     pub p50_ms: f64,
     pub p99_ms: f64,
     pub max_ms: f64,
+    /// Timed blocks that took longer than their audio duration.
+    pub late: usize,
     /// Audio seconds rendered per CPU second (higher is better; 1.0 is the real-time limit).
     pub realtime_factor: f64,
     /// FNV-1a hash of every sample of the timed blocks (all outputs), bit-exact.
@@ -249,7 +257,19 @@ pub fn fnv1a_f32(mut hash: u64, samples: &[f32]) -> u64 {
 /// FNV-1a offset basis.
 pub const FNV_BASIS: u64 = 0xcbf2_9ce4_8422_2325;
 
-fn render_block(e: &mut Stage4Engine, multi: bool, bufs: &mut [[f32; BLOCK_FRAMES]; 4]) {
+/// Sleeps until the next block of `period` is due, like the device pacing a callback. An absolute
+/// schedule: a late block starts the next one from now.
+pub(crate) fn pace(deadline: &mut Instant, period: Duration) {
+    *deadline = (*deadline + period).max(Instant::now());
+    std::thread::sleep(deadline.saturating_duration_since(Instant::now()));
+}
+
+/// Audio duration of `frames` frames at [`SAMPLE_RATE`].
+pub(crate) fn block_period(frames: usize) -> Duration {
+    Duration::from_secs_f64(frames as f64 / f64::from(SAMPLE_RATE))
+}
+
+fn render_block(e: &mut Stage4Engine, multi: bool, bufs: &mut [Vec<f32>; 4]) {
     let [b0, b1, b2, b3] = bufs;
     if multi {
         e.process_block_multi([&mut b0[..], &mut b1[..], &mut b2[..], &mut b3[..]]);
@@ -281,7 +301,7 @@ pub fn run_engine(cfg: BenchConfig, mut e: Stage4Engine) -> BenchReport {
     if cfg.fx_workers > 0 {
         e.set_fx_pool(FxPool::new(cfg.fx_workers, || {}).map(Arc::new));
     }
-    let mut bufs = [[0.0f32; BLOCK_FRAMES]; 4];
+    let mut bufs: [Vec<f32>; 4] = std::array::from_fn(|_| vec![0.0f32; cfg.frames]);
     for _ in 0..cfg.warmup_blocks {
         render_block(&mut e, cfg.multi_out, &mut bufs);
     }
@@ -290,13 +310,11 @@ pub fn run_engine(cfg: BenchConfig, mut e: Stage4Engine) -> BenchReport {
     let mut all_finite = true;
     let mut peak = 0.0f32;
     let outputs = if cfg.multi_out { 4 } else { 2 };
-    let period = Duration::from_secs_f64(BLOCK_FRAMES as f64 / f64::from(SAMPLE_RATE));
+    let period = block_period(cfg.frames);
     let mut deadline = Instant::now();
     for _ in 0..cfg.blocks {
         if cfg.paced {
-            // An absolute schedule; a late block starts the next one from now.
-            deadline = (deadline + period).max(Instant::now());
-            std::thread::sleep(deadline.saturating_duration_since(Instant::now()));
+            pace(&mut deadline, period);
         }
         let t0 = Instant::now();
         render_block(&mut e, cfg.multi_out, &mut bufs);
@@ -310,6 +328,8 @@ pub fn run_engine(cfg: BenchConfig, mut e: Stage4Engine) -> BenchReport {
         }
     }
     let total_ms: f64 = times.iter().sum();
+    let deadline_ms = period.as_secs_f64() * 1000.0;
+    let late = times.iter().filter(|&&t| t > deadline_ms).count();
     times.sort_by(|a, b| a.total_cmp(b));
     let at = |q: f64| {
         times
@@ -317,13 +337,14 @@ pub fn run_engine(cfg: BenchConfig, mut e: Stage4Engine) -> BenchReport {
             .copied()
             .unwrap_or(0.0)
     };
-    let audio_ms = cfg.blocks as f64 * BLOCK_FRAMES as f64 / f64::from(SAMPLE_RATE) * 1000.0;
+    let audio_ms = cfg.blocks as f64 * deadline_ms;
     BenchReport {
         blocks: cfg.blocks,
         mean_ms: total_ms / cfg.blocks.max(1) as f64,
         p50_ms: at(0.5),
         p99_ms: at(0.99),
         max_ms: at(1.0),
+        late,
         realtime_factor: audio_ms / total_ms.max(1e-9),
         hash,
         all_finite,
@@ -373,72 +394,6 @@ pub fn breakdown(cfg: BenchConfig) -> Vec<(String, f64)> {
         ));
     }
     rows
-}
-
-/// Human readable report, one metric per line (printed by `ns4 bench`).
-pub fn format_report(cfg: BenchConfig, r: &BenchReport) -> String {
-    let budget = r.mean_ms <= PRD_BLOCK_BUDGET_MS;
-    let workload = match cfg.scenario {
-        Scenario::Worst => format!(
-            "7 layers (Scene II), {} keys held, 7 FX racks + master comp",
-            KEY_RANGE.count()
-        ),
-        Scenario::Idle => "7 layers (Scene II), no key held, 7 FX racks + master comp".to_string(),
-        Scenario::Release => {
-            "7 layers (Scene II), all keys released, 7 FX racks + master comp".to_string()
-        }
-        Scenario::Typical => "Scene I (3 layers), 10 keys held, default FX".to_string(),
-        Scenario::OrganBass
-        | Scenario::OrganBassFast
-        | Scenario::OrganFarfisa
-        | Scenario::OrganB3
-        | Scenario::OrganB3Fast => format!(
-            "Scene I (3 layers), 10 keys held, default FX, firmware {} stage on Organ A",
-            if cfg.scenario == Scenario::OrganBassFast {
-                "B3 Bass (fast f64)"
-            } else if cfg.scenario == Scenario::OrganBass {
-                "B3 Bass"
-            } else if cfg.scenario == Scenario::OrganB3 {
-                "B3 processor"
-            } else if cfg.scenario == Scenario::OrganB3Fast {
-                "B3 processor (fast f64)"
-            } else {
-                "Farfisa"
-            }
-        ),
-        Scenario::FwChorus | Scenario::FwSpin => format!(
-            "7 layers (Scene II), {} keys held, 7 FX racks + master comp, firmware Mod 2 {}",
-            KEY_RANGE.count(),
-            if cfg.scenario == Scenario::FwChorus {
-                "CHOR"
-            } else {
-                "SPIN"
-            }
-        ),
-    };
-    format!(
-        "ns4 bench: {workload}, {} @ {} Hz, {} frame blocks\n\
-         blocks timed        {}\n\
-         mean / p50 / p99 / max  {:.3} / {:.3} / {:.3} / {:.3} ms per block (deadline {:.3} ms)\n\
-         realtime factor     {:.2}x  (CPU load {:.1}% of one core)\n\
-         PRD budget          mean <= {PRD_BLOCK_BUDGET_MS} ms: {}\n\
-         output hash         {:#018x}  (finite: {}, peak {:.3})",
-        if cfg.multi_out { "4 outputs" } else { "stereo" },
-        SAMPLE_RATE,
-        BLOCK_FRAMES,
-        r.blocks,
-        r.mean_ms,
-        r.p50_ms,
-        r.p99_ms,
-        r.max_ms,
-        BLOCK_FRAMES as f64 / f64::from(SAMPLE_RATE) * 1000.0,
-        r.realtime_factor,
-        r.cpu_load() * 100.0,
-        if budget { "met" } else { "NOT met" },
-        r.hash,
-        r.all_finite,
-        r.peak,
-    )
 }
 
 #[cfg(test)]
@@ -506,6 +461,28 @@ mod tests {
     }
 
     #[test]
+    fn the_block_length_sets_the_blocks_and_late_blocks_are_counted() {
+        let cfg = |frames| BenchConfig {
+            scenario: Scenario::Typical,
+            warmup_blocks: 0,
+            blocks: 1500 / frames,
+            frames,
+            fx_workers: 2,
+            ..quick()
+        };
+        let (short, long) = (run(cfg(5)), run(cfg(300)));
+        assert_eq!((short.blocks, long.blocks), (300, 5));
+        assert!(short.late <= short.blocks && long.late <= long.blocks);
+        for frames in [5, 300] {
+            let one = run(BenchConfig {
+                fx_workers: 0,
+                ..cfg(frames)
+            });
+            assert_eq!(one.hash, run(cfg(frames)).hash, "{frames}");
+        }
+    }
+
+    #[test]
     fn a_paced_run_takes_real_time_and_renders_the_same_bits() {
         let cfg = BenchConfig {
             warmup_blocks: 2,
@@ -531,20 +508,6 @@ mod tests {
             "mean block time {:.2} ms exceeds {limit} ms",
             r.mean_ms
         );
-    }
-
-    #[test]
-    fn report_text_names_the_budget_verdict() {
-        let r = run(BenchConfig {
-            scenario: Scenario::Worst,
-            warmup_blocks: 1,
-            blocks: 2,
-            multi_out: false,
-            ..BenchConfig::default()
-        });
-        let text = format_report(BenchConfig::default(), &r);
-        assert!(text.contains("realtime factor"));
-        assert!(text.contains("PRD budget"));
     }
 
     #[test]
@@ -578,13 +541,5 @@ mod tests {
         );
         assert!(worst.hash != typical.hash && typical.hash != idle.hash);
         assert!(typical.peak > 0.0 && typical.all_finite && idle.all_finite);
-        let text = format_report(
-            BenchConfig {
-                scenario: Scenario::Typical,
-                ..quick()
-            },
-            &typical,
-        );
-        assert!(text.contains("10 keys held"), "{text}");
     }
 }
