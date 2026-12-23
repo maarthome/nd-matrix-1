@@ -46,7 +46,7 @@ Left off:
 
 | Switch | Reason |
 |---|---|
-| `synth_fw_env_law`, `fw_adr_law` | regression on hardware clips (D327, D223) |
+| `synth_fw_env_law`, `fw_adr_law` | regression on hardware clips (D327, D223). Only the Ladder24 form of the env law (`synth_fw_env_law_ladder`) is on by default, by D1302 |
 | `delay_line` | bus scale ASSUMED; repeats up to +7.6 dB |
 | `delay_analog_fw` | bus scale ASSUMED; time glide ASSUMED outside the organ unit |
 | `delay_fb_chorus`, `delay_fb_space` | colour the dry note, against the manual; no hardware recording; `space` adds one clipping program |
