@@ -41,6 +41,19 @@ pub const VARIANTS: &[Variant] = &[
     // itself; the audited ablation is `off`.
     v("b3_tail_off", "organ", &["--b3-tail", "off"], "MIXED"),
     v(
+        "pipe_velocity",
+        "organ",
+        &["--firmware-pipe-velocity"],
+        "ASSUMED",
+    ),
+    v(
+        "b3_chain_swell",
+        "organ",
+        // Inert under the default law: measure with `--base-flags "--organ-level chain"`.
+        &["--firmware-b3-chain-swell"],
+        "ASSUMED",
+    ),
+    v(
         "b3_percussion_gain",
         "organ",
         &["--b3-percussion-gain", "on"],
@@ -366,6 +379,23 @@ mod tests {
         assert!(!o.fx_rate_match, "the base's legacy FX rate must survive");
         assert!(o.piano_slew);
         assert!(var.options().unwrap().fx_rate_match);
+    }
+
+    /// A variant measures its flag alone: the organ operand switches leave the level law to the base.
+    #[test]
+    fn the_organ_operand_variants_do_not_change_the_level_law() {
+        let base = vec!["--organ-level".to_string(), "chain".to_string()];
+        for id in ["pipe_velocity", "b3_chain_swell"] {
+            let var = VARIANTS.iter().find(|v| v.id == id).unwrap();
+            let default_law = var.options().unwrap().organ_level;
+            assert_eq!(default_law, FirmwareOptions::default().organ_level, "{id}");
+            let chain_law = FirmwareOptions::from_args(&base).unwrap().organ_level;
+            assert_eq!(
+                var.options_on(&base).unwrap().organ_level,
+                chain_law,
+                "{id}"
+            );
+        }
     }
 
     #[test]

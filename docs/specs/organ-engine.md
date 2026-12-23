@@ -368,6 +368,8 @@ K               = 2.8 (+8.9 dB)                                    EMPIRICAL thr
 `ns4 render-patch --organ-level default|legacy|firmware|chain` (`chain` = the verified chain words 1.6 x 1.3 (`0xB2EDE` and `0xB2FF0`, both written by the layer sender in every organ program, D189) times the FX path 0.3732 = 0.776 in place of `K`, opt-in, about 11 to 13 dB under the B3 and Vox clips, D49, D189), `FirmwareOptions::organ_level`. The program rotary drive enters the engine as `preset / 10` (the firmware drive is `v / 127`, VERIFIED, [fx-type-map](../research/fx-type-map.md) s9); `export` multiplies by 10.
 
 Level decision (D334, [organ-level-hardware-balance](../research/organ-level-hardware-balance.md)): the default stays `ModelDefault` with `K` = 2.8 (Vox 1.7). Over ten organ hardware clips of two videos the default is -3.3 dB (mean absolute 3.7 dB) from the recordings, `chain` 10.5 dB and `legacy` 10.0 dB; both fail the score, level and organ-minus-piano balance rules of `tools/organ_level_guard.py` in both videos, so a default flip needs a candidate that passes that guard (D22). The firmware lane (LLE) is the verified chain, the recordings are louder by a term the LLE does not run (OQ24), and it is not a common master gain (the firmware piano chain sits on the other side of its clips). The organ ignores the key velocity in the firmware (VERIFIED negative, B3, Vox, Pipe1; [keydown-zones](../research/keydown-zones.md) s4) and in the default render of every model (test `level_velocity_tests::default_organ_level_ignores_the_velocity_on_every_engine`).
+Two operands of the chain law are opt-in ([organ-pipe-b3-chain](../research/organ-pipe-b3-chain.md)): `--firmware-pipe-velocity` scales the Pipe weights by `256 / 127` (the velocity term the ARM posts, VERIFIED run; `organ/weights.rs`), and `--firmware-b3-chain-swell` takes the boot Swell word of the captured B3 state out of B3 under `chain` (`/ b3_swell_gain(swell_word(100))`, +3.92 dB; B3 Bass excluded; only with the tail tables or the processor stage, which carry the word, so inert with `--b3-tail off` and no stage). Both off by default.
+
 
 ### 3.2 9 Drawbar Harmonic Bus Matrix & Foldback
 
@@ -462,7 +464,7 @@ Research: [organ-percussion-key-weights](../research/organ-percussion-key-weight
 
 ### 3.5 Swell pedal (D495, opt-in)
 
-With `--firmware-swell-law` the organ gain is the ARM word `520 v^2 / 2^23`; B3 layers add the bleed of processor `0x121E2B` ([arm-control-laws](../research/arm-control-laws.md) s2, s4). For B3, that `CC4` reaches the word its processor reads is `ASSUMED`. Default: linear with a B3 floor of 0.1 (`ASSUMED`, [midi-and-control](midi-and-control.md) s2a).
+With `--firmware-swell-law` the organ gain is the ARM word `520 v^2 / 2^23`; B3 layers add the bleed of processor `0x121E2B` ([arm-control-laws](../research/arm-control-laws.md) s2, s4). For B3, `CC4` reaches the word its processor reads (`VERIFIED`, LLE run, [organ-pipe-b3-chain](../research/organ-pipe-b3-chain.md)). Default: linear with a B3 floor of 0.1 (`ASSUMED`, [midi-and-control](midi-and-control.md) s2a).
 
 ---
 
