@@ -39,14 +39,30 @@ Removing only the factors does not fix it (D236: `lead` and `pad` stay worse). T
 
 `tools/synth_e2e_oracle.py` on Smooth Lead, Silk Pad and Leaky Stabs II: the recall stream replayed into the oracle does not carry the program's filter words. Steady `R` (`DM 0xC2925`) is 277 Hz for both Smooth Lead (native 370 Hz) and Silk Pad (294 Hz), 9.6 kHz for Leaky (2500 Hz), and the resonance position (`DM 0xC2926`) is the neutral 64.00 in all three. The filter gain it prints (oracle +6.0 and +3.9 dB, native -0.4 and -1.3 dB) compares different filter settings and is **not** evidence. [synth-rows-unison](synth-rows-unison.md) used the same harness for its filter gap; whether that gap has the same confound was not checked.
 
+## 4. Firmware validation of the envelope depth
+
+`tools/synth_env_trace.py` injects the program's cutoff, envelope knobs and envelope amount into the ORG core 2 oracle and reports the cutoff index (knob semitones) of layer A; this is the harness that section 3 lacked. Shoreline: firmware peak 75.0, 96 semitone law 57.0, firmware law 75.3 (VERIFIED, oracle).
+
+All 34 changed programs with a Ladder24 layer A and a non zero envelope amount: 31 ran, 3 did not (`Boxxx`, `Gravity Pattern`, `Dramatic Opening`: the capture has no key 60 voice words).
+
+| Oracle run | Programs | Firmware law within 1 / 3 semitones of the oracle peak | 96 semitone law within 3 | Firmware law closer |
+|---|---|---|---|---|
+| Filter envelope reached its peak | 19 | 15 / 17 | 0 | 19 |
+| Filter envelope did not reach its peak in the harness (inconclusive) | 12 | 1 / 3 | 4 | 2 |
+
+Median absolute peak error on the 19: 9.8 semitones (96 law), 0.6 (firmware law). Outliers: `Patch Fields` -8.6 (96 law -14.9), `Scream Lead AT` -5.6 (-7.1). The cause of the 12 inconclusive runs is not diagnosed (some never key a voice, the others stop near the idle level 0.49).
+
+Not matched: after the decay the oracle filter envelope holds at 0.5 on Shoreline (cutoff index 37.5) while the engine decays to 0 (the D210 sustain law, `--synth-fw-adr-law`, still opt-in; audible sustain ASSUMED).
+
 ## Implications
 
-- `--synth-fw-env-law-ladder` restores the kick and leaves every non Ladder24 layer bit identical.
-- Owner listening (2026-12-23, chat): the kick is there in the full mix render with the flag. No A/B against the hardware.
-- It stays opt-in until the D22 clips can be rendered or the owner accepts a D22 exception (as in D363).
+- The envelope law on Ladder24 layers is the default (owner, chat 2026-12-23: flip if validated against the firmware). `--legacy-synth-fw-env-law-ladder` restores the 96 semitone sweep.
+- Every non Ladder24 layer renders bit for bit as before.
+- The D22 clip guard was not run; this is an owner exception, as in D363. The decision file takes its number from the pull request (not opened yet).
 
 ## Follow-ups
 
-1. Run the D22 guard with the flag (needs the Part A clips).
-2. Oracle filter output with the cutoff, resonance and envelope words injected as in `tools/synth_env_trace.py`, then compare native LP12 / LP24 with the fitted factors off and the settled tables on.
-3. Check the filter words of the `synth-rows-unison` oracle runs.
+1. Run the D22 guard on the Part A clips (needs the audio).
+2. Diagnose the 12 inconclusive and 3 failed oracle runs.
+3. The D210 decay sustain 0.5, then the LP12 / LP24 gap (OQ57).
+4. Check the filter words of the `synth-rows-unison` oracle runs.

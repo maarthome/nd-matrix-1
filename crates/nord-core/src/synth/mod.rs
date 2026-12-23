@@ -393,7 +393,8 @@ pub struct SynthLayer {
     /// 127 / 12 * level)` instead of `2^(amount * 8 * level)`, and `2^(128 lfo_amount lfo / 12)`
     /// instead of `1 + 0.8 lfo_amount lfo` on the Hz cutoff. Strip chain only.
     pub fw_env_law: bool,
-    /// Opt-in (default off, `--synth-fw-env-law-ladder`): the envelope law of `fw_env_law` on
+    /// Off in `SynthLayer::new`, on from `FirmwareOptions` (`--legacy-synth-fw-env-law-ladder`
+    /// turns it off): the envelope law of `fw_env_law` on
     /// Ladder24 layers that run the ladder law, every other filter model unchanged. With the
     /// default 96 semitone sweep the kick of A:18 Shoreline Whl (noise layer, ladder ringing
     /// at resonance 1.0) is 20 dB too quiet (`docs/research/shoreline-kick-env-law.md`).

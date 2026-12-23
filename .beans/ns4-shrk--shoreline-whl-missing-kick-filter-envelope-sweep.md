@@ -19,11 +19,12 @@ Make the fast synth engine sound like the firmware on the factory programs.
 - [x] Opt-in `--synth-fw-env-law-ladder` with tests that fail without it.
 - [ ] D22 guard with the flag (hardware clips not available in the cloud container).
 - [x] Owner listening: the kick is there in the full mix render with the flag (`shoreline_depois`, chat, 2026-12-23).
-- [ ] Owner default decision (decision file takes the PR number).
+- [x] Owner default decision: flip if validated against the firmware (chat, 2026-12-23); envelope depth validated on 19 of 19 conclusive oracle runs.
+- [ ] Decision file (takes the PR number; no PR yet).
 - [ ] Root cause of the LP12 / LP24 clip regressions of the full law.
 
 ## Out of Scope
-Flipping the default.
+The D210 sustain law and the LP12 / LP24 filters.
 
 ## Summary of Changes
 `SynthLayer::fw_env_law_ladder`, render option and `program_sweep` flag, tests, spec s4.7, research note.
