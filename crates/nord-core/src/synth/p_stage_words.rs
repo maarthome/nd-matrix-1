@@ -82,9 +82,9 @@ impl super::SynthLayer {
 /// (`docs/research/synth-stage-models-6.md` s1, poke probe: 0.3 gives 0.8) and the ARM writes
 /// `-0.5 + knob / 127` for `kOscCtrl` (`docs/research/synth-knob-laws.md`), so `s5 = knob / 127`:
 /// scale 1.0. The SUPER knob scale `SUPER_SPREAD_MAX = 0.1` (ASSUMED) of the placeholder stages
-/// is therefore replaced by 1.0 in the verified-words mode. The link between the written word
-/// `DM(0xE02EE)` and the persistent source `DM(0xC271A)` is not run end to end (ASSUMED, the
-/// SHAPE clips fit `shape = ctrl` with the same word).
+/// is therefore replaced by 1.0 in the verified-words mode. The written word `DM(0xE02EE)`
+/// reaches `s5` through the smoothed strip word 8 (VERIFIED end to end,
+/// `tools/synth_osc_ctrl_law.py`); `DM(0xC271A)` is a second offset (zero in those runs).
 #[inline]
 pub fn spread_word(ctrl: f32) -> f32 {
     ctrl.clamp(0.0, 1.0)

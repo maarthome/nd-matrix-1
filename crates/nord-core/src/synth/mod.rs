@@ -45,6 +45,7 @@ pub mod fw_ladder_law;
 mod fw_ladder_tables;
 mod fw_lfo_output;
 mod fw_misc;
+mod fw_osc_ctrl;
 pub mod fw_res_smoother;
 mod fw_shape;
 mod fw_shape34;
@@ -90,6 +91,8 @@ mod strip_map;
 mod strip_path;
 #[cfg(test)]
 mod tests_fixed_osc_ctrl;
+#[cfg(test)]
+mod tests_fw_osc_ctrl;
 pub use arp_order::{extra_notes, zigzag_index, MAX_RANGE_EXTRA_THIRDS};
 use dsp::unison_pan;
 pub use dsp::{poly_blep, ZdfFilter, FM_RATIOS};
@@ -474,6 +477,10 @@ pub struct SynthLayer {
     pub pure_pulse_width: Option<f32>,
     /// WAVE and PURE pulse sounds ignore Osc Ctrl, as the DSP stages do (OQ67, opt-in).
     pub osc_ctrl_fixed: bool,
+    /// Strip chain only, opt-in (`--synth-fw-osc-ctrl`): Osc Ctrl follows the knob, the LFO and the
+    /// oscillator envelope as the ORG core 2 pass builds it (`fw_osc_ctrl.rs`). Implies
+    /// `osc_ctrl_fixed`.
+    pub fw_osc_ctrl: bool,
     pub fm_amount: f32,
     pub fm_ratio: f32,
     pub fm_feedback: f32,
@@ -717,6 +724,7 @@ impl SynthLayer {
             pulse_width: 0.5,
             pure_pulse_width: None,
             osc_ctrl_fixed: false,
+            fw_osc_ctrl: false,
             fm_amount: 0.35,
             fm_ratio: 2.0,
             fm_feedback: 0.0,

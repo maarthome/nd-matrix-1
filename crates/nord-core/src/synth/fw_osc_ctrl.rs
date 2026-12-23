@@ -1,0 +1,105 @@
+//! Firmware Osc Ctrl of a voice: knob, LFO and oscillator envelope (opt-in
+//! `--synth-fw-osc-ctrl`, `SynthLayer::fw_osc_ctrl`, strip chain only).
+//!
+//! Spec: `docs/specs/synth-engine.md` section 4.9; evidence
+//! `docs/research/synth-osc-ctrl-law.md`, checked by `tools/synth_osc_ctrl_law.py` (7 cases,
+//! worst error 7.8e-6).
+//!
+//! ```text
+//! s5  = clip(knob + (A/254) (wave + 1) + env, 0, 1)    stages reading `DM(-5, I2)`
+//! mod = clip((A/127) wave + env, -1, 1)                Shape triangle and square (`s19`)
+//! ```
+//!
+//! `knob` is `kOscCtrl / 127`, `A / 127` the LFO amount (only when the LFO points at Osc Ctrl),
+//! `wave` the LFO value `-1..=1` and `env` the oscillator envelope level times `Env Amt / 60` (only
+//! when the envelope points at Osc Ctrl).
+//!
+//! The sample player, the WAVE bank, the PURE waves, noise and MISC 0 / 1 never read either word,
+//! so they keep ignoring Osc Ctrl.
+
+/// VERIFIED: for the stages that read `s5` the LFO reaches the control word as `wave + 1`: the
+/// recall writes the offset word `DM(0xC13A9) = 1.0` for them and 0 for the Shape triangle and
+/// square stages (`docs/research/synth-osc-ctrl-law.md` s2).
+const LFO_OFFSET: f32 = 1.0;
+
+/// VERIFIED: the ARM's depth word for the stages that read `s5` is `A / 254`, half the word of
+/// the Shape triangle and square stages (`A / 127`), from the recall of 20 factory programs
+/// (`docs/research/synth-osc-ctrl-law.md` s2).
+const SPREAD_DEPTH_SCALE: f32 = 0.5;
+
+/// The two control words of one voice and sample.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct CtrlWords {
+    /// `s5`, `0..=1`: the Osc Ctrl of every stage that reads the spread word.
+    pub spread: f32,
+    /// `s19`, `-1..=1`: the modulation of the Shape triangle and square stages.
+    pub shape_mod: f32,
+}
+
+/// The control words for the knob `0..=1`, the LFO amount `0..=1` (zero unless the LFO points at
+/// Osc Ctrl), the LFO value `-1..=1` and the envelope term (`level * Env Amt / 60`, zero unless the
+/// envelope points at Osc Ctrl).
+#[inline]
+pub(super) fn ctrl_words(knob: f32, lfo_amount: f32, lfo_val: f32, env: f32) -> CtrlWords {
+    let spread_lfo = SPREAD_DEPTH_SCALE * lfo_amount * (lfo_val + LFO_OFFSET);
+    CtrlWords {
+        spread: (knob + spread_lfo + env).clamp(0.0, 1.0),
+        shape_mod: (lfo_amount * lfo_val + env).clamp(-1.0, 1.0),
+    }
+}
+
+/// Shape word of the Shape triangle stage, `clip(s17 + s19, 1)`, for a base word `s17`.
+#[inline]
+pub(super) fn shape_word(base: f32, shape_mod: f32) -> f32 {
+    (base + shape_mod).clamp(-1.0, 1.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn close(a: f32, b: f32) -> bool {
+        (a - b).abs() < 2e-5
+    }
+
+    /// Words read in the oracle by `tools/synth_osc_ctrl_law.py`; the depth word there is the ARM
+    /// word, so a stored amount `A / 127` of `2 x` the word drives `s5` and `1 x` drives `s19`.
+    #[test]
+    fn matches_the_oracle_words() {
+        // (knob 127ths, envelope level, s5)
+        for (knob, env, s5) in [
+            (0.0, 0.496_43, 0.496_44),
+            (32.0, -0.496_42, 0.0),
+            (32.0, 0.248_21, 0.500_19),
+            (100.0, 0.496_43, 1.0),
+        ] {
+            let w = ctrl_words(knob / 127.0, 0.0, 0.0, env);
+            assert!(close(w.spread, s5), "{knob} {env}: {}", w.spread);
+        }
+        // knob 64, depth word 0.25 (A/254 form), LFO at `wave + 1 = 0.99999`
+        let w = ctrl_words(64.0 / 127.0, 0.5, -0.000_01, 0.0);
+        assert!(close(w.spread, 0.753_93), "{}", w.spread);
+        // the same depth word 0.25 as the A/127 form of the Shape stages, at `lfo = wave + 1`
+        let w = ctrl_words(64.0 / 127.0, 0.25, 0.999_99, 0.0);
+        assert!(close(w.shape_mod, 0.25), "{}", w.shape_mod);
+    }
+
+    #[test]
+    fn lfo_opens_the_spread_word_and_swings_the_shape_word() {
+        let lo = ctrl_words(0.0, 1.0, -1.0, 0.0);
+        let hi = ctrl_words(0.0, 1.0, 1.0, 0.0);
+        assert_eq!((lo.spread, lo.shape_mod), (0.0, -1.0));
+        assert_eq!((hi.spread, hi.shape_mod), (1.0, 1.0));
+        // no LFO destination: the knob alone
+        assert_eq!(ctrl_words(0.3, 0.0, 1.0, 0.0).spread, 0.3);
+    }
+
+    #[test]
+    fn words_are_clipped() {
+        assert_eq!(ctrl_words(0.9, 0.0, 0.0, 0.5).spread, 1.0);
+        assert_eq!(ctrl_words(0.1, 0.0, 0.0, -0.5).spread, 0.0);
+        assert_eq!(ctrl_words(0.0, 1.0, 1.0, 1.0).shape_mod, 1.0);
+        assert_eq!(shape_word(0.5, 1.0), 1.0);
+        assert_eq!(shape_word(0.2, -0.7), 0.2 - 0.7);
+    }
+}

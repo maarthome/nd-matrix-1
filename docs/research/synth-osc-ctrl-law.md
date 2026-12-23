@@ -1,0 +1,67 @@
+# Osc Ctrl: knob, LFO and oscillator envelope
+
+- **Checked:** 2026-12-23
+- **Sources (local, never committed):** OS v1.66 ORG core 2 SRAM image; `sharc-org`, `sharc-disasm`; ARM recall of 20 factory programs on the unicorn harness (`tools/arm_program_load.py`).
+- **Question:** what does the DSP hand the oscillator stages as Osc Ctrl, and which stages read it?
+
+## 1. The control words
+
+The ORG core 2 pass (pc `0x126935..0x126960`) builds, per channel:
+
+```text
+s5  = clip((w8 + o) + (w10 + p) lfo + w20 env, +-0.5) + 0.5     DM(-5, I2),  lane x 0xC1F91
+s17 = clip(w8 + o, +-0.5) + 0.5                                 DM(17, I2),  0xC1FA7
+s19 = clip((w10 + p) lfo + w20 env, +-1)                        DM(19, I2),  0xC1FA9
+```
+
+| Term | Meaning | Evidence | Tag |
+|---|---|---|---|
+| `w8` | strip copy of common word 6, `-0.5 + knob / 127` (`kOscCtrl`) | probe cases; the ARM law is in [synth-osc-ctrl-fixed](synth-osc-ctrl-fixed.md) | VERIFIED |
+| `w10` | strip copy of common word 8, the LFO depth | probe cases, ARM recall (s2) | VERIFIED |
+| `lfo` | smoothed `wave + DM(0xC13A9)`, read at `DM(0xC1E34)`; the offset word is per stage (s2) | probe cases, [synth-lfo-output](synth-lfo-output.md) | VERIFIED |
+| `env` | oscillator envelope chain `DM(0xC1192)`, already scaled by common word 12 (`Env Amt / 60`) | probe cases | VERIFIED |
+| `w20` | strip word 20: 1 when the envelope points at Osc Ctrl, 0 when it points at pitch | ARM recall | VERIFIED |
+| `o`, `p` | second offsets (`DM(0xC271A)`, `DM(0xC271C)`) | zero in the runs; other writers not searched | ASSUMED zero |
+
+Command (7 cases of knob, depth, envelope amount and LFO offset; worst error 7.8e-6 against the law fed the oracle's own `lfo` and `env`):
+
+```bash
+python tools/synth_osc_ctrl_law.py --image DIR/core2_sram.bin
+```
+
+`w8` closes the link marked ASSUMED in `synth/p_stage_words.rs`: the word the ARM writes to `DM(0xE02EE)` is the one that reaches `s5`.
+
+## 2. The LFO depth and offset words depend on the stage
+
+ARM recall of 20 factory programs, common word 8 against the stored LFO amount `A` (0..127) and the offset word `DM(0xC13A9 + 0x50 layer)`, LFO destination Osc Ctrl:
+
+| Stage | Depth word | Offset | Effective law |
+|---|---|---|---|
+| Shape triangle `0x1212D3`, Shape square `0x121AB5` (4 layers) | `A / 127` | 0 | `s19` term `-A/127 .. A/127` (bipolar) |
+| every other stage (saw, Shape saw, Shape sine, sync, multi, super, FM) | `A / 254` | 1 | `s5` term `0 .. A/127` (upward only) |
+
+With another destination the depth word is 0. The offset is also 0 for the pitch destination. This narrows the "1.0 for every destination" reading of [synth-lfo-output](synth-lfo-output.md), which was taken on the edit path of one program.
+
+## 3. Which stages read it
+
+| Stages | Reads | Evidence |
+|---|---|---|
+| Shape saw `0x12169D`, Shape 3 / 4, Shape sine, Sync 1..8, Sub, Multi, Super, Misc 2 | `s5` | bit exact at random `s5` in `tools/synth_wave_oracle.py` |
+| FM `0x124269`, `0x12453F` | `s5` | listing: `R4 = DM(-5, I2)` (`sharc-disasm` at twice the pc) |
+| Shape triangle `0x1212D3`, Shape square `0x121AB5` | `s17`, `s19` | stage models, bit exact |
+| Pure sine, triangle, saw, pulse, noise, Misc 0, Misc 1 | neither | models without a control input stay bit exact at random `s5` (160 of 160 words each, same tool with the stage added to `S5_STAGES`) |
+| WAVE `0x1247B6`, Samples `0x124B6D` | neither | listing: no access to `DM(-5, I2)` |
+
+Shape square width: `W = clip(clip(s17, room) + s19, 1)`, `room = 1 - min(1, 5.5 a)`. Shape triangle: `W = clip(s17 + s19, 1)` before its own pitch factor. Shape saw: second saw shifted by `2 FIX(-s5 2^30)` phase words.
+
+## Implications
+
+- `--synth-fw-osc-ctrl` (`SynthLayer::fw_osc_ctrl`, default off) plays sections 1 to 3 on the modelled stages; spec [synth-engine](../specs/synth-engine.md) 4.9.
+- LFO or Osc envelope to Osc Ctrl doing nothing on a sample, WAVE, pure, noise or Misc 0 / 1 layer is what the firmware does.
+- The knob itself reaches Shape square: the default engine plays a fixed 0.5 there.
+
+## Follow-ups
+
+- The LFO wave shapes and the one-pole smoother of `lfo` (coefficient `0x3F7DA3C2`) are not ported here.
+- The velocity factor of the envelope is verified on the pitch destination only (D222); used on this one as ASSUMED.
+- Writers of the second offsets `o`, `p` (morph or controller paths).
