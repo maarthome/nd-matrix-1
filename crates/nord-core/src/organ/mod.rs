@@ -8,7 +8,6 @@
 mod b3_bass_alloc;
 mod b3_bass_fw;
 mod b3_bass_gen;
-mod b3_bass_keys;
 mod b3_bass_layer;
 mod b3_bass_partials;
 mod b3_bass_stage;
@@ -18,6 +17,8 @@ mod b3_bass_stage_tests;
 mod b3_bass_state;
 mod b3_bass_tables;
 mod b3_bass_voice;
+#[cfg(test)]
+mod b3_fw_chord_words;
 mod b3_fw_key_tables;
 mod b3_fw_keys;
 #[cfg(test)]

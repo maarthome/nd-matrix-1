@@ -12,7 +12,7 @@
 | The capture scripts | Passed `(key, 100, 0)`: the velocity in the gain register. Every B3 weight, `G` step and voice amplitude was `100 / 256` of the firmware's | VERIFIED (run) |
 | Corrected call against the real path | Key 60, drawbars `888800000`: the four window 1 words, the window 2 word and `G` are equal | VERIFIED (run) |
 | Old against new tables | Every delta of `b3-fw-keys.csv` is 2.56 times the old one (window 1 and 2 to 0.3 %) | VERIFIED (run) |
-| Percussion rows | Window 2 of the new table equals `b3_perc_fw::KEY_WEIGHT_BITS` for keys 24..102 (that table was captured on the real path) | VERIFIED (compare) |
+| Percussion rows | Window 2 of the new table equals the percussion weights captured on the real path for keys 24..102 | VERIFIED (compare) |
 | Native weights (`b3_keys::KEY_W`, the default path) | Already the gain-256 words; no default changes | VERIFIED (run, key 60) |
 
 ## 2. What was regenerated

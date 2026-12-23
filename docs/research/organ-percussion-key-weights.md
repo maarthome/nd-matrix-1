@@ -46,4 +46,4 @@ Partial level with the option on, relative to the 4' column used by default (der
 ## Follow-ups
 
 - No hardware clip with percussion exists, so the option is not scored against the instrument.
-- The committed captured tables in `organ/b3_perc_fw.rs` are firmware values; they could be replaced by this runtime table.
+- The captured tables that were in `organ/b3_perc_fw.rs` and the CSVs were removed (D128). This runtime table reproduces every captured weight and carrier word (`the_image_table_reproduces_the_captured_weights`).
