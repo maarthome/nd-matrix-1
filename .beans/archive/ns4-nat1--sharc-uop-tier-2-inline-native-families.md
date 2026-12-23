@@ -1,11 +1,11 @@
 ---
 # ns4-nat1
 title: 'SHARC uop engine Tier 2: inline native families (fixed ALU, moves, jumps)'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-11-28T12:00:00Z
-updated_at: 2026-11-28T12:00:00Z
+updated_at: 2026-12-23T16:00:00Z
 parent: ns4-lle1
 ---
 
@@ -38,3 +38,5 @@ Float inline family (`FAM_FLOAT`), block-local register promotion (`FAM_REGPROMO
 - Tests: `diff_exits`, `diff_fixed`, `diff_move`, `diff_flow`, `diff_events`, `diff_guards`, `diff_consts` (native vs Tier 1 vs `Core::step`, plus the engine counters and invalidation state), 23 mutants in `mutant.rs`; counters in `bench.rs`.
 - Counters (callgrind, release, synthetic workloads): move heavy block 143.7 (Tier 1) and 122.0 (call-threaded) to 42.9 host instructions per step; short blocks 336.2 to 184.6. `docs/specs/sharc-uop.md` section 12.4.
 - Not done: float family, register promotion, translation worker, the one-line wiring in `Core::enable_uop` and `arm_for` (other packages), ORG Core2 numbers (need the firmware image).
+
+2026-12-23 audit: all acceptance criteria met. The unticked boxes are follow-ups, not criteria: slot reclaim is bean `ns4-hpcb`; the `Core::enable_uop` / `arm_for` wiring and the float family, register promotion and translation worker have no bean.
