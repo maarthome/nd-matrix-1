@@ -64,6 +64,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-glide-law") {
         o.synth_glide_law = true;
     }
+    if has("--synth-stage-unison") {
+        o.synth_stage_unison = true;
+    }
     if has("--arp-fw-gate") {
         o.arp_firmware_gate = true;
     }
@@ -408,6 +411,15 @@ mod tests {
         assert!(!o.synth_osc_ctrl_env_velocity);
         apply_legacy_flags(&mut o, &["--synth-osc-ctrl-env-velocity".to_string()]);
         assert!(o.synth_osc_ctrl_env_velocity);
+    }
+
+    #[test]
+    fn the_stage_unison_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_stage_unison);
+        apply_legacy_flags(&mut o, &["--synth-stage-unison".to_string()]);
+        assert!(o.synth_stage_unison);
     }
 
     #[test]
