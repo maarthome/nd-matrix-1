@@ -18,6 +18,10 @@
 //! 44 amounts to 1.3e-7), `FLANG` `c[-16]` is `A(amt) R(rate) / R(64)` (VERIFIED on the same
 //! grid to 1e-7). `FLANG` `c[-15] = -100 - c[-16]` (VERIFIED, test
 //! `flang_center_plus_swing_is_constant`).
+//!
+//! `FLANG` variation: the port starts type 3 from the words of type 2, which includes the stereo
+//! flag `c[-3] = 1`; the firmware has 0 there (mono). `FirmwareFx::mod2_variation_words` (default
+//! off) writes it (`docs/research/fx-mod2-variations.md`).
 
 use super::fw_call::CallFrames;
 use super::fw_chorus::{CTX_I1, RING_BASE};
@@ -27,6 +31,7 @@ use super::fw_mod2_dense as dn;
 use super::fw_mod2_dense::DenseLaw;
 use super::fw_mod2_run::{process, Mod2State, Routine, RING2_BASE};
 use super::fw_mod2_tables::PHAS_TABLE;
+use super::fw_mod2_unit;
 
 /// Offset of the `PHAS 0` table inside the ring array (`c[0x1A]` points there).
 const PHAS_TABLE_AT: usize = 0x100;
@@ -183,6 +188,8 @@ pub(super) struct FwLawStage {
     /// SPIN `c[-15]` acceleration scaled by `(F / fs)^2` and its fractional accumulator.
     spin_accel_target: f64,
     spin_accel_accum: f64,
+    /// The synth unit's words ([`FwLawStage::new_synth`]).
+    synth: bool,
     calls: CallFrames,
 }
 
@@ -204,6 +211,27 @@ impl FwLawStage {
         exact_laws: bool,
     ) -> Option<Self> {
         Self::build(ty, rate, amount, fs, exact_laws)
+    }
+
+    /// The stage of a synth layer (`FirmwareFx::mod2_unit_words`): the port at the firmware
+    /// frame rate with the synth unit's words, to be run at [`fw_mod2_unit::UNIT_RATE_HZ`].
+    pub(super) fn new_synth(ty: u8, rate: u32, amount: u32, exact_laws: bool) -> Option<Self> {
+        let fs = fw_mod2_unit::UNIT_RATE_HZ / 2.0;
+        let mut me = Self::build(ty, rate, amount, fs, exact_laws)?;
+        me.synth = true;
+        for &(o, w) in fw_mod2_unit::law_words(ty) {
+            me.st.ctx[index(o)] = w;
+        }
+        if ty == 0 {
+            me.st.ctx[index(0x1A)] += fw_mod2_unit::PHAS_TABLE_START;
+        }
+        me.set_params(rate, amount);
+        Some(me)
+    }
+
+    /// Whether the stage holds the synth unit's words.
+    pub(super) fn synth(&self) -> bool {
+        self.synth
     }
 
     /// [`Self::new`] with the boot register state (the experiment of the validation note).
@@ -228,6 +256,7 @@ impl FwLawStage {
         }
         // A variation switch from its base type writes only the words that differ (same module,
         // `fx-type-modules.csv`): the words of the base type stay (EMPIRICAL, see the docs).
+        // The one known difference, `FLANG` `c[-3]`, is written by `set_variation_words`.
         if matches!(ty, 3 | 9 | 11) {
             for &(o, w) in spec(ty - 1, exact_laws).map_or(&[][..], |b| b.words) {
                 st.ctx[index(o)] = w;
@@ -249,6 +278,7 @@ impl FwLawStage {
             delay_scale: 1.0 / ratio,
             spin_accel_target: 0.0,
             spin_accel_accum: 0.0,
+            synth: false,
             calls: CallFrames::default(),
         };
         me.fix_pointers(sp.routine);
@@ -305,6 +335,16 @@ impl FwLawStage {
         }
     }
 
+    /// `FLANG` only: `c[-3]`, the flag that gives the right channel its own LFO phase. With `on`
+    /// the variation (type 3) has 0: VERIFIED, the ARM harness leaves 0 there on the organ,
+    /// piano and synth units, both from power on and from type 2
+    /// (`python tools/fx_mod2_variation.py words`). Without it type 3 keeps the 1 of type 2.
+    pub(super) fn set_variation_words(&mut self, on: bool) {
+        if self.ty == 3 {
+            self.st.ctx[index(-3)] = u32::from(!on);
+        }
+    }
+
     /// Writes the targets of `kFx2Rate` and `kFx2Amt`.
     pub(super) fn set_params(&mut self, rate: u32, amount: u32) {
         let Some(sp) = spec(self.ty, self.exact_laws) else {
@@ -351,6 +391,13 @@ impl FwLawStage {
             self.st.ctx[index(-15)] = (-100.0 - swing).to_bits();
         }
         self.scale_words(&sp, true);
+        if self.synth {
+            // Written afresh by the laws above, so doubled once per call.
+            for &o in fw_mod2_unit::doubled_laws(self.ty) {
+                let x = f32::from_bits(self.st.ctx[index(o)]) * fw_mod2_unit::DELAY_FACTOR;
+                self.st.ctx[index(o)] = x.to_bits();
+            }
+        }
         if self.exact_laws && sp.routine == Routine::Spin {
             // `c[-15]` is acceleration per 4-frame call, so it scales by `(F / fs)^2` to keep
             // the physical ramp duration constant across sample rates.
@@ -410,6 +457,9 @@ impl FwLawStage {
         self.calls.set_short(short);
     }
 }
+
+#[cfg(test)]
+mod ens_depth_tests;
 
 #[cfg(test)]
 mod tests {
@@ -613,6 +663,20 @@ mod tests {
         let fs = 48_000.0;
         let f3 = FwLawStage::new(3, 64, 64, fs).unwrap();
         assert_eq!(word(&f3, -29), 0x3f80_0000, "c[-29] of the type 2 switch");
+    }
+
+    #[test]
+    fn the_flanger_variation_words_make_it_mono() {
+        let stereo = |ty: u8, on: bool| {
+            let mut st = FwLawStage::new(ty, 64, 100, 48_000.0).unwrap();
+            st.set_variation_words(on);
+            (0..6000)
+                .map(|i| st.process_frame([((i as f32) * 0.05).sin(); 2]))
+                .fold(0.0f32, |m, f| m.max((f[0] - f[1]).abs()))
+        };
+        assert!(stereo(3, true) == 0.0, "mono input stays mono");
+        assert!(stereo(3, false) > 0.01, "the inherited flag");
+        assert!(stereo(2, true) > 0.01, "the base type is untouched");
     }
 
     #[test]

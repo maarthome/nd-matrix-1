@@ -55,6 +55,25 @@ pub const ROTOR: Section = Section {
     down: 0.0218,
 };
 
+/// Half of the horn follower factor, the double the ARM keeps at state block `+0x58`.
+///
+/// VERIFIED: stored once by the block's constructor (`0xC0118428`); with it [`speed_words`] gives
+/// the follower words the ARM writes at 0.80, 0.86 and 7.0 Hz
+/// (`docs/research/leslie-program-recall.md`).
+const FOLLOW_HALF: f64 = 0.287_621_2;
+
+/// The three DSP speed words `[0xB2F25 rotor, 0xB2F26 horn, 0xB2FA1 horn follower]` for speeds in
+/// the ARM's nominal Hz. Allocation free.
+///
+/// VERIFIED (`0xC020D68C`): `int(f32(hz) * 8388607 / 11025) << 8`; the follower is computed from
+/// the horn's integer word, `int(2 * (word * FOLLOW_HALF)) << 8`, not from the horn's Hz.
+pub fn speed_words(rotor_hz: f64, horn_hz: f64) -> [u32; 3] {
+    let int = |hz: f64| (hz as f32 * 8_388_607.0_f32 / 11_025.0_f32) as u32;
+    let horn = int(horn_hz);
+    let follower = (2.0 * (f64::from(horn) * FOLLOW_HALF)) as u32;
+    [int(rotor_hz) << 8, horn << 8, follower << 8]
+}
+
 /// Ratio between the physical rotor speed and the ARM's nominal Hz (`F / 44,100`).
 pub fn physical_ratio() -> f32 {
     (FIRMWARE_FRAME_RATE_HZ / ARM_NOMINAL_FS) as f32
@@ -150,6 +169,15 @@ mod tests {
         assert!((HORN.fast_hz() - 6.8892).abs() < 5e-4);
         assert!((ROTOR.slow_hz() - 0.7185).abs() < 5e-4);
         assert!((ROTOR.fast_hz() - 6.2987).abs() < 5e-4);
+    }
+
+    #[test]
+    fn the_speed_words_are_the_words_the_arm_writes() {
+        assert_eq!(speed_words(0.73, 0.80), [0x22B00, 0x26000, 0x15D00]);
+        assert_eq!(speed_words(0.74, 0.86), [0x23300, 0x28E00, 0x17800]);
+        // fast: a follower of 0.5748 x the horn's Hz would give 0xBF500
+        assert_eq!(speed_words(6.4, 7.0), [0x13_0500, 0x14_CE00, 0x0B_F700]);
+        assert_eq!(speed_words(0.0, 0.0), [0; 3]);
     }
 
     #[test]
