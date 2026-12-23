@@ -36,6 +36,7 @@ mod fw_delay;
 mod fw_delay_analog;
 mod fw_delay_chorus;
 mod fw_delay_fb;
+mod fw_delay_flam;
 pub(crate) use fw_delay_analog::DelayUnit;
 mod fw_call;
 mod fw_delay_line;
@@ -117,6 +118,8 @@ mod fw_rvbm_words;
 pub(crate) mod fw_short_float;
 mod fw_spin;
 mod fw_stage;
+pub(crate) mod fw_synth_cab;
+mod fw_synth_cab_data;
 mod fw_tone_stack;
 mod fw_vibe;
 mod fw_vibe_stage;
@@ -481,6 +484,9 @@ pub struct LayerFxChain {
     fw_mod2_live: modulation::Mod2Live,
     fw_comp: Option<fw_stage::FwCompressorStage>,
     fw_amp: Option<fw_amp_stage::FwAmpStage>,
+    /// The synth units' cabinets from the user's update file (`firmware_fx.synth_cab`), handed in
+    /// at setup time.
+    synth_cabs: Option<&'static fw_synth_cab::SynthCabs>,
     /// Runs the firmware amp stage at the DSP frame rate (`set_fx_rate_match`), default on (D176)
     /// when the host rate is supported.
     fw_rate_match: Option<Box<RateMatch>>,
@@ -560,6 +566,8 @@ pub struct LayerFxChain {
     delay_space: fw_delay_space::DelaySpace,
     /// The firmware `VIBE` stage after the delay (`FirmwareFx::delay_fb_vibe`).
     delay_vibe: fw_delay_vibe::DelayVibe,
+    /// The firmware `FLAM` stage after the delay (`FirmwareFx::delay_fb_flam`).
+    delay_flam: fw_delay_flam::DelayFlam,
     delay_lp_state: [f32; 2],
     /// Firmware feedback filter of `FirmwareFx::delay_fb_filter`.
     fw_delay_filter: fw_delay_fb::FeedbackFilter,
@@ -674,6 +682,7 @@ impl LayerFxChain {
             fw_mod2_live: modulation::Mod2Live::None,
             fw_comp: None,
             fw_amp: None,
+            synth_cabs: None,
             fw_rate_match: RateMatch::supports(fs).then(|| Box::new(RateMatch::new(fs))),
             fw_rate_match_rvb: RateMatch::supports(fs).then(|| Box::new(RateMatch::new(fs))),
             fw_rate_match_tone: RateMatch::supports(fs).then(|| Box::new(RateMatch::new(fs))),
@@ -727,6 +736,7 @@ impl LayerFxChain {
             dfx_ap_idx: [0; 4],
             delay_space: Default::default(),
             delay_vibe: Default::default(),
+            delay_flam: Default::default(),
             delay_lp_state: [0.0; 2],
             fw_delay_filter: fw_delay_fb::FeedbackFilter::default(),
             fw_delay_line: fw_delay_line::FwDelayLine::default(),
