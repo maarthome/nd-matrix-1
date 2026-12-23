@@ -30,11 +30,6 @@ impl SynthLayerUi {
                     2.0_f32.powf(f32::from(tables::inharmonic_semitones(self.wave_idx)) / 12.0)
                 };
                 f(SynthParam::FmRatio(ratio));
-                f(SynthParam::FmWave {
-                    bank: self.wave_type,
-                    category: self.fm_algo,
-                    wave: self.wave_idx,
-                });
                 f(SynthParam::FmSubAmount(if self.fm_algo == 0 {
                     0.0
                 } else {
@@ -57,6 +52,17 @@ impl SynthLayerUi {
         if self.analog_entry().is_none_or(|e| e.pulse.is_none()) {
             f(SynthParam::OscCtrl(self.osc_ctrl));
         }
+    }
+
+    /// The FM wave selector's write, `None` outside `FM-H` / `FM-I`. Sent only when the selector
+    /// moves: the panel does not adopt bank, group and item from a loaded program, so a resend
+    /// would replace the program's wave.
+    pub fn fm_wave(&self) -> Option<SynthParam> {
+        (self.osc_mode() == SynthOscMode::Fm).then_some(SynthParam::FmWave {
+            bank: self.wave_type,
+            category: self.fm_algo,
+            wave: self.wave_idx,
+        })
     }
 
     /// Emit every control value (Sound Init, tests). Oscillator mode and waveform are included.
@@ -207,20 +213,23 @@ mod tests {
     }
 
     #[test]
-    fn fm_selection_is_sent_as_bank_group_and_wave() {
+    fn fm_selection_is_bank_group_and_wave_and_no_resend_carries_it() {
         let u = SynthLayerUi {
             wave_type: 2,
             fm_algo: 3,
             wave_idx: 40,
             ..SynthLayerUi::default()
         };
-        let mut sent = Vec::new();
-        u.emit_osc(&mut |p| sent.push(p));
-        assert!(sent.contains(&SynthParam::FmWave {
-            bank: 2,
-            category: 3,
-            wave: 40
-        }));
+        assert_eq!(
+            u.fm_wave(),
+            Some(SynthParam::FmWave {
+                bank: 2,
+                category: 3,
+                wave: 40
+            })
+        );
+        assert_eq!(SynthLayerUi::default().fm_wave(), None);
+        u.emit_all(&mut |p| assert!(!matches!(p, SynthParam::FmWave { .. }), "{p:?}"));
     }
 
     #[test]

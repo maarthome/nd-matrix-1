@@ -77,6 +77,10 @@ fn fm_index(ratio: f32) -> usize {
 
 /// The FM wave selector the layer's program was built from, as stored fields.
 fn invert_fm_selection(s: &SynthLayer, dec: &mut SynthLayerDecoded) {
+    // a layer stored as Sample keeps its own type, category and wave bits
+    if dec.osc_mode != SynthOscMode::Fm {
+        return;
+    }
     if let Some((bank, category, wave)) = s.fw_fm_program.as_ref().map(|p| p.selection()) {
         dec.osc_type = bank;
         dec.osc_category = category;
@@ -337,6 +341,23 @@ mod tests {
         let back = SynthPresetDecoded::unpack(&packed(&out)).unwrap().layer_a;
         let (again, _) = applied(&back);
         assert_eq!(again.fw_fm_program.unwrap().selection(), (2, 2, 40));
+    }
+
+    #[test]
+    fn a_sample_layer_gets_no_fm_wave_bits() {
+        let base = SynthLayerDecoded {
+            osc_mode: SynthOscMode::Sample,
+            ..SynthLayerDecoded::default()
+        };
+        let (mut s, m) = applied(&base);
+        s.osc_mode = SynthOscMode::Fm;
+        s.fw_fm_program = crate::synth::FmProgram::select(2, 2, 40);
+        let mut out = base.clone();
+        export_decoded_layer(&s, &m, &mut out);
+        assert_eq!(
+            (out.osc_type, out.osc_category, out.osc_wave),
+            (base.osc_type, base.osc_category, base.osc_wave)
+        );
     }
 
     #[test]

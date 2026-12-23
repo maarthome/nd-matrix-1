@@ -1,10 +1,10 @@
 //! The three OLED dials: what each does on the current page (manual p.27-38).
 
-use super::layer::step_time;
+use super::layer::{step_time, SynthLayerUi};
 use super::page::{dial_defs, SynthPage};
 use super::tables::FILTER_TYPES;
 use super::{Scope, SynthUi};
-use crate::audio::{SynthEdit, SynthParam};
+use crate::audio::{SynthEdit, SynthParam, SynthTarget};
 use nord_core::synth::SampleTimbre;
 
 fn bump(v: u8, steps: i32, max: u8) -> u8 {
@@ -102,6 +102,8 @@ impl SynthUi {
             }
             return;
         }
+        let selection = |l: &SynthLayerUi| (l.wave_type, l.fm_algo, l.wave_idx);
+        let before = selection(self.layer());
         match dial {
             0 => {
                 let t = bump(self.layer().wave_type, steps, 3);
@@ -129,6 +131,20 @@ impl SynthUi {
             }
         }
         self.resend_osc();
+        // a turn clamped at the end of the dial changes nothing and must not replace the wave
+        if selection(self.layer()) != before {
+            self.send_fm_wave();
+        }
+    }
+
+    /// Queue the FM wave of the layers the last selector turn wrote.
+    fn send_fm_wave(&mut self) {
+        for i in self.edit_layers() {
+            if let Some(p) = self.layers[i].fm_wave() {
+                self.out
+                    .push(SynthEdit::Param(SynthTarget::Layer(i as u8), p));
+            }
+        }
     }
 
     fn dial_filter(&mut self, dial: usize, steps: i32) {
@@ -247,6 +263,22 @@ mod tests {
         assert_eq!(s.layer().wave_idx, 6, "PURE has seven waveforms");
         s.turn_dial(1, 1, false); // SUB OSC has three
         assert_eq!(s.layer().wave_idx, 2);
+    }
+
+    #[test]
+    fn the_fm_wave_is_written_only_when_the_selection_moves() {
+        let mut s = SynthUi::new();
+        let sent = |s: &mut SynthUi| {
+            s.take_edits()
+                .iter()
+                .any(|e| matches!(e, SynthEdit::Param(_, SynthParam::FmWave { .. })))
+        };
+        s.turn_dial(0, 1, false); // ANALOG -> FM-H
+        assert!(sent(&mut s));
+        s.turn_dial(1, -1, false); // already the first group
+        assert!(!sent(&mut s), "a clamped turn keeps the program's wave");
+        s.sound_init();
+        assert!(!sent(&mut s), "Sound Init keeps the program's wave");
     }
 
     #[test]
