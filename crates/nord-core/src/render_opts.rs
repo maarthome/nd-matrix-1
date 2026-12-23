@@ -577,6 +577,8 @@ pub struct FirmwareOptions {
     pub synth_fm_unison: bool,
     /// `--synth-fixed-osc-ctrl`: `SynthLayer::osc_ctrl_fixed` (WAVE and PURE pulse ignore Osc Ctrl).
     pub synth_fixed_osc_ctrl: bool,
+    /// `--synth-osc-ctrl-env-velocity`: `SynthLayer::osc_ctrl_env_fw_velocity` (`G / 128`).
+    pub synth_osc_ctrl_env_velocity: bool,
     /// `--synth-octave-limit`: `SynthLayer::octave_fw_limit` (Octave Shift stops at +/-2).
     pub synth_octave_limit: bool,
     /// `--synth-arp-range-law`: `SynthLayer::arp_range_law` (the ARM's arpeggiator RANGE pool).
@@ -765,6 +767,7 @@ impl Default for FirmwareOptions {
             synth_knob_words: false,
             synth_fm_unison: false,
             synth_fixed_osc_ctrl: false,
+            synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
             synth_arp_range_law: false,
             synth_arp_accent_law: false,
@@ -820,6 +823,7 @@ impl FirmwareOptions {
             synth_knob_words: false,
             synth_fm_unison: false,
             synth_fixed_osc_ctrl: false,
+            synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
             synth_arp_range_law: false,
             synth_arp_accent_law: false,
@@ -936,6 +940,7 @@ impl FirmwareOptions {
             synth_knob_words: false,
             synth_fm_unison: false,
             synth_fixed_osc_ctrl: false,
+            synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
             synth_arp_range_law: false,
             synth_arp_accent_law: false,
@@ -1236,6 +1241,7 @@ impl FirmwareOptions {
         o.synth_knob_words |= has("--synth-knob-words");
         o.synth_fm_unison |= has("--synth-fm-unison");
         o.synth_fixed_osc_ctrl |= has("--synth-fixed-osc-ctrl");
+        o.synth_osc_ctrl_env_velocity |= has("--synth-osc-ctrl-env-velocity");
         o.synth_octave_limit |= has("--synth-octave-limit");
         o.synth_arp_range_law |= has("--synth-arp-range-law");
         o.synth_arp_accent_law |= has("--synth-arp-accent-law");
@@ -1918,6 +1924,9 @@ impl FirmwareOptions {
         engine.synth_a.fm_unison = self.synth_fm_unison;
         engine.synth_b.fm_unison = self.synth_fm_unison;
         engine.synth_c.fm_unison = self.synth_fm_unison;
+        engine.synth_a.osc_ctrl_env_fw_velocity = self.synth_osc_ctrl_env_velocity;
+        engine.synth_b.osc_ctrl_env_fw_velocity = self.synth_osc_ctrl_env_velocity;
+        engine.synth_c.osc_ctrl_env_fw_velocity = self.synth_osc_ctrl_env_velocity;
         engine.synth_a.osc_ctrl_fixed = self.synth_fixed_osc_ctrl;
         engine.synth_b.osc_ctrl_fixed = self.synth_fixed_osc_ctrl;
         engine.synth_c.osc_ctrl_fixed = self.synth_fixed_osc_ctrl;
@@ -2234,6 +2243,9 @@ impl FirmwareOptions {
         }
         if self.synth_fixed_osc_ctrl {
             parts.push("fixed-osc-ctrl".into());
+        }
+        if self.synth_osc_ctrl_env_velocity {
+            parts.push("osc-ctrl-env-velocity".into());
         }
         if self.synth_octave_limit {
             parts.push("octave-limit".into());
