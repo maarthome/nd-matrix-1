@@ -60,12 +60,13 @@ impl PTableSpec {
 
 impl super::SynthLayer {
     /// The table this layer renders with. `--synth-p lle` covers the measured ANALOG waves only:
-    /// a layer with no [`lle_level`] (sample, FM, wavetable, or no preset) keeps the built-in
-    /// table, so it renders as the default does, cutoff factors included.
+    /// a layer with no [`lle_level`] (no preset) or not in ANALOG mode keeps the built-in table,
+    /// so it renders as the default does, cutoff factors included. The mode is checked here
+    /// because picking a sample or a mode by hand leaves `lle_level` at the preset's wave.
     #[inline]
     pub(super) fn effective_p_table(&self) -> Option<PTable> {
         self.p_table.map(|t| {
-            if t.lle && self.lle_level.is_none() {
+            if t.lle && (self.lle_level.is_none() || self.osc_mode != super::SynthOscMode::Analog) {
                 PTable::FITTED
             } else {
                 t
@@ -248,6 +249,23 @@ mod tests {
         s.p_table = Some(table);
         s.note_on(60, 127);
         (0..4_800).map(|_| s.render_frame()[0]).collect()
+    }
+
+    #[test]
+    fn a_mode_picked_by_hand_drops_the_level_of_the_preset_wave() {
+        use super::super::SynthOscMode;
+        let mut s = SynthLayer::new(48_000.0);
+        s.p_table = Some(PTableSpec::lle().table());
+        s.lle_level = lle_level(0, 3);
+        assert!(s.lle_table());
+        for mode in [
+            SynthOscMode::Fm,
+            SynthOscMode::Wavetable,
+            SynthOscMode::Sample,
+        ] {
+            s.osc_mode = mode;
+            assert_eq!(s.effective_p_table(), Some(PTable::FITTED), "{mode:?}");
+        }
     }
 
     #[test]
