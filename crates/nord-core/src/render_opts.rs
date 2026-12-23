@@ -1619,6 +1619,7 @@ impl FirmwareOptions {
         o.fx.eq_comp_rate |= has("--fx-eq-comp-rate");
         o.apply_delay_args(args);
         o.fx.delay_ping_pong |= has("--fx-delay-ping-pong");
+        o.fx.delay_loop_latency |= has("--fx-delay-loop-latency");
         o.fx.mod1_clock |= has("--fx-mod1-clock");
         o.fx.mod_call_rate |= has("--fx-mod-call-rate");
         o.fx.mod2_fw_rate |= has("--fx-mod2-fw-rate");
@@ -2803,6 +2804,9 @@ impl FirmwareOptions {
         }
         if self.fx.pump_clock_law {
             parts.push("pump-clock-law".into());
+        }
+        if self.fx.delay_loop_latency {
+            parts.push("fx-delay-loop-latency".into());
         }
         if self.fx.pump_clock_kbd_restart {
             parts.push("pump-clock-kbd-restart".into());
@@ -4447,6 +4451,17 @@ mod tests {
             .fx_chains
             .iter()
             .all(|c| c.firmware_fx.pump_clock_kbd_restart));
+    }
+
+    #[test]
+    fn delay_loop_latency_parses_summarizes_and_applies_to_fx_chains() {
+        let d = FirmwareOptions::default();
+        assert!(!d.fx.delay_loop_latency && !d.summary().contains("delay-loop-latency"));
+        let o = FirmwareOptions::from_args(&args(&["--fx-delay-loop-latency"])).unwrap();
+        assert!(o.fx.delay_loop_latency && o.summary().contains("delay-loop-latency"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_loop_latency));
     }
 
     #[test]

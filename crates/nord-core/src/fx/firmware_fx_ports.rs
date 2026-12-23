@@ -58,6 +58,7 @@ impl FirmwareFx {
         self.mod_fx_laws |= other.mod_fx_laws;
         self.pump_clock_law |= other.pump_clock_law;
         self.pump_clock_kbd_restart |= other.pump_clock_kbd_restart;
+        self.delay_loop_latency |= other.delay_loop_latency;
         self.compressor_response |= other.compressor_response;
         self.chorus_ext40 |= other.chorus_ext40;
         self.delay_fb_filter |= other.delay_fb_filter;

@@ -266,6 +266,12 @@ pub const VARIANTS: &[Variant] = &[
     ),
     v("fx_pump_clock_law", "fx", &["--pump-clock-law"], "VERIFIED"),
     v(
+        "fx_delay_loop_latency",
+        "fx",
+        &["--fx-delay-loop-latency"],
+        "VERIFIED",
+    ),
+    v(
         "fx_compressor_limiter",
         "fx",
         &["--fx-compressor-limiter"],
