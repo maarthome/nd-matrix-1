@@ -50,6 +50,7 @@ mod render_opts_piano_edges;
 mod render_opts_piano_laws;
 mod render_opts_piano_ring;
 mod render_opts_pure_waves;
+mod render_opts_reverb;
 mod render_opts_synth_cab;
 mod render_opts_tick;
 mod render_opts_wave;

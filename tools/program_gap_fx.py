@@ -161,10 +161,4 @@ FX_RULES = (
         lambda f: f["reverb_enabled"] and f["reverb_type_raw"] >= 1,
         "reverb_sharc_bounds",
     ),
-    _rule(
-        "fx.reverb.ring_words", A, "Booth to Cathedral: captured, saturated pointer words",
-        "docs/research/fx-rvbmulti-bounds.md",
-        lambda f: f["reverb_enabled"] and f["reverb_type_raw"] >= 1,
-        "reverb_ring_words",
-    ),
 )  # fmt: skip

@@ -240,13 +240,13 @@ def test_osc_env_velocity_counts_only_where_the_envelope_reaches_osc_ctrl():
     assert "synth.osc_env.ctrl_velocity" not in found(osc_mode="Fm", osc_env_to_pitch=True)
 
 
-def test_mod2_variations_and_multi_tap_reverb_words():
+def test_mod2_variations_and_no_gap_for_the_default_reverb_words():
     for raw, expected in ((2, False), (3, True), (7, True)):
         block = fx(mod2_enabled=True, mod2_type_raw=raw)
         assert ("fx.mod2.variation_words" in keys(record("synth_a", synth_fx=block))) is expected
-    for model, expected in ((0, False), (1, True)):
-        block = fx(reverb_enabled=True, reverb_type_raw=model)
-        assert ("fx.reverb.ring_words" in keys(record("synth_a", synth_fx=block))) is expected
+    # the firmware pointer words are the default (D1330), so no program lists them
+    block = fx(reverb_enabled=True, reverb_type_raw=1)
+    assert "fx.reverb.ring_words" not in keys(record("synth_a", synth_fx=block))
 
 
 def test_ladder24_filter_envelope_runs_the_firmware_law():

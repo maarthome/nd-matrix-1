@@ -34,6 +34,7 @@ pub const GROUPS: [(&str, Revert); GROUP_COUNT] = [
     ("fx_reverb", |o, d| {
         o.fx.reverb_mix = d.fx.reverb_mix;
         o.fx.reverb = d.fx.reverb;
+        o.fx.reverb_ring_words = d.fx.reverb_ring_words;
     }),
     ("fx_eq", |o, d| o.fx.eq = d.fx.eq),
     ("fx_mod1", |o, d| o.fx.mod1 = d.fx.mod1),
@@ -308,6 +309,7 @@ mod tests {
                 lp24: false, // a subgroup too (D188, D325): the flip from `pre()` leaves it off
                 mod_fx_laws: false, // a subgroup too (D380): the flip from `pre()` leaves it off
                 clean_drive: false, // a subgroup too (D1208)
+                reverb_ring_words: false, // part of `fx_reverb`, the group left out
                 ..FirmwareFx::PARITY
             }
         );
