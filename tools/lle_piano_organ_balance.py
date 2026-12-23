@@ -122,6 +122,14 @@ def piano_entry(render_log: str) -> str:
     return found.group(1)
 
 
+def fresh_dir(path: Path) -> Path:
+    """An empty directory at `path`: a rerun reads no WAV or link of an earlier one."""
+    if path.exists():
+        shutil.rmtree(path)
+    path.mkdir(parents=True)
+    return path
+
+
 def run(cmd: list) -> str:  # pragma: no cover - runs tools
     res = subprocess.run([str(c) for c in cmd], capture_output=True, text=True)
     if res.returncode:
@@ -146,7 +154,7 @@ def native_organ(a, prog: Path, out: Path, flags: list[str]) -> float | None:  #
 def world(a, d: Path, program: Path, eeprom_name: str) -> None:  # pragma: no cover - needs images
     (d / "arm").mkdir(parents=True, exist_ok=True)
     for chip in ("FX", "PNO", "ORG", "SY", "SMP"):
-        if not (d / chip).exists():
+        if not (d / chip).exists():  # the piano world is built twice in one directory
             (d / chip).symlink_to((a.images / chip).resolve())
     for f in ("bank0_CODE.bin", "bank0_SRAM.bin"):
         shutil.copy(a.unpacked / f, d / "arm" / f)
@@ -163,8 +171,7 @@ def world(a, d: Path, program: Path, eeprom_name: str) -> None:  # pragma: no co
 
 
 def organ_row(a, z: zipfile.ZipFile, entry: str) -> dict:  # pragma: no cover - needs firmware
-    d = a.work / Path(entry).stem.replace(" ", "_")
-    d.mkdir(parents=True, exist_ok=True)
+    d = fresh_dir(a.work / Path(entry).stem.replace(" ", "_"))
     src, prog = d / "program.ns4p", d / "nofx.ns4p"
     src.write_bytes(z.read(entry))
     engine = json.loads(run([a.bin / "ns4", "inspect", src, "--json"]))["organ"]["model"]
@@ -182,8 +189,7 @@ def organ_row(a, z: zipfile.ZipFile, entry: str) -> dict:  # pragma: no cover - 
 
 
 def piano_rows(a, z: zipfile.ZipFile, entry: str) -> list[dict]:  # pragma: no cover
-    d = a.work / Path(entry).stem.replace(" ", "_")
-    d.mkdir(parents=True, exist_ok=True)
+    d = fresh_dir(a.work / Path(entry).stem.replace(" ", "_"))
     prog = d / "program.ns4p"
     prog.write_bytes(z.read(entry))
     world(a, d, prog, "eeprom-piano.bin")

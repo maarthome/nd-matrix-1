@@ -31,4 +31,18 @@ mod tests {
         d.apply_exact(&mut e);
         assert!(!e.firmware_piano_fx1);
     }
+
+    #[test]
+    fn the_field_alone_brings_the_chain() {
+        let o = FirmwareOptions {
+            piano_fx1: true,
+            ..FirmwareOptions::default()
+        };
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.piano_a.receiver_chain_scale && e.piano_b.receiver_chain_scale);
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_exact(&mut e);
+        assert!(e.piano_a.receiver_chain_scale && e.piano_b.receiver_chain_scale);
+    }
 }

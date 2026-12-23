@@ -29,3 +29,11 @@ def test_the_piano_entry_is_read_from_the_render_log():
     assert bal.piano_entry(log) == "Piano/Grand/X 6.1.npno"
     with pytest.raises(ValueError):
         bal.piano_entry("Sounds: ProgramSoundRefs { piano_a: None }")
+
+
+def test_fresh_dir_drops_what_an_earlier_run_left(tmp_path):
+    d = tmp_path / "program"
+    (d / "wav100").mkdir(parents=True)
+    (d / "wav100" / "old.wav").write_bytes(b"x")
+    assert bal.fresh_dir(d) == d
+    assert list(d.iterdir()) == []

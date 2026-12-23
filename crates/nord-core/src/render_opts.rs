@@ -1748,8 +1748,8 @@ impl FirmwareOptions {
             .set_firmware_piano_timbre(self.piano_timbre_gain);
         engine.piano_a.firmware_string_res = self.piano_string_res;
         engine.piano_b.firmware_string_res = self.piano_string_res;
-        engine.piano_a.receiver_chain_scale = self.piano_chain_scale;
-        engine.piano_b.receiver_chain_scale = self.piano_chain_scale;
+        engine.piano_a.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
+        engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
@@ -1928,8 +1928,8 @@ impl FirmwareOptions {
             .set_firmware_piano_timbre(self.piano_timbre_gain);
         engine.piano_a.firmware_string_res = self.piano_string_res;
         engine.piano_b.firmware_string_res = self.piano_string_res;
-        engine.piano_a.receiver_chain_scale = self.piano_chain_scale;
-        engine.piano_b.receiver_chain_scale = self.piano_chain_scale;
+        engine.piano_a.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
+        engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
