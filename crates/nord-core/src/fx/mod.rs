@@ -586,7 +586,7 @@ pub struct LayerFxChain {
     delay_flam: fw_delay_flam::DelayFlam,
     /// The firmware `ENS` stage after the delay (`FirmwareFx::delay_fb_ens`).
     delay_ens: fw_delay_ens::DelayEns,
-    /// The two taps of the organ unit's time cross-fade (`FirmwareFx::delay_time_fade`).
+    /// The two taps of the delay time cross-fade (`FirmwareFx::delay_time_fade`).
     fw_delay_fade: fw_delay_fade::FwDelayFade,
     delay_lp_state: [f32; 2],
     /// Firmware feedback filter of `FirmwareFx::delay_fb_filter`.
