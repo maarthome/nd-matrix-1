@@ -172,6 +172,15 @@ pub fn apply_b3_processor(engine: &mut Stage4Engine, on: Option<bool>) {
     }
 }
 
+/// Lets the B3 stage of both organ layers run the firmware vibrato / chorus scanner (`None`
+/// leaves the engine untouched).
+pub fn apply_b3_scanner(engine: &mut Stage4Engine, on: Option<bool>) {
+    if let Some(on) = on {
+        engine.organ_a.set_b3_scanner(on);
+        engine.organ_b.set_b3_scanner(on);
+    }
+}
+
 /// Selects the amp path of every layer (`Some(true)` firmware drive stage and cabinet, the
 /// default; `Some(false)` the engine drive and RBJ cabinet; `None` leaves the engine untouched).
 pub fn apply_amp_path(engine: &mut Stage4Engine, firmware: Option<bool>) {
@@ -409,6 +418,9 @@ pub struct FirmwareOptions {
     /// `--b3-processor-fast on|off` (`None` = off): the native f64 routines in the B3 stage
     /// instead of the bit identical ones (not bit identical, about six times less CPU).
     pub b3_processor_fast: Option<bool>,
+    /// `--b3-scanner on|off` (`None` = off): the B3 stage runs the firmware vibrato / chorus
+    /// scanner for the program's type instead of the native model (needs `--b3-processor on`).
+    pub b3_scanner: Option<bool>,
     /// The `FirmwareFx` ports of every FX chain (engine default: only `amp`). `--firmware-fx` sets
     /// every port, `--firmware-reverb` the `reverb` port (Spring and, types 2..11, the multi-tap
     /// routines), `--firmware-fx-ports a,b` the listed ones; `amp` is overridden by `amp_path`.
@@ -577,6 +589,9 @@ pub struct FirmwareOptions {
     pub synth_fm_unison: bool,
     /// `--synth-fixed-osc-ctrl`: `SynthLayer::osc_ctrl_fixed` (WAVE and PURE pulse ignore Osc Ctrl).
     pub synth_fixed_osc_ctrl: bool,
+    /// `--synth-fw-osc-ctrl`: `SynthLayer::fw_osc_ctrl` (Osc Ctrl from the knob, the LFO and the
+    /// oscillator envelope as the DSP builds it; implies the fixed waves above). Default off.
+    pub synth_fw_osc_ctrl: bool,
     /// `--synth-osc-ctrl-env-velocity`: `SynthLayer::osc_ctrl_env_fw_velocity` (`G / 128`).
     pub synth_osc_ctrl_env_velocity: bool,
     /// `--synth-octave-limit`: `SynthLayer::octave_fw_limit` (Octave Shift stops at +/-2).
@@ -721,6 +736,7 @@ impl Default for FirmwareOptions {
             b3_percussion_envelope: None,
             b3_processor: None,
             b3_processor_fast: None,
+            b3_scanner: None,
             fx: FirmwareFx::DEFAULT,
             piano_firmware_level: true,
             piano_bus_scale: false,
@@ -769,6 +785,7 @@ impl Default for FirmwareOptions {
             synth_knob_words: false,
             synth_fm_unison: false,
             synth_fixed_osc_ctrl: false,
+            synth_fw_osc_ctrl: false,
             synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
             synth_arp_range_law: false,
@@ -826,6 +843,7 @@ impl FirmwareOptions {
             synth_knob_words: false,
             synth_fm_unison: false,
             synth_fixed_osc_ctrl: false,
+            synth_fw_osc_ctrl: false,
             synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
             synth_arp_range_law: false,
@@ -896,6 +914,7 @@ impl FirmwareOptions {
             b3_percussion_envelope: None,
             b3_processor: None,
             b3_processor_fast: None,
+            b3_scanner: None,
             fx: FirmwareFx::ALL,
             piano_firmware_level: true,
             piano_bus_scale: false,
@@ -944,6 +963,7 @@ impl FirmwareOptions {
             synth_knob_words: false,
             synth_fm_unison: false,
             synth_fixed_osc_ctrl: false,
+            synth_fw_osc_ctrl: false,
             synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
             synth_arp_range_law: false,
@@ -1108,6 +1128,9 @@ impl FirmwareOptions {
         if let Some(v) = value("--b3-bass-exact") {
             o.b3_bass_exact = Some(parse_on_off("--b3-bass-exact", v)?);
         }
+        if let Some(v) = value("--b3-scanner") {
+            o.b3_scanner = Some(parse_on_off("--b3-scanner", v)?);
+        }
         if let Some(v) = value("--b3-processor-fast") {
             o.b3_processor_fast = Some(parse_on_off("--b3-processor-fast", v)?);
         }
@@ -1246,6 +1269,7 @@ impl FirmwareOptions {
         o.synth_knob_words |= has("--synth-knob-words");
         o.synth_fm_unison |= has("--synth-fm-unison");
         o.synth_fixed_osc_ctrl |= has("--synth-fixed-osc-ctrl");
+        o.synth_fw_osc_ctrl |= has("--synth-fw-osc-ctrl");
         o.synth_osc_ctrl_env_velocity |= has("--synth-osc-ctrl-env-velocity");
         o.synth_octave_limit |= has("--synth-octave-limit");
         o.synth_arp_range_law |= has("--synth-arp-range-law");
@@ -1591,6 +1615,7 @@ impl FirmwareOptions {
         apply_b3_percussion_gain(engine, self.b3_percussion_gain);
         apply_b3_percussion_envelope(engine, self.b3_percussion_envelope);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
+        apply_b3_scanner(engine, self.b3_scanner);
         apply_b3_processor(engine, self.b3_processor);
         apply_leslie_firmware_ring(
             engine,
@@ -1754,6 +1779,7 @@ impl FirmwareOptions {
         );
         apply_b3_bass_exact(engine, self.b3_bass_exact);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
+        apply_b3_scanner(engine, Some(self.b3_scanner.unwrap_or(false)));
         for organ in [&mut engine.organ_a, &mut engine.organ_b] {
             if organ.b3_bass_processor_on() != bass {
                 organ.set_b3_bass_processor(bass);
@@ -1937,6 +1963,9 @@ impl FirmwareOptions {
         engine.synth_a.osc_ctrl_fixed = self.synth_fixed_osc_ctrl;
         engine.synth_b.osc_ctrl_fixed = self.synth_fixed_osc_ctrl;
         engine.synth_c.osc_ctrl_fixed = self.synth_fixed_osc_ctrl;
+        engine.synth_a.fw_osc_ctrl = self.synth_fw_osc_ctrl;
+        engine.synth_b.fw_osc_ctrl = self.synth_fw_osc_ctrl;
+        engine.synth_c.fw_osc_ctrl = self.synth_fw_osc_ctrl;
         engine.synth_a.octave_fw_limit = self.synth_octave_limit;
         engine.synth_b.octave_fw_limit = self.synth_octave_limit;
         engine.synth_c.octave_fw_limit = self.synth_octave_limit;
@@ -2057,6 +2086,9 @@ impl FirmwareOptions {
                     ""
                 }
             ));
+        }
+        if let Some(b) = self.b3_scanner {
+            parts.push(format!("b3-scanner={}", if b { "on" } else { "off" }));
         }
         if let Some(b) = self.b3_processor_fast {
             parts.push(format!(
@@ -2253,6 +2285,9 @@ impl FirmwareOptions {
         }
         if self.synth_fixed_osc_ctrl {
             parts.push("fixed-osc-ctrl".into());
+        }
+        if self.synth_fw_osc_ctrl {
+            parts.push("fw-osc-ctrl".into());
         }
         if self.synth_osc_ctrl_env_velocity {
             parts.push("osc-ctrl-env-velocity".into());
@@ -3108,6 +3143,19 @@ mod tests {
     }
 
     #[test]
+    fn synth_fw_osc_ctrl_is_opt_in_and_reaches_every_synth_layer() {
+        let d = FirmwareOptions::default();
+        assert!(!d.synth_fw_osc_ctrl && !d.summary().contains("fw-osc-ctrl"));
+        assert!(!FirmwareOptions::firmware_all().synth_fw_osc_ctrl);
+        assert!(!FirmwareOptions::legacy_all().synth_fw_osc_ctrl);
+        let o = FirmwareOptions::from_args(&["--synth-fw-osc-ctrl".into()]).unwrap();
+        assert!(o.synth_fw_osc_ctrl && o.summary().contains("fw-osc-ctrl"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.synth_a.fw_osc_ctrl && e.synth_b.fw_osc_ctrl && e.synth_c.fw_osc_ctrl);
+    }
+
+    #[test]
     fn legacy_ladder_step_is_opt_in_and_reaches_every_synth_layer() {
         // D337: the host-rate independent ladder is the default, the old stepping is the opt-out.
         let d = FirmwareOptions::default();
@@ -3418,6 +3466,7 @@ mod tests {
             b3_percussion_envelope: None,
             b3_processor: None,
             b3_processor_fast: None,
+            b3_scanner: None,
             ..FirmwareOptions::firmware_all()
         };
         on.apply_exact(&mut e);
@@ -3593,6 +3642,7 @@ mod tests {
             b3_percussion_envelope: None,
             b3_processor: None,
             b3_processor_fast: None,
+            b3_scanner: None,
             ..Default::default()
         };
         let mut e = Stage4Engine::new(48_000.0);
@@ -3701,6 +3751,12 @@ mod tests {
         apply_b3_processor_fast(&mut e, None);
         assert!(e.organ_a.b3_processor_fast_on(), "None leaves it untouched");
         assert!(FirmwareOptions::from_args(&args(&["--b3-processor-fast", "maybe"])).is_err());
+        let o = FirmwareOptions::from_args(&args(&["--b3-scanner", "on"])).unwrap();
+        assert!(o.b3_scanner == Some(true) && o.summary().contains("b3-scanner=on"));
+        apply_b3_scanner(&mut e, o.b3_scanner);
+        apply_b3_scanner(&mut e, None);
+        assert!(e.organ_a.b3_scanner_on() && e.organ_b.b3_scanner_on());
+        assert!(FirmwareOptions::from_args(&args(&["--b3-scanner", "maybe"])).is_err());
     }
 
     #[test]

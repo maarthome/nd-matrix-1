@@ -294,6 +294,31 @@ D237 ([synth-env-pass-period](../research/synth-env-pass-period.md)) closes the 
 
 **Unison on stage waves (opt-in `--synth-stage-unison`, [synth-stage-unison](../research/synth-stage-unison.md)):** the ARM's `a = b = Unison` P-block rows. A single-oscillator stage plays two lanes (and from Unison 2 a second oscillator) with the captured ratios, weights and `P[16]`; MULTI and SUPER read the same rows. Default: the knob has no effect on these waves.
 
+### 4.9 Firmware Osc Ctrl (`synth/fw_osc_ctrl.rs`, `SynthLayer::fw_osc_ctrl`, opt-in `--synth-fw-osc-ctrl`, default off)
+
+Decision: [D1273](../decisions/D1273-synth-osc-ctrl-firmware-law-opt-in.md).
+
+The ORG core 2 pass builds two control words per voice from the knob, the LFO and the oscillator envelope ([synth-osc-ctrl-law](../research/synth-osc-ctrl-law.md), `tools/synth_osc_ctrl_law.py`, VERIFIED, worst error 7.8e-6). Strip chain only:
+
+```text
+s5  = clip(knob + (A/254) (wave + 1) + env, 0, 1)       stages that read the spread word
+s19 = clip((A/127) wave + env, -1, 1)                   Shape triangle and square
+```
+
+`knob = kOscCtrl / 127`, `A` the stored LFO amount (0 unless the LFO points at Osc Ctrl), `wave` the LFO value `-1..1`, `env` the oscillator envelope level times `Env Amt / 60` (0 when the envelope points at pitch).
+
+| Oscillator | With the switch on |
+|---|---|
+| Sync 1..8, Sub, Multi, Super, Shape 3 / 4, Shape sine, Misc 2, FM | the stage word is `s5`, per voice and sample |
+| Shape square | `W = clip(clip(knob, room) + s19, 1)`; the default engine holds the knob at 0.5 |
+| Shape triangle | the shape word is `clip(base + s19, 1)`, the base word as without the switch |
+| Pure waves, noise, Misc 0 / 1, WAVE, Samples | ignore Osc Ctrl, as their stages never read it (implies `osc_ctrl_fixed`) |
+| Oscillator envelope aimed at Osc Ctrl | the decay stops at 0.5 (D210, D217) |
+
+MULTI reads `s5` through the verified P words (the default table). The legacy `--synth-p off` and `--synth-p fitted` modes drop those words, and their MULTI stand-in hears neither the knob nor its modulation, with the switch off or on.
+
+Gaps: the LFO shapes are the engine's (section 5) and its one-pole smoother is not ported; the envelope velocity factor `G / 128` is applied with this switch alone (VERIFIED, [synth-velocity](../research/synth-velocity.md) s8); the Shape saw stage is not modelled, so Shape saw still plays a plain saw that ignores Osc Ctrl.
+
 ## 5. Envelopes, LFO & Arpeggiator
 
 - **Amp Envelope (ADR / ADSR):** Exponential Attack (`ENV_ATTACK_MS_TABLE`: $0.5\text{ ms}..45\text{ s}$), Decay/Sustain (`ENV_DECAY_MS_TABLE`: $3.0\text{ ms}..43\text{ s}$, index `127 = Hold/Inf`), and Release (`ENV_RELEASE_MS_TABLE`: $3.0\text{ ms}..45\text{ s}$) with velocity sensitivity switch.
@@ -333,7 +358,7 @@ D237 ([synth-env-pass-period](../research/synth-env-pass-period.md)) closes the 
 | Sample dynamics (Natural / No Dyn / Fast Atk) | `SampleDynamics` (`synth/sample_dyn.rs`, PITCH/SMP right dial, `kSmpDynamic`, gap G25 closed in the engine): No Dyn plays every note as velocity 100 (zone choice, amp and filter velocity); Fast Atk starts playback 40 ms into the zone (capped at half the zone or loop end); Natural is the recorded dynamics. The stored word is 2 bits, range `0..=3` (VERIFIED, `arm-edit-params.csv` row 361): a **program load now keeps it** (`SynthLayerRaw::smp_dynamic`, factory bank: 193 / 11 / 4 / 5 layers store 0 / 1 / 2 / 3), value 3 is both options (bit 0 No Dyn, bit 1 Fast Atk; all 9 layers with 2 or 3 store a non-zero Amp attack). The manual says No Dyn deactivates the sample's built-in dynamics (for example a velocity controlled filter); velocity 100 and 40 ms still have no source and the ARM reader of the word is not traced (OQ65). | ASSUMED (rules), VERIFIED (range)
 | PSTICK / PSTICK/RNG | Per layer: Shift+Layer B toggles the focused layer (`SynthEdit::PstickLayer`), the range list steps the focused layer's bend along the firmware list `1, 2, 3, 4, 5, 7, 10, 12` semitones (`PSTICK_RANGE_LIST`, the list continues with the inverted entries `-12`, `-24`: the bend goes the other way, the sign meaning ASSUMED, D348), `SynthEdit::PstickRange { layer, semitones: i8 }` (signed, manual p.28); `Stage4Engine::set_pstick_range(i8)` snaps to the list, a positive host value written straight into `pedals.pstick_range` (plugin) keeps its own pitch (D348). `SynthEdit::Pstick(bool)` stays the section-wide switch for the Modern UI PB button. | per layer VERIFIED (manual p.28); the range list VERIFIED (firmware `bank0_CODE@0x2D3479`), the manual gives no range |
 | Vibrato Amount | One law everywhere: `0..10` is `0..92` cents (`synth_params::vibrato_cents_from_amount`, program load and panel dial); measured 46.5..47.5 at 5.0 and 92.5 at 10.0. For samples the manual says the amount range differs per sample (not modelled). | EMPIRICAL |
-| OSC CTRL on WAVE / PURE pulses | The DSP stages of WAVE and PURE pulses never read the spread word ([synth-osc-ctrl-fixed](../research/synth-osc-ctrl-fixed.md)). Opt-in `--synth-fixed-osc-ctrl` renders them so. The default still maps the stored value onto `wavetable_position` and the pulse width; the stored bits are kept either way. | partial |
+| OSC CTRL on WAVE / PURE pulses | The DSP stages of WAVE and PURE pulses never read the spread word ([synth-osc-ctrl-fixed](../research/synth-osc-ctrl-fixed.md)). Opt-in `--synth-fixed-osc-ctrl` renders them so. The default still maps the stored value onto `wavetable_position` and the pulse width; the stored bits are kept either way. `--synth-fw-osc-ctrl` (4.9) implies it. | partial |
 | Octave shift | On an unsplit program the ARM plays at most +/-2 octaves (VERIFIED, [synth-octave-limit](../research/synth-octave-limit.md)); opt-in `--synth-octave-limit`. `-3..+3` octaves in the default engine clamp (the range program files store, ASSUMED widest zone shift); the panel buttons move in 12-semitone steps and stop at `-1..+1` on a layer that spans the whole keyboard (manual p.28), at `-3..+3` in a smaller zone (ASSUMED, the manual gives no zone table and the firmware `kOctaveShift` is `-6..6`; `SynthUi::octave_limit`). A layer loaded beyond the limit stays put on a further step outward and steps inward towards the range. Applied to the note frequency and, for the SAMPLES oscillator (e.g. Acoustic Guitar), to the sample step (x2 per octave; the zone is still chosen by the played key); key tracking uses the played note. | EMPIRICAL |
 | Pitch fine / coarse | Cents and semitones added to the note frequency and, for SAMPLES, to the sample step (`pitch_cents / 1200` octaves; gap G28 closed, test `fine_and_coarse_tune_move_the_sample_step_g28`). | VERIFIED: the ARM recall writes `(coarse + fine / 100)` semitones in Q8.24 ([synth-knob-laws](../research/synth-knob-laws.md#program-recall-of-the-tune-word)); knob ranges fine +/-50, coarse +/-24 |
 | Amp ADR | Decay falls to silence while held; `Hold` (127) sustains at full. Velocity setting `0..3` scales sensitivity `n/3` (legacy law, ASSUMED; `--legacy-synth-velocity`). Firmware law, default since D142 (`SynthLayer::firmware_velocity`, `--firmware-synth-velocity` / `--legacy-synth-velocity`, GUI `Synth: Firmware velocity`, D104; file bits VERIFIED by program recall; owner approval, four clips marginally worse at replay velocity 100): gain `V(setting, g)` = bit blend from `a` (`-6 s` dB at key byte `g = 0`) to `a + b` (`+2 s` dB at the top), setting 0 flat, `g` = ARM key byte (`synth/fw_velocity.rs`). `V` is a linear gain on the voice after the filter (VERIFIED on a program recall, [synth-velocity](../research/synth-velocity.md) s8). | ADR EMPIRICAL (manual), default scale ASSUMED, firmware law VERIFIED (oracle, 768 of 768 words within 1 ulp), its application in the voice VERIFIED, [synth-velocity](../research/synth-velocity.md) s8 |
