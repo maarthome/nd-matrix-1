@@ -18,7 +18,8 @@ Make the fast synth engine sound like the firmware on the factory programs.
 - [x] Cause found with evidence: default filter envelope sweeps 96 semitones, firmware 127 ([shoreline-kick-env-law](../docs/research/shoreline-kick-env-law.md)).
 - [x] Opt-in `--synth-fw-env-law-ladder` with tests that fail without it.
 - [ ] D22 guard with the flag (hardware clips not available in the cloud container).
-- [ ] Owner listening and default decision (decision file takes the PR number).
+- [x] Owner listening: the kick is there in the full mix render with the flag (`shoreline_depois`, chat, 2026-12-23).
+- [ ] Owner default decision (decision file takes the PR number).
 - [ ] Root cause of the LP12 / LP24 clip regressions of the full law.
 
 ## Out of Scope

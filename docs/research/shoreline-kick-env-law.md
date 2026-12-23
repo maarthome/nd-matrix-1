@@ -42,7 +42,8 @@ Removing only the factors does not fix it (D236: `lead` and `pad` stay worse). T
 ## Implications
 
 - `--synth-fw-env-law-ladder` restores the kick and leaves every non Ladder24 layer bit identical.
-- It stays opt-in until the D22 clips can be rendered and the owner has listened.
+- Owner listening (2026-12-23, chat): the kick is there in the full mix render with the flag. No A/B against the hardware.
+- It stays opt-in until the D22 clips can be rendered or the owner accepts a D22 exception (as in D363).
 
 ## Follow-ups
 
