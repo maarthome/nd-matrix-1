@@ -46,7 +46,7 @@ Keys: on at ticks 200, 500, 600, 1,000; off at 400, 900, 800, 1,200 (`--keys 60:
 ## Implications
 
 - OQ36, boot pools: agrees.
-- `--pump-clock-law` (default in #1314, D1314a): matches the firmware for setting 0 (slope, span, no restart at the sync switch). It does not restart on a key for setting 2, so 2 of the 8 factory programs with a synced PUMP duck out of phase. The legacy model (restart at the sync switch) does not restart on a key either, so the law is not worse than it there. No flip is made here.
+- `--pump-clock-law` (opt-in; #1314 proposes it as default, not merged): matches the firmware for setting 0 (slope, span, no restart at the sync switch). It does not restart on a key for setting 2, so 2 of the 8 factory programs with a synced PUMP duck out of phase. The legacy model (restart at the sync switch) does not restart on a key either, so the law is not worse than it there. No flip is made here.
 - The arpeggiator reads the same position words ([pump-clock-writer](pump-clock-writer.md)), so the restart applies to its Master Clock phase as well. Not measured here.
 
 ## Follow-ups
