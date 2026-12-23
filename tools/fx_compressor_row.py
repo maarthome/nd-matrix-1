@@ -120,6 +120,18 @@ def oracle_words(boot: Path, amount: int, limiter: str = "port") -> list[tuple[i
     return [(i1 + o, w) for o, w in sorted(words.items())] + live.install(PC, i1)
 
 
+def native_cmd(
+    rel: Path, work: Path, row: str, amount: int, fast: bool, limiter: str = "port"
+) -> list[str]:
+    """`fx_live_native comp` command line for one row (`fast`: the program's Fast bit, D362;
+    `limiter`: the second detector's threshold, D1266)."""
+    cmd = [str(rel / "fx_live_native"), "comp", str(work / "in.wav"), str(work / f"{row}.wav"),
+           "--amount", str(amount), "--comp-row", row]  # fmt: skip
+    if limiter != "port":
+        cmd += ["--comp-limiter", limiter]
+    return [*cmd, "--comp-fast"] if fast else cmd
+
+
 def cmd_chain(args: argparse.Namespace) -> int:
     rel = REPO / "target" / "release"
     work = Path(tempfile.mkdtemp(prefix="cmprow_"))
@@ -140,9 +152,7 @@ def cmd_chain(args: argparse.Namespace) -> int:
                 "--wav", str(work / "oracle.wav")])  # fmt: skip
         ora = live.read_wav(work / "oracle.wav")[lead:]
         for row in ("assumed", "firmware"):
-            vs.run([str(rel / "fx_live_native"), "comp", str(work / "in.wav"),
-                    str(work / f"{row}.wav"), "--amount", str(amount),
-                    "--comp-row", row, "--comp-limiter", args.limiter])  # fmt: skip
+            vs.run(native_cmd(rel, work, row, amount, args.fast, args.limiter))
             nat = live.read_wav(work / f"{row}.wav")[lead:]
             m = vs.metrics(ora, nat, frames, vs.CHAIN_GAIN)
             print(
@@ -165,6 +175,11 @@ def main(argv: list[str]) -> int:
     c.add_argument("image")
     c.add_argument("boot")
     c.add_argument("--seconds", type=float, default=1.0)
+    c.add_argument(
+        "--fast",
+        action="store_true",
+        help="native side with Fast on; BOOT must be a recall of a Fast program",
+    )
     c.add_argument("--amounts", type=int, nargs="*", default=[32, 64, 127])
     c.add_argument("--limiter", choices=("port", "image"), default="port")
     c.set_defaults(fn=cmd_chain)

@@ -63,3 +63,17 @@ def test_oracle_words_leave_the_second_threshold_to_the_image(tmp_path, monkeypa
     assert port[i1 - 0x18] == 1
     assert i1 - 0x18 not in image
     assert image[i1 - 0x19] == 1 and image[i1 - 0x20] == 0x3DD10AC8
+
+
+def test_native_command_adds_the_fast_switch_only_when_asked() -> None:
+    rel, work = Path("rel"), Path("work")
+    slow = cr.native_cmd(rel, work, "firmware", 64, False)
+    fast = cr.native_cmd(rel, work, "firmware", 64, True)
+    assert slow[1:4] == ["comp", str(work / "in.wav"), str(work / "firmware.wav")]
+    assert slow[4:] == ["--amount", "64", "--comp-row", "firmware"]
+    assert fast == [*slow, "--comp-fast"]
+
+
+def test_native_command_passes_a_non_default_limiter() -> None:
+    cmd = cr.native_cmd(Path("rel"), Path("work"), "firmware", 64, False, "image")
+    assert cmd[-2:] == ["--comp-limiter", "image"]

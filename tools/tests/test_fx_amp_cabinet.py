@@ -32,3 +32,30 @@ def test_type_overlay_keeps_only_core_one_cabinet_words(tmp_path):
 def test_constants_describe_the_three_cabinets():
     assert [k for k, _ in ac.CABINETS] == [1, 3, 5]
     assert ac.CAB_CTX == 0xE376A and ac.TAPS == 400
+
+
+def write_unit(path, unit, ctx, taps, change=None):
+    rows = []
+    for kind in range(1, 7):
+        for a, v in ((ctx + 2, 0x3F800000 + kind), (taps + 0x40, 0x3C000000)):
+            rows.append([unit, "1", str(kind), "type", f"{a:#x}", f"{change or v:#x}"])
+        rows.append([unit, "1", str(kind), "type", "0xc0191", f"{ctx:#x}"])  # not the cabinet
+    with path.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["kind", "core", "type", "stage", "dm_word", "word"])
+        w.writerows(rows)
+    return path
+
+
+def test_units_compares_the_cabinet_words_at_the_same_offsets(tmp_path, capsys):
+    (o_ctx, p_ctx, _), (o_taps, p_taps, _) = ac.UNIT_BLOCKS
+    organ = write_unit(tmp_path / "o.csv", "organ", o_ctx, o_taps)
+    piano = write_unit(tmp_path / "p.csv", "piano", p_ctx, p_taps)
+    assert ac.main(["units", str(organ), str(piano)]) == 0
+    assert capsys.readouterr().out.splitlines()[0] == "type 1: 2 words, all equal"
+    other = write_unit(tmp_path / "d.csv", "piano", p_ctx, p_taps, change=7)
+    assert ac.main(["units", str(organ), str(other)]) == 1
+    assert "type 6: 2 words differ" in capsys.readouterr().out
+    # the organ capture given twice holds no piano rows: that is not a match
+    assert ac.main(["units", str(organ), str(organ)]) == 1
+    assert "no cabinet words" in capsys.readouterr().out
