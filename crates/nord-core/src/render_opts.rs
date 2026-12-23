@@ -521,6 +521,9 @@ pub struct FirmwareOptions {
     /// `y / 8192` and unit SMP gain, hold gain applied; opt-in, engine unit = DAC fraction
     /// ASSUMED).
     pub piano_chain_scale: bool,
+    /// `--firmware-piano-fx1`: the piano layers take the FX core 1 bus words `1.14 x 2.5` behind
+    /// the receiver chain, which it turns on (`render_opts_piano_fx1`; opt-in).
+    pub piano_fx1: bool,
     /// `--piano-smp-ring`: `PianoLayer::smp_ring_scale`, the SMP ring float scale (OQ20 measurement
     /// mode, see `render_opts_piano_ring`; opt-in).
     pub piano_smp_ring: bool,
@@ -822,6 +825,7 @@ impl Default for FirmwareOptions {
             piano_timbre_gain: false,
             piano_string_res: false,
             piano_chain_scale: false,
+            piano_fx1: false,
             piano_smp_ring: false,
             piano_layer_law: true,
             fx_defaults: false,
@@ -1030,6 +1034,7 @@ impl FirmwareOptions {
             piano_timbre_gain: false,
             piano_string_res: false,
             piano_chain_scale: false,
+            piano_fx1: false,
             piano_smp_ring: false,
             piano_layer_law: true,
             fx_defaults: false,
@@ -1333,7 +1338,8 @@ impl FirmwareOptions {
         o.legacy_b3 |= has("--legacy-b3");
         o.piano_timbre_gain |= has("--firmware-piano-timbre");
         o.piano_string_res |= has("--firmware-piano-string-res");
-        o.piano_chain_scale |= has("--firmware-piano-chain");
+        o.piano_fx1 |= has("--firmware-piano-fx1");
+        o.piano_chain_scale |= has("--firmware-piano-chain") || o.piano_fx1;
         o.piano_smp_ring |= has("--piano-smp-ring");
         o.piano_layer_law |= has("--firmware-piano-layer-law");
         if has("--legacy-piano-layer-law") {
@@ -1742,8 +1748,9 @@ impl FirmwareOptions {
             .set_firmware_piano_timbre(self.piano_timbre_gain);
         engine.piano_a.firmware_string_res = self.piano_string_res;
         engine.piano_b.firmware_string_res = self.piano_string_res;
-        engine.piano_a.receiver_chain_scale = self.piano_chain_scale;
-        engine.piano_b.receiver_chain_scale = self.piano_chain_scale;
+        engine.piano_a.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
+        engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
+        crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
         engine.piano_b.firmware_layer_law = self.piano_layer_law;
@@ -1921,8 +1928,9 @@ impl FirmwareOptions {
             .set_firmware_piano_timbre(self.piano_timbre_gain);
         engine.piano_a.firmware_string_res = self.piano_string_res;
         engine.piano_b.firmware_string_res = self.piano_string_res;
-        engine.piano_a.receiver_chain_scale = self.piano_chain_scale;
-        engine.piano_b.receiver_chain_scale = self.piano_chain_scale;
+        engine.piano_a.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
+        engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
+        crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
         engine.piano_b.firmware_layer_law = self.piano_layer_law;
@@ -2493,6 +2501,9 @@ impl FirmwareOptions {
         }
         if self.piano_chain_scale {
             parts.push("piano-chain".into());
+        }
+        if self.piano_fx1 {
+            parts.push("piano-fx1".into());
         }
         if self.piano_smp_ring {
             parts.push("piano-smp-ring".into());
