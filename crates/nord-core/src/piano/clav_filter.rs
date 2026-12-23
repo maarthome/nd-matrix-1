@@ -240,6 +240,11 @@ impl PianoLayer {
         }
     }
 
+    /// The installed filter table.
+    pub(crate) fn clav_table(&self) -> Option<Arc<ClavTable>> {
+        self.clav_filter.table.clone()
+    }
+
     /// Installs a Clav filter table (`None` removes it).
     pub fn set_clav_table(&mut self, table: Option<Arc<ClavTable>>) {
         self.clav_filter.set_table(table);
@@ -342,6 +347,16 @@ mod tests {
             assert!(piano.firmware_timbre_gain);
             assert!(piano.clav_filter.table.is_some());
         }
+    }
+
+    #[test]
+    fn layer_init_keeps_the_installed_table() {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.piano_a.set_clav_table(Some(synthetic()));
+        let table = e.piano_a.clav_table().unwrap();
+        e.layer_init(crate::engine::LayerInitTarget::All);
+        assert!(Arc::ptr_eq(&e.piano_a.clav_table().unwrap(), &table));
+        assert!(e.piano_b.clav_table().is_none());
     }
 
     #[test]
