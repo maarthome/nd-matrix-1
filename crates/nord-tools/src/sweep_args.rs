@@ -7,18 +7,26 @@
 
 use nord_core::render_opts::FirmwareOptions;
 
-/// Flags of `program_sweep` that take an unsigned integer (`--notes`: a comma separated list).
-const NUMBER_FLAGS: [&str; 9] = [
-    "--frames",
-    "--limit",
-    "--every",
-    "--skip",
-    "--velocity",
-    "--wheel",
-    "--aftertouch",
-    "--pedal",
-    "--notes",
-];
+/// Flags of `program_sweep` that count something.
+const COUNT_FLAGS: [&str; 3] = ["--frames", "--limit", "--skip"];
+
+/// Flags that take a MIDI data byte.
+const MIDI_FLAGS: [&str; 4] = ["--velocity", "--wheel", "--aftertouch", "--pedal"];
+
+/// Whether the tool reads `value` of the flag `name` as written; `None` for a switch. The rules
+/// follow the readers: a number they cannot parse falls back to the default without a word, and
+/// a MIDI byte above 127 is clamped. Only the `--notes` entries are trimmed there.
+fn valid_value(name: &str, value: &str) -> Option<bool> {
+    let midi = |v: &str| v.parse::<u8>().is_ok_and(|n| n <= 127);
+    match name {
+        "--only" => Some(true),
+        "--notes" => Some(value.split(',').all(|v| midi(v.trim()))),
+        "--every" => Some(value.parse::<usize>().is_ok_and(|n| n > 0)),
+        n if COUNT_FLAGS.contains(&n) => Some(value.parse::<usize>().is_ok()),
+        n if MIDI_FLAGS.contains(&n) => Some(midi(value)),
+        _ => None,
+    }
+}
 
 /// Checks `args` (everything after the backup path). `apply` is the tool's switch applier; `extra`
 /// lists the switches that act outside it.
@@ -35,19 +43,12 @@ pub fn check_args(
     let mut rest = args.iter();
     while let Some(arg) = rest.next() {
         let name = arg.as_str();
-        if name == "--only" || NUMBER_FLAGS.contains(&name) {
+        if valid_value(name, "").is_some() {
             let value = rest
                 .next()
                 .filter(|v| !v.starts_with("--"))
                 .ok_or_else(|| format!("{name} needs a value"))?;
-            // `--notes` is a comma separated list, the other number flags a single number.
-            let numeric = |v: &str| v.trim().parse::<usize>().is_ok();
-            let valid = match name {
-                "--only" => true,
-                "--notes" => value.split(',').all(numeric),
-                _ => numeric(value),
-            };
-            if !valid {
+            if valid_value(name, value) != Some(true) {
                 return Err(format!("{name}: invalid value {value:?}"));
             }
             continue;
@@ -124,6 +125,25 @@ mod tests {
         assert!(check(&["--only", "--legacy-morph"]).is_err());
         assert!(check(&["--frames", "2s"]).is_err());
         assert!(check(&["--notes", "60,x"]).is_err());
+    }
+
+    #[test]
+    fn values_the_tool_would_replace_or_drop_are_rejected() {
+        for (flag, value) in [
+            ("--velocity", "300"),
+            ("--velocity", "128"),
+            ("--wheel", "300"),
+            ("--aftertouch", " 1"),
+            ("--pedal", "-1"),
+            ("--notes", "60,300"),
+            ("--notes", "60,"),
+            ("--frames", " 24000"),
+            ("--every", "0"),
+        ] {
+            let err = check(&[flag, value]).unwrap_err();
+            assert!(err.contains(flag), "{err}");
+        }
+        check(&["--velocity", "127", "--notes", "0, 127", "--skip", "0"]).unwrap();
     }
 
     #[test]
