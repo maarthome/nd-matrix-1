@@ -465,12 +465,17 @@ fn eq_comp_rate_is_off_by_default_and_reaches_every_fx_chain() {
 }
 
 #[test]
-fn eq_unit_calls_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.eq_unit_calls);
-    let o = FirmwareOptions::from_args(&args(&["--eq-unit-calls"])).unwrap();
-    assert!(o.fx.eq_unit_calls && o.summary().contains("eq-unit-calls"));
+fn eq_unit_calls_is_on_by_default_and_the_legacy_flag_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.eq_unit_calls);
+    assert!(FirmwareOptions::firmware_all().fx.eq_unit_calls);
+    let old = FirmwareOptions::from_args(&args(&["--eq-unit-calls"])).unwrap();
+    assert!(old.fx.eq_unit_calls, "the opt-in spelling stays accepted");
+    let off = FirmwareOptions::from_args(&args(&["--legacy-eq-unit-calls"])).unwrap();
+    assert!(!off.fx.eq_unit_calls && off.summary().contains("legacy-eq-unit-calls"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
-    o.apply_to(&mut e);
+    off.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.eq_unit_calls));
+    FirmwareOptions::default().apply_exact(&mut e);
     assert!(e.fx_chains.iter().all(|c| c.firmware_fx.eq_unit_calls));
     // the synth chains are the ones that change: their unit gives 4 frames per call
     let frames: Vec<usize> = e.fx_chains.iter().map(|c| c.mod1_unit_frames).collect();
@@ -540,19 +545,24 @@ fn spring_color_is_off_by_default_and_reaches_every_fx_chain() {
 }
 
 #[test]
-fn delay_fb_rate_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.delay_fb_unit_rate);
-    assert!(!FirmwareOptions::firmware_all().fx.delay_fb_unit_rate);
-    let o = FirmwareOptions::from_args(&args(&["--fx-delay-fb-rate"])).unwrap();
-    assert!(o.fx.delay_fb_unit_rate && o.summary().contains("fx-delay-fb-rate"));
+fn delay_fb_rate_is_on_by_default_and_the_legacy_flag_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.delay_fb_unit_rate);
+    assert!(FirmwareOptions::firmware_all().fx.delay_fb_unit_rate);
+    let old = FirmwareOptions::from_args(&args(&["--fx-delay-fb-rate"])).unwrap();
+    assert!(
+        old.fx.delay_fb_unit_rate,
+        "the opt-in spelling stays accepted"
+    );
+    let off = FirmwareOptions::from_args(&args(&["--legacy-delay-fb-rate"])).unwrap();
+    assert!(!off.fx.delay_fb_unit_rate && off.summary().contains("legacy-delay-fb-rate"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
-    o.apply_to(&mut e);
-    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_fb_unit_rate));
-    FirmwareOptions::default().apply_exact(&mut e);
+    off.apply_to(&mut e);
     assert!(e
         .fx_chains
         .iter()
         .all(|c| !c.firmware_fx.delay_fb_unit_rate));
+    FirmwareOptions::default().apply_exact(&mut e);
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_fb_unit_rate));
 }
 
 #[test]
@@ -566,12 +576,17 @@ fn delay_analog_is_off_by_default_and_reaches_every_fx_chain() {
 }
 
 #[test]
-fn mod1_clock_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.mod1_clock);
-    let o = FirmwareOptions::from_args(&args(&["--fx-mod1-clock"])).unwrap();
-    assert!(o.fx.mod1_clock && o.summary().contains("fx-mod1-clock"));
+fn mod1_clock_is_on_by_default_and_the_legacy_flag_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.mod1_clock);
+    assert!(FirmwareOptions::firmware_all().fx.mod1_clock);
+    let old = FirmwareOptions::from_args(&args(&["--fx-mod1-clock"])).unwrap();
+    assert!(old.fx.mod1_clock, "the opt-in spelling stays accepted");
+    let off = FirmwareOptions::from_args(&args(&["--legacy-mod1-clock"])).unwrap();
+    assert!(!off.fx.mod1_clock && off.summary().contains("legacy-mod1-clock"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
-    o.apply_to(&mut e);
+    off.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.mod1_clock));
+    FirmwareOptions::default().apply_exact(&mut e);
     assert!(e.fx_chains.iter().all(|c| c.firmware_fx.mod1_clock));
 }
 
@@ -589,16 +604,18 @@ fn delay_fb_chorus_is_off_by_default_and_reaches_every_fx_chain() {
 }
 
 #[test]
-fn mod_call_rate_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.mod_call_rate);
-    assert!(!FirmwareOptions::firmware_all().fx.mod_call_rate);
-    let o = FirmwareOptions::from_args(&args(&["--fx-mod-call-rate"])).unwrap();
-    assert!(o.fx.mod_call_rate && o.summary().contains("fx-mod-call-rate"));
+fn mod_call_rate_is_on_by_default_and_the_legacy_flag_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.mod_call_rate);
+    assert!(FirmwareOptions::firmware_all().fx.mod_call_rate);
+    let old = FirmwareOptions::from_args(&args(&["--fx-mod-call-rate"])).unwrap();
+    assert!(old.fx.mod_call_rate, "the opt-in spelling stays accepted");
+    let off = FirmwareOptions::from_args(&args(&["--legacy-mod-call-rate"])).unwrap();
+    assert!(!off.fx.mod_call_rate && off.summary().contains("legacy-mod-call-rate"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
-    o.apply_to(&mut e);
-    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.mod_call_rate));
-    FirmwareOptions::default().apply_exact(&mut e);
+    off.apply_to(&mut e);
     assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.mod_call_rate));
+    FirmwareOptions::default().apply_exact(&mut e);
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.mod_call_rate));
 }
 
 #[test]

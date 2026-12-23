@@ -60,8 +60,9 @@ fn the_osc_ctrl_lfo_is_inert_on_a_fixed_pulse() {
 }
 
 #[test]
-fn a_new_layer_is_not_fixed() {
-    assert!(!SynthLayer::new(48_000.0).osc_ctrl_fixed);
+fn a_new_layer_is_fixed_and_the_legacy_layer_is_not() {
+    assert!(SynthLayer::new(48_000.0).osc_ctrl_fixed);
+    assert!(!SynthLayer::legacy(48_000.0).osc_ctrl_fixed);
 }
 
 #[test]

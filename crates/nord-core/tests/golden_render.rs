@@ -32,10 +32,11 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "engine",
         480000,
-        0.750560,
-        0.160828,
-        // D1232 (`FPACK` ties up; peak difference -107 dBFS)
-        "2f1e71d5dcb61c01614e10d3e8586fb3c34009cdec957e68510f6121acb14658",
+        0.734867,
+        0.158862,
+        // D1250 (the synth Amp EQ runs its unit's 4-frame routine): Linux x86_64 release; not yet
+        // re-run on Windows, so `WHOLE` below is stale too.
+        "08c6007a69af0c518c071bccd982c673d88a6166989baaab4da952ff67f9bc2e",
     ),
     (
         "synth",

@@ -39,6 +39,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.legacy_b3 = src.legacy_b3;
             dst.b3_tail = src.b3_tail;
             dst.organ_key_click = src.organ_key_click;
+            dst.vox_key_queue = src.vox_key_queue;
             dst.farfisa_processor = src.farfisa_processor;
             dst.b3_bass_processor = src.b3_bass_processor;
             dst.b3_bass_exact = src.b3_bass_exact;
@@ -70,6 +71,9 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_stages = src.synth_stages;
             dst.synth_knob_laws = src.synth_knob_laws;
             dst.synth_velocity_fw = src.synth_velocity_fw;
+            dst.synth_glide_law = src.synth_glide_law;
+            dst.synth_arp_accent_law = src.synth_arp_accent_law;
+            dst.synth_fixed_osc_ctrl = src.synth_fixed_osc_ctrl;
             dst.synth_fw_resonance = src.synth_fw_resonance;
             dst.synth_res_smooth = src.synth_res_smooth;
             dst.synth_ladder_law = src.synth_ladder_law;
@@ -143,6 +147,11 @@ mod tests {
         assert!(!c.synth_velocity_fw && !c.piano_touch);
         // D262: the pedal-down firmware voice list is a default flip too (issue #679).
         assert!(!c.piano_pedal_voices && firmware().piano_pedal_voices);
+        // D1250: the ported switches are default flips too.
+        assert!(c.vox_key_queue == Some(false) && firmware().vox_key_queue.is_none());
+        assert!(!c.synth_glide_law && firmware().synth_glide_law);
+        assert!(!c.synth_arp_accent_law && firmware().synth_arp_accent_law);
+        assert!(!c.synth_fixed_osc_ctrl && firmware().synth_fixed_osc_ctrl);
         // D281: the verified piano layer level law is a default flip too.
         assert!(!c.piano_layer_law && firmware().piano_layer_law);
         // D279: the CC64 law and the soft pedal law are default flips too.

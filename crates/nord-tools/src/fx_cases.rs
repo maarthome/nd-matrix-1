@@ -160,6 +160,8 @@ pub fn chain(case: &Case, fw: bool) -> LayerFxChain {
             // The model is the oracle-verified stage with the verified laws (D314), the default
             // since D380; the engine path does not run them.
             fx.firmware_fx.mod_fx_laws = true;
+            // and at the firmware call rate, the default since D1250
+            fx.firmware_fx.mod_call_rate = true;
         }
         if case.port == "delay-laws" {
             fx.firmware_fx.delay_time = true;

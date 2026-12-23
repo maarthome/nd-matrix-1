@@ -29,14 +29,24 @@ pub const GROUPS: [(&str, Revert); GROUP_COUNT] = [
         o.fx.delay_time = d.fx.delay_time;
         // the delay feedback filter is part of the port since D1152
         o.fx.delay_fb_filter = d.fx.delay_fb_filter;
+        // and its corners at the delay unit's rate since D1250
+        o.fx.delay_fb_unit_rate = d.fx.delay_fb_unit_rate;
     }),
     ("fx_compressor", |o, d| o.fx.compressor = d.fx.compressor),
     ("fx_reverb", |o, d| {
         o.fx.reverb_mix = d.fx.reverb_mix;
         o.fx.reverb = d.fx.reverb;
     }),
-    ("fx_eq", |o, d| o.fx.eq = d.fx.eq),
-    ("fx_mod1", |o, d| o.fx.mod1 = d.fx.mod1),
+    ("fx_eq", |o, d| {
+        o.fx.eq = d.fx.eq;
+        // the unit's routine is part of the port since D1250
+        o.fx.eq_unit_calls = d.fx.eq_unit_calls;
+    }),
+    ("fx_mod1", |o, d| {
+        o.fx.mod1 = d.fx.mod1;
+        // the Master Clock path is part of the port since D1250
+        o.fx.mod1_clock = d.fx.mod1_clock;
+    }),
     ("fx_mod2", |o, d| o.fx.mod2 = d.fx.mod2),
 ];
 
@@ -209,6 +219,7 @@ mod tests {
         o.fx.lp24 = true;
         o.fx.mod_fx_laws = true;
         o.fx.clean_drive = true;
+        o.fx.mod_call_rate = true; // shared by Mod 1 and Mod 2, like `mod_fx_laws`
         o
     }
 
@@ -288,6 +299,7 @@ mod tests {
                 f.fx.lp24 = false;
                 f.fx.mod_fx_laws = false;
                 f.fx.clean_drive = false;
+                f.fx.mod_call_rate = false;
                 f
             },
             "the refinements are subgroups, not part of the group flip"
@@ -308,6 +320,7 @@ mod tests {
                 lp24: false, // a subgroup too (D188, D325): the flip from `pre()` leaves it off
                 mod_fx_laws: false, // a subgroup too (D380): the flip from `pre()` leaves it off
                 clean_drive: false, // a subgroup too (D1208)
+                mod_call_rate: false, // a refinement shared by Mod 1 and Mod 2 (D1250)
                 ..FirmwareFx::PARITY
             }
         );

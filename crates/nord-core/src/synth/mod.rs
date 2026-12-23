@@ -661,6 +661,8 @@ impl SynthLayer {
             arp_range_law: false,
             arp_accent_law: false,
             arp_firmware_gate: false,
+            glide_law: false,
+            osc_ctrl_fixed: false,
             ..Self::new(sample_rate)
         }
     }

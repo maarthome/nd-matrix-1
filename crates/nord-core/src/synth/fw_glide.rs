@@ -73,13 +73,15 @@ mod tests {
     #[test]
     fn a_layer_latches_the_firmware_speed_only_with_the_flag() {
         let mut s = SynthLayer::new(48_000.0);
+        assert!(s.glide_law, "on by default since D1250");
+        s.glide_law = false;
         s.mono = true;
         s.glide_sec = 0.135; // knob 2.6, raw 33
         s.note_on(48, 100);
         s.note_on(72, 100);
         assert!(s.voices.iter().all(|v| v.glide_rate == 0.0));
         for _ in 0..20_000 {
-            s.render_frame(); // the default glide lands on note 72
+            s.render_frame(); // the earlier glide lands on note 72
         }
         s.glide_law = true;
         s.note_on(48, 100);
