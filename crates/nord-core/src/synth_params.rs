@@ -232,6 +232,8 @@ pub fn apply_decoded_layer(
     apply_envelopes(synth, dec);
     apply_modulation(synth, dec);
     apply_voice_mode(synth, dec);
+    // `dec.pan` is the raw 7-bit field over 127.
+    synth.layer_pan = crate::synth::layer_pan_position((dec.pan * 127.0).round() as u8);
 }
 
 #[cfg(test)]

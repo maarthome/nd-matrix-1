@@ -207,9 +207,9 @@ mod tests {
         );
     }
 
-    /// The firmware has no synth layer pan (`docs/research/lle-synth-layer-gain-path.md`, finding
-    /// 3): the native fader scales both channels alike, so the L / R energy ratio of a held note
-    /// does not depend on the layer level.
+    /// The layer level law has no pan in it: the fader scales both channels alike, so the L / R
+    /// energy ratio of a held note does not depend on the layer level. The program's layer pan is
+    /// a separate stage (`synth/layer_pan.rs`).
     #[test]
     fn synth_layer_level_has_no_pan() {
         let lr = |level: f32| {
