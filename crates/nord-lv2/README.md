@@ -35,8 +35,11 @@ nord-stage4.lv2/
   programs/  programs the `program` port steps through (.ns4p)
 ```
 
-The first matching file in alphabetical order is used, the folders are created on install and on
-first load, and their contents are never committed (D20, D22). Precedence for each:
+The first matching file in alphabetical order is used (in `sounds/` the first archive is the
+primary bank and the rest are merged), the folders are created on install and on first load, and
+their contents are never committed (D20, D22). `install-lv2.sh` copies only the Nord OS file into
+the bundle; banks and programs are gigabytes, so it creates those folders empty and copies them
+only when run with `content_dirs`. Precedence for each:
 `$NS4_WAVE_TABLES` / `$NS4_LIBRARY` / `$NS4_PROGRAM_DIR` first, then the bundle, then the path
 saved by `ns4 firmware set` / `ns4 library set` on that machine.
 
