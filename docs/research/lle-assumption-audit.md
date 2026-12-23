@@ -140,7 +140,7 @@ Not in the default lane run, so not measured: `flash_dev.rs` and `library.rs` (n
 
 ### 5.4 Stubs
 
-Hits are over boot plus 1,900 ticks (`arm-poll-census`, v1.68; v1.66 counts are identical).
+Hits are over boot plus 1,900 ticks (`arm-poll-census`, v1.68; v1.66 counts are identical). Every stub answer is tagged `ASSUMED` next to its installation (`machine/boot.rs`, `machine/system.rs`); none is promoted.
 
 | Stub | Real function | Hits | Change tried | Lane |
 |---|---|---:|---|---|
