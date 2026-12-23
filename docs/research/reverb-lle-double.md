@@ -39,7 +39,7 @@ The piano buses run the 2-frame routine `0x1211C1` ([lle-program-reverb](lle-pro
 | 10 Cathedral | -38.2, 15.1 | -48.0, 1.7 | -38.2, 14.0 | -17.0 |
 | 11 Cathedral chorale | -39.9, 17.9 | -45.6, 1.6 | -39.6, 14.7 | 0.6 |
 
-Hall at 38: LLE -54.6 dB, port with ring words -54.7 dB, default words -64.6 dB.
+Hall at 38: LLE -54.6 dB, port with ring words -54.7 dB, captured words -64.6 dB.
 
 - With the ring words the held level is within 0.5 dB for all ten types. With the captured words (the default before D1314) it is 6 to 18 dB low.
 - The chorale types match in level but not sample by sample. Their first 0.3 s match better (-6 to -12 dB) than later ones; a modulation that starts at another phase would do this (ASSUMED, not tested).
