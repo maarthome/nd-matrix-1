@@ -41,11 +41,13 @@ uv run --with unicorn python tools/arm_store.py store target/fw_unpacked/bank0_C
     target/fw_unpacked/bank0_SRAM.bin --state target/oled/state.bin --out target/oled/eeprom.bin
 ```
 
+Firmware check (returns early without images): `NS4_STORE_TEMPLATE=$PWD/target/oled/eeprom.bin cargo test --release -p nord-lle --test panel_display_fw`; `NS4_OLED_OUT=<dir under target/>` writes the frames as PBM.
+
 | Item | Tag | Evidence |
 |---|---|---|
-| Key ids and positions | `VERIFIED` (harness) | `tools/arm_events.py::KEY_IDS`, [arm-oled-render](../research/arm-oled-render.md) s7, s12.1; not run through `nord-lle` on firmware |
-| Flush entry, display object offsets | `VERIFIED` (harness) | same note s2.2, s2.3, `arm-addr-v166-v168.csv`; the Rust path is tested on synthetic objects only |
-| Store record layout, CRC = `.ns4p` checksum | `VERIFIED` | same note s13, `cbin/checksum.rs`; boot of a rewritten image on firmware not run |
+| Key ids and positions | `VERIFIED` (harness) | `tools/arm_events.py::KEY_IDS`, [arm-oled-render](../research/arm-oled-render.md) s7, s12.1; Transpose checked on v1.66 (`tests/panel_display_fw.rs`); the other six not pressed on firmware |
+| Flush entry, display object offsets | `VERIFIED` (harness) | same note s2.2, s2.3, `arm-addr-v166-v168.csv`; Rust path run on v1.66: home screen and Transpose popup drawn (`tests/panel_display_fw.rs`); v1.68 not run |
+| Store record layout, CRC = `.ns4p` checksum | `VERIFIED` | same note s13, `cbin/checksum.rs`; v1.66 boot of rewritten images shows the names of factory programs A:11, A:12 and A:19 (same test); only the name was seen, the section parameters were not checked |
 | Category word at record `+40` | `ASSUMED` | equals `0x11` in the default program; a Store with another category would confirm |
 | 100 tick key hold, 800 tick mirror period | `EMPIRICAL` / `ASSUMED` | harness holds (`tools/arm_screens.py`); period is a choice |
 

@@ -22,7 +22,7 @@ const KEYS: [(u8, u8, u8, u8); 7] = [
 ];
 /// EMPIRICAL: ticks a level is held. The harness needs 40 to 60 of its ticks for the program
 /// buttons and presses with 100 (`tools/arm_screens.py`, research note s7); ASSUMED to carry
-/// over to engine ticks, which only the real firmware run would confirm.
+/// over to engine ticks; it does for Transpose on v1.66 (`tests/panel_display_fw.rs`).
 pub const MIN_HOLD_TICKS: u32 = 100;
 
 /// Matrix position `(strobe, port, bit)` of the button with firmware id `id`.

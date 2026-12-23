@@ -39,5 +39,5 @@ Default backend switch (`ns4-lle7`).
 ## 2026-12-23: ARM0 side in the offline engine (`crates/nord-lle`)
 
 - Buttons (`panel_keys.rs`, 7 ids with known matrix position) next to the encoder turns; OLED mirror (`display.rs`, opt-in) feeds `fill_telemetry`; `program_store.rs` puts one `.ns4b` program into a local EEPROM template.
-- Tested on synthetic fixtures only: no firmware images in the session. The criteria above stay unticked.
+- Checked on v1.66 (`tests/panel_display_fw.rs`): home screen, Transpose popup, factory program names through the store. The criteria above stay unticked (no live backend).
 - Waiting on `ns4-lle5`: a live plugin backend that calls these (and real panel ids from the GUI). Not decoded: LEDs, analog controls, most key ids, the store directory.
