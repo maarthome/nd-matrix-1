@@ -19,7 +19,7 @@ The callback renders through `Stage4Engine::render_frames`, the same bits as fra
 
 ## Buffer size
 
-Standalone only: the plugin's buffer is the DAW's. Decision: D_PR_.
+Standalone only: the plugin's buffer is the DAW's. Decision: [D1351](../decisions/D1351-keep-the-engine-across-an-audio-stream-rebuild.md).
 
 | Item | Behaviour |
 |---|---|
