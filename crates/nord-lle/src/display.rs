@@ -95,7 +95,7 @@ impl DisplayMirror {
             if !in_ram(m, buffer, OLED_BYTES as u32) {
                 continue;
             }
-            for (i, bytes) in frame.chunks_exact_mut(4).enumerate() {
+            for (i, bytes) in frame.as_chunks_mut::<4>().0.iter_mut().enumerate() {
                 bytes.copy_from_slice(&m.read32(buffer + 4 * i as u32).to_le_bytes());
             }
         }
