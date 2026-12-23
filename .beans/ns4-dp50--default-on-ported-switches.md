@@ -21,7 +21,7 @@ The native core matches the firmware without extra flags.
 - [x] Specs, roadmap and decision record updated.
 
 ## Out of Scope
-The 17-clip `synth_validate.py` mean (needs the owner's hardware clips). `piano_slew` and the piano chain (the owner preferred the default by ear). The SHARC+ reverb bounds (on hold while the reverb capture is investigated). Switches merged while this was prepared (follow-up).
+The 17-clip `synth_validate.py` mean (needs the owner's hardware clips). `piano_slew` and the piano chain (the owner preferred the default by ear). The SHARC+ reverb bounds (on hold while the reverb capture is investigated). Switches with an ASSUMED or EMPIRICAL part (listed in D1314b).
 
 ## Summary of Changes
-Nine switches are on by default: Mod 1 / Mod 2 call rate, delay feedback filter rate, synth Amp EQ routine, synth glide law, arp accent law, fixed Osc Ctrl on WAVE and PURE pulses, Vox key queue, synth sustain pedal, compressor Fast words. The third batch (D1314a, pull request 1284) is carried along with the fixes from its review. The reverb pointer words landed separately (D1330). See D1314 for the evidence and the list left off.
+Nine switches are on by default: Mod 1 / Mod 2 call rate, delay feedback filter rate, synth Amp EQ routine, synth glide law, arp accent law, fixed Osc Ctrl on WAVE and PURE pulses, Vox key queue, synth sustain pedal, compressor Fast words. The third batch (D1314a, pull request 1284) is carried along with the fixes from its review. The reverb pointer words landed separately (D1330). A second set (D1314b) adds the organ and piano octave limits, the `Pipe2` wave, the piano stream edges, the firmware Osc Ctrl law and its velocity factor, the mono return order, the sample tail filter, the compressor second detector, the Flanger / Vibe variation words and Mod 1 under the Master Clock. See D1314 and D1314b for the evidence and the lists left off.

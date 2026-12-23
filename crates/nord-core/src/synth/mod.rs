@@ -529,9 +529,8 @@ pub struct SynthLayer {
     /// Opt-in: every strike takes a new voice, as the ARM's allocator does
     /// (`docs/research/synth-sustped.md` s4). Off: the voice of the same note is retriggered.
     pub firmware_restrike: bool,
-    /// Opt-in `--sample-deemphasis`: play each stroke through the SY unpacker's tail filter
-    /// (`cbin::sample_tail`, VERIFIED selector and filter; D1317). Off by default until the D22
-    /// clip guard runs.
+    /// On by default since D1314b: play each stroke through the SY unpacker's tail filter
+    /// (`cbin::sample_tail`, VERIFIED selector and filter; D1317).
     pub sample_deemphasis: bool,
     strip_cache: Option<(StripKey, StripParams)>,
     ctrl_counter: u32,
@@ -548,12 +547,12 @@ pub struct SynthLayer {
     /// Strip chain: PURE sine, triangle, pulses and SYNC pulses play the firmware stages
     /// (`fw_pure.rs`, VERIFIED; on in `new` and `FirmwareOptions::default()`, off in `legacy`, D1319).
     pub fw_pure_waves: bool,
-    /// Strip chain only, opt-in (`--synth-fw-osc-ctrl`): Osc Ctrl follows the knob, the LFO and the
+    /// Strip chain only, on by default since D1314b: Osc Ctrl follows the knob, the LFO and the
     /// oscillator envelope as the ORG core 2 pass builds it (`fw_osc_ctrl.rs`). Implies
     /// `osc_ctrl_fixed`.
     pub fw_osc_ctrl: bool,
     /// Under Osc Ctrl the oscillator envelope velocity scales by the firmware's `G / 128` instead
-    /// of the linear velocity (opt-in; no effect with `osc_env_velocity` off or Env To Pitch).
+    /// of the linear velocity (on by default since D1314b; no effect with `osc_env_velocity` off or Env To Pitch).
     pub osc_ctrl_env_fw_velocity: bool,
     pub fm_amount: f32,
     pub fm_ratio: f32,
@@ -614,7 +613,7 @@ pub struct SynthLayer {
     /// The firmware's speed for `glide_sec`'s knob (`fw_glide.rs`). On by default since D1314;
     /// `--legacy-glide-law` turns it off.
     pub glide_law: bool,
-    /// Opt-in `--synth-mono-return-law`: priority Off returns to the previously pressed key
+    /// On by default since D1314b: priority Off returns to the previously pressed key
     /// (`press_order.rs`).
     pub mono_return_law: bool,
     pub note_priority: NotePriority,
@@ -831,7 +830,7 @@ impl SynthLayer {
             sample_kernel_by_key: true,
             sample_pitch_fw: false,
             firmware_restrike: false,
-            sample_deemphasis: false,
+            sample_deemphasis: true,
             osc_shape_category: false,
             strip_cache: None,
             ctrl_counter: 0,
@@ -840,8 +839,8 @@ impl SynthLayer {
             osc_ctrl_fixed: true,
             pure_wave: None,
             fw_pure_waves: true,
-            fw_osc_ctrl: false,
-            osc_ctrl_env_fw_velocity: false,
+            fw_osc_ctrl: true,
+            osc_ctrl_env_fw_velocity: true,
             fm_amount: 0.35,
             fm_ratio: 2.0,
             fm_feedback: 0.0,
@@ -877,7 +876,7 @@ impl SynthLayer {
             legato: false,
             glide_sec: 0.0,
             glide_law: true,
-            mono_return_law: false,
+            mono_return_law: true,
             note_priority: NotePriority::Off,
             pitch_cents: 0.0,
             amp_velocity: 1.0,

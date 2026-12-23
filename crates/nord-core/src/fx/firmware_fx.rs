@@ -111,12 +111,12 @@ pub struct FirmwareFx {
     /// Only read with `compressor`. Not in `FX_PORT_NAMES`: it is a refinement of the `compressor`
     /// port, on in `ALL` and `PARITY`; `--legacy-compressor-row` and `--legacy-fx-ports` turn it off.
     pub compressor_row: bool,
-    /// Opt-in: the compressor's second detector keeps the threshold the FX image holds (`c[-0x18]` =
+    /// The compressor's second detector keeps the threshold the FX image holds (`c[-0x18]` =
     /// 0.0, a peak limiter at 0 dBFS), as the hardware does, instead of the `kCmpAmt` threshold the
     /// port writes there. VERIFIED: the ARM writes only `c[-0x20..=-0x1B]`, the image word is 0.0,
-    /// and the port with 0.0 nulls the oracle (`docs/research/fx-compressor-limiter.md`). The
-    /// default waits for owner approval (D22). Only read with `compressor` and `compressor_row`.
-    /// Not in `FX_PORT_NAMES`, not in `ALL`.
+    /// and the port with 0.0 nulls the oracle (`docs/research/fx-compressor-limiter.md`). On by
+    /// default since D1314b. Only read with `compressor` and `compressor_row`.
+    /// Not in `FX_PORT_NAMES`; in `ALL`.
     pub compressor_limiter: bool,
     /// Opt-in (D186): the firmware RM / A-WAH / WAH / PUMP stage runs the frames per call of the
     /// layer's unit (`LayerFxChain::mod1_unit_frames`: 2 for the organ and piano units, 4 for the
@@ -256,10 +256,10 @@ pub struct FirmwareFx {
     /// of `kRvbColor` Dark / Bright (`fw_rvb_words.rs`) instead of Normal for every colour. Not in
     /// `FX_PORT_NAMES`. In `ALL`.
     pub spring_color: bool,
-    /// Opt-in: an A-PAN or TREM program with MST CLK follows the Master Clock in its firmware
+    /// An A-PAN or TREM program with MST CLK follows the Master Clock in its firmware
     /// routine (`fx/mod1_clock.rs`) instead of running free at the stored rate. Without `mod1` the
     /// engine's auto-pan and tremolo take the tempo too.
-    /// Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    /// On by default since D1314b. Not in `FX_PORT_NAMES`; in `ALL`.
     pub mod1_clock: bool,
     /// On by default since D1314 (`--legacy-mod-call-rate`, `--legacy-fx-ports` and `--legacy-all`
     /// turn it off): the A-Pan, Tremolo and Mod 2 routines run one call per 2 frames, the
@@ -271,10 +271,10 @@ pub struct FirmwareFx {
     /// filters and all-passes sit where the firmware puts them (`fx/fw_mod2_rate.rs`). Only read
     /// with `mod2`. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub mod2_fw_rate: bool,
-    /// Opt-in: the Mod 2 variations that inherit words of their base type run the firmware's own:
+    /// The Mod 2 variations that inherit words of their base type run the firmware's own:
     /// type 7 (`VIBE`) silences the delayed copy and leaves the all-pass output flat, type 3
-    /// (`FLANG`) is mono (`docs/research/fx-mod2-variations.md`). Only read with `mod2`. Not in `FX_PORT_NAMES`, not
-    /// in `ALL`, off by default: no hardware recording yet.
+    /// (`FLANG`) is mono (`docs/research/fx-mod2-variations.md`). Only read with `mod2`. On by default since D1314b
+    /// (no hardware recording yet). Not in `FX_PORT_NAMES`; in `ALL`.
     pub mod2_variation_words: bool,
     /// Opt-in: the Mod 2 stages of the synth layers run the synth unit's own words at its own
     /// rate, twice the piano unit's (`docs/research/fx-mod2-unit-port.md`). Organ and piano
@@ -408,7 +408,7 @@ impl FirmwareFx {
         mod2: true,
         lp24: true,
         compressor_row: true,
-        compressor_limiter: false,
+        compressor_limiter: true,
         mod1_unit_calls: false,
         eq_unit_calls: true,
         eq_word_laws: true,
@@ -433,10 +433,10 @@ impl FirmwareFx {
         spring_color: true,
         eq_comp_rate: true,
         mod1_rate_morph: true,
-        mod1_clock: false,
+        mod1_clock: true,
         mod_call_rate: true,
         mod2_fw_rate: false,
-        mod2_variation_words: false,
+        mod2_variation_words: true,
         mod2_unit_words: false,
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,

@@ -163,7 +163,7 @@ Source: [smp-kernel-fit](../research/smp-kernel-fit.md) (VERIFIED, `tools/ns4_sm
 | Item | Definition |
 |---|---|
 | Position | `pos = n + frac`; `phase p = floor(frac * 256)` (hardware: `frac >> 24`, truncation) |
-| Taps | tap `t = 0..5` weighs sample `n - 2 + t`; samples past either end repeat the edge sample (ASSUMED; `--piano-stream-edges` reads the hardware's samples at a `.npno` start and loop seam, below) |
+| Taps | tap `t = 0..5` weighs sample `n - 2 + t`; samples past either end repeat the edge sample (ASSUMED; a `.npno` start and loop seam read the hardware's samples by default, below) |
 | Offset | `d = (2 - t) + p / 256` |
 | Kernel | `u(d) = sinc(d) * (0.54 + 0.46 cos(pi d / 3))`; `h[t][p] = u + (1 - sum_t u) / 6` |
 | Word | `min(round(h * 2^23), 2^23 - 1) << 8` (Q31, low byte zero; the peak saturates to `0x7FFFFF00`) |
@@ -190,7 +190,7 @@ Slew rate word (D110, [piano-attack-oracle](../research/piano-attack-oracle.md))
 
 Stream edges (VERIFIED runs): a counter at or above `F-8` wraps by `F-7` and rotates the history offset `F-24` by the same amount; the slew rate `F17` is `F+6` above `F-8 - F-7` and `F+7` below; a counter at or above `F-9` frees the voice; there is no step clamp (step above 1 skips residuals) and no end test on the 256-word ring. The engine's edge-sample repeat (section 9) is an approximation of loop and stop by position.
 
-**Stream edge switch (`PianoLayer::firmware_stream_edges`, `--piano-stream-edges`, `piano/stream_edge.rs`, opt-in, D22).** Sample `i` of a `.npno` stroke as the kernel sees it:
+**Stream edge switch (`PianoLayer::firmware_stream_edges`, `--piano-stream-edges`, `piano/stream_edge.rs`, default since D1314b, `--legacy-piano-stream-edges` restores).** Sample `i` of a `.npno` stroke as the kernel sees it:
 
 | `i` | Sample | Tag |
 |---|---|---|
@@ -253,6 +253,6 @@ Source: [piano-release-voice](../research/piano-release-voice.md). The key-up st
 
 **Level and record (D1107, [piano-release-level](../research/piano-release-level.md), VERIFIED).** With `firmware_key_up` or `firmware_slew` and a level model, `NpnoLevel::key_up` picks the key-up stroke and `F15` as the ARM does: `p` = byte `0x33` of the note's layer-0 stroke; the layer-2 record with the largest byte `0x74` at or below `q = p`, `q += 5` while `p` exceeds its byte `0x05`; `F15 = level_q23(max(0, rec[0x5E] + 10 - 2 b))`, `b` = signed byte `0x2B8 + note` (`10 = 2 X`, `X = 5` observed, ASSUMED constant). The amplitude is then `F15` itself, without the 8x cap. Sounds without a level model keep the older rule (1.0, 0.922 at velocity 127, ASSUMED).
 
-## Octave Shift limit by key zone (`--piano-octave-limit`)
+## Octave Shift limit by key zone (default, D1314b; `--legacy-piano-octave-limit`)
 
-Opt-in. The firmware plays `clamp(stored, -((lower - 9) / 12), (120 - upper) / 12)`, `lower` / `upper` being the keys of the layer's zone: -1..+1 without a split. VERIFIED (`0xC01B0F6C`, class 1, [organ-octave-limit](../research/organ-octave-limit.md) section 5). The stored shift is unchanged.
+Default since D1314b. The firmware plays `clamp(stored, -((lower - 9) / 12), (120 - upper) / 12)`, `lower` / `upper` being the keys of the layer's zone: -1..+1 without a split. VERIFIED (`0xC01B0F6C`, class 1, [organ-octave-limit](../research/organ-octave-limit.md) section 5). The stored shift is unchanged.

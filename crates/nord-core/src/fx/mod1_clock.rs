@@ -1,4 +1,4 @@
-//! Mod 1 under the Master Clock for A-PAN and TREM (opt-in `FirmwareFx::mod1_clock`).
+//! Mod 1 under the Master Clock for A-PAN and TREM (`FirmwareFx::mod1_clock`, default since D1314b).
 //!
 //! With `kFx1ClkEnable` = 1 the ARM handler of `kFx1RateClkDiv` rewrites the A-PAN (`0x122D93`)
 //! and TREM (`0x122C39`) rows like the PUMP's (`fw_pump_clock`): the LFO position pointer

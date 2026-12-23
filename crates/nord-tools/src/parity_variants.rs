@@ -339,6 +339,9 @@ mod tests {
                     | "fx_pump_clock_law"
                     // D1314
                     | "synth_sustain_pedal"
+                    // D1314b
+                    | "piano_stream_edges"
+                    | "fx_compressor_limiter"
             ) {
                 assert_eq!(format!("{o:?}"), base, "{} is the default", var.id);
                 continue;

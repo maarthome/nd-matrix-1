@@ -11,6 +11,9 @@ fn render(midi_velocity: u8, set: impl Fn(&mut SynthLayer)) -> Vec<f32> {
     s.wavetable_position = 0.1;
     // With the fixed Osc Ctrl of D1314 a wavetable ignores the oscillator envelope altogether.
     s.osc_ctrl_fixed = false;
+    // the whole firmware law would replace the depth this file measures
+    s.fw_osc_ctrl = false;
+    s.osc_ctrl_env_fw_velocity = false;
     s.osc_env_amount = 0.8;
     s.osc_env_velocity = true;
     // The amp velocity is off so only the envelope depth follows the key.
@@ -21,8 +24,8 @@ fn render(midi_velocity: u8, set: impl Fn(&mut SynthLayer)) -> Vec<f32> {
 }
 
 #[test]
-fn a_new_layer_keeps_the_linear_velocity() {
-    assert!(!SynthLayer::new(48_000.0).osc_ctrl_env_fw_velocity);
+fn a_new_layer_has_the_firmware_factor() {
+    assert!(SynthLayer::new(48_000.0).osc_ctrl_env_fw_velocity);
 }
 
 #[test]
@@ -61,12 +64,11 @@ fn the_switch_needs_the_velocity_bit_and_leaves_env_to_pitch_alone() {
 }
 
 #[test]
-fn the_switch_is_off_by_default_and_reaches_every_synth_layer() {
-    assert!(!FirmwareOptions::default().synth_osc_ctrl_env_velocity);
-    assert!(!FirmwareOptions::firmware_all().synth_osc_ctrl_env_velocity);
+fn the_switch_is_on_by_default_and_reaches_every_synth_layer() {
+    assert!(FirmwareOptions::default().synth_osc_ctrl_env_velocity);
+    assert!(FirmwareOptions::firmware_all().synth_osc_ctrl_env_velocity);
     assert!(!FirmwareOptions::legacy_all().synth_osc_ctrl_env_velocity);
     let o = FirmwareOptions::from_args(&["--synth-osc-ctrl-env-velocity".to_string()]).unwrap();
-    assert!(o.summary().contains("osc-ctrl-env-velocity"));
     let mut engine = crate::engine::Stage4Engine::new(48_000.0);
     o.apply_to(&mut engine);
     for layer in [&engine.synth_a, &engine.synth_b, &engine.synth_c] {

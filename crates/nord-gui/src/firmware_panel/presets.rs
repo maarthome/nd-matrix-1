@@ -58,11 +58,13 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.leslie_ring = src.leslie_ring;
             dst.leslie_bus = src.leslie_bus;
             dst.organ_octave_limit = src.organ_octave_limit;
+            dst.pipe2_wave = src.pipe2_wave;
             dst.measured_tick = src.measured_tick;
         }
         Engine::Piano => {
             dst.piano_firmware_level = src.piano_firmware_level;
             dst.piano_octave_limit = src.piano_octave_limit;
+            dst.piano_stream_edges = src.piano_stream_edges;
             dst.piano_bus_scale = src.piano_bus_scale;
             dst.piano_touch = src.piano_touch;
             dst.piano_pedal_voices = src.piano_pedal_voices;
@@ -98,6 +100,9 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.sample_kernel_key = src.sample_kernel_key;
             dst.sample_pitch_fw = src.sample_pitch_fw;
             dst.sample_deemphasis = src.sample_deemphasis;
+            dst.synth_fw_osc_ctrl = src.synth_fw_osc_ctrl;
+            dst.synth_osc_ctrl_env_velocity = src.synth_osc_ctrl_env_velocity;
+            dst.synth_mono_return_law = src.synth_mono_return_law;
             dst.synth_layer_law = src.synth_layer_law;
             dst.measured_tick = src.measured_tick;
             dst.synth_sustain_pedal = src.synth_sustain_pedal;
@@ -199,6 +204,16 @@ mod tests {
         assert!(!c.piano_pedal_restrike && firmware().piano_pedal_restrike);
         // D292: the Vox firmware source is a default flip too (`legacy_vox` is the opt-out).
         assert!(c.legacy_vox && !firmware().legacy_vox);
+        // D1314b: the second set of ported switches.
+        let f = firmware();
+        assert!(!c.piano_stream_edges && f.piano_stream_edges);
+        assert!(!c.organ_octave_limit && f.organ_octave_limit);
+        assert!(!c.piano_octave_limit && f.piano_octave_limit);
+        assert!(!c.synth_fw_osc_ctrl && f.synth_fw_osc_ctrl);
+        assert!(!c.synth_osc_ctrl_env_velocity && f.synth_osc_ctrl_env_velocity);
+        assert!(!c.synth_mono_return_law && f.synth_mono_return_law);
+        assert!(!c.sample_deemphasis && f.sample_deemphasis);
+        assert_eq!(c.pipe2_wave, Some(false));
         // D225: the B3 generator is a default flip too (`legacy_b3` is the opt-out).
         assert!(c.legacy_b3 && !firmware().legacy_b3);
         assert!(!c.arp_firmware && !c.arp_firmware_gate && !c.firmware_morph);

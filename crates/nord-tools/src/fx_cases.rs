@@ -153,10 +153,16 @@ pub fn chain(case: &Case, fw: bool) -> LayerFxChain {
             fx.firmware_fx.compressor_row = true;
             // and the Fast words, the default since D1314
             fx.firmware_fx.compressor_response = true;
+            // and the image's 0 dBFS second detector, the default since D1314b
+            fx.firmware_fx.compressor_limiter = true;
         }
         if case.port == "mod1" {
             // PUMP (types 10, 11) has its own switch since D134; the other Mod 1 types follow `mod1`.
             fx.firmware_fx.pump = true;
+        }
+        if case.port == "mod2" {
+            // The Flanger / Vibe variation words, the default since D1314b.
+            fx.firmware_fx.mod2_variation_words = true;
         }
         if case.port == "mod1" || case.port == "mod2" {
             // The model is the oracle-verified stage with the verified laws (D314), the default

@@ -15,7 +15,7 @@ const SETTLE_FRAMES: usize = 48_000;
 /// The changes to the default `FirmwareFx` this harness can apply: the off-by-default switches of
 /// `docs/research/fx-same-input.md` s4 by field name, and `no_<field>` to take a default away
 /// (`no_clean_drive`: the `tanh` drive of before D1208; `no_delay_fb_filter`: before D1152;
-/// `no_reverb_ring_words`: the captured reverb words; the others: before D1314 and D1314a). The names the D1314 ones had while off are still accepted and
+/// `no_reverb_ring_words`: the captured reverb words; `no_mod1_clock`: before D1314b; the others: before D1314 and D1314a). The names the D1314 ones had while off are still accepted and
 /// change nothing.
 pub const FX_SWITCHES: [&str; 22] = [
     "mod1_unit_calls",
@@ -35,7 +35,7 @@ pub const FX_SWITCHES: [&str; 22] = [
     "no_eq_word_laws",
     "delay_analog_fw",
     "no_spring_color",
-    "mod1_clock",
+    "no_mod1_clock",
     "no_mod_call_rate",
     "no_delay_fb_unit_rate",
     "no_compressor_response",
@@ -49,7 +49,7 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
         let flag = match name {
             // on by default now: saved commands that turn them on change nothing
             "pump_clock_law" | "delay_ping_pong" | "delay_swing" | "eq_word_laws"
-            | "spring_color" => continue,
+            | "spring_color" | "mod1_clock" => continue,
             "mod1_unit_calls" => &mut fx.mod1_unit_calls,
             "compressor_first" => &mut fx.compressor_first,
             "no_pump_clock_law" => {
@@ -116,7 +116,10 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
                 fx.spring_color = false;
                 continue;
             }
-            "mod1_clock" => &mut fx.mod1_clock,
+            "no_mod1_clock" => {
+                fx.mod1_clock = false;
+                continue;
+            }
             "mod_call_rate" => &mut fx.mod_call_rate,
             "mod2_fw_rate" => &mut fx.mod2_fw_rate,
             "delay_fb_unit_rate" => &mut fx.delay_fb_unit_rate,
@@ -228,7 +231,7 @@ mod tests {
 
     #[test]
     fn the_names_of_switches_that_are_now_on_by_default_still_parse() {
-        let old = "pump_clock_law,delay_ping_pong,delay_swing,eq_word_laws,spring_color";
+        let old = "pump_clock_law,delay_ping_pong,delay_swing,eq_word_laws,spring_color,mod1_clock";
         assert_eq!(fx_with(old).unwrap(), FirmwareFx::DEFAULT);
     }
 

@@ -858,7 +858,7 @@ pub struct PianoLayer {
     /// there (`stream_edge`): the record's history before the start and the loop start after the
     /// loop end, instead of repeating the edge sample and reading past the loop. A voice of such a
     /// stroke also starts four positions early (`stream_edge::LEAD`). No effect with
-    /// `SampleInterp::Cubic` or on SFZ / WAV strokes. Default `false` (D22).
+    /// `SampleInterp::Cubic` or on SFZ / WAV strokes. On by default since D1314b.
     pub firmware_stream_edges: bool,
     /// Unison as the firmware plays it (`piano/unison.rs`), for sounds with a level model. Off:
     /// the ASSUMED 3.5 / 7 / 11.5 cent second read. Default `false` (D22).
@@ -989,7 +989,7 @@ impl PianoLayer {
             firmware_dyn_comp_law: false,
             firmware_soft_release: false,
             firmware_key_up: false,
-            firmware_stream_edges: false,
+            firmware_stream_edges: true,
             firmware_unison: false,
             firmware_pedal_voices: true,
             firmware_soft_pedal: true,

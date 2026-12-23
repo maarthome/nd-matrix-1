@@ -138,6 +138,7 @@ pub use output_level::{
     layer_level_gain, swell_word, OutputLevel, LEGACY_BUS_OVER_UNIT, ORGAN_BUS_GAIN, SWELL_DEFAULT,
 };
 pub use pipe2_wave::firmware_status as pipe2_wave_status;
+pub use pipe2_wave::firmware_status_of as pipe2_wave_status_of;
 pub use rotor_arm::speed_words as leslie_speed_words;
 pub use rotor_stop::{
     clamp_stop_angle, stop_angle_label, STOP_ANGLE_COUNT, STOP_ANGLE_LABELS, STOP_ANGLE_RAD,

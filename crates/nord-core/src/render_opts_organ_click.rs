@@ -14,7 +14,8 @@ use crate::engine::Stage4Engine;
 
 impl Stage4Engine {
     /// Installs the organ tables that are on by default with a readable OS update file (the wheel
-    /// law, D1152, the key taper, D1158, and the percussion key weights, D1314a). A real-time host calls this while it builds the
+    /// law, D1152, the key taper, D1158, the percussion key weights, D1314a, and the
+    /// `Pipe2` wave, D1314b). A real-time host calls this while it builds the
     /// engine: the first firmware options then find the tables loaded, so the audio thread reads
     /// no file and takes no cache lock. Setup-time call. Does nothing without the file.
     pub fn preload_default_organ_tables(&mut self) {
@@ -27,12 +28,16 @@ impl Stage4Engine {
         if matches!(crate::organ::b3_perc_weights_status(), Ok(true)) {
             apply_b3_percussion_weights(self, Some(true));
         }
+        if matches!(crate::organ::pipe2_wave_status(), Ok(true)) {
+            apply_pipe2_wave(self, Some(true));
+        }
     }
 }
 
 impl crate::render_opts::FirmwareOptions {
     /// Sets the file backed organ tables that are on by default with a readable OS update file
-    /// (the wheel law, the key taper and the percussion key weights) where the options leave them
+    /// (the wheel law, the key taper, the percussion key weights and the `Pipe2` wave) where the
+    /// options leave them
     /// unset, as `from_args` does. For presets built from [`Self::firmware_all`], which
     /// `apply_exact` would otherwise turn off. Setup-time call: it reads the file.
     pub fn with_default_organ_tables(self) -> Self {
@@ -52,6 +57,9 @@ impl crate::render_opts::FirmwareOptions {
         self.b3_percussion_weights = self
             .b3_percussion_weights
             .or_else(|| on(crate::organ::b3_perc_weights_status_of));
+        self.pipe2_wave = self
+            .pipe2_wave
+            .or_else(|| on(crate::organ::pipe2_wave_status_of));
         self
     }
 }

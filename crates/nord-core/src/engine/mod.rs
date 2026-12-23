@@ -262,10 +262,10 @@ pub struct Stage4Engine {
     /// switching it on in the audio thread allocates nothing (D483). Engine owned, so program
     /// state, clipboards and layer swaps never copy or drop it.
     pub(crate) leslie_parked: [Option<Box<crate::fx::FwLeslie>>; 3],
-    /// Opt-in (`--organ-octave-limit`): the organ Octave Shift is limited by the layer's key zone
+    /// On by default since D1314b: the organ Octave Shift is limited by the layer's key zone
     /// as the firmware does it ([`zone_octave`]). A run option, so Layer Init keeps it.
     pub organ_octave_limit: bool,
-    /// Opt-in (`--piano-octave-limit`): the same limit on the Piano Octave Shift. A run option.
+    /// On by default since D1314b: the same limit on the Piano Octave Shift. A run option.
     pub piano_octave_limit: bool,
     /// The Synth layers follow the SUSTPED bit of the loaded program (`cbin::synth_sustain`), and
     /// the firmware default (on) when no program is loaded. On by default since D1314;
@@ -389,8 +389,8 @@ impl Stage4Engine {
             program_gain: 1.0,
             synth_layer_law: true,
             leslie_parked: [None, None, None],
-            organ_octave_limit: false,
-            piano_octave_limit: false,
+            organ_octave_limit: true,
+            piano_octave_limit: true,
             synth_sustain_program: true,
             program_fx_global: false,
             program_performance: false,

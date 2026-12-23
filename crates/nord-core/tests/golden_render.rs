@@ -62,10 +62,11 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "fx",
         800000,
-        0.995186,
-        0.193461,
-        // D1314 and D1330 (the compressor Fast words, the firmware reverb words): Linux x86_64 release.
-        "64d5ab95ecabf6ffbbc149c43f4bd177b6965ca4c1b1224d85894b985eb8fd7b",
+        1.000000,
+        0.213286,
+        // D1314, D1330 and D1314b (compressor Fast words, firmware reverb words, the compressor's
+        // 0 dBFS second detector, which this sweep reaches): Linux x86_64 release.
+        "e2cb07afe1abec7b8eb0592f24151987aac9d2e4aa6dc9fc76664298b0529d3e",
     ),
 ];
 
