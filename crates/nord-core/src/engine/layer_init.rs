@@ -164,6 +164,15 @@ mod tests {
     }
 
     #[test]
+    fn synth_layer_init_keeps_the_firmware_shape_switch() {
+        let mut engine = Stage4Engine::new(48_000.0);
+        engine.synth_b.fw_shape_waves = true;
+        engine.layer_init(LayerInitTarget::SynthB);
+        assert!(engine.synth_b.fw_shape_waves);
+        assert!(!engine.synth_a.fw_shape_waves);
+    }
+
+    #[test]
     fn synth_layer_init_keeps_the_firmware_lfo_switch() {
         let mut engine = Stage4Engine::new(48_000.0);
         engine.synth_b.fw_lfo_gen = true;

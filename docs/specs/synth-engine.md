@@ -177,6 +177,7 @@ The firmware filter engine also runs `FwFilterType::Lp2` (stage `0x1253BD`, one 
 | Stage | Wave | Model | Port | Tag |
 |---|---|---|---|---|
 | `0x121FD8` | PURE 6 noise | LCG `s <- s 0x0BB38435 + 0x3619636B`, sample `s 2^-31` truncated to 24 bits | `noise_step`, `noise_sample`: bit exact | VERIFIED (oracle 320 of 320 words, golden 16 steps) |
+| `0x12169D` | SHAPE 1 Shape saw (opt-in `--synth-fw-shape`, default off: plain saw) | two half-amplitude saws per oscillator, the second `s5 / 2` cycles behind: a saw at 0, the octave up at 127 ([synth-shape-saw](../research/synth-shape-saw.md), [D1291](../decisions/D1291-synth-shape-saw-stage-opt-in.md)) | `shape_saw` (< 2e-5 against the model); Unison plays the lanes of the next paragraph without `--synth-stage-unison`, as the plain saw it replaces had Unison | VERIFIED (320 of 320 words at random `s5`; `s5 = knob / 127` on 128 positions, `tools/synth_shape_knob.py`) |
 | `0x121AB5` | SHAPE 2 Shape Square | two band-limited saws, amplitude 0.7, width `clip(clip(s17, 1 - min(1, 5.5 a)) + s19, 1)` | `square_wave`: 1.8e-7 against the model | VERIFIED (idle shape word only) |
 | `0x121D6D` | SUPER 0 | eight saw voices, spread `u = 0.35 (t + 2 t^4)`, `t = s5 + 0.06`, increments `(rho_j u + 1 - u) f` | `FwStageState::sample` | stage VERIFIED, ratios, weights, spread scale ASSUMED |
 | `0x121C54` | MULTI (6 waves) | three octave voices (`c = 1, 2, 0.5` idle image words), per-voice fade folded into the weights | `FwStageState::sample` | stage VERIFIED, per-wave constants ASSUMED |
@@ -319,7 +320,7 @@ s19 = clip((A/127) wave + env, -1, 1)                   Shape triangle and squar
 
 MULTI reads `s5` through the verified P words (the default table). The legacy `--synth-p off` and `--synth-p fitted` modes drop those words, and their MULTI stand-in hears neither the knob nor its modulation, with the switch off or on.
 
-Gaps: the LFO shapes and its one-pole smoother are the firmware's only with `--synth-fw-lfo-gen` as well (section 5.1; without it, the engine's); the envelope velocity factor `G / 128` is applied with this switch alone (VERIFIED, [synth-velocity](../research/synth-velocity.md) s8); the Shape saw stage is not modelled, so Shape saw still plays a plain saw that ignores Osc Ctrl.
+Gaps: the LFO shapes and its one-pole smoother are the firmware's only with `--synth-fw-lfo-gen` as well (section 5.1; without it, the engine's); the envelope velocity factor `G / 128` is applied with this switch alone (VERIFIED, [synth-velocity](../research/synth-velocity.md) s8); the Shape saw stage plays only with `--synth-fw-shape` as well (section 4.3); without it Shape saw is a plain saw that ignores Osc Ctrl.
 
 ## 5. Envelopes, LFO & Arpeggiator
 
