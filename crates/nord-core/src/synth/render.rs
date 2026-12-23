@@ -191,8 +191,13 @@ impl SynthLayer {
             None
         };
         // Table mode: the row's gain scales every oscillator path except the shape stage, whose
-        // mix applies it itself.
+        // mix applies it itself. The opt-in firmware FM stage already carries its `P[16]`, so it
+        // takes `GAIN_PER_P16` (the D140 convention: `0.4 x` the stage) in place of the `Fm` row,
+        // which levels the full-scale placeholder.
+        let fw_fm_stage =
+            self.osc_mode == SynthOscMode::Fm && self.fw_fm_voice && self.fw_fm_program.is_some();
         let table_gain = match table_block {
+            Some(_) if fw_fm_stage => GAIN_PER_P16,
             Some(b) if shape_stage.is_none() => b.gain,
             _ => 1.0,
         };

@@ -174,6 +174,8 @@ mod tests_boxxx_default;
 #[cfg(test)]
 mod tests_fw_adr_law;
 #[cfg(test)]
+mod tests_fw_fm_level;
+#[cfg(test)]
 mod tests_fw_ladder_golden;
 #[cfg(test)]
 mod tests_fw_ladder_law;
