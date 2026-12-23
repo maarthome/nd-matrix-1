@@ -613,7 +613,8 @@ pub struct FirmwareOptions {
     /// position (VERIFIED against the oracle, D317). Default on since D327 (guard: 17 clip segments identical);
     /// `--legacy-synth-res-smooth` and `--legacy-all` turn it off; needs `synth_fw_resonance`.
     pub synth_res_smooth: bool,
-    /// `--synth-stage3`: `SynthLayer::fw_stage3` (raw filter type 3 runs the stage `0x1257B2`).
+    /// `--synth-stage3`: `SynthLayer::fw_stage3` (raw filter type 3 runs the stage `0x1257B2`, with
+    /// the chip's cutoff and resonance words mapped to the host rate).
     pub synth_stage3: bool,
     /// `--synth-knob-words`: `SynthLayer::knob_words` (cutoff through the firmware word, D490).
     pub synth_knob_words: bool,
@@ -635,6 +636,12 @@ pub struct FirmwareOptions {
     /// `--organ-octave-limit`: the organ Octave Shift limited by the layer's key zone
     /// (`Stage4Engine::organ_octave_limit`, VERIFIED `0xC01B0F6C`). Off by default (D22).
     pub organ_octave_limit: bool,
+    /// `--firmware-pipe-velocity`: `OrganLayer::firmware_pipe_velocity` (Pipe weights carry the
+    /// posted velocity term, +6.09 dB; meant with `--organ-level chain`). Off by default (D22).
+    pub pipe_velocity: bool,
+    /// `--firmware-b3-chain-swell`: `OrganLayer::firmware_b3_chain_swell` (B3 under
+    /// `--organ-level chain` without the boot Swell word, +3.92 dB). Off by default (D22).
+    pub b3_chain_swell: bool,
     /// `--piano-octave-limit`: the same firmware limit on the Piano Octave Shift
     /// (`Stage4Engine::piano_octave_limit`). Off by default (D22).
     pub piano_octave_limit: bool,
@@ -868,6 +875,8 @@ impl Default for FirmwareOptions {
             synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
             organ_octave_limit: false,
+            pipe_velocity: false,
+            b3_chain_swell: false,
             piano_octave_limit: false,
             synth_arp_range_law: false,
             synth_arp_step_law: false,
@@ -938,6 +947,8 @@ impl FirmwareOptions {
             synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
             organ_octave_limit: false,
+            pipe_velocity: false,
+            b3_chain_swell: false,
             piano_octave_limit: false,
             synth_arp_range_law: false,
             synth_arp_step_law: false,
@@ -1081,6 +1092,8 @@ impl FirmwareOptions {
             synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
             organ_octave_limit: false,
+            pipe_velocity: false,
+            b3_chain_swell: false,
             piano_octave_limit: false,
             synth_arp_range_law: false,
             synth_arp_step_law: false,
@@ -1425,6 +1438,8 @@ impl FirmwareOptions {
         o.synth_octave_limit |= has("--synth-octave-limit");
         o.organ_octave_limit |= has("--organ-octave-limit");
         o.piano_octave_limit |= has("--piano-octave-limit");
+        o.pipe_velocity |= has("--firmware-pipe-velocity");
+        o.b3_chain_swell |= has("--firmware-b3-chain-swell");
         o.synth_arp_range_law |= has("--synth-arp-range-law");
         o.synth_arp_step_law |= has("--synth-arp-step-law");
         o.synth_arp_accent_law |= has("--synth-arp-accent-law");
@@ -1610,6 +1625,7 @@ impl FirmwareOptions {
         o.fx.eq_comp_rate |= has("--fx-eq-comp-rate");
         o.apply_delay_args(args);
         o.fx.delay_ping_pong |= has("--fx-delay-ping-pong");
+        o.fx.delay_loop_latency |= has("--fx-delay-loop-latency");
         o.fx.mod1_clock |= has("--fx-mod1-clock");
         o.fx.mod_call_rate |= has("--fx-mod-call-rate");
         o.fx.mod2_fw_rate |= has("--fx-mod2-fw-rate");
@@ -2235,6 +2251,10 @@ impl FirmwareOptions {
         engine.synth_b.octave_fw_limit = self.synth_octave_limit;
         engine.synth_c.octave_fw_limit = self.synth_octave_limit;
         engine.organ_octave_limit = self.organ_octave_limit;
+        engine.organ_a.firmware_pipe_velocity = self.pipe_velocity;
+        engine.organ_b.firmware_pipe_velocity = self.pipe_velocity;
+        engine.organ_a.firmware_b3_chain_swell = self.b3_chain_swell;
+        engine.organ_b.firmware_b3_chain_swell = self.b3_chain_swell;
         engine.piano_octave_limit = self.piano_octave_limit;
         engine.synth_a.set_arp_range_law(self.synth_arp_range_law);
         engine.synth_b.set_arp_range_law(self.synth_arp_range_law);
@@ -2620,6 +2640,12 @@ impl FirmwareOptions {
         if self.organ_octave_limit {
             parts.push("organ-octave-limit".into());
         }
+        if self.pipe_velocity {
+            parts.push("pipe-velocity".into());
+        }
+        if self.b3_chain_swell {
+            parts.push("b3-chain-swell".into());
+        }
         if self.piano_octave_limit {
             parts.push("piano-octave-limit".into());
         }
@@ -2791,6 +2817,9 @@ impl FirmwareOptions {
         }
         if self.fx.pump_clock_law {
             parts.push("pump-clock-law".into());
+        }
+        if self.fx.delay_loop_latency {
+            parts.push("fx-delay-loop-latency".into());
         }
         if self.fx.pump_clock_kbd_restart {
             parts.push("pump-clock-kbd-restart".into());
@@ -4445,6 +4474,17 @@ mod tests {
             .fx_chains
             .iter()
             .all(|c| c.firmware_fx.pump_clock_kbd_restart));
+    }
+
+    #[test]
+    fn delay_loop_latency_parses_summarizes_and_applies_to_fx_chains() {
+        let d = FirmwareOptions::default();
+        assert!(!d.fx.delay_loop_latency && !d.summary().contains("delay-loop-latency"));
+        let o = FirmwareOptions::from_args(&args(&["--fx-delay-loop-latency"])).unwrap();
+        assert!(o.fx.delay_loop_latency && o.summary().contains("delay-loop-latency"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_loop_latency));
     }
 
     #[test]

@@ -21,7 +21,8 @@ Make the native core match the firmware and hardware absolute levels, with the L
 - [x] Opt-in flag only if a stage is proven: none proven in the core (FX1 is LLE only), none added
 - [x] Confirm the FX1 gain per program and trace the 0.811 factor (ns4-fx1g, D475)
 - [x] Piano FX1 words ported opt-in; piano and Vox checked against the LLE ([piano-organ-lle-balance](../docs/research/piano-organ-lle-balance.md))
-- [ ] B3, Pipe and Farfisa native organ level against the LLE lane
+- [x] B3 and Pipe operands found and ported opt-in ([organ-pipe-b3-chain](../docs/research/organ-pipe-b3-chain.md))
+- [ ] Farfisa and the remaining organ residuals against the LLE lane
 - [ ] Hardware synth, organ and piano clips at a known fader (OQ86)
 
 ## Out of Scope
