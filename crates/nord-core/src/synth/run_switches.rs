@@ -31,6 +31,7 @@ impl SynthLayer {
         self.stage_unison = old.stage_unison;
         // filter
         self.fw_filter_law = old.fw_filter_law;
+        self.fw_filter_drive = old.fw_filter_drive;
         self.super_lp24_scale = old.super_lp24_scale;
         self.fw_resonance = old.fw_resonance;
         self.fw_res_smooth = old.fw_res_smooth;
@@ -48,6 +49,8 @@ impl SynthLayer {
         self.knob_laws = old.knob_laws;
         self.knob_words = old.knob_words;
         self.glide_law = old.glide_law;
+        self.mono_return_law = old.mono_return_law;
+        self.osc_ctrl_env_fw_velocity = old.osc_ctrl_env_fw_velocity;
         self.arp_firmware_walk = old.arp_firmware_walk;
         self.arp_firmware_gate = old.arp_firmware_gate;
         self.arp_accent_law = old.arp_accent_law;
