@@ -207,8 +207,10 @@ impl SynthLayer {
         };
         // ASSUMED (opt-in `strip_stages`): the modelled ANALOG stages play instead of the legacy
         // waveform; the shape word of Shape Square is the strip shape (idle 0.5), SUPER spread = Osc Ctrl.
+        let pure = self.pure_render_wave(strip.is_some());
         let stage_osc = if strip.is_some() && self.strip_stages {
             self.strip_stage
+                .map(|s| super::fw_pure::sync_stage(s, pure))
         } else {
             None
         };
@@ -482,6 +484,7 @@ impl SynthLayer {
                                 f_k,
                                 inv_fs,
                                 &mut v.uni_supersaw[k],
+                                pure,
                             );
                             v.uni_phase[k] = wrap_pos(t_k + dt_k, 1.0);
                             let (gl, gr) = unison_pan(voice.strong_left, weak, pan_norm);
@@ -507,6 +510,7 @@ impl SynthLayer {
                                 eff_freq,
                                 inv_fs,
                                 &mut v.supersaw_phases,
+                                pure,
                             ),
                             None,
                         )
@@ -672,6 +676,7 @@ impl SynthLayer {
                             eff_freq,
                             inv_fs,
                             &mut v.supersaw_phases,
+                            pure,
                         );
                         (va, None)
                     }
