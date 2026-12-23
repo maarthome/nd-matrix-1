@@ -53,6 +53,10 @@ Tail of the routine, impulse at amount 127, Schroeder T20 extrapolated (the meth
 
 **Against the computed words.** The ARM's generator also reads a T60 table (`0xC02BB530`: 0.58, 0.69, 0.78, 0.98, 1.19, 1.29, 1.42 s by size index). The committed words give tails in that range; the computed words do not. Another input of the generator may be missing from both emulators' state. What the table means is not traced. So the computed words are **not proven**, and the committed words are not shown to be wrong.
 
+## Update
+
+The computed words are now in the port as an opt-in, `--fx-reverb-ring-words` ([fx-rvbmulti-bounds](fx-rvbmulti-bounds.md), "The pointer words"), so the last column needs no local patch.
+
 ## Implications
 
 - `ns4-69p5`'s comparison is done; the gap it found stays open. Nothing is ported and no default changes (D22).

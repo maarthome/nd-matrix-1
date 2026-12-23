@@ -50,9 +50,11 @@ const BANKS: [u32; 2] = [0x9437A, 0x9437F];
 #[derive(Clone, Debug)]
 pub struct ReverbMulti<F: Fp> {
     pub(super) core: Core<F>,
-    rvb_type: usize,
+    pub(super) rvb_type: usize,
     /// `kRvbColor`: 0 Normal, 1 Dark, 2 Bright (0 is the type's own block).
-    color: usize,
+    pub(super) color: usize,
+    /// `set_ring_words`.
+    pub(super) ring_words: bool,
     last_ui: f32,
     inp: [Frame; 4],
     out: [Frame; 4],
@@ -92,6 +94,7 @@ impl<F: Fp> ReverbMulti<F> {
             core,
             rvb_type,
             color: 0,
+            ring_words: false,
             last_ui: f32::NAN,
             inp: [[0.0; 2]; 4],
             out: [[0.0; 2]; 4],
@@ -161,6 +164,12 @@ impl<F: Fp> ReverbMulti<F> {
         }
     }
 
+    /// Runs the calls the idle skip only counted, before the memory or a rule changes under them.
+    pub(super) fn before_change(&mut self) {
+        self.catch_up();
+        self.idle.unsettle();
+    }
+
     /// Switches `kRvbColor` (0 Normal, 1 Dark, 2 Bright) in place, as the ARM handler does: it
     /// rewrites the colour words and keeps the delay line and the filter state. Returns `false`
     /// (and keeps the state) for a value above 2.
@@ -181,7 +190,7 @@ impl<F: Fp> ReverbMulti<F> {
 
     /// Restores the type's own words at every address any colour touches, then writes the delta
     /// of `color` (none for 0).
-    fn write_color(&mut self, k: usize, color: usize) {
+    pub(super) fn write_color(&mut self, k: usize, color: usize) {
         for delta in COLOR_WORDS[k] {
             for &(a, _) in delta {
                 if let Some(&(_, w)) = words::TYPE_WORDS[k].iter().find(|(b, _)| *b == a) {
@@ -195,6 +204,7 @@ impl<F: Fp> ReverbMulti<F> {
             }
         }
         self.color = color;
+        self.apply_ring_words(k);
     }
 
     /// The `kRvbColor` this instance runs.

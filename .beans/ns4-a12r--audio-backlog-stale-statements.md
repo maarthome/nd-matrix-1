@@ -20,7 +20,7 @@ Docs, comments and tool output say what the code does.
 - [x] One `OQ34`; the `DM(0x3E021)` row is `OQ93`
 - [x] `control-inventory.md`: `piano.select_dial` is `UiOnly`
 - [x] Synth audit G19 and G31 match the defaults
-- [x] `OQ90` is back, narrowed to what is still unanswered
+- [x] `OQ90` is in the answered list (closed by #1254 while this work was open)
 
 ## Out of Scope
 Default flips, LLE re-measurement (no local images), recounting the audit population (no bank).
