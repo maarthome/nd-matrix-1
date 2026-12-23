@@ -61,10 +61,17 @@ impl LayerFxChain {
         self.apply_mod1_clock();
     }
 
-    /// Switches the stored A-PAN / TREM division on under `FirmwareFx::mod1_clock`.
+    /// Switches the stored A-PAN / TREM division on under `FirmwareFx::mod1_clock`, and off
+    /// again without it, so an opt-out after the load (the default is on since D1314b) renders as
+    /// if the program had been loaded with the switch off. A different division, chosen on the
+    /// panel, stays.
     pub(crate) fn apply_mod1_clock(&mut self) {
         if self.firmware_fx.mod1_clock {
             self.mod1_sync_beats = self.mod1_sync_beats.or(self.mod1_program_beats);
+        } else if self.mod1_program_beats.is_some()
+            && self.mod1_sync_beats == self.mod1_program_beats
+        {
+            self.mod1_sync_beats = None;
         }
     }
 
@@ -205,5 +212,26 @@ mod tests {
         off.firmware_fx.mod1_clock = true;
         off.apply_mod1_clock();
         assert_eq!(off.mod1_sync_beats, Some(1.0));
+    }
+
+    #[test]
+    fn turning_the_switch_off_after_a_load_drops_the_programs_division() {
+        let mut fx = chain(true);
+        fx.load_mod1_clock(2, Some(1.0));
+        fx.firmware_fx.mod1_clock = false;
+        fx.apply_mod1_clock();
+        assert_eq!(fx.mod1_sync_beats, None, "as if loaded with the switch off");
+
+        // a division chosen on the panel is not the program's and stays
+        fx.mod1_sync_beats = Some(0.5);
+        fx.apply_mod1_clock();
+        assert_eq!(fx.mod1_sync_beats, Some(0.5));
+
+        // the PUMP follows the clock with or without the switch
+        let mut pump = chain(true);
+        pump.load_mod1_clock(10, Some(1.0));
+        pump.firmware_fx.mod1_clock = false;
+        pump.apply_mod1_clock();
+        assert_eq!(pump.mod1_sync_beats, Some(1.0));
     }
 }
