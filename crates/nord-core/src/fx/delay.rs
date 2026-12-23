@@ -1,7 +1,6 @@
 //! Delay stage (tempo sync, filters, feedback FX, ping-pong) of the per-layer FX chain.
 
 use super::fw_delay_analog;
-use super::fw_delay_fade::FwDelayFade;
 use super::fw_delay_fb::{design_rate, SendMatrix};
 use super::*;
 use crate::phase_wrap::wrap_pos;
@@ -146,14 +145,12 @@ impl LayerFxChain {
         out
     }
 
-    /// The two delay lines at `read_delay` samples; with `delay_time_fade` on an organ unit in
-    /// Digital mode a time change cross-fades between the old and new tap.
+    /// The two delay lines at `read_delay` samples; with `delay_time_fade` a time change in Digital
+    /// mode cross-fades between the old and new tap.
     fn read_delay_taps(&mut self, read_delay: f32) -> [f32; 2] {
         let w = self.delay_write_idx;
         let at = |buf: &[f32], d: f32| read_ring_interpolated(buf, w, d);
-        let fade = self.firmware_fx.delay_time_fade
-            && !self.delay_analog
-            && FwDelayFade::applies(self.delay_unit);
+        let fade = self.firmware_fx.delay_time_fade && !self.delay_analog;
         if !fade {
             self.fw_delay_fade.park();
             return [
@@ -161,7 +158,9 @@ impl LayerFxChain {
                 at(&self.delay_buf_r, read_delay),
             ];
         }
-        let t = self.fw_delay_fade.advance(read_delay, self.sample_rate);
+        let t = self
+            .fw_delay_fade
+            .advance(read_delay, self.sample_rate, self.delay_unit);
         [&self.delay_buf_l, &self.delay_buf_r].map(|buf| {
             if t.weight >= 1.0 {
                 at(buf, t.new)
