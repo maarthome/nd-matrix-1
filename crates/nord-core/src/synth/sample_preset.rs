@@ -105,9 +105,59 @@ impl SynthLayer {
     }
 }
 
+/// One sounding `SAMPLES` voice, for offline comparison with the firmware.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SampleVoiceStep {
+    /// Zone of the layer's multisample the voice plays.
+    pub zone: usize,
+    pub root_key: u8,
+    /// Native rate of that zone's stroke, Hz.
+    pub rate_hz: f32,
+    /// Source frames per output frame at note on, before bend, glide and vibrato.
+    pub step: f64,
+}
+
+impl SynthLayer {
+    /// The key a new sample voice picks its zone by. With `sample_pitch_fw` it carries the
+    /// sounding layer octave, so the octave chooses the zone as well as the pitch; by default the
+    /// struck key.
+    ///
+    /// VERIFIED (LLE census, `docs/research/sample-pitch-census.md`): the zone word the ARM sends
+    /// is that of the key with the layer octave. ASSUMED: the clamp to `0..=127`.
+    pub(super) fn sample_key(&self, note: u8, octave: i8) -> u8 {
+        if self.sample_pitch_fw {
+            (i16::from(note) + 12 * i16::from(octave)).clamp(0, 127) as u8
+        } else {
+            note
+        }
+    }
+
+    /// The active `SAMPLES` voices in slot order. Allocates: offline tooling only, never call
+    /// from the audio path.
+    pub fn sample_voice_steps(&self) -> Vec<SampleVoiceStep> {
+        let Some(sound) = &self.sample_sound else {
+            return Vec::new();
+        };
+        let active = self.voices.iter().filter(|v| v.active);
+        active
+            .filter_map(|v| {
+                let zone = v.sample_zone_idx?;
+                let z = sound.zones.get(zone)?;
+                Some(SampleVoiceStep {
+                    zone,
+                    root_key: z.root_key,
+                    rate_hz: z.sample_rate,
+                    step: v.sample_step,
+                })
+            })
+            .collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::synth::SynthOscMode;
 
     fn edited() -> SynthLayer {
         let mut s = SynthLayer::new(48_000.0);
@@ -123,6 +173,29 @@ mod tests {
         s.lfo_amount = 0.6;
         s.vibrato_rate_hz = 7.0;
         s
+    }
+
+    #[test]
+    fn sample_voice_steps_lists_the_sounding_voices_with_their_zone() {
+        let pcm: Vec<f32> = (0..512).map(|i| (i as f32 / 32.0).sin()).collect();
+        let sound = Arc::new(SynthSampleSound::new_synthetic(
+            "Steps", 60, &pcm, 24_000.0, None, 0,
+        ));
+        let mut s = SynthLayer::new(48_000.0);
+        s.osc_mode = SynthOscMode::Sample;
+        assert!(s.sample_voice_steps().is_empty(), "no sound, no voice");
+        s.load_sample(Some(sound));
+        assert!(s.sample_voice_steps().is_empty(), "no note yet");
+        s.note_on(72, 100);
+        let voices = s.sample_voice_steps();
+        assert_eq!(voices.len(), 1);
+        let v = voices[0];
+        assert_eq!((v.zone, v.root_key, v.rate_hz), (0, 60, 24_000.0));
+        assert!(
+            (v.step - 1.0).abs() < 1e-9,
+            "one octave up at half rate: {}",
+            v.step
+        );
     }
 
     #[test]
