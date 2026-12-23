@@ -208,6 +208,8 @@ pub struct Stage4Engine {
     /// Opt-in (`--firmware-sustain-hold`): organ and synth layers hold released keys as the ARM
     /// does, on the half pedal and on sostenuto too (`engine/sustain_hold.rs`).
     pub firmware_sustain_hold: bool,
+    /// `--fx-defaults-firmware` (run option): Layer Init moves the FX chain to these defaults too.
+    pub(crate) fx_defaults_firmware: bool,
     /// Firmware pedal and pitch stick laws (D495). Volume is on by default.
     pub control_laws: ControlLaws,
     /// Optional direct MIDI channel for each layer; these notes bypass keybed splits.
@@ -349,6 +351,7 @@ impl Stage4Engine {
             global_midi_channel: Some(0),
             firmware_cc64: true,
             firmware_sustain_hold: false,
+            fx_defaults_firmware: false,
             control_laws: ControlLaws::default(),
             layer_midi_channels: [None; 7],
             aux_kb: AuxKb::default(),

@@ -110,7 +110,7 @@ impl SynthLayer {
         // Find existing note voice to re-trigger, or first inactive voice, or steal oldest/quietest
         let idx = mono_idx
             // Opt-in `firmware_restrike`: the ARM gives every strike a new voice and the old one
-            // keeps sounding (`docs/research/synth-sustped.md` s4).
+            // keeps sounding (`docs/research/synth-sustped.md` s5).
             .or_else(|| {
                 (!self.firmware_restrike)
                     .then(|| self.voices.iter().position(|v| v.active && v.note == note))

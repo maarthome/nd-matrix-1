@@ -2,7 +2,7 @@
 //!
 //! `--firmware-sustain-hold` (half pedal and sostenuto, `engine/sustain_hold.rs`) and
 //! `--firmware-synth-restrike` (a new synth voice for every strike), both from
-//! `docs/research/synth-sustped.md` s4. Opt-in (D22); plain field writes, safe between blocks.
+//! `docs/research/synth-sustped.md` s5. Opt-in (D22); plain field writes, safe between blocks.
 
 use crate::engine::Stage4Engine;
 
