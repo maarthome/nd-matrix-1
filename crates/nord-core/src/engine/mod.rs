@@ -196,7 +196,7 @@ pub struct Stage4Engine {
     /// CC64 follows the firmware: only the exact values 0, 64 (half) and 127 act (D279, default).
     /// `false` (`--legacy-pedal-cc64`) takes CC64 as a continuous depth, `>= 64` down.
     pub firmware_cc64: bool,
-    /// Firmware pedal and pitch stick laws (D495): `volume` on since D<PR>, the others opt-in.
+    /// Firmware pedal and pitch stick laws (D495). Volume is on by default.
     pub control_laws: ControlLaws,
     /// Optional direct MIDI channel for each layer; these notes bypass keybed splits.
     pub layer_midi_channels: [Option<u8>; 7],
@@ -223,7 +223,7 @@ pub struct Stage4Engine {
     /// Transpose stored in the loaded program (0 when its enable is off); applied only when
     /// `firmware_program_transpose` is on.
     stored_transpose: i8,
-    /// Add the loaded program's Transpose (OQ64, D1111). On since D<PR> (`--legacy-program-transpose`).
+    /// Add the loaded program's Transpose (OQ64). Default `true`; `--legacy-program-transpose`.
     pub firmware_program_transpose: bool,
     /// Transpose each held `(channel, note)` key started with, so note-off matches note-on.
     held_transpose: Box<[[i8; 128]; 16]>,
@@ -329,10 +329,7 @@ impl Stage4Engine {
             master_clock: MasterClock::default(),
             global_midi_channel: Some(0),
             firmware_cc64: true,
-            control_laws: ControlLaws {
-                volume: true,
-                ..ControlLaws::default()
-            },
+            control_laws: ControlLaws::default(),
             layer_midi_channels: [None; 7],
             aux_kb: AuxKb::default(),
             pedals: PedalState::default(),

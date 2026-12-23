@@ -1,21 +1,40 @@
 //! Pedal and pitch stick laws read from the ARM firmware (D495).
 //!
 //! Research: `docs/research/arm-control-laws.md`. Spec: `docs/specs/midi-and-control.md`.
-//! The engine turns `volume` on since D<PR> (`--legacy-volume-law`; a Swell pedal set to Volume
-//! follows it too, ASSUMED for the jack). `swell` and `bend` stay opt-in: each has ASSUMED parts.
+//! The MIDI Volume law is the default (owner OK 2026-12-22); swell and bend stay opt-in.
 
 use super::*;
 use crate::organ::{swell_word, OrganModel};
 
 /// Which firmware control laws replace the engine's own.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ControlLaws {
     /// `--firmware-swell-law`: Organ Swell (`CC4`) follows [`organ_swell_gain`].
     pub swell: bool,
-    /// `--firmware-volume-law`: MIDI Volume (`CC7`) follows [`volume_taper`].
+    /// MIDI Volume (`CC7`) follows [`volume_taper`]; `--legacy-volume-law` restores linear.
     pub volume: bool,
     /// `--firmware-bend-law`: pitch bend is cut to whole cents ([`bend_cents`]).
     pub bend: bool,
+}
+
+impl ControlLaws {
+    /// The earlier engine laws (`--legacy-all`).
+    pub const OFF: Self = Self {
+        swell: false,
+        volume: false,
+        bend: false,
+    };
+}
+
+impl Default for ControlLaws {
+    /// `VERIFIED`: `volume` (`tools/arm_control_laws.py volume`). `swell` and `bend` have
+    /// unverified parts (`docs/research/arm-control-laws.md` s2, s5) and stay off.
+    fn default() -> Self {
+        Self {
+            volume: true,
+            ..Self::OFF
+        }
+    }
 }
 
 /// MIDI positions of the knots of [`volume_taper`].
@@ -191,11 +210,11 @@ mod tests {
     #[test]
     fn only_the_volume_law_is_on_by_default() {
         let mut e = Stage4Engine::new(48_000.0);
-        assert!(e.control_laws.volume && !e.control_laws.swell && !e.control_laws.bend);
-        e.control_laws.volume = false;
+        let l = e.control_laws;
+        assert_eq!((l.swell, l.volume, l.bend), (false, true, false));
         e.pedals.swell = 0.5;
         e.pedals.volume = 0.5;
-        assert_eq!(e.master_volume_gain(), 0.5);
+        assert_eq!(e.master_volume_gain(), volume_taper(64));
         let legacy = e.pedals.organ_swell_gain(e.organ_a.model);
         assert_eq!(e.organ_swell_gains(), [legacy; 2]);
         e.set_pitch_bend(PedalSource::Global, 8193);
@@ -205,9 +224,10 @@ mod tests {
     #[test]
     fn each_switch_changes_only_its_own_law() {
         let mut e = Stage4Engine::new(48_000.0);
-        e.control_laws = ControlLaws::default();
         e.pedals.swell = 0.5;
         e.pedals.volume = 0.5;
+        e.control_laws = ControlLaws::OFF;
+        assert_eq!(e.master_volume_gain(), 0.5);
         e.control_laws.volume = true;
         assert_eq!(e.master_volume_gain(), volume_taper(64));
         assert_eq!(
@@ -242,16 +262,12 @@ mod tests {
     #[test]
     fn control_law_flags_switch_one_law_each() {
         let mut engine = Stage4Engine::new(48_000.0);
-        for (o, volume) in [
-            (FirmwareOptions::default(), true),
-            (FirmwareOptions::firmware_all(), true),
-            (FirmwareOptions::legacy_all(), false),
+        for (o, want) in [
+            (FirmwareOptions::default(), ControlLaws::default()),
+            (FirmwareOptions::firmware_all(), ControlLaws::default()),
+            (FirmwareOptions::legacy_all(), ControlLaws::OFF),
         ] {
             o.apply_to(&mut engine);
-            let want = ControlLaws {
-                volume,
-                ..ControlLaws::default()
-            };
             assert_eq!(engine.control_laws, want);
             for name in ["swell-law", "bend-law"] {
                 assert!(!o.summary().contains(name), "{name}");
@@ -273,7 +289,7 @@ mod tests {
             o.apply_to(&mut engine);
             assert_eq!(engine.control_laws, o.control_laws);
             FirmwareOptions::default().apply_exact(&mut engine);
-            assert_eq!(engine.control_laws, FirmwareOptions::default().control_laws);
+            assert_eq!(engine.control_laws, ControlLaws::default());
         }
     }
 

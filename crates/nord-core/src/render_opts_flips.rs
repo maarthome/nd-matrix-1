@@ -1,4 +1,4 @@
-//! The organ, engine and synth switches that are on in [`FirmwareOptions::default`] (D<PR>):
+//! The organ and synth switches that are on in [`FirmwareOptions::default`] (D<PR>):
 //! their `--legacy-*` opt-outs and summary names. The on / off switches (`--b3-percussion-gain`,
 //! `--b3-percussion-envelope`, `--vox-vibrato-program`) opt out with `off`.
 
@@ -11,14 +11,11 @@ struct Flip {
 
 /// ASSUMED: the flag spellings are project-defined (no hardware counterpart); the parse and summary
 /// tests below pin them.
-const FLIPS: [Flip; 6] = [
+const FLIPS: [Flip; 5] = [
+    // Default by D1169; listed so the summary names the opt-out.
     Flip {
         name: "program-transpose",
         field: |o| &mut o.program_transpose,
-    },
-    Flip {
-        name: "volume-law",
-        field: |o| &mut o.control_laws.volume,
     },
     Flip {
         name: "synth-unison-weights",
@@ -89,7 +86,7 @@ mod tests {
         }
         let mut e = Stage4Engine::new(48_000.0);
         new.apply_to(&mut e);
-        assert!(e.firmware_program_transpose && e.control_laws.volume);
+        assert!(e.firmware_program_transpose);
         for s in [&e.synth_a, &e.synth_b, &e.synth_c] {
             assert!(s.unison_fw_weights && s.settled_rates && s.knob_words && s.arp_range_law);
         }
