@@ -32,23 +32,23 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "engine",
         480000,
-        0.750560,
-        0.160828,
-        "428dd85003f99df878d76fc027863505c7b525d8d17ff396c1e9fe6f2e400fd4",
+        0.750316,
+        0.160575,
+        "e78d4895dffddfcad91059b0876f4bfbf5db8065cc98e2cef6a09f4bf8a62610",
     ),
     (
         "synth",
         768000,
-        0.377474,
-        0.134956,
-        "2dd22ba455d37f06c38dd2cbf6ce7906dec53e6c91fc4e0c63bb8145ef7047d4",
+        0.435102,
+        0.142186,
+        "509b000848ddb5a79b13c0647f836da0cc0ffa63176fc5ca2508ac3ae9642f60",
     ),
     (
         "organ",
         96000,
-        0.514804,
-        0.141002,
-        "e970ee889423be4ba94198669ea9a8661ea81ac816be63f3e9bf7b46cd05e4df",
+        0.543961,
+        0.140001,
+        "618c18bb8e8b5b0f835320a23ef16f5dc12f7a45a38d25b01d97cf2f1414d5be",
     ),
     (
         "piano",
@@ -60,16 +60,15 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "fx",
         800000,
-        0.990823,
-        0.189000,
-        // D1208 (clean drive on): Linux x86_64 release; not yet re-run on Windows.
-        "e7affa74a07e72386d12b61fc702bf2b0b69bd36d70fcf240bb9d477b7bf8883",
+        0.995186,
+        0.190743,
+        "beec3d28d43b2e3616a650a2042140381a3367f0a70f80600f87cb36876cee6f",
     ),
 ];
 
-/// Whole-file SHA-256 of `render_hash` (the five segments joined). Since D1208 the value of a
-/// Linux x86_64 release build; not yet re-run on Windows.
-const WHOLE: &str = "4701b41ea1927d0c0b7fdd5d02867389dd63754132bc58e092984fe2903cfe03";
+/// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Windows x86_64
+/// release for D<PR> (every segment but `piano` moved).
+const WHOLE: &str = "6ea641523da1af93ff641168b75844afc67b1bec2221b74844cbf29103b0c779";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {
