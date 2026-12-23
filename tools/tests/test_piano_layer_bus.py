@@ -87,12 +87,16 @@ def test_summary_reports_both_comparisons_and_unmeasured_programs():
         for layer, gap in (("a", a), ("b", b), ("m", m))
     ]
     rows[2].update(lle_identical=True, native_identical=True)
+    rows[8].update(lle_identical=True, native_identical=True, gap_db=None)
     text = "\n".join(plb.summary(rows, 0.1))
     assert "programs: 3\n" in text
     assert "same sound and settings: 2 measured\n  median +0.25 dB" in text
     assert "past +-0.1 dB: 1\n    y: +0.50 dB" in text
     assert "different sounds: 2 measured\n  median +1.60 dB, range +0.20 to +3.00 dB" in text
-    assert "lle b and m byte identical: 1 of 1" in text
+    assert "gap(m) differs from gap(a) by more than 0.01 dB: 2 of 2" in text
+    assert "runs with sound (5): median -11.80 dB, range -12.00 to -9.00 dB" in text
+    assert "lle b and m byte identical: 1 of 1 with sound" in text
+    assert "controls silent on both sides, not counted: 1" in text
     assert "not measured: z" in text
 
 

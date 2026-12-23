@@ -132,7 +132,8 @@ def deltas(records: list[dict], against: str) -> dict[str, float]:
 
 
 def summary(records: list[dict], tolerance_db: float) -> list[str]:
-    """Both comparisons (spread and programs past `tolerance_db`) and the byte identity counts."""
+    """Both comparisons (spread and programs past `tolerance_db`), whether the control differs from
+    layer A, the spread of the gap itself and the byte identity counts of the runs with sound."""
     programs = sorted({r["program"] for r in records})
     lines = [f"programs: {len(programs)}"]
     for against, label in (("m", "same sound and settings"), ("a", "different sounds")):
@@ -148,10 +149,23 @@ def summary(records: list[dict], tolerance_db: float) -> list[str]:
         lines.append(f"  past +-{tolerance_db} dB: {len(past)}")
         worst = sorted(past.items(), key=lambda x: -abs(x[1]))
         lines += [f"    {p}: {d:+.2f} dB" for p, d in worst]
+    gaps = {(r["program"], r["layer"]): r["gap_db"] for r in records}
+    both = [p for p in programs if None not in (gaps.get((p, "a")), gaps.get((p, "m")))]
+    other = sum(abs(gaps[p, "m"] - gaps[p, "a"]) > 0.01 for p in both)
+    lines.append(f"gap(m) differs from gap(a) by more than 0.01 dB: {other} of {len(both)}")
+    values = [gap for (_, run), gap in gaps.items() if run in LAYERS and gap is not None]
+    if values:
+        low, high = min(values), max(values)
+        lines.append(
+            f"LLE - native over the a and b runs with sound ({len(values)}): median "
+            f"{statistics.median(values):+.2f} dB, range {low:+.2f} to {high:+.2f} dB"
+        )
     control = [r for r in records if "lle_identical" in r]
+    sounding = [r for r in control if r["gap_db"] is not None]
     for side in ("lle", "native"):
-        same = sum(r[f"{side}_identical"] for r in control)
-        lines.append(f"{side} b and m byte identical: {same} of {len(control)}")
+        same = sum(r[f"{side}_identical"] for r in sounding)
+        lines.append(f"{side} b and m byte identical: {same} of {len(sounding)} with sound")
+    lines.append(f"controls silent on both sides, not counted: {len(control) - len(sounding)}")
     lines += [f"  not measured: {p}" for p in sorted(set(programs) - set(deltas(records, "m")))]
     return lines
 

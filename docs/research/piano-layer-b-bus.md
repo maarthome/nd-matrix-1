@@ -13,7 +13,7 @@ Tags follow `.agents/rules/provenance-in-code.md`.
 | Item | Result | Tag |
 |---|---|---|
 | Factory programs with both piano layers enabled | 36. At key 60, 33 sound on both sides. Coral Whl and Stereo AnaStr II have both pianos outside the recalled scene. Chord N Melody sounds below its split (key 48) | VERIFIED (run, s3) |
-| LLE: layer B on bus `0x9405A` against the same settings on layer A, bus `0x9404E` (the control) | Byte identical: 36 of 36 at key 60 (33 with sound) and Chord N Melody at key 48 | VERIFIED (run, s3) |
+| LLE: layer B on bus `0x9405A` against the same settings on layer A, bus `0x9404E` (the control) | Byte identical: 33 of 33 runs with sound at key 60, and Chord N Melody at key 48 | VERIFIED (run, s3) |
 | Native: layer B against the control | Byte identical, same runs | VERIFIED (run, s3) |
 | Is the control a real comparison? | Layer A with its own settings reads another `LLE - native` gap than the control in all 33 sounding programs | VERIFIED (run, s3) |
 | Programs with a layer B specific difference | **0** | VERIFIED |
@@ -48,7 +48,7 @@ uv run --with unicorn --with capstone python tools/piano_layer_bus.py --programs
     --ns4b "$B" --fw-dir $M --eeprom $W/eeprom.bin --smp $W/smp.bin --out $W/out
 ```
 
-About 2 minutes per run and 108 runs; a repeat runs only what is missing or whose program, key, renderer or image changed. The tool prints both comparisons, the byte identity counts and the programs not measured. For Chord N Melody add `--only "Chord N Melody" --note 48` and another `--out`.
+About 2 minutes per run and 108 runs; a repeat runs only what is missing or whose program, key, renderer or image changed. The tool prints both comparisons, in how many programs the control differs from layer A, the spread of `LLE - native`, the byte identity counts (runs with sound only) and the programs not measured. For Chord N Melody add `--only "Chord N Melody" --note 48` and another `--out`.
 
 ## 4. Not covered
 
