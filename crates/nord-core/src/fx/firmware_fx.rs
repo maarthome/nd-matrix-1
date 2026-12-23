@@ -156,6 +156,10 @@ pub struct FirmwareFx {
     /// word on the first key after all keys were released, as the ARM does (VERIFIED in the LLE,
     /// `docs/research/pump-clock-boot-pools.md`). Not in `FX_PORT_NAMES`, not in `ALL`.
     pub pump_clock_kbd_restart: bool,
+    /// Opt-in: the delay's feedback uses the taps of one call (two unit frames) ago, as
+    /// `0x1206B0` does, so the repeats follow every `D + 2` frames (VERIFIED on the oracle-held
+    /// port, `fw_delay_loop.rs`). Not in `FX_PORT_NAMES`, not in `ALL`.
+    pub delay_loop_latency: bool,
     /// Opt-in (D362): `LayerFxChain::comp_fast` (`kCmpResponse`, 0 / 1) writes the compressor attack
     /// pair `c[-0x20]` and release pair `c[-0x1E]` the way the ARM does (word values of the Q16.16
     /// capture, `fx::fw_map::CMP_RESPONSE_*`). Without it the firmware compressor ignores the flag,
@@ -346,6 +350,7 @@ impl FirmwareFx {
         mod_fx_laws: false,
         pump_clock_law: false,
         pump_clock_kbd_restart: false,
+        delay_loop_latency: false,
         compressor_response: false,
         chorus_ext40: false,
         delay_fb_filter: false,
@@ -411,6 +416,7 @@ impl FirmwareFx {
         mod_fx_laws: true,
         pump_clock_law: false,
         pump_clock_kbd_restart: false,
+        delay_loop_latency: false,
         compressor_response: false,
         chorus_ext40: false,
         delay_fb_filter: true,

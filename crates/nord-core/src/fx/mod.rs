@@ -42,6 +42,7 @@ mod fw_delay_flam;
 pub(crate) use fw_delay_analog::DelayUnit;
 mod fw_call;
 mod fw_delay_line;
+mod fw_delay_loop;
 mod fw_delay_space;
 mod fw_delay_stages;
 pub mod fw_delay_sync;
@@ -168,6 +169,8 @@ mod tests_compressor_golden;
 mod tests_delay;
 #[cfg(test)]
 mod tests_delay_golden;
+#[cfg(test)]
+mod tests_delay_routine_null;
 #[cfg(test)]
 mod tests_firmware_fx;
 #[cfg(test)]
@@ -591,6 +594,7 @@ pub struct LayerFxChain {
     delay_lp_state: [f32; 2],
     /// Firmware feedback filter of `FirmwareFx::delay_fb_filter`.
     fw_delay_filter: fw_delay_fb::FeedbackFilter,
+    fw_delay_loop: fw_delay_loop::FwDelayLoop,
     /// Level ratio and packed storage of `FirmwareFx::delay_line`.
     fw_delay_line: fw_delay_line::FwDelayLine,
     /// Low-pass and time glide of `FirmwareFx::delay_analog_fw`, and the engine type of the unit
@@ -767,6 +771,7 @@ impl LayerFxChain {
             fw_delay_fade: Default::default(),
             delay_lp_state: [0.0; 2],
             fw_delay_filter: fw_delay_fb::FeedbackFilter::default(),
+            fw_delay_loop: fw_delay_loop::FwDelayLoop::default(),
             fw_delay_line: fw_delay_line::FwDelayLine::default(),
             fw_delay_analog: fw_delay_analog::FwDelayAnalog::default(),
             delay_unit: fw_delay_analog::DelayUnit::default(),
