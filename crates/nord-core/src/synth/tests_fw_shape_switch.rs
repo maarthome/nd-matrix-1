@@ -64,3 +64,23 @@ fn shape_triangle_already_takes_the_knob_as_its_shape_word() {
         assert_eq!(shape_triangle(on, knob), render(explicit.clone()), "{on}");
     }
 }
+
+#[test]
+fn shape_saw_keeps_its_unison_with_the_switch() {
+    let frames = |unison: u8| {
+        let t = super::p_words::type_of(3, 1).expect("Shape saw type");
+        let mut s = layer(true, 0.5);
+        s.waveform = VaWaveform::Saw;
+        s.p_wave = PWave::from_category_wave(3, 1);
+        s.strip_stage = FwStage::from_category_wave(3, 1);
+        s.stage_unison_words = stage_unison(t);
+        assert!(s.stage_unison_words.is_some() && !s.stage_unison);
+        s.unison = unison;
+        s.note_on(48, 100);
+        (0..4_800).map(|_| s.render_frame()).collect::<Vec<_>>()
+    };
+    let (one, two) = (frames(0), frames(2));
+    assert_ne!(one, two);
+    assert!(one.iter().all(|f| f[0] == f[1]));
+    assert!(two.iter().any(|f| f[0] != f[1]), "Unison spreads in stereo");
+}

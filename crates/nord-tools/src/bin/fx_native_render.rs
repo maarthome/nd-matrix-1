@@ -3,7 +3,7 @@
 //!
 //! Usage: `cargo run --release -p nord-tools --bin fx_native_render -- <backup.ns4b>
 //! <entry substring> <out.wav> [--dry] [--note N] [--velocity V] [--on S] [--off S] [--length S]
-//! [--reverb-sharc-bounds]` (`FirmwareFx::reverb_sharc_bounds`)
+//! [--reverb-sharc-bounds] [--reverb-ring-words]` (`FirmwareFx::reverb_sharc_bounds`)
 
 use nord_core::cbin::{CbinFile, Ns4BackupArchive};
 use nord_core::midi::MidiEvent;
@@ -23,6 +23,7 @@ const RATE: f32 = 43_402.34;
 fn options(args: &[String]) -> FirmwareOptions {
     let mut o = FirmwareOptions::default();
     o.fx.reverb_sharc_bounds = args.iter().any(|a| a == "--reverb-sharc-bounds");
+    o.fx.reverb_ring_words = args.iter().any(|a| a == "--reverb-ring-words");
     o
 }
 
