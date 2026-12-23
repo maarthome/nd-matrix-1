@@ -56,14 +56,10 @@ impl Stage4Engine {
             (LayerId::PianoB, self.piano_octave_limit),
         ]
         .map(|(layer, on)| {
-            if on {
-                octave_limits(self.routing.zone_range(layer, &self.split_router.splits))
-            } else {
-                crate::organ::NO_ZONE_OCTAVE_LIMIT
-            }
+            on.then(|| octave_limits(self.routing.zone_range(layer, &self.split_router.splits)))
         });
-        self.organ_a.zone_octave_limit = oa;
-        self.organ_b.zone_octave_limit = ob;
+        self.organ_a.zone_octave_limit = oa.unwrap_or(crate::organ::NO_ZONE_OCTAVE_LIMIT);
+        self.organ_b.zone_octave_limit = ob.unwrap_or(crate::organ::NO_ZONE_OCTAVE_LIMIT);
         self.piano_a.zone_octave_limit = pa;
         self.piano_b.zone_octave_limit = pb;
     }
