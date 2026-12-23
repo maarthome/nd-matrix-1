@@ -26,9 +26,9 @@ Once a DSP frame the program reads the two taps from SDRAM, updates the weight a
 | Mode (`object +0x78`) | Writes per change |
 |---|---|
 | Digital (0) | `lenB = old`, `step = 0` (weight to 0), `lenA = new`, `step = 15` |
-| Analog (1) | flags bit 6, `step = 8190` once (setter `0xC020564C`); then only `lenA = new` |
+| Analog (1) | flags bit 6 and `step = 8190` already set; each change writes only `lenA = new` |
 
-VERIFIED (`record`: units 0 and 4, both modes, three changes each). The organ unit gets DSP words instead ([fx-delay-fade](fx-delay-fade.md)).
+VERIFIED (`record`: units 0 and 4, both modes, three changes each). Read from the listing, not checked by `record`: the setter `0xC020564C` sets the glide bit and `step` when the mode takes effect. The organ unit gets DSP words instead ([fx-delay-fade](fx-delay-fade.md)).
 
 ## 3. The program, executed
 
@@ -57,7 +57,7 @@ So all three delay units cross-fade for 50 ms in Digital mode. In Analog mode pi
 
 ## 6. Factory programs
 
-`python tools/fx_delay_census.py "<backup>.ns4b"`: 161 of 384 programs have a piano or synth delay on, 50 of them one in Analog mode, 118 one in Digital; none morphs the time of a Digital one. No static render changes: a program load snaps the delay time (`snap_delay_time`), so neither the fade nor the glide runs until the time or tempo changes while playing.
+`python tools/fx_delay_census.py "<backup>.ns4b"`: 147 of 384 programs have a delay on in a piano or synth layer that is on (Scene I), 45 of them one in Analog mode, 107 one in Digital; none morphs the time of a Digital one. No static render changes: a program load snaps the delay time (`snap_delay_time`), so neither the fade nor the glide runs until the time or tempo changes while playing.
 
 ## Implications
 

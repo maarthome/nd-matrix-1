@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """How many factory programs have a delay on, per unit kind, mode and time morph.
 
-Reads the programs of a `.ns4b` archive through `ns4 inspect --json`. A section counts when it is
-enabled and one of its FX blocks has the delay on; Analog is bit 1 of `delay_mode`; a "morph" is a
+Reads the programs of a `.ns4b` archive through `ns4 inspect --json`. An FX block counts when its
+layer is on in Scene I and it has the delay on; Analog is bit 1 of `delay_mode`; a "morph" is a
 non zero `delay_rate_morph` on a Digital delay.
 
     cargo build --release -p nord-core --bin ns4
@@ -25,17 +25,29 @@ from arm_program_amp_mid import decode  # noqa: E402
 GROUPS = {"organ": ("organ",), "piano or synth": ("piano", "synth")}
 
 
+def layer_on(section: dict, letter: str) -> bool:
+    """Whether layer `letter` is on in Scene I, the scene a program loads into (organ sections hold
+    `layer_a_enabled`, piano and synth `layer_a.enabled`)."""
+    layer = section.get(f"layer_{letter}")
+    if isinstance(layer, dict):
+        return bool(layer.get("enabled"))
+    return bool(section.get(f"layer_{letter}_enabled"))
+
+
 def fx_blocks(section: dict) -> list[dict]:
-    """The FX blocks of a decoded section (`fx`, `fx_a`, `fx_b`, ...)."""
-    return [v for k, v in section.items() if k.startswith("fx") and isinstance(v, dict)]
+    """The FX blocks of the layers that are on: `fx_a`/`fx_b`/`fx_c` follow their layer, the
+    organ's shared `fx` any of its layers."""
+    out = [section[f"fx_{x}"] for x in "abc" if f"fx_{x}" in section and layer_on(section, x)]
+    if "fx" in section and any(layer_on(section, x) for x in "ab"):
+        out.append(section["fx"])
+    return out
 
 
 def delays(program: dict, sections: tuple[str, ...]) -> list[dict]:
-    """The FX blocks with the delay on in the enabled sections."""
+    """The FX blocks with the delay on, in layers that are on."""
     return [
         block
         for name in sections
-        if program.get(name, {}).get("enabled", True)
         for block in fx_blocks(program.get(name, {}))
         if block.get("delay_enabled")
     ]

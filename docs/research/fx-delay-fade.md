@@ -46,7 +46,7 @@ One call a DSP pass is 21,701 calls a second, so the fade lasts 1093 calls = **5
 
 ## 5. Factory programs
 
-Organ delay (`python tools/fx_delay_census.py "<backup>.ns4b"`): of 384 programs, 9 enable it: 7 in Analog mode (their glide is `delay_analog_fw`), 2 in Digital. None morphs the organ delay time. So **no factory program renders differently unless the time is turned or automated**; the two Digital ones are where that is heard.
+Organ delay (`python tools/fx_delay_census.py "<backup>.ns4b"`): of 384 programs, 5 have it on with an organ layer on (Scene I): 3 in Analog mode (their glide is `delay_analog_fw`), 2 in Digital. None morphs the organ delay time. So **no factory program renders differently unless the time is turned or automated**; the two Digital ones are where that is heard.
 
 ## Implications
 
