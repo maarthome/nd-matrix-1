@@ -537,6 +537,12 @@ pub struct FirmwareOptions {
     /// (`PedalState::sustped`, opt-in; ASSUMED, the SUSTPED default of the hardware synth layers
     /// is not decoded, `docs/research/grand-pad-leftovers.md`).
     pub synth_sustain_pedal: bool,
+    /// `--program-fx-global`: a loaded program applies its Compressor / Delay / Reverb GLOBAL flags
+    /// (`Stage4Engine::set_program_fx_global`, `docs/research/program-globals.md`). Off by default.
+    pub program_fx_global: bool,
+    /// `--program-performance`: a loaded program applies its pitch stick switches and ranges and
+    /// its KB Hold (`Stage4Engine::set_program_performance`). Off by default.
+    pub program_performance: bool,
     /// `--firmware-morph` / `--legacy-morph`: Wheel / A.T. / Ctrl Ped weigh `v / 128` (full at 127)
     /// like the ARM and the Synth Osc Ctrl, resonance, LFO and filter-env morphs play
     /// (`Stage4Engine::firmware_morph`, D159). VERIFIED by ARM run on 245 series; on by default
@@ -791,6 +797,8 @@ impl Default for FirmwareOptions {
             synth_layer_law: true,
             measured_tick: true,
             synth_sustain_pedal: false,
+            program_fx_global: false,
+            program_performance: false,
             firmware_morph: true,
             arp_firmware: true,
             arp_firmware_gate: true,
@@ -917,6 +925,8 @@ impl FirmwareOptions {
             synth_layer_law: false,
             measured_tick: false,
             synth_sustain_pedal: false,
+            program_fx_global: false,
+            program_performance: false,
             firmware_morph: false,
             arp_firmware: false,
             arp_firmware_gate: false,
@@ -982,6 +992,8 @@ impl FirmwareOptions {
             synth_layer_law: true,
             measured_tick: true,
             synth_sustain_pedal: false,
+            program_fx_global: false,
+            program_performance: false,
             firmware_morph: true,
             arp_firmware: true,
             arp_firmware_gate: true,
@@ -1269,6 +1281,8 @@ impl FirmwareOptions {
         o.fx_idle_skip |= has("--fx-idle-skip");
         o.synth_layer_law |= has("--firmware-synth-layer-law");
         o.synth_sustain_pedal |= has("--synth-sustain-pedal");
+        o.program_fx_global |= has("--program-fx-global");
+        o.program_performance |= has("--program-performance");
         o.firmware_morph |= has("--firmware-morph");
         if has("--legacy-morph") {
             o.firmware_morph = false;
@@ -1640,6 +1654,8 @@ impl FirmwareOptions {
         engine.synth_layer_law = self.synth_layer_law;
         crate::render_opts_tick::apply_measured_tick(engine, self.measured_tick);
         apply_synth_sustain(engine, self.synth_sustain_pedal);
+        engine.set_program_fx_global(self.program_fx_global);
+        engine.set_program_performance(self.program_performance);
         engine.firmware_morph = self.firmware_morph;
         crate::render_opts_arp::apply_arp_firmware(
             engine,
@@ -1797,6 +1813,8 @@ impl FirmwareOptions {
         engine.synth_layer_law = self.synth_layer_law;
         crate::render_opts_tick::apply_measured_tick(engine, self.measured_tick);
         apply_synth_sustain(engine, self.synth_sustain_pedal);
+        engine.set_program_fx_global(self.program_fx_global);
+        engine.set_program_performance(self.program_performance);
         engine.firmware_morph = self.firmware_morph;
         crate::render_opts_arp::apply_arp_firmware(
             engine,
@@ -2349,6 +2367,12 @@ impl FirmwareOptions {
         }
         if self.synth_sustain_pedal {
             parts.push("synth-sustain-pedal".into());
+        }
+        if self.program_fx_global {
+            parts.push("program-fx-global".into());
+        }
+        if self.program_performance {
+            parts.push("program-performance".into());
         }
         if !self.firmware_morph {
             parts.push("legacy-morph".into());
