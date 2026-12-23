@@ -299,6 +299,33 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_retune_leaves_the_firmware_analog_glide_to_glide() {
+        let chain = |analog: bool, firmware: bool| {
+            let mut fx = LayerFxChain::new(48_000.0);
+            fx.firmware_fx.delay_analog_fw = firmware;
+            fx.delay_enabled = true;
+            fx.delay_clock_sync = true;
+            fx.delay_analog = analog;
+            fx.snap_delay_time(240.0);
+            let before = fx.delay_smoothed_samples;
+            fx.retune_delay_time(120.0);
+            (
+                before,
+                fx.delay_smoothed_samples,
+                fx.target_delay_samples(120.0),
+            )
+        };
+        // only the firmware Analog glide keeps the old position for `process_delay` to move
+        let (before, after, target) = chain(true, true);
+        assert_eq!(after, before);
+        assert!(target > before);
+        for (analog, firmware) in [(false, false), (false, true), (true, false)] {
+            let (_, after, target) = chain(analog, firmware);
+            assert_eq!(after, target, "analog {analog} firmware {firmware}");
+        }
+    }
+
+    #[test]
     fn snap_delay_time_follows_the_tempo() {
         let mut fx = LayerFxChain::new(48_000.0);
         fx.snap_delay_time(120.0);
