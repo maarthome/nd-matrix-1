@@ -54,27 +54,37 @@ impl ControlLink {
     }
 
     /// Called by the audio thread once the sample rate is known, before the stream starts. A second
-    /// call (the output device changed) replays the firmware switches, opt-outs included, so the new
-    /// engine does not fall back to its own defaults. The rest of the panel state is not restored.
-    pub fn attach(&self, sample_rate: f32, to_audio: Sender<AudioCommand>) {
-        let mut control = Box::new(ProgramControl::new(sample_rate, to_audio.clone()));
+    /// call (the output device changed) returns the last firmware switches, opt-outs included, so
+    /// the new engine does not fall back to its own defaults. The caller applies them to that engine
+    /// before its stream starts: nothing goes through the command queue, so a full queue cannot lose
+    /// them. The rest of the panel state is not restored.
+    #[must_use]
+    pub fn attach(
+        &self,
+        sample_rate: f32,
+        to_audio: Sender<AudioCommand>,
+    ) -> Option<FirmwareOptions> {
+        let mut control = Box::new(ProgramControl::new(sample_rate, to_audio));
         let mut state = self.lock();
-        match &mut *state {
+        let replay = match &mut *state {
             State::Waiting(backlog) => {
                 for cmd in std::mem::take(backlog) {
                     // Plain commands already reached the audio queue; control operations did not.
                     control.dispatch(cmd);
                 }
+                None
             }
             State::Active(_) => {
                 let last = *self.firmware();
-                let replay = last.map(AudioCommand::SetFirmwareOptions);
-                if let Some(forward) = replay.and_then(|cmd| control.dispatch(cmd)) {
-                    let _ = to_audio.try_send(forward);
+                if let Some(opts) = last {
+                    // The shadow only: the caller applies the same switches to the new engine.
+                    control.dispatch(AudioCommand::SetFirmwareOptions(opts));
                 }
+                last
             }
-        }
+        };
         *state = State::Active(control);
+        replay
     }
 
     /// `true` once the shadow engine runs.
@@ -153,20 +163,16 @@ mod tests {
     }
 
     #[test]
-    fn a_new_output_device_gets_the_firmware_switches_again() {
+    fn a_new_output_device_gets_the_firmware_switches_even_with_a_full_queue() {
         let link = ControlLink::new();
-        let (tx, rx) = crossbeam_channel::unbounded();
-        link.attach(48_000.0, tx.clone());
+        let (tx, rx) = crossbeam_channel::bounded(1);
+        assert_eq!(link.attach(48_000.0, tx.clone()), None);
         let opts = FirmwareOptions::legacy_all();
         assert!(link.send(AudioCommand::SetFirmwareOptions(opts), &tx));
-        while rx.try_recv().is_ok() {}
+        assert!(tx.is_full(), "the old stream stopped draining");
 
-        link.attach(44_100.0, tx);
-        let replayed: Vec<AudioCommand> = rx.try_iter().collect();
-        assert!(
-            matches!(replayed.as_slice(), [AudioCommand::SetFirmwareOptions(o)] if *o == opts),
-            "the new engine gets the opt-outs"
-        );
+        assert_eq!(link.attach(44_100.0, tx), Some(opts));
+        assert_eq!(rx.try_iter().count(), 1, "nothing more was queued");
     }
 
     #[test]
@@ -175,7 +181,7 @@ mod tests {
         let (tx, rx) = crossbeam_channel::unbounded();
         let opts = FirmwareOptions::legacy_all();
         assert!(link.send(AudioCommand::SetFirmwareOptions(opts), &tx));
-        link.attach(48_000.0, tx);
+        assert_eq!(link.attach(48_000.0, tx), None);
         assert_eq!(rx.try_iter().count(), 1);
     }
 

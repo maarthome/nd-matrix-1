@@ -105,6 +105,18 @@ mod tests {
     use super::*;
     use crate::render_opts::FirmwareOptions;
 
+    #[test]
+    fn an_explicit_taper_on_wins_over_legacy_all() {
+        let args = ["--legacy-all", "--b3-key-weights", "on"].map(String::from);
+        let parsed = FirmwareOptions::from_args(&args);
+        if matches!(crate::organ::b3_key_weights_status(), Ok(true)) {
+            assert_eq!(parsed.unwrap().b3_key_weights, Some(true));
+        } else {
+            // without an OS update file the explicit request is refused, not dropped
+            assert!(parsed.is_err());
+        }
+    }
+
     fn args(a: &[&str]) -> Vec<String> {
         a.iter().map(|s| (*s).to_string()).collect()
     }
