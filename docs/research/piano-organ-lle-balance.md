@@ -12,7 +12,7 @@ Tags per `.agents/rules/provenance-in-code.md`. No default changed. Decision: [D
 |---|---|---|
 | 1 | **The native core had no FX1 piano word.** A run of the real SMP image (`Velvet Grand`, firmware routing) reads FX1 bus `DM(0xC0470)` over the SMP transmit word at 2.850 = `1.14 x 2.5`; bus `0xC0478` (layer B) stays 0. | VERIFIED (run, peak ratio 0.001955 / 0.000686) |
 | 2 | **Ported opt-in: `--firmware-piano-fx1`** (turns on `--firmware-piano-chain`). Default render bit identical. | VERIFIED (tests) |
-| 3 | **Piano: native minus LLE is +0.42 dB** (sd 0.09; 3 programs x velocity 64, 100, 127). Without the word it is -8.68 dB, and the default scale is +7.90 dB (sd 0.32). The 9.10 dB step is the word itself; the independent part of the check is the 0.42 dB between the native voice and the SMP bus. | EMPIRICAL (n = 9) |
+| 3 | **Piano: native minus LLE is +0.42 dB** (sd 0.09; 3 programs x velocity 64, 100, 127). Without the word it is -8.68 dB, and the default scale is +7.90 dB (sd 0.32). The 9.10 dB step is the word itself; the independent part of the check is the 0.42 dB between the native voice and the SMP bus. It holds for these three acoustic sounds (timbre off), not for every piano sound (s5.1). | EMPIRICAL (n = 9) |
 | 4 | **Vox: `--organ-level chain` equals the LLE** (-0.04 and +0.06 dB, 2 programs), so Vox against piano is within 0.6 dB with both opt-ins. The defaults read Vox 0.7 to 1.5 dB under the LLE balance. | EMPIRICAL (n = 2) |
 | 5 | **B3 and Pipe: native `chain` is 5.3 to 7.6 dB under the LLE lane** (5 Pipe and B3 programs, table s3), so the opt-in pair puts those organs 5.9 to 8.1 dB low against the piano. On the two Pipe1 programs every harmonic is off by the same -6.8 dB: a missing scalar, not a timbre. No firmware word for it is identified here, so nothing is changed. | EMPIRICAL |
 | 6 | Farfisa: +7.85 dB (n = 1), the known register gap ([organ-farfisa-register-words](organ-farfisa-register-words.md)). | EMPIRICAL |
@@ -62,6 +62,10 @@ Balance error, native (organ - piano) minus LLE (organ - piano), mean over all p
 ## 5. Placement
 
 The engine applies the word next to the layer fader, after the layer's FX rack. The firmware applies it at the FX core 1 input, before its FX stages (ASSUMED equivalent for linear stages only). The default master compressor sees the higher level.
+
+### 5.1 Sound dependence of the piano voice level (not covered here)
+
+PR #1370 (`piano-layer-b-bus.md`, open at this date) reads `LLE - native` at the SMP bus, before the fader and the FX, over 66 runs of the two-layer programs: -16.98 to +1.38 dB, median -9.96, following the sound and its settings, the same on both layers. The FX1 word is one constant behind every piano voice, so it is not the cause and does not change that spread. It does limit finding 3: other sounds can read several dB from the three measured here. The cause is open, in the piano voice level model.
 
 ## 6. What a recording would settle
 
