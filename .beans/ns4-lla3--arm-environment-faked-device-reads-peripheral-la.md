@@ -50,6 +50,6 @@ New device models the census does not call for. The keybed link (`ns4-lla2`). Ti
 
 ## Summary of Changes (2026-12-23, checked on the images)
 
-- `TICK_ADDRESS` and `PAD` retagged `VERIFIED` with tests on OS v1.66 and v1.68; OQ85 closed.
+- `TICK_ADDRESS` and `PAD` retagged `VERIFIED` with tests on OS v1.66 and v1.68; OQ85 narrowed to what `r5` counts (untraced).
 - OQ84 narrowed: the 5,000 step adds 56 boot messages against a timer driven boot; the default is unchanged and its flip is the owner's decision.
 - [audit](../docs/research/lle-assumption-audit.md) s5.7.

@@ -142,7 +142,12 @@ fn a_timer_driven_boot_sends_what_a_1000_step_boot_sends_and_56_fewer_than_5000(
             let at = extra.iter().position(|x| x == m).expect("in the 5000 boot");
             extra.remove(at);
         }
-        let per_chip = |comm| extra.iter().filter(|m| m.comm == comm).count();
+        let per_chip = |comm| {
+            extra
+                .iter()
+                .filter(|m| m.path == 2 && m.comm == comm)
+                .count()
+        };
         assert_eq!(
             (extra.len(), per_chip(0), per_chip(1)),
             (56, 40, 16),
