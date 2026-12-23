@@ -281,6 +281,8 @@ The ORG core 2 pass adds the filter envelope to the cutoff in semitones: `fc = 1
 
 D236 ([synth-env-level-link](../research/synth-env-level-link.md)): the engine level `filter chain x F(g)` (`F = G / 128` with the filter velocity on) is VERIFIED against the oracle cutoff peak (20 rows, 0.002 semitone). The three clips that get worse with the law (`synth_lead`, `synth_silkpad`, `synth_horizon`) are the fit clips of the EMPIRICAL row and type cutoff factors, which the law output is multiplied by; with the oracle unit (`--synth-fw-filter`) horizon improves (2.31 to 0.76), lead 1.47 and pad 6.70 do not. No flip.
 
+Full-sound check against the LLE (2026-12-23, [synth-env-law-census](../research/synth-env-law-census.md), EMPIRICAL): on the other filter models the law makes some programs worse because the fitted row and type cutoff factors stay on top of it; the semitone port itself matches the oracle. It stays opt-in.
+
 **Ladder24 only (`SynthLayer::fw_env_law_ladder`, default on in `FirmwareOptions`, opt-out `--legacy-synth-fw-env-law-ladder`).** The same envelope law on layers that run the Ladder24 law; every other filter model renders bit for bit as before (`synth/tests_fw_env_ladder.rs`). It restores the A:18 Shoreline Whl kick, which the 96 semitone default sweep leaves about 20 dB low in the solo layer ([shoreline-kick-env-law](../research/shoreline-kick-env-law.md)). Default since D1302 (owner, conditional on firmware validation; D22 17 clip mean 3.5047 to 3.5006, `leaky_stabs` worse).
 
 ### 4.8 Firmware amp attack and decay sustain law (`synth/fw_adr_law.rs`, `SynthLayer::fw_adr_law`, opt-in `--synth-fw-adr-law`, D210)
