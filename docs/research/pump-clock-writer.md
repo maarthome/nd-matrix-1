@@ -13,7 +13,7 @@
 | Step per pass | `R1 >> 8`, floor, no carry (`R4` is not kept): `sharc-live --pno`: 12,988 at `0x32BC1C` (`R1 / 256` = 12,988.1), 12,369 at `0x3051A1` (12,369.6), 20,616 at `0x50880D`, 3,092 at `0xC1468`, and 0, 0, 0, 1, 1, 1, 1, 2 at `0x7F, 0x80, 0x81, 0x17F, 0x180, 0x181, 0x1FF, 0x200`; 100 passes add exactly 1,298,800 at `0x32BC1C`. | VERIFIED (LLE) |
 | Who writes `R1 = DM(0xB016E)`? | **The ARM**, store `0xC023D7B4` (the generic path 2 sender), once per program recall / boot with the program's tempo: `R1 = round(bpm * 2^40 / (960 F))`, `F = 43,402.34375 Hz`, 26,388.54 per BPM. 30 / 90 / 120 / 126 / 200 BPM give `0x0C1468 / 0x243D39 / 0x3051A1 / 0x32BC1C / 0x50880D`, 5 of 5 exact ([data](data/pump-clock-arm-words.csv)). | VERIFIED (ARM harness, 5 tempos) |
 | Span of the word | Passes run at `F / 2` (two frames per call). Wrap = `2^32 / (R1 >> 8) / (F / 2)` s = **32 beats** at every tempo (error from the floor of the step: 0.005 % at 120 BPM, 0.03 % at 30 BPM). The "32 beats" of D130 / D149 was a fit; it is now a consequence of the ARM constant. | VERIFIED |
-| Zero point and reset | The word starts at 0 with the DSP and **no ARM write ever resets it**: no store to `0xB0164..0xB016D` in the 96,111 boot messages, none in 1,500 ticks of A:25 after the boot. A tempo change only changes the slope; the duck phase is the beats since the DSP start, not since the Master Clock start. | VERIFIED (boot log, run); runtime tempo edit path not run (open) |
+| Zero point and reset | The word starts at 0 with the DSP and **no ARM write ever resets it**: no store to `0xB0164..0xB016D` in the 96,111 boot messages, none in 1,500 ticks of A:25 after the boot. A tempo change only changes the slope; the duck phase is the beats since the DSP start, not since the Master Clock start. | VERIFIED (boot log, run); runtime tempo edit run 2026-12-23 (s6) |
 | Is `DM(0xC0230)` this word? | **Yes — transfer resolved (D353, [oq36-pno-fx-transfer](oq36-pno-fx-transfer.md)).** `DM(0xB03F9)` is only a local copy; PNO core 1 writes `R3` via MP aliases `DM(0xB015C)` (`0x0A2B0024` / `0x0A2C0024`) and `DM(0xB015E)` (`0x0A2B004C` / `0x0A2C004C`) into PNO core 2 TX buffer `(x=0/1, y=36)` (`0x200040C8` / `0x200040E4`), received by FX 2D RX (`0x20004138` / `0x20004154`) at FX core 1/2 `DM(0xC0230)` / `DM(0xB00B0)`. At A:25 (`N` = 32, 126 BPM) this gives `32 * 126 / 60 / 32` = 2.10 Hz (clip measured 2.098 Hz). | VERIFIED (descriptors + live ping-pong) |
 | Rate with no sync | Free run 6.108 Hz at rate 73 stays [arm-tick-timers](arm-tick-timers.md) s4 (own counter, VERIFIED law). | VERIFIED |
 
@@ -54,10 +54,20 @@ The word is produced by the static PNO core 1 image and the ARM tempo store; the
 ## Follow-ups
 
 1. ~~Decode the PNO to FX transfer of the word.~~ Done, [oq36-pno-fx-transfer](oq36-pno-fx-transfer.md) (D353).
-2. Run a runtime tempo edit (Master Clock tempo change from the panel) to see whether the ARM sends `R1` again (store `0xC023D7B4`) and whether it ever writes the position.
-3. Trace the second accumulator (`DM(0xB0168 / 0xB016F)`, default step 2,629 per pass) and the other two position entries `0xB0166`, `0xB016A`.
+2. ~~Runtime tempo edit.~~ Done, s6.
+3. Name the ARM feature that reads the second accumulator (`DM(0xB0168)`, s6) and the position entries `0xB0166`, `0xB016A`. None of them is the PUMP.
 4. Feed the engine's Master Clock to the arp phase with the verified law (OQ39).
 5. An LLE run with `NS4_LLE_BOOT_POOLS=1` to confirm D312 leaves the word alone.
+
+## 6. Runtime tempo edit and the second accumulator (2026-12-23)
+
+**Tempo edit (VERIFIED, ARM harness).** The program recall reaches the clock object's change listener `0xC023D488` with edit id `0xDA` (`Edt_Com_kMasterClockRate`) and the tempo as its value. Calling it again with a new value makes the ARM store `R1` for that tempo at `DM(0xB016E)` at once, and nothing else in `DM(0xB0164..0xB0171)`: 90 / 150 / 126 BPM give `0x243D39` / `0x3C6609` / `0x32BC1C`, equal to the law. So a tempo edit changes the slope and does not reset the position, which is what `--pump-clock-law` already does (`a_tempo_edit_changes_the_slope_of_the_law_clock_and_does_not_jump_it`). The listener was called directly; the path from the panel encoder to it was not traced.
+
+**Second accumulator.** It is the second lane of the routine at `0x24235C` (`DM(0xB0168)`, increment `DM(0xB016F)`, image default step 2,629 per pass). The ARM stores `DM(0xB016F)` neither at recall nor on a tempo edit, so it does not follow the Master Clock. The PUMP reads the word of D353, which carries the first accumulator, and the oracle duck rate with that word alone equals the native stage ([pump-clock-oracle](pump-clock-oracle.md)). Nothing of the second accumulator belongs to Mod 1. Its ARM reader is the position table entry `0xB0168`; which feature uses it is not traced.
+
+```bash
+uv run --with unicorn --with capstone python tools/arm_pump_clock.py edit <program with PUMP>.ns4p --bpm 90 150 126
+```
 
 ## Reproduce
 
