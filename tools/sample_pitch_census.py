@@ -94,15 +94,16 @@ def pitch(voice: dict, zone: dict) -> float:
 def compare(native_layers: list[dict], lle: list[dict], zones: list[dict]) -> dict:
     """Each LLE voice against the native voice of the closest sounding pitch (they carry no
     shared id), preferring a native voice on the same zone word. A word none of the sample's zones
-    gives is counted in `unknown`."""
+    gives is counted in `unknown`, one with no native voice to compare with in `unmatched`."""
     by_word = {z["word"]: z for z in zones}
     native = [v for layer in native_layers for v in layer["voices"]]
-    rows, unknown = [], 0
+    rows, unknown, unmatched = [], 0, 0
     for v in lle:
         if v["word"] not in by_word:
             unknown += 1
             continue
         if not native:
+            unmatched += 1
             continue
         heard = pitch(v, by_word[v["word"]])
         same_zone = [n for n in native if n["word"] == v["word"]]
@@ -114,13 +115,15 @@ def compare(native_layers: list[dict], lle: list[dict], zones: list[dict]) -> di
                 "zone": best["word"] == v["word"],
             }
         )
-    return {"lle": len(lle), "native": len(native), "unknown": unknown, "voices": rows}
+    counts = {"lle": len(lle), "native": len(native), "unknown": unknown, "unmatched": unmatched}
+    return counts | {"voices": rows}
 
 
 def summarize(rows: list[dict]) -> str:
     """One line per engine side, with and without unison: how many voices agree."""
     groups: dict[tuple[str, bool], list[dict]] = {}
     unknown = {False: 0, True: 0}
+    unmatched = {"default": 0, "fw": 0}
     for r in rows:
         if "error" in r:
             continue
@@ -128,6 +131,7 @@ def summarize(rows: list[dict]) -> str:
         unknown[unison] += r["fw"]["unknown"]
         for side in ("default", "fw"):
             groups.setdefault((side, unison), []).extend(r[side]["voices"])
+            unmatched[side] += r[side]["unmatched"]
     out = [f"errors {sum('error' in r for r in rows)} of {len(rows)} rows"]
     for (side, unison), voices in sorted(groups.items()):
         out.append(
@@ -137,13 +141,18 @@ def summarize(rows: list[dict]) -> str:
             f" over_1c {sum(abs(v['cents']) > 1.0 for v in voices)}"
         )
     out.append(f"words of no zone: plain {unknown[False]}, unison {unknown[True]}")
+    out.append(
+        f"LLE voices with no native voice: default {unmatched['default']}, fw {unmatched['fw']}"
+    )
     return "\n".join(out)
 
 
-def command(binary: Path, lle_dir: Path, sample: str, key: int, msgs: Path) -> list[str]:
+def command(
+    binary: Path, lle_dir: Path, sample: str, key: int, velocity: int, msgs: Path
+) -> list[str]:
     cmd = [str(binary), "--dir", str(lle_dir), "--ticks", str(TICKS), "--runs", "1"]
     cmd += ["--keep-boot-ports", "--volume", "127", "--sample", sample]
-    cmd += ["--note-on", f"{NOTE_TICK}:{key}:100", "--dump-msgs", str(msgs)]
+    cmd += ["--note-on", f"{NOTE_TICK}:{key}:{velocity}", "--dump-msgs", str(msgs)]
     for p in probes():
         cmd += ["--probe", p]
     return cmd
@@ -171,7 +180,7 @@ def run_case(binary: Path, base: Path, case: dict) -> list[dict]:
         lle_dir = image_dir(base, Path(tmp) / "img", Path(case["program"]))
         for k in case["keys"]:
             msgs = Path(tmp) / f"msgs{k['key']}"
-            cmd = command(binary, lle_dir, case["sample"], k["key"], msgs)
+            cmd = command(binary, lle_dir, case["sample"], k["key"], k["velocity"], msgs)
             done = subprocess.run(cmd, capture_output=True, text=True, timeout=900, check=False)
             row = {"slug": case["slug"], "stand_in": case["stand_in"], "key": k["key"]}
             if done.returncode != 0:

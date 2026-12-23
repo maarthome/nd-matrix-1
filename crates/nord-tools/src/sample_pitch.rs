@@ -131,7 +131,7 @@ pub fn case(
         });
         layers_of(&engine, bound, f64::from(crate::sweep_load::FS))
     };
-    json!({ "key": key, "default": run(false), "fw": run(true) })
+    json!({ "key": key, "velocity": velocity, "default": run(false), "fw": run(true) })
 }
 
 #[cfg(test)]
@@ -190,6 +190,7 @@ mod tests {
         let synths = SynthCache::from([("s".to_string(), Some(Arc::new(sound)))]);
         let bound = bind_stand_in(&named([Some("x"), Some("x"), None]), "s");
         let v = case(&p, &bound, &synths, 60, 100);
+        assert_eq!(v["velocity"], 100);
         let step = |side: &str, layer: usize| {
             v[side][layer]["voices"][0]["step43"]
                 .as_f64()

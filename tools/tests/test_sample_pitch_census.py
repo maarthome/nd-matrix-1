@@ -66,8 +66,8 @@ def test_a_native_voice_on_the_same_zone_is_preferred_and_unknown_words_are_coun
 
 
 def test_the_run_names_the_sample_the_note_and_every_probe():
-    cmd = spc.command(Path("bin"), Path("img"), "s.nsmp4", 60, Path("m"))
-    assert cmd[0] == "bin" and "2000:60:100" in cmd and "s.nsmp4" in cmd
+    cmd = spc.command(Path("bin"), Path("img"), "s.nsmp4", 60, 64, Path("m"))
+    assert cmd[0] == "bin" and "2000:60:64" in cmd and "s.nsmp4" in cmd
     assert cmd.count("--probe") == len(spc.probes())
 
 
@@ -88,12 +88,23 @@ def test_the_image_dir_links_the_images_and_writes_its_own_eeprom(tmp_path, monk
 
 def test_the_summary_counts_each_side_with_and_without_unison():
     def row(unison, cents, zone, unknown=0):
-        side = {"unknown": unknown, "voices": [{"voice": 0, "cents": cents, "zone": zone}]}
+        side = {
+            "unknown": unknown,
+            "unmatched": unknown,
+            "voices": [{"voice": 0, "cents": cents, "zone": zone}],
+        }
         return {"unison": unison, "default": side, "fw": side}
 
     got = spc.summarize([row(0, 0.01, True), row(0, -4.0, False), row(1, 0.0, True, 2)])
     assert "errors 0 of 3 rows" in got
     assert "fw      plain  voices 2 within_0.02c 1 same_zone 1 over_1c 1" in got
     assert "fw      unison voices 1 within_0.02c 1 same_zone 1 over_1c 0" in got
-    assert got.endswith("words of no zone: plain 0, unison 2")
+    assert "words of no zone: plain 0, unison 2" in got
+    assert got.endswith("LLE voices with no native voice: default 2, fw 2")
     assert spc.summarize([{"error": "x"}]).startswith("errors 1 of 1 rows")
+
+
+def test_an_lle_voice_with_no_native_voice_is_counted():
+    got = spc.compare([], [voice(7, 60, 1.0)], ZONES)
+    assert (got["unmatched"], got["unknown"], got["voices"]) == (1, 0, [])
+    assert spc.compare([{"voices": [voice(7, 60, 1.0)]}], [], ZONES)["unmatched"] == 0
