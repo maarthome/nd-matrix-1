@@ -139,8 +139,9 @@ impl SynthLayer {
     ///
     /// VERIFIED (LLE, `tools/sample_tune_check.py`): coarse `+7`, `+6` and `-5` take the entry of
     /// the shifted key and leave the zone word; fine `-50` to `+50` leaves the entry and scales the
-    /// zone word by `2^(cents/1200)`, here a ratio on the step. ASSUMED: at exactly `+-50` cents
-    /// the sum does not say which semitone the program stores.
+    /// zone word by `2^(-cents/1200)`. The word divides, so the step rises by `2^(cents/1200)`,
+    /// which is the ratio applied here. ASSUMED: at exactly `+-50` cents the sum does not say which
+    /// semitone the program stores.
     pub(super) fn sample_tune(&self) -> (i32, f32) {
         if self.sample_pitch_fw {
             let semis = (self.pitch_cents / 100.0).round();
