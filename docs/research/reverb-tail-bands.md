@@ -46,6 +46,22 @@ uv run python tools/reverb_tail_bands.py DIR > docs/research/data/fx-reverb-tail
 - Whether the instrument sends the same line lengths. The simulator and the port take them from the same ARM code. The ARM table `0xC02BB530`, once read as T60, is a size multiplier ([reverb-lle-vs-port](reverb-lle-vs-port.md) s3).
 - The absolute wet level at the analog output.
 
+## Third-party hardware recordings
+
+Recorded 2026-12-23. Two forum recordings of the reporter's own programs (factory sounds only), not in git. The levels were measured by the reporter side and passed on; they were not re-measured here. EMPIRICAL, weak: one take each, note length estimated.
+
+| Recording, sound | Reverb | Time after release | Hardware | Default (computed words) | `--legacy-reverb-ring-words` |
+|---|---|---:|---:|---:|---:|
+| 1, brass stab | Stage | 1.3 s | -58 dB | -40 dB | -78 dB |
+| 1, end of pluck section | Room | 1.3 s | -71 dB | -53 dB | -89 dB |
+| 2, chord | not stated | 0.6 s | -43 dB | -30 dB | -48 dB |
+| 2, chord | not stated | 1.0 s | -55 dB | -35 dB | -71 dB |
+
+- Every row puts the hardware between the two word sets, 13 to 20 dB under the default.
+- Recording 1: from 0.5 to 1.0 s the legacy words are much closer (reported, no numbers).
+- Recording 2 falls 12 dB from 0.6 to 1.0 s, against 5 dB for the default and 23 dB for legacy. Two points are not a decay fit. The file is an mp3 that goes digitally silent after 1.2 s, so the late point may be affected by the codec.
+- A level at one time does not separate reverb level from decay time. Neither word set is confirmed, and the default is unchanged.
+
 ## Implications
 
 - The native Hall and Cathedral are the firmware's as far as the simulator shows. OQ21c is now a hardware question only.
