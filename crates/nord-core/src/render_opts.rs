@@ -512,7 +512,7 @@ pub struct FirmwareOptions {
     pub legacy_b3: bool,
     /// `--firmware-piano-timbre`: `PianoLayer::firmware_timbre_gain` (the Soft / Mid / Bright timbre as
     /// the per-note gain of the firmware ROM tables, VERIFIED by the ARM run; with `NS4_WAVE_TABLES`
-    /// also the timbre filter of the mode, `piano/timbre_filter.rs`; opt-in, D22).
+    /// also the timbre filter of the mode, `piano/timbre_filter/`; opt-in, D22).
     pub piano_timbre_gain: bool,
     /// `--firmware-piano-string-res`: `PianoLayer::firmware_string_res` (String Res picks the
     /// stroke of the extra voice). Opt-in, not part of `--firmware-all`.
