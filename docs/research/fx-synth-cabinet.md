@@ -89,7 +89,7 @@ Test: `fx::fw_synth_cab::tests::with_an_update_file_the_real_cabinets_keep_their
 
 - `--fx-synth-cab` (`FirmwareFx::synth_cab`, opt-in) gives the synth layers this cabinet. It needs `NS4_WAVE_TABLES`. Default audio is unchanged.
 - Turning it on by default would raise synth layers with an amp by about 6 dB, which needs guard numbers and the owner's approval (D22).
-- The piano units install routine A (the organ and piano response stays ASSUMED equal there).
+- The piano units install routine A and get the organ unit's cabinet words (VERIFIED, [fx-type-map](fx-type-map.md) s10), so the organ response stands for piano layers.
 
 ## Follow-ups
 
