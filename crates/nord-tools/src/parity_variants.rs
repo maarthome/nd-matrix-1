@@ -147,6 +147,12 @@ pub const VARIANTS: &[Variant] = &[
         "ASSUMED",
     ),
     v(
+        "piano_chain_fx1",
+        "piano",
+        &["--firmware-piano-fx1"],
+        "ASSUMED",
+    ),
+    v(
         "piano_chain_slew",
         "piano",
         &["--firmware-piano-chain", "--piano-slew-fw"],

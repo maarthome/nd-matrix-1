@@ -97,6 +97,7 @@ mod sample_dyn;
 mod sample_follow;
 mod sample_osc;
 pub mod sample_preset;
+mod sample_unison;
 mod sound_init;
 mod strip_map;
 mod strip_path;
@@ -269,6 +270,8 @@ mod tests_sample_follow;
 mod tests_sample_pitch;
 #[cfg(test)]
 mod tests_sample_unison;
+#[cfg(test)]
+mod tests_sample_unison_fw;
 #[cfg(test)]
 mod tests_sample_velocity;
 #[cfg(test)]
