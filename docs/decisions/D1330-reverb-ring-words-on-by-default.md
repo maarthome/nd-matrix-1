@@ -1,0 +1,15 @@
+### D1330. The firmware reverb pointer words are on by default
+
+- **Status:** accepted on merge.
+- **Decided by:** repo owner ("Entra no flip": the reverb ring words of PR 1268 join the default flips after review), relayed by the orchestrating session.
+- **Context:** PR 1268 added `--fx-reverb-ring-words` as opt-in: the 18 list pointer words per type that the ARM computes for the installed line lengths, in place of a capture taken with the length 0 ([fx-rvbmulti-bounds](../research/fx-rvbmulti-bounds.md), [reverb-lle-double](../research/reverb-lle-double.md)).
+- **Decision:** `FirmwareFx::reverb_ring_words` is on in the engine default. `--legacy-reverb-ring-words`, `--legacy-fx-ports` and `--legacy-all` restore the captured words. `--fx-reverb-sharc-bounds` stays off. No other switch changes.
+- **Why:** the words equal an emulated full boot, and against one reverb in the LLE they hold the wet level within 0.5 dB on all ten types, where the captured words are 6 to 18 dB low.
+- **Numbers:** 384 factory programs (bank and OS v1.66, 2 s, C3 G3 E4 C5 at velocity 100), `main` at `5382db32` against this change. With the opt-out, 384 of 384 are bit identical to `main`.
+  - 317 change. No NaN, Inf, panic or new silence.
+  - RMS moves 1 dB or more on 25 and 3 dB or more on 3, all up. Largest: `Bank E/RoomUpright Whl` +4.78 dB.
+  - New clipping on two programs: `Bank F/Synth Clarinet` (20 samples; 31 `clamped_frames`) and `Bank F/Unclocked Pad` (80 samples; 107 `clamped_frames`).
+  - Source of these numbers: the changed renders, level moves and clipped sample counts come from `optin_sweep`, with the OS update file's tables. The `clamped_frames` counts come from `program_sweep`, which never reads `NS4_WAVE_TABLES`, so they were measured **without** those tables (placeholder WAVE bank, no B3 wheel law or key taper).
+  - D22 guard, 17 clips, lower is better: 3.4806 to 3.4724. Measured on PR 1268 on an older base and **not measured again** here.
+- **Alternatives:** keep the words opt-in until a hardware tail is recorded (rejected by the owner); ship it with the other switches of PR 1314 (that pull request stays separate).
+- **Impact:** `fx/firmware_fx.rs`, `render_opts_reverb.rs`, `sweep_flags.rs`, `fx_native_render` (`--legacy-reverb-ring-words`), `reverb_default_ab` (longer window for Hall and Cathedral), the feature gap census (the `fx.reverb.ring_words` row is gone). The `nord-plugin` has **no opt-out**: it builds its engine from the default and reads no flags, so a plugin user cannot restore the captured words. The multi-tap reverb (types 2..11) is louder and rings longer (Hall about 8 s, Cathedral about 19 s on an impulse). The golden `engine` and `fx` values and the `nord-plugin` bridge-off hash are re-recorded on Linux; the golden `WHOLE` value (Windows) is stale. Open: no hardware tail recording; the ARM T60 table (0.58 to 1.42 s) is not explained by these words.

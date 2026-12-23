@@ -37,17 +37,26 @@ pub const CLAV_CLASS: u8 = 4;
 pub const CLAV_MODES: [u8; 8] = [0x0, 0x1, 0x4, 0x5, 0x8, 0x9, 0xC, 0xF];
 
 /// Filter rows of the table: modes `0..=0x1A`.
+///
+/// VERIFIED: `0x1A` is the highest timbre mode the handler selects (`piano-timbre-gain.md` s2, s7.1).
 const MODES: usize = 0x1B;
+/// VERIFIED: sections `1..=11` of the DSP block come from the row (`piano-timbre-gain.md` s7.1,
+/// `tools/arm_piano_timbre.py filter`: 0 words differ).
 const SECTIONS: usize = 11;
+/// VERIFIED: coefficient words of one section in the row (same check as [`SECTIONS`]).
 const WORDS: usize = 5;
 /// VERIFIED: 55 words per mode (`tools/arm_piano_timbre.py filter`).
 const ROW_BYTES: usize = SECTIONS * WORDS * 4;
+/// VERIFIED: size of the whole table, derived from [`MODES`] and [`ROW_BYTES`].
 const BYTES: usize = MODES * ROW_BYTES;
 /// `bank0_CODE` byte offsets of the table for OS v1.66 and v1.68.
 ///
 /// VERIFIED: located in both images, content identical (fingerprint below).
 const OFFSETS: [usize; 2] = [0x2A_E850, 0x2A_EBB8];
 /// FNV-1a 64 of the 27 rows (a check value, not firmware content).
+///
+/// VERIFIED: equal for the v1.66 and v1.68 rows; `a_reserved_engine_takes_the_switch_from_apply_exact`
+/// loads a named OS update file only when it matches.
 const TABLE_FNV: u64 = 0x3633_eb46_ad78_94cd;
 
 /// Firmware words of one biquad section, `b0, b1, a1, b2, a2`.
@@ -254,14 +263,16 @@ impl PianoLayer {
     }
 
     /// Keeps the filter table with the engine when `other`, the layer this one replaces, is
-    /// swapped out: a state captured by another engine may have none. Moves the `Arc`s only (no
-    /// allocation, no drop), so the audio thread may call it.
+    /// swapped out: a state captured by another engine may have none. The filter states stay with
+    /// the layer when both hold the same table, so a swap and swap back restores them. Moves the
+    /// `Arc`s only (no allocation, no drop), so the audio thread may call it.
     pub(crate) fn swap_engine_owned(&mut self, other: &mut PianoLayer) {
-        std::mem::swap(
-            &mut self.timbre_filter.table,
-            &mut other.timbre_filter.table,
-        );
-        self.timbre_filter.idle();
+        let (mine, theirs) = (&mut self.timbre_filter, &mut other.timbre_filter);
+        let same = matches!((&mine.table, &theirs.table), (Some(a), Some(b)) if Arc::ptr_eq(a, b));
+        std::mem::swap(&mut mine.table, &mut theirs.table);
+        if !same {
+            mine.idle();
+        }
     }
 
     /// The installed filter table.
@@ -305,6 +316,7 @@ mod tests {
     use crate::piano::NpnoSound;
     use crate::render_opts_wave::WAVE_TABLES_ENV;
 
+    /// ASSUMED: synthetic test row, the identity section under the assumed word order (s7.2).
     const UNITY: Words = [1.0, 0.0, 0.0, 0.0, 0.0];
 
     /// Mode 1 (Clav `kEq` 1): first order high pass; mode `0xC` (`kEq` 6): half gain; mode `0x10`
@@ -474,6 +486,23 @@ mod tests {
         e.clipboard = other.clipboard.take();
         e.paste_layer(LayerId::PianoA).unwrap();
         assert!(kept(&e), "paste_layer");
+    }
+
+    #[test]
+    fn a_swap_and_back_keeps_the_filter_states() {
+        use crate::engine::StateMask;
+        use crate::morph::LayerId;
+        let mut plain = layer(CLAV_CLASS, PianoTimbre::Soft);
+        played(&mut plain);
+        let second = played(&mut plain);
+        let mut e = Stage4Engine::new(48_000.0);
+        *e.piano_a = layer(CLAV_CLASS, PianoTimbre::Soft);
+        assert_ne!(played(&mut e.piano_a), second, "the row has state");
+        let mut state = e.capture_state();
+        let mask = StateMask::panel(LayerId::PianoA);
+        e.swap_state(&mut state, mask);
+        e.swap_state(&mut state, mask);
+        assert_eq!(played(&mut e.piano_a), second);
     }
 
     #[test]

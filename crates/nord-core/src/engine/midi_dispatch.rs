@@ -52,14 +52,9 @@ impl Stage4Engine {
                     if split_gain <= 0.0 || self.echo_blocks(layer, route) {
                         continue;
                     }
-                    let velocity = if route == NoteRoute::Aux {
-                        self.aux_kb.curve.map(velocity)
-                    } else {
-                        velocity
-                    };
                     recipients |= 1 << (layer as u8);
                     self.clear_held(layer, sounding);
-                    self.layer_note_on(layer, sounding, velocity, split_gain);
+                    self.layer_note_on(layer, sounding, velocity, route, split_gain);
                 }
                 if recipients != 0 {
                     self.held_transpose[channel_idx][note as usize] = shift;
@@ -205,12 +200,31 @@ impl Stage4Engine {
         }
     }
 
-    pub(super) fn layer_note_on(&mut self, layer: LayerId, note: u8, velocity: u8, gain: f32) {
+    /// `velocity` is the received one: the Aux curve of `route` is applied here (Extern layers
+    /// apply their own curves to it).
+    pub(super) fn layer_note_on(
+        &mut self,
+        layer: LayerId,
+        note: u8,
+        velocity: u8,
+        route: NoteRoute,
+        gain: f32,
+    ) {
         if let Some(i) = self.extern_index(layer) {
             // Crossfade gain scales the transmitted velocity; exactly 1.0 outside crossfades.
             let v = (f32::from(velocity) * gain).round().clamp(1.0, 127.0) as u8;
-            self.extern_note_on(i, note, v);
+            self.extern_note_on(i, note, v, route);
             return;
+        }
+        let velocity = match route {
+            NoteRoute::Aux => self.aux_velocity(velocity),
+            _ => velocity,
+        };
+        if matches!(
+            layer,
+            LayerId::OrganA | LayerId::OrganB | LayerId::PianoA | LayerId::PianoB
+        ) {
+            self.apply_zone_octave_limits();
         }
         match layer {
             LayerId::OrganA | LayerId::OrganB if self.defer_organ_note(layer, note, gain) => {}

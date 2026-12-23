@@ -83,7 +83,7 @@ Opt-in `--synth-p verified` (`synth/p_words.rs`) builds the gain column of the r
 
 ## 8. The words applied to the unison stages (D70)
 
-`--synth-p verified` now also makes the MULTI, SUPER 0, SUPER 1 and SUPER 2..4 stages read the words (`synth/p_stage_words.rs`, `synth/fw_stages/words.rs`; the placeholder constants stay for the other table modes). The stage frames read the P words in these units (the Python stage models fed the words reproduce the Rust stage within 3.6e-4 on amplitudes of 0.1 to 0.3, `tools/synth_stage_golden11.py` -> `tests_fw_stage_golden11.rs`, 20 cases: SUPER 0, SUPER 1, three MULTI types, two pitches, two spread words):
+`--synth-p verified` now also makes the MULTI, SUPER 0, SUPER 1 and SUPER 2..4 stages read the words (`synth/p_stage_words.rs`, `synth/fw_stages/words.rs`; the placeholder constants stay for the other table modes). The stage frames read the P words in these units (the Python stage models fed the words reproduce both lanes of the Rust stage within 3.6e-4 at Unison 0 and 8.5e-4 under Unison on amplitudes of 0.1 to 0.5, `tools/synth_stage_golden11.py` -> `tests_fw_stage_golden11.rs`, 32 cases: SUPER 0, SUPER 1, three MULTI types and three of them again under Unison, two pitches, two spread words). Lane y mixes by the same rule as lane x, `P[-15 + 4 j] s_yj + P[-14 + 4 j] s_xj` ([synth-stage-unison](synth-stage-unison.md)):
 
 | Stage | Increment per voice `j`, lane `i` | Lane x output | Tag |
 |---|---|---|---|

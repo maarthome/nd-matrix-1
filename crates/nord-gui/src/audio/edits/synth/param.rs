@@ -7,8 +7,8 @@
 use super::pattern::PatternParam;
 use nord_core::synth::arp_rate::{ARP_MAX_BPM, ARP_MIN_BPM};
 use nord_core::synth::{
-    ClockDivision, FilterModel, SampleDynamics, SampleTimbre, SynthLayer, SynthOscMode, VaWaveform,
-    PATTERN_PRESET_MAX,
+    ClockDivision, FilterModel, PureWave, SampleDynamics, SampleTimbre, SynthLayer, SynthOscMode,
+    VaWaveform, PATTERN_PRESET_MAX,
 };
 use nord_core::synth_types::{ArpMode, LfoDestination, LfoShape, NotePriority, VibratoMode};
 
@@ -25,6 +25,8 @@ const PULSE_WIDTH_MIN: f32 = 0.05;
 pub enum SynthParam {
     OscMode(SynthOscMode),
     Waveform(VaWaveform),
+    /// Firmware identity of the selected ANALOG wave, sent after `Waveform` and `PulseWidth`.
+    PureWave(Option<PureWave>),
     /// OSC CTRL `0..=1`; the engine field depends on the oscillator mode and waveform.
     OscCtrl(f32),
     /// Fixed pulse duty `0.05..=0.95` (Pulse 33 / Pulse 10 waveforms).
@@ -76,6 +78,9 @@ pub enum SynthParam {
     VibratoDepth(f32),
     VibratoDelay(f32),
     ArpMode(ArpMode),
+    /// Arpeggiator direction (`0..=3`: Up, Down, Up/Down, Random). The Arp modes carry it
+    /// themselves; Poly walks it and STORE keeps it in every mode.
+    ArpDirection(u8),
     ArpRange(u8),
     ArpRate(f32),
     GateEnv(f32),
@@ -100,6 +105,11 @@ impl SynthParam {
         match self {
             P::OscMode(m) => l.osc_mode = m,
             P::Waveform(w) => l.waveform = w,
+            P::PureWave(w) => {
+                l.pure_wave = w;
+                // any other wave drops the previous wave's fixed width
+                l.pure_pulse_width = matches!(w, Some(PureWave::Pulse(_))).then_some(l.pulse_width);
+            }
             P::OscCtrl(v) => apply_osc_ctrl(l, v.clamp(0.0, 1.0)),
             P::PulseWidth(v) => {
                 l.pulse_width = v.clamp(PULSE_WIDTH_MIN, 0.95);
@@ -165,6 +175,7 @@ impl SynthParam {
             P::VibratoDepth(c) => l.vibrato_depth_cents = c.clamp(0.0, 100.0),
             P::VibratoDelay(s) => l.vibrato_delay_sec = s.clamp(0.0, 2.0),
             P::ArpMode(m) => l.arp_mode = m,
+            P::ArpDirection(d) => l.arp_direction = d.min(3),
             P::ArpRange(o) => l.arp_octave_range = o.clamp(1, 4),
             P::ArpRate(bpm) => l.arp_rate_bpm = bpm.clamp(ARP_MIN_BPM, ARP_MAX_BPM),
             P::GateEnv(g) => l.perf.gate_env = g.clamp(0.0, 1.0),
@@ -399,6 +410,8 @@ mod tests {
         assert_eq!(l.vibrato_depth_cents, 30.0);
         assert_eq!(l.vibrato_delay_sec, 0.7);
         SynthParam::ArpMode(ArpMode::Gate).apply(&mut l);
+        SynthParam::ArpDirection(9).apply(&mut l);
+        assert_eq!(l.arp_direction, 3);
         SynthParam::ArpRange(0).apply(&mut l);
         SynthParam::ArpRate(600.0).apply(&mut l);
         assert_eq!(
@@ -430,6 +443,17 @@ mod tests {
         assert_eq!(l.perf.arp_division, ClockDivision::Quarter);
         assert!(l.perf.kb_hold && l.perf.kb_hold_exclude);
         assert_eq!(l.octave_offset, -3);
+    }
+
+    #[test]
+    fn a_selected_wave_replaces_the_stale_identity() {
+        let mut l = SynthLayer::new(48_000.0);
+        SynthParam::PulseWidth(0.1).apply(&mut l);
+        SynthParam::PureWave(PureWave::from_category_wave(0, 5)).apply(&mut l);
+        assert_eq!(l.pure_pulse_width, Some(0.1));
+        assert_eq!(l.pure_wave, PureWave::from_category_wave(0, 5));
+        SynthParam::PureWave(None).apply(&mut l);
+        assert_eq!((l.pure_wave, l.pure_pulse_width), (None, None));
     }
 
     #[test]

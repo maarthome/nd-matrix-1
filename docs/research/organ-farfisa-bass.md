@@ -173,12 +173,12 @@ B3 Bass: **not ported.** What is known for a port: the oracle chords of s7 show 
 
 ## 10. B3 Bass key-down weights for every key, and why there is no line-gain table (2026-11-14)
 
-Tools: `tools/organ_bass_keys.py capture` (the real ARM key-down of `Edt_Org_kModel = 5`, drawbars `888888888`, velocity 100, keys 24..108, one emulator session; data [bass-keydown.csv](data/bass-keydown.csv) = `key,window,index,value_bits`), `tools/organ_bass_proc.py chain` / `measure` (`sharc-chain`: generator `0x121BBE` + processor `0x122296` per call, ring slots of both frames at `+0x68`).
+Tools: `tools/organ_bass_keys.py capture` (the real ARM key-down of `Edt_Org_kModel = 5`, drawbars `888888888`, velocity 100, keys 24..108, one emulator session; data [bass-keydown.csv](data/bass-keydown.csv) = `key,window,index`, positions only since the values are the firmware's tables, D128), `tools/organ_bass_proc.py chain` / `measure` (`sharc-chain`: generator `0x121BBE` + processor `0x122296` per call, ring slots of both frames at `+0x68`).
 
 | Finding | Result | Tag |
 |---|---|---|
 | Weight windows (listing `0x122296`) | window 1 `DM 0x951F1 + k` (56 words, ring slot `0xB32E8 + k`), window 2 `DM 0x95241 + k` (68 words, ring slot `0xB32F4 + k`), both added | VERIFIED (listing, `adi_dis`) |
-| Closed form of the key-down | the **percussion item** writes one word per key into window 2 at index `n - 24` (keys 24..91, 68 of 68 keys; keys 92..108 none, key 103 folds onto index 67); value = per-key taper table (0.00908 up to key 36, 0.0166 at key 66, 0.0116 at key 84), `organ/b3_bass_keys.rs` | VERIFIED (ARM run, test `table_matches_the_derived_csv`) |
+| Closed form of the key-down | the **percussion item** writes one word per key into window 2 at index `n - 24` (keys 24..91, 68 of 68 keys; keys 92..108 none, key 103 folds onto index 67); value = a per-key taper table of the firmware, not stored (D128) | VERIFIED (ARM run) |
 | Window 1 (drawbar item, footages 16' / 5 1/3' / 8' at partial note `- 36`) | inaudible: with window 1 zeroed the chord `60 64 67` is bit-identical (`chain --zero 1`); with window 2 zeroed the output is 0 | VERIFIED (run) |
 | Chord goldens of the oracle (`sharc-chain`, 8192-point Hann, line amplitude) | keys 60, 64, 67: 0.02548, 0.02449, 0.02050; the same keys alone: 0.0259, 0.02491, 0.02565 (-0.15, -0.15, -1.95 dB for the chord) | VERIFIED (run) |
 | 2nd harmonic of the output | -38 dB below the fundamental (ring harmonic -15.7 dB): the processor attenuates harmonics | VERIFIED (run) |
