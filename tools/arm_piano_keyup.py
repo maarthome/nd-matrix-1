@@ -74,6 +74,10 @@ class Event:
     level: float | None = None
     rate_d: float | None = None
     ramp: float | None = None
+    # the other three words of a release or hold write, which a shaped release changes
+    f14: float | None = None
+    f12: float | None = None
+    f11: float | None = None
 
 
 def as_float(word: int) -> float:
@@ -144,7 +148,9 @@ def events(writes: Sequence[Write]) -> list[Event]:
         elif all(f in fields for f in F_RELEASE):
             f16 = as_float(fields[16])
             kind = "hold" if f16 >= 1.0 else "release"
-            out.append(Event(tick, kind, record, f16=f16, tau_ms=decay_tau_ms(f16)))
+            f14, f12, f11 = (as_float(fields[f]) for f in (14, 12, 11))
+            tau = decay_tau_ms(f16)
+            out.append(Event(tick, kind, record, f16=f16, tau_ms=tau, f14=f14, f12=f12, f11=f11))
         elif 3 in fields:
             out.append(Event(tick, "ramp", record, ramp=as_float(fields[3])))
     return out
@@ -272,19 +278,22 @@ def rows(scenario: str, phase: int, label: str, clock: int, evs: Iterable[Event]
                 num(e.level),
                 num(e.rate_d),
                 num(e.ramp),
+                num(e.f14, 9),
+                num(e.f12, 9),
+                num(e.f11, 9),
             ]
         )
         for e in evs
     ]
 
 
-CSV_HEADER = "scenario,phase,step,tick,us,event,record,f16,tau_ms,level,rate_d,ramp"
+CSV_HEADER = "scenario,phase,step,tick,us,event,record,f16,tau_ms,level,rate_d,ramp,f14,f12,f11"
 
 
 def apply_soft_release(emu, core: int, on: bool) -> None:  # noqa: ANN001
-    """Turns Soft Release on in the layer core at `core` when `on`; off leaves the boot value."""
-    if on:
-        emu.uc.mem_write(core + CORE_SOFT_RELEASE, b"\x01")
+    """Writes the Soft Release byte of the layer core at `core`, both ways: a `--cache` snapshot
+    may have been saved with it on."""
+    emu.uc.mem_write(core + CORE_SOFT_RELEASE, b"\x01" if on else b"\x00")
 
 
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI

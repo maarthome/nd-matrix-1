@@ -30,6 +30,8 @@ uv run --with unicorn python tools/arm_piano_keyup.py target/fw_unpacked/bank0_C
     --scenario c --scenario half [--soft-release]
 ```
 
+For EP1 use `--npno "Piano/Electric/EP1 Deep Timbre Lrg 6.1.npno"`. The columns `f14`, `f12`, `f11` hold the shaped words (records 80 and 81 at key-up: `1.00712419`, `-0.00716352463`, `0`). With and without `--soft-release` the two EP1 reports differ only in the level of the key-up sample.
+
 ## Follow-ups
 
 - The half pedal damping words per sound.

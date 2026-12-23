@@ -181,7 +181,7 @@ def test_with_velocity_replaces_only_note_on_values():
     assert ku.with_velocity(steps, None) == list(steps)
 
 
-def test_apply_soft_release_writes_the_core_byte_only_when_on() -> None:
+def test_apply_soft_release_writes_the_core_byte_both_ways() -> None:
     writes: list[tuple[int, bytes]] = []
 
     class Uc:
@@ -192,6 +192,14 @@ def test_apply_soft_release_writes_the_core_byte_only_when_on() -> None:
         uc = Uc()
 
     ku.apply_soft_release(Emu(), 0x1000, False)
-    assert writes == []
     ku.apply_soft_release(Emu(), 0x1000, True)
-    assert writes == [(0x1000 + ku.CORE_SOFT_RELEASE, b"\x01")]
+    at = 0x1000 + ku.CORE_SOFT_RELEASE
+    assert writes == [(at, b"\x00"), (at, b"\x01")]
+
+
+def test_a_release_event_reports_the_three_shaped_words() -> None:
+    words = release(80, 0.5)
+    (ev,) = ku.events(ku.decode_writes(words))
+    assert (ev.f14, ev.f12, ev.f11) == (1.0, 0.0, 0.0)
+    (line,) = ku.rows("plain", 1, "off:0", 0, [ev])
+    assert line.split(",")[-3:] == ["1", "0", "0"]
