@@ -212,8 +212,8 @@ impl Stage4Engine {
     }
 
     /// Sends a transposed Note On; the sent note is remembered so Note Off always matches it.
-    pub(super) fn extern_note_on(&mut self, i: usize, note: u8, velocity: u8) {
-        let velocity = self.extern_velocity(i, velocity);
+    pub(super) fn extern_note_on(&mut self, i: usize, note: u8, velocity: u8, route: NoteRoute) {
+        let velocity = self.extern_velocity(i, velocity, route);
         let shifted = i16::from(note) + 12 * i16::from(self.extern_out.layers[i].octave_shift);
         if !(0..=127).contains(&shifted) {
             return;
