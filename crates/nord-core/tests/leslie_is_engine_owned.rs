@@ -118,7 +118,7 @@ fn a_layer_swapped_in_from_the_shadow_keeps_the_live_processors() {
 }
 
 /// The `TO ROTARY` bus (`--leslie-bus firmware`) keeps its processor, with its state, through
-/// Layer Init, Undo and Redo; switching it and playing a routed layer make no allocator call.
+/// Layer Init, Sound Init, Undo, Redo and the program handoff; switching it and playing a routed layer make no allocator call.
 #[test]
 fn the_rotary_bus_processor_survives_layer_init_and_undo_without_allocating() {
     let bus = |on| FirmwareOptions {
@@ -142,6 +142,17 @@ fn the_rotary_bus_processor_survives_layer_init_and_undo_without_allocating() {
         assert_eq!(processor(&e), Some(first), "undo {target:?}");
         e.redo();
         assert_eq!(processor(&e), Some(first), "redo {target:?}");
+    }
+    e.sound_init(0);
+    assert_eq!(processor(&e), Some(first), "Sound Init");
+    e.undo();
+    assert_eq!(processor(&e), Some(first), "undo Sound Init");
+    // the audio thread handoff of a whole program, there and back
+    let mut state = Stage4Engine::new(48_000.0).capture_state();
+    for pass in ["handoff", "handoff back"] {
+        let ((), calls, _) = counted(|| e.swap_state(&mut state, StateMask::ALL));
+        assert_eq!(calls, 0, "{pass}");
+        assert_eq!(processor(&e), Some(first), "{pass}");
     }
     e.layer_init(LayerInitTarget::All);
     e.piano_a.note_on(60, 100);

@@ -17,7 +17,8 @@ Tags follow `.agents/rules/provenance-in-code.md`.
 | Feed: mono sum `0.5 (L + R)` of the post-fader layers into the left lane, at engine level | the lane layout is the organ one; no firmware path for a piano or synth layer has been traced | ASSUMED |
 | History ring `advance` | surrogate, as for the organ | EMPIRICAL |
 | Level after the processor | `--leslie-gain-db`, 0 dB | ASSUMED |
-| Layer Init, Undo, Redo, off and on again | same processor, same state; no allocator call on a reserved engine (`tests/leslie_is_engine_owned.rs`) | VERIFIED (test) |
+| Layer Init, Sound Init, Undo, Redo, program handoff | same processor, state untouched (none of them reaches the bus); no allocator call on the handoff (`tests/leslie_is_engine_owned.rs`) | VERIFIED (test: processor identity) |
+| Off and on again | same processor, reset to the boot state (`set_leslie_unit`); no allocator call on a reserved engine (same test) | VERIFIED (test: identity and allocations; the reset is read in the code) |
 | Audio path with a routed layer | no allocator call (same test) | VERIFIED (test) |
 | Memory | a third parked processor, about 1.3 MB, built by `reserve_audio_stages` | |
 
