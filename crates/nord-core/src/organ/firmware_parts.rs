@@ -79,15 +79,17 @@ impl FirmwareParts {
 
 /// Keeps a built stage with the engine when a layer is replaced: the new layer's parts get the old
 /// layer's installed one (keys released), and it is installed at once if the new layer has the
-/// option on and no stage of its own.
+/// option on and no stage of its own. An unreserved layer (`reserved` false) gets it only with the
+/// option on.
 fn hand_over<T>(
     own: &mut Option<Box<T>>,
     parked: &mut Option<Box<T>>,
     old: &mut Option<Box<T>>,
     on: bool,
+    reserved: bool,
     release: fn(&mut T),
 ) {
-    if own.is_some() {
+    if own.is_some() || !(on || reserved) {
         return;
     }
     if parked.is_none() {
@@ -121,17 +123,23 @@ impl OrganLayer {
         self.parts.reserved = true;
     }
 
+    /// [`Self::reserve_firmware_parts`] with synthetic stage images, no OS update file.
+    #[cfg(test)]
+    pub(super) fn reserve_synthetic_parts(&mut self, bass: &BassImage, farfisa: &FarfisaImage) {
+        self.parts.build_stages(Some(bass), Some(farfisa));
+        self.parts.reserved = true;
+    }
+
     /// Hands the parts of `old`, the layer this one replaces, to this layer.
     pub(super) fn take_firmware_parts(&mut self, old: &mut OrganLayer) {
         std::mem::swap(&mut self.parts, &mut old.parts);
-        if !self.parts.reserved {
-            return;
-        }
+        let reserved = self.parts.reserved;
         hand_over(
             &mut self.farfisa_keys,
             &mut self.parts.farfisa,
             &mut old.farfisa_keys,
             self.farfisa_processor,
+            reserved,
             FarfisaKeys::release_all,
         );
         hand_over(
@@ -139,6 +147,7 @@ impl OrganLayer {
             &mut self.parts.b3_bass,
             &mut old.b3_bass,
             self.b3_bass_processor,
+            reserved,
             B3BassStage::release_all,
         );
         hand_over(
@@ -146,6 +155,7 @@ impl OrganLayer {
             &mut self.parts.b3_fw,
             &mut old.b3_fw,
             self.b3_fw_processor,
+            reserved,
             B3BassStage::release_all,
         );
     }
@@ -236,7 +246,7 @@ mod tests {
     }
 
     #[test]
-    fn an_unreserved_layer_hands_over_no_stage() {
+    fn an_unreserved_layer_hands_over_no_stage_with_the_option_off() {
         let mut live = OrganLayer::new(48_000.0);
         live.set_b3_processor_with(true, Some(&synthetic_image()));
         let mut fresh = OrganLayer::new(48_000.0);

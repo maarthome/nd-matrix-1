@@ -30,6 +30,8 @@ use super::touch_curve::TouchCurve;
 use super::velocity_level::amplitude_q23;
 
 mod key_up;
+#[cfg(test)]
+mod string_res_tests;
 
 const KEYMAP: usize = 0xB8;
 const B1: usize = 0x138;
@@ -284,6 +286,21 @@ impl NpnoLevel {
 
     /// [`Self::voices`] under a Touch curve ([`TouchCurve`], opt-in).
     pub fn voices_touch(&self, note: u8, velocity: u8, touch: TouchCurve) -> VoiceList {
+        self.voices_string_res(note, velocity, touch, true)
+    }
+
+    /// [`Self::voices_touch`] with the String Res state: off, the extra voice never takes the
+    /// damper-down stroke and plays the second normal stroke instead.
+    ///
+    /// VERIFIED: ARM run on `[core + 0x2C7]` (`docs/research/piano-string-res.md` s2), checked
+    /// by `string_res_off_matches_the_firmware_levels`.
+    pub fn voices_string_res(
+        &self,
+        note: u8,
+        velocity: u8,
+        touch: TouchCurve,
+        string_res: bool,
+    ) -> VoiceList {
         let velocity = velocity.clamp(1, 127);
         let t = u16::from(touch.velocity_position(velocity));
         let Some(main) = self.pick(note, 0, t) else {
@@ -291,7 +308,7 @@ impl NpnoLevel {
         };
         let mut out = VoiceList::default();
         if TWO_VOICE_CLASSES.contains(&self.class) {
-            let extra = if self.has_layer(note, 1) {
+            let extra = if string_res && self.has_layer(note, 1) {
                 self.pick(note, 1, u16::from(main.floor))
             } else {
                 self.pick(note, 0, (t + EXTRA_VOICE_BIAS).min(POSITION_MAX))

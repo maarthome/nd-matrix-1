@@ -62,6 +62,8 @@ impl FirmwareFx {
         self.delay_line |= other.delay_line;
         self.delay_fb_space |= other.delay_fb_space;
         self.delay_fb_vibe |= other.delay_fb_vibe;
+        self.delay_fb_flam |= other.delay_fb_flam;
+        self.delay_fb_ens |= other.delay_fb_ens;
         self.delay_fb_unit_rate |= other.delay_fb_unit_rate;
         self.delay_analog_fw |= other.delay_analog_fw;
         self.delay_ping_pong |= other.delay_ping_pong;
@@ -72,8 +74,10 @@ impl FirmwareFx {
         self.eq_comp_rate |= other.eq_comp_rate;
         self.mod1_clock |= other.mod1_clock;
         self.mod_call_rate |= other.mod_call_rate;
+        self.mod2_variation_words |= other.mod2_variation_words;
         self.delay_fb_chorus |= other.delay_fb_chorus;
         self.reverb_sharc_bounds |= other.reverb_sharc_bounds;
+        self.reverb_ring_words |= other.reverb_ring_words;
         self.synth_cab |= other.synth_cab;
         self.mod1_rate_morph |= other.mod1_rate_morph;
         for n in PORT_NAMES {

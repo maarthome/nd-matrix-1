@@ -150,3 +150,34 @@ Under 32 frames both builds stay on one thread, so the 16 frame difference is no
 - The second wake-up does not show a net loss at 32 frames in `worst` or `typical`, so both stages keep the same threshold.
 - The gain at 32 frames says the threshold could be lower. Not tried.
 - This host is about twice as slow as the one that measured 2.21 ms for one thread, so compare only within a run. Windows, macOS, a DAW and a host with dedicated cores are not measured.
+
+## 7. Ranges under 32 frames (2026-12-23)
+
+- **Checked:** 2026-12-23, Linux x86_64 KVM guest, 4 vCPUs (Intel Xeon, 2.1 GHz), release build.
+- **Sources:** `ns4 bench --scenario <typical|worst> --frames <n> --blocks <144000 / n> --warmup 200 --fx-workers 3 --paced` (3 s of audio per run), 12 rounds. Two builds of the same source, `MIN_PARALLEL_FRAMES` 32 and 1, run back to back in each round, the order swapped every round.
+- **Question:** Does waking the workers pay under 32 frames?
+
+Median of 12 runs, ms per block and late blocks in %. `1 core` is the 32 build, which keeps ranges under 32 frames on the audio thread. From 32 frames both builds run the same code, so those rows show the noise.
+
+| Frames | Deadline ms | Scenario | mean: 32 | 1 | p99: 32 | 1 | late %: 32 | 1 | mean lower with 1, rounds |
+|---|---|---|---|---|---|---|---|---|---|
+| 8 | 0.167 | typical | 0.067 (1 core) | 0.079 | 0.116 | 0.127 | 0.2 | 0.2 | 2 of 12 |
+| 8 | 0.167 | worst | 0.182 (1 core) | 0.120 | 0.357 | 0.193 | 44.1 | 2.5 | 12 |
+| 16 | 0.333 | typical | 0.155 (1 core) | 0.149 | 0.252 | 0.226 | 0.2 | 0.1 | 11 |
+| 16 | 0.333 | worst | 0.343 (1 core) | 0.205 | 0.561 | 0.348 | 38.8 | 1.3 | 12 |
+| 24 | 0.500 | typical | 0.241 (1 core) | 0.210 | 0.411 | 0.317 | 0.2 | 0.1 | 12 |
+| 24 | 0.500 | worst | 0.562 (1 core) | 0.326 | 0.818 | 0.493 | 54.9 | 0.9 | 12 |
+| 32 | 0.667 | typical | 0.244 | 0.248 | 0.355 | 0.357 | 0.0 | 0.0 | 8 |
+| 32 | 0.667 | worst | 0.419 | 0.414 | 0.613 | 0.615 | 0.5 | 0.7 | 7 |
+| 64 | 1.333 | typical | 0.381 | 0.384 | 0.563 | 0.569 | 0.0 | 0.0 | 4 |
+| 64 | 1.333 | worst | 0.716 | 0.725 | 1.037 | 1.035 | 0.3 | 0.3 | 3 |
+| 128 | 2.667 | typical | 0.720 | 0.713 | 1.027 | 1.065 | 0.1 | 0.0 | 4 |
+| 128 | 2.667 | worst | 1.389 | 1.371 | 2.014 | 2.020 | 0.4 | 0.3 | 6 |
+
+The output hash was the same in every pair.
+
+### Implications
+
+- The threshold is 8 ([D1274](../decisions/D1274-the-fx-pool-runs-ranges-of-8-frames-and-up.md)). The one loss is the mean of `typical` at 8 frames (12 us, 7 % of the deadline), with the same late blocks.
+- The median of each run's worst block of `worst` is higher with workers at 8, 16 and 24 frames (2.4 against 1.7, 2.4 against 1.9, 2.8 against 2.5 ms): a preempted worker holds the block (section 4).
+- Not measured: 1 to 7 frames, back to back, 1 or 2 workers, Windows, macOS, a DAW, the standalone with a device, a second host. Whether one fork/join for both stages would help was not measured.

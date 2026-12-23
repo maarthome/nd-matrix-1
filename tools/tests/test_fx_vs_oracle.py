@@ -5,8 +5,10 @@ No firmware image or built binary is needed.
 
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -92,3 +94,27 @@ def test_eq_words_install_the_printed_routine_and_pass_the_knobs_to_the_port(mon
     assert (0xB2020, 0x3F800000) in words
     assert (fv.live.REC["fn"], 0x124E0B) in words
     assert native[:3] == ["eq", "--frames", "4"] and native[-2:] == ["--freq", "64"]
+
+
+def test_a_silent_oracle_does_not_match_a_sounding_port():
+    x = np.random.default_rng(5).uniform(-0.2, 0.2, (4000, 2)).astype(np.float32)
+    got = fv.metrics(np.zeros_like(x), x, 100, 1.0)
+    assert got["rms_oracle_db"] < fv.SILENCE_DB < got["rms_native_db"]
+    assert got["null_fit_db"] == 0.0
+
+
+@pytest.mark.parametrize(("family", "wants"), [("RVBM-2", True), ("identity", False)])
+def test_only_the_reverb_families_ask_the_oracle_for_unsigned_bounds(
+    family, wants, tmp_path, monkeypatch
+) -> None:
+    seen = []
+    sound = np.random.default_rng(7).uniform(-0.2, 0.2, (2000, 2)).astype(np.float32)
+    monkeypatch.setattr(fv, "run", lambda cmd: seen.append(cmd) or "")
+    monkeypatch.setattr(fv.live, "read_wav", lambda _: sound)
+    args = SimpleNamespace(
+        out_dir=tmp_path, seconds=0.05, lead=0, sharc="oracle", image="img", native="port"
+    )
+    case = next(c for c in fv.cases([family]))
+    fv.one_case(args, case)
+    oracle = next(cmd for cmd in seen if cmd[0] == "oracle")
+    assert ("--cb-unsigned32" in oracle) is wants

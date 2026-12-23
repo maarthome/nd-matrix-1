@@ -63,7 +63,7 @@ def test_s5_probe_draws_are_independent_of_the_trial_generator() -> None:
     assert [ln.phase1 for ln in lanes] == before
     assert all(ln.s5_src is not None for ln in lanes)
     other = o.random_lanes(random.Random(5))
-    o.random_s5(5, other, o.STAGE_SHAPE_SAW)  # not a probed stage: untouched
+    o.random_s5(5, other, o.STAGE_SAW)  # never reads s5: untouched
     assert all(ln.s5_src is None for ln in other)
     assert o.pokes(lanes)[o.S5_SRC] == lanes[0].s5_src
 
