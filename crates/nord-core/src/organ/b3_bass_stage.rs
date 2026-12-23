@@ -22,6 +22,7 @@ use super::b3_bass_gen::GenWeights;
 use super::b3_bass_voice::{word_addr, VoiceTable, SLOTS};
 use super::b3_fw_keys::B3Keys;
 use super::b3_perc_fw::for_each_perc_word;
+use super::b3_scanner::ScannerTables;
 use super::farfisa_wheels::DSP_FRAME_RATE;
 use super::{OrganLayer, OrganModel, ToneWheelSource};
 
@@ -69,6 +70,9 @@ pub(super) struct B3BassStage {
     pub(super) is_b3: bool,
     /// Percussion on the 3rd harmonic.
     third: bool,
+    /// Vibrato type the scanner is programmed for (`None`: crossfade shut), and its tables.
+    pub(super) scanner: Option<u8>,
+    pub(super) scanner_tables: ScannerTables,
     /// B3 percussion `(enabled, fast, soft)` written into the coefficient block.
     percussion: (bool, bool, bool),
     /// Transposed key registered by `note_on` of each note (`-1` = none).
@@ -100,6 +104,8 @@ impl B3BassStage {
             tables: B3Keys::new_bass(),
             is_b3: false,
             third: false,
+            scanner: None,
+            scanner_tables: image.scanner.clone(),
             percussion: (false, false, false),
             keys: [-1; 128],
             presses: 0,
@@ -179,8 +185,7 @@ impl B3BassStage {
         &self.machine
     }
 
-    /// The firmware machine, writable (oracle tests).
-    #[cfg(test)]
+    /// The firmware machine, writable (scanner words, oracle tests).
     pub(super) fn machine_mut(&mut self) -> &mut Machine {
         &mut self.machine
     }

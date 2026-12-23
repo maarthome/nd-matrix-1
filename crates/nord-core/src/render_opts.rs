@@ -172,6 +172,15 @@ pub fn apply_b3_processor(engine: &mut Stage4Engine, on: Option<bool>) {
     }
 }
 
+/// Lets the B3 stage of both organ layers run the firmware vibrato / chorus scanner (`None`
+/// leaves the engine untouched).
+pub fn apply_b3_scanner(engine: &mut Stage4Engine, on: Option<bool>) {
+    if let Some(on) = on {
+        engine.organ_a.set_b3_scanner(on);
+        engine.organ_b.set_b3_scanner(on);
+    }
+}
+
 /// Selects the amp path of every layer (`Some(true)` firmware drive stage and cabinet, the
 /// default; `Some(false)` the engine drive and RBJ cabinet; `None` leaves the engine untouched).
 pub fn apply_amp_path(engine: &mut Stage4Engine, firmware: Option<bool>) {
@@ -409,6 +418,9 @@ pub struct FirmwareOptions {
     /// `--b3-processor-fast on|off` (`None` = off): the native f64 routines in the B3 stage
     /// instead of the bit identical ones (not bit identical, about six times less CPU).
     pub b3_processor_fast: Option<bool>,
+    /// `--b3-scanner on|off` (`None` = off): the B3 stage runs the firmware vibrato / chorus
+    /// scanner for the program's type instead of the native model (needs `--b3-processor on`).
+    pub b3_scanner: Option<bool>,
     /// The `FirmwareFx` ports of every FX chain (engine default: only `amp`). `--firmware-fx` sets
     /// every port, `--firmware-reverb` the `reverb` port (Spring and, types 2..11, the multi-tap
     /// routines), `--firmware-fx-ports a,b` the listed ones; `amp` is overridden by `amp_path`.
@@ -710,6 +722,7 @@ impl Default for FirmwareOptions {
             b3_percussion_envelope: None,
             b3_processor: None,
             b3_processor_fast: None,
+            b3_scanner: None,
             fx: FirmwareFx::DEFAULT,
             piano_firmware_level: true,
             piano_bus_scale: false,
@@ -876,6 +889,7 @@ impl FirmwareOptions {
             b3_percussion_envelope: None,
             b3_processor: None,
             b3_processor_fast: None,
+            b3_scanner: None,
             fx: FirmwareFx::ALL,
             piano_firmware_level: true,
             piano_bus_scale: false,
@@ -1082,6 +1096,9 @@ impl FirmwareOptions {
         }
         if let Some(v) = value("--b3-bass-exact") {
             o.b3_bass_exact = Some(parse_on_off("--b3-bass-exact", v)?);
+        }
+        if let Some(v) = value("--b3-scanner") {
+            o.b3_scanner = Some(parse_on_off("--b3-scanner", v)?);
         }
         if let Some(v) = value("--b3-processor-fast") {
             o.b3_processor_fast = Some(parse_on_off("--b3-processor-fast", v)?);
@@ -1555,6 +1572,7 @@ impl FirmwareOptions {
         apply_b3_percussion_gain(engine, self.b3_percussion_gain);
         apply_b3_percussion_envelope(engine, self.b3_percussion_envelope);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
+        apply_b3_scanner(engine, self.b3_scanner);
         apply_b3_processor(engine, self.b3_processor);
         apply_leslie_firmware_ring(
             engine,
@@ -1716,6 +1734,7 @@ impl FirmwareOptions {
         );
         apply_b3_bass_exact(engine, self.b3_bass_exact);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
+        apply_b3_scanner(engine, Some(self.b3_scanner.unwrap_or(false)));
         for organ in [&mut engine.organ_a, &mut engine.organ_b] {
             if organ.b3_bass_processor_on() != bass {
                 organ.set_b3_bass_processor(bass);
@@ -2007,6 +2026,9 @@ impl FirmwareOptions {
                     ""
                 }
             ));
+        }
+        if let Some(b) = self.b3_scanner {
+            parts.push(format!("b3-scanner={}", if b { "on" } else { "off" }));
         }
         if let Some(b) = self.b3_processor_fast {
             parts.push(format!(
@@ -3341,6 +3363,7 @@ mod tests {
             b3_percussion_envelope: None,
             b3_processor: None,
             b3_processor_fast: None,
+            b3_scanner: None,
             ..FirmwareOptions::firmware_all()
         };
         on.apply_exact(&mut e);
@@ -3516,6 +3539,7 @@ mod tests {
             b3_percussion_envelope: None,
             b3_processor: None,
             b3_processor_fast: None,
+            b3_scanner: None,
             ..Default::default()
         };
         let mut e = Stage4Engine::new(48_000.0);
@@ -3624,6 +3648,12 @@ mod tests {
         apply_b3_processor_fast(&mut e, None);
         assert!(e.organ_a.b3_processor_fast_on(), "None leaves it untouched");
         assert!(FirmwareOptions::from_args(&args(&["--b3-processor-fast", "maybe"])).is_err());
+        let o = FirmwareOptions::from_args(&args(&["--b3-scanner", "on"])).unwrap();
+        assert!(o.b3_scanner == Some(true) && o.summary().contains("b3-scanner=on"));
+        apply_b3_scanner(&mut e, o.b3_scanner);
+        apply_b3_scanner(&mut e, None);
+        assert!(e.organ_a.b3_scanner_on() && e.organ_b.b3_scanner_on());
+        assert!(FirmwareOptions::from_args(&args(&["--b3-scanner", "maybe"])).is_err());
     }
 
     #[test]
