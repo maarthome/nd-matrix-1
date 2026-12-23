@@ -200,6 +200,27 @@ mod tests {
     }
 
     #[test]
+    fn the_chain_swell_gain_reaches_the_percussion_partial() {
+        use crate::organ::{swell_word, OutputLevel};
+        let render = |on: bool| {
+            let mut o = OrganLayer::new(48_000.0);
+            o.tonewheel_source = ToneWheelSource::B3Wheels;
+            o.output_level = OutputLevel::Chain;
+            o.percussion_enabled = true;
+            // drawbars in: the output is the percussion partial alone
+            o.drawbars = [0; 9];
+            o.firmware_b3_chain_swell = on;
+            o.b3_weights.set_perc_weights(Some(Arc::new(flat(60, 60))));
+            o.note_on(60);
+            o.percussion_env = 1.0;
+            o.sum_b3_weights(&[1.0; NUM_TONEWHEELS])
+        };
+        let g = 1.0 / crate::engine::control_laws::b3_swell_gain(swell_word(100));
+        let (off, on) = (render(false), render(true));
+        assert!(off > 0.0 && (on / off - g).abs() < 1e-5, "{off} {on}");
+    }
+
+    #[test]
     fn the_partial_follows_the_table_only_when_installed() {
         for third in [false, true] {
             // the same value in the table gives the same partial, twice the value twice as much
