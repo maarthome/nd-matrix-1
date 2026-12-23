@@ -92,7 +92,7 @@ pub fn parse_on_off(name: &str, v: &str) -> Result<bool, String> {
 }
 
 /// The synth layers follow the SUSTPED bits of the loaded program, or the firmware default (on)
-/// without a program (the default since D1250); off (`--legacy-synth-sustain-pedal`) keeps them
+/// without a program (the default since D1314); off (`--legacy-synth-sustain-pedal`) keeps them
 /// released.
 fn apply_synth_sustain(engine: &mut Stage4Engine, on: bool) {
     engine.synth_sustain_program = on;
@@ -392,7 +392,7 @@ pub struct FirmwareOptions {
     /// `--vox-vibrato-program on|off` (`None` leaves the engine; on by default, D1284): a Vox layer takes its vibrato depth from the
     /// program's Vox vibrato type, not the B3 type (`engine/vox_vibrato.rs`, D1089).
     pub vox_vibrato_program: Option<bool>,
-    /// `--vox-key-queue on|off` (`None` = the engine default, on since D1250): the Vox weights of
+    /// `--vox-key-queue on|off` (`None` = the engine default, on since D1314): the Vox weights of
     /// a key follow the firmware queue order (`organ/vox_queue.rs`, D1104).
     pub vox_key_queue: Option<bool>,
     /// `--farfisa-processor on|off` (`None` = off): the Farfisa key-down weights and measured line
@@ -535,7 +535,7 @@ pub struct FirmwareOptions {
     /// (OQ36) are not part of this switch.
     pub measured_tick: bool,
     /// The sustain pedal (CC 64) also holds the three synth layers (`PedalState::sustped`), on by
-    /// default since D1250: the firmware default of the SUSTPED bit is on and each program carries
+    /// default since D1314: the firmware default of the SUSTPED bit is on and each program carries
     /// its own (VERIFIED, `docs/research/synth-sustped.md`, D97); `--legacy-synth-sustain-pedal`
     /// keeps them released.
     pub synth_sustain_pedal: bool,
@@ -590,7 +590,7 @@ pub struct FirmwareOptions {
     /// `--synth-fm-unison`: `SynthLayer::fm_unison` (FM sounds play Unison).
     pub synth_fm_unison: bool,
     /// `SynthLayer::osc_ctrl_fixed` (WAVE and PURE pulse ignore Osc Ctrl). On by default since
-    /// D1250; `--legacy-fixed-osc-ctrl` opts out.
+    /// D1314; `--legacy-fixed-osc-ctrl` opts out.
     pub synth_fixed_osc_ctrl: bool,
     /// `--synth-fw-osc-ctrl`: `SynthLayer::fw_osc_ctrl` (Osc Ctrl from the knob, the LFO and the
     /// oscillator envelope as the DSP builds it; implies the fixed waves above). Default off.
@@ -602,10 +602,10 @@ pub struct FirmwareOptions {
     /// `SynthLayer::arp_range_law` (the ARM's arpeggiator RANGE pool), on by default (D1284;
     /// `--legacy-synth-arp-range-law`).
     pub synth_arp_range_law: bool,
-    /// `SynthLayer::arp_accent_law` (the ARM's accent on the key byte). On by default since D1250;
+    /// `SynthLayer::arp_accent_law` (the ARM's accent on the key byte). On by default since D1314;
     /// `--legacy-arp-accent-law` opts out.
     pub synth_arp_accent_law: bool,
-    /// `SynthLayer::glide_law` (the DSP's glide speed). On by default since D1250;
+    /// `SynthLayer::glide_law` (the DSP's glide speed). On by default since D1314;
     /// `--legacy-glide-law` opts out.
     pub synth_glide_law: bool,
     /// `--synth-mono-return-law`: `SynthLayer::mono_return_law` (Mono returns to the last key).
@@ -1555,7 +1555,7 @@ impl FirmwareOptions {
         apply_firmware_options(engine, self.tone_source, self.filter_engine, false);
         for c in engine.fx_chains.iter_mut() {
             c.firmware_fx.merge_on(&self.fx);
-            // On in the engine default (D1250): the opt-outs have to switch them off.
+            // On in the engine default (D1314): the opt-outs have to switch them off.
             crate::render_opts_ported::write(&self.fx, &mut c.firmware_fx);
             c.apply_mod1_clock();
             // On in the engine default (D187): `--legacy-compressor-row` has to switch it off.

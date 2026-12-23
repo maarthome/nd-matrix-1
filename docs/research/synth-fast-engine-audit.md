@@ -300,7 +300,7 @@ Programs and layers are from the bank (predicates in `crates/nord-tools/src/synt
 
 | Rank | Gap | What | Programs | Layers | Audibility | Score |
 |---|---|---|---|---|---|---|
-| 1 | G19 | Synth SUSTPED program bit: not in the offline default at audit time (on by default since D1250); the app and plugin apply it (s10) | 288 | 577 | 3 | 864 |
+| 1 | G19 | Synth SUSTPED program bit: not in the offline default at audit time (on by default since D1314); the app and plugin apply it (s10) | 288 | 577 | 3 | 864 |
 | 2 | G07 | Cutoff unit, per-wave row and per-type factors are fitted, not firmware | 233 | 444 | 3 | 699 |
 | 3 | G01 | SAMPLES velocity layers ignored (first zone covering the key always plays) (**fixed**, see section 10) | 119 | 215 | 5 | 595 |
 | 4 | G08 | Envelope rate tables are the stale sweep (up to 2.5x off) | 289 | 581 | 2 | 578 |

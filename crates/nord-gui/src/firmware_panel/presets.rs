@@ -154,7 +154,7 @@ mod tests {
         assert!(!c.synth_velocity_fw && !c.piano_touch);
         // D262: the pedal-down firmware voice list is a default flip too (issue #679).
         assert!(!c.piano_pedal_voices && firmware().piano_pedal_voices);
-        // D1250: the ported switches are default flips too.
+        // D1314: the ported switches are default flips too.
         assert!(c.vox_key_queue == Some(false) && firmware().vox_key_queue.is_none());
         assert!(!c.synth_glide_law && firmware().synth_glide_law);
         assert!(!c.synth_arp_accent_law && firmware().synth_arp_accent_law);

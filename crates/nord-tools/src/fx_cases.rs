@@ -151,7 +151,7 @@ pub fn chain(case: &Case, fw: bool) -> LayerFxChain {
         if case.port == "compressor" {
             // The firmware model of the compressor carries the image row since D187.
             fx.firmware_fx.compressor_row = true;
-            // and the Fast words, the default since D1250
+            // and the Fast words, the default since D1314
             fx.firmware_fx.compressor_response = true;
         }
         if case.port == "mod1" {
@@ -162,7 +162,7 @@ pub fn chain(case: &Case, fw: bool) -> LayerFxChain {
             // The model is the oracle-verified stage with the verified laws (D314), the default
             // since D380; the engine path does not run them.
             fx.firmware_fx.mod_fx_laws = true;
-            // and at the firmware call rate, the default since D1250
+            // and at the firmware call rate, the default since D1314
             fx.firmware_fx.mod_call_rate = true;
         }
         if case.port == "delay-laws" {

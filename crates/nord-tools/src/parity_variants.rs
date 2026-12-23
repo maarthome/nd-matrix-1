@@ -281,7 +281,7 @@ mod tests {
                     | "synth_unison_weights"
                     | "synth_settled_rates"
                     | "fx_pump_clock_law"
-                    // D1250
+                    // D1314
                     | "synth_sustain_pedal"
             ) {
                 assert_eq!(format!("{o:?}"), base, "{} is the default", var.id);

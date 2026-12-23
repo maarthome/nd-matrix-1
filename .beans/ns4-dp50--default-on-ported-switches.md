@@ -15,7 +15,7 @@ The owner allowed default flips of already ported behaviour (2026-12-22), limite
 The native core matches the firmware without extra flags.
 
 ## Acceptance Criteria
-- [x] Every candidate switch checked against its decision record; flipped or left off with a reason (D1250).
+- [x] Every candidate switch checked against its decision record; flipped or left off with a reason (D1314).
 - [x] Each flipped switch has a `--legacy-*` opt-out covered by `--legacy-all`, with tests.
 - [x] `render_hash` and the 384-program sweep reported before and after.
 - [x] Specs, roadmap and decision record updated.
@@ -24,4 +24,4 @@ The native core matches the firmware without extra flags.
 The 17-clip `synth_validate.py` mean (needs the owner's hardware clips). `piano_slew` and the piano chain (the owner preferred the default by ear). The SHARC+ reverb bounds (on hold while the reverb capture is investigated). Switches merged while this was prepared (follow-up).
 
 ## Summary of Changes
-Ten switches are on by default: Mod 1 / Mod 2 call rate, delay feedback filter rate, synth Amp EQ routine, synth glide law, arp accent law, fixed Osc Ctrl on WAVE and PURE pulses, Vox key queue, multi-tap reverb pointer words, synth sustain pedal, compressor Fast words. The third batch (D1284, pull request 1284) is carried along with the fixes from its review. See D1250 for the evidence and the list left off.
+Ten switches are on by default: Mod 1 / Mod 2 call rate, delay feedback filter rate, synth Amp EQ routine, synth glide law, arp accent law, fixed Osc Ctrl on WAVE and PURE pulses, Vox key queue, multi-tap reverb pointer words, synth sustain pedal, compressor Fast words. The third batch (D1284, pull request 1284) is carried along with the fixes from its review. See D1314 for the evidence and the list left off.

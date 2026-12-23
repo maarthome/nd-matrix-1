@@ -245,7 +245,7 @@ pub struct Stage4Engine {
     /// state, clipboards and layer swaps never copy or drop it.
     pub(crate) leslie_parked: [Option<Box<crate::fx::FwLeslie>>; 3],
     /// The Synth layers follow the SUSTPED bit of the loaded program (`cbin::synth_sustain`), and
-    /// the firmware default (on) when no program is loaded. On by default since D1250;
+    /// the firmware default (on) when no program is loaded. On by default since D1314;
     /// `--legacy-synth-sustain-pedal` keeps them released.
     pub synth_sustain_program: bool,
     /// Copy/Paste buffer; survives program changes. Control thread only.

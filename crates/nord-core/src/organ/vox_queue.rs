@@ -1,5 +1,5 @@
 //! The order and ticks in which the firmware sends the weight messages of one Vox key, the
-//! default since D1250. `vox_timeline.rs` holds the earlier law (`--legacy-vox-key-queue`, a fixed
+//! default since D1314. `vox_timeline.rs` holds the earlier law (`--legacy-vox-key-queue`, a fixed
 //! delay per slot), which equals this one for the default drawbars on every fourth note.
 //!
 //! VERIFIED: `tools/arm_vox_queue.py` runs the key-down and key-up of all 127 combinations of the

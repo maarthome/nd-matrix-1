@@ -1,4 +1,4 @@
-### D1250. Ported switches with a firmware check are on by default
+### D1314. Ported switches with a firmware check are on by default
 
 - **Status:** proposed 2026-12-23
 - **Decided by:** the repo owner (2026-12-22: "pode ligar por padrao o que ja esta portado", limited by an earlier rule of the same owner to what is validated against the firmware or the LLE). For the reverb words the owner also said "Entra no flip" (relayed by the coordinating session). The list below is the implementing agent's and the owner reviews it with the pull request.

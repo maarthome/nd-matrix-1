@@ -509,7 +509,7 @@ pub struct SynthLayer {
     /// VERIFIED: the ARM writes the width word per wave type (`synth-p-words.csv`, types 3..5).
     pub pure_pulse_width: Option<f32>,
     /// WAVE and PURE pulse sounds ignore Osc Ctrl, as the DSP stages do (OQ67). On by default
-    /// since D1250; `--legacy-fixed-osc-ctrl` turns it off.
+    /// since D1314; `--legacy-fixed-osc-ctrl` turns it off.
     pub osc_ctrl_fixed: bool,
     /// Strip chain only, opt-in (`--synth-fw-osc-ctrl`): Osc Ctrl follows the knob, the LFO and the
     /// oscillator envelope as the ORG core 2 pass builds it (`fw_osc_ctrl.rs`). Implies
@@ -574,7 +574,7 @@ pub struct SynthLayer {
     /// ASSUMED: linear-in-semitones slew; the seconds-per-octave scale is not measured.
     /// Confirm by recording a one-octave glide at several Glide knob values.
     pub glide_sec: f32,
-    /// The firmware's speed for `glide_sec`'s knob (`fw_glide.rs`). On by default since D1250;
+    /// The firmware's speed for `glide_sec`'s knob (`fw_glide.rs`). On by default since D1314;
     /// `--legacy-glide-law` turns it off.
     pub glide_law: bool,
     /// Opt-in `--synth-mono-return-law`: priority Off returns to the previously pressed key
@@ -637,7 +637,7 @@ pub struct SynthLayer {
     /// `--legacy-arp` turn it off.
     pub arp_firmware_walk: bool,
     /// An accented step adds `ACCENT_KEY_G` to the key byte as the ARM does (`perf.rs`), in place
-    /// of the `ASSUMED` velocity boost. On by default since D1250; `--legacy-arp-accent-law` turns
+    /// of the `ASSUMED` velocity boost. On by default since D1314; `--legacy-arp-accent-law` turns
     /// it off.
     pub arp_accent_law: bool,
     /// The firmware walk builds its pool with the ARM's RANGE law (`arp_pool::counted_pool`)

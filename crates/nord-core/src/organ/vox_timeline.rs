@@ -66,7 +66,7 @@ pub struct VoxTimeline {
     countdown: u32,
     /// Seconds per ARM tick ([`TICK_SECONDS`] or, legacy, [`LEGACY_TICK_SECONDS`]).
     tick_seconds: f32,
-    /// Firmware queue order (`vox_queue.rs`, VERIFIED, on by default since D1250); off is the
+    /// Firmware queue order (`vox_queue.rs`, VERIFIED, on by default since D1314); off is the
     /// fixed delay per slot (`--legacy-vox-key-queue`).
     queue_order: bool,
 }

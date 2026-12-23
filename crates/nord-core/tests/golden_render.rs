@@ -34,7 +34,7 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         480000,
         0.735941,
         0.162569,
-        // D1284 and D1250 (the synth Amp EQ's 4-frame routine, the firmware reverb words): Linux
+        // D1284 and D1314 (the synth Amp EQ's 4-frame routine, the firmware reverb words): Linux
         // x86_64 release; not yet re-run on Windows, so `WHOLE` below is stale too.
         "74d79b166a0255f943522ddc591745dcf5520a0fdab40137c2173264a69485b0",
     ),
@@ -64,7 +64,7 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         800000,
         0.995186,
         0.193461,
-        // D1250 (the firmware reverb words and compressor Fast words): Linux x86_64 release.
+        // D1314 (the firmware reverb words and compressor Fast words): Linux x86_64 release.
         "64d5ab95ecabf6ffbbc149c43f4bd177b6965ca4c1b1224d85894b985eb8fd7b",
     ),
 ];

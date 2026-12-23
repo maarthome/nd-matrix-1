@@ -54,7 +54,7 @@
 ///   organ unit's routine layout are ASSUMED; the recurrence runs at the engine rate (the
 ///   firmware's is 43,402 Hz, so frequencies are 1.106 times higher at 48 kHz). **Latency 2
 ///   frames** on that layer. `kCmpResponse` reaches the compressor through
-///   `compressor_response` (D362, default since D1250).
+///   `compressor_response` (D362, default since D1314).
 /// * `delay_fb_filter` (default since D1152), `delay_ping_pong` (default since D1284, D486): the `kDlyFbkFilt` all-pass pair
 ///   and the `kDlyFbkPingPong` send matrix (`docs/research/fx-delay-feedback-words.md`). Words
 ///   VERIFIED against the ARM, kernels against the `sharc-fx` oracle.
@@ -116,7 +116,7 @@ pub struct FirmwareFx {
     /// synth units, the ARM's block count words times two frames) instead of
     /// `LayerFxChain::mod1_rest_frames`. Only read with `mod1`. Not in `FX_PORT_NAMES`, not in `ALL`.
     pub mod1_unit_calls: bool,
-    /// On by default since D1250 (`--legacy-eq-unit-calls`, `--legacy-fx-ports` and `--legacy-all`
+    /// On by default since D1314 (`--legacy-eq-unit-calls`, `--legacy-fx-ports` and `--legacy-all`
     /// turn it off): the Amp EQ runs the tone stack routine of the layer's unit, `0x124497` (4 frames per
     /// call) on the synth chains and `0x1243F4` elsewhere (`LayerFxChain::mod1_unit_frames`),
     /// instead of `LayerFxChain::eq_frames`. VERIFIED install rows (`tools/fx_tone_rows.py`). The
@@ -148,7 +148,7 @@ pub struct FirmwareFx {
     /// start; the engine stage no longer restarts the word when the sync turns on or off). Only read
     /// with `pump`. Not in `FX_PORT_NAMES`. In `ALL` since D1284 (`--legacy-pump-clock-law`).
     pub pump_clock_law: bool,
-    /// On by default since D1250 (`--legacy-compressor-response`, `--legacy-fx-ports` and
+    /// On by default since D1314 (`--legacy-compressor-response`, `--legacy-fx-ports` and
     /// `--legacy-all` turn it off): `LayerFxChain::comp_fast` (`kCmpResponse`, 0 / 1) writes the
     /// compressor attack pair `c[-0x20]` and release pair `c[-0x1E]` the way the ARM does (word
     /// values of the Q16.16 capture, `fx::fw_map::CMP_RESPONSE_*`). VERIFIED words and bit polarity
@@ -167,7 +167,7 @@ pub struct FirmwareFx {
     /// `--legacy-delay-fb-filter`, `--legacy-fx-ports` and `--legacy-all` turn it off). Not in
     /// `FX_PORT_NAMES`.
     pub delay_fb_filter: bool,
-    /// On by default since D1250 (`--legacy-delay-fb-rate`, `--legacy-fx-ports` and `--legacy-all`
+    /// On by default since D1314 (`--legacy-delay-fb-rate`, `--legacy-fx-ports` and `--legacy-all`
     /// turn it off): the corners of the firmware feedback filter at the sample rate of the delay
     /// unit, an octave above those of `delay_fb_filter` alone (`fw_delay_fb::design_rate`;
     /// VERIFIED words and rates). Only where that filter runs. Not in `FX_PORT_NAMES`; on in `ALL`
@@ -254,7 +254,7 @@ pub struct FirmwareFx {
     /// engine's auto-pan and tremolo take the tempo too.
     /// Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub mod1_clock: bool,
-    /// On by default since D1250 (`--legacy-mod-call-rate`, `--legacy-fx-ports` and `--legacy-all`
+    /// On by default since D1314 (`--legacy-mod-call-rate`, `--legacy-fx-ports` and `--legacy-all`
     /// turn it off): the A-Pan, Tremolo and Mod 2 routines run one call per 2 frames, the
     /// firmware's rate (VERIFIED, `docs/research/fx-mod-call-rate.md`), in place of one per 4. Their
     /// LFOs and per call smoothers then run twice as fast as before, and the stage latency is 2
@@ -286,7 +286,7 @@ pub struct FirmwareFx {
     pub reverb_sharc_bounds: bool,
     /// The multi-tap reverb (`reverb`, `kRvbType` 2..11) runs the tap list pointer words the
     /// firmware sends (`ReverbMulti::set_ring_words`, `docs/research/fx-rvbmulti-bounds.md`):
-    /// much louder and longer than the captured set. On by default since D1250 (owner approval;
+    /// much louder and longer than the captured set. On by default since D1314 (owner approval;
     /// no hardware recording, and the ARM's T60 table is not explained by these words);
     /// `--legacy-reverb-ring-words` restores the captured words. Not in `FX_PORT_NAMES`.
     pub reverb_ring_words: bool,

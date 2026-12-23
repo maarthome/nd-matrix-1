@@ -32,12 +32,12 @@ pub const GROUPS: [(&str, Revert); GROUP_COUNT] = [
         o.fx.delay_fb_filter = d.fx.delay_fb_filter;
         o.fx.delay_ping_pong = d.fx.delay_ping_pong;
         o.fx.delay_swing = d.fx.delay_swing;
-        // and its corners at the delay unit's rate since D1250
+        // and its corners at the delay unit's rate since D1314
         o.fx.delay_fb_unit_rate = d.fx.delay_fb_unit_rate;
     }),
     ("fx_compressor", |o, d| {
         o.fx.compressor = d.fx.compressor;
-        // the Fast words are part of the port since D1250
+        // the Fast words are part of the port since D1314
         o.fx.compressor_response = d.fx.compressor_response;
     }),
     ("fx_reverb", |o, d| {
@@ -50,7 +50,7 @@ pub const GROUPS: [(&str, Revert); GROUP_COUNT] = [
         o.fx.eq = d.fx.eq;
         o.fx.eq_word_laws = d.fx.eq_word_laws;
         o.fx.eq_comp_rate = d.fx.eq_comp_rate;
-        // the unit's routine is part of the port since D1250
+        // the unit's routine is part of the port since D1314
         o.fx.eq_unit_calls = d.fx.eq_unit_calls;
     }),
     ("fx_mod1", |o, d| {
@@ -331,7 +331,7 @@ mod tests {
                 lp24: false, // a subgroup too (D188, D325): the flip from `pre()` leaves it off
                 mod_fx_laws: false, // a subgroup too (D380): the flip from `pre()` leaves it off
                 clean_drive: false, // a subgroup too (D1208)
-                mod_call_rate: false, // a refinement shared by Mod 1 and Mod 2 (D1250)
+                mod_call_rate: false, // a refinement shared by Mod 1 and Mod 2 (D1314)
                 spring_color: false, // part of `fx_reverb`, the group left out
                 reverb_ring_words: false, // part of `fx_reverb` too
                 ..FirmwareFx::PARITY

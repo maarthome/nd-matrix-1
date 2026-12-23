@@ -1,4 +1,4 @@
-//! The firmware ports that joined the engine default together (D1250): the Mod 1 / Mod 2 call
+//! The firmware ports that joined the engine default together (D1314): the Mod 1 / Mod 2 call
 //! rate, the delay filter corners at the unit rate, the 4-frame
 //! tone stack of the synth units, the multi-tap reverb pointer words, the glide speed, the
 //! arpeggiator accent, the fixed Osc Ctrl of WAVE / PURE pulse sounds, the synth layers' SUSTPED

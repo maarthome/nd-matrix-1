@@ -72,7 +72,7 @@ fn swell_function_volume_and_wheel_morph_and_ctrl_swell() {
 fn sustain_defers_synth_release_only_with_sustped() {
     let mut e = Stage4Engine::new(48_000.0);
     let idx = LayerId::SynthA as usize;
-    assert!(e.pedals.sustped[idx], "on in a new engine (D1250)");
+    assert!(e.pedals.sustped[idx], "on in a new engine (D1314)");
     e.pedals.sustped[idx] = false;
     cc_global(&mut e, cc::SUSTAIN_PEDAL, 127);
     e.handle_midi(MidiEvent::NoteOn {
