@@ -1,4 +1,4 @@
-//! The delay filter opt-out (`--legacy-delay-fb-filter`, D1152) with the opt-in ping-pong matrix
+//! The delay filter opt-out (`--legacy-delay-fb-filter`, D1152), with the captured reverb words and the opt-in ping-pong matrix
 //! and compressor words off reproduces the render of the chain before the switches existed: the
 //! values below were taken from it (`origin/main` 37940c5). The hash was re-taken for D1232
 //! (`FPACK` ties up; peak and RMS unchanged), from the Linux CI run.
@@ -18,6 +18,7 @@ fn render_fingerprint() -> (u64, f64, f64) {
     for (filter, ping_pong) in [(DelayFilterMode::Off, false), (DelayFilterMode::Bp, true)] {
         let mut fx = LayerFxChain::new(48_000.0);
         fx.firmware_fx.delay_fb_filter = false;
+        fx.firmware_fx.reverb_ring_words = false;
         fx.comp_enabled = true;
         fx.comp_fast = true;
         fx.comp_amount = 0.8;

@@ -4,7 +4,7 @@
 //! The clipboard lives in `Stage4Engine::clipboard` and survives program changes, so a copy can
 //! be pasted into another program. Everything here allocates: control thread only.
 
-use super::snapshot::{released, released_organ};
+use super::snapshot::{released, released_organ, released_synth};
 use super::*;
 
 /// Why a paste or swap was refused.
@@ -60,9 +60,9 @@ impl Stage4Engine {
             LayerId::OrganB => LayerPanel::Organ(released_organ(&self.organ_b)),
             LayerId::PianoA => LayerPanel::Piano(released(&self.piano_a, |l, n| l.note_off(n))),
             LayerId::PianoB => LayerPanel::Piano(released(&self.piano_b, |l, n| l.note_off(n))),
-            LayerId::SynthA => LayerPanel::Synth(released(&self.synth_a, |l, n| l.note_off(n))),
-            LayerId::SynthB => LayerPanel::Synth(released(&self.synth_b, |l, n| l.note_off(n))),
-            LayerId::SynthC => LayerPanel::Synth(released(&self.synth_c, |l, n| l.note_off(n))),
+            LayerId::SynthA => LayerPanel::Synth(released_synth(&self.synth_a)),
+            LayerId::SynthB => LayerPanel::Synth(released_synth(&self.synth_b)),
+            LayerId::SynthC => LayerPanel::Synth(released_synth(&self.synth_c)),
         };
         let synth_idx = (id as usize).checked_sub(LayerId::SynthA as usize);
         LayerClip {
@@ -77,24 +77,34 @@ impl Stage4Engine {
         if clip.section() != Section::of(id) {
             return Err(ClipboardError::Mismatch);
         }
+        // Run options are not program state: the pasted layer takes over the destination's.
+        let organ = |src: &OrganLayer, dst: &mut Box<OrganLayer>| {
+            let mut new = Box::new(src.clone());
+            new.exchange_run_switches(dst);
+            new.swap_engine_owned(dst);
+            *dst = new;
+        };
+        let piano = |src: &PianoLayer, dst: &mut Box<PianoLayer>| {
+            let mut new = Box::new(src.clone());
+            new.keep_run_switches(dst);
+            *dst = new;
+        };
+        let synth = |src: &SynthLayer, dst: &mut Box<SynthLayer>| {
+            let mut new = Box::new(src.clone());
+            new.keep_run_switches(dst);
+            *dst = new;
+        };
         match (&clip.panel, id) {
-            (LayerPanel::Organ(l), LayerId::OrganA) => {
-                let mut new = l.clone();
-                new.swap_engine_owned(&mut self.organ_a);
-                self.organ_a = new;
-            }
-            (LayerPanel::Organ(l), LayerId::OrganB) => {
-                let mut new = l.clone();
-                new.swap_engine_owned(&mut self.organ_b);
-                self.organ_b = new;
-            }
-            (LayerPanel::Piano(l), LayerId::PianoA) => self.piano_a = l.clone(),
-            (LayerPanel::Piano(l), LayerId::PianoB) => self.piano_b = l.clone(),
-            (LayerPanel::Synth(l), LayerId::SynthA) => self.synth_a = l.clone(),
-            (LayerPanel::Synth(l), LayerId::SynthB) => self.synth_b = l.clone(),
-            (LayerPanel::Synth(l), LayerId::SynthC) => self.synth_c = l.clone(),
+            (LayerPanel::Organ(l), LayerId::OrganA) => organ(l, &mut self.organ_a),
+            (LayerPanel::Organ(l), LayerId::OrganB) => organ(l, &mut self.organ_b),
+            (LayerPanel::Piano(l), LayerId::PianoA) => piano(l, &mut self.piano_a),
+            (LayerPanel::Piano(l), LayerId::PianoB) => piano(l, &mut self.piano_b),
+            (LayerPanel::Synth(l), LayerId::SynthA) => synth(l, &mut self.synth_a),
+            (LayerPanel::Synth(l), LayerId::SynthB) => synth(l, &mut self.synth_b),
+            (LayerPanel::Synth(l), LayerId::SynthC) => synth(l, &mut self.synth_c),
             _ => return Err(ClipboardError::Mismatch),
         }
+        self.set_global_settings(self.settings);
         clip.fx.apply(&mut self.fx_chains[id as usize]);
         self.layer_levels[id as usize] = clip.level;
         if let (Some(i), Some(c)) = (
@@ -207,6 +217,19 @@ mod tests {
         assert_eq!(e.synth_cutoff_morph[2].delta_wheel, 0.3);
         assert_eq!(e.undo(), Some(UndoOp::CopyPaste));
         assert_ne!(e.synth_c.cutoff_hz, 4321.0);
+    }
+
+    #[test]
+    fn a_copied_synth_layer_carries_no_latched_kb_hold_note() {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.synth_a.perf.kb_hold = true;
+        e.synth_a.note_on(60, 100);
+        e.synth_a.note_off(60);
+        assert_eq!(e.synth_a.gated_voices(), 1);
+        e.copy_layer(LayerId::SynthA);
+        e.paste_layer(LayerId::SynthB).unwrap();
+        assert_eq!(e.synth_b.gated_voices(), 0);
+        assert_eq!(e.synth_a.gated_voices(), 1, "the source keeps sounding");
     }
 
     #[test]

@@ -38,6 +38,7 @@ const OFFSETS: [usize; 2] = [0x28_09DC, 0x28_0D44];
 const TABLE_FNV: u64 = 0x99f0_e638_465a_178c;
 
 /// The firmware key taper.
+#[derive(Clone, PartialEq, Eq)]
 pub struct B3KeyTaper {
     values: Box<[u8]>,
 }
@@ -120,11 +121,6 @@ impl OrganLayer {
     pub fn set_b3_key_weights(&mut self, on: bool) {
         let taper = if on { self.parts.taper() } else { None };
         self.b3_weights.set_taper(taper);
-    }
-
-    /// Takes over the table of `old`: it is a run option, so Layer Init keeps it.
-    pub(crate) fn keep_b3_key_weights(&mut self, old: &OrganLayer) {
-        self.b3_weights.set_taper(old.b3_weights.taper());
     }
 
     /// `true` when the table is installed on this layer, whatever its model.

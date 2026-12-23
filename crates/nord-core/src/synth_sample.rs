@@ -29,7 +29,13 @@ pub struct LoadedSynthSample {
     pub loop_start: Option<usize>,
     pub loop_end: Option<usize>,
     pub loop_crossfade: usize,
+    /// `(left, right)` PCM after the stroke's tail filter ([`crate::cbin::sample_tail`]), for the
+    /// opt-in `--sample-deemphasis`; `None` when the stroke's selector passes through.
+    pub deemphasis: Option<DeemphasizedPcm>,
 }
+
+/// Left and optional right PCM of a zone after the SY tail filter.
+pub type DeemphasizedPcm = (Arc<[f32]>, Option<Arc<[f32]>>);
 
 /// Pre-decoded playable multisample instrument for `SynthOscMode::Sample`.
 #[derive(Debug, Clone, PartialEq)]
@@ -69,6 +75,7 @@ impl SynthSampleSound {
                 loop_start,
                 loop_end,
                 loop_crossfade,
+                deemphasis: None,
             }],
             style: None,
         }
@@ -89,6 +96,7 @@ impl SynthSampleSound {
             id: u32,
             left: Arc<[f32]>,
             right: Option<Arc<[f32]>>,
+            deemphasis: Option<DeemphasizedPcm>,
             meta: &'a crate::cbin::Nsmp4DecodedStroke,
         }
 
@@ -102,7 +110,12 @@ impl SynthSampleSound {
                 .right
                 .as_ref()
                 .map(|r| r.iter().map(|&s| s * g).collect::<Vec<f32>>().into());
+            let deemphasis = crate::cbin::tail_coefficients(stroke.tail_mode).map(|k| {
+                let tail = |x: &[f32]| Arc::<[f32]>::from(crate::cbin::apply_tail(x, k));
+                (tail(&left), right.as_deref().map(tail))
+            });
             by_id.push(DecodedStrokeCache {
+                deemphasis,
                 id: stroke.stroke_id,
                 left: left.into(),
                 right,
@@ -130,6 +143,7 @@ impl SynthSampleSound {
                     loop_start: entry.meta.loop_start,
                     loop_end: entry.meta.loop_end,
                     loop_crossfade: 0,
+                    deemphasis: entry.deemphasis.clone(),
                 });
             }
         }
@@ -148,6 +162,7 @@ impl SynthSampleSound {
                     loop_start: entry.meta.loop_start,
                     loop_end: entry.meta.loop_end,
                     loop_crossfade: 0,
+                    deemphasis: entry.deemphasis.clone(),
                 });
             }
         }
@@ -165,14 +180,15 @@ impl SynthSampleSound {
     /// covering the key whatever the velocity (a velocity gap in the map); else the nearest root,
     /// preferring zones whose velocity range matches.
     ///
-    /// VERIFIED (data): every factory multisample has at least 2 distinct velocity ranges
-    /// (`docs/research/synth-fast-engine-audit.md` s3, `sample.velocity_layers` 2 or more and
-    /// `sample.velocity_partial_range` on 215 of 215 layers), read from the `.nsmp4` map records
-    /// (`cbin/sample.rs`, `SampleZone::matches`). The stored `SmpDynamic` word (Natural / No Dyn /
-    /// Fast Atk) reaches the layer on a program load (`synth/sample_dyn.rs`); the zone choice here
-    /// does not depend on it, the layer substitutes the velocity for No Dyn before calling this.
-    /// ASSUMED: the firmware picks by these ranges with a hard edge on the raw key velocity (no
-    /// cross-fade, before the velocity curve); the ARM selection rule was not traced (audit G01,
+    /// VERIFIED (data): no factory sample has velocity layers. In all 195 `.nsmp4` of the factory
+    /// bank every map record reaches velocity 127 from 0 or 1 and no two records share a key
+    /// (`cbin/sample.rs`, [sample-pitch-census](../../docs/research/sample-pitch-census.md)), so
+    /// the velocity test never chooses between factory zones; it acts on other samples. An
+    /// earlier reading of "2 or more ranges" per sample came from records read two bytes early.
+    /// The stored `SmpDynamic` word reaches the layer on a program load (`synth/sample_dyn.rs`);
+    /// the zone choice here does not depend on it. ASSUMED: layered samples switch with a hard
+    /// edge on the raw key velocity (no cross-fade, before the velocity curve); the ARM selection
+    /// rule was not traced (audit G01,
     /// [synth-sample-kernel-rule](../../docs/research/synth-sample-kernel-rule.md)).
     pub(crate) fn zone_for(&self, note: u8, velocity: u8) -> Option<usize> {
         let playable = |z: &LoadedSynthSample| !z.pcm.is_empty();
@@ -226,6 +242,7 @@ mod tests {
             loop_start: None,
             loop_end: None,
             loop_crossfade: 0,
+            deemphasis: None,
         };
         let sound = SynthSampleSound::from_zones("two", vec![zone(48, 0, 59), zone(72, 60, 127)]);
         assert_eq!(sound.zone_for(40, 100), Some(0));
@@ -249,6 +266,7 @@ mod tests {
             loop_start: None,
             loop_end: None,
             loop_crossfade: 0,
+            deemphasis: None,
         }
     }
 

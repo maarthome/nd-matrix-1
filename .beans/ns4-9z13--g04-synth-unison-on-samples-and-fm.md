@@ -33,3 +33,5 @@ Any other gap of the audit; flipping a default without owner approval and a hard
 None yet: audit entry only. Related: `docs/research/synth-unison-level.md`.
 
 (2026-12-23: sample layers and FM in progress in a parallel session; text not re-audited.)
+
+(2026-12-23: [sample-pitch-census](../docs/research/sample-pitch-census.md) section 5 records what the ARM sends for sample unison: detuned voices, some on a neighbouring zone.)

@@ -33,6 +33,10 @@ pub const T_BY_VELOCITY: [u8; 127] = [
 pub const ZONE_C: i32 = 0x13;
 /// Offset byte `d` of the same zone.
 pub const ZONE_D: i32 = 0;
+/// `(c, d)` pairs of Dyn Comp Off, 1, 2 and 3 in the X law (Off is `(ZONE_C, ZONE_D)`). EMPIRICAL:
+/// ARM runs of OS v1.66 with a one-off script that is not committed, 52 of 52 level calls of Velvet
+/// Grand note 60 (13 velocities, 4 settings), the same pairs for all 38 factory sounds (D1293).
+pub const DYN_COMP_PAIRS: [(i32, i32); 4] = [(ZONE_C, ZONE_D), (38, 5), (57, 10), (76, 15)];
 /// Upper clamp of `X` (`0xF9`).
 pub const X_MAX: i32 = 0xF9;
 /// Offset of the level halfword inside a 118-byte `.npno` stroke record.
@@ -50,7 +54,14 @@ pub fn x_from_curve(velocity: u8) -> i16 {
 
 /// `X` of a velocity position `t` (any Touch curve, [`super::touch_curve`]).
 pub fn x_from_position(t: u8) -> i16 {
-    let x = (ZONE_D + (((128 - ZONE_C) * i32::from(t)) >> 7)).clamp(0, X_MAX);
+    x_from_position_dyn(t, 0)
+}
+
+/// [`x_from_position`] under Dyn Comp `0..=3` (firmware law, opt-in
+/// `PianoLayer::firmware_dyn_comp_law`).
+pub fn x_from_position_dyn(t: u8, dyn_comp: u8) -> i16 {
+    let (c, d) = DYN_COMP_PAIRS[usize::from(dyn_comp.min(3))];
+    let x = (d + (((128 - c) * i32::from(t)) >> 7)).clamp(0, X_MAX);
     i16::try_from(x).unwrap_or(0)
 }
 
@@ -84,6 +95,23 @@ mod tests {
     fn curve_tables_reproduce_every_swept_x() {
         for &(velocity, x) in &X_SWEEP {
             assert_eq!(x_from_curve(velocity), x, "velocity {velocity}");
+        }
+    }
+
+    /// X of velocities 10, 40, 64, 90, 110, 127 as the ARM level calls read them (D1293).
+    #[test]
+    fn dyn_comp_moves_x_as_the_arm_does() {
+        let want: [[i16; 6]; 4] = [
+            [151, 100, 66, 34, 11, 0],
+            [130, 87, 59, 33, 14, 5],
+            [108, 75, 53, 32, 17, 10],
+            [87, 62, 46, 31, 20, 15],
+        ];
+        for (dyn_comp, row) in (0u8..).zip(want) {
+            for (velocity, x) in [10, 40, 64, 90, 110, 127].into_iter().zip(row) {
+                let got = x_from_position_dyn(velocity_position(velocity), dyn_comp);
+                assert_eq!(got, x, "Dyn Comp {dyn_comp} velocity {velocity}");
+            }
         }
     }
 

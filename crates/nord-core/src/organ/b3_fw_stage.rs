@@ -89,7 +89,7 @@ impl OrganLayer {
 
     /// Key event hook of `note_on` / `note_off`.
     pub(super) fn b3_fw_key(&mut self, note: usize, down: bool) {
-        let oct = i32::from(self.octave_shift.clamp(-2, 2)) * 12;
+        let oct = i32::from(self.octave_steps()) * 12;
         if let Some(b) = self.b3_fw.as_mut() {
             if down {
                 b.note_on(note, note as i32 + oct);

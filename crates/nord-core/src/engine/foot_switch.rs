@@ -11,6 +11,7 @@
 //! "User Assigned" runs the panel-assigned function of the Triple Pedal (`ASSUMED`: the manual does
 //! not say which panel function a user assignment resolves to).
 
+use super::sustain_hold::SostInput;
 use super::*;
 
 /// Foot Switch SW B function and press state.
@@ -55,6 +56,7 @@ impl Stage4Engine {
         let func = self.pedals.triple.resolve(self.pedals.foot_switch_b.func);
         let value = if down { 127 } else { 0 };
         self.apply_pedal_func(func, value, down, !down);
+        self.finish_sostenuto_edge(SostInput::FootSwitchB, Some(func), down, !down);
     }
 }
 

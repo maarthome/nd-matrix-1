@@ -1,5 +1,5 @@
 //! Flags and controller messages of `program_sweep` (D166): `--legacy-arp`, `--legacy-morph`,
-//! `--arp-fw-gate`, `--legacy-fx-rate` (D180), `--legacy-lp24` (D325), `--legacy-clean-drive` (D1208), `--legacy-synth-resonance` (D223), `--no-synth-ladder-law` (D276), `--legacy-synth-ladder-rate` / `--legacy-synth-osc-pre-filter` (D363), `--legacy-mod-fx-laws` (D380), `--pump-clock-law` / `--chorus-ext40` (D365), `--fx-compressor-response` (D362), `--fx-delay-ping-pong` (D486), `--legacy-delay-fb-filter` (D1152), `--fx-mod1-rate-morph`, and the Mod Wheel / Control Pedal / aftertouch values sent before the notes.
+//! `--arp-fw-gate`, `--legacy-fx-rate` (D180), `--legacy-lp24` (D325), `--legacy-clean-drive` (D1208), `--legacy-synth-resonance` (D223), `--no-synth-ladder-law` (D276), `--legacy-synth-ladder-rate` / `--legacy-synth-osc-pre-filter` (D363), `--legacy-mod-fx-laws` (D380), `--pump-clock-law` / `--chorus-ext40` (D365), `--fx-compressor-response` (D362), `--fx-compressor-limiter`, `--fx-delay-ping-pong` (D486), `--legacy-delay-fb-filter` (D1152), `--legacy-reverb-ring-words`, `--legacy-synth-fw-env-law-ladder`, `--fx-mod1-rate-morph`, and the Mod Wheel / Control Pedal / aftertouch values sent before the notes.
 
 use nord_core::midi::MidiEvent;
 use nord_core::render::TimedEvent;
@@ -58,6 +58,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-arp-range-law") {
         o.synth_arp_range_law = true;
     }
+    if has("--synth-arp-step-law") {
+        o.synth_arp_step_law = true;
+    }
     if has("--synth-arp-accent-law") {
         o.synth_arp_accent_law = true;
     }
@@ -72,6 +75,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     }
     if has("--synth-glide-law") {
         o.synth_glide_law = true;
+    }
+    if has("--synth-vibrato-law") {
+        o.synth_vibrato_law = true;
     }
     if has("--synth-fw-osc-ctrl") {
         o.synth_fw_osc_ctrl = true;
@@ -120,6 +126,14 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-fw-adr-law") {
         o.synth_fw_adr_law = true;
     }
+    // Shoreline kick: the envelope law on Ladder24 layers is the default; the opt-out turns it
+    // off in both modes.
+    if has("--synth-fw-env-law-ladder") {
+        o.synth_fw_env_law_ladder = true;
+    }
+    if has("--legacy-synth-fw-env-law-ladder") {
+        o.synth_fw_env_law_ladder = false;
+    }
     if has("--synth-noise-row-oracle") {
         o.synth_noise_row_oracle = true;
     }
@@ -143,6 +157,12 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
         o.synth_fw_lfo_law = false;
     }
     // D327: the resonance pass smoother is the default in both modes; the opt-out turns it off in both.
+    if has("--synth-pure-waves") {
+        o.synth_pure_waves = true;
+    }
+    if has("--legacy-synth-pure-waves") {
+        o.synth_pure_waves = false;
+    }
     if has("--legacy-synth-res-smooth") {
         o.synth_res_smooth = false;
     }
@@ -168,9 +188,11 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     }
     o.fx.pump_clock_law |= has("--pump-clock-law");
     o.fx.compressor_response |= has("--fx-compressor-response");
+    o.fx.compressor_limiter |= has("--fx-compressor-limiter");
     // D1152: the delay feedback filter is the default in both modes; the opt-out turns it off in
     // both. The ping-pong matrix stays opt-in (D486), on in both modes.
     o.apply_delay_args(args);
+    o.apply_reverb_words_args(args);
     o.fx.delay_ping_pong |= has("--fx-delay-ping-pong");
     o.fx.mod1_rate_morph |= has("--fx-mod1-rate-morph");
     o.fx.chorus_ext40 |= has("--chorus-ext40");
@@ -220,6 +242,7 @@ mod tests {
                     && !o.fx.chorus_ext40
                     && !o.fx.delay_ping_pong
                     && !o.fx.compressor_response
+                    && !o.fx.compressor_limiter
             );
             apply_legacy_flags(&mut o, &args(&["--legacy-mod-fx-laws"]));
             assert!(!o.fx.mod_fx_laws);
@@ -231,6 +254,7 @@ mod tests {
                     "--pump-clock-law",
                     "--chorus-ext40",
                     "--fx-compressor-response",
+                    "--fx-compressor-limiter",
                     "--fx-delay-ping-pong",
                     "--fx-mod1-rate-morph",
                 ]),
@@ -240,6 +264,7 @@ mod tests {
                     && o.fx.pump_clock_law
                     && o.fx.chorus_ext40
                     && o.fx.compressor_response
+                    && o.fx.compressor_limiter
                     && o.fx.delay_fb_filter
                     && o.fx.mod1_rate_morph
                     && o.fx.delay_ping_pong
@@ -361,6 +386,16 @@ mod tests {
     }
 
     #[test]
+    fn env_law_ladder_is_on_by_default_and_the_opt_out_works_in_both_modes() {
+        for mut o in [FirmwareOptions::default(), FirmwareOptions::firmware_all()] {
+            apply_legacy_flags(&mut o, &args(&[]));
+            assert!(o.synth_fw_env_law_ladder);
+            apply_legacy_flags(&mut o, &args(&["--legacy-synth-fw-env-law-ladder"]));
+            assert!(!o.synth_fw_env_law_ladder);
+        }
+    }
+
+    #[test]
     fn legacy_fx_rate_turns_the_rate_match_off_in_both_modes_and_is_on_by_default() {
         for mut o in [FirmwareOptions::default(), FirmwareOptions::firmware_all()] {
             apply_legacy_flags(&mut o, &args(&[]));
@@ -450,6 +485,15 @@ mod tests {
     }
 
     #[test]
+    fn the_vibrato_law_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_vibrato_law);
+        apply_legacy_flags(&mut o, &["--synth-vibrato-law".to_string()]);
+        assert!(o.synth_vibrato_law);
+    }
+
+    #[test]
     fn the_mono_return_law_flag_is_opt_in() {
         let mut o = FirmwareOptions::default();
         apply_legacy_flags(&mut o, &[]);
@@ -528,6 +572,15 @@ mod tests {
         assert!(!o.synth_arp_range_law);
         apply_legacy_flags(&mut o, &["--synth-arp-range-law".to_string()]);
         assert!(o.synth_arp_range_law);
+    }
+
+    #[test]
+    fn the_arp_step_law_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_arp_step_law);
+        apply_legacy_flags(&mut o, &["--synth-arp-step-law".to_string()]);
+        assert!(o.synth_arp_step_law);
     }
 
     #[test]

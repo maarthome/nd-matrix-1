@@ -49,6 +49,8 @@ The firmware has a "Volume Level Offset" knob (format `%+.1lf dB`, 0.5 dB steps,
 
 ## 7. Aux KB curve (open)
 
+> **Answered 2026-12-23:** Soft, Medium, Hard pick curves 6, 2, 1: [system-velocity-curves](system-velocity-curves.md).
+
 The ARM holds velocity curve tables (`0xC02B3128`) picked per channel profile: type 0 selects curve 6, 1 curve 2, 2 curve 1. Dispatching `Edt_Ext_kVelCurve` = 0, 1, 2 changed no profile in the harness, so the menu to curve mapping is not proven. Fitted exponents of curves 1 to 3 are 1.76, 1.43 and 1.25: none below 1 for Soft.
 
 ## 8. Proposed default flips (owner decision, D22)

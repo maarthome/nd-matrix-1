@@ -78,6 +78,12 @@ impl Stage4Engine {
             self.extern_all_notes_off(i);
         }
         self.release_keyboard_out_notes();
+        self.clear_pedal_holds();
+        // KB Hold: a latched note has no hold count left and its Note Off returns early. Last,
+        // because a release above (keys, pedals) latches again while KB Hold is on.
+        for synth in [&mut self.synth_a, &mut self.synth_b, &mut self.synth_c] {
+            synth.release_latched();
+        }
         for piano in [&mut self.piano_a, &mut self.piano_b] {
             piano.set_damper_pedal(false, 0);
             piano.set_sostenuto_pedal(false, 0);

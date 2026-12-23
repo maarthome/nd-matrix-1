@@ -24,8 +24,9 @@ const BYTES: usize = KEYS * HARMONICS * 4;
 /// Weight of one table unit.
 ///
 /// VERIFIED: `127 * 2^-19`; `value * unit` is bit exact with the 79 captured 2nd harmonic and 75
-/// captured 3rd harmonic weights (`tests::the_image_table_reproduces_the_captured_weights`).
-const UNIT: f32 = 127.0 / 524_288.0;
+/// captured 3rd harmonic weights and the 176 words `DM 0xB44CB`
+/// (`tests::the_image_table_reproduces_the_captured_weights`).
+pub(super) const UNIT: f32 = 127.0 / 524_288.0;
 
 /// Words of the window `DM 0x95241 +` that a percussion key-down writes.
 ///
@@ -61,6 +62,19 @@ fn fnv1a64(bytes: &[u8]) -> u64 {
     })
 }
 
+/// The table values of an unpacked `bank0_CODE`, row major by key.
+pub(super) fn table(code: &[u8]) -> Result<Box<[u8]>, String> {
+    for at in OFFSETS {
+        let Some(block) = code.get(at..at + BYTES) else {
+            continue;
+        };
+        if fnv1a64(block) == TABLE_FNV {
+            return Ok(block.iter().step_by(4).copied().collect());
+        }
+    }
+    Err("B3 percussion key weight table not found (OS v1.66 and v1.68 are known)".into())
+}
+
 impl B3PercWeights {
     /// Builds a table from `values`, row major by key (`KEYS * HARMONICS` entries).
     pub(super) fn new(values: &[u8]) -> Self {
@@ -79,16 +93,7 @@ impl B3PercWeights {
 
     /// Reads the table from an unpacked `bank0_CODE`.
     fn from_code(code: &[u8]) -> Result<Self, String> {
-        for at in OFFSETS {
-            let Some(block) = code.get(at..at + BYTES) else {
-                continue;
-            };
-            if fnv1a64(block) == TABLE_FNV {
-                let values: Vec<u8> = block.iter().step_by(4).copied().collect();
-                return Ok(Self::new(&values));
-            }
-        }
-        Err("B3 percussion key weight table not found (OS v1.66 and v1.68 are known)".into())
+        table(code).map(|values| Self::new(&values))
     }
 
     fn from_file(path: &Path) -> Result<Self, String> {
@@ -133,12 +138,6 @@ impl OrganLayer {
         self.b3_weights.set_perc_weights(table);
     }
 
-    /// Takes over the table of `old`: it is a run option, so Layer Init keeps it.
-    pub(crate) fn keep_b3_percussion_weights(&mut self, old: &OrganLayer) {
-        self.b3_weights
-            .set_perc_weights(old.b3_weights.perc_weights().cloned());
-    }
-
     /// `true` when the table is installed on this layer, whatever its model.
     pub fn b3_percussion_weights_loaded(&self) -> bool {
         self.b3_weights.perc_weights().is_some()
@@ -148,7 +147,6 @@ impl OrganLayer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::organ::b3_perc_fw::{perc_key_weight, perc_third_weight};
     use crate::organ::types::NUM_TONEWHEELS;
     use crate::organ::ToneWheelSource;
 
@@ -225,10 +223,35 @@ mod tests {
         old.b3_weights.set_perc_weights(Some(Arc::new(flat(1, 1))));
         let mut o = OrganLayer::new(48_000.0);
         assert!(!o.b3_percussion_weights_loaded());
-        o.keep_b3_percussion_weights(&old);
+        o.exchange_run_switches(&mut old);
         assert!(o.b3_percussion_weights_loaded());
         o.set_b3_percussion_weights(false);
         assert!(!o.b3_percussion_weights_loaded());
+    }
+
+    /// The capture's values, as a check value only: per key 21..=108, the window weight (0 where
+    /// the ARM writes none) and `DM 0xB44CB`, 2nd harmonic then 3rd (D128).
+    const CAPTURE_FNV: u64 = 0x8487_fab6_9d89_d0dd;
+
+    /// The same words from a table. `DM 0xB44CB` is twice the table value, the 2nd harmonic of
+    /// the nearest key in 24..=102.
+    fn capture_words(t: &B3PercWeights) -> Vec<u8> {
+        let mut out = Vec::new();
+        for third in [false, true] {
+            let written = if third { 21..=95 } else { 24..=102 };
+            for key in 21..=108 {
+                let from = if third { key } else { key.clamp(24, 102) };
+                let value = t.values[from as usize * HARMONICS + usize::from(third)];
+                let weight = if written.contains(&key) {
+                    t.weight(key, third)
+                } else {
+                    0.0
+                };
+                out.extend(weight.to_bits().to_le_bytes());
+                out.extend((2.0 * f32::from(value) * UNIT).to_bits().to_le_bytes());
+            }
+        }
+        out
     }
 
     /// Runs only where an OS update file or the unpacked image is present (local, never
@@ -248,11 +271,6 @@ mod tests {
                 Arc::new(B3PercWeights::from_code(&code).expect("known image"))
             }
         };
-        for key in 24..=102 {
-            assert_eq!(t.weight(key, false), perc_key_weight(key), "2nd {key}");
-        }
-        for key in 21..=95 {
-            assert_eq!(t.weight(key, true), perc_third_weight(key), "3rd {key}");
-        }
+        assert_eq!(fnv1a64(&capture_words(&t)), CAPTURE_FNV);
     }
 }

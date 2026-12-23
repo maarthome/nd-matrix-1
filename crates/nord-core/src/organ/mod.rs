@@ -8,7 +8,6 @@
 mod b3_bass_alloc;
 mod b3_bass_fw;
 mod b3_bass_gen;
-mod b3_bass_keys;
 mod b3_bass_layer;
 mod b3_bass_partials;
 mod b3_bass_stage;
@@ -18,7 +17,12 @@ mod b3_bass_stage_tests;
 mod b3_bass_state;
 mod b3_bass_tables;
 mod b3_bass_voice;
+#[cfg(test)]
+mod b3_fw_chord_words;
+mod b3_fw_key_tables;
 mod b3_fw_keys;
+#[cfg(test)]
+mod b3_fw_keys_bass_tests;
 mod b3_fw_stage;
 #[cfg(test)]
 mod b3_fw_stage_tests;
@@ -50,6 +54,7 @@ pub(crate) mod output_level;
 mod percussion_fw_env;
 mod percussion_fw_gain;
 mod percussion_poly;
+mod pipe2_wave;
 mod preset_live;
 mod rotary;
 pub mod rotary_cabinet;
@@ -131,6 +136,7 @@ pub use lane_mix::{gains_for, keep_for_rate, LaneMixer, FIRMWARE_FRAME_RATE_HZ};
 pub use output_level::{
     layer_level_gain, swell_word, OutputLevel, LEGACY_BUS_OVER_UNIT, ORGAN_BUS_GAIN, SWELL_DEFAULT,
 };
+pub use pipe2_wave::firmware_status as pipe2_wave_status;
 pub use rotor_arm::speed_words as leslie_speed_words;
 pub use rotor_stop::{
     clamp_stop_angle, stop_angle_label, STOP_ANGLE_COUNT, STOP_ANGLE_LABELS, STOP_ANGLE_RAD,
@@ -155,6 +161,12 @@ use std::f32::consts::TAU;
 use types::{ROTARY_BUFFER_SIZE, SCANNER_BUFFER_SIZE};
 use weight_state::{velocity_for_gain, WeightState};
 
+/// [`OrganLayer::zone_octave_limit`] that limits nothing beyond the stored -2..=+2.
+///
+/// ASSUMED: the engine's own stored range (`preset_load` clamps there, factory files hold no other
+/// value); the firmware edit range is -6..=6, so a file or edit outside -2..=+2 would confirm it.
+pub const NO_ZONE_OCTAVE_LIMIT: (i8, i8) = (-2, 2);
+
 /// Physical modeling B3 & Transistor/Pipe Organ layer with integrated Model 122 Rotary Speaker.
 #[derive(Debug, Clone)]
 pub struct OrganLayer {
@@ -168,6 +180,9 @@ pub struct OrganLayer {
     pub farfisa_processor: bool,
     /// Keyboard octave transposition (`-2..=+2`).
     pub octave_shift: i8,
+    /// Lowest and highest shift the layer's key zone allows ([`NO_ZONE_OCTAVE_LIMIT`] unless the
+    /// engine's `organ_octave_limit` is on, `engine/zone_octave.rs`). The engine owns it.
+    pub zone_octave_limit: (i8, i8),
     /// 9 drawbar settings (`0..=8`). Default `88 8000 000`.
     pub drawbars: [u8; 9],
     pub percussion_enabled: bool,
@@ -332,6 +347,7 @@ impl OrganLayer {
         std::mem::swap(&mut self.b3_scanner, &mut other.b3_scanner);
         // a stage handed over from the parts has not seen the choice yet
         self.set_b3_processor_fast(self.b3_fw_fast);
+        self.set_b3_bass_exact(self.b3_bass_exact);
     }
 
     /// Initializes the 91 tonewheel frequencies and pre-allocated state for `sample_rate`.
@@ -352,6 +368,7 @@ impl OrganLayer {
             model: OrganModel::B3,
             b3_bass_mode: false,
             octave_shift: 0,
+            zone_octave_limit: NO_ZONE_OCTAVE_LIMIT,
             drawbars: [8, 8, 8, 0, 0, 0, 0, 0, 0],
             percussion_enabled: true,
             percussion_third_harmonic: false,
@@ -510,7 +527,7 @@ impl OrganLayer {
                 idx as u8,
                 velocity_for_gain(gain),
                 &drawbars,
-                self.octave_shift.clamp(-2, 2),
+                self.octave_steps(),
             );
             self.active_key_count += 1;
             let click_scale = match self.model {
@@ -522,6 +539,12 @@ impl OrganLayer {
                 self.click_env = click_scale * self.note_gains[idx].max(0.25);
             }
         }
+    }
+
+    /// The octave shift the layer plays: the stored one within -2..=+2 and the zone limit.
+    pub(crate) fn octave_steps(&self) -> i8 {
+        let (lo, hi) = self.zone_octave_limit;
+        self.octave_shift.clamp(-2, 2).clamp(lo, hi)
     }
 
     /// Releases a held key.
