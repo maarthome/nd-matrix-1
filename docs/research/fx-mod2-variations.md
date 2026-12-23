@@ -20,6 +20,8 @@ The ARM sends a word only when it differs from its own copy of the DSP context. 
 
 Units differ in the type 6 words (the synth unit has its own set), not in these.
 
+**Leftover state.** With `c[-9] = c[-8] = 1` the direct section is `y = x + s; s' = -s`: a value left in `s` by type 6 rings at half the frame rate for ever (0.078 peak after half a second of silence in the port). A switch from 6 sends only the context words above (ARM harness, organ, piano and synth), none of them a state word, so the hardware may keep the value (not measured). The port clears `c[-7]` and `c[-6]` when it enters the variation: a deliberate difference.
+
 `ENS` 9 and `SPIN` 11 were not checked word by word here: the port's type 9 and 11 tables already carry the words the base type changes (`c[16]` of `ENS`, the second voice of `SPIN`).
 
 ## 3. What it sounds like

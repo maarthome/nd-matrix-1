@@ -256,6 +256,7 @@ impl FwLawStage {
         }
         // A variation switch from its base type writes only the words that differ (same module,
         // `fx-type-modules.csv`): the words of the base type stay (EMPIRICAL, see the docs).
+        // The one known difference, `FLANG` `c[-3]`, is written by `set_variation_words`.
         if matches!(ty, 3 | 9 | 11) {
             for &(o, w) in spec(ty - 1, exact_laws).map_or(&[][..], |b| b.words) {
                 st.ctx[index(o)] = w;

@@ -58,3 +58,15 @@ def test_the_vibe_words_are_those_of_the_rust_stage():
         offset, word = (v.strip() for v in row.split(","))
         words[int(offset)] = int(word.replace("_", ""), 0)
     assert words == mv.VARIATIONS[7].words
+
+
+def test_captured_steps_drops_noise_and_rejects_a_faulted_call():
+    import arm_edit_capture as cap
+
+    message = cap.ae.Message
+    keep = message(**{f: 1 for f in message.__dataclass_fields__})
+    noise = {(keep.chip, keep.core, keep.path, keep.dm_word)}
+    assert mv.captured_steps(lambda _: ([keep], [], ""), [3], set(), "t") == [[(1, 1)]]
+    assert mv.captured_steps(lambda _: ([keep], [], ""), [3], noise, "t") == [[]]
+    with pytest.raises(RuntimeError, match="t value 4: fault"):
+        mv.captured_steps(lambda _: ([keep], [], "fault"), [4], set(), "t")

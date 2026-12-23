@@ -43,6 +43,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-fixed-osc-ctrl") {
         o.synth_fixed_osc_ctrl = true;
     }
+    if has("--synth-osc-ctrl-env-velocity") {
+        o.synth_osc_ctrl_env_velocity = true;
+    }
     if has("--synth-octave-limit") {
         o.synth_octave_limit = true;
     }
@@ -63,6 +66,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     }
     if has("--synth-glide-law") {
         o.synth_glide_law = true;
+    }
+    if has("--synth-mono-return-law") {
+        o.synth_mono_return_law = true;
     }
     if has("--synth-stage-unison") {
         o.synth_stage_unison = true;
@@ -408,6 +414,9 @@ mod tests {
         assert!(!o.synth_fixed_osc_ctrl);
         apply_legacy_flags(&mut o, &["--synth-fixed-osc-ctrl".to_string()]);
         assert!(o.synth_fixed_osc_ctrl);
+        assert!(!o.synth_osc_ctrl_env_velocity);
+        apply_legacy_flags(&mut o, &["--synth-osc-ctrl-env-velocity".to_string()]);
+        assert!(o.synth_osc_ctrl_env_velocity);
     }
 
     #[test]
@@ -417,6 +426,15 @@ mod tests {
         assert!(!o.synth_filter_drive);
         apply_legacy_flags(&mut o, &["--synth-filter-drive".to_string()]);
         assert!(o.synth_filter_drive);
+    }
+
+    #[test]
+    fn the_mono_return_law_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_mono_return_law);
+        apply_legacy_flags(&mut o, &["--synth-mono-return-law".to_string()]);
+        assert!(o.synth_mono_return_law);
     }
 
     #[test]
