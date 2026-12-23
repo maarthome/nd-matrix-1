@@ -2,14 +2,15 @@
 //! (`--firmware-velocity-curves`, opt-in, D1307). Research:
 //! `docs/research/system-velocity-curves.md`.
 //!
-//! VERIFIED (ARM runs of OS v1.66, `tools/arm_velocity_curves.py`): a received note's velocity `v` becomes the internal velocity
-//! `r8 = C_k[v]` (`k` = 6 on the global and layer channels; 6, 2, 1 for Aux Soft, Medium, Hard),
-//! and an Extern layer transmits `T_j[r8]` (`j` = 1, 2, 3 for Soft, Medium, Hard). EMPIRICAL: an
-//! Aux note on an Extern layer composes both (from the code path; no run sent one). The piano and
-//! synth of this engine take a MIDI velocity, not `r8`, so an Aux note reaches them as
-//! `T_6[C_k[v]]` (the velocity whose `r8` is nearest), which is exact for Soft and approximate for
-//! the others. The curves are read at setup from the user's own OS update file (D128); nothing of
-//! them is stored here.
+//! VERIFIED (ARM runs of OS v1.66, `tools/arm_velocity_curves.py`): a received note's velocity `v`
+//! becomes the internal velocity `r8 = C_k[v]` (`k` = 6 on the global channel; 6, 2, 1 for Aux
+//! Soft, Medium, Hard), and an Extern layer transmits `T_j[r8]` (`j` = 1, 2, 3 for Soft, Medium,
+//! Hard). EMPIRICAL: section and layer channels use `k` = 6 too (the script sends only global and
+//! Aux), and an Aux note on an Extern layer composes both (from the code path; no run sent one).
+//! The piano and synth of this engine take a MIDI velocity, not `r8`, so an Aux note reaches them
+//! as `T_6[C_k[v]]` (the velocity whose `r8` is nearest), which is exact for Soft and approximate
+//! for the others. The curves are read at setup from the user's own OS update file (D128);
+//! nothing of them is stored here.
 
 use super::{AuxVelocityCurve, NoteRoute, Stage4Engine};
 use crate::dsp_image::{self, cache::ImageCache};
