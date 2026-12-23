@@ -226,9 +226,11 @@ impl SynthLayer {
         };
         // ASSUMED (opt-in `strip_stages`): the modelled ANALOG stages play instead of the legacy
         // waveform; the shape word of Shape Square is the strip shape (idle 0.5), SUPER spread = Osc Ctrl.
+        let pure = self.pure_render_wave(strip.is_some());
         let stage_osc = if strip.is_some() && self.strip_stages {
             self.strip_stage
                 .filter(|&s| s != FwStage::ShapeSaw || self.fw_shape_waves)
+                .map(|s| super::fw_pure::sync_stage(s, pure))
         } else {
             None
         };
@@ -349,13 +351,17 @@ impl SynthLayer {
             let ctrl = fw_ctrl.then(|| {
                 let env = if self.osc_env_to_pitch {
                     0.0
-                } else if self.osc_env_velocity {
-                    // VERIFIED: the control word takes amount times level times `G / 128`
-                    // (`tools/synth_velocity_apply.py depth`, 7 of 7 key bytes).
-                    let key = super::fw_velocity::key_byte(v.velocity);
-                    self.osc_env_amount * v.oenv * super::fw_velocity::filter_factor(key)
                 } else {
-                    self.osc_env_amount * v.oenv
+                    let term = fw_osc_ctrl::env_term(self.osc_env_amount, v.oenv);
+                    if self.osc_env_velocity {
+                        // VERIFIED: the control word takes the term times `G / 128`, at both
+                        // signs (`tools/synth_osc_ctrl_law.py`; 7 key bytes of a positive amount,
+                        // `tools/synth_velocity_apply.py depth`).
+                        let key = super::fw_velocity::key_byte(v.velocity);
+                        term * super::fw_velocity::filter_factor(key)
+                    } else {
+                        term
+                    }
                 };
                 // the live Osc Ctrl dial of an FM layer writes `fm_amount` only
                 let knob = if self.osc_mode == SynthOscMode::Fm {
@@ -514,7 +520,8 @@ impl SynthLayer {
                                 stage_ctrl,
                                 square_knob,
                                 None,
-                            );
+                            )
+                            .0;
                             v.uni_phase[k] = wrap_pos(t_k + dt_k, 1.0);
                         }
                         let (l, r) = mix.mix(s);
@@ -524,7 +531,7 @@ impl SynthLayer {
                             (Some(_), Some(u)) => Some(u.words[uni_level]),
                             (w, _) => *w,
                         };
-                        let y = fw_osc_ctrl::stage_sample(
+                        let (x, y) = fw_osc_ctrl::stage_sample(
                             &mut v.stage,
                             ctrl,
                             stage,
@@ -533,7 +540,10 @@ impl SynthLayer {
                             square_knob,
                             words.as_ref(),
                         );
-                        (y, None)
+                        // MULTI and SUPER write both lanes; only the Unison rows of
+                        // `stage_unison` tell them apart.
+                        let stereo = unison.is_some() && words.is_some() && !lanes(&stage);
+                        (x, stereo.then_some(y))
                     } else if uni_count > 0 {
                         let mut acc = (0.0f32, 0.0f32);
                         for (k, voice) in UNISON_VOICES[uni_level][..uni_count]
@@ -560,6 +570,7 @@ impl SynthLayer {
                                 f_k,
                                 inv_fs,
                                 &mut v.uni_supersaw[k],
+                                pure,
                             );
                             v.uni_phase[k] = wrap_pos(t_k + dt_k, 1.0);
                             let (gl, gr) = unison_pan(voice.strong_left, weak, pan_norm);
@@ -585,6 +596,7 @@ impl SynthLayer {
                                 eff_freq,
                                 inv_fs,
                                 &mut v.supersaw_phases,
+                                pure,
                             ),
                             None,
                         )
@@ -693,6 +705,7 @@ impl SynthLayer {
                                         step * f64::from(voice.ratio),
                                         &mut alive,
                                         kernel_key,
+                                        self.sample_deemphasis,
                                     );
                                     any_alive |= alive;
                                     let (gl, gr) = unison_pan(voice.strong_left, weak, pan_norm);
@@ -712,6 +725,7 @@ impl SynthLayer {
                                     step,
                                     &mut v.active,
                                     kernel_key,
+                                    self.sample_deemphasis,
                                 );
                                 // A live Unison switch starts its copies at the current position.
                                 v.uni_sample_pos = [v.sample_pos; 4];
@@ -750,6 +764,7 @@ impl SynthLayer {
                             eff_freq,
                             inv_fs,
                             &mut v.supersaw_phases,
+                            pure,
                         );
                         (va, None)
                     }

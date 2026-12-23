@@ -24,3 +24,7 @@ def test_logs_command_compares_two_boot_logs(tmp_path, capsys):
 def test_messages_only_in_the_second_capture_count_as_differing():
     assert dc.summary("extra", [(1,)], [(1,), (2,)])["differing"] == 1
     assert dc.summary("swap", [(1,), (2,)], [(1,), (3,)])["differing"] == 1
+
+
+def test_the_dispatcher_value_is_q16() -> None:
+    assert [dc.dispatch_value(v) for v in range(4)] == [0, 0x10000, 0x20000, 0x30000]

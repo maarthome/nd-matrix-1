@@ -26,3 +26,4 @@ Limits: the keyboard is not split in either run, so the per-zone limit of a spli
 ## Follow-ups
 
 - Repeat on a split program with a narrow zone (OQ79 remainder).
+- The per-zone law is known: [organ-octave-limit](organ-octave-limit.md) (`0xC01B0F6C`; the synth stores pass class 2, which gives the +/-2 seen here).

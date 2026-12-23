@@ -32,10 +32,11 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "engine",
         480000,
-        0.750560,
-        0.160828,
-        // D1232 (`FPACK` ties up; peak difference -107 dBFS)
-        "2f1e71d5dcb61c01614e10d3e8586fb3c34009cdec957e68510f6121acb14658",
+        0.748465,
+        0.163726,
+        // The firmware reverb pointer words by default: Linux x86_64 release; not yet re-run on
+        // Windows, so `WHOLE` below is stale too.
+        "1c622be527adb087b0e2fed25f55e39f931f0619ff8b1fba07482d22eedf81a3",
     ),
     (
         "synth",
@@ -62,9 +63,9 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         "fx",
         800000,
         0.990823,
-        0.189000,
-        // D1208 (clean drive on): Linux x86_64 release; not yet re-run on Windows.
-        "e7affa74a07e72386d12b61fc702bf2b0b69bd36d70fcf240bb9d477b7bf8883",
+        0.189542,
+        // The firmware reverb pointer words by default: Linux x86_64 release.
+        "4e4de2036371646b364977af930bb290024669ba1b7bc2bfebf191d1edf3be75",
     ),
 ];
 

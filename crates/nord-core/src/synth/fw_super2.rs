@@ -103,6 +103,10 @@ pub struct Super24State {
     pub second: bool,
     /// Biquad states `s1, s2` of the three sections.
     pub bq: [f32; 6],
+    /// Held value and biquad states of lane y (verified-words mode only).
+    pub held_y: f32,
+    /// Biquad states of lane y.
+    pub bq_y: [f32; 6],
 }
 
 /// Octave band `idx` of the pitch word `f` (listing `0x2493BA..0x249404`): doubled pitch,
@@ -183,19 +187,21 @@ pub fn super24_sample(st: &mut Super24State, dt: f32, i_sy: f32, ctrl: f32) -> f
         // ASSUMED: equal voice weights summing to one, P[16] = 1 (the P block is open, OQ22)
         st.held = sum * 0.25 * fade(2.0 * i_sy);
     }
-    smooth(st)
+    st.second = !st.second;
+    smooth(st.held, &mut st.bq)
 }
 
 /// The stage with the P words (`--synth-p verified`): the four voices of both lanes at the ratios
 /// `P[-32 + 2 j + lane]`, mixed by the groups (`own` / `cross`) and scaled by `P[16] g`; the
-/// spread word is the Osc Ctrl knob (`spread_word`).
+/// spread word is the Osc Ctrl knob (`spread_word`). Returns the output lanes `(x, y)`, each with its
+/// own hold and smoothing.
 pub fn super24_sample_words(
     st: &mut Super24State,
     dt: f32,
     i_sy: f32,
     ctrl: f32,
     w: &StageWords,
-) -> f32 {
+) -> (f32, f32) {
     let t = tables();
     if !st.second {
         let f = 2.0 * i_sy;
@@ -204,32 +210,35 @@ pub fn super24_sample_words(
         let tt = spread_word(ctrl) + SPREAD_OFFSET;
         let q = tt * tt;
         let v = SPREAD_SCALE * (tt + 2.0 * q * q);
-        let mut sum = 0.0;
+        let (mut sum, mut sum_y) = (0.0, 0.0);
         let advance = |ph: &mut u32, rho: f32| {
             let step = 2.0 * dt * (rho * v + 1.0 - v);
             *ph = ph.wrapping_add((step.fract() as f64 * 4_294_967_296.0) as u64 as u32);
             voice_value(t, *ph, offset, count)
         };
         for (j, (px, py)) in st.phase.iter_mut().zip(st.phase_y.iter_mut()).enumerate() {
-            sum += w.own[j] * advance(px, w.ratios[0][j]);
+            let x = advance(px, w.ratios[0][j]);
+            sum += w.own[j] * x;
             let y = advance(py, w.ratios[1][j]);
             sum += w.cross[j] * y;
+            sum_y += w.own_y[j] * y + w.cross_y[j] * x;
         }
         st.held = sum * w.gain * fade(2.0 * i_sy);
+        st.held_y = sum_y * w.gain * fade(2.0 * i_sy);
     }
-    smooth(st)
+    st.second = !st.second;
+    (smooth(st.held, &mut st.bq), smooth(st.held_y, &mut st.bq_y))
 }
 
-/// The two-sample hold and the three smoothing biquads.
-fn smooth(st: &mut Super24State) -> f32 {
+/// The three smoothing biquads of one lane, fed the held value.
+fn smooth(held: f32, bq: &mut [f32; 6]) -> f32 {
     let c = &tables().lattice;
-    st.second = !st.second;
-    let mut x = st.held;
+    let mut x = held;
     for n in 0..3 {
-        let (s1, s2) = (st.bq[2 * n], st.bq[2 * n + 1]);
+        let (s1, s2) = (bq[2 * n], bq[2 * n + 1]);
         let y = c[0] * x + s1;
-        st.bq[2 * n] = c[1] * x + s2 - c[3] * y;
-        st.bq[2 * n + 1] = c[2] * x - c[4] * y;
+        bq[2 * n] = c[1] * x + s2 - c[3] * y;
+        bq[2 * n + 1] = c[2] * x - c[4] * y;
         x = y;
     }
     x

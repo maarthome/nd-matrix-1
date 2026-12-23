@@ -3,6 +3,7 @@
 //!
 //! Spec: `docs/specs/midi-and-control.md` (manual OS v1.6x p.18, p.21-22, p.26-28, p.43-45, p.60-61).
 
+use super::sustain_hold::SostInput;
 use super::*;
 use crate::organ::OrganModel;
 
@@ -109,6 +110,14 @@ pub struct PedalState {
     pub(super) held: [u128; 7],
     /// The half position (CC64 = 64) of each source under the firmware law (`set_sustain_cc`).
     sustain_half_cc: [bool; 2],
+    /// Notes each layer holds for the sostenuto pedal (`sustain_hold.rs`).
+    pub(super) sost_captured: [u128; 7],
+    /// Inputs (bit per [`SostInput`](super::sustain_hold::SostInput)) whose press was Sostenuto.
+    pub(super) sost_inputs: u8,
+    /// Sostenuto was pressed on a full sustain pedal: the layer holds as if it were still down.
+    pub(super) sost_latch: [bool; 7],
+    /// The layer took a sostenuto press and no release followed: a second press is ignored.
+    pub(super) sost_engaged: [bool; 7],
     sustain_was_down: bool,
     rotor_pedal_down: bool,
     foot_switch_down: bool,
@@ -135,6 +144,10 @@ impl Default for PedalState {
             bend: [0.0; 2],
             held: [0; 7],
             sustain_half_cc: [false; 2],
+            sost_captured: [0; 7],
+            sost_inputs: 0,
+            sost_latch: [false; 7],
+            sost_engaged: [false; 7],
             sustain_was_down: false,
             rotor_pedal_down: false,
             foot_switch_down: false,
@@ -306,6 +319,11 @@ impl Stage4Engine {
                 self.apply_pedal_func(func, value, down, !down);
             }
         }
+        let func = match self.pedals.foot_switch {
+            FootSwitchFunc::Triple(f) => Some(self.pedals.triple.resolve(f)),
+            _ => None,
+        };
+        self.finish_sostenuto_edge(SostInput::FootSwitch, func, down, !down);
     }
 
     fn set_rotor_speed(&mut self, speed: RotarySpeed) {
@@ -353,8 +371,13 @@ impl Stage4Engine {
         }
     }
 
+    /// Whether the sustain pedal of `layer` is down (not half).
+    pub(super) fn sustain_is_full(&self, layer: LayerId) -> bool {
+        self.layer_sustain_value(layer) >= SUSTAIN_DOWN
+    }
+
     /// `true` when the firmware half position (CC64 = 64) reaches `layer`.
-    fn layer_sustain_half_cc(&self, layer: LayerId) -> bool {
+    pub(super) fn layer_sustain_half_cc(&self, layer: LayerId) -> bool {
         let idx = layer as usize;
         (self.pedals.sustped[idx] && self.pedals.sustain_half_cc[PedalSource::Global as usize])
             || (self.aux_kb.is_aux_layer(layer)
@@ -379,6 +402,7 @@ impl Stage4Engine {
 
     fn apply_sustain(&mut self) {
         for layer in LayerId::ALL {
+            self.drop_sostenuto_without_sustped(layer);
             let value = self.layer_sustain_value(layer);
             let down = value >= SUSTAIN_DOWN;
             if let Some(i) = self.extern_index(layer) {
@@ -398,7 +422,7 @@ impl Stage4Engine {
                     piano.set_damper_pedal(down, value);
                     piano.damper_half = half;
                 }
-                _ if !down => self.release_held(layer),
+                _ if !self.sustain_holds(layer) => self.release_held(layer),
                 _ => {}
             }
         }
@@ -440,8 +464,8 @@ impl Stage4Engine {
             self.extern_note_off(i, note);
             return;
         }
-        let holds = !matches!(layer, LayerId::PianoA | LayerId::PianoB)
-            && self.layer_sustain_value(layer) >= SUSTAIN_DOWN;
+        let holds =
+            !matches!(layer, LayerId::PianoA | LayerId::PianoB) && self.holds_release(layer, note);
         if holds {
             self.pedals.held[layer as usize] |= 1u128 << note.min(127);
         } else {
@@ -454,8 +478,11 @@ impl Stage4Engine {
         self.pedals.held[layer as usize] &= !(1u128 << note.min(127));
     }
 
-    fn release_held(&mut self, layer: LayerId) {
-        let mask = std::mem::take(&mut self.pedals.held[layer as usize]);
+    /// Releases the deferred notes of `layer`, except those sostenuto still holds.
+    pub(super) fn release_held(&mut self, layer: LayerId) {
+        let idx = layer as usize;
+        let mask = self.pedals.held[idx] & !self.pedals.sost_captured[idx];
+        self.pedals.held[idx] &= self.pedals.sost_captured[idx];
         if mask == 0 {
             return;
         }

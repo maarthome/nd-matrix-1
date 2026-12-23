@@ -1,7 +1,7 @@
 # Piano sample stream: start, loop seam and the one-sample-per-frame step limit
 
 - **Checked:** 2026-12-23
-- **Sources:** factory backup `Nord Stage 4 Factory Restore RevK v1.66.ns4b` (vendor data, local only, D20), all 38 `.npno` entries; `piano/smp_voice.rs` (bit-exact voice model, [smp-voice](smp-voice.md)); [smp-slew](smp-slew.md) s3 (wrap, stop, step); [piano-sample-end](piano-sample-end.md) (D255); [piano-dsp-path](piano-dsp-path.md) (cents law). No DSP or ARM run in this note.
+- **Sources:** factory backup `Nord Stage 4 Factory Restore RevK v1.66.ns4b` (vendor data, local only, D20), all 38 `.npno` entries; `piano/smp_voice.rs` (bit-exact voice model, [smp-voice](smp-voice.md)); [smp-slew](smp-slew.md) s3 (wrap, stop, step); [piano-sample-end](piano-sample-end.md) (D255); [piano-dsp-path](piano-dsp-path.md) (cents law); for s4, the emulated ARM's note-on and key-up writes replayed into the emulated SMP image (`tools/arm_smp_start.py`).
 - **Question:** the ROADMAP item "Edge handling of the sample stream and the step limit of one decoded sample per frame": what is still different in the engine, and does the step limit matter?
 
 Tags follow `.agents/rules/provenance-in-code.md`.
@@ -48,33 +48,63 @@ Tag: VERIFIED (files; `piano_stream_census`, s5). The sound's own key map keeps 
 | Largest difference at a stroke start (any kernel phase) | 379 units of 1/8192 |
 | Largest difference at a loop seam | 72 units of 1/8192 |
 
-## 4. Engine switch and what it changes
+## 4. Where a voice starts
 
-`PianoLayer::firmware_stream_edges` (`--piano-stream-edges`, `piano/stream_edge.rs`), default **off** (D22). It applies to `.npno` strokes under the two SMP interpolators; SFZ, WAV, synthetic sounds and `Cubic` are unchanged. Away from the edges the output is the plain kernel call, bit for bit.
+The emulated ARM loads Velvet Grand Med 6.1, plays note 60 at velocity 100 and releases it. Its SMP writes are replayed one address and value pair per pass (the pacing is an EMPIRICAL model, [smp-voice-pitch](smp-voice-pitch.md), D205) into `sharc-live --smp`, with a stale value preloaded in the counter (`F-30`), phase accumulator (`F-29`) and history offset (`F-24`) of the voices.
+
+| Observation | Result |
+|---|---|
+| ARM writes to the three words, note-on and key-up | none |
+| SMP clears all three before the first call | note voices 0 and 1, key-up voice 17 |
+| Voice bus against the kernel over history + decoded page, first counter 0 (position -4) | 200 of 200 frames within 3.6e-8 of peak, 176 exact (the gain moves inside a pass) |
+| Same, first counter 4 (position 0) | 0 frames exact, error 0.41 of peak |
+
+VERIFIED (emulated SMP image; one sound, note and velocity; the clear is DSP code and does not depend on them): the first call reads engine position -4, with `y(-6)` and `y(-5)` zero. So the hardware plays four positions before position 0, about 0.11 ms at the root pitch, and the gain is already up: they are on the bus.
+
+## 5. Engine switch and what it changes
+
+`PianoLayer::firmware_stream_edges` (`--piano-stream-edges`, `piano/stream_edge.rs`), default **off** (D22). It applies to `.npno` strokes under the two SMP interpolators; SFZ, WAV, synthetic sounds and `Cubic` are unchanged. A voice of such a stroke (note or key-up) starts at position -4 (`stream_edge::start_position`), so it arrives four positions later than with the switch off. With the same read position, output away from the edges is the plain kernel call, bit for bit.
 
 | Guard | Result | Tag |
 |---|---|---|
-| Switch off against `origin/main`, 17 factory programs (`ns4 render-patch`, notes 48, 60, 67, velocity 100, 12 s hold, 13 s) | 17 of 17 byte-identical WAV | EMPIRICAL (local run) |
-| Switch on against off, same renders | 11 identical or below -100 dB max; largest -100.9 dB RMS residual, -67.6 dB max difference re peak | EMPIRICAL |
-| Switch on against off, `PianoLayer` alone, 38 pianos, every 5th key from 24, velocity 100, 20 s | largest residual -65.5 dB, largest sample difference -35.7 dB re note peak, inside the first 10 ms; later differences only on Wurlitzer 2 (-47.7 dB) and Mellow Upright (-67.9 dB) | EMPIRICAL |
+| Switch off against `origin/main` (`5382db327`), 17 factory programs (`ns4 render-patch`, notes 48, 60, 67, velocity 100, 12 s hold, 13 s) | 17 of 17 byte-identical WAV | EMPIRICAL (local run) |
+| Switch on against off, same renders: RMS level | -0.032 to +0.013 dB (one program identical) | EMPIRICAL |
+| Switch on against off, same renders: sample difference | -15.7 to -2.0 dB RMS re the signal, from the later arrival of every voice | EMPIRICAL |
 
-The second and third rows were measured with scripts that are not committed.
+These renders were compared with a script that is not committed.
 
-Not modelled: the four positions the hardware plays before position 0 if the ARM starts the counter at 0 (about 0.1 ms; the ARM's initial counter is not observed), and the stop at `F-9`.
+Not modelled: the stop at `F-9`.
 
-## 5. Reproduce
+## 6. Reproduce
 
 ```bash
 cargo run --release -p nord-tools --bin piano_stream_census -- ".reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b"
 cargo test -p nord-core --lib stream_edge
 ```
 
+The start of a voice (s4), with the OS v1.66 images of `ns4 inspect --unpack`:
+
+```bash
+python tools/ns4_dsp_images.py target/fw_unpacked/bank0_CODE.bin --out target/dsp
+```
+
+```bash
+python tools/ns4_dsp_raw.py target/dsp/dsp_image_4_SMP.bin --sram target/dsp/smp.bin
+```
+
+```bash
+cargo build --release -p nord-sharc --bin sharc-live
+```
+
+```bash
+uv run --with unicorn --with capstone python tools/arm_smp_start.py ".reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b" target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin target/dsp/smp.bin target/release/sharc-live
+```
+
 ## Implications
 
-- The piano stream edge rule is now the hardware's behind one switch. A default flip needs the owner (D22); the change is a click-level detail at note start and a few loop seams.
+- The piano stream edge rule is now the hardware's behind one switch. A default flip needs the owner (D22); the change is that every voice arrives four positions later (about 0.11 ms at the root pitch), plus a few loop seams (guard numbers in s5).
 - The one-sample-per-frame limit needs no engine code for factory pianos.
 
 ## Follow-ups
 
-1. ARM run: the initial counter of a note-on record.
-2. Owner: whether to make the switch the default (criteria of D22: algorithm and ARM history write observed in runs, initial counter not).
+1. Owner: whether to make the switch the default (criteria of D22: algorithm, ARM history write and start counter observed in emulated runs).

@@ -46,7 +46,7 @@ The Rust bank equals the oracle on every line (0.16 dB, section 1), so the missi
 
 ## Follow-ups
 
-1. Read the ARM timer period (tick length) and the queue drain that sets 3 / 17 / 47.
+1. Done: the tick ([arm-tick-timers](arm-tick-timers.md)) and the drain behind 3 / 17 / 47 ([arm-vox-key-timing](arm-vox-key-timing.md)).
 2. The law behind `0x3F1EB100` as a function of the layer level (a second capture with another layer level).
 3. Brightness: which stage of the real chain restores presence and brilliance (check the program's EQ and the amp tone stack against the recording with the level corrected).
 4. Drawbar edit through the ARM harness to confirm the wiring end to end (the value law is read from the image, the call path was not run).

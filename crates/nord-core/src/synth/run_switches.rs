@@ -18,6 +18,7 @@ impl SynthLayer {
         self.chain = old.chain;
         self.measured_tick = old.measured_tick;
         self.measured_laws = old.measured_laws;
+        self.firmware_restrike = old.firmware_restrike;
         // oscillator stages and their parameter words
         self.strip_stages = old.strip_stages;
         self.fw_shape_waves = old.fw_shape_waves;
@@ -27,6 +28,7 @@ impl SynthLayer {
         self.wave_bank = old.wave_bank;
         self.fw_fm_voice = old.fw_fm_voice;
         self.osc_ctrl_fixed = old.osc_ctrl_fixed;
+        self.fw_pure_waves = old.fw_pure_waves;
         self.osc_ctrl_env_fw_velocity = old.osc_ctrl_env_fw_velocity;
         self.fw_osc_ctrl = old.fw_osc_ctrl;
         self.octave_fw_limit = old.octave_fw_limit;
@@ -36,6 +38,8 @@ impl SynthLayer {
         self.unison_fw_weights = old.unison_fw_weights;
         self.fm_unison = old.fm_unison;
         self.stage_unison = old.stage_unison;
+        self.stage_unison_phases
+            .clone_from(&old.stage_unison_phases);
         // filter
         self.fw_filter_law = old.fw_filter_law;
         self.super_lp24_scale = old.super_lp24_scale;
@@ -65,9 +69,11 @@ impl SynthLayer {
         self.arp_firmware_gate = old.arp_firmware_gate;
         self.arp_accent_law = old.arp_accent_law;
         self.set_arp_range_law(old.arp_range_law);
+        self.set_arp_step_law(old.arp_step_law);
         // samples and velocity
         self.sample_kernel_by_key = old.sample_kernel_by_key;
         self.sample_pitch_fw = old.sample_pitch_fw;
+        self.sample_deemphasis = old.sample_deemphasis;
         self.firmware_velocity = old.firmware_velocity;
     }
 }
@@ -81,11 +87,12 @@ mod tests {
         let mut old = SynthLayer::new(48_000.0);
         old.fw_ladder_rate = true;
         old.sample_pitch_fw = true;
+        old.sample_deemphasis = true;
         old.cutoff_hz = 777.0;
         let mut fresh = SynthLayer::new(48_000.0);
         let cutoff = fresh.cutoff_hz;
         fresh.keep_run_switches(&old);
-        assert!(fresh.fw_ladder_rate && fresh.sample_pitch_fw);
+        assert!(fresh.fw_ladder_rate && fresh.sample_pitch_fw && fresh.sample_deemphasis);
         assert_eq!(fresh.cutoff_hz, cutoff);
     }
 }

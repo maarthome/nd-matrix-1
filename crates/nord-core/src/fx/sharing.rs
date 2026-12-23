@@ -186,6 +186,8 @@ mod tests {
             src.reverb_model = ReverbModel::Hall;
             src.reverb_mix = 1.0;
             src.firmware_fx.reverb_sharc_bounds = signed;
+            // the bounds only matter for the captured words: the firmware's stay in the line
+            src.firmware_fx.reverb_ring_words = false;
             let mut shared = LayerFxChain::new(48_000.0);
             shared.copy_reverb_settings_from(&src);
             (0..24_000)
