@@ -55,6 +55,7 @@ pub mod rotary_cabinet;
 mod rotor_arm;
 mod rotor_choices;
 mod rotor_stop;
+mod run_switches;
 mod scanner;
 mod sharc_rows;
 #[cfg(test)]
