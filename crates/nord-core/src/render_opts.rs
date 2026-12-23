@@ -584,6 +584,10 @@ pub struct FirmwareOptions {
     pub synth_stage3: bool,
     /// `--synth-knob-words`: `SynthLayer::knob_words` (cutoff through the firmware word, D490).
     pub synth_knob_words: bool,
+    /// `SynthLayer::fw_pure_waves`: PURE sine, triangle, pulses and SYNC pulses play the firmware
+    /// stages (VERIFIED, D1304). Opt-in `--synth-pure-waves`: the default
+    /// flip waits for the D22 clip numbers. `--legacy-synth-pure-waves` turns it off.
+    pub synth_pure_waves: bool,
     /// `--synth-fm-unison`: `SynthLayer::fm_unison` (FM sounds play Unison).
     pub synth_fm_unison: bool,
     /// `--synth-fixed-osc-ctrl`: `SynthLayer::osc_ctrl_fixed` (WAVE and PURE pulse ignore Osc Ctrl).
@@ -798,6 +802,7 @@ impl Default for FirmwareOptions {
             synth_super_lp24_milli: None,
             synth_fw_resonance: true,
             synth_res_smooth: true,
+            synth_pure_waves: false,
             synth_stage3: false,
             synth_knob_words: false,
             synth_fm_unison: false,
@@ -862,6 +867,7 @@ impl FirmwareOptions {
             synth_super_lp24_milli: None,
             synth_fw_resonance: false,
             synth_res_smooth: false,
+            synth_pure_waves: false,
             synth_stage3: false,
             synth_knob_words: false,
             synth_fm_unison: false,
@@ -987,6 +993,7 @@ impl FirmwareOptions {
             synth_super_lp24_milli: None,
             synth_fw_resonance: true,
             synth_res_smooth: true,
+            synth_pure_waves: false,
             synth_stage3: false,
             synth_knob_words: false,
             synth_fm_unison: false,
@@ -1300,6 +1307,10 @@ impl FirmwareOptions {
             o.synth_p = Some(PSpec::OracleRows);
         }
         o.synth_stage3 |= has("--synth-stage3");
+        o.synth_pure_waves |= has("--synth-pure-waves");
+        if has("--legacy-synth-pure-waves") {
+            o.synth_pure_waves = false;
+        }
         o.synth_knob_words |= has("--synth-knob-words");
         o.synth_fw_cutoff |= has("--synth-fw-cutoff");
         o.synth_fm_unison |= has("--synth-fm-unison");
@@ -2022,6 +2033,9 @@ impl FirmwareOptions {
         engine.synth_osc_env_morph = self.synth_osc_env_morph;
         engine.synth_b.unison_gain = uni;
         engine.synth_c.unison_gain = uni;
+        engine.synth_a.fw_pure_waves = self.synth_pure_waves;
+        engine.synth_b.fw_pure_waves = self.synth_pure_waves;
+        engine.synth_c.fw_pure_waves = self.synth_pure_waves;
         engine.synth_a.fw_stage3 = self.synth_stage3;
         engine.synth_b.fw_stage3 = self.synth_stage3;
         engine.synth_c.fw_stage3 = self.synth_stage3;
@@ -2359,6 +2373,9 @@ impl FirmwareOptions {
         }
         if !self.synth_res_smooth {
             parts.push("legacy-res-smooth".into());
+        }
+        if self.synth_pure_waves {
+            parts.push("pure-waves".into());
         }
         if self.synth_stage3 {
             parts.push("stage3".into());
