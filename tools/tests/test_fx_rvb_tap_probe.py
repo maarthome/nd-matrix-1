@@ -12,6 +12,10 @@ def test_pre_type_is_never_the_type_under_test():
     assert all(tp.pre_type(t) != t for t in range(2, 12))
 
 
+def test_the_fields_are_the_values_the_unit_constructor_installs():
+    assert (tp.RING_A, tp.RING_B) == (0xC44, 0x5000 << 1)
+
+
 def test_last_message_to_an_address_wins():
     msgs = [
         SimpleNamespace(core=2, dm_word=5, word2=1),

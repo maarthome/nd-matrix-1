@@ -19,6 +19,7 @@ use super::drawbar::{drawbar_gain_law, DrawbarLaw};
 
 const CSV: &str = include_str!("../../../../docs/research/data/b3-fw-keys.csv");
 /// The same table on model 5, plus footage 10 = percussion rows of the 3rd harmonic.
+#[cfg(test)]
 const BASS_CSV: &str = include_str!("../../../../docs/research/data/bass-fw-keys.csv");
 /// First and last key of the table.
 pub(super) const FIRST_KEY: usize = 24;
@@ -98,6 +99,7 @@ impl B3Keys {
     }
 
     /// The table of the Bass model (model 5), with both percussion harmonics.
+    #[cfg(test)]
     pub(super) fn new_bass() -> Self {
         Self::parse(BASS_CSV)
     }

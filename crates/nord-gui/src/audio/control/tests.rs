@@ -6,6 +6,7 @@ use crate::audio::{CopyItem, ProgramEdit};
 use crossbeam_channel::unbounded;
 use nord_core::engine::LayerInitTarget;
 use nord_core::morph::{LayerId, MorphSource};
+use nord_core::render_opts::FirmwareOptions;
 
 /// A control thread plus a live engine that applies what the queue delivers.
 struct Rig {
@@ -73,6 +74,26 @@ fn control_ops_never_reach_the_audio_queue() {
     }
     assert!(!r.delivered.contains(&"control-op"), "{:?}", r.delivered);
     assert!(r.delivered.contains(&"swap"));
+}
+
+/// The standalone sends the options once, at start-up: Layer Init itself has to keep the organ
+/// switches on the live engine.
+#[test]
+fn organ_layer_init_keeps_the_firmware_switches_on_the_live_engine() {
+    let mut r = Rig::new();
+    r.send(AudioCommand::SetFirmwareOptions(FirmwareOptions {
+        farfisa_processor: Some(true),
+        b3_processor: Some(true),
+        b3_percussion_gain: Some(true),
+        ..FirmwareOptions::default()
+    }));
+    r.edit(ProgramEdit::LayerInit(LayerInitTarget::OrganAb));
+    assert!(r.delivered.contains(&"swap"));
+    for o in [&r.live.organ_a, &r.live.organ_b] {
+        assert!(o.farfisa_processor, "Farfisa stage");
+        assert!(o.b3_processor_on(), "B3 stage");
+        assert!(o.percussion_fw_gain_on(), "percussion gain");
+    }
 }
 
 #[test]

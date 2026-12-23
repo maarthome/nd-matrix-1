@@ -5,14 +5,18 @@
 //! `vibrato_bank` (12-TET ladder, detune table, group gains), `tonewheel` (91-wheel
 //! generator), `keyclick`, `scanner`, `rotary`.
 
+mod b3_bass_alloc;
 mod b3_bass_fw;
 mod b3_bass_gen;
 mod b3_bass_keys;
+mod b3_bass_layer;
+mod b3_bass_partials;
 mod b3_bass_stage;
 #[cfg(test)]
 mod b3_bass_stage_tests;
 #[cfg(test)]
 mod b3_bass_state;
+mod b3_bass_tables;
 mod b3_bass_voice;
 mod b3_fw_keys;
 mod b3_fw_stage;
@@ -51,6 +55,7 @@ pub mod rotary_cabinet;
 mod rotor_arm;
 mod rotor_choices;
 mod rotor_stop;
+mod run_switches;
 mod scanner;
 mod sharc_rows;
 #[cfg(test)]

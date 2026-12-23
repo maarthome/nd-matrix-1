@@ -58,6 +58,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-lfo-unipolar") {
         o.synth_lfo_unipolar = true;
     }
+    if has("--synth-filter-drive") {
+        o.synth_filter_drive = true;
+    }
     if has("--synth-glide-law") {
         o.synth_glide_law = true;
     }
@@ -406,6 +409,15 @@ mod tests {
         assert!(!o.synth_fixed_osc_ctrl);
         apply_legacy_flags(&mut o, &["--synth-fixed-osc-ctrl".to_string()]);
         assert!(o.synth_fixed_osc_ctrl);
+    }
+
+    #[test]
+    fn the_filter_drive_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_filter_drive);
+        apply_legacy_flags(&mut o, &["--synth-filter-drive".to_string()]);
+        assert!(o.synth_filter_drive);
     }
 
     #[test]
