@@ -130,3 +130,26 @@ fn a_to_rotary_layer_changes_power_without_a_click() {
         );
     }
 }
+
+/// With the faders still, GLOBAL Reverb only moves the reverb from before the layer level to
+/// after it, which a linear reverb cannot hear (`docs/research/reverb-global-cell.md` s9).
+#[test]
+fn global_reverb_sounds_like_the_layer_reverb_at_a_fixed_fader() {
+    let render = |global: bool, level: f32| {
+        let mut e = engine(&[], global);
+        e.layer_levels[4].base = level;
+        e.fx_chains[4].reverb_mix = 0.6;
+        e.fx_sharing.reverb_global = global.then_some(4);
+        settle(&mut e);
+        e.synth_a.note_on(60, 100);
+        (0..4).flat_map(|_| block(&mut e)).collect::<Vec<f32>>()
+    };
+    let energy = |v: &[f32]| v.iter().map(|x| f64::from(*x).powi(2)).sum::<f64>();
+    for level in [1.0, 0.5] {
+        let (off, on) = (render(false, level), render(true, level));
+        let diff: Vec<f32> = on.iter().zip(&off).map(|(a, b)| a - b).collect();
+        assert!(energy(&off) > 0.0);
+        let db = 10.0 * (energy(&diff) / energy(&off)).log10();
+        assert!(db < -60.0, "level {level}: {db:.1} dB");
+    }
+}

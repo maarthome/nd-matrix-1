@@ -51,5 +51,5 @@ Engine path (`Stage4Engine` at the defaults, held note, RMS of level 64 / 127 ag
 
 ## Follow-ups
 
-1. The 2.5 scale cell with Reverb GLOBAL on (OQ20): find the FX reverb input scale that pairs with it before modelling a cell.
+1. ~~The 2.5 scale cell with Reverb GLOBAL on~~: the level moves to the cell row, no extra gain (synth run, [reverb-global-cell](reverb-global-cell.md) s7; piano rows ASSUMED alike).
 2. A clip with a piano fader below 127 would confirm the audible effect (none in the set).
