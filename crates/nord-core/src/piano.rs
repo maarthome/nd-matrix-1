@@ -1736,8 +1736,7 @@ impl PianoLayer {
                         *v.own_release_dec.get_or_insert_with(|| {
                             let model = self.sound.as_ref()?.firmware_level.as_ref()?;
                             let key = v.sounding_key;
-                            let tau =
-                                model.soft_release_tau_s(i, key, fw_laws::RELEASE_TAU_S)?;
+                            let tau = model.soft_release_tau_s(i, key, fw_laws::RELEASE_TAU_S)?;
                             Some((-inv_fs / tau).exp())
                         })
                     });
