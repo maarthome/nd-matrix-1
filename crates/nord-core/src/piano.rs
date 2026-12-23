@@ -1376,6 +1376,12 @@ impl PianoLayer {
         }
     }
 
+    /// Every raw sustain controller value, for the speed of the modelled pedal noise. Changes no
+    /// pedal state.
+    pub(crate) fn observe_pedal_travel(&mut self, value: u8) {
+        self.pedal_model.observe_damper(value);
+    }
+
     /// Updates Damper (`CC64`) sustain pedal state and velocity-sensitive pedal noise.
     pub fn set_damper_pedal(&mut self, down: bool, velocity: u8) {
         self.pedal_model.observe_damper(velocity);

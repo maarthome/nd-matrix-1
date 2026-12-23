@@ -42,7 +42,7 @@ Everything is ASSUMED except the output level (EMPIRICAL). Switch: `PianoLayer::
 | Strings (down only) | Noise send into the existing 12 resonators (damper lift) |
 | Down / up | Separate mode gains, timing and envelopes: down is rustle then knock, up is knock then a short brush |
 | Soft, sostenuto | Lighter events of their own |
-| Speed | From the CC64 travel time between a stop and the switching point; a switch pedal reads as fast. Slower: later, longer, softer |
+| Speed | From the CC64 travel time between a stop and the switching point, read from every value (also those the default CC64 law ignores); a switch pedal reads as fast. Slower: later, longer, softer |
 | Variation | Contact time, delay, mode gains, levels and click position drawn from a seeded generator at each press |
 
 ## 4. Measured on the White Grand (EMPIRICAL)

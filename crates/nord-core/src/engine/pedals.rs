@@ -228,6 +228,9 @@ impl Stage4Engine {
     /// down, slow release). VERIFIED: `docs/research/pedals-firmware.md` s3, ARM run of the
     /// values 1, 40, 63, 64, 65, 100, 126, 127. Without it the value is the continuous depth.
     pub fn set_sustain_cc(&mut self, source: PedalSource, value: u8) {
+        // The modelled pedal noise times the foot from every value, the ignored ones too.
+        self.piano_a.observe_pedal_travel(value);
+        self.piano_b.observe_pedal_travel(value);
         if !self.firmware_cc64 {
             self.pedals.sustain_half_cc[source as usize] = false;
             self.set_sustain_pedal(source, value);

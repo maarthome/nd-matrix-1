@@ -85,3 +85,26 @@ fn pedal_noise_off_silences_the_model_too() {
     p.set_damper_pedal(true, 127);
     assert!((0..4800).all(|_| p.render_frame() == [0.0, 0.0]));
 }
+
+/// The default CC64 law drops intermediate values; the speed must still see them.
+#[test]
+fn a_slow_midi_ramp_reaches_the_speed_through_the_engine() {
+    use crate::engine::{PedalSource, Stage4Engine};
+    let rumble = |ramp: &[u8]| {
+        let mut e = Box::new(Stage4Engine::new(FS));
+        assert!(e.firmware_cc64);
+        e.piano_a.modeled_pedal_noise = true;
+        for &value in ramp {
+            e.set_sustain_cc(PedalSource::Global, value);
+            (0..2400).for_each(|_| {
+                e.piano_a.render_frame();
+            });
+        }
+        e.set_sustain_cc(PedalSource::Global, 127);
+        assert!(e.piano_a.damper_pedal_down);
+        e.piano_a.pedal_model.rumble
+    };
+    let fast = rumble(&[]);
+    let slow = rumble(&[10, 25, 40, 55, 70, 85, 100]);
+    assert!(slow < 0.7 * fast, "slow {slow} fast {fast}");
+}

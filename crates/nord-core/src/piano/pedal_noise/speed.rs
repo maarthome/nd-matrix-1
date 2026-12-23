@@ -22,6 +22,10 @@ pub(super) struct Travel {
 impl Travel {
     /// Feeds a controller value seen at frame `now`.
     pub(super) fn observe(&mut self, value: u8, now: u64) {
+        // The same value arrives twice (raw message, then the pedal router): not a movement.
+        if value == self.value {
+            return;
+        }
         let resting = |v: u8| v <= REST_UP || v >= REST_DOWN;
         if resting(value) {
             // Keep the start time for the message that reaches the other stop.
