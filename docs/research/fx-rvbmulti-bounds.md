@@ -22,6 +22,8 @@ Turning each other SHARC+ rule of the model off, one at a time, changed nothing 
 
 `sharc-fx --cb-unsigned32` selects the third rule. `fx_rvbmulti.py` and `fx_rvbmulti_check.py` pass it, so the oracle reproduces the pins again. The default of `sharc-fx` and of `Core` does not change.
 
+`sharc-fxlive` (live FX chain, `tools/fx_vs_oracle.py`) had the same break: it runs the image without `sharc_plus`, so since D1160 the oracle of `RVBM-2` .. `RVBM-11` was silent. It takes the same `--cb-unsigned32`, which `fx_vs_oracle.py` passes for those families only, and their rows of `data/fx-vs-oracle.csv` reproduce again.
+
 ## How much the SHARC+ rule would change the reverb
 
 `sharc-fx` with `sharc_plus` against the same binary with unsigned bounds, 12,000 calls per case:

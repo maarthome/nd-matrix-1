@@ -21,6 +21,8 @@ Chain gain: the identity stage in the live chain has gain 0.1866 = master gain `
 
 Status words: `match` (level delta below 0.01 dB and null depth below -70 dB after the fit gain), `differs by X dB`, `not runnable` (reason given).
 
+The `RVBM` families run the oracle with `--cb-unsigned32`, the circular bounds their port is pinned to ([fx-rvbmulti-bounds](fx-rvbmulti-bounds.md), D1238). A silent oracle (RMS below -180 dB) against a sounding port reads null depth 0.0 dB, so it cannot read `match`: gain 0 would otherwise leave no residual.
+
 ## 2. Summary
 
 | Family | Port against oracle (A) | Engine against port (B) |
