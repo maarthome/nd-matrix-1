@@ -1,5 +1,5 @@
 //! Flags and controller messages of `program_sweep` (D166): `--legacy-arp`, `--legacy-morph`,
-//! `--arp-fw-gate`, `--legacy-fx-rate` (D180), `--legacy-lp24` (D325), `--legacy-clean-drive` (D1208), `--legacy-synth-resonance` (D223), `--no-synth-ladder-law` (D276), `--legacy-synth-ladder-rate` / `--legacy-synth-osc-pre-filter` (D363), `--legacy-mod-fx-laws` (D380), `--pump-clock-law` / `--chorus-ext40` (D365), `--fx-compressor-response` (D362), `--fx-delay-ping-pong` (D486), `--legacy-delay-fb-filter` (D1152), `--fx-mod1-rate-morph`, and the Mod Wheel / Control Pedal / aftertouch values sent before the notes.
+//! `--arp-fw-gate`, `--legacy-fx-rate` (D180), `--legacy-lp24` (D325), `--legacy-clean-drive` (D1208), `--legacy-synth-resonance` (D223), `--no-synth-ladder-law` (D276), `--legacy-synth-ladder-rate` / `--legacy-synth-osc-pre-filter` (D363), `--legacy-mod-fx-laws` (D380), `--pump-clock-law` / `--chorus-ext40` (D365), `--fx-compressor-response` (D362), `--fx-delay-ping-pong` (D486), `--legacy-delay-fb-filter` (D1152), `--legacy-synth-fw-env-law-ladder`, `--fx-mod1-rate-morph`, and the Mod Wheel / Control Pedal / aftertouch values sent before the notes.
 
 use nord_core::midi::MidiEvent;
 use nord_core::render::TimedEvent;
@@ -49,6 +49,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-octave-limit") {
         o.synth_octave_limit = true;
     }
+    if has("--synth-fw-cutoff") {
+        o.synth_fw_cutoff = true;
+    }
     if has("--synth-knob-words") {
         o.synth_knob_words = true;
     }
@@ -61,11 +64,17 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-lfo-unipolar") {
         o.synth_lfo_unipolar = true;
     }
+    if has("--synth-fw-lfo-gen") {
+        o.synth_fw_lfo_gen = true;
+    }
     if has("--synth-filter-drive") {
         o.synth_filter_drive = true;
     }
     if has("--synth-glide-law") {
         o.synth_glide_law = true;
+    }
+    if has("--synth-vibrato-law") {
+        o.synth_vibrato_law = true;
     }
     if has("--synth-fw-osc-ctrl") {
         o.synth_fw_osc_ctrl = true;
@@ -75,6 +84,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     }
     if has("--synth-stage-unison") {
         o.synth_stage_unison = true;
+    }
+    if has("--synth-fw-shape") {
+        o.synth_fw_shape = true;
     }
     if has("--arp-fw-gate") {
         o.arp_firmware_gate = true;
@@ -110,6 +122,14 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     // oracle white-noise row, switched on in both modes so the sweep can measure what they move.
     if has("--synth-fw-adr-law") {
         o.synth_fw_adr_law = true;
+    }
+    // Shoreline kick: the envelope law on Ladder24 layers is the default; the opt-out turns it
+    // off in both modes.
+    if has("--synth-fw-env-law-ladder") {
+        o.synth_fw_env_law_ladder = true;
+    }
+    if has("--legacy-synth-fw-env-law-ladder") {
+        o.synth_fw_env_law_ladder = false;
     }
     if has("--synth-noise-row-oracle") {
         o.synth_noise_row_oracle = true;
@@ -352,6 +372,16 @@ mod tests {
     }
 
     #[test]
+    fn env_law_ladder_is_on_by_default_and_the_opt_out_works_in_both_modes() {
+        for mut o in [FirmwareOptions::default(), FirmwareOptions::firmware_all()] {
+            apply_legacy_flags(&mut o, &args(&[]));
+            assert!(o.synth_fw_env_law_ladder);
+            apply_legacy_flags(&mut o, &args(&["--legacy-synth-fw-env-law-ladder"]));
+            assert!(!o.synth_fw_env_law_ladder);
+        }
+    }
+
+    #[test]
     fn legacy_fx_rate_turns_the_rate_match_off_in_both_modes_and_is_on_by_default() {
         for mut o in [FirmwareOptions::default(), FirmwareOptions::firmware_all()] {
             apply_legacy_flags(&mut o, &args(&[]));
@@ -402,6 +432,15 @@ mod tests {
     }
 
     #[test]
+    fn the_fw_cutoff_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_fw_cutoff);
+        apply_legacy_flags(&mut o, &["--synth-fw-cutoff".to_string()]);
+        assert!(o.synth_fw_cutoff);
+    }
+
+    #[test]
     fn the_knob_words_flag_is_opt_in() {
         let mut o = FirmwareOptions::default();
         apply_legacy_flags(&mut o, &[]);
@@ -432,12 +471,30 @@ mod tests {
     }
 
     #[test]
+    fn the_vibrato_law_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_vibrato_law);
+        apply_legacy_flags(&mut o, &["--synth-vibrato-law".to_string()]);
+        assert!(o.synth_vibrato_law);
+    }
+
+    #[test]
     fn the_mono_return_law_flag_is_opt_in() {
         let mut o = FirmwareOptions::default();
         apply_legacy_flags(&mut o, &[]);
         assert!(!o.synth_mono_return_law);
         apply_legacy_flags(&mut o, &["--synth-mono-return-law".to_string()]);
         assert!(o.synth_mono_return_law);
+    }
+
+    #[test]
+    fn the_firmware_shape_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_fw_shape);
+        apply_legacy_flags(&mut o, &["--synth-fw-shape".to_string()]);
+        assert!(o.synth_fw_shape);
     }
 
     #[test]
@@ -456,6 +513,15 @@ mod tests {
         assert!(!o.synth_stage_unison);
         apply_legacy_flags(&mut o, &["--synth-stage-unison".to_string()]);
         assert!(o.synth_stage_unison);
+    }
+
+    #[test]
+    fn the_firmware_lfo_generator_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_fw_lfo_gen);
+        apply_legacy_flags(&mut o, &["--synth-fw-lfo-gen".to_string()]);
+        assert!(o.synth_fw_lfo_gen);
     }
 
     #[test]

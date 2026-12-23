@@ -1,0 +1,77 @@
+# Compressor position, Fast and rate: checked against the ARM and the SHARC oracle
+
+- **Checked:** 2026-12-23
+- **Sources (local, never committed):** OS v1.66 (`bank0_CODE.bin`, `bank0_SRAM.bin`, FX and PNO SRAM images), the factory bank `Nord Stage 4 Factory Restore RevK v1.66.ns4b` (programs Sidechain Whl II, Waits Upright, Big Analog Pluck, Calling Whl, Steam Piano), `tools/arm_bulk_tables.py capture --eeprom` (ARM boot with the program in the Store record), `lle_golden --wav` with `NS4_LLE_BOOT_POOLS=1` (D312), `sharc-fxlive`, `fx_live_native comp`. Numbers and addresses only.
+- **Question:** the census lists "compressor position and rate assumed" (117 programs, opt-ins `compressor_first`, `eq_comp_rate`) and "Compressor Fast ignored" (14 programs, opt-in `compressor_response`, D362). What does the firmware do, and which switch is ready to be a default?
+
+## 1. Verdicts
+
+| Switch | Verdict | Evidence | Tag |
+|---|---|---|---|
+| `compressor_first` (D215) | **Not firmware. Do not make it a default.** | The ARM links the compressor after the amp / EQ stage (s2). The engine order (`mod1, mod2, amp / EQ, compressor, delay, reverb`) is the firmware's | VERIFIED (ARM run, 5 programs) |
+| `compressor_response` (D362) | **Ready for default.** No port change needed | File bit gives the ARM's words (s3); port against oracle -110 to -120 dB, against -28 to -31 dB when Fast is ignored (s4) | VERIFIED |
+| `eq_comp_rate` | **Ready.** Flip is in PR 1284 | The stage runs once per DSP frame ([dsp-frame-rate](dsp-frame-rate.md)); `fx::amp_tone` tests hold the matched release within 4 % of the bare gain computer at `F` | VERIFIED rate (D1140), no new run here |
+
+## 2. Position: the chain the ARM installs
+
+The ARM does not install stages at recall in a plain harness run ([lle-fx-stage-install](lle-fx-stage-install.md)). Serving the DSP's own slot counts (D312) makes it do so. `tools/fx_stage_order.py` follows each record's link word (FX core 1).
+
+| Program | Chains with a compressor (input bus: stages) |
+|---|---|
+| Sidechain Whl II | `0xc0470`: AMP_EQ, COMP, DELAY, `0x123798`, `0x1236a0`; `0xc0478`: same |
+| Waits Upright | `0xc0470`, `0xc0478`: AMP_EQ, COMP, `0x1211c1` |
+| Big Analog Pluck | `0xc0458`, `0xc0460`, `0xc0468`: `0x1238eb`, AMP_EQ, COMP, DELAY, `0x123798` |
+| Calling Whl | `0xc0470`: COMP, DELAY, `0x123798` (amp off); `0xc0478`: `0x1238eb`, AMP_EQ, COMP, DELAY, `0x123798` |
+| Steam Piano | `0xc0468`: `0x123707`, AMP_EQ, COMP, DELAY, `0x123798`; `0xc0470`: AMP_EQ, COMP, `0x1211c1` |
+
+- AMP_EQ is `0x1231CF`: it calls three routines from slots of its state block (`sharc-disasm FX/core1_sram.bin 0x24639E 0x246404`). The slots hold the tone stack (`0x124D68` / `0x124E0B`), the clean drive `0x12500A` and the null stub. So EQ, drive, compressor is the order, as in the engine.
+- In all chains: compressor after AMP_EQ, before the delay. `0x1238eb` and `0x123707` run before the amp (modulation; names not assigned here).
+- Limits: v1.66 only; the pool placement of D312 puts rows in chain heads (link order inside a chain is the firmware's); organ chips were not loaded, so the organ unit chain was not read.
+
+**A:25.** The floor that motivated `compressor_first` ([treble-excess-by-engine](treble-excess-by-engine.md) s4) stays real and **unexplained**: the firmware order is the one that shows it. Moving the compressor removes it, but that is not what the instrument does.
+
+## 3. Fast: file bit to DSP words
+
+Boot with each program, last ARM write per compressor row of FX core 1 (`c[-0x20]`, `c[-0x1E]`):
+
+| Row `I1` | Unit | Fast bit 0 | Fast bit 1 (seen in) |
+|---|---|---|---|
+| `0xB0168`, `0xB0180`, `0xB0198` | synth A, B, C | `0x3DD10AC8`, `0x39F18800` | `0x3CBA9680`, `0x3B16D300` (Big Analog Pluck) |
+| `0xB01B0` | piano A | same | same (Waits Upright, Steam Piano) |
+| `0xB01C8` | piano B | same | same (Calling Whl) |
+
+- Every row with the bit set got the Fast words and every row without it got the default words (5 programs). The words equal `fw_map::CMP_RESPONSE_*`. Tag: VERIFIED.
+- The unit of each row is read from which file block has the bit (EMPIRICAL mapping, consistent across the 5 programs).
+- Value 1 releases about 5 times faster per block (`2.3e-3` against `4.6e-4`), which matches the manual's "Fast mode (quicker recovery)" (p.52). The attack coefficient of value 1 is smaller (`0.0228` against `0.1021`).
+- The same recalls show `c[-0x1C] = 1 + 5.72 (v/127)^2` and `c[-0x1B] = -36 v/127` for the file amounts (for example Waits Upright, `v = 51`).
+
+## 4. Oracle nulls
+
+`tools/fx_compressor_row.py chain FX/core1_sram.bin SCRIPT` (1 s noise, row 0). `SCRIPT` is the `fx_core1.script` of a boot; with `--fast` it is the boot of Big Analog Pluck (row 0 = synth A, Fast).
+
+| `kCmpAmt` | Fast off: null dB | Fast words, port `--comp-fast` | Fast words, port ignoring Fast (today) |
+|---|---|---|---|
+| 32 | -108.2 | -120.4 (level 0.0 dB) | -31.4 (level +0.69 dB) |
+| 64 | -104.9 | -115.6 (0.0) | -28.2 (+0.51) |
+| 127 | -101.9 | -110.3 (0.0) | -29.5 (+0.50) |
+
+## Implications
+
+- `compressor_response` can join the default. It changes the 14 factory programs that set Fast.
+- `compressor_first` should never join the default. Its D215 reading of the position is refuted.
+- The engine's compressor position is now `VERIFIED`.
+
+## Follow-ups
+
+1. Find the source of the A:25 floor with the compressor in its firmware position.
+2. The second detector of the right channel (`c[-0x18]`) is PR 1266.
+
+## Reproduce
+
+```bash
+python tools/arm_bulk_tables.py capture CODE SRAM --eeprom PROGRAM.eeprom --out target/bulk_P   # arm_program_load.build_image
+cp target/bulk_P/boot_log.jsonl DIR/; cp PROGRAM.eeprom DIR/arm/eeprom-organ.bin
+NS4_LLE_BOOT_POOLS=1 lle_golden --dir DIR --scenario pno-key --ticks 1500 --write --pins /tmp/pins --wav DIR/wav
+python tools/fx_stage_order.py DIR/wav/pno-key_1500
+python tools/fx_compressor_row.py chain FX/core1_sram.bin target/bulk_P/fx_core1.script --fast
+```

@@ -16,6 +16,7 @@ pub use crate::synth_types::{
 };
 pub use crate::synth_wavetable::NUM_WAVETABLES;
 use crate::synth_wavetable::{sample_wavetable, wavetable_bank};
+pub use fw_lfo::{clock_bin, clock_hz, SH_SEEDS};
 pub use sample_dyn::SampleDynamics;
 
 mod arp;
@@ -43,6 +44,7 @@ mod fw_knob_words;
 mod fw_ladder;
 pub mod fw_ladder_law;
 mod fw_ladder_tables;
+mod fw_lfo;
 mod fw_lfo_output;
 mod fw_misc;
 mod fw_osc_ctrl;
@@ -65,6 +67,7 @@ mod fw_sync3;
 mod fw_sync6;
 mod fw_sync_table;
 mod fw_velocity;
+mod fw_vibrato;
 mod fw_voice_drive;
 mod fw_wave;
 pub(crate) mod fw_wave_tables;
@@ -97,6 +100,8 @@ mod strip_path;
 mod tests_fixed_osc_ctrl;
 #[cfg(test)]
 mod tests_fw_osc_ctrl;
+#[cfg(test)]
+mod tests_fw_shape_switch;
 #[cfg(test)]
 mod tests_osc_ctrl_env_velocity;
 pub use arp_order::{extra_notes, zigzag_index, MAX_RANGE_EXTRA_THIRDS};
@@ -172,6 +177,8 @@ mod tests_arp_walk;
 #[cfg(test)]
 mod tests_envelope;
 #[cfg(test)]
+mod tests_fw_env_ladder;
+#[cfg(test)]
 mod tests_fw_filter_golden;
 #[cfg(test)]
 mod tests_fw_velocity;
@@ -184,6 +191,8 @@ mod tests_fw_fm_golden;
 mod tests_boxxx_default;
 #[cfg(test)]
 mod tests_fw_adr_law;
+#[cfg(test)]
+mod tests_fw_cutoff;
 #[cfg(test)]
 mod tests_fw_ladder_golden;
 #[cfg(test)]
@@ -350,6 +359,9 @@ pub struct SynthLayer {
     /// shape word (`fw_shape.rs`; the idle frame holds 0.5, the knob scale is open); `None` keeps
     /// the ASSUMED saw placeholder.
     pub strip_shape: Option<f32>,
+    /// Opt-in `--synth-fw-shape`: Shape saw plays stage `0x12169D` (Osc Ctrl moves its second saw)
+    /// instead of a plain saw.
+    pub fw_shape_waves: bool,
     /// Strip chain only (opt-in): empirical oscillator-stage parameter block (`p_block.rs`).
     pub p_block: Option<PBlock>,
     /// Strip chain only (opt-in): the per-wave P table (`p_table.rs`); overrides `p_block` and also
@@ -406,6 +418,12 @@ pub struct SynthLayer {
     /// 127 / 12 * level)` instead of `2^(amount * 8 * level)`, and `2^(128 lfo_amount lfo / 12)`
     /// instead of `1 + 0.8 lfo_amount lfo` on the Hz cutoff. Strip chain only.
     pub fw_env_law: bool,
+    /// Off in `SynthLayer::new`, on from `FirmwareOptions` (`--legacy-synth-fw-env-law-ladder`
+    /// turns it off): the envelope law of `fw_env_law` on
+    /// Ladder24 layers that run the ladder law, every other filter model unchanged. With the
+    /// default 96 semitone sweep the kick of A:18 Shoreline Whl (noise layer, ladder ringing
+    /// at resonance 1.0) is 20 dB too quiet (`docs/research/shoreline-kick-env-law.md`).
+    pub fw_env_law_ladder: bool,
     /// Default on since D326 (`--legacy-synth-lfo-law` and `SynthLayer::legacy` turn it off): the LFO
     /// moves the cutoff by `128 lfo_amount lfo` semitones (oracle law, D207) instead of
     /// `1 + 0.8 lfo_amount lfo` on the Hz cutoff; the filter envelope keeps its own law. Strip chain only.
@@ -413,6 +431,12 @@ pub struct SynthLayer {
     /// Opt-in `--synth-lfo-unipolar`: under the firmware LFO law the cutoff LFO only opens the
     /// filter, as the DSP's LFO word does (`fw_lfo_output.rs`).
     pub fw_lfo_unipolar: bool,
+    /// Opt-in `--synth-fw-lfo-gen`: the firmware's LFO wave phases, S&H generator, one-pole
+    /// smoother and the program's Master Clock sync (`fw_lfo.rs`, spec s5.1).
+    pub fw_lfo_gen: bool,
+    /// Master Clock division `0..=16` of the loaded program's LFO, `None` when it runs free. Read
+    /// only with `fw_lfo_gen`.
+    pub lfo_clock_bin: Option<u8>,
     /// Opt-in: the firmware's Filter Drive stage after the filter (strip chain only,
     /// `fw_voice_drive.rs`).
     pub fw_filter_drive: bool,
@@ -471,6 +495,9 @@ pub struct SynthLayer {
     /// `--synth-knob-words` (opt-in, D490): the static cutoff goes through the firmware word
     /// (`fw_knob_words.rs`) instead of the display-Hz strip inverse. Needs the strip chain.
     pub knob_words: bool,
+    /// `--synth-fw-cutoff` (opt-in): the whole firmware cutoff path of the strip chain: knob word
+    /// corner, envelope and LFO in semitones, and **no** fitted row, type or SUPER LP24 factor.
+    pub fw_cutoff: bool,
     /// Stored cutoff knob of the loaded program (`None`: built in code).
     pub cutoff_knob: Option<u8>,
     /// Raw envelope knobs of the loaded program (set by the decoded-layer import).
@@ -589,6 +616,9 @@ pub struct SynthLayer {
     pub vibrato_delay_sec: f32,
     /// Controller value `0..1` for `Wheel`/`Aftertouch`/`Pedal` vibrato modes.
     pub vibrato_ctrl: f32,
+    /// Opt-in `--synth-vibrato-law`: the firmware's depth and delay laws (`fw_vibrato.rs`,
+    /// `docs/research/synth-vibrato-law.md`).
+    pub fw_vibrato_law: bool,
     /// Live pitch-stick offset in cents, set by the engine pedal router (`0.0` = no bend).
     pub bend_cents: f32,
     /// System menu Fine Tune in cents (`0.0` = concert pitch, the default).
@@ -610,6 +640,7 @@ pub struct SynthLayer {
     pub lfo_amount: f32,
     lfo_phase: f32,
     lfo_sh_val: f32,
+    fw_lfo_state: fw_lfo::FwLfoState,
 
     // Arpeggiator & Gate
     pub arp_mode: ArpMode,
@@ -679,8 +710,11 @@ impl SynthLayer {
             fm_unison: false,
             filter_type_gain: false,
             fw_env_law: false,
+            fw_env_law_ladder: false,
             fw_lfo_law: false,
             fw_lfo_unipolar: false,
+            fw_lfo_gen: false,
+            lfo_clock_bin: None,
             fw_filter_drive: false,
             fw_ladder_law: false,
             fw_ladder_rate: false,
@@ -713,6 +747,7 @@ impl SynthLayer {
             strip_key_velocity: true,
             firmware_velocity: true,
             strip_shape: None,
+            fw_shape_waves: false,
             p_block: None,
             p_table: Some(PTable::FITTED),
             p_wave: PWave::Other,
@@ -732,8 +767,11 @@ impl SynthLayer {
             fm_unison: false,
             filter_type_gain: false,
             fw_env_law: false,
+            fw_env_law_ladder: false,
             fw_lfo_law: true,
             fw_lfo_unipolar: false,
+            fw_lfo_gen: false,
+            lfo_clock_bin: None,
             fw_filter_drive: false,
             fw_ladder_law: true,
             fw_ladder_rate: false,
@@ -747,6 +785,7 @@ impl SynthLayer {
             fw_fm_program: None,
             knob_laws: true,
             knob_words: false,
+            fw_cutoff: false,
             cutoff_knob: None,
             strip_knobs: None,
             sample_kernel_by_key: true,
@@ -812,6 +851,7 @@ impl SynthLayer {
             vibrato_depth_cents: 0.0,
             vibrato_delay_sec: 0.0,
             vibrato_ctrl: 0.0,
+            fw_vibrato_law: false,
             bend_cents: 0.0,
             master_tune_cents: 0.0,
             vib_phase: 0.0,
@@ -825,6 +865,7 @@ impl SynthLayer {
             lfo_amount: 0.0,
             lfo_phase: 0.0,
             lfo_sh_val: 0.0,
+            fw_lfo_state: fw_lfo::FwLfoState::default(),
 
             arp_mode: ArpMode::Off,
             arp_octave_range: 1,
