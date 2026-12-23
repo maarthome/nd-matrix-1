@@ -1,5 +1,5 @@
 //! Cutoff knob to firmware word to filter corner (`SynthLayer::knob_words`, D490;
-//! on by default since D1284, `--legacy-synth-knob-words` opts out).
+//! on by default since D1314a, `--legacy-synth-knob-words` opts out).
 //!
 //! The strip chain without it turns the displayed cutoff into a strip word with the inverse of the
 //! **idle** ramp and back (`strip_map.rs`, ASSUMED), which saturates at 10.9 kHz. The firmware

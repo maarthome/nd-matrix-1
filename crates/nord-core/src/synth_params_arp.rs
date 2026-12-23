@@ -352,7 +352,7 @@ mod tests {
     fn store_keeps_the_raw_range_that_plays_and_an_unedited_one_bit_for_bit() {
         let cutoff = crate::morph::MorphParameter::new(0.0);
         // Both pairs show one panel step and play a different number of notes. That holds without
-        // the RANGE law (default on since D1284), under which each pool has its own panel step.
+        // the RANGE law (default on since D1314a), under which each pool has its own panel step.
         for (step_law, stored, played) in [(false, 16, 8), (true, 24, 16)] {
             let store = |range_law: bool, raw: u8, edit: Option<u8>| {
                 let base = layer(

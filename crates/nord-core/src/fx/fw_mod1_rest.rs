@@ -199,7 +199,7 @@ pub(super) struct FwMod1Rest {
     /// Phase multiplier `N` written to `c[-28]` under the clock (`fw_pump_clock`).
     clock_n: u32,
     clock: ClockWord,
-    /// `FirmwareFx::pump_clock_law` (on by default since D1284): the clock word comes from the chain's PNO accumulator
+    /// `FirmwareFx::pump_clock_law` (on by default since D1314a): the clock word comes from the chain's PNO accumulator
     /// (`set_clock_word`, it outlives this stage) and no sync switch restarts it.
     exact_clock: bool,
     ext_word: u32,

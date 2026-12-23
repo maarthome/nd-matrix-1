@@ -133,6 +133,16 @@ pub const MODELS: [(&str, ReverbModel, usize); 5] = [
     ("Cathedral", ReverbModel::Cathedral, 10),
 ];
 
+/// Impulse window of the model whose plain type is `type0`: Hall and Cathedral ring for 8 and
+/// 19 s with the firmware's pointer words, and a shorter window cuts their decay fit.
+pub fn window_len(type0: usize) -> usize {
+    if type0 >= 8 {
+        4 * IR_LEN
+    } else {
+        IR_LEN
+    }
+}
+
 /// Relative difference `|a - b| / b`.
 pub fn rel(a: f64, b: f64) -> f64 {
     (a - b).abs() / b.abs().max(1e-12)
@@ -156,8 +166,7 @@ mod tests {
     const MIX: f32 = 1.0;
 
     fn rows(variation: bool, model: ReverbModel, type0: usize, engine: bool) -> (Row, Row) {
-        // Hall and Cathedral ring for 8 and 19 s: a shorter window cuts their decay fit
-        let n = if type0 >= 8 { 4 * IR_LEN } else { IR_LEN };
+        let n = window_len(type0);
         let mut fx = chain(engine, model, variation, MIX);
         let (l, r) = chain_ir(&mut fx, n);
         let got = measure(&l, &r, HOST_FS);

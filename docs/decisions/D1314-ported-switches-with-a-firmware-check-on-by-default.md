@@ -2,7 +2,7 @@
 
 - **Status:** proposed 2026-12-23
 - **Decided by:** the repo owner (2026-12-22: "pode ligar por padrao o que ja esta portado", limited by an earlier rule of the same owner to what is validated against the firmware or the LLE). For the reverb words the owner also said "Entra no flip" (relayed by the coordinating session). The list below is the implementing agent's and the owner reviews it with the pull request.
-- **Context:** several ports were opt-in only because no owner approval existed when they were written. Others are opt-in because evidence is missing. The third batch ([D1284](D1284-every-verified-switch-is-the-default.md), 15 switches) is carried by the same pull request, which replaces pull request 1284; this record covers the switches added on top of it and the fixes from its review.
+- **Context:** several ports were opt-in only because no owner approval existed when they were written. Others are opt-in because evidence is missing. The third batch ([D1314a](D1314a-every-verified-switch-is-the-default.md), 15 switches) is carried by the same pull request, which replaces pull request 1284; this record covers the switches added on top of it and the fixes from its review.
 - **Decision:** the ten switches below are on by default. Each has its own opt-out and `--legacy-all` covers all of them (`render_opts_ported.rs`).
 
 | Switch | Opt-out | Firmware check | Still ASSUMED or open |
@@ -18,9 +18,9 @@
 | Synth sustain pedal (SUSTPED) | `--legacy-synth-sustain-pedal` | program bit and ARM hold logic | see below |
 | Compressor Fast words (D362) | `--legacy-compressor-response` | words and bit polarity, oracle null -110 to -120 dB ([D1288](D1288-compressor-position-is-after-the-amp-fast-words-verified.md): ready for default) | changes the programs that set Fast (14 factory programs) |
 
-Four of these were left off by D1284. Its own rule decides here: a flip must add no new `ASSUMED` part that shapes the sound, and assumptions the old default already carried do not count.
+Four of these were left off by D1314a. Its own rule decides here: a flip must add no new `ASSUMED` part that shapes the sound, and assumptions the old default already carried do not count.
 
-| Switch | D1284 reason | Why it is on here |
+| Switch | D1314a reason | Why it is on here |
 |---|---|---|
 | `eq_unit_calls` | the synth unit's own words are not wired | the old default used the same piano words, on the wrong routine. Computed from the words, the worst error against the synth unit goes from 17.8 dB to 0.9 dB with bass and mid fully cut ([fx-eq-words](../research/fx-eq-words.md) s8); no synth unit oracle run |
 | `vox_key_queue` | drain phase `ASSUMED` | the old default used the same drain phase; the order and ticks are what changes, and they match the ARM in 127 of 127 cases |
@@ -69,4 +69,21 @@ Left off:
 
 - **Why:** each switched port does what the firmware does, up to the open parts named, and the owner asked for validated behaviour to be the default.
 - **Alternatives:** flip everything ported (rejected: the owner's limit to validated behaviour); flip nothing until hardware clips exist (rejected: the owner has no keyboard, and these ports were checked against the firmware); leave the reverb words and the sustain pedal for later (the owner can still choose this: each is one opt-out).
-- **Impact:** default renders change, mostly through the reverb words and the third batch. Guard numbers are in the pull request. The 17-clip `synth_validate.py` mean of the whole set is pending: the hardware clips exist only on the owner's computer. Known parts of it, measured there on separate branches: the third batch alone 3.481 to 3.566 (settled rate tables +0.082, explained in [synth-env-pass-period](../research/synth-env-pass-period.md) s9), the reverb words 3.481 to 3.472. Specs: [effects-and-routing](../specs/effects-and-routing.md), [synth-engine](../specs/synth-engine.md), [organ-engine](../specs/organ-engine.md), [midi-and-control](../specs/midi-and-control.md).
+- **Impact:** default renders change, mostly through the reverb words and the D1314a batch.
+  - D22 guard, 17 clips of `synth_validate.py`, lower is better, run on the owner's computer at `c02ee46c` against `main` at `d2f7db6d`: 3.5006 to 3.5712 (+0.071, worse); `--legacy-all` 3.9359. The largest move is `sweep_12db` 1.65 to 2.61, the settled rate tables ([synth-env-pass-period](../research/synth-env-pass-period.md) s9). Later merges are not measured. The same run on separate branches: D1314a batch alone 3.481 to 3.566, reverb words alone 3.481 to 3.472.
+  - That run also reported 4 clips differing with 19 opt-outs passed. The list lacked `--legacy-synth-unison-weights`. With it, `lead_crunch`, `phat_3osc` and `leaky_stabs` render byte identical to `main` (checked on the programs with generated notes, not the clip events). `ag_zap_saw` comes from `ag_synth`, which takes no `--legacy-*` flag; with the same keys it renders byte identical at `d2f7db6d` and `c02ee46c`, so its score difference comes from the keys passed to that run.
+  - Two factory programs start to clip (`Bank F/Synth Clarinet`, `Bank F/Unclocked Pad`). Both are already at full scale ahead of the clamp on `main`, and the simulated firmware does not saturate. Clarinet is mostly the delay ping-pong, Pad the reverb words ([flip-clipping-two-programs](../research/flip-clipping-two-programs.md)). No constant was tuned.
+  - The plugin has no saved per-project opt-out for any of these switches, and it now reads the B3 percussion key weights when an OS update file is configured.
+  - Specs: [effects-and-routing](../specs/effects-and-routing.md), [synth-engine](../specs/synth-engine.md), [organ-engine](../specs/organ-engine.md), [midi-and-control](../specs/midi-and-control.md).
+
+To restore the render from before both batches, pass all of these (`--legacy-all` goes further and also drops older defaults). With them all 384 factory programs render byte identical to `main` at `7af96f01` (`optin_sweep`, which holds no pedal):
+
+```
+--legacy-arp-accent-law --legacy-compressor-response --legacy-delay-fb-rate --legacy-delay-ping-pong
+--legacy-delay-swing --legacy-eq-comp-rate --legacy-eq-unit-calls --legacy-eq-word-laws
+--legacy-fixed-osc-ctrl --legacy-glide-law --legacy-mod-call-rate --legacy-mod1-rate-morph
+--legacy-pump-clock-law --legacy-reverb-ring-words --legacy-spring-color --legacy-synth-arp-range-law
+--legacy-synth-knob-words --legacy-synth-settled-rates --legacy-synth-sustain-pedal
+--legacy-synth-unison-weights --legacy-vox-key-queue
+--b3-percussion-gain off --b3-percussion-envelope off --b3-percussion-weights off --vox-vibrato-program off
+```

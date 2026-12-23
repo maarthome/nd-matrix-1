@@ -15,7 +15,7 @@ impl LayerFxChain {
         if rv.rvb_type() != rvb_type.min(1) {
             rv.set_type(rvb_type);
         }
-        // `spring_color` (on by default since D1284): the colour words of the type; off, the
+        // `spring_color` (on by default since D1314a): the colour words of the type; off, the
         // instance stays Normal.
         let color = if self.firmware_fx.spring_color {
             Self::fw_multi_color(self.reverb_color)

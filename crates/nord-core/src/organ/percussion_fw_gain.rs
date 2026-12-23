@@ -1,4 +1,4 @@
-//! Firmware dry gain of the B3 percussion, default since D1284 (`--b3-percussion-gain off`).
+//! Firmware dry gain of the B3 percussion, default since D1314a (`--b3-percussion-gain off`).
 //!
 //! Research: `docs/research/organ-percussion-oracle.md`, D289. The real ARM writes `DM 0xB44C0 = 0.7`
 //! (`0x3F333332`) when `kB3PercEnable` is on and `1.0` when it is off, for Normal and Soft, Slow and
@@ -26,7 +26,7 @@ impl OrganLayer {
     }
 
     /// The drawbar bus scale of the percussion: the legacy dip (`0.708` for Normal while the
-    /// envelope sounds, else 1.0) or, with `percussion_fw_gain` (on by default since D1284), the firmware `DM 0xB44C0` (0.7
+    /// envelope sounds, else 1.0) or, with `percussion_fw_gain` (on by default since D1314a), the firmware `DM 0xB44C0` (0.7
     /// while the percussion is enabled, 1.0 otherwise), on B3 layers only. The firmware envelope
     /// (`percussion_fw_env.rs`) implies the latter: a dip that follows its envelope would step the
     /// held drawbars up by 3 dB when it ends.
@@ -125,7 +125,7 @@ mod tests {
     #[test]
     fn the_switch_reads_back_and_other_models_are_untouched() {
         let mut o = OrganLayer::new(48_000.0);
-        assert!(o.percussion_fw_gain_on(), "default since D1284");
+        assert!(o.percussion_fw_gain_on(), "default since D1314a");
         o.set_percussion_fw_gain(false);
         assert!(!o.percussion_fw_gain_on());
         o.set_percussion_fw_gain(true);

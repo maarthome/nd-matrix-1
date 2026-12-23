@@ -1,4 +1,4 @@
-//! Firmware percussion envelope and levels, default since D1284 (`--b3-percussion-envelope off`).
+//! Firmware percussion envelope and levels, default since D1314a (`--b3-percussion-envelope off`).
 //!
 //! Research: `docs/research/organ-percussion-consumer.md`, D465. The B3 processor `0x121E2B` keeps
 //! the percussion envelope `e` in `DM 0xB44B4` and steps it once per DSP frame:
@@ -123,7 +123,7 @@ impl OrganLayer {
     }
 
     /// Percussion gain over the 8' bus scale: the legacy `0.12` / `0.06`, or with the firmware
-    /// envelope (on by default since D1284) the firmware level words over the normal slow one. ASSUMED: the absolute anchor (normal slow
+    /// envelope (on by default since D1314a) the firmware level words over the normal slow one. ASSUMED: the absolute anchor (normal slow
     /// stays `0.12`, the firmware bus units are not mapped to the native bus).
     pub(super) fn percussion_level(&self) -> f32 {
         if !self.percussion_fw_env_active() {

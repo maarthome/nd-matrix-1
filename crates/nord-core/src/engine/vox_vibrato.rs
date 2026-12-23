@@ -1,4 +1,4 @@
-//! Default since D1284 (`--vox-vibrato-program off` turns it off): a Vox layer takes its vibrato depth from the program's Vox
+//! Default since D1314a (`--vox-vibrato-program off` turns it off): a Vox layer takes its vibrato depth from the program's Vox
 //! vibrato type instead of the B3 type (`cbin/organ_vibrato_types.rs`).
 
 use super::Stage4Engine;
@@ -13,7 +13,7 @@ pub(super) struct VoxVibrato {
 }
 
 impl Default for VoxVibrato {
-    /// From the program's Vox vibrato type (D1089, default since D1284).
+    /// From the program's Vox vibrato type (D1089, default since D1314a).
     fn default() -> Self {
         Self {
             from_program: true,
@@ -98,7 +98,10 @@ mod tests {
         let mut e = Stage4Engine::new(48_000.0);
         e.apply_organ_section(&p);
         e.organ_a.scanner_mode = ScannerMode::V2;
-        e.set_vox_vibrato_from_program(true);
-        assert_eq!(modes(&e), [ScannerMode::V2, ScannerMode::C3]);
+        // off and on again, so the setter retargets both ways
+        for on in [false, true] {
+            e.set_vox_vibrato_from_program(on);
+            assert_eq!(modes(&e), [ScannerMode::V2, ScannerMode::C3], "on = {on}");
+        }
     }
 }

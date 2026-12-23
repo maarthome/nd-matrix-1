@@ -28,7 +28,7 @@ pub const GROUPS: [(&str, Revert); GROUP_COUNT] = [
         o.fx.delay_laws = d.fx.delay_laws;
         o.fx.delay_time = d.fx.delay_time;
         // the delay feedback filter is part of the port since D1152, the digital ping-pong and
-        // the swing divisions since D1284
+        // the swing divisions since D1314a
         o.fx.delay_fb_filter = d.fx.delay_fb_filter;
         o.fx.delay_ping_pong = d.fx.delay_ping_pong;
         o.fx.delay_swing = d.fx.delay_swing;

@@ -337,3 +337,50 @@ fn cc64_half_holds_no_synth_note_and_the_aux_channel_follows_the_same_law() {
     e.set_sustain_cc(PedalSource::Aux, 127);
     assert_eq!(e.pedals.sustain[PedalSource::Aux as usize], 127);
 }
+
+/// An engine with one synth A key released under a held pedal, so its release is deferred.
+fn with_a_deferred_synth_note() -> (Stage4Engine, usize) {
+    let mut e = Stage4Engine::new(48_000.0);
+    let idx = LayerId::SynthA as usize;
+    cc_global(&mut e, cc::SUSTAIN_PEDAL, 127);
+    e.handle_midi(MidiEvent::NoteOn {
+        channel: 0,
+        note: 62,
+        velocity: 100,
+    });
+    e.handle_midi(MidiEvent::NoteOff {
+        channel: 0,
+        note: 62,
+        velocity: 0,
+    });
+    assert_eq!(e.pedals.held[idx], 1u128 << 62);
+    (e, idx)
+}
+
+#[test]
+fn a_program_with_sustped_off_releases_the_deferred_note() {
+    let (mut e, idx) = with_a_deferred_synth_note();
+    let mut prog = crate::cbin::ProgramDecoded::default();
+    prog.synth.layer_a.enabled = true;
+    prog.global.synth_sustain = [false; 3];
+    e.apply_program(&prog);
+    assert!(!e.pedals.sustped[idx]);
+    assert_eq!(e.pedals.held[idx], 0);
+}
+
+#[test]
+fn the_sustain_opt_out_releases_the_deferred_note() {
+    for exact in [false, true] {
+        let (mut e, idx) = with_a_deferred_synth_note();
+        let off = crate::render_opts::FirmwareOptions {
+            synth_sustain_pedal: false,
+            ..crate::render_opts::FirmwareOptions::default()
+        };
+        if exact {
+            off.apply_exact(&mut e);
+        } else {
+            off.apply_to(&mut e);
+        }
+        assert_eq!(e.pedals.held[idx], 0, "exact = {exact}");
+    }
+}

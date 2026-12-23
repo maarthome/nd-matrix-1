@@ -171,10 +171,19 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--legacy-mod-fx-laws") {
         o.fx.mod_fx_laws = false;
     }
-    // D1152, D1314, D1284: these switches are the default in both modes; an opt-out turns its
+    // D1152, D1314, D1314a: these switches are the default in both modes; an opt-out turns its
     // switch off in both (after `--legacy-fx-ports`). The old opt-in spellings stay accepted.
     o.apply_fx_flip_args(args);
     o.apply_flip_args(args);
+    // the switches that opt out with a value; `check_args` has already refused a bad one
+    let [gain, envelope, vox] = crate::sweep_args::ON_OFF_FLAGS.map(|name| {
+        args.windows(2)
+            .find(|w| w[0] == name)
+            .and_then(|w| nord_core::render_opts::parse_on_off(name, &w[1]).ok())
+    });
+    o.b3_percussion_gain = gain.or(o.b3_percussion_gain);
+    o.b3_percussion_envelope = envelope.or(o.b3_percussion_envelope);
+    o.vox_vibrato_program = vox.or(o.vox_vibrato_program);
     o.apply_ported_args(args);
     o.fx.compressor_limiter |= has("--fx-compressor-limiter");
     o.fx.chorus_ext40 |= has("--chorus-ext40");

@@ -1,6 +1,6 @@
-### D1284. Every switch verified against the firmware is on by default
+### D1314a. Every switch verified against the firmware is on by default
 
-- **Status:** accepted 2026-12-22.
+- **Status:** accepted 2026-12-22 (written for pull request 1284, which pull request 1314 replaces; numbered here).
 - **Decided by:** repo owner ("feel free to flip everything that is validated through firmware and lle"), relayed by the coordinating session; the owner reviews the numbers before merge.
 - **Context:** D1152 and D1158 kept validated switches opt-in when they moved the D22 guard score the wrong way. The owner lifted that rule for behaviour verified against the firmware and the LLE.
 - **Decision:** a switch is on by default when its behaviour is verified against the firmware (ARM; SHARC LLE or oracle where the DSP can see it) and turning it on adds no new `ASSUMED` or unmeasured part that shapes the sound. Assumptions the old default already carried do not count. (The clean drive is already the default by D1208, program Transpose and the CC7 volume law by D1169.) Every flip has an opt-out, and `--legacy-all` covers all.
@@ -12,7 +12,7 @@
 | Delay swing divisions | D1084 (ARM) | `--legacy-delay-swing` |
 | Amp EQ and compressor at the DSP frame rate | D1140 | `--legacy-eq-comp-rate` |
 | Mod 1 rate Morph | D1155 (ARM) | `--legacy-mod1-rate-morph` |
-| B3 percussion dry gain 0.7 | D289; the live LLE run never delivered the enable word | `--b3-percussion-gain off` |
+| B3 percussion dry gain 0.7 | D289; the live LLE run never delivered the enable word | `--b3-percussion-gain off` (with `--b3-percussion-envelope off`: the envelope implies the gain) |
 | B3 percussion envelope and levels | D465 | `--b3-percussion-envelope off` |
 | Vox vibrato from the Vox type | D1089 | `--vox-vibrato-program off` |
 | Unison loudness of one voice | D1151 | `--legacy-synth-unison-weights` |

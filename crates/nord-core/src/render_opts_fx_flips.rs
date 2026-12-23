@@ -1,5 +1,5 @@
 //! The FX switches of the shared firmware options that are on in the engine default (D1152,
-//! D1284). Each has a `--legacy-*` opt-out; its old opt-in spelling stays accepted.
+//! D1314a). Each has a `--legacy-*` opt-out; its old opt-in spelling stays accepted.
 
 use crate::fx::FirmwareFx;
 use crate::render_opts::FirmwareOptions;

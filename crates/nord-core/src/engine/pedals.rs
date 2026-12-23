@@ -337,6 +337,16 @@ impl Stage4Engine {
         self.apply_bend();
     }
 
+    /// Releases the deferred notes of the synth layers the pedal no longer holds. A change of the
+    /// SUSTPED bits (program load, options) calls it, since no pedal event follows one.
+    pub(crate) fn release_unsustained_synth_notes(&mut self) {
+        for layer in [LayerId::SynthA, LayerId::SynthB, LayerId::SynthC] {
+            if self.layer_sustain_value(layer) < SUSTAIN_DOWN {
+                self.release_held(layer);
+            }
+        }
+    }
+
     /// Effective sustain value of `layer`: the internal pedal when SUSTPED is on, plus the Aux KB
     /// channel for layers in Aux KB mode (which respond to it regardless of SUSTPED).
     fn layer_sustain_value(&self, layer: LayerId) -> u8 {

@@ -533,7 +533,7 @@ pub struct LayerFxChain {
     /// Whether the second detector threshold was last left at 0.0 (opt-in `compressor_limiter`).
     fw_comp_limiter: bool,
     clock_bpm: f32,
-    /// `FirmwareFx::pump_clock_law` (on by default since D1284): the PNO clock word, owned by the chain so it runs on
+    /// `FirmwareFx::pump_clock_law` (on by default since D1314a): the PNO clock word, owned by the chain so it runs on
     /// every processed frame (Mod 1 off, PUMP type change, not yet synced) like the DSP's.
     pump_clock: fw_pump_clock::FwClock,
     pump_clock_word: u32,

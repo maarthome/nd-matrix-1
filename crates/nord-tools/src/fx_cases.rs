@@ -169,7 +169,7 @@ pub fn chain(case: &Case, fw: bool) -> LayerFxChain {
             fx.firmware_fx.delay_time = true;
         }
         if case.port == "eq" {
-            // The EQ words from the ARM's laws are the default since D1284.
+            // The EQ words from the ARM's laws are the default since D1314a.
             fx.firmware_fx.eq_word_laws = true;
         }
     }

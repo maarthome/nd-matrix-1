@@ -144,7 +144,7 @@ fn test_delay_space_is_stable_and_diffuses() {
     );
 }
 
-/// D1284: the organ unit's captured send matrix stays straight, so its ping-pong takes the
+/// D1314a: the organ unit's captured send matrix stays straight, so its ping-pong takes the
 /// firmware matrix only with the explicit opt-in.
 #[test]
 fn organ_ping_pong_keeps_the_engine_matrix_without_the_explicit_opt_in() {

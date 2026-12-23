@@ -14,7 +14,7 @@ use crate::engine::Stage4Engine;
 
 impl Stage4Engine {
     /// Installs the organ tables that are on by default with a readable OS update file (the wheel
-    /// law, D1152, the key taper, D1158, and the percussion key weights, D1284). A real-time host calls this while it builds the
+    /// law, D1152, the key taper, D1158, and the percussion key weights, D1314a). A real-time host calls this while it builds the
     /// engine: the first firmware options then find the tables loaded, so the audio thread reads
     /// no file and takes no cache lock. Setup-time call. Does nothing without the file.
     pub fn preload_default_organ_tables(&mut self) {
@@ -65,7 +65,7 @@ pub fn apply_organ_key_click(engine: &mut Stage4Engine, on: Option<bool>) {
 }
 
 /// The value of `--b3-wheel-law` (D1152), `--b3-key-weights` (D1158) and
-/// `--b3-percussion-weights` (D1284) when no flag is given: on when `NS4_WAVE_TABLES` (`env`)
+/// `--b3-percussion-weights` (D1314a) when no flag is given: on when `NS4_WAVE_TABLES` (`env`)
 /// names an OS update file the table can be read from, unset otherwise. `--legacy-all` keeps the
 /// native weights. `loadable` reads the file, so it is asked only when the variable is set.
 pub(crate) fn default_with_image(

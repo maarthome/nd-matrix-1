@@ -288,7 +288,7 @@ mod tests {
         for var in VARIANTS {
             // `--b3-bass-processor` style flags need the user's OS image and are not in the table.
             let o = var.options().unwrap_or_else(|e| panic!("{}: {e}", var.id));
-            // D410 (the reverb two) and D1284 (the rest): the default already, so these switch
+            // D410 (the reverb two) and D1314a (the rest): the default already, so these switch
             // nothing on any more
             if matches!(
                 var.id,

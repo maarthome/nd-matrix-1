@@ -254,7 +254,7 @@ fn render_hash(
 /// `kRvbAmt` 38 / 127, so the Linux CI value moved from `0xcec7_3ea6_866d_4bfc` to the one below
 /// (printed by the `ubuntu-24.04` job of PR 1027, head 64f972a59; the cause is the reverb default:
 /// `--legacy-reverb` plus `Reverb Mix` 0.15 renders the old path).
-/// D1284 and D1314 move the Linux value from `0xa71f_a63a_283d_717c` to the one below (printed by
+/// D1314a and D1314 move the Linux value from `0xa71f_a63a_283d_717c` to the one below (printed by
 /// this test on Linux x86_64 release): the third batch of default flips, the synth Amp EQ running
 /// its unit's 4-frame routine and the firmware reverb words.
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
