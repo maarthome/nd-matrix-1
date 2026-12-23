@@ -532,7 +532,7 @@ pub struct SynthLayer {
     /// Firmware identity of the program's wave for the PURE stages and SYNC pulse words.
     pub pure_wave: Option<PureWave>,
     /// Strip chain: PURE sine, triangle, pulses and SYNC pulses play the firmware stages
-    /// (`fw_pure.rs`, VERIFIED; on by default through `FirmwareOptions`, D1319).
+    /// (`fw_pure.rs`, VERIFIED; on in `new` and `FirmwareOptions::default()`, off in `legacy`, D1319).
     pub fw_pure_waves: bool,
     /// Strip chain only, opt-in (`--synth-fw-osc-ctrl`): Osc Ctrl follows the knob, the LFO and the
     /// oscillator envelope as the ORG core 2 pass builds it (`fw_osc_ctrl.rs`). Implies
@@ -715,6 +715,7 @@ impl SynthLayer {
             super_lp24_scale: None,
             fw_resonance: false,
             fw_res_smooth: false,
+            fw_pure_waves: false,
             res_smoother: fw_res_smoother::ResonanceSmoother::default(),
             filter_raw3: false,
             unison_gain: 1.0,
@@ -809,7 +810,7 @@ impl SynthLayer {
             pure_pulse_width: None,
             osc_ctrl_fixed: false,
             pure_wave: None,
-            fw_pure_waves: false,
+            fw_pure_waves: true,
             fw_osc_ctrl: false,
             osc_ctrl_env_fw_velocity: false,
             fm_amount: 0.35,

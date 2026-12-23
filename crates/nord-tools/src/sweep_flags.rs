@@ -219,6 +219,18 @@ mod tests {
     }
 
     #[test]
+    fn pure_waves_are_the_default_in_both_modes_and_the_legacy_flag_turns_them_off() {
+        for mut o in [FirmwareOptions::default(), FirmwareOptions::firmware_all()] {
+            apply_legacy_flags(&mut o, &args(&[]));
+            assert!(o.synth_pure_waves);
+            apply_legacy_flags(&mut o, &args(&["--legacy-synth-pure-waves"]));
+            assert!(!o.synth_pure_waves);
+            apply_legacy_flags(&mut o, &args(&["--synth-pure-waves"]));
+            assert!(o.synth_pure_waves);
+        }
+    }
+
+    #[test]
     fn legacy_reverb_turns_the_two_reverb_ports_off_in_both_modes() {
         let mut o = FirmwareOptions::default();
         apply_legacy_flags(&mut o, &args(&[]));

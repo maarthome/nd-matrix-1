@@ -3,7 +3,7 @@
 - **Status:** proposed 2026-12-23 (decided when the PR is merged)
 - **Decided by:** the owner. Their words, as quoted to this work by the orchestrating session: "pode ir dando flip no q for validado contra firmware" (flip what is validated against the firmware).
 - **Context:** [D1304](D1304-synth-pure-waves-firmware-stages.md) ported PURE sine, triangle, pulses and the SYNC pulse 33 / 10 words behind `--synth-pure-waves` and kept it off until the D22 numbers existed. They are now on PR #1304.
-- **Decision:** `FirmwareOptions::default()` and `firmware_all()` turn `SynthLayer::fw_pure_waves` on. `--legacy-synth-pure-waves` and `--legacy-all` turn it off. `SynthLayer::new` keeps it off.
+- **Decision:** `FirmwareOptions::default()` and `firmware_all()` turn `SynthLayer::fw_pure_waves` on. `--legacy-synth-pure-waves` and `--legacy-all` turn it off. `SynthLayer::new` turns it on too (the plugin and a bare `Stage4Engine` use it before any option is applied); `SynthLayer::legacy` keeps it off.
 - **Why:**
   - Firmware base: stages `0x120CD0`, `0x121183`, `0x121B99` and `0x122C5C` equal the SHARC oracle word for word (320 of 320 per stage); the pulse words equal a re-run of the ARM writer; the Rust port matches the models within 2e-6 (sine) and 2e-5 (others), not bit exact ([synth-pure-waves](../research/synth-pure-waves.md)).
   - 17-clip guard (PR #1304, head `53a8c686`, base `a21aee5f`): mean 3.5047 before and after, every render byte-identical. The clips use none of these waves, so this shows no regression elsewhere and says nothing about the waves themselves.
