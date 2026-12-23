@@ -1394,6 +1394,7 @@ impl FirmwareOptions {
         o.fx.mod_call_rate |= has("--fx-mod-call-rate");
         o.fx.delay_fb_chorus |= has("--fx-delay-fb-chorus");
         o.fx.reverb_sharc_bounds |= has("--fx-reverb-sharc-bounds");
+        o.fx.reverb_ring_words |= has("--fx-reverb-ring-words");
         o.fx.mod1_rate_morph |= has("--fx-mod1-rate-morph");
         o.fx.chorus_ext40 |= has("--chorus-ext40");
         if let Some(v) = value("--amp-path") {
@@ -2364,6 +2365,7 @@ impl FirmwareOptions {
             (self.fx.mod_call_rate, "fx-mod-call-rate"),
             (self.fx.delay_fb_chorus, "fx-delay-fb-chorus"),
             (self.fx.reverb_sharc_bounds, "fx-reverb-sharc-bounds"),
+            (self.fx.reverb_ring_words, "fx-reverb-ring-words"),
             (self.fx.mod1_rate_morph, "fx-mod1-rate-morph"),
         ] {
             if on {
