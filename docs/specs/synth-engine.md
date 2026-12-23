@@ -177,7 +177,7 @@ The firmware filter engine also runs `FwFilterType::Lp2` (stage `0x1253BD`, one 
 | Stage | Wave | Model | Port | Tag |
 |---|---|---|---|---|
 | `0x121FD8` | PURE 6 noise | LCG `s <- s 0x0BB38435 + 0x3619636B`, sample `s 2^-31` truncated to 24 bits | `noise_step`, `noise_sample`: bit exact | VERIFIED (oracle 320 of 320 words, golden 16 steps) |
-| `0x12169D` | SHAPE 1 Shape saw (opt-in `--synth-fw-shape`, default off: plain saw) | two half-amplitude saws per oscillator, the second `s5 / 2` cycles behind: a saw at 0, the octave up at 127 ([synth-shape-saw](../research/synth-shape-saw.md)) | `shape_saw` (< 2e-5 against the model) | VERIFIED (320 of 320 words at random `s5`) |
+| `0x12169D` | SHAPE 1 Shape saw (opt-in `--synth-fw-shape`, default off: plain saw) | two half-amplitude saws per oscillator, the second `s5 / 2` cycles behind: a saw at 0, the octave up at 127 ([synth-shape-saw](../research/synth-shape-saw.md), [D1291](../decisions/D1291-synth-shape-saw-stage-opt-in.md)) | `shape_saw` (< 2e-5 against the model) | VERIFIED (320 of 320 words at random `s5`) |
 | `0x121AB5` | SHAPE 2 Shape Square | two band-limited saws, amplitude 0.7, width `clip(clip(s17, 1 - min(1, 5.5 a)) + s19, 1)` | `square_wave`: 1.8e-7 against the model | VERIFIED (idle shape word only) |
 | `0x121D6D` | SUPER 0 | eight saw voices, spread `u = 0.35 (t + 2 t^4)`, `t = s5 + 0.06`, increments `(rho_j u + 1 - u) f` | `FwStageState::sample` | stage VERIFIED, ratios, weights, spread scale ASSUMED |
 | `0x121C54` | MULTI (6 waves) | three octave voices (`c = 1, 2, 0.5` idle image words), per-voice fade folded into the weights | `FwStageState::sample` | stage VERIFIED, per-wave constants ASSUMED |

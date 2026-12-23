@@ -29,7 +29,7 @@ At knob 0 it is the plain saw. At 127 it is the saw an octave up. The engine pla
 
 ## 3. Implications
 
-- `--synth-fw-shape` plays stage `0x12169D` for SHAPE wave 1 (factory: 60 layers).
+- `--synth-fw-shape` plays stage `0x12169D` for SHAPE wave 1 ([D1291](../decisions/D1291-synth-shape-saw-stage-opt-in.md)).
 - The census item "Shape triangle uses a fitted shape word" needs no engine change.
 
 ## 4. Follow-ups
