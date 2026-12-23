@@ -2,6 +2,7 @@
 
 - **Checked:** 2026-12-22
 - **Sources (local, never committed):** factory bank v1.66; `optin_sweep`; LLE (`lle_engine_run`, boot logs from `tools/arm_bulk_tables.py capture` of three edited PURE saw programs); `sharc-sys` taps of the ORG core 2 envelope frame. Background: [synth-env-law](synth-env-law.md), [synth-env-rates-settled](synth-env-rates-settled.md), [synth-env-pass-period](synth-env-pass-period.md).
+- **Superseded in part (2026-12-23):** the filter floor kept here is removed, D1380, [synth-filter-env-floor](synth-filter-env-floor.md). Text below is as measured then.
 - **Question:** why does `--synth-fw-adr-law` move factory programs by up to 14 dB and add clipping programs, and which stage of its consumer is wrong?
 
 ## 1. Cause
