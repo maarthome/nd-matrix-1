@@ -66,11 +66,12 @@ impl StartPhases {
         let mut s = FwStageState::default();
         // 24 bits are exact in an `f32` and never round up to a whole cycle.
         let cycles = |w: u32| (w >> 8) as f32 / 16_777_216.0;
-        for (j, pair) in words.chunks_exact(2).enumerate() {
+        let (pairs, _) = words.as_chunks::<2>();
+        for (j, pair) in pairs.iter().enumerate() {
             s.phases[j] = cycles(pair[0]);
             s.phases_y[j] = cycles(pair[1]);
         }
-        for (j, pair) in words.chunks_exact(2).take(s.s24.phase.len()).enumerate() {
+        for (j, pair) in pairs.iter().take(s.s24.phase.len()).enumerate() {
             s.s24.phase[j] = pair[0];
             s.s24.phase_y[j] = pair[1];
         }
