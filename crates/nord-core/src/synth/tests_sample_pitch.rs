@@ -172,7 +172,10 @@ fn whole_semitones_of_the_tune_go_into_the_table_key_with_the_firmware_law() {
     }
     let key = |k: i32| crate::sinc::step_join::output_step(k, 60, 48_000.0, 48_000.0);
     assert!((step(true, 60, 0, 700.0) - key(67)).abs() < 1e-12);
-    // the fraction stays a ratio on top of the entry of the whole semitones
-    let want = key(61) * 2f64.powf(50.0 / 1200.0);
-    assert!((step(true, 60, 0, 150.0) - want).abs() < 1e-7);
+    // the entry takes the nearest semitone and the rest stays a ratio: the split of the stored
+    // coarse and fine fields, whichever their signs
+    for (cents, semis, fine) in [(670.0, 67, -30.0), (-470.0, 55, 30.0), (730.0, 67, 30.0)] {
+        let want = key(semis) * 2f64.powf(fine / 1200.0);
+        assert!((step(true, 60, 0, cents) - want).abs() < 1e-7, "{cents}");
+    }
 }

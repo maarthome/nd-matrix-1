@@ -133,15 +133,18 @@ impl SynthLayer {
     }
 
     /// The `PITCH` tune of a new sample voice as `(semitones added to the key of the pitch table
-    /// entry, cents applied as a ratio)`. With `sample_pitch_fw` the whole semitones go into the
-    /// key, so the entry's rounding is that of the sounding note; the zone is picked without them.
+    /// entry, cents applied as a ratio)`. With `sample_pitch_fw` the coarse semitones go into the
+    /// key, so the entry's rounding is that of that note, and the zone is picked without them. The
+    /// layer holds only their sum, so the coarse part is the nearest semitone.
     ///
-    /// VERIFIED (LLE census, `docs/research/sample-pitch-census.md`): whole semitones, on the two
-    /// factory programs that tune a sample layer (both by octaves). ASSUMED: a fraction stays a
-    /// ratio; no factory program has one on a sample layer.
+    /// VERIFIED (LLE, `tools/sample_tune_check.py`): coarse `+7`, `+6` and `-5` take the entry of
+    /// the shifted key and leave the zone word; fine `-50` to `+50` leaves the entry and scales the
+    /// zone word by `2^(-cents/1200)`. The word divides, so the step rises by `2^(cents/1200)`,
+    /// which is the ratio applied here. ASSUMED: at exactly `+-50` cents the sum does not say which
+    /// semitone the program stores.
     pub(super) fn sample_tune(&self) -> (i32, f32) {
         if self.sample_pitch_fw {
-            let semis = (self.pitch_cents / 100.0).trunc();
+            let semis = (self.pitch_cents / 100.0).round();
             (semis as i32, self.pitch_cents - 100.0 * semis)
         } else {
             (0, self.pitch_cents)
