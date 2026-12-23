@@ -177,6 +177,8 @@ mod tests_boxxx_default;
 #[cfg(test)]
 mod tests_fw_adr_law;
 #[cfg(test)]
+mod tests_fw_cutoff;
+#[cfg(test)]
 mod tests_fw_ladder_golden;
 #[cfg(test)]
 mod tests_fw_ladder_law;
@@ -460,6 +462,9 @@ pub struct SynthLayer {
     /// `--synth-knob-words` (opt-in, D490): the static cutoff goes through the firmware word
     /// (`fw_knob_words.rs`) instead of the display-Hz strip inverse. Needs the strip chain.
     pub knob_words: bool,
+    /// `--synth-fw-cutoff` (opt-in): the whole firmware cutoff path of the strip chain: knob word
+    /// corner, envelope and LFO in semitones, and **no** fitted row, type or SUPER LP24 factor.
+    pub fw_cutoff: bool,
     /// Stored cutoff knob of the loaded program (`None`: built in code).
     pub cutoff_knob: Option<u8>,
     /// Raw envelope knobs of the loaded program (set by the decoded-layer import).
@@ -720,6 +725,7 @@ impl SynthLayer {
             fw_fm_program: None,
             knob_laws: true,
             knob_words: false,
+            fw_cutoff: false,
             cutoff_knob: None,
             strip_knobs: None,
             sample_kernel_by_key: true,
