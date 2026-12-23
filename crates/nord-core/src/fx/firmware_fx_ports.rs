@@ -74,6 +74,7 @@ impl FirmwareFx {
         self.mod1_clock |= other.mod1_clock;
         self.mod_call_rate |= other.mod_call_rate;
         self.mod2_variation_words |= other.mod2_variation_words;
+        self.mod2_unit_words |= other.mod2_unit_words;
         self.delay_fb_chorus |= other.delay_fb_chorus;
         self.reverb_sharc_bounds |= other.reverb_sharc_bounds;
         self.synth_cab |= other.synth_cab;

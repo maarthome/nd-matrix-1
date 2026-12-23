@@ -68,12 +68,13 @@ impl Kernel {
     }
 }
 
-/// Both directions of host rate `fs`, shared by every converter of that rate (D478).
-fn shared_kernels(fs: f32) -> [Arc<Kernel>; 2] {
+/// Both directions between an `outer` and an `inner` rate, shared by every converter of that
+/// pair (D478).
+fn shared_kernels(outer: f32, inner: f32) -> [Arc<Kernel>; 2] {
     static DOWN: PerRate<Kernel> = PerRate::new();
     static UP: PerRate<Kernel> = PerRate::new();
-    let (h, c) = (f64::from(fs), f64::from(CANON_RATE_HZ));
-    let key = h.to_bits();
+    let (h, c) = (f64::from(outer), f64::from(inner));
+    let key = (u64::from(outer.to_bits()) << 32) | u64::from(inner.to_bits());
     [
         DOWN.get(key, || Kernel::new(h, c)),
         UP.get(key, || Kernel::new(c, h)),
@@ -149,14 +150,20 @@ impl CanonRate {
 
     /// A converter for host rate `fs` (may build tables; call outside the audio thread).
     pub fn new(fs: f32) -> Self {
-        let [down, up] = shared_kernels(fs);
+        Self::between(fs, CANON_RATE_HZ)
+    }
+
+    /// A converter that runs its stage at `inner` inside a stream of `outer` (may build tables;
+    /// call outside the audio thread). Both rates have to fit the ring, as [`Self::supports`].
+    pub(super) fn between(outer: f32, inner: f32) -> Self {
+        let [down, up] = shared_kernels(outer, inner);
         Self {
             down: Stream::new(down),
             up: Stream::new(up),
         }
     }
 
-    /// One host frame in, one out; `stage` runs once per canonical frame (zero, one or several
+    /// One host frame in, one out; `stage` runs once per inner frame (zero, one or several
     /// times per host frame). The first outputs are silence (the kernel latency).
     #[inline]
     pub fn process_frame(
