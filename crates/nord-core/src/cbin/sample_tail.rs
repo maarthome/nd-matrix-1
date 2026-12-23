@@ -1,6 +1,6 @@
 //! The 1-pole tail the SY unpacker runs on every decoded frame of an `.nsmp4` stroke,
 //! `y[n] = -c1 x[n] + c0 y[n-1]`, per channel and at the stroke's own sample rate
-//! (`docs/research/sample-deemphasis.md`, DXXXX).
+//! (`docs/research/sample-deemphasis.md`, D1317).
 //!
 //! VERIFIED (selector): `\0stk` payload byte `+0x37` is the stroke field the ARM compares at
 //! `0xC01E0D38..0xC01E0D50` (OS v1.66); `0`, `1`, `2` load the pairs of the literal pool

@@ -1,4 +1,4 @@
-//! The synth voice buses of a tone chip's strip (DXXXX, `docs/research/sample-deemphasis.md`).
+//! The synth voice buses of a tone chip's strip (D1317, `docs/research/sample-deemphasis.md`).
 //!
 //! A tone pass writes 4 samples per voice bus at twice the frame rate, and two tone passes run per
 //! FX pass of 4 frames. Copying the newest pass alone plays 4 of every 8 samples in a block, which

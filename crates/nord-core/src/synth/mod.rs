@@ -511,7 +511,7 @@ pub struct SynthLayer {
     /// exponent tables (`sinc::pitch_law::key_ratio`) instead of exact `2^(n/12)`.
     pub sample_pitch_fw: bool,
     /// Opt-in `--sample-deemphasis`: play each stroke through the SY unpacker's tail filter
-    /// (`cbin::sample_tail`, VERIFIED selector and filter; DXXXX). Off by default until the D22
+    /// (`cbin::sample_tail`, VERIFIED selector and filter; D1317). Off by default until the D22
     /// clip guard runs.
     pub sample_deemphasis: bool,
     strip_cache: Option<(StripKey, StripParams)>,

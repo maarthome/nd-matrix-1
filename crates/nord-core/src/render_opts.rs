@@ -690,7 +690,7 @@ pub struct FirmwareOptions {
     /// law, root and sample-rate fields ASSUMED). Off by default.
     pub sample_pitch_fw: bool,
     /// `--sample-deemphasis`: the `SAMPLES` oscillator plays each stroke through the SY unpacker's
-    /// 1-pole tail filter (`cbin::sample_tail`, VERIFIED; DXXXX). Off by default.
+    /// 1-pole tail filter (`cbin::sample_tail`, VERIFIED; D1317). Off by default.
     pub sample_deemphasis: bool,
     /// `--firmware-synth-velocity` / `--legacy-synth-velocity`: `SynthLayer::firmware_velocity` (amp
     /// and filter-envelope velocity laws of the ORG core 2 pass, VERIFIED against `sharc-org`; file

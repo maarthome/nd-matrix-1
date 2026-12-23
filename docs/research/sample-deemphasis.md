@@ -37,7 +37,7 @@ This removes the "9 to 18 kHz on the firmware routing" limit of [native-vs-lle-f
 | The SY unpacker applies exactly this recurrence | [sy-pitch-entry-writer](sy-pitch-entry-writer.md) s8, `the_unpacker_decodes_the_chain_stream_to_the_note` | VERIFIED |
 | `lle_engine_run --sample` fed every sample with the pair of selector 2; it now takes the pair of the stroke | `nord_lle::sample_pcm::stroke_tail` | |
 
-The native engine had no such stage. It is ported as the opt-in `--sample-deemphasis` (DXXXX).
+The native engine had no such stage. It is ported as the opt-in `--sample-deemphasis` (D1317).
 
 ## 3. Measurement
 
