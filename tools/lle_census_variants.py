@@ -142,7 +142,11 @@ def render(ns: argparse.Namespace, name: str, flags: list[str], base: dict[str, 
     only = out / "only.txt"
     only.write_text("".join(f"{b['row']['entry']}\n" for b in base.values()))
     cmd = fc.native_command(ns.bin / "lle_census_native", ns.backup, out, ns.jobs, only)
-    subprocess.run(cmd + ["--no-dry"] + flags, check=True, capture_output=True)
+    try:
+        subprocess.run(cmd + ["--no-dry"] + flags, check=True, capture_output=True)
+    except subprocess.CalledProcessError:
+        shutil.rmtree(out, ignore_errors=True)
+        raise
     return out
 
 
@@ -183,10 +187,11 @@ def run_switch(ns: argparse.Namespace, name: str, base: dict[str, dict]) -> list
     """Rows of the programs whose gaps switch `name` moves or whose render fails."""
     base = programs_of(name, base)
     out = render(ns, name, SWITCHES[name], base)
-    found = (compare_render(name, s, out / "native" / b["name"], b) for s, b in base.items())
-    rows = [r for r in found if r]
-    shutil.rmtree(out)
-    return rows
+    try:
+        found = (compare_render(name, s, out / "native" / b["name"], b) for s, b in base.items())
+        return [r for r in found if r]
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
 
 
 def excess(row: dict, side: str) -> float:
@@ -209,6 +214,13 @@ def summarise(rows: list[dict]) -> list[tuple]:
     return sorted(((k, *v) for k, v in out.items()), key=lambda t: -t[4])
 
 
+def write_rows(path: Path, rows: list[dict]) -> None:
+    with path.open("w", newline="") as f:
+        w = csv.DictWriter(f, FIELDS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--work", type=Path, required=True)
@@ -222,23 +234,25 @@ def main(argv: list[str] | None = None) -> int:
     base = baselines(ns.work, [r for r in fc.load_index(ns.work) if "error" not in r])
     check_baseline(ns, base)
     rows: list[dict] = []
+    failures = []
+    write_rows(ns.out, rows)
     for name in ns.only or SWITCHES:
         try:
             got = run_switch(ns, name, base)
         except subprocess.CalledProcessError as e:
             print(f"{name}: failed: {e.stderr[-300:]!r}", file=sys.stderr, flush=True)
+            failures.append(name)
             continue
         rows += got
         failed = sum(r["status"] != "ok" for r in got)
         note = f" ({failed} missing or silent)" if failed else ""
         print(name, f"{summarise(got) or 'no program moved'}{note}", flush=True)
-        with ns.out.open("w", newline="") as f:
-            w = csv.DictWriter(f, FIELDS, lineterminator="\n")
-            w.writeheader()
-            w.writerows(rows)
+        write_rows(ns.out, rows)
     for line in summarise(rows):
         print("%-28s moved %3d better %3d worse %3d removed %7.1f" % line)
-    return 0
+    if failures:
+        print(f"failed switches, not in {ns.out}: {', '.join(failures)}", file=sys.stderr)
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":

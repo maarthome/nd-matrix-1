@@ -57,3 +57,10 @@ def test_an_identical_render_gives_no_row(tmp_path):
     wav.write_bytes(b"x")
     base = {"hash": v.hashlib.sha256(b"x").digest()}
     assert v.compare_render("s", "p", wav, base) is None
+
+
+def test_a_run_starts_from_an_empty_csv(tmp_path):
+    out = tmp_path / "x.csv"
+    out.write_text("stale\n")
+    v.write_rows(out, [])
+    assert out.read_text() == ",".join(v.FIELDS) + "\n"

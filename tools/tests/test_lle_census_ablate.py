@@ -33,3 +33,38 @@ def test_a_render_compared_with_itself_has_not_moved(monkeypatch):
     monkeypatch.setattr(ab.au, "read_wav", lambda path: path)
     monkeypatch.setattr(ab.au, "measure", lambda x: sound)
     assert ab.moved(Path("a"), Path("b")) == 0.0
+
+
+def test_the_median_of_an_even_group_is_between_its_middle_values():
+    rows = []
+    for colour in ("8", "12"):
+        row = {"ablation": "filter", "slug": colour}
+        row |= {f"{s}_{m}": "0" for s in ("base", "abl") for m in ab.METRICS}
+        rows.append(row | {"base_colour": colour})
+    assert ab.summarise(rows)[-1].startswith("| filter | 2 | 10.0 |")
+
+
+def test_a_directory_from_another_build_is_emptied(tmp_path: Path):
+    out = tmp_path / "filter"
+    ab.fresh_dir(out, "a")
+    (out / "old.wav").write_bytes(b"x")
+    ab.fresh_dir(out, "a")
+    assert (out / "old.wav").exists()
+    ab.fresh_dir(out, "b")
+    assert not (out / "old.wav").exists()
+
+
+def test_failed_native_rows_are_left_out():
+    rows = [{"entry": "a", "error": "boom"}, {"entry": "b", "slug": "b"}]
+    assert ab.rendered(rows) == [rows[1]]
+
+
+def test_a_missing_or_different_baseline_render_is_named(tmp_path: Path):
+    rows = [{"slug": s, "engines": ["synth"]} for s in ("same", "diff", "gone")]
+    for d in ("work", "out"):
+        (tmp_path / d / "native").mkdir(parents=True)
+    for slug, data in (("same", b"a"), ("diff", b"b"), ("gone", None)):
+        (tmp_path / "work" / "native" / f"{slug}.dry.wav").write_bytes(b"a")
+        if data:
+            (tmp_path / "out" / "native" / f"{slug}.dry.wav").write_bytes(data)
+    assert ab.differing(tmp_path / "work", tmp_path / "out", rows) == ["diff", "gone"]

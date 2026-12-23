@@ -110,14 +110,14 @@ With the OS update file (`NS4_WAVE_TABLES`, the app's normal case, D129) 24 prog
 
 ## 7. Reproduce
 
-Set up `DIR`, `BK` and the work directory `W` as in [native-vs-lle-full-sound](native-vs-lle-full-sound.md) s6. `UPD` is the OS v1.66 container.
+Set up `DIR`, `BK` and the work directory `W` as in [native-vs-lle-full-sound](native-vs-lle-full-sound.md) s6. `export NS4_WAVE_TABLES=` the OS v1.66 container before the first command and keep it for all of them: the ablation and switch tools stop when the engine no longer gives the census audio back.
 
 ```bash
 cargo build --release -p nord-tools --bin lle_census_native --bin lle_engine_run --bin fx_same_input
 uv run python tools/lle_full_census.py run --work W --lle-dir DIR --backup BK --jobs 4        # 764 runs, about 1.9 h on 4 cores
 uv run python tools/lle_census_metrics.py measure --work W --out full.csv
 uv run python tools/lle_census_ablate.py --work W --lle-dir DIR --backup BK --out abl.csv      # about 340 runs
-uv run python tools/lle_census_variants.py --work W --backup BK --wave-tables UPD --out sw.csv  # about 3 h; --only NAME for one
+uv run python tools/lle_census_variants.py --work W --backup BK --out sw.csv  # about 3 h; --only NAME for one
 uv run python tools/lle_fx_same_input.py --work W --out-dir O --exe target/release/fx_same_input --csv fx.csv
 ```
 
