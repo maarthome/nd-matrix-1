@@ -11,8 +11,9 @@
 //! (`c[42]`, `c[43]`), so the stage has a **latency of 4 frames** and replaces the engine's reverb
 //! send / dry. VERIFIED word for word against the `sharc-fx` oracle by `tests_fw_rvbm_golden.rs`
 //! with the [`E40`] arithmetic; `f32` is the fast path. All memory is allocated in
-//! [`ReverbMulti::new`]; none while processing. Organ unit rows (zero in the image) and type 6
-//! (no captured block) are not covered: [`ReverbMulti::new`] returns `None` for them.
+//! [`ReverbMulti::new`]; none while processing. Organ unit rows (zero in the image) are not
+//! covered. Type 6 (Stage without the variation) has no captured block: it runs on type 7's words
+//! with the instance words the tap probe shows differing (D297, `tools/fx_rvb_type6_words.py`).
 
 use super::biquad::FW_BUTTERWORTH_FS4_WORDS;
 use super::fw_ext40::{Fp, E40};
@@ -49,9 +50,11 @@ const BANKS: [u32; 2] = [0x9437A, 0x9437F];
 #[derive(Clone, Debug)]
 pub struct ReverbMulti<F: Fp> {
     pub(super) core: Core<F>,
-    rvb_type: usize,
+    pub(super) rvb_type: usize,
     /// `kRvbColor`: 0 Normal, 1 Dark, 2 Bright (0 is the type's own block).
-    color: usize,
+    pub(super) color: usize,
+    /// `set_ring_words`.
+    pub(super) ring_words: bool,
     last_ui: f32,
     inp: [Frame; 4],
     out: [Frame; 4],
@@ -68,11 +71,11 @@ pub type FwReverbMulti = ReverbMulti<E40>;
 pub type FwReverbMultiF32 = ReverbMulti<f32>;
 
 impl<F: Fp> ReverbMulti<F> {
-    /// The `kRvbType` values this port covers (2..=5 and 7..=11).
+    /// The `kRvbType` values this port covers (2..=11).
     pub const TYPES: [usize; 10] = words::TYPES;
 
     /// The reverb of `kRvbType` `rvb_type` at amount 127 (wet only), cleared buffers; `None` for
-    /// a type without captured words (0 and 1 are `FwReverb`, 6 has no block).
+    /// a type without captured words (0 and 1 are `FwReverb`).
     pub fn new(rvb_type: usize) -> Option<Self> {
         let k = words::TYPES.iter().position(|&t| t == rvb_type)?;
         // The windows are fixed, so the table is built once per process and shared (D480).
@@ -91,6 +94,7 @@ impl<F: Fp> ReverbMulti<F> {
             core,
             rvb_type,
             color: 0,
+            ring_words: false,
             last_ui: f32::NAN,
             inp: [[0.0; 2]; 4],
             out: [[0.0; 2]; 4],
@@ -160,6 +164,12 @@ impl<F: Fp> ReverbMulti<F> {
         }
     }
 
+    /// Runs the calls the idle skip only counted, before the memory or a rule changes under them.
+    pub(super) fn before_change(&mut self) {
+        self.catch_up();
+        self.idle.unsettle();
+    }
+
     /// Switches `kRvbColor` (0 Normal, 1 Dark, 2 Bright) in place, as the ARM handler does: it
     /// rewrites the colour words and keeps the delay line and the filter state. Returns `false`
     /// (and keeps the state) for a value above 2.
@@ -180,7 +190,7 @@ impl<F: Fp> ReverbMulti<F> {
 
     /// Restores the type's own words at every address any colour touches, then writes the delta
     /// of `color` (none for 0).
-    fn write_color(&mut self, k: usize, color: usize) {
+    pub(super) fn write_color(&mut self, k: usize, color: usize) {
         for delta in COLOR_WORDS[k] {
             for &(a, _) in delta {
                 if let Some(&(_, w)) = words::TYPE_WORDS[k].iter().find(|(b, _)| *b == a) {
@@ -194,6 +204,7 @@ impl<F: Fp> ReverbMulti<F> {
             }
         }
         self.color = color;
+        self.apply_ring_words(k);
     }
 
     /// The `kRvbColor` this instance runs.

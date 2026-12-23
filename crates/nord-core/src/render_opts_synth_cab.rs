@@ -93,6 +93,20 @@ mod tests {
         }
     }
 
+    /// `ns4 bench --gui` builds its own engine. Needs the user's OS update file.
+    #[test]
+    fn the_gui_bench_engine_runs_the_cabinet_it_names() {
+        if std::env::var("NS4_WAVE_TABLES").is_err() {
+            return;
+        }
+        let mut cfg = crate::bench_gui::GuiBenchConfig::default();
+        cfg.options.fx.synth_cab = true;
+        let e = crate::bench_gui::engine(&cfg);
+        for (i, c) in e.fx_chains.iter().enumerate() {
+            assert_eq!(c.synth_cab_taps(1).is_some(), i >= 4, "chain {i}");
+        }
+    }
+
     /// Needs the user's OS update file, like the other file-gated tests here.
     #[test]
     fn with_an_update_file_the_flag_parses_describes_and_reaches_the_synth_chains() {

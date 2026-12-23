@@ -288,7 +288,9 @@ impl LayerFxChain {
                 slot => *slot = Some(Box::new(fw_vibe_stage::FwVibeStage::new(rate, amount, fs))),
             }
             self.fw_mod2_live = Mod2Live::Vibe;
+            let variation = ty == 7 && self.firmware_fx.mod2_variation_words;
             return self.fw_vibe.as_mut().map(|st| {
+                st.set_variation(variation);
                 st.set_short_calls(short);
                 st.process_frame([l, r])
             });
@@ -313,7 +315,9 @@ impl LayerFxChain {
                 },
             }
             self.fw_mod2_live = Mod2Live::Law;
+            let variation_words = self.firmware_fx.mod2_variation_words;
             return self.fw_law.as_mut().map(|st| {
+                st.set_variation_words(variation_words);
                 st.set_short_calls(short);
                 st.process_frame([l, r])
             });
@@ -365,6 +369,7 @@ impl LayerFxChain {
         self.delay_chorus.reserve(fs);
         self.delay_space.reserve(fs);
         self.delay_flam.reserve(self.delay_unit, fs);
+        self.delay_ens.reserve(self.delay_unit, fs);
         self.reserve_firmware_reverbs();
     }
 

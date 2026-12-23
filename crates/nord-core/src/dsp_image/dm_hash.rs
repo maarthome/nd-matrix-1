@@ -105,9 +105,31 @@ pub(crate) fn resolve_hashed(
         .collect())
 }
 
+/// Byte offsets of the constant tables `(v1.66 offset, length, rolling hash)` in `code`, wherever
+/// the OS version of the file holds them (the known shifts first, then a content search, D318).
+pub fn locate_tables(code: &[u8], tables: &[(u32, usize, u64)]) -> Result<Vec<usize>, String> {
+    let at = resolve_hashed(code, tables)?;
+    if at.len() != tables.len() {
+        return Err("a constant table of the Nord OS file was not found".into());
+    }
+    Ok(at)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_table_is_located_by_content_and_a_missing_one_is_an_error() {
+        let mut code = vec![0u8; 0x100];
+        code[0x80..0x84].copy_from_slice(&[1, 2, 3, 4]);
+        let hash = rolling_hash(&[1, 2, 3, 4]);
+        assert_eq!(
+            locate_tables(&code, &[(0x10, 4, hash)]).unwrap(),
+            vec![0x80]
+        );
+        assert!(locate_tables(&code, &[(0x10, 4, hash ^ 1)]).is_err());
+    }
 
     const PAYLOAD: [u8; 8] = [0x11, 0x22, 0x33, 0x44, 0xAA, 0xBB, 0xCC, 0xDD];
 

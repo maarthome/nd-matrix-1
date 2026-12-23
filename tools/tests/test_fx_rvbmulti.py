@@ -122,3 +122,11 @@ def test_the_oracle_can_run_the_rules_of_the_chip(monkeypatch):
     rm.run_oracle("img.bin", "sharc-fx", [[0] * 8], {}, rm.SHARC_PLUS_FLAGS)
     assert "--sharc-plus" in seen["args"]
     assert "--cb-unsigned32" not in seen["args"]
+
+
+def test_the_captured_block_is_the_flagged_one_and_no_colour_of_the_line_words_is():
+    assert any(w >> 16 == 0xC000 for w in rm.type_words(10).values())
+    for t in rm.TYPES:
+        for color in range(3):
+            pointers = [w for a, w in rm.line_words(t, color).items() if a >= 0x9438E]
+            assert not {w >> 16 for w in pointers} & {0xBFFF, 0xC000, 0x3FFF, 0x4000}, (t, color)

@@ -13,8 +13,10 @@
 //! Tag: key dependence VERIFIED (ARM capture), the slot reuse and jitter ASSUMED (the distribution
 //! matches, the values do not).
 
+#[cfg(test)]
 const CSV: &str = include_str!("../../../../docs/research/data/bass-voice-slots.csv");
 /// Words that differ when the percussion is on the 3rd harmonic (`organ_bass_voice.py delta`).
+#[cfg(test)]
 const CSV_THIRD: &str = include_str!("../../../../docs/research/data/bass-voice-perc3.csv");
 /// The same table captured on model 0 (B3, drawbars `888000000`), `tools/organ_bass_voice.py`.
 const CSV_B3: &str = include_str!("../../../../docs/research/data/b3-voice-slots.csv");
@@ -44,6 +46,7 @@ pub(super) fn word_addr(slot: usize, i: usize) -> u32 {
 
 impl VoiceTable {
     /// Parses the derived table (setup time only).
+    #[cfg(test)]
     pub(super) fn new() -> Self {
         let mut t = Self::parse(CSV);
         t.third = CSV_THIRD
