@@ -241,7 +241,7 @@ impl SynthLayer {
     }
 
     /// The loaded program's synced LFO division, when the firmware LFO is on.
-    fn program_lfo_division(&self) -> Option<u8> {
+    pub(super) fn program_lfo_division(&self) -> Option<u8> {
         self.lfo_clock_bin.filter(|_| self.fw_lfo_gen)
     }
 
@@ -408,7 +408,7 @@ impl SynthLayer {
         self.perf.tied_in = false;
         self.perf.cur_len = self.step_len();
         if self.lfo_is_synced() {
-            self.lfo_phase = 0.0;
+            self.reset_lfo_clock();
         }
         self.perf.clock_reset_pending = self.perf.arp_clock_sync || self.lfo_is_synced();
     }

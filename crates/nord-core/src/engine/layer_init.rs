@@ -91,6 +91,7 @@ impl Stage4Engine {
             s.measured_tick = old.measured_tick;
             s.arp_firmware_walk = old.arp_firmware_walk;
             s.arp_firmware_gate = old.arp_firmware_gate;
+            s.fw_lfo_gen = old.fw_lfo_gen;
             s.keep_fw_lfo_state(old);
             s
         };
@@ -168,6 +169,15 @@ mod tests {
         e.layer_init(LayerInitTarget::OrganAb);
         e.layer_init(LayerInitTarget::SynthA);
         assert!(e.organ_a.measured_tick() && e.synth_a.measured_tick);
+    }
+
+    #[test]
+    fn synth_layer_init_keeps_the_firmware_lfo_switch() {
+        let mut engine = Stage4Engine::new(48_000.0);
+        engine.synth_b.fw_lfo_gen = true;
+        engine.layer_init(LayerInitTarget::SynthB);
+        assert!(engine.synth_b.fw_lfo_gen);
+        assert!(!engine.synth_a.fw_lfo_gen);
     }
 
     #[test]

@@ -14,9 +14,6 @@ def test_signed_reads_the_word_as_int32():
 )
 def test_wave_phases(shape, at_zero, at_quarter, at_half):
     got = [law.wave(shape, p) for p in (0, 0x40000000, 0x80000000)]
-    if shape in (1, 2):
-        # the saws step between their ends at half a cycle
-        got[2] = law.wave(shape, 0xFFFFFFFF) + (-1.0 if shape == 2 else 1.0)
     assert got == pytest.approx([at_zero, at_quarter, at_half], abs=1e-6)
 
 

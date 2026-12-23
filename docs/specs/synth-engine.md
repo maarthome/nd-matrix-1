@@ -334,6 +334,7 @@ smoother  y = x + c (y - x), c = 0x3F7DA3C2 (0.9908) once per 21,701 Hz pass, ab
 |---|---|
 | S&H seed | layer A `0x1267`, B `0xA2065728`, C `0xB96D5F92` |
 | Synced program (`lfo_mst_clk`) | division `n = floor(17 raw / 128)`: `4/1, 4/1T, 2/1, ... 1/32T, 1/64`; one cycle is `32 / M` beats, `M = 2 3 4 6 8 12 16 24 32 48 64 96 128 192 256 384 512` |
+| Synced phase | `clock phase * M` mod one cycle, so a new division lands on the clock grid at once (VERIFIED, research s1). Each layer counts the clock from the last clock start, as the engine shares no clock phase between layers (ASSUMED) |
 | LFO rate morph on a synced program | picks the division from the morphed knob |
 | Host `lfo_clock_sync` | still wins, with its own ten divisions |
 | Host LFO rate on a synced program | no effect on the division |

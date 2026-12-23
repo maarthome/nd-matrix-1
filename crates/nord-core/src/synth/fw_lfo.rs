@@ -4,6 +4,7 @@
 
 use super::gain_dezip::SY_FRAME_RATE_HZ;
 use super::{LfoShape, SynthLayer};
+use crate::phase_wrap::wrap_pos;
 use std::f32::consts::TAU;
 
 /// VERIFIED: S&H multiplier and increment of the PNO core 1 pass, the noise stage's generator.
@@ -29,6 +30,8 @@ pub(super) struct FwLfoState {
     sh: u32,
     last_phase: f32,
     smoothed: f32,
+    /// Master Clock phase in cycles of 32 quarter-note beats, `0..1`.
+    clock: f64,
 }
 
 impl Default for FwLfoState {
@@ -38,6 +41,7 @@ impl Default for FwLfoState {
             // above any phase, so the first sample draws, as the first pass does
             last_phase: 1.0,
             smoothed: 0.0,
+            clock: 0.0,
         }
     }
 }
@@ -71,8 +75,14 @@ pub fn clock_bin(raw: u8) -> u8 {
 /// LFO rate in Hz of a Master Clock division at `bpm`: `32 / M` quarter-note beats per cycle.
 #[inline]
 pub fn clock_hz(bin: u8, bpm: f32) -> f32 {
-    let m = CLOCK_MULTIPLIERS[usize::from(bin).min(CLOCK_MULTIPLIERS.len() - 1)];
-    bpm * f32::from(m) / (60.0 * 32.0)
+    bpm * f32::from(multiplier(bin)) / (60.0 * CLOCK_BEATS as f32)
+}
+
+/// Quarter-note beats of one Master Clock cycle before the multiplier.
+const CLOCK_BEATS: f64 = 32.0;
+
+fn multiplier(bin: u8) -> u16 {
+    CLOCK_MULTIPLIERS[usize::from(bin).min(CLOCK_MULTIPLIERS.len() - 1)]
 }
 
 impl SynthLayer {
@@ -85,6 +95,35 @@ impl SynthLayer {
     /// Takes over the generator state of the layer this one replaces.
     pub fn keep_fw_lfo_state(&mut self, old: &Self) {
         self.fw_lfo_state = old.fw_lfo_state;
+    }
+
+    /// Advances `lfo_phase` by one sample.
+    ///
+    /// VERIFIED: a program's synced LFO takes its phase from the Master Clock, `clock phase *
+    /// multiplier` mod one cycle (`docs/research/synth-lfo-law.md` s1), so a new division lands
+    /// on the clock grid at once. ASSUMED: the layer counts that clock itself from the last clock
+    /// start, as the engine shares no clock phase between layers.
+    #[inline]
+    pub(super) fn advance_lfo_phase(&mut self, hz: f32, inv_fs: f32) {
+        if self.fw_lfo_gen {
+            let bpm = self.perf.master_bpm.clamp(30.0, 300.0);
+            let step = f64::from(bpm) * f64::from(inv_fs) / (60.0 * CLOCK_BEATS);
+            self.fw_lfo_state.clock = (self.fw_lfo_state.clock + step).fract();
+        }
+        match self.program_lfo_division() {
+            // the host control still wins
+            Some(bin) if !self.perf.lfo_clock_sync => {
+                let turns = self.fw_lfo_state.clock * f64::from(multiplier(bin));
+                self.lfo_phase = turns.fract() as f32 * TAU;
+            }
+            _ => self.lfo_phase = wrap_pos(self.lfo_phase + TAU * hz * inv_fs, TAU),
+        }
+    }
+
+    /// Restarts the LFO at a Master Clock start.
+    pub(super) fn reset_lfo_clock(&mut self) {
+        self.lfo_phase = 0.0;
+        self.fw_lfo_state.clock = 0.0;
     }
 
     /// The smoothed LFO value of this sample from the advanced `lfo_phase`.
@@ -172,6 +211,30 @@ mod tests {
         // the host control still wins
         s.perf.lfo_clock_sync = true;
         assert!(close(s.lfo_hz(), 90.0 / 30.0));
+    }
+
+    #[test]
+    fn a_new_division_lands_on_the_clock_grid() {
+        let fs = 48_000.0;
+        let run = |bins: &[(u8, usize)]| {
+            let mut s = SynthLayer::new(fs);
+            s.fw_lfo_gen = true;
+            s.perf.master_bpm = 120.0;
+            for &(bin, n) in bins {
+                s.lfo_clock_bin = Some(bin);
+                for _ in 0..n {
+                    let hz = s.lfo_hz();
+                    s.advance_lfo_phase(hz, 1.0 / fs);
+                }
+            }
+            s.lfo_phase
+        };
+        // 1/4 for 0.3 s, then 1/8: the phase is that of a layer on 1/8 all along
+        let moved = run(&[(8, 14_400), (10, 100)]);
+        let steady = run(&[(10, 14_500)]);
+        assert!(close(moved, steady), "{moved} {steady}");
+        // 120 BPM, 1/4: half a cycle after a quarter of a second
+        assert!(close(run(&[(8, 12_000)]), std::f32::consts::PI));
     }
 
     #[test]
