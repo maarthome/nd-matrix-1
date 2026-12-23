@@ -1,21 +1,24 @@
-//! The Dyn Comp and Soft Release switches of the shared firmware options
-//! (`--firmware-piano-dyn-comp-law`, `--firmware-piano-soft-release`, D1293). Both opt-in and in
-//! no bundle; plain field writes, safe between blocks.
+//! The piano level-law switches of the shared firmware options (`--firmware-piano-dyn-comp-law`,
+//! `--firmware-piano-soft-release`, D1293; `--firmware-piano-extra-mute` and
+//! `--firmware-piano-harpsichord-touch`). All opt-in and in no bundle; plain field writes, safe
+//! between blocks.
 
 use crate::engine::Stage4Engine;
+use crate::render_opts::FirmwareOptions;
 
-/// Applies both switches to both piano layers.
-pub fn apply_piano_laws(engine: &mut Stage4Engine, dyn_comp_law: bool, soft_release: bool) {
+/// Applies the switches to both piano layers.
+pub fn apply_piano_laws(engine: &mut Stage4Engine, options: &FirmwareOptions) {
     for piano in [&mut engine.piano_a, &mut engine.piano_b] {
-        piano.firmware_dyn_comp_law = dyn_comp_law;
-        piano.firmware_soft_release = soft_release;
+        piano.firmware_dyn_comp_law = options.piano_dyn_comp_law;
+        piano.firmware_soft_release = options.piano_soft_release;
+        piano.firmware_extra_mute = options.piano_extra_mute;
+        piano.firmware_harpsichord_touch = options.piano_harpsichord_touch;
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::render_opts::FirmwareOptions;
 
     fn args(a: &[&str]) -> Vec<String> {
         a.iter().map(|s| (*s).to_string()).collect()
@@ -29,25 +32,22 @@ mod tests {
             FirmwareOptions::legacy_all(),
         ] {
             assert!(!o.piano_dyn_comp_law && !o.piano_soft_release);
+            assert!(!o.piano_extra_mute && !o.piano_harpsichord_touch);
         }
     }
 
     #[test]
     fn each_flag_reaches_both_layers_on_its_own() {
-        for (flag, law, soft, label) in [
+        let cases = [
+            ("--firmware-piano-dyn-comp-law", "piano-dyn-comp-law"),
+            ("--firmware-piano-soft-release", "piano-soft-release"),
+            ("--firmware-piano-extra-mute", "piano-extra-mute"),
             (
-                "--firmware-piano-dyn-comp-law",
-                true,
-                false,
-                "piano-dyn-comp-law",
+                "--firmware-piano-harpsichord-touch",
+                "piano-harpsichord-touch",
             ),
-            (
-                "--firmware-piano-soft-release",
-                false,
-                true,
-                "piano-soft-release",
-            ),
-        ] {
+        ];
+        for (index, (flag, label)) in cases.into_iter().enumerate() {
             let o = FirmwareOptions::from_args(&args(&[flag])).unwrap();
             assert!(o.summary().contains(label), "{label}");
             for exact in [false, true] {
@@ -58,8 +58,13 @@ mod tests {
                     o.apply_to(&mut e);
                 }
                 for p in [&e.piano_a, &e.piano_b] {
-                    let got = (p.firmware_dyn_comp_law, p.firmware_soft_release);
-                    assert_eq!(got, (law, soft), "{flag} {exact}");
+                    let got = [
+                        p.firmware_dyn_comp_law,
+                        p.firmware_soft_release,
+                        p.firmware_extra_mute,
+                        p.firmware_harpsichord_touch,
+                    ];
+                    assert_eq!(got, std::array::from_fn(|i| i == index), "{flag} {exact}");
                 }
             }
         }

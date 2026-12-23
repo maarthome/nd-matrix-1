@@ -445,6 +445,12 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-dyn-comp-law`: `PianoLayer::firmware_dyn_comp_law`, Dyn Comp as the ARM
     /// computes it (opt-in, D1293; not part of `--firmware-all`).
     pub piano_dyn_comp_law: bool,
+    /// `--firmware-piano-extra-mute`: `PianoLayer::firmware_extra_mute` (opt-in, D22; not part of
+    /// `--firmware-all`).
+    pub piano_extra_mute: bool,
+    /// `--firmware-piano-harpsichord-touch`: `PianoLayer::firmware_harpsichord_touch` (opt-in,
+    /// D22; not part of `--firmware-all`).
+    pub piano_harpsichord_touch: bool,
     /// `--firmware-piano-soft-release`: `PianoLayer::firmware_soft_release`, Soft Release from the
     /// sound's own data (opt-in, D1293; not part of `--firmware-all`).
     pub piano_soft_release: bool,
@@ -804,6 +810,8 @@ impl Default for FirmwareOptions {
             piano_slew: false,
             piano_dyn_comp: false,
             piano_dyn_comp_law: false,
+            piano_extra_mute: false,
+            piano_harpsichord_touch: false,
             piano_soft_release: false,
             velocity_curves: false,
             program_transpose: true,
@@ -1013,6 +1021,8 @@ impl FirmwareOptions {
             piano_slew: false,
             piano_dyn_comp: false,
             piano_dyn_comp_law: false,
+            piano_extra_mute: false,
+            piano_harpsichord_touch: false,
             piano_soft_release: false,
             velocity_curves: false,
             program_transpose: true,
@@ -1297,6 +1307,8 @@ impl FirmwareOptions {
         }
         o.piano_dyn_comp |= has("--firmware-piano-dyn-comp");
         o.piano_dyn_comp_law |= has("--firmware-piano-dyn-comp-law");
+        o.piano_extra_mute |= has("--firmware-piano-extra-mute");
+        o.piano_harpsichord_touch |= has("--firmware-piano-harpsichord-touch");
         o.piano_soft_release |= has("--firmware-piano-soft-release");
         if has("--firmware-velocity-curves") {
             o.velocity_curves = true;
@@ -1705,11 +1717,7 @@ impl FirmwareOptions {
         engine.piano_b.firmware_slew = self.piano_slew;
         engine.piano_a.firmware_dyn_comp = self.piano_dyn_comp;
         engine.piano_b.firmware_dyn_comp = self.piano_dyn_comp;
-        crate::render_opts_piano_laws::apply_piano_laws(
-            engine,
-            self.piano_dyn_comp_law,
-            self.piano_soft_release,
-        );
+        crate::render_opts_piano_laws::apply_piano_laws(engine, self);
         engine.set_firmware_velocity_curves(self.velocity_curves);
         engine.master_bus.firmware_output = self.master_stage;
         engine
@@ -1885,11 +1893,7 @@ impl FirmwareOptions {
         engine.piano_b.firmware_slew = self.piano_slew;
         engine.piano_a.firmware_dyn_comp = self.piano_dyn_comp;
         engine.piano_b.firmware_dyn_comp = self.piano_dyn_comp;
-        crate::render_opts_piano_laws::apply_piano_laws(
-            engine,
-            self.piano_dyn_comp_law,
-            self.piano_soft_release,
-        );
+        crate::render_opts_piano_laws::apply_piano_laws(engine, self);
         engine.set_firmware_velocity_curves(self.velocity_curves);
         engine.master_bus.firmware_output = self.master_stage;
         engine
@@ -2407,6 +2411,12 @@ impl FirmwareOptions {
         }
         if self.piano_dyn_comp_law {
             parts.push("piano-dyn-comp-law".into());
+        }
+        if self.piano_extra_mute {
+            parts.push("piano-extra-mute".into());
+        }
+        if self.piano_harpsichord_touch {
+            parts.push("piano-harpsichord-touch".into());
         }
         if self.piano_soft_release {
             parts.push("piano-soft-release".into());

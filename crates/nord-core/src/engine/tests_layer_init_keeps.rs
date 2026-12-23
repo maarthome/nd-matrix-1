@@ -27,6 +27,8 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         piano_slew: true,
         piano_dyn_comp: true,
         piano_dyn_comp_law: true,
+        piano_extra_mute: true,
+        piano_harpsichord_touch: true,
         piano_soft_release: true,
         piano_key_up: true,
         piano_stream_edges: true,

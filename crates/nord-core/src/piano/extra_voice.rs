@@ -66,13 +66,13 @@ impl PianoLayer {
         let Some(model) = sound.firmware_level.as_ref() else {
             return false;
         };
-        let dyn_comp = self.level_dyn_comp();
+        let law = self.level_x_law();
         let voices = model.voices_dyn(
             effective_note,
             velocity,
             self.touch_curve(),
             self.extra_voice_string_res(),
-            dyn_comp,
+            law,
         );
         // Every voice needs a stroke; otherwise keep the legacy path.
         let usable = !voices.is_empty()
@@ -88,13 +88,8 @@ impl PianoLayer {
         // Unison as the firmware plays it (`unison.rs`): detune, pan and one added voice.
         let unison = (self.firmware_unison && self.unison > 0).then(|| {
             let (main_pan, added_pan) = unison::pan_gains(model.class());
-            let added = unison::added_voice(
-                model,
-                effective_note,
-                velocity,
-                self.touch_curve(),
-                dyn_comp,
-            );
+            let added =
+                unison::added_voice(model, effective_note, velocity, self.touch_curve(), law);
             (
                 unison::detune_cents(self.unison),
                 main_pan,
@@ -105,7 +100,8 @@ impl PianoLayer {
         let detune = unison.map_or(0.0, |(d, ..)| d);
         for (position, voice) in voices.iter().enumerate() {
             // The SMP mutes every voice but the last (ramp `F-2 = F3 = 0`): not started.
-            if (self.firmware_slew || self.smp_gain_unit()) && position != last {
+            let muted = self.firmware_slew || self.smp_gain_unit() || self.firmware_extra_mute;
+            if muted && position != last {
                 continue;
             }
             self.start_level_voice(
@@ -230,6 +226,20 @@ mod tests {
         let mut image = test_image(60, &[(0, 66, 0), (0, 56, 16), (0, 36, 46)], 40);
         image[0x44] = 5;
         image
+    }
+
+    #[test]
+    fn extra_mute_starts_only_the_main_voice() {
+        let image = two_voice_image();
+        let model = NpnoLevel::parse(&image).unwrap();
+        let mut layer = layer_with(&image, 3, true);
+        layer.firmware_extra_mute = true;
+        layer.note_on(60, 64);
+        let active: Vec<&PianoVoice> = layer.voices.iter().filter(|v| v.active).collect();
+        assert_eq!(active.len(), 1);
+        let main = *model.voices(60, 64).last().unwrap();
+        assert_eq!(active[0].stroke_idx, Some(usize::from(main.record)));
+        assert!(!active[0].extra);
     }
 
     #[test]

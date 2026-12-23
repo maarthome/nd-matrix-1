@@ -10,7 +10,7 @@
 //!
 //! ASSUMED: the first word of each pan pair is the left channel.
 
-use super::npno_level::{NpnoLevel, VoiceLevel};
+use super::npno_level::{NpnoLevel, VoiceLevel, XLaw};
 use super::touch_curve::TouchCurve;
 
 /// Class byte that keeps equal pan words under Unison.
@@ -40,12 +40,10 @@ pub(super) fn added_voice(
     note: u8,
     velocity: u8,
     touch: TouchCurve,
-    dyn_comp: u8,
+    law: XLaw,
 ) -> Option<(u8, VoiceLevel)> {
     let root = model.unison_root(note)?;
-    let voice = *model
-        .voices_dyn(root, velocity, touch, true, dyn_comp)
-        .last()?;
+    let voice = *model.voices_dyn(root, velocity, touch, true, law).last()?;
     Some((root, voice))
 }
 
