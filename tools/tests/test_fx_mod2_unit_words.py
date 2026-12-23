@@ -7,7 +7,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import arm_edit_capture as cap
 import fx_mod2_unit_words as uw
+import pytest
 
 
 def word(x: float) -> int:
@@ -96,3 +98,13 @@ def test_the_phaser_table_is_read_at_the_pointer_of_each_side() -> None:
 def test_pointer_range() -> None:
     assert uw.is_pointer(0xB1C12) and uw.is_pointer(0xE3D81)
     assert not uw.is_pointer(word(1.0)) and not uw.is_pointer(0x3200)
+
+
+def test_switch_words_drop_noise_and_reject_a_faulted_call() -> None:
+    fields = cap.ae.Message.__dataclass_fields__
+    message = cap.ae.Message(**{f: 1 for f in fields})
+    noise = {(message.chip, message.core, message.path, message.dm_word)}
+    assert uw.switch_words(lambda _: ([message], [], ""), 3, set(), "t") == {1: 1}
+    assert uw.switch_words(lambda _: ([message], [], ""), 3, noise, "t") == {}
+    with pytest.raises(RuntimeError, match="t value 3: fault"):
+        uw.switch_words(lambda _: ([message], [], "fault"), 3, set(), "t")

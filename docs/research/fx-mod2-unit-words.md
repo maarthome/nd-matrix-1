@@ -54,7 +54,7 @@ The law delay words are exactly twice the piano's at every captured value (VERIF
 | Synth stage, dB | -103.6 | -123.2 | -59.1 | -59.0 | -103.8 | -74.2 | -117.6 | -117.5 | -83.0 | -80.7 | -77.6 | -77.2 |
 | Same stage with the piano words, dB | -4.2 | 4.0 | 2.8 | 2.8 | 0.5 | -9.1 | -3.1 | -3.4 | 32.1 | 32.3 | 2.2 | 1.8 |
 
-The second row is a control: the null is sensitive to the words. `FLANG` is the worst null; the piano unit's `FLANG` nulls at -65.2 dB in the same harness.
+The null checks the native routine running these words, not the words themselves: the oracle is patched with the same export. The words come from the `words` and `laws` steps. The second row is a control: the null is sensitive to the words. `FLANG` is the worst null; the piano unit's `FLANG` nulls at -65.2 dB in the same harness.
 
 ## 5. The port
 

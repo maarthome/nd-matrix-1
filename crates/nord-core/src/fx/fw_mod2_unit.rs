@@ -7,7 +7,7 @@
 //! patched with the words below, run at [`UNIT_RATE_HZ`].
 //!
 //! Provenance: VERIFIED, the synth unit's context (instance row, boot log, ARM messages of OS
-//! v1.66) against the port's words: `python tools/fx_mod2_unit_words.py check`. Words that are not
+//! v1.66) against the port's words: `python tools/fx_mod2_unit_words.py words`. Words that are not
 //! listed here are the same on the synth and piano units and keep their value, so their duration
 //! in seconds is half as long on the synth unit (`ENS` centre delays, `VIBE` tap).
 //!
@@ -22,7 +22,7 @@ pub(super) const UNIT_RATE_HZ: f32 = 86_804.69;
 
 /// Delay and swing words of the synth unit over those of the piano unit, where they differ.
 /// VERIFIED: ratio 2.0 at every captured value of `kFx2Amt` and `kFx2Rate`
-/// (`python tools/fx_mod2_unit_words.py check`).
+/// (`python tools/fx_mod2_unit_words.py laws`).
 pub(super) const DELAY_FACTOR: f32 = 2.0;
 
 /// The law written delay words of `kFx2Type` `ty` that the synth unit doubles. `CHOR` (4, 5) is
@@ -37,7 +37,7 @@ pub(super) const fn doubled_laws(ty: u8) -> &'static [i32] {
 
 /// Where the synth unit's `PHAS` table starts inside the port's table: it follows the 129 words
 /// of the piano unit's. VERIFIED: the two pointers `c[0x1A]` and the DM words
-/// (`python tools/fx_mod2_unit_words.py check`).
+/// (`python tools/fx_mod2_unit_words.py words`).
 pub(super) const PHAS_TABLE_START: u32 = 129;
 
 /// `PHAS` variation (`kFx2Type` 1). VERIFIED: image row and boot log.

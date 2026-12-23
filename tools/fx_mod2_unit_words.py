@@ -161,6 +161,11 @@ def table_matches(image: bytes, address: int, port: tuple[int, dict[int, int]]) 
     return list(firmware) == [words[start + k] for k in range(PHAS_WORDS)]
 
 
+def switch_words(send, ty: int, noise: set, what: str) -> dict[int, int]:
+    """`address: word` of the messages of a switch to `ty`; a faulting ARM call raises."""
+    return dict(var.captured_steps(send, [ty], noise, what)[0])
+
+
 def cmd_words(args: argparse.Namespace) -> int:
     import arm_edit_capture as cap
     import arm_steady as ast
@@ -181,18 +186,18 @@ def cmd_words(args: argparse.Namespace) -> int:
         "piano": (args.fx_sram.read_bytes(), var.script_words(args.fx_script.read_text())),
     }
     chips["synth"] = chips["piano"]
+
+    def apply(address: int, value: int):
+        return cap.apply_value(emu, address, edit_id, value, 2_000_000)
+
     bad = 0
     for ty in range(12):
         fw = {}
         for kind, index in UNITS.items():
             ast.restore(emu, blob)
             emu.install_dsp_ports()
-            during, later, _ = cap.apply_value(emu, units[index].address, edit_id, ty, 2_000_000)
-            sent = {
-                m.dm_word: m.word2
-                for m in during + later
-                if (m.chip, m.core, m.path, m.dm_word) not in noise
-            }
+            send = functools.partial(apply, units[index].address)
+            sent = switch_words(send, ty, noise, f"type {ty} {kind}")
             image, boot = chips[kind]
             base = BASES[kind][ty]
             fw[kind] = {o: sent.get(base + o, var.power_on(image, boot, base + o)) for o in OFFSETS}
