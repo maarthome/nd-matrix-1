@@ -94,8 +94,33 @@ pub const VARIANTS: &[Variant] = &[
         &["--firmware-piano-bus"],
         "ASSUMED",
     ),
+    v(
+        "sustain_hold",
+        // organ and synth layers: every clip (`hw_spec` has no scope for two families)
+        "global",
+        &["--firmware-sustain-hold"],
+        "MIXED",
+    ),
+    v(
+        "synth_restrike",
+        "synth",
+        &["--firmware-synth-restrike"],
+        "VERIFIED",
+    ),
     v("piano_slew", "piano", &["--piano-slew-fw"], "MIXED"),
     v("piano_key_up", "piano", &["--piano-keyup-fw"], "MIXED"),
+    v(
+        "piano_dyn_comp_law",
+        "piano",
+        &["--firmware-piano-dyn-comp-law"],
+        "EMPIRICAL",
+    ),
+    v(
+        "piano_soft_release",
+        "piano",
+        &["--firmware-piano-soft-release"],
+        "MIXED",
+    ),
     v("piano_unison", "piano", &["--piano-unison-fw"], "MIXED"),
     v(
         "piano_stream_edges",
@@ -180,6 +205,18 @@ pub const VARIANTS: &[Variant] = &[
         &["--synth-sustain-pedal"],
         "ASSUMED",
     ),
+    v(
+        "program_fx_global",
+        "fx",
+        &["--program-fx-global"],
+        "ASSUMED",
+    ),
+    v(
+        "program_performance",
+        "synth",
+        &["--program-performance"],
+        "ASSUMED",
+    ),
     v("measured_laws", "synth", &["--measured-laws"], "EMPIRICAL"),
     v(
         "sample_pitch_fw",
@@ -202,6 +239,12 @@ pub const VARIANTS: &[Variant] = &[
         "ASSUMED",
     ),
     v("fx_pump_clock_law", "fx", &["--pump-clock-law"], "VERIFIED"),
+    v(
+        "fx_compressor_limiter",
+        "fx",
+        &["--fx-compressor-limiter"],
+        "VERIFIED",
+    ),
     v("fx_defaults", "fx", &["--fx-defaults-firmware"], "VERIFIED"),
     v(
         "fx_defaults_reset",
@@ -261,6 +304,19 @@ mod tests {
         ids.sort_unstable();
         ids.dedup();
         assert_eq!(ids.len(), VARIANTS.len());
+    }
+
+    /// `tools/fw_parity_audit.py` `hw_spec` drops a variant whose scope it does not know.
+    #[test]
+    fn every_scope_is_one_the_hardware_spec_selects() {
+        for var in VARIANTS {
+            assert!(
+                ["fx", "global", "organ", "piano", "synth", "sample"].contains(&var.scope),
+                "{}: {}",
+                var.id,
+                var.scope
+            );
+        }
     }
 
     #[test]

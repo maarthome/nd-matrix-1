@@ -78,7 +78,9 @@ impl Census {
             std::array::from_fn(|t| s.pcm[(n + t).saturating_sub(2).min(s.pcm.len() - 1)])
         };
         for n in 0..2.min(s.pcm.len()) {
-            self.start_diff_max = self.start_diff_max.max(tap_diff(&hw.taps(n), &plain(n)));
+            self.start_diff_max = self
+                .start_diff_max
+                .max(tap_diff(&hw.taps(n as isize), &plain(n)));
         }
         let Some((ls, le)) = s.loop_points else {
             return;
@@ -92,7 +94,8 @@ impl Census {
         let after = |start: usize| (0..HISTORY).map(move |k| s.pcm.get(start + k));
         self.loop_seam_mismatch += usize::from(!after(ls).eq(after(le)));
         for n in le.saturating_sub(3)..le {
-            self.loop_diff_max = self.loop_diff_max.max(tap_diff(&hw.taps(n), &plain(n)));
+            let taps = hw.taps(n as isize);
+            self.loop_diff_max = self.loop_diff_max.max(tap_diff(&taps, &plain(n)));
         }
     }
 

@@ -33,6 +33,8 @@ The core's added voice (root and level) equals the ARM's on Velvet Grand notes 2
 
 `Edt_Pno_kDynComp` 0 against 3 at velocity 20, 90 (Velvet Grand, Astoria Grand) and 20, 127 (Velvet Grand, Wurlitzer 1; velocity 90 for Astoria): the ARM words of a note-on are equal except voice-slot addresses. So Dyn Comp does not change a voice's level, step or decay word in this run. This agrees with the LLE, where Dyn Comp changes nothing ([lle-layer-gain-slopes](lle-layer-gain-slopes.md)). It does not show what the instrument does.
 
+> **Correction (2026-12-23):** the Dyn Comp results below are wrong. The probe passed raw values where the dispatcher takes Q16.16, so every run compared Dyn Comp 0 with 0. Dyn Comp does change the note-on level: [piano-dyncomp-soft-release](piano-dyncomp-soft-release.md).
+
 ### Dyn Comp, second pass (2026-12-22): no sound word at edit, load, note or recall
 
 The run above kept only the note-on words, so a word sent at the edit itself would have been lost. This pass keeps them all (same OS v1.66 ARM image, `Velvet Grand Med 6.1`, a v6 piano, which p.25-26 requires; `tools/arm_piano_dyncomp.py`, procedure below).

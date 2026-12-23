@@ -102,11 +102,6 @@ impl Stage4Engine {
             });
         }
     }
-
-    /// Velocity an Extern layer transmits after its Keyboard Velocity curve.
-    pub(super) fn extern_velocity(&self, i: usize, velocity: u8) -> u8 {
-        self.extern_menu.velocity[i].map(velocity)
-    }
 }
 
 #[cfg(test)]

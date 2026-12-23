@@ -36,7 +36,7 @@ None of the native constants is changed here: the signal path from the words to 
 
 ## Implications
 
-- The percussion is a regular key item of the same generator as the nine drawbars, with a per-key weight table (now committed as VERIFIED data, `organ/b3_perc_fw.rs`, not wired) and global coefficients that depend only on speed and level.
+- The percussion is a regular key item of the same generator as the nine drawbars, with a per-key weight table (read from the user's OS update file, `organ/b3_perc_weights.rs`; no values are stored, D128) and global coefficients that depend only on speed and level.
 - Key-up and velocity: no velocity source exists for the organ; key-up is a plain reset of the same words.
 
 ## Follow-ups

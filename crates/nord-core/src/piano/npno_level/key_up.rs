@@ -28,7 +28,14 @@ const KEY_UP_LAYER: u8 = 2;
 impl NpnoLevel {
     /// `(record, F15 in Q23)` of the key-up sample for the note struck at `velocity`; `None` when
     /// the note is unmapped or its root has no key-up stroke.
-    pub fn key_up(&self, note: u8, velocity: u8, touch: TouchCurve) -> Option<(u16, u32)> {
+    /// `soft`: Soft Release on, so `b` comes from `0x5CE` when the file has that data.
+    pub fn key_up(
+        &self,
+        note: u8,
+        velocity: u8,
+        touch: TouchCurve,
+        soft: bool,
+    ) -> Option<(u16, u32)> {
         let velocity = velocity.clamp(1, 127);
         let main = self.pick(note, 0, u16::from(touch.velocity_position(velocity)))?;
         let limit = u16::from(main.floor);
@@ -38,7 +45,12 @@ impl NpnoLevel {
             position += RETRY_STEP;
             record = self.pick(note, KEY_UP_LAYER, position)?;
         }
-        let b = i32::from(self.key_up_bytes[usize::from(note.min(127))]);
+        let table = if soft && self.has_soft_release() {
+            &self.facts.key_up_soft
+        } else {
+            &self.key_up_bytes
+        };
+        let b = i32::from(table[usize::from(note.min(127))]);
         let n = i32::from(record.offset) + 2 * KEY_UP_X - 2 * b;
         Some((record.index, level_q23(level_table(), n)))
     }
@@ -69,17 +81,17 @@ mod tests {
     fn a_record_whose_limit_is_below_the_note_position_is_skipped() {
         // Position 14 (velocity 110): record 0 (threshold 7) has limit 13, so 14, 19, 24.
         let m = model(&[(0, 0), (7, 14)], &[(-31, 7, 13), (-41, 22, 31)], -14);
-        assert_eq!(m.key_up(60, 110, TouchCurve::Medium).unwrap().0, 3);
+        assert_eq!(m.key_up(60, 110, TouchCurve::Medium, false).unwrap().0, 3);
         // Velocity 127: position 0, record 0 is within its limit; n = -31 + 10 + 28 = 7.
-        let (record, q) = m.key_up(60, 127, TouchCurve::Medium).unwrap();
+        let (record, q) = m.key_up(60, 127, TouchCurve::Medium, false).unwrap();
         assert_eq!((record, q), (2, level_q23(level_table(), 7)));
     }
 
     #[test]
     fn no_key_up_stroke_means_no_level() {
         let m = model(&[(0, 0)], &[], 0);
-        assert!(m.key_up(60, 100, TouchCurve::Medium).is_none());
-        assert!(m.key_up(10, 100, TouchCurve::Medium).is_none());
+        assert!(m.key_up(60, 100, TouchCurve::Medium, false).is_none());
+        assert!(m.key_up(10, 100, TouchCurve::Medium, false).is_none());
     }
 
     /// Factory bank words; returns early without `.reference/` or `NS4_FACTORY_BACKUP` (D20).
@@ -121,7 +133,7 @@ mod tests {
             let bytes = archive.read_entry(&mut file, name).unwrap();
             let m = NpnoLevel::parse(&bytes).unwrap();
             for &(velocity, word) in words {
-                let (_, q) = m.key_up(60, velocity, TouchCurve::Medium).unwrap();
+                let (_, q) = m.key_up(60, velocity, TouchCurve::Medium, false).unwrap();
                 assert_eq!(
                     (q as f32 / 8_388_608.0).to_bits(),
                     word,
@@ -129,6 +141,70 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// ARM `F15` words (Q23) at note 60, velocity 90, String Res on (the default program), D1293.
+    /// Velvet Grand is compared through `key_up`. For the other sounds the engine's record choice
+    /// differs from the ARM's (open, OQ in `piano-dyncomp-soft-release.md`), so the two per-key
+    /// tables are checked against the record offset the ARM used. Returns early without the
+    /// factory bank (D20).
+    #[test]
+    fn factory_sounds_reproduce_the_arm_soft_release_words() {
+        let path = std::env::var_os("NS4_FACTORY_BACKUP")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| {
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b")
+            });
+        if !path.is_file() {
+            return;
+        }
+        let archive = Ns4BackupArchive::open(&path).unwrap();
+        let mut file = std::fs::File::open(&path).unwrap();
+        let mut load =
+            |name: &str| NpnoLevel::parse(&archive.read_entry(&mut file, name).unwrap()).unwrap();
+        const FULL: u32 = 8_388_607;
+
+        let velvet = load("Piano/Grand/Velvet Grand Med 6.1.npno");
+        for (velocity, off, soft) in [
+            (40, FULL, 5_470_849),
+            (90, FULL, 3_824_041),
+            (127, 7_736_949, 3_070_410),
+        ] {
+            let word = |soft| {
+                let touch = TouchCurve::Medium;
+                velvet.key_up(60, velocity, touch, soft).unwrap().1
+            };
+            assert_eq!((word(false), word(true)), (off, soft), "{velocity}");
+        }
+        assert!(velvet.dyn_comp_eligible() && velvet.has_soft_release());
+
+        // `(file, rec[0x5E] the ARM used, soft word, has data)`.
+        for (name, offset, soft, data) in [
+            (
+                "Piano/Electric/EP1 Deep Timbre Lrg 6.1.npno",
+                -50,
+                1_703_416,
+                true,
+            ),
+            ("Piano/Electric/Wurlitzer 1  6.3.npno", -41, 4_873_972, true),
+            ("Piano/Grand/Bright Grand Sml 6.1.npno", -63, FULL, false),
+        ] {
+            let m = load(name);
+            assert_eq!(m.has_soft_release(), data, "{name}");
+            let table = if data {
+                &m.facts.key_up_soft
+            } else {
+                &m.key_up_bytes
+            };
+            let q = |b: i8| level_q23(level_table(), offset + 2 * KEY_UP_X - 2 * i32::from(b));
+            assert_eq!(
+                (q(m.key_up_bytes[60]), q(table[60])),
+                (FULL, soft),
+                "{name}"
+            );
+        }
+        assert!(!load("Piano/Clavinet/French Harpsi 1D  6.1.npno").dyn_comp_eligible());
     }
 
     #[test]

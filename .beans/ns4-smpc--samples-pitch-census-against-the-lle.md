@@ -1,0 +1,27 @@
+---
+# ns4-smpc
+title: 'SAMPLES pitch and zone of the factory programs against the LLE'
+status: completed
+type: task
+priority: normal
+created_at: 2026-12-23T08:00:00Z
+updated_at: 2026-12-23T11:00:00Z
+parent: ns4-lle1
+---
+
+## Context
+`--sample-pitch fw` (D35, D65) stayed opt-in while the writer of the pitch entry `e` was unknown. It is known since [sy-pitch-sport3](../docs/research/sy-pitch-sport3.md).
+
+## Higher Goal
+The native core matches the firmware, with the LLE as oracle.
+
+## Acceptance Criteria
+- [x] Pitch and zone of the SAMPLE voices of the factory programs compared with the LLE
+- [x] What does not match is fixed or recorded
+- [x] Sample loops: validated, or the reason they cannot be
+
+## Out of Scope
+Flipping the `--sample-pitch` default; Unison on sample layers (`ns4-9z13`); legato, glide and vibrato on sample layers.
+
+## Summary of Changes
+`sample_pitch_native` and `tools/sample_pitch_census.py`. `\0map` records read from `0x526` (stroke 0 kept, `vel_max` of the right record); with `sample_pitch_fw` the layer octave picks the zone. Results and open cases: [sample-pitch-census](../docs/research/sample-pitch-census.md). Loops cannot be checked on the LLE.

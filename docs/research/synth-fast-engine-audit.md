@@ -60,9 +60,11 @@ There is no per-layer FX send level: each layer owns its chain. Polyphony is not
 | `raw.smp_timbre` | 0 215/119 |
 | `sample.channels` | stereo 154/92; mono 61/47 |
 | `sample.loop` | looped 159/97; one-shot 55/42; mixed 1/1 |
-| `sample.velocity_layers` | 2 198/113; 3+ 17/15 |
-| `sample.velocity_partial_range` | yes 215/119 |
+| `sample.velocity_layers` | 1 for every layer (corrected 2026-12-23, note below) |
+| `sample.velocity_partial_range` | no for every layer (corrected 2026-12-23, note below) |
 | `sample.zones` | >=21 206/115; 6..21 9/9 |
+
+Correction 2026-12-23 ([sample-pitch-census](sample-pitch-census.md)): the `\0map` records were read two bytes early, which gave the first zone of every sample the record count as `vel_max`. Read correctly, all 195 factory `.nsmp4` reach velocity 127 from 0 or 1 in every record and no two records share a key: **no factory sample has velocity layers**. Gap G01 below (rank, score, reasons and follow-ups) rests on the wrong reading and counts for no factory program.
 
 **Filter**
 
@@ -173,13 +175,13 @@ Path: `cbin/synth_osc.rs:36` maps (category, wave) to a legacy waveform; `synth_
 
 | Wave (n) | Class | Where | Tag | Test | Note |
 |---|---|---|---|---|---|
-| PURE Sine 0 (6/4), Triangle 1 (2/2) | PLACEHOLDER | `synth/render_va.rs:74-86`, `p_table.rs:70` (idle row) | ASSUMED (`synth_osc.rs:33`) | none | stages `0x120CD0`, `0x121183` unmodelled; plain sine / naive triangle; oracle gain 1.001 for sine ([synth-osc-gain-oracle](synth-osc-gain-oracle.md)) not applied |
+| PURE Sine 0 (6/4), Triangle 1 (2/2) | opt-in EXACT\* (default stand-in) | `synth/fw_pure.rs` (stages `0x120CD0`, `0x121183`) | VERIFIED 320/320 (D1304) | `fw_pure.rs` goldens | level row unchanged; `--synth-pure-waves` |
 | PURE Saw 2 (49/34) | APPROX (helper EXACT) | `synth/hw_saw.rs:86-97`, row `p_table.rs:235` | VERIFIED helper, EMPIRICAL row 0.4 / 0.85 | `tests_hw_saw_golden.rs:210` | helper `0x12501F` within 5.9e-8; stage `0x1215FB` not a stage; row fitted on filter_bank |
-| PURE Square 3 (6/5), Pulse 33 4 (2/2) | APPROX | `render_va.rs:66-73`, `synth_params.rs:39-46`, `p_table.rs:239` | ASSUMED widths 0.5 / 0.33 | `synth_params.rs:356` (widths) | PolyBLEP pulse, not stage `0x121B99`; P words give 0.175 / 0.2 / 0.25 ([synth-p-writer](synth-p-writer.md)) |
+| PURE Square 3 (6/5), Pulse 33 4 (2/2) | opt-in EXACT\* (default polyBLEP) | `synth/fw_pure.rs` (stage `0x121B99`) | VERIFIED 320/320, ARM words (D1304) | `fw_pure.rs` goldens | level row unchanged |
 | PURE White Noise 6 (25/22) | EXACT\* | `fw_stages/laws.rs:10-60`, row `p_table.rs:286` | VERIFIED | `fw_stages/laws.rs:114` | LCG bit exact; level row 0.4 and cutoff factor 1.0 not firmware |
 | SUB OSC Sub Square Saw 0 (1/1) | EXACT\* | `fw_sub.rs:19` | VERIFIED 320/320 | `fw_sub.rs:32` | never level-checked on the oracle |
 | SYNC 1 (1/1), 2 (6/6), 3 Square (3/3), 6 (3/3), 7 (2/2), 8 (1/1) | EXACT\* | `fw_sync1.rs`, `fw_sync.rs`, `fw_sync3.rs`, `fw_sync6.rs` | VERIFIED 320/320 or 960/960 | `fw_sync1.rs:51`, `fw_sync.rs:82`, `fw_sync3.rs:66`, `fw_sync6.rs:126,138,150` | row idle (gain 1.0); no hardware clip for SYNC |
-| SYNC Pulse 33 4 (2/2) | PLACEHOLDER | `fw_sync3.rs:20,38` | PULSE_WORD VERIFIED idle, "stays idle" ASSUMED | `fw_sync3.rs:66` | renders like wave 3 |
+| SYNC Pulse 33 4 (2/2) | opt-in EXACT\* (default idle word) | `fw_sync3.rs`, `fw_pure.rs` pulse words | VERIFIED ARM words (D1304) | `fw_pure.rs` goldens | spread scale ASSUMED |
 | SHAPE Triangle 0 (16/16) | EXACT\* core, shape word EMPIRICAL | `render.rs:148-160`, `fw_shape.rs:52`, row `p_table.rs:244` | VERIFIED stage; shape = Osc Ctrl (2 programs) | `fw_shape.rs:74`, `tests_strip.rs:155` | honours Unison (render_va path) |
 | SHAPE Saw 1 (26/20) | PLACEHOLDER | `render.rs:166-173`, `p_table.rs:70` | ASSUMED | none | plain firmware-helper saw; stage `0x12169D` unmodelled; Osc Ctrl ignored |
 | SHAPE Square 2 (20/16) | EXACT\* at idle shape | `fw_stages/laws.rs:79`, `render.rs:185` | VERIFIED idle | `fw_stages/laws.rs:135` | shape word fixed 0.5, Osc Ctrl IGNORED by default |
@@ -201,7 +203,7 @@ Path: `cbin/synth_osc.rs:36` maps (category, wave) to a legacy waveform; `synth_
 | FM-H ratio `FM_RATIOS[wave % 16]` (28/20), FM-I (10/7) | PLACEHOLDER | `synth_params.rs:82-84`, `synth/dsp.rs:6`, `synth/mod.rs:585-590` | untagged | `synth_params.rs:356` | FM-H and FM-I identical; group A..E ignored; ratio table is not the firmware list; feedback 0.25 for odd waves and sub 0.35 invented |
 | FM firmware stages (`fw_fm/`) | UNREACHABLE | `fw_fm/mod.rs:10-13` | VERIFIED stages 1240/1240, 1040/1040; wiring open | `tests_fw_fm_golden.rs` | nothing in `render.rs` calls it |
 | SAMPLES zone choice (215/119) | APPROX | `synth_sample.rs:138-153`, `voice_alloc.rs:100` | untagged | `synth_sample.rs:183` | first zone covering the key; nearest root otherwise |
-| SAMPLES velocity layers (215/119, all with >= 2 layers) | APPROX (G01 fixed: hard edge on the file's velocity ranges) | `synth_sample.rs` `zone_for`, `LoadedSynthSample::vel_low` / `vel_high`, `synth/voice_alloc.rs:101` | ranges VERIFIED data, hard edge ASSUMED | `synth/tests_sample_velocity.rs`, `synth_sample.rs` tests | ARM selection rule, cross-fade between layers and `SmpDynamic` untraced |
+| SAMPLES velocity layers (no factory sample has any, corrected 2026-12-23) | not used by the factory bank | `synth_sample.rs` `zone_for`, `LoadedSynthSample::vel_low` / `vel_high`, `synth/voice_alloc.rs` | ranges VERIFIED data, hard edge ASSUMED for layered samples | `synth/tests_sample_velocity.rs`, `synth_sample.rs` tests | ARM selection rule and `SmpDynamic` untraced |
 | SAMPLES loop (160/97), release, zone tune | APPROX / IGNORED | `sample_osc.rs:61-110` | untagged, "unverified" in [synth-sample-kernel-rule](synth-sample-kernel-rule.md) s4 | `sample_osc.rs:252` (synthetic) | loop end = stroke end; crossfade only for synthetic zones; no release sample code |
 | SAMPLES kernel by key (215/119) | EXACT | `sinc/key_rule.rs:35-41`, `render.rs:467-476` | VERIFIED rule; "key = MIDI key" ASSUMED | `sinc/key_rule.rs:71` | the firmware key includes Octave Shift, the code passes `v.note` (code reading) |
 | SAMPLES 12-tap kernels | EXACT | `sample_osc.rs:30-35` | VERIFIED 5.9e-8 | `sample_osc.rs:182` | values only |
@@ -214,11 +216,11 @@ Path: `cbin/synth_osc.rs:36` maps (category, wave) to a legacy waveform; `synth_
 | Parameter = value (n) | Class | Where | Tag | Test | Note |
 |---|---|---|---|---|---|
 | Osc Ctrl on PURE 0-2, 6; SHAPE 1, 2; SUB; SYNC 0; MISC 0, 1 | IGNORED | `render_va.rs`, `render.rs:185` | untagged | none | |
-| Osc Ctrl on PURE pulses | APPROX | `synth_params.rs:60`, `render_va.rs:66-70` | ASSUMED | `synth_params.rs:356` | width `base (1 - 0.9 ctrl)`; hardware semantics unverified |
+| Osc Ctrl on PURE pulses | opt-in EXACT (default APPROX) | `synth/fw_pure.rs` | VERIFIED: the stage does not read it (D1304) | `tests_fw_pure_render.rs` | |
 | Osc Ctrl on SHAPE 0 | APPROX | `render.rs:148-157` | EMPIRICAL (Smooth Lead, Crunch Synth) | `tests_strip.rs:155` | shape = ctrl |
 | Osc Ctrl on SHAPE 3, 4, SHAPE SINE, SUB 0, SYNC, MISC 2 | APPROX | `fw_stages/mod.rs:140-190` | ASSUMED (shape word = ctrl) | cores only | verified at the idle word only |
 | Osc Ctrl on MULTI / SUPER (`s5 = ctrl`) | APPROX | `p_stage_words.rs:77-84` | VERIFIED chain, end-to-end ASSUMED | `p_stage_words.rs:127` | |
-| Fine / coarse tune (fine non-zero 42 layers, coarse non-zero 32) | APPROX | `synth_params.rs:87`, `voice_alloc.rs:40` | value scales ASSUMED | `synth_params.rs:315` | `fine + 100 coarse` cents; ANALOG, WAVE, FM only |
+| Fine / coarse tune (fine non-zero 42 layers, coarse non-zero 32) | EXACT | `synth_params.rs:87`, `voice_alloc.rs:40` | law VERIFIED (ARM, [synth-pure-waves](synth-pure-waves.md)) | `synth_params.rs:315` | `fine + 100 coarse` cents; ANALOG, WAVE, FM only |
 | Octave -2..2 (n in section 3) | APPROX | `synth_params.rs:176`, `voice_alloc.rs:38` | ASSUMED | `voice_alloc.rs:331` | firmware range -6..6, unit unverified |
 | Unison 0 (363/213) | EXACT (trivial) | `render.rs:119` | none | `voice_alloc.rs` unison test | |
 | Unison 1, 2, 3 ratios (70/51, 57/47, 91/72) on the VA and WAVE paths | EXACT ratios | `synth_tables.rs:38,54` | VERIFIED ratios (`0x2f9ee8`), EMPIRICAL count and channels | `synth_tables.rs:128`, `voice_alloc.rs:241` | evidence: one pure-saw clip |
@@ -260,7 +262,7 @@ Path: `cbin/synth_osc.rs:36` maps (category, wave) to a legacy waveform; `synth_
 | LFO rate (table) | EXACT | `cbin/presets.rs:175`, `render.rs:19` | VERIFIED (OLED and audio, 2 %) | `tests_osc_lfo.rs:180,194` | free running, one global phase per layer, no key sync, no delay |
 | LFO to Pitch (38/33) | EXACT depth curve | `render.rs:63-70`, `synth_tables.rs:86` | VERIFIED (`0x2ca2c0`) | `tests_osc_lfo.rs:69` | |
 | LFO to Filter (52/38) | APPROX | `render.rs:51-61` | untagged (0.8 factor) | none | hardware sweeps at least +1.8 / -2.7 oct at Mod Amt 4.4 against about +/-0.6 here ([dsoundman-synth-lfo](dsoundman-synth-lfo.md) s4); oracle law 512 x depth x lfo semitones is opt-in |
-| LFO to Osc Ctrl (66/50) | APPROX, mostly IGNORED | `render.rs:80-86,459`, `render_va.rs:67-70` | untagged | none | reaches WAVE (+/-0.5), FM (+/-0.4), PURE pulses only |
+| LFO to Osc Ctrl (66/50) | APPROX, mostly IGNORED | `render.rs:80-86,459`, `render_va.rs:67-70` | untagged | none | reaches WAVE (+/-0.5), FM (+/-0.4), PURE pulses (not with `--synth-pure-waves`) only |
 | LFO Master Clock (13/10) | IGNORED | decoded `synth_preset.rs:397`, `synth_params.rs:132-150` never reads it | untagged | `tests_perf.rs:280` (manual API) | spec s5 "lockable to Master Clock" holds only through the manual API |
 | LFO rate / amount morph | EXACT sums | `synth_morph.rs:92-98,221-222` | VERIFIED sum, geometric Hz ASSUMED | `synth_morph.rs` tests | decode comments "engine has no slot" are stale |
 | Vibrato ON (13/11), DLY (46/38) | APPROX | `render.rs:304-312`, `synth_preset.rs:141-175` | structure EMPIRICAL; delay list VERIFIED | `tests_osc_lfo.rs:31` | depth 92 cents at 10 from one amount (46 c at 5.0) 2026-12-23: ARM depth and delay laws recovered, opt-in `--synth-vibrato-law` ([synth-vibrato-law](synth-vibrato-law.md)). |
@@ -408,7 +410,7 @@ Beans (parent `ns4-lle1`): G19 `ns4-zyx9`, G07 `ns4-dowg`, G01 `ns4-5m4r`, G08 `
 | G33 | Layer pan field decoded but unused | 35 / 67 | 2 | 514 of 581 layers read 0, so the field may not be a pan; find the ARM consumer first. |
 | G20 | Master Clock sync: LFO ignores it, arpeggiator tempo coupling open (OQ39) | 22 / 38 | 3 | LFO clock sync is decoded and dropped; arpeggiator coupling is OQ39. |
 | G15 | WAVE oscillators play a synthetic 64-table bank | 12 / 14 | 5 | Wrong kind of sound on 12 programs; needs the firmware wave tables (runtime loading only, D128) and the id mapping of `--synth-wave-bank`. |
-| G22 | Arpeggiator RANDOM, ZIGZAG, Poly and KB sync are native assumptions | 18 / 23 | 3 | RANDOM, ZIGZAG, Poly, KB sync: no ARM capture. |
+| G22 | Arpeggiator RANDOM, ZIGZAG, Poly and KB sync are native assumptions | 18 / 23 | 3 | RANDOM, ZIGZAG, Poly, KB sync: no ARM capture. 2026-12-23: captured and ported as opt-in `--synth-arp-step-law` ([arp-step-law](arp-step-law.md)). |
 | G32 | Pitch Stick enable and range of the program are not decoded | 21 / 36 | 2 | Pitch Stick enable and range are program fields that no decoder reads. |
 | G29 | Osc envelope to pitch depth: 12 semitone default against the 48 semitone firmware law | 9 / 12 | 4 | 12 semitone default against 48 st (VERIFIED, opt-in `osc_env_fw_pitch`). |
 | G25 | SAMPLES Natural / No Dyn / Fast Atk option (kSmpDynamic) not decoded | 10 / 18 | 3 | `kSmpDynamic` (sound `+125`) is non-zero on 18 sample layers; decode it and find its effect on zone choice and attack. |
