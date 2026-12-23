@@ -256,11 +256,12 @@ The ticks below mean the model exists and is tested. Which parts match the firmw
 - [x] Real flash reads: `NS4_LLE_FLASH_IMAGE=<.ns4b>` serves the library as sample flash, opt-in, read-only (D371, [lle-flash-reads](research/lle-flash-reads.md)); the note-on fault is explained and fixed opt-in (frozen tick word, D425); the SY side of a note and stroke tables on a PIANO SELECT stay open
 - [x] SY / SMP boot-state equality: every data word the ARM sends is held by the DSP, two SMP mailboxes consumed (`tools/sharc_boot_equality.py`, [arm-boot-state](research/arm-boot-state.md) s1.1)
 - [x] Farfisa state: the silent oracle pass was the missing key-down weights; with them it sounds ([organ-output-level](research/organ-output-level.md) s4)
-- [ ] Output-stage level for the B3 clip, Vox level word (2026-12-23: in progress in a parallel session)
-- [x] B3 clip gap decomposed: layer B (section II off in the program) and notes outside the zone cause the sub and most of the RMS gap; Farfisa sounds in the oracle with the key-down words ([organ-output-level](research/organ-output-level.md))
+- [x] Vox level word: the swell word `DM 0x95FD1` (D25); the Vox lane is the verified chain (D374)
+- [ ] Output-stage level for the B3 clip: no organ gain word in the firmware (D315), default unchanged (D334); open: multi-note LLE replay with the rotary, FX1 `+0x68` / `+0x70` with a running rotary, a hardware recording at a known level ([organ-output-level](research/organ-output-level.md), status 2026-12-23)
+- [x] B3 clip gap decomposed: layer B sounding outside its key zone causes the sub and most of the RMS gap (not section II, which is empty; [engine-routing](research/engine-routing.md)); Farfisa sounds in the oracle with the key-down words ([organ-output-level](research/organ-output-level.md))
 - [x] Engine rotary drive scale: preset unit 0..10 reaches the tube law unscaled (gain 8.3 instead of 1.73); opt-in `--rotary-drive scaled` ([b3-rotary](research/b3-rotary.md)); B3 clip with routing: presence -12 dB still fails, flip not made
 - [x] Organ engine routing and level (2026-11-15 split of the item below): section I / II and zone flags honoured by default (D73, `FirmwareRouting`), Farfisa processor port (D74, PR #376), layer level law (organ swell and `(v / 127)^2` D25; synth D87)
-- [ ] Engine: re-run `emu_vs_hw.py --only organ_b3` (re-run since, D225, D291); Vox level word (2026-12-23: in progress in a parallel session)
+- [x] Engine: re-run `emu_vs_hw.py --only organ_b3` (re-run since, D225, D291); Vox level word (D25, D374)
 
 ### 7b.3 Organ
 
@@ -361,6 +362,7 @@ The ticks below mean the model exists and is tested. Which parts match the firmw
 - [x] FX delay feedback effect `CHOR` (21 factory programs): the Mod 2 chorus on the delay output, opt-in `--fx-delay-fb-chorus` ([fx-delay-chorus](research/fx-delay-chorus.md)); hardware check open
 - [x] FX delay feedback effect `SPACE` (22 factory programs): the firmware all-passes on the delay output, opt-in `--fx-delay-fb-space` ([fx-delay-space](research/fx-delay-space.md)); hardware check open
 - [x] FX delay feedback effect `VIBE` (11 factory programs): the firmware all-pass sweep on the delay output, opt-in `--fx-delay-fb-vibe` ([fx-delay-vibe](research/fx-delay-vibe.md)); hardware check open
+- [x] FX delay feedback effect `FLAM` (11 factory programs): the firmware tap on the delay output, opt-in `--fx-delay-fb-flam` ([fx-delay-flam](research/fx-delay-flam.md)); hardware check open (OQ92: the words give twice the named 20 / 40 ms)
 - [ ] FX wiring leftovers: whole delay routine `0x1206B0` (words not captured), delay feedback effects (`FwToneStack4` needs no organ words: the organ installs the 2 frame stack `0x1250CF`, never `0x125172`) (2026-12-23: delay in progress in a parallel session)
 - [x] FX unit sample rates: synth at 86,805 Hz, piano and organ at 43,402 Hz; delay line and Analog corrected, opt-in `FirmwareFx::delay_fb_unit_rate` for the default feedback filter ([fx-unit-rates](research/fx-unit-rates.md))
 - [x] Enable gating and the command consumer, type ids swept with the effects enabled ([fx-enable-gating](research/fx-enable-gating.md), D470): `Enable AND kFxEnable` flags a stage task, the ARM pump installs and removes the stage; `[x]` the free write slots are created by the pool constructor (D312); `[ ]` Leslie enable
