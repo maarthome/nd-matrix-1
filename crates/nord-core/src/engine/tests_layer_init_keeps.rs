@@ -120,11 +120,6 @@ pub(super) fn set_all(e: &mut Stage4Engine, options: &FirmwareOptions) {
         o.weight_mode = WeightMode::Firmware;
         o.weight_level = 0.5;
         o.vibrato_link = VibratoLink::Manual;
-        o.detuned_copies = true;
-        o.crosstalk_level = 0.25;
-        o.rotary_close_mic = true;
-        o.rotary_mic_angle_deg = 33.0;
-        o.rotary_stop_angle = 3;
     }
 }
 

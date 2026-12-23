@@ -46,19 +46,11 @@ impl OrganLayer {
         let (mine, theirs) = (self.percussion_fw_env_on(), other.percussion_fw_env_on());
         self.set_percussion_fw_env(theirs);
         other.set_percussion_fw_env(mine);
-        // options of the panel, the plugin and the tools that no program loader writes
+        // options only the tools set; the panel and plugin sound edits stay with the stored layer
         swap(&mut self.drawbar_law, &mut other.drawbar_law);
         swap(&mut self.weight_mode, &mut other.weight_mode);
         swap(&mut self.weight_level, &mut other.weight_level);
         swap(&mut self.vibrato_link, &mut other.vibrato_link);
-        swap(&mut self.detuned_copies, &mut other.detuned_copies);
-        swap(&mut self.crosstalk_level, &mut other.crosstalk_level);
-        swap(&mut self.rotary_close_mic, &mut other.rotary_close_mic);
-        swap(
-            &mut self.rotary_mic_angle_deg,
-            &mut other.rotary_mic_angle_deg,
-        );
-        swap(&mut self.rotary_stop_angle, &mut other.rotary_stop_angle);
         swap(&mut self.rotary_drive_unity, &mut other.rotary_drive_unity);
         swap(
             &mut self.rotary_drive_scaled,

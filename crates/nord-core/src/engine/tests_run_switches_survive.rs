@@ -156,3 +156,60 @@ fn layer_swap_leaves_the_run_options_in_place() {
     assert!(e.piano_a.firmware_slew && !e.piano_b.firmware_slew);
     assert!(e.synth_a.sample_pitch_fw && !e.synth_b.sample_pitch_fw);
 }
+
+/// Rotary mic and stop angle edits of the panel, and the plugin's crosstalk and detuned copies,
+/// are sound edits, not run options: a stored layer brings its own back and Layer Init resets them.
+#[test]
+fn organ_sound_edits_travel_with_the_stored_layer() {
+    let edits = |o: &OrganLayer| {
+        (
+            o.rotary_close_mic,
+            o.rotary_mic_angle_deg,
+            o.rotary_stop_angle,
+            o.detuned_copies,
+            o.crosstalk_level,
+        )
+    };
+    let set = |e: &mut Stage4Engine| {
+        for o in [&mut e.organ_a, &mut e.organ_b] {
+            o.rotary_close_mic = true;
+            o.rotary_mic_angle_deg = 33.0;
+            o.rotary_stop_angle = 3;
+            o.detuned_copies = true;
+            o.crosstalk_level = 0.25;
+        }
+    };
+    let fresh = edits(&OrganLayer::new(48_000.0));
+    for path in PATHS {
+        // Layer paste takes A to B, so the stored side of every path is the edited one.
+        let mut e = Box::new(Stage4Engine::new(48_000.0));
+        set(&mut e);
+        let stored = edits(&e.organ_a);
+        assert_ne!(stored, fresh);
+        // these two store the state after or without the edits, see below
+        if matches!(path.name, "redo" | "undo of Layer Init") {
+            continue;
+        }
+        (path.store)(&mut e);
+        for o in [&mut e.organ_a, &mut e.organ_b] {
+            **o = OrganLayer::new(48_000.0);
+        }
+        (path.restore)(&mut e);
+        if path.name.ends_with("layer paste") {
+            let want = if path.name.starts_with("organ") {
+                stored
+            } else {
+                fresh
+            };
+            assert_eq!(edits(&e.organ_b), want, "{}", path.name);
+        } else {
+            assert_eq!(edits(&e.organ_a), stored, "{}", path.name);
+        }
+    }
+    let mut e = Box::new(Stage4Engine::new(48_000.0));
+    set(&mut e);
+    e.layer_init(LayerInitTarget::OrganAb);
+    assert_eq!(edits(&e.organ_a), fresh, "Layer Init");
+    e.undo();
+    assert_ne!(edits(&e.organ_a), fresh, "undo of Layer Init");
+}

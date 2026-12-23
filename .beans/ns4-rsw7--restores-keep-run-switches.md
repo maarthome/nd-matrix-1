@@ -20,7 +20,7 @@ Run switches (command line, firmware panel) are not program data: only the perso
 - [x] No allocator call in the audio callback
 
 ## Out of Scope
-The engine-level options outside the layers; `rotary_stop_mode`, `percussion_poly` and `drawbar_live` stay as before.
+The engine-level options outside the layers; Rotary mic and stop controls, detuned copies, crosstalk, `percussion_poly` and `drawbar_live` are sound edits and travel with the stored layer.
 
 ## Summary of Changes
 `keep_run_switches` / `exchange_run_switches` used by every path that replaces a layer; specs updated; `engine/tests_run_switches_survive.rs`.
