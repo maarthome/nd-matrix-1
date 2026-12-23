@@ -107,9 +107,24 @@ fn saved_library() -> BackupLibraryState {
     let mut library = BackupLibraryState::new();
     library.apply_sample_presets = false;
     library.path_input.clear();
-    let env = std::env::var(nord_core::library_setting::LIBRARY_ENV)
-        .ok()
-        .or_else(|| crate::bundle::library().map(|p| p.display().to_string()));
+    // Every archive in the bundle's sounds/ (.ns4b and .ns4pbundle): the first is the primary
+    // bank, the rest are merged in, as "Merge bank" does in the app. With none there, the
+    // machine's own setting is used.
+    let bundled = crate::bundle::libraries();
+    if let Some((first, rest)) = bundled.split_first() {
+        match library.open_backup_path(first) {
+            Ok(()) => library.path_input = first.display().to_string(),
+            Err(err) => library.error_message = Some(err),
+        }
+        for extra in rest {
+            if let Err(err) = library.add_backup_path(extra) {
+                library.error_message = Some(err);
+            }
+        }
+        return library;
+    }
+
+    let env = std::env::var(nord_core::library_setting::LIBRARY_ENV).ok();
     let config = nord_core::user_config::default_config_path();
     let Some(path) = nord_core::library_setting::effective_path(env.as_deref(), config.as_deref())
     else {

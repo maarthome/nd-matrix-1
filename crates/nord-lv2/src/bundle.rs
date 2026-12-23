@@ -27,6 +27,10 @@ pub const PROGRAMS_DIR: &str = "programs";
 /// Extensions a Nord OS update file arrives as.
 pub const ROM_EXTENSIONS: [&str; 4] = ["zip", "exe", "bin", "dmg"];
 
+/// Sound archives the library reads: a full backup and a Sound Manager bundle. Loose `.npno`
+/// pianos and `.nsmp4` samples are entries *inside* these, not files of their own.
+pub const LIBRARY_EXTENSIONS: [&str; 2] = ["ns4b", "ns4pbundle"];
+
 static BUNDLE: OnceLock<PathBuf> = OnceLock::new();
 
 /// Remembers the bundle path the host passed to `instantiate`. The first call wins; later
@@ -66,8 +70,15 @@ pub fn ensure_dirs() {
 /// First file directly inside `dir` whose extension is in `exts`, in sorted order so a folder
 /// with two banks always resolves to the same one.
 pub fn first_file(dir: &Path, exts: &[&str]) -> Option<PathBuf> {
-    let mut hits: Vec<PathBuf> = std::fs::read_dir(dir)
-        .ok()?
+    all_files(dir, exts).into_iter().next()
+}
+
+/// Every file directly inside `dir` whose extension is in `exts`, sorted by path.
+pub fn all_files(dir: &Path, exts: &[&str]) -> Vec<PathBuf> {
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut hits: Vec<PathBuf> = rd
         .flatten()
         .map(|e| e.path())
         .filter(|p| p.is_file())
@@ -78,7 +89,7 @@ pub fn first_file(dir: &Path, exts: &[&str]) -> Option<PathBuf> {
         })
         .collect();
     hits.sort();
-    hits.into_iter().next()
+    hits
 }
 
 /// The Nord OS update file in the bundle's `roms/`.
@@ -86,9 +97,18 @@ pub fn rom() -> Option<PathBuf> {
     first_file(&dir()?.join(ROMS_DIR), &ROM_EXTENSIONS)
 }
 
-/// The sound bank in the bundle's `sounds/`.
+/// The first sound archive in the bundle's `sounds/`.
 pub fn library() -> Option<PathBuf> {
-    first_file(&dir()?.join(SOUNDS_DIR), &["ns4b"])
+    libraries().into_iter().next()
+}
+
+/// Every sound archive in the bundle's `sounds/`, sorted: the first is the primary bank, the
+/// rest are merged into the catalog the way "Merge bank" does in the app.
+pub fn libraries() -> Vec<PathBuf> {
+    let Some(dir) = dir() else {
+        return Vec::new();
+    };
+    all_files(&dir.join(SOUNDS_DIR), &LIBRARY_EXTENSIONS)
 }
 
 /// The bundle's `programs/`, when it exists.
@@ -127,6 +147,20 @@ mod tests {
             std::fs::write(d.join(n), b"x").unwrap();
         }
         assert_eq!(first_file(&d, &["ns4b"]), Some(d.join("a.ns4b")));
+    }
+
+    #[test]
+    fn a_sound_manager_bundle_counts_as_a_library() {
+        let d = tmp("bundles");
+        std::fs::write(d.join("pack.ns4pbundle"), b"x").unwrap();
+        std::fs::write(d.join("bank.ns4b"), b"x").unwrap();
+        std::fs::write(d.join("piano.npno"), b"x").unwrap();
+        let found = all_files(&d, &LIBRARY_EXTENSIONS);
+        assert_eq!(
+            found,
+            vec![d.join("bank.ns4b"), d.join("pack.ns4pbundle")],
+            "both archives, sorted; a loose .npno is not an archive"
+        );
     }
 
     #[test]

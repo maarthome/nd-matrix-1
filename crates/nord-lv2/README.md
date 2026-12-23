@@ -30,7 +30,8 @@ The bundle carries the user's own Nord files, so a deployed plugin needs no per-
 ```text
 nord-stage4.lv2/
   roms/      the Nord OS update file  (.exe from Nord's Windows updater is fine; .zip/.bin/.dmg too)
-  sounds/    the sound bank           (.ns4b)
+  sounds/    sound archives           (.ns4b backups and .ns4pbundle Sound Manager bundles;
+                                      the first by name is primary, the others are merged)
   programs/  programs the `program` port steps through (.ns4p)
 ```
 

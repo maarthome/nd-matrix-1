@@ -101,7 +101,7 @@ for sub in roms sounds programs; do
 done
 
 rom=$(find "$DEST/roms" -maxdepth 1 -type f \( -iname '*.exe' -o -iname '*.zip' -o -iname '*.bin' -o -iname '*.dmg' \) | sort | head -n 1)
-bank=$(find "$DEST/sounds" -maxdepth 1 -type f -iname '*.ns4b' | sort | head -n 1)
+bank=$(find "$DEST/sounds" -maxdepth 1 -type f \( -iname '*.ns4b' -o -iname '*.ns4pbundle' \) | sort | head -n 1)
 echo "In use:"
 echo "  Nord OS file  ${rom:-(none: put the updater .exe in $ROOT/roms)}"
 echo "  Sound bank    ${bank:-(none: put your .ns4b in $ROOT/sounds)}"
