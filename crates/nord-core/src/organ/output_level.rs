@@ -150,12 +150,24 @@ impl super::OrganLayer {
     /// pedal 100, while the chain law is for a neutral (full) pedal, as for Vox
     /// ([`OutputLevel::vox_gain`]). The bleed of `b3_swell_gain` is included.
     ///
-    /// VERIFIED (run): the LLE word reads 0.6199 at boot and 1.0 at CC4 = 127, its lane rises
-    /// 3.94 dB (law 3.92), and the native processor path equals the LLE at pedal 100 within
-    /// 0.02 dB on one registration (`docs/research/organ-pipe-b3-chain.md`).
+    /// Only the two paths that carry the word take it out: the tail tables (`G(f)` was measured
+    /// with the boot log loaded) and the processor stage. With `--b3-tail off` and no stage the
+    /// plain wheel sum never had it.
+    ///
+    /// VERIFIED (run): the word is 0.6199 at boot and 1.0 at CC4 = 127 in the LLE, whose lane
+    /// rises 3.94 dB, and the native processor path equals the LLE at pedal 100 within 0.02 dB on
+    /// one registration (`docs/research/organ-pipe-b3-chain.md`). EMPIRICAL: the size applied,
+    /// `b3_swell_gain` (3.92 dB), whose bleed constants are fitted on one key.
     pub(super) fn b3_chain_swell_gain(&self) -> f32 {
-        let b3 = self.model == super::OrganModel::B3 && !self.b3_bass_mode;
-        if self.firmware_b3_chain_swell && b3 && self.level_law() == OutputLevel::Chain {
+        let b3 = self.model == super::OrganModel::B3
+            && !self.b3_bass_mode
+            && self.effective_tone_source() == super::ToneWheelSource::B3Wheels;
+        let carries_the_word = self.b3_tail || self.b3_fw_active();
+        if self.firmware_b3_chain_swell
+            && b3
+            && carries_the_word
+            && self.level_law() == OutputLevel::Chain
+        {
             1.0 / crate::engine::control_laws::b3_swell_gain(swell_word(SWELL_DEFAULT))
         } else {
             1.0
@@ -293,6 +305,12 @@ mod tests {
         assert_eq!(gain(OrganModel::B3, OutputLevel::Chain, false), 1.0);
         assert_eq!(gain(OrganModel::B3, OutputLevel::Firmware, true), 1.0);
         assert_eq!(gain(OrganModel::Pipe1, OutputLevel::Chain, true), 1.0);
+        // without the tail and without the processor stage the sum never carried the word
+        let mut bare = OrganLayer::new(48_000.0);
+        bare.output_level = OutputLevel::Chain;
+        bare.firmware_b3_chain_swell = true;
+        bare.set_b3_tail(false);
+        assert_eq!(bare.b3_chain_swell_gain(), 1.0);
         let render = |on| {
             let mut o = OrganLayer::new(48_000.0);
             o.output_level = OutputLevel::Chain;

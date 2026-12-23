@@ -14,7 +14,7 @@ Tags per `.agents/rules/provenance-in-code.md`. No default changed. Decision: [D
 | 2 | The 1008 came from a harness that passed velocity 127 to the key-down handler (ASSUMED there). The B3 key words already carry the 256 term (`taper * 127 / 2^19`). | VERIFIED (code), history |
 | 3 | **B3: the engine's captured tables hold the boot Swell word** (`DM 0xB44CD = 0x3F1EB100`, pedal 100; `b3-fw-install-delta.csv`), and the chain law does not take it out, as it does for Vox. The LLE word reads 0.6199 at boot and 1.0 at `CC4 = 127`; the LLE lane rises 3.94 dB (`b3_swell_gain`: 3.92). The native processor path equals the LLE at pedal 100 within 0.02 dB. | VERIFIED (run) |
 | 4 | So `CC4` does reach `0xB44CD` (open ASSUMED of [D495](../decisions/D495-firmware-swell-midi-volume-and-pitch-bend-laws-opt-in.md)). | VERIFIED (LLE run) |
-| 5 | Ported opt-in: `--firmware-pipe-velocity` and `--firmware-b3-chain-swell` (B3 under the chain law only; B3 Bass not measured, excluded). | VERIFIED (tests) |
+| 5 | Ported opt-in: `--firmware-pipe-velocity` and `--firmware-b3-chain-swell` (B3 under the chain law only; B3 Bass not measured, excluded; only on the tail tables or the processor stage, which carry the word). | VERIFIED (tests) |
 
 ## 2. Native minus LLE (dB), note 60
 
@@ -32,6 +32,8 @@ Tags per `.agents/rules/provenance-in-code.md`. No default changed. Decision: [D
 | B3 Old Forest, as stored | -6.58 | -2.66 | -5.03 |
 | Vibra-Spin Whl, as stored | -7.41 | -3.50 | -4.36 |
 | Vintage Vox J3, Door Knob (Vox, control) | -0.04, +0.06 | unchanged | unchanged |
+
+With `--b3-tail off` and no stage, one 8' drawbar reads -11.1 dB (no `G(f)`, so no word either); the switch is inert there.
 
 ## 3. What is left of the B3 gap
 

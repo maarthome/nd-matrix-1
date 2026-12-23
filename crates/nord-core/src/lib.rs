@@ -44,6 +44,7 @@ mod render_opts_delay;
 mod render_opts_fx_defaults;
 mod render_opts_fx_rate;
 mod render_opts_organ_click;
+mod render_opts_organ_operands;
 mod render_opts_pedal_hold;
 mod render_opts_piano_edges;
 mod render_opts_piano_fx1;
