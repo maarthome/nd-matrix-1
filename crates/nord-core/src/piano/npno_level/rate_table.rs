@@ -15,9 +15,11 @@
 //! The clamp at entry 13 is read from the listing; no factory note that far below its root
 //! sounds (ASSUMED reachable only by a transposed keyboard).
 
-/// First byte of the table in a stroke record.
+/// First byte of the table in a stroke record. VERIFIED: the loader `0xC00AB230..0xC00AB28C`
+/// copies the words from here; checked by `tests::factory_words_match_the_arm_runs`.
 const TABLE: usize = 0x36;
-/// Entries of the table.
+/// Entries of the table. VERIFIED: the loader's loop count (`cmp r5, #0xE`) and the reader's
+/// clamp at 13 (`0xC00A90D4`), listing of OS v1.66.
 pub(super) const ENTRIES: usize = 14;
 
 /// The table of one stroke record (at least `0x6E` bytes).

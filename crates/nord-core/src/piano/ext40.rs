@@ -172,6 +172,8 @@ impl Ext {
     /// (`-1`), since `ALUSAT` is clear. VERIFIED: `smp_slew.rs` tie cases, and the same rule in
     /// `nord-sharc` `float_conv::to_int` (ADI simulator).
     pub fn fix_q31(self) -> i32 {
+        /// VERIFIED: `FIX` out of range with `ALUSAT` clear; the two saturated cases of
+        /// `smp_slew::tests::multiplier_set_against_the_oracle`.
         const ALL_ONES: i32 = -1;
         if self.m == 0 {
             return 0;
