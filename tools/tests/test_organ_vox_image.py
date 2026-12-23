@@ -19,21 +19,13 @@ def test_bucket_map_has_three_groups_per_octave_fold() -> None:
     assert b[24:32] == list(range(8)) and b[32:] == [0, 1, 2, 3]
 
 
-def test_rust_file_carries_the_start_state() -> None:
-    d = {
-        "phases": list(range(84)),
-        "lfo": [0x80000000, 0x80000000],
-        "sine_ph": [0xFD70A3D8] * 24 + [0x8B851EB9] * 8 + [0x970A3D71] * 4,
-        "ladder": list(range(36)),
-        "gains": [0x3F800000] * 12 + [0x3E2FE9F0] * 12 + [0x3E29F113] * 8 + [0x3DAC5155] * 4,
-        "consts": list(range(12)),
-        "base": [0x7572967D, 0x7572967D],
-        "pairs": [0] * 36,
-    }
-    text = vi.rust_file(d)
-    assert "LFO_START: u32 = 0x80000000" in text
-    assert "NOTE_START: [u32; 84]" in text and "SINE_START: [u32; 3]" in text
-    assert "SINE_BASE: u32 = 0x7572967D" in text
+def test_load_reads_each_block_at_four_times_its_address() -> None:
+    sram = bytearray(4 * (vi.CONSTS + 12))
+    for addr, value in ((vi.STATE, 11), (vi.STATE + 83, 12), (vi.LFO, 13), (vi.BUCKET_PAIRS, 14)):
+        sram[4 * addr : 4 * addr + 4] = value.to_bytes(4, "little")
+    d = vi.load(bytes(sram))
+    assert (d["phases"][0], d["phases"][83], len(d["phases"])) == (11, 12, 84)
+    assert d["lfo"][0] == 13 and d["pairs"][0] == 14 and len(d["ladder"]) == 36
 
 
 def test_chord_weights_follow_the_key_map() -> None:

@@ -73,7 +73,7 @@ mod vibrato_link;
 mod vox_bank;
 #[cfg(test)]
 mod vox_bank_tests;
-mod vox_image;
+mod vox_data;
 mod vox_keys;
 mod vox_layer;
 mod vox_output;
@@ -151,6 +151,7 @@ pub use vibrato_bank::{
     gain_value, lane_matrix, smooth, wheel_hz, BANK_WHEELS, DETUNE_CENTS, GAINS_DETUNED,
     GAINS_EXACT,
 };
+pub use vox_data::{firmware_status as vox_firmware_status, install_from as install_vox_firmware};
 pub use wheel_cache::WheelCache;
 
 pub use vibrato_link::{level_for_scanner, VibratoLevel, VibratoLink};
@@ -180,6 +181,12 @@ pub struct OrganLayer {
     /// with `set_farfisa_processor`):
     /// applies to `OrganModel::Farfisa` with `ToneWheelSource::FarfisaWheels` only.
     pub farfisa_processor: bool,
+    /// Opt-in (`--firmware-pipe-velocity`): Pipe weights carry the velocity term the firmware
+    /// posts ([`weights::FIRMWARE_KEY_VELOCITY_GAIN`]). Default `false` (D22).
+    pub firmware_pipe_velocity: bool,
+    /// Opt-in (`--firmware-b3-chain-swell`): B3 under the chain law without the boot Swell word
+    /// its captured tables carry (`output_level.rs`). Default `false` (D22).
+    pub firmware_b3_chain_swell: bool,
     /// Keyboard octave transposition (`-2..=+2`).
     pub octave_shift: i8,
     /// Lowest and highest shift the layer's key zone allows ([`NO_ZONE_OCTAVE_LIMIT`] unless the
@@ -389,6 +396,8 @@ impl OrganLayer {
             leslie_gain: 1.0,
             leslie_fw_drive: false,
             rotary_cabinet: None,
+            firmware_pipe_velocity: false,
+            firmware_b3_chain_swell: false,
             rotary_close_mic: false,
             rotary_mic_angle_deg: 120.0,
             rotary_stop_mode: false,
@@ -412,7 +421,7 @@ impl OrganLayer {
             tonewheel_freqs_hz: freqs_hz,
             synced_fine_cents: 0.0,
             tone_bank,
-            vox: vox_source::VoxSource::new(sample_rate),
+            vox: vox_source::VoxSource::new(sample_rate, vox_data::current_or_report().as_deref()),
             vox_timeline: vox_timeline::VoxTimeline::default(),
             b3_wheels: B3Wheels::new(),
             b3_weights: b3_weights::B3Weights::new(sample_rate),

@@ -184,6 +184,7 @@ impl LayerFxChain {
         if !self.delay_enabled {
             self.park_delay_stages();
             self.fw_delay_fade.park();
+            self.fw_delay_loop.clear();
             return [l, r];
         }
         let target_samples = self.target_delay_samples(bpm);
@@ -212,8 +213,13 @@ impl LayerFxChain {
         // Feedback effect acts on every repeat (heard in the output and fed back)
         let [dl, dr] = self.process_delay_fx(tap_l, tap_r, inv_fs);
 
-        // Feedback loop HP / LP / BP filters
-        let (mut fb_l, mut fb_r) = (dl, dr);
+        // Feedback loop HP / LP / BP filters. The firmware feeds back the taps of one call ago.
+        let [mut fb_l, mut fb_r] = if self.firmware_fx.delay_loop_latency {
+            self.fw_delay_loop
+                .process([dl, dr], self.sample_rate, self.delay_unit)
+        } else {
+            [dl, dr]
+        };
         // `delay_line` meters the all-pass output, and the routine runs the all-passes in Analog
         // mode too (they block the DC of its asymmetric saturation).
         let fw_filter =

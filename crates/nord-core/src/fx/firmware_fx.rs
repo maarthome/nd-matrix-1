@@ -155,6 +155,15 @@ pub struct FirmwareFx {
     /// start; the engine stage no longer restarts the word when the sync turns on or off). Only read
     /// with `pump`. Not in `FX_PORT_NAMES`. In `ALL` since D1314a (`--legacy-pump-clock-law`).
     pub pump_clock_law: bool,
+    /// Opt-in: with `pump_clock_law`, a program whose `MasterClockKbdSync` is 2 restarts the clock
+    /// word on the first key after all keys were released, as the ARM does (VERIFIED in the LLE,
+    /// `docs/research/pump-clock-boot-pools.md`). Not in `FX_PORT_NAMES`, not in `ALL`.
+    pub pump_clock_kbd_restart: bool,
+    /// Opt-in: on the piano unit the delay's feedback uses the taps of one call (two frames) ago,
+    /// as `0x1206B0` does, so the repeats follow every `D + 2` frames (VERIFIED on the
+    /// oracle-held port, `fw_delay_loop.rs`). Synth and organ units are left alone (not checked).
+    /// Not in `FX_PORT_NAMES`, not in `ALL`.
+    pub delay_loop_latency: bool,
     /// On by default since D1314 (`--legacy-compressor-response`, `--legacy-fx-ports` and
     /// `--legacy-all` turn it off): `LayerFxChain::comp_fast` (`kCmpResponse`, 0 / 1) writes the
     /// compressor attack pair `c[-0x20]` and release pair `c[-0x1E]` the way the ARM does (word
@@ -356,6 +365,8 @@ impl FirmwareFx {
         compressor_first: false,
         mod_fx_laws: false,
         pump_clock_law: false,
+        pump_clock_kbd_restart: false,
+        delay_loop_latency: false,
         compressor_response: false,
         chorus_ext40: false,
         delay_fb_filter: false,
@@ -421,6 +432,8 @@ impl FirmwareFx {
         compressor_first: false,
         mod_fx_laws: true,
         pump_clock_law: true,
+        pump_clock_kbd_restart: false,
+        delay_loop_latency: false,
         compressor_response: true,
         chorus_ext40: false,
         delay_fb_filter: true,

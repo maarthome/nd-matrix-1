@@ -77,6 +77,9 @@ fn apply_oscillator(synth: &mut SynthLayer, dec: &SynthLayerDecoded) {
     synth.waveform = dec.waveform;
     synth.osc_shape_category = dec.osc_mode == SynthOscMode::Analog && dec.osc_category == 3;
     synth.p_wave = PWave::for_osc_mode(dec.osc_mode, dec.osc_category, dec.osc_wave);
+    synth.lle_level = (dec.osc_mode == SynthOscMode::Analog)
+        .then(|| crate::synth::lle_level(dec.osc_category, dec.osc_wave))
+        .flatten();
     synth.stage_words = if dec.osc_mode == SynthOscMode::Analog {
         StageWords::for_wave(dec.osc_category, dec.osc_wave)
     } else {
@@ -229,6 +232,8 @@ pub fn apply_decoded_layer(
     apply_envelopes(synth, dec);
     apply_modulation(synth, dec);
     apply_voice_mode(synth, dec);
+    // `dec.pan` is the raw 7-bit field over 127.
+    synth.layer_pan = crate::synth::layer_pan_position((dec.pan * 127.0).round() as u8);
 }
 
 #[cfg(test)]

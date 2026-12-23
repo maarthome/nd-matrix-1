@@ -148,3 +148,8 @@ def test_the_patched_keyboard_sync_value_reads_back():
 def test_the_standins_can_be_left_out():
     env = lpc.environment({}, Path("t"), False, None, standins=False)
     assert "NS4_LLE_STRIP_TX" not in env and "NS4_LLE_CORE_ALIAS" not in env
+
+
+def test_a_long_program_name_is_cut_to_the_record():
+    assert lpc.record_name("Calling Whl") == "Calling Whl"
+    assert lpc.record_name("x" * 40) == "x" * 23

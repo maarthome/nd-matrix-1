@@ -77,11 +77,36 @@ ARGS="target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --eepr
 SET="A.run=1 A.mode=0 A.mst_clk=0 A.rate=100 A.direction=0 A.range=0 A.pattern_on=1 A.length=6 A.gate=0xF0C"
 uv run --with unicorn python tools/arm_arp_select.py fields $ARGS --program SmoothLead.ns4p --seconds 0.7 --again 0.7 --set $SET A.kb_sync=0
 uv run --with unicorn python tools/arm_arp_select.py fields $ARGS --program SmoothLead.ns4p --seconds 0.7 --again 0.7 --set $SET A.kb_sync=1
+# Ties (`E Q E E Q q E E`): the same run with the later A.gate winning.
+uv run --with unicorn python tools/arm_arp_select.py fields $ARGS --program SmoothLead.ns4p --seconds 0.7 --again 0.7 --set $SET A.gate=0x608 A.kb_sync=0
 ```
 
 Native under `--synth-arp-step-law` (`synth/tests_arp_pattern_steps.rs`) already counted played notes while keys were held. Two things differed and are fixed under the switch: a release counted every grid step (8 a cycle against 5 for `0xF0C`), and KB Sync started the pattern at its second step (`sync_reset` read one step ahead). The second also happens **without** the switch: the default still starts such a pattern at step 2 and was left alone.
 
-In the factory bank, 15 programs run an Arp or Poly pattern; 9 have a layer the two fixes can change (1 with KB Sync on, 8 with KB Sync off and rests or ties), all only under the switch.
+In the factory bank, 15 programs run an Arp or Poly pattern; 9 have a layer the two fixes can change (1 with KB Sync on, 8 with KB Sync off and rests or ties), all only under the switch. Count, with `DIR` the extracted factory programs:
+
+```bash
+python3 -I - DIR <<'EOF'
+import sys
+from pathlib import Path
+sys.path.insert(0, "tools")
+import ns4_arp_modes as modes, ns4_arp_patterns as pats, ns4_bitscan as bs, ns4_synth_fields as sf
+sync, free, used = set(), set(), set()
+for path in Path(sys.argv[1]).rglob("*.ns4p"):
+    bits = "".join(f"{b:08b}" for b in path.read_bytes()[sf.NS4P_SYNTH_OFFSET:])
+    for base in bs.LAYER_BASES[:3]:
+        block = bits[base : base + 408]
+        mode, pattern = modes.decode_modes(block), pats.decode_pattern(block)
+        if not (mode["run"] and mode["mode"] in (0, 1) and pattern):
+            continue
+        used.add(path)
+        if mode["kb_sync"]:
+            sync.add(path)
+        elif "." in pattern["gate"] or "Q" in pattern["gate"]:
+            free.add(path)
+print(len(used), len(sync), len(free), len(sync | free))  # 15 1 8 9
+EOF
+```
 
 ## Factory census
 
