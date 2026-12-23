@@ -4,8 +4,9 @@
 The zone-range method `0xC010AA00` of a layer store reads `Edt_*_kOctaveShift` and passes it to
 `0xC01B0F6C(split, code, octave, kind, [sp] = section class)`, whose result the layer plays. The
 routine asks the lower and upper key of the zone (the bound functions of `arm_zone_map.py`) and
-clamps the shift to `-((lower - 9) / 12) ..= (120 - upper) / 12`. The organ stores pass class 0
-(run); class 2 is one step wider on each side (which section passes it is not traced). This tool
+clamps the shift to `-((lower - 9) / 12) ..= (120 - upper) / 12`. The organ stores pass class 0,
+the piano stores class 1 (same limits) and the synth stores class 2, one step wider on each side
+(all three seen live, `--check` covers all three). This tool
 holds that law as a model, checks it against the ARM function over every split state (`--check`)
 and prints the digest that the Rust port (`engine/zone_octave.rs`) pins.
 
@@ -83,7 +84,7 @@ def check(emu) -> int:  # pragma: no cover - needs the firmware
                 emu.write32(cfg + 0xD4 + 4 * i, pos[i])
             for code in range(12):
                 lower, upper = zm.zone_range(code, True, flags, pos, (0, 0, 0))
-                for cls, widen in ((0, 0), (2, 1)):
+                for cls, widen in ((0, 0), (1, 0), (2, 1)):
                     want = limits(lower[0], upper[0], widen)
                     got = (call(code, -100, cls), call(code, 100, cls))
                     calls += 2

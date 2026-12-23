@@ -62,6 +62,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
         }
         Engine::Piano => {
             dst.piano_firmware_level = src.piano_firmware_level;
+            dst.piano_octave_limit = src.piano_octave_limit;
             dst.piano_bus_scale = src.piano_bus_scale;
             dst.piano_touch = src.piano_touch;
             dst.piano_pedal_voices = src.piano_pedal_voices;
