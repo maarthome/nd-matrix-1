@@ -143,11 +143,11 @@ fn a_transmit_half_is_split_over_the_two_fx_cores_only_when_the_wiring_is_on() {
 fn pno_core_1_reaches_fx_through_the_window_of_pno_core_2() {
     let mut e = engine();
     e.set_fw_routing(plan()).unwrap();
-    // memory word 26, past the voice buses (those are taken at half rate)
-    let _ = dm(&mut e, 0).dm_write(0x0A20_011A, 7);
+    // memory word 28, past the voice buses and the organ lane (both are rearranged)
+    let _ = dm(&mut e, 0).dm_write(0x0A20_011C, 7);
     run(&mut e);
-    assert_eq!(dm(&mut e, 1).dm_read(0x11A), Ok(7));
-    assert_eq!(dm(&mut e, 4).dm_read(0xAA), Ok(7));
+    assert_eq!(dm(&mut e, 1).dm_read(0x11C), Ok(7));
+    assert_eq!(dm(&mut e, 4).dm_read(0xAC), Ok(7));
 }
 
 #[test]
@@ -372,7 +372,7 @@ fn the_engine_pitch_link_stays_on_under_the_firmware_routing() {
 }
 
 #[test]
-fn consecutive_tone_passes_reach_fx_at_half_rate_while_the_organ_half_ping_pongs() {
+fn consecutive_tone_passes_reach_fx_while_the_organ_half_ping_pongs() {
     let mut e = engine();
     e.bus.nodes_mut()[1] = Box::new(Tone {
         core: Core::new(&[]),
@@ -394,6 +394,9 @@ fn consecutive_tone_passes_reach_fx_at_half_rate_while_the_organ_half_ping_pongs
             .flat_map(|p| [0, 1, 4, 5].map(|m| 1000 * p + m))
             .collect();
         assert_eq!(got, want, "n={n}");
-        assert_eq!(dm(&mut e, 4).dm_read(0x90 + ORGAN_WORD), Ok(n), "n={n}");
+        // the organ lane takes both passes too (D1327a): samples 0 and 2 of the older half,
+        // then of the newer one
+        let organ = [0, 2].map(|k| dm(&mut e, 4).dm_read(0x90 + ORGAN_WORD + k).unwrap());
+        assert_eq!(organ, [n - 1, n], "n={n}");
     }
 }
