@@ -121,7 +121,7 @@ Structure (EMPIRICAL roles, VERIFIED data flow): a phase accumulator `c[-0x19] +
 
 Words (`fx-type-words.csv`, piano row): `c[-3] = 0`, `c[-8] = 0xBF751DD9`, `c[-9] = 0x3CAE2280`, `c[-12] = 0x3F53D8A3`, `c[-13] = 0x3F69EC52`, `c[-18] = 0xBF53D8A3`, `c[-19] = 0x3F751DD9`, `c[-20] = 0x3DB09D72`, `c[-21] = 0x3F7A8EEC`, `c[3] = 0x3FC9006A`; image row (core 1 SRAM `0xC17A0`, `0xC16FE`): `c[-5] = 1.0`, `c[-4] = -1.0`, `c[-1] = 0x3D800000`, `c[0] = 0x3D9FFF79`, `c[2] = 0x3FBE0029`, `c[-0x20] = 0xFFFFFDA8`. The phase increment word gives `word F / (4 2^32)` Hz: `0.032 Hz` at `v = 0` to `5.2 Hz` at 127 (EMPIRICAL: no recording).
 
-Open: type 7 writes only 3 of the 12 words (`c[-2]`, `c[-23]`, `c[3]`); the stage uses the type 6 words for both (EMPIRICAL, module delta: s8.2). The tap word `c[-0x20]` comes from the image row; the ARM writer at run time is not decoded. Amounts and rates between the 11 samples follow the closed forms (EMPIRICAL). Organ and synth rows are not compared.
+Type 7 has its own words: the two filters are constants (VERIFIED, [fx-mod2-variations](fx-mod2-variations.md), which corrects the earlier reading that it keeps those of type 6). The stage plays them behind `FirmwareFx::mod2_variation_words` (default off). The tap word `c[-0x20]` comes from the image row; the ARM writer at run time is not decoded. Amounts and rates between the 11 samples follow the closed forms (EMPIRICAL). Organ and synth rows are not compared.
 
 ### 7.2 Rust
 
@@ -174,7 +174,7 @@ PHAS 0 reads a 129 entry gain table through `c[0x1A]` (`0xE3D81`; two tables of 
 
 **Engine-rate rescale.** `scale = FIRMWARE_FRAME_RATE_HZ / fs`: the phase increment words are multiplied by `scale`, the FLANG swing and centre (delays in DSP frames) by `1 / scale`, the VIBE tap word (`-600` words, now even and rescaled) by `1 / scale`, so a delay keeps its duration in seconds and an LFO its frequency (tests `phase_increments_scale_with_the_rate_and_delays_with_the_inverse`, `the_tap_keeps_its_duration_when_the_engine_rate_changes`). The coefficients of the biquads and all-passes stay those of 43.4 kHz (**ASSUMED**: a 10 % shift in cutoff at 48 kHz, no resampling). The CHOR delays are rescaled in s8.3 (the ring stays 256 frames).
 
-**VIBE type 7.** The type switch to 7 writes 3 words (`c[-2]`, `c[-23]`, `c[3]`) because the capture switched from type 6 inside the same module `0xC0279128` (`fx-type-modules.csv`: 12 words for type 6, 3 for type 7); the other nine (`c[-3]`, the biquad coefficients) are the type 6 words, which the stage uses for both. EMPIRICAL (module-delta reading); a capture of a direct load of type 7 from another module would close it.
+**VIBE type 7.** The 3 words of the capture were the difference from type 6 in the ARM's copy, not the type's word set: a switch from 6 to 7 sends 12 words, which make both filters constants ([fx-mod2-variations](fx-mod2-variations.md)). The default stage still uses the type 6 words for both; `FirmwareFx::mod2_variation_words` selects the firmware's.
 
 ### 8.3 PHAS 1 and SPIN wired from the boot words; ENS not (update of the same day)
 
