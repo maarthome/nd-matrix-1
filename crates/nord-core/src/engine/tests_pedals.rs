@@ -424,3 +424,52 @@ fn the_sustain_opt_out_releases_the_deferred_note() {
         assert_eq!(e.pedals.held[idx], 0, "exact = {exact}");
     }
 }
+
+#[test]
+fn a_program_load_keeps_the_note_the_half_pedal_holds() {
+    let mut e = Stage4Engine::new(48_000.0);
+    e.firmware_cc64 = true;
+    e.firmware_sustain_hold = true;
+    let idx = LayerId::SynthA as usize;
+    cc_global(&mut e, cc::SUSTAIN_PEDAL, 64);
+    e.handle_midi(MidiEvent::NoteOn {
+        channel: 0,
+        note: 62,
+        velocity: 100,
+    });
+    e.handle_midi(MidiEvent::NoteOff {
+        channel: 0,
+        note: 62,
+        velocity: 0,
+    });
+    assert_eq!(e.pedals.held[idx], 1u128 << 62);
+    let mut prog = crate::cbin::ProgramDecoded::default();
+    prog.synth.layer_a.enabled = true;
+    prog.global.synth_sustain = [true; 3];
+    e.apply_program(&prog);
+    assert_eq!(e.pedals.held[idx], 1u128 << 62);
+}
+
+#[test]
+fn a_program_with_sustped_off_releases_the_sostenuto_note() {
+    let mut e = Stage4Engine::new(48_000.0);
+    e.firmware_sustain_hold = true;
+    let idx = LayerId::SynthA as usize;
+    e.handle_midi(MidiEvent::NoteOn {
+        channel: 0,
+        note: 62,
+        velocity: 100,
+    });
+    cc_global(&mut e, cc::SOSTENUTO_PEDAL, 127);
+    e.handle_midi(MidiEvent::NoteOff {
+        channel: 0,
+        note: 62,
+        velocity: 0,
+    });
+    assert_eq!(e.pedals.held[idx], 1u128 << 62);
+    let mut prog = crate::cbin::ProgramDecoded::default();
+    prog.synth.layer_a.enabled = true;
+    prog.global.synth_sustain = [false; 3];
+    e.apply_program(&prog);
+    assert_eq!(e.pedals.held[idx], 0);
+}

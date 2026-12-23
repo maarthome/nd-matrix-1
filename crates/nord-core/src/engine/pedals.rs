@@ -356,7 +356,8 @@ impl Stage4Engine {
     /// SUSTPED bits (program load, options) calls it, since no pedal event follows one.
     pub(crate) fn release_unsustained_synth_notes(&mut self) {
         for layer in [LayerId::SynthA, LayerId::SynthB, LayerId::SynthC] {
-            if self.layer_sustain_value(layer) < SUSTAIN_DOWN {
+            self.drop_sostenuto_without_sustped(layer);
+            if !self.sustain_holds(layer) {
                 self.release_held(layer);
             }
         }
