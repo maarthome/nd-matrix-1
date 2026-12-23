@@ -84,3 +84,43 @@ fn fw_cutoff_does_not_clip_the_lfo_before_key_tracking() {
     };
     assert_ne!(trough(0.5), trough(0.6));
 }
+
+/// LLE readings of `R` at the image default (full key tracking, knob 52) for two programs: the
+/// cutoff follows note plus 12 semitones per layer octave.
+#[test]
+fn lle_key_tracking_rows_follow_note_plus_layer_octave() {
+    const LLE: &str =
+        include_str!("../../../../docs/research/data/synth-fw-cutoff-keytrack-lle.csv");
+    let base = 13.75 * (52.0f32 / 12.0).exp2();
+    let mut n = 0;
+    for line in LLE.lines().skip(1) {
+        let f: Vec<&str> = line.split(',').collect();
+        let (octave, note): (f32, f32) = (f[1].parse().unwrap(), f[2].parse().unwrap());
+        let r = f32::from_bits(u32::from_str_radix(f[4].trim_start_matches("0x"), 16).unwrap());
+        let want = base * ((note - 60.0 + 12.0 * octave) / 12.0).exp2();
+        let cent = 1200.0 * (super::fw_hz_of_r(r) / want).log2();
+        assert!(cent.abs() < 1.0, "{line}: {cent} cent");
+        n += 1;
+    }
+    assert_eq!(n, 6);
+}
+
+/// The firmware voice word carries the layer octave, so key tracking follows the sounding note:
+/// octave +1 on key 60 is the same pitch and the same cutoff as octave 0 on key 72.
+#[test]
+fn fw_cutoff_key_tracking_includes_the_layer_octave() {
+    let play = |octave: i8, note: u8| {
+        let mut s = SynthLayer::new(48_000.0);
+        s.chain = SynthChain::FirmwareStrip;
+        s.waveform = VaWaveform::Saw;
+        s.filter_model = FilterModel::Lp24;
+        s.cutoff_hz = 440.0;
+        s.cutoff_knob = Some(60);
+        s.kb_track = 3;
+        s.fw_cutoff = true;
+        s.octave_offset = octave;
+        s.note_on(note, 100);
+        (0..2_000).map(|_| s.render_frame()[0]).collect::<Vec<_>>()
+    };
+    assert_eq!(play(1, 60), play(0, 72));
+}

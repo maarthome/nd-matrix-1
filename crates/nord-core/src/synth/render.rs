@@ -243,6 +243,7 @@ impl SynthLayer {
             0.0
         };
 
+        let fw_track_octave = self.sounding_octave();
         for (v, uni_stage) in self.voices.iter_mut().zip(&mut self.uni_stages) {
             if !v.active {
                 continue;
@@ -690,7 +691,14 @@ impl SynthLayer {
 
             let kb_track_scale = if self.kb_track > 0 {
                 let frac = f32::from(self.kb_track.min(3)) / 3.0;
-                2.0f32.powf(((f32::from(v.note) - 60.0) / 12.0) * frac)
+                // `fw_cutoff`: the firmware voice word carries the layer octave (VERIFIED, LLE,
+                // `synth-fw-cutoff-keytrack-lle.csv`), so tracking follows the sounding note.
+                let note = if self.fw_cutoff && strip.is_some() {
+                    f32::from(v.note) + 12.0 * f32::from(fw_track_octave)
+                } else {
+                    f32::from(v.note)
+                };
+                2.0f32.powf(((note - 60.0) / 12.0) * frac)
             } else {
                 1.0
             };

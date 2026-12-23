@@ -37,7 +37,7 @@ impl SynthLayer {
     ///
     /// VERIFIED (run, unsplit program): the key-down words of stored octaves -6, -3 and -2 are equal
     /// (-24 semitones), as are 2, 3 and 6 (+24), see `docs/research/synth-octave-limit.md`.
-    fn sounding_octave(&self) -> i8 {
+    pub(super) fn sounding_octave(&self) -> i8 {
         let limit = if self.octave_fw_limit { 2 } else { 3 };
         self.octave_offset.clamp(-limit, limit)
     }

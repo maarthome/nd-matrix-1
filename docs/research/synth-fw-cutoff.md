@@ -64,6 +64,19 @@ target/release/lle_engine_run --dir IMG --runs 1 --ticks 9000 --master-clock --s
   --probe org2:0xC2925:1 --probe pno2:0xC2925:1
 ```
 
+## 3b. Why the guard fails: what was checked
+
+| Candidate | Check | Result |
+|---|---|---|
+| Stage per filter type | ARM recall of Silk Pad and Mega Line (`tools/arm_synth_filter_probe.py`): strip word 1 | `0x1253BD` (LP12, 2 pole) on all strips: the native stage |
+| Cutoff word scale | LLE, knob 77 word | `R = 0.04254` = 1174 Hz, equals `13.75 * 2^(77/12)` |
+| Recalled common word 0 (-24 / -12 semitones on Mega Line) | LLE, three values | does not move `R` |
+| Key tracking note | LLE, programs recalled from the EEPROM, three notes | **mis-wired**: the voice word carries the layer octave ([data/synth-fw-cutoff-keytrack-lle.csv](data/synth-fw-cutoff-keytrack-lle.csv)); the port used the key only. Fixed |
+
+The LLE delivers no strip parameter words at recall (the program's cutoff, envelope and tracking words stay at the image defaults), so the R rows above use the image default of full tracking, and no program audio was compared.
+
+The octave fix does not explain the two large losses: Silk Pad is at octave 0, and on Mega Line it raises only layer A (tracking 1/3) by 4 semitones. The two move in opposite directions because the removed factor was below 1 on the pad (0.63) and far above 1 on Mega Line. With the factors gone the static corner is the firmware word's; what made the hardware match need them is **not found**. Untested candidates: oscillator spectrum (Osc Ctrl and shape laws), Filter Drive (Mega Line has Drive 1, default off), and the envelope level of the pad.
+
 ## 4. Hardware clips (17-clip D22 guard)
 
 Run outside the build container and posted on PR 1296, head `0934c328` (before the LFO clip-order fix `1fba0ad55`, not re-run since). Lower is better.
