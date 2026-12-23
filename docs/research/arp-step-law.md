@@ -67,7 +67,7 @@ The chord is sent once; the pattern player toggles gate floats ([gate-float-cons
 
 ## Implications
 
-`--synth-arp-step-law` (`synth/arp_step_law.rs`) ports sections 1, 2 and 4 for Arp and Poly. It takes the pool size from the ARM RANGE law whether or not `--synth-arp-range-law` is set.
+`--synth-arp-step-law` (`synth/arp_step_law.rs`, [D1297](../decisions/D1297-arp-step-law-opt-in.md)) ports sections 1, 2 and 4 for Arp and Poly. It takes the pool size from the ARM RANGE law whether or not `--synth-arp-range-law` is set.
 
 ## Follow-ups
 
