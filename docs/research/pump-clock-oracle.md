@@ -26,7 +26,7 @@ The "formula only" cells of [pump-dsp-source](pump-dsp-source.md) s3 are now ora
 
 ## 3. Native wiring (already in D316, pinned here)
 
-`--pump-clock-law` (`FirmwareFx::pump_clock_law`): the chain owns the PNO accumulator, steps it on every frame at the tempo passed to `process_frame_with_bpm`, and the PUMP stage reads it with `N = 32 / beats` (`fw_pump_clock`). A runtime tempo edit changes only the slope: the accumulator is never written by the ARM, the position is not reset (the ARM resend of `R1` on a panel tempo edit is the open item below; if the firmware resent `R1` the model is unchanged). Tests: `tests_fw_pump_sync::the_law_clock_advances_bpm_over_sixty_beats_per_second_at_the_oracle_tempos` (the five oracle figures) and `a_tempo_edit_changes_the_slope_of_the_law_clock_and_does_not_jump_it`.
+`--pump-clock-law` (`FirmwareFx::pump_clock_law`): the chain owns the PNO accumulator, steps it on every frame at the tempo passed to `process_frame_with_bpm`, and the PUMP stage reads it with `N = 32 / beats` (`fw_pump_clock`). A runtime tempo edit changes only the slope: a tempo edit does not write the accumulator, so the position is not reset (a key does when `MasterClockKbdSync` = 2, [pump-clock-boot-pools](pump-clock-boot-pools.md)) (the ARM resend of `R1` on a panel tempo edit is the open item below; if the firmware resent `R1` the model is unchanged). Tests: `tests_fw_pump_sync::the_law_clock_advances_bpm_over_sixty_beats_per_second_at_the_oracle_tempos` (the five oracle figures) and `a_tempo_edit_changes_the_slope_of_the_law_clock_and_does_not_jump_it`.
 
 ## Implications
 

@@ -69,7 +69,8 @@ pub fn arm_increment(bpm: f64) -> u32 {
 
 /// The PNO core 1 clock word (`0x242368`): `word += R1 >> 8` (wrapping, 32 bit) per DSP pass. The
 /// routine adds the fractional product `R1 * 0x800000` to `{word, R4}` but `R4` is not kept, so the
-/// low part is dropped every pass (floor, no carry). Starts at 0 and is never reset.
+/// low part is dropped every pass (floor, no carry). Starts at 0; this port never resets it (the firmware
+/// restarts it on a key with `MasterClockKbdSync` = 2, not ported, see the module note).
 /// VERIFIED against the LLE run of the PNO core 1 image: step per pass 12,988 at `0x32BC1C`
 /// (`R1 / 256` = 12,988.1), 12,369 at `0x3051A1` (12,369.6: floor, not round), 20,616 at
 /// `0x50880D`, 3,092 at `0xC1468`, and 0, 0, 0, 1, 1, 1, 1, 2 at `0x7F, 0x80, 0x81, 0x17F, 0x180,

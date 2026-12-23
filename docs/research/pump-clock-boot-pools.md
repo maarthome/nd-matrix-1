@@ -10,9 +10,10 @@
 
 | Run | Result | Tag |
 |---|---|---|
-| Pools off and on (`Sidechain Whl II`, also at `--bpm 90`; `Calling Whl`) | Traces identical. The live word steps 0 or `R1 >> 8` per tick (12,988 at 126 BPM, 9,277 at 90) | VERIFIED (LLE) |
-| FX copy (`Sidechain Whl II`) | `DM(0xC0230)` 0 or 1 pass behind the PNO word, `DM(0xC0C70)` 1 or 2 | VERIFIED with the stand-ins `NS4_LLE_CORE_ALIAS` and `NS4_LLE_STRIP_TX`; without them both FX words stay 0 |
-| Chain | Pools on: the ARM installs the FX stages (`tools/fx_stage_order.py`); pools off: none | VERIFIED (LLE) |
+| Pools off and on (`Sidechain Whl II`, also with `--bpm 90`; `Calling Whl`) | Traces identical. The live word steps 0 or `R1 >> 8` per tick (12,988 at 126 BPM, 9,277 at 90) | VERIFIED (LLE) |
+| FX copy, same runs | `DM(0xC0230)` 0 or 1 pass behind the live word, `DM(0xC0C70)` 1 or 2 | VERIFIED with the stand-ins `NS4_LLE_CORE_ALIAS` and `NS4_LLE_STRIP_TX` |
+| `Sidechain Whl II` with `--no-standins` | Both FX words stay 0 | VERIFIED (LLE) |
+| Chain | Pools on: the ARM links 21 or 22 FX stages on core 1; pools off: none | VERIFIED (LLE) |
 
 The runs are silent, so the PUMP routine's audio was not compared here. Its rate against the word is [pump-clock-oracle](pump-clock-oracle.md) (D366).
 
@@ -20,17 +21,17 @@ The runs are silent, so the PUMP routine's audio was not compared here. Its rate
 
 D316 said no ARM write ever resets the word. That was measured on programs with the setting at 0 and without keys.
 
-At a key press the ARM writes 0 to the idle position word and points `DM(0xB0162)` at it (`DM(0xB0167)`, `DM(0xB0166)`, then `DM(0xB0162) = 0xB0166`; the next restart goes back to `0xB0164`). The PNO routine accumulates and sends through that pointer, so the FX copy restarts too.
+At a restart the ARM posts 0 to the idle position word and its low word, then points `DM(0xB0162)` at it: `DM(0xB0167) = 0`, `DM(0xB0166) = 0`, `DM(0xB0162) = 0xB0166`, and the next one the same with `0xB0165` / `0xB0164`. The PNO routine accumulates and sends through that pointer, and the FX copy drops with it: `DM(0xC0230)` in the same tick, `DM(0xC0C70)` one or two ticks later.
 
-Keys: on at ticks 200, 500, 600, 1,000; off at 400, 900, 800, 1,200 (`--keys 60:100:200:400,62:100:500:900,64:100:600:800,65:100:1000:1200`). `Edt_Com_kMasterClockKbdSync` patched to 0, 1 and 2 in both programs.
+Keys: on at ticks 200, 500, 600, 1,000; off at 400, 900, 800, 1,200 (`--keys 60:100:200:400,62:100:500:900,64:100:600:800,65:100:1000:1200`). `Edt_Com_kMasterClockKbdSync` patched to 0, 1 and 2 (`lle_pump_clock.py patch`) in both programs, pools off and on.
 
 | Setting | Restarts at tick | Tag |
 |---|---|---|
 | 0 | none | VERIFIED (LLE, 2 programs) |
 | 1 | none | VERIFIED for this script only |
-| 2 | 201, 502, 1001 (the first key after all keys were released; not the key at 600) | VERIFIED (LLE, 2 programs, pools off and on) |
+| 2 | 201, 502, 1001 (the first key after all keys were released; not the key at 600) | VERIFIED (LLE, 2 programs) |
 
-Keys enter as MIDI on UART2, not through the keybed scanner. The panel names of values 1 and 2 were not checked, and the sustain pedal was not tried.
+`Calling Whl` stores 2, so its one-note run restarts once, at tick 189. Keys enter as MIDI on UART2, not through the keybed scanner. The panel names of values 1 and 2 were not checked, and the sustain pedal was not tried.
 
 ## 3. Factory programs
 
@@ -58,9 +59,15 @@ Keys enter as MIDI on UART2, not through the keybed scanner. The panel names of 
 ```bash
 cargo build --release -p nord-tools --bin lle_golden
 cargo build --release -p nord-core --bin ns4
+# one note, pools off and on; add --bpm 90 or --no-standins for those rows
 python tools/lle_pump_clock.py run --dir DIR --eeprom P.eeprom --boot-log BULK/boot_log.jsonl \
-    --bin target/release/lle_golden --out WORK --keys 60:100:200:400,62:100:500:900,64:100:600:800,65:100:1000:1200
+    --bin target/release/lle_golden --out WORK
+# the stored setting patched to 0, 1 or 2, then four keys
+uv run --with unicorn --with capstone python tools/lle_pump_clock.py patch --eeprom P.eeprom \
+    --program P.ns4p --value 2 --out Q.eeprom
+python tools/lle_pump_clock.py run --dir DIR --eeprom Q.eeprom --boot-log BULK/boot_log.jsonl \
+    --bin target/release/lle_golden --out WORK2 --keys 60:100:200:400,62:100:500:900,64:100:600:800,65:100:1000:1200
 python tools/lle_pump_clock.py census "<factory backup>.ns4b"
 ```
 
-`DIR` holds `arm/bank0_*.bin`, `FX/`, `PNO/`. `P.eeprom` is `arm_program_load.build_image` of the program with bits `43..45` of its global block set.
+`DIR` holds `arm/bank0_*.bin`, `FX/`, `PNO/`. `P.eeprom` and `BULK` come from `tools/arm_bulk_tables.py capture --eeprom` for the program.

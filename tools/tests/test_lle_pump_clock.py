@@ -43,13 +43,21 @@ def test_a_moved_pointer_restarts_the_live_word():
     word = [STEP, 2 * STEP, 2 * STEP, 2 * STEP]
     second = [0, 0, 0, STEP]
     pointer = [0xB0164, 0xB0164, 0xB0166, 0xB0166]
-    fx = [STEP, STEP, 0, 0]
+    fx = [STEP, 2 * STEP, 2 * STEP, 0]
     trace = lpc.parse_trace(trace_text(word, fx, fx, pointer, second))
     assert lpc.live_word(trace) == [STEP, 2 * STEP, 0, STEP]
     assert lpc.pointer_changes(trace) == [(0, 0xB0164), (2, 0xB0166)]
     got = lpc.summary(trace)
     assert got["restarts"] == [2] and got["step_law"] is True
-    assert got["lags"][0xC0230] == [0.0, 1.0]
+    # tick 2 holds the old count and is left out; the FX copy drops at tick 3
+    assert got["lags"][0xC0230] == [0.0]
+    assert got["fx_restarts"] == {0xC0230: [3], 0xC0C70: [3]}
+
+
+def test_a_wrap_of_the_word_is_not_a_restart():
+    word = [(0x1_0000_0000 - STEP), 0, STEP]
+    got = lpc.summary(lpc.parse_trace(trace_text(word, [0, 0, 0], [0, 0, 0])))
+    assert got["restarts"] == [] and got["step_law"] is True
 
 
 def test_a_run_gets_only_its_own_switches():
@@ -101,8 +109,9 @@ def test_the_census_counts_synced_mod1_of_sounding_layers_only():
 
 
 def test_a_key_script_run_does_not_write_pins():
-    plain = lpc.command(Path("g"), Path("w"), 1500, Path("p"), None)
-    keyed = lpc.command(Path("g"), Path("w"), 1500, Path("p"), "60:100:1:2")
+    plain = lpc.command(Path("g"), Path("w"), 1500, Path("p"), None, Path("v"))
+    keyed = lpc.command(Path("g"), Path("w"), 1500, Path("p"), "60:100:1:2", Path("v"))
+    assert plain[-2:] == ["--wav", "v"]
     assert "--write" in plain and "--check" not in plain
     assert "--check" in keyed and "--write" not in keyed
 
@@ -114,3 +123,28 @@ def test_a_run_must_finish_and_trace_every_tick():
     for code, ticks, keys in ((1, 2, None), (2, 2, "k"), (0, 3, None)):
         with pytest.raises(RuntimeError):
             lpc.check_run(code, trace, ticks, keys)
+
+
+def test_only_post_boot_writes_to_the_clock_words_are_listed():
+    posts = "pass dm_addr word2 value\n0 0xB016E 002EB54F 1e-39\n33 0xB0166 00000000 0e0\n"
+    posts += "33 0xB0162 000B0166 1e-39\n40 0xB2F26 00026000 1e-40\n"
+    assert lpc.arm_writes(posts) == [(33, 0xB0166, 0), (33, 0xB0162, 0xB0166)]
+
+
+def test_linked_stages_are_counted():
+    posts = "\n".join(f"0 0x{a:X} {v:08X} 0" for a, v in ((0xB6400, 0x120630), (0xB6401, 1)))
+    assert lpc.stages(posts) == 1
+    assert lpc.stages("") == 0
+
+
+def test_the_patched_keyboard_sync_value_reads_back():
+    program = bytes(lpc.apr.HEADER + 8)
+    for value in (0, 1, 2):
+        assert lpc.kbd_sync(lpc.patch_kbd_sync(program, value)) == value
+    with pytest.raises(ValueError):
+        lpc.patch_kbd_sync(program, 3)
+
+
+def test_the_standins_can_be_left_out():
+    env = lpc.environment({}, Path("t"), False, None, standins=False)
+    assert "NS4_LLE_STRIP_TX" not in env and "NS4_LLE_CORE_ALIAS" not in env
