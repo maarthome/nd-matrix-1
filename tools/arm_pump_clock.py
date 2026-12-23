@@ -67,10 +67,10 @@ def edit(program: Path, tempos: list[int]) -> int:  # pragma: no cover - needs t
     sys.path.insert(0, str(Path(__file__).parent))
     import arm_bulk_tables as abt
     import arm_edit_capture as aec
-    import arm_emu as ae
     import arm_keydown as kd
     import arm_program_load as apl
     import arm_screens as sc
+    import arm_steady as ast
     import unicorn.arm_const as uc_arm
 
     d = Path("target/fw_unpacked")
@@ -95,15 +95,10 @@ def edit(program: Path, tempos: list[int]) -> int:  # pragma: no cover - needs t
     emu.clear_messages()
     bad = 0
     for bpm in tempos:
-        saved = [emu.reg(n) for n in range(16)]
-        sp = (saved[13] - 0x400) & ~7
-        emu.write32(sp, bpm)
+        # the value is the first stack word of the callee: `call_preserving` starts it at this sp
+        emu.write32((emu.reg(13) - 0x800) & ~7, bpm)
         emu.write32(aec.SCRATCH, TEMPO_EDIT_ID)
-        for n, value in ((0, this), (1, 0), (2, 0), (3, aec.SCRATCH), (13, sp), (14, ae.SENTINEL)):
-            emu.set_reg(n, value)
-        emu.run(TEMPO_LISTENER, ae.SENTINEL, 5_000_000)
-        for n in range(16):
-            emu.set_reg(n, saved[n])
+        ast.call_preserving(emu, TEMPO_LISTENER, this, 0, 0, aec.SCRATCH, max_insns=5_000_000)
         session.run(50)
         stores = tempo_stores([(m.chip, m.dm_word, m.word2) for m in emu.messages])
         emu.clear_messages()
