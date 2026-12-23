@@ -31,7 +31,7 @@ impl OrganLayer {
         if self.b3_weights_active() {
             return [self.sum_b3_weights(&buses[0]), 0.0];
         }
-        let oct_semis = i32::from(self.octave_shift.clamp(-2, 2)) * 12;
+        let oct_semis = i32::from(self.octave_steps()) * 12;
         let db_bus_scale = self.percussion_dip();
 
         let firmware = self.firmware_weights();
@@ -44,7 +44,7 @@ impl OrganLayer {
             let wa = self.weight_state.step(
                 &self.held_notes,
                 &drawbars,
-                self.octave_shift.clamp(-2, 2),
+                self.octave_steps(),
                 self.sample_rate,
             );
             let l = self.weight_level * bus_gain * db_bus_scale;

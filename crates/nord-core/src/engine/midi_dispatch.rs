@@ -220,6 +220,9 @@ impl Stage4Engine {
             NoteRoute::Aux => self.aux_velocity(velocity),
             _ => velocity,
         };
+        if matches!(layer, LayerId::OrganA | LayerId::OrganB) {
+            self.apply_organ_octave_limit();
+        }
         match layer {
             LayerId::OrganA | LayerId::OrganB if self.defer_organ_note(layer, note, gain) => {}
             LayerId::OrganA => self.organ_a.note_on_with_gain(note, gain),

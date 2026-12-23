@@ -106,8 +106,8 @@ So the file held firmware tables in another encoding (D128). It now holds window
 | Rotary / Leslie | B3 median 0.9 dB with the rotary off, 4.8 dB as programmed, with either Leslie model | open: the rotor phase of the two runs is not aligned, so phase and model are not separated |
 | Farfisa | 6.4 and 5.5 dB with the options | open |
 | Vox above 9 kHz | four programs: at C4 the native render has partials at 48 and 64 times the note (12.6, 16.7 kHz) that the LLE does not have; the LLE has one at 9.1 kHz | open |
-| Organ octave shift | the firmware limits it (below) | open, OQ95 |
-| `B3 Dual Samba` | 18 to 20 dB in every mode; both layers store +2 and play +1 in the LLE at note 60 | the octave limit, OQ95 |
+| Organ octave shift | the firmware limits it (below) | ported as `--organ-octave-limit` ([organ-octave-limit](organ-octave-limit.md)) |
+| `B3 Dual Samba` | 18 to 20 dB in every mode; both layers store +2 and play +1 in the LLE at note 60 | the octave limit ([organ-octave-limit](organ-octave-limit.md)) |
 
 ### The firmware limits the organ octave shift
 
@@ -121,7 +121,7 @@ Probe: copies of `B3 Dual Samba` with a stored shift of -6..+6 (the file field i
 | on, point 60 | 60, 61, 67 (upper zone) | +2, +3 | +1 |
 | on, point 72 | 60 (lower zone) | +2 | +2 |
 
-So the limit depends on the zone of the key. The native engine applies the stored shift (-2..+2) to every key. The rule per zone is not derived from the ARM, so nothing was ported.
+So the limit depends on the zone of the key. The native engine applies the stored shift (-2..+2) to every key. The rule was derived later: [organ-octave-limit](organ-octave-limit.md).
 
 ## Reproduce
 
@@ -157,6 +157,6 @@ The rotary-off row also needs `p.organ.rotary_enabled = false;` added to `mute_a
 
 ## Follow-ups
 
-1. OQ95: the ARM routine that limits the organ octave shift per zone.
+1. Done: the organ octave limit ([organ-octave-limit](organ-octave-limit.md)).
 2. Align the rotor phase (or compare over several rotor turns) before attributing the B3 rotary gap.
 3. The high Vox partials and the Farfisa residual against the oracle.
