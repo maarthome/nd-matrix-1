@@ -40,6 +40,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         sample_deemphasis: true,
         program_fx_global: true,
         program_performance: true,
+        zone_transposed_key: true,
         measured_laws: true,
         synth_p: Some(synth_p),
         synth_shape_milli: Some(300),
