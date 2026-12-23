@@ -1537,12 +1537,12 @@ impl FirmwareOptions {
         );
         crate::render_opts_fx_rate::apply_fx_rate_match(engine, self.fx_rate_match);
         crate::render_opts_fx_rate::apply_fx_idle_skip(engine, self.fx_idle_skip);
-        crate::render_opts_synth_cab::apply(
+        let wave_tables_env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV).ok();
+        crate::render_opts_synth_cab::apply(engine, self.fx.synth_cab, wave_tables_env.as_deref());
+        crate::piano::clav_filter::apply(
             engine,
-            self.fx.synth_cab,
-            std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV)
-                .ok()
-                .as_deref(),
+            self.piano_timbre_gain,
+            wave_tables_env.as_deref(),
         );
         apply_b3_tail(engine, self.b3_tail);
         crate::render_opts_organ_click::apply_organ_key_click(engine, self.organ_key_click);
