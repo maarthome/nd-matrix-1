@@ -104,6 +104,10 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         leslie_ring: RingAdvance::FROZEN,
         leslie_drive: true,
         leslie_bus: true,
+        fx: crate::fx::FirmwareFx {
+            delay_time_fade: true,
+            ..FirmwareOptions::firmware_all().fx
+        },
         ..FirmwareOptions::firmware_all()
     }
 }

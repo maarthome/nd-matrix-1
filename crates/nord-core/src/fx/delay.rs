@@ -1,6 +1,7 @@
 //! Delay stage (tempo sync, filters, feedback FX, ping-pong) of the per-layer FX chain.
 
 use super::fw_delay_analog;
+use super::fw_delay_fade::FwDelayFade;
 use super::fw_delay_fb::{design_rate, SendMatrix};
 use super::*;
 use crate::phase_wrap::wrap_pos;
@@ -37,6 +38,7 @@ impl LayerFxChain {
     /// Snaps the smoothed analog delay read position to the current target without slewing.
     pub fn snap_delay_time(&mut self, bpm: f32) {
         self.delay_smoothed_samples = self.target_delay_samples(bpm);
+        self.fw_delay_fade.park();
     }
 
     /// Delay feedback effect on one repeat (`l`, `r`): Ensemble / Vibe / Chorus / Flam / Space.
@@ -144,9 +146,35 @@ impl LayerFxChain {
         out
     }
 
+    /// The two delay lines at `read_delay` samples; with `delay_time_fade` on an organ unit in
+    /// Digital mode a time change cross-fades between the old and new tap.
+    fn read_delay_taps(&mut self, read_delay: f32) -> [f32; 2] {
+        let w = self.delay_write_idx;
+        let at = |buf: &[f32], d: f32| read_ring_interpolated(buf, w, d);
+        let fade = self.firmware_fx.delay_time_fade
+            && !self.delay_analog
+            && FwDelayFade::applies(self.delay_unit);
+        if !fade {
+            self.fw_delay_fade.park();
+            return [
+                at(&self.delay_buf_l, read_delay),
+                at(&self.delay_buf_r, read_delay),
+            ];
+        }
+        let t = self.fw_delay_fade.advance(read_delay, self.sample_rate);
+        [&self.delay_buf_l, &self.delay_buf_r].map(|buf| {
+            if t.weight >= 1.0 {
+                at(buf, t.new)
+            } else {
+                at(buf, t.new) * t.weight + at(buf, t.old) * (1.0 - t.weight)
+            }
+        })
+    }
+
     pub(super) fn process_delay(&mut self, l: f32, r: f32, bpm: f32, inv_fs: f32) -> [f32; 2] {
         if !self.delay_enabled {
             self.park_delay_stages();
+            self.fw_delay_fade.park();
             return [l, r];
         }
         let target_samples = self.target_delay_samples(bpm);
@@ -171,8 +199,7 @@ impl LayerFxChain {
         let read_delay = self
             .delay_smoothed_samples
             .clamp(1.0, (DELAY_LINE_LEN - 4) as f32);
-        let tap_l = read_ring_interpolated(&self.delay_buf_l, self.delay_write_idx, read_delay);
-        let tap_r = read_ring_interpolated(&self.delay_buf_r, self.delay_write_idx, read_delay);
+        let [tap_l, tap_r] = self.read_delay_taps(read_delay);
         // Feedback effect acts on every repeat (heard in the output and fed back)
         let [dl, dr] = self.process_delay_fx(tap_l, tap_r, inv_fs);
 
