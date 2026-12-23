@@ -77,7 +77,28 @@ The LLE delivers no strip parameter words at recall (the program's cutoff, envel
 
 The octave fix does not explain the two large losses: Silk Pad is at octave 0, and on Mega Line it raises only layer A (tracking 1/3) by 4 semitones. The two move in opposite directions because the removed factor was below 1 on the pad (0.63) and far above 1 on Mega Line. With the factors gone the static corner is the firmware word's; what made the hardware match need them is **not found**. Untested candidates: oscillator spectrum (Osc Ctrl and shape laws), Filter Drive (Mega Line has Drive 1, default off), and the envelope level of the pad.
 
-## 4. Hardware clips (17-clip D22 guard)
+## 3c. Silk Pad against the LLE with the program words injected
+
+Setup: core 2 stream from `tools/arm_dsp_capture.py`, plus the program's cutoff, envelope amount and ADR words (`synth_env_trace.program_words`), run through `synth_e2e_oracle.run_oracle` with and without the filter stage; native `synth_e2e_native`, note 60, velocity 100. Cutoff index from `synth_env_trace.py report`.
+
+| Quantity | LLE | Native default | Native `--synth-fw-cutoff` |
+|---|---|---|---|
+| Cutoff index, envelope peak (semitones) | 97.00 | 86.28 | 97.02 |
+| Cutoff index, end of 0.5 s hold | 88.69 | 78.47 | 86.68 |
+| Centroid without the filter | 953 Hz | 452 Hz | 452 Hz |
+| Centroid with the filter | 971 Hz | 287 Hz | 328 Hz |
+| Filtered third-octave error against the LLE | | 25.9 dB | 17.5 dB |
+| Harmonic 8, filtered minus unfiltered, 0.07 s / 0.35 s | +3 / +5 dB | -13 / -17 dB | -3 / -8 dB |
+
+The native columns of the cutoff index rows come from `synth_env_native` (default and firmware envelope law).
+
+- The port's cutoff follows the LLE. It moves native **toward** the LLE, while the 17-clip guard says it moves away from the hardware.
+- The LLE is still far brighter than native: the SUPER oscillator is brighter, and the filter passes harmonic 8 where native cuts it. Which word makes the filter response differ is not isolated. Resonance, key tracking, velocity and Osc Ctrl words were not injected, so the LLE here is not the whole program.
+- The hardware clip was not compared with the LLE here. So the clip result and the LLE result are not reconciled.
+
+**Mega Line: no conclusion.** It has three layers and only layer A got the words; after the key the measured channel reads 52 + 12 semitones, not layer A's 77, so the measurement is of a voice without them.
+
+ (17-clip D22 guard)
 
 Run outside the build container and posted on PR 1296, head `0934c328` (before the LFO clip-order fix `1fba0ad55`, not re-run since). Lower is better.
 
