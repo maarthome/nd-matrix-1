@@ -48,7 +48,13 @@ uv run python tools/reverb_tail_bands.py DIR > docs/research/data/fx-reverb-tail
 
 ## Third-party hardware recordings
 
-Recorded 2026-12-23. Two forum recordings of the reporter's own programs (factory sounds only), not in git. The levels were measured by the reporter side and passed on; they were not re-measured here. EMPIRICAL, weak: one take each, note length estimated.
+Noted 2026-12-23. Two recordings posted by users on the Nord User Forum, of their own programs with factory sounds only: "Solid ground" (1) and "Too Young" (2). The audio is not in git and was not available to the author of this note: the levels are relayed values. EMPIRICAL, weak: one take each, note length estimated.
+
+| Item | State |
+|---|---|
+| dB reference of the levels | unknown (not passed on) |
+| Measurement window and method | unknown |
+| Render commands | unknown; the columns are an emulator render with default flags and one with `--legacy-reverb-ring-words` added |
 
 | Recording, sound | Reverb | Time after release | Hardware | Default (computed words) | `--legacy-reverb-ring-words` |
 |---|---|---:|---:|---:|---:|
@@ -58,7 +64,6 @@ Recorded 2026-12-23. Two forum recordings of the reporter's own programs (factor
 | 2, chord | not stated | 1.0 s | -55 dB | -35 dB | -71 dB |
 
 - Every row puts the hardware between the two word sets, 13 to 20 dB under the default.
-- Recording 1: from 0.5 to 1.0 s the legacy words are much closer (reported, no numbers).
 - Recording 2 falls 12 dB from 0.6 to 1.0 s, against 5 dB for the default and 23 dB for legacy. Two points are not a decay fit. The file is an mp3 that goes digitally silent after 1.2 s, so the late point may be affected by the codec.
 - A level at one time does not separate reverb level from decay time. Neither word set is confirmed, and the default is unchanged.
 

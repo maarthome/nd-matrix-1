@@ -63,7 +63,7 @@ Checked 2026-12-23, OS 1.66.
 |---|---|---|
 | `0xC020FECC` loads `table[[obj + 0x04]]` into `r4` (`0xC020FEE8`); each of its 70 soft-float multiplies (`bl 0xC0270C80`) takes `r4` times a constant (82, 109, 252, 529, 673, 918, 3425, ... samples at 43,402 Hz), then converts to an integer tap position | the entry is a length factor | VERIFIED (disassembly) |
 | The routine calls no `exp`, `log` or `pow` (only float convert, add, multiply, divide and three message sends) | it does not derive a gain from a decay time | VERIFIED (disassembly) |
-| Booted ARM in unicorn, table entry of the type's size index x0.5 (types 4 and 8) and x2 (type 4), `[obj + 0x34] = 0xC44`, `[obj + 0x38] = 0xA000` | all 41 tap words change; the first tap words halve and (type 4) double | VERIFIED (run, one-off hook on `0xC020FED0` next to `tools/fx_rvb_tap_probe.py`) |
+| `tools/fx_rvb_tap_probe.py --types 4,8 --colors 0 --table-scale 0.5` (and `2`) against `--table-scale 1` (booted ARM in unicorn, lengths `0xC44` / `0xA000`) | all 41 tap words of both types change. At 0.5 the first words halve; at 2 they double for type 4, but type 8 gives the same first words as at 0.5 (probably the fit-to-line clamps; not traced) | VERIFIED (run) |
 
 So the table gives no expected T60, and its mismatch with the computed words is no evidence for the captured ones.
 
