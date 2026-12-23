@@ -1,6 +1,6 @@
 # Synth velocity from the firmware: amp velocity, filter-envelope velocity, factory census
 
-- **Checked:** 2026-11-17 (D142 follow-up of 2026-11-15)
+- **Checked:** 2026-12-23 (section 8: the multiplies and the oscillator-envelope velocity, on real program recalls); 2026-11-17 (D142 follow-up of 2026-11-15)
 - **Sources (local, never committed):** OS v1.66 firmware (`target/fw_unpacked/`), ORG core 2 image (`tools/ns4_dsp_ldr.py DSP/dsp_image_2_ORG.bin --sram DIR`), `sharc-org` (`crates/nord-sharc`), factory backup `Nord Stage 4 Factory Restore RevK v1.66.ns4b`, `docs/research/arm-edit-params.csv`, [synth-knob-laws](synth-knob-laws.md), [keydown-zones](keydown-zones.md), [synth-adr-and-strip-law](synth-adr-and-strip-law.md).
 - **Question:** How does a synth note's velocity change the level and the filter in the firmware, per program and per layer, and where do better note velocities matter?
 
@@ -14,8 +14,8 @@ Tags follow `.agents/rules/provenance-in-code.md`. Bean `ns4-9l1f`, decisions D1
 | What the ARM sends | One key word per synth key, byte 1 = `0x80 + g(vel)`; `g` is the saturating S-curve of the curve-6 velocity table (`synth/key_velocity.rs`, 127 entries, equal to the ARM run). The velocity setting never changes `g`: the setting travels in the strip words | VERIFIED (run) |
 | Amp velocity gain `V` | `DM(0xC10B4)` of slot 0 in the ORG core 2 pass: `bits(V) = bits(a) + ((bits(a + b) - bits(a)) * G >> 7)`, `a` = strip 0 word 53, `b` = strip 6 word 53 (`synth-knob-laws.csv`), `G = g`, `G = 128` for `g = 127`. A geometric blend from `-6 s` dB at `g = 0` to `+2 s` dB at the top, `s` = setting; setting 0 is exactly 1.0. 512 of 512 words within 1 float ulp of the oracle | VERIFIED (run) |
 | Filter-envelope factor `F` | With `kFltEnvVel` on (strip 0 word 19 = 0.0, strip 6 word 19 = 1.0) the slot word `DM(0xC2723)` = `G / 128` (peak of the filter envelope scales with it, `DM(0xC117C)` follows); off it is 1.0. 256 of 256 words within 1 ulp | VERIFIED (run) |
-| Oscillator-envelope velocity | `kOscEnvVel` file bit equals the recalled edit value (s7). Its law is not isolated: it is carried in strip word 0 (`((v & 0x7F) << 24) | stage`), which the harness holds constant; the engine does not apply it (unchanged by D142) | open |
-| That `V` multiplies the voice amplitude and `F` the filter-envelope depth | The slot words are read by the envelope loop (`pc 0x1271C3`, `0x127CE7` read `DM(0xC10B6) = 0.0017569 V`); `DM(0xC10B6)` is linear in `V` (ratio 6.81 equals `V(3, 100) / V(3, 10)` = 1.1229 / 0.1648, s8); the final multiply into the voice is not isolated (the default image makes no sound without the recall's oscillator words) | ASSUMED |
+| Oscillator-envelope velocity | With `kOscEnvVel` on the oscillator envelope depth scales by `G / 128` on both destinations. The amount word travels in strip 6 word 14 instead of common word 12. Env To Pitch: D222 ([synth-osc-env-pitch](synth-osc-env-pitch.md)). Osc Ctrl: modulation word = amount x level x `G / 128` (s8) | VERIFIED (run) |
+| That `V` multiplies the voice amplitude and `F` the filter-envelope depth | `V` is a linear gain after the filter: the output equals `V` times the output with setting 0, within 1e-4 on every sample. `F` scales the filter envelope depth: the cutoff coefficient equals the run with `amount x F`, within 2e-4 (s8) | VERIFIED (run) |
 | File bits = edit value | The layer's `amp_velocity` (2b at `+216`), `filter_velocity` (`+339`) and `osc_env_velocity` equal the edit value the firmware holds after recalling the program: 27 of 27 values (3 programs x 3 layers x 3 fields, all of 0..3 for amp, 0 / 1 for the other two), s7 | VERIFIED (program recall, D142; was ASSUMED) |
 
 ## 2. The amp law
@@ -74,12 +74,12 @@ So the velocity sensitive content of the three is: Leaky Stabs II and Horizon Wh
 ## 5. Implications
 
 - Default on since D142 (owner approval 2026-11-17): `SynthLayer::firmware_velocity` / `--firmware-synth-velocity`; `--legacy-synth-velocity`, `--legacy-all` and `SynthLayer::legacy` restore the linear blend. The amp gain is `V(setting, g)` and the filter-envelope depth follows `F`. GUI switch `Synth: Firmware velocity`.
-- Why on despite the clips: the law and the file bits are VERIFIED (s7); still open: four of 16 distinct synth clips score worse at the assumed replay velocity 100 (s9), the multiply of `V` and `F` inside the voice is ASSUMED (s8), and `kOscEnvVel` is not applied by the engine.
+- Why on despite the clips: the law and the file bits are VERIFIED (s7), and the multiplies of `V` and `F` too (s8). Still open: four of 16 distinct synth clips score worse at the assumed replay velocity 100 (s9).
 
 ## 6. Follow-ups
 
-1. Isolate the multiply of `V` and `F` in the voice (read `DM(0xC10B6)` consumers `0x1271C3`, `0x127CE7`; needs the recall's oscillator words in the ORG pass, [synth-e2e-oracle-vs-native](synth-e2e-oracle-vs-native.md)). Done in D142: the file bits (s7).
-2. Oscillator-envelope velocity (`kOscEnvVel`, strip word 0 selector) and its effect on `Edt_Syn_kOscEnvAmt` depth.
+1. Done: the multiply of `V` and `F` (s8), the file bits (s7).
+2. Done: oscillator-envelope velocity (s8, D222). Open: the Osc Ctrl depth and sustain of the oscillator envelope (end of s8).
 3. A hardware clip of one synth program at three velocities to decide the default flip and re-baseline `render_hash`.
 4. GUI Firmware bar switch for the velocity law: done in D142 (`Synth: Firmware velocity`).
 
@@ -95,9 +95,42 @@ So the velocity sensitive content of the three is: Leaky Stabs II and Horizon Wh
 
 27 of 27 values equal; amp takes 0, 1, 2 and 3, filter and oscillator 0 and 1, in every combination of the three layers. This is the Touch method of D99 with real programs instead of single-bit flips; it does not isolate one bit position, but every field of three programs agrees, so the decoder positions (`+216`, `+339`, osc env velocity) are correct. Reproduce: `python tools/arm_program_synth_velocity.py $C/bank0_CODE.bin $C/bank0_SRAM.bin --eeprom target/oled/eeprom.bin --ns4b "<backup>.ns4b" --program "Program/Bank E/Steam Piano.ns4p" --expect A=3,1,0 B=0,1,1 C=2,0,1` (about 3 min per program; needs the local firmware, so CI covers the pure helpers only). The other two use `--program "Program/Bank E/Sub Surface.ns4p" --expect A=2,1,1 B=3,1,1 C=2,0,0` and `--program "Program/Bank C/Santoor Pluck.ns4p" --expect A=2,1,0 B=3,1,0 C=1,1,1`. The 27 values are committed in [synth-velocity-recall.json](data/synth-velocity-recall.json); the mapping of clients 4, 5, 6 to layers A, B, C by order is EMPIRICAL (the values match per layer).
 
-## 8. Multiply of `V` and `F` (D142, partly isolated, ASSUMED stays)
+## 8. The multiplies on real program recalls (2026-12-23)
 
-`sharc-org` on the ORG core 2 image, amp setting 3 and 0, key byte `g` 100 and 10, 500 passes (`tools/synth_adr_oracle.py` framework, no recall oscillator): `DM(0xC10B4) = V` reads 1.1229 and 0.1648 (the table of s2: 1.123 at `g = 100`); `DM(0xC10B6)` reads 0.025242 and 0.003706, ratio 6.81 = `V` ratio 6.81, so `DM(0xC10B6)` is `V x 0.02248` exactly linear in `V` (EMPIRICAL: two points). The channel record `DM(0xC1F89..)` stays 0 and the 64-word envelope frame around `0xC1188` does not move with the setting, because the default image carries no oscillator stage (the recall stream does, [synth-e2e-oracle-vs-native](synth-e2e-oracle-vs-native.md)). So that `V` reaches the voice amplitude is not shown by a level ratio at the channel record; the claim "V multiplies the voice" stays ASSUMED. The kOscEnvVel law is not isolated either.
+`tools/synth_velocity_apply.py` replays the ARM recall of a factory program (`tools/arm_dsp_capture.py one`) in `sharc-sys` and sends one key word with the velocity byte replaced. The recall carries the oscillator words, which the runs of D142 lacked.
+
+**Amp `V`** (Bank A `Smooth Lead`, output words `DM(0xB0000..0xB0007)`, 16,500 passes, strip words 53 poked per setting). Setting 0 gives the same output for `g` = 10 and 100.
+
+| Setting | `g` | `V` | Worst `abs(out / (V x out at setting 0) - 1)` |
+|---|---|---|---|
+| 1 | 40 | 0.697523 | 2.5e-5 |
+| 2 | 100 | 1.020488 | 1.4e-5 |
+| 3 | 10 | 0.164839 | 8.7e-5 |
+| 3 | 100 | 1.122861 | 1.7e-5 |
+| 3 | 127 | 1.995262 | 1.4e-5 |
+
+The stage record before the gain (`DM(0xC1F96 - 13)`) does not move with `V`, so the multiply sits after the filter. No clipping at `V` = 2. The native core applies `V` there already.
+
+**Oscillator envelope under Osc Ctrl** (Bank D `Big Analog Pluck`, layer A, amount word 0.35; the control is the same file with the bit cleared, `patch` subcommand). Value: `DM(0xC1192) / (DM(0xC118E) x 0.35)` after 12,000 passes.
+
+| `g` | 0 | 1 | 16 | 32 | 64 | 98 | 127 |
+|---|---|---|---|---|---|---|---|
+| `kOscEnvVel` on | 0 | 0.0078125 | 0.1250000 | 0.2500000 | 0.5000000 | 0.7656250 | 0.9999999 |
+| off | 1.000001 | 1.000001 | 1.000001 | 1.000001 | 1.000001 | 1.000001 | 1.000001 |
+| `G / 128` | 0 | 0.0078125 | 0.125 | 0.25 | 0.5 | 0.765625 | 1 |
+
+With the bit on the amount is in strip 6 word 14 (`DM(0xE0182)`) and common word 12 is 0; with it off the other way round.
+
+**Filter envelope `F`** (same program; envelope amount and the `kFltEnvVel` pair poked). Largest relative difference of the cutoff coefficient `DM(0xC2924)` over passes 1500 to 2400:
+
+| `g` | 16 | 32 | 64 | 98 | 127 |
+|---|---|---|---|---|---|
+| on with amount 0.5, against off with `0.5 x G / 128` | 2.0e-4 | 1.6e-4 | 1.1e-4 | 5.2e-5 | 7.6e-8 |
+| on with amount 0.5, against off with 0.5 | 0.26 | 0.23 | 0.16 | 0.078 | 7.6e-8 |
+
+**Native core.** `V`, `F` and the Env To Pitch velocity were already applied this way. Under Osc Ctrl the core scaled the envelope by the linear velocity `v`. `--synth-osc-ctrl-env-velocity` (`SynthLayer::osc_ctrl_env_fw_velocity`, default off) applies `G / 128` there.
+
+**Seen on the way, not changed.** Under Osc Ctrl the oracle wave position word `DM(0xC1F91)` is 0.5 plus the modulation word (0.9999 of it), so a full amount spans the whole position range. The native core adds half the envelope value to its wavetable position and 0.4 of it to its FM amount, and lets the envelope decay to 0, where the firmware chain stops at 0.5 (D217). Both are depth laws, not velocity.
 
 ## 9. Default flip (D142): on by owner approval, four clips marginally worse
 
@@ -127,6 +160,6 @@ Replay velocity sweep of the five rows that move (score linear blend / firmware 
 
 Reading: the sign of the change depends on the replay velocity, and the velocity of the hardware performance is not known (lossy YouTube audio of a live performance, D22 and the clip notes). The firmware law is better at low replay velocity for `synth_horizon` (v60 / v80) and worse at high; for `synth_silkpad` it is better only near v100. So the clips cannot confirm the law, and at the assumed v100 four rows are worse. Under the strict D136 rule the default would stay off; the owner overrode it.
 
-Only `synth_horizon` (+0.13) is clearly outside the noise of a lossy-video score; +0.01 and +0.02 are not, but the D136 rule is strict. The cause of the worse rows can be the replay velocity, a level already absorbed in fitted EMPIRICAL constants (synth level, LP24 factor, D81 / D116, tuned at the linear blend), or a wrong application of `V` (ASSUMED); the RMS deltas in the clip data (`default_rms_db`, `fw_rms_db`) are the first thing to compare.
+Only `synth_horizon` (+0.13) is clearly outside the noise of a lossy-video score; +0.01 and +0.02 are not, but the D136 rule is strict. The cause of the worse rows can be the replay velocity, a level already absorbed in fitted EMPIRICAL constants (synth level, LP24 factor, D81 / D116, tuned at the linear blend), (a wrong application of `V` is ruled out by s8); the RMS deltas in the clip data (`default_rms_db`, `fw_rms_db`) are the first thing to compare.
 
 Open after the flip (they were the blockers under the strict rule), in order: (1) the performance velocity of the clips (the score changes sign with it; a clip with known velocities, or the per-note velocity of the events in `emu_events`, would decide); (2) the multiply of `V` and `F` in the voice (s8, ASSUMED); (3) the `synth_horizon` clip (layers B and C amp setting 1), the largest regression (+0.13 at v100, +0.58 at v127). Closed: the file bits (s7, VERIFIED) and the GUI switch (added, `Synth: Firmware velocity`).

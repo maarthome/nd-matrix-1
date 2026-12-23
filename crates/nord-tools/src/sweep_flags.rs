@@ -43,6 +43,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-fixed-osc-ctrl") {
         o.synth_fixed_osc_ctrl = true;
     }
+    if has("--synth-osc-ctrl-env-velocity") {
+        o.synth_osc_ctrl_env_velocity = true;
+    }
     if has("--synth-octave-limit") {
         o.synth_octave_limit = true;
     }
@@ -408,6 +411,9 @@ mod tests {
         assert!(!o.synth_fixed_osc_ctrl);
         apply_legacy_flags(&mut o, &["--synth-fixed-osc-ctrl".to_string()]);
         assert!(o.synth_fixed_osc_ctrl);
+        assert!(!o.synth_osc_ctrl_env_velocity);
+        apply_legacy_flags(&mut o, &["--synth-osc-ctrl-env-velocity".to_string()]);
+        assert!(o.synth_osc_ctrl_env_velocity);
     }
 
     #[test]
