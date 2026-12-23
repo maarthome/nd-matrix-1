@@ -69,8 +69,9 @@ fn rate_raw_for_division(idx: usize) -> usize {
 }
 
 /// Inverse of [`apply_arp_modes`] (and of `arp_rate_bpm`): writes the engine's arpeggiator state
-/// into `dec`. A stored value that still projects onto the engine value stays (the RANGE raw
-/// spreads over 10 detents, the Rate raw over 9 divisions), so only an edit changes bits.
+/// into `dec`. RANGE is the raw value that plays (`SynthLayer::panel_range_raw`). A stored Rate
+/// that still projects onto the engine's division stays (the raw spreads over 9 divisions). Only
+/// an edit changes bits.
 pub fn invert_arp_modes(synth: &SynthLayer, dec: &mut SynthLayerDecoded) {
     let perf = &synth.perf;
     dec.arp_enabled = synth.arp_mode != ArpMode::Off;
@@ -98,13 +99,9 @@ pub fn invert_arp_modes(synth: &SynthLayer, dec: &mut SynthLayerDecoded) {
             dec.arp.range = (perf.gate_env.clamp(0.0, 1.0) * 127.0).round() as u8;
         }
     } else {
-        let thirds = synth.arp_octave_range.saturating_sub(1) * 3 + perf.range_extra_thirds;
-        if synth.arm_range_scale() {
-            // The ARM laws play the raw value itself, so two values of one panel step differ.
-            dec.arp.range = synth.panel_range_raw().round() as u8;
-        } else if synth.range_thirds_of(dec.arp.range) != u32::from(thirds) {
-            dec.arp.range = synth.range_raw_for(u32::from(thirds)).round() as u8;
-        }
+        // The walk and the ARM laws play the raw value itself, so two values of one panel step
+        // differ: store the one that plays.
+        dec.arp.range = synth.panel_range_raw().round() as u8;
     }
     let division = usize::from(perf.arp_division.index()).min(CLOCK_DIVISIONS - 1);
     if dec.arp.mst_clk && CLOCK_DIVISIONS * rate_raw(dec) / 128 != division {
@@ -351,23 +348,35 @@ mod tests {
     }
 
     #[test]
-    fn under_the_step_law_store_keeps_a_raw_range_of_the_same_panel_step() {
-        // Raw 16 and 24 show two thirds, and play a different number of notes.
-        let base = layer(
-            SynthArpDecoded {
-                range: 24,
-                ..Default::default()
-            },
-            true,
-        );
-        let mut s = SynthLayer::new(48_000.0);
-        s.set_arp_step_law(true);
+    fn store_keeps_the_raw_range_that_plays_and_an_unedited_one_bit_for_bit() {
         let cutoff = crate::morph::MorphParameter::new(0.0);
-        crate::synth_params::apply_decoded_layer(&mut s, &mut cutoff.clone(), &base);
-        s.arp_range_raw = 16; // as GROUP copies it from another layer
-        let mut dec = base.clone();
-        crate::synth_params_export::export_decoded_layer(&s, &cutoff, &mut dec);
-        assert_eq!(dec.arp.range, 16);
+        // Both pairs show one panel step and play a different number of notes.
+        for (step_law, stored, played) in [(false, 16, 8), (true, 24, 16)] {
+            let store = |raw: u8, edit: Option<u8>| {
+                let base = layer(
+                    SynthArpDecoded {
+                        range: raw,
+                        ..Default::default()
+                    },
+                    true,
+                );
+                let mut s = SynthLayer::new(48_000.0);
+                s.set_arp_step_law(step_law);
+                crate::synth_params::apply_decoded_layer(&mut s, &mut cutoff.clone(), &base);
+                if let Some(raw) = edit {
+                    s.arp_range_raw = raw; // as GROUP copies it from another layer
+                }
+                let mut dec = base.clone();
+                crate::synth_params_export::export_decoded_layer(&s, &cutoff, &mut dec);
+                let mut inverted = base;
+                invert_arp_modes(&s, &mut inverted);
+                (dec.arp.range, inverted.arp.range)
+            };
+            assert_eq!(store(stored, Some(played)), (played, played));
+            for raw in 0..=127 {
+                assert_eq!(store(raw, None), (raw, raw), "step law {step_law}");
+            }
+        }
     }
 
     #[test]
