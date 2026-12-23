@@ -24,6 +24,20 @@ cp crates/nord-lv2/bundle/nord-stage4.lv2/*.ttl "$DEST/"
 cp target/release/libnord_lv2.so target/release/libnord_lv2_ui.so "$DEST/"
 echo "Installed to $DEST"
 
+# Data that travels with the bundle (see crates/nord-lv2/src/bundle.rs). Never emptied here:
+# the files in them are the user's own and survive every reinstall.
+for sub in roms sounds programs; do
+    mkdir -p "$DEST/$sub"
+done
+cp -n crates/nord-lv2/bundle/nord-stage4.lv2/roms/README.md "$DEST/roms/" 2>/dev/null || true
+cp -n crates/nord-lv2/bundle/nord-stage4.lv2/sounds/README.md "$DEST/sounds/" 2>/dev/null || true
+cp -n crates/nord-lv2/bundle/nord-stage4.lv2/programs/README.md "$DEST/programs/" 2>/dev/null || true
+
+rom=$(find "$DEST/roms" -maxdepth 1 -type f \( -iname '*.exe' -o -iname '*.zip' -o -iname '*.bin' -o -iname '*.dmg' \) | sort | head -n 1)
+bank=$(find "$DEST/sounds" -maxdepth 1 -type f -iname '*.ns4b' | sort | head -n 1)
+echo "  roms/     ${rom:-(empty: drop the Nord OS update file here, .exe is fine)}"
+echo "  sounds/   ${bank:-(empty: drop your .ns4b sound bank here)}"
+
 PROG_DIR="${NS4_PROGRAM_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/ns4/programs}"
 mkdir -p "$PROG_DIR"
 COUNT=$(find "$PROG_DIR" -maxdepth 4 -iname '*.ns4p' | wc -l)

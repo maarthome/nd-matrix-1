@@ -19,6 +19,7 @@ use nord_gui::modern_ui::{apply_modern_visuals, render_modern_ui, ModernUiState}
 use nord_gui::os_update_panel::OsUpdatePanel;
 use nord_gui::panel::Stage4PanelState;
 use nord_lv2::bridge::UiBridge;
+use nord_lv2::wave::WAVE_TABLES_ENV;
 use raw_window_handle::{HasRawWindowHandle, RawWindowHandle, XcbWindowHandle};
 
 /// Window size the UI asks the host for; the same default the CLAP/VST3 editor opens at.
@@ -88,6 +89,48 @@ impl BridgePtr {
     }
 }
 
+/// The Nord OS update file this user registered, the same one `ns4 firmware set`, the app and
+/// the CLAP/VST3 plugin read: `$NS4_WAVE_TABLES`, else the path in the saved settings.
+fn saved_os_update() -> OsUpdatePanel {
+    // A file in the bundle's roms/ acts as the environment variable would, so a deployed
+    // bundle needs no per-machine setting; a real NS4_WAVE_TABLES still wins over it.
+    let env = std::env::var(WAVE_TABLES_ENV)
+        .ok()
+        .or_else(|| crate::bundle::rom().map(|p| p.display().to_string()));
+    let config = nord_core::user_config::default_config_path();
+    OsUpdatePanel::new(config, env.as_deref())
+}
+
+/// The sound library `ns4 library set` stored (`$NS4_LIBRARY` wins), opened like the DAW
+/// plugin's: audio only, so a sample's preset cannot overwrite the other layers.
+fn saved_library() -> BackupLibraryState {
+    let mut library = BackupLibraryState::new();
+    library.apply_sample_presets = false;
+    library.path_input.clear();
+    let env = std::env::var(nord_core::library_setting::LIBRARY_ENV)
+        .ok()
+        .or_else(|| crate::bundle::library().map(|p| p.display().to_string()));
+    let config = nord_core::user_config::default_config_path();
+    let Some(path) = nord_core::library_setting::effective_path(env.as_deref(), config.as_deref())
+    else {
+        return library;
+    };
+    match library.open_backup_path(&path) {
+        Ok(()) => library.path_input = path.display().to_string(),
+        Err(err) => library.error_message = Some(err),
+    }
+    library
+}
+
+/// Like the DAW plugin editor's: never block a host window with the first-run modal wizard.
+/// What is missing is said in the panel itself, and `ns4 firmware set` / `ns4 library set` (or
+/// the standalone app) register the files once per machine.
+fn fresh_modern_state() -> ModernUiState {
+    let mut modern = ModernUiState::new(true);
+    modern.setup_wizard_open = false;
+    modern
+}
+
 /// An open panel window. Dropping it closes the window.
 pub struct PanelWindow {
     _window: WindowHandle,
@@ -100,16 +143,13 @@ impl PanelWindow {
     /// panic and abort the host.
     pub fn open(parent: u32, bridge: *const UiBridge, gl: crate::glprobe::GlChoice) -> Self {
         let (handle, edits) = AudioHandle::new();
-        let os_update = OsUpdatePanel::new(None, None);
         let state = PanelState {
             panel: Stage4PanelState::default(),
-            // `has_firmware_config`: with no Nord OS file registered the panel opens its setup
-            // wizard, the same as the standalone app on a fresh machine.
-            modern: ModernUiState::new(os_update.is_loaded()),
+            modern: fresh_modern_state(),
             handle,
             edits,
-            library: BackupLibraryState::new(),
-            os_update,
+            library: saved_library(),
+            os_update: saved_os_update(),
             bridge: BridgePtr(bridge),
         };
 
@@ -187,6 +227,22 @@ mod tests {
         let c = gl_config(crate::glprobe::CANDIDATES[0]);
         assert_eq!(c.srgb, wants_srgb());
         assert_eq!(c.version, (3, 2));
+    }
+
+    #[test]
+    fn the_setup_wizard_never_opens_over_a_host_window() {
+        assert!(!fresh_modern_state().setup_wizard_open);
+    }
+
+    #[test]
+    fn a_library_without_a_saved_path_opens_empty_and_quiet() {
+        // No NS4_LIBRARY in the test environment: no archive, no error to show.
+        if std::env::var_os("NS4_LIBRARY").is_some() {
+            return;
+        }
+        let lib = saved_library();
+        assert!(!lib.apply_sample_presets);
+        assert!(lib.path_input.is_empty());
     }
 
     #[test]

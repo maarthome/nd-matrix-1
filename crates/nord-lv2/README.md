@@ -23,6 +23,22 @@ lv2info 'https://github.com/ymatrix1/nord-stage-4-emulator#lv2'
 jalv.gtk3 'https://github.com/ymatrix1/nord-stage-4-emulator#lv2'
 ```
 
+## Where the data files go
+
+The bundle carries the user's own Nord files, so a deployed plugin needs no per-machine setting:
+
+```text
+nord-stage4.lv2/
+  roms/      the Nord OS update file  (.exe from Nord's Windows updater is fine; .zip/.bin/.dmg too)
+  sounds/    the sound bank           (.ns4b)
+  programs/  programs the `program` port steps through (.ns4p)
+```
+
+The first matching file in alphabetical order is used, the folders are created on install and on
+first load, and their contents are never committed (D20, D22). Precedence for each:
+`$NS4_WAVE_TABLES` / `$NS4_LIBRARY` / `$NS4_PROGRAM_DIR` first, then the bundle, then the path
+saved by `ns4 firmware set` / `ns4 library set` on that machine.
+
 ## The panel GUI
 
 With `ui:parent` plus LV2 `instance-access` and `data-access` (jalv, Ardour, Carla unbridged,

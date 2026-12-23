@@ -4,6 +4,11 @@
 //! Hosts drive it through `ui:idleInterface` (jalv, Carla, Ardour, Zynthian's UI host). Control
 //! values travel as plain `float` port writes; the panel model lives in [`model`].
 
+/// The plugin crate's bundle module (`roms/`, `sounds/`, `programs/`). Re-exported under this
+/// name so the shared `library.rs` finds it as `crate::bundle` in both binaries; the statics are
+/// this binary's own, filled from the bundle path the host passes to `instantiate`.
+pub use nord_lv2::bundle;
+
 #[cfg(target_os = "linux")]
 pub mod glprobe;
 pub mod layout;
@@ -158,12 +163,16 @@ mod lv2ui {
     unsafe extern "C" fn instantiate(
         _d: *const Descriptor,
         _plugin_uri: *const c_char,
-        _bundle: *const c_char,
+        bundle_path: *const c_char,
         write: WriteFn,
         controller: *mut c_void,
         widget: *mut *mut c_void,
         features: *const *const Feature,
     ) -> Handle {
+        // roms/, sounds/ and programs/ next to the .so travel with the bundle.
+        crate::bundle::remember(bundle_path);
+        crate::bundle::ensure_dirs();
+
         // ui:parent carries the X11 Window id itself in the pointer value.
         let parent = feature(features, PARENT_URI).map(|p| p as Window);
 

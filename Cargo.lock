@@ -2883,6 +2883,7 @@ dependencies = [
  "crossbeam-channel",
  "egui",
  "egui-baseview",
+ "nord-core",
  "nord-gui",
  "nord-lv2",
  "raw-window-handle 0.5.2",

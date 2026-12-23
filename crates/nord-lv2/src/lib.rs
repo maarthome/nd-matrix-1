@@ -8,6 +8,7 @@
 
 pub mod atom;
 pub mod bridge;
+pub mod bundle;
 pub mod ffi;
 pub mod instance;
 pub mod library;
@@ -73,9 +74,12 @@ impl Plugin {
 unsafe extern "C" fn instantiate(
     _descriptor: *const Lv2Descriptor,
     sample_rate: f64,
-    _bundle_path: *const c_char,
+    bundle_path: *const c_char,
     features: *const *const Lv2Feature,
 ) -> Lv2Handle {
+    // roms/, sounds/ and programs/ next to the .so travel with the bundle (see `bundle.rs`).
+    bundle::remember(bundle_path);
+    bundle::ensure_dirs();
     let map: *const Lv2UridMap = ffi::find_feature(features, ffi::URID_MAP_URI).cast();
     // urid:map is a required feature in the TTL; without it MIDI events cannot be recognised.
     let Some(midi_urid) = ffi::map_uri(map, ffi::MIDI_EVENT_URI) else {

@@ -19,6 +19,8 @@ opengl = ["egui-baseview/opengl"]
 [dependencies]
 # The full panel: the same renderer the standalone app and the CLAP/VST3 editor draw.
 nord-gui = { path = "../nord-gui", default-features = false }
+# The saved Nord OS file and sound library: the same settings `ns4`, the app and the DAW plugin read.
+nord-core = { path = "../nord-core" }
 # `bridge::UiBridge`: the in-process command queue the plugin owns (instance-access).
 nord-lv2 = { path = "../nord-lv2" }
 egui = "0.31"

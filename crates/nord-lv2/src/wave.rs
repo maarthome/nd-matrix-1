@@ -7,11 +7,16 @@
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
-/// The OS file to read: a non-empty `env` wins, else `saved()` (pure, for tests).
-pub fn tables_path(env: Option<&str>, saved: impl FnOnce() -> Option<PathBuf>) -> Option<PathBuf> {
+/// The OS file to read (pure, for tests): a non-empty `env` wins, then the file in the bundle's
+/// `roms/`, then the path `ns4 firmware set` saved.
+pub fn tables_path(
+    env: Option<&str>,
+    bundle: Option<PathBuf>,
+    saved: impl FnOnce() -> Option<PathBuf>,
+) -> Option<PathBuf> {
     match env.map(str::trim).filter(|v| !v.is_empty()) {
         Some(v) => Some(PathBuf::from(v)),
-        None => saved(),
+        None => bundle.or_else(saved),
     }
 }
 
@@ -31,7 +36,7 @@ static INSTALLED: OnceLock<bool> = OnceLock::new();
 pub fn ensure_loaded() -> bool {
     *INSTALLED.get_or_init(|| {
         let env = std::env::var(WAVE_TABLES_ENV).ok();
-        let Some(path) = tables_path(env.as_deref(), saved_path) else {
+        let Some(path) = tables_path(env.as_deref(), crate::bundle::rom(), saved_path) else {
             return false;
         };
         nord_core::synth::prepare_wave_bank();
@@ -57,16 +62,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn env_wins_then_saved_then_none() {
+    fn env_wins_then_bundle_then_saved_then_none() {
         let saved = || Some(PathBuf::from("/saved.zip"));
+        let bundle = || Some(PathBuf::from("/bundle/roms/os.exe"));
         assert_eq!(
-            tables_path(Some("/env.dmg"), saved),
+            tables_path(Some("/env.dmg"), bundle(), saved),
             Some(PathBuf::from("/env.dmg"))
         );
         assert_eq!(
-            tables_path(Some("  "), saved),
+            tables_path(Some("  "), bundle(), saved),
+            Some(PathBuf::from("/bundle/roms/os.exe")),
+            "a file in the bundle beats the machine's saved setting"
+        );
+        assert_eq!(
+            tables_path(None, None, saved),
             Some(PathBuf::from("/saved.zip"))
         );
-        assert_eq!(tables_path(None, || None), None);
+        assert_eq!(tables_path(None, None, || None), None);
     }
 }

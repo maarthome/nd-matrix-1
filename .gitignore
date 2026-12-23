@@ -43,3 +43,11 @@ Thumbs.db
 
 # Generated at release time by `cargo about generate` (D238); never committed
 THIRD_PARTY_LICENSES.html
+
+# The user's own Nord files inside the LV2 bundle (D20, D22): never tracked.
+crates/nord-lv2/bundle/nord-stage4.lv2/roms/*
+!crates/nord-lv2/bundle/nord-stage4.lv2/roms/README.md
+crates/nord-lv2/bundle/nord-stage4.lv2/sounds/*
+!crates/nord-lv2/bundle/nord-stage4.lv2/sounds/README.md
+crates/nord-lv2/bundle/nord-stage4.lv2/programs/*
+!crates/nord-lv2/bundle/nord-stage4.lv2/programs/README.md

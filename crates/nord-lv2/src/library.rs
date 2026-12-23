@@ -30,14 +30,31 @@ pub fn program_dir_from(
     Some(base.join("ns4").join("programs"))
 }
 
-/// The program folder of this user.
+/// The program folder of this user: `$NS4_PROGRAM_DIR`, else the bundle's own `programs/` when
+/// it holds any `.ns4p`, else the per-machine folder under `~/.config/ns4`.
 pub fn program_dir() -> Option<PathBuf> {
     let var = |k: &str| std::env::var(k).ok();
+    if let Some(dir) = var(PROGRAM_DIR_ENV)
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        return Some(PathBuf::from(dir));
+    }
+    if let Some(dir) = bundle_programs().filter(|d| !list_programs(d).is_empty()) {
+        return Some(dir);
+    }
     program_dir_from(
-        var(PROGRAM_DIR_ENV).as_deref(),
+        None,
         var("XDG_CONFIG_HOME").as_deref(),
         var("HOME").as_deref(),
     )
+}
+
+/// The bundle's `programs/`. `crate::bundle` is this crate's module in the plugin and the
+/// re-export of it in the GUI crate, so each binary reads the bundle path its own host gave it.
+fn bundle_programs() -> Option<PathBuf> {
+    crate::bundle::programs()
 }
 
 fn is_program(p: &Path) -> bool {
