@@ -21,7 +21,7 @@ pub struct Census {
     pub piano: usize,
     /// Of `affected`: at least one routed Synth layer.
     pub synth: usize,
-    /// Of `affected`: an Organ layer is on too, so both rotary units play.
+    /// Of `affected`: an Organ layer is on in a scene that also has a routed layer on.
     pub with_organ: usize,
     /// Programs that store amp type 7 on an enabled layer whose Amp is off (not routed by the
     /// loader, so not in `affected`).
@@ -48,7 +48,11 @@ impl Census {
             self.scene_i += usize::from(routed.iter().any(|&i| one & (1 << i) != 0));
             self.piano += usize::from(routed.iter().any(|&i| i < 4));
             self.synth += usize::from(routed.iter().any(|&i| i >= 4));
-            self.with_organ += usize::from((one | two) & 0b11 != 0);
+            self.with_organ += usize::from(
+                [one, two]
+                    .iter()
+                    .any(|&mask| mask & 0b11 != 0 && routed.iter().any(|&i| mask & (1 << i) != 0)),
+            );
         }
         let (p, s) = (&prog.piano, &prog.synth);
         let stored_off = [
@@ -106,6 +110,27 @@ mod tests {
         prog.piano.fx_a.amp_enabled = false;
         let c = count(&prog);
         assert_eq!((c.affected, c.stored_with_amp_off), (0, 1));
+    }
+
+    #[test]
+    fn the_organ_counts_only_in_a_scene_that_plays_a_routed_layer() {
+        let mut prog = ProgramDecoded::default();
+        prog.organ.layer_a_enabled = true;
+        prog.piano.layer_a.enabled = true;
+        prog.piano.fx_a.amp_enabled = true;
+        prog.piano.fx_a.amp_type_new = 7;
+        // scene I: the piano section only; an enabled section without a layer would play layer A
+        prog.global.section_enable_i = 0b010;
+        prog.global.section_enable_ii = 0b001;
+        prog.global.scene_1_mask = 1 << 2;
+        prog.global.scene_2_mask = 1;
+        let c = count(&prog);
+        assert_eq!((c.affected, c.with_organ), (1, 0));
+
+        prog.global.section_enable_ii = 0b011;
+        prog.global.scene_2_mask = 1 | 1 << 2;
+        let c = count(&prog);
+        assert_eq!((c.affected, c.with_organ), (1, 1));
     }
 
     #[test]
