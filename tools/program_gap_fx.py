@@ -84,7 +84,7 @@ FX_RULES = (
     Rule(
         "fx.mod2.unit_words", A, "Mod 2 on organ/synth layers: the piano unit's words",
         "fx/fw_mod2_data.rs",
-        lambda c: c["kind"] != "piano" and c["f"]["mod2_enabled"],
+        lambda c: c["kind"] != "piano" and c["f"]["mod2_enabled"], "mod2_unit_words (synth only)",
     ),
     # Amp and EQ
     _rule(

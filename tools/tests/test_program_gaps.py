@@ -60,6 +60,7 @@ def synth(**kw):
         "filter_on": False,
         "filter_drive": 0.0,
         "filter_env_amount": 0.0,
+        "filter_model": "Lp24",
         "osc_env_amount": 0.0,
         "osc_env_to_pitch": False,
         "osc_env_velocity": False,
@@ -246,6 +247,12 @@ def test_mod2_variations_and_multi_tap_reverb_words():
     for model, expected in ((0, False), (1, True)):
         block = fx(reverb_enabled=True, reverb_type_raw=model)
         assert ("fx.reverb.ring_words" in keys(record("synth_a", synth_fx=block))) is expected
+
+
+def test_ladder24_filter_envelope_runs_the_firmware_law():
+    for model, expected in (("Lp24", True), ("Ladder24", False)):
+        s = synth(filter_on=True, filter_env_amount=0.5, filter_model=model)
+        assert ("synth.filter.env_amount" in keys(record("synth_a", synth_a=s))) is expected
 
 
 def test_arp_kb_sync_is_engine_logic():

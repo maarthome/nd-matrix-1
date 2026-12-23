@@ -75,15 +75,15 @@ SYNTH_RULES = (
     _rule(
         "synth.osc.pure_sine_tri", A, "PURE sine/triangle: analytic stand-in",
         "synth/render_va.rs",
-        lambda s: analog(s, 0, 0, 1),
+        lambda s: analog(s, 0, 0, 1), "synth_pure_waves",
     ),
     _rule(
         "synth.osc.pure_pulse", A, "PURE pulse: polyBLEP with assumed widths", "synth_params.rs",
-        pulse,
+        pulse, "synth_pure_waves",
     ),
     _rule(
-        "synth.osc.shape_saw", N, "SHAPE saw: plays a plain saw", "synth/render.rs",
-        lambda s: analog(s, 3, 1),
+        "synth.osc.shape_saw", N, "SHAPE saw: plays a plain saw", "docs/decisions/D1291",
+        lambda s: analog(s, 3, 1), "synth_fw_shape",
     ),
     _rule(
         "synth.osc.shape_tri", A, "SHAPE triangle: fitted shape word", "synth/render.rs",
@@ -91,7 +91,7 @@ SYNTH_RULES = (
     ),
     _rule(
         "synth.osc.sync_pulse", A, "SYNC pulse 33/10: runs the 50% stage", "synth/fw_sync3.rs",
-        lambda s: analog(s, 2, 4, 5),
+        lambda s: analog(s, 2, 4, 5), "synth_pure_waves",
     ),
     _rule(
         "synth.osc.fallback", N, "SUB OSC 1-2, SYNC 0, SHAPE SINE 6: fallback wave",
@@ -121,7 +121,7 @@ SYNTH_RULES = (
         "synth.osc_ctrl.fixed", A, "Osc Ctrl moves WAVE/PURE pulse, the firmware ignores it",
         "docs/research/synth-osc-ctrl-fixed.md",
         lambda s: s["detune"] > 0 and (mode(s, "Wavetable") or pulse(s)),
-        "synth_fixed_osc_ctrl, synth_fw_osc_ctrl",
+        "synth_fixed_osc_ctrl, synth_fw_osc_ctrl, synth_pure_waves (pulses)",
     ),
     # Voices and pitch
     _rule(
@@ -186,9 +186,11 @@ SYNTH_RULES = (
         lambda s: s["filter_on"] and s["filter_drive"] > 0, "synth_filter_drive",
     ),
     _rule(
-        "synth.filter.env_amount", A, "Filter envelope amount: fitted 8 octave law",
-        "synth/render.rs",
-        lambda s: s["filter_on"] and s["filter_env_amount"] != 0,
+        "synth.filter.env_amount", A, "Filter envelope amount (not Ladder24): fitted 8 octave law",
+        "docs/decisions/D1302",
+        lambda s: s["filter_on"]
+        and s["filter_env_amount"] != 0
+        and s["filter_model"] != "Ladder24",
         "synth_fw_env_law, synth_fw_cutoff",
     ),
     _rule(
@@ -240,6 +242,7 @@ SYNTH_RULES = (
     _rule(
         "synth.vibrato", A, "Vibrato: fitted depth and delay", "synth_params.rs",
         lambda s: s["vibrato_mode"] > 0 and s["vibrato_amount"] > 0 and not mode(s, "Sample"),
+        "synth_vibrato_law",
     ),
     _rule(
         "synth.vibrato.sample", N, "Vibrato on a sample layer: no effect", "synth/render.rs",
