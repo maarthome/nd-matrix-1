@@ -53,8 +53,9 @@ Against the LLE, one note per program, effects off, width as side over mid in dB
 Checked 2026-12-23, OS v1.66, LLE.
 
 - The PNO core 2 image (ORG carries the same words) initialises one table per synth voice channel `c` in `0..16`, at DM `0xC2336 + 32 c`: sixteen phase words (lane x at even offsets, lane y one above) and then sixteen zeros.
-- Up to the first note the words are unchanged (`lle_engine_run --ticks 1499 --probe pno2:0xC2336:8`, and channels 2, 4, 6).
-- The stage writes them from key-on (`--wwatch pno2:0xC2336:64`, one store site `0x121E0C` on channel 0). With four note-ons the same site wrote channels 0 to 3. No other store site on channel 0's words was seen at key-on; a DMA write would not show.
+- Up to the first note the words are unchanged (`--ticks 1499 --probe pno2:0xC2336:8`; also read at channels 2, 4, 6).
+- The stage writes them from key-on (`--ticks 1600 --wwatch pno2:0xC2336:64`: store site `0x121E0C` is the only one on channel 0's sixteen phase words). With four note-ons the same site wrote channels 0 to 3. A DMA write would not show.
+- Both probes are `NS4_LLE_FIR_ACCEL=1 lle_engine_run --dir WORLD --keep-boot-ports --volume 127 --fx-routing firmware --master-clock --fx-reverb off --note-on 1500:60:100` plus the options above. `WORLD` is `lle_full_census.build_world(WORLD, DIR, row, "dry")` for the census row of Bank A `Silk Pad` ([native-vs-lle-full-sound](native-vs-lle-full-sound.md) section 6).
 
 Under the switch the engine now reads these tables from the OS update file (`NS4_WAVE_TABLES`, `synth/p_start_phases.rs`); the words stay out of the repository (D128). Without the file the ASSUMED spread stays. Engine voice slot `c` of every layer takes channel `c` on every note (ASSUMED: the firmware shares the channels between layers and a later note continues where the channel stopped).
 
