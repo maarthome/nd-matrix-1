@@ -76,6 +76,17 @@ Code: `audio/{priority,garbage,probe}.rs`, `audio/callback.rs`, `fx/master.rs`, 
 
 `nd-matrix-1 --audio-probe <secs> [--backup <.ns4b> --program "Program/Bank A/Horizon Whl.ns4p"] [--arp up] [--keys 6] [--layers 3|7] [--audio-buffer N] [--no-thread-boost] [firmware flags]` opens the default output device like the GUI (same `AudioCallback`, buffer and boost flags), plays the bench engine for `<secs>` after 2 s of warm-up and prints the meter. It makes sound and needs a device. `ns4 bench --gui` times the render alone; the probe adds the driver, the thread class and the scheduler.
 
+### Callback path bench
+
+`ns4 bench --gui [--layers 3|7] [--keys N] [--frames N] [--churn N] [--fx-workers N|auto] [--paced]` times one engine callback per block without a device (`bench_gui::callback_block`): `apply_fx_sharing`, `render_frames` with the standalone master volume, `publish_telemetry`, `forward_host_requests`, with flush-to-zero on.
+
+| Item | Value |
+|---|---|
+| Workers | what the app starts (`NS4_FX_WORKERS`, [fx-worker-pool](fx-worker-pool.md)); `--fx-workers` overrides, `0` is one core |
+| `--paced` | one block per block period, sleeping in between, so waking a parked worker is timed |
+| Late blocks | block time over `frames / sample_rate`, as in the meter |
+| Not covered | command drain, meter, device, thread boost of the callback and of the Windows workers (use `--audio-probe`) |
+
 ### Program reload bench
 
 `ns4 bench --gui --backup <.ns4b> --program <entry> --reload N [--reload-pool K] [--program2 <entry>]` plays a chord, applies N programs in turn (the named ones, then K programs spread over the archive) with `apply_program` and times the call and the three blocks after it: the cost of a program change inside the callback and of the stages it builds lazily.
