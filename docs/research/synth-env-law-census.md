@@ -1,7 +1,7 @@
 # `--synth-fw-env-law` against the LLE in full sound: why some programs get worse
 
-- **Checked:** 2026-12-23. Native renders at `58537920` (after D1302), oracle renders with `lle_engine_run` built at `a21aee5f`, OS v1.66.
-- **Sources (local, never committed):** factory bank v1.66, OS v1.66 images built as in [native-vs-lle-full-sound](native-vs-lle-full-sound.md) s6; `lle_full_census.py` harness, wet renders only, one note (60, velocity 100, held 0.33 s); `tools/synth_env_trace.py` on ORG core 2 (`sharc-sys`). Data (numbers and program names only, D20, D128): [synth-env-law-census.csv](data/synth-env-law-census.csv).
+- **Checked:** 2026-12-23. Native renders at `58537920` (after D1302); the default, env law and `--synth-fw-cutoff` rows again after merging `70a5b62f` (same default and env law totals). Oracle renders with `lle_engine_run` built at `a21aee5f`, OS v1.66.
+- **Sources (local, never committed):** factory bank v1.66, OS v1.66 images built as in [native-vs-lle-full-sound](native-vs-lle-full-sound.md) s6; `lle_full_census.py` harness, wet renders only, one note (60, velocity 100, held 0.33 s); `tools/synth_env_trace.py` on ORG core 2 (`sharc-sys`). Data (numbers and program names only, D20, D128): [synth-env-law-census.csv](data/synth-env-law-census.csv), [synth-env-law-census-cutoff.csv](data/synth-env-law-census-cutoff.csv).
 - **Question:** the census switch sweep (PR 1306) showed `--synth-fw-env-law` with the best balance but some programs worse. Is the port wrong, and can the switch be the default?
 
 Every score here is **EMPIRICAL**: one deterministic run against the LLE, which is not the instrument.
@@ -20,6 +20,8 @@ Every score here is **EMPIRICAL**: one deterministic run against the LLE, which 
 | env law + filter law | 140 | 66 | 46 | 554.4 | 10.07 |
 | env law + `--synth-stage3` | 103 | 53 | 26 | 547.9 | 9.83 |
 | env law + filter law + stage 3 | 145 | 84 | 34 | 514.1 | 9.36 |
+| `--synth-fw-cutoff` (PR 1296: env law, knob word corner, factors off) | 155 | 86 | 44 | 540.1 | 9.95 |
+| `--synth-fw-cutoff` + stage 3 | 157 | 99 | 33 | 501.8 | 9.20 |
 | `--synth-fw-adr-law` | 150 | 42 | 53 | 594.1 | 11.02 |
 | `--synth-settled-rates` | 138 | 35 | 19 | 581.7 | 10.81 |
 
@@ -51,7 +53,7 @@ The default strip path multiplies the cutoff by row and filter type factors (`p_
 
 Of the 30 programs the env law makes worse, 21 are back at or under the default with the factors off, and 23 with stage 3 too. The rest are not explained.
 
-No port change is made: removing the factors under the env law is the cutoff path of PR 1296 (`--synth-fw-cutoff`), which failed the D22 guard (17 clip mean 3.50 to 4.20).
+No port change is made: removing the factors under the env law is the cutoff path of PR 1296 (`--synth-fw-cutoff`, now on `main`, opt-in). On this census it gives `ScissorSplit Whl` 3.22, `Sidechain String` 4.11 (0.94 with stage 3), `Shimmer Upright` 1.84, `Smooth Lead` 1.18; of the 30 programs, 21 are at or under the default with it and 23 with stage 3. It failed the D22 guard (17 clip mean 3.50 to 4.20), and the cause of that gap is not explained.
 
 ## 5. ADR law and settled rates
 
@@ -79,10 +81,10 @@ uv run python tools/synth_env_law_census.py --work W --base D=W --variant E=W/va
 ## Implications
 
 - `--synth-fw-env-law` is **not** a default candidate on its own: it removes 2 % of the excess, makes 30 programs worse, and failed the D22 clips before (D223).
-- The candidate is the env law together with the firmware cutoff (no fitted factors) and stage 3: it removes 12 % here. PR 1296 reports that the clips disagree, so the disagreement between LLE and clips has to be settled first.
+- The candidate is `--synth-fw-cutoff` with `--synth-stage3`: it removes 15 % here. The D22 clips disagree with the LLE, so that has to be settled first.
 
 ## Follow-ups
 
-- Score PR 1296's `--synth-fw-cutoff` with `--synth-stage3` on this census and on the D22 clips (owner's machine).
+- Score `--synth-fw-cutoff` with `--synth-stage3` on the D22 clips (owner's machine).
 - The programs still worse with the factors off (s4).
 - A census note held for seconds, to score the ADR switches.
