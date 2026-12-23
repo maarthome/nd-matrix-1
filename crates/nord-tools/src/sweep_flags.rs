@@ -536,6 +536,15 @@ mod tests {
     }
 
     #[test]
+    fn the_unison_sync_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_unison_sync);
+        apply_legacy_flags(&mut o, &["--synth-unison-sync".to_string()]);
+        assert!(o.synth_unison_sync);
+    }
+
+    #[test]
     fn the_stage_unison_flag_is_opt_in() {
         let mut o = FirmwareOptions::default();
         apply_legacy_flags(&mut o, &[]);

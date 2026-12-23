@@ -2885,6 +2885,17 @@ mod tests {
     }
 
     #[test]
+    fn the_unison_sync_flag_reaches_the_three_synth_layers() {
+        assert!(!from_args_no_env(&[]).unwrap().synth_unison_sync);
+        let o = from_args_no_env(&args(&["--synth-unison-sync"])).unwrap();
+        assert!(o.synth_unison_sync);
+        assert!(o.summary().contains("unison-sync"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.synth_a.unison_sync && e.synth_b.unison_sync && e.synth_c.unison_sync);
+    }
+
+    #[test]
     fn the_wave_tables_value_reaches_only_the_wave_bank_default() {
         assert_eq!(from_args_no_env(&[]), Ok(FirmwareOptions::default()));
         let missing = Some("no-such-os-update-file");

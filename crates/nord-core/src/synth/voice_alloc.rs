@@ -191,9 +191,10 @@ impl SynthLayer {
         if self.stage_unison {
             self.uni_stages[idx] = std::array::from_fn(|_| self.new_stage_state(idx));
         }
-        // VERIFIED (run): the key-down routine clears the oscillator phases
-        // (`synth-wave-models.md`), and an LLE unison note starts coherent
-        // (`synth-unison-phase.md`). ANALOG only: the other modes were not measured.
+        // EMPIRICAL: LLE PURE square and saw unison notes start coherent
+        // (`synth-unison-phase.md`, `tools/synth_unison_phase.py`). The single-oscillator stage
+        // lanes of `--synth-stage-unison` read the same phases: ASSUMED for them. MULTI and SUPER
+        // keep their channel tables. ANALOG only: the other modes were not measured.
         let uni_phase = if self.unison_sync && self.osc_mode == SynthOscMode::Analog {
             [0.0; 4]
         } else {

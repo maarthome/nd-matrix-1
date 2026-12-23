@@ -10,12 +10,19 @@ Tags follow `.agents/rules/provenance-in-code.md`.
 
 | Item | Finding | Tag |
 |---|---|---|
-| Firmware | A Unison note starts above its mean level and beats from there: the lanes start in phase | EMPIRICAL (LLE run); the phase clear at key-down is VERIFIED in the oracle |
+| Firmware | A PURE square or saw Unison note starts above its mean level and beats from there: the voices start in phase | EMPIRICAL (LLE run) |
 | Native default | The four partner voices start at `UNISON_START_PHASES` (0, 0.31, 0.57, 0.83 cycles, ASSUMED), so the note starts below its mean | VERIFIED (code) |
 | Port | `--synth-unison-sync` (`SynthLayer::unison_sync`), ANALOG only, default off | |
+| Stage lanes | With `--synth-stage-unison` the single-oscillator stage lanes (SHAPE SINE, SYNC and the others) read the same phases, so they also start at 0 | ASSUMED (not measured) |
 | Beat rate | 1.1 to 1.2 Hz at B4 and Unison 1 in the LLE and in the native engine, flag on or off | EMPIRICAL |
 
 ## 2. Envelope against the LLE
+
+```bash
+cargo build --release -p nord-core --bin ns4
+cargo build --release -p nord-tools --bin lle_engine_run
+uv run --with numpy --with scipy python tools/synth_unison_phase.py --backup BK.ns4b --lle-dir DIR --work W
+```
 
 Note B4 (71), velocity 100. Level in 50 ms windows every 50 ms over the first 0.9 s, each render relative to its own Unison 0 render. `RMS` is the difference to the LLE envelope in dB. Both native columns use `--synth-unison-weights`.
 
