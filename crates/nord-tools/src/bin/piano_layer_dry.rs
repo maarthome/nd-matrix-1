@@ -12,7 +12,9 @@ use nord_core::cbin::{CbinFile, Ns4BackupArchive};
 use nord_core::engine::Stage4Engine;
 use nord_core::midi::MidiEvent;
 use nord_core::render_opts::FirmwareOptions;
-use nord_tools::sweep_load::{build_engine_at, flag, load_sounds, PianoCache, SynthCache};
+use nord_tools::sweep_load::{
+    build_engine_at, flag, load_sounds, piano_of, PianoCache, SynthCache,
+};
 
 /// SMP audio interrupt rate, Hz. VERIFIED: D211, `docs/research/smp-interrupt-rate.md`.
 const SMP_RATE: f32 = 43_402.34;
@@ -42,6 +44,13 @@ fn render_layer(
         }
     }
     out
+}
+
+/// Errors when the layer's sound is not loaded: the engine would render its built-in tone instead.
+fn require_sound(pianos: &PianoCache, r: &Option<String>) -> Result<(), String> {
+    piano_of(pianos, r)
+        .map(|_| ())
+        .ok_or_else(|| format!("piano sound of the layer not loaded from the backup: {r:?}"))
 }
 
 fn main() -> Result<(), String> {
@@ -78,6 +87,14 @@ fn main() -> Result<(), String> {
     let mut pianos: PianoCache = HashMap::new();
     let mut synths: SynthCache = HashMap::new();
     load_sounds(&archive, &mut file, &refs, &mut pianos, &mut synths);
+    require_sound(
+        &pianos,
+        if layer_b {
+            &refs.piano_b
+        } else {
+            &refs.piano_a
+        },
+    )?;
     let opts = FirmwareOptions::default();
     let mut engine = build_engine_at(rate, &prog, &refs, &pianos, &synths, &opts);
     let audio = render_layer(&mut engine, layer_b, note, velocity, frames);
@@ -89,11 +106,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_layer_without_a_sound_renders_silent_frames() {
-        for layer_b in [false, true] {
-            let mut engine = Stage4Engine::new(SMP_RATE);
-            let out = render_layer(&mut engine, layer_b, 60, 100, 16);
-            assert_eq!(out, vec![0; 16 * 8]);
-        }
+    fn render_layer_writes_eight_bytes_a_frame() {
+        let mut engine = Stage4Engine::new(SMP_RATE);
+        let out = render_layer(&mut engine, false, 60, 100, 16);
+        assert_eq!(out.len(), 16 * 8);
+        assert!(out.iter().any(|&b| b != 0), "the built-in tone sounds");
+    }
+
+    #[test]
+    fn a_missing_sound_is_an_error_not_the_built_in_tone() {
+        let pianos = PianoCache::new();
+        assert!(require_sound(&pianos, &None).is_err());
+        assert!(require_sound(&pianos, &Some("Piano/x.npno".into())).is_err());
     }
 }
