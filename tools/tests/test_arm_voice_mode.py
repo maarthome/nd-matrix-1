@@ -68,3 +68,9 @@ def test_the_pedal_sequences_lift_the_pedal_they_press():
     for name, sequence in vm.PEDAL_SEQUENCES.items():
         pedals = [e for e in sequence if e[0] in vm.PEDAL_CC]
         assert pedals[0][1] > 0 and pedals[-1][1] == 0, name
+
+
+def test_arp_gate_sets_only_the_run_and_mode_bits():
+    patched = vm.arp_gate(bytes(868))
+    assert len(patched) == 868
+    assert sum(bin(b).count("1") for b in patched) == 2

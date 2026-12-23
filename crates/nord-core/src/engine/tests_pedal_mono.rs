@@ -115,3 +115,35 @@ fn a_pedal_held_key_still_takes_part_in_low_priority() {
     steps.push(Cc(SUSTAIN, 0));
     assert_eq!(gated_after(true, NotePriority::Lo, &steps), [72]);
 }
+
+#[test]
+fn releasing_a_latched_sostenuto_counts_as_a_full_lift() {
+    // Sostenuto pressed on a full pedal, before or after the sounding key is released.
+    for latch_first in [true, false] {
+        let mut steps = vec![On(67), On(60), Cc(SUSTAIN, 127)];
+        let (latch, release) = (Cc(SOSTENUTO, 127), Off(60));
+        steps.extend(if latch_first {
+            [latch, release]
+        } else {
+            [release, latch]
+        });
+        steps.push(Cc(SUSTAIN, 0));
+        assert_eq!(gated_after(true, NotePriority::Off, &steps), [60]);
+        steps.push(Cc(SOSTENUTO, 0));
+        assert_eq!(gated_after(true, NotePriority::Off, &steps), [0_u8; 0]);
+    }
+}
+
+#[test]
+fn a_full_lift_releases_even_over_a_sostenuto_held_key() {
+    let steps = [
+        On(67),
+        Cc(SOSTENUTO, 127),
+        Off(67),
+        On(60),
+        Cc(SUSTAIN, 127),
+        Off(60),
+        Cc(SUSTAIN, 0),
+    ];
+    assert_eq!(gated_after(true, NotePriority::Off, &steps), [0_u8; 0]);
+}
