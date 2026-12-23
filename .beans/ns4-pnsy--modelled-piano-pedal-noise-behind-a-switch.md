@@ -30,4 +30,6 @@ The firmware trigger and the companion files (OQ91, ns4-pdnr).
 
 ## Summary of Changes
 
+Draft PR #1392, decision D1392.
+
 `piano/pedal_noise/`, `--modeled-pedal-noise`, spec section and `docs/research/piano-pedal-noise-synthesis.md`.
