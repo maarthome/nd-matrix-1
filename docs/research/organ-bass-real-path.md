@@ -51,10 +51,8 @@ A note-on also writes voice records (`0x954E6..`, `0x9559C..`, `0xB4246..`), and
 ## Implications
 
 - The key tables of the real path are small and regular: 8 partials per key, a level table per drawbar position and two additive gains.
-- The opt-in stage is **not** switched to them. It writes voice records of the old record-0 path and nothing on key-up; feeding it the new window words with the old voices would be neither path. Porting needs the voice allocator and the release records decoded first.
+- The opt-in stage takes them, with the voice allocator and release records of [organ-bass-allocator](organ-bass-allocator.md) (2026-12-23). The chord residue of s2 is the periodic leakage routine (same note, s5).
 
 ## Follow-ups
 
-1. Decode the voice allocator (which records a key-down takes with keys held) and the key-up records.
-2. Explain the chord residue in the window words.
-3. Point the stage at `bass-real-keys.csv` once 1 is done.
+None open here; see [organ-bass-allocator](organ-bass-allocator.md).

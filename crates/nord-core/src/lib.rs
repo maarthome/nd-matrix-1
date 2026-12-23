@@ -1,8 +1,10 @@
 // Declaration-only crate root exposing all ND Matrix 1 subsystems.
 pub mod bench;
+pub mod bench_cli;
 pub mod bench_fw_mod2;
 pub mod bench_gui;
 pub mod bench_gui_breakdown;
+mod bench_gui_chord;
 pub mod bench_gui_cli;
 pub mod bench_gui_prog;
 pub mod bench_gui_reload;

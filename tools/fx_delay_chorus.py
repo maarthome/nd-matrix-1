@@ -41,10 +41,11 @@ def amount(delay_type: int, feedback: int) -> int:
     return hi - math.ceil((hi - AMOUNT_AT_FULL) * feedback / 127)
 
 
-def chorus_state(words: dict[int, int]) -> int | None:
-    """State pointer of the chorus record among the written `{DM word: value}`."""
+def chorus_state(words: dict[int, int], routines: tuple[int, ...] = ROUTINES) -> int | None:
+    """State pointer of the chorus record (or of the record of another of `routines`) among the
+    written `{DM word: value}`."""
     for address, value in sorted(words.items()):
-        if value in ROUTINES and address + RECORD_STATE in words:
+        if value in routines and address + RECORD_STATE in words:
             return words[address + RECORD_STATE]
     return None
 

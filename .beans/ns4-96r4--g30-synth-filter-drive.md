@@ -1,11 +1,11 @@
 ---
 # ns4-96r4
 title: 'Synth audit G30: Filter Drive is decoded but plays nothing on the strip chain'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-11-28T20:30:00Z
+updated_at: 2026-12-23T05:30:00Z
 parent: ns4-lle1
 ---
 
@@ -20,14 +20,14 @@ Why this audibility: 110 layers set Drive 1 to 3; whatever Drive does in the fir
 Make the fast synth engine sound like the firmware on the factory programs that use this parameter, with the LLE (ARM0 + SHARC) as the reference once SY1SY2 and SMP are driven offline (epic `ns4-lle1`).
 
 ## Acceptance Criteria
-- [ ] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: Where `kFltDrive` lands (strip word, filter stage input gain or a separate saturator).
-- [ ] LLE trace taken (or recorded as not needed): SY filter stage run with drive 0..3 at fixed input.
+- [x] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: Where `kFltDrive` lands (strip word, filter stage input gain or a separate saturator).
+- [x] LLE trace taken (or recorded as not needed): SY filter stage run with drive 0..3 at fixed input.
 - [ ] Hardware recording compared (or recorded as not available): Saw through a closed LP24 at Drive 0 and 3: level and harmonics.
-- [ ] Engine change with a unit test that fails without it and provenance tags (VERIFIED / EMPIRICAL / ASSUMED) on every new constant: Add the drive stage per the trace; test against the recorded words.
+- [x] Engine change with a unit test that fails without it and provenance tags (VERIFIED / EMPIRICAL / ASSUMED) on every new constant: Add the drive stage per the trace; test against the recorded words.
 - [ ] `docs/specs/synth-engine.md` and the audit table updated in the same commit; `python tools/check_tests.py` and the checks of `AGENTS.md` pass
 
 ## Out of Scope
 Any other gap of the audit; flipping a default without owner approval and a hardware or oracle comparison; committing firmware bytes, bank data or recordings (D20, D128).
 
 ## Summary of Changes
-None yet: audit entry only. Related: `ns4-wdo6`.
+Opt-in `--synth-filter-drive` ([synth-filter-drive](../docs/research/synth-filter-drive.md)). Open: no audio comparison with the chip or hardware. Related: `ns4-wdo6`.

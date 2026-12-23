@@ -317,3 +317,50 @@ fn fast_mode_output_stays_close_to_the_exact_stage_over_the_chord() {
     println!("fast stage: peak {peak:.4}, max error {err:.3e} ({db:.1} dB), rms error {:.1} dB of the signal rms", 10.0 * (rms / sig).log10());
     assert!(10.0 * (rms / sig).log10() < -90.0, "rms");
 }
+
+/// The envelope voices of the ARM's key routines (`b3_bass_alloc`) through the native processor:
+/// attack, cancelled attack, release, voice reuse and a drawbar change, equal to the interpreter
+/// after every call.
+#[test]
+fn the_voices_of_the_key_routines_run_native_bit_identically() {
+    let Some(image) = real_image() else { return };
+    let mut alloc = crate::organ::b3_bass_alloc::BassAlloc::new(image.alloc.clone());
+    let mut m = Machine::new();
+    m.load_image(&image.csv);
+    m.set_programs(Some(&image.gen), &image.proc);
+    let (mut a, mut b) = pair(&m);
+    let mut peak = 0.0f32;
+    for call in 0..2_400u64 {
+        let mut words = Vec::new();
+        let mut write = |at: u32, v: u32| words.push((at, v));
+        let now = (1 << 20) + call * 11 / 10;
+        match call {
+            10 => alloc.key_on(36, now, &mut write),
+            200 => alloc.key_on(48, now, &mut write),
+            201 => alloc.key_off(48, now, &mut write), // attack voices not started yet
+            400 => alloc.key_on(48, now, &mut write),
+            600 => alloc.key_on(60, now, &mut write),
+            800 => alloc.key_on(72, now, &mut write), // the pool is full: voices are stolen
+            1_000 => alloc.set_drawbars(5, 3, &mut write),
+            1_200 => alloc.key_off(36, now, &mut write),
+            1_210 => alloc.key_on(36, now, &mut write),
+            1_600 => [36, 48, 60, 72]
+                .into_iter()
+                .for_each(|k| alloc.key_off(k, now, &mut write)),
+            _ => {}
+        }
+        for (at, v) in words {
+            a.wr(at, v);
+            b.wr(at, v);
+        }
+        let (oa, ob) = (a.step(), b.step());
+        assert_eq!(
+            [oa[0].to_bits(), oa[1].to_bits()],
+            [ob[0].to_bits(), ob[1].to_bits()],
+            "call {call}: output words"
+        );
+        assert_same(&a, &b, &format!("call {call}"));
+        peak = peak.max(oa[0].abs()).max(oa[1].abs());
+    }
+    assert!(peak > 1e-3, "the keys are audible: {peak}");
+}
