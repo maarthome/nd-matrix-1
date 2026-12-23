@@ -28,4 +28,4 @@ Changing the default; a hardware recording; CPU measurement.
 
 ## Summary of Changes
 
-`fx/fw_mod2_rate.rs`, the switch in `FirmwareFx` and `render_opts`, `docs/research/fx-mod2-fw-rate.md`, spec and census lines.
+`fx/fw_mod2_rate.rs`, the switch in `FirmwareFx` and `render_opts`, `docs/research/fx-mod2-fw-rate.md`, spec and census lines, decision D1309.
