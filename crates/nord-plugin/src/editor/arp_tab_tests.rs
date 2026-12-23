@@ -3,18 +3,26 @@
 
 use super::dialog_tests::editor;
 use super::draw::{draw_editor, EditorState, DEFAULT_SIZE};
+use super::index::ParamIndex;
 use super::write::{ParamWrite, ParamWriter};
 use nih_plug_egui::{egui, EguiState};
+use nord_core::synth::PATTERN_PRESETS;
 use nord_gui::modern_ui::state::SynthSubTab;
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::Arc;
 
-#[derive(Default, Clone)]
-struct Shared(Rc<RefCell<Vec<(String, f32)>>>);
+/// Records writes and shows them to the editor's read-back, as the host writer does.
+#[derive(Clone)]
+struct Shared {
+    log: Rc<RefCell<Vec<(String, f32)>>>,
+    index: Arc<ParamIndex>,
+}
 
 impl ParamWriter for Shared {
     fn write(&mut self, w: &ParamWrite) -> bool {
-        self.0.borrow_mut().push((w.host_id(), w.plain));
+        self.index.note_written(&w.host_id(), w.plain);
+        self.log.borrow_mut().push((w.host_id(), w.plain));
         true
     }
 }
@@ -68,11 +76,14 @@ fn click(ctx: &egui::Context, st: &mut EditorState, writes: &Shared, at: egui::P
 }
 
 #[test]
-fn the_preset_dial_and_a_step_write_their_host_parameters() {
+fn a_step_clicked_on_a_selected_preset_copies_it_and_the_dial_reads_zero() {
     let (mut st, _rx) = editor();
     st.modern.synth_sub_tab = SynthSubTab::ArpGate;
     let ctx = egui::Context::default();
-    let writes = Shared::default();
+    let writes = Shared {
+        log: Rc::default(),
+        index: st.index.clone(),
+    };
     for _ in 0..4 {
         frame(&ctx, &mut st, &writes, Vec::new());
     }
@@ -89,32 +100,43 @@ fn the_preset_dial_and_a_step_write_their_host_parameters() {
         .map(|(_, r)| *r)
         .min_by(|a, b| a.left().total_cmp(&b.left()))
         .expect("the + of the PRESET dial");
-
-    writes.0.borrow_mut().clear();
-    click(&ctx, &mut st, &writes, plus.center());
-    let has = |id: &str, v: f32| {
-        writes
-            .0
-            .borrow()
-            .iter()
-            .any(|(i, p)| i == id && (p - v).abs() < 1e-6)
-    };
-    assert!(has("synthg_pat_preset_1", 1.0), "{:?}", writes.0.borrow());
-    assert!(has("synthp_pat_custom_1", 0.0));
-
-    // The first step of the grid, the row below the readout: E -> q.
-    writes.0.borrow_mut().clear();
+    // The first cell of the grid, the row below the readout.
     let step = texts
         .iter()
         .filter(|(t, r)| t == "E" && r.top() > readout.bottom())
         .map(|(_, r)| *r)
         .min_by(|a, b| a.left().total_cmp(&b.left()))
         .expect("a step cell");
+    let has = |id: &str, v: f32| {
+        let log = writes.log.borrow();
+        log.iter().any(|(i, p)| i == id && (p - v).abs() < 1e-6)
+    };
+
+    writes.log.borrow_mut().clear();
+    click(&ctx, &mut st, &writes, plus.center());
+    assert!(has("synthg_pat_preset_1", 1.0), "{:?}", writes.log.borrow());
+    assert!(has("synthp_pat_custom_1", 0.0));
+    find(&frame(&ctx, &mut st, &writes, Vec::new()), "PRESET 1");
+
+    writes.log.borrow_mut().clear();
     click(&ctx, &mut st, &writes, step.center());
-    let gate = writes.0.borrow().clone();
-    assert!(
-        gate.iter()
-            .any(|(i, p)| i == "synthp_step_gate_1_1" && *p == 8.0),
-        "{gate:?}"
+    let preset = &PATTERN_PRESETS[1];
+    assert!(has("synthp_pat_custom_1", 1.0), "{:?}", writes.log.borrow());
+    assert!(has("synthp_pat_len_1", f32::from(preset.len)));
+    for k in 1..16 {
+        let n = k + 1;
+        assert!(
+            has(
+                &format!("synthp_step_gate_{n}_1"),
+                f32::from(preset.steps[k])
+            ),
+            "gate {n}"
+        );
+        let tie = f32::from(u8::from(preset.tie[k]));
+        assert!(has(&format!("synthp_step_tie_{n}_1"), tie), "tie {n}");
+    }
+    find(
+        &frame(&ctx, &mut st, &writes, Vec::new()),
+        "PRESET 0 (CUSTOM)",
     );
 }

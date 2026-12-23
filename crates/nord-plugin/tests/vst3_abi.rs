@@ -18,8 +18,9 @@ use vst3::Steinberg::{
 };
 use vst3::{Class, ComPtr, ComWrapper, Interface};
 
-// Links the plugin library, which exports the entry point below.
-use nord_plugin as _;
+// Also links the plugin library, which exports the entry point below.
+use nih_plug::prelude::Vst3Plugin;
+use nord_plugin::NdMatrix1Plugin;
 
 extern "system" {
     fn GetPluginFactory() -> *mut c_void;
@@ -263,7 +264,8 @@ fn the_factory_lists_one_instrument_under_the_pinned_class_id() {
     assert_eq!(unsafe { f.countClasses() }, 1);
     let info = class_info(&f);
     let cid: Vec<u8> = info.cid.iter().map(|&c| c as u8).collect();
-    assert_eq!(cid, b"NDMatrix1Emulato");
+    // `plugin_ids` pins the bytes per platform (Windows uses the COM GUID order).
+    assert_eq!(cid, <NdMatrix1Plugin as Vst3Plugin>::PLATFORM_VST3_CLASS_ID);
     // SAFETY: the factory writes NUL-terminated strings.
     let (name, category) = unsafe {
         (

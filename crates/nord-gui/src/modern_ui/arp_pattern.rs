@@ -34,6 +34,14 @@ impl ArpPattern {
         }
     }
 
+    /// A layer of a loaded preset: its stored pattern on dial `0`. A layer without one keeps what
+    /// it had, as the engine does.
+    pub fn load(&mut self, l: &SynthLayerDecoded) {
+        if l.pattern.is_stored() {
+            *self = Self::from_decoded(l);
+        }
+    }
+
     /// The preset dial readout: `0` for the custom (or edited) pattern.
     pub fn dial_value(&self) -> u8 {
         if self.edited {
