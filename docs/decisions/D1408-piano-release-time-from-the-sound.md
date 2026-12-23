@@ -1,4 +1,4 @@
-### DPRNUM. The piano release time comes from the sound, as an opt-in
+### D1408. The piano release time comes from the sound, as an opt-in
 
 - **Status:** accepted
 - **Decided by:** agent (opt-in only, D22)

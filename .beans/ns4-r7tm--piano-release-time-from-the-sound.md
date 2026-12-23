@@ -28,4 +28,4 @@ Shaped and ramp envelopes, half pedal, defaults.
 
 ## Summary of Changes
 
-`--firmware-piano-release-time`; `docs/research/piano-release-time.md`; DPRNUM.
+`--firmware-piano-release-time`; `docs/research/piano-release-time.md`; D1408.

@@ -850,7 +850,7 @@ pub struct PianoLayer {
     /// sounds without them (`piano/fw_laws.rs`). Default `false` (D22, D1293).
     pub firmware_soft_release: bool,
     /// `--firmware-piano-release-time`: exponential releases take the sound's own time
-    /// (`piano/npno_level/fw_facts.rs`, DPRNUM).
+    /// (`piano/npno_level/fw_facts.rs`, D1408).
     pub firmware_release_time: bool,
     /// Key-up sample (note-off stroke) with the firmware level ratio and decay on the engine
     /// envelope path (`piano/slew_voice.rs::key_up_decay_tau_s`, `docs/research/piano-release-voice.md`):

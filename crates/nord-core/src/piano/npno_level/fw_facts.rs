@@ -122,7 +122,7 @@ impl NpnoLevel {
         }
     }
 
-    /// The sound's own release time of `note` on stroke `record` (DPRNUM), `soft` with Soft
+    /// The sound's own release time of `note` on stroke `record` (D1408), `soft` with Soft
     /// Release: `None` for a shaped release, for the timed ramp without Soft Release (its
     /// mechanism is not known) and for an unknown record.
     ///
