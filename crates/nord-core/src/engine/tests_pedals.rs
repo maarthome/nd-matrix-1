@@ -154,13 +154,17 @@ fn a_restruck_note_keeps_both_voices_until_the_second_key_is_released() {
             }
         });
     };
-    let gated = |e: &Stage4Engine| e.synth_a.voices.iter().filter(|v| v.gate).count();
+    let gated = |e: &Stage4Engine| e.synth_a.gated_voices();
     key(&mut e, true);
     cc_global(&mut e, cc::SUSTAIN_PEDAL, 127);
     key(&mut e, false);
     key(&mut e, true);
     cc_global(&mut e, cc::SUSTAIN_PEDAL, 0);
-    assert_eq!(gated(&e), 2, "pedal up with the second key down releases nothing");
+    assert_eq!(
+        gated(&e),
+        2,
+        "pedal up with the second key down releases nothing"
+    );
     key(&mut e, false);
     assert_eq!(gated(&e), 0, "the second key-up releases both");
 }
