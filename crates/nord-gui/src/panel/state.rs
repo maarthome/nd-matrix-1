@@ -122,6 +122,9 @@ pub struct Stage4PanelState {
     /// Counts `apply_program` calls; the Modern UI refreshes the values it keeps itself when it
     /// differs from the number it last saw (`modern_ui/program_mirror.rs`).
     pub program_seq: u32,
+    /// `--program-fx-global`: a loaded program shows its stored GLOBAL modes, as the engine
+    /// applies them.
+    pub program_fx_global: bool,
     /// Synth B and C got a user-picked sample that the Modern UI view has not adopted yet.
     pub synth_sample_picks: [bool; 2],
     /// The Preset Library load (preset, single layer) the Modern UI has not mirrored yet.
@@ -142,6 +145,7 @@ impl Default for Stage4PanelState {
             fx_ui: Default::default(),
             program_ui: Default::default(),
             master_volume: 0.85,
+            program_fx_global: false,
             pitch_stick: 0.0,
             mod_wheel: 0.0,
             rotary_speed: RotarySpeed::Slow,
@@ -335,6 +339,14 @@ impl Stage4PanelState {
             1 => &prog.piano.fx_a,
             _ => &prog.organ.fx,
         };
+        if self.program_fx_global {
+            // the engine's source layer may differ; the flagged blocks are identical
+            let slot = [0, 1, 3][self.fx_focus.min(2)];
+            let flags = prog.global.global_fx;
+            self.fx_ui.global_delay = flags.delay.then_some(slot);
+            self.fx_ui.global_comp = flags.compressor.then_some(slot);
+            self.fx_ui.global_reverb = flags.reverb.then_some(slot);
+        }
         self.mod1_type = primary_fx.mod1_type();
         self.mod2_type = primary_fx.mod2_type();
         self.delay_on = primary_fx.delay_enabled;
@@ -388,6 +400,19 @@ impl Stage4PanelState {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn under_the_switch_the_panel_shows_the_program_global_modes() {
+        let mut prog = nord_core::cbin::ProgramDecoded::default();
+        prog.global.global_fx.reverb = true;
+        let mut s = Stage4PanelState::default();
+        s.apply_program(&prog);
+        assert!(s.fx_ui.sharing().reverb_global.is_none());
+        s.program_fx_global = true;
+        s.apply_program(&prog);
+        assert!(s.fx_ui.sharing().reverb_global.is_some());
+        assert!(s.fx_ui.sharing().delay_global.is_none());
+    }
+
     #[test]
     fn loading_a_program_ends_group_and_global_with_the_focus_change() {
         let mut s = Stage4PanelState::default();
