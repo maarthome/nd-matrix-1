@@ -49,6 +49,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-arp-range-law") {
         o.synth_arp_range_law = true;
     }
+    if has("--synth-lfo-unipolar") {
+        o.synth_lfo_unipolar = true;
+    }
     if has("--arp-fw-gate") {
         o.arp_firmware_gate = true;
     }
@@ -384,6 +387,15 @@ mod tests {
         assert!(!o.synth_knob_words);
         apply_legacy_flags(&mut o, &["--synth-knob-words".to_string()]);
         assert!(o.synth_knob_words);
+    }
+
+    #[test]
+    fn the_unipolar_lfo_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_lfo_unipolar);
+        apply_legacy_flags(&mut o, &["--synth-lfo-unipolar".to_string()]);
+        assert!(o.synth_lfo_unipolar);
     }
 
     #[test]

@@ -441,6 +441,10 @@ pub struct FirmwareOptions {
     /// `--piano-keyup-fw`: `PianoLayer::firmware_key_up` (firmware key-up ratio and decay on the
     /// engine envelope path, opt-in; D226).
     pub piano_key_up: bool,
+    /// `--piano-stream-edges`: `PianoLayer::firmware_stream_edges`, the hardware's samples at the
+    /// start and loop seam of a `.npno` stroke (opt-in, D22; not part of `--firmware-all`, see
+    /// `render_opts_piano_edges`).
+    pub piano_stream_edges: bool,
     /// `--piano-unison-fw`: `PianoLayer::firmware_unison` (opt-in, needs the firmware piano
     /// level law; not part of `--firmware-all`).
     pub piano_unison: bool,
@@ -595,6 +599,8 @@ pub struct FirmwareOptions {
     /// Default on since D326: `SynthLayer::fw_lfo_law` (cutoff LFO in semitones, `128 amount lfo`).
     /// `--legacy-synth-lfo-law` and `--legacy-all` turn it off; `--synth-fw-lfo-law` stays accepted.
     pub synth_fw_lfo_law: bool,
+    /// `--synth-lfo-unipolar`: `SynthLayer::fw_lfo_unipolar` (the DSP's LFO range).
+    pub synth_lfo_unipolar: bool,
     /// `--synth-ladder-law`: `SynthLayer::fw_ladder_law` (Ladder24 stage at the firmware cutoff
     /// position, type factor 1.0, D276). Strip chain only.
     pub synth_ladder_law: bool,
@@ -717,6 +723,7 @@ impl Default for FirmwareOptions {
             master_stage: false,
             master_compressor: false,
             piano_key_up: false,
+            piano_stream_edges: false,
             piano_unison: false,
             piano_type_gating: false,
             piano_pedal_voices: true,
@@ -762,6 +769,7 @@ impl Default for FirmwareOptions {
             synth_filter_gain: false,
             synth_fw_env_law: false,
             synth_fw_lfo_law: true,
+            synth_lfo_unipolar: false,
             synth_ladder_law: true,
             synth_ladder_rate: true,
             synth_legacy_ladder_step: false,
@@ -814,6 +822,7 @@ impl FirmwareOptions {
             synth_filter_gain: false,
             synth_fw_env_law: false,
             synth_fw_lfo_law: false,
+            synth_lfo_unipolar: false,
             synth_ladder_law: false,
             synth_ladder_rate: false,
             synth_legacy_ladder_step: false,
@@ -881,6 +890,7 @@ impl FirmwareOptions {
             master_stage: false,
             master_compressor: false,
             piano_key_up: false,
+            piano_stream_edges: false,
             piano_unison: false,
             piano_type_gating: false,
             piano_pedal_voices: true,
@@ -926,6 +936,7 @@ impl FirmwareOptions {
             synth_filter_gain: false,
             synth_fw_env_law: false,
             synth_fw_lfo_law: true,
+            synth_lfo_unipolar: false,
             synth_ladder_law: true,
             synth_ladder_rate: true,
             synth_legacy_ladder_step: false,
@@ -1129,6 +1140,7 @@ impl FirmwareOptions {
         o.master_compressor |= has("--firmware-master-compressor");
         o.piano_key_up |= has("--piano-keyup-fw");
         o.piano_unison |= has("--piano-unison-fw");
+        o.piano_stream_edges |= has("--piano-stream-edges");
         o.piano_type_gating |= has("--piano-type-gating");
         o.piano_pedal_voices |= has("--firmware-piano-pedal-voices");
         if has("--legacy-piano-pedal-voices") {
@@ -1216,6 +1228,7 @@ impl FirmwareOptions {
         o.synth_unison_weights |= has("--synth-unison-weights");
         o.synth_fw_env_law |= has("--synth-fw-env-law");
         o.synth_fw_lfo_law |= has("--synth-fw-lfo-law");
+        o.synth_lfo_unipolar |= has("--synth-lfo-unipolar");
         if has("--legacy-synth-lfo-law") || has("--no-synth-fw-lfo-law") {
             o.synth_fw_lfo_law = false;
         }
@@ -1351,6 +1364,7 @@ impl FirmwareOptions {
         o.fx.compressor_response |= has("--fx-compressor-response");
         o.fx.delay_line |= has("--fx-delay-line");
         o.fx.delay_fb_space |= has("--fx-delay-fb-space");
+        o.fx.delay_fb_vibe |= has("--fx-delay-fb-vibe");
         o.fx.delay_analog_fw |= has("--fx-delay-analog");
         o.fx.delay_swing |= has("--fx-delay-swing");
         o.fx.to_rotary_no_drive |= has("--fx-to-rotary-bypass");
@@ -1366,6 +1380,7 @@ impl FirmwareOptions {
         o.apply_ported_args(args);
         o.fx.delay_ping_pong |= has("--fx-delay-ping-pong");
         o.fx.delay_fb_chorus |= has("--fx-delay-fb-chorus");
+        o.fx.reverb_sharc_bounds |= has("--fx-reverb-sharc-bounds");
         o.fx.mod1_rate_morph |= has("--fx-mod1-rate-morph");
         o.fx.chorus_ext40 |= has("--chorus-ext40");
         if let Some(v) = value("--amp-path") {
@@ -1474,6 +1489,7 @@ impl FirmwareOptions {
         engine.piano_b.firmware_key_up = self.piano_key_up;
         engine.piano_a.firmware_unison = self.piano_unison;
         engine.piano_b.firmware_unison = self.piano_unison;
+        crate::render_opts_piano_edges::apply_piano_stream_edges(engine, self.piano_stream_edges);
         engine.piano_a.type_gating = self.piano_type_gating;
         engine.piano_b.type_gating = self.piano_type_gating;
         engine.piano_a.firmware_pedal_voices = self.piano_pedal_voices;
@@ -1618,6 +1634,7 @@ impl FirmwareOptions {
         engine.piano_b.firmware_key_up = self.piano_key_up;
         engine.piano_a.firmware_unison = self.piano_unison;
         engine.piano_b.firmware_unison = self.piano_unison;
+        crate::render_opts_piano_edges::apply_piano_stream_edges(engine, self.piano_stream_edges);
         engine.piano_a.type_gating = self.piano_type_gating;
         engine.piano_b.type_gating = self.piano_type_gating;
         engine.piano_a.firmware_pedal_voices = self.piano_pedal_voices;
@@ -1831,6 +1848,9 @@ impl FirmwareOptions {
         engine.synth_a.fw_lfo_law = self.synth_fw_lfo_law;
         engine.synth_b.fw_lfo_law = self.synth_fw_lfo_law;
         engine.synth_c.fw_lfo_law = self.synth_fw_lfo_law;
+        engine.synth_a.fw_lfo_unipolar = self.synth_lfo_unipolar;
+        engine.synth_b.fw_lfo_unipolar = self.synth_lfo_unipolar;
+        engine.synth_c.fw_lfo_unipolar = self.synth_lfo_unipolar;
         engine.synth_a.fw_ladder_law = self.synth_ladder_law;
         engine.synth_b.fw_ladder_law = self.synth_ladder_law;
         engine.synth_c.fw_ladder_law = self.synth_ladder_law;
@@ -2070,6 +2090,9 @@ impl FirmwareOptions {
         if self.piano_unison {
             parts.push("piano-unison".into());
         }
+        if self.piano_stream_edges {
+            parts.push("piano-stream-edges".into());
+        }
         if self.piano_type_gating {
             parts.push("piano-type-gating".into());
         }
@@ -2184,6 +2207,9 @@ impl FirmwareOptions {
         if self.synth_fw_env_law {
             parts.push("fw-env-law".into());
         }
+        if self.synth_lfo_unipolar {
+            parts.push("lfo-unipolar".into());
+        }
         if !self.synth_fw_lfo_law {
             parts.push("legacy-lfo-law".into());
         }
@@ -2291,6 +2317,7 @@ impl FirmwareOptions {
         for (on, name) in [
             (self.fx.delay_line, "fx-delay-line"),
             (self.fx.delay_fb_space, "fx-delay-fb-space"),
+            (self.fx.delay_fb_vibe, "fx-delay-fb-vibe"),
             (self.fx.delay_analog_fw, "fx-delay-analog"),
             (self.fx.delay_ping_pong, "fx-delay-ping-pong"),
             (self.fx.delay_swing, "fx-delay-swing"),
@@ -2299,6 +2326,7 @@ impl FirmwareOptions {
             (self.fx.eq_comp_rate, "fx-eq-comp-rate"),
             (self.fx.eq_word_laws, "eq-word-laws"),
             (self.fx.delay_fb_chorus, "fx-delay-fb-chorus"),
+            (self.fx.reverb_sharc_bounds, "fx-reverb-sharc-bounds"),
             (self.fx.mod1_rate_morph, "fx-mod1-rate-morph"),
         ] {
             if on {

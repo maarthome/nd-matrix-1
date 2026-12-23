@@ -39,7 +39,7 @@ Left off:
 | `mod1_unit_calls` | pass structure ASSUMED |
 | `to_rotary_no_drive` | hardware behaviour ASSUMED |
 | `piano_slew` and the piano chain | the owner listened on 2026-11-15 and preferred the default. The owner may reconsider. |
-| SHARC+ reverb bounds | owner approved; waits for pull request 1243 to merge |
+| SHARC+ reverb bounds (`--fx-reverb-sharc-bounds`) | on hold at the owner's request (relayed 2026-12-23) while the reverb capture is investigated: the captured multi-tap words may be missing inputs, so which tail is right is open |
 
 - **Why:** each switched port does what the firmware does, up to the ASSUMED parts named, and the guard shows no new clipping, silent or non-finite program.
 - **Alternatives:** flip everything ported (rejected: the owner's limit to validated behaviour); flip nothing until hardware clips exist (rejected: the owner has no keyboard, and these ports were checked against the firmware).

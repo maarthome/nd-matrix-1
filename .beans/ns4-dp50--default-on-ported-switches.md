@@ -21,7 +21,7 @@ The native core matches the firmware without extra flags.
 - [x] Specs, roadmap and decision record updated.
 
 ## Out of Scope
-The 17-clip `synth_validate.py` mean (needs the owner's hardware clips). `piano_slew` and the piano chain (the owner preferred the default by ear). The SHARC+ reverb bounds (waits for pull request 1243). The switches of the separate third batch.
+The 17-clip `synth_validate.py` mean (needs the owner's hardware clips). `piano_slew` and the piano chain (the owner preferred the default by ear). The SHARC+ reverb bounds (on hold while the reverb capture is investigated). The switches of the separate third batch.
 
 ## Summary of Changes
 Eight switches are on by default: Mod 1 / Mod 2 call rate, delay feedback filter rate, A-PAN / TREM under Master Clock, synth Amp EQ routine, synth glide law, arp accent law, fixed Osc Ctrl on WAVE and PURE pulses, Vox key queue. See D1250 for the guard numbers and the list left off.
