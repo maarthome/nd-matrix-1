@@ -61,6 +61,33 @@ pub fn install_saved_in_background() -> bool {
     spawned.is_ok()
 }
 
+/// Reads the Vox bank words of the saved update file, on the calling thread (not the audio
+/// thread), for the organ layers built afterwards. Nothing saved: nothing to do.
+pub fn install_saved_vox() {
+    let env = std::env::var(WAVE_TABLES_ENV).ok();
+    let config = nord_core::user_config::default_config_path();
+    if let Some(path) = saved_path(env.as_deref(), config.as_deref()) {
+        install_vox_from(&path);
+    }
+}
+
+/// [`install_saved_vox`] on a worker thread, for a file chosen in the settings dialog:
+/// layers built afterwards use it. The first installed file stays.
+pub fn install_saved_vox_in_background() {
+    let spawned = std::thread::Builder::new()
+        .name("ns4-vox-words".into())
+        .spawn(install_saved_vox);
+    if let Err(e) = spawned {
+        eprintln!("nd matrix 1: Vox words not read ({e})");
+    }
+}
+
+fn install_vox_from(path: &Path) {
+    if let Err(e) = nord_core::organ::install_vox_firmware(path) {
+        eprintln!("nd matrix 1: Vox plays without the Nord OS update file ({e})");
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -104,5 +131,16 @@ mod tests {
     fn a_missing_update_file_is_reported_and_installs_nothing() {
         let err = install_from(Path::new("definitely-not-a-file.zip")).unwrap_err();
         assert!(!err.is_empty());
+    }
+
+    #[test]
+    fn a_vox_file_that_cannot_be_read_leaves_the_fallback() {
+        let before = nord_core::organ::vox_firmware_status();
+        assert!(
+            nord_core::organ::install_vox_firmware(Path::new("no/such/update.exe")).is_err()
+                || before == Ok(true)
+        );
+        install_vox_from(Path::new("no/such/update.exe"));
+        assert_eq!(nord_core::organ::vox_firmware_status(), before);
     }
 }

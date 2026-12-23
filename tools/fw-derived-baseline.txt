@@ -5,7 +5,6 @@
 
 # class B
 crates/nord-core/src/organ/firmware_bank.rs
-crates/nord-core/src/organ/vox_image.rs
 
 # class C
 crates/nord-core/src/engine/zone_table.rs

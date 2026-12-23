@@ -434,7 +434,7 @@ impl SynthLayer {
         // when it fires, so under the step law reading it here too would start the pattern at its
         // second step (VERIFIED: the ARM restarts at the first one, `arp-step-law.md` section 6).
         // Without the law the old read stays.
-        if !self.arp_step_law || self.arp_mode == ArpMode::Gate {
+        if !(self.arp_step_law && self.arp_consumes_notes()) {
             self.perf.cur_len = self.step_len();
         }
         if self.lfo_is_synced() {
