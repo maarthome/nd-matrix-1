@@ -43,7 +43,7 @@ pub const CLAV_MODES: [u8; 8] = [0x0, 0x1, 0x4, 0x5, 0x8, 0x9, 0xC, 0xF];
 /// `0` is none and `1..=7` are the seven combinations (manual p.26). Index [`CLAV_MODES`] with it.
 ///
 /// VERIFIED: bit 0, 1, 2 light the panel LED that reads `Soft`, `Mid`, `Bright` on an acoustic
-/// piano (`tools/arm_clav_rockers.py`, firmware v1.66, `piano-timbre-gain.md` s8; test
+/// piano (`tools/arm_clav_rockers.py`, firmware v1.66, `piano-timbre-gain.md` s9; test
 /// `every_keq_value_is_the_sum_of_its_rockers`).
 /// EMPIRICAL: on a Clav the second and third LED are the `Treble` and `Brilliant` rockers (manual
 /// p.26 order, the firmware's `..+Brill` names, the response of modes `0x4` and `0x8`); no panel

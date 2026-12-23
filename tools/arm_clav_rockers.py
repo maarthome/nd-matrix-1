@@ -6,7 +6,7 @@ each press, reads the LED frame buffers the SRAM refresh routine (`0x800015A8`) 
 and the strings the OLED widgets got. No piano is loaded, so the piano type the panel code derives
 from the sound class (`0xC0180E18`: 0 acoustic, 1 class 4 = Clav) is forced by a hook on its two
 exits. The acoustic run names the three LEDs (values 1, 2, 3 are `Soft`, `Mid`, `Bright`); the Clav
-run then gives the LEDs of each value `0..=7`. Note: `docs/research/piano-timbre-gain.md` s8.
+run then gives the LEDs of each value `0..=7`. Note: `docs/research/piano-timbre-gain.md` s9.
 
     uv run --with unicorn python tools/arm_screens.py boot target/fw_unpacked/bank0_CODE.bin \
         target/fw_unpacked/bank0_SRAM.bin --out target/oled/state.bin

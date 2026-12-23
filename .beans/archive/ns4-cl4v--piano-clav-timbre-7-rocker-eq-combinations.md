@@ -28,4 +28,4 @@ Acoustic and Electric Timbre curves.
 ## Summary of Changes
 2026-12-23 (D1259b): the curves are the firmware filter rows of modes below `0x10`, ported opt-in (`piano/timbre_filter/`, `PianoLayer::timbre_rocker`, `--firmware-piano-timbre` with `NS4_WAVE_TABLES`). Open (OQ74): which rocker combination is which `kEq` value, so "as named" is not checked and the GUI rocker switches are not wired.
 
-Later on 2026-12-23: the rocker order is answered from the panel LEDs ([piano-timbre-gain](../../docs/research/piano-timbre-gain.md) s8): `kEq` bits 0, 1, 2 are Soft, Treble, Brilliant. Tests check the committed response of each rocker; default renders are unchanged. Not done here: the GUI rocker switches, an audio comparison, section 0 (OQ74).
+Later on 2026-12-23: the rocker order is answered from the panel LEDs ([piano-timbre-gain](../../docs/research/piano-timbre-gain.md) s9): `kEq` bits 0, 1, 2 are Soft, Treble, Brilliant. Tests check the committed response of each rocker; default renders are unchanged. Not done here: the GUI rocker switches, an audio comparison, section 0 (OQ74).

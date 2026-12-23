@@ -120,9 +120,13 @@ Opt-in `--firmware-piano-timbre` plus an OS update file in `NS4_WAVE_TABLES` (`p
 
 Checked: with the real Clavinet D6 sample the ratio of the filtered to the unfiltered layer output equals the retuned table response (harmonics 1 to 40 of a C3 note within 0.06 dB for all eight Clav values; layer RMS against the flat output -10.0 to +8.0 dB, peak 0.38; a scratch test, not committed).
 
-Open: section 0 (the rocker order is s8); the Electric mode family; the gain of the whole path against a hardware clip (no keyboard).
+Open: section 0 (the rocker order is s9); the Electric mode family; the gain of the whole path against a hardware clip (no keyboard).
 
-## 8. Which rockers each `kEq` value is (2026-12-23, OQ74)
+## 8. Audio comparison with the LLE (2026-12-23)
+
+The LLE now has an opt-in model of the IIR accelerator, and the native filters were compared with it: [smp-iir-accelerator](smp-iir-accelerator.md). It supersedes the "no audio oracle" statements of s7.
+
+## 9. Which rockers each `kEq` value is (2026-12-23, OQ74)
 
 `tools/arm_clav_rockers.py` presses the panel TIMBRE key (`0x20,0,6`) in the booted v1.66 firmware and reads the LED frame buffers that the SRAM refresh routine shows (`0x8000C0C0..`, active low) and the OLED strings. No piano is loaded, so a hook forces the piano type of `0xC0180E18` (0 acoustic, 1 class 4). Committed run: [clav-rocker-leds.json](data/clav-rocker-leds.json).
 
@@ -151,11 +155,11 @@ uv run --with unicorn python tools/arm_clav_rockers.py target/fw_unpacked/bank0_
 
 - The hardware piano timbre is, under the s7.2 assumptions (not checked against audio), a filter on the layer mix (s7) plus, for the generic and Electric modes, a velocity-dependent level tilt on the sample voice. The engine EQ contour (`piano.rs`) is a different model; both stay selectable.
 - Row 22: To Rotary is closed (D195), the morph slots are D159 / D166 / D204, the Clav rocker filter and the filters of the generic and Electric modes are ported opt-in (s7).
-- With an OS update file, the opt-in plays both the gain and the filter of the generic and Electric modes (without it, the gain only); no audio comparison exists for either filter (s7.2).
+- With an OS update file, the opt-in plays both the gain and the filter of the generic and Electric modes (without it, the gain only). The filters are compared with the LLE accelerator model (s8), not with a hardware recording.
 
 ## Follow-ups
 
-1. Model the IIR accelerator in the LLE and compare the filtered piano output (s7.2); decode the second setting `[obj + 0x64]` (s7.1).
+1. Decode the second setting `[obj + 0x64]` (s7.1).
 2. Decode `[sound + 0x64B8]` (five versus three EP modes).
 3. Model the voice retarget (`0xC00C07D8`), the `0x19` -3 dB word, the flag branch and the octave shift.
 4. Hardware clip of Soft / Mid / Bright to decide a default.
