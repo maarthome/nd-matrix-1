@@ -1,0 +1,54 @@
+"""Unit tests for tools/arm_voice_mode.py (pure helpers; the Unicorn runs need local firmware)."""
+
+from __future__ import annotations
+
+import arm_voice_mode as vm
+import pytest
+
+
+def test_key_word_decodes_status_note_velocity_and_code():
+    word = vm.decode_key_word(0xC1DCD, 0x0B04BA40)
+    assert word == vm.KeyWord(voice=1, status=0x0B, note=64, velocity=0xBA, code=0x40)
+    assert word.text() == "v1:0b/64/ba/40"
+
+
+def test_key_bytes_below_c4_are_signed_and_other_addresses_are_ignored():
+    assert vm.decode_key_word(0xC1DCC, 0x08F4E200).note == 48
+    assert vm.decode_key_word(0xC1DCC, 0x08F4E200).text() == "v0:08/48/e2"
+    assert vm.decode_key_word(0xE0024, 1) is None
+
+
+def test_patch_sets_only_the_named_bits():
+    blank = bytes(868)
+    patched = vm.patch_program(blank, legato=1, mono=0, prio=2, glide=90)
+    bits = "".join(f"{b:08b}" for b in patched)
+    assert bits[3325:3327] == "10"
+    assert bits[3327:3329] == "10"
+    assert int(bits[3329:3336], 2) == 90
+    assert bits.count("1") == 1 + 1 + bin(90).count("1")
+
+
+def test_patch_clears_bits_and_rejects_an_oversized_value():
+    full = bytes([0xFF]) * 868
+    assert vm.patch_program(full, mono=0)[3326 // 8] == 0xFF & ~(0x80 >> (3326 % 8))
+    with pytest.raises(ValueError, match="does not fit"):
+        vm.patch_program(full, prio=4)
+
+
+def test_patch_command_writes_the_patched_file(tmp_path):
+    source = tmp_path / "p.ns4p"
+    source.write_bytes(bytes(868))
+    out = tmp_path / "out" / "q.ns4p"
+    assert vm.main(["patch", str(source), str(out), "--legato", "1"]) == 0
+    assert out.read_bytes() == vm.patch_program(bytes(868), legato=1)
+
+
+def test_format_result_lists_events_and_words():
+    word = vm.decode_key_word(0xC1DCD, 0x0B00E240)
+    line = vm.format_result([(("on", 60, 100), [word]), (("off", 60), [])])
+    assert line == "on60@100[v1:0b/60/e2/40]  off60[]"
+
+
+def test_sequences_press_out_of_pitch_order():
+    pressed = [e[1] for e in vm.SEQUENCES["stack"] if e[0] == "on"]
+    assert pressed != sorted(pressed) and pressed != sorted(pressed, reverse=True)

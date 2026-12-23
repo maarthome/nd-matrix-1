@@ -592,6 +592,8 @@ pub struct FirmwareOptions {
     /// `SynthLayer::glide_law` (the DSP's glide speed). On by default since D1250;
     /// `--legacy-glide-law` opts out.
     pub synth_glide_law: bool,
+    /// `--synth-mono-return-law`: `SynthLayer::mono_return_law` (Mono returns to the last key).
+    pub synth_mono_return_law: bool,
     /// `--synth-stage-unison`: `SynthLayer::stage_unison`.
     pub synth_stage_unison: bool,
     /// `--synth-unison-gain <factor>`: `SynthLayer::unison_gain` (opt-in, default 1.0).
@@ -779,6 +781,7 @@ impl Default for FirmwareOptions {
             synth_arp_range_law: true,
             synth_arp_accent_law: true,
             synth_glide_law: true,
+            synth_mono_return_law: false,
             synth_stage_unison: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: true,
@@ -835,6 +838,7 @@ impl FirmwareOptions {
             synth_arp_range_law: false,
             synth_arp_accent_law: false,
             synth_glide_law: false,
+            synth_mono_return_law: false,
             synth_stage_unison: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
@@ -956,6 +960,7 @@ impl FirmwareOptions {
             synth_arp_range_law: true,
             synth_arp_accent_law: true,
             synth_glide_law: true,
+            synth_mono_return_law: false,
             synth_stage_unison: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: true,
@@ -1268,6 +1273,7 @@ impl FirmwareOptions {
         o.synth_osc_ctrl_env_velocity |= has("--synth-osc-ctrl-env-velocity");
         o.synth_octave_limit |= has("--synth-octave-limit");
         o.synth_arp_range_law |= has("--synth-arp-range-law");
+        o.synth_mono_return_law |= has("--synth-mono-return-law");
         o.synth_stage_unison |= has("--synth-stage-unison");
         o.synth_unison_weights |= has("--synth-unison-weights");
         o.synth_fw_env_law |= has("--synth-fw-env-law");
@@ -1958,6 +1964,9 @@ impl FirmwareOptions {
         engine.synth_a.glide_law = self.synth_glide_law;
         engine.synth_b.glide_law = self.synth_glide_law;
         engine.synth_c.glide_law = self.synth_glide_law;
+        engine.synth_a.mono_return_law = self.synth_mono_return_law;
+        engine.synth_b.mono_return_law = self.synth_mono_return_law;
+        engine.synth_c.mono_return_law = self.synth_mono_return_law;
         engine.synth_a.stage_unison = self.synth_stage_unison;
         engine.synth_b.stage_unison = self.synth_stage_unison;
         engine.synth_c.stage_unison = self.synth_stage_unison;
@@ -2256,6 +2265,9 @@ impl FirmwareOptions {
         }
         if self.synth_stage_unison {
             parts.push("stage-unison".into());
+        }
+        if self.synth_mono_return_law {
+            parts.push("mono-return-law".into());
         }
         if self.synth_filter_gain {
             parts.push("filter-gain".into());

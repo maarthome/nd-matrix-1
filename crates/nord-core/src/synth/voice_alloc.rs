@@ -14,6 +14,7 @@ impl SynthLayer {
         self.held_keys[note_idx] = true;
         self.held_velocities[note_idx] = velocity.clamp(1, 127);
         self.held_gains[note_idx] = gain.clamp(0.0, 1.0);
+        self.press_order.press(note_idx, velocity.clamp(1, 127));
 
         if self.arp_consumes_notes() {
             return;
@@ -219,9 +220,13 @@ impl SynthLayer {
         }
 
         if self.mono {
-            // Fall back to a remaining key when the sounding key is released (Lo = lowest, else highest).
+            // Fall back to a remaining key when the sounding key is released (Lo = lowest, else highest;
+            // priority Off under `mono_return_law`: the previously pressed one, `press_order.rs`).
+            let last_note = self.mono_return_law && self.note_priority == NotePriority::Off;
             let fallback = if self.note_priority == NotePriority::Lo {
                 (0..128usize).find(|&n| self.held_keys[n])
+            } else if last_note {
+                self.press_order.latest_held(&self.held_keys)
             } else {
                 (0..128usize).rev().find(|&n| self.held_keys[n])
             };
@@ -231,7 +236,12 @@ impl SynthLayer {
                     .iter()
                     .any(|v| v.active && v.gate && v.note == note)
                 {
-                    self.trigger_voice(n as u8, self.held_velocities[n], self.held_gains[n]);
+                    let velocity = if last_note {
+                        self.press_order.last_velocity()
+                    } else {
+                        self.held_velocities[n]
+                    };
+                    self.trigger_voice(n as u8, velocity, self.held_gains[n]);
                 }
                 return;
             }
