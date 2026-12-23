@@ -91,6 +91,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-unison-sync") {
         o.synth_unison_sync = true;
     }
+    if has("--synth-layer-pan") {
+        o.synth_layer_pan = true;
+    }
     if has("--synth-fw-shape") {
         o.synth_fw_shape = true;
     }
@@ -541,6 +544,15 @@ mod tests {
         assert!(!o.synth_fw_osc_ctrl);
         apply_legacy_flags(&mut o, &["--synth-fw-osc-ctrl".to_string()]);
         assert!(o.synth_fw_osc_ctrl);
+    }
+
+    #[test]
+    fn the_layer_pan_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_layer_pan);
+        apply_legacy_flags(&mut o, &["--synth-layer-pan".to_string()]);
+        assert!(o.synth_layer_pan);
     }
 
     #[test]
