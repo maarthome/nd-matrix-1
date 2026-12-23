@@ -40,3 +40,13 @@ def test_the_organ_switches_get_the_os_update_file():
     assert v.needs_wave_tables("b3-processor")
     assert v.needs_wave_tables("wave-tables")
     assert not v.needs_wave_tables("synth-filter-drive")
+
+
+def test_a_switch_only_renders_the_programs_of_its_engine():
+    base = {
+        "o": {"row": {"engines": ["organ"]}},
+        "s": {"row": {"engines": ["piano", "synth"]}},
+    }
+    assert list(v.programs_of("b3-tail", base)) == ["o"]
+    assert list(v.programs_of("synth-stage3", base)) == ["s"]
+    assert list(v.programs_of("firmware-all", base)) == ["o", "s"]

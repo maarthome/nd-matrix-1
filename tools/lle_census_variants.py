@@ -39,16 +39,16 @@ SWITCHES: dict[str, list[str]] = {
         "firmware-piano-dyn-comp piano-keyup-fw piano-unison-fw piano-stream-edges "
         "firmware-piano-timbre firmware-piano-string-res firmware-piano-chain piano-smp-ring "
         "piano-type-gating firmware-master-stage firmware-swell-law firmware-bend-law "
-        "fx-defaults-firmware mod1-unit-calls eq-unit-calls eq-word-laws fx-compressor-first "
-        "pump-clock-law fx-compressor-response chorus-ext40 fx-delay-line fx-delay-fb-space "
-        "fx-delay-fb-vibe fx-delay-fb-flam fx-delay-fb-ens fx-delay-fb-rate fx-delay-analog "
-        "fx-delay-swing fx-delay-ping-pong fx-delay-fb-chorus fx-to-rotary-bypass "
-        "fx-spring-color fx-eq-comp-rate fx-mod1-clock fx-mod-call-rate fx-mod1-rate-morph "
-        "fx-reverb-sharc-bounds fx-reverb-ring-words fx-synth-cab firmware-all"
+        "fx-defaults-firmware firmware-all"
     ).split()
 }
 SWITCHES |= {
     "sample-pitch-fw": ["--sample-pitch", "fw"],
+    # the switches that each gained on their own, together
+    "synth-combo": [
+        f"--synth-{n}"
+        for n in "stage3 filter-gain unison-weights filter-drive fw-env-law knob-words".split()
+    ],
     "b3-processor": ["--b3-processor", "on"],
     "b3-percussion-gain": ["--b3-percussion-gain", "on"],
     "b3-percussion-envelope": ["--b3-percussion-envelope", "on"],
@@ -111,6 +111,24 @@ def needs_wave_tables(name: str) -> bool:
     return name.startswith((*prefixes, "organ-"))
 
 
+def engines_of(name: str) -> set[str]:
+    """Engines whose programs switch `name` can change; empty means every program."""
+    if name.startswith("synth-"):
+        return {"synth", "sample"}
+    if name.startswith("sample-"):
+        return {"sample"}
+    if name.startswith(("piano-", "firmware-piano-")):
+        return {"piano"}
+    if name.startswith(("b3-", "vox-", "organ-", "farfisa-", "leslie-")):
+        return {"organ"}
+    return set()
+
+
+def programs_of(name: str, base: dict[str, dict]) -> dict[str, dict]:
+    want = engines_of(name)
+    return {k: b for k, b in base.items() if not want or want & set(b["row"]["engines"])}
+
+
 def run_switch(ns: argparse.Namespace, name: str, base: dict[str, dict]) -> list[dict]:
     """Rows of the programs whose gaps switch `name` moves."""
     out = ns.work / "var" / name
@@ -119,7 +137,10 @@ def run_switch(ns: argparse.Namespace, name: str, base: dict[str, dict]) -> list
     # the extracted sounds are the same for every switch
     (out / "sounds").symlink_to((ns.work / "sounds").resolve())
     exe = ns.bin / "lle_census_native"
-    cmd = fc.native_command(exe, ns.backup, out, ns.jobs, ns.only_file)
+    base = programs_of(name, base)
+    only = out / "only.txt"
+    only.write_text("".join(f"{b['row']['entry']}\n" for b in base.values()))
+    cmd = fc.native_command(exe, ns.backup, out, ns.jobs, only)
     env = dict(os.environ)
     if needs_wave_tables(name):
         env["NS4_WAVE_TABLES"] = str(ns.wave_tables.resolve())
@@ -168,7 +189,6 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--bin", type=Path, default=Path("target/release"))
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--only", action="append", choices=sorted(SWITCHES))
-    ap.add_argument("--only-file", type=Path)
     ns = ap.parse_args(argv)
     ns.work = ns.work.resolve()
     base = baselines(ns.work, [r for r in fc.load_index(ns.work) if "error" not in r])
