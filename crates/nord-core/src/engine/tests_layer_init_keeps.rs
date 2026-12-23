@@ -56,6 +56,7 @@ fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         synth_arp_range_law: true,
         synth_arp_accent_law: true,
         synth_glide_law: true,
+        synth_mono_return_law: true,
         ..FirmwareOptions::firmware_all()
     }
 }
