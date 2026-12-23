@@ -46,7 +46,12 @@ impl Stage4Engine {
                         continue;
                     };
                     let split_gain = if route == NoteRoute::Global {
-                        self.keybed_gain(layer, note)
+                        let tested = if self.zone_transposed_key {
+                            sounding
+                        } else {
+                            note
+                        };
+                        self.keybed_gain(layer, tested)
                     } else {
                         1.0
                     };

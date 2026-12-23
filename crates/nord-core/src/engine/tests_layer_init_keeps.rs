@@ -40,6 +40,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         sample_deemphasis: true,
         program_fx_global: true,
         program_performance: true,
+        zone_transposed_key: true,
         measured_laws: true,
         synth_p: Some(synth_p),
         synth_shape_milli: Some(300),
@@ -197,6 +198,11 @@ fn layer_init_keeps_the_global_settings_and_run_options() {
         assert_same(&at("Piano B"), &kept.piano_b, &reference.piano_b);
         assert_same(&at("Organ A"), &kept.organ_a, &reference.organ_a);
         assert_same(&at("Organ B"), &kept.organ_b, &reference.organ_b);
+        // a run option on the engine itself, not on a layer
+        assert_eq!(
+            kept.zone_transposed_key, options.zone_transposed_key,
+            "{name}: zone test"
+        );
     }
 }
 

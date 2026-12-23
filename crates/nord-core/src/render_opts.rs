@@ -561,6 +561,8 @@ pub struct FirmwareOptions {
     /// (`PedalState::sustped`, opt-in; ASSUMED, the SUSTPED default of the hardware synth layers
     /// is not decoded, `docs/research/grand-pad-leftovers.md`).
     pub synth_sustain_pedal: bool,
+    /// `--zone-transposed-key`: `Stage4Engine::zone_transposed_key` (opt-in).
+    pub zone_transposed_key: bool,
     /// `--program-fx-global`: a loaded program applies its Compressor / Delay / Reverb GLOBAL flags
     /// (`Stage4Engine::set_program_fx_global`, `docs/research/program-globals.md`). Off by default.
     pub program_fx_global: bool,
@@ -854,6 +856,7 @@ impl Default for FirmwareOptions {
             synth_layer_law: true,
             measured_tick: true,
             synth_sustain_pedal: false,
+            zone_transposed_key: false,
             program_fx_global: false,
             program_performance: false,
             firmware_morph: true,
@@ -998,6 +1001,7 @@ impl FirmwareOptions {
             synth_layer_law: false,
             measured_tick: false,
             synth_sustain_pedal: false,
+            zone_transposed_key: false,
             program_fx_global: false,
             program_performance: false,
             firmware_morph: false,
@@ -1073,6 +1077,7 @@ impl FirmwareOptions {
             synth_layer_law: true,
             measured_tick: true,
             synth_sustain_pedal: false,
+            zone_transposed_key: false,
             program_fx_global: false,
             program_performance: false,
             firmware_morph: true,
@@ -1389,6 +1394,7 @@ impl FirmwareOptions {
         o.fx_idle_skip |= has("--fx-idle-skip");
         o.synth_layer_law |= has("--firmware-synth-layer-law");
         o.synth_sustain_pedal |= has("--synth-sustain-pedal");
+        o.zone_transposed_key |= has("--zone-transposed-key");
         o.program_fx_global |= has("--program-fx-global");
         o.program_performance |= has("--program-performance");
         o.firmware_morph |= has("--firmware-morph");
@@ -1799,6 +1805,7 @@ impl FirmwareOptions {
         engine.synth_layer_law = self.synth_layer_law;
         crate::render_opts_tick::apply_measured_tick(engine, self.measured_tick);
         apply_synth_sustain(engine, self.synth_sustain_pedal);
+        engine.zone_transposed_key = self.zone_transposed_key;
         engine.set_program_fx_global(self.program_fx_global);
         engine.set_program_performance(self.program_performance);
         engine.firmware_morph = self.firmware_morph;
@@ -1980,6 +1987,7 @@ impl FirmwareOptions {
         engine.synth_layer_law = self.synth_layer_law;
         crate::render_opts_tick::apply_measured_tick(engine, self.measured_tick);
         apply_synth_sustain(engine, self.synth_sustain_pedal);
+        engine.zone_transposed_key = self.zone_transposed_key;
         engine.set_program_fx_global(self.program_fx_global);
         engine.set_program_performance(self.program_performance);
         engine.firmware_morph = self.firmware_morph;
@@ -2591,6 +2599,9 @@ impl FirmwareOptions {
         if !self.measured_tick {
             parts.push("legacy-1khz-tick".into());
         }
+        if self.zone_transposed_key {
+            parts.push("zone-transposed-key".into());
+        }
         if self.synth_sustain_pedal {
             parts.push("synth-sustain-pedal".into());
         }
@@ -2912,6 +2923,14 @@ mod tests {
         assert!(!e.firmware_morph);
         on.apply_to(&mut e);
         assert!(e.firmware_morph);
+    }
+
+    #[test]
+    fn zone_transposed_key_is_opt_in() {
+        let o = FirmwareOptions::default();
+        assert!(!o.zone_transposed_key && !o.summary().contains("zone-transposed-key"));
+        let on = FirmwareOptions::from_args(&args(&["--zone-transposed-key"])).unwrap();
+        assert!(on.zone_transposed_key && on.summary().contains("zone-transposed-key"));
     }
 
     #[test]
