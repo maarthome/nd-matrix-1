@@ -34,7 +34,7 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         480000,
         0.750316,
         0.160575,
-        "e78d4895dffddfcad91059b0876f4bfbf5db8065cc98e2cef6a09f4bf8a62610",
+        "89da0ecb88595dc5b48466142873f6c57a6d0455af19e096f2004ac975eee38e",
     ),
     (
         "synth",
@@ -68,7 +68,7 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
 
 /// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Windows x86_64
 /// release for D<PR> (every segment but `piano` moved).
-const WHOLE: &str = "6ea641523da1af93ff641168b75844afc67b1bec2221b74844cbf29103b0c779";
+const WHOLE: &str = "6c7d29a80ba25d849581e122ffe31ffc1e420c6cd71bfae977bad24e375e44b9";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {

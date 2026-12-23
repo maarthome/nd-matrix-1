@@ -564,6 +564,8 @@ pub struct FirmwareOptions {
     /// `SynthLayer::arp_range_law` (the ARM's arpeggiator RANGE pool), on by default (D<PR>;
     /// `--legacy-synth-arp-range-law`).
     pub synth_arp_range_law: bool,
+    /// `--synth-arp-accent-law`: `SynthLayer::arp_accent_law` (the ARM's accent on the key byte).
+    pub synth_arp_accent_law: bool,
     /// `--synth-unison-gain <factor>`: `SynthLayer::unison_gain` (opt-in, default 1.0).
     pub synth_unison_gain_milli: Option<u16>,
     /// `--synth-unison-weights`: `SynthLayer::unison_fw_weights` (unison as loud as one voice,
@@ -739,6 +741,7 @@ impl Default for FirmwareOptions {
             synth_fixed_osc_ctrl: false,
             synth_octave_limit: false,
             synth_arp_range_law: true,
+            synth_arp_accent_law: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: true,
             synth_filter_gain: false,
@@ -789,6 +792,7 @@ impl FirmwareOptions {
             synth_fixed_osc_ctrl: false,
             synth_octave_limit: false,
             synth_arp_range_law: false,
+            synth_arp_accent_law: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
             synth_filter_gain: false,
@@ -900,6 +904,7 @@ impl FirmwareOptions {
             synth_fixed_osc_ctrl: false,
             synth_octave_limit: false,
             synth_arp_range_law: true,
+            synth_arp_accent_law: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: true,
             synth_filter_gain: false,
@@ -1204,6 +1209,7 @@ impl FirmwareOptions {
         o.synth_fixed_osc_ctrl |= has("--synth-fixed-osc-ctrl");
         o.synth_octave_limit |= has("--synth-octave-limit");
         o.synth_arp_range_law |= has("--synth-arp-range-law");
+        o.synth_arp_accent_law |= has("--synth-arp-accent-law");
         o.synth_unison_weights |= has("--synth-unison-weights");
         o.synth_fw_env_law |= has("--synth-fw-env-law");
         o.synth_fw_lfo_law |= has("--synth-fw-lfo-law");
@@ -1351,6 +1357,7 @@ impl FirmwareOptions {
         }
         o.fx.mod1_clock |= has("--fx-mod1-clock");
         o.fx.mod_call_rate |= has("--fx-mod-call-rate");
+        o.fx.delay_fb_chorus |= has("--fx-delay-fb-chorus");
         o.apply_fx_flip_args(args);
         o.apply_flip_args(args);
         o.fx.chorus_ext40 |= has("--chorus-ext40");
@@ -1850,6 +1857,9 @@ impl FirmwareOptions {
         engine.synth_a.set_arp_range_law(self.synth_arp_range_law);
         engine.synth_b.set_arp_range_law(self.synth_arp_range_law);
         engine.synth_c.set_arp_range_law(self.synth_arp_range_law);
+        engine.synth_a.arp_accent_law = self.synth_arp_accent_law;
+        engine.synth_b.arp_accent_law = self.synth_arp_accent_law;
+        engine.synth_c.arp_accent_law = self.synth_arp_accent_law;
         engine.synth_a.knob_laws = self.synth_knob_laws;
         engine.synth_b.knob_laws = self.synth_knob_laws;
         engine.synth_c.knob_laws = self.synth_knob_laws;
@@ -2131,6 +2141,9 @@ impl FirmwareOptions {
         if self.synth_octave_limit {
             parts.push("octave-limit".into());
         }
+        if self.synth_arp_accent_law {
+            parts.push("arp-accent-law".into());
+        }
         if self.synth_filter_gain {
             parts.push("filter-gain".into());
         }
@@ -2243,6 +2256,7 @@ impl FirmwareOptions {
             (self.fx.eq_unit_calls, "eq-unit-calls"),
             (self.fx.mod1_clock, "fx-mod1-clock"),
             (self.fx.mod_call_rate, "fx-mod-call-rate"),
+            (self.fx.delay_fb_chorus, "fx-delay-fb-chorus"),
         ] {
             if on {
                 parts.push(name.into());
