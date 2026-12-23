@@ -1,5 +1,7 @@
 # B3 vibrato state, the processor tail and the organ level stage (ARM capture and oracle)
 
+> **Correction (2026-12-23, [organ-scanner-firmware](organ-scanner-firmware.md)):** `DM 0xB44B0 = 0` is the mute around a type change, not the type's value. A second routine (`0xC00CA950` for B3) then sends taps, dry gain and filter sections per type.
+
 **Checked:** 2026-11-13
 **Sources (local, never committed):** `tools/arm_edit_capture.py` (re-run, filter `kLayerLevelOrg|kVibratoType|kVibratoEnable|kLayerLevel`, booted ARM v1.66), [arm-edit-capture-detail.csv](data/arm-edit-capture-detail.csv), `sharc-pass` with the PNO image, [organ-b3-tail](organ-b3-tail.md), [b3-vox-video-gap](b3-vox-video-gap.md), [arm-organ-messages](arm-organ-messages.md). Only addresses, counts and derived gains are recorded.
 **Question:** does the vibrato state (Edt_Org_Preset_kVibratoEnable `0x16C`, Edt_OrgCom_kVibratoType* `0x168..0x16A`) reprogram the PNO core 1 chain so that the tail response `G(f)` of [organ-b3-tail](organ-b3-tail.md) differs from the video's type-5 program, and does the ARM write a layer-level word ahead of the rotary?

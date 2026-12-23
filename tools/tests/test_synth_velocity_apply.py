@@ -71,4 +71,13 @@ def test_two_captures_get_their_own_script_directory():
     a = sva.run_dir("w", "x/Bank_D__Pluck.txt.gz")
     b = sva.run_dir("w", "x/Bank_D__Pluck_NoVel.txt.gz")
     assert a != b
-    assert a.name == "Bank_D__Pluck"
+    assert a.name.startswith("Bank_D__Pluck-")
+    # the same file name in another directory has its own directory too
+    assert sva.run_dir("w", "y/Bank_D__Pluck.txt.gz") != a
+
+
+def test_peak_error_covers_the_samples_the_relative_figure_skips() -> None:
+    ref = np.array([0.0, 1e-6, 1.0])
+    out = np.array([0.25, 2e-6, 2.0])
+    assert sva.gain_error(out, ref, 2.0) == 0.0
+    assert abs(sva.peak_error(out, ref, 2.0) - 0.125) < 1e-12

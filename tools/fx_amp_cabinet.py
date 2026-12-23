@@ -43,6 +43,10 @@ CABINETS = ((1, "Twin / Twin II"), (3, "JC / JC II"), (5, "Small / Small II"))
 CHAIN_FRAMES = 768
 CHAIN_DRIVE = 14.0
 TEMPLATE_RANGES = ((0xE35F0, 0x200), (0x96980, 0x100))
+#: `(organ base, piano base, length)` of the two core 1 blocks the type switch writes the cabinet
+#: into, in organ unit 3 and piano unit 4: the context block and the FIR taps. VERIFIED by `units`
+#: (OS v1.66): every word sent to one unit is sent to the other at the same offset.
+UNIT_BLOCKS = ((0xE3700, 0xB0E2A, 0x80), (0x96980, 0x94206, 0x100))
 
 
 def dump(binary: Path, image: str, ranges: tuple[tuple[int, int], ...]) -> dict[int, int]:
@@ -67,6 +71,37 @@ def type_overlay(capture: Path, kind: int) -> dict[int, int]:
                 if 0xE3700 <= a < 0xE3780 or 0x96980 <= a < 0x96A80:
                     words[a] = int(r["word"], 16)
     return words
+
+
+def unit_words(capture: Path, unit: str, kind: int) -> dict[tuple[int, int], int]:
+    """Cabinet words the switch to amp type `kind` sends to an `organ` or `piano` unit, keyed by
+    `(block, offset)` so that the two units compare."""
+    side = ("organ", "piano").index(unit)
+    words: dict[tuple[int, int], int] = {}
+    with capture.open(encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            if (r["kind"], r["core"], r["type"], r["stage"]) == (unit, "1", str(kind), "type"):
+                a = int(r["dm_word"], 16)
+                for block, bases in enumerate(UNIT_BLOCKS):
+                    if 0 <= a - bases[side] < bases[2]:
+                        words[block, a - bases[side]] = int(r["word"], 16)
+    return words
+
+
+def compare_units(organ: Path, piano: Path) -> tuple[list[str], bool]:
+    """One line per amp type: whether the piano unit gets the organ unit's cabinet words."""
+    lines, same = [], True
+    for kind in range(1, 7):
+        o, p = unit_words(organ, "organ", kind), unit_words(piano, "piano", kind)
+        bad = sorted(k for k in o.keys() | p.keys() if o.get(k) != p.get(k))
+        if not o or not p:
+            lines.append(f"type {kind}: no cabinet words (organ {len(o)}, piano {len(p)})")
+        elif bad:
+            lines.append(f"type {kind}: {len(bad)} words differ, first at (block, offset) {bad[0]}")
+        else:
+            lines.append(f"type {kind}: {len(o)} words, all equal")
+        same &= bool(o) and bool(p) and not bad
+    return lines, same
 
 
 def cabinet_memory(binary: Path, pno1: str, capture: Path, kind: int) -> dict[int, int]:
@@ -173,7 +208,16 @@ def rust_chain(fx2: str, pno1: str, capture: Path, binary: Path, data: Path) -> 
     )
 
 
-def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["units"]:
+        up = argparse.ArgumentParser(prog="fx_amp_cabinet.py units")
+        up.add_argument("organ_capture", type=Path)
+        up.add_argument("piano_capture", type=Path)
+        u = up.parse_args(argv[1:])
+        lines, same = compare_units(u.organ_capture, u.piano_capture)
+        print("\n".join(lines))
+        return 0 if same else 1
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("cmd", choices=["taps", "chain"])
     ap.add_argument("fx_core2")
