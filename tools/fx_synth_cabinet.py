@@ -257,6 +257,14 @@ def compare(capture: Path, organ: dict[int, list[float]]) -> list[str]:
     return out
 
 
+def frame_count(text: str) -> int:
+    """`--frames`: whole calls of four frames, reaching past the impulse at frame 40."""
+    n = int(text)
+    if n < 44 or n % 4:
+        raise argparse.ArgumentTypeError(f"{n} is not a multiple of 4 of at least 44")
+    return n
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -268,7 +276,7 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("script", type=Path)
     v.add_argument("capture", type=Path)
     v.add_argument("--sharc-fx", type=Path, default=Path("target/release/sharc-fx"))
-    v.add_argument("--frames", type=int, default=1600)
+    v.add_argument("--frames", type=frame_count, default=1600)
     d = sub.add_parser("compare")
     d.add_argument("capture", type=Path)
     a = ap.parse_args(argv)

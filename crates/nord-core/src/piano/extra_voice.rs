@@ -65,7 +65,12 @@ impl PianoLayer {
         let Some(model) = sound.firmware_level.as_ref() else {
             return false;
         };
-        let voices = model.voices_touch(effective_note, velocity, self.touch_curve());
+        let voices = model.voices_string_res(
+            effective_note,
+            velocity,
+            self.touch_curve(),
+            self.extra_voice_string_res(),
+        );
         // Every voice needs a stroke; otherwise keep the legacy path.
         let usable = !voices.is_empty()
             && voices

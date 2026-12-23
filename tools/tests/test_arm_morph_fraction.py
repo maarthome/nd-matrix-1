@@ -50,6 +50,12 @@ def test_classify_reports_ties_and_silence() -> None:
     assert mf.classify({"a": 1}, tie, 10) == "either"
 
 
+def test_classify_ignores_a_second_chain_that_only_the_morph_writes() -> None:
+    whole = {10: {"a": 1}, 11: {"a": 2}}
+    assert mf.classify({"a": 2, "b": 2}, whole, 10) == "ceil"
+    assert mf.classify({"a": 7, "b": 2}, whole, 10) == "continuous"
+
+
 def test_parse_case_splits_the_four_fields() -> None:
     case = "Program/Bank A/x.ns4p|fx0|Edt_Effects_kDlyMix|at"
     assert mf.parse_case(case) == ("Program/Bank A/x.ns4p", "fx0", "Edt_Effects_kDlyMix", "at")
