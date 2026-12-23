@@ -15,6 +15,8 @@
 //!                    WAH / PUMP routines on 4 frames per call like the live pass), the families of `tools/fx_vs_oracle.py`
 //!                    mod1 / mod2 `--mod-call-rate` runs A-Pan, Tremolo and Mod 2 on 2 frames per call
 //!                    (`FirmwareFx::mod_call_rate`, `tools/fx_mod_call_rate.py`)
+//!                    mod2 `--variation-words` gives `--ty 3` and `--ty 7` their own words
+//!                    (`FirmwareFx::mod2_variation_words`, `tools/fx_mod2_variation.py`)
 //!          comp      firmware compressor (`kCmpAmt` `--amount` 0..127), `0x120630`; `--comp-fast` the
 //!                    Fast words; `--comp-row firmware`
 //!                    uses the firmware's own gain-law words (D187) instead of the ASSUMED ones
@@ -191,6 +193,7 @@ fn render(
             let mut fx = LayerFxChain::new_native(FRAME_RATE);
             fx.firmware_fx = FirmwareFx::OFF;
             fx.firmware_fx.mod_call_rate = args.iter().any(|a| a == "--mod-call-rate");
+            fx.firmware_fx.mod2_variation_words = args.iter().any(|a| a == "--variation-words");
             fx.bypass_reverb = true;
             fx.firmware_fx.mod2 = true;
             fx.mod2_type = Mod2Type::Chorus;
@@ -292,6 +295,31 @@ mod tests {
             assert!(
                 l[6_000..].iter().any(|v| v.abs() > 1e-3),
                 "{fam} {ty} silent"
+            );
+        }
+    }
+
+    #[test]
+    fn the_variation_words_switch_changes_types_3_and_7_only() {
+        let x = sine(12_000);
+        let out = |a: &[&str]| {
+            let a: Vec<String> = a.iter().map(|s| s.to_string()).collect();
+            // both channels: the Flanger variation changes only the right one
+            render("mod2", &x, &a).unwrap()
+        };
+        let base = out(&["--ty", "7"]);
+        assert_eq!(base, out(&["--ty", "6"]));
+        assert_ne!(base, out(&["--ty", "7", "--variation-words"]));
+        assert_eq!(base, out(&["--ty", "6", "--variation-words"]));
+        assert_ne!(
+            out(&["--ty", "3"]),
+            out(&["--ty", "3", "--variation-words"])
+        );
+        for ty in ["2", "9", "11"] {
+            assert_eq!(
+                out(&["--ty", ty]),
+                out(&["--ty", ty, "--variation-words"]),
+                "{ty}"
             );
         }
     }

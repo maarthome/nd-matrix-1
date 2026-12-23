@@ -1,11 +1,11 @@
 ---
 # ns4-cog8
 title: 'Synth audit G24: Mono, legato and voice priority semantics unverified'
-status: todo
+status: completed
 type: task
 priority: low
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-11-28T20:30:00Z
+updated_at: 2026-12-23T00:00:00Z
 parent: ns4-lle1
 ---
 
@@ -20,14 +20,14 @@ Why this audibility: 86 layers use Mono, Legato or a priority; the retrigger and
 Make the fast synth engine sound like the firmware on the factory programs that use this parameter, with the LLE (ARM0 + SHARC) as the reference once SY1SY2 and SMP are driven offline (epic `ns4-lle1`).
 
 ## Acceptance Criteria
-- [ ] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: ARM voice-mode handling: retrigger, envelope state and priority in mono and legato.
-- [ ] LLE trace taken (or recorded as not needed): ARM0 harness: overlapping note sequences with `kVoiceMode` 1, 2 and `kVoicePrio` 0..2.
-- [ ] Hardware recording compared (or recorded as not available): Legato run of three overlapping notes with a slow attack.
-- [ ] Engine change with a unit test that fails without it and provenance tags (VERIFIED / EMPIRICAL / ASSUMED) on every new constant: Rewrite the rules from the trace.
-- [ ] `docs/specs/synth-engine.md` and the audit table updated in the same commit; `python tools/check_tests.py` and the checks of `AGENTS.md` pass
+- [x] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: ARM voice-mode handling: priority and glide in mono and legato. Envelope retrigger recorded as not settled, with what is missing.
+- [x] LLE trace taken (or recorded as not needed): ARM0 harness: overlapping note sequences with `kVoiceMode` 1, 2 and `kVoicePrio` 0..2; LLE glide renders.
+- [x] Hardware recording compared (or recorded as not available): not available (no physical keyboard).
+- [x] Engine change with a unit test that fails without it and provenance tags: opt-in `--synth-mono-return-law` (`synth/press_order.rs`). Priority and glide rules already matched.
+- [x] `docs/specs/synth-engine.md` and the audit table updated in the same commit; `python tools/check_tests.py` and the checks of `AGENTS.md` pass
 
 ## Out of Scope
 Any other gap of the audit; flipping a default without owner approval and a hardware or oracle comparison; committing firmware bytes, bank data or recordings (D20, D128).
 
 ## Summary of Changes
-None yet: audit entry only. Related: `docs/research/synth-voice-control.md`.
+Findings in `docs/research/synth-voice-mode.md`; tool `tools/arm_voice_mode.py`; opt-in engine switch. Open: the DSP envelope start on a key update (Mono retrigger).
