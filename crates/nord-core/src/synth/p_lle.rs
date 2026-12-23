@@ -3,7 +3,7 @@
 //!
 //! The fitted table ([`PTable::FITTED`]) carries one gain and one cutoff factor per row. Against
 //! full-sound LLE renders of one program per wave, its saw and square rows match, its MULTI row is
-//! 4.5 to 8.3 dB too loud and the unfitted rows (sine, triangle, SUB OSC, SYNC) are about 8 dB too
+//! 4.8 to 8.5 dB too loud and the unfitted rows (sine, triangle, SUB OSC, SYNC) are about 8 dB too
 //! loud (`docs/research/synth-osc-level-lle.md`). This table keeps the saw level as the anchor and takes
 //! every other level from the ARM's `P[16]` word of the wave.
 
@@ -18,9 +18,9 @@ use super::{PTable, PWave};
 /// VERIFIED (ratios against the pure saw): `GAIN_PER_P16 * P[16]` of the wave's type
 /// (`docs/research/data/synth-p-words.csv`; square 0.7, pulse 33 0.8, pulse 10 1.0 of the saw),
 /// and `GAIN_PER_P16` for the MULTI and SUPER stages, which apply their own `P[16]`. LLE, filter
-/// off, one note: within 0.4 dB for PURE, SUB OSC, SYNC 2 to 9, SHAPE triangle and saw, SHAPE
-/// SINE and SUPER wave 0; MULTI within 3.0 dB; SHAPE square 1.5 dB; SYNC sine and SUPER wave 1
-/// 3.2 dB (`docs/research/synth-osc-level-lle.md` s2). `GAIN_PER_P16` itself is the EMPIRICAL saw
+/// off, one note: within 0.2 dB for PURE, SUB OSC, SYNC 2 to 9, SHAPE triangle and saw, SHAPE
+/// SINE and SUPER wave 0; MULTI within 2.7 dB; SHAPE square 1.3 dB; SYNC sine and SUPER wave 1
+/// 3.3 dB (`docs/research/synth-osc-level-lle.md` s2). `GAIN_PER_P16` itself is the EMPIRICAL saw
 /// anchor.
 pub fn lle_level(category: u8, wave: u8) -> Option<f32> {
     if StageWords::for_wave(category, wave).is_some() {
@@ -34,8 +34,8 @@ impl PTableSpec {
     /// at 1.0, and [`PTable::lle`] set.
     ///
     /// VERIFIED (LLE, saw, resonance 0): with a factor of 1.0 and no type factor the level a filter
-    /// removes is within 0.1 dB of the emulator on LP12 and LP24 at 500 and 2000 Hz, within 1.1 dB
-    /// on Ladder24, 1.3 dB on band pass and 1.5 dB on high pass
+    /// removes is within 0.1 dB of the emulator on LP12 and LP24 at 500 and 2000 Hz, within 0.9 dB
+    /// on Ladder24, 1.0 dB on band pass and 1.7 dB on high pass
     /// (`docs/research/synth-osc-level-lle.md` s3).
     pub fn lle() -> PTableSpec {
         let base = PTableSpec::verified().table();

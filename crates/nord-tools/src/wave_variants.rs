@@ -2,7 +2,7 @@
 //! firmware emulation (`synth_wave_variants`, `tools/synth_osc_level_lle.py`,
 //! `docs/research/synth-osc-level-lle.md`).
 
-use nord_core::cbin::{CbinFile, ProgramDecoded};
+use nord_core::cbin::{CbinFile, ProgramDecoded, ENV_ATTACK_MS_TABLE, ENV_DECAY_MS_TABLE};
 use nord_core::synth::{FilterModel, LfoDestination, LfoShape, SynthOscMode, VaWaveform};
 
 /// One wave: ANALOG category, wave and the Osc Ctrl knob `0..=127`.
@@ -109,6 +109,9 @@ pub fn program_bytes(wave: Wave, setup: &Setup) -> Result<Vec<u8>, String> {
     l.kb_track = 0;
     l.osc_env_amount = 0.0;
     l.amp_velocity = 0;
+    // Shortest attack and Hold decay: the measured window must be a steady note.
+    l.env_attack_ms = ENV_ATTACK_MS_TABLE[0];
+    l.env_decay_ms = ENV_DECAY_MS_TABLE[127];
     l.vibrato_amount = 0.0;
     l.unison = 0;
     l.lfo_amount = 0.0;
@@ -189,5 +192,19 @@ mod tests {
         for bad in ["lp24", "xx:500", "lp24:-1", "lp24:x"] {
             assert!(parse_filter(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn the_amp_envelope_holds_through_the_round_trip() {
+        let wave = Wave {
+            category: 0,
+            wave: 2,
+            osc_ctrl: 0,
+        };
+        let bytes = program_bytes(wave, &Setup::default()).unwrap();
+        let back = CbinFile::parse(&bytes).unwrap().decode_program().unwrap();
+        let l = back.synth.layer_a;
+        assert_eq!(l.env_attack_ms, ENV_ATTACK_MS_TABLE[0]);
+        assert_eq!(l.env_decay_ms, ENV_DECAY_MS_TABLE[127]);
     }
 }
