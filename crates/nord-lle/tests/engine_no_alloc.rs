@@ -5,13 +5,15 @@
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 
+use nord_arm::machine::system::Message;
 use nord_lle::arm::FakeArm;
 use nord_lle::engine::{ChipNode, LleEngine, Precision};
 use nord_sharc::core::Core;
 use nord_sharc::runner::audio_bus::{BusNode, Dest, Route};
 use nord_sharc::runner::audio_bus_node::{CoreNode, OutTap};
 use nord_sharc::runner::audio_bus_sy::SyNode;
-use nord_sharc::runner::live_sy::SyModel;
+use nord_sharc::runner::live_smp;
+use nord_sharc::runner::live_sy::{self, SyModel};
 use nord_sharc::runner::pass::PassConfig;
 use nord_sharc::runner::pass_sched::{Engine, PassJob};
 
@@ -106,7 +108,43 @@ fn sample_node(model: SyModel) -> Box<dyn BusNode> {
     core.pc = 0x12_0000 + 3 * 100;
     core.mode1 |= 1 << 12;
     core.write_ureg(0x7D, 1 << 10);
+    // FIFO capacity words of the SY and the SMP (`live_sy::FIFO_CAP`, `live_smp::FIFO_CAP`):
+    // without them the queued ARM pairs are never drained and the queue grows
+    for cap in [live_sy::FIFO_CAP, live_smp::FIFO_CAP] {
+        core.dm_write(cap, 64).unwrap();
+    }
     Box::new(SyNode::new("s", core, model, Vec::new(), 1))
+}
+
+/// Byte address of data word 0 of a core 1 in a path 2 message (`route::resolve`).
+const SYS_BASE: u32 = 0x2800_0000;
+
+/// Ticks of the warm-up and of the counted run.
+const WARMUP: u64 = 64;
+const COUNTED: u64 = 1024;
+
+/// One message per chip on every tick: a data word of each mailbox core (path 2) and a FIFO pair
+/// of each sample chip (path 1).
+fn arm() -> FakeArm {
+    let msg = |path, comm, word1, word2| Message {
+        path,
+        comm,
+        word1,
+        word2,
+        pc: 0,
+        age: 0,
+    };
+    let mut arm = FakeArm::default();
+    for tick in 0..WARMUP + COUNTED {
+        for comm in [0, 1] {
+            arm.script
+                .push((tick, msg(2, comm, SYS_BASE + 4 * 0xB_0100, tick as u32 + 1)));
+        }
+        for comm in [3, 4] {
+            arm.script.push((tick, msg(1, comm, 0x9_3000, 1)));
+        }
+    }
+    arm
 }
 
 fn engine(engine: Engine) -> LleEngine<FakeArm> {
@@ -139,7 +177,7 @@ fn engine(engine: Engine) -> LleEngine<FakeArm> {
             gain: 0.25,
         });
     }
-    LleEngine::new(FakeArm::default(), chips, routes, Precision::Exact).unwrap()
+    LleEngine::new(arm(), chips, routes, Precision::Exact).unwrap()
 }
 
 #[test]
@@ -151,12 +189,17 @@ fn the_counter_sees_an_allocation() {
 fn a_warmed_up_step_does_not_allocate() {
     for kind in [Engine::Interp, Engine::Uop] {
         let mut e = engine(kind);
-        e.run_ticks(64).unwrap();
+        e.run_ticks(WARMUP).unwrap();
         e.reserve_host(64 * 1024);
         let before = e.host().left.len();
-        let n = allocations(|| e.run_ticks(1024).unwrap());
+        let n = allocations(|| e.run_ticks(COUNTED).unwrap());
         assert_eq!(n, 0, "{kind:?}");
         assert!(e.host().left.len() > before, "the passes ran");
         assert!(e.bus.queued(0) <= 8, "{}", e.bus.queued(0));
+        // the messages were routed and reached the cores
+        assert_eq!(e.stats.messages, 4 * (WARMUP + COUNTED));
+        assert_eq!(e.router.sent.values().sum::<u64>(), e.stats.messages);
+        let fx = e.bus.nodes_mut()[0].core_mut().unwrap();
+        assert!(fx.dm_read(0xB_0100).unwrap() > WARMUP as u32);
     }
 }
