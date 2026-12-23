@@ -1,0 +1,66 @@
+//! `SynthLayer::fw_shape_waves`: Shape saw on stage `0x12169D`; Shape triangle, which already
+//! takes the firmware shape word.
+
+use super::*;
+
+fn layer(on: bool, knob: f32) -> SynthLayer {
+    let mut s = SynthLayer::new(48_000.0);
+    s.fw_shape_waves = on;
+    s.supersaw_detune = knob;
+    s
+}
+
+fn render(mut s: SynthLayer) -> Vec<f32> {
+    s.note_on(48, 100);
+    (0..4_800).map(|_| s.render_frame()[0]).collect()
+}
+
+fn shape_saw(on: bool, knob: f32) -> Vec<f32> {
+    let mut s = layer(on, knob);
+    s.waveform = VaWaveform::Saw;
+    s.p_wave = PWave::from_category_wave(3, 1);
+    s.strip_stage = FwStage::from_category_wave(3, 1);
+    render(s)
+}
+
+fn shape_triangle(on: bool, knob: f32) -> Vec<f32> {
+    let mut s = layer(on, knob);
+    s.waveform = VaWaveform::Triangle;
+    s.osc_shape_category = true;
+    s.p_wave = PWave::from_category_wave(3, 0);
+    render(s)
+}
+
+fn rms(x: &[f32]) -> f32 {
+    (x.iter().map(|v| v * v).sum::<f32>() / x.len() as f32).sqrt()
+}
+
+#[test]
+fn a_new_layer_has_the_switch_off() {
+    assert!(!SynthLayer::new(48_000.0).fw_shape_waves);
+}
+
+#[test]
+fn shape_saw_hears_osc_ctrl_only_with_the_switch() {
+    assert_eq!(shape_saw(false, 0.0), shape_saw(false, 0.8));
+    assert_ne!(shape_saw(true, 0.0), shape_saw(true, 0.8));
+}
+
+#[test]
+fn shape_saw_at_knob_zero_is_as_loud_as_the_plain_saw() {
+    let (off, on) = (rms(&shape_saw(false, 0.0)), rms(&shape_saw(true, 0.0)));
+    assert!((on / off - 1.0).abs() < 0.05, "{on} against {off}");
+}
+
+#[test]
+fn shape_triangle_already_takes_the_knob_as_its_shape_word() {
+    let knob = 0.6;
+    let mut explicit = layer(false, knob);
+    explicit.waveform = VaWaveform::Triangle;
+    explicit.osc_shape_category = true;
+    explicit.p_wave = PWave::from_category_wave(3, 0);
+    explicit.strip_shape = Some(knob);
+    for on in [false, true] {
+        assert_eq!(shape_triangle(on, knob), render(explicit.clone()), "{on}");
+    }
+}

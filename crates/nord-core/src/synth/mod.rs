@@ -91,6 +91,8 @@ mod strip_map;
 mod strip_path;
 #[cfg(test)]
 mod tests_fixed_osc_ctrl;
+#[cfg(test)]
+mod tests_fw_shape_switch;
 pub use arp_order::{extra_notes, zigzag_index, MAX_RANGE_EXTRA_THIRDS};
 use dsp::unison_pan;
 pub use dsp::{poly_blep, ZdfFilter, FM_RATIOS};
@@ -342,6 +344,9 @@ pub struct SynthLayer {
     /// shape word (`fw_shape.rs`; the idle frame holds 0.5, the knob scale is open); `None` keeps
     /// the ASSUMED saw placeholder.
     pub strip_shape: Option<f32>,
+    /// Opt-in `--synth-fw-shape`: Shape saw plays stage `0x12169D` (Osc Ctrl moves its second saw)
+    /// instead of a plain saw.
+    pub fw_shape_waves: bool,
     /// Strip chain only (opt-in): empirical oscillator-stage parameter block (`p_block.rs`).
     pub p_block: Option<PBlock>,
     /// Strip chain only (opt-in): the per-wave P table (`p_table.rs`); overrides `p_block` and also
@@ -687,6 +692,7 @@ impl SynthLayer {
             strip_key_velocity: true,
             firmware_velocity: true,
             strip_shape: None,
+            fw_shape_waves: false,
             p_block: None,
             p_table: Some(PTable::FITTED),
             p_wave: PWave::Other,

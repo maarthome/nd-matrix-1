@@ -28,8 +28,8 @@ use crate::phase_wrap::wrap_pos;
 mod laws;
 mod words;
 pub(in crate::synth) use laws::fade;
-use laws::square_wave;
 pub use laws::{noise_sample, noise_step, saw_diff, spread_u, NOISE_SEED};
+use laws::{shape_saw, square_wave};
 pub use laws::{MULTI_OCTAVES, SUPER_RATIOS, SUPER_SPREAD_MAX};
 
 /// Which firmware stage an ANALOG category / wave selects (`data/synth-wave-types.csv`).
@@ -37,6 +37,8 @@ pub use laws::{MULTI_OCTAVES, SUPER_RATIOS, SUPER_SPREAD_MAX};
 pub enum FwStage {
     /// PURE wave 6 (stage `0x121FD8`).
     Noise,
+    /// SHAPE wave 1 (stage `0x12169D`). Played only with `SynthLayer::fw_shape_waves`.
+    ShapeSaw,
     /// SHAPE wave 2 (stage `0x121AB5`).
     ShapeSquare,
     /// SUPER wave 0 (stage `0x121D6D`, eight detuned saws).
@@ -100,6 +102,7 @@ impl FwStage {
             (2, 6) => Some(Self::Sync6),
             (2, 7) => Some(Self::Sync7),
             (2, 8) => Some(Self::Sync8),
+            (3, 1) => Some(Self::ShapeSaw),
             (3, 2) => Some(Self::ShapeSquare),
             (3, 3) => Some(Self::Shape3),
             (3, 4) => Some(Self::Shape4),
@@ -173,6 +176,7 @@ impl FwStageState {
                 noise_sample(self.noise)
             }
             // ASSUMED: shape word = Osc Ctrl scaled to the idle 0.5 at 0.5 (the knob scale is open).
+            FwStage::ShapeSaw => shape_saw(t, dt, i_sy, ctrl),
             FwStage::ShapeSquare => square_wave(t, dt, i_sy, ctrl),
             FwStage::Super => {
                 let u = spread_u(SUPER_SPREAD_MAX * ctrl);

@@ -402,7 +402,7 @@ Beans (parent `ns4-lle1`): G19 `ns4-zyx9`, G07 `ns4-dowg`, G01 `ns4-5m4r`, G08 `
 | G23 | Glide law and scale are assumed | 37 / 52 | 3 | Glide generator not found (strip word 55 only). |
 | G13 | Osc envelope to Osc Ctrl does not reach ANALOG or SAMPLES oscillators | 27 / 30 | 4 | Osc envelope target Osc Ctrl is dead on ANALOG and SAMPLES; same fix family as G12. |
 | G11 | LFO to cutoff depth about 3x too shallow (0.8 factor) | 26 / 34 | 4 | Hardware needs at least +1.8 / -2.7 octave at Mod Amt 4.4 against about +/-0.6; opt-in oracle law exists (`--synth-fw-env-law`). |
-| G17 | ANALOG waves with a stand-in oscillator (sine, triangle, pulses, sub, sync 0, shape saw) | 34 / 44 | 3 | Stand-in oscillators: PURE sine and triangle, PURE pulses, SHAPE saw, SYNC pulse 33. Needs the stages `0x120CD0`, `0x121183`, `0x121B99`, `0x12169D` modelled. |
+| G17 | ANALOG waves with a stand-in oscillator (sine, triangle, pulses, sub, sync 0, shape saw) | 34 / 44 | 3 | Stand-in oscillators: PURE sine and triangle, PURE pulses, SHAPE saw, SYNC pulse 33. Needs the stages `0x120CD0`, `0x121183`, `0x121B99`, `0x12169D` modelled. 2026-12-23: SHAPE saw (`0x12169D`) is ported behind `--synth-fw-shape` ([synth-shape-saw](synth-shape-saw.md)). |
 | G33 | Layer pan field decoded but unused | 35 / 67 | 2 | 514 of 581 layers read 0, so the field may not be a pan; find the ARM consumer first. |
 | G20 | Master Clock sync: LFO ignores it, arpeggiator tempo coupling open (OQ39) | 22 / 38 | 3 | LFO clock sync is decoded and dropped; arpeggiator coupling is OQ39. |
 | G15 | WAVE oscillators play a synthetic 64-table bank | 12 / 14 | 5 | Wrong kind of sound on 12 programs; needs the firmware wave tables (runtime loading only, D128) and the id mapping of `--synth-wave-bank`. |

@@ -209,6 +209,7 @@ impl SynthLayer {
         // waveform; the shape word of Shape Square is the strip shape (idle 0.5), SUPER spread = Osc Ctrl.
         let stage_osc = if strip.is_some() && self.strip_stages {
             self.strip_stage
+                .filter(|&s| s != FwStage::ShapeSaw || self.fw_shape_waves)
         } else {
             None
         };
