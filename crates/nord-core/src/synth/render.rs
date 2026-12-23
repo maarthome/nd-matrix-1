@@ -693,7 +693,24 @@ impl SynthLayer {
                                 .sample_kernel_by_key
                                 .then(|| crate::sinc::key_rule::kernel_for_key(v.note));
                             let step = v.sample_step * f64::from(pitch_mod) * follow;
-                            let (sl, sr) = if uni_count > 0 {
+                            let plan = v
+                                .sample_unison
+                                .filter(|p| usize::from(p.level) == uni_level);
+                            let (sl, sr) = if let Some(plan) = plan {
+                                // The firmware's Unison (`sample_pitch_fw`, `sample_unison.rs`).
+                                let gain = self.unison_gain.clamp(0.0, 8.0);
+                                let (l, r) = super::sample_unison::render(
+                                    v,
+                                    sound,
+                                    &plan,
+                                    &self.sinc_kernels,
+                                    step,
+                                    gain,
+                                    kernel_key,
+                                    self.sample_deemphasis,
+                                );
+                                (l, Some(r))
+                            } else if uni_count > 0 {
                                 // Unison (manual p.36): detuned, panned copies of the same recording.
                                 let mut acc = (0.0f32, 0.0f32);
                                 let mut any_alive = false;

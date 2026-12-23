@@ -5,6 +5,7 @@
 //! Legato note sends the SY chip nothing new, only the pitch of the voice moves; Mono and Legato
 //! load four zones an octave apart at note on and play the one nearest the sounding pitch.
 
+use super::sample_unison::{self, UnisonNote};
 use super::voice::SynthVoice;
 use super::{SynthLayer, SynthSampleSound};
 use crate::sinc::SincKernelSet;
@@ -157,8 +158,24 @@ fn switch_zone(
     });
     let scale = step / v.sample_step;
     v.sample_pos *= scale;
-    for pos in &mut v.uni_sample_pos {
-        *pos *= scale;
+    // Under the firmware's Unison the new slot brings its own neighbour zones.
+    let next = v.sample_unison.and_then(|old| {
+        let note = UnisonNote {
+            key,
+            pitch_key: i32::from(ladder.key) + ladder.semis,
+            velocity: ladder.velocity,
+            level: old.level,
+            rate,
+        };
+        sample_unison::plan(sound, note).map(|new| (old, new))
+    });
+    for (k, pos) in v.uni_sample_pos.iter_mut().enumerate() {
+        let own = next
+            .and_then(|(old, new)| Some(new.voices().get(k)?.ratio / old.voices().get(k)?.ratio));
+        *pos *= scale * own.unwrap_or(1.0);
+    }
+    if let Some((_, new)) = next {
+        v.sample_unison = Some(new);
     }
     v.sample_zone_idx = Some(new);
     v.sample_step = step;
