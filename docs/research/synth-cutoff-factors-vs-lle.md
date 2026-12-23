@@ -12,6 +12,9 @@ cargo run --release -p nord-core --bin ns4 -- render-patch program.ns4p --wav na
   --note 36 --velocity 100 --frames 14400 --hold 14400   # plus the switches of the column
 ```
 
+- **Program settings:** one layer, C. Osc PURE (category 0) wave 3, Osc Ctrl and Osc Env amount 0, Osc Env 0.5 ms / 1050 ms / 3 ms, coarse and fine pitch 0, level knob value 0.76, pan centre, Unison 1, LFO off (rate 0.03 Hz, amount 0), vibrato mode off, glide 0, arpeggiator off, amp Attack knob 0, Decay knob 127 (Hold), Release knob 31, amp velocity setting 0, filter on, filter velocity on, filter env knobs attack 0, decay 37, release 18 with amount 0.
+- **Measurement:** channels averaged. The window starts 20 ms after the first sample above 0.2 of the file's peak and is 100 ms long, Hann, FFT of 2^18 points. Harmonic `k` is the largest bin within 1.5 % of `k * 65.41 Hz`, `k` = 1, 3, .. 79 in sections 1 and 3 and `k` = 1 .. 76 in section 2 (there only those within 40 dB of the filter-off maximum). A difference is (filtered minus filter off) native minus the same in the emulation, over the harmonics below 5 kHz that the emulation has above -40 dB. The row levels of section 3 are the RMS of the same window.
+
 - **Question:** the default engine multiplies the cutoff by fitted per-wave and per-type factors (audit G07, [synth-fast-engine-audit](synth-fast-engine-audit.md)). Does the chip?
 
 Each figure is the harmonics below 5 kHz (0.1 s Hann window) minus the same program with the filter off, native minus emulation, in dB rms. Harmonics the emulation has more than 40 dB down are left out.
@@ -56,13 +59,13 @@ Filter off, RMS of 0.1 s relative to the saw (category 0, wave 2), native minus 
 | | 0,0 | 1,0 | 2,0 | 3,0 | 4,0 | 5,0 | 6,0 |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | default | +7.9 | +8.0 | +11.0 | +3.5 | +1.9 | +4.8 | +2.9 |
-| `--synth-p coupled` (`--synth-oracle` gives the same) | -0.1 | -0.0 | +3.1 | +3.0 | +1.9 | +0.3 | +3.9 |
+| `--synth-p coupled` (`--synth-oracle` gave the same here, Unison off) | -0.1 | -0.0 | +3.1 | +3.0 | +1.9 | +0.3 | +3.9 |
 
 The saw itself is 9.1 dB louder natively than the emulation on every variant (a global scale, not compared further).
 
 - **Filter gain (EMPIRICAL, run; LP12, LP24, HighPass, BandPass only):** with the chip cutoff words no per-type gain is missing at the main output, and `--synth-filter-gain` adds one. D201 ([synth-filter-gain-by-type](synth-filter-gain-by-type.md)) read +4.65, +5.26 and +3.62 dB for LP12, LP24 and HighPass at the ORG core 2 stage against the native filter of that date. This run does not show that gap on the current engine; why the two differ is not traced. Ladder24 is not covered.
 - **Rows (EMPIRICAL, one note, one wave per category):** `--synth-p coupled` is much closer than the default on four of the seven (0,0, 1,0, 2,0, 5,0); 3,0 and 4,0 change by 0.5 dB at most, and 6,0 is 1 dB worse. 2,0, 3,0 and 6,0 stay 3 to 4 dB high.
-- **Clips:** `--synth-p coupled` renders as `--synth-oracle`, which fails the D22 bar on the committed hardware clips (bean `ns4-85lr`). This comparison is with the emulation only.
+- **Clips:** `--synth-oracle` (the coupled rows plus `--synth-unison-weights`) fails the D22 bar on the committed hardware clips (bean `ns4-85lr`). The two renders match only with Unison off, and that verdict is not one on `--synth-p coupled` alone. This comparison is with the emulation only.
 
 ## Findings
 
