@@ -188,7 +188,7 @@ Wiring: opt-in `FirmwareFx::mod1_clock` (`--fx-mod1-clock`, `fx/mod1_clock.rs`).
 
 1. Model `0x12379B` (Fx2 type 0, Phaser) and `0x12348D` / `0x123539` (Fx2 types 2, 3) with the same tools: their instance words are static image DM like the A-PAN row.
 2. Find the Dly feedback-effect instance words (activation path, [fx-contexts](fx-contexts.md) s7) so the `0x123A7B` family can be modelled on a real instance.
-3. Compare a hardware recording of A-PAN and TREM at two rates against `ns4 render-patch --firmware-fx`.
+3. ~~Compare a hardware recording of A-PAN and TREM~~ not needed for parity: the ports equal the FX chip ([fx-vs-oracle](fx-vs-oracle.md) s2.1 and s3).
 
 ## Reproduce
 
