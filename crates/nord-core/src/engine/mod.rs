@@ -38,6 +38,7 @@ pub use pstick::{PSTICK_DEFAULT_RANGE, PSTICK_MAX_RANGE, PSTICK_MIN_RANGE, PSTIC
 mod aux_kb;
 mod block;
 mod clipboard;
+mod clock_sync;
 pub mod control_laws;
 mod extern_menu;
 mod extern_out;
@@ -94,6 +95,8 @@ mod tests_firmware_routing;
 mod tests_midix;
 #[cfg(test)]
 mod tests_mod2_default;
+#[cfg(test)]
+mod tests_pedal_mono;
 #[cfg(test)]
 mod tests_pedals;
 #[cfg(test)]
@@ -253,6 +256,8 @@ pub struct Stage4Engine {
     held_transpose: Box<[[i8; 128]; 16]>,
     /// Program Levels offset in dB (manual p.46) and its linear gain (`1.0` when `0 dB`).
     program_level_db: f32,
+    /// The program's `MasterClockKbdSync` (`clock_sync`).
+    clock_kbd_sync: u8,
     program_gain: f32,
     /// Synth layer faders follow `(v / 127)^2` like the piano and organ layers. VERIFIED: the synth
     /// layer level handler `0xC011BB48` (ids `0xA4..0xA6`) run in the ARM harness stores
@@ -390,6 +395,7 @@ impl Stage4Engine {
             firmware_program_transpose: true,
             held_transpose: Box::new([[0; 128]; 16]),
             program_level_db: 0.0,
+            clock_kbd_sync: 0,
             program_gain: 1.0,
             synth_layer_law: true,
             firmware_piano_fx1: false,
