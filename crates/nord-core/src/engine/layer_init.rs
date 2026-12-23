@@ -91,6 +91,10 @@ impl Stage4Engine {
             s.measured_tick = old.measured_tick;
             s.arp_firmware_walk = old.arp_firmware_walk;
             s.arp_firmware_gate = old.arp_firmware_gate;
+            // the opt-outs of the D1250 firmware defaults are run options too
+            s.glide_law = old.glide_law;
+            s.arp_accent_law = old.arp_accent_law;
+            s.osc_ctrl_fixed = old.osc_ctrl_fixed;
             s
         };
         match layer {

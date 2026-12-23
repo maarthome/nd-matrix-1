@@ -468,7 +468,8 @@ pub struct SynthLayer {
     /// sound. An explicit panel width edit clears it; Osc Ctrl knob and morph writes do not.
     /// VERIFIED: the ARM writes the width word per wave type (`synth-p-words.csv`, types 3..5).
     pub pure_pulse_width: Option<f32>,
-    /// WAVE and PURE pulse sounds ignore Osc Ctrl, as the DSP stages do (OQ67, opt-in).
+    /// WAVE and PURE pulse sounds ignore Osc Ctrl, as the DSP stages do (OQ67). On by default
+    /// since D1250; `--legacy-fixed-osc-ctrl` turns it off.
     pub osc_ctrl_fixed: bool,
     pub fm_amount: f32,
     pub fm_ratio: f32,
@@ -526,7 +527,8 @@ pub struct SynthLayer {
     /// ASSUMED: linear-in-semitones slew; the seconds-per-octave scale is not measured.
     /// Confirm by recording a one-octave glide at several Glide knob values.
     pub glide_sec: f32,
-    /// Opt-in `--synth-glide-law`: the firmware's speed for `glide_sec`'s knob (`fw_glide.rs`).
+    /// The firmware's speed for `glide_sec`'s knob (`fw_glide.rs`). On by default since D1250;
+    /// `--legacy-glide-law` turns it off.
     pub glide_law: bool,
     pub note_priority: NotePriority,
     /// Fine + coarse tuning in cents.
@@ -583,8 +585,9 @@ pub struct SynthLayer {
     /// `docs/research/arp-fw-vs-native.md`). On by default since D166; `SynthLayer::legacy` and
     /// `--legacy-arp` turn it off.
     pub arp_firmware_walk: bool,
-    /// Opt-in `--synth-arp-accent-law`: an accented step adds `ACCENT_KEY_G` to the key byte as
-    /// the ARM does (`perf.rs`), in place of the `ASSUMED` velocity boost.
+    /// An accented step adds `ACCENT_KEY_G` to the key byte as the ARM does (`perf.rs`), in place
+    /// of the `ASSUMED` velocity boost. On by default since D1250; `--legacy-arp-accent-law` turns
+    /// it off.
     pub arp_accent_law: bool,
     /// The firmware walk builds its pool with the ARM's RANGE law (`arp_pool::counted_pool`)
     /// instead of the interpolated span. Off by default.
@@ -710,7 +713,7 @@ impl SynthLayer {
             ctrl_counter: 0,
             pulse_width: 0.5,
             pure_pulse_width: None,
-            osc_ctrl_fixed: false,
+            osc_ctrl_fixed: true,
             fm_amount: 0.35,
             fm_ratio: 2.0,
             fm_feedback: 0.0,
@@ -745,7 +748,7 @@ impl SynthLayer {
             mono: false,
             legato: false,
             glide_sec: 0.0,
-            glide_law: false,
+            glide_law: true,
             note_priority: NotePriority::Off,
             pitch_cents: 0.0,
             amp_velocity: 1.0,
@@ -780,7 +783,7 @@ impl SynthLayer {
             arp_octave_range: 1,
             arp_firmware_walk: true,
             arp_range_law: false,
-            arp_accent_law: false,
+            arp_accent_law: true,
             arp_range_raw: 0,
             arp_range_morphed: None,
             arp_firmware_gate: true,

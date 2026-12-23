@@ -1,5 +1,5 @@
 //! Flags and controller messages of `program_sweep` (D166): `--legacy-arp`, `--legacy-morph`,
-//! `--arp-fw-gate`, `--legacy-fx-rate` (D180), `--legacy-lp24` (D325), `--legacy-clean-drive` (D1208), `--legacy-synth-resonance` (D223), `--no-synth-ladder-law` (D276), `--legacy-synth-ladder-rate` / `--legacy-synth-osc-pre-filter` (D363), `--legacy-mod-fx-laws` (D380), `--pump-clock-law` / `--chorus-ext40` (D365), `--fx-compressor-response` (D362), `--fx-delay-ping-pong` (D486), `--legacy-delay-fb-filter` (D1152), `--fx-mod1-rate-morph`, and the Mod Wheel / Control Pedal / aftertouch values sent before the notes.
+//! `--arp-fw-gate`, `--legacy-fx-rate` (D180), `--legacy-lp24` (D325), `--legacy-clean-drive` (D1208), `--legacy-synth-resonance` (D223), `--no-synth-ladder-law` (D276), `--legacy-synth-ladder-rate` / `--legacy-synth-osc-pre-filter` (D363), `--legacy-mod-fx-laws` (D380), `--pump-clock-law` / `--chorus-ext40` (D365), `--fx-compressor-response` (D362), `--fx-delay-ping-pong` (D486), `--legacy-delay-fb-filter` (D1152), `--fx-mod1-rate-morph`, the D1250 opt-outs (`render_opts_ported.rs`), and the Mod Wheel / Control Pedal / aftertouch values sent before the notes.
 
 use nord_core::midi::MidiEvent;
 use nord_core::render::TimedEvent;
@@ -40,9 +40,6 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-fm-unison") {
         o.synth_fm_unison = true;
     }
-    if has("--synth-fixed-osc-ctrl") {
-        o.synth_fixed_osc_ctrl = true;
-    }
     if has("--synth-octave-limit") {
         o.synth_octave_limit = true;
     }
@@ -51,12 +48,6 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     }
     if has("--synth-arp-range-law") {
         o.synth_arp_range_law = true;
-    }
-    if has("--synth-arp-accent-law") {
-        o.synth_arp_accent_law = true;
-    }
-    if has("--synth-glide-law") {
-        o.synth_glide_law = true;
     }
     if has("--arp-fw-gate") {
         o.arp_firmware_gate = true;
@@ -144,6 +135,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     // D1152: the delay feedback filter is the default in both modes; the opt-out turns it off in
     // both. The ping-pong matrix stays opt-in (D486), on in both modes.
     o.apply_delay_args(args);
+    // D1250: the ported switches are the default in both modes; each opt-out turns its own off
+    // in both (after `--legacy-fx-ports`). The old opt-in spellings stay accepted.
+    o.apply_ported_args(args);
     o.fx.delay_ping_pong |= has("--fx-delay-ping-pong");
     o.fx.mod1_rate_morph |= has("--fx-mod1-rate-morph");
     o.fx.chorus_ext40 |= has("--chorus-ext40");
@@ -393,30 +387,38 @@ mod tests {
     }
 
     #[test]
-    fn the_fixed_osc_ctrl_flag_is_opt_in() {
-        let mut o = FirmwareOptions::default();
-        apply_legacy_flags(&mut o, &[]);
-        assert!(!o.synth_fixed_osc_ctrl);
-        apply_legacy_flags(&mut o, &["--synth-fixed-osc-ctrl".to_string()]);
-        assert!(o.synth_fixed_osc_ctrl);
-    }
-
-    #[test]
-    fn the_glide_law_flag_is_opt_in() {
-        let mut o = FirmwareOptions::default();
-        apply_legacy_flags(&mut o, &[]);
-        assert!(!o.synth_glide_law);
-        apply_legacy_flags(&mut o, &["--synth-glide-law".to_string()]);
-        assert!(o.synth_glide_law);
-    }
-
-    #[test]
-    fn the_arp_accent_law_flag_is_opt_in() {
-        let mut o = FirmwareOptions::default();
-        apply_legacy_flags(&mut o, &[]);
-        assert!(!o.synth_arp_accent_law);
-        apply_legacy_flags(&mut o, &["--synth-arp-accent-law".to_string()]);
-        assert!(o.synth_arp_accent_law);
+    fn the_ported_switches_are_on_in_both_modes_and_each_opt_out_applies_to_both() {
+        let state = |o: &FirmwareOptions| {
+            [
+                o.fx.mod_call_rate,
+                o.fx.delay_fb_unit_rate,
+                o.fx.mod1_clock,
+                o.fx.eq_unit_calls,
+                o.synth_glide_law,
+                o.synth_arp_accent_law,
+                o.synth_fixed_osc_ctrl,
+            ]
+        };
+        let opt_outs = [
+            "--legacy-mod-call-rate",
+            "--legacy-delay-fb-rate",
+            "--legacy-mod1-clock",
+            "--legacy-eq-unit-calls",
+            "--legacy-glide-law",
+            "--legacy-arp-accent-law",
+            "--legacy-fixed-osc-ctrl",
+        ];
+        for mode in [FirmwareOptions::default(), FirmwareOptions::firmware_all()] {
+            for (i, flag) in opt_outs.iter().enumerate() {
+                let mut o = mode;
+                apply_legacy_flags(&mut o, &[]);
+                assert_eq!(state(&o), [true; 7]);
+                apply_legacy_flags(&mut o, &args(&[flag]));
+                let mut want = [true; 7];
+                want[i] = false;
+                assert_eq!(state(&o), want, "{flag}");
+            }
+        }
     }
 
     #[test]

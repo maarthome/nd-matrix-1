@@ -110,10 +110,12 @@ pub struct FirmwareFx {
     /// synth units, the ARM's block count words times two frames) instead of
     /// `LayerFxChain::mod1_rest_frames`. Only read with `mod1`. Not in `FX_PORT_NAMES`, not in `ALL`.
     pub mod1_unit_calls: bool,
-    /// Opt-in: the Amp EQ runs the tone stack routine of the layer's unit, `0x124497` (4 frames per
+    /// On by default since D1250 (`--legacy-eq-unit-calls`, `--legacy-fx-ports` and `--legacy-all`
+    /// turn it off): the Amp EQ runs the tone stack routine of the layer's unit, `0x124497` (4 frames per
     /// call) on the synth chains and `0x1243F4` elsewhere (`LayerFxChain::mod1_unit_frames`),
     /// instead of `LayerFxChain::eq_frames`. VERIFIED install rows (`tools/fx_tone_rows.py`). The
-    /// words stay the piano's. Only read with `eq`. Not in `FX_PORT_NAMES`, not in `ALL`.
+    /// words stay the piano's (ASSUMED for the synth units: no synth unit oracle run). Only read
+    /// with `eq`. Not in `FX_PORT_NAMES`; on in `ALL` and `PARITY`.
     pub eq_unit_calls: bool,
     /// Opt-in: the Amp EQ words come from the ARM's laws (`fw_eq_words`) instead of the 13-point
     /// tables and the product form of mid gain and mid frequency. VERIFIED against a full ARM
@@ -156,9 +158,11 @@ pub struct FirmwareFx {
     /// `--legacy-delay-fb-filter`, `--legacy-fx-ports` and `--legacy-all` turn it off). Not in
     /// `FX_PORT_NAMES`.
     pub delay_fb_filter: bool,
-    /// Opt-in: the corners of the firmware feedback filter at the sample rate of the delay unit,
-    /// an octave above those of `delay_fb_filter` alone (`fw_delay_fb::design_rate`). Only where
-    /// that filter runs. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    /// On by default since D1250 (`--legacy-delay-fb-rate`, `--legacy-fx-ports` and `--legacy-all`
+    /// turn it off): the corners of the firmware feedback filter at the sample rate of the delay
+    /// unit, an octave above those of `delay_fb_filter` alone (`fw_delay_fb::design_rate`;
+    /// VERIFIED words and rates). Only where that filter runs. Not in `FX_PORT_NAMES`; on in `ALL`
+    /// and `PARITY`.
     pub delay_fb_unit_rate: bool,
     /// Opt-in: what the firmware routine does to the samples it writes into the delay line
     /// (`fw_delay_line`): the level ratio that makes up for the feedback filter's loss (up to
@@ -214,15 +218,17 @@ pub struct FirmwareFx {
     /// of `kRvbColor` Dark / Bright (`fw_rvb_words.rs`) instead of Normal for every colour. Not in
     /// `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub spring_color: bool,
-    /// Opt-in: an A-PAN or TREM program with MST CLK follows the Master Clock in its firmware
+    /// On by default since D1250 (`--legacy-mod1-clock`, `--legacy-fx-ports` and `--legacy-all`
+    /// turn it off): an A-PAN or TREM program with MST CLK follows the Master Clock in its firmware
     /// routine (`fx/mod1_clock.rs`) instead of running free at the stored rate. Without `mod1` the
     /// engine's auto-pan and tremolo take the tempo too.
-    /// Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    /// Not in `FX_PORT_NAMES`; on in `ALL` and `PARITY`.
     pub mod1_clock: bool,
-    /// Opt-in: the A-Pan, Tremolo and Mod 2 routines run one call per 2 frames, the firmware's
-    /// rate (`docs/research/fx-mod-call-rate.md`), in place of one per 4. Their LFOs and per call
-    /// smoothers then run twice as fast, and the stage latency is 2 frames. Not in
-    /// `FX_PORT_NAMES`, not in `ALL`, off by default.
+    /// On by default since D1250 (`--legacy-mod-call-rate`, `--legacy-fx-ports` and `--legacy-all`
+    /// turn it off): the A-Pan, Tremolo and Mod 2 routines run one call per 2 frames, the
+    /// firmware's rate (VERIFIED, `docs/research/fx-mod-call-rate.md`), in place of one per 4. Their
+    /// LFOs and per call smoothers then run twice as fast as before, and the stage latency is 2
+    /// frames. Not in `FX_PORT_NAMES`; on in `ALL` and `PARITY`.
     pub mod_call_rate: bool,
     /// Delay feedback effect `CHOR` as installed by the firmware: the Mod 2 chorus on the whole
     /// delay output (dry included) instead of the engine's effect on the repeats
@@ -328,7 +334,7 @@ impl FirmwareFx {
         lp24: true,
         compressor_row: true,
         mod1_unit_calls: false,
-        eq_unit_calls: false,
+        eq_unit_calls: true,
         eq_word_laws: false,
         compressor_first: false,
         mod_fx_laws: true,
@@ -338,7 +344,7 @@ impl FirmwareFx {
         delay_fb_filter: true,
         delay_line: false,
         delay_fb_space: false,
-        delay_fb_unit_rate: false,
+        delay_fb_unit_rate: true,
         delay_analog_fw: false,
         delay_ping_pong: false,
         delay_swing: false,
@@ -347,8 +353,8 @@ impl FirmwareFx {
         spring_color: false,
         eq_comp_rate: false,
         mod1_rate_morph: false,
-        mod1_clock: false,
-        mod_call_rate: false,
+        mod1_clock: true,
+        mod_call_rate: true,
         delay_fb_chorus: false,
     };
 }

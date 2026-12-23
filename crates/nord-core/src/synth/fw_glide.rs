@@ -1,4 +1,5 @@
-//! The firmware's glide (opt-in `--synth-glide-law`, `docs/research/synth-glide-law.md`).
+//! The firmware's glide (on by default since D1250, `--legacy-glide-law`;
+//! `docs/research/synth-glide-law.md`).
 //!
 //! PNO core 2 latches one step when a voice's target pitch changes and adds it once per pass until
 //! the target is reached: `step = T(i) * (0.47 + 0.03 D)` semitones, `i = raw - 64` the Glide knob

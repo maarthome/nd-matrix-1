@@ -185,13 +185,16 @@ mod tests {
     }
 
     #[test]
-    fn the_vox_key_queue_switch_is_off_by_default_and_reaches_both_layers() {
+    fn the_vox_key_queue_is_on_by_default_and_the_switch_reaches_both_layers() {
         assert_eq!(FirmwareOptions::default().vox_key_queue, None);
+        let mut e = Stage4Engine::new(48_000.0);
+        assert!(e.organ_a.vox_key_queue() && e.organ_b.vox_key_queue());
+        let off = FirmwareOptions::from_args(&args(&["--vox-key-queue", "off"])).unwrap();
+        off.apply_to(&mut e);
+        assert!(!e.organ_a.vox_key_queue() && !e.organ_b.vox_key_queue());
         let o = FirmwareOptions::from_args(&args(&["--vox-key-queue", "on"])).unwrap();
         assert_eq!(o.vox_key_queue, Some(true));
         assert!(o.summary().contains("vox-key-queue=on"));
-        let mut e = Stage4Engine::new(48_000.0);
-        assert!(!e.organ_a.vox_key_queue() && !e.organ_b.vox_key_queue());
         o.apply_to(&mut e);
         assert!(e.organ_a.vox_key_queue() && e.organ_b.vox_key_queue());
     }

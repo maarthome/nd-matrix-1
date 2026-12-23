@@ -383,8 +383,8 @@ pub struct FirmwareOptions {
     /// `--vox-vibrato-program on|off` (`None` = off): a Vox layer takes its vibrato depth from the
     /// program's Vox vibrato type, not the B3 type (`engine/vox_vibrato.rs`, D1089).
     pub vox_vibrato_program: Option<bool>,
-    /// `--vox-key-queue on|off` (`None` = off): the Vox weights of a key follow the firmware
-    /// queue order (`organ/vox_queue.rs`, D1104).
+    /// `--vox-key-queue on|off` (`None` = the engine default, on since D1250): the Vox weights of
+    /// a key follow the firmware queue order (`organ/vox_queue.rs`, D1104).
     pub vox_key_queue: Option<bool>,
     /// `--farfisa-processor on|off` (`None` = off): the Farfisa key-down weights and measured line
     /// gain of the processor `0x122B85` on `--tone-source farfisa`-style `FarfisaWheels` layers.
@@ -568,15 +568,18 @@ pub struct FirmwareOptions {
     pub synth_knob_words: bool,
     /// `--synth-fm-unison`: `SynthLayer::fm_unison` (FM sounds play Unison).
     pub synth_fm_unison: bool,
-    /// `--synth-fixed-osc-ctrl`: `SynthLayer::osc_ctrl_fixed` (WAVE and PURE pulse ignore Osc Ctrl).
+    /// `SynthLayer::osc_ctrl_fixed` (WAVE and PURE pulse ignore Osc Ctrl). On by default since
+    /// D1250; `--legacy-fixed-osc-ctrl` opts out.
     pub synth_fixed_osc_ctrl: bool,
     /// `--synth-octave-limit`: `SynthLayer::octave_fw_limit` (Octave Shift stops at +/-2).
     pub synth_octave_limit: bool,
     /// `--synth-arp-range-law`: `SynthLayer::arp_range_law` (the ARM's arpeggiator RANGE pool).
     pub synth_arp_range_law: bool,
-    /// `--synth-arp-accent-law`: `SynthLayer::arp_accent_law` (the ARM's accent on the key byte).
+    /// `SynthLayer::arp_accent_law` (the ARM's accent on the key byte). On by default since D1250;
+    /// `--legacy-arp-accent-law` opts out.
     pub synth_arp_accent_law: bool,
-    /// `--synth-glide-law`: `SynthLayer::glide_law` (the DSP's glide speed).
+    /// `SynthLayer::glide_law` (the DSP's glide speed). On by default since D1250;
+    /// `--legacy-glide-law` opts out.
     pub synth_glide_law: bool,
     /// `--synth-unison-gain <factor>`: `SynthLayer::unison_gain` (opt-in, default 1.0).
     pub synth_unison_gain_milli: Option<u16>,
@@ -749,11 +752,11 @@ impl Default for FirmwareOptions {
             synth_stage3: false,
             synth_knob_words: false,
             synth_fm_unison: false,
-            synth_fixed_osc_ctrl: false,
+            synth_fixed_osc_ctrl: true,
             synth_octave_limit: false,
             synth_arp_range_law: false,
-            synth_arp_accent_law: false,
-            synth_glide_law: false,
+            synth_arp_accent_law: true,
+            synth_glide_law: true,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
             synth_filter_gain: false,
@@ -836,6 +839,7 @@ impl FirmwareOptions {
             synth_layer_law: false,
             measured_tick: false,
             synth_sustain_pedal: false,
+            vox_key_queue: Some(false),
             firmware_morph: false,
             arp_firmware: false,
             arp_firmware_gate: false,
@@ -912,11 +916,11 @@ impl FirmwareOptions {
             synth_stage3: false,
             synth_knob_words: false,
             synth_fm_unison: false,
-            synth_fixed_osc_ctrl: false,
+            synth_fixed_osc_ctrl: true,
             synth_octave_limit: false,
             synth_arp_range_law: false,
-            synth_arp_accent_law: false,
-            synth_glide_law: false,
+            synth_arp_accent_law: true,
+            synth_glide_law: true,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
             synth_filter_gain: false,
@@ -1207,11 +1211,8 @@ impl FirmwareOptions {
         o.synth_stage3 |= has("--synth-stage3");
         o.synth_knob_words |= has("--synth-knob-words");
         o.synth_fm_unison |= has("--synth-fm-unison");
-        o.synth_fixed_osc_ctrl |= has("--synth-fixed-osc-ctrl");
         o.synth_octave_limit |= has("--synth-octave-limit");
         o.synth_arp_range_law |= has("--synth-arp-range-law");
-        o.synth_arp_accent_law |= has("--synth-arp-accent-law");
-        o.synth_glide_law |= has("--synth-glide-law");
         o.synth_unison_weights |= has("--synth-unison-weights");
         o.synth_fw_env_law |= has("--synth-fw-env-law");
         o.synth_fw_lfo_law |= has("--synth-fw-lfo-law");
@@ -1338,7 +1339,6 @@ impl FirmwareOptions {
             o.fx.lp24 = false;
         }
         o.fx.mod1_unit_calls |= has("--mod1-unit-calls");
-        o.fx.eq_unit_calls |= has("--eq-unit-calls");
         o.fx.eq_word_laws |= has("--eq-word-laws");
         o.fx.compressor_first |= has("--fx-compressor-first");
         // D380: the verified Mod 1 / Mod 2 laws are on in the engine default; `--legacy-mod-fx-laws`
@@ -1351,7 +1351,6 @@ impl FirmwareOptions {
         o.fx.compressor_response |= has("--fx-compressor-response");
         o.fx.delay_line |= has("--fx-delay-line");
         o.fx.delay_fb_space |= has("--fx-delay-fb-space");
-        o.fx.delay_fb_unit_rate |= has("--fx-delay-fb-rate");
         o.fx.delay_analog_fw |= has("--fx-delay-analog");
         o.fx.delay_swing |= has("--fx-delay-swing");
         o.fx.to_rotary_no_drive |= has("--fx-to-rotary-bypass");
@@ -1364,9 +1363,8 @@ impl FirmwareOptions {
         o.fx.spring_color |= has("--fx-spring-color");
         o.fx.eq_comp_rate |= has("--fx-eq-comp-rate");
         o.apply_delay_args(args);
+        o.apply_ported_args(args);
         o.fx.delay_ping_pong |= has("--fx-delay-ping-pong");
-        o.fx.mod1_clock |= has("--fx-mod1-clock");
-        o.fx.mod_call_rate |= has("--fx-mod-call-rate");
         o.fx.delay_fb_chorus |= has("--fx-delay-fb-chorus");
         o.fx.mod1_rate_morph |= has("--fx-mod1-rate-morph");
         o.fx.chorus_ext40 |= has("--chorus-ext40");
@@ -1431,6 +1429,9 @@ impl FirmwareOptions {
         apply_firmware_options(engine, self.tone_source, self.filter_engine, false);
         for c in engine.fx_chains.iter_mut() {
             c.firmware_fx.merge_on(&self.fx);
+            // On in the engine default (D1250): the opt-outs have to switch them off, before
+            // the Mod 1 clock is applied.
+            crate::render_opts_ported::write(&self.fx, &mut c.firmware_fx);
             c.apply_mod1_clock();
             // On in the engine default (D187): `--legacy-compressor-row` has to switch it off.
             c.firmware_fx.compressor_row = self.fx.compressor_row;
@@ -1597,6 +1598,7 @@ impl FirmwareOptions {
         }
         for c in engine.fx_chains.iter_mut() {
             c.firmware_fx = fx;
+            c.apply_mod1_clock();
         }
         engine.piano_a.firmware_velocity_level = self.piano_firmware_level;
         engine.piano_b.firmware_velocity_level = self.piano_firmware_level;
@@ -1684,7 +1686,7 @@ impl FirmwareOptions {
         );
         crate::render_opts_organ_click::apply_vox_key_queue(
             engine,
-            Some(self.vox_key_queue.unwrap_or(false)),
+            Some(self.vox_key_queue.unwrap_or(true)),
         );
         apply_b3_bass_exact(engine, self.b3_bass_exact);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
@@ -2164,9 +2166,6 @@ impl FirmwareOptions {
         if self.synth_fm_unison {
             parts.push("fm-unison".into());
         }
-        if self.synth_fixed_osc_ctrl {
-            parts.push("fixed-osc-ctrl".into());
-        }
         if self.synth_octave_limit {
             parts.push("octave-limit".into());
         }
@@ -2175,12 +2174,6 @@ impl FirmwareOptions {
         }
         if self.synth_arp_range_law {
             parts.push("arp-range-law".into());
-        }
-        if self.synth_arp_accent_law {
-            parts.push("arp-accent-law".into());
-        }
-        if self.synth_glide_law {
-            parts.push("glide-law".into());
         }
         if self.synth_unison_weights {
             parts.push("unison-weights".into());
@@ -2298,17 +2291,13 @@ impl FirmwareOptions {
         for (on, name) in [
             (self.fx.delay_line, "fx-delay-line"),
             (self.fx.delay_fb_space, "fx-delay-fb-space"),
-            (self.fx.delay_fb_unit_rate, "fx-delay-fb-rate"),
             (self.fx.delay_analog_fw, "fx-delay-analog"),
             (self.fx.delay_ping_pong, "fx-delay-ping-pong"),
             (self.fx.delay_swing, "fx-delay-swing"),
             (self.fx.to_rotary_no_drive, "fx-to-rotary-bypass"),
             (self.fx.spring_color, "fx-spring-color"),
             (self.fx.eq_comp_rate, "fx-eq-comp-rate"),
-            (self.fx.eq_unit_calls, "eq-unit-calls"),
             (self.fx.eq_word_laws, "eq-word-laws"),
-            (self.fx.mod1_clock, "fx-mod1-clock"),
-            (self.fx.mod_call_rate, "fx-mod-call-rate"),
             (self.fx.delay_fb_chorus, "fx-delay-fb-chorus"),
             (self.fx.mod1_rate_morph, "fx-mod1-rate-morph"),
         ] {
@@ -2317,6 +2306,7 @@ impl FirmwareOptions {
             }
         }
         crate::render_opts_delay::summarize(&self.fx, &mut parts);
+        crate::render_opts_ported::summarize(self, &mut parts);
         if self.fx.chorus_ext40 {
             parts.push("chorus-ext40".into());
         }
