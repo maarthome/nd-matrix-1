@@ -24,6 +24,23 @@ use raw_window_handle::{HasRawWindowHandle, RawWindowHandle, XcbWindowHandle};
 /// Window size the UI asks the host for; the same default the CLAP/VST3 editor opens at.
 pub const DEFAULT_SIZE: (u32, u32) = (1280, 820);
 
+/// The GL framebuffer the panel asks X for.
+///
+/// VERIFIED: `srgb: true` (baseview's default, and what the CLAP editor asks a DAW for) matches
+/// **no** GLX framebuffer config on a software GL stack — llvmpipe under Xvfb and under a VNC
+/// server, which is how the Zynthian shows a plugin's native GUI. `glXChooseFBConfig` with
+/// RGBA8 + depth 24 + stencil 8 + double buffer returns 6 configs without
+/// `GLX_FRAMEBUFFER_SRGB_CAPABLE_ARB` and 0 with it, and baseview turns that into a panic that
+/// aborts the host. So the panel asks for a plain framebuffer; set `NS4_LV2_SRGB=1` on a machine
+/// with a GPU driver that offers one.
+#[cfg(feature = "opengl")]
+fn gl_config() -> baseview::gl::GlConfig {
+    baseview::gl::GlConfig {
+        srgb: std::env::var("NS4_LV2_SRGB").is_ok_and(|v| v == "1"),
+        ..Default::default()
+    }
+}
+
 /// The host's `ui:parent`: an X11 `Window` id, which baseview takes as an XCB window.
 struct Parent(u32);
 
@@ -90,7 +107,7 @@ impl PanelWindow {
                 size: Size::new(DEFAULT_SIZE.0 as f64, DEFAULT_SIZE.1 as f64),
                 scale: WindowScalePolicy::SystemScaleFactor,
                 #[cfg(feature = "opengl")]
-                gl_config: Some(Default::default()),
+                gl_config: Some(gl_config()),
             },
             Default::default(),
             state,
@@ -148,6 +165,13 @@ mod tests {
     fn a_null_bridge_swallows_edits() {
         // No plugin instance (host without instance-access): sending must not panic.
         BridgePtr(std::ptr::null()).send(AudioCommand::SetMasterVolume(0.25));
+    }
+
+    #[cfg(feature = "opengl")]
+    #[test]
+    fn the_framebuffer_asks_for_no_srgb_by_default() {
+        // The software GL stack the Zynthian renders with offers no sRGB-capable config.
+        assert!(!gl_config().srgb);
     }
 
     #[test]
