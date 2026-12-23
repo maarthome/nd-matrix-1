@@ -138,26 +138,29 @@ fn switch_zone(
     let Some(new) = sound.zone_for(key, ladder.velocity) else {
         return;
     };
-    if new == old {
-        return;
+    // A slot may keep the zone: then nothing fades, only Unison can change.
+    let mut scale = 1.0;
+    if new != old {
+        let zone = &sound.zones[new];
+        let step = crate::sinc::step_join::output_step(
+            i32::from(ladder.key) + ladder.semis,
+            i32::from(zone.root_key),
+            f64::from(zone.sample_rate),
+            f64::from(rate),
+        ) * f64::from(ladder.cents / 1200.0).exp2();
+        let len = (FADE_SEC * rate).max(1.0) as u32;
+        v.sample_follow.fade = Some(Fade {
+            zone: old,
+            pos: v.sample_pos,
+            step: v.sample_step,
+            left: len,
+            len,
+        });
+        scale = step / v.sample_step;
+        v.sample_pos *= scale;
+        v.sample_zone_idx = Some(new);
+        v.sample_step = step;
     }
-    let zone = &sound.zones[new];
-    let step = crate::sinc::step_join::output_step(
-        i32::from(ladder.key) + ladder.semis,
-        i32::from(zone.root_key),
-        f64::from(zone.sample_rate),
-        f64::from(rate),
-    ) * f64::from(ladder.cents / 1200.0).exp2();
-    let len = (FADE_SEC * rate).max(1.0) as u32;
-    v.sample_follow.fade = Some(Fade {
-        zone: old,
-        pos: v.sample_pos,
-        step: v.sample_step,
-        left: len,
-        len,
-    });
-    let scale = step / v.sample_step;
-    v.sample_pos *= scale;
     // Under the firmware's Unison the new slot brings its own neighbour zones.
     let next = v.sample_unison.and_then(|old| {
         let note = UnisonNote {
@@ -177,8 +180,6 @@ fn switch_zone(
     if let Some((_, new)) = next {
         v.sample_unison = Some(new);
     }
-    v.sample_zone_idx = Some(new);
-    v.sample_step = step;
 }
 
 /// Mixes the zone a voice has just left into its output `new`, until the fade ends. `factor` is the

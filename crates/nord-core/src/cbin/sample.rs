@@ -159,7 +159,7 @@ impl Nsmp4Instrument {
                     let (km, z) = parse_map_chunk(chunk.payload);
                     key_map = km;
                     zones = z;
-                    unison = SampleUnison::parse(chunk.payload);
+                    unison = SampleUnison::parse_chunk(chunk.chunk_id, chunk.payload);
                 }
                 b"\0stk" => {
                     if let Some(stroke) = parse_stk_chunk(&chunk) {

@@ -58,3 +58,21 @@ def test_differences_name_what_is_off():
     assert "zones" in suc.differences(want, [(61, 0.9, 0.4, 0.573)])
     assert "pan" in suc.differences(want, [(60, 0.8, 0.4, 0.573)])
     assert "detune" in suc.differences(want, [(60, 0.9, 0.4, 0.0)])
+
+
+def test_a_held_case_names_the_key_whose_voices_play_and_the_pitch():
+    assert suc.target([60], 7) == (60, 67)
+    assert suc.target([48, 53], 0) == (48, 53)
+    assert suc.target([48, 55], 0) == (60, 55)
+    assert suc.target([48, 55], -7) == (48, 48)
+    assert suc.target([36, 72], 0) == (84, 72)
+
+
+def test_held_voices_step_as_far_above_the_reference_as_the_pitch_moved():
+    def state(*steps):
+        return [{"step": step} for step in steps]
+
+    reference = state(100_000, 200_000, 0)
+    assert suc.pitched(reference, state(149_831, 299_662), 7) == "ok"
+    assert "pitch of voice 1" in suc.pitched(reference, state(149_831, 200_000), 7)
+    assert "voices" in suc.pitched(reference, state(149_831), 7)

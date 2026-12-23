@@ -143,17 +143,52 @@ fn with_the_switch_the_partner_zones_play_and_a_sample_without_fields_keeps_the_
     assert_ne!(out, without);
 }
 
+fn legato(sound: Arc<SynthSampleSound>) -> SynthLayer {
+    let mut l = layer(sound, 3, true);
+    l.mono = true;
+    l.legato = true;
+    l
+}
+
+/// Roots of the zones the first voice's Unison plays.
+fn playing(l: &SynthLayer, sound: &SynthSampleSound) -> Vec<u8> {
+    let plan = l.voices[0].sample_unison.unwrap();
+    plan.voices()
+        .iter()
+        .map(|v| sound.zones[v.zone].root_key)
+        .collect()
+}
+
 #[test]
 fn a_legato_note_in_another_slot_brings_its_own_neighbours() {
     let s = sound([70; 3], true);
-    let mut l = layer(Arc::clone(&s), 3, true);
-    l.mono = true;
+    let mut l = legato(Arc::clone(&s));
     l.note_on(60, 100);
-    let first = l.voices[0].sample_unison.unwrap();
+    assert_eq!(playing(&l, &s), [60, 61, 59]);
     render_n(&mut l, 64);
     l.note_on(48, 100);
     render_n(&mut l, 64);
-    let next = l.voices[0].sample_unison.unwrap();
-    assert_ne!(first.voices()[0].zone, next.voices()[0].zone);
-    assert_eq!(next.level, 3);
+    assert_eq!(playing(&l, &s), [58, 58, 58]);
+    assert_eq!(l.voices[0].sample_zone_idx, Some(0));
+}
+
+#[test]
+fn a_slot_that_keeps_the_main_zone_still_changes_the_neighbours() {
+    // keys 72 and 84 both play the zone of root 62; only 84 has other zones among its neighbours
+    let mut s = sound([70; 3], true);
+    Arc::get_mut(&mut s).unwrap().unison.as_mut().unwrap().keys[84] = [60, 60, 59, 59];
+    let mut l = legato(Arc::clone(&s));
+    l.note_on(60, 100);
+    render_n(&mut l, 64);
+    l.note_on(72, 100);
+    render_n(&mut l, 64);
+    assert_eq!(playing(&l, &s), [62, 62, 62]);
+    let before = l.voices[0].uni_sample_pos;
+    l.note_on(84, 100);
+    l.render_frame();
+    assert_eq!(playing(&l, &s), [62, 59, 60]);
+    // the main voice keeps its place; a partner on a new root moves to the same time in it
+    let after = l.voices[0].uni_sample_pos;
+    assert!(after[0] > before[0]);
+    assert!(after[1] > before[1] * 1.1, "{before:?} {after:?}");
 }

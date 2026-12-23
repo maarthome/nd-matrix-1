@@ -4,8 +4,8 @@ built on.
 
 Takes plain cases of `sample_pitch_native` (one SAMPLE layer A, no Unison, no tune), predicts from
 the sample's `\\0map` chunk which zones the extra voices play, how wide and how far apart, then
-patches Unison 1 to 3 into the program and reads the SY voices. See
-`docs/research/synth-sample-unison.md`.
+patches Unison 1 to 3 into the program and reads the SY voices. Then it does the same with notes
+held under Legato and with a coarse tune. See `docs/research/synth-sample-unison.md`.
 
     python tools/sample_unison_check.py NATIVE/cases.jsonl LLE_DIR --slug SLUG [--slug SLUG ...]
 
@@ -23,12 +23,25 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import sample_follow_check as sfc
+import sample_tune_check as stc
 
 KEYS = (36, 40, 43, 48, 55, 58, 59, 60, 61, 63, 65, 71, 72, 84, 96)
 # per setting: the detune of the left-heavy voice, cents
 DETUNE = {1: 0.0, 2: 0.573, 3: 1.525}
 GAIN_TOLERANCE, CENTS_TOLERANCE = 2e-3, 0.05
 NOTE_AT = 3200
+# (keys held in turn, coarse tune): one key is a Poly note, several are played Legato
+HELD = [
+    ([48, 53], 0),
+    ([48, 60], 0),
+    ([48, 72], 0),
+    ([48, 79], 0),
+    ([60, 48], 0),
+    ([36, 72], 0),
+    ([48, 55], -7),
+    ([60], 7),
+    ([48], -5),
+]
 
 
 def map_chunk(sample: bytes) -> bytes:
@@ -118,6 +131,57 @@ def differences(want: list[tuple], got: list[tuple], offset: float = 0.0) -> str
     return "ok"
 
 
+def target(keys: Sequence[int], coarse: int) -> tuple[int, int]:
+    """`(key whose voices play, pitch)` after the notes of a held case."""
+    pitch = keys[-1] + coarse
+    if len(keys) == 1:
+        return keys[0], pitch
+    slots = sfc.slot_keys(keys[0])
+    return slots[sfc.slot_of(pitch - slots[0])], pitch
+
+
+def pitched(reference: list[dict], held: list[dict], semitones: int) -> str:
+    """`ok` when each held voice steps `semitones` above the same voice of the reference."""
+    steps = [[v["step"] for v in s if v["step"] not in sfc.IDLE] for s in (reference, held)]
+    if len(steps[0]) != len(steps[1]):
+        return f"NOT {len(steps[0])} voices: {len(steps[1])} play"
+    for i, (ref, got) in enumerate(zip(*steps, strict=True)):
+        off = sfc.cents(got, ref * 2.0 ** (semitones / 12.0))
+        if abs(off) > sfc.TOLERANCE_CENTS:
+            return f"NOT the pitch of voice {i}: {off:+.1f} cents"
+    return "ok"
+
+
+def check_held(case: dict, run, data: SampleMap) -> list[str]:
+    base = Path(case["program"]).read_bytes()
+
+    def one(job: tuple[int, tuple[list[int], int]]) -> str:
+        level, (keys, coarse) = job
+        key, pitch = target(keys, coarse)
+        legato = int(len(keys) > 1)
+
+        def state(unison: int, notes: list[int], tune: int, held: int):
+            program = stc.set_tune(sfc.patch(base, unison=unison, legato=held), tune, 0)
+            # late enough that the fade of a change of slot is over
+            tick = sfc.FIRST_TICK + sfc.NOTE_TICKS * len(notes) + 800
+            return run(program, notes, tick)
+
+        dry, dry_msgs = state(0, [key], 0, 0)
+        ref, _ = state(level, [key], 0, 0)
+        held, msgs = state(level, keys, coarse, legato)
+        offset = measured(dry, list(dry_msgs), case["zones"])[0][3]
+        got = measured(held, list(msgs), case["zones"])
+        verdict = differences(data.voices(key, level), got, offset)
+        if verdict == "ok":
+            verdict = pitched(ref, held, pitch - key)
+        tune = f" coarse {coarse:+d}" if coarse else ""
+        notes = ">".join(map(str, keys))
+        return f"{case['slug']} unison {level} held {notes}{tune}: {verdict}"
+
+    with cf.ThreadPoolExecutor(4) as pool:
+        return list(pool.map(one, [(u, c) for u in (1, 2, 3) for c in HELD]))
+
+
 def check(case: dict, run, keys: Sequence[int]) -> list[str]:
     base = Path(case["program"]).read_bytes()
     data = SampleMap(map_chunk(Path(case["sample"]).read_bytes()))
@@ -134,7 +198,7 @@ def check(case: dict, run, keys: Sequence[int]) -> list[str]:
     for level, key in jobs[len(keys) :]:
         verdict = differences(data.voices(key, level), got[level, key], got[0, key][0][3])
         lines.append(f"{case['slug']} unison {level} key {key}: {verdict}")
-    return lines
+    return lines + check_held(case, run, data)
 
 
 def main(argv: list[str] | None = None) -> int:

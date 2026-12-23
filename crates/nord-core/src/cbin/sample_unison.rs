@@ -8,6 +8,8 @@
 /// The per-key table: 128 entries of 10 bytes from `+6`, the four neighbour keys in the last four.
 const KEYS_AT: usize = 6 + 6;
 const KEY_STRIDE: usize = 10;
+/// The `\0map` chunk version of every factory sample; other versions are not read.
+const MAP_VERSION: u32 = 21;
 /// Three width bytes (percent), one per Unison setting.
 const WIDTH_AT: usize = 0x510;
 /// Third of four 3-byte gains from `0x517`: the centre voice at setting 3, `2^20` = 1.0. The
@@ -30,6 +32,12 @@ pub struct SampleUnison {
 }
 
 impl SampleUnison {
+    /// [`Self::parse`] of a `\0map` chunk of `version`, `None` for a version other than 21.
+    #[must_use]
+    pub fn parse_chunk(version: u32, map: &[u8]) -> Option<Self> {
+        (version == MAP_VERSION).then(|| Self::parse(map)).flatten()
+    }
+
     /// The fields of a `\0map` chunk payload, `None` when it is too short or they are not the
     /// layout read here (a width over 100 %, a centre gain of zero or over 1.0, no neighbour key).
     #[must_use]
@@ -86,6 +94,28 @@ mod tests {
         assert_eq!(u.width, [60, 70, 80]);
         // -6 dB, the value of most factory samples
         assert!((u.centre_gain() - 0.501_187).abs() < 1e-5);
+    }
+
+    /// A sample file that holds only a `\0map` chunk of `version`.
+    fn nsmp4(version: u32) -> Vec<u8> {
+        let mut data = vec![0u8; 0x3C];
+        data[0..4].copy_from_slice(b"CBIN");
+        data[4..8].copy_from_slice(&1u32.to_le_bytes());
+        data[8..12].copy_from_slice(b"nsmp");
+        data[0x2C..0x30].copy_from_slice(b"NSMP");
+        let payload = map();
+        data.extend_from_slice(b"\0map");
+        data.extend_from_slice(&version.to_be_bytes());
+        data.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+        data.extend_from_slice(&payload);
+        data
+    }
+
+    #[test]
+    fn the_fields_reach_the_loaded_sound_from_a_version_21_map() {
+        let load = |v| crate::synth::SynthSampleSound::from_nsmp4_bytes(&nsmp4(v)).unwrap();
+        assert_eq!(load(21).unison.unwrap().width, [60, 70, 80]);
+        assert_eq!(load(22).unison, None);
     }
 
     #[test]

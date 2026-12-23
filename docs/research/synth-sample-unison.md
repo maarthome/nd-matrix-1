@@ -52,8 +52,7 @@ python3 tools/sample_unison_check.py target/sample_pitch/cases.jsonl target/lled
 | pan against the width byte, setting 1 | 81 factory samples, pairs `sqrt(.85, .15)`, `sqrt(.9, .1)`, `sqrt(.8, .2)`, `sqrt(.5, .5)` | VERIFIED |
 | width per setting | 7 samples with different bytes | VERIFIED |
 | detune is the same whatever the width | 10 samples; the one of width 0 has none | VERIFIED; the tie to width 0 is one sample |
-| Legato: each of the four octave slots has its own voices, with the neighbours of the slot's key | 1 program | VERIFIED, one case |
-| Coarse tune moves the pitch of the voices, not their zones | 1 program, `+7` | VERIFIED, one case |
+| the same 3 samples held under Legato (up, down, past the ladder's ends, coarse `-7`) and Poly with coarse `+7` / `-5`: zones and pan of the slot's key, pitch of every voice | 81 of 81 as predicted (216 of 216 with the rows above) | VERIFIED |
 
 The word the ARM sends for a voice's zone carries the detune (a smaller word plays higher). Some factory samples are off by a fixed amount without Unison (15.6 cents); the check takes that out.
 
