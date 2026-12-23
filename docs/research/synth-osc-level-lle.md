@@ -73,6 +73,16 @@ Three separate causes: the gain rows (7.7 dB), the envelope law (3.3 dB) and Uni
 
 The same note shows two further gaps: the emulator's second harmonic comes from Filter Drive (-27 to -35 dB re the fundamental; native with `--synth-filter-drive` -69 dB), and neither envelope option gives both the amplitude and the filter decay.
 
+A second program layers a SHAPE saw lead (brought in by the mod wheel) over a SHAPE square pad, with a SUB OSC arpeggio above them. Each layer alone, reverb off, same held notes in each engine:
+
+| Level difference, dB | Emulated firmware | Native default | `--synth-p lle` |
+|---|---|---|---|
+| Lead minus pad, mod wheel full | +24.9 | +17.2 | +24.9 |
+| Pad minus arpeggio, mod wheel down | +14.0 | +14.6 | +14.6 |
+| Pad, mod wheel full minus down | -22.0 | -21.3 | -21.3 |
+
+The lead against pad error is the SHAPE square row of section 2 (6.4 dB too loud). The mod wheel moves the pad by 22 dB, so a recording of this program cannot fix its balance without the wheel position.
+
 ## 5. Implications
 
 - `--synth-p lle` is opt-in. The D194 hardware video clips scored worse with oracle-level MULTI and SUPER rows than with the fitted ones, so the default is the owner's call.
