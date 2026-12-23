@@ -1,0 +1,14 @@
+program,before_db,after_db,change_db,width_before,width_after,identical_without_os_file,difference_re_before_db
+90s Organ,-28.1,-28.09,0.01,0.225,0.225,yes,-42.4
+B3 Praise Split,-28.43,-28.43,0.0,0.887,0.887,yes,-171.6
+Bell Strings,-27.35,-27.35,0.0,0.437,0.437,yes,-40.2
+Big Analog Pluck,-28.26,-28.32,-0.07,1.058,1.028,yes,-17.8
+Broken Chip,-36.05,-36.06,-0.0,1.268,1.27,yes,-13.8
+Calling Whl,-26.77,-26.77,-0.0,0.101,0.101,yes,-40.7
+Clav LFO Wah Whl,-25.83,-25.83,0.0,0.0,0.0,yes,-174.2
+Dreamy Syn Tines,-32.91,-32.91,-0.0,0.195,0.195,yes,-30.2
+Gravity Whl,-35.94,-35.89,0.05,1.203,1.165,yes,-15.0
+Ice Pad,-21.53,-21.52,0.01,0.346,0.374,yes,-19.7
+Marimba Pad Whl,-29.32,-29.32,-0.0,0.798,0.798,yes,-111.5
+NS4 Palette,-27.52,-27.52,-0.0,0.318,0.314,yes,-36.0
+Shiny Synth Keys,-28.8,-28.8,0.0,0.503,0.492,yes,-16.8

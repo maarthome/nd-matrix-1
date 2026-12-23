@@ -67,6 +67,16 @@ Law: `x = clip(knob + lfo + e, 0, 1)`, `e = a L` (`a >= 0`), `|a| (1 - L)` (`a <
 | WAVE shape `~2 dB` | Images of the stage above 5 kHz differ (LLE near `F_SY / 4`, native near `F_SY / 2`), 40 dB under the fundamental; harmonics 1 to 8 agree (checked on `90s Organ`, `Gravity Whl`) | not diagnosed |
 | Hardware | No clip of an FM or WAVE program exists | open (D22) |
 
+## 5. What the WAVE change does to whole programs (D1313)
+
+`ns4 render-patch`, note 60, velocity 100, 2 s, the factory program as stored, v1.66 update file; `before` is the head of #1259, `after` this branch. Native against native, EMPIRICAL. Per program: [data/wave-rate-stereo-before-after.csv](data/wave-rate-stereo-before-after.csv).
+
+| Item | Result |
+|---|---|
+| Mix level change, 13 WAVE programs | `-0.07 .. +0.05 dB` |
+| `rms(after - before)` under `rms(before)` | `-13.8 dB` (`Broken Chip`) to `-42 dB`; four programs under `-110 dB` (no audible change) |
+| Without the OS file | byte identical on all 13 |
+
 ## Implications
 
 - **FM (`--synth-fw-fm`)**: stage, level, Unison and depth are proven against the LLE where the envelope is steady (33 of 38 layers within 3 dB of shape, median 0.07 dB). As a default it is better than the placeholder; the remaining error on moving programs is the oscillator envelope model.
