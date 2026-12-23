@@ -3,6 +3,8 @@
 //! Derived values only, made by `python tools/synth_stage_golden12.py > <file>` from
 //! the bit-exact models (`docs/research/synth-pure-waves.md`).
 
+/// VERIFIED: bit-exact stage model (SHARC oracle 320 of 320 words), made by
+/// `tools/synth_stage_golden12.py`; checked by `tools/tests/test_synth_stage_golden12.py`.
 pub(super) const SINE_PHASE: [u32; 256] = [
     0x3bd32bb8, 0x3c0a5a78, 0x3c2b1f13, 0x3c4be3af, 0x3e06995e, 0x3e08a5a7, 0x3e0ab1f1, 0x3e0cbe3b,
     0x3e834caf, 0x3e8452d4, 0x3e8558f9, 0x3e865f1d, 0x3ec34caf, 0x3ec452d4, 0x3ec558f9, 0x3ec65f1d,
@@ -38,6 +40,8 @@ pub(super) const SINE_PHASE: [u32; 256] = [
     0x3e65d4c2, 0x3f31c71c, 0x3e28641e, 0x3f226af3, 0x3eb2ea61, 0x3f51c71c, 0x3e94320f, 0x3f426af3,
 ];
 
+/// VERIFIED: bit-exact stage model (SHARC oracle 320 of 320 words), made by
+/// `tools/synth_stage_golden12.py`; checked by `tools/tests/test_synth_stage_golden12.py`.
 pub(super) const SINE_DT: [u32; 256] = [
     0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f,
     0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f,
@@ -73,6 +77,8 @@ pub(super) const SINE_DT: [u32; 256] = [
     0x3ef0a3d7, 0x3ef0a3d7, 0x3ef0a3d7, 0x3ef0a3d7, 0x3ef0a3d7, 0x3ef0a3d7, 0x3ef0a3d7, 0x3ef0a3d7,
 ];
 
+/// VERIFIED: bit-exact stage model (SHARC oracle 320 of 320 words), made by
+/// `tools/synth_stage_golden12.py`; checked by `tools/tests/test_synth_stage_golden12.py`.
 pub(super) const SINE_OUT: [u32; 256] = [
     0x3d25cea5, 0x3d5938e6, 0x3d864d2f, 0x3d9ff87d, 0x3f3c32e6, 0x3f3e5d5e, 0x3f408023, 0x3f429b21,
     0x3f7fca4c, 0x3f7fa3cc, 0x3f7f72f6, 0x3f7f37cc, 0x3f2d8b19, 0x3f2b2a2b, 0x3f28c253, 0x3f2653a8,
@@ -108,6 +114,8 @@ pub(super) const SINE_OUT: [u32; 256] = [
     0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
 ];
 
+/// VERIFIED: bit-exact stage model (SHARC oracle 320 of 320 words), made by
+/// `tools/synth_stage_golden12.py`; checked by `tools/tests/test_synth_stage_golden12.py`.
 pub(super) const TRI_PHASE: [u32; 256] = [
     0x3bd32bb8, 0x3c0a5a78, 0x3c2b1f13, 0x3c4be3af, 0x3e06995e, 0x3e08a5a7, 0x3e0ab1f1, 0x3e0cbe3b,
     0x3e834caf, 0x3e8452d4, 0x3e8558f9, 0x3e865f1d, 0x3ec34caf, 0x3ec452d4, 0x3ec558f9, 0x3ec65f1d,
@@ -143,6 +151,8 @@ pub(super) const TRI_PHASE: [u32; 256] = [
     0x3e65d4c2, 0x3f31c71c, 0x3e28641e, 0x3f226af3, 0x3eb2ea61, 0x3f51c71c, 0x3e94320f, 0x3f426af3,
 ];
 
+/// VERIFIED: bit-exact stage model (SHARC oracle 320 of 320 words), made by
+/// `tools/synth_stage_golden12.py`; checked by `tools/tests/test_synth_stage_golden12.py`.
 pub(super) const TRI_DT: [u32; 256] = [
     0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f,
     0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f,
@@ -178,6 +188,8 @@ pub(super) const TRI_DT: [u32; 256] = [
     0x3ef0a3d7, 0x3ef0a3d7, 0x3ef0a3d7, 0x3ef0a3d7, 0x3ef0a3d7, 0x3ef0a3d7, 0x3ef0a3d7, 0x3ef0a3d7,
 ];
 
+/// VERIFIED: bit-exact stage model (SHARC oracle 320 of 320 words), made by
+/// `tools/synth_stage_golden12.py`; checked by `tools/tests/test_synth_stage_golden12.py`.
 pub(super) const TRI_OUT: [u32; 256] = [
     0x3f7966a0, 0x3f775a56, 0x3f754e0d, 0x3f7341c3, 0x3ef2cd41, 0x3eeeb4ae, 0x3eea9c1b, 0x3ee68388,
     0xbcd32bbc, 0xbd0a5a79, 0xbd2b1f12, 0xbd4be3ae, 0xbf06995c, 0xbf08a5a6, 0xbf0ab1f0, 0xbf0cbe39,
@@ -213,6 +225,8 @@ pub(super) const TRI_OUT: [u32; 256] = [
     0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
 ];
 
+/// VERIFIED: bit-exact stage model (SHARC oracle 320 of 320 words), made by
+/// `tools/synth_stage_golden12.py`; checked by `tools/tests/test_synth_stage_golden12.py`.
 pub(super) const PULSE_PHASE: [u32; 768] = [
     0x3bd32bb8, 0x3c0a5a78, 0x3c2b1f13, 0x3c4be3af, 0x3e06995e, 0x3e08a5a7, 0x3e0ab1f1, 0x3e0cbe3b,
     0x3e834caf, 0x3e8452d4, 0x3e8558f9, 0x3e865f1d, 0x3ec34caf, 0x3ec452d4, 0x3ec558f9, 0x3ec65f1d,
@@ -312,6 +326,8 @@ pub(super) const PULSE_PHASE: [u32; 768] = [
     0x3e65d4c2, 0x3f31c71c, 0x3e28641e, 0x3f226af3, 0x3eb2ea61, 0x3f51c71c, 0x3e94320f, 0x3f426af3,
 ];
 
+/// VERIFIED: bit-exact stage model (SHARC oracle 320 of 320 words), made by
+/// `tools/synth_stage_golden12.py`; checked by `tools/tests/test_synth_stage_golden12.py`.
 pub(super) const PULSE_DT: [u32; 768] = [
     0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f,
     0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f, 0x3b03126f,
@@ -411,6 +427,8 @@ pub(super) const PULSE_DT: [u32; 768] = [
     0x3ef0a3d7, 0x3ef0a3d7, 0x3ef0a3d7, 0x3ef0a3d7, 0x3ef0a3d7, 0x3ef0a3d7, 0x3ef0a3d7, 0x3ef0a3d7,
 ];
 
+/// VERIFIED: bit-exact stage model (SHARC oracle 320 of 320 words), made by
+/// `tools/synth_stage_golden12.py`; checked by `tools/tests/test_synth_stage_golden12.py`.
 pub(super) const PULSE_WORD: [u32; 768] = [
     0x40000000, 0x40000000, 0x40000000, 0x40000000, 0x40000000, 0x40000000, 0x40000000, 0x40000000,
     0x40000000, 0x40000000, 0x40000000, 0x40000000, 0x40000000, 0x40000000, 0x40000000, 0x40000000,
@@ -510,6 +528,8 @@ pub(super) const PULSE_WORD: [u32; 768] = [
     0x0cccccd0, 0x0cccccd0, 0x0cccccd0, 0x0cccccd0, 0x0cccccd0, 0x0cccccd0, 0x0cccccd0, 0x0cccccd0,
 ];
 
+/// VERIFIED: bit-exact stage model (SHARC oracle 320 of 320 words), made by
+/// `tools/synth_stage_golden12.py`; checked by `tools/tests/test_synth_stage_golden12.py`.
 pub(super) const PULSE_OUT: [u32; 768] = [
     0x3f7ffffe, 0x3f7fffff, 0x3f7fffff, 0x3f7fffff, 0x3f7ffffe, 0x3f7fffff, 0x3f7fffff, 0x3f7fffff,
     0x3f7fffff, 0x3f7fffff, 0x3f7fffff, 0x3f7fffff, 0x3f7fffff, 0x3f7fffff, 0x3f7fffff, 0x3f7fffff,
@@ -609,6 +629,8 @@ pub(super) const PULSE_OUT: [u32; 768] = [
     0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
 ];
 
+/// VERIFIED: bit-exact stage model (SHARC oracle 320 of 320 words), made by
+/// `tools/synth_stage_golden12.py`; checked by `tools/tests/test_synth_stage_golden12.py`.
 pub(super) const SYNC_PHASE: [u32; 72] = [
     0x3d364a72, 0x3d5f4035, 0x3d841afc, 0x3d9895dd, 0x3d6565b2, 0x3d872dba, 0x3d9ba89c, 0x3db0237d,
     0x3d8a4079, 0x3d9ebb5a, 0x3db3363c, 0x3dc7b11d, 0x3d364a72, 0x3d5f4035, 0x3d841afc, 0x3d9895dd,
@@ -621,6 +643,8 @@ pub(super) const SYNC_PHASE: [u32; 72] = [
     0x3d6565b2, 0x3d872dba, 0x3d9ba89c, 0x3db0237d, 0x3d8a4079, 0x3d9ebb5a, 0x3db3363c, 0x3dc7b11d,
 ];
 
+/// VERIFIED: bit-exact stage model (SHARC oracle 320 of 320 words), made by
+/// `tools/synth_stage_golden12.py`; checked by `tools/tests/test_synth_stage_golden12.py`.
 pub(super) const SYNC_SHAPE: [u32; 72] = [
     0x3dcccccd, 0x3dcccccd, 0x3dcccccd, 0x3dcccccd, 0x3dcccccd, 0x3dcccccd, 0x3dcccccd, 0x3dcccccd,
     0x3dcccccd, 0x3dcccccd, 0x3dcccccd, 0x3dcccccd, 0x3f000000, 0x3f000000, 0x3f000000, 0x3f000000,
@@ -633,6 +657,8 @@ pub(super) const SYNC_SHAPE: [u32; 72] = [
     0x3f666666, 0x3f666666, 0x3f666666, 0x3f666666, 0x3f666666, 0x3f666666, 0x3f666666, 0x3f666666,
 ];
 
+/// VERIFIED: bit-exact stage model (SHARC oracle 320 of 320 words), made by
+/// `tools/synth_stage_golden12.py`; checked by `tools/tests/test_synth_stage_golden12.py`.
 pub(super) const SYNC_WORD: [u32; 72] = [
     0x55555580, 0x55555580, 0x55555580, 0x55555580, 0x55555580, 0x55555580, 0x55555580, 0x55555580,
     0x55555580, 0x55555580, 0x55555580, 0x55555580, 0x55555580, 0x55555580, 0x55555580, 0x55555580,
@@ -645,6 +671,8 @@ pub(super) const SYNC_WORD: [u32; 72] = [
     0x73333300, 0x73333300, 0x73333300, 0x73333300, 0x73333300, 0x73333300, 0x73333300, 0x73333300,
 ];
 
+/// VERIFIED: bit-exact stage model (SHARC oracle 320 of 320 words), made by
+/// `tools/synth_stage_golden12.py`; checked by `tools/tests/test_synth_stage_golden12.py`.
 pub(super) const SYNC_OUT: [u32; 72] = [
     0x3faaaaa9, 0x3faaaaa9, 0x3faaaaa9, 0x3faaaaa9, 0x3faaaaa9, 0x3faaaaa9, 0x3faaaaa9, 0x3faaaaa9,
     0x3faaaaa9, 0x3faaaaa9, 0x3faaaaa9, 0x3faaaaa9, 0x3faaaaa9, 0x3faaaaa9, 0x3fa9499e, 0x3f7800bf,
@@ -657,6 +685,8 @@ pub(super) const SYNC_OUT: [u32; 72] = [
     0xbe02aac1, 0x3cb48f3d, 0x3e1bdc7b, 0x3e41418a, 0x3d42bf81, 0x3e27968e, 0x3e3e97b9, 0x3deb66c1,
 ];
 
+/// VERIFIED: bit-exact stage model (SHARC oracle 320 of 320 words), made by
+/// `tools/synth_stage_golden12.py`; checked by `tools/tests/test_synth_stage_golden12.py`.
 pub(super) const SYNC_DT: u32 = 0x3c23d70a;
 
 #[test]

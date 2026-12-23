@@ -7,8 +7,8 @@
 use super::pattern::PatternParam;
 use nord_core::synth::arp_rate::{ARP_MAX_BPM, ARP_MIN_BPM};
 use nord_core::synth::{
-    ClockDivision, FilterModel, SampleDynamics, SampleTimbre, SynthLayer, SynthOscMode, VaWaveform,
-    PATTERN_PRESET_MAX,
+    ClockDivision, FilterModel, PureWave, SampleDynamics, SampleTimbre, SynthLayer, SynthOscMode,
+    VaWaveform, PATTERN_PRESET_MAX,
 };
 use nord_core::synth_types::{ArpMode, LfoDestination, LfoShape, NotePriority, VibratoMode};
 
@@ -25,6 +25,8 @@ const PULSE_WIDTH_MIN: f32 = 0.05;
 pub enum SynthParam {
     OscMode(SynthOscMode),
     Waveform(VaWaveform),
+    /// Firmware identity of the selected ANALOG wave, sent after `Waveform` and `PulseWidth`.
+    PureWave(Option<PureWave>),
     /// OSC CTRL `0..=1`; the engine field depends on the oscillator mode and waveform.
     OscCtrl(f32),
     /// Fixed pulse duty `0.05..=0.95` (Pulse 33 / Pulse 10 waveforms).
@@ -100,6 +102,12 @@ impl SynthParam {
         match self {
             P::OscMode(m) => l.osc_mode = m,
             P::Waveform(w) => l.waveform = w,
+            P::PureWave(w) => {
+                l.pure_wave = w;
+                if matches!(w, Some(PureWave::Pulse(_))) {
+                    l.pure_pulse_width = Some(l.pulse_width);
+                }
+            }
             P::OscCtrl(v) => apply_osc_ctrl(l, v.clamp(0.0, 1.0)),
             P::PulseWidth(v) => {
                 l.pulse_width = v.clamp(PULSE_WIDTH_MIN, 0.95);
@@ -430,6 +438,17 @@ mod tests {
         assert_eq!(l.perf.arp_division, ClockDivision::Quarter);
         assert!(l.perf.kb_hold && l.perf.kb_hold_exclude);
         assert_eq!(l.octave_offset, -3);
+    }
+
+    #[test]
+    fn a_selected_wave_replaces_the_stale_identity() {
+        let mut l = SynthLayer::new(48_000.0);
+        SynthParam::PulseWidth(0.1).apply(&mut l);
+        SynthParam::PureWave(PureWave::from_category_wave(0, 5)).apply(&mut l);
+        assert_eq!(l.pure_pulse_width, Some(0.1));
+        assert_eq!(l.pure_wave, PureWave::from_category_wave(0, 5));
+        SynthParam::PureWave(None).apply(&mut l);
+        assert_eq!(l.pure_wave, None);
     }
 
     #[test]

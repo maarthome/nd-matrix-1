@@ -1,5 +1,5 @@
 //! Firmware ANALOG PURE sine, triangle and pulse stages, and the pulse words of the SYNC pulse
-//! waves (`SynthLayer::fw_pure_waves`, default on through `FirmwareOptions`).
+//! waves (`SynthLayer::fw_pure_waves`, opt-in `--synth-pure-waves`, D1304).
 //!
 //! Spec: `docs/specs/synth-engine.md` section 4.3; evidence `docs/research/synth-pure-waves.md`;
 //! bit-exact Python models `tools/synth_wave_model.py` (`stage_sine`, `stage_triangle`,
@@ -8,8 +8,8 @@
 //!
 //! One oscillator of one lane at weight 1 and gain 1; the level (`P[16]`) stays with the P table.
 //! `t` is the phase in cycles and `i_sy` the increment in cycles per SY frame, so the fades and
-//! band-limiting windows sit at the same Hz at any engine rate. None of the stages reads Osc Ctrl
-//! (`docs/research/synth-osc-ctrl-fixed.md`).
+//! band-limiting windows sit at the same Hz at any engine rate. The PURE stages do not read Osc Ctrl
+//! (`docs/research/synth-osc-ctrl-fixed.md`); the SYNC stage does, as its spread word.
 
 use super::hw_saw::{firmware_saw_core, firmware_saw_fade};
 use super::{FwStage, SynthLayer, SynthOscMode};
@@ -82,7 +82,7 @@ pub(super) fn sync_stage(stage: FwStage, pure: Option<PureWave>) -> FwStage {
     }
 }
 
-/// Stage `0x120CD0`: a ninth order odd polynomial sine that fades out at high pitch.
+/// Stage `0x120CD0`: a seventh order odd polynomial sine that fades out at high pitch.
 #[inline]
 pub(super) fn pure_sine(t: f32, i_sy: f32) -> f32 {
     let f = 2.0 * i_sy;
@@ -98,10 +98,15 @@ pub(super) fn pure_sine(t: f32, i_sy: f32) -> f32 {
 /// `p` in `[0, 1)` for a phase shifted back by less than one cycle.
 #[inline]
 fn cycle(p: f32) -> f32 {
-    if p < 0.0 {
-        p + 1.0
+    if p >= 0.0 {
+        return p;
+    }
+    // a tiny negative `p` rounds `p + 1` to 1.0, which is phase 0
+    let q = p + 1.0;
+    if q < 1.0 {
+        q
     } else {
-        p
+        0.0
     }
 }
 
@@ -224,6 +229,13 @@ mod tests {
         );
         assert_eq!(sync_stage(FwStage::Sync3, None), FwStage::Sync3);
         assert_eq!(sync_stage(FwStage::Sync6, sync), FwStage::Sync6);
+    }
+
+    #[test]
+    fn a_phase_a_hair_below_zero_wraps_to_zero_not_one() {
+        assert_eq!(cycle(-1e-9), 0.0);
+        assert_eq!(cycle(-0.25), 0.75);
+        assert_eq!(cycle(0.5), 0.5);
     }
 
     #[test]

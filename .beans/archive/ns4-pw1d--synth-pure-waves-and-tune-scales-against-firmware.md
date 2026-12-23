@@ -24,4 +24,4 @@ Native core equal to the firmware, with the ARM and SHARC harnesses as oracle.
 Level rows, SHAPE saw, SAMPLES, hardware recordings.
 
 ## Summary of Changes
-`synth/fw_pure.rs` (default on, `--legacy-synth-pure-waves`), `tools/synth_tune_law.py`, `tools/synth_stage_golden12.py`; tune law unchanged and tagged VERIFIED.
+`synth/fw_pure.rs` (opt-in `--synth-pure-waves`; default flip waits for the D22 clips), `tools/synth_tune_law.py`, `tools/synth_stage_golden12.py`; tune law unchanged and tagged VERIFIED.

@@ -20,7 +20,7 @@
 ```
 uv run --with unicorn --with capstone python tools/synth_tune_law.py \
     target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --cache target/settled.snap
-487 coarse/fine pairs, 0 mismatches, worst 1 steps of 2^-24 semitone
+487 coarse/fine pairs, 5844 words, 0 mismatches, worst 1 steps of 2^-24 semitone
 ```
 
 So the two ids do not overwrite each other: each sends the sum. This corrects "the last write wins" in [synth-knob-laws](synth-knob-laws.md). That the program's stored fields (fine 7-bit signed, coarse 6-bit signed) reach the two cells unchanged is EMPIRICAL (field order and widths checked, factory values are whole octaves and fifths); the recall was not hooked.
@@ -40,7 +40,7 @@ The strip apply function writes `DM(0xC15AE)` per wave type ([data/synth-p-words
 | `0x121B99` pulse | 320 of 320 |
 | `0x122C5C` SYNC 3..5 | 320 of 320 |
 
-Port: `synth/fw_pure.rs`, golden `tools/synth_stage_golden12.py` (errors under 2e-6 sine, 2e-5 the rest). Forms used:
+Port: `synth/fw_pure.rs`. It is not bit exact: against the models it stays under 2e-6 (sine) and 2e-5 (the rest) on the grid of `tools/synth_stage_golden12.py` (8 start phases over the cycle, 8 increments from 0.002 to 0.47 cycles per sample, through the fades). Forms used:
 
 - sine: `g u (c12 + q (c14 + q (c16 + q c18)))`, `u = 4 |frac(t + 3/4) - 1/2| - 1`, `q = u^2`, `g = 2.1701.. (B + clip(A - f, +-B))`, `f = 2 i`.
 - triangle: `g(i) (P(t, f 4/3) - P(t - 1/2, f 16/9))`, `P(p, r) = xo^2 - (1 - min(1, |x / 2f|))^3 r`, `x = 2 p` wrapped to `[-1, 1)`, `xo = 2 p - 1`.
@@ -51,11 +51,11 @@ Port: `synth/fw_pure.rs`, golden `tools/synth_stage_golden12.py` (errors under 2
 ## Implications
 
 - Tune needs no code change.
-- The default render of PURE sine, triangle, pulses and SYNC pulses follows the firmware (D1304). None of them reads Osc Ctrl.
+- `--synth-pure-waves` renders PURE sine, triangle, pulses and SYNC pulses as the firmware does (D1304, opt-in). The PURE stages do not read Osc Ctrl; the SYNC pulse stage does, as its spread word.
 - Level (`P[16]` 0.175 / 0.2 / 0.25 per pulse) stays with the P table.
 
 ## Follow-ups
 
 1. Hook the program recall of the two tune cells to make the stored-field link VERIFIED.
-2. Listening or clip check of the default change (none was run).
+2. Default flip: run the D22 17 clips with and without `--synth-pure-waves`.
 3. SHAPE saw (`0x12169D`) still plays a plain saw.

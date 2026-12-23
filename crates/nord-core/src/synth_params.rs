@@ -36,8 +36,8 @@ fn is_hold(decay_ms: f32) -> bool {
     decay_ms >= HOLD_DECAY_MS || !decay_ms.is_finite()
 }
 
-/// ASSUMED: the engine's own duty of PURE Pulse 33 / 10 with Osc Ctrl narrowing it; the default
-/// render plays the firmware words instead (`synth/fw_pure.rs`, D1304).
+/// ASSUMED: the engine's own duty of PURE Pulse 33 / 10 with Osc Ctrl narrowing it;
+/// `--synth-pure-waves` plays the firmware words instead (`synth/fw_pure.rs`, D1304).
 pub(crate) fn pulse_base_width(dec: &SynthLayerDecoded) -> f32 {
     match (dec.osc_mode, dec.waveform, dec.osc_category, dec.osc_wave) {
         (SynthOscMode::Analog, VaWaveform::Pulse, 0, 4) => 0.33,

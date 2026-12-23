@@ -30,6 +30,12 @@ STARTS = tuple((s << 29) + 0x01234500 for s in range(8))
 INCREMENTS = (0.002, 0.01, 0.06, 0.15, 0.2, 0.3, 0.4, 0.47)
 
 
+TAG = (
+    "/// VERIFIED: bit-exact stage model (SHARC oracle 320 of 320 words), made by\n"
+    "/// `tools/synth_stage_golden12.py`; checked by `tools/tests/test_synth_stage_golden12.py`.\n"
+)
+
+
 def rows(stage, pulse: int) -> list[tuple[int, int, int, int]]:  # noqa: ANN001
     """`(phase bits, increment bits, pulse word, sample bits)`: starts x increments x 4."""
     one, zero = m.f2u(1.0), m.f2u(0.0)
@@ -89,11 +95,11 @@ def rust() -> str:
     for prefix, data in tables.items():
         for i, name in enumerate(("PHASE", "DT", "WORD", "OUT")):
             if name != "WORD" or prefix == "PULSE":
-                parts.append(g.words_rust(f"{prefix}_{name}", [r[i] for r in data]))
+                parts.append(TAG + g.words_rust(f"{prefix}_{name}", [r[i] for r in data]))
     sync = [r for w in SYNC_WORDS for r in sync_rows(w)]
     for i, name in enumerate(("PHASE", "SHAPE", "WORD", "OUT")):
-        parts.append(g.words_rust(f"SYNC_{name}", [r[i] for r in sync]))
-    parts.append(f"pub(super) const SYNC_DT: u32 = {m.f2u(g.INCREMENTS[1]):#010x};\n")
+        parts.append(TAG + g.words_rust(f"SYNC_{name}", [r[i] for r in sync]))
+    parts.append(TAG + f"pub(super) const SYNC_DT: u32 = {m.f2u(g.INCREMENTS[1]):#010x};\n")
     n = len(tables["SINE"])
     tail = (
         "\n#[test]\nfn golden_tables_have_the_documented_shape() {\n"
