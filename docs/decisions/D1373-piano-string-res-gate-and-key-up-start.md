@@ -1,4 +1,4 @@
-### D1371. The piano String Res gate is opt-in, and the key-up starts where the ARM starts it
+### D1373. The piano String Res gate is opt-in, and the key-up starts where the ARM starts it
 
 - **Status:** accepted
 - **Decided by:** agent (opt-in only, D22)

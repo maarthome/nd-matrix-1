@@ -449,7 +449,7 @@ pub struct FirmwareOptions {
     /// sound's own data (opt-in, D1293; not part of `--firmware-all`).
     pub piano_soft_release: bool,
     /// `--firmware-piano-string-res-gate`: `PianoLayer::firmware_string_res_gate`, no String Res
-    /// resonance on the sounds the ARM skips (opt-in, D1371; not part of `--firmware-all`).
+    /// resonance on the sounds the ARM skips (opt-in, D1373; not part of `--firmware-all`).
     pub piano_string_res_gate: bool,
     /// `--firmware-velocity-curves`: `Stage4Engine::firmware_velocity_curves`, the Aux KB and
     /// Extern curves of the OS update file (opt-in, D1307; not part of `--firmware-all`; needs

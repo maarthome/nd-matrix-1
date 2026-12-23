@@ -903,7 +903,7 @@ pub struct PianoLayer {
     /// `docs/research/piano-string-res.md`); the String Res Level path is not ported.
     pub firmware_string_res: bool,
     /// `--firmware-piano-string-res-gate`: no String Res resonance on a sound whose file byte
-    /// `0x54B` is 0 (`piano/gating.rs`, D1371).
+    /// `0x54B` is 0 (`piano/gating.rs`, D1373).
     pub firmware_string_res_gate: bool,
     /// Scale the sample path by the SMP bus convention (`downstream::FIRMWARE_SAMPLE_SCALE`,
     /// 0.5) instead of the legacy 0.55. Default `false`: the Q31 receiver convention is ASSUMED.

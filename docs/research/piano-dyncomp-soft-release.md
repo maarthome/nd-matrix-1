@@ -45,7 +45,7 @@ It acts only when file byte `0x43C` is 1. That byte is 0 on Bright Grand Sml, St
 
 All times assume an SMP update rate of 43,402.34 / 2 Hz (ASSUMED).
 
-## 4. String Res gate byte (D1371)
+## 4. String Res gate byte (D1373)
 
 | Item | Result | Tag |
 |---|---|---|
@@ -60,7 +60,7 @@ Factory programs: 52 piano layers in 48 programs have String Res on and a sound 
 
 `--piano-type-gating` (manual rule: Electric or `Sml`) is unchanged; it misses Clavinet D6, DX RubbaTines, DX7, Marimba and Vibraphone.
 
-## 5. Key-up record (D1371)
+## 5. Key-up record (D1373)
 
 The key-up selector `0xC00A22B0` starts at a position `p` that each voice stores at note-on, not at the main stroke's byte `0x33` as D1107 had it.
 

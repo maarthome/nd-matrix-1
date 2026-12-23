@@ -29,4 +29,4 @@ Default flips, `Piano String Res Level`, pedal-lift Soft Release.
 
 ## Summary of Changes
 
-`--firmware-piano-string-res-gate`; key-up start position from the note's first voice under the key-up opt-ins; `tools/arm_piano_keyup_select.py`; D1371.
+`--firmware-piano-string-res-gate`; key-up start position from the note's first voice under the key-up opt-ins; `tools/arm_piano_keyup_select.py`; D1373.

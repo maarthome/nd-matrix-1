@@ -43,7 +43,7 @@ impl PianoLayer {
     }
 
     /// `false` only under `firmware_string_res_gate` for a sound whose file byte `0x54B` is 0
-    /// (`npno_level/fw_facts.rs`, D1371). The extra voice's stroke does not depend on the byte.
+    /// (`npno_level/fw_facts.rs`, D1373). The extra voice's stroke does not depend on the byte.
     fn sound_takes_string_res(&self) -> bool {
         !self.firmware_string_res_gate
             || self

@@ -8,7 +8,7 @@
 //! 1. `p` is stored per voice at note-on: `max(selection position, record byte 0x05)`. The key-up
 //!    reads it from the note's first voice, the extra one when the class starts two
 //!    ([`NpnoLevel::key_up_start`]). D1107 had it as the main stroke's byte `0x33`, which is the
-//!    damper-down voice's selection position and so agrees only for that voice (D1371).
+//!    damper-down voice's selection position and so agrees only for that voice (D1373).
 //! 2. The key-up record is the layer-2 record with the largest threshold (byte `0x74`) at or below
 //!    `q = p`; while `p` is above its byte `0x05`, `q += 5` (up to 249) and it is picked again.
 //! 3. `F15 = level_q23(max(0, rec[0x5E] + 2 X - 2 b))`, `X = 5`, `b` the signed per-key byte at
@@ -65,7 +65,7 @@ impl NpnoLevel {
     /// The position `p` of the key-up selector for a note struck at velocity position `t`.
     ///
     /// VERIFIED: listing `0xC00A2130..0xC00A218C` (the stored value) and ARM runs from a fresh
-    /// boot per note (`tools/arm_piano_keyup_select.py`, D1371). The two voices tie in the
+    /// boot per note (`tools/arm_piano_keyup_select.py`, D1373). The two voices tie in the
     /// selector's score, and the first one built wins from a fresh boot; with older voices in the
     /// slots the main voice can win instead, which is not modelled (ASSUMED).
     fn key_up_start(&self, note: u8, t: u16, string_res: bool) -> Option<u16> {
@@ -263,7 +263,7 @@ mod tests {
     }
 
     /// Key-up record and `F15` of note 60 from fresh-boot ARM runs
-    /// (`tools/arm_piano_keyup_select.py`, D1371): `(velocity, String Res, record, word)`.
+    /// (`tools/arm_piano_keyup_select.py`, D1373): `(velocity, String Res, record, word)`.
     #[test]
     fn factory_sounds_reproduce_the_arm_key_up_records() {
         let Some((archive, mut file)) = factory_bank() else {

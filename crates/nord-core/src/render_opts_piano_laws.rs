@@ -1,6 +1,6 @@
 //! The Dyn Comp, Soft Release and String Res gate switches of the shared firmware options
 //! (`--firmware-piano-dyn-comp-law`, `--firmware-piano-soft-release`, D1293;
-//! `--firmware-piano-string-res-gate`, D1371). All opt-in and in no bundle; plain field writes,
+//! `--firmware-piano-string-res-gate`, D1373). All opt-in and in no bundle; plain field writes,
 //! safe between blocks.
 
 use crate::engine::Stage4Engine;
