@@ -145,6 +145,22 @@ fn global_reverb_sounds_like_the_layer_reverb_at_a_fixed_fader() {
         (0..4).flat_map(|_| block(&mut e)).collect::<Vec<f32>>()
     };
     let energy = |v: &[f32]| v.iter().map(|x| f64::from(*x).powi(2)).sum::<f64>();
+    // Energy left once the released note has died away: with the dry gone, only reverb is there.
+    // A mix change also moves the dry gain, so a difference while the note sounds proves nothing.
+    let tail = |global: bool, level: f32, mix: f32| {
+        let mut e = engine(&[], global);
+        e.layer_levels[4].base = level;
+        e.fx_chains[4].reverb_mix = mix;
+        e.fx_sharing.reverb_global = global.then_some(4);
+        settle(&mut e);
+        e.synth_a.note_on(60, 100);
+        block(&mut e);
+        e.synth_a.note_off(60);
+        for _ in 0..8 {
+            block(&mut e);
+        }
+        energy(&block(&mut e))
+    };
     for level in [1.0, 0.5] {
         let (off, on) = (render(false, level, 0.6), render(true, level, 0.6));
         let rel_db = |a: &[f32], b: &[f32]| {
@@ -152,11 +168,11 @@ fn global_reverb_sounds_like_the_layer_reverb_at_a_fixed_fader() {
             10.0 * (energy(&diff) / energy(b)).log10()
         };
         // both renders carry the reverb, or two silent reverbs would agree too
-        for (wet, global) in [(&off, false), (&on, true)] {
-            let heard = rel_db(wet, &render(global, level, 0.0));
+        for global in [false, true] {
+            let (wet, dry) = (tail(global, level, 0.6), tail(global, level, 0.0));
             assert!(
-                heard > -30.0,
-                "level {level}, global {global}: {heard:.1} dB"
+                wet > 1e-4 && wet > 100.0 * dry,
+                "level {level}, global {global}: tail {wet:e} against {dry:e}"
             );
         }
         let db = rel_db(&on, &off);
