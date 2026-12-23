@@ -34,7 +34,7 @@ Ordered by programs. "Opt-in" is a switch that already replaces the item; none o
 
 | Unit and type | Programs | ASSUMED part | Opt-in |
 |---|---:|---|---|
-| Mod 2 CHOR, CHOR var | 48, 55 | Every layer gets the piano unit's words, rescaled to 48 kHz. The synth unit's ARM writes give the same times and corners ([fx-mod2-unit-words](fx-mod2-unit-words.md)); its `VIBE` tap and `ENS` centre delay are half as long ([#1305](https://github.com/ymatrix1/nd-matrix-1/pull/1305)); ASSUMED: the filter words run unscaled at 48 kHz (corners 1.106 times high) | `chorus_ext40` (var: precision only) |
+| Mod 2 CHOR, CHOR var | 48, 55 | Every layer gets the piano unit's words, rescaled to 48 kHz. The synth unit's ARM writes give the same times and corners ([fx-mod2-unit-words](fx-mod2-unit-words.md)); its `VIBE` tap and `ENS` centre delay are half as long ([#1305](https://github.com/ymatrix1/nd-matrix-1/pull/1305)); ASSUMED: the filter words run unscaled at 48 kHz (corners 1.106 times high), and so do the `SPIN` tap offsets (times 1.106 times short) | `chorus_ext40` (var: precision only) |
 | Mod 2 VIBE, VIBE var | 14, 32 | same | none |
 | Mod 2 SPIN, PHAS, PHAS var | 11, 10, 1 | same | none |
 | Mod 2 FLANG, FLANG var | 5, 4 | same | none |
