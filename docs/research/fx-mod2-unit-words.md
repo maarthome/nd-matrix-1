@@ -32,19 +32,20 @@ CHOR variation (`c[7..20]`), VIBE (`c[-21..-8]`) and SPIN variation (`c[15..18]`
 
 - VERIFIED: every word the ARM writes to a synth unit's Mod 2 is the piano word, or the piano word converted to twice the frame rate. For what the ARM writes, a synth layer needs no words of its own.
 - **The port does not rescale every delay.** `FwLawStage` has an empty delay list for `SPIN` (types 10, 11), so its tap offsets stay in DSP frames and are 1.106 times short at 48 kHz, on every layer. `CHOR`, `FLANG`, `VIBE` and `ENS` (exact laws) are rescaled.
-- **Not true of two static image words** (found by [#1305](https://github.com/ymatrix1/nd-matrix-1/pull/1305), not reproduced here): the `VIBE` tap (-600) and the `ENS` centre delay (-167) are the same words on the synth and piano units, so they last half as long on a synth layer. A synth layer therefore does need its own handling of those two.
+- **One static image word is not converted** (word equality found by [#1305](https://github.com/ymatrix1/nd-matrix-1/pull/1305), not reproduced here): the `VIBE` tap (-600) is the same on the synth and piano units. The routine uses it as a raw ring offset (`fx/fw_vibe.rs`), so it lasts half as long on a synth layer.
+- The `ENS` words `c[6]`, `c[7]`, `c[10]` (-167) are also the same on both units, but they multiply the depth (`tap = c[6] depth - 2 +- lfo depth`, `fx/fw_ens.rs`). The synth unit's doubled `c[2..4]` doubles the tap in frames, so the duration is kept (test `the_ens_taps_scale_with_the_depth_words`).
 - The filter words are **not** rescaled by the port: it runs the 43,402 Hz coefficients at the host rate, so at 48 kHz the corners sit 1.106 times high (332, 1,437 and 1,327 Hz). This holds for every layer.
 - Organ words equal the piano words, except ENS `c[2..4]` at amounts 1 and 2 and the CHOR delay targets at amounts 0 and 1 (where the effect is dry).
 
 ## Limits
 
-- The captures show what the ARM writes. The static words of each unit's image row are not compared here; [#1305](https://github.com/ymatrix1/nd-matrix-1/pull/1305) compares them and finds the two differences of s3.
+- The captures show what the ARM writes. The static words of each unit's image row are not compared here; [#1305](https://github.com/ymatrix1/nd-matrix-1/pull/1305) compares them; of the differences it reports, only the `VIBE` tap changes a duration (s3).
 - The type-change captures hold only words that differ from the ARM's copy at that moment.
 - No hardware recording.
 
 ## Implications
 
-- OQ21a: the ARM writes need no per unit words; the two static delays do ([#1305](https://github.com/ymatrix1/nd-matrix-1/pull/1305)). The hardware clips stay open.
+- OQ21a: the ARM writes need no per unit words; the static `VIBE` tap does ([#1305](https://github.com/ymatrix1/nd-matrix-1/pull/1305)). The hardware clips stay open.
 
 ## Follow-ups
 
