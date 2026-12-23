@@ -460,7 +460,7 @@ pub struct FirmwareOptions {
     /// engine envelope path, opt-in; D226).
     pub piano_key_up: bool,
     /// `--piano-stream-edges`: `PianoLayer::firmware_stream_edges`, the hardware's samples at the
-    /// start and loop seam of a `.npno` stroke (opt-in, D22; not part of `--firmware-all`, see
+    /// start (four positions early) and loop seam of a `.npno` stroke (opt-in, D22; not part of `--firmware-all`, see
     /// `render_opts_piano_edges`).
     pub piano_stream_edges: bool,
     /// `--piano-unison-fw`: `PianoLayer::firmware_unison` (opt-in, needs the firmware piano
