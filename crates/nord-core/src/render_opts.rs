@@ -1514,6 +1514,7 @@ impl FirmwareOptions {
         if has("--legacy-mod-fx-laws") {
             o.fx.mod_fx_laws = false;
         }
+        o.fx.compressor_limiter |= has("--fx-compressor-limiter");
         o.fx.delay_line |= has("--fx-delay-line");
         o.fx.delay_fb_space |= has("--fx-delay-fb-space");
         o.fx.delay_fb_vibe |= has("--fx-delay-fb-vibe");
@@ -2578,6 +2579,9 @@ impl FirmwareOptions {
                 .any(|p| p == "legacy-fx-ports" || p == "legacy-mod2")
         {
             parts.push("legacy-clean-drive".into());
+        }
+        if self.fx.compressor_limiter {
+            parts.push("fx-compressor-limiter".into());
         }
         for (on, name) in [
             (self.fx.delay_line, "fx-delay-line"),
