@@ -67,7 +67,7 @@ Reading (ASSUMED): the companion is the `.npdl` file and holds the recorded peda
 
 | Where | Result | Tag |
 |---|---|---|
-| Nord Sound Manager v9.26 (Windows), static strings | Has a `Piano Pedal` partition name, classes `SPartitionPedal` and `CCheckOldPedalSounds`, and `npdl` in its file extension list | VERIFIED (strings of the program) |
+| Nord Sound Manager v9.26 (Windows), static strings | Has a `Piano Pedal` partition name, classes `SPartitionPedal` and `CCheckOldPedalSounds`, and `npdl` in its file extension list | EMPIRICAL (strings of the program) |
 | The same program, PE resources | Icons (3.9 MB), 30 small `RCDATA` entries (48 KB) and a manifest; no room there for a recording, and no `CNSP` file found elsewhere in it | EMPIRICAL (7-Zip listing, byte scan) |
 | `Nord Stage 4 Piano Banks Rev H.zip` (official download, central directory read with range requests, 71 KB) | 38 `.npno` files in folders and nothing else; no `.npdl` | VERIFIED (zip listing) |
 | `Astoria_Grand_Sml_6.1.npno` (catalog download, 78,456,748 bytes) | Category 5; 671 stroke records, all on mapped roots; kinds 0 (normal) and 2 (release) only, like the factory `Sml` files. No record for a pedal sound | EMPIRICAL (header and record scan; audio bytes outside the records not checked) |
