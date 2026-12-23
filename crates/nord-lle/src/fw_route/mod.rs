@@ -3,7 +3,8 @@
 //! Default off: the engine keeps `load::default_routes` and its digests.
 //!
 //! Per FX pass, each tone chip's newest transmit half is copied word for word into its receive
-//! block (even wire words to FX core 1, odd to FX core 2, as the receive descriptors say), and
+//! block (even wire words to FX core 1, odd to FX core 2, as the receive descriptors say; the voice
+//! buses take both passes since the last FX pass at half rate, [`voice`]), and
 //! FX core 2's output goes to the FX core 1 strip words it addresses. The host is FX core 1 alone.
 //! The SY frame goes to the three synth cores before their passes ([`sy`], D1106), and the SMP's
 //! transmit units into both FX cores ([`smp`]). The voice cores' pitch words reach the SY through
@@ -21,6 +22,7 @@ mod levels;
 pub mod plan;
 pub mod smp;
 pub mod sy;
+mod voice;
 
 pub use levels::{report, Levels};
 
@@ -97,6 +99,10 @@ struct Wire {
     link: Link,
     seen: [Vec<u32>; 2],
     newest: usize,
+    /// The half whose voice buses changed last (they need not move with the other words).
+    voice_half: usize,
+    /// That half after each of the last two passes, oldest first ([`voice`]).
+    passes: [Vec<u32>; 2],
 }
 
 struct Hook {
@@ -144,7 +150,7 @@ impl PassHook for Hook {
             smp.deliver(half, self.fx, nodes, &self.levels);
         }
         for w in &self.wires {
-            let words = w.seen[w.newest].clone();
+            let words = voice::halve_rate(&w.seen[w.newest], &w.passes);
             let Some(c1) = core(nodes, fx1) else { return };
             let rx = half_of(c1, &w.link.rx, &block0).words.clone();
             for (&(k, dm), &v) in rx.iter().zip(&words) {
@@ -183,10 +189,15 @@ impl PassHook for Hook {
             for h in 0..2 {
                 let now = read(c, &w.link.tx[h]);
                 if now != w.seen[h] {
+                    if voice::changed(&w.seen[h], &now) {
+                        w.voice_half = h;
+                    }
                     w.seen[h] = now;
                     w.newest = h;
                 }
             }
+            w.passes.swap(0, 1);
+            w.passes[1].clone_from(&w.seen[w.voice_half]);
         }
         if self.fx[1] == Some(node) {
             self.return_fx2(nodes);
@@ -291,6 +302,8 @@ impl<A: ArmHost> LleEngine<A> {
                     row: link.block.min(2),
                     seen: [vec![0; link.tx[0].len()], vec![0; link.tx[1].len()]],
                     newest: 0,
+                    voice_half: 0,
+                    passes: [vec![0; link.tx[0].len()], vec![0; link.tx[0].len()]],
                     link,
                 })
             })

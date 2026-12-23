@@ -66,7 +66,9 @@ mod program;
 mod program_export;
 mod program_fx;
 mod program_fx_export;
+mod program_globals;
 mod program_ops;
+mod program_perf;
 mod pstick;
 mod routing;
 mod section_edit;
@@ -203,6 +205,8 @@ pub struct Stage4Engine {
     /// CC64 follows the firmware: only the exact values 0, 64 (half) and 127 act (D279, default).
     /// `false` (`--legacy-pedal-cc64`) takes CC64 as a continuous depth, `>= 64` down.
     pub firmware_cc64: bool,
+    /// `--fx-defaults-firmware` (run option): Layer Init moves the FX chain to these defaults too.
+    pub(crate) fx_defaults_firmware: bool,
     /// Firmware pedal and pitch stick laws (D495). Volume is on by default.
     pub control_laws: ControlLaws,
     /// Optional direct MIDI channel for each layer; these notes bypass keybed splits.
@@ -255,6 +259,12 @@ pub struct Stage4Engine {
     /// Opt-in (`--synth-sustain-pedal`): the Synth layers follow the SUSTPED bit of the loaded
     /// program (`cbin::synth_sustain`), and the firmware default (on) when no program is loaded.
     pub synth_sustain_program: bool,
+    /// Opt-in (`--program-fx-global`): a loaded program sets [`Stage4Engine::fx_sharing`] from its
+    /// GLOBAL effect flags (`cbin::program_flags`). Set with `set_program_fx_global`.
+    pub program_fx_global: bool,
+    /// Opt-in (`--program-performance`): a loaded program sets the pitch stick routing and Synth
+    /// ranges and the Synth KB Hold (`cbin::program_perf`). Set with `set_program_performance`.
+    pub program_performance: bool,
     /// Copy/Paste buffer; survives program changes. Control thread only.
     pub clipboard: Option<Clip>,
     /// Single-level Undo snapshot. Control thread only.
@@ -342,6 +352,7 @@ impl Stage4Engine {
             master_clock: MasterClock::default(),
             global_midi_channel: Some(0),
             firmware_cc64: true,
+            fx_defaults_firmware: false,
             control_laws: ControlLaws::default(),
             layer_midi_channels: [None; 7],
             aux_kb: AuxKb::default(),
@@ -365,6 +376,8 @@ impl Stage4Engine {
             synth_layer_law: true,
             leslie_parked: [None, None, None],
             synth_sustain_program: false,
+            program_fx_global: false,
+            program_performance: false,
             clipboard: None,
             undo: undo::UndoSlot::default(),
             undo_hint: UndoHint::default(),
