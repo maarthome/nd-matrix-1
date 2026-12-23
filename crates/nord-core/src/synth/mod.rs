@@ -82,6 +82,7 @@ mod p_words;
 mod pattern;
 mod pattern_presets;
 mod perf;
+mod press_order;
 mod render;
 mod render_va;
 mod run_switches;
@@ -557,6 +558,9 @@ pub struct SynthLayer {
     pub glide_sec: f32,
     /// Opt-in `--synth-glide-law`: the firmware's speed for `glide_sec`'s knob (`fw_glide.rs`).
     pub glide_law: bool,
+    /// Opt-in `--synth-mono-return-law`: priority Off returns to the previously pressed key
+    /// (`press_order.rs`).
+    pub mono_return_law: bool,
     pub note_priority: NotePriority,
     /// Fine + coarse tuning in cents.
     pub pitch_cents: f32,
@@ -635,6 +639,7 @@ pub struct SynthLayer {
     held_keys: [bool; 128],
     held_velocities: [u8; 128],
     held_gains: [f32; 128],
+    press_order: press_order::PressOrder,
     arp_active_notes: [Option<u8>; MAX_SYNTH_VOICES],
     arp_rng: u32,
     /// Gate, Pattern, KB Hold, KB Sync and Master Clock sync (`perf.rs`).
@@ -788,6 +793,7 @@ impl SynthLayer {
             legato: false,
             glide_sec: 0.0,
             glide_law: false,
+            mono_return_law: false,
             note_priority: NotePriority::Off,
             pitch_cents: 0.0,
             amp_velocity: 1.0,
@@ -832,6 +838,7 @@ impl SynthLayer {
             held_keys: [false; 128],
             held_velocities: [0; 128],
             held_gains: [1.0; 128],
+            press_order: Default::default(),
             arp_active_notes: [None; MAX_SYNTH_VOICES],
             arp_rng: 0xA341_316C,
             perf: PerfState::default(),

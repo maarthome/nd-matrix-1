@@ -19,7 +19,7 @@ Make the fast synth engine sound like the firmware on the factory programs.
 - [x] Opt-in `--synth-fw-env-law-ladder` with tests that fail without it.
 - [ ] D22 guard with the flag (hardware clips not available in the cloud container).
 - [x] Owner listening: the kick is there in the full mix render with the flag (`shoreline_depois`, chat, 2026-12-23).
-- [x] Owner default decision: flip if validated against the firmware (chat, 2026-12-23); envelope depth validated on 19 of 19 conclusive oracle runs.
+- [x] Owner default decision: flip if validated against the firmware (chat, 2026-12-23); envelope depth supported by the oracle on 19 conclusive layer A runs (15 within 1 semitone); 12 inconclusive, 3 not run.
 - [ ] Decision file (takes the PR number; no PR yet).
 - [ ] Root cause of the LP12 / LP24 clip regressions of the full law.
 

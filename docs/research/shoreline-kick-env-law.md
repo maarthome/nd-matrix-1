@@ -41,16 +41,31 @@ Removing only the factors does not fix it (D236: `lead` and `pad` stay worse). T
 
 ## 4. Firmware validation of the envelope depth
 
-`tools/synth_env_trace.py` injects the program's cutoff, envelope knobs and envelope amount into the ORG core 2 oracle and reports the cutoff index (knob semitones) of layer A; this is the harness that section 3 lacked. Shoreline: firmware peak 75.0, 96 semitone law 57.0, firmware law 75.3 (VERIFIED, oracle).
+`tools/synth_env_trace.py` injects the program's cutoff, envelope knobs and envelope amount into the ORG core 2 oracle and reports the cutoff index (knob semitones) of **layer A only**; this is the harness that section 3 lacked. Rows: [data/shoreline-env-law-oracle.csv](data/shoreline-env-law-oracle.csv). Shoreline: firmware peak 75.0, 96 semitone law 57.0, firmware law 75.3.
 
-All 34 changed programs with a Ladder24 layer A and a non zero envelope amount: 31 ran, 3 did not (`Boxxx`, `Gravity Pattern`, `Dramatic Opening`: the capture has no key 60 voice words).
+The 34 rows are the programs that the switch changes and whose layer A is Ladder24 with a non zero envelope amount (of 49 factory programs with a Ladder24 layer that uses the envelope; layers B and C were not traced).
 
-| Oracle run | Programs | Firmware law within 1 / 3 semitones of the oracle peak | 96 semitone law within 3 | Firmware law closer |
-|---|---|---|---|---|
-| Filter envelope reached its peak | 19 | 15 / 17 | 0 | 19 |
-| Filter envelope did not reach its peak in the harness (inconclusive) | 12 | 1 / 3 | 4 | 2 |
+| Result | Programs |
+|---|---|
+| Conclusive (oracle filter envelope reached its peak) | 19: firmware law within 1 semitone of the oracle peak in 15, within 3 in 17; closer than the 96 semitone law in 19; the 96 semitone law within 3 in none |
+| Inconclusive (envelope did not reach its peak in the harness) | 12: firmware law closer in 2, so these do not support the law |
+| Not run (no key 60 voice words in the capture) | 3: `Boxxx`, `Gravity Pattern`, `Dramatic Opening` |
 
-Median absolute peak error on the 19: 9.8 semitones (96 law), 0.6 (firmware law). Outliers: `Patch Fields` -8.6 (96 law -14.9), `Scream Lead AT` -5.6 (-7.1). The cause of the 12 inconclusive runs is not diagnosed (some never key a voice, the others stop near the idle level 0.49).
+So the depth is supported on part of the affected set, not on all of it. Outliers among the conclusive rows: `Patch Fields` -8.6 (96 law -14.9), `Scream Lead AT` -5.6 (-7.1). The cause of the inconclusive runs is not diagnosed.
+
+Commands (local firmware, never committed; OS v1.66 unpacked in `target/fw_unpacked`):
+
+```bash
+C=target/fw_unpacked
+python tools/ns4_dsp_images.py $C/bank0_CODE.bin --out target/DSP
+python tools/ns4_dsp_ldr.py target/DSP/dsp_image_2_ORG.bin --sram target/DSP/ORG
+uv run --with unicorn --with capstone python tools/arm_screens.py boot $C/bank0_CODE.bin $C/bank0_SRAM.bin --out target/oled/state.bin
+uv run --with unicorn --with capstone python tools/arm_store.py store $C/bank0_CODE.bin $C/bank0_SRAM.bin --state target/oled/state.bin --name "Studio Grand" --out target/oled/eeprom.bin
+cargo build --release -p nord-sharc --bin sharc-sys -p nord-tools --bin synth_env_native
+# per program ($P = factory_programs/Program/Bank A/Shoreline Whl.ns4p, from `ns4 backup --extract`)
+uv run --with unicorn --with capstone python tools/arm_dsp_capture.py one $C/bank0_CODE.bin $C/bank0_SRAM.bin --eeprom target/oled/eeprom.bin --out target/arm_dsp_all "$P"
+uv run --with numpy python tools/synth_env_trace.py report target/arm_dsp_all/Bank_A__Shoreline_Whl.txt.gz "$P" --sharc-sys target/release/sharc-sys --image target/DSP/ORG/core2_sram.bin --native target/release/synth_env_native --workdir target/synth_env
+```
 
 Not matched: after the decay the oracle filter envelope holds at 0.5 on Shoreline (cutoff index 37.5) while the engine decays to 0 (the D210 sustain law, `--synth-fw-adr-law`, still opt-in; audible sustain ASSUMED).
 
@@ -58,11 +73,11 @@ Not matched: after the decay the oracle filter envelope holds at 0.5 on Shorelin
 
 - The envelope law on Ladder24 layers is the default (owner, chat 2026-12-23: flip if validated against the firmware). `--legacy-synth-fw-env-law-ladder` restores the 96 semitone sweep.
 - Every non Ladder24 layer renders bit for bit as before.
-- The D22 clip guard was not run; this is an owner exception, as in D363. The decision file takes its number from the pull request (not opened yet).
+- The D22 clip guard was not run; this is an owner exception, as in D363. On the D363 build the full law moved `leaky_stabs` from 1.53 to 1.68 (worse) and `sci_fi_80s` to 1.66. The decision file takes its number from the pull request (not opened yet).
 
 ## Follow-ups
 
-1. Run the D22 guard on the Part A clips (needs the audio).
+1. Run the D22 guard (needs the audio): `tools/synth_validate.py` with and without `--extra=--legacy-synth-fw-env-law-ladder`, and `ag_synth ... env_ladder=1` for the Audible Genius clips.
 2. Diagnose the 12 inconclusive and 3 failed oracle runs.
 3. The D210 decay sustain 0.5, then the LP12 / LP24 gap (OQ57).
 4. Check the filter words of the `synth-rows-unison` oracle runs.
