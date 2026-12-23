@@ -9,7 +9,7 @@
 
 use super::ProgramControl;
 use crate::audio::AudioCommand;
-use crossbeam_channel::Sender;
+use crossbeam_channel::{Receiver, Sender};
 use nord_core::midi::MidiEvent;
 use nord_core::render_opts::FirmwareOptions;
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -57,13 +57,17 @@ impl ControlLink {
     /// call (the output device changed) returns the last firmware switches, opt-outs included, so
     /// the new engine does not fall back to its own defaults. The caller applies them to that engine
     /// before its stream starts: nothing goes through the command queue, so a full queue cannot lose
-    /// them. The rest of the panel state is not restored.
+    /// them. Commands still waiting in `queued` (the old stream stopped draining) may hold older
+    /// switches, so their count is returned too: the new callback applies the switches again after
+    /// that many commands (`AudioCallback::with_restore`). The queue is not touched, so no
+    /// producer can be overtaken. The rest of the panel state is not restored.
     #[must_use]
     pub fn attach(
         &self,
         sample_rate: f32,
         to_audio: Sender<AudioCommand>,
-    ) -> Option<FirmwareOptions> {
+        queued: &Receiver<AudioCommand>,
+    ) -> Option<(FirmwareOptions, usize)> {
         let mut control = Box::new(ProgramControl::new(sample_rate, to_audio));
         let mut state = self.lock();
         let replay = match &mut *state {
@@ -80,7 +84,8 @@ impl ControlLink {
                     // The shadow only: the caller applies the same switches to the new engine.
                     control.dispatch(AudioCommand::SetFirmwareOptions(opts));
                 }
-                last
+                // Counted under the lock: no newer switch command can be among them.
+                last.map(|opts| (opts, queued.len()))
             }
         };
         *state = State::Active(control);
@@ -166,13 +171,13 @@ mod tests {
     fn a_new_output_device_gets_the_firmware_switches_even_with_a_full_queue() {
         let link = ControlLink::new();
         let (tx, rx) = crossbeam_channel::bounded(1);
-        assert_eq!(link.attach(48_000.0, tx.clone()), None);
+        assert_eq!(link.attach(48_000.0, tx.clone(), &rx), None);
         let opts = FirmwareOptions::legacy_all();
         assert!(link.send(AudioCommand::SetFirmwareOptions(opts), &tx));
         assert!(tx.is_full(), "the old stream stopped draining");
 
-        assert_eq!(link.attach(44_100.0, tx), Some(opts));
-        assert_eq!(rx.try_iter().count(), 1, "nothing more was queued");
+        assert_eq!(link.attach(44_100.0, tx, &rx), Some((opts, 1)));
+        assert_eq!(rx.try_iter().count(), 1, "the queue is left alone");
     }
 
     #[test]
@@ -181,7 +186,7 @@ mod tests {
         let (tx, rx) = crossbeam_channel::unbounded();
         let opts = FirmwareOptions::legacy_all();
         assert!(link.send(AudioCommand::SetFirmwareOptions(opts), &tx));
-        assert_eq!(link.attach(48_000.0, tx), None);
+        assert_eq!(link.attach(48_000.0, tx, &rx), None);
         assert_eq!(rx.try_iter().count(), 1);
     }
 
