@@ -1,4 +1,4 @@
-//! Firmware percussion envelope and levels, default since D<PR> (`--b3-percussion-envelope off`).
+//! Firmware percussion envelope and levels, default since D1284 (`--b3-percussion-envelope off`).
 //!
 //! Research: `docs/research/organ-percussion-consumer.md`, D465. The B3 processor `0x121E2B` keeps
 //! the percussion envelope `e` in `DM 0xB44B4` and steps it once per DSP frame:

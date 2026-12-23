@@ -1,4 +1,4 @@
-//! Firmware dry gain of the B3 percussion, default since D<PR> (`--b3-percussion-gain off`).
+//! Firmware dry gain of the B3 percussion, default since D1284 (`--b3-percussion-gain off`).
 //!
 //! Research: `docs/research/organ-percussion-oracle.md`, D289. The real ARM writes `DM 0xB44C0 = 0.7`
 //! (`0x3F333332`) when `kB3PercEnable` is on and `1.0` when it is off, for Normal and Soft, Slow and
@@ -125,7 +125,7 @@ mod tests {
     #[test]
     fn the_switch_reads_back_and_other_models_are_untouched() {
         let mut o = OrganLayer::new(48_000.0);
-        assert!(o.percussion_fw_gain_on(), "default since D<PR>");
+        assert!(o.percussion_fw_gain_on(), "default since D1284");
         o.set_percussion_fw_gain(false);
         assert!(!o.percussion_fw_gain_on());
         o.set_percussion_fw_gain(true);

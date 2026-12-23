@@ -1,4 +1,4 @@
-//! The organ and synth switches that are on in [`FirmwareOptions::default`] (D<PR>):
+//! The organ and synth switches that are on in [`FirmwareOptions::default`] (D1284):
 //! their `--legacy-*` opt-outs and summary names. The on / off switches (`--b3-percussion-gain`,
 //! `--b3-percussion-envelope`, `--vox-vibrato-program`) opt out with `off`.
 

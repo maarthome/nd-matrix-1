@@ -1,5 +1,5 @@
 //! Firmware key weights of the B3 percussion partial (`--b3-percussion-weights`; on by default
-//! wherever `NS4_WAVE_TABLES` names an OS update file, D<PR>). Spec:
+//! wherever `NS4_WAVE_TABLES` names an OS update file, D1284). Spec:
 //! `docs/specs/organ-engine.md` section 3.4.3. Research:
 //! `docs/research/organ-percussion-key-weights.md`.
 //!
@@ -134,7 +134,7 @@ pub fn firmware_status_of(env: Option<&str>) -> Result<bool, String> {
 
 impl OrganLayer {
     /// Switches the firmware percussion key weights on the B3 weight path
-    /// (`--b3-percussion-weights`, default on with an OS update file, D<PR>). Without an OS update file the layer keeps the 4'
+    /// (`--b3-percussion-weights`, default on with an OS update file, D1284). Without an OS update file the layer keeps the 4'
     /// column (D22). Setup-time call (reads the file).
     pub fn set_b3_percussion_weights(&mut self, on: bool) {
         let table = if on { self.parts.perc() } else { None };

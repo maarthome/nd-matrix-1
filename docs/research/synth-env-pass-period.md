@@ -119,12 +119,12 @@ Not every segment is equal or better, so there is nothing to flip now. The one l
 
 ## 9. The default flip and the clip loss that remains (2026-12-23)
 
-The settled tables are the default since D<PR> (owner: flip what is verified against the firmware). Re-measured on `main` at `dc70bc756` with the other flips of D<PR>, `tools/synth_validate.py`, variant `strip+st+tbl`, lower is better:
+The settled tables are the default since D1284 (owner: flip what is verified against the firmware). Re-measured on `main` at `dc70bc756` with the other flips of D1284, `tools/synth_validate.py`, variant `strip+st+tbl`, lower is better:
 
 | Build | Settled off | Settled on | Change |
 |---|---|---|---|
 | default, 17 clips, this switch alone | 3.481 | 3.562 | +0.082 |
-| `--synth-fw-env-law --synth-fw-filter`, 17 clips, all D<PR> switches | 4.134 | 4.167 | +0.033 |
+| `--synth-fw-env-law --synth-fw-filter`, 17 clips, all D1284 switches | 4.134 | 4.167 | +0.033 |
 
 | `sweep_12db` only | Settled off | Settled on |
 |---|---|---|
@@ -133,7 +133,7 @@ The settled tables are the default since D<PR> (owner: flip what is verified aga
 | `--synth-fw-env-law` | 2.06 | 2.70 |
 | both | 2.68 | 3.01 |
 
-(The `sweep_12db` rows are all other D<PR> switches on; only the settled tables change.)
+(The `sweep_12db` rows are all other D1284 switches on; only the settled tables change.)
 
 - The port is not the cause: the tables equal the installer words (D212) and the pass is 2 DSP frames (D237).
 - The cause is the consumer. The filter attack of A:57 is 947 ms (stale table: 690 ms), so the default envelope to cutoff path (96 semitones, `EMPIRICAL`, with cutoff factors fitted under the stale tables) opens late and the clip loses 1.4 dB of presence and of brilliance.

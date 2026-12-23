@@ -202,7 +202,7 @@ impl LayerFxChain {
             }
         }
 
-        // D<PR>: the firmware ping-pong is the default on a digital delay. On an analog delay the
+        // D1284: the firmware ping-pong is the default on a digital delay. On an analog delay the
         // drive placement below is ASSUMED, so that case stays opt-in.
         let fw_ping_pong = self.firmware_fx.delay_ping_pong
             && (!self.delay_analog || self.firmware_fx.delay_ping_pong_analog);

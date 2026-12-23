@@ -380,7 +380,7 @@ pub struct FirmwareOptions {
     /// percussion partial on the `B3Wheels` path (`organ/b3_perc_weights.rs`; needs
     /// `NS4_WAVE_TABLES`).
     pub b3_percussion_weights: Option<bool>,
-    /// `--vox-vibrato-program on|off` (`None` leaves the engine; on by default, D<PR>): a Vox layer takes its vibrato depth from the
+    /// `--vox-vibrato-program on|off` (`None` leaves the engine; on by default, D1284): a Vox layer takes its vibrato depth from the
     /// program's Vox vibrato type, not the B3 type (`engine/vox_vibrato.rs`, D1089).
     pub vox_vibrato_program: Option<bool>,
     /// `--vox-key-queue on|off` (`None` = off): the Vox weights of a key follow the firmware
@@ -396,10 +396,10 @@ pub struct FirmwareOptions {
     /// `--b3-bass-exact on|off` (`None` = off): the bit identical native Bass routines instead of
     /// the default fast f64 ones (about 1e-5 relative RMS apart, D299); only with the stage on.
     pub b3_bass_exact: Option<bool>,
-    /// `--b3-percussion-gain on|off` (on by default, D<PR>): the firmware percussion dry gain 0.7 (`DM
+    /// `--b3-percussion-gain on|off` (on by default, D1284): the firmware percussion dry gain 0.7 (`DM
     /// 0xB44C0`, D289) instead of the legacy Normal-only 0.708 dip.
     pub b3_percussion_gain: Option<bool>,
-    /// `--b3-percussion-envelope on|off` (on by default, D<PR>): the firmware percussion envelope and
+    /// `--b3-percussion-envelope on|off` (on by default, D1284): the firmware percussion envelope and
     /// level ratios (D465) instead of the legacy exponential decay.
     pub b3_percussion_envelope: Option<bool>,
     /// `--b3-processor on|off` (`None` = off): the B3 key stage on the firmware processor
@@ -568,7 +568,7 @@ pub struct FirmwareOptions {
     pub synth_res_smooth: bool,
     /// `--synth-stage3`: `SynthLayer::fw_stage3` (raw filter type 3 runs the stage `0x1257B2`).
     pub synth_stage3: bool,
-    /// `SynthLayer::knob_words` (cutoff through the firmware word, D490), on by default (D<PR>;
+    /// `SynthLayer::knob_words` (cutoff through the firmware word, D490), on by default (D1284;
     /// `--legacy-synth-knob-words`).
     pub synth_knob_words: bool,
     /// `--synth-fm-unison`: `SynthLayer::fm_unison` (FM sounds play Unison).
@@ -577,7 +577,7 @@ pub struct FirmwareOptions {
     pub synth_fixed_osc_ctrl: bool,
     /// `--synth-octave-limit`: `SynthLayer::octave_fw_limit` (Octave Shift stops at +/-2).
     pub synth_octave_limit: bool,
-    /// `SynthLayer::arp_range_law` (the ARM's arpeggiator RANGE pool), on by default (D<PR>;
+    /// `SynthLayer::arp_range_law` (the ARM's arpeggiator RANGE pool), on by default (D1284;
     /// `--legacy-synth-arp-range-law`).
     pub synth_arp_range_law: bool,
     /// `--synth-arp-accent-law`: `SynthLayer::arp_accent_law` (the ARM's accent on the key byte).
@@ -589,7 +589,7 @@ pub struct FirmwareOptions {
     /// `--synth-unison-gain <factor>`: `SynthLayer::unison_gain` (opt-in, default 1.0).
     pub synth_unison_gain_milli: Option<u16>,
     /// `--synth-unison-weights`: `SynthLayer::unison_fw_weights` (unison as loud as one voice,
-    /// per-voice gain `sqrt(2 / N)`; analog and wavetable). On by default (D<PR>;
+    /// per-voice gain `sqrt(2 / N)`; analog and wavetable). On by default (D1284;
     /// `--legacy-synth-unison-weights`).
     pub synth_unison_weights: bool,
     /// `--synth-filter-gain`: `SynthLayer::filter_type_gain` (oracle filter gain by type, D195);
@@ -628,7 +628,7 @@ pub struct FirmwareOptions {
     /// EMPIRICAL 0.4 of D22. Opt-in: it fails the 17-clip guard on `synth_leaky`.
     pub synth_noise_row_oracle: bool,
     /// `--synth-settled-rates`: `SynthLayer::settled_rates` (the settled envelope rate tables on the
-    /// default strip chain, D212 / D237). Strip chain only. On by default (D<PR>;
+    /// default strip chain, D212 / D237). Strip chain only. On by default (D1284;
     /// `--legacy-synth-settled-rates`).
     pub synth_settled_rates: bool,
     /// `--synth-osc-env-morph` / `--legacy-synth-osc-env-morph`: `Stage4Engine::synth_osc_env_morph`
@@ -1047,7 +1047,7 @@ impl FirmwareOptions {
                 );
             }
         }
-        // D<PR>: like the key taper, the percussion key weights are the default with a readable
+        // D1284: like the key taper, the percussion key weights are the default with a readable
         // file; `--b3-percussion-weights off` and `--legacy-all` keep the 4' column.
         if o.b3_percussion_weights.is_none() {
             o.b3_percussion_weights = crate::render_opts_organ_click::default_with_image(

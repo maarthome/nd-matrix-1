@@ -146,7 +146,7 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
         o.fx.mod_fx_laws = false;
     }
     o.fx.compressor_response |= has("--fx-compressor-response");
-    // D1152, D<PR>: these switches are the default in both modes; an opt-out turns its switch off
+    // D1152, D1284: these switches are the default in both modes; an opt-out turns its switch off
     // in both.
     o.apply_fx_flip_args(args);
     o.apply_flip_args(args);

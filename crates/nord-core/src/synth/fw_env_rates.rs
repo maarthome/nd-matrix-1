@@ -117,7 +117,7 @@ pub const SETTLED_TABLES: RateTables = RateTables {
 
 /// Tables of a strip chain with `SynthLayer::settled_rates` off (`--legacy-synth-settled-rates`).
 /// The settled tables are VERIFIED (D212) and the 2 frame pass they imply is VERIFIED (D237); they
-/// are the engine default since D<PR>, although 8 of 17 hardware clips scored worse with them when
+/// are the engine default since D1284, although 8 of 17 hardware clips scored worse with them when
 /// D237 measured (`docs/research/synth-env-pass-period.md`).
 pub const DEFAULT_TABLES: RateTables = LEGACY_TABLES;
 

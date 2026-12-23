@@ -67,7 +67,7 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
 ];
 
 /// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Windows x86_64
-/// release for D<PR> (every segment but `piano` moved).
+/// release for D1284 (every segment but `piano` moved).
 const WHOLE: &str = "6c7d29a80ba25d849581e122ffe31ffc1e420c6cd71bfae977bad24e375e44b9";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.

@@ -15,7 +15,7 @@ const SETTLE_FRAMES: usize = 48_000;
 /// The changes to the default `FirmwareFx` this harness can apply: the off-by-default switches of
 /// `docs/research/fx-same-input.md` s4 by field name, and `no_<field>` to take a default away
 /// (`no_clean_drive`: the `tanh` drive of before D1208; `no_delay_fb_filter`: before D1152; the
-/// others: before D<PR>).
+/// others: before D1284).
 pub const FX_SWITCHES: [&str; 20] = [
     "mod1_unit_calls",
     "compressor_first",

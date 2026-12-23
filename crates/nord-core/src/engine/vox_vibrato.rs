@@ -1,4 +1,4 @@
-//! Default since D<PR> (`--vox-vibrato-program off` turns it off): a Vox layer takes its vibrato depth from the program's Vox
+//! Default since D1284 (`--vox-vibrato-program off` turns it off): a Vox layer takes its vibrato depth from the program's Vox
 //! vibrato type instead of the B3 type (`cbin/organ_vibrato_types.rs`).
 
 use super::Stage4Engine;
@@ -13,7 +13,7 @@ pub(super) struct VoxVibrato {
 }
 
 impl Default for VoxVibrato {
-    /// From the program's Vox vibrato type (D1089, default since D<PR>).
+    /// From the program's Vox vibrato type (D1089, default since D1284).
     fn default() -> Self {
         Self {
             from_program: true,
