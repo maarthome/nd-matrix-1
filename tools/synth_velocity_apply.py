@@ -24,6 +24,7 @@ Evidence: `docs/research/synth-velocity.md` section 8. Audio stays in `--work`; 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import struct
 import subprocess
 from pathlib import Path
@@ -103,8 +104,13 @@ def recall(capture: str) -> tuple[list[dict], dict[int, int], int]:
 
 
 def run_dir(work: str, capture: str) -> Path:
-    """Script directory of one capture: two captures of one run must not share `load.script`."""
-    return Path(work) / Path(capture).name.split(".")[0]
+    """Script directory of one capture: two captures of one run must not share `load.script`.
+
+    Named after the file and a digest of its full path, so equal file names in different
+    directories stay apart.
+    """
+    digest = hashlib.sha256(str(Path(capture).resolve()).encode()).hexdigest()[:8]
+    return Path(work) / f"{Path(capture).name.split('.')[0]}-{digest}"
 
 
 class Runner:  # pragma: no cover - needs local firmware images
@@ -137,10 +143,19 @@ class Runner:  # pragma: no cover - needs local firmware images
         return np.fromfile(out, dtype="<u4").reshape(passes, sum(n for _, n in taps))
 
 
+#: passes after key-on that the relative figure leaves out
+ONSET_PASSES = 5
+
+
 def gain_error(out: np.ndarray, ref: np.ndarray, gain: float) -> float:
     """Worst `|out / (gain * ref) - 1|` over the samples of `ref` above 1e-4 of its peak."""
     mask = np.abs(ref) > 1e-4 * np.abs(ref).max()
     return float(np.max(np.abs(out[mask] / (gain * ref[mask]) - 1.0)))
+
+
+def peak_error(out: np.ndarray, ref: np.ndarray, gain: float) -> float:
+    """Worst `|out - gain * ref|` over every sample, relative to the peak of `gain * ref`."""
+    return float(np.max(np.abs(out - gain * ref)) / np.abs(gain * ref).max())
 
 
 def amp(ns: argparse.Namespace) -> int:  # pragma: no cover - needs local firmware images
@@ -151,14 +166,18 @@ def amp(ns: argparse.Namespace) -> int:  # pragma: no cover - needs local firmwa
         pokes = [(AMP_A_ADDR, AMP_A[setting]), (AMP_B_ADDR, AMP_B[setting])]
         words = runner.run(g, pokes, taps, 16_500)
         f = words.view("<f4").astype(np.float64)
-        return float(f[-1, 0]), f[KEY_ON_PASS + 5 :, 1:]
+        return float(f[-1, 0]), f[KEY_ON_PASS:, 1:]
 
     _, ref = go(0, 100)
     print(f"setting 0 ignores g: {np.array_equal(ref, go(0, 10)[1])}")
+    # the first passes after key-on and the samples near zero only enter the second figure
     for setting, g in ((1, 40), (2, 100), (3, 10), (3, 100), (3, 127)):
         v, out = go(setting, g)
         print(f"setting {setting} g {g:3d} V {v:.6f} worst |out / (V ref) - 1| = ", end="")
-        print(f"{gain_error(out, ref, v):.2e}")
+        relative = gain_error(out[ONSET_PASSES:], ref[ONSET_PASSES:], v)
+        print(
+            f"{relative:.2e}; all samples from key-on, over the peak: {peak_error(out, ref, v):.2e}"
+        )
     return 0
 
 

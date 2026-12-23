@@ -83,3 +83,15 @@ In the port: `FirmwareFx::reverb_ring_words` (`--fx-reverb-ring-words`, default 
 
 Checked 2026-12-23. The SHARC+ Core Programming Reference (rev 1.5) does not define bits 31:30 of a DAG address as flags (wrap equations p. 6-25, "modify value must be less than the length" p. 6-26). ADI anomaly 20000083 (NR004534, ADSP-2157x) calls an index that lands in another memory region after the modify expected misbehaviour, with no defined result. A probe on the ADSP-21573 functional simulator read zero through `0xC802_355C`, `0xC802_855C` and `0x4802_355C`: no alias of the line.
 
+## The two word sets against the demo video
+
+`tools/emu_vs_hw.py --confirmed-only` over the 26 segments of `docs/research/data/emu_vs_hw_segments.json`, each rendered with the segment's default flags and again with `--fx-reverb-ring-words` added (2026-12-23). Video, events and WAVs stay local.
+
+| Measure | Segments that differ | Firmware words closer | Captured words closer or as close |
+|---|---:|---:|---:|
+| T60 after a release | 9 | 7 | 2 |
+| Release level | 16 | 13 | 3 |
+| Overall spectral score | 16 | 7 | 9 |
+
+The video tails are longer than the emulator's in most of these segments, so any longer reverb moves closer. It is a performance with overlapping notes, lossy audio and unknown knob moves. The result does not contradict the firmware words and does not prove them. No default changes (D22). Individual rows disagree: "Smooth Lead" measures 1.4 s on the video, 0.9 s with the captured words and 3.3 s with the firmware words.
+
