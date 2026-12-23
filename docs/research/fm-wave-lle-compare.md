@@ -19,7 +19,7 @@ Tags follow `.agents/rules/provenance-in-code.md`. The oracle is the LLE, not a 
 
 ## 2. Results
 
-Per layer: [data/fm-wave-lle-compare.csv](data/fm-wave-lle-compare.csv). `before` is the port of #1259 (FM only).
+Per layer: [data/fm-wave-lle-compare.csv](data/fm-wave-lle-compare.csv). `before` is the port of #1259 (FM only). `flat envelope` also sets the oscillator envelope to its flat setting (attack 0.5 ms, decay at the top) and the LFO amount to 0, which isolates the stage.
 
 | Set | Layers compared | Median shape (dB) | Shape <= 1 dB | <= 3 dB | > 10 dB | Gain within 0.5 dB of -7.96 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -27,6 +27,8 @@ Per layer: [data/fm-wave-lle-compare.csv](data/fm-wave-lle-compare.csv). `before
 | FM after | 38 | 1.35 | 15 | 29 | 1 | 31 |
 | FM with Unison, before | 24 | 9.72 | 1 | 5 | 12 | 14 |
 | FM with Unison, after | 24 | 1.27 | 11 | 17 | 1 | 22 |
+| FM after, flat envelope | 38 | 0.07 | 30 | 33 | 0 | 36 |
+| FM with Unison after, flat envelope | 24 | 0.04 | 24 | 24 | 0 | 24 |
 | WAVE after | 13 | 2.15 | 0 | 12 | 0 | 10 |
 
 - **Silent on both or one side (not compared):** `B3 Praise Split`, `Clav LFO Wah Whl` (native silent), `Felt Upright` (also silent in the LLE, [lle-synth-fm-wavetable-gaps](lle-synth-fm-wavetable-gaps.md) s3.3).
@@ -59,14 +61,15 @@ Law: `x = clip(knob + lfo + e, 0, 1)`, `e = a L` (`a >= 0`), `|a| (1 - L)` (`a <
 | Item | Evidence | Tag |
 |---|---|---|
 | Oscillator envelope time | `Synth Clarinet` 8.97 dB as stored, 0.01 dB with a flat envelope. LLE `x` rises linearly over the stored attack (84 ms) and decays with `tau = 0.217 x` the displayed time (the `--measured-laws` constant is `0.2171`); the engine's attack is exponential and its default decay factor `0.18` | VERIFIED (LLE readings); owned by the envelope work |
-| Envelope levels | `-9.0 .. -11.2 dB` on `FM Harpies` C, `Dyn FM Keys` B, `Digi Keys Pad`, `Aeon Pad Whl` | cause not isolated |
+| Level on moving programs | `-9.0 .. -11.2 dB` as stored on `FM Harpies` C, `Dyn FM Keys` B, `Digi Keys Pad`, `Aeon Pad Whl`; with a flat envelope only `FM Harpies` C is left (`-9.1`) | the envelope model; `Harpies` not isolated |
+| Five Unison 0 layers, 3 to 6 dB with a flat envelope | `Digi Heaven` A and C, `Digi Keys Pad`, `Dyn FM Keys` B, `FM Harpies` C | ASSUMED: the note-on operator phases (next row) |
 | Note-on operator phases | Not ported ([fm-banks-1-2](fm-banks-1-2.md) s11) | open |
 | WAVE shape `~2 dB` | Images of the stage above 5 kHz differ (LLE near `F_SY / 4`, native near `F_SY / 2`), 40 dB under the fundamental; harmonics 1 to 8 agree (checked on `90s Organ`, `Gravity Whl`) | not diagnosed |
 | Hardware | No clip of an FM or WAVE program exists | open (D22) |
 
 ## Implications
 
-- **FM (`--synth-fw-fm`)**: stage, level, Unison and depth are proven against the LLE where the envelope is steady. As a default it is better than the placeholder; the remaining error on moving programs is the oscillator envelope model.
+- **FM (`--synth-fw-fm`)**: stage, level, Unison and depth are proven against the LLE where the envelope is steady (33 of 38 layers within 3 dB of shape, median 0.07 dB). As a default it is better than the placeholder; the remaining error on moving programs is the oscillator envelope model.
 - **WAVE**: proven against the LLE in level, Unison stereo and harmonics. Without the OS file the placeholder stays (the tables cannot be committed, D128); D127 is the owner's call.
 - The LLE shares the model "4 stage samples per pass of 2 SY frames" with the port (D440, EMPIRICAL); pitch at MIDI 60 is the independent check.
 
@@ -85,4 +88,4 @@ uv run --with numpy python tools/synth_voice_compare.py --images target/img \
     --os-exe "Update Nord Stage 4 OS v1.66.exe" "Synth Clarinet:a" "Pillow Fight:a" "Gravity Whl:a"
 ```
 
-A flat envelope is the override `:osc_env_attack_ms=0.5:osc_env_decay_ms=45000.0` on a layer. Image directory and EEPROM: [golden-audio](golden-audio.md) s2 and [lle-synth-fm-wavetable-gaps](lle-synth-fm-wavetable-gaps.md) s6.
+A flat envelope is the override `:osc_env_attack_ms=0.5:osc_env_decay_ms=45000.0:lfo_amount=0.0` on a layer. Image directory and EEPROM: [golden-audio](golden-audio.md) s2 and [lle-synth-fm-wavetable-gaps](lle-synth-fm-wavetable-gaps.md) s6.
