@@ -1,0 +1,66 @@
+# PUMP clock word with the ARM-installed chain, and the Master Clock restart on a key (OQ36)
+
+- **Checked date:** 2026-12-23
+- **Sources (local, never committed):** OS v1.66 ARM and DSP images; ARM boot captures of the factory programs `Sidechain Whl II` and `Calling Whl` (`tools/arm_bulk_tables.py capture --eeprom`, `arm_program_load.build_image`); `lle_golden` scenario `pno-key` through `tools/lle_pump_clock.py`; the factory backup for the census. Builds on [pump-clock-writer](pump-clock-writer.md) (D316), [oq36-pno-fx-transfer](oq36-pno-fx-transfer.md) (D353), [lle-boot-slot-counts](lle-boot-slot-counts.md) (D312). Numbers and addresses only.
+- **Question:** does an LLE run with `NS4_LLE_BOOT_POOLS=1` agree with the PUMP clock word of D316, and is `--pump-clock-law` validated well enough to be a default?
+
+## 1. Boot pools: the word does not change
+
+`lle_pump_clock.py run`, 1,500 ticks, one note. The trace holds the four position words, `DM(0xB016E)`, the pointer `DM(0xB0162)` and FX core 1 `DM(0xC0230)` / `DM(0xC0C70)` after every tick.
+
+| Run | Result | Tag |
+|---|---|---|
+| Pools off and on (`Sidechain Whl II`, also at `--bpm 90`; `Calling Whl`) | Traces identical. The live word steps 0 or `R1 >> 8` per tick (12,988 at 126 BPM, 9,277 at 90) | VERIFIED (LLE) |
+| FX copy (`Sidechain Whl II`) | `DM(0xC0230)` 0 or 1 pass behind the PNO word, `DM(0xC0C70)` 1 or 2 | VERIFIED with the stand-ins `NS4_LLE_CORE_ALIAS` and `NS4_LLE_STRIP_TX`; without them both FX words stay 0 |
+| Chain | Pools on: the ARM installs the FX stages (`tools/fx_stage_order.py`); pools off: none | VERIFIED (LLE) |
+
+The runs are silent, so the PUMP routine's audio was not compared here. Its rate against the word is [pump-clock-oracle](pump-clock-oracle.md) (D366).
+
+## 2. The ARM does restart the word: `MasterClockKbdSync` = 2
+
+D316 said no ARM write ever resets the word. That was measured on programs with the setting at 0 and without keys.
+
+At a key press the ARM writes 0 to the idle position word and points `DM(0xB0162)` at it (`DM(0xB0167)`, `DM(0xB0166)`, then `DM(0xB0162) = 0xB0166`; the next restart goes back to `0xB0164`). The PNO routine accumulates and sends through that pointer, so the FX copy restarts too.
+
+Keys: on at ticks 200, 500, 600, 1,000; off at 400, 900, 800, 1,200 (`--keys 60:100:200:400,62:100:500:900,64:100:600:800,65:100:1000:1200`). `Edt_Com_kMasterClockKbdSync` patched to 0, 1 and 2 in both programs.
+
+| Setting | Restarts at tick | Tag |
+|---|---|---|
+| 0 | none | VERIFIED (LLE, 2 programs) |
+| 1 | none | VERIFIED for this script only |
+| 2 | 201, 502, 1001 (the first key after all keys were released; not the key at 600) | VERIFIED (LLE, 2 programs, pools off and on) |
+
+Keys enter as MIDI on UART2, not through the keybed scanner. The panel names of values 1 and 2 were not checked, and the sustain pedal was not tried.
+
+## 3. Factory programs
+
+`lle_pump_clock.py census`, 384 programs. A Mod 1 counts when it is on, synced and on a layer that sounds in Scene I.
+
+| `MasterClockKbdSync` | All | Synced PUMP (types 10, 11) | Any synced Mod 1 |
+|---|---|---|---|
+| 0 | 376 | 6 | 8 |
+| 1 | 4 | 0 | 0 |
+| 2 | 4 | 2 | 3 |
+
+## Implications
+
+- OQ36, boot pools: agrees.
+- `--pump-clock-law` (default in #1314, D1314a): matches the firmware for setting 0 (slope, span, no restart at the sync switch). It does not restart on a key for setting 2, so 2 of the 8 factory programs with a synced PUMP duck out of phase. The legacy model (restart at the sync switch) does not restart on a key either, so the law is not worse than it there. No flip is made here.
+- The arpeggiator reads the same position words ([pump-clock-writer](pump-clock-writer.md)), so the restart applies to its Master Clock phase as well. Not measured here.
+
+## Follow-ups
+
+1. Port the restart: decode header bits `43..45` and restart the chain's clock word on the first key after all keys were released when the value is 2. All seven chains own a copy of the word and must restart together.
+2. Value 1: what restarts it, if anything (sustain pedal, clock start, program change).
+
+## Reproduce
+
+```bash
+cargo build --release -p nord-tools --bin lle_golden
+cargo build --release -p nord-core --bin ns4
+python tools/lle_pump_clock.py run --dir DIR --eeprom P.eeprom --boot-log BULK/boot_log.jsonl \
+    --bin target/release/lle_golden --out WORK --keys 60:100:200:400,62:100:500:900,64:100:600:800,65:100:1000:1200
+python tools/lle_pump_clock.py census "<factory backup>.ns4b"
+```
+
+`DIR` holds `arm/bank0_*.bin`, `FX/`, `PNO/`. `P.eeprom` is `arm_program_load.build_image` of the program with bits `43..45` of its global block set.

@@ -21,8 +21,11 @@
 //! and keeps the word in `DM(0xB0164)` (copies in `DM(0xB016C)` and `DM(0xB03F9)`). The ARM reads
 //! that word (`>> 8`, 24 bit) as the Master Clock position (`0xC023DE74`, DSP address table
 //! `0xC0549DE8`: `0xB0164`, `0xB0166`, `0xB0168`, `0xB016A`). The word therefore advances
-//! `bpm / 60 / 32` of a wrap per second: **one wrap per 32 beats** at every tempo, and no ARM write
-//! ever resets it (96,111 boot messages and 1,500 ticks of A:25: no store to `0xB0164..0xB016D`).
+//! `bpm / 60 / 32` of a wrap per second: **one wrap per 32 beats** at every tempo. With
+//! `MasterClockKbdSync` = 0 no ARM write resets it (96,111 boot messages and 1,500 ticks of A:25: no
+//! store to `0xB0164..0xB016D`). With value 2 the ARM restarts it on the first key after all keys
+//! were released (VERIFIED in the LLE, `tools/lle_pump_clock.py`,
+//! `docs/research/pump-clock-boot-pools.md`); **not ported**.
 //! VERIFIED: `R1` at five tempos (30, 90, 120, 126, 200 BPM) = ARM harness,
 //! `docs/research/data/pump-clock-arm-words.csv`, checked by [`arm_increment`] and the test
 //! `the_arm_word_follows_the_law_at_five_tempos`; the routine step `R1 >> 8` per pass = LLE run of
@@ -32,7 +35,7 @@
 //! descriptors and live ping-pong); A:25 `N` = 32 gives 2.10 Hz at 126 BPM against the 2.098 Hz of
 //! the one hardware clip. VERIFIED (D366, `tools/fx_pump_clock_oracle.py`): the duck rate of the
 //! routine in the FX chip oracle equals `bpm / 60 * N / 32` within 0.02 % at five tempos.
-//! Zero point: the accumulator starts at 0 with the DSP and is
+//! Zero point (setting 0): the accumulator starts at 0 with the DSP and is
 //! never reset, so the duck phase is the beats since the DSP start, not since the clock start
 //! (the opt-in `FirmwareFx::pump_clock_law` follows this; the default restarts the word at the
 //! sync switch, ASSUMED duck on the beat).

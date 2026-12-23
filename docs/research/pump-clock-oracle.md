@@ -37,7 +37,7 @@ The "formula only" cells of [pump-dsp-source](pump-dsp-source.md) s3 are now ora
 
 1. ~~Panel tempo edit on the ARM~~ (answered 2026-12-23: the ARM stores `R1` again and never the position, [pump-clock-writer](pump-clock-writer.md) s6). Original text: does the store `0xC023D7B4` run again, and does it ever write `DM(0xB0164)`? Needs the ARM harness with a tempo parameter edit (`tools/arm_pump_clock.py capture` plus a SysEx / panel message): **not run here**. Local command: `uv run --with unicorn --with capstone python tools/arm_pump_clock.py capture <program.ns4p>` after a tempo edit message.
 2. Second accumulator `DM(0xB0168 / 0xB016F)` and entries `0xB0166`, `0xB016A` (OQ39).
-3. `NS4_LLE_BOOT_POOLS=1` run to confirm D312 leaves the word alone.
+3. ~~`NS4_LLE_BOOT_POOLS=1` run.~~ Done, [pump-clock-boot-pools](pump-clock-boot-pools.md).
 
 ## Reproduce
 
