@@ -18,6 +18,10 @@
 //! 44 amounts to 1.3e-7), `FLANG` `c[-16]` is `A(amt) R(rate) / R(64)` (VERIFIED on the same
 //! grid to 1e-7). `FLANG` `c[-15] = -100 - c[-16]` (VERIFIED, test
 //! `flang_center_plus_swing_is_constant`).
+//!
+//! `FLANG` variation: the port starts type 3 from the words of type 2, which includes the stereo
+//! flag `c[-3] = 1`; the firmware has 0 there (mono). `FirmwareFx::mod2_variation_words` (default
+//! off) writes it (`docs/research/fx-mod2-variations.md`).
 
 use super::fw_call::CallFrames;
 use super::fw_chorus::{CTX_I1, RING_BASE};
@@ -228,6 +232,7 @@ impl FwLawStage {
         }
         // A variation switch from its base type writes only the words that differ (same module,
         // `fx-type-modules.csv`): the words of the base type stay (EMPIRICAL, see the docs).
+        // The one known difference, `FLANG` `c[-3]`, is written by `set_variation_words`.
         if matches!(ty, 3 | 9 | 11) {
             for &(o, w) in spec(ty - 1, exact_laws).map_or(&[][..], |b| b.words) {
                 st.ctx[index(o)] = w;
@@ -305,6 +310,16 @@ impl FwLawStage {
         }
     }
 
+    /// `FLANG` only: `c[-3]`, the flag that gives the right channel its own LFO phase. With `on`
+    /// the variation (type 3) has 0: VERIFIED, the ARM harness leaves 0 there on the organ,
+    /// piano and synth units, both from power on and from type 2
+    /// (`python tools/fx_mod2_variation.py words`). Without it type 3 keeps the 1 of type 2.
+    pub(super) fn set_variation_words(&mut self, on: bool) {
+        if self.ty == 3 {
+            self.st.ctx[index(-3)] = u32::from(!on);
+        }
+    }
+
     /// Writes the targets of `kFx2Rate` and `kFx2Amt`.
     pub(super) fn set_params(&mut self, rate: u32, amount: u32) {
         let Some(sp) = spec(self.ty, self.exact_laws) else {
@@ -358,6 +373,33 @@ impl FwLawStage {
             self.spin_accel_target = f64::from(raw_accel) * self.phase_scale * self.phase_scale;
             self.spin_accel_accum = 0.0;
         }
+    }
+
+    /// The words of the delay unit's `ENS` install ([`super::fw_delay_ens`]): the rate word at
+    /// `rate`, the level word `c[-3]` at amount `level`, the depth words `c[2..4]` at amount
+    /// `depth`, scaled by `scale` up to `depth_max`.
+    pub(super) fn set_ens_delay(
+        &mut self,
+        rate: u32,
+        level: u32,
+        depth: u32,
+        scale: f32,
+        depth_max: f32,
+    ) {
+        self.set_params(rate, level);
+        let level_word = self.st.ctx[index(-3)];
+        self.set_params(rate, depth);
+        self.st.ctx[index(-3)] = level_word;
+        for off in 2..=4 {
+            let d = f32::from_bits(self.st.ctx[index(off)]) * scale;
+            self.st.ctx[index(off)] = d.min(depth_max).to_bits();
+        }
+    }
+
+    /// Context word `c[off]` (tests).
+    #[cfg(test)]
+    pub(super) fn word(&self, off: i32) -> u32 {
+        self.st.ctx[index(off)]
     }
 
     /// Pushes one frame and returns the frame of the previous block at the same position.
@@ -586,6 +628,20 @@ mod tests {
         let fs = 48_000.0;
         let f3 = FwLawStage::new(3, 64, 64, fs).unwrap();
         assert_eq!(word(&f3, -29), 0x3f80_0000, "c[-29] of the type 2 switch");
+    }
+
+    #[test]
+    fn the_flanger_variation_words_make_it_mono() {
+        let stereo = |ty: u8, on: bool| {
+            let mut st = FwLawStage::new(ty, 64, 100, 48_000.0).unwrap();
+            st.set_variation_words(on);
+            (0..6000)
+                .map(|i| st.process_frame([((i as f32) * 0.05).sin(); 2]))
+                .fold(0.0f32, |m, f| m.max((f[0] - f[1]).abs()))
+        };
+        assert!(stereo(3, true) == 0.0, "mono input stays mono");
+        assert!(stereo(3, false) > 0.01, "the inherited flag");
+        assert!(stereo(2, true) > 0.01, "the base type is untouched");
     }
 
     #[test]

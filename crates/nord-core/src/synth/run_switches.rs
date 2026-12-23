@@ -1,0 +1,78 @@
+//! The synth run options a fresh layer takes over from the layer it replaces (Layer Init).
+//!
+//! Run options come from the command line or the firmware panel (`FirmwareOptions`), not from the
+//! program. A new run option on `SynthLayer` belongs in [`SynthLayer::keep_run_switches`]
+//! (`engine/tests_layer_init_keeps.rs` checks it).
+
+use super::SynthLayer;
+
+impl SynthLayer {
+    /// Takes over the run options of `old`, the layer this fresh one replaces. Plain field writes.
+    pub(crate) fn keep_run_switches(&mut self, old: &SynthLayer) {
+        // engine paths
+        self.filter_engine = old.filter_engine;
+        self.chain = old.chain;
+        self.measured_tick = old.measured_tick;
+        self.measured_laws = old.measured_laws;
+        // oscillator stages and their parameter words
+        self.strip_stages = old.strip_stages;
+        self.strip_shape = old.strip_shape;
+        self.p_block = old.p_block;
+        self.p_table = old.p_table;
+        self.wave_bank = old.wave_bank;
+        self.fw_fm_voice = old.fw_fm_voice;
+        self.osc_ctrl_fixed = old.osc_ctrl_fixed;
+        self.octave_fw_limit = old.octave_fw_limit;
+        self.fw_osc_pre_filter = old.fw_osc_pre_filter;
+        // unison
+        self.unison_gain = old.unison_gain;
+        self.unison_fw_weights = old.unison_fw_weights;
+        self.fm_unison = old.fm_unison;
+        self.stage_unison = old.stage_unison;
+        // filter
+        self.fw_filter_law = old.fw_filter_law;
+        self.super_lp24_scale = old.super_lp24_scale;
+        self.fw_resonance = old.fw_resonance;
+        self.fw_res_smooth = old.fw_res_smooth;
+        self.filter_type_gain = old.filter_type_gain;
+        self.fw_stage3 = old.fw_stage3;
+        self.fw_ladder_law = old.fw_ladder_law;
+        self.fw_ladder_rate = old.fw_ladder_rate;
+        self.fw_ladder_host_rate = old.fw_ladder_host_rate;
+        // envelopes, LFO, knobs, glide and arpeggiator
+        self.fw_env_law = old.fw_env_law;
+        self.fw_adr_law = old.fw_adr_law;
+        self.settled_rates = old.settled_rates;
+        self.fw_lfo_law = old.fw_lfo_law;
+        self.fw_lfo_unipolar = old.fw_lfo_unipolar;
+        self.knob_laws = old.knob_laws;
+        self.knob_words = old.knob_words;
+        self.glide_law = old.glide_law;
+        self.arp_firmware_walk = old.arp_firmware_walk;
+        self.arp_firmware_gate = old.arp_firmware_gate;
+        self.arp_accent_law = old.arp_accent_law;
+        self.set_arp_range_law(old.arp_range_law);
+        // samples and velocity
+        self.sample_kernel_by_key = old.sample_kernel_by_key;
+        self.sample_pitch_fw = old.sample_pitch_fw;
+        self.firmware_velocity = old.firmware_velocity;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn switches_move_over_and_the_sound_does_not() {
+        let mut old = SynthLayer::new(48_000.0);
+        old.fw_ladder_rate = true;
+        old.sample_pitch_fw = true;
+        old.cutoff_hz = 777.0;
+        let mut fresh = SynthLayer::new(48_000.0);
+        let cutoff = fresh.cutoff_hz;
+        fresh.keep_run_switches(&old);
+        assert!(fresh.fw_ladder_rate && fresh.sample_pitch_fw);
+        assert_eq!(fresh.cutoff_hz, cutoff);
+    }
+}

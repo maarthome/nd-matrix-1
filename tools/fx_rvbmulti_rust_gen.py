@@ -138,7 +138,8 @@ def words_file() -> str:
         "//! `INSTANCE` is the static initial DM of the FX image, core 2 row 0 (synth unit L6,",
         "//! `docs/research/data/fx-rvbmulti-instance.csv`); `TYPE_WORDS` are the ARM's words of",
         "//! `kRvbType` (`docs/research/data/fx-type-words.csv`, kind synth, moved onto row 0 of core 2).",
-        "//! Type 6 has no captured block and the organ rows are zero in the image: not here.",
+        "//! Type 6 has no captured block: its words are derived from type 7 and the tap probe",
+        "//! (`tools/fx_rvb_type6_words.py`, D297). The organ rows are zero in the image: not here.",
         "",
         "/// DM address of the context base `I1` (`c[0]`) of the instance row.",
         f"pub(super) const CTX: u32 = {rm.CTX:#x};",
@@ -172,7 +173,38 @@ def words_file() -> str:
             "    ],",
         ]
     out += ["];", ""]
+    out += _ring_table()
     return "\n".join(out)
+
+
+# The DM words of the list pointers: the part of the tap block the line length changes.
+RING_PTRS = range(0x9438E, 0x943AE)
+
+
+def _ring_table() -> list[str]:
+    """`RING_WORDS`: the firmware's list pointer words per type and colour."""
+    tables = [
+        [{a: w for a, w in rm.line_words(t, c).items() if a in RING_PTRS} for c in range(3)]
+        for t in rm.TYPES
+    ]
+    n = len(tables[0][0])
+    assert n and all(len(w) == n for per_type in tables for w in per_type)
+    out = [
+        "/// VERIFIED: the list pointer words the firmware sends, per type in [`TYPES`] order and",
+        "/// `kRvbColor` (`docs/research/data/fx-reverb-tapprobe-lines.csv`).",
+        "#[rustfmt::skip]",
+        f"pub(super) const RING_WORDS: [[[(u32, u32); {n}]; 3]; {len(tables)}] = [",
+    ]
+    for per_type in tables:
+        out.append("    [")
+        for w in per_type:
+            out += [
+                "        [",
+                *_rows([f"({a:#x}, {v:#010x})," for a, v in sorted(w.items())], "            "),
+                "        ],",
+            ]
+        out.append("    ],")
+    return [*out, "];", ""]
 
 
 def golden_file() -> str:

@@ -64,6 +64,7 @@ mod fw_sync3;
 mod fw_sync6;
 mod fw_sync_table;
 mod fw_velocity;
+mod fw_voice_drive;
 mod fw_wave;
 pub(crate) mod fw_wave_tables;
 pub(crate) mod fw_wave_words;
@@ -75,13 +76,16 @@ mod p_block;
 mod p_stage_words;
 mod p_table;
 mod p_type;
+mod p_unison;
 mod p_wave_mode;
 mod p_words;
 mod pattern;
 mod pattern_presets;
 mod perf;
+mod press_order;
 mod render;
 mod render_va;
+mod run_switches;
 mod sample_dyn;
 mod sample_osc;
 pub mod sample_preset;
@@ -90,6 +94,8 @@ mod strip_map;
 mod strip_path;
 #[cfg(test)]
 mod tests_fixed_osc_ctrl;
+#[cfg(test)]
+mod tests_osc_ctrl_env_velocity;
 pub use arp_order::{extra_notes, zigzag_index, MAX_RANGE_EXTRA_THIRDS};
 use dsp::unison_pan;
 pub use dsp::{poly_blep, ZdfFilter, FM_RATIOS};
@@ -142,6 +148,8 @@ pub use p_block::{PBlock, PSpec};
 pub use p_stage_words::StageWords;
 pub use p_table::{PTable, PTableSpec, PWave, PWAVE_COUNT};
 pub use p_type::{row_type_cutoff_scale, row_type_cutoff_scale_with, type_cutoff_scale};
+pub use p_unison::{stage_unison, StageUnison, UnisonMix};
+pub(crate) use p_words::type_of as type_of_wave;
 pub use p_words::{type_count, type_of, words_for, words_of_type, PWords, GAIN_PER_P16};
 pub use pattern::{pan_gains, CustomPattern, PatternPan, ACCENT_VELOCITY_BOOST, PATTERN_MAX_STEPS};
 pub use perf::{
@@ -349,6 +357,10 @@ pub struct SynthLayer {
     /// P words of the unison stage of the oscillator (MULTI, SUPER), used when the table is the
     /// verified-words one (`PTable::words`, `--synth-p verified`).
     pub stage_words: Option<StageWords>,
+    /// Unison words of the layer's stage wave, set with `stage_words` at program load.
+    pub stage_unison_words: Option<StageUnison>,
+    /// Opt-in `--synth-stage-unison`: the Unison knob also plays on the firmware stage waves.
+    pub stage_unison: bool,
     /// ANALOG category / wave of the decoded oscillator as a modelled firmware stage (`fw_stages.rs`).
     pub strip_stage: Option<FwStage>,
     /// Strip chain only, opt-in (default off): play `strip_stage` (noise, Shape Square, SUPER, MULTI)
@@ -398,6 +410,9 @@ pub struct SynthLayer {
     /// Opt-in `--synth-lfo-unipolar`: under the firmware LFO law the cutoff LFO only opens the
     /// filter, as the DSP's LFO word does (`fw_lfo_output.rs`).
     pub fw_lfo_unipolar: bool,
+    /// Opt-in: the firmware's Filter Drive stage after the filter (strip chain only,
+    /// `fw_voice_drive.rs`).
+    pub fw_filter_drive: bool,
     /// Default on since D276 (`--no-synth-ladder-law` turns it off): Ladder24 layers run the modelled stage `0x12549D`
     /// at the firmware cutoff position (the linear ramp of the panel knob, [`fw_ladder_law`]) with
     /// the type factor 1.0 instead of the pole matching `from_r` and the fitted 0.8. Strip chain only.
@@ -474,6 +489,9 @@ pub struct SynthLayer {
     pub pure_pulse_width: Option<f32>,
     /// WAVE and PURE pulse sounds ignore Osc Ctrl, as the DSP stages do (OQ67, opt-in).
     pub osc_ctrl_fixed: bool,
+    /// Under Osc Ctrl the oscillator envelope velocity scales by the firmware's `G / 128` instead
+    /// of the linear velocity (opt-in; no effect with `osc_env_velocity` off or Env To Pitch).
+    pub osc_ctrl_env_fw_velocity: bool,
     pub fm_amount: f32,
     pub fm_ratio: f32,
     pub fm_feedback: f32,
@@ -532,6 +550,9 @@ pub struct SynthLayer {
     pub glide_sec: f32,
     /// Opt-in `--synth-glide-law`: the firmware's speed for `glide_sec`'s knob (`fw_glide.rs`).
     pub glide_law: bool,
+    /// Opt-in `--synth-mono-return-law`: priority Off returns to the previously pressed key
+    /// (`press_order.rs`).
+    pub mono_return_law: bool,
     pub note_priority: NotePriority,
     /// Fine + coarse tuning in cents.
     pub pitch_cents: f32,
@@ -610,6 +631,7 @@ pub struct SynthLayer {
     held_keys: [bool; 128],
     held_velocities: [u8; 128],
     held_gains: [f32; 128],
+    press_order: press_order::PressOrder,
     arp_active_notes: [Option<u8>; MAX_SYNTH_VOICES],
     arp_rng: u32,
     /// Gate, Pattern, KB Hold, KB Sync and Master Clock sync (`perf.rs`).
@@ -622,6 +644,9 @@ pub struct SynthLayer {
 
     // 16 Polyphonic Voices
     voices: [SynthVoice; MAX_SYNTH_VOICES],
+    /// Per voice, the stage states of the other lane and oscillator under `stage_unison`
+    /// (heap: too large for the layer value; allocated here, never on the audio path).
+    uni_stages: Vec<[FwStageState; 3]>,
 }
 
 impl SynthLayer {
@@ -646,6 +671,7 @@ impl SynthLayer {
             fw_env_law: false,
             fw_lfo_law: false,
             fw_lfo_unipolar: false,
+            fw_filter_drive: false,
             fw_ladder_law: false,
             fw_ladder_rate: false,
             fw_ladder_host_rate: true,
@@ -663,6 +689,7 @@ impl SynthLayer {
     }
 
     pub fn new(sample_rate: f32) -> Self {
+        p_unison::stage_unison(0);
         // Warm up the static mipmapped wavetable bank at construction time so render_frame never initializes it.
         let _ = wavetable_bank();
         Self {
@@ -680,6 +707,8 @@ impl SynthLayer {
             p_table: Some(PTable::FITTED),
             p_wave: PWave::Other,
             stage_words: None,
+            stage_unison_words: None,
+            stage_unison: false,
             strip_stage: None,
             strip_stages: true,
             fw_filter_law: None,
@@ -695,6 +724,7 @@ impl SynthLayer {
             fw_env_law: false,
             fw_lfo_law: true,
             fw_lfo_unipolar: false,
+            fw_filter_drive: false,
             fw_ladder_law: true,
             fw_ladder_rate: false,
             fw_ladder_host_rate: true,
@@ -717,6 +747,7 @@ impl SynthLayer {
             pulse_width: 0.5,
             pure_pulse_width: None,
             osc_ctrl_fixed: false,
+            osc_ctrl_env_fw_velocity: false,
             fm_amount: 0.35,
             fm_ratio: 2.0,
             fm_feedback: 0.0,
@@ -752,6 +783,7 @@ impl SynthLayer {
             legato: false,
             glide_sec: 0.0,
             glide_law: false,
+            mono_return_law: false,
             note_priority: NotePriority::Off,
             pitch_cents: 0.0,
             amp_velocity: 1.0,
@@ -796,6 +828,7 @@ impl SynthLayer {
             held_keys: [false; 128],
             held_velocities: [0; 128],
             held_gains: [1.0; 128],
+            press_order: Default::default(),
             arp_active_notes: [None; MAX_SYNTH_VOICES],
             arp_rng: 0xA341_316C,
             perf: PerfState::default(),
@@ -804,6 +837,7 @@ impl SynthLayer {
             sinc_kernels: sample_osc::shared_sinc_kernels(),
 
             voices: [SynthVoice::default(); MAX_SYNTH_VOICES],
+            uni_stages: vec![Default::default(); MAX_SYNTH_VOICES],
         }
     }
 
