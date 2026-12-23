@@ -115,6 +115,11 @@ def best_start(
     return worst, -exact, start
 
 
+def voice_state(link, record: int) -> tuple[int, ...]:  # noqa: ANN001
+    """`(active, counter, accumulator, history offset)` read back from the voice record."""
+    return tuple(link.dump(record + f, 1)[0] for f in (ACTIVE, *CLEARED))
+
+
 def cleared_before_start(states: list[tuple[int, int, int, int]]) -> bool:
     """`states` = `(active, counter, accumulator, hist_off)` per pass of one voice: stale at first,
     all zero in the last pass before the voice runs."""
@@ -180,15 +185,20 @@ def replay(args, npno: bytes, messages: list, voices: tuple, passes: int):  # no
     for rec in records.values():
         for f in CLEARED:
             link.send(rec + f, STALE)
-    states = {v: [tuple([0] + [STALE] * 3)] for v in voices}
+    main_gain = vr.voice_addresses(MAIN_VOICE)[0] + GAIN
     gains, queue = [], list(messages)
+    # one preloaded word lands per pass, so the read-back waits for all of them
+    for _ in range(len(records) * len(CLEARED)):
+        link.run(1)
+        gains.append(signed(link.dump(main_gain, 1)[0]))
+    states = {v: [voice_state(link, rec)] for v, rec in records.items()}
     for _ in range(passes):
         if queue:
             link.send(*queue.pop(0))
         link.run(1)
         for v, rec in records.items():
-            states[v].append(tuple(link.dump(rec + f, 1)[0] for f in (ACTIVE, *CLEARED)))
-        gains.append(signed(link.dump(vr.voice_addresses(MAIN_VOICE)[0] + GAIN, 1)[0]))
+            states[v].append(voice_state(link, rec))
+        gains.append(signed(link.dump(main_gain, 1)[0]))
     rec, hist = vr.voice_addresses(MAIN_VOICE)
     step = (link.dump(rec + STEP_INT, 1)[0] << 32) | link.dump(rec + STEP_FRAC, 1)[0]
     found = next(d for d in feed.detections if d.address == rec + DESCRIPTOR)

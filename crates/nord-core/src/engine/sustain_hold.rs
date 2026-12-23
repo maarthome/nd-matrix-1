@@ -57,6 +57,10 @@ impl Stage4Engine {
 
     /// A press (`down`) or release edge of the sostenuto pedal for the organ and synth layers.
     /// SUSTPED gates it, as it gates sustain.
+    ///
+    /// VERIFIED (`tools/arm_synth_sustain.py`, `synth-sustped.md` s5): a second press before a
+    /// release captures nothing, and one release ends the hold. ASSUMED: two pedals assigned
+    /// Sostenuto reach the firmware as these same presses and releases (no pedal board harness).
     pub(super) fn set_sostenuto_hold(&mut self, down: bool) {
         for layer in HELD_LAYERS {
             let idx = layer as usize;
@@ -64,12 +68,15 @@ impl Stage4Engine {
                 if !self.firmware_sustain_hold
                     || !self.pedals.sustped[idx]
                     || self.extern_index(layer).is_some()
+                    || self.pedals.sost_engaged[idx]
                 {
                     continue;
                 }
+                self.pedals.sost_engaged[idx] = true;
                 self.pedals.sost_captured[idx] = self.pedals.held[idx] | self.keys_down(layer);
                 self.pedals.sost_latch[idx] = self.sustain_is_full(layer);
             } else {
+                self.pedals.sost_engaged[idx] = false;
                 self.pedals.sost_captured[idx] = 0;
                 self.pedals.sost_latch[idx] = false;
                 if !self.sustain_holds(layer) {
@@ -83,6 +90,7 @@ impl Stage4Engine {
     pub(super) fn clear_pedal_holds(&mut self) {
         self.pedals.sost_captured = [0; 7];
         self.pedals.sost_latch = [false; 7];
+        self.pedals.sost_engaged = [false; 7];
         for layer in HELD_LAYERS {
             self.release_held(layer);
         }
@@ -275,6 +283,32 @@ mod tests {
         assert!(gated(&e, 60));
         pedal(&mut e, 64, 0);
         assert!(!gated(&e, 60));
+    }
+
+    #[test]
+    fn a_second_sostenuto_press_captures_nothing_and_one_release_ends_the_hold() {
+        use crate::engine::{TripleFunc, TriplePedal, TripleUnit};
+        let mut e = engine(true);
+        for pedal in [TriplePedal::Left, TriplePedal::Middle] {
+            e.pedals
+                .triple
+                .set_func(TripleUnit::Tp2, pedal, TripleFunc::Sostenuto);
+        }
+        key(&mut e, 60, true);
+        e.triple_pedal(TripleUnit::Tp2, TriplePedal::Left, 127);
+        key(&mut e, 60, false);
+        key(&mut e, 64, true);
+        e.triple_pedal(TripleUnit::Tp2, TriplePedal::Middle, 127);
+        key(&mut e, 64, false);
+        assert!(gated(&e, 60));
+        assert!(!gated(&e, 64), "struck after the first press");
+        e.triple_pedal(TripleUnit::Tp2, TriplePedal::Middle, 0);
+        assert!(!gated(&e, 60), "the Left pedal is still down");
+        // after that release a new press captures again
+        key(&mut e, 62, true);
+        e.triple_pedal(TripleUnit::Tp2, TriplePedal::Middle, 127);
+        key(&mut e, 62, false);
+        assert!(gated(&e, 62));
     }
 
     #[test]
