@@ -517,6 +517,9 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-string-res`: `PianoLayer::firmware_string_res` (String Res picks the
     /// stroke of the extra voice). Opt-in, not part of `--firmware-all`.
     pub piano_string_res: bool,
+    /// `--modeled-pedal-noise`: `PianoLayer::modeled_pedal_noise`, a synthesis of our own for the
+    /// pedal noise (not firmware). Opt-in, not part of `--firmware-all`.
+    pub modeled_pedal_noise: bool,
     /// `--firmware-piano-chain`: `PianoLayer::receiver_chain_scale` (verified FX path 0.7464 per
     /// `y / 8192` and unit SMP gain, hold gain applied; opt-in, engine unit = DAC fraction
     /// ASSUMED).
@@ -821,6 +824,7 @@ impl Default for FirmwareOptions {
             legacy_b3: false,
             piano_timbre_gain: false,
             piano_string_res: false,
+            modeled_pedal_noise: false,
             piano_chain_scale: false,
             piano_smp_ring: false,
             piano_layer_law: true,
@@ -1029,6 +1033,7 @@ impl FirmwareOptions {
             legacy_b3: false,
             piano_timbre_gain: false,
             piano_string_res: false,
+            modeled_pedal_noise: false,
             piano_chain_scale: false,
             piano_smp_ring: false,
             piano_layer_law: true,
@@ -1333,6 +1338,7 @@ impl FirmwareOptions {
         o.legacy_b3 |= has("--legacy-b3");
         o.piano_timbre_gain |= has("--firmware-piano-timbre");
         o.piano_string_res |= has("--firmware-piano-string-res");
+        o.modeled_pedal_noise |= has("--modeled-pedal-noise");
         o.piano_chain_scale |= has("--firmware-piano-chain");
         o.piano_smp_ring |= has("--piano-smp-ring");
         o.piano_layer_law |= has("--firmware-piano-layer-law");
@@ -1742,6 +1748,8 @@ impl FirmwareOptions {
             .set_firmware_piano_timbre(self.piano_timbre_gain);
         engine.piano_a.firmware_string_res = self.piano_string_res;
         engine.piano_b.firmware_string_res = self.piano_string_res;
+        engine.piano_a.modeled_pedal_noise = self.modeled_pedal_noise;
+        engine.piano_b.modeled_pedal_noise = self.modeled_pedal_noise;
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale;
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
@@ -1921,6 +1929,8 @@ impl FirmwareOptions {
             .set_firmware_piano_timbre(self.piano_timbre_gain);
         engine.piano_a.firmware_string_res = self.piano_string_res;
         engine.piano_b.firmware_string_res = self.piano_string_res;
+        engine.piano_a.modeled_pedal_noise = self.modeled_pedal_noise;
+        engine.piano_b.modeled_pedal_noise = self.modeled_pedal_noise;
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale;
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
@@ -2488,6 +2498,9 @@ impl FirmwareOptions {
         if self.piano_string_res {
             parts.push("piano-string-res".into());
         }
+        if self.modeled_pedal_noise {
+            parts.push("modeled-pedal-noise".into());
+        }
         if self.piano_timbre_gain {
             parts.push("piano-timbre".into());
         }
@@ -2990,6 +3003,9 @@ mod tests {
         restrike.apply_to(&mut e);
         assert!(!e.piano_a.firmware_pedal_restrike && !e.piano_b.firmware_pedal_restrike);
         assert!(!o.piano_string_res, "firmware String Res is opt-in");
+        assert!(!o.modeled_pedal_noise, "the modelled pedal noise is opt-in");
+        let modeled = from_args_no_env(&args(&["--modeled-pedal-noise"])).unwrap();
+        assert!(modeled.modeled_pedal_noise && modeled.summary().contains("modeled-pedal-noise"));
         let res = from_args_no_env(&args(&["--firmware-piano-string-res"])).unwrap();
         assert!(res.piano_string_res && res.summary().contains("piano-string-res"));
         let mut e = Stage4Engine::new(48_000.0);

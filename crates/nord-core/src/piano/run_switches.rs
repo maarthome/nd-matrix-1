@@ -31,6 +31,7 @@ impl PianoLayer {
         self.firmware_bus_scale = old.firmware_bus_scale;
         self.receiver_chain_scale = old.receiver_chain_scale;
         self.smp_ring_scale = old.smp_ring_scale;
+        self.modeled_pedal_noise = old.modeled_pedal_noise;
     }
 }
 
