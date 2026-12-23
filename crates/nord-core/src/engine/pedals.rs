@@ -109,6 +109,10 @@ pub struct PedalState {
     pub(super) held: [u128; 7],
     /// The half position (CC64 = 64) of each source under the firmware law (`set_sustain_cc`).
     sustain_half_cc: [bool; 2],
+    /// Notes each layer holds for the sostenuto pedal (`sustain_hold.rs`).
+    pub(super) sost_captured: [u128; 7],
+    /// Sostenuto was pressed on a full sustain pedal: the layer holds as if it were still down.
+    pub(super) sost_latch: [bool; 7],
     sustain_was_down: bool,
     rotor_pedal_down: bool,
     foot_switch_down: bool,
@@ -135,6 +139,8 @@ impl Default for PedalState {
             bend: [0.0; 2],
             held: [0; 7],
             sustain_half_cc: [false; 2],
+            sost_captured: [0; 7],
+            sost_latch: [false; 7],
             sustain_was_down: false,
             rotor_pedal_down: false,
             foot_switch_down: false,
@@ -353,8 +359,13 @@ impl Stage4Engine {
         }
     }
 
+    /// Whether the sustain pedal of `layer` is down (not half).
+    pub(super) fn sustain_is_full(&self, layer: LayerId) -> bool {
+        self.layer_sustain_value(layer) >= SUSTAIN_DOWN
+    }
+
     /// `true` when the firmware half position (CC64 = 64) reaches `layer`.
-    fn layer_sustain_half_cc(&self, layer: LayerId) -> bool {
+    pub(super) fn layer_sustain_half_cc(&self, layer: LayerId) -> bool {
         let idx = layer as usize;
         (self.pedals.sustped[idx] && self.pedals.sustain_half_cc[PedalSource::Global as usize])
             || (self.aux_kb.is_aux_layer(layer)
@@ -398,7 +409,7 @@ impl Stage4Engine {
                     piano.set_damper_pedal(down, value);
                     piano.damper_half = half;
                 }
-                _ if !down => self.release_held(layer),
+                _ if !self.sustain_holds(layer) => self.release_held(layer),
                 _ => {}
             }
         }
@@ -440,8 +451,8 @@ impl Stage4Engine {
             self.extern_note_off(i, note);
             return;
         }
-        let holds = !matches!(layer, LayerId::PianoA | LayerId::PianoB)
-            && self.layer_sustain_value(layer) >= SUSTAIN_DOWN;
+        let holds =
+            !matches!(layer, LayerId::PianoA | LayerId::PianoB) && self.holds_release(layer, note);
         if holds {
             self.pedals.held[layer as usize] |= 1u128 << note.min(127);
         } else {
@@ -454,8 +465,11 @@ impl Stage4Engine {
         self.pedals.held[layer as usize] &= !(1u128 << note.min(127));
     }
 
-    fn release_held(&mut self, layer: LayerId) {
-        let mask = std::mem::take(&mut self.pedals.held[layer as usize]);
+    /// Releases the deferred notes of `layer`, except those sostenuto still holds.
+    pub(super) fn release_held(&mut self, layer: LayerId) {
+        let idx = layer as usize;
+        let mask = self.pedals.held[idx] & !self.pedals.sost_captured[idx];
+        self.pedals.held[idx] &= self.pedals.sost_captured[idx];
         if mask == 0 {
             return;
         }

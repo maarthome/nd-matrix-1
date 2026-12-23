@@ -322,7 +322,8 @@ fn cc64_continuous_depth_returns_with_the_legacy_flag() {
 
 #[test]
 fn cc64_half_holds_no_synth_note_and_the_aux_channel_follows_the_same_law() {
-    // half is a slow release of the pianos, not a hold: a synth layer with SUSTPED releases
+    // half is a slow release of the pianos; by default a synth layer with SUSTPED releases (the
+    // firmware holds, opt-in `firmware_sustain_hold`, `sustain_hold.rs`)
     let mut e = Stage4Engine::new(48_000.0);
     cc_global(&mut e, cc::SUSTAIN_PEDAL, 64);
     assert_eq!(e.pedals.sustain[PedalSource::Global as usize], 0);

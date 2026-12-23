@@ -94,6 +94,18 @@ pub const VARIANTS: &[Variant] = &[
         &["--firmware-piano-bus"],
         "ASSUMED",
     ),
+    v(
+        "sustain_hold",
+        "pedals",
+        &["--firmware-sustain-hold"],
+        "VERIFIED",
+    ),
+    v(
+        "synth_restrike",
+        "pedals",
+        &["--firmware-synth-restrike"],
+        "VERIFIED",
+    ),
     v("piano_slew", "piano", &["--piano-slew-fw"], "MIXED"),
     v("piano_key_up", "piano", &["--piano-keyup-fw"], "MIXED"),
     v("piano_unison", "piano", &["--piano-unison-fw"], "MIXED"),

@@ -226,6 +226,9 @@ impl Stage4Engine {
             TripleFunc::Sostenuto => {
                 self.piano_a.set_sostenuto_pedal(down, value);
                 self.piano_b.set_sostenuto_pedal(down, value);
+                if pressed || released {
+                    self.set_sostenuto_hold(down);
+                }
             }
             TripleFunc::LayerSceneHold if pressed || released => {
                 self.scene.scene_2_active = down;

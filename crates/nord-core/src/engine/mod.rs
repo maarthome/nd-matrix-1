@@ -74,6 +74,7 @@ mod sharing;
 mod snapshot;
 mod sound_init;
 mod split_edit;
+mod sustain_hold;
 mod telemetry;
 mod telemetry_cell;
 #[cfg(test)]
@@ -196,6 +197,9 @@ pub struct Stage4Engine {
     /// CC64 follows the firmware: only the exact values 0, 64 (half) and 127 act (D279, default).
     /// `false` (`--legacy-pedal-cc64`) takes CC64 as a continuous depth, `>= 64` down.
     pub firmware_cc64: bool,
+    /// Opt-in (`--firmware-sustain-hold`): organ and synth layers hold released keys as the ARM
+    /// does, on the half pedal and on sostenuto too (`engine/sustain_hold.rs`).
+    pub firmware_sustain_hold: bool,
     /// Firmware pedal and pitch stick laws (D495). Volume is on by default.
     pub control_laws: ControlLaws,
     /// Optional direct MIDI channel for each layer; these notes bypass keybed splits.
@@ -329,6 +333,7 @@ impl Stage4Engine {
             master_clock: MasterClock::default(),
             global_midi_channel: Some(0),
             firmware_cc64: true,
+            firmware_sustain_hold: false,
             control_laws: ControlLaws::default(),
             layer_midi_channels: [None; 7],
             aux_kb: AuxKb::default(),

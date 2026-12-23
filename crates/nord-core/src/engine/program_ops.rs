@@ -78,6 +78,7 @@ impl Stage4Engine {
             self.extern_all_notes_off(i);
         }
         self.release_keyboard_out_notes();
+        self.clear_pedal_holds();
         for piano in [&mut self.piano_a, &mut self.piano_b] {
             piano.set_damper_pedal(false, 0);
             piano.set_sostenuto_pedal(false, 0);
