@@ -1,5 +1,6 @@
 //! Voice allocation: note on/off, mono/legato, note priority, glide and pitch offsets.
 
+use super::sample_follow;
 use super::*;
 
 impl SynthLayer {
@@ -109,7 +110,13 @@ impl SynthLayer {
 
         // Find existing note voice to re-trigger, or first inactive voice, or steal oldest/quietest
         let idx = mono_idx
-            .or_else(|| self.voices.iter().position(|v| v.active && v.note == note))
+            // Opt-in `firmware_restrike`: the ARM gives every strike a new voice and the old one
+            // keeps sounding (`docs/research/synth-sustped.md` s5).
+            .or_else(|| {
+                (!self.firmware_restrike)
+                    .then(|| self.voices.iter().position(|v| v.active && v.note == note))
+                    .flatten()
+            })
             .or_else(|| self.voices.iter().position(|v| !v.active))
             .unwrap_or_else(|| {
                 // Steal voice with lowest amp envelope
@@ -134,12 +141,29 @@ impl SynthLayer {
             .and(self.fw_fm_program.as_ref())
             .map(|p| FmVoiceStream::new(p.ty));
 
+        let key = self.sample_key(note, octave);
+        let (semis, cents) = self.sample_tune();
+        // Glide, legato and vibrato follow the voice (`sample_follow.rs`); Mono and Legato start
+        // on the octave slot of the pitch they start from.
+        let sample_follow = if self.sample_pitch_fw {
+            let ladder = self.mono.then_some(sample_follow::Ladder {
+                key,
+                semis,
+                cents,
+                velocity: velocity.clamp(1, 127),
+                slot: 0,
+            });
+            sample_follow::SampleFollow::new(freq, glide_from, ladder)
+        } else {
+            Default::default()
+        };
         let (sample_zone_idx, sample_step, sample_start) = if let Some(sound) = &self.sample_sound {
-            if let Some(z_idx) = sound.zone_for(note, velocity.clamp(1, 127)) {
+            if let Some(z_idx) = sound.zone_for(sample_follow.zone_key(key), velocity.clamp(1, 127))
+            {
                 let zone = &sound.zones[z_idx];
                 let step = if self.sample_pitch_fw {
                     crate::sinc::step_join::output_step(
-                        i32::from(note),
+                        i32::from(key) + semis,
                         i32::from(zone.root_key),
                         f64::from(zone.sample_rate),
                         f64::from(self.sample_rate),
@@ -148,12 +172,13 @@ impl SynthLayer {
                     let semis = 2.0f64.powf((f64::from(note) - f64::from(zone.root_key)) / 12.0);
                     (f64::from(zone.sample_rate) / f64::from(self.sample_rate)) * semis
                 };
-                // The layer octave and the PITCH / FINE tune (`pitch_cents`) shift the sounding pitch,
-                // not the zone choice: one octave doubles the step (as `freq` above does for the
-                // oscillators; audit G28).
+                // The PITCH / FINE tune (`pitch_cents`) shifts the sounding pitch, not the zone
+                // choice (audit G28). So does the layer octave by default; with `sample_pitch_fw`
+                // it is already in `key`, and the whole semitones of the tune in the entry.
+                let octaves = if self.sample_pitch_fw { 0.0 } else { oct };
                 (
                     Some(z_idx),
-                    step * f64::from(oct + self.pitch_cents / 1200.0).exp2(),
+                    step * f64::from(octaves + cents / 1200.0).exp2(),
                     self.sample_dyn_start(zone),
                 )
             } else {
@@ -164,7 +189,7 @@ impl SynthLayer {
         };
 
         if self.stage_unison {
-            self.uni_stages[idx] = std::array::from_fn(|_| self.new_stage_state());
+            self.uni_stages[idx] = std::array::from_fn(|_| self.new_stage_state(idx));
         }
         self.voices[idx] = SynthVoice {
             active: true,
@@ -193,7 +218,7 @@ impl SynthLayer {
             fm_uni: Default::default(),
             mod_env: 1.0,
             supersaw_phases: SUPERSAW_PHASE_INITS,
-            stage: self.new_stage_state(),
+            stage: self.new_stage_state(idx),
             amp_env: 0.01,
             filter: self.voices[idx].filter,
             filter_right: self.voices[idx].filter_right,
@@ -205,6 +230,7 @@ impl SynthLayer {
             sample_pos: sample_start,
             uni_sample_pos: [sample_start; 4],
             sample_step,
+            sample_follow,
             sample_lp_state: 0.0,
             sample_lp_state_right: 0.0,
             fw_fm,
@@ -266,6 +292,22 @@ impl SynthLayer {
 mod tests {
     use super::super::test_util::*;
     use super::*;
+
+    #[test]
+    fn the_restrike_switch_gives_each_strike_its_own_voice() {
+        for on in [false, true] {
+            let mut synth = SynthLayer::new(48_000.0);
+            synth.firmware_restrike = on;
+            synth.note_on(60, 100);
+            synth.note_off(60);
+            synth.note_on(60, 100);
+            let of_note =
+                |s: &SynthLayer| s.voices.iter().filter(|v| v.active && v.note == 60).count();
+            assert_eq!(of_note(&synth), if on { 2 } else { 1 }, "switch {on}");
+            synth.note_off(60);
+            assert!(synth.voices.iter().all(|v| !v.gate), "switch {on}");
+        }
+    }
 
     #[test]
     fn unison_decorrelates_stereo_and_off_is_mono_identical() {

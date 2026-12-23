@@ -14,7 +14,8 @@ path 2 words land in two weight windows of the Bass processor `0x122296`
         bass_keys.script bass-keydown.csv --cache target/settled.snap
 
 `capture` writes the script (every key-down word, to populate the generator ring) and the CSV
-`key,window,index,value_bits` of the weight words in send order.
+`key,window,index` of the weight words in send order. The values are the firmware's tables in
+another encoding, so they stay in the script, which is not committed (D128).
 """
 
 from __future__ import annotations
@@ -47,6 +48,11 @@ def weight_rows(key: int, words: list[tuple[int, int]]) -> list[tuple[int, int, 
         if pos is not None:
             rows.append((key, pos[0], pos[1], value))
     return rows
+
+
+def positions(rows: list[tuple[int, int, int, int]]) -> list[tuple[int, int, int]]:
+    """`(key, window, index)` of the rows, without their values."""
+    return [(k, win, i) for k, win, i, _v in rows]
 
 
 def first_values(rows: list[tuple[int, int, int, int]], window: int) -> dict[int, dict[int, int]]:
@@ -92,8 +98,8 @@ def cmd_capture(a: argparse.Namespace) -> int:  # pragma: no cover - needs the A
     a.script.write_text("\n".join(fb.script_lines(msgs)) + "\n", encoding="utf-8")
     with open(a.csv, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["key", "window", "index", "value_bits"])
-        w.writerows((k, win, i, f"{v:#010x}") for k, win, i, v in rows)
+        w.writerow(["key", "window", "index"])
+        w.writerows(positions(rows))
     print(f"{len(rows)} weight words, {len(msgs)} messages")
     return 0
 

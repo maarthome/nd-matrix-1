@@ -21,7 +21,8 @@ the `word`. `tools/piano_timbre_gain.py check` compares the model with them.
 `0x10..=0x1A`: it calls the request routine `0xC00B29E8` for each mode and each layer and
 compares the filter words sent to the sample DSP (both copies of the eleven sections) with the
 ROM row at `0xC02AE850`
-(`crates/nord-core/src/piano/timbre_filter.rs`, `docs/research/piano-timbre-gain.md` s7).
+(`crates/nord-core/src/piano/timbre_filter/`, `docs/research/piano-timbre-gain.md` s7).
+
 
 `messages` (with `--mode M --out FILE [--tick T]`) writes the layer 0 words the request routine
 sends for mode `M` as `NS4_LLE_DSP_MESSAGES` lines, so the LLE's accelerator can be fed a mode

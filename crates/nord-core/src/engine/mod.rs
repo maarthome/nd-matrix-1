@@ -42,6 +42,7 @@ pub mod control_laws;
 mod extern_menu;
 mod extern_out;
 mod foot_switch;
+pub mod fw_velocity_curves;
 mod fx_params;
 mod generate;
 mod handoff;
@@ -65,7 +66,9 @@ mod program;
 mod program_export;
 mod program_fx;
 mod program_fx_export;
+mod program_globals;
 mod program_ops;
+mod program_perf;
 mod pstick;
 mod routing;
 mod section_edit;
@@ -74,8 +77,11 @@ mod sharing;
 mod snapshot;
 mod sound_init;
 mod split_edit;
+mod sustain_hold;
 mod telemetry;
 mod telemetry_cell;
+#[cfg(test)]
+mod tests_arp_scene;
 #[cfg(test)]
 mod tests_cc_map;
 #[cfg(test)]
@@ -111,6 +117,7 @@ mod undo_ops;
 mod vibrato_ctrl;
 mod vox_vibrato;
 mod zone_assign;
+pub mod zone_octave;
 pub mod zone_table;
 
 pub use clipboard::{Clip, ClipboardError, LayerClip};
@@ -202,12 +209,23 @@ pub struct Stage4Engine {
     /// CC64 follows the firmware: only the exact values 0, 64 (half) and 127 act (D279, default).
     /// `false` (`--legacy-pedal-cc64`) takes CC64 as a continuous depth, `>= 64` down.
     pub firmware_cc64: bool,
+    /// Opt-in (`--firmware-sustain-hold`): organ and synth layers hold released keys as the ARM
+    /// does, on the half pedal and on sostenuto too (`engine/sustain_hold.rs`).
+    pub firmware_sustain_hold: bool,
+    /// `--fx-defaults-firmware` (run option): Layer Init moves the FX chain to these defaults too.
+    pub(crate) fx_defaults_firmware: bool,
     /// Firmware pedal and pitch stick laws (D495). Volume is on by default.
     pub control_laws: ControlLaws,
     /// Optional direct MIDI channel for each layer; these notes bypass keybed splits.
     pub layer_midi_channels: [Option<u8>; 7],
     /// Aux KB (auxiliary keyboard) configuration.
     pub aux_kb: AuxKb,
+    /// Aux KB and Extern velocity curves as the ARM applies them (`fw_velocity_curves.rs`,
+    /// default `false`, D22, D1307).
+    pub firmware_velocity_curves: bool,
+    /// The curves read from the user's OS update file, once preloaded.
+    velocity_curves: Option<std::sync::Arc<fw_velocity_curves::VelocityCurves>>,
+    velocity_curves_tried: bool,
     /// Pedals, pitch stick and per-layer SUSTPED / PSTICK routing.
     pub pedals: PedalState,
     /// Global System/Sound/Output menu settings (apply with [`Self::set_global_settings`]).
@@ -246,9 +264,20 @@ pub struct Stage4Engine {
     /// switching it on in the audio thread allocates nothing (D483). Engine owned, so program
     /// state, clipboards and layer swaps never copy or drop it.
     pub(crate) leslie_parked: [Option<Box<crate::fx::FwLeslie>>; 3],
+    /// Opt-in (`--organ-octave-limit`): the organ Octave Shift is limited by the layer's key zone
+    /// as the firmware does it ([`zone_octave`]). A run option, so Layer Init keeps it.
+    pub organ_octave_limit: bool,
+    /// Opt-in (`--piano-octave-limit`): the same limit on the Piano Octave Shift. A run option.
+    pub piano_octave_limit: bool,
     /// Opt-in (`--synth-sustain-pedal`): the Synth layers follow the SUSTPED bit of the loaded
     /// program (`cbin::synth_sustain`), and the firmware default (on) when no program is loaded.
     pub synth_sustain_program: bool,
+    /// Opt-in (`--program-fx-global`): a loaded program sets [`Stage4Engine::fx_sharing`] from its
+    /// GLOBAL effect flags (`cbin::program_flags`). Set with `set_program_fx_global`.
+    pub program_fx_global: bool,
+    /// Opt-in (`--program-performance`): a loaded program sets the pitch stick routing and Synth
+    /// ranges and the Synth KB Hold (`cbin::program_perf`). Set with `set_program_performance`.
+    pub program_performance: bool,
     /// Copy/Paste buffer; survives program changes. Control thread only.
     pub clipboard: Option<Clip>,
     /// Single-level Undo snapshot. Control thread only.
@@ -336,9 +365,14 @@ impl Stage4Engine {
             master_clock: MasterClock::default(),
             global_midi_channel: Some(0),
             firmware_cc64: true,
+            firmware_sustain_hold: false,
+            fx_defaults_firmware: false,
             control_laws: ControlLaws::default(),
             layer_midi_channels: [None; 7],
             aux_kb: AuxKb::default(),
+            firmware_velocity_curves: false,
+            velocity_curves: None,
+            velocity_curves_tried: false,
             pedals: PedalState::default(),
             settings: GlobalSettings::default(),
             extern_out: ExternState::default(),
@@ -356,7 +390,11 @@ impl Stage4Engine {
             program_gain: 1.0,
             synth_layer_law: true,
             leslie_parked: [None, None, None],
+            organ_octave_limit: false,
+            piano_octave_limit: false,
             synth_sustain_program: false,
+            program_fx_global: false,
+            program_performance: false,
             clipboard: None,
             undo: undo::UndoSlot::default(),
             undo_hint: UndoHint::default(),

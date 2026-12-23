@@ -19,6 +19,8 @@ impl Machine {
         });
         self.bus.i2c = Some(super::i2c::I2cBus::new());
         self.bus.uart2 = Some(Uart2::default());
+        // ASSUMED: the board probe answers "present". 1 hit; "not present" moves only the boot
+        // instruction count (`docs/research/lle-assumption-audit.md` s5.4).
         self.add_hook(self.layout.board_attach, Hook::BoardPresent);
     }
 

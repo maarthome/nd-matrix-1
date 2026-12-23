@@ -11,7 +11,7 @@ Tags follow `.agents/rules/provenance-in-code.md`. Decisions D209, D1259b, D1259
 | Item | Result | Tag |
 |---|---|---|
 | LP+HP (synth `kFltType` 3) | Already ported: stage `0x1257B2`, opt-in `--synth-stage3`, 1840 of 1840 oracle words (D177, [synth-filter-t3](synth-filter-t3.md)). Row 22 was stale. | VERIFIED |
-| `kEq` consumer | A per-note gain (modes `0x10..=0x1A`) and, since s7, a filter on the sample DSP. The handler `0xC011EC2C` maps the edit value to a **timbre mode** stored at `[[core + 0x390] + 0x5C]`, then triggers a sample reload. The voice-frame builder `0xC00AA520` reads the mode of a **new** voice at `[[core + 0x390] + 0x58]`. | VERIFIED (disassembly, ARM run) |
+| `kEq` consumer | A per-note gain (modes `0x10..=0x1A`) and, since s7, a filter request to the sample DSP (its use of the words is ASSUMED, s7.2). The handler `0xC011EC2C` maps the edit value to a **timbre mode** stored at `[[core + 0x390] + 0x5C]`, then triggers a sample reload. The voice-frame builder `0xC00AA520` reads the mode of a **new** voice at `[[core + 0x390] + 0x58]`. | VERIFIED (disassembly, ARM run) |
 | Modes `0x10..=0x1A` | A per-note gain, velocity and key dependent, 0.1003 dB steps, delivered as the float word `amp / 2^23` to the SMP voice record (DM word `0x9252D`, first voice). It only attenuates. | VERIFIED 108 of 108 (99 timbre cases + 9 unity) |
 | Law | s3. Tables `S`, `T1`, `T2` in ROM (11 modes x 128 words), level table `G`. | VERIFIED |
 | Family map (edit value to mode) | s4. | VERIFIED for the generic path; EMPIRICAL for classes 2 and 3 (field not decoded) |
@@ -112,11 +112,11 @@ The mode of an Electric timbre follows `mode_for_class` (five-mode family, EMPIR
 
 ### 7.3 The generic and Electric modes are filtered too
 
-Section 1 read these modes as a gain only. That was incomplete: the request routine sends the row of every mode, and the rows of `0x10..=0x18` and `0x1A` are not unity. The firmware therefore applies both the per-note gain and the filter.
+Section 1 read these modes as a gain only. That was incomplete: the request routine sends the row of every mode, and the rows of `0x10..=0x18` and `0x1A` are not unity. The firmware therefore sets the per-note gain and sends the filter words; that the DSP runs them as a filter is ASSUMED (s7.2).
 
 ### 7.4 Port
 
-Opt-in `--firmware-piano-timbre` plus an OS update file in `NS4_WAVE_TABLES` (`piano/timbre_filter.rs`): the eleven sections of the layer's mode replace the engine contour on the layer's stereo sum, moved from 43,402.34 Hz to the host rate by a bilinear all-pass substitution (DC and Nyquist gains kept). On a class 4 sound the stored `kEq` value (`PianoLayer::timbre_rocker`) indexes the Clav modes of s4 (`CLAV_MODES`: value 6 selects mode `0xC`, so the values 6 and 7 are played) and `mode_for_class` otherwise, the same map as the per-note gain. Without the file, gain modes play the gain only and the Clav keeps the contour. By default nothing changes.
+Opt-in `--firmware-piano-timbre` plus an OS update file in `NS4_WAVE_TABLES` (`piano/timbre_filter/`): the eleven sections of the layer's mode replace the engine contour on the layer's stereo sum, moved from 43,402.34 Hz to the host rate by a bilinear all-pass substitution (DC and Nyquist gains kept). On a class 4 sound the stored `kEq` value (`PianoLayer::timbre_rocker`) indexes the Clav modes of s4 (`CLAV_MODES`: value 6 selects mode `0xC`, so the values 6 and 7 are played) and `mode_for_class` otherwise, the same map as the per-note gain. Without the file, gain modes play the gain only and the Clav keeps the contour. By default nothing changes.
 
 Checked: with the real Clavinet D6 sample the ratio of the filtered to the unfiltered layer output equals the retuned table response (harmonics 1 to 40 of a C3 note within 0.06 dB for all eight Clav values; layer RMS against the flat output -10.0 to +8.0 dB, peak 0.38; a scratch test, not committed).
 
@@ -128,7 +128,7 @@ The LLE now has an opt-in model of the IIR accelerator, and the native filters w
 
 ## Implications
 
-- The hardware piano timbre is a filter on the layer mix (s7) plus, for the generic and Electric modes, a velocity-dependent level tilt on the sample voice. The engine EQ contour (`piano.rs`) is a different model; both stay selectable.
+- The hardware piano timbre is, under the s7.2 assumptions (not checked against audio), a filter on the layer mix (s7) plus, for the generic and Electric modes, a velocity-dependent level tilt on the sample voice. The engine EQ contour (`piano.rs`) is a different model; both stay selectable.
 - Row 22: To Rotary is closed (D195), the morph slots are D159 / D166 / D204, the Clav rocker filter and the filters of the generic and Electric modes are ported opt-in (s7).
 - With an OS update file, the opt-in plays both the gain and the filter of the generic and Electric modes (without it, the gain only). The filters are compared with the LLE accelerator model (s8), not with a hardware recording.
 

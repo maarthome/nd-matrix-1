@@ -12,7 +12,7 @@
 | The capture scripts | Passed `(key, 100, 0)`: the velocity in the gain register. Every B3 weight, `G` step and voice amplitude was `100 / 256` of the firmware's | VERIFIED (run) |
 | Corrected call against the real path | Key 60, drawbars `888800000`: the four window 1 words, the window 2 word and `G` are equal | VERIFIED (run) |
 | Old against new tables | Every delta of `b3-fw-keys.csv` is 2.56 times the old one (window 1 and 2 to 0.3 %) | VERIFIED (run) |
-| Percussion rows | Window 2 of the new table equals `b3_perc_fw::KEY_WEIGHT_BITS` for keys 24..102 (that table was captured on the real path) | VERIFIED (compare) |
+| Percussion rows | Window 2 of the new table equals the percussion weights captured on the real path for keys 24..102 | VERIFIED (compare) |
 | Native weights (`b3_keys::KEY_W`, the default path) | Already the gain-256 words; no default changes | VERIFIED (run, key 60) |
 
 ## 2. What was regenerated
@@ -21,7 +21,7 @@ All by the commands in [b3-stage-fw](b3-stage-fw.md) and [b3-processor-fw](b3-pr
 
 | File | Change |
 |---|---|
-| [b3-fw-keys.csv](data/b3-fw-keys.csv) | 1,301 rows, the same keys and words, values x 2.56 |
+| [b3-fw-keys.csv](data/b3-fw-keys.csv) | the same keys and words, values x 2.56. The file now holds window positions only: the values are computed from the user's OS update file ([organ-dry-gap-by-model](organ-dry-gap-by-model.md)) |
 | [b3-voice-slots.csv](data/b3-voice-slots.csv) | 85 keys; words 4, 5, 14, 15 (amplitudes) and word 23 change |
 | [b3-fw-chord-delta.csv](data/b3-fw-chord-delta.csv) | the same 131 addresses; windows, `G` and voice amplitudes change |
 | [b3-fw-chord-golden.csv](data/b3-fw-chord-golden.csv) | 48 oracle calls of the new chord |
@@ -115,7 +115,7 @@ for d in 800000000 080000000 008000000 000800000 000080000 000008000 000000800 0
 ```
 
 ```bash
-python tools/organ_b3_fw_keys.py build docs/research/data/b3-fw-keys.csv b3-state-*.csv
+python tools/organ_b3_fw_keys.py build --positions docs/research/data/b3-fw-keys.csv b3-state-*.csv
 ```
 
 ## Implications

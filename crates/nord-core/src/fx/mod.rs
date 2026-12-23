@@ -36,6 +36,7 @@ mod fw_delay;
 mod fw_delay_analog;
 mod fw_delay_chorus;
 mod fw_delay_ens;
+mod fw_delay_fade;
 mod fw_delay_fb;
 mod fw_delay_flam;
 pub(crate) use fw_delay_analog::DelayUnit;
@@ -175,6 +176,8 @@ mod tests_fw_amp_chain;
 mod tests_fw_clean_drive_golden;
 #[cfg(test)]
 mod tests_fw_comp_first;
+#[cfg(test)]
+mod tests_fw_comp_limiter;
 #[cfg(test)]
 mod tests_fw_delay_morph;
 #[cfg(test)]
@@ -528,6 +531,8 @@ pub struct LayerFxChain {
     fw_comp_amount: f32,
     /// `kCmpResponse` last written to the firmware compressor (opt-in `compressor_response`).
     fw_comp_fast: bool,
+    /// Whether the second detector threshold was last left at 0.0 (opt-in `compressor_limiter`).
+    fw_comp_limiter: bool,
     clock_bpm: f32,
     /// Opt-in `FirmwareFx::pump_clock_law`: the PNO clock word, owned by the chain so it runs on
     /// every processed frame (Mod 1 off, PUMP type change, not yet synced) like the DSP's.
@@ -581,6 +586,8 @@ pub struct LayerFxChain {
     delay_flam: fw_delay_flam::DelayFlam,
     /// The firmware `ENS` stage after the delay (`FirmwareFx::delay_fb_ens`).
     delay_ens: fw_delay_ens::DelayEns,
+    /// The two taps of the organ unit's time cross-fade (`FirmwareFx::delay_time_fade`).
+    fw_delay_fade: fw_delay_fade::FwDelayFade,
     delay_lp_state: [f32; 2],
     /// Firmware feedback filter of `FirmwareFx::delay_fb_filter`.
     fw_delay_filter: fw_delay_fb::FeedbackFilter,
@@ -713,6 +720,7 @@ impl LayerFxChain {
             fw_reverb_multi: None,
             fw_comp_amount: 0.0,
             fw_comp_fast: false,
+            fw_comp_limiter: false,
             clock_bpm: 120.0,
             pump_clock: fw_pump_clock::FwClock::default(),
             pump_clock_word: 0,
@@ -756,6 +764,7 @@ impl LayerFxChain {
             delay_vibe: Default::default(),
             delay_flam: Default::default(),
             delay_ens: Default::default(),
+            fw_delay_fade: Default::default(),
             delay_lp_state: [0.0; 2],
             fw_delay_filter: fw_delay_fb::FeedbackFilter::default(),
             fw_delay_line: fw_delay_line::FwDelayLine::default(),

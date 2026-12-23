@@ -12,6 +12,8 @@ parent: ns4-lle1
 ## Context
 [native-vs-lle-full-sound](../docs/research/native-vs-lle-full-sound.md) (2026-12-22): for a SAMPLE layer with a non-zero octave the LLE does not play the pitch the program asks for, so 39 factory programs cannot be compared. `Upright Bass` (octave -1, note 60): native 131 Hz, LLE two octaves above with the fixed pitch entry, one with `--sy-pitch-link`. With effects off, the sample-only colour median is 5.6 dB at octave 0, 27.1 at negative and 11.3 at positive octaves. The largest effects-off colour gaps at octave 0 are Wind Section 1 (22.0 dB, stand-in sample), Stereo AnaStr II (17.5) and Mellotron Voices (11.3). EMPIRICAL; whether `sample_bind_at` picks the wrong zone is not checked.
 
+2026-12-23 ([sample-pitch-census](../docs/research/sample-pitch-census.md)): the ARM's zone words do follow the layer octave. One candidate cause by reading the code, not measured: `lle_engine_run/sample.rs` `feed_sy` puts the stroke of **note 60** in the ring (`ring_pcm(sample, NOTE, ..)`) whatever the key and octave, so another zone's recording plays at this zone's step.
+
 ## Higher Goal
 A sample oracle that is right for every factory program.
 

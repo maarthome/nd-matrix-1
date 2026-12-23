@@ -18,7 +18,7 @@ M5 / M6 are the ROADMAP 7b.1 names. Here: **M5** = the ARM edit ids of the effec
 | Mod 1 RM, A-WAH, WAH (4..9) | done (D50, D100) | -544.3 .. -102.1 dB at 4 frames; at 2 frames the worst case per type is **-16.4 (WAH 0) .. -25.3 dB (RM)**, mismatching cases span -16.4 .. -48.8 dB | RM +1.1 .. +1.2 dB, band 4.8; A-WAH / WAH level -4.4 .. +4.1 dB, band spread at amt 64 7.4 .. 15.2 dB | **-16.4 dB at the default 2 frames** | calls per pass per unit (OQ38b, D186 opt-in `--mod1-unit-calls`); not an error of the routine |
 | Mod 1 PUMP (10, 11) | done; Master Clock writer D316, PNO to FX transfer D353 | -547.6 .. -139.9 dB (4 frames) | level -4.0 .. +2.5 dB | -25.9 dB at 2 frames (PUMP 0), -75.6 dB (PUMP 1) | runtime tempo edit; belongs to the CHOR 5 / PUMP session |
 | Mod 2 CHOR 4, 5 | done (D32, D90) | -156.3 .. -84.1 dB | up to 4.5 dB | -84.1 dB | CHOR 5 clock: other session |
-| Mod 2 VIBE, FLANG, PHAS 0 / 1 | done (D37, D40, D90) | -146.4 .. -72.2 dB | up to 5.9 dB | -72.2 dB (FLANG) | hardware clips |
+| Mod 2 VIBE, FLANG, PHAS 0 / 1 | done (D37, D40, D90) | -146.4 .. -72.2 dB | up to 5.9 dB | -72.2 dB (FLANG) | none for parity |
 | Mod 2 ENS, SPIN | done (D95, D100, D114) | -156.5 .. -78.3 dB | ENS -3.1 .. +0.9 dB; SPIN 0 -0.1 .. +6.3 dB at amt 0 / 64 / 127 (**was -4.5 dB in the committed CSV; the D380 default flip is the likely cause, not isolated here; `origin/main` gives the same**) | -78.3 dB | ENS left voice registers wired ASSUMED |
 | Delay time, mix, feedback | done (D64, D308 start state) | `FwDelay` not wired into the chain; time law VERIFIED | level -2.9 .. +1.1 dB | n/a | `kDlyFbkFilt`, `kDlyFbkPingPong` words (below), feedback effect types 2..11 (no port) |
 | Compressor | done: `kCmpAmt` words, row (D187) | live chain COMP cases -553.3 .. -117.0 dB (re-run); row chain -102 .. -108 dB (transcribed, not re-run) | level -5.5 .. +4.2 dB (**was -10.9 .. -1.7 dB (engine lower) in the committed `fx-engine-vs-fw.csv`; the CSV predates `origin/main`, the branch gives the same numbers as `origin/main`**) | -117.0 dB (live chain) | **`kCmpResponse` (this note, D362)** |
@@ -46,11 +46,11 @@ The right words `c[-0x1F] = 1.0` and `c[-0x1D] = 0.04` (`0xB0149`, `0xB014B`) do
 
 - VERIFIED (words): the committed CSV `docs/research/data/fx-small-id-laws.csv`, produced by `tools/arm_edit_knobs.py capture --small` (needs the booted ARM harness, not re-run here; [synth-knob-laws](synth-knob-laws.md) s2). Test `fx::fw_params::tests::the_response_constants_equal_the_committed_csv_rows` parses that CSV and compares all four words (a one copy check against the capture file, not against the firmware).
 - EMPIRICAL (role): attack / release pair position in the routine model ([fx-routine-models](fx-routine-models.md)).
-- ASSUMED: value 1 is the panel's "fast" position (`comp_fast`); the polarity needs one UI capture of the label or a clip.
+- VERIFIED since 2026-12-23: the program's Fast bit gives the value 1 words on the ARM, so value 1 is Fast (`comp_fast`), [fx-compressor-validate](fx-compressor-validate.md) s3.
 - Port: opt-in `FirmwareFx::compressor_response` (`--fx-compressor-response`), default off, nothing flipped. At value 0 the words equal the old constants to 6 digits.
 - Tests (cargo `-p nord-core --lib fx::`): `opt_in_response_changes_the_firmware_compressor_with_the_flag` (fails before the change: both renders were identical), `opt_in_response_follows_a_live_flag_change_and_a_rebuilt_stage`, `firmware_compressor_ignores_the_response_flag_by_default`, `compressor_response_is_opt_in_and_parses`.
 
-Not done: M6 null of the response words against the oracle chain (needs the FX image and `fx_live_install`, vendor files), and the delay words `kDlyFbkFilt` 0..3 and `kDlyFbkPingPong` (`DM(0xC1CEF..CFF, 0xC1D00)`): the CSV rows exist but no delay feedback port exists to receive them (fx-vs-oracle s5: "port first"), so wiring them is the next PR together with the feedback filter routine.
+The M6 null of the response words against the oracle was done on 2026-12-23 (-110 to -120 dB, [fx-compressor-validate](fx-compressor-validate.md) s4); the default flip is a separate PR. Not done: the delay words `kDlyFbkFilt` 0..3 and `kDlyFbkPingPong` (`DM(0xC1CEF..CFF, 0xC1D00)`): the CSV rows exist but no delay feedback port exists to receive them (fx-vs-oracle s5: "port first"), so wiring them is the next PR together with the feedback filter routine.
 
 ## Implications
 
@@ -62,7 +62,7 @@ Not done: M6 null of the response words against the oracle chain (needs the FX i
 1. With the vendor files: `fx_live_install` + `tools/fx_compressor_row.py chain` with `kCmpResponse` 1 words, record the null (expected -100 dB class like the row).
 2. Delay feedback filter / ping-pong words: port the feedback routine, then wire `kDlyFbkFilt` / `kDlyFbkPingPong` from `fx-small-id-laws.csv` and compare in the oracle.
 3. Per-unit Mod 1 call count (OQ38b): ARM run that installs the Mod 1 stage, then `tools/fx_mod1_pass_calls.py dispatch`.
-4. Cabinet B of the synth units is done (2026-12-23, [fx-synth-cabinet](fx-synth-cabinet.md)). Open: LP24 / HP24 A:25 clip; hardware clip for `comp_fast` polarity. The EQ 4-frame compare and the organ chip drive and cabinet are done (2026-12-22).
+4. Cabinet B of the synth units is done (2026-12-23, [fx-synth-cabinet](fx-synth-cabinet.md)). Open: LP24 / HP24 A:25 clip (the `comp_fast` polarity is answered, s2). The EQ 4-frame compare and the organ chip drive and cabinet are done (2026-12-22).
 
 ## Reproduce
 

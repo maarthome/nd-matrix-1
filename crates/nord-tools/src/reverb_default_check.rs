@@ -67,7 +67,20 @@ pub fn chain_ir(fx: &mut LayerFxChain, n: usize) -> (Vec<f32>, Vec<f32>) {
 
 /// Stereo impulse response of the firmware oracle alone at `kRvbAmt` word `ui` (0..=127).
 pub fn oracle_ir(rvb_type: usize, ui: f32, n: usize) -> (Vec<f32>, Vec<f32>) {
+    // the same pointer words as a default chain
+    let ring = nord_core::fx::FirmwareFx::DEFAULT.reverb_ring_words;
+    oracle_ir_words(rvb_type, ui, n, ring)
+}
+
+/// [`oracle_ir`] with the firmware's pointer words (`ring_words`) or the captured ones.
+pub fn oracle_ir_words(
+    rvb_type: usize,
+    ui: f32,
+    n: usize,
+    ring_words: bool,
+) -> (Vec<f32>, Vec<f32>) {
     let mut rv = FwReverbMulti::new(rvb_type).expect("covered type");
+    rv.set_ring_words(ring_words);
     rv.set_amount(ui, true);
     let (mut l, mut r) = (Vec::with_capacity(n), Vec::with_capacity(n));
     for k in 0..n {
@@ -120,6 +133,16 @@ pub const MODELS: [(&str, ReverbModel, usize); 5] = [
     ("Cathedral", ReverbModel::Cathedral, 10),
 ];
 
+/// Impulse window of the model whose plain type is `type0`: Hall and Cathedral ring for 8 and
+/// 19 s with the firmware's pointer words, and a shorter window cuts their decay fit.
+pub fn window_len(type0: usize) -> usize {
+    if type0 >= 8 {
+        4 * IR_LEN
+    } else {
+        IR_LEN
+    }
+}
+
 /// Relative difference `|a - b| / b`.
 pub fn rel(a: f64, b: f64) -> f64 {
     (a - b).abs() / b.abs().max(1e-12)
@@ -143,10 +166,11 @@ mod tests {
     const MIX: f32 = 1.0;
 
     fn rows(variation: bool, model: ReverbModel, type0: usize, engine: bool) -> (Row, Row) {
+        let n = window_len(type0);
         let mut fx = chain(engine, model, variation, MIX);
-        let (l, r) = chain_ir(&mut fx, IR_LEN);
+        let (l, r) = chain_ir(&mut fx, n);
         let got = measure(&l, &r, HOST_FS);
-        let (ol, or) = oracle_ir(type0 + usize::from(variation), 127.0, IR_LEN);
+        let (ol, or) = oracle_ir(type0 + usize::from(variation), 127.0, n);
         (got, measure(&ol, &or, FW_FS))
     }
 
@@ -198,8 +222,12 @@ mod tests {
         // of the test above, the PR #1000 gap (T60 3.4 s / 8.0 s against 1.2 s, echo 2.4 to 4.8x
         // too early).
         for (name, model, type0) in [MODELS[3], MODELS[4]] {
-            let (got, o) = rows(false, model, type0, true);
-            let want = o;
+            let mut fx = chain(true, model, false, MIX);
+            let (l, r) = chain_ir(&mut fx, IR_LEN);
+            let got = measure(&l, &r, HOST_FS);
+            // PR #1000 measured the gap on the captured pointer words
+            let (ol, or) = oracle_ir_words(type0, 127.0, IR_LEN, false);
+            let want = measure(&ol, &or, FW_FS);
             assert!(rel(got.t60_s, want.t60_s) > 1.0, "{name}: {:.2}", got.t60_s);
             assert!(rel(got.echo_ms, want.echo_ms) > 0.3, "{name}");
         }
@@ -209,13 +237,16 @@ mod tests {
     fn hall_and_cathedral_land_on_the_lle_note_numbers() {
         // EMPIRICAL (PR #1000 note, firmware oracle at 48 kHz without the converter): Hall
         // 1.20 s and 179.9 ms, Cathedral 1.19 s and 252.2 ms; at the firmware rate the times are
-        // 48000 / 43402.34 = 1.106 times longer.
+        // 48000 / 43402.34 = 1.106 times longer. These are the numbers of the captured pointer
+        // words; the default runs the firmware's words, with much longer tails
+        // (`fx-rvbmulti-bounds.md`), so the chain takes the captured ones here.
         let k = HOST_FS / FW_FS;
         for (model, t60_ref, echo_ref) in [
             (ReverbModel::Hall, 1.20, 179.9),
             (ReverbModel::Cathedral, 1.19, 252.2),
         ] {
             let mut fx = chain(false, model, false, MIX);
+            fx.firmware_fx.reverb_ring_words = false;
             let (l, r) = chain_ir(&mut fx, IR_LEN);
             let got = measure(&l, &r, HOST_FS);
             assert!(rel(got.t60_s, t60_ref * k) < 0.1, "{:.2}", got.t60_s);

@@ -147,10 +147,13 @@ impl SynthLayer {
         } else {
             0.0
         };
-        self.vib_phase = wrap_pos(
-            self.vib_phase + TAU * self.vibrato_rate_hz.clamp(0.1, 20.0) * inv_fs,
-            TAU,
-        );
+        // Opt-in `fw_vibrato_law`: the rate of the firmware's DSP word.
+        let vib_hz = if self.fw_vibrato_law {
+            super::fw_vibrato::rate_hz(self.vibrato_rate_hz)
+        } else {
+            self.vibrato_rate_hz
+        };
+        self.vib_phase = wrap_pos(self.vib_phase + TAU * vib_hz.clamp(0.1, 20.0) * inv_fs, TAU);
         let vib_sin = self.vib_phase.sin();
         // Opt-in measured laws (`measured.rs`); the defaults keep the older scales.
         let (tau_frac, env_octaves, oenv_pitch_oct) = if self.measured_laws {
@@ -234,9 +237,11 @@ impl SynthLayer {
         };
         // ASSUMED (opt-in `strip_stages`): the modelled ANALOG stages play instead of the legacy
         // waveform; the shape word of Shape Square is the strip shape (idle 0.5), SUPER spread = Osc Ctrl.
+        let pure = self.pure_render_wave(strip.is_some());
         let stage_osc = if strip.is_some() && self.strip_stages {
             self.strip_stage
                 .filter(|&s| s != FwStage::ShapeSaw || self.fw_shape_waves)
+                .map(|s| super::fw_pure::sync_stage(s, pure))
         } else {
             None
         };
@@ -357,13 +362,17 @@ impl SynthLayer {
             let ctrl = fw_ctrl.then(|| {
                 let env = if self.osc_env_to_pitch {
                     0.0
-                } else if self.osc_env_velocity {
-                    // VERIFIED: the control word takes amount times level times `G / 128`
-                    // (`tools/synth_velocity_apply.py depth`, 7 of 7 key bytes).
-                    let key = super::fw_velocity::key_byte(v.velocity);
-                    self.osc_env_amount * v.oenv * super::fw_velocity::filter_factor(key)
                 } else {
-                    self.osc_env_amount * v.oenv
+                    let term = fw_osc_ctrl::env_term(self.osc_env_amount, v.oenv);
+                    if self.osc_env_velocity {
+                        // VERIFIED: the control word takes the term times `G / 128`, at both
+                        // signs (`tools/synth_osc_ctrl_law.py`; 7 key bytes of a positive amount,
+                        // `tools/synth_velocity_apply.py depth`).
+                        let key = super::fw_velocity::key_byte(v.velocity);
+                        term * super::fw_velocity::filter_factor(key)
+                    } else {
+                        term
+                    }
                 };
                 // the live Osc Ctrl dial of an FM layer writes `fm_amount` only
                 let knob = if self.osc_mode == SynthOscMode::Fm {
@@ -522,7 +531,8 @@ impl SynthLayer {
                                 stage_ctrl,
                                 square_knob,
                                 None,
-                            );
+                            )
+                            .0;
                             v.uni_phase[k] = wrap_pos(t_k + dt_k, 1.0);
                         }
                         let (l, r) = mix.mix(s);
@@ -532,7 +542,7 @@ impl SynthLayer {
                             (Some(_), Some(u)) => Some(u.words[uni_level]),
                             (w, _) => *w,
                         };
-                        let y = fw_osc_ctrl::stage_sample(
+                        let (x, y) = fw_osc_ctrl::stage_sample(
                             &mut v.stage,
                             ctrl,
                             stage,
@@ -541,7 +551,10 @@ impl SynthLayer {
                             square_knob,
                             words.as_ref(),
                         );
-                        (y, None)
+                        // MULTI and SUPER write both lanes; only the Unison rows of
+                        // `stage_unison` tell them apart.
+                        let stereo = unison.is_some() && words.is_some() && !lanes(&stage);
+                        (x, stereo.then_some(y))
                     } else if uni_count > 0 {
                         let mut acc = (0.0f32, 0.0f32);
                         for (k, voice) in UNISON_VOICES[uni_level][..uni_count]
@@ -568,6 +581,7 @@ impl SynthLayer {
                                 f_k,
                                 inv_fs,
                                 &mut v.uni_supersaw[k],
+                                pure,
                             );
                             v.uni_phase[k] = wrap_pos(t_k + dt_k, 1.0);
                             let (gl, gr) = unison_pan(voice.strong_left, weak, pan_norm);
@@ -593,6 +607,7 @@ impl SynthLayer {
                                 eff_freq,
                                 inv_fs,
                                 &mut v.supersaw_phases,
+                                pure,
                             ),
                             None,
                         )
@@ -679,12 +694,17 @@ impl SynthLayer {
                     }
                 }
                 SynthOscMode::Sample => {
+                    // Glide, legato and vibrato (`sample_pitch_fw`), before the zone is read:
+                    // a Mono / Legato voice may move to another one.
+                    let follow = sample_sound.map_or(1.0, |sound| {
+                        super::sample_follow::advance(v, sound, vib_pitch, self.sample_rate)
+                    });
                     if let Some((sound, z_idx)) = sample_sound.zip(v.sample_zone_idx) {
                         if let Some(zone) = sound.zones.get(z_idx) {
                             let kernel_key = self
                                 .sample_kernel_by_key
                                 .then(|| crate::sinc::key_rule::kernel_for_key(v.note));
-                            let step = v.sample_step * f64::from(pitch_mod);
+                            let step = v.sample_step * f64::from(pitch_mod) * follow;
                             let (sl, sr) = if uni_count > 0 {
                                 // Unison (manual p.36): detuned, panned copies of the same recording.
                                 let mut acc = (0.0f32, 0.0f32);
@@ -702,6 +722,7 @@ impl SynthLayer {
                                         step * f64::from(voice.ratio),
                                         &mut alive,
                                         kernel_key,
+                                        self.sample_deemphasis,
                                     );
                                     any_alive |= alive;
                                     let (gl, gr) = unison_pan(voice.strong_left, weak, pan_norm);
@@ -721,11 +742,21 @@ impl SynthLayer {
                                     step,
                                     &mut v.active,
                                     kernel_key,
+                                    self.sample_deemphasis,
                                 );
                                 // A live Unison switch starts its copies at the current position.
                                 v.uni_sample_pos = [v.sample_pos; 4];
                                 out
                             };
+                            let (sl, sr) = super::sample_follow::fade_out_old(
+                                v,
+                                sound,
+                                &self.sinc_kernels,
+                                (sl, sr),
+                                f64::from(pitch_mod) * follow,
+                                kernel_key,
+                                self.sample_deemphasis,
+                            );
                             let fl = Self::apply_sample_timbre(
                                 self.sample_timbre,
                                 sl,
@@ -759,6 +790,7 @@ impl SynthLayer {
                             eff_freq,
                             inv_fs,
                             &mut v.supersaw_phases,
+                            pure,
                         );
                         (va, None)
                     }
@@ -933,7 +965,8 @@ impl SynthLayer {
             // noise peak 0.25 = `P[16]`), and not the filter output. Identical for a linear
             // filter; for the Ladder24 loop the saturated ring (0.12 to 0.2 at the filter output)
             // no longer shrinks by 12 dB. Envelope, velocity and voice gain stay after the filter.
-            // The drive stage takes its input in chip units, so it needs the constant before it.
+            // The drive stage takes its input in chip units, so it needs the constant before it,
+            // and on the chip the envelope and velocity reach it too (`fw_voice_drive.rs`).
             let drive = strip.is_some() && self.fw_filter_drive;
             let pre_osc = drive || (self.fw_osc_pre_filter && self.filter_on);
             let (pre_gain, env_gain) = if pre_osc {
@@ -964,8 +997,12 @@ impl SynthLayer {
                 )
             };
 
+            let (drive_in, env_gain) = match drive {
+                true => (v.amp_env * amp_vel, voice_gain * type_gain),
+                false => (1.0, env_gain),
+            };
             let driven = |x| match drive {
-                true => super::fw_voice_drive::fw_voice_drive(x, self.filter_drive),
+                true => super::fw_voice_drive::fw_voice_drive(x * drive_in, self.filter_drive),
                 false => x,
             };
             let filtered_l = driven(filtered_l);

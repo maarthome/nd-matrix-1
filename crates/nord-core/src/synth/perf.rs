@@ -375,8 +375,32 @@ impl SynthLayer {
         self.perf.phys_keys[note_idx] = true;
     }
 
-    /// Releases every note that only KB Hold keeps alive.
-    pub(super) fn release_latched(&mut self) {
+    /// Voices with the gate open.
+    #[cfg(test)]
+    pub(crate) fn gated_voices(&self) -> usize {
+        self.voices.iter().filter(|v| v.active && v.gate).count()
+    }
+
+    /// Seconds since note on of each voice with the gate open. A restarted voice reads 0.
+    #[cfg(test)]
+    pub(crate) fn gated_voice_ages(&self) -> Vec<f32> {
+        self.voices
+            .iter()
+            .filter(|v| v.active && v.gate)
+            .map(|v| v.age_sec)
+            .collect()
+    }
+
+    /// Keys the layer counts as held, physically or by KB Hold: the chord the arpeggio plays.
+    #[cfg(test)]
+    pub(crate) fn held_notes(&self) -> Vec<u8> {
+        (0..128u8)
+            .filter(|&n| self.held_keys[usize::from(n)])
+            .collect()
+    }
+
+    /// Releases every note that only KB Hold keeps alive (the switch itself is left alone).
+    pub(crate) fn release_latched(&mut self) {
         for n in 0..128usize {
             if self.held_keys[n] && !self.perf.phys_keys[n] {
                 self.held_keys[n] = false;

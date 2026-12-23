@@ -57,7 +57,7 @@ Tail of the routine, impulse at amount 127, Schroeder T20 extrapolated (the meth
 
 ## Update
 
-The computed words are now in the port as an opt-in, `--fx-reverb-ring-words` ([fx-rvbmulti-bounds](fx-rvbmulti-bounds.md), "The pointer words"), so the last column needs no local patch.
+The computed words are now in the port and are the default ([D1330](../decisions/D1330-reverb-ring-words-on-by-default.md); `--legacy-reverb-ring-words` restores the captured ones) ([fx-rvbmulti-bounds](fx-rvbmulti-bounds.md), "The pointer words"), so the last column needs no local patch.
 
 ## Implications
 

@@ -111,6 +111,13 @@ pub struct FirmwareFx {
     /// Only read with `compressor`. Not in `FX_PORT_NAMES`: it is a refinement of the `compressor`
     /// port, on in `ALL` and `PARITY`; `--legacy-compressor-row` and `--legacy-fx-ports` turn it off.
     pub compressor_row: bool,
+    /// Opt-in: the compressor's second detector keeps the threshold the FX image holds (`c[-0x18]` =
+    /// 0.0, a peak limiter at 0 dBFS), as the hardware does, instead of the `kCmpAmt` threshold the
+    /// port writes there. VERIFIED: the ARM writes only `c[-0x20..=-0x1B]`, the image word is 0.0,
+    /// and the port with 0.0 nulls the oracle (`docs/research/fx-compressor-limiter.md`). The
+    /// default waits for owner approval (D22). Only read with `compressor` and `compressor_row`.
+    /// Not in `FX_PORT_NAMES`, not in `ALL`.
+    pub compressor_limiter: bool,
     /// Opt-in (D186): the firmware RM / A-WAH / WAH / PUMP stage runs the frames per call of the
     /// layer's unit (`LayerFxChain::mod1_unit_frames`: 2 for the organ and piano units, 4 for the
     /// synth units, the ARM's block count words times two frames) instead of
@@ -191,6 +198,11 @@ pub struct FirmwareFx {
     /// whole delay output goes once through the ensemble (`fw_delay_ens`), in place of the
     /// engine's effect on the repeats. Off by default and not in `ALL` (no hardware check).
     pub delay_fb_ens: bool,
+    /// Opt-in: a delay time change on an organ unit in Digital mode cross-fades from the old tap to
+    /// the new one as the firmware does (`fw_delay_fade`: weight +30 of 32768 per call, 1093 calls,
+    /// 50 ms), in place of the engine's jump. Piano and synth units are not touched. Not in
+    /// `FX_PORT_NAMES`, not in `ALL`, off by default.
+    pub delay_time_fade: bool,
     /// Opt-in: what `kDlyMode` Analog does in the firmware (`fw_delay_analog`), in place of the
     /// engine's `tanh` and 80 ms slew: a soft asymmetric saturation of the line write, a low-pass
     /// on the wet output (cutoff per engine type) and a 75 ms time glide (the organ unit's; ASSUMED
@@ -269,9 +281,12 @@ pub struct FirmwareFx {
     /// `docs/research/fx-rvbmulti-bounds.md`). Changes the echo pattern audibly. Not in
     /// `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub reverb_sharc_bounds: bool,
-    /// Opt-in: the multi-tap reverb (`reverb`, `kRvbType` 2..11) runs the tap list pointer words the
-    /// firmware sends (`ReverbMulti::set_ring_words`, `docs/research/fx-rvbmulti-bounds.md`).
-    /// Much louder and longer than the default. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    /// The multi-tap reverb (`reverb`, `kRvbType` 2..11) runs the tap list pointer words the
+    /// firmware sends (`ReverbMulti::set_ring_words`, `docs/research/fx-rvbmulti-bounds.md`):
+    /// much louder and longer than the captured set. On by default (owner approval);
+    /// `--legacy-reverb-ring-words`, `--legacy-fx-ports` and `--legacy-all` restore the captured
+    /// words. VERIFIED words against an emulated full boot (`lle_golden`); no hardware recording,
+    /// and the ARM's T60 table is not explained by them. Not in `FX_PORT_NAMES`.
     pub reverb_ring_words: bool,
 }
 
@@ -319,6 +334,7 @@ impl FirmwareFx {
         mod2: false,
         lp24: false,
         compressor_row: false,
+        compressor_limiter: false,
         mod1_unit_calls: false,
         eq_unit_calls: false,
         eq_word_laws: false,
@@ -333,6 +349,7 @@ impl FirmwareFx {
         delay_fb_vibe: false,
         delay_fb_flam: false,
         delay_fb_ens: false,
+        delay_time_fade: false,
         delay_fb_unit_rate: false,
         delay_analog_fw: false,
         delay_ping_pong: false,
@@ -381,6 +398,7 @@ impl FirmwareFx {
         mod2: true,
         lp24: true,
         compressor_row: true,
+        compressor_limiter: false,
         mod1_unit_calls: false,
         eq_unit_calls: false,
         eq_word_laws: false,
@@ -395,6 +413,7 @@ impl FirmwareFx {
         delay_fb_vibe: false,
         delay_fb_flam: false,
         delay_fb_ens: false,
+        delay_time_fade: false,
         delay_fb_unit_rate: false,
         delay_analog_fw: false,
         delay_ping_pong: false,
@@ -411,7 +430,7 @@ impl FirmwareFx {
         mod2_unit_words: false,
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,
-        reverb_ring_words: false,
+        reverb_ring_words: true,
         synth_cab: false,
     };
 }
