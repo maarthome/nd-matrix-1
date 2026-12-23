@@ -49,6 +49,7 @@ impl SynthLayer {
         self.fw_ladder_host_rate = old.fw_ladder_host_rate;
         // envelopes, LFO, knobs, glide and arpeggiator
         self.fw_env_law = old.fw_env_law;
+        self.fw_env_law_ladder = old.fw_env_law_ladder;
         self.fw_adr_law = old.fw_adr_law;
         self.settled_rates = old.settled_rates;
         self.fw_lfo_law = old.fw_lfo_law;
