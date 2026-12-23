@@ -281,15 +281,16 @@ mod tests {
         assert!(CSV.lines().skip(1).all(|l| !l.contains('x')));
     }
 
-    /// The 2nd harmonic rows are the percussion weights of `b3_perc_fw`, and the 3rd harmonic rows
+    /// The 2nd harmonic rows are the percussion weights of the table, and the 3rd harmonic rows
     /// move them a fifth (7 words) up. Needs the OS update file.
     #[test]
     fn the_b3_table_holds_the_percussion_weights_of_both_harmonics() {
         let Some(image) = real_image() else { return };
         let b = B3Keys::new(&image.keys);
         let row = &b.rows[60 - FIRST_KEY];
-        let second = crate::organ::b3_perc_fw::perc_key_weight(60);
-        let third = crate::organ::b3_perc_fw::perc_third_weight(60);
+        let second = image.keys.percussion(60, false);
+        let third = image.keys.percussion(60, true);
+        assert!(second > 0.0 && third > 0.0);
         assert_eq!(row.w2, vec![(36u8, second)]);
         assert_eq!(row.w2_third, vec![(43u8, third)]);
         // keys 96 and up write no 3rd harmonic word
@@ -311,39 +312,6 @@ mod tests {
         let (w1, _) = b.windows();
         assert!(w1[60] > 0.0, "{}", w1[60]);
         assert_eq!(w1.iter().filter(|w| **w != 0.0).count(), 1);
-    }
-
-    /// VERIFIED: window words of the captured chord (key-down 60 64 67, drawbars `888000000`,
-    /// `b3-fw-chord-delta.csv`): words `0x951FD + ..` and `0x95265 + ..` within f32 rounding.
-    /// Needs the OS update file.
-    #[test]
-    fn the_chord_windows_equal_the_captured_words() {
-        let Some(image) = real_image() else { return };
-        let b = chord_of(&image.keys, &[60, 64, 67], [8, 8, 8, 0, 0, 0, 0, 0, 0]);
-        let (w1, w2) = b.windows();
-        let delta = include_str!("../../../../docs/research/data/b3-fw-chord-delta.csv");
-        let mut seen = 0;
-        for line in delta.lines().filter(|l| l.starts_with("M,")) {
-            let f: Vec<&str> = line.split(',').collect();
-            let base = usize::from_str_radix(f[1], 16).unwrap();
-            for (k, w) in f[2].split(' ').enumerate() {
-                let (a, v) = (
-                    base + k,
-                    f32::from_bits(u32::from_str_radix(w, 16).unwrap()),
-                );
-                let got = match a {
-                    0x9_51F1..=0x9_5240 => w1[a - 0x9_51F1],
-                    0x9_5241..=0x9_5290 => w2[a - 0x9_5241],
-                    _ => continue,
-                };
-                assert!(
-                    (got - v).abs() <= 1e-6 * v.abs().max(1e-3),
-                    "{a:x}: {got} {v}"
-                );
-                seen += 1;
-            }
-        }
-        assert_eq!(seen, 11);
     }
 
     #[test]

@@ -141,11 +141,12 @@ impl SynthLayer {
             .map(|p| FmVoiceStream::new(p.ty));
 
         let (sample_zone_idx, sample_step, sample_start) = if let Some(sound) = &self.sample_sound {
-            if let Some(z_idx) = sound.zone_for(note, velocity.clamp(1, 127)) {
+            let key = self.sample_key(note, octave);
+            if let Some(z_idx) = sound.zone_for(key, velocity.clamp(1, 127)) {
                 let zone = &sound.zones[z_idx];
                 let step = if self.sample_pitch_fw {
                     crate::sinc::step_join::output_step(
-                        i32::from(note),
+                        i32::from(key),
                         i32::from(zone.root_key),
                         f64::from(zone.sample_rate),
                         f64::from(self.sample_rate),
@@ -154,12 +155,13 @@ impl SynthLayer {
                     let semis = 2.0f64.powf((f64::from(note) - f64::from(zone.root_key)) / 12.0);
                     (f64::from(zone.sample_rate) / f64::from(self.sample_rate)) * semis
                 };
-                // The layer octave and the PITCH / FINE tune (`pitch_cents`) shift the sounding pitch,
-                // not the zone choice: one octave doubles the step (as `freq` above does for the
-                // oscillators; audit G28).
+                // The PITCH / FINE tune (`pitch_cents`) shifts the sounding pitch, not the zone
+                // choice (audit G28). So does the layer octave by default; with `sample_pitch_fw`
+                // it is already in `key`.
+                let octaves = if self.sample_pitch_fw { 0.0 } else { oct };
                 (
                     Some(z_idx),
-                    step * f64::from(oct + self.pitch_cents / 1200.0).exp2(),
+                    step * f64::from(octaves + self.pitch_cents / 1200.0).exp2(),
                     self.sample_dyn_start(zone),
                 )
             } else {

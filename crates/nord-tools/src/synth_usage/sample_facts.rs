@@ -17,7 +17,12 @@ pub fn sample_facts(inst: &Nsmp4Instrument, strokes: &[Nsmp4DecodedStroke]) -> V
         "sample.zones",
         bucket(inst.zones.len() as f32, &[2.0, 6.0, 21.0]),
     )];
-    let ranges: BTreeSet<(u8, u8)> = inst.zones.iter().map(|z| (z.vel_low, z.vel_high)).collect();
+    // Velocity 0 is no note, so a range from 0 is the same range as one from 1.
+    let ranges: BTreeSet<(u8, u8)> = inst
+        .zones
+        .iter()
+        .map(|z| (z.vel_low.max(1), z.vel_high))
+        .collect();
     let layers = match ranges.len() {
         0 | 1 => "1",
         2 => "2",
@@ -115,6 +120,9 @@ mod tests {
         assert_eq!(get(&flat, "sample.velocity_layers"), Some("1"));
         assert_eq!(get(&flat, "sample.velocity_partial_range"), Some("no"));
         assert!(get(&flat, "sample.loop").is_none());
+        let from_zero = sample_facts(&instrument(vec![zone(0, 0, 127), zone(1, 1, 127)]), &[]);
+        assert_eq!(get(&from_zero, "sample.velocity_layers"), Some("1"));
+        assert_eq!(get(&from_zero, "sample.velocity_partial_range"), Some("no"));
         let layered = sample_facts(&instrument(vec![zone(0, 1, 63), zone(1, 64, 127)]), &[]);
         assert_eq!(get(&layered, "sample.velocity_layers"), Some("2"));
         assert_eq!(get(&layered, "sample.velocity_partial_range"), Some("yes"));

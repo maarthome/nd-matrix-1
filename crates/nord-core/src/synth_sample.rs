@@ -180,14 +180,15 @@ impl SynthSampleSound {
     /// covering the key whatever the velocity (a velocity gap in the map); else the nearest root,
     /// preferring zones whose velocity range matches.
     ///
-    /// VERIFIED (data): every factory multisample has at least 2 distinct velocity ranges
-    /// (`docs/research/synth-fast-engine-audit.md` s3, `sample.velocity_layers` 2 or more and
-    /// `sample.velocity_partial_range` on 215 of 215 layers), read from the `.nsmp4` map records
-    /// (`cbin/sample.rs`, `SampleZone::matches`). The stored `SmpDynamic` word (Natural / No Dyn /
-    /// Fast Atk) reaches the layer on a program load (`synth/sample_dyn.rs`); the zone choice here
-    /// does not depend on it, the layer substitutes the velocity for No Dyn before calling this.
-    /// ASSUMED: the firmware picks by these ranges with a hard edge on the raw key velocity (no
-    /// cross-fade, before the velocity curve); the ARM selection rule was not traced (audit G01,
+    /// VERIFIED (data): no factory sample has velocity layers. In all 195 `.nsmp4` of the factory
+    /// bank every map record reaches velocity 127 from 0 or 1 and no two records share a key
+    /// (`cbin/sample.rs`, [sample-pitch-census](../../docs/research/sample-pitch-census.md)), so
+    /// the velocity test never chooses between factory zones; it acts on other samples. An
+    /// earlier reading of "2 or more ranges" per sample came from records read two bytes early.
+    /// The stored `SmpDynamic` word reaches the layer on a program load (`synth/sample_dyn.rs`);
+    /// the zone choice here does not depend on it. ASSUMED: layered samples switch with a hard
+    /// edge on the raw key velocity (no cross-fade, before the velocity curve); the ARM selection
+    /// rule was not traced (audit G01,
     /// [synth-sample-kernel-rule](../../docs/research/synth-sample-kernel-rule.md)).
     pub(crate) fn zone_for(&self, note: u8, velocity: u8) -> Option<usize> {
         let playable = |z: &LoadedSynthSample| !z.pcm.is_empty();

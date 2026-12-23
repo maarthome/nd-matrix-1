@@ -54,7 +54,7 @@ impl OrganLayer {
         self.vox.set_tone(self.drawbars[8]);
         // a key drives the rows `fold(key - 36 + SLOT_OFFSETS[slot])` of the default footage
         // slots with their level and no velocity (`vox_keys`, VERIFIED, keydown-zones.md s5)
-        let shift = i32::from(self.octave_shift.clamp(-2, 2)) * 12;
+        let shift = i32::from(self.octave_steps()) * 12;
         let levels = vox_keys::levels_from_drawbars(&self.drawbars);
         let mut targets =
             *self
