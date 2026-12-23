@@ -132,6 +132,45 @@ fn restriking_a_held_note_cancels_its_deferred_release() {
     assert_eq!(e.pedals.held[idx], 0);
 }
 
+/// Firmware (ARM run, `synth-sustped.md` s5): pedal up with the re-struck key still down sends no
+/// key-off for either voice; both get theirs when that key is released.
+#[test]
+fn a_restruck_note_keeps_both_voices_until_the_second_key_is_released() {
+    let mut e = Stage4Engine::new(48_000.0);
+    let idx = LayerId::SynthA as usize;
+    e.synth_a.firmware_restrike = true;
+    e.pedals.sustped[idx] = true;
+    e.refresh_pedal_routing();
+    let key = |e: &mut Stage4Engine, down: bool| {
+        e.handle_midi(if down {
+            MidiEvent::NoteOn {
+                channel: 0,
+                note: 60,
+                velocity: 100,
+            }
+        } else {
+            MidiEvent::NoteOff {
+                channel: 0,
+                note: 60,
+                velocity: 0,
+            }
+        });
+    };
+    let gated = |e: &Stage4Engine| e.synth_a.gated_voices();
+    key(&mut e, true);
+    cc_global(&mut e, cc::SUSTAIN_PEDAL, 127);
+    key(&mut e, false);
+    key(&mut e, true);
+    cc_global(&mut e, cc::SUSTAIN_PEDAL, 0);
+    assert_eq!(
+        gated(&e),
+        2,
+        "pedal up with the second key down releases nothing"
+    );
+    key(&mut e, false);
+    assert_eq!(gated(&e), 0, "the second key-up releases both");
+}
+
 #[test]
 fn half_pedal_band_slows_piano_release() {
     // the continuous depth reading of the legacy path (`--legacy-pedal-cc64`)
@@ -324,7 +363,8 @@ fn cc64_continuous_depth_returns_with_the_legacy_flag() {
 
 #[test]
 fn cc64_half_holds_no_synth_note_and_the_aux_channel_follows_the_same_law() {
-    // half is a slow release of the pianos, not a hold: a synth layer with SUSTPED releases
+    // half is a slow release of the pianos; by default a synth layer with SUSTPED releases (the
+    // firmware holds, opt-in `firmware_sustain_hold`, `sustain_hold.rs`)
     let mut e = Stage4Engine::new(48_000.0);
     cc_global(&mut e, cc::SUSTAIN_PEDAL, 64);
     assert_eq!(e.pedals.sustain[PedalSource::Global as usize], 0);

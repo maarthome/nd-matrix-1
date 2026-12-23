@@ -48,14 +48,45 @@ Run results (2026-11-28, `tools/arm_edit_capture.py` machinery, `tools/arm_keydo
 
 Open: the same test needs a recalled program with an active Synth layer (`tools/arm_program_load.py` puts a factory `.ns4p` into the EEPROM image and boots the full machine, see `tools/arm_program_synth_velocity.py`), then Note On / CC64 / Note Off on UART2 and a diff of the Synth voice messages for flag 0 vs 1, plus the five exception programs.
 
+## 5. The ARM hold logic (2026-12-23, OS v1.66)
+
+`tools/arm_synth_sustain.py` sends MIDI bytes through the firmware parser on the settled harness, with `0xF8` applied through the edit dispatcher, and prints the DSP messages. A held key shows as a key-off word (`0x08`) that leaves only when the hold ends.
+
+| Case | Firmware | Status |
+|---|---|---|
+| Flag 1, pedal 127, key release | no message; `0x08` at CC64 = 0. No pedal word is sent: the hold is ARM note logic | VERIFIED (run) |
+| Flag 0 | `0x08` at once | VERIFIED (run) |
+| CC64 = 64 (half), from up or from full | **holds**; released only at 0. Pressed after the release it does not catch the note | VERIFIED (run) |
+| CC64 = 40 or 100 | ignored | VERIFIED (run) |
+| Sostenuto (CC66), flag 1 | holds the keys down, and the sustain-held notes, at the press; later notes release | VERIFIED (run) |
+| Sostenuto pressed on a full sustain pedal | latches it: after CC64 = 0 old and new notes stay held until CC66 = 0. Not from half | VERIFIED (run) |
+| Re-strike | a new voice slot each strike, the old one keeps sounding (with or without pedal) | VERIFIED (run) |
+| Re-strike under the pedal, pedal up with the second key still down | no `0x08` for either voice; both leave when that key is released | VERIFIED (run, script below) |
+| Organ (`0x164` set) | wheel releases wait for pedal up, at 127 and at 64; sostenuto holds too | EMPIRICAL (one-off script, not committed) |
+| Voices | 48 slots shared by the three layers in the harness; a stolen voice gets `0x0C` | EMPIRICAL (one-off script; no DSP feedback in the harness) |
+
+The re-strike row, after the `arm_zones` cache of the tool's header:
+
+```bash
+uv run --with unicorn --with capstone python tools/arm_synth_sustain.py target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --cache target/keydown.snap "redo=on:60:100:120,cc:64:127:60,off:60:0:120,on:60:100:120,cc:64:0:240,off:60:0:120"
+```
+
+Step 4 (pedal up) sends nothing; step 5 (the second key up) sends `0x08` for both voice slots. So the engine keys the hold by note, as the firmware does.
+
+Reader of the flag: the layer pedal handler `0xC00C7CE0` reads client `+0x5EB8` (sustain) and `+0x6148` (sostenuto) at `0xC00C7D3C` (read watch); the hold levels sit in one key manager (`0xC00C73EC`, `0xC00C7160`, `0xC00C7650`, EMPIRICAL). Two programs recalled through the firmware's own loader (`Forever Split`, `ScissorSplit Whl`) set the flags to the program bits of s1.
+
+Engine: opt-in `Stage4Engine::firmware_sustain_hold` / `--firmware-sustain-hold` (half pedal and sostenuto for organ and synth layers, with the latch) and `SynthLayer::firmware_restrike` / `--firmware-synth-restrike` (a new voice per strike; with 16 voices a layer against 48 shared slots it steals sooner). Both off by default (D22).
+
+Not settled: mono and legato under the pedal (editing the voice mode had no effect in the harness), arpeggiator and KB Hold, sample-wave voices (the voice record carries a "pedal full" word whose consumer was not traced), release timing on hardware.
+
 ## Implications
 
-- D1314 (2026-12-23) turned the program bit on by default in the engine and the offline renders, as the app and the plugin already did. `--legacy-synth-sustain-pedal` restores the released layers. The second clip asked for below was not measured; the release timing against hardware stays open.
-- `--synth-sustain-pedal` can be promoted once the ARM hold logic is traced and a second clip with the pedal and a synth layer agrees.
+- D1314 (2026-12-23) turns the program bit on by default in the engine and the offline renders, as the app and the plugin already did. `--legacy-synth-sustain-pedal` restores the released layers.
+- The ARM hold logic is traced (s5). The second clip with the pedal and a synth layer was not measured and the release timing against hardware stays open, so merging D1314 is where the owner accepts or rejects this default.
 - The five exception programs are the check for the trace: their synth layer must not hold.
 - The piano (default 1) and organ (default 0) bits are not decoded by this change.
 
 ## Follow-ups
 
-1. Trace the ARM consumer of `0xF8` (the synth note-off path) in the harness and confirm the hold on the five exception programs.
+1. Voice count and steal order under the pedal (audit G21).
 2. A clip with a synth layer, the pedal and a program whose synth bit is 0.

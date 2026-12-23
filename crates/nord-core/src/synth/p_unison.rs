@@ -180,6 +180,44 @@ mod tests {
     }
 
     #[test]
+    fn multi_and_super_widen_only_with_the_flag() {
+        use crate::synth::p_stage_words::StageWords;
+        use crate::synth::{FwStage, PTable, SynthChain, SynthLayer, SynthOscMode};
+        for (category, wave, stage) in [
+            (5, 0, FwStage::Multi),
+            (6, 0, FwStage::Super),
+            (6, 1, FwStage::Super1),
+            (6, 2, FwStage::Super24),
+        ] {
+            let render = |flag, unison| {
+                let mut s = SynthLayer::new(48_000.0);
+                s.chain = SynthChain::FirmwareStrip;
+                s.osc_mode = SynthOscMode::Analog;
+                s.strip_stage = Some(stage);
+                s.p_table = Some(PTable::FITTED);
+                s.stage_words = StageWords::for_wave(category, wave);
+                s.stage_unison_words = stage_unison(type_of(category, wave).unwrap());
+                s.stage_unison = flag;
+                s.unison = unison;
+                s.note_on(60, 100);
+                (0..24_000).map(|_| s.render_frame()).collect::<Vec<_>>()
+            };
+            let mono = |x: &[[f32; 2]]| x.iter().all(|f| f[0] == f[1]);
+            let width = |x: &[[f32; 2]]| {
+                let side: f32 = x.iter().map(|f| (f[0] - f[1]).powi(2)).sum();
+                let mid: f32 = x.iter().map(|f| (f[0] + f[1]).powi(2)).sum();
+                side / mid
+            };
+            // without the flag the knob and lane y are not heard; at Unison 0 the lanes agree
+            assert_eq!(render(false, 3), render(false, 0), "{stage:?}");
+            assert_eq!(render(true, 0), render(false, 0), "{stage:?}");
+            assert!(mono(&render(false, 3)), "{stage:?}");
+            let wide = width(&render(true, 3));
+            assert!(wide > 0.01, "{stage:?} width {wide}");
+        }
+    }
+
+    #[test]
     fn multi_and_super_without_p_words_ignore_the_unison_knob() {
         use crate::synth::{FwStage, SynthChain, SynthLayer, SynthOscMode};
         for (category, wave, stage) in [(5, 0, FwStage::Multi), (6, 2, FwStage::Super24)] {
