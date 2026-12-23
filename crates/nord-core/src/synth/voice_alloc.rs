@@ -205,6 +205,15 @@ impl SynthLayer {
         if self.stage_unison {
             self.uni_stages[idx] = std::array::from_fn(|_| self.new_stage_state(idx));
         }
+        // EMPIRICAL: LLE PURE square and saw unison notes start coherent
+        // (`synth-unison-phase.md`, `tools/synth_unison_phase.py`). The single-oscillator stage
+        // lanes of `--synth-stage-unison` read the same phases: ASSUMED for them. MULTI and SUPER
+        // keep their channel tables. ANALOG only: the other modes were not measured.
+        let uni_phase = if self.unison_sync && self.osc_mode == SynthOscMode::Analog {
+            [0.0; 4]
+        } else {
+            UNISON_START_PHASES
+        };
         self.voices[idx] = SynthVoice {
             active: true,
             gate: true,
@@ -223,7 +232,7 @@ impl SynthLayer {
             oenv: 0.0,
             oenv_attack_done: false,
             age_sec: 0.0,
-            uni_phase: UNISON_START_PHASES,
+            uni_phase,
             uni_supersaw: [SUPERSAW_PHASE_INITS; 4],
             phase: 0.0,
             mod_phase: 0.0,
@@ -351,6 +360,21 @@ mod tests {
             im -= f64::from(v * w) * ph.sin();
         }
         (re * re + im * im).sqrt() as f32
+    }
+
+    #[test]
+    fn unison_sync_starts_the_analog_voices_in_phase() {
+        let start = |sync, mode| {
+            let mut s = SynthLayer::new(48_000.0);
+            s.osc_mode = mode;
+            s.unison = 3;
+            s.unison_sync = sync;
+            s.note_on(60, 100);
+            s.voices.iter().find(|v| v.active).unwrap().uni_phase
+        };
+        assert_eq!(start(false, SynthOscMode::Analog), UNISON_START_PHASES);
+        assert_eq!(start(true, SynthOscMode::Analog), [0.0; 4]);
+        assert_eq!(start(true, SynthOscMode::Wavetable), UNISON_START_PHASES);
     }
 
     #[test]

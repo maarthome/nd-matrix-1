@@ -89,6 +89,7 @@ mod p_wave_mode;
 mod p_words;
 mod pattern;
 mod pattern_presets;
+mod pedal_release;
 mod perf;
 mod press_order;
 mod render;
@@ -406,6 +407,9 @@ pub struct SynthLayer {
     pub stage_unison_words: Option<StageUnison>,
     /// Opt-in `--synth-stage-unison`: the Unison knob also plays on the firmware stage waves.
     pub stage_unison: bool,
+    /// Opt-in `--synth-unison-sync`: the unison voices of an ANALOG layer start in phase, as the
+    /// oscillator phases do in the firmware at key-down (`docs/research/synth-unison-phase.md`).
+    pub unison_sync: bool,
     /// Start phases of the voice channels from the OS update file (`p_start_phases.rs`), set with
     /// the switch above; `None` keeps the ASSUMED spread.
     pub stage_unison_phases: Option<std::sync::Arc<p_start_phases::StartPhases>>,
@@ -805,6 +809,7 @@ impl SynthLayer {
             stage_words: None,
             stage_unison_words: None,
             stage_unison: false,
+            unison_sync: false,
             stage_unison_phases: None,
             strip_stage: None,
             strip_stages: true,
