@@ -17,7 +17,8 @@
 //!                    (`FirmwareFx::mod_call_rate`, `tools/fx_mod_call_rate.py`)
 //!                    mod2 `--variation-words` gives `--ty 3` and `--ty 7` their own words
 //!                    (`FirmwareFx::mod2_variation_words`, `tools/fx_mod2_variation.py`)
-//!          comp      firmware compressor (`kCmpAmt` `--amount` 0..127), `0x120630`; `--comp-row firmware`
+//!          comp      firmware compressor (`kCmpAmt` `--amount` 0..127), `0x120630`; `--comp-fast` the
+//!                    Fast words; `--comp-row firmware`
 //!                    uses the firmware's own gain-law words (D187) instead of the ASSUMED ones
 //!          rvbm      firmware multi-tap reverb (`kRvbType` `--ty` 2..11 = Booth, Room, Stage, Hall,
 //!                    Cathedral and their variations) at `--amount` 0..127 through `LayerFxChain`
@@ -154,6 +155,9 @@ fn render(
                     "assumed" => false,
                     other => return Err(format!("bad --comp-row {other:?} (assumed|firmware)")),
                 };
+            // `--comp-fast`: the program's Fast bit with `compressor_response` on (D362).
+            fx.comp_fast = args.iter().any(|a| a == "--comp-fast");
+            fx.firmware_fx.compressor_response = fx.comp_fast;
             fx.comp_enabled = true;
             fx.comp_amount = opt(args, "--amount", 64.0f32)? / 127.0;
             for k in 0..n {
@@ -340,6 +344,18 @@ mod tests {
             "assumed {assumed} firmware {firmware}"
         );
         assert!(render("comp", &x, &args("nope")).is_err());
+        let mut fast = args("firmware");
+        fast.push("--comp-fast".to_string());
+        // the Fast words change attack and release, so a loud to quiet step separates the two
+        let step: Vec<f32> = (0..12_000)
+            .map(|i| if i < 6_000 { 0.6 } else { 0.02 } * (i as f32 * 0.07).sin())
+            .collect();
+        let y = vec![step.clone(), step];
+        let (l, _) = render("comp", &y, &fast).unwrap();
+        let (slow, _) = render("comp", &y, &args("firmware")).unwrap();
+        let tail = |v: &[f32]| v[7_000..].iter().fold(0f32, |m, x| m.max(x.abs()));
+        let (f, s) = (tail(&l), tail(&slow));
+        assert!(f > 1.2 * s, "Fast recovers sooner: {f} against {s}");
     }
 
     #[test]
