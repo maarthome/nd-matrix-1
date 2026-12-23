@@ -423,7 +423,8 @@ The ticks below mean the model exists and is tested. Which parts match the firmw
 - [x] FX1 stage gains measured per bus, the 0.811 factor resolved (two ARM words `0.25 x 3.25`, not a start-up factor), same-program FX1-out census for synth and organ plus injection for piano ([fx1-stage-gains](research/fx1-stage-gains.md), D475)
 - [x] The organ's FX1 input traced: the ungated strip word `+0x68` at unity, no per-bus word; the SMP DAC-clip reading corrected ([organ-fx1-bus](research/organ-fx1-bus.md), OQ86)
 - [x] Piano against organ against the LLE: FX1 piano words ported opt-in (`--firmware-piano-fx1`), piano +0.42 dB on three acoustic sounds (timbre off; others not covered) and Vox within 0.06 dB of the LLE; B3, Pipe and Farfisa organ gaps measured ([piano-organ-lle-balance](research/piano-organ-lle-balance.md))
-- [ ] Native B3 and Pipe `--organ-level chain` against the LLE lane (5.3 to 7.6 dB under)
+- [x] Native B3 and Pipe `--organ-level chain` against the LLE lane: Pipe key velocity term and B3 boot Swell word ported opt-in ([organ-pipe-b3-chain](research/organ-pipe-b3-chain.md))
+- [ ] Organ residuals: Pipe -0.7 / +0.8 dB, Vibra-Spin -1.2 dB
 - [ ] Settle the FX1 stage on hardware: a hardware synth, organ and piano clip at a known fader (OQ86)
 - [ ] Open audio parity items are consolidated in one table with state, difficulty, impact, hardware need, PRs and decisions per item ([audio-remaining](research/audio-remaining.md)); keep it current when an item changes.
 - [ ] Opt-in firmware flag audit with a ranked list of default flips ([firmware-flag-audit](research/firmware-flag-audit.md), policy D136 proposed 2026-11-17); tick when the owner has decided D136 and the first flips landed (2026-12-23: flips have landed, for example D142, D173, D410; D136 is still `proposed`)

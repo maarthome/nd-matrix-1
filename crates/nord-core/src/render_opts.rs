@@ -629,6 +629,12 @@ pub struct FirmwareOptions {
     /// `--organ-octave-limit`: the organ Octave Shift limited by the layer's key zone
     /// (`Stage4Engine::organ_octave_limit`, VERIFIED `0xC01B0F6C`). Off by default (D22).
     pub organ_octave_limit: bool,
+    /// `--firmware-pipe-velocity`: `OrganLayer::firmware_pipe_velocity` (Pipe weights carry the
+    /// posted velocity term, +6.09 dB; meant with `--organ-level chain`). Off by default (D22).
+    pub pipe_velocity: bool,
+    /// `--firmware-b3-chain-swell`: `OrganLayer::firmware_b3_chain_swell` (B3 under
+    /// `--organ-level chain` without the boot Swell word, +3.92 dB). Off by default (D22).
+    pub b3_chain_swell: bool,
     /// `--piano-octave-limit`: the same firmware limit on the Piano Octave Shift
     /// (`Stage4Engine::piano_octave_limit`). Off by default (D22).
     pub piano_octave_limit: bool,
@@ -858,6 +864,8 @@ impl Default for FirmwareOptions {
             synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
             organ_octave_limit: false,
+            pipe_velocity: false,
+            b3_chain_swell: false,
             piano_octave_limit: false,
             synth_arp_range_law: false,
             synth_arp_step_law: false,
@@ -927,6 +935,8 @@ impl FirmwareOptions {
             synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
             organ_octave_limit: false,
+            pipe_velocity: false,
+            b3_chain_swell: false,
             piano_octave_limit: false,
             synth_arp_range_law: false,
             synth_arp_step_law: false,
@@ -1067,6 +1077,8 @@ impl FirmwareOptions {
             synth_osc_ctrl_env_velocity: false,
             synth_octave_limit: false,
             organ_octave_limit: false,
+            pipe_velocity: false,
+            b3_chain_swell: false,
             piano_octave_limit: false,
             synth_arp_range_law: false,
             synth_arp_step_law: false,
@@ -1408,6 +1420,8 @@ impl FirmwareOptions {
         o.synth_octave_limit |= has("--synth-octave-limit");
         o.organ_octave_limit |= has("--organ-octave-limit");
         o.piano_octave_limit |= has("--piano-octave-limit");
+        o.pipe_velocity |= has("--firmware-pipe-velocity");
+        o.b3_chain_swell |= has("--firmware-b3-chain-swell");
         o.synth_arp_range_law |= has("--synth-arp-range-law");
         o.synth_arp_step_law |= has("--synth-arp-step-law");
         o.synth_arp_accent_law |= has("--synth-arp-accent-law");
@@ -2210,6 +2224,10 @@ impl FirmwareOptions {
         engine.synth_b.octave_fw_limit = self.synth_octave_limit;
         engine.synth_c.octave_fw_limit = self.synth_octave_limit;
         engine.organ_octave_limit = self.organ_octave_limit;
+        engine.organ_a.firmware_pipe_velocity = self.pipe_velocity;
+        engine.organ_b.firmware_pipe_velocity = self.pipe_velocity;
+        engine.organ_a.firmware_b3_chain_swell = self.b3_chain_swell;
+        engine.organ_b.firmware_b3_chain_swell = self.b3_chain_swell;
         engine.piano_octave_limit = self.piano_octave_limit;
         engine.synth_a.set_arp_range_law(self.synth_arp_range_law);
         engine.synth_b.set_arp_range_law(self.synth_arp_range_law);
@@ -2585,6 +2603,12 @@ impl FirmwareOptions {
         }
         if self.organ_octave_limit {
             parts.push("organ-octave-limit".into());
+        }
+        if self.pipe_velocity {
+            parts.push("pipe-velocity".into());
+        }
+        if self.b3_chain_swell {
+            parts.push("b3-chain-swell".into());
         }
         if self.piano_octave_limit {
             parts.push("piano-octave-limit".into());

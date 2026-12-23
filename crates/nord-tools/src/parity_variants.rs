@@ -41,6 +41,18 @@ pub const VARIANTS: &[Variant] = &[
     // itself; the audited ablation is `off`.
     v("b3_tail_off", "organ", &["--b3-tail", "off"], "MIXED"),
     v(
+        "pipe_velocity",
+        "organ",
+        &["--organ-level", "chain", "--firmware-pipe-velocity"],
+        "ASSUMED",
+    ),
+    v(
+        "b3_chain_swell",
+        "organ",
+        &["--organ-level", "chain", "--firmware-b3-chain-swell"],
+        "ASSUMED",
+    ),
+    v(
         "b3_percussion_gain",
         "organ",
         &["--b3-percussion-gain", "on"],
