@@ -102,7 +102,7 @@ uv run --with unicorn --with capstone python tools/arm_smp_start.py ".reference/
 
 ## Implications
 
-- The piano stream edge rule is now the hardware's behind one switch. A default flip needs the owner (D22); the change is a click-level detail at note start and a few loop seams.
+- The piano stream edge rule is now the hardware's behind one switch. A default flip needs the owner (D22); the change is that every voice arrives four positions later (about 0.11 ms at the root pitch), plus a few loop seams (guard numbers in s5).
 - The one-sample-per-frame limit needs no engine code for factory pianos.
 
 ## Follow-ups
