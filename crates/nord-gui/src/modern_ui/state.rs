@@ -252,6 +252,8 @@ pub struct ModernUiState {
     pub updater: Option<crate::update::Updater>,
     /// Last loaded archive program entry path (restored on next launch instead of default A:11).
     pub last_program_entry: Option<String>,
+    /// Buffer size picked in Settings > Audio (standalone); saved in `modern_ui.json`.
+    pub audio_buffer_frames: Option<u32>,
 
     // Transient status toast
     pub toast: Option<(String, f64)>,
@@ -361,6 +363,7 @@ impl ModernUiState {
             auto_load_banks: true,
             updater: None,
             last_program_entry: None,
+            audio_buffer_frames: None,
             toast: None,
             pending_pick: None,
             persist_paths: true,
