@@ -41,7 +41,7 @@
 | Delay effects | none | `ns4-0odt`; ROADMAP 7b.4 |
 | Sample layers | 2 (and layers B, C of 24) | `ns4-jejc`, `ns4-sbc1`; ROADMAP 7b.6 |
 
-Done since (2026-12-23): the synth units' cabinet, routine `0x122B1D`, is ported opt-in (`--fx-synth-cab`, [fx-synth-cabinet](fx-synth-cabinet.md)). The organ and piano cabinets and the Leslie processor were already ported.
+Done since (2026-12-23): the synth units' cabinet, routine `0x122B1D`, is ported opt-in (`--fx-synth-cab`, [fx-synth-cabinet](fx-synth-cabinet.md)). The organ and piano cabinets and the Leslie processor were already ported. Still open from the old cabinet row: `ns4-4p0s`, which fits the Twin / JC / Small voicings to hardware clips.
 
 The rows below are unchanged from their last edit apart from the marker, so some statements in them may be out of date.
 
