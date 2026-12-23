@@ -23,11 +23,19 @@ use std::sync::Arc;
 
 /// Longest range one pass of the three stages covers; longer buffers are split.
 pub const BLOCK_MAX: usize = 64;
-/// Shorter ranges (a host splitting at MIDI events) run their jobs on the calling thread: waking
-/// the workers would cost about as much as it saves. The generate and the FX stage share it.
-/// ASSUMED: one rack or one synth layer takes about 2 us per frame, so 32 frames are some 60 us of
-/// work per job against a wake-up of some 10 us. Only affects timing, never the output.
-pub(super) const MIN_PARALLEL_FRAMES: usize = 32;
+/// Shorter ranges (a host splitting at MIDI events, the tail of a buffer) run their jobs on the
+/// calling thread. The generate and the FX stage share it.
+/// EMPIRICAL: Linux, 4 vCPU, 3 workers, `ns4 bench --frames <n> --paced`, 12 alternated rounds
+/// (`docs/research/fx-worker-pool.md` section 7): at 8 frames the workers cut late blocks of
+/// `worst` from 44 % to 2.5 % and add 12 us to the mean of `typical`; at 16 and 24 frames both
+/// gain. Under 8 frames is not measured, and no other host or OS. Only affects timing, never the
+/// output.
+pub(super) const MIN_PARALLEL_FRAMES: usize = 8;
+
+/// Whether a range of `frames` is long enough to wake the workers for.
+pub(super) const fn worth_waking(frames: usize) -> bool {
+    frames >= MIN_PARALLEL_FRAMES
+}
 
 /// The seven layer signal columns (layer output in, rack output after the FX stage) and the wet
 /// share of each rack per frame.
@@ -112,7 +120,7 @@ impl Stage4Engine {
         // keeps its own, so a panicking job never leaves the workers to be joined here.
         let pool = self.fx_pool.clone();
         match &pool {
-            Some(pool) if frames >= MIN_PARALLEL_FRAMES => {
+            Some(pool) if worth_waking(frames) => {
                 let mut jobs = self.fx_jobs(frames);
                 let mut slots: [Option<FxJob<'_>>; 7] = std::array::from_fn(|_| jobs.next());
                 if !pool.run(&mut slots, run_slot) {
@@ -262,7 +270,7 @@ mod tests {
             e.fx_chains[3].bypass = true;
             e.set_fx_pool(pool);
             let mut out = Vec::new();
-            for len in [128, 31, 32, 300, 1, 0, BLOCK_MAX, 77] {
+            for len in [128, 7, 8, 9, 16, 24, 31, 32, 300, 1, 0, BLOCK_MAX, 77] {
                 e.render_frames(len, |_, f| out.push(f.map(f32::to_bits)));
             }
             out
@@ -275,6 +283,14 @@ mod tests {
         assert_eq!(e.fx_workers(), 3);
         e.set_fx_pool(None);
         assert_eq!(e.fx_workers(), 0);
+    }
+
+    #[test]
+    fn ranges_from_8_frames_wake_the_workers() {
+        assert!(!worth_waking(0) && !worth_waking(7));
+        for frames in [8, 16, 24, 32, BLOCK_MAX] {
+            assert!(worth_waking(frames), "{frames}");
+        }
     }
 
     #[test]

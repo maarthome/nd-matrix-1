@@ -63,5 +63,5 @@ Shape square width: `W = clip(clip(s17, room) + s19, 1)`, `room = 1 - min(1, 5.5
 ## Follow-ups
 
 - The LFO wave shapes and the one-pole smoother of `lfo` (coefficient `0x3F7DA3C2`) are not ported here.
-- The velocity factor of the envelope is verified on the pitch destination only (D222); used on this one as ASSUMED.
+- The velocity factor of the envelope (`G / 128`) is VERIFIED on this destination by [synth-velocity](synth-velocity.md) s8.
 - Writers of the second offsets `o`, `p` (morph or controller paths).
