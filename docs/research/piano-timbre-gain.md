@@ -120,7 +120,32 @@ Opt-in `--firmware-piano-timbre` plus an OS update file in `NS4_WAVE_TABLES` (`p
 
 Checked: with the real Clavinet D6 sample the ratio of the filtered to the unfiltered layer output equals the retuned table response (harmonics 1 to 40 of a C3 note within 0.06 dB for all eight Clav values; layer RMS against the flat output -10.0 to +8.0 dB, peak 0.38; a scratch test, not committed).
 
-Open: which panel rocker combination is which `kEq` value; section 0; the Electric mode family; the gain of the whole path against a hardware clip (no keyboard).
+Open: section 0 (the rocker order is s8); the Electric mode family; the gain of the whole path against a hardware clip (no keyboard).
+
+## 8. Which rockers each `kEq` value is (2026-12-23, OQ74)
+
+`tools/arm_clav_rockers.py` presses the panel TIMBRE key (`0x20,0,6`) in the booted v1.66 firmware and reads the LED frame buffers that the SRAM refresh routine shows (`0x8000C0C0..`, active low) and the OLED strings. No piano is loaded, so a hook forces the piano type of `0xC0180E18` (0 acoustic, 1 class 4). Committed run: [clav-rocker-leds.json](data/clav-rocker-leds.json).
+
+| Item | Result | Tag |
+|---|---|---|
+| Step | A press adds 1 to `kEq`, modulo 8 on type 1 (4 acoustic, 6 Electric) | VERIFIED (ARM run, `0xC017C5F8`) |
+| LEDs | Three TIMBRE LEDs. Acoustic values 1, 2, 3 (`Soft`, `Mid`, `Bright`) light one each. On a Clav, value bit 0 lights the `Soft` LED, bit 1 the `Mid` LED, bit 2 the `Bright` LED, for all 8 values | VERIFIED (ARM run) |
+| Names | Second LED = `Treble`, third = `Brilliant`: manual p.26 lists Soft, Treble, Brilliant; the Clav name list is `Brilliant`, `Soft+Brill`, `Treb+Brill`, `Soft+Trb+Brill` | EMPIRICAL (no panel photo or hardware) |
+| Response | Mode `0x1` (bit 0) cuts the treble, `0x4` (bit 1) peaks at 1.6 kHz, `0x8` (bit 2) cuts the bass most and peaks at 3.2 kHz | VERIFIED rows, ASSUMED word order (s7.2) |
+
+| `kEq` | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| Rockers down | none | Soft | Treble | Soft, Treble | Brilliant | Soft, Brilliant | Treble, Brilliant | all |
+| Filter mode | `0x0` | `0x1` | `0x4` | `0x5` | `0x8` | `0x9` | `0xC` | `0xF` |
+
+The mode bits are 0, 2 and 3 of the value's bits 0, 1 and 2 (7 gives `0xF`, not `0xD`).
+
+**The pop-up text disagrees.** The OLED pop-up takes the name at index `min(kEq, 3)` of the four Clav names (getter `0xC017A1A0`, count 4): values 0..3 read `Brilliant`, `Soft+Brill`, `Treb+Brill`, `Soft+Trb+Brill`, and 4..7 stay on the last. The four names are those of values 4..7 above, so the text looks offset by 4 (ASSUMED: a firmware slip; not seen on hardware). Reading the pop-up as the value instead contradicts the LEDs (value 0 lights none).
+
+```bash
+uv run --with unicorn python tools/arm_screens.py boot target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --out target/oled/state.bin
+uv run --with unicorn python tools/arm_clav_rockers.py target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --state target/oled/state.bin --out docs/research/data/clav-rocker-leds.json
+```
 
 ## Implications
 

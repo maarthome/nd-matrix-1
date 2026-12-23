@@ -1,0 +1,89 @@
+{
+ "os": "1.66",
+ "leds": {
+  "Soft": [
+   "10",
+   6,
+   7
+  ],
+  "Mid": [
+   "10",
+   5,
+   7
+  ],
+  "Bright": [
+   "10",
+   6,
+   6
+  ]
+ },
+ "clav": [
+  {
+   "keq": 0,
+   "rockers": [],
+   "oled": [
+    "Brilliant"
+   ]
+  },
+  {
+   "keq": 1,
+   "rockers": [
+    "soft"
+   ],
+   "oled": [
+    "Soft+Brill"
+   ]
+  },
+  {
+   "keq": 2,
+   "rockers": [
+    "treble"
+   ],
+   "oled": [
+    "Treb+Brill"
+   ]
+  },
+  {
+   "keq": 3,
+   "rockers": [
+    "soft",
+    "treble"
+   ],
+   "oled": [
+    "Soft+Trb+Brill"
+   ]
+  },
+  {
+   "keq": 4,
+   "rockers": [
+    "brilliant"
+   ],
+   "oled": []
+  },
+  {
+   "keq": 5,
+   "rockers": [
+    "soft",
+    "brilliant"
+   ],
+   "oled": []
+  },
+  {
+   "keq": 6,
+   "rockers": [
+    "treble",
+    "brilliant"
+   ],
+   "oled": []
+  },
+  {
+   "keq": 7,
+   "rockers": [
+    "soft",
+    "treble",
+    "brilliant"
+   ],
+   "oled": []
+  }
+ ]
+}
