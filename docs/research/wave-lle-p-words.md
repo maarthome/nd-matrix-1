@@ -59,6 +59,27 @@ Open: Unison 2 is 7.5 dB louder in the port than in this record (not diagnosed),
 
 **Engine level.** The stage output matches the record, but the engine played it through the `Sampled` row (gain `1.0`) and the `0.25` voice constant: `0.25 x` the stage, where the oscillator convention (D140) is `0.4 x`. The WAVE stage now takes `GAIN_PER_P16` like the firmware FM stage (+4.08 dB; `tests_fw_wave_level`).
 
+## 5. What the change does to factory programs (2026-12-23, D1259a)
+
+This is **not behind a new flag**. An OS update file named by `NS4_WAVE_TABLES` (the apps fill it from the saved setting) already turns the wave bank on, so WAVE programs sound different after D1259a with no other action. Without the file nothing changes.
+
+Before (`main` at `cc9070b9`) and after, one note (MIDI 60, velocity 100) per program over the 351 synth programs of the factory bank, `synth_census --variant "bank=--synth-wave-bank"` with the v1.66 file, RMS of the whole program mix in dB. EMPIRICAL, native against native, not a hardware or LLE comparison.
+
+| Program | Before | After | Change |
+|---|---:|---:|---:|
+| Bank D/Broken Chip | -34.69 | -37.77 | -3.08 |
+| Bank F/Bell Strings | -35.33 | -35.51 | -0.18 |
+| Bank A/NS4 Palette | -32.54 | -32.71 | -0.18 |
+| Bank F/Gravity Whl | -37.13 | -37.29 | -0.16 |
+| Bank C/Ice Pad | -21.69 | -21.66 | +0.03 |
+| Bank D/Calling Whl | -25.85 | -25.73 | +0.12 |
+| Bank F/90s Organ | -29.00 | -28.61 | +0.39 |
+| Bank F/Shiny Synth Keys | -24.06 | -23.42 | +0.64 |
+| Bank D/Big Analog Pluck | -32.42 | -31.32 | +1.11 |
+| Bank F/Dreamy Syn Tines | -38.95 | -34.24 | +4.71 |
+
+The other 341 programs keep their level within 0.01 dB. With `--no-synth-wave-bank` the ten rows above are identical on both builds, and without the file all 351 are. A mix level does not show the change of waveform, which can be larger than the level change.
+
 ## Implications and follow-ups
 
 - The P block is closed for WAVETABLE (4 Unison rows) and read for SUPER 2..4 / SUPER 0; D303's "ASSUMED P-block" reason against D127 is removed, and section 4 removes the table reason (OQ22).

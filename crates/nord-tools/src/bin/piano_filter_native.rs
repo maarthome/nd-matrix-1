@@ -9,9 +9,13 @@
 //! rocker filter; the filter is linear, so their spectral ratio is its response.
 
 use nord_core::cbin::piano_preset::timbre_of_raw;
+use nord_core::piano::clav_filter::{self, ClavTable};
 use nord_core::piano::{NpnoSound, PianoLayer, PianoTimbre};
 use nord_tools::wav_io::write_wav;
 use std::sync::Arc;
+
+/// The env var naming the OS update file the table is read from.
+const WAVE_TABLES_ENV: &str = "NS4_WAVE_TABLES";
 
 struct Note {
     rate: f32,
@@ -21,13 +25,19 @@ struct Note {
 }
 
 /// Renders the note, releasing it at 75 % so the tail decays to silence inside the file.
-fn render(sound: &Arc<NpnoSound>, n: &Note, rocker: Option<u8>) -> [Vec<f32>; 2] {
+fn render(
+    sound: &Arc<NpnoSound>,
+    n: &Note,
+    rocker: Option<u8>,
+    table: Option<&Arc<ClavTable>>,
+) -> [Vec<f32>; 2] {
     let mut layer = PianoLayer::new(n.rate);
     layer.set_sound(Some(sound.clone()));
     if let Some(raw) = rocker {
         layer.timbre = timbre_of_raw(raw);
         layer.timbre_rocker = Some(raw);
         layer.set_firmware_piano_timbre(true);
+        layer.set_clav_table(table.cloned());
     } else {
         layer.timbre = PianoTimbre::Off;
     }
@@ -66,8 +76,11 @@ fn run(args: &[String]) -> Result<(), String> {
         velocity: number("--velocity", 100.0)? as u8,
         seconds: number("--seconds", 4.0)?,
     };
+    // without the table the filter would silently not run
+    let table = clav_filter::load(std::env::var(WAVE_TABLES_ENV).ok().as_deref())?
+        .ok_or_else(|| format!("{WAVE_TABLES_ENV} must name an OS update file"))?;
     for (key, rocker) in [("--off", None), ("--on", Some(rocker))] {
-        let [l, r] = render(&sound, &n, rocker);
+        let [l, r] = render(&sound, &n, rocker, Some(&table));
         std::fs::write(need(key)?, write_wav(&[l, r], n.rate as u32)).map_err(|e| e.to_string())?;
     }
     Ok(())
@@ -96,11 +109,11 @@ mod tests {
             velocity: 100,
             seconds: 0.05,
         };
-        let off = render(&sound, &n, None);
+        let off = render(&sound, &n, None, None);
         assert_eq!(off[0].len(), 2400);
         assert!(off[0].iter().any(|v| *v != 0.0));
         // a synthetic sound has no file class, so the rocker filter does not engage
-        assert_eq!(render(&sound, &n, Some(2))[0].len(), 2400);
+        assert_eq!(render(&sound, &n, Some(2), None)[0].len(), 2400);
     }
 
     #[test]

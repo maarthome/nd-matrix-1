@@ -20,11 +20,11 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use super::PianoLayer;
+use super::{PianoLayer, PianoTimbre};
 use crate::cbin::piano_preset::timbre_bits;
 use crate::dsp_image::{self, cache::ImageCache};
+use crate::engine::Stage4Engine;
 use crate::organ::FIRMWARE_FRAME_RATE_HZ;
-use crate::render_opts_wave::WAVE_TABLES_ENV;
 
 /// `.npno` class byte (`+0x44`) of the Clavinet sounds (VERIFIED, `piano-timbre-gain.md` s4).
 pub const CLAV_CLASS: u8 = 4;
@@ -95,12 +95,29 @@ impl ClavTable {
 
 static CACHE: ImageCache<ClavTable> = ImageCache::new();
 
-/// The table of the file `NS4_WAVE_TABLES` names; `Ok(None)` when it is unset.
-pub fn from_env() -> Result<Option<Arc<ClavTable>>, String> {
-    CACHE.get(
-        std::env::var(WAVE_TABLES_ENV).ok().as_deref(),
-        ClavTable::from_file,
-    )
+/// The table of the file `value` names (the `NS4_WAVE_TABLES` text), read once per file; `Ok(None)`
+/// when no file is named. Setup time only: it can read the file and takes a lock.
+pub fn load(value: Option<&str>) -> Result<Option<Arc<ClavTable>>, String> {
+    CACHE.get(value, ClavTable::from_file)
+}
+
+/// With the switch on, hands the table to the piano layers ([`attach`]). Setup time only.
+pub(crate) fn apply(engine: &mut Stage4Engine, on: bool, env: Option<&str>) {
+    if on {
+        attach(engine, env);
+    }
+}
+
+/// Reads the table and hands it to both piano layers, where it waits for the switch: a real-time
+/// host moves the switch with `apply_exact` on the audio thread, which reads no file, so
+/// `Stage4Engine::reserve_audio_stages` calls this while the engine is built. Without a usable file
+/// the layers keep the engine contour.
+pub(crate) fn attach(engine: &mut Stage4Engine, env: Option<&str>) {
+    let Ok(Some(table)) = load(env) else {
+        return;
+    };
+    engine.piano_a.set_clav_table(Some(table.clone()));
+    engine.piano_b.set_clav_table(Some(table));
 }
 
 /// One section at the host rate (transposed direct form II).
@@ -160,6 +177,10 @@ pub(super) struct ClavFilter {
 
 impl ClavFilter {
     pub(super) fn set_table(&mut self, table: Option<Arc<ClavTable>>) {
+        // the same table again (options re-sent during a held note) keeps the states
+        if matches!((&self.table, &table), (Some(a), Some(b)) if Arc::ptr_eq(a, b)) {
+            return;
+        }
         self.table = table;
         self.built_for = None;
     }
@@ -199,13 +220,24 @@ impl ClavFilter {
 
 impl PianoLayer {
     /// Switches the firmware timbre (`--firmware-piano-timbre`): the per-note gain tables of the
-    /// generic modes and, with an OS update file named by `NS4_WAVE_TABLES`, the Clav rocker
-    /// filter. A file that cannot be used leaves the engine contour. Setup-time call (reads the
-    /// file).
+    /// generic modes and, when a table is installed ([`attach`]), the Clav rocker filter. Reads
+    /// nothing, so a host may call it on the audio thread.
     pub fn set_firmware_piano_timbre(&mut self, on: bool) {
-        self.firmware_timbre_gain = on;
-        let table = if on { from_env().ok().flatten() } else { None };
-        self.clav_filter.set_table(table);
+        if on != self.firmware_timbre_gain {
+            self.firmware_timbre_gain = on;
+            // the states of the last time it ran are stale
+            self.clav_filter.built_for = None;
+        }
+    }
+
+    /// Selects a timbre from a panel or host control. A change replaces the stored rocker value
+    /// ([`PianoLayer::timbre_rocker`]) with the canonical one, so returning to the old timbre does
+    /// not bring a program's rocker value back, in the sound or in an export.
+    pub fn set_timbre(&mut self, timbre: PianoTimbre) {
+        if timbre != self.timbre {
+            self.timbre = timbre;
+            self.timbre_rocker = Some(timbre_bits(timbre, None) as u8);
+        }
     }
 
     /// Installs a Clav filter table (`None` removes it).
@@ -232,7 +264,8 @@ impl PianoLayer {
 mod tests {
     use super::*;
     use crate::piano::npno_level::{test_image, NpnoLevel};
-    use crate::piano::{NpnoSound, PianoTimbre};
+    use crate::piano::NpnoSound;
+    use crate::render_opts_wave::WAVE_TABLES_ENV;
 
     const UNITY: Words = [1.0, 0.0, 0.0, 0.0, 0.0];
 
@@ -272,6 +305,77 @@ mod tests {
             "no OS file keeps the engine contour"
         );
         assert_eq!(layer(5, PianoTimbre::Soft).clav_rockers(), None);
+    }
+
+    #[test]
+    fn switching_reads_nothing_and_keeps_the_installed_table() {
+        let mut l = layer(CLAV_CLASS, PianoTimbre::Soft);
+        let first = l.process_timbre(1.0, 1.0, 1.0 / 48_000.0);
+        l.process_timbre(1.0, 1.0, 1.0 / 48_000.0);
+        l.set_firmware_piano_timbre(false);
+        assert_eq!(l.clav_rockers(), None);
+        l.set_firmware_piano_timbre(true);
+        assert_eq!(l.clav_rockers(), Some(1), "the table stayed");
+        assert_eq!(
+            l.process_timbre(1.0, 1.0, 1.0 / 48_000.0),
+            first,
+            "the states start again"
+        );
+    }
+
+    /// The standalone and the plugin build the engine, then move the switch with `apply_exact`.
+    /// Needs the user's OS update file.
+    #[test]
+    fn a_reserved_engine_takes_the_switch_from_apply_exact() {
+        if std::env::var_os(WAVE_TABLES_ENV).is_none() {
+            return;
+        }
+        let mut e = Stage4Engine::new(48_000.0);
+        assert!(e.piano_a.clav_filter.table.is_none());
+        e.reserve_audio_stages();
+        let o = crate::render_opts::FirmwareOptions {
+            piano_timbre_gain: true,
+            ..Default::default()
+        };
+        o.apply_exact(&mut e);
+        for piano in [&e.piano_a, &e.piano_b] {
+            assert!(piano.firmware_timbre_gain);
+            assert!(piano.clav_filter.table.is_some());
+        }
+    }
+
+    #[test]
+    fn no_named_file_installs_nothing() {
+        let mut e = Stage4Engine::new(48_000.0);
+        attach(&mut e, None);
+        apply(&mut e, true, Some("  "));
+        assert!(e.piano_a.clav_filter.table.is_none());
+    }
+
+    #[test]
+    fn the_same_table_again_keeps_the_filter_state() {
+        let mut l = layer(CLAV_CLASS, PianoTimbre::Soft);
+        let table = l.clav_filter.table.clone();
+        let first = l.process_timbre(1.0, 1.0, 1.0 / 48_000.0);
+        l.set_clav_table(table);
+        l.set_firmware_piano_timbre(true);
+        let second = l.process_timbre(1.0, 1.0, 1.0 / 48_000.0);
+        assert!(second[0] < first[0], "the high pass kept running");
+        l.set_clav_table(Some(synthetic()));
+        assert_eq!(l.process_timbre(1.0, 1.0, 1.0 / 48_000.0), first);
+    }
+
+    #[test]
+    fn a_timbre_change_drops_the_program_rocker_value() {
+        let mut l = layer(CLAV_CLASS, PianoTimbre::Bright);
+        l.timbre_rocker = Some(6);
+        l.set_timbre(PianoTimbre::Bright);
+        assert_eq!(l.clav_rockers(), Some(6), "no change, value kept");
+        l.set_timbre(PianoTimbre::Soft);
+        assert_eq!(l.clav_rockers(), Some(1));
+        l.set_timbre(PianoTimbre::Bright);
+        assert_eq!(l.clav_rockers(), Some(3));
+        assert_eq!(l.timbre_rocker, Some(3), "what an export writes");
     }
 
     #[test]
@@ -340,11 +444,11 @@ mod tests {
     /// Runs only with an OS update file (`NS4_WAVE_TABLES`, local, never committed).
     #[test]
     fn the_os_table_has_the_recorded_response() {
-        if std::env::var_os(WAVE_TABLES_ENV).is_none() {
+        let Ok(file) = std::env::var(WAVE_TABLES_ENV) else {
             eprintln!("NS4_WAVE_TABLES unset: skipping a test that needs the OS update file");
             return;
-        }
-        let table = from_env().unwrap().unwrap();
+        };
+        let table = load(Some(&file)).unwrap().unwrap();
         let csv = include_str!("../../../../docs/research/data/clav-filter-response.csv");
         let mut lines = csv.lines().filter(|l| !l.starts_with('#'));
         let freqs: Vec<f64> = lines
