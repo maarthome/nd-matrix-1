@@ -76,6 +76,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-glide-law") {
         o.synth_glide_law = true;
     }
+    if has("--synth-fw-voice-pool") {
+        o.synth_fw_voice_pool = true;
+    }
     if has("--synth-vibrato-law") {
         o.synth_vibrato_law = true;
     }
@@ -598,6 +601,8 @@ mod tests {
         assert!(!o.synth_glide_law);
         apply_legacy_flags(&mut o, &["--synth-glide-law".to_string()]);
         assert!(o.synth_glide_law);
+        apply_legacy_flags(&mut o, &["--synth-fw-voice-pool".to_string()]);
+        assert!(o.synth_fw_voice_pool);
     }
 
     #[test]

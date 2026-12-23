@@ -164,6 +164,7 @@ impl Stage4Engine {
     pub(super) fn render_chunk(&mut self, out: &mut [[f32; 4]]) {
         // here and not in `begin_block`: `render_frames` (GUI, plugin) has no block start
         self.apply_zone_octave_limits();
+        self.limit_synth_pool();
         self.run_generate_stage(out.len());
         self.run_fx_stage(out.len());
         let ctrl = self.render_controllers();

@@ -19,6 +19,7 @@ impl SynthLayer {
         self.measured_tick = old.measured_tick;
         self.measured_laws = old.measured_laws;
         self.firmware_restrike = old.firmware_restrike;
+        self.set_fw_voice_pool(old.fw_voice_pool);
         // oscillator stages and their parameter words
         self.strip_stages = old.strip_stages;
         self.fw_shape_waves = old.fw_shape_waves;

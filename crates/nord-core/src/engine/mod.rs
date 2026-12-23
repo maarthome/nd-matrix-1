@@ -118,6 +118,7 @@ mod tests_wah_pedal;
 mod undo;
 mod undo_ops;
 mod vibrato_ctrl;
+mod voice_pool;
 mod vox_vibrato;
 mod zone_assign;
 pub mod zone_octave;

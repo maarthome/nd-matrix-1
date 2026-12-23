@@ -235,6 +235,9 @@ impl Stage4Engine {
         ) {
             self.apply_zone_octave_limits();
         }
+        if matches!(layer, LayerId::SynthA | LayerId::SynthB | LayerId::SynthC) {
+            self.sync_synth_note_clocks();
+        }
         match layer {
             LayerId::OrganA | LayerId::OrganB if self.defer_organ_note(layer, note, gain) => {}
             LayerId::OrganA => self.organ_a.note_on_with_gain(note, gain),

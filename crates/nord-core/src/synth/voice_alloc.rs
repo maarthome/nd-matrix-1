@@ -114,12 +114,15 @@ impl SynthLayer {
             // Opt-in `firmware_restrike`: the ARM gives every strike a new voice and the old one
             // keeps sounding (`docs/research/synth-sustped.md` s5).
             .or_else(|| {
-                (!self.firmware_restrike)
+                (!self.firmware_restrike && !self.fw_voice_pool)
                     .then(|| self.voices.iter().position(|v| v.active && v.note == note))
                     .flatten()
             })
             .or_else(|| self.voices.iter().position(|v| !v.active))
             .unwrap_or_else(|| {
+                if self.fw_voice_pool {
+                    return self.pool_victim().map_or(0, |(_, i)| i);
+                }
                 // Steal voice with lowest amp envelope
                 self.voices
                     .iter()
@@ -227,7 +230,9 @@ impl SynthLayer {
         } else {
             UNISON_START_PHASES
         };
+        self.note_clock += 1;
         self.voices[idx] = SynthVoice {
+            born: self.note_clock,
             active: true,
             gate: true,
             note,
