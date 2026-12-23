@@ -20,7 +20,7 @@
 
 ## 2. File fields against the firmware's recall (VERIFIED)
 
-`tools/arm_program_synth_fields.py` writes a chosen value into each field of `tools/ns4_synth_fields.py` on all three layers, puts the program in the EEPROM Store record, lets the firmware recall it, and reads each edit value back. Three variants, different values per layer.
+`tools/arm_program_synth_fields.py` writes a chosen value into each field of `tools/ns4_synth_fields.py` on all three layers, puts the program in the EEPROM Store record, lets the firmware recall it, and reads each edit value back. Three variants; the values come from a hash of field, layer and variant, so every field changes and no two fields share a value pattern over the nine cases (a swapped pair of offsets would fail; test `test_no_two_fields_share_a_value_pattern`). The tool exits non zero on any difference.
 
 | Result | Count |
 |---|---|

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import sys
 from pathlib import Path
 
@@ -83,10 +84,11 @@ def edit_table(path: Path = PARAMS_CSV) -> dict[str, tuple[int, int, int]]:
     return EDITS | {field: rows[name] for field, name in BY_NAME.items()}
 
 
-def chosen_value(low: int, high: int, variant: int, layer: int, seed: int) -> int:
-    """A value in `low..high` that differs between layers and variants where the range allows."""
-    span = high - low + 1
-    return low + (seed * 7 + layer * 3 + variant * (span // 2 + 1) + 1) % span
+def chosen_value(low: int, high: int, variant: int, layer: int, name: str) -> int:
+    """A value in `low..high` from a hash of the case, so no two fields follow the same pattern
+    over layers and variants (`test_no_two_fields_share_a_value_pattern`)."""
+    digest = hashlib.sha256(f"{name}/{layer}/{variant}".encode()).digest()
+    return low + int.from_bytes(digest[:4], "big") % (high - low + 1)
 
 
 def expected(field: str, written: int) -> int:
@@ -98,14 +100,15 @@ def expected(field: str, written: int) -> int:
 def plan(table: dict[str, tuple[int, int, int]], variant: int) -> dict[tuple[int, str], int]:
     """`(layer, field)` to the value written."""
     out = {}
-    for seed, field in enumerate(ALL_FIELDS):
+    for field in ALL_FIELDS:
         _, low, high = table[field.name]
         top = (1 << (field.width - 1)) - 1 if field.signed else (1 << field.width) - 1
         if field.name == "vibrato_delay":
             high -= 1  # the file value is the edit value less one
             low -= 1
         for layer in range(3):
-            out[layer, field.name] = chosen_value(low, min(high, top), variant, layer, seed)
+            high_in = min(high, top)
+            out[layer, field.name] = chosen_value(low, high_in, variant, layer, field.name)
     return out
 
 
@@ -143,6 +146,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     emu = session.emu
     stores = [s for s in aec.find_stores(emu) if s.kind == "synth"]
     clients = sorted({s.layer for s in stores})
+    wrong = 0
     with ns.out.open("w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["variant", "layer", "field", "written", "recalled", "match"])
@@ -156,7 +160,10 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
             recalled = "/".join(str(v) for v in sorted(set(got)))
             match = int(recalled == str(expected(name, written)))
             w.writerow([ns.variant, "ABC"[layer], name, written, recalled, match])
-    return 0
+            wrong += not match
+    if wrong:
+        print(f"{wrong} values differ, see {ns.out}", file=sys.stderr)
+    return int(bool(wrong))
 
 
 if __name__ == "__main__":

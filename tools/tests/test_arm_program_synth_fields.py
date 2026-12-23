@@ -32,3 +32,13 @@ def test_patch_writes_what_the_reader_reads():
                 assert read[field.name] == values[layer, field.name], field.name
         assert read["legato"] * 2 + read["mono"] == values[layer, "voice_mode"]
         assert read["is_osc_mode"] == values[layer, "source"]
+
+
+def test_no_two_fields_share_a_value_pattern():
+    table = a.edit_table()
+    plans = [a.plan(table, v) for v in range(3)]
+    patterns = {
+        f.name: tuple(p[layer, f.name] for p in plans for layer in range(3)) for f in a.ALL_FIELDS
+    }
+    assert all(len(set(v)) > 1 for v in patterns.values())
+    assert len(set(patterns.values())) == len(patterns)
