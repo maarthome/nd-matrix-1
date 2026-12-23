@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import lle_census_ablate as ab
+import pytest
 
 
 def test_only_synth_only_programs_are_ablated():
@@ -80,3 +81,12 @@ def test_a_new_oracle_image_changes_the_stamp(tmp_path: Path):
     before = ab.stamp(ns)
     image.write_bytes(b"two")
     assert ab.stamp(ns) != before
+
+
+def test_an_ablation_needs_the_oracle_of_the_census(tmp_path: Path):
+    (tmp_path / "lle_engine_run").write_bytes(b"exe")
+    ns = ab.argparse.Namespace(work=tmp_path, bin=tmp_path, lle_dir=tmp_path / "images")
+    with pytest.raises(SystemExit):
+        ab.check_oracle(ns)
+    ab.fc.claim_work(tmp_path, ab.fc.oracle_stamp(ns.lle_dir, (tmp_path / "lle_engine_run")))
+    ab.check_oracle(ns)

@@ -75,6 +75,23 @@ fn variants_of(dry: bool, mixed_piano: bool) -> Vec<(&'static str, bool, bool)> 
     out
 }
 
+/// Writes `bytes` to `path` through a temporary file, so an interrupted run never leaves a
+/// half written program that [`extract`] would keep.
+fn replace_file(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    let tmp = path.with_extension(format!("tmp{:?}", std::thread::current().id()));
+    std::fs::write(&tmp, bytes).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, path).map_err(|e| e.to_string())
+}
+
+/// The value of `--ablate`; an error when the flag is there without one.
+fn ablation_of(args: &[String]) -> Result<Option<&str>, String> {
+    let kind = flag(args, "--ablate").map(String::as_str);
+    if kind.is_none() && args.iter().any(|a| a == "--ablate") {
+        return Err("--ablate needs a kind: filter, unison or mod".into());
+    }
+    Ok(kind)
+}
+
 fn render(job: &Job, entry: &str) -> Result<serde_json::Value, String> {
     let mut file = File::open(job.backup).map_err(|e| e.to_string())?;
     let mut program = extract(job, &mut file, entry, "progs")?;
@@ -82,7 +99,7 @@ fn render(job: &Job, entry: &str) -> Result<serde_json::Value, String> {
     if let Some(kind) = job.ablate {
         // idempotent, so a second run over the same directory gives the same file
         bytes = ablated_program_bytes(&bytes, kind)?;
-        std::fs::write(&program, &bytes).map_err(|e| e.to_string())?;
+        replace_file(&program, &bytes)?;
     }
     if job.organ_only {
         bytes = organ_only_bytes(&bytes)?;
@@ -196,7 +213,7 @@ fn main() -> Result<(), String> {
         options: &options,
         dry: !args.iter().any(|a| a == "--no-dry"),
         tag: &tag,
-        ablate: flag(&args, "--ablate").map(String::as_str),
+        ablate: ablation_of(&args)?,
         organ_only: args.iter().any(|a| a == "--organ-only"),
     };
     let jobs: usize = flag(&args, "--jobs")
@@ -233,6 +250,22 @@ fn main() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ablate_without_a_kind_is_an_error_and_a_program_is_replaced_whole() {
+        let args = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert!(ablation_of(&args(&["x", "--ablate"])).is_err());
+        assert_eq!(ablation_of(&args(&["x"])).unwrap(), None);
+        assert_eq!(
+            ablation_of(&args(&["--ablate", "mod"])).unwrap(),
+            Some("mod")
+        );
+        let path = std::env::temp_dir().join(format!("ns4-replace-{}.ns4p", std::process::id()));
+        std::fs::write(&path, b"old").unwrap();
+        replace_file(&path, b"new").unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), b"new");
+        std::fs::remove_file(path).unwrap();
+    }
 
     #[test]
     fn a_mixed_piano_program_is_also_rendered_without_its_piano() {

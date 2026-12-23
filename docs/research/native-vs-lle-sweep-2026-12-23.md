@@ -14,14 +14,14 @@ Every number is **EMPIRICAL**: one deterministic run, one note (60, velocity 100
 
 | Rank | Cause | Programs | Evidence | What to do |
 |---:|---|---:|---|---|
-| 1 | **Synth filter** (cutoff, envelope, drive, type gain) | 116 synth-only measured; 59 improve by over 2 dB colour with it off | Ablation: colour 10.8 to 7.6 dB, 35% of their excess | Section 4: `stage3`, `filter-gain`, `filter-drive`, `fw-env-law` |
-| 2 | **Synth unison** | 71 synth-only with unison | Ablation: median width gap 14.2 to 0.0 dB, level 6.1 to 3.5 dB, 19% of excess. 44 are over the width limit, 7 without unison | Native unison spread. `unison-weights` fixes level now; no switch fixes width |
-| 3 | **Synth oscillator** (what is left with the filter off) | 116 | Median colour still 7.6 dB with filter off (FM 15.5 dB, 5 programs; Analog 7.0 dB, 98) | Needs per-wave work. `fw-fm` and `wave-bank` make this census worse |
+| 1 | **Synth filter** (cutoff, envelope, drive, type gain) | 116 synth-only measured; 51 improve by over 2 dB colour with it off | Ablation: colour 7.2 to 3.7 dB, 39% of their excess | Section 4: `stage3`, `filter-gain`, `filter-drive`, `fw-env-law` |
+| 2 | **Synth unison** | 71 synth-only with unison | Ablation: median width gap 14.2 to 0.0 dB, level 5.9 to 3.6 dB, 24% of excess. 45 are over the width limit, 7 without unison | Native unison spread. `unison-weights` fixes level now; no switch fixes width |
+| 3 | **Synth oscillator** (what is left with the filter off) | 116 | Median colour still 3.7 dB with filter off | Needs per-wave work. `fw-fm` and `wave-bank` make this census worse |
 | 4 | **Organ source** | 36 | Effects-off colour median 10.6 dB on organ-only (23). No organ switch helps | Diagnose first (bean `ns4-fso1`) |
 | 5 | **Sample**, plain programs | 19 | Effects-off colour 5.4 dB median | Small. Bean `ns4-fsm1` |
 | 6 | **FX amp** (same input) | 156 one-source programs, 59 over a limit | [Same input](data/fx-same-input-2026-12-23.csv): 97 within, median colour 2.0 dB | `Twin` / `JC` voicing (bean `ns4-4p0s`) |
 | 7 | **Piano source** | 145 (79 piano-only) | Effects-off colour 2.4 dB median on piano-only: close | Nothing urgent. Piano tail and level stay oracle-limited |
-| 8 | **Synth LFO, vibrato, envelope amounts** | 113 | Ablation removes 0% of excess | Not a priority on this note; a 0.33 s note cannot test slow LFOs |
+| 8 | **Synth LFO, vibrato, envelope amounts** | 113 | Ablation removes none of the excess (-2%) | Not a priority on this note; a 0.33 s note cannot test slow LFOs |
 
 Not ranked because this oracle cannot judge them: EQ, modulation and delay (the FX core units run at half rate, [fx-same-input](fx-same-input.md) s6), sample programs with a layer octave or a stand-in sample (section 3), the master bus.
 
@@ -60,9 +60,9 @@ The sample gap is concentrated in the 37 programs with a flag (layer octave or s
 
 | Off on both sides | Programs | Colour dB | Width dB | Level dB | Excess removed |
 |---|---:|---|---|---|---:|
-| filter | 116 | 10.8 to 7.6 | 8.0 to 8.8 | 5.1 to 4.5 | 35% |
-| unison | 71 | 11.1 to 10.8 | 14.2 to 0.0 | 6.1 to 3.5 | 19% |
-| LFO, vibrato, env amounts | 113 | 10.8 to 10.3 | 8.0 to 7.8 | 5.0 to 5.1 | 0% |
+| filter | 116 | 7.2 to 3.7 | 8.2 to 9.2 | 5.0 to 4.3 | 39% |
+| unison | 71 | 7.7 to 8.0 | 14.2 to 0.0 | 5.9 to 3.6 | 24% |
+| LFO, vibrato, env amounts | 113 | 6.9 to 7.2 | 8.3 to 8.1 | 4.8 to 5.0 | -2% |
 
 Medians of the absolute gaps.
 
@@ -110,7 +110,7 @@ With the OS update file (`NS4_WAVE_TABLES`, the app's normal case, D129) 24 prog
 
 ## 7. Reproduce
 
-Set up `DIR`, `BK` and the work directory `W` as in [native-vs-lle-full-sound](native-vs-lle-full-sound.md) s6. `export NS4_WAVE_TABLES=` the OS v1.66 container before the first command and keep it for all of them: the ablation and switch tools stop when the engine no longer gives the census audio back.
+Set up `DIR`, `BK` and the work directory `W` as in [native-vs-lle-full-sound](native-vs-lle-full-sound.md) s6. Start with a new, empty `W` (a directory is tied to the oracle that rendered it). Run `export NS4_WAVE_TABLES=/path/to/OS-CONTAINER` (the OS v1.66 container) before the first command and keep it for all of them: the ablation and switch tools stop when the engine no longer gives the census audio back.
 
 ```bash
 cargo build --release -p nord-tools --bin lle_census_native --bin lle_engine_run --bin fx_same_input

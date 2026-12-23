@@ -79,6 +79,14 @@ def rendered(rows: list[dict]) -> list[dict]:
     return [r for r in rows if "error" not in r]
 
 
+def check_oracle(ns: argparse.Namespace) -> None:
+    """Stops unless the census oracle renders came from the oracle the ablations will use."""
+    mark = ns.work / "oracle.stamp"
+    now = fc.oracle_stamp(ns.lle_dir, (ns.bin / "lle_engine_run").resolve())
+    if not mark.exists() or mark.read_text() != now:
+        raise SystemExit(f"{ns.work} was not rendered by this oracle: rerun the census")
+
+
 def native_render(ns: argparse.Namespace, out: Path, base: list[dict], extra: list[str]) -> None:
     if not (out / "sounds").exists():
         (out / "sounds").symlink_to((ns.work / "sounds").resolve())
@@ -167,17 +175,21 @@ def run_kind(ns: argparse.Namespace, kind: str, base: list[dict], median: float)
     with ThreadPoolExecutor(ns.jobs) as pool:
         list(pool.map(one, pending))
     whole = {r["slug"]: r for r in base}
-    result = []
+    result, skipped = [], []
     for row in rows:
         before = dry_gaps(ns.work, whole[row["slug"]], median)
         after = dry_gaps(out, row, median)
         if before is None or after is None:
+            skipped.append(row["slug"])
             continue
         r = {"ablation": kind, "slug": row["slug"]}
         r |= sides_moved(ns.work, out, whole[row["slug"]], row)
         r |= {f"base_{m}": f"{before[m]:.1f}" for m in METRICS}
         r |= {f"abl_{m}": f"{after[m]:.1f}" for m in METRICS}
         result.append(r)
+    if skipped:
+        note = f"{kind}: {len(skipped)} programs left out (oracle failed or a side is silent)"
+        print(f"{note}: {' '.join(skipped)}", file=sys.stderr)
     return result
 
 
@@ -221,6 +233,7 @@ def main(argv: list[str] | None = None) -> int:
     measured = [cm.measure_row(ns.work, r) for r in index if "error" not in r]
     median = cm.medians(measured).get("fw", 0.0)
     base = synth_programs(index, (("synth",),))
+    check_oracle(ns)
     check_baseline(ns, base)
     rows: list[dict] = []
     for kind in KINDS:
