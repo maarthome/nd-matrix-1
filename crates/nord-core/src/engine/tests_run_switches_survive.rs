@@ -94,6 +94,13 @@ fn check(path: &Path, name: &str, options: &FirmwareOptions) {
     assert_same(&at("Piano B"), &e.piano_b, &reference.piano_b);
     assert_same(&at("Organ A"), &e.organ_a, &reference.organ_a);
     assert_same(&at("Organ B"), &e.organ_b, &reference.organ_b);
+    // the `TO ROTARY` processor is the engine's, outside every stored state
+    assert_eq!(
+        e.rotary_bus_leslie().is_some(),
+        options.leslie_bus,
+        "{}",
+        at("rotary bus")
+    );
 }
 
 #[test]

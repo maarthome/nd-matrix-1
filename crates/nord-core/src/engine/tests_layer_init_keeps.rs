@@ -89,6 +89,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         leslie_gain_mdb: 500,
         leslie_ring: RingAdvance::FROZEN,
         leslie_drive: true,
+        leslie_bus: true,
         ..FirmwareOptions::firmware_all()
     }
 }
