@@ -31,6 +31,34 @@ impl BusNode for Memory {
     }
 }
 
+/// A tone chip on the synthetic `pno2` ring (halves at DM 0x100 and 0x200): every pass `n` writes a
+/// new voice bus into half 0 and, on its own ping-pong, one organ word into half `n % 2`.
+struct Tone {
+    core: Core,
+    n: u32,
+}
+
+/// Memory word of the organ path, past the voice buses.
+const ORGAN_WORD: u32 = 24;
+
+impl BusNode for Tone {
+    fn in_frames(&self) -> usize {
+        0
+    }
+    fn core_mut(&mut self) -> Option<&mut Core> {
+        Some(&mut self.core)
+    }
+    fn run_pass(&mut self, _: &[Frame]) -> Result<Vec<Frame>, String> {
+        self.n += 1;
+        for m in 0..8 {
+            let _ = self.core.dm_write(0x100 + m, 1000 * self.n + m);
+        }
+        let half = 0x100 * (1 + self.n % 2);
+        let _ = self.core.dm_write(half + ORGAN_WORD, self.n);
+        Ok(vec![])
+    }
+}
+
 const NAMES: [&str; 6] = ["pno1", "pno2", "org1", "org2", "fx1", "fx2"];
 /// The same chips with the SY after them.
 const WITH_SY: [&str; 7] = ["pno1", "pno2", "org1", "org2", "fx1", "fx2", "sy"];
@@ -340,5 +368,32 @@ fn the_engine_pitch_link_stays_on_under_the_firmware_routing() {
     for (slot, v) in [(1, 0x62C), (16, 0x4E6), (34, 0xC58)] {
         let got = dm(&mut e, 6).dm_read(crate::sy_pitch::TABLE + slot);
         assert_eq!(got, Ok(v), "slot {slot}");
+    }
+}
+
+#[test]
+fn consecutive_tone_passes_reach_fx_at_half_rate_while_the_organ_half_ping_pongs() {
+    let mut e = engine();
+    e.bus.nodes_mut()[1] = Box::new(Tone {
+        core: Core::new(&[]),
+        n: 0,
+    });
+    e.set_fw_routing(plan()).unwrap();
+    run(&mut e);
+    // both parities: the newest half is the voice half on one, the other half on the next
+    for _ in 0..6 {
+        e.step().unwrap();
+        // the pass count of the tone chip, from the last sample of the delivered bus
+        let n = dm(&mut e, 4).dm_read(0x97).unwrap() / 1000;
+        assert!(n >= 2, "n={n}");
+        let got: Vec<u32> = (0x90..0x98)
+            .map(|a| dm(&mut e, 4).dm_read(a).unwrap())
+            .collect();
+        let want: Vec<u32> = [n - 1, n]
+            .iter()
+            .flat_map(|p| [0, 1, 4, 5].map(|m| 1000 * p + m))
+            .collect();
+        assert_eq!(got, want, "n={n}");
+        assert_eq!(dm(&mut e, 4).dm_read(0x90 + ORGAN_WORD), Ok(n), "n={n}");
     }
 }
