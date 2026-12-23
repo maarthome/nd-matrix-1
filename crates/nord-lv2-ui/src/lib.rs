@@ -105,17 +105,31 @@ mod lv2ui {
     /// `features` must be NULL or a valid NULL-terminated `LV2_Feature*` array.
     pub unsafe fn bridge(
         features: *const *const Feature,
-    ) -> Option<*const nord_lv2::bridge::UiBridge> {
-        let handle = feature(features, INSTANCE_ACCESS_URI)?;
-        let access = feature(features, DATA_ACCESS_URI)?
-            .cast::<DataAccess>()
-            .as_ref()?;
-        let data_access = access.data_access?;
-        let iface = data_access(nord_lv2::bridge::BRIDGE_URI.as_ptr())
+    ) -> Result<*const nord_lv2::bridge::UiBridge, &'static str> {
+        let Some(handle) = feature(features, INSTANCE_ACCESS_URI) else {
+            return Err("the host offers no instance-access");
+        };
+        let Some(access) =
+            feature(features, DATA_ACCESS_URI).and_then(|p| p.cast::<DataAccess>().as_ref())
+        else {
+            return Err("the host offers no data-access");
+        };
+        let Some(data_access) = access.data_access else {
+            return Err("the host's data-access carries no function");
+        };
+        let Some(iface) = data_access(nord_lv2::bridge::BRIDGE_URI.as_ptr())
             .cast::<nord_lv2::bridge::Interface>()
-            .as_ref()?;
+            .as_ref()
+        else {
+            return Err(
+                "libnord_lv2.so knows no #uibridge: the two .so files come from different builds",
+            );
+        };
         let b = (iface.bridge)(handle);
-        (!b.is_null()).then_some(b)
+        if b.is_null() {
+            return Err("the plugin instance handed out no bridge");
+        }
+        Ok(b)
     }
 
     /// Data of the feature `uri` in the host's NULL-terminated array, or NULL.
@@ -152,7 +166,15 @@ mod lv2ui {
         let parent = feature(features, PARENT_URI).map(|p| p as Window);
 
         // Full panel: the host embeds us and lets us reach the plugin instance in this process.
-        if let (Some(parent), Some(b)) = (parent, bridge(features)) {
+        let bridged = bridge(features);
+        match (parent, &bridged) {
+            (Some(_), Ok(_)) => eprintln!("nd-matrix-1 LV2 UI: full panel"),
+            (None, _) => eprintln!(
+                "nd-matrix-1 LV2 UI: small panel, because the host passed no ui:parent window"
+            ),
+            (Some(_), Err(why)) => eprintln!("nd-matrix-1 LV2 UI: small panel, because {why}"),
+        }
+        if let (Some(parent), Ok(b)) = (parent, bridged) {
             let window = crate::panel::PanelWindow::open(parent as u32, b);
             if !widget.is_null() {
                 *widget = window.window_id().unwrap_or(parent as u32) as *mut c_void;
