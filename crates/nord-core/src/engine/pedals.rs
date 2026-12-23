@@ -116,6 +116,8 @@ pub struct PedalState {
     pub(super) sost_inputs: u8,
     /// Sostenuto was pressed on a full sustain pedal: the layer holds as if it were still down.
     pub(super) sost_latch: [bool; 7],
+    /// The layer took a sostenuto press and no release followed: a second press is ignored.
+    pub(super) sost_engaged: [bool; 7],
     sustain_was_down: bool,
     rotor_pedal_down: bool,
     foot_switch_down: bool,
@@ -145,6 +147,7 @@ impl Default for PedalState {
             sost_captured: [0; 7],
             sost_inputs: 0,
             sost_latch: [false; 7],
+            sost_engaged: [false; 7],
             sustain_was_down: false,
             rotor_pedal_down: false,
             foot_switch_down: false,

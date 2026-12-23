@@ -63,3 +63,12 @@ def test_the_verdict_needs_every_check():
     assert not st.verdict([], {0: True}, 1000, bad, bad)[1]
     lines, _ = st.verdict([], {0: True}, 1000, good, bad)
     assert lines[2].startswith("first counter 0: 200/200")
+
+
+def test_voice_state_reads_the_active_word_and_the_three_start_words():
+    class Memory:
+        def dump(self, addr, count):
+            return [addr] * count
+
+    offsets = (st.ACTIVE, st.COUNTER, st.ACCUMULATOR, st.HIST_OFF)
+    assert st.voice_state(Memory(), 1000) == tuple(1000 + f for f in offsets)

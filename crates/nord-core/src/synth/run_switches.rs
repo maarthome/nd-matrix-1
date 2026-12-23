@@ -38,6 +38,8 @@ impl SynthLayer {
         self.unison_fw_weights = old.unison_fw_weights;
         self.fm_unison = old.fm_unison;
         self.stage_unison = old.stage_unison;
+        self.stage_unison_phases
+            .clone_from(&old.stage_unison_phases);
         // filter
         self.fw_filter_law = old.fw_filter_law;
         self.fw_filter_drive = old.fw_filter_drive;

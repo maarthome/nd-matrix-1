@@ -612,8 +612,8 @@ pub struct FirmwareOptions {
     /// `--legacy-synth-knob-words`).
     pub synth_knob_words: bool,
     /// `SynthLayer::fw_pure_waves`: PURE sine, triangle, pulses and SYNC pulses play the firmware
-    /// stages (VERIFIED, D1304). Opt-in `--synth-pure-waves`: the default
-    /// flip waits for the D22 clip numbers. `--legacy-synth-pure-waves` turns it off.
+    /// stages (VERIFIED, D1304). On by default (D1319); `--legacy-synth-pure-waves` and
+    /// `--legacy-all` turn it off.
     pub synth_pure_waves: bool,
     /// `--synth-fm-unison`: `SynthLayer::fm_unison` (FM sounds play Unison).
     pub synth_fm_unison: bool,
@@ -851,7 +851,7 @@ impl Default for FirmwareOptions {
             synth_super_lp24_milli: None,
             synth_fw_resonance: true,
             synth_res_smooth: true,
-            synth_pure_waves: false,
+            synth_pure_waves: true,
             synth_stage3: false,
             synth_knob_words: true,
             synth_fm_unison: false,
@@ -1061,7 +1061,7 @@ impl FirmwareOptions {
             synth_super_lp24_milli: None,
             synth_fw_resonance: true,
             synth_res_smooth: true,
-            synth_pure_waves: false,
+            synth_pure_waves: true,
             synth_stage3: false,
             synth_knob_words: true,
             synth_fm_unison: false,
@@ -1425,6 +1425,11 @@ impl FirmwareOptions {
         o.synth_mono_return_law |= has("--synth-mono-return-law");
         o.synth_vibrato_law |= has("--synth-vibrato-law");
         o.synth_stage_unison |= has("--synth-stage-unison");
+        if o.synth_stage_unison {
+            // a named but unusable OS update file is an error, as for the WAVE tables; an unset
+            // variable is not (the voices keep the ASSUMED start phases)
+            crate::synth::load_start_phases(wave_tables_env)?;
+        }
         o.synth_fw_shape |= has("--synth-fw-shape");
         o.synth_unison_weights |= has("--synth-unison-weights");
         o.synth_fw_env_law |= has("--synth-fw-env-law");
@@ -1772,6 +1777,10 @@ impl FirmwareOptions {
                 .ok()
                 .as_deref(),
         );
+        if self.synth_stage_unison {
+            let env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV).ok();
+            crate::synth::attach_start_phases(engine, env.as_deref());
+        }
         apply_b3_tail(engine, self.b3_tail);
         crate::render_opts_organ_click::apply_organ_key_click(engine, self.organ_key_click);
         crate::render_opts_organ_click::apply_b3_wheel_law(engine, self.b3_wheel_law);
@@ -2532,8 +2541,8 @@ impl FirmwareOptions {
         if !self.synth_res_smooth {
             parts.push("legacy-res-smooth".into());
         }
-        if self.synth_pure_waves {
-            parts.push("pure-waves".into());
+        if !self.synth_pure_waves {
+            parts.push("legacy-pure-waves".into());
         }
         if self.synth_stage3 {
             parts.push("stage3".into());

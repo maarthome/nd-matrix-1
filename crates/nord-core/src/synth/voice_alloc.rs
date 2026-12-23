@@ -144,9 +144,10 @@ impl SynthLayer {
             let key = self.sample_key(note, octave);
             if let Some(z_idx) = sound.zone_for(key, velocity.clamp(1, 127)) {
                 let zone = &sound.zones[z_idx];
+                let (semis, cents) = self.sample_tune();
                 let step = if self.sample_pitch_fw {
                     crate::sinc::step_join::output_step(
-                        i32::from(key),
+                        i32::from(key) + semis,
                         i32::from(zone.root_key),
                         f64::from(zone.sample_rate),
                         f64::from(self.sample_rate),
@@ -157,11 +158,11 @@ impl SynthLayer {
                 };
                 // The PITCH / FINE tune (`pitch_cents`) shifts the sounding pitch, not the zone
                 // choice (audit G28). So does the layer octave by default; with `sample_pitch_fw`
-                // it is already in `key`.
+                // it is already in `key`, and the whole semitones of the tune in the entry.
                 let octaves = if self.sample_pitch_fw { 0.0 } else { oct };
                 (
                     Some(z_idx),
-                    step * f64::from(octaves + self.pitch_cents / 1200.0).exp2(),
+                    step * f64::from(octaves + cents / 1200.0).exp2(),
                     self.sample_dyn_start(zone),
                 )
             } else {
@@ -172,7 +173,7 @@ impl SynthLayer {
         };
 
         if self.stage_unison {
-            self.uni_stages[idx] = std::array::from_fn(|_| self.new_stage_state());
+            self.uni_stages[idx] = std::array::from_fn(|_| self.new_stage_state(idx));
         }
         self.voices[idx] = SynthVoice {
             active: true,
@@ -201,7 +202,7 @@ impl SynthLayer {
             fm_uni: Default::default(),
             mod_env: 1.0,
             supersaw_phases: SUPERSAW_PHASE_INITS,
-            stage: self.new_stage_state(),
+            stage: self.new_stage_state(idx),
             amp_env: 0.01,
             filter: self.voices[idx].filter,
             filter_right: self.voices[idx].filter_right,
