@@ -164,11 +164,14 @@ def harmonic_gaps(lle: bytes, native: bytes, f0: float = 261.6256) -> list[dict]
 
 
 def piano_scene_counts(programs: list[dict]) -> dict:
-    """Programs (`ns4 inspect --json`) with an enabled piano layer in scene I, and in I or II."""
+    """Programs (`ns4 inspect --json`) that sound a piano layer in scene I, and in I or II.
+
+    The section bit decides: an enabled section with no layer in the scene mask plays layer A
+    (`engine::routing::default_layer_a`, the default routing, VERIFIED OQ25), so the stored layer
+    flags are not read.
+    """
     counts = {"programs": len(programs), "scene_i": 0, "scene_i_or_ii": 0}
     for p in programs:
-        if not any(p["piano"][k]["enabled"] for k in ("layer_a", "layer_b")):
-            continue
         one, two = p["global"]["section_enable_i"], p["global"]["section_enable_ii"]
         counts["scene_i"] += bool(one & 2)
         counts["scene_i_or_ii"] += bool((one | two) & 2)

@@ -59,7 +59,7 @@ Balance error, native (organ - piano) minus LLE (organ - piano), mean over all p
 
 ## 4. Factory programs affected by the opt-in
 
-150 of 384 programs have a piano layer in scene I (264 in scene I or II). The flag changes their piano level only; with the flag off nothing changes.
+155 of 384 programs sound a piano layer in scene I (272 in scene I or II). The flag changes their piano level only; with the flag off nothing changes.
 
 ## 5. Placement
 
@@ -87,7 +87,7 @@ uv run --with unicorn --with numpy python tools/lle_piano_organ_balance.py --bin
   --json docs/research/data/piano-organ-lle-balance.json
 ```
 
-The JSON also holds `chain_harmonics` per organ row (native `chain` minus LLE per harmonic of note 60, finding 5) and `programs_with_a_piano_layer` (s4: 150 of 384 in scene I, 264 in I or II).
+The JSON also holds `chain_harmonics` per organ row (native `chain` minus LLE per harmonic of note 60, finding 5) and `programs_with_a_piano_layer` (s4: 155 of 384 in scene I, 272 in I or II).
 
 ### 7.2 The FX1 word on a real SMP run (finding 1)
 

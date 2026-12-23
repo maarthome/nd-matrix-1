@@ -73,12 +73,14 @@ def test_harmonic_gaps_read_a_flat_gain():
     assert bal.harmonic_gaps(_wav(np.zeros(24_000)), _wav(tone)) == []
 
 
-def test_piano_scene_counts_read_the_section_bits():
-    def prog(one, two, on):
+def test_piano_scene_counts_follow_the_section_bits_not_the_layer_flags():
+    def prog(one, two):
+        off = {"enabled": False}
         return {
             "global": {"section_enable_i": one, "section_enable_ii": two},
-            "piano": {"layer_a": {"enabled": on}, "layer_b": {"enabled": False}},
+            "piano": {"layer_a": off, "layer_b": off},
         }
 
-    got = bal.piano_scene_counts([prog(2, 0, True), prog(4, 2, True), prog(2, 2, False)])
+    # a piano section with no layer flag still plays layer A
+    got = bal.piano_scene_counts([prog(3, 0), prog(4, 2), prog(5, 0)])
     assert got == {"programs": 3, "scene_i": 1, "scene_i_or_ii": 2}
