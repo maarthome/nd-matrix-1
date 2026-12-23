@@ -17,6 +17,10 @@
 //! The sample player, the WAVE bank, the PURE waves, noise and MISC 0 / 1 never read either word,
 //! so they keep ignoring Osc Ctrl.
 
+use super::fw_stages::{square_wave_mod, FwStage, FwStageState};
+use super::gain_dezip::SY_FRAME_RATE_HZ;
+use super::StageWords;
+
 /// VERIFIED: for the stages that read `s5` the LFO reaches the control word as `wave + 1`: the
 /// recall writes the offset word `DM(0xC13A9) = 1.0` for them and 0 for the Shape triangle and
 /// square stages (`docs/research/synth-osc-ctrl-law.md` s2).
@@ -52,6 +56,30 @@ pub(super) fn ctrl_words(knob: f32, lfo_amount: f32, lfo_val: f32, env: f32) -> 
 #[inline]
 pub(super) fn shape_word(base: f32, shape_mod: f32) -> f32 {
     (base + shape_mod).clamp(-1.0, 1.0)
+}
+
+/// One stage oscillator sample. With the switch off (`ctrl` none) the stage reads `idle`; with
+/// it on it reads `s5`, except Shape square, which reads the knob `square_knob` and `s19`.
+#[inline]
+#[allow(clippy::too_many_arguments)]
+pub(super) fn stage_sample(
+    state: &mut FwStageState,
+    ctrl: Option<CtrlWords>,
+    stage: FwStage,
+    (t, dt, freq_hz): (f32, f32, f32),
+    idle: f32,
+    square_knob: f32,
+    words: Option<&StageWords>,
+) -> f32 {
+    if let (Some(c), FwStage::ShapeSquare) = (ctrl, stage) {
+        let i_sy = freq_hz / SY_FRAME_RATE_HZ;
+        return square_wave_mod(t, dt, i_sy, square_knob, c.shape_mod);
+    }
+    let x = ctrl.map_or(idle, |c| c.spread);
+    match words {
+        Some(w) => state.sample_words(stage, t, dt, freq_hz, x, w),
+        None => state.sample(stage, t, dt, freq_hz, x),
+    }
 }
 
 #[cfg(test)]

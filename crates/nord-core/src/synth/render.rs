@@ -1,6 +1,5 @@
 //! Per-sample rendering of `SynthLayer`: LFO, envelopes, oscillators, filter and mix.
 
-use super::fw_stages::square_wave_mod;
 use super::*;
 use crate::phase_wrap::wrap_pos;
 use crate::synth_osc_env_word::{osc_env_pitch_semitones, OSC_ENV_FULL_STEPS};
@@ -242,7 +241,7 @@ impl SynthLayer {
             0.0
         };
 
-        for v in &mut self.voices {
+        for (v, uni_stage) in self.voices.iter_mut().zip(&mut self.uni_stages) {
             if !v.active {
                 continue;
             }
@@ -439,24 +438,60 @@ impl SynthLayer {
 
             let (raw_osc_l, raw_osc_r) = match self.osc_mode {
                 SynthOscMode::Analog => {
-                    if let Some(stage) = stage_osc {
-                        let y = match (ctrl, stage) {
-                            // Shape Square reads `s17` (the knob) and `s19`, not `s5`.
-                            (Some(c), FwStage::ShapeSquare) => square_wave_mod(
-                                t,
-                                dt,
-                                eff_freq / super::gain_dezip::SY_FRAME_RATE_HZ,
-                                self.strip_shape.unwrap_or(self.supersaw_detune),
-                                c.shape_mod,
-                            ),
-                            _ => {
-                                let x = ctrl.map_or(stage_ctrl, |c| c.spread);
-                                match &stage_words {
-                                    Some(w) => v.stage.sample_words(stage, t, dt, eff_freq, x, w),
-                                    None => v.stage.sample(stage, t, dt, eff_freq, x),
-                                }
-                            }
+                    let square_knob = self.strip_shape.unwrap_or(self.supersaw_detune);
+                    let unison = self
+                        .stage_unison_words
+                        .as_ref()
+                        .filter(|_| self.stage_unison && uni_level > 0);
+                    // MULTI and SUPER read the Unison rows as `StageWords`, never as lane weights:
+                    // without the P words (`--synth-p off` / `fitted`) they ignore the knob.
+                    let lanes = |s: &FwStage| {
+                        !matches!(
+                            s,
+                            FwStage::Multi | FwStage::Super | FwStage::Super1 | FwStage::Super24
+                        )
+                    };
+                    if let Some(stage) =
+                        stage_osc.filter(|s| unison.is_some() && stage_words.is_none() && lanes(s))
+                    {
+                        let mix = &unison.expect("filtered above").mix[uni_level];
+                        let mut s = [0.0f32; 4];
+                        let used = if mix.second_oscillator() { 4 } else { 2 };
+                        for (k, out) in s.iter_mut().enumerate().take(used) {
+                            let ratio = mix.ratios[k / 2][k % 2];
+                            let dt_k = (dt * ratio).clamp(1e-5, 0.49);
+                            let t_k = v.uni_phase[k];
+                            let state = match k {
+                                0 => &mut v.stage,
+                                _ => &mut uni_stage[k - 1],
+                            };
+                            *out = fw_osc_ctrl::stage_sample(
+                                state,
+                                ctrl,
+                                stage,
+                                (t_k, dt_k, eff_freq * ratio),
+                                stage_ctrl,
+                                square_knob,
+                                None,
+                            );
+                            v.uni_phase[k] = wrap_pos(t_k + dt_k, 1.0);
+                        }
+                        let (l, r) = mix.mix(s);
+                        (l, Some(r))
+                    } else if let Some(stage) = stage_osc {
+                        let words = match (&stage_words, unison) {
+                            (Some(_), Some(u)) => Some(u.words[uni_level]),
+                            (w, _) => *w,
                         };
+                        let y = fw_osc_ctrl::stage_sample(
+                            &mut v.stage,
+                            ctrl,
+                            stage,
+                            (t, dt, eff_freq),
+                            stage_ctrl,
+                            square_knob,
+                            words.as_ref(),
+                        );
                         (y, None)
                     } else if uni_count > 0 {
                         let mut acc = (0.0f32, 0.0f32);

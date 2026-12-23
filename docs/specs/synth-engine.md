@@ -290,6 +290,8 @@ D237 ([synth-env-pass-period](../research/synth-env-pass-period.md)) closes the 
 
 **LFO range (opt-in `--synth-lfo-unipolar`, [synth-lfo-output](../research/synth-lfo-output.md)):** the DSP's LFO word is `(wave + 1) / 4`, so the cutoff term is `64 amt (1 + wave)` semitones, `0 .. 128 amt` above the knob. The default keeps `128 amt wave`.
 
+**Unison on stage waves (opt-in `--synth-stage-unison`, [synth-stage-unison](../research/synth-stage-unison.md)):** the ARM's `a = b = Unison` P-block rows. A single-oscillator stage plays two lanes (and from Unison 2 a second oscillator) with the captured ratios, weights and `P[16]`; MULTI and SUPER read the same rows. Default: the knob has no effect on these waves.
+
 ### 4.9 Firmware Osc Ctrl (`synth/fw_osc_ctrl.rs`, `SynthLayer::fw_osc_ctrl`, opt-in `--synth-fw-osc-ctrl`, default off)
 
 Decision: [D1273](../decisions/D1273-synth-osc-ctrl-firmware-law-opt-in.md).

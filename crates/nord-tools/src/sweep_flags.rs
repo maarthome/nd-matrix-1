@@ -64,6 +64,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-fw-osc-ctrl") {
         o.synth_fw_osc_ctrl = true;
     }
+    if has("--synth-stage-unison") {
+        o.synth_stage_unison = true;
+    }
     if has("--arp-fw-gate") {
         o.arp_firmware_gate = true;
     }
@@ -414,6 +417,15 @@ mod tests {
         assert!(!o.synth_fw_osc_ctrl);
         apply_legacy_flags(&mut o, &["--synth-fw-osc-ctrl".to_string()]);
         assert!(o.synth_fw_osc_ctrl);
+    }
+
+    #[test]
+    fn the_stage_unison_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_stage_unison);
+        apply_legacy_flags(&mut o, &["--synth-stage-unison".to_string()]);
+        assert!(o.synth_stage_unison);
     }
 
     #[test]

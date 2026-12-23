@@ -139,3 +139,21 @@ fn the_envelope_decay_stops_at_half_when_it_drives_osc_ctrl() {
     assert_eq!(level(true), 0.5);
     assert!(level(false) < 0.01);
 }
+
+#[test]
+fn the_control_words_reach_the_stage_unison_lanes() {
+    // wave 1 of category 1 is a Sync stage: two lanes from Unison 1
+    let t = type_of(1, 1).expect("Sync type");
+    let render_at = |amount: f32, on: bool| {
+        let mut s = layer(FwStage::Sync2, on);
+        s.stage_unison_words = stage_unison(t);
+        s.stage_unison = true;
+        s.unison = 2;
+        s.lfo_dest = LfoDestination::OscCtrl;
+        s.lfo_amount = amount;
+        assert!(s.stage_unison_words.is_some() && s.stage_words.is_none());
+        render(s)
+    };
+    assert_eq!(render_at(1.0, false), render_at(0.0, false));
+    assert_ne!(render_at(1.0, true), render_at(0.0, true));
+}
