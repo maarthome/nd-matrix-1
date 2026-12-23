@@ -50,6 +50,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.leslie_firmware = src.leslie_firmware;
             dst.leslie_gain_mdb = src.leslie_gain_mdb;
             dst.leslie_ring = src.leslie_ring;
+            dst.leslie_bus = src.leslie_bus;
             dst.measured_tick = src.measured_tick;
         }
         Engine::Piano => {
@@ -75,6 +76,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_ladder_law = src.synth_ladder_law;
             dst.synth_ladder_rate = src.synth_ladder_rate;
             dst.synth_osc_pre_filter = src.synth_osc_pre_filter;
+            dst.synth_fw_env_law_ladder = src.synth_fw_env_law_ladder;
             dst.synth_fw_lfo_law = src.synth_fw_lfo_law;
             dst.synth_osc_env_morph = src.synth_osc_env_morph;
             dst.synth_p = src.synth_p;
