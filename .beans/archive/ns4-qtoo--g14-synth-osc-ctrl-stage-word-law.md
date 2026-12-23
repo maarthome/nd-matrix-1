@@ -1,11 +1,11 @@
 ---
 # ns4-qtoo
 title: 'Synth audit G14: Osc Ctrl to stage shape word only checked at the idle word'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-23T12:00:00Z
+updated_at: 2026-12-23T16:00:00Z
 parent: ns4-lle1
 ---
 
@@ -35,3 +35,5 @@ None yet: audit entry only. Related: `docs/research/synth-p-writer.md`, `docs/re
 2026-12-23: the ARM word for `kOscCtrl` is `-0.5 + knob / 127` (VERIFIED, [synth-knob-words](../docs/research/synth-knob-words.md)). The link from that word to the stage shape word is still ASSUMED (`synth/p_stage_words.rs`). #1113 (opt-in `--synth-fixed-osc-ctrl`, [synth-osc-ctrl-fixed](../docs/research/synth-osc-ctrl-fixed.md)) makes WAVE and PURE pulse ignore Osc Ctrl.
 
 2026-12-23: [synth-osc-ctrl-law](../docs/research/synth-osc-ctrl-law.md) verifies the knob to stage word link in the oracle and the stage models at random control words; opt-in `--synth-fw-osc-ctrl`. Hardware recording: not available (no keyboard). Open: default flip (owner).
+
+2026-12-23 audit: all criteria met; opt-in `--synth-fw-osc-ctrl` (PR #1273, D1273). Follow-ups not in the criteria: default flip (owner), stale audit row G14 text.

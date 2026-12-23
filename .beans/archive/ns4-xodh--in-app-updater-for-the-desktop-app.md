@@ -1,10 +1,10 @@
 ---
 # ns4-xodh
 title: In-app updater for the desktop app
-status: in-progress
+status: completed
 type: feature
 created_at: 2026-12-22T05:33:42Z
-updated_at: 2026-12-22T05:33:42Z
+updated_at: 2026-12-23T16:00:00Z
 ---
 
 ## Context
@@ -26,3 +26,5 @@ Code signing, delta updates, silent installs, updating plugins from the AppImage
 
 `crates/nord-gui/src/update/`, a notice and a Settings, System section in `nd-matrix-1`, spec `docs/specs/app-updater.md`.
 Decision D1124. Open: a real installer run on each OS; how the notice looks in the running app.
+
+2026-12-23 audit: all criteria met (D1124). Not a criterion and still without a record: a real installer run on each OS.
