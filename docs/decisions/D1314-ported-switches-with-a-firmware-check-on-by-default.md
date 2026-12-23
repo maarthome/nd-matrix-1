@@ -62,7 +62,7 @@ Left off:
 | `chorus_ext40` | CPU: about six times the f32 port for a difference below -80 dB (D1152) |
 | `synth_octave_limit` | split keyboard not measured |
 | `mod1_unit_calls` | pass structure ASSUMED |
-| `lfo_unipolar`, `piano_stream_edges`, `synth_cab`, delay `vibe`, `flam` and `ens`, `stage_unison`, `filter_drive`, `mono_return_law`, `osc_ctrl_env_velocity`, pedal hold and re-strike (1277), `synth_fw_osc_ctrl` (D1273), `b3_scanner` (D1261), `mod2_variation_words`, `synth_fw_lfo_gen`, `synth_fw_shape`, `synth_fw_cutoff`, `synth_vibrato_law`, `mod2_fw_rate`, `mod2_unit_words`, the firmware Leslie on the `TO ROTARY` bus | merged or opened while this was prepared; reviewed in a follow-up pull request |
+| `lfo_unipolar`, `piano_stream_edges`, `synth_cab`, delay `vibe`, `flam` and `ens`, `stage_unison`, `filter_drive`, `mono_return_law`, `osc_ctrl_env_velocity`, pedal hold and re-strike (1277), `synth_fw_osc_ctrl` (D1273), `b3_scanner` (D1261), `mod2_variation_words`, `synth_fw_lfo_gen`, `synth_fw_shape`, `synth_fw_cutoff`, `synth_vibrato_law`, `mod2_fw_rate`, `mod2_unit_words`, `synth_pure_waves` (D1304), `program_fx_global`, `program_performance`, the firmware Leslie on the `TO ROTARY` bus | merged or opened while this was prepared; reviewed in a follow-up pull request |
 | `to_rotary_no_drive` | hardware behaviour ASSUMED |
 | `piano_slew` and the piano chain | the owner listened on 2026-11-15 and preferred the default. The owner may reconsider. |
 | SHARC+ reverb bounds (`--fx-reverb-sharc-bounds`) | on hold at the owner's request (relayed 2026-12-23) while the reverb capture is investigated: the captured multi-tap words may be missing inputs, so which tail is right is open |

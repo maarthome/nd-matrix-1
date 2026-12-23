@@ -539,6 +539,12 @@ pub struct FirmwareOptions {
     /// its own (VERIFIED, `docs/research/synth-sustped.md`, D97); `--legacy-synth-sustain-pedal`
     /// keeps them released.
     pub synth_sustain_pedal: bool,
+    /// `--program-fx-global`: a loaded program applies its Compressor / Delay / Reverb GLOBAL flags
+    /// (`Stage4Engine::set_program_fx_global`, `docs/research/program-globals.md`). Off by default.
+    pub program_fx_global: bool,
+    /// `--program-performance`: a loaded program applies its pitch stick switches and ranges and
+    /// its KB Hold (`Stage4Engine::set_program_performance`). Off by default.
+    pub program_performance: bool,
     /// `--firmware-morph` / `--legacy-morph`: Wheel / A.T. / Ctrl Ped weigh `v / 128` (full at 127)
     /// like the ARM and the Synth Osc Ctrl, resonance, LFO and filter-env morphs play
     /// (`Stage4Engine::firmware_morph`, D159). VERIFIED by ARM run on 245 series; on by default
@@ -587,6 +593,10 @@ pub struct FirmwareOptions {
     /// `SynthLayer::knob_words` (cutoff through the firmware word, D490), on by default (D1284;
     /// `--legacy-synth-knob-words`).
     pub synth_knob_words: bool,
+    /// `SynthLayer::fw_pure_waves`: PURE sine, triangle, pulses and SYNC pulses play the firmware
+    /// stages (VERIFIED, D1304). Opt-in `--synth-pure-waves`: the default
+    /// flip waits for the D22 clip numbers. `--legacy-synth-pure-waves` turns it off.
+    pub synth_pure_waves: bool,
     /// `--synth-fm-unison`: `SynthLayer::fm_unison` (FM sounds play Unison).
     pub synth_fm_unison: bool,
     /// `SynthLayer::osc_ctrl_fixed` (WAVE and PURE pulse ignore Osc Ctrl). On by default since
@@ -796,6 +806,8 @@ impl Default for FirmwareOptions {
             synth_layer_law: true,
             measured_tick: true,
             synth_sustain_pedal: true,
+            program_fx_global: false,
+            program_performance: false,
             firmware_morph: true,
             arp_firmware: true,
             arp_firmware_gate: true,
@@ -807,6 +819,7 @@ impl Default for FirmwareOptions {
             synth_super_lp24_milli: None,
             synth_fw_resonance: true,
             synth_res_smooth: true,
+            synth_pure_waves: false,
             synth_stage3: false,
             synth_knob_words: true,
             synth_fm_unison: false,
@@ -871,6 +884,7 @@ impl FirmwareOptions {
             synth_super_lp24_milli: None,
             synth_fw_resonance: false,
             synth_res_smooth: false,
+            synth_pure_waves: false,
             synth_stage3: false,
             synth_knob_words: false,
             synth_fm_unison: false,
@@ -923,6 +937,8 @@ impl FirmwareOptions {
             synth_layer_law: false,
             measured_tick: false,
             synth_sustain_pedal: false,
+            program_fx_global: false,
+            program_performance: false,
             vox_key_queue: Some(false),
             firmware_morph: false,
             arp_firmware: false,
@@ -989,6 +1005,8 @@ impl FirmwareOptions {
             synth_layer_law: true,
             measured_tick: true,
             synth_sustain_pedal: true,
+            program_fx_global: false,
+            program_performance: false,
             firmware_morph: true,
             arp_firmware: true,
             arp_firmware_gate: true,
@@ -1000,6 +1018,7 @@ impl FirmwareOptions {
             synth_super_lp24_milli: None,
             synth_fw_resonance: true,
             synth_res_smooth: true,
+            synth_pure_waves: false,
             synth_stage3: false,
             synth_knob_words: true,
             synth_fm_unison: false,
@@ -1288,6 +1307,8 @@ impl FirmwareOptions {
         }
         o.fx_idle_skip |= has("--fx-idle-skip");
         o.synth_layer_law |= has("--firmware-synth-layer-law");
+        o.program_fx_global |= has("--program-fx-global");
+        o.program_performance |= has("--program-performance");
         o.firmware_morph |= has("--firmware-morph");
         if has("--legacy-morph") {
             o.firmware_morph = false;
@@ -1326,6 +1347,10 @@ impl FirmwareOptions {
             o.synth_p = Some(PSpec::OracleRows);
         }
         o.synth_stage3 |= has("--synth-stage3");
+        o.synth_pure_waves |= has("--synth-pure-waves");
+        if has("--legacy-synth-pure-waves") {
+            o.synth_pure_waves = false;
+        }
         o.synth_knob_words |= has("--synth-knob-words");
         o.synth_fw_cutoff |= has("--synth-fw-cutoff");
         o.synth_fm_unison |= has("--synth-fm-unison");
@@ -1644,6 +1669,8 @@ impl FirmwareOptions {
         engine.synth_layer_law = self.synth_layer_law;
         crate::render_opts_tick::apply_measured_tick(engine, self.measured_tick);
         apply_synth_sustain(engine, self.synth_sustain_pedal);
+        engine.set_program_fx_global(self.program_fx_global);
+        engine.set_program_performance(self.program_performance);
         engine.firmware_morph = self.firmware_morph;
         crate::render_opts_arp::apply_arp_firmware(
             engine,
@@ -1801,6 +1828,8 @@ impl FirmwareOptions {
         engine.synth_layer_law = self.synth_layer_law;
         crate::render_opts_tick::apply_measured_tick(engine, self.measured_tick);
         apply_synth_sustain(engine, self.synth_sustain_pedal);
+        engine.set_program_fx_global(self.program_fx_global);
+        engine.set_program_performance(self.program_performance);
         engine.firmware_morph = self.firmware_morph;
         crate::render_opts_arp::apply_arp_firmware(
             engine,
@@ -2037,6 +2066,9 @@ impl FirmwareOptions {
         engine.synth_osc_env_morph = self.synth_osc_env_morph;
         engine.synth_b.unison_gain = uni;
         engine.synth_c.unison_gain = uni;
+        engine.synth_a.fw_pure_waves = self.synth_pure_waves;
+        engine.synth_b.fw_pure_waves = self.synth_pure_waves;
+        engine.synth_c.fw_pure_waves = self.synth_pure_waves;
         engine.synth_a.fw_stage3 = self.synth_stage3;
         engine.synth_b.fw_stage3 = self.synth_stage3;
         engine.synth_c.fw_stage3 = self.synth_stage3;
@@ -2339,6 +2371,12 @@ impl FirmwareOptions {
         if !self.measured_tick {
             parts.push("legacy-1khz-tick".into());
         }
+        if self.program_fx_global {
+            parts.push("program-fx-global".into());
+        }
+        if self.program_performance {
+            parts.push("program-performance".into());
+        }
         if !self.firmware_morph {
             parts.push("legacy-morph".into());
         }
@@ -2362,6 +2400,9 @@ impl FirmwareOptions {
         }
         if !self.synth_res_smooth {
             parts.push("legacy-res-smooth".into());
+        }
+        if self.synth_pure_waves {
+            parts.push("pure-waves".into());
         }
         if self.synth_stage3 {
             parts.push("stage3".into());
