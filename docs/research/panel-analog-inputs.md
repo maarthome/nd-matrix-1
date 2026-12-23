@@ -28,9 +28,9 @@ Writing a byte of the buffer below changes what the firmware sends (input 0 and 
 - Panel pots: logical inputs 0 to 42 are groups 1 to 7 with 6, 8, 2, 6, 6, 7 and 8 channels. Input 0 is Master Level (s5). The service image lists 43 panel controls (Master Level, Rotary Drive, the layer levels, the nine drawbars, ..., Reverb Amount), which matches the count; only Master Level was identified by its effect, so the other 42 addresses are `ASSUMED`.
 - Main board (10 records): wheel at group 1 channel 7, aftertouch at group 0 channels 6 and 7, the pedal inputs in group 0.
 
-## 3. Mod wheel and MIDI CC1 are the same path (`VERIFIED`)
+## 3. Wheel sample against MIDI CC1 at full travel (`VERIFIED`, two programs)
 
-With factory programs E:45 `Vibra-Spin Whl` and C:42 `EP Chop Whl` in the program store, the panel wheel at raw 254 and MIDI `CC1 = 127` send identical DSP words. Both programs send 3 words with no input at all (the control run); over that run the wheel and CC1 change the same 12 and 20 words. `tests/panel_analog_fw.rs::the_panel_wheel_sends_what_midi_cc1_sends`; the step behaviour is `every_seven_bit_step_of_the_wheel_is_applied` (all 127 steps upwards from rest, on C:42 only; a downward sweep was not checked). So the morph law of [morph-census](morph-census.md), measured through MIDI, holds for the panel wheel.
+With factory programs E:45 `Vibra-Spin Whl` and C:42 `EP Chop Whl` in the program store, the panel wheel at raw 254 and MIDI `CC1 = 127` send identical DSP words. Both programs send 3 words with no input at all (the control run); over that run the wheel and CC1 change the same 12 and 20 words. `tests/panel_analog_fw.rs::the_panel_wheel_sends_what_midi_cc1_sends`; the step behaviour is `every_seven_bit_step_of_the_wheel_is_applied` (all 127 steps upwards from rest, on C:42 only; a downward sweep was not checked). So at full travel the morph result measured through MIDI ([morph-census](morph-census.md)) holds for an injected wheel sample; other positions were not compared with CC1, and the physical wheel is not observed.
 
 ## 4. Conversion laws
 
@@ -66,7 +66,7 @@ Expression pedal (`0xC0071BE8`), `x = raw * (gain + 64)`:
 
 ## Implications
 
-- `audio-remaining.md` row 22: the panel wheel is now observed and equals CC1. The pedal jack stays unobserved end to end.
+- `audio-remaining.md` row 22: an injected wheel sample at full travel equals CC1 = 127 on two programs. The pedal jack stays unobserved end to end.
 - The LLE engine can take knobs and the wheel as `PanelEvent::Analog` ([lle-io](../specs/lle-io.md)).
 
 ## Follow-ups
