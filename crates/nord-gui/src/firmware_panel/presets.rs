@@ -46,6 +46,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.b3_processor = src.b3_processor;
             dst.b3_percussion_gain = src.b3_percussion_gain;
             dst.b3_percussion_envelope = src.b3_percussion_envelope;
+            dst.vox_vibrato_program = src.vox_vibrato_program;
             dst.rotary_drive = src.rotary_drive;
             dst.organ_level = src.organ_level;
             dst.leslie_firmware = src.leslie_firmware;
@@ -93,6 +94,10 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.firmware_morph = src.firmware_morph;
             dst.arp_firmware = src.arp_firmware;
             dst.arp_firmware_gate = src.arp_firmware_gate;
+            dst.synth_knob_words = src.synth_knob_words;
+            dst.synth_arp_range_law = src.synth_arp_range_law;
+            dst.synth_unison_weights = src.synth_unison_weights;
+            dst.synth_settled_rates = src.synth_settled_rates;
         }
         Engine::Fx => {
             dst.fx = src.fx;

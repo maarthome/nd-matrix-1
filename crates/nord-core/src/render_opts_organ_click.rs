@@ -14,7 +14,7 @@ use crate::engine::Stage4Engine;
 
 impl Stage4Engine {
     /// Installs the organ tables that are on by default with a readable OS update file (the wheel
-    /// law, D1152, and the key taper, D1158). A real-time host calls this while it builds the
+    /// law, D1152, the key taper, D1158, and the percussion key weights, D1284). A real-time host calls this while it builds the
     /// engine: the first firmware options then find the tables loaded, so the audio thread reads
     /// no file and takes no cache lock. Setup-time call. Does nothing without the file.
     pub fn preload_default_organ_tables(&mut self) {
@@ -23,6 +23,9 @@ impl Stage4Engine {
         }
         if matches!(crate::organ::b3_key_weights_status(), Ok(true)) {
             apply_b3_key_weights(self, Some(true));
+        }
+        if matches!(crate::organ::b3_perc_weights_status(), Ok(true)) {
+            apply_b3_percussion_weights(self, Some(true));
         }
     }
 }
@@ -35,10 +38,11 @@ pub fn apply_organ_key_click(engine: &mut Stage4Engine, on: Option<bool>) {
     }
 }
 
-/// The `--b3-wheel-law` value when no flag is given (D1152): on when `NS4_WAVE_TABLES` (`env`)
-/// names an OS update file the law can be read from, unset otherwise. `--legacy-all` keeps the
+/// The value of `--b3-wheel-law` (D1152), `--b3-key-weights` (D1158) and
+/// `--b3-percussion-weights` (D1284) when no flag is given: on when `NS4_WAVE_TABLES` (`env`)
+/// names an OS update file the table can be read from, unset otherwise. `--legacy-all` keeps the
 /// native weights. `loadable` reads the file, so it is asked only when the variable is set.
-pub(crate) fn default_b3_wheel_law(
+pub(crate) fn default_with_image(
     legacy_all: bool,
     env: Option<&str>,
     loadable: impl FnOnce() -> bool,
@@ -71,23 +75,11 @@ pub fn apply_b3_key_weights(engine: &mut Stage4Engine, on: Option<bool>) {
     }
 }
 
-/// The `--b3-key-weights` value when no flag is given (D1158): on when `NS4_WAVE_TABLES` (`env`)
-/// names an OS update file the taper can be read from, unset otherwise. `--legacy-all` keeps the
-/// captured weights. `loadable` reads the file, so it is asked only when the variable is set.
-pub(crate) fn default_b3_key_weights(
-    legacy_all: bool,
-    env: Option<&str>,
-    loadable: impl FnOnce() -> bool,
-) -> Option<bool> {
-    let named = env.is_some_and(|v| !v.trim().is_empty());
-    (!legacy_all && named && loadable()).then_some(true)
-}
-
 /// Applies `--b3-percussion-weights` to both organ layers, like [`apply_b3_wheel_law`].
 pub fn apply_b3_percussion_weights(engine: &mut Stage4Engine, on: Option<bool>) {
     let Some(on) = on else { return };
     for organ in [&mut engine.organ_a, &mut engine.organ_b] {
-        if on || organ.b3_percussion_weights_loaded() {
+        if on != organ.b3_percussion_weights_loaded() {
             organ.set_b3_percussion_weights(on);
         }
     }
@@ -113,6 +105,18 @@ mod tests {
     use super::*;
     use crate::render_opts::FirmwareOptions;
 
+    #[test]
+    fn an_explicit_taper_on_wins_over_legacy_all() {
+        let args = ["--legacy-all", "--b3-key-weights", "on"].map(String::from);
+        let parsed = FirmwareOptions::from_args(&args);
+        if matches!(crate::organ::b3_key_weights_status(), Ok(true)) {
+            assert_eq!(parsed.unwrap().b3_key_weights, Some(true));
+        } else {
+            // without an OS update file the explicit request is refused, not dropped
+            assert!(parsed.is_err());
+        }
+    }
+
     fn args(a: &[&str]) -> Vec<String> {
         a.iter().map(|s| (*s).to_string()).collect()
     }
@@ -131,16 +135,13 @@ mod tests {
     #[test]
     fn the_wheel_law_defaults_on_only_with_a_readable_update_file() {
         assert_eq!(
-            default_b3_wheel_law(false, Some("os.zip"), || true),
+            default_with_image(false, Some("os.zip"), || true),
             Some(true)
         );
-        assert_eq!(default_b3_wheel_law(false, Some("os.zip"), || false), None);
-        assert_eq!(default_b3_wheel_law(true, Some("os.zip"), || true), None);
+        assert_eq!(default_with_image(false, Some("os.zip"), || false), None);
+        assert_eq!(default_with_image(true, Some("os.zip"), || true), None);
         for env in [None, Some(""), Some("  ")] {
-            assert_eq!(
-                default_b3_wheel_law(false, env, || panic!("not asked")),
-                None
-            );
+            assert_eq!(default_with_image(false, env, || panic!("not asked")), None);
         }
         // an explicit flag beats the default
         let off = FirmwareOptions::from_args_with_env(&args(&["--b3-wheel-law", "off"]), None);
@@ -176,11 +177,11 @@ mod tests {
     }
 
     #[test]
-    fn the_vox_vibrato_switch_is_off_by_default_and_parses() {
-        assert_eq!(FirmwareOptions::default().vox_vibrato_program, None);
-        let o = FirmwareOptions::from_args(&args(&["--vox-vibrato-program", "on"])).unwrap();
-        assert_eq!(o.vox_vibrato_program, Some(true));
-        assert!(o.summary().contains("vox-vibrato-program=on"));
+    fn the_vox_vibrato_switch_is_on_by_default_and_parses() {
+        assert_eq!(FirmwareOptions::default().vox_vibrato_program, Some(true));
+        let o = FirmwareOptions::from_args(&args(&["--vox-vibrato-program", "off"])).unwrap();
+        assert_eq!(o.vox_vibrato_program, Some(false));
+        assert!(o.summary().contains("vox-vibrato-program=off"));
         assert!(FirmwareOptions::from_args(&args(&["--vox-vibrato-program", "x"])).is_err());
     }
 
@@ -241,19 +242,13 @@ mod tests {
     #[test]
     fn the_key_taper_defaults_on_only_with_a_readable_update_file() {
         assert_eq!(
-            default_b3_key_weights(false, Some("os.zip"), || true),
+            default_with_image(false, Some("os.zip"), || true),
             Some(true)
         );
-        assert_eq!(
-            default_b3_key_weights(false, Some("os.zip"), || false),
-            None
-        );
-        assert_eq!(default_b3_key_weights(true, Some("os.zip"), || true), None);
+        assert_eq!(default_with_image(false, Some("os.zip"), || false), None);
+        assert_eq!(default_with_image(true, Some("os.zip"), || true), None);
         for env in [None, Some(""), Some("  ")] {
-            assert_eq!(
-                default_b3_key_weights(false, env, || panic!("not asked")),
-                None
-            );
+            assert_eq!(default_with_image(false, env, || panic!("not asked")), None);
         }
         // an explicit flag beats the default
         let off = FirmwareOptions::from_args_with_env(&args(&["--b3-key-weights", "off"]), None);
@@ -281,9 +276,11 @@ mod tests {
         e.preload_default_organ_tables();
         let taper = matches!(crate::organ::b3_key_weights_status(), Ok(true));
         let law = matches!(crate::organ::b3_wheel_law_status(), Ok(true));
+        let perc = matches!(crate::organ::b3_perc_weights_status(), Ok(true));
         for organ in [&e.organ_a, &e.organ_b] {
             assert_eq!(organ.b3_key_weights_loaded(), taper);
             assert_eq!(organ.b3_wheel_law_loaded(), law);
+            assert_eq!(organ.b3_percussion_weights_loaded(), perc);
         }
         // an opt-out that arrives afterwards still wins
         apply_b3_key_weights(&mut e, Some(false));

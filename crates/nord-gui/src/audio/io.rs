@@ -192,8 +192,12 @@ fn refresh_audio_output(
         engine.attach_telemetry(Arc::clone(telemetry));
         // Raised like the callback thread.
         engine.set_fx_pool(fx_pool(boost));
-        if let Some(link) = control {
-            link.attach(sample_rate, to_audio.clone());
+        // A rebuilt engine gets the switches directly, before its stream starts.
+        if let Some(opts) = control
+            .as_ref()
+            .and_then(|link| link.attach(sample_rate, to_audio.clone()))
+        {
+            opts.apply_exact(&mut engine);
         }
         let mut cb = AudioCallback::new(engine, rx.clone(), channels, Arc::clone(meter))
             .with_thread_boost(boost)

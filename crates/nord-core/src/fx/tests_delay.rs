@@ -11,6 +11,8 @@ fn test_delay_ping_pong_and_analog_pitch_slew() {
     for (firmware, leak) in [(true, 0.05f32), (false, 1e-4)] {
         let mut fx = LayerFxChain::new(48_000.0);
         fx.firmware_fx.delay_fb_filter = firmware;
+        // the tap windows are in samples, without the EQ rate converter's latency
+        fx.firmware_fx.eq_comp_rate = false;
         fx.reverb_model = ReverbModel::Off;
         fx.delay_enabled = true;
         fx.delay_time_ms = 20.0; // 960 samples at 48 kHz

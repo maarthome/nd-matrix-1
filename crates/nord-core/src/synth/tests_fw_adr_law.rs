@@ -133,6 +133,8 @@ fn the_oracle_law_reads_the_settled_decay_and_release() {
         let (mut on, mut off) = (layer(true), layer(false));
         for s in [&mut on, &mut off] {
             s.knob_laws = true;
+            // compared against the stale sweep, not the settled default
+            s.settled_rates = false;
             s.strip_knobs = Some(StripKnobs { amp: e, filter: e });
         }
         let (a, b) = (on.strip_params(), off.strip_params());

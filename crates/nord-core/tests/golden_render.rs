@@ -32,25 +32,25 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "engine",
         480000,
-        0.734867,
-        0.158862,
-        // D1250 (the synth Amp EQ runs its unit's 4-frame routine): Linux x86_64 release; not yet
-        // re-run on Windows, so `WHOLE` below is stale too.
-        "08c6007a69af0c518c071bccd982c673d88a6166989baaab4da952ff67f9bc2e",
+        0.734874,
+        0.158419,
+        // D1284 and D1250 together (D1250: the synth Amp EQ runs its unit's 4-frame routine):
+        // Linux x86_64 release; not yet re-run on Windows, so `WHOLE` below is stale too.
+        "46d0547b25b045f9c1c8b8fe20ed4889bd9f874c478596ac931c9a9a0bb6f132",
     ),
     (
         "synth",
         768000,
-        0.377474,
-        0.134956,
-        "2dd22ba455d37f06c38dd2cbf6ce7906dec53e6c91fc4e0c63bb8145ef7047d4",
+        0.435102,
+        0.142186,
+        "509b000848ddb5a79b13c0647f836da0cc0ffa63176fc5ca2508ac3ae9642f60",
     ),
     (
         "organ",
         96000,
-        0.514804,
-        0.141002,
-        "e970ee889423be4ba94198669ea9a8661ea81ac816be63f3e9bf7b46cd05e4df",
+        0.543961,
+        0.140001,
+        "618c18bb8e8b5b0f835320a23ef16f5dc12f7a45a38d25b01d97cf2f1414d5be",
     ),
     (
         "piano",
@@ -62,16 +62,15 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "fx",
         800000,
-        0.990823,
-        0.189000,
-        // D1208 (clean drive on): Linux x86_64 release; not yet re-run on Windows.
-        "e7affa74a07e72386d12b61fc702bf2b0b69bd36d70fcf240bb9d477b7bf8883",
+        0.995186,
+        0.190743,
+        "beec3d28d43b2e3616a650a2042140381a3367f0a70f80600f87cb36876cee6f",
     ),
 ];
 
-/// Whole-file SHA-256 of `render_hash` (the five segments joined). Since D1232 the value of a
-/// Windows x86_64 release build (the `fx` segment has other bits there than the Linux value above).
-const WHOLE: &str = "e79c289a72fbe9b4cbe8e68e54386824750a5f8c1a87337d35ae8f62ce79b8ed";
+/// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Windows x86_64
+/// release for D1284 (every segment but `piano` moved).
+const WHOLE: &str = "6c7d29a80ba25d849581e122ffe31ffc1e420c6cd71bfae977bad24e375e44b9";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {

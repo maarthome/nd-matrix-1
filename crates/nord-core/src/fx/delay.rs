@@ -202,11 +202,16 @@ impl LayerFxChain {
             }
         }
 
+        // D1284: the firmware ping-pong is the default on a digital delay. On an analog delay the
+        // drive placement below is ASSUMED, so that case stays opt-in.
+        let fw_ping_pong = self.firmware_fx.delay_ping_pong
+            && (!self.delay_analog || self.firmware_fx.delay_ping_pong_analog);
+
         if self.delay_analog && !fw_analog {
             // ASSUMED: the firmware matrix crosses left to right at unity, so the drive is applied
             // only on the pass scaled by the feedback; with it on both, the small-signal round trip
             // is 1.15^2 * fb and grows from fb 0.76 up.
-            let unity_cross = self.delay_ping_pong && self.firmware_fx.delay_ping_pong;
+            let unity_cross = self.delay_ping_pong && fw_ping_pong;
             fb_l = (fb_l * if unity_cross { 1.0 } else { 1.15 }).tanh();
             fb_r = (fb_r * 1.15).tanh();
         }
@@ -222,7 +227,7 @@ impl LayerFxChain {
         let fb = self.delay_feedback.clamp(0.0, 0.95);
         let mut write = if !self.delay_ping_pong {
             [l * send + fb_l * fb, r * send + fb_r * fb]
-        } else if self.firmware_fx.delay_ping_pong {
+        } else if fw_ping_pong {
             SendMatrix::ping_pong(send, fb).sends([l, r], [fb_l, fb_r])
         } else {
             let mono_in = 0.5 * (l + r) * send;

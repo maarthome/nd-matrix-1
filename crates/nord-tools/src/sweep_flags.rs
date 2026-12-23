@@ -136,16 +136,12 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--legacy-mod-fx-laws") {
         o.fx.mod_fx_laws = false;
     }
-    o.fx.pump_clock_law |= has("--pump-clock-law");
     o.fx.compressor_response |= has("--fx-compressor-response");
-    // D1152: the delay feedback filter is the default in both modes; the opt-out turns it off in
-    // both. The ping-pong matrix stays opt-in (D486), on in both modes.
-    o.apply_delay_args(args);
-    // D1250: the ported switches are the default in both modes; each opt-out turns its own off
-    // in both (after `--legacy-fx-ports`). The old opt-in spellings stay accepted.
+    // D1152, D1250, D1284: these switches are the default in both modes; an opt-out turns its
+    // switch off in both (after `--legacy-fx-ports`). The old opt-in spellings stay accepted.
+    o.apply_fx_flip_args(args);
+    o.apply_flip_args(args);
     o.apply_ported_args(args);
-    o.fx.delay_ping_pong |= has("--fx-delay-ping-pong");
-    o.fx.mod1_rate_morph |= has("--fx-mod1-rate-morph");
     o.fx.chorus_ext40 |= has("--chorus-ext40");
     // D410: the firmware reverb routines and the `kRvbAmt` laws are the default in both modes; the
     // opt-out restores the engine FDN reverb in both.
@@ -189,14 +185,15 @@ mod tests {
             apply_legacy_flags(&mut o, &args(&[]));
             assert!(
                 o.fx.mod_fx_laws
-                    && !o.fx.pump_clock_law
+                    && o.fx.pump_clock_law
                     && !o.fx.chorus_ext40
-                    && !o.fx.delay_ping_pong
+                    && o.fx.delay_ping_pong
                     && !o.fx.compressor_response
             );
             apply_legacy_flags(&mut o, &args(&["--legacy-mod-fx-laws"]));
             assert!(!o.fx.mod_fx_laws);
-            // the old opt-in spelling switches them back on; the other two paths stay opt-in (D365)
+            // the opt-in spellings stay accepted: they switch the mod FX laws back on and add the
+            // two paths that stay opt-in (D365); the rest are on already
             apply_legacy_flags(
                 &mut o,
                 &args(&[
@@ -231,9 +228,11 @@ mod tests {
     fn the_delay_filter_opt_out_turns_the_defaults_off_in_both_modes() {
         for mut o in [FirmwareOptions::default(), FirmwareOptions::firmware_all()] {
             apply_legacy_flags(&mut o, &args(&[]));
-            assert!(o.fx.delay_fb_filter && !o.fx.delay_ping_pong);
+            assert!(o.fx.delay_fb_filter && o.fx.delay_ping_pong);
             apply_legacy_flags(&mut o, &args(&["--legacy-delay-fb-filter"]));
-            assert!(!o.fx.delay_fb_filter);
+            assert!(!o.fx.delay_fb_filter && o.fx.delay_ping_pong);
+            apply_legacy_flags(&mut o, &args(&["--legacy-delay-ping-pong"]));
+            assert!(!o.fx.delay_ping_pong);
         }
     }
 
@@ -384,12 +383,12 @@ mod tests {
     }
 
     #[test]
-    fn the_knob_words_flag_is_opt_in() {
+    fn the_knob_words_are_on_and_the_legacy_flag_turns_them_off() {
         let mut o = FirmwareOptions::default();
         apply_legacy_flags(&mut o, &[]);
-        assert!(!o.synth_knob_words);
-        apply_legacy_flags(&mut o, &["--synth-knob-words".to_string()]);
         assert!(o.synth_knob_words);
+        apply_legacy_flags(&mut o, &["--legacy-synth-knob-words".to_string()]);
+        assert!(!o.synth_knob_words);
     }
 
     #[test]
@@ -444,12 +443,12 @@ mod tests {
     }
 
     #[test]
-    fn the_arp_range_law_flag_is_opt_in() {
+    fn the_arp_range_law_is_on_and_the_legacy_flag_turns_it_off() {
         let mut o = FirmwareOptions::default();
         apply_legacy_flags(&mut o, &[]);
-        assert!(!o.synth_arp_range_law);
-        apply_legacy_flags(&mut o, &["--synth-arp-range-law".to_string()]);
         assert!(o.synth_arp_range_law);
+        apply_legacy_flags(&mut o, &["--legacy-synth-arp-range-law".to_string()]);
+        assert!(!o.synth_arp_range_law);
     }
 
     #[test]

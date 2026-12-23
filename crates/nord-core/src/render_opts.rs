@@ -380,7 +380,7 @@ pub struct FirmwareOptions {
     /// percussion partial on the `B3Wheels` path (`organ/b3_perc_weights.rs`; needs
     /// `NS4_WAVE_TABLES`).
     pub b3_percussion_weights: Option<bool>,
-    /// `--vox-vibrato-program on|off` (`None` = off): a Vox layer takes its vibrato depth from the
+    /// `--vox-vibrato-program on|off` (`None` leaves the engine; on by default, D1284): a Vox layer takes its vibrato depth from the
     /// program's Vox vibrato type, not the B3 type (`engine/vox_vibrato.rs`, D1089).
     pub vox_vibrato_program: Option<bool>,
     /// `--vox-key-queue on|off` (`None` = the engine default, on since D1250): the Vox weights of
@@ -396,10 +396,10 @@ pub struct FirmwareOptions {
     /// `--b3-bass-exact on|off` (`None` = off): the bit identical native Bass routines instead of
     /// the default fast f64 ones (about 1e-5 relative RMS apart, D299); only with the stage on.
     pub b3_bass_exact: Option<bool>,
-    /// `--b3-percussion-gain on|off` (`None` = off): the firmware percussion dry gain 0.7 (`DM
+    /// `--b3-percussion-gain on|off` (on by default, D1284): the firmware percussion dry gain 0.7 (`DM
     /// 0xB44C0`, D289) instead of the legacy Normal-only 0.708 dip.
     pub b3_percussion_gain: Option<bool>,
-    /// `--b3-percussion-envelope on|off` (`None` = off): the firmware percussion envelope and
+    /// `--b3-percussion-envelope on|off` (on by default, D1284): the firmware percussion envelope and
     /// level ratios (D465) instead of the legacy exponential decay.
     pub b3_percussion_envelope: Option<bool>,
     /// `--b3-processor on|off` (`None` = off): the B3 key stage on the firmware processor
@@ -568,7 +568,8 @@ pub struct FirmwareOptions {
     pub synth_res_smooth: bool,
     /// `--synth-stage3`: `SynthLayer::fw_stage3` (raw filter type 3 runs the stage `0x1257B2`).
     pub synth_stage3: bool,
-    /// `--synth-knob-words`: `SynthLayer::knob_words` (cutoff through the firmware word, D490).
+    /// `SynthLayer::knob_words` (cutoff through the firmware word, D490), on by default (D1284;
+    /// `--legacy-synth-knob-words`).
     pub synth_knob_words: bool,
     /// `--synth-fm-unison`: `SynthLayer::fm_unison` (FM sounds play Unison).
     pub synth_fm_unison: bool,
@@ -577,7 +578,8 @@ pub struct FirmwareOptions {
     pub synth_fixed_osc_ctrl: bool,
     /// `--synth-octave-limit`: `SynthLayer::octave_fw_limit` (Octave Shift stops at +/-2).
     pub synth_octave_limit: bool,
-    /// `--synth-arp-range-law`: `SynthLayer::arp_range_law` (the ARM's arpeggiator RANGE pool).
+    /// `SynthLayer::arp_range_law` (the ARM's arpeggiator RANGE pool), on by default (D1284;
+    /// `--legacy-synth-arp-range-law`).
     pub synth_arp_range_law: bool,
     /// `SynthLayer::arp_accent_law` (the ARM's accent on the key byte). On by default since D1250;
     /// `--legacy-arp-accent-law` opts out.
@@ -590,7 +592,8 @@ pub struct FirmwareOptions {
     /// `--synth-unison-gain <factor>`: `SynthLayer::unison_gain` (opt-in, default 1.0).
     pub synth_unison_gain_milli: Option<u16>,
     /// `--synth-unison-weights`: `SynthLayer::unison_fw_weights` (unison as loud as one voice,
-    /// per-voice gain `sqrt(2 / N)`; analog and wavetable).
+    /// per-voice gain `sqrt(2 / N)`; analog and wavetable). On by default (D1284;
+    /// `--legacy-synth-unison-weights`).
     pub synth_unison_weights: bool,
     /// `--synth-filter-gain`: `SynthLayer::filter_type_gain` (oracle filter gain by type, D195);
     /// also selects `--synth-p oracle-rows` unless a later `--synth-p` says otherwise.
@@ -628,7 +631,8 @@ pub struct FirmwareOptions {
     /// EMPIRICAL 0.4 of D22. Opt-in: it fails the 17-clip guard on `synth_leaky`.
     pub synth_noise_row_oracle: bool,
     /// `--synth-settled-rates`: `SynthLayer::settled_rates` (the settled envelope rate tables on the
-    /// default strip chain, D212 / D237). Strip chain only.
+    /// default strip chain, D212 / D237). Strip chain only. On by default (D1284;
+    /// `--legacy-synth-settled-rates`).
     pub synth_settled_rates: bool,
     /// `--synth-osc-env-morph` / `--legacy-synth-osc-env-morph`: `Stage4Engine::synth_osc_env_morph`
     /// (the Osc Env Amount morph of the synth layers is played and Env To Pitch follows the firmware
@@ -706,13 +710,13 @@ impl Default for FirmwareOptions {
             b3_wheel_law: None,
             b3_key_weights: None,
             b3_percussion_weights: None,
-            vox_vibrato_program: None,
+            vox_vibrato_program: Some(true),
             vox_key_queue: None,
             farfisa_processor: None,
             b3_bass_processor: None,
             b3_bass_exact: None,
-            b3_percussion_gain: None,
-            b3_percussion_envelope: None,
+            b3_percussion_gain: Some(true),
+            b3_percussion_envelope: Some(true),
             b3_processor: None,
             b3_processor_fast: None,
             fx: FirmwareFx::DEFAULT,
@@ -759,16 +763,16 @@ impl Default for FirmwareOptions {
             synth_fw_resonance: true,
             synth_res_smooth: true,
             synth_stage3: false,
-            synth_knob_words: false,
+            synth_knob_words: true,
             synth_fm_unison: false,
             synth_fixed_osc_ctrl: true,
             synth_octave_limit: false,
-            synth_arp_range_law: false,
+            synth_arp_range_law: true,
             synth_arp_accent_law: true,
             synth_glide_law: true,
             synth_stage_unison: false,
             synth_unison_gain_milli: None,
-            synth_unison_weights: false,
+            synth_unison_weights: true,
             synth_filter_gain: false,
             synth_fw_env_law: false,
             synth_fw_lfo_law: true,
@@ -779,7 +783,7 @@ impl Default for FirmwareOptions {
             synth_osc_pre_filter: true,
             synth_fw_adr_law: false,
             synth_noise_row_oracle: false,
-            synth_settled_rates: false,
+            synth_settled_rates: true,
             synth_osc_env_morph: true,
             synth_knob_laws: true,
             synth_wave_bank: false,
@@ -847,6 +851,9 @@ impl FirmwareOptions {
             piano_pedal_restrike: false,
             legacy_vox: true,
             legacy_b3: true,
+            vox_vibrato_program: Some(false),
+            b3_percussion_gain: Some(false),
+            b3_percussion_envelope: Some(false),
             piano_layer_law: false,
             fx_rate_match: false,
             synth_layer_law: false,
@@ -875,13 +882,13 @@ impl FirmwareOptions {
             b3_wheel_law: None,
             b3_key_weights: None,
             b3_percussion_weights: None,
-            vox_vibrato_program: None,
+            vox_vibrato_program: Some(true),
             vox_key_queue: None,
             farfisa_processor: None,
             b3_bass_processor: None,
             b3_bass_exact: None,
-            b3_percussion_gain: None,
-            b3_percussion_envelope: None,
+            b3_percussion_gain: Some(true),
+            b3_percussion_envelope: Some(true),
             b3_processor: None,
             b3_processor_fast: None,
             fx: FirmwareFx::ALL,
@@ -928,16 +935,16 @@ impl FirmwareOptions {
             synth_fw_resonance: true,
             synth_res_smooth: true,
             synth_stage3: false,
-            synth_knob_words: false,
+            synth_knob_words: true,
             synth_fm_unison: false,
             synth_fixed_osc_ctrl: true,
             synth_octave_limit: false,
-            synth_arp_range_law: false,
+            synth_arp_range_law: true,
             synth_arp_accent_law: true,
             synth_glide_law: true,
             synth_stage_unison: false,
             synth_unison_gain_milli: None,
-            synth_unison_weights: false,
+            synth_unison_weights: true,
             synth_filter_gain: false,
             synth_fw_env_law: false,
             synth_fw_lfo_law: true,
@@ -948,7 +955,7 @@ impl FirmwareOptions {
             synth_osc_pre_filter: true,
             synth_fw_adr_law: false,
             synth_noise_row_oracle: false,
-            synth_settled_rates: false,
+            synth_settled_rates: true,
             synth_osc_env_morph: true,
             synth_knob_laws: true,
             synth_wave_bank: false,
@@ -1025,7 +1032,7 @@ impl FirmwareOptions {
         // D1158: the key taper is the default wherever `NS4_WAVE_TABLES` names a file it can be
         // read from; `--b3-key-weights off` and `--legacy-all` keep the captured weights.
         if o.b3_key_weights.is_none() {
-            o.b3_key_weights = crate::render_opts_organ_click::default_b3_key_weights(
+            o.b3_key_weights = crate::render_opts_organ_click::default_with_image(
                 has("--legacy-all"),
                 wave_tables_env,
                 || {
@@ -1044,6 +1051,20 @@ impl FirmwareOptions {
                 );
             }
         }
+        // D1284: like the key taper, the percussion key weights are the default with a readable
+        // file; `--b3-percussion-weights off` and `--legacy-all` keep the 4' column.
+        if o.b3_percussion_weights.is_none() {
+            o.b3_percussion_weights = crate::render_opts_organ_click::default_with_image(
+                has("--legacy-all"),
+                wave_tables_env,
+                || {
+                    matches!(
+                        crate::organ::b3_perc_weights_status_of(wave_tables_env),
+                        Ok(true)
+                    )
+                },
+            );
+        }
         if let Some(v) = value("--b3-wheel-law") {
             o.b3_wheel_law = Some(parse_on_off("--b3-wheel-law", v)?);
             if o.b3_wheel_law == Some(true) && !crate::organ::b3_wheel_law_status()? {
@@ -1053,7 +1074,7 @@ impl FirmwareOptions {
         // D1152: the law is the default wherever `NS4_WAVE_TABLES` names a file it can be read
         // from; `--b3-wheel-law off` and `--legacy-all` keep the native weights.
         if o.b3_wheel_law.is_none() {
-            o.b3_wheel_law = crate::render_opts_organ_click::default_b3_wheel_law(
+            o.b3_wheel_law = crate::render_opts_organ_click::default_with_image(
                 has("--legacy-all"),
                 wave_tables_env,
                 || {
@@ -1358,7 +1379,6 @@ impl FirmwareOptions {
             o.fx.lp24 = false;
         }
         o.fx.mod1_unit_calls |= has("--mod1-unit-calls");
-        o.fx.eq_word_laws |= has("--eq-word-laws");
         o.fx.compressor_first |= has("--fx-compressor-first");
         // D380: the verified Mod 1 / Mod 2 laws are on in the engine default; `--legacy-mod-fx-laws`
         // restores the pre-D314 coefficients. The opt-in spelling `--mod-fx-laws` stays accepted.
@@ -1366,7 +1386,6 @@ impl FirmwareOptions {
         if has("--legacy-mod-fx-laws") {
             o.fx.mod_fx_laws = false;
         }
-        o.fx.pump_clock_law |= has("--pump-clock-law");
         o.fx.compressor_response |= has("--fx-compressor-response");
         o.fx.delay_line |= has("--fx-delay-line");
         o.fx.delay_fb_space |= has("--fx-delay-fb-space");
@@ -1377,7 +1396,6 @@ impl FirmwareOptions {
             o.fx.synth_cab = true;
         }
         o.fx.delay_analog_fw |= has("--fx-delay-analog");
-        o.fx.delay_swing |= has("--fx-delay-swing");
         o.fx.to_rotary_no_drive |= has("--fx-to-rotary-bypass");
         // D1208: the firmware clean drive is the default; the opt-out restores the `tanh` drive.
         // `--fx-clean-drive` stays accepted.
@@ -1385,15 +1403,12 @@ impl FirmwareOptions {
         if has("--legacy-clean-drive") {
             o.fx.clean_drive = false;
         }
-        o.fx.spring_color |= has("--fx-spring-color");
-        o.fx.eq_comp_rate |= has("--fx-eq-comp-rate");
-        o.apply_delay_args(args);
-        o.apply_ported_args(args);
-        o.fx.delay_ping_pong |= has("--fx-delay-ping-pong");
         o.fx.mod1_clock |= has("--fx-mod1-clock");
         o.fx.delay_fb_chorus |= has("--fx-delay-fb-chorus");
         o.fx.reverb_sharc_bounds |= has("--fx-reverb-sharc-bounds");
-        o.fx.mod1_rate_morph |= has("--fx-mod1-rate-morph");
+        o.apply_fx_flip_args(args);
+        o.apply_flip_args(args);
+        o.apply_ported_args(args);
         o.fx.chorus_ext40 |= has("--chorus-ext40");
         if let Some(v) = value("--amp-path") {
             o.amp_path = Some(parse_amp_path(v)?);
@@ -1468,7 +1483,7 @@ impl FirmwareOptions {
             // On in the engine default (D1208): `--legacy-clean-drive` has to switch it off.
             c.firmware_fx.clean_drive = self.fx.clean_drive;
             // On in the engine default (D1152): `--legacy-delay-fb-filter` has to switch it off.
-            crate::render_opts_delay::write(&self.fx, &mut c.firmware_fx);
+            crate::render_opts_fx_flips::write(&self.fx, &mut c.firmware_fx);
             // The parity ports are on in the engine default (D163, D173), so the opt-outs
             // (`--legacy-fx-ports`, `--legacy-mod2`) have to switch them off.
             if self.legacy_pump {
@@ -1962,11 +1977,8 @@ impl FirmwareOptions {
         if let Some(b) = self.vox_key_queue {
             parts.push(format!("vox-key-queue={}", if b { "on" } else { "off" }));
         }
-        if let Some(b) = self.vox_vibrato_program {
-            parts.push(format!(
-                "vox-vibrato-program={}",
-                if b { "on" } else { "off" }
-            ));
+        if self.vox_vibrato_program == Some(false) {
+            parts.push("vox-vibrato-program=off".into());
         }
         if let Some(b) = self.b3_wheel_law {
             parts.push(format!("b3-wheel-law={}", if b { "on" } else { "off" }));
@@ -1995,17 +2007,11 @@ impl FirmwareOptions {
                 }
             ));
         }
-        if let Some(b) = self.b3_percussion_gain {
-            parts.push(format!(
-                "b3-percussion-gain={}",
-                if b { "on" } else { "off" }
-            ));
+        if self.b3_percussion_gain == Some(false) {
+            parts.push("b3-percussion-gain=off".into());
         }
-        if let Some(b) = self.b3_percussion_envelope {
-            parts.push(format!(
-                "b3-percussion-envelope={}",
-                if b { "on" } else { "off" }
-            ));
+        if self.b3_percussion_envelope == Some(false) {
+            parts.push("b3-percussion-envelope=off".into());
         }
         if let Some(b) = self.b3_bass_processor {
             let fallback = b && !matches!(crate::organ::b3_bass_firmware_status(), Ok(true));
@@ -2212,17 +2218,8 @@ impl FirmwareOptions {
         if self.synth_octave_limit {
             parts.push("octave-limit".into());
         }
-        if self.synth_knob_words {
-            parts.push("knob-words".into());
-        }
-        if self.synth_arp_range_law {
-            parts.push("arp-range-law".into());
-        }
         if self.synth_stage_unison {
             parts.push("stage-unison".into());
-        }
-        if self.synth_unison_weights {
-            parts.push("unison-weights".into());
         }
         if self.synth_filter_gain {
             parts.push("filter-gain".into());
@@ -2253,9 +2250,6 @@ impl FirmwareOptions {
         }
         if self.synth_noise_row_oracle {
             parts.push("noise-row-oracle".into());
-        }
-        if self.synth_settled_rates {
-            parts.push("settled-rates".into());
         }
         if !self.synth_osc_env_morph {
             parts.push("legacy-osc-env-morph".into());
@@ -2331,9 +2325,6 @@ impl FirmwareOptions {
         {
             parts.push("legacy-clean-drive".into());
         }
-        if self.fx.pump_clock_law {
-            parts.push("pump-clock-law".into());
-        }
         if self.fx.compressor_response {
             parts.push("fx-compressor-response".into());
         }
@@ -2344,22 +2335,17 @@ impl FirmwareOptions {
             (self.fx.delay_fb_flam, "fx-delay-fb-flam"),
             (self.fx.synth_cab, "fx-synth-cab"),
             (self.fx.delay_analog_fw, "fx-delay-analog"),
-            (self.fx.delay_ping_pong, "fx-delay-ping-pong"),
-            (self.fx.delay_swing, "fx-delay-swing"),
             (self.fx.to_rotary_no_drive, "fx-to-rotary-bypass"),
-            (self.fx.spring_color, "fx-spring-color"),
-            (self.fx.eq_comp_rate, "fx-eq-comp-rate"),
-            (self.fx.eq_word_laws, "eq-word-laws"),
             (self.fx.mod1_clock, "fx-mod1-clock"),
             (self.fx.delay_fb_chorus, "fx-delay-fb-chorus"),
             (self.fx.reverb_sharc_bounds, "fx-reverb-sharc-bounds"),
-            (self.fx.mod1_rate_morph, "fx-mod1-rate-morph"),
         ] {
             if on {
                 parts.push(name.into());
             }
         }
-        crate::render_opts_delay::summarize(&self.fx, &mut parts);
+        crate::render_opts_fx_flips::summarize(&self.fx, &mut parts);
+        crate::render_opts_flips::summarize(self, &mut parts);
         crate::render_opts_ported::summarize(self, &mut parts);
         if self.fx.chorus_ext40 {
             parts.push("chorus-ext40".into());
@@ -2912,10 +2898,13 @@ mod tests {
     #[test]
     fn settled_rates_flag_reaches_every_synth_layer() {
         let o = FirmwareOptions::from_args(&["--synth-settled-rates".into()]).unwrap();
-        assert!(o.synth_settled_rates && o.summary().contains("settled-rates"));
-        assert!(!FirmwareOptions::default().synth_settled_rates);
-        assert!(!FirmwareOptions::from_args(&[]).unwrap().synth_settled_rates);
+        assert!(o.synth_settled_rates && o == FirmwareOptions::from_args(&[]).unwrap());
+        let off = FirmwareOptions::from_args(&["--legacy-synth-settled-rates".into()]).unwrap();
+        assert!(!off.synth_settled_rates);
+        assert!(off.summary().contains("legacy-synth-settled-rates"));
         let mut e = Stage4Engine::new(48_000.0);
+        off.apply_to(&mut e);
+        assert!(!e.synth_a.settled_rates && !e.synth_c.settled_rates);
         o.apply_to(&mut e);
         assert!(e.synth_a.settled_rates && e.synth_b.settled_rates && e.synth_c.settled_rates);
     }
@@ -2979,12 +2968,15 @@ mod tests {
     fn stage3_and_unison_gain_are_opt_in_and_reach_the_layers() {
         let d = FirmwareOptions::default();
         assert!(!d.synth_stage3 && d.synth_unison_gain_milli.is_none());
-        assert!(!d.synth_knob_words && !FirmwareOptions::firmware_all().synth_knob_words);
-        let w = FirmwareOptions::from_args(&["--synth-knob-words".into()]).unwrap();
-        assert!(w.synth_knob_words && w.summary().contains("knob-words"));
+        assert!(d.synth_knob_words && FirmwareOptions::firmware_all().synth_knob_words);
+        let off = FirmwareOptions::from_args(&["--legacy-synth-knob-words".into()]).unwrap();
+        assert!(!off.synth_knob_words);
+        assert!(off.summary().contains("legacy-synth-knob-words"));
         let mut k = Stage4Engine::new(48_000.0);
+        assert!(k.synth_a.knob_words);
+        off.apply_to(&mut k);
         assert!(!k.synth_a.knob_words);
-        w.apply_to(&mut k);
+        d.apply_to(&mut k);
         assert!(k.synth_a.knob_words && k.synth_b.knob_words && k.synth_c.knob_words);
         let o = FirmwareOptions::from_args(&[
             "--synth-stage3".into(),
@@ -2995,7 +2987,7 @@ mod tests {
         .unwrap();
         let s = o.summary();
         assert!(s.contains("stage3") && s.contains("synth-unison-gain=1.414"));
-        assert!(s.contains("unison-weights"));
+        assert!(!s.contains("unison-weights"), "the default");
         let mut e = Stage4Engine::new(48_000.0);
         assert!(!e.synth_a.fw_stage3 && e.synth_a.unison_gain == 1.0);
         o.apply_to(&mut e);
@@ -3136,7 +3128,7 @@ mod tests {
     #[test]
     fn synth_oracle_preset_is_opt_in_and_bundles_the_coupled_rows_and_unison_weights() {
         let d = FirmwareOptions::default();
-        assert!(!d.synth_unison_weights && !d.synth_stage3 && !d.synth_fw_env_law);
+        assert!(d.synth_unison_weights && !d.synth_stage3 && !d.synth_fw_env_law);
         assert_ne!(d.synth_p, Some(PSpec::Coupled));
         let o = FirmwareOptions::from_args(&["--synth-oracle".into()]).unwrap();
         assert_eq!(o.synth_p, Some(PSpec::Coupled));
@@ -3568,7 +3560,7 @@ mod tests {
         for organ in [&e.organ_a, &e.organ_b] {
             assert!(organ.percussion_fw_gain_on() && organ.percussion_fw_env_on());
         }
-        FirmwareOptions::default().apply_exact(&mut e);
+        FirmwareOptions::legacy_all().apply_exact(&mut e);
         for organ in [&e.organ_a, &e.organ_b] {
             assert!(!organ.percussion_fw_gain_on() && !organ.percussion_fw_env_on());
         }
@@ -3578,9 +3570,15 @@ mod tests {
     fn b3_percussion_envelope_switch_parses_applies_and_describes() {
         let o = FirmwareOptions::from_args(&args(&["--b3-percussion-envelope", "on"])).unwrap();
         assert_eq!(o.b3_percussion_envelope, Some(true));
-        assert!(o.summary().contains("b3-percussion-envelope=on"));
+        assert!(
+            !o.summary().contains("b3-percussion-envelope"),
+            "the default"
+        );
+        let off = FirmwareOptions::from_args(&args(&["--b3-percussion-envelope", "off"])).unwrap();
+        assert!(off.summary().contains("b3-percussion-envelope=off"));
         let mut e = Stage4Engine::new(48_000.0);
-        assert!(!e.organ_a.percussion_fw_env_on());
+        assert!(e.organ_a.percussion_fw_env_on());
+        apply_b3_percussion_envelope(&mut e, Some(false));
         apply_b3_percussion_envelope(&mut e, o.b3_percussion_envelope);
         assert!(e.organ_a.percussion_fw_env_on() && e.organ_b.percussion_fw_env_on());
         apply_b3_percussion_envelope(&mut e, Some(false));
@@ -3592,9 +3590,12 @@ mod tests {
     fn b3_percussion_gain_switch_parses_applies_and_describes() {
         let o = FirmwareOptions::from_args(&args(&["--b3-percussion-gain", "on"])).unwrap();
         assert_eq!(o.b3_percussion_gain, Some(true));
-        assert!(o.summary().contains("b3-percussion-gain=on"));
+        assert!(!o.summary().contains("b3-percussion-gain"), "the default");
+        let off = FirmwareOptions::from_args(&args(&["--b3-percussion-gain", "off"])).unwrap();
+        assert!(off.summary().contains("b3-percussion-gain=off"));
         let mut e = Stage4Engine::new(48_000.0);
-        assert!(!e.organ_a.percussion_fw_gain_on());
+        assert!(e.organ_a.percussion_fw_gain_on());
+        apply_b3_percussion_gain(&mut e, Some(false));
         apply_b3_percussion_gain(&mut e, o.b3_percussion_gain);
         assert!(e.organ_a.percussion_fw_gain_on() && e.organ_b.percussion_fw_gain_on());
         apply_b3_percussion_gain(&mut e, None);
@@ -3812,18 +3813,18 @@ mod tests {
     }
 
     #[test]
-    fn pump_clock_law_parses_summarizes_and_applies_to_fx_chains() {
+    fn pump_clock_law_is_the_default_and_the_opt_out_reaches_fx_chains() {
         let d = FirmwareOptions::default();
-        assert!(!d.fx.pump_clock_law && !FirmwareOptions::firmware_all().fx.pump_clock_law);
+        assert!(d.fx.pump_clock_law && FirmwareOptions::firmware_all().fx.pump_clock_law);
         assert!(!d.summary().contains("pump-clock-law"));
 
-        let o = FirmwareOptions::from_args(&args(&["--pump-clock-law"])).unwrap();
-        assert!(o.fx.pump_clock_law && o.summary().contains("pump-clock-law"));
+        let o = FirmwareOptions::from_args(&args(&["--legacy-pump-clock-law"])).unwrap();
+        assert!(!o.fx.pump_clock_law && o.summary().contains("legacy-pump-clock-law"));
 
         let mut e = Stage4Engine::new(48_000.0);
-        d.apply_to(&mut e);
-        assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.pump_clock_law));
         o.apply_to(&mut e);
+        assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.pump_clock_law));
+        d.apply_to(&mut e);
         assert!(e.fx_chains.iter().all(|c| c.firmware_fx.pump_clock_law));
     }
 

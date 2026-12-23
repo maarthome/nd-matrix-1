@@ -383,7 +383,7 @@ pub struct SynthLayer {
     /// unison sum (`1 / sqrt(N)` by default). The hardware lane weights are a unit-norm rotation
     /// (`docs/research/synth-unison-level.md`), the native sum keeps half that power per channel.
     pub unison_gain: f32,
-    /// Opt-in (default off, `--synth-unison-weights`): the analog and wavetable unison sums are as
+    /// Default since D1284 (`--legacy-synth-unison-weights`): the analog and wavetable unison sums are as
     /// loud as one voice, as the firmware words make them: `unison_gain` is applied to a per-voice
     /// gain of `sqrt(2 / N)` instead of `1 / sqrt(N)` (`synth_tables::unison_voice_gain`).
     /// SAMPLES are not affected.
@@ -432,7 +432,7 @@ pub struct SynthLayer {
     /// the filter decay record stops at the sustain level 0.5. The amp decay falls as without the
     /// switch (D1153). Strip chain only.
     pub fw_adr_law: bool,
-    /// Opt-in (default off, `--synth-settled-rates`, D237): the strip chain reads the settled rate
+    /// Default since D1284 (D237, `--legacy-synth-settled-rates`): the strip chain reads the settled rate
     /// tables (`fw_env_settled.rs`) without the rest of `fw_adr_law`.
     pub settled_rates: bool,
     /// Strip chain only, opt-in (default off, `--synth-stage3`): a `filter_raw3` layer runs the
@@ -457,7 +457,7 @@ pub struct SynthLayer {
     /// stored knobs (`strip_knobs`, `fw_knob_laws.rs`: index = knob - 64, VERIFIED run) instead of
     /// the ASSUMED displayed-time search of `strip_map.rs`. Layers without knobs keep the search.
     pub knob_laws: bool,
-    /// `--synth-knob-words` (opt-in, D490): the static cutoff goes through the firmware word
+    /// Default since D1284 (D490, `--legacy-synth-knob-words`): the static cutoff goes through the firmware word
     /// (`fw_knob_words.rs`) instead of the display-Hz strip inverse. Needs the strip chain.
     pub knob_words: bool,
     /// Stored cutoff knob of the loaded program (`None`: built in code).
@@ -601,7 +601,7 @@ pub struct SynthLayer {
     /// it off.
     pub arp_accent_law: bool,
     /// The firmware walk builds its pool with the ARM's RANGE law (`arp_pool::counted_pool`)
-    /// instead of the interpolated span. Off by default.
+    /// instead of the interpolated span. On since D1284 (`--legacy-synth-arp-range-law`).
     pub arp_range_law: bool,
     /// Stored RANGE value `0..=127` of the program (`apply_arp_modes`); the firmware walk reads its
     /// span while it still projects onto `arp_octave_range` and `perf.range_extra_thirds`.
@@ -669,6 +669,7 @@ impl SynthLayer {
             firmware_velocity: false,
             arp_firmware_walk: false,
             arp_range_law: false,
+            knob_words: false,
             arp_accent_law: false,
             arp_firmware_gate: false,
             glide_law: false,
@@ -707,7 +708,7 @@ impl SynthLayer {
             res_smoother: fw_res_smoother::ResonanceSmoother::default(),
             filter_raw3: false,
             unison_gain: 1.0,
-            unison_fw_weights: false,
+            unison_fw_weights: true,
             fm_unison: false,
             filter_type_gain: false,
             fw_env_law: false,
@@ -718,13 +719,13 @@ impl SynthLayer {
             fw_ladder_host_rate: true,
             fw_osc_pre_filter: false,
             fw_adr_law: false,
-            settled_rates: false,
+            settled_rates: true,
             fw_stage3: false,
             wave_bank: false,
             fw_fm_voice: false,
             fw_fm_program: None,
             knob_laws: true,
-            knob_words: false,
+            knob_words: true,
             cutoff_knob: None,
             strip_knobs: None,
             sample_kernel_by_key: true,
@@ -803,7 +804,7 @@ impl SynthLayer {
             arp_mode: ArpMode::Off,
             arp_octave_range: 1,
             arp_firmware_walk: true,
-            arp_range_law: false,
+            arp_range_law: true,
             arp_accent_law: true,
             arp_range_raw: 0,
             arp_range_morphed: None,
