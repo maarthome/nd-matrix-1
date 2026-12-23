@@ -119,6 +119,7 @@ class Run:  # pragma: no cover - needs unicorn and the firmware
         self.events: list[tuple[int, int]] = []
         self.port: list[tuple[int, int]] = []
         self.count = count
+        self.hooks: list[int] = []
         if count:
 
             def code(_uc, a, _sz, _u) -> None:  # noqa: ANN001
@@ -126,14 +127,21 @@ class Run:  # pragma: no cover - needs unicorn and the firmware
                 if a in (PARSER_HOOK, VOX_KEY, *NOTE_POSTS):
                     self.events.append((self.n, a))
 
-            self.emu.uc.hook_add(UC_HOOK_CODE, code)
+            self.hooks.append(self.emu.uc.hook_add(UC_HOOK_CODE, code))
 
         def write(_uc, _acc, _a, _sz, _v, _u) -> None:  # noqa: ANN001
             self.port.append((self.n, self.tick))
 
-        self.emu.uc.hook_add(
+        hook = self.emu.uc.hook_add(
             UC_HOOK_MEM_WRITE, write, begin=ae.FAKE_BASE, end=ae.FAKE_BASE + ae.FAKE_SIZE - 1
         )
+        self.hooks.append(hook)
+
+    def close(self) -> None:
+        """Removes this recorder's hooks (`Setup.reset` keeps them installed)."""
+        for hook in self.hooks:
+            self.emu.uc.hook_del(hook)
+        self.hooks.clear()
 
     def handler(self, irq: int, nest: bool) -> None:
         """Run an interrupt handler; with `nest`, a tick edge inside it injects a nested one."""
@@ -239,6 +247,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs firm
                 run.step()
             on.append(run.key(notes, False, ns.ticks or 75)[0])
             off.append(run.key(notes, True, ns.ticks or 75)[0])
+            run.close()
         print(json.dumps({"on": group_gaps(on), "off": group_gaps(off)}, sort_keys=True))
     elif ns.command == "lists":
         print(json.dumps(lists_report(setup, ns.budget, ns.ticks or 600)))

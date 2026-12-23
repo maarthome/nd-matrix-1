@@ -10,7 +10,7 @@ Tags follow `.agents/rules/provenance-in-code.md`. Counts only; no firmware byte
 
 | Item | Result | Status |
 |---|---|---|
-| ARM work | 3,037 instructions from the MIDI parser picking a key up to the first weight message (key-up 3,035); the whole key tick handler 4.4k to 4.9k. At 19,000 cycles a tick (456 MHz) the ARM is not the limit | VERIFIED (counts), ASSUMED (clock and cycles per instruction) |
+| ARM work | 3,037 instructions from the MIDI parser picking a key up to the first weight message (key-up 3,035). At 19,000 cycles a tick (456 MHz) the ARM is not the limit | VERIFIED (counts), ASSUMED (clock and cycles per instruction) |
 | What 3 / 17 / 47 are | one arrival phase against two free-running polls, not three delays counted from the key. Group 1 is sent inline by the key handler and waits only for the MIDI parser (every 4 ticks). Groups 2 and 3 leave on a per-engine weight drain every 30 ticks | VERIFIED (run) |
 | Group 1 over all arrival phases | 1 to 4 ticks, 15 phases each | VERIFIED (60 phase sweep) |
 | Group 2 minus group 1 | 0 to 28 ticks in even steps, mean 14 | VERIFIED (same) |
@@ -39,6 +39,7 @@ A single key would need more than 25 cycles per instruction to miss the next par
 ```bash
 C=target/fw_unpacked
 uv run --with unicorn --with capstone python tools/arm_vox_timing.py sweep $C/bank0_CODE.bin $C/bank0_SRAM.bin --cache target/keydown.snap
+uv run --with unicorn --with capstone python tools/arm_vox_timing.py profile $C/bank0_CODE.bin $C/bank0_SRAM.bin --cache target/keydown.snap
 uv run --with unicorn --with capstone python tools/arm_vox_timing.py profile $C/bank0_CODE.bin $C/bank0_SRAM.bin --cache target/keydown.snap --keys 10
 uv run --with unicorn --with capstone python tools/arm_vox_timing.py idle $C/bank0_CODE.bin $C/bank0_SRAM.bin --cache target/keydown.snap --layers 0 1 --organs 0 1
 uv run --with unicorn --with capstone python tools/arm_vox_timing.py lists $C/bank0_CODE.bin $C/bank0_SRAM.bin --cache target/keydown.snap
