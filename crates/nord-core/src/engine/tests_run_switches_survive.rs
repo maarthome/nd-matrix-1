@@ -12,18 +12,6 @@ struct Path {
     restore: fn(&mut Stage4Engine),
 }
 
-fn paste_and_swap_layers(e: &mut Stage4Engine) {
-    for (from, to) in [
-        (LayerId::OrganA, LayerId::OrganB),
-        (LayerId::PianoA, LayerId::PianoB),
-        (LayerId::SynthA, LayerId::SynthB),
-    ] {
-        e.copy_layer(from);
-        e.paste_layer(to).unwrap();
-        e.swap_layers(from, to).unwrap();
-    }
-}
-
 fn swap_in_a_stored_state(e: &mut Stage4Engine) {
     // parked in the clipboard between store and restore
     let Some(clipboard::Clip::Program(mut state)) = e.clipboard.take() else {
@@ -72,9 +60,19 @@ const PATHS: &[Path] = &[
         restore: |e| e.paste_program().unwrap(),
     },
     Path {
-        name: "layer paste and swap",
-        store: |_| {},
-        restore: paste_and_swap_layers,
+        name: "organ layer paste",
+        store: |e| e.copy_layer(LayerId::OrganA),
+        restore: |e| e.paste_layer(LayerId::OrganB).unwrap(),
+    },
+    Path {
+        name: "piano layer paste",
+        store: |e| e.copy_layer(LayerId::PianoA),
+        restore: |e| e.paste_layer(LayerId::PianoB).unwrap(),
+    },
+    Path {
+        name: "synth layer paste",
+        store: |e| e.copy_layer(LayerId::SynthA),
+        restore: |e| e.paste_layer(LayerId::SynthB).unwrap(),
     },
 ];
 
@@ -132,4 +130,29 @@ fn the_option_sets_change_every_field() {
         .map(|(_, field)| field.trim())
         .collect();
     assert!(unchanged.is_empty(), "never turned on: {unchanged:#?}");
+}
+
+/// A swap moves the sound, not the switches: each position keeps its own.
+#[test]
+fn layer_swap_leaves_the_run_options_in_place() {
+    let mut e = Box::new(Stage4Engine::new(48_000.0));
+    e.organ_a.legacy_b3 = true;
+    e.piano_a.firmware_slew = true;
+    e.synth_a.sample_pitch_fw = true;
+    e.organ_a.drawbars[0] = 3;
+    e.piano_a.unison = 3;
+    e.synth_a.cutoff_hz = 777.0;
+    for (a, b) in [
+        (LayerId::OrganA, LayerId::OrganB),
+        (LayerId::PianoA, LayerId::PianoB),
+        (LayerId::SynthA, LayerId::SynthB),
+    ] {
+        e.swap_layers(a, b).unwrap();
+    }
+    assert_eq!(e.organ_b.drawbars[0], 3);
+    assert_eq!(e.piano_b.unison, 3);
+    assert_eq!(e.synth_b.cutoff_hz, 777.0);
+    assert!(e.organ_a.legacy_b3 && !e.organ_b.legacy_b3);
+    assert!(e.piano_a.firmware_slew && !e.piano_b.firmware_slew);
+    assert!(e.synth_a.sample_pitch_fw && !e.synth_b.sample_pitch_fw);
 }
