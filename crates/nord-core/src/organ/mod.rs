@@ -73,7 +73,7 @@ mod vibrato_link;
 mod vox_bank;
 #[cfg(test)]
 mod vox_bank_tests;
-mod vox_image;
+mod vox_data;
 mod vox_keys;
 mod vox_layer;
 mod vox_output;
@@ -149,6 +149,7 @@ pub use vibrato_bank::{
     gain_value, lane_matrix, smooth, wheel_hz, BANK_WHEELS, DETUNE_CENTS, GAINS_DETUNED,
     GAINS_EXACT,
 };
+pub use vox_data::{firmware_status as vox_firmware_status, install_from as install_vox_firmware};
 pub use wheel_cache::WheelCache;
 
 pub use vibrato_link::{level_for_scanner, VibratoLevel, VibratoLink};
@@ -418,7 +419,7 @@ impl OrganLayer {
             tonewheel_freqs_hz: freqs_hz,
             synced_fine_cents: 0.0,
             tone_bank,
-            vox: vox_source::VoxSource::new(sample_rate),
+            vox: vox_source::VoxSource::new(sample_rate, vox_data::current_or_report().as_deref()),
             vox_timeline: vox_timeline::VoxTimeline::default(),
             b3_wheels: B3Wheels::new(),
             b3_weights: b3_weights::B3Weights::new(sample_rate),
