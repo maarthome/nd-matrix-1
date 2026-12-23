@@ -18,7 +18,7 @@ Piano listener `0xC011A87C`: `0x157` kAcoustic sets `core+0x360` (Soft Release, 
 
 | Item | Result | Tag |
 |---|---|---|
-| Gate | Off with no sound, with a library version below 6, or on class 7 (Harpsichord). Clavinet (class 4) takes it | behaviour VERIFIED (forced version 5, French Harpsichord); the compare is EMPIRICAL |
+| Gate | Off with no sound, with a library version below 6, or on class 7 (Harpsichord). Clavinet (class 4) takes it | EMPIRICAL (forced version 5 and French Harpsichord in one-off runs; the compare is read from the listing) |
 | Version | Loader code for word `0x464` is 6. All factory files carry `0x464` at file offsets `0x30`, `0x42` and `0x648`; which one the loader reads is not traced | EMPIRICAL |
 | Law (routine `0xC00AA63C`) | `X = clamp(b + (((128 - a) * T) >> 7), 0, 249)`, `(a, b)` = Off (19, 0), 1 (38, 5), 2 (57, 10), 3 (76, 15) | EMPIRICAL, 52 of 52 level calls (Velvet Grand note 60); same pairs for 38 sounds |
 | Effect | Level only; stroke records and rate words do not change. Dyn Comp 3 is about +7.6 dB at velocity 40 and -3.0 dB at velocity 127 | EMPIRICAL |
@@ -47,7 +47,7 @@ All times assume an SMP update rate of 43,402.34 / 2 Hz (ASSUMED).
 
 ## 4. String Res (not ported here)
 
-The ARM gates the resonance job on file byte `0x54B`: 0 on Clavinet D6, all 11 Electric sounds, DigiGrand 1 and 2, DX RubbaTines, DX7, Hybrid EP, Bright Grand Sml, EGrand 3 Sml, Marimba and Vibraphone (VERIFIED at the job call). The engine's `--piano-type-gating` rule (Electric or Sml) misses Clavinet D6, DX RubbaTines, DX7, Marimba and Vibraphone.
+The ARM gates the resonance job on file byte `0x54B`: 0 on Clavinet D6, all 11 Electric sounds, DigiGrand 1 and 2, DX RubbaTines, DX7, Hybrid EP, Bright Grand Sml, EGrand 3 Sml, Marimba and Vibraphone (EMPIRICAL, one-off run at the job call). The engine's `--piano-type-gating` rule (Electric or Sml) misses Clavinet D6, DX RubbaTines, DX7, Marimba and Vibraphone.
 
 ## 5. Differences from the engine found on the way (open)
 

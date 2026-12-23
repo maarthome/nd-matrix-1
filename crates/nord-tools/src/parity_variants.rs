@@ -100,7 +100,7 @@ pub const VARIANTS: &[Variant] = &[
         "piano_dyn_comp_law",
         "piano",
         &["--firmware-piano-dyn-comp-law"],
-        "VERIFIED",
+        "EMPIRICAL",
     ),
     v(
         "piano_soft_release",
