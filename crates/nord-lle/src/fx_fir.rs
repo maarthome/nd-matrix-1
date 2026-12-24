@@ -20,6 +20,15 @@ use nord_sharc::core::periph::Bus;
 use nord_sharc::core::Core;
 use nord_sharc::runner::audio_bus::{BusNode, PassHook};
 
+/// The variable that turns the shared FIR0 on.
+pub const ENV: &str = "NS4_LLE_FX_FIR";
+
+/// The fingerprint part of a run with `ENV` set to `value`: none when it is off, so that pins made
+/// with and without the model are not compared with each other.
+pub fn fingerprint_tag(value: Option<&str>) -> Option<&'static [u8]> {
+    value.is_some_and(|v| v != "0").then_some(b"fx fir0 shared")
+}
+
 /// VERIFIED (core 1 `0x2424AA`): the chain head core 1 writes to `FIR0_CHNPTR`.
 const HEAD_CORE1: u32 = DMA_BASE | 0x0B_08F4;
 /// The same TCB of core 2, in the DMA view core 2 publishes (its static `DM(0xB0D15)`).
@@ -226,6 +235,81 @@ mod tests {
         one.dm_write(PASS_COUNT, 3).unwrap();
         hand_over(&mut one, &mut two);
         assert_eq!(two.dm_read(PASS_COUNT), Ok(4));
+    }
+
+    #[test]
+    fn the_tag_marks_only_runs_with_the_model() {
+        assert_eq!(fingerprint_tag(None), None);
+        assert_eq!(fingerprint_tag(Some("0")), None);
+        assert!(fingerprint_tag(Some("1")).is_some());
+    }
+
+    /// A one tap, one window TCB with its top at `top`: each kick moves one sample times `gain`.
+    fn tcb(core: &mut Core, top: u32, next: u32, view: u32, at: u32, gain: f32, input: &[f32]) {
+        let (coef, out, inp) = (at, at + 0x10, at + 0x20);
+        let dma = |a: u32| DMA_BASE | view | a;
+        core.dm_write(coef, gain.to_bits()).unwrap();
+        for (k, x) in input.iter().enumerate() {
+            core.dm_write(inp + k as u32, x.to_bits()).unwrap();
+        }
+        let words = [
+            next,
+            1,
+            1,
+            dma(coef),
+            dma(out),
+            4,
+            1,
+            dma(out),
+            dma(inp),
+            4,
+            1,
+            dma(inp),
+            0,
+        ];
+        for (k, w) in words.into_iter().enumerate() {
+            core.dm_write(top - 12 + k as u32, w).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_kick_of_core_2_walks_core_1_then_core_2_and_returns_to_the_head() {
+        let (mut one, mut two) = (Core::new(&[]), Core::new(&[]));
+        defer(&mut one, None);
+        defer(&mut two, None);
+        let mut f = std::mem::take(one.fir_accel().unwrap());
+        f.write(CHNPTR, HEAD_CORE1, &mut Dm(&mut one));
+        *one.fir_accel().unwrap() = f;
+        // two TCBs per core; the second one's chain word is the LINK the kick writes
+        let (first, last) = (HEAD_CORE1 & 0xF_FFFF, LINK + 12);
+        let input = [1.0, 2.0, 3.0, 4.0];
+        let inputs = |k: f32| input.map(|x| x * k);
+        let next = DMA_BASE | last;
+        tcb(&mut one, first, next, 0, 0x0B_1000, 2.0, &inputs(1.0));
+        tcb(&mut one, last, 0, 0, 0x0B_1100, 3.0, &inputs(10.0));
+        let next = DMA_BASE | CORE2 | last;
+        tcb(&mut two, first, next, CORE2, 0x0B_1000, 5.0, &inputs(100.0));
+        tcb(&mut two, last, 0, CORE2, 0x0B_1100, 7.0, &inputs(1000.0));
+
+        for kick in 0..2u32 {
+            two.dm_write(nord_sharc::core::periph::fir_accel::CTL1, 0x107)
+                .unwrap();
+            assert_eq!(run_kick(&mut one, &mut two), Some(4));
+            let x = input[kick as usize];
+            let got = [
+                one.dm_read(0x0B_1010 + kick).unwrap(),
+                one.dm_read(0x0B_1110 + kick).unwrap(),
+                two.dm_read(0x0B_1010 + kick).unwrap(),
+                two.dm_read(0x0B_1110 + kick).unwrap(),
+            ];
+            let want = [x * 2.0, x * 30.0, x * 500.0, x * 7000.0];
+            assert_eq!(got.map(f32::from_bits), want);
+            assert_eq!(one.fir_accel().unwrap().read(CHNPTR), HEAD_CORE1);
+        }
+        // the saved input index moved by one sample per kick, in the owner's view
+        assert_eq!(one.dm_read(first - 1), Ok(DMA_BASE | 0x0B_1022));
+        assert_eq!(two.dm_read(last - 1), Ok(DMA_BASE | CORE2 | 0x0B_1122));
+        assert_eq!(run_kick(&mut one, &mut two), None);
     }
 
     #[test]

@@ -180,7 +180,8 @@ pub fn run_engine_keys(
         )?;
         e.set_core_alias_opts(&crate::core_alias::parse(&spec)?, opts)?;
     }
-    if std::env::var("NS4_LLE_FX_FIR").is_ok_and(|v| v != "0") {
+    let fir = std::env::var(crate::fx_fir::ENV).ok();
+    if crate::fx_fir::fingerprint_tag(fir.as_deref()).is_some() {
         e.set_fx_fir()?;
     }
     if let Ok(spec) = std::env::var("NS4_LLE_STRIP_TX") {
