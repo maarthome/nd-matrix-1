@@ -287,6 +287,12 @@ def rows(scenario: str, phase: int, label: str, clock: int, evs: Iterable[Event]
     ]
 
 
+def quiet_row(scenario: str, phase: int, label: str, clock: int) -> str:
+    """The CSV line of a phase with no events, as wide as `CSV_HEADER`."""
+    head = [scenario, str(phase), label, str(clock), f"{clock * TICK_US:.0f}", "none"]
+    return ",".join(head + [""] * (len(CSV_HEADER.split(",")) - len(head)))
+
+
 CSV_HEADER = "scenario,phase,step,tick,us,event,record,f16,tau_ms,level,rate_d,ramp,f14,f12,f11"
 
 

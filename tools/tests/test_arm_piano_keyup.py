@@ -203,3 +203,9 @@ def test_a_release_event_reports_the_three_shaped_words() -> None:
     assert (ev.f14, ev.f12, ev.f11) == (1.0, 0.0, 0.0)
     (line,) = ku.rows("plain", 1, "off:0", 0, [ev])
     assert line.split(",")[-3:] == ["1", "0", "0"]
+
+
+def test_a_quiet_phase_row_is_as_wide_as_the_header() -> None:
+    cols = ku.quiet_row("plain", 1, "off:0", 240).split(",")
+    assert len(cols) == len(ku.CSV_HEADER.split(","))
+    assert cols[:6] == ["plain", "1", "off:0", "240", "10000", "none"]
