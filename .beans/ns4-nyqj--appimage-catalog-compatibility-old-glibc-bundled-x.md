@@ -27,3 +27,5 @@ The `.deb` dependency list, other distros' catalogs, bundling glibc.
 
 ## Summary of Changes
 See D248 in `docs/DECISIONS.md`: `tools/release_bundle_libs.py` (new), `tools/release_installers.py`, `.github/workflows/release.yml`, `docs/RELEASING.md`.
+
+2026-12-24: `.github/workflows/release.yml` builds Linux on `ubuntu-22.04` and releases up to `v0.1.17` are published after `0.1.5`. The `/retest` comment and the bare-host run are not verified.

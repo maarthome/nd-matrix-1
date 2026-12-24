@@ -136,6 +136,9 @@ pub fn save_app_prefs(path: &Path, old: &ModernUiPrefs, new: ModernUiPrefs) -> R
         let _ = merge(file, old, &new);
         file.window_size = new.window_size;
         file.window_pos = new.window_pos;
+        file.keybed_hidden = new.keybed_hidden;
+        file.midi_input = new.midi_input.clone();
+        file.menu = new.menu.clone();
         file.firmware_path = new.firmware_path.clone();
         file.library_path = new.library_path.clone();
         file.last_program_entry = new.last_program_entry.clone();

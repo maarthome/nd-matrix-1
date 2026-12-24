@@ -26,3 +26,5 @@ parent: ns4-4qrk
 - `tools/piano_level_guard.py` + tests: the D22 guard for piano level flips; `docs/research/data/piano-level-clips.json`.
 - Audit doc, OQ20 and `docs/specs/piano-engine.md` corrected.
 - Follow-up: the +13 dB stage between the SMP gain words and the DAC.
+
+2026-12-24: [D346](../docs/decisions/D346-oq20-the-13-db-is-not-a-firmware-stage-that-the-lle-runs-the.md) found no +13 dB stage in the executed code up to the SMP bus tap, so the follow-up named above is not a missing firmware stage. The open measurement (M1, USB capture on the keyboard) is tracked in `ns4-i0c8`.
