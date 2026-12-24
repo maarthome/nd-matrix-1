@@ -56,6 +56,12 @@ Nodes are registered by `(comm, core)`; a missing image just leaves its messages
 
 The three SPI read routines are answered inside `Machine` (`install_dsp_return`, installed by `Arm0`): layer 1 the SY idle voice mask, layer 2 the shadow of every word the ARM itself sent (`DspReturn::observe`, fed by `drain_messages_into`), else 0. **Not ported** (noted in `docs/research/arm0-rust-runtime.md`): the live-chip layer (read the word from the running DSP core) and the initial-image layer. Both need a synchronous call from inside an ARM hook into a DSP node; the engine runs the ARM first and the DSP afterwards, so a live read would see the state of the previous tick. Open.
 
+### SY voices the DSP frees by itself (opt-in)
+
+`LleEngine::set_sy_voice_free` (`sy_voice_free.rs`, `lle_engine_run --sy-voice-free`, default off) reads the SY node's idle mask `DM(0x92196..7)` after each tick and marks idle in the ARM return model every voice whose bit went from 0 to 1. Without it a voice the DSP ends itself (a sample that runs out) stays busy for the ARM. The mask address and the frame loop that rebuilds it are VERIFIED (`tools/check_sy_return.py`); using its rising edges is a model choice (ASSUMED): a level copy would free a voice the ARM has just prepared, before the DSP processed the message. Limits: one tick of extra latency; a voice prepared and freed between two reads shows no edge; the release mask is not read, since the ARM polls it inside the tick that sends PREPARE.
+
+Checked on OS v1.68 (8,000 ticks, one note): 0 voices freed and every digest equal with and without the switch. That run has no sample voice, so a freed voice has **not** been observed on real images; it needs a program with a SAMPLE layer and `--sample`.
+
 ## SMP page refill (`ns4-pnoc`)
 
 `bind_smp(npno)` (file capped at 512 MB like `live_flash::load`) gives the SMP core the file as flash (`epchain` model, external-port DMA) and starts a `SmpRefill` watcher on every SMP message. A descriptor is `rec[-11]`, `rec[-10]`, `rec[-9]` in consecutive DM words with `rec[-9]` a stroke frame count; if `rec[-10]` obeys the page law (`smp-page-refill.md` s2) and `rec[-11]` is new, `live_flash::place` positions the file and writes the directory. A `rec11` that would overflow or leave the directory is counted as a bad descriptor and skipped (`live_flash::place` returns `Err`, no panic); `parse_strokes` uses checked arithmetic on firmware-controlled offsets. Without a bound file the SMP chip gets its messages but its page reads find no flash.

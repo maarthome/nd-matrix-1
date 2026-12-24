@@ -47,6 +47,8 @@ pub struct Args {
     /// `--master-clock`: feeds PNO core 1's Master Clock position to the ARM's SPI reads
     /// (`nord_lle::return_feed`), so a layer arpeggiator steps.
     pub master_clock: bool,
+    /// Tell the ARM which SY voices the DSP freed itself (`nord_lle::sy_voice_free`).
+    pub sy_voice_free: bool,
     /// `--synth-tap`: adds the synth voice channel records of `pno2` and `org2` to their output
     /// (`nord_sharc::runner::audio_bus_voice`).
     pub synth_tap: bool,
@@ -96,6 +98,7 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
         probes: Vec::new(),
         rwatches: Vec::new(),
         master_clock: false,
+        sy_voice_free: false,
         synth_tap: false,
         arm_counts: Vec::new(),
         return_log: 0,
@@ -147,6 +150,7 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
             "--arm-peek" => a.arm_peeks.push(super::arm_peek::parse(&val()?)?),
             "--synth-tap" => a.synth_tap = true,
             "--master-clock" => a.master_clock = true,
+            "--sy-voice-free" => a.sy_voice_free = true,
             "--arm-count" => a.arm_counts.push(super::arm_peek::parse(&val()?)?.start),
             "--return-log" => {
                 a.return_log = val()?.parse().map_err(|e| format!("--return-log: {e}"))?

@@ -112,6 +112,11 @@ pub trait ArmHost {
     fn feed_return(&mut self, _chip: u32, _core: u32, _dm: u32, _word: u32) -> bool {
         false
     }
+    /// Marks SY voices idle in the return source (`sy_voice_free.rs`); `false` for a host without
+    /// one.
+    fn free_sy_voices(&mut self, _bits: u64) -> bool {
+        false
+    }
     /// Call counter at an ARM function entry (`Hook::Count`, behaviour unchanged): with `install`
     /// the hook is added; always returns `(calls so far, r0..r3 of the last call)`. `None` for a
     /// host without a machine. Diagnostic (`lle_engine_run --arm-count`).
@@ -171,6 +176,9 @@ impl<T: ArmHost + ?Sized> ArmHost for Box<T> {
     }
     fn feed_return(&mut self, chip: u32, core: u32, dm: u32, word: u32) -> bool {
         (**self).feed_return(chip, core, dm, word)
+    }
+    fn free_sy_voices(&mut self, bits: u64) -> bool {
+        (**self).free_sy_voices(bits)
     }
     fn call_count(&mut self, addr: u32, install: bool) -> Option<(u64, [u32; 4])> {
         (**self).call_count(addr, install)
@@ -425,6 +433,16 @@ impl ArmHost for Arm0 {
         match self.machine.dsp_return.as_mut() {
             Some(r) => {
                 r.shadow.insert((chip, core, dm), word);
+                true
+            }
+            None => false,
+        }
+    }
+
+    fn free_sy_voices(&mut self, bits: u64) -> bool {
+        match self.machine.dsp_return.as_mut() {
+            Some(r) => {
+                r.sy_voices_freed(bits);
                 true
             }
             None => false,
