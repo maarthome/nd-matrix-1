@@ -172,6 +172,20 @@ mod tests {
     }
 
     #[test]
+    fn the_organ_copy_carries_the_chain_operand_switches() {
+        let mut src = classic();
+        src.pipe_velocity = true;
+        src.b3_chain_swell = true;
+        let mut dst = classic();
+        copy_engine(&mut dst, &src, Engine::Piano);
+        assert!(!dst.pipe_velocity && !dst.b3_chain_swell, "organ only");
+        copy_engine(&mut dst, &src, Engine::Organ);
+        assert!(dst.pipe_velocity && dst.b3_chain_swell);
+        apply_engine(&mut dst, Engine::Organ, false);
+        assert!(!dst.pipe_velocity && !dst.b3_chain_swell, "preset reset");
+    }
+
+    #[test]
     fn engine_presets_compose_to_the_whole_presets() {
         for (fw, whole) in [(true, firmware()), (false, classic())] {
             let mut o = if fw { classic() } else { firmware() };
