@@ -320,9 +320,9 @@ mod tests {
         assert_eq!(e.aux_positions(60, NoteRoute::Aux), Some([30, 31, 32]));
         assert_eq!(e.aux_positions(60, NoteRoute::Global), None);
         e.layer_note_on(LayerId::PianoA, 60, 60, NoteRoute::Aux, 1.0);
-        assert_eq!(e.piano_a.note_position(60), Some([30, 31, 32]));
+        assert_eq!(e.piano_a.note_positions(60), Some([30, 31, 32]));
         e.layer_note_on(LayerId::PianoA, 60, 60, NoteRoute::Global, 1.0);
-        assert_eq!(e.piano_a.note_position(60), None);
+        assert_eq!(e.piano_a.note_positions(60), None);
     }
 
     #[test]

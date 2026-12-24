@@ -154,6 +154,15 @@ pub fn apply_b3_bass_exact(engine: &mut Stage4Engine, exact: Option<bool>) {
     }
 }
 
+/// Switches the tonewheel leakage of the B3 Bass stage on both organ layers (`None` leaves the
+/// engine untouched).
+pub fn apply_b3_bass_leak(engine: &mut Stage4Engine, on: Option<bool>) {
+    if let Some(on) = on {
+        engine.organ_a.set_b3_bass_leak(on);
+        engine.organ_b.set_b3_bass_leak(on);
+    }
+}
+
 /// Chooses the fast B3 routines (`Some(true)`) or the exact default (`Some(false)`) on both organ
 /// layers; `None` leaves the engine untouched.
 pub fn apply_b3_processor_fast(engine: &mut Stage4Engine, fast: Option<bool>) {
@@ -404,6 +413,9 @@ pub struct FirmwareOptions {
     /// `--b3-bass-exact on|off` (`None` = off): the bit identical native Bass routines instead of
     /// the default fast f64 ones (about 1e-5 relative RMS apart, D299); only with the stage on.
     pub b3_bass_exact: Option<bool>,
+    /// `--b3-bass-leak on|off` (`None` = off): the ARM's periodic tonewheel leakage in the Bass
+    /// stage, after the global Tonewheel Mode (needs `--b3-bass-processor on`).
+    pub b3_bass_leak: Option<bool>,
     /// `--b3-percussion-gain on|off` (`None` = off): the firmware percussion dry gain 0.7 (`DM
     /// 0xB44C0`, D289) instead of the legacy Normal-only 0.708 dip.
     pub b3_percussion_gain: Option<bool>,
@@ -451,6 +463,9 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-string-res-gate`: `PianoLayer::firmware_string_res_gate`, no String Res
     /// resonance on the sounds the ARM skips (opt-in, D1373; not part of `--firmware-all`).
     pub piano_string_res_gate: bool,
+    /// `--firmware-piano-release-time`: `PianoLayer::firmware_release_time`, exponential releases
+    /// at the sound's own time (opt-in, D1408; not part of `--firmware-all`).
+    pub piano_release_time: bool,
     /// `--firmware-velocity-curves`: `Stage4Engine::firmware_velocity_curves`, the Aux KB and
     /// Extern curves of the OS update file (opt-in, D1307; not part of `--firmware-all`; needs
     /// `NS4_WAVE_TABLES`).
@@ -813,6 +828,7 @@ impl Default for FirmwareOptions {
             farfisa_processor: None,
             b3_bass_processor: None,
             b3_bass_exact: None,
+            b3_bass_leak: None,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
             b3_processor: None,
@@ -828,6 +844,7 @@ impl Default for FirmwareOptions {
             piano_dyn_comp_law: false,
             piano_soft_release: false,
             piano_string_res_gate: false,
+            piano_release_time: false,
             velocity_curves: false,
             program_transpose: true,
             master_stage: false,
@@ -1035,6 +1052,7 @@ impl FirmwareOptions {
             farfisa_processor: None,
             b3_bass_processor: None,
             b3_bass_exact: None,
+            b3_bass_leak: None,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
             b3_processor: None,
@@ -1050,6 +1068,7 @@ impl FirmwareOptions {
             piano_dyn_comp_law: false,
             piano_soft_release: false,
             piano_string_res_gate: false,
+            piano_release_time: false,
             velocity_curves: false,
             program_transpose: true,
             master_stage: false,
@@ -1281,6 +1300,9 @@ impl FirmwareOptions {
         if let Some(v) = value("--b3-bass-exact") {
             o.b3_bass_exact = Some(parse_on_off("--b3-bass-exact", v)?);
         }
+        if let Some(v) = value("--b3-bass-leak") {
+            o.b3_bass_leak = Some(parse_on_off("--b3-bass-leak", v)?);
+        }
         if let Some(v) = value("--pipe2-wave") {
             o.pipe2_wave = Some(parse_on_off("--pipe2-wave", v)?);
             if o.pipe2_wave == Some(true) && !crate::organ::pipe2_wave_status()? {
@@ -1342,6 +1364,7 @@ impl FirmwareOptions {
         o.piano_dyn_comp_law |= has("--firmware-piano-dyn-comp-law");
         o.piano_soft_release |= has("--firmware-piano-soft-release");
         o.piano_string_res_gate |= has("--firmware-piano-string-res-gate");
+        o.piano_release_time |= has("--firmware-piano-release-time");
         if has("--firmware-velocity-curves") {
             o.velocity_curves = true;
             // a named but unusable OS update file is an error; an unset variable is not (the
@@ -1763,6 +1786,7 @@ impl FirmwareOptions {
             self.piano_dyn_comp_law,
             self.piano_soft_release,
             self.piano_string_res_gate,
+            self.piano_release_time,
         );
         engine.set_firmware_velocity_curves(self.velocity_curves);
         engine.master_bus.firmware_output = self.master_stage;
@@ -1853,6 +1877,7 @@ impl FirmwareOptions {
         crate::render_opts_organ_click::apply_vox_key_queue(engine, self.vox_key_queue);
         apply_farfisa_processor(engine, self.farfisa_processor);
         apply_b3_bass_exact(engine, self.b3_bass_exact);
+        apply_b3_bass_leak(engine, self.b3_bass_leak);
         apply_b3_bass_processor(engine, self.b3_bass_processor);
         apply_b3_percussion_gain(engine, self.b3_percussion_gain);
         apply_b3_percussion_envelope(engine, self.b3_percussion_envelope);
@@ -1947,6 +1972,7 @@ impl FirmwareOptions {
             self.piano_dyn_comp_law,
             self.piano_soft_release,
             self.piano_string_res_gate,
+            self.piano_release_time,
         );
         engine.set_firmware_velocity_curves(self.velocity_curves);
         engine.master_bus.firmware_output = self.master_stage;
@@ -2046,6 +2072,7 @@ impl FirmwareOptions {
             Some(self.vox_key_queue.unwrap_or(false)),
         );
         apply_b3_bass_exact(engine, self.b3_bass_exact);
+        apply_b3_bass_leak(engine, Some(self.b3_bass_leak.unwrap_or(false)));
         apply_b3_processor_fast(engine, self.b3_processor_fast);
         apply_b3_scanner(engine, Some(self.b3_scanner.unwrap_or(false)));
         crate::render_opts_organ_click::apply_pipe2_wave(
@@ -2412,6 +2439,9 @@ impl FirmwareOptions {
                 }
             ));
         }
+        if let Some(b) = self.b3_bass_leak {
+            parts.push(format!("b3-bass-leak={}", if b { "on" } else { "off" }));
+        }
         if let Some(b) = self.pipe2_wave {
             parts.push(format!("pipe2-wave={}", if b { "on" } else { "off" }));
         }
@@ -2487,6 +2517,9 @@ impl FirmwareOptions {
         }
         if self.piano_string_res_gate {
             parts.push("piano-string-res-gate".into());
+        }
+        if self.piano_release_time {
+            parts.push("piano-release-time".into());
         }
         if self.velocity_curves {
             let loaded = matches!(
@@ -4032,6 +4065,7 @@ mod tests {
             farfisa_processor: None,
             b3_bass_processor: None,
             b3_bass_exact: None,
+            b3_bass_leak: None,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
             b3_processor: None,
@@ -4209,6 +4243,7 @@ mod tests {
             farfisa_processor: None,
             b3_bass_processor: None,
             b3_bass_exact: None,
+            b3_bass_leak: None,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
             b3_processor: None,

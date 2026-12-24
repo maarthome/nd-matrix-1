@@ -183,6 +183,7 @@ impl PianoLayer {
             note: start.note,
             sounding_key: start.effective_note,
             last_velocity: start.velocity,
+            struck_positions: self.note_positions(start.note),
             freq: start.freq,
             slew,
             amp: amp.clamp(0.0, AMP_MAX),

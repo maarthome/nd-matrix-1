@@ -25,15 +25,20 @@ impl PianoLayer {
         self.note_positions[usize::from(note.min(127))] = positions;
     }
 
-    #[cfg(test)]
-    pub(crate) fn note_position(&self, note: u8) -> Option<[u8; 3]> {
+    /// The positions set for the latest strike of `note`.
+    pub(crate) fn note_positions(&self, note: u8) -> Option<[u8; 3]> {
         self.note_positions[usize::from(note.min(127))]
     }
 
-    /// The Touch curve of one played note: [`Self::touch_curve`], or the note's own position.
+    /// The Touch curve of the latest strike of `note`.
     pub(super) fn touch_curve_for(&self, note: u8) -> TouchCurve {
+        self.curve_at(self.note_positions(note))
+    }
+
+    /// [`Self::touch_curve`], or the position of a strike that has its own.
+    pub(super) fn curve_at(&self, positions: Option<[u8; 3]>) -> TouchCurve {
         let curve = self.touch_curve();
-        match self.note_positions[usize::from(note.min(127))] {
+        match positions {
             Some(p) => TouchCurve::At(p[usize::from(curve.edit_value())]),
             None => curve,
         }
@@ -136,5 +141,49 @@ mod tests {
         );
         layer.set_note_positions(60, None);
         assert_eq!(layer.touch_curve_for(60), TouchCurve::Medium);
+    }
+
+    /// A layer with a level model, and the amplitude of the voice it plays for note 60.
+    fn struck(positions: Option<[u8; 3]>, soft: bool) -> (PianoLayer, f32) {
+        let mut sound = NpnoSound::new_synthetic("s", 60, &[0.2; 4800], 48_000.0);
+        sound.firmware_level = NpnoLevel::parse(&test_image(60, &[(0, 0, 0)], 0)).map(Arc::new);
+        let mut layer = PianoLayer::new(48_000.0);
+        layer.set_sound(Some(Arc::new(sound)));
+        if soft {
+            layer.set_soft_pedal(true, 64);
+        }
+        layer.set_note_positions(60, positions);
+        layer.note_on_with_gain(60, 40, 1.0);
+        let amp = layer
+            .voices
+            .iter()
+            .find(|v| v.active)
+            .map_or(0.0, |v| v.amp);
+        (layer, amp)
+    }
+
+    #[test]
+    fn the_position_changes_the_level_that_plays() {
+        let by_velocity = struck(None, false).1;
+        assert!(struck(Some([0, 0, 0]), false).1 > by_velocity);
+        assert!(struck(Some([200, 200, 200]), false).1 < by_velocity);
+    }
+
+    #[test]
+    fn the_soft_pedal_drops_the_position() {
+        let (layer, amp) = struck(Some([0, 0, 0]), true);
+        assert_eq!(layer.note_positions(60), None);
+        assert_eq!(amp, struck(None, true).1);
+    }
+
+    #[test]
+    fn a_voice_keeps_its_positions_and_a_direct_note_on_clears_them() {
+        let (mut layer, _) = struck(Some([10, 20, 30]), false);
+        layer.note_on(60, 40);
+        assert_eq!(layer.note_positions(60), None);
+        assert!(layer
+            .voices
+            .iter()
+            .any(|v| v.active && v.struck_positions == Some([10, 20, 30])));
     }
 }

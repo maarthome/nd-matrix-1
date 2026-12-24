@@ -15,19 +15,25 @@
 
 The delay rewrites its buffer with dry plus repeats, so the second record processes the dry note. **VERIFIED** (LLE, ARM-linked, `CHOR` and `SPACE`). `VIBE`, `FLAM` and `ENS` were wired in the harness only ([fx-delay-vibe](fx-delay-vibe.md), [fx-delay-flam](fx-delay-flam.md), [fx-delay-ens](fx-delay-ens.md)). No hardware recording.
 
-## 2. The bus scale
+## 2. The bus scale: the gain after the bus is partly known, the scale at the delay input is not
 
 | Measurement | Value | Tag |
 |---|---|---|
-| Host peak over the peak of the loudest FX1 bus buffer (`B3 Old Forest`, 6,000 ticks, `lle_fx_bus.py gain`) | 0.1865 (0.007757 / 0.04160): the master word `0x3E3F1412` = 0.1866 and nothing else | VERIFIED (LLE, one program; the trace samples the last block of each tick) |
-| Bus over engine sample, if the engine's scale is the DAC fraction (`DAC = 2 * host`, [absolute-level-chain](absolute-level-chain.md)) | `1 / (2 * 0.1866)` = 2.68 | ASSUMED (the premise) |
-| Bus over engine from the levels of the same program and note: bus peak 0.04160 over the native `ns4 render-patch` peak 0.308 (command below) | 0.135 | EMPIRICAL (one program; the effect paths differ) |
+| Host peak over the peak of the loudest FX1 bus buffer (`B3 Old Forest`, 6,000 ticks, `lle_fx_bus.py gain`) | 0.1865 (0.007757 / 0.04160): the master word `0x3E3F1412` = 0.1866. `DAC = 2 * host = 0.3732 * bus * post-bus fader`, and the fader `(v / 127)^2` is 1 on this program ([fx1-stage-gains](fx1-stage-gains.md)). It is not 1 on every program: `Smooth_Lead` has fader 0.559551 ([census CSV](data/lle-fx1-census.csv), `8:Bank_A_Smooth_Lead`) | VERIFIED (LLE, one program) |
+| Final output comparison (`lle_fx_bus.py scale`, note 60 velocity 100): LLE host over `0.1866 *` the native render's peak. `B3 Old Forest` 0.007757 / 0.3084, `Farfisa II` 0.016812 / 0.4785 (host and native peaks; no bus peak was recorded for `Farfisa II`) | 0.135, 0.188 | EMPIRICAL |
 
-The two do not agree. Against the LLE output in DAC terms (`2 * host` = 2 * 0.007757 = 0.0155), the native peak 0.308 is 26 dB higher. **The absolute scale stays open**; it belongs to the level chain work (row 25 of [audio-remaining](audio-remaining.md), bean `ns4-lvc1`).
+**Neither figure is the bus over the engine sample at the delay input**, which is what the delay needs:
+
+- The native render's peak is its **final output**. The native engine runs its effects before `mix_frame` applies the layer fader and the bus gain, and the master stage follows, so this ratio moves with the fader while the delay input does not.
+- No ratio is given for piano or synth. The piano's native scales are counted in different units (0.55 per level word; 0.7464 per SMP gain word, whose voices also carry the hold gain 0.21875, `piano/smp_unit.rs`), and whether the FX1 SMP bus words (2.85, D475) sit before the delay input was not composed.
+
+Settling it needs the same stroke read at the two delay inputs: the LLE bus buffer at the delay stage, and the native chain's input frame. **Open.**
 
 ## 3. How much the scale matters to the delay
 
 `cargo test -p nord-core --lib tests_delay_bus_scale -- --nocapture`: the engine delay (`delay_line`, feedback 0.8, 20 ms), each `delay_filter` mode, run with its samples scaled to each candidate and back; level of the difference after the burst, in dB.
+
+The two "Bus / engine" values are illustrative candidates a factor of 20 apart: 2.68 is `1 / 0.3732` (an engine sample taken as the DAC fraction, fader 1), 0.135 the `B3 Old Forest` final-output figure. Neither is established at the delay input (section 2).
 
 | Burst level | Bus / engine | Mode | Off | Low-pass | High-pass | Band-pass |
 |---|---|---|---|---|---|---|
@@ -47,11 +53,11 @@ In the delay, the level stage's floor and cap and the Analog shaper see the abso
 ## Implications
 
 - The wiring premise of `--fx-delay-fb-chorus` and `--fx-delay-fb-space` is confirmed against the firmware: the ARM links them after the delay. D1223 and D1227 still keep both off until a hardware recording shows the colour, and that condition stands. Their independence of the bus scale is ASSUMED.
-- `delay_line` and `delay_analog_fw` depend on the bus scale: little with the filter Off or High-pass, strongly for quiet signals with Low-pass or Band-pass if the scale is 0.135. Settling the scale matters for those.
+- `delay_line` and `delay_analog_fw` depend on the bus scale: little with the filter Off or High-pass, strongly for quiet signals with Low-pass or Band-pass if the scale is far under 1. Which row of the table below applies to each path is not known.
 
 ## Follow-ups
 
-1. The absolute scale (level chain).
+1. Matching taps at the delay input, LLE and native, per source path.
 2. A hardware recording of one short note with a feedback effect.
 3. The same ARM-linked check for `VIBE`, `FLAM`, `ENS`.
 
@@ -72,6 +78,7 @@ NS4_LLE_BOOT_POOLS=1 NS4_LLE_DM_TRACE=fx1:C0458:64 NS4_LLE_DM_TRACE_FILE=T \
     target/release/lle_golden --dir DIR --scenario pno-key --ticks 6000 --write --pins PINS --wav WAV
 python tools/lle_fx_bus.py links WAV/pno-key_6000
 python tools/lle_fx_bus.py gain T WAV/pno-key_6000.wav
+python tools/lle_fx_bus.py scale WAV/pno-key_6000.wav native.wav
 ```
 
 The `--value 0` of `patch` is the stored keyboard-sync value of these programs, except where the program stores another.
