@@ -75,7 +75,7 @@ The editor shares `modern_ui.json` with the standalone app (`editor/prefs.rs`, `
 | Primary `.ns4b` library | project path, else `config.json` (D264); the project's is opened once the host restored it | `config.json` and the project, when the user opens one |
 | Window size | project state; a new instance takes `plugin_window_size` | after the user drags the corner handle |
 | Window position | the host places plugin windows | never |
-| Settings menu values, MIDI input port, hidden keybed | standalone app only (`modern_ui/menu_persist.rs`); the plugin's menu settings are host parameters saved with the project | by the standalone app on exit |
+| Settings menu values, MIDI input port, hidden keybed | standalone app only (`modern_ui/menu_persist.rs`): items the user set or reset; never Local Control, which is On at every start. The plugin's menu settings are host parameters saved with the project | by the standalone app on exit |
 
 Writes take a lock (`modern_ui.lock`), and favorites and user presets merge entry by entry, also when the app exits. Limits: instances and the app do not watch the file, so another writer's changes show after the next save or reopen, and the last writer of any other setting wins. The app saves window size and position in logical pixels, not egui points, so the text size no longer changes them between launches. Not checked in a DAW host.
 

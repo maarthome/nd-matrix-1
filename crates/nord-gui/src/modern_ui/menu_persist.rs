@@ -42,14 +42,16 @@ pub fn midi_choice(stored: &StoredMidiInput) -> MidiChoice {
     }
 }
 
-/// The items of `menu` that differ from their default.
+/// Local Control always reverts to On at power-up (manual p.57): neither saved nor restored.
+const LOCAL_CONTROL: &str = "midi.1.local_control";
+
+/// The items of `menu` the user set or reset, a chosen default included.
 pub fn menu_snapshot(menu: &MenuUi) -> BTreeMap<String, StoredValue> {
     all_items()
         .into_iter()
+        .filter(|(_, item)| item.id != LOCAL_CONTROL && menu.chosen(item.id))
         .filter_map(|(_, item)| {
-            let v = menu.value(&item);
-            let stored = match v {
-                _ if v == item.default => return None,
+            let stored = match menu.value(&item) {
                 Value::Bool(b) => StoredValue::Bool(b),
                 Value::Index(i) => StoredValue::Index(i),
                 Value::Int(i) => StoredValue::Int(i),
@@ -84,7 +86,9 @@ pub fn restore_menu(
     audio: &AudioHandle,
 ) {
     for (id, value) in stored {
-        let Some(item) = find_item(id) else { continue };
+        let Some(item) = find_item(id).filter(|i| i.id != LOCAL_CONTROL) else {
+            continue;
+        };
         let Some(value) = accept(&item, *value) else {
             continue;
         };
@@ -156,5 +160,45 @@ mod tests {
         let transpose = find_item("system.2.transpose").unwrap();
         assert_eq!(menu.value(&transpose), Value::Int(6));
         assert_eq!(rx.try_iter().count(), 1);
+    }
+
+    #[test]
+    fn a_chosen_default_reaches_the_engine_after_a_restart() {
+        // SP-1 is the menu default, the engine starts as SP-2.
+        let mut menu = MenuUi::default();
+        assert!(
+            menu_snapshot(&menu).is_empty(),
+            "untouched items are not saved"
+        );
+        menu.set("pedal.3.sustain_type", Value::Index(0));
+        let (audio, rx) = AudioHandle::new();
+        restore_menu(&menu_snapshot(&menu), &mut MenuUi::default(), &audio);
+        assert!(rx.try_iter().any(|c| matches!(
+            c,
+            AudioCommand::Program(ProgramEdit::Settings(SettingsEdit {
+                id: "pedal.3.sustain_type",
+                value: Value::Index(0),
+            }))
+        )));
+        let mut reset = MenuUi::default();
+        reset.reset_all();
+        assert!(menu_snapshot(&reset).contains_key("pedal.3.sustain_type"));
+    }
+
+    #[test]
+    fn local_control_off_does_not_survive_a_restart() {
+        let mut menu = MenuUi::default();
+        menu.set(LOCAL_CONTROL, Value::Bool(false));
+        assert!(!menu_snapshot(&menu).contains_key(LOCAL_CONTROL));
+        // a file written before the item was excluded
+        let old = BTreeMap::from([(LOCAL_CONTROL.to_string(), StoredValue::Bool(false))]);
+        let (audio, rx) = AudioHandle::new();
+        let mut restored = MenuUi::default();
+        restore_menu(&old, &mut restored, &audio);
+        assert!(rx.try_recv().is_err());
+        assert_eq!(
+            restored.value(&find_item(LOCAL_CONTROL).unwrap()),
+            Value::Bool(true)
+        );
     }
 }
