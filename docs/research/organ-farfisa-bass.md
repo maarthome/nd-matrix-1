@@ -672,6 +672,40 @@ Median p99 with `auto`, `organ-bass-fast`: 0.78 ms unpaced, 1.26 ms paced. Deadl
 
 The PGO training of `tools/pgo_release.py` runs without the update file (D20, D128), so the stage routines are built from no profile.
 
+## 27. Optimizing the exact stage: what a profile shows and what is left (2026-12-24)
+
+Checked: 2026-12-24. Sources: `b3_bass_fw/exact.rs`, `native/`, `organ_fw_bench`, `ns4 bench`, `valgrind --tool=callgrind`, the OS v1.66 update file (local). Question: the owner asked for the Bass stage itself to be optimized (0.8 ms per block also in exact mode, paced, and on one core). How far does the code go?
+
+**Profile** (oracle chord, per generator plus processor call): 866 multiplies and 846 adds and subtracts; 72 of them leave the host fast path, 53 of those on an exact midpoint of the 32 bit grid in an add. About 110,000 instructions per call.
+
+**Change.** A sum on a midpoint is now settled on the host (`exact::midpoint`: the 2Sum error gives the side, an exact tie goes to the even significand) instead of the integer add. Exponent zero operands and results out of range still go to the integer routine. VERIFIED: `exact::tests` (1,000,000 random pairs and the exact and inexact midpoint cases, against `f40`), the interpreter comparisons of `native::tests`, the output hashes of all five `organ_fw_bench` stages and of the `ns4 bench` scenarios.
+
+| Measure | Before | After |
+|---|---|---|
+| callgrind, instructions of one `organ_fw_bench` run (five stages, loading included) | 37.02 G | 35.59 G (-3.9 percent) |
+| of which `add_slow` | 2.16 G | 0.73 G |
+| `organ_fw_bench` Bass exact, s of CPU per s of audio, pinned to one core, median of 15 | 0.207 | 0.204 |
+
+`ns4 bench` (PGO release build, median of 6 interleaved runs, mean ms per block, unpaced / paced). The host varies by about 15 percent between runs, so differences under 0.1 ms are not resolved:
+
+| Scenario | Before, 0 workers | After, 0 workers | Before, `auto` | After, `auto` |
+|---|---|---|---|---|
+| `organ-bass-off` | 0.70 / 0.91 | 0.74 / 0.95 | 0.48 / 0.61 | 0.48 / 0.61 |
+| `organ-bass` (exact) | 1.27 / 1.51 | 1.21 / 1.48 | 1.11 / 1.27 | 1.03 / 1.23 |
+| `organ-bass-fast` (unchanged code) | 0.82 / 1.07 | 0.83 / 1.08 | 0.62 / 0.80 | 0.61 / 0.77 |
+
+**Budget: not met** for the exact mode (1.03 ms with workers) nor on one core.
+
+| Case | What is left |
+|---|---|
+| One core, paced | The preset without the stage already costs 0.91 to 0.95 ms: no change to the stage can meet 0.8 ms on this host |
+| Exact, workers, paced | 0.61 ms without the stage leaves 0.19 ms for a stage that costs about 0.6 ms |
+| Exact, workers, unpaced | 0.48 ms without the stage leaves 0.32 ms: needs the critical path of the stage roughly halved |
+
+**Open lever, not built: generator and processor on two threads.** VERIFIED (address log over 3,000 chord calls, one-off harness): the generator writes 182 words the processor reads; the processor writes no word the generator reads; both write `0xB33BA..BB`. The chain is feed forward, so a generator running ahead of the processor gives the same words. The two cost about the same (s23 and a one-off timing), so the stage critical path would fall by up to about half, about 0.25 to 0.3 ms (ASSUMED, not prototyped). It would reach the unpaced exact case only, with no margin, and needs one pool task to wait on another, which the pool does not do today ([fx-worker-pool](../specs/fx-worker-pool.md): a preempted worker then delays the block).
+
+Also tried: PGO training of the stage on synthetic words (no gain in `organ_fw_bench`; not kept).
+
 ## Implications
 
 - The Farfisa generator is fully decoded and ported; the Farfisa audio is not reachable until the ARM weights and the filter table are captured (OQ19). The documented structure (four weighted sums, biquads, 8 lattice sections, four gains) gives the model target.
