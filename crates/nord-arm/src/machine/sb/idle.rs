@@ -73,6 +73,9 @@ pub fn probe_idle_v2_counted(
     limit: u64,
     c: &mut V2Counters,
 ) -> (Option<u64>, Option<Stop>) {
+    if m.irq_pending != 0 {
+        return (None, None); // a skip could jump over the unmask
+    }
     let start = m.cpu.clone();
     m.bus.probing = true;
     m.bus.impure = false;

@@ -226,6 +226,9 @@ fn window(
     limit: u64,
     c: &mut WatchCounters,
 ) -> (Option<u64>, Option<Stop>) {
+    if m.irq_pending != 0 {
+        return (None, None); // a skip could jump over the unmask
+    }
     let start = m.cpu.clone();
     c.windows += 1;
     m.bus.probing = true;
