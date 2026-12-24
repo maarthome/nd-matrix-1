@@ -330,3 +330,22 @@ fn a_destination_link_loop_is_an_error() {
     assert!(std::fs::symlink_metadata(&dst).unwrap().is_symlink());
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[cfg(unix)]
+#[test]
+fn a_chain_of_forty_links_is_followed() {
+    let dir = scratch_dir("forty");
+    let src = dir.join("in.ns4b");
+    std::fs::write(&src, sample()).unwrap();
+    // link1 -> real.ns4b (missing), link2 -> link1, ... link40 -> link39: Linux follows 40.
+    let mut last = "real.ns4b".to_string();
+    for n in 1..=40 {
+        let name = format!("link{n}");
+        std::os::unix::fs::symlink(&last, dir.join(&name)).unwrap();
+        last = name;
+    }
+    rewrite_backup_file(&src, &dir.join(last), &[put("meta.xml", b"<backup/>")]).unwrap();
+    let real = std::fs::read(dir.join("real.ns4b")).unwrap();
+    assert_eq!(dump(&real)[0].1, b"<backup/>");
+    std::fs::remove_dir_all(&dir).unwrap();
+}

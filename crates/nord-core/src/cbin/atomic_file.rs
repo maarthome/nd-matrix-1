@@ -38,7 +38,8 @@ const MAX_LINKS: usize = 40;
 /// does not exist yet is followed too (`canonicalize` fails there).
 fn follow_links(dst: &Path) -> io::Result<PathBuf> {
     let mut path = dst.to_path_buf();
-    for _ in 0..MAX_LINKS {
+    // one more pass than links: the last one looks at the file the chain ends on
+    for _ in 0..=MAX_LINKS {
         let Ok(next) = fs::read_link(&path) else {
             return Ok(path);
         };
