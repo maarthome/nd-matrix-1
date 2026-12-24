@@ -33,9 +33,6 @@ impl PianoLayer {
             r.y1 = 0.0;
             r.y2 = 0.0;
         }
-        self.pedal_noise_env = 0.0;
-        self.pedal_brush_env = 0.0;
-        self.pedal_lp_state = 0.0;
         self.timbre_lp = 0.0;
         self.timbre_bp_state = [0.0; 2];
         self.timbre_low_lp = 0.0;
@@ -96,6 +93,8 @@ mod tests {
             let mut layer = layer(true);
             layer.timbre = timbre;
             layer.note_on(60, 100);
+            // the pedal noise and its send into the strings are sounding too
+            layer.set_damper_pedal(true, 127);
             for _ in 0..2400 {
                 layer.render_frame();
             }
@@ -172,7 +171,7 @@ mod tests {
         (((sq / n as f64).sqrt()) as f32, peak)
     }
 
-    /// Lets the pedal-press thump and brush noise (`pedal_noise_enabled`) die away, so the
+    /// Lets the pedal-press noise (`pedal_noise_enabled`) die away, so the
     /// window that follows measures the note and not the pedal.
     fn settle(layer: &mut PianoLayer) {
         for _ in 0..48 * 800 {

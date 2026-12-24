@@ -33,10 +33,11 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         "engine",
         480000,
         0.735941,
-        0.162569,
+        0.162465,
         // D1314a and D1314 (the synth Amp EQ's 4-frame routine; the firmware reverb words are D1330): Linux
-        // x86_64 release; not yet re-run on Windows, so `WHOLE` below is stale too.
-        "74d79b166a0255f943522ddc591745dcf5520a0fdab40137c2173264a69485b0",
+        // x86_64 release; not yet re-run on Windows, so `WHOLE` below is stale too. D1424: the
+        // sustain pedal of this segment plays the modelled pedal noise.
+        "a9f56c76b3692235c203596714c97ecb1f0a4e8903ee5c31ec289322c0ea4300",
     ),
     (
         "synth",
