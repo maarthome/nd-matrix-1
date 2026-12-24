@@ -198,6 +198,26 @@ fn moved_parameters_become_panel_events_and_unmoved_ones_do_not() {
 }
 
 #[test]
+fn a_moved_drawbar_is_forwarded_with_the_inverted_sample() {
+    let params = Arc::new(Stage4Params::default());
+    let mut b = LleBridge::active(64);
+    let mut ends = b.take_engine_ends().unwrap();
+    b.bind_params(&params);
+    let id = nord_core::lle_io::panel_pots::pot_id("Drawbar 1").unwrap();
+    let i = b.controls.iter().position(|c| c.id == id).unwrap();
+    assert_eq!(b.shadow[i], 1.0, "drawbar_1_16 starts pulled out (8)");
+    b.shadow[i] = 0.0;
+    b.scan_params();
+    let got = ends.events.pop().expect("one panel event");
+    // position 8 is sample 0 on the firmware's converter
+    assert_eq!(
+        got.event,
+        LleEvent::Panel(nord_core::lle_io::PanelEvent::Analog { id, value: 0 })
+    );
+    assert!(ends.events.pop().is_none());
+}
+
+#[test]
 fn attached_backend_echoes_events_as_telemetry_to_the_editor_side() {
     let mut b = LleBridge::active(64);
     assert!(b.attach_backend(Box::new(FakeBackend::new())));
