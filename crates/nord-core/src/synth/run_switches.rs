@@ -19,6 +19,7 @@ impl SynthLayer {
         self.measured_tick = old.measured_tick;
         self.measured_laws = old.measured_laws;
         self.firmware_restrike = old.firmware_restrike;
+        self.age_frame = old.age_frame;
         self.set_fw_voice_pool(old.fw_voice_pool);
         // oscillator stages and their parameter words
         self.strip_stages = old.strip_stages;
@@ -46,11 +47,11 @@ impl SynthLayer {
             .clone_from(&old.stage_unison_phases);
         // filter
         self.fw_filter_law = old.fw_filter_law;
+        self.fw_filter_drive = old.fw_filter_drive;
         self.super_lp24_scale = old.super_lp24_scale;
         self.fw_resonance = old.fw_resonance;
         self.fw_res_smooth = old.fw_res_smooth;
         self.filter_type_gain = old.filter_type_gain;
-        self.fw_filter_drive = old.fw_filter_drive;
         self.fw_stage3 = old.fw_stage3;
         self.fw_ladder_law = old.fw_ladder_law;
         self.fw_ladder_rate = old.fw_ladder_rate;

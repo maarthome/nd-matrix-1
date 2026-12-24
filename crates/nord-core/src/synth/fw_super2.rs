@@ -329,8 +329,10 @@ mod tests {
         const CASE: usize = 3 + 2 * 8 + 16;
         assert_eq!(gold::STAGE_IN.len() / CASE, gold::STAGE_OUT.len() / 8);
         for (n, (case, want)) in gold::STAGE_IN
-            .chunks_exact(CASE)
-            .zip(gold::STAGE_OUT.chunks_exact(8))
+            .as_chunks::<CASE>()
+            .0
+            .iter()
+            .zip(gold::STAGE_OUT.as_chunks::<8>().0)
             .enumerate()
         {
             let f = |i: usize| f32::from_bits(case[i]);

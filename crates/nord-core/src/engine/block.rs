@@ -166,6 +166,7 @@ impl Stage4Engine {
         self.apply_zone_octave_limits();
         self.limit_synth_pool();
         self.run_generate_stage(out.len());
+        self.stamp_synth_frame(out.len());
         self.run_fx_stage(out.len());
         let ctrl = self.render_controllers();
         for (f, y) in out.iter_mut().enumerate() {

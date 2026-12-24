@@ -26,7 +26,7 @@
 | Same key again | reuses its voice | new voice |
 | Cut voice | quietest amp envelope | released before held, then oldest note-on |
 
-ASSUMED in the port: a voice whose envelope has ended is free; a cut voice stops without a fade; notes held by a pedal count as held; arpeggiator and direct (multitimbral) notes beyond the limit are cut at the next block, engine notes at once.
+ASSUMED in the port: a voice whose envelope has ended is free; a cut voice stops without a fade; notes held by a pedal count as held; arpeggiator and direct (multitimbral) notes beyond the limit are cut at the next block, engine notes at once. Ages are audio frames: host notes of one frame in call order, then arpeggiator notes, ties by layer, so renders do not depend on the worker threads.
 
 ## 3. Reproduce
 

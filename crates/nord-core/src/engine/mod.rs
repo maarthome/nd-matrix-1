@@ -263,6 +263,8 @@ pub struct Stage4Engine {
     program_level_db: f32,
     /// The program's `MasterClockKbdSync` (`clock_sync`).
     clock_kbd_sync: u8,
+    /// Audio frames rendered, the age base of the synth voice pool (`voice_pool.rs`).
+    synth_pool_frame: u64,
     program_gain: f32,
     /// Synth layer faders follow `(v / 127)^2` like the piano and organ layers. VERIFIED: the synth
     /// layer level handler `0xC011BB48` (ids `0xA4..0xA6`) run in the ARM harness stores
@@ -277,13 +279,14 @@ pub struct Stage4Engine {
     /// switching it on in the audio thread allocates nothing (D483). Engine owned, so program
     /// state, clipboards and layer swaps never copy or drop it.
     pub(crate) leslie_parked: [Option<Box<crate::fx::FwLeslie>>; 3],
-    /// Opt-in (`--organ-octave-limit`): the organ Octave Shift is limited by the layer's key zone
+    /// On by default since D1314b: the organ Octave Shift is limited by the layer's key zone
     /// as the firmware does it ([`zone_octave`]). A run option, so Layer Init keeps it.
     pub organ_octave_limit: bool,
-    /// Opt-in (`--piano-octave-limit`): the same limit on the Piano Octave Shift. A run option.
+    /// On by default since D1314b: the same limit on the Piano Octave Shift. A run option.
     pub piano_octave_limit: bool,
-    /// Opt-in (`--synth-sustain-pedal`): the Synth layers follow the SUSTPED bit of the loaded
-    /// program (`cbin::synth_sustain`), and the firmware default (on) when no program is loaded.
+    /// The Synth layers follow the SUSTPED bit of the loaded program (`cbin::synth_sustain`), and
+    /// the firmware default (on) when no program is loaded. On by default since D1314;
+    /// `--legacy-synth-sustain-pedal` keeps them released.
     pub synth_sustain_program: bool,
     /// Opt-in (`--program-fx-global`): a loaded program sets [`Stage4Engine::fx_sharing`] from its
     /// GLOBAL effect flags (`cbin::program_flags`). Set with `set_program_fx_global`.
@@ -406,13 +409,14 @@ impl Stage4Engine {
             held_transpose: Box::new([[0; 128]; 16]),
             program_level_db: 0.0,
             clock_kbd_sync: 0,
+            synth_pool_frame: 0,
             program_gain: 1.0,
             synth_layer_law: true,
             firmware_piano_fx1: false,
             leslie_parked: [None, None, None],
-            organ_octave_limit: false,
-            piano_octave_limit: false,
-            synth_sustain_program: false,
+            organ_octave_limit: true,
+            piano_octave_limit: true,
+            synth_sustain_program: true,
             program_fx_global: false,
             program_performance: false,
             clipboard: None,

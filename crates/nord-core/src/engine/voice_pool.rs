@@ -5,6 +5,15 @@ use super::*;
 use crate::synth::SYNTH_POOL_VOICES;
 
 impl Stage4Engine {
+    /// Moves the age base past a rendered chunk and hands it to the three layers, also to those
+    /// that did not render, so the notes of every path compare.
+    pub(super) fn stamp_synth_frame(&mut self, frames: usize) {
+        self.synth_pool_frame += frames as u64;
+        for layer in [&mut self.synth_a, &mut self.synth_b, &mut self.synth_c] {
+            layer.age_frame = self.synth_pool_frame;
+        }
+    }
+
     /// Cuts what the three layers sound beyond the pool, oldest released first. Runs at each
     /// engine note-on, so later events of the same instant cannot change the choice, and before
     /// each chunk for arpeggiator and direct notes. Allocation free.

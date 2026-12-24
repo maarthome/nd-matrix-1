@@ -116,6 +116,7 @@ impl SynthLayer {
 
         // Find existing note voice to re-trigger, or first inactive voice, or steal oldest/quietest
         let limit = self.voice_limit();
+        let born = self.note_age();
         let idx = mono_idx
             // Opt-in `firmware_restrike`: the ARM gives every strike a new voice and the old one
             // keeps sounding (`docs/research/synth-sustped.md` s5).
@@ -247,7 +248,7 @@ impl SynthLayer {
             UNISON_START_PHASES
         };
         self.voices[idx] = SynthVoice {
-            born: voice_pool::next_born(),
+            born,
             active: true,
             gate: true,
             note,
@@ -587,6 +588,7 @@ mod tests {
     fn glide_is_constant_rate_so_two_octaves_take_twice_as_long() {
         let time_for = |hi_note: u8| {
             let mut s = SynthLayer::new(48_000.0);
+            s.glide_law = false; // the firmware law (D1314) scales the speed with the interval
             s.mono = true;
             s.legato = true;
             s.glide_sec = 0.1;

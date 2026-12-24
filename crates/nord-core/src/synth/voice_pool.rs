@@ -8,19 +8,33 @@ use std::sync::atomic::{AtomicU64, Ordering};
 /// targets, and unison adds none (`tools/arm_voice_pool.py`).
 pub const SYNTH_POOL_VOICES: usize = 48;
 
+/// Age of a note-on: the audio frame it sounds at, then the order within that frame.
+pub(crate) type NoteAge = (u64, u64);
+
 /// Which voice goes first is the smaller value: released before held, then the older note-on.
 /// VERIFIED: ARM harness, whatever the pitch, the layer or the order of the releases.
-pub(crate) type VictimRank = (bool, u64);
+pub(crate) type VictimRank = (bool, NoteAge);
 
-/// The next voice age. One count for the process, so the ages of different layers compare
-/// whichever path started the note (engine, arpeggiator or a direct `note_on`). Only the order
-/// within one engine matters, which other engines counting in between do not change.
-pub(super) fn next_born() -> u64 {
+/// Order of the host's note-ons within one frame. One count for the process, so it holds across
+/// layers; only the order within one engine matters, which other engines do not change.
+fn next_host_note() -> u64 {
     static NOTE_ONS: AtomicU64 = AtomicU64::new(1);
     NOTE_ONS.fetch_add(1, Ordering::Relaxed)
 }
 
 impl SynthLayer {
+    /// The age of a note starting now. Arpeggiator notes come from the render, where layers may
+    /// run on different threads, so they take no count: the frame orders them, after the host's
+    /// notes of that frame, and equal ones by layer (the engine) or slot.
+    pub(super) fn note_age(&self) -> NoteAge {
+        let order = if self.age_in_render {
+            u64::MAX
+        } else {
+            next_host_note()
+        };
+        (self.age_frame, order)
+    }
+
     /// Switches the pool law on or off. Allocation free: the storage always holds
     /// [`SYNTH_POOL_VOICES`]; voices past the new limit end.
     pub fn set_fw_voice_pool(&mut self, on: bool) {
@@ -118,5 +132,29 @@ mod tests {
             synth.note_off(60);
         }
         assert_eq!(notes(&synth), [60, 60, 60]);
+    }
+
+    #[test]
+    fn arpeggio_ages_follow_the_frame_not_the_render_order() {
+        let layer = |frame: u64| {
+            let mut s = SynthLayer::new(48_000.0);
+            s.arp_mode = crate::synth::ArpMode::Up;
+            s.age_frame = frame;
+            s.note_on(60, 90);
+            s
+        };
+        let (mut late, mut early) = (layer(63), layer(0));
+        // the later note renders first, as a worker thread may do
+        let ages = [&mut late, &mut early].map(|s| {
+            let start = s.age_frame;
+            while s.sounding_voices() == 0 {
+                s.render_voices();
+                assert!(s.age_frame - start < 48_000, "no arpeggio step");
+            }
+            let (rank, _) = s.pool_victim().unwrap();
+            assert_eq!(rank.1, (s.age_frame - 1, u64::MAX));
+            rank.1
+        });
+        assert!(ages[1] < ages[0]);
     }
 }

@@ -60,7 +60,10 @@ impl SynthLayer {
         };
 
         // 2. Advance Arpeggiator
+        self.age_in_render = true;
         self.tick_arpeggiator(inv_fs);
+        self.age_in_render = false;
+        self.age_frame += 1;
 
         // 3. Render and sum polyphonic voices
         let mut mix_l = 0.0f32;
@@ -368,14 +371,17 @@ impl SynthLayer {
                     0.0
                 } else {
                     let term = fw_osc_ctrl::env_term(self.osc_env_amount, v.oenv);
-                    if self.osc_env_velocity {
+                    if !self.osc_env_velocity {
+                        term
+                    } else if self.osc_ctrl_env_fw_velocity {
                         // VERIFIED: the control word takes the term times `G / 128`, at both
                         // signs (`tools/synth_osc_ctrl_law.py`; 7 key bytes of a positive amount,
                         // `tools/synth_velocity_apply.py depth`).
                         let key = super::fw_velocity::key_byte(v.velocity);
                         term * super::fw_velocity::filter_factor(key)
                     } else {
-                        term
+                        // ASSUMED: linear velocity (`--legacy-synth-osc-ctrl-env-velocity`).
+                        term * v.velocity
                     }
                 };
                 // the live Osc Ctrl dial of an FM layer writes `fm_amount` only
