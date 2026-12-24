@@ -45,6 +45,7 @@ mod tests {
                 location_index: 3,
                 category_id: 18,
                 schema_id: 0x00CD,
+                schema_le: 0x00CD,
                 checksum: 0,
                 reserved: [0; 18],
             },

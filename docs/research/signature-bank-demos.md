@@ -154,7 +154,7 @@ The LLE images are built as in [native-vs-lle-full-sound](native-vs-lle-full-sou
 
 ## Follow-ups
 
-- Read the decay threshold in the running LLE after a recall, and find the ARM or DSP write that sets it (OQ98).
+- Read the decay threshold in the running LLE after a recall, and find the ARM or DSP write that sets it (OQ99).
 - Render Voyage BA in the LLE with the amp off to see whether the dark top is the filter or the half rate FX units.
 - Find why the LLE does not hold the pitches of Wannabe Guit BB, renders the DLO 808 layer wrong, and is silent for the layer B upright.
 - Fix or report the two piano route faults of `lle_engine_run`.

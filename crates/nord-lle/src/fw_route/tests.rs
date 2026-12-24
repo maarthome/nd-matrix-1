@@ -93,7 +93,7 @@ fn engine_of(names: &[&str]) -> LleEngine<FakeArm> {
     .unwrap()
 }
 
-fn plan() -> Plan {
+pub(super) fn plan() -> Plan {
     let strips = |d: &str| {
         parse(&if d == "ORG" {
             tone_l2(&[0, 1])
@@ -400,5 +400,102 @@ fn consecutive_tone_passes_reach_fx_while_the_organ_half_ping_pongs() {
         // the older half, then of the newer one
         let organ = [0, 1, 2, 3].map(|k| dm(&mut e, 4).dm_read(0x90 + ORGAN_WORD + k).unwrap());
         assert_eq!(organ, [n - 1, n + 99, n, n + 100], "n={n}");
+    }
+}
+
+/// The engine's node order.
+const ENGINE: [&str; 8] = ["pno1", "pno2", "org1", "org2", "sy", "smp", "fx1", "fx2"];
+
+/// An SMP chip whose units carry the pass number, so a delivery moved by one pass shows.
+struct Stream {
+    frames: Vec<Frame>,
+    pass: u32,
+}
+
+impl BusNode for Stream {
+    fn in_frames(&self) -> usize {
+        0
+    }
+    fn set_unit_port(&mut self, _: bool) -> bool {
+        true
+    }
+    fn port_output(&self, _: u32) -> &[Frame] {
+        &self.frames
+    }
+    fn run_pass(&mut self, _: &[Frame]) -> Result<Vec<Frame>, String> {
+        self.pass += 1;
+        self.frames = vec![[self.pass as f32; 2]; 4 * 10];
+        Ok(vec![])
+    }
+}
+
+/// The FX words the routing delivers, after every one of `ticks` ticks.
+fn fx_trace(threads: usize, ticks: u32) -> Vec<Vec<u32>> {
+    let chips = ENGINE
+        .iter()
+        .zip(0..)
+        .map(|(n, i)| {
+            let mut memory = Memory {
+                core: Core::new(&[]),
+                detached: false,
+            };
+            if *n == "sy" {
+                put_tcbs(&mut memory.core);
+                // the pitch link, as with the real images: it puts the SY and the SMP in a wave
+                // of their own, ahead of FX core 1
+                crate::sy_pitch::tests::put_rings(&mut memory.core);
+            }
+            let node: Box<dyn BusNode> = match *n {
+                "smp" => Box::new(Stream {
+                    frames: Vec::new(),
+                    pass: 0,
+                }),
+                "pno2" => Box::new(Tone {
+                    core: memory.core,
+                    n: 0,
+                }),
+                _ => Box::new(memory),
+            };
+            ChipNode {
+                comm: i,
+                core: 0,
+                name: (*n).into(),
+                node,
+            }
+        })
+        .collect();
+    let names: Vec<String> = ENGINE.map(String::from).into();
+    let mut e = LleEngine::new(
+        FakeArm::default(),
+        chips,
+        routes(&names).unwrap(),
+        Precision::Exact,
+    )
+    .unwrap();
+    e.set_fw_routing(plan()).unwrap();
+    e.bus.set_threads(threads);
+    (0..ticks)
+        .map(|_| {
+            e.step().unwrap();
+            [6, 7]
+                .into_iter()
+                .flat_map(|node| {
+                    (0x90..0xB0)
+                        .chain(0x500..0x520)
+                        .chain(0x600..0x620)
+                        .map(move |a| (node, a))
+                })
+                .map(|(node, a)| dm_of(&mut e, node, a))
+                .collect()
+        })
+        .collect()
+}
+
+#[test]
+fn the_fx_words_do_not_depend_on_the_thread_count() {
+    let serial = fx_trace(1, 16);
+    assert!(serial.last().unwrap().iter().any(|&w| w != 0));
+    for threads in [2, 4, 8] {
+        assert_eq!(fx_trace(threads, 16), serial, "{threads} threads");
     }
 }

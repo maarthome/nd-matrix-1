@@ -51,6 +51,7 @@ All times assume an SMP update rate of 43,402.34 / 2 Hz (ASSUMED).
 |---|---|---|
 | Field | File byte `0x54B` is kept at `sound + 0x641C` (a run with the byte patched changes that address and `+0x5DA2` only) | EMPIRICAL (one-off run) |
 | Gate | `0xC00BD7D0..0xC00BD7E8` calls the job `0xC00AE174` only with the layer's String Res (`core + 0x352`) on and `sound + 0x641C` non-zero; `0xC00AF100` skips on zero too | VERIFIED (listing) |
+| Gate, run | With the layer's String Res on, two notes call `0xC00AE174` twice with a non-zero byte and never with zero: Velvet Grand patched to 0 stops calling it, Clavinet D6 patched to 1 starts. Never with String Res off | VERIFIED (run, `tools/arm_piano_string_res_gate.py`) |
 | Extra voice | With the byte patched to 0 on Velvet Grand the note-on level calls are the same: the damper-down stroke does not depend on it | EMPIRICAL (one-off run) |
 | Factory files with 0 | Clavinet D6, the 11 Electric sounds, DigiGrand 1 and 2, DX RubbaTines, DX7, Hybrid EP, Bright Grand Sml, EGrand 3 Sml, Marimba, Vibraphone (21 of 38) | VERIFIED (file bytes) |
 
@@ -100,5 +101,5 @@ Not ported: one pair of words for one note is not a law, and a fitted shape woul
 
 - Hardware clip: one v6 grand, soft and hard notes, Dyn Comp off and 3; one EP key release with Soft Release off and on (OQ73).
 - Answered: Soft Release at a pedal lift and at half pedal ([piano-soft-release-pedal](piano-soft-release-pedal.md)).
-- Trace the ARM code that computes the shaped release words, and what ends a timed ramp.
+- The shaped words are table entries ([piano-shaped-release](piano-shaped-release.md), ported opt-in). What ends a timed ramp is still open.
 - The voice the key-up takes `p` from when older voices are still in the slots.

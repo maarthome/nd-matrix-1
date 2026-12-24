@@ -146,6 +146,7 @@ mod tests {
                 location_index: location,
                 category_id: 7,
                 schema_id: 0x0139,
+                schema_le: 0x0139,
                 checksum: 0,
                 reserved: [0; 18],
             },

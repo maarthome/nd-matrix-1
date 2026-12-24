@@ -45,12 +45,14 @@ mod fw_knob_laws;
 mod fw_knob_words;
 mod fw_ladder;
 pub mod fw_ladder_law;
+mod fw_ladder_makeup;
 mod fw_ladder_tables;
 mod fw_lfo;
 mod fw_lfo_output;
 mod fw_misc;
 mod fw_osc_ctrl;
 mod fw_pure;
+mod fw_rare;
 pub mod fw_res_smoother;
 mod fw_shape;
 mod fw_shape34;
@@ -110,6 +112,8 @@ mod tests_fixed_osc_ctrl;
 #[cfg(test)]
 mod tests_fw_osc_ctrl;
 #[cfg(test)]
+mod tests_fw_rare_golden;
+#[cfg(test)]
 mod tests_fw_shape_switch;
 #[cfg(test)]
 mod tests_osc_ctrl_env_velocity;
@@ -138,6 +142,7 @@ pub use fw_knob_laws::{
     cutoff_word_for_knob, rate_index_for_knob, rate_word_for_knob, unit_word_for_knob, EnvKnobs,
     StripKnobs, DECAY_DISPLAY_TAU,
 };
+pub(crate) use fw_ladder_makeup::{attach as attach_ladder_makeup, load as load_ladder_makeup};
 pub use fw_pure::PureWave;
 pub use fw_shape::{fw_shape_wave, fw_shape_width};
 pub use fw_stages::{noise_sample, noise_step, saw_diff, spread_u, FwStage, FwStageState};
@@ -286,6 +291,8 @@ mod tests_strip;
 mod tests_super_lp24_a25;
 mod voice;
 mod voice_alloc;
+mod voice_pool;
+pub use voice_pool::SYNTH_POOL_VOICES;
 pub mod voice_edges;
 
 #[cfg(test)]
@@ -393,6 +400,9 @@ pub struct SynthLayer {
     /// Opt-in `--synth-fw-shape`: Shape saw plays stage `0x12169D` (Osc Ctrl moves its second saw)
     /// instead of a plain saw.
     pub fw_shape_waves: bool,
+    /// Opt-in `--synth-fw-rare-waves`: SUB OSC 1 and 2, SYNC 0 and SHAPE SINE 6 play their stages
+    /// (`fw_rare.rs`) instead of the stand-in waveform; strip chain with `strip_stages` only.
+    pub fw_rare_waves: bool,
     /// Strip chain only (opt-in): empirical oscillator-stage parameter block (`p_block.rs`).
     pub p_block: Option<PBlock>,
     /// Strip chain only (opt-in): the per-wave P table (`p_table.rs`); overrides `p_block` and also
@@ -484,6 +494,9 @@ pub struct SynthLayer {
     /// Opt-in: the firmware's Filter Drive stage after the filter (strip chain only,
     /// `fw_voice_drive.rs`).
     pub fw_filter_drive: bool,
+    /// The Ladder24 output gain table from the OS update file (`fw_ladder_makeup.rs`), used under
+    /// `fw_filter_drive`.
+    pub ladder_makeup: Option<std::sync::Arc<fw_ladder_makeup::LadderMakeup>>,
     /// Default on since D276 (`--no-synth-ladder-law` turns it off): Ladder24 layers run the modelled stage `0x12549D`
     /// at the firmware cutoff position (the linear ramp of the panel knob, [`fw_ladder_law`]) with
     /// the type factor 1.0 instead of the pole matching `from_r` and the fitted 0.8. Strip chain only.
@@ -749,8 +762,15 @@ pub struct SynthLayer {
     /// Shared sinc kernels for `SAMPLES` playback, built at construction (TD-08).
     sinc_kernels: Arc<crate::sinc::SincKernelSet>,
 
-    // 16 Polyphonic Voices
-    voices: [SynthVoice; MAX_SYNTH_VOICES],
+    /// [`SYNTH_POOL_VOICES`] slots, of which [`Self::voice_limit`] are used (heap: see
+    /// `uni_stages`).
+    voices: Vec<SynthVoice>,
+    /// Opt-in `--synth-fw-voice-pool`, set with [`Self::set_fw_voice_pool`].
+    pub(crate) fw_voice_pool: bool,
+    /// Audio frame of the next sample, set by the engine each chunk (`voice_pool.rs`).
+    pub(crate) age_frame: u64,
+    /// Set while a note starts from inside the render (the arpeggiator).
+    age_in_render: bool,
     /// Per voice, the stage states of the other lane and oscillator under `stage_unison`
     /// (heap: too large for the layer value; allocated here, never on the audio path).
     uni_stages: Vec<[FwStageState; 3]>,
@@ -822,6 +842,7 @@ impl SynthLayer {
             firmware_velocity: true,
             strip_shape: None,
             fw_shape_waves: false,
+            fw_rare_waves: false,
             p_block: None,
             p_table: Some(PTable::FITTED),
             p_wave: PWave::Other,
@@ -833,6 +854,7 @@ impl SynthLayer {
             layer_pan: 0,
             layer_pan_law: false,
             stage_unison_phases: None,
+            ladder_makeup: None,
             strip_stage: None,
             strip_stages: true,
             fw_filter_law: None,
@@ -975,8 +997,11 @@ impl SynthLayer {
             sample_sound: None,
             sinc_kernels: sample_osc::shared_sinc_kernels(),
 
-            voices: [SynthVoice::default(); MAX_SYNTH_VOICES],
-            uni_stages: vec![Default::default(); MAX_SYNTH_VOICES],
+            voices: vec![SynthVoice::default(); SYNTH_POOL_VOICES],
+            fw_voice_pool: false,
+            age_frame: 0,
+            age_in_render: false,
+            uni_stages: vec![Default::default(); SYNTH_POOL_VOICES],
         }
     }
 
@@ -1010,7 +1035,7 @@ mod tests {
     #[test]
     fn new_layer_has_all_voices_idle() {
         let s = SynthLayer::new(48_000.0);
-        assert_eq!(s.voices.len(), MAX_SYNTH_VOICES);
+        assert_eq!(s.voice_limit(), MAX_SYNTH_VOICES);
         assert!(s.voices.iter().all(|v| !v.active));
         assert_eq!(FM_RATIOS.len(), 16);
     }

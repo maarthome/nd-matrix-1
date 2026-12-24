@@ -387,8 +387,20 @@ impl FxDecoded {
     }
 
     pub fn pack(&self) -> Result<Vec<u8>, CbinError> {
-        let mut out = prepare_buffer(&self.raw_payload, Self::PAYLOAD_LEN, Self::BLOCK_TAG);
-        let mut w = BitWriter::new(&mut out);
+        let mut out = vec![0; Self::PAYLOAD_LEN];
+        self.pack_into(&mut out)?;
+        Ok(out)
+    }
+
+    /// [`Self::pack`] straight into the block's slice of a preset, so that the field recorder of
+    /// the write-back merge sees these writes (a copy from a second buffer would hide them).
+    pub(in crate::cbin) fn pack_into(&self, out: &mut [u8]) -> Result<(), CbinError> {
+        out.copy_from_slice(&prepare_buffer(
+            &self.raw_payload,
+            Self::PAYLOAD_LEN,
+            Self::BLOCK_TAG,
+        ));
+        let mut w = BitWriter::new(out);
 
         w.set_bit_pos(8)?;
         w.write_bool(self.mod1_enabled)?;
@@ -529,7 +541,7 @@ impl FxDecoded {
         w.write_bits(u32::from(self.reverb_type_raw & 0x07), 3)?;
         w.write_bits(u32::from(self.amp_type_new & 0x01FF), 9)?;
 
-        Ok(out)
+        Ok(())
     }
 }
 
