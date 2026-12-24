@@ -82,6 +82,14 @@ def test_hold_drafts_only_a_public_release_without_checksums(tmp_path, view, dra
     assert ("release edit v9.9.9 --draft=true" in calls) == drafted
 
 
+def test_the_upload_holds_the_release_again_right_before_it():
+    """A release created by hand during the build would stay public while assets upload."""
+    publish = job("publish")
+    again = "Hold again, for a release created by hand during the build"
+    assert publish.index(again) < publish.index("uses: softprops/action-gh-release")
+    assert script(again) == script("Draft a published release that has no checksum list yet")
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="runs the step with a POSIX shell script stub")
 def test_publishing_leaves_latest_to_the_version_number(tmp_path):
     gh = 'if [ "$2" = view ]; then echo 42; fi'
