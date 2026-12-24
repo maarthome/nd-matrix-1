@@ -28,4 +28,4 @@ Timed ramp, default flips, hardware recordings.
 
 ## Summary of Changes
 
-`piano/shaped_release.rs`, `--firmware-piano-shaped-release`, `tools/arm_piano_shaped_release.py`, `docs/research/piano-shaped-release.md`.
+D1457, `piano/shaped_release.rs`, `--firmware-piano-shaped-release`, `tools/arm_piano_shaped_release.py`, `docs/research/piano-shaped-release.md`.

@@ -131,7 +131,7 @@ The ticks below mean the model exists and is tested. Which parts match the firmw
 - [x] Piano String Res gate byte `0x54B` (`--firmware-piano-string-res-gate`, opt-in) and the key-up record choice as the ARM makes it, under the key-up opt-ins (D1373, [piano-dyncomp-soft-release](research/piano-dyncomp-soft-release.md) s4 and s5)
 - [x] Exact Aux KB velocity position on piano (`r8` input, under `--firmware-velocity-curves`, opt-in); synth not covered
 - [x] Piano release time from the sound data (`--firmware-piano-release-time`, opt-in, D1408, [piano-release-time](research/piano-release-time.md)); shaped and timed-ramp normal envelopes not ported
-- [x] Shaped piano release from the ARM tables (`--firmware-piano-shaped-release`, opt-in, [piano-shaped-release](research/piano-shaped-release.md))
+- [x] Shaped piano release from the ARM tables (`--firmware-piano-shaped-release`, opt-in, D1457, [piano-shaped-release](research/piano-shaped-release.md))
 - [ ] Normal envelope of the timed-ramp piano release (what ends the ramp is unknown)
 - [x] Piano attack against the firmware oracle ([piano-attack-oracle](research/piano-attack-oracle.md), D110): oracle chain equals the emulator, no attack word; slew rate word derived from the stroke record (48/48 Felt, 7/7 Velvet), opt-in
 - [ ] Reconcile the two piano clips (hardware-side gain of a held stroke or per-video recording level), then decide the slew / chain default (D22) (level part 2026-12-23: in progress in a parallel session). Done opt-in: rate word from the stroke record (D110, replaced by the record table of D1383, `npno_level/rate_table.rs`), key-up sample record (D103, D1107). Multiplier ties closed and the rate word read from the stroke table (D1383, [smp-slew](research/smp-slew.md))
