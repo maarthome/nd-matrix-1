@@ -120,6 +120,9 @@ impl Stage4Engine {
         self.apply_organ_section(&prog.organ);
         self.apply_piano_section(&prog.piano);
         self.apply_synth_section(&prog.synth);
+        for synth in [&mut self.synth_a, &mut self.synth_b, &mut self.synth_c] {
+            synth.restart_lfo_on_load();
+        }
 
         // Global
         self.stored_transpose = if prog.global.transpose_enabled {
@@ -210,5 +213,34 @@ mod tests {
             "{}",
             out.organ.rotary_drive
         );
+    }
+}
+
+#[cfg(test)]
+mod tests_lfo_load {
+    use crate::cbin::ProgramDecoded;
+    use crate::engine::Stage4Engine;
+    use std::f32::consts::FRAC_PI_2;
+
+    fn phases_after_reload(fw_lfo_gen: bool) -> [f32; 3] {
+        let mut e = Stage4Engine::new(48_000.0);
+        for layer in [&mut e.synth_a, &mut e.synth_b, &mut e.synth_c] {
+            layer.fw_lfo_gen = fw_lfo_gen;
+        }
+        for _ in 0..1_000 {
+            e.render_frame();
+        }
+        e.apply_program(&ProgramDecoded::default());
+        [&e.synth_a, &e.synth_b, &e.synth_c].map(|l| l.lfo_radians())
+    }
+
+    #[test]
+    fn a_program_load_restarts_the_firmware_lfo_a_quarter_cycle_in() {
+        assert_eq!(phases_after_reload(true), [FRAC_PI_2; 3]);
+    }
+
+    #[test]
+    fn the_native_lfo_keeps_running_over_a_load() {
+        assert!(phases_after_reload(false).iter().all(|&p| p != FRAC_PI_2));
     }
 }
