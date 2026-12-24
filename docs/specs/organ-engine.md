@@ -84,7 +84,8 @@ B3 Bass key-down window positions for all keys (`bass-keydown.csv`, [organ-farfi
 | Generator words | `0x9510A + wheel` = `(0x7F00 - curve[n] b + 0x80) c`, `n` = held writes on the wheel | VERIFIED (run) |
 | Voices | 20; own voice, else first finished, else newest allocation; one envelope per partial on key-down and key-up (words in the research note s3) | VERIFIED (run) |
 | Contact and release delays, envelopes | tables of `bank0_CODE`, read from the user's file and found by content hash (v1.66, v1.68) | VERIFIED (run) |
-| Partials and drawbar levels | `bass-real-keys.csv`, `bass-real-levels.csv` | VERIFIED (run) |
+| Partials | positions of `bass-real-keys.csv` (wheel and window word of each partial); taper byte of each partial read from `bank0_CODE` of the user's file (`0x27ECDC` in v1.66, found by content hash) | VERIFIED (run) |
+| Drawbar levels | `trunc(curve[16'] k16) + trunc(curve[8'] k8)` per entry, `k` = the literals of `0xC00BDC2C` ([organ-bass-real-path](../research/organ-bass-real-path.md) s2) | VERIFIED |
 | Drawbar move under held keys | 56 window words, `G`, 68 window words, `G`; no voice | VERIFIED (run) |
 | Voice clock | `calls * 24000 / (43402.6 / 2)`, stands still while the stage idles | ASSUMED |
 | Tonewheel leakage into the window words (`0xC00BD9E0`, opt-in `--b3-bass-leak on`, `organ/b3_bass_leak.rs`) | every 10 ms after a change, per item `leak[w] = sum_s M[s][w] acc[s] >> shift` into wheels 24 up, after the global Tonewheel Mode of the Sound menu (Vintage 1: `>> 14`, `s >= w - 12`; Vintage 2: `>> 12`, all; Clean: none); the key routines write `acc + leak` ([organ-bass-allocator](../research/organ-bass-allocator.md) s5) | VERIFIED (run, the words); phase of the period ASSUMED; output difference about -65 dB EMPIRICAL (one-off probe) |

@@ -64,6 +64,12 @@ Large tables (above ~20 KB) first, they have the highest size and the clearest r
 
 Already at runtime (the model to copy): `synth/fw_wave_tables.rs` reads the 46 WAVE tables from the user's image (`--synth-wave-tables PATH`, `NS4_WAVE_TABLES`; D22, D127). Its registry CSV `synth-wave-registry.csv` holds addresses and counts only.
 
+## Captured value words in class D files (checked 2026-12-24)
+
+Eight files filed under class D, or under no class, held words that are firmware table values or products of them. None feeds a default sound. The classification and the state of each is in bean `ns4-vw7c`.
+
+**Migrated: B3 Bass real path.** `bass-real-keys.csv` holds positions only and `bass-real-levels.csv` is removed. The partial taper is read from the user's file (`organ/b3_bass_tables.rs`), the drawbar levels are a closed form. Checked on OS v1.66 and v1.68: the 680 weights and 648 levels equal the removed words; `tools/arm_bass_alloc_oracle.py` still matches the ARM write for write.
+
 ## Default sound without the update file (measured 2026-12-22)
 
 - **Checked:** 2026-12-22, `origin/main` @ `fe1a33bd` (measurements on `fc1f50cd`), OS v1.66 update file.
