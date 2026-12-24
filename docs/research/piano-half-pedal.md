@@ -11,6 +11,7 @@
 | Source of the word | `F16 = -T[code] / 2^23`, `T` the 101-entry table at `CODE + 0x52B8C8`; it is the exponential release law ([piano-release-time](piano-release-time.md)) | VERIFIED (listing `0xC00B7244..0xC00B7298`, runs) |
 | Code | per-key release code (file byte `0x238 + note`) plus an offset, at most 100 | VERIFIED (runs with the three code fields patched apart) |
 | Two-voice classes (1, 2, 3, 5, 6) | main voice (record 81) offset 15, added voice (record 80) offset 28 | VERIFIED (Velvet Grand, EP1: 6 of 6 notes; the voices told apart by their level words) |
+| The extra voice | the ARM writes its own offset, but the sample DSP holds it at gain 0 ([smp-slew](smp-slew.md) s6): it is never heard | VERIFIED there |
 | Single-voice classes | offset 0 (the ordinary time of the key code) | VERIFIED (Ballad EP1, class 15: 3 of 3); EMPIRICAL on 7, 14, 16 (one note each) |
 | Clavinet (class 4) | the note is held (`F16 = 1.0`) | VERIFIED (3 of 3) |
 | Pedal pressed half after the note-on | the same words | VERIFIED (Velvet Grand, Clavinet D6, note 60) |
@@ -31,7 +32,7 @@ Each row is one boot per case: runs that reused a booted machine gave records th
 
 ## Port
 
-`--firmware-piano-half-pedal` (`PianoLayer::firmware_half_pedal`, default off): a note struck under the half pedal takes the second normal stroke as its extra voice and key-up start (s2, `piano/gating.rs`); a voice released under a half pedal takes `44 ms * 2^((key_code + offset - 46) / 6)` while the pedal stays half down, or holds on the Clavinet; after the lift it takes the ordinary release. The time comes from the release law, within 2.2 % of the table, so nothing is read from the image. Without the switch the engine keeps its fixed 180 ms (ASSUMED). The added voice of Unison takes the added voice's offset (ASSUMED: not run).
+`--firmware-piano-half-pedal` (`PianoLayer::firmware_half_pedal`, default off): a note struck under the half pedal takes the second normal stroke as its extra voice and key-up start (s2, `piano/gating.rs`); a voice released under a half pedal takes `44 ms * 2^((key_code + offset - 46) / 6)` while the pedal stays half down, or holds on the Clavinet; after the lift it takes the ordinary release. The time comes from the release law, within 2.2 % of the table, so nothing is read from the image. Without the switch the engine keeps its fixed 180 ms (ASSUMED). The engine starts the muted extra voice by default, so under the switch it falls with the main voice, not at offset 28. The added voice of Unison takes the main voice's offset (ASSUMED: not run). The switch does not act on `--piano-slew-fw` voices: the slew is their whole envelope.
 
 ## Reproduce
 
@@ -43,7 +44,7 @@ uv run --with unicorn --with capstone python tools/arm_piano_half_pedal.py \
 
 ## Implications
 
-- A half pedal rings much longer than the engine's 180 ms: on a grand at code 46, 247 ms for the main voice and 1.1 s for the added one.
+- A half pedal rings longer than the engine's 180 ms: on a grand at code 46, 247 ms.
 
 ## Follow-ups
 

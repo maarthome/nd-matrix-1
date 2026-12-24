@@ -3,17 +3,23 @@
 //!
 //! VERIFIED (ARM runs of OS v1.66, `tools/arm_piano_half_pedal.py`): at a release under
 //! CC64 = 64 the `F16` word of each voice is entry `key_code + offset` of the image's decay table,
-//! `key_code` being the sound's per-key release code. On the two-voice classes the main voice
-//! takes offset 15 and the added one 28; the single-voice classes take 0; the Clavinet holds. The
-//! table is the release law of `npno_level/fw_facts.rs` (`44 ms * 2^((code - 46) / 6)`, within
-//! 2.2 %), so the port computes the time and reads nothing from the image.
+//! `key_code` being the sound's per-key release code. On the two-voice classes the audible (main)
+//! voice takes offset 15; the single-voice classes take 0; the Clavinet holds. The table is the
+//! release law of `npno_level/fw_facts.rs` (`44 ms * 2^((code - 46) / 6)`, within 2.2 %), so the
+//! port computes the time and reads nothing from the image.
+//!
+//! The ARM also writes offset 28 to the extra voice, but the sample DSP holds that voice at gain 0
+//! (`docs/research/smp-slew.md` s6). The engine still starts it by default, so here it falls with
+//! the main voice: its own, longer time would be a tail the hardware never plays.
 
 use super::npno_level::NpnoLevel;
 
+/// VERIFIED: offset of the main voice on a two-voice class (`tools/arm_piano_half_pedal.py`,
+/// Velvet Grand and EP1, 6 of 6 notes).
 const MAIN_OFFSET: u8 = 15;
-const ADDED_OFFSET: u8 = 28;
-/// The table of the image ends here.
+/// VERIFIED (listing `0xC00B7288..0xC00B728C`, `cmp r3, #0x64`): the last code of the table.
 const MAX_CODE: u8 = 100;
+/// VERIFIED: the class whose half pedal release writes `F16 = 1.0` (Clavinet D6, 3 of 3 runs).
 const CLAVINET_CLASS: u8 = 4;
 
 /// What a half pedal does to one released voice.
@@ -25,16 +31,15 @@ pub(super) enum HalfDamping {
     Tau(f32),
 }
 
-/// The damping of a voice of `key`; `added` marks the second voice of a two-voice sound.
-pub(super) fn damping(model: &NpnoLevel, key: u8, added: bool) -> HalfDamping {
-    let class = model.class();
-    if class == CLAVINET_CLASS {
+/// The damping of a voice of `key`.
+pub(super) fn damping(model: &NpnoLevel, key: u8) -> HalfDamping {
+    if model.class() == CLAVINET_CLASS {
         return HalfDamping::Hold;
     }
-    let offset = match (model.has_added_voice(), added) {
-        (false, _) => 0,
-        (true, false) => MAIN_OFFSET,
-        (true, true) => ADDED_OFFSET,
+    let offset = if model.has_added_voice() {
+        MAIN_OFFSET
+    } else {
+        0
     };
     let code = model
         .key_release_code(key)
@@ -63,24 +68,16 @@ mod tests {
     }
 
     #[test]
-    fn each_voice_of_a_two_voice_class_has_its_own_offset() {
-        // Code 46: main 61 (44 ms * 2^2.5), added 74 (44 ms * 2^(28/6)).
-        let m = model(5, 46);
+    fn the_release_code_takes_the_offset_of_its_class() {
+        // Code 46: 61 on a two-voice class (44 ms * 2^2.5).
         assert!(near(
-            damping(&m, 60, false),
+            damping(&model(5, 46), 60),
             0.044 * 2.0f32.powf(15.0 / 6.0)
         ));
-        assert!(near(damping(&m, 60, true), 0.044 * 2.0f32.powf(28.0 / 6.0)));
-        assert!(
-            near(damping(&model(15, 46), 60, false), 0.044),
-            "single voice"
-        );
-        assert_eq!(damping(&model(4, 46), 60, false), HalfDamping::Hold);
+        assert!(near(damping(&model(15, 46), 60), 0.044), "single voice");
+        assert_eq!(damping(&model(4, 46), 60), HalfDamping::Hold);
         // Past the table the last entry holds.
-        assert_eq!(
-            damping(&model(5, 90), 60, true),
-            damping(&model(5, 72), 60, true)
-        );
+        assert_eq!(damping(&model(5, 90), 60), damping(&model(5, 85), 60));
     }
 
     fn layer(class: u8) -> PianoLayer {
@@ -92,7 +89,7 @@ mod tests {
         piano
     }
 
-    /// Envelope of the main voice, or of the added one.
+    /// Envelope of the main voice, or of the extra one.
     fn env_of(piano: &PianoLayer, added: bool) -> f32 {
         piano
             .voices
@@ -121,9 +118,9 @@ mod tests {
         let held = env(&piano);
         let tau = 0.044 * 2.0f32.powf(15.0 / 6.0);
         assert!((held - (-0.1 / tau).exp()).abs() < 1e-3, "{held}");
+        // The extra voice, muted on the hardware, does not outlast it.
         let added = env_of(&piano, true);
-        let tau_added = 0.044 * 2.0f32.powf(28.0 / 6.0);
-        assert!((added - (-0.1 / tau_added).exp()).abs() < 1e-3, "{added}");
+        assert!((added - held).abs() < 1e-6, "{added} {held}");
         // After the lift the engine's own release goes on (80 ms).
         piano.damper_half = false;
         render(&mut piano, 960);

@@ -1844,11 +1844,11 @@ impl PianoLayer {
             } else if v.releasing {
                 // Released under a half pedal: the firmware's own damping while it stays there.
                 let half = if self.firmware_half_pedal && v.stroke_idx.is_some() {
-                    let (key, added, under) = (v.sounding_key, v.extra, self.damper_half);
+                    let (key, under) = (v.sounding_key, self.damper_half);
                     let sound = self.sound.as_ref();
                     let decay = *v.half_decay.get_or_insert_with(|| {
                         let model = sound?.firmware_level.as_ref().filter(|_| under)?;
-                        Some(match half_pedal::damping(model, key, added) {
+                        Some(match half_pedal::damping(model, key) {
                             half_pedal::HalfDamping::Hold => 1.0,
                             half_pedal::HalfDamping::Tau(tau) => (-inv_fs / tau).exp(),
                         })
