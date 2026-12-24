@@ -1881,6 +1881,10 @@ impl FirmwareOptions {
                 }
             }
         }
+        // a program loaded before the options still rests its PED wah at the Rate knob
+        if self.fx.wah_ped_rest {
+            engine.route_wah_pedal();
+        }
         apply_piano_level(engine, self.piano_firmware_level);
         engine.piano_a.firmware_bus_scale = self.piano_bus_scale;
         engine.piano_b.firmware_bus_scale = self.piano_bus_scale;

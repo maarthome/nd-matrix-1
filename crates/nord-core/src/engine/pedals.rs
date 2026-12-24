@@ -223,26 +223,33 @@ impl Stage4Engine {
     /// loaded at the pedal position, so a PED POS set by hand on another chain stays.
     pub fn route_wah_pedal_chain(&mut self, idx: usize) {
         let pos = self.morph_controllers.control_pedal.clamp(0.0, 1.0);
-        let pump = self.pedals.triple.pump_value();
         let seen = self.pedals.control_seen;
         let fx = &mut self.fx_chains[idx];
-        if !fx.mod1_ped {
-            return;
-        }
-        match fx.mod1_type {
-            // with the switch a pedal that never moved leaves the Rate knob position
-            crate::fx::Mod1Type::Wah if seen || !fx.firmware_fx.wah_ped_rest => {
+        if fx.mod1_ped && fx.mod1_type == crate::fx::Mod1Type::Wah {
+            if seen || !fx.firmware_fx.wah_ped_rest {
                 fx.mod1_ped_pos = pos;
+            } else if let Some(rate) = fx.mod1_rate_raw {
+                // with the switch a pedal that never moved leaves the Rate knob position
+                fx.mod1_ped_pos = f32::from(rate) / 127.0;
             }
-            _ if fx.pedal_pump() => fx.mod1_ped_pos = pump,
-            _ => {}
+        }
+        self.route_pump_pedal_chain(idx);
+    }
+
+    /// Pump pedal value `0..=1` (CC 87): the position of every Pump PED unit. No Wah moves.
+    pub fn set_pump_pedal(&mut self, norm: f32) {
+        self.pedals.triple.set_pump(norm);
+        for idx in 0..self.fx_chains.len() {
+            self.route_pump_pedal_chain(idx);
         }
     }
 
-    /// Pump pedal value `0..=1` (CC 87): the PED position of every Pump in PED mode.
-    pub fn set_pump_pedal(&mut self, norm: f32) {
-        self.pedals.triple.set_pump(norm);
-        self.route_wah_pedal();
+    fn route_pump_pedal_chain(&mut self, idx: usize) {
+        let pump = self.pedals.triple.pump_value();
+        let fx = &mut self.fx_chains[idx];
+        if fx.pump_ped_unit {
+            fx.mod1_ped_pos = pump;
+        }
     }
 
     /// A CC64 message on the Global or Aux KB channel. With `firmware_cc64` (default, D279) the

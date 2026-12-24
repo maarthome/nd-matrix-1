@@ -52,12 +52,8 @@ impl Stage4Engine {
         // `docs/specs/cbin-and-presets.md`): the filter position comes from the Control Pedal
         // (`Stage4Engine::route_wah_pedal`), not from the rate. Before #929 the load left PED off,
         // so the firmware WAH kept the stored rate word as a fixed position (no wah).
-        fx.mod1_ped = dec.mod1_enabled
-            && (dec.mod1_type_raw == 9 || (dec.mod1_type_raw == 11 && fx.firmware_fx.pump_ped));
-        // until a pedal moves, a PED wah sits where the Rate knob is (manual p.49)
-        if fx.mod1_ped && fx.firmware_fx.wah_ped_rest && dec.mod1_type_raw == 9 {
-            fx.mod1_ped_pos = dec.mod1_rate.clamp(0.0, 1.0);
-        }
+        fx.mod1_ped = dec.mod1_enabled && dec.mod1_type_raw == 9;
+        fx.pump_ped_unit = dec.mod1_enabled && dec.mod1_type_raw == 11;
         // 7 bit `kFx1RateClkDiv` value for the opt-in firmware Mod 1 (`FirmwareFx::mod1`).
         fx.mod1_type_raw = Some(dec.mod1_type_raw);
         fx.mod1_rate_raw = Some((dec.mod1_rate.clamp(0.0, 1.0) * 127.0).round() as u8);

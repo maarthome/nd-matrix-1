@@ -197,7 +197,7 @@ impl LayerFxChain {
     /// Whether this chain is a Pump PED (`kFx1Type` 11) that the pump pedal drives
     /// ([`super::FirmwareFx::pump_ped`]). The engine names types 10 and 11 `Tremolo`.
     pub(crate) fn pedal_pump(&self) -> bool {
-        self.firmware_fx.pump_ped && self.mod1_ped && self.mod1_type_raw == Some(11)
+        self.firmware_fx.pump_ped && self.pump_ped_unit && self.mod1_type == Mod1Type::Tremolo
     }
 
     #[cfg(test)]
