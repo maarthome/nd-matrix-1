@@ -14,7 +14,7 @@
 use crate::params::{MidiRoutingMode, Stage4Params};
 use nih_plug::prelude::*;
 use nord_core::engine::Stage4Engine;
-use nord_core::midi::MidiEvent as CoreMidiEvent;
+use nord_core::midi::{cc, MidiEvent as CoreMidiEvent};
 use nord_core::morph::LayerId;
 
 /// Routes a plugin NoteEvent into the `Stage4Engine` based on `MidiRoutingMode`.
@@ -38,7 +38,7 @@ pub fn route_plugin_event(
         MidiRoutingMode::OmniSplit => {
             // OmniSplit: translate NoteEvent into CoreMidiEvent and feed engine.handle_midi
             if let Some(core_event) = to_core_midi_event(&event) {
-                engine.handle_midi(core_event);
+                engine.handle_midi(omni(engine, core_event));
             }
         }
         MidiRoutingMode::MultitimbralPerLayer => {
@@ -111,6 +111,35 @@ pub fn route_plugin_event(
             }
         }
     }
+}
+
+/// OmniSplit hears every channel: notes and performance controllers on a channel nothing listens
+/// to are played as the Global channel. A layer or Aux KB channel keeps its own, and Program
+/// Change and Bank Select stay on the Global channel only.
+fn omni(engine: &Stage4Engine, mut event: CoreMidiEvent) -> CoreMidiEvent {
+    let Some(global) = engine.global_midi_channel else {
+        return event;
+    };
+    let channel = match &mut event {
+        CoreMidiEvent::NoteOn { channel, .. }
+        | CoreMidiEvent::NoteOff { channel, .. }
+        | CoreMidiEvent::PitchBend { channel, .. }
+        | CoreMidiEvent::ChannelAftertouch { channel, .. } => channel,
+        CoreMidiEvent::ControlChange {
+            channel,
+            controller,
+            ..
+        } if !matches!(*controller, cc::BANK_SELECT_MSB | cc::BANK_SELECT_LSB) => channel,
+        _ => return event,
+    };
+    let taken = engine.aux_kb.listens_on(*channel)
+        || LayerId::ALL
+            .iter()
+            .any(|&layer| engine.route_for(layer, *channel).is_some());
+    if !taken {
+        *channel = global;
+    }
+    event
 }
 
 /// Converts a NIH-plug `NoteEvent<()>` to `nord_core::midi::MidiEvent`.
@@ -338,5 +367,39 @@ mod tests {
                 velocity: 0.0,
             },
         );
+    }
+
+    /// Peak of the next few blocks.
+    fn peak(engine: &mut Stage4Engine) -> f32 {
+        let (mut l, mut r) = ([0.0f32; 512], [0.0f32; 512]);
+        (0..8).fold(0.0f32, |max, _| {
+            engine.process_block(&mut l, &mut r);
+            l.iter().chain(&r).fold(max, |m, x| m.max(x.abs()))
+        })
+    }
+
+    fn note_on(channel: u8) -> NoteEvent<()> {
+        NoteEvent::NoteOn {
+            timing: 0,
+            voice_id: None,
+            channel,
+            note: 60,
+            velocity: 0.8,
+        }
+    }
+
+    #[test]
+    fn omni_split_plays_notes_of_any_channel() {
+        let params = Stage4Params::default();
+        for channel in [0, 1, 9] {
+            let mut engine = Stage4Engine::new(48_000.0);
+            route_plugin_event(
+                &mut engine,
+                &params,
+                MidiRoutingMode::OmniSplit,
+                note_on(channel),
+            );
+            assert!(peak(&mut engine) > 0.0, "channel {channel}");
+        }
     }
 }
