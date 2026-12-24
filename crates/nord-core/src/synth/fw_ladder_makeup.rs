@@ -146,6 +146,54 @@ mod tests {
     }
 
     #[test]
+    fn a_resonance_edit_on_a_held_note_follows_the_pass_smoother() {
+        let layer = |table: bool| {
+            let mut s = SynthLayer::new(48_000.0);
+            s.chain = SynthChain::FirmwareStrip;
+            s.filter_model = FilterModel::Ladder24;
+            s.resonance = 0.0;
+            s.fw_filter_drive = true;
+            s.fw_resonance = true;
+            s.fw_res_smooth = true;
+            if table {
+                s.ladder_makeup = Some(Arc::new(LadderMakeup::from_sram(&sram()).unwrap()));
+            }
+            s.note_on(36, 100);
+            s
+        };
+        let (mut with, mut without) = (layer(true), layer(false));
+        // the gain is the ratio of the two renders, which share every other stage
+        let mut gain = |frames: usize| {
+            let (mut a, mut b) = (0.0_f32, 0.0_f32);
+            for _ in 0..frames {
+                a += with.render_frame()[0].abs();
+                b += without.render_frame()[0].abs();
+            }
+            a / b
+        };
+        for _ in 0..50 {
+            gain(96);
+        }
+        assert!((gain(96) - 1.0).abs() < 1e-3);
+        with.resonance = 0.5;
+        without.resonance = 0.5;
+        let mut gain = |frames: usize| {
+            let (mut a, mut b) = (0.0_f32, 0.0_f32);
+            for _ in 0..frames {
+                a += with.render_frame()[0].abs();
+                b += without.render_frame()[0].abs();
+            }
+            a / b
+        };
+        let first = gain(8);
+        assert!(first < 1.1, "no step: {first}");
+        for _ in 0..200 {
+            gain(96);
+        }
+        assert!((gain(96) - 1.5).abs() < 0.01);
+    }
+
+    #[test]
     fn without_a_file_the_layers_keep_no_table() {
         assert_eq!(load(None), Ok(None));
         let mut engine = Stage4Engine::new(48_000.0);
