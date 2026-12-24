@@ -227,6 +227,13 @@ impl BusNode for TierNode {
         }
     }
 
+    fn set_unit_port(&mut self, on: bool) -> bool {
+        match &mut self.body {
+            Body::Pass(n) => n.set_unit_port(on),
+            Body::Other(n) => n.set_unit_port(on),
+        }
+    }
+
     fn set_service_feed(&mut self, on: bool) -> bool {
         match &mut self.body {
             Body::Pass(n) => n.set_service_feed(on),
@@ -365,6 +372,24 @@ mod tests {
             after.uop.passes >= armed.uop.passes,
             "the counters of the armed period survive the disarm: {after:?}"
         );
+    }
+
+    #[test]
+    fn the_wrapper_forwards_the_smp_unit_port_to_the_inner_node() {
+        struct Units;
+        impl BusNode for Units {
+            fn in_frames(&self) -> usize {
+                0
+            }
+            fn set_unit_port(&mut self, _on: bool) -> bool {
+                true
+            }
+            fn run_pass(&mut self, _input: &[Frame]) -> Result<Vec<Frame>, String> {
+                Ok(vec![])
+            }
+        }
+        let (mut n, _h) = TierNode::other(Box::new(Units));
+        assert!(n.set_unit_port(true));
     }
 
     #[test]

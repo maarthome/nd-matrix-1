@@ -1,19 +1,19 @@
 //! SAMPLES option `Natural / No Dyn / Fast Atk` (manual p.29, PITCH/SMP right dial; audit gap G25,
 //! `kSmpDynamic`).
 //!
-//! | Option | Behaviour |
-//! |---|---|
-//! | Natural | the recorded dynamics: velocity picks the velocity layer and scales the level |
-//! | No Dyn | no velocity-controlled dynamics: every note plays like [`NO_DYN_VELOCITY`] |
-//! | Fast Atk | the recorded attack is skipped: playback starts [`FAST_ATK_SKIP_SEC`] into the zone |
+//! | Option | Default | With `sample_pitch_fw` |
+//! |---|---|---|
+//! | Natural | the key picks the zone and the velocity of the level | the same |
+//! | No Dyn | every note plays like [`NO_DYN_VELOCITY`] | only the zone does; amp and filter velocity follow the key |
+//! | Fast Atk | starts [`FAST_ATK_SKIP_SEC`] into the zone | starts at the stroke's own position |
+//! | both | No Dyn and Fast Atk | as Fast Atk (the key picks the zone too) |
 //!
-//! The manual says No Dyn "deactivates" the sample's built-in dynamics (for example a velocity
-//! controlled filter), which this engine only approximates by a fixed velocity. The stored
-//! `kSmpDynamic` word (`0..=3`) is decoded and kept on a program load ([`SampleDynamics::from_stored`]);
-//! what No Dyn does is still `ASSUMED` from the manual wording (OQ78). Fast Atk is measured: with
-//! `sample_pitch_fw` it starts at the stroke's own position, without it at the `ASSUMED`
-//! [`FAST_ATK_SKIP_SEC`]
-//! ([synth-sample-loop-words](../../../../docs/research/synth-sample-loop-words.md)).
+//! VERIFIED (run, `tools/sample_dyn_check.py`): the stored `kSmpDynamic` words 1 and 2 set the DSP's
+//! No Dyn word, 0 and 3 clear it, and it forces the velocity weight of the sample's own `\0sty`
+//! fields to full; the program's amp and filter velocity do not change
+//! ([sample-style-chunk](../../../../docs/research/sample-style-chunk.md)). The engine has no model
+//! of those sample fields. ASSUMED: the zone choice under No Dyn (no sample with two velocity
+//! layers was measured), and which panel label each stored word has (OQ78).
 
 use super::{LoadedSynthSample, SynthLayer};
 
@@ -65,17 +65,33 @@ impl SampleDynamics {
     }
 }
 
-/// ASSUMED: No Dyn plays every note as velocity 100 (a firm, not maximal, stroke), for the zone
-/// choice, the amp velocity gain and the filter velocity alike.
+/// ASSUMED: No Dyn plays every note as velocity 100 (a firm, not maximal, stroke): the zone choice,
+/// and without `sample_pitch_fw` also the amp velocity gain and the filter velocity.
 pub const NO_DYN_VELOCITY: u8 = 100;
 /// ASSUMED: Fast Atk starts 40 ms into the recording, past the hammer / bow noise of a typical
 /// multisample attack and short enough to keep the body of the note.
 pub const FAST_ATK_SKIP_SEC: f64 = 0.040;
 
 impl SynthLayer {
-    /// Velocity a sample note-on uses after the dynamics option.
+    /// Velocity the amp and filter velocity of a sample note see after the dynamics option.
     pub(super) fn sample_dyn_velocity(&self, velocity: u8) -> u8 {
-        if self.sample_dynamics.no_dyn() {
+        if self.sample_dynamics.no_dyn() && !self.sample_pitch_fw {
+            NO_DYN_VELOCITY
+        } else {
+            velocity
+        }
+    }
+
+    /// Velocity a sample note picks its zone by after the dynamics option.
+    pub(super) fn sample_zone_velocity(&self, velocity: u8) -> u8 {
+        // The stored word 3 leaves the No Dyn word clear (VERIFIED, run), so with the firmware's
+        // rule it picks like Natural (ASSUMED: no zone choice was measured).
+        let fixed = match self.sample_dynamics {
+            SampleDynamics::NoDyn => true,
+            SampleDynamics::NoDynFastAtk => !self.sample_pitch_fw,
+            _ => false,
+        };
+        if fixed {
             NO_DYN_VELOCITY
         } else {
             velocity
@@ -185,6 +201,25 @@ mod tests {
         assert_eq!(a.voices[0].sample_zone_idx, b.voices[0].sample_zone_idx);
         assert_eq!(a.voices[0].sample_zone_idx, Some(1));
         assert_eq!(a.voices[0].velocity, b.voices[0].velocity);
+    }
+
+    #[test]
+    fn with_the_firmware_pitch_no_dyn_keeps_the_program_velocity() {
+        let play = |dynamics, velocity| {
+            let mut s = layer(dynamics);
+            s.sample_pitch_fw = true;
+            s.note_on(60, velocity);
+            (s.voices[0].velocity, s.voices[0].sample_zone_idx)
+        };
+        let key = |velocity: u8| f32::from(velocity) / 127.0;
+        for dynamics in [SampleDynamics::NoDyn, SampleDynamics::NoDynFastAtk] {
+            assert_eq!(play(dynamics, 20).0, key(20));
+            assert_eq!(play(dynamics, 127).0, key(127));
+        }
+        // Stored 1 keeps one zone; stored 3 has the No Dyn word clear, so the key picks the zone.
+        assert_eq!(play(SampleDynamics::NoDyn, 20).1, Some(1));
+        assert_eq!(play(SampleDynamics::NoDynFastAtk, 20).1, Some(0));
+        assert_eq!(play(SampleDynamics::NoDynFastAtk, 127).1, Some(1));
     }
 
     #[test]
