@@ -19,7 +19,7 @@ The delay rewrites its buffer with dry plus repeats, so the second record proces
 
 | Measurement | Value | Tag |
 |---|---|---|
-| Host peak over the peak of the loudest FX1 bus buffer (`B3 Old Forest`, 6,000 ticks, `lle_fx_bus.py gain`) | 0.1865 (0.007757 / 0.04160): the master word `0x3E3F1412` = 0.1866. `DAC = 2 * host = 0.3732 * bus * post-bus fader`, and the fader `(v / 127)^2` is 1 on this program only ([fx1-stage-gains](fx1-stage-gains.md): `Smooth_Lead` reads 0.2088) | VERIFIED (LLE, one program) |
+| Host peak over the peak of the loudest FX1 bus buffer (`B3 Old Forest`, 6,000 ticks, `lle_fx_bus.py gain`) | 0.1865 (0.007757 / 0.04160): the master word `0x3E3F1412` = 0.1866. `DAC = 2 * host = 0.3732 * bus * post-bus fader`, and the fader `(v / 127)^2` is 1 on this program ([fx1-stage-gains](fx1-stage-gains.md)). It is not 1 on every program: `Smooth_Lead` has fader 0.559551 ([census CSV](data/lle-fx1-census.csv), `8:Bank_A_Smooth_Lead`) | VERIFIED (LLE, one program) |
 | Final output comparison (`lle_fx_bus.py scale`, note 60 velocity 100): LLE host over `0.1866 *` the native render's peak. `B3 Old Forest` 0.007757 / 0.3084, `Farfisa II` 0.016812 / 0.4785 (host and native peaks; no bus peak was recorded for `Farfisa II`) | 0.135, 0.188 | EMPIRICAL |
 
 **Neither figure is the bus over the engine sample at the delay input**, which is what the delay needs:
