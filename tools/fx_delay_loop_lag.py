@@ -16,7 +16,6 @@ Findings: `docs/research/fx-delay-loop-units.md`. Only derived numbers are print
 from __future__ import annotations
 
 import argparse
-import subprocess
 import sys
 from pathlib import Path
 
@@ -80,13 +79,8 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     ap.add_argument("image", type=Path)
     ap.add_argument("--sharc-fx", type=Path, default=Path("target/release/sharc-fx"))
     ns = ap.parse_args(argv)
-    run = subprocess.run(
-        [str(ns.sharc_fx), str(ns.image), *probe_args(ns.unit)],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    calls = level.parse_calls(run.stdout)
+    # a response file: the ring pokes alone pass the Windows command line limit
+    calls = level.run_oracle(ns.sharc_fx, ns.image, probe_args(ns.unit))
     size = BLOCK * level.UNITS[ns.unit].blocks
     read = lambda base: [[level.value(c[base + i]) for i in range(size)] for c in calls]  # noqa: E731
     lag = lag_blocks(read(level.FRAMES), read(level.SENDS))

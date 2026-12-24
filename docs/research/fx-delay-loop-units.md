@@ -19,7 +19,7 @@ The sends are then written one call later, as on the piano unit ([fx-delay-line]
 
 ## Implications
 
-`--fx-delay-loop-latency-units` (`FirmwareFx::delay_loop_latency_units`, off by default) delays the feedback of the synth and organ units by two frames of their own rate: 23 and 46 microseconds a repeat. `--fx-delay-loop-latency` stays piano only. Very low audible effect.
+`--fx-delay-loop-latency-units` (`FirmwareFx::delay_loop_latency_units`, off by default) delays the feedback of the synth and organ units by two frames of their own rate: 23 and 46 microseconds a repeat. `--fx-delay-loop-latency` stays piano only. Very low audible effect. The history read is at least one host frame: below a 43,403 Hz host rate the synth unit's lag is one host frame instead of 2 / 86,805 s (31 instead of 23 microseconds at 32 kHz).
 
 ## Follow-ups
 
