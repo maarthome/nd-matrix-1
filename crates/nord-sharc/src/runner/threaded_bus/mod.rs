@@ -38,6 +38,7 @@ mod worker;
 
 pub use config::{Config, Placement};
 pub use digest::digest;
+pub(super) use exchange::panic_text;
 pub use telemetry::{RunTelemetry, ThreadStats};
 
 use super::audio_bus::{BusNode, Frame, NodeLevels, PortRoute, Route, Stereo};

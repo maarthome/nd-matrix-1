@@ -201,6 +201,17 @@ Status: implemented and tested with synthetic nodes and two real `CoreNode`s; **
 
 Threading removes the serial sum of the cores (about 31.6 to 8.0 budget periods with 8 threads on the assumed weights) but not the slowest core, so it does not make the engine real time ([sharc-lle-realtime](../research/sharc-lle-realtime.md), D249).
 
+### Parallel passes in the engine (`AudioBus::set_threads`)
+
+Opt-in, default 1 thread (`lle_engine_run --dsp-threads N`). `ThreadedBus` has no pass hooks, so the engine keeps `AudioBus` and runs the passes of one tick on a worker pool (`audio_bus/{tick,pool}.rs`). Passes of one tick see only frames of earlier ticks, so they depend on each other only through a `PassHook`. `PassHook::touches(node)` names the other nodes the hooks of `node` read or write; the tick is cut into runs of consecutive due nodes (waves) that neither touch each other nor a common third node. `before` hooks and inputs run in node order before a wave, `after` hooks and levels in node order after it.
+
+| Hook | `touches` | Effect |
+|---|---|---|
+| SY pitch link (`sy_pitch`, default with the real images) | SY pass: PNO core 2, ORG core 1 and 2 | two waves: PNO and ORG, then SY, SMP and FX |
+| firmware routing (`fw_route`), core aliases (`core_alias`), any other | default: all nodes | every node is its own wave, the single-thread order |
+
+Host buffer, levels, underruns and `digest()` do not depend on the thread count. A failing pass reports the same tick and node; later nodes of its wave have also run, which only matters to a core inspected after the fault. The pool moves each node to a worker and back and waits on a mutex and condition variables: offline oracle only, not the real-time path. `BusNode` is now `Send`. Tests: `audio_bus/tick.rs`, `audio_bus/pool.rs`, `sy_pitch.rs::the_link_ties_the_sy_pass_to_the_voice_cores_and_no_other`. Measured: [threaded-bus](../research/threaded-bus.md) section 6.
+
 ## Scheduler job types and per-core message scripts (`ns4-lle4`)
 
 The benchmark scheduler (`runner/pass_sched`, binary `lle_sharc_bench`) and the engine run the same five chips; a core is a `PassJob` and the job says how a pass starts and ends:
