@@ -18,6 +18,7 @@ use crate::fx::{
 };
 use crate::fx_pool::FxPool;
 use crate::midi::MidiEvent;
+use crate::render_opts::apply_leslie_firmware;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -66,6 +67,8 @@ pub enum Scenario {
     OrganB3,
     /// [`Self::OrganB3`] with the fast f64 routines (`--b3-processor-fast on`).
     OrganB3Fast,
+    /// `typical` with the firmware Leslie on the organ layers (`--leslie firmware`, TD-14).
+    OrganLeslie,
 }
 
 impl Scenario {
@@ -84,6 +87,7 @@ impl Scenario {
             Self::OrganFarfisa => "organ-farfisa",
             Self::OrganB3 => "organ-b3",
             Self::OrganB3Fast => "organ-b3-fast",
+            Self::OrganLeslie => "organ-leslie",
         }
     }
 
@@ -102,6 +106,7 @@ impl Scenario {
             Self::OrganFarfisa,
             Self::OrganB3,
             Self::OrganB3Fast,
+            Self::OrganLeslie,
         ]
         .into_iter()
         .find(|s| s.name() == name)
@@ -126,6 +131,11 @@ impl Scenario {
             Self::OrganFarfisa => organ_fw_engine(sample_rate, false, true),
             Self::OrganB3 => organ_b3_fw_engine(sample_rate, false),
             Self::OrganB3Fast => organ_b3_fw_engine(sample_rate, true),
+            Self::OrganLeslie => {
+                let mut e = typical_engine(sample_rate);
+                apply_leslie_firmware(&mut e, true, 0.0);
+                e
+            }
         }
     }
 }
