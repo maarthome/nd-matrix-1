@@ -31,3 +31,5 @@ Changing the current defaults.
 ## Summary of Changes
 
 Research note `docs/research/piano-pedal-noise-resonance.md` and OQ91. No code.
+
+2026-12-24: string resonance is partly covered by `ns4-strr`: it found what String Res changes in the voices and added `--firmware-piano-string-res` (default off). The `Piano String Res Level` port and the DSP-side check stay open there.

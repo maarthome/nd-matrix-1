@@ -142,6 +142,7 @@ mod mod1_rate;
 mod mod1_rate_morph;
 mod mod2_spin;
 mod modulation;
+mod output_limiter;
 mod reverb;
 mod reverb_variation;
 mod sharing;
