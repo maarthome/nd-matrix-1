@@ -34,6 +34,7 @@ mod fw_defaults;
 mod fw_defaults_table;
 mod fw_delay;
 mod fw_delay_analog;
+mod fw_delay_bus;
 mod fw_delay_chorus;
 mod fw_delay_ens;
 mod fw_delay_fade;
@@ -604,6 +605,9 @@ pub struct LayerFxChain {
     /// (set by the engine; its low-pass cutoff differs).
     fw_delay_analog: fw_delay_analog::FwDelayAnalog,
     pub(crate) delay_unit: fw_delay_analog::DelayUnit,
+    /// Gain the engine applies behind the rack that the firmware has in front of its delay (set by
+    /// the engine per block); read with `FirmwareFx::delay_bus_scale`.
+    pub(crate) delay_post_gain: f32,
     delay_hp_state: [f32; 2],
     fdn_bufs: Box<[[f32; FDN_BUF_LEN]; FDN_SIZE]>,
     fdn_write_indices: [usize; FDN_SIZE],
@@ -778,6 +782,7 @@ impl LayerFxChain {
             fw_delay_line: fw_delay_line::FwDelayLine::default(),
             fw_delay_analog: fw_delay_analog::FwDelayAnalog::default(),
             delay_unit: fw_delay_analog::DelayUnit::default(),
+            delay_post_gain: 1.0,
             delay_hp_state: [0.0; 2],
             fdn_bufs: crate::heap_array::zeroed_rows::<FDN_SIZE, FDN_BUF_LEN>(),
             fdn_write_indices: [0; FDN_SIZE],

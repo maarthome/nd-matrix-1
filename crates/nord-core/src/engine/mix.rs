@@ -24,7 +24,7 @@ impl Stage4Engine {
     /// output, the engine's pedal noise included (the hardware's noise is a sample on the same
     /// bus; the native level of it is not matched). ASSUMED placement: after the layer's rack,
     /// next to the fader (the firmware applies it before its FX stages).
-    fn layer_bus_gain(&self, i: usize) -> f32 {
+    pub(super) fn layer_bus_gain(&self, i: usize) -> f32 {
         let on_bus = match i {
             2 => self.piano_a.takes_fx1_bus_word(),
             3 => self.piano_b.takes_fx1_bus_word(),
