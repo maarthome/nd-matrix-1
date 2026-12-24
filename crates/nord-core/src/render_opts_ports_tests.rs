@@ -815,3 +815,17 @@ fn pipe_vibrato_flag_parses_describes_and_switches_both_organ_layers() {
     assert!(!e.organ_a.pipe_vibrato_on() && !e.organ_b.pipe_vibrato_on());
     assert!(FirmwareOptions::from_args(&args(&["--pipe-vibrato", "1x"])).is_err());
 }
+
+#[test]
+fn the_pedal_switches_are_off_by_default_and_reach_every_fx_chain() {
+    let d = FirmwareOptions::default();
+    assert!(!d.fx.wah_ped_rest && !d.fx.pump_ped);
+    let o = FirmwareOptions::from_args(&args(&["--fx-wah-ped-rest", "--fx-pump-ped"])).unwrap();
+    assert!(o.summary().contains("fx-wah-ped-rest") && o.summary().contains("fx-pump-ped"));
+    let mut e = Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e
+        .fx_chains
+        .iter()
+        .all(|c| c.firmware_fx.wah_ped_rest && c.firmware_fx.pump_ped));
+}

@@ -66,6 +66,8 @@ impl FirmwareFx {
         self.delay_fb_filter |= other.delay_fb_filter;
         self.delay_line |= other.delay_line;
         self.delay_bus_scale |= other.delay_bus_scale;
+        self.wah_ped_rest |= other.wah_ped_rest;
+        self.pump_ped |= other.pump_ped;
         self.delay_fb_space |= other.delay_fb_space;
         self.delay_fb_vibe |= other.delay_fb_vibe;
         self.delay_fb_flam |= other.delay_fb_flam;
