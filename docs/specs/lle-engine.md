@@ -64,7 +64,7 @@ Checked on OS v1.68 (8,000 ticks, one note): the last mask read is `0x00FFFFFFFF
 
 ### Live layer for words only the DSP writes (opt-in)
 
-`LleEngine::set_live_return` (`live_return.rs`, `nord_arm::machine::dsp_live`, `lle_engine_run --live-return`, default off). Every word the ARM reads and has never written is remembered; after each tick's passes it is copied from the core that owns `(comm, core)`. The ARM's own writes win, the SY voice masks are left to their model, and reads that name no core (FX) are not served. At most 256 words. The first read of a word still reads 0, and a poll inside one tick sees no change.
+`LleEngine::set_live_return` (`live_return.rs`, `nord_arm::machine::dsp_live`, `lle_engine_run --live-return`, default off, D1493). Every word the ARM reads and has never written is remembered; after each tick's passes it is copied from the core that owns `(comm, core)`. The ARM's own writes win, the SY voice masks are left to their model, and reads that name no core (FX) are not served. At most 256 words. The first read of a word still reads 0, and a poll inside one tick sees no change.
 
 | Read | Status |
 |---|---|

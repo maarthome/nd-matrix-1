@@ -4,7 +4,7 @@
 //! After each tick's passes, every word the ARM has read but never written is copied from the core
 //! that owns it (`(comm, core)` of the router) into the return source. It replaces the hand listed
 //! feeds of `return_feed.rs` for reads nobody listed. ASSUMED (the layer as a stand-in for the
-//! synchronous SPI read of the hardware, D1456a): one tick late, and a poll inside one tick still
+//! synchronous SPI read of the hardware, D1493): one tick late, and a poll inside one tick still
 //! sees no change. Words with no owning core (FX addresses name no core) are left alone.
 
 use crate::arm::ArmHost;
