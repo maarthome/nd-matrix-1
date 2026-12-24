@@ -50,8 +50,8 @@ fn departure_db(filter: DelayFilterMode, analog: bool, amp: f32, k: f32) -> f64 
     10.0 * (diff / power(&mut a[1000..].iter().copied())).log10()
 }
 
-/// The two candidate scales of the note: bus over engine from the gain after the bus (2.68) and
-/// from the levels of one organ program (0.135).
+/// Two **illustrative** bus over engine values a factor of 20 apart (2.68 = `1 / 0.3732`, 0.135
+/// from one program's final outputs). Neither is established at the delay input (the note, s2).
 const CANDIDATES: [f32; 2] = [2.68, 0.135];
 
 #[test]

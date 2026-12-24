@@ -15,12 +15,12 @@
 
 The delay rewrites its buffer with dry plus repeats, so the second record processes the dry note. **VERIFIED** (LLE, ARM-linked, `CHOR` and `SPACE`). `VIBE`, `FLAM` and `ENS` were wired in the harness only ([fx-delay-vibe](fx-delay-vibe.md), [fx-delay-flam](fx-delay-flam.md), [fx-delay-ens](fx-delay-ens.md)). No hardware recording.
 
-## 2. The bus scale: the gain after the bus is known, the scale at the delay input is not
+## 2. The bus scale: the gain after the bus is partly known, the scale at the delay input is not
 
 | Measurement | Value | Tag |
 |---|---|---|
-| Host peak over the peak of the loudest FX1 bus buffer (`B3 Old Forest`, 6,000 ticks, `lle_fx_bus.py gain`) | 0.1865 (0.007757 / 0.04160): the master word `0x3E3F1412` = 0.1866 and nothing else, so `DAC = 2 * host = 0.3732 * bus` | VERIFIED (LLE, one program) |
-| Final output comparison, `B3 Old Forest` and `Farfisa II` (`lle_fx_bus.py scale`): LLE host over `0.1866 *` the native render's peak, note 60 velocity 100 | 0.135, 0.188 | EMPIRICAL |
+| Host peak over the peak of the loudest FX1 bus buffer (`B3 Old Forest`, 6,000 ticks, `lle_fx_bus.py gain`) | 0.1865 (0.007757 / 0.04160): the master word `0x3E3F1412` = 0.1866. `DAC = 2 * host = 0.3732 * bus * post-bus fader`, and the fader `(v / 127)^2` is 1 on this program only ([fx1-stage-gains](fx1-stage-gains.md): `Smooth_Lead` reads 0.2088) | VERIFIED (LLE, one program) |
+| Final output comparison (`lle_fx_bus.py scale`, note 60 velocity 100): LLE host over `0.1866 *` the native render's peak. `B3 Old Forest` 0.007757 / 0.3084, `Farfisa II` 0.016812 / 0.4785 (host and native peaks; no bus peak was recorded for `Farfisa II`) | 0.135, 0.188 | EMPIRICAL |
 
 **Neither figure is the bus over the engine sample at the delay input**, which is what the delay needs:
 
@@ -33,7 +33,7 @@ Settling it needs the same stroke read at the two delay inputs: the LLE bus buff
 
 `cargo test -p nord-core --lib tests_delay_bus_scale -- --nocapture`: the engine delay (`delay_line`, feedback 0.8, 20 ms), each `delay_filter` mode, run with its samples scaled to each candidate and back; level of the difference after the burst, in dB.
 
-The two "Bus / engine" values are illustrative candidates a factor of 20 apart (section 2: neither is established at the delay input).
+The two "Bus / engine" values are illustrative candidates a factor of 20 apart: 2.68 is `1 / 0.3732` (an engine sample taken as the DAC fraction, fader 1), 0.135 the `B3 Old Forest` final-output figure. Neither is established at the delay input (section 2).
 
 | Burst level | Bus / engine | Mode | Off | Low-pass | High-pass | Band-pass |
 |---|---|---|---|---|---|---|
