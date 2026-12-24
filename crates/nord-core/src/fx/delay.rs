@@ -188,6 +188,9 @@ impl LayerFxChain {
             return [l, r];
         }
         let target_samples = self.target_delay_samples(bpm);
+        // `delay_bus_scale`: the stage runs in FX bus units (`1.0`, a no-op, with it off).
+        let scale = self.delay_scale();
+        let (l, r) = (l * scale, r * scale);
 
         // `delay_analog_fw` replaces the engine's Analog model with what `kDlyMode` turns on in
         // the firmware: glide, saturation of the line write and a low-pass on the wet output.
@@ -303,7 +306,8 @@ impl LayerFxChain {
             self.fw_delay_analog.clear();
             [dl, dr]
         };
-        self.process_delay_stages([l * dry + dl * wet, r * dry + dr * wet])
+        let out = self.process_delay_stages([l * dry + dl * wet, r * dry + dr * wet]);
+        out.map(|v| v / scale)
     }
 }
 

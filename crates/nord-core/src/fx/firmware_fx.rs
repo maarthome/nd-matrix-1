@@ -203,6 +203,10 @@ pub struct FirmwareFx {
     /// +3.5 dB) and packed 16-bit float storage. Implies the `delay_fb_filter` all-passes. Not in
     /// `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub delay_line: bool,
+    /// Opt-in: the delay stage sees its input in FX bus units (`fw_delay_bus`): `1 / (2 * master *
+    /// word behind the delay)` times the engine sample. Only level dependent parts can hear it
+    /// (`delay_line`, `delay_analog_fw`). Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    pub delay_bus_scale: bool,
     /// Opt-in: the delay feedback effect `SPACE` as the stage the firmware installs after the delay,
     /// four all-passes per channel on the whole delay output (`fw_delay_space`), in place of the
     /// engine's effect on the repeats. Not on organ layers. Not in `FX_PORT_NAMES`, not in `ALL`,
@@ -382,6 +386,7 @@ impl FirmwareFx {
         chorus_ext40: false,
         delay_fb_filter: false,
         delay_line: false,
+        delay_bus_scale: false,
         delay_fb_space: false,
         delay_fb_vibe: false,
         delay_fb_flam: false,
@@ -451,6 +456,7 @@ impl FirmwareFx {
         chorus_ext40: false,
         delay_fb_filter: true,
         delay_line: false,
+        delay_bus_scale: false,
         delay_fb_space: false,
         delay_fb_vibe: false,
         delay_fb_flam: false,

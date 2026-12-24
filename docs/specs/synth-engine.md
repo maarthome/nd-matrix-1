@@ -388,6 +388,7 @@ smoother  y = x + c (y - x), c = 0x3F7DA3C2 (0.9908) once per 21,701 Hz pass (ra
 | Item | With the switch on |
 |---|---|
 | S&H seed | layer A `0x1267`, B `0x1269`, C `0x126B`, drawn from before the first output (VERIFIED) |
+| Program load | every layer's phase restarts a quarter cycle in (`t = 0.25`), also on reloading the same program; a key never restarts it (VERIFIED, research s4). Turning the switch on after a load starts at the same point, and so do Layer Init and Sound Init (ASSUMED) |
 | Synced program (`lfo_mst_clk`) | division `n = floor(17 raw / 128)`: `4/1, 4/1T, 2/1, ... 1/32T, 1/64`; one cycle is `32 / M` beats, `M = 2 3 4 6 8 12 16 24 32 48 64 96 128 192 256 384 512` |
 | Synced phase | `clock phase * M` mod one cycle, so a new division lands on the clock grid at once (VERIFIED, research s1). Each layer counts the clock from the last clock start; a Master Clock reset from any layer restarts all three counts, so they stay on one grid (ASSUMED) |
 | LFO rate morph on a synced program | picks the division from the morphed knob |
