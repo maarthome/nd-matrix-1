@@ -231,26 +231,52 @@ impl Stage4Engine {
     /// down, slow release). VERIFIED: `docs/research/pedals-firmware.md` s3, ARM run of the
     /// values 1, 40, 63, 64, 65, 100, 126, 127. Without it the value is the continuous depth.
     pub fn set_sustain_cc(&mut self, source: PedalSource, value: u8) {
+        self.observe_pedal_travel(source, value);
         if !self.firmware_cc64 {
             self.pedals.sustain_half_cc[source as usize] = false;
-            self.set_sustain_pedal(source, value);
+            self.route_sustain(source, value);
             return;
         }
         match value {
             0 | 127 => {
                 self.pedals.sustain_half_cc[source as usize] = false;
-                self.set_sustain_pedal(source, value);
+                self.route_sustain(source, value);
             }
             HALF_CC => {
                 self.pedals.sustain_half_cc[source as usize] = true;
-                self.set_sustain_pedal(source, 0);
+                self.route_sustain(source, 0);
             }
             _ => {}
         }
     }
 
+    /// The modelled pedal noise times the foot from every value, the ones `set_sustain_cc` ignores
+    /// too, but only from a pedal that reaches the piano layer.
+    fn observe_pedal_travel(&mut self, source: PedalSource, value: u8) {
+        for layer in [LayerId::PianoA, LayerId::PianoB] {
+            let reaches = match source {
+                PedalSource::Global => self.pedals.sustped[layer as usize],
+                PedalSource::Aux => self.aux_kb.is_aux_layer(layer),
+            };
+            if !reaches {
+                continue;
+            }
+            if layer == LayerId::PianoA {
+                self.piano_a.observe_pedal_travel(value);
+            } else {
+                self.piano_b.observe_pedal_travel(value);
+            }
+        }
+    }
+
     /// Sustain pedal value `0..=127` from the Global (internal jack) or Aux KB channel.
     pub fn set_sustain_pedal(&mut self, source: PedalSource, value: u8) {
+        self.observe_pedal_travel(source, value);
+        self.route_sustain(source, value);
+    }
+
+    /// The sustain rules for a value whose travel is already recorded.
+    fn route_sustain(&mut self, source: PedalSource, value: u8) {
         // Sustain Pedal Type applies to the jack (Global), not to Aux KB MIDI.
         let value = match source {
             PedalSource::Global => self.pedals.triple.condition_sustain(value.min(127)),
