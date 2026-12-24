@@ -230,6 +230,15 @@ impl SynthLayer {
                 .unwrap_or(b.gain),
             _ => 1.0,
         };
+        // The level the table row gave this path (the shape mix applies its row gain itself).
+        let row_gain = match table_block {
+            Some(b) if shape_stage.is_some() => b.gain,
+            _ => table_gain,
+        };
+        let analog_level = self
+            .lle_level
+            .filter(|_| self.osc_mode == SynthOscMode::Analog);
+        let chip_units = super::fw_voice_drive::chip_units(analog_level, row_gain, fw_stage);
         let waveform = if strip.is_some()
             && self.osc_shape_category
             && self.waveform == VaWaveform::Triangle
@@ -1057,7 +1066,12 @@ impl SynthLayer {
             let driven = |x| match drive {
                 true => {
                     let model = self.filter_model;
-                    super::fw_voice_drive::fw_voice_drive(x * drive_in, self.filter_drive, model)
+                    super::fw_voice_drive::fw_voice_drive_at(
+                        x * drive_in,
+                        self.filter_drive,
+                        model,
+                        chip_units,
+                    )
                 }
                 false => x,
             };
