@@ -1961,6 +1961,8 @@ impl FirmwareOptions {
         }
         for c in engine.fx_chains.iter_mut() {
             c.firmware_fx = fx;
+            // after a program load: take its Mod 1 clock division, or drop it
+            c.apply_mod1_clock();
         }
         engine.piano_a.firmware_velocity_level = self.piano_firmware_level;
         engine.piano_b.firmware_velocity_level = self.piano_firmware_level;

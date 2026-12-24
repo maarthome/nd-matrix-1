@@ -797,6 +797,10 @@ impl SynthLayer {
             arp_firmware_gate: false,
             glide_law: false,
             osc_ctrl_fixed: false,
+            fw_osc_ctrl: false,
+            osc_ctrl_env_fw_velocity: false,
+            mono_return_law: false,
+            sample_deemphasis: false,
             ..Self::new(sample_rate)
         }
     }

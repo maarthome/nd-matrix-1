@@ -234,4 +234,16 @@ mod tests {
         pump.apply_mod1_clock();
         assert_eq!(pump.mod1_sync_beats, Some(1.0));
     }
+
+    #[test]
+    fn replacing_the_engine_options_drops_the_programs_division() {
+        // `apply_exact` is what the GUI calls when a preset changes after a program load
+        let mut engine = crate::engine::Stage4Engine::new(48_000.0);
+        engine.fx_chains[0].load_mod1_clock(2, Some(1.0));
+        assert_eq!(engine.fx_chains[0].mod1_sync_beats, Some(1.0));
+        crate::render_opts::FirmwareOptions::legacy_all().apply_exact(&mut engine);
+        assert_eq!(engine.fx_chains[0].mod1_sync_beats, None);
+        crate::render_opts::FirmwareOptions::default().apply_exact(&mut engine);
+        assert_eq!(engine.fx_chains[0].mod1_sync_beats, Some(1.0));
+    }
 }
