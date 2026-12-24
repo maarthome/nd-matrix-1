@@ -1632,6 +1632,7 @@ impl FirmwareOptions {
         o.fx.eq_unit_calls |= has("--eq-unit-calls");
         o.fx.eq_word_laws |= has("--eq-word-laws");
         o.fx.eq_synth_words |= has("--eq-synth-words");
+        o.fx.compressor_call_rate |= has("--fx-compressor-call-rate");
         o.fx.compressor_first |= has("--fx-compressor-first");
         // D380: the verified Mod 1 / Mod 2 laws are on in the engine default; `--legacy-mod-fx-laws`
         // restores the pre-D314 coefficients. The opt-in spelling `--mod-fx-laws` stays accepted.
@@ -2917,6 +2918,7 @@ impl FirmwareOptions {
             (self.fx.eq_unit_calls, "eq-unit-calls"),
             (self.fx.eq_word_laws, "eq-word-laws"),
             (self.fx.eq_synth_words, "eq-synth-words"),
+            (self.fx.compressor_call_rate, "fx-compressor-call-rate"),
             (self.fx.mod1_clock, "fx-mod1-clock"),
             (self.fx.mod_call_rate, "fx-mod-call-rate"),
             (self.fx.mod2_fw_rate, "fx-mod2-fw-rate"),

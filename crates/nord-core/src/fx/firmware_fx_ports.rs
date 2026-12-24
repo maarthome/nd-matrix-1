@@ -55,6 +55,7 @@ impl FirmwareFx {
         self.eq_unit_calls |= other.eq_unit_calls;
         self.eq_word_laws |= other.eq_word_laws;
         self.eq_synth_words |= other.eq_synth_words;
+        self.compressor_call_rate |= other.compressor_call_rate;
         self.compressor_first |= other.compressor_first;
         self.mod_fx_laws |= other.mod_fx_laws;
         self.pump_clock_law |= other.pump_clock_law;
