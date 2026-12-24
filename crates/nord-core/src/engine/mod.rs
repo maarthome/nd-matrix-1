@@ -384,7 +384,7 @@ impl Stage4Engine {
             split_router: KeybedSplitRouter::default(),
             firmware_routing: FirmwareRouting::default(),
             routing: ProgramRouting::default(),
-            master_bus: MasterBus::default(),
+            master_bus: MasterBus::new(fs),
             master_clock: MasterClock::default(),
             global_midi_channel: Some(0),
             firmware_cc64: true,
