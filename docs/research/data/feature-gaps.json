@@ -632,7 +632,7 @@
    "programs": 9,
    "uses": 9,
    "label": "Timbre Dyno1/Dyno2: assumed shelves",
-   "optin": "",
+   "optin": "piano_timbre_gain",
    "ref": "piano.rs"
   },
   {

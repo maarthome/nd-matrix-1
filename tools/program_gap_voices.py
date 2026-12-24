@@ -107,7 +107,7 @@ PIANO_RULES = (
     ),
     Rule(
         "piano.timbre.dyno", A, "Timbre Dyno1/Dyno2: assumed shelves", "piano.rs",
-        lambda c: _timbre(c, ("Dyno1", "Dyno2")),
+        lambda c: _timbre(c, ("Dyno1", "Dyno2")), "piano_timbre_gain",
     ),
     Rule(
         "piano.timbre.clav", A, "Clav pickup/EQ rockers: generic contours",

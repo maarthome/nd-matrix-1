@@ -314,3 +314,11 @@ def test_main_writes_counts_and_no_program_names(tmp_path):
     text = doc.read_text("utf-8")
     assert "**Checked:** 2026-01-01" in text and "`piano.release`" in text
     assert "Test.ns4p" not in text + data.read_text("utf-8")
+
+
+def test_dyno_timbres_name_the_firmware_timbre_switch():
+    rules = {r.key: r for r in program_gap_voices.PIANO_RULES}
+    dyno = rules["piano.timbre.dyno"]
+    for name in ("Dyno1", "Dyno2"):
+        assert dyno.test({"p": {"category": "Electric", "timbre": name}})
+    assert dyno.optin == rules["piano.timbre"].optin == "piano_timbre_gain"
