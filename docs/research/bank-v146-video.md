@@ -1,7 +1,8 @@
 # The RevJ v1.46 factory set against the Muziekbundel video (OQ56, OQ21b)
 
-- **Checked:** 2026-12-24, OS v1.66 engine and LLE, `main` at `e2dde56d2`.
+- **Checked:** 2026-12-24, OS v1.66 engine and LLE, built from `main` at `e2dde56d2` (later commits, D1482 among them, not re-run).
 - **Sources (local, never committed):** `Nord Stage 4 Factory Restore RevJ v1.46.ns4b` from [assets.nordkeyboards.com](https://assets.nordkeyboards.com/media/documents/JhgKNoap/Nord%20Stage%204%20Factory%20Restore%20RevJ%20v1.46.ns4b) (3,141,824,534 bytes, SHA-256 `55bc936ea17696306fe6bec805d2e6473f0a0a79689a6b3b7c283a9abaab09be`); the RevK v1.66 restore; the OS 1.66 update file (`NS4_WAVE_TABLES`) and LLE images. The videos and their audio were not downloaded and are not present, so every hardware number here is one already recorded: the program maps ([Muziekbundel](data/video_z0uqu_programs.json), [Part A](data/video_part_a_programs.json)), the Transkun streams, the per second level of Part A ([piano_flags](data/piano_flags__zksT69H30c.csv)) and the figures of [grand-pad-leftovers](grand-pad-leftovers.md).
+- **Follows:** [web-hardware-answers](web-hardware-answers.md) row 6, which found the A:41 and A:45 names in v1.46.
 - **Question:** which factory set did the keyboard of the video play, and what does that change for the comparisons already made?
 
 No constant and no default changed.
