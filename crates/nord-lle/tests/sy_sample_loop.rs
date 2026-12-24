@@ -240,9 +240,9 @@ fn the_ring_runs_over_the_loop_end_without_a_cross_fade() {
     assert!(r.ring.len() >= le + 32, "{} frames", r.ring.len());
     // the 64 frames before the loop end are the recording (no fade out), the 32 after it the
     // loop start (no fade in); later blocks of the loop are not checked (see the note)
-    for n in le - 64..le + 32 {
+    for (n, &frame) in r.ring.iter().enumerate().take(le + 32).skip(le - 64) {
         let from = if n < le { n } else { ls + (n - le) };
-        let diff = (r.ring[n] - pcm[2 * from]).abs();
+        let diff = (frame - pcm[2 * from]).abs();
         assert!(diff < 1e-8, "frame {n}: {diff:e}");
     }
 }
