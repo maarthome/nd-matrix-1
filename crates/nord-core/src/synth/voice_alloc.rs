@@ -46,11 +46,16 @@ impl SynthLayer {
     }
 
     pub(super) fn trigger_voice(&mut self, note: u8, velocity: u8, gain: f32) {
-        let velocity = if self.osc_mode == SynthOscMode::Sample {
-            self.sample_dyn_velocity(velocity)
+        // Sample No Dyn: the zone and the level may see different velocities (`sample_dyn.rs`).
+        let (velocity, zone_velocity) = if self.osc_mode == SynthOscMode::Sample {
+            (
+                self.sample_dyn_velocity(velocity),
+                self.sample_zone_velocity(velocity),
+            )
         } else {
-            velocity
+            (velocity, velocity)
         };
+        let zone_velocity = zone_velocity.clamp(1, 127);
         let vel_norm = f32::from(velocity.clamp(1, 127)) / 127.0;
         let octave = self.sounding_octave();
         let oct = f32::from(octave);
@@ -163,7 +168,7 @@ impl SynthLayer {
                 key,
                 semis,
                 cents,
-                velocity: velocity.clamp(1, 127),
+                velocity: zone_velocity,
                 fast_atk: self.sample_dynamics.fast_atk(),
                 slot: 0,
             });
@@ -172,8 +177,7 @@ impl SynthLayer {
             Default::default()
         };
         let (sample_zone_idx, sample_step, sample_start) = if let Some(sound) = &self.sample_sound {
-            if let Some(z_idx) = sound.zone_for(sample_follow.zone_key(key), velocity.clamp(1, 127))
-            {
+            if let Some(z_idx) = sound.zone_for(sample_follow.zone_key(key), zone_velocity) {
                 let zone = &sound.zones[z_idx];
                 let step = if self.sample_pitch_fw {
                     crate::sinc::step_join::output_step(
@@ -208,7 +212,7 @@ impl SynthLayer {
             sample_unison::UnisonNote {
                 key: zone_key,
                 pitch_key: i32::from(key) + semis,
-                velocity: velocity.clamp(1, 127),
+                velocity: zone_velocity,
                 level: self.unison,
                 rate: self.sample_rate,
             },

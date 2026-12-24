@@ -139,6 +139,11 @@ pub struct FirmwareFx {
     /// routine and words (`fw_eq_synth`: piano words redesigned for `2 F`) at twice the engine
     /// frame rate. Only read with `eq`. Not in `FX_PORT_NAMES`, not in `ALL`.
     pub eq_synth_words: bool,
+    /// Opt-in (`--fx-compressor-call-rate`): the layer compressor steps once per 2 engine frames,
+    /// the chip's one call per DSP pass, instead of once per 4
+    /// (`docs/research/fx-compressor-validate.md` s5). Only read with `compressor`. Not in
+    /// `FX_PORT_NAMES`, not in `ALL`.
+    pub compressor_call_rate: bool,
     /// Opt-in diagnostic (D214): the firmware compressor runs ahead of the amp / LP24 stage instead
     /// of after the EQ. **Not firmware behaviour** (D1288: the ARM links it after the amp / EQ,
     /// `docs/research/fx-compressor-validate.md` s2), so not a default candidate. The block-rate gain steps of the gain computer then meet the amp low-pass; after the
@@ -367,6 +372,7 @@ impl FirmwareFx {
         eq_unit_calls: false,
         eq_word_laws: false,
         eq_synth_words: false,
+        compressor_call_rate: false,
         compressor_first: false,
         mod_fx_laws: false,
         pump_clock_law: false,
@@ -435,6 +441,7 @@ impl FirmwareFx {
         eq_unit_calls: true,
         eq_word_laws: true,
         eq_synth_words: false,
+        compressor_call_rate: false,
         compressor_first: false,
         mod_fx_laws: true,
         pump_clock_law: true,

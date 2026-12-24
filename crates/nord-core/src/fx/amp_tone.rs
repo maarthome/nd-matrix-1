@@ -79,6 +79,11 @@ impl LayerFxChain {
                 fw_params::compressor_for_amount(amount)
             })
         });
+        stage.set_call_frames(if self.firmware_fx.compressor_call_rate {
+            2
+        } else {
+            4
+        });
         if amount != self.fw_comp_amount {
             fw_params::set_compressor_amount(stage.compressor_mut(), amount, false);
         }
@@ -322,6 +327,22 @@ mod tests {
         };
         assert!(run(2).iter().any(|&v| v != 0.0));
         assert_eq!(run(3), run(2));
+    }
+
+    #[test]
+    fn the_compressor_call_rate_switch_halves_the_stage_latency() {
+        let first_output = |on: bool| {
+            let mut fx = chain(false);
+            fx.firmware_fx.compressor_call_rate = on;
+            fx.comp_enabled = true;
+            fx.comp_amount = 0.5;
+            fx.prepare_fw_compressor();
+            (0..8).position(|_| fx.process_fw_compressor(0.1, 0.1)[0] != 0.0)
+        };
+        assert_eq!(
+            (first_output(false), first_output(true)),
+            (Some(4), Some(2))
+        );
     }
 
     #[test]
