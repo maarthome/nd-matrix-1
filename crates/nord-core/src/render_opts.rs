@@ -165,6 +165,14 @@ pub fn apply_b3_bass_leak(engine: &mut Stage4Engine, on: Option<bool>) {
     }
 }
 
+/// `--percussion-b3-only`: both organ layers.
+pub fn apply_percussion_b3_only(engine: &mut Stage4Engine, on: Option<bool>) {
+    if let Some(on) = on {
+        engine.organ_a.set_percussion_b3_only(on);
+        engine.organ_b.set_percussion_b3_only(on);
+    }
+}
+
 /// Chooses the fast B3 routines (`Some(true)`) or the exact default (`Some(false)`) on both organ
 /// layers; `None` leaves the engine untouched.
 pub fn apply_b3_processor_fast(engine: &mut Stage4Engine, fast: Option<bool>) {
@@ -434,6 +442,9 @@ pub struct FirmwareOptions {
     /// `--b3-bass-leak on|off` (`None` = off): the ARM's periodic tonewheel leakage in the Bass
     /// stage, after the global Tonewheel Mode (needs `--b3-bass-processor on`).
     pub b3_bass_leak: Option<bool>,
+    /// `--percussion-b3-only on|off` (`None` = off): no percussion partial on a model other than
+    /// B3, B3 Bass included (`OrganLayer::set_percussion_b3_only`).
+    pub percussion_b3_only: Option<bool>,
     /// `--b3-percussion-gain on|off` (on by default, D1314a): the firmware percussion dry gain 0.7 (`DM
     /// 0xB44C0`, D289) instead of the legacy Normal-only 0.708 dip.
     pub b3_percussion_gain: Option<bool>,
@@ -871,6 +882,7 @@ impl Default for FirmwareOptions {
             b3_bass_processor: None,
             b3_bass_exact: None,
             b3_bass_leak: None,
+            percussion_b3_only: None,
             b3_percussion_gain: Some(true),
             b3_percussion_envelope: Some(true),
             b3_processor: None,
@@ -1109,6 +1121,7 @@ impl FirmwareOptions {
             b3_bass_processor: None,
             b3_bass_exact: None,
             b3_bass_leak: None,
+            percussion_b3_only: None,
             b3_percussion_gain: Some(true),
             b3_percussion_envelope: Some(true),
             b3_processor: None,
@@ -1390,6 +1403,9 @@ impl FirmwareOptions {
         }
         if let Some(v) = value("--b3-bass-leak") {
             o.b3_bass_leak = Some(parse_on_off("--b3-bass-leak", v)?);
+        }
+        if let Some(v) = value("--percussion-b3-only") {
+            o.percussion_b3_only = Some(parse_on_off("--percussion-b3-only", v)?);
         }
         if let Some(v) = value("--pipe2-wave") {
             o.pipe2_wave = Some(parse_on_off("--pipe2-wave", v)?);
@@ -1972,6 +1988,7 @@ impl FirmwareOptions {
         apply_farfisa_processor(engine, self.farfisa_processor);
         apply_b3_bass_exact(engine, self.b3_bass_exact);
         apply_b3_bass_leak(engine, self.b3_bass_leak);
+        apply_percussion_b3_only(engine, self.percussion_b3_only);
         apply_b3_bass_processor(engine, self.b3_bass_processor);
         apply_b3_percussion_gain(engine, self.b3_percussion_gain);
         apply_b3_percussion_envelope(engine, self.b3_percussion_envelope);
@@ -2163,6 +2180,7 @@ impl FirmwareOptions {
         );
         apply_b3_bass_exact(engine, self.b3_bass_exact);
         apply_b3_bass_leak(engine, Some(self.b3_bass_leak.unwrap_or(false)));
+        apply_percussion_b3_only(engine, Some(self.percussion_b3_only.unwrap_or(false)));
         apply_b3_processor_fast(engine, self.b3_processor_fast);
         apply_b3_scanner(engine, Some(self.b3_scanner.unwrap_or(false)));
         apply_farfisa_vibrato(engine, Some(self.farfisa_vibrato.unwrap_or(false)));
@@ -2530,6 +2548,12 @@ impl FirmwareOptions {
         }
         if let Some(b) = self.b3_bass_leak {
             parts.push(format!("b3-bass-leak={}", if b { "on" } else { "off" }));
+        }
+        if let Some(b) = self.percussion_b3_only {
+            parts.push(format!(
+                "percussion-b3-only={}",
+                if b { "on" } else { "off" }
+            ));
         }
         if let Some(b) = self.pipe2_wave {
             parts.push(format!("pipe2-wave={}", if b { "on" } else { "off" }));
@@ -4134,6 +4158,7 @@ mod tests {
             b3_bass_processor: None,
             b3_bass_exact: None,
             b3_bass_leak: None,
+            percussion_b3_only: None,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
             b3_processor: None,
@@ -4314,6 +4339,7 @@ mod tests {
             b3_bass_processor: None,
             b3_bass_exact: None,
             b3_bass_leak: None,
+            percussion_b3_only: None,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
             b3_processor: None,

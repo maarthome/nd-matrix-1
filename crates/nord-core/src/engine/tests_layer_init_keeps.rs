@@ -98,6 +98,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         b3_bass_processor: Some(true),
         b3_bass_exact: Some(true),
         b3_bass_leak: Some(true),
+        percussion_b3_only: Some(true),
         b3_percussion_gain: Some(true),
         b3_percussion_envelope: Some(true),
         b3_processor: Some(true),

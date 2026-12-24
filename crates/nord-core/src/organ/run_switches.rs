@@ -42,6 +42,7 @@ impl OrganLayer {
         swap(&mut self.b3_bass_exact, &mut other.b3_bass_exact);
         swap(&mut self.b3_bass_leak, &mut other.b3_bass_leak);
         swap(&mut self.b3_fw_processor, &mut other.b3_fw_processor);
+        swap(&mut self.percussion_b3_only, &mut other.percussion_b3_only);
         let (mine, theirs) = (self.percussion_fw_gain_on(), other.percussion_fw_gain_on());
         self.set_percussion_fw_gain(theirs);
         other.set_percussion_fw_gain(mine);
@@ -99,6 +100,7 @@ mod tests {
             b3_bass_processor: Some(true),
             b3_bass_exact: Some(true),
             b3_bass_leak: Some(true),
+            percussion_b3_only: Some(true),
             b3_processor: Some(true),
             b3_processor_fast: Some(true),
             b3_percussion_gain: Some(true),
@@ -117,7 +119,7 @@ mod tests {
     }
 
     /// The run options of a layer by name, so a failure says which one was dropped.
-    fn switches(o: &OrganLayer) -> [(&'static str, String); 22] {
+    fn switches(o: &OrganLayer) -> [(&'static str, String); 23] {
         let s = |v: &dyn std::fmt::Debug| format!("{v:?}");
         [
             ("tonewheel_source", s(&o.tonewheel_source)),
@@ -129,6 +131,7 @@ mod tests {
             ("b3_bass_processor", s(&o.b3_bass_processor_on())),
             ("b3_bass_exact", s(&o.b3_bass_exact_on())),
             ("b3_bass_leak", s(&o.b3_bass_leak_on())),
+            ("percussion_b3_only", s(&o.percussion_b3_only_on())),
             ("b3_processor", s(&o.b3_processor_on())),
             ("b3_processor_fast", s(&o.b3_processor_fast_on())),
             ("percussion_fw_gain", s(&o.percussion_fw_gain_on())),

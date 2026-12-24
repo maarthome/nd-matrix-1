@@ -201,6 +201,8 @@ pub struct OrganLayer {
     pub percussion_third_harmonic: bool,
     pub percussion_fast_decay: bool,
     pub percussion_soft: bool,
+    /// `set_percussion_b3_only` (`percussion_fw_gain.rs`).
+    percussion_b3_only: bool,
     /// POLY percussion (manual p.20, Shift+Volume): every new key stroke gets its own percussion
     /// attack regardless of held keys. Default `false` = single-trigger (unchanged behaviour).
     pub percussion_poly: bool,
@@ -393,6 +395,7 @@ impl OrganLayer {
             zone_octave_limit: NO_ZONE_OCTAVE_LIMIT,
             drawbars: [8, 8, 8, 0, 0, 0, 0, 0, 0],
             percussion_enabled: true,
+            percussion_b3_only: false,
             percussion_third_harmonic: false,
             percussion_fast_decay: true,
             percussion_soft: false,
