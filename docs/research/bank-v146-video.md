@@ -1,6 +1,6 @@
 # The RevJ v1.46 factory set against the Muziekbundel video (OQ56, OQ21b)
 
-- **Checked:** 2026-12-24, OS v1.66 engine and LLE, built from `main` at `e2dde56d2` (later commits, D1482 among them, not re-run).
+- **Checked:** 2026-12-24, OS v1.66 engine and LLE, built from `main` at `e2dde56d2` (later commits, D1482 among them, not re-run, except the A:41 rows of s3 and s4: rebuilt on `1bb13a841`, where the A:45 Muziekbundel renders are byte identical to the first build).
 - **Sources (local, never committed):** `Nord Stage 4 Factory Restore RevJ v1.46.ns4b` from [assets.nordkeyboards.com](https://assets.nordkeyboards.com/media/documents/JhgKNoap/Nord%20Stage%204%20Factory%20Restore%20RevJ%20v1.46.ns4b) (3,141,824,534 bytes, SHA-256 `55bc936ea17696306fe6bec805d2e6473f0a0a79689a6b3b7c283a9abaab09be`); the RevK v1.66 restore; the OS 1.66 update file (`NS4_WAVE_TABLES`) and LLE images. The videos and their audio were not downloaded and are not present, so every hardware number here is one already recorded: the program maps ([Muziekbundel](data/video_z0uqu_programs.json), [Part A](data/video_part_a_programs.json)), the Transkun streams, the per second level of Part A ([piano_flags](data/piano_flags__zksT69H30c.csv)) and the figures of [grand-pad-leftovers](grand-pad-leftovers.md).
 - **Follows:** [web-hardware-answers](web-hardware-answers.md) row 6, which found the A:41 and A:45 names in v1.46.
 - **Question:** which factory set did the keyboard of the video play, and what does that change for the comparisons already made?
@@ -34,20 +34,20 @@ A:41, v1.46 `Bright Imperial` against v1.66 `Astoria Grand` (7 fields; section p
 
 `Bright Imperial` is not in v1.66 under any slot. B:21 `Koln Grand` also uses `Grand Imperial` in v1.46 and `Astoria Grand` in v1.66.
 
-A:45, v1.46 `Hybrid Brass II` against v1.66 `Supreme Mdrn Whl`: two unrelated programs, 221 of 879 fields differ. v1.46 scene I is synth only with three layers (sample `Brass Section Pop 3`, SuperSaw unison 2 at 392 Hz, sine at 392 Hz), amp and reverb type 2 at 0.32 per layer; v1.66 has two sample layers (`Supreme Modern`). `Hybrid Brass II` is not in v1.66. `Brass Section Pop 3` has the same name and size in both files and a different CRC.
+A:45, v1.46 `Hybrid Brass II` against v1.66 `Supreme Mdrn Whl`: two unrelated programs, 221 of 879 fields differ. v1.46 scene I is synth only with three layers (sample `Brass Section Pop 3`, SuperSaw unison 2 at 392 Hz, sine at 392 Hz), amp and reverb type 2 at 0.32 per layer; v1.66 has two sample layers (`Supreme Modern`). `Hybrid Brass II` is not in v1.66. `Brass Section Pop 3` differs between the files only in header bytes 14 and 15.
 
-Sounds: 35 piano files are common with equal CRC, 3 differ on each side (v1.46: `Bright Grand Med`, `Grand Imperial Lrg`, `Velvet Grand Lrg`). 181 sample names are common, 73 of them with a different CRC.
+Sounds: 35 piano files are common with equal CRC, 3 differ on each side (v1.46: `Bright Grand Med`, `Grand Imperial Lrg`, `Velvet Grand Lrg`). 181 sample names are common; 73 of them have a different CRC, and all 73 differ only in header bytes 14 and 15 (the library location), so the sound data is the same (VERIFIED, byte compare).
 
 ## 3. Core renders against the recorded level of Part A
 
-`ns4 render-patch` with the committed Transkun notes, velocities and pedal. The LLE rows replay the first 10 s of the same stream through `lle_engine_run`. Hardware level is the mono RMS per second of the recording. `offset` is the median of emulator minus hardware (it includes the unknown video gain), `sd` its spread and `r` the correlation of the two envelopes. EMPIRICAL, and partly circular: the notes come from the same audio.
+`ns4 render-patch` with the committed Transkun notes, velocities and pedal. The LLE rows replay the same stream through `lle_engine_run`. The A:41 window stops at 1137 s: the map is +-2 s and the two notes at 1137.96 s may already be A:42. Hardware level is the mono RMS per second of the recording. `offset` is the median of emulator minus hardware (it includes the unknown video gain), `sd` its spread and `r` the correlation of the two envelopes. EMPIRICAL, and partly circular: the notes come from the same audio.
 
 | Window | Render | offset dB | sd dB | r |
 |---|---|---:|---:|---:|
-| A:41, 1128 s, 10 s | v1.46 core | +3.7 | 3.2 | 0.81 |
-| | v1.66 `Astoria Grand` core | +3.1 | 3.2 | 0.85 |
-| | v1.46 LLE | -9.1 | 4.9 | 0.84 |
-| | v1.66 LLE | -6.6 | 4.4 | 0.89 |
+| A:41, 1128 s, 9 s | v1.46 core | +4.2 | 2.2 | 0.89 |
+| | v1.66 `Astoria Grand` core | +3.4 | 2.8 | 0.88 |
+| | v1.46 LLE | -8.6 | 4.1 | 0.89 |
+| | v1.66 LLE | -6.2 | 3.8 | 0.93 |
 | A:43, 1171 s, 30 s | v1.46 core | +1.1 | 2.4 | 0.77 |
 | | v1.66 core | +2.5 | 2.4 | 0.76 |
 | A:61, 1708 s, 25 s | v1.46 core | -1.1 | 1.6 | 0.86 |
@@ -64,12 +64,12 @@ v1.46 minus v1.66, same notes. Bands are relative to each render's total, dB. `w
 
 | Window | Path | 20-120 | 120-400 | 0.4-1.5k | 1.5-3k | 3-8k | width v1.46 / v1.66 |
 |---|---|---:|---:|---:|---:|---:|---|
-| A:41, 80 s from 643 s (Muziekbundel) | core | +1.6 | +0.1 | +2.0 | +5.6 | +2.9 | 0.44 / 0.56 |
-| A:41, 10 s from 1128 s | core | +2.6 | -0.7 | +1.3 | +3.4 | +4.1 | 0.50 / 0.59 |
-| A:41, 10 s from 1128 s | LLE | -1.2 | -0.8 | +3.3 | +3.5 | +5.8 | 0.47 / 0.58 |
+| A:41, 28 s from 643 s (Muziekbundel, ends before A:42 at 672 s) | core | +1.7 | +1.1 | +1.1 | +6.6 | +3.5 | 0.43 / 0.55 |
+| A:41, 9 s from 1128 s | core | +3.1 | 0.0 | +1.4 | +1.9 | -1.2 | 0.50 / 0.59 |
+| A:41, 9 s from 1128 s | LLE | +0.6 | -2.0 | +2.3 | +2.4 | +0.7 | 0.47 / 0.58 |
 | A:45, 14 s from 727 s | core | +6.5 | -0.9 | -2.0 | +0.5 | +10.6 | 0.31 / 0.22 |
 
-Core and LLE agree that `Bright Imperial` is brighter and narrower than the v1.66 slot. On the A:45 window the LLE is brighter than the core (centroid 932 against 616 Hz, one run, not investigated). No recorded hardware spectrum of A:41 or A:45 exists, so no band is scored.
+Core and LLE agree that `Bright Imperial` is narrower than the v1.66 slot and has more between 0.4 and 3 kHz. From 3 to 8 kHz the sign changes with the window and path, so no claim is made there. On the A:45 window the LLE is brighter than the core (centroid 932 against 616 Hz, one run, not investigated). No recorded hardware spectrum of A:41 or A:45 exists, so no band is scored.
 
 One held C4 at velocity 100, LLE against core ([native-vs-lle-full-sound](native-vs-lle-full-sound.md) method, gap core minus LLE, wet). The two piano only programs need `--irq-tick-step 1` (without it ARM0 faults with `irq_unfinished`).
 
@@ -102,7 +102,7 @@ Segment `pianopad_grand` (Part A, 1171 s, 30 s), same method as [synth-stereo-pa
 
 ## Implications
 
-- Compare Muziekbundel clips of A:41, A:43, A:45, A:61, B:16 and B:21 with the RevJ v1.46 file. The other 71 slots of that video can keep v1.66: 70 are identical from byte 44 on and `NS4 Palette` decodes to the same fields.
+- Compare Muziekbundel clips of A:41, A:43, A:45, A:61, B:16 and B:21 with the RevJ v1.46 file. The other 71 slots of that video can keep v1.66 (VERIFIED). Their programs decode to the same fields, and every piano and sample the renderer resolves for them is the same sound data. 10 of them use sample files that differ only in bytes 14 and 15 (A:12, A:37, A:53, A:65, A:74, A:78, A:85, B:15, B:18, B:25); held notes 36, 48, 60, 72 of those 10 render byte identical from both files.
 - Do not read a Part A difference as an engine gap before knowing that the program is the same: that set is neither file.
 - OQ56 is closed. OQ21b stays open for the width default and needs a tail measure that works on a pedalled clip.
 
