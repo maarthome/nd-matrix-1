@@ -76,7 +76,7 @@ In the delay, the level stage's floor and cap and the Analog shaper see the abso
 
 ## 4. Port
 
-`FirmwareFx::delay_bus_scale` (`--fx-delay-bus-scale`, off by default, `fx/fw_delay_bus.rs`): the delay stage multiplies its input by the factor above and divides its output by it. The engine hands an organ rack its fader each block (`engine/block.rs`), so the organ delay hears a quiet fader as the firmware does, and its repeats do not follow the fader afterwards. A piano layer with `--firmware-piano-fx1` hands over its 2.85. Limits: at a fader of 0 the scale is held at 0.001 and the engine loses echoes the firmware would still play; the program level is taken as behind the delay.
+`FirmwareFx::delay_bus_scale` (`--fx-delay-bus-scale`, off by default, `fx/fw_delay_bus.rs`, [D1430](../decisions/D1430-the-delay-bus-scale-is-an-opt-in-switch.md)): the delay stage multiplies its input by the factor above and divides its output by it. The engine hands an organ rack its fader each block (`engine/block.rs`), so the organ delay hears a quiet fader as the firmware does, and its repeats do not follow the fader afterwards. A piano layer with `--firmware-piano-fx1` hands over its 2.85. Limits: at a fader of 0 the scale is held at 0.001 and the engine loses echoes the firmware would still play; the program level is taken as behind the delay.
 
 ## Implications
 
