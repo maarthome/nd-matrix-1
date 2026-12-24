@@ -478,6 +478,16 @@ fn eq_unit_calls_is_off_by_default_and_reaches_every_fx_chain() {
 }
 
 #[test]
+fn eq_synth_words_is_off_by_default_and_reaches_every_fx_chain() {
+    assert!(!FirmwareOptions::default().fx.eq_synth_words);
+    let o = FirmwareOptions::from_args(&args(&["--eq-synth-words"])).unwrap();
+    assert!(o.fx.eq_synth_words && o.summary().contains("eq-synth-words"));
+    let mut e = crate::engine::Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.eq_synth_words));
+}
+
+#[test]
 fn eq_word_laws_is_off_by_default_and_reaches_every_fx_chain() {
     assert!(!FirmwareOptions::default().fx.eq_word_laws);
     let o = FirmwareOptions::from_args(&args(&["--eq-word-laws"])).unwrap();
@@ -688,4 +698,22 @@ fn delay_time_fade_is_off_by_default_and_reaches_every_fx_chain() {
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
     o.apply_to(&mut e);
     assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_time_fade));
+}
+
+#[test]
+fn b3_bass_leak_flag_parses_describes_and_switches_both_organ_layers() {
+    let o = FirmwareOptions::from_args(&["--b3-bass-leak".into(), "on".into()]).unwrap();
+    assert_eq!(o.b3_bass_leak, Some(true));
+    assert!(o.summary().contains("b3-bass-leak=on"));
+    let mut e = Stage4Engine::new(48_000.0);
+    assert!(!e.organ_a.b3_bass_leak_on(), "off by default");
+    o.apply_to(&mut e);
+    assert!(e.organ_a.b3_bass_leak_on() && e.organ_b.b3_bass_leak_on());
+    FirmwareOptions {
+        b3_bass_leak: Some(false),
+        ..FirmwareOptions::default()
+    }
+    .apply_exact(&mut e);
+    assert!(!e.organ_a.b3_bass_leak_on() && !e.organ_b.b3_bass_leak_on());
+    assert!(FirmwareOptions::from_args(&["--b3-bass-leak".into(), "1x".into()]).is_err());
 }

@@ -220,7 +220,14 @@ impl SynthLayer {
         );
 
         if self.stage_unison {
-            self.uni_stages[idx] = std::array::from_fn(|_| self.new_stage_state(idx));
+            self.uni_stages[idx] = std::array::from_fn(|k| {
+                let mut state = self.new_stage_state(idx);
+                // Each lane and oscillator runs its own noise generator. VERIFIED (run): lane x
+                // starts at 3 and lane y at 4 (`DM(0xB2EF9 / 0xB2EFA)`); ASSUMED for the second
+                // oscillator (`synth-stage-unison.md`, "Noise stages").
+                state.noise = super::fw_stages::NOISE_SEED + 1 + k as u32;
+                state
+            });
         }
         // EMPIRICAL: LLE PURE square and saw unison notes start coherent
         // (`synth-unison-phase.md`, `tools/synth_unison_phase.py`). The single-oscillator stage
