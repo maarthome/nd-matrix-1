@@ -326,16 +326,6 @@
    "ref": "docs/decisions/D1177"
   },
   {
-   "key": "synth.tune",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 45,
-   "uses": 71,
-   "label": "Fine/coarse tune: assumed value scales",
-   "optin": "",
-   "ref": "synth_params.rs"
-  },
-  {
    "key": "synth.filter.lp_hp",
    "area": "synth",
    "status": "unmodelled",
@@ -524,16 +514,6 @@
    "label": "Arp pattern: assumed step lengths and accent",
    "optin": "synth_arp_accent_law",
    "ref": "synth/arp_gate.rs"
-  },
-  {
-   "key": "synth.osc.shape_tri",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 16,
-   "uses": 16,
-   "label": "SHAPE triangle: fitted shape word",
-   "optin": "",
-   "ref": "synth/render.rs"
   },
   {
    "key": "synth.osc_env.ctrl_velocity",
@@ -764,16 +744,6 @@
    "label": "A-Pan/Tremolo Master Clock sync: ignored",
    "optin": "mod1_clock",
    "ref": "fx/mod1_clock.rs"
-  },
-  {
-   "key": "synth.arp.gate_hardness",
-   "area": "synth",
-   "status": "unmodelled",
-   "programs": 3,
-   "uses": 4,
-   "label": "Arp Gate hardness: fixed",
-   "optin": "",
-   "ref": "synth/perf.rs"
   },
   {
    "key": "fx.mod1.rate_morph",
