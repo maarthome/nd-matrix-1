@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any, Sequence
 
 import hw_compare_core as core
+import lle_tiers
 
 DEFAULT_SPEC = Path("docs/research/data/hw_compare_segments.json")
 CODEC_HELP = "also score the clip against its own libopus re-encode (e.g. 128k 32k)"
@@ -86,7 +87,7 @@ def render_lle(args: argparse.Namespace, seg: dict[str, Any], work: Path) -> Pat
     raw = work / "lle_raw.wav"
     cmd = [exe(args.lle_run), "--dir", args.lle_dir, "--runs", 1]
     cmd += ["--ticks", core.lle_ticks(seg, args.lle_tail_s), "--wav", raw]
-    cmd += core.lle_note_args(seg, seg.get("velocity", 100))
+    cmd += core.lle_note_args(seg, seg.get("velocity", 100)) + lle_tiers.flags()
     (work / "lle.log").write_text(run(cmd).stdout, encoding="utf-8")
     rate, x = core.read_wav(raw)
     if abs(rate - core.LLE_FRAME_RATE_HZ) > 1:

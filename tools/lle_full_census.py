@@ -38,6 +38,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import lle_tiers
 import make_program_eeprom as mpe
 
 NOTE = 60
@@ -182,7 +183,7 @@ def run_oracle(
     try:
         build_world(world, lle_dir, row, variant)
         cmd = [str(exe), "--dir", str(world), "--wav", str(wav)]
-        cmd += [*oracle_config(row, variant, script), *extra]
+        cmd += [*oracle_config(row, variant, script), *lle_tiers.flags(), *extra]
         env = os.environ | ORACLE_ENV
         r = subprocess.run(
             cmd, capture_output=True, text=True, timeout=TIMEOUT_S, check=False, env=env

@@ -37,6 +37,7 @@ import lle_census_routing as routing
 import lle_level_patch as patch
 import lle_parity_census as c
 import lle_program_census as census
+import lle_tiers
 import make_program_eeprom as mpe
 import ns4_inspect
 from wav_stats import read_wav
@@ -177,6 +178,7 @@ def reverb_global(args: argparse.Namespace, world: Path) -> int:
             "--runs",
             "1",
             "--keep-boot-ports",
+            *lle_tiers.flags(),
             "--arm-peek",
             "0xC055D720>0x5B8:1",
         ],
