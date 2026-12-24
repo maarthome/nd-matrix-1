@@ -102,13 +102,13 @@ A native tier without its feature is refused (`EngineTiers::check`, `LleEngine::
 | `an_arm_write_into_its_own_code_page_...`, `switching_the_arm_tier_around_...` | ARM `str` into the page its loops run from, with a timer handler each tick, `hot` 0 and 3, switches around the write |
 | `a_key_through_arm_dsp_and_the_fx_chain_gives_a_deterministic_non_silent_host_buffer` (`tests/live_audio.rs`) | real images, boot stream, volume event and a key: PNO core 1 and FX Core1 sound only after the key, host peak above 1e-3, two runs give equal digest and bit-identical buffers, a no-key control run is silent; skips with a message unless `NS4_LLE_DIR` is complete ([lle4-live-audio](../research/lle4-live-audio.md)) |
 | `the_program_exercises_flags_and_mr` | the fixture is not blind: MR is written, AZ takes both values, `IF EQ JUMP` goes both ways |
-| `every_tier_combination_stays_in_lockstep_...`, `a_switching_walk_and_dsp_code_writes_...` | a baseline and a tiered engine side by side, every DSP core compared with `Core::state_mismatch` after every tick: flags, MR, STKY, USTAT, float extensions and the interrupt latches, which `digest()` does not hash |
-| `the_digest_does_not_hash_flags_but_...` | a flipped AZ and a changed MR leave the digest equal and are found by `state_mismatch` |
+| `every_tier_combination_stays_in_lockstep_...`, `a_switching_walk_and_dsp_code_writes_...` | a baseline and a tiered engine side by side, every DSP core compared with `Core::state_mismatch` after every tick: registers, flags, MR, STKY, USTAT, float extensions, the contents of the loop, call and status stacks, the pending branch and the interrupt latches; it names the first differing field, where `digest()` only says that two runs differ |
+| `a_wrong_flag_or_mr_changes_the_digest_...` | a flipped AZ and a changed MR change the digest and are named by `state_mismatch` |
 | `the_default_path_is_byte_identical_...` | plain `CoreNode`s (no wrapper) reproduce `GOLDEN`, four pinned checkpoint digests of the FakeArm DSP world (EMPIRICAL, a regression pin), and equal the `TierNode` path |
 | `real_arm_messages_into_tiered_dsp_nodes_...`, `switching_both_sides_...` | a real `Arm0` whose timer handler sends one DSP message per tick through the ORG port, into tiered nodes: both matrices crossed, switches on both sides, ARM traces entered |
 | `the_real_boot_is_identical_across_tiers_...` | the first ticks of the real boot, every combination; skips with a message unless `NS4_LLE_DIR` names the images of `load/mod.rs` (`NS4_LLE_TICKS`, default 400) |
 
-Mutation checks, run by hand: flipping a register after arming made the three DSP comparison tests fail; adding 1 to MRB after arming (state the digest does not hash) passed every digest test and failed the two lockstep tests; dropping `inject_irq` from the tier tick made the two ARM tests fail.
+Mutation checks, run by hand: flipping a register after arming made the three DSP comparison tests fail; adding 1 to MRB after arming passed every digest test and failed the two lockstep tests (before the digest hashed MR); dropping `inject_irq` from the tier tick made the two ARM tests fail.
 
 **Not shown.** No real firmware ran in the session that wrote this: the real-boot test skipped. No speed figure here is a measurement; the telemetry exists so the gates can take them. Open (TECH_DEBT TD-26): fold `tier_chips` into `load/mod.rs`, give the SY and SMP body a `Send` bound; SY and SMP nodes on the uop engine.
 
@@ -172,7 +172,7 @@ Contract: the exact render (ARM0 + SHARC emulation, baseline tiers, single-threa
 * single thread, fixed order (ARM, route, passes), no wall clock in any decision; an OS scheduling policy (`runner/rt_sched`, [sharc-core](sharc-core.md)) may change timing but never a result;
 * pass count from integer arithmetic; maps are `BTreeMap`;
 * DSP and ARM state are pure functions of images and event stream (`Machine::state_hash`, bit-exact SHARC core);
-* `digest()` = FNV-1a over host buffers, ARM state hash, routing counters **and the state of every DSP core** (`engine::core_digest` over each node's `core_mut()`: PC, step counter, register files, MODE1/2 and the data window `DM 0x90000..0x100000` (read with `dm_peek`); ASSUMED: nothing the passes write lives outside it, PM, L2 and SDRAM are not hashed); wall times (`Stats`, `node_ns`) are excluded. Test: `real_nodes_are_deterministic_and_the_digest_sees_dsp_state` runs real `CoreNode`s twice on a synthetic program and compares the full digest;
+* `digest()` = FNV-1a over host buffers, ARM state hash, routing counters **and the state of every DSP core** (`engine::core_digest` over each node's `core_mut()`, which walks `Core::hash_state`: PC, step counter, register files, effective float extensions, both MR files, condition flags and bit FIFOs, MODE1/2, IMASK/MMASK, USTAT, STKY and ASTAT extras, the inactive register banks, the call, loop and status stacks, the pending delayed branch, the interrupt controller and core timer, the IOP window, all of SRAM, the SDRAM window (the ADSP-2157x L2 RAM), the ISA word image and the sparse device store). Not hashed: configuration, diagnostic counters and logs, caches and engines, state inside the peripheral models, stale float extension bytes; wall times (`Stats`, `node_ns`) are excluded. Test: `real_nodes_are_deterministic_and_the_digest_sees_dsp_state` runs real `CoreNode`s twice on a synthetic program and compares the full digest;
 * the ARM budget per tick is part of the input: two budgets give two digests (`digest_parts` says which part moved: ARM state and the cores that received messages in other passes, not the silent host buffer). A comparison between budgets uses `delivery_digest` / `content_digest`;
 * until a chip produces output the determinism result is "ARM state + DSP state + counters equal; audio all zero". It does not show that audio is reproducible;
 * an error from ARM or a node is sticky: `step` keeps returning it, nothing runs on.
@@ -200,6 +200,17 @@ Status: implemented and tested with synthetic nodes and two real `CoreNode`s; **
 | Limits | nodes are `Send`; `in_frames()` / `every()` read once; `post` between runs only; a pass that produces more than `slot_frames` frames or fills a FIFO of `fifo_frames` is an error; the node's own `Vec<Frame>` per pass is still an allocation (follow-up `run_pass_into`); defaults `depth` 4, `slot_frames` 16, `fifo_frames` 1024 are ASSUMED |
 
 Threading removes the serial sum of the cores (about 31.6 to 8.0 budget periods with 8 threads on the assumed weights) but not the slowest core, so it does not make the engine real time ([sharc-lle-realtime](../research/sharc-lle-realtime.md), D249).
+
+### Parallel passes in the engine (`AudioBus::set_threads`)
+
+Opt-in, default 1 thread (`lle_engine_run --dsp-threads N`). `ThreadedBus` has no pass hooks, so the engine keeps `AudioBus` and runs the passes of one tick on a worker pool (`audio_bus/{tick,pool}.rs`). Passes of one tick see only frames of earlier ticks, so they depend on each other only through a `PassHook`. `PassHook::touches(node)` names the other nodes the hooks of `node` read or write; the tick is cut into runs of consecutive due nodes (waves) that neither touch each other nor a common third node. `before` hooks and inputs run in node order before a wave, `after` hooks and levels in node order after it.
+
+| Hook | `touches` | Effect |
+|---|---|---|
+| SY pitch link (`sy_pitch`, default with the real images) | SY pass: PNO core 2, ORG core 1 and 2 | two waves: PNO and ORG, then SY, SMP and FX |
+| firmware routing (`fw_route`), core aliases (`core_alias`), any other | default: all nodes | every node is its own wave, the single-thread order |
+
+Host buffer, levels, underruns and `digest()` do not depend on the thread count. A failing pass reports the same tick and node; later nodes of its wave have also run, which only matters to a core inspected after the fault. The pool moves each node to a worker and back and waits on a mutex and condition variables: offline oracle only, not the real-time path. `BusNode` is now `Send`. Tests: `audio_bus/tick.rs`, `audio_bus/pool.rs`, `sy_pitch.rs::the_link_ties_the_sy_pass_to_the_voice_cores_and_no_other`. Measured: [threaded-bus](../research/threaded-bus.md) section 6.
 
 ## Scheduler job types and per-core message scripts (`ns4-lle4`)
 
