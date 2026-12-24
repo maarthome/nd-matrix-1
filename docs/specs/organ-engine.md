@@ -479,7 +479,7 @@ The key weights ramp to zero in 2 ms (ASSUMED, `b3_weights.rs`), so the default 
 
 | Stage | Switch |
 |---|---|
-| Leslie | `--leslie firmware` (first 35 ms) |
+| Leslie | `--leslie firmware` with `NS4_LESLIE_TAIL` (first 35 ms) |
 | Organ processor | `--b3-processor on`; `--tone-source farfisawheels --farfisa-processor on` |
 
 There is no separate release constant. Measured against the LLE in [organ-release-tail](../research/organ-release-tail.md); pinned by `crates/nord-core/tests/organ_release_tail.rs`.
