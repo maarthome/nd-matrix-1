@@ -189,7 +189,7 @@ Not checked by the pipeline: that a DAW loads the plugin, audio output, GUI star
 
 ## Cost per run
 
-Dry run or release: 3 build jobs (Linux, Windows, macOS) plus three small ubuntu jobs (`plan`, `publish`, `verify-published`). The full test suite is not rerun
+Dry run or release: 3 build jobs (Linux, Windows, macOS). A release adds three small ubuntu jobs (`plan`, `publish`, `verify-published`); a dry run runs only `plan`. The full test suite is not rerun
 (the earlier workflow compiled and ran it in release mode on all three OSes). Rust cache is restored but not saved.
 
 ## Updating the AppImage runtime

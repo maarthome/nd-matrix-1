@@ -103,7 +103,7 @@ cargo build --release -p nord-plugin
 On Linux aarch64 (Raspberry Pi) add `--no-default-features`: VST3 does not compile there, so only CLAP and the standalone are built ([plugin-editor.md](plugin-editor.md#linux-aarch64-raspberry-pi)).
 
 - Linux CLAP: `target/release/libnord_plugin.so` (copy to `~/.clap/nd-matrix-1.clap`)
-- Linux VST3: `target/release/libnord_plugin.so` (packaged into `~/.vst3/ND Matrix 1.vst3/Contents/x86_64-linux/ND Matrix 1.so`)
+- Linux VST3: `target/release/libnord_plugin.so` (packaged into `~/.vst3/nd-matrix-1.vst3/Contents/x86_64-linux/nd-matrix-1.so`)
 - Standalone Binary: `target/release/nd-matrix-1-standalone`
 
 ### macOS Audio Unit (AUv2) Packaging
