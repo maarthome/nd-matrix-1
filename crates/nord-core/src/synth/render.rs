@@ -245,6 +245,7 @@ impl SynthLayer {
         let stage_osc = if strip.is_some() && self.strip_stages {
             self.strip_stage
                 .filter(|&s| s != FwStage::ShapeSaw || self.fw_shape_waves)
+                .filter(|s| self.fw_rare_waves || !s.is_rare())
                 .map(|s| super::fw_pure::sync_stage(s, pure))
         } else {
             None

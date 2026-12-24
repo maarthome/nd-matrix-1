@@ -22,6 +22,7 @@ impl SynthLayer {
         // oscillator stages and their parameter words
         self.strip_stages = old.strip_stages;
         self.fw_shape_waves = old.fw_shape_waves;
+        self.fw_rare_waves = old.fw_rare_waves;
         self.strip_shape = old.strip_shape;
         self.p_block = old.p_block;
         self.p_table = old.p_table;
