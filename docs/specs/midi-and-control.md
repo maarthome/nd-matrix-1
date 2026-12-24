@@ -124,7 +124,7 @@ The plugin's `MultitimbralPerLayer` route plays notes on channels 1 to 7 by call
 
 ## 4. Audio Host and MIDI Event Delivery Specification
 
-Implemented in [`crates/nord-gui/src/audio.rs`](../../crates/nord-gui/src/audio.rs).
+Implemented in [`crates/nord-gui/src/audio/`](../../crates/nord-gui/src/audio/mod.rs).
 
 ### 4.1 Audio Output Formats & Channel Layout
 - **Sample Formats:**
@@ -180,7 +180,7 @@ Mapping notes: the Aux KB synth choices (`---`, `A--`, `-B-`, `--C`, `AB-`, `A-C
 
 Pure functions in [`nord_core::library_ops`](../../crates/nord-core/src/library_ops.rs) work on any bank array (programs and presets): `swap(bank, a, b)` interchanges two locations; `move_item(bank, src, dst)` takes the source out and inserts it at the destination, shifting the locations in between by one towards the source (`rotate_left` when moving down the list, `rotate_right` when moving up); both return `false` and change nothing for equal or out-of-range locations. `OrganizeUndo` keeps one snapshot. Only the manual text is `VERIFIED`; the behaviour at the ends of the list is `ASSUMED` equal to the middle (no wrap).
 
-The Program Organize page (`bay_program/organize.rs`) is a dedicated screen: the PROGRAM dial moves the location pointer (item `organize.1.location`, 0..511), the soft buttons are **Swap**, **Move**, **Ok**, **Undo**. Swap or Move remembers the pointer as the source (pressing the same button again cancels), the dial then picks the destination, Ok runs the operation on the in-memory library (`UserLibrary`: stored programs plus the archive entries of the opened `.ns4b`, moved together as cells), Undo takes back the last operation or cancels a pending choice. Memory Protect blocks Ok and Undo with "Memory Protect is on", like a bank STORE. With a `.ns4b` open, program recall by location follows the archive headers (so moved programs recall from their new location) instead of the sorted catalog position. The Preset Organize page is section 5.3. Export backup ([cbin-and-presets.md](cbin-and-presets.md) section 5.5) writes the new layout.
+The Program Organize page (`bay_program/organize.rs`) is a dedicated screen: the PROGRAM dial moves the location pointer (item `organize.1.location`, 0..511), the soft buttons are **Swap**, **Move**, **Ok**, **Undo**. Swap or Move remembers the pointer as the source (pressing the same button again cancels), the dial then picks the destination, Ok runs the operation on the in-memory library (`UserLibrary`: stored programs plus the archive entries of the opened `.ns4b`, moved together as cells), Undo takes back the last operation or cancels a pending choice. Memory Protect blocks Ok and Undo with "Memory Protect is on", like a bank STORE. With a `.ns4b` open, program recall by location follows the archive headers (so moved programs recall from their new location) instead of the sorted catalog position. The Preset Organize page is section 5.3. Export backup ([cbin-and-presets.md](cbin-and-presets.md) section 5.5, `BackupLibraryState::export_backup`) writes the new layout; the current UI has no button for it, so the layout is not written out.
 
 Live slots: `.ns4l` files load back into the eight Live slots (`LiveSlots::import_live_file`; the GUI button **Load Live slots** loads all of an opened backup).
 
