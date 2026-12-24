@@ -87,7 +87,7 @@ fn replace_file(path: &Path, bytes: &[u8]) -> Result<(), String> {
 fn ablation_of(args: &[String]) -> Result<Option<&str>, String> {
     let kind = flag(args, "--ablate").map(String::as_str);
     if kind.is_none() && args.iter().any(|a| a == "--ablate") {
-        return Err("--ablate needs a kind: filter, unison or mod".into());
+        return Err("--ablate needs a kind: filter, unison, mod or rotary".into());
     }
     Ok(kind)
 }
