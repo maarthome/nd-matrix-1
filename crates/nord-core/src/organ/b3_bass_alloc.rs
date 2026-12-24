@@ -8,9 +8,9 @@
 //!
 //! A voice hides the step of a window weight: on a key-down it subtracts the new weight and lets
 //! it go after a contact delay, on a key-up it adds the removed weight back and lets it decay. The
-//! envelope tables, delays and weight factors come from the user's OS file
-//! ([`super::b3_bass_tables`]); which wheels a key sounds and the drawbar levels are the tracked
-//! captures `bass-real-keys.csv` and `bass-real-levels.csv`.
+//! envelope tables, delays, weight factors and partial tapers come from the user's OS file
+//! ([`super::b3_bass_tables`]); which wheels a key sounds is the tracked positions file
+//! `bass-real-keys.csv` and the drawbar levels are a law ([`super::b3_bass_partials`]).
 //!
 //! VERIFIED: the writes equal the ARM's, word for word and voice for voice
 //! (`tools/arm_bass_alloc_oracle.py`, research s4). The periodic tonewheel leakage the ARM adds to
@@ -18,7 +18,7 @@
 
 use super::b3_bass_leak::Leak;
 use super::b3_bass_partials::{
-    parse_keys, LevelTable, Partial, ENTRIES, FIRST_KEY, KEY_COUNT, PARTIALS,
+    level, parse_keys, Partial, ENTRIES, FIRST_KEY, KEY_COUNT, PARTIALS,
 };
 use super::b3_bass_tables::{AllocTables, Entry, CONTACT_ROWS, ITEM_PARTIALS, WHEELS};
 use crate::engine::TonewheelMode;
@@ -61,6 +61,13 @@ fn q23_word(value: i32) -> u32 {
     (u32::from(value < 0) << 31) | ((n + 103) << 23) | (mant & 0x7F_FFFF)
 }
 
+/// The generator weight word of `wheel` with `held` writes on it (`curve`, `b` and `c` of the
+/// tables; B3 and B3 Bass models alike).
+pub(super) fn gen_weight(t: &AllocTables, wheel: usize, held: u8) -> u32 {
+    let taken = i32::from(t.curve[usize::from(held)]) * i32::from(t.b[wheel]);
+    q23_word((0x7F00 - taken + 0x80) * i32::from(t.c[wheel]))
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 struct Voice {
     /// `(item, key, entry)` of the partial that holds the voice.
@@ -78,7 +85,6 @@ struct Voice {
 pub(super) struct BassAlloc {
     tables: AllocTables,
     keys: Vec<[Partial; PARTIALS]>,
-    level_table: LevelTable,
     /// Current level of each entry.
     levels: [u32; PARTIALS],
     drawbars: (u8, u8),
@@ -96,15 +102,13 @@ pub(super) struct BassAlloc {
 }
 
 impl BassAlloc {
-    /// Parses the captured tables. Allocates here only (setup time).
+    /// Joins the key positions with the tables of the file. Allocates here only (setup time).
     pub(super) fn new(tables: AllocTables) -> Self {
-        let level_table = LevelTable::parse();
-        let keys = parse_keys(&level_table);
+        let keys = parse_keys(&tables.taper);
         let leak = Leak::new(tables.leak.clone());
         let mut a = Self {
             tables,
             keys,
-            level_table,
             levels: [0; PARTIALS],
             drawbars: (0, 0),
             voices: [Voice::default(); VOICES],
@@ -123,7 +127,7 @@ impl BassAlloc {
 
     fn levels_at(&self, sixteen: u8, eight: u8) -> [u32; PARTIALS] {
         let (s, e) = (usize::from(sixteen.min(8)), usize::from(eight.min(8)));
-        std::array::from_fn(|i| self.level_table.level(i, s, e))
+        std::array::from_fn(|i| level(i, s, e))
     }
 
     /// Fixed point weight of a partial at the current levels.
@@ -209,10 +213,7 @@ impl BassAlloc {
         } else {
             n.saturating_sub(1)
         };
-        let t = &self.tables;
-        let taken = i32::from(t.curve[usize::from(*n)]) * i32::from(t.b[wheel]);
-        let weight = (0x7F00 - taken + 0x80) * i32::from(t.c[wheel]);
-        write(GEN_BASE + wheel as u32, q23_word(weight));
+        write(GEN_BASE + wheel as u32, gen_weight(&self.tables, wheel, *n));
     }
 
     fn gain(&self, item: usize, write: &mut impl FnMut(u32, u32)) {
