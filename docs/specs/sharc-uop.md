@@ -368,7 +368,7 @@ Stop rule: rounds 2 to 4 gave 4.8, 3.1 and 2.1 percent on `alu_move`, so that co
 | Loop back-edge and delay slots | `native_after` (a call per `UF_FIN` uop), not inline: `Vec` and `Option` have no layout generated code may read |
 | Translation worker (`native/service.rs`, `tv.rs`) | skeletons; install is synchronous on the arming thread |
 | Hosts | 64-bit little-endian only, enforced by a `compile_error!` in `native/mod.rs` (inline memory bodies read host memory as `u32::from_le_bytes`); x86-64 is what ran here, arm64 is untested; the offsets of `native/ctx.rs` are valid for the build that compiled the crate and are pinned by a test per field |
-| Measured on | synthetic workloads only. The ORG Core2 pass needs the user's firmware image (not available here), so K3 stays on the model of section 6 |
+| Measured on | the counters of 12.4: synthetic workloads only. Wall time on the whole machine with factory programs (x86_64, install wired on a branch): equal digests, `uop-native` 1.27x to 1.59x slower than `uop`, so the call stays unwired ([sharc-uop-native-wiring](../research/sharc-uop-native-wiring.md)). K3 stays on the model of section 6 |
 
 ### 12.6 Provenance
 
