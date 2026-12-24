@@ -93,6 +93,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         b3_wheel_law: Some(true),
         b3_key_weights: Some(true),
         b3_percussion_weights: Some(true),
+        pipe_steps: Some(true),
         pipe2_wave: Some(true),
         vox_vibrato_program: Some(true),
         vox_key_queue: Some(true),
