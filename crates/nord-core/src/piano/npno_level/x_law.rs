@@ -11,6 +11,9 @@ pub struct XLaw {
     pub dyn_comp: u8,
     /// Apply the firmware's harpsichord shift (`PianoLayer::firmware_harpsichord_touch`).
     pub harpsichord_shift: bool,
+    /// Position word of the timbre mode (`piano/soft_stroke.rs`): it raises the position the
+    /// strokes are picked with, not `X`. 0: none.
+    pub position_word: u8,
 }
 
 impl From<u8> for XLaw {
@@ -18,6 +21,7 @@ impl From<u8> for XLaw {
         Self {
             dyn_comp,
             harpsichord_shift: false,
+            position_word: 0,
         }
     }
 }
@@ -51,6 +55,7 @@ mod tests {
     const SHIFT: XLaw = XLaw {
         dyn_comp: 0,
         harpsichord_shift: true,
+        position_word: 0,
     };
 
     #[test]
