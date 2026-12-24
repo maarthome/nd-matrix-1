@@ -209,7 +209,7 @@ fn accumulate_route(
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use crate::runner::audio_bus::{PassHook, PortRoute, Route};
     use std::sync::{Arc, Mutex};
@@ -221,7 +221,12 @@ mod tests {
         id: usize,
         state: f32,
         every: u32,
+        /// The last pass's state, read by a hook through port [`SEEN`].
+        out: Vec<Frame>,
     }
+
+    /// Port and `DM` word through which the test hook moves data between nodes.
+    pub(crate) const SEEN: u32 = 9;
 
     impl BusNode for Mix {
         fn in_frames(&self) -> usize {
@@ -234,11 +239,23 @@ mod tests {
             for f in input {
                 self.state = self.state * 0.5 + f[0] + 0.1 * f[1] + self.id as f32 + 1.0;
             }
-            Ok(vec![[self.state, -self.state]; 2])
+            self.out = vec![[self.state, -self.state]; 2];
+            Ok(self.out.clone())
+        }
+        fn port_output(&self, port: u32) -> &[Frame] {
+            if port == SEEN {
+                &self.out
+            } else {
+                &[]
+            }
+        }
+        fn write_dm(&mut self, _: u32, words: &[u32]) -> bool {
+            self.state += words.iter().map(|&w| f32::from_bits(w)).sum::<f32>();
+            true
         }
     }
 
-    fn bus(threads: usize) -> AudioBus {
+    pub(crate) fn bus(threads: usize) -> AudioBus {
         let nodes: Vec<Box<dyn BusNode>> = (0..6)
             .map(|id| {
                 let every = if id == 5 { 2 } else { 1 };
@@ -246,6 +263,7 @@ mod tests {
                     id,
                     state: 0.0,
                     every,
+                    out: Vec::new(),
                 }) as Box<dyn BusNode>
             })
             .collect();
