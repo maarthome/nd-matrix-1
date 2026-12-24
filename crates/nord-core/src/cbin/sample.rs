@@ -5,6 +5,7 @@
 
 use super::container::{CbinError, CbinFile, CbinHeader, CbinKind};
 use super::sample_style::SampleStyle;
+use super::sample_unison::SampleUnison;
 use serde::{Deserialize, Serialize};
 
 /// A single key mapping zone within a multisample instrument.
@@ -78,6 +79,10 @@ pub struct Nsmp4DecodedStroke {
     pub loop_end: Option<usize>,
     /// Tail filter selector (`+0x37`, [`super::sample_tail`]); the PCM here is before the tail.
     pub tail_mode: u8,
+    /// First frame under Fast Atk: the frame at stroke word `w2` (`+0x1B`), `None` when no frame
+    /// starts there. VERIFIED (LLE, `tools/sample_loop_check.py`,
+    /// [synth-sample-loop-words](../../../../docs/research/synth-sample-loop-words.md)).
+    pub fast_start: Option<usize>,
 }
 
 impl Nsmp4DecodedStroke {
@@ -113,7 +118,9 @@ pub struct Nsmp4Instrument {
     pub name: String,
     /// Author / sound designer name.
     pub author: String,
-    /// Direct 128-key mapping table (maps MIDI note 0..127 to assigned root note).
+    /// Byte 6 of every key's entry in the map table. VERIFIED (LLE): it is the first of the key's
+    /// Unison neighbour keys ([`Self::unison`]), not its root; a table of zeros is filled with the
+    /// zones' roots. Nothing plays from it.
     pub key_map: Vec<u8>,
     /// All active sample zones.
     pub zones: Vec<SampleZone>,
@@ -121,6 +128,11 @@ pub struct Nsmp4Instrument {
     pub strokes: Vec<SampleStroke>,
     /// Per-sample preset of the `\0sty` chunk, `None` when the chunk is missing or short.
     pub style: Option<SampleStyle>,
+    /// Unison fields of the `\0map` chunk ([`super::sample_unison`]).
+    pub unison: Option<SampleUnison>,
+    /// The `\0sty` chunk begins `00 01`: Fast Atk keeps the start of this sample. VERIFIED (LLE,
+    /// [synth-sample-loop-words](../../../../docs/research/synth-sample-loop-words.md)).
+    pub fast_atk_keeps_start: bool,
 }
 
 impl Nsmp4Instrument {
@@ -140,10 +152,15 @@ impl Nsmp4Instrument {
         let mut zones = Vec::new();
         let mut strokes = Vec::new();
         let mut style = None;
+        let mut unison = None;
+        let mut fast_atk_keeps_start = false;
 
         for chunk in chunks {
             match &chunk.tag {
-                b"\0sty" => style = SampleStyle::parse(chunk.payload),
+                b"\0sty" => {
+                    style = SampleStyle::parse(chunk.payload);
+                    fast_atk_keeps_start = chunk.payload.starts_with(&[0, 1]);
+                }
                 b"\0hdr" => {
                     let (n, a) = parse_hdr_chunk(chunk.payload);
                     name = n;
@@ -153,6 +170,7 @@ impl Nsmp4Instrument {
                     let (km, z) = parse_map_chunk(chunk.payload);
                     key_map = km;
                     zones = z;
+                    unison = SampleUnison::parse_chunk(chunk.chunk_id, chunk.payload);
                 }
                 b"\0stk" => {
                     if let Some(stroke) = parse_stk_chunk(&chunk) {
@@ -187,6 +205,8 @@ impl Nsmp4Instrument {
             zones,
             strokes,
             style,
+            unison,
+            fast_atk_keeps_start,
         })
     }
 
@@ -368,6 +388,7 @@ pub fn decode_nsmp_stk_payload(payload: &[u8]) -> Result<Nsmp4DecodedStroke, Cbi
     }
 
     let w1 = u32::from_be_bytes([payload[0x12], payload[0x13], payload[0x14], payload[0x15]]);
+    let w2 = u32::from_be_bytes([payload[0x1B], payload[0x1C], payload[0x1D], payload[0x1E]]);
     let w3 = u32::from_be_bytes([payload[0x24], payload[0x25], payload[0x26], payload[0x27]]);
     let is_sustained = payload[0x29] == 0 && payload[0x2A] == 0;
     let gain_db = f32::from_be_bytes([payload[0x39], payload[0x3A], payload[0x3B], payload[0x3C]]);
@@ -384,6 +405,8 @@ pub fn decode_nsmp_stk_payload(payload: &[u8]) -> Result<Nsmp4DecodedStroke, Cbi
     let mut hist_l = [0i64; 4];
     let mut hist_r = [0i64; 4];
     let mut loop_start: Option<usize> = None;
+    let target_fast_rel = (w2 >= w1).then(|| ((w2 - w1) as usize) * 4);
+    let mut fast_start: Option<usize> = None;
 
     while p + 4 <= payload.len() {
         // Last 4 bytes of `\0stk` hold the end-of-stream sentinel (`0x00800020` / `0x00800040`).
@@ -395,6 +418,10 @@ pub fn decode_nsmp_stk_payload(payload: &[u8]) -> Result<Nsmp4DecodedStroke, Cbi
             if loop_start.is_none() && (p - hdr_end) == rel {
                 loop_start = Some(left.len());
             }
+        }
+
+        if target_fast_rel == Some(p - hdr_end) {
+            fast_start = Some(left.len());
         }
 
         let w = u32::from_be_bytes([payload[p], payload[p + 1], payload[p + 2], payload[p + 3]]);
@@ -475,6 +502,7 @@ pub fn decode_nsmp_stk_payload(payload: &[u8]) -> Result<Nsmp4DecodedStroke, Cbi
         loop_start,
         loop_end,
         tail_mode: payload[super::sample_tail::STK_TAIL_OFFSET],
+        fast_start,
     })
 }
 
@@ -872,6 +900,33 @@ mod tests {
             let exp_f = (*exp as f32) / 8192.0;
             assert!((got - exp_f).abs() < 1e-6);
         }
+    }
+
+    #[test]
+    fn the_fast_attack_start_is_the_frame_at_w2_unless_the_sty_chunk_keeps_the_start() {
+        let frames: Vec<_> = (0..3)
+            .map(|_| (0u8, 8u32, vec![1, 2, 3, 4, 5, 6], Vec::new()))
+            .collect();
+        let mut stk = build_stk_with_frames(1, 60, 35_002, 1, 0.0, true, &frames, Some(2));
+        // one header word and two data words a frame: the second frame starts at word 3
+        stk[0x1B..0x1F].copy_from_slice(&(0x1000u32 + 3).to_be_bytes());
+        assert_eq!(decode_nsmp_stk_payload(&stk).unwrap().fast_start, Some(6));
+
+        let load = |sty: &[u8]| {
+            let mut bytes = build_synthetic_nsmp4();
+            let cut = bytes.windows(4).rposition(|w| w == b"\0stk").unwrap();
+            bytes.truncate(cut);
+            for (tag, payload) in [(b"\0sty", sty), (b"\0stk", stk.as_slice())] {
+                bytes.extend_from_slice(tag);
+                bytes.extend_from_slice(&11u32.to_be_bytes());
+                bytes.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+                bytes.extend_from_slice(payload);
+            }
+            let sound = crate::synth::SynthSampleSound::from_nsmp4_bytes(&bytes).unwrap();
+            sound.zones[0].fast_start
+        };
+        assert_eq!(load(&[0, 0, 0, 2]), Some(6));
+        assert_eq!(load(&[0, 1, 1, 2]), Some(0));
     }
 
     #[test]

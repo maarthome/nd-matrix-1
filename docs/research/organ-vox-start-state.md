@@ -1,7 +1,7 @@
 # Vox oscillator start state, the 36-sine bank and the footage level slots
 
 - **Checked:** 2026-11-13
-- **Sources (local, never committed):** the PNO image `SRAM/core1_sram.bin` (OS v1.66, `tools/ns4_dsp_images.py`, `tools/ns4_dsp_ldr.py --sram`), `sharc-chain` and `sharc-pass` (`crates/nord-sharc`), `tools/pno_full_pass.py`, `tools/organ_post_ref.py`, `bank0_CODE.bin` (`tools/arm_xref.py dis`, `tools/arm_vox_slots.py`), the video `_zksT69H30c` and the factory backup (`tools/emu_vs_hw.py`). Builds on [organ-post-stage](organ-post-stage.md), [organ-keydown-weights](organ-keydown-weights.md), [pno-full-pass](pno-full-pass.md), [keydown-zones](keydown-zones.md), [b3-vox-video-gap](b3-vox-video-gap.md), [arm-boot-state](arm-boot-state.md). Only derived values are recorded (`crates/nord-core/src/organ/vox_image.rs`: 84 start words, 3 sine phases, 4 gains, the polynomial and base words, the ladder).
+- **Sources (local, never committed):** the PNO image `SRAM/core1_sram.bin` (OS v1.66, `tools/ns4_dsp_images.py`, `tools/ns4_dsp_ldr.py --sram`), `sharc-chain` and `sharc-pass` (`crates/nord-sharc`), `tools/pno_full_pass.py`, `tools/organ_post_ref.py`, `bank0_CODE.bin` (`tools/arm_xref.py dis`, `tools/arm_vox_slots.py`), the video `_zksT69H30c` and the factory backup (`tools/emu_vs_hw.py`). Builds on [organ-post-stage](organ-post-stage.md), [organ-keydown-weights](organ-keydown-weights.md), [pno-full-pass](pno-full-pass.md), [keydown-zones](keydown-zones.md), [b3-vox-video-gap](b3-vox-video-gap.md), [arm-boot-state](arm-boot-state.md). Only derived values are recorded (The 84 start words, 3 sine phases, 4 gains, polynomial and base words and ladder were tracked in `vox_image.rs`; since bean `ns4-u8o2` `organ/vox_data.rs` reads them from the user's OS update file.)
 - **Question:** what makes the 8 chord lines of the Rust Vox bank diverge from the oracle by up to 6 dB, is the 36-sine bank (rows 84..95) needed, how do the Vox footage edits reach the 20 level slots, and can `ToneWheelSource::Vox` become the `ModelDefault` of the Vox model?
 
 Tags follow `.agents/rules/provenance-in-code.md`.
@@ -36,7 +36,7 @@ python tools/organ_vox_chord.py 45,52,57,61 > chordB.script
 python tools/pno_full_pass.py run SRAM/core1_sram.bin --exe target/release/sharc-pass --script chordB.script --passes 12000 --out chordB
 cargo run --release -p nord-tools --bin organ_ref -- --mode vox --rate 43402.34375 --frames 12000 --notes 45,52,57,61 --out rust_B
 python tools/organ_partials.py vox chordB.f32.npy rust_B.csv --keys 45,52,57,61 --skip 3000
-python tools/organ_vox_image.py check SRAM/core1_sram.bin --exe target/release/sharc-chain
+python tools/organ_vox_image.py check SRAM/core1_sram.bin
 ```
 
 ## 3. Video check (`tools/emu_vs_hw.py`, segment `organ_vox`, `emu_vs_hw_amp_vox.json`, confirmed notes, 11 s)

@@ -119,6 +119,8 @@ pub struct PedalState {
     /// The layer took a sostenuto press and no release followed: a second press is ignored.
     pub(super) sost_engaged: [bool; 7],
     sustain_was_down: bool,
+    /// The layer's sustain pedal was fully down at the last routing pass (`sustain_hold.rs`).
+    pub(super) full_down: [bool; 7],
     rotor_pedal_down: bool,
     foot_switch_down: bool,
 }
@@ -149,6 +151,7 @@ impl Default for PedalState {
             sost_latch: [false; 7],
             sost_engaged: [false; 7],
             sustain_was_down: false,
+            full_down: [false; 7],
             rotor_pedal_down: false,
             foot_switch_down: false,
         }
@@ -228,26 +231,52 @@ impl Stage4Engine {
     /// down, slow release). VERIFIED: `docs/research/pedals-firmware.md` s3, ARM run of the
     /// values 1, 40, 63, 64, 65, 100, 126, 127. Without it the value is the continuous depth.
     pub fn set_sustain_cc(&mut self, source: PedalSource, value: u8) {
+        self.observe_pedal_travel(source, value);
         if !self.firmware_cc64 {
             self.pedals.sustain_half_cc[source as usize] = false;
-            self.set_sustain_pedal(source, value);
+            self.route_sustain(source, value);
             return;
         }
         match value {
             0 | 127 => {
                 self.pedals.sustain_half_cc[source as usize] = false;
-                self.set_sustain_pedal(source, value);
+                self.route_sustain(source, value);
             }
             HALF_CC => {
                 self.pedals.sustain_half_cc[source as usize] = true;
-                self.set_sustain_pedal(source, 0);
+                self.route_sustain(source, 0);
             }
             _ => {}
         }
     }
 
+    /// The modelled pedal noise times the foot from every value, the ones `set_sustain_cc` ignores
+    /// too, but only from a pedal that reaches the piano layer.
+    fn observe_pedal_travel(&mut self, source: PedalSource, value: u8) {
+        for layer in [LayerId::PianoA, LayerId::PianoB] {
+            let reaches = match source {
+                PedalSource::Global => self.pedals.sustped[layer as usize],
+                PedalSource::Aux => self.aux_kb.is_aux_layer(layer),
+            };
+            if !reaches {
+                continue;
+            }
+            if layer == LayerId::PianoA {
+                self.piano_a.observe_pedal_travel(value);
+            } else {
+                self.piano_b.observe_pedal_travel(value);
+            }
+        }
+    }
+
     /// Sustain pedal value `0..=127` from the Global (internal jack) or Aux KB channel.
     pub fn set_sustain_pedal(&mut self, source: PedalSource, value: u8) {
+        self.observe_pedal_travel(source, value);
+        self.route_sustain(source, value);
+    }
+
+    /// The sustain rules for a value whose travel is already recorded.
+    fn route_sustain(&mut self, source: PedalSource, value: u8) {
         // Sustain Pedal Type applies to the jack (Global), not to Aux KB MIDI.
         let value = match source {
             PedalSource::Global => self.pedals.triple.condition_sustain(value.min(127)),
@@ -409,6 +438,7 @@ impl Stage4Engine {
                 self.extern_forward_sustain(i, value);
                 continue;
             }
+            let was_full = std::mem::replace(&mut self.pedals.full_down[layer as usize], down);
             let half = !down
                 && (f32::from(value) / 127.0 >= HALF_PEDAL_MIN
                     || self.layer_sustain_half_cc(layer));
@@ -422,7 +452,7 @@ impl Stage4Engine {
                     piano.set_damper_pedal(down, value);
                     piano.damper_half = half;
                 }
-                _ if !self.sustain_holds(layer) => self.release_held(layer),
+                _ if !self.sustain_holds(layer) => self.release_lifted(layer, was_full),
                 _ => {}
             }
         }
@@ -480,9 +510,7 @@ impl Stage4Engine {
 
     /// Releases the deferred notes of `layer`, except those sostenuto still holds.
     pub(super) fn release_held(&mut self, layer: LayerId) {
-        let idx = layer as usize;
-        let mask = self.pedals.held[idx] & !self.pedals.sost_captured[idx];
-        self.pedals.held[idx] &= self.pedals.sost_captured[idx];
+        let mask = self.take_held(layer);
         if mask == 0 {
             return;
         }
@@ -491,6 +519,14 @@ impl Stage4Engine {
                 self.layer_note_off(layer, note);
             }
         }
+    }
+
+    /// Forgets the deferred notes of `layer` that sostenuto does not hold, and returns them.
+    pub(super) fn take_held(&mut self, layer: LayerId) -> u128 {
+        let idx = layer as usize;
+        let mask = self.pedals.held[idx] & !self.pedals.sost_captured[idx];
+        self.pedals.held[idx] &= self.pedals.sost_captured[idx];
+        mask
     }
 }
 

@@ -1,14 +1,17 @@
 //! Fingerprinting and `FirmwareWorld` unit tests.
 
-use super::env::{
-    fx_amp_from_env, fx_install_from_env, p_default_paced, smp_no_bus_tap_from_env,
-    smp_pace_from_env,
-};
-use super::{FirmwareWorld, PIANO_TICK_BYTES, STAND_IN_TIMES};
+use super::env::{fx_amp_from_env, fx_install_from_env, p_default_paced, smp_pace_from_env};
+use super::smp_tap;
+use super::{FirmwareWorld, PIANO_TICK_BYTES, SMP_BUS_TAP, STAND_IN_TIMES};
 use crate::golden::scenario::{Scenario, DEFAULT_VELOCITY};
 use crate::golden::world::fingerprint;
 use crate::load::SLOTS;
 use nord_sharc::runner::sy_rate::legacy_sy_two_isrs;
+
+/// The fingerprint part of `NS4_LLE_IIR_ACCEL` for `sc`: none unless it is on and the SMP loads.
+fn iir_tag(sc: &Scenario, on: bool) -> Option<&'static [u8]> {
+    (on && sc.loads("smp")).then_some(b"smp iir accelerator")
+}
 
 impl FirmwareWorld {
     /// Like [`crate::golden::world::World::fingerprint`], with `NS4_LLE_SY_LAYERS`,
@@ -24,6 +27,8 @@ impl FirmwareWorld {
         master_clock: bool,
     ) -> u64 {
         let arm = self.images.arm.as_ref();
+        let tap_bytes;
+        let dsp_messages = super::env::dsp_messages_text().ok().flatten();
         let mut parts: Vec<&[u8]> = vec![];
         if let Some(a) = arm {
             parts.extend([&a.code[..], &a.sram[..]]);
@@ -32,6 +37,9 @@ impl FirmwareWorld {
         parts.extend([ee_name.as_bytes(), ee]);
         // a pin made with the boot stream is not comparable with one made without it
         parts.push(b"volume127");
+        if let Some(t) = &dsp_messages {
+            parts.extend([&b"dsp messages"[..], t.as_bytes()]);
+        }
         // a run with the library flash is not comparable with one without it
         let flash_tag = crate::library_flash::identity();
         if let Some(t) = &flash_tag {
@@ -47,11 +55,19 @@ impl FirmwareWorld {
             // a pin made with a piano bound is not comparable with one made without it
             parts.extend([&b"piano"[..], b, &PIANO_TICK_BYTES]);
             // the tap changes what the chip outputs as much as the bytes do
-            if smp_no_bus_tap_from_env() {
-                parts.push(b"smp no bus tap");
-            } else {
-                parts.push(b"smp bus tap 9404E int");
+            match smp_tap::smp_tap_from_env() {
+                None => parts.push(b"smp no bus tap"),
+                Some(SMP_BUS_TAP) => parts.push(b"smp bus tap 9404E int"),
+                Some(t) => {
+                    tap_bytes = [t.addr.to_le_bytes().as_slice(), &[u8::from(t.float)]].concat();
+                    parts.extend([&b"smp tap"[..], &tap_bytes]);
+                }
             }
+        }
+        // the accelerator changes the SMP of every scenario that loads it, piano or not
+        let iir = std::env::var(crate::load::IIR_ACCEL_ENV).ok();
+        if let Some(tag) = iir_tag(sc, crate::load::opt_in_value(iir.as_deref())) {
+            parts.push(tag);
         }
         if sc.velocity != DEFAULT_VELOCITY {
             // a pin made at another velocity is not comparable with the default 100
@@ -351,6 +367,18 @@ mod tests {
         assert!(find("sy-key").unwrap().loads("sy"));
         assert!(find("idle").unwrap().loads("sy"));
         assert!(!find("pno-key").unwrap().loads("sy"));
+    }
+
+    #[test]
+    fn the_accelerator_tags_every_scenario_that_loads_the_smp() {
+        use crate::golden::scenario::find;
+        for name in ["idle", "fx-chain", "smp-key"] {
+            let sc = find(name).unwrap();
+            assert_eq!(iir_tag(sc, true).is_some(), sc.loads("smp"), "{name}");
+            assert_eq!(iir_tag(sc, false), None, "{name}");
+        }
+        assert!(iir_tag(find("idle").unwrap(), true).is_some());
+        assert_eq!(iir_tag(find("pno-key").unwrap(), true), None);
     }
 
     #[test]

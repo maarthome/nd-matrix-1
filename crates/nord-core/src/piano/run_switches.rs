@@ -26,11 +26,16 @@ impl PianoLayer {
         self.firmware_pedal_restrike = old.firmware_pedal_restrike;
         self.firmware_timbre_gain = old.firmware_timbre_gain;
         self.firmware_string_res = old.firmware_string_res;
+        self.firmware_string_res_gate = old.firmware_string_res_gate;
         self.sample_interp = old.sample_interp;
         self.firmware_layer_law = old.firmware_layer_law;
         self.firmware_bus_scale = old.firmware_bus_scale;
         self.receiver_chain_scale = old.receiver_chain_scale;
         self.smp_ring_scale = old.smp_ring_scale;
+        self.modeled_pedal_noise = old.modeled_pedal_noise;
+        self.set_pedal_noise_seed(old.pedal_model.seed());
+        // A stored layer may carry a knock or rumble from when it was captured.
+        self.silence_pedal_noise();
     }
 }
 
