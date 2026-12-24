@@ -211,7 +211,7 @@ mod tests {
     }
 
     /// Counts what the router posts to it.
-    struct Rec(std::rc::Rc<std::cell::RefCell<Vec<(u32, u32)>>>);
+    struct Rec(std::sync::Arc<std::sync::Mutex<Vec<(u32, u32)>>>);
     impl BusNode for Rec {
         fn in_frames(&self) -> usize {
             0
@@ -220,7 +220,7 @@ mod tests {
             Ok(vec![[0.0; 2]; 2])
         }
         fn post(&mut self, w1: u32, w2: u32) -> bool {
-            self.0.borrow_mut().push((w1, w2));
+            self.0.lock().unwrap().push((w1, w2));
             true
         }
     }
@@ -231,7 +231,7 @@ mod tests {
     fn a_boot_message_for_comm_3_reaches_the_sy_node_on_the_first_tick() {
         use crate::arm::FakeArm;
         use crate::engine::{LleEngine, Precision};
-        let log = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let log = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         let sy = ChipNode {
             comm: 3,
             core: 0,
@@ -244,13 +244,20 @@ mod tests {
         ));
         let arm = BootLogArm::new(FakeArm::default(), boot);
         let mut e = LleEngine::new(arm, vec![sy], vec![], Precision::Exact).unwrap();
-        assert!(log.borrow().is_empty());
+        assert!(log.lock().unwrap().is_empty());
         e.step().unwrap();
-        assert_eq!(log.borrow().as_slice(), &[(0x92406, 0x2a), (0x9219e, 7)]);
+        assert_eq!(
+            log.lock().unwrap().as_slice(),
+            &[(0x92406, 0x2a), (0x9219e, 7)]
+        );
         assert_eq!(e.router.sent.get(&(3, 0)), Some(&2));
         assert_eq!(e.router.counted, 0, "nothing is left without a chip");
         e.step().unwrap();
-        assert_eq!(log.borrow().len(), 2, "the boot stream is delivered once");
+        assert_eq!(
+            log.lock().unwrap().len(),
+            2,
+            "the boot stream is delivered once"
+        );
     }
 
     #[test]

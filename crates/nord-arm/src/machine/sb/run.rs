@@ -91,6 +91,9 @@ pub fn drain_stale(m: &mut Machine, sb: &mut SbState) {
         sb.on_stale(page, &mut m.bus.mem);
     }
     m.drop_stale_code();
+    // `drop_stale_code` recorded in the placeholder the pages `sb` has just had: forget them, or
+    // the next drain revalidates them again (everything recorded before was absorbed above).
+    m.sb.pending.clear();
 }
 
 /// True when the pc cannot be dispatched here: the budget is used up, a misaligned or Thumb pc,
@@ -280,6 +283,28 @@ mod tests {
         );
         assert!(m.bus.mem.stale_code.is_empty(), "and the queue is drained");
         assert_eq!(sb.stats.dropped, 1);
+    }
+
+    #[test]
+    fn a_page_drained_under_a_placeholder_is_revalidated_once() {
+        let mut m = Machine::new();
+        m.sb = SbState::placeholder();
+        m.bus.mem.write32(0x1000, 0xE1A0_0000);
+        let mut sb = SbState {
+            cfg: crate::machine::sb::SbConfig::on(),
+            ..SbState::default()
+        };
+        sb.cache.insert(crate::machine::sb::cache::tiny_trace(
+            0x1000,
+            &[(0x1000, 0xE1A0_0000)],
+        ));
+        m.bus.mem.mark_code(0x1000);
+        m.bus.mem.write32(0x1004, 1); // same page, the traced word is untouched
+        drain_stale(&mut m, &mut sb);
+        assert_eq!(sb.stats.revalidated, 1);
+        assert!(m.sb.pending.is_empty(), "not handed to the next drain");
+        drain_stale(&mut m, &mut sb);
+        assert_eq!(sb.stats.revalidated, 1);
     }
 
     #[test]
