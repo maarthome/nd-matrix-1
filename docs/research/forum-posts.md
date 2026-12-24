@@ -24,7 +24,7 @@ The owner identified all four on 2026-12-24. Add a link only when the page is co
 | "Solid ground" | <https://www.norduserforum.com/viewtopic.php?p=187911#p187911> (owner, 2026-12-24) | A hardware recording with its program: envelope rates, Filter Drive, reverb tail | [synth-pluck-hardware-vs-lle-drive-envelope](synth-pluck-hardware-vs-lle-drive-envelope.md), [reverb-tail-bands](reverb-tail-bands.md) |
 | "Too young" | <https://www.norduserforum.com/viewtopic.php?p=188051#p188051> (owner, 2026-12-24) | A hardware recording with its program: sample pad brightness and vibrato, reverb tail | [forum-recordings-hardware-vs-models](forum-recordings-hardware-vs-models.md), [reverb-tail-bands](reverb-tail-bands.md) |
 | "Hungry like the wolf" | <https://www.norduserforum.com/viewtopic.php?p=184241> and <https://www.norduserforum.com/viewtopic.php?p=181588> (owner, 2026-12-24) | A hardware recording with its program: arpeggio rhythm, step envelope, held keys | [forum-recordings-hardware-vs-models](forum-recordings-hardware-vs-models.md); [synth-adr-sustain-consumer](synth-adr-sustain-consumer.md) s6 and `synth/tests_envelope.rs` use a recording with the same tempo, step and amp knobs (inferred, they do not name it) |
-| "wanna dance" | <https://www.norduserforum.com/viewtopic.php?p=187131#p187131> (owner, 2026-12-24) | Not read. No program or recording of it in this project | none yet |
+| "wanna dance" | <https://www.norduserforum.com/viewtopic.php?p=187131#p187131> (owner, 2026-12-24) | Not read. The owner supplied its program and recording: a three-zone program, bass and brass brightness, vibrato rate | [forum-wanna-dance-hardware-vs-models](forum-wanna-dance-hardware-vs-models.md) |
 
 ## Implications
 

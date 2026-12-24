@@ -1,7 +1,7 @@
 # A three-zone forum program: hardware recording against core and LLE
 
 - **Checked:** 2026-12-24
-- **Sources (local, never committed):** an `.ns4p` and a 30 s mp3 of a real Stage 4 playing it, both from a Nord User Forum post and supplied by the owner; `ns4 render-patch` built at `6d5b83922`, with the factory backup; `lle_engine_run` (firmware routing, effects off, velocity 90). Derived numbers only; no audio, program or played notes are tracked. The renders were driven by hand-read note times in throwaway scripts, so the tables are not reproduced by a tracked tool.
+- **Sources (local, never committed):** an `.ns4p` and a 30 s mp3 of a real Stage 4 playing it, both from a Nord User Forum post ([forum-posts](forum-posts.md)) and supplied by the owner; `ns4 render-patch` built at `6d5b83922`, with the factory backup; `lle_engine_run` (firmware routing, effects off, velocity 90). Derived numbers only; no audio, program or played notes are tracked. The renders were driven by hand-read note times in throwaway scripts, so the tables are not reproduced by a tracked tool.
 - **Question:** does core handle the features this program uses, and on the passages where the notes can be identified, how do the default core and the LLE differ from the recording?
 
 ## 1. The recording and what can be compared
@@ -16,6 +16,20 @@ The mp3 is 320 kbps with two identical channels, so stereo width cannot be judge
 | struck notes, about 18 to 28 s | long decaying notes over the bass | not identified: tails overlap | no |
 
 The bass layer's level and filter do not follow velocity in this program, so passage A does not depend on how hard the keys were played. The chord's level does.
+
+### Method
+
+Every measured figure in this document is EMPIRICAL: one recording, compared with renders, times read by hand, render times shifted to the recording's.
+
+| Figure | Analysis |
+|---|---|
+| Band energy | Hann window over the whole segment, 65,536-point FFT of the mean of L and R at 48 kHz, power summed per band. Passage A averages the dB values of its two segments |
+| Harmonics (`h2..16`) | Hann window over the segment, 131,072-point FFT, largest magnitude within 2 % of each multiple of the fundamental, against harmonic 1; dB averaged over the two segments |
+| Chord against bass level | RMS of the unwindowed mono segment, 9.16 to 9.53 s minus 1.09 to 1.34 s |
+| Attack | 1 to 8 kHz band, RMS in 10 ms steps |
+| Vibrato | the 4th harmonic isolated by a smooth FFT mask of about 9 % each side, instantaneous frequency of the analytic signal, amplitude-weighted over 20 ms; rate and amplitude of its strongest 2 to 12 Hz component. Windows 3.08 to 3.45 s and 7.17 to 7.72 s |
+| Pitch (section 6 and the chord check) | spectral peaks, Hann window, 131,072-point FFT |
+| Note fit | mean magnitude of 8,192-sample Hann frames, non-negative least squares against one core render per key |
 
 ## 2. Does core handle the program's features?
 
@@ -76,7 +90,7 @@ The two long bass notes in the recording vibrate at 4.9 and 5.3 Hz; the program 
 
 ## 6. LLE
 
-The LLE could not be used as a reference for this program: it plays the synth layers out of tune. A single held bass key and a single held brass key both come out about 1.7 to 1.8 semitones sharp of the core render and of equal temperament, and the pitch varied from note to note in the multi-note runs. The recording and core agree with each other. Sending a centred pitch bend, or turning off the bass's oscillator pitch envelope, leaves the single-key pitch unchanged. The cause is not found. `lle_engine_run` also has no aftertouch input.
+The LLE could not be used as a reference for this program: it plays the synth layers out of tune. A single held bass key and a single held brass key both come out about 1.7 to 1.8 semitones sharp of the core render and of equal temperament, and the pitch varied from note to note in the multi-note runs. The recording and core agree with each other. Sending a centred pitch bend, or turning off the bass's oscillator pitch envelope, leaves the single-key pitch unchanged. The cause is not found (OQ98 in [OPEN-QUESTIONS](../OPEN-QUESTIONS.md)). `lle_engine_run` also has no aftertouch input.
 
 The piano scene was not run on the LLE: the two piano sounds are not extracted on this machine, and no piano passage was solid enough to compare.
 

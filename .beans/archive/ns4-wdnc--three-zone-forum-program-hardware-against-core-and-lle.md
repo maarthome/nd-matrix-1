@@ -23,4 +23,4 @@ Compare the emulator against hardware where no keyboard is available.
 Changing defaults; tuning to the recording; the piano scene.
 
 ## Summary of Changes
-Added `docs/research/forum-wanna-dance-hardware-vs-models.md`.
+Added `docs/research/forum-wanna-dance-hardware-vs-models.md`, updated the program's row in `docs/research/forum-posts.md` and opened OQ98.
