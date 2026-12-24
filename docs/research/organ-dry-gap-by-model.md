@@ -187,18 +187,20 @@ Follow-up 3 asked to check the oracle. With the rotary off, the native partials 
 | Door Knob | -22.7 | -22.8 | -28.6 | -28.4 |
 | Vox Like Me | -41.7 | -42.0 | -47.6 | -47.3 |
 
-The ARM of the oracle sends the same key weights and tone words as the native engine uses (`--dump-msgs` on Door Knob: rows 24, 36, 48, 60, 67, 72, 76, 84 and `DM 0x95FC6 / 7` = 0.6668 / 0.2506). The partials come from the seventh drawbar with the tone word on. With the native spectrum folded at 10.85 kHz and only the bands below it compared, the four Vox programs read 0.0 dB. No native change follows.
+The ARM of the oracle sends the same key weights and tone words as the native engine uses (`--dump-msgs` on Door Knob: rows 24, 36, 48, 60, 67, 72, 76, 84 and `DM 0x95FC6 / 7` = 0.6668 / 0.2506). The partials come from the seventh drawbar with the tone word on. With the native spectrum folded at 10.85 kHz and only the bands below it compared, the four Vox programs with a gap (4.1 to 5.0 dB over the full band) read 0.0 dB. No native change follows.
+
+The table and the two readings above are one-off measurements: the `--dump-msgs` capture and the comparison script are not in the repository. Method: the rotary-off renders of both sides, census held window, Hann window, a partial is the strongest bin within 9 Hz; the fold adds the power of each native bin above 10,850 Hz to the bin at `21,701 Hz - f` before the third-octave bands below that frequency are compared. The four partial levels of Door Knob and Vox Like Me were read again on `main` at `c244f1ab6` and did not change.
 
 ### Farfisa
 
 | Item | Value |
 |---|---|
-| Colour with the rotary off | 21.6 and 17.1 dB default; 6.4 and 5.4 with `--tone-source farfisawheels --farfisa-processor on`; 5.3 and 4.9 with the firmware vibrato of PR #1458 |
-| Level with the stage | 17 and 15 dB under the offset of the other models; `level_law()` resolves to `Legacy` (gain 1.0) on the Farfisa model |
+| Colour with the rotary off | 21.6 and 17.1 dB default; 6.4 and 5.4 with `--tone-source farfisawheels --farfisa-processor on`; 5.3 and 4.9 with `--farfisa-vibrato on` added (#1458) |
+| Level with the stage and vibrato, rotary off | 17 and 15 dB under the offset of the other models; `level_law()` resolves to `Legacy` (gain 1.0) on the Farfisa model |
 | Why `--organ-level` did nothing by default ([organ-level-per-engine](organ-level-per-engine.md) finding 3) | the default Farfisa source is `Legacy` (`organ/types.rs`), and the level laws act only on the firmware paths |
 | `--organ-level firmware` on the stage | adds `K` (+8.9 dB); 8 and 6 dB still under, not attributed |
 
-The last 5 dB of colour is not attributed. The level belongs to the organ level law work.
+Tiny Transistor first, Farfisa II second. All values in this table were read with the commands below on `main` at `c244f1ab6` plus `--ablate rotary`. The last 5 dB of colour is not attributed. The level belongs to the organ level law work.
 
 ### Reproduce this section
 
@@ -212,7 +214,22 @@ cp -r W/lle P/
 python tools/lle_census_metrics.py measure --work P --out p.csv
 ```
 
-Rotary off on both sides: render the native side into a new directory with `--ablate rotary`, then let `lle_full_census.py run` on that directory render the oracle from the same ablated programs, and `measure` it.
+Rotary off on both sides (the rotary-off values above). `P0` is the default run; the other directories add the switches of one Farfisa row. The oracle renders once, from the ablated programs of `P0`. Same two exports as above.
+
+```bash
+cargo build --release -p nord-tools --bin lle_census_native --bin lle_engine_run
+run() { out=$1; shift; target/release/lle_census_native BANK "$out" --ticks 14000 --event 1500:on:60:100 --event 9500:off:60 --only-file organ.txt --ablate rotary "$@"; }
+F="--tone-source farfisawheels --farfisa-processor on"
+run P0
+run P1 $F
+run P2 $F --farfisa-vibrato on
+run P3 $F --farfisa-vibrato on --organ-level firmware
+python tools/lle_full_census.py run --work P0 --lle-dir LLE --backup BANK --only-file organ.txt
+for p in P1 P2 P3; do cp -r P0/lle $p/; done
+for p in P0 P1 P2 P3; do python tools/lle_census_metrics.py measure --work $p --out $p.csv; done
+```
+
+Colour is the `dry_colour` column; a level is `dry_level` minus the median `dry_level` of the 23 rows.
 
 ## Implications
 
