@@ -6,8 +6,9 @@ stages) and prints every delay record with the record after it and their input b
 reads an `NS4_LLE_DM_TRACE=fx1:C0458:64` file and the host wav, and prints the peak of each FX1
 bus buffer and the host peak over the loudest one.
 
-`scale` gives the bus over engine sample factor of one program and note: the LLE host peak over
-`0.1866` (the master word) over the native render's peak.
+`scale` compares the final outputs of one program and note: the LLE host peak over `0.1866` (the
+master word) over the native render's peak. The native figure is after the layer fader, the bus
+gain and the master, so it is **not** the scale at the native delay input.
 
     python tools/lle_fx_bus.py scale WAV/pno-key_6000.wav native.wav
     python tools/lle_fx_bus.py links WAV/pno-key_1500
@@ -70,8 +71,8 @@ def float_wav_peak(data: bytes) -> float:
 MASTER = struct.unpack(">f", bytes.fromhex("3E3F1412"))[0]
 
 
-def bus_over_engine(host_peak: float, native_peak: float) -> float:
-    """Bus level over the native engine's sample for the same program and note."""
+def bus_over_output(host_peak: float, native_peak: float) -> float:
+    """LLE bus level over the native **final output** for the same program and note."""
     if not native_peak:
         raise ValueError("the native render is silent")
     return host_peak / (MASTER * native_peak)
@@ -91,7 +92,8 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     if args.command == "scale":
         host, native = (float_wav_peak(p.read_bytes()) for p in (args.host, args.native))
-        print(f"host {host:.6f} native {native:.4f} bus/engine {bus_over_engine(host, native):.4f}")
+        ratio = bus_over_output(host, native)
+        print(f"host {host:.6f} native {native:.4f} bus/final-output {ratio:.4f}")
         return 0
     if args.command == "links":
         for core in (1, 2):

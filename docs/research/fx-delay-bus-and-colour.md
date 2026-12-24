@@ -15,27 +15,25 @@
 
 The delay rewrites its buffer with dry plus repeats, so the second record processes the dry note. **VERIFIED** (LLE, ARM-linked, `CHOR` and `SPACE`). `VIBE`, `FLAM` and `ENS` were wired in the harness only ([fx-delay-vibe](fx-delay-vibe.md), [fx-delay-flam](fx-delay-flam.md), [fx-delay-ens](fx-delay-ens.md)). No hardware recording.
 
-## 2. The bus scale: one gain after the bus, no one scale before it
+## 2. The bus scale: the gain after the bus is known, the scale at the delay input is not
 
 | Measurement | Value | Tag |
 |---|---|---|
 | Host peak over the peak of the loudest FX1 bus buffer (`B3 Old Forest`, 6,000 ticks, `lle_fx_bus.py gain`) | 0.1865 (0.007757 / 0.04160): the master word `0x3E3F1412` = 0.1866 and nothing else, so `DAC = 2 * host = 0.3732 * bus` | VERIFIED (LLE, one program) |
+| Final output comparison, `B3 Old Forest` and `Farfisa II` (`lle_fx_bus.py scale`): LLE host over `0.1866 *` the native render's peak, note 60 velocity 100 | 0.135, 0.188 | EMPIRICAL |
 
-**Bus over engine sample depends on the source**, because the native engine does not scale its organ, piano and synth paths to the DAC alike ([level-spread-budget](level-spread-budget.md)).
+**Neither figure is the bus over the engine sample at the delay input**, which is what the delay needs:
 
-| Source path | Bus / engine | How | Tag |
-|---|---|---|---|
-| Piano, default | 3.64 | firmware DAC `0.7464 u g` against the native `0.55 u g` ([piano-bus-scale-end-to-end](piano-bus-scale-end-to-end.md)): `0.7464 / (0.3732 * 0.55)` | VERIFIED arithmetic on measured stages |
-| Piano, `--firmware-piano-chain` | 2.68 | the engine sample is the DAC fraction: `1 / 0.3732` | VERIFIED arithmetic |
-| Synth | 2.68 | the premise that the native synth is on the DAC scale ([absolute-level-chain](absolute-level-chain.md), finding 6) | ASSUMED |
-| Organ, `B3 Old Forest` | 0.135 | `lle_fx_bus.py scale`: LLE host 0.007757, native 0.3084, note 60 velocity 100 | EMPIRICAL |
-| Organ, `Farfisa II` | 0.188 | the same: 0.016812 / 0.4785 | EMPIRICAL |
+- The native render's peak is its **final output**. The native engine runs its effects before `mix_frame` applies the layer fader and the bus gain, and the master stage follows, so this ratio moves with the fader while the delay input does not.
+- No ratio is given for piano or synth. The piano's native scales are counted in different units (0.55 per level word; 0.7464 per SMP gain word, whose voices also carry the hold gain 0.21875, `piano/smp_unit.rs`), and whether the FX1 SMP bus words (2.85, D475) sit before the delay input was not composed.
 
-So 2.68 and 0.135 are both right, for different paths. Seven other organ-only programs (B3, Vox, transistor) are silent in this LLE run and were not measured.
+Settling it needs the same stroke read at the two delay inputs: the LLE bus buffer at the delay stage, and the native chain's input frame. **Open.**
 
 ## 3. How much the scale matters to the delay
 
 `cargo test -p nord-core --lib tests_delay_bus_scale -- --nocapture`: the engine delay (`delay_line`, feedback 0.8, 20 ms), each `delay_filter` mode, run with its samples scaled to each candidate and back; level of the difference after the burst, in dB.
+
+The two "Bus / engine" values are illustrative candidates a factor of 20 apart (section 2: neither is established at the delay input).
 
 | Burst level | Bus / engine | Mode | Off | Low-pass | High-pass | Band-pass |
 |---|---|---|---|---|---|---|
@@ -55,11 +53,11 @@ In the delay, the level stage's floor and cap and the Analog shaper see the abso
 ## Implications
 
 - The wiring premise of `--fx-delay-fb-chorus` and `--fx-delay-fb-space` is confirmed against the firmware: the ARM links them after the delay. D1223 and D1227 still keep both off until a hardware recording shows the colour, and that condition stands. Their independence of the bus scale is ASSUMED.
-- `delay_line` and `delay_analog_fw` on **piano and synth** chains run near the 2.68 rows of the table below: Low-pass and Band-pass still depart by about 24 dB under the signal when quiet. On **organ** chains they are near the 0.135 rows, up to -1.8 dB. Two factory programs have an organ delay, both Analog. No scale is ported: the organ figures rest on two programs, and the cause is the organ path's level, not the delay.
+- `delay_line` and `delay_analog_fw` depend on the bus scale: little with the filter Off or High-pass, strongly for quiet signals with Low-pass or Band-pass if the scale is far under 1. Which row of the table below applies to each path is not known.
 
 ## Follow-ups
 
-1. The organ path's level (level chain, `ns4-lvc1`); then either it or a per-unit scale in the delay.
+1. Matching taps at the delay input, LLE and native, per source path.
 2. A hardware recording of one short note with a feedback effect.
 3. The same ARM-linked check for `VIBE`, `FLAM`, `ENS`.
 
