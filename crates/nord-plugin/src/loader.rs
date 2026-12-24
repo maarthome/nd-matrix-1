@@ -485,4 +485,23 @@ mod tests {
         assert_eq!(engine.morph_controllers.mod_wheel, 0.0);
         assert_eq!(engine.morph_controllers.control_pedal, 0.7);
     }
+
+    #[test]
+    fn a_rebuilt_engine_gets_a_held_triple_pedal_again() {
+        let mut p = Stage4Params::default();
+        let function = IntRange::Linear { min: 0, max: 12 };
+        p.pedal_assign.tp2_mid = IntParam::new("TP-2 Middle", 12, function); // Control
+        let range = FloatRange::Linear { min: 0.0, max: 1.0 };
+        p.pedal_assign.tp2_mid_pos = FloatParam::new("TP-2 Middle Pedal", 0.5, range);
+        let mut old = Stage4Engine::new(48_000.0);
+        p.pedal_assign.sync_to_engine(&mut old);
+        assert!(old.morph_controllers.control_pedal > 0.0);
+        let mut fresh = Stage4Engine::new(48_000.0);
+        Loaded::default().restore(&mut fresh, &p);
+        p.pedal_assign.sync_to_engine(&mut fresh);
+        assert_eq!(
+            fresh.morph_controllers.control_pedal,
+            old.morph_controllers.control_pedal
+        );
+    }
 }
