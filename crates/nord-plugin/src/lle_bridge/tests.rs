@@ -181,7 +181,7 @@ fn moved_parameters_become_panel_events_and_unmoved_ones_do_not() {
     b.scan_params();
     assert!(ends.events.pop().is_none(), "baseline is the current value");
     // nih-plug has no public setter outside a host context, so make the stored baseline of the
-    // first parameter differ from its live value: the same state as "the host moved it".
+    // first watched pot differ from its live value: the same state as "the host moved it".
     let idx = 0;
     let live = b.shadow[idx];
     b.shadow[idx] = if live < 0.5 { 1.0 } else { 0.0 };
@@ -190,7 +190,7 @@ fn moved_parameters_become_panel_events_and_unmoved_ones_do_not() {
     assert_eq!(got.offset, 0);
     assert!(matches!(
         got.event,
-        LleEvent::Panel(nord_core::lle_io::PanelEvent::Analog { id, value }) if id as usize == idx && value == nord_core::lle_io::translate::unit_to_u16(live)
+        LleEvent::Panel(nord_core::lle_io::PanelEvent::Analog { id, value }) if id == b.controls[idx].id && value == nord_core::lle_io::translate::unit_to_u16(live)
     ));
     assert!(ends.events.pop().is_none());
     b.scan_params();
