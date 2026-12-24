@@ -179,7 +179,7 @@ Live slots: `.ns4l` files load back into the eight Live slots (`LiveSlots::impor
 |---|---|---|
 | Global Transpose +/-6 | added to the per-program transpose; held keys release at their start pitch | text `VERIFIED` |
 | Fine Tune +/-50 ct | Organ wheels (`fine_tune_cents` + master), Piano voices started afterwards, Synth pitch | range `VERIFIED`; mapping implemented, hardware cents unmeasured |
-| Piano Pedal Noise / String Res +/-6 dB | linear gain on the pedal thump / sympathetic resonance | range `VERIFIED` |
+| Piano Pedal Noise / String Res +/-6 dB | linear gain on the pedal noise / sympathetic resonance | range `VERIFIED` |
 | B3 Tonewheel Mode | crosstalk factor Clean 0, Vintage 1 1.0, Vintage 2 1.5 | factors `ASSUMED`; confirm with a hardware single-key spectrum |
 | B3 Click Level | High = 2x click amplitude | `ASSUMED` |
 | Rotary Bass/Horn | band gains `2 * share`, 50/50 = 1.0 | `ASSUMED` |
