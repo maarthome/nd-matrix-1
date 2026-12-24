@@ -19,6 +19,25 @@ impl PianoLayer {
         !self.damper_pedal_down || self.firmware_pedal_voices
     }
 
+    /// All Sound Off: stops every voice (release samples too), the modelled pedal noise and the
+    /// string resonance at once. The pedal positions stay. No allocation.
+    pub(crate) fn cut_voices(&mut self) {
+        for v in &mut self.voices {
+            v.active = false;
+            v.sustained = false;
+            v.sostenuto_held = false;
+        }
+        self.undamped_keys = [false; 128];
+        for r in &mut self.resonators {
+            r.y1 = 0.0;
+            r.y2 = 0.0;
+        }
+        self.pedal_noise_env = 0.0;
+        self.pedal_brush_env = 0.0;
+        self.pedal_lp_state = 0.0;
+        self.silence_pedal_noise();
+    }
+
     /// `(stroke index, extra voice, amplitude)` of every active non-release voice, for the census
     /// tool (`piano_voice_census`). Allocates: never call from the audio path.
     pub fn active_voice_strokes(&self) -> Vec<(Option<usize>, bool, f32)> {

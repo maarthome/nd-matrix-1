@@ -38,6 +38,7 @@ mod b3_tail;
 mod b3_weights;
 mod b3_wheel_law;
 mod b3_wheels;
+mod cut;
 mod drawbar;
 mod drawbar_sum;
 mod farfisa_fw;
