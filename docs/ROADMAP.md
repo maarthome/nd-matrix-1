@@ -132,6 +132,7 @@ The ticks below mean the model exists and is tested. Which parts match the firmw
 - [x] Exact Aux KB velocity position on piano (`r8` input, under `--firmware-velocity-curves`, opt-in); synth not covered
 - [x] Piano sound de-emphasis (header byte `0xB5`, `--firmware-piano-deemphasis`, opt-in, [piano-deemphasis](research/piano-deemphasis.md)); no audio oracle yet
 - [x] Piano release time from the sound data (`--firmware-piano-release-time`, opt-in, D1408, [piano-release-time](research/piano-release-time.md)); shaped and timed-ramp normal envelopes not ported
+- [x] Piano half pedal damping from the firmware (`--firmware-piano-half-pedal`, opt-in, D1484, [piano-half-pedal](research/piano-half-pedal.md)); a strike under it drops the damper-down stroke
 - [x] Shaped piano release from the ARM tables (`--firmware-piano-shaped-release`, opt-in, D1457, [piano-shaped-release](research/piano-shaped-release.md))
 - [x] Timed-ramp piano release without Soft Release (`--firmware-piano-release-time`, opt-in, D1508, [piano-ramp-release](research/piano-ramp-release.md))
 - [x] Piano attack against the firmware oracle ([piano-attack-oracle](research/piano-attack-oracle.md), D110): oracle chain equals the emulator, no attack word; slew rate word derived from the stroke record (48/48 Felt, 7/7 Velvet), opt-in

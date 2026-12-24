@@ -51,6 +51,7 @@ mod audio_decode;
 mod bus_gap;
 mod extra_voice;
 mod gating;
+mod half_pedal;
 #[cfg(test)]
 mod interp_switch;
 #[cfg(test)]
@@ -728,6 +729,9 @@ struct PianoVoice {
     soft_release: bool,
     /// `soft_release` is only the mark of a key-up under a half pedal, not the switch.
     half_pedal_mark: bool,
+    /// The half pedal factor per sample, decided at the first releasing sample (`Some(None)`:
+    /// not released under a half pedal).
+    half_decay: Option<Option<f32>>,
     /// The shaped fall of a released voice, set once at its first releasing sample
     /// (`Some(None)`: this voice has none).
     shaped: Option<Option<shaped_release::ShapedFall>>,
@@ -882,6 +886,8 @@ pub struct PianoLayer {
     /// `--firmware-piano-release-time`: exponential releases take the sound's own time
     /// (`piano/npno_level/fw_facts.rs`, D1408).
     pub firmware_release_time: bool,
+    /// A release under a half pedal is damped as the firmware does it (`half_pedal.rs`).
+    pub firmware_half_pedal: bool,
     /// Shaped-release sounds fall as the firmware drives them (`shaped_release.rs`).
     pub firmware_shaped_release: bool,
     /// The sound's own section 0 filter (`deemphasis.rs`).
@@ -1040,6 +1046,7 @@ impl PianoLayer {
             firmware_harpsichord_touch: false,
             firmware_soft_release: false,
             firmware_release_time: false,
+            firmware_half_pedal: false,
             firmware_shaped_release: false,
             firmware_deemphasis: false,
             deemphasis: deemphasis::Deemphasis::default(),
@@ -1247,6 +1254,7 @@ impl PianoLayer {
             releasing: false,
             soft_release: false,
             half_pedal_mark: false,
+            half_decay: None,
             shaped: None,
             own_release_dec: None,
             ramp_step: None,
@@ -1382,6 +1390,7 @@ impl PianoLayer {
             releasing: true,
             soft_release: self.effective_soft_release(),
             half_pedal_mark: false,
+            half_decay: None,
             shaped: None,
             own_release_dec: None,
             ramp_step: None,
@@ -1861,6 +1870,28 @@ impl PianoLayer {
             if v.is_release_sample {
                 v.env *= *dec_release_sample.get_or_insert_with(|| (-inv_fs / key_up_tau).exp());
             } else if v.releasing {
+                // Released under a half pedal: the firmware's own damping while it stays there.
+                let half = if self.firmware_half_pedal && v.stroke_idx.is_some() {
+                    let (key, under) = (v.sounding_key, self.damper_half);
+                    let sound = self.sound.as_ref();
+                    let decay = *v.half_decay.get_or_insert_with(|| {
+                        let model = sound?.firmware_level.as_ref().filter(|_| under)?;
+                        Some(match half_pedal::damping(model, key) {
+                            half_pedal::HalfDamping::Hold => 1.0,
+                            half_pedal::HalfDamping::Tau(tau) => (-inv_fs / tau).exp(),
+                        })
+                    });
+                    // After the lift the firmware writes the ordinary release, so the engine's
+                    // half pedal mark no longer applies.
+                    if !under && decay.is_some() && v.half_pedal_mark {
+                        v.soft_release = false;
+                        v.half_pedal_mark = false;
+                    }
+                    decay.filter(|_| under)
+                } else {
+                    v.half_decay = None;
+                    None
+                };
                 // A shaped-release sound falls by the SMP recursion, Soft Release or not.
                 // Under a half pedal the engine's time applies, whatever Soft Release is.
                 let fall = match shaped {
@@ -1878,7 +1909,9 @@ impl PianoLayer {
                         None
                     }
                 };
-                if let Some(mut fall) = fall {
+                if let Some(decay) = half {
+                    v.env *= decay;
+                } else if let Some(mut fall) = fall {
                     v.env *= fall.tick();
                     v.shaped = Some(Some(fall));
                 } else {

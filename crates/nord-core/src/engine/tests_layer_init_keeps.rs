@@ -34,6 +34,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         piano_soft_release: true,
         piano_string_res_gate: true,
         piano_release_time: true,
+        piano_half_pedal: true,
         piano_shaped_release: true,
         piano_deemphasis: true,
         piano_key_up: true,
