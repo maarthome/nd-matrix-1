@@ -77,6 +77,17 @@ pub struct VoxTimeline {
 /// Samples between weight recomputations on the legacy tick (0.2 ms at 48 kHz, far below 1 ms).
 const LEGACY_REFRESH: u32 = 8;
 
+impl VoxTimeline {
+    /// Forgets every held and releasing key (All Sound Off); the tick settings stay.
+    pub(super) fn cut(&mut self) {
+        self.held = [false; 128];
+        self.age = [0; 128];
+        self.live = [false; 128];
+        self.weights = [0.0; ROWS];
+        self.countdown = 0;
+    }
+}
+
 impl Default for VoxTimeline {
     fn default() -> Self {
         Self {

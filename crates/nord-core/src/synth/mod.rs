@@ -25,6 +25,7 @@ mod arp_order;
 mod arp_pool;
 pub mod arp_rate;
 mod arp_step_law;
+mod cut;
 mod dsp;
 pub mod filter_gain;
 mod fm_unison;
@@ -44,12 +45,14 @@ mod fw_knob_laws;
 mod fw_knob_words;
 mod fw_ladder;
 pub mod fw_ladder_law;
+mod fw_ladder_makeup;
 mod fw_ladder_tables;
 mod fw_lfo;
 mod fw_lfo_output;
 mod fw_misc;
 mod fw_osc_ctrl;
 mod fw_pure;
+mod fw_rare;
 pub mod fw_res_smoother;
 mod fw_shape;
 mod fw_shape34;
@@ -109,6 +112,8 @@ mod tests_fixed_osc_ctrl;
 #[cfg(test)]
 mod tests_fw_osc_ctrl;
 #[cfg(test)]
+mod tests_fw_rare_golden;
+#[cfg(test)]
 mod tests_fw_shape_switch;
 #[cfg(test)]
 mod tests_osc_ctrl_env_velocity;
@@ -137,6 +142,7 @@ pub use fw_knob_laws::{
     cutoff_word_for_knob, rate_index_for_knob, rate_word_for_knob, unit_word_for_knob, EnvKnobs,
     StripKnobs, DECAY_DISPLAY_TAU,
 };
+pub(crate) use fw_ladder_makeup::{attach as attach_ladder_makeup, load as load_ladder_makeup};
 pub use fw_pure::PureWave;
 pub use fw_shape::{fw_shape_wave, fw_shape_width};
 pub use fw_stages::{noise_sample, noise_step, saw_diff, spread_u, FwStage, FwStageState};
@@ -392,6 +398,9 @@ pub struct SynthLayer {
     /// Opt-in `--synth-fw-shape`: Shape saw plays stage `0x12169D` (Osc Ctrl moves its second saw)
     /// instead of a plain saw.
     pub fw_shape_waves: bool,
+    /// Opt-in `--synth-fw-rare-waves`: SUB OSC 1 and 2, SYNC 0 and SHAPE SINE 6 play their stages
+    /// (`fw_rare.rs`) instead of the stand-in waveform; strip chain with `strip_stages` only.
+    pub fw_rare_waves: bool,
     /// Strip chain only (opt-in): empirical oscillator-stage parameter block (`p_block.rs`).
     pub p_block: Option<PBlock>,
     /// Strip chain only (opt-in): the per-wave P table (`p_table.rs`); overrides `p_block` and also
@@ -483,6 +492,9 @@ pub struct SynthLayer {
     /// Opt-in: the firmware's Filter Drive stage after the filter (strip chain only,
     /// `fw_voice_drive.rs`).
     pub fw_filter_drive: bool,
+    /// The Ladder24 output gain table from the OS update file (`fw_ladder_makeup.rs`), used under
+    /// `fw_filter_drive`.
+    pub ladder_makeup: Option<std::sync::Arc<fw_ladder_makeup::LadderMakeup>>,
     /// Default on since D276 (`--no-synth-ladder-law` turns it off): Ladder24 layers run the modelled stage `0x12549D`
     /// at the firmware cutoff position (the linear ramp of the panel knob, [`fw_ladder_law`]) with
     /// the type factor 1.0 instead of the pole matching `from_r` and the fitted 0.8. Strip chain only.
@@ -821,6 +833,7 @@ impl SynthLayer {
             firmware_velocity: true,
             strip_shape: None,
             fw_shape_waves: false,
+            fw_rare_waves: false,
             p_block: None,
             p_table: Some(PTable::FITTED),
             p_wave: PWave::Other,
@@ -832,6 +845,7 @@ impl SynthLayer {
             layer_pan: 0,
             layer_pan_law: false,
             stage_unison_phases: None,
+            ladder_makeup: None,
             strip_stage: None,
             strip_stages: true,
             fw_filter_law: None,

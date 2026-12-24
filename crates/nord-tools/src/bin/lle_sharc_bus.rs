@@ -197,8 +197,7 @@ mod tests {
         use nord_sharc::runner::audio_bus::{BusNode, Frame};
         use nord_sharc::runner::audio_bus_node::{LAYER_B_FX_PORT, LAYER_C_FX_PORT};
         use nord_sharc::runner::audio_bus_sy::{SY_LAYER_B_PORT, SY_LAYER_C_PORT};
-        use std::cell::RefCell;
-        use std::rc::Rc;
+        use std::sync::{Arc, Mutex};
 
         struct SyNodeStub {
             enabled: bool,
@@ -228,7 +227,7 @@ mod tests {
             }
         }
 
-        type PortLog = Rc<RefCell<Vec<(u32, Vec<Frame>)>>>;
+        type PortLog = Arc<Mutex<Vec<(u32, Vec<Frame>)>>>;
         struct FxNodeStub(PortLog);
         impl BusNode for FxNodeStub {
             fn in_frames(&self) -> usize {
@@ -246,7 +245,7 @@ mod tests {
                 ports: &[(u32, &[Frame])],
             ) -> Result<Vec<Frame>, String> {
                 {
-                    let mut log = self.0.borrow_mut();
+                    let mut log = self.0.lock().unwrap();
                     for (p, f) in ports {
                         log.push((*p, f.to_vec()));
                     }
@@ -284,7 +283,7 @@ mod tests {
             NodeSpec::parse("effects=fx.bin,fx1").unwrap(),
         ];
         let names = vec!["synth".to_string(), "effects".to_string()];
-        let saw = Rc::new(RefCell::new(Vec::new()));
+        let saw = Arc::new(Mutex::new(Vec::new()));
         let mut bus = build_bus(
             &names,
             vec![
@@ -300,7 +299,7 @@ mod tests {
         .unwrap();
         apply_sy_layer_routes(&mut bus, &specs, &names, true).unwrap();
         bus.run(3).unwrap();
-        let recorded = saw.borrow();
+        let recorded = saw.lock().unwrap();
         assert!(recorded
             .iter()
             .any(|(p, f)| *p == LAYER_B_FX_PORT && f.contains(&[0.25, -0.25])));

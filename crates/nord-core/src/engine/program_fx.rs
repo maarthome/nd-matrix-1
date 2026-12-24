@@ -35,6 +35,7 @@ impl Stage4Engine {
         let wave_tables_env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV).ok();
         crate::render_opts_synth_cab::attach(self, wave_tables_env.as_deref());
         crate::synth::attach_start_phases(self, wave_tables_env.as_deref());
+        crate::synth::attach_ladder_makeup(self, wave_tables_env.as_deref());
         // the piano timbre filter table of the same file, for `--firmware-piano-timbre`
         crate::piano::timbre_filter::attach(self, wave_tables_env.as_deref());
         // the WAVE stage tables are parsed once per process, here and not on the first switch

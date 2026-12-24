@@ -695,6 +695,9 @@ pub struct FirmwareOptions {
     /// `--synth-fw-shape`: `SynthLayer::fw_shape_waves` (Shape saw stage; Shape triangle does not
     /// depend on it).
     pub synth_fw_shape: bool,
+    /// `--synth-fw-rare-waves`: `SynthLayer::fw_rare_waves` (SUB OSC 1 and 2, SYNC 0, SHAPE
+    /// SINE 6 on their firmware stages).
+    pub synth_fw_rare_waves: bool,
     /// `--synth-unison-gain <factor>`: `SynthLayer::unison_gain` (opt-in, default 1.0).
     pub synth_unison_gain_milli: Option<u16>,
     /// `--synth-unison-weights`: `SynthLayer::unison_fw_weights` (unison as loud as one voice,
@@ -928,6 +931,7 @@ impl Default for FirmwareOptions {
             synth_unison_sync: false,
             synth_layer_pan: false,
             synth_fw_shape: false,
+            synth_fw_rare_waves: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: true,
             synth_filter_gain: false,
@@ -1002,6 +1006,7 @@ impl FirmwareOptions {
             synth_unison_sync: false,
             synth_layer_pan: false,
             synth_fw_shape: false,
+            synth_fw_rare_waves: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
             synth_filter_gain: false,
@@ -1160,6 +1165,7 @@ impl FirmwareOptions {
             synth_unison_sync: false,
             synth_layer_pan: false,
             synth_fw_shape: false,
+            synth_fw_rare_waves: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: true,
             synth_filter_gain: false,
@@ -1541,6 +1547,7 @@ impl FirmwareOptions {
             crate::synth::load_start_phases(wave_tables_env)?;
         }
         o.synth_fw_shape |= has("--synth-fw-shape");
+        o.synth_fw_rare_waves |= has("--synth-fw-rare-waves");
         o.synth_unison_weights |= has("--synth-unison-weights");
         o.synth_fw_env_law |= has("--synth-fw-env-law");
         o.synth_fw_env_law_ladder |= has("--synth-fw-env-law-ladder");
@@ -1551,6 +1558,11 @@ impl FirmwareOptions {
         o.synth_lfo_unipolar |= has("--synth-lfo-unipolar");
         o.synth_fw_lfo_gen |= has("--synth-fw-lfo-gen");
         o.synth_filter_drive |= has("--synth-filter-drive");
+        if o.synth_filter_drive {
+            // as for the start phases: a named but unusable OS update file is an error, an unset
+            // variable is not (the Ladder24 gain stays 1)
+            crate::synth::load_ladder_makeup(wave_tables_env)?;
+        }
         if has("--legacy-synth-lfo-law") || has("--no-synth-fw-lfo-law") {
             o.synth_fw_lfo_law = false;
         }
@@ -1903,6 +1915,10 @@ impl FirmwareOptions {
         if self.synth_stage_unison {
             let env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV).ok();
             crate::synth::attach_start_phases(engine, env.as_deref());
+        }
+        if self.synth_filter_drive {
+            let env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV).ok();
+            crate::synth::attach_ladder_makeup(engine, env.as_deref());
         }
         apply_b3_tail(engine, self.b3_tail);
         crate::render_opts_organ_click::apply_organ_key_click(engine, self.organ_key_click);
@@ -2366,6 +2382,9 @@ impl FirmwareOptions {
         engine.synth_a.fw_shape_waves = self.synth_fw_shape;
         engine.synth_b.fw_shape_waves = self.synth_fw_shape;
         engine.synth_c.fw_shape_waves = self.synth_fw_shape;
+        engine.synth_a.fw_rare_waves = self.synth_fw_rare_waves;
+        engine.synth_b.fw_rare_waves = self.synth_fw_rare_waves;
+        engine.synth_c.fw_rare_waves = self.synth_fw_rare_waves;
         engine.synth_a.knob_laws = self.synth_knob_laws;
         engine.synth_b.knob_laws = self.synth_knob_laws;
         engine.synth_c.knob_laws = self.synth_knob_laws;
@@ -2737,6 +2756,9 @@ impl FirmwareOptions {
         }
         if self.synth_fw_shape {
             parts.push("fw-shape".into());
+        }
+        if self.synth_fw_rare_waves {
+            parts.push("fw-rare-waves".into());
         }
         if self.synth_vibrato_law {
             parts.push("vibrato-law".into());
@@ -3508,6 +3530,18 @@ mod tests {
         assert!(!e.synth_a.wave_bank);
         o.apply_to(&mut e);
         assert!(e.synth_a.wave_bank && e.synth_b.wave_bank && e.synth_c.wave_bank);
+    }
+
+    #[test]
+    fn synth_fw_rare_waves_is_opt_in_and_reaches_every_synth_layer() {
+        assert!(!FirmwareOptions::default().synth_fw_rare_waves);
+        assert!(!FirmwareOptions::firmware_all().synth_fw_rare_waves);
+        assert!(!FirmwareOptions::legacy_all().synth_fw_rare_waves);
+        let o = FirmwareOptions::from_args(&["--synth-fw-rare-waves".into()]).unwrap();
+        assert!(o.synth_fw_rare_waves && o.summary().contains("fw-rare-waves"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.synth_a.fw_rare_waves && e.synth_b.fw_rare_waves && e.synth_c.fw_rare_waves);
     }
 
     #[test]
