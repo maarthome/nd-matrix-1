@@ -167,6 +167,31 @@ Two faults of `lle_engine_run --sample`, both in the harness:
 
 Every voice is now fed, and each ring takes the velocity 100 stroke of the zone whose word the ARM wrote for the voice (`PcmFeed::with_zones`; nearest word on the log scale, ASSUMED for a tune of exactly +-50 cents between zones a semitone apart). Tests: `the_ring_takes_the_stroke_of_the_zone_word_the_arm_wrote`, `every_voice_is_fed_and_only_voice_zero_has_a_fallback`, and with the local images `a_layer_an_octave_down_sounds_an_octave_below_the_key` (needs `arm/eeprom-octave.bin` and `arm/sample-octave.nsmp4`; it failed before the fix).
 
+To make the image directory and the two files of that test (OS v1.66, factory backup in `.reference/`, the OS update unpacked into `target/fw_unpacked` as in `AGENTS.md`; everything stays under git-ignored `target/`). The factory program `Bank D Finger Bass` qualifies: one SAMPLE layer A an octave down, key 60 on a zone rooted at 49.
+
+```bash
+C=target/fw_unpacked; L=target/lledir
+python3 tools/ns4_dsp_images.py $C/bank0_CODE.bin --out target/dsp
+mkdir -p $L/arm $L/FX $L/PNO $L/ORG $L/SY
+cp $C/bank0_CODE.bin $C/bank0_SRAM.bin $L/arm/
+python3 tools/ns4_dsp_ldr.py target/dsp/dsp_image_0_FX.bin --sram $L/FX
+python3 tools/ns4_dsp_ldr.py target/dsp/dsp_image_1_PNO.bin --sram $L/PNO
+python3 tools/ns4_dsp_ldr.py target/dsp/dsp_image_2_ORG.bin --sram $L/ORG
+python3 tools/ns4_dsp_raw.py target/dsp/dsp_image_3_SY1SY2.bin --sram $L/SY/core1_sram.bin
+```
+
+```bash
+uv run --with unicorn python tools/arm_screens.py boot $C/bank0_CODE.bin $C/bank0_SRAM.bin --out target/oled/state.bin
+uv run --with unicorn python tools/arm_store.py store $C/bank0_CODE.bin $C/bank0_SRAM.bin --state target/oled/state.bin --name "Studio Grand" --out $L/arm/eeprom.bin
+```
+
+```bash
+cargo run --release -p nord-tools --bin sample_pitch_native -- ".reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b" target/sample_pitch
+python3 tools/make_program_eeprom.py $L/arm/eeprom.bin target/sample_pitch/progs/Bank_D__Finger_Bass.ns4p $L/arm/eeprom-octave.bin
+cp "$(grep '"slug":"Bank_D__Finger_Bass"' target/sample_pitch/cases.jsonl | python3 -c 'import json,sys; print(json.loads(sys.stdin.readline())["sample"])')" $L/arm/sample-octave.nsmp4
+NS4_LLE_DIR=$PWD/$L cargo test --release -p nord-tools --bin lle_engine_run a_layer_an_octave -- --nocapture
+```
+
 The 39 programs of [native-vs-lle-full-sound](native-vs-lle-full-sound.md) with a shifted sample layer, both sides of this change on the same tree (note 60; data for these and the 73 below [lle-sample-zone-ring.csv](data/lle-sample-zone-ring.csv); EMPIRICAL):
 
 | Median of 39 | Before | After |

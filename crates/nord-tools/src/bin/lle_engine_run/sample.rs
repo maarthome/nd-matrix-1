@@ -213,7 +213,8 @@ mod tests {
     /// Needs the local images (`NS4_LLE_DIR`) with `arm/eeprom-octave.bin`, a program whose only
     /// sounding layer is a SAMPLE layer A an octave down, and `arm/sample-octave.nsmp4`, its
     /// sample with a zone rooted near key 48 that is tuned to its key. Prints `SKIPPED` without
-    /// them (D20: none of it is committed).
+    /// them (D20: none of it is committed). How to make them, with a factory program that
+    /// qualifies: `docs/research/sample-pitch-census.md` s10.
     #[test]
     fn a_layer_an_octave_down_sounds_an_octave_below_the_key() {
         let Some((dir, eeprom, sample)) = std::env::var_os("NS4_LLE_DIR").and_then(|d| {
