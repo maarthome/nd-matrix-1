@@ -180,7 +180,15 @@ mod tests {
         let _ = ctx.run(egui::RawInput::default(), |ctx| {
             render_preset_browser(ctx, &mut state, &mut modern, &audio, &mut library);
             render_save_modal(ctx, &mut state, &mut modern);
-            render_settings_drawer(ctx, &mut modern, &audio, &mut library, &mut os_update);
+            let mut menu = Default::default();
+            render_settings_drawer(
+                ctx,
+                &mut modern,
+                &mut menu,
+                &audio,
+                &mut library,
+                &mut os_update,
+            );
             render_setup_wizard(ctx, &mut modern, &audio, &mut library, &mut os_update);
         });
     }
