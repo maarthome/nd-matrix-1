@@ -3156,6 +3156,13 @@ mod tests {
         restrike.apply_to(&mut e);
         assert!(!e.piano_a.firmware_pedal_restrike && !e.piano_b.firmware_pedal_restrike);
         assert!(!o.piano_string_res, "firmware String Res is opt-in");
+        let res = from_args_no_env(&args(&["--firmware-piano-string-res"])).unwrap();
+        assert!(res.piano_string_res && res.summary().contains("piano-string-res"));
+        let mut e = Stage4Engine::new(48_000.0);
+        res.apply_to(&mut e);
+        assert!(e.piano_a.firmware_string_res && e.piano_b.firmware_string_res);
+        res.apply_exact(&mut e);
+        assert!(e.piano_a.firmware_string_res);
         assert!(!o.piano_timbre_gain, "the firmware timbre gain is opt-in");
         let timbre = from_args_no_env(&args(&["--firmware-piano-timbre"])).unwrap();
         assert!(timbre.piano_timbre_gain && timbre.summary().contains("piano-timbre"));
