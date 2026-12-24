@@ -47,7 +47,20 @@ The ARM numbers generator wheels as MIDI note - 12.
 
 ## 4. Verification
 
-`tools/arm_b3_alloc_oracle.py` compares every PNO write and the 20 voice records on random MIDI keys (36..96, random velocities), percussion off, 2nd and 3rd harmonic, drawbars `888888888` and `803006040`, then changes a drawbar under the held keys and compares the window and gain words. The model takes wheels, tapers and levels from the OS file, not from the ARM's memory. The counts of the run are in the pull request.
+`tools/arm_b3_alloc_oracle.py` compares every PNO write and the 20 voice records on random MIDI keys (36..96, random velocities), percussion off, 2nd and 3rd harmonic, drawbars `888888888` and `803006040`, then changes a drawbar under the held keys and compares the window and gain words. The model takes wheels, tapers and levels from the OS file, not from the ARM's memory.
+
+```bash
+uv run --with unicorn --with capstone python tools/arm_b3_alloc_oracle.py \
+    target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin KEYDOWN.snap \
+    --drawbars 888888888 803006040 --percussion off second third --seeds 1 --length 50
+```
+
+Run of 2026-12-24 (v1.66): 50 events per case, then a drawbar change under 4 held keys. Writes, voice records and the words after the change are equal in all six cases.
+
+| Drawbars | Percussion | Writes | Words after the change |
+|---|---|---|---|
+| 888888888 | off / 2nd / 3rd | 5189 / 5966 / 5966 | 17 / 22 / 22 |
+| 803006040 | off / 2nd / 3rd | 2619 / 3351 / 3351 | 17 / 22 / 22 |
 
 | Check | Status |
 |---|---|
