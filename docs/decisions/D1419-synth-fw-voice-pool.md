@@ -6,4 +6,4 @@
 - **Decision:** port it behind `--synth-fw-voice-pool`, default off. A finished voice counts as free and a cut voice stops without a fade (both ASSUMED).
 - **Why:** pool size and steal order are read straight from the ARM's key status words; the fade and any voice-finished report are not known.
 - **Alternatives:** change only the steal order within 16 voices per layer (still cuts a single layer at a third of the hardware's count); make it the default now (needs the owner).
-- **Impact:** default renders unchanged. With the switch on, one layer can use 48 voices, the total stays at most 48, and which note is cut changes when the pool is full.
+- **Impact:** default renders unchanged. With the switch on, one layer can use 48 voices, the total stays at most 48 (49 for the one frame in which an arpeggio note starts on a full pool), and which note is cut changes when the pool is full. While an arpeggio could pass the pool the engine renders frame by frame, which costs CPU.

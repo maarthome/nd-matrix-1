@@ -2,7 +2,7 @@
 //! (`synth/voice_pool.rs`).
 
 use super::*;
-use crate::synth::SYNTH_POOL_VOICES;
+use crate::synth::{MAX_SYNTH_VOICES, SYNTH_POOL_VOICES};
 
 impl Stage4Engine {
     /// Moves the age base past a rendered chunk and hands it to the three layers, also to those
@@ -12,6 +12,20 @@ impl Stage4Engine {
         for layer in [&mut self.synth_a, &mut self.synth_b, &mut self.synth_c] {
             layer.age_frame = self.synth_pool_frame;
         }
+    }
+
+    /// An arpeggio starts voices while the layers render, after [`Self::limit_synth_pool`] ran.
+    /// True when that could pass the pool: the range then renders frame by frame, so the cut falls
+    /// on the next frame whatever the block length is. One step per layer and range is enough
+    /// room, a step is far longer than a block.
+    pub(super) fn pool_needs_single_frames(&self) -> bool {
+        let layers = [&self.synth_a, &self.synth_b, &self.synth_c];
+        if !layers.iter().any(|l| l.fw_voice_pool) {
+            return false;
+        }
+        let arps = layers.iter().filter(|l| l.arp_consumes_notes()).count();
+        let sounding: usize = layers.iter().map(|l| l.sounding_voices()).sum();
+        arps > 0 && sounding + arps * MAX_SYNTH_VOICES > SYNTH_POOL_VOICES
     }
 
     /// Cuts what the three layers sound beyond the pool, oldest released first. Runs at each
@@ -103,6 +117,31 @@ mod tests {
             }
         }
         assert_eq!(sounding(&e), [47, 1, 0]);
+    }
+
+    #[test]
+    fn a_full_pool_under_an_arpeggio_renders_the_same_at_any_block_length() {
+        let render = |block: usize| {
+            let mut e = chord(true, 0);
+            for note in 0..48 {
+                e.synth_a.note_on(24 + note, 90);
+            }
+            e.scene.scene_1_mask = (1 << LayerId::SynthA as u8) | (1 << LayerId::SynthB as u8);
+            e.synth_b.arp_mode = crate::synth::ArpMode::Up;
+            e.synth_b.note_on(90, 90);
+            let mut out = Vec::new();
+            // past the first arpeggio step, which starts a voice inside a block
+            while out.len() < 13_000 {
+                let mut frames = vec![[0.0; 4]; block];
+                e.render_chunk(&mut frames);
+                out.extend(frames.iter().map(|f| f.map(f32::to_bits)));
+            }
+            assert_eq!(e.synth_b.sounding_voices(), 1, "the arpeggio stepped");
+            out.truncate(13_000);
+            out
+        };
+        let (want, got) = (render(1), render(64));
+        assert_eq!(got.iter().zip(&want).position(|(a, b)| a != b), None);
     }
 
     #[test]
