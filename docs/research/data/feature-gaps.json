@@ -9,7 +9,7 @@
   "piano": {
    "programs_using": 272,
    "with_gap": 272,
-   "with_unmodelled": 6
+   "with_unmodelled": 0
   },
   "synth": {
    "programs_using": 289,
@@ -23,7 +23,7 @@
   }
  },
  "with_gap": 384,
- "with_unmodelled": 307,
+ "with_unmodelled": 304,
  "rules": [
   {
    "key": "fx.reverb.multi_bounds",
@@ -694,16 +694,6 @@
    "label": "Osc Ctrl on a sample layer: no effect (hardware UNCONFIRMED)",
    "optin": "",
    "ref": "synth/render.rs"
-  },
-  {
-   "key": "piano.clav_variation",
-   "area": "piano",
-   "status": "unmodelled",
-   "programs": 6,
-   "uses": 6,
-   "label": "Clav variation: decoded, unread (effect UNCONFIRMED)",
-   "optin": "",
-   "ref": "cbin/piano_preset.rs"
   },
   {
    "key": "piano.soft_release",
