@@ -1712,6 +1712,7 @@ impl FirmwareOptions {
         o.fx.pump_clock_kbd_restart |= has("--pump-clock-kbd-restart");
         o.fx.compressor_limiter |= has("--fx-compressor-limiter");
         o.fx.delay_line |= has("--fx-delay-line");
+        o.fx.delay_bus_scale |= has("--fx-delay-bus-scale");
         o.fx.delay_fb_space |= has("--fx-delay-fb-space");
         o.fx.delay_fb_vibe |= has("--fx-delay-fb-vibe");
         o.fx.delay_fb_flam |= has("--fx-delay-fb-flam");
@@ -2908,6 +2909,7 @@ impl FirmwareOptions {
         }
         for (on, name) in [
             (self.fx.delay_line, "fx-delay-line"),
+            (self.fx.delay_bus_scale, "fx-delay-bus-scale"),
             (self.fx.delay_fb_space, "fx-delay-fb-space"),
             (self.fx.delay_fb_vibe, "fx-delay-fb-vibe"),
             (self.fx.delay_fb_flam, "fx-delay-fb-flam"),
