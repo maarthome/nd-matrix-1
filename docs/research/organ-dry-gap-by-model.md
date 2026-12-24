@@ -106,9 +106,9 @@ So the file held firmware tables in another encoding (D128). It now holds window
 
 | Item | Evidence | State |
 |---|---|---|
-| Rotary / Leslie | B3 median 0.9 dB with the rotary off, 4.8 dB as programmed, with either Leslie model | open: the rotor phase of the two runs is not aligned, so phase and model are not separated |
+| Rotary / Leslie | B3 median 0.9 dB with the rotary off; as programmed 4.3 dB with the default Leslie, 4.1 dB with `--leslie firmware` | open: the rotor phase of the two runs is not aligned, so phase and model are not separated |
 | Farfisa | 6.4 and 5.5 dB with the options | open |
-| Vox above 9 kHz | four programs: at C4 the native render has partials at 48 and 64 times the note (12.6, 16.7 kHz) that the LLE does not have; the LLE has one at 9.1 kHz | open |
+| Vox above 9 kHz | four programs: at C4 the native render has partials at 48 and 64 times the note (12.6, 16.7 kHz) that the LLE does not have; the LLE has one at 9.1 kHz | open: the oracle takes every second organ sample unfiltered (ASSUMED, [lle-fx-routing](lle-fx-routing.md) s9), so 12.6 kHz would fold to `21.7 - 12.6 = 9.1` kHz. Check the oracle before changing the native engine |
 | Organ octave shift | the firmware limits it (below) | ported as `--organ-octave-limit` ([organ-octave-limit](organ-octave-limit.md)) |
 | `B3 Dual Samba` | 18 to 20 dB in every mode; both layers store +2 and play +1 in the LLE at note 60 | the octave limit ([organ-octave-limit](organ-octave-limit.md)) |
 

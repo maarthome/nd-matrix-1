@@ -154,5 +154,4 @@ uv run python tools/lle_fx_same_input.py --work W --out-dir O --exe target/relea
 
 - Find why native unison gives no width (bean `ns4-fsy1`).
 - Check the programs the combined switches make worse, switch by switch.
-- Settle the organ rotary width of the fixed oracle.
 - Feed each sample layer its own zone in the oracle, then rank the 39 flagged programs (bean `ns4-fsm1`).

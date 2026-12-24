@@ -219,12 +219,14 @@ On B3 Old Forest, amount 127 also removes the dry attack, and type Cathedral giv
 |---|---|---|
 | Two tone passes run per FX pass of 4 frames. Each writes its organ words (memory words `24..27` of PNO core 2's half) into one half of the transmit ring, the next pass into the other | dump of both halves, 12,659 tone passes against 6,330 FX passes | EMPIRICAL |
 | A pass holds 2 stereo samples, `L, R, L, R`. With the rotary off `24 = 25` and `26 = 27`; with it on they differ | same dump, `float32` words; `B3 Chords n Solo` | EMPIRICAL |
-| FX core 1 takes word 24 to the left output and word 25 to the right one: with one of them zeroed the other side is silent | `lle_engine_run`, `B3 Shade`, one word zeroed per run | VERIFIED (run) |
+| FX core 1 takes word 24 to the left output and word 25 to the right one: with one of them zeroed the other side is silent | `lle_engine_run`, `B3 Shade`, one word zeroed per run, temporary build (no committed command) | EMPIRICAL |
 | The samples of consecutive passes are one continuous stream at the frame rate, with no image above -100 dB | dump of a rotary-off program | EMPIRICAL |
 | Copying the newest half alone (before D1327a) played each pass twice over: images at `10,850.6 Hz +- f` and a `cos^2` treble droop | oracle output before | EMPIRICAL |
 | Copying words 24 and 26 of both passes (D1327a) put the second left sample on the right output: the right side lost the rotary and trailed the left by one sample, so the organ was near mono (side over mid -32 dB on `B3 Shade`, -12 dB before and after) | `lle_engine_run`, three copies of the same program | EMPIRICAL |
 
 `nord_lle::fw_route::organ` copies words 24 and 25 of the older pass, then of the newer one: every second stereo sample, as on the voice buses (D1317). The 2:1 step without a filter and the delivery of both passes are ASSUMED: the timing of the cores is not modelled.
+
+The organ stream has the frame rate (43,402 Hz) and the copy halves it, so unless the hardware filters there, the oracle folds organ content above 10,850.6 Hz back below it: a partial at `f` comes out at `21,701 Hz - f`. That fits the open Vox item of [organ-dry-gap-by-model](organ-dry-gap-by-model.md) (native 12.6 kHz, oracle 9.1 kHz). The fit is arithmetic only; no run has confirmed it.
 
 ## Implications
 

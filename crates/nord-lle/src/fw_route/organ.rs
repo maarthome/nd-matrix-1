@@ -5,12 +5,13 @@
 //! rate and FX core 1 reads 2 stereo samples per FX pass, so the copy takes the first sample of
 //! each pass, as the voice buses take every second sample ([`super::voice`]).
 //!
-//! * VERIFIED (run): word 0 of the four reaches only the left output and word 1 only the right
-//!   one (one word zeroed at a time, `lle_engine_run`, `B3 Shade`).
+//! * EMPIRICAL (run): word 0 of the four reaches only the left output and word 1 only the right
+//!   one (one word zeroed at a time in a temporary build, `lle_engine_run`, `B3 Shade`).
 //! * EMPIRICAL (run): the samples of consecutive passes are one continuous stream at the frame
 //!   rate. With the rotary on, left and right differ.
 //! * ASSUMED: that the 2:1 step takes every second sample, unfiltered, and that the hardware
-//!   delivers both passes. The timing of the two cores is not modelled.
+//!   delivers both passes. The timing of the two cores is not modelled. Unfiltered, the step
+//!   folds organ content above a quarter of the frame rate (10.85 kHz) back below it.
 
 /// Memory words of the organ lane in each column of a transmit half.
 const FIRST: usize = 24;
