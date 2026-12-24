@@ -563,7 +563,7 @@ impl ProgramDecoded {
         global.performance = super::program_perf::PerformanceFlags::read(&cbin.payload)?;
 
         let bank_letter = (b'A' + (cbin.header.bank_index as u8).min(7)) as char;
-        let prog_num = (cbin.header.location_index % 48) + 1;
+        let prog_num = (cbin.header.location_index % 64) + 1;
         let page = (prog_num - 1) / 8 + 1;
         let btn = (prog_num - 1) % 8 + 1;
         let name = format!("{bank_letter}:{page}{btn} Program");
@@ -596,6 +596,7 @@ impl ProgramDecoded {
                 location_index: loc,
                 category_id: self.category_id,
                 schema_id: 0x0139,
+                schema_le: 0x0139,
                 checksum: 0,
                 reserved: [0u8; 18],
             },
@@ -753,5 +754,14 @@ mod tests {
         assert_eq!(cutoff_norm_to_hz(1.0), 32000.0);
         assert!((cutoff_norm_to_hz(cutoff_hz_to_norm(440.0)) - 440.0).abs() < 1e-2);
         assert!((cutoff_norm_to_hz(cutoff_hz_to_norm(3500.0)) - 3500.0).abs() < 1.0);
+    }
+
+    #[test]
+    fn the_program_name_covers_all_64_locations_of_a_bank() {
+        for (loc, want) in [(0, "A:11"), (47, "A:68"), (48, "A:71"), (63, "A:88")] {
+            let file = ProgramDecoded::default().to_cbin_file(0, loc).unwrap();
+            let name = ProgramDecoded::from_cbin_file(&file).unwrap().name;
+            assert_eq!(name, format!("{want} Program"), "location {loc}");
+        }
     }
 }

@@ -24,9 +24,11 @@
 //!
 //! [`AudioBus::set_threads`] (opt-in, offline oracle only) runs the passes of one tick on worker
 //! threads with the same result: a pass reads only frames of earlier ticks, so passes of one tick
-//! are independent except through a [`PassHook`], which names the nodes it touches.
+//! are independent except through a [`PassHook`], which names the nodes each of its calls reaches.
 use std::collections::VecDeque;
 
+#[cfg(test)]
+mod hook_data_tests;
 mod pool;
 mod scratch;
 mod tick;
@@ -43,11 +45,15 @@ pub trait PassHook {
     fn before(&mut self, _node: usize, _nodes: &mut [Box<dyn BusNode>]) {}
     /// Called right after node `node` ran a pass.
     fn after(&mut self, _node: usize, _nodes: &mut [Box<dyn BusNode>]) {}
-    /// The nodes other than `node` that `before` and `after` of `node` read or write, one bit per
-    /// node index; a node whose hooks share state with them counts as touched. Passes run side by
-    /// side only when neither touches the other nor the same third node, so the default (all
-    /// nodes) keeps the single-thread order.
-    fn touches(&self, _node: usize) -> u64 {
+    /// The nodes other than `node` that `before` of `node` reads or writes, one bit per node
+    /// index. A node whose `after` leaves hook state that this `before` uses counts too. The
+    /// default (all nodes) keeps the single-thread order.
+    fn before_touches(&self, _node: usize) -> u64 {
+        u64::MAX
+    }
+    /// The nodes other than `node` that `after` of `node` reads or writes (same bits and
+    /// default). A read counts: beside `node`, a later node has already run its pass.
+    fn after_writes(&self, _node: usize) -> u64 {
         u64::MAX
     }
 }

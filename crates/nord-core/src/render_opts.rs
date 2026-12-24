@@ -234,8 +234,8 @@ pub fn apply_leslie_firmware_ring(
     }
 }
 
-/// The firmware Leslie with the 370 tap FIR0 tail when `NS4_LESLIE_TAIL` names a coefficient file
-/// (`tools/fx_leslie_tail.py`, opt-in; without it the cabinet misses its tail, OQ42).
+/// The firmware Leslie with the 370 tap FIR0 tail when `NS4_LESLIE_TAIL` names the OS update file
+/// or a coefficient file (opt-in; without it the cabinet misses its tail).
 fn new_leslie(ring: crate::fx::RingAdvance) -> crate::fx::FwLeslie {
     let mut l = crate::fx::FwLeslie::with_ring(ring);
     l.set_tail(crate::fx::fw_leslie_tail::TailTaps::from_env());
@@ -682,6 +682,8 @@ pub struct FirmwareOptions {
     /// `SynthLayer::glide_law` (the DSP's glide speed). On by default since D1314;
     /// `--legacy-glide-law` opts out.
     pub synth_glide_law: bool,
+    /// `--synth-fw-voice-pool`: the ARM's shared 48 voice pool and steal order.
+    pub synth_fw_voice_pool: bool,
     /// `--synth-vibrato-law`: `SynthLayer::fw_vibrato_law` (the firmware's depth, delay and rate).
     pub synth_vibrato_law: bool,
     /// `SynthLayer::mono_return_law` (Mono returns to the last key). On by default since D1314b.
@@ -925,6 +927,7 @@ impl Default for FirmwareOptions {
             synth_arp_step_law: false,
             synth_arp_accent_law: true,
             synth_glide_law: true,
+            synth_fw_voice_pool: false,
             synth_mono_return_law: true,
             synth_vibrato_law: false,
             synth_stage_unison: false,
@@ -1000,6 +1003,7 @@ impl FirmwareOptions {
             synth_arp_step_law: false,
             synth_arp_accent_law: false,
             synth_glide_law: false,
+            synth_fw_voice_pool: false,
             synth_mono_return_law: false,
             synth_vibrato_law: false,
             synth_stage_unison: false,
@@ -1159,6 +1163,7 @@ impl FirmwareOptions {
             synth_arp_step_law: false,
             synth_arp_accent_law: true,
             synth_glide_law: true,
+            synth_fw_voice_pool: false,
             synth_mono_return_law: true,
             synth_vibrato_law: false,
             synth_stage_unison: false,
@@ -1536,6 +1541,7 @@ impl FirmwareOptions {
         o.b3_chain_swell |= has("--firmware-b3-chain-swell");
         o.synth_arp_range_law |= has("--synth-arp-range-law");
         o.synth_arp_step_law |= has("--synth-arp-step-law");
+        o.synth_fw_voice_pool |= has("--synth-fw-voice-pool");
         o.synth_mono_return_law |= has("--synth-mono-return-law");
         o.synth_vibrato_law |= has("--synth-vibrato-law");
         o.synth_stage_unison |= has("--synth-stage-unison");
@@ -2364,6 +2370,9 @@ impl FirmwareOptions {
         engine.synth_a.glide_law = self.synth_glide_law;
         engine.synth_b.glide_law = self.synth_glide_law;
         engine.synth_c.glide_law = self.synth_glide_law;
+        engine.synth_a.set_fw_voice_pool(self.synth_fw_voice_pool);
+        engine.synth_b.set_fw_voice_pool(self.synth_fw_voice_pool);
+        engine.synth_c.set_fw_voice_pool(self.synth_fw_voice_pool);
         engine.synth_a.mono_return_law = self.synth_mono_return_law;
         engine.synth_b.mono_return_law = self.synth_mono_return_law;
         engine.synth_c.mono_return_law = self.synth_mono_return_law;
@@ -2756,6 +2765,9 @@ impl FirmwareOptions {
         }
         if self.synth_fw_shape {
             parts.push("fw-shape".into());
+        }
+        if self.synth_fw_voice_pool {
+            parts.push("fw-voice-pool".into());
         }
         if self.synth_fw_rare_waves {
             parts.push("fw-rare-waves".into());
