@@ -117,7 +117,7 @@ impl B3BassStage {
     /// Bass object, the state the line goldens of the firmware machine were taken with.
     #[cfg(test)]
     pub(super) fn new_record(image: &BassImage) -> Self {
-        Self::record(image, VoiceTable::new(), B3Keys::new_bass())
+        Self::record(image, VoiceTable::new(), B3Keys::new_bass(&image.keys))
     }
 
     fn record(image: &BassImage, voices: VoiceTable, tables: B3Keys) -> Self {

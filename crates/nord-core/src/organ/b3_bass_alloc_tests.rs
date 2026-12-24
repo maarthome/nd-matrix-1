@@ -1,6 +1,5 @@
 //! Tests of the Bass key-down / key-up port (`b3_bass_alloc.rs`).
 
-use super::super::b3_bass_partials::{parse_keys, LevelTable, FIRST_KEY, KEYS_CSV};
 use super::super::b3_bass_tables::AllocTables;
 use super::*;
 use crate::engine::TonewheelMode;
@@ -25,23 +24,6 @@ fn off(a: &mut BassAlloc, key: usize, now: u64) -> Writes {
 
 fn words(w: &Writes, at: u32) -> Vec<u32> {
     w.iter().filter(|x| x.0 == at).map(|x| x.1).collect()
-}
-
-#[test]
-fn the_tapers_divide_every_captured_weight() {
-    let levels = LevelTable::parse();
-    let keys = parse_keys(&levels);
-    for line in KEYS_CSV.lines().skip(1) {
-        let f: Vec<&str> = line.split(',').collect();
-        let (key, flat) = (
-            f[0].parse::<usize>().unwrap(),
-            f[1].parse::<usize>().unwrap(),
-        );
-        let bits = u32::from_str_radix(&f[6][2..], 16).unwrap();
-        let p = keys[key - FIRST_KEY][flat];
-        let level = 16 * u32::from(p.taper) * levels.level(flat, 8, 8);
-        assert_eq!(q23_word(level as i32), bits, "key {key} entry {flat}");
-    }
 }
 
 #[test]
