@@ -180,6 +180,42 @@ mod tests {
     }
 
     #[test]
+    fn noise_lanes_are_independent_under_unison() {
+        let render = |category, wave, unison| {
+            let mut s = crate::synth::SynthLayer::new(48_000.0);
+            s.chain = crate::synth::SynthChain::FirmwareStrip;
+            s.osc_mode = crate::synth::SynthOscMode::Analog;
+            s.strip_stage = crate::synth::FwStage::from_category_wave(category, wave);
+            s.stage_unison_words = stage_unison(type_of(category, wave).unwrap());
+            s.stage_unison = true;
+            s.unison = unison;
+            s.note_on(60, 100);
+            (0..48_000).map(|_| s.render_frame()).collect::<Vec<_>>()
+        };
+        let sum = |x: &[[f32; 2]], f: fn(&[f32; 2]) -> f32| x.iter().map(f).sum::<f32>();
+        let corr = |x: &[[f32; 2]]| {
+            let (ll, rr) = (sum(x, |f| f[0] * f[0]), sum(x, |f| f[1] * f[1]));
+            sum(x, |f| f[0] * f[1]) / (ll * rr).sqrt()
+        };
+        let level = |x: &[[f32; 2]]| 10.0 * sum(x, |f| f[0] * f[0]).log10();
+        for (category, wave) in [(0, 6), (7, 0)] {
+            // white noise and MISC pink
+            let off = render(category, wave, 0);
+            assert!(corr(&off) > 0.999, "{category},{wave}");
+            for unison in [1, 3] {
+                let on = render(category, wave, unison);
+                // two independent lanes through cos / sin of pi / 8: correlation sin(pi / 4)
+                let c = corr(&on);
+                assert!((c - 0.707).abs() < 0.06, "{category},{wave} {unison}: {c}");
+                assert!(
+                    (level(&on) - level(&off)).abs() < 0.7,
+                    "{category},{wave} {unison}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn multi_and_super_widen_only_with_the_flag() {
         use crate::synth::p_stage_words::StageWords;
         use crate::synth::{FwStage, PTable, SynthChain, SynthLayer, SynthOscMode};
