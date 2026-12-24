@@ -1,4 +1,4 @@
-### D1503. The oscillator envelope decays to 0, with the 40 dB decay time under settled rates
+### D1525. The oscillator envelope decays to 0, with the 40 dB decay time under settled rates
 
 - **Status:** proposed 2026-12-24 (decided when the PR is merged)
 - **Decided by:** task from the coordinating session of the repository owner's synth work; the merge decides.

@@ -335,7 +335,7 @@ impl SynthLayer {
                         v.oenv_attack_done = true;
                     }
                 } else if self.osc_env_decay_sec < 44.0 {
-                    // VERIFIED (D1503): on the firmware chain the displayed Decay is the 40 dB time
+                    // VERIFIED (D1525): on the firmware chain the displayed Decay is the 40 dB time
                     // (tau = Decay / ln 100: per-pass `a` 0.999799 at 1050 ms and 0.999264 at
                     // 288 ms on the full machine), the settled rate table of the other chains.
                     let fw_chain = if self.osc_env_to_pitch {
@@ -349,7 +349,7 @@ impl SynthLayer {
                         tau_frac
                     };
                     let dec = (self.osc_env_decay_sec * frac).max(0.003);
-                    // VERIFIED: no 0.5 stop (D1503). On the full machine the DSP rewrites the decay
+                    // VERIFIED: no 0.5 stop (D1525). On the full machine the DSP rewrites the decay
                     // threshold `DM(0xC0DEE)` every pass from the image default 0.5 towards 0
                     // (`lle_engine_run --probe`, synth-osc-env-pitch s7); the single core oracle
                     // of D217 kept the image default.
