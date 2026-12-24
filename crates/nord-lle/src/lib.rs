@@ -44,6 +44,7 @@ pub mod input;
 pub mod irq_delay;
 pub mod keybed;
 pub mod library_flash;
+pub mod live_return;
 pub mod load;
 pub mod node;
 pub mod panel_analog;

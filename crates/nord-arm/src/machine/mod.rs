@@ -6,6 +6,7 @@
 mod board;
 pub mod boot;
 pub mod consumer;
+pub mod dsp_live;
 pub mod dsp_return;
 mod fastrun;
 #[cfg(test)]
