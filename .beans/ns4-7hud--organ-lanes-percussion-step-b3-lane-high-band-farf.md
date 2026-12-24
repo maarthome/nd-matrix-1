@@ -26,3 +26,6 @@ parent: ns4-tg1t
 ## 2026-12-23
 - Percussion: the block is consumed by the B3 processor `0x121E2B` ([organ-percussion-consumer](../docs/research/organ-percussion-consumer.md)); the processor stage and the firmware weights are ported opt-in (PRs #1175, #1186, #1189). The -2.0 dB shared-word step is not separately ported: it is the generator's n-th write rule, not a fixed dip ([organ-percussion-path](../docs/research/organ-percussion-path.md)).
 - Farfisa: compared on 10 programs and the words named (PR #1028, [organ-farfisa-register-words](../docs/research/organ-farfisa-register-words.md)); a native tab-weight stage is still missing.
+
+## 2026-12-24
+- Farfisa level law: the default Farfisa source is `Legacy`, and the level laws act only on the firmware paths; the Farfisa stage resolves to the `Legacy` law (gain 1.0) and sits 15 to 17 dB under the other models, of which `K` accounts for 8.9 dB; the rest is not attributed ([organ-dry-gap-by-model](../docs/research/organ-dry-gap-by-model.md)). The LLE sounds only two organ-only Farfisa programs, so the comparison on more than two stays open.

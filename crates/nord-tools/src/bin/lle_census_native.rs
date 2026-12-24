@@ -4,10 +4,10 @@
 //!
 //! Usage: `cargo run --release -p nord-tools --bin lle_census_native -- <backup.ns4b> <out dir>
 //! --event TICK:on:NOTE:VEL ... --ticks N [--only-file FILE] [--jobs N] [--no-dry] [--tag T]
-//! [--ablate filter|unison|mod] [--firmware-... option flags of the engine]`
+//! [--ablate filter|unison|mod|rotary] [--firmware-... option flags of the engine]`
 //!
-//! `--ablate` switches one synth sub-system off in the programs of both sides; give it its own
-//! output directory.
+//! `--ablate` switches one synth sub-system, or the organ rotary, off in the programs of both sides;
+//! give it its own output directory.
 //!
 //! `tools/lle_full_census.py` drives it. The output holds vendor-derived audio and programs: keep
 //! it out of the repository (D20, D128).
@@ -87,7 +87,7 @@ fn replace_file(path: &Path, bytes: &[u8]) -> Result<(), String> {
 fn ablation_of(args: &[String]) -> Result<Option<&str>, String> {
     let kind = flag(args, "--ablate").map(String::as_str);
     if kind.is_none() && args.iter().any(|a| a == "--ablate") {
-        return Err("--ablate needs a kind: filter, unison or mod".into());
+        return Err("--ablate needs a kind: filter, unison, mod or rotary".into());
     }
     Ok(kind)
 }
