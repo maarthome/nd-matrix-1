@@ -9,11 +9,13 @@ use nord_core::synth::SynthOscMode;
 mod ablate;
 mod dry;
 mod events;
+mod oracle_limits;
 mod organ_only;
 mod same_input;
 pub use ablate::{ablated_program_bytes, synth_summary, ABLATIONS};
 pub use dry::{dry_program_bytes, only_effects_bytes, EFFECT_KINDS};
 pub use events::parse_event;
+pub use oracle_limits::oracle_limits;
 pub use organ_only::{
     mute_all_but_organ, organ_only_bytes, organ_only_routing, organ_only_slug, organ_summary,
 };
