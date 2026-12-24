@@ -136,7 +136,7 @@ A cut is the inverse filter of the boost shape. The boost gain per count is `63 
 
 So the product form of mid gain and mid frequency is wrong for cuts, and for `D` on boosts. `--eq-word-laws` (`FirmwareFx::eq_word_laws`, `fx/fw_eq_words.rs`) takes the laws. It is off by default because it changes the default render (D22). Left: `Bf` and `Cf` are still interpolated between 12 table indices (no law found), and only the piano unit was captured.
 
-## 10. Synth unit words derived from the piano words (opt-in)
+## 10. Synth unit words derived from the piano words (opt-in, D1418)
 
 Added 2026-12-24.
 
