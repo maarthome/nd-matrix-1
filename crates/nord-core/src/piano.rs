@@ -198,10 +198,10 @@ impl NpnoSound {
         note: u8,
         velocity: u8,
         touch: touch_curve::TouchCurve,
-        dyn_comp: u8,
+        law: impl Into<npno_level::XLaw>,
     ) -> Option<f32> {
         let model = self.firmware_level.as_ref()?;
-        let level = model.main_voice_q23_dyn(note, velocity.clamp(1, 127), touch, dyn_comp)?;
+        let level = model.main_voice_q23_dyn(note, velocity.clamp(1, 127), touch, law)?;
         Some((level as f32 / 8_388_608.0).min(1.0))
     }
 
@@ -861,6 +861,12 @@ pub struct PianoLayer {
     /// `.npno` sounds of library version 6 except harpsichords, and replaces the engine's power law
     /// and output compressor for every sound with a level model. Default `false` (D22, D1293).
     pub firmware_dyn_comp_law: bool,
+    /// Do not start the extra first voice of classes 1, 2, 3, 5 and 6: the firmware writes its
+    /// ramp as 0, so the SMP mutes it (`smp-slew.md` s6). The slew and SMP-unit paths already
+    /// skip it. Default `false` (D22).
+    pub firmware_extra_mute: bool,
+    /// Harpsichord velocity response: `X >> 2` (`npno_level::XLaw`). Default `false` (D22).
+    pub firmware_harpsichord_touch: bool,
     /// Soft Release from the sound's own data: key-up level table and release codes, nothing on
     /// sounds without them (`piano/fw_laws.rs`). Default `false` (D22, D1293).
     pub firmware_soft_release: bool,
@@ -1020,6 +1026,8 @@ impl PianoLayer {
             firmware_slew: false,
             firmware_dyn_comp: false,
             firmware_dyn_comp_law: false,
+            firmware_extra_mute: false,
+            firmware_harpsichord_touch: false,
             firmware_soft_release: false,
             firmware_release_time: false,
             firmware_key_up: false,
@@ -1195,8 +1203,8 @@ impl PianoLayer {
         let touch = self.touch_curve_for(note);
         let firmware_gain = if self.firmware_velocity_level {
             self.sound.as_ref().and_then(|snd| {
-                let dyn_comp = self.level_dyn_comp();
-                snd.firmware_velocity_gain(effective_note, velocity, touch, dyn_comp)
+                let law = self.level_x_law();
+                snd.firmware_velocity_gain(effective_note, velocity, touch, law)
             })
         } else {
             None

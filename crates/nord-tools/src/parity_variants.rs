@@ -129,6 +129,18 @@ pub const VARIANTS: &[Variant] = &[
         "EMPIRICAL",
     ),
     v(
+        "piano_extra_mute",
+        "piano",
+        &["--firmware-piano-extra-mute"],
+        "VERIFIED",
+    ),
+    v(
+        "piano_harpsichord_touch",
+        "piano",
+        &["--firmware-piano-harpsichord-touch"],
+        "MIXED",
+    ),
+    v(
         "piano_soft_release",
         "piano",
         &["--firmware-piano-soft-release"],
