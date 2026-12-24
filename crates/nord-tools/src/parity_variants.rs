@@ -153,6 +153,12 @@ pub const VARIANTS: &[Variant] = &[
         "MIXED",
     ),
     v(
+        "piano_shaped_release",
+        "piano",
+        &["--firmware-piano-shaped-release"],
+        "MIXED",
+    ),
+    v(
         "piano_string_res_gate",
         "piano",
         &["--firmware-piano-string-res-gate"],
