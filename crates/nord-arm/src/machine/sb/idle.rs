@@ -214,6 +214,14 @@ mod tests {
     }
 
     #[test]
+    fn the_v2_probe_does_not_run_while_an_interrupt_is_pending() {
+        let mut m = machine(&[0xEAFF_FFFE]); // b .
+        m.irq_pending = 1;
+        assert_eq!(probe_idle_v2(&mut m, 100), (None, None));
+        assert_eq!(m.cpu.insns, 0, "no window: the skip could jump an unmask");
+    }
+
+    #[test]
     fn the_probe_finds_the_period_of_a_spin_loop() {
         let mut m = machine(&SPIN3);
         m.run(10, 0, None); // reach the loop's steady state (the first `cmp` sets Z)

@@ -292,6 +292,18 @@ mod unit {
     use super::*;
 
     #[test]
+    fn no_window_opens_while_an_interrupt_is_pending() {
+        let mut m = Machine::new();
+        m.cpu.r[15] = 0xC000_0000;
+        m.bus.mem.write32(0xC000_0000, 0xEAFF_FFFE); // b .
+        m.irq_pending = 1;
+        let mut sb = SbState::default();
+        let mut c = WatchCounters::default();
+        assert_eq!(window(&mut m, &mut sb, 100, &mut c), (None, None));
+        assert_eq!((m.cpu.insns, c.windows), (0, 0));
+    }
+
+    #[test]
     fn the_counters_start_at_zero_and_the_flags_are_restored_by_a_window() {
         let mut m = Machine::new();
         m.cpu.r[15] = 0xC000_0000;
