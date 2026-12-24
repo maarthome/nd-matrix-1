@@ -1558,6 +1558,11 @@ impl FirmwareOptions {
         o.synth_lfo_unipolar |= has("--synth-lfo-unipolar");
         o.synth_fw_lfo_gen |= has("--synth-fw-lfo-gen");
         o.synth_filter_drive |= has("--synth-filter-drive");
+        if o.synth_filter_drive {
+            // as for the start phases: a named but unusable OS update file is an error, an unset
+            // variable is not (the Ladder24 gain stays 1)
+            crate::synth::load_ladder_makeup(wave_tables_env)?;
+        }
         if has("--legacy-synth-lfo-law") || has("--no-synth-fw-lfo-law") {
             o.synth_fw_lfo_law = false;
         }
@@ -1910,6 +1915,10 @@ impl FirmwareOptions {
         if self.synth_stage_unison {
             let env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV).ok();
             crate::synth::attach_start_phases(engine, env.as_deref());
+        }
+        if self.synth_filter_drive {
+            let env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV).ok();
+            crate::synth::attach_ladder_makeup(engine, env.as_deref());
         }
         apply_b3_tail(engine, self.b3_tail);
         crate::render_opts_organ_click::apply_organ_key_click(engine, self.organ_key_click);
