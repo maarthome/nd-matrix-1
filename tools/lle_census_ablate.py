@@ -29,6 +29,7 @@ from pathlib import Path
 import lle_census_audio as au
 import lle_census_metrics as cm
 import lle_full_census as fc
+import lle_tiers
 
 KINDS = ("filter", "unison", "mod")
 METRICS = ("level", "colour", "tail", "width")
@@ -53,8 +54,8 @@ def changed(work: Path, out: Path, rows: list[dict]) -> list[dict]:
 
 def stamp(ns: argparse.Namespace) -> str:
     """Identity of what an ablation render comes from: both binaries, the oracle's images and
-    the wave tables."""
-    parts = [os.environ.get("NS4_WAVE_TABLES", "")]
+    the wave tables, and the SHARC tier."""
+    parts = [os.environ.get("NS4_WAVE_TABLES", ""), " ".join(lle_tiers.flags())]
     files = [ns.bin / name for name in ("lle_census_native", "lle_engine_run")]
     files += sorted(ns.lle_dir.glob("*/*.bin"))
     for path in files:
