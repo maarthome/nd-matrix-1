@@ -183,7 +183,7 @@ impl BackupLibraryState {
             self.retired_samples.push(arc);
         }
         // A decode of the old archive still in flight must not land in the new one.
-        self.invalidate_sample_presets();
+        self.invalidate_pending_sounds();
         self.extra_banks.clear();
         self.origin.clear();
         self.key_by_real.clear();

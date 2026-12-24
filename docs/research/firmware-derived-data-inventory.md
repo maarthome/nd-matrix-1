@@ -64,6 +64,16 @@ Large tables (above ~20 KB) first, they have the highest size and the clearest r
 
 Already at runtime (the model to copy): `synth/fw_wave_tables.rs` reads the 46 WAVE tables from the user's image (`--synth-wave-tables PATH`, `NS4_WAVE_TABLES`; D22, D127). Its registry CSV `synth-wave-registry.csv` holds addresses and counts only.
 
+## Captured value words in class D files (checked 2026-12-24)
+
+Eight files filed under class D, or under no class, held words that are firmware table values or products of them. None feeds a default sound. The classification and the state of each is in bean `ns4-vw7c`.
+
+**Migrated: B3 Bass real path.** `bass-real-keys.csv` holds positions only and `bass-real-levels.csv` is removed. The partial taper is read from the user's file (`organ/b3_bass_tables.rs`), the drawbar levels are a closed form. Checked on OS v1.66 and v1.68: the 680 weights and 648 levels equal the removed words; `tools/arm_bass_alloc_oracle.py` still matches the ARM write for write.
+
+**Migrated: B3 Bass state captures.** `bass-state.csv` and `bass-fw-keys.csv` hold positions only; the words come from the key taper and percussion tables of the user's file (`organ/b3_fw_key_tables.rs`, [organ-bass-key-tables](organ-bass-key-tables.md) s5). Both were test input only; no render reads them.
+
+**Migrated: percussion oracle words.** `organ-percussion-oracle-words.csv` holds no value for the window, generator weight, `G` and carrier words; `organ/b3_bass_fw/perc_oracle.rs` computes them from the user's file ([organ-percussion-oracle](organ-percussion-oracle.md) s1). The voice record words stay as captured ARM output (class D, as in `b3-fw-chord-delta.csv`, D1328); **owner review wanted**.
+
 ## Default sound without the update file (measured 2026-12-22)
 
 - **Checked:** 2026-12-22, `origin/main` @ `fe1a33bd` (measurements on `fc1f50cd`), OS v1.66 update file.
@@ -112,7 +122,7 @@ For "identical with the file", the ARM computed groups (LP24, EQ mid, Mod 2 dens
 | `docs/research/data/farfisa-fw-install-delta.csv` | 1 KB | 46 DM words, 2 clears and 10 start registers of the Farfisa model 2 install, captured from our ARM install run (`tools/organ_farfisa_fw.py image`) | `organ/farfisa_fw/image.rs` | Replaces the 802 word image; 756 of those words are now read from the user's file. Owner review wanted: the 46 words are ARM output (float coefficients), kept as our own measurement |
 | `docs/research/data/bass-fw-install-delta.csv` | 17 KB | 12 start registers, 1,898 inline DM words (7 clears) and 53 `A` lines (2,834 words named by byte offset into the user's `bank0_CODE`, no values) of the B3 Bass boot and model 5 install, captured from our ARM install run (`tools/organ_bass_fw_gen.py image`, `convert`) | `organ/b3_bass_fw/image.rs` | Replaces the 6,881 word image; 2,156 of those words are read from the user's file, 2,834 more are named by offset. Owner review wanted: the inline words are ARM output (float and integer coefficients), kept as our own measurement; they could also be held locally. Another OS version fails the layout guard (the offsets move, the rows do not) Provenance of the 1,891 non zero inline words (checked 2026-11-24 against the unpacked v1.66 segments): 466 are small integers (below 0x10000) and 380 look like DM addresses; 1,045 are 32 bit patterns of which only 64 occur as an aligned word anywhere in the update file, and about 981 (969 read as plausible float32) occur nowhere in it. They are ARM install output (state the ARM writes into DSP DM at boot and model 5 install, captured with `sharc-chain`), not bytes copied from the file; they were not computed by our code. Class D, owner review. |
 | `docs/research/data/bass-*-golden*.csv`, `farfisa-*-golden*.csv`, `*-chord-goldens.csv` | 1 to 43 KB | our oracle output used as test goldens | organ tests | Our own runs, stay |
-| `docs/research/data/keydown-*.csv`, `bass-keydown.csv`, `bass-state.csv`, `bass-voice-slots.csv` | up to 231 KB | oracle observations of key-down states | organ tests | stay |
+| `docs/research/data/keydown-*.csv`, `bass-keydown.csv`, `bass-state.csv` (positions only), `bass-voice-slots.csv` | up to 231 KB | oracle observations of key-down states | organ tests | stay |
 | `docs/research/data/synth-*-cases.json`, `synth-stage-oracle-cases*.json` | up to 166 KB | oracle input/output cases | synth stage tests | stay |
 | `docs/research/data/fx-*` (rows, dense, fits, reverb, small-id laws) | 1 to 158 KB | ARM harness captures and fitted laws | FX tests | stay; `fx-param-fits.csv` is a capture of firmware words, class D by origin |
 | `docs/research/data/arm-capture-*`, `arm-dsp-capture-*`, `arm-edit-capture-*`, `arm-bulk-tables.json` | up to 250 KB | ARM to DSP capture of the firmware's own recall | `tools/arm_dsp_*` | stay |
