@@ -66,6 +66,8 @@ Synth over organ, dB at the same Hz:
 
 The drive sections of the synth unit (its own words, at `2F`) give the organ sections' response at the same Hz within 0.4 dB for types 1 to 5, with the same drive scalars, so the 6 dB comes from the cabinet. Type 6 differs above 8 kHz (15 kHz: -20 against -28 dB). EMPIRICAL: computed from the captured words, not run in the oracle.
 
+**No level word in the amp type messages takes it back** (2026-12-24). The type switch of synth unit 0 and piano unit 4 (`fx_clients.py --slot Amp --units 0` / `4`, `--types-only`) sends the same ten drive scalars (synth `DM 0xC1ACD`, `0xC1AD5..0xC1AE1`; piano `DM 0xC1C11`, `0xC1C19..0xC1C25`: 0.28, -0.63, 0.63, -0.63, 0.62, 0.5557, 0.62, -0.48, 0.2982, 0.6). The other words that differ are biquad banks, FIR taps, the cabinet gain and routine or state pointers. A later stage that is the same with the amp on and off cannot change the amp-on against amp-off level. VERIFIED for the words; the end-to-end level was not measured in the LLE, and no recording exists.
+
 ## 4. Into the engine (ASSUMED step)
 
 The engine runs the amp stage at `F`. When the update file is read, the `2F` impulse response is band limited by a windowed sinc half band and every second sample kept, 400 taps, run by the existing convolver. How the firmware itself returns from `2F` to `F` is not traced, so the ideal band limit is ASSUMED.
@@ -87,13 +89,13 @@ Test: `fx::fw_synth_cab::tests::with_an_update_file_the_real_cabinets_keep_their
 
 ## Implications
 
-- `--fx-synth-cab` (`FirmwareFx::synth_cab`, opt-in) gives the synth layers this cabinet. It needs `NS4_WAVE_TABLES`. Default audio is unchanged.
+- `--fx-synth-cab` (`FirmwareFx::synth_cab`, opt-in) gives the synth layers this cabinet. It needs `NS4_WAVE_TABLES`. Default audio is unchanged. Where the switch is set without the parser and no file is usable, the synth layers keep the organ and piano cabinet and `Stage4Engine::synth_cab_missing` reports it. A warning is printed once on the setup paths only; `apply_exact` (standalone, plugin) does not warn, so a host must read the query.
 - Turning it on by default would raise synth layers with an amp by about 6 dB, which needs guard numbers and the owner's approval (D22).
 - The piano units install routine A and get the organ unit's cabinet words (VERIFIED, [fx-type-map](fx-type-map.md) s10), so the organ response stands for piano layers.
 
 ## Follow-ups
 
 1. A recording of a synth layer with an amp, to confirm the level.
-2. Whether a later stage of the synth unit takes the 6 dB back (the unit's output gain is not traced here).
+2. Measure the synth layer's level with the amp on and off end to end in the LLE (s3: no word of the type switch takes the 6 dB back).
 3. The type 6 drive sections above 8 kHz.
 4. The `2F` to `F` step in the firmware mix.

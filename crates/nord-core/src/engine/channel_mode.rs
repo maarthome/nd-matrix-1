@@ -163,7 +163,7 @@ mod tests {
         assert_sounding(peaks(&mut e, 0));
         control(&mut e, 0, cc::ALL_SOUND_OFF, 0);
         assert_eq!(e.note_recipients_for_test(0, 60), 0);
-        assert_silent(peaks(&mut e, 480));
+        assert_silent(peaks(&mut e, 0));
         // The pedal is still down and a new key sounds again.
         note_on(&mut e, 0, 67);
         assert_sounding(peaks(&mut e, 0));
@@ -180,7 +180,7 @@ mod tests {
             velocity: 0,
         });
         control(&mut e, 0, cc::ALL_SOUND_OFF, 0);
-        assert_silent(peaks(&mut e, 480));
+        assert_silent(peaks(&mut e, 0));
     }
 
     #[test]
@@ -190,7 +190,7 @@ mod tests {
         note_on(&mut e, 0, 60);
         note_on(&mut e, 1, 60);
         control(&mut e, 1, cc::ALL_SOUND_OFF, 0);
-        let [organ, piano, synth] = peaks(&mut e, 480);
+        let [organ, piano, synth] = peaks(&mut e, 0);
         assert!(organ > 1e-3 && piano > 1e-3, "{organ} {piano}");
         assert!(synth < 1e-4, "{synth}");
     }
