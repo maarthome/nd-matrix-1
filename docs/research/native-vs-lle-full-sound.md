@@ -175,6 +175,41 @@ uv run python tools/lle_controller_laws.py --work C --lle-dir DIR --backup BK.ns
 
 `W` and `C` hold vendor-derived audio; keep them out of the repository. The census is about 760 oracle runs of 70 to 90 s each, roughly 4.5 hours on 4 cores; the controllers add about 100 runs. Finished runs are skipped. `--bend TICK:VALUE` and `--smp-bus-tap` are new `lle_engine_run` options, and `--sample` now combines with `--fx-reverb`.
 
+## 7. Rerun of 2026-12-24 on main `d89ca1f5`
+
+All 384 factory programs, rendered in 8 shards and joined into [census-2026-12-24.csv](data/census-2026-12-24.csv). `level_rel`, `score`, `group` and `rank` are recomputed over all 384 rows with `rank()` of `tools/lle_census_metrics.py` (median dry level gap: firmware routing +10.7 dB, piano +9.4 dB). Every number is **EMPIRICAL**, with the oracle limits of section 3. Scores are not comparable one to one with section 4: both the native core and the oracle changed in between.
+
+| Status | Programs |
+|---|---:|
+| ok | 373 |
+| silent only in the oracle (`Rotor Clav`, `Rotor EP`, `J3 Super Sawz`, `RoomUpright Whl`, `DistantGrand`, `Silent Upright`) | 6 |
+| silent on both sides | 5 |
+
+| Score of the 373 (1 = one limit) | Programs | 2026-12-22 run (372 scored) |
+|---|---:|---:|
+| 6 or more | 12 | 22 |
+| 3 to under 6 | 76 | 118 |
+| under 3 | 285 | 232 |
+
+51 programs are at 1 or under.
+
+| Score | Program | Engines | Furthest metric | Level dB | Colour dB | Effects-off level / colour dB |
+|---:|---|---|---|---:|---:|---|
+| 14.3 | Dramatic Opening (D) | synth | level | -42.9 | 24.6 | -45.0 / 24.0 |
+| 11.7 | Glow Chords Whl (D) | synth | level | -35.1 | 19.8 | -34.2 / 19.3 |
+| 9.4 | TapePiano AT (C, synth layer) | piano+synth | level | -28.2 | 32.1 | -40.2 / 30.4 |
+| 9.0 | Synth Clarinet (F) | synth | colour | +5.6 | 36.1 | +5.9 / 37.5 |
+| 8.8 | Time Warp Saw (F) | synth | level | -26.4 | 16.6 | -13.6 / 13.6 |
+| 7.7 | Wooden Queen (F, synth layer) | piano+synth | colour | -16.3 | 30.9 | -12.6 / 29.9 |
+| 7.4 | Short Chords (E) | synth | level | -22.1 | 8.2 | -20.3 / 8.6 |
+| 6.8 | Clav LFO Wah Whl (B) | piano | tail | -6.4 | 9.9 | -4.8 / 0.3 |
+| 6.7 | Danceflr Peak MW (D) | synth | level | -20.2 | 2.2 | -20.3 / 2.3 |
+| 6.7 | J3 Soul Lead (E) | synth | level | -8.9 | 26.6 | -9.6 / 1.0 |
+| 6.3 | ZigZag Arp J3 (F) | synth | level | -18.8 | 5.9 | -18.3 / 7.7 |
+| 6.3 | OD Rock Bass (F) | sample | colour | +3.4 | 25.0 | -1.6 / 0.2 |
+
+The effects-off level column is `dry_level` minus the median of the program's oracle setup.
+
 ## Implications
 
 - The sources need work, synth first: level, colour, unison width and the sustain pedal.
