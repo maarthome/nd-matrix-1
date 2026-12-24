@@ -193,6 +193,9 @@ mod tests {
         // a fine tune scales the word: the nearest zone, on the pitch (log) scale
         let fine = 0.01f32 * 2f32.powf(40.0 / 1200.0);
         assert_eq!(first_frame(&mut feed(), fine.to_bits()), (3.0, 3.0));
+        // above the geometric mean of 0.01 and 0.02 but below their midpoint: the log scale picks
+        // 0.02, a linear distance would pick 0.01
+        assert_eq!(first_frame(&mut feed(), 0.0146f32.to_bits()), (2.0, 2.0));
         // no zone word yet (boot value, or nothing): the default stroke
         for none in [UNITY_WORD, 0] {
             assert_eq!(first_frame(&mut feed(), none), (9.0, 9.0));

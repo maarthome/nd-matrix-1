@@ -104,6 +104,16 @@ pub fn route_plugin_event(
                     }
                 },
                 _ => {
+                    // The notes above bypass the engine's held keys, so its All Notes Off
+                    // and All Sound Off do not know them: release the channel's layer here.
+                    if let NoteEvent::MidiCC {
+                        channel,
+                        cc: cc::ALL_NOTES_OFF | cc::ALL_SOUND_OFF,
+                        ..
+                    } = event
+                    {
+                        release_layer(engine, channel);
+                    }
                     if let Some(core_event) = to_core_midi_event(&event) {
                         engine.handle_midi(core_event);
                     }
@@ -140,6 +150,22 @@ fn omni(engine: &Stage4Engine, mut event: CoreMidiEvent) -> CoreMidiEvent {
         *channel = global;
     }
     event
+}
+
+/// Note Off for every key of the layer that MIDI `channel` plays directly.
+fn release_layer(engine: &mut Stage4Engine, channel: u8) {
+    for note in 0..128u8 {
+        match channel {
+            0 => engine.organ_a.note_off(note),
+            1 => engine.organ_b.note_off(note),
+            2 => engine.piano_a.note_off(note),
+            3 => engine.piano_b.note_off(note),
+            4 => engine.synth_a.note_off(note),
+            5 => engine.synth_b.note_off(note),
+            6 => engine.synth_c.note_off(note),
+            _ => return,
+        }
+    }
 }
 
 /// Converts a NIH-plug `NoteEvent<()>` to `nord_core::midi::MidiEvent`.
@@ -400,6 +426,89 @@ mod tests {
                 note_on(channel),
             );
             assert!(peak(&mut engine) > 0.0, "channel {channel}");
+        }
+    }
+
+    fn note(channel: u8) -> CoreMidiEvent {
+        CoreMidiEvent::NoteOn {
+            channel,
+            note: 60,
+            velocity: 100,
+        }
+    }
+
+    #[test]
+    fn omni_keeps_the_channels_a_layer_or_the_aux_keyboard_listens_to() {
+        let mut engine = Stage4Engine::new(48_000.0);
+        engine.set_layer_channel(LayerId::SynthA, Some(5));
+        engine.aux_kb.enabled = true;
+        engine.aux_kb.layers[LayerId::PianoA as usize] = true;
+        let aux = engine.aux_kb.channel.expect("default aux channel");
+        for channel in [4, aux] {
+            assert_eq!(omni(&engine, note(channel)), note(channel));
+        }
+        assert_eq!(omni(&engine, note(8)), note(0));
+    }
+
+    #[test]
+    fn omni_moves_controllers_but_not_program_selection() {
+        let engine = Stage4Engine::new(48_000.0);
+        let control = |channel, controller| CoreMidiEvent::ControlChange {
+            channel,
+            controller,
+            value: 64,
+        };
+        let bend = |channel| CoreMidiEvent::PitchBend {
+            channel,
+            value: 9000,
+        };
+        let touch = |channel| CoreMidiEvent::ChannelAftertouch {
+            channel,
+            pressure: 64,
+        };
+        let program = CoreMidiEvent::ProgramChange {
+            channel: 8,
+            program: 3,
+        };
+        assert_eq!(
+            omni(&engine, control(8, cc::MOD_WHEEL)),
+            control(0, cc::MOD_WHEEL)
+        );
+        assert_eq!(omni(&engine, bend(8)), bend(0));
+        assert_eq!(omni(&engine, touch(8)), touch(0));
+        assert_eq!(omni(&engine, program), program);
+        for select in [cc::BANK_SELECT_MSB, cc::BANK_SELECT_LSB] {
+            assert_eq!(omni(&engine, control(8, select)), control(8, select));
+        }
+    }
+
+    #[test]
+    fn all_notes_off_releases_a_note_played_on_a_layer_channel() {
+        let params = Stage4Params::default();
+        let mode = MidiRoutingMode::MultitimbralPerLayer;
+        for controller in [cc::ALL_NOTES_OFF, cc::ALL_SOUND_OFF] {
+            let mut engine = Stage4Engine::new(48_000.0);
+            let note_on = NoteEvent::NoteOn {
+                timing: 0,
+                voice_id: None,
+                channel: 0,
+                note: 60,
+                velocity: 0.8,
+            };
+            route_plugin_event(&mut engine, &params, mode, note_on);
+            let cc = NoteEvent::MidiCC {
+                timing: 0,
+                channel: 0,
+                cc: controller,
+                value: 0.0,
+            };
+            route_plugin_event(&mut engine, &params, mode, cc);
+            let (mut l, mut r) = ([0.0f32; 512], [0.0f32; 512]);
+            for _ in 0..400 {
+                engine.process_block(&mut l, &mut r);
+            }
+            let tail = l.iter().chain(&r).fold(0.0f32, |m, x| m.max(x.abs()));
+            assert!(tail < 1e-4, "CC{controller} left {tail}");
         }
     }
 }
