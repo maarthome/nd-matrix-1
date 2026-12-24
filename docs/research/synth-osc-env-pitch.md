@@ -20,6 +20,8 @@ The Osc Ctrl route (bit clear) is a separate path: the pass block at `0x24D24C` 
 
 Per program the oscillator pitch follows `48 * word * F+6` with `F+6` held at 0.5 once the decay is done: Wooden Queen (amount 44, word 0.4597, peak 22.1 st) sits at 11.04 st (model 11.03); Circus Box and Saw Horn show the same 0.5 factor. This is the decay sustain of D210 (amp and filter chains), now also found on the osc chain (3 of 3 programs with a visible excursion). The native chain decayed to 0.
 
+**2026-12-24:** on the signature sound bank program Pitch Saw FLP both its demo recording and the full LLE decay to the note, not to half depth ([signature-bank-demos](signature-bank-demos.md) rank 1, OQ99). The 0.5 end level above holds for these recall captures, not shown for the running instrument.
+
 ## 3. Native engine (opt-in `--synth-osc-env-morph`)
 
 `SynthLayer::osc_env_fw_pitch` (set per frame from `Stage4Engine::synth_osc_env_morph`) turns on, for `osc_env_to_pitch` layers only:
