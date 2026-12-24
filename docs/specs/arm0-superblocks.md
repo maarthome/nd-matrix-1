@@ -279,7 +279,7 @@ Measured on OS v1.66 (no program store, a note every 200 ticks, 20,000 ticks, `A
 |---|---|---|
 | Traces built / flushes | 193,139 / 62,099 | 3,670 / 0 |
 | Trace entries | 225,990 | 608,448 |
-| `sb` time against baseline in the same process | 1.02x to 1.13x | 1.00x to 1.04x |
+| `sb` time against baseline in the same process | 1.03x to 1.12x | 1.00x to 1.05x |
 
 The tier is at parity, not faster: of 75.2 M executed instructions outside the timer handler, 62.9 M (84 %) are idle probes, which run on the interpreter.
 
