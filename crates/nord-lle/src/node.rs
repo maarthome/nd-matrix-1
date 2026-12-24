@@ -276,6 +276,13 @@ impl BusNode for TierNode {
         }
     }
 
+    fn set_fx_fw_rate(&mut self, on: bool) -> bool {
+        match &mut self.body {
+            Body::Pass(n) => n.set_fx_fw_rate(on),
+            Body::Other(n) => n.set_fx_fw_rate(on),
+        }
+    }
+
     fn set_voice_tap(&mut self, on: bool) -> bool {
         match &mut self.body {
             Body::Pass(n) => n.set_voice_tap(on),

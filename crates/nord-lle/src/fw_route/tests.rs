@@ -10,9 +10,10 @@ use crate::engine::{ChipNode, Precision};
 use nord_sharc::runner::audio_bus::Frame;
 
 /// A chip that is only a memory: a pass does nothing.
-struct Memory {
-    core: Core,
-    detached: bool,
+pub(super) struct Memory {
+    pub(super) core: Core,
+    pub(super) detached: bool,
+    pub(super) fw_rate: bool,
 }
 
 impl BusNode for Memory {
@@ -26,6 +27,10 @@ impl BusNode for Memory {
         self.detached = true;
         true
     }
+    fn set_fx_fw_rate(&mut self, on: bool) -> bool {
+        self.fw_rate = on;
+        true
+    }
     fn run_pass(&mut self, _: &[Frame]) -> Result<Vec<Frame>, String> {
         Ok(vec![])
     }
@@ -33,13 +38,13 @@ impl BusNode for Memory {
 
 /// A tone chip on the synthetic `pno2` ring (halves at DM 0x100 and 0x200): every pass `n` writes a
 /// new voice bus into half 0 and, on its own ping-pong, one organ word into half `n % 2`.
-struct Tone {
-    core: Core,
-    n: u32,
+pub(super) struct Tone {
+    pub(super) core: Core,
+    pub(super) n: u32,
 }
 
 /// Memory word of the organ path, past the voice buses.
-const ORGAN_WORD: u32 = 24;
+pub(super) const ORGAN_WORD: u32 = 24;
 
 impl BusNode for Tone {
     fn in_frames(&self) -> usize {
@@ -65,7 +70,7 @@ const NAMES: [&str; 6] = ["pno1", "pno2", "org1", "org2", "fx1", "fx2"];
 /// The same chips with the SY after them.
 const WITH_SY: [&str; 7] = ["pno1", "pno2", "org1", "org2", "fx1", "fx2", "sy"];
 
-fn engine() -> LleEngine<FakeArm> {
+pub(super) fn engine() -> LleEngine<FakeArm> {
     engine_of(&NAMES)
 }
 
@@ -80,6 +85,7 @@ fn engine_of(names: &[&str]) -> LleEngine<FakeArm> {
             node: Box::new(Memory {
                 core: Core::new(&[]),
                 detached: false,
+                fw_rate: false,
             }),
         })
         .collect();
@@ -109,12 +115,12 @@ pub(super) fn plan() -> Plan {
     }
 }
 
-fn dm(e: &mut LleEngine<FakeArm>, node: usize) -> &mut Core {
+pub(super) fn dm(e: &mut LleEngine<FakeArm>, node: usize) -> &mut Core {
     e.bus.nodes_mut()[node].core_mut().unwrap()
 }
 
 /// Ticks until the clock has owed at least two passes.
-fn run(e: &mut LleEngine<FakeArm>) {
+pub(super) fn run(e: &mut LleEngine<FakeArm>) {
     for _ in 0..4 {
         e.step().unwrap();
     }
@@ -295,6 +301,7 @@ fn an_smp_unit_is_split_over_the_fx_cores_and_two_units_fill_a_ring_half() {
                 Box::new(Memory {
                     core: Core::new(&[]),
                     detached: false,
+                    fw_rate: false,
                 })
             },
         })
@@ -335,6 +342,7 @@ fn the_engine_pitch_link_stays_on_under_the_firmware_routing() {
             let mut memory = Memory {
                 core: Core::new(&[]),
                 detached: false,
+                fw_rate: false,
             };
             if *n == "sy" {
                 put_tcbs(&mut memory.core);
@@ -438,6 +446,7 @@ fn fx_trace(threads: usize, ticks: u32) -> Vec<Vec<u32>> {
             let mut memory = Memory {
                 core: Core::new(&[]),
                 detached: false,
+                fw_rate: false,
             };
             if *n == "sy" {
                 put_tcbs(&mut memory.core);
