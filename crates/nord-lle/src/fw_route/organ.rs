@@ -47,7 +47,7 @@ pub fn both_passes(out: &mut [u32], older: &[u32], newer: &[u32]) {
     }
 }
 
-/// The firmware rate copy: both stereo samples of one pass, as that pass holds them (D<PR>).
+/// The firmware rate copy: both stereo samples of one pass, as that pass holds them (D1520).
 pub fn one_pass(out: &mut [u32], half: &[u32]) {
     let lane = at(FIRST, 0)..at(FIRST + WORDS, 0);
     if let (Some(out), Some(half)) = (out.get_mut(lane.clone()), half.get(lane)) {

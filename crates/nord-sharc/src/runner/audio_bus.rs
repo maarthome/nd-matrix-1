@@ -155,7 +155,7 @@ pub trait BusNode: Send {
     fn set_unit_port(&mut self, _on: bool) -> bool {
         false
     }
-    /// Opts an FX core node into the firmware pass rate (D<PR>): a pass on every tick, and its 4
+    /// Opts an FX core node into the firmware pass rate (D1520): a pass on every tick, and its 4
     /// output frames, which are at twice the frame rate, reduced to the 2 of the tick. `false` when
     /// the node is not an FX core node.
     fn set_fx_fw_rate(&mut self, _on: bool) -> bool {

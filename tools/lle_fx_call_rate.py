@@ -10,7 +10,7 @@ after each run. The phase moves by the speed word once per call, so the two read
 number of calls, and the frame counts give the frames between calls. The block word says how many
 frames one call handles. The firmware calls each FX unit once per 2 frames and a piano unit
 handles 2 (`docs/research/fx-unit-rates.md`), so anything above 2 means skipped frames. The oracle
-runs at that rate with `NS4_LLE_FX_FW_RATE=1` and the firmware routing (D<PR>); piano-only census
+runs at that rate with `NS4_LLE_FX_FW_RATE=1` and the firmware routing (D1520); piano-only census
 rows use the assumed routing, where the switch has no effect.
 """
 

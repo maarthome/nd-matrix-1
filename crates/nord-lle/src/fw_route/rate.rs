@@ -1,4 +1,4 @@
-//! The opt-in firmware FX pass rate (D<PR>, `docs/research/fx-synth-input-rate.md`).
+//! The opt-in firmware FX pass rate (D1520, `docs/research/fx-synth-input-rate.md`).
 //!
 //! By default one FX pass runs per two tone passes and every input of the FX cores is reduced 2:1.
 //! The firmware runs one FX pass per tone pass: the whole voice bus of the pass (4 stereo frames at
