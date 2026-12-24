@@ -36,11 +36,11 @@ Rotary off on both sides: colour median 0.9 dB.
 | Ring: `advance` with the tail is the form that matches the LLE accelerator. `--leslie-ring firmware` with the tail is 18.7 dB median colour | EMPIRICAL (run) |
 | `B3 Dual Samba` (17.8 dB) is the organ octave limit: 4.7 dB with `--organ-octave-limit` | EMPIRICAL (run) |
 | Speed: the LLE holds the slow words `0x22B00` / `0x26000` and an advancing phase `DM(0xB2F23)` on a Slow program, zero words on `B3 70s Rock` (Stop). Both match the native words | VERIFIED (run, `--probe`) |
-| Rotor phase is not aligned between the two runs and was not measured apart. It does not stop 10 programs from reaching 1.4 dB or less | EMPIRICAL, open |
+| Rotor phase is not aligned between the two runs and was not measured apart. It does not stop 8 of the 18 programs from reaching 1.4 dB or less | EMPIRICAL, open |
 
 ## 3. What is left: the drive stage and its input level
 
-The four worst programs are the four with the highest drive (3.7 to 6.0): `Shade`, `Solo n Walk B3`, `70s Rock`, `Ready ta Scream`, 8.6 to 10.6 dB.
+Apart from `Dual Samba` (section 2), the four worst programs are the four with the highest drive (3.7 to 6.0): `Shade`, `Solo n Walk B3`, `70s Rock`, `Ready ta Scream`, 8.6 to 10.6 dB.
 
 | Test | Result | Tag |
 |---|---|---|
