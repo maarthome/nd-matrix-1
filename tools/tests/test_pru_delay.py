@@ -64,6 +64,5 @@ def test_zero_window_counts_between_the_two_step_stores():
 
 def test_the_limit_cases_bracket_the_250_ms_spacing():
     assert pd.RATE_LIMIT_TICKS / 24_000 == 0.25
-    assert [n for _, n in pd.LIMIT_CASES] == [0, 0, 1]
-    assert pd.LIMIT_CASES[1][0] < pd.RATE_LIMIT_TICKS < pd.LIMIT_CASES[2][0]
+    assert pd.LIMIT_CASES == ((0, 0), (5999, 0), (6000, 1))
     assert 10_000 < pd.FRAME_CYCLES < 11_000

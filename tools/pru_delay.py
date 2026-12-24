@@ -169,24 +169,39 @@ def analog_ok(events: list[tuple[str, int]]) -> bool:
     return [n for n, _ in events] == ["lenA"]
 
 
-def limit_calls(rig, address: int, emu) -> list[int]:  # noqa: ANN001  # pragma: no cover
-    """Time method calls made by a new time edit at each of [`LIMIT_CASES`]' tick offsets from the
-    last write (the 64 bit timer at `0x80001DC0` is set by hand)."""
+def limit_calls(rig, unit: int, emu) -> list[int]:  # noqa: ANN001  # pragma: no cover
+    """Time method calls made by one new time edit with the tick held, at the caller's comparison,
+    at each of [`LIMIT_CASES`]' distances from the last write. Every case starts from a reset unit:
+    a refused write leaves a retry pending, and later edits do not reach the comparison."""
     from unicorn import UC_HOOK_CODE
+    from unicorn.arm_const import UC_ARM_REG_R4
 
-    seen: list[int] = []
-    hook = emu.uc.hook_add(
-        UC_HOOK_CODE, lambda *_: seen.append(1), begin=TIME_METHOD, end=TIME_METHOD
-    )
-    last = int.from_bytes(bytes(emu.uc.mem_read(0x8000_1DC0, 8)), "little")
     out = []
-    for value, (ticks, _) in zip((4000, 12000, 5000), LIMIT_CASES, strict=True):
-        if ticks:
-            emu.uc.mem_write(0x8000_1DC0, (last + ticks).to_bytes(8, "little"))
-        before = len(seen)
-        rig.set(address, "Edt_Effects_kDlyRateClkDiv", value, 2_000_000)
-        out.append(len(seen) - before)
-    emu.uc.hook_del(hook)
+    for ticks, _ in LIMIT_CASES:
+        address, _ = rig.reset(unit, True)
+        rig.set(address, "Edt_Effects_kDlyEnable", 1)
+        rig.set(address, "Edt_Effects_kDlyClkEnable", 0)
+        rig.set(address, "Edt_Effects_kDlyRateClkDiv", 8192, 6_000_000)
+        seen: list[int] = []
+        compared: list[int] = []
+
+        def on_compare(uc, *_, after=ticks, hit=compared) -> None:  # noqa: ANN001
+            obj = uc.reg_read(UC_ARM_REG_R4)
+            last = int.from_bytes(bytes(uc.mem_read(obj + LAST_WRITE, 8)), "little")
+            uc.mem_write(0x8000_1DC0, (last + after).to_bytes(8, "little"))
+            hit.append(1)
+
+        def on_time(*_, calls=seen) -> None:  # noqa: ANN001
+            calls.append(1)
+
+        hooks = [
+            emu.uc.hook_add(UC_HOOK_CODE, on_compare, begin=LIMIT_COMPARE, end=LIMIT_COMPARE),
+            emu.uc.hook_add(UC_HOOK_CODE, on_time, begin=TIME_METHOD, end=TIME_METHOD),
+        ]
+        rig.set(address, "Edt_Effects_kDlyRateClkDiv", 4000, 2_000_000)
+        for h in hooks:
+            emu.uc.hook_del(h)
+        out.append(len(seen) if compared else -1)
     return out
 
 
@@ -206,6 +221,11 @@ def record(code: Path, sram: Path, cache: Path, params: Path) -> int:  # pragma:
         raw = bytes(emu.uc.mem_read(data + 8, 120))
         return [struct.unpack_from("<IIHB", raw, 12 * i) for i in range(10)]
 
+    # the organ unit (3) has no PRU record, but its time goes through the same limited caller
+    for unit in (*UNIT_RECORDS, ORGAN_UNIT):
+        got = limit_calls(rig, unit, emu)
+        print(f"unit {unit}: calls of a new edit {[t for t, _ in LIMIT_CASES]} ticks later: {got}")
+        bad += got != [n for _, n in LIMIT_CASES]
     for unit, index in UNIT_RECORDS.items():
         for mode in (0, 1):
             address, _ = rig.reset(unit, True)
@@ -224,9 +244,6 @@ def record(code: Path, sram: Path, cache: Path, params: Path) -> int:  # pragma:
             rig.set(address, "Edt_Effects_kDlyRateClkDiv", 8192, 6_000_000)
             emu.uc.hook_del(hook)
             obj, arg = calls[-1]
-            if not mode:
-                got = limit_calls(rig, address, emu)
-                print(f"  calls of a new edit {[t for t, _ in LIMIT_CASES]} ticks later: {got}")
             others = [i for i, (a, b) in enumerate(zip(before, records())) if a != b]
             flags, step = records()[index][3], records()[index][2]
             ok = others in ([index], []) if mode else others == [index]
@@ -268,7 +285,6 @@ def record(code: Path, sram: Path, cache: Path, params: Path) -> int:  # pragma:
                 stray = [o for o, _ in writes if not 0 <= o - 8 - 12 * index < 12]
                 ok &= (analog_ok(events) if mode else digital_ok(events, old)) and not stray
                 print(f"  change to {records()[index][0]} samples: {events}")
-            ok &= bool(mode) or got == [n for _, n in LIMIT_CASES]
             bad += not ok
             print(f"  {'ok' if ok else 'FAIL'}")
     return int(bool(bad))
@@ -307,8 +323,12 @@ def restart_weights(program: bytes, unit: int, seen_zero: bool) -> list[int]:
 RATE_LIMIT_TICKS = 6000
 #: one PRU pass is one DSP frame; in ARM cycles at 456 MHz
 FRAME_CYCLES = int(456e6 / 43_402.344)
-#: `(ticks after the last write, time method calls a new edit makes)`
-LIMIT_CASES = ((0, 0), (RATE_LIMIT_TICKS - 1000, 0), (RATE_LIMIT_TICKS + 100, 1))
+#: `(ticks after the last write, time method calls a new edit makes)`, both sides of the boundary
+LIMIT_CASES = ((0, 0), (RATE_LIMIT_TICKS - 1, 0), (RATE_LIMIT_TICKS, 1))
+#: VERIFIED (listing and `record`), OS v1.66: the caller reads the tick here to subtract the last
+#: write time, with the delay object in `r4`; the time of that write is at `+0x50`
+LIMIT_COMPARE, LAST_WRITE = 0xC002_4D80, 0x50
+ORGAN_UNIT = 3
 
 
 def fade_stores(program: bytes, unit: int, at: list[int]) -> dict[int, int]:
