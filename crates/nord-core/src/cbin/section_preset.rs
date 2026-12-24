@@ -305,4 +305,40 @@ mod tests {
         };
         assert_eq!(back.vibrato_type, 0);
     }
+
+    fn fx_blocks(p: &mut SectionPreset) -> Vec<(usize, &mut super::super::fx_preset::FxDecoded)> {
+        match p {
+            SectionPreset::Organ(o) => vec![(80, &mut o.fx)],
+            SectionPreset::Piano(o) => vec![(37, &mut o.fx_a), (92, &mut o.fx_b)],
+            SectionPreset::Synth(o) => {
+                vec![(328, &mut o.fx_a), (383, &mut o.fx_b), (438, &mut o.fx_c)]
+            }
+        }
+    }
+
+    #[test]
+    fn an_edit_of_a_collapsed_value_in_an_fx_block_writes_the_whole_field() {
+        for section in PresetSection::ALL {
+            for block in 0..fx_blocks(&mut SectionPreset::init(section)).len() {
+                let mut template = SectionPreset::init(section).to_file(1, 0, 0).unwrap();
+                let start = fx_blocks(&mut SectionPreset::init(section))[block].0;
+                // EQ Treble raw 63 (7 bits at bit 144 of the FX block) is past the dial range
+                for (n, bit) in (start * 8 + 144..start * 8 + 151).enumerate() {
+                    let mask = 0x80u8 >> (bit % 8);
+                    template.payload[bit / 8] &= !mask;
+                    if n > 0 {
+                        template.payload[bit / 8] |= mask;
+                    }
+                }
+                let mut preset = SectionPreset::from_file(&template).unwrap();
+                let fx = &mut fx_blocks(&mut preset)[block].1;
+                assert!(fx.eq_treble_db > 15.0, "{section:?} {}", fx.eq_treble_db);
+                fx.eq_treble_db = 0.0;
+                let out = preset.to_file_like(&template).unwrap();
+                let mut back = SectionPreset::from_file(&out).unwrap();
+                let got = fx_blocks(&mut back)[block].1.eq_treble_db;
+                assert_eq!(got, 0.0, "{section:?} block {block}");
+            }
+        }
+    }
 }

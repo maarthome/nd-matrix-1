@@ -162,4 +162,24 @@ mod tests {
         let back = ProgramDecoded::from_cbin_file(&out).unwrap();
         assert_eq!(back.global.split_crossfades[0], CrossfadeWidth::Off);
     }
+
+    #[test]
+    fn an_edit_of_a_collapsed_value_in_a_program_fx_block_writes_the_whole_field() {
+        let mut template = ProgramDecoded::default().to_cbin_file(0, 0).unwrap();
+        // organ FX block: payload byte 45 (organ) + 80, EQ Treble raw 63 at its bit 144
+        let first = (45 + 80) * 8 + 144;
+        for (n, bit) in (first..first + 7).enumerate() {
+            let mask = 0x80u8 >> (bit % 8);
+            template.payload[bit / 8] &= !mask;
+            if n > 0 {
+                template.payload[bit / 8] |= mask;
+            }
+        }
+        let mut prog = ProgramDecoded::from_cbin_file(&template).unwrap();
+        assert!(prog.organ.fx.eq_treble_db > 15.0);
+        prog.organ.fx.eq_treble_db = 0.0;
+        let out = prog.to_cbin_file_like(&template).unwrap();
+        let back = ProgramDecoded::from_cbin_file(&out).unwrap();
+        assert_eq!(back.organ.fx.eq_treble_db, 0.0);
+    }
 }
