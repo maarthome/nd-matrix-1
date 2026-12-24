@@ -58,18 +58,27 @@ impl OutputLimiter {
         self.gain
     }
 
-    /// Limits one frame. `headroom` (>= 1) is the largest gain applied after this stage (the output
-    /// trim), so that `|out| * headroom` never exceeds [`CEILING`].
+    /// Forgets the gain reduction (the stage is bypassed: an old peak must not come back).
     #[inline]
-    pub fn process(&mut self, frame: [f32; 2], headroom: f32) -> [f32; 2] {
-        let limit = CEILING / headroom.max(1.0);
-        // `max` drops a NaN; an infinite sample is left to the clamp behind the limiter.
-        let peak = frame[0].abs().max(frame[1].abs());
-        let need = if peak > limit && peak.is_finite() {
-            limit / peak
-        } else {
-            1.0
-        };
+    pub fn reset(&mut self) {
+        self.gain = 1.0;
+        self.target = 1.0;
+        self.hold = 0;
+    }
+
+    /// Limits one frame. `headroom[i]` is the gain applied to channel `i` after this stage (the
+    /// output trim; below 1 counts as 1), so that `|out[i]| * headroom[i]` never exceeds
+    /// [`CEILING`]. The gain reduction is shared by both channels.
+    #[inline]
+    pub fn process(&mut self, frame: [f32; 2], headroom: [f32; 2]) -> [f32; 2] {
+        let limit = headroom.map(|h| CEILING / h.max(1.0));
+        // a NaN or infinite sample is left to the clamp behind the limiter
+        let mut need = 1.0f32;
+        for (x, lim) in frame.into_iter().zip(limit) {
+            if x.abs() > lim && x.is_finite() {
+                need = need.min(lim / x.abs());
+            }
+        }
         if need < 1.0 && need <= self.target {
             self.target = need;
             self.hold = self.hold_frames;
@@ -93,7 +102,7 @@ impl OutputLimiter {
             return frame;
         }
         // The clamp holds the ceiling while the gain is still falling.
-        frame.map(|x| (x * self.gain).clamp(-limit, limit))
+        [0, 1].map(|i| (frame[i] * self.gain).clamp(-limit[i], limit[i]))
     }
 }
 
@@ -113,10 +122,10 @@ mod tests {
         for n in 0..4096 {
             let x = (n as f32 * 0.013).sin();
             let f = [x, -0.5 * x];
-            assert_eq!(bits(lim.process(f, 1.0)), bits(f), "frame {n}");
+            assert_eq!(bits(lim.process(f, [1.0; 2])), bits(f), "frame {n}");
         }
         assert_eq!(
-            bits(lim.process([CEILING, -CEILING], 1.0)),
+            bits(lim.process([CEILING, -CEILING], [1.0; 2])),
             bits([1.0, -1.0])
         );
         assert_eq!(lim.gain(), 1.0);
@@ -127,7 +136,7 @@ mod tests {
         let mut lim = OutputLimiter::new(FS);
         for n in 0..48_000u32 {
             let x = (n as f32 * 0.057).sin() * (1.0 + (n % 7000) as f32 / 900.0);
-            let [l, r] = lim.process([x, 0.25 * x], 1.0);
+            let [l, r] = lim.process([x, 0.25 * x], [1.0; 2]);
             assert!(l.abs() <= CEILING && r.abs() <= CEILING, "{n}: {l} {r}");
             // linked: the quiet channel follows the same gain (the loud one may be clamped)
             assert!(
@@ -144,7 +153,7 @@ mod tests {
         let sine = |n: u32| 2.0 * (n as f32 * 0.0576).sin();
         let mut at_ceiling = 0;
         for n in 0..9600 {
-            let [l, _] = lim.process([sine(n), 0.0], 1.0);
+            let [l, _] = lim.process([sine(n), 0.0], [1.0; 2]);
             if n > 4800 {
                 at_ceiling += u32::from(l.abs() > 0.9999);
                 assert!((l - sine(n) * lim.gain()).abs() < 5e-3);
@@ -161,46 +170,46 @@ mod tests {
     fn the_gain_returns_to_exactly_one_and_the_output_is_exact_again() {
         let mut lim = OutputLimiter::new(FS);
         for _ in 0..480 {
-            lim.process([4.0, 0.0], 1.0);
+            lim.process([4.0, 0.0], [1.0; 2]);
         }
         assert!((lim.gain() - 0.25).abs() < 1e-6);
         let reduced = lim.gain();
         let quiet = [0.3, -0.3];
         let held = (HOLD_SECONDS * FS) as usize;
         for _ in 0..held {
-            lim.process(quiet, 1.0);
+            lim.process(quiet, [1.0; 2]);
             assert_eq!(lim.gain(), reduced, "held");
         }
         let mut frames = 0;
         while lim.gain() < 1.0 {
-            lim.process(quiet, 1.0);
+            lim.process(quiet, [1.0; 2]);
             frames += 1;
             assert!(frames < FS as usize, "does not converge");
         }
-        assert_eq!(bits(lim.process(quiet, 1.0)), bits(quiet));
+        assert_eq!(bits(lim.process(quiet, [1.0; 2])), bits(quiet));
     }
 
     #[test]
     fn headroom_leaves_room_for_a_later_boost() {
         let mut lim = OutputLimiter::new(FS);
-        let first = lim.process([0.9, 0.0], 2.0)[0];
+        let first = lim.process([0.9, 0.0], [2.0, 1.0])[0];
         assert_eq!(first * 2.0, CEILING, "the clamp holds while the gain falls");
         let mut l = first;
         for _ in 0..480 {
-            l = lim.process([0.9, 0.0], 2.0)[0];
+            l = lim.process([0.9, 0.0], [2.0, 1.0])[0];
         }
         assert!((l * 2.0 - CEILING).abs() < 1e-6, "{l}");
         // A cut after the stage does not raise the limit above the ceiling.
         let mut cut = OutputLimiter::new(FS);
-        assert_eq!(cut.process([1.5, 0.0], 0.5)[0], CEILING);
+        assert_eq!(cut.process([1.5, 0.0], [0.5; 2])[0], CEILING);
     }
 
     #[test]
     fn a_peak_on_one_channel_does_not_step_the_other() {
         let mut lim = OutputLimiter::new(FS);
-        let mut last = lim.process([0.8, 0.5], 1.0)[0];
+        let mut last = lim.process([0.8, 0.5], [1.0; 2])[0];
         for _ in 0..200 {
-            let [l, r] = lim.process([0.8, 2.0], 1.0);
+            let [l, r] = lim.process([0.8, 2.0], [1.0; 2]);
             assert!(r <= CEILING);
             assert!(last - l < 0.8 * 0.5 * 0.05, "step of {}", last - l);
             last = l;
@@ -209,10 +218,30 @@ mod tests {
     }
 
     #[test]
+    fn a_boost_on_a_quiet_channel_does_not_lower_the_other() {
+        let mut lim = OutputLimiter::new(FS);
+        assert_eq!(lim.process([0.5, 0.0], [1.0, 3.98]), [0.5, 0.0]);
+        assert_eq!(lim.gain(), 1.0);
+    }
+
+    #[test]
+    fn reset_forgets_an_old_peak() {
+        let mut lim = OutputLimiter::new(FS);
+        for _ in 0..480 {
+            lim.process([4.0, 0.0], [1.0; 2]);
+        }
+        lim.reset();
+        assert_eq!(lim.process([0.5, 0.5], [1.0; 2]), [0.5, 0.5]);
+    }
+
+    #[test]
     fn non_finite_input_does_not_stick_the_gain() {
         let mut lim = OutputLimiter::new(FS);
-        assert!(lim.process([f32::NAN, 0.5], 1.0)[0].is_nan());
-        assert_eq!(lim.process([f32::INFINITY, 0.0], 1.0)[0], f32::INFINITY);
+        assert!(lim.process([f32::NAN, 0.5], [1.0; 2])[0].is_nan());
+        assert_eq!(
+            lim.process([f32::INFINITY, 0.0], [1.0; 2])[0],
+            f32::INFINITY
+        );
         assert_eq!(lim.gain(), 1.0);
     }
 }

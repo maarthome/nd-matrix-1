@@ -56,7 +56,14 @@ impl Default for FirmwareFlagParams {
 impl FirmwareFlagParams {
     /// Plain field stores; audio-thread safe.
     pub fn sync_to_engine(&self, engine: &mut Stage4Engine) {
+        self.sync_limiter(engine);
         self.sync_gated(engine, Gate::OPEN);
+    }
+
+    /// The output limiter is the player's safety switch: written whatever a program or firmware
+    /// load holds.
+    pub(crate) fn sync_limiter(&self, engine: &mut Stage4Engine) {
+        engine.master_bus.limiter = self.output_limiter.value();
     }
 
     /// [`Self::sync_to_engine`] writing only what `g` lets the host drive.
@@ -69,7 +76,6 @@ impl FirmwareFlagParams {
             g.with(&self.arp_walk, |v| s.arp_firmware_walk = v);
             g.with(&self.arp_gate, |v| s.arp_firmware_gate = v);
         }
-        g.with(&self.output_limiter, |v| engine.master_bus.limiter = v);
         g.with(&self.morph_law, |v| engine.firmware_morph = v);
         g.with(&self.touch_curves, |v| {
             engine.piano_a.firmware_touch = v;
