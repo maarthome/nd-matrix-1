@@ -13,7 +13,7 @@ updated_at: 2026-12-24T12:00:00Z
 **Higher Goal**: model timings (EMUCLK, TCOUNT, ISR spacing) that match the chip.
 
 **Acceptance Criteria**
-- [x] decide whether the interpreter, JIT and AOT carry a per-instruction cost table (speed cost measured): the interpreter carries the opt-in table (D278), JIT / uop / AOT do not and fall back to it; x1.7 to x2.6 wall time on the uop engines with the flag on (D-PR, proposed: merging the PR accepts it)
+- [x] decide whether the interpreter, JIT and AOT carry a per-instruction cost table (speed cost measured): the interpreter carries the opt-in table (D278), JIT / uop / AOT do not and fall back to it; x1.7 to x2.6 wall time on the uop engines with the flag on (D1548, proposed: merging PR #1548 accepts it)
 - [x] probe the remaining stalls (IOP access, L2, mode, DAG, flags, loops, PC stack) and the 21571 table (docs/research/sharc-stall-probes.md; block conflicts, IDLE and the instruction cache still open)
 - [x] cycle_measured.rs KNOWN_21489 / KNOWN_21571 lists shrink to empty or each remaining entry is explained: with the costs on they shrink from 37 to 18 rows (21489) and 56 to 45 (21571); `core/cycle_causes.rs` gives the cause of each and a test requires it
 - [x] measure the steady-state per-instruction costs on the 21489 and 21571 simulators (`gen_cost_probe.py`, `cost_steady_*`): the dual-read and PM-read extras are a same-block conflict, not a bus cost
