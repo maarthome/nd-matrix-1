@@ -140,13 +140,21 @@ pub(super) fn fall_of(
 }
 
 impl PianoLayer {
+    /// Reads the tables once, if an OS update file is named. Setup-time call (reads the file), so
+    /// that a later switch on the audio thread finds them; changes no sound by itself.
+    pub fn preload_shaped_release(&mut self) {
+        if !self.shaped_tables_tried {
+            self.shaped_tables = from_env().ok().flatten();
+            self.shaped_tables_tried = true;
+        }
+    }
+
     /// Switches the firmware shaped release. Without an OS update file the engine keeps its own
     /// release (D22). Reads the file only if no load was tried yet, so a missing file is not
     /// looked for again from the audio thread.
     pub fn set_firmware_shaped_release(&mut self, on: bool) {
-        if on && !self.shaped_tables_tried {
-            self.shaped_tables = from_env().ok().flatten();
-            self.shaped_tables_tried = true;
+        if on {
+            self.preload_shaped_release();
         }
         self.firmware_shaped_release = on;
     }
@@ -272,6 +280,17 @@ pub(crate) mod tests {
         run(&mut on);
         let want = f64::from(before) * expected(480);
         assert!((f64::from(env(&on)) - want).abs() < 2e-3, "{}", env(&on));
+    }
+
+    #[test]
+    fn a_preload_is_the_only_read() {
+        let mut piano = PianoLayer::new(48_000.0);
+        piano.preload_shaped_release();
+        assert!(piano.shaped_tables_tried && !piano.firmware_shaped_release);
+        // Tables installed after it stay: the switch does not read again.
+        piano.shaped_tables = Some(tables());
+        piano.set_firmware_shaped_release(true);
+        assert!(piano.shaped_tables.is_some());
     }
 
     #[test]

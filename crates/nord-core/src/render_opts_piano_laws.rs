@@ -2,7 +2,8 @@
 //! `--firmware-piano-soft-release`, D1293; `--firmware-piano-string-res-gate`, D1373;
 //! `--firmware-piano-extra-mute` and `--firmware-piano-harpsichord-touch`, D1403;
 //! `--firmware-piano-release-time`, D1408; `--firmware-piano-shaped-release`). All opt-in and in no bundle; plain field writes,
-//! safe between blocks.
+//! safe between blocks. The shaped release also reads its tables on the first
+//! switch-on of a layer that was not preloaded at engine setup.
 
 use crate::engine::Stage4Engine;
 use crate::render_opts::FirmwareOptions;
