@@ -77,6 +77,15 @@ Stroke selection uses the unshifted position.
 | `--firmware-piano-extra-mute` | extra voice not started (classes 1, 2, 3, 5, 6) | 272 of 294 piano programs |
 | `--firmware-piano-harpsichord-touch` | `X >> 2` (class 7) | 3 (`Continuo`, `French Harpsi`, `Forlorn Whl`) |
 
+The counts come from:
+
+```bash
+python tools/piano_sound_bus.py --ns4b B.ns4b --census factory_programs/Program
+```
+
+- With the extra voice not started, the String Res stroke choice of grands and uprights has nothing to act on at note-on.
+- The harpsichord shift also reaches the engine's default key-up sample, which follows the voice amplitude. The firmware key-up level uses its own `X = 5` and is not shifted here.
+
 Both are off by default and in no bundle (D22); the default render is byte-identical (checked on the Velvet Grand, French Harpsichord and Marimba runs).
 
 ## 5. Reproduce
@@ -96,7 +105,7 @@ uv run --with unicorn --with capstone python tools/piano_sound_bus.py \
   --out target/sound-bus
 ```
 
-Add `--native-flag=--firmware-piano-extra-mute` (and so on) for the other columns. The LLE captures are reused. The numbers above used a `sharc-live` built at `232947fd5`; Velvet Grand, French Harpsichord, Marimba and Wurlitzer 2 read the same with one built at `f77fa2aaa`.
+Add `--native-flag=--firmware-piano-extra-mute` (and so on) for the other columns. The LLE captures are reused. The default and both-switches columns used a `sharc-live` built at `232947fd5`; Velvet Grand, French Harpsichord, Marimba and Wurlitzer 2 read the same with one built at `f77fa2aaa`. The `--piano-slew-fw` column was rerun on all 38 sounds with `sharc-live` and `piano_layer_dry` built at `d2e16a101` (`main` with D1383): every sound stays within 0.05 dB of -1.99 dB in all three windows.
 
 ## Implications
 
@@ -107,6 +116,6 @@ Add `--native-flag=--firmware-piano-extra-mute` (and so on) for the other column
 
 1. Which code sets `P[0x44]`. The link to class 7 is ASSUMED from the six sounds above (and the third harpsichord, `Ital Harpsich 1D Lute`, giving the same +4.42 dB).
 2. Dyn Comp on a harpsichord: the shift is applied after the pair; not run (the firmware gates Dyn Comp off for harpsichords).
-3. The key-up level path (`X = 5`) on a harpsichord: not probed.
+3. Whether the ARM shifts the key-up level's `X = 5` on a harpsichord: not probed.
 4. The level of program settings (the rest of the spread in [piano-layer-b-bus](piano-layer-b-bus.md)), and the later windows under the engine envelope.
 5. The harpsichord waveform correlation in the held window.

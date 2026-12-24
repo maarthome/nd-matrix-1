@@ -1,6 +1,7 @@
 """Tests of `tools/piano_sound_bus.py` on synthetic captures."""
 
 import argparse
+import json
 import sys
 import zipfile
 from pathlib import Path
@@ -49,6 +50,59 @@ def test_sounds_reads_the_class_byte_of_each_piano(tmp_path):
         z.writestr("Piano/Clavinet/H.npno", bytes(body))
         z.writestr("Sample/x.nsmp4", b"")
     assert psb.sounds(path) == [("Piano/Clavinet/H.npno", 7)]
+
+
+@pytest.mark.parametrize("member", ["Piano/...npno", "Piano/x/...npno"])
+def test_a_member_name_that_leaves_the_output_folder_is_refused(tmp_path, member):
+    path = tmp_path / "b.ns4b"
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr(member, bytes(0x50))
+    with pytest.raises(ValueError, match="unsafe"):
+        psb.sounds(path)
+    assert psb.work_name("Piano/Grand/A B.npno") == "A_B"
+
+
+def test_two_members_that_would_share_a_work_folder_are_refused(tmp_path):
+    path = tmp_path / "b.ns4b"
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("Piano/Grand/Foo Bar.npno", bytes(0x50))
+        z.writestr("Piano/Upright/Foo_Bar.npno", bytes(0x50))
+    with pytest.raises(ValueError, match="share"):
+        psb.sounds(path)
+
+
+def test_census_counts_programs_by_the_class_on_an_enabled_layer(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "b.ns4b"
+    with zipfile.ZipFile(path, "w") as z:
+        for name, cls in (("Grand", 5), ("Harpsi", 7), ("Clav", 4)):
+            body = bytearray(0x50)
+            body[psb.CLASS_BYTE] = cls
+            z.writestr(f"Piano/{name}.npno", bytes(body))
+    bank = tmp_path / "programs" / "Bank A"
+    bank.mkdir(parents=True)
+    plans = {"g": ("Grand", None), "h": ("Clav", "Harpsi"), "n": (None, None)}
+    for stem, (a, b) in plans.items():
+        (bank / f"{stem}.ns4p").write_text(f"{a or ''},{b or ''}")
+
+    def layers(program):
+        return {
+            key: {"enabled": bool(n), "name_hash": psb.pb.nord_name_hash(n) if n else 0}
+            for key, n in zip(("layer_a", "layer_b"), program.decode().split(","), strict=True)
+        }
+
+    monkeypatch.setattr(psb.pb, "program_piano_layers", layers)
+    assert psb.main(["--ns4b", str(path), "--census", str(bank.parent)]) == 0
+    assert json.loads(capsys.readouterr().out) == {
+        "programs": 3,
+        "with_piano": 2,
+        "two_voice": 1,
+        "harpsichord": ["Bank A/h"],
+    }
+
+
+def test_the_sweep_needs_its_inputs(tmp_path):
+    with pytest.raises(SystemExit):
+        psb.main(["--ns4b", str(tmp_path / "b")])
 
 
 def test_lle_key_follows_the_program_and_the_images(tmp_path):

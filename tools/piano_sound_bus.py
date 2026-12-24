@@ -19,6 +19,10 @@ unchanged; the native side is rendered again on every run, so engine flags can b
         --base "factory_programs/Program/Bank A/Astoria Grand.ns4p" --ns4b B.ns4b \
         --fw-dir target/fw_unpacked --eeprom target/oled/eeprom.bin --smp target/oracle/smp.bin \
         --out target/sound-bus --native-flag=--firmware-piano-extra-mute
+
+How many factory programs each class reaches:
+
+    python tools/piano_sound_bus.py --ns4b B.ns4b --census factory_programs/Program
 """
 
 from __future__ import annotations
@@ -41,6 +45,8 @@ import smp_bus_levels
 
 #: Byte of the `.npno` file that holds the sound class (`piano/npno_level.rs`).
 CLASS_BYTE = 0x44
+#: Classes that start a second voice (`piano/velocity_level.rs`), and the harpsichord class.
+TWO_VOICE_CLASSES, HARPSICHORD = (1, 2, 3, 5, 6), 7
 #: Seconds from the onset: attack, early note, the held window of `smp_bus_levels`.
 WINDOWS = (
     (0.0, 0.010),
@@ -89,11 +95,21 @@ def fit(lle: bytes, native: bytes, rate: float = smp_bus_levels.FRAME_RATE) -> d
     return {"lag": lag, "windows": windows}
 
 
+def work_name(member: str) -> str:
+    """The directory name of a sound; a member name that would leave `--out` is refused."""
+    name = Path(member).stem.replace(" ", "_")
+    if name in ("", ".", ".."):
+        raise ValueError(f"unsafe archive member name: {member!r}")
+    return name
+
+
 def sounds(ns4b: Path) -> list[tuple[str, int]]:
     """`(member, class byte)` of every piano of the backup."""
     with zipfile.ZipFile(ns4b) as z:
         names = sorted(n for n in z.namelist() if n.startswith("Piano/") and n.endswith(".npno"))
         out = []
+        if len({work_name(n) for n in names}) != len(names):
+            raise ValueError("two archive members would share one work directory")
         for name in names:
             with z.open(name) as f:
                 out.append((name, f.read(CLASS_BYTE + 1)[CLASS_BYTE]))
@@ -108,6 +124,24 @@ def with_sound(base: bytes, member: str) -> bytes:
     return patch.with_piano_field(
         base, "piano_a", "name_hash", pb.nord_name_hash(Path(member).stem)
     )
+
+
+def census(programs: Path, ns4b: Path) -> dict:
+    """How many of the programs under `programs` play, on an enabled piano layer, a sound of a
+    two-voice class or a harpsichord."""
+    classes = {pb.nord_name_hash(Path(m).stem): c for m, c in sounds(ns4b)}
+    out = {"programs": 0, "with_piano": 0, "two_voice": 0, "harpsichord": []}
+    for path in sorted(programs.rglob("*.ns4p")):
+        out["programs"] += 1
+        layers = pb.program_piano_layers(path.read_bytes()).values()
+        got = [classes.get(v["name_hash"]) for v in layers if v["enabled"]]
+        if not got:
+            continue
+        out["with_piano"] += 1
+        out["two_voice"] += any(c in TWO_VOICE_CLASSES for c in got)
+        if HARPSICHORD in got:
+            out["harpsichord"].append(f"{path.parent.name}/{path.stem}")
+    return out
 
 
 def lle_key(args: argparse.Namespace, program: bytes) -> str:
@@ -127,7 +161,7 @@ def lle_key(args: argparse.Namespace, program: bytes) -> str:
 def run(args: argparse.Namespace, member: str, cls: int) -> dict:  # pragma: no cover
     """Both sides for one sound."""
     name = Path(member).stem
-    work = args.out / name.replace(" ", "_")
+    work = args.out / work_name(member)
     work.mkdir(parents=True, exist_ok=True)
     data = with_sound(args.base.read_bytes(), member)
     program = work / "solo.ns4p"
@@ -173,10 +207,14 @@ def summary(records: list[dict]) -> list[str]:
     return lines
 
 
-def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the local firmware
+def main(argv: list[str] | None = None) -> int:  # pragma: no cover - the sweep needs firmware
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    for flag in ("base", "ns4b", "fw-dir", "eeprom", "smp", "out"):
-        ap.add_argument(f"--{flag}", type=Path, required=True)
+    ap.add_argument("--ns4b", type=Path, required=True)
+    for flag in ("base", "fw-dir", "eeprom", "smp", "out"):
+        ap.add_argument(f"--{flag}", type=Path, help="needed for the sweep")
+    ap.add_argument(
+        "--census", type=Path, help="only count the programs under this folder by sound class"
+    )
     ap.add_argument("--live", type=Path, default=plb.ROOT / "target/release/sharc-live")
     ap.add_argument("--native", type=Path, default=plb.ROOT / "target/release/piano_layer_dry")
     ap.add_argument("--workers", type=int, default=4)
@@ -186,6 +224,11 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         "--native-flag", action="append", default=[], help="engine flag for the native side"
     )
     args = ap.parse_args(argv)
+    if args.census:
+        print(json.dumps(census(args.census, args.ns4b)))
+        return 0
+    if not all((args.base, args.fw_dir, args.eeprom, args.smp, args.out)):
+        ap.error("the sweep needs --base, --fw-dir, --eeprom, --smp and --out")
     for name in ("base", "ns4b", "fw_dir", "eeprom", "smp", "out", "live", "native"):
         setattr(args, name, getattr(args, name).resolve())
     jobs = [(m, c) for m, c in sounds(args.ns4b) if args.only in m]

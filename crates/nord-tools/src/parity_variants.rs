@@ -138,7 +138,7 @@ pub const VARIANTS: &[Variant] = &[
         "piano_harpsichord_touch",
         "piano",
         &["--firmware-piano-harpsichord-touch"],
-        "VERIFIED",
+        "MIXED",
     ),
     v(
         "piano_soft_release",
