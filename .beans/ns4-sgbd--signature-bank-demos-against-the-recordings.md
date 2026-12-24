@@ -28,3 +28,4 @@ Tuning constants to the recordings; default flips; level and velocity validation
 - `tools/demo_notes.py`, `tools/demo_metrics.py`, `tools/demo_compare.py` with unit tests.
 - `docs/research/signature-bank-demos.md` and `docs/research/data/signature-bank-demos*` (config and tables).
 - Review fixes: both channels are measured (not the mix), pitch trace and velocity tables are committed, two weak findings withdrawn.
+- Ten simpler demos added (25 of 67), with a held note check of Env To Pitch.
