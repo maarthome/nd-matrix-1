@@ -89,6 +89,8 @@ pub struct PedalState {
     /// Pedal gain `1.0..=10.0` (Pedal menu "GAIN").
     pub swell_gain: f32,
     pub control_gain: f32,
+    /// A Control Pedal value has arrived (`FirmwareFx::wah_ped_rest`).
+    pub(super) control_seen: bool,
     /// Per-layer SUSTPED. Defaults keep the prior behaviour: only the pianos follow the pedal.
     pub sustped: [bool; 7],
     /// Per-layer PSTICK (pitch stick). Honoured by every layer (Extern layers forward it).
@@ -136,6 +138,7 @@ impl Default for PedalState {
             foot_switch_b: super::foot_switch::FootSwitchB::default(),
             swell_gain: 1.0,
             control_gain: 1.0,
+            control_seen: false,
             sustped: [false, false, true, true, true, true, true],
             pstick: [false, false, false, false, true, true, true],
             pstick_range: [2; 7],
@@ -195,6 +198,7 @@ impl Stage4Engine {
     pub fn set_control_pedal(&mut self, norm: f32) {
         let v = scaled(norm, self.pedals.control_gain);
         self.morph_controllers.control_pedal = v;
+        self.pedals.control_seen = true;
         if self.pedals.control_func == ControlFunc::CtrlSwell {
             self.pedals.swell = v;
         }
@@ -219,9 +223,33 @@ impl Stage4Engine {
     /// loaded at the pedal position, so a PED POS set by hand on another chain stays.
     pub fn route_wah_pedal_chain(&mut self, idx: usize) {
         let pos = self.morph_controllers.control_pedal.clamp(0.0, 1.0);
+        let seen = self.pedals.control_seen;
         let fx = &mut self.fx_chains[idx];
         if fx.mod1_ped && fx.mod1_type == crate::fx::Mod1Type::Wah {
-            fx.mod1_ped_pos = pos;
+            if seen || !fx.firmware_fx.wah_ped_rest {
+                fx.mod1_ped_pos = pos;
+            } else if let Some(rate) = fx.mod1_rate_raw {
+                // with the switch a pedal that never moved leaves the Rate knob position
+                fx.mod1_ped_pos = f32::from(rate) / 127.0;
+            }
+        }
+        self.route_pump_pedal_chain(idx);
+    }
+
+    /// Pump pedal value `0..=1` (CC 87): the position of every Pump PED unit. No Wah moves.
+    pub fn set_pump_pedal(&mut self, norm: f32) {
+        self.pedals.triple.set_pump(norm);
+        for idx in 0..self.fx_chains.len() {
+            self.route_pump_pedal_chain(idx);
+        }
+    }
+
+    fn route_pump_pedal_chain(&mut self, idx: usize) {
+        let pump = self.pedals.triple.pump_value();
+        let fx = &mut self.fx_chains[idx];
+        // not once the user picked another type (the engine names the unit Tremolo)
+        if fx.pump_ped_unit && fx.mod1_type == crate::fx::Mod1Type::Tremolo {
+            fx.mod1_ped_pos = pump;
         }
     }
 

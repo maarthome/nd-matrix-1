@@ -105,6 +105,7 @@ impl Stage4Engine {
                         self.set_control_pedal(norm);
                         self.extern_forward_device(ExternDevice::ControlPedal, value);
                     }
+                    cc::PUMP_PEDAL => self.set_pump_pedal(norm),
                     cc::ORGAN_SWELL => {
                         self.set_swell_pedal(norm);
                         let device = if self.pedals.swell_func == SwellFunc::Volume {

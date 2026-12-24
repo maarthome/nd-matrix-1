@@ -383,6 +383,9 @@ pub struct LayerFxChain {
     pub mod1_ped: bool,
     /// Wah PED position `0..=1` (pedal / Rate knob; ASSUMED 0.5 centre default).
     pub mod1_ped_pos: f32,
+    /// The loaded program's unit is a Pump PED (`kFx1Type` 11). Kept apart from the firmware words,
+    /// which a rate edit clears.
+    pub pump_ped_unit: bool,
     /// Master Clock sync of the Mod 1 rate (A-Pan / Trem / Wah / Pump, manual p.50): beats per cycle; `Some` overrides
     /// `mod1_rate_hz` with `bpm / 60 / beats` Hz. Not used by Ring Mod (pitch). Default `None`.
     pub mod1_sync_beats: Option<f32>,
@@ -654,6 +657,7 @@ impl LayerFxChain {
             mod1_variation: false,
             mod1_ped: false,
             mod1_ped_pos: 0.5,
+            pump_ped_unit: false,
             mod1_sync_beats: None,
             mod1_program_beats: None,
             mod2_type: Mod2Type::Off,
