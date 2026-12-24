@@ -6,6 +6,12 @@ stages) and prints every delay record with the record after it and their input b
 reads an `NS4_LLE_DM_TRACE=fx1:C0458:64` file and the host wav, and prints the peak of each FX1
 bus buffer and the host peak over the loudest one.
 
+`scale` compares the final outputs of one program and note: the LLE host peak over `0.1866` (the
+master word, which is the whole gain after the bus only at layer fader 1) over the native render's
+peak. The native figure is after the layer fader, the bus
+gain and the master, so it is **not** the scale at the native delay input.
+
+    python tools/lle_fx_bus.py scale WAV/pno-key_6000.wav native.wav
     python tools/lle_fx_bus.py links WAV/pno-key_1500
     python tools/lle_fx_bus.py gain TRACE WAV/pno-key_6000.wav
 
@@ -62,6 +68,19 @@ def float_wav_peak(data: bytes) -> float:
     return max((abs(v) for (v,) in struct.iter_unpack("<f", body[: len(body) // 4 * 4])), default=0)
 
 
+#: VERIFIED master word `0x3E3F1412` = `DM(0xB651A)` (`piano-bus-scale-end-to-end.md`, checked by
+#: `tools/arm_master_level.py`). The layer fader `(v / 127)^2` also sits after the bus
+#: (`fx1-stage-gains.md`): this word alone is the gain only at fader 1.
+MASTER = struct.unpack(">f", bytes.fromhex("3E3F1412"))[0]
+
+
+def bus_over_output(host_peak: float, native_peak: float) -> float:
+    """LLE bus level over the native **final output** for the same program and note."""
+    if not native_peak:
+        raise ValueError("the native render is silent")
+    return host_peak / (MASTER * native_peak)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)
@@ -70,7 +89,15 @@ def main(argv: list[str] | None = None) -> int:
     gain = sub.add_parser("gain")
     gain.add_argument("trace", type=Path)
     gain.add_argument("wav", type=Path)
+    scale = sub.add_parser("scale")
+    scale.add_argument("host", type=Path)
+    scale.add_argument("native", type=Path)
     args = ap.parse_args(argv)
+    if args.command == "scale":
+        host, native = (float_wav_peak(p.read_bytes()) for p in (args.host, args.native))
+        ratio = bus_over_output(host, native)
+        print(f"host {host:.6f} native {native:.4f} bus/final-output {ratio:.4f}")
+        return 0
     if args.command == "links":
         for core in (1, 2):
             path = Path(f"{args.prefix}_fx{core}_posts.txt")

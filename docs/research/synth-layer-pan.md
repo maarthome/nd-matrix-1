@@ -55,8 +55,8 @@ Unison switches: `--synth-stage-unison --synth-unison-weights --synth-unison-syn
 
 ## Not covered
 
-- Arp pattern pan (`Moving Chords`, `Synth Engine`): a separate path ([arp-pan-lanes](arp-pan-lanes.md)), still mono in these renders.
-- FM unison (`--synth-fm-unison` was not part of the run).
+- Arp pattern pan (`Moving Chords`, `Synth Engine`): a separate path ([arp-pan-lanes](arp-pan-lanes.md)). Native pans the steps too; the census note is 0.6 s, one or two steps, and which step sounds first depends on the clock position and KB Sync (D1382), so their width gap is not evidence of a missing stage (EMPIRICAL).
+- FM unison: with the existing `--synth-fw-fm` the effects-off width reads -11.8 dB on `Rich FM Pad Whl` (LLE -10.2) and -21.4 dB on `Melody Pad` (LLE -20.1), where the default is mono. `--synth-fm-unison` (copies of the placeholder voice) reads +2.5 and -7.4, too wide (EMPIRICAL).
 - Organ and piano layer pan.
 
 ## Implications
@@ -66,4 +66,4 @@ Unison switches: `--synth-stage-unison --synth-unison-weights --synth-unison-syn
 ## Follow-ups
 
 - Find where the firmware applies the gains relative to the layer effects.
-- The other programs over the width limit: stage unison too wide on some, arp pan, FM unison.
+- SUPER stage unison is wider than the LLE on some programs (`Super Org Punch` -5.5 against -22.5, `Lush Pluck Whl` -14.3 against -21.7, `Shoreline Whl` -8.6 against -25.2, effects off): the channel allocation and phases of [synth-stage-unison](synth-stage-unison.md) "Not covered".
