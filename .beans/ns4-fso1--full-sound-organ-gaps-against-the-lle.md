@@ -27,7 +27,7 @@ The native organ matches the firmware in full sound.
 
 ## Acceptance Criteria
 - [ ] The release difference is explained or matched behind an opt-in flag
-- [ ] The level and colour outliers have a named cause
+- [x] The level and colour outliers have a named cause ([organ-dry-gap-by-model](../docs/research/organ-dry-gap-by-model.md), re-run 2026-12-24; 5 dB of Farfisa colour stays unattributed)
 
 ## Out of Scope
 The swell law (`--firmware-swell-law` already matches the LLE).

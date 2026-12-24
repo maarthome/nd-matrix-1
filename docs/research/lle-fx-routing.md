@@ -226,7 +226,7 @@ On B3 Old Forest, amount 127 also removes the dry attack, and type Cathedral giv
 
 `nord_lle::fw_route::organ` copies words 24 and 25 of the older pass, then of the newer one: every second stereo sample, as on the voice buses (D1317). The 2:1 step without a filter and the delivery of both passes are ASSUMED: the timing of the cores is not modelled.
 
-The organ stream has the frame rate (43,402 Hz) and the copy halves it, so unless the hardware filters there, the oracle folds organ content above 10,850.6 Hz back below it: a partial at `f` comes out at `21,701 Hz - f`. That fits the open Vox item of [organ-dry-gap-by-model](organ-dry-gap-by-model.md) (native 12.6 kHz, oracle 9.1 kHz). The fit is arithmetic only; no run has confirmed it.
+The organ stream has the frame rate (43,402 Hz) and the copy halves it, so unless the hardware filters there, the oracle folds organ content above 10,850.6 Hz back below it: a partial at `f` comes out at `21,701 Hz - f`. That fits the open Vox item of [organ-dry-gap-by-model](organ-dry-gap-by-model.md) (native 12.6 kHz, oracle 9.1 kHz). A run confirms it (2026-12-24, [organ-dry-gap-by-model](organ-dry-gap-by-model.md)): the folded partials appear at the same level as the native ones.
 
 ## Implications
 
