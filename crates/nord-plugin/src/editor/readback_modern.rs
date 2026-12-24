@@ -70,6 +70,12 @@ fn sync_organ_chips(
     }
     flag_from(idx, "organx_close_mic", &mut s.organ_ui.close_mic);
     flag_from(idx, "organz_drawbar_live_1", &mut s.organ_ui.drawbar_live);
+    // the live positions too: the bay writes all nine back when one bar moves
+    for (n, bar) in (1u8..).zip(&mut s.organ_ui.live_bars) {
+        if let Some(v) = idx.shown(&format!("organz_live{n}_1")) {
+            *bar = v.round() as u8;
+        }
+    }
     flag_from(idx, "organz_poly_perc_1", &mut s.organ_ui.perc_poly);
 }
 
@@ -93,11 +99,16 @@ fn sync_strip_chips(
         flag_from(idx, &id, slot);
     }
     for (n, range) in (5u8..).zip(&mut s.synth_ui.pstick_range) {
-        let inverted = idx.shown(&format!("ped_range_inv_{n}")).map(f32::round);
-        match (inverted, idx.shown(&format!("ped_range_{n}"))) {
+        let ids = [format!("ped_range_inv_{n}"), format!("ped_range_{n}")];
+        // as the engine: once the host drives either, both of its values count
+        if ids.iter().all(|id| idx.shown(id).is_none()) {
+            continue;
+        }
+        let [inverted, plain] = ids.map(|id| idx.value(&id).map(f32::round));
+        match (inverted, plain) {
             (Some(v), _) if v >= 2.0 => *range = -24,
             (Some(v), _) if v >= 1.0 => *range = -12,
-            (_, Some(v)) => *range = v.round() as i8,
+            (_, Some(v)) => *range = v as i8,
             _ => {}
         }
     }
@@ -403,5 +414,35 @@ mod modern_sync_tests {
         assert_eq!(modern.transpose, 0);
         assert!(!modern.scene_ii);
         assert!(!s.split_active);
+    }
+
+    #[test]
+    fn live_drawbar_positions_follow_the_host() {
+        let mut p = Stage4Params::default();
+        p.organ_live.layers[0].live3 = IntParam::new("l", 2, IntRange::Linear { min: 0, max: 8 });
+        let p = std::sync::Arc::new(p);
+        let idx = ParamIndex::new(&*p);
+        let mut modern = nord_gui::modern_ui::ModernUiState::new(true);
+        let mut s = Stage4PanelState::default();
+        sync_modern_from_params(&idx, &mut modern, &mut s);
+        assert_eq!(s.organ_ui.live_bars[2], 2);
+    }
+
+    #[test]
+    fn a_driven_bend_range_reads_both_host_values() {
+        let mut p = Stage4Params::default();
+        p.pedals.layers[4].range = IntParam::new("r", 7, IntRange::Linear { min: 1, max: 12 });
+        let p = std::sync::Arc::new(p);
+        p.program_hold.bind(&p);
+        let idx = ParamIndex::new(&*p).with_program_hold(std::sync::Arc::clone(&p));
+        p.program_hold.hold(Group::PROGRAM);
+        let mut modern = nord_gui::modern_ui::ModernUiState::new(true);
+        let mut s = Stage4PanelState::default();
+        s.synth_ui.pstick_range[0] = -12;
+        sync_modern_from_params(&idx, &mut modern, &mut s);
+        assert_eq!(s.synth_ui.pstick_range[0], -12, "the program's");
+        idx.arm("ped_range_inv_5");
+        sync_modern_from_params(&idx, &mut modern, &mut s);
+        assert_eq!(s.synth_ui.pstick_range[0], 7);
     }
 }
