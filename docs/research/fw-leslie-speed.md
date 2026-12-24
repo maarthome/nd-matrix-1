@@ -150,6 +150,18 @@ Host: 4 vCPU Xeon 2.1 GHz cloud VM, shared. 4 outputs, 2,000 blocks, median of 9
 
 The absolute times move between sessions on this host. An earlier session of the same day, same code, read for `organ-leslie` with `auto`: release 1.005 to 0.714 unpaced and 1.291 to 1.107 paced; PGO 0.855 to 0.823 and 1.138 to 1.117.
 
+### Same change in `bench --gui` (the app callback path)
+
+`ns4 bench --gui --layers 3 --paced --blocks 3000`, with and without `--leslie firmware`, same VM. Callback path mean in ms. Output hashes equal before and after (`0xe40123a709a42acb` off, `0xc3fdfd2bf2eff757` on). EMPIRICAL.
+
+| Build | Runs | Leslie off, before / after | Leslie on, before / after | Leslie cost, before / after |
+|---|---|---|---|---|
+| release | median of 7 | 0.717 / 0.731 | 1.056 / 0.893 | 0.34 / 0.16 |
+| PGO | median of 5 | 0.649 / 0.673 | 0.889 / 0.852 | 0.24 / 0.18 |
+
+- The worst block is block 0, 7.3 to 10.1 ms in the PGO runs, with and without the Leslie: it is not a Leslie cost.
+- On the owner's PC (Ryzen 9 5900XT, `main` at `d89ca1f5`, reported by the coordinating session, not re-run here): off 0.771 ms (p99 1.031), on 1.299 ms (p99 1.900), 10 late blocks of 3000, block 0 at 8.1 ms. This branch has not been measured there.
+
 ### Result
 
 - **The budget is not met.** `organ-leslie` with workers: 0.71 to 0.96 ms unpaced (under 0.8 in one session only), 1.11 to 1.17 ms paced. Without workers 1.27 to 1.69 ms.
