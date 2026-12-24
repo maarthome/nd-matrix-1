@@ -20,3 +20,5 @@ The panel controls the Clav Timbre as the instrument does.
 
 ## Out of Scope
 The filters themselves (ported, opt-in), the OLED pop-up text of the firmware, section 0 of the filter request (OQ74).
+
+2026-12-24: `timbre_cycle` (`crates/nord-gui/src/panel/piano_logic.rs:294`) is now called only by `piano_logic_tests.rs`: the classic panel is gone ([D1207](../docs/decisions/D1207-scrap-the-classic-25d-panel-tasks.md)) and `modern_ui/bays/piano.rs` has `TIMBRE VOICING` chips but no Clav rocker control. The criteria apply to the Modern UI.

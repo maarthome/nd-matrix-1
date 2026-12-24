@@ -506,6 +506,9 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-shaped-release`: `PianoLayer::firmware_shaped_release`, the fall of
     /// shaped-release sounds from the OS update file (opt-in).
     pub piano_shaped_release: bool,
+    /// `--firmware-piano-deemphasis`: `PianoLayer::firmware_deemphasis`, the sound's own filter on
+    /// the sample DSP (opt-in).
+    pub piano_deemphasis: bool,
     /// `--firmware-velocity-curves`: `Stage4Engine::firmware_velocity_curves`, the Aux KB and
     /// Extern curves of the OS update file (opt-in, D1307; not part of `--firmware-all`; needs
     /// `NS4_WAVE_TABLES`).
@@ -912,6 +915,7 @@ impl Default for FirmwareOptions {
             piano_release_time: false,
             piano_half_pedal: false,
             piano_shaped_release: false,
+            piano_deemphasis: false,
             velocity_curves: false,
             program_transpose: true,
             master_stage: false,
@@ -1167,6 +1171,7 @@ impl FirmwareOptions {
             piano_release_time: false,
             piano_half_pedal: false,
             piano_shaped_release: false,
+            piano_deemphasis: false,
             velocity_curves: false,
             program_transpose: true,
             master_stage: false,
@@ -1509,6 +1514,7 @@ impl FirmwareOptions {
         o.piano_string_res_gate |= has("--firmware-piano-string-res-gate");
         o.piano_release_time |= has("--firmware-piano-release-time");
         o.piano_half_pedal |= has("--firmware-piano-half-pedal");
+        o.piano_deemphasis |= has("--firmware-piano-deemphasis");
         if has("--firmware-piano-shaped-release") {
             o.piano_shaped_release = true;
             // as for the velocity curves: an unusable named file is an error
@@ -1818,6 +1824,7 @@ impl FirmwareOptions {
             o.fx.clean_drive = false;
         }
         o.fx.delay_loop_latency |= has("--fx-delay-loop-latency");
+        o.fx.delay_loop_latency_units |= has("--fx-delay-loop-latency-units");
         o.fx.mod1_clock |= has("--fx-mod1-clock");
         o.fx.mod2_fw_rate |= has("--fx-mod2-fw-rate");
         o.fx.mod2_variation_words |= has("--fx-mod2-variation-words");
@@ -2707,6 +2714,9 @@ impl FirmwareOptions {
         if self.piano_half_pedal {
             parts.push("piano-half-pedal".into());
         }
+        if self.piano_deemphasis {
+            parts.push("piano-deemphasis".into());
+        }
         if self.piano_shaped_release {
             let loaded = matches!(
                 crate::piano::shaped_release::shaped_release_status(),
@@ -3046,6 +3056,9 @@ impl FirmwareOptions {
         }
         if self.fx.delay_loop_latency {
             parts.push("fx-delay-loop-latency".into());
+        }
+        if self.fx.delay_loop_latency_units {
+            parts.push("fx-delay-loop-latency-units".into());
         }
         if self.fx.pump_clock_kbd_restart {
             parts.push("pump-clock-kbd-restart".into());
@@ -4790,6 +4803,22 @@ mod tests {
             .fx_chains
             .iter()
             .all(|c| c.firmware_fx.pump_clock_kbd_restart));
+    }
+
+    #[test]
+    fn delay_loop_latency_units_is_off_by_default_and_reaches_the_chains() {
+        let d = FirmwareOptions::default();
+        assert!(!d.fx.delay_loop_latency_units);
+        let args = ["--fx-delay-loop-latency-units".to_string()];
+        let o = FirmwareOptions::from_args(&args).unwrap();
+        assert!(o.fx.delay_loop_latency_units && !o.fx.delay_loop_latency);
+        assert!(o.summary().contains("delay-loop-latency-units"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e
+            .fx_chains
+            .iter()
+            .all(|c| c.firmware_fx.delay_loop_latency_units));
     }
 
     #[test]

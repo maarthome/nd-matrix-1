@@ -147,6 +147,12 @@ pub const VARIANTS: &[Variant] = &[
         "MIXED",
     ),
     v(
+        "piano_deemphasis",
+        "piano",
+        &["--firmware-piano-deemphasis"],
+        "MIXED",
+    ),
+    v(
         "piano_release_time",
         "piano",
         &["--firmware-piano-release-time"],

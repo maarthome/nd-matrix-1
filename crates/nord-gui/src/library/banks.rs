@@ -168,10 +168,14 @@ impl BackupLibraryState {
         }
         remaining.remove(index);
         self.close_banks();
+        // One file that no longer opens must not unload the banks listed after it.
+        let mut first_error = Ok(());
         for p in remaining {
-            self.add_backup_path(&p)?;
+            if let Err(e) = self.add_backup_path(&p) {
+                first_error = first_error.and(Err(e));
+            }
         }
-        Ok(())
+        first_error
     }
 
     /// Closes every bank and empties the catalog.

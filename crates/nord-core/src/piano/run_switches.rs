@@ -22,6 +22,7 @@ impl PianoLayer {
         self.firmware_soft_release = old.firmware_soft_release;
         self.firmware_release_time = old.firmware_release_time;
         self.firmware_half_pedal = old.firmware_half_pedal;
+        self.firmware_deemphasis = old.firmware_deemphasis;
         self.firmware_shaped_release = old.firmware_shaped_release;
         self.shaped_tables = old.shaped_tables.clone();
         self.shaped_tables_tried = old.shaped_tables_tried;
