@@ -4,7 +4,7 @@ use super::tick::tests::{bus, SEEN};
 use super::{BusNode, PassHook};
 
 /// Copies what nodes 1 and 2 last produced into node 4 before its pass, the SY pitch link
-/// shape; `touches` is what the test says.
+/// shape; `before_touches` is what the test says.
 struct Copy(fn(usize) -> u64);
 
 impl PassHook for Copy {
@@ -17,8 +17,11 @@ impl PassHook for Copy {
             nodes[4].write_dm(SEEN, &[(0.125 * seen).to_bits()]);
         }
     }
-    fn touches(&self, node: usize) -> u64 {
+    fn before_touches(&self, node: usize) -> u64 {
         (self.0)(node)
+    }
+    fn after_writes(&self, _: usize) -> u64 {
+        0
     }
 }
 

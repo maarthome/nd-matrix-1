@@ -99,7 +99,11 @@ impl PassHook for PitchFeed {
         }
     }
 
-    fn touches(&self, node: usize) -> u64 {
+    fn after_writes(&self, _: usize) -> u64 {
+        0
+    }
+
+    fn before_touches(&self, node: usize) -> u64 {
         if node != self.sy {
             return 0;
         }
@@ -177,9 +181,9 @@ pub(crate) mod tests {
             sy: 4,
             sources: vec![(1, 0, KEPT), (2, KEPT, KEPT), (3, 2 * KEPT, KEPT)],
         };
-        assert_eq!(feed.touches(4), 0b1110);
+        assert_eq!(feed.before_touches(4), 0b1110);
         for node in [0, 1, 3, 5, 7] {
-            assert_eq!(feed.touches(node), 0);
+            assert_eq!(feed.before_touches(node), 0);
         }
     }
 
