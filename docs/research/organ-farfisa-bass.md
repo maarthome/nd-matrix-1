@@ -632,6 +632,27 @@ Output hashes equal before and after: `organ_fw_bench` B3 `0x436c0c5918d17f65`, 
 
 **Budget.** The 0.8 ms figure is still not met. On this host the scene without any firmware stage already costs about 1.1 ms, so the stage cannot close it alone; the host of s21 to s24 ran `typical` at 0.67 ms and needs a new measurement there.
 
+## 28. Farfisa: the divider ring one row at a time (2026-12-24)
+
+Sections 26 and 27 are in PR #1489.
+
+Checked: 2026-12-24. Sources: `organ/farfisa_wheels.rs`, `organ_fw_bench`, `ns4 bench`, callgrind, the OS v1.66 update file (local). Question: the Farfisa stage was left off for its cost (0.76 to 0.83 ms per block, D296); what comes off without changing a bit?
+
+**Finding.** The `FarfisaWheels` ring is a large part of the stage cost and is plain `f32`. It walked one oscillator down its rows. It now keeps one array per row, so the compiler runs the 12 oscillators of a row side by side. The operations and their order per oscillator are the same.
+
+**Evidence.** `farfisa_wheels::tests::the_row_wise_loop_equals_one_oscillator_at_a_time` (bit compare over 20,000 frames at three rates and tunings); the `organ_fw_bench` Farfisa hash `0x022b186501a4479b` and the `ns4 bench` `organ-farfisa` hash `0x9ab275c1f6f60957` are unchanged.
+
+**Measurements** (4 vCPU Xeon 2.3 GHz Linux guest; `ns4` PGO release build; median of 9 interleaved runs, mean ms per 128 frame block, unpaced / paced; the host varies by about 15 percent). Taken on the branch of PR #1489 (both sides with the midpoint change of s27), before the Farfisa vibrato landed on `main`.
+
+| Scenario | 0 workers, before | 0 workers, after | `auto`, before | `auto`, after |
+|---|---|---|---|---|
+| the preset without a stage (`organ-bass-off`) | 0.78 / 1.02 | 0.74 / 1.04 | 0.51 / 0.64 | 0.49 / 0.62 |
+| `organ-farfisa` | 0.92 / 1.30 | 0.99 / 1.21 | 0.67 / 0.86 | 0.62 / 0.81 |
+
+`organ_fw_bench` (stage and ring, pinned to one core, median of 11): 0.119 to 0.097 s of CPU per second of audio.
+
+**Budget (0.8 ms).** With workers: met unpaced (0.62), at the line paced (0.81). One core: not met (the preset alone costs about as much).
+
 ## Implications
 
 - The Farfisa generator is fully decoded and ported; the Farfisa audio is not reachable until the ARM weights and the filter table are captured (OQ19). The documented structure (four weighted sums, biquads, 8 lattice sections, four gains) gives the model target.
