@@ -52,6 +52,8 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.leslie_ring = src.leslie_ring;
             dst.leslie_bus = src.leslie_bus;
             dst.organ_octave_limit = src.organ_octave_limit;
+            dst.pipe_velocity = src.pipe_velocity;
+            dst.b3_chain_swell = src.b3_chain_swell;
             dst.measured_tick = src.measured_tick;
         }
         Engine::Piano => {
@@ -126,6 +128,20 @@ mod tests {
         copy_engine(&mut dst, &src, Engine::Organ);
         assert_eq!(dst.b3_percussion_gain, Some(true));
         assert_eq!(dst.b3_percussion_envelope, Some(true));
+    }
+
+    #[test]
+    fn the_organ_copy_carries_the_chain_operand_switches() {
+        let mut src = classic();
+        src.pipe_velocity = true;
+        src.b3_chain_swell = true;
+        let mut dst = classic();
+        copy_engine(&mut dst, &src, Engine::Piano);
+        assert!(!dst.pipe_velocity && !dst.b3_chain_swell, "organ only");
+        copy_engine(&mut dst, &src, Engine::Organ);
+        assert!(dst.pipe_velocity && dst.b3_chain_swell);
+        apply_engine(&mut dst, Engine::Organ, false);
+        assert!(!dst.pipe_velocity && !dst.b3_chain_swell, "preset reset");
     }
 
     #[test]

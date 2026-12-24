@@ -77,6 +77,7 @@ pub(crate) mod fw_wave_words;
 mod gain_dezip;
 mod hw_saw;
 mod key_velocity;
+mod layer_pan;
 mod measured;
 mod p_block;
 mod p_lle;
@@ -155,6 +156,7 @@ pub use hw_saw::{firmware_blep_step, firmware_saw, firmware_saw_fade, SawModel};
 pub use key_velocity::{
     key_velocity_g, key_velocity_g_fit, key_velocity_gain, KEY_CURVE_SATURATION, KEY_VELOCITY_G,
 };
+pub use layer_pan::{layer_pan_gains, layer_pan_position, layer_pan_raw, LAYER_PAN_MAX};
 pub use measured::{
     supersaw_outer_cents, supersaw_voice_ratio, ENV_DECAY_TAU_FRACTION_MEASURED,
     FILTER_ENV_OCTAVES_MEASURED, OSC_ENV_PITCH_OCTAVES_MEASURED, SUPERSAW_OUTER_CENTS,
@@ -410,6 +412,10 @@ pub struct SynthLayer {
     /// Opt-in `--synth-unison-sync`: the unison voices of an ANALOG layer start in phase, as the
     /// oscillator phases do in the firmware at key-down (`docs/research/synth-unison-phase.md`).
     pub unison_sync: bool,
+    /// Stored layer pan of the program, -60 (left) to 60 (right).
+    pub layer_pan: i8,
+    /// Opt-in `--synth-layer-pan`: `layer_pan` is heard (`layer_pan.rs`).
+    pub layer_pan_law: bool,
     /// Start phases of the voice channels from the OS update file (`p_start_phases.rs`), set with
     /// the switch above; `None` keeps the ASSUMED spread.
     pub stage_unison_phases: Option<std::sync::Arc<p_start_phases::StartPhases>>,
@@ -525,6 +531,10 @@ pub struct SynthLayer {
     /// (`synth_params.rs`), not duplicated per voice (TD-05). `None` when the selection has no
     /// captured table. Read only when `fw_fm_voice` is on.
     pub fw_fm_program: Option<FmProgram>,
+    /// With `fw_fm_voice`, opt-in (default off, `--synth-fm-phases`): a new note sets the operator
+    /// phases as the DSP does (`fw_fm::phases`) instead of starting them at zero. The engine voice
+    /// slot takes the firmware voice record of the same number (ASSUMED).
+    pub fm_note_phases: bool,
     /// Strip chain only, on by default since D57: the envelope rate indices come straight from the
     /// stored knobs (`strip_knobs`, `fw_knob_laws.rs`: index = knob - 64, VERIFIED run) instead of
     /// the ASSUMED displayed-time search of `strip_map.rs`. Layers without knobs keep the search.
@@ -810,6 +820,8 @@ impl SynthLayer {
             stage_unison_words: None,
             stage_unison: false,
             unison_sync: false,
+            layer_pan: 0,
+            layer_pan_law: false,
             stage_unison_phases: None,
             strip_stage: None,
             strip_stages: true,
@@ -840,6 +852,7 @@ impl SynthLayer {
             wave_bank: false,
             fw_fm_voice: false,
             fw_fm_program: None,
+            fm_note_phases: false,
             knob_laws: true,
             knob_words: false,
             fw_cutoff: false,

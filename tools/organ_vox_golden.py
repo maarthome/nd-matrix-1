@@ -7,7 +7,8 @@ The vectors are derived values, no firmware data: the bit-exact SHARC models of 
 low-pass coefficients rebuilt from `CUTOFF_RATIO`, the image output sections), so the Rust modules
 `vox_bank.rs`, `vox_output.rs` and `vox_shaper.rs` are checked against the verified arithmetic.
 
-    python tools/organ_vox_golden.py rust > crates/nord-core/src/organ/vox_golden.rs
+    python tools/organ_vox_golden.py rust SRAM/core1_sram.bin \\
+        > crates/nord-core/src/organ/vox_golden.rs
     python tools/organ_vox_golden.py cutoffs SRAM/core1_sram.bin --exe target/release/sharc-chain
 """
 
@@ -15,7 +16,6 @@ from __future__ import annotations
 
 import argparse
 import math
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -23,6 +23,7 @@ from pathlib import Path
 import numpy as np
 import organ_post_ref as pr
 import organ_shaper as sh
+import organ_vox_image as vi
 
 FRAMES = 1200  # frames run per scenario
 STRIDE = 25  # one record every STRIDE frames
@@ -101,28 +102,21 @@ def memory(depth_word: int) -> pr.Mem:
     return m
 
 
-IMAGE_RS = Path(__file__).resolve().parents[1] / "crates/nord-core/src/organ/vox_image.rs"
-
-
-def image_words(name: str) -> list[int]:
-    """The u32 words of one `pub(super) const NAME` array (or scalar) of `vox_image.rs`."""
-    text = IMAGE_RS.read_text()
-    body = re.search(rf"const {name}: [^=]*= ([^;]*);", text, re.S).group(1)
-    return [int(w, 16) for w in re.findall(r"0x([0-9A-Fa-f]+)", body)]
-
-
-def sine_memory() -> pr.Mem:
+def sine_memory(sram: bytes) -> pr.Mem:
     """Sine bank memory of the image start state (no vibrato, offset word 0.5)."""
     m = pr.Mem()
     m[pr.OFFSET], m[pr.DEPTH] = 0x40000000, 0
-    ladder, phases = image_words("SINE_LADDER"), image_words("SINE_START")
-    gains, poly = image_words("SINE_GAIN_WORDS"), image_words("SINE_POLY_WORDS")
+    d = vi.load(sram)
+    ladder = d["ladder"]
+    phases = [d["sine_ph"][j] for j in (0, 24, 32)]
+    gains = [d["gains"][j] for j in (0, 12, 24, 32)]
+    poly = [d["consts"][i] for i in (4, 6, 8, 10)]
     for j in range(pr.SINES):
         m[pr.SINE_PH + j] = phases[0 if j < 24 else 1 if j < 32 else 2]
         m[pr.LADDER + j] = ladder[j]
         m[pr.GAINS + j] = gains[0 if j < 12 else 1 if j < 24 else 2 if j < 32 else 3]
     for lane in (0, 1):
-        m[pr.BASE_IN + lane] = image_words("SINE_BASE")[0]
+        m[pr.BASE_IN + lane] = d["base"][0]
         m[pr.CONSTS + lane] = 0xFFFFFFE2  # float scale -30
         m[pr.CONSTS + 2 + lane] = pr.f2u(-1.0)
         for t, w in enumerate(poly):
@@ -132,9 +126,9 @@ def sine_memory() -> pr.Mem:
     return m
 
 
-def bucket_signals(frames: int = FRAMES, stride: int = STRIDE):
+def bucket_signals(sram: bytes, frames: int = FRAMES, stride: int = STRIDE):
     """`records[r][b]` = bucket `b` of frame `r * stride` (two frames per post stage call)."""
-    m = sine_memory()
+    m = sine_memory(sram)
     per_frame = []
     for _ in range(frames // 2 + 1):
         pr.sines(m)
@@ -203,14 +197,15 @@ def fmt(v: float) -> str:
     return s if any(c in s for c in ".en") else s + ".0"
 
 
-def rust_file() -> str:
+def rust_file(sram: bytes) -> str:
     table = table_values()
     lines = [
         "//! Golden vectors of the Vox note bank, waveshaper and output stage.",
         "//!",
-        "//! Regenerate with `python tools/organ_vox_golden.py rust`: the bit-exact SHARC models",
-        "//! of `tools/organ_post_ref.py` (verified against the oracle) run on closed-form",
-        "//! tables. Derived values only, no firmware data. Provenance:",
+        "//! Regenerate with `python tools/organ_vox_golden.py rust <core1_sram.bin>`: the SHARC",
+        "//! models of `tools/organ_post_ref.py` (verified against the oracle) run on closed-form",
+        "//! tables; the sine buckets start from the words of the user's image. Model outputs",
+        "//! only, no firmware data. Provenance:",
         "//! `docs/specs/organ-engine.md` section 3.1.7.",
         "#![allow(clippy::approx_constant, clippy::excessive_precision)]",
         "",
@@ -232,7 +227,7 @@ def rust_file() -> str:
         lines.append(f"pub(super) const {name}: [[f32; {len(notes)}]; {len(rec)}] = [")
         lines += ["    [" + ", ".join(fmt(v) for v in r) + "]," for r in rec]
         lines.append("];")
-    rec = bucket_signals()
+    rec = bucket_signals(sram)
     lines.append("#[rustfmt::skip]")
     lines.append(f"pub(super) const B_PLAIN: [[f32; 12]; {len(rec)}] = [")
     lines += ["    [" + ", ".join(fmt(v) for v in r) + "]," for r in rec]
@@ -284,13 +279,15 @@ def measured_cutoffs(exe: str, image: str) -> list[float]:
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("rust")
+    sub.add_parser("rust").add_argument(
+        "sram", help="local core 1 SRAM image (see organ_vox_image)"
+    )
     c = sub.add_parser("cutoffs")
     c.add_argument("image")
     c.add_argument("--exe", required=True)
     ns = ap.parse_args(argv)
     if ns.cmd == "rust":
-        sys.stdout.write(rust_file())
+        sys.stdout.write(rust_file(Path(ns.sram).read_bytes()))
     else:
         ratios = measured_cutoffs(ns.exe, ns.image)
         print(ratios)

@@ -140,7 +140,19 @@ impl SynthLayer {
         let fw_fm = (self.osc_mode == SynthOscMode::Fm && self.fw_fm_voice)
             .then_some(())
             .and(self.fw_fm_program.as_ref())
-            .map(|p| FmVoiceStream::new(p.ty));
+            .map(|p| {
+                if !self.fm_note_phases {
+                    return FmVoiceStream::new(p.ty);
+                }
+                // Unison: the DSP gets no flags and no offsets, every operator runs free.
+                let phases = if self.unison == 0 {
+                    p.note_phases(idx)
+                } else {
+                    Default::default()
+                };
+                let slot = &self.voices[idx];
+                FmVoiceStream::note_on(p.ty, slot.fw_fm.as_ref(), slot.active, &phases)
+            });
 
         let key = self.sample_key(note, octave);
         let (semis, cents) = self.sample_tune();
@@ -152,6 +164,7 @@ impl SynthLayer {
                 semis,
                 cents,
                 velocity: velocity.clamp(1, 127),
+                fast_atk: self.sample_dynamics.fast_atk(),
                 slot: 0,
             });
             sample_follow::SampleFollow::new(freq, glide_from, ladder)
