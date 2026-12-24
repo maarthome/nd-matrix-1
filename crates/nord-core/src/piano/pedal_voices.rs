@@ -19,8 +19,9 @@ impl PianoLayer {
         !self.damper_pedal_down || self.firmware_pedal_voices
     }
 
-    /// All Sound Off: stops every voice (release samples too), the modelled pedal noise and the
-    /// string resonance at once. The pedal positions stay. No allocation.
+    /// All Sound Off: stops every voice (release samples too), the modelled pedal noise, the
+    /// string resonance and the timbre filters at once. The pedal positions and the installed
+    /// filter table stay. No allocation.
     pub(crate) fn cut_voices(&mut self) {
         for v in &mut self.voices {
             v.active = false;
@@ -35,6 +36,11 @@ impl PianoLayer {
         self.pedal_noise_env = 0.0;
         self.pedal_brush_env = 0.0;
         self.pedal_lp_state = 0.0;
+        self.timbre_lp = 0.0;
+        self.timbre_bp_state = [0.0; 2];
+        self.timbre_low_lp = 0.0;
+        // the next frame rebuilds the firmware filter with cleared states
+        self.timbre_filter.idle();
         self.silence_pedal_noise();
     }
 
@@ -81,6 +87,22 @@ mod tests {
             .filter(|v| v.active)
             .map(|v| (v.stroke_idx, v.amp))
             .collect()
+    }
+
+    #[test]
+    fn cut_voices_silences_every_timbre_from_the_first_frame() {
+        use super::super::PianoTimbre::{Bright, Dyno1, Dyno2, Mid, Off, Soft};
+        for timbre in [Off, Soft, Mid, Bright, Dyno1, Dyno2] {
+            let mut layer = layer(true);
+            layer.timbre = timbre;
+            layer.note_on(60, 100);
+            for _ in 0..2400 {
+                layer.render_frame();
+            }
+            layer.cut_voices();
+            let tail = (0..4800).any(|_| layer.render_frame() != [0.0; 2]);
+            assert!(!tail, "{timbre:?} still sounds");
+        }
     }
 
     #[test]
