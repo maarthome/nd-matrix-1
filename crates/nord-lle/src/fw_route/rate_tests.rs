@@ -1,6 +1,6 @@
 //! The wiring at the firmware FX pass rate, on the synthetic chips of [`super::tests`].
 
-use super::tests::{dm, engine, plan, run, Tone, ORGAN_WORD};
+use super::tests::{dm, engine, plan, run, Tone, FW_RATE_MARK, ORGAN_WORD};
 use super::*;
 
 #[test]
@@ -27,8 +27,16 @@ fn an_fx_pass_takes_the_whole_voice_bus_and_both_organ_frames_of_one_tone_pass()
 }
 
 #[test]
-fn the_default_leaves_the_fx_nodes_at_their_own_rate() {
-    let mut e = engine();
-    let levels = e.set_fw_routing_at(plan(), false).unwrap();
-    assert!(!report(&levels).contains("firmware pass rate"));
+fn only_the_opt_in_switches_both_fx_nodes_to_the_firmware_rate() {
+    for on in [false, true] {
+        let mut e = engine();
+        let levels = e.set_fw_routing_at(plan(), on).unwrap();
+        assert_eq!(report(&levels).contains("firmware pass rate"), on);
+        // nodes 0..4 are tone chips, 4 and 5 the FX cores
+        let marked: Vec<u32> = (0..6)
+            .map(|n| dm(&mut e, n).dm_read(FW_RATE_MARK).unwrap())
+            .collect();
+        let fx = u32::from(on);
+        assert_eq!(marked, [0, 0, 0, 0, fx, fx], "on={on}");
+    }
 }

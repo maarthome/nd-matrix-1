@@ -13,8 +13,10 @@ use nord_sharc::runner::audio_bus::Frame;
 pub(super) struct Memory {
     pub(super) core: Core,
     pub(super) detached: bool,
-    pub(super) fw_rate: bool,
 }
+
+/// DM word a [`Memory`] chip writes when it takes the firmware FX rate.
+pub(super) const FW_RATE_MARK: u32 = 0x7F0;
 
 impl BusNode for Memory {
     fn in_frames(&self) -> usize {
@@ -28,7 +30,8 @@ impl BusNode for Memory {
         true
     }
     fn set_fx_fw_rate(&mut self, on: bool) -> bool {
-        self.fw_rate = on;
+        // the engine owns the node: a test sees the switch through its memory
+        let _ = self.core.dm_write(FW_RATE_MARK, u32::from(on));
         true
     }
     fn run_pass(&mut self, _: &[Frame]) -> Result<Vec<Frame>, String> {
@@ -85,7 +88,6 @@ fn engine_of(names: &[&str]) -> LleEngine<FakeArm> {
             node: Box::new(Memory {
                 core: Core::new(&[]),
                 detached: false,
-                fw_rate: false,
             }),
         })
         .collect();
@@ -301,7 +303,6 @@ fn an_smp_unit_is_split_over_the_fx_cores_and_two_units_fill_a_ring_half() {
                 Box::new(Memory {
                     core: Core::new(&[]),
                     detached: false,
-                    fw_rate: false,
                 })
             },
         })
@@ -342,7 +343,6 @@ fn the_engine_pitch_link_stays_on_under_the_firmware_routing() {
             let mut memory = Memory {
                 core: Core::new(&[]),
                 detached: false,
-                fw_rate: false,
             };
             if *n == "sy" {
                 put_tcbs(&mut memory.core);
@@ -446,7 +446,6 @@ fn fx_trace(threads: usize, ticks: u32) -> Vec<Vec<u32>> {
             let mut memory = Memory {
                 core: Core::new(&[]),
                 detached: false,
-                fw_rate: false,
             };
             if *n == "sy" {
                 put_tcbs(&mut memory.core);

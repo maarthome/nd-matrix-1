@@ -407,6 +407,42 @@ mod tests {
     }
 
     #[test]
+    fn the_wrapper_forwards_the_fx_rate_to_a_pass_node_and_to_any_other() {
+        struct Rated;
+        impl BusNode for Rated {
+            fn in_frames(&self) -> usize {
+                0
+            }
+            fn set_fx_fw_rate(&mut self, _on: bool) -> bool {
+                true
+            }
+            fn run_pass(&mut self, _input: &[Frame]) -> Result<Vec<Frame>, String> {
+                Ok(vec![])
+            }
+        }
+        let (mut other, _h) = TierNode::other(Box::new(Rated));
+        assert!(other.set_fx_fw_rate(true));
+        let preset = nord_sharc::runner::live_presets::preset_named("fx1").unwrap();
+        let core = Core::new(&[]);
+        let job = nord_sharc::runner::pass_sched::PassJob::from_preset(
+            "fx1",
+            core,
+            &preset,
+            vec![],
+            Engine::Interp,
+        );
+        let (mut fx, _h) = TierNode::pass(CoreNode::new(
+            job,
+            None,
+            nord_sharc::runner::lle_system::tone_tap(),
+            2,
+        ));
+        assert_eq!(fx.every(), 2);
+        assert!(fx.set_fx_fw_rate(true));
+        assert_eq!(fx.every(), 1);
+    }
+
+    #[test]
     fn a_node_without_a_uop_pass_loop_stays_on_the_interpreter_whatever_is_asked() {
         let (mut n, h) = TierNode::other(Box::new(SyntheticOther));
         h.request(SharcTier::Uop);
