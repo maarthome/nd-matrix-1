@@ -303,6 +303,7 @@ Nord Piano files (`.npno`) store multisampled acoustic, electric, clavinet, harp
 - `NpnoInstrument::root_key_for_note(&self, note: u8) -> Option<u8>`
 - `NpnoInstrument::cents_detune_for_note(&self, note: u8) -> i8`
 - `decode_npno_stroke(raw_payload: &[u8], channels: u16, npages: u16, total_frames: usize, init_left: [i16; 4], init_right: [i16; 4]) -> Result<(Vec<f32>, Vec<f32>), String>`
+- `decode_npno_stroke` rejects a `total_frames` word above `npages * floor((1022 ch - 2) * 8 / ch)`, the most its pages can hold at any residual width, and reserves no more than the pages decode to at their own widths. The word is untrusted file data.
 - `encode_npno_stroke(left: &[f32], right: Option<&[f32]>, nbits: u8, order: u8) -> ([i16; 4], [i16; 4], u16, Vec<u8>)` (synthetic fixture encoder)
 
 ### 5.3 NSMP Sample Library Format & Fixed-LPC Audio Codec (`.nsmp4`)
