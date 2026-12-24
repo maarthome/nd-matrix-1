@@ -337,6 +337,7 @@ impl NpnoLevel {
         let law = law.into();
         let velocity = velocity.clamp(1, 127);
         let t = u16::from(touch.velocity_position(velocity));
+        let t = super::soft_stroke::raised_position(t, law.position_word);
         let Some(main) = self.pick(note, 0, t) else {
             return VoiceList::default();
         };

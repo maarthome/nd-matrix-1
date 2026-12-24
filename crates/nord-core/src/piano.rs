@@ -72,6 +72,7 @@ mod smp_unit;
 mod soft_pedal;
 #[cfg(test)]
 mod soft_release_pedal_tests;
+mod soft_stroke;
 pub mod stream_edge;
 #[cfg(test)]
 mod stream_edge_tests;
