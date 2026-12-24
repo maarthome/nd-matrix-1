@@ -32,3 +32,5 @@ Every Nord Stage 4 front-panel control from the manual exists in the emulator wi
 - Tests check unique ids, pages 11-53, `Bound` ids against `nord-plugin` sources, bean existence, and pinned counts.
 - `docs/specs/control-inventory.md` §2/§4/§5 and the gap list rewritten; `visual-style-and-panel.md` §4.6 gains the green split LEDs and unknown fader LED count.
 - Not done: per-knob photo comparison, layout rects (`rect_mm`), renderers.
+
+2026-12-24: B8 is scrapped ([D1207](../docs/decisions/D1207-scrap-the-classic-25d-panel-tasks.md)), so the per-knob check can no longer wait for a B8 layout. The counts in the Summary are historical: `docs/specs/control-inventory.md` now lists 274 controls, `Bound` 208, `UiOnly` 66, `Unsupported` 0.

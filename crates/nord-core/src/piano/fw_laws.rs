@@ -52,6 +52,7 @@ impl PianoLayer {
         XLaw {
             dyn_comp: self.level_dyn_comp(),
             harpsichord_shift: self.firmware_harpsichord_touch,
+            position_word: self.timbre_position_word(),
         }
     }
 
@@ -200,6 +201,37 @@ mod tests {
         half.firmware_release_time = true;
         half.damper_half = true;
         assert!((env_after(&mut half, 100) - (-0.1f32 / 0.180).exp()).abs() < 1e-3);
+    }
+
+    /// Release type 1 without Soft Release falls linearly over the per-key code's time.
+    #[test]
+    fn a_timed_ramp_falls_linearly_without_soft_release() {
+        let ramp = |flag: u8, soft: bool| {
+            let mut piano = layer_of(flag, 1, |image| image[0x238 + 60] = 23);
+            piano.soft_release = soft;
+            piano.firmware_release_time = true;
+            piano
+        };
+        let time = crate::piano::ramp_release::ramp_seconds(23);
+        // Soft Release off, and on for a sound without the data.
+        for (flag, soft) in [(1, false), (0, true)] {
+            for ms in [2usize, 7, 12] {
+                let env = env_after(&mut ramp(flag, soft), ms);
+                let want = 1.0 - ms as f32 * 1e-3 / time;
+                assert!(
+                    (env - want).abs() < 2e-3,
+                    "{flag} {soft} {ms}: {env} {want}"
+                );
+            }
+            assert_eq!(env_after(&mut ramp(flag, soft), 20), 0.0);
+        }
+        // Soft Release with data: exponential, the record's soft code.
+        let env = env_after(&mut ramp(1, true), 20);
+        assert!((env - (-0.020f32 / 0.088).exp()).abs() < 1e-3, "{env}");
+        // Off the switch the engine keeps its time.
+        let mut off = ramp(1, false);
+        off.firmware_release_time = false;
+        assert!((env_after(&mut off, 20) - (-0.020f32 / 0.080).exp()).abs() < 1e-3);
     }
 
     /// The half pedal marks a released voice with `soft_release`; after the lift that mark must
