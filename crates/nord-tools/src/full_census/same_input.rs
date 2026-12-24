@@ -18,7 +18,7 @@ const SETTLE_FRAMES: usize = 48_000;
 /// `no_reverb_ring_words`: the captured reverb words; `no_mod1_clock`: before D1314b; the others: before D1314 and D1314a). The names the D1314 ones had while off are still accepted and
 /// change nothing. `pump_clock_kbd_restart` is not offered: it acts on a key
 /// press and this harness sends none.
-pub const FX_SWITCHES: [&str; 23] = [
+pub const FX_SWITCHES: [&str; 24] = [
     "mod1_unit_calls",
     "compressor_first",
     "no_pump_clock_law",
@@ -35,6 +35,7 @@ pub const FX_SWITCHES: [&str; 23] = [
     "no_mod1_rate_morph",
     "no_eq_unit_calls",
     "no_eq_word_laws",
+    "eq_synth_words",
     "delay_analog_fw",
     "no_spring_color",
     "no_mod1_clock",
@@ -114,6 +115,7 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
                 fx.eq_word_laws = false;
                 continue;
             }
+            "eq_synth_words" => &mut fx.eq_synth_words,
             "delay_analog_fw" => &mut fx.delay_analog_fw,
             "no_spring_color" => {
                 fx.spring_color = false;
