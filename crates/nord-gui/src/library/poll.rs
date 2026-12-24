@@ -35,7 +35,11 @@ impl BackupLibraryState {
         }
         for req in panel.program_ui.take_requests() {
             match req {
-                LoadRequest::Program(entry) => self.load_program_entry(&entry, panel, audio),
+                LoadRequest::Program(entry) => {
+                    self.load_program_entry(&entry, panel, audio);
+                    // This area's own load: its location stays the one selected.
+                    panel.program_ui.note_panel(&panel.prog_id);
+                }
                 LoadRequest::Piano { entry, slot_b } => {
                     self.piano_slot_b = slot_b;
                     self.request_piano_entry(&entry);
@@ -64,6 +68,7 @@ impl BackupLibraryState {
     /// Applies the Program Change received on the Global channel and the Program Up / Down
     /// presses of the pedals (`HostRequests`, posted by the audio thread).
     fn poll_host_requests(&mut self, panel: &mut Stage4PanelState, audio: &AudioHandle) {
+        panel.program_ui.follow_panel(&panel.prog_id);
         let cell = audio.telemetry().cell();
         let mailbox = cell.requests();
         if let Some(req) = mailbox.take_program() {
@@ -309,6 +314,18 @@ mod tests {
         cell.requests().post_step(-1);
         lib.poll_results(&mut panel, &audio);
         assert_eq!(panel.program_ui.loc.index(), 128 + 5, "net +1 step");
+    }
+
+    #[test]
+    fn program_up_steps_from_the_program_another_path_loaded() {
+        let mut lib = BackupLibraryState::new();
+        let (audio, _rx) = AudioHandle::new();
+        let mut panel = Stage4PanelState::default();
+        lib.poll_results(&mut panel, &audio);
+        panel.prog_id = "C:45".to_string(); // Prev/Next, the browser or a dropped file
+        audio.telemetry().cell().requests().post_step(1);
+        lib.poll_results(&mut panel, &audio);
+        assert_eq!(panel.program_ui.loc.label(), "C:46");
     }
 
     #[test]

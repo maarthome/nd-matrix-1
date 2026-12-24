@@ -68,6 +68,23 @@ impl ProgramUi {
         }
     }
 
+    /// Moves to the location the panel shows when another part of the app (Prev/Next, the
+    /// browser, a dropped file) changed it, so program stepping starts from the loaded program.
+    pub fn follow_panel(&mut self, prog_id: &str) {
+        if prog_id != self.last_prog_id {
+            if let Some(loc) = super::store::ProgLoc::parse(prog_id) {
+                self.loc = loc;
+                self.browse = loc;
+            }
+            self.note_panel(prog_id);
+        }
+    }
+
+    /// Records the panel location this area already accounts for (its own loads).
+    pub fn note_panel(&mut self, prog_id: &str) {
+        self.last_prog_id = prog_id.to_string();
+    }
+
     /// End of a frame: the values the panel state should now carry.
     pub fn write_back(
         &mut self,
