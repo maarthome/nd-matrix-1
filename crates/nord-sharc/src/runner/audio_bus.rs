@@ -27,6 +27,8 @@
 //! are independent except through a [`PassHook`], which names the nodes it touches.
 use std::collections::VecDeque;
 
+#[cfg(test)]
+mod hook_data_tests;
 mod pool;
 mod scratch;
 mod tick;

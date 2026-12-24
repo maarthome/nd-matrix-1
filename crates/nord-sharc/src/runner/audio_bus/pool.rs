@@ -99,19 +99,32 @@ pub(super) struct Pool {
 
 impl Pool {
     pub fn new(workers: usize, nodes: usize) -> Self {
-        let shared = Arc::new(Shared::default());
+        Self::start(workers, nodes, |shared| {
+            std::thread::spawn(move || work(&shared))
+        })
+    }
+
+    /// [`Pool::new`] with the thread start of the caller. The pool exists before the first worker,
+    /// so a `spawn` that panics drops it, which stops and joins the workers already running.
+    fn start(
+        workers: usize,
+        nodes: usize,
+        mut spawn: impl FnMut(Arc<Shared>) -> JoinHandle<()>,
+    ) -> Self {
+        let mut pool = Self {
+            shared: Arc::default(),
+            threads: Vec::with_capacity(workers),
+        };
         {
-            let mut q = shared.lock();
+            let mut q = pool.shared.lock();
             q.todo.reserve(nodes);
             q.done.reserve(nodes);
         }
-        let threads = (0..workers)
-            .map(|_| {
-                let shared = shared.clone();
-                std::thread::spawn(move || work(&shared))
-            })
-            .collect();
-        Self { shared, threads }
+        for _ in 0..workers {
+            let thread = spawn(pool.shared.clone());
+            pool.threads.push(thread);
+        }
+        pool
     }
 
     pub fn workers(&self) -> usize {
@@ -230,6 +243,24 @@ mod tests {
     fn the_lowest_failing_node_is_reported_and_a_panic_does_not_hang() {
         assert_eq!(run(&[1, 9, 8]).0, Some((1, "panicked: nine".into())));
         assert_eq!(run(&[1, 8, 9]).0, Some((1, "eight".into())));
+    }
+
+    #[test]
+    fn a_failed_start_stops_and_joins_the_workers_already_running() {
+        let mut shared = std::sync::Weak::new();
+        let mut started = 0;
+        let failed = catch_unwind(AssertUnwindSafe(|| {
+            Pool::start(3, 1, |s| {
+                assert!(started < 2, "no third thread");
+                started += 1;
+                shared = Arc::downgrade(&s);
+                std::thread::spawn(move || work(&s))
+            })
+        }));
+        assert!(failed.is_err());
+        assert_eq!(started, 2);
+        // every worker holds the queues until it returns, so none is left
+        assert_eq!(shared.strong_count(), 0);
     }
 
     #[test]
