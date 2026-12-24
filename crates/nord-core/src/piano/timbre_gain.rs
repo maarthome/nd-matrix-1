@@ -97,11 +97,13 @@ pub fn raw_of(timbre: PianoTimbre) -> u8 {
 ///
 /// VERIFIED: the table is the control flow of the handler `0xC011EC2C` / `0xC00B281C`, read from the code
 /// and run for the generic path (`kEq` 0..=7 gave `0, 0x10, 0x11, 0x12, 0, 0x10, 0x11, 0x12`).
-/// The family of the Electric classes 2 and 3 depends on `[sound + 0x64B8]`, the major version of the
-/// `.npno` (the u32 at header offset `0x14` divided by 100): above 5 the five modes `0x13..=0x17`, else
-/// three. VERIFIED (ARM run, `docs/research/piano-timbre-gain.md` s4.1): the field reads 6 for the 6.x
-/// files; every file of the factory backup is 6.x (test `factory_electric_files_take_five_modes`). The
-/// three-mode family of older files is not ported. The Clav class 4 stores `0, 1, 4, 5, 8, 9, 0xC, 0xF` (modes without gain tables: `None`).
+/// The family of the Electric classes 2 and 3 depends on `[sound + 0x64B8]`, the major version of
+/// the `.npno` (the u32 at header offset `0x14` divided by 100): above 5 the five modes
+/// `0x13..=0x17`, else three. VERIFIED (ARM run, `tools/arm_piano_family_field.py`,
+/// `docs/research/piano-timbre-gain.md` s4.1): the field reads 6 on all 11 Electric files of the
+/// factory backup (test `factory_electric_files_take_five_modes`). The three-mode family of older
+/// files is not ported. The Clav class 4 stores `0, 1, 4, 5, 8, 9, 0xC, 0xF` (modes without gain
+/// tables: `None`).
 pub fn mode_for_class(class: Option<u8>, raw: u8) -> Option<u8> {
     match class {
         Some(4) => None,

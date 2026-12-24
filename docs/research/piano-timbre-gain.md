@@ -58,10 +58,14 @@ word = f32(amp / 2^23)          unity amp = 0x200000 = 0.25
 | Item | Result | Tag |
 |---|---|---|
 | Family helper `0xC00B281C` | class 4 gives 1; classes 2 and 3 give 2 when the field is above 5, else 3; other classes 0 | VERIFIED (disassembly) |
-| Field after load and select | 6 for EP1 6.1, EP8 6.2, EP9 6.0 and Wurlitzer 1 6.3 | VERIFIED (ARM run) |
+| Field after load and select | equal to the file's major version, 6, on all 11 Electric files | VERIFIED (ARM run, `tools/arm_piano_family_field.py`) |
 | Factory files | all 11 Electric `.npno` are 6.x | VERIFIED (test `factory_electric_files_take_five_modes`) |
 
 So every factory Electric sound takes the five-mode family, and `Dyno1` / `Dyno2` are modes `0x16` / `0x17` as the port has them. A user file of major version 5 or older would take three modes; that family is not ported (no such file here to check it).
+
+```bash
+uv run --with unicorn --with capstone python tools/arm_piano_family_field.py target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --cache target/keydown.snap --ns4b "<backup>.ns4b"
+```
 
 ## 5. Reproduce
 
@@ -120,7 +124,7 @@ Response per mode ([piano-timbre-filter-response.csv](data/piano-timbre-filter-r
 | `0x19` | classes 5/6 Soft | unity | 0 dB |
 | `0x1A` | not reached by the map | bass-side boost, -28 dB at 12.8 kHz | +11 dB |
 
-The mode of an Electric timbre follows `mode_for_class` (five-mode family, EMPIRICAL, s3).
+The mode of an Electric timbre follows `mode_for_class` (five-mode family on 6.x files, VERIFIED, s4.1).
 
 ### 7.3 The generic and Electric modes are filtered too
 
@@ -132,7 +136,7 @@ Opt-in `--firmware-piano-timbre` plus an OS update file in `NS4_WAVE_TABLES` (`p
 
 Checked: with the real Clavinet D6 sample the ratio of the filtered to the unfiltered layer output equals the retuned table response (harmonics 1 to 40 of a C3 note within 0.06 dB for all eight Clav values; layer RMS against the flat output -10.0 to +8.0 dB, peak 0.38; a scratch test, not committed).
 
-Open: section 0 (the rocker order is s9); the Electric mode family; the gain of the whole path against a hardware clip (no keyboard).
+Open: section 0 (the rocker order is s9); the three-mode family of files older than 6.x (s4.1); the gain of the whole path against a hardware clip (no keyboard).
 
 ## 8. Audio comparison with the LLE (2026-12-23)
 
