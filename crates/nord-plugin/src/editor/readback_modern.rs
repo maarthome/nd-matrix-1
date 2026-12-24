@@ -85,17 +85,23 @@ fn sync_strip_chips(
     modern: &mut nord_gui::modern_ui::ModernUiState,
     s: &mut Stage4PanelState,
 ) {
+    let [organ_sus_a, organ_sus_b] = &mut s.organ_ui.sustped;
+    let [organ_pb_a, organ_pb_b] = &mut s.organ_ui.pstick;
+    for (slot, id) in [
+        (organ_sus_a, "ped_sustped_1"),
+        (organ_sus_b, "ped_sustped_2"),
+        (organ_pb_a, "ped_pstick_1"),
+        (organ_pb_b, "ped_pstick_2"),
+        (&mut modern.piano_sus, "ped_sustped_3"),
+        (&mut modern.piano_pb, "ped_pstick_3"),
+    ] {
+        flag_from(idx, id, slot);
+    }
     use nord_gui::modern_ui::zones::Section;
     let synth = 5 + modern.kb.focus(Section::Synth).min(2);
-    for (slot, id) in [
-        (&mut modern.organ_sus, "ped_sustped_1".to_string()),
-        (&mut modern.organ_pb, "ped_pstick_1".to_string()),
-        (&mut modern.piano_sus, "ped_sustped_3".to_string()),
-        (&mut modern.piano_pb, "ped_pstick_3".to_string()),
-        (&mut modern.synth_sus, format!("ped_sustped_{synth}")),
-        (&mut modern.synth_pb, format!("ped_pstick_{synth}")),
-    ] {
-        flag_from(idx, &id, slot);
+    flag_from(idx, &format!("ped_sustped_{synth}"), &mut modern.synth_sus);
+    for (n, slot) in (5u8..).zip(&mut s.synth_ui.pstick) {
+        flag_from(idx, &format!("ped_pstick_{n}"), slot);
     }
     for (n, range) in (5u8..).zip(&mut s.synth_ui.pstick_range) {
         let ids = [format!("ped_range_inv_{n}"), format!("ped_range_{n}")];
@@ -424,5 +430,20 @@ mod modern_sync_tests {
         idx.arm("ped_range_inv_5");
         sync_modern_from_params(&idx, &mut modern, &mut s);
         assert_eq!(s.synth_ui.pstick_range[0], 7);
+    }
+
+    #[test]
+    fn organ_b_and_synth_c_pedal_routing_follow_the_host() {
+        let mut p = Stage4Params::default();
+        p.pedals.layers[1].sustped = nih_plug::prelude::BoolParam::new("s", true);
+        p.pedals.layers[6].pstick = nih_plug::prelude::BoolParam::new("p", false);
+        let p = std::sync::Arc::new(p);
+        let idx = ParamIndex::new(&*p);
+        let mut modern = nord_gui::modern_ui::ModernUiState::new(true);
+        let mut s = Stage4PanelState::default();
+        s.synth_ui.pstick[2] = true;
+        sync_modern_from_params(&idx, &mut modern, &mut s);
+        assert!(s.organ_ui.sustped[1]);
+        assert!(!s.synth_ui.pstick[2]);
     }
 }

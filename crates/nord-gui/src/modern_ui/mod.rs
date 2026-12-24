@@ -1150,7 +1150,7 @@ fn render_morph_ribbon(
                                     .on_hover_text(format!("Layer Scene {lbl}"))
                                     .clicked()
                                 {
-                                    modern.scene_ii = is_ii;
+                                    modern.show_scene(state, is_ii);
                                     audio.send_command(AudioCommand::Program(
                                         ProgramEdit::LayerScene2(is_ii),
                                     ));
@@ -1254,6 +1254,9 @@ fn step_program(
 
 #[cfg(test)]
 mod shell_tests;
+
+#[cfg(test)]
+mod showback_tests;
 
 #[cfg(test)]
 mod tests {
