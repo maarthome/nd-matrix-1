@@ -61,6 +61,7 @@ mod loop_tests;
 pub(crate) mod pedal_noise;
 mod pedal_restrike;
 mod pedal_voices;
+pub mod ramp_release;
 mod run_switches;
 mod sample_loop;
 mod sfz;
@@ -727,6 +728,9 @@ struct PianoVoice {
     /// Decay factor of the sound's own release time, computed once per voice and per law
     /// `(time_law, soft)` (the inner `None`: the sound leaves the time alone).
     own_release_dec: Option<((bool, bool), Option<f32>)>,
+    /// Gain step per sample of a timed-ramp release (`ramp_release.rs`), set on the first
+    /// frame that ramps.
+    ramp_step: Option<f32>,
     is_release_sample: bool,
     note: u8,
     /// Key the stroke was chosen for: `note` plus the octave shift. Per-key file tables are
@@ -1226,6 +1230,7 @@ impl PianoLayer {
             soft_release: false,
             half_pedal_mark: false,
             own_release_dec: None,
+            ramp_step: None,
             is_release_sample: false,
             note,
             sounding_key: effective_note,
@@ -1359,6 +1364,7 @@ impl PianoLayer {
             soft_release: self.effective_soft_release(),
             half_pedal_mark: false,
             own_release_dec: None,
+            ramp_step: None,
             is_release_sample: true,
             note,
             sounding_key: effective_note,
@@ -1832,7 +1838,22 @@ impl PianoLayer {
                     v.own_release_dec = Some((want, dec));
                     dec
                 });
+                // A timed ramp without Soft Release falls linearly instead of by a factor.
+                let ramp = v
+                    .stroke_idx
+                    .filter(|_| own.is_none() && time_law)
+                    .and_then(|_| {
+                        let model = self.sound.as_ref()?.firmware_level.as_ref()?;
+                        model.ramp_release_s(key)
+                    });
+                if let Some(seconds) = ramp {
+                    let step = *v.ramp_step.get_or_insert_with(|| {
+                        ramp_release::step_per_sample(v.env, seconds, self.sample_rate)
+                    });
+                    v.env = (v.env - step).max(0.0);
+                }
                 v.env *= match own {
+                    _ if ramp.is_some() => 1.0,
                     Some(dec) => dec,
                     None if v.soft_release => {
                         *dec_soft.get_or_insert_with(|| (-inv_fs / 0.180).exp())

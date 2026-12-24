@@ -152,6 +152,17 @@ impl NpnoLevel {
         }
     }
 
+    /// The time of the linear fall of a timed-ramp release (type 1) of `note`, from the per-key
+    /// code; `None` for the other release types. With Soft Release such a sound turns
+    /// exponential ([`Self::release_tau_s`]), which the caller asks first.
+    pub fn ramp_release_s(&self, note: u8) -> Option<f32> {
+        (self.facts.release_type == 1).then(|| {
+            super::super::ramp_release::ramp_seconds(
+                self.facts.key_codes[usize::from(note.min(127))],
+            )
+        })
+    }
+
     /// Release type 2: Soft Release does not change the release time.
     pub fn release_is_shaped(&self) -> bool {
         self.facts.release_type == 2
