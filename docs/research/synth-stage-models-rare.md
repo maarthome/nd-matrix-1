@@ -38,7 +38,7 @@ Two details of the fixed-point form that the `f32` cores drop: SYNC 0 keeps the 
 
 ## Implications
 
-- Opt-in `--synth-fw-rare-waves` plays the four stages in the strip chain ([synth-engine spec](../specs/synth-engine.md) section 4.3); with it off nothing changes.
+- Opt-in `--synth-fw-rare-waves` plays the four stages in the strip chain ([synth-engine spec](../specs/synth-engine.md) section 4.3, [D1415](../decisions/D1415-unused-analog-wave-stages.md)); with it off nothing changes.
 - Osc Ctrl reaches all four through `--synth-fw-osc-ctrl`, as for the other stages that read `DM(-5)`.
 
 ## Follow-ups
