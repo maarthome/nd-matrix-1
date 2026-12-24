@@ -27,7 +27,7 @@ Stroke header (`\0stk` payload): `w1` at `+0x12`, `w2` at `+0x1B`, `w3` at `+0x2
 - **Decay.** `d` is 0 on the looped strokes and 22 to 684 on the others seen (25 values, the coefficient exact for each). The parser reads `d` only as "no loop".
 - **Fast Atk** (`kSmpDynamic` bit 1). The start field is `w2` instead of `w1`; the loop does not move. A sample whose `\0sty` chunk begins `00 01` keeps `w1`. No Dyn alone (value 1) changes none of these words. This answers the attack start part of OQ78. With `--sample-pitch fw` the engine starts there (`synth/sample_dyn.rs`); without it, at a fixed 40 ms (ASSUMED). On the 3,852 strokes of the 103 samples `w2` is a frame boundary, and the frame there has LPC order 0, so decoding can start on it.
 - **Also under Fast Atk:** the ARM sends `DM(0x92439) = 1.0`, and the playing routine reads it. What it does is not decoded and not ported.
-- **No Dyn.** At `kSmpDynamic` 0 to 3 no sample voice word changes with the velocity (30 and 127, amp and filter velocity on): only the key words `DM(0xC1DCC)` and `DM(0xC1DCD)` differ. So the words do not show what No Dyn does to the level, and it stays open (OQ78).
+- **No Dyn.** At `kSmpDynamic` 0 to 3 no sample voice word changes with the velocity (30 and 127, amp and filter velocity on): only the key words `DM(0xC1DCC)` and `DM(0xC1DCD)` differ. So these words do not show what No Dyn does. The DSP state does: see [sample-style-chunk](sample-style-chunk.md), "The DSP reader of the No Dyn word".
 
 ## 3. Evidence
 
