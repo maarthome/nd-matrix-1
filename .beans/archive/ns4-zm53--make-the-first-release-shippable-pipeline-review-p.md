@@ -1,10 +1,10 @@
 ---
 # ns4-zm53
 title: 'Make the first release shippable: pipeline review, packaging, RELEASING.md'
-status: in-progress
+status: completed
 type: task
 created_at: 2026-11-14T08:00:00Z
-updated_at: 2026-11-14T08:00:00Z
+updated_at: 2026-12-24T00:00:00Z
 ---
 
 ## Context
@@ -23,7 +23,7 @@ Cut `v0.1.0` (standalone GUI `nord-stage4`, `ns4` CLI, CLAP + VST3 via `cargo xt
 - [x] Plugin metadata URL points at the live repository; test guards it and the manufacturer name
 - [x] `docs/RELEASING.md` written; ROADMAP, docs index, README, HOST_COMPATIBILITY updated
 - [x] Maintainer dry run on GitHub Actions is green (needs a push to the default branch first, then Run workflow with empty tag)
-- [ ] `v0.1.0` tagged and published (maintainer)
+- [x] `v0.1.0` tagged and published (maintainer)
 
 ## Out of Scope
 Code signing and notarization; Intel macOS, Linux arm64, Windows arm64 builds; AU packaging; LICENSE text (the repo has none, the packager includes any `LICENSE*` it finds); DAW verification of the plugin; bumping any version; pushing a tag or dispatching a publishing run.
@@ -34,3 +34,5 @@ Code signing and notarization; Intel macOS, Linux arm64, Windows arm64 builds; A
 - `crates/nord-plugin/src/lib.rs`: `URL` pointed at the deleted `yuriolive` account; now `ymatrix1`, with a test tying it to `CARGO_PKG_REPOSITORY`.
 - `docs/RELEASING.md`, README Download section, docs index, ROADMAP, HOST_COMPATIBILITY.
 - CI cost delta per release run: removes three release-profile `cargo test --workspace` compile-and-run steps; adds about 1 minute of Python steps per build job. ci.yml unchanged.
+
+2026-12-24: closed. `docs/ROADMAP.md` marks the first tagged release published; GitHub lists releases `v0.1.4` to `v0.1.17`. The `v0.1.0` tag itself was moved by the history rewrite and no longer exists on `origin` (`docs/LEGAL.md` section 8 question 5, `ns4-vt4r`).

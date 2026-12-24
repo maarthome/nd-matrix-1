@@ -29,6 +29,8 @@ updated_at: 2026-12-24T12:00:00Z
 - JIT, uop and AOT tiers fall back to the interpreter when `cycle_costs` is on (guard test `every_tier_entry_counts_the_interpreter_cycles_when_the_costs_are_on`).
 - Context probes on the 21489 (`ctx_costs_measured.rs`): loop entry +1 in every context, flag stall +1, in-loop branch costs differ from straight code, dual-read block at least 0xA000 words. Cost table unchanged. 21571 context runs did not finish. See `docs/research/sharc-cycle-costs.md`.
 
+2026-12-24: in criterion 1, `speed cost still open` for JIT/AOT is superseded by the follow-up results below: those tiers fall back to the interpreter when `cycle_costs` is on. [D278](../docs/decisions/D278-the-sharc-model-gets-opt-in-cycle-costs-for-branches-loop.md) is still `proposed`, so the decision is the owner's.
+
 ## Follow-up results (2026-12-24)
 
 - Speed cost measured on the v1.66 images (`lle_sharc_bench --cycle-costs`, new): docs/research/sharc-cycle-costs.md. The costs add 8.3 % (PNO core 2, ORG) and 23 to 24 % (FX) cycles per pass, and the FX cores then run about 7 % fewer instructions per pass (not explained).
@@ -36,4 +38,3 @@ updated_at: 2026-12-24T12:00:00Z
 - Open, no simulator needed: flag stall, `MODE2` write, DAG load, system register latencies (measured, not written).
 - Open, needs the CCES simulator: `LCNTR` +1 context against `biquad`, in-loop call and jump costs, 21571 context probes, dual-read block boundary.
 - Open, needs silicon: IOP and L2 costs, cold branch target buffer, whether the simulator counts match the chip.
-

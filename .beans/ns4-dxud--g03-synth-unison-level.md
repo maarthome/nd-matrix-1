@@ -37,3 +37,5 @@ None yet: audit entry only. Related: `docs/research/synth-unison-level.md`.
 2026-12-23: the onset half of the gap is separate from the level: opt-in `--synth-unison-sync` starts the ANALOG unison voices in phase, as the LLE does ([synth-unison-phase](../docs/research/synth-unison-phase.md)).
 
 2026-12-24: with `--synth-unison-weights` the native Unison 1 and 3 levels of PURE square and saw are within 0.2 dB of the LLE; nothing further to port for the level on these waves. The default flip is the open item.
+
+2026-12-24: the `None yet: audit entry only` line above is out of date; see the dated notes below it.

@@ -34,3 +34,5 @@ Done in this branch: `engine_select` (EngineKind, stub LleBackend, resolve and f
 
 ## Notes (selector panel, 2026-11-28)
 Added `nord_core::engine_status` (lenient read of env and saved value, effective choice, availability) and extended `engine_panel` to show it. No second enum: `EngineKind::{Hle, Lle}` is the Normal/LLE choice. Not checked: visual layout on Windows and macOS (Linux only).
+
+2026-12-24: `crates/nord-lle` now exists, so `no LLE engine exists yet` is out of date as written; the backend selected by `--engine lle` is still a stub that reports `Unavailable` (`crates/nord-core/src/engine_select.rs:58`), so the box stays open.
