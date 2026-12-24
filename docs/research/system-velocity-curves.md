@@ -51,7 +51,7 @@ No exact closed form was found (power-law fits are off by 21 to 35 `r8` units), 
 
 - `--firmware-velocity-curves` (`Stage4Engine::firmware_velocity_curves`), default off.
 - Extern output follows section 3 exactly.
-- Piano sounds with a level model take the velocity position of an Aux note from `r8`, as the voice init does: `T = byte[0xC0532664 + (curveId << 10) + r8]` (v1.68: `0xC0532A04`), read from the OS update file. VERIFIED: on the global curve the file's tables give the engine's `T(v)` for all 127 velocities (`fw_touch_positions.rs` test under `NS4_WAVE_TABLES`). Sounds without a level model and the synth still take the nearest velocity.
+- Piano sounds with a level model take the velocity position of an Aux note from `r8`, as the voice init does: `T = byte[0xC0532664 + (curveId << 10) + r8]` (v1.68: `0xC0532A04`), read from the OS update file (D1416). VERIFIED: on the global curve the file's tables give the engine's `T(v)` for all 127 velocities (`fw_touch_positions.rs` test under `NS4_WAVE_TABLES`). Sounds without a level model and the synth still take the nearest velocity.
 - The piano and synth of the engine take a MIDI velocity, not `r8`. An Aux note reaches them as `T6[C_k[v]]`: exact for Soft. For Medium and Hard the piano velocity position is within 2 steps on Heavy and Medium Touch, and off by up to 15 steps at low velocities on Light Touch, because `C6` has no values between 17 and 34.
 - The engine's own curves (powers 0.7, 1, 1.4) are up to 19 velocity steps from the firmware.
 

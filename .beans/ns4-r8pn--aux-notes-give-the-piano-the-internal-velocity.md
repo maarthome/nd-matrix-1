@@ -27,4 +27,4 @@ Synth, sounds without a level model, the Clavinet D6 gate at `r8 <= 15`, default
 
 ## Summary of Changes
 
-`engine/fw_touch_positions.rs`; `TouchCurve::At`; `PianoLayer` per-note positions.
+`engine/fw_touch_positions.rs`; `TouchCurve::At`; `PianoLayer` per-note positions; D1416.
