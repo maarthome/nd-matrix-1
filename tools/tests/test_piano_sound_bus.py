@@ -71,32 +71,28 @@ def test_two_members_that_would_share_a_work_folder_are_refused(tmp_path):
         psb.sounds(path)
 
 
-def test_census_counts_programs_by_the_class_on_an_enabled_layer(tmp_path, monkeypatch, capsys):
-    path = tmp_path / "b.ns4b"
-    with zipfile.ZipFile(path, "w") as z:
-        for name, cls in (("Grand", 5), ("Harpsi", 7), ("Clav", 4)):
-            body = bytearray(0x50)
-            body[psb.CLASS_BYTE] = cls
-            z.writestr(f"Piano/{name}.npno", bytes(body))
-    bank = tmp_path / "programs" / "Bank A"
-    bank.mkdir(parents=True)
-    plans = {"g": ("Grand", None), "h": ("Clav", "Harpsi"), "n": (None, None)}
-    for stem, (a, b) in plans.items():
-        (bank / f"{stem}.ns4p").write_text(f"{a or ''},{b or ''}")
-
-    def layers(program):
+def test_census_counts_only_programs_whose_piano_plays_in_a_scene(tmp_path, capsys):
+    def row(entry, scene_1, scene_2, a=None, b=None):
         return {
-            key: {"enabled": bool(n), "name_hash": psb.pb.nord_name_hash(n) if n else 0}
-            for key, n in zip(("layer_a", "layer_b"), program.decode().split(","), strict=True)
+            "entry": entry,
+            "routing": {"exact_masks": [scene_1, scene_2]},
+            "sounds": {"piano_a_class": a, "piano_b_class": b},
         }
 
-    monkeypatch.setattr(psb.pb, "program_piano_layers", layers)
-    assert psb.main(["--ns4b", str(path), "--census", str(bank.parent)]) == 0
+    rows = [
+        row("grand", 0b0100, 0, a=5),
+        row("harpsi in scene II", 0b0001, 0b1000, a=4, b=7),
+        row("piano section off", 0b0001, 0, a=5),
+        row("sound not loaded", 0b0100, 0),
+    ]
+    path = tmp_path / "sweep.jsonl"
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    assert psb.main(["--ns4b", "unused", "--census", str(path)]) == 0
     assert json.loads(capsys.readouterr().out) == {
-        "programs": 3,
+        "programs": 4,
         "with_piano": 2,
         "two_voice": 1,
-        "harpsichord": ["Bank A/h"],
+        "harpsichord": ["harpsi in scene II"],
     }
 
 

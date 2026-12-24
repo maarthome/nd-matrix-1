@@ -22,7 +22,8 @@ unchanged; the native side is rendered again on every run, so engine flags can b
 
 How many factory programs each class reaches:
 
-    python tools/piano_sound_bus.py --ns4b B.ns4b --census factory_programs/Program
+    cargo run --release -p nord-tools --bin program_sweep -- B.ns4b --frames 64 > sweep.jsonl
+    python tools/piano_sound_bus.py --ns4b B.ns4b --census sweep.jsonl
 """
 
 from __future__ import annotations
@@ -126,21 +127,27 @@ def with_sound(base: bytes, member: str) -> bytes:
     )
 
 
-def census(programs: Path, ns4b: Path) -> dict:
-    """How many of the programs under `programs` play, on an enabled piano layer, a sound of a
-    two-voice class or a harpsichord."""
-    classes = {pb.nord_name_hash(Path(m).stem): c for m, c in sounds(ns4b)}
+def census(rows: list[dict]) -> dict:
+    """How many programs play, in either scene, a piano layer with a sound of a two-voice class or
+    a harpsichord. `rows` are `program_sweep` JSON lines: its `exact_masks` hold the section and
+    layer enables of both scenes (bits 2 and 3 are piano A and B)."""
     out = {"programs": 0, "with_piano": 0, "two_voice": 0, "harpsichord": []}
-    for path in sorted(programs.rglob("*.ns4p")):
+    for row in rows:
         out["programs"] += 1
-        layers = pb.program_piano_layers(path.read_bytes()).values()
-        got = [classes.get(v["name_hash"]) for v in layers if v["enabled"]]
+        masks = row["routing"]["exact_masks"]
+        got = [
+            row["sounds"][f"piano_{x}_class"]
+            for x, bit in (("a", 2), ("b", 3))
+            if (masks[0] | masks[1]) >> bit & 1
+        ]
+        got = [c for c in got if c is not None]
         if not got:
             continue
         out["with_piano"] += 1
         out["two_voice"] += any(c in TWO_VOICE_CLASSES for c in got)
         if HARPSICHORD in got:
-            out["harpsichord"].append(f"{path.parent.name}/{path.stem}")
+            out["harpsichord"].append(row["entry"])
+    out["harpsichord"].sort()
     return out
 
 
@@ -213,7 +220,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - the sweep 
     for flag in ("base", "fw-dir", "eeprom", "smp", "out"):
         ap.add_argument(f"--{flag}", type=Path, help="needed for the sweep")
     ap.add_argument(
-        "--census", type=Path, help="only count the programs under this folder by sound class"
+        "--census", type=Path, help="only count the programs of a `program_sweep` JSONL file"
     )
     ap.add_argument("--live", type=Path, default=plb.ROOT / "target/release/sharc-live")
     ap.add_argument("--native", type=Path, default=plb.ROOT / "target/release/piano_layer_dry")
@@ -225,7 +232,8 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - the sweep 
     )
     args = ap.parse_args(argv)
     if args.census:
-        print(json.dumps(census(args.census, args.ns4b)))
+        lines = args.census.read_text("utf-8").splitlines()
+        print(json.dumps(census([json.loads(line) for line in lines])))
         return 0
     if not all((args.base, args.fw_dir, args.eeprom, args.smp, args.out)):
         ap.error("the sweep needs --base, --fw-dir, --eeprom, --smp and --out")

@@ -74,13 +74,14 @@ Stroke selection uses the unshifted position.
 
 | Switch | Effect | Factory programs with the class in an enabled piano layer |
 |---|---|---:|
-| `--firmware-piano-extra-mute` | extra voice not started (classes 1, 2, 3, 5, 6) | 272 of 294 piano programs |
+| `--firmware-piano-extra-mute` | extra voice not started (classes 1, 2, 3, 5, 6) | 250 of the 272 programs that play a piano |
 | `--firmware-piano-harpsichord-touch` | `X >> 2` (class 7) | 3 (`Continuo`, `French Harpsi`, `Forlorn Whl`) |
 
 The counts come from:
 
 ```bash
-python tools/piano_sound_bus.py --ns4b B.ns4b --census factory_programs/Program
+cargo run --release -p nord-tools --bin program_sweep -- B.ns4b --frames 64 > sweep.jsonl
+python tools/piano_sound_bus.py --ns4b B.ns4b --census sweep.jsonl
 ```
 
 - With the extra voice not started, the String Res stroke choice of grands and uprights has nothing to act on at note-on.
