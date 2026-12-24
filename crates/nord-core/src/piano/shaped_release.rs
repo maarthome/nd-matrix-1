@@ -230,10 +230,48 @@ pub(crate) mod tests {
         let mut off = layer(2, 20);
         off.set_firmware_shaped_release(false);
         assert!((env_after(&mut off, 480) - engine).abs() < 1e-3);
-        // Under a half pedal the engine keeps its own time.
-        let mut half = layer(2, 20);
-        half.damper_half = true;
-        assert!((env_after(&mut half, 480) - (-0.01f32 / 0.180).exp()).abs() < 1e-3);
+        // Under a half pedal the engine keeps its own time, with Soft Release off or on.
+        for soft in [false, true] {
+            let mut half = layer(2, 20);
+            half.damper_half = true;
+            half.soft_release = soft;
+            let env = env_after(&mut half, 480);
+            assert!(
+                (env - (-0.01f32 / 0.180).exp()).abs() < 1e-3,
+                "soft {soft}: {env}"
+            );
+        }
+    }
+
+    #[test]
+    fn switching_reaches_a_voice_that_is_already_releasing() {
+        let env = |piano: &PianoLayer| {
+            piano
+                .voices
+                .iter()
+                .find(|v| v.active && !v.is_release_sample)
+                .map_or(0.0, |v| v.env)
+        };
+        let run = |piano: &mut PianoLayer| {
+            for _ in 0..480 {
+                piano.render_frame();
+            }
+        };
+        let step = (-0.01f32 / 0.080).exp();
+        // Off during the fall: the voice goes on with the engine's time.
+        let mut off = layer(2, 20);
+        let before = env_after(&mut off, 240);
+        off.set_firmware_shaped_release(false);
+        run(&mut off);
+        assert!((env(&off) - before * step).abs() < 1e-3, "{}", env(&off));
+        // On during an engine release: the fall starts there.
+        let mut on = layer(2, 20);
+        on.set_firmware_shaped_release(false);
+        let before = env_after(&mut on, 240);
+        on.set_firmware_shaped_release(true);
+        run(&mut on);
+        let want = f64::from(before) * expected(480);
+        assert!((f64::from(env(&on)) - want).abs() < 2e-3, "{}", env(&on));
     }
 
     #[test]

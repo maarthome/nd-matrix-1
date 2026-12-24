@@ -1831,16 +1831,23 @@ impl PianoLayer {
             if v.is_release_sample {
                 v.env *= *dec_release_sample.get_or_insert_with(|| (-inv_fs / key_up_tau).exp());
             } else if v.releasing {
-                // A shaped-release sound falls by the SMP recursion, Soft Release or not; a half
-                // pedal release keeps the engine's time.
-                let mut fall = None;
-                if !(v.half_pedal_mark && self.damper_half) && v.stroke_idx.is_some() {
-                    let key = v.sounding_key;
-                    fall = *v.shaped.get_or_insert_with(|| {
-                        let model = self.sound.as_ref()?.firmware_level.as_ref()?;
-                        shaped_release::fall_of(shaped?, model, key, sample_rate)
-                    });
-                }
+                // A shaped-release sound falls by the SMP recursion, Soft Release or not.
+                // Under a half pedal the engine's time applies, whatever Soft Release is.
+                let fall = match shaped {
+                    Some(tables) if !self.damper_half && v.stroke_idx.is_some() => {
+                        let key = v.sounding_key;
+                        *v.shaped.get_or_insert_with(|| {
+                            let model = self.sound.as_ref()?.firmware_level.as_ref()?;
+                            shaped_release::fall_of(tables, model, key, sample_rate)
+                        })
+                    }
+                    Some(_) => None,
+                    // Switched off: a later switch-on starts afresh.
+                    None => {
+                        v.shaped = None;
+                        None
+                    }
+                };
                 if let Some(mut fall) = fall {
                     v.env *= fall.tick();
                     v.shaped = Some(Some(fall));
