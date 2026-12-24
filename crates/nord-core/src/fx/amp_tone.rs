@@ -28,7 +28,10 @@ impl LayerFxChain {
             fw_eq::counts_of_db(self.eq_mid_db)
         };
         let treble = fw_eq::counts_of_db(self.eq_treble_db);
-        let wanted = if self.firmware_fx.eq_unit_calls {
+        let synth = self.firmware_fx.eq_synth_words && self.mod1_unit_frames == 4;
+        let wanted = if synth {
+            4
+        } else if self.firmware_fx.eq_unit_calls {
             self.mod1_unit_frames
         } else {
             self.eq_frames
@@ -37,15 +40,19 @@ impl LayerFxChain {
         let frames = if wanted == 4 { 4 } else { 2 };
         let laws = self.firmware_fx.eq_word_laws;
         match &mut self.fw_eq {
-            Some(st) if st.frames() == frames && st.laws() == laws => {
+            Some(st)
+                if st.frames() == frames && st.synth() == synth && (synth || st.laws() == laws) =>
+            {
                 let freq = st.freq_index_of_hz(self.eq_mid_freq_hz);
                 st.set(bass, mid, treble, freq, false);
             }
             slot => {
                 let freq = fw_eq::freq_index_of_hz(self.eq_mid_freq_hz);
-                *slot = Some(fw_eq::FwEqStage::with_words(
-                    laws, frames, bass, mid, treble, freq,
-                ));
+                *slot = Some(if synth {
+                    fw_eq::FwEqStage::synth_unit(bass, mid, treble, freq)
+                } else {
+                    fw_eq::FwEqStage::with_words(laws, frames, bass, mid, treble, freq)
+                });
             }
         }
         true
@@ -289,6 +296,22 @@ mod tests {
         };
         assert!(run(2).iter().any(|&v| v != 0.0));
         assert_eq!(run(3), run(2));
+    }
+
+    #[test]
+    fn eq_synth_words_reach_only_the_synth_units_and_rebuild_the_stage() {
+        let stage = |unit_frames: usize, on: bool| {
+            let mut fx = chain(false);
+            fx.mod1_unit_frames = unit_frames;
+            assert!(fx.prepare_fw_eq());
+            fx.firmware_fx.eq_synth_words = on;
+            assert!(fx.prepare_fw_eq());
+            let st = fx.fw_eq.as_ref().expect("eq stage");
+            (st.synth(), st.frames())
+        };
+        assert_eq!(stage(4, true), (true, 4));
+        assert_eq!(stage(4, false), (false, 2));
+        assert_eq!(stage(2, true), (false, 2));
     }
 
     #[test]

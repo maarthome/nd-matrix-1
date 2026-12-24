@@ -10,7 +10,7 @@
 |---|---|---|
 | Words | Unison reaches the P block as `a` (lane weights and `P[16]`) and `b` (lane and second-oscillator detune) | VERIFIED (ARM run, synth-p-writer s4) |
 | `a = b = Unison` | the saw type rows with this mapping equal the LLE words at Unison 0..3, ratios, weights and gain (`the_saw_mix_equals_the_words_the_lle_holds`); SUPER at Unison 3 holds the `a = 3` weights in the LLE | VERIFIED for those captures; ASSUMED for the other stage types |
-| Noise stages (types 46 to 48) | The four lane states share one noise seed, so Unison is mono and about 2.3 dB louder | ASSUMED, open |
+| Noise stages (types 46 to 48) | Each lane runs its own generator: lane x starts at 3, lane y at 4, so Unison is stereo (correlation 0.707) and as loud as Unison 0 ("Noise and the other types") | VERIFIED (seeds, run), EMPIRICAL (width, level); ASSUMED (second oscillator seeds) |
 | Single-oscillator stages | Unison 1: two lanes 2 cents apart, mixed by `cos, sin(pi / 8)`. Unison 2, 3: a second oscillator pair, `P[16]` down 3 dB | VERIFIED words |
 | MULTI, SUPER | the same rows enter the existing word-fed stages, which write both lanes (below) | VERIFIED words and routing |
 
@@ -71,6 +71,23 @@ Same method as above, width in dB (EMPIRICAL, one run per program; "before" is t
 | Mega Line Whl | -10.8 | -3.6 | -9.5 | 0.5 | -2.0 | -4.7 |
 
 With effects off, five of six are within 2.7 dB (worst before: 7.2 among the five). Super Org Punch stays 17 dB too wide; it is also 16 dB quieter natively than in the LLE, from a cause not found here, so its width cannot be attributed. With effects on the result is mixed (Mega Line Whl moves away).
+
+## Noise and the other types
+
+Checked 2026-12-24, OS v1.66, LLE. One program per wave (`Smooth Lead` edited as in [synth-unison-phase](synth-unison-phase.md), effects off), C4, Unison 0, 1 and 3, native with `--synth-stage-unison --synth-unison-weights --synth-unison-sync`. Level against the wave's own Unison 0; width as side over mid in dB. EMPIRICAL, one run each.
+
+| Wave | Unison 3 level: LLE / native | Unison 3 width: LLE / native |
+|---|---|---|
+| SUB OSC, SYNC 1, SYNC 6 | -0.2 to -0.4 / -0.1 to 0.0 | -7 to -6 / -7 |
+| SHAPE Square, SHAPE SINE 0 | -0.4 to -0.5 / -0.2 to +0.1 | -6 / -7 to -6 |
+| SUPER 0, MULTI 0 | -0.1, -0.3 / 0.0, -0.2 | -4, -9 / -3, -9 |
+| SUPER 2 | +0.1 / +1.2 | -3 / 0 |
+| Noise, MISC pink, before the lane seeds | 0.0 / +2.3 | -8 / mono |
+| Noise, MISC pink, with them | 0.0 / 0.0 | -7.6 / -7.7 (noise), -7.8 (pink) |
+
+The probe of `DM(0xB2EF9)` on a booted LLE reads 3 and `DM(0xB2EFA)` 4 before the first note (the same words on the PNO core 2 image read 5 and 6).
+
+Only SUPER 2..4 stays apart (1.2 dB, 3 dB wider at Unison 3); their word mix has no golden vectors.
 
 ## Not covered
 
