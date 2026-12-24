@@ -69,6 +69,19 @@ The saw itself is 9.1 dB louder natively than the emulation on every variant (a 
 - **Rows (EMPIRICAL, one note, one wave per category):** `--synth-p coupled` is much closer than the default on four of the seven (0,0, 1,0, 2,0, 5,0); 3,0 and 4,0 change by 0.5 dB at most, and 6,0 is 1 dB worse. 2,0, 3,0 and 6,0 stay 3 to 4 dB high.
 - **Clips:** `--synth-oracle` (the coupled rows plus `--synth-unison-weights`) fails the D22 bar on the committed hardware clips (bean `ns4-85lr`). The two renders match only with Unison off, and that verdict is not one on `--synth-p coupled` alone. This comparison is with the emulation only.
 
+## 4. Ladder24 level against resonance (cutoff knob 75)
+
+Emulation minus native (`--synth-knob-words --synth-filter-law 1.0 --synth-filter-drive`), filtered over filter off, over the harmonics of section 1 (EMPIRICAL, run):
+
+| Resonance knob (0..127) | 0 | 16 | 32 | 48 | 64 | 79 | 95 | 127 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Mean gap, dB | -0.5 | +2.1 | +3.3 | +3.9 | +5.3 | +5.9 | +4.5 | -0.2 |
+| Spread over harmonics, dB (std) | 0.5 | 0.3 | 0.3 | 0.3 | 0.4 | 0.8 | 3.2 | 3.5 |
+
+Up to knob 64 the gap is flat over the harmonics: a level the chip keeps and the native ladder loses. From knob 79 up the resonance peaks differ too, so one number no longer describes it (the peak is lower in the emulation).
+
+Where the chip applies the gain is not found. The stage `0x12549D` (listing `0x24A93A..0x24AA40`) reads only its row words and the feedback gain, as in the bit-exact model, and a message diff between resonance settings shows one changed word, `DM(0xE032F)` (resonance minus 0.5), read by a block mixer at pc `0x12617F`. No switch is added: a gain fitted to this table would not be a firmware law.
+
 ## Findings
 
 - **No factor (EMPIRICAL, run):** one unit of 1.0 on the chip's knob word matches LP12, LP24, HighPass and BandPass on every wave measured. The default factors make the cutoff differ from the emulation, by 10.8 to 12.9 dB rms on categories 5 and 6.
@@ -82,5 +95,5 @@ The saw itself is 9.1 dB louder natively than the emulation on every variant (a 
 
 ## Follow-ups
 
-- The Ladder24 level against resonance: identify the chip's make-up law.
+- The Ladder24 level against resonance (section 4): find the word that scales the ladder input in the voice code, then port it.
 - Envelope, keyboard tracking and harmonics above 5 kHz are not compared.
