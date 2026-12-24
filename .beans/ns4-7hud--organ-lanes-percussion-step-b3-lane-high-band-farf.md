@@ -28,4 +28,4 @@ parent: ns4-tg1t
 - Farfisa: compared on 10 programs and the words named (PR #1028, [organ-farfisa-register-words](../docs/research/organ-farfisa-register-words.md)); a native tab-weight stage is still missing.
 
 ## 2026-12-24
-- Farfisa level law: the default Farfisa source is `Legacy`, and the level laws act only on the firmware paths; the Farfisa stage resolves to the `Legacy` law (gain 1.0) and sits 17 dB under the other models ([organ-dry-gap-by-model](../docs/research/organ-dry-gap-by-model.md)). The LLE sounds only two organ-only Farfisa programs, so the comparison on more than two stays open.
+- Farfisa level law: the default Farfisa source is `Legacy`, and the level laws act only on the firmware paths; the Farfisa stage resolves to the `Legacy` law (gain 1.0) and sits 15 to 17 dB under the other models, of which `K` accounts for 8.9 dB; the rest is not attributed ([organ-dry-gap-by-model](../docs/research/organ-dry-gap-by-model.md)). The LLE sounds only two organ-only Farfisa programs, so the comparison on more than two stays open.

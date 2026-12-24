@@ -194,9 +194,9 @@ The ARM of the oracle sends the same key weights and tone words as the native en
 | Item | Value |
 |---|---|
 | Colour with the rotary off | 21.6 and 17.1 dB default; 6.4 and 5.4 with `--tone-source farfisawheels --farfisa-processor on`; 5.3 and 4.9 with the firmware vibrato of PR #1458 |
-| Level with the stage | 17 dB under the offset of the other models: `level_law()` resolves to `Legacy` (gain 1.0) on the Farfisa model |
+| Level with the stage | 17 and 15 dB under the offset of the other models; `level_law()` resolves to `Legacy` (gain 1.0) on the Farfisa model |
 | Why `--organ-level` did nothing by default ([organ-level-per-engine](organ-level-per-engine.md) finding 3) | the default Farfisa source is `Legacy` (`organ/types.rs`), and the level laws act only on the firmware paths |
-| `--organ-level firmware` on the stage | adds `K` (+8.9 dB); 8 and 6 dB still under |
+| `--organ-level firmware` on the stage | adds `K` (+8.9 dB); 8 and 6 dB still under, not attributed |
 
 The last 5 dB of colour is not attributed. The level belongs to the organ level law work.
 
