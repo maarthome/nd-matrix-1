@@ -192,6 +192,22 @@ pub fn apply_b3_scanner(engine: &mut Stage4Engine, on: Option<bool>) {
     }
 }
 
+/// `--pipe-vibrato` on both organ layers.
+pub fn apply_pipe_vibrato(engine: &mut Stage4Engine, on: Option<bool>) {
+    if let Some(on) = on {
+        engine.organ_a.set_pipe_vibrato(on);
+        engine.organ_b.set_pipe_vibrato(on);
+    }
+}
+
+/// `--farfisa-vibrato` on both organ layers.
+pub fn apply_farfisa_vibrato(engine: &mut Stage4Engine, on: Option<bool>) {
+    if let Some(on) = on {
+        engine.organ_a.set_farfisa_vibrato(on);
+        engine.organ_b.set_farfisa_vibrato(on);
+    }
+}
+
 /// Selects the amp path of every layer (`Some(true)` firmware drive stage and cabinet, the
 /// default; `Some(false)` the engine drive and RBJ cabinet; `None` leaves the engine untouched).
 pub fn apply_amp_path(engine: &mut Stage4Engine, firmware: Option<bool>) {
@@ -437,6 +453,13 @@ pub struct FirmwareOptions {
     /// `--b3-scanner on|off` (`None` = off): the B3 stage runs the firmware vibrato / chorus
     /// scanner for the program's type instead of the native model (needs `--b3-processor on`).
     pub b3_scanner: Option<bool>,
+    /// `--farfisa-vibrato on|off` (`None` = off): the Farfisa generator's own LFO, rate and depth
+    /// by the program's type, instead of the scanner model (needs `--tone-source farfisawheels`;
+    /// `organ/farfisa_lfo.rs`).
+    pub farfisa_vibrato: Option<bool>,
+    /// `--pipe-vibrato on|off` (`None` = off): a Pipe layer takes vibrato / chorus from the
+    /// bank's detuned copies only, without our scanner model (`organ/scanner.rs`).
+    pub pipe_vibrato: Option<bool>,
     /// The `FirmwareFx` ports of every FX chain (engine default: only `amp`). `--firmware-fx` sets
     /// every port, `--firmware-reverb` the `reverb` port (Spring and, types 2..11, the multi-tap
     /// routines), `--firmware-fx-ports a,b` the listed ones; `amp` is overridden by `amp_path`.
@@ -474,6 +497,9 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-release-time`: `PianoLayer::firmware_release_time`, exponential releases
     /// at the sound's own time (opt-in, D1408; not part of `--firmware-all`).
     pub piano_release_time: bool,
+    /// `--firmware-piano-shaped-release`: `PianoLayer::firmware_shaped_release`, the fall of
+    /// shaped-release sounds from the OS update file (opt-in).
+    pub piano_shaped_release: bool,
     /// `--firmware-velocity-curves`: `Stage4Engine::firmware_velocity_curves`, the Aux KB and
     /// Extern curves of the OS update file (opt-in, D1307; not part of `--firmware-all`; needs
     /// `NS4_WAVE_TABLES`).
@@ -543,6 +569,10 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-string-res`: `PianoLayer::firmware_string_res` (String Res picks the
     /// stroke of the extra voice). Opt-in, not part of `--firmware-all`.
     pub piano_string_res: bool,
+    /// `--salamander-pedal-noise`: `PianoLayer::set_salamander_pedal_noise`, the pedal noise fitted
+    /// to CC BY recordings instead of the default voicing (not firmware). Opt-in, not part of
+    /// `--firmware-all`.
+    pub salamander_pedal_noise: bool,
     /// `--firmware-piano-chain`: `PianoLayer::receiver_chain_scale` (verified FX path 0.7464 per
     /// `y / 8192` and unit SMP gain, hold gain applied; opt-in, engine unit = DAC fraction
     /// ASSUMED).
@@ -854,6 +884,8 @@ impl Default for FirmwareOptions {
             b3_processor_fast: None,
             pipe2_wave: None,
             b3_scanner: None,
+            farfisa_vibrato: None,
+            pipe_vibrato: None,
             fx: FirmwareFx::DEFAULT,
             piano_firmware_level: true,
             piano_bus_scale: false,
@@ -866,6 +898,7 @@ impl Default for FirmwareOptions {
             piano_soft_release: false,
             piano_string_res_gate: false,
             piano_release_time: false,
+            piano_shaped_release: false,
             velocity_curves: false,
             program_transpose: true,
             master_stage: false,
@@ -885,6 +918,7 @@ impl Default for FirmwareOptions {
             legacy_b3: false,
             piano_timbre_gain: false,
             piano_string_res: false,
+            salamander_pedal_noise: false,
             piano_chain_scale: false,
             piano_fx1: false,
             piano_smp_ring: false,
@@ -1090,6 +1124,8 @@ impl FirmwareOptions {
             b3_processor_fast: None,
             pipe2_wave: None,
             b3_scanner: None,
+            farfisa_vibrato: None,
+            pipe_vibrato: None,
             fx: FirmwareFx::ALL,
             piano_firmware_level: true,
             piano_bus_scale: false,
@@ -1102,6 +1138,7 @@ impl FirmwareOptions {
             piano_soft_release: false,
             piano_string_res_gate: false,
             piano_release_time: false,
+            piano_shaped_release: false,
             velocity_curves: false,
             program_transpose: true,
             master_stage: false,
@@ -1121,6 +1158,7 @@ impl FirmwareOptions {
             legacy_b3: false,
             piano_timbre_gain: false,
             piano_string_res: false,
+            salamander_pedal_noise: false,
             piano_chain_scale: false,
             piano_fx1: false,
             piano_smp_ring: false,
@@ -1373,6 +1411,12 @@ impl FirmwareOptions {
         if let Some(v) = value("--b3-scanner") {
             o.b3_scanner = Some(parse_on_off("--b3-scanner", v)?);
         }
+        if let Some(v) = value("--pipe-vibrato") {
+            o.pipe_vibrato = Some(parse_on_off("--pipe-vibrato", v)?);
+        }
+        if let Some(v) = value("--farfisa-vibrato") {
+            o.farfisa_vibrato = Some(parse_on_off("--farfisa-vibrato", v)?);
+        }
         if let Some(v) = value("--b3-processor-fast") {
             o.b3_processor_fast = Some(parse_on_off("--b3-processor-fast", v)?);
         }
@@ -1428,6 +1472,11 @@ impl FirmwareOptions {
         o.piano_soft_release |= has("--firmware-piano-soft-release");
         o.piano_string_res_gate |= has("--firmware-piano-string-res-gate");
         o.piano_release_time |= has("--firmware-piano-release-time");
+        if has("--firmware-piano-shaped-release") {
+            o.piano_shaped_release = true;
+            // as for the velocity curves: an unusable named file is an error
+            crate::piano::shaped_release::shaped_release_status()?;
+        }
         if has("--firmware-velocity-curves") {
             o.velocity_curves = true;
             // a named but unusable OS update file is an error; an unset variable is not (the
@@ -1468,6 +1517,7 @@ impl FirmwareOptions {
         o.legacy_b3 |= has("--legacy-b3");
         o.piano_timbre_gain |= has("--firmware-piano-timbre");
         o.piano_string_res |= has("--firmware-piano-string-res");
+        o.salamander_pedal_noise |= has("--salamander-pedal-noise");
         o.piano_fx1 |= has("--firmware-piano-fx1");
         o.piano_chain_scale |= has("--firmware-piano-chain") || o.piano_fx1;
         o.piano_smp_ring |= has("--piano-smp-ring");
@@ -1707,6 +1757,8 @@ impl FirmwareOptions {
         o.fx.compressor_limiter |= has("--fx-compressor-limiter");
         o.fx.delay_line |= has("--fx-delay-line");
         o.fx.delay_bus_scale |= has("--fx-delay-bus-scale");
+        o.fx.wah_ped_rest |= has("--fx-wah-ped-rest");
+        o.fx.pump_ped |= has("--fx-pump-ped");
         o.fx.delay_fb_space |= has("--fx-delay-fb-space");
         o.fx.delay_fb_vibe |= has("--fx-delay-fb-vibe");
         o.fx.delay_fb_flam |= has("--fx-delay-fb-flam");
@@ -1836,6 +1888,10 @@ impl FirmwareOptions {
                 }
             }
         }
+        // a program loaded before the options still rests its PED wah at the Rate knob
+        if self.fx.wah_ped_rest {
+            engine.route_wah_pedal();
+        }
         apply_piano_level(engine, self.piano_firmware_level);
         engine.piano_a.firmware_bus_scale = self.piano_bus_scale;
         engine.piano_b.firmware_bus_scale = self.piano_bus_scale;
@@ -1885,6 +1941,12 @@ impl FirmwareOptions {
             .set_firmware_piano_timbre(self.piano_timbre_gain);
         engine.piano_a.firmware_string_res = self.piano_string_res;
         engine.piano_b.firmware_string_res = self.piano_string_res;
+        engine
+            .piano_a
+            .set_salamander_pedal_noise(self.salamander_pedal_noise);
+        engine
+            .piano_b
+            .set_salamander_pedal_noise(self.salamander_pedal_noise);
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
@@ -1944,6 +2006,8 @@ impl FirmwareOptions {
         apply_b3_percussion_envelope(engine, self.b3_percussion_envelope);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
         apply_b3_scanner(engine, self.b3_scanner);
+        apply_farfisa_vibrato(engine, self.farfisa_vibrato);
+        apply_pipe_vibrato(engine, self.pipe_vibrato);
         crate::render_opts_organ_click::apply_pipe2_wave(engine, self.pipe2_wave);
         apply_b3_processor(engine, self.b3_processor);
         apply_leslie_firmware_ring(
@@ -2069,6 +2133,12 @@ impl FirmwareOptions {
             .set_firmware_piano_timbre(self.piano_timbre_gain);
         engine.piano_a.firmware_string_res = self.piano_string_res;
         engine.piano_b.firmware_string_res = self.piano_string_res;
+        engine
+            .piano_a
+            .set_salamander_pedal_noise(self.salamander_pedal_noise);
+        engine
+            .piano_b
+            .set_salamander_pedal_noise(self.salamander_pedal_noise);
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
@@ -2130,6 +2200,8 @@ impl FirmwareOptions {
         apply_b3_bass_leak(engine, Some(self.b3_bass_leak.unwrap_or(false)));
         apply_b3_processor_fast(engine, self.b3_processor_fast);
         apply_b3_scanner(engine, Some(self.b3_scanner.unwrap_or(false)));
+        apply_farfisa_vibrato(engine, Some(self.farfisa_vibrato.unwrap_or(false)));
+        apply_pipe_vibrato(engine, Some(self.pipe_vibrato.unwrap_or(false)));
         crate::render_opts_organ_click::apply_pipe2_wave(
             engine,
             Some(self.pipe2_wave.unwrap_or(false)),
@@ -2500,6 +2572,12 @@ impl FirmwareOptions {
         if let Some(b) = self.b3_scanner {
             parts.push(format!("b3-scanner={}", if b { "on" } else { "off" }));
         }
+        if let Some(b) = self.farfisa_vibrato {
+            parts.push(format!("farfisa-vibrato={}", if b { "on" } else { "off" }));
+        }
+        if let Some(b) = self.pipe_vibrato {
+            parts.push(format!("pipe-vibrato={}", if b { "on" } else { "off" }));
+        }
         if let Some(b) = self.b3_processor_fast {
             parts.push(format!(
                 "b3-processor-fast={}",
@@ -2578,6 +2656,17 @@ impl FirmwareOptions {
         }
         if self.piano_release_time {
             parts.push("piano-release-time".into());
+        }
+        if self.piano_shaped_release {
+            let loaded = matches!(
+                crate::piano::shaped_release::shaped_release_status(),
+                Ok(true)
+            );
+            parts.push(if loaded {
+                "piano-shaped-release".into()
+            } else {
+                "piano-shaped-release (no OS file: engine release)".into()
+            });
         }
         if self.velocity_curves {
             let loaded = matches!(
@@ -2660,6 +2749,9 @@ impl FirmwareOptions {
         }
         if self.piano_string_res {
             parts.push("piano-string-res".into());
+        }
+        if self.salamander_pedal_noise {
+            parts.push("salamander-pedal-noise".into());
         }
         if self.piano_timbre_gain {
             parts.push("piano-timbre".into());
@@ -2908,6 +3000,8 @@ impl FirmwareOptions {
         for (on, name) in [
             (self.fx.delay_line, "fx-delay-line"),
             (self.fx.delay_bus_scale, "fx-delay-bus-scale"),
+            (self.fx.wah_ped_rest, "fx-wah-ped-rest"),
+            (self.fx.pump_ped, "fx-pump-ped"),
             (self.fx.delay_fb_space, "fx-delay-fb-space"),
             (self.fx.delay_fb_vibe, "fx-delay-fb-vibe"),
             (self.fx.delay_fb_flam, "fx-delay-fb-flam"),
@@ -3168,6 +3262,20 @@ mod tests {
         restrike.apply_to(&mut e);
         assert!(!e.piano_a.firmware_pedal_restrike && !e.piano_b.firmware_pedal_restrike);
         assert!(!o.piano_string_res, "firmware String Res is opt-in");
+        assert!(
+            !o.salamander_pedal_noise,
+            "the Salamander voicing is opt-in"
+        );
+        let fit = from_args_no_env(&args(&["--salamander-pedal-noise"])).unwrap();
+        assert!(fit.salamander_pedal_noise && fit.summary().contains("salamander-pedal-noise"));
+        let mut e = Stage4Engine::new(48_000.0);
+        fit.apply_to(&mut e);
+        assert!(e.piano_a.salamander_pedal_noise() && e.piano_b.salamander_pedal_noise());
+        o.apply_exact(&mut e);
+        assert!(
+            !e.piano_a.salamander_pedal_noise(),
+            "apply_exact switches back"
+        );
         let res = from_args_no_env(&args(&["--firmware-piano-string-res"])).unwrap();
         assert!(res.piano_string_res && res.summary().contains("piano-string-res"));
         let mut e = Stage4Engine::new(48_000.0);
@@ -4097,6 +4205,8 @@ mod tests {
             b3_processor_fast: None,
             pipe2_wave: None,
             b3_scanner: None,
+            farfisa_vibrato: None,
+            pipe_vibrato: None,
             ..FirmwareOptions::firmware_all()
         };
         on.apply_exact(&mut e);
@@ -4275,6 +4385,8 @@ mod tests {
             b3_processor_fast: None,
             pipe2_wave: None,
             b3_scanner: None,
+            farfisa_vibrato: None,
+            pipe_vibrato: None,
             ..Default::default()
         };
         let mut e = Stage4Engine::new(48_000.0);

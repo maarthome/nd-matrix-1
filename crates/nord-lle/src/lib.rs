@@ -37,6 +37,7 @@ pub mod fake_arm;
 pub mod ffs_image;
 pub mod fw_route;
 pub mod fx_effect;
+pub mod fx_fir;
 pub mod fx_install_at;
 pub mod fx_unit_edit;
 pub mod golden;
