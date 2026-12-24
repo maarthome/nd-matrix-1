@@ -107,6 +107,8 @@ Limits: on the chip core 2 kicks the accelerator for both cores; here core 1's s
 
 ```bash
 python tools/arm_bulk_tables.py capture CODE SRAM --eeprom PROGRAM.eeprom --out target/bulk_P   # arm_program_load.build_image
+# DIR: FX/, PNO/ and arm/bank0_{CODE,SRAM}.bin of the LLE image directory, then this program:
+cp target/bulk_P/boot_log.jsonl DIR/; cp PROGRAM.eeprom DIR/arm/eeprom-organ.bin
 NS4_LLE_BOOT_POOLS=1 lle_golden --dir DIR --scenario pno-key --ticks 1500 --write --pins /tmp/pins --wav DIR/wav
 python tools/fx_stage_order.py DIR/wav/pno-key_1500 --script fx1.script
 python tools/fx_synth_cab_chain.py FX/core1_sram.bin fx1.script --work /tmp/cab
