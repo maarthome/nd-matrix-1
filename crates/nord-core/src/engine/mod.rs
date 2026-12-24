@@ -43,6 +43,7 @@ pub mod control_laws;
 mod extern_menu;
 mod extern_out;
 mod foot_switch;
+mod fw_touch_positions;
 pub mod fw_velocity_curves;
 mod fx_params;
 mod generate;
@@ -252,6 +253,9 @@ pub struct Stage4Engine {
     stored_transpose: i8,
     /// Add the loaded program's Transpose (OQ64). Default `true`; `--legacy-program-transpose`.
     pub firmware_program_transpose: bool,
+    /// Opt-in (`--zone-transposed-key`): the split and KB zone test sees the transposed key, as
+    /// the firmware's does (`docs/research/keydown-zones.md` s2.4). A run option.
+    pub zone_transposed_key: bool,
     /// Transpose each held `(channel, note)` key started with, so note-off matches note-on.
     held_transpose: Box<[[i8; 128]; 16]>,
     /// Program Levels offset in dB (manual p.46) and its linear gain (`1.0` when `0 dB`).
@@ -349,7 +353,11 @@ impl Stage4Engine {
             organ_shared_vibrato: false,
             vox_vibrato: Default::default(),
             piano_a: heap(|| PianoLayer::new(fs)),
-            piano_b: heap(|| PianoLayer::new(fs)),
+            piano_b: heap(|| {
+                let mut piano = PianoLayer::new(fs);
+                piano.set_pedal_noise_seed(crate::piano::pedal_noise::SECOND_LAYER_SEED);
+                piano
+            }),
             synth_a: heap(|| SynthLayer::new(fs)),
             synth_b: heap(|| SynthLayer::new(fs).with_fw_lfo_seed(1)),
             synth_c: heap(|| SynthLayer::new(fs).with_fw_lfo_seed(2)),
@@ -393,6 +401,7 @@ impl Stage4Engine {
             transpose: 0,
             stored_transpose: 0,
             firmware_program_transpose: true,
+            zone_transposed_key: false,
             held_transpose: Box::new([[0; 128]; 16]),
             program_level_db: 0.0,
             clock_kbd_sync: 0,

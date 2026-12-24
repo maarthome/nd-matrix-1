@@ -1,7 +1,8 @@
 //! The piano level-law switches of the shared firmware options (`--firmware-piano-dyn-comp-law`,
 //! `--firmware-piano-soft-release`, D1293; `--firmware-piano-string-res-gate`, D1373;
-//! `--firmware-piano-extra-mute` and `--firmware-piano-harpsichord-touch`, D1403). All opt-in
-//! and in no bundle; plain field writes, safe between blocks.
+//! `--firmware-piano-extra-mute` and `--firmware-piano-harpsichord-touch`, D1403;
+//! `--firmware-piano-release-time`, D1408). All opt-in and in no bundle; plain field writes,
+//! safe between blocks.
 
 use crate::engine::Stage4Engine;
 use crate::render_opts::FirmwareOptions;
@@ -14,6 +15,7 @@ pub fn apply_piano_laws(engine: &mut Stage4Engine, options: &FirmwareOptions) {
         piano.firmware_extra_mute = options.piano_extra_mute;
         piano.firmware_harpsichord_touch = options.piano_harpsichord_touch;
         piano.firmware_string_res_gate = options.piano_string_res_gate;
+        piano.firmware_release_time = options.piano_release_time;
     }
 }
 
@@ -34,6 +36,7 @@ mod tests {
         ] {
             assert!(!o.piano_dyn_comp_law && !o.piano_soft_release && !o.piano_string_res_gate);
             assert!(!o.piano_extra_mute && !o.piano_harpsichord_touch);
+            assert!(!o.piano_release_time);
         }
     }
 
@@ -49,6 +52,21 @@ mod tests {
                 o.apply_to(&mut e);
             }
             assert!(e.piano_a.firmware_string_res_gate && e.piano_b.firmware_string_res_gate);
+        }
+    }
+
+    #[test]
+    fn the_release_time_flag_reaches_both_layers() {
+        let o = FirmwareOptions::from_args(&args(&["--firmware-piano-release-time"])).unwrap();
+        assert!(o.summary().contains("piano-release-time"));
+        for exact in [false, true] {
+            let mut e = Stage4Engine::new(48_000.0);
+            if exact {
+                o.apply_exact(&mut e);
+            } else {
+                o.apply_to(&mut e);
+            }
+            assert!(e.piano_a.firmware_release_time && e.piano_b.firmware_release_time);
         }
     }
 

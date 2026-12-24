@@ -46,7 +46,12 @@ impl Stage4Engine {
                         continue;
                     };
                     let split_gain = if route == NoteRoute::Global {
-                        self.keybed_gain(layer, note)
+                        let tested = if self.zone_transposed_key {
+                            sounding
+                        } else {
+                            note
+                        };
+                        self.keybed_gain(layer, tested)
                     } else {
                         1.0
                     };
@@ -219,6 +224,12 @@ impl Stage4Engine {
             let v = (f32::from(velocity) * gain).round().clamp(1.0, 127.0) as u8;
             self.extern_note_on(i, note, v, route);
             return;
+        }
+        let positions = self.aux_positions(velocity, route);
+        match layer {
+            LayerId::PianoA => self.piano_a.set_note_positions(note, positions),
+            LayerId::PianoB => self.piano_b.set_note_positions(note, positions),
+            _ => {}
         }
         let velocity = match route {
             NoteRoute::Aux => self.aux_velocity(velocity),

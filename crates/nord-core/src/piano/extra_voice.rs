@@ -70,7 +70,7 @@ impl PianoLayer {
         let voices = model.voices_dyn(
             effective_note,
             velocity,
-            self.touch_curve(),
+            self.touch_curve_for(note),
             self.extra_voice_string_res(),
             law,
         );
@@ -88,8 +88,13 @@ impl PianoLayer {
         // Unison as the firmware plays it (`unison.rs`): detune, pan and one added voice.
         let unison = (self.firmware_unison && self.unison > 0).then(|| {
             let (main_pan, added_pan) = unison::pan_gains(model.class());
-            let added =
-                unison::added_voice(model, effective_note, velocity, self.touch_curve(), law);
+            let added = unison::added_voice(
+                model,
+                effective_note,
+                velocity,
+                self.touch_curve_for(note),
+                law,
+            );
             (
                 unison::detune_cents(self.unison),
                 main_pan,
@@ -179,6 +184,7 @@ impl PianoLayer {
             note: start.note,
             sounding_key: start.effective_note,
             last_velocity: start.velocity,
+            struck_positions: self.note_positions(start.note),
             freq: start.freq,
             slew,
             amp: amp.clamp(0.0, AMP_MAX),

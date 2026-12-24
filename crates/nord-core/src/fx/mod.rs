@@ -53,6 +53,7 @@ mod fw_drive_tables;
 mod fw_ens;
 mod fw_eq;
 mod fw_eq_stack;
+mod fw_eq_synth;
 mod fw_eq_tables;
 mod fw_eq_words;
 mod fw_ext40;
@@ -167,6 +168,8 @@ mod tests_chorus_golden;
 mod tests_compressor_golden;
 #[cfg(test)]
 mod tests_delay;
+#[cfg(test)]
+mod tests_delay_bus_scale;
 #[cfg(test)]
 mod tests_delay_golden;
 #[cfg(test)]

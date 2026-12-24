@@ -531,6 +531,10 @@ pub struct SynthLayer {
     /// (`synth_params.rs`), not duplicated per voice (TD-05). `None` when the selection has no
     /// captured table. Read only when `fw_fm_voice` is on.
     pub fw_fm_program: Option<FmProgram>,
+    /// With `fw_fm_voice`, opt-in (default off, `--synth-fm-phases`): a new note sets the operator
+    /// phases as the DSP does (`fw_fm::phases`) instead of starting them at zero. The engine voice
+    /// slot takes the firmware voice record of the same number (ASSUMED).
+    pub fm_note_phases: bool,
     /// Strip chain only, on by default since D57: the envelope rate indices come straight from the
     /// stored knobs (`strip_knobs`, `fw_knob_laws.rs`: index = knob - 64, VERIFIED run) instead of
     /// the ASSUMED displayed-time search of `strip_map.rs`. Layers without knobs keep the search.
@@ -848,6 +852,7 @@ impl SynthLayer {
             wave_bank: false,
             fw_fm_voice: false,
             fw_fm_program: None,
+            fm_note_phases: false,
             knob_laws: true,
             knob_words: false,
             fw_cutoff: false,

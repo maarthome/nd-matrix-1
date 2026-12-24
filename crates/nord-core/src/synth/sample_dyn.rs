@@ -10,9 +10,10 @@
 //! The manual says No Dyn "deactivates" the sample's built-in dynamics (for example a velocity
 //! controlled filter), which this engine only approximates by a fixed velocity. The stored
 //! `kSmpDynamic` word (`0..=3`) is decoded and kept on a program load ([`SampleDynamics::from_stored`]);
-//! what each value does is still `ASSUMED` from the manual wording, and the numbers below have no
-//! source (OQ78). Confirm by tracing the ARM sample start offset and zone choice for the values on
-//! the same `.nsmp4`.
+//! what No Dyn does is still `ASSUMED` from the manual wording (OQ78). Fast Atk is measured: with
+//! `sample_pitch_fw` it starts at the stroke's own position, without it at the `ASSUMED`
+//! [`FAST_ATK_SKIP_SEC`]
+//! ([synth-sample-loop-words](../../../../docs/research/synth-sample-loop-words.md)).
 
 use super::{LoadedSynthSample, SynthLayer};
 
@@ -83,14 +84,24 @@ impl SynthLayer {
 
     /// Start position (zone samples) of a new sample voice after the dynamics option.
     pub(super) fn sample_dyn_start(&self, zone: &LoadedSynthSample) -> f64 {
-        if !self.sample_dynamics.fast_atk() {
-            return 0.0;
-        }
-        let skip = (FAST_ATK_SKIP_SEC * f64::from(zone.sample_rate)).floor();
-        // Keep half of a short recording and never start past the loop end.
-        let limit = zone.loop_end.unwrap_or(zone.pcm.len()).min(zone.pcm.len());
-        skip.min(limit as f64 * 0.5)
+        start_in(zone, self.sample_dynamics.fast_atk(), self.sample_pitch_fw)
     }
+}
+
+/// Where a voice starts reading `zone`: `fast_atk` as the note has it, `fw` for the firmware's
+/// pitch (`sample_pitch_fw`).
+pub(super) fn start_in(zone: &LoadedSynthSample, fast_atk: bool, fw: bool) -> f64 {
+    if !fast_atk {
+        return 0.0;
+    }
+    // The firmware's start is the stroke's own (VERIFIED, `synth-sample-loop-words.md`).
+    if let Some(frame) = zone.fast_start.filter(|_| fw) {
+        return frame as f64;
+    }
+    let skip = (FAST_ATK_SKIP_SEC * f64::from(zone.sample_rate)).floor();
+    // Keep half of a short recording and never start past the loop end.
+    let limit = zone.loop_end.unwrap_or(zone.pcm.len()).min(zone.pcm.len());
+    skip.min(limit as f64 * 0.5)
 }
 
 #[cfg(test)]
@@ -116,6 +127,7 @@ mod tests {
             loop_end: None,
             loop_crossfade: 0,
             deemphasis: None,
+            fast_start: None,
         }
     }
 
@@ -183,6 +195,19 @@ mod tests {
         let mut fast = layer(SampleDynamics::FastAtk);
         fast.note_on(60, 100);
         assert_eq!(fast.voices[0].sample_pos, 1920.0, "40 ms at 48 kHz");
+    }
+
+    #[test]
+    fn with_the_firmware_pitch_fast_attack_starts_where_the_stroke_says() {
+        let mut z = zone(0.1, 1, 127);
+        z.fast_start = Some(30_000);
+        let mut s = SynthLayer::new(48_000.0);
+        s.sample_dynamics = SampleDynamics::FastAtk;
+        assert_eq!(s.sample_dyn_start(&z), 1920.0, "the default keeps its skip");
+        s.sample_pitch_fw = true;
+        assert_eq!(s.sample_dyn_start(&z), 30_000.0);
+        s.sample_dynamics = SampleDynamics::Natural;
+        assert_eq!(s.sample_dyn_start(&z), 0.0);
     }
 
     #[test]
