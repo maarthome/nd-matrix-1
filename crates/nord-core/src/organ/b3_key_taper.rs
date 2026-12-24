@@ -27,7 +27,7 @@ const BYTES: usize = KEYS * FOOTAGES * 4;
 /// VERIFIED: `127 * 2^-19`; `value * unit` equals the captured writes of the four captured
 /// footages at 24 keys (`tests::the_image_table_reproduces_the_captured_weights`) and the
 /// LLE weights of the other five at keys 60, 72, 84 (`docs/research/core-vs-lle-audio.md` s8).
-const UNIT: f32 = 127.0 / 524_288.0;
+pub(super) const UNIT: f32 = 127.0 / 524_288.0;
 
 /// `bank0_CODE` byte offsets of the table for OS v1.66 and v1.68.
 ///

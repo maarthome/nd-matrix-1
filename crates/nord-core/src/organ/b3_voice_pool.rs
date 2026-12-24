@@ -5,6 +5,7 @@
 //! and `docs/research/organ-b3-voice-alloc.md`. Port of `0xC00BEA08` (one partial, voice
 //! allocator) and `0xC00AFC18` (percussion trigger). Nothing here allocates.
 
+use super::b3_bass_alloc::gen_weight;
 use super::b3_bass_partials::Partial;
 use super::b3_bass_tables::{AllocTables, Entry, WHEELS};
 
@@ -218,9 +219,7 @@ impl VoicePool {
         } else {
             n.saturating_sub(1)
         };
-        let taken = i32::from(t.curve[usize::from(*n)]) * i32::from(t.b[wheel]);
-        let weight = (0x7F00 - taken + 0x80) * i32::from(t.c[wheel]);
-        write(GEN_BASE + wheel as u32, q23_word(weight));
+        write(GEN_BASE + wheel as u32, gen_weight(t, wheel, *n));
     }
 
     /// Sends every voice to the idle bus and frees it, for a stage that stops running: release
