@@ -2,13 +2,18 @@
 //! off; `docs/specs/output-limiter.md`).
 //!
 //! The hardware has no such stage: the firmware hard clips (`docs/research/master-stage-clamp.md`).
-//! This is a deliberate deviation asked for by the owner. Zero latency: the gain falls on the very
-//! frame that would exceed the ceiling, is held, then returns to exactly 1.0. While the gain is 1.0
-//! the frame is not touched, so a signal that never reaches the ceiling is bit-identical.
-//! No allocation, lock or I/O.
+//! This is a deliberate deviation asked for by the owner. Zero latency: from the very frame that
+//! would exceed the ceiling the gain falls over about a millisecond (the clamp holds the ceiling
+//! meanwhile), is held, then returns to exactly 1.0. While the gain is 1.0 the frame is not
+//! touched, so a signal that never reaches the ceiling is bit-identical. No allocation, lock or I/O.
 
 /// ASSUMED: the ceiling is the level of the hard clamp it protects, plus or minus 1.0 (D338).
 pub const CEILING: f32 = 1.0;
+
+/// EMPIRICAL: time constant of the attack, 0.5 ms. An instant attack stepped the gain in one
+/// frame, a click in the other channel of the pair (`click_sweep` on factory programs,
+/// `docs/research/output-limiter-programs.md`). Confirm by ear.
+const ATTACK_SECONDS: f32 = 0.0005;
 
 /// ASSUMED: time the reduced gain is held after the last over, 20 ms (about half a period of the
 /// lowest piano key, so bass does not modulate the gain). Confirm by ear.
@@ -24,7 +29,11 @@ const UNITY_SNAP: f32 = 1.0e-3;
 /// Linked stereo peak limiter.
 #[derive(Debug, Clone, Copy)]
 pub struct OutputLimiter {
+    /// Gain applied, following `target` down over [`ATTACK_SECONDS`].
     gain: f32,
+    /// Gain the envelope asks for: drops at once, held, then released.
+    target: f32,
+    attack: f32,
     hold: u32,
     hold_frames: u32,
     release: f32,
@@ -35,6 +44,8 @@ impl OutputLimiter {
         let fs = sample_rate.max(1.0);
         Self {
             gain: 1.0,
+            target: 1.0,
+            attack: 1.0 - (-1.0 / (ATTACK_SECONDS * fs)).exp(),
             hold: 0,
             hold_frames: (HOLD_SECONDS * fs) as u32,
             release: 1.0 - (-1.0 / (RELEASE_SECONDS * fs)).exp(),
@@ -59,24 +70,29 @@ impl OutputLimiter {
         } else {
             1.0
         };
-        if need < 1.0 && need <= self.gain {
-            self.gain = need;
+        if need < 1.0 && need <= self.target {
+            self.target = need;
             self.hold = self.hold_frames;
-        } else if self.gain < 1.0 {
+        } else if self.target < 1.0 {
             if self.hold > 0 {
                 self.hold -= 1;
             } else {
-                self.gain += (1.0 - self.gain) * self.release;
-                if 1.0 - self.gain < UNITY_SNAP {
-                    self.gain = 1.0;
+                self.target += (1.0 - self.target) * self.release;
+                if 1.0 - self.target < UNITY_SNAP {
+                    self.target = 1.0;
                 }
             }
-            self.gain = self.gain.min(need);
+            self.target = self.target.min(need);
         }
+        self.gain = if self.target < self.gain {
+            self.gain + (self.target - self.gain) * self.attack
+        } else {
+            self.target
+        };
         if self.gain == 1.0 {
             return frame;
         }
-        // The clamp only catches the rounding of `x * (limit / x)`.
+        // The clamp holds the ceiling while the gain is still falling.
         frame.map(|x| (x * self.gain).clamp(-limit, limit))
     }
 }
@@ -113,7 +129,11 @@ mod tests {
             let x = (n as f32 * 0.057).sin() * (1.0 + (n % 7000) as f32 / 900.0);
             let [l, r] = lim.process([x, 0.25 * x], 1.0);
             assert!(l.abs() <= CEILING && r.abs() <= CEILING, "{n}: {l} {r}");
-            assert!((r - 0.25 * l).abs() < 1e-6, "linked gain at {n}");
+            // linked: the quiet channel follows the same gain (the loud one may be clamped)
+            assert!(
+                (r - 0.25 * x * lim.gain()).abs() < 1e-6,
+                "linked gain at {n}"
+            );
         }
     }
 
@@ -127,7 +147,7 @@ mod tests {
             let [l, _] = lim.process([sine(n), 0.0], 1.0);
             if n > 4800 {
                 at_ceiling += u32::from(l.abs() > 0.9999);
-                assert!((l - sine(n) * lim.gain()).abs() < 1e-6);
+                assert!((l - sine(n) * lim.gain()).abs() < 5e-3);
             }
         }
         assert!((lim.gain() - 0.5).abs() < 2e-3, "{}", lim.gain());
@@ -140,13 +160,16 @@ mod tests {
     #[test]
     fn the_gain_returns_to_exactly_one_and_the_output_is_exact_again() {
         let mut lim = OutputLimiter::new(FS);
-        lim.process([4.0, 0.0], 1.0);
-        assert_eq!(lim.gain(), 0.25);
+        for _ in 0..480 {
+            lim.process([4.0, 0.0], 1.0);
+        }
+        assert!((lim.gain() - 0.25).abs() < 1e-6);
+        let reduced = lim.gain();
         let quiet = [0.3, -0.3];
         let held = (HOLD_SECONDS * FS) as usize;
         for _ in 0..held {
             lim.process(quiet, 1.0);
-            assert_eq!(lim.gain(), 0.25, "held");
+            assert_eq!(lim.gain(), reduced, "held");
         }
         let mut frames = 0;
         while lim.gain() < 1.0 {
@@ -160,11 +183,29 @@ mod tests {
     #[test]
     fn headroom_leaves_room_for_a_later_boost() {
         let mut lim = OutputLimiter::new(FS);
-        let [l, _] = lim.process([0.9, 0.0], 2.0);
+        let first = lim.process([0.9, 0.0], 2.0)[0];
+        assert_eq!(first * 2.0, CEILING, "the clamp holds while the gain falls");
+        let mut l = first;
+        for _ in 0..480 {
+            l = lim.process([0.9, 0.0], 2.0)[0];
+        }
         assert!((l * 2.0 - CEILING).abs() < 1e-6, "{l}");
         // A cut after the stage does not raise the limit above the ceiling.
         let mut cut = OutputLimiter::new(FS);
         assert_eq!(cut.process([1.5, 0.0], 0.5)[0], CEILING);
+    }
+
+    #[test]
+    fn a_peak_on_one_channel_does_not_step_the_other() {
+        let mut lim = OutputLimiter::new(FS);
+        let mut last = lim.process([0.8, 0.5], 1.0)[0];
+        for _ in 0..200 {
+            let [l, r] = lim.process([0.8, 2.0], 1.0);
+            assert!(r <= CEILING);
+            assert!(last - l < 0.8 * 0.5 * 0.05, "step of {}", last - l);
+            last = l;
+        }
+        assert!((last - 0.4).abs() < 1e-3, "{last}");
     }
 
     #[test]

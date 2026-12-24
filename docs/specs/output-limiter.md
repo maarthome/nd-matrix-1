@@ -12,6 +12,7 @@ A deliberate deviation from the hardware, asked for by the owner: the firmware h
 | Over full scale | The level is pulled down instead of the wave being cut; the output never passes plus or minus 1.0 |
 | After an over | The level comes back in about 0.6 s and is then exact again |
 | Latency | None (no lookahead), so the plugin reports none |
+| Onset of an over | For about a millisecond the loud channel is held flat at full scale, like a very short clip, while the gain comes down |
 | Loudness | A hot program is quieter than on the hardware while the limiter acts |
 | Turn it off | `--legacy-output-limiter` or `--legacy-all` (CLI and standalone app); plugin parameter `Output Limiter` (saved with the DAW project) |
 | Hardware behaviour | `--firmware-master-stage` hard clips like the firmware; the limiter does not run there |
@@ -27,27 +28,27 @@ Each pair has its own limiter, linked between its two channels (the stereo image
 
 ## Equations
 
-Per frame, with `T = max(1, trim_l, trim_r)` (a trim boost after the stage), `p = max(|l|, |r|)`, `need = 1 / (p T)` if `p T > 1`, else 1:
+Per frame, with `T = max(1, trim_l, trim_r)` (a trim boost after the stage), `p = max(|l|, |r|)`, `need = 1 / (p T)` if `p T > 1`, else 1. The envelope target `t`:
 
-| Case | Gain `g` | Hold |
+| Case | Target `t` | Hold |
 |---|---|---|
-| `need < 1` and `need <= g` | `need` (instant attack) | reload 20 ms |
-| else, `g < 1`, hold running | `min(g, need)` | count down |
-| else, `g < 1` | `min(g + (1 - g) k, need)`, `k = 1 - exp(-1 / (0.1 fs))`; `g = 1` once `1 - g < 0.001` | 0 |
-| `g = 1` | frame untouched | |
+| `need < 1` and `need <= t` | `need` | reload 20 ms |
+| else, `t < 1`, hold running | `min(t, need)` | count down |
+| else, `t < 1` | `min(t + (1 - t) k, need)`, `k = 1 - exp(-1 / (0.1 fs))`; `t = 1` once `1 - t < 0.001` | 0 |
 
-`out = clamp(g x, -1/T, 1/T)`; the clamp only catches rounding.
+The applied gain `g` follows `t`: `g += (t - g) a` while `t < g`, with `a = 1 - exp(-1 / (0.0005 fs))`, else `g = t`. With `g = 1` the frame is untouched. `out = clamp(g x, -1/T, 1/T)`; the clamp holds the ceiling while `g` is falling.
 
 | Constant | Value | Status |
 |---|---|---|
 | Ceiling | 1.0 | ASSUMED (the level of the clamp it protects, D338) |
+| Attack time constant | 0.5 ms | EMPIRICAL: an instant attack clicked in the other channel (`click_sweep`) |
 | Hold | 20 ms | ASSUMED, confirm by ear |
 | Release time constant | 100 ms | ASSUMED, confirm by ear |
 | Snap to unity | 0.001 (0.009 dB) | ASSUMED |
 
 ## Limits
 
-- Zero latency means the first rise over full scale is held at the ceiling sample by sample, like a short clip, before the gain settles. A lookahead would avoid it at the price of latency.
+- Zero latency means the first millisecond over full scale is clamped before the gain has settled. A lookahead would avoid it at the price of latency.
 - The standalone app's 0.85 output volume and a host's gain come after the engine.
 
 ## Causes stay visible
