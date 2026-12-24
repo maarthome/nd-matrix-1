@@ -3,8 +3,10 @@
 //! The synth units' cabinet words are read from the OS update file `NS4_WAVE_TABLES` names (D128),
 //! so the flag is refused where no readable file is named, instead of reporting a cabinet that is
 //! not running. A switch set without the parser (a default, a host's options) cannot be refused:
-//! the synth layers then keep the organ and piano cabinet, which is said once on stderr and by
-//! [`Stage4Engine::synth_cab_missing`].
+//! the synth layers then keep the organ and piano cabinet, which
+//! [`Stage4Engine::synth_cab_missing`] reports. The setup paths also say so once on stderr;
+//! `apply_exact` does not (it may run on the audio thread), so a host that moves the switch that
+//! way must read the query.
 
 use crate::engine::Stage4Engine;
 use crate::fx::{fw_synth_cab, DelayUnit, LayerFxChain};

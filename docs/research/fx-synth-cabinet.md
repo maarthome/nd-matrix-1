@@ -89,7 +89,7 @@ Test: `fx::fw_synth_cab::tests::with_an_update_file_the_real_cabinets_keep_their
 
 ## Implications
 
-- `--fx-synth-cab` (`FirmwareFx::synth_cab`, opt-in) gives the synth layers this cabinet. It needs `NS4_WAVE_TABLES`. Default audio is unchanged. Where the switch is set without the parser and no file is usable, the synth layers keep the organ and piano cabinet; a warning is printed once and `Stage4Engine::synth_cab_missing` reports it.
+- `--fx-synth-cab` (`FirmwareFx::synth_cab`, opt-in) gives the synth layers this cabinet. It needs `NS4_WAVE_TABLES`. Default audio is unchanged. Where the switch is set without the parser and no file is usable, the synth layers keep the organ and piano cabinet and `Stage4Engine::synth_cab_missing` reports it. A warning is printed once on the setup paths only; `apply_exact` (standalone, plugin) does not warn, so a host must read the query.
 - Turning it on by default would raise synth layers with an amp by about 6 dB, which needs guard numbers and the owner's approval (D22).
 - The piano units install routine A and get the organ unit's cabinet words (VERIFIED, [fx-type-map](fx-type-map.md) s10), so the organ response stands for piano layers.
 
