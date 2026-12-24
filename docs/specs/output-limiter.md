@@ -28,7 +28,7 @@ Each pair has its own limiter, linked between its two channels (the stereo image
 
 ## Equations
 
-Per frame, with `T = max(1, trim_l, trim_r)` (a trim boost after the stage), `p = max(|l|, |r|)`, `need = 1 / (p T)` if `p T > 1`, else 1. The envelope target `t`:
+Per frame and channel `i`, with `T_i = max(1, trim_i)` (a trim boost after the stage; under Mono Output both take the larger), `need_i = 1 / (|x_i| T_i)` if `|x_i| T_i > 1`, else 1, and `need = min(need_l, need_r)`: the gain is shared, the ceiling is per channel. The envelope target `t`:
 
 | Case | Target `t` | Hold |
 |---|---|---|
@@ -36,7 +36,7 @@ Per frame, with `T = max(1, trim_l, trim_r)` (a trim boost after the stage), `p 
 | else, `t < 1`, hold running | `min(t, need)` | count down |
 | else, `t < 1` | `min(t + (1 - t) k, need)`, `k = 1 - exp(-1 / (0.1 fs))`; `t = 1` once `1 - t < 0.001` | 0 |
 
-The applied gain `g` follows `t`: `g += (t - g) a` while `t < g`, with `a = 1 - exp(-1 / (0.0005 fs))`, else `g = t`. With `g = 1` the frame is untouched. `out = clamp(g x, -1/T, 1/T)`; the clamp holds the ceiling while `g` is falling.
+The applied gain `g` follows `t`: `g += (t - g) a` while `t < g`, with `a = 1 - exp(-1 / (0.0005 fs))`, else `g = t`. With `g = 1` the frame is untouched. `out_i = clamp(g x_i, -1/T_i, 1/T_i)`; the clamp holds the ceiling while `g` is falling. The Main output is clamped to `1/T_i` again after the DAC one-pole, which still carries samples from before a trim was raised. A bypassed limiter is reset (`g = 1`).
 
 | Constant | Value | Status |
 |---|---|---|

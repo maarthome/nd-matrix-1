@@ -128,29 +128,29 @@ impl MasterBus {
             self.clamped_frames += u64::from(self.counted);
             return [l, r].map(|x| Self::hard_clip(x).clamp(-FIRMWARE_CLIP, FIRMWARE_CLIP));
         }
-        self.clamp_and_reconstruct(l, r, trim[0].max(trim[1]).max(1.0))
+        self.clamp_and_reconstruct(l, r, trim.map(|t| t.max(1.0)))
     }
 
     /// The Sub pair (outputs 3-4), trimmed: its own limiter, or the hard clip before the trim when
     /// the limiter is off or under the firmware output. Call it after the Main pair of the frame.
     #[inline]
     pub fn sub_frame(&mut self, frame: [f32; 2], trim: [f32; 2]) -> [f32; 2] {
-        let headroom = trim[0].max(trim[1]).max(1.0);
-        let limited = self.limiter && !self.firmware_output;
+        let headroom = trim.map(|t| t.max(1.0));
         let limit = if self.firmware_output {
             FIRMWARE_CLIP
         } else {
             1.0
         };
-        let over = frame[0].abs().max(frame[1].abs()) * if limited { headroom } else { 1.0 };
-        if over > limit && !self.counted {
+        let over = frame[0].abs() * headroom[0] > limit || frame[1].abs() * headroom[1] > limit;
+        if over && !self.counted {
             self.clamped_frames += 1;
         }
-        let frame = if limited {
+        let frame = if self.limiter && !self.firmware_output {
             // as `hard_clip`: a non-finite sample becomes 0
             let finite = frame.map(|x| if x.is_finite() { x } else { 0.0 });
             self.sub_limiter.process(finite, headroom)
         } else {
+            self.sub_limiter.reset();
             frame
         };
         let out = frame.map(|x| self.sub_clip(x));
@@ -188,19 +188,24 @@ impl MasterBus {
         [l * gain, r * gain]
     }
 
-    /// Counts a frame that would clip, limits it (when on), then the hard clamp at plus or minus
-    /// 1.0 and the DAC stage.
+    /// Counts a frame that would clip (on either setting), limits it (when on), then the hard
+    /// clamp at plus or minus 1.0 and the DAC stage. `headroom` is the trim boost per channel.
     #[inline]
-    fn clamp_and_reconstruct(&mut self, l: f32, r: f32, headroom: f32) -> [f32; 2] {
-        let headroom = if self.limiter { headroom } else { 1.0 };
-        self.counted = l.abs() * headroom > 1.0 || r.abs() * headroom > 1.0;
+    fn clamp_and_reconstruct(&mut self, l: f32, r: f32, headroom: [f32; 2]) -> [f32; 2] {
+        self.counted = l.abs() * headroom[0] > 1.0 || r.abs() * headroom[1] > 1.0;
         self.clamped_frames += u64::from(self.counted);
         let [l, r] = if self.limiter {
             self.main_limiter.process([l, r], headroom)
         } else {
+            self.main_limiter.reset();
             [l, r]
         };
-        self.reconstruct([l.clamp(-1.0, 1.0), r.clamp(-1.0, 1.0)])
+        let out = self.reconstruct([l.clamp(-1.0, 1.0), r.clamp(-1.0, 1.0)]);
+        if !self.limiter {
+            return out;
+        }
+        // the DAC one-pole still carries samples from before a trim was raised
+        [0, 1].map(|i| out[i].clamp(-1.0 / headroom[i], 1.0 / headroom[i]))
     }
 
     /// The Sub pairs' clip: [`Self::hard_clip`], at [`FIRMWARE_CLIP`] under the firmware output.
@@ -474,7 +479,7 @@ mod tests {
         for n in 0..48_000 {
             let f = program(n, 0.6);
             let [l, r] = bus.process_frame_trimmed(f, trim);
-            assert!((l * trim[0]).abs() <= 1.001 && (r * trim[1]).abs() <= 1.0);
+            assert!((l * trim[0]).abs() <= 1.000_001 && (r * trim[1]).abs() <= 1.0);
             let sub = bus.sub_frame(f, trim);
             assert!(
                 sub[0].abs() <= 1.0 && sub[1].abs() <= 1.0,
@@ -500,6 +505,66 @@ mod tests {
         assert_eq!(
             on.sub_frame([3.0, -3.0], [1.0; 2]),
             [FIRMWARE_CLIP, -FIRMWARE_CLIP]
+        );
+    }
+
+    #[test]
+    fn a_trim_raised_during_audio_stays_within_full_scale() {
+        let mut bus = MasterBus {
+            compressor_amount: 0.0,
+            ..MasterBus::default()
+        };
+        for _ in 0..64 {
+            bus.process_frame([0.8, 0.8]);
+        }
+        let trim = [3.981, 1.0];
+        let [l, r] = bus.process_frame_trimmed([0.8, 0.8], trim);
+        assert!(l * trim[0] <= 1.000_001, "{}", l * trim[0]);
+        assert!(
+            r > 0.7,
+            "the shared gain only starts to fall, no clamp on this side: {r}"
+        );
+    }
+
+    #[test]
+    fn a_trim_boost_is_counted_with_the_limiter_on_or_off() {
+        for limiter in [false, true] {
+            let mut bus = MasterBus {
+                compressor_amount: 0.0,
+                limiter,
+                ..MasterBus::default()
+            };
+            bus.process_frame_trimmed([0.4, 0.4], [3.981, 3.981]);
+            bus.sub_frame([0.4, 0.4], [3.981, 3.981]);
+            assert_eq!(bus.clamped_frames, 1, "limiter {limiter}: one frame, once");
+            bus.process_frame([0.1, 0.1]);
+            bus.sub_frame([0.4, 0.0], [3.981, 1.0]);
+            assert_eq!(
+                bus.clamped_frames, 2,
+                "limiter {limiter}: the Sub pair alone"
+            );
+        }
+    }
+
+    #[test]
+    fn switching_the_limiter_back_on_does_not_revive_an_old_peak() {
+        let mut bus = MasterBus::default();
+        for _ in 0..480 {
+            bus.process_frame([4.0, 4.0]);
+            bus.sub_frame([4.0, 4.0], [1.0; 2]);
+        }
+        bus.limiter = false;
+        bus.process_frame([0.1, 0.1]);
+        bus.sub_frame([0.1, 0.1], [1.0; 2]);
+        bus.limiter = true;
+        assert_eq!(bus.sub_frame([0.5, 0.5], [1.0; 2]), [0.5, 0.5]);
+        let mut fresh = MasterBus {
+            limiter: false,
+            ..bus
+        };
+        assert_eq!(
+            bus.process_frame([0.5, 0.5]),
+            fresh.process_frame([0.5, 0.5])
         );
     }
 }
