@@ -14,7 +14,7 @@ Tags follow `.agents/rules/provenance-in-code.md`. Decisions D209, D1259b, D1259
 | `kEq` consumer | A per-note gain (modes `0x10..=0x1A`) and, since s7, a filter request to the sample DSP (its use of the words is ASSUMED, s7.2). The handler `0xC011EC2C` maps the edit value to a **timbre mode** stored at `[[core + 0x390] + 0x5C]`, then triggers a sample reload. The voice-frame builder `0xC00AA520` reads the mode of a **new** voice at `[[core + 0x390] + 0x58]`. | VERIFIED (disassembly, ARM run) |
 | Modes `0x10..=0x1A` | A per-note gain, velocity and key dependent, 0.1003 dB steps, delivered as the float word `amp / 2^23` to the SMP voice record (DM word `0x9252D`, first voice). It only attenuates. | VERIFIED 108 of 108 (99 timbre cases + 9 unity) |
 | Law | s3. Tables `S`, `T1`, `T2` in ROM (11 modes x 128 words), level table `G`. | VERIFIED |
-| Family map (edit value to mode) | s4. | VERIFIED for the generic path; EMPIRICAL for classes 2 and 3 (field not decoded) |
+| Family map (edit value to mode) | s4. | VERIFIED for the generic path; classes 2 and 3 VERIFIED for 6.x files (s4.1), the helper read from the code |
 | Clav class modes `0, 1, 4, 5, 8, 9, 0xC, 0xF` | Below `0x10`: no gain tables in the builder, unity. The rockers act through the filter request of s2.1 (s7). | VERIFIED (words sent) |
 
 ## 2. Handler and builder
@@ -47,9 +47,21 @@ word = f32(amp / 2^23)          unity amp = 0x200000 = 0.25
 | File class (`.npno` `+0x44`) | `kEq` to mode | Note |
 |---|---|---|
 | 4 (Clav) | 0..7 give `0, 1, 4, 5, 8, 9, 0xC, 0xF` | below `0x10`, unity in the builder; filter only (s7) |
-| 2, 3 | `kEq % 6` gives `0x13..0x17` (if `[sound + 0x64B8] <= 5` only three modes) | field undecoded; five-mode table used |
+| 2, 3 | `kEq % 6` gives `0x13..0x17` (if `[sound + 0x64B8] <= 5` only three modes) | the field is the file's major version (s4.1); five-mode table used |
 | 5, 6 | `kEq & 3`: `1` gives `0x19`, `2` gives `0x11`, `3` gives `0x12` | `0x19` carries an extra -3 dB word, not modelled |
 | others, generic path | `kEq & 3`: `0, 0x10, 0x11, 0x12` | run for `kEq` 0..7 on the 9 entries of 6 banks: identical rows |
+
+### 4.1 The Electric family field (2026-12-24)
+
+`[sound + 0x64B8]` is the major version of the loaded `.npno`: the u32 at header offset `0x14` (600, 610, 620 or 630 in the factory set) divided by 100.
+
+| Item | Result | Tag |
+|---|---|---|
+| Family helper `0xC00B281C` | class 4 gives 1; classes 2 and 3 give 2 when the field is above 5, else 3; other classes 0 | VERIFIED (disassembly) |
+| Field after load and select | 6 for EP1 6.1, EP8 6.2, EP9 6.0 and Wurlitzer 1 6.3 | VERIFIED (ARM run) |
+| Factory files | all 11 Electric `.npno` are 6.x | VERIFIED (test `factory_electric_files_take_five_modes`) |
+
+So every factory Electric sound takes the five-mode family, and `Dyno1` / `Dyno2` are modes `0x16` / `0x17` as the port has them. A user file of major version 5 or older would take three modes; that family is not ported (no such file here to check it).
 
 ## 5. Reproduce
 
@@ -160,6 +172,6 @@ uv run --with unicorn python tools/arm_clav_rockers.py target/fw_unpacked/bank0_
 ## Follow-ups
 
 1. Decode the second setting `[obj + 0x64]` (s7.1).
-2. Decode `[sound + 0x64B8]` (five versus three EP modes).
+2. Port the three-mode Electric family if a `.npno` of major version 5 or older turns up (s4.1).
 3. Model the voice retarget (`0xC00C07D8`), the `0x19` -3 dB word, the flag branch and the octave shift.
 4. Hardware clip of Soft / Mid / Bright to decide a default.
