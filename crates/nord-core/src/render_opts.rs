@@ -192,6 +192,22 @@ pub fn apply_b3_scanner(engine: &mut Stage4Engine, on: Option<bool>) {
     }
 }
 
+/// `--pipe-vibrato` on both organ layers.
+pub fn apply_pipe_vibrato(engine: &mut Stage4Engine, on: Option<bool>) {
+    if let Some(on) = on {
+        engine.organ_a.set_pipe_vibrato(on);
+        engine.organ_b.set_pipe_vibrato(on);
+    }
+}
+
+/// `--farfisa-vibrato` on both organ layers.
+pub fn apply_farfisa_vibrato(engine: &mut Stage4Engine, on: Option<bool>) {
+    if let Some(on) = on {
+        engine.organ_a.set_farfisa_vibrato(on);
+        engine.organ_b.set_farfisa_vibrato(on);
+    }
+}
+
 /// Selects the amp path of every layer (`Some(true)` firmware drive stage and cabinet, the
 /// default; `Some(false)` the engine drive and RBJ cabinet; `None` leaves the engine untouched).
 pub fn apply_amp_path(engine: &mut Stage4Engine, firmware: Option<bool>) {
@@ -437,6 +453,13 @@ pub struct FirmwareOptions {
     /// `--b3-scanner on|off` (`None` = off): the B3 stage runs the firmware vibrato / chorus
     /// scanner for the program's type instead of the native model (needs `--b3-processor on`).
     pub b3_scanner: Option<bool>,
+    /// `--farfisa-vibrato on|off` (`None` = off): the Farfisa generator's own LFO, rate and depth
+    /// by the program's type, instead of the scanner model (needs `--tone-source farfisawheels`;
+    /// `organ/farfisa_lfo.rs`).
+    pub farfisa_vibrato: Option<bool>,
+    /// `--pipe-vibrato on|off` (`None` = off): a Pipe layer takes vibrato / chorus from the
+    /// bank's detuned copies only, without our scanner model (`organ/scanner.rs`).
+    pub pipe_vibrato: Option<bool>,
     /// The `FirmwareFx` ports of every FX chain (engine default: only `amp`). `--firmware-fx` sets
     /// every port, `--firmware-reverb` the `reverb` port (Spring and, types 2..11, the multi-tap
     /// routines), `--firmware-fx-ports a,b` the listed ones; `amp` is overridden by `amp_path`.
@@ -854,6 +877,8 @@ impl Default for FirmwareOptions {
             b3_processor_fast: None,
             pipe2_wave: None,
             b3_scanner: None,
+            farfisa_vibrato: None,
+            pipe_vibrato: None,
             fx: FirmwareFx::DEFAULT,
             piano_firmware_level: true,
             piano_bus_scale: false,
@@ -1090,6 +1115,8 @@ impl FirmwareOptions {
             b3_processor_fast: None,
             pipe2_wave: None,
             b3_scanner: None,
+            farfisa_vibrato: None,
+            pipe_vibrato: None,
             fx: FirmwareFx::ALL,
             piano_firmware_level: true,
             piano_bus_scale: false,
@@ -1372,6 +1399,12 @@ impl FirmwareOptions {
         }
         if let Some(v) = value("--b3-scanner") {
             o.b3_scanner = Some(parse_on_off("--b3-scanner", v)?);
+        }
+        if let Some(v) = value("--pipe-vibrato") {
+            o.pipe_vibrato = Some(parse_on_off("--pipe-vibrato", v)?);
+        }
+        if let Some(v) = value("--farfisa-vibrato") {
+            o.farfisa_vibrato = Some(parse_on_off("--farfisa-vibrato", v)?);
         }
         if let Some(v) = value("--b3-processor-fast") {
             o.b3_processor_fast = Some(parse_on_off("--b3-processor-fast", v)?);
@@ -1944,6 +1977,8 @@ impl FirmwareOptions {
         apply_b3_percussion_envelope(engine, self.b3_percussion_envelope);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
         apply_b3_scanner(engine, self.b3_scanner);
+        apply_farfisa_vibrato(engine, self.farfisa_vibrato);
+        apply_pipe_vibrato(engine, self.pipe_vibrato);
         crate::render_opts_organ_click::apply_pipe2_wave(engine, self.pipe2_wave);
         apply_b3_processor(engine, self.b3_processor);
         apply_leslie_firmware_ring(
@@ -2130,6 +2165,8 @@ impl FirmwareOptions {
         apply_b3_bass_leak(engine, Some(self.b3_bass_leak.unwrap_or(false)));
         apply_b3_processor_fast(engine, self.b3_processor_fast);
         apply_b3_scanner(engine, Some(self.b3_scanner.unwrap_or(false)));
+        apply_farfisa_vibrato(engine, Some(self.farfisa_vibrato.unwrap_or(false)));
+        apply_pipe_vibrato(engine, Some(self.pipe_vibrato.unwrap_or(false)));
         crate::render_opts_organ_click::apply_pipe2_wave(
             engine,
             Some(self.pipe2_wave.unwrap_or(false)),
@@ -2499,6 +2536,12 @@ impl FirmwareOptions {
         }
         if let Some(b) = self.b3_scanner {
             parts.push(format!("b3-scanner={}", if b { "on" } else { "off" }));
+        }
+        if let Some(b) = self.farfisa_vibrato {
+            parts.push(format!("farfisa-vibrato={}", if b { "on" } else { "off" }));
+        }
+        if let Some(b) = self.pipe_vibrato {
+            parts.push(format!("pipe-vibrato={}", if b { "on" } else { "off" }));
         }
         if let Some(b) = self.b3_processor_fast {
             parts.push(format!(
@@ -4097,6 +4140,8 @@ mod tests {
             b3_processor_fast: None,
             pipe2_wave: None,
             b3_scanner: None,
+            farfisa_vibrato: None,
+            pipe_vibrato: None,
             ..FirmwareOptions::firmware_all()
         };
         on.apply_exact(&mut e);
@@ -4275,6 +4320,8 @@ mod tests {
             b3_processor_fast: None,
             pipe2_wave: None,
             b3_scanner: None,
+            farfisa_vibrato: None,
+            pipe_vibrato: None,
             ..Default::default()
         };
         let mut e = Stage4Engine::new(48_000.0);
