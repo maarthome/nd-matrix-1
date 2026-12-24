@@ -23,14 +23,15 @@ pub mod preset_undo;
 mod program_mirror;
 pub mod shared_prefs;
 pub mod shortcuts;
-#[cfg(test)]
-mod showback_tests;
 pub mod state;
 pub mod synth_tabs;
 pub mod synth_view;
 pub mod theme;
 pub mod widgets;
 pub mod zones;
+
+#[cfg(test)]
+mod showback_tests;
 
 pub use state::{EffectiveLayout, LayoutMode, ModernUiState, SectionTab};
 pub use theme::{apply_modern_visuals, m1_window_icon};
