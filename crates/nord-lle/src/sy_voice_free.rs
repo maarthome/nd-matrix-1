@@ -1,14 +1,18 @@
-//! Opt-in: tell the ARM which SY voices the DSP freed by itself
-//! (`LleEngine::set_sy_voice_free`).
+//! Opt-in: tell the ARM which SY voices the DSP reports idle (`LleEngine::set_sy_voice_free`).
 //!
-//! The ARM asks the SY which of its voices are idle (`DM(0x92196..7)`). The engine answers from a
-//! model driven by the ARM's own state messages (`nord_arm::machine::dsp_return`), so a voice that
-//! the DSP ends itself (a sample that runs out) stays busy for the ARM forever. With this switch,
-//! the live mask of the SY node is read after each tick and every bit that went from 0 to 1 marks
-//! that voice idle in the model. Only the edges are used: a voice the ARM has just prepared still
-//! reads 1 until the DSP processes the message, and a level copy would free it again.
+//! The ARM asks the SY which of its voices are idle (`DM(0x92196..7)`, VERIFIED:
+//! `python tools/check_sy_return.py`). The engine answers from a model driven by the ARM's own
+//! state messages (`nord_arm::machine::dsp_return`), so a voice that the DSP ends itself (a
+//! sample that runs out) stays busy for the ARM. With this switch, the live mask of the SY node
+//! is read after each tick and every bit that went from 0 to 1 marks that voice idle in the
+//! model. Every such edge is passed on, whatever ended the voice, including a release the ARM
+//! asked for; marking a voice the model already holds idle changes nothing.
 //!
-//! Limits: one tick (41.67 us) of extra latency; a voice that is prepared and freed between two
+//! ASSUMED (the rising edge rule, D1456): a level copy would free a voice the ARM has just
+//! prepared, which still reads 1 until the DSP processes the message. It is a model choice with
+//! no hardware counterpart; a freed sample voice observed on real images would test it.
+//!
+//! Limits: one tick (41.67 us) of extra latency; a voice that is prepared and ends between two
 //! reads shows no edge and stays busy. The release mask is not read (the ARM polls it inside the
 //! tick that sends PREPARE, before the DSP runs). Default off; no digest changes while off.
 
@@ -19,12 +23,12 @@ use nord_arm::machine::dsp_return::IDLE_MASK;
 /// Node name of the SY chip (`load::SLOTS`).
 const SY_NODE: &str = "sy";
 
-/// The last live mask and the number of voices freed so far.
+/// The last live mask and the number of rising idle bits so far.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct SyVoiceFree {
     node: usize,
     last: Option<u64>,
-    freed: u64,
+    edges: u64,
 }
 
 /// One read of the live mask: the bits that went from busy to idle since `last`, which it
@@ -55,9 +59,15 @@ impl<A: ArmHost> LleEngine<A> {
         Ok(())
     }
 
-    /// Voices the DSP has freed since the switch was turned on (0 while it is off).
-    pub fn sy_voices_freed(&self) -> u64 {
-        self.sy_voice_free.map_or(0, |s| s.freed)
+    /// Idle bits seen rising since the switch was turned on (0 while it is off). An edge is a
+    /// voice the DSP reports idle again, not proof that the ARM did not already know.
+    pub fn sy_idle_edges(&self) -> u64 {
+        self.sy_voice_free.map_or(0, |s| s.edges)
+    }
+
+    /// The last mask read; `None` while the switch is off or the SY has not built it.
+    pub fn sy_idle_mask(&self) -> Option<u64> {
+        self.sy_voice_free.and_then(|s| s.last)
     }
 
     /// Reads the live mask and passes the new idle voices to the ARM (after each tick's passes).
@@ -72,7 +82,7 @@ impl<A: ArmHost> LleEngine<A> {
         let now = word(IDLE_MASK) | word(IDLE_MASK + 1) << 32;
         let bits = freed(&mut s.last, now);
         if bits != 0 {
-            s.freed += u64::from(bits.count_ones());
+            s.edges += u64::from(bits.count_ones());
             self.arm.free_sy_voices(bits);
         }
         self.sy_voice_free = Some(s);
@@ -83,6 +93,13 @@ impl<A: ArmHost> LleEngine<A> {
 mod tests {
     use super::*;
     use crate::core_alias::tests::two_chips;
+    use crate::engine::{ChipNode, Precision};
+    use crate::fake_arm::FakeArm;
+    use nord_sharc::core::Core;
+    use nord_sharc::runner::audio_bus::{Dest, Route};
+    use nord_sharc::runner::audio_bus_node::{CoreNode, OutTap};
+    use nord_sharc::runner::pass::PassConfig;
+    use nord_sharc::runner::pass_sched::{Engine, PassJob};
 
     #[test]
     fn only_a_bit_that_rises_after_the_first_built_mask_frees_a_voice() {
@@ -105,6 +122,71 @@ mod tests {
         let mut e = two_chips();
         assert!(e.set_sy_voice_free().is_err());
         e.forward_sy_voice_free();
-        assert_eq!(e.sy_voices_freed(), 0);
+        assert_eq!((e.sy_idle_edges(), e.sy_idle_mask()), (0, None));
+    }
+
+    /// An engine with one core node called `sy`, whose program only polls.
+    fn sy_engine() -> LleEngine<FakeArm> {
+        let mut data = vec![0u8; 0x24_0000];
+        for p in [0x9004u16, 0x0000, 0x06be, 0x0012, 0x0000] {
+            data.extend_from_slice(&p.to_le_bytes());
+        }
+        let mut core = Core::new(&data);
+        core.pc = 0x12_0000;
+        core.i[0] = 0xB_00E2;
+        let job = PassJob {
+            name: SY_NODE.into(),
+            core,
+            cfg: PassConfig {
+                trigger: 0xB_00E2,
+                idle_pc: 0x12_0002,
+                max_steps: 100,
+                irq: None,
+            },
+            msgs: Vec::new(),
+            msg_base: 0,
+            ping_pong: None,
+            fx: None,
+            isr: None,
+            engine: Engine::Interp,
+        };
+        let chip = ChipNode {
+            comm: SY_COMM,
+            core: 0,
+            name: SY_NODE.into(),
+            node: Box::new(CoreNode::new(
+                job,
+                None,
+                OutTap::Lane { set: 2, pair: 0 },
+                1,
+            )),
+        };
+        let routes = vec![Route {
+            from: 0,
+            to: Dest::Host,
+            gain: 1.0,
+        }];
+        LleEngine::new(FakeArm::default(), vec![chip], routes, Precision::Exact).unwrap()
+    }
+
+    #[test]
+    fn a_step_reads_both_mask_words_of_the_sy_node_and_tells_the_arm_the_rising_bits() {
+        let mut e = sy_engine();
+        e.set_sy_voice_free().unwrap();
+        let step = |e: &mut LleEngine<FakeArm>, lo: u32, hi: u32| {
+            let c = e.bus.nodes_mut()[0].core_mut().unwrap();
+            c.dm_write(IDLE_MASK, lo).unwrap();
+            c.dm_write(IDLE_MASK + 1, hi).unwrap();
+            e.step().unwrap();
+        };
+        step(&mut e, 0, 0);
+        step(&mut e, 0xFFFF_FFFF, 0x00FF_FFFF);
+        assert!(e.arm.freed.is_empty(), "the first build frees nothing");
+        step(&mut e, 0xFFFF_FFFD, 0x00FF_FEFF);
+        assert!(e.arm.freed.is_empty(), "a voice going busy frees nothing");
+        step(&mut e, 0xFFFF_FFFF, 0x00FF_FFFF);
+        assert_eq!(e.arm.freed, [0b10 | 1 << 40]);
+        assert_eq!(e.sy_idle_edges(), 2);
+        assert_eq!(e.sy_idle_mask(), Some(0x00FF_FFFF_FFFF_FFFF));
     }
 }

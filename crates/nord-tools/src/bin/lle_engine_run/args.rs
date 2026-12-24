@@ -47,7 +47,7 @@ pub struct Args {
     /// `--master-clock`: feeds PNO core 1's Master Clock position to the ARM's SPI reads
     /// (`nord_lle::return_feed`), so a layer arpeggiator steps.
     pub master_clock: bool,
-    /// Tell the ARM which SY voices the DSP freed itself (`nord_lle::sy_voice_free`).
+    /// Tell the ARM which SY voices the DSP reports idle (`nord_lle::sy_voice_free`).
     pub sy_voice_free: bool,
     /// `--synth-tap`: adds the synth voice channel records of `pno2` and `org2` to their output
     /// (`nord_sharc::runner::audio_bus_voice`).

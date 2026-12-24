@@ -39,4 +39,4 @@ The summary above is stale on two points: the outputs are no longer all silent, 
 
 ## 2026-12-24: SY voices freed by the DSP (opt-in)
 
-- `--sy-voice-free` / `set_sy_voice_free` passes the SY's rising idle edges to the ARM return model; default off. Unit tests; on v1.68 it is inert without a sample voice. Open: observe a freed voice with a SAMPLE program, and the release bit timing (needs ARM and SY interleaved inside a tick).
+- `--sy-voice-free` / `set_sy_voice_free` passes the SY's rising idle bits to the ARM return model; default off (D1456). Unit tests through a `sy` core node; on v1.68 the mask reads all idle and nothing rises without a sample voice. Open: observe a freed voice with a SAMPLE program, and the release bit timing (needs ARM and SY interleaved inside a tick).

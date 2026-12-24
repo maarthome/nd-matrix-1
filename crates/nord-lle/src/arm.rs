@@ -522,6 +522,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn freed_sy_voices_reach_the_return_model_of_the_machine() {
+        let mut a = Arm0::from_booted(Machine::new(), 0);
+        let model = |a: &Arm0| a.machine.dsp_return.as_ref().map(|r| r.sy_idle);
+        a.machine.dsp_return.as_mut().unwrap().sy_idle = 0;
+        assert!(a.free_sy_voices(0b101));
+        assert_eq!(model(&a), Some(0b101));
+        a.machine.dsp_return = None;
+        assert!(!a.free_sy_voices(1));
+    }
+
+    #[test]
     fn the_call_counter_never_displaces_a_functional_hook() {
         let mut m = Machine::new();
         m.install_dsp_return();

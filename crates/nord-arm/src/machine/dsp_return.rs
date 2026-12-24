@@ -258,7 +258,7 @@ impl DspReturn {
         self.shadow.get(&(chip, core, dm)).copied().unwrap_or(0)
     }
 
-    /// Marks the SY voices of `bits` idle: the DSP freed them itself, which no ARM message says
+    /// Marks the SY voices of `bits` idle because the live DSP reports them idle
     /// (`nord_lle::sy_voice_free`, opt-in). Bits past [`VOICES`] are dropped.
     pub fn sy_voices_freed(&mut self, bits: u64) {
         self.sy_idle |= bits & ((1u64 << VOICES) - 1);
