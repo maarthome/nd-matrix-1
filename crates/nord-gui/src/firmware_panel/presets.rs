@@ -47,6 +47,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.farfisa_processor = src.farfisa_processor;
             dst.b3_bass_processor = src.b3_bass_processor;
             dst.b3_bass_exact = src.b3_bass_exact;
+            dst.b3_bass_leak = src.b3_bass_leak;
             dst.b3_processor = src.b3_processor;
             dst.b3_percussion_gain = src.b3_percussion_gain;
             dst.b3_percussion_envelope = src.b3_percussion_envelope;

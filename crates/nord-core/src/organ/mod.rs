@@ -9,6 +9,7 @@ mod b3_bass_alloc;
 mod b3_bass_fw;
 mod b3_bass_gen;
 mod b3_bass_layer;
+mod b3_bass_leak;
 mod b3_bass_partials;
 mod b3_bass_stage;
 #[cfg(test)]
@@ -297,6 +298,8 @@ pub struct OrganLayer {
     b3_bass_processor: bool,
     /// Bit identical Bass routines instead of the default fast f64 ones (`set_b3_bass_exact`).
     b3_bass_exact: bool,
+    /// Tonewheel leakage of the Bass stage (`set_b3_bass_leak`, `b3_bass_leak.rs`).
+    b3_bass_leak: bool,
     /// Firmware percussion dry gain 0.7, on by default (`percussion_fw_gain.rs`, `--b3-percussion-gain`).
     percussion_fw_gain: bool,
     b3_bass: Option<Box<b3_bass_stage::B3BassStage>>,
@@ -433,6 +436,7 @@ impl OrganLayer {
             farfisa_processor: false,
             b3_bass_processor: false,
             b3_bass_exact: false,
+            b3_bass_leak: false,
             percussion_fw_gain: true,
             b3_bass: None,
             b3_fw_processor: false,
