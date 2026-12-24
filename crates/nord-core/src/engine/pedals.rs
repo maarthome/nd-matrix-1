@@ -247,7 +247,8 @@ impl Stage4Engine {
     fn route_pump_pedal_chain(&mut self, idx: usize) {
         let pump = self.pedals.triple.pump_value();
         let fx = &mut self.fx_chains[idx];
-        if fx.pump_ped_unit {
+        // not once the user picked another type (the engine names the unit Tremolo)
+        if fx.pump_ped_unit && fx.mod1_type == crate::fx::Mod1Type::Tremolo {
             fx.mod1_ped_pos = pump;
         }
     }

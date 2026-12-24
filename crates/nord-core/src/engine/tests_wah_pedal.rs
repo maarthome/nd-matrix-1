@@ -260,3 +260,18 @@ fn the_switches_work_when_set_after_the_program_load() {
     }
     assert!(pump.fx_chains.iter().any(|c| c.pedal_pump()));
 }
+
+#[test]
+fn a_pump_unit_retyped_to_wah_follows_the_control_pedal_only() {
+    let mut e = engine_with(&[], 11);
+    for c in &mut e.fx_chains {
+        if c.pump_ped_unit {
+            c.mod1_type = Mod1Type::Wah;
+            c.mod1_ped = true;
+        }
+    }
+    cc11(&mut e, 127);
+    assert_eq!(wah_chain(&e).mod1_ped_pos, 1.0);
+    e.set_pump_pedal(0.0);
+    assert_eq!(wah_chain(&e).mod1_ped_pos, 1.0);
+}
