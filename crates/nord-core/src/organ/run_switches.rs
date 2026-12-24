@@ -99,6 +99,7 @@ mod tests {
             b3_bass_leak: Some(true),
             b3_processor: Some(true),
             b3_processor_fast: Some(true),
+            b3_voice_alloc: Some(true),
             b3_percussion_gain: Some(true),
             b3_percussion_envelope: Some(true),
             rotary_drive,
@@ -115,7 +116,7 @@ mod tests {
     }
 
     /// The run options of a layer by name, so a failure says which one was dropped.
-    fn switches(o: &OrganLayer) -> [(&'static str, String); 20] {
+    fn switches(o: &OrganLayer) -> [(&'static str, String); 21] {
         let s = |v: &dyn std::fmt::Debug| format!("{v:?}");
         [
             ("tonewheel_source", s(&o.tonewheel_source)),
@@ -127,6 +128,7 @@ mod tests {
             ("b3_bass_leak", s(&o.b3_bass_leak_on())),
             ("b3_processor", s(&o.b3_processor_on())),
             ("b3_processor_fast", s(&o.b3_processor_fast_on())),
+            ("b3_voice_alloc", s(&o.b3_voice_alloc_on())),
             ("percussion_fw_gain", s(&o.percussion_fw_gain_on())),
             ("percussion_fw_env", s(&o.percussion_fw_env_on())),
             ("rotary_drive_unity", s(&o.rotary_drive_unity)),

@@ -109,6 +109,19 @@ B3 processor `0x121E2B` (D286, [b3-processor-fw](../research/b3-processor-fw.md)
 
 **B3 stage** (`organ/b3_fw_stage.rs`, `b3_fw_keys.rs`, D288, [b3-stage-fw](../research/b3-stage-fw.md)): opt-in `OrganLayer::set_b3_processor` / `--b3-processor on` on a `B3` layer with `B3Wheels` (not Bass mode); runs `0x121BBE` and `0x121E2B` on the firmware machine with the key-down words of the ARM per key and drawbar footage, replaces the B3 tail, needs the update file (D128). `docs/research/data/b3-fw-keys.csv` holds only which window word each key and footage writes; the increments are computed from the file (`organ/b3_fw_key_tables.rs`, D1327b): window 1 `taper x 127 / 2^19`, step of `S` a quarter of it, window 2 `percussion x 127 / 2^19` (VERIFIED, bit exact with the former captured values). Lines within 0.1 dB of the oracle on seven cases (VERIFIED); sample order of the voices differs (slot jitter ASSUMED). Percussion (D465, D1186, VERIFIED on the processor): the stage writes the block of `perc_block` for the layer's enable, speed and level, moves the window 2 words to `n - 24 + 7` for the 3rd harmonic, and drives the gate `DM 0xB44C2` (0 while keys are held, `0x34000000` after the last key-up), so the processor makes the partial, its envelope and the 0.7 dry dip. A key-down on an idle stage starts from a full envelope, since the instrument's processor runs between keys and an idle stage does not. Single trigger only (ASSUMED under Poly percussion: not measured on the firmware).
 
+**B3 voices** (`organ/b3_key_alloc.rs`, `b3_voice_pool.rs`, opt-in `--b3-voice-alloc on`, default off, needs `--b3-processor on`; [organ-b3-voice-alloc](../research/organ-b3-voice-alloc.md)): key events go through a port of the ARM's key routines instead of the captured voice records and replayed window words. VERIFIED: writes and voice records equal the ARM's (`tools/arm_b3_alloc_oracle.py`).
+
+| Item | Rule |
+|---|---|
+| drawbar partial order | firmware table row `calls % 17` (`0xC02B0EE8`), `calls` = item key-downs |
+| contact delay | table row `calls % 17`, column = index among sounding partials; percussion adds 100 ticks of 24 kHz |
+| voice | own voice, else first finished, else newest allocation (20 voices, shared with the Bass rules) |
+| percussion | entry order, 2nd wheel `fold(key)`, 3rd `fold(key + 7)` into 24..=102; a trigger voice and gate `0xB44C2 = 0` on the first held key, `0x34000000` after the last |
+| gain words | soft clip of the item sum: drawbars segments of `2^23`, percussion of `2^21` |
+| change under held keys | windows and gains rewritten, no voice (VERIFIED for drawbars, ASSUMED for percussion settings) |
+
+Not ported: tonewheel leakage on the B3 windows. The stage audio with the switch on is not checked against the oracle pass.
+
 **B3 stage windows** (`organ/b3_fw_keys.rs`): 80 words each (`DM 0x951F1..`, `DM 0x95241..`), because the B3 processor reads 40 pairs from each; the Bass processor reads 56 and 68. The ARM writes up to word 78 (VERIFIED (run), `tools/organ_bass_state.py capture --model 0`). With the narrower Bass limits the stage lost the high footages of the upper keys (1' of key 60 was silent).
 
 Key-down scale (D1182, [organ-keydown-gain](../research/organ-keydown-gain.md)): the tables are the ARM words of the real call `(key, 256, velocity)` on `0xC00BF890` (VERIFIED). The gain word is `G = phi(S)`, piecewise linear with knots `(S, G)` = (0, 0), (0.5, 0.5), (1, 0.75), (1.5, 0.875), (2.25, 0.96875), (2.75, 0.984375), (3.5, 0.99609375), (3.75, 0.998046875), flat above (VERIFIED). The layer output carries no fitted gain: single keys sit within 0.8 dB of the B3 tail path. The B3 Bass model has its own key routines (above).

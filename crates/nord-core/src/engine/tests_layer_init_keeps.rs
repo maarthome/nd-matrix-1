@@ -101,6 +101,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         b3_percussion_envelope: Some(true),
         b3_processor: Some(true),
         b3_processor_fast: Some(true),
+        b3_voice_alloc: Some(true),
         b3_scanner: Some(true),
         master_stage: true,
         master_compressor: true,
