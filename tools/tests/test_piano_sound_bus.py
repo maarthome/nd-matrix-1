@@ -101,7 +101,7 @@ def test_the_sweep_needs_its_inputs(tmp_path):
         psb.main(["--ns4b", str(tmp_path / "b")])
 
 
-def test_lle_key_follows_the_program_and_the_images(tmp_path):
+def test_lle_key_follows_the_program_the_images_and_the_capture_scripts(tmp_path, monkeypatch):
     names = ["live", "smp", "eeprom", "ns4b", "bank0_CODE.bin", "bank0_SRAM.bin"]
     for name in names:
         (tmp_path / name).write_bytes(name.encode())
@@ -115,6 +115,27 @@ def test_lle_key_follows_the_program_and_the_images(tmp_path):
     assert psb.lle_key(args, b"q") != key
     (tmp_path / "smp").write_bytes(b"other image")
     assert psb.lle_key(args, b"p") != key
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    (scripts / "arm_dsp_live.py").write_text("velocity = 100")
+    monkeypatch.setattr(psb.plb, "TOOLS", scripts)
+    key = psb.lle_key(args, b"p")
+    (scripts / "arm_dsp_live.py").write_text("velocity = 90")
+    assert psb.lle_key(args, b"p") != key
+
+
+def test_a_silent_capture_fails_and_is_not_cached(tmp_path):
+    rate = psb.smp_bus_levels.FRAME_RATE
+    frames = int(psb.WINDOWS[-1][1] * rate) + psb.MAX_LAG
+    tone = np.sin(np.arange(frames) * 0.1).astype("<f4").repeat(2).tobytes()
+    done = tmp_path / "lle.key"
+    done.write_text("old")
+    for lle, native in ((bytes(len(tone)), tone), (tone, bytes(len(tone))), (tone[:800], tone)):
+        got = psb.measured({"sound": "s"}, lle, native, done, "new")
+        assert got == {"sound": "s", "error": "a capture is silent or too short"}
+        assert not done.exists()
+    got = psb.measured({"sound": "s"}, tone, tone, done, "new")
+    assert "error" not in got and done.read_text() == "new"
 
 
 def test_summary_groups_by_class_and_lists_failures():

@@ -152,7 +152,8 @@ def census(rows: list[dict]) -> dict:
 
 
 def lle_key(args: argparse.Namespace, program: bytes) -> str:
-    """Hash of what the LLE capture reads. The backup is too large to hash, so its size and
+    """Hash of what the LLE capture reads and of the scripts that make it (every `tools/*.py`, so
+    an unrelated edit also captures again). The backup is too large to hash, so its size and
     modification time stand in."""
     code, sram = (args.fw_dir / f"bank0_{x}.bin" for x in ("CODE", "SRAM"))
     stat = args.ns4b.stat()
@@ -160,9 +161,21 @@ def lle_key(args: argparse.Namespace, program: bytes) -> str:
     for blob in (
         program,
         *(p.read_bytes() for p in (args.live, args.smp, args.eeprom, code, sram)),
+        *(p.read_bytes() for p in sorted(plb.TOOLS.glob("*.py"))),
     ):
         h.update(hashlib.sha256(blob).digest())
     return h.hexdigest()
+
+
+def measured(out: dict, lle: bytes, native: bytes, done: Path, key: str) -> dict:
+    """The fit of one sound. A silent or short capture leaves a window without a figure: that is a
+    failure, and the LLE capture is not marked for reuse."""
+    got = fit(lle, native)
+    if any(gain is None for gain, _ in got["windows"]):
+        done.unlink(missing_ok=True)
+        return {**out, "error": "a capture is silent or too short"}
+    done.write_text(key, "utf-8")
+    return {**out, **got}
 
 
 def run(args: argparse.Namespace, member: str, cls: int) -> dict:  # pragma: no cover
@@ -190,8 +203,7 @@ def run(args: argparse.Namespace, member: str, cls: int) -> dict:  # pragma: no 
     (work / "smp_flash.npno").unlink(missing_ok=True)
     if "error" in out or not (bus.exists() and native.exists()):
         return {**out, "error": out.get("error", "a capture is missing")}
-    done.write_text(key, "utf-8")
-    return {**out, **fit(bus.read_bytes(), native.read_bytes())}
+    return measured(out, bus.read_bytes(), native.read_bytes(), done, key)
 
 
 def summary(records: list[dict]) -> list[str]:
