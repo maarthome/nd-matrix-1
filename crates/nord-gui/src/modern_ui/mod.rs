@@ -514,12 +514,13 @@ fn render_top_bar(
         if pill_resp.clicked() {
             modern.browser_open = !modern.browser_open;
         }
-        let is_fav = modern.is_favorite(&state.prog_id);
+        let fav_key = overlays::current_fav_key(state, modern, library);
+        let is_fav = modern.is_favorite(&fav_key);
         if star_button(ui, is_fav)
             .on_hover_text("Toggle Favorite")
             .clicked()
         {
-            let added = modern.toggle_favorite(&state.prog_id);
+            let added = modern.toggle_favorite(&fav_key);
             modern.show_toast(
                 if added {
                     "Added to Favorites"
