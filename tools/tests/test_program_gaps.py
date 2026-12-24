@@ -322,3 +322,10 @@ def test_dyno_timbres_name_the_firmware_timbre_switch():
     for name in ("Dyno1", "Dyno2"):
         assert dyno.test({"p": {"category": "Electric", "timbre": name}})
     assert dyno.optin == rules["piano.timbre"].optin == "piano_timbre_gain"
+
+
+def test_rules_for_behaviour_already_checked_against_the_firmware_are_gone():
+    # Tune: D1304. SHAPE triangle word: synth-shape-saw.md s2. Gate hardness: the DSP edge is
+    # fixed and no Range word reaches it (gate-float-consumer.md s3).
+    keys = {r.key for r in program_gap_synth.SYNTH_RULES}
+    assert keys.isdisjoint({"synth.tune", "synth.osc.shape_tri", "synth.arp.gate_hardness"})
