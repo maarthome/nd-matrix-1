@@ -25,6 +25,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import NamedTuple
 
+import lle_tiers
 import sample_follow_check as sfc
 import sample_pitch_census as spc
 
@@ -122,6 +123,7 @@ def all_words(binary: Path, lle_dir: Path, case: dict, program: bytes, velocity:
         cmd = [str(binary), "--dir", str(image), "--ticks", str(NOTE_AT), "--runs", "1"]
         cmd += ["--keep-boot-ports", "--volume", "127", "--sample", case["sample"]]
         cmd += ["--dump-msgs", str(msgs), "--note-on", f"2000:{KEY}:{velocity}"]
+        cmd += lle_tiers.flags()
         subprocess.run(cmd, capture_output=True, text=True, timeout=900, check=True)
         return read_words(msgs)
 

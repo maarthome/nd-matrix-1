@@ -152,6 +152,15 @@ impl NpnoLevel {
         }
     }
 
+    /// The per-key release code of `note` on a shaped-release sound (`piano/shaped_release.rs`),
+    /// `None` on the other types. VERIFIED (`tools/arm_piano_shaped_release.py`): the ARM reads
+    /// the per-key table for every class, also those whose exponential release reads the stroke
+    /// record.
+    pub(crate) fn shaped_release_code(&self, note: u8) -> Option<u8> {
+        self.release_is_shaped()
+            .then(|| self.facts.key_codes[usize::from(note.min(127))])
+    }
+
     /// Release type 2: Soft Release does not change the release time.
     pub fn release_is_shaped(&self) -> bool {
         self.facts.release_type == 2
