@@ -511,6 +511,10 @@ pub struct FirmwareOptions {
     /// `--firmware-master-stage`: `MasterBus::firmware_output` (opt-in, D1081; not part of
     /// `--firmware-all`).
     pub master_stage: bool,
+    /// The output safety limiter (`MasterBus::limiter`, on by default, a deliberate deviation from
+    /// the hardware; `--legacy-output-limiter` and `--legacy-all` restore the hard clamp). It never
+    /// runs under [`Self::master_stage`].
+    pub output_limiter: bool,
     /// `--firmware-master-compressor`: `MasterBus::set_firmware_compressor_follow` (opt-in, D1081;
     /// not part of `--firmware-all`, the master-bus position is ASSUMED).
     pub master_compressor: bool,
@@ -902,6 +906,7 @@ impl Default for FirmwareOptions {
             velocity_curves: false,
             program_transpose: true,
             master_stage: false,
+            output_limiter: true,
             master_compressor: false,
             piano_key_up: false,
             piano_stream_edges: true,
@@ -1096,6 +1101,7 @@ impl FirmwareOptions {
             sample_kernel_key: false,
             firmware_routing: false,
             fx: FirmwareFx::LEGACY,
+            output_limiter: false,
             ..Self::default()
         }
     }
@@ -1142,6 +1148,8 @@ impl FirmwareOptions {
             velocity_curves: false,
             program_transpose: true,
             master_stage: false,
+            // not a firmware behaviour, so --firmware-all keeps it
+            output_limiter: true,
             master_compressor: false,
             piano_key_up: false,
             piano_stream_edges: true,
@@ -1484,6 +1492,9 @@ impl FirmwareOptions {
             crate::engine::fw_velocity_curves::velocity_curves_status()?;
         }
         o.master_stage |= has("--firmware-master-stage");
+        if has("--legacy-output-limiter") {
+            o.output_limiter = false;
+        }
         o.master_compressor |= has("--firmware-master-compressor");
         o.piano_key_up |= has("--piano-keyup-fw");
         o.piano_unison |= has("--piano-unison-fw");
@@ -1905,6 +1916,7 @@ impl FirmwareOptions {
         crate::render_opts_piano_laws::apply_piano_laws(engine, self);
         engine.set_firmware_velocity_curves(self.velocity_curves);
         engine.master_bus.firmware_output = self.master_stage;
+        engine.master_bus.limiter = self.output_limiter;
         engine
             .master_bus
             .set_firmware_compressor_follow(self.master_compressor);
@@ -2097,6 +2109,7 @@ impl FirmwareOptions {
         crate::render_opts_piano_laws::apply_piano_laws(engine, self);
         engine.set_firmware_velocity_curves(self.velocity_curves);
         engine.master_bus.firmware_output = self.master_stage;
+        engine.master_bus.limiter = self.output_limiter;
         engine
             .master_bus
             .set_firmware_compressor_follow(self.master_compressor);
@@ -2681,6 +2694,9 @@ impl FirmwareOptions {
         }
         if self.master_stage {
             parts.push("master-stage".into());
+        }
+        if !self.output_limiter {
+            parts.push("legacy-output-limiter".into());
         }
         if self.master_compressor {
             parts.push("master-compressor".into());
@@ -3490,6 +3506,18 @@ mod tests {
 
     #[test]
     fn legacy_all_restores_every_default_flip_and_summary_names_each() {
+        // the output limiter: on by default and under --firmware-all, off with either opt-out
+        assert!(FirmwareOptions::default().output_limiter);
+        assert!(FirmwareOptions::firmware_all().output_limiter);
+        assert!(!FirmwareOptions::legacy_all().output_limiter);
+        let off = from_args_no_env(&args(&["--legacy-output-limiter"])).unwrap();
+        assert!(!off.output_limiter && off.summary().contains("legacy-output-limiter"));
+        let mut e = Stage4Engine::new(48_000.0);
+        assert!(e.master_bus.limiter, "the engine default");
+        off.apply_to(&mut e);
+        assert!(!e.master_bus.limiter);
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(e.master_bus.limiter);
         let o = FirmwareOptions::legacy_all();
         assert!(!o.synth_velocity_fw && !o.piano_touch && !o.firmware_morph && !o.arp_firmware);
         let s = o.summary();
