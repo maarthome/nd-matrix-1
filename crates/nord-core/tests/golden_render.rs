@@ -35,7 +35,7 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         0.748465,
         0.163726,
         // The firmware reverb pointer words by default: Linux x86_64 release; not yet re-run on
-        // Windows, so `WHOLE` below is stale too. D1394: the sustain pedal of this segment plays
+        // Windows, so `WHOLE` below is stale too. D1424: the sustain pedal of this segment plays
         // the modelled pedal noise.
         "61948ddf0e48bea95bb5fd34f97a6bd49ccc14d7c8b1965c65dd23a27fd20133",
     ),

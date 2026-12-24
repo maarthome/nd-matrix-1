@@ -257,7 +257,7 @@ fn render_hash(
 /// The firmware reverb pointer words by default move the Linux value from `0xa71f_a63a_283d_717c`
 /// to the one below (printed by this test on Linux x86_64 release; with the words off the test
 /// passes with the old value).
-/// D1394 (2026-12-24): the modelled piano pedal noise replaces the filtered-noise thump and the
+/// D1424 (2026-12-24): the modelled piano pedal noise replaces the filtered-noise thump and the
 /// script moves the sustain pedal, so the Linux value moved from `0xd48b_42b1_5618_081e`.
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 const GOLDEN_HASH: u64 = 0xcd4a_5089_2956_21ae;

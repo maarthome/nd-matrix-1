@@ -101,7 +101,7 @@ $$
 
 ## 5. Dynamic Pedal Noise (`Piano Pedal` in Firmware) & Unison / Dyn Comp
 
-When `Pedal Noise` is enabled and `CC64`, `CC66`, or `CC67` transitions, `piano/pedal_noise/` synthesises the mechanism (ASSUMED, not firmware; the default since D1392, chosen by the owner by ear; [piano-pedal-noise-synthesis](../research/piano-pedal-noise-synthesis.md)). It replaced a low-passed noise thump.
+When `Pedal Noise` is enabled and `CC64`, `CC66`, or `CC67` transitions, `piano/pedal_noise/` synthesises the mechanism (ASSUMED, not firmware; the default since D1424, chosen by the owner by ear; [piano-pedal-noise-synthesis](../research/piano-pedal-noise-synthesis.md)). It replaced a low-passed noise thump.
 - **Damper lift and drop (`CC64`):** a contact pulse into 12 body modes, stereo felt noise, a stop click and, on lift, a rumble while the dampers are up and a send into the string resonators. Down and up differ. Speed comes from the CC64 travel time; each press varies from a fixed seed (same input, same output). No allocation on the audio path.
 - **Sostenuto (`CC66`):** Captures notes currently active at pedal-down (`sostenuto_held`) until pedal release and triggers a lighter mechanical event.
 - **Una Corda / Soft (`CC67`):** Struck as the velocity 15 lower with a measured level residual (D279, `piano/soft_pedal.rs`; legacy flat $0.76\times$ gain with `--legacy-piano-soft-pedal`), $0.90\times$ post-shaping and a rail-shift noise event.

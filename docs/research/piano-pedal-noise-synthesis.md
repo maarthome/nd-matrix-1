@@ -31,7 +31,7 @@ No paper with a synthesis model of the pedal mechanism noise itself was found.
 
 ## 3. What was built (`crates/nord-core/src/piano/pedal_noise/`)
 
-Everything is ASSUMED. It is the default since D1392 (owner, by ear) and replaced the filtered-noise thump; `Pedal Noise` still turns it off.
+Everything is ASSUMED. It is the default since D1424 (owner, by ear) and replaced the filtered-noise thump; `Pedal Noise` still turns it off.
 
 | Layer | Method |
 |---|---|

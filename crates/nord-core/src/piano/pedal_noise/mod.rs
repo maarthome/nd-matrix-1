@@ -1,4 +1,4 @@
-//! Modelled mechanical noise of the piano pedals (the default since D1392, chosen by ear).
+//! Modelled mechanical noise of the piano pedals (the default since D1424, chosen by ear).
 //!
 //! The instrument plays a recording from a `.npdl` companion file that we do not have
 //! (`docs/research/piano-pedal-noise-resonance.md`), so nothing here is firmware. It is a
