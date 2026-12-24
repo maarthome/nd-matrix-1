@@ -180,6 +180,10 @@ pub fn run_engine_keys(
         )?;
         e.set_core_alias_opts(&crate::core_alias::parse(&spec)?, opts)?;
     }
+    let fir = std::env::var(crate::fx_fir::ENV).ok();
+    if crate::fx_fir::fingerprint_tag(fir.as_deref()).is_some() {
+        e.set_fx_fir()?;
+    }
     if let Ok(spec) = std::env::var("NS4_LLE_STRIP_TX") {
         e.set_strip_tx(&crate::strip_tx::parse(&spec)?)?;
     }
@@ -257,6 +261,9 @@ pub fn run_engine_keys(
     }
     if let (Some(w), Some(c)) = (&rwatch, e.bus.nodes_mut()[rwatch_at].core_mut()) {
         w.write(c)?;
+    }
+    if let Some((runs, outputs)) = e.fx_fir_stats() {
+        eprintln!("fx fir0: {runs} chain runs, {outputs} output samples");
     }
     if let Some(t) = super::router_stats::report(super::router_stats::enabled(), &e.router) {
         eprint!("{t}");

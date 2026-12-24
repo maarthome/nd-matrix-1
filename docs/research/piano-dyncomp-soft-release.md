@@ -101,5 +101,5 @@ Not ported: one pair of words for one note is not a law, and a fitted shape woul
 
 - Hardware clip: one v6 grand, soft and hard notes, Dyn Comp off and 3; one EP key release with Soft Release off and on (OQ73).
 - Answered: Soft Release at a pedal lift and at half pedal ([piano-soft-release-pedal](piano-soft-release-pedal.md)).
-- Trace the ARM code that computes the shaped release words, and what ends a timed ramp.
+- The shaped words are table entries ([piano-shaped-release](piano-shaped-release.md), ported opt-in). What ends a timed ramp is still open.
 - The voice the key-up takes `p` from when older voices are still in the slots.
