@@ -211,6 +211,8 @@ Opt-in, default 1 thread (`lle_engine_run --dsp-threads N`). `ThreadedBus` has n
 | firmware routing (`fw_route/footprint.rs`) | `before` of a synth core: SY; of FX core 1: SMP, FX core 2 and every wire source; `after` of PNO core 1: PNO core 2; of FX core 2: FX core 1 | waves PNO1 / PNO2, ORG / SY, SMP / FX |
 | core aliases (`core_alias`), any other | default: all nodes | every node is its own wave, the single-thread order |
 
+**Status: an option, not a validated speedup.** `--dsp-threads` is opt-in and defaults to 1. With `--fx-routing firmware` no gain is validated: on 4 vCPUs one session measured 1.2x to 1.4x on the interpreter and another measured none. Causes, reproduction and what is still open: [threaded-bus](../research/threaded-bus.md) section 6.2, bean `ns4-tqci`.
+
 Host buffer, levels, underruns and `digest()` do not depend on the thread count. A failing pass reports the same tick and node; later nodes of its wave have also run, which only matters to a core inspected after the fault. The pool moves each node to a worker and back and waits on a mutex and condition variables: offline oracle only, not the real-time path. `BusNode` is now `Send`. Tests: `audio_bus/tick.rs`, `audio_bus/pool.rs`, `sy_pitch.rs::the_link_ties_the_sy_pass_to_the_voice_cores_and_no_other`, `audio_bus/hook_data_tests.rs`, `fw_route/footprint.rs`, `fw_route/tests.rs::the_fx_words_do_not_depend_on_the_thread_count`. Measured: [threaded-bus](../research/threaded-bus.md) section 6.
 
 ## Scheduler job types and per-core message scripts (`ns4-lle4`)
