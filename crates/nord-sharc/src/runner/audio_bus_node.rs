@@ -196,6 +196,16 @@ impl BusNode for CoreNode {
         true
     }
 
+    fn set_fx_peer(&mut self, on: bool) -> bool {
+        match self.job.fx.as_mut() {
+            Some(drive) => {
+                drive.core.peer = on;
+                true
+            }
+            None => false,
+        }
+    }
+
     fn set_voice_tap(&mut self, on: bool) -> bool {
         self.voice = on.then(VoiceTap::default);
         true

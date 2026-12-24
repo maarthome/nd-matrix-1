@@ -67,6 +67,7 @@ mod sfz;
 #[cfg(test)]
 mod sfz_bank;
 mod sfz_cc;
+pub mod shaped_release;
 mod slew_voice;
 mod smp_unit;
 mod soft_pedal;
@@ -724,6 +725,9 @@ struct PianoVoice {
     soft_release: bool,
     /// `soft_release` is only the mark of a key-up under a half pedal, not the switch.
     half_pedal_mark: bool,
+    /// The shaped fall of a released voice, set once at its first releasing sample
+    /// (`Some(None)`: this voice has none).
+    shaped: Option<Option<shaped_release::ShapedFall>>,
     /// Decay factor of the sound's own release time, computed once per voice and per law
     /// `(time_law, soft)` (the inner `None`: the sound leaves the time alone).
     own_release_dec: Option<((bool, bool), Option<f32>)>,
@@ -872,6 +876,10 @@ pub struct PianoLayer {
     /// `--firmware-piano-release-time`: exponential releases take the sound's own time
     /// (`piano/npno_level/fw_facts.rs`, D1408).
     pub firmware_release_time: bool,
+    /// Shaped-release sounds fall as the firmware drives them (`shaped_release.rs`).
+    pub firmware_shaped_release: bool,
+    shaped_tables: Option<Arc<shaped_release::ShapedTables>>,
+    shaped_tables_tried: bool,
     /// Key-up sample (note-off stroke) with the firmware level ratio and decay on the engine
     /// envelope path (`piano/slew_voice.rs::key_up_decay_tau_s`, `docs/research/piano-release-voice.md`):
     /// amplitude `F15` (1.0, 0.922 at velocity 127) in the units of the note amplitude `level`,
@@ -1023,6 +1031,9 @@ impl PianoLayer {
             firmware_harpsichord_touch: false,
             firmware_soft_release: false,
             firmware_release_time: false,
+            firmware_shaped_release: false,
+            shaped_tables: None,
+            shaped_tables_tried: false,
             firmware_key_up: false,
             firmware_stream_edges: true,
             firmware_unison: false,
@@ -1225,6 +1236,7 @@ impl PianoLayer {
             releasing: false,
             soft_release: false,
             half_pedal_mark: false,
+            shaped: None,
             own_release_dec: None,
             is_release_sample: false,
             note,
@@ -1358,6 +1370,7 @@ impl PianoLayer {
             releasing: true,
             soft_release: self.effective_soft_release(),
             half_pedal_mark: false,
+            shaped: None,
             own_release_dec: None,
             is_release_sample: true,
             note,
@@ -1698,6 +1711,11 @@ impl PianoLayer {
         let soft_law =
             self.firmware_soft_release && self.effective_soft_release() && !self.damper_half;
         let time_law = self.firmware_release_time && !self.damper_half;
+        let shaped = self
+            .shaped_tables
+            .as_deref()
+            .filter(|_| self.firmware_shaped_release);
+        let sample_rate = self.sample_rate;
         for v in &mut self.voices {
             if !v.active {
                 continue;
@@ -1815,32 +1833,53 @@ impl PianoLayer {
             if v.is_release_sample {
                 v.env *= *dec_release_sample.get_or_insert_with(|| (-inv_fs / key_up_tau).exp());
             } else if v.releasing {
-                // The sound's own codes set the time under the two release switches; a half
-                // pedal release keeps the engine's while the pedal stays half down.
-                let (soft, key) = (v.soft_release && !v.half_pedal_mark, v.sounding_key);
-                let law = time_law || (soft && soft_law);
-                let own = v.stroke_idx.filter(|_| law).and_then(|i| {
-                    let want = (time_law, soft);
-                    if let Some((_, dec)) = v.own_release_dec.filter(|(had, _)| *had == want) {
-                        return dec;
+                // A shaped-release sound falls by the SMP recursion, Soft Release or not.
+                // Under a half pedal the engine's time applies, whatever Soft Release is.
+                let fall = match shaped {
+                    Some(tables) if !self.damper_half && v.stroke_idx.is_some() => {
+                        let key = v.sounding_key;
+                        *v.shaped.get_or_insert_with(|| {
+                            let model = self.sound.as_ref()?.firmware_level.as_ref()?;
+                            shaped_release::fall_of(tables, model, key, sample_rate)
+                        })
                     }
-                    let dec = self.sound.as_ref().and_then(|sound| {
-                        let model = sound.firmware_level.as_ref()?;
-                        let tau = fw_laws::release_tau(model, i, key, soft, time_law)?;
-                        Some((-inv_fs / tau).exp())
-                    });
-                    v.own_release_dec = Some((want, dec));
-                    dec
-                });
-                v.env *= match own {
-                    Some(dec) => dec,
-                    None if v.soft_release => {
-                        *dec_soft.get_or_insert_with(|| (-inv_fs / 0.180).exp())
-                    }
+                    Some(_) => None,
+                    // Switched off: a later switch-on starts afresh.
                     None => {
-                        *dec_hard.get_or_insert_with(|| (-inv_fs / fw_laws::RELEASE_TAU_S).exp())
+                        v.shaped = None;
+                        None
                     }
                 };
+                if let Some(mut fall) = fall {
+                    v.env *= fall.tick();
+                    v.shaped = Some(Some(fall));
+                } else {
+                    // The sound's own codes set the time under the two release switches; a half
+                    // pedal release keeps the engine's while the pedal stays half down.
+                    let (soft, key) = (v.soft_release && !v.half_pedal_mark, v.sounding_key);
+                    let law = time_law || (soft && soft_law);
+                    let own = v.stroke_idx.filter(|_| law).and_then(|i| {
+                        let want = (time_law, soft);
+                        if let Some((_, dec)) = v.own_release_dec.filter(|(had, _)| *had == want) {
+                            return dec;
+                        }
+                        let dec = self.sound.as_ref().and_then(|sound| {
+                            let model = sound.firmware_level.as_ref()?;
+                            let tau = fw_laws::release_tau(model, i, key, soft, time_law)?;
+                            Some((-inv_fs / tau).exp())
+                        });
+                        v.own_release_dec = Some((want, dec));
+                        dec
+                    });
+                    v.env *= match own {
+                        Some(dec) => dec,
+                        None if v.soft_release => {
+                            *dec_soft.get_or_insert_with(|| (-inv_fs / 0.180).exp())
+                        }
+                        None => *dec_hard
+                            .get_or_insert_with(|| (-inv_fs / fw_laws::RELEASE_TAU_S).exp()),
+                    };
+                }
             } else if v.stroke_idx.is_none() {
                 v.env *= *dec_sustain.get_or_insert_with(|| (-inv_fs / 1.8).exp());
             } else if loop_x > 0.0 {
