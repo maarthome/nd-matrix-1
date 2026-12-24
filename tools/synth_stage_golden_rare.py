@@ -22,6 +22,20 @@ import synth_stage_sync1 as sync1
 import synth_wave_model as m
 
 SHAPES = (0.0, 0.25, 0.5, 0.7, 1.0)
+INCREMENTS = (*g.INCREMENTS, 0.15, 0.3)  # cycles per sample
+#: Start phase words across the whole cycle, just under the wraps and edges (pulse edges at 0 and
+#: 3/4, saw wraps at every quarter, SHAPE SINE 6 peaks at 0 and 1/2).
+STARTS = (
+    0x00000100,
+    0x1FF00000,
+    0x3FF00000,
+    0x5A000000,
+    0x7FF00000,
+    0x9C000000,
+    0xBFF00000,
+    0xFFF00000,
+)
+SAMPLES = 2  # per pitch, shape and start
 
 #: name -> (stage model, phase step of one sample as a fraction of the increment word)
 STAGES = {
@@ -36,16 +50,15 @@ def rows(name: str) -> list[tuple[int, int, int, int]]:
     """`(phase, increment, shape, sample)` bits of one oscillator of stage `name`."""
     stage, step = STAGES[name]
     out_rows = []
-    for dt in g.INCREMENTS:
+    for dt in INCREMENTS:
         for shape in SHAPES:
-            for s in range(g.STARTS // 4):
-                ph0 = g.phase_word(s + 3)
+            for ph0 in STARTS:
                 ln = g8.blank(
                     pitch=m.f2u(2.0 * g.f32(dt)), phase1=ph0, phase2=0, spread=m.f2u(shape)
                 )
                 out, _, _ = stage([ln, ln])
                 inc = rare.increments(ln)[0]
-                for k in range(1, 5):
+                for k in range(1, SAMPLES + 1):
                     u = m.u32(ph0 + k * step(inc)) / 2**32
                     out_rows.append((m.f2u(u), m.f2u(inc / 2**32), m.f2u(shape), out[0][k - 1]))
     return out_rows

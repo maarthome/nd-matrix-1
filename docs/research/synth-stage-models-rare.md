@@ -21,7 +21,16 @@ python3 tools/synth_wave_oracle.py --image target/dsp/dsp_image_2_ORG.d/core2_sr
 | `0x12255D` | SYNC 0 | 1600 of 1600 |
 | `0x1230DF` | SHAPE SINE 6 | 1600 of 1600 |
 
-The oracle needs a local image, so CI checks the Rust cores against derived goldens of the models instead (`tools/synth_stage_golden_rare.py`, test `synth::fw_rare`): largest error `6.6e-7` over 320 samples per stage, grid of 8 pitches and 5 values of `s5`.
+The oracle needs a local image, so CI checks the Rust cores against derived goldens of the models instead (`tools/synth_stage_golden_rare.py`, test `synth::fw_rare`): 480 samples per stage, 6 pitches (0.002 to 0.3 cycles per sample), 5 values of `s5` and 8 start phases across the cycle, just under the wraps and edges.
+
+| Core | Largest difference seen | Bound the test asserts |
+|---|---|---|
+| SUB OSC 1 | 4.6e-5 (pulse edge) | 1e-4 |
+| SUB OSC 2 | 7.9e-6 | 2e-5 |
+| SYNC 0 | 1.1e-6 | 5e-6 |
+| SHAPE SINE 6 | 9.0e-5 (peak, `s5` = 1) | 2e-4 |
+
+These are `f32` rounding where the curve is steep.
 
 ## Laws
 

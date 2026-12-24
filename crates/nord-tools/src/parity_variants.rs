@@ -204,7 +204,7 @@ pub const VARIANTS: &[Variant] = &[
         "synth_fw_rare_waves",
         "synth",
         &["--synth-fw-rare-waves"],
-        "VERIFIED",
+        "MIXED",
     ),
     v(
         "synth_unison_weights",

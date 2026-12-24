@@ -23,7 +23,7 @@ import synth_stage_sync1 as sync1
 import synth_stage_sync3 as s3
 import synth_wave_model as m
 
-# VERIFIED (listings above, oracle 320 of 320 words per stage): the stage constants.
+# VERIFIED (listings above, oracle 1600 of 1600 words per stage): the stage constants.
 QUARTER = 0x40000000  # a quarter cycle of the sine phase word
 SUB1_WIDTH = 0xC0000000  # pulse width word of SUB OSC wave 1
 SUB1_MIX = 0x3E19999A  # 0.15: the SUB 1 level falls as `1 - 0.15 s`

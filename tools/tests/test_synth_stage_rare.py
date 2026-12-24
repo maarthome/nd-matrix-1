@@ -61,5 +61,7 @@ def test_a_level_of_zero_keeps_the_sign_of_the_mix():
 
 def test_the_golden_file_is_one_row_per_sample():
     rows = gold.rows("SUB2")
-    assert len(rows) % 4 == 0 and len(rows[0]) == 4
+    assert len(rows) == 6 * 5 * 8 * 2 and len(rows[0]) == 4
+    # the grid covers the whole cycle and starts just under the wraps
+    assert min(gold.STARTS) < 0x01000000 and max(gold.STARTS) > 0xFF000000
     assert set(gold.STAGES) == {"SUB1", "SUB2", "SYNC0", "SS6"}
