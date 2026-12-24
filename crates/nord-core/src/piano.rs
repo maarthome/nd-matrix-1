@@ -802,9 +802,6 @@ pub struct PianoLayer {
     pub pedal_noise_enabled: bool,
     /// Sound menu "Piano Pedal Noise Level" as a linear gain (`1.0` = 0 dB, the default).
     pub pedal_noise_gain: f32,
-    /// Replaces the filtered-noise pedal thump with the modelled body, felt and click noise
-    /// (`pedal_noise`, ASSUMED). Off by default: the owner decides by ear.
-    pub modeled_pedal_noise: bool,
     pedal_model: pedal_noise::PedalNoise,
     /// Sound menu "Piano String Res Level" as a linear gain (`1.0` = 0 dB, the default).
     pub string_res_gain: f32,
@@ -958,11 +955,6 @@ pub struct PianoLayer {
     voice_serial: u64,
     resonators: [ModalResonator; NUM_SYMPATHETIC_STRINGS],
     undamped_keys: [bool; 128],
-    pedal_noise_env: f32,
-    pedal_brush_env: f32,
-    pedal_cutoff_hz: f32,
-    pedal_lp_state: f32,
-    rng_state: u32,
     timbre_lp: f32,
     timbre_bp_state: [f32; 2],
     timbre_low_lp: f32,
@@ -1005,7 +997,6 @@ impl PianoLayer {
             type_gating: false,
             pedal_noise_enabled: true,
             pedal_noise_gain: 1.0,
-            modeled_pedal_noise: false,
             pedal_model: pedal_noise::PedalNoise::new(fs, pedal_noise::FIRST_LAYER_SEED),
             string_res_gain: 1.0,
             master_tune_cents: 0.0,
@@ -1053,11 +1044,6 @@ impl PianoLayer {
             voice_serial: 0,
             resonators,
             undamped_keys: [false; 128],
-            pedal_noise_env: 0.0,
-            pedal_brush_env: 0.0,
-            pedal_cutoff_hz: 140.0,
-            pedal_lp_state: 0.0,
-            rng_state: 0xA511_E9B3,
             timbre_lp: 0.0,
             timbre_bp_state: [0.0; 2],
             timbre_low_lp: 0.0,
@@ -1439,25 +1425,15 @@ impl PianoLayer {
         self.pedal_model.silence();
     }
 
-    /// Updates Damper (`CC64`) sustain pedal state and velocity-sensitive pedal noise.
-    pub fn set_damper_pedal(&mut self, down: bool, velocity: u8) {
+    /// Updates Damper (`CC64`) sustain pedal state and pedal noise. The noise takes its speed
+    /// from the raw controller values (`observe_pedal_travel`), not from `_value`.
+    pub fn set_damper_pedal(&mut self, down: bool, _value: u8) {
         if down == self.damper_pedal_down {
             return;
         }
         self.damper_pedal_down = down;
-        if self.pedal_noise_enabled && self.modeled_pedal_noise {
+        if self.pedal_noise_enabled {
             self.pedal_model.damper(down);
-        } else if self.pedal_noise_enabled {
-            let v_norm = f32::from(velocity.max(24)) / 127.0;
-            if down {
-                self.pedal_noise_env = v_norm * 0.14;
-                self.pedal_brush_env = v_norm * 0.08;
-                self.pedal_cutoff_hz = 140.0;
-            } else {
-                self.pedal_noise_env = v_norm * 0.16;
-                self.pedal_brush_env = 0.0;
-                self.pedal_cutoff_hz = 95.0;
-            }
         }
         if !down {
             let mut released_notes: [pedal_restrike::KeyUp; MAX_PIANO_VOICES] =
@@ -1493,12 +1469,8 @@ impl PianoLayer {
             return;
         }
         self.sostenuto_pedal_down = down;
-        if self.pedal_noise_enabled && self.modeled_pedal_noise {
+        if self.pedal_noise_enabled {
             self.pedal_model.sostenuto(velocity);
-        } else if self.pedal_noise_enabled {
-            let v_norm = f32::from(velocity.max(24)) / 127.0;
-            self.pedal_noise_env = self.pedal_noise_env.max(v_norm * 0.10);
-            self.pedal_cutoff_hz = 120.0;
         }
         if down {
             for v in &mut self.voices {
@@ -1538,12 +1510,8 @@ impl PianoLayer {
             return;
         }
         self.soft_pedal_down = down;
-        if self.pedal_noise_enabled && self.modeled_pedal_noise {
+        if self.pedal_noise_enabled {
             self.pedal_model.soft(velocity);
-        } else if self.pedal_noise_enabled {
-            let v_norm = f32::from(velocity.max(24)) / 127.0;
-            self.pedal_noise_env = self.pedal_noise_env.max(v_norm * 0.085);
-            self.pedal_cutoff_hz = 160.0;
         }
     }
 
@@ -1623,16 +1591,6 @@ impl PianoLayer {
             return Some((l * g, r * g));
         }
         Some((l, r))
-    }
-
-    #[inline]
-    fn next_noise(&mut self) -> f32 {
-        let mut x = self.rng_state;
-        x ^= x << 13;
-        x ^= x >> 17;
-        x ^= x << 5;
-        self.rng_state = x;
-        ((x as i32) as f32) * (1.0 / i32::MAX as f32)
     }
 
     fn process_timbre(&mut self, sum_l: f32, sum_r: f32, inv_fs: f32) -> [f32; 2] {
@@ -1897,31 +1855,14 @@ impl PianoLayer {
             }
         }
 
-        // Dynamic pedal thump + felt brush transient (CC64/CC66/CC67) without FM pitch chirp
-        let mut brush_excite = 0.0f32;
-        if self.pedal_noise_env > 1e-5 || self.pedal_brush_env > 1e-5 {
-            let noise = self.next_noise();
-            let raw_thump = self.pedal_noise_env * (0.55 + 0.45 * noise) * 0.30
-                + noise * self.pedal_brush_env * 0.25;
-            let lp_a = (TAU * self.pedal_cutoff_hz * inv_fs).clamp(0.005, 0.35);
-            self.pedal_lp_state += lp_a * (raw_thump - self.pedal_lp_state);
-            sum_l += self.pedal_lp_state * self.pedal_noise_gain;
-            sum_r += self.pedal_lp_state * self.pedal_noise_gain;
-            brush_excite = self.pedal_brush_env * 0.18 * noise;
-            self.pedal_noise_env *= (-inv_fs / 0.045).exp();
-            self.pedal_brush_env *= (-inv_fs / 0.030).exp();
-        }
-
-        // Switched off (either switch): drop what is sounding, so it cannot resume later.
-        if !(self.modeled_pedal_noise && self.pedal_noise_enabled) {
+        // Mechanical pedal noise (`pedal_noise`, ASSUMED): felt, body and strings.
+        // Switched off: drop what is sounding, so it cannot resume later.
+        if !self.pedal_noise_enabled {
             self.pedal_model.silence();
         }
-        if self.modeled_pedal_noise {
-            let [l, r, send] = self.pedal_model.next_frame();
-            sum_l += l * self.pedal_noise_gain;
-            sum_r += r * self.pedal_noise_gain;
-            brush_excite += send;
-        }
+        let [noise_l, noise_r, brush_excite] = self.pedal_model.next_frame();
+        sum_l += noise_l * self.pedal_noise_gain;
+        sum_r += noise_r * self.pedal_noise_gain;
 
         // Timbre spectral contour (Soft, Mid, Bright, Dyno1, Dyno2)
         let [mut shaped_l, mut shaped_r] = self.process_timbre(sum_l, sum_r, inv_fs);
@@ -2221,7 +2162,7 @@ mod tests {
         piano.pedal_noise_enabled = true;
         piano.note_on(60, 100);
         piano.set_sostenuto_pedal(true, 110);
-        assert!(piano.pedal_noise_env > 0.05);
+        assert!(piano.pedal_model.sounding());
         piano.note_on(64, 100);
         piano.note_off(60);
         piano.note_off(64);
@@ -2233,7 +2174,7 @@ mod tests {
         // 2. Soft pedal (CC67) reduces strike amplitude and triggers pedal noise
         let mut soft = PianoLayer::new(48_000.0);
         soft.set_soft_pedal(true, 90);
-        assert!(soft.pedal_noise_env > 0.04);
+        assert!(soft.pedal_model.sounding());
         soft.note_on(60, 100);
         let soft_amp = soft.voice_excitation_for_test(60).unwrap().0;
         let mut normal = PianoLayer::new(48_000.0);
