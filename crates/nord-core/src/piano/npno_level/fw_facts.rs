@@ -72,8 +72,12 @@ impl FwFacts {
     }
 }
 
+/// ASSUMED: highest release code played (about 22 s), so that a code like 255 cannot hold a
+/// voice for ever. What the ARM does above the checked codes is not known.
+const MAX_CODE: u8 = 100;
+
 fn tau_of_code(code: u8) -> f32 {
-    REF_TAU_S * ((f32::from(code) - REF_CODE) / 6.0).exp2()
+    REF_TAU_S * ((f32::from(code.min(MAX_CODE)) - REF_CODE) / 6.0).exp2()
 }
 
 impl NpnoLevel {
@@ -126,8 +130,9 @@ impl NpnoLevel {
     /// Release: `None` for a shaped release, for the timed ramp without Soft Release (its
     /// mechanism is not known) and for an unknown record.
     ///
-    /// VERIFIED: the law of the code against ARM `F16` words of the plain key release at codes
-    /// 41..=55, within 0.3 %, on classes 5, 6 and 15 (`piano-release-time.md`).
+    /// EMPIRICAL: the law of the code against ARM `F16` words of the plain key release at codes
+    /// 41..=55, within 0.43 %, on classes 5, 6 and 15; `tools/arm_piano_keyup.py` prints the
+    /// times, the comparison with the codes was a one-off script (`piano-release-time.md`).
     pub fn release_tau_s(&self, record: usize, note: u8, soft: bool) -> Option<f32> {
         let stroke = self
             .roots
@@ -206,6 +211,22 @@ mod tests {
         let bare = model(0x0464, 0, 0, [46, 52], 5);
         assert_eq!(bare.soft_release_tau_s(0, 60, 0.080), None);
         assert_eq!(exp.soft_release_tau_s(9, 60, 0.080), None, "unknown record");
+    }
+
+    #[test]
+    fn a_key_table_class_takes_the_code_of_the_sounding_key() {
+        let mut image = test_image(60, &[(0, 0, 0)], 0);
+        set_facts(&mut image, 0x0464, 0, 0);
+        image[RECORDS + 0x72..RECORDS + 0x74].copy_from_slice(&[52, 52]);
+        image[KEY_RELEASE_CODE + 60] = 46;
+        image[KEY_RELEASE_CODE + 72] = 58;
+        image[KEY_RELEASE_CODE + 84] = 255;
+        image[super::super::CLASS_BYTE] = 15;
+        let model = NpnoLevel::parse(&image).unwrap();
+        let tau = |note| model.release_tau_s(0, note, false).unwrap();
+        assert!((tau(60) - 0.044).abs() < 1e-6);
+        assert!((tau(72) - 0.176).abs() < 1e-6);
+        assert_eq!(tau(84), tau_of_code(MAX_CODE), "clamped");
     }
 
     #[test]

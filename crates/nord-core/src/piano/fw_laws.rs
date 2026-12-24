@@ -134,7 +134,7 @@ mod tests {
             .voices
             .iter()
             .find(|v| v.active && v.releasing && !v.is_release_sample)
-            .and_then(|v| v.own_release_dec.flatten())
+            .and_then(|v| v.own_release_dec.and_then(|(_, dec)| dec))
             .expect("cached");
         assert!((dec - (-1.0f32 / (48_000.0 * 0.160)).exp()).abs() < 1e-6);
     }
@@ -191,6 +191,54 @@ mod tests {
         half.firmware_release_time = true;
         half.damper_half = true;
         assert!((env_after(&mut half, 100) - (-0.1f32 / 0.180).exp()).abs() < 1e-3);
+    }
+
+    /// The half pedal marks a released voice with `soft_release`; after the lift that mark must
+    /// not select the sound's Soft Release code.
+    #[test]
+    fn a_half_pedal_mark_is_not_soft_release_after_the_lift() {
+        let mut piano = layer(1, 0);
+        piano.soft_release = false;
+        piano.firmware_release_time = true;
+        piano.damper_half = true;
+        let held = env_after(&mut piano, 100);
+        assert!((held - (-0.1f32 / 0.180).exp()).abs() < 1e-3, "{held}");
+        piano.damper_half = false;
+        for _ in 0..48 * 20 {
+            piano.render_frame();
+        }
+        let v = piano
+            .voices
+            .iter()
+            .find(|v| v.active && !v.is_release_sample)
+            .unwrap();
+        assert!(
+            (v.env - held * (-0.02f32 / 0.044).exp()).abs() < 1e-3,
+            "{}",
+            v.env
+        );
+    }
+
+    /// A live change of the option reaches a voice that is already fading.
+    #[test]
+    fn switching_the_release_time_on_reaches_a_fading_voice() {
+        let mut piano = layer(1, 0);
+        piano.firmware_soft_release = true;
+        let before = env_after(&mut piano, 50);
+        piano.firmware_release_time = true;
+        for _ in 0..48 * 50 {
+            piano.render_frame();
+        }
+        let v = piano
+            .voices
+            .iter()
+            .find(|v| v.active && !v.is_release_sample)
+            .unwrap();
+        assert!(
+            (v.env - before * (-0.05f32 / 0.088).exp()).abs() < 1e-3,
+            "{}",
+            v.env
+        );
     }
 
     #[test]

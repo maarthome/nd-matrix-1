@@ -27,6 +27,7 @@ impl SynthLayer {
         self.p_table = old.p_table;
         self.wave_bank = old.wave_bank;
         self.fw_fm_voice = old.fw_fm_voice;
+        self.fm_note_phases = old.fm_note_phases;
         self.osc_ctrl_fixed = old.osc_ctrl_fixed;
         self.fw_pure_waves = old.fw_pure_waves;
         self.osc_ctrl_env_fw_velocity = old.osc_ctrl_env_fw_velocity;
@@ -39,6 +40,7 @@ impl SynthLayer {
         self.fm_unison = old.fm_unison;
         self.stage_unison = old.stage_unison;
         self.unison_sync = old.unison_sync;
+        self.layer_pan_law = old.layer_pan_law;
         self.stage_unison_phases
             .clone_from(&old.stage_unison_phases);
         // filter
