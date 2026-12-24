@@ -4,35 +4,45 @@ use super::container::CbinError;
 use std::cell::RefCell;
 
 /// `(bit, width)` of each field of a block.
-pub(crate) type Fields = Vec<(usize, usize)>;
+pub(super) type Fields = Vec<(usize, usize)>;
+
+/// One write: the byte address of the writer's buffer, the bit position in it and the width. The
+/// address stays in bytes, as eight times a 32-bit address overflows `usize`.
+type Write = (usize, usize, usize);
 
 thread_local! {
-    /// `(absolute bit address, width)` of every write while [`record_fields`] runs.
-    static FIELDS: RefCell<Option<Fields>> = const { RefCell::new(None) };
+    /// Every write while [`record_fields`] runs.
+    static FIELDS: RefCell<Option<Vec<Write>>> = const { RefCell::new(None) };
 }
 
 /// Runs an encoder and returns its bytes with the `(bit, width)` of each field it wrote into them.
-pub(crate) fn record_fields(
+pub(super) fn record_fields(
     pack: impl FnOnce() -> Result<Vec<u8>, CbinError>,
 ) -> Result<(Vec<u8>, Fields), CbinError> {
     FIELDS.with_borrow_mut(|f| *f = Some(Vec::new()));
     let bytes = pack();
     let written = FIELDS.with_borrow_mut(Option::take).unwrap_or_default();
     let bytes = bytes?;
-    let start = bytes.as_ptr() as usize * 8;
+    let (start, len) = (bytes.as_ptr() as usize, bytes.len());
     let fields = written
         .into_iter()
-        .filter(|&(at, width)| at >= start && at + width <= start + bytes.len() * 8)
-        .map(|(at, width)| (at - start, width))
+        .filter_map(|write| field_in(start, len, write))
         .collect();
     Ok((bytes, fields))
+}
+
+/// The `(bit, width)` of a write inside the `len` bytes at `start`, or `None` if it went elsewhere.
+fn field_in(start: usize, len: usize, (addr, bit, width): Write) -> Option<(usize, usize)> {
+    let byte = addr.checked_sub(start).filter(|&byte| byte < len)?;
+    let at = byte * 8 + bit;
+    (at + width <= len * 8).then_some((at, width))
 }
 
 /// Writes the edit `base -> new` onto `out` (the template payload). A field that changed is taken
 /// whole from `new`: the template may hold a raw value the decoder collapses, and a mix of its bits
 /// with the new ones would decode as neither. Bits outside changed fields stay. Returns whether
 /// anything changed.
-pub(crate) fn merge_fields(
+pub(super) fn merge_fields(
     out: &mut [u8],
     base: &[u8],
     new: &[u8],
@@ -167,10 +177,9 @@ impl<'a> BitWriter<'a> {
                 self.bit_pos, count, total_bits
             )));
         }
-        let at = self.data.as_ptr() as usize * 8 + self.bit_pos;
         FIELDS.with_borrow_mut(|f| {
             if let Some(f) = f {
-                f.push((at, count));
+                f.push((self.data.as_ptr() as usize, self.bit_pos, count));
             }
         });
         for i in 0..count {
@@ -258,5 +267,14 @@ mod tests {
         assert!(merge_fields(&mut out, &base, &new, &fields));
         assert_eq!(out, [0b0000_0101, 0xAA]);
         assert!(!merge_fields(&mut out, &new, &new, &fields));
+    }
+
+    #[test]
+    fn a_field_is_located_without_scaling_the_buffer_address() {
+        let top = usize::MAX - 8;
+        assert_eq!(field_in(top, 4, (top + 1, 2, 3)), Some((10, 3)));
+        assert_eq!(field_in(top, 4, (top - 1, 0, 1)), None);
+        assert_eq!(field_in(top, 4, (top + 4, 0, 1)), None);
+        assert_eq!(field_in(top, 4, (top + 3, 6, 3)), None);
     }
 }

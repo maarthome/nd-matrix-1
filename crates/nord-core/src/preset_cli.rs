@@ -5,7 +5,6 @@
 //! Spec: `docs/specs/cbin-and-presets.md` section 5.6. Python counterpart for the structural
 //! checks (sizes, schema ids, CRC-32): `tools/preset_check.py`.
 
-use crate::cbin::bitstream::{merge_fields, record_fields};
 use crate::cbin::{CbinFile, Ns4BackupArchive, PresetSection, SectionPreset};
 use crate::engine::{invert_fx_chain, FxParams, Stage4Engine};
 use crate::midi::MidiEvent;
@@ -25,11 +24,11 @@ pub struct EntryReport {
     /// Failed checks; empty when everything holds.
     pub problems: Vec<String>,
     /// The decoder is lossy for this entry: `pack(decode(file))` differs from the file bits
-    /// (handled by the bit merge of `SectionPreset::to_file_like`, so not a failure).
+    /// (handled by the field merge of `SectionPreset::to_file_like`, so not a failure).
     pub lossy: bool,
 }
 
-/// A small edit of the first layer's level (any section), to test the bit-merging encoder.
+/// A small edit of the first layer's level (any section), to test the merging encoder.
 fn nudge(p: &mut SectionPreset) {
     let level = |v: f32| if v > 0.5 { v - 0.25 } else { v + 0.25 };
     match p {
@@ -43,25 +42,20 @@ fn nudge(p: &mut SectionPreset) {
 fn check_edit(preset: &SectionPreset, file: &CbinFile, problems: &mut Vec<String>) {
     let mut edited = preset.clone();
     nudge(&mut edited);
-    let (Ok(out), Ok((base, fields)), Ok(new)) = (
-        edited.to_file_like(file),
-        record_fields(|| preset.pack()),
-        edited.pack(),
-    ) else {
+    let Ok(out) = edited.to_file_like(file) else {
         problems.push("edit + encode failed".to_string());
         return;
     };
-    // Merged over all zeros and all ones, the two results differ exactly outside the edited fields.
-    let mut zeros = vec![0x00; base.len()];
-    let mut ones = vec![0xFF; base.len()];
-    merge_fields(&mut zeros, &base, &new, &fields);
-    merge_fields(&mut ones, &base, &new, &fields);
-    let outside = out
-        .payload
-        .iter()
-        .zip(&file.payload)
-        .zip(zeros.iter().zip(&ones))
-        .any(|((o, f), (z, n))| (o ^ f) & (z ^ n) != 0);
+    // The 7-bit level `nudge` edits, stated here so the check does not rest on the merge it tests.
+    let first = match preset {
+        SectionPreset::Organ(_) | SectionPreset::Piano(_) => 14,
+        SectionPreset::Synth(_) => 18,
+    };
+    let level = first..first + 7;
+    let outside = (0..file.payload.len() * 8).any(|i| {
+        let mask = 0x80u8 >> (i % 8);
+        !level.contains(&i) && (out.payload[i / 8] ^ file.payload[i / 8]) & mask != 0
+    });
     if outside {
         problems.push("an edit changed bits outside the edited field".to_string());
     }
