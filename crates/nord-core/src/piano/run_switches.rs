@@ -21,6 +21,9 @@ impl PianoLayer {
         self.firmware_harpsichord_touch = old.firmware_harpsichord_touch;
         self.firmware_soft_release = old.firmware_soft_release;
         self.firmware_release_time = old.firmware_release_time;
+        self.firmware_shaped_release = old.firmware_shaped_release;
+        self.shaped_tables = old.shaped_tables.clone();
+        self.shaped_tables_tried = old.shaped_tables_tried;
         self.firmware_key_up = old.firmware_key_up;
         self.firmware_stream_edges = old.firmware_stream_edges;
         self.firmware_unison = old.firmware_unison;
@@ -35,8 +38,8 @@ impl PianoLayer {
         self.firmware_bus_scale = old.firmware_bus_scale;
         self.receiver_chain_scale = old.receiver_chain_scale;
         self.smp_ring_scale = old.smp_ring_scale;
-        self.modeled_pedal_noise = old.modeled_pedal_noise;
         self.set_pedal_noise_seed(old.pedal_model.seed());
+        self.pedal_model.set_voicing(old.pedal_model.voicing());
         // A stored layer may carry a knock or rumble from when it was captured.
         self.silence_pedal_noise();
     }
@@ -52,10 +55,12 @@ mod tests {
         old.firmware_touch = false;
         old.smp_ring_scale = true;
         old.unison = 3;
+        old.set_salamander_pedal_noise(true);
         let mut fresh = PianoLayer::new(48_000.0);
         let unison = fresh.unison;
         fresh.keep_run_switches(&old);
         assert!(!fresh.firmware_touch && fresh.smp_ring_scale);
+        assert!(fresh.salamander_pedal_noise());
         assert_eq!(fresh.unison, unison);
     }
 }

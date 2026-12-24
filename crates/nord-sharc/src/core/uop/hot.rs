@@ -98,6 +98,8 @@ pub(crate) struct UopHot {
     /// Ranges `(lo, hi)` whose blocks were dropped by revalidation; `uop_maintain` retranslates
     /// them (W0 amendment: the design left no place to record them).
     pub dropped: Vec<(u32, u32)>,
+    /// Pcs that ran without a block, when `Core::uop_discover` is on.
+    pub discovery: Option<super::discover::Discovery>,
     #[cfg(feature = "uop-native")]
     pub native: Option<Box<super::native::NativeTable>>,
 }
@@ -119,6 +121,7 @@ impl UopHot {
             page_blocks: vec![Vec::new(); super::run::CODE_PAGES],
             epoch: 0,
             dropped: Vec::new(),
+            discovery: None,
             #[cfg(feature = "uop-native")]
             native: None,
         }
@@ -194,6 +197,11 @@ impl UopHot {
         }
         self.dropped.push((b.pc, b.last_pc + 3));
         (b.len, b.steps, b.poisoned) = (0, 0, true);
+        // the slot goes back to the table (no allocation, no free: audio path)
+        #[cfg(feature = "uop-native")]
+        if let Some(table) = self.native.as_deref_mut() {
+            table.tombstone(std::mem::replace(&mut b.native, NONE));
+        }
         self.epoch = self.epoch.wrapping_add(1);
         true
     }

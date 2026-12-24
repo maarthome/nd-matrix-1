@@ -67,6 +67,7 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     }
     o.synth_fw_osc_ctrl |= has("--synth-fw-osc-ctrl");
     o.synth_vibrato_law |= has("--synth-vibrato-law");
+    o.synth_fw_voice_pool |= has("--synth-fw-voice-pool");
     if has("--synth-mono-return-law") {
         o.synth_mono_return_law = true;
     }
@@ -81,6 +82,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     }
     if has("--synth-fw-shape") {
         o.synth_fw_shape = true;
+    }
+    if has("--synth-fw-rare-waves") {
+        o.synth_fw_rare_waves = true;
     }
     if has("--arp-fw-gate") {
         o.arp_firmware_gate = true;
@@ -541,6 +545,8 @@ mod tests {
         assert!(!o.synth_fw_shape);
         apply_legacy_flags(&mut o, &["--synth-fw-shape".to_string()]);
         assert!(o.synth_fw_shape);
+        apply_legacy_flags(&mut o, &["--synth-fw-rare-waves".to_string()]);
+        assert!(o.synth_fw_rare_waves);
     }
 
     #[test]
@@ -670,5 +676,14 @@ mod tests {
         assert!(!o.synth_octave_limit);
         apply_legacy_flags(&mut o, &["--synth-octave-limit".to_string()]);
         assert!(o.synth_octave_limit);
+    }
+
+    #[test]
+    fn the_voice_pool_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_fw_voice_pool);
+        apply_legacy_flags(&mut o, &["--synth-fw-voice-pool".to_string()]);
+        assert!(o.synth_fw_voice_pool);
     }
 }

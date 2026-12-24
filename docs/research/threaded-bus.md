@@ -79,6 +79,70 @@ Nothing is reported from thread timing: the failing tick and node are the minimu
 * Waits spin 2^10 times, then `yield_now` (ASSUMED, as the `pass_sched` constant; timing only). With more threads than host cores the yield hands the core over; the module tests also pass pinned to 1 core and to 2 cores (`taskset -c 0`, `-c 0,1`).
 * Nodes must be `Send` (`CoreNode`, `SyNode` are: asserted in a test). `every()` and `in_frames()` are read once. ARM messages are posted between runs (`post` delegates to the node); posting while a run is active needs a per-node message ring (follow-up).
 
+## 6. Passes in parallel inside `AudioBus`: measured
+
+Checked: 2026-12-24. Sources: local OS v1.66 images in the layout of `nord_lle::load` with the recorded boot stream; EEPROM images made with `tools/make_program_eeprom.py` from the factory programs "Astoria Grand" and "B3 Chords n Solo" (git-ignored, D20, D128). Host: 4 vCPU container (Intel Xeon 2.10 GHz), release build. Question: what does `AudioBus::set_threads` save in the engine, and is the output the same?
+
+Command: `lle_engine_run --dir IMG --boot-log IMG/boot_log.jsonl --volume 127 --runs 1 --ticks T --note-on N:60:100 [--sharc-tier uop] [--fx-routing firmware] --dsp-threads K`. Wall time of the tick loop.
+
+| Program, routing, ticks | Tier | 1 thread | 2 threads | 4 threads | Digest (all counts, both tiers) |
+|---|---|---:|---:|---:|---|
+| Astoria Grand, assumed, 6000 (median of 3) | `interp` | 13.55 s | 9.73 s | 6.83 s | `3d4c419d0cf0c726` |
+| Astoria Grand, assumed, 6000 (median of 3) | `uop` | 8.79 s | 5.50 s | 6.65 s | `3d4c419d0cf0c726` |
+| B3, assumed, 8000 (one run) | `interp` | 15.15 s | | 9.49 s | `4cba92e3fff138da` |
+| B3, assumed, 8000 (one run) | `uop` | 11.44 s | | 7.83 s | `4cba92e3fff138da` |
+| B3, firmware, 8000 (one run) | `interp` | 18.65 s | | 17.86 s | `5ed0e3e27ac9952f` |
+| B3, firmware, 8000 (one run) | `uop` | 11.87 s | | 10.21 s | `5ed0e3e27ac9952f` |
+
+EMPIRICAL, one shared container: read the second digit as noise. The host buffer is silent with the assumed routing (equal state, not equal audio) and non-silent with the firmware routing (peak 0.013124, 7232 non-zero samples), where the routing hook keeps the passes serial. `uop` with 4 threads on 4 vCPUs gained nothing over 2 in two of three runs (cause not measured).
+
+### 6.1 Firmware routing with declared footprints
+
+Checked: 2026-12-24, same host, images and command as section 6, `--fx-routing firmware`, median of 3 (Astoria one run).
+
+| Program, ticks | Tier | 1 thread | 4 threads | Digest |
+|---|---|---:|---:|---|
+| B3, 8000 | `interp` | 18.15 s | 12.62 s | `5ed0e3e27ac9952f` |
+| B3, 8000 | `uop` | 11.76 s | 9.28 s | `5ed0e3e27ac9952f` |
+| Astoria Grand, 6000 | `interp` | 13.82 s | 9.10 s | `ba2d6ff733d7bc01` |
+
+The B3 host buffer is not silent (7232 non-zero samples, peak 0.013124), so this is equal audio too. PNO core 1 stays a wave of its own: its `after` writes PNO core 2's window. EMPIRICAL, one shared container.
+
+A second session on the same container, after merging `main`, gave less for the same B3 `interp` command: 1 thread 18.30 to 19.23 s, 4 threads 14.69 to 16.47 s (six runs each, same digest). The binary of the first session measured the same as the new one in that session, so the difference is the host and not the code: four busy Python processes took 1.58 s against 0.9 s for one. On this session the speedup with firmware routing was about 1.2x. Section 6.2 says why it is not validated.
+
+### 6.2 Firmware routing: the gain is not validated
+
+Checked: 2026-12-24. Question: does `--dsp-threads` speed up the oracle configuration (`--fx-routing firmware`)? Answer: not shown. The option stays off by default. Output was identical in every run.
+
+All on 4 vCPU shared containers, B3 program, `interp` unless said. Wall time, 1 thread to 4 threads.
+
+| Who, when | Ticks | `interp` | `uop` |
+|---|---:|---|---|
+| author, session 1 (median of 3) | 8000 | 18.15 to 12.62 s (1.4x) | 11.76 to 9.28 s (1.3x) |
+| author, session 2 (6 runs) | 8000 | 18.30..19.23 to 14.69..16.47 s (about 1.2x) | not measured |
+| author, session 3 (one run, instrumented build) | 6000 | 14.00 to 11.66 s (1.2x) | 9.12 to 9.09 s (none) |
+| second session, another container (3 runs) | 6000 | 12.85..12.98 to 13.32..13.43 s (none) | 9.22..9.34 to 8.95..9.49 s (none) |
+
+Where the time stays serial (author, session 3, temporary probe in `audio_bus/pool.rs`, not committed):
+
+| Cause | Evidence |
+|---|---|
+| Critical path | waves are PNO1, then PNO2 + ORG1 + ORG2, then SY + SMP, then FX1 + FX2. PNO1 runs alone (its `after` writes PNO2's window) and is about 1/3 of the DSP time. With the 1 thread pass times the longest chain is 7.5 of 12.9 s of the `interp` passes and 5.1 of 8.2 s on `uop`: a ceiling of about 1.6x to 1.7x with no overhead at all. A DAG scheduler in place of the waves would barely move it |
+| Host | two independent single thread processes (nothing shared) were each about 46 % slower than one alone on `interp`, four about 55 %. On `uop` they slowed by about 10 % (two) and 10 to 30 % (four) |
+| Pool | on `uop`, a pass in the pool took 45 to 65 % longer than on one thread and the SY + SMP wave gained nothing (1.94 s against 1.95 s). Moving a node to another worker did not explain it (same time either way). A spin-wait build gave 7.1 to 8.2 s on 4 threads against 9.25 to 9.40 s on 1, so thread sleep and wake-up is part of it; noisy, and it burns the CPU |
+
+To reproduce (local OS v1.66 images in the `nord_lle::load` layout with `boot_log.jsonl`, and `arm/eeprom.bin` holding the factory program "B3 Chords n Solo" made with `tools/make_program_eeprom.py`; D20, D128):
+
+```bash
+cargo build --release -p nord-tools --bin lle_engine_run
+for n in 1 4; do
+  target/release/lle_engine_run --dir IMG --boot-log IMG/boot_log.jsonl --volume 127 --runs 1 \
+    --ticks 6000 --note-on 3000:60:100 --fx-routing firmware --dsp-threads $n
+done   # add --sharc-tier uop for the second tier; compare "ran ... wall" and "digest"
+```
+
+For the host cost, start the 1 thread command two and four times at once and compare the `DSP bus` times with one run alone.
+
 ## Implications
 
 * The audio bus no longer forces all chips onto one thread: `ThreadedBus` is a drop-in for `AudioBus` in the engine (same routes, same host buffer, same digest) once `build_node` returns `Box<dyn BusNode + Send>` (a one-line change in `lle_system.rs`, left to the lle4-audio lane to avoid a conflict).

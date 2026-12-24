@@ -22,6 +22,7 @@
 //! No vendor bytes live in this crate (D20, D128); images are read at run time.
 
 pub mod arm;
+mod arm_faults;
 pub mod arm_tier;
 pub mod arm_wwatch;
 pub mod boot_pools;
@@ -36,6 +37,7 @@ pub mod fake_arm;
 pub mod ffs_image;
 pub mod fw_route;
 pub mod fx_effect;
+pub mod fx_fir;
 pub mod fx_install_at;
 pub mod fx_unit_edit;
 pub mod golden;
@@ -74,6 +76,8 @@ mod engine_tests;
 mod tier_arm_tests;
 #[cfg(test)]
 mod tier_cross_tests;
+#[cfg(test)]
+mod tier_discover_tests;
 pub mod tier_fixtures;
 #[cfg(test)]
 mod tier_lockstep_tests;

@@ -141,6 +141,15 @@ impl B3Weights {
     }
 
     /// `true` while a wheel weight is still moving.
+    /// Drops the ramp at once (All Sound Off).
+    pub(super) fn cut(&mut self) {
+        self.target.fill(0.0);
+        self.current.fill(0.0);
+        self.delta.fill(0.0);
+        self.remaining = 0;
+        self.dirty = false;
+    }
+
     pub(super) fn active(&self) -> bool {
         self.dirty || self.remaining > 0
     }

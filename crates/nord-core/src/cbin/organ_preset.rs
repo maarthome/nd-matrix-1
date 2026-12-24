@@ -408,8 +408,7 @@ impl OrganPresetDecoded {
             },
         )?;
 
-        let fx_bytes = self.fx.pack()?;
-        out[80..135].copy_from_slice(&fx_bytes);
+        self.fx.pack_into(&mut out[80..135])?;
         Ok(out)
     }
 }
