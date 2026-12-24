@@ -42,6 +42,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         piano_timbre_gain: true,
         sample_pitch_fw: true,
         sample_deemphasis: true,
+        sample_loop_fw: true,
         program_fx_global: true,
         program_performance: true,
         zone_transposed_key: true,

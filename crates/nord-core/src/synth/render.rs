@@ -754,6 +754,7 @@ impl SynthLayer {
                                     gain,
                                     kernel_key,
                                     self.sample_deemphasis,
+                                    self.sample_loop_fw.then_some(self.sample_rate),
                                 );
                                 (l, Some(r))
                             } else if uni_count > 0 {
@@ -774,6 +775,10 @@ impl SynthLayer {
                                         &mut alive,
                                         kernel_key,
                                         self.sample_deemphasis,
+                                        self.sample_loop_fw.then_some(super::sample_loop::HeadAt {
+                                            head: &mut v.loop_heads[k],
+                                            rate: self.sample_rate,
+                                        }),
                                     );
                                     any_alive |= alive;
                                     let (gl, gr) = unison_pan(voice.strong_left, weak, pan_norm);
@@ -794,9 +799,14 @@ impl SynthLayer {
                                     &mut v.active,
                                     kernel_key,
                                     self.sample_deemphasis,
+                                    self.sample_loop_fw.then_some(super::sample_loop::HeadAt {
+                                        head: &mut v.loop_heads[0],
+                                        rate: self.sample_rate,
+                                    }),
                                 );
                                 // A live Unison switch starts its copies at the current position.
                                 v.uni_sample_pos = [v.sample_pos; 4];
+                                v.loop_heads = [v.loop_heads[0]; 4];
                                 out
                             };
                             let (sl, sr) = super::sample_follow::fade_out_old(
@@ -808,6 +818,7 @@ impl SynthLayer {
                                 self.unison_gain.clamp(0.0, 8.0),
                                 kernel_key,
                                 self.sample_deemphasis,
+                                self.sample_loop_fw.then_some(self.sample_rate),
                             );
                             let fl = Self::apply_sample_timbre(
                                 self.sample_timbre,

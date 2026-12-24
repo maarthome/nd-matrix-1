@@ -6,6 +6,7 @@
 //! load four zones an octave apart at note on and play the one nearest the sounding pitch.
 
 use super::sample_dyn::start_in;
+use super::sample_loop::HeadAt;
 use super::sample_unison::{self, UnisonNote, UnisonPlan};
 use super::voice::SynthVoice;
 use super::{SynthLayer, SynthSampleSound};
@@ -221,7 +222,10 @@ pub(super) fn fade_out_old(
     gain: f32,
     kernel: Option<usize>,
     deemphasis: bool,
+    loop_rate: Option<f32>,
 ) -> (f32, Option<f32>) {
+    // The voice level and ring of the sounding heads; the fading ones do not advance them.
+    let mut heads = v.loop_heads;
     let Some(mut fade) = v.sample_follow.fade else {
         return new;
     };
@@ -229,7 +233,15 @@ pub(super) fn fade_out_old(
     let step = fade.step * factor;
     let old = if let Some((plan, positions)) = &mut fade.unison {
         let ((l, r), playing) = sample_unison::mix(
-            sound, plan, positions, kernels, step, gain, kernel, deemphasis,
+            sound,
+            plan,
+            positions,
+            kernels,
+            step,
+            gain,
+            kernel,
+            deemphasis,
+            loop_rate.map(|rate| (&mut heads, rate)),
         );
         alive = playing;
         (l, Some(r))
@@ -243,6 +255,10 @@ pub(super) fn fade_out_old(
                 &mut alive,
                 kernel,
                 deemphasis,
+                loop_rate.map(|rate| HeadAt {
+                    head: &mut heads[0],
+                    rate,
+                }),
             )
         })
     };
@@ -351,6 +367,7 @@ mod tests {
                     1.0,
                     None,
                     false,
+                    None,
                 )
                 .0
             })
