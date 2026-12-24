@@ -55,10 +55,20 @@ One run per tier, `interp` against `uop`, all equal (report text minus timing li
 | `lle_engine_run` | `--fx-reverb 3 --smp-bus-tap`, plus the environment of the next row |
 | `lle_golden` | `NS4_LLE_FIR_ACCEL`, `CORE_ALIAS`, `STRIP_TX`, `FX_INSTALL`, `SYNTH_TAP`, `SY_LAYERS`, `TEMPO_BPM`, `BOOT_POOLS`, `DM_POKE`, `DM_COPY`, `DM_TRACE` |
 
-`smp-key` with the Carina Accordion sample and `sy-key` with the environment of the last row stop with the same error on both tiers, so they show nothing about audio.
+Added after `main` took the note-off fix of #1482, same method, all equal, host output not silent except where noted:
+
+| Run | Program and options | Output compared |
+|---|---|---|
+| Piano, `lle_engine_run` | Astoria Grand, `--library --library-layer A --library-bind-after --npno --smp-bus-tap --note-off`, `NS4_LLE_FIR_ACCEL` | report, WAV, message dump |
+| Piano, `lle_golden` | `smp-key` 6000 ticks, with and without `NS4_LLE_SMP_NO_BUS_TAP` | report, pins, WAVs, posts |
+| Sample style | Ghost Melody, `--sample --sample-sty --dsp-message --probe` | report, WAV, message dump |
+| Voice dump | Smooth Lead, `--synth-tap`, `NS4_LLE_SY_LAYERS`, `NS4_VOICE_DUMP` | report, WAV, dump (325,440 bytes) |
+
+Not verified: other programs, pianos and samples, other OS versions, and `--library-second`, `--sy-service-feed`, `--irq-tick-step`, `--boot-gpio-ready` and `--trace-sy-store`. `sy-key` with the environment of the last row of the first table stops with the same error on both tiers, so it shows nothing about audio.
 
 ## Implications
 
+- A finished `uop` render is reused only while `uop` is asked for; an interpreter render is reused on any tier. The full census stamp names the tier, so a work directory of another tier is refused.
 - The tools that run `lle_engine_run` or `lle_golden` pass `--sharc-tier uop` (`tools/lle_tiers.py`) and leave the ARM tier at `baseline`. `NS4_ORACLE_SHARC_TIER=interp` selects the interpreter again.
 - The binaries keep `interp` and `baseline` as defaults. `lle_sensitivity.py` stays on `interp`: it mutates source, and a mutation in the interpreter must reach the run.
 

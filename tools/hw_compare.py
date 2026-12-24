@@ -79,10 +79,13 @@ def render_fast(args: argparse.Namespace, seg: dict[str, Any], work: Path) -> Pa
 def render_lle(args: argparse.Namespace, seg: dict[str, Any], work: Path) -> Path:
     """Exact engine, slower than real time (`docs/research/lle-engine-run.md`).
 
-    An existing ``lle.wav`` is reused without checking notes, program, binary or images.
+    An existing ``lle.wav`` is reused without checking notes, program, binary or images; only
+    the SHARC tier is checked (``lle.tier``).
     """
-    out = work / "lle.wav"
-    if out.exists():  # a render takes minutes; delete the file to redo it
+    out, mark = work / "lle.wav", work / "lle.tier"
+    if out.exists() and lle_tiers.marker_current(
+        mark
+    ):  # a render takes minutes; delete the file to redo it
         return out
     raw = work / "lle_raw.wav"
     cmd = [exe(args.lle_run), "--dir", args.lle_dir, "--runs", 1]
@@ -94,6 +97,7 @@ def render_lle(args: argparse.Namespace, seg: dict[str, Any], work: Path) -> Pat
         raise SystemExit(f"{raw}: header rate {rate}, expected {core.LLE_FRAME_RATE_HZ} Hz")
     # the header holds the truncated integer rate: resample from the exact one
     core.write_wav_f32(out, core.resample_to(x, core.LLE_FRAME_RATE_HZ, 48000), 48000)
+    mark.write_text(lle_tiers.done_text(), encoding="utf-8")
     return out
 
 

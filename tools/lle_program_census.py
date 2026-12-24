@@ -45,6 +45,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import lle_parity_census as c
+import lle_tiers
 from lle_census_shape import decay_delta_db, worst_band
 from lle_census_tap import (
     GROUP_ORDER,
@@ -175,7 +176,7 @@ def run_program(args: argparse.Namespace, prog: dict) -> None:
         cmd = c.native_render_command(args.bin, lane, args.backup, out, flags)
         render_native(cmd, out, deps)
     for _, tag in jobs:
-        (world / f"done_{tag}").write_text("ok\n")
+        (world / f"done_{tag}").write_text(lle_tiers.done_text())
 
 
 def cause_of(row: dict) -> str:

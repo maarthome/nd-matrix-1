@@ -237,10 +237,12 @@ def measure(args: argparse.Namespace, entry: str, scenario: str, standin: int) -
     sid = census.slug(entry)
     result = args.work / f"{sid}.json"
     if result.exists():
-        if json.loads(result.read_text())["layer"] == "piano_b":
+        saved = json.loads(result.read_text())
+        if saved["layer"] == "piano_b":
             result.unlink()
             raise RuntimeError("saved piano B result removed: smp-key binds and taps layer A")
-        return
+        if lle_tiers.record_current(saved):
+            return
     work = c.fresh_dir(args.work / "run" / sid)
     pfile = work / "program.ns4p"
     extract(args, entry, pfile)
@@ -309,6 +311,7 @@ def measure(args: argparse.Namespace, entry: str, scenario: str, standin: int) -
         for f in work.glob("*.wav"):
             f.unlink()
         c.fresh_dir(wav).rmdir()
+    row["sharc_tier"] = lle_tiers.tier()
     result.write_text(json.dumps(row))
 
 
