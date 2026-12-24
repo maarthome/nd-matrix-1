@@ -20,7 +20,7 @@ The 24 factory programs with the Organ section on (scene I or II) and `rotary_en
 | Horn follower `0xB2FA1`, slow | `0x15D00` | same | VERIFIED (run) |
 | Horn follower `0xB2FA1`, fast | `0xBF700` | was `0xBF500`, now `0xBF700` | VERIFIED (run), fixed here |
 | Leslie send `0xB2FFA`, dry `0xB2FF6` | `1.0`, `0.0` (24 of 24) | organ fully to the rotary | VERIFIED (run) |
-| Drive words `0xB2F2D / 2E / 31 / 32` | **not written** (0 of 24, 12 with drive above 0) | `--leslie-drive boot` (default) leaves them 0; `program` writes `v / 127` | VERIFIED (harness run), ASSUMED for hardware |
+| Drive words `0xB2F2D / 2E / 31 / 32` | not seen by this capture (0 of 24, 12 with drive above 0). **Superseded:** the LLE writes `v / 127` to `2D` / `31` at the boot recall (correction below) | `--leslie-drive boot` (default) leaves them 0; `program` writes `v / 127` | superseded 2026-12-24 |
 | Stop program `Leaky Stabs II` | no rotor or horn write at all (only the boot word `0xC000` at `0xB2FA1`) | writes 0 | open |
 
 ## 3. The follower word
@@ -44,13 +44,15 @@ python tools/arm_leslie_recall.py target/rotary24_dsp
 
 The programs come out of the backup with `ns4 backup <file> --extract <entry> <out>`.
 
+**Correction (2026-12-24, [leslie-cab-tables](leslie-cab-tables.md)):** the LLE's ARM does write `v / 127` to `0xB2F2D` / `0xB2F31` at the boot recall of a stored program; the capture above did not show it.
+
 ## Implications
 
 - The speed words and the sends of the native firmware Leslie match the ARM for the factory rotary programs.
-- The harness gives no reason to make `--leslie-drive program` a default: the recall leaves the drive words at their boot value. An edit of the drive does write them ([organ-preamp-search](organ-preamp-search.md) s10.1).
+- The recall and an edit ([organ-preamp-search](organ-preamp-search.md) s10.1) both write the drive words. `--leslie-drive boot` stays the default only because the organ level entering the processor differs from the firmware, so `program` saturates too hard ([leslie-cab-tables](leslie-cab-tables.md) section 3).
 - No default changes: the follower sits inside the opt-in `--leslie firmware` path.
 
 ## Follow-ups
 
-- Whether a hardware program recall writes the drive words (needs the instrument, or an ARM run that also installs the Leslie element).
+- Whether a program change after boot writes the drive words as the boot recall does, and whether the hardware does (needs the instrument).
 - Why `Leaky Stabs II` sends no rotor or horn word.

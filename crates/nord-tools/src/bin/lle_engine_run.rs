@@ -7,7 +7,7 @@
 //! lle_engine_run --dir DIR [--ticks N] [--runs N] [--note-on TICK:NOTE:VEL]... [--note-off TICK:NOTE]...
 //!                [--npno FILE] [--no-arm] [--wav OUT] [--dump-msgs DIR]
 //!                [--arm-tier baseline|sb|sb-native] [--sharc-tier interp|uop|uop-native]
-//!                [--warmup N] [--telemetry FILE] [--check-baseline]
+//!                [--warmup N] [--telemetry FILE] [--check-baseline] [--dsp-threads N]
 //!                [--tick-budget legacy|hardware|N] [--delivery] [--input-mode instant|paced]
 //!                [--cc TICK:CONTROLLER:VALUE]... [--bend TICK:VALUE]... [--pc TICK:PROGRAM]... [--boot-log FILE] [--volume 0..127]
 //!                [--library FILE.npno [--library-entry N]] [--library-bind-after TICK] [--library-layer A|B]
@@ -34,6 +34,8 @@
 //!   --arm-tier / --sharc-tier  the execution tiers (default baseline / interp = today's behaviour,
 //!            same digest in every combination; the native tiers need
 //!            `--features nord-lle/sb-native` / `nord-lle/uop-native`, else the run is refused)
+//!   --dsp-threads  host threads of the DSP passes (default 1); passes of one tick that no hook ties
+//!            together run side by side, same digest; --check-baseline compares against 1 thread
 //!   --warmup  ticks excluded from the timing percentiles (counters and state are not reset)
 //!   --telemetry  writes the tier report (ARM tick and SHARC pass p50/p99/max, uop step split) as JSON
 //!   --input-mode  `instant` (default, today's behaviour) queues each MIDI message at once; `paced`
@@ -129,7 +131,7 @@ struct Outcome {
     ran: tiers::Ran,
 }
 
-fn run_once(a: &Args, tiers: EngineTiers, first: bool) -> Result<Outcome, String> {
+fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result<Outcome, String> {
     let tiers = a.tier.applied(tiers, a.no_arm);
     let mut out = String::new();
     let t = Instant::now();
@@ -259,6 +261,10 @@ fn run_once(a: &Args, tiers: EngineTiers, first: bool) -> Result<Outcome, String
         e.attach_handles(h)?;
     }
     e.set_tiers(tiers)?;
+    e.bus.set_threads(threads);
+    if threads > 1 {
+        let _ = writeln!(out, "DSP passes on {} threads", e.bus.threads());
+    }
     let fw_levels = match fw_plan {
         Some(plan) => Some(e.set_fw_routing(plan)?),
         None => None,
@@ -443,6 +449,9 @@ fn run_once(a: &Args, tiers: EngineTiers, first: bool) -> Result<Outcome, String
     if let Some(x) = &fault {
         let _ = writeln!(out, "FAULT: {x}");
     }
+    if let Some(m) = e.arm.machine_dbg() {
+        let _ = writeln!(out, "{}", report::masked_line(m.irq_while_masked));
+    }
     if first {
         let _ = writeln!(out, "ARM insns {}", e.arm.insns());
     }
@@ -510,17 +519,22 @@ fn fault_exit(faults: &[String], text: &mut String) -> Result<(), String> {
 /// must be identical (`tiers::verdict`). A difference is an error (non-zero exit).
 fn check_baseline(a: &Args, first: &Outcome) -> Result<String, String> {
     let wanted = a.tier.applied(a.tier.tiers, a.no_arm);
-    if wanted == EngineTiers::default() {
+    if wanted == EngineTiers::default() && a.dsp_threads <= 1 {
         return Ok("tier check: the run is the baseline, nothing to compare".into());
     }
-    let base = run_once(a, EngineTiers::default(), false)?;
+    let base = run_once(a, EngineTiers::default(), 1, false)?;
     if let Some(f) = &base.fault {
         return Err(format!("the baseline run faulted: {f}"));
     }
     let bits = |v: &[f32]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
     let same_host =
         bits(&first.left) == bits(&base.left) && bits(&first.right) == bits(&base.right);
-    tiers::verdict(wanted, first.ran, (first.digest, base.digest), same_host)
+    let line = tiers::verdict(wanted, first.ran, (first.digest, base.digest), same_host)?;
+    Ok(if a.dsp_threads > 1 {
+        format!("{line}; {} DSP threads against 1", a.dsp_threads)
+    } else {
+        line
+    })
 }
 
 fn run(args: &[String]) -> Result<String, String> {
@@ -533,7 +547,7 @@ fn run(args: &[String]) -> Result<String, String> {
     let mut first: Option<Outcome> = None;
     let mut faults: Vec<String> = Vec::new();
     for i in 0..a.runs {
-        let mut o = run_once(&a, a.tier.tiers, i == 0)?;
+        let mut o = run_once(&a, a.tier.tiers, a.dsp_threads, i == 0)?;
         let _ = writeln!(text, "== run {} ==\n{}", i + 1, o.report);
         digests.push(o.digest);
         if let Some(f) = o.fault.take() {

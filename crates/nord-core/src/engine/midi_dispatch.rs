@@ -76,28 +76,16 @@ impl Stage4Engine {
                     }
                 }
             }
-            MidiEvent::NoteOff { note, .. } => {
-                let channel_idx = channel as usize;
-                for layer in LayerId::ALL {
-                    let count =
-                        &mut self.note_hold_counts[channel_idx][note as usize][layer as usize];
-                    if *count == 0 {
-                        continue;
-                    }
-                    *count -= 1;
-                    let held_on_any_channel = self
-                        .note_hold_counts
-                        .iter()
-                        .any(|counts| counts[note as usize][layer as usize] > 0);
-                    if !held_on_any_channel {
-                        let sounding = self.sounding_note(channel_idx, note);
-                        self.release_or_hold(layer, sounding);
-                    }
-                }
-            }
+            MidiEvent::NoteOff { note, .. } => self.handle_note_off(channel, note),
             MidiEvent::ControlChange {
                 controller, value, ..
             } => {
+                // Channel mode messages act on the channel they arrive on, Global or not.
+                match controller {
+                    cc::ALL_SOUND_OFF => return self.all_sound_off(channel),
+                    cc::ALL_NOTES_OFF => return self.all_notes_off(channel),
+                    _ => {}
+                }
                 if self.aux_kb.listens_on(channel) && controller == cc::SUSTAIN_PEDAL {
                     self.set_sustain_cc(PedalSource::Aux, value);
                 }
@@ -209,6 +197,26 @@ impl Stage4Engine {
         }
     }
 
+    /// One key release of `(channel, note)` on every layer that took the key down.
+    pub(super) fn handle_note_off(&mut self, channel: u8, note: u8) {
+        let channel_idx = usize::from(channel);
+        for layer in LayerId::ALL {
+            let count = &mut self.note_hold_counts[channel_idx][usize::from(note)][layer as usize];
+            if *count == 0 {
+                continue;
+            }
+            *count -= 1;
+            let held_on_any_channel = self
+                .note_hold_counts
+                .iter()
+                .any(|counts| counts[usize::from(note)][layer as usize] > 0);
+            if !held_on_any_channel {
+                let sounding = self.sounding_note(channel_idx, note);
+                self.release_or_hold(layer, sounding);
+            }
+        }
+    }
+
     /// `velocity` is the received one: the Aux curve of `route` is applied here (Extern layers
     /// apply their own curves to it).
     pub(super) fn layer_note_on(
@@ -250,6 +258,9 @@ impl Stage4Engine {
             LayerId::SynthA => self.synth_a.note_on_with_gain(note, velocity, gain),
             LayerId::SynthB => self.synth_b.note_on_with_gain(note, velocity, gain),
             LayerId::SynthC => self.synth_c.note_on_with_gain(note, velocity, gain),
+        }
+        if matches!(layer, LayerId::SynthA | LayerId::SynthB | LayerId::SynthC) {
+            self.limit_synth_pool();
         }
     }
 

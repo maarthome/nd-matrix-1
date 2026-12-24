@@ -159,6 +159,9 @@ pub struct CbinHeader {
     pub location_index: u16,
     pub category_id: u32,
     pub schema_id: u16,
+    /// The `u32` at `0x14`. Preset kinds repeat `schema_id` there (checked on parse); `.npno` and
+    /// `.nsmp` hold another value, kept so a rewrite is byte-identical.
+    pub schema_le: u32,
     pub checksum: u32,
     pub reserved: [u8; 18],
 }
@@ -226,6 +229,7 @@ impl CbinFile {
                 location_index,
                 category_id,
                 schema_id: schema_id_be,
+                schema_le: schema_id_le,
                 checksum,
                 reserved,
             },
@@ -242,7 +246,12 @@ impl CbinFile {
         out.extend_from_slice(&self.header.bank_index.to_le_bytes());
         out.extend_from_slice(&self.header.location_index.to_le_bytes());
         out.extend_from_slice(&self.header.category_id.to_le_bytes());
-        out.extend_from_slice(&u32::from(self.header.schema_id).to_le_bytes());
+        // an edited preset header must stay self consistent, so only sample kinds keep the word
+        let schema_le = match self.header.kind.expected_schema_id() {
+            Some(_) => u32::from(self.header.schema_id),
+            None => self.header.schema_le,
+        };
+        out.extend_from_slice(&schema_le.to_le_bytes());
         out.extend_from_slice(&self.header.checksum.to_le_bytes());
         out.extend_from_slice(&self.header.reserved);
         out.extend_from_slice(&self.header.schema_id.to_be_bytes());
@@ -334,6 +343,7 @@ mod tests {
                 location_index: loc,
                 category_id: cat,
                 schema_id: schema,
+                schema_le: u32::from(schema),
                 checksum: 0xCFB1_1E04,
                 reserved: [0u8; 18],
             },
@@ -402,5 +412,22 @@ mod tests {
             CbinFile::parse(&bad_schema),
             Err(CbinError::SchemaMismatch { .. })
         ));
+    }
+
+    #[test]
+    fn a_sample_header_keeps_its_own_word_at_offset_0x14() {
+        for kind in [CbinKind::PianoSample, CbinKind::SampleLibrary] {
+            let mut bytes = vec![0u8; 64];
+            bytes[0..4].copy_from_slice(&CBIN_MAGIC);
+            bytes[4] = 1;
+            bytes[8..12].copy_from_slice(&kind.tag());
+            bytes[0x14..0x18].copy_from_slice(&[0x11, 0x22, 0x33, 0x44]);
+            bytes[0x2E..0x30].copy_from_slice(&[0x00, 0x07]);
+            assert_eq!(
+                CbinFile::parse(&bytes).unwrap().to_bytes(),
+                bytes,
+                "{kind:?}"
+            );
+        }
     }
 }

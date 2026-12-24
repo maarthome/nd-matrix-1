@@ -60,6 +60,7 @@ mod fw_eq_words;
 mod fw_ext40;
 mod fw_flang;
 pub mod fw_leslie;
+mod fw_leslie_cab;
 mod fw_leslie_callee;
 mod fw_leslie_core;
 mod fw_leslie_data_a;

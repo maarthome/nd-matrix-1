@@ -10,6 +10,7 @@
 //! is open, OQ22): they are the ASSUMED constants below.
 
 use super::fw_misc::{fm_core, fm_ratio, lowpass_sample, pink_sample, PINK_ROWS};
+use super::fw_rare::{shape_sine6_core, sub1_core, sub2_core, sync0_core};
 use super::fw_shape34::{shape3_core, shape4_core};
 use super::fw_sine3::shape_sine3_core;
 use super::fw_sine_hp::{shape_sine_hp_core, OutputHighPass};
@@ -88,14 +89,35 @@ pub enum FwStage {
     MiscLowpass,
     /// MISC wave 2 (stage `0x122417`, sine with a cubed phase-modulated level).
     MiscFm,
+    /// SUB OSC wave 1 (stage `0x121867`). This and the next three are played only with
+    /// `SynthLayer::fw_rare_waves`.
+    SubOsc1,
+    /// SUB OSC wave 2 (stage `0x1219C3`).
+    SubOsc2,
+    /// SYNC wave 0 (stage `0x12255D`).
+    Sync0,
+    /// SHAPE SINE wave 6 (stage `0x1230DF`).
+    ShapeSine6,
 }
 
 impl FwStage {
+    /// The stages behind `--synth-fw-rare-waves`.
+    pub(super) fn is_rare(self) -> bool {
+        matches!(
+            self,
+            Self::SubOsc1 | Self::SubOsc2 | Self::Sync0 | Self::ShapeSine6
+        )
+    }
+
     /// Stage of an ANALOG `(category, wave)` pair, `None` for the waves without a model here.
     pub fn from_category_wave(category: u8, wave: u8) -> Option<Self> {
         match (category, wave) {
             (0, 6) => Some(Self::Noise),
             (1, 0) => Some(Self::SubOsc),
+            (1, 1) => Some(Self::SubOsc1),
+            (1, 2) => Some(Self::SubOsc2),
+            (2, 0) => Some(Self::Sync0),
+            (4, 6) => Some(Self::ShapeSine6),
             (7, 0) => Some(Self::MiscPink),
             (7, 1) => Some(Self::MiscLowpass),
             (7, 2) => Some(Self::MiscFm),
@@ -216,6 +238,18 @@ impl FwStageState {
                 self.phases[0] = wrap_pos(self.phases[0] + 0.5 * dt, 1.0);
                 y
             }
+            FwStage::SubOsc1 => {
+                let y = sub1_core(self.phases[0], dt, i_sy, ctrl);
+                self.phases[0] = wrap_pos(self.phases[0] + 0.25 * dt, 1.0);
+                y
+            }
+            FwStage::SubOsc2 => {
+                let y = sub2_core(self.phases[0], dt, i_sy, ctrl);
+                self.phases[0] = wrap_pos(self.phases[0] + 0.5 * dt, 1.0);
+                y
+            }
+            FwStage::Sync0 => sync0_core(t, i_sy, ctrl),
+            FwStage::ShapeSine6 => shape_sine6_core(t, i_sy, ctrl),
             FwStage::MiscPink => {
                 let x = pink_sample(&mut self.pink, &mut self.counter, &mut self.noise);
                 self.hp.process(x)
@@ -278,7 +312,8 @@ mod tests {
             Some(FwStage::ShapeSineHp)
         );
         assert_eq!(FwStage::from_category_wave(4, 3), Some(FwStage::ShapeSine3));
-        assert_eq!(FwStage::from_category_wave(4, 6), None);
+        assert_eq!(FwStage::from_category_wave(4, 6), Some(FwStage::ShapeSine6));
+        assert_eq!(FwStage::from_category_wave(4, 7), None);
         assert_eq!(FwStage::from_category_wave(3, 3), Some(FwStage::Shape3));
         assert_eq!(FwStage::from_category_wave(3, 4), Some(FwStage::Shape4));
         assert_eq!(FwStage::from_category_wave(3, 0), None);
@@ -289,9 +324,11 @@ mod tests {
         assert_eq!(FwStage::from_category_wave(2, 8), Some(FwStage::Sync8));
         assert_eq!(FwStage::from_category_wave(2, 7), Some(FwStage::Sync7));
         assert_eq!(FwStage::from_category_wave(2, 1), Some(FwStage::Sync1));
-        assert_eq!(FwStage::from_category_wave(2, 0), None);
+        assert_eq!(FwStage::from_category_wave(2, 0), Some(FwStage::Sync0));
         assert_eq!(FwStage::from_category_wave(1, 0), Some(FwStage::SubOsc));
-        assert_eq!(FwStage::from_category_wave(1, 1), None);
+        assert_eq!(FwStage::from_category_wave(1, 1), Some(FwStage::SubOsc1));
+        assert_eq!(FwStage::from_category_wave(1, 2), Some(FwStage::SubOsc2));
+        assert_eq!(FwStage::from_category_wave(1, 3), None);
         assert_eq!(FwStage::from_category_wave(7, 0), Some(FwStage::MiscPink));
         assert_eq!(
             FwStage::from_category_wave(7, 1),
@@ -329,6 +366,10 @@ mod tests {
             FwStage::MiscPink,
             FwStage::MiscLowpass,
             FwStage::MiscFm,
+            FwStage::SubOsc1,
+            FwStage::SubOsc2,
+            FwStage::Sync0,
+            FwStage::ShapeSine6,
         ] {
             let (mut a, mut b) = (FwStageState::default(), FwStageState::default());
             let dt = 220.0 / 48_000.0;

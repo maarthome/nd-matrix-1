@@ -5,6 +5,8 @@ use super::*;
 /// Individual polyphonic synth voice.
 #[derive(Debug, Clone, Copy)]
 pub struct SynthVoice {
+    /// Age of this voice's note-on (`voice_pool.rs`).
+    pub(super) born: voice_pool::NoteAge,
     pub active: bool,
     pub gate: bool,
     pub note: u8,
@@ -73,6 +75,7 @@ pub struct SynthVoice {
 impl Default for SynthVoice {
     fn default() -> Self {
         Self {
+            born: (0, 0),
             active: false,
             gate: false,
             note: 0,
