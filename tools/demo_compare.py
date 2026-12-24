@@ -14,7 +14,8 @@ velocity are not compared: every note is played at the config's fixed velocity.
 Config: a list of `{"program", "passage": [t0, t1], "wav", "notes", "offset", "velocity",
 "legato", "lle": true|false, "variants": {name: [flags]}}`; `offset` is sounding pitch minus key,
 or `"auto"`. `--tails` writes the last release of each whole demo instead, and `--velocities
-60,90,120` the default core at those velocities over one mask.
+60,90,120` the default core at those velocities over one mask. `--note 48` only renders one held key
+(core, variants and LLE under `W/note/`), for `demo_notes.py trace`.
 
 Everything under `W` is derived from vendor audio and programs: keep it out of the repository.
 """
@@ -281,6 +282,23 @@ def write_csv(rows: list[dict], path: Path) -> None:
             w.writerow({k: (round(v, 2) if isinstance(v, float) else v) for k, v in r.items()})
 
 
+def render_note(demo: dict, ns: argparse.Namespace, row: dict, midi: int) -> Path:
+    """One key held 2.9 s through the core, its variants and the LLE, under `work/note/<slug>`."""
+    out = ns.work / "note" / row["slug"]
+    (out / "lle").mkdir(parents=True, exist_ok=True)
+    notes = out / "notes.json"
+    event = {"midi": midi, "onset_s": 0.0, "offset_s": 2.9, "velocity": 90}
+    notes.write_text(json.dumps({"events": [event]}))
+    held = {**demo, "passage": [0.0, 3.0], "notes": str(notes), "offset": 0, "legato": False}
+    render = core_renderer(argparse.Namespace(**{**vars(ns), "work": out}), row)
+    for name, flags in ({"default": []} | demo.get("variants", {})).items():
+        render(held, name, flags)
+    if ns.lle_dir:
+        exe = (ns.bin / "lle_engine_run").resolve()
+        render_lle(held, row, out / "lle", ns.lle_dir, exe)
+    return out
+
+
 def run_demo(demo: dict, ns: argparse.Namespace, index: dict[str, dict]) -> list[dict]:
     row = index[demo["program"]]
     slug = row["slug"]
@@ -318,6 +336,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--only", help="comma separated program names")
     ap.add_argument("--tails", action="store_true", help="only the final release of each demo")
     ap.add_argument("--velocities", help="comma separated: only the default core at each")
+    ap.add_argument("--note", type=int, help="only render this key, held, for a pitch trace")
     ns = ap.parse_args(argv)
     if not os.environ.get("NS4_WAVE_TABLES"):
         print("warning: NS4_WAVE_TABLES unset, the core plays placeholder waves", file=sys.stderr)
@@ -327,6 +346,10 @@ def main(argv: list[str] | None = None) -> int:
         demos = [d for d in demos if d["program"] in ns.only.split(",")]
     rows = [json.loads(line) for line in ns.index.read_text().splitlines() if line.strip()]
     index = {Path(r["entry"]).stem: r for r in rows}
+    if ns.note is not None:
+        for d in demos:
+            print(render_note(d, ns, index[d["program"]], ns.note))
+        return 0
     if ns.tails or ns.velocities:
         if ns.tails:
             rows = [tail_row(d, ns, index[d["program"]]) for d in demos]

@@ -148,3 +148,13 @@ def test_velocity_rows_share_one_mask(tmp_path, monkeypatch):
     rows = dc.velocity_rows(demo(tmp_path), ns, {"slug": "s", "entry": "E"}, [60, 120])
     assert [r["velocity"] for r in rows] == [60, 120]
     assert rows[0]["trusted"] == rows[1]["trusted"] == 1.0
+
+
+def test_render_note_holds_one_key_through_every_variant(tmp_path, monkeypatch):
+    fake_core(monkeypatch)
+    ns = argparse.Namespace(work=tmp_path, bin=Path("bin"), backup=Path("b"), lle_dir=None)
+    d = demo(tmp_path, variants={"x": ["--x"]})
+    out = dc.render_note(d, ns, {"slug": "s", "entry": "E"}, 48)
+    events = json.loads((out / "notes.json").read_text())["events"]
+    assert [(e["midi"], e["offset_s"]) for e in events] == [(48, 2.9)]
+    assert sorted(p.name for p in (out / "core" / "s").glob("*.wav")) == ["default.wav", "x.wav"]

@@ -129,7 +129,7 @@ All vendor derived files (WAVs, note lists, programs, renders) stay under `.refe
 
 ```bash
 cargo build --release --bin ns4 --bin lle_engine_run --bin lle_census_native
-target/release/lle_census_native $W/sel.ns4b $W/census --only-file $W/only.txt
+target/release/lle_census_native $W/sel.ns4b $W/census --only-file $W/only.txt --ticks 2000 --jobs 1 --event 100:on:60:100
 export NS4_WAVE_TABLES=<OS 1.66 update>
 D=docs/research/data
 A="--config $D/signature-bank-demos.json --work $W --backup $W/sel.ns4b --index $W/census/index.jsonl"
