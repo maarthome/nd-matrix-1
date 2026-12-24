@@ -76,7 +76,7 @@ Opt-in `--firmware-piano-timbre` (`PianoLayer::firmware_timbre_gain`): the layer
 | Layer blocks | DM `0xB2073 + 0xA8 * layer`, four layers; inside a block the right copy is `+0x54` | VERIFIED (ARM run) |
 | Block layout | 12 sections of 7 words: 5 coefficients, 2 states (written 0 with every row) | VERIFIED |
 | Sections 1..11 | the 55 word ROM row `0xC02AE850 + 220 * mode` (OS v1.66; `0xC02AEBB8` on v1.68), both copies | VERIFIED: 0 of 110 words differ for 19 modes (the eight Clav ones and `0x10..=0x1A`) x 4 layers, with the mode written into the request (`filter` below) |
-| Section 0 | a second ROM table, row `[obj + 0x64]`; row 0 is unity, rows 1 and 2 are one pole low-passes. Its meaning is not decoded; the port leaves it unity | unity VERIFIED at 0 (every run of `filter`); rest OPEN |
+| Section 0 | a second ROM table, row `[obj + 0x64]`: the sound's de-emphasis, header byte `0xB5` ([piano-deemphasis](piano-deemphasis.md)). The timbre filter port leaves it unity; `--firmware-piano-deemphasis` plays it | VERIFIED (run) |
 | DM `0xB2031` | 1, written last (update flag read by the DSP) | VERIFIED |
 
 On v1.68 the 27 ROM rows at `0xC02AEBB8` are byte identical to the v1.66 ones, and `arm-addr-v166-v168.csv` translates the request routine and the ROM address of the check. The `filter` run itself is VERIFIED on v1.66 only: on v1.68 it stops earlier, in `arm_piano_load.select_sound` (invalid instruction).
@@ -120,7 +120,7 @@ Opt-in `--firmware-piano-timbre` plus an OS update file in `NS4_WAVE_TABLES` (`p
 
 Checked: with the real Clavinet D6 sample the ratio of the filtered to the unfiltered layer output equals the retuned table response (harmonics 1 to 40 of a C3 note within 0.06 dB for all eight Clav values; layer RMS against the flat output -10.0 to +8.0 dB, peak 0.38; a scratch test, not committed).
 
-Open: section 0 (the rocker order is s9); the Electric mode family; the gain of the whole path against a hardware clip (no keyboard).
+Open: the Electric mode family; the gain of the whole path against a hardware clip (no keyboard).
 
 ## 8. Audio comparison with the LLE (2026-12-23)
 
@@ -159,7 +159,7 @@ uv run --with unicorn python tools/arm_clav_rockers.py target/fw_unpacked/bank0_
 
 ## Follow-ups
 
-1. Decode the second setting `[obj + 0x64]` (s7.1).
+1. The second setting `[obj + 0x64]` is decoded: [piano-deemphasis](piano-deemphasis.md).
 2. Decode `[sound + 0x64B8]` (five versus three EP modes).
 3. Model the voice retarget (`0xC00C07D8`), the `0x19` -3 dB word, the flag branch and the octave shift.
 4. Hardware clip of Soft / Mid / Bright to decide a default.
