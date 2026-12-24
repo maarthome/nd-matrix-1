@@ -450,7 +450,7 @@ impl ArmHost for Arm0 {
     }
 
     /// A new tier starts from an empty trace cache: the baseline ticks pop `Mem::stale_code`
-    /// without telling the state, so traces kept from before would be stale. The counters of the
+    /// without recording it, so traces kept from before would be stale. The counters of the
     /// period that ends are kept ([`ArmHost::tier_stats`] sums all periods).
     fn set_tier(&mut self, tier: ArmTier) -> Result<(), String> {
         if tier == ArmTier::Native && !cfg!(feature = "sb-native") {
@@ -461,6 +461,8 @@ impl ArmHost for Arm0 {
         self.banked = self.counters();
         let (sb, native) = arm_tier::new_state(tier);
         self.sb = sb;
+        // the next tier tick attaches a recording placeholder; the baseline needs none
+        self.machine.sb = SbState::default();
         self.native_active = native;
         self.tier = tier;
         Ok(())
