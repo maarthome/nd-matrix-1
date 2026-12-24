@@ -19,3 +19,7 @@ def test_patching_changes_the_gate_byte_only() -> None:
     out = sg.patch_gate(raw, 7)
     assert out[sg.GATE_BYTE] == 7
     assert sum(a != b for a, b in zip(raw, out)) == 1
+
+
+def test_string_res_off_is_run_with_a_byte_that_would_let_the_job_run() -> None:
+    assert (1, False) in sg.CASES

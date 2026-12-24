@@ -24,7 +24,7 @@ JOB = 0xC00AE174
 # Layer core bytes: String Res as the note-on and the gate read it.
 STRING_RES_FLAGS = (0x2C7, 0x352)
 # (byte patched into the file or None, String Res on)
-CASES = ((None, True), (0, True), (1, True), (None, False))
+CASES = ((None, True), (0, True), (1, True), (None, False), (1, False))
 
 
 def expected_call(file_byte: int, patch: int | None, string_res: bool) -> bool:
