@@ -38,7 +38,6 @@ pub fn sync_modern_from_params(
     sync_organ_chips(idx, modern, s);
     sync_strip_chips(idx, modern, s);
     sync_synth_chips(idx, modern);
-    sync_fx_chips(idx, modern, s);
     if let Some(v) = idx.shown("master_bpm") {
         modern.bpm = v;
     }
@@ -178,24 +177,6 @@ fn layer_chips(t: &mut nord_gui::modern_ui::synth_tabs::SynthTabs) -> SynthChips
         &mut t.lfo_dest_idx,
         &mut t.lfo_sync,
     )
-}
-
-/// Delay PP / Ana, compressor Fast and reverb Bright / Chor of the focused layer.
-fn sync_fx_chips(
-    idx: &ParamIndex,
-    modern: &mut nord_gui::modern_ui::ModernUiState,
-    s: &Stage4PanelState,
-) {
-    let n = super::readback::fx_focus_layer(s.fx_focus, s.fx_ui.piano_b);
-    let id = |family: &str| format!("{family}_{n}");
-    flag_from(idx, &id("fxsel_delay_pp"), &mut modern.fx_dly_pp);
-    flag_from(idx, &id("fxx_delay_analog"), &mut modern.fx_dly_ana);
-    flag_from(idx, &id("fxsel_comp_fast"), &mut modern.fx_comp_fast);
-    flag_from(idx, &id("fxz_rev_var"), &mut modern.fx_rev_var);
-    if let Some(v) = idx.shown(&id("fxsel_rev_color")) {
-        let bright = crate::fx_selectors::ReverbColorSel::Bright;
-        modern.fx_rev_bright = v.round() as usize == nih_plug::prelude::Enum::to_index(bright);
-    }
 }
 
 /// The PRESET dial and the step grid of every Synth layer follow the host, so automation and a
@@ -392,7 +373,6 @@ mod modern_sync_tests {
         let idx = ParamIndex::new(&*p);
         let mut modern = nord_gui::modern_ui::ModernUiState::new(true);
         let mut s = Stage4PanelState::default();
-        modern.fx_dly_pp = true;
         s.organ_ui.close_mic = true;
         s.organ_octave = 1;
 
@@ -403,7 +383,7 @@ mod modern_sync_tests {
         assert_eq!(modern.synth_view[0].tabs.arp_range_oct, 3);
         assert_eq!(modern.synth_view[1].tabs.lfo_shape_idx, 2);
         // Host defaults (all off) win over what the panel showed.
-        assert!(!modern.fx_dly_pp && !s.organ_ui.close_mic && !modern.arp_mst_clk);
+        assert!(!s.organ_ui.close_mic && !modern.arp_mst_clk);
         assert_eq!(s.organ_octave, 0);
     }
 

@@ -352,6 +352,8 @@ pub(super) fn apply_solo(
 }
 
 #[cfg(test)]
+mod effects_tests;
+#[cfg(test)]
 mod solo_tests;
 
 #[cfg(test)]

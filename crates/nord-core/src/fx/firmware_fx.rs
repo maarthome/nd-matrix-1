@@ -173,6 +173,10 @@ pub struct FirmwareFx {
     /// oracle-held port, `fw_delay_loop.rs`). Synth and organ units are left alone (not checked).
     /// Not in `FX_PORT_NAMES`, not in `ALL`.
     pub delay_loop_latency: bool,
+    /// Opt-in: the same on the synth and organ units ([`super::fw_delay_loop`]): two frames of the
+    /// unit's own rate. VERIFIED for the send lag of the routines
+    /// (`docs/research/fx-delay-loop-units.md`). Not in `FX_PORT_NAMES`, not in `ALL`.
+    pub delay_loop_latency_units: bool,
     /// On by default since D1314 (`--legacy-compressor-response`, `--legacy-fx-ports` and
     /// `--legacy-all` turn it off): `LayerFxChain::comp_fast` (`kCmpResponse`, 0 / 1) writes the
     /// compressor attack pair `c[-0x20]` and release pair `c[-0x1E]` the way the ARM does (word
@@ -390,6 +394,7 @@ impl FirmwareFx {
         pump_clock_law: false,
         pump_clock_kbd_restart: false,
         delay_loop_latency: false,
+        delay_loop_latency_units: false,
         compressor_response: false,
         chorus_ext40: false,
         delay_fb_filter: false,
@@ -462,6 +467,7 @@ impl FirmwareFx {
         pump_clock_law: true,
         pump_clock_kbd_restart: false,
         delay_loop_latency: false,
+        delay_loop_latency_units: false,
         compressor_response: true,
         chorus_ext40: false,
         delay_fb_filter: true,

@@ -53,7 +53,7 @@ The menus (SHIFT + Program 1..8 on the OLED) are automatable too. In the host's 
 
 ## Effects bay power and tabs (D324)
 
-The power button of the modern Effects bay writes the host parameter `fxx_rack_on_<layer>` of every rack the selected tab drives (`Org`, `Pno` and `Syn` one layer, `Glb` all six slots, `Grp P` both Piano layers, `Grp S` the three Synth layers) and reads it back. Off bypasses the rack: the layer plays dry, the effect knobs stay editable, switching on resumes the rack as it was (5 ms fades).
+The power button of the modern Effects bay writes the host parameter `fxx_rack_on_<layer>` of every rack the selected tab drives (`Org`, `Pno` and `Syn` one layer, `Glb` all six slots, `Grp P` both Piano layers, `Grp S` the three Synth layers) and reads it back. Off bypasses the rack: the layer plays dry, the bay's controls are greyed and not editable, switching on resumes the rack as it was (5 ms fades).
 
 The `Glb`, `Grp P` and `Grp S` tabs are modes: selecting one turns on GLOBAL (Delay, Compressor, Reverb, source Organ) or the Piano / Synth GROUP (source: the Piano layer in focus, Synth A) through `fxy_glob_*` / `fxy_group_*`; selecting another tab, or the same tab again, turns it off. The copies are written into the host parameters of the other layers when the mode turns on, changes source or turns off, so they stay (values owned by a loaded program are not copied). GLOBAL Reverb: a bypassed layer does not feed the shared reverb and is dry.
 

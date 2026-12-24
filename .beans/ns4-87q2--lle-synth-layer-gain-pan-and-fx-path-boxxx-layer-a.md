@@ -8,7 +8,7 @@ tags:
     - lle
     - synth
 created_at: 2026-12-20T18:03:09Z
-updated_at: 2026-12-20T18:03:09Z
+updated_at: 2026-12-24T19:00:00Z
 ---
 
 ## Context
@@ -23,10 +23,13 @@ LLE parity of the synth layers with the native core and the hardware, so the LLE
 - [x] Compare layer A level and spectrum LLE vs native vs hardware clip with a reproducible command, report what matches and what does not
 - [x] Tag constants, update spec, ROADMAP, decision D343 (renumber on merge)
 - [x] Program cutoff and envelope words: boot log captured on a blank EEPROM hid them; `arm_bulk_tables.py capture --eeprom` fixes it (layer A peak 40 Hz)
-- [ ] Level parity with layers B, C, arp and piano in the LLE run (follow-up)
+- [x] Level parity with layers B, C, arp and piano in the LLE run: measured, parity not reached (layer C is 4 dB off against A; the piano runs apart and is summed), [lle-layer-level-parity](../docs/research/lle-layer-level-parity.md)
+- [ ] Piano in the same LLE run as the synth layers: the SMP transmit ring stays 0 on the firmware routing (with `ns4-fsp1`)
 
 ## Out of Scope
 Native core changes, default render changes, a cutoff or envelope word stand-in.
 
 ## Summary of Changes
 Layer gain VERIFIED as firmware FX1; no layer pan in the program record; the program cutoff and envelope words were absent from a blank-EEPROM boot log (capture with `--eeprom`: layer A peak 40 Hz). `--dump-msgs` writes `unrouted-CHIP-coreK.msgs`; `tools/lle_layer_probe.py`; docs/research/lle-synth-layer-gain-path.md.
+
+2026-12-24: `lle_layer_solo` and `tools/lle_layer_parity.py` measure Boxxx layer by layer. Synth A, B, C and their arpeggiators run together on the firmware routing (the solo runs add up within 0.4 dB); the piano needs the assumed routing and bus tap.
