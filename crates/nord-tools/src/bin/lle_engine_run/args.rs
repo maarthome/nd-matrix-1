@@ -49,6 +49,8 @@ pub struct Args {
     pub master_clock: bool,
     /// Tell the ARM which SY voices the DSP reports idle (`nord_lle::sy_voice_free`).
     pub sy_voice_free: bool,
+    /// Fetch the DSP-computed words the ARM reads from the cores (`nord_lle::live_return`).
+    pub live_return: bool,
     /// `--synth-tap`: adds the synth voice channel records of `pno2` and `org2` to their output
     /// (`nord_sharc::runner::audio_bus_voice`).
     pub synth_tap: bool,
@@ -103,6 +105,7 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
         rwatches: Vec::new(),
         master_clock: false,
         sy_voice_free: false,
+        live_return: false,
         synth_tap: false,
         arm_counts: Vec::new(),
         return_log: 0,
@@ -158,6 +161,7 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
             "--synth-tap" => a.synth_tap = true,
             "--master-clock" => a.master_clock = true,
             "--sy-voice-free" => a.sy_voice_free = true,
+            "--live-return" => a.live_return = true,
             "--arm-count" => a.arm_counts.push(super::arm_peek::parse(&val()?)?.start),
             "--return-log" => {
                 a.return_log = val()?.parse().map_err(|e| format!("--return-log: {e}"))?

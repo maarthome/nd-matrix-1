@@ -120,6 +120,8 @@ pub struct LleEngine<A: ArmHost> {
     pub(crate) return_feed: Vec<(usize, u32, u32, Vec<u32>)>,
     /// Voices the SY frees by itself, told to the ARM (`sy_voice_free.rs`); `None` = off.
     pub(crate) sy_voice_free: Option<crate::sy_voice_free::SyVoiceFree>,
+    /// Whether the DSP-computed words the ARM reads are fetched (`live_return.rs`).
+    pub(crate) live_return: bool,
 }
 
 impl<A: ArmHost> LleEngine<A> {
@@ -197,6 +199,7 @@ impl<A: ArmHost> LleEngine<A> {
             strip_tx: Vec::new(),
             return_feed: Vec::new(),
             sy_voice_free: None,
+            live_return: false,
         })
     }
 
@@ -294,6 +297,7 @@ impl<A: ArmHost> LleEngine<A> {
         self.forward_strip_tx();
         self.forward_return_feed();
         self.forward_sy_voice_free();
+        self.forward_live_return();
         self.stats.dsp_ns += t.elapsed().as_nanos() as u64;
         self.stats.ticks += 1;
         Ok(())

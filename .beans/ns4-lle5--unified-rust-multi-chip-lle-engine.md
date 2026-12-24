@@ -40,3 +40,7 @@ The summary above is stale on two points: the outputs are no longer all silent, 
 ## 2026-12-24: SY voices freed by the DSP (opt-in)
 
 - `--sy-voice-free` / `set_sy_voice_free` passes the SY's rising idle bits to the ARM return model; default off (D1456). Unit tests through a `sy` core node; on v1.68 the mask reads all idle and nothing rises without a sample voice. Open: observe a freed voice with a SAMPLE program, and the release bit timing (needs ARM and SY interleaved inside a tick).
+
+## 2026-12-24: live layer of the DSP return (opt-in)
+
+- `--live-return` / `set_live_return` (D1493): words the ARM reads and never wrote come from the cores, one tick late. The one-word read hook now follows the OS version (`--master-clock` did nothing on v1.68). Open: release mask timing, note-on peeks not observed.
