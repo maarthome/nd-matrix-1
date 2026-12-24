@@ -38,7 +38,7 @@ pub fn route_plugin_event(
         MidiRoutingMode::OmniSplit => {
             // OmniSplit: translate NoteEvent into CoreMidiEvent and feed engine.handle_midi
             if let Some(core_event) = to_core_midi_event(&event) {
-                engine.handle_midi(core_event);
+                engine.handle_midi(omni(engine, core_event));
             }
         }
         MidiRoutingMode::MultitimbralPerLayer => {
@@ -121,6 +121,35 @@ pub fn route_plugin_event(
             }
         }
     }
+}
+
+/// OmniSplit hears every channel: notes and performance controllers on a channel nothing listens
+/// to are played as the Global channel. A layer or Aux KB channel keeps its own, and Program
+/// Change and Bank Select stay on the Global channel only.
+fn omni(engine: &Stage4Engine, mut event: CoreMidiEvent) -> CoreMidiEvent {
+    let Some(global) = engine.global_midi_channel else {
+        return event;
+    };
+    let channel = match &mut event {
+        CoreMidiEvent::NoteOn { channel, .. }
+        | CoreMidiEvent::NoteOff { channel, .. }
+        | CoreMidiEvent::PitchBend { channel, .. }
+        | CoreMidiEvent::ChannelAftertouch { channel, .. } => channel,
+        CoreMidiEvent::ControlChange {
+            channel,
+            controller,
+            ..
+        } if !matches!(*controller, cc::BANK_SELECT_MSB | cc::BANK_SELECT_LSB) => channel,
+        _ => return event,
+    };
+    let taken = engine.aux_kb.listens_on(*channel)
+        || LayerId::ALL
+            .iter()
+            .any(|&layer| engine.route_for(layer, *channel).is_some());
+    if !taken {
+        *channel = global;
+    }
+    event
 }
 
 /// Note Off for every key of the layer that MIDI `channel` plays directly.
@@ -364,6 +393,93 @@ mod tests {
                 velocity: 0.0,
             },
         );
+    }
+
+    /// Peak of the next few blocks.
+    fn peak(engine: &mut Stage4Engine) -> f32 {
+        let (mut l, mut r) = ([0.0f32; 512], [0.0f32; 512]);
+        (0..8).fold(0.0f32, |max, _| {
+            engine.process_block(&mut l, &mut r);
+            l.iter().chain(&r).fold(max, |m, x| m.max(x.abs()))
+        })
+    }
+
+    fn note_on(channel: u8) -> NoteEvent<()> {
+        NoteEvent::NoteOn {
+            timing: 0,
+            voice_id: None,
+            channel,
+            note: 60,
+            velocity: 0.8,
+        }
+    }
+
+    #[test]
+    fn omni_split_plays_notes_of_any_channel() {
+        let params = Stage4Params::default();
+        for channel in [0, 1, 9] {
+            let mut engine = Stage4Engine::new(48_000.0);
+            route_plugin_event(
+                &mut engine,
+                &params,
+                MidiRoutingMode::OmniSplit,
+                note_on(channel),
+            );
+            assert!(peak(&mut engine) > 0.0, "channel {channel}");
+        }
+    }
+
+    fn note(channel: u8) -> CoreMidiEvent {
+        CoreMidiEvent::NoteOn {
+            channel,
+            note: 60,
+            velocity: 100,
+        }
+    }
+
+    #[test]
+    fn omni_keeps_the_channels_a_layer_or_the_aux_keyboard_listens_to() {
+        let mut engine = Stage4Engine::new(48_000.0);
+        engine.set_layer_channel(LayerId::SynthA, Some(5));
+        engine.aux_kb.enabled = true;
+        engine.aux_kb.layers[LayerId::PianoA as usize] = true;
+        let aux = engine.aux_kb.channel.expect("default aux channel");
+        for channel in [4, aux] {
+            assert_eq!(omni(&engine, note(channel)), note(channel));
+        }
+        assert_eq!(omni(&engine, note(8)), note(0));
+    }
+
+    #[test]
+    fn omni_moves_controllers_but_not_program_selection() {
+        let engine = Stage4Engine::new(48_000.0);
+        let control = |channel, controller| CoreMidiEvent::ControlChange {
+            channel,
+            controller,
+            value: 64,
+        };
+        let bend = |channel| CoreMidiEvent::PitchBend {
+            channel,
+            value: 9000,
+        };
+        let touch = |channel| CoreMidiEvent::ChannelAftertouch {
+            channel,
+            pressure: 64,
+        };
+        let program = CoreMidiEvent::ProgramChange {
+            channel: 8,
+            program: 3,
+        };
+        assert_eq!(
+            omni(&engine, control(8, cc::MOD_WHEEL)),
+            control(0, cc::MOD_WHEEL)
+        );
+        assert_eq!(omni(&engine, bend(8)), bend(0));
+        assert_eq!(omni(&engine, touch(8)), touch(0));
+        assert_eq!(omni(&engine, program), program);
+        for select in [cc::BANK_SELECT_MSB, cc::BANK_SELECT_LSB] {
+            assert_eq!(omni(&engine, control(8, select)), control(8, select));
+        }
     }
 
     #[test]

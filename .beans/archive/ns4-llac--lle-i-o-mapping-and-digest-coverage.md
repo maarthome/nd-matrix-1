@@ -1,11 +1,11 @@
 ---
 # ns4-llac
 title: 'LLE I/O mapping and digest coverage'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-24T04:00:00Z
+updated_at: 2026-12-24T19:30:00Z
 parent: ns4-lle1
 ---
 
@@ -20,11 +20,11 @@ No `ASSUMED` tag is left on a constant the LLE output depends on where firmware,
 ## Acceptance Criteria
 - [x] A mutation test changes one SDRAM word and one L2 word between ticks and fails while the digest ignores them; the digest then hashes those windows and `engine.rs:315` is retagged
 - [x] The firmware's MIDI CC table is read for the pedals; `input.rs:5` and `lle-io.md:35` are retagged or the mapping is changed (CC 64 / 66 / 67 `VERIFIED`, CC 11 `VERIFIED` for the MIDI path, jack path open: [pedals-firmware](../docs/research/pedals-firmware.md))
-- [ ] The firmware control id table replaces the placeholder panel `id`, or the placeholder stays with the reason
-- [ ] OLED orientation and LED count are checked against a video frame or the ARM render
-- [x] Unit tests for every changed mapping (`input::tests::pedals_are_the_firmware_controller_numbers_and_values_pass_unchanged`; no mapping changed)
-- [ ] Every tag touched is changed in the doc comment next to the item and mirrored in its spec in the same PR (`.agents/rules/provenance-in-code.md`); what stays unresolved moves to `docs/OPEN-QUESTIONS.md`
-- [ ] The row is removed from the audit note, or its target tag is recorded there
+- [x] The firmware control id table replaces the placeholder panel `id` for every parameter that is a pot; the rest are not forwarded, with the reason ([lle-io](../docs/specs/lle-io.md))
+- [x] OLED orientation and LED count are checked against a video frame or the ARM render (RAM upright in the render, 640 LED positions; the glass mounting needs a video frame: OQ100)
+- [x] Unit tests for every changed mapping (`input::tests::pedals_are_the_firmware_controller_numbers_and_values_pass_unchanged`, `lle_bridge::controls::tests`, `panel_pots::tests`, `tools/tests/test_arm_panel_controls.py`)
+- [x] Every tag touched is changed in the doc comment next to the item and mirrored in its spec in the same PR (`.agents/rules/provenance-in-code.md`); what stays unresolved moves to `docs/OPEN-QUESTIONS.md`
+- [x] The row is removed from the audit note, or its target tag is recorded there
 
 ## Progress 2026-12-05
 Second item and its unit test done (pedals only; the digest window, control id table and OLED / LED items are untouched). Still open for the pedals: the jack path, Foot Switch A / B, CC 114 (OQ52), and the live wiring must reduce the sustain depth to 0 / 64 / 127 (`ns4-lle6`).
@@ -37,3 +37,9 @@ First item done: `core_digest` walks `Core::hash_state` (all core state and memo
 
 ## Out of Scope
 The GUI. Wiring panel events into ARM0 (`ns4-lle6`).
+
+## Summary of Changes
+- The plugin bridge sends the firmware's pot ids (`panel_pots.rs`, `lle_bridge/controls.rs`) instead of parameter indices; parameters without a pot are not forwarded.
+- LED telemetry holds the 640 positions of the panel scan (was 512, ASSUMED).
+- `tools/arm_panel_controls.py check` reproduces the ids, names, drawbar direction and LED polarity on OS v1.66.
+- Open, recorded only: OLED glass mounting (OQ100, needs a video frame), pedal jacks (OQ52), parameter tapers against pot travel.
