@@ -32,7 +32,7 @@ None of the eight feeds a default sound: each is test input, tool input, or part
 
 ## Acceptance Criteria
 - [x] Each file classified
-- [ ] Class B / C files keep positions only; values come from the update file at run time (PR 1 done, PR 2 to 4 open)
+- [ ] Class B / C files keep positions only; values come from the update file at run time (PR 1 and 2 done, PR 3 and 4 open)
 - [ ] Rust and Python tests stop the values from coming back
 - [ ] `render_hash` equal to `main`, with and without `NS4_WAVE_TABLES`
 - [ ] One draft PR per family, none merged by the agent
@@ -42,3 +42,5 @@ Rewriting Git history (the old values stay there; owner's decision). Changing de
 
 ## Summary of Changes
 PR 1: `bass-real-keys.csv` holds `key,entry,wheel,window,index`; `bass-real-levels.csv` is gone; `organ/b3_bass_tables.rs` reads the partial taper from the file; `organ/b3_bass_partials.rs` computes the levels.
+
+PR 2: `bass-state.csv` holds `key,window,index` and `bass-fw-keys.csv` `key,footage,window,index`; `organ/b3_fw_key_tables.rs` computes the Bass words from the file. Both regenerate byte for byte from the ARM run. The word and golden tests now need the update file.
