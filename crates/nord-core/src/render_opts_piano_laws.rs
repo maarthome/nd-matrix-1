@@ -16,6 +16,7 @@ pub fn apply_piano_laws(engine: &mut Stage4Engine, options: &FirmwareOptions) {
         piano.firmware_harpsichord_touch = options.piano_harpsichord_touch;
         piano.firmware_string_res_gate = options.piano_string_res_gate;
         piano.firmware_release_time = options.piano_release_time;
+        piano.firmware_half_pedal = options.piano_half_pedal;
     }
 }
 
@@ -37,6 +38,7 @@ mod tests {
             assert!(!o.piano_dyn_comp_law && !o.piano_soft_release && !o.piano_string_res_gate);
             assert!(!o.piano_extra_mute && !o.piano_harpsichord_touch);
             assert!(!o.piano_release_time);
+            assert!(!o.piano_half_pedal);
         }
     }
 
@@ -67,6 +69,21 @@ mod tests {
                 o.apply_to(&mut e);
             }
             assert!(e.piano_a.firmware_release_time && e.piano_b.firmware_release_time);
+        }
+    }
+
+    #[test]
+    fn the_half_pedal_flag_reaches_both_layers() {
+        let o = FirmwareOptions::from_args(&args(&["--firmware-piano-half-pedal"])).unwrap();
+        assert!(o.summary().contains("piano-half-pedal"));
+        for exact in [false, true] {
+            let mut e = Stage4Engine::new(48_000.0);
+            if exact {
+                o.apply_exact(&mut e);
+            } else {
+                o.apply_to(&mut e);
+            }
+            assert!(e.piano_a.firmware_half_pedal && e.piano_b.firmware_half_pedal);
         }
     }
 

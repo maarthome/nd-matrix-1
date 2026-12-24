@@ -474,6 +474,9 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-release-time`: `PianoLayer::firmware_release_time`, exponential releases
     /// at the sound's own time (opt-in, D1408; not part of `--firmware-all`).
     pub piano_release_time: bool,
+    /// `--firmware-piano-half-pedal`: `PianoLayer::firmware_half_pedal`, the firmware's damping
+    /// of a release under a half pedal (opt-in).
+    pub piano_half_pedal: bool,
     /// `--firmware-velocity-curves`: `Stage4Engine::firmware_velocity_curves`, the Aux KB and
     /// Extern curves of the OS update file (opt-in, D1307; not part of `--firmware-all`; needs
     /// `NS4_WAVE_TABLES`).
@@ -864,6 +867,7 @@ impl Default for FirmwareOptions {
             piano_soft_release: false,
             piano_string_res_gate: false,
             piano_release_time: false,
+            piano_half_pedal: false,
             velocity_curves: false,
             program_transpose: true,
             master_stage: false,
@@ -1098,6 +1102,7 @@ impl FirmwareOptions {
             piano_soft_release: false,
             piano_string_res_gate: false,
             piano_release_time: false,
+            piano_half_pedal: false,
             velocity_curves: false,
             program_transpose: true,
             master_stage: false,
@@ -1423,6 +1428,7 @@ impl FirmwareOptions {
         o.piano_soft_release |= has("--firmware-piano-soft-release");
         o.piano_string_res_gate |= has("--firmware-piano-string-res-gate");
         o.piano_release_time |= has("--firmware-piano-release-time");
+        o.piano_half_pedal |= has("--firmware-piano-half-pedal");
         if has("--firmware-velocity-curves") {
             o.velocity_curves = true;
             // a named but unusable OS update file is an error; an unset variable is not (the
@@ -2569,6 +2575,9 @@ impl FirmwareOptions {
         }
         if self.piano_release_time {
             parts.push("piano-release-time".into());
+        }
+        if self.piano_half_pedal {
+            parts.push("piano-half-pedal".into());
         }
         if self.velocity_curves {
             let loaded = matches!(

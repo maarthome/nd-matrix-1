@@ -152,6 +152,21 @@ impl NpnoLevel {
         }
     }
 
+    /// The per-key release code of `note` (file byte `0x238 + note`).
+    pub(crate) fn key_release_code(&self, note: u8) -> u8 {
+        self.facts.key_codes[usize::from(note.min(127))]
+    }
+
+    /// Time constant of a release code, the law of [`Self::release_tau_s`].
+    pub(crate) fn tau_s_of_code(&self, code: u8) -> f32 {
+        tau_of_code(code)
+    }
+
+    /// Whether a note of this sound starts a second, added voice.
+    pub(crate) fn has_added_voice(&self) -> bool {
+        super::TWO_VOICE_CLASSES.contains(&self.class)
+    }
+
     /// Release type 2: Soft Release does not change the release time.
     pub fn release_is_shaped(&self) -> bool {
         self.facts.release_type == 2
