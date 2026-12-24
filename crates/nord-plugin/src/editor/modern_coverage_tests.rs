@@ -30,7 +30,7 @@ const SINK_ROUTED: [(&str, &str); 6] = [
 ];
 
 /// Commands the modern GUI sends that have no host parameter, and why.
-const UI_ONLY: [(&str, &str); 12] = [
+const UI_ONLY: [(&str, &str); 13] = [
     (
         "Program::LayerInit",
         "Layer Init resets engine state (Init chip of the strips); no host parameter",
@@ -56,6 +56,10 @@ const UI_ONLY: [(&str, &str); 12] = [
     (
         "Synth::AuxKb",
         "Aux KB assignment is engine-only (`map_synth`)",
+    ),
+    (
+        "Program::Panic",
+        "engine action; the plugin gets the CC 123 the Panic button sends too",
     ),
     (
         "Program::Undo",
