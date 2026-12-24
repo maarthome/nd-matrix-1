@@ -55,7 +55,7 @@ Boot with each program, last ARM write per compressor row of FX core 1 (`c[-0x20
 | 64 | -104.9 | -115.6 (0.0) | -28.2 (+0.51) |
 | 127 | -101.9 | -110.3 (0.0) | -29.5 (+0.50) |
 
-## 5. Call rate: the port's envelope runs at half speed
+## 5. Call rate: the port's envelope runs at half speed (D1421)
 
 Added 2026-12-24.
 
