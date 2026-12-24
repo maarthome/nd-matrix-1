@@ -115,6 +115,18 @@ PEDAL_SEQUENCES = {
         ("sos", 0),
         ("off", 67),
     ],
+    # The same latch, the pedal leaving full for half before it lifts.
+    "latched-half": [
+        ("on", 67, 100),
+        ("on", 60, 80),
+        ("sus", 127),
+        ("sos", 127),
+        ("sus", 64),
+        ("off", 60),
+        ("sus", 0),
+        ("sos", 0),
+        ("off", 67),
+    ],
     # A second key played and released while the pedal stays down, then 72 after the lift.
     "replay": [
         ("on", 67, 100),

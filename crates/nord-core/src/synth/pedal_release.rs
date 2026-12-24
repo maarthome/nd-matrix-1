@@ -74,8 +74,18 @@ mod tests {
         synth.arp_mode = crate::synth::ArpMode::Up;
         synth.note_on(67, 100);
         synth.note_on(60, 100);
+        let gated_on_60 = |s: &SynthLayer| s.active_voices().any(|(_, n, gate, _)| gate && n == 60);
+        for _ in 0..96_000 {
+            synth.render_frame();
+            if gated_on_60(&synth) {
+                break;
+            }
+        }
+        assert!(gated_on_60(&synth), "the arp plays the lowest key first");
         synth.release_full_pedal(1 << 60);
         assert!(!synth.held_keys[60] && synth.held_keys[67]);
+        // the step keeps its own gate: the lift does not cut the arpeggio's voice
+        assert!(gated_on_60(&synth));
     }
 
     #[test]

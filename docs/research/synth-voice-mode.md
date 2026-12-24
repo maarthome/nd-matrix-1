@@ -72,7 +72,8 @@ This is the engine's existing rule (`SynthLayer::trigger_voice`: Mono glides on 
 | Sostenuto release, priority Off | returns to 67 | VERIFIED (run) |
 | Sostenuto holds 67, full pedal lift releases the sounding 60, priority Off | releases the voice although 67 is sostenuto-held; the later sostenuto release sends nothing | VERIFIED (run, `sostenuto-other`) |
 | Latched sostenuto (pressed on a full pedal), priority Off | the pedal lift sends nothing; the **sostenuto release** releases the voice without returning, as a full lift. Low returns | VERIFIED (run, `latched`) |
-| Arp Gate mode (`pedal --arp-gate`) | the same key words as above in every sequence listed here | VERIFIED (run) |
+| Latched, then the pedal to half, then up (`latched-half`), priority Off | as `latched`: the sostenuto release releases without returning | VERIFIED (run) |
+| Arp Gate mode (`pedal --arp-gate`) | the same key words as above in every `pedal` sequence (the High-priority script below was not run with the Gate) | VERIFIED (run) |
 | Full pedal up, priority Low | returns to the lowest key still held | VERIFIED (run) |
 | Full pedal up, priority High, sounding key released under the pedal | returns (run with 60 then 67) | VERIFIED (run, script below) |
 

@@ -143,6 +143,8 @@ impl Stage4Engine {
     }
 
     /// SUSTPED off takes the pedals off a layer: its sostenuto capture and latch go with it.
+    /// ASSUMED (not run on the ARM): dropping a latch this way after the pedal has lifted is no
+    /// lift of its own, so a Mono layer may still return to a held key.
     pub(super) fn drop_sostenuto_without_sustped(&mut self, layer: LayerId) {
         let idx = layer as usize;
         if !self.pedals.sustped[idx] {

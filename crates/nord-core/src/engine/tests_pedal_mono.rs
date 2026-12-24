@@ -147,3 +147,18 @@ fn a_full_lift_releases_even_over_a_sostenuto_held_key() {
     ];
     assert_eq!(gated_after(true, NotePriority::Off, &steps), [0_u8; 0]);
 }
+
+#[test]
+fn a_latch_still_counts_as_full_after_the_pedal_leaves_full() {
+    let steps = [
+        On(67),
+        On(60),
+        Cc(SUSTAIN, 127),
+        Cc(SOSTENUTO, 127),
+        Cc(SUSTAIN, 64),
+        Off(60),
+        Cc(SUSTAIN, 0),
+        Cc(SOSTENUTO, 0),
+    ];
+    assert_eq!(gated_after(true, NotePriority::Off, &steps), [0_u8; 0]);
+}
