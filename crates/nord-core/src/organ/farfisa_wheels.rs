@@ -116,6 +116,8 @@ struct Osc {
 #[derive(Debug, Clone)]
 pub struct FarfisaWheels {
     osc: [Osc; OSCILLATORS],
+    /// [`inc_word`] of every oscillator, kept so the vibrato does not derive them per sample.
+    inc: [u32; OSCILLATORS],
     /// Step factor of the last [`Self::retune`] (rate ratio times fine tune).
     scale: f64,
 }
@@ -125,6 +127,7 @@ impl FarfisaWheels {
     pub fn new() -> Self {
         let mut w = Self {
             osc: [Osc::default(); OSCILLATORS],
+            inc: std::array::from_fn(inc_word),
             scale: 1.0,
         };
         w.retune(DSP_FRAME_RATE as f32, 0.0);
@@ -157,8 +160,8 @@ impl FarfisaWheels {
     /// Sets the phase steps to the generator's multiplier word `k` (`2^30` = unmodulated), the
     /// vibrato of the LFO ([`super::farfisa_lfo`]).
     pub(super) fn set_multiplier(&mut self, k: i64) {
-        for (n, o) in self.osc.iter_mut().enumerate() {
-            let step = (k * i64::from(inc_word(n))) >> 31;
+        for (o, &inc) in self.osc.iter_mut().zip(&self.inc) {
+            let step = (k * i64::from(inc)) >> 31;
             o.step = (step as f64 * self.scale).round() as u32;
         }
     }
