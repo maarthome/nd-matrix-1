@@ -62,7 +62,9 @@ impl SynthLayer {
         self.fw_lfo_law = old.fw_lfo_law;
         self.fw_lfo_unipolar = old.fw_lfo_unipolar;
         self.fw_vibrato_law = old.fw_vibrato_law;
-        self.fw_lfo_gen = old.fw_lfo_gen;
+        // ASSUMED: a layer that only now gets the switch (Layer Init, Sound Init, a restored
+        // layer) starts where a program load does
+        self.set_fw_lfo_gen(old.fw_lfo_gen);
         self.knob_laws = old.knob_laws;
         self.knob_words = old.knob_words;
         self.fw_cutoff = old.fw_cutoff;

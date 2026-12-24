@@ -37,6 +37,7 @@ pub use pstick::{PSTICK_DEFAULT_RANGE, PSTICK_MAX_RANGE, PSTICK_MIN_RANGE, PSTIC
 
 mod aux_kb;
 mod block;
+mod channel_mode;
 mod clipboard;
 mod clock_sync;
 pub mod control_laws;

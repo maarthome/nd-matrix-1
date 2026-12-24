@@ -102,12 +102,25 @@ Source: manual OS v1.6x Appendix II (p.68-70), Bank Select p.57, Dev group p.62.
 | `108` | Rotary Speaker Speed | `<64` Slow, `>=64` Fast | `organ_a/b.rotary_speed` | VERIFIED p.69 |
 | `115` | Synth Layers Focus Scene I | | received, ignored (as CC82) | VERIFIED number p.69 |
 | `117` | Compressor Amount | `0..127` | `master_bus.compressor_amount` | VERIFIED p.69 (Compressor Amount) |
-| `120` | All Sound Off | `0` | channel mode | Standard MIDI |
-| `123` | All Notes Off | `0` | channel mode | Standard MIDI |
+| `120` | All Sound Off | `0` | channel mode, section 3.1 | Standard MIDI |
+| `123` | All Notes Off | `0` | channel mode, section 3.1 | Standard MIDI |
 
 Removed from the table because the manual contradicts them: `25` Organ Model (an NRPN, `2:16`), `40` Piano Model, `59` Filter Type, `100`..`106` layer levels, the old numbers `60` cutoff, `61` resonance, `82` rotary, `85` Scene II, `115` compressor, and the legacy `26`..`31` Organ Vibrato / Percussion, `42` / `44` / `45` Piano, `50` / `51` Synth osc, `71` / `72` Synth amp envelope, `91` / `94` Reverb / Delay numbers (Attack is 68, Release 71, Reverb Amount 113, Delay Dry/Wet 93). Only the Organ / Piano models are NRPN (`2:16`, `2:32-34`); the NRPN parameters are not decoded yet (`docs/OPEN-QUESTIONS.md`).
 
 ---
+
+### 3.1 Channel mode messages (`engine/channel_mode.rs`)
+
+Both act on the channel they arrive on (Global, direct layer or Aux KB), ignore the data byte, do not depend on the Global channel or the MIDI menu receive filters, and do not allocate.
+
+| CC | Behaviour |
+|---:|---|
+| `123` All Notes Off | A Note Off for every key the channel holds. Sustain, sostenuto and KB Hold apply as to any key release; a key another channel also holds stays down. Extern layers send their Note Offs. |
+| `120` All Sound Off | Cuts the voices, release tails included, of every layer the channel plays or still holds a key on, whatever the pedals hold. Voices carry no channel, so such a layer is cut as a whole. The pedal positions stay. Effect tails (delay, reverb) ring out. Extern layers send their Note Offs. |
+
+The plugin's `MultitimbralPerLayer` route plays notes on channels 1 to 7 by calling the layers directly. The engine holds no key for them, so CC123 does not release them.
+
+`ASSUMED` (MIDI 1.0 channel mode messages): no hardware or firmware run.
 
 ## 4. Audio Host and MIDI Event Delivery Specification
 
@@ -179,7 +192,7 @@ Live slots: `.ns4l` files load back into the eight Live slots (`LiveSlots::impor
 |---|---|---|
 | Global Transpose +/-6 | added to the per-program transpose; held keys release at their start pitch | text `VERIFIED` |
 | Fine Tune +/-50 ct | Organ wheels (`fine_tune_cents` + master), Piano voices started afterwards, Synth pitch | range `VERIFIED`; mapping implemented, hardware cents unmeasured |
-| Piano Pedal Noise / String Res +/-6 dB | linear gain on the pedal thump / sympathetic resonance | range `VERIFIED` |
+| Piano Pedal Noise / String Res +/-6 dB | linear gain on the pedal noise / sympathetic resonance | range `VERIFIED` |
 | B3 Tonewheel Mode | crosstalk factor Clean 0, Vintage 1 1.0, Vintage 2 1.5 | factors `ASSUMED`; confirm with a hardware single-key spectrum |
 | B3 Click Level | High = 2x click amplitude | `ASSUMED` |
 | Rotary Bass/Horn | band gains `2 * share`, 50/50 = 1.0 | `ASSUMED` |
