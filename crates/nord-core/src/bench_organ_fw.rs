@@ -189,4 +189,18 @@ mod tests {
         let fast = run_engine(cfg(), organ_b3_fw_engine(48_000.0, true));
         assert!(fast.all_finite && fast.peak > 0.0 && fast.hash != r.hash);
     }
+
+    #[test]
+    fn the_leslie_workload_runs_the_firmware_leslie() {
+        assert_eq!(Scenario::parse("organ-leslie"), Some(Scenario::OrganLeslie));
+        let e = Scenario::OrganLeslie.engine(48_000.0);
+        assert!(e.organ_a.leslie_fw.is_some());
+        let cfg = BenchConfig {
+            scenario: Scenario::OrganLeslie,
+            ..cfg()
+        };
+        let r = run_engine(cfg, e);
+        assert!(r.all_finite && r.peak > 0.0);
+        assert_ne!(r.hash, run_engine(cfg, typical_engine(48_000.0)).hash);
+    }
 }
