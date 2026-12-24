@@ -952,6 +952,8 @@ fn panic(state: &mut Stage4PanelState, audio: &AudioHandle) {
     }
     state.mouse_held_note = None;
     state.pitch_stick = 0.0;
+    // the engine's Panic keeps the bend, so centre it as the stick shows
+    footer::send_pitch_bend(audio, 0.0);
     audio.send_command(AudioCommand::Program(ProgramEdit::Panic));
 }
 
@@ -1306,5 +1308,19 @@ mod tests {
                 );
             });
         }
+    }
+
+    #[test]
+    fn panic_centres_the_pitch_bend_it_shows_centred() {
+        let (audio, rx) = AudioHandle::new();
+        let mut state = Stage4PanelState {
+            pitch_stick: 0.6,
+            ..Default::default()
+        };
+        panic(&mut state, &audio);
+        assert!(rx.try_iter().any(|c| matches!(
+            c,
+            AudioCommand::Keyboard(MidiEvent::PitchBend { value: 8192, .. })
+        )));
     }
 }
