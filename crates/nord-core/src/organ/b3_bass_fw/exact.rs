@@ -5,8 +5,9 @@
 //! fraction in the top of the `f64` fraction. An operation runs on the host FPU and the result is
 //! rounded to the 32 bit significand. Rounding twice (53 then 32 bits) differs from rounding
 //! once only when the first rounding lands on a midpoint of the 32 bit grid, so a midpoint, a
-//! result outside the 40 bit range, an Inf or a NaN goes to the integer routines of
-//! [`super::f40`], which decide.
+//! result outside the 40 bit range, an Inf, a NaN or a `-0` sum goes to the integer routines of
+//! [`super::f40`], which decide. Exponent zero words are `f64` denormals, so the thread's flush
+//! mode changes what the host returns for them; the result here does not depend on it.
 //!
 //! VERIFIED: `operations_equal_the_integer_routines` (random, special and midpoint operands)
 //! and the interpreter comparisons of `native::tests`, `native::tests_b3` and
@@ -99,14 +100,22 @@ pub(in crate::organ) fn mul(a: u64, b: u64) -> u64 {
     round(f64::from_bits(a) * f64::from_bits(b)).unwrap_or_else(|| mul_slow(a, b))
 }
 
+/// A host sum or difference. Under flush-to-zero a tiny negative result of exponent zero words
+/// comes out as `-0`, which may not be the firmware's zero, so the integer routine decides every
+/// `-0`.
+#[inline(always)]
+fn round_sum(p: f64) -> Option<u64> {
+    round(p).filter(|&v| v != 1 << 63)
+}
+
 #[inline(always)]
 pub(in crate::organ) fn add(a: u64, b: u64) -> u64 {
-    round(f64::from_bits(a) + f64::from_bits(b)).unwrap_or_else(|| add_slow(a, b, false))
+    round_sum(f64::from_bits(a) + f64::from_bits(b)).unwrap_or_else(|| add_slow(a, b, false))
 }
 
 #[inline(always)]
 pub(in crate::organ) fn sub(a: u64, b: u64) -> u64 {
-    round(f64::from_bits(a) - f64::from_bits(b)).unwrap_or_else(|| add_slow(a, b, true))
+    round_sum(f64::from_bits(a) - f64::from_bits(b)).unwrap_or_else(|| add_slow(a, b, true))
 }
 
 /// `PASS Fx` (a denormal reads as zero, Inf and NaN give all ones).
@@ -170,6 +179,49 @@ mod tests {
 
     #[test]
     fn operations_equal_the_integer_routines() {
+        compare_with_the_integer_routines();
+    }
+
+    /// Audio threads run with flush-to-zero on, and some hosts add denormals-are-zero. The
+    /// register images of exponent zero words are `f64` denormals, so both modes are checked.
+    #[test]
+    fn operations_equal_the_integer_routines_with_denormals_flushed() {
+        let _ftz = crate::flush_denormals::FlushDenormals::enable();
+        compare_with_the_integer_routines();
+        #[cfg(target_arch = "x86_64")]
+        {
+            let _daz = Daz::enable();
+            compare_with_the_integer_routines();
+        }
+    }
+
+    /// MXCSR bit 6 while alive (test only).
+    #[cfg(target_arch = "x86_64")]
+    struct Daz(u32);
+
+    #[cfg(target_arch = "x86_64")]
+    impl Daz {
+        fn enable() -> Self {
+            let mut before = 0u32;
+            // SAFETY: reads and writes the SSE control register of this thread only.
+            unsafe {
+                std::arch::asm!("stmxcsr [{}]", in(reg) &mut before, options(nostack));
+                let on = before | 1 << 6;
+                std::arch::asm!("ldmxcsr [{}]", in(reg) &on, options(nostack));
+            }
+            Self(before)
+        }
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    impl Drop for Daz {
+        fn drop(&mut self) {
+            // SAFETY: restores the value read by `enable` on the same thread.
+            unsafe { std::arch::asm!("ldmxcsr [{}]", in(reg) &self.0, options(nostack)) }
+        }
+    }
+
+    fn compare_with_the_integer_routines() {
         let mut s = 0x1234_5678_9ABC_DEF1_u64;
         let mut midpoints = 0;
         for i in 0..1_000_000 {

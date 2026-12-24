@@ -65,16 +65,19 @@ pub(super) trait Lane {
         Self::store_two(m, a, r[16 + s], r[s]);
     }
 
+    /// Whether the product of these stored words adds nothing to a chain: a zero factor with a
+    /// finite partner.
+    #[inline(always)]
+    fn inert(x: u32, y: u32) -> bool {
+        let (a, b) = (x & 0x7F80_0000, y & 0x7F80_0000);
+        (a == 0 || b == 0) && a != 0x7F80_0000 && b != 0x7F80_0000
+    }
+
     /// Sum of `pairs` products of the words at `xs(k)` and `y` for lane `lane`: the even pairs
-    /// accumulate in one chain and the odd ones in another; the result is `even + odd`. A zero
-    /// factor with a finite partner gives a zero product, which leaves a chain that is not
-    /// `-0` as it is, so that step is skipped.
+    /// accumulate in one chain and the odd ones in another; the result is `even + odd`. An
+    /// [`Lane::inert`] product leaves a chain that is not `-0` as it is, so that step is skipped.
     #[inline(always)]
     fn chains<X: Fn(u32) -> u32>(m: &Machine, xs: X, y: u32, pairs: u32, lane: u32) -> u64 {
-        let inert = |x: u32, y: u32| {
-            let (a, b) = (x & 0x7F80_0000, y & 0x7F80_0000);
-            (a == 0 || b == 0) && a != 0x7F80_0000 && b != 0x7F80_0000
-        };
         let mut sums = [0u64; 2];
         for k in 0..pairs {
             let (yw, xv) = (
@@ -82,7 +85,7 @@ pub(super) trait Lane {
                 m.rd(xs(k).wrapping_add(lane)),
             );
             let sum = &mut sums[(k & 1) as usize];
-            if inert(xv, yw) && *sum != 1 << 63 {
+            if Self::inert(xv, yw) && *sum != 1 << 63 {
                 continue;
             }
             *sum = Self::add(*sum, Self::mul(Self::constant(xv), Self::constant(yw)));
@@ -148,6 +151,11 @@ impl Lane for Exact {
 pub(super) struct Fast;
 
 impl Lane for Fast {
+    /// Any zero factor, also against Inf or NaN.
+    #[inline(always)]
+    fn inert(x: u32, y: u32) -> bool {
+        x & 0x7F80_0000 == 0 || y & 0x7F80_0000 == 0
+    }
     #[inline(always)]
     fn mul(a: u64, b: u64) -> u64 {
         fastops::ffmul(a, b)
@@ -198,6 +206,14 @@ impl Lane for Fast {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_zero_against_inf_is_computed_exactly_and_skipped_fast() {
+        let inf = f32::INFINITY.to_bits();
+        assert!(Exact::inert(0, 1.0f32.to_bits()) && Fast::inert(0, 1.0f32.to_bits()));
+        assert!(!Exact::inert(0, inf) && Fast::inert(0, inf));
+        assert!(!Exact::inert(1.0f32.to_bits(), inf) && !Fast::inert(1.0f32.to_bits(), inf));
+    }
 
     #[test]
     fn both_arithmetics_agree_on_the_flags_and_the_clip() {

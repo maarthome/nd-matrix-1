@@ -46,6 +46,8 @@ mod tail;
 mod tests;
 #[cfg(test)]
 mod tests_b3;
+#[cfg(test)]
+mod tests_pin;
 
 use super::{Machine, Row};
 use lane::{Exact, Fast, Lane};
