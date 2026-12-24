@@ -16,6 +16,7 @@ use super::b3_wheels::B3Wheels;
 use super::farfisa_fw::{self, FarfisaImage};
 use super::farfisa_keys::FarfisaKeys;
 use super::pipe2_wave;
+use super::pipe_steps::{self, PipeSteps};
 use super::OrganLayer;
 
 /// The parts of one layer that wait for their option. A built stage is either here or installed
@@ -27,6 +28,7 @@ pub(super) struct FirmwareParts {
     law: Option<Arc<B3WheelLaw>>,
     taper: Option<Arc<B3KeyTaper>>,
     perc: Option<Arc<B3PercWeights>>,
+    pipe_steps: Option<Arc<PipeSteps>>,
     pipe2: Option<Arc<[f32]>>,
     pub(super) farfisa: Option<Box<FarfisaKeys>>,
     pub(super) b3_bass: Option<Box<B3BassStage>>,
@@ -69,6 +71,10 @@ impl FirmwareParts {
 
     pub(super) fn perc(&self) -> Option<Arc<B3PercWeights>> {
         self.table(&self.perc, b3_perc_weights::from_env)
+    }
+
+    pub(super) fn pipe_steps(&self) -> Option<Arc<PipeSteps>> {
+        self.table(&self.pipe_steps, pipe_steps::from_env)
     }
 
     pub(super) fn pipe2(&self) -> Option<Arc<[f32]>> {
@@ -128,6 +134,7 @@ impl OrganLayer {
         self.parts.taper = b3_key_taper::from_env().ok().flatten();
         self.parts.perc = b3_perc_weights::from_env().ok().flatten();
         self.parts.pipe2 = pipe2_wave::from_env().ok().flatten();
+        self.parts.pipe_steps = pipe_steps::from_env().ok().flatten();
         let bass = b3_bass_fw::from_env().ok().flatten();
         let farfisa = farfisa_fw::from_env().ok().flatten();
         self.parts.build_stages(bass.as_deref(), farfisa.as_deref());

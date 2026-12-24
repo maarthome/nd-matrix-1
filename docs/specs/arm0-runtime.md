@@ -24,7 +24,7 @@ Native Rust ARM926EJ-S (ARMv5TE) interpreter that boots the user's OS v1.66 or v
 | `machine/idle.rs` | Idle skipping (probe on the cached path through `SysBus` probe mode). |
 | `machine/fastrun.rs` | `CodeCache` (decoded pages), `run_cached` (block loop), `step_cached`, `drop_stale_code`. |
 | `machine/probe.rs` | `SysBus::probe_read/probe_write/probe_watch`: record whether a probe touched anything impure. |
-| `machine/{runstats,producer}.rs` | Run-loop counters; decoupled ARM0 producer thread, bounded queue, deterministic and real-time consumers. |
+| `machine/runstats.rs` | Run-loop counters. |
 | `machine/regtrace.rs` | `RegTrace`: distinct `(address, pc, value)` stores to watched register windows, off unless `SysBus::watch_registers` is called (`arm-tick-census`). |
 | `machine/{metrics,paced,micro}.rs` | Benchmark support: percentiles, backlog and queue simulation, message digest; `paced.rs` is the older wall-clock-paced producer/consumer (kept, overlaps `producer.rs`); dispatch micro-benchmark. |
 | `machine/{producer,consumer}.rs` | Decoupled producer thread (queue, back-pressure, script and live input, fault reporting) and its deterministic and real-time consumers. |
