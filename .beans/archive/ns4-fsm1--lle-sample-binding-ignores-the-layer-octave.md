@@ -26,4 +26,4 @@ A sample oracle that is right for every factory program.
 Native sample engine changes.
 
 ## Summary of Changes
-2026-12-24: the cause is the harness feed ([sample-pitch-census](../../docs/research/sample-pitch-census.md) section 10): the SY ring held the stroke of note 60, and only voice 0 was fed. Every voice now takes the stroke of the zone word the ARM wrote (`PcmFeed::with_zones`, `lle_engine_run/sample.rs`). The 39 programs: median colour gap with effects off 14.2 to 7.4 dB. Left open: one stand-in sample per program, no loops.
+2026-12-24: the cause is the harness feed ([sample-pitch-census](../../docs/research/sample-pitch-census.md) section 10): the SY ring held the stroke of note 60, and only voice 0 was fed. Every voice now takes the stroke of the zone word the ARM wrote (`PcmFeed::with_zones`, `lle_engine_run/sample.rs`). The 39 programs: median colour gap with effects off 14.2 to 7.4 dB. The other 73 sample programs: 43 byte identical, the 30 changed 12.8 to 6.0 dB. Left open: one stand-in sample per program, no loops.

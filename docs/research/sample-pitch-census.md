@@ -167,7 +167,7 @@ Two faults of `lle_engine_run --sample`, both in the harness:
 
 Every voice is now fed, and each ring takes the velocity 100 stroke of the zone whose word the ARM wrote for the voice (`PcmFeed::with_zones`; nearest word on the log scale, ASSUMED for a tune of exactly +-50 cents between zones a semitone apart). Tests: `the_ring_takes_the_stroke_of_the_zone_word_the_arm_wrote`, `every_voice_is_fed_and_only_voice_zero_has_a_fallback`, and with the local images `a_layer_an_octave_down_sounds_an_octave_below_the_key` (needs `arm/eeprom-octave.bin` and `arm/sample-octave.nsmp4`; it failed before the fix).
 
-The 39 programs of [native-vs-lle-full-sound](native-vs-lle-full-sound.md) with a shifted sample layer, both sides of this change on the same tree (note 60; data [lle-sample-zone-ring.csv](data/lle-sample-zone-ring.csv); EMPIRICAL):
+The 39 programs of [native-vs-lle-full-sound](native-vs-lle-full-sound.md) with a shifted sample layer, both sides of this change on the same tree (note 60; data for these and the 73 below [lle-sample-zone-ring.csv](data/lle-sample-zone-ring.csv); EMPIRICAL):
 
 | Median of 39 | Before | After |
 |---|---:|---:|
@@ -175,6 +175,15 @@ The 39 programs of [native-vs-lle-full-sound](native-vs-lle-full-sound.md) with 
 | Colour gap below 9 kHz, effects off | 13.5 dB | 7.3 dB |
 | Colour gap, effects on | 13.6 dB | 7.5 dB |
 | Distance of the dry level gap from +10.55 dB (that census' median) | 4.05 dB | 3.15 dB |
+
+Feeding every voice also changes SAMPLE programs without an octave shift (layers B and C had no recording). The other 73 programs with a sample, same tree, effects off (same data file):
+
+| Set | Programs compared | Colour gap, before to after | Dry level distance, before to after |
+|---|---:|---|---|
+| All (2 of the 73 are silent on both sides) | 71 | 5.7 to 4.6 dB | 2.65 to 2.25 dB |
+| Render changed (43 are byte identical) | 30 | 12.8 to 6.0 dB | 4.25 to 3.1 dB |
+
+Over the 71, 28 programs improve by more than 1 dB and 1 is worse by more (`24 Frames J3`, 11.0 to 12.9 dB, not attributed).
 
 Not right yet: the harness binds **one** sample per program (flag `sample_stand_in`, 32 of the 39), the ring does not loop, and the largest gaps left (`Cute Orchestra` 18.9, `Soul Bass Split` 18.2, `Vista Layer` 17.7 dB) are not attributed.
 
