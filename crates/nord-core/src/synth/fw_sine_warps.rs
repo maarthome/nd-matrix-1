@@ -42,7 +42,7 @@ pub(super) fn sine_poly(v: f32) -> f32 {
 
 /// Sine fade `g` of the increment `a = 2 i_sy`.
 #[inline]
-fn fade(a: f32) -> f32 {
+pub(super) fn sine_fade(a: f32) -> f32 {
     FADE_C * (FADE_B + (FADE_A - a).clamp(-FADE_B, FADE_B))
 }
 
@@ -61,7 +61,7 @@ pub fn shape_sine_wave(t: f32, i_sy: f32, shape: f32) -> f32 {
     let x = signed_phase(t);
     let hi = (x + 1.0) / (1.0 - w).max(1e-3);
     let y = if hi >= 1.0 { (x - 1.0) / (1.0 + w) } else { hi };
-    sine_poly(2.0 * y) * fade(a)
+    sine_poly(2.0 * y) * sine_fade(a)
 }
 
 /// SHAPE SINE wave 1: the half-cycle magnitude stretched by `1 / (1 - w)` and clipped at 1.
@@ -74,7 +74,7 @@ pub fn shape_sine_fold(t: f32, i_sy: f32, shape: f32) -> f32 {
     let y = (x * rho).min(1.0);
     // word `y 2^31` (lower half) or `y 2^31 - 2^31` (upper half), `v = word 2^-30`
     let v = if upper { 2.0 * y - 2.0 } else { 2.0 * y };
-    sine_poly(v) * fade(a)
+    sine_poly(v) * sine_fade(a)
 }
 
 /// SHAPE SINE wave 2: the phase amplified by `rho` (clipped at 1), minus `1 - 1 / rho`, level `-g`.
@@ -84,7 +84,7 @@ pub fn shape_sine_gain(t: f32, i_sy: f32, shape: f32) -> f32 {
     let ceil = 1.0 + GAIN_CEIL * shape * shape;
     let rho = (GAIN_NUM / a.max(1e-6)).clamp(1.0, ceil.max(1.0));
     let y = (signed_phase(t) * rho).clamp(-1.0, 1.0);
-    -(sine_poly(2.0 * y) - (1.0 - 1.0 / rho)) * fade(a)
+    -(sine_poly(2.0 * y) - (1.0 - 1.0 / rho)) * sine_fade(a)
 }
 
 /// SHAPE SINE wave 5: `cos / (1 + k^2 + 2 k sin)` of the phase, level `g (1 - 0.85 k)`.
@@ -94,7 +94,7 @@ pub fn shape_sine_res(t: f32, i_sy: f32, shape: f32) -> f32 {
     let k = (RES_TOP - 4.0 * a).max(0.0) * shape;
     let s = sine_poly(2.0 * signed_phase(t));
     let c = sine_poly(2.0 * signed_phase(t + 0.25));
-    c / (1.0 + k * k + 2.0 * k * s) * fade(a) * (1.0 - RES_DAMP * k)
+    c / (1.0 + k * k + 2.0 * k * s) * sine_fade(a) * (1.0 - RES_DAMP * k)
 }
 
 #[cfg(test)]

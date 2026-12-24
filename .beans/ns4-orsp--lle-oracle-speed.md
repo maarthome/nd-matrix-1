@@ -21,6 +21,7 @@ Shorter oracle runs with identical output.
 - [x] `--sharc-tier uop` translates only executed code (no `smc` on data tables), digest equal to `interp`
 - [ ] Time and digest of the `interp`, `uop` and `sb` tiers measured on the same scenario
 - [ ] The fastest tier with an identical digest is what the oracle tools use
+- [x] DSP passes of one tick can run on several threads with an identical digest (`--dsp-threads`, opt-in; [threaded-bus](../docs/research/threaded-bus.md) s6)
 
 ## Out of Scope
 Real time.
