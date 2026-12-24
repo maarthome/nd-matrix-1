@@ -38,9 +38,7 @@ impl ProgramUi {
             self.extern_led_until = now_ms.saturating_add(700); // Send On Load: a very long blink
         }
 
-        while let Ok((ticket, state)) = self.reply_rx.try_recv() {
-            self.accept_snapshot(ticket, state);
-        }
+        self.accept_replies();
 
         if keys
             .iter()
