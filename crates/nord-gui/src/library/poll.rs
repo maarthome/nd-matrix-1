@@ -38,7 +38,9 @@ impl BackupLibraryState {
                 LoadRequest::Program(entry) => {
                     self.load_program_entry(&entry, panel, audio);
                     // This area's own load: its location stays the one selected.
-                    panel.program_ui.note_panel(&panel.prog_id);
+                    panel
+                        .program_ui
+                        .note_panel(&panel.prog_id, panel.program_seq);
                 }
                 LoadRequest::Piano { entry, slot_b } => {
                     self.piano_slot_b = slot_b;
@@ -68,7 +70,9 @@ impl BackupLibraryState {
     /// Applies the Program Change received on the Global channel and the Program Up / Down
     /// presses of the pedals (`HostRequests`, posted by the audio thread).
     fn poll_host_requests(&mut self, panel: &mut Stage4PanelState, audio: &AudioHandle) {
-        panel.program_ui.follow_panel(&panel.prog_id);
+        panel
+            .program_ui
+            .follow_panel(&panel.prog_id, panel.program_seq);
         panel.program_ui.accept_replies();
         let cell = audio.telemetry().cell();
         let mailbox = cell.requests();
@@ -316,6 +320,42 @@ mod tests {
         cell.requests().post_step(-1);
         lib.poll_results(&mut panel, &audio);
         assert_eq!(panel.program_ui.loc.index(), 128 + 5, "net +1 step");
+    }
+
+    #[test]
+    fn a_program_loaded_elsewhere_ends_live_mode_without_saving_into_the_slot() {
+        use nord_core::engine::ProgramRequest;
+        let mut lib = BackupLibraryState::new();
+        let (audio, rx) = AudioHandle::new();
+        let mut panel = Stage4PanelState::default();
+        let pc = |bank_msb, program| {
+            audio
+                .telemetry()
+                .cell()
+                .requests()
+                .post_program(ProgramRequest {
+                    bank_msb,
+                    bank_lsb: 0,
+                    program,
+                    bank_selected: true,
+                });
+        };
+        pc(1, 0); // Live 1
+        lib.poll_results(&mut panel, &audio);
+        assert!(panel.program_ui.live.is_active());
+        // Prev/Next, the browser or a dropped file; here with the same program location.
+        panel.apply_program(&nord_core::cbin::ProgramDecoded::default());
+        while rx.try_recv().is_ok() {}
+        pc(0, 5);
+        lib.poll_results(&mut panel, &audio);
+        assert!(!panel.program_ui.live.is_active());
+        let snapshot = std::iter::from_fn(|| rx.try_recv().ok()).any(|c| {
+            matches!(
+                c,
+                AudioCommand::Program(crate::audio::ProgramEdit::Snapshot { .. })
+            )
+        });
+        assert!(!snapshot, "the other program must not be saved into Live 1");
     }
 
     #[test]
