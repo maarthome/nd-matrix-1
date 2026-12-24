@@ -2288,9 +2288,9 @@ impl FirmwareOptions {
         engine.synth_b.fw_lfo_unipolar = self.synth_lfo_unipolar;
         engine.synth_b.fw_filter_drive = self.synth_filter_drive;
         engine.synth_c.fw_lfo_unipolar = self.synth_lfo_unipolar;
-        engine.synth_a.fw_lfo_gen = self.synth_fw_lfo_gen;
-        engine.synth_b.fw_lfo_gen = self.synth_fw_lfo_gen;
-        engine.synth_c.fw_lfo_gen = self.synth_fw_lfo_gen;
+        engine.synth_a.set_fw_lfo_gen(self.synth_fw_lfo_gen);
+        engine.synth_b.set_fw_lfo_gen(self.synth_fw_lfo_gen);
+        engine.synth_c.set_fw_lfo_gen(self.synth_fw_lfo_gen);
         engine.synth_c.fw_filter_drive = self.synth_filter_drive;
         engine.synth_a.fw_ladder_law = self.synth_ladder_law;
         engine.synth_b.fw_ladder_law = self.synth_ladder_law;
