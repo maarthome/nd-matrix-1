@@ -55,6 +55,8 @@ The Modern UI reads only part of it:
 | `modern_ui/overlays/inspector_layers.rs` | which layers are active |
 | `library/poll.rs` | Program Change and Program Up / Down requests |
 | `idle_repaint.rs` | MIDI input count, to wake an idle window |
+| `nord-plugin` `editor/draw.rs` `light_held_keys` | held notes, to light the keybed for host MIDI |
+| `nord-plugin` `editor/idle_probe.rs` | the whole snapshot, to decide when the editor repaints |
 
 The ladder, Aux, rotary, split and UNDO / REDO accessors and `PanelLeds` in `telemetry.rs` served the removed classic panel and have no caller today.
 
