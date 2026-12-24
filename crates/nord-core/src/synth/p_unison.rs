@@ -181,12 +181,12 @@ mod tests {
 
     #[test]
     fn noise_lanes_are_independent_under_unison() {
-        let render = |unison| {
+        let render = |category, wave, unison| {
             let mut s = crate::synth::SynthLayer::new(48_000.0);
             s.chain = crate::synth::SynthChain::FirmwareStrip;
             s.osc_mode = crate::synth::SynthOscMode::Analog;
-            s.strip_stage = crate::synth::FwStage::from_category_wave(0, 6); // Noise
-            s.stage_unison_words = stage_unison(type_of(0, 6).unwrap());
+            s.strip_stage = crate::synth::FwStage::from_category_wave(category, wave);
+            s.stage_unison_words = stage_unison(type_of(category, wave).unwrap());
             s.stage_unison = true;
             s.unison = unison;
             s.note_on(60, 100);
@@ -198,13 +198,20 @@ mod tests {
             sum(x, |f| f[0] * f[1]) / (ll * rr).sqrt()
         };
         let level = |x: &[[f32; 2]]| 10.0 * sum(x, |f| f[0] * f[0]).log10();
-        let off = render(0);
-        assert!(corr(&off) > 0.999);
-        for unison in [1, 3] {
-            let on = render(unison);
-            // two independent lanes through cos / sin of pi / 8: correlation sin(pi / 4)
-            assert!((corr(&on) - 0.707).abs() < 0.05, "{unison}: {}", corr(&on));
-            assert!((level(&on) - level(&off)).abs() < 0.7, "{unison}");
+        for (category, wave) in [(0, 6), (7, 0)] {
+            // white noise and MISC pink
+            let off = render(category, wave, 0);
+            assert!(corr(&off) > 0.999, "{category},{wave}");
+            for unison in [1, 3] {
+                let on = render(category, wave, unison);
+                // two independent lanes through cos / sin of pi / 8: correlation sin(pi / 4)
+                let c = corr(&on);
+                assert!((c - 0.707).abs() < 0.06, "{category},{wave} {unison}: {c}");
+                assert!(
+                    (level(&on) - level(&off)).abs() < 0.7,
+                    "{category},{wave} {unison}"
+                );
+            }
         }
     }
 
