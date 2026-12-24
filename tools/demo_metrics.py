@@ -6,7 +6,9 @@ envelope figure is relative to its own note. All limits are `ASSUMED`.
 
 `trust_mask` keeps the windows where the pitch content of a render agrees with the recording;
 the transcription is only believed there, and the same mask is used for every renderer.
-Signals are `(frames, 2)` float arrays at one rate.
+Signals are `(frames, 2)` float arrays at one rate. Spectra and envelopes average the power of
+the two channels, never the mix `(L + R) / 2`: a wide recording keeps most of its energy in the side
+signal, which the mix throws away.
 """
 
 from __future__ import annotations
@@ -31,13 +33,11 @@ GROUPS = {
 }
 
 
-def mono(x: np.ndarray) -> np.ndarray:
-    return x.mean(axis=1) if x.ndim == 2 else x
-
-
 def power_frames(x: np.ndarray, n: int = FFT, hop: int = HOP) -> np.ndarray:
-    """Hann-windowed power spectra of the mono signal, `(frames, n // 2 + 1)`."""
-    y = mono(x)
+    """Hann-windowed power spectra, `(frames, n // 2 + 1)`; the channels' powers are averaged."""
+    if x.ndim == 2:
+        return np.mean([power_frames(x[:, c], n, hop) for c in range(x.shape[1])], axis=0)
+    y = x
     if len(y) < n:
         y = np.pad(y, (0, n - len(y)))
     count = 1 + (len(y) - n) // hop
@@ -117,7 +117,7 @@ def colour(hw: np.ndarray, sim: np.ndarray, rate: int, mask: np.ndarray | None =
     _, b = third_octave(sim, rate, mask)
     da, db = 10 * np.log10(a + 1e-20), 10 * np.log10(b + 1e-20)
     used = da > da.max() - BAND_FLOOR_DB
-    if not used.any() or a.sum() <= 0:
+    if not used.any() or a.sum() <= 0 or b.sum() <= 0:  # nothing to compare with silence
         return {"colour": float("nan")} | {name: float("nan") for name in GROUPS}
     weight = a[used] / a[used].sum()
     offset = float(10 * np.log10(np.sum(weight * 10 ** ((db[used] - da[used]) / 10)) + 1e-20))
@@ -145,19 +145,22 @@ def centroid(x: np.ndarray, rate: int, mask: np.ndarray | None = None) -> float:
 
 
 def width_db(x: np.ndarray, rate: int, mask: np.ndarray | None = None) -> float:
-    """Side over mid energy in dB over the masked frames (-120 for mono)."""
+    """Side over mid energy in dB over the masked frames (-120 for mono, NaN for silence)."""
     mid = power_frames((x[:, 0] + x[:, 1]) / 2)
     side = power_frames((x[:, 0] - x[:, 1]) / 2)
     if mask is not None:
         mid, side = mid[: len(mask)][mask[: len(mid)]], side[: len(mask)][mask[: len(side)]]
+    if mid.sum() + side.sum() <= 1e-12:
+        return float("nan")
     return float(np.clip(10 * np.log10((side.sum() + 1e-20) / (mid.sum() + 1e-20)), -120, 60))
 
 
 def envelope_db(x: np.ndarray, rate: int, hop_s: float = 0.005) -> np.ndarray:
+    """RMS level per `hop_s`, the channels' powers averaged."""
     hop = int(round(rate * hop_s))
-    y = mono(x)
-    n = len(y) // hop
-    rms = np.sqrt((y[: n * hop].reshape(n, hop) ** 2).mean(axis=1))
+    power = x**2 if x.ndim == 1 else (x**2).mean(axis=1)
+    n = len(power) // hop
+    rms = np.sqrt(power[: n * hop].reshape(n, hop).mean(axis=1))
     return 20 * np.log10(rms + 1e-9)
 
 
@@ -169,7 +172,6 @@ def note_shape(x: np.ndarray, rate: int, notes: list[dict]) -> dict:
     centroid 20..80 ms after the onset over the centroid 250..450 ms after it, in octaves.
     """
     env = envelope_db(x, rate)
-    y = mono(x)
     attack, decay, bright = [], [], []
     for n in notes:
         a = int(n["onset_s"] / 0.005)
@@ -185,7 +187,7 @@ def note_shape(x: np.ndarray, rate: int, notes: list[dict]) -> dict:
             decay.append(float(np.polyfit(np.arange(len(tail)) * 0.005, tail, 1)[0]))
         if n["offset_s"] - n["onset_s"] >= 0.45:
             early, late = (
-                _centroid_at(y, rate, n["onset_s"] + s, d) for s, d in ((0.02, 0.06), (0.25, 0.2))
+                _centroid_at(x, rate, n["onset_s"] + s, d) for s, d in ((0.02, 0.06), (0.25, 0.2))
             )
             if early and late:
                 bright.append(float(np.log2(early / late)))
@@ -196,11 +198,13 @@ def note_shape(x: np.ndarray, rate: int, notes: list[dict]) -> dict:
     return {"attack_ms": median(attack), "decay_db_s": median(decay), "bright": median(bright)}
 
 
-def _centroid_at(y: np.ndarray, rate: int, start: float, length: float) -> float | None:
-    seg = y[int(start * rate) : int((start + length) * rate)]
+def _centroid_at(x: np.ndarray, rate: int, start: float, length: float) -> float | None:
+    seg = x[int(start * rate) : int((start + length) * rate)]
     if len(seg) < 256:
         return None
-    p = np.abs(np.fft.rfft(seg * np.hanning(len(seg)))) ** 2
+    seg = seg.reshape(len(seg), -1)
+    window = np.hanning(len(seg))[:, None]
+    p = (np.abs(np.fft.rfft(seg * window, axis=0)) ** 2).mean(axis=1)
     freq = np.fft.rfftfreq(len(seg), 1.0 / rate)
     sel = (freq >= 30) & (freq <= BAND_TOP_HZ)
     total = p[sel].sum()

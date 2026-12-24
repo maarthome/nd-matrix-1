@@ -124,3 +124,27 @@ def test_tail_row_renders_the_whole_demo(tmp_path, monkeypatch):
     row = dc.tail_row(d, ns, {"slug": "s", "entry": "E"})
     assert row["program"] == "P"
     assert np.isnan(row["end_decay_ref"])
+
+
+def fake_core(monkeypatch):
+    def run(cmd, **_):
+        events = json.loads(Path(cmd[cmd.index("--events") + 1]).read_text())["events"]
+        seconds = int(cmd[cmd.index("--frames") + 1]) / RATE
+        write_wav(Path(cmd[cmd.index("--wav") + 1]), tone(events[0]["midi"] + 12, seconds))
+
+    monkeypatch.setattr(dc.subprocess, "run", run)
+
+
+def test_tail_row_searches_an_auto_offset(tmp_path, monkeypatch):
+    fake_core(monkeypatch)
+    ns = argparse.Namespace(work=tmp_path, bin=Path("bin"), backup=Path("b"))
+    row = dc.tail_row(demo(tmp_path, offset="auto"), ns, {"slug": "s", "entry": "E"})
+    assert row["program"] == "P"
+
+
+def test_velocity_rows_share_one_mask(tmp_path, monkeypatch):
+    fake_core(monkeypatch)
+    ns = argparse.Namespace(work=tmp_path, bin=Path("bin"), backup=Path("b"))
+    rows = dc.velocity_rows(demo(tmp_path), ns, {"slug": "s", "entry": "E"}, [60, 120])
+    assert [r["velocity"] for r in rows] == [60, 120]
+    assert rows[0]["trusted"] == rows[1]["trusted"] == 1.0

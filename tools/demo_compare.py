@@ -12,7 +12,10 @@ velocity are not compared: every note is played at the config's fixed velocity.
         --index W/census/index.jsonl --lle-dir DIR --out docs/research/data/X.csv
 
 Config: a list of `{"program", "passage": [t0, t1], "wav", "notes", "offset", "velocity",
-"legato", "lle": true|false, "variants": {name: [flags]}}`; `offset` is sounding pitch minus key.
+"legato", "lle": true|false, "variants": {name: [flags]}}`; `offset` is sounding pitch minus key,
+or `"auto"`. `--tails` writes the last release of each whole demo instead, and `--velocities
+60,90,120` the default core at those velocities over one mask.
+
 Everything under `W` is derived from vendor audio and programs: keep it out of the repository.
 """
 
@@ -200,11 +203,54 @@ def compare_demo(
     return rows
 
 
+def core_renderer(ns: argparse.Namespace, row: dict):
+    """`render(demo, name, flags)`: the passage of a demo dict through `ns4 render-patch`."""
+    out = ns.work / "core" / row["slug"]
+    out.mkdir(parents=True, exist_ok=True)
+
+    def render(d: dict, name: str = "default", flags: list[str] | None = None) -> np.ndarray:
+        events = out / f"{name}.events.json"
+        events.write_text(json.dumps(passage(d)))
+        wav = out / f"{name}.wav"
+        cmd = render_command(
+            ns.bin / "ns4", ns.backup, row["entry"], events, frames_of(d), flags or [], wav
+        )
+        subprocess.run(cmd, check=True, capture_output=True)
+        return load_wav(wav)
+
+    return render
+
+
+def resolve_offset(demo: dict, render) -> dict:
+    """The demo with a number in `offset`: `"auto"` is searched on its passage."""
+    if demo.get("offset") != "auto":
+        return demo
+    offset, score = best_offset(demo, render, hw_passage(demo))
+    print(demo["program"], "offset", offset, "similarity", round(score, 2), flush=True)
+    return {**demo, "offset": offset}
+
+
+def velocity_rows(demo: dict, ns: argparse.Namespace, row: dict, values: list[int]) -> list[dict]:
+    """The default core at each velocity against the recording, all over the config's mask."""
+    render = core_renderer(ns, row)
+    demo = resolve_offset(demo, render)
+    hw = hw_passage(demo)
+    base = align(hw, render(demo, "velocity"))
+    mask, share = dm.trust_mask(hw, [base], RATE)
+    notes = passage(demo)["events"]
+    rows = []
+    for velocity in values:
+        x = align(hw, render({**demo, "velocity": velocity}, "velocity"))
+        head = {"program": demo["program"], "velocity": velocity, "trusted": round(share, 2)}
+        rows.append(head | dm.measure(hw, x, RATE, notes, mask))
+    return rows
+
+
 def tail_row(demo: dict, ns: argparse.Namespace, row: dict) -> dict:
     """The whole demo through the default core, and the decay of its last release on both."""
+    demo = resolve_offset(demo, core_renderer(ns, row))
     hw = load_wav(Path(demo["wav"]))
-    seconds = len(hw) / RATE
-    full = {**demo, "passage": [0.0, seconds], "offset": demo.get("tail_offset", demo["offset"])}
+    full = {**demo, "passage": [0.0, len(hw) / RATE]}
     out = ns.work / "core" / row["slug"]
     out.mkdir(parents=True, exist_ok=True)
     events, wav = out / "tail.events.json", out / "tail.wav"
@@ -238,23 +284,8 @@ def write_csv(rows: list[dict], path: Path) -> None:
 def run_demo(demo: dict, ns: argparse.Namespace, index: dict[str, dict]) -> list[dict]:
     row = index[demo["program"]]
     slug = row["slug"]
-    out = ns.work / "core" / slug
-    out.mkdir(parents=True, exist_ok=True)
-
-    def render(d: dict, name: str = "default", flags: list[str] | None = None) -> np.ndarray:
-        events = out / f"{name}.events.json"
-        events.write_text(json.dumps(passage(d)))
-        wav = out / f"{name}.wav"
-        cmd = render_command(
-            ns.bin / "ns4", ns.backup, row["entry"], events, frames_of(d), flags or [], wav
-        )
-        subprocess.run(cmd, check=True, capture_output=True)
-        return load_wav(wav)
-
-    if demo.get("offset") == "auto":
-        offset, score = best_offset(demo, render, hw_passage(demo))
-        demo = {**demo, "offset": offset}
-        print(slug, "offset", offset, "similarity", round(score, 2), flush=True)
+    render = core_renderer(ns, row)
+    demo = resolve_offset(demo, render)
     renders = {
         name: render(demo, name, flags)
         for name, flags in ({"default": []} | demo.get("variants", {})).items()
@@ -286,6 +317,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--only", help="comma separated program names")
     ap.add_argument("--tails", action="store_true", help="only the final release of each demo")
+    ap.add_argument("--velocities", help="comma separated: only the default core at each")
     ns = ap.parse_args(argv)
     if not os.environ.get("NS4_WAVE_TABLES"):
         print("warning: NS4_WAVE_TABLES unset, the core plays placeholder waves", file=sys.stderr)
@@ -295,8 +327,12 @@ def main(argv: list[str] | None = None) -> int:
         demos = [d for d in demos if d["program"] in ns.only.split(",")]
     rows = [json.loads(line) for line in ns.index.read_text().splitlines() if line.strip()]
     index = {Path(r["entry"]).stem: r for r in rows}
-    if ns.tails:
-        rows = [tail_row(d, ns, index[d["program"]]) for d in demos]
+    if ns.tails or ns.velocities:
+        if ns.tails:
+            rows = [tail_row(d, ns, index[d["program"]]) for d in demos]
+        else:
+            values = [int(v) for v in ns.velocities.split(",")]
+            rows = [r for d in demos for r in velocity_rows(d, ns, index[d["program"]], values)]
         write_csv(rows, ns.out)
         print(f"{ns.out}: {len(rows)} rows")
         return 0

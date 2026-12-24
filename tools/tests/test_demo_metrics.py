@@ -97,3 +97,24 @@ def test_measure_reports_every_family():
     assert out["d_colour"] < 0.01
     assert out["cent_ref"] == out["cent_sim"]
     assert {"attack_ms_ref", "decay_db_s_sim", "mod_hz_ref", "width_sim"} <= set(out)
+
+
+def test_spectra_keep_the_energy_of_a_partial_that_is_out_of_phase():
+    low, high = tone(110, 2.0)[:, 0], tone(440, 2.0)[:, 0]
+    in_phase = np.stack([low + high, low + high], axis=1)
+    wide = np.stack([low + high, low - high], axis=1)  # same spectrum in each channel
+    assert abs(dm.centroid(wide, RATE) - dm.centroid(in_phase, RATE)) < 1
+    assert dm.colour(in_phase, wide, RATE)["colour"] < 0.01
+    assert dm.similarity(*(dm.semitone_frames(x, RATE) for x in (in_phase, wide))).min() > 0.999
+    side_only, same = tone(440, 1.0), tone(440, 1.0)
+    side_only[:, 1] *= -1  # the mix of this is silence
+    assert np.allclose(dm.envelope_db(side_only, RATE), dm.envelope_db(same, RATE))
+    note = [{"onset_s": 0.0, "offset_s": 1.5}]
+    assert abs(dm.note_shape(wide, RATE, note)["bright"]) < 0.05
+
+
+def test_width_and_colour_of_silence_are_nan():
+    silent = np.zeros((RATE, 2))
+    assert np.isnan(dm.width_db(silent, RATE))
+    assert np.isnan(dm.width_db(noise(1.0), RATE, np.zeros(10, dtype=bool)))
+    assert np.isnan(dm.colour(noise(1.0), silent, RATE)["colour"])

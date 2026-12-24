@@ -103,3 +103,27 @@ def test_spread_moves_events_off_a_shared_tick():
         "29:on:64:90",
         "9:off:60",
     ]
+
+
+def test_pitch_trace_follows_a_glide_from_the_onset(tmp_path):
+    x = np.concatenate([np.zeros(RATE // 2), saw(43, 0.5), saw(48, 1.0)])
+    assert abs(dn.onset_time(x, RATE) - 0.5) < 0.02
+    got = dn.pitch_trace(x, RATE, [0.2, 1.0, 5.0], 34, 49)
+    assert abs(got[0] - 43) < 0.1 and abs(got[1] - 48) < 0.1
+    assert np.isnan(got[2])
+
+
+def test_trace_command_writes_one_row_per_source_and_time(tmp_path):
+    import struct
+
+    data = (saw(48, 1.0) * 30000).astype("<i2").tobytes()
+    fmt = struct.pack("<HHIIHH", 1, 1, RATE, RATE * 2, 2, 16)
+    body = b"WAVEfmt " + struct.pack("<I", 16) + fmt + b"data" + struct.pack("<I", len(data))
+    (tmp_path / "a.wav").write_bytes(b"RIFF" + struct.pack("<I", len(body + data)) + body + data)
+    out = tmp_path / "t.csv"
+    args = ["trace", str(out), f"a={tmp_path / 'a.wav'}", "--times", "0.2,0.5"]
+    assert dn.main([*args, "--lo", "34", "--hi", "60"]) == 0
+    head, *rows = out.read_text().splitlines()
+    assert head == "source,time_s,midi"
+    assert [r.rsplit(",", 1)[0] for r in rows] == ["a,0.2", "a,0.5"]
+    assert all(abs(float(r.rsplit(",", 1)[1]) - 48) < 0.05 for r in rows)

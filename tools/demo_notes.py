@@ -9,6 +9,7 @@ spectrograms); a note list is only used on the windows `demo_metrics.trust_mask`
 
     python tools/demo_notes.py track IN.wav OUT.json [--fmin 30] [--fmax 2000]
     python tools/demo_notes.py chords IN.wav OUT.json --segments 0.2:3.7,3.7:7.0
+    python tools/demo_notes.py trace OUT.csv name=A.wav name=B.wav --lo 34 --hi 49
 
 Note lists of vendor demos are derived from vendor audio: keep them under `.reference/`.
 """
@@ -283,6 +284,44 @@ def tick_script(doc: dict, lead_ticks: int, tick_rate: int = 24000) -> list[str]
     return [r[2] for r in sorted(rows)]
 
 
+#: ASSUMED: onset where the level first passes this share of the loudest of the first 3 s.
+ONSET_SHARE = 0.1
+
+
+def onset_time(x: np.ndarray, rate: int) -> float:
+    """Seconds to the first 10 ms frame over `ONSET_SHARE` of the loudest one of the first 3 s."""
+    hop = rate // 100
+    power = (x.reshape(len(x), -1) ** 2).mean(axis=1)[: 3 * rate]
+    n = len(power) // hop
+    rms = np.sqrt(power[: n * hop].reshape(n, hop).mean(axis=1))
+    return float(np.argmax(rms > ONSET_SHARE * rms.max()) * hop / rate)
+
+
+def pitch_trace(
+    x: np.ndarray, rate: int, times: list[float], lo: float, hi: float, window_s: float = 0.1
+) -> list[float]:
+    """MIDI pitch of the strongest partial in `lo`..`hi` at each time after the onset.
+
+    The channels' power spectra are averaged. NaN past the end of the signal.
+    """
+    x = x.reshape(len(x), -1)
+    start = onset_time(x, rate)
+    size = 1 << 18
+    freq = np.fft.rfftfreq(size, 1.0 / rate)
+    band = (freq >= 440 * 2 ** ((lo - 69) / 12)) & (freq <= 440 * 2 ** ((hi - 69) / 12))
+    out = []
+    for t in times:
+        a = max(0, int((start + t - window_s / 2) * rate))
+        seg = x[a : a + int(window_s * rate)]
+        if len(seg) < int(window_s * rate):
+            out.append(float("nan"))
+            continue
+        spec = np.fft.rfft(seg * np.hanning(len(seg))[:, None], size, axis=0)
+        power = (np.abs(spec) ** 2).mean(axis=1) * band
+        out.append(float(midi_of(freq[int(np.argmax(power))])))
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -295,9 +334,25 @@ def main(argv: list[str] | None = None) -> int:
     ch.add_argument("wav", type=Path)
     ch.add_argument("out", type=Path)
     ch.add_argument("--segments", required=True, help="start:end,start:end,... in seconds")
+    tc = sub.add_parser("trace", help="pitch over time of one partial in several WAVs, as CSV")
+    tc.add_argument("out", type=Path)
+    tc.add_argument("sources", nargs="+", help="name=WAV")
+    tc.add_argument("--times", default="0.15,0.25,0.4,0.6,0.9,1.2,1.8,2.5")
+    tc.add_argument("--lo", type=float, required=True, help="lowest MIDI pitch looked at")
+    tc.add_argument("--hi", type=float, required=True, help="highest MIDI pitch looked at")
     ns = ap.parse_args(argv)
     from wav_stats import read_wav  # takes WAVE_FORMAT_EXTENSIBLE, which ffmpeg writes
 
+    if ns.cmd == "trace":
+        times = [float(t) for t in ns.times.split(",")]
+        lines = ["source,time_s,midi"]
+        for name, _, path in (s.partition("=") for s in ns.sources):
+            x, rate = read_wav(Path(path).read_bytes())
+            trace = pitch_trace(x, rate, times, ns.lo, ns.hi)
+            lines += [f"{name},{t},{m:.2f}" for t, m in zip(times, trace, strict=True)]
+        ns.out.write_text("\n".join(lines) + "\n")
+        print(f"{ns.out}: {len(lines) - 1} rows")
+        return 0
     x, rate = read_wav(ns.wav.read_bytes())
     if ns.cmd == "chords":
         marks = [tuple(map(float, s.split(":"))) for s in ns.segments.split(",")]
