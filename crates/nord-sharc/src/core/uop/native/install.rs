@@ -103,14 +103,18 @@ impl Core {
             handlers,
             native,
             pcmaps,
+            epoch,
             ..
         } = hot;
         let table = native.get_or_insert_with(|| Box::new(NativeTable::new()));
         if table.module.is_none() {
             table.module = NativeModule::new().ok();
         }
-        // a block a later translation shadowed at its first pc is never entered there again
-        // (native code only runs from uop 0): it gives its slot back and is not compiled
+        // a block a later translation shadowed at its first pc gives its slot back and is not
+        // compiled. A cached link may still lead to it (`UopHot::install` keeps the epoch and
+        // `next_block` trusts a current link), so move the epoch: links resolve again through
+        // the pc map and reach the replacement
+        *epoch = epoch.wrapping_add(1);
         let mut reachable = vec![false; blocks.len()];
         for (k, b) in blocks.iter_mut().enumerate() {
             let at = pcmaps[usize::from(b.simd)].get(b.pc);
@@ -343,5 +347,43 @@ mod tests {
         let mut want = core_with(&[0x0001; 6]);
         assert_eq!((want.run(4), c.run_uop(4)), (None, None));
         assert_eq!(want.pc, c.pc);
+    }
+
+    #[test]
+    fn a_rebuild_leaves_no_survivor_pointing_into_the_freed_module() {
+        const FAR: u32 = CODE + 0x800;
+        let ranges = [(CODE, CODE + 4), (FAR, FAR + 4)];
+        let mut c = core_with(&[0x0001; 4]);
+        crate::core::support::load(&mut c, FAR, &[0x0001; 4]);
+        c.irq.due = u64::MAX;
+        c.enable_uop_native(cfg(0), &ranges).unwrap();
+        table(&mut c).dead_limit = 1;
+        // only the first range is retranslated: the blocks of the second one survive
+        c.dm_write(CODE + 2, 0xc8be).unwrap();
+        assert!(c.uop_maintain() > 0);
+        assert!(c.uop_native_install().installed > 0);
+        c.uop_native_reset_stats();
+        c.pc = FAR;
+        assert_eq!(c.run_uop(4), None);
+        assert_eq!(c.pc, FAR + 4);
+        assert!(c.uop_native_stats().entries > 0);
+    }
+
+    #[test]
+    fn a_cached_link_to_a_shadowed_block_leads_to_its_replacement() {
+        let mut c = core_with(&[0x0001; 6]);
+        c.irq.due = u64::MAX;
+        let ranges = [(CODE, CODE + 3), (CODE + 3, CODE + 6)];
+        c.enable_uop_native(cfg(0), &ranges).unwrap();
+        assert_eq!(c.run_uop(6), None);
+        assert_eq!(c.uop_native_stats().entries, 2, "a chain of two blocks");
+        let mut hot = c.uop.take().unwrap();
+        c.uop_translate_now(&mut hot, &cfg(0), CODE + 3, CODE + 6);
+        c.uop = Some(hot);
+        assert!(c.uop_native_install().installed > 0);
+        c.uop_native_reset_stats();
+        c.pc = CODE;
+        assert_eq!(c.run_uop(6), None);
+        assert_eq!(c.uop_native_stats().entries, 2, "both native");
     }
 }
