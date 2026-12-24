@@ -33,3 +33,12 @@ def test_compare_reports_identical_and_different_streams():
         "recall: 1 / 1 items, identical",
     ]
     assert cv.first_difference([1], [1, 2]) == (1, None, 2)
+
+
+def test_an_empty_stream_is_not_reported_as_identical():
+    a = {"streams": {"setup": [], "note": ["x"]}}
+    assert cv.compare(a, a) == [
+        "note: 1 / 1 items, identical",
+        "setup: 0 / 0 items, EMPTY, nothing compared",
+    ]
+    assert cv.empty_streams(a, a) == ["setup"]

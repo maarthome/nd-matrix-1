@@ -5,12 +5,14 @@ A factory Clavinet program is put into the Store record of the EEPROM image
 (`arm_program_load.build_image`) once per variation value, so only the two variation bits differ.
 The firmware boots with each image and recalls the program itself, the Clavinet `.npno` is served
 through `arm_piano_load.LibraryStub`, and notes are played over MIDI (`arm_keydown`). Compared
-between the variants: every edit dispatch of the recall (`0xC00CC4F0`), every DSP / SMP message of
-each note-on and note-off.
+between the variants: every edit dispatch of the recall (`0xC00CC4F0`) and the DSP / SMP messages of
+the recall, of loading and selecting the sound, and of each note-on and note-off. `--compare` exits
+1 when a stream is empty on both sides.
 
     python tools/arm_clav_variation.py <CODE> <SRAM> --eeprom target/oled/eeprom.bin \
         --ns4b "<backup>.ns4b" --program "Program/Bank A/Classic Wah Clav.ns4p" \
         --variant 0 --out target/clav/v0.json
+    (again with `--variant 2 --out target/clav/v2.json`)
     python tools/arm_clav_variation.py --compare target/clav/v0.json target/clav/v2.json
 
 Reads the local firmware only; the output is derived data (keep it under `target/`).
@@ -70,6 +72,12 @@ def first_difference(a: list, b: list) -> tuple[int, object, object] | None:
     return None
 
 
+def empty_streams(a: dict, b: dict) -> list[str]:
+    """Streams with no item on either side: they compare nothing."""
+    keys = set(a["streams"]) | set(b["streams"])
+    return sorted(k for k in keys if not a["streams"].get(k) and not b["streams"].get(k))
+
+
 def compare(a: dict, b: dict) -> list[str]:
     """One line per captured stream: its length and first difference."""
     lines = []
@@ -77,6 +85,8 @@ def compare(a: dict, b: dict) -> list[str]:
         x, y = a["streams"].get(key, []), b["streams"].get(key, [])
         diff = first_difference(x, y)
         state = "identical" if diff is None else f"DIFFERS at {diff[0]}: {diff[1]} != {diff[2]}"
+        if not x and not y:
+            state = "EMPTY, nothing compared"
         lines.append(f"{key}: {len(x)} / {len(y)} items, {state}")
     return lines
 
@@ -128,10 +138,15 @@ def capture(ns: argparse.Namespace) -> dict:  # pragma: no cover - needs the loc
     core = cores[0 if ns.layer == "a" else 1]
     pl.select_sound(emu, 1, core=core)
     pl.install_dsp_ready(emu)
-    rig.tick(2)
+    # What loading and selecting the sound sent, then the two ticks after (`Rig.tick` clears the
+    # port record first, so read it before).
+    sent = list(emu.messages)
+    sent += [m for _, m in rig.tick(2)]
+    setup = [f"{m.chip},{m.path},{m.core},{m.dm_word:#x},{m.word2:#010x}" for m in sent]
     streams: dict[str, list] = {
         "recall edits": [list(e) for e in edits],
         "recall messages": recall,
+        "sound setup messages": setup,
     }
     # What the firmware holds after the recall, per piano layer client (D142 method).
     stored_cells = {}
@@ -177,7 +192,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         a, b = (json.loads(p.read_text("utf-8")) for p in ns.compare)
         print(f"variant {a['variant']} vs {b['variant']} ({a['program']})")
         print("\n".join(compare(a, b)))
-        return 0
+        return 1 if empty_streams(a, b) else 0
     result = capture(ns)
     ns.out.parent.mkdir(parents=True, exist_ok=True)
     ns.out.write_text(json.dumps(result), "utf-8")

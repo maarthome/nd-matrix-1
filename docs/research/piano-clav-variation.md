@@ -20,12 +20,13 @@ All of them use `Clavinet D6  6.1` (name hash `0x20cbfa74`), the only D6 file of
 
 ## 2. Method
 
-`Classic Wah Clav` is stored in the EEPROM Store record once per value, so only the two variation bits differ. The firmware boots and recalls the program itself; the `.npno` is served through `arm_piano_load.LibraryStub` and bound by the firmware select method; notes go in over UART2 MIDI. Captured: every edit dispatch of the recall (`0xC00CC4F0`), every DSP / SMP message of the recall (ports rebuilt at the first dispatch, because the static initialiser clears them), and every message of each note-on (40 ticks) and note-off (40 ticks).
+`Classic Wah Clav` is stored in the EEPROM Store record once per value, so only the two variation bits differ. The firmware boots and recalls the program itself; the `.npno` is served through `arm_piano_load.LibraryStub` and bound by the firmware select method; notes go in over UART2 MIDI. Captured: every edit dispatch of the recall (`0xC00CC4F0`), every DSP / SMP message of the recall (ports rebuilt at the first dispatch, because the static initialiser clears them), of loading and selecting the sound (two ticks after included), and every message of each note-on (40 ticks) and note-off (40 ticks).
 
 ```bash
 C=target/fw_unpacked
 python tools/arm_clav_variation.py $C/bank0_CODE.bin $C/bank0_SRAM.bin --ns4b "<backup>.ns4b" \
     --program "Program/Bank A/Classic Wah Clav.ns4p" --variant 0 --out target/clav/v0.json
+# again with --variant 1, 2 and 3 and the matching --out
 python tools/arm_clav_variation.py --compare target/clav/v0.json target/clav/v2.json
 ```
 
@@ -35,7 +36,8 @@ python tools/arm_clav_variation.py --compare target/clav/v0.json target/clav/v2.
 |---|---|
 | Parameter value after the recall (`Edt_Pno_kVariation` `0x155`, layer A value cells) | follows the patched bits: 0, 1, 2, 3 (VERIFIED, run) |
 | Note-on and note-off messages, values 0 to 3, notes 36 / 60 / 84 at velocities 40 / 100 | identical, 1,086 per note (VERIFIED, run) |
-| Recall messages, values 0 and 2 | identical, 18,863 (VERIFIED, run) |
+| Recall messages, values 0 to 3 | identical, 18,863 (VERIFIED, run) |
+| Sound load and select messages, values 0 to 3 | identical, 6 (VERIFIED, run) |
 | Edit dispatches of the recall, values 0 to 3 | identical, 150 (VERIFIED, run) |
 | Control: the capture is sensitive | velocity 40 vs 100 changes 65 messages, note 36 vs 60 changes 68 |
 
