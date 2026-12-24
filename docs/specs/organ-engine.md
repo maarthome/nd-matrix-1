@@ -473,6 +473,17 @@ With `--firmware-swell-law` the organ gain is the ARM word `520 v^2 / 2^23`; B3 
 
 ---
 
+### 3.6 Release after note off (bean `ns4-fso1`)
+
+The key weights ramp to zero in 2 ms (ASSUMED, `b3_weights.rs`), so the default organ is silent about 30 ms after note off. On the firmware the sound is held by the delay memory of two DSP stages, both opt-in here:
+
+| Stage | Switch |
+|---|---|
+| Leslie | `--leslie firmware` (first 35 ms) |
+| Organ processor | `--b3-processor on`; `--tone-source farfisawheels --farfisa-processor on` |
+
+There is no separate release constant. Measured against the LLE in [organ-release-tail](../research/organ-release-tail.md); pinned by `crates/nord-core/tests/organ_release_tail.rs`.
+
 ## 4. Model 122 Vintage Rotary Speaker Simulation
 
 Firmware strings confirm the dedicated `LeslieHorn` and `Rotary Mic Distance` parameters inside `DSPO`.

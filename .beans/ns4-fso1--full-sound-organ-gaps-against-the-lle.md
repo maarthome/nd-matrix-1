@@ -1,11 +1,11 @@
 ---
 # ns4-fso1
 title: 'Organ: full-sound gaps against the LLE (colour, release, level)'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-22T12:00:00Z
-updated_at: 2026-12-22T12:00:00Z
+updated_at: 2026-12-24T12:00:00Z
 parent: ns4-lle1
 ---
 
@@ -26,11 +26,11 @@ Windhoek B3 II is mostly an effects-on gap (colour 5.7 [22.1], level +3.4 [+8.5]
 The native organ matches the firmware in full sound.
 
 ## Acceptance Criteria
-- [ ] The release difference is explained or matched behind an opt-in flag
+- [x] The release difference is explained or matched behind an opt-in flag
 - [ ] The level and colour outliers have a named cause
 
 ## Out of Scope
 The swell law (`--firmware-swell-law` already matches the LLE).
 
 ## Summary of Changes
-None yet.
+Release (2026-12-24): explained in [organ-release-tail](../docs/research/organ-release-tail.md). The default render lacks the delay memory of the Leslie and of the organ processor; `--leslie firmware` and `--b3-processor on` (Farfisa: its two switches) match it. Tool `tools/lle_release_env.py`, test `crates/nord-core/tests/organ_release_tail.rs`. Level and colour outliers are still open.
