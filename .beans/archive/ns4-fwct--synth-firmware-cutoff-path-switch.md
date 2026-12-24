@@ -10,7 +10,7 @@ parent: ns4-lle1
 ---
 
 ## Context
-The default strip chain reaches the filter cutoff through the idle ramp and fitted row and type factors ([synth-fw-cutoff](../docs/research/synth-fw-cutoff.md)).
+The default strip chain reaches the filter cutoff through the idle ramp and fitted row and type factors ([synth-fw-cutoff](../../docs/research/synth-fw-cutoff.md)).
 
 ## Higher Goal
 The native synth filter opens like the firmware.

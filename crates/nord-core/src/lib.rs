@@ -11,6 +11,7 @@ pub mod bench_gui_reload;
 pub mod bench_organ_fw;
 pub mod bench_release;
 pub mod cbin;
+pub mod click;
 pub mod dsp_image;
 pub mod engine;
 pub mod engine_select;

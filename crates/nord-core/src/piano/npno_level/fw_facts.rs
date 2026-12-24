@@ -158,6 +158,17 @@ impl NpnoLevel {
         }
     }
 
+    /// The time of the linear fall of a timed-ramp release (type 1) of `note`, from the per-key
+    /// code; `None` for the other release types. With Soft Release such a sound turns
+    /// exponential ([`Self::release_tau_s`]), which the caller asks first.
+    pub fn ramp_release_s(&self, note: u8) -> Option<f32> {
+        (self.facts.release_type == 1).then(|| {
+            super::super::ramp_release::ramp_seconds(
+                self.facts.key_codes[usize::from(note.min(127))],
+            )
+        })
+    }
+
     /// The per-key release code of `note` on a shaped-release sound (`piano/shaped_release.rs`),
     /// `None` on the other types. VERIFIED (`tools/arm_piano_shaped_release.py`): the ARM reads
     /// the per-key table for every class, also those whose exponential release reads the stroke

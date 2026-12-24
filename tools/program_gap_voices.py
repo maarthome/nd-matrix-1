@@ -115,11 +115,6 @@ PIANO_RULES = (
         lambda c: c["p"]["category"] == "Clav" and c["p"]["timbre_raw"] not in (None, 0),
     ),
     Rule(
-        "piano.clav_variation", N, "Clav variation: decoded, unread (effect UNCONFIRMED)",
-        "cbin/piano_preset.rs",
-        lambda c: c["p"]["category"] == "Clav" and c["p"]["variation"] != 0,
-    ),
-    Rule(
         "piano.unison", A, "Piano Unison: assumed detunes", "piano.rs",
         lambda c: c["p"]["unison"] > 0, "piano_unison",
     ),

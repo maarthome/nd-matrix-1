@@ -15,7 +15,7 @@ The opt-in firmware Leslie (`--leslie firmware`) computes its speed words and se
 The native firmware paths match the firmware, with the ARM and the LLE as oracle.
 
 ## Acceptance Criteria
-- [x] ARM recall of the 24 factory programs with Organ on and the rotary on captured and compared ([leslie-program-recall](../docs/research/leslie-program-recall.md)).
+- [x] ARM recall of the 24 factory programs with Organ on and the rotary on captured and compared ([leslie-program-recall](../../docs/research/leslie-program-recall.md)).
 - [x] Any mismatch fixed in the opt-in path with a test; defaults unchanged.
 - [x] Vox key queue order re-run on the ARM (`tools/arm_vox_queue.py verify`: 127 of 127).
 

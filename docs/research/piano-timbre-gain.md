@@ -48,7 +48,7 @@ word = f32(amp / 2^23)          unity amp = 0x200000 = 0.25
 |---|---|---|
 | 4 (Clav) | 0..7 give `0, 1, 4, 5, 8, 9, 0xC, 0xF` | below `0x10`, unity in the builder; filter only (s7) |
 | 2, 3 | `kEq % 6` gives `0x13..0x17` (if `[sound + 0x64B8] <= 5` only three modes) | field undecoded; five-mode table used |
-| 5, 6 | `kEq & 3`: `1` gives `0x19`, `2` gives `0x11`, `3` gives `0x12` | `0x19` carries an extra -3 dB word, not modelled |
+| 5, 6 | `kEq & 3`: `1` gives `0x19`, `2` gives `0x11`, `3` gives `0x12` | `0x19` also raises the stroke position (s10; this row used to call it a -3 dB word) |
 | others, generic path | `kEq & 3`: `0, 0x10, 0x11, 0x12` | run for `kEq` 0..7 on the 9 entries of 6 banks: identical rows |
 
 ## 5. Reproduce
@@ -151,6 +151,24 @@ uv run --with unicorn python tools/arm_screens.py boot target/fw_unpacked/bank0_
 uv run --with unicorn python tools/arm_clav_rockers.py target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --state target/oled/state.bin --out docs/research/data/clav-rocker-leds.json
 ```
 
+## 10. Soft on grand and upright: the stroke position (2026-12-24)
+
+The gain branch of the builder reads one more table: a word per mode at `0xC02A1D5C` (`0xC00AA774..0xC00AA7A4`). It is `0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 0` for modes `0x10..=0x1A`, so only mode `0x19` (Soft on classes 5 and 6) has one. With `T` the velocity position (0 = hardest, 200 = softest):
+
+```text
+T' = min(200, T + max(0, word - (T >> 1)))
+```
+
+The stroke selector reads `T'` (`[voice + 0x24]`), so a softer recorded stroke plays. The level index `X` (`[voice + 0x28]`) keeps `T`. It is not a fixed -3 dB: the effect is 0 at or above `T` = 80 (velocities softer than 64, one position at 64) and largest at full velocity.
+
+VERIFIED (ARM run, `tools/arm_piano_soft_stroke.py`, Velvet Grand Med, note 60, velocities 1 / 30 / 64 / 80 / 100 / 127): the positions held under mode `0x19` are 200 / 137 / 79 / 67 / 54 / 40, `X` is unchanged, and the engine's level calls equal the ARM's for velocities 64 / 80 / 100 / 127 (test `velvet_grand_levels_equal_the_arm`).
+
+```bash
+uv run --with unicorn python tools/arm_piano_soft_stroke.py target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --cache target/keydown.snap --ns4b "<backup>.ns4b" --npno "Piano/Grand/Velvet Grand Med 6.1.npno"
+```
+
+Port: part of `--firmware-piano-timbre` (`piano/soft_stroke.rs`), on the firmware voice path only (`firmware_velocity_level` with a level model). A note struck with the damper pedal down takes the legacy path unless the pedal voices are opted in, and keeps its velocity zone there. In the factory set 8 programs have an enabled grand or upright layer set to Soft (9 layers store it, one of them disabled).
+
 ## Implications
 
 - The hardware piano timbre is, under the s7.2 assumptions (not checked against audio), a filter on the layer mix (s7) plus, for the generic and Electric modes, a velocity-dependent level tilt on the sample voice. The engine EQ contour (`piano.rs`) is a different model; both stay selectable.
@@ -161,5 +179,5 @@ uv run --with unicorn python tools/arm_clav_rockers.py target/fw_unpacked/bank0_
 
 1. The second setting `[obj + 0x64]` is decoded: [piano-deemphasis](piano-deemphasis.md).
 2. Decode `[sound + 0x64B8]` (five versus three EP modes).
-3. Model the voice retarget (`0xC00C07D8`), the `0x19` -3 dB word, the flag branch and the octave shift.
+3. Model the voice retarget (`0xC00C07D8`), the flag branch and the octave shift.
 4. Hardware clip of Soft / Mid / Bright to decide a default.

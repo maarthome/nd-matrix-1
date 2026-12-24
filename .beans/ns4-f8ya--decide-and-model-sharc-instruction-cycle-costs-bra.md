@@ -28,3 +28,5 @@ updated_at: 2026-12-04T12:00:00Z
 
 - JIT, uop and AOT tiers fall back to the interpreter when `cycle_costs` is on (guard test `every_tier_entry_counts_the_interpreter_cycles_when_the_costs_are_on`).
 - Context probes on the 21489 (`ctx_costs_measured.rs`): loop entry +1 in every context, flag stall +1, in-loop branch costs differ from straight code, dual-read block at least 0xA000 words. Cost table unchanged. 21571 context runs did not finish. See `docs/research/sharc-cycle-costs.md`.
+
+2026-12-24: in criterion 1, `speed cost still open` for JIT/AOT is superseded by the follow-up results below: those tiers fall back to the interpreter when `cycle_costs` is on. [D278](../docs/decisions/D278-the-sharc-model-gets-opt-in-cycle-costs-for-branches-loop.md) is still `proposed`, so the decision is the owner's.
