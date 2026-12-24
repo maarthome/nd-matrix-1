@@ -68,6 +68,8 @@ mod sfz_cc;
 mod slew_voice;
 mod smp_unit;
 mod soft_pedal;
+#[cfg(test)]
+mod soft_release_pedal_tests;
 pub mod stream_edge;
 #[cfg(test)]
 mod stream_edge_tests;
@@ -718,9 +720,11 @@ struct PianoVoice {
     sostenuto_held: bool,
     releasing: bool,
     soft_release: bool,
-    /// Decay factor of the sound's own Soft Release time, computed once per voice
-    /// (`Some(None)`: the sound leaves the time alone).
-    own_release_dec: Option<Option<f32>>,
+    /// `soft_release` is only the mark of a key-up under a half pedal, not the switch.
+    half_pedal_mark: bool,
+    /// Decay factor of the sound's own release time, computed once per voice and per law
+    /// `(time_law, soft)` (the inner `None`: the sound leaves the time alone).
+    own_release_dec: Option<((bool, bool), Option<f32>)>,
     is_release_sample: bool,
     note: u8,
     /// Key the stroke was chosen for: `note` plus the octave shift. Per-key file tables are
@@ -851,6 +855,9 @@ pub struct PianoLayer {
     /// Soft Release from the sound's own data: key-up level table and release codes, nothing on
     /// sounds without them (`piano/fw_laws.rs`). Default `false` (D22, D1293).
     pub firmware_soft_release: bool,
+    /// `--firmware-piano-release-time`: exponential releases take the sound's own time
+    /// (`piano/npno_level/fw_facts.rs`, D1408).
+    pub firmware_release_time: bool,
     /// Key-up sample (note-off stroke) with the firmware level ratio and decay on the engine
     /// envelope path (`piano/slew_voice.rs::key_up_decay_tau_s`, `docs/research/piano-release-voice.md`):
     /// amplitude `F15` (1.0, 0.922 at velocity 127) in the units of the note amplitude `level`,
@@ -998,6 +1005,7 @@ impl PianoLayer {
             firmware_dyn_comp: false,
             firmware_dyn_comp_law: false,
             firmware_soft_release: false,
+            firmware_release_time: false,
             firmware_key_up: false,
             firmware_stream_edges: false,
             firmware_unison: false,
@@ -1195,6 +1203,7 @@ impl PianoLayer {
             sostenuto_held: false,
             releasing: false,
             soft_release: false,
+            half_pedal_mark: false,
             own_release_dec: None,
             is_release_sample: false,
             note,
@@ -1314,6 +1323,7 @@ impl PianoLayer {
             sostenuto_held: false,
             releasing: true,
             soft_release: self.effective_soft_release(),
+            half_pedal_mark: false,
             own_release_dec: None,
             is_release_sample: true,
             note,
@@ -1351,6 +1361,7 @@ impl PianoLayer {
                 } else if !v.releasing {
                     v.releasing = true;
                     v.soft_release = soft_release || self.damper_half;
+                    v.half_pedal_mark = self.damper_half && !soft_release;
                     if !v.extra {
                         release_trigger = Some((v.last_velocity, v.amp, v.gain));
                     }
@@ -1649,6 +1660,7 @@ impl PianoLayer {
         let mut dec_loop: Option<(f32, f32)> = None;
         let soft_law =
             self.firmware_soft_release && self.effective_soft_release() && !self.damper_half;
+        let time_law = self.firmware_release_time && !self.damper_half;
         for v in &mut self.voices {
             if !v.active {
                 continue;
@@ -1766,25 +1778,32 @@ impl PianoLayer {
             if v.is_release_sample {
                 v.env *= *dec_release_sample.get_or_insert_with(|| (-inv_fs / key_up_tau).exp());
             } else if v.releasing {
-                if v.soft_release {
-                    // Under `firmware_soft_release` the sound's own codes set the time; a half
-                    // pedal release keeps the engine's.
-                    let own = v.stroke_idx.filter(|_| soft_law).and_then(|i| {
-                        *v.own_release_dec.get_or_insert_with(|| {
-                            let model = self.sound.as_ref()?.firmware_level.as_ref()?;
-                            let key = v.sounding_key;
-                            let tau = model.soft_release_tau_s(i, key, fw_laws::RELEASE_TAU_S)?;
-                            Some((-inv_fs / tau).exp())
-                        })
+                // The sound's own codes set the time under the two release switches; a half
+                // pedal release keeps the engine's while the pedal stays half down.
+                let (soft, key) = (v.soft_release && !v.half_pedal_mark, v.sounding_key);
+                let law = time_law || (soft && soft_law);
+                let own = v.stroke_idx.filter(|_| law).and_then(|i| {
+                    let want = (time_law, soft);
+                    if let Some((_, dec)) = v.own_release_dec.filter(|(had, _)| *had == want) {
+                        return dec;
+                    }
+                    let dec = self.sound.as_ref().and_then(|sound| {
+                        let model = sound.firmware_level.as_ref()?;
+                        let tau = fw_laws::release_tau(model, i, key, soft, time_law)?;
+                        Some((-inv_fs / tau).exp())
                     });
-                    v.env *= match own {
-                        Some(dec) => dec,
-                        None => *dec_soft.get_or_insert_with(|| (-inv_fs / 0.180).exp()),
-                    };
-                } else {
-                    v.env *=
-                        *dec_hard.get_or_insert_with(|| (-inv_fs / fw_laws::RELEASE_TAU_S).exp());
-                }
+                    v.own_release_dec = Some((want, dec));
+                    dec
+                });
+                v.env *= match own {
+                    Some(dec) => dec,
+                    None if v.soft_release => {
+                        *dec_soft.get_or_insert_with(|| (-inv_fs / 0.180).exp())
+                    }
+                    None => {
+                        *dec_hard.get_or_insert_with(|| (-inv_fs / fw_laws::RELEASE_TAU_S).exp())
+                    }
+                };
             } else if v.stroke_idx.is_none() {
                 v.env *= *dec_sustain.get_or_insert_with(|| (-inv_fs / 1.8).exp());
             } else if loop_x > 0.0 {
