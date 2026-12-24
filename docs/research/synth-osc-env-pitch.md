@@ -115,6 +115,14 @@ Pitch of the program above against the note, in semitones (`ns4 render-patch`, s
 | Core before D1503 | -8.07 | -5.55 | -5.43 | -5.48 | -5.49 | -5.47 | -5.47 |
 | Core after D1503 | -8.50 | -5.98 | -3.81 | -2.43 | -1.24 | -0.38 | -0.03 |
 
+With Env Amt +0.55, the same program and windows:
+
+| Time s | 0.02 | 0.1 | 0.2 | 0.3 | 0.5 | 0.8 | 1.2 |
+|---|---|---|---|---|---|---|---|
+| Full machine | 8.43 | 5.95 | 3.86 | 2.47 | 1.29 | 0.36 | 0.05 |
+| Core before D1503 | 8.07 | 5.54 | 5.49 | 5.44 | 5.47 | 5.46 | 5.47 |
+| Core after D1503 | 8.50 | 5.98 | 3.87 | 2.47 | 1.30 | 0.36 | 0.03 |
+
 The port now follows the full machine (D1503). Sections 2 to 5 stay true of the oracle chain at a poked level.
 
 Factory bank (`program_sweep`, `--frames 96000`, v1.66, before and after D1503): 38 of 384 programs change (Env To Pitch and Osc Ctrl envelopes), none fails. RMS moves by at most 2.1 dB (Santoor Pluck +2.06, Chrome Layer -1.00, Digi Heaven +0.88, Syn Flute -0.75, Steam Piano +0.73, the rest under 0.5 dB). Synth Clarinet clamps fewer frames (525 to 497).
