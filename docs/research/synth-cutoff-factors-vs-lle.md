@@ -13,8 +13,9 @@ cargo run --release -p nord-core --bin ns4 -- render-patch program.ns4p --wav na
 ```
 
 - **Program settings:** one layer, C. Osc PURE (category 0) wave 3, Osc Ctrl and Osc Env amount 0, Osc Env 0.5 ms / 1050 ms / 3 ms, coarse and fine pitch 0, level knob value 0.76, pan centre, Unison off (0), LFO off (rate 0.03 Hz, amount 0), vibrato mode off, glide 0, arpeggiator off, amp Attack knob 0, Decay knob 127 (Hold), Release knob 31, amp velocity setting 0, filter on, filter velocity on, filter env knobs attack 0, decay 37, release 18 with amount 0.
-- **Measurement:** channels averaged. The window starts 20 ms after the first sample above 0.2 of the file's peak and is 100 ms long, Hann, FFT of 2^18 points. Harmonic `k` is the largest bin within 1.5 % of `k * 65.41 Hz`, `k` = 1, 3, .. 79 in sections 1 and 3 and `k` = 1 .. 76 in section 2 (there only those within 40 dB of the filter-off maximum). A difference is (filtered minus filter off) native minus the same in the emulation, over the harmonics below 5 kHz that the emulation has above -40 dB. The row levels of section 3 are the RMS of the same window.
+- **Measurement:** channels averaged. The window starts 20 ms after the first sample above 0.2 of the file's peak and is 100 ms long, Hann, FFT of 2^18 points. The program transposes key 36 up one semitone, so harmonic `k` is the largest bin within 1 % of `k * 69.30 Hz`: `k` = 1, 3, .. 71 in sections 1 and 3, `k` = 1 .. 72 in section 2. A difference is (filtered minus filter off) native minus the same in the emulation, over the harmonics below 5 kHz that the emulation has above -40 dB of filter off and whose filter-off level is within 50 dB (section 2: 40 dB) of its maximum. The row levels of section 3 are the RMS of the same window.
 
+- **Corrected 2026-12-23:** the first version searched multiples of 65.41 Hz and read between the harmonics. All figures are re-measured from the same audio; the main conclusions hold with smaller errors, and the Ladder24 one changed.
 - **Question:** the default engine multiplies the cutoff by fitted per-wave and per-type factors (audit G07, [synth-fast-engine-audit](synth-fast-engine-audit.md)). Does the chip?
 
 Each figure is the harmonics below 5 kHz (0.1 s Hann window) minus the same program with the filter off, native minus emulation, in dB rms. Harmonics the emulation has more than 40 dB down are left out.
@@ -23,25 +24,26 @@ Each figure is the harmonics below 5 kHz (0.1 s Hann window) minus the same prog
 
 | Filter | default | `--synth-filter-law 1.0` | with `--synth-knob-words` too |
 |---|---|---|---|
-| LP12 | 1.3 to 3.3 | 0.2 to 1.0 | 0.1 to 0.7 |
-| LP24 | 3.5 to 7.0 | 0.4 to 1.6 | 0.2 to 1.5 |
-| HighPass | 1.1 to 4.6 | 0.4 to 0.9 | 0.4 to 0.5 |
-| BandPass | 1.7 to 3.6 | 0.5 to 1.3 | 0.5 to 1.3 |
+| LP12 | 1.3 to 3.0 | 0.1 to 1.0 | 0.1 to 0.2 |
+| LP24 | 3.5 to 7.1 | 0.0 to 1.7 | 0.0 to 0.3 |
+| HighPass | 1.0 to 4.3 | 0.0 to 0.7 | 0.0 to 0.2 |
+| BandPass | 1.7 to 3.5 | 0.1 to 1.1 | 0.1 to 1.1 |
 
-The two LP24 values above 1 dB are both at cutoff knob 59.
+The one BandPass value above 0.5 dB is cutoff knob 91, resonance 0.
 
-Ladder24, same cases: default 5.1 to 16.5; `--synth-filter-law 1.0` 2.8 to 13.0; with `--synth-knob-words --synth-filter-drive` as well 1.7 to 7.1 (the chip runs its Ladder24 drive stage at Drive 0, so the last figure is the closest comparison).
+Ladder24, same cases, with `--synth-knob-words --synth-filter-law 1.0 --synth-filter-drive` (the chip runs its Ladder24 drive stage at Drive 0): resonance 0, 0.2 to 0.8; resonance 0.5, 5.3 to 5.4, a level offset of -5.3 to -5.4 dB at every cutoff. Default: 4.2 to 12.1.
 
 ## 2. Waves (LP24, resonance 0, cutoff knobs 59 and 75, the program saved with each analog category)
 
-| Category, wave | default | `--synth-filter-law 1.0 --synth-knob-words` |
-|---|---|---|
-| 0, 2 (saw) | 3.9 / 5.3 | 0.1 / 0.1 |
-| 1, 0 | 0.1 / 1.2 | 0.1 / 0.1 |
-| 5, 0 | 14.0 / 12.2 | 0.0 / 0.3 |
-| 6, 0 | 13.3 / 12.9 | 0.1 / 0.3 |
+| Category, wave | default | `--synth-filter-law 1.0 --synth-knob-words` | harmonics |
+|---|---|---|---|
+| 0, 2 (saw) | 3.9 / 5.0 | 0.1 / 0.1 | 17 / 44 |
+| 1, 0 | 0.1 / 1.1 | 0.0 / 0.1 | 17 / 44 |
+| 3, 0 | 6.8 / 1.8 | 0.0 / 0.0 | 5 / 5 |
+| 5, 0 | 12.9 / 10.8 | 0.0 / 0.1 | 17 / 33 |
+| 6, 0 | 12.7 / 11.4 | 0.1 / 0.1 | 17 / 39 |
 
-Categories 0 (wave 0), 2, 3, 4 had one or two harmonics to compare and are not listed; none differs by more than 1.8 dB by default.
+Categories 0 (wave 0), 2 and 4 had one or two harmonics to compare and are not listed; none differs by more than 0.4 dB.
 
 ## 3. Levels: filter gain and oscillator rows (bean `ns4-85lr`)
 
@@ -49,10 +51,10 @@ Level of the filtered note over the filter-off note, native minus emulation, mea
 
 | Filter | `--synth-filter-law 1.0 --synth-knob-words` | plus `--synth-filter-gain` |
 |---|---|---|
-| LP12 | -0.1 to +0.1 | +4.5 to +4.8 |
-| LP24 | -0.1 to +0.9 | +5.2 to +6.2 |
-| HighPass | -0.1 to +0.1 | +3.6 to +3.8 |
-| BandPass | +0.1 to +1.2 | +0.1 to +1.2 |
+| LP12 | -0.1 to +0.1 | +4.5 to +4.6 |
+| LP24 | -0.2 to 0.0 | +5.1 to +5.2 |
+| HighPass | -0.2 to 0.0 | +3.4 to +3.6 |
+| BandPass | 0.0 to +1.1 | 0.0 to +1.1 |
 
 Filter off, RMS of 0.1 s relative to the saw (category 0, wave 2), native minus emulation in dB, one row per analog category and wave:
 
@@ -69,9 +71,9 @@ The saw itself is 9.1 dB louder natively than the emulation on every variant (a 
 
 ## Findings
 
-- **No factor (EMPIRICAL, run):** one unit of 1.0 on the chip's knob word matches LP12, LP24, HighPass and BandPass on every wave measured. The default factors make the cutoff differ from the emulation, by 12.2 to 14.0 dB rms on categories 5 and 6.
+- **No factor (EMPIRICAL, run):** one unit of 1.0 on the chip's knob word matches LP12, LP24, HighPass and BandPass on every wave measured. The default factors make the cutoff differ from the emulation, by 10.8 to 12.9 dB rms on categories 5 and 6.
 - The switches already exist: `--synth-filter-law 1.0` (which also takes the chip's resonance position) and `--synth-knob-words`. No engine change.
-- **Ladder24 is not covered.** Its resonance peak in the emulation is much stronger than the native one (knob 75, resonance 0.5: +13 dB at the 5th harmonic against -0.3).
+- **Ladder24 (EMPIRICAL, run):** the response shape matches. At resonance 0.5 the chip is 5.3 dB louder than the native ladder at every cutoff, so it makes up passband level that the native one loses; the law is not identified. An earlier statement here that the chip's resonance peak is much stronger came from the wrong harmonic frequencies and is withdrawn.
 - Hardware clips disagree: D121 ([synth-filter-links](synth-filter-links.md) s5) scores one factor of 1.015 worse on 12 committed clips (3.36 against 2.18 for the fitted factors). That is not explained here.
 
 ## Implications
@@ -80,5 +82,5 @@ The saw itself is 9.1 dB louder natively than the emulation on every variant (a 
 
 ## Follow-ups
 
-- The Ladder24 stage against the emulation, as was done for the LP+HP stage.
+- The Ladder24 level against resonance: identify the chip's make-up law.
 - Envelope, keyboard tracking and harmonics above 5 kHz are not compared.

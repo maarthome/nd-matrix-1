@@ -150,7 +150,8 @@ impl SynthLayer {
                 } else {
                     Default::default()
                 };
-                FmVoiceStream::note_on(p.ty, self.voices[idx].fw_fm.as_ref(), &phases)
+                let slot = &self.voices[idx];
+                FmVoiceStream::note_on(p.ty, slot.fw_fm.as_ref(), slot.active, &phases)
             });
 
         let key = self.sample_key(note, octave);
