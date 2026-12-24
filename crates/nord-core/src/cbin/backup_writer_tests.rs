@@ -219,3 +219,82 @@ fn rewrite_file_refuses_the_same_path_and_writes_a_valid_archive() {
     );
     assert!(bad.is_err() && !dir.join("bad.ns4b").exists());
 }
+
+/// A fresh directory of its own for one file test.
+fn scratch_dir(tag: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("ns4-writer-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn names_in(dir: &std::path::Path) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .collect();
+    names.sort();
+    names
+}
+
+#[test]
+fn a_failed_rewrite_keeps_an_existing_destination() {
+    let dir = scratch_dir("keep");
+    let (src, dst) = (dir.join("in.ns4b"), dir.join("out.ns4b"));
+    std::fs::write(&src, sample()).unwrap();
+    std::fs::write(&dst, b"previous backup").unwrap();
+    let gone = EntryEdit::Remove { name: "zz".into() };
+    assert!(rewrite_backup_file(&src, &dst, &[gone]).is_err());
+    assert_eq!(std::fs::read(&dst).unwrap(), b"previous backup");
+    assert_eq!(names_in(&dir), ["in.ns4b", "out.ns4b"], "no temporary left");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_destination_hard_linked_to_the_input_leaves_the_input_intact() {
+    let dir = scratch_dir("link");
+    let (src, dst) = (dir.join("in.ns4b"), dir.join("out.ns4b"));
+    std::fs::write(&src, sample()).unwrap();
+    std::fs::hard_link(&src, &dst).unwrap();
+    rewrite_backup_file(&src, &dst, &[put("meta.xml", b"<backup/>")]).unwrap();
+    assert_eq!(std::fs::read(&src).unwrap(), sample());
+    assert_eq!(dump(&std::fs::read(&dst).unwrap())[0].1, b"<backup/>");
+    assert_eq!(names_in(&dir), ["in.ns4b", "out.ns4b"], "no temporary left");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn a_symlinked_destination_stays_a_link_and_its_target_keeps_its_mode() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = scratch_dir("symlink");
+    let (src, real, dst) = (
+        dir.join("in.ns4b"),
+        dir.join("real.ns4b"),
+        dir.join("out.ns4b"),
+    );
+    std::fs::write(&src, sample()).unwrap();
+    std::fs::write(&real, b"old").unwrap();
+    std::fs::set_permissions(&real, std::fs::Permissions::from_mode(0o600)).unwrap();
+    std::os::unix::fs::symlink(&real, &dst).unwrap();
+    rewrite_backup_file(&src, &dst, &[put("meta.xml", b"<backup/>")]).unwrap();
+    assert!(std::fs::symlink_metadata(&dst).unwrap().is_symlink());
+    assert_eq!(dump(&std::fs::read(&real).unwrap())[0].1, b"<backup/>");
+    let mode = std::fs::metadata(&real).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o600);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_read_only_destination_is_refused() {
+    let dir = scratch_dir("readonly");
+    let (src, dst) = (dir.join("in.ns4b"), dir.join("out.ns4b"));
+    std::fs::write(&src, sample()).unwrap();
+    std::fs::write(&dst, b"locked").unwrap();
+    let mut perms = std::fs::metadata(&dst).unwrap().permissions();
+    perms.set_readonly(true);
+    std::fs::set_permissions(&dst, perms).unwrap();
+    assert!(rewrite_backup_file(&src, &dst, &[put("meta.xml", b"x")]).is_err());
+    assert_eq!(std::fs::read(&dst).unwrap(), b"locked");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
