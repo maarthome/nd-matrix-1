@@ -183,7 +183,7 @@ uv run python tools/lle_controller_laws.py --work C --lle-dir DIR --backup BK.ns
 ## Follow-ups
 
 - Effect shares of section 4.4: tested with the same input in both chains, [fx-same-input](fx-same-input.md). Most are the sources' doing.
-- Make the oracle's sample binding follow the layer octave, then measure the 39 programs (bean `ns4-fsm1`).
+- Done 2026-12-24: the oracle's sample rings follow the ARM's zone ([sample-pitch-census](sample-pitch-census.md) section 10). The `sample octave` rows of the tables and CSV above are from before that fix and were not re-measured there.
 - Attribute the 9 to 18 kHz difference of the firmware routing.
 - A piano oracle with a working release and a real post stage (bean `ns4-fsp1`).
 - Two programs with reverb on several layers may use different types per layer; the oracle gets one.
