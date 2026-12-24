@@ -110,6 +110,9 @@ pub struct Machine {
     /// Injected handlers abandoned at their cap ([`Machine::inject_irq`]); memory keeps their
     /// state. A counter only.
     pub irq_unfinished: u64,
+    /// Injected handlers that used up their cap on the frozen tick word and were resumed with it
+    /// counting ([`Machine::inject_irq`]). A counter only.
+    pub irq_time_resumed: u64,
     pub null_guard: bool,
     /// Address that stops `run_idle_skip` before executing it (boot to the main loop).
     pub stop_pc: Option<u32>,
@@ -124,6 +127,10 @@ pub struct Machine {
     pub predecode: bool,
     /// Work counters of the run loops (executed instructions are derived from `cpu.insns`).
     pub stats: RunStats,
+    /// Stale-page mailbox of an external superblock driver (`docs/specs/arm0-superblocks.md` s3.3):
+    /// while it is [`sb::SbState::placeholder`], every page whose decode is dropped is recorded in
+    /// it until the driver forwards it (`sb::run::drain_stale`). Inert otherwise.
+    pub sb: sb::SbState,
     /// Firmware addresses of the loaded OS version (`load_firmware` picks it from the image).
     pub layout: layout::Layout,
     /// Whether `load_firmware` resolved a layout for the image (`false`: the default layout is a
@@ -159,6 +166,7 @@ impl Machine {
             irq_tick_step: 0,
             irq_while_masked: 0,
             irq_unfinished: 0,
+            irq_time_resumed: 0,
             null_guard: false,
             stop_pc: None,
             dsp_return: None,
@@ -166,6 +174,7 @@ impl Machine {
             code: CodeCache::default(),
             predecode: true,
             stats: RunStats::default(),
+            sb: sb::SbState::default(),
             layout: layout::Layout::V166,
             layout_known: false,
             layout_error: None,
@@ -307,19 +316,29 @@ impl Machine {
     /// CPSR afterwards (`arm_steady.call_preserving`): the call uses the stack below the current sp.
     pub fn call_preserving(&mut self, addr: u32, args: &[u32], max: u64) -> (u32, Stop) {
         let saved = self.cpu.clone();
-        self.cpu.r[13] = saved.r[13].wrapping_sub(0x800) & !7;
+        self.enter_call(addr, args);
+        let (_, stop) = self.run(max, SENTINEL, None);
+        let ret = self.cpu.r[0];
+        self.leave_call(saved);
+        (ret, stop)
+    }
+
+    /// Sets the CPU up for a call of `addr` on a stack below the current one.
+    fn enter_call(&mut self, addr: u32, args: &[u32]) {
+        self.cpu.r[13] = self.cpu.r[13].wrapping_sub(0x800) & !7;
         self.cpu.r[14] = SENTINEL;
         for (i, a) in args.iter().take(4).enumerate() {
             self.cpu.r[i] = *a;
         }
         self.cpu.thumb = addr & 1 != 0;
         self.cpu.r[15] = addr & !1;
-        let (_, stop) = self.run(max, SENTINEL, None);
-        let ret = self.cpu.r[0];
+    }
+
+    /// Restores the registers of `saved`; the instruction count keeps running.
+    fn leave_call(&mut self, saved: Cpu) {
         let insns = self.cpu.insns;
         self.cpu = saved;
         self.cpu.insns = insns;
-        (ret, stop)
     }
 }
 

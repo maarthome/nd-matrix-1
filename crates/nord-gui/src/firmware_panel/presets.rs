@@ -39,6 +39,8 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.legacy_vox = src.legacy_vox;
             dst.legacy_b3 = src.legacy_b3;
             dst.b3_tail = src.b3_tail;
+            dst.farfisa_vibrato = src.farfisa_vibrato;
+            dst.pipe_vibrato = src.pipe_vibrato;
             dst.organ_key_click = src.organ_key_click;
             dst.vox_key_queue = src.vox_key_queue;
             dst.b3_wheel_law = src.b3_wheel_law;

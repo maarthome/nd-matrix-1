@@ -22,3 +22,6 @@ Native B3 and the other organ models match the firmware path in level and presen
 
 ## Out of Scope
 Leslie speed, `b3_bass_fw`, `farfisa_fw` while other PRs are open; inventing a hardware clip.
+
+## Progress (Leslie part, 2026-12-24)
+The firmware Leslie on the rotary programs is at level parity with the LLE once the cabinet tail is on: `NS4_LESLIE_TAIL` now takes the OS update file (`docs/research/leslie-cab-tables.md`). Still open for this bean: the organ level entering the processor (native over firmware 0.8 to 2.9 per program), which blocks `--leslie-drive program`, and the criteria above (B3 level and presence).

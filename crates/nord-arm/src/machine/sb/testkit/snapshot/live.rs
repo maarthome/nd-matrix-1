@@ -105,6 +105,7 @@ const FIELDS: &[(&str, Poke)] = &[
     ("wfi", |m| m.wfi += 1),
     ("irq_while_masked", |m| m.irq_while_masked += 1),
     ("irq_unfinished", |m| m.irq_unfinished += 1),
+    ("irq_time_resumed", |m| m.irq_time_resumed += 1),
     ("heap_top", |m| m.heap_top += 16),
     ("panel", |m| m.bus.panel = None),
     ("i2c", |m| m.bus.i2c = None),

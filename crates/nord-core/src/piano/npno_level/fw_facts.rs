@@ -72,12 +72,12 @@ impl FwFacts {
     }
 }
 
-/// ASSUMED: highest release code played (about 22 s), so that a code like 255 cannot hold a
-/// voice for ever. What the ARM does above the checked codes is not known.
-const MAX_CODE: u8 = 100;
+/// VERIFIED (`tools/arm_piano_release_time.py`): the longest release the ARM writes for a stroke
+/// record code, reached by code 100 (`F16` 0.9999979). Factory codes end at 77.
+const MAX_TAU_S: f32 = 21.475;
 
 fn tau_of_code(code: u8) -> f32 {
-    REF_TAU_S * ((f32::from(code.min(MAX_CODE)) - REF_CODE) / 6.0).exp2()
+    (REF_TAU_S * ((f32::from(code) - REF_CODE) / 6.0).exp2()).min(MAX_TAU_S)
 }
 
 impl NpnoLevel {
@@ -130,9 +130,9 @@ impl NpnoLevel {
     /// Release: `None` for a shaped release, for the timed ramp without Soft Release (its
     /// mechanism is not known) and for an unknown record.
     ///
-    /// EMPIRICAL: the law of the code against ARM `F16` words of the plain key release at codes
-    /// 41..=55, within 0.43 %, on classes 5, 6 and 15; `tools/arm_piano_keyup.py` prints the
-    /// times, the comparison with the codes was a one-off script (`piano-release-time.md`).
+    /// VERIFIED (`tools/arm_piano_release_time.py`): the law of the code against ARM `F16` words
+    /// of the plain key release with the codes patched, within 2.2 % at codes 13..=83 (under
+    /// 0.5 % at 41..=58), which field is read included (`piano-release-time.md`).
     pub fn release_tau_s(&self, record: usize, note: u8, soft: bool) -> Option<f32> {
         let stroke = self
             .roots
@@ -226,7 +226,7 @@ mod tests {
         let tau = |note| model.release_tau_s(0, note, false).unwrap();
         assert!((tau(60) - 0.044).abs() < 1e-6);
         assert!((tau(72) - 0.176).abs() < 1e-6);
-        assert_eq!(tau(84), tau_of_code(MAX_CODE), "clamped");
+        assert_eq!(tau(84), MAX_TAU_S, "clamped");
     }
 
     #[test]

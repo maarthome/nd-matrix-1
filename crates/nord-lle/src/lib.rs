@@ -22,6 +22,7 @@
 //! No vendor bytes live in this crate (D20, D128); images are read at run time.
 
 pub mod arm;
+mod arm_faults;
 pub mod arm_tier;
 pub mod arm_wwatch;
 pub mod boot_pools;

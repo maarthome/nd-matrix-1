@@ -16,8 +16,12 @@ pub(super) struct Scratch {
     /// Frames each node produced; valid where `ran` is set.
     pub out: Vec<Vec<Frame>>,
     pub ran: Vec<bool>,
-    /// Main input of the node that runs now.
-    pub input: Vec<Frame>,
+    /// Main input of each node's pass.
+    pub input: Vec<Vec<Frame>>,
+    /// Nodes whose passes run side by side now, in index order.
+    pub wave: Vec<usize>,
+    /// Wall time of each node's last pass, the order the workers take the passes in.
+    pub last_ns: Vec<u64>,
     /// `(port, frames)` of each node's auxiliary inputs.
     pub ports: Vec<Vec<(u32, Vec<Frame>)>>,
     pub to_node: Vec<Vec<Frame>>,
@@ -30,7 +34,9 @@ impl Scratch {
         Self {
             out: vec![Vec::new(); nodes],
             ran: vec![false; nodes],
-            input: Vec::new(),
+            input: vec![Vec::new(); nodes],
+            wave: Vec::with_capacity(nodes),
+            last_ns: vec![0; nodes],
             ports: vec![Vec::new(); nodes],
             to_node: vec![Vec::new(); nodes],
             to_ports: vec![BTreeMap::new(); nodes],

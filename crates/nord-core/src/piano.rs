@@ -53,6 +53,8 @@ mod gating;
 #[cfg(test)]
 mod interp_switch;
 #[cfg(test)]
+mod keyup_unit_tests;
+#[cfg(test)]
 mod layer_chain;
 #[cfg(test)]
 mod loop_tests;
