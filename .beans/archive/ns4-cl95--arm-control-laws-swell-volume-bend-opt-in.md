@@ -24,4 +24,4 @@ A native core that matches the firmware, with firmware emulation as oracle.
 Default flips (owner decision), LLE routing, FX wiring, synth knob maps, B3 Bass, organ vibrato, click and bleed.
 
 ## Summary of Changes
-`engine/control_laws.rs`, three `--firmware-*-law` flags, `tools/arm_control_laws.py`, [arm-control-laws](../docs/research/arm-control-laws.md). Half pedal band, output trim, Program Levels range, Aux KB curve and the `CC11` consumer stay open.
+`engine/control_laws.rs`, three `--firmware-*-law` flags, `tools/arm_control_laws.py`, [arm-control-laws](../../docs/research/arm-control-laws.md). Half pedal band, output trim, Program Levels range, Aux KB curve and the `CC11` consumer stay open.

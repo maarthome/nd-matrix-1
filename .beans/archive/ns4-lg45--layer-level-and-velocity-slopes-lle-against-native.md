@@ -9,7 +9,7 @@ updated_at: 2026-12-21T23:00:00Z
 parent: ns4-tg1t
 ---
 
-**Context**: the `smp` census ([lle-smp-census](../docs/research/lle-smp-census.md)) reads large native minus LLE gaps at unity-gain lane taps.
+**Context**: the `smp` census ([lle-smp-census](../../docs/research/lle-smp-census.md)) reads large native minus LLE gaps at unity-gain lane taps.
 
 **Higher Goal**: the native core matches the firmware, with the LLE as oracle.
 
@@ -21,4 +21,4 @@ parent: ns4-tg1t
 
 **Out of Scope**: absolute level (OQ20), harness slot layout, sample velocity.
 
-**Summary of Changes**: `tools/lle_level_patch.py`, `tools/lle_layer_slopes*.py`, `tools/lle_layer_intervene.py`, `--firmware-piano-dyn-comp`, [lle-layer-gain-slopes](../docs/research/lle-layer-gain-slopes.md), D450.
+**Summary of Changes**: `tools/lle_level_patch.py`, `tools/lle_layer_slopes*.py`, `tools/lle_layer_intervene.py`, `--firmware-piano-dyn-comp`, [lle-layer-gain-slopes](../../docs/research/lle-layer-gain-slopes.md), D450.

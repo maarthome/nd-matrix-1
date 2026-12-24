@@ -9,7 +9,7 @@ updated_at: 2026-12-21T21:00:00Z
 parent: ns4-tg1t
 ---
 
-**Context**: [lle-silent-programs](../docs/research/lle-silent-programs.md) left 93 piano and 28 sample-A programs silent in the census only because they were played on `pno-key`, and Ghost Melody and Memory Glitch silent with the synth tap and the master clock.
+**Context**: [lle-silent-programs](../../docs/research/lle-silent-programs.md) left 93 piano and 28 sample-A programs silent in the census only because they were played on `pno-key`, and Ghost Melody and Memory Glitch silent with the synth tap and the master clock.
 
 **Higher Goal**: Make as many silent census rows measurable as the existing LLE allows, with the stand-ins named, so the LLE gap list is the real one.
 
@@ -22,4 +22,4 @@ parent: ns4-tg1t
 
 **Out of Scope**: The opt-in synth tap in `lle_golden` (ns4-y6wg), the SMP firmware path (ns4-d83b), SY words 2 to 5 (ns4-jejc), any native default.
 
-**Summary of Changes**: `tools/lle_smp_census.py`, `tools/lle_census_routing.py`, `tools/lle_silent_causes.py update` (columns `smp`, `after`), tests, [lle-smp-census](../docs/research/lle-smp-census.md). 93 of 93 piano and 28 of 28 sample-A programs compare (presence and relative; piano native minus LLE median +7.3 dB). Two programs: the earlier probe bound no sample; the analog layer gets no key word, cause open.
+**Summary of Changes**: `tools/lle_smp_census.py`, `tools/lle_census_routing.py`, `tools/lle_silent_causes.py update` (columns `smp`, `after`), tests, [lle-smp-census](../../docs/research/lle-smp-census.md). 93 of 93 piano and 28 of 28 sample-A programs compare (presence and relative; piano native minus LLE median +7.3 dB). Two programs: the earlier probe bound no sample; the analog layer gets no key word, cause open.
