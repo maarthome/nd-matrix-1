@@ -108,6 +108,8 @@ Checked: 2026-12-24, same host, images and command as section 6, `--fx-routing f
 
 The B3 host buffer is not silent (7232 non-zero samples, peak 0.013124), so this is equal audio too. PNO core 1 stays a wave of its own: its `after` writes PNO core 2's window. EMPIRICAL, one shared container.
 
+A second session on the same container, after merging `main`, gave less for the same B3 `interp` command: 1 thread 18.30 to 19.23 s, 4 threads 14.69 to 16.47 s (six runs each, same digest). The binary of the first session measured the same as the new one in that session, so the difference is the host and not the code: four busy Python processes took 1.58 s against 0.9 s for one. Read the speedup with firmware routing as 1.2x to 1.4x on this host.
+
 ## Implications
 
 * The audio bus no longer forces all chips onto one thread: `ThreadedBus` is a drop-in for `AudioBus` in the engine (same routes, same host buffer, same digest) once `build_node` returns `Box<dyn BusNode + Send>` (a one-line change in `lle_system.rs`, left to the lle4-audio lane to avoid a conflict).
