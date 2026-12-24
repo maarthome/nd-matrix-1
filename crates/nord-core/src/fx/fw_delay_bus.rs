@@ -78,6 +78,13 @@ mod tests {
 
     /// A 600 frame burst of level `amp` through the delay.
     fn render(c: &mut LayerFxChain, amp: f32, frames: usize) -> Vec<f32> {
+        render_gained(c, amp, 1.0, frames)
+    }
+
+    /// [`render`] with the burst multiplied by `gain` after it is made, the order in which
+    /// `process_delay` scales its input: both get bit identical samples, so the packed line
+    /// quantises them alike on every platform.
+    fn render_gained(c: &mut LayerFxChain, amp: f32, gain: f32, frames: usize) -> Vec<f32> {
         (0..frames)
             .map(|n| {
                 let x = if n < 600 {
@@ -85,7 +92,7 @@ mod tests {
                 } else {
                     0.0
                 };
-                c.process_delay(x, x, 120.0, 1.0 / FS)[0]
+                c.process_delay(x * gain, x * gain, 120.0, 1.0 / FS)[0]
             })
             .collect()
     }
@@ -127,13 +134,12 @@ mod tests {
         let k = chain(DelayUnit::Organ, true, true).delay_scale();
         let got = render(&mut chain(DelayUnit::Organ, true, true), 0.004, 6_000);
         let plain = render(&mut chain(DelayUnit::Organ, false, true), 0.004, 6_000);
-        let want: Vec<f32> = render(&mut chain(DelayUnit::Organ, false, true), 0.004 * k, 6_000)
+        let mut louder = chain(DelayUnit::Organ, false, true);
+        let want: Vec<f32> = render_gained(&mut louder, 0.004, k, 6_000)
             .iter()
             .map(|v| v / k)
             .collect();
-        for (x, y) in got.iter().zip(&want) {
-            assert!((x - y).abs() < 1e-7, "{x} {y}");
-        }
+        assert_eq!(got, want);
         assert!(got.iter().zip(&plain).any(|(x, y)| (x - y).abs() > 1e-5));
     }
 }
