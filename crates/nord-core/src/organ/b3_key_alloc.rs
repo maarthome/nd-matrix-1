@@ -19,23 +19,36 @@ use super::b3_key_alloc_tables::KeyAllocTables;
 use super::b3_voice_pool::{q23_word, soft_word, VoicePool, G_WORD, WINDOW};
 use super::drawbar::FIRMWARE_DRAWBAR_CURVE;
 
-/// Keys with partials.
+/// Keys with partials, `24..=108`.
+///
+/// VERIFIED: wheels and tapers of keys 24..=108 equal the booted ARM item (research s2).
 const FIRST_KEY: usize = 24;
 const KEY_COUNT: usize = 85;
 /// Words of each window; word 0 is wheel 24.
+///
+/// VERIFIED: the window writes equal the ARM's (`the_fixed_script_writes_what_the_arm_writes`).
 const WORDS: usize = W1_WORDS;
+/// VERIFIED: the range the ARM folds the percussion wheels into, as [`fold`].
 const FIRST_WHEEL: i32 = 24;
+/// VERIFIED: as [`FIRST_WHEEL`].
 const TOP_WHEEL: i32 = 102;
 /// Semitones of the 3rd harmonic above the 2nd.
+///
+/// VERIFIED: the percussion wheels of the booted ARM item, all 128 keys (research s2).
 const THIRD: i32 = 7;
 /// Level of the selected percussion partial.
+///
+/// VERIFIED: percussion levels `[127, 0]` or `[0, 127]` (research s2, `tools/arm_b3_alloc_oracle.py`).
 const PERC_LEVEL: u32 = 127;
 /// VERIFIED (research s3): the percussion item's contact delays come this many ticks later.
 const PERC_DELAY: u32 = 100;
 /// VERIFIED (research s3): gain above the soft clip of the drawbar item and of the percussion one.
 const CLIPPED: [u32; 2] = [0x7F_C000, 0x75_FE00];
 /// Percussion gate (`DM 0xB44C2`): 0 from the first key, this word after the last key-up (D465).
+///
+/// VERIFIED: the gate writes equal the ARM's (`tools/arm_b3_alloc_oracle.py`).
 const GATE: u32 = 0xB_44C2;
+/// VERIFIED: as [`GATE`].
 const GATE_RELEASED: u32 = 0x3400_0000;
 
 /// A percussion wheel folded by octaves into `24..=102`.
@@ -181,7 +194,7 @@ impl B3Alloc {
     ///
     /// VERIFIED for a drawbar change: the windows and gains equal the ARM's level update
     /// (`tools/arm_b3_alloc_oracle.py`). ASSUMED for the percussion: a harmonic change does the
-    /// same, switching it off releases its item with no voice, and switching it on takes effect at
+    /// same, switching it off releases its item and wheel counts with no voice, and switching it on takes effect at
     /// the next key-down.
     pub(super) fn set_registration(
         &mut self,
@@ -197,6 +210,15 @@ impl B3Alloc {
         let moved = *drawbars != self.drawbars || (percussion && third != self.third);
         (self.drawbars, self.percussion, self.third) = (*drawbars, percussion, third);
         if dropped {
+            // the held writes of the dropped item, or its wheels stay counted for good
+            for k in 0..KEY_COUNT {
+                if self.perc_held[FIRST_KEY + k] {
+                    for p in self.keys[k].percussion {
+                        self.pool
+                            .gen_word(&self.tables, usize::from(p.wheel), false, write);
+                    }
+                }
+            }
             self.perc_held = [false; 128];
             write(GATE, GATE_RELEASED);
         }

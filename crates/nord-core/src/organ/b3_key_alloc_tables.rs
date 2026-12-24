@@ -8,6 +8,9 @@ use super::b3_bass_tables::{CONTACT_ROWS, ITEM_PARTIALS};
 use crate::dsp_image::locate_tables;
 
 /// Segments of the percussion output gain soft clip.
+///
+/// VERIFIED: 15 shifts and 15 bases at `0xC02AFF88` (v1.66), checked by
+/// `the_fixed_script_writes_what_the_arm_writes`.
 pub(super) const PERC_SEGMENTS: usize = 15;
 
 /// `(v1.66 byte offset in bank0_CODE, length, rolling hash)` of each table.

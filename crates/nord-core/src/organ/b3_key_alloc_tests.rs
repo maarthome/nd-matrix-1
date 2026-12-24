@@ -2,7 +2,7 @@
 //! file (`NS4_WAVE_TABLES`) and return early without it.
 
 use super::super::b3_bass_fw::real_image;
-use super::super::b3_voice_pool::{IDLE, OUT_BUS, VOICE_A};
+use super::super::b3_voice_pool::{GEN_BASE, IDLE, OUT_BUS, VOICE_A};
 use super::*;
 
 type Writes = Vec<(u32, u32)>;
@@ -143,6 +143,32 @@ fn a_change_under_held_keys_rewrites_the_windows_and_starts_no_voice() {
     assert_eq!(words(&off, GATE), vec![GATE_RELEASED]);
     assert_eq!(words(&off, WINDOW[1] + 67 - 24), vec![0]);
     assert!(registration(&mut a, [4; 9], false, true).is_empty());
+}
+
+/// The generator words of the two percussion wheels of key 60 after playing it once, with an
+/// optional percussion switch-off while it is held.
+fn second_press_generators(switch_off_under_the_key: bool) -> Vec<u32> {
+    let mut a = alloc();
+    registration(&mut a, [8; 9], true, false);
+    on(&mut a, 60, 1_000_000);
+    if switch_off_under_the_key {
+        registration(&mut a, [8; 9], false, false);
+    }
+    off(&mut a, 60, 2_000_000);
+    registration(&mut a, [8; 9], true, false);
+    let again = on(&mut a, 60, 3_000_000);
+    [60usize, 67]
+        .into_iter()
+        .flat_map(|wheel| words(&again, GEN_BASE + wheel as u32))
+        .collect()
+}
+
+#[test]
+fn a_percussion_switch_off_under_a_key_releases_its_wheel_counts() {
+    assert_eq!(
+        second_press_generators(true),
+        second_press_generators(false)
+    );
 }
 
 #[test]

@@ -9,7 +9,7 @@ use super::b3_bass_partials::Partial;
 use super::b3_bass_tables::{AllocTables, Entry, WHEELS};
 
 /// VERIFIED (research s1): DM addresses of the machine, layer A.
-const GEN_BASE: u32 = 0x9_510A;
+pub(super) const GEN_BASE: u32 = 0x9_510A;
 pub(super) const WINDOW: [u32; 2] = [0x9_51F1, 0x9_5241];
 pub(super) const G_WORD: [u32; 2] = [0xB_44C9, 0xB_44CB];
 pub(super) const OUT_BUS: [u32; 2] = [0xB_45AE, 0xB_45B2];
