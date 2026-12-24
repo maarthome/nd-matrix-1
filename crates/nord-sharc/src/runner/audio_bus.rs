@@ -51,7 +51,8 @@ pub trait PassHook {
     fn before_touches(&self, _node: usize) -> u64 {
         u64::MAX
     }
-    /// The nodes other than `node` that `after` of `node` writes (same bits and default).
+    /// The nodes other than `node` that `after` of `node` reads or writes (same bits and
+    /// default). A read counts: beside `node`, a later node has already run its pass.
     fn after_writes(&self, _node: usize) -> u64 {
         u64::MAX
     }

@@ -52,9 +52,50 @@ impl Hook {
 
 #[cfg(test)]
 mod tests {
+    use super::super::smp::{Slots, SmpFeed};
     use super::super::sy::{self, Ring, SyFeed};
-    use super::super::Levels;
+    use super::super::tests::plan;
+    use super::super::{Levels, Wire};
     use super::*;
+    use nord_sharc::runner::audio_bus::PassHook;
+
+    /// Every term of the FX core 1 line: each wire source, the SMP and FX core 2.
+    #[test]
+    fn fx_core_1_waits_for_every_chip_it_is_fed_from() {
+        const NAMES: [&str; 4] = ["pno1", "pno2", "org1", "org2"];
+        let wires: Vec<Wire> = plan()
+            .links
+            .into_iter()
+            .map(|link| Wire {
+                node: NAMES.iter().position(|&n| n == link.source).unwrap(),
+                row: 0,
+                seen: Default::default(),
+                newest: 0,
+                organ: 0,
+                voice_half: 0,
+                passes: Default::default(),
+                link,
+            })
+            .collect();
+        let sources = wires.iter().fold(0, |m, w| m | 1 << w.node);
+        assert_ne!(sources, 0);
+        let hook = Hook {
+            wires,
+            sy: None,
+            smp: Some(SmpFeed {
+                smp: 5,
+                slots: Slots([[0; 2]; 2]),
+                pending: Vec::new(),
+            }),
+            alias: None,
+            fx: [Some(6), Some(7)],
+            levels: Levels::default(),
+        };
+        // through the trait, so a hook that stops declaring (all nodes) fails too
+        assert_eq!(hook.before_touches(6), sources | 1 << 5 | 1 << 7);
+        assert_eq!(hook.before_touches(7), 0);
+        assert_eq!(hook.after_writes(6), 0);
+    }
 
     /// Node order of the engine: pno1 0, pno2 1, org1 2, org2 3, sy 4, smp 5, fx1 6, fx2 7.
     #[test]

@@ -168,9 +168,9 @@ fn bit(i: usize) -> u64 {
 }
 
 /// Whether node `i`, whose `before` touches `reads`, must wait for the nodes `taken` whose
-/// `after` writes `written`. Running them side by side moves the `before` of `i` ahead of their
+/// `after` reaches `written`. Running them side by side moves the `before` of `i` ahead of their
 /// passes and `after` hooks, and the pass of `i` ahead of their `after` hooks: nothing else
-/// changes order.
+/// changes order. So an `after` that only reads a later node must declare it too.
 fn tied(taken: u64, written: u64, i: usize, reads: u64) -> bool {
     bit(i) == 0 || written & bit(i) != 0 || reads & (taken | written) != 0
 }
