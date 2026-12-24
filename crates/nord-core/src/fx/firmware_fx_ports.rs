@@ -74,6 +74,7 @@ impl FirmwareFx {
         self.delay_fb_unit_rate |= other.delay_fb_unit_rate;
         self.delay_analog_fw |= other.delay_analog_fw;
         self.delay_ping_pong |= other.delay_ping_pong;
+        self.delay_ping_pong_analog |= other.delay_ping_pong_analog;
         self.delay_swing |= other.delay_swing;
         self.to_rotary_no_drive |= other.to_rotary_no_drive;
         self.clean_drive |= other.clean_drive;
