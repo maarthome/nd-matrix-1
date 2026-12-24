@@ -163,6 +163,14 @@ pub fn handle_midi_bytes(message: &[u8], handle: &AudioHandle, active_keys: &[At
             MidiEvent::NoteOff { note, .. } if (note as usize) < active_keys.len() => {
                 active_keys[note as usize].store(false, Ordering::Relaxed);
             }
+            MidiEvent::ControlChange { controller, .. }
+                if controller == nord_core::midi::cc::ALL_NOTES_OFF
+                    || controller == nord_core::midi::cc::ALL_SOUND_OFF =>
+            {
+                for k in active_keys {
+                    k.store(false, Ordering::Relaxed);
+                }
+            }
             _ => {}
         }
         handle.send_midi(event);
@@ -211,6 +219,17 @@ mod tests {
                 assert_eq!(note, 60);
             }
             _ => panic!("Expected NoteOff event"),
+        }
+    }
+
+    #[test]
+    fn a_controller_panic_unlights_the_keys() {
+        let (handle, _rx) = AudioHandle::new();
+        for controller in [120, 123] {
+            let keys: [AtomicBool; 128] = std::array::from_fn(|_| AtomicBool::new(false));
+            handle_midi_bytes(&[0x90, 60, 90], &handle, &keys);
+            handle_midi_bytes(&[0xB0, controller, 0], &handle, &keys);
+            assert!(!keys[60].load(Ordering::Relaxed), "CC{controller}");
         }
     }
 
