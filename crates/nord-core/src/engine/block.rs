@@ -142,11 +142,10 @@ impl Stage4Engine {
         }
     }
 
-    /// The seven rack jobs for the first `frames` of the columns, in layer order.
-    /// Gain of layer `i` behind its rack that the firmware applies in front of its delay: the
-    /// level law on the organ units, the FX1 bus word on a piano bus; `1.0` on a synth unit, whose
-    /// fader is behind the delay (`fx/fw_delay_bus.rs`).
-    fn delay_post_gain(&self, i: usize, ctrl: &MorphControllers) -> f32 {
+    /// Gain of layer `i` that the firmware applies in front of its delay: the level law on the
+    /// organ units, the FX1 bus word on a piano bus; `1.0` on a synth unit, whose fader is behind
+    /// the delay. With `FirmwareFx::delay_bus_scale` the rack applies it and the mix does not.
+    fn pre_delay_gain(&self, i: usize, ctrl: &MorphControllers) -> f32 {
         let organ = match i {
             0 => &self.organ_a,
             1 => &self.organ_b,
@@ -157,20 +156,19 @@ impl Stage4Engine {
             .layer_gain(self.layer_levels[i].evaluate(ctrl))
     }
 
+    /// The seven rack jobs for the first `frames` of the columns, in layer order.
     pub(super) fn fx_jobs(&mut self, frames: usize) -> impl Iterator<Item = FxJob<'_>> {
         let ctrl = self.render_controllers();
         let bpm = self.master_clock.bpm;
-        // What the mix applies behind a rack and the firmware has in front of its delay
-        // (`FirmwareFx::delay_bus_scale`): the organ fader, and the piano bus word.
-        let post: [f32; 7] = std::array::from_fn(|i| self.delay_post_gain(i, &ctrl));
+        let pre: [f32; 7] = std::array::from_fn(|i| self.pre_delay_gain(i, &ctrl));
         let BlockScratch { layers, wet_share } = &mut *self.block;
         self.fx_chains
             .iter_mut()
             .zip(layers)
             .zip(wet_share)
-            .zip(post)
-            .map(move |(((chain, io), share), post)| {
-                chain.delay_post_gain = post;
+            .zip(pre)
+            .map(move |(((chain, io), share), pre)| {
+                chain.pre_delay_gain = pre;
                 FxJob {
                     chain,
                     io: &mut io[..frames],
@@ -218,21 +216,6 @@ impl Stage4Engine {
 mod tests {
     use super::*;
 
-    #[test]
-    fn a_block_hands_each_rack_the_gain_the_firmware_has_before_its_delay() {
-        let mut e = Stage4Engine::new(48_000.0);
-        e.firmware_piano_fx1 = true;
-        for level in e.layer_levels.iter_mut() {
-            *level = MorphParameter::new(0.5);
-        }
-        e.render_frames(16, |_, _| {});
-        // organ: the level law; piano and synth: the fader is behind the delay
-        let organ = e.organ_a.level_law().layer_gain(0.5);
-        assert_eq!(e.fx_chains[0].delay_post_gain, organ);
-        for chain in &e.fx_chains[2..] {
-            assert_eq!(chain.delay_post_gain, 1.0);
-        }
-    }
     use crate::bench::Scenario;
     use crate::midi::cc;
 

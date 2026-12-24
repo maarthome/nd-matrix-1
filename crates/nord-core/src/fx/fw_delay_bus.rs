@@ -3,22 +3,18 @@
 //!
 //! The engine's samples are DAC fractions. The firmware delay reads a bus that is still in front
 //! of one word of its unit, the master word and the DAC doubling, so for the same output level its
-//! input is `x * post / (2 * master * word)`, where `post` is the gain the engine applies after
-//! the rack to what the firmware has in front of its delay: the layer fader on an organ unit, the
-//! SMP bus word of `--firmware-piano-fx1` on a piano unit, nothing on a synth unit. The stage runs
-//! in those units: the input is scaled up, the output scaled back. Only the level stage's floor and
-//! cap, the Analog shaper and the packed line storage can tell the difference.
+//! input is `x / (2 * master * word)`, where `x` carries whatever the firmware has in front of its
+//! delay: the layer fader on an organ unit, the SMP bus word of `--firmware-piano-fx1` on a piano
+//! unit. The chain applies that gain ahead of the delay (`in_rack_gain`), so a fader move never
+//! rescales what the delay line or the reverb already hold. The stage then runs in bus units: the
+//! input is scaled up, the output scaled back. Only the level stage's floor and cap, the Analog
+//! shaper and the packed line storage can tell the difference.
 
 use super::fw_delay_analog::DelayUnit;
 use super::LayerFxChain;
 use crate::level_chain::{PIANO_POST_DELAY_WORD, SYNTH_POST_DELAY_WORD};
 use crate::organ::output_level::ORGAN_SECOND_GAIN_WORD;
 use crate::piano::downstream::FX_MASTER_GAIN_WORD;
-
-/// Bounds of the scale. The lower one keeps an organ layer with its fader down (`post = 0`) from
-/// dividing by zero; ASSUMED, the engine then drops echoes that the firmware would still play.
-const SCALE_MIN: f32 = 1e-3;
-const SCALE_MAX: f32 = 16.0;
 
 impl DelayUnit {
     /// Gain from the delay's dry output to the DAC fraction: the word of the unit behind the
@@ -39,15 +35,24 @@ impl DelayUnit {
 }
 
 impl LayerFxChain {
-    /// Firmware bus value of the delay input per unit of the engine sample that enters
-    /// `process_delay`; `1.0` with the switch off.
+    /// The gain the chain applies ahead of the delay; `1.0` with the switch off (the mix does it).
+    pub(super) fn in_rack_gain(&self) -> f32 {
+        if self.firmware_fx.delay_bus_scale {
+            self.pre_delay_gain
+        } else {
+            1.0
+        }
+    }
+
+    /// Firmware bus value of the delay input per unit of the sample that enters `process_delay`;
+    /// `1.0` with the switch off.
     pub(super) fn delay_scale(&self) -> f32 {
         if !self.firmware_fx.delay_bus_scale {
             return 1.0;
         }
         // ASSUMED: the engine's DAC fraction is the hardware's for the same note. Where the
         // native voice level is off (`organ-fx1-bus.md` s5), the delay sees the same offset.
-        (self.delay_post_gain / self.delay_unit.bus_to_dac()).clamp(SCALE_MIN, SCALE_MAX)
+        1.0 / self.delay_unit.bus_to_dac()
     }
 }
 
@@ -99,14 +104,12 @@ mod tests {
     }
 
     #[test]
-    fn the_gain_behind_the_rack_moves_into_the_delay_input_and_is_bounded() {
+    fn the_chain_applies_the_gain_only_with_the_switch() {
         let mut c = chain(DelayUnit::Organ, true, false);
-        c.delay_post_gain = 0.25;
-        assert!((c.delay_scale() - 2.061_15 / 4.0).abs() < 1e-4);
-        c.delay_post_gain = 0.0;
-        assert_eq!(c.delay_scale(), SCALE_MIN);
-        c.delay_post_gain = 1e6;
-        assert_eq!(c.delay_scale(), SCALE_MAX);
+        c.pre_delay_gain = 0.25;
+        assert_eq!(c.in_rack_gain(), 0.25);
+        c.firmware_fx.delay_bus_scale = false;
+        assert_eq!(c.in_rack_gain(), 1.0);
     }
 
     #[test]
