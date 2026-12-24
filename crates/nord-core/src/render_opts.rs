@@ -503,6 +503,9 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-shaped-release`: `PianoLayer::firmware_shaped_release`, the fall of
     /// shaped-release sounds from the OS update file (opt-in).
     pub piano_shaped_release: bool,
+    /// `--firmware-piano-deemphasis`: `PianoLayer::firmware_deemphasis`, the sound's own filter on
+    /// the sample DSP (opt-in).
+    pub piano_deemphasis: bool,
     /// `--firmware-velocity-curves`: `Stage4Engine::firmware_velocity_curves`, the Aux KB and
     /// Extern curves of the OS update file (opt-in, D1307; not part of `--firmware-all`; needs
     /// `NS4_WAVE_TABLES`).
@@ -908,6 +911,7 @@ impl Default for FirmwareOptions {
             piano_string_res_gate: false,
             piano_release_time: false,
             piano_shaped_release: false,
+            piano_deemphasis: false,
             velocity_curves: false,
             program_transpose: true,
             master_stage: false,
@@ -1162,6 +1166,7 @@ impl FirmwareOptions {
             piano_string_res_gate: false,
             piano_release_time: false,
             piano_shaped_release: false,
+            piano_deemphasis: false,
             velocity_curves: false,
             program_transpose: true,
             master_stage: false,
@@ -1503,6 +1508,7 @@ impl FirmwareOptions {
         o.piano_soft_release |= has("--firmware-piano-soft-release");
         o.piano_string_res_gate |= has("--firmware-piano-string-res-gate");
         o.piano_release_time |= has("--firmware-piano-release-time");
+        o.piano_deemphasis |= has("--firmware-piano-deemphasis");
         if has("--firmware-piano-shaped-release") {
             o.piano_shaped_release = true;
             // as for the velocity curves: an unusable named file is an error
@@ -2698,6 +2704,9 @@ impl FirmwareOptions {
         }
         if self.piano_release_time {
             parts.push("piano-release-time".into());
+        }
+        if self.piano_deemphasis {
+            parts.push("piano-deemphasis".into());
         }
         if self.piano_shaped_release {
             let loaded = matches!(
