@@ -95,6 +95,7 @@ mod tests {
             b3_tail: Some(false),
             farfisa_processor: Some(true),
             farfisa_vibrato: Some(true),
+            pipe_vibrato: Some(true),
             b3_bass_processor: Some(true),
             b3_bass_exact: Some(true),
             b3_bass_leak: Some(true),
@@ -116,7 +117,7 @@ mod tests {
     }
 
     /// The run options of a layer by name, so a failure says which one was dropped.
-    fn switches(o: &OrganLayer) -> [(&'static str, String); 21] {
+    fn switches(o: &OrganLayer) -> [(&'static str, String); 22] {
         let s = |v: &dyn std::fmt::Debug| format!("{v:?}");
         [
             ("tonewheel_source", s(&o.tonewheel_source)),
@@ -124,6 +125,7 @@ mod tests {
             ("b3_tail", s(&o.b3_tail)),
             ("farfisa_processor", s(&o.farfisa_processor)),
             ("farfisa_vibrato", s(&o.farfisa_vibrato_on())),
+            ("pipe_vibrato", s(&o.pipe_vibrato_on())),
             ("b3_bass_processor", s(&o.b3_bass_processor_on())),
             ("b3_bass_exact", s(&o.b3_bass_exact_on())),
             ("b3_bass_leak", s(&o.b3_bass_leak_on())),

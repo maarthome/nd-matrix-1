@@ -17,6 +17,7 @@ The opt-in Farfisa divider vibrates as the firmware's generator does.
 ## Acceptance Criteria
 - [x] Rate and depth word of each type verified on the ARM
 - [x] LFO ported behind `--farfisa-vibrato on`, program type read on load
+- [x] Pipe: the extra scanner can be dropped (`--pipe-vibrato on`)
 - [x] Default audio unchanged
 
 ## Out of Scope

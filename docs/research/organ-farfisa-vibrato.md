@@ -1,4 +1,4 @@
-# Farfisa vibrato: the generator's own LFO and the words per type
+# Farfisa and Pipe vibrato: the firmware's mechanisms without the scanner model
 
 **Checked:** 2026-12-24
 **Sources (local, never committed):** the OS v1.66 update file, `target/fw_unpacked/bank0_{CODE,SRAM}.bin`, the PNO core 1 image (`tools/ns4_dsp_images.py`, `tools/ns4_dsp_ldr.py --sram`), ARM listings read in a scratch directory.
@@ -45,9 +45,18 @@ The names the panel shows for 0..3 were not read.
 
 ASSUMED: the LFO is frozen while the processor stage is idle (the DSP runs it always); at the host rate the LFO advances a fraction of a call per sample.
 
+## 4. Pipe (and Vox)
+
+| Model | Firmware vibrato / chorus | Engine default |
+|---|---|---|
+| Pipe1, Pipe2 | detuned copy pair of the oscillator bank (enable byte to `0xC022D9F0`); no stage behind the mix stage ([pipe-video-gap](pipe-video-gap.md)) | the same copies, plus our scanner model on top (ASSUMED) |
+| Vox | pitch LFO of the post stage `0x12272D`, depth by type ([organ-post-stage](organ-post-stage.md)) | the same (no scanner) |
+
+`--pipe-vibrato on` drops the scanner on a Pipe layer that plays the bank with the firmware vibrato link. Test: `a_pipe_chorus_without_the_scanner_still_beats`.
+
 ## Implications
 
-- With the switch on, a Farfisa program's vibrato follows its stored type. The default does not change: the default Farfisa source is the legacy bus with our scanner model.
+- With `--farfisa-vibrato on`, a Farfisa program's vibrato follows its stored type. The default does not change: the default Farfisa source is the legacy bus with our scanner model.
 
 ## Follow-ups
 
