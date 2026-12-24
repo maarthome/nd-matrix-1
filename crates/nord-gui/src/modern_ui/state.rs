@@ -21,7 +21,8 @@ impl LayoutMode {
             LayoutMode::Stacked => EffectiveLayout::Stacked,
             LayoutMode::Compact => EffectiveLayout::Compact,
             LayoutMode::Auto => {
-                if width >= 1680.0 {
+                // the four bays side by side need 2120 points plus margins (the Inline arm)
+                if width >= 2140.0 {
                     EffectiveLayout::Inline
                 } else if width >= 820.0 {
                     EffectiveLayout::Stacked
@@ -616,7 +617,7 @@ mod tests {
 
     #[test]
     fn layout_mode_auto_switches_inline_stacked_and_compact() {
-        assert_eq!(LayoutMode::Auto.effective(1720.0), EffectiveLayout::Inline);
+        assert_eq!(LayoutMode::Auto.effective(2200.0), EffectiveLayout::Inline);
         assert_eq!(LayoutMode::Auto.effective(1280.0), EffectiveLayout::Stacked);
         assert_eq!(LayoutMode::Auto.effective(760.0), EffectiveLayout::Compact);
         assert_eq!(LayoutMode::Inline.effective(760.0), EffectiveLayout::Inline);

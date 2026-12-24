@@ -466,7 +466,7 @@ fn render_at_wheel(ui: &mut Ui, modern: &mut ModernUiState, audio: &AudioHandle)
 
 fn render_xy_pad(ui: &mut Ui, state: &mut Stage4PanelState, audio: &AudioHandle, syn_layer: usize) {
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(192.0, 74.0), Sense::click_and_drag());
-    if resp.clicked() || resp.dragged() {
+    if resp.is_pointer_button_down_on() || resp.dragged() || resp.clicked() {
         if let Some(pos) = resp.interact_pointer_pos() {
             let nx = ((pos.x - rect.left()) / rect.width().max(1.0)).clamp(0.0, 1.0);
             let ny = (1.0 - (pos.y - rect.top()) / rect.height().max(1.0)).clamp(0.0, 1.0);
@@ -475,7 +475,9 @@ fn render_xy_pad(ui: &mut Ui, state: &mut Stage4PanelState, audio: &AudioHandle,
             send_pitch_bend(audio, state.pitch_stick);
             send_mod_wheel(audio, state.mod_wheel);
         }
-    } else if resp.drag_stopped() {
+    }
+    // the pitch stick springs back after a click as after a drag
+    if resp.drag_stopped() || resp.clicked() {
         state.pitch_stick = 0.0;
         send_pitch_bend(audio, 0.0);
     }
