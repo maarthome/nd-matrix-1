@@ -51,7 +51,8 @@ So all three delay units cross-fade for 50 ms in Digital mode. In Analog mode pi
 
 ## 5. Limits
 
-- ASSUMED: a change during a fade waits for its end. The firmware restarts from the previous target on every call, and the period of its rate limit is not measured.
+- **A change during a fade restarts it** (2026-12-24, corrects the earlier "waits" reading). The ARM writes `lenB = old`, `step = 0`, `lenA = new`, `step = 15` with **30,646 instructions** between the two `step` writes (`pru_delay.py record`), at least 67 us at 456 MHz and so more than one PRU frame of 23 us (VERIFIED count; one instruction a cycle is the fastest case). The PRU therefore reads `step = 0` and resets the weight (`check`: weight 15 one frame after a second change, 7,500 after 500). The blend in flight is dropped: the output steps back to the previous target and fades from there.
+- ASSUMED: the engine restarts on every change. The period of the ARM's rate limit on time writes is not measured.
 - The interpreter covers only the instructions this program uses; no second PRU reference checks it. The measured weight and pole agree with the words the ARM writes.
 - No hardware recording.
 

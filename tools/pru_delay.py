@@ -216,9 +216,28 @@ def record(code: Path, sram: Path, cache: Path, params: Path) -> int:  # pragma:
                 def on_write(_uc, _acc, at, size, v, _u, seen=writes) -> None:  # noqa: ANN001
                     seen.extend((at - data + i, (v >> (8 * i)) & 0xFF) for i in range(size))
 
+                marks: list[tuple[int, int, int]] = []
+                count = [0]
+
+                def on_code(_uc, _a, _s, _u, n=count) -> None:  # noqa: ANN001
+                    n[0] += 1
+
+                def on_mark(_uc, _acc, at, size, v, _u, n=count, seen=marks) -> None:  # noqa: ANN001
+                    for i in range(size):
+                        offset = at - data + i - 8 - 12 * index
+                        seen.append((n[0], offset, (v >> (8 * i)) & 0xFF))
+
+                hooks = [
+                    emu.uc.hook_add(UC_HOOK_CODE, on_code),
+                    emu.uc.hook_add(UC_HOOK_MEM_WRITE, on_mark, begin=data, end=data + 0x7F),
+                ]
                 hook = emu.uc.hook_add(UC_HOOK_MEM_WRITE, on_write, begin=data, end=data + 0x7F)
                 emu.call(TIME_METHOD, obj, value, max_insns=8_000_000)
                 emu.uc.hook_del(hook)
+                for h in hooks:
+                    emu.uc.hook_del(h)
+                if not mode:
+                    print(f"  instructions with step = 0: {zero_window(marks)}")
                 events = field_events(writes, index)
                 stray = [o for o, _ in writes if not 0 <= o - 8 - 12 * index < 12]
                 ok &= (analog_ok(events) if mode else digital_ok(events, old)) and not stray
@@ -226,6 +245,35 @@ def record(code: Path, sram: Path, cache: Path, params: Path) -> int:  # pragma:
             bad += not ok
             print(f"  {'ok' if ok else 'FAIL'}")
     return int(bool(bad))
+
+
+def zero_window(marks: list[tuple[int, int, int]]) -> int:
+    """Instructions between the `step = 0` and the `step = 15` stores of one change, from
+    `(instruction count, field offset, byte)` stores into the record (`step` is offset 8)."""
+    at = [(n, byte) for n, offset, byte in marks if offset == 8]
+    zero = next(n for n, byte in at if byte == 0)
+    return next(n for n, byte in at if byte == STEP_FADE) - zero
+
+
+def restart_weights(program: bytes, unit: int, seen_zero: bool) -> list[int]:
+    """The weight 1 and 500 frames after a second change during a fade, with or without one
+    iteration that reads `step = 0`."""
+    pru = machine(program)
+    set_record(pru, unit, 2000, 1000, 0, flags_of(unit))
+    iterate(pru)
+    set_record(pru, unit, 2000, 1000, STEP_FADE, flags_of(unit))
+    for _ in range(1000):
+        iterate(pru)
+    if seen_zero:
+        set_record(pru, unit, 3000, 2000, 0, flags_of(unit))
+        iterate(pru)
+    set_record(pru, unit, 3000, 2000, STEP_FADE, flags_of(unit))
+    out = []
+    for n in range(1, 501):
+        iterate(pru)
+        if n in (1, 500):
+            out.append(weights(pru)[unit])
+    return out
 
 
 def fade_stores(program: bytes, unit: int, at: list[int]) -> dict[int, int]:
@@ -259,6 +307,9 @@ def check(program: bytes) -> int:
         a, b = tap_distances(program, unit, 2000, 1000)
         print(f"{name} taps behind the write position: A {a} bytes, B {b} bytes")
         bad += (a, b) != (tap_bytes(unit, 2000), tap_bytes(unit, 1000))
+        again = restart_weights(program, unit, True)
+        print(f"{name} second change mid-fade, weight 1 and 500 frames later: {again}")
+        bad += again != [STEP_FADE, 500 * STEP_FADE]
         factor = glide_factor(program, unit)
         expected = (STEP_GLIDE / 8192) ** 4096
         tau = time_constant_s(factor, 4096, 43_402.344)

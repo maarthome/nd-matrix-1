@@ -7,8 +7,14 @@
 //! once a DSP frame and hands `x` to the DSP. Both take 50 ms. The engine without the switch jumps
 //! to the new tap at once.
 //!
-//! ASSUMED: when the time moves again during a fade, the new time waits for the fade to end (the
-//! ARM rate limits its writes; the period is not measured).
+//! A time that moves again during a fade restarts it: both ARM paths set the old tap to the
+//! previous target and the weight to 0 before they write the new one. On the piano and synth units
+//! the ARM runs 30,646 instructions between the two `step` writes, more than a PRU frame, so the
+//! PRU sees the zero (`tools/pru_delay.py record`, `check`; `fx-delay-pru.md` s5). The blend in
+//! flight is dropped: the output steps back to the previous target and fades from there.
+//! ASSUMED: the organ unit, whose words are the same handshake but whose timing is not measured.
+//! ASSUMED: the engine restarts on every change; the period of the ARM's rate limit on time writes
+//! is not measured.
 
 use super::fw_delay_analog::DelayUnit;
 
@@ -72,7 +78,7 @@ impl FwDelayFade {
                 steps: FULL as f64,
                 primed: true,
             };
-        } else if target != self.new && self.weight(unit) >= 1.0 {
+        } else if target != self.new {
             self.old = self.new;
             self.new = target;
             self.steps = 0.0;
@@ -118,13 +124,19 @@ mod tests {
     }
 
     #[test]
-    fn a_change_during_a_fade_waits_and_park_forgets() {
+    fn a_change_during_a_fade_restarts_it_from_the_previous_target_and_park_forgets() {
         let unit = DelayUnit::Piano;
         let mut f = FwDelayFade::default();
         f.advance(100.0, FS, unit);
-        f.advance(200.0, FS, unit);
+        for _ in 0..1000 {
+            f.advance(200.0, FS, unit);
+        }
         let t = f.advance(300.0, FS, unit);
-        assert_eq!((t.new, t.old), (200.0, 100.0));
+        assert_eq!((t.new, t.old, t.weight), (300.0, 200.0, 0.0));
+        f.advance(300.0, FS, unit);
+        let t = f.advance(300.0, FS, unit);
+        assert_eq!((t.new, t.old), (300.0, 200.0));
+        assert!(t.weight > 0.0 && t.weight < 0.01, "{}", t.weight);
         f.park();
         let t = f.advance(300.0, FS, unit);
         assert_eq!((t.new, t.weight), (300.0, 1.0));
