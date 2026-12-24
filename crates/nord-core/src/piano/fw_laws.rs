@@ -52,6 +52,7 @@ impl PianoLayer {
         XLaw {
             dyn_comp: self.level_dyn_comp(),
             harpsichord_shift: self.firmware_harpsichord_touch,
+            position_word: self.timbre_position_word(),
         }
     }
 
