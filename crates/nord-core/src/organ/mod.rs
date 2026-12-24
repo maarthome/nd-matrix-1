@@ -45,6 +45,7 @@ mod farfisa_fw;
 mod farfisa_keys;
 #[cfg(test)]
 mod farfisa_keys_tests;
+mod farfisa_lfo;
 mod farfisa_proc_gain;
 mod farfisa_wheels;
 mod firmware_bank;
@@ -294,6 +295,12 @@ pub struct OrganLayer {
     b3_tail: bool,
     farfisa_wheels: FarfisaWheels,
     farfisa_synced: (f32, f32),
+    /// `--farfisa-vibrato`, the program's Farfisa vibrato type (0..=3) and the host rate LFO.
+    farfisa_vibrato: bool,
+    pub farfisa_vibrato_type: u8,
+    farfisa_lfo: farfisa_lfo::FarfisaLfo,
+    /// `--pipe-vibrato`: no scanner model on top of the bank's Pipe vibrato ([`scanner`]).
+    pipe_vibrato: bool,
     farfisa_keys: Option<Box<farfisa_keys::FarfisaKeys>>,
     /// Opt-in B3 Bass processor stage (`set_b3_bass_processor`, `b3_bass_stage.rs`).
     b3_bass_processor: bool,
@@ -358,6 +365,8 @@ impl OrganLayer {
         std::mem::swap(&mut self.leslie_fw_drive, &mut other.leslie_fw_drive);
         std::mem::swap(&mut self.b3_fw_fast, &mut other.b3_fw_fast);
         std::mem::swap(&mut self.b3_scanner, &mut other.b3_scanner);
+        std::mem::swap(&mut self.farfisa_vibrato, &mut other.farfisa_vibrato);
+        std::mem::swap(&mut self.pipe_vibrato, &mut other.pipe_vibrato);
         // a stage handed over from the parts has not seen the choice yet
         self.set_b3_processor_fast(self.b3_fw_fast);
         self.set_b3_bass_exact(self.b3_bass_exact);
@@ -433,6 +442,10 @@ impl OrganLayer {
             b3_tail: true,
             farfisa_wheels: FarfisaWheels::new(),
             farfisa_synced: (0.0, f32::NAN),
+            farfisa_vibrato: false,
+            farfisa_vibrato_type: 0,
+            farfisa_lfo: farfisa_lfo::FarfisaLfo::default(),
+            pipe_vibrato: false,
             farfisa_keys: None,
             farfisa_processor: false,
             b3_bass_processor: false,
@@ -680,7 +693,9 @@ impl OrganLayer {
 
         // 5. Hammond Scanner Vibrato & Chorus (V1-V3, C1-C3)
         //    (with `--b3-scanner on` the B3 processor stage has already run the firmware's).
-        let scanner_out = if self.b3_scanner_replaces() {
+        // (the Farfisa generator's own LFO replaces the model with `--farfisa-vibrato on`)
+        let replaced = self.b3_scanner_replaces() || self.farfisa_lfo_setting().is_some();
+        let scanner_out = if replaced || self.pipe_bank_vibrato() {
             dry
         } else {
             self.process_scanner(dry, inv_fs)

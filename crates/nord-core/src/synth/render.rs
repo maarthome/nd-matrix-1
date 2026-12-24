@@ -60,7 +60,10 @@ impl SynthLayer {
         };
 
         // 2. Advance Arpeggiator
+        self.age_in_render = true;
         self.tick_arpeggiator(inv_fs);
+        self.age_in_render = false;
+        self.age_frame += 1;
 
         // 3. Render and sum polyphonic voices
         let mut mix_l = 0.0f32;
