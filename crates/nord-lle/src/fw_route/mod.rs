@@ -19,6 +19,7 @@
 //!   since keeps only its newer half); FX core 2's output reaching FX core 1 one pass later.
 
 pub mod desc;
+mod footprint;
 mod levels;
 pub mod organ;
 pub mod plan;
@@ -173,6 +174,14 @@ impl PassHook for Hook {
                 }
             }
         }
+    }
+
+    fn before_touches(&self, node: usize) -> u64 {
+        self.reads_before(node)
+    }
+
+    fn after_writes(&self, node: usize) -> u64 {
+        self.writes_after(node)
     }
 
     fn after(&mut self, node: usize, nodes: &mut [Box<dyn BusNode>]) {

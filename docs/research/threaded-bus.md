@@ -96,6 +96,20 @@ Command: `lle_engine_run --dir IMG --boot-log IMG/boot_log.jsonl --volume 127 --
 
 EMPIRICAL, one shared container: read the second digit as noise. The host buffer is silent with the assumed routing (equal state, not equal audio) and non-silent with the firmware routing (peak 0.013124, 7232 non-zero samples), where the routing hook keeps the passes serial. `uop` with 4 threads on 4 vCPUs gained nothing over 2 in two of three runs (cause not measured).
 
+### 6.1 Firmware routing with declared footprints
+
+Checked: 2026-12-24, same host, images and command as section 6, `--fx-routing firmware`, median of 3 (Astoria one run).
+
+| Program, ticks | Tier | 1 thread | 4 threads | Digest |
+|---|---|---:|---:|---|
+| B3, 8000 | `interp` | 18.15 s | 12.62 s | `5ed0e3e27ac9952f` |
+| B3, 8000 | `uop` | 11.76 s | 9.28 s | `5ed0e3e27ac9952f` |
+| Astoria Grand, 6000 | `interp` | 13.82 s | 9.10 s | `ba2d6ff733d7bc01` |
+
+The B3 host buffer is not silent (7232 non-zero samples, peak 0.013124), so this is equal audio too. PNO core 1 stays a wave of its own: its `after` writes PNO core 2's window. EMPIRICAL, one shared container.
+
+A second session on the same container, after merging `main`, gave less for the same B3 `interp` command: 1 thread 18.30 to 19.23 s, 4 threads 14.69 to 16.47 s (six runs each, same digest). The binary of the first session measured the same as the new one in that session, so the difference is the host and not the code: four busy Python processes took 1.58 s against 0.9 s for one. Read the speedup with firmware routing as 1.2x to 1.4x on this host.
+
 ## Implications
 
 * The audio bus no longer forces all chips onto one thread: `ThreadedBus` is a drop-in for `AudioBus` in the engine (same routes, same host buffer, same digest) once `build_node` returns `Box<dyn BusNode + Send>` (a one-line change in `lle_system.rs`, left to the lle4-audio lane to avoid a conflict).
