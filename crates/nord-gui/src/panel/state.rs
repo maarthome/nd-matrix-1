@@ -1,6 +1,6 @@
 //! Interactive front-panel state shared between the Modern UI, `.ns4b` library, and DAW plugin.
 
-use nord_core::fx::{Mod1Type, Mod2Type, ReverbModel};
+use crate::panel::ui_state::fx::ChainUi;
 use nord_core::organ::{OrganModel, RotarySpeed, ScannerMode};
 use nord_core::piano::{PianoCategory, PianoTimbre, VelocityTouch};
 use nord_core::synth::{FilterModel, SynthOscMode, VaWaveform};
@@ -93,23 +93,6 @@ pub struct Stage4PanelState {
 
     // Layer Effects Section (Bay 6)
     pub fx_focus: usize,
-    pub mod1_type: Mod1Type,
-    pub mod1_rate: f32,
-    pub mod1_amount: f32,
-    pub mod2_type: Mod2Type,
-    pub mod2_rate: f32,
-    pub mod2_amount: f32,
-    pub eq_drive: f32,
-    pub eq_bass: f32,
-    pub eq_mid: f32,
-    pub eq_mid_freq: f32,
-    pub eq_treble: f32,
-    pub delay_on: bool,
-    pub delay_feedback: f32,
-    pub delay_mix: f32,
-    pub reverb_model: ReverbModel,
-    pub reverb_mix: f32,
-    pub master_comp: f32,
 
     // Keybed & Panel Recall Options
     pub sync_knobs_on_program_load: bool,
@@ -218,24 +201,6 @@ impl Default for Stage4PanelState {
             preset_undone_at: 0,
 
             fx_focus: 0,
-            mod1_type: Mod1Type::Off,
-            mod1_rate: 4.0,
-            mod1_amount: 0.4,
-            mod2_type: Mod2Type::Chorus,
-            mod2_rate: 0.8,
-            mod2_amount: 0.35,
-            eq_drive: 0.0,
-            eq_bass: 0.0,
-            eq_mid: 0.0,
-            eq_mid_freq: 1000.0,
-            eq_treble: 0.0,
-            delay_on: false,
-            delay_feedback: 0.35,
-            delay_mix: 0.25,
-            reverb_model: ReverbModel::Stage,
-            reverb_mix: 0.20,
-            master_comp: 0.25,
-
             sync_knobs_on_program_load: false,
             mouse_held_note: None,
             midi_active_keys: [false; 128],
@@ -368,11 +333,6 @@ impl Stage4PanelState {
         } else {
             0
         };
-        let primary_fx = match self.fx_focus {
-            2 => &prog.synth.fx_a,
-            1 => &prog.piano.fx_a,
-            _ => &prog.organ.fx,
-        };
         if self.program_fx_global {
             // the engine's source layer may differ; the flagged blocks are identical
             let slot = [0, 1, 3][self.fx_focus.min(2)];
@@ -381,10 +341,18 @@ impl Stage4PanelState {
             self.fx_ui.global_comp = flags.compressor.then_some(slot);
             self.fx_ui.global_reverb = flags.reverb.then_some(slot);
         }
-        self.mod1_type = primary_fx.mod1_type();
-        self.mod2_type = primary_fx.mod2_type();
-        self.delay_on = primary_fx.delay_enabled;
-        self.reverb_model = primary_fx.reverb_model();
+        for (chain, fx) in self.fx_ui.chains.iter_mut().zip([
+            &prog.organ.fx,
+            &prog.piano.fx_a,
+            &prog.piano.fx_b,
+            &prog.synth.fx_a,
+            &prog.synth.fx_b,
+            &prog.synth.fx_c,
+        ]) {
+            let rack_on = chain.rack_on;
+            *chain = ChainUi::from_decoded(fx);
+            chain.rack_on = rack_on;
+        }
 
         // Physical potentiometer knobs remain fixed if sync_knobs_on_program_load is false (matching NS4 hardware).
         if self.sync_knobs_on_program_load {
@@ -394,40 +362,6 @@ impl Stage4PanelState {
             self.synth_attack = (prog.synth.layer_a.env_attack_ms / 1000.0).clamp(0.001, 2.0);
             self.synth_decay = (prog.synth.layer_a.env_decay_ms / 1000.0).clamp(0.01, 4.0);
             self.synth_release = (prog.synth.layer_a.env_release_ms / 1000.0).clamp(0.01, 4.0);
-            self.master_comp = (prog.global.master_compressor / 10.0).clamp(0.0, 1.0);
-            self.mod1_rate =
-                nord_core::fx::mod1_rate_hz_of_norm(primary_fx.mod1_type(), primary_fx.mod1_rate);
-            self.mod1_amount = if primary_fx.mod1_enabled {
-                primary_fx.mod1_amount
-            } else {
-                0.0
-            };
-            self.mod2_rate = 0.1 + primary_fx.mod2_rate * 9.9;
-            self.mod2_amount = if primary_fx.mod2_enabled {
-                primary_fx.mod2_amount
-            } else {
-                0.0
-            };
-            self.eq_drive = if primary_fx.amp_enabled {
-                (primary_fx.amp_drive / 10.0).clamp(0.0, 1.0)
-            } else {
-                0.0
-            };
-            self.eq_bass = primary_fx.eq_bass_db;
-            self.eq_mid = primary_fx.eq_mid_db;
-            self.eq_mid_freq = primary_fx.eq_mid_freq_hz();
-            self.eq_treble = primary_fx.eq_treble_db;
-            self.delay_feedback = primary_fx.delay_feedback;
-            self.delay_mix = if primary_fx.delay_enabled {
-                primary_fx.delay_mix
-            } else {
-                0.0
-            };
-            self.reverb_mix = if primary_fx.reverb_enabled {
-                primary_fx.reverb_amount
-            } else {
-                0.0
-            };
         }
     }
 }
