@@ -31,8 +31,15 @@ impl PianoLayer {
     }
 
     /// Whether the extra voice may take the damper-down stroke: always, unless
-    /// `firmware_string_res` lets the layer's String Res decide.
+    /// `firmware_string_res` lets the layer's String Res decide, or `firmware_half_pedal` finds
+    /// the pedal half down at the strike.
+    ///
+    /// VERIFIED (ARM run, `docs/research/piano-half-pedal.md` s2): with CC64 = 64 before the
+    /// note-on the extra voice is the second normal stroke, and the key-up starts from it.
     pub(super) fn extra_voice_string_res(&self) -> bool {
+        if self.firmware_half_pedal && self.damper_half {
+            return false;
+        }
         !self.firmware_string_res || self.effective_string_res()
     }
 

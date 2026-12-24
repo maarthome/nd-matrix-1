@@ -376,4 +376,39 @@ mod tests {
             assert_eq!(key_up.stroke_idx, Some(record), "struck {struck}");
         }
     }
+
+    /// VERIFIED: `(note, velocity, record offset, F15)` of the key-up after a strike under a half
+    /// pedal, Soft Release on, Velvet Grand, each from a fresh boot (`piano-half-pedal.md` s2).
+    /// Returns early without the factory backup (D20).
+    #[test]
+    fn half_pedal_key_ups_equal_the_arm() {
+        let path = std::env::var_os("NS4_FACTORY_BACKUP")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| {
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b")
+            });
+        if !path.is_file() {
+            return;
+        }
+        let archive = Ns4BackupArchive::open(&path).unwrap();
+        let mut file = std::fs::File::open(&path).unwrap();
+        let bytes = archive
+            .read_entry(&mut file, "Piano/Grand/Velvet Grand Med 6.1.npno")
+            .unwrap();
+        let model = NpnoLevel::parse(&bytes).unwrap();
+        for (note, velocity, word) in [
+            (60, 90, 0.517_632f32),
+            (60, 110, 0.455_861),
+            (60, 127, 0.410_845),
+            (36, 64, 0.567_752),
+            (36, 90, 0.450_625),
+        ] {
+            let (_, q23) = model
+                .key_up(note, velocity, TouchCurve::Medium, true, false)
+                .unwrap();
+            let got = q23 as f32 / 8_388_608.0;
+            assert!((got - word).abs() < 1e-6, "{note} {velocity}: {got} {word}");
+        }
+    }
 }

@@ -159,4 +159,21 @@ mod tests {
         render(&mut piano, 480);
         assert!((env(&piano) - before * (-0.01f32 / 0.080).exp()).abs() < 1e-3);
     }
+
+    /// A strike under a half pedal takes the second normal stroke as its extra voice, and the
+    /// key-up follows it; without the switch, or with the pedal up, the damper-down stroke.
+    #[test]
+    fn a_strike_under_a_half_pedal_drops_the_damper_down_stroke() {
+        for (switch, half, res) in [
+            (true, true, false),
+            (true, false, true),
+            (false, true, true),
+        ] {
+            let mut piano = layer(5);
+            piano.firmware_half_pedal = switch;
+            piano.damper_half = half;
+            piano.note_on(60, 100);
+            assert_eq!(piano.struck_string_res(60), res, "{switch} {half}");
+        }
+    }
 }
