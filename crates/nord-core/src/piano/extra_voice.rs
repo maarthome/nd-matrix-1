@@ -70,7 +70,7 @@ impl PianoLayer {
         let voices = model.voices_dyn(
             effective_note,
             velocity,
-            self.touch_curve(),
+            self.touch_curve_for(note),
             self.extra_voice_string_res(),
             dyn_comp,
         );
@@ -92,7 +92,7 @@ impl PianoLayer {
                 model,
                 effective_note,
                 velocity,
-                self.touch_curve(),
+                self.touch_curve_for(note),
                 dyn_comp,
             );
             (

@@ -225,6 +225,12 @@ impl Stage4Engine {
             self.extern_note_on(i, note, v, route);
             return;
         }
+        let positions = self.aux_positions(velocity, route);
+        match layer {
+            LayerId::PianoA => self.piano_a.set_note_positions(note, positions),
+            LayerId::PianoB => self.piano_b.set_note_positions(note, positions),
+            _ => {}
+        }
         let velocity = match route {
             NoteRoute::Aux => self.aux_velocity(velocity),
             _ => velocity,

@@ -19,6 +19,26 @@ impl PianoLayer {
         }
     }
 
+    /// Sets the firmware velocity positions (per Touch edit value) the next voices of `note`
+    /// play, `None` for the positions of the velocity.
+    pub(crate) fn set_note_positions(&mut self, note: u8, positions: Option<[u8; 3]>) {
+        self.note_positions[usize::from(note.min(127))] = positions;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn note_position(&self, note: u8) -> Option<[u8; 3]> {
+        self.note_positions[usize::from(note.min(127))]
+    }
+
+    /// The Touch curve of one played note: [`Self::touch_curve`], or the note's own position.
+    pub(super) fn touch_curve_for(&self, note: u8) -> TouchCurve {
+        let curve = self.touch_curve();
+        match self.note_positions[usize::from(note.min(127))] {
+            Some(p) => TouchCurve::At(p[usize::from(curve.edit_value())]),
+            None => curve,
+        }
+    }
+
     /// Voice amplitude of sounds without a firmware level model. Off: the ASSUMED power curve of
     /// the layer's Touch. On: the Medium response times the verified level ratio of the curve
     /// (`TouchCurve::gain_vs_medium`), so Medium keeps its response and only the Touch difference
@@ -98,5 +118,23 @@ mod tests {
         );
         assert!(level(VelocityTouch::Heavy, true) < medium);
         assert!(level(VelocityTouch::Light, true) > medium);
+    }
+
+    #[test]
+    fn a_note_position_replaces_the_curve_of_that_note_only() {
+        let mut layer = PianoLayer::new(48_000.0);
+        layer.touch = VelocityTouch::Light;
+        layer.set_note_positions(60, Some([10, 20, 30]));
+        assert_eq!(layer.touch_curve_for(60), TouchCurve::At(30));
+        assert_eq!(layer.touch_curve_for(60).velocity_position(1), 30);
+        assert_eq!(layer.touch_curve_for(61), TouchCurve::Light);
+        layer.firmware_touch = false;
+        assert_eq!(
+            layer.touch_curve_for(60),
+            TouchCurve::At(20),
+            "Medium plays"
+        );
+        layer.set_note_positions(60, None);
+        assert_eq!(layer.touch_curve_for(60), TouchCurve::Medium);
     }
 }
