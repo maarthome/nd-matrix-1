@@ -62,7 +62,8 @@ def test_zero_window_counts_between_the_two_step_stores():
     assert pd.zero_window(marks) == 1500
 
 
-def test_the_limit_cases_bracket_the_250_ms_spacing():
+def test_an_early_change_lands_one_spacing_after_itself():
     assert pd.RATE_LIMIT_TICKS / 24_000 == 0.25
-    assert pd.LIMIT_CASES == ((0, 0), (5999, 0), (6000, 1))
-    assert 10_000 < pd.FRAME_CYCLES < 11_000
+    assert [pd.landing_tick(t) for t in (4800, 5999, 6000, 9000)] == [10800, 11999, 6000, 9000]
+    # the boundary cases `record` runs agree with it
+    assert [int(pd.landing_tick(t) == t) for t, _ in pd.LIMIT_CASES[1:]] == [0, 1]

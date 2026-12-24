@@ -205,6 +205,47 @@ def limit_calls(rig, unit: int, emu) -> list[int]:  # noqa: ANN001  # pragma: no
     return out
 
 
+def retry_lands(rig, unit: int, emu, change: int = 4800) -> int:  # noqa: ANN001  # pragma: no cover
+    """A new time `change` ticks after the last write, then the timer stepped until the method is
+    called: ticks after the last write of that call (to 20 ticks)."""
+    from unicorn import UC_HOOK_CODE
+    from unicorn.arm_const import UC_ARM_REG_R4
+
+    address, _ = rig.reset(unit, True)
+    rig.set(address, "Edt_Effects_kDlyEnable", 1)
+    rig.set(address, "Edt_Effects_kDlyClkEnable", 0)
+    rig.set(address, "Edt_Effects_kDlyRateClkDiv", 8192, 6_000_000)
+    last: list[int] = []
+    landed: list[int] = []
+
+    def tick() -> int:
+        return int.from_bytes(bytes(emu.uc.mem_read(0x8000_1DC0, 8)), "little")
+
+    def on_compare(uc, *_) -> None:  # noqa: ANN001
+        if not last:
+            obj = uc.reg_read(UC_ARM_REG_R4)
+            last.append(int.from_bytes(bytes(uc.mem_read(obj + LAST_WRITE, 8)), "little"))
+            uc.mem_write(0x8000_1DC0, (last[0] + change).to_bytes(8, "little"))
+
+    hooks = [
+        emu.uc.hook_add(UC_HOOK_CODE, on_compare, begin=LIMIT_COMPARE, end=LIMIT_COMPARE),
+        emu.uc.hook_add(
+            UC_HOOK_CODE, lambda *_: landed.append(tick()), begin=TIME_METHOD, end=TIME_METHOD
+        ),
+    ]
+    rig.set(address, "Edt_Effects_kDlyRateClkDiv", 4000, 2_000_000)
+    # step the timer to just under the expected landing, then over it
+    at = landing_tick(change) - 200
+    for n in range(60):
+        if landed:
+            break
+        emu.uc.mem_write(0x8000_1DC0, (last[0] + at + 20 * n).to_bytes(8, "little"))
+        rig.set(address, "Edt_Effects_kDlyMix", 64 + n % 2, 300_000)
+    for h in hooks:
+        emu.uc.hook_del(h)
+    return landed[0] - last[0] if landed else -1
+
+
 def record(code: Path, sram: Path, cache: Path, params: Path) -> int:  # pragma: no cover
     """Harness run: the ARM's writes for three time changes per unit and mode."""
     import arm_edit_capture as cap
@@ -226,6 +267,9 @@ def record(code: Path, sram: Path, cache: Path, params: Path) -> int:  # pragma:
         got = limit_calls(rig, unit, emu)
         print(f"unit {unit}: calls of a new edit {[t for t, _ in LIMIT_CASES]} ticks later: {got}")
         bad += got != [n for _, n in LIMIT_CASES]
+        lands = retry_lands(rig, unit, emu)
+        print(f"unit {unit}: a change 4800 ticks after a write is written at {lands} ticks")
+        bad += not 0 <= lands - landing_tick(4800) <= 100
     for unit, index in UNIT_RECORDS.items():
         for mode in (0, 1):
             address, _ = rig.reset(unit, True)
@@ -329,6 +373,12 @@ LIMIT_CASES = ((0, 0), (RATE_LIMIT_TICKS - 1, 0), (RATE_LIMIT_TICKS, 1))
 #: write time, with the delay object in `r4`; the time of that write is at `+0x50`
 LIMIT_COMPARE, LAST_WRITE = 0xC002_4D80, 0x50
 ORGAN_UNIT = 3
+
+
+def landing_tick(change: int) -> int:
+    """Ticks after the last write at which a change made `change` ticks after it is written: at
+    once from the spacing on, else one spacing after the change, which arms the retry."""
+    return change if change >= RATE_LIMIT_TICKS else change + RATE_LIMIT_TICKS
 
 
 def fade_stores(program: bytes, unit: int, at: list[int]) -> dict[int, int]:

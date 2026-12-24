@@ -41,7 +41,7 @@ One call a DSP pass is 21,701 calls a second, so the fade lasts 1093 calls = **5
 
 `FirmwareFx::delay_time_fade` (`--fx-delay-time-fade`, off by default; `fx/fw_delay_fade.rs`): Digital mode (every unit since [fx-delay-pru](fx-delay-pru.md)). The default render is unchanged.
 
-- A time change never reaches a fade in flight: the ARM writes at most one time every 250 ms, on the organ unit too (D1425 as updated, [fx-delay-pru](fx-delay-pru.md) s5).
+- A time change never reaches a fade in flight: the ARM writes at most one time every 250 ms and retries an early change 250 ms after it, on the organ unit too (D1431, [fx-delay-pru](fx-delay-pru.md) s5).
 - ASSUMED: the engine's interpolated read stands in for the integer taps (`trunc(c) + 2`).
 
 ## 5. Factory programs
