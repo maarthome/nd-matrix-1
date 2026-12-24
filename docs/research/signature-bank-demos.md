@@ -1,6 +1,6 @@
 # Signature sound bank demos against the core and the LLE
 
-- **Checked date:** 2026-12-24 (core and tools built at `f33c8a270`; LLE passage renders of the first 15 demos from `633b19252`, of the other 10 from `f33c8a270`; OS v1.66).
+- **Checked date:** 2026-12-24 (core and tools built at `f33c8a270`; LLE passage renders of the first 15 demos from `633b19252`, of the other 10 from `f33c8a270`, and of Dirt 808 BA and AfroBean redone after the sample feed fix of #1483, [sample-pitch-census](sample-pitch-census.md) section 10; OS v1.66).
 - **Sources (downloaded locally, never committed):** the nine Nord Stage 4 signature sound banks and their demo audio under `https://www.nordkeyboards.com/sounds/signature-sound-banks/<slug>/`, slugs `mr-klynik-stage-4-sound-bank`, `danny-lopez-signature-sound-bank`, `bryn-bliska-sound-bank-for-nord-stage-4`, `markus-jagerstedt-sound-bank`, `brandon-coleman-stage-4-sound-bank`, `filipe-martins-sound-bank`, `michael-bereal-sound-bank-ns4`, `sean-alexander-sound-bank-for-nord-stage-4`, `christian-almiron-sound-bank`. Download approved by the repository owner on 2026-12-24.
 - **Question:** where does the emulator differ from the instrument on these demos, and is each difference a port gap (core against LLE) or something neither model has (LLE against recording)?
 - **Data:** [signature-bank-demos.csv](data/signature-bank-demos.csv), [signature-bank-demos-tails.csv](data/signature-bank-demos-tails.csv), [signature-bank-demos-pitch.csv](data/signature-bank-demos-pitch.csv), [signature-bank-demos-pitch-moon.csv](data/signature-bank-demos-pitch-moon.csv), [signature-bank-demos-pitch-mikes.csv](data/signature-bank-demos-pitch-mikes.csv), [signature-bank-demos-velocity.csv](data/signature-bank-demos-velocity.csv), and the passages and switches in [signature-bank-demos.json](data/signature-bank-demos.json) (numbers and program names only). Tools: `tools/demo_notes.py`, `tools/demo_metrics.py`, `tools/demo_compare.py`.
@@ -14,7 +14,7 @@ Ranked by size and confidence. "Core" is the default render with `NS4_WAVE_TABLE
 | Rank | Difference | Programs | Core against LLE | LLE against recording | Confidence |
 |---:|---|---|---|---|---|
 | 1 | **Env To Pitch holds half its depth.** The core default settles 5.5 to 6.4 st off the note; the LLE settles on it | Pitch Saw FLP, Moon Slide BC, Mikes Whip Xtn (the only three of the 25 that use it) | port gap on all three | agrees on Pitch Saw (within 0.8 st along the scoop); not testable on the other two | **High** |
-| 2 | **Unison is narrower than in the LLE, and `--synth-stage-unison` closes only part of it.** It does on Voyage BA (core mono, switch within 0.6 dB of the LLE) and i Saw it ALL (within 1.5 dB). It moves Synth Wav80 1 dB away, and leaves the audio of Nice PL and Klynikallin byte-identical, 3.3 to 3.4 dB narrower than the LLE (not shown that unison causes that gap) | Voyage BA, i Saw it ALL, Synth Wav80, Nice PL, Klynikallin | port gap | Voyage BA and i Saw recordings 10 to 16 dB wider still | **High** on Voyage BA; medium elsewhere |
+| 2 | **Unison is narrower than in the LLE, and `--synth-stage-unison` closes only part of it.** It does on Voyage BA (core mono, switch within 0.6 dB of the LLE) and i Saw it ALL (within 1.5 dB). It moves Synth Wav80 1 dB away, and leaves the audio of Nice PL and Klynikallin byte-identical, 3.3 to 3.4 dB narrower than the LLE (not shown that unison causes that gap). On Dirt 808 BA it closes part (core -88, switch -43, LLE -31 dB) | Voyage BA, i Saw it ALL, Dirt 808 BA, Synth Wav80, Nice PL, Klynikallin | port gap | Voyage BA and i Saw recordings 10 to 16 dB wider still | **High** on Voyage BA; medium elsewhere |
 | 3 | **LLE and `synth-combo-cutoff` are darker than the recording** on an Lp12 1800 Hz bass; the core default is closest (colour 2.4 dB, -4.3 dB above 4 kHz) | Voyage BA | core brighter than LLE by 6.5 dB at 1 to 4 kHz, 12.4 dB above 4 kHz | LLE -17.2 dB above 4 kHz (`synth-combo-cutoff` -21.6) | Medium |
 | 4 | **Synth layer of a piano program is darker than the LLE** above 1 kHz (Lp24 175 Hz with delay and reverb) | EP Filtro FLP (the synth layer of EP N Da Air agrees, so it is not general) | core -9.9 dB at 1 to 4 kHz, -21 dB above 4 kHz | not measurable (LLE has no piano here) | Medium-low |
 | 5 | **LLE is brighter than the core at 1 to 4 kHz on B3 organ programs** (4.1 to 4.7 dB); where the recording can judge, it sides with the core | McJager B, Klynikallin, KlynikChuuch | LLE brighter | McJager B +4.4 dB, Klynikallin +3.5 (core -0.2 and -0.5) | Medium-low |
@@ -84,7 +84,7 @@ Colour in dB (lower is closer). "Core / LLE" is core against the recording / LLE
 | Pluck Penta FLP (Martins, MP3) | 6-12, templates | 0.86 | 0.84 / 0.80 | 4.0 / 3.9 | 2.7 | Medium-low | nothing |
 | McJager B (Jagerstedt, MP3) | 7-13, templates | 0.57 | 0.79 / 0.76 | 4.3 / 5.2 | 4.1 (share 0.71) | Low (organ notes and rotary phase uncertain) | nothing |
 | Wannabe Guit BB (Bliska, WAV) | 0-7, YIN | 0.88 | 0.88 / 0.67 | 3.1 / not used | not used | Low | the render does not hold the pitches; cause not found |
-| Dirt 808 BA (Lopez, WAV) | 0-6.4, YIN | 0.75 | 0.85 / 0.30 | 1.0 / not used | not used | Medium-low (core only) | the sample layer (DLO 808) comes out wrong |
+| Dirt 808 BA (Lopez, WAV) | 0-6.4, YIN | 0.75 | 0.85 / 0.84 | 1.0 / 2.3 | 2.4 (share 0.57) | Medium-low | nothing |
 | EP Filtro FLP (Martins, MP3) | 13-20, templates | 0.12 | 0.73 / - | 4.1 / - | synth layer 5.5 | Very low against the recording | the piano (piano and synth do not run together) |
 | Twilite EP (Bereal, MP3, decrackled) | 13-20, templates | 0.88 | 0.89 / - | 3.0 / - | synth layer 2.2 | Low (velocity, post-processing) | the piano |
 | Pure (Klynik, WAV) | 13-20, Transkun | 1.00 | 0.86 / 0.52 | 3.8 / not used | not used | Low (velocity) | piano release: notes pile up |
@@ -96,7 +96,7 @@ Colour in dB (lower is closer). "Core / LLE" is core against the recording / LLE
 | Klynikallin (Klynik, WAV) | 11-17, templates | 0.86 | 0.90 / 0.89 | 2.1 / 2.5 | 3.3 (share 0.86) | Low against the recording (sample layer missing) | nothing else |
 | KlynikChuuch (Klynik, WAV) | 3-9, templates (organ) | 0.86 | 0.85 / - | 2.0 / - | organ 3.9 | Low (velocity) | the piano |
 | EP N Da Air (Bereal, MP3) | 21-27, templates | 0.86 | 0.88 / - | 5.4 / - | synth layer 1.2 | Low (velocity) | the piano |
-| AfroBean (Klynik, WAV) | 0-6, templates | 0.86 | 0.85 / - | 2.3 / - | not used (share 0.00) | Low | the piano; its sample and analog layers do not play the core's pitches, cause not found |
+| AfroBean (Klynik, WAV) | 0-6, templates | 0.86 | 0.85 / - | 2.3 / - | sample and analog layers 3.2 | Low (velocity) | the piano |
 | Mikes Whip Xtn (Almiron, MP3) | 6-12, templates | 0.86 | 0.82 / - | 2.8 / - | synth layer 4.7 (share 0.50) | Low (bass keys biased, section 4) | the piano |
 | Hire DLOPEZ (Lopez, WAV) | 10-16, templates | 1.00 | 0.88 / - | 3.7 / - | not used | Low (sample layer missing) | the piano |
 | Noirbed (Klynik, WAV) | 12-18, templates | 0.57 | 0.78 / - | 4.7 / - | not used | Low (sample layer missing) | the piano |
@@ -115,7 +115,7 @@ Two faults of the LLE piano route, both worked around in `demo_compare.py`: an A
 | Synth Wav80 | -1.2 | -2.5 | -3.5 | -1.1 |
 | Nice PL | 0.8 | -3.0 | -3.0 (same audio) | 1.1 |
 | Klynikallin | -3.9 | -6.8 | -6.8 (same audio) | -3.6 |
-| Dirt 808 BA | 10.4 | -87.8 | -43.0 | -25.9 (not usable) |
+| Dirt 808 BA | 10.4 | -87.8 | -43.0 | -31.5 |
 
 Voyage BA, i Saw it ALL and Dirt 808 BA are WAV files of one author, so a widener on those demos cannot be ruled out: the excess over the LLE is not evidence yet.
 
@@ -124,7 +124,7 @@ Voyage BA, i Saw it ALL and Dirt 808 BA are WAV files of one author, so a widene
 | Switch | Better | Worse | No change |
 |---|---|---|---|
 | `synth-combo-cutoff` (seven switches) | Wannabe Guit BB (colour 3.1 to 2.2 dB) | Voyage BA (2.4 to 6.1), Pluck Penta FLP (4.0 to 5.1) | the other synth programs, within 0.3 dB |
-| `--synth-stage-unison` | Voyage BA and i Saw width, towards the LLE | Synth Wav80 (width away from the LLE; colour 1.3 to 1.8) | audio identical on Nice PL, Klynikallin, Pluck Penta |
+| `--synth-stage-unison` | Voyage BA, i Saw and Dirt 808 width, towards the LLE | Synth Wav80 (width away from the LLE; colour 1.3 to 1.8) | audio identical on Nice PL, Klynikallin, Pluck Penta |
 | `--legacy-synth-osc-env-morph` | Pitch Saw, Moon Slide, Mikes Whip pitch (section 1.1) | Mikes Whip colour 2.8 to 4.7 (its keys were estimated with the default law) | programs without Env To Pitch not rendered |
 | organ `b3-processor` with `b3-scanner` | - | KlynikChuuch (2.0 to 2.3) | McJager B, Klynikallin |
 | `--firmware-all` | Klynikallin (2.1 to 1.8) | McJager B (4.3 to 5.2), KlynikChuuch (2.0 to 5.0) | no synth or piano program |
@@ -196,6 +196,6 @@ The LLE images are built as in [native-vs-lle-full-sound](native-vs-lle-full-sou
 - Read the decay threshold in the running LLE after a recall, and find the ARM or DSP write that sets it (OQ99).
 - Render Voyage BA in the LLE with the amp off to see whether the dark top is the filter or the half rate FX units.
 - Find why Nice PL and Klynikallin are narrower in the core than in the LLE: render both without unison and without effects in each.
-- Find why the LLE does not hold the pitches of Wannabe Guit BB and AfroBean, renders the DLO 808 layer wrong, and is silent for the layer B upright.
+- Find why the LLE does not hold the pitches of Wannabe Guit BB, and is silent for the layer B upright.
 - Fix or report the two piano route faults of `lle_engine_run`.
 - Fetch the three missing samples with the owner's approval and rerun Hire DLOPEZ, Noirbed and Klynikallin.
