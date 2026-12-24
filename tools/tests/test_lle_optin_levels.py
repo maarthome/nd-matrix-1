@@ -2,6 +2,7 @@ import argparse
 from pathlib import Path
 
 import lle_optin_levels as optin
+import pytest
 
 
 def row(**kw):
@@ -39,3 +40,28 @@ def test_the_organ_sweep_renders_organ_only_copies_with_the_set_flags():
     assert cmd[-2:] == ["--organ-level", "chain"]
     a.kind = "piano"
     assert "--organ-only" not in optin.native_command(a, "fx1", optin.PIANO_SETS["fx1"])
+
+
+def test_a_failed_oracle_run_is_not_counted_as_silent(tmp_path, monkeypatch):
+    monkeypatch.setattr(optin.census, "run_oracle", lambda *_: {"rc": 1})
+    a = argparse.Namespace(work=tmp_path, lle_dir=tmp_path, bin=tmp_path)
+    assert optin.organ_reference(a, {"slug": "x"}) is optin.FAILED
+    # a run that reports success and writes no WAV is a failure too
+    monkeypatch.setattr(optin.census, "run_oracle", lambda *_: {"rc": 0})
+    assert optin.organ_reference(a, {"slug": "x"}) is optin.FAILED
+    refs = {"f": optin.FAILED, "s": {"level": -200.0}, "n": None, "m": {"level": -20.0}}
+    assert optin.split_refs(refs) == (["m"], ["s", "n"], ["f"])
+
+
+def test_oracle_renders_are_reused_only_for_the_same_runner_and_images(tmp_path):
+    (tmp_path / "default").mkdir()
+    (tmp_path / "FX").mkdir()
+    image = tmp_path / "FX" / "core1_sram.bin"
+    image.write_bytes(b"a")
+    (tmp_path / "lle_engine_run").write_bytes(b"runner")
+    a = argparse.Namespace(work=tmp_path, lle_dir=tmp_path, bin=tmp_path)
+    optin.claim_oracle(a)
+    optin.claim_oracle(a)
+    image.write_bytes(b"b")
+    with pytest.raises(SystemExit, match="another oracle"):
+        optin.claim_oracle(a)

@@ -57,6 +57,8 @@ ORGAN_SETS = {
     ],
 }
 PIANO_SETS = {"default": [], "fx1": ["--firmware-piano-fx1"]}
+#: Marks a program whose LLE run failed, so it is not counted as silent.
+FAILED = {"failed": True}
 
 
 def single_piano_a(row: dict) -> bool:
@@ -64,13 +66,22 @@ def single_piano_a(row: dict) -> bool:
     return census.piano_only(row) and row["piano_layer"] == "A" and not row["piano_one_of_two"]
 
 
-def organ_reference(a, row: dict) -> dict | None:  # pragma: no cover - needs firmware
+def claim_oracle(a) -> None:
+    """Ties the finished LLE renders of the work directory to this runner and these images
+    (`lle_full_census.claim_work`): a resume with another one stops."""
+    exe = (a.bin / "lle_engine_run").resolve()
+    census.claim_work(a.work / "default", census.oracle_stamp(a.lle_dir, exe))
+
+
+def organ_reference(a, row: dict) -> dict | None:
     base = a.work / "default"
     if not census.done(base, row["slug"], "dry"):
-        census.run_oracle(base, a.lle_dir, a.bin / "lle_engine_run", row, "dry")
+        run = census.run_oracle(base, a.lle_dir, a.bin / "lle_engine_run", row, "dry")
+        if run["rc"] != 0:
+            return FAILED
     wav = census.paths(base, row["slug"], "dry")[0]
     if not wav.exists():
-        return None
+        return FAILED
     ref = audio.measure(audio.read_wav(wav))
     ref["level"] += DAC_DB
     return ref
@@ -84,6 +95,19 @@ def piano_reference(a, row: dict) -> dict | None:  # pragma: no cover - needs fi
         scratch.work = a.work / "tap"
         got = balance.piano_rows(scratch, z, row["entry"])[0]
     return None if got["lle"] is None else {"level": got["lle"]}
+
+
+def split_refs(refs: dict[str, dict | None]) -> tuple[list[str], list[str], list[str]]:
+    """Program slugs as (measured, silent, failed)."""
+    measured, silent, failed = [], [], []
+    for slug, ref in refs.items():
+        if ref is FAILED:
+            failed.append(slug)
+        elif ref is None or not math.isfinite(ref["level"]) or ref["level"] < -90:
+            silent.append(slug)
+        else:
+            measured.append(slug)
+    return measured, silent, failed
 
 
 def gap_of(kind: str, native: Path, ref: dict) -> dict:
@@ -146,26 +170,25 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs firm
     index = [r for r in census.load_index(base) if "error" not in r]
     if a.kind == "piano":
         index = [r for r in index if single_piano_a(r)]
+    if a.kind == "organ":
+        claim_oracle(a)
     ref_of = piano_reference if a.kind == "piano" else organ_reference
     with ThreadPoolExecutor(a.jobs) as pool:
         refs = dict(zip([r["slug"] for r in index], pool.map(lambda r: ref_of(a, r), index)))
-    rows, silent = [], []
-    for row in index:
-        slug = row["slug"]
-        ref = refs[slug]
-        if ref is None or not math.isfinite(ref["level"]) or ref["level"] < -90:
-            silent.append(slug)
-            continue
+    measured, silent, failed = split_refs(refs)
+    rows = []
+    for slug in measured:
         out = {"program": slug}
         for name in sets:
             native = a.work / name / "native" / f"{slug}.dry.wav"
             if native.exists():
-                out[name] = gap_of(a.kind, native, ref)
+                out[name] = gap_of(a.kind, native, refs[slug])
         rows.append(out)
-    result = {"summary": summarize(rows, list(sets)), "silent": silent, "rows": rows}
+    summary = summarize(rows, list(sets))
+    result = {"summary": summary, "silent": silent, "failed": failed, "rows": rows}
     a.json.write_text(json.dumps(result, indent=1) + "\n")
-    print(json.dumps(result["summary"], indent=1), f"\nsilent: {len(silent)}")
-    return 0
+    print(json.dumps(summary, indent=1), f"\nsilent: {len(silent)}, failed: {len(failed)}")
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
