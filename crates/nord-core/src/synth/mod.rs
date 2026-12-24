@@ -291,6 +291,8 @@ mod tests_strip;
 mod tests_super_lp24_a25;
 mod voice;
 mod voice_alloc;
+mod voice_pool;
+pub use voice_pool::SYNTH_POOL_VOICES;
 pub mod voice_edges;
 
 #[cfg(test)]
@@ -760,8 +762,15 @@ pub struct SynthLayer {
     /// Shared sinc kernels for `SAMPLES` playback, built at construction (TD-08).
     sinc_kernels: Arc<crate::sinc::SincKernelSet>,
 
-    // 16 Polyphonic Voices
-    voices: [SynthVoice; MAX_SYNTH_VOICES],
+    /// [`SYNTH_POOL_VOICES`] slots, of which [`Self::voice_limit`] are used (heap: see
+    /// `uni_stages`).
+    voices: Vec<SynthVoice>,
+    /// Opt-in `--synth-fw-voice-pool`, set with [`Self::set_fw_voice_pool`].
+    pub(crate) fw_voice_pool: bool,
+    /// Audio frame of the next sample, set by the engine each chunk (`voice_pool.rs`).
+    pub(crate) age_frame: u64,
+    /// Set while a note starts from inside the render (the arpeggiator).
+    age_in_render: bool,
     /// Per voice, the stage states of the other lane and oscillator under `stage_unison`
     /// (heap: too large for the layer value; allocated here, never on the audio path).
     uni_stages: Vec<[FwStageState; 3]>,
@@ -988,8 +997,11 @@ impl SynthLayer {
             sample_sound: None,
             sinc_kernels: sample_osc::shared_sinc_kernels(),
 
-            voices: [SynthVoice::default(); MAX_SYNTH_VOICES],
-            uni_stages: vec![Default::default(); MAX_SYNTH_VOICES],
+            voices: vec![SynthVoice::default(); SYNTH_POOL_VOICES],
+            fw_voice_pool: false,
+            age_frame: 0,
+            age_in_render: false,
+            uni_stages: vec![Default::default(); SYNTH_POOL_VOICES],
         }
     }
 
@@ -1023,7 +1035,7 @@ mod tests {
     #[test]
     fn new_layer_has_all_voices_idle() {
         let s = SynthLayer::new(48_000.0);
-        assert_eq!(s.voices.len(), MAX_SYNTH_VOICES);
+        assert_eq!(s.voice_limit(), MAX_SYNTH_VOICES);
         assert!(s.voices.iter().all(|v| !v.active));
         assert_eq!(FM_RATIOS.len(), 16);
     }

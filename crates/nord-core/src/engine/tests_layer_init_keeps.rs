@@ -80,6 +80,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         synth_arp_step_law: true,
         synth_arp_accent_law: true,
         synth_glide_law: true,
+        synth_fw_voice_pool: true,
         synth_restrike: true,
         sustain_hold: true,
         velocity_curves: true,

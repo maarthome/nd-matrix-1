@@ -259,6 +259,9 @@ impl Stage4Engine {
             LayerId::SynthB => self.synth_b.note_on_with_gain(note, velocity, gain),
             LayerId::SynthC => self.synth_c.note_on_with_gain(note, velocity, gain),
         }
+        if matches!(layer, LayerId::SynthA | LayerId::SynthB | LayerId::SynthC) {
+            self.limit_synth_pool();
+        }
     }
 
     pub(super) fn layer_note_off(&mut self, layer: LayerId, note: u8) {
