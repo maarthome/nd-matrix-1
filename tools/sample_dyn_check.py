@@ -116,8 +116,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     skipped = sum(": skipped" in line for line in lines)
     failed = len(lines) - skipped - sum(": ok;" in line for line in lines)
     print("\n".join(lines))
-    print(f"{failed} of {len(lines) - skipped} cases not as predicted, {skipped} skipped")
-    return int(bool(failed))
+    checked = len(lines) - skipped
+    print(f"{failed} of {checked} cases not as predicted, {skipped} skipped")
+    # a run that checked nothing is not a pass
+    return int(bool(failed) or not checked)
 
 
 if __name__ == "__main__":

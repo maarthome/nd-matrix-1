@@ -52,3 +52,16 @@ def test_a_program_without_velocity_is_not_exercised():
     flat = runs()
     flat[0, 30]["amp"] = flat[0, 127]["amp"]
     assert not sdc.exercised(flat)
+
+
+@pytest.mark.parametrize(
+    ("verdicts", "status"),
+    [([], 1), (["skipped, flat"], 1), (["ok;"], 0), (["ok;", "skipped, flat"], 0)],
+)
+def test_a_run_that_checks_nothing_fails(tmp_path, monkeypatch, verdicts, status):
+    cases = tmp_path / "cases.jsonl"
+    cases.write_text("".join(f'{{"slug": "s", "verdict": "{v}"}}\n' for v in verdicts))
+    monkeypatch.setattr(sdc.slc, "single_layer", lambda case: True)
+    monkeypatch.setattr(sdc, "check", lambda binary, lle_dir, case: f"s: {case['verdict']}")
+    monkeypatch.setattr(sdc.sfc, "FIELDS", {})
+    assert sdc.main([str(cases), str(tmp_path)]) == status

@@ -84,7 +84,8 @@ impl SynthLayer {
 
     /// Velocity a sample note picks its zone by after the dynamics option.
     pub(super) fn sample_zone_velocity(&self, velocity: u8) -> u8 {
-        // With the firmware's rule the stored word 3 leaves the No Dyn word clear (VERIFIED, run).
+        // The stored word 3 leaves the No Dyn word clear (VERIFIED, run), so with the firmware's
+        // rule it picks like Natural (ASSUMED: no zone choice was measured).
         let fixed = match self.sample_dynamics {
             SampleDynamics::NoDyn => true,
             SampleDynamics::NoDynFastAtk => !self.sample_pitch_fw,
