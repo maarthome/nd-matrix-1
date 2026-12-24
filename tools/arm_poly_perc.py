@@ -58,6 +58,16 @@ def differing_events(a: Sequence[Writes], b: Sequence[Writes]) -> list[int]:
     return [i for i, (x, y) in enumerate(zip_longest(a, b)) if x != y]
 
 
+def set_up_percussion(aec, emu, store: int, ids: dict[str, int]) -> None:  # noqa: ANN001
+    """Percussion on, 2nd harmonic. A failed edit raises: the key events of a run without
+    percussion would match and read as a result."""
+    for name, setting in (("enable", 1), ("harmonic", 0)):
+        aec.checked_messages(
+            aec.apply_value(emu, store, ids[name], setting, window=400_000),
+            f"percussion {name} = {setting}",
+        )
+
+
 def play(harness, value: int) -> tuple[Writes, list[int], list[Writes]]:  # noqa: ANN001  # pragma: no cover
     """Restores the harness, dispatches `value` and plays the script: the dispatch's PNO writes,
     the value cells and the PNO writes of every key event."""
@@ -70,8 +80,7 @@ def play(harness, value: int) -> tuple[Writes, list[int], list[Writes]]:  # noqa
     harness.set_drawbars(0, "888888888")
     found = aec.first_store_per_layer(aec.find_stores(emu))
     stores = [s.address for s in found if s.kind == "organ"]
-    for name, setting in (("enable", 1), ("harmonic", 0)):
-        aec.apply_value(emu, stores[0], PERC_IDS[name], setting, window=400_000)
+    set_up_percussion(aec, emu, stores[0], PERC_IDS)
     sent: Writes = []
     for store in stores:
         during, later, error = aec.apply_value(emu, store, EDIT_ID, value, window=400_000)

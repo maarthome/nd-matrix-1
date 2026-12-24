@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
+import arm_edit_capture as aec
 import arm_poly_perc as pp
+import pytest
 
 
 def test_block_summary_counts_only_the_words_of_the_edit() -> None:
@@ -32,3 +35,15 @@ def test_the_script_releases_every_key_it_presses() -> None:
 def test_arguments_are_the_images_and_the_cache() -> None:
     a = pp.parse_args(["c.bin", "s.bin", "k.snap"])
     assert (a.code, a.sram, a.cache) == (Path("c.bin"), Path("s.bin"), Path("k.snap"))
+
+
+@pytest.mark.parametrize("failing", ["enable", "harmonic"])
+def test_a_failed_percussion_setup_edit_stops_the_run(failing: str) -> None:
+    ids = {"enable": 1, "harmonic": 2}
+
+    def apply_value(emu, store, edit_id, value, window):  # noqa: ANN001, ANN202
+        return [], [], "fault" if edit_id == ids[failing] else ""
+
+    fake = SimpleNamespace(apply_value=apply_value, checked_messages=aec.checked_messages)
+    with pytest.raises(RuntimeError, match=f"percussion {failing} = .: fault"):
+        pp.set_up_percussion(fake, None, 0, ids)
