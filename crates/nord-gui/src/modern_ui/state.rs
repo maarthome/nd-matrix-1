@@ -465,6 +465,8 @@ impl ModernUiState {
             self.save_target_id = None;
             self.save_overwrite_sound = true;
             self.save_name = prog_title.to_string();
+            // Another preset's notes must not end up on the new one.
+            self.save_notes.clear();
         }
         self.save_modal_open = true;
     }
@@ -588,6 +590,14 @@ impl ModernUiState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saving_another_program_starts_with_empty_notes() {
+        let mut m = ModernUiState::new(true);
+        m.save_notes = "note of another preset".to_string();
+        m.open_save_modal_for_current("A:11", "Factory");
+        assert!(m.save_notes.is_empty());
+    }
 
     #[test]
     fn a_toast_reports_the_time_until_it_goes() {
