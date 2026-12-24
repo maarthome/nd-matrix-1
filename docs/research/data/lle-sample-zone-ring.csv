@@ -1,0 +1,40 @@
+slug,engines,flags,before_dry_level,after_dry_level,before_dry_colour,after_dry_colour,before_dry_colour9,after_dry_colour9,before_dry_tail,after_dry_tail,before_wet_level,after_wet_level,before_wet_colour,after_wet_colour,before_wet_tail,after_wet_tail
+Bank_A__B3_Old_Forest,organ+sample,sample_octave,7.4,7.4,3.5,3.5,3.5,3.5,-33.9,-33.9,9.2,9.2,8.5,8.5,-1.4,-1.4
+Bank_A__Hybrid_Str_Whl,synth+sample,sample_stand_in sample_octave,10.6,11.1,10.1,9.6,7.8,7.3,-0.2,-0.9,11.4,11.9,10.1,10.1,-0.1,-1.1
+Bank_B__Bass_Chorus_Whl,sample,sample_octave,9.1,10.5,20.8,7.3,20.8,7.3,1.9,1.1,8.8,10.6,18.4,6.7,-0.3,1.3
+Bank_B__Choral_Pad,sample,sample_stand_in sample_octave,10.3,6.9,26.5,12.6,26.9,12.6,-5.6,-6.2,8.7,5.2,26.3,13.3,-3.0,-4.2
+Bank_B__Gradient_Whl,piano+synth+sample,sample_stand_in sample_octave piano_not_compared,14.6,14.1,2.4,1.9,2.4,1.9,-2.2,-2.1,9.9,9.5,4.7,4.8,5.8,6.3
+Bank_B__Heart_Strings_II,sample,sample_stand_in sample_octave,11.5,11.2,6.5,3.8,4.1,3.8,-1.2,-1.1,11.7,11.6,7.3,4.4,-2.7,-2.6
+Bank_B__Hot_Brass,sample,sample_stand_in sample_octave,4.5,9.3,6.6,3.6,5.2,2.7,2.5,-0.3,2.8,8.6,6.4,4.2,2.5,-0.3
+Bank_B__Hybrid_Strings_2,synth+sample,sample_stand_in sample_octave,3.5,6.3,13.3,6.3,9.7,4.1,6.4,5.6,4.1,5.8,13.2,7.0,5.8,5.7
+Bank_B__Marcus_Solo_J3,sample,sample_octave,9.2,7.9,19.0,7.2,19.0,7.2,3.1,1.2,7.6,8.3,16.6,6.4,0.9,-0.0
+Bank_B__Organ_Pipe_Mix,sample,sample_stand_in sample_octave,13.4,18.2,19.9,10.5,15.5,10.4,1.3,-2.1,13.4,18.2,19.9,11.0,2.3,0.0
+Bank_B__Soul_Bass_Split,piano+sample,sample_stand_in sample_octave piano_not_compared,18.4,25.5,21.5,18.2,19.4,18.2,-0.4,3.1,18.0,25.1,20.7,17.7,4.5,-1.5
+Bank_B__Vintage_Str_Whl,sample,sample_stand_in sample_octave,-1.9,8.9,28.3,7.5,27.7,7.6,2.3,0.8,-0.1,9.9,29.9,7.7,5.1,0.2
+Bank_B__Wormhole_Organ,organ+sample,sample_stand_in sample_octave,5.8,9.5,26.1,6.0,26.1,6.0,1.2,1.3,7.6,9.3,28.1,4.3,1.2,0.3
+Bank_C__Ghost_Melody,synth+sample,sample_stand_in sample_octave,12.3,15.1,22.5,10.4,22.9,10.4,-2.2,-5.2,13.4,13.2,20.0,12.5,0.5,1.0
+Bank_C__Horn_Room,sample,sample_stand_in sample_octave,0.1,7.0,12.1,4.5,9.9,4.5,0.0,0.0,0.8,6.7,11.9,6.2,5.0,0.8
+Bank_C__Orchestra_Pd_Whl,sample,sample_stand_in sample_octave,2.5,4.2,14.6,4.1,10.8,4.1,4.1,2.3,0.9,5.2,17.2,5.4,6.2,1.9
+Bank_C__Pizz_Quintet_Spl,sample,sample_stand_in sample_octave,11.3,11.3,0.9,0.9,0.9,0.9,-0.4,-0.4,11.4,11.4,1.1,1.1,0.0,0.0
+Bank_C__Sweet_Bells,sample,sample_stand_in sample_octave,3.9,10.5,15.9,10.8,15.0,11.6,-4.0,1.1,4.4,10.7,17.0,11.3,-0.1,3.6
+Bank_C__Vista_Layer_Whl,piano+synth+sample,sample_stand_in sample_octave piano_one_of_two piano_not_compared,10.0,9.9,16.8,17.7,16.8,17.7,-3.1,-3.1,11.1,11.0,14.8,16.3,1.5,2.1
+Bank_D__Arctic_Choir_Whl,sample,sample_stand_in sample_octave,1.9,6.1,12.8,5.5,12.8,5.5,1.0,-2.2,0.7,-3.3,15.5,18.0,-0.4,-0.5
+Bank_D__Bell_Collection,sample,sample_stand_in sample_octave,1.9,8.7,17.4,14.1,18.2,11.4,-3.0,-1.3,1.9,8.6,17.2,12.5,-2.1,-1.0
+Bank_D__Finger_Bass,sample,sample_octave,8.7,11.4,14.2,8.9,14.2,8.9,1.6,2.1,9.1,12.2,11.1,6.3,3.2,0.2
+Bank_D__Upright_Bass,sample,sample_stand_in sample_octave,19.8,7.1,17.9,9.2,17.9,9.2,-3.1,0.5,18.4,6.4,16.6,9.6,-0.2,1.0
+Bank_E__Affection_Whl,piano+sample,sample_stand_in sample_octave piano_one_of_two piano_not_compared,8.1,8.1,2.2,2.2,2.0,2.0,0.0,0.0,8.1,8.1,2.2,2.2,0.1,0.1
+Bank_E__Americana_II,piano+sample,sample_stand_in sample_octave piano_not_compared,5.2,5.4,11.2,3.5,12.2,3.5,7.9,2.8,6.3,6.0,12.4,3.9,7.9,2.0
+Bank_E__Calm_Before_Whl,sample,sample_stand_in sample_octave,8.6,5.4,7.8,6.9,7.8,6.9,1.6,2.3,13.4,10.3,9.6,5.8,1.2,1.8
+Bank_E__Fast_Octaves,sample,sample_stand_in sample_octave,3.5,8.9,12.6,4.7,10.7,3.7,-0.2,2.1,3.5,9.0,12.6,4.5,-0.4,2.2
+Bank_E__Forlorn_Whl,piano+sample,sample_stand_in sample_octave piano_not_compared,17.0,9.9,31.7,6.3,29.4,6.3,-1.0,-1.9,10.7,8.6,32.1,7.5,-0.1,-2.3
+Bank_E__J3_Split_Special,piano+synth+sample,sample_octave piano_not_compared,15.5,17.5,13.6,9.8,13.5,9.5,1.0,-3.4,16.6,17.7,13.6,10.8,-2.7,-5.8
+Bank_E__Slow_Octaves,sample,sample_stand_in sample_octave,0.6,18.2,13.5,12.1,13.2,11.4,3.6,-0.3,7.0,20.1,13.2,12.7,2.9,-0.4
+Bank_E__Wind_Section_2,sample,sample_stand_in sample_octave,7.7,5.6,22.3,12.3,20.3,12.3,2.1,1.3,7.8,5.2,22.3,12.5,2.4,-1.9
+Bank_F__1905_Orchestra,sample,sample_stand_in sample_octave,4.5,9.0,11.6,2.9,8.6,3.0,1.1,2.2,1.4,9.0,13.2,3.1,1.2,1.5
+Bank_F__Aerial_Gaze,synth+sample,sample_stand_in sample_octave,4.0,3.9,8.0,8.3,8.0,8.3,15.7,15.7,5.3,5.3,5.7,5.7,-3.8,-4.0
+Bank_F__B3_Meditation_II,organ+synth+sample,sample_stand_in sample_octave,9.0,9.1,13.0,7.4,10.1,7.4,1.2,3.2,9.0,9.1,13.0,7.3,5.2,7.2
+Bank_F__Cute_Orchestra,sample,sample_stand_in sample_octave,6.6,4.9,26.0,18.9,24.0,18.9,-5.3,-3.6,11.8,7.9,22.5,13.8,-1.7,-2.7
+Bank_F__Glass_Pad,synth+sample,sample_octave,12.7,15.3,19.1,10.7,17.9,10.7,-0.1,-4.1,12.3,15.1,19.2,10.6,-3.4,-8.2
+Bank_F__Ostinato_Whl,synth+sample,sample_stand_in sample_octave,9.2,12.1,19.2,7.8,15.4,7.8,-4.5,7.5,8.4,11.7,20.3,8.6,-2.5,8.1
+Bank_F__Pearl_Str_Fl_Whl,piano+sample,sample_stand_in sample_octave piano_not_compared,11.9,11.9,2.0,2.0,2.0,2.0,0.1,0.1,11.8,11.8,2.0,2.0,0.2,0.2
+Bank_F__Unclocked_Pad,synth+sample,sample_octave,25.8,25.8,16.9,16.9,16.9,16.9,-4.8,-5.2,20.1,20.1,11.9,11.9,1.5,1.5
