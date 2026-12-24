@@ -104,6 +104,7 @@ impl BackupLibraryState {
                 } => {
                     // Superseded by a newer request, or its preset was undone: install nothing.
                     if ticket != self.piano_ticket[usize::from(slot_b)]
+                        || ticket < panel.program_ui.recall_seq
                         || from_preset && ticket < panel.preset_undone_at
                     {
                         continue;
@@ -791,5 +792,77 @@ mod tests {
             !cmds.iter().any(is_preset_edit),
             "no preset edits: {cmds:?}"
         );
+    }
+
+    /// Delivers the decode of the piano pick that holds `ticket` for Piano A.
+    fn deliver_piano(lib: &mut BackupLibraryState, ticket: u64) -> Stage4PanelState {
+        let (audio, _rx) = AudioHandle::new();
+        let mut panel = Stage4PanelState {
+            piano_a_active: false,
+            ..Default::default()
+        };
+        let sound = nord_core::piano::NpnoSound::new_synthetic("x", 60, &[0.1; 64], 48_000.0);
+        let outcome = LibraryLoadOutcome::Piano {
+            key: "Piano/x.npno".to_string(),
+            slot_b: false,
+            sound: Arc::new(sound),
+            from_program: false,
+            ticket,
+            from_preset: false,
+        };
+        lib.result_tx.send(outcome).unwrap();
+        lib.poll_results(&mut panel, &audio);
+        panel
+    }
+
+    #[test]
+    fn a_piano_decode_of_a_closed_bank_installs_nothing() {
+        let mut lib = BackupLibraryState::new();
+        let ticket = lib.next_piano_ticket(false);
+        lib.close_banks();
+        let panel = deliver_piano(&mut lib, ticket);
+        assert!(!panel.piano_a_active);
+        assert!(lib.piano_cache.is_empty());
+    }
+
+    #[test]
+    fn a_piano_pick_still_decoding_does_not_override_a_later_program() {
+        let mut lib = BackupLibraryState::new();
+        let (audio, _rx) = AudioHandle::new();
+        let ticket = lib.next_piano_ticket(false);
+        lib.load_program_entry(
+            "Program/Bank A/11 Organ.ns4p",
+            &mut Stage4PanelState::default(),
+            &audio,
+        );
+        let panel = deliver_piano(&mut lib, ticket);
+        assert!(!panel.piano_a_active);
+    }
+
+    #[test]
+    fn a_piano_pick_older_than_a_dropped_program_installs_nothing() {
+        let mut lib = BackupLibraryState::new();
+        let (audio, _rx) = AudioHandle::new();
+        let mut panel = Stage4PanelState {
+            piano_a_active: false,
+            ..Default::default()
+        };
+        let ticket = lib.next_piano_ticket(false);
+        // what a dropped .ns4p stamps before it sends the program
+        panel.program_ui.recall_seq = crate::panel::ui_state::next_order();
+        lib.result_tx
+            .send(LibraryLoadOutcome::Piano {
+                key: "Piano/x.npno".to_string(),
+                slot_b: false,
+                sound: Arc::new(nord_core::piano::NpnoSound::new_synthetic(
+                    "x", 60, &[0.1; 64], 48_000.0,
+                )),
+                from_program: false,
+                ticket,
+                from_preset: false,
+            })
+            .unwrap();
+        lib.poll_results(&mut panel, &audio);
+        assert!(!panel.piano_a_active);
     }
 }
