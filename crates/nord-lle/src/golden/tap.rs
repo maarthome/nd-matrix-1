@@ -164,6 +164,10 @@ impl<N: BusNode + ?Sized> BusNode for Tap<N> {
         self.inner.set_layer_ports(on)
     }
 
+    fn set_fx_peer(&mut self, on: bool) -> bool {
+        self.inner.set_fx_peer(on)
+    }
+
     fn set_voice_tap(&mut self, on: bool) -> bool {
         self.inner.set_voice_tap(on)
     }
@@ -283,6 +287,10 @@ impl<N: BusNode + ?Sized> BusNode for Replay<N> {
 
     fn set_layer_ports(&mut self, on: bool) -> bool {
         self.inner.set_layer_ports(on)
+    }
+
+    fn set_fx_peer(&mut self, on: bool) -> bool {
+        self.inner.set_fx_peer(on)
     }
 
     fn set_voice_tap(&mut self, on: bool) -> bool {

@@ -115,18 +115,27 @@ impl SynthLayer {
         }
 
         // Find existing note voice to re-trigger, or first inactive voice, or steal oldest/quietest
+        let limit = self.voice_limit();
+        let born = self.note_age();
         let idx = mono_idx
             // Opt-in `firmware_restrike`: the ARM gives every strike a new voice and the old one
             // keeps sounding (`docs/research/synth-sustped.md` s5).
             .or_else(|| {
-                (!self.firmware_restrike)
-                    .then(|| self.voices.iter().position(|v| v.active && v.note == note))
+                (!self.firmware_restrike && !self.fw_voice_pool)
+                    .then(|| {
+                        self.voices[..limit]
+                            .iter()
+                            .position(|v| v.active && v.note == note)
+                    })
                     .flatten()
             })
-            .or_else(|| self.voices.iter().position(|v| !v.active))
+            .or_else(|| self.voices[..limit].iter().position(|v| !v.active))
             .unwrap_or_else(|| {
+                if self.fw_voice_pool {
+                    return self.pool_victim().map_or(0, |(_, i)| i);
+                }
                 // Steal voice with lowest amp envelope
-                self.voices
+                self.voices[..limit]
                     .iter()
                     .enumerate()
                     .min_by(|(_, a), (_, b)| {
@@ -239,6 +248,7 @@ impl SynthLayer {
             UNISON_START_PHASES
         };
         self.voices[idx] = SynthVoice {
+            born,
             active: true,
             gate: true,
             note,
