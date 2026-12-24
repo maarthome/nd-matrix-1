@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path
 
 import arp_note_search as ans
@@ -103,7 +104,7 @@ def test_confirm_needs_the_image_directory() -> None:
 def fake_run(calls: list[list[str]]):
     """Stands in for `ns4 render-patch` and `lle_engine_run`: writes the arpeggio of the keys."""
 
-    def run(cmd: list[str], **_: object) -> None:
+    def run(cmd: list[str], **_: object) -> subprocess.CompletedProcess:
         calls.append(cmd)
         wav = Path(cmd[cmd.index("--wav") + 1])
         if "--events" in cmd:
@@ -115,6 +116,7 @@ def fake_run(calls: list[list[str]]):
             boot = np.zeros(int(ans.LLE_NOTE_TICK / ans.TICK_RATE * SR))
             x = np.concatenate([boot, arpeggio(up_down(keys)[:30])])
         write_wav_f32(wav, np.stack([x, x], axis=1), SR)
+        return subprocess.CompletedProcess(cmd, 0, "", "")
 
     return run
 
@@ -152,3 +154,32 @@ def test_main_prints_the_held_keys_and_confirms_them(
     assert printed[1].endswith("[62, 65]") and printed[-1].endswith("[62, 65]")
     assert printed[-2] == "LLE"
     assert json.loads(out.read_text())["rows"][0]["keys"] == [62, 65]
+
+
+def test_a_failed_render_reports_what_the_renderer_said(monkeypatch: pytest.MonkeyPatch) -> None:
+    def run(cmd: list[str], **_: object) -> subprocess.CompletedProcess:
+        return subprocess.CompletedProcess(cmd, 1, "", "error: bad program\n")
+
+    monkeypatch.setattr(ans.subprocess, "run", run)
+    monkeypatch.setattr(ans, "image_dir", lambda lle_dir, out, program: out)
+    for render in (
+        ans.ns4_renderer(Path("ns4"), Path("p.ns4p"), 1.0),
+        ans.lle_renderer(Path("lle"), Path("images"), Path("p.ns4p"), 1.0),
+    ):
+        with pytest.raises(RuntimeError, match="exited with 1: error: bad program"):
+            render((60,))
+
+
+def test_a_window_without_a_pitch_renders_nothing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls: list[list[str]] = []
+    monkeypatch.setattr(ans.subprocess, "run", fake_run(calls))
+    rec = tmp_path / "silent.wav"
+    write_wav_f32(rec, np.zeros((2 * SR, 2)), SR)
+    args = ["p.ns4p", str(rec), "--step-s", str(STEP), "--lo", "60", "--hi", "66"]
+    args += ["--confirm", "1", "--lle-dir", str(tmp_path)]
+    with pytest.raises(SystemExit):
+        ans.main(args)
+    assert "readable pitch" in capsys.readouterr().err
+    assert calls == []

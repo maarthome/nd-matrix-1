@@ -142,6 +142,14 @@ def events(keys: Sequence[int], seconds: float) -> dict:
     return {"events": [{"midi": k, "onset_s": 0.0, "offset_s": seconds} for k in keys]}
 
 
+def run_render(cmd: list[str], timeout: float) -> None:
+    """Runs a renderer; a failure carries the end of what the renderer printed."""
+    done = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout)
+    if done.returncode:
+        detail = (done.stderr or done.stdout).strip()[-2000:]
+        raise RuntimeError(f"{cmd[0]} exited with {done.returncode}: {detail}")
+
+
 def ns4_renderer(ns4: Path, program: Path, seconds: float):
     """`keys -> (rate, mono)` through `ns4 render-patch`."""
 
@@ -151,7 +159,7 @@ def ns4_renderer(ns4: Path, program: Path, seconds: float):
             ev.write_text(json.dumps(events(keys, seconds)))
             cmd = [str(ns4), "render-patch", str(program), "--events", str(ev)]
             cmd += ["--frames", str(int(seconds * 48_000)), "--wav", str(wav)]
-            subprocess.run(cmd, check=True, capture_output=True, timeout=600)
+            run_render(cmd, timeout=600)
             rate, x = read_wav(wav)
         return rate, x.mean(axis=1)
 
@@ -177,7 +185,7 @@ def lle_renderer(binary: Path, lle_dir: Path, program: Path, seconds: float):
             image = image_dir(lle_dir, Path(tmp) / "img", program)
             wav = Path(tmp) / "out.wav"
             cmd = lle_command(binary, image, keys, seconds, wav)
-            subprocess.run(cmd, check=True, capture_output=True, timeout=3600)
+            run_render(cmd, timeout=3600)
             rate, x = read_wav(wav)
         # the grid starts at the note, not at the boot
         return rate, x.mean(axis=1)[int(LLE_NOTE_TICK / TICK_RATE * rate) :]
@@ -240,6 +248,8 @@ def main(argv: list[str] | None = None) -> int:
     end = len(x) if ns.to_s is None else int(ns.to_s * rate)
     mono = x.mean(axis=1)[int(ns.from_s * rate) : end]
     rec = step_pitches(mono, rate, ns.step_s, ns.steps)
+    if all(note is None for note in rec):
+        ap.error("no step of the recording window has a readable pitch; check --from-s / --to-s")
     total = len(rec) + ns.period
     render = ns4_renderer(ns.ns4, ns.program, (total + 1) * ns.step_s)
     keys = key_sets(ns.lo, ns.hi, ns.max_keys, ns.min_keys)
