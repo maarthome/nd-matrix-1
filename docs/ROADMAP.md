@@ -131,7 +131,8 @@ The ticks below mean the model exists and is tested. Which parts match the firmw
 - [x] Piano String Res gate byte `0x54B` (`--firmware-piano-string-res-gate`, opt-in) and the key-up record choice as the ARM makes it, under the key-up opt-ins (D1373, [piano-dyncomp-soft-release](research/piano-dyncomp-soft-release.md) s4 and s5)
 - [x] Exact Aux KB velocity position on piano (`r8` input, under `--firmware-velocity-curves`, opt-in); synth not covered
 - [x] Piano release time from the sound data (`--firmware-piano-release-time`, opt-in, D1408, [piano-release-time](research/piano-release-time.md)); shaped and timed-ramp normal envelopes not ported
-- [ ] Normal envelope of the shaped and timed-ramp piano releases (s6 of the same note: the ARM law of the words is not traced)
+- [x] Shaped piano release from the ARM tables (`--firmware-piano-shaped-release`, opt-in, D1457, [piano-shaped-release](research/piano-shaped-release.md))
+- [ ] Normal envelope of the timed-ramp piano release (what ends the ramp is unknown)
 - [x] Piano attack against the firmware oracle ([piano-attack-oracle](research/piano-attack-oracle.md), D110): oracle chain equals the emulator, no attack word; slew rate word derived from the stroke record (48/48 Felt, 7/7 Velvet), opt-in
 - [ ] Reconcile the two piano clips (hardware-side gain of a held stroke or per-video recording level), then decide the slew / chain default (D22) (level part 2026-12-23: in progress in a parallel session). Done opt-in: rate word from the stroke record (D110, replaced by the record table of D1383, `npno_level/rate_table.rs`), key-up sample record (D103, D1107). Multiplier ties closed and the rate word read from the stroke table (D1383, [smp-slew](research/smp-slew.md))
 - [ ] Close the absolute level chain end to end: the piano / organ spread under the common path (D49 read ~25 dB; 18.9 dB on the same clips with the stages found since, -6.7 dB as the Part A clip mean, [level-spread-budget](research/level-spread-budget.md), OQ86), White Grand / DSoundman / Audible Genius clips under the chain, source of the start-up volume event; then flip the level defaults (re-baseline `render_hash`, GUI Firmware bar)
@@ -628,7 +629,7 @@ The ticks below mean the model exists and is tested. Which parts match the firmw
 - [ ] GitHub Support purge of old PR refs and release tag verification (`ns4-vt4r`, owner)
 - [ ] Required status checks and source-available repo description (`ns4-6fbu`, owner)
 - [x] Free check of macOS `.dmg` updater and `nordkeyboards.com` terms (`ns4-d7mg`)
-- [ ] Firmware-derived files moved to runtime loading: **Class B first**, then Class C (`ns4-u8o2`), followed by second history rewrite (`ns4-eh57`); done: Vox start words (`organ/vox_data.rs`), Farfisa processor (2026-11-23), B3 Bass chain (2026-11-24); open: `firmware_bank.rs`, class C
+- [ ] Firmware-derived files moved to runtime loading: **Class B first**, then Class C (`ns4-u8o2`), followed by second history rewrite (`ns4-eh57`); done: Vox start words (`organ/vox_data.rs`), Farfisa processor (2026-11-23), B3 Bass chain (2026-11-24); B3 Bass real path tapers and levels (2026-12-24, `ns4-vw7c`); open: `firmware_bank.rs`, class C, the other captured words of `ns4-vw7c`
 - [x] Proactive trade dress mitigation: original non-red "Slate Matrix" default panel identity (`ns4-80xe`, D251)
 - [ ] VST3 host checks in real DAWs (`ns4-pvb3`)
 - [ ] *(Deferred / optional)* Additional permission counsel review (`ns4-4qmh`; shipped in D241), trademark registration (`ns4-0s8y`; policy shipped in D241), and paid counsel review of LEGAL.md (`ns4-ns2j`)

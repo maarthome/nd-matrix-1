@@ -121,6 +121,6 @@ A hardware recording is only comparable if its OS has the same behaviour. From S
    Cheaper lead, not verified (no firmware image here): read the whole strings at `bank0_CODE.bin@0x2D3479`. `tools/ns4_fw_choices.py` keeps only the number before `semi`, and the synthetic fixture in `tools/tests/test_ns4_fw_choices.py` puts `+2` and a non-ASCII byte before each one. The real strings may show a `+2/-12` label without any run. The fixture itself is not evidence.
 2. Keep the Rate knob position for Wah PED until a pedal has moved; route the Pump pedal and CC 87 to Pump PED. ARM runs of type 9 and type 11 give the firmware behaviour.
 3. Run `lle_pump_clock.py` with a release longer than a quarter note and values 1 and 2 (OQ36).
-4. Fetch the RevJ v1.46 restore (3.14 GB, into `.reference/`) and render A:41 and A:45 for OQ56.
+4. Done (2026-12-24, [bank-v146-video](bank-v146-video.md)): the RevJ v1.46 restore carries all 77 program names of the video.
 5. Update the OQ54, OQ36, OQ56 and OQ44 rows in the PRs that act on them.
 6. A person with a browser could read the Nord User Forum threads that automated fetching could not.
