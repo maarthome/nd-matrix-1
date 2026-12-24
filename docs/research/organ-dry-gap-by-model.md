@@ -154,7 +154,7 @@ The rotary-off row was made with a local edit; `lle_census_native --ablate rotar
 
 ## Re-run 2026-12-24: level, the Leslie cabinet tables and the Vox fold
 
-`main` at `5634a758`, after the Leslie cabinet tables (#1436). The 23 organ-only programs of the census (whole program, not `--organ-only`), note and timing as above, `NS4_WAVE_TABLES` and `NS4_LESLIE_TAIL` both naming the v1.66 update file. Gaps are effects off. Level is each program's gap minus the median gap (+12.9 dB, the same in the four rows). All EMPIRICAL (run).
+`main` at `e2dde56d`, after the Leslie cabinet tables (#1436; the default renders and the oracle binary were built at `5634a758`, only synth code changed between). The 23 organ-only programs of the census (whole program, not `--organ-only`), note and timing as above, `NS4_WAVE_TABLES` and `NS4_LESLIE_TAIL` both naming the v1.66 update file. Gaps are effects off. Level is each program's gap minus the median gap (+12.9 dB, the same in the four rows). All EMPIRICAL (run).
 
 | Native render | Median colour dB | Mean absolute level gap dB |
 |---|---:|---:|
