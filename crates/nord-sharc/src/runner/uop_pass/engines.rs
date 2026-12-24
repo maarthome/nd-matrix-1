@@ -42,7 +42,10 @@ pub fn arm_for(
         None => arm_uop(core, cfg, idle_pc),
     };
     match armed {
-        Ok(report) => Ok(Some(report)),
+        Ok(report) => {
+            native_install(core);
+            Ok(Some(report))
+        }
         Err(UopError::NativeUnavailable) => {
             Err("the uop-native engine needs a build with feature \
              nord-sharc/uop-native (cargo run ... --features nord-sharc/uop-native)"
@@ -51,6 +54,26 @@ pub fn arm_for(
         Err(e) => Err(e.to_string()),
     }
 }
+
+/// Compiles the blocks of an engine armed with `UopConfig::native` (a no-op otherwise). x86_64
+/// only: on other hosts the native engine keeps running Tier 1 until the OQ53 gate
+/// (`docs/specs/sharc-uop.md` section 12.7) is met.
+#[cfg(all(feature = "uop-native", target_arch = "x86_64"))]
+fn native_install(core: &mut Core) {
+    core.uop_native_install();
+}
+
+/// Compiles what `uop_maintain` added, on the arming thread only ([`Core::uop_native_reinstall`]).
+#[cfg(all(feature = "uop-native", target_arch = "x86_64"))]
+pub(super) fn native_reinstall(core: &mut Core) {
+    core.uop_native_reinstall();
+}
+
+#[cfg(not(all(feature = "uop-native", target_arch = "x86_64")))]
+fn native_install(_: &mut Core) {}
+
+#[cfg(not(all(feature = "uop-native", target_arch = "x86_64")))]
+pub(super) fn native_reinstall(_: &mut Core) {}
 
 /// [`arm_for`] with no range given: the engine translates what the passes run
 /// (`Core::uop_discover`), so data in the code window is never taken for code.
@@ -106,6 +129,33 @@ mod tests {
         }
         assert_eq!(engine_named("Uop"), None);
         assert_eq!(engine_named(""), None);
+    }
+
+    #[cfg(all(feature = "uop-native", target_arch = "x86_64"))]
+    #[test]
+    fn the_native_engine_runs_native_blocks_whether_armed_by_range_or_by_discovery() {
+        use super::super::support::{poll_cfg, poll_core};
+        use super::super::{lean_pass_uop, lean_pass_uop_checked};
+        // by range: everything is compiled at arming
+        let mut c = poll_core();
+        let cfg = poll_cfg();
+        arm_for(&mut c, Engine::UopNative, 0, cfg.idle_pc, None).unwrap();
+        assert!(lean_pass_uop(&mut c, &cfg).1);
+        assert!(c.uop_stats().steps_native > 0);
+        // by discovery: the first pass finds the code, its end translates and compiles it
+        let mut d = poll_core();
+        arm_discovering(&mut d, Engine::UopNative, 0, cfg.idle_pc).unwrap();
+        assert!(lean_pass_uop(&mut d, &cfg).1);
+        assert_eq!(d.uop_stats().steps_native, 0);
+        for _ in 0..2 {
+            assert!(lean_pass_uop_checked(&mut d, &cfg).1);
+        }
+        assert!(d.uop_stats().steps_native > 0);
+        // the plain engine never does
+        let mut u = poll_core();
+        arm_for(&mut u, Engine::Uop, 0, cfg.idle_pc, None).unwrap();
+        lean_pass_uop(&mut u, &cfg);
+        assert_eq!(u.uop_stats().steps_native, 0);
     }
 
     #[test]
