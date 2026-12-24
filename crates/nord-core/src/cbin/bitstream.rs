@@ -1,6 +1,61 @@
 //! Big-endian bit-level reader and writer for Clavia Binary bitstreams.
 
 use super::container::CbinError;
+use std::cell::RefCell;
+
+/// `(bit, width)` of each field of a block.
+pub(crate) type Fields = Vec<(usize, usize)>;
+
+thread_local! {
+    /// `(absolute bit address, width)` of every write while [`record_fields`] runs.
+    static FIELDS: RefCell<Option<Fields>> = const { RefCell::new(None) };
+}
+
+/// Runs an encoder and returns its bytes with the `(bit, width)` of each field it wrote into them.
+pub(crate) fn record_fields(
+    pack: impl FnOnce() -> Result<Vec<u8>, CbinError>,
+) -> Result<(Vec<u8>, Fields), CbinError> {
+    FIELDS.with_borrow_mut(|f| *f = Some(Vec::new()));
+    let bytes = pack();
+    let written = FIELDS.with_borrow_mut(Option::take).unwrap_or_default();
+    let bytes = bytes?;
+    let start = bytes.as_ptr() as usize * 8;
+    let fields = written
+        .into_iter()
+        .filter(|&(at, width)| at >= start && at + width <= start + bytes.len() * 8)
+        .map(|(at, width)| (at - start, width))
+        .collect();
+    Ok((bytes, fields))
+}
+
+/// Writes the edit `base -> new` onto `out` (the template payload). A field that changed is taken
+/// whole from `new`: the template may hold a raw value the decoder collapses, and a mix of its bits
+/// with the new ones would decode as neither. Bits outside changed fields stay. Returns whether
+/// anything changed.
+pub(crate) fn merge_fields(
+    out: &mut [u8],
+    base: &[u8],
+    new: &[u8],
+    fields: &[(usize, usize)],
+) -> bool {
+    let mut mask: Vec<u8> = base.iter().zip(new).map(|(b, n)| b ^ n).collect();
+    let changed = mask.iter().any(|&m| m != 0);
+    for &(at, width) in fields {
+        let bits = at..at + width;
+        if bits
+            .clone()
+            .any(|i| (base[i / 8] ^ new[i / 8]) & (0x80 >> (i % 8)) != 0)
+        {
+            for i in bits {
+                mask[i / 8] |= 0x80 >> (i % 8);
+            }
+        }
+    }
+    for ((o, n), m) in out.iter_mut().zip(new).zip(&mask) {
+        *o = (*o & !m) | (n & m);
+    }
+    changed
+}
 
 /// A sequential bit-level reader over a big-endian packed byte slice.
 pub struct BitReader<'a> {
@@ -112,6 +167,12 @@ impl<'a> BitWriter<'a> {
                 self.bit_pos, count, total_bits
             )));
         }
+        let at = self.data.as_ptr() as usize * 8 + self.bit_pos;
+        FIELDS.with_borrow_mut(|f| {
+            if let Some(f) = f {
+                f.push((at, count));
+            }
+        });
         for i in 0..count {
             let shift = count - 1 - i;
             let bit = ((value >> shift) & 1) as u8;
@@ -177,5 +238,25 @@ mod tests {
         assert!(w.set_bit_pos(32).is_ok());
         assert!(w.set_bit_pos(33).is_err());
         assert!(w.set_bit_pos(usize::MAX).is_err());
+    }
+
+    #[test]
+    fn a_changed_field_is_merged_whole_and_the_rest_of_the_template_stays() {
+        let pack = |v: u32| {
+            record_fields(move || {
+                let mut out = vec![0u8; 2];
+                let mut w = BitWriter::new(&mut out);
+                w.write_bits(v, 2)?;
+                w.write_bits(0, 6)?;
+                Ok(out)
+            })
+        };
+        let (base, fields) = pack(2).unwrap();
+        let (new, _) = pack(0).unwrap();
+        assert_eq!(fields, [(0, 2), (2, 6)]);
+        let mut out = vec![0b1100_0101, 0xAA];
+        assert!(merge_fields(&mut out, &base, &new, &fields));
+        assert_eq!(out, [0b0000_0101, 0xAA]);
+        assert!(!merge_fields(&mut out, &new, &new, &fields));
     }
 }

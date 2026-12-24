@@ -5,6 +5,7 @@
 //! Spec: `docs/specs/cbin-and-presets.md` section 5.6. Python counterpart for the structural
 //! checks (sizes, schema ids, CRC-32): `tools/preset_check.py`.
 
+use crate::cbin::bitstream::{merge_fields, record_fields};
 use crate::cbin::{CbinFile, Ns4BackupArchive, PresetSection, SectionPreset};
 use crate::engine::{invert_fx_chain, FxParams, Stage4Engine};
 use crate::midi::MidiEvent;
@@ -42,18 +43,25 @@ fn nudge(p: &mut SectionPreset) {
 fn check_edit(preset: &SectionPreset, file: &CbinFile, problems: &mut Vec<String>) {
     let mut edited = preset.clone();
     nudge(&mut edited);
-    let (Ok(out), Ok(base), Ok(new)) = (edited.to_file_like(file), preset.pack(), edited.pack())
-    else {
+    let (Ok(out), Ok((base, fields)), Ok(new)) = (
+        edited.to_file_like(file),
+        record_fields(|| preset.pack()),
+        edited.pack(),
+    ) else {
         problems.push("edit + encode failed".to_string());
         return;
     };
-    let allowed = base.iter().zip(&new).map(|(a, b)| a ^ b);
+    // Merged over all zeros and all ones, the two results differ exactly outside the edited fields.
+    let mut zeros = vec![0x00; base.len()];
+    let mut ones = vec![0xFF; base.len()];
+    merge_fields(&mut zeros, &base, &new, &fields);
+    merge_fields(&mut ones, &base, &new, &fields);
     let outside = out
         .payload
         .iter()
         .zip(&file.payload)
-        .zip(allowed)
-        .any(|((o, f), a)| (o ^ f) & !a != 0);
+        .zip(zeros.iter().zip(&ones))
+        .any(|((o, f), (z, n))| (o ^ f) & (z ^ n) != 0);
     if outside {
         problems.push("an edit changed bits outside the edited field".to_string());
     }
