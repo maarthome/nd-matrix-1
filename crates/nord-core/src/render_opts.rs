@@ -234,8 +234,8 @@ pub fn apply_leslie_firmware_ring(
     }
 }
 
-/// The firmware Leslie with the 370 tap FIR0 tail when `NS4_LESLIE_TAIL` names a coefficient file
-/// (`tools/fx_leslie_tail.py`, opt-in; without it the cabinet misses its tail, OQ42).
+/// The firmware Leslie with the 370 tap FIR0 tail when `NS4_LESLIE_TAIL` names the OS update file
+/// or a coefficient file (opt-in; without it the cabinet misses its tail).
 fn new_leslie(ring: crate::fx::RingAdvance) -> crate::fx::FwLeslie {
     let mut l = crate::fx::FwLeslie::with_ring(ring);
     l.set_tail(crate::fx::fw_leslie_tail::TailTaps::from_env());
