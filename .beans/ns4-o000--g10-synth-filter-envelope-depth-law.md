@@ -33,3 +33,5 @@ Any other gap of the audit; flipping a default without owner approval and a hard
 None yet: audit entry only. Related: `ns4-lvl1`, `ns4-ael4`.
 
 (2026-12-23: synth envelope in progress in a parallel session; text not re-audited.)
+
+2026-12-24: [D1302](../docs/decisions/D1302-ladder24-filter-envelope-sweeps-127-semitones.md) (accepted 2026-12-23) makes 127 semitones the default for Ladder24 layers. The `Now` paragraph still holds for the other filter types only.

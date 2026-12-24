@@ -70,9 +70,9 @@ Source: manual OS v1.6x p.46-47, p.55-56, p.58-64. Code: `engine/midi_menu.rs`, 
 | Organ Keyboard Trigger Point (Sound 4) | `organ_trigger.point`: High (default) sounds the organ at once, Low delays Organ note-ons by `LOW_TRIGGER_DELAY_SEC` (8 ms, 16 pending slots, a release before the trigger cancels the note) | choices `VERIFIED` p.58; delay `ASSUMED` |
 | Foot Switch SW B (Pedal 6) | `pedals.foot_switch_b` (`FootSwitchB`) and `foot_switch_b(down)`: the ten choices (User Assigned .. Rotor Toggle) run through the same function table as the Triple Pedal (`apply_pedal_func`); User Assigned resolves through the panel assignment. SW A runs the same table through `FootSwitchFunc::Triple` | Manual p.60; User Assigned `ASSUMED` |
 
-Not delivered (see `docs/OPEN-QUESTIONS.md` OQ63 to OQ66): the Synth arpeggiator driving Extern output (manual p.47; `layer_note_on` sends Extern notes directly), the Appendix II rows without a known number, Program Transpose decoding, Master Clock KBS and external MIDI clock, Preset browser Cancel revert / Store audition, Live Mode initial copies and the Modern UI LIVE chips.
+Not delivered (see `docs/OPEN-QUESTIONS.md` OQ63, OQ65, OQ66): the Synth arpeggiator driving Extern output (manual p.47; `layer_note_on` sends Extern notes directly), the Appendix II rows without a known number, Master Clock KBS and external MIDI clock, Preset browser Cancel revert / Store audition, Live Mode initial copies and the Modern UI LIVE chips.
 
-Host parameters: `midix_*` (MIDI + Extern menus, `midi_menu_params.rs`), `outx_*` (Output menu, `output_params.rs`), `menx_*` (trigger point and SW B, `menu_extra_params.rs`); see `docs/HOST_COMPATIBILITY.md`. The plugin keeps one stereo audio port (outputs 1-2); outputs 3-4 are an engine API. No web source changed a value; the manual text is the only source.
+Host parameters: `midix_*` (MIDI + Extern menus, `midi_menu_params.rs`), `outx_*` (Output menu, `output_params.rs`), `menx_*` (trigger point and SW B, `menu_extra_params.rs`); see `docs/HOST_COMPATIBILITY.md`. The plugin offers a stereo main port (outputs 1-2) plus a stereo aux port (outputs 3-4), with a stereo-only fallback layout (`crates/nord-plugin/src/audio_out.rs`). No web source changed a value; the manual text is the only source.
 
 ---
 
@@ -124,7 +124,7 @@ The plugin's `MultitimbralPerLayer` route plays notes on channels 1 to 7 by call
 
 ## 4. Audio Host and MIDI Event Delivery Specification
 
-Implemented in [`crates/nord-gui/src/audio.rs`](../../crates/nord-gui/src/audio.rs).
+Implemented in [`crates/nord-gui/src/audio/`](../../crates/nord-gui/src/audio/).
 
 ### 4.1 Audio Output Formats & Channel Layout
 - **Sample Formats:**
