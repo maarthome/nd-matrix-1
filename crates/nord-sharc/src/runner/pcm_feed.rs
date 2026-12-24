@@ -13,6 +13,8 @@
 //! - The credit word `rec + 0x10` takes the frames written (listing `0x20A5`): `VERIFIED`; the
 //!   firmware subtracts 128 per ring pass: `EMPIRICAL` (D154).
 
+use std::sync::Arc;
+
 use crate::core::Core;
 
 use super::live_sy::{REC_BASE, REC_STRIDE};
@@ -37,6 +39,9 @@ const RING_BASE_FIELD: u32 = 0x31;
 const PHASE_FIELD: u32 = 0x2B;
 const CREDIT_FIELD: u32 = 0x10;
 
+/// The strokes of a sample by zone pitch word, shared by the feeds of its voices.
+pub type Zones = Arc<[(f32, Vec<f32>)]>;
+
 /// Per-voice feed state.
 #[derive(Debug, Clone)]
 pub struct PcmFeed {
@@ -45,7 +50,7 @@ pub struct PcmFeed {
     pub samples: Vec<f32>,
     /// `(zone pitch word, frames)` of the sample's zones: the ring takes the stroke of the word
     /// the ARM wrote for the voice, `samples` while there is none ([`PcmFeed::with_zones`]).
-    pub zones: Vec<(f32, Vec<f32>)>,
+    pub zones: Zones,
     /// Source frames written so far.
     pub written: i64,
     /// Unwrapped read position in source frames.
@@ -59,7 +64,7 @@ impl PcmFeed {
         Self {
             voice,
             samples,
-            zones: Vec::new(),
+            zones: Arc::new([]),
             written: 0,
             pos: 0,
             last_idx: None,
@@ -71,7 +76,7 @@ impl PcmFeed {
     /// zone word is nearest to the voice's on the pitch (log) scale, because a fine tune or
     /// Unison scales the word. ASSUMED for a tune of exactly +-50 cents between two zones a
     /// semitone apart, where either could be meant.
-    pub fn with_zones(mut self, zones: Vec<(f32, Vec<f32>)>) -> Self {
+    pub fn with_zones(mut self, zones: Zones) -> Self {
         self.zones = zones;
         self
     }
@@ -176,12 +181,12 @@ mod tests {
 
     #[test]
     fn the_ring_takes_the_stroke_of_the_zone_word_the_arm_wrote() {
-        let strokes = || {
-            vec![
+        let strokes = || -> Zones {
+            Arc::new([
                 (0.04f32, vec![1.0; 512]),
                 (0.02, vec![2.0; 512]),
                 (0.01, vec![3.0; 512]),
-            ]
+            ])
         };
         let feed = || PcmFeed::new(0, vec![9.0; 512]).with_zones(strokes());
         assert_eq!(first_frame(&mut feed(), 0.02f32.to_bits()), (2.0, 2.0));

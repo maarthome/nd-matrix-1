@@ -1,5 +1,5 @@
 //! `--sample FILE` of `lle_engine_run`: binds a library `.nsmp4` to every SAMPLE-flagged synth
-//! layer of the recalled program (layer A, B or C) and feeds the ring of SY voice 0 with the
+//! layer of the recalled program (layer A, B or C) and feeds the ring of every SY voice with the
 //! decoded stroke of the zone the ARM picked, the way the golden `sy-key` scenario feeds note 60 (`nord_lle::golden::fw`,
 //! `docs/research/sample-sy-slots.md`, `docs/research/lle-sy-layers-measured.md`).
 //!
@@ -11,8 +11,10 @@ use nord_core::cbin::{Nsmp4Instrument, SampleStroke, SampleZone};
 use nord_core::sinc::pitch_law::zone_word;
 use nord_lle::golden::fw::{NOTE, SAMPLE_BIND_TICK};
 use nord_lle::sample_pcm::{ring_pcm, stroke_tail};
-use nord_sharc::runner::pcm_feed::PcmFeed;
+use nord_sharc::runner::live_sy::VOICES;
+use nord_sharc::runner::pcm_feed::{PcmFeed, Zones};
 use std::path::PathBuf;
+use std::sync::Arc;
 
 #[derive(Default)]
 pub struct SampleOpts {
@@ -101,16 +103,28 @@ fn ring_of(sample: &[u8], key: u8) -> Result<Vec<f32>, String> {
     ring_pcm(sample, key, VELOCITY, c0, c1)
 }
 
-/// Gives the `sy` chip the decoded strokes of `sample` as the ring of voice 0: the ring follows the
-/// zone word the ARM writes, so a layer with an octave shift plays its own zone's recording (the
-/// stroke of note 60 stands in until there is a word). `Err` when the sample does not decode or no
-/// chip is named `sy`.
+/// One feed per SY voice (each has its own ring, and a layer B or C sounds on a voice above 0).
+/// Voice 0 alone plays `fallback` before the ARM's zone word, as the single feed did.
+fn voice_feeds(fallback: Vec<f32>, zones: Zones) -> Vec<PcmFeed> {
+    let mut fallback = Some(fallback);
+    (0..VOICES)
+        .map(|v| {
+            PcmFeed::new(v, fallback.take().unwrap_or_default()).with_zones(Arc::clone(&zones))
+        })
+        .collect()
+}
+
+/// Gives the `sy` chip the decoded strokes of `sample` as the rings of its voices: each ring
+/// follows the zone word the ARM writes, so a layer with an octave shift plays its own zone's
+/// recording (the stroke of note 60 stands in on voice 0 until there is a word). `Err` when the
+/// sample does not decode or no chip is named `sy`.
 pub fn feed_sy(chips: &mut [nord_lle::engine::ChipNode], sample: &[u8]) -> Result<(), String> {
     let inst = Nsmp4Instrument::parse(sample).map_err(|e| format!("{e:?}"))?;
-    let zones = zone_keys(&inst.zones, &inst.strokes)
+    let zones: Zones = zone_keys(&inst.zones, &inst.strokes)
         .into_iter()
         .map(|(word, key)| Ok((word, ring_of(sample, key)?)))
-        .collect::<Result<Vec<_>, String>>()?;
+        .collect::<Result<Vec<_>, String>>()?
+        .into();
     if zones.is_empty() {
         return Err(format!("--sample: no zone at velocity {VELOCITY}"));
     }
@@ -118,8 +132,8 @@ pub fn feed_sy(chips: &mut [nord_lle::engine::ChipNode], sample: &[u8]) -> Resul
     let pcm = ring_of(sample, NOTE).unwrap_or_default();
     let mut fed = false;
     for c in chips.iter_mut().filter(|c| c.name == "sy") {
-        let feed = PcmFeed::new(0, pcm.clone()).with_zones(zones.clone());
-        fed |= c.node.set_pcm_feeds(vec![feed]);
+        let feeds = voice_feeds(pcm.clone(), Arc::clone(&zones));
+        fed |= c.node.set_pcm_feeds(feeds);
     }
     if fed {
         Ok(())
@@ -288,6 +302,17 @@ mod tests {
             .iter()
             .map(|c| f64::from(f32::from_le_bytes([c[0], c[1], c[2], c[3]])))
             .collect()
+    }
+
+    #[test]
+    fn every_voice_is_fed_and_only_voice_zero_has_a_fallback() {
+        let zones: Zones = Arc::new([(0.02, vec![1.0; 2])]);
+        let feeds = voice_feeds(vec![9.0; 2], zones);
+        assert_eq!(feeds.len(), VOICES as usize);
+        for (v, f) in (0..).zip(&feeds) {
+            assert_eq!((f.voice, f.zones.len()), (v, 1));
+            assert_eq!(f.samples.is_empty(), v > 0, "voice {v}");
+        }
     }
 
     #[test]
