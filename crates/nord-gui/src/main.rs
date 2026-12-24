@@ -197,6 +197,12 @@ impl Stage4App {
             &std::env::args().collect::<Vec<_>>(),
         );
         let mut modern = nord_gui::modern_ui::ModernUiState::new(os_update.is_loaded());
+        let saved_menu = prefs.as_ref().map(|p| p.menu.clone()).unwrap_or_default();
+        if let Some(choice) = prefs.as_ref().and_then(|p| p.midi_input.as_ref()) {
+            if let Some(ports) = audio_handle.midi_ports() {
+                ports.select(nord_gui::modern_ui::menu_persist::midi_choice(choice));
+            }
+        }
         if let Some(prefs) = prefs {
             let saved_audio = nord_gui::modern_ui::persist::apply(&prefs, &mut modern);
             if let Some(devs) = audio_handle.audio_devices() {
@@ -212,11 +218,16 @@ impl Stage4App {
         if cli.screenshot_modern.is_none() {
             modern.updater = Some(nord_gui::update::Updater::start(cc.egui_ctx.clone()));
         }
-        let state = Stage4PanelState {
+        let mut state = Stage4PanelState {
             program_fx_global: cli.firmware.program_fx_global,
             program_performance: cli.firmware.program_performance,
             ..standalone_panel()
         };
+        nord_gui::modern_ui::menu_persist::restore_menu(
+            &saved_menu,
+            &mut state.program_ui.menu,
+            &audio_handle,
+        );
         let prefs_at_start = nord_gui::modern_ui::persist::snapshot(&modern, None);
         let watcher = nord_gui::idle_repaint::watch(
             nord_gui::idle_repaint::Sources {
@@ -400,7 +411,12 @@ impl eframe::App for Stage4App {
                                 None
                             }
                         });
-                let prefs = nord_gui::modern_ui::persist::snapshot(&self.modern, audio_dev);
+                let mut prefs = nord_gui::modern_ui::persist::snapshot(&self.modern, audio_dev);
+                prefs.menu =
+                    nord_gui::modern_ui::menu_persist::menu_snapshot(&self.state.program_ui.menu);
+                prefs.midi_input = self.audio_handle.midi_ports().and_then(|p| {
+                    nord_gui::modern_ui::menu_persist::stored_midi(&p.snapshot().choice)
+                });
                 let _ = nord_gui::modern_ui::shared_prefs::save_app_prefs(
                     &prefs_path,
                     &self.prefs_at_start,

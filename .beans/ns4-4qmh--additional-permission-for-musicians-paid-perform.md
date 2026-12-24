@@ -26,3 +26,5 @@ Changing the base license.
 
 ## Summary of Changes
 Drafted `ADDITIONAL-PERMISSIONS.md` (root, separate from the unmodified `LICENSE`), shipped in every release layout and enforced by `release_package.py`, `release_installers.py`, `release_verify.py`; `license_check.py` pins "permitted purpose" and "selling"; README, CONTRIBUTING, LEGAL.md s4 and RELEASING.md link it; D241. The README says the wording is pending counsel review. Owner approval: given in session ("do everything you recommend"). Still open: counsel review.
+
+2026-12-24: the only open box, counsel review, is tracked in `ns4-ns2j` (todo, deferred).

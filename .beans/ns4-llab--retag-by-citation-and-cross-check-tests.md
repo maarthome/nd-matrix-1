@@ -34,3 +34,5 @@ No `ASSUMED` tag is left on a constant the LLE output depends on where firmware,
 
 ## Out of Scope
 Any change of engine behaviour.
+
+2026-12-24: criterion 3 is partly covered: `tools/check_npno_strokes.py` passed on 38 of 38 files (Progress above) but it does not run the Rust `parse_strokes` (`crates/nord-lle/src/smp_refill.rs:52`), so the box stays open. The ring-half toggle test is `other_half_swaps_the_two_halves` at `crates/nord-sharc/src/runner/live_smp.rs:144`.

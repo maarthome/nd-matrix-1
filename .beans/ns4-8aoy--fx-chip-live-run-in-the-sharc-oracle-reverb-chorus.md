@@ -22,3 +22,5 @@ updated_at: 2026-11-17T03:05:53Z
 **Out of Scope**: synth, organ, piano models, JIT/AOT, default flips.
 
 **Summary of Changes**: see docs/research/fx-oracle-live.md and D125.
+
+2026-12-24: D125 is superseded in part by [D133](../docs/decisions/D133-the-live-fx-mismatch-of-reverb-type-0-was-the-harness-35.md) (reverb type 0 and CHOR mismatches were the harness and a CHOR port bug; see the update at the top of [fx-oracle-live](../docs/research/fx-oracle-live.md)). The `blocked, OQ35` text on the ticked box is out of date: OQ35 is no longer in `docs/OPEN-QUESTIONS.md`. The `PNO lane WAV as FX input` box was not checked against a run and stays open.

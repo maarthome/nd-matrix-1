@@ -86,7 +86,7 @@ Soft Release itself needs nothing more for these types: a shaped release sends t
 |---|---|---|
 | Shaped | The note-off writes `F11 = 0`, `F14 = 0x3F80E972`, `F12 = 0xBBEABC00`, `F16 = 1.0` on the note's records: `u` starts at 1 and falls faster each update (`u' = max(F12 + F14 u, 0)`), and the gain is multiplied by `u`. This is the recursion of `smp_slew.rs` | EMPIRICAL |
 | Shaped | The two words are not stored in the ARM image; the ARM computes them. The law over release code, key and sound is not traced | open |
-| Timed ramp | The note-off writes `F16 = 1.0` (hold) on the note's record and nothing in the next 0.5 s of the harness ends it | EMPIRICAL, mechanism unknown |
+| Timed ramp (traced later: [piano-ramp-release](piano-ramp-release.md)) | The note-off writes `F16 = 1.0` (hold) on the note's record and nothing in the next 0.5 s of the harness ends it | EMPIRICAL, mechanism unknown |
 
 Not ported: one pair of words for one note is not a law, and a fitted shape would be invented. Factory programs that use these sounds: 73 layers in 69 programs (shaped), 9 in 9 (ramp); of the 5 programs with Soft Release on, one uses a shaped sound and none a ramp.
 
@@ -101,5 +101,5 @@ Not ported: one pair of words for one note is not a law, and a fitted shape woul
 
 - Hardware clip: one v6 grand, soft and hard notes, Dyn Comp off and 3; one EP key release with Soft Release off and on (OQ73).
 - Answered: Soft Release at a pedal lift and at half pedal ([piano-soft-release-pedal](piano-soft-release-pedal.md)).
-- Trace the ARM code that computes the shaped release words, and what ends a timed ramp.
+- The shaped words are table entries ([piano-shaped-release](piano-shaped-release.md), ported opt-in). What ends a timed ramp is still open.
 - The voice the key-up takes `p` from when older voices are still in the slots.

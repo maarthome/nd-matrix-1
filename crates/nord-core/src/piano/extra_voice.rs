@@ -255,6 +255,7 @@ mod tests {
             let law = XLaw {
                 dyn_comp: 0,
                 harpsichord_shift: shift,
+                position_word: 0,
             };
             let voices = model.voices_dyn(60, 30, TouchCurve::Medium, true, law);
             voices[0].amplitude_q23 as f32 / Q23_ONE

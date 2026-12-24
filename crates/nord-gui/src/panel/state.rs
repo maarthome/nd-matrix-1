@@ -79,6 +79,8 @@ pub struct Stage4PanelState {
     pub synth_decay: f32,
     pub synth_release: f32,
     pub synth_octave: i8,
+    /// Transpose stored in the loaded program (0 when it has none), added to the global one.
+    pub program_transpose: i8,
     pub loaded_sample_name: Option<String>,
     /// Samples of Synth B and C (`loaded_sample_name` is Synth A).
     pub loaded_sample_bc_names: [Option<String>; 2],
@@ -210,6 +212,7 @@ impl Default for Stage4PanelState {
             synth_decay: 0.3,
             synth_release: 0.25,
             synth_octave: 0,
+            program_transpose: 0,
             loaded_sample_name: None,
             loaded_sample_bc_names: [None, None],
             init_dropped_name: None,
@@ -314,6 +317,13 @@ impl Stage4PanelState {
             .into_iter()
             .find(|m| *m != 0)
             .unwrap_or(scene_mask);
+
+        let range = nord_core::engine::TRANSPOSE_RANGE;
+        self.program_transpose = if prog.global.transpose_enabled {
+            prog.global.transpose.clamp(-range, range)
+        } else {
+            0
+        };
 
         // Organ section
         self.organ_a_active = (scene_mask & (1 << 0)) != 0;

@@ -1,8 +1,9 @@
 //! The piano level-law switches of the shared firmware options (`--firmware-piano-dyn-comp-law`,
 //! `--firmware-piano-soft-release`, D1293; `--firmware-piano-string-res-gate`, D1373;
 //! `--firmware-piano-extra-mute` and `--firmware-piano-harpsichord-touch`, D1403;
-//! `--firmware-piano-release-time`, D1408). All opt-in and in no bundle; plain field writes,
-//! safe between blocks.
+//! `--firmware-piano-release-time`, D1408; `--firmware-piano-shaped-release`). All opt-in and in no bundle; plain field writes,
+//! safe between blocks. The shaped release also reads its tables on the first
+//! switch-on of a layer that was not preloaded at engine setup.
 
 use crate::engine::Stage4Engine;
 use crate::render_opts::FirmwareOptions;
@@ -16,6 +17,7 @@ pub fn apply_piano_laws(engine: &mut Stage4Engine, options: &FirmwareOptions) {
         piano.firmware_harpsichord_touch = options.piano_harpsichord_touch;
         piano.firmware_string_res_gate = options.piano_string_res_gate;
         piano.firmware_release_time = options.piano_release_time;
+        piano.set_firmware_shaped_release(options.piano_shaped_release);
     }
 }
 
@@ -36,7 +38,7 @@ mod tests {
         ] {
             assert!(!o.piano_dyn_comp_law && !o.piano_soft_release && !o.piano_string_res_gate);
             assert!(!o.piano_extra_mute && !o.piano_harpsichord_touch);
-            assert!(!o.piano_release_time);
+            assert!(!o.piano_release_time && !o.piano_shaped_release);
         }
     }
 
@@ -67,6 +69,21 @@ mod tests {
                 o.apply_to(&mut e);
             }
             assert!(e.piano_a.firmware_release_time && e.piano_b.firmware_release_time);
+        }
+    }
+
+    #[test]
+    fn the_shaped_release_flag_reaches_both_layers() {
+        let o = FirmwareOptions::from_args(&args(&["--firmware-piano-shaped-release"])).unwrap();
+        assert!(o.summary().contains("piano-shaped-release"));
+        for exact in [false, true] {
+            let mut e = Stage4Engine::new(48_000.0);
+            if exact {
+                o.apply_exact(&mut e);
+            } else {
+                o.apply_to(&mut e);
+            }
+            assert!(e.piano_a.firmware_shaped_release && e.piano_b.firmware_shaped_release);
         }
     }
 
