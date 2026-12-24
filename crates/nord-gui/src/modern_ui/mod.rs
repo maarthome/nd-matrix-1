@@ -653,8 +653,9 @@ fn render_top_bar(
                 });
             });
 
-        // Segmented Responsive Layout Switcher [ Auto | Inline | 2x2 | Tabs ] (exact 24px height)
         fit(ui, LAYOUT_GROUP_W);
+
+        // Segmented Responsive Layout Switcher [ Auto | Inline | 2x2 | Tabs ] (exact 24px height)
         egui::Frame::NONE
             .fill(theme::bg_inset())
             .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
