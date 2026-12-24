@@ -333,34 +333,40 @@ mod tests {
     #[test]
     fn a_live_slot_selected_by_midi_keeps_its_edits_when_left() {
         use crate::audio::apply_audio_command;
-        use nord_core::engine::{ProgramRequest, Stage4Engine};
+        use nord_core::engine::{HostRequests, ProgramRequest, Stage4Engine};
         let mut lib = BackupLibraryState::new();
         let (audio, rx) = AudioHandle::new();
         let mut panel = Stage4PanelState::default();
         let mut engine = Stage4Engine::new(48_000.0);
         let mut vol = 1.0;
-        let mut pc = |panel: &mut Stage4PanelState, msb, program| {
-            audio
-                .telemetry()
-                .cell()
-                .requests()
-                .post_program(ProgramRequest {
-                    bank_msb: msb,
-                    bank_lsb: 0,
-                    program,
-                    bank_selected: true,
-                });
+        // Posts a host request, then plays the audio thread and takes its replies.
+        let mut run = |panel: &mut Stage4PanelState, post: &dyn Fn(&HostRequests)| {
+            post(audio.telemetry().cell().requests());
             lib.poll_results(panel, &audio);
             while let Ok(c) = rx.try_recv() {
                 apply_audio_command(c, &mut engine, &mut vol);
             }
             lib.poll_results(panel, &audio);
         };
-        pc(&mut panel, 1, 0); // Live 1
-        pc(&mut panel, 1, 1); // Live 2: leaving Live 1 saves it
+        let pc = |bank_msb, program| {
+            move |r: &HostRequests| {
+                r.post_program(ProgramRequest {
+                    bank_msb,
+                    bank_lsb: 0,
+                    program,
+                    bank_selected: true,
+                })
+            }
+        };
+        run(&mut panel, &pc(1, 0)); // Live 1
+        run(&mut panel, &pc(1, 1)); // Live 2: leaving Live 1 saves it
         assert!(panel.program_ui.library.live(0).is_some());
-        pc(&mut panel, 0, 5); // a bank program: leaving Live 2 saves it, and Live mode ends
+        run(&mut panel, &pc(0, 5)); // a bank program: leaving Live 2 saves it
         assert!(panel.program_ui.library.live(1).is_some());
+        assert!(!panel.program_ui.live.is_active());
+        run(&mut panel, &pc(1, 2)); // Live 3
+        run(&mut panel, &|r| r.post_step(1)); // pedal Program Up leaves it the same way
+        assert!(panel.program_ui.library.live(2).is_some());
         assert!(!panel.program_ui.live.is_active());
     }
 
