@@ -25,6 +25,7 @@ mod arp_order;
 mod arp_pool;
 pub mod arp_rate;
 mod arp_step_law;
+mod cut;
 mod dsp;
 pub mod filter_gain;
 mod fm_unison;

@@ -769,3 +769,13 @@ fn b3_bass_leak_flag_parses_describes_and_switches_both_organ_layers() {
     assert!(!e.organ_a.b3_bass_leak_on() && !e.organ_b.b3_bass_leak_on());
     assert!(FirmwareOptions::from_args(&["--b3-bass-leak".into(), "1x".into()]).is_err());
 }
+
+#[test]
+fn delay_bus_scale_is_off_by_default_and_reaches_every_fx_chain() {
+    assert!(!FirmwareOptions::default().fx.delay_bus_scale);
+    let o = FirmwareOptions::from_args(&args(&["--fx-delay-bus-scale"])).unwrap();
+    assert!(o.fx.delay_bus_scale && o.summary().contains("fx-delay-bus-scale"));
+    let mut e = Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_bus_scale));
+}
