@@ -451,8 +451,8 @@ pub struct LayerFxChain {
     /// left untouched, so switching back resumes the rack as it was. Default `false` (bit-identical).
     pub bypass: bool,
     pub morph: FxMorphSet,
-    /// Firmware stages of the chain (`FirmwareFx::DEFAULT`: amp and Mod 2; the delay, compressor,
-    /// reverb, Mod 1 and EQ ports are opt-in). Mod 2 runs only for chains with the raw words.
+    /// Firmware stages of the chain (`FirmwareFx::DEFAULT` is `ALL`). Mod 2 runs only for chains
+    /// with the raw words.
     pub firmware_fx: FirmwareFx,
     /// 14 bit `kDlyRateClkDiv` value (`0..=16383`) of the program; read only with
     /// `firmware_fx.delay_time` (the engine sets it from the preset). `None`: engine time.
@@ -540,7 +540,7 @@ pub struct LayerFxChain {
     /// Whether the second detector threshold was last left at 0.0 (opt-in `compressor_limiter`).
     fw_comp_limiter: bool,
     clock_bpm: f32,
-    /// Opt-in `FirmwareFx::pump_clock_law`: the PNO clock word, owned by the chain so it runs on
+    /// `FirmwareFx::pump_clock_law` (on by default since D1314a): the PNO clock word, owned by the chain so it runs on
     /// every processed frame (Mod 1 off, PUMP type change, not yet synced) like the DSP's.
     pump_clock: fw_pump_clock::FwClock,
     pump_clock_word: u32,
