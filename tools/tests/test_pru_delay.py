@@ -55,3 +55,8 @@ def test_field_events_group_the_bytes_of_a_record_in_write_order():
 def test_tap_bytes_halves_the_slots_of_a_synth_unit():
     assert pd.tap_bytes(pd.SYNTH, 2000) == 64_000
     assert pd.tap_bytes(pd.PIANO, 2000) == 128_000
+
+
+def test_zero_window_counts_between_the_two_step_stores():
+    marks = [(34, 4, 1), (100, 8, 0), (100, 9, 0), (900, 0, 7), (1600, 8, pd.STEP_FADE)]
+    assert pd.zero_window(marks) == 1500
