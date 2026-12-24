@@ -14,3 +14,14 @@ def test_writes_are_listed_once_and_other_words_dropped():
     writes = [(0xB00FE, 0x4000_0000), (0xB00E6, 1), (0xB00FE, 0x4000_0000)]
     assert lr.format_writes(writes) == "A0=0x40000000"
     assert lr.format_writes([(0xB00E6, 1)]) == "none"
+
+
+def test_the_same_address_on_another_dsp_is_not_an_lfo_write():
+    from types import SimpleNamespace as Msg
+
+    messages = [
+        Msg(chip="PNO", core=1, dm_word=0xB00FE, word2=1),
+        Msg(chip="PNO", core=2, dm_word=0xB00FE, word2=2),
+        Msg(chip="ORG", core=1, dm_word=0xB00FE, word2=3),
+    ]
+    assert lr.lfo_core_writes(messages) == [(0xB00FE, 1)]

@@ -112,6 +112,15 @@ impl SynthLayer {
         }
     }
 
+    /// Switches the firmware generator. Turning it on puts the phase where a program load does,
+    /// as tools and the plugin load a program first and set their options afterwards.
+    pub(crate) fn set_fw_lfo_gen(&mut self, on: bool) {
+        let was = std::mem::replace(&mut self.fw_lfo_gen, on);
+        if !was {
+            self.restart_lfo_on_load();
+        }
+    }
+
     /// The LFO phase in radians, for the engine's clock reset test.
     #[cfg(test)]
     pub(crate) fn lfo_radians(&self) -> f32 {

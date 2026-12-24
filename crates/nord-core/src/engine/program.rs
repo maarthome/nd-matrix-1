@@ -240,6 +240,28 @@ mod tests_lfo_load {
     }
 
     #[test]
+    fn options_applied_after_a_load_start_where_the_load_would() {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.apply_program(&ProgramDecoded::default());
+        let options = crate::render_opts::FirmwareOptions {
+            synth_fw_lfo_gen: true,
+            ..Default::default()
+        };
+        options.apply_exact(&mut e);
+        assert_eq!(e.synth_b.lfo_radians(), FRAC_PI_2);
+        // applying the same options again leaves the running phase alone
+        e.scene.scene_1_mask = 1 << crate::engine::LayerId::SynthB as u8;
+        e.synth_b.note_on(60, 100);
+        for _ in 0..1_000 {
+            e.render_frame();
+        }
+        let running = e.synth_b.lfo_radians();
+        assert_ne!(running, FRAC_PI_2);
+        options.apply_exact(&mut e);
+        assert_eq!(e.synth_b.lfo_radians(), running);
+    }
+
+    #[test]
     fn the_native_lfo_keeps_running_over_a_load() {
         assert!(phases_after_reload(false).iter().all(|&p| p != FRAC_PI_2));
     }

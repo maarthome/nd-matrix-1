@@ -39,6 +39,11 @@ def phase_word(dm_word: int) -> tuple[str, int] | None:
     return "ABC"[offset // 2], offset % 2
 
 
+def lfo_core_writes(messages) -> list[tuple[int, int]]:
+    """`(dm_word, value)` of the messages that go to PNO core 1, which owns the LFO."""
+    return [(m.dm_word, m.word2) for m in messages if m.chip == "PNO" and m.core == 1]
+
+
 def format_writes(writes: list[tuple[int, int]]) -> str:
     """`A0=0x40000000 B0=0x40000000`, one token per distinct phase write."""
     out = []
@@ -50,7 +55,7 @@ def format_writes(writes: list[tuple[int, int]]) -> str:
 
 
 def writes_of(session, rig, data: bytes, ticks: int):  # pragma: no cover - firmware
-    """`(dm_word, value)` of every DSP message while `data` settles."""
+    """The PNO core 1 writes while `data` settles."""
     import arm_sy_voice as sv
 
     emu = session.emu
@@ -63,7 +68,7 @@ def writes_of(session, rig, data: bytes, ticks: int):  # pragma: no cover - firm
         sv.pump(emu)
         messages += emu.messages
         emu.clear_messages()
-    return [(m.dm_word, m.word2) for m in messages]
+    return lfo_core_writes(messages)
 
 
 def main(argv: list[str] | None = None) -> int:
