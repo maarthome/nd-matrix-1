@@ -31,14 +31,14 @@ Not available:
 | 1 | Pitch stick range entries `-12`, `-24` (D348, `ASSUMED` "inverted stick") | **Narrowed** | The Stage 3 synth range list is 1, 2, 3, 4, 5, 7, 10, 12, then `+2/-12` and `+2/-24`: stick up +2, stick down 12 or 24. Nord Lead 4 also offers 2 up with 12 or 24 down. S4M p.28 only says semitone steps | S3M (synth pitch stick range, Sound menu item 4), NL4. Official, not Stage 4 |
 | 2 | OQ54, pedal of the Wah PED variation | **Answered** (pedal part) | An expression pedal on Ctrl Ped. With no pedal connected the Rate knob sets the static filter position. With a pedal, the pedal sets it. Rate can still be morphed | S4M p.49. Official |
 | 3 | Pedal of the Pump PED variation ([midi-and-control](../specs/midi-and-control.md) row "Pump", Open) | **Answered** | Left or middle Triple Pedal, or any pedal on the Foot Switch jack. S4M also lists CC 87 as "Mod 1 Pump Pedal" | S4M p.49, p.60 and MIDI list. Official |
-| 4 | OQ65, Master Clock KB Sync | **Answered** (modes) | Off: never reset. On: reset on playing after all keys were lifted. Soft: reset only if the wait after lifting all keys exceeds one quarter note. External MIDI clock takes over automatically | S4M p.40. Official. No tempo range stated |
+| 4 | OQ65, Master Clock KB Sync | **Already covered** (not counted) | Off / On / Soft, the quarter-note rule and the external clock override are already in [manual-v16x-crosscheck](manual-v16x-crosscheck.md) and the OQ65 row. Kept here only for row 5 and the code check below. OQ65 still asks for the tempo range and a KB Sync / MIDI clock check | S4M p.40. Official |
 | 5 | OQ36, panel names of stored values 1 and 2 | **Narrowed** | Inference: 2 = On, 1 = Soft. Value 2 restarted and value 1 did not in [pump-clock-boot-pools](pump-clock-boot-pools.md) s2, where keys were released for only 100 harness ticks, far less than a quarter note | S4M p.40 plus our LLE run |
-| 6 | OQ56, A:41 and A:45 in the video | **Answered** | The RevJ v1.46 factory restore holds `Program/Bank A/Bright Imperial.ns4p` and `Hybrid Brass II.ns4p`. The video keyboard had that older factory set for these slots. The Program Banks Rev H zip holds neither name | S4F, zip directory read by range request (names only) |
+| 6 | OQ56, A:41 and A:45 in the video | **Answered** | The RevJ v1.46 factory restore holds `Bright Imperial` in Bank A location 24 (A:41) and `Hybrid Brass II` in location 28 (A:45), read from their CBIN headers. In RevK v1.66 those two locations hold `Astoria Grand` and `Supreme Mdrn Whl`. So the names and slots in the video match RevJ. That the video keyboard had this older set loaded is an inference | S4F: zip directory and the two program entries read by range request; `ns4 inspect`. Official files. The Program Banks Rev H zip directory lists neither name |
 | 7 | OQ44, `Soft+Treble` in v1.68 | **Narrowed** | v1.68 notes: Clavinet Timbre hints "were not entirely correct" and were fixed. This matches the v1.66 pop-up mismatch in [piano-timbre-gain](piano-timbre-gain.md) s9. No format change is listed; that is not proof of none | S4H. Official. NS3V names `Soft+Treble` for Stage 3 bits 0 and 1 |
 | 8 | OQ13, pot behaviour after program load | **Narrowed** | Turning a knob makes the value snap to the knob position (no pick-up). LED segments, double tap and poll step: nothing | S4M p.11. Official |
-| 9 | Synth level law ([audio-remaining](audio-remaining.md) row 1, fader taper) | **Narrowed** (corroboration) | The Stage 3 display dB table equals `40 log10(v / 127)` on all 127 non-zero entries, max difference 0.17 dB, that is `(v / 127)^2` (D87) | NS3V `nord-mapping.js`. Third party, Stage 3 display, not a signal measurement |
+| 9 | Synth level law ([audio-remaining](audio-remaining.md) row 1, fader taper) | **Narrowed** (corroboration) | The Stage 3 display dB table equals `40 log10(v / 127)` on all 127 non-zero entries, max difference 0.16 dB, that is `(v / 127)^2` (D87) | NS3V `nord-mapping.js`. Third party, Stage 3 display, not a signal measurement |
 
-Count of the items above: **4 answered** (rows 2, 3, 4, 6), **5 narrowed** (rows 1, 5, 7, 8, 9).
+Count of the items above: **3 answered** (rows 2, 3, 6), **5 narrowed** (rows 1, 5, 7, 8, 9). Row 4 was already known and is not counted.
 
 ## Code and data checks
 
@@ -48,7 +48,7 @@ Factory programs: `ns4 inspect` and a bit reader over the 384 programs of the Re
 |---|---|---|
 | Row 1 | 13 Synth layers in 7 programs store range index 8 or 9, all with PSTICK on: `4 Osc Funk Bass`, `Filter Bank Ld`, `Q and A`, `Allround Lead`, `Dance Lead`, `Big White Scape`, `Topliner` | VERIFIED (file read) |
 | Row 1 | The engine bends the whole range in reverse: stick up -12 or -24, stick down +12 or +24 (`engine/pedals.rs::apply_bend`). The inferred law is up +2, down -12 or -24. A program only loads its range with `--program-performance` (off by default); a user or host can also select these entries | VERIFIED (code read); the law itself is not verified for Stage 4 |
-| Row 2 | `route_wah_pedal_chain` writes the Control Pedal value on program and preset load even when no pedal ever moved. The value then is 0, not the Rate knob position. 3 factory programs store type 9, all with Mod 1 off | VERIFIED (code and file read) |
+| Row 2 | `route_wah_pedal_chain` writes the Control Pedal value on program and preset load even when no pedal ever moved. The value then is 0, not the Rate knob position. In RevK v1.66, type 9 is stored by 2 programs (`Horizon Whl` on one effect unit, `LoFi Piano` on two) and by `Live 5`, all with Mod 1 off | VERIFIED (code and file read) |
 | Row 3 | `PedalState::pump_value()` has no caller outside tests and CC 87 is not handled. A Pump PED unit runs from the stored rate or clock. 2 factory programs have it on (`B3 Jazz Split`, `Topliner`). The spec row is stale: it says the Pump type does not exist yet | VERIFIED (code and file read) |
 | Rows 4, 5 | The engine restarts only on value 2, opt-in, and only the PUMP position. Soft is not modelled. 4 factory programs store 1 and 4 store 2 ([cbin-and-presets](../specs/cbin-and-presets.md)) | VERIFIED (code and spec read) |
 
@@ -73,7 +73,7 @@ No statement or published measurement of the Stage 4 was found that closes these
 | 13 | FM clip (section 2 row 10) | Nothing |
 | 14 | SUPER width | Nothing |
 | 15 | Dyn Comp and Soft Release amounts (row 26, OQ73) | S4M p.25 gives which sounds support them, already covered by the ARM read |
-| 16 | LFO destinations, delay, key sync, flanger scales (OQ7) | Only the LFO rate range, already VERIFIED |
+| 16 | LFO destinations, delay, key sync, flanger scales (OQ7) | W2M gives only the LFO rate range (0.03 to 523 Hz, Wave 2, the same synth engine per [synth-scale-source-hunt](synth-scale-source-hunt.md)), already VERIFIED on Stage 4 |
 | 17 | Program Levels limits, B3 swell bleed, CC4 (OQ88) | S4M: Program Levels adjusts all Layer levels and needs a Store. B3 is never silent with swell closed. No numbers |
 | 18 | Delay `FLAM` offset (OQ92) | Only the manual figure the question already quotes |
 | 19 | Unison on samples (OQ80) | Only the manual text the question already quotes |
@@ -117,9 +117,10 @@ A hardware recording is only comparable if its OS has the same behaviour. From S
 
 ## Follow-ups
 
-1. Run the ARM pitch bend on a Synth layer with range index 8 and 9, both stick directions ([arm-control-laws](arm-control-laws.md) s5 ran piano only). Then fix D348, `engine/pstick.rs` and [midi-and-control](../specs/midi-and-control.md) in a code PR.
+1. Run the ARM pitch bend on a Synth layer with range index 8 and 9, both stick directions ([arm-control-laws](arm-control-laws.md) s5 ran piano only). If the run shows the up +2 law, fix D348, `engine/pstick.rs` and [midi-and-control](../specs/midi-and-control.md) in a code PR.
+   Cheaper lead, not verified (no firmware image here): read the whole strings at `bank0_CODE.bin@0x2D3479`. `tools/ns4_fw_choices.py` keeps only the number before `semi`, and the synthetic fixture in `tools/tests/test_ns4_fw_choices.py` puts `+2` and a non-ASCII byte before each one. The real strings may show a `+2/-12` label without any run. The fixture itself is not evidence.
 2. Keep the Rate knob position for Wah PED until a pedal has moved; route the Pump pedal and CC 87 to Pump PED. ARM runs of type 9 and type 11 give the firmware behaviour.
 3. Run `lle_pump_clock.py` with a release longer than a quarter note and values 1 and 2 (OQ36).
 4. Fetch the RevJ v1.46 restore (3.14 GB, into `.reference/`) and render A:41 and A:45 for OQ56.
-5. Update the OQ54, OQ65, OQ36, OQ56 and OQ44 rows in the PRs that act on them.
+5. Update the OQ54, OQ36, OQ56 and OQ44 rows in the PRs that act on them.
 6. A person with a browser could read the Nord User Forum threads that automated fetching could not.
