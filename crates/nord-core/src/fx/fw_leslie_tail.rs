@@ -11,7 +11,8 @@
 //! `0xE31A6`) and both lanes.
 //!
 //! The 2 x 370 coefficients are firmware-derived and are never tracked (D20, D128): they are read
-//! at run time from a file written by `tools/fx_leslie_tail.py` (`NS4_LESLIE_TAIL`).
+//! at run time from the file `NS4_LESLIE_TAIL` names, either the user's OS update file
+//! ([`super::fw_leslie_cab`]) or a file written by `tools/fx_leslie_tail.py`.
 //!
 //! Allocation free after construction; the multiply-add is single precision.
 
@@ -53,6 +54,17 @@ impl TailTaps {
         })
     }
 
+    /// Test aid: FNV-1a 64 of the words in the file order (a check value).
+    #[cfg(test)]
+    pub(super) fn fnv(&self) -> u64 {
+        let bytes: Vec<u8> = self
+            .taps
+            .iter()
+            .flat_map(|t| t.iter().flat_map(|v| v.to_le_bytes()))
+            .collect();
+        crate::firmware_setting::fnv1a64(&bytes)
+    }
+
     /// Taps from the bytes of the file written by `tools/fx_leslie_tail.py` (little endian words).
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, String> {
         if bytes.len() != 8 * TAPS {
@@ -71,14 +83,20 @@ impl TailTaps {
         Self::from_words(&words)
     }
 
-    /// Taps from the file named by the text of `NS4_LESLIE_TAIL` (`Ok(None)` when unset).
+    /// Taps from the file named by the text of `NS4_LESLIE_TAIL` (`Ok(None)` when unset): a
+    /// `tools/fx_leslie_tail.py` file (by its exact size) or an OS update file.
     pub fn from_setting(value: Option<&str>) -> Result<Option<std::sync::Arc<Self>>, String> {
         static CACHE: crate::dsp_image::cache::ImageCache<TailTaps> =
             crate::dsp_image::cache::ImageCache::new();
-        CACHE.get(value, |p| {
-            let bytes = std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()))?;
-            Self::from_bytes(&bytes)
-        })
+        CACHE.get(value, Self::from_file)
+    }
+
+    fn from_file(path: &std::path::Path) -> Result<Self, String> {
+        let err = |e| format!("{}: {e}", path.display());
+        if std::fs::metadata(path).map_err(err)?.len() == 8 * TAPS as u64 {
+            return Self::from_bytes(&std::fs::read(path).map_err(err)?);
+        }
+        super::fw_leslie_cab::tail_from_code(&crate::dsp_image::bank0_code(path)?)
     }
 
     /// The taps named by `NS4_LESLIE_TAIL` in the environment.

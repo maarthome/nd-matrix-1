@@ -44,6 +44,8 @@ python tools/arm_leslie_recall.py target/rotary24_dsp
 
 The programs come out of the backup with `ns4 backup <file> --extract <entry> <out>`.
 
+**Correction (2026-12-24, [leslie-cab-tables](leslie-cab-tables.md)):** the LLE's ARM does write `v / 127` to `0xB2F2D` / `0xB2F31` at the boot recall of a stored program; the capture above did not show it.
+
 ## Implications
 
 - The speed words and the sends of the native firmware Leslie match the ARM for the factory rotary programs.

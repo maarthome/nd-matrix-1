@@ -28,6 +28,8 @@
 2. A runtime source for the coefficients that needs no boot capture (the ARM routine that sends them) would remove the local file.
 3. Find the rest of the 2-8 kHz gap and the `K` level with the per-program table in the CSV.
 
+**Update 2026-12-24:** follow-up 2 is done: `NS4_LESLIE_TAIL` can name the OS update file ([leslie-cab-tables](leslie-cab-tables.md)).
+
 ## Reproduce
 
 ```powershell
