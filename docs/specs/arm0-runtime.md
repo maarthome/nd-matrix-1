@@ -82,7 +82,7 @@ Capped: `null_calls` (4096, `null_call_count` counts all), `Mem::auto_mapped` (4
 
 Measured 2026-12-24, 20,000 ticks, no program store and an erased one (same result), MIDI every 7 ticks with program changes: first masked injection at tick 16,972 on v1.66 and 17,962 on v1.68. With a note every 200 ticks all three counters stay 0 on both.
 
-### Deferred masked interrupts (opt-in, `ns4-irqd`)
+### Deferred masked interrupts (opt-in, `ns4-irqd`, [D1549](../decisions/D1549-a-masked-arm0-interrupt-can-stay-pending-opt-in.md))
 
 `machine/irq.rs`. Default off: `inject_irq` runs the handler even with the CPSR I bit set, as the Python harness does. On with `Machine::irq_defer`, or `NS4_ARM_IRQ_DEFER=1` (read by `prepare_system`).
 
