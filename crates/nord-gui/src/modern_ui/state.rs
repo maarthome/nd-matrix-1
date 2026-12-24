@@ -1,8 +1,7 @@
 //! UI state for the ND Matrix 1 Modern Responsive VST interface.
 
 use crate::file_picker::{PendingPick, PickKind};
-use nord_panel::menus::Value as MenuValue;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum LayoutMode {
@@ -207,10 +206,7 @@ pub struct ModernUiState {
     pub synth_vibrato_idx: usize,
     pub synth_priority_idx: usize,
 
-    // Effects secondary flags
-
     // Live menu item values for all 8 hardware Settings menus
-    pub menu_values: HashMap<&'static str, MenuValue>,
 
     // In-window overlays
     pub browser_open: bool,
@@ -323,7 +319,6 @@ impl ModernUiState {
             synth_kb_hold: false,
             synth_vibrato_idx: 1,
             synth_priority_idx: 0,
-            menu_values: HashMap::new(),
             browser_open: false,
             browser_scope: BrowserScope::All,
             browser_query: String::new(),

@@ -16,6 +16,7 @@ pub mod fx_focus;
 pub mod fx_modes;
 pub mod layer_ops;
 pub mod layer_views;
+pub mod menu_persist;
 mod meter;
 pub mod overlays;
 pub mod persist;
@@ -344,7 +345,14 @@ pub fn render_modern_ui(
     // 5. In-Window Overlays
     overlays::render_preset_browser(ctx, state, modern, audio, library);
     overlays::render_save_modal(ctx, state, modern);
-    overlays::render_settings_drawer(ctx, modern, audio, library, os_update);
+    overlays::render_settings_drawer(
+        ctx,
+        modern,
+        &mut state.program_ui.menu,
+        audio,
+        library,
+        os_update,
+    );
     overlays::render_setup_wizard(ctx, modern, audio, library, os_update);
 
     // 6. Floating Toast Notification

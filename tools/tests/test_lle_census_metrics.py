@@ -44,10 +44,11 @@ def test_level_is_relative_to_the_median_of_the_oracle_configuration() -> None:
     assert cm.rank([lone])[0]["group"] == "no dry pair"
 
 
-def test_a_shifted_sample_layer_is_an_oracle_limit_not_a_source_gap() -> None:
+def test_a_shifted_sample_layer_is_grouped_by_its_gaps_like_any_other() -> None:
     far = dict(measured("s", wet_colour=30.0), flags="sample_octave")
     (row,) = cm.rank([far])
-    assert (row["group"], row["cause"]) == ("oracle limit: sample octave", "")
+    assert not row["group"].startswith("oracle limit")
+    assert row["flags"] == "sample_octave"
     assert cm.flags_of({"engines": ["sample"], "sample_octave": True}) == "sample_octave"
 
 
