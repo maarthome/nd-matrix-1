@@ -22,8 +22,6 @@ pub mod persist;
 pub mod preset_undo;
 mod program_mirror;
 pub mod shared_prefs;
-#[cfg(test)]
-mod shell_tests;
 pub mod shortcuts;
 pub mod state;
 pub mod synth_tabs;
@@ -1241,6 +1239,9 @@ fn step_program(
         );
     }
 }
+
+#[cfg(test)]
+mod shell_tests;
 
 #[cfg(test)]
 mod tests {

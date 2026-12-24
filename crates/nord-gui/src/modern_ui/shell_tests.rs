@@ -1,4 +1,4 @@
-//! The top bar, ribbon and footer driven through `render_modern_ui`.
+//! The top bar, ribbon and footer driven through `render_modern_ui` (`#[cfg(test)]` only).
 
 use super::{render_modern_ui, EffectiveLayout, LayoutMode, ModernUiState};
 use crate::audio::{AudioCommand, AudioHandle, ProgramEdit};
