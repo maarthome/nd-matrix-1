@@ -836,6 +836,20 @@ fn pipe_vibrato_flag_parses_describes_and_switches_both_organ_layers() {
 }
 
 #[test]
+fn percussion_b3_only_flag_parses_describes_and_switches_both_organ_layers() {
+    let o = FirmwareOptions::from_args(&args(&["--percussion-b3-only", "on"])).unwrap();
+    assert_eq!(o.percussion_b3_only, Some(true));
+    assert!(o.summary().contains("percussion-b3-only=on"));
+    let mut e = Stage4Engine::new(48_000.0);
+    assert!(!e.organ_a.percussion_b3_only_on(), "off by default");
+    o.apply_to(&mut e);
+    assert!(e.organ_a.percussion_b3_only_on() && e.organ_b.percussion_b3_only_on());
+    FirmwareOptions::default().apply_exact(&mut e);
+    assert!(!e.organ_a.percussion_b3_only_on() && !e.organ_b.percussion_b3_only_on());
+    assert!(FirmwareOptions::from_args(&args(&["--percussion-b3-only", "1x"])).is_err());
+}
+
+#[test]
 fn the_pedal_switches_are_off_by_default_and_reach_every_fx_chain() {
     let d = FirmwareOptions::default();
     assert!(!d.fx.wah_ped_rest && !d.fx.pump_ped);

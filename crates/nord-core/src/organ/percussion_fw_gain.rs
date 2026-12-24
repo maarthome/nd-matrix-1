@@ -25,6 +25,24 @@ impl OrganLayer {
         self.percussion_fw_gain
     }
 
+    /// Keeps the percussion partial to the B3 model, B3 Bass excluded, as the firmware does
+    /// (`--percussion-b3-only`, default off). VERIFIED (v1.66): with the percussion on, a key
+    /// writes no other word on Vox, Farfisa, Pipe or B3 Bass (`tools/arm_perc_models.py`), D1503.
+    pub fn set_percussion_b3_only(&mut self, on: bool) {
+        self.percussion_b3_only = on;
+    }
+
+    /// Whether [`Self::set_percussion_b3_only`] is on.
+    #[must_use]
+    pub fn percussion_b3_only_on(&self) -> bool {
+        self.percussion_b3_only
+    }
+
+    /// Whether this layer may add the percussion partial.
+    pub(super) fn percussion_partial_allowed(&self) -> bool {
+        !self.percussion_b3_only || (self.model == OrganModel::B3 && !self.b3_bass_mode)
+    }
+
     /// The drawbar bus scale of the percussion: the legacy dip (`0.708` for Normal while the
     /// envelope sounds, else 1.0) or, with `percussion_fw_gain` (on by default since D1314a), the firmware `DM 0xB44C0` (0.7
     /// while the percussion is enabled, 1.0 otherwise), on B3 layers only. The firmware envelope
@@ -133,5 +151,38 @@ mod tests {
         o.model = OrganModel::Vox;
         o.percussion_enabled = true;
         assert_eq!(o.percussion_dip(), 1.0);
+    }
+
+    #[test]
+    fn b3_only_silences_the_partial_on_the_other_models_and_nothing_else() {
+        use crate::organ::types::ToneWheelSource;
+        // wheel 57 is the 2nd harmonic of note 69; only the percussion reaches it here
+        let partial = |model: OrganModel, bass: bool, b3_only: bool| {
+            let mut o = OrganLayer::new(48_000.0);
+            o.model = model;
+            o.b3_bass_mode = bass;
+            o.tonewheel_source = ToneWheelSource::Legacy;
+            o.legacy_b3 = true;
+            o.set_percussion_b3_only(b3_only);
+            assert_eq!(o.percussion_b3_only_on(), b3_only);
+            o.drawbars = [0, 0, 8, 0, 0, 0, 0, 0, 0];
+            o.note_on(69);
+            let mut buses = [[0.0f32; NUM_TONEWHEELS]; 2];
+            buses[0][57] = 1.0;
+            o.sum_drawbars(&buses, 1)[0]
+        };
+        let others = [
+            (OrganModel::Farfisa, false),
+            (OrganModel::Pipe1, false),
+            (OrganModel::Vox, false),
+            (OrganModel::B3, true),
+        ];
+        for (model, bass) in others {
+            assert!(partial(model, bass, false) > 0.01, "{model:?} {bass}");
+            assert_eq!(partial(model, bass, true), 0.0, "{model:?} {bass}");
+        }
+        let b3 = |b3_only| partial(OrganModel::B3, false, b3_only);
+        assert!(b3(true) > 0.01);
+        assert_eq!(b3(true), b3(false));
     }
 }

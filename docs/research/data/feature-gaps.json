@@ -802,7 +802,7 @@
    "programs": 1,
    "uses": 1,
    "label": "Percussion on a non-B3 model: played, the manual gives none",
-   "optin": "",
+   "optin": "percussion_b3_only",
    "ref": "docs/specs/organ-engine.md s3.3.1"
   },
   {

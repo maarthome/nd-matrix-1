@@ -46,7 +46,7 @@ ORGAN_RULES = (
         "organ.percussion.other_model", A,
         "Percussion on a non-B3 model: played, the manual gives none",
         "docs/specs/organ-engine.md s3.3.1",
-        lambda c: c["perc"] and not _b3(c),
+        lambda c: c["perc"] and not _b3(c), "percussion_b3_only",
     ),
     Rule(
         "organ.b3_bass", A, "B3 Bass: legacy float path", "docs/specs/organ-engine.md",
