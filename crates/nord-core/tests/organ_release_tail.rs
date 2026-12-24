@@ -59,6 +59,8 @@ fn the_firmware_leslie_keeps_the_note_sounding() {
 fn the_b3_processor_keeps_the_note_sounding() {
     let mut probe = Stage4Engine::new(RATE);
     probe.reserve_audio_stages();
+    // the stage exists only once the processor is switched on
+    probe.organ_a.set_b3_processor(true);
     if !probe.organ_a.b3_firmware_loaded() {
         return;
     }

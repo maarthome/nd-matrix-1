@@ -56,6 +56,19 @@ def test_report_gives_the_gap_of_each_label(tmp_path) -> None:
     assert out[-1] == "off: tail gap median -60.0 dB over 1 programs, 0 within 10 dB"
 
 
+def test_report_leaves_silent_notes_out_of_the_median(tmp_path) -> None:
+    work, mute = tmp_path / "work", tmp_path / "mute"
+    (work / "lle").mkdir(parents=True)
+    (mute / "native").mkdir(parents=True)
+    row = {"slug": "p", "engines": ["organ"], "fx": "org:rvb", "master_compressor": 0}
+    (work / "index.jsonl").write_text(json.dumps(row) + "\n")
+    write_wav(work / "lle" / "p.dry.wav", np.zeros((FRAMES, 2)))
+    (work / "lle" / "p.dry.json").write_text('{"rc": 0}')
+    write_wav(mute / "native" / "p.dry.wav", np.zeros((FRAMES, 2)))
+    out = re_.report(work, [("off", mute)], 2)
+    assert out[-1] == "off: no tail gap, 1 silent left out"
+
+
 def test_labelled_needs_both_parts() -> None:
     assert re_.labelled("a=b")[0] == "a"
     with pytest.raises(re_.argparse.ArgumentTypeError):
