@@ -18,10 +18,11 @@ The tests and docs hold what the merged changes claim.
 - [x] 1483: a test tells the log distance of `PcmFeed` from a linear one
 - [x] 1483: the files of the octave image test have instructions
 - [x] 1488: the `done_{tag}` clause of `job_done` is covered
+- [x] 1488: a failed rerun of the SMP, program and SY layer censuses leaves no done marker
 - [x] 1480: the `STAGES` tag of `fx_pump_self_start.rs` cites the right notes
 
 ## Out of Scope
 Splitting `fw_route/tests.rs` (1474): PR 1520 edits that file. `lle_parity_census.py`, `nord-arm`, any sound change.
 
 ## Summary of Changes
-Tests, doc comments and `docs/research/sample-pitch-census.md` s10. With OS v1.66 and the factory backup, the documented commands build the image files and the octave test passes.
+Tests, doc comments and `docs/research/sample-pitch-census.md` s10. The three censuses drop a job's marker before they replace its files (`unmark_job`). With OS v1.66 and the factory backup, the documented commands build the image files and the octave test passes.
