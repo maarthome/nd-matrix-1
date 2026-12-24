@@ -60,3 +60,10 @@ def test_tap_bytes_halves_the_slots_of_a_synth_unit():
 def test_zero_window_counts_between_the_two_step_stores():
     marks = [(34, 4, 1), (100, 8, 0), (100, 9, 0), (900, 0, 7), (1600, 8, pd.STEP_FADE)]
     assert pd.zero_window(marks) == 1500
+
+
+def test_the_limit_cases_bracket_the_250_ms_spacing():
+    assert pd.RATE_LIMIT_TICKS / 24_000 == 0.25
+    assert [n for _, n in pd.LIMIT_CASES] == [0, 0, 1]
+    assert pd.LIMIT_CASES[1][0] < pd.RATE_LIMIT_TICKS < pd.LIMIT_CASES[2][0]
+    assert 10_000 < pd.FRAME_CYCLES < 11_000

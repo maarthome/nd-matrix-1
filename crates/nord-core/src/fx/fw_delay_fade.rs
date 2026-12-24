@@ -7,14 +7,13 @@
 //! once a DSP frame and hands `x` to the DSP. Both take 50 ms. The engine without the switch jumps
 //! to the new tap at once.
 //!
-//! A time that moves again during a fade restarts it: both ARM paths set the old tap to the
-//! previous target and the weight to 0 before they write the new one. On the piano and synth units
-//! the ARM runs 30,646 instructions between the two `step` writes, more than a PRU frame, so the
-//! PRU sees the zero (`tools/pru_delay.py record`, `check`; `fx-delay-pru.md` s5). The blend in
-//! flight is dropped: the output steps back to the previous target and fades from there.
-//! ASSUMED: the organ unit, whose words are the same handshake but whose timing is not measured.
-//! ASSUMED: the engine restarts on every change; the period of the ARM's rate limit on time writes
-//! is not measured.
+//! The ARM writes a new time at most every 250 ms: the caller of the time method compares the
+//! 24 kHz tick with the last write and skips, with a retry, until more than 5,999 ticks have passed
+//! (`tools/pru_delay.py record`, `fx-delay-pru.md` s5). So a time that moves again is held, and the
+//! fade it starts later has always ended by then: no change reaches a fade in flight.
+//!
+//! VERIFIED: the limit (ARM run, organ, synth and piano units). ASSUMED: the retry lands exactly at
+//! 250 ms (the retry period is not measured), and a Master Clock tap is limited the same way.
 
 use super::fw_delay_analog::DelayUnit;
 
@@ -25,6 +24,8 @@ const ORGAN_STEP: u64 = 30;
 /// (`tools/pru_delay.py record`), added once a DSP frame; the PRU program saturates on frame 2185
 /// (`tools/pru_delay.py check`, `fx-delay-pru.md` s2, s3).
 const PRU_STEP: u64 = 15;
+/// VERIFIED: seconds between two time writes of the ARM, 6,000 ticks of its 24 kHz timer.
+const WRITE_SPACING_S: f64 = 6_000.0 / 24_000.0;
 /// VERIFIED: full scale of the weight.
 const FULL: u64 = 32_768;
 /// VERIFIED: a DSP unit makes one call a pass of two frames (`fx-unit-rates.md`).
@@ -45,6 +46,8 @@ pub(super) struct FwDelayFade {
     old: f32,
     /// Steps of the unit since the fade began, fractional at the host rate.
     steps: f64,
+    /// Seconds since the last time write, saturating once another is allowed.
+    since: f64,
     primed: bool,
 }
 
@@ -76,14 +79,20 @@ impl FwDelayFade {
                 new: target,
                 old: target,
                 steps: FULL as f64,
+                since: WRITE_SPACING_S,
                 primed: true,
             };
-        } else if target != self.new {
-            self.old = self.new;
-            self.new = target;
-            self.steps = 0.0;
         } else {
-            self.steps += ramp(unit).1 / f64::from(sample_rate.max(1.0));
+            let dt = 1.0 / f64::from(sample_rate.max(1.0));
+            self.since = (self.since + dt).min(WRITE_SPACING_S);
+            if target != self.new && self.since >= WRITE_SPACING_S {
+                self.old = self.new;
+                self.new = target;
+                self.steps = 0.0;
+                self.since = 0.0;
+            } else {
+                self.steps += ramp(unit).1 * dt;
+            }
         }
         Taps {
             new: self.new,
@@ -124,22 +133,28 @@ mod tests {
     }
 
     #[test]
-    fn a_change_during_a_fade_restarts_it_from_the_previous_target_and_park_forgets() {
+    fn a_second_change_is_held_for_250_ms_and_park_forgets() {
         let unit = DelayUnit::Piano;
         let mut f = FwDelayFade::default();
         f.advance(100.0, FS, unit);
-        for _ in 0..1000 {
-            f.advance(200.0, FS, unit);
-        }
-        let t = f.advance(300.0, FS, unit);
-        assert_eq!((t.new, t.old, t.weight), (300.0, 200.0, 0.0));
-        f.advance(300.0, FS, unit);
-        let t = f.advance(300.0, FS, unit);
-        assert_eq!((t.new, t.old), (300.0, 200.0));
-        assert!(t.weight > 0.0 && t.weight < 0.01, "{}", t.weight);
+        let t = f.advance(200.0, FS, unit);
+        assert_eq!((t.new, t.old, t.weight), (200.0, 100.0, 0.0));
+        let held: Vec<Taps> = (0..11_990).map(|_| f.advance(300.0, FS, unit)).collect();
+        assert!(held.iter().all(|t| t.new == 200.0), "held for 250 ms");
+        assert_eq!(
+            held.last().map(|t| t.weight),
+            Some(1.0),
+            "the first fade ended"
+        );
+        let at = (0..20)
+            .map(|_| f.advance(300.0, FS, unit))
+            .position(|t| t.new == 300.0)
+            .expect("accepted");
+        let frames = held.len() + at + 1;
+        assert!((frames as i64 - 12_000).abs() <= 1, "{frames}");
         f.park();
-        let t = f.advance(300.0, FS, unit);
-        assert_eq!((t.new, t.weight), (300.0, 1.0));
+        let t = f.advance(400.0, FS, unit);
+        assert_eq!((t.new, t.weight), (400.0, 1.0));
     }
 
     /// Output of an organ chain whose time jumps while a ramp of clicks-free sine runs.

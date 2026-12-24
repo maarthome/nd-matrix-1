@@ -169,6 +169,27 @@ def analog_ok(events: list[tuple[str, int]]) -> bool:
     return [n for n, _ in events] == ["lenA"]
 
 
+def limit_calls(rig, address: int, emu) -> list[int]:  # noqa: ANN001  # pragma: no cover
+    """Time method calls made by a new time edit at each of [`LIMIT_CASES`]' tick offsets from the
+    last write (the 64 bit timer at `0x80001DC0` is set by hand)."""
+    from unicorn import UC_HOOK_CODE
+
+    seen: list[int] = []
+    hook = emu.uc.hook_add(
+        UC_HOOK_CODE, lambda *_: seen.append(1), begin=TIME_METHOD, end=TIME_METHOD
+    )
+    last = int.from_bytes(bytes(emu.uc.mem_read(0x8000_1DC0, 8)), "little")
+    out = []
+    for value, (ticks, _) in zip((4000, 12000, 5000), LIMIT_CASES, strict=True):
+        if ticks:
+            emu.uc.mem_write(0x8000_1DC0, (last + ticks).to_bytes(8, "little"))
+        before = len(seen)
+        rig.set(address, "Edt_Effects_kDlyRateClkDiv", value, 2_000_000)
+        out.append(len(seen) - before)
+    emu.uc.hook_del(hook)
+    return out
+
+
 def record(code: Path, sram: Path, cache: Path, params: Path) -> int:  # pragma: no cover
     """Harness run: the ARM's writes for three time changes per unit and mode."""
     import arm_edit_capture as cap
@@ -203,6 +224,9 @@ def record(code: Path, sram: Path, cache: Path, params: Path) -> int:  # pragma:
             rig.set(address, "Edt_Effects_kDlyRateClkDiv", 8192, 6_000_000)
             emu.uc.hook_del(hook)
             obj, arg = calls[-1]
+            if not mode:
+                got = limit_calls(rig, address, emu)
+                print(f"  calls of a new edit {[t for t, _ in LIMIT_CASES]} ticks later: {got}")
             others = [i for i, (a, b) in enumerate(zip(before, records())) if a != b]
             flags, step = records()[index][3], records()[index][2]
             ok = others in ([index], []) if mode else others == [index]
@@ -237,11 +261,14 @@ def record(code: Path, sram: Path, cache: Path, params: Path) -> int:  # pragma:
                 for h in hooks:
                     emu.uc.hook_del(h)
                 if not mode:
-                    print(f"  instructions with step = 0: {zero_window(marks)}")
+                    gap = zero_window(marks)
+                    print(f"  instructions with step = 0: {gap}")
+                    ok &= gap > FRAME_CYCLES
                 events = field_events(writes, index)
                 stray = [o for o, _ in writes if not 0 <= o - 8 - 12 * index < 12]
                 ok &= (analog_ok(events) if mode else digital_ok(events, old)) and not stray
                 print(f"  change to {records()[index][0]} samples: {events}")
+            ok &= bool(mode) or got == [n for _, n in LIMIT_CASES]
             bad += not ok
             print(f"  {'ok' if ok else 'FAIL'}")
     return int(bool(bad))
@@ -274,6 +301,14 @@ def restart_weights(program: bytes, unit: int, seen_zero: bool) -> list[int]:
         if n in (1, 500):
             out.append(weights(pru)[unit])
     return out
+
+
+#: VERIFIED (`record`): ticks of the 24 kHz timer the ARM lets pass between two time writes
+RATE_LIMIT_TICKS = 6000
+#: one PRU pass is one DSP frame; in ARM cycles at 456 MHz
+FRAME_CYCLES = int(456e6 / 43_402.344)
+#: `(ticks after the last write, time method calls a new edit makes)`
+LIMIT_CASES = ((0, 0), (RATE_LIMIT_TICKS - 1000, 0), (RATE_LIMIT_TICKS + 100, 1))
 
 
 def fade_stores(program: bytes, unit: int, at: list[int]) -> dict[int, int]:
@@ -310,6 +345,9 @@ def check(program: bytes) -> int:
         again = restart_weights(program, unit, True)
         print(f"{name} second change mid-fade, weight 1 and 500 frames later: {again}")
         bad += again != [STEP_FADE, 500 * STEP_FADE]
+        unseen = restart_weights(program, unit, False)
+        print(f"{name} the same with step = 0 never read: {unseen}")
+        bad += unseen != [STEP_FADE * 1001, STEP_FADE * 1500]  # no restart
         factor = glide_factor(program, unit)
         expected = (STEP_GLIDE / 8192) ** 4096
         tau = time_constant_s(factor, 4096, 43_402.344)
