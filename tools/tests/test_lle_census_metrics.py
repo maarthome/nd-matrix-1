@@ -58,6 +58,11 @@ def test_flags_name_what_is_not_compared() -> None:
     assert cm.flags_of({"engines": ["piano"]}) == ""
 
 
+def test_flags_carry_the_oracle_limits_of_the_native_index() -> None:
+    row = {"engines": ["piano"], "oracle_limits": ["piano_to_rotary", "delay_full_wet"]}
+    assert cm.flags_of(row) == "piano_to_rotary delay_full_wet"
+
+
 def test_effect_table_reads_only_the_programs_with_one_effect_kind() -> None:
     rows = [
         dict(measured("a", fx_colour=2.0), fx="syn1:rvb syn2:rvb"),
