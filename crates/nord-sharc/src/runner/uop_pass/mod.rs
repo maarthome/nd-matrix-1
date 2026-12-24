@@ -136,7 +136,6 @@ fn engine_loop(core: &mut Core, cfg: &PassConfig, watch: &mut impl Entries) -> (
         if core.pc == cfg.idle_pc && core.dm_read(cfg.trigger) == Ok(0) {
             if core.uop_needs_maintenance() {
                 core.uop_maintain();
-                engines::native_reinstall(core);
             }
             return (core.steps - begin, true);
         }

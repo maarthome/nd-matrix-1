@@ -7,8 +7,9 @@
 //! finalized once, and each function is entered into the `NativeTable` with the identity of its
 //! block. A block the emitter refuses, or that finds the table full, keeps `native == NONE` and
 //! runs in Tier 1: the engine is exact whatever the install did. The wiring into
-//! `Core::enable_uop` is [`Core::enable_uop_native`]; `runner::uop_pass::arm_for` installs on
-//! x86_64 only (OQ53) and the pass loop reinstalls after `uop_maintain` on the arming thread.
+//! `Core::enable_uop` is [`Core::enable_uop_native`] (one call, `drive/` is owned by another
+//! package); `lean_pass_uop` and the pass scheduler arm through `arm_for`, which needs the same
+//! one-line call to reach it.
 //!
 //! The decode of the instruction behind each `UF_FIN` uop (next pc, loop kind) is read here, once,
 //! with `decode_at`, the call the dispatch loop makes on every execution: code that changes drops
@@ -57,8 +58,8 @@ impl Core {
     /// is off or `UopConfig::native` is not set.
     ///
     /// Allocates, frees and runs Cranelift: call it only from the thread that arms the engine,
-    /// never from a real-time pass thread. The pass loop goes through
-    /// [`Core::uop_native_reinstall`], which refuses on any other thread.
+    /// never from a real-time pass thread (`uop_maintain` runs on the pass thread, so it does
+    /// not call this).
     pub fn uop_native_install(&mut self) -> NativeReport {
         let mut report = NativeReport::default();
         let cfg = self.uop_run.cfg.clone();
@@ -77,17 +78,6 @@ impl Core {
         );
         self.uop = Some(hot);
         report
-    }
-
-    /// [`Core::uop_native_install`] for the blocks `uop_maintain` added, only on the thread that
-    /// armed the engine (the one that ran the first install). On any other thread, or with no
-    /// table, it does nothing and those blocks stay in Tier 1.
-    pub fn uop_native_reinstall(&mut self) -> NativeReport {
-        let owner = self.uop.as_deref().and_then(|h| h.native.as_deref());
-        if owner.map(|t| t.owner) != Some(std::thread::current().id()) {
-            return NativeReport::default();
-        }
-        self.uop_native_install()
     }
 
     /// The counters of the native tier (zero while nothing is installed).
@@ -287,23 +277,6 @@ mod tests {
         let nat = c.uop_native_install();
         assert!(nat.installed > 0, "{nat:?}");
         assert_eq!(nat.table_full, 0, "{nat:?}");
-    }
-
-    #[test]
-    fn reinstall_compiles_only_on_the_thread_that_armed() {
-        let mut c = core_with(&[0x0001; 6]);
-        assert_eq!(c.uop_native_reinstall(), NativeReport::default());
-        c.enable_uop_native(cfg(0), &[(CODE, CODE + 6)]).unwrap();
-        c.dm_write(CODE + 2, 0xc8be).unwrap();
-        assert!(c.uop_maintain() > 0);
-        let armed_by = table(&mut c).owner;
-        // as if another thread had armed it
-        table(&mut c).owner = std::thread::spawn(|| std::thread::current().id())
-            .join()
-            .unwrap();
-        assert_eq!(c.uop_native_reinstall(), NativeReport::default());
-        table(&mut c).owner = armed_by;
-        assert!(c.uop_native_reinstall().installed > 0);
     }
 
     fn table(c: &mut Core) -> &mut NativeTable {

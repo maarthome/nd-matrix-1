@@ -134,9 +134,6 @@ pub struct NativeTable {
     pub(super) dead_limit: usize,
     /// Set by the first run that left no valid exit index; from then on every entry runs Tier 1.
     poisoned: Cell<bool>,
-    /// The thread that created the table, the one that armed the engine: the only one
-    /// `Core::uop_native_reinstall` compiles on.
-    pub(super) owner: std::thread::ThreadId,
 }
 
 impl Default for NativeTable {
@@ -156,7 +153,6 @@ impl NativeTable {
             counters: Counters::default(),
             dead_limit: SLOTS,
             poisoned: Cell::new(false),
-            owner: std::thread::current().id(),
         }
     }
 
