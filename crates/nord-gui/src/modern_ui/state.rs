@@ -208,11 +208,6 @@ pub struct ModernUiState {
     pub synth_priority_idx: usize,
 
     // Effects secondary flags
-    pub fx_dly_pp: bool,
-    pub fx_dly_ana: bool,
-    pub fx_comp_fast: bool,
-    pub fx_rev_var: bool,
-    pub fx_rev_bright: bool,
 
     // Live menu item values for all 8 hardware Settings menus
     pub menu_values: HashMap<&'static str, MenuValue>,
@@ -328,11 +323,6 @@ impl ModernUiState {
             synth_kb_hold: false,
             synth_vibrato_idx: 1,
             synth_priority_idx: 0,
-            fx_dly_pp: true,
-            fx_dly_ana: false,
-            fx_comp_fast: false,
-            fx_rev_var: false,
-            fx_rev_bright: false,
             menu_values: HashMap::new(),
             browser_open: false,
             browser_scope: BrowserScope::All,

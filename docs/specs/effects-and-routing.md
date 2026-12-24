@@ -168,6 +168,13 @@ Structure VERIFIED by the manual (pp. 48-53); every waveform shape constant belo
 | Master Clock division | `delay_sync_beats` (17 hardware fractions) is exposed to hosts | `fxy_delay_beats_*` |
 | Reverb BRIGHT / DARK / CHORALE | BRIGHT / DARK are `ReverbColor` (`fxsel_rev_color`) and work on every type. CHORALE of Stage, Hall and Cathedral is `reverb_variation` (the file's type bit 408, apart from the colour bits 403-404), so it combines with BRIGHT or DARK; `LayerFxChain::reverb_chorale()` drives the modulation. The older `ReverbColor::Chorale` value still means CHORALE. Panel: `ChainUi::color_engine` is the tone only, `reverb_variation_engine` is `rev_alt` for all types. | manual p.52-53 |
 
+### Modern UI Effects bay
+
+- The tab selects one FX slot (`fx_focus::modern_fx_slot`); the bay shows and edits `fx_ui.chains[slot]` and sends only the `FxEdit`s a control changes. A unit switched on or off sends all of its settings. GROUP / GLOBAL copy through `FxUi::after_edit`.
+- A program or section preset load fills the six chain views from the stored FX blocks (`ChainUi::from_decoded`); in the plugin they follow each layer's host parameters.
+- Off units: Mod 1 / Mod 2 have an `Off` entry, the lit reverb room switches the reverb off, DELAY and COMP are on buttons. Amp / EQ has no button: turning one of its knobs switches it on.
+- The Comp knob is the layer compressor; it does not write the master bus.
+
 `Stage4Engine::apply_fx_sharing` runs at the start of `process_block` (field copies only). Callers that drive `render_frame` directly call it after changing settings. All modes default off, so default rendering is bit-identical (existing golden tests unchanged). Limitation: the TO ROTARY bus keeps its own rotor phase, independent of the organ's rotor.
 
 **Program GLOBAL flags** (opt-in `--program-fx-global`, `Stage4Engine::set_program_fx_global`, `engine/program_globals.rs`): a loaded program replaces `FxSharing` with its stored Compressor / Delay / Reverb GLOBAL flags (45 of 384 factory programs; GROUP is not stored and is cleared). Only off to on re-applies the loaded program, so later panel edits stay. The source layer is the first sounding layer of scene I (ASSUMED; no effect on factory programs, whose flagged effects are identical in every layer). Off by default: against the per-layer render the engine differs by -78 dB or less. Under Reverb GLOBAL the firmware moves the layer level from the level slot to the scale cell row (`cell x (v / 127)^2`); the net level and the sound at fixed faders do not change, so there is nothing to port ([reverb-global-cell](../research/reverb-global-cell.md) s7; VERIFIED for the synth A row, ASSUMED for the piano rows, which were not run).

@@ -18,7 +18,7 @@ use super::state::ModernUiState;
 use super::synth_tabs::SynthTabs;
 use super::synth_view::SynthView;
 use crate::panel::Stage4PanelState;
-use nord_core::cbin::{FxDecoded, ProgramDecoded, SectionPreset};
+use nord_core::cbin::{ProgramDecoded, SectionPreset};
 use nord_core::morph::LayerId;
 use nord_core::synth::SynthOscMode;
 
@@ -90,7 +90,7 @@ impl ModernUiState {
             state.piano_cat = a.category;
             state.piano_timbre = a.timbre;
             state.piano_touch = a.touch;
-            self.mirror_program(&prog, state.fx_focus, state.sync_knobs_on_program_load);
+            self.mirror_program(&prog, state.sync_knobs_on_program_load);
             if state.program_performance {
                 // the Hold chip keeps its own flag
                 self.synth_kb_hold = prog.global.performance.kb_hold;
@@ -99,10 +99,10 @@ impl ModernUiState {
     }
 
     /// Copies the Master Clock, the Synth tabs of all three layers, the Organ B, Piano B and
-    /// Synth B / C controls, and the FX chip values of `prog` (`fx_focus` as in `apply_program`:
-    /// `2` Synth, `1` Piano, else Organ). `sync_knobs` follows `apply_program`: when off, the
+    /// Synth B / C controls, of `prog` (the Effects bay reads `fx_ui.chains`, filled by
+    /// `apply_program`). `sync_knobs` follows `apply_program`: when off, the
     /// Synth B / C knobs keep their positions (the tabs and chips always follow).
-    pub fn mirror_program(&mut self, prog: &ProgramDecoded, fx_focus: usize, sync_knobs: bool) {
+    pub fn mirror_program(&mut self, prog: &ProgramDecoded, sync_knobs: bool) {
         self.bpm = prog.global.tempo_bpm.clamp(30.0, 300.0);
         SynthTabs::from_decoded(&prog.synth.layer_a).store(self);
         for (i, l) in [&prog.synth.layer_b, &prog.synth.layer_c]
@@ -124,20 +124,6 @@ impl ModernUiState {
         }
         self.organ_view_b = OrganView::from_decoded_b(&prog.organ);
         self.piano_view_b = PianoView::from_decoded(&prog.piano.layer_b);
-        let fx = match fx_focus {
-            2 => &prog.synth.fx_a,
-            1 => &prog.piano.fx_a,
-            _ => &prog.organ.fx,
-        };
-        self.mirror_fx_chips(fx);
-    }
-
-    fn mirror_fx_chips(&mut self, fx: &FxDecoded) {
-        self.fx_dly_pp = fx.delay_ping_pong_on();
-        self.fx_dly_ana = fx.delay_analog_on();
-        self.fx_comp_fast = fx.comp_fast;
-        self.fx_rev_bright = fx.reverb_color == 2;
-        self.fx_rev_var = fx.reverb_variation();
     }
 }
 
@@ -222,7 +208,7 @@ mod tests {
         prog.synth.layer_b.osc_mode = SynthOscMode::Sample;
         let cutoff = modern.synth_view[0].cutoff;
         prog.synth.layer_b.filter_cutoff_hz = 500.0;
-        modern.mirror_program(&prog, 0, false);
+        modern.mirror_program(&prog, false);
         assert_eq!(modern.synth_view[0].osc_mode, SynthOscMode::Sample);
         assert_eq!(modern.synth_view[0].cutoff, cutoff, "the knob stays");
     }
@@ -287,7 +273,7 @@ mod tests {
     #[test]
     fn a_program_load_refreshes_the_tabs_and_chips() {
         let mut m = ModernUiState::new(false);
-        m.mirror_program(&program(), 2, true);
+        m.mirror_program(&program(), true);
         assert_eq!(m.bpm, 93.0);
         assert_eq!((m.lfo_shape_idx, m.lfo_dest_idx), (3, 1));
         assert!((m.lfo_rate - 0.5).abs() < 1e-3, "{}", m.lfo_rate);
@@ -300,19 +286,6 @@ mod tests {
         );
         assert_eq!(m.arp_range_oct, 4);
         assert_eq!((m.synth_vibrato_idx, m.synth_priority_idx), (2, 2));
-        assert!(m.fx_dly_pp && m.fx_dly_ana && m.fx_comp_fast && m.fx_rev_bright);
-        assert!(m.fx_rev_var, "amp_type_new bit 8 = reverb variation");
-    }
-
-    #[test]
-    fn the_fx_chips_follow_the_focused_section() {
-        let mut p = ProgramDecoded::default();
-        p.piano.fx_a.comp_fast = true;
-        let mut m = ModernUiState::new(false);
-        m.mirror_program(&p, 1, true);
-        assert!(m.fx_comp_fast);
-        m.mirror_program(&p, 0, true);
-        assert!(!m.fx_comp_fast, "organ chain has it off");
     }
 
     #[test]
@@ -325,7 +298,7 @@ mod tests {
         p.piano.layer_b.category = nord_core::piano::PianoCategory::Clav;
         let mut m = ModernUiState::new(false);
         m.synth_view[0].detune = 0.9;
-        m.mirror_program(&p, 2, true);
+        m.mirror_program(&p, true);
         assert!((m.synth_view[0].tabs.lfo_amt - 0.7).abs() < 1e-6);
         assert_eq!(m.synth_view[0].cutoff, 1234.0);
         assert_eq!(
@@ -352,7 +325,7 @@ mod tests {
         p.synth.layer_b.lfo_amount = 0.7;
         let mut m = ModernUiState::new(false);
         let before = m.synth_view[0].cutoff;
-        m.mirror_program(&p, 2, false);
+        m.mirror_program(&p, false);
         assert_eq!(m.synth_view[0].cutoff, before);
         assert!((m.synth_view[0].tabs.lfo_amt - 0.7).abs() < 1e-6);
     }
