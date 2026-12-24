@@ -16,19 +16,26 @@ impl Stage4Engine {
 
     /// An arpeggio starts voices while the layers render, after [`Self::limit_synth_pool`] ran.
     /// True when that could pass the pool: the range then renders frame by frame, so the cut falls
-    /// on the next frame whatever the block length is. One step per layer and range is enough
-    /// room, a step is far longer than a block.
+    /// on the next frame whatever the block length is. A range holds one step per layer, a step is
+    /// far longer than a block, unless one is already due: a faster rate leaves several, which
+    /// fire on consecutive frames.
     pub(super) fn pool_needs_single_frames(&self) -> bool {
         let layers = [&self.synth_a, &self.synth_b, &self.synth_c];
         if !layers.iter().any(|l| l.fw_voice_pool) {
             return false;
         }
-        let arps = layers.iter().filter(|l| l.arp_consumes_notes()).count();
+        let arps = layers.iter().filter(|l| l.arp_can_step()).count();
         let sounding: usize = layers.iter().map(|l| l.sounding_voices()).sum();
-        arps > 0 && sounding + arps * MAX_SYNTH_VOICES > SYNTH_POOL_VOICES
+        let bpm = self.master_clock.bpm;
+        let due = layers
+            .iter()
+            .any(|l| l.arp_can_step() && l.arp_step_due(bpm));
+        arps > 0 && (due || sounding + arps * MAX_SYNTH_VOICES > SYNTH_POOL_VOICES)
     }
 
-    /// Cuts what the three layers sound beyond the pool, oldest released first. Runs at each
+    /// Cuts what the three layers sound beyond the pool, oldest released first. The switch is
+    /// engine wide (`render_opts` sets all three layers): with any layer on, every layer's voices
+    /// count and can be cut. Runs at each
     /// engine note-on, so later events of the same instant cannot change the choice, and before
     /// each chunk for arpeggiator and direct notes. Allocation free.
     pub(super) fn limit_synth_pool(&mut self) {
@@ -138,6 +145,43 @@ mod tests {
             }
             assert_eq!(e.synth_b.sounding_voices(), 1, "the arpeggio stepped");
             out.truncate(13_000);
+            out
+        };
+        let (want, got) = (render(1), render(64));
+        assert_eq!(got.iter().zip(&want).position(|(a, b)| a != b), None);
+    }
+
+    #[test]
+    fn steps_left_due_by_a_rate_change_render_the_same_at_any_block_length() {
+        let render = |block: usize| {
+            let mut e = chord(true, 0);
+            for note in 0..32 {
+                e.synth_a.note_on(24 + note, 90);
+            }
+            e.scene.scene_1_mask = (1 << LayerId::SynthA as u8) | (1 << LayerId::SynthB as u8);
+            e.synth_b.arp_mode = crate::synth::ArpMode::Poly;
+            e.synth_b.arp_rate_bpm = 16.0;
+            e.synth_b.release_sec = 8.0;
+            e.synth_b.attack_sec = 0.0;
+            // this envelope keeps a voice released after one frame, the default one drops it
+            e.synth_b.chain = crate::synth::SynthChain::Legacy;
+            e.synth_b.perf.kb_sync = false;
+            (70..86).for_each(|note| e.synth_b.note_on(note, 90));
+            let mut out = Vec::new();
+            let mut run = |e: &mut Stage4Engine, total: usize| {
+                let mut left = total;
+                while left > 0 {
+                    let mut frames = vec![[0.0; 4]; block.min(left)];
+                    left -= frames.len();
+                    e.render_chunk(&mut frames);
+                    out.extend(frames.iter().map(|f| f.map(f32::to_bits)));
+                }
+            };
+            // one second builds up time that the faster rate turns into many due steps
+            run(&mut e, 48_000);
+            e.synth_b.arp_rate_bpm = 1200.0;
+            run(&mut e, 640);
+            assert_eq!(sounding(&e), [32, 16, 0]);
             out
         };
         let (want, got) = (render(1), render(64));

@@ -23,10 +23,10 @@
 | | Default | `--synth-fw-voice-pool` |
 |---|---|---|
 | Voices | 16 per layer | 48 shared (`synth/voice_pool.rs`, `engine/voice_pool.rs`) |
-| Same key again | reuses its voice | new voice |
+| Same key again (polyphonic layer) | reuses its voice | new voice |
 | Cut voice | quietest amp envelope | released before held, then oldest note-on |
 
-ASSUMED in the port: a voice whose envelope has ended is free; a cut voice stops without a fade; notes held by a pedal count as held; direct (multitimbral) notes beyond the limit are cut at the next block, engine notes at once, and an arpeggiator note one frame after it starts (the range renders frame by frame while an arpeggio could pass the pool, so the output does not depend on the block length). Ages are audio frames: host notes of one frame in call order, then arpeggiator notes, ties by layer, so renders do not depend on the worker threads.
+ASSUMED in the port: a voice whose envelope has ended is free; a cut voice stops without a fade; notes held by a pedal count as held; direct (multitimbral) notes beyond the limit are cut at the next block, engine notes at once, and the voices an arpeggio step starts (one, up to 16 per layer in Poly) one frame after it (the range renders frame by frame while an arpeggio could pass the pool, so the output does not depend on the block length). Ages are audio frames: host notes of one frame in call order, then arpeggiator notes, ties by layer, so renders do not depend on the worker threads.
 
 ## 3. Reproduce
 
@@ -44,7 +44,7 @@ uv run --with unicorn python tools/arm_voice_pool.py $C/bank0_CODE.bin $C/bank0_
 
 ## Implications
 
-The engine cuts notes earlier than the hardware on a single layer (16 against 48) and later than it on three layers only if the layers were uneven. Which note it cuts differs whenever the pool is full.
+The default cuts earlier than the hardware as soon as one layer needs more than 16 voices (the hardware shares 48), and never later. When a voice has to be cut, the two rules can pick different notes.
 
 ## Follow-ups
 
