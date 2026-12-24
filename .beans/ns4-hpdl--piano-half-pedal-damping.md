@@ -28,4 +28,4 @@ The key-up level after a half pedal with Soft Release on; the jack's half pedal 
 
 ## Summary of Changes
 
-`piano/half_pedal.rs`, `--firmware-piano-half-pedal`, `tools/arm_piano_half_pedal.py`, `docs/research/piano-half-pedal.md`.
+D1484, `piano/half_pedal.rs`, `--firmware-piano-half-pedal`, `tools/arm_piano_half_pedal.py`, `docs/research/piano-half-pedal.md`.
