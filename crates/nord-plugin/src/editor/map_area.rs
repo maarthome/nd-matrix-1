@@ -206,6 +206,14 @@ pub(super) fn map_piano(e: &PianoEdit, out: &mut Vec<W>) {
         )),
         PianoEdit::StringRes(on) => out.push(W::global("piano_string_res", flag(on))),
         PianoEdit::PedalNoise(on) => out.push(W::global("piano_pedal_noise", flag(on))),
+        PianoEdit::LayerAcoustics {
+            string_res,
+            pedal_noise,
+            ..
+        } => {
+            out.push(W::global("piano_string_res", flag(string_res)));
+            out.push(W::global("piano_pedal_noise", flag(pedal_noise)));
+        }
         PianoEdit::SoftRelease { layer, on } => {
             out.push(W::layer("pianox_soft_release", n(layer), flag(on)))
         }

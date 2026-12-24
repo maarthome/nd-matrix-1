@@ -164,6 +164,15 @@ fn app_log_to(path: &Path, line: &str) {
     }
 }
 
+/// The panel of the windowed app: its knobs have no physical position, so they show the values
+/// of a loaded program (the hardware's pots stay where they are).
+fn standalone_panel() -> Stage4PanelState {
+    Stage4PanelState {
+        sync_knobs_on_program_load: true,
+        ..Default::default()
+    }
+}
+
 /// The saved library of `ns4 library set` (`NS4_LIBRARY` overrides it; `none` disables it).
 fn saved_library() -> Option<PathBuf> {
     let env = std::env::var(nord_core::library_setting::LIBRARY_ENV).ok();
@@ -206,7 +215,7 @@ impl Stage4App {
         let state = Stage4PanelState {
             program_fx_global: cli.firmware.program_fx_global,
             program_performance: cli.firmware.program_performance,
-            ..Default::default()
+            ..standalone_panel()
         };
         let prefs_at_start = nord_gui::modern_ui::persist::snapshot(&modern, None);
         let watcher = nord_gui::idle_repaint::watch(
@@ -772,6 +781,15 @@ mod tests {
             many.initial_backups,
             ["a.ns4b", "b.ns4b", "C.NS4B"].map(PathBuf::from)
         );
+    }
+
+    #[test]
+    fn the_windowed_panel_knobs_follow_a_program_load() {
+        let mut prog = nord_core::cbin::ProgramDecoded::default();
+        prog.synth.layer_a.filter_cutoff_hz = 1000.0;
+        let mut state = standalone_panel();
+        state.apply_program(&prog);
+        assert_eq!(state.synth_cutoff, 1000.0);
     }
 
     #[test]

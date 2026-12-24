@@ -111,6 +111,8 @@ pub struct Stage4PanelState {
 
     // Keybed & Panel Recall Options
     pub sync_knobs_on_program_load: bool,
+    /// Layer ON mask of the Layer Scene that is not shown (bit = `LayerId`).
+    pub scene_other: u8,
     pub mouse_held_note: Option<u8>,
     pub midi_active_keys: [bool; 128],
     /// Computer-keyboard playing (A S D F ... keys), see `computer_kb.rs`.
@@ -198,14 +200,14 @@ impl Default for Stage4PanelState {
             synth_b_level: 0.0,
             synth_c_level: 0.0,
             synth_osc_mode: SynthOscMode::Analog,
-            synth_waveform: VaWaveform::SuperSaw,
-            synth_detune: 0.35,
+            synth_waveform: VaWaveform::Saw,
+            synth_detune: 0.3,
             synth_filter_model: FilterModel::Ladder24,
             synth_cutoff: 2400.0,
             synth_resonance: 0.3,
             synth_drive: 0.2,
-            synth_attack: 0.01,
-            synth_decay: 0.35,
+            synth_attack: 0.005,
+            synth_decay: 0.3,
             synth_release: 0.25,
             synth_octave: 0,
             loaded_sample_name: None,
@@ -234,6 +236,8 @@ impl Default for Stage4PanelState {
             master_comp: 0.25,
 
             sync_knobs_on_program_load: false,
+            // `LayerSceneState::default` of the engine: every layer in Scene II.
+            scene_other: 0x7F,
             mouse_held_note: None,
             midi_active_keys: [false; 128],
             computer_kb: Default::default(),
@@ -302,6 +306,15 @@ impl Stage4PanelState {
             cat_mask
         };
 
+        let scene_ii_mask = nord_core::engine::default_layer_a(
+            prog.global.section_enable_ii,
+            prog.global.scene_2_mask,
+        );
+        self.scene_other = [scene_ii_mask, prog.global.scene_2_mask, scene_mask]
+            .into_iter()
+            .find(|m| *m != 0)
+            .unwrap_or(scene_mask);
+
         // Organ section
         self.organ_a_active = (scene_mask & (1 << 0)) != 0;
         self.organ_b_active = (scene_mask & (1 << 1)) != 0;
@@ -342,6 +355,7 @@ impl Stage4PanelState {
         self.synth_osc_mode = prog.synth.layer_a.osc_mode;
         self.synth_waveform = prog.synth.layer_a.waveform;
         self.synth_filter_model = prog.synth.layer_a.filter_model;
+        self.synth_octave = prog.synth.layer_a.octave.clamp(-2, 2);
 
         if self.program_performance {
             self.mirror_performance(&prog.global.performance);
@@ -378,6 +392,7 @@ impl Stage4PanelState {
 
         // Physical potentiometer knobs remain fixed if sync_knobs_on_program_load is false (matching NS4 hardware).
         if self.sync_knobs_on_program_load {
+            self.synth_detune = (prog.synth.layer_a.detune / 10.0).clamp(0.0, 1.0);
             self.synth_cutoff = prog.synth.layer_a.filter_cutoff_hz.clamp(40.0, 15000.0);
             self.synth_resonance = prog.synth.layer_a.filter_resonance.clamp(0.0, 1.0);
             self.synth_drive = prog.synth.layer_a.filter_drive.clamp(0.0, 1.0);

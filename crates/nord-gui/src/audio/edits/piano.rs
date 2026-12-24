@@ -36,6 +36,13 @@ pub enum PianoEdit {
     StringRes(bool),
     /// PED NOISE, applied to both layers.
     PedalNoise(bool),
+    /// STRING RES and PED NOISE of one layer (Modern UI focus). The plugin has global host
+    /// parameters only and writes those.
+    LayerAcoustics {
+        layer: u8,
+        string_res: bool,
+        pedal_noise: bool,
+    },
     /// SOFT RELEASE of one layer.
     SoftRelease { layer: u8, on: bool },
     /// UNISON 0 (off) ..= 3 of one layer.
@@ -120,6 +127,15 @@ impl PianoEdit {
             Self::PedalNoise(on) => {
                 engine.piano_a.pedal_noise_enabled = on;
                 engine.piano_b.pedal_noise_enabled = on;
+            }
+            Self::LayerAcoustics {
+                layer,
+                string_res,
+                pedal_noise,
+            } => {
+                let l = layer_mut(engine, layer);
+                l.string_resonance_enabled = string_res;
+                l.pedal_noise_enabled = pedal_noise;
             }
             Self::SoftRelease { layer, on } => layer_mut(engine, layer).soft_release = on,
             Self::Unison { layer, amount } => layer_mut(engine, layer).unison = amount.min(3),

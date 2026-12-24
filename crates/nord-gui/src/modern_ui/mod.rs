@@ -23,6 +23,8 @@ pub mod preset_undo;
 mod program_mirror;
 pub mod shared_prefs;
 pub mod shortcuts;
+#[cfg(test)]
+mod showback_tests;
 pub mod state;
 pub mod synth_tabs;
 pub mod synth_view;
@@ -1112,7 +1114,7 @@ fn render_morph_ribbon(
                                     .on_hover_text(format!("Layer Scene {lbl}"))
                                     .clicked()
                                 {
-                                    modern.scene_ii = is_ii;
+                                    modern.show_scene(state, is_ii);
                                     audio.send_command(AudioCommand::Program(
                                         ProgramEdit::LayerScene2(is_ii),
                                     ));
