@@ -63,6 +63,7 @@ pub mod smp_refill;
 pub mod sound_bind;
 pub mod strip_tx;
 pub mod sy_pitch;
+pub mod sy_voice_free;
 pub mod telemetry;
 pub mod tick_budget;
 pub mod tier_chips;

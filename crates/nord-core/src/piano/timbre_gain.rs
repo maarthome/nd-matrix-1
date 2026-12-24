@@ -1,5 +1,6 @@
 //! Piano timbre (`Edt_Pno_kEq`) as the firmware plays it: the per-note gain, opt-in. The same
-//! modes also have a filter on the sample DSP (`piano/timbre_filter/`).
+//! modes also have a filter on the sample DSP (`piano/timbre_filter/`), and Soft on a grand or
+//! upright picks a softer stroke (`piano/soft_stroke.rs`).
 //!
 //! Evidence: `docs/research/piano-timbre-gain.md`. The `kEq` handler `0xC011EC2C` maps the edit value to a
 //! timbre **mode** (by sound family) and the voice-frame builder `0xC00AA520` turns the modes `0x10..=0x1A`

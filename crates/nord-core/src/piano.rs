@@ -26,6 +26,7 @@ type SfzStrokeKey = (
 const MAX_SAMPLE_FILE_BYTES: u64 = 1 << 30;
 
 pub mod category;
+mod deemphasis;
 mod default_grand;
 pub mod downstream;
 pub mod ext40;
@@ -61,6 +62,7 @@ mod loop_tests;
 pub(crate) mod pedal_noise;
 mod pedal_restrike;
 mod pedal_voices;
+pub mod ramp_release;
 mod run_switches;
 mod sample_loop;
 mod sfz;
@@ -73,6 +75,7 @@ mod smp_unit;
 mod soft_pedal;
 #[cfg(test)]
 mod soft_release_pedal_tests;
+mod soft_stroke;
 pub mod stream_edge;
 #[cfg(test)]
 mod stream_edge_tests;
@@ -731,6 +734,9 @@ struct PianoVoice {
     /// Decay factor of the sound's own release time, computed once per voice and per law
     /// `(time_law, soft)` (the inner `None`: the sound leaves the time alone).
     own_release_dec: Option<((bool, bool), Option<f32>)>,
+    /// Gain step per sample of a timed-ramp release (`ramp_release.rs`), set on the first
+    /// frame that may ramp (`Some(None)`: the sound has no ramp).
+    ramp_step: Option<Option<f32>>,
     is_release_sample: bool,
     note: u8,
     /// Key the stroke was chosen for: `note` plus the octave shift. Per-key file tables are
@@ -878,6 +884,9 @@ pub struct PianoLayer {
     pub firmware_release_time: bool,
     /// Shaped-release sounds fall as the firmware drives them (`shaped_release.rs`).
     pub firmware_shaped_release: bool,
+    /// The sound's own section 0 filter (`deemphasis.rs`).
+    pub firmware_deemphasis: bool,
+    deemphasis: deemphasis::Deemphasis,
     shaped_tables: Option<Arc<shaped_release::ShapedTables>>,
     shaped_tables_tried: bool,
     /// Key-up sample (note-off stroke) with the firmware level ratio and decay on the engine
@@ -1032,6 +1041,8 @@ impl PianoLayer {
             firmware_soft_release: false,
             firmware_release_time: false,
             firmware_shaped_release: false,
+            firmware_deemphasis: false,
+            deemphasis: deemphasis::Deemphasis::default(),
             shaped_tables: None,
             shaped_tables_tried: false,
             firmware_key_up: false,
@@ -1238,6 +1249,7 @@ impl PianoLayer {
             half_pedal_mark: false,
             shaped: None,
             own_release_dec: None,
+            ramp_step: None,
             is_release_sample: false,
             note,
             sounding_key: effective_note,
@@ -1372,6 +1384,7 @@ impl PianoLayer {
             half_pedal_mark: false,
             shaped: None,
             own_release_dec: None,
+            ramp_step: None,
             is_release_sample: true,
             note,
             sounding_key: effective_note,
@@ -1886,7 +1899,24 @@ impl PianoLayer {
                         v.own_release_dec = Some((want, dec));
                         dec
                     });
+                    // A timed ramp without Soft Release falls linearly, not by a factor.
+                    // The step is worked out once per voice, at its first ramping sample.
+                    let ramps = time_law && own.is_none() && v.stroke_idx.is_some();
+                    let ramp = if ramps {
+                        let (env, rate) = (v.env, self.sample_rate);
+                        *v.ramp_step.get_or_insert_with(|| {
+                            let model = self.sound.as_ref()?.firmware_level.as_ref()?;
+                            let seconds = model.ramp_release_s(key)?;
+                            Some(ramp_release::step_per_sample(env, seconds, rate))
+                        })
+                    } else {
+                        None
+                    };
+                    if let Some(step) = ramp {
+                        v.env = (v.env - step).max(0.0);
+                    }
                     v.env *= match own {
+                        _ if ramp.is_some() => 1.0,
                         Some(dec) => dec,
                         None if v.soft_release => {
                             *dec_soft.get_or_insert_with(|| (-inv_fs / 0.180).exp())
@@ -1910,6 +1940,9 @@ impl PianoLayer {
                 v.sostenuto_held = false;
             }
         }
+
+        // The sound's de-emphasis, on the sample voices only (the noise below is modelled).
+        [sum_l, sum_r] = self.deemphasize([sum_l, sum_r]);
 
         // Mechanical pedal noise (`pedal_noise`, ASSUMED): felt, body and strings.
         // Switched off: drop what is sounding, so it cannot resume later.

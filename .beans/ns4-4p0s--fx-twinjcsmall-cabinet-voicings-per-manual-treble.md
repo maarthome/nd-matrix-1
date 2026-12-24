@@ -21,3 +21,5 @@ Manual p.51-52: Twin and JC boost treble (non-variation especially); variations 
 - [x] Voicings follow the manual direction (Twin/JC treble shelf, variations modelled); magnitudes ASSUMED. TO ROTARY routing still open.
 
 (2026-12-23: no open PR or session covers this; text not re-audited.)
+
+2026-12-24: `TO ROTARY routing still open` contradicts the ticked box: the route is in `crates/nord-core/src/engine/mix.rs:75` and `--fx-to-rotary-bypass` covers the drive under it. The voicing fit to hardware clips stays open.
