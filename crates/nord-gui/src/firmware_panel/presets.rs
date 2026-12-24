@@ -44,6 +44,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.b3_wheel_law = src.b3_wheel_law;
             dst.b3_key_weights = src.b3_key_weights;
             dst.b3_percussion_weights = src.b3_percussion_weights;
+            dst.pipe_steps = src.pipe_steps;
             dst.farfisa_processor = src.farfisa_processor;
             dst.b3_bass_processor = src.b3_bass_processor;
             dst.b3_bass_exact = src.b3_bass_exact;

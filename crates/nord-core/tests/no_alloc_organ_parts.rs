@@ -60,6 +60,7 @@ fn every_organ_option() -> FirmwareOptions {
         b3_wheel_law: Some(true),
         b3_key_weights: Some(true),
         b3_percussion_weights: Some(true),
+        pipe_steps: Some(true),
         farfisa_processor: Some(true),
         b3_bass_processor: Some(true),
         b3_processor: Some(true),
@@ -75,6 +76,7 @@ fn play(e: &mut Stage4Engine) {
         (OrganModel::B3, false),
         (OrganModel::B3, true),
         (OrganModel::Farfisa, false),
+        (OrganModel::Pipe1, false),
     ] {
         e.organ_a.model = model;
         e.organ_a.b3_bass_mode = bass;

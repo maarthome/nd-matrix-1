@@ -36,7 +36,10 @@ impl OrganLayer {
         }
         self.b3_weights.exchange_tables(&mut other.b3_weights);
         self.tone_bank.swap_alt_table(&mut other.tone_bank); // the Pipe 2 wave
-                                                             // fields, not the setters: a setter would load the stage that `swap_engine_owned` hands over
+        std::mem::swap(&mut self.pipe_steps, &mut other.pipe_steps);
+        self.tone_bank.invalidate();
+        other.tone_bank.invalidate();
+        // fields, not the setters: a setter would load the stage that `swap_engine_owned` hands over
         swap(&mut self.farfisa_processor, &mut other.farfisa_processor);
         swap(&mut self.b3_bass_processor, &mut other.b3_bass_processor);
         swap(&mut self.b3_bass_exact, &mut other.b3_bass_exact);

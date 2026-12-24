@@ -56,6 +56,8 @@ mod percussion_fw_env;
 mod percussion_fw_gain;
 mod percussion_poly;
 mod pipe2_wave;
+mod pipe_steps;
+pub use pipe_steps::firmware_status as pipe_steps_status;
 mod preset_live;
 mod rotary;
 pub mod rotary_cabinet;
@@ -301,6 +303,8 @@ pub struct OrganLayer {
     /// Tonewheel leakage of the Bass stage (`set_b3_bass_leak`, `b3_bass_leak.rs`).
     b3_bass_leak: bool,
     /// Firmware percussion dry gain 0.7, on by default (`percussion_fw_gain.rs`, `--b3-percussion-gain`).
+    /// The firmware's Pipe wheel steps (`--pipe-steps`, [`pipe_steps`]).
+    pipe_steps: Option<std::sync::Arc<pipe_steps::PipeSteps>>,
     percussion_fw_gain: bool,
     b3_bass: Option<Box<b3_bass_stage::B3BassStage>>,
     /// Opt-in B3 processor stage (`set_b3_processor`, `b3_fw_stage.rs`).
@@ -438,6 +442,7 @@ impl OrganLayer {
             b3_bass_exact: false,
             b3_bass_leak: false,
             percussion_fw_gain: true,
+            pipe_steps: None,
             b3_bass: None,
             b3_fw_processor: false,
             b3_fw_fast: false,
