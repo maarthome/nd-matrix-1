@@ -21,9 +21,18 @@
 //! nodes write their frames with [`BusNode::run_pass_into`], and [`AudioBus::reserve_host`] sizes
 //! the host buffer (test `crates/nord-lle/tests/engine_no_alloc.rs`). The system is still slower
 //! than real time (`docs/research/sharc-lle-realtime.md`).
+//!
+//! [`AudioBus::set_threads`] (opt-in, offline oracle only) runs the passes of one tick on worker
+//! threads with the same result: a pass reads only frames of earlier ticks, so passes of one tick
+//! are independent except through a [`PassHook`], which names the nodes it touches.
 use std::collections::VecDeque;
 
+#[cfg(test)]
+mod hook_data_tests;
+mod pool;
 mod scratch;
+mod tick;
+use pool::Pool;
 use scratch::Scratch;
 
 /// One stereo frame `[left, right]`.
@@ -36,10 +45,17 @@ pub trait PassHook {
     fn before(&mut self, _node: usize, _nodes: &mut [Box<dyn BusNode>]) {}
     /// Called right after node `node` ran a pass.
     fn after(&mut self, _node: usize, _nodes: &mut [Box<dyn BusNode>]) {}
+    /// The nodes other than `node` that `before` and `after` of `node` read or write, one bit per
+    /// node index; a node whose hooks share state with them counts as touched. Passes run side by
+    /// side only when neither touches the other nor the same third node, so the default (all
+    /// nodes) keeps the single-thread order.
+    fn touches(&self, _node: usize) -> u64 {
+        u64::MAX
+    }
 }
 
 /// A chip (or any test double) the bus can run.
-pub trait BusNode {
+pub trait BusNode: Send {
     /// Stereo frames the node consumes per pass (0 for a pure source).
     fn in_frames(&self) -> usize;
     /// Frames a pass takes from each auxiliary input port; differs from `in_frames` only after
@@ -215,6 +231,8 @@ pub struct AudioBus {
     /// What each node took in and put out so far (input side, output side).
     pub node_levels: Vec<NodeLevels>,
     scratch: Scratch,
+    /// Worker threads of the passes, `None` = the calling thread runs them all.
+    pool: Option<Pool>,
 }
 
 /// Level statistics of one signal point: peak, RMS and first non-zero tick over the finite samples;
@@ -297,6 +315,7 @@ impl AudioBus {
             host: Stereo::default(),
             tick: 0,
             scratch: Scratch::new(n),
+            pool: None,
         })
     }
 
@@ -345,98 +364,16 @@ impl AudioBus {
         self.fifos[n].extend(frames.iter().copied());
     }
 
-    /// One tick: the due nodes run their passes, then the produced frames are routed.
-    pub fn run_tick(&mut self) -> Result<(), String> {
-        // taken out so that the nodes and FIFOs can be borrowed beside it
-        let mut scratch = std::mem::take(&mut self.scratch);
-        let r = self.tick_with(&mut scratch);
-        self.scratch = scratch;
-        r
+    /// Runs the passes on `threads` threads, the calling one included (0 and 1 = that one only,
+    /// the default). The output does not depend on the count.
+    pub fn set_threads(&mut self, threads: usize) {
+        let workers = threads.min(self.nodes.len()).saturating_sub(1);
+        self.pool = (workers > 0).then(|| Pool::new(workers, self.nodes.len()));
     }
 
-    fn tick_with(&mut self, s: &mut Scratch) -> Result<(), String> {
-        s.begin_tick();
-        for i in 0..self.nodes.len() {
-            if !self
-                .tick
-                .is_multiple_of(u64::from(self.nodes[i].every().max(1)))
-            {
-                continue;
-            }
-            for h in [self.link.as_mut(), self.hook.as_mut()]
-                .into_iter()
-                .flatten()
-            {
-                h.before(i, &mut self.nodes);
-            }
-            let node = &mut self.nodes[i];
-            self.underruns[i] += scratch::take(&mut self.fifos[i], node.in_frames(), &mut s.input);
-            let ported = node.port_frames();
-            let used = self.port_fifos[i].len();
-            let ports = &mut s.ports[i];
-            ports.resize_with(used, Default::default);
-            for ((&port, fifo), slot) in self.port_fifos[i].iter_mut().zip(ports.iter_mut()) {
-                slot.0 = port;
-                self.underruns[i] += scratch::take(fifo, ported, &mut slot.1);
-            }
-            let t0 = std::time::Instant::now();
-            scratch::with_slices(ports, |slices| {
-                node.run_pass_into(&s.input, slices, &mut s.out[i])
-            })
-            .map_err(|e| format!("tick {} node {i}: {e}", self.tick))?;
-            self.node_ns[i] += t0.elapsed().as_nanos() as u64;
-            if let Some(h) = self.hook.as_mut() {
-                h.after(i, &mut self.nodes);
-            }
-            self.node_levels[i].input.add(&s.input, self.tick);
-            for (_, frames) in ports.iter() {
-                self.node_levels[i].input.add(frames, self.tick);
-            }
-            self.node_levels[i].output.add(&s.out[i], self.tick);
-            s.ran[i] = true;
-        }
-        for r in &self.routes {
-            if s.ran[r.from] {
-                accumulate_route(
-                    &s.out[r.from],
-                    r.to,
-                    r.gain,
-                    &mut s.to_node,
-                    &mut s.to_ports,
-                    &mut s.to_host,
-                );
-            }
-        }
-        for r in &self.port_routes {
-            if !s.ran[r.from] {
-                continue;
-            }
-            let out = self.nodes[r.from].port_output(r.from_port);
-            if !out.is_empty() {
-                accumulate_route(
-                    out,
-                    r.to,
-                    r.gain,
-                    &mut s.to_node,
-                    &mut s.to_ports,
-                    &mut s.to_host,
-                );
-            }
-        }
-        for (fifo, frames) in self.fifos.iter_mut().zip(&s.to_node) {
-            fifo.extend(frames);
-        }
-        for (ports, arrived) in self.port_fifos.iter_mut().zip(&s.to_ports) {
-            for (&port, frames) in arrived {
-                ports.entry(port).or_default().extend(frames);
-            }
-        }
-        for f in &s.to_host {
-            self.host.left.push(f[0]);
-            self.host.right.push(f[1]);
-        }
-        self.tick += 1;
-        Ok(())
+    /// Threads the passes run on.
+    pub fn threads(&self) -> usize {
+        self.pool.as_ref().map_or(1, |p| p.workers() + 1)
     }
 
     /// Runs `ticks` ticks.
@@ -458,28 +395,6 @@ impl AudioBus {
     /// The nodes, for inspection after a run.
     pub fn nodes_mut(&mut self) -> &mut [Box<dyn BusNode>] {
         &mut self.nodes
-    }
-}
-
-fn accumulate_route(
-    out: &[Frame],
-    to: Dest,
-    gain: f32,
-    to_node: &mut [Vec<Frame>],
-    to_ports: &mut [std::collections::BTreeMap<u32, Vec<Frame>>],
-    to_host: &mut Vec<Frame>,
-) {
-    let acc = match to {
-        Dest::Node(t) => &mut to_node[t],
-        Dest::NodePort { node, port } => to_ports[node].entry(port).or_default(),
-        Dest::Host => to_host,
-    };
-    if acc.len() < out.len() {
-        acc.resize(out.len(), [0.0; 2]);
-    }
-    for (a, f) in acc.iter_mut().zip(out) {
-        a[0] += gain * f[0];
-        a[1] += gain * f[1];
     }
 }
 

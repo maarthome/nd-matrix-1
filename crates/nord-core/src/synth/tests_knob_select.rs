@@ -85,6 +85,10 @@ fn wave_pc(stage: FwStage) -> u32 {
         MiscPink => 0x12_2030,
         MiscLowpass => 0x12_2151,
         MiscFm => 0x12_2417,
+        SubOsc1 => 0x12_1867,
+        SubOsc2 => 0x12_19c3,
+        Sync0 => 0x12_255d,
+        ShapeSine6 => 0x12_30df,
     }
 }
 

@@ -79,6 +79,23 @@ Nothing is reported from thread timing: the failing tick and node are the minimu
 * Waits spin 2^10 times, then `yield_now` (ASSUMED, as the `pass_sched` constant; timing only). With more threads than host cores the yield hands the core over; the module tests also pass pinned to 1 core and to 2 cores (`taskset -c 0`, `-c 0,1`).
 * Nodes must be `Send` (`CoreNode`, `SyNode` are: asserted in a test). `every()` and `in_frames()` are read once. ARM messages are posted between runs (`post` delegates to the node); posting while a run is active needs a per-node message ring (follow-up).
 
+## 6. Passes in parallel inside `AudioBus`: measured
+
+Checked: 2026-12-24. Sources: local OS v1.66 images in the layout of `nord_lle::load` with the recorded boot stream; EEPROM images made with `tools/make_program_eeprom.py` from the factory programs "Astoria Grand" and "B3 Chords n Solo" (git-ignored, D20, D128). Host: 4 vCPU container (Intel Xeon 2.10 GHz), release build. Question: what does `AudioBus::set_threads` save in the engine, and is the output the same?
+
+Command: `lle_engine_run --dir IMG --boot-log IMG/boot_log.jsonl --volume 127 --runs 1 --ticks T --note-on N:60:100 [--sharc-tier uop] [--fx-routing firmware] --dsp-threads K`. Wall time of the tick loop.
+
+| Program, routing, ticks | Tier | 1 thread | 2 threads | 4 threads | Digest (all counts, both tiers) |
+|---|---|---:|---:|---:|---|
+| Astoria Grand, assumed, 6000 (median of 3) | `interp` | 13.55 s | 9.73 s | 6.83 s | `3d4c419d0cf0c726` |
+| Astoria Grand, assumed, 6000 (median of 3) | `uop` | 8.79 s | 5.50 s | 6.65 s | `3d4c419d0cf0c726` |
+| B3, assumed, 8000 (one run) | `interp` | 15.15 s | | 9.49 s | `4cba92e3fff138da` |
+| B3, assumed, 8000 (one run) | `uop` | 11.44 s | | 7.83 s | `4cba92e3fff138da` |
+| B3, firmware, 8000 (one run) | `interp` | 18.65 s | | 17.86 s | `5ed0e3e27ac9952f` |
+| B3, firmware, 8000 (one run) | `uop` | 11.87 s | | 10.21 s | `5ed0e3e27ac9952f` |
+
+EMPIRICAL, one shared container: read the second digit as noise. The host buffer is silent with the assumed routing (equal state, not equal audio) and non-silent with the firmware routing (peak 0.013124, 7232 non-zero samples), where the routing hook keeps the passes serial. `uop` with 4 threads on 4 vCPUs gained nothing over 2 in two of three runs (cause not measured).
+
 ## Implications
 
 * The audio bus no longer forces all chips onto one thread: `ThreadedBus` is a drop-in for `AudioBus` in the engine (same routes, same host buffer, same digest) once `build_node` returns `Box<dyn BusNode + Send>` (a one-line change in `lle_system.rs`, left to the lle4-audio lane to avoid a conflict).
