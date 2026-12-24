@@ -65,7 +65,7 @@ mod tests {
                     let played = (0..4800).any(|_| o.render_frame() != [0.0; 2]);
                     assert!(played, "{model:?} {source:?} {weights:?} is silent");
                     o.cut_voices();
-                    if (0..480).any(|_| o.render_frame() != [0.0; 2]) {
+                    if (0..4800).any(|_| o.render_frame() != [0.0; 2]) {
                         failed.push((model, source, weights));
                     }
                 }
