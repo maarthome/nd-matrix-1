@@ -35,3 +35,5 @@ None yet: audit entry only. Related: `docs/research/synth-sustped.md`, [issue 67
 2026-12-23: the windowed app and the plugin already apply the program bit (`crates/nord-gui/src/firmware_panel/live.rs`, D97a; `crates/nord-plugin/src/lib.rs` `synth_sustain_program`; issue #678). Remaining: the engine and offline render default (still off, owner decision), the ARM hold trace ([synth-sustped](../docs/research/synth-sustped.md) s4) and a recording of the release timing.
 
 2026-12-23: the ARM hold logic is traced and run ([synth-sustped](../docs/research/synth-sustped.md) s5, `tools/arm_synth_sustain.py`): the hold is note logic on the ARM, the half pedal holds, sostenuto holds and latches, a re-strike takes a new voice. Engine: opt-in `--firmware-sustain-hold` and `--firmware-synth-restrike` with tests. Open: a hardware recording of the release timing, the owner's decision on the defaults, mono / legato under the pedal.
+
+2026-12-24: the `None yet: audit entry only` line above is out of date; see the 2026-12-23 notes below it.

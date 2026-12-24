@@ -2,12 +2,12 @@
 
 Status: v1.3, 2026-12-23 (adds the ARM0 side: panel buttons, OLED mirror, program store). Before that: v1.2 (plugin bridge). Code: `crates/nord-core/src/lle_io/`, `crates/nord-plugin/src/lle_bridge/`. Epic `ns4-lle1`, bean `ns4-lle6`.
 
-Everything the future `LleEngine` (`ns4-lle5`) needs to be played and watched, with no dependency on ARM0 (`ns4-lle2`) or SHARC (`ns4-lle3`). Wiring into ARM0 input queues stays in `ns4-lle6` after `ns4-lle5`.
+Everything `LleEngine` (`ns4-lle5`, offline) needs to be played and watched, with no dependency on ARM0 (`ns4-lle2`) or SHARC (`ns4-lle3`) in this module. `crates/nord-lle` wires it to ARM0 (next section); a live plugin backend is not done (`ns4-lle6`).
 
 ## Data flow
 
 ```
-MIDI callback / GUI --midi_bytes / panel_edit--> LleEvent --EventProducer--> ring --EventConsumer--> LleInput::drain --> LleEngine (later: ARM0 queues)
+MIDI callback / GUI --midi_bytes / panel_edit--> LleEvent --EventProducer--> ring --EventConsumer--> LleInput::drain --> LleEngine (ARM0 MIDI and panel input)
 GUI <--TelemetryReader::read-- seqlock <--TelemetryWriter::publish-- LleTelemetry::fill_telemetry <-- LleEngine (OLED RAM, LEDs)
 ```
 
@@ -15,7 +15,7 @@ GUI <--TelemetryReader::read-- seqlock <--TelemetryWriter::publish-- LleTelemetr
 
 ## ARM0 side (`crates/nord-lle`)
 
-All of it is offline-engine code. A live plugin backend needs `ns4-lle5`.
+All of it is offline-engine code. No live plugin backend exists yet (see Not covered).
 
 | Path | Behaviour | Limits |
 |---|---|---|
@@ -66,14 +66,14 @@ Firmware check (returns early without images): `NS4_STORE_TEMPLATE=$PWD/target/o
 
 | Item | Tag | Evidence |
 |---|---|---|
-| Two 128 x 64 OLEDs, 1024-byte framebuffer | `VERIFIED` | [arm-oled-render](research/arm-oled-render.md), `tools/arm_panel.py capture` |
+| Two 128 x 64 OLEDs, 1024-byte framebuffer | `VERIFIED` | [arm-oled-render](../research/arm-oled-render.md), `tools/arm_panel.py capture` |
 | Encoder index / key id as firmware UI event ids | `VERIFIED` | `tools/arm_events.py` (`turn`), research note s15; not covered by a Rust test |
-| Framebuffer layout: byte `page * 128 + x`, bit `i` = row `page * 8 + i` | `VERIFIED` | flush `0xC0076924` and the draw routines, [arm-oled-render](research/arm-oled-render.md) s2.3, `tools/arm_panel.py capture` (the Rust test only proves our accessor matches it) |
+| Framebuffer layout: byte `page * 128 + x`, bit `i` = row `page * 8 + i` | `VERIFIED` | flush `0xC0076924` and the draw routines, [arm-oled-render](../research/arm-oled-render.md) s2.3, `tools/arm_panel.py capture` (the Rust test only proves our accessor matches it) |
 | Glass shows RAM upright | `ASSUMED` | same note s2.3; a video frame would confirm |
 | CC 64 / 66 / 67 to `Pedal::Sustain` / `Sostenuto` / `Soft` | `VERIFIED` | the firmware's MIDI controller dispatch `0xC0085780` posts them as pedal event subtypes 0 / 1 / 2 and the piano voices react (`tools/arm_pedal_probe.py`, [pedals-firmware](../research/pedals-firmware.md) s2 to s5); unit test `input::tests::pedals_are_the_firmware_controller_numbers_and_values_pass_unchanged` pins the numbers |
 | CC 11 to `Pedal::Control` (CC 11 is Expression in standard MIDI, named control pedal by `midi::cc`) | `VERIFIED` for the MIDI path, jack `ASSUMED` | CC 11 changes 12 to 15 DSP words (value 100/128), no piano voice write ([keybed-link](../research/keybed-link.md) s4, [pedals-firmware](../research/pedals-firmware.md) s4); whether the pedal jacks reach the same signals is OQ52 |
 | Sustain depth as CC 64 values | `VERIFIED` (the firmware side) | the firmware acts only on 0, 64 and 127 ([pedals-firmware](../research/pedals-firmware.md) s3); `lle_io::Pedal` values pass through `input.rs` unchanged, so the live wiring (`ns4-lle6`) must reduce a continuous depth to those three, thresholds `ASSUMED` |
-| 512 LEDs (`LED_WORDS = 16`), analog `u16` scale, `MAX_EVENTS_PER_DRAIN = 256`, 64 reader retries | `ASSUMED` | sizes only; real LED map and ADC scale come with `ns4-lle5` |
+| 512 LEDs (`LED_WORDS = 16`), analog `u16` scale, `MAX_EVENTS_PER_DRAIN = 256`, 64 reader retries | `ASSUMED` | sizes only; the real LED map and ADC scale are open (LED driver not decoded, `ns4-lle6`) |
 
 ## Tests
 
@@ -148,6 +148,6 @@ Bridge tests:
 
 Tests: `keybed::tests::*` (instant forwards whole messages; paced delivers at ticks 7, 15, 23; 192 ticks carry exactly 25 bytes; idle line keeps no credit; everything else forwarded), `nord-tools keybed_link::tests::*` (script order, equal bytes in both modes, compare logic, an optional real-firmware run that returns early without `NS4_ARM_CODE`, `NS4_ARM_SRAM`, `NS4_ARM_EEPROM`), `lle_engine_run` argument test, `tools/tests/test_arm_keybed_link.py`. Counter result on the real image: [keybed-link](../research/keybed-link.md) s4.
 
-## Not covered (blocked on `ns4-lle5`)
+## Not covered
 
-Applying events to the ARM0 input queues, the real `.ns4b` program store (`ns4-pyqg`), real OLED / LED data from the engine, and drawing OLED / LEDs and the bridge status line in the editor are not done. The plugin bridge needs an engine to attach (`LleBridge::attach_backend`) and `LleBackend::probe` to report it. Not run: Windows and macOS hosts (the bridge uses only atomics and `Vec` built at `initialize`, but nothing was run on those OSes; a real DAW was not run on Linux either).
+The live plugin backend is not done: the plugin does not build an `LleEngine` (`nord-lle` is only its dev-dependency), `LleBackend::probe` is a stub, and the editor draws neither OLED / LEDs nor the bridge status line (`initialize` only logs it). In `nord-lle`, events reach ARM0 and OLED frames come back only as described in "ARM0 side": LEDs stay zero, and `program_store::from_backup` (`ns4-pyqg`, one program per boot) is called only by tests. The plugin bridge needs an engine to attach (`LleBridge::attach_backend`) and `LleBackend::probe` to report it. Not run: Windows and macOS hosts (the bridge uses only atomics and `Vec` built at `initialize`, but nothing was run on those OSes; a real DAW was not run on Linux either).

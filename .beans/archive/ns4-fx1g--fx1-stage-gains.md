@@ -16,7 +16,7 @@ FX1 had a measured gain 0.1513, an ASSUMED factor 0.811 over the master word and
 Close the absolute level chain from the engine output to the DAC.
 
 ## Acceptance Criteria
-- [x] Every digital stage up to the DAC listed with dB and evidence ([fx1-stage-gains](../docs/research/fx1-stage-gains.md))
+- [x] Every digital stage up to the DAC listed with dB and evidence ([fx1-stage-gains](../../docs/research/fx1-stage-gains.md))
 - [x] 0.811 resolved and retagged in `level_chain.rs`
 - [x] Same-program FX1-out census for synth and organ; piano by injection
 - [x] Share of the organ-piano spread per stage stated

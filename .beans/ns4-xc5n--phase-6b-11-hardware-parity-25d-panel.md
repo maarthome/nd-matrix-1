@@ -36,3 +36,5 @@ Every Nord Stage 4 front-panel control from the manual exists in the emulator wi
 - New DSP models beyond what parity of existing controls needs
 
 ## Summary of Changes
+
+2026-12-24: B6, B7, B8a-g and B12 in the list above are scrapped, not pending ([D1207](../docs/decisions/D1207-scrap-the-classic-25d-panel-tasks.md); `docs/ROADMAP.md` Phase 6b).

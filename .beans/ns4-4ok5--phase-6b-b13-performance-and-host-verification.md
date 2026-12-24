@@ -43,3 +43,5 @@ Every Nord Stage 4 front-panel control from the manual exists in the emulator wi
 - `docs/HOST_COMPATIBILITY.md` section 7 records what was and was not verified with command lines, and the manual Reaper/Bitwig smoke checklist; ROADMAP B13 stays open.
 
 2026-12-23: Modern UI CPU frame cost (`editor/frame_cost_tests.rs`) and repaint audit recorded in `docs/HOST_COMPATIBILITY.md` 7.12; meter repaints capped at 60 Hz. Criteria stay open: GPU time and reference machine not measured, input-driven frames follow the display rate, no DAW.
+
+2026-12-24: `ns4-vip1` in `blocked_by` is scrapped ([D1207](../docs/decisions/D1207-scrap-the-classic-25d-panel-tasks.md)). `frame_cost_tests.rs` now lives in `crates/nord-plugin/src/editor/` (the `nord-gui` panel file is gone). The `not installable` text on the VST3 box is out of date: the Steinberg `validator` was built with CMake and passed 47 of 47 (`docs/HOST_COMPATIBILITY.md` 7.10).

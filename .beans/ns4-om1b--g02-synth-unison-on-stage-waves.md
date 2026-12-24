@@ -31,3 +31,5 @@ Any other gap of the audit; flipping a default without owner approval and a hard
 
 ## Summary of Changes
 None yet: audit entry only. Related: `ns4-jc3j`, `docs/research/synth-unison-level.md`.
+
+2026-12-24: the `None yet: audit entry only` line above is out of date: two boxes are ticked and `--synth-stage-unison` exists (`crates/nord-core/src/render_opts.rs:721`).
