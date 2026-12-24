@@ -632,6 +632,46 @@ Output hashes equal before and after: `organ_fw_bench` B3 `0x436c0c5918d17f65`, 
 
 **Budget.** The 0.8 ms figure is still not met. On this host the scene without any firmware stage already costs about 1.1 ms, so the stage cannot close it alone; the host of s21 to s24 ran `typical` at 0.67 ms and needs a new measurement there.
 
+## 26. The Bass stage with the default worker pool (2026-12-24)
+
+Checked: 2026-12-24. Sources: `engine/generate/`, `fx_pool/` ([fx-worker-pool](../specs/fx-worker-pool.md), D1164, D1201), `bench_organ_fw.rs`, `tools/pgo_release.py`, `ns4 bench`, `organ_fw_bench`, the OS v1.66 update file (local). Question: does the Bass stage fit the 0.8 ms block budget in the configuration the app and the plugin run, and what is its own cost?
+
+**Finding.** Sections 17 to 25 timed `ns4 bench` with its default of zero workers. The app and the plugin use the worker pool on Windows and Linux (D1164), and the stage runs inside the organ `GenJob` (D1201), so it already runs on a second thread when a worker claims that job. The workers add no latency. New scenario `organ-bass-off` (the same engine with the stage off) separates the stage from the rest of the preset.
+
+**Measurements** (4 vCPU Xeon 2.3 GHz Linux guest, x86_64, release build with PGO trained as the release does, `--paced` and unpaced, 2000 blocks of 128 frames at 48 kHz, 4 outputs, median over 9 runs of the mean ms per block; the plain release build reads within the noise of these):
+
+| Scenario | 0 workers, unpaced | 0 workers, paced | `auto` (3), unpaced | `auto` (3), paced |
+|---|---|---|---|---|
+| `typical` | 0.84 | 0.99 | 0.48 | 0.62 |
+| `organ-bass-off` | 0.80 | 1.01 | 0.50 | 0.63 |
+| `organ-bass-fast` (stage default, D299) | 0.95 | 1.20 | **0.63** | 0.81 |
+| `organ-bass` (`--b3-bass-exact on`) | 1.46 | 1.74 | 1.14 | 1.32 |
+
+Median p99 with `auto`, `organ-bass-fast`: 0.78 ms unpaced, 1.26 ms paced. Deadline 2.667 ms.
+
+`organ_fw_bench` (stage alone, s of CPU per second of audio, plain release): exact 0.247 (0.66 ms per block), fast 0.090 (0.24 ms).
+
+**Exact output.** The hash of each scenario is the same with 0 and 3 workers, paced or not, with and without PGO: `organ-bass` `0x0cd306d82341bacb`, `organ-bass-fast` `0xc79071cda93cc21d`. `bench_organ_fw::tests::the_bass_stage_renders_the_same_on_workers_and_at_any_block_size` compares every sample of both modes across 32, 128 and 512 frame blocks with a key released and a key pressed, with and without 3 workers. It needs the update file (`NS4_WAVE_TABLES`), so it skips in CI.
+
+**Budget.**
+
+| Case | Result |
+|---|---|
+| Fast stage (default), workers on | Met unpaced (0.63 ms); just over when paced (0.81 ms) |
+| Exact stage (opt-in), workers on | Not met: the stage is the longest job of the block, so the block costs about the rest (0.50 to 0.63 ms) plus the stage (0.64 to 0.69 ms) |
+| One core (macOS default, `NS4_FX_WORKERS=0`, or Linux where workers may not take the caller's real-time class) | Not met with either mode on this host: the preset without the stage already costs 0.80 ms |
+
+**Dropped.**
+
+| Idea | Result |
+|---|---|
+| A dedicated Bass thread | The exact stage alone costs 0.66 ms per block and it is one serial recurrence, so a thread of its own cannot take more off the block than the organ job already gives to a worker |
+| Run time native code | The routines are already compiled Rust (s23, s25); what is left is the 40 bit rounding and the operand loads, which generated code would do too |
+| Oscillator loop as columns of four exact operations, AVX2 by detection (prototype, not kept) | No gain: 2.7 to 3.2 us per call for the oscillator against 2.7 us scalar; 11 percent of the blocks fell back to the scalar rounding (inferred: midpoints and `-0` sums) |
+| `target-cpu=native` | No gain (7.44 against 7.57 us per call) |
+
+The PGO training of `tools/pgo_release.py` runs without the update file (D20, D128), so the stage routines are built from no profile.
+
 ## Implications
 
 - The Farfisa generator is fully decoded and ported; the Farfisa audio is not reachable until the ARM weights and the filter table are captured (OQ19). The documented structure (four weighted sums, biquads, 8 lattice sections, four gains) gives the model target.
