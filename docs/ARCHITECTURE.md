@@ -90,7 +90,7 @@ nord-stage-4-emulator/
 │   │       │   └── periph/     # SEC0, SPI2 peek port, descriptor DMA, TRU, LP1, L2, 2148x SPI-slave boot
 │   │       ├── runner/, harness.rs # Shared pass, message and audio helpers for the binaries
 │   │       └── bin/            # sharc-run, sharc-org, sharc-bank, sharc-organ, sharc-chain, sharc-pass, sharc-fx, sharc-fxlive, sharc-live, sharc-ring, sharc-sys, sharc-ref, sharc-census-run, sharc-disasm, sharc-aot, sharc-jit-diff
-│   ├── nord-arm/               # Native ARM926EJ-S interpreter and ARM0 machine model (D200)
+│   ├── nord-arm/               # Native ARM926EJ-S interpreter and ARM0 machine model (D245)
 │   ├── nord-lle/               # Unified offline LLE engine: ARM0 (nord-arm) + the SHARC cores on one virtual clock, routing, return path, SMP refill (specs/lle-engine.md, D253)
 │   ├── nord-tools/             # Evaluation harness binaries (publish = false): render_hash, program_sweep, ag_synth, synth_strip_e2e, organ_ref, farfisa_ref, sinc_ref, smp_voice_ref, sample_dump (D57)
 │   ├── nord-gui/               # Standalone egui app (Phase 6)
@@ -197,7 +197,7 @@ The runtime engine stays high-level ([D2](decisions/D002-high-level-dsp-emulatio
 | `sharc-fx` | One routine of the FX image |
 | `sharc-ref` | Reference render of a scenario (SY1SY2 and SMP: command FIFO, audio ISR, WAV out) |
 | `sharc-live` | One DSP chip as a line-protocol server for the ARM harness (D138) |
-| `sharc-fxlive` | FX chip Core2 pass on live audio (D122) |
+| `sharc-fxlive` | FX chip Core2 pass on live audio (D125) |
 | `sharc-ring` | PNO core 1 live lane with a load and store trace of one memory window (D126) |
 | `sharc-sys` | SHARC half of the minimal system run: ORG Core2 passes with ARM messages (D119) |
 | `sharc-aot` | Transpiles a SHARC routine into standalone Rust source |
