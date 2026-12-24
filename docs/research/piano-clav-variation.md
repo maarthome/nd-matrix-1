@@ -26,7 +26,9 @@ All of them use `Clavinet D6  6.1` (name hash `0x20cbfa74`), the only D6 file of
 C=target/fw_unpacked
 python tools/arm_clav_variation.py $C/bank0_CODE.bin $C/bank0_SRAM.bin --ns4b "<backup>.ns4b" \
     --program "Program/Bank A/Classic Wah Clav.ns4p" --variant 0 --out target/clav/v0.json
-# again with --variant 1, 2 and 3 and the matching --out
+python tools/arm_clav_variation.py $C/bank0_CODE.bin $C/bank0_SRAM.bin --ns4b "<backup>.ns4b" \
+    --program "Program/Bank A/Classic Wah Clav.ns4p" --variant 2 --out target/clav/v2.json
+# the same for --variant 1 and 3
 python tools/arm_clav_variation.py --compare target/clav/v0.json target/clav/v2.json
 ```
 

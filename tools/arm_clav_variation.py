@@ -12,7 +12,9 @@ the recall, of loading and selecting the sound, and of each note-on and note-off
     python tools/arm_clav_variation.py <CODE> <SRAM> --eeprom target/oled/eeprom.bin \
         --ns4b "<backup>.ns4b" --program "Program/Bank A/Classic Wah Clav.ns4p" \
         --variant 0 --out target/clav/v0.json
-    (again with `--variant 2 --out target/clav/v2.json`)
+    python tools/arm_clav_variation.py <CODE> <SRAM> --eeprom target/oled/eeprom.bin \
+        --ns4b "<backup>.ns4b" --program "Program/Bank A/Classic Wah Clav.ns4p" \
+        --variant 2 --out target/clav/v2.json
     python tools/arm_clav_variation.py --compare target/clav/v0.json target/clav/v2.json
 
 Reads the local firmware only; the output is derived data (keep it under `target/`).
