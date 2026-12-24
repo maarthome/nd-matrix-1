@@ -31,6 +31,25 @@ fn create_temp(dir: &Path) -> io::Result<(Temp, File)> {
     }
 }
 
+/// The most links [`follow_links`] follows before it calls the chain a loop.
+const MAX_LINKS: usize = 40;
+
+/// The path a write to `dst` lands on: its symbolic links followed by hand, so a link whose target
+/// does not exist yet is followed too (`canonicalize` fails there).
+fn follow_links(dst: &Path) -> io::Result<PathBuf> {
+    let mut path = dst.to_path_buf();
+    for _ in 0..MAX_LINKS {
+        let Ok(next) = fs::read_link(&path) else {
+            return Ok(path);
+        };
+        path = match path.parent() {
+            Some(dir) => dir.join(next),
+            None => next,
+        };
+    }
+    Err(io::Error::other("too many levels of symbolic links"))
+}
+
 /// Runs `write` into a temporary file and moves it onto `dst` on success. On failure `dst` is as
 /// before. A `dst` that is a symbolic link stays one and its target is replaced; an existing
 /// file's permissions carry over, a read-only one is refused. Other hard links to the old `dst`
@@ -40,7 +59,7 @@ pub(crate) fn write_atomically<T, E>(
     fail: impl Fn(&str, io::Error) -> E,
     write: impl FnOnce(&mut BufWriter<File>) -> Result<T, E>,
 ) -> Result<T, E> {
-    let target = dst.canonicalize().unwrap_or_else(|_| dst.to_path_buf());
+    let target = follow_links(dst).map_err(|e| fail("resolve output failed", e))?;
     let old = fs::metadata(&target).ok().map(|m| m.permissions());
     if old.as_ref().is_some_and(|p| p.readonly()) {
         let denied = io::Error::from(io::ErrorKind::PermissionDenied);

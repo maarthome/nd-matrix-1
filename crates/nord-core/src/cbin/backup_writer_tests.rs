@@ -291,10 +291,42 @@ fn a_read_only_destination_is_refused() {
     let (src, dst) = (dir.join("in.ns4b"), dir.join("out.ns4b"));
     std::fs::write(&src, sample()).unwrap();
     std::fs::write(&dst, b"locked").unwrap();
-    let mut perms = std::fs::metadata(&dst).unwrap().permissions();
-    perms.set_readonly(true);
-    std::fs::set_permissions(&dst, perms).unwrap();
+    let writable = std::fs::metadata(&dst).unwrap().permissions();
+    let mut locked = writable.clone();
+    locked.set_readonly(true);
+    std::fs::set_permissions(&dst, locked).unwrap();
     assert!(rewrite_backup_file(&src, &dst, &[put("meta.xml", b"x")]).is_err());
     assert_eq!(std::fs::read(&dst).unwrap(), b"locked");
+    // Windows cannot delete a read-only file.
+    std::fs::set_permissions(&dst, writable).unwrap();
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn a_dangling_destination_link_creates_its_target_and_stays_a_link() {
+    let dir = scratch_dir("dangling");
+    let (src, dst) = (dir.join("in.ns4b"), dir.join("out.ns4b"));
+    std::fs::write(&src, sample()).unwrap();
+    std::fs::create_dir(dir.join("sub")).unwrap();
+    // A relative chain: out.ns4b -> sub/hop -> real.ns4b (missing).
+    std::os::unix::fs::symlink("real.ns4b", dir.join("sub/hop")).unwrap();
+    std::os::unix::fs::symlink("sub/hop", &dst).unwrap();
+    rewrite_backup_file(&src, &dst, &[put("meta.xml", b"<backup/>")]).unwrap();
+    assert!(std::fs::symlink_metadata(&dst).unwrap().is_symlink());
+    let real = std::fs::read(dir.join("sub/real.ns4b")).unwrap();
+    assert_eq!(dump(&real)[0].1, b"<backup/>");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn a_destination_link_loop_is_an_error() {
+    let dir = scratch_dir("loop");
+    let (src, dst) = (dir.join("in.ns4b"), dir.join("out.ns4b"));
+    std::fs::write(&src, sample()).unwrap();
+    std::os::unix::fs::symlink("out.ns4b", &dst).unwrap();
+    assert!(rewrite_backup_file(&src, &dst, &[put("meta.xml", b"x")]).is_err());
+    assert!(std::fs::symlink_metadata(&dst).unwrap().is_symlink());
     std::fs::remove_dir_all(&dir).unwrap();
 }
