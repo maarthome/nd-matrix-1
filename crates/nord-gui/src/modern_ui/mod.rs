@@ -30,9 +30,6 @@ pub mod theme;
 pub mod widgets;
 pub mod zones;
 
-#[cfg(test)]
-mod showback_tests;
-
 pub use state::{EffectiveLayout, LayoutMode, ModernUiState, SectionTab};
 pub use theme::{apply_modern_visuals, m1_window_icon};
 
@@ -1216,6 +1213,9 @@ fn step_program(
         );
     }
 }
+
+#[cfg(test)]
+mod showback_tests;
 
 #[cfg(test)]
 mod tests {
