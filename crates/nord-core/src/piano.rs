@@ -731,6 +731,9 @@ struct PianoVoice {
     /// read with it; `note` only matches the key-up.
     sounding_key: u8,
     last_velocity: u8,
+    /// The firmware velocity positions the voice was struck with (`touch_layer.rs`), for its
+    /// key-up lookup: a later note of the same key has its own.
+    struck_positions: Option<[u8; 3]>,
     freq: f32,
     phase: f32,
     phase_detune: f32,
@@ -788,6 +791,9 @@ pub struct PianoLayer {
     pub sample_rate: f32,
     pub category: PianoCategory,
     pub touch: VelocityTouch,
+    /// Per played note, the firmware velocity positions to use instead of the velocity
+    /// (`touch_layer.rs`).
+    note_positions: [Option<[u8; 3]>; 128],
     pub timbre: PianoTimbre,
     pub string_resonance_enabled: bool,
     /// Switch off the features the manual denies to the loaded piano's type and size
@@ -987,6 +993,7 @@ impl PianoLayer {
             sample_rate: fs,
             category: PianoCategory::Grand,
             touch: VelocityTouch::Medium,
+            note_positions: [None; 128],
             timbre: PianoTimbre::Off,
             string_resonance_enabled: true,
             type_gating: false,
@@ -1065,6 +1072,7 @@ impl PianoLayer {
     }
 
     pub fn note_on(&mut self, note: u8, velocity: u8) {
+        self.set_note_positions(note, None);
         self.note_on_with_gain(note, velocity, 1.0);
     }
 
@@ -1122,6 +1130,9 @@ impl PianoLayer {
         // Soft pedal (D279): struck as the velocity 15 lower, with the measured level residual.
         let struck = velocity;
         let velocity = if self.soft_pedal_down && self.firmware_soft_pedal {
+            // ASSUMED: with the soft pedal down an Aux note loses its exact position and plays
+            // the curve of the shifted velocity, since the shift is in velocity units.
+            self.set_note_positions(note, None);
             soft_pedal::effective_velocity(velocity)
         } else {
             velocity
@@ -1181,7 +1192,7 @@ impl PianoLayer {
         // mid-wave; pedal-held instances stay under `firmware_pedal_restrike`.
         self.damp_previous_instances(note);
 
-        let touch = self.touch_curve();
+        let touch = self.touch_curve_for(note);
         let firmware_gain = if self.firmware_velocity_level {
             self.sound.as_ref().and_then(|snd| {
                 let dyn_comp = self.level_dyn_comp();
@@ -1223,6 +1234,7 @@ impl PianoLayer {
             note,
             sounding_key: effective_note,
             last_velocity: velocity,
+            struck_positions: self.note_positions(note),
             freq,
             phase: 0.0,
             phase_detune: 0.0,
@@ -1261,7 +1273,15 @@ impl PianoLayer {
             .map_or(now, |v| v.sounding_key)
     }
 
-    fn spawn_release_sample(&mut self, note: u8, velocity: u8, amp: f32, gain: f32) {
+    fn spawn_release_sample(
+        &mut self,
+        note: u8,
+        velocity: u8,
+        positions: Option<[u8; 3]>,
+        amp: f32,
+        gain: f32,
+    ) {
+        let touch = self.curve_at(positions);
         let effective_note = self.release_key(note);
         // D1107, under the two opt-ins that play the firmware key-up record: its level and stroke.
         let firmware = (self.firmware_key_up || self.firmware_slew)
@@ -1270,8 +1290,7 @@ impl PianoLayer {
                 let model = snd.firmware_level.as_ref()?;
                 let soft = self.soft_key_up();
                 let res = self.struck_string_res(note);
-                let (record, q23) =
-                    model.key_up(effective_note, velocity, self.touch_curve(), soft, res)?;
+                let (record, q23) = model.key_up(effective_note, velocity, touch, soft, res)?;
                 snd.strokes.get(usize::from(record))?;
                 Some((usize::from(record), q23 as f32 / extra_voice::Q23_ONE))
             })
@@ -1292,7 +1311,12 @@ impl PianoLayer {
         let step = (pitch_ratio as f64) * ((st_sr as f64) / (self.sample_rate as f64));
         let slot = self.allocate_voice_slot(None);
         let rel_scale = self
-            .soft_release_key_up_scale(effective_note, velocity, self.struck_string_res(note))
+            .soft_release_key_up_scale(
+                effective_note,
+                velocity,
+                touch,
+                self.struck_string_res(note),
+            )
             .unwrap_or(if self.effective_soft_release() {
                 0.45
             } else {
@@ -1343,6 +1367,7 @@ impl PianoLayer {
             note,
             sounding_key: effective_note,
             last_velocity: velocity,
+            struck_positions: self.note_positions(note),
             freq: 0.0,
             phase: 0.0,
             phase_detune: 0.0,
@@ -1377,13 +1402,14 @@ impl PianoLayer {
                     v.soft_release = soft_release || self.damper_half;
                     v.half_pedal_mark = self.damper_half && !soft_release;
                     if !v.extra {
-                        release_trigger = Some((v.last_velocity, v.amp, v.gain));
+                        release_trigger =
+                            Some((v.last_velocity, v.struck_positions, v.amp, v.gain));
                     }
                 }
             }
         }
-        if let Some((vel, amp, gain)) = release_trigger {
-            self.spawn_release_sample(note, vel, amp, gain);
+        if let Some((vel, positions, amp, gain)) = release_trigger {
+            self.spawn_release_sample(note, vel, positions, amp, gain);
         }
     }
 
@@ -1426,8 +1452,8 @@ impl PianoLayer {
             }
         }
         if !down {
-            let mut released_notes: [(u8, u8, f32, f32); MAX_PIANO_VOICES] =
-                [(0, 0, 0.0, 0.0); MAX_PIANO_VOICES];
+            let mut released_notes: [pedal_restrike::KeyUp; MAX_PIANO_VOICES] =
+                [(0, 0, 0.0, 0.0, None); MAX_PIANO_VOICES];
             let mut rel_count = 0usize;
             let soft_release = self.effective_soft_release();
             for v in &mut self.voices {
@@ -1440,15 +1466,15 @@ impl PianoLayer {
                             pedal_restrike::push_key_up(
                                 &mut released_notes,
                                 &mut rel_count,
-                                (v.note, v.last_velocity, v.amp, v.gain),
+                                (v.note, v.last_velocity, v.amp, v.gain, v.struck_positions),
                                 self.firmware_pedal_restrike,
                             );
                         }
                     }
                 }
             }
-            for &(note, vel, amp, gain) in &released_notes[..rel_count] {
-                self.spawn_release_sample(note, vel, amp, gain);
+            for &(note, vel, amp, gain, positions) in &released_notes[..rel_count] {
+                self.spawn_release_sample(note, vel, positions, amp, gain);
             }
         }
     }
@@ -1473,8 +1499,8 @@ impl PianoLayer {
                 }
             }
         } else {
-            let mut released_notes: [(u8, u8, f32, f32); MAX_PIANO_VOICES] =
-                [(0, 0, 0.0, 0.0); MAX_PIANO_VOICES];
+            let mut released_notes: [pedal_restrike::KeyUp; MAX_PIANO_VOICES] =
+                [(0, 0, 0.0, 0.0, None); MAX_PIANO_VOICES];
             let mut rel_count = 0usize;
             let soft_release = self.effective_soft_release();
             for v in &mut self.voices {
@@ -1485,14 +1511,15 @@ impl PianoLayer {
                         v.releasing = true;
                         v.soft_release = soft_release;
                         if rel_count < MAX_PIANO_VOICES {
-                            released_notes[rel_count] = (v.note, v.last_velocity, v.amp, v.gain);
+                            released_notes[rel_count] =
+                                (v.note, v.last_velocity, v.amp, v.gain, v.struck_positions);
                             rel_count += 1;
                         }
                     }
                 }
             }
-            for &(note, vel, amp, gain) in &released_notes[..rel_count] {
-                self.spawn_release_sample(note, vel, amp, gain);
+            for &(note, vel, amp, gain, positions) in &released_notes[..rel_count] {
+                self.spawn_release_sample(note, vel, positions, amp, gain);
             }
         }
     }

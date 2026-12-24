@@ -43,6 +43,7 @@ pub mod control_laws;
 mod extern_menu;
 mod extern_out;
 mod foot_switch;
+mod fw_touch_positions;
 pub mod fw_velocity_curves;
 mod fx_params;
 mod generate;

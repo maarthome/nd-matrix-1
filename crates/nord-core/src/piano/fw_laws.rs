@@ -2,6 +2,7 @@
 //! Both act only on sounds with a `.npno` level model; SFZ and synthetic sounds are unchanged.
 
 use super::npno_level::NpnoLevel;
+use super::touch_curve::TouchCurve;
 use super::{PianoCategory, PianoLayer};
 
 /// Engine time constant of a released note (ASSUMED engine constant).
@@ -62,13 +63,13 @@ impl PianoLayer {
         &self,
         note: u8,
         velocity: u8,
+        touch: TouchCurve,
         string_res: bool,
     ) -> Option<f32> {
         let model = self.level_model().filter(|_| self.firmware_soft_release)?;
         if !self.soft_key_up() {
             return Some(KEY_UP_SCALE);
         }
-        let touch = self.touch_curve();
         let (_, normal) = model.key_up(note, velocity, touch, false, string_res)?;
         let (_, soft) = model.key_up(note, velocity, touch, true, string_res)?;
         Some(KEY_UP_SCALE * (soft as f32 / normal.max(1) as f32))
@@ -245,7 +246,7 @@ mod tests {
     fn soft_release_lowers_the_key_up_sample() {
         let mut piano = layer(1, 2);
         assert_eq!(
-            piano.soft_release_key_up_scale(60, 90, true),
+            piano.soft_release_key_up_scale(60, 90, TouchCurve::Medium, true),
             None,
             "switch off"
         );
@@ -256,12 +257,14 @@ mod tests {
             let touch = piano.touch_curve();
             model.key_up(60, 90, touch, soft, true).unwrap().1 as f32
         };
-        let scale = piano.soft_release_key_up_scale(60, 90, true).unwrap();
+        let scale = piano
+            .soft_release_key_up_scale(60, 90, TouchCurve::Medium, true)
+            .unwrap();
         assert_eq!(scale, KEY_UP_SCALE * (word(true) / word(false)));
         assert!(scale > 0.0 && scale < KEY_UP_SCALE, "{scale}");
         piano.soft_release = false;
         assert_eq!(
-            piano.soft_release_key_up_scale(60, 90, true),
+            piano.soft_release_key_up_scale(60, 90, TouchCurve::Medium, true),
             Some(KEY_UP_SCALE)
         );
     }
