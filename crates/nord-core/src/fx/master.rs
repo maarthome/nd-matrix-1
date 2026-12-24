@@ -1,6 +1,7 @@
 //! Master bus: optional firmware IIR and compressor, then the DAC reconstruction stage.
 
 use super::fw_params::{compressor_for_amount, set_compressor_amount};
+use super::output_limiter::OutputLimiter;
 use super::{fw_stage, master_iir, FwCompressor};
 
 /// VERIFIED: the clip constant of the firmware DAC loop, 0.999 (`0x3F7FBE77`), in DAC fraction
@@ -32,12 +33,28 @@ pub struct MasterBus {
     recon_lp_r: f32,
     /// Frames whose summed bus exceeded plus or minus 1.0 before the hard clamp below (a counter
     /// only: the output is unchanged). The GUI meter reports it, because the clamp sits before
-    /// the output meter and its over-0-dBFS count cannot see it.
+    /// the output meter and its over-0-dBFS count cannot see it. It counts the frames that would
+    /// clip without the limiter (Main, Sub and trim boosts), whether or not the limiter is on.
     pub clamped_frames: u64,
+    /// The output safety limiter ([`super::output_limiter`], `--legacy-output-limiter` turns it
+    /// off). Default on. Never runs under [`Self::firmware_output`].
+    pub limiter: bool,
+    main_limiter: OutputLimiter,
+    sub_limiter: OutputLimiter,
+    /// The current frame is already in `clamped_frames` (Main counted it, Sub must not again).
+    counted: bool,
 }
 
 impl Default for MasterBus {
+    /// At 48 kHz; the engine uses [`MasterBus::new`].
     fn default() -> Self {
+        Self::new(48_000.0)
+    }
+}
+
+impl MasterBus {
+    /// The bus of an engine running at `sample_rate` (the limiter's hold and release times).
+    pub fn new(sample_rate: f32) -> Self {
         Self {
             compressor_amount: 0.25,
             master_iir_enabled: false,
@@ -49,11 +66,13 @@ impl Default for MasterBus {
             recon_lp_l: 0.0,
             recon_lp_r: 0.0,
             clamped_frames: 0,
+            limiter: true,
+            main_limiter: OutputLimiter::new(sample_rate),
+            sub_limiter: OutputLimiter::new(sample_rate),
+            counted: false,
         }
     }
-}
 
-impl MasterBus {
     /// Replaces the peak-envelope compressor by the firmware gain computer (`None` restores it).
     ///
     /// Adds a latency of 4 frames and restarts the stage. The compressor context is ASSUMED apart
@@ -92,6 +111,12 @@ impl MasterBus {
 
     /// Processes the summed 7-layer stereo signal through the Master Compressor and DAC stage.
     pub fn process_frame(&mut self, frame: [f32; 2]) -> [f32; 2] {
+        self.process_frame_trimmed(frame, [1.0; 2])
+    }
+
+    /// [`Self::process_frame`] for a pair whose outputs are multiplied by `trim` afterwards (the
+    /// output trim, not applied here): the limiter keeps the trimmed result within full scale.
+    pub fn process_frame_trimmed(&mut self, frame: [f32; 2], trim: [f32; 2]) -> [f32; 2] {
         let [l, r] = self.compress(frame);
         let [l, r] = if self.master_iir_enabled || self.firmware_output {
             self.iir.process_frame([l, r])
@@ -99,10 +124,37 @@ impl MasterBus {
             [l, r]
         };
         if self.firmware_output {
-            self.clamped_frames += u64::from(l.abs() > FIRMWARE_CLIP || r.abs() > FIRMWARE_CLIP);
+            self.counted = l.abs() > FIRMWARE_CLIP || r.abs() > FIRMWARE_CLIP;
+            self.clamped_frames += u64::from(self.counted);
             return [l, r].map(|x| Self::hard_clip(x).clamp(-FIRMWARE_CLIP, FIRMWARE_CLIP));
         }
-        self.clamp_and_reconstruct(l, r)
+        self.clamp_and_reconstruct(l, r, trim[0].max(trim[1]).max(1.0))
+    }
+
+    /// The Sub pair (outputs 3-4), trimmed: its own limiter, or the hard clip before the trim when
+    /// the limiter is off or under the firmware output. Call it after the Main pair of the frame.
+    #[inline]
+    pub fn sub_frame(&mut self, frame: [f32; 2], trim: [f32; 2]) -> [f32; 2] {
+        let headroom = trim[0].max(trim[1]).max(1.0);
+        let limited = self.limiter && !self.firmware_output;
+        let limit = if self.firmware_output {
+            FIRMWARE_CLIP
+        } else {
+            1.0
+        };
+        let over = frame[0].abs().max(frame[1].abs()) * if limited { headroom } else { 1.0 };
+        if over > limit && !self.counted {
+            self.clamped_frames += 1;
+        }
+        let frame = if limited {
+            // as `hard_clip`: a non-finite sample becomes 0
+            let finite = frame.map(|x| if x.is_finite() { x } else { 0.0 });
+            self.sub_limiter.process(finite, headroom)
+        } else {
+            frame
+        };
+        let out = frame.map(|x| self.sub_clip(x));
+        [out[0] * trim[0], out[1] * trim[1]]
     }
 
     /// The compressor stage: the firmware gain computer when set, else the engine's peak
@@ -136,10 +188,18 @@ impl MasterBus {
         [l * gain, r * gain]
     }
 
-    /// The master bus hard clamp at plus or minus 1.0 (counted), then the DAC stage.
+    /// Counts a frame that would clip, limits it (when on), then the hard clamp at plus or minus
+    /// 1.0 and the DAC stage.
     #[inline]
-    fn clamp_and_reconstruct(&mut self, l: f32, r: f32) -> [f32; 2] {
-        self.clamped_frames += u64::from(l.abs() > 1.0 || r.abs() > 1.0);
+    fn clamp_and_reconstruct(&mut self, l: f32, r: f32, headroom: f32) -> [f32; 2] {
+        let headroom = if self.limiter { headroom } else { 1.0 };
+        self.counted = l.abs() * headroom > 1.0 || r.abs() * headroom > 1.0;
+        self.clamped_frames += u64::from(self.counted);
+        let [l, r] = if self.limiter {
+            self.main_limiter.process([l, r], headroom)
+        } else {
+            [l, r]
+        };
         self.reconstruct([l.clamp(-1.0, 1.0), r.clamp(-1.0, 1.0)])
     }
 
@@ -344,8 +404,10 @@ mod tests {
 
     #[test]
     fn firmware_compressor_follows_the_amount_and_off_restores_the_default() {
+        // limiter off: the compressor makeup goes over full scale and its release would linger
         let mut bus = MasterBus {
             compressor_amount: 0.0,
+            limiter: false,
             ..MasterBus::default()
         };
         bus.set_firmware_compressor_follow(true);
@@ -360,5 +422,84 @@ mod tests {
             ..MasterBus::default()
         };
         assert!((peak(&sine(&mut bus, 0.3)) - peak(&sine(&mut plain, 0.3))).abs() < 1e-3);
+    }
+
+    fn program(n: usize, level: f32) -> [f32; 2] {
+        let x = (n as f32 * 0.031).sin() * level;
+        [x, -0.7 * x]
+    }
+
+    #[test]
+    fn limiter_is_bit_identical_to_the_hard_clamp_below_full_scale() {
+        let (mut on, mut off) = (MasterBus::default(), MasterBus::default());
+        off.limiter = false;
+        // loud, never over: the compressor's 1.15 lift stays under 1.0
+        for n in 0..48_000 {
+            let f = program(n, 0.8);
+            assert_eq!(
+                on.process_frame(f).map(f32::to_bits),
+                off.process_frame(f).map(f32::to_bits),
+                "frame {n}"
+            );
+            let sub = [f[0] * 1.2, f[1]];
+            assert_eq!(on.sub_frame(sub, [1.0; 2]), off.sub_frame(sub, [1.0; 2]));
+        }
+        assert_eq!(on.clamped_frames, 0);
+    }
+
+    #[test]
+    fn limiter_never_exceeds_full_scale_and_counts_like_the_clamp() {
+        let (mut on, mut off) = (MasterBus::default(), MasterBus::default());
+        off.limiter = false;
+        for n in 0..48_000 {
+            let f = program(n, 3.0);
+            let [l, r] = on.process_frame(f);
+            off.process_frame(f);
+            assert!(l.abs() <= 1.0 && r.abs() <= 1.0, "frame {n}");
+            let [a, b] = on.sub_frame([4.0 * f[0], f32::NAN], [1.0; 2]);
+            off.sub_frame([4.0 * f[0], f32::NAN], [1.0; 2]);
+            assert!(a.abs() <= 1.0 && b == 0.0, "sub frame {n}");
+        }
+        assert!(on.clamped_frames > 1000);
+        assert_eq!(
+            on.clamped_frames, off.clamped_frames,
+            "the cause stays visible"
+        );
+    }
+
+    #[test]
+    fn a_trim_boost_stays_within_full_scale() {
+        let trim = [4.0, 1.0];
+        let mut bus = MasterBus::default();
+        for n in 0..48_000 {
+            let f = program(n, 0.6);
+            let [l, r] = bus.process_frame_trimmed(f, trim);
+            assert!((l * trim[0]).abs() <= 1.001 && (r * trim[1]).abs() <= 1.0);
+            let sub = bus.sub_frame(f, trim);
+            assert!(
+                sub[0].abs() <= 1.0 && sub[1].abs() <= 1.0,
+                "frame {n}: {sub:?}"
+            );
+        }
+        assert!(bus.clamped_frames > 0);
+    }
+
+    #[test]
+    fn the_firmware_output_ignores_the_limiter() {
+        let new = |limiter| MasterBus {
+            firmware_output: true,
+            limiter,
+            ..MasterBus::default()
+        };
+        let (mut on, mut off) = (new(true), new(false));
+        for n in 0..4800 {
+            let f = program(n, 3.0);
+            assert_eq!(on.process_frame(f), off.process_frame(f));
+            assert_eq!(on.sub_frame(f, [1.0; 2]), off.sub_frame(f, [1.0; 2]));
+        }
+        assert_eq!(
+            on.sub_frame([3.0, -3.0], [1.0; 2]),
+            [FIRMWARE_CLIP, -FIRMWARE_CLIP]
+        );
     }
 }

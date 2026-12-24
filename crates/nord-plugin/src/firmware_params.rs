@@ -34,6 +34,11 @@ pub struct FirmwareFlagParams {
     /// for every note (`--legacy-piano-touch`).
     #[id = "fwx_touch_curves"]
     pub touch_curves: BoolParam,
+    /// Output safety limiter (`MasterBus::limiter`). Default on; off = the hard clamp
+    /// (`--legacy-output-limiter`). Zero latency. Always the host's (`Group::Live`): a firmware
+    /// options load never takes it over.
+    #[id = "fwx_output_limiter"]
+    pub output_limiter: BoolParam,
 }
 
 impl Default for FirmwareFlagParams {
@@ -43,6 +48,7 @@ impl Default for FirmwareFlagParams {
             arp_gate: BoolParam::new("Firmware Arp Gate (2/3)", true),
             morph_law: BoolParam::new("Firmware Morph Law", true),
             touch_curves: BoolParam::new("Firmware Piano Touch Curves", true),
+            output_limiter: BoolParam::new("Output Limiter", true),
         }
     }
 }
@@ -63,6 +69,7 @@ impl FirmwareFlagParams {
             g.with(&self.arp_walk, |v| s.arp_firmware_walk = v);
             g.with(&self.arp_gate, |v| s.arp_firmware_gate = v);
         }
+        g.with(&self.output_limiter, |v| engine.master_bus.limiter = v);
         g.with(&self.morph_law, |v| engine.firmware_morph = v);
         g.with(&self.touch_curves, |v| {
             engine.piano_a.firmware_touch = v;
@@ -81,11 +88,13 @@ mod tests {
         let mut e = Stage4Engine::new(48_000.0);
         // Perturb first so the test fails if sync writes nothing.
         e.firmware_morph = false;
+        e.master_bus.limiter = false;
         e.synth_b.arp_firmware_walk = false;
         e.synth_c.arp_firmware_gate = false;
         e.piano_a.firmware_touch = false;
         FirmwareFlagParams::default().sync_to_engine(&mut e);
         assert_eq!(e.firmware_morph, reference.firmware_morph);
+        assert_eq!(e.master_bus.limiter, reference.master_bus.limiter);
         assert_eq!(e.piano_a.firmware_touch, reference.piano_a.firmware_touch);
         assert_eq!(e.piano_b.firmware_touch, reference.piano_b.firmware_touch);
         for (a, b) in [
@@ -105,10 +114,11 @@ mod tests {
             arp_gate: BoolParam::new("g", false),
             morph_law: BoolParam::new("m", false),
             touch_curves: BoolParam::new("t", false),
+            output_limiter: BoolParam::new("l", false),
         };
         let mut e = Stage4Engine::new(48_000.0);
         p.sync_to_engine(&mut e);
-        assert!(!e.firmware_morph);
+        assert!(!e.firmware_morph && !e.master_bus.limiter);
         assert!(!e.piano_a.firmware_touch && !e.piano_b.firmware_touch);
         for s in [&e.synth_a, &e.synth_b, &e.synth_c] {
             assert!(!s.arp_firmware_walk && !s.arp_firmware_gate);
@@ -122,7 +132,7 @@ mod tests {
             .into_iter()
             .map(|(id, _, _)| id)
             .collect();
-        assert_eq!(ids.len(), 4);
+        assert_eq!(ids.len(), 5);
         assert!(ids.iter().all(|i| i.starts_with("fwx_")));
     }
 }

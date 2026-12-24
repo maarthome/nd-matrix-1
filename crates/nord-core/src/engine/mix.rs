@@ -113,20 +113,20 @@ impl Stage4Engine {
             }
         }
         // The master bus (compressor, EQ) and Mono Output act on the Main pair (ASSUMED).
-        let main = self.master_bus.process_frame([acc[0], acc[1]]);
+        let trim = self.output_routing.trim_gains();
+        let main = self
+            .master_bus
+            .process_frame_trimmed([acc[0], acc[1]], [trim[0], trim[1]]);
         let main = if self.settings.mono_output {
             let mid = 0.5 * (main[0] + main[1]);
             [mid, mid]
         } else {
             main
         };
-        let trim = self.output_routing.trim_gains();
-        [
-            main[0] * trim[0],
-            main[1] * trim[1],
-            self.master_bus.sub_clip(acc[2]) * trim[2],
-            self.master_bus.sub_clip(acc[3]) * trim[3],
-        ]
+        let sub = self
+            .master_bus
+            .sub_frame([acc[2], acc[3]], [trim[2], trim[3]]);
+        [main[0] * trim[0], main[1] * trim[1], sub[0], sub[1]]
     }
 }
 

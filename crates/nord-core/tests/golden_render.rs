@@ -63,17 +63,18 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "fx",
         800000,
-        1.000000,
-        0.213286,
+        0.995147,
+        0.194229,
         // D1314, D1330 and D1314b (compressor Fast words, firmware reverb words, the compressor's
-        // 0 dBFS second detector, which this sweep reaches): Linux x86_64 release.
-        "e2cb07afe1abec7b8eb0592f24151987aac9d2e4aa6dc9fc76664298b0529d3e",
+        // 0 dBFS second detector, which this sweep reaches): Linux x86_64 release. The output
+        // limiter (on by default) acts in this sweep, the only segment that goes over full scale.
+        "daff6d2b5831d8be6c3e7460d9b596d4ddeda383ab94ae58f35dc6aa7456c9c5",
     ),
 ];
 
-/// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Windows x86_64
-/// release for D1314a (every segment but `piano` moved).
-const WHOLE: &str = "6c7d29a80ba25d849581e122ffe31ffc1e420c6cd71bfae977bad24e375e44b9";
+/// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64
+/// release for the output limiter.
+const WHOLE: &str = "e92f4bdf88fb40ed35eb17e626b0961f9c1eaa896fca2ef4810eea4218db2deb";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {
