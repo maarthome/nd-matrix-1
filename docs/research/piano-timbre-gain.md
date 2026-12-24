@@ -159,7 +159,7 @@ The gain branch of the builder reads one more table: a word per mode at `0xC02A1
 T' = min(200, T + max(0, word - (T >> 1)))
 ```
 
-The stroke selector reads `T'` (`[voice + 0x24]`), so a softer recorded stroke plays. The level index `X` (`[voice + 0x28]`) keeps `T`. It is not a fixed -3 dB: the effect is 0 below `T` = 80 (velocity 64 and softer, one position at 64) and largest at full velocity.
+The stroke selector reads `T'` (`[voice + 0x24]`), so a softer recorded stroke plays. The level index `X` (`[voice + 0x28]`) keeps `T`. It is not a fixed -3 dB: the effect is 0 at or above `T` = 80 (velocities softer than 64, one position at 64) and largest at full velocity.
 
 VERIFIED (ARM run, `tools/arm_piano_soft_stroke.py`, Velvet Grand Med, note 60, velocities 1 / 30 / 64 / 80 / 100 / 127): the positions held under mode `0x19` are 200 / 137 / 79 / 67 / 54 / 40, `X` is unchanged, and the engine's level calls equal the ARM's for velocities 64 / 80 / 100 / 127 (test `velvet_grand_levels_equal_the_arm`).
 
