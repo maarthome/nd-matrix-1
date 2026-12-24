@@ -109,6 +109,13 @@ pub struct PedalBank {
     last_swell: AtomicU32,
 }
 
+impl PedalBank {
+    /// The next sync pushes the swell position again (a new engine does not have it).
+    pub(crate) fn forget_pushed(&self) {
+        self.last_swell.store(u32::MAX, Ordering::Relaxed);
+    }
+}
+
 impl Default for PedalBank {
     fn default() -> Self {
         Self {

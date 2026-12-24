@@ -113,6 +113,13 @@ fn func(index: i32) -> TripleFunc {
 }
 
 impl PedalAssignParams {
+    /// The next sync pushes every pedal position again (a new engine does not have them).
+    pub(crate) fn forget_pushed(&self) {
+        for last in &self.last_pos {
+            last.store(u32::MAX, Ordering::Relaxed);
+        }
+    }
+
     /// Copy every value into the engine (no allocation; audio-thread safe).
     pub fn sync_to_engine(&self, engine: &mut Stage4Engine) {
         let t = &mut engine.pedals.triple;
