@@ -43,3 +43,14 @@ def test_the_gain_is_the_host_peak_over_the_loudest_bus(tmp_path, capsys):
     assert "host / loudest bus 0.2500" in capsys.readouterr().out
     with pytest.raises(ValueError):
         bus.float_wav_peak(b"RIFF" + b"\0" * 20)
+
+
+def test_the_output_ratio_is_the_host_over_the_master_word_and_the_native_peak(tmp_path, capsys):
+    assert bus.MASTER == pytest.approx(0.1866, abs=1e-4)
+    assert bus.bus_over_output(bus.MASTER, 2.0) == pytest.approx(0.5)
+    with pytest.raises(ValueError):
+        bus.bus_over_output(0.1, 0.0)
+    (tmp_path / "h.wav").write_bytes(float_wav([0.0, bus.MASTER / 4]))
+    (tmp_path / "n.wav").write_bytes(float_wav([-0.5, 0.0]))
+    assert bus.main(["scale", str(tmp_path / "h.wav"), str(tmp_path / "n.wav")]) == 0
+    assert "bus/final-output 0.5000" in capsys.readouterr().out
