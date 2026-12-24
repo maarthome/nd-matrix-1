@@ -597,6 +597,8 @@ pub struct FirmwareOptions {
     /// `--piano-smp-ring`: `PianoLayer::smp_ring_scale`, the SMP ring float scale (OQ20 measurement
     /// mode, see `render_opts_piano_ring`; opt-in).
     pub piano_smp_ring: bool,
+    /// `--sample-loop-fw`: `SynthLayer::sample_loop_fw`, see `render_opts_sample_loop` (opt-in).
+    pub sample_loop_fw: bool,
     /// `--firmware-piano-layer-law` / `--legacy-piano-layer-law`: the piano layer fader follows
     /// `(v / 127)^2` (VERIFIED end to end on the ARM sender, default since D281; the legacy flag
     /// and `--legacy-all` restore the linear fader).
@@ -940,6 +942,7 @@ impl Default for FirmwareOptions {
             piano_chain_scale: false,
             piano_fx1: false,
             piano_smp_ring: false,
+            sample_loop_fw: false,
             piano_layer_law: true,
             fx_defaults: false,
             fx_defaults_reset: false,
@@ -1197,6 +1200,7 @@ impl FirmwareOptions {
             piano_chain_scale: false,
             piano_fx1: false,
             piano_smp_ring: false,
+            sample_loop_fw: false,
             piano_layer_law: true,
             fx_defaults: false,
             fx_defaults_reset: false,
@@ -1567,6 +1571,7 @@ impl FirmwareOptions {
         o.piano_fx1 |= has("--firmware-piano-fx1");
         o.piano_chain_scale |= has("--firmware-piano-chain") || o.piano_fx1;
         o.piano_smp_ring |= has("--piano-smp-ring");
+        o.sample_loop_fw |= has("--sample-loop-fw");
         o.piano_layer_law |= has("--firmware-piano-layer-law");
         if has("--legacy-piano-layer-law") {
             o.piano_layer_law = false;
@@ -1999,6 +2004,7 @@ impl FirmwareOptions {
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
+        crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
         engine.piano_b.firmware_layer_law = self.piano_layer_law;
         engine.synth_layer_law = self.synth_layer_law;
@@ -2193,6 +2199,7 @@ impl FirmwareOptions {
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
+        crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
         engine.piano_b.firmware_layer_law = self.piano_layer_law;
         engine.synth_layer_law = self.synth_layer_law;
@@ -2827,6 +2834,9 @@ impl FirmwareOptions {
         }
         if self.piano_smp_ring {
             parts.push("piano-smp-ring".into());
+        }
+        if self.sample_loop_fw {
+            parts.push("sample-loop-fw".into());
         }
         if !self.piano_layer_law {
             parts.push("legacy-piano-layer-law".into());

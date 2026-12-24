@@ -101,6 +101,7 @@ mod render_va;
 mod run_switches;
 mod sample_dyn;
 mod sample_follow;
+mod sample_loop;
 mod sample_osc;
 pub mod sample_preset;
 mod sample_unison;
@@ -577,6 +578,9 @@ pub struct SynthLayer {
     /// On by default since D1314b: play each stroke through the SY unpacker's tail filter
     /// (`cbin::sample_tail`, VERIFIED selector and filter; D1317).
     pub sample_deemphasis: bool,
+    /// The SY's sample loop (`sample_loop.rs`): ring taps over the loop end, and strokes with a
+    /// decay field loop and fade. Opt-in (`--sample-loop-fw`).
+    pub sample_loop_fw: bool,
     strip_cache: Option<(StripKey, StripParams)>,
     ctrl_counter: u32,
     pub pulse_width: f32,
@@ -822,6 +826,7 @@ impl SynthLayer {
             osc_ctrl_env_fw_velocity: false,
             mono_return_law: false,
             sample_deemphasis: false,
+            sample_loop_fw: false,
             ..Self::new(sample_rate)
         }
     }
@@ -894,6 +899,7 @@ impl SynthLayer {
             sample_pitch_fw: false,
             firmware_restrike: false,
             sample_deemphasis: true,
+            sample_loop_fw: false,
             osc_shape_category: false,
             strip_cache: None,
             ctrl_counter: 0,
