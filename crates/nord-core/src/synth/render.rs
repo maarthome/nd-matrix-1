@@ -332,16 +332,25 @@ impl SynthLayer {
                         v.oenv_attack_done = true;
                     }
                 } else if self.osc_env_decay_sec < 44.0 {
-                    let dec = (self.osc_env_decay_sec * tau_frac).max(0.003);
+                    // VERIFIED (D1503): on the firmware chain the displayed Decay is the 40 dB time
+                    // (tau = Decay / ln 100: per-pass `a` 0.999799 at 1050 ms and 0.999264 at
+                    // 288 ms on the full machine), the settled rate table of the other chains.
+                    let fw_chain = if self.osc_env_to_pitch {
+                        self.osc_env_fw_pitch
+                    } else {
+                        fw_ctrl
+                    };
+                    let frac = if fw_chain && self.settled_rates {
+                        ENV_DECAY_TAU_FRACTION_MEASURED
+                    } else {
+                        tau_frac
+                    };
+                    let dec = (self.osc_env_decay_sec * frac).max(0.003);
+                    // VERIFIED: no 0.5 stop (D1503). On the full machine the DSP rewrites the decay
+                    // threshold `DM(0xC0DEE)` every pass from the image default 0.5 towards 0
+                    // (`lle_engine_run --probe`, synth-osc-env-pitch s7); the single core oracle
+                    // of D217 kept the image default.
                     v.oenv -= v.oenv * (inv_fs / dec).min(1.0);
-                    if (self.osc_env_fw_pitch && self.osc_env_to_pitch)
-                        || (fw_ctrl && !self.osc_env_to_pitch)
-                    {
-                        // VERIFIED (D217): the oracle osc chain `F + 6` stops at 0.5 (Wooden
-                        // Queen, Circus Box, Saw Horn: 3 of 3 programs, pitch steady at
-                        // `24 * word`), as the amp and filter chains do (D210).
-                        v.oenv = v.oenv.max(0.5);
-                    }
                 }
             } else {
                 let rel = self.osc_env_release_sec.max(0.003);
