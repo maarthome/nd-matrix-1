@@ -45,3 +45,17 @@ def test_the_committed_chord_delta_holds_no_table_words() -> None:
         for offset in range(len(words.split(" "))):
             word = int(address, 16) + offset
             assert not (0x951F1 <= word < 0x95291 or word in (0xB44C9, 0xB44CB)), hex(word)
+
+
+def test_the_oracle_words_file_holds_no_table_values() -> None:
+    """Window, generator weight, `G` and carrier words are computed from the update file (D128)."""
+    lines = (DATA / "organ-percussion-oracle-words.csv").read_text().splitlines()
+    assert lines[0] == "case,phase,dm_word,value"
+    seen = 0
+    for line in lines[1:]:
+        _case, _phase, word, value = line.split(",")
+        address = int(word, 16)
+        table = 0x9510A <= address < 0x95291 or address in (0xB44C9, 0xB44CB)
+        assert (value == "") == table, line
+        seen += table
+    assert seen == 100
