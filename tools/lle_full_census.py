@@ -38,6 +38,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import lle_tiers
 import make_program_eeprom as mpe
 
 NOTE = 60
@@ -161,7 +162,8 @@ def done(work: Path, slug: str, variant: str) -> bool:
     wav, status = paths(work, slug, variant)
     if not (wav.exists() and status.exists()):
         return False
-    return json.loads(status.read_text()).get("rc") == 0
+    record = json.loads(status.read_text())
+    return record.get("rc") == 0 and lle_tiers.record_current(record)
 
 
 def run_oracle(
@@ -182,7 +184,7 @@ def run_oracle(
     try:
         build_world(world, lle_dir, row, variant)
         cmd = [str(exe), "--dir", str(world), "--wav", str(wav)]
-        cmd += [*oracle_config(row, variant, script), *extra]
+        cmd += [*oracle_config(row, variant, script), *lle_tiers.flags(), *extra]
         env = os.environ | ORACLE_ENV
         r = subprocess.run(
             cmd, capture_output=True, text=True, timeout=TIMEOUT_S, check=False, env=env
@@ -193,6 +195,7 @@ def run_oracle(
     finally:
         shutil.rmtree(world, ignore_errors=True)
     result = {"rc": rc, "seconds": round(time.monotonic() - started, 1)}
+    result["sharc_tier"] = lle_tiers.tier()
     if rc != 0:
         result["error"] = tail
     status.write_text(json.dumps(result))
@@ -221,9 +224,10 @@ def has_no_effects(row: dict) -> bool:
 
 
 def oracle_stamp(lle_dir: Path, exe: Path) -> str:
-    """Identity of the oracle: the harness binary and every image it boots."""
+    """Identity of the oracle: the harness binary, every image it boots and the SHARC tier."""
     files = [exe, *sorted(lle_dir.glob("*/*.bin"))]
-    return "\n".join(f"{p.name} {hashlib.sha256(p.read_bytes()).hexdigest()}" for p in files)
+    lines = [f"{p.name} {hashlib.sha256(p.read_bytes()).hexdigest()}" for p in files]
+    return "\n".join([*lines, " ".join(lle_tiers.flags())])
 
 
 def claim_work(work: Path, stamp: str) -> None:
