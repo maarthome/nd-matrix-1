@@ -20,7 +20,8 @@ impl LayoutMode {
             LayoutMode::Stacked => EffectiveLayout::Stacked,
             LayoutMode::Compact => EffectiveLayout::Compact,
             LayoutMode::Auto => {
-                if width >= 1680.0 {
+                // the four bays side by side need 2120 points plus margins (the Inline arm)
+                if width >= 2140.0 {
                     EffectiveLayout::Inline
                 } else if width >= 820.0 {
                     EffectiveLayout::Stacked
@@ -450,6 +451,8 @@ impl ModernUiState {
             self.save_target_id = None;
             self.save_overwrite_sound = true;
             self.save_name = prog_title.to_string();
+            // Another preset's notes must not end up on the new one.
+            self.save_notes.clear();
         }
         self.save_modal_open = true;
     }
@@ -575,6 +578,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn saving_another_program_starts_with_empty_notes() {
+        let mut m = ModernUiState::new(true);
+        m.save_notes = "note of another preset".to_string();
+        m.open_save_modal_for_current("A:11", "Factory");
+        assert!(m.save_notes.is_empty());
+    }
+
+    #[test]
     fn a_toast_reports_the_time_until_it_goes() {
         let mut m = ModernUiState::new(true);
         assert_eq!(m.toast_remaining(1.0), None);
@@ -601,7 +612,7 @@ mod tests {
 
     #[test]
     fn layout_mode_auto_switches_inline_stacked_and_compact() {
-        assert_eq!(LayoutMode::Auto.effective(1720.0), EffectiveLayout::Inline);
+        assert_eq!(LayoutMode::Auto.effective(2200.0), EffectiveLayout::Inline);
         assert_eq!(LayoutMode::Auto.effective(1280.0), EffectiveLayout::Stacked);
         assert_eq!(LayoutMode::Auto.effective(760.0), EffectiveLayout::Compact);
         assert_eq!(LayoutMode::Inline.effective(760.0), EffectiveLayout::Inline);

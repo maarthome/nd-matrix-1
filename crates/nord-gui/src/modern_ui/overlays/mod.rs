@@ -10,6 +10,7 @@ mod save;
 mod settings;
 mod setup;
 
+pub(crate) use browser::current_fav_key;
 pub use browser::render_preset_browser;
 pub use save::render_save_modal;
 pub use settings::render_settings_drawer;

@@ -27,4 +27,4 @@ Organ program reverb, the FX frame rate (OQ89), a switch between two stored prog
 
 ## Summary of Changes
 
-`lle_engine_run --pc TICK:PROGRAM`; [lle-fx-routing](../docs/research/lle-fx-routing.md) section 7.
+`lle_engine_run --pc TICK:PROGRAM`; [lle-fx-routing](../../docs/research/lle-fx-routing.md) section 7.

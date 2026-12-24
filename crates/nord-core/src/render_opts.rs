@@ -434,6 +434,9 @@ pub struct FirmwareOptions {
     /// `--b3-bass-leak on|off` (`None` = off): the ARM's periodic tonewheel leakage in the Bass
     /// stage, after the global Tonewheel Mode (needs `--b3-bass-processor on`).
     pub b3_bass_leak: Option<bool>,
+    /// `--pipe-steps on|off` (`None` = off): a Pipe layer steps its bank with the ARM increment
+    /// words and Fine Tune table (`organ/pipe_steps.rs`; needs `NS4_WAVE_TABLES`).
+    pub pipe_steps: Option<bool>,
     /// `--b3-percussion-gain on|off` (on by default, D1314a): the firmware percussion dry gain 0.7 (`DM
     /// 0xB44C0`, D289) instead of the legacy Normal-only 0.708 dip.
     pub b3_percussion_gain: Option<bool>,
@@ -567,7 +570,8 @@ pub struct FirmwareOptions {
     /// `--legacy-all` sets it, `--firmware-all` clears it.
     pub legacy_b3: bool,
     /// `--firmware-piano-timbre`: `PianoLayer::firmware_timbre_gain` (the Soft / Mid / Bright timbre as
-    /// the per-note gain of the firmware ROM tables, VERIFIED by the ARM run; with `NS4_WAVE_TABLES`
+    /// the per-note gain of the firmware ROM tables, VERIFIED by the ARM run; Soft on a grand or
+    /// upright also picks a softer stroke, `piano/soft_stroke.rs`; with `NS4_WAVE_TABLES`
     /// also the timbre filter of the mode, `piano/timbre_filter/`; opt-in, D22).
     pub piano_timbre_gain: bool,
     /// `--firmware-piano-string-res`: `PianoLayer::firmware_string_res` (String Res picks the
@@ -876,6 +880,7 @@ impl Default for FirmwareOptions {
             b3_wheel_law: None,
             b3_key_weights: None,
             b3_percussion_weights: None,
+            pipe_steps: None,
             vox_vibrato_program: Some(true),
             vox_key_queue: None,
             farfisa_processor: None,
@@ -1015,6 +1020,17 @@ impl Default for FirmwareOptions {
     }
 }
 
+/// `--pipe-steps` on both organ layers (reads the OS update file at setup time).
+pub fn apply_pipe_steps(engine: &mut Stage4Engine, on: Option<bool>) {
+    if let Some(on) = on {
+        for organ in [&mut engine.organ_a, &mut engine.organ_b] {
+            if on != organ.pipe_steps_loaded() {
+                organ.set_pipe_steps(on);
+            }
+        }
+    }
+}
+
 impl FirmwareOptions {
     /// Every opt-in path off and the legacy piano velocity response (`--legacy-all`).
     pub fn legacy_all() -> Self {
@@ -1118,6 +1134,7 @@ impl FirmwareOptions {
             b3_wheel_law: None,
             b3_key_weights: None,
             b3_percussion_weights: None,
+            pipe_steps: None,
             vox_vibrato_program: Some(true),
             vox_key_queue: None,
             farfisa_processor: None,
@@ -1358,6 +1375,12 @@ impl FirmwareOptions {
                     )
                 },
             );
+        }
+        if let Some(v) = value("--pipe-steps") {
+            o.pipe_steps = Some(parse_on_off("--pipe-steps", v)?);
+            if o.pipe_steps == Some(true) && !crate::organ::pipe_steps_status()? {
+                return Err("--pipe-steps on needs NS4_WAVE_TABLES (an OS update file)".into());
+            }
         }
         if let Some(v) = value("--b3-wheel-law") {
             o.b3_wheel_law = Some(parse_on_off("--b3-wheel-law", v)?);
@@ -2004,6 +2027,7 @@ impl FirmwareOptions {
         crate::render_opts_organ_click::apply_organ_key_click(engine, self.organ_key_click);
         crate::render_opts_organ_click::apply_b3_wheel_law(engine, self.b3_wheel_law);
         crate::render_opts_organ_click::apply_b3_key_weights(engine, self.b3_key_weights);
+        apply_pipe_steps(engine, self.pipe_steps);
         crate::render_opts_organ_click::apply_b3_percussion_weights(
             engine,
             self.b3_percussion_weights,
@@ -2197,6 +2221,7 @@ impl FirmwareOptions {
             engine,
             Some(self.b3_key_weights.unwrap_or(false)),
         );
+        apply_pipe_steps(engine, Some(self.pipe_steps.unwrap_or(false)));
         crate::render_opts_organ_click::apply_b3_percussion_weights(
             engine,
             Some(self.b3_percussion_weights.unwrap_or(false)),
@@ -2536,6 +2561,9 @@ impl FirmwareOptions {
         }
         if let Some(b) = self.b3_key_weights {
             parts.push(format!("b3-key-weights={}", if b { "on" } else { "off" }));
+        }
+        if let Some(b) = self.pipe_steps {
+            parts.push(format!("pipe-steps={}", if b { "on" } else { "off" }));
         }
         if let Some(b) = self.b3_percussion_weights {
             parts.push(format!(

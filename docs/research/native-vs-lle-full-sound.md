@@ -65,6 +65,8 @@ Rerun the tables with `tools/lle_census_metrics.py report --csv docs/research/da
 
 A `sources` group means only that the effects-off render is already over a limit. It does **not** mean the effects match.
 
+The organ release gap of these tables comes from the default options ([organ-release-tail](organ-release-tail.md), 2026-12-24).
+
 ### 4.1 By group (medians of the effects-on gaps)
 
 | Group | Programs | Level dB | Colour dB | colour9 dB | Tail dB | Width dB | Effect share also over a limit | Where it is tracked |
