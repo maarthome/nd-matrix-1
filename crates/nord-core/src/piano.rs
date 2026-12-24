@@ -26,6 +26,7 @@ type SfzStrokeKey = (
 const MAX_SAMPLE_FILE_BYTES: u64 = 1 << 30;
 
 pub mod category;
+mod deemphasis;
 mod default_grand;
 pub mod downstream;
 pub mod ext40;
@@ -883,6 +884,9 @@ pub struct PianoLayer {
     pub firmware_release_time: bool,
     /// Shaped-release sounds fall as the firmware drives them (`shaped_release.rs`).
     pub firmware_shaped_release: bool,
+    /// The sound's own section 0 filter (`deemphasis.rs`).
+    pub firmware_deemphasis: bool,
+    deemphasis: deemphasis::Deemphasis,
     shaped_tables: Option<Arc<shaped_release::ShapedTables>>,
     shaped_tables_tried: bool,
     /// Key-up sample (note-off stroke) with the firmware level ratio and decay on the engine
@@ -1037,6 +1041,8 @@ impl PianoLayer {
             firmware_soft_release: false,
             firmware_release_time: false,
             firmware_shaped_release: false,
+            firmware_deemphasis: false,
+            deemphasis: deemphasis::Deemphasis::default(),
             shaped_tables: None,
             shaped_tables_tried: false,
             firmware_key_up: false,
@@ -1934,6 +1940,9 @@ impl PianoLayer {
                 v.sostenuto_held = false;
             }
         }
+
+        // The sound's de-emphasis, on the sample voices only (the noise below is modelled).
+        [sum_l, sum_r] = self.deemphasize([sum_l, sum_r]);
 
         // Mechanical pedal noise (`pedal_noise`, ASSUMED): felt, body and strings.
         // Switched off: drop what is sounding, so it cannot resume later.

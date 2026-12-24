@@ -145,7 +145,7 @@ The core clock (`Core::cycles()`, `EMUCLK`, `TCOUNT`, the interrupt clock) count
 | `LCNTR` entry | 1 pass: +4 (body 1), +3 (body 2, 3); 2 to 3 passes, body 1: +4 | +11 if passes x body < 12 | VERIFIED in probe context |
 | `DO UNTIL` entry | +2 | +10 | VERIFIED in probe context |
 
-The JIT and AOT tiers do not charge these costs; a core with the flag set must run in the interpreter, and every default-tier result (golden digests, lockstep tests) is unchanged while it is off. Replays: `cycle_measured.rs` (`COSTED_21489`, `COSTED_21571` list what still differs), `cost_steady_measured.rs`, `libdsp_cycles_measured.rs`. Gap on the seven libdsp routines: 0.5 to 7.7 % below the simulator without the costs, 0.3 to 6.3 % with them.
+The JIT, uop and AOT tiers do not charge these costs: with the flag set `run_jit`, `run_jit_profiled`, `run_uop`, `run_aot`, `uop_try` and `aot_try` enter no block and the interpreter runs every step (guard test `every_tier_entry_counts_the_interpreter_cycles_when_the_costs_are_on`). That costs x1.7 to x2.6 in wall time against the uop engines ([sharc-cycle-costs](../research/sharc-cycle-costs.md), 2026-12-24). The cause of every open row is in `cycle_causes.rs`. Every default-tier result (golden digests, lockstep tests) is unchanged while it is off. Replays: `cycle_measured.rs` (`COSTED_21489`, `COSTED_21571` list what still differs), `cost_steady_measured.rs`, `libdsp_cycles_measured.rs`. Gap on the seven libdsp routines: 0.5 to 7.7 % below the simulator without the costs, 0.3 to 6.3 % with them.
 
 ## 13. Interpreter decode cache
 
