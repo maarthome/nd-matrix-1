@@ -30,8 +30,9 @@ impl OrganPresetDecoded {
         self.two_bits(VOX_BIT).map(|v| v.min(2))
     }
 
-    /// Stored Farfisa vibrato type `0..=3`; `None` without a stored payload. The engine does not
-    /// use it: the order of the four Farfisa types is not established.
+    /// Stored Farfisa vibrato type `0..=3` (bit 0 fast, bit 1 deep,
+    /// `docs/research/organ-farfisa-vibrato.md`); `None` without a stored payload. Used with
+    /// `--farfisa-vibrato on`.
     pub fn farfisa_vibrato_type(&self) -> Option<u8> {
         self.two_bits(FARFISA_BIT)
     }

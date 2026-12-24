@@ -320,6 +320,8 @@ y = max(b clip(u) + a y_prev, clip(u))   a = exp(-0.0047343 2^r 2^(n/12) rho)  (
 
 `rho = 43,402.6 Hz / sample rate` keeps the pitch (12-TET at `A = 440` Hz) and the edge and release widths in samples; Fine Tune scales `step`.
 
+**Vibrato** (opt-in `--farfisa-vibrato on`, default off, `organ/farfisa_lfo.rs`; [organ-farfisa-vibrato](../research/organ-farfisa-vibrato.md)): the generator's LFO bends every `step` and replaces the scanner model on that layer. Per DSP call `phase += rate`, `tri = 2 |phase / 2^31| - 1`, `K = 2^30 (1 + (A tri + B tri^3 + C tri^5) depth / 2^31)`, `step = (K inc_n) >> 31` (times `rho fine`). Program type bit 0 picks the rate (5.0 / 5.8 Hz), bit 1 the depth (1.07 / 2.16 %); vibrato off sets `depth = 0`. VERIFIED: the words (ARM run), the law (bit-exact model). Not checked: the sound against the oracle or an instrument.
+
 | Item | Law | Tag |
 |---|---|---|
 | Structure (the LFO is excluded: the image depth is 0), ladder, offsets, edge, release | bit-exact SHARC model `tools/organ_farfisa_ref.py` (4 random scenarios and 40 consecutive image-state calls, 0 differing words); the Rust code matches the oracle ring over 60,000 frames to max 4.0e-5, SNR 104.5 dB, spectral error 0.00 dB (`python tools/organ_farfisa_oracle.py compare`) and the Python golden vectors (`farfisa_golden.rs`) to 2e-4 | VERIFIED (structure) |

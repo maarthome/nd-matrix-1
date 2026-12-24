@@ -779,3 +779,21 @@ fn delay_bus_scale_is_off_by_default_and_reaches_every_fx_chain() {
     o.apply_to(&mut e);
     assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_bus_scale));
 }
+
+#[test]
+fn farfisa_vibrato_flag_parses_describes_and_switches_both_organ_layers() {
+    let o = FirmwareOptions::from_args(&args(&["--farfisa-vibrato", "on"])).unwrap();
+    assert_eq!(o.farfisa_vibrato, Some(true));
+    assert!(o.summary().contains("farfisa-vibrato=on"));
+    let mut e = Stage4Engine::new(48_000.0);
+    assert!(!e.organ_a.farfisa_vibrato_on(), "off by default");
+    o.apply_to(&mut e);
+    assert!(e.organ_a.farfisa_vibrato_on() && e.organ_b.farfisa_vibrato_on());
+    FirmwareOptions {
+        farfisa_vibrato: Some(false),
+        ..FirmwareOptions::default()
+    }
+    .apply_exact(&mut e);
+    assert!(!e.organ_a.farfisa_vibrato_on() && !e.organ_b.farfisa_vibrato_on());
+    assert!(FirmwareOptions::from_args(&args(&["--farfisa-vibrato", "1x"])).is_err());
+}

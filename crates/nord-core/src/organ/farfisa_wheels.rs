@@ -116,6 +116,8 @@ struct Osc {
 #[derive(Debug, Clone)]
 pub struct FarfisaWheels {
     osc: [Osc; OSCILLATORS],
+    /// Step factor of the last [`Self::retune`] (rate ratio times fine tune).
+    scale: f64,
 }
 
 impl FarfisaWheels {
@@ -123,6 +125,7 @@ impl FarfisaWheels {
     pub fn new() -> Self {
         let mut w = Self {
             osc: [Osc::default(); OSCILLATORS],
+            scale: 1.0,
         };
         w.retune(DSP_FRAME_RATE as f32, 0.0);
         w
@@ -133,6 +136,7 @@ impl FarfisaWheels {
     pub fn retune(&mut self, sample_rate: f32, fine_cents: f32) {
         let rho = DSP_FRAME_RATE / f64::from(sample_rate);
         let fine = (f64::from(fine_cents) / 1200.0).exp2();
+        self.scale = rho * fine;
         for (n, o) in self.osc.iter_mut().enumerate() {
             let semitone = (n as f64 / 12.0).exp2();
             o.step = (f64::from(frame_step(n)) * rho * fine).round() as u32;
@@ -147,6 +151,15 @@ impl FarfisaWheels {
                 row.keep = a as f32;
                 row.mix = (1.0 - a) as f32;
             }
+        }
+    }
+
+    /// Sets the phase steps to the generator's multiplier word `k` (`2^30` = unmodulated), the
+    /// vibrato of the LFO ([`super::farfisa_lfo`]).
+    pub(super) fn set_multiplier(&mut self, k: i64) {
+        for (n, o) in self.osc.iter_mut().enumerate() {
+            let step = (k * i64::from(inc_word(n))) >> 31;
+            o.step = (step as f64 * self.scale).round() as u32;
         }
     }
 
@@ -310,6 +323,19 @@ mod tests {
         let (a, b) = (count(43_402.6), count(48_000.0));
         assert!((a - 261.63).abs() < 1.0, "{a}");
         assert!((b - 261.63).abs() < 1.0, "{b}");
+    }
+
+    #[test]
+    fn the_unit_multiplier_is_the_retuned_step() {
+        let mut w = FarfisaWheels::new();
+        for fs in [DSP_FRAME_RATE as f32, 48_000.0] {
+            w.retune(fs, 3.0);
+            let want = w.osc[7].step;
+            w.set_multiplier(1 << 30);
+            assert!(w.osc[7].step.abs_diff(want) <= 1, "{fs}");
+            w.set_multiplier((1 << 30) + (1 << 23));
+            assert!(w.osc[7].step > want);
+        }
     }
 
     #[test]
