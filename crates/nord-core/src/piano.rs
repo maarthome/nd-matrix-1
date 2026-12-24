@@ -68,6 +68,8 @@ mod sfz_cc;
 mod slew_voice;
 mod smp_unit;
 mod soft_pedal;
+#[cfg(test)]
+mod soft_release_pedal_tests;
 pub mod stream_edge;
 #[cfg(test)]
 mod stream_edge_tests;
