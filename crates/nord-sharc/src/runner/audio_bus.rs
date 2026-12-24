@@ -24,7 +24,7 @@
 //!
 //! [`AudioBus::set_threads`] (opt-in, offline oracle only) runs the passes of one tick on worker
 //! threads with the same result: a pass reads only frames of earlier ticks, so passes of one tick
-//! are independent except through a [`PassHook`], which names the nodes it touches.
+//! are independent except through a [`PassHook`], which names the nodes each of its calls reaches.
 use std::collections::VecDeque;
 
 #[cfg(test)]
@@ -45,17 +45,27 @@ pub trait PassHook {
     fn before(&mut self, _node: usize, _nodes: &mut [Box<dyn BusNode>]) {}
     /// Called right after node `node` ran a pass.
     fn after(&mut self, _node: usize, _nodes: &mut [Box<dyn BusNode>]) {}
-    /// The nodes other than `node` that `before` and `after` of `node` read or write, one bit per
-    /// node index; a node whose hooks share state with them counts as touched. Passes run side by
-    /// side only when neither touches the other nor the same third node, so the default (all
-    /// nodes) keeps the single-thread order.
-    fn touches(&self, _node: usize) -> u64 {
+    /// The nodes other than `node` that `before` of `node` reads or writes, one bit per node
+    /// index. A node whose `after` leaves hook state that this `before` uses counts too. The
+    /// default (all nodes) keeps the single-thread order.
+    fn before_touches(&self, _node: usize) -> u64 {
+        u64::MAX
+    }
+    /// The nodes other than `node` that `after` of `node` reads or writes (same bits and
+    /// default). A read counts: beside `node`, a later node has already run its pass.
+    fn after_writes(&self, _node: usize) -> u64 {
         u64::MAX
     }
 }
 
 /// A chip (or any test double) the bus can run.
 pub trait BusNode: Send {
+    /// Hands an FX core 2 pass hand-over to a device hook (`false`) or back to the built-in
+    /// stand-in (`true`, the default); `false` returned when the node has no such drive.
+    fn set_fx_peer(&mut self, _on: bool) -> bool {
+        false
+    }
+
     /// Stereo frames the node consumes per pass (0 for a pure source).
     fn in_frames(&self) -> usize;
     /// Frames a pass takes from each auxiliary input port; differs from `in_frames` only after
@@ -213,6 +223,8 @@ pub struct AudioBus {
     nodes: Vec<Box<dyn BusNode>>,
     /// Pass observer, `None` = off ([`AudioBus::set_pass_hook`]).
     hook: Option<Box<dyn PassHook>>,
+    /// Shared device model, `None` = none ([`AudioBus::set_device_hook`]).
+    device: Option<Box<dyn PassHook>>,
     /// Standing chip to chip link, `None` = none ([`AudioBus::set_link_hook`]).
     link: Option<Box<dyn PassHook>>,
     routes: Vec<Route>,
@@ -303,6 +315,7 @@ impl AudioBus {
         }
         Ok(Self {
             hook: None,
+            device: None,
             link: None,
             fifos: vec![VecDeque::new(); n],
             port_fifos,
@@ -385,6 +398,12 @@ impl AudioBus {
     /// replacing the observer leaves it in place.
     pub fn set_link_hook(&mut self, link: Option<Box<dyn PassHook>>) {
         self.link = link;
+    }
+
+    /// Installs (or removes) a shared device model: a peripheral two chips both drive, run around
+    /// their passes. Its own slot, so that it does not replace the standing link.
+    pub fn set_device_hook(&mut self, device: Option<Box<dyn PassHook>>) {
+        self.device = device;
     }
 
     /// Installs (or removes) the pass observer.

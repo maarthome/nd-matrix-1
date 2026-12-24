@@ -23,6 +23,7 @@ import tempfile
 from pathlib import Path
 
 import lle_full_census as fc
+import lle_tiers
 
 #: `I1` of the piano Spin instance row (`fx_mod2_laws.UNITS`).
 SPIN_ROW = 0xC1174
@@ -78,6 +79,7 @@ def run(ns: argparse.Namespace, row: dict, ticks: int, scratch: Path) -> dict[st
     fc.build_world(world, ns.lle_dir, row, "wet")
     cmd = [str(ns.oracle_exe), "--dir", str(world), "--wav", str(scratch / "out.wav")]
     cmd += [*fc.oracle_config(row, "wet", None), "--ticks", str(ticks), *probes()]
+    cmd += lle_tiers.flags()
     r = subprocess.run(
         cmd,
         capture_output=True,

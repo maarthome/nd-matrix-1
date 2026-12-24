@@ -20,12 +20,20 @@ impl AudioBus {
             .is_multiple_of(u64::from(self.nodes[i].every().max(1)))
     }
 
-    /// The nodes the hooks of node `i` touch.
-    fn touched(&self, i: usize) -> u64 {
-        [&self.link, &self.hook]
+    /// The nodes the `before` hooks of node `i` touch.
+    fn before_mask(&self, i: usize) -> u64 {
+        [&self.link, &self.device, &self.hook]
             .into_iter()
             .flatten()
-            .fold(0, |mask, h| mask | h.touches(i))
+            .fold(0, |mask, h| mask | h.before_touches(i))
+    }
+
+    /// The nodes the `after` hooks of node `i` write (the link has no `after`).
+    fn after_mask(&self, i: usize) -> u64 {
+        [&self.device, &self.hook]
+            .into_iter()
+            .flatten()
+            .fold(0, |mask, h| mask | h.after_writes(i))
     }
 
     /// Fills `wave` with the next due nodes from `from` that may run side by side; returns the
@@ -33,18 +41,19 @@ impl AudioBus {
     fn next_wave(&self, from: usize, wave: &mut Vec<usize>) -> usize {
         wave.clear();
         let mut taken = 0;
-        let mut mask = 0;
+        let mut written = 0;
         for i in from..self.nodes.len() {
             if !self.due(i) {
                 continue;
             }
-            let t = self.touched(i);
-            if !wave.is_empty() && (self.pool.is_none() || tied(taken, mask, i, t)) {
+            if !wave.is_empty()
+                && (self.pool.is_none() || tied(taken, written, i, self.before_mask(i)))
+            {
                 return i;
             }
             wave.push(i);
             taken |= bit(i);
-            mask |= t;
+            written |= self.after_mask(i);
         }
         self.nodes.len()
     }
@@ -69,7 +78,7 @@ impl AudioBus {
     /// and levels in order. The first failing node in order is the error.
     fn run_wave(&mut self, s: &mut Scratch, wave: &[usize]) -> Result<(), String> {
         for &i in wave {
-            for h in [self.link.as_mut(), self.hook.as_mut()]
+            for h in [self.link.as_mut(), self.device.as_mut(), self.hook.as_mut()]
                 .into_iter()
                 .flatten()
             {
@@ -96,7 +105,10 @@ impl AudioBus {
                 return Err(format!("tick {} node {i}: {e}", self.tick));
             }
             self.node_ns[i] += s.last_ns[i];
-            if let Some(h) = self.hook.as_mut() {
+            for h in [self.device.as_mut(), self.hook.as_mut()]
+                .into_iter()
+                .flatten()
+            {
                 h.after(i, &mut self.nodes);
             }
             self.node_levels[i].input.add(&s.input[i], self.tick);
@@ -161,10 +173,12 @@ fn bit(i: usize) -> u64 {
         .unwrap_or(0)
 }
 
-/// Whether node `i`, whose hooks touch `t`, must wait for the nodes `taken` whose hooks touch
-/// `mask`.
-fn tied(taken: u64, mask: u64, i: usize, t: u64) -> bool {
-    bit(i) == 0 || mask & bit(i) != 0 || t & taken != 0 || t & mask != 0
+/// Whether node `i`, whose `before` touches `reads`, must wait for the nodes `taken` whose
+/// `after` reaches `written`. Running them side by side moves the `before` of `i` ahead of their
+/// passes and `after` hooks, and the pass of `i` ahead of their `after` hooks: nothing else
+/// changes order. So an `after` that only reads a later node must declare it too.
+fn tied(taken: u64, written: u64, i: usize, reads: u64) -> bool {
+    bit(i) == 0 || written & bit(i) != 0 || reads & (taken | written) != 0
 }
 
 /// Runs the passes of `wave` on the calling thread, stopping at the first failure.
@@ -293,7 +307,7 @@ pub(super) mod tests {
         b
     }
 
-    /// Records the hook calls; `touches` is what the test says.
+    /// Records the hook calls; `before_touches` is what the test says.
     struct Note(Log, fn(usize) -> u64);
 
     impl PassHook for Note {
@@ -303,8 +317,11 @@ pub(super) mod tests {
         fn after(&mut self, node: usize, _: &mut [Box<dyn BusNode>]) {
             self.0.lock().unwrap().push(format!("a{node}"));
         }
-        fn touches(&self, node: usize) -> u64 {
+        fn before_touches(&self, node: usize) -> u64 {
             (self.1)(node)
+        }
+        fn after_writes(&self, _: usize) -> u64 {
+            0
         }
     }
 
@@ -378,11 +395,12 @@ pub(super) mod tests {
     }
 
     #[test]
-    fn nodes_tied_through_a_third_node_or_a_high_index_never_group() {
-        assert!(tied(1, 0, 1, 1), "1 touches 0");
-        assert!(tied(1, 1 << 1, 1, 0), "0 touches 1");
-        assert!(tied(1, 1 << 7, 1, 1 << 7), "both touch 7");
+    fn a_node_waits_for_what_its_before_hook_reads_and_for_a_write_into_it() {
+        assert!(tied(1, 0, 1, 1), "its before reads node 0");
+        assert!(tied(1, 1 << 1, 1, 0), "node 0's after writes it");
+        assert!(tied(1, 1 << 7, 1, 1 << 7), "it reads what node 0 writes");
         assert!(!tied(1, 1 << 7, 1, 1 << 8));
+        assert!(!tied(1, 0, 1, 1 << 7), "both only read node 7");
         assert!(tied(1, 0, 64, 0), "no bit for node 64");
         assert_eq!((bit(3), bit(64)), (8, 0));
     }

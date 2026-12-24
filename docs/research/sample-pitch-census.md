@@ -89,7 +89,7 @@ python3 tools/sample_tune_check.py target/sample_pitch/cases.jsonl target/lledir
 
 ## 6. Loops
 
-The LLE cannot check them. The SY audio ring is filled by a harness model (`PcmFeed`, `ring_pcm`): it decodes one stroke once, pads with zeros and never loops, so no loop point of the firmware is exercised. The native loop points come from the stroke header and stay EMPIRICAL ([nsmp4-and-npno-cnsp-codec](nsmp4-and-npno-cnsp-codec.md)). The same feed always takes the stroke of note 60, so LLE sample **audio** is not an oracle for other zones either (bean `ns4-fsm1`); the pitch words and steps compared here come from the ARM and the SY and do not depend on the ring.
+The LLE cannot check them. The SY audio ring is filled by a harness model (`PcmFeed`, `ring_pcm`): it decodes one stroke once, pads with zeros and never loops, so no loop point of the firmware is exercised. The native loop points come from the stroke header and stay EMPIRICAL ([nsmp4-and-npno-cnsp-codec](nsmp4-and-npno-cnsp-codec.md)). At the time the feed also always took the stroke of note 60 (fixed, section 10); the pitch words and steps compared here come from the ARM and the SY and do not depend on the ring.
 
 ## 7. What the parser fix changes in the default render
 
@@ -156,6 +156,37 @@ The 16 changed programs with Unison on a sample layer reach 5.2 dB, the other 94
 
 **Not measured again:** the hardware segments of D1158 (9 programs, mean score 4.052 to 4.103). They need the Part A video, which was not available. The old figure predates the changes above, so it says little about the switch as it is now, either way. Unison is outside this census (one native voice per key); its check is in [synth-sample-unison](synth-sample-unison.md) and was not run again.
 
+## 10. The ring takes the zone the ARM picked (2026-12-24, bean `ns4-fsm1`)
+
+Two faults of `lle_engine_run --sample`, both in the harness:
+
+| Fault | Measured (OS v1.66) |
+|---|---|
+| The ring held the stroke of note 60, whatever the key and the layer octave | `Upright Bass` (octave -1, note 60): the ARM sends the word of the zone rooted at 48 and the run sounded 263 Hz; with that zone's stroke 131.1 Hz, the native pitch |
+| Only voice 0 was fed; each voice has its own ring (`DM(0xC0000 + 0x100 v)`), and a layer B or C sounds above voice 0 | `Fast Octaves`, voice 1: ring peak 0.0313 unfed, 0.0042 fed (voice 0: 0.0042). The unfed ring was not silent |
+
+Every voice is now fed, and each ring takes the velocity 100 stroke of the zone whose word the ARM wrote for the voice (`PcmFeed::with_zones`; nearest word on the log scale, ASSUMED for a tune of exactly +-50 cents between zones a semitone apart). Tests: `the_ring_takes_the_stroke_of_the_zone_word_the_arm_wrote`, `every_voice_is_fed_and_only_voice_zero_has_a_fallback`, and with the local images `a_layer_an_octave_down_sounds_an_octave_below_the_key` (needs `arm/eeprom-octave.bin` and `arm/sample-octave.nsmp4`; it failed before the fix).
+
+The 39 programs of [native-vs-lle-full-sound](native-vs-lle-full-sound.md) with a shifted sample layer, both sides of this change on the same tree (note 60; data for these and the 73 below [lle-sample-zone-ring.csv](data/lle-sample-zone-ring.csv); EMPIRICAL):
+
+| Median of 39 | Before | After |
+|---|---:|---:|
+| Colour gap, effects off | 14.2 dB | 7.4 dB |
+| Colour gap below 9 kHz, effects off | 13.5 dB | 7.3 dB |
+| Colour gap, effects on | 13.6 dB | 7.5 dB |
+| Distance of the dry level gap from +10.55 dB (that census' median) | 4.05 dB | 3.15 dB |
+
+Feeding every voice also changes SAMPLE programs without an octave shift (layers B and C had no recording). The other 73 programs with a sample, same tree, effects off (same data file):
+
+| Set | Programs compared | Colour gap, before to after | Dry level distance, before to after |
+|---|---:|---|---|
+| All (2 of the 73 are silent on both sides) | 71 | 5.7 to 4.6 dB | 2.65 to 2.25 dB |
+| Render changed (43 are byte identical) | 30 | 12.8 to 6.0 dB | 4.25 to 3.1 dB |
+
+Over the 71, 28 programs improve by more than 1 dB and 1 is worse by more (`24 Frames J3`, 11.0 to 12.9 dB, not attributed).
+
+Not right yet: the harness binds **one** sample per program (flag `sample_stand_in`, 32 of the 39), the ring does not loop, and the largest gaps left (`Cute Orchestra` 18.9, `Soul Bass Split` 18.2, `Vista Layer` 17.7 dB) are not attributed.
+
 ## Implications
 
 - `--sample-pitch fw` matches the firmware's pitch and zone on the plain (no Unison) sample voices of the factory programs, up to the cases of section 5. It can be a default candidate; this note moves no default. Section 9: the LLE side holds, the hardware comparison is still due.
@@ -164,6 +195,6 @@ The 16 changed programs with Unison on a sample layer reach 5.2 dB, the other 94
 
 ## Follow-ups
 
-- A sample ring that follows the zone and loops, to turn the LLE into an audio oracle (`ns4-fsm1`).
+- A sample ring that loops, and one sample per layer: the harness still binds one stand-in (section 10).
 - Scene II sample layers and other velocities.
 - The oscillator envelope to pitch on a sample layer.
