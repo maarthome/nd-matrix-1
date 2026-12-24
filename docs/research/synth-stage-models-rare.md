@@ -34,14 +34,14 @@ These are `f32` rounding where the curve is steep.
 
 ## Laws
 
-`x` is the phase in cycles, `u` a sub phase, `a` the increment per SY frame, `s` the Osc Ctrl word `DM(-5)`, `sine(p) = -cos(2 pi p)`, `saw` the band-limited parabola difference helper, `g` the pitch fade.
+`x` is the phase in cycles, `u` a sub phase, `a` twice the increment per SY frame, `s` the Osc Ctrl word `DM(-5)`, `sine(p) = -cos(2 pi p)`, `saw` the band-limited parabola difference helper, `g(p)` the pitch fade at the increment `p`.
 
 | Wave | Signal | Sub phase |
 |---|---|---|
-| SUB OSC 1 | `(saw(4u) (1 - s) + s pulse(u, width 3/4)) (1 - 0.15 s)`: a pulse two octaves below the saw | `inc / 4` per sample |
-| SUB OSC 2 | `saw(2u) (1 - s) + s sine(u + 1/4)`: a sine one octave below the saw | `inc / 2` per sample |
-| SYNC 0 | `(0.5 - 0.5 sine(x)) sine(h x / 2) + sine(h / 2 + 1/4) / (2 pi h (1 - h^2))`, `x` signed, `h = T(s)` the SYNC table ratio; the offset is `1/4` where the denominator is 0; fade of `h a` | none |
-| SHAPE SINE 6 | `sine(x + 1/4) / (1 + k^2 + 2 k sine(2x)) (1 - 0.7 k) g`, `k = s max(0, 0.98 - 8 a)` | none |
+| SUB OSC 1 | `(saw(4u) g(a) (1 - s) + s g(a / 4) pulse(u, width 3/4)) (1 - 0.15 s)`: a pulse two octaves below the saw | `inc / 4` per sample |
+| SUB OSC 2 | `saw(2u) g(a) (1 - s) + s g(a / 2) sine(u + 1/4)`: a sine one octave below the saw | `inc / 2` per sample |
+| SYNC 0 | `((0.5 - 0.5 sine(x)) sine(h x) + sine(h / 2 + 1/4) / (2 pi h (1 - h^2))) g(h a)`, `x` signed, `h = T(s)` the SYNC table ratio; the offset is `1/4` where the denominator is 0 | none |
+| SHAPE SINE 6 | `sine(x + 1/4) / (1 + k^2 + 2 k sine(2x)) (1 - 0.7 k) g(a)`, `k = s max(0, 0.98 - 8 a)` | none |
 
 Two details of the fixed-point form that the `f32` cores drop: SYNC 0 keeps the sign of the mix when the level is 0 (a `-0.0` word), and SHAPE SINE 6 uses the increment of oscillator 1 for both oscillators.
 

@@ -22,6 +22,8 @@ use super::fw_sync::sync_ratio;
 const SUB1_MIX: f32 = f32::from_bits(0x3E19_999A);
 /// VERIFIED (listing `0x246226..0x246240`, oracle): SHAPE SINE 6 `k = s5 max(0, 0.98 - 8 a)`.
 const SS6_TOP: f32 = f32::from_bits(0x3F7A_E148);
+/// VERIFIED (listing `0x246226..0x246240`, oracle): the slope of that `k` against `a`, checked by
+/// `sync_and_shape_sine_match_the_oracle_models`.
 const SS6_SLOPE: f32 = 8.0;
 /// VERIFIED (listing `0x246246`, oracle): SHAPE SINE 6 falls as `1 - 0.7 k`.
 const SS6_DAMP: f32 = f32::from_bits(0x3F33_3333);
