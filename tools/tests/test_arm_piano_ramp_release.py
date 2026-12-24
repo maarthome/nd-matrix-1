@@ -20,3 +20,9 @@ def test_table_mismatches_names_the_codes_that_differ():
 
 def test_step_word_is_the_truncated_q23_quotient():
     assert rr.step_word(0.5, 1750) == -2396 / (1 << 23)
+
+
+def test_steps_must_be_written_and_all_equal():
+    assert rr.steps_match([-0.5, -0.5], -0.5)
+    assert not rr.steps_match([], -0.5)
+    assert not rr.steps_match([-0.5, -0.25], -0.5)

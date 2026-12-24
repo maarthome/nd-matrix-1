@@ -733,8 +733,8 @@ struct PianoVoice {
     /// `(time_law, soft)` (the inner `None`: the sound leaves the time alone).
     own_release_dec: Option<((bool, bool), Option<f32>)>,
     /// Gain step per sample of a timed-ramp release (`ramp_release.rs`), set on the first
-    /// frame that ramps.
-    ramp_step: Option<f32>,
+    /// frame that may ramp (`Some(None)`: the sound has no ramp).
+    ramp_step: Option<Option<f32>>,
     is_release_sample: bool,
     note: u8,
     /// Key the stroke was chosen for: `note` plus the octave shift. Per-key file tables are
@@ -1893,17 +1893,19 @@ impl PianoLayer {
                         dec
                     });
                     // A timed ramp without Soft Release falls linearly, not by a factor.
-                    let ramp = v
-                        .stroke_idx
-                        .filter(|_| own.is_none() && time_law)
-                        .and_then(|_| {
+                    // The step is worked out once per voice, at its first ramping sample.
+                    let ramps = time_law && own.is_none() && v.stroke_idx.is_some();
+                    let ramp = if ramps {
+                        let (env, rate) = (v.env, self.sample_rate);
+                        *v.ramp_step.get_or_insert_with(|| {
                             let model = self.sound.as_ref()?.firmware_level.as_ref()?;
-                            model.ramp_release_s(key)
-                        });
-                    if let Some(seconds) = ramp {
-                        let step = *v.ramp_step.get_or_insert_with(|| {
-                            ramp_release::step_per_sample(v.env, seconds, self.sample_rate)
-                        });
+                            let seconds = model.ramp_release_s(key)?;
+                            Some(ramp_release::step_per_sample(env, seconds, rate))
+                        })
+                    } else {
+                        None
+                    };
+                    if let Some(step) = ramp {
                         v.env = (v.env - step).max(0.0);
                     }
                     v.env *= match own {

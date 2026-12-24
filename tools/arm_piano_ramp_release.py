@@ -44,6 +44,11 @@ def step_word(level: float, updates: int) -> float:
     return -((int(level * (1 << 23)) // updates) / (1 << 23))
 
 
+def steps_match(steps: list[float], want: float) -> bool:
+    """At least one step was written and every one equals `want`."""
+    return bool(steps) and all(s == want for s in steps)
+
+
 def table_mismatches(code: bytes, base: int = 0xC0000000) -> list[int]:
     """Codes whose table word differs from `ramp_time_us`."""
     words = struct.unpack_from(f"<{CODES}I", code, TABLE - base)
@@ -89,6 +94,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     rig.tick(2)
     blob = ast.snapshot(emu)
     codes = npno[0x238:0x2B8]
+    failed: list[int] = []
     for note in ns.notes:
         ast.restore(emu, blob)
         reads.clear()
@@ -100,9 +106,13 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
             ku.as_float(w.word) for w in writes if w.field == F_STEP and ku.as_float(w.word) < 0
         ]
         want = ramp_updates(codes[note])
-        equal = sum(s == step_word(ns.level, want) for s in steps)
+        word = step_word(ns.level, want)
+        if not steps_match(steps, word):
+            failed.append(note)
+        equal = sum(s == word for s in steps)
         print(f"note {note}: code {codes[note]}, n {want}: {equal} of {len(steps)} steps equal")
-    return 1 if bad else 0
+    print(f"notes without the expected steps: {failed}")
+    return 1 if bad or failed else 0
 
 
 if __name__ == "__main__":
