@@ -228,10 +228,28 @@ On B3 Old Forest, amount 127 also removes the dry attack, and type Cathedral giv
 
 The organ stream has the frame rate (43,402 Hz) and the copy halves it, so unless the hardware filters there, the oracle folds organ content above 10,850.6 Hz back below it: a partial at `f` comes out at `21,701 Hz - f`. That fits the open Vox item of [organ-dry-gap-by-model](organ-dry-gap-by-model.md) (native 12.6 kHz, oracle 9.1 kHz). The fit is arithmetic only; no run has confirmed it.
 
+## 10. The synth lane reaches the host (OQ70)
+
+Checked 2026-12-24 from the committed code and census data. No new oracle run.
+
+| Fact | How known | Status |
+|---|---|---|
+| The synth voices are in the strip transmit buffers of the three synth cores (PNO core 2, ORG core 1 and 2), and the descriptors carry them to the FX cores (sections 1 to 3) | descriptors of the images; audio per core in section 3 | VERIFIED addresses, EMPIRICAL audio; pairing and timing ASSUMED (section 2) |
+| `--fx-routing firmware` therefore makes the synth audible without `--synth-tap` | the full-sound census runs `--fx-routing firmware --master-clock` without the tap (`tools/lle_full_census.py`, `oracle_config`) | EMPIRICAL |
+| The route itself applies no gain: it writes the words of the transmit halves into the FX receive halves unscaled, takes every second voice sample, and chooses when to copy | reading of `nord_lle::fw_route` (`mod.rs` `Hook::before`, `voice.rs` `halve_rate`), not a run. Level changes upstream of the transmit buffers come from the executed DSP code; this does not show that every gain stage of the instrument runs | decimator and timing ASSUMED |
+| Synth-only factory programs: 116, of which 115 compare and 1 (`J3_Super_Sawz`) is silent on the LLE side, cause not traced | [native-vs-lle-full-sound.csv](data/native-vs-lle-full-sound.csv), rows with `engines` = `synth` | EMPIRICAL |
+| Rank correlation (Spearman) of `oracle_level` with `native_level` over the 115: 0.44. 64 of them are within 6 dB of the census median offset (`level_rel`) | the same rows | EMPIRICAL |
+
+For scale, the unity gain tap of `lle_golden` gave a rank correlation of 0.11 over 180 programs ([lle-synth-tap-census](lle-synth-tap-census.md) point 4). The program set and the measure differ, so the two numbers are not a like for like comparison.
+
+Not traced here: the stage that multiplies the voice by its amp gain (`DM(F-20)`, [synth-adr-sustain-consumer](synth-adr-sustain-consumer.md)). Audio at the host does not show that it runs, so that question stays in OQ70.
+
+Not settled: the LLE synth levels were not compared with hardware, and where native and LLE disagree it is not known which side is wrong. `lle_golden` has no firmware routing, so it keeps the tap (`NS4_LLE_SYNTH_TAP`, D390).
+
 ## Implications
 
 - Default off: the engine and its default digests are unchanged. `firmware` now carries organ, synth, sample and piano audio to FX core 1. It is not a complete oracle: FX core 2 runs only after a program change (s7), `--fx-reverb` does not reach the organ (its reverb is the program's, on PNO core 1, s8), and the SMP timing delivers only two of the four units of a pass (s6). The SY frames are no longer dropped (s5).
-- Levels and spectra of the firmware route were not compared with a hardware or native reference. A native against LLE effect comparison should use gated programs (synth, sample) first.
+- Levels and spectra of the firmware route were not compared with a hardware reference (native comparison: section 10 and [native-vs-lle-full-sound](native-vs-lle-full-sound.md)). A native against LLE effect comparison should use gated programs (synth, sample) first.
 
 ## Follow-ups
 

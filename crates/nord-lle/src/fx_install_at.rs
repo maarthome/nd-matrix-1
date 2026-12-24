@@ -8,10 +8,10 @@
 //! `container + 0x18`, byte `item + 0x12` nonzero = free) is empty in `Arm0` and nothing refills it.
 //! With one free slot per channel the pump runs the task through its own writers
 //! (`0xC021D928` / `0xC021DA80` / `0xC021DC14`) and sets state 4. This host makes the slots and
-//! calls the pumps. Neither is needed with `NS4_LLE_BOOT_POOLS=1` ([`crate::boot_pools`]): the
-//! slots are then the DSP's own counts and the ARM starts the pump itself
-//! (`docs/research/lle-fx-pump-start.md`). Default off (D22 / D136); the stage values are the
-//! firmware's.
+//! calls the pumps. With `NS4_LLE_BOOT_POOLS=1` ([`crate::boot_pools`]) the slots are the DSP's
+//! own counts and the ARM also starts the pump itself (`docs/research/lle-fx-pump-start.md`);
+//! whether that installs every effect without this host is open (OQ68). Default off (D22 / D136);
+//! the stage values are the firmware's.
 
 use crate::arm::{Arm0, ArmHost, ArmTierStats};
 use crate::sound_bind::PianoLayer;
