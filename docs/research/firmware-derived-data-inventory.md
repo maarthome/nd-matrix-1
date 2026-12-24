@@ -72,6 +72,8 @@ Eight files filed under class D, or under no class, held words that are firmware
 
 **Migrated: B3 Bass state captures.** `bass-state.csv` and `bass-fw-keys.csv` hold positions only; the words come from the key taper and percussion tables of the user's file (`organ/b3_fw_key_tables.rs`, [organ-bass-key-tables](organ-bass-key-tables.md) s5). Both were test input only; no render reads them.
 
+**Migrated: percussion oracle words.** `organ-percussion-oracle-words.csv` holds no value for the window, generator weight, `G` and carrier words; `organ/b3_bass_fw/perc_oracle.rs` computes them from the user's file ([organ-percussion-oracle](organ-percussion-oracle.md) s1). The voice record words stay as captured ARM output (class D, as in `b3-fw-chord-delta.csv`, D1328); **owner review wanted**.
+
 ## Default sound without the update file (measured 2026-12-22)
 
 - **Checked:** 2026-12-22, `origin/main` @ `fe1a33bd` (measurements on `fc1f50cd`), OS v1.66 update file.

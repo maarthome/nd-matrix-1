@@ -61,6 +61,13 @@ fn q23_word(value: i32) -> u32 {
     (u32::from(value < 0) << 31) | ((n + 103) << 23) | (mant & 0x7F_FFFF)
 }
 
+/// The generator weight word of `wheel` with `held` writes on it (`curve`, `b` and `c` of the
+/// tables; B3 and B3 Bass models alike).
+pub(super) fn gen_weight(t: &AllocTables, wheel: usize, held: u8) -> u32 {
+    let taken = i32::from(t.curve[usize::from(held)]) * i32::from(t.b[wheel]);
+    q23_word((0x7F00 - taken + 0x80) * i32::from(t.c[wheel]))
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 struct Voice {
     /// `(item, key, entry)` of the partial that holds the voice.
@@ -206,10 +213,7 @@ impl BassAlloc {
         } else {
             n.saturating_sub(1)
         };
-        let t = &self.tables;
-        let taken = i32::from(t.curve[usize::from(*n)]) * i32::from(t.b[wheel]);
-        let weight = (0x7F00 - taken + 0x80) * i32::from(t.c[wheel]);
-        write(GEN_BASE + wheel as u32, q23_word(weight));
+        write(GEN_BASE + wheel as u32, gen_weight(&self.tables, wheel, *n));
     }
 
     fn gain(&self, item: usize, write: &mut impl FnMut(u32, u32)) {
