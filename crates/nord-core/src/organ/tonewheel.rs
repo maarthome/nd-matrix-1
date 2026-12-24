@@ -161,6 +161,7 @@ impl OrganLayer {
                 self.farfisa_wheels.retune(self.sample_rate, fine);
                 self.farfisa_synced = (self.sample_rate, fine);
             }
+            self.modulate_farfisa_wheels();
             self.farfisa_wheels.advance(&mut raw[0]);
         } else if source == ToneWheelSource::Firmware {
             if self.vibrato_link == VibratoLink::Firmware {

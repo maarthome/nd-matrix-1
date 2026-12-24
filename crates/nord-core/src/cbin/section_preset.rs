@@ -11,6 +11,7 @@
 
 use super::backup::{Ns4BackupArchive, ProgramSoundRefs};
 use super::backup_presets::PresetSection;
+use super::bitstream::{merge_fields, record_fields};
 use super::container::{CbinError, CbinFile, CbinHeader, CbinKind};
 use super::presets::{OrganPresetDecoded, PianoPresetDecoded, ProgramDecoded};
 use super::synth_preset::SynthPresetDecoded;
@@ -83,6 +84,7 @@ impl SectionPreset {
                 location_index: loc,
                 category_id,
                 schema_id,
+                schema_le: u32::from(schema_id),
                 checksum: 0,
                 reserved: [0; 18],
             },
@@ -125,7 +127,7 @@ impl SectionPreset {
     /// The decoders keep the raw values behind the engine-facing fields (OQ31 resolved, section
     /// 5.8: all 544 factory presets re-pack to their own bits), but a raw value outside the
     /// factory set can still collapse (a reserved bit, an unseen enum value). So the payload is
-    /// merged at bit level as a safety net: a bit changes only where the encoding of `self`
+    /// merged per field as a safety net: a field changes only where the encoding of `self`
     /// differs from the encoding of the preset decoded from `template`. An unedited preset
     /// therefore re-encodes to the identical file; the checksum is refreshed only when a bit
     /// changed.
@@ -133,7 +135,8 @@ impl SectionPreset {
         if template.header.kind != self.section().cbin_kind() {
             return Err(CbinError::UnknownTag(template.header.kind.tag()));
         }
-        let base = Self::from_file(template)?.pack()?;
+        let base = Self::from_file(template)?;
+        let (base, fields) = record_fields(|| base.pack())?;
         let new = self.pack()?;
         if base.len() != template.payload.len() || new.len() != base.len() {
             return Err(CbinError::BitstreamError(
@@ -141,14 +144,7 @@ impl SectionPreset {
             ));
         }
         let mut file = template.clone();
-        let mut changed = false;
-        for ((out, b), n) in file.payload.iter_mut().zip(&base).zip(&new) {
-            let diff = b ^ n;
-            if diff != 0 {
-                *out = (*out & !diff) | (n & diff);
-                changed = true;
-            }
-        }
+        let changed = merge_fields(&mut file.payload, &base, &new, &fields);
         if changed {
             file.refresh_checksum();
         }
@@ -280,5 +276,69 @@ mod tests {
         assert!(SectionPreset::from_file(&prog).is_err());
         prog.header.kind = CbinKind::Settings;
         assert!(SectionPreset::from_file(&prog).is_err());
+    }
+
+    #[test]
+    fn an_edit_of_a_collapsed_raw_value_writes_the_whole_field() {
+        let SectionPreset::Organ(mut o) = SectionPreset::init(PresetSection::Organ) else {
+            unreachable!()
+        };
+        o.vibrato_type = 0;
+        let zero = SectionPreset::Organ(o.clone()).to_file(1, 0, 0).unwrap();
+        o.vibrato_type = 5;
+        let five = SectionPreset::Organ(o).to_file(1, 0, 0).unwrap();
+        let bits: Vec<usize> = (0..zero.payload.len() * 8)
+            .filter(|i| (zero.payload[i / 8] ^ five.payload[i / 8]) & (0x80 >> (i % 8)) != 0)
+            .collect();
+        // 5 is `101`: the raw value 7 sets the middle bit too and decodes as 5
+        assert_eq!(bits.len(), 2);
+        let mut template = five.clone();
+        template.payload[(bits[0] + 1) / 8] |= 0x80 >> ((bits[0] + 1) % 8);
+        let SectionPreset::Organ(mut o) = SectionPreset::from_file(&template).unwrap() else {
+            unreachable!()
+        };
+        assert_eq!(o.vibrato_type, 5);
+        o.vibrato_type = 0;
+        let out = SectionPreset::Organ(o).to_file_like(&template).unwrap();
+        let SectionPreset::Organ(back) = SectionPreset::from_file(&out).unwrap() else {
+            unreachable!()
+        };
+        assert_eq!(back.vibrato_type, 0);
+    }
+
+    fn fx_blocks(p: &mut SectionPreset) -> Vec<(usize, &mut super::super::fx_preset::FxDecoded)> {
+        match p {
+            SectionPreset::Organ(o) => vec![(80, &mut o.fx)],
+            SectionPreset::Piano(o) => vec![(37, &mut o.fx_a), (92, &mut o.fx_b)],
+            SectionPreset::Synth(o) => {
+                vec![(328, &mut o.fx_a), (383, &mut o.fx_b), (438, &mut o.fx_c)]
+            }
+        }
+    }
+
+    #[test]
+    fn an_edit_of_a_collapsed_value_in_an_fx_block_writes_the_whole_field() {
+        for section in PresetSection::ALL {
+            for block in 0..fx_blocks(&mut SectionPreset::init(section)).len() {
+                let mut template = SectionPreset::init(section).to_file(1, 0, 0).unwrap();
+                let start = fx_blocks(&mut SectionPreset::init(section))[block].0;
+                // EQ Treble raw 63 (7 bits at bit 144 of the FX block) is past the dial range
+                for (n, bit) in (start * 8 + 144..start * 8 + 151).enumerate() {
+                    let mask = 0x80u8 >> (bit % 8);
+                    template.payload[bit / 8] &= !mask;
+                    if n > 0 {
+                        template.payload[bit / 8] |= mask;
+                    }
+                }
+                let mut preset = SectionPreset::from_file(&template).unwrap();
+                let fx = &mut fx_blocks(&mut preset)[block].1;
+                assert!(fx.eq_treble_db > 15.0, "{section:?} {}", fx.eq_treble_db);
+                fx.eq_treble_db = 0.0;
+                let out = preset.to_file_like(&template).unwrap();
+                let mut back = SectionPreset::from_file(&out).unwrap();
+                let got = fx_blocks(&mut back)[block].1.eq_treble_db;
+                assert_eq!(got, 0.0, "{section:?} block {block}");
+            }
+        }
     }
 }

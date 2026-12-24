@@ -1,6 +1,71 @@
 //! Big-endian bit-level reader and writer for Clavia Binary bitstreams.
 
 use super::container::CbinError;
+use std::cell::RefCell;
+
+/// `(bit, width)` of each field of a block.
+pub(super) type Fields = Vec<(usize, usize)>;
+
+/// One write: the byte address of the writer's buffer, the bit position in it and the width. The
+/// address stays in bytes, as eight times a 32-bit address overflows `usize`.
+type Write = (usize, usize, usize);
+
+thread_local! {
+    /// Every write while [`record_fields`] runs.
+    static FIELDS: RefCell<Option<Vec<Write>>> = const { RefCell::new(None) };
+}
+
+/// Runs an encoder and returns its bytes with the `(bit, width)` of each field it wrote into them.
+pub(super) fn record_fields(
+    pack: impl FnOnce() -> Result<Vec<u8>, CbinError>,
+) -> Result<(Vec<u8>, Fields), CbinError> {
+    FIELDS.with_borrow_mut(|f| *f = Some(Vec::new()));
+    let bytes = pack();
+    let written = FIELDS.with_borrow_mut(Option::take).unwrap_or_default();
+    let bytes = bytes?;
+    let (start, len) = (bytes.as_ptr() as usize, bytes.len());
+    let fields = written
+        .into_iter()
+        .filter_map(|write| field_in(start, len, write))
+        .collect();
+    Ok((bytes, fields))
+}
+
+/// The `(bit, width)` of a write inside the `len` bytes at `start`, or `None` if it went elsewhere.
+fn field_in(start: usize, len: usize, (addr, bit, width): Write) -> Option<(usize, usize)> {
+    let byte = addr.checked_sub(start).filter(|&byte| byte < len)?;
+    let at = byte * 8 + bit;
+    (at + width <= len * 8).then_some((at, width))
+}
+
+/// Writes the edit `base -> new` onto `out` (the template payload). A field that changed is taken
+/// whole from `new`: the template may hold a raw value the decoder collapses, and a mix of its bits
+/// with the new ones would decode as neither. Bits outside changed fields stay. Returns whether
+/// anything changed.
+pub(super) fn merge_fields(
+    out: &mut [u8],
+    base: &[u8],
+    new: &[u8],
+    fields: &[(usize, usize)],
+) -> bool {
+    let mut mask: Vec<u8> = base.iter().zip(new).map(|(b, n)| b ^ n).collect();
+    let changed = mask.iter().any(|&m| m != 0);
+    for &(at, width) in fields {
+        let bits = at..at + width;
+        if bits
+            .clone()
+            .any(|i| (base[i / 8] ^ new[i / 8]) & (0x80 >> (i % 8)) != 0)
+        {
+            for i in bits {
+                mask[i / 8] |= 0x80 >> (i % 8);
+            }
+        }
+    }
+    for ((o, n), m) in out.iter_mut().zip(new).zip(&mask) {
+        *o = (*o & !m) | (n & m);
+    }
+    changed
+}
 
 /// A sequential bit-level reader over a big-endian packed byte slice.
 pub struct BitReader<'a> {
@@ -112,6 +177,11 @@ impl<'a> BitWriter<'a> {
                 self.bit_pos, count, total_bits
             )));
         }
+        FIELDS.with_borrow_mut(|f| {
+            if let Some(f) = f {
+                f.push((self.data.as_ptr() as usize, self.bit_pos, count));
+            }
+        });
         for i in 0..count {
             let shift = count - 1 - i;
             let bit = ((value >> shift) & 1) as u8;
@@ -177,5 +247,34 @@ mod tests {
         assert!(w.set_bit_pos(32).is_ok());
         assert!(w.set_bit_pos(33).is_err());
         assert!(w.set_bit_pos(usize::MAX).is_err());
+    }
+
+    #[test]
+    fn a_changed_field_is_merged_whole_and_the_rest_of_the_template_stays() {
+        let pack = |v: u32| {
+            record_fields(move || {
+                let mut out = vec![0u8; 2];
+                let mut w = BitWriter::new(&mut out);
+                w.write_bits(v, 2)?;
+                w.write_bits(0, 6)?;
+                Ok(out)
+            })
+        };
+        let (base, fields) = pack(2).unwrap();
+        let (new, _) = pack(0).unwrap();
+        assert_eq!(fields, [(0, 2), (2, 6)]);
+        let mut out = vec![0b1100_0101, 0xAA];
+        assert!(merge_fields(&mut out, &base, &new, &fields));
+        assert_eq!(out, [0b0000_0101, 0xAA]);
+        assert!(!merge_fields(&mut out, &new, &new, &fields));
+    }
+
+    #[test]
+    fn a_field_is_located_without_scaling_the_buffer_address() {
+        let top = usize::MAX - 8;
+        assert_eq!(field_in(top, 4, (top + 1, 2, 3)), Some((10, 3)));
+        assert_eq!(field_in(top, 4, (top - 1, 0, 1)), None);
+        assert_eq!(field_in(top, 4, (top + 4, 0, 1)), None);
+        assert_eq!(field_in(top, 4, (top + 3, 6, 3)), None);
     }
 }

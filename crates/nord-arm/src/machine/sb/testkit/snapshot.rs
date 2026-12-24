@@ -61,6 +61,7 @@ pub(crate) struct Snapshot {
     pub wfi: u64,
     pub irq_while_masked: u64,
     pub irq_unfinished: u64,
+    pub irq_time_resumed: u64,
     pub heap_top: u32,
     pub panel: Option<PanelSnap>,
     pub i2c: Option<I2cSnap>,
@@ -94,6 +95,7 @@ pub(crate) fn snapshot(m: &Machine, fault: Option<Fault>) -> Snapshot {
         wfi: m.wfi,
         irq_while_masked: m.irq_while_masked,
         irq_unfinished: m.irq_unfinished,
+        irq_time_resumed: m.irq_time_resumed,
         heap_top: m.heap_top,
         panel: m.bus.panel.as_ref().map(PanelSnap::of),
         i2c: m.bus.i2c.as_ref().map(I2cSnap::of),
@@ -138,7 +140,7 @@ impl Snapshot {
         compare!(
             scalars: bus_pc, mem_hash, device_reads, poll_hits, poll_sites, auto_mapped_count,
                 tick_t, tick_step, gpio_writes, dropped_messages, grouper_pending, probing,
-                impure, null_call_count, wfi, irq_while_masked, irq_unfinished, heap_top, panel, i2c, uart2, stop;
+                impure, null_call_count, wfi, irq_while_masked, irq_unfinished, irq_time_resumed, heap_top, panel, i2c, uart2, stop;
             seqs: messages, auto_mapped, null_calls
         );
         (!out.is_empty()).then(|| out.join("; "))
@@ -211,6 +213,7 @@ mod tests {
             ("wfi", Box::new(|s| s.wfi += 1)),
             ("irq_while_masked", Box::new(|s| s.irq_while_masked += 1)),
             ("irq_unfinished", Box::new(|s| s.irq_unfinished += 1)),
+            ("irq_time_resumed", Box::new(|s| s.irq_time_resumed += 1)),
             ("heap_top", Box::new(|s| s.heap_top += 16)),
             (
                 "panel",

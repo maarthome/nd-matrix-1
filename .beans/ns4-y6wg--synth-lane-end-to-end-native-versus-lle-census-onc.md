@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: high
 created_at: 2026-12-20T13:35:07Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-24T00:00:00Z
 parent: ns4-tg1t
 ---
 
@@ -29,3 +29,5 @@ parent: ns4-tg1t
 **2026-12-21 (Master Clock in the golden path, D445):** opt-in `NS4_LLE_MASTER_CLOCK` sounds the six arpeggiator programs D390 left silent ([lle-arp-census](../docs/research/lle-arp-census.md)). With the replayed boot log their step runs at 120 BPM (OQ87).
 
 2026-12-23: the full-sound census ([native-vs-lle-full-sound](../docs/research/native-vs-lle-full-sound.md) and its CSV) records level and band gaps for Smooth Lead and Dance Lead (Boxxx only without its piano). Remaining: the breakdown per filter type and oscillator family, the real synth gain path (OQ70), and census note s4 with its JSON.
+
+2026-12-24: the synth lane reaches the host with `--fx-routing firmware`, without the tap ([lle-fx-routing](../docs/research/lle-fx-routing.md) s10, OQ70 narrowed). Still open here: the voice gain stage (`DM(F-20)`), the firmware routing in `lle_golden`, the breakdown per filter type and oscillator family, and census note s4 with its JSON.

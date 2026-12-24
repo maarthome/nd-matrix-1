@@ -22,3 +22,6 @@ The oracle is right about the FX, so the native core can be measured against it.
 
 ## Out of Scope
 Native effects and their defaults.
+
+## Notes
+2026-12-24: problem confirmed on `main` `c550ca82` (`lle_fx_call_rate.py`: one call per 4.00 frames). How the core reads the synth frames and what the opt-in needs: [fx-synth-input-rate](../docs/research/fx-synth-input-rate.md). Implementation waits for #1454; it enters as an opt-in with the default digests unchanged.
