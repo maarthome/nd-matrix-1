@@ -497,6 +497,9 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-release-time`: `PianoLayer::firmware_release_time`, exponential releases
     /// at the sound's own time (opt-in, D1408; not part of `--firmware-all`).
     pub piano_release_time: bool,
+    /// `--firmware-piano-shaped-release`: `PianoLayer::firmware_shaped_release`, the fall of
+    /// shaped-release sounds from the OS update file (opt-in).
+    pub piano_shaped_release: bool,
     /// `--firmware-velocity-curves`: `Stage4Engine::firmware_velocity_curves`, the Aux KB and
     /// Extern curves of the OS update file (opt-in, D1307; not part of `--firmware-all`; needs
     /// `NS4_WAVE_TABLES`).
@@ -891,6 +894,7 @@ impl Default for FirmwareOptions {
             piano_soft_release: false,
             piano_string_res_gate: false,
             piano_release_time: false,
+            piano_shaped_release: false,
             velocity_curves: false,
             program_transpose: true,
             master_stage: false,
@@ -1129,6 +1133,7 @@ impl FirmwareOptions {
             piano_soft_release: false,
             piano_string_res_gate: false,
             piano_release_time: false,
+            piano_shaped_release: false,
             velocity_curves: false,
             program_transpose: true,
             master_stage: false,
@@ -1461,6 +1466,11 @@ impl FirmwareOptions {
         o.piano_soft_release |= has("--firmware-piano-soft-release");
         o.piano_string_res_gate |= has("--firmware-piano-string-res-gate");
         o.piano_release_time |= has("--firmware-piano-release-time");
+        if has("--firmware-piano-shaped-release") {
+            o.piano_shaped_release = true;
+            // as for the velocity curves: an unusable named file is an error
+            crate::piano::shaped_release::shaped_release_status()?;
+        }
         if has("--firmware-velocity-curves") {
             o.velocity_curves = true;
             // a named but unusable OS update file is an error; an unset variable is not (the
@@ -2621,6 +2631,17 @@ impl FirmwareOptions {
         }
         if self.piano_release_time {
             parts.push("piano-release-time".into());
+        }
+        if self.piano_shaped_release {
+            let loaded = matches!(
+                crate::piano::shaped_release::shaped_release_status(),
+                Ok(true)
+            );
+            parts.push(if loaded {
+                "piano-shaped-release".into()
+            } else {
+                "piano-shaped-release (no OS file: engine release)".into()
+            });
         }
         if self.velocity_curves {
             let loaded = matches!(
