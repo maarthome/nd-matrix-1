@@ -43,6 +43,7 @@ pub mod control_laws;
 mod extern_menu;
 mod extern_out;
 mod foot_switch;
+mod fw_touch_positions;
 pub mod fw_velocity_curves;
 mod fx_params;
 mod generate;
@@ -353,7 +354,11 @@ impl Stage4Engine {
             organ_shared_vibrato: false,
             vox_vibrato: Default::default(),
             piano_a: heap(|| PianoLayer::new(fs)),
-            piano_b: heap(|| PianoLayer::new(fs)),
+            piano_b: heap(|| {
+                let mut piano = PianoLayer::new(fs);
+                piano.set_pedal_noise_seed(crate::piano::pedal_noise::SECOND_LAYER_SEED);
+                piano
+            }),
             synth_a: heap(|| SynthLayer::new(fs)),
             synth_b: heap(|| SynthLayer::new(fs).with_fw_lfo_seed(1)),
             synth_c: heap(|| SynthLayer::new(fs).with_fw_lfo_seed(2)),

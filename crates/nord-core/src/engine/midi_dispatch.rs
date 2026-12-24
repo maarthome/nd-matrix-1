@@ -225,6 +225,12 @@ impl Stage4Engine {
             self.extern_note_on(i, note, v, route);
             return;
         }
+        let positions = self.aux_positions(velocity, route);
+        match layer {
+            LayerId::PianoA => self.piano_a.set_note_positions(note, positions),
+            LayerId::PianoB => self.piano_b.set_note_positions(note, positions),
+            _ => {}
+        }
         let velocity = match route {
             NoteRoute::Aux => self.aux_velocity(velocity),
             _ => velocity,
@@ -235,9 +241,6 @@ impl Stage4Engine {
         ) {
             self.apply_zone_octave_limits();
         }
-        if matches!(layer, LayerId::SynthA | LayerId::SynthB | LayerId::SynthC) {
-            self.sync_synth_note_clocks();
-        }
         match layer {
             LayerId::OrganA | LayerId::OrganB if self.defer_organ_note(layer, note, gain) => {}
             LayerId::OrganA => self.organ_a.note_on_with_gain(note, gain),
@@ -247,6 +250,9 @@ impl Stage4Engine {
             LayerId::SynthA => self.synth_a.note_on_with_gain(note, velocity, gain),
             LayerId::SynthB => self.synth_b.note_on_with_gain(note, velocity, gain),
             LayerId::SynthC => self.synth_c.note_on_with_gain(note, velocity, gain),
+        }
+        if matches!(layer, LayerId::SynthA | LayerId::SynthB | LayerId::SynthC) {
+            self.limit_synth_pool();
         }
     }
 

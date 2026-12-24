@@ -748,11 +748,9 @@ pub struct SynthLayer {
     /// Shared sinc kernels for `SAMPLES` playback, built at construction (TD-08).
     sinc_kernels: Arc<crate::sinc::SincKernelSet>,
 
-    /// [`MAX_SYNTH_VOICES`] voices, or the shared pool's size under `fw_voice_pool` (heap: see
+    /// [`SYNTH_POOL_VOICES`] slots, of which [`Self::voice_limit`] are used (heap: see
     /// `uni_stages`).
     voices: Vec<SynthVoice>,
-    /// Note-ons so far, the age stamp of a voice (`voice_pool.rs`).
-    pub(crate) note_clock: u64,
     /// Opt-in `--synth-fw-voice-pool`, set with [`Self::set_fw_voice_pool`].
     pub(crate) fw_voice_pool: bool,
     /// Per voice, the stage states of the other lane and oscillator under `stage_unison`
@@ -972,10 +970,9 @@ impl SynthLayer {
             sample_sound: None,
             sinc_kernels: sample_osc::shared_sinc_kernels(),
 
-            voices: vec![SynthVoice::default(); MAX_SYNTH_VOICES],
-            note_clock: 0,
+            voices: vec![SynthVoice::default(); SYNTH_POOL_VOICES],
             fw_voice_pool: false,
-            uni_stages: vec![Default::default(); MAX_SYNTH_VOICES],
+            uni_stages: vec![Default::default(); SYNTH_POOL_VOICES],
         }
     }
 
@@ -1009,7 +1006,7 @@ mod tests {
     #[test]
     fn new_layer_has_all_voices_idle() {
         let s = SynthLayer::new(48_000.0);
-        assert_eq!(s.voices.len(), MAX_SYNTH_VOICES);
+        assert_eq!(s.voice_limit(), MAX_SYNTH_VOICES);
         assert!(s.voices.iter().all(|v| !v.active));
         assert_eq!(FM_RATIOS.len(), 16);
     }

@@ -5,7 +5,7 @@ use super::*;
 /// Individual polyphonic synth voice.
 #[derive(Debug, Clone, Copy)]
 pub struct SynthVoice {
-    /// The layer's note-on count when this voice started (`voice_pool.rs`).
+    /// Age stamp of this voice's note-on (`voice_pool.rs::next_born`).
     pub(super) born: u64,
     pub active: bool,
     pub gate: bool,

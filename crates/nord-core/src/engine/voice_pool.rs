@@ -5,20 +5,9 @@ use super::*;
 use crate::synth::SYNTH_POOL_VOICES;
 
 impl Stage4Engine {
-    /// Before a Synth note-on: one note-on count for the three layers, so voice ages compare.
-    pub(super) fn sync_synth_note_clocks(&mut self) {
-        let now = self
-            .synth_a
-            .note_clock
-            .max(self.synth_b.note_clock)
-            .max(self.synth_c.note_clock);
-        for layer in [&mut self.synth_a, &mut self.synth_b, &mut self.synth_c] {
-            layer.note_clock = now;
-        }
-    }
-
-    /// Cuts what the three layers sound beyond the pool, oldest released first. Runs before each
-    /// chunk, so a key press is limited before its first sample. Allocation free.
+    /// Cuts what the three layers sound beyond the pool, oldest released first. Runs at each
+    /// engine note-on, so later events of the same instant cannot change the choice, and before
+    /// each chunk for arpeggiator and direct notes. Allocation free.
     pub(super) fn limit_synth_pool(&mut self) {
         let layers = [&mut self.synth_a, &mut self.synth_b, &mut self.synth_c];
         if !layers.iter().any(|l| l.fw_voice_pool) {
@@ -60,6 +49,51 @@ mod tests {
         }
         e.render_frame();
         e
+    }
+
+    #[test]
+    fn a_later_event_of_the_same_instant_does_not_change_which_note_is_cut() {
+        let mut e = chord(true, 0);
+        for note in 0..24 {
+            e.layer_note_on(LayerId::SynthA, 36 + note, 90, NoteRoute::Global, 1.0);
+            e.layer_note_on(LayerId::SynthB, 36 + note, 90, NoteRoute::Global, 1.0);
+        }
+        e.layer_note_on(LayerId::SynthC, 90, 90, NoteRoute::Global, 1.0);
+        // no render in between: the oldest held voice is already gone when the key lifts
+        e.layer_note_off(LayerId::SynthB, 59);
+        assert_eq!(sounding(&e), [23, 24, 1]);
+    }
+
+    #[test]
+    fn direct_notes_of_another_layer_are_the_newest_too() {
+        let mut e = chord(true, 0);
+        for note in 0..48 {
+            e.synth_a.note_on(24 + note, 90);
+        }
+        for note in [90, 91] {
+            e.synth_b.note_on(note, 90);
+            e.render_frame();
+        }
+        assert_eq!(sounding(&e), [46, 2, 0]);
+    }
+
+    #[test]
+    fn an_arpeggio_note_on_a_full_pool_takes_an_older_voice() {
+        let mut e = chord(true, 0);
+        for note in 0..48 {
+            e.synth_a.note_on(24 + note, 90);
+        }
+        e.scene.scene_1_mask = (1 << LayerId::SynthA as u8) | (1 << LayerId::SynthB as u8);
+        e.synth_b.arp_mode = crate::synth::ArpMode::Up;
+        e.synth_b.note_on(90, 90);
+        // until the first step has sounded and the next block has applied the limit
+        for _ in 0..48_000 {
+            e.render_frame();
+            if e.synth_b.sounding_voices() > 0 && sounding(&e).iter().sum::<usize>() <= 48 {
+                break;
+            }
+        }
+        assert_eq!(sounding(&e), [47, 1, 0]);
     }
 
     #[test]

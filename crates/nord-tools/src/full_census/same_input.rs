@@ -17,7 +17,7 @@ const SETTLE_FRAMES: usize = 48_000;
 /// before D1208), `no_delay_fb_filter` (before D1152) and `no_reverb_ring_words` (the captured
 /// reverb words) to take a default away. `pump_clock_kbd_restart` is not offered: it acts on a key
 /// press and this harness sends none.
-pub const FX_SWITCHES: [&str; 23] = [
+pub const FX_SWITCHES: [&str; 25] = [
     "mod1_unit_calls",
     "compressor_first",
     "pump_clock_law",
@@ -35,6 +35,8 @@ pub const FX_SWITCHES: [&str; 23] = [
     "mod1_rate_morph",
     "eq_unit_calls",
     "eq_word_laws",
+    "eq_synth_words",
+    "compressor_call_rate",
     "delay_analog_fw",
     "spring_color",
     "mod1_clock",
@@ -74,6 +76,8 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
             "mod1_rate_morph" => &mut fx.mod1_rate_morph,
             "eq_unit_calls" => &mut fx.eq_unit_calls,
             "eq_word_laws" => &mut fx.eq_word_laws,
+            "eq_synth_words" => &mut fx.eq_synth_words,
+            "compressor_call_rate" => &mut fx.compressor_call_rate,
             "delay_analog_fw" => &mut fx.delay_analog_fw,
             "spring_color" => &mut fx.spring_color,
             "mod1_clock" => &mut fx.mod1_clock,

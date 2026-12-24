@@ -53,6 +53,7 @@ mod fw_drive_tables;
 mod fw_ens;
 mod fw_eq;
 mod fw_eq_stack;
+mod fw_eq_synth;
 mod fw_eq_tables;
 mod fw_eq_words;
 mod fw_ext40;

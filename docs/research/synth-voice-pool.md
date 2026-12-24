@@ -26,7 +26,7 @@
 | Same key again | reuses its voice | new voice |
 | Cut voice | quietest amp envelope | released before held, then oldest note-on |
 
-ASSUMED in the port: a voice whose envelope has ended is free; a cut voice stops without a fade; notes held by a pedal count as held; arpeggiator notes beyond the limit are cut at the next block.
+ASSUMED in the port: a voice whose envelope has ended is free; a cut voice stops without a fade; notes held by a pedal count as held; arpeggiator and direct (multitimbral) notes beyond the limit are cut at the next block, engine notes at once.
 
 ## 3. Reproduce
 

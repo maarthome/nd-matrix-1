@@ -2,6 +2,7 @@
 //! layers A, B and C share the voices, and a full pool gives up the oldest released note.
 
 use super::*;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 /// VERIFIED: ARM harness, v1.66: the three Synth layers share 48 voices, 16 on each of three DSP
 /// targets, and unison adds none (`tools/arm_voice_pool.py`).
@@ -11,17 +12,33 @@ pub const SYNTH_POOL_VOICES: usize = 48;
 /// VERIFIED: ARM harness, whatever the pitch, the layer or the order of the releases.
 pub(crate) type VictimRank = (bool, u64);
 
+/// The next voice age. One count for the process, so the ages of different layers compare
+/// whichever path started the note (engine, arpeggiator or a direct `note_on`). Only the order
+/// within one engine matters, which other engines counting in between do not change.
+pub(super) fn next_born() -> u64 {
+    static NOTE_ONS: AtomicU64 = AtomicU64::new(1);
+    NOTE_ONS.fetch_add(1, Ordering::Relaxed)
+}
+
 impl SynthLayer {
-    /// Switches the pool law on or off. Resizes the voice storage: not for the audio path.
+    /// Switches the pool law on or off. Allocation free: the storage always holds
+    /// [`SYNTH_POOL_VOICES`]; voices past the new limit end.
     pub fn set_fw_voice_pool(&mut self, on: bool) {
         self.fw_voice_pool = on;
-        let n = if on {
+        let limit = self.voice_limit();
+        for voice in &mut self.voices[limit..] {
+            voice.active = false;
+            voice.gate = false;
+        }
+    }
+
+    /// Slots a note of this layer may take.
+    pub(super) fn voice_limit(&self) -> usize {
+        if self.fw_voice_pool {
             SYNTH_POOL_VOICES
         } else {
             MAX_SYNTH_VOICES
-        };
-        self.voices.resize(n, SynthVoice::default());
-        self.uni_stages.resize_with(n, Default::default);
+        }
     }
 
     /// Voices that still sound. ASSUMED: a voice whose envelope has ended is free. The ARM
@@ -67,6 +84,8 @@ mod tests {
         assert_eq!(synth.sounding_voices(), SYNTH_POOL_VOICES);
         synth.set_fw_voice_pool(false);
         assert_eq!(synth.sounding_voices(), MAX_SYNTH_VOICES);
+        // switching never resizes the storage (the plugin switches on the audio thread)
+        assert_eq!(synth.voices.len(), SYNTH_POOL_VOICES);
     }
 
     #[test]

@@ -154,6 +154,15 @@ pub fn apply_b3_bass_exact(engine: &mut Stage4Engine, exact: Option<bool>) {
     }
 }
 
+/// Switches the tonewheel leakage of the B3 Bass stage on both organ layers (`None` leaves the
+/// engine untouched).
+pub fn apply_b3_bass_leak(engine: &mut Stage4Engine, on: Option<bool>) {
+    if let Some(on) = on {
+        engine.organ_a.set_b3_bass_leak(on);
+        engine.organ_b.set_b3_bass_leak(on);
+    }
+}
+
 /// Chooses the fast B3 routines (`Some(true)`) or the exact default (`Some(false)`) on both organ
 /// layers; `None` leaves the engine untouched.
 pub fn apply_b3_processor_fast(engine: &mut Stage4Engine, fast: Option<bool>) {
@@ -404,6 +413,9 @@ pub struct FirmwareOptions {
     /// `--b3-bass-exact on|off` (`None` = off): the bit identical native Bass routines instead of
     /// the default fast f64 ones (about 1e-5 relative RMS apart, D299); only with the stage on.
     pub b3_bass_exact: Option<bool>,
+    /// `--b3-bass-leak on|off` (`None` = off): the ARM's periodic tonewheel leakage in the Bass
+    /// stage, after the global Tonewheel Mode (needs `--b3-bass-processor on`).
+    pub b3_bass_leak: Option<bool>,
     /// `--b3-percussion-gain on|off` (`None` = off): the firmware percussion dry gain 0.7 (`DM
     /// 0xB44C0`, D289) instead of the legacy Normal-only 0.708 dip.
     pub b3_percussion_gain: Option<bool>,
@@ -451,6 +463,9 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-string-res-gate`: `PianoLayer::firmware_string_res_gate`, no String Res
     /// resonance on the sounds the ARM skips (opt-in, D1373; not part of `--firmware-all`).
     pub piano_string_res_gate: bool,
+    /// `--firmware-piano-release-time`: `PianoLayer::firmware_release_time`, exponential releases
+    /// at the sound's own time (opt-in, D1408; not part of `--firmware-all`).
+    pub piano_release_time: bool,
     /// `--firmware-velocity-curves`: `Stage4Engine::firmware_velocity_curves`, the Aux KB and
     /// Extern curves of the OS update file (opt-in, D1307; not part of `--firmware-all`; needs
     /// `NS4_WAVE_TABLES`).
@@ -520,6 +535,9 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-string-res`: `PianoLayer::firmware_string_res` (String Res picks the
     /// stroke of the extra voice). Opt-in, not part of `--firmware-all`.
     pub piano_string_res: bool,
+    /// `--modeled-pedal-noise`: `PianoLayer::modeled_pedal_noise`, a synthesis of our own for the
+    /// pedal noise (not firmware). Opt-in, not part of `--firmware-all`.
+    pub modeled_pedal_noise: bool,
     /// `--firmware-piano-chain`: `PianoLayer::receiver_chain_scale` (verified FX path 0.7464 per
     /// `y / 8192` and unit SMP gain, hold gain applied; opt-in, engine unit = DAC fraction
     /// ASSUMED).
@@ -812,6 +830,7 @@ impl Default for FirmwareOptions {
             farfisa_processor: None,
             b3_bass_processor: None,
             b3_bass_exact: None,
+            b3_bass_leak: None,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
             b3_processor: None,
@@ -827,6 +846,7 @@ impl Default for FirmwareOptions {
             piano_dyn_comp_law: false,
             piano_soft_release: false,
             piano_string_res_gate: false,
+            piano_release_time: false,
             velocity_curves: false,
             program_transpose: true,
             master_stage: false,
@@ -846,6 +866,7 @@ impl Default for FirmwareOptions {
             legacy_b3: false,
             piano_timbre_gain: false,
             piano_string_res: false,
+            modeled_pedal_noise: false,
             piano_chain_scale: false,
             piano_fx1: false,
             piano_smp_ring: false,
@@ -1035,6 +1056,7 @@ impl FirmwareOptions {
             farfisa_processor: None,
             b3_bass_processor: None,
             b3_bass_exact: None,
+            b3_bass_leak: None,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
             b3_processor: None,
@@ -1050,6 +1072,7 @@ impl FirmwareOptions {
             piano_dyn_comp_law: false,
             piano_soft_release: false,
             piano_string_res_gate: false,
+            piano_release_time: false,
             velocity_curves: false,
             program_transpose: true,
             master_stage: false,
@@ -1069,6 +1092,7 @@ impl FirmwareOptions {
             legacy_b3: false,
             piano_timbre_gain: false,
             piano_string_res: false,
+            modeled_pedal_noise: false,
             piano_chain_scale: false,
             piano_fx1: false,
             piano_smp_ring: false,
@@ -1281,6 +1305,9 @@ impl FirmwareOptions {
         if let Some(v) = value("--b3-bass-exact") {
             o.b3_bass_exact = Some(parse_on_off("--b3-bass-exact", v)?);
         }
+        if let Some(v) = value("--b3-bass-leak") {
+            o.b3_bass_leak = Some(parse_on_off("--b3-bass-leak", v)?);
+        }
         if let Some(v) = value("--pipe2-wave") {
             o.pipe2_wave = Some(parse_on_off("--pipe2-wave", v)?);
             if o.pipe2_wave == Some(true) && !crate::organ::pipe2_wave_status()? {
@@ -1342,6 +1369,7 @@ impl FirmwareOptions {
         o.piano_dyn_comp_law |= has("--firmware-piano-dyn-comp-law");
         o.piano_soft_release |= has("--firmware-piano-soft-release");
         o.piano_string_res_gate |= has("--firmware-piano-string-res-gate");
+        o.piano_release_time |= has("--firmware-piano-release-time");
         if has("--firmware-velocity-curves") {
             o.velocity_curves = true;
             // a named but unusable OS update file is an error; an unset variable is not (the
@@ -1382,6 +1410,7 @@ impl FirmwareOptions {
         o.legacy_b3 |= has("--legacy-b3");
         o.piano_timbre_gain |= has("--firmware-piano-timbre");
         o.piano_string_res |= has("--firmware-piano-string-res");
+        o.modeled_pedal_noise |= has("--modeled-pedal-noise");
         o.piano_fx1 |= has("--firmware-piano-fx1");
         o.piano_chain_scale |= has("--firmware-piano-chain") || o.piano_fx1;
         o.piano_smp_ring |= has("--piano-smp-ring");
@@ -1608,6 +1637,8 @@ impl FirmwareOptions {
         o.fx.mod1_unit_calls |= has("--mod1-unit-calls");
         o.fx.eq_unit_calls |= has("--eq-unit-calls");
         o.fx.eq_word_laws |= has("--eq-word-laws");
+        o.fx.eq_synth_words |= has("--eq-synth-words");
+        o.fx.compressor_call_rate |= has("--fx-compressor-call-rate");
         o.fx.compressor_first |= has("--fx-compressor-first");
         // D380: the verified Mod 1 / Mod 2 laws are on in the engine default; `--legacy-mod-fx-laws`
         // restores the pre-D314 coefficients. The opt-in spelling `--mod-fx-laws` stays accepted.
@@ -1763,6 +1794,7 @@ impl FirmwareOptions {
             self.piano_dyn_comp_law,
             self.piano_soft_release,
             self.piano_string_res_gate,
+            self.piano_release_time,
         );
         engine.set_firmware_velocity_curves(self.velocity_curves);
         engine.master_bus.firmware_output = self.master_stage;
@@ -1802,6 +1834,8 @@ impl FirmwareOptions {
             .set_firmware_piano_timbre(self.piano_timbre_gain);
         engine.piano_a.firmware_string_res = self.piano_string_res;
         engine.piano_b.firmware_string_res = self.piano_string_res;
+        engine.piano_a.modeled_pedal_noise = self.modeled_pedal_noise;
+        engine.piano_b.modeled_pedal_noise = self.modeled_pedal_noise;
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
@@ -1851,6 +1885,7 @@ impl FirmwareOptions {
         crate::render_opts_organ_click::apply_vox_key_queue(engine, self.vox_key_queue);
         apply_farfisa_processor(engine, self.farfisa_processor);
         apply_b3_bass_exact(engine, self.b3_bass_exact);
+        apply_b3_bass_leak(engine, self.b3_bass_leak);
         apply_b3_bass_processor(engine, self.b3_bass_processor);
         apply_b3_percussion_gain(engine, self.b3_percussion_gain);
         apply_b3_percussion_envelope(engine, self.b3_percussion_envelope);
@@ -1945,6 +1980,7 @@ impl FirmwareOptions {
             self.piano_dyn_comp_law,
             self.piano_soft_release,
             self.piano_string_res_gate,
+            self.piano_release_time,
         );
         engine.set_firmware_velocity_curves(self.velocity_curves);
         engine.master_bus.firmware_output = self.master_stage;
@@ -1984,6 +2020,8 @@ impl FirmwareOptions {
             .set_firmware_piano_timbre(self.piano_timbre_gain);
         engine.piano_a.firmware_string_res = self.piano_string_res;
         engine.piano_b.firmware_string_res = self.piano_string_res;
+        engine.piano_a.modeled_pedal_noise = self.modeled_pedal_noise;
+        engine.piano_b.modeled_pedal_noise = self.modeled_pedal_noise;
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
@@ -2042,6 +2080,7 @@ impl FirmwareOptions {
             Some(self.vox_key_queue.unwrap_or(false)),
         );
         apply_b3_bass_exact(engine, self.b3_bass_exact);
+        apply_b3_bass_leak(engine, Some(self.b3_bass_leak.unwrap_or(false)));
         apply_b3_processor_fast(engine, self.b3_processor_fast);
         apply_b3_scanner(engine, Some(self.b3_scanner.unwrap_or(false)));
         crate::render_opts_organ_click::apply_pipe2_wave(
@@ -2411,6 +2450,9 @@ impl FirmwareOptions {
                 }
             ));
         }
+        if let Some(b) = self.b3_bass_leak {
+            parts.push(format!("b3-bass-leak={}", if b { "on" } else { "off" }));
+        }
         if let Some(b) = self.pipe2_wave {
             parts.push(format!("pipe2-wave={}", if b { "on" } else { "off" }));
         }
@@ -2486,6 +2528,9 @@ impl FirmwareOptions {
         }
         if self.piano_string_res_gate {
             parts.push("piano-string-res-gate".into());
+        }
+        if self.piano_release_time {
+            parts.push("piano-release-time".into());
         }
         if self.velocity_curves {
             let loaded = matches!(
@@ -2571,6 +2616,9 @@ impl FirmwareOptions {
         }
         if self.piano_string_res {
             parts.push("piano-string-res".into());
+        }
+        if self.modeled_pedal_noise {
+            parts.push("modeled-pedal-noise".into());
         }
         if self.piano_timbre_gain {
             parts.push("piano-timbre".into());
@@ -2881,6 +2929,8 @@ impl FirmwareOptions {
             (self.fx.eq_comp_rate, "fx-eq-comp-rate"),
             (self.fx.eq_unit_calls, "eq-unit-calls"),
             (self.fx.eq_word_laws, "eq-word-laws"),
+            (self.fx.eq_synth_words, "eq-synth-words"),
+            (self.fx.compressor_call_rate, "fx-compressor-call-rate"),
             (self.fx.mod1_clock, "fx-mod1-clock"),
             (self.fx.mod_call_rate, "fx-mod-call-rate"),
             (self.fx.mod2_fw_rate, "fx-mod2-fw-rate"),
@@ -3133,6 +3183,9 @@ mod tests {
         restrike.apply_to(&mut e);
         assert!(!e.piano_a.firmware_pedal_restrike && !e.piano_b.firmware_pedal_restrike);
         assert!(!o.piano_string_res, "firmware String Res is opt-in");
+        assert!(!o.modeled_pedal_noise, "the modelled pedal noise is opt-in");
+        let modeled = from_args_no_env(&args(&["--modeled-pedal-noise"])).unwrap();
+        assert!(modeled.modeled_pedal_noise && modeled.summary().contains("modeled-pedal-noise"));
         let res = from_args_no_env(&args(&["--firmware-piano-string-res"])).unwrap();
         assert!(res.piano_string_res && res.summary().contains("piano-string-res"));
         let mut e = Stage4Engine::new(48_000.0);
@@ -3140,6 +3193,13 @@ mod tests {
         assert!(e.piano_a.firmware_string_res && e.piano_b.firmware_string_res);
         res.apply_exact(&mut e);
         assert!(e.piano_a.firmware_string_res);
+        let mut e = Stage4Engine::new(48_000.0);
+        modeled.apply_to(&mut e);
+        assert!(e.piano_a.modeled_pedal_noise && e.piano_b.modeled_pedal_noise);
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(!e.piano_a.modeled_pedal_noise && !e.piano_b.modeled_pedal_noise);
+        modeled.apply_exact(&mut e);
+        assert!(e.piano_a.modeled_pedal_noise && e.piano_b.modeled_pedal_noise);
         assert!(!o.piano_timbre_gain, "the firmware timbre gain is opt-in");
         let timbre = from_args_no_env(&args(&["--firmware-piano-timbre"])).unwrap();
         assert!(timbre.piano_timbre_gain && timbre.summary().contains("piano-timbre"));
@@ -4021,6 +4081,7 @@ mod tests {
             farfisa_processor: None,
             b3_bass_processor: None,
             b3_bass_exact: None,
+            b3_bass_leak: None,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
             b3_processor: None,
@@ -4198,6 +4259,7 @@ mod tests {
             farfisa_processor: None,
             b3_bass_processor: None,
             b3_bass_exact: None,
+            b3_bass_leak: None,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
             b3_processor: None,
