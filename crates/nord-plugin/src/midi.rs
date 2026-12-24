@@ -14,7 +14,7 @@
 use crate::params::{MidiRoutingMode, Stage4Params};
 use nih_plug::prelude::*;
 use nord_core::engine::Stage4Engine;
-use nord_core::midi::MidiEvent as CoreMidiEvent;
+use nord_core::midi::{cc, MidiEvent as CoreMidiEvent};
 use nord_core::morph::LayerId;
 
 /// Routes a plugin NoteEvent into the `Stage4Engine` based on `MidiRoutingMode`.
@@ -104,11 +104,37 @@ pub fn route_plugin_event(
                     }
                 },
                 _ => {
+                    // The notes above bypass the engine's held keys, so its All Notes Off
+                    // and All Sound Off do not know them: release the channel's layer here.
+                    if let NoteEvent::MidiCC {
+                        channel,
+                        cc: cc::ALL_NOTES_OFF | cc::ALL_SOUND_OFF,
+                        ..
+                    } = event
+                    {
+                        release_layer(engine, channel);
+                    }
                     if let Some(core_event) = to_core_midi_event(&event) {
                         engine.handle_midi(core_event);
                     }
                 }
             }
+        }
+    }
+}
+
+/// Note Off for every key of the layer that MIDI `channel` plays directly.
+fn release_layer(engine: &mut Stage4Engine, channel: u8) {
+    for note in 0..128u8 {
+        match channel {
+            0 => engine.organ_a.note_off(note),
+            1 => engine.organ_b.note_off(note),
+            2 => engine.piano_a.note_off(note),
+            3 => engine.piano_b.note_off(note),
+            4 => engine.synth_a.note_off(note),
+            5 => engine.synth_b.note_off(note),
+            6 => engine.synth_c.note_off(note),
+            _ => return,
         }
     }
 }
@@ -338,5 +364,35 @@ mod tests {
                 velocity: 0.0,
             },
         );
+    }
+
+    #[test]
+    fn all_notes_off_releases_a_note_played_on_a_layer_channel() {
+        let params = Stage4Params::default();
+        let mode = MidiRoutingMode::MultitimbralPerLayer;
+        for controller in [cc::ALL_NOTES_OFF, cc::ALL_SOUND_OFF] {
+            let mut engine = Stage4Engine::new(48_000.0);
+            let note_on = NoteEvent::NoteOn {
+                timing: 0,
+                voice_id: None,
+                channel: 0,
+                note: 60,
+                velocity: 0.8,
+            };
+            route_plugin_event(&mut engine, &params, mode, note_on);
+            let cc = NoteEvent::MidiCC {
+                timing: 0,
+                channel: 0,
+                cc: controller,
+                value: 0.0,
+            };
+            route_plugin_event(&mut engine, &params, mode, cc);
+            let (mut l, mut r) = ([0.0f32; 512], [0.0f32; 512]);
+            for _ in 0..400 {
+                engine.process_block(&mut l, &mut r);
+            }
+            let tail = l.iter().chain(&r).fold(0.0f32, |m, x| m.max(x.abs()));
+            assert!(tail < 1e-4, "CC{controller} left {tail}");
+        }
     }
 }
