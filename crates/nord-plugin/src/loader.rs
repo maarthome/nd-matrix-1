@@ -214,7 +214,7 @@ fn set_wave_bank(engine: &mut Stage4Engine, on: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nih_plug::prelude::{FloatParam, FloatRange};
+    use nih_plug::prelude::{FloatParam, FloatRange, IntParam, IntRange};
     use nord_core::organ::OrganModel;
     use nord_gui::audio::garbage;
 
@@ -469,5 +469,20 @@ mod tests {
         Loaded::default().restore(&mut fresh, &p);
         p.pedals.sync_to_engine(&mut fresh);
         assert_eq!(gain(&fresh), gain(&old));
+    }
+
+    #[test]
+    fn a_rebuild_does_not_push_pedals_that_were_never_moved() {
+        let mut p = Stage4Params::default();
+        let range = |max| IntRange::Linear { min: 0, max };
+        p.pedals.swell_func = IntParam::new("Swell Function", 2, range(2)); // Wheel Morph
+        p.pedal_assign.tp2_mid = IntParam::new("TP-2 Middle", 12, range(12)); // Control
+        let mut engine = Stage4Engine::new(48_000.0);
+        Loaded::default().restore(&mut engine, &p);
+        engine.morph_controllers.control_pedal = 0.7; // as CC11 leaves it
+        p.pedals.sync_to_engine(&mut engine);
+        p.pedal_assign.sync_to_engine(&mut engine);
+        assert_eq!(engine.morph_controllers.mod_wheel, 0.0);
+        assert_eq!(engine.morph_controllers.control_pedal, 0.7);
     }
 }
