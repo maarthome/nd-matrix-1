@@ -64,6 +64,7 @@ fn every_organ_option() -> FirmwareOptions {
         farfisa_processor: Some(true),
         b3_bass_processor: Some(true),
         b3_processor: Some(true),
+        b3_voice_alloc: Some(true),
         synth_wave_bank: true,
         ..FirmwareOptions::default()
     }

@@ -27,6 +27,8 @@ mod b3_fw_keys_bass_tests;
 mod b3_fw_stage;
 #[cfg(test)]
 mod b3_fw_stage_tests;
+mod b3_key_alloc;
+mod b3_key_alloc_tables;
 mod b3_key_taper;
 mod b3_keys;
 #[allow(dead_code)] // the B3 stage uses the coefficient block; the key tables are data only
@@ -35,6 +37,7 @@ mod b3_perc_response;
 mod b3_perc_weights;
 mod b3_scanner;
 mod b3_tail;
+mod b3_voice_pool;
 mod b3_weights;
 mod b3_wheel_law;
 mod b3_wheels;
@@ -323,6 +326,8 @@ pub struct OrganLayer {
     b3_scanner: bool,
     /// Fast f64 routines in the B3 stage (`set_b3_processor_fast`).
     b3_fw_fast: bool,
+    /// The ARM's key routines in the B3 stage (`set_b3_voice_alloc`).
+    b3_voice_alloc: bool,
     b3_fw: Option<Box<b3_bass_stage::B3BassStage>>,
     /// Firmware derived tables and stages that wait for their option (`firmware_parts.rs`).
     parts: firmware_parts::FirmwareParts,
@@ -370,11 +375,13 @@ impl OrganLayer {
         std::mem::swap(&mut self.leslie_gain, &mut other.leslie_gain);
         std::mem::swap(&mut self.leslie_fw_drive, &mut other.leslie_fw_drive);
         std::mem::swap(&mut self.b3_fw_fast, &mut other.b3_fw_fast);
+        std::mem::swap(&mut self.b3_voice_alloc, &mut other.b3_voice_alloc);
         std::mem::swap(&mut self.b3_scanner, &mut other.b3_scanner);
         std::mem::swap(&mut self.farfisa_vibrato, &mut other.farfisa_vibrato);
         std::mem::swap(&mut self.pipe_vibrato, &mut other.pipe_vibrato);
         // a stage handed over from the parts has not seen the choice yet
         self.set_b3_processor_fast(self.b3_fw_fast);
+        self.set_b3_voice_alloc(self.b3_voice_alloc);
         self.set_b3_bass_exact(self.b3_bass_exact);
     }
 
@@ -463,6 +470,7 @@ impl OrganLayer {
             b3_bass: None,
             b3_fw_processor: false,
             b3_fw_fast: false,
+            b3_voice_alloc: false,
             b3_scanner: false,
             b3_fw: None,
             parts: Default::default(),

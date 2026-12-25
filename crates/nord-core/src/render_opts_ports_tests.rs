@@ -771,6 +771,24 @@ fn b3_bass_leak_flag_parses_describes_and_switches_both_organ_layers() {
 }
 
 #[test]
+fn b3_voice_alloc_flag_parses_describes_and_switches_both_organ_layers() {
+    let o = FirmwareOptions::from_args(&args(&["--b3-voice-alloc", "on"])).unwrap();
+    assert_eq!(o.b3_voice_alloc, Some(true));
+    assert!(o.summary().contains("b3-voice-alloc=on"));
+    let mut e = Stage4Engine::new(48_000.0);
+    assert!(!e.organ_a.b3_voice_alloc_on(), "off by default");
+    o.apply_to(&mut e);
+    assert!(e.organ_a.b3_voice_alloc_on() && e.organ_b.b3_voice_alloc_on());
+    FirmwareOptions {
+        b3_voice_alloc: Some(false),
+        ..FirmwareOptions::default()
+    }
+    .apply_exact(&mut e);
+    assert!(!e.organ_a.b3_voice_alloc_on() && !e.organ_b.b3_voice_alloc_on());
+    assert!(FirmwareOptions::from_args(&args(&["--b3-voice-alloc", "1x"])).is_err());
+}
+
+#[test]
 fn delay_bus_scale_is_off_by_default_and_reaches_every_fx_chain() {
     assert!(!FirmwareOptions::default().fx.delay_bus_scale);
     let o = FirmwareOptions::from_args(&args(&["--fx-delay-bus-scale"])).unwrap();
