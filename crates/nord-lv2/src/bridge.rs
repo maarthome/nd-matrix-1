@@ -19,7 +19,7 @@ use nord_gui::audio::AudioCommand;
 use std::ffi::{c_void, CStr};
 
 /// `extension_data` URI for [`Interface`]; the UI looks this up through `data-access`.
-pub const BRIDGE_URI: &CStr = c"https://github.com/ymatrix1/nord-stage-4-emulator#uibridge";
+pub const BRIDGE_URI: &CStr = c"https://github.com/ymatrix1/nd-matrix-1#uibridge";
 
 /// Commands in flight from the panel to the engine. 1024 edits is far more than a human can
 /// produce between two `run()` calls; past that the oldest sender simply fails.
@@ -98,6 +98,6 @@ mod tests {
     #[test]
     fn bridge_uri_matches_the_plugin_uri_namespace() {
         let uri = BRIDGE_URI.to_str().unwrap();
-        assert!(uri.starts_with("https://github.com/ymatrix1/nord-stage-4-emulator#"));
+        assert!(uri.starts_with("https://github.com/ymatrix1/nd-matrix-1#"));
     }
 }

@@ -2,18 +2,18 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix ui:   <http://lv2plug.in/ns/extensions/ui#> .
 
-<https://github.com/ymatrix1/nord-stage-4-emulator#lv2>
+<https://github.com/ymatrix1/nd-matrix-1#lv2>
     a lv2:Plugin ;
     lv2:binary <libnord_lv2.so> ;
     rdfs:seeAlso <nord-stage4.ttl> ;
-    ui:ui <https://github.com/ymatrix1/nord-stage-4-emulator#ui> .
+    ui:ui <https://github.com/ymatrix1/nd-matrix-1#ui> .
 
 # X11 panel from crates/nord-lv2-ui (optional: the plugin works without it).
 #
 # With ui:parent, instance-access and data-access the UI draws the full ND Matrix 1 panel and
 # edits the engine directly in this process (crates/nord-lv2/src/bridge.rs). Without them it
 # falls back to the small panel that drives the control ports below.
-<https://github.com/ymatrix1/nord-stage-4-emulator#ui>
+<https://github.com/ymatrix1/nd-matrix-1#ui>
     a ui:X11UI ;
     ui:binary <libnord_lv2_ui.so> ;
     lv2:requiredFeature ui:idleInterface ;

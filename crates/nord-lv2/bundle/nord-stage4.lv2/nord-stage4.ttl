@@ -9,7 +9,7 @@
 
 # Port indices must match crates/nord-lv2/src/ports.rs (enforced by a unit test).
 
-<https://github.com/ymatrix1/nord-stage-4-emulator#lv2>
+<https://github.com/ymatrix1/nd-matrix-1#lv2>
     a lv2:Plugin , lv2:InstrumentPlugin ;
     doap:name "Nord Stage 4 Emulator" ;
     doap:license <https://spdx.org/licenses/MIT> ;

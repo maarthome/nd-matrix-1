@@ -24,7 +24,7 @@ mod view;
 pub mod xlib;
 
 /// UI URI; must equal the `ui:ui` object in the bundle's `manifest.ttl` (checked by a test).
-pub const UI_URI: &std::ffi::CStr = c"https://github.com/ymatrix1/nord-stage-4-emulator#ui";
+pub const UI_URI: &std::ffi::CStr = c"https://github.com/ymatrix1/nd-matrix-1#ui";
 
 #[cfg(target_os = "linux")]
 mod lv2ui {

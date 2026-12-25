@@ -19,8 +19,8 @@ else, for example `LV2_DEST=/usr/local/lib/lv2` (that path needs sudo).
 Quick test with jalv (`sudo apt install jalv lilv-utils`). `jalv.gtk3` shows the plugin's own GUI; plain `jalv` is the console version:
 
 ```bash
-lv2info 'https://github.com/ymatrix1/nord-stage-4-emulator#lv2'
-jalv.gtk3 'https://github.com/ymatrix1/nord-stage-4-emulator#lv2'
+lv2info 'https://github.com/ymatrix1/nd-matrix-1#lv2'
+jalv.gtk3 'https://github.com/ymatrix1/nd-matrix-1#lv2'
 ```
 
 ## Where the data files go

@@ -24,7 +24,7 @@ use std::sync::Arc;
 use worker::{Request, Response, Schedule, Shared};
 
 /// Plugin URI; must equal the subject in `bundle/nord-stage4.lv2/*.ttl` (checked by a test).
-pub const PLUGIN_URI: &CStr = c"https://github.com/ymatrix1/nord-stage-4-emulator#lv2";
+pub const PLUGIN_URI: &CStr = c"https://github.com/ymatrix1/nd-matrix-1#lv2";
 
 /// Output control ports: program, then 7 layer on/off, then 7 layer levels.
 const STATE_OUTS: usize = 1 + 2 * LAYERS;

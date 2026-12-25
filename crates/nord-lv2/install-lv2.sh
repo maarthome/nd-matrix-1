@@ -31,7 +31,7 @@ for arg in "$@"; do
     esac
 done
 DEST="${LV2_DEST:-$HOME/.lv2}/nord-stage4.lv2"
-URI="https://github.com/ymatrix1/nord-stage-4-emulator#lv2"
+URI="https://github.com/ymatrix1/nd-matrix-1#lv2"
 
 if ! command -v cargo >/dev/null; then
     echo "cargo not found. Install Rust with rustup:" >&2
