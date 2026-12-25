@@ -19,6 +19,8 @@ impl Machine {
         });
         self.bus.i2c = Some(super::i2c::I2cBus::new());
         self.bus.uart2 = Some(Uart2::default());
+        // ASSUMED: the board probe answers "present". 1 hit; "not present" moves only the boot
+        // instruction count (`docs/research/lle-assumption-audit.md` s5.4).
         self.add_hook(self.layout.board_attach, Hook::BoardPresent);
     }
 
@@ -29,6 +31,7 @@ impl Machine {
             self.bus.poll.mode = mode;
         }
         self.install_boot_stubs();
+        self.irq_defer = super::irq::defer_from(std::env::var_os(super::irq::DEFER_ENV));
         // the panel link needs the display routines unstubbed (arm_boot_full.install_ui_stubs)
         self.hooks.remove(&self.layout.event_insert);
         self.hooks.remove(&self.layout.text_measure);

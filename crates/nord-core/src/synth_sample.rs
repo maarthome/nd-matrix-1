@@ -29,9 +29,15 @@ pub struct LoadedSynthSample {
     pub loop_start: Option<usize>,
     pub loop_end: Option<usize>,
     pub loop_crossfade: usize,
+    /// Loop of a stroke that fades as it loops, `(start frame, decay field)`; only played with
+    /// `SynthLayer::sample_loop_fw`.
+    pub decay_loop: Option<(usize, u16)>,
     /// `(left, right)` PCM after the stroke's tail filter ([`crate::cbin::sample_tail`]), for the
     /// opt-in `--sample-deemphasis`; `None` when the stroke's selector passes through.
     pub deemphasis: Option<DeemphasizedPcm>,
+    /// Frame the firmware starts at under Fast Atk (`0`: the sample keeps its start), `None` for a
+    /// zone without the field. Played with `sample_pitch_fw` (`synth/sample_dyn.rs`).
+    pub fast_start: Option<usize>,
 }
 
 /// Left and optional right PCM of a zone after the SY tail filter.
@@ -45,6 +51,9 @@ pub struct SynthSampleSound {
     /// Per-sample preset of the `.nsmp4` `\0sty` chunk (`None`: synthetic or chunk missing, the
     /// layer then uses the `ASSUMED` constants of `synth::sample_preset`).
     pub style: Option<crate::cbin::SampleStyle>,
+    /// Unison neighbours and width of the sample (`None`: not from an `.nsmp4`); read with
+    /// `sample_pitch_fw` (`synth/sample_unison.rs`).
+    pub unison: Option<crate::cbin::SampleUnison>,
 }
 
 impl SynthSampleSound {
@@ -76,8 +85,11 @@ impl SynthSampleSound {
                 loop_end,
                 loop_crossfade,
                 deemphasis: None,
+                decay_loop: None,
+                fast_start: None,
             }],
             style: None,
+            unison: None,
         }
     }
 
@@ -87,6 +99,7 @@ impl SynthSampleSound {
             name: name.to_string(),
             zones,
             style: None,
+            unison: None,
         }
     }
 
@@ -101,6 +114,8 @@ impl SynthSampleSound {
         }
 
         let inst = crate::cbin::Nsmp4Instrument::parse(bytes)?;
+        let keeps_start = inst.fast_atk_keeps_start;
+        let fast_start = |frame: Option<usize>| if keeps_start { Some(0) } else { frame };
         let decoded = inst.decode_strokes(bytes)?;
         let mut by_id = Vec::with_capacity(decoded.len());
         for stroke in &decoded {
@@ -144,6 +159,8 @@ impl SynthSampleSound {
                     loop_end: entry.meta.loop_end,
                     loop_crossfade: 0,
                     deemphasis: entry.deemphasis.clone(),
+                    decay_loop: entry.meta.decay_loop,
+                    fast_start: fast_start(entry.meta.fast_start),
                 });
             }
         }
@@ -163,6 +180,8 @@ impl SynthSampleSound {
                     loop_end: entry.meta.loop_end,
                     loop_crossfade: 0,
                     deemphasis: entry.deemphasis.clone(),
+                    decay_loop: entry.meta.decay_loop,
+                    fast_start: fast_start(entry.meta.fast_start),
                 });
             }
         }
@@ -171,6 +190,7 @@ impl SynthSampleSound {
             name: inst.name,
             zones,
             style: inst.style,
+            unison: inst.unison,
         })
     }
 
@@ -243,6 +263,8 @@ mod tests {
             loop_end: None,
             loop_crossfade: 0,
             deemphasis: None,
+            decay_loop: None,
+            fast_start: None,
         };
         let sound = SynthSampleSound::from_zones("two", vec![zone(48, 0, 59), zone(72, 60, 127)]);
         assert_eq!(sound.zone_for(40, 100), Some(0));
@@ -267,6 +289,8 @@ mod tests {
             loop_end: None,
             loop_crossfade: 0,
             deemphasis: None,
+            decay_loop: None,
+            fast_start: None,
         }
     }
 

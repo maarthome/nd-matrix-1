@@ -98,6 +98,23 @@ impl PassHook for PitchFeed {
             self.deliver(nodes);
         }
     }
+
+    fn after_writes(&self, _: usize) -> u64 {
+        0
+    }
+
+    fn before_touches(&self, node: usize) -> u64 {
+        if node != self.sy {
+            return 0;
+        }
+        // a chip past bit 63 cannot be named: keep the whole bus in order
+        self.sources.iter().fold(0, |mask, &(n, _, _)| {
+            mask | u32::try_from(n)
+                .ok()
+                .and_then(|n| 1u64.checked_shl(n))
+                .unwrap_or(u64::MAX)
+        })
+    }
 }
 
 /// Where the chips of the link sit in `names`: the SY and every entry of [`SOURCES`].
@@ -156,6 +173,19 @@ pub fn install(bus: &mut AudioBus, names: &[String]) -> bool {
 pub(crate) mod tests {
     use super::*;
     use nord_sharc::runner::audio_bus::Frame;
+
+    /// The SY waits for the three voice cores only; every other pass is free.
+    #[test]
+    fn the_link_ties_the_sy_pass_to_the_voice_cores_and_no_other() {
+        let feed = PitchFeed {
+            sy: 4,
+            sources: vec![(1, 0, KEPT), (2, KEPT, KEPT), (3, 2 * KEPT, KEPT)],
+        };
+        assert_eq!(feed.before_touches(4), 0b1110);
+        for node in [0, 1, 3, 5, 7] {
+            assert_eq!(feed.before_touches(node), 0);
+        }
+    }
 
     fn blank() -> Core {
         Core::new(&vec![0u8; 0x24_0000])

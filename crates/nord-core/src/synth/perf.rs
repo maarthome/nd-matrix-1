@@ -209,6 +209,16 @@ impl SynthLayer {
         !matches!(self.arp_mode, ArpMode::Off | ArpMode::Gate)
     }
 
+    /// The arpeggio can start voices: it takes the notes and has some.
+    pub(crate) fn arp_can_step(&self) -> bool {
+        self.arp_consumes_notes() && self.held_keys.contains(&true)
+    }
+
+    /// An arpeggio step is already due at the Master Clock tempo `master_bpm`.
+    pub(crate) fn arp_step_due(&self, master_bpm: f32) -> bool {
+        self.arp_sample_counter >= self.step_seconds_for(master_bpm)
+    }
+
     /// KB Hold applies to this layer.
     pub(super) fn hold_active(&self) -> bool {
         self.perf.kb_hold && !self.perf.kb_hold_exclude
@@ -216,8 +226,13 @@ impl SynthLayer {
 
     /// Arp / Gate step length in seconds.
     pub(super) fn step_seconds(&self) -> f32 {
+        self.step_seconds_for(self.perf.master_bpm)
+    }
+
+    /// [`Self::step_seconds`] at a given Master Clock tempo.
+    fn step_seconds_for(&self, master_bpm: f32) -> f32 {
         if self.perf.arp_clock_sync {
-            self.perf.arp_division.beats() * 60.0 / self.perf.master_bpm.clamp(30.0, 300.0)
+            self.perf.arp_division.beats() * 60.0 / master_bpm.clamp(30.0, 300.0)
         } else {
             // Arp speed: a 1/8 note at the displayed tempo `arp_rate_bpm` (`30 / D` s).
             // VERIFIED: the firmware plays one pattern record per clock grid point (`2**18` phase
@@ -381,6 +396,24 @@ impl SynthLayer {
         self.voices.iter().filter(|v| v.active && v.gate).count()
     }
 
+    /// Seconds since note on of each voice with the gate open. A restarted voice reads 0.
+    #[cfg(test)]
+    pub(crate) fn gated_voice_ages(&self) -> Vec<f32> {
+        self.voices
+            .iter()
+            .filter(|v| v.active && v.gate)
+            .map(|v| v.age_sec)
+            .collect()
+    }
+
+    /// Keys the layer counts as held, physically or by KB Hold: the chord the arpeggio plays.
+    #[cfg(test)]
+    pub(crate) fn held_notes(&self) -> Vec<u8> {
+        (0..128u8)
+            .filter(|&n| self.held_keys[usize::from(n)])
+            .collect()
+    }
+
     /// Releases every note that only KB Hold keeps alive (the switch itself is left alone).
     pub(crate) fn release_latched(&mut self) {
         for n in 0..128usize {
@@ -412,7 +445,13 @@ impl SynthLayer {
         self.perf.gate_step = 0;
         self.perf.tie_out = false;
         self.perf.tied_in = false;
-        self.perf.cur_len = self.step_len();
+        // Gate needs the length of the step that runs now. An Arp or Poly step reads the pattern
+        // when it fires, so under the step law reading it here too would start the pattern at its
+        // second step (VERIFIED: the ARM restarts at the first one, `arp-step-law.md` section 6).
+        // Without the law the old read stays.
+        if !(self.arp_step_law && self.arp_consumes_notes()) {
+            self.perf.cur_len = self.step_len();
+        }
         if self.lfo_is_synced() {
             self.reset_lfo_clock();
         }
@@ -444,8 +483,10 @@ mod tests {
     }
 
     #[test]
-    fn the_accent_law_is_opt_in_and_needs_an_accented_step() {
+    fn the_accent_law_is_on_by_default_and_needs_an_accented_step() {
         let mut layer = SynthLayer::new(48_000.0);
+        assert!(layer.arp_accent_law);
+        layer.arp_accent_law = false;
         layer.perf.pattern_on = true;
         layer.perf.cur_accent = true;
         assert_eq!(layer.accent_velocity(70), 70 + ACCENT_VELOCITY_BOOST);

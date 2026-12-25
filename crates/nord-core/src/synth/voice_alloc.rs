@@ -1,5 +1,7 @@
 //! Voice allocation: note on/off, mono/legato, note priority, glide and pitch offsets.
 
+use super::sample_follow;
+use super::sample_unison;
 use super::*;
 
 impl SynthLayer {
@@ -44,11 +46,16 @@ impl SynthLayer {
     }
 
     pub(super) fn trigger_voice(&mut self, note: u8, velocity: u8, gain: f32) {
-        let velocity = if self.osc_mode == SynthOscMode::Sample {
-            self.sample_dyn_velocity(velocity)
+        // Sample No Dyn: the zone and the level may see different velocities (`sample_dyn.rs`).
+        let (velocity, zone_velocity) = if self.osc_mode == SynthOscMode::Sample {
+            (
+                self.sample_dyn_velocity(velocity),
+                self.sample_zone_velocity(velocity),
+            )
         } else {
-            velocity
+            (velocity, velocity)
         };
+        let zone_velocity = zone_velocity.clamp(1, 127);
         let vel_norm = f32::from(velocity.clamp(1, 127)) / 127.0;
         let octave = self.sounding_octave();
         let oct = f32::from(octave);
@@ -108,18 +115,27 @@ impl SynthLayer {
         }
 
         // Find existing note voice to re-trigger, or first inactive voice, or steal oldest/quietest
+        let limit = self.voice_limit();
+        let born = self.note_age();
         let idx = mono_idx
             // Opt-in `firmware_restrike`: the ARM gives every strike a new voice and the old one
             // keeps sounding (`docs/research/synth-sustped.md` s5).
             .or_else(|| {
-                (!self.firmware_restrike)
-                    .then(|| self.voices.iter().position(|v| v.active && v.note == note))
+                (!self.firmware_restrike && !self.fw_voice_pool)
+                    .then(|| {
+                        self.voices[..limit]
+                            .iter()
+                            .position(|v| v.active && v.note == note)
+                    })
                     .flatten()
             })
-            .or_else(|| self.voices.iter().position(|v| !v.active))
+            .or_else(|| self.voices[..limit].iter().position(|v| !v.active))
             .unwrap_or_else(|| {
+                if self.fw_voice_pool {
+                    return self.pool_victim().map_or(0, |(_, i)| i);
+                }
                 // Steal voice with lowest amp envelope
-                self.voices
+                self.voices[..limit]
                     .iter()
                     .enumerate()
                     .min_by(|(_, a), (_, b)| {
@@ -138,13 +154,40 @@ impl SynthLayer {
         let fw_fm = (self.osc_mode == SynthOscMode::Fm && self.fw_fm_voice)
             .then_some(())
             .and(self.fw_fm_program.as_ref())
-            .map(|p| FmVoiceStream::new(p.ty));
+            .map(|p| {
+                if !self.fm_note_phases {
+                    return FmVoiceStream::new(p.ty);
+                }
+                // Unison: the DSP gets no flags and no offsets, every operator runs free.
+                let phases = if self.unison == 0 {
+                    p.note_phases(idx)
+                } else {
+                    Default::default()
+                };
+                let slot = &self.voices[idx];
+                FmVoiceStream::note_on(p.ty, slot.fw_fm.as_ref(), slot.active, &phases)
+            });
 
+        let key = self.sample_key(note, octave);
+        let (semis, cents) = self.sample_tune();
+        // Glide, legato and vibrato follow the voice (`sample_follow.rs`); Mono and Legato start
+        // on the octave slot of the pitch they start from.
+        let sample_follow = if self.sample_pitch_fw {
+            let ladder = self.mono.then_some(sample_follow::Ladder {
+                key,
+                semis,
+                cents,
+                velocity: zone_velocity,
+                fast_atk: self.sample_dynamics.fast_atk(),
+                slot: 0,
+            });
+            sample_follow::SampleFollow::new(freq, glide_from, ladder)
+        } else {
+            Default::default()
+        };
         let (sample_zone_idx, sample_step, sample_start) = if let Some(sound) = &self.sample_sound {
-            let key = self.sample_key(note, octave);
-            if let Some(z_idx) = sound.zone_for(key, velocity.clamp(1, 127)) {
+            if let Some(z_idx) = sound.zone_for(sample_follow.zone_key(key), zone_velocity) {
                 let zone = &sound.zones[z_idx];
-                let (semis, cents) = self.sample_tune();
                 let step = if self.sample_pitch_fw {
                     crate::sinc::step_join::output_step(
                         i32::from(key) + semis,
@@ -172,10 +215,40 @@ impl SynthLayer {
             (None, 1.0, 0.0)
         };
 
+        // Unison on the sample's neighbouring zones (`sample_unison.rs`), each from its own start.
+        let zone_key = sample_follow.zone_key(key);
+        let (sample_unison, uni_sample_pos) = self.sample_unison_start(
+            sample_unison::UnisonNote {
+                key: zone_key,
+                pitch_key: i32::from(key) + semis,
+                velocity: zone_velocity,
+                level: self.unison,
+                rate: self.sample_rate,
+            },
+            sample_start,
+        );
+
         if self.stage_unison {
-            self.uni_stages[idx] = std::array::from_fn(|_| self.new_stage_state(idx));
+            self.uni_stages[idx] = std::array::from_fn(|k| {
+                let mut state = self.new_stage_state(idx);
+                // Each lane and oscillator runs its own noise generator. VERIFIED (run): lane x
+                // starts at 3 and lane y at 4 (`DM(0xB2EF9 / 0xB2EFA)`); ASSUMED for the second
+                // oscillator (`synth-stage-unison.md`, "Noise stages").
+                state.noise = super::fw_stages::NOISE_SEED + 1 + k as u32;
+                state
+            });
         }
+        // EMPIRICAL: LLE PURE square and saw unison notes start coherent
+        // (`synth-unison-phase.md`, `tools/synth_unison_phase.py`). The single-oscillator stage
+        // lanes of `--synth-stage-unison` read the same phases: ASSUMED for them. MULTI and SUPER
+        // keep their channel tables. ANALOG only: the other modes were not measured.
+        let uni_phase = if self.unison_sync && self.osc_mode == SynthOscMode::Analog {
+            [0.0; 4]
+        } else {
+            UNISON_START_PHASES
+        };
         self.voices[idx] = SynthVoice {
+            born,
             active: true,
             gate: true,
             note,
@@ -193,7 +266,7 @@ impl SynthLayer {
             oenv: 0.0,
             oenv_attack_done: false,
             age_sec: 0.0,
-            uni_phase: UNISON_START_PHASES,
+            uni_phase,
             uni_supersaw: [SUPERSAW_PHASE_INITS; 4],
             phase: 0.0,
             mod_phase: 0.0,
@@ -212,8 +285,11 @@ impl SynthLayer {
             strip: self.new_strip_voice(super::fw_velocity::key_byte(vel_norm)),
             sample_zone_idx,
             sample_pos: sample_start,
-            uni_sample_pos: [sample_start; 4],
+            uni_sample_pos,
+            loop_heads: Default::default(),
             sample_step,
+            sample_follow,
+            sample_unison,
             sample_lp_state: 0.0,
             sample_lp_state_right: 0.0,
             fw_fm,
@@ -319,6 +395,21 @@ mod tests {
             im -= f64::from(v * w) * ph.sin();
         }
         (re * re + im * im).sqrt() as f32
+    }
+
+    #[test]
+    fn unison_sync_starts_the_analog_voices_in_phase() {
+        let start = |sync, mode| {
+            let mut s = SynthLayer::new(48_000.0);
+            s.osc_mode = mode;
+            s.unison = 3;
+            s.unison_sync = sync;
+            s.note_on(60, 100);
+            s.voices.iter().find(|v| v.active).unwrap().uni_phase
+        };
+        assert_eq!(start(false, SynthOscMode::Analog), UNISON_START_PHASES);
+        assert_eq!(start(true, SynthOscMode::Analog), [0.0; 4]);
+        assert_eq!(start(true, SynthOscMode::Wavetable), UNISON_START_PHASES);
     }
 
     #[test]
@@ -498,6 +589,7 @@ mod tests {
     fn glide_is_constant_rate_so_two_octaves_take_twice_as_long() {
         let time_for = |hi_note: u8| {
             let mut s = SynthLayer::new(48_000.0);
+            s.glide_law = false; // the firmware law (D1314) scales the speed with the interval
             s.mono = true;
             s.legato = true;
             s.glide_sec = 0.1;

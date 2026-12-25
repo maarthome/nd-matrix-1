@@ -19,7 +19,7 @@ Tags follow `.agents/rules/provenance-in-code.md`: **VERIFIED** = reproduced by 
 | Table | irregular steps at musical index values (20, 30, 50, 75, 125, 150, ...): no closed form, kept as a derived value list; fingerprint sha-256 `797dcb4b...81d912` | VERIFIED (read from the handler's literal pool) |
 | Which routine reads the time | only the ring buffer variant `0x120AB5` reads `c[0x15]`, `c[0x16]`, `c[0x17]`, `c[0x19]`; `0x1206B0` and `0x1208AF` use the offset words `c[0x10..0x13]` into the pass memory (`DM 0xC03D4/5`), `0x120D15` is the ring clear helper | VERIFIED (listing and oracle) |
 | DSP time law | an input echoes `trunc(c[0x15]) + 2` samples later (impulse at 20, 21, 100, 513, 1000, 1501, 2000: always `+2`) | VERIFIED (oracle) |
-| Time change | `c[0x16]` = previous time, `c[0x17]` = cross-fade weight (0..32768) that moves by `trunc(c[0x19])` per call (2 samples) from the old tap to the new one; the ARM sends `c[0x16] = old`, `c[0x19] = -32768` (snap to the old tap), `c[0x15] = new`, `c[0x19] = +30.199` (ramp: 1085 calls = 45.2 ms) | VERIFIED (ARM message order, oracle weights `0.366` and `0.329` at 12 and 22 calls) |
+| Time change | `c[0x16]` = previous time, `c[0x17]` = cross-fade weight (0..32768) that moves by `trunc(c[0x19])` per call (2 samples) from the old tap to the new one; the ARM sends `c[0x16] = old`, `c[0x19] = -32768` (snap to the old tap), `c[0x15] = new`, `c[0x19] = +30.199` (ramp: the step truncates to 30, 1093 calls = 50.4 ms, [fx-delay-fade](fx-delay-fade.md) s3) | VERIFIED (ARM message order, oracle weights `0.366` and `0.329` at 12 and 22 calls) |
 
 ## 2. ARM half
 
@@ -106,7 +106,7 @@ The previous engine table (`DELAY_TIME_MS`, 128 steps from `1500 ms` to `20 ms`,
 | Item | Why |
 |---|---|
 | Value of `c[0x14]` and the ring length `c[0x21]` in a running Delay | they are written at install (the effect enable path, [fx-contexts](fx-contexts.md) s7), not by the id handler; the law above holds for any `L > T` |
-| Feedback loop period | only the first echo was measured; the sends reach the ring one call later and the loop adds the damping filter and the all-pass pair; the loop period is not measured |
+| Feedback loop period | `0x1206B0` (port): the repeats follow every `D + 2` frames with the first echo at `D` ([fx-delay-routine-null](fx-delay-routine-null.md)). `0x1208AF` and `0x1208D9` also send the previous block's taps ([fx-delay-loop-units](fx-delay-loop-units.md)); the ring variant: not measured |
 | Tempo sync (`kDlyClkEnable`) | the same id passes through the master clock object `0xC0024CC8` with the tempo; not decoded |
 | Which of `0x1206B0` / `0x1208AF` / `0x120AB5` the delay slot runs | the module lists all three (tags `0x100, 0x100, 0x200`); only `0x120AB5` consumes the ARM time words, so it is the time-keeping variant |
 | Exact `K` | interval only (section 1) |
@@ -116,7 +116,7 @@ The previous engine table (`DELAY_TIME_MS`, 128 steps from `1500 ms` to `20 ms`,
 
 - The delay time is now the third `FirmwareFx` switch with both halves verified; engine presets (`delay_rate_norm * 16383`) map exactly onto the 14-bit id.
 - The firmware's longest delay is 1.28 s (not 1.5 s) and the knob is nonlinear in time (piecewise linear in frequency).
-- The cross-fade of 45 ms is the firmware's declick on a time change; the engine's slewed read position is an approximation of it.
+- The cross-fade of 50 ms is the organ unit's declick on a time change (opt-in `delay_time_fade`, [fx-delay-fade](fx-delay-fade.md)); without it the engine jumps in Digital mode. `0x120AB5` here stands for its PNO copy `0x1208D9`.
 
 ## Follow-ups
 

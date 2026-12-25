@@ -62,6 +62,13 @@ impl OutTap {
 
     /// Reads the frames from `core` (a word that cannot be read is silence).
     pub fn read(&self, core: &mut Core) -> Vec<Frame> {
+        let mut out = Vec::new();
+        self.read_into(core, &mut out);
+        out
+    }
+
+    /// [`OutTap::read`] into a buffer the caller keeps: `out` is replaced.
+    pub fn read_into(&self, core: &mut Core, out: &mut Vec<Frame>) {
         let (base, frames, sign) = match *self {
             Self::Block { base, frames, sign } => (base, frames, sign),
             Self::Pointer { cell, frames, sign } => (core.dm_read(cell).unwrap_or(0), frames, sign),
@@ -73,14 +80,13 @@ impl OutTap {
                 1.0,
             ),
         };
-        (0..frames)
-            .map(|k| {
-                let mut w = |o: u32| {
-                    sign * f32::from_bits(core.dm_read(base.wrapping_add(2 * k + o)).unwrap_or(0))
-                };
-                [w(0), w(1)]
-            })
-            .collect()
+        out.clear();
+        out.extend((0..frames).map(|k| {
+            let mut w = |o: u32| {
+                sign * f32::from_bits(core.dm_read(base.wrapping_add(2 * k + o)).unwrap_or(0))
+            };
+            [w(0), w(1)]
+        }));
     }
 }
 
@@ -90,6 +96,20 @@ pub fn write_frames(core: &mut Core, base: u32, frames: &[Frame]) {
         let _ = core.dm_write(base + 2 * k as u32, f[0].to_bits());
         let _ = core.dm_write(base + 2 * k as u32 + 1, f[1].to_bits());
     }
+}
+
+/// Keeps frames 0 and 2 of the 4 output frames of an FX pass: its output is at twice the frame
+/// rate and the host runs at the frame rate (`docs/research/fx-synth-input-rate.md`). No
+/// allocation.
+///
+/// ASSUMED: every second sample, unfiltered, as the voice buses are reduced today (D1317). The
+/// hardware sends the DAC all 4; no 2:1 filter is identified. Confirm with a capture above 16 kHz.
+pub fn halve_output(out: &mut Vec<Frame>) {
+    let kept = out.len().div_ceil(2);
+    for k in 1..kept {
+        out[k] = out[2 * k];
+    }
+    out.truncate(kept);
 }
 
 /// Extra block offsets the FX input frames are copied to (`NS4_LLE_FX_DUP=0x28,0x50`, hex word
@@ -146,6 +166,8 @@ pub struct CoreNode {
     voice: Option<VoiceTap>,
     /// The main input block is left to someone else (`BusNode::detach_input`).
     detached: bool,
+    /// The firmware pass rate (`BusNode::set_fx_fw_rate`), off by default.
+    fw_rate: bool,
 }
 
 impl CoreNode {
@@ -160,6 +182,7 @@ impl CoreNode {
             next_msg: 0,
             voice: None,
             detached: false,
+            fw_rate: false,
         }
     }
 }
@@ -178,7 +201,11 @@ impl BusNode for CoreNode {
     }
 
     fn every(&self) -> u32 {
-        self.every
+        if self.fw_rate {
+            1
+        } else {
+            self.every
+        }
     }
 
     fn core_mut(&mut self) -> Option<&mut Core> {
@@ -188,6 +215,22 @@ impl BusNode for CoreNode {
     fn detach_input(&mut self) -> bool {
         self.detached = true;
         true
+    }
+
+    fn set_fx_peer(&mut self, on: bool) -> bool {
+        match self.job.fx.as_mut() {
+            Some(drive) => {
+                drive.core.peer = on;
+                true
+            }
+            None => false,
+        }
+    }
+
+    fn set_fx_fw_rate(&mut self, on: bool) -> bool {
+        let fx = self.job.fx.is_some();
+        self.fw_rate = on && fx;
+        fx
     }
 
     fn set_voice_tap(&mut self, on: bool) -> bool {
@@ -204,6 +247,17 @@ impl BusNode for CoreNode {
         input: &[Frame],
         ports: &[(u32, &[Frame])],
     ) -> Result<Vec<Frame>, String> {
+        let mut out = Vec::new();
+        self.run_pass_into(input, ports, &mut out)?;
+        Ok(out)
+    }
+
+    fn run_pass_into(
+        &mut self,
+        input: &[Frame],
+        ports: &[(u32, &[Frame])],
+        out: &mut Vec<Frame>,
+    ) -> Result<(), String> {
         let p = self.pass;
         self.job
             .before_pass(p, &mut self.next_msg)
@@ -242,14 +296,17 @@ impl BusNode for CoreNode {
             ));
         }
         self.pass += 1;
-        let mut frames = self.out.read(&mut self.job.core);
+        self.out.read_into(&mut self.job.core, out);
         if let Some(t) = &mut self.voice {
-            for (f, v) in frames.iter_mut().zip(t.read(&mut self.job.core)) {
+            for (f, v) in out.iter_mut().zip(t.read(&mut self.job.core)) {
                 f[0] += v[0];
                 f[1] += v[1];
             }
         }
-        Ok(frames)
+        if self.fw_rate {
+            halve_output(out);
+        }
+        Ok(())
     }
 
     fn post(&mut self, word1: u32, word2: u32) -> bool {
@@ -448,6 +505,44 @@ mod tests {
         assert_eq!(core.dm_read(0xC_0237), Ok((-0.2f32).to_bits()));
         assert_eq!(core.dm_read(0xC_023E), Ok(0.3f32.to_bits()));
         assert_eq!(core.dm_read(0xC_0241), Ok((-0.4f32).to_bits()));
+    }
+
+    #[test]
+    fn halving_keeps_frames_0_and_2_of_a_pass() {
+        let mut out = vec![[0.0, 1.0], [2.0, 3.0], [4.0, 5.0], [6.0, 7.0]];
+        halve_output(&mut out);
+        assert_eq!(out, [[0.0, 1.0], [4.0, 5.0]]);
+        let mut none = Vec::new();
+        halve_output(&mut none);
+        assert!(none.is_empty());
+    }
+
+    #[test]
+    fn only_an_fx_node_takes_the_firmware_rate_and_then_runs_every_tick() {
+        let node = |fx: bool| {
+            let mut j = job("n", 0xB_00E2);
+            j.fx = fx.then(|| FxDrive::new(FX2));
+            CoreNode::new(j, None, tone_like_tap(), 2)
+        };
+        let mut plain = node(false);
+        assert!(!plain.set_fx_fw_rate(true));
+        assert_eq!(plain.every(), 2);
+        let mut fx = node(true);
+        assert_eq!(fx.every(), 2, "off by default");
+        assert!(fx.set_fx_fw_rate(true));
+        assert_eq!(fx.every(), 1);
+        assert_eq!(fx.run_pass(&[]).unwrap().len(), 2, "4 output frames to 2");
+        assert!(fx.set_fx_fw_rate(false));
+        assert_eq!(fx.every(), 2);
+        assert_eq!(fx.run_pass(&[]).unwrap().len(), 4);
+    }
+
+    fn tone_like_tap() -> OutTap {
+        OutTap::Block {
+            base: 0xB_0300,
+            frames: 4,
+            sign: 1.0,
+        }
     }
 
     /// Source core (frames pre-written in its pass buffer) -> FX-like sink core with an input

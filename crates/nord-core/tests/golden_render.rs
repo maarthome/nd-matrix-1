@@ -32,25 +32,26 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "engine",
         480000,
-        0.748465,
-        0.163726,
-        // The firmware reverb pointer words by default: Linux x86_64 release; not yet re-run on
-        // Windows, so `WHOLE` below is stale too.
-        "1c622be527adb087b0e2fed25f55e39f931f0619ff8b1fba07482d22eedf81a3",
+        0.735941,
+        0.162465,
+        // D1314a and D1314 (the synth Amp EQ's 4-frame routine; the firmware reverb words are D1330): Linux
+        // x86_64 release; not yet re-run on Windows, so `WHOLE` below is stale too. D1424: the
+        // sustain pedal of this segment plays the modelled pedal noise.
+        "a9f56c76b3692235c203596714c97ecb1f0a4e8903ee5c31ec289322c0ea4300",
     ),
     (
         "synth",
         768000,
-        0.377474,
-        0.134956,
-        "2dd22ba455d37f06c38dd2cbf6ce7906dec53e6c91fc4e0c63bb8145ef7047d4",
+        0.435102,
+        0.142186,
+        "509b000848ddb5a79b13c0647f836da0cc0ffa63176fc5ca2508ac3ae9642f60",
     ),
     (
         "organ",
         96000,
-        0.514804,
-        0.141002,
-        "e970ee889423be4ba94198669ea9a8661ea81ac816be63f3e9bf7b46cd05e4df",
+        0.543961,
+        0.140001,
+        "618c18bb8e8b5b0f835320a23ef16f5dc12f7a45a38d25b01d97cf2f1414d5be",
     ),
     (
         "piano",
@@ -62,16 +63,18 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "fx",
         800000,
-        0.990823,
-        0.189542,
-        // The firmware reverb pointer words by default: Linux x86_64 release.
-        "4e4de2036371646b364977af930bb290024669ba1b7bc2bfebf191d1edf3be75",
+        0.995147,
+        0.194625,
+        // D1314, D1330 and D1314b (compressor Fast words, firmware reverb words, the compressor's
+        // 0 dBFS second detector, which this sweep reaches): Linux x86_64 release. The output
+        // limiter (on by default) acts in this sweep, the only segment that goes over full scale.
+        "7ce43d41500870711969043026e67c7dd67f1d6c9ebf0a7d02e58cc8c7e707d1",
     ),
 ];
 
-/// Whole-file SHA-256 of `render_hash` (the five segments joined). Since D1232 the value of a
-/// Windows x86_64 release build (the `fx` segment has other bits there than the Linux value above).
-const WHOLE: &str = "e79c289a72fbe9b4cbe8e68e54386824750a5f8c1a87337d35ae8f62ce79b8ed";
+/// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64
+/// release for the output limiter.
+const WHOLE: &str = "76cd0407350e6934046d117ba627a6dddbad84a31d5c5b15a1fc2a0267ea2b45";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {

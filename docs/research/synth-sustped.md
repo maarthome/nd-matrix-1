@@ -91,11 +91,12 @@ Reader of the flag: the layer pedal handler `0xC00C7CE0` reads client `+0x5EB8` 
 
 Engine: opt-in `Stage4Engine::firmware_sustain_hold` / `--firmware-sustain-hold` (half pedal and sostenuto for organ and synth layers, with the latch) and `SynthLayer::firmware_restrike` / `--firmware-synth-restrike` (a new voice per strike; with 16 voices a layer against 48 shared slots it steals sooner). Both off by default (D22).
 
-Not settled: mono and legato under the pedal (editing the voice mode had no effect in the harness), arpeggiator and KB Hold, sample-wave voices (the voice record carries a "pedal full" word whose consumer was not traced), release timing on hardware.
+Mono and Legato under the pedal were run by booting a patched program instead ([synth-voice-mode](synth-voice-mode.md) section 5); editing the voice mode had no effect in this harness. The "pedal full" flag named there is one consumer of the word below. Not settled: arpeggiator and KB Hold, sample-wave voices (the voice record carries a "pedal full" word whose consumer was not traced), release timing on hardware.
 
 ## Implications
 
-- The ARM hold logic is traced (s5). Promoting `--synth-sustain-pedal` still needs a second clip with the pedal and a synth layer, and the owner's approval.
+- D1314 (2026-12-23) turns the program bit on by default in the engine and the offline renders, as the app and the plugin already did. `--legacy-synth-sustain-pedal` restores the released layers.
+- The ARM hold logic is traced (s5). The second clip with the pedal and a synth layer was not measured and the release timing against hardware stays open, so merging D1314 is where the owner accepts or rejects this default.
 - The five exception programs are the check for the trace: their synth layer must not hold.
 - The piano (default 1) and organ (default 0) bits are not decoded by this change.
 

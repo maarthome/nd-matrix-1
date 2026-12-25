@@ -9,16 +9,16 @@
 //!   ([`super::fw_velocity::effective_g`]: `g`, and 128 for `g = 127`). Positive words, the
 //!   filter chain, the oscillator chain, the decay and the release are not scaled. A harder key
 //!   (larger `g`) therefore attacks faster; a soft key attacks up to 128 / `G` slower in index.
-//! * **Decay sustain level.** The decay record of every chain stops at `thr = 0.5`; the value is
+//! * **Decay sustain level (oracle only; the full machine rewrites it, D1525).** The decay record of every chain stops at `thr = 0.5`; the value is
 //!   the image default (`DM(0xC0DCE`), never written by the ARM in the recall or key streams) and
 //!   does not depend on the rate word, `g` or the key.
 //!
 //! Tags (`.agents/rules/provenance-in-code.md`): both facts are VERIFIED against the oracle on
-//! the chain output (see each item). The engine does **not** apply the 0.5 floor to the amp: there
-//! the chain level is the audible gain, the stage that turns the amp chain into audio is not
-//! observed by the oracle or the LLE, and the manual has a finite Decay fade to silence
-//! (EMPIRICAL, manual p.33; `docs/research/synth-adr-sustain-consumer.md`). The filter keeps the
-//! floor: its chain level is seen at the cutoff tap. Spec: `docs/specs/synth-engine.md` s4.8.
+//! the chain output (see each item). The engine applies the 0.5 floor to neither chain: on the amp
+//! the manual has a finite Decay fade to silence (EMPIRICAL, manual p.33;
+//! `docs/research/synth-adr-sustain-consumer.md`), and on the full emulated machine the filter
+//! envelope of a played note falls to the base cutoff (`docs/research/synth-filter-env-floor.md`,
+//! D1380). Spec: `docs/specs/synth-engine.md` s4.8.
 
 use super::fw_knob_laws::rate_index_for_knob;
 use super::fw_velocity::effective_g;

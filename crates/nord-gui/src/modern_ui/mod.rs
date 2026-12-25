@@ -8,6 +8,7 @@
 //! - Collapsible Performance Footer (Wheels / 2D XY Pad + 4-Zone Keybed)
 //! - In-Window Preset Browser, Save Modal, 10-Section Settings Sidebar, and First-Run Setup Wizard
 
+pub mod arp_pattern;
 pub mod bays;
 pub mod drop;
 pub mod footer;
@@ -15,6 +16,8 @@ pub mod fx_focus;
 pub mod fx_modes;
 pub mod layer_ops;
 pub mod layer_views;
+pub mod menu_persist;
+mod meter;
 pub mod overlays;
 pub mod persist;
 pub mod preset_undo;
@@ -39,6 +42,13 @@ use egui::{Color32, CornerRadius, Stroke, Ui, Vec2};
 use nord_core::midi::MidiEvent;
 use nord_core::morph::MorphSource;
 use theme::{ACCENT_FX, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH, ACCENT_WARN, TEXT_MUTED};
+/// Widths of the top bar's groups, to wrap them as a whole. EMPIRICAL: measured from the painted
+/// groups at UI scale 1.0 (points do not change with the scale), with a few points of margin.
+const CLOCK_GROUP_W: f32 = 170.0;
+const LAYOUT_GROUP_W: f32 = 165.0;
+const SCALE_GROUP_W: f32 = 100.0;
+const RIGHT_GROUP_W: f32 = 260.0;
+
 use widgets::{
     arc_knob, chip_button, close_icon_button, gear_button, m1_badge, morph_capsule_pill,
     star_button, step_arrow_button, undo_icon_button,
@@ -342,7 +352,14 @@ pub fn render_modern_ui(
     // 5. In-Window Overlays
     overlays::render_preset_browser(ctx, state, modern, audio, library);
     overlays::render_save_modal(ctx, state, modern);
-    overlays::render_settings_drawer(ctx, modern, audio, library, os_update);
+    overlays::render_settings_drawer(
+        ctx,
+        modern,
+        &mut state.program_ui.menu,
+        audio,
+        library,
+        os_update,
+    );
     overlays::render_setup_wizard(ctx, modern, audio, library, os_update);
 
     // 6. Floating Toast Notification
@@ -385,6 +402,8 @@ fn render_top_bar(
     all_ready: bool,
 ) {
     let now = ui.ctx().input(|i| i.time);
+    // Fixed before any widget: a group that overflows would widen `max_rect` with it.
+    let right_edge = ui.max_rect().right();
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = Vec2::new(5.0, 6.0);
         // Brand: Black M1 + ND MATRIX 1 (optically centered to 26px bar height)
@@ -495,12 +514,13 @@ fn render_top_bar(
         if pill_resp.clicked() {
             modern.browser_open = !modern.browser_open;
         }
-        let is_fav = modern.is_favorite(&state.prog_id);
+        let fav_key = overlays::current_fav_key(state, modern, library);
+        let is_fav = modern.is_favorite(&fav_key);
         if star_button(ui, is_fav)
             .on_hover_text("Toggle Favorite")
             .clicked()
         {
-            let added = modern.toggle_favorite(&state.prog_id);
+            let added = modern.toggle_favorite(&fav_key);
             modern.show_toast(
                 if added {
                     "Added to Favorites"
@@ -552,7 +572,15 @@ fn render_top_bar(
             modern.show_toast("Undo", now);
         }
 
+        // Frames do not wrap on their own: start a new row when the next group would not fit.
+        let fit = |ui: &mut Ui, width: f32| {
+            if ui.cursor().left() + width > right_edge {
+                ui.end_row();
+            }
+        };
+
         // Grouped Master Clock Pill (uniform 24px height, centered items — matches HTML)
+        fit(ui, CLOCK_GROUP_W);
         egui::Frame::NONE
             .fill(theme::bg_inset())
             .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
@@ -634,6 +662,8 @@ fn render_top_bar(
                 });
             });
 
+        fit(ui, LAYOUT_GROUP_W);
+
         // Segmented Responsive Layout Switcher [ Auto | Inline | 2x2 | Tabs ] (exact 24px height)
         egui::Frame::NONE
             .fill(theme::bg_inset())
@@ -697,6 +727,7 @@ fn render_top_bar(
                 });
             });
         // Grouped Font / UI Scale capsule [ A-  100%  A+ ] (uniform 24px height)
+        fit(ui, SCALE_GROUP_W);
         egui::Frame::NONE
             .fill(theme::bg_inset())
             .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
@@ -768,11 +799,7 @@ fn render_top_bar(
                 .on_hover_text("All Notes Off (MIDI Panic)")
                 .clicked()
             {
-                audio.send_keyboard_midi(MidiEvent::ControlChange {
-                    channel: 0,
-                    controller: nord_core::midi::cc::ALL_NOTES_OFF,
-                    value: 0,
-                });
+                panic(state, audio);
                 modern.show_toast("All Notes Off (Panic)", now);
             }
             if gear_button(ui, modern.settings_open)
@@ -813,29 +840,7 @@ fn render_top_bar(
             {
                 // Live ballistic peak meter driven by instantaneous per-block audio peak
                 let raw_peak = audio.meter().live_peak().clamp(0.0, 1.0);
-                // The level of the sound itself: a held note that has decayed shows a low level
-                // (issue #968), no stand-in value while keys are down.
-                let target = if raw_peak > 0.002 {
-                    raw_peak.powf(0.55).clamp(0.0, 1.0)
-                } else {
-                    0.0
-                };
-                let sm_id = egui::Id::new("ndm1_live_meter_level");
-                let prev: f32 = ui.ctx().data(|d| d.get_temp(sm_id).unwrap_or(0.0));
-                let cur = if target > prev {
-                    prev + (target - prev) * 0.55
-                } else {
-                    let decayed = prev * 0.88;
-                    if decayed < 0.004 && target <= 0.002 {
-                        0.0
-                    } else {
-                        decayed.max(target)
-                    }
-                };
-                ui.ctx().data_mut(|d| d.insert_temp(sm_id, cur));
-                if cur > 0.004 || target > 0.004 {
-                    ui.ctx().request_repaint();
-                }
+                let cur = meter::level(ui.ctx(), raw_peak);
 
                 let meter_color = |t: f32| -> Color32 {
                     let t = t.clamp(0.0, 1.0);
@@ -933,20 +938,32 @@ fn render_top_bar(
                 audio.send_command(AudioCommand::SetMasterVolume(state.master_volume));
             }
         };
-        let rem_w = ui.max_rect().right() - ui.cursor().left();
-        if rem_w >= 260.0 {
-            ui.with_layout(
-                egui::Layout::right_to_left(egui::Align::Center),
-                right_block,
-            );
-        } else {
-            ui.end_row();
-            ui.with_layout(
-                egui::Layout::right_to_left(egui::Align::Center),
-                right_block,
-            );
-        }
+        fit(ui, RIGHT_GROUP_W);
+        ui.with_layout(
+            egui::Layout::right_to_left(egui::Align::Center),
+            right_block,
+        );
     });
+}
+
+/// Panic (manual p.40): releases what the UI holds and silences the engine. The engine command
+/// works with Local Control Off too, where the keyboard's CC 123 only goes out over MIDI.
+fn panic(state: &mut Stage4PanelState, audio: &AudioHandle) {
+    let mut out = Vec::new();
+    state.computer_kb.release_all(&mut out);
+    out.push(MidiEvent::ControlChange {
+        channel: 0,
+        controller: nord_core::midi::cc::ALL_NOTES_OFF,
+        value: 0,
+    });
+    for ev in out {
+        audio.send_keyboard_midi(ev);
+    }
+    state.mouse_held_note = None;
+    state.pitch_stick = 0.0;
+    // the engine's Panic keeps the bend, so centre it as the stick shows
+    footer::send_pitch_bend(audio, 0.0);
+    audio.send_command(AudioCommand::Program(ProgramEdit::Panic));
 }
 
 fn render_morph_ribbon(
@@ -965,7 +982,8 @@ fn render_morph_ribbon(
         for (idx, lbl, lvl) in [
             (0u8, "Mod Wheel", state.mod_wheel),
             (1u8, "Aftertouch", modern.aftertouch),
-            (2u8, "Ctrl Pedal", 0.45_f32),
+            // no control pedal value reaches the UI
+            (2u8, "Ctrl Pedal", 0.0_f32),
         ] {
             let active = modern.morph_assign_source == Some(idx);
             if morph_capsule_pill(ui, lbl, active || lvl > 0.05, active, lvl)
@@ -1039,7 +1057,7 @@ fn render_morph_ribbon(
                             ui.painter().text(
                                 lbl_rect.center(),
                                 egui::Align2::CENTER_CENTER,
-                                format!("{:+} st", modern.transpose),
+                                format!("{:+} st", modern.transpose + state.program_transpose),
                                 egui::FontId::monospace(10.0),
                                 theme::text_primary(),
                             );
@@ -1132,7 +1150,7 @@ fn render_morph_ribbon(
                                     .on_hover_text(format!("Layer Scene {lbl}"))
                                     .clicked()
                                 {
-                                    modern.scene_ii = is_ii;
+                                    modern.show_scene(state, is_ii);
                                     audio.send_command(AudioCommand::Program(
                                         ProgramEdit::LayerScene2(is_ii),
                                     ));
@@ -1235,6 +1253,12 @@ fn step_program(
 }
 
 #[cfg(test)]
+mod shell_tests;
+
+#[cfg(test)]
+mod showback_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -1296,5 +1320,19 @@ mod tests {
                 );
             });
         }
+    }
+
+    #[test]
+    fn panic_centres_the_pitch_bend_it_shows_centred() {
+        let (audio, rx) = AudioHandle::new();
+        let mut state = Stage4PanelState {
+            pitch_stick: 0.6,
+            ..Default::default()
+        };
+        panic(&mut state, &audio);
+        assert!(rx.try_iter().any(|c| matches!(
+            c,
+            AudioCommand::Keyboard(MidiEvent::PitchBend { value: 8192, .. })
+        )));
     }
 }

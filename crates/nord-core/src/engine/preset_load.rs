@@ -74,6 +74,11 @@ impl Stage4Engine {
             organ.rotary_drive = (org.rotary_drive / 10.0).clamp(0.0, 1.0);
         }
         self.load_vox_vibrato(org);
+        let farfisa = org.farfisa_vibrato_type().unwrap_or(0);
+        (
+            self.organ_a.farfisa_vibrato_type,
+            self.organ_b.farfisa_vibrato_type,
+        ) = (farfisa, farfisa);
         Self::apply_fx_chain(&mut self.fx_chains[0], &org.fx);
         Self::apply_fx_chain(&mut self.fx_chains[1], &org.fx);
         self.route_wah_pedal_chain(0);
@@ -91,6 +96,7 @@ impl Stage4Engine {
         };
         piano.category = dec.category;
         piano.timbre = dec.timbre;
+        piano.timbre_rocker = dec.timbre_raw;
         piano.touch = dec.touch;
         piano.string_resonance_enabled = dec.string_res;
         piano.pedal_noise_enabled = dec.pedal_noise;
@@ -217,6 +223,21 @@ mod tests {
     }
 
     #[test]
+    fn a_program_gives_both_organ_layers_its_farfisa_vibrato_type() {
+        // bits 135 and 136 of the organ block
+        let mut payload = [0; OrganPresetDecoded::PAYLOAD_LEN];
+        payload[16] = 0b0000_0001;
+        let org = OrganPresetDecoded::unpack(&payload).unwrap();
+        assert_eq!(org.farfisa_vibrato_type(), Some(2));
+        let mut e = Stage4Engine::new(48_000.0);
+        e.apply_organ_section(&org);
+        assert_eq!(e.organ_a.farfisa_vibrato_type, 2);
+        assert_eq!(e.organ_b.farfisa_vibrato_type, 2);
+        e.apply_organ_section(&OrganPresetDecoded::default());
+        assert_eq!(e.organ_a.farfisa_vibrato_type, 0, "no stored payload");
+    }
+
+    #[test]
     fn organ_preset_sets_model_drawbars_level_and_scene() {
         let mut e = Stage4Engine::new(48_000.0);
         e.scene.scene_2_mask = 0b111_1111;
@@ -268,6 +289,30 @@ mod tests {
             "section load sets A"
         );
         assert_eq!(e.scene.scene_2_mask & PIANO_BITS, 0);
+    }
+
+    #[test]
+    fn piano_rocker_value_is_kept_through_load_and_export() {
+        let mut p = PianoPresetDecoded::default();
+        p.layer_a.timbre = crate::piano::PianoTimbre::Bright;
+        p.layer_a.timbre_raw = Some(6);
+        let mut e = Stage4Engine::new(48_000.0);
+        e.apply_piano_section(&p);
+        assert_eq!(e.piano_a.timbre_rocker, Some(6));
+        let out = e.export_program(&crate::cbin::ProgramDecoded::default());
+        assert_eq!(out.piano.layer_a.timbre_raw, Some(6));
+    }
+
+    #[test]
+    fn export_writes_the_rocker_value_that_plays_over_any_template() {
+        let mut template = crate::cbin::ProgramDecoded::default();
+        template.piano.layer_a.timbre = crate::piano::PianoTimbre::Bright;
+        template.piano.layer_a.timbre_raw = Some(6);
+        // no rocker value on the layer: it plays the canonical one
+        let mut e = Stage4Engine::new(48_000.0);
+        e.piano_a.timbre = crate::piano::PianoTimbre::Bright;
+        let out = e.export_program(&template);
+        assert_eq!(out.piano.layer_a.timbre_raw, Some(3));
     }
 
     #[test]

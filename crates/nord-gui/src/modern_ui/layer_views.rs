@@ -101,6 +101,9 @@ pub struct PianoView {
     pub soft_release: bool,
     pub dyn_comp: u8,
     pub unison: u8,
+    /// STRING RES and PED NOISE of the layer.
+    pub string_res: bool,
+    pub pedal_noise: bool,
     /// PIANO SELECT type, TIMBRE and KB TOUCH of the layer.
     pub category: PianoCategory,
     pub timbre: PianoTimbre,
@@ -115,6 +118,8 @@ impl PianoView {
             soft_release: m.piano_soft_rel,
             dyn_comp: m.piano_dyn_comp,
             unison: m.piano_unison,
+            string_res: s.string_res,
+            pedal_noise: s.pedal_noise,
             category: s.piano_cat,
             timbre: s.piano_timbre,
             touch: s.piano_touch,
@@ -128,6 +133,8 @@ impl PianoView {
             soft_release: d.soft_release,
             dyn_comp: d.dyn_comp.min(3),
             unison: d.unison.min(3),
+            string_res: d.string_res,
+            pedal_noise: d.pedal_noise,
             category: d.category,
             timbre: d.timbre,
             touch: d.touch,
@@ -140,6 +147,8 @@ impl PianoView {
         m.piano_soft_rel = self.soft_release;
         m.piano_dyn_comp = self.dyn_comp;
         m.piano_unison = self.unison;
+        s.string_res = self.string_res;
+        s.pedal_noise = self.pedal_noise;
         s.piano_cat = self.category;
         s.piano_timbre = self.timbre;
         s.piano_touch = self.touch;
@@ -147,15 +156,17 @@ impl PianoView {
 }
 
 impl Default for PianoView {
-    /// Engine defaults: no octave shift, soft release on, dyn comp 1, no unison, and the panel's
-    /// type, timbre and touch (the Modern UI defaults of layer A).
+    /// Engine defaults (`PianoLayer::new`): no octave shift, soft release off, dyn comp off, no
+    /// unison, String Res and Pedal Noise on, and the panel's type, timbre and touch.
     fn default() -> Self {
         let s = Stage4PanelState::default();
         Self {
             octave: 0,
-            soft_release: true,
-            dyn_comp: 1,
+            soft_release: false,
+            dyn_comp: 0,
             unison: 0,
+            string_res: true,
+            pedal_noise: true,
             category: s.piano_cat,
             timbre: s.piano_timbre,
             touch: s.piano_touch,

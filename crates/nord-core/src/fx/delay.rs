@@ -34,9 +34,20 @@ impl LayerFxChain {
         (target_ms * 0.001 * self.sample_rate).clamp(1.0, (DELAY_LINE_LEN - 8) as f32)
     }
 
-    /// Snaps the smoothed analog delay read position to the current target without slewing.
+    /// Program load: snaps the smoothed delay read position to the current target without slewing
+    /// and drops any time cross-fade.
     pub fn snap_delay_time(&mut self, bpm: f32) {
         self.delay_smoothed_samples = self.target_delay_samples(bpm);
+        self.fw_delay_fade.park();
+    }
+
+    /// A tempo change while playing (Master Clock tap): the engine's read position snaps to the new
+    /// time as on a load, but the firmware's cross-fade (`delay_time_fade`) keeps its old tap, and
+    /// the firmware Analog glide (`delay_analog_fw`) glides there.
+    pub(crate) fn retune_delay_time(&mut self, bpm: f32) {
+        if !(self.delay_analog && self.firmware_fx.delay_analog_fw) {
+            self.delay_smoothed_samples = self.target_delay_samples(bpm);
+        }
     }
 
     /// Delay feedback effect on one repeat (`l`, `r`): Ensemble / Vibe / Chorus / Flam / Space.
@@ -144,12 +155,42 @@ impl LayerFxChain {
         out
     }
 
+    /// The two delay lines at `read_delay` samples; with `delay_time_fade` a time change in Digital
+    /// mode cross-fades between the old and new tap.
+    fn read_delay_taps(&mut self, read_delay: f32) -> [f32; 2] {
+        let w = self.delay_write_idx;
+        let at = |buf: &[f32], d: f32| read_ring_interpolated(buf, w, d);
+        let fade = self.firmware_fx.delay_time_fade && !self.delay_analog;
+        if !fade {
+            self.fw_delay_fade.park();
+            return [
+                at(&self.delay_buf_l, read_delay),
+                at(&self.delay_buf_r, read_delay),
+            ];
+        }
+        let t = self
+            .fw_delay_fade
+            .advance(read_delay, self.sample_rate, self.delay_unit);
+        [&self.delay_buf_l, &self.delay_buf_r].map(|buf| {
+            if t.weight >= 1.0 {
+                at(buf, t.new)
+            } else {
+                at(buf, t.new) * t.weight + at(buf, t.old) * (1.0 - t.weight)
+            }
+        })
+    }
+
     pub(super) fn process_delay(&mut self, l: f32, r: f32, bpm: f32, inv_fs: f32) -> [f32; 2] {
         if !self.delay_enabled {
             self.park_delay_stages();
+            self.fw_delay_fade.park();
+            self.fw_delay_loop.clear();
             return [l, r];
         }
         let target_samples = self.target_delay_samples(bpm);
+        // `delay_bus_scale`: the stage runs in FX bus units (`1.0`, a no-op, with it off).
+        let scale = self.delay_scale();
+        let (l, r) = (l * scale, r * scale);
 
         // `delay_analog_fw` replaces the engine's Analog model with what `kDlyMode` turns on in
         // the firmware: glide, saturation of the line write and a low-pass on the wet output.
@@ -171,13 +212,21 @@ impl LayerFxChain {
         let read_delay = self
             .delay_smoothed_samples
             .clamp(1.0, (DELAY_LINE_LEN - 4) as f32);
-        let tap_l = read_ring_interpolated(&self.delay_buf_l, self.delay_write_idx, read_delay);
-        let tap_r = read_ring_interpolated(&self.delay_buf_r, self.delay_write_idx, read_delay);
+        let [tap_l, tap_r] = self.read_delay_taps(read_delay);
         // Feedback effect acts on every repeat (heard in the output and fed back)
         let [dl, dr] = self.process_delay_fx(tap_l, tap_r, inv_fs);
 
-        // Feedback loop HP / LP / BP filters
-        let (mut fb_l, mut fb_r) = (dl, dr);
+        // Feedback loop HP / LP / BP filters. The firmware feeds back the taps of one call ago.
+        let (piano, others) = (
+            self.firmware_fx.delay_loop_latency,
+            self.firmware_fx.delay_loop_latency_units,
+        );
+        let [mut fb_l, mut fb_r] = if piano || others {
+            self.fw_delay_loop
+                .process([dl, dr], self.sample_rate, self.delay_unit, (piano, others))
+        } else {
+            [dl, dr]
+        };
         // `delay_line` meters the all-pass output, and the routine runs the all-passes in Analog
         // mode too (they block the DC of its asymmetric saturation).
         let fw_filter =
@@ -202,11 +251,18 @@ impl LayerFxChain {
             }
         }
 
+        // D1314a: the firmware ping-pong is the default on a digital delay. On an analog delay the
+        // drive placement below is ASSUMED, and the organ unit's capture stays straight (open,
+        // `fx-delay-feedback-words.md`), so those two cases need the explicit opt-in.
+        let fw_ping_pong = self.firmware_fx.delay_ping_pong
+            && (self.firmware_fx.delay_ping_pong_analog
+                || (!self.delay_analog && !self.organ_unit));
+
         if self.delay_analog && !fw_analog {
             // ASSUMED: the firmware matrix crosses left to right at unity, so the drive is applied
             // only on the pass scaled by the feedback; with it on both, the small-signal round trip
             // is 1.15^2 * fb and grows from fb 0.76 up.
-            let unity_cross = self.delay_ping_pong && self.firmware_fx.delay_ping_pong;
+            let unity_cross = self.delay_ping_pong && fw_ping_pong;
             fb_l = (fb_l * if unity_cross { 1.0 } else { 1.15 }).tanh();
             fb_r = (fb_r * 1.15).tanh();
         }
@@ -222,7 +278,7 @@ impl LayerFxChain {
         let fb = self.delay_feedback.clamp(0.0, 0.95);
         let mut write = if !self.delay_ping_pong {
             [l * send + fb_l * fb, r * send + fb_r * fb]
-        } else if self.firmware_fx.delay_ping_pong {
+        } else if fw_ping_pong {
             SendMatrix::ping_pong(send, fb).sends([l, r], [fb_l, fb_r])
         } else {
             let mono_in = 0.5 * (l + r) * send;
@@ -254,13 +310,41 @@ impl LayerFxChain {
             self.fw_delay_analog.clear();
             [dl, dr]
         };
-        self.process_delay_stages([l * dry + dl * wet, r * dry + dr * wet])
+        let out = self.process_delay_stages([l * dry + dl * wet, r * dry + dr * wet]);
+        out.map(|v| v / scale)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_retune_leaves_the_firmware_analog_glide_to_glide() {
+        let chain = |analog: bool, firmware: bool| {
+            let mut fx = LayerFxChain::new(48_000.0);
+            fx.firmware_fx.delay_analog_fw = firmware;
+            fx.delay_enabled = true;
+            fx.delay_clock_sync = true;
+            fx.delay_analog = analog;
+            fx.snap_delay_time(240.0);
+            let before = fx.delay_smoothed_samples;
+            fx.retune_delay_time(120.0);
+            (
+                before,
+                fx.delay_smoothed_samples,
+                fx.target_delay_samples(120.0),
+            )
+        };
+        // only the firmware Analog glide keeps the old position for `process_delay` to move
+        let (before, after, target) = chain(true, true);
+        assert_eq!(after, before);
+        assert!(target > before);
+        for (analog, firmware) in [(false, false), (false, true), (true, false)] {
+            let (_, after, target) = chain(analog, firmware);
+            assert_eq!(after, target, "analog {analog} firmware {firmware}");
+        }
+    }
 
     #[test]
     fn snap_delay_time_follows_the_tempo() {

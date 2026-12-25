@@ -184,11 +184,11 @@ Wiring: opt-in `FirmwareFx::mod1_clock` (`--fx-mod1-clock`, `fx/mod1_clock.rs`).
 
 ## Follow-ups
 
-0. Compare a hardware recording of a WAH or PUMP program (A:25 against `--firmware-fx` with Master Clock sync); find the writer of the PUMP counter (OQ36); check the 2-frame versus 4-frame call of the A-PAN / TREM stages on the piano unit (s7).
+0. ~~Compare a hardware recording of a WAH or PUMP program~~ not needed for parity: the ports equal the FX chip ([fx-vs-oracle](fx-vs-oracle.md) s2.1); the PUMP counter writer is answered (D316). Check the 2-frame versus 4-frame call of the A-PAN / TREM stages on the piano unit (s7).
 
 1. Model `0x12379B` (Fx2 type 0, Phaser) and `0x12348D` / `0x123539` (Fx2 types 2, 3) with the same tools: their instance words are static image DM like the A-PAN row.
 2. Find the Dly feedback-effect instance words (activation path, [fx-contexts](fx-contexts.md) s7) so the `0x123A7B` family can be modelled on a real instance.
-3. Compare a hardware recording of A-PAN and TREM at two rates against `ns4 render-patch --firmware-fx`.
+3. ~~Compare a hardware recording of A-PAN and TREM~~ not needed for parity: the ports equal the FX chip ([fx-vs-oracle](fx-vs-oracle.md) s2.1 and s3).
 
 ## Reproduce
 
@@ -203,4 +203,4 @@ cargo test -p nord-core --lib fx::
 
 **Update D152 (2026-11-17, [pump-dsp-source](pump-dsp-source.md)).** `DM(0xC0230)` is not the head of the SMP frame (frame A is `0xC0234`); the word sits in the FX strip filled by 2D receive DMA. No SMP image store and no ARM tempo word to any DSP was found in the paths run; the 32 beat span and the zero at the clock start stay ASSUMED.
 
-**Update D316 / D353 / D366 (2026-12-22 docs correction).** Superseded: the writer is a PNO core 1 accumulator ([pump-clock-writer](pump-clock-writer.md)), 32 beats per wrap (VERIFIED), starting at zero with the DSP and never reset; the word reaches the FX strip through PNO core 2 ([oq36-pno-fx-transfer](oq36-pno-fx-transfer.md)); the duck rate is checked in the oracle at five tempos ([pump-clock-oracle](pump-clock-oracle.md)).
+**Update D316 / D353 / D366 (2026-12-22 docs correction).** Superseded: the writer is a PNO core 1 accumulator ([pump-clock-writer](pump-clock-writer.md)), 32 beats per wrap (VERIFIED), starting at zero with the DSP; no ARM write resets it with `MasterClockKbdSync` = 0, and value 2 restarts it on a key ([pump-clock-boot-pools](pump-clock-boot-pools.md)); the word reaches the FX strip through PNO core 2 ([oq36-pno-fx-transfer](oq36-pno-fx-transfer.md)); the duck rate is checked in the oracle at five tempos ([pump-clock-oracle](pump-clock-oracle.md)).

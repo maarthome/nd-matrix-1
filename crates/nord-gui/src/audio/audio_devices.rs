@@ -4,6 +4,7 @@
 //! a snapshot of available output device names and requests a rescan or device switch through a
 //! channel; no lock is ever taken on the real-time audio callback thread.
 
+use super::buffer_ui::BufferView;
 use crossbeam_channel::{unbounded, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 
@@ -24,6 +25,8 @@ pub enum AudioDeviceCtl {
     Rescan,
     /// Switch to the requested audio output device.
     Select(AudioDeviceChoice),
+    /// Rebuild the stream with this buffer size (`None`: driver default).
+    SetBuffer(Option<u32>),
 }
 
 /// Snapshot published for the GUI.
@@ -35,6 +38,7 @@ pub struct AudioDevicesView {
     pub active: Option<String>,
     /// Error or status note (empty when running cleanly).
     pub status: String,
+    pub buffer: BufferView,
 }
 
 /// Picks the index in `names` matching `choice`, if any.
@@ -86,6 +90,13 @@ impl AudioDevices {
         }
         let _ = self.tx.send(AudioDeviceCtl::Select(choice));
     }
+
+    pub fn set_buffer(&self, frames: Option<u32>) {
+        if let Ok(mut v) = self.view.lock() {
+            v.buffer.requested = frames;
+        }
+        let _ = self.tx.send(AudioDeviceCtl::SetBuffer(frames));
+    }
 }
 
 impl AudioDevicesWorker {
@@ -97,12 +108,39 @@ impl AudioDevicesWorker {
         status: String,
     ) {
         if let Ok(mut v) = self.view.lock() {
+            let buffer = std::mem::take(&mut v.buffer);
             *v = AudioDevicesView {
                 names,
                 choice,
                 active,
                 status,
+                buffer,
             };
+        }
+    }
+
+    pub fn publish_buffer(&self, buffer: BufferView) {
+        if let Ok(mut v) = self.view.lock() {
+            v.buffer = buffer;
+        }
+    }
+}
+
+/// Row of a device list to mark for the saved device `wanted` (`None`: the first row, the
+/// default). `labels` is that first row followed by one row per entry of `names`.
+pub(crate) fn selected_row(
+    labels: &mut Vec<String>,
+    names: &[String],
+    wanted: Option<&str>,
+) -> usize {
+    let Some(wanted) = wanted else {
+        return 0;
+    };
+    match names.iter().position(|n| n == wanted) {
+        Some(i) => i + 1,
+        None => {
+            labels.push(format!("{wanted} (not connected)"));
+            labels.len() - 1
         }
     }
 }
@@ -114,21 +152,18 @@ pub fn show_selector(ui: &mut egui::Ui, id_salt: &str, devices: &AudioDevices) -
         Some(a) => format!("System Default ({a})"),
         None => "System Default".to_string(),
     };
-    let mut labels: Vec<&str> = Vec::with_capacity(v.names.len() + 1);
-    labels.push(&default_label);
-    for n in &v.names {
-        labels.push(n.as_str());
-    }
-    let mut sel_idx: usize = match &v.choice {
-        AudioDeviceChoice::SystemDefault => 0,
-        AudioDeviceChoice::Named(name) => v
-            .names
-            .iter()
-            .position(|n| n == name)
-            .map(|i| i + 1)
-            .unwrap_or(0),
+    let mut labels = vec![default_label];
+    labels.extend(v.names.iter().cloned());
+    let wanted = match &v.choice {
+        AudioDeviceChoice::SystemDefault => None,
+        AudioDeviceChoice::Named(name) => Some(name.as_str()),
     };
-    let opts: Vec<(&str, usize)> = labels.iter().enumerate().map(|(i, s)| (*s, i)).collect();
+    let mut sel_idx = selected_row(&mut labels, &v.names, wanted);
+    let opts: Vec<(&str, usize)> = labels
+        .iter()
+        .enumerate()
+        .map(|(i, s)| (s.as_str(), i))
+        .collect();
     let mut switched_to = None;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
@@ -186,6 +221,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_saved_device_that_is_gone_does_not_pose_as_the_default() {
+        let names = vec!["Speakers".to_string()];
+        let mut labels = vec!["System Default".to_string(), "Speakers".to_string()];
+        assert_eq!(selected_row(&mut labels, &names, Some("Speakers")), 1);
+        let row = selected_row(&mut labels, &names, Some("Interface"));
+        assert_ne!(row, 0, "picking the default must be a change");
+        assert_eq!(labels[row], "Interface (not connected)");
+    }
+
+    #[test]
     fn pick_device_index_resolves_named_and_default() {
         let names = vec![
             "Built-in Speakers".to_string(),
@@ -224,5 +269,20 @@ mod tests {
         );
         gui.rescan();
         assert_eq!(worker.rx.try_recv().unwrap(), AudioDeviceCtl::Rescan);
+
+        gui.set_buffer(Some(512));
+        assert_eq!(gui.snapshot().buffer.requested, Some(512));
+        assert_eq!(
+            worker.rx.try_recv().unwrap(),
+            AudioDeviceCtl::SetBuffer(Some(512))
+        );
+        // A device list refresh keeps the buffer state.
+        worker.publish(
+            vec![],
+            AudioDeviceChoice::SystemDefault,
+            None,
+            String::new(),
+        );
+        assert_eq!(gui.snapshot().buffer.requested, Some(512));
     }
 }

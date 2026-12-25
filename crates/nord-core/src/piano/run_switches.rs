@@ -17,7 +17,15 @@ impl PianoLayer {
         self.firmware_slew = old.firmware_slew;
         self.firmware_dyn_comp = old.firmware_dyn_comp;
         self.firmware_dyn_comp_law = old.firmware_dyn_comp_law;
+        self.firmware_extra_mute = old.firmware_extra_mute;
+        self.firmware_harpsichord_touch = old.firmware_harpsichord_touch;
         self.firmware_soft_release = old.firmware_soft_release;
+        self.firmware_release_time = old.firmware_release_time;
+        self.firmware_half_pedal = old.firmware_half_pedal;
+        self.firmware_deemphasis = old.firmware_deemphasis;
+        self.firmware_shaped_release = old.firmware_shaped_release;
+        self.shaped_tables = old.shaped_tables.clone();
+        self.shaped_tables_tried = old.shaped_tables_tried;
         self.firmware_key_up = old.firmware_key_up;
         self.firmware_stream_edges = old.firmware_stream_edges;
         self.firmware_unison = old.firmware_unison;
@@ -26,11 +34,16 @@ impl PianoLayer {
         self.firmware_pedal_restrike = old.firmware_pedal_restrike;
         self.firmware_timbre_gain = old.firmware_timbre_gain;
         self.firmware_string_res = old.firmware_string_res;
+        self.firmware_string_res_gate = old.firmware_string_res_gate;
         self.sample_interp = old.sample_interp;
         self.firmware_layer_law = old.firmware_layer_law;
         self.firmware_bus_scale = old.firmware_bus_scale;
         self.receiver_chain_scale = old.receiver_chain_scale;
         self.smp_ring_scale = old.smp_ring_scale;
+        self.set_pedal_noise_seed(old.pedal_model.seed());
+        self.pedal_model.set_voicing(old.pedal_model.voicing());
+        // A stored layer may carry a knock or rumble from when it was captured.
+        self.silence_pedal_noise();
     }
 }
 
@@ -44,10 +57,12 @@ mod tests {
         old.firmware_touch = false;
         old.smp_ring_scale = true;
         old.unison = 3;
+        old.set_salamander_pedal_noise(true);
         let mut fresh = PianoLayer::new(48_000.0);
         let unison = fresh.unison;
         fresh.keep_run_switches(&old);
         assert!(!fresh.firmware_touch && fresh.smp_ring_scale);
+        assert!(fresh.salamander_pedal_noise());
         assert_eq!(fresh.unison, unison);
     }
 }

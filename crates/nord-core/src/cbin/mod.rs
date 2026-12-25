@@ -2,6 +2,7 @@
 //!
 //! Spec: `docs/specs/cbin-and-presets.md`
 
+mod atomic_file;
 pub mod backup;
 pub mod backup_presets;
 pub mod backup_store;
@@ -27,6 +28,7 @@ mod program_transpose;
 pub mod sample;
 pub mod sample_style;
 pub mod sample_tail;
+pub mod sample_unison;
 pub mod section_preset;
 pub mod stored_archive;
 pub mod synth_arp;
@@ -49,6 +51,7 @@ pub use presets::*;
 pub use sample::*;
 pub use sample_style::SampleStyle;
 pub use sample_tail::{apply_tail, tail_coefficients};
+pub use sample_unison::SampleUnison;
 pub use section_preset::SectionPreset;
 pub use stored_archive::stored_archive;
 pub use synth_preset::*;

@@ -8,7 +8,6 @@
 use super::layout::{Layout, REAL_IMAGE_MIN};
 use super::sysbus::{COMM_COUNT, FAKE_BASE, PORT1_BASE, PORT2_BASE};
 use super::{Hook, Machine, Stop, LOW_MEMORY, SENTINEL, STACK_TOP};
-use crate::cpu::Bus;
 
 /// VERIFIED: load address of `bank0_CODE.bin` = the `target_address` of the CODE segment in the OS
 /// container (v1.66 and v1.68, `ns4 inspect <container> --verify`), the EMIFB SDRAM base of data
@@ -20,7 +19,10 @@ pub const SRAM_BASE: u32 = 0x8000_0000;
 const RAM_SIZE: u32 = 0x0100_0000;
 /// ASSUMED: size of the fake DSP object/port region (`tools/arm_emu.py`).
 const FAKE_SIZE: u32 = 0x2_0000;
-/// ASSUMED: the comm objects pad path 2 messages with a zero word for chips 0..=2 (FX, PNO, ORG).
+/// VERIFIED (the values): the pad flags of chips 0..=4 (FX, PNO, ORG, SY, SMP), equal to the bytes
+/// at `+0x90..+0x94` of the port object the firmware of OS v1.66 and v1.68 builds during the boot
+/// (`the_firmware_port_object_holds_the_pad_flags`, error 0). That a set flag adds a zero word to
+/// a path 2 message is read from the sender code (`tools/arm_emu.py`), not from this check.
 pub const PAD: [u8; 5] = [1, 1, 1, 0, 0];
 // The OS-version dependent addresses (flow control, comm table, `operator new`, the stubbed
 // functions, init array, application thunk, main loop, AINTC table) are in `layout.rs`.
@@ -76,22 +78,43 @@ impl Machine {
             self.write32(self.layout.comm_table + 4 * (c + 1), obj);
         }
         self.write32(self.layout.port_object_ptr, FAKE_BASE);
+        // ASSUMED: the DSP link flow control always passes. 31,851 hits; returning 0 moves nothing
+        // in the lane (audit s5.4).
         self.add_hook(self.layout.flow_control, Hook::Return(1));
     }
 
     /// `install_boot_stubs` + `install_ui_stubs(display_stubs=True)` of the Python harness.
+    ///
+    /// Every answer below is ASSUMED: a harness stand-in for a firmware function, not a measured
+    /// behaviour. Hits (boot plus 1,900 ticks, v1.66 and v1.68) and what a changed answer moved are
+    /// from `docs/research/lle-assumption-audit.md` s5.4 (`arm-poll-census`,
+    /// `tools/lle_sensitivity.py`); "none" is about that lane only and does not show the answer is
+    /// right. The meaning of each replaced function is read from its use, also ASSUMED.
     pub fn install_boot_stubs(&mut self) {
+        // ASSUMED: a call into unmapped low memory returns 0. 25 hits; answering 1 moves only
+        // the ARM hash.
         self.guard_null_calls();
         self.heap_top = HEAP_BASE;
+        // ASSUMED: 101,576 hits, never frees; moving the heap base moves only the ARM hash.
         self.add_hook(self.layout.operator_new, Hook::BumpNew);
+        // ASSUMED: 1 hit, the MMU stays off; removing the stub moves only the boot count.
         self.add_hook(self.layout.mmu_enable_mcr, Hook::SkipInsn);
+        // ASSUMED: 1 hit; answering 1 or removing it moves only the boot count.
         self.add_hook(self.layout.dsp_download, Hook::Return(0));
+        // ASSUMED: 4 hits; answering 1 moves nothing, removing it makes the run fail.
         self.add_hook(self.layout.spi_download_block, Hook::Return(0));
+        // ASSUMED: 88,464 hits; answering 1 moves nothing (the real kind 8 blinks forever).
         self.add_hook(self.layout.logger, Hook::Return(0));
+        // ASSUMED: value 0, 2 hits; value 1 moves nothing.
         self.add_hook(self.layout.board_config_query, Hook::BoardConfig);
+        // ASSUMED: removed by `prepare_system`, so 0 hits in the lane; not measured.
         self.add_hook(self.layout.event_insert, Hook::Return(0));
+        // ASSUMED: DSP reply 0, 30,021 hits; a boot answer of 1 makes the run fail (OQ51).
         self.add_hook(self.layout.spi_transfer, Hook::SpiTransfer);
+        // ASSUMED on hardware; a no-op on the boot, where `r5` is already 0 at all 24 hits
+        // (v1.66 and v1.68, `firmware_evidence_tests`). `r5 = 1` moves messages and core pno1.
         self.add_hook(self.layout.spi_count_check, Hook::ZeroR5);
+        // ASSUMED: removed by `prepare_system`, so 0 hits in the lane; not measured.
         self.add_hook(self.layout.text_measure, Hook::Return(0));
         self.bus.mem.map(HIGH_PAGE, 0x1_0000);
     }
@@ -168,35 +191,6 @@ impl Machine {
         }
         stop
     }
-
-    /// Run the registered handler of system interrupt `irq` as a call (`arm_steady.inject_irq`).
-    pub fn inject_irq(&mut self, irq: u32) -> u32 {
-        if self.cpu.irq_off {
-            self.irq_while_masked += 1;
-        }
-        let handler = self.bus.read32(self.layout.irq_table + 4 * irq);
-        if handler != 0 {
-            let saved = self.bus.tick_step;
-            if saved == 0 && self.irq_tick_step != 0 {
-                // continue from the word the firmware holds, then count per read
-                let a = super::sysbus::TICK_ADDRESS;
-                self.bus.tick_t =
-                    u64::from(self.bus.mem.read32(a)) | u64::from(self.bus.mem.read32(a + 4)) << 32;
-                self.bus.tick_step = self.irq_tick_step;
-                self.bus.irq_t0 = Some(self.bus.tick_t);
-            }
-            let (_, stop) = self.call_preserving(handler, &[], 2_000_000);
-            if stop != Stop::Until {
-                self.irq_unfinished += 1;
-            }
-            if saved == 0 && self.irq_tick_step != 0 {
-                // the counter keeps what the handler saw: the main line reads it afterwards
-                self.bus.tick_step = 0;
-                self.bus.irq_t0 = None;
-            }
-        }
-        handler
-    }
 }
 
 #[cfg(test)]
@@ -235,57 +229,6 @@ mod tests {
     }
 
     #[test]
-    fn a_timer_handler_that_does_not_return_in_its_budget_is_counted() {
-        let run = |first_word: u32| {
-            let mut m = Machine::new();
-            m.bus.mem.write32(0xC000_0000, first_word);
-            m.bus
-                .mem
-                .write32(m.layout.irq_table + 4 * TIMER_IRQ, 0xC000_0000);
-            m.inject_irq(TIMER_IRQ);
-            m.irq_unfinished
-        };
-        assert_eq!(run(0xE12F_FF1E), 0, "`bx lr` returns at once");
-        assert_eq!(
-            run(0xEAFF_FFFE),
-            1,
-            "`b .` is abandoned at the 2,000,000 cap"
-        );
-    }
-
-    #[test]
-    fn the_tick_word_counts_inside_an_interrupt_only_when_asked() {
-        let run = |step: u64| {
-            let mut m = Machine::new();
-            let words = [
-                0xE59F_1008u32,
-                0xE591_0000,
-                0xE591_2000,
-                0xE12F_FF1E,
-                0x8000_1DC0,
-            ];
-            for (i, w) in words.iter().enumerate() {
-                m.bus.mem.write32(0xC000_0000 + 4 * i as u32, *w);
-            }
-            m.bus
-                .mem
-                .write32(m.layout.irq_table + 4 * TIMER_IRQ, 0xC000_0000);
-            m.bus.mem.write32(0x8000_1DC0, 100);
-            m.bus.tick_step = 0;
-            m.irq_tick_step = step;
-            m.inject_irq(TIMER_IRQ);
-            (m.bus.tick_t, m.bus.tick_step)
-        };
-        assert_eq!(run(0).1, 0);
-        assert_eq!(run(0).0, 0, "frozen: the word is never advanced");
-        assert_eq!(
-            run(5),
-            (110, 0),
-            "two reads of 5 from the held 100, then frozen again"
-        );
-    }
-
-    #[test]
     fn run_chunked_zeroes_low_memory_between_chunks_and_stops_at_pc() {
         let mut m = tiny();
         m.guard_null_calls();
@@ -316,40 +259,6 @@ mod tests {
     }
 
     #[test]
-    fn inject_irq_calls_the_registered_handler_and_restores_state() {
-        let mut m = tiny();
-        // handler at 0xC0000100: add r4,r4,#1 ; bx lr   (r4 is callee-saved here: prove restore)
-        m.bus.mem.write32(0xC000_0100, 0xE284_4001);
-        m.bus.mem.write32(0xC000_0104, 0xE12F_FF1E);
-        m.write32(Layout::V166.irq_table + 4 * TIMER_IRQ, 0xC000_0100);
-        m.cpu.r = [0; 16];
-        m.cpu.r[4] = 10;
-        m.cpu.r[13] = 0x7000_8000;
-        m.cpu.r[15] = 0xC000_0000;
-        assert_eq!(m.inject_irq(TIMER_IRQ), 0xC000_0100);
-        assert_eq!(
-            (m.reg(4), m.reg(13), m.reg(15)),
-            (10, 0x7000_8000, 0xC000_0000)
-        );
-        assert_eq!(m.cpu.insns, 2);
-    }
-
-    #[test]
-    fn an_unreadable_real_size_image_is_refused_with_the_reason() {
-        let mut m = Machine::new();
-        let err = m.prepare(&vec![0u8; REAL_IMAGE_MIN], &[]).unwrap_err();
-        assert_eq!(err, Stop::UnknownImage);
-        assert!(!m.layout_known);
-        let why = m.stop_reason(err);
-        assert!(
-            why.contains("unsupported Nord OS image") && why.contains("flow_control"),
-            "{why}"
-        );
-        // other stops keep their plain description
-        assert_eq!(m.stop_reason(Stop::Budget), "Budget");
-    }
-
-    #[test]
     fn a_short_stub_keeps_the_default_layout_without_an_error() {
         let mut m = Machine::new();
         m.load_firmware(&[0u8; 16], &[]);
@@ -376,5 +285,20 @@ mod tests {
             assert_eq!(m.read32(known.port_object_ptr), FAKE_BASE);
             assert_eq!(m.hooks[&known.flow_control], Hook::Return(1));
         }
+    }
+
+    #[test]
+    fn an_unreadable_real_size_image_is_refused_with_the_reason() {
+        let mut m = Machine::new();
+        let err = m.prepare(&vec![0u8; REAL_IMAGE_MIN], &[]).unwrap_err();
+        assert_eq!(err, Stop::UnknownImage);
+        assert!(!m.layout_known);
+        let why = m.stop_reason(err);
+        assert!(
+            why.contains("unsupported Nord OS image") && why.contains("flow_control"),
+            "{why}"
+        );
+        // other stops keep their plain description
+        assert_eq!(m.stop_reason(Stop::Budget), "Budget");
     }
 }

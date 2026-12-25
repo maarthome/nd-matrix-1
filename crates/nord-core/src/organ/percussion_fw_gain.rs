@@ -1,4 +1,4 @@
-//! Opt-in firmware dry gain of the B3 percussion (`--b3-percussion-gain on`).
+//! Firmware dry gain of the B3 percussion, default since D1314a (`--b3-percussion-gain off`).
 //!
 //! Research: `docs/research/organ-percussion-oracle.md`, D289. The real ARM writes `DM 0xB44C0 = 0.7`
 //! (`0x3F333332`) when `kB3PercEnable` is on and `1.0` when it is off, for Normal and Soft, Slow and
@@ -15,7 +15,7 @@ use super::{OrganLayer, OrganModel};
 pub(super) const PERC_ON_DRY_GAIN: f32 = 0.7;
 
 impl OrganLayer {
-    /// Switches the firmware percussion dry gain (`--b3-percussion-gain on`); default off.
+    /// Switches the firmware percussion dry gain (`--b3-percussion-gain`); default on.
     pub fn set_percussion_fw_gain(&mut self, on: bool) {
         self.percussion_fw_gain = on;
     }
@@ -25,9 +25,27 @@ impl OrganLayer {
         self.percussion_fw_gain
     }
 
+    /// Keeps the percussion partial to the B3 model, B3 Bass excluded, as the firmware does
+    /// (`--percussion-b3-only`, default off). VERIFIED (v1.66): with the percussion on, a key
+    /// writes no other word on Vox, Farfisa, Pipe or B3 Bass (`tools/arm_perc_models.py`), D1503.
+    pub fn set_percussion_b3_only(&mut self, on: bool) {
+        self.percussion_b3_only = on;
+    }
+
+    /// Whether [`Self::set_percussion_b3_only`] is on.
+    #[must_use]
+    pub fn percussion_b3_only_on(&self) -> bool {
+        self.percussion_b3_only
+    }
+
+    /// Whether this layer may add the percussion partial.
+    pub(super) fn percussion_partial_allowed(&self) -> bool {
+        !self.percussion_b3_only || (self.model == OrganModel::B3 && !self.b3_bass_mode)
+    }
+
     /// The drawbar bus scale of the percussion: the legacy dip (`0.708` for Normal while the
-    /// envelope sounds, else 1.0) or, with the opt-in, the firmware `DM 0xB44C0` (0.7 while the
-    /// percussion is enabled, 1.0 otherwise), on B3 layers only. The firmware envelope opt-in
+    /// envelope sounds, else 1.0) or, with `percussion_fw_gain` (on by default since D1314a), the firmware `DM 0xB44C0` (0.7
+    /// while the percussion is enabled, 1.0 otherwise), on B3 layers only. The firmware envelope
     /// (`percussion_fw_env.rs`) implies the latter: a dip that follows its envelope would step the
     /// held drawbars up by 3 dB when it ends.
     pub(super) fn percussion_dip(&self) -> f32 {
@@ -59,6 +77,8 @@ mod tests {
         o.percussion_enabled = enabled;
         o.percussion_soft = soft;
         o.set_percussion_fw_gain(fw);
+        // the envelope opt-out too: it implies the firmware dry gain
+        o.set_percussion_fw_env(false);
         o.drawbars = [0, 0, 8, 0, 0, 0, 0, 0, 0];
         o.note_on(69);
         o.percussion_env = env; // note_on starts the envelope at 1.0
@@ -68,7 +88,7 @@ mod tests {
     }
 
     #[test]
-    fn default_keeps_the_legacy_dip_only_for_sounding_normal_percussion() {
+    fn switched_off_keeps_the_legacy_dip_only_for_sounding_normal_percussion() {
         let base = sum(false, false, false, 0.0);
         assert!((sum(false, true, false, 1.0) / base - 0.708).abs() < 1e-6);
         assert_eq!(sum(false, true, true, 1.0), base);
@@ -123,11 +143,46 @@ mod tests {
     #[test]
     fn the_switch_reads_back_and_other_models_are_untouched() {
         let mut o = OrganLayer::new(48_000.0);
+        assert!(o.percussion_fw_gain_on(), "default since D1314a");
+        o.set_percussion_fw_gain(false);
         assert!(!o.percussion_fw_gain_on());
         o.set_percussion_fw_gain(true);
         assert!(o.percussion_fw_gain_on());
         o.model = OrganModel::Vox;
         o.percussion_enabled = true;
         assert_eq!(o.percussion_dip(), 1.0);
+    }
+
+    #[test]
+    fn b3_only_silences_the_partial_on_the_other_models_and_nothing_else() {
+        use crate::organ::types::ToneWheelSource;
+        // wheel 57 is the 2nd harmonic of note 69; only the percussion reaches it here
+        let partial = |model: OrganModel, bass: bool, b3_only: bool| {
+            let mut o = OrganLayer::new(48_000.0);
+            o.model = model;
+            o.b3_bass_mode = bass;
+            o.tonewheel_source = ToneWheelSource::Legacy;
+            o.legacy_b3 = true;
+            o.set_percussion_b3_only(b3_only);
+            assert_eq!(o.percussion_b3_only_on(), b3_only);
+            o.drawbars = [0, 0, 8, 0, 0, 0, 0, 0, 0];
+            o.note_on(69);
+            let mut buses = [[0.0f32; NUM_TONEWHEELS]; 2];
+            buses[0][57] = 1.0;
+            o.sum_drawbars(&buses, 1)[0]
+        };
+        let others = [
+            (OrganModel::Farfisa, false),
+            (OrganModel::Pipe1, false),
+            (OrganModel::Vox, false),
+            (OrganModel::B3, true),
+        ];
+        for (model, bass) in others {
+            assert!(partial(model, bass, false) > 0.01, "{model:?} {bass}");
+            assert_eq!(partial(model, bass, true), 0.0, "{model:?} {bass}");
+        }
+        let b3 = |b3_only| partial(OrganModel::B3, false, b3_only);
+        assert!(b3(true) > 0.01);
+        assert_eq!(b3(true), b3(false));
     }
 }

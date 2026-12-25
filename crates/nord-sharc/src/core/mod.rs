@@ -97,6 +97,8 @@ mod corefacts_vec_measured;
 mod cost_steady_measured;
 #[cfg(test)]
 mod ctx_costs_measured;
+#[cfg(test)]
+mod cycle_causes;
 mod cycle_costs;
 #[cfg(test)]
 mod cycle_measured;
@@ -129,6 +131,7 @@ mod site_hits;
 #[cfg(test)]
 mod stack_measured;
 mod stacks;
+mod state_hash;
 #[cfg(test)]
 pub(crate) mod support;
 mod sysregs;

@@ -23,7 +23,7 @@
 
 The ARM writes `520 v^2 / 2^23` (`0x7FFFFF / 2^23` at 127) to the organ swell words. **128 of 128 values are bit exact** at `DM 0xB450D` (`tools/arm_control_laws.py swell`). `VERIFIED`.
 
-The firmware keeps four swell words in an address table (`bank0_CODE.bin` offset `0xBB068`: `0xB458D`, `0xB454D`, `0xB450D`, `0xB44CD`). In the harness `CC4` writes `0xB450D` and `0xB458D` (and the Vox-side words), and **never `0xB44CD`**, the one the B3 processor reads (s4), also after dispatching `Edt_Org_kModel` = 0..5. `0xB44CD` is written at boot with the same law ([organ-output-law](organ-output-law.md)). That a pedal move reaches the B3 word on the instrument is `ASSUMED`; the likely reason it is not seen is that the harness program has no active B3 engine on that slot (not shown).
+The firmware keeps four swell words in an address table (`bank0_CODE.bin` offset `0xBB068`: `0xB458D`, `0xB454D`, `0xB450D`, `0xB44CD`). In the harness `CC4` writes `0xB450D` and `0xB458D` (and the Vox-side words), and **never `0xB44CD`**, the one the B3 processor reads (s4), also after dispatching `Edt_Org_kModel` = 0..5. `0xB44CD` is written at boot with the same law ([organ-output-law](organ-output-law.md)). That a pedal move reaches the B3 word on the instrument is `ASSUMED`; the likely reason it is not seen is that the harness program has no active B3 engine on that slot (not shown). **Update 2026-12-23 ([organ-pipe-b3-chain](organ-pipe-b3-chain.md)):** in the LLE `CC4 = 127` writes 1.0 to `0xB44CD` (0.6199 at boot), `VERIFIED` there; on the instrument it stays `ASSUMED`.
 
 ## 3. MIDI Volume (`CC7`)
 
@@ -67,7 +67,7 @@ Gain in dB relative to full travel:
 | Flip | Largest change | Recommendation |
 |---|---|---|
 | `--firmware-volume-law` | 19.9 dB (`v` = 7) | Flip: exact for MIDI. Check the Volume function of the pedal jack is acceptable |
-| `--firmware-swell-law` | Vox, Farfisa, Pipe: 42 dB at `v` = 1 (both near silent), 25.2 dB at `v` = 7, 12 dB at `v` = 32. B3: 8.1 dB (`v` = 31) | Flip for Vox, Farfisa, Pipe. Hold B3 until `CC4` is shown to reach `0xB44CD` (s2) and the bleed is measured on more keys |
+| `--firmware-swell-law` | Vox, Farfisa, Pipe: 42 dB at `v` = 1 (both near silent), 25.2 dB at `v` = 7, 12 dB at `v` = 32. B3: 8.1 dB (`v` = 31) | Flip for Vox, Farfisa, Pipe. `CC4` reaches `0xB44CD` in the LLE (s2 update); hold B3 until the bleed is measured on more keys |
 | `--firmware-bend-law` | under 1 cent | Little audible effect; flip with the others or leave |
 
 No flip changes a render with the pedals at rest.
@@ -78,7 +78,6 @@ The engine's linear pedal laws are about half as steep in dB as the firmware's.
 
 ## Follow-ups
 
-- Show a `CC4` write to `0xB44CD` with a B3 program loaded (before a B3 default flip).
 - Measure the B3 bleed for more keys and registrations.
 - Find the reader of the `CC11` words (Wah PED).
 - Run the bend on a Synth layer and on other ranges.

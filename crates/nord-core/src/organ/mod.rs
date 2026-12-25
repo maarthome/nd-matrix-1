@@ -9,6 +9,7 @@ mod b3_bass_alloc;
 mod b3_bass_fw;
 mod b3_bass_gen;
 mod b3_bass_layer;
+mod b3_bass_leak;
 mod b3_bass_partials;
 mod b3_bass_stage;
 #[cfg(test)]
@@ -37,12 +38,14 @@ mod b3_tail;
 mod b3_weights;
 mod b3_wheel_law;
 mod b3_wheels;
+mod cut;
 mod drawbar;
 mod drawbar_sum;
 mod farfisa_fw;
 mod farfisa_keys;
 #[cfg(test)]
 mod farfisa_keys_tests;
+mod farfisa_lfo;
 mod farfisa_proc_gain;
 mod farfisa_wheels;
 mod firmware_bank;
@@ -55,6 +58,8 @@ mod percussion_fw_env;
 mod percussion_fw_gain;
 mod percussion_poly;
 mod pipe2_wave;
+mod pipe_steps;
+pub use pipe_steps::firmware_status as pipe_steps_status;
 mod preset_live;
 mod rotary;
 pub mod rotary_cabinet;
@@ -73,7 +78,7 @@ mod vibrato_link;
 mod vox_bank;
 #[cfg(test)]
 mod vox_bank_tests;
-mod vox_image;
+mod vox_data;
 mod vox_keys;
 mod vox_layer;
 mod vox_output;
@@ -114,6 +119,7 @@ pub use b3_key_taper::firmware_status as b3_key_weights_status;
 pub use b3_key_taper::firmware_status_of as b3_key_weights_status_of;
 pub use b3_keys::{A_CAPTURED_WHEELS as B3_A_CAPTURED_WHEELS, WHEEL_GAIN as B3_WHEEL_GAIN};
 pub use b3_perc_weights::firmware_status as b3_perc_weights_status;
+pub use b3_perc_weights::firmware_status_of as b3_perc_weights_status_of;
 pub use b3_wheel_law::firmware_status as b3_wheel_law_status;
 pub use b3_wheel_law::firmware_status_of as b3_wheel_law_status_of;
 pub use b3_wheels::{
@@ -137,6 +143,7 @@ pub use output_level::{
     layer_level_gain, swell_word, OutputLevel, LEGACY_BUS_OVER_UNIT, ORGAN_BUS_GAIN, SWELL_DEFAULT,
 };
 pub use pipe2_wave::firmware_status as pipe2_wave_status;
+pub use pipe2_wave::firmware_status_of as pipe2_wave_status_of;
 pub use rotor_arm::speed_words as leslie_speed_words;
 pub use rotor_stop::{
     clamp_stop_angle, stop_angle_label, STOP_ANGLE_COUNT, STOP_ANGLE_LABELS, STOP_ANGLE_RAD,
@@ -149,6 +156,7 @@ pub use vibrato_bank::{
     gain_value, lane_matrix, smooth, wheel_hz, BANK_WHEELS, DETUNE_CENTS, GAINS_DETUNED,
     GAINS_EXACT,
 };
+pub use vox_data::{firmware_status as vox_firmware_status, install_from as install_vox_firmware};
 pub use wheel_cache::WheelCache;
 
 pub use vibrato_link::{level_for_scanner, VibratoLevel, VibratoLink};
@@ -178,6 +186,12 @@ pub struct OrganLayer {
     /// with `set_farfisa_processor`):
     /// applies to `OrganModel::Farfisa` with `ToneWheelSource::FarfisaWheels` only.
     pub farfisa_processor: bool,
+    /// Opt-in (`--firmware-pipe-velocity`): Pipe weights carry the velocity term the firmware
+    /// posts ([`weights::FIRMWARE_KEY_VELOCITY_GAIN`]). Default `false` (D22).
+    pub firmware_pipe_velocity: bool,
+    /// Opt-in (`--firmware-b3-chain-swell`): B3 under the chain law without the boot Swell word
+    /// its captured tables carry (`output_level.rs`). Default `false` (D22).
+    pub firmware_b3_chain_swell: bool,
     /// Keyboard octave transposition (`-2..=+2`).
     pub octave_shift: i8,
     /// Lowest and highest shift the layer's key zone allows ([`NO_ZONE_OCTAVE_LIMIT`] unless the
@@ -189,6 +203,8 @@ pub struct OrganLayer {
     pub percussion_third_harmonic: bool,
     pub percussion_fast_decay: bool,
     pub percussion_soft: bool,
+    /// `set_percussion_b3_only` (`percussion_fw_gain.rs`).
+    percussion_b3_only: bool,
     /// POLY percussion (manual p.20, Shift+Volume): every new key stroke gets its own percussion
     /// attack regardless of held keys. Default `false` = single-trigger (unchanged behaviour).
     pub percussion_poly: bool,
@@ -283,12 +299,22 @@ pub struct OrganLayer {
     b3_tail: bool,
     farfisa_wheels: FarfisaWheels,
     farfisa_synced: (f32, f32),
+    /// `--farfisa-vibrato`, the program's Farfisa vibrato type (0..=3) and the host rate LFO.
+    farfisa_vibrato: bool,
+    pub farfisa_vibrato_type: u8,
+    farfisa_lfo: farfisa_lfo::FarfisaLfo,
+    /// `--pipe-vibrato`: no scanner model on top of the bank's Pipe vibrato ([`scanner`]).
+    pipe_vibrato: bool,
     farfisa_keys: Option<Box<farfisa_keys::FarfisaKeys>>,
     /// Opt-in B3 Bass processor stage (`set_b3_bass_processor`, `b3_bass_stage.rs`).
     b3_bass_processor: bool,
     /// Bit identical Bass routines instead of the default fast f64 ones (`set_b3_bass_exact`).
     b3_bass_exact: bool,
-    /// Opt-in firmware percussion dry gain 0.7 (`percussion_fw_gain.rs`, `--b3-percussion-gain`).
+    /// Tonewheel leakage of the Bass stage (`set_b3_bass_leak`, `b3_bass_leak.rs`).
+    b3_bass_leak: bool,
+    /// The firmware's Pipe wheel steps (`--pipe-steps`, [`pipe_steps`]).
+    pipe_steps: Option<std::sync::Arc<pipe_steps::PipeSteps>>,
+    /// Firmware percussion dry gain 0.7, on by default (`percussion_fw_gain.rs`, `--b3-percussion-gain`).
     percussion_fw_gain: bool,
     b3_bass: Option<Box<b3_bass_stage::B3BassStage>>,
     /// Opt-in B3 processor stage (`set_b3_processor`, `b3_fw_stage.rs`).
@@ -311,7 +337,7 @@ pub struct OrganLayer {
     note_gains: [f32; 128],
     active_key_count: usize,
     percussion_env: f32,
-    /// Opt-in firmware percussion envelope (`percussion_fw_env.rs`).
+    /// Firmware percussion envelope, on by default (`percussion_fw_env.rs`).
     percussion_fw_env: percussion_fw_env::FwPercEnv,
     poly_perc: percussion_poly::PolyPercussion,
     click_env: f32,
@@ -345,6 +371,8 @@ impl OrganLayer {
         std::mem::swap(&mut self.leslie_fw_drive, &mut other.leslie_fw_drive);
         std::mem::swap(&mut self.b3_fw_fast, &mut other.b3_fw_fast);
         std::mem::swap(&mut self.b3_scanner, &mut other.b3_scanner);
+        std::mem::swap(&mut self.farfisa_vibrato, &mut other.farfisa_vibrato);
+        std::mem::swap(&mut self.pipe_vibrato, &mut other.pipe_vibrato);
         // a stage handed over from the parts has not seen the choice yet
         self.set_b3_processor_fast(self.b3_fw_fast);
         self.set_b3_bass_exact(self.b3_bass_exact);
@@ -371,6 +399,7 @@ impl OrganLayer {
             zone_octave_limit: NO_ZONE_OCTAVE_LIMIT,
             drawbars: [8, 8, 8, 0, 0, 0, 0, 0, 0],
             percussion_enabled: true,
+            percussion_b3_only: false,
             percussion_third_harmonic: false,
             percussion_fast_decay: true,
             percussion_soft: false,
@@ -387,6 +416,8 @@ impl OrganLayer {
             leslie_gain: 1.0,
             leslie_fw_drive: false,
             rotary_cabinet: None,
+            firmware_pipe_velocity: false,
+            firmware_b3_chain_swell: false,
             rotary_close_mic: false,
             rotary_mic_angle_deg: 120.0,
             rotary_stop_mode: false,
@@ -410,7 +441,7 @@ impl OrganLayer {
             tonewheel_freqs_hz: freqs_hz,
             synced_fine_cents: 0.0,
             tone_bank,
-            vox: vox_source::VoxSource::new(sample_rate),
+            vox: vox_source::VoxSource::new(sample_rate, vox_data::current_or_report().as_deref()),
             vox_timeline: vox_timeline::VoxTimeline::default(),
             b3_wheels: B3Wheels::new(),
             b3_weights: b3_weights::B3Weights::new(sample_rate),
@@ -418,11 +449,17 @@ impl OrganLayer {
             b3_tail: true,
             farfisa_wheels: FarfisaWheels::new(),
             farfisa_synced: (0.0, f32::NAN),
+            farfisa_vibrato: false,
+            farfisa_vibrato_type: 0,
+            farfisa_lfo: farfisa_lfo::FarfisaLfo::default(),
+            pipe_vibrato: false,
             farfisa_keys: None,
             farfisa_processor: false,
             b3_bass_processor: false,
             b3_bass_exact: false,
-            percussion_fw_gain: false,
+            b3_bass_leak: false,
+            percussion_fw_gain: true,
+            pipe_steps: None,
             b3_bass: None,
             b3_fw_processor: false,
             b3_fw_fast: false,
@@ -664,7 +701,9 @@ impl OrganLayer {
 
         // 5. Hammond Scanner Vibrato & Chorus (V1-V3, C1-C3)
         //    (with `--b3-scanner on` the B3 processor stage has already run the firmware's).
-        let scanner_out = if self.b3_scanner_replaces() {
+        // (the Farfisa generator's own LFO replaces the model with `--farfisa-vibrato on`)
+        let replaced = self.b3_scanner_replaces() || self.farfisa_lfo_setting().is_some();
+        let scanner_out = if replaced || self.pipe_bank_vibrato() {
             dry
         } else {
             self.process_scanner(dry, inv_fs)

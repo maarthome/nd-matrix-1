@@ -8,6 +8,10 @@
 //! * [`route`]: ARM message to chip/core routing.
 //! * [`smp_refill`]: SMP `.npno` page refill (descriptor detection, flash placement).
 //! * [`input`]: neutral live events to ARM0 input traffic (`nord_core::lle_io`).
+//! * [`panel_seq`], [`panel_keys`]: encoder turns and buttons on the panel key matrix.
+//! * [`panel_analog`]: knobs and the mod wheel as converter samples.
+//! * [`display`]: opt-in mirror of the two OLED frame buffers.
+//! * [`program_store`]: a program of the user's `.ns4b` in the ARM0 program store.
 //! * [`keybed`]: opt-in serial pacing of the MIDI bytes (`InputMode`, audit row A02).
 //! * [`engine`]: [`engine::LleEngine`] composing all of it with the audio bus.
 //! * [`golden`]: the golden render harness (per-chip digests, tier and bus equivalence).
@@ -18,6 +22,7 @@
 //! No vendor bytes live in this crate (D20, D128); images are read at run time.
 
 pub mod arm;
+mod arm_faults;
 pub mod arm_tier;
 pub mod arm_wwatch;
 pub mod boot_pools;
@@ -25,12 +30,14 @@ pub mod boot_ports;
 pub mod clock;
 pub mod core_alias;
 pub mod digest_parts;
+pub mod display;
 pub mod engine;
 mod engine_tiers;
 pub mod fake_arm;
 pub mod ffs_image;
 pub mod fw_route;
 pub mod fx_effect;
+pub mod fx_fir;
 pub mod fx_install_at;
 pub mod fx_unit_edit;
 pub mod golden;
@@ -38,20 +45,26 @@ pub mod input;
 pub mod irq_delay;
 pub mod keybed;
 pub mod library_flash;
+pub mod live_return;
 pub mod load;
 pub mod node;
+pub mod panel_analog;
+pub mod panel_keys;
 pub mod panel_seq;
 pub mod piano_bind_at;
+pub mod program_store;
 pub mod return_feed;
 pub mod route;
 pub mod sample_bind;
 pub mod sample_bind_at;
 pub mod sample_pcm;
 pub mod sample_sty;
+pub mod scheduled;
 pub mod smp_refill;
 pub mod sound_bind;
 pub mod strip_tx;
 pub mod sy_pitch;
+pub mod sy_voice_free;
 pub mod telemetry;
 pub mod tick_budget;
 pub mod tier_chips;
@@ -65,6 +78,8 @@ mod engine_tests;
 mod tier_arm_tests;
 #[cfg(test)]
 mod tier_cross_tests;
+#[cfg(test)]
+mod tier_discover_tests;
 pub mod tier_fixtures;
 #[cfg(test)]
 mod tier_lockstep_tests;

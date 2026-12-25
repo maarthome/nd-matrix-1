@@ -15,13 +15,16 @@
 //!
 //! Real-time safe: fixed arrays only, no allocation in [`fm_stage1`] / [`fm_stage2`].
 
+pub mod depth;
 pub mod generator;
 #[cfg(test)]
 mod golden;
+pub mod phases;
 mod stage1;
 mod stage2;
 pub mod stream;
 pub mod table;
+mod unison;
 pub mod voice;
 
 pub use generator::{fm_table_for, partial_words};

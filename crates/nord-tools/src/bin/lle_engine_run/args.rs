@@ -47,6 +47,10 @@ pub struct Args {
     /// `--master-clock`: feeds PNO core 1's Master Clock position to the ARM's SPI reads
     /// (`nord_lle::return_feed`), so a layer arpeggiator steps.
     pub master_clock: bool,
+    /// Tell the ARM which SY voices the DSP reports idle (`nord_lle::sy_voice_free`).
+    pub sy_voice_free: bool,
+    /// Fetch the DSP-computed words the ARM reads from the cores (`nord_lle::live_return`).
+    pub live_return: bool,
     /// `--synth-tap`: adds the synth voice channel records of `pno2` and `org2` to their output
     /// (`nord_sharc::runner::audio_bus_voice`).
     pub synth_tap: bool,
@@ -69,10 +73,14 @@ pub struct Args {
     /// `--legacy-sy-two-isrs`: the SY runs two interrupts per pass without the voice cores' pitch
     /// link, as before D1213 (`nord_sharc::runner::sy_rate`). Default off.
     pub legacy_sy_two_isrs: bool,
+    /// `--dsp-threads N`: host threads of the DSP passes (`AudioBus::set_threads`), default 1;
+    /// the output does not depend on it.
+    pub dsp_threads: usize,
 }
 
 pub fn parse(args: &[String]) -> Result<Args, String> {
     let mut a = Args {
+        dsp_threads: 1,
         dir: PathBuf::new(),
         ticks: 2400,
         runs: 2,
@@ -96,6 +104,8 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
         probes: Vec::new(),
         rwatches: Vec::new(),
         master_clock: false,
+        sy_voice_free: false,
+        live_return: false,
         synth_tap: false,
         arm_counts: Vec::new(),
         return_log: 0,
@@ -133,6 +143,9 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
             "--trace-smp-voice" => a.trace_smp_voice = true,
             "--boot-gpio-ready" => a.boot_gpio_ready = true,
             "--legacy-sy-two-isrs" => a.legacy_sy_two_isrs = true,
+            "--dsp-threads" => {
+                a.dsp_threads = val()?.parse().map_err(|e| format!("--dsp-threads: {e}"))?
+            }
             "--sy-service-feed" => a.sy_service_feed = true,
             "--smp-bus-tap" => a.smp_bus_tap = true,
             "--boot-budget" => {
@@ -147,6 +160,8 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
             "--arm-peek" => a.arm_peeks.push(super::arm_peek::parse(&val()?)?),
             "--synth-tap" => a.synth_tap = true,
             "--master-clock" => a.master_clock = true,
+            "--sy-voice-free" => a.sy_voice_free = true,
+            "--live-return" => a.live_return = true,
             "--arm-count" => a.arm_counts.push(super::arm_peek::parse(&val()?)?.start),
             "--return-log" => {
                 a.return_log = val()?.parse().map_err(|e| format!("--return-log: {e}"))?
@@ -238,6 +253,15 @@ mod tests {
         assert!(parse(&v(&["--dir", "d", "--no-arm", "--fx-reverb", "3"])).is_err());
         let both = parse(&v(&["--dir", "d", "--sample", "s", "--fx-reverb", "3"])).unwrap();
         assert!(both.sample.file.is_some() && both.fx.is_some());
+    }
+
+    #[test]
+    fn the_dsp_passes_run_on_one_thread_unless_asked() {
+        let v = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        assert_eq!(parse(&v(&["--dir", "d"])).unwrap().dsp_threads, 1);
+        let a = parse(&v(&["--dir", "d", "--dsp-threads", "4"])).unwrap();
+        assert_eq!(a.dsp_threads, 4);
+        assert!(parse(&v(&["--dir", "d", "--dsp-threads", "x"])).is_err());
     }
 
     #[test]

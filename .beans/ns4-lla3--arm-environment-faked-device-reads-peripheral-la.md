@@ -42,3 +42,18 @@ New device models the census does not call for. The keybed link (`ns4-lla2`). Ti
 - `tools/arm_flash_model.py` is not retagged (flash is not attached in the lane, no public source for the parts).
 - Left open: OQ51, OQ84, OQ85.
 
+## Summary of Changes (2026-12-23, stub tags)
+
+- Each boot stub now carries its `ASSUMED` tag next to its installation, with the hit count and sensitivity of audit s5.4. Comments and docs only: no value or behaviour changed, nothing promoted, nothing re-measured.
+- `TICK_ADDRESS` stays `ASSUMED`; the comment names the D130 reading and the check that would settle it.
+
+
+## Summary of Changes (2026-12-23, checked on the images)
+
+- `TICK_ADDRESS` and `PAD` retagged `VERIFIED` with tests on OS v1.66 and v1.68; OQ85 narrowed to what `r5` counts (untraced).
+- OQ84 narrowed: the 5,000 step adds 56 boot messages against a timer driven boot; the default is unchanged and its flip is the owner's decision.
+- [audit](../docs/research/lle-assumption-audit.md) s5.7.
+
+## Summary of Changes (2026-12-23, boot time base after the boot)
+
+- After the boot (what the engine keeps), the default 5,000 step sends the same message set as a timer driven boot (another order); 1,000 sends 28 more. The default stays; OQ84 and the audit note s5.7 corrected.

@@ -84,6 +84,15 @@ pub fn toggle_zone(mask: u8, z: u8) -> u8 {
 }
 
 impl LayerKb {
+    /// Zone LED sets of all seven layers, from a loaded program.
+    pub fn load_zones(&mut self, leds: [u8; 7]) {
+        for (z, l) in self.zones.iter_mut().zip(leds) {
+            if l & 0b1111 != 0 {
+                *z = l & 0b1111;
+            }
+        }
+    }
+
     /// Focused layer of `section` (0 = A).
     pub fn focus(&self, section: Section) -> usize {
         self.focus[section.index()].min(section.layers() - 1)

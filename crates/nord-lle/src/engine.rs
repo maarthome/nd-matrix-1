@@ -118,6 +118,10 @@ pub struct LleEngine<A: ArmHost> {
     pub(crate) strip_tx: Vec<(usize, u32, usize, u32)>,
     /// Return feeds (node, ARM comm, core, DM words), `return_feed.rs`; empty = off.
     pub(crate) return_feed: Vec<(usize, u32, u32, Vec<u32>)>,
+    /// Voices the SY frees by itself, told to the ARM (`sy_voice_free.rs`); `None` = off.
+    pub(crate) sy_voice_free: Option<crate::sy_voice_free::SyVoiceFree>,
+    /// Whether the DSP-computed words the ARM reads are fetched (`live_return.rs`).
+    pub(crate) live_return: bool,
 }
 
 impl<A: ArmHost> LleEngine<A> {
@@ -194,6 +198,8 @@ impl<A: ArmHost> LleEngine<A> {
             core_alias_reads: false,
             strip_tx: Vec::new(),
             return_feed: Vec::new(),
+            sy_voice_free: None,
+            live_return: false,
         })
     }
 
@@ -290,6 +296,8 @@ impl<A: ArmHost> LleEngine<A> {
         self.forward_core_alias();
         self.forward_strip_tx();
         self.forward_return_feed();
+        self.forward_sy_voice_free();
+        self.forward_live_return();
         self.stats.dsp_ns += t.elapsed().as_nanos() as u64;
         self.stats.ticks += 1;
         Ok(())
@@ -356,15 +364,19 @@ impl<A: ArmHost> LleEngine<A> {
         Ok(self.bus.host.left.len() - start)
     }
 
+    /// Makes room for `frames` more host frames ([`AudioBus::reserve_host`]).
+    pub fn reserve_host(&mut self, frames: usize) {
+        self.bus.reserve_host(frames);
+    }
+
     /// The host stereo output so far (DSP frame rate, `FRAME_RATE`, not resampled).
     pub fn host(&self) -> &Stereo {
         &self.bus.host
     }
 
     /// FNV-1a over the host buffers, the ARM state hash, the routing counters and, per DSP node
-    /// with a core, its registers, step counter and data words `DM_HASH` (read with `dm_peek`, no
-    /// watch or device-read side effect). Equal inputs give equal digests; wall times are not
-    /// included.
+    /// with a core, its [`core_digest`] (no watch or device-read side effect). Equal inputs give
+    /// equal digests; wall times are not included.
     pub fn digest(&mut self) -> u64 {
         let mut h = 0xCBF2_9CE4_8422_2325u64;
         let mut mix = |v: u64| h = (h ^ v).wrapping_mul(0x100_0000_01B3);
@@ -384,32 +396,10 @@ impl<A: ArmHost> LleEngine<A> {
     }
 }
 
-/// Data words hashed per core: the SRAM data window `0x90000..0x100000` (`memory.rs::SRAM_WORDS`) holds the module state,
-/// pass buffers and strips (`pno-full-pass.md`, `org-system-run.md`). ASSUMED: nothing the
-/// passes write lives outside it (L2 and SDRAM are not hashed).
-pub const DM_HASH: std::ops::Range<u32> = 0x9_0000..0x10_0000;
-
-/// FNV-1a over a core's registers, counters and data window.
-pub fn core_digest(c: &mut Core) -> u64 {
+/// FNV-1a over a core's architectural state and memory ([`Core::hash_state`]).
+pub fn core_digest(c: &Core) -> u64 {
     let mut h = 0xCBF2_9CE4_8422_2325u64;
-    let mut mix = |v: u64| h = (h ^ v).wrapping_mul(0x100_0000_01B3);
-    mix(u64::from(c.pc));
-    mix(c.steps);
-    for x in
-        c.r.iter()
-            .chain(&c.s)
-            .chain(&c.i)
-            .chain(&c.m)
-            .chain(&c.l)
-            .chain(&c.b)
-    {
-        mix(u64::from(*x));
-    }
-    mix(u64::from(c.mode1));
-    mix(u64::from(c.mode2));
-    for a in DM_HASH {
-        mix(u64::from(c.dm_peek(a).unwrap_or(0)));
-    }
+    c.hash_state(&mut |v| h = (h ^ v).wrapping_mul(0x100_0000_01B3));
     h
 }
 
@@ -424,11 +414,12 @@ impl<A: ArmHost> LleInput for LleEngine<A> {
 }
 
 impl<A: ArmHost> LleTelemetry for LleEngine<A> {
-    /// Frame counter and ARM time only: the OLED framebuffers and LEDs are NOT filled (stub,
-    /// `ns4-lle6`), they stay zero.
+    /// Frame counter, ARM time and, on a host with the OLED mirror ([`crate::display`]), both
+    /// framebuffers. LEDs are NOT filled (their driver is not decoded, `ns4-lle6`).
     fn fill_telemetry(&self, out: &mut TelemetrySnapshot) {
         out.frame = self.bus.host.left.len() as u32;
         out.arm_ms = (self.clock.ticks * 1000 / 24_000) as u32;
+        self.arm.oled(&mut out.oled);
     }
 }
 

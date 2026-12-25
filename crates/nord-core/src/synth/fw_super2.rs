@@ -160,8 +160,9 @@ pub(super) fn voice_value(t: &Super24Tables, phase: u32, offset: usize, count: u
     for (n, w) in words.iter_mut().enumerate() {
         *w = t.wave.get(first + n).copied().unwrap_or(0);
     }
-    // ASSUMED: the hardware sign-extends the int16 samples; the oracle (`sharc-org`) loads the
-    // short-word window zero-extended, which would add a step of 4.0 at every zero crossing.
+    // VERIFIED: the int16 samples are sign-extended. The firmware sets `MODE1.SSE` at boot
+    // (PNO core 2 `0x24B720`), and the LLE, which follows the bit, then gives a WAVE voice record
+    // with no DC offset at the level of this port (`docs/research/wave-lle-p-words.md` section 4).
     let sum = fir_lane(&words, idx % 2, 8 * fir_phase, &t.fir, true);
     sum as f32 * (1.0 / 16_384.0)
 }
@@ -319,5 +320,55 @@ mod tests {
             crossings >= 0.8 * cycles && crossings <= 2.3 * cycles,
             "{crossings}"
         );
+    }
+
+    /// Both lanes of the word-fed stage against whole-stage runs of the bit-exact model
+    /// (`tools/synth_stage_golden10.py`): ratios, the four weight groups, gain, spread and pitch.
+    #[test]
+    fn the_word_mix_of_both_lanes_equals_the_stage_model() {
+        const CASE: usize = 3 + 2 * 8 + 16;
+        assert_eq!(gold::STAGE_IN.len() / CASE, gold::STAGE_OUT.len() / 8);
+        for (n, (case, want)) in gold::STAGE_IN
+            .as_chunks::<CASE>()
+            .0
+            .iter()
+            .zip(gold::STAGE_OUT.as_chunks::<8>().0)
+            .enumerate()
+        {
+            let f = |i: usize| f32::from_bits(case[i]);
+            let (pitch, s5) = (f(0), f(1));
+            let mut w = StageWords {
+                gain: f(2),
+                ratios: [[1.0; 8]; 2],
+                own: [0.0; 8],
+                cross: [0.0; 8],
+                own_y: [0.0; 8],
+                cross_y: [0.0; 8],
+                octaves: [1.0; 3],
+            };
+            let mut st = Super24State::default();
+            for j in 0..SUPER24_VOICES {
+                (w.ratios[0][j], w.ratios[1][j]) = (f(3 + j), f(11 + j));
+                (st.phase[j], st.phase_y[j]) = (case[7 + j], case[15 + j]);
+                // group j is P[-16 + 4 j .. -13 + 4 j]
+                let g = 19 + 4 * j;
+                (w.own[j], w.own_y[j], w.cross_y[j], w.cross[j]) =
+                    (f(g), f(g + 1), f(g + 2), f(g + 3));
+            }
+            // the model's pitch word is twice the render increment of this port
+            let out: Vec<(f32, f32)> = (0..4)
+                .map(|_| super24_sample_words(&mut st, 0.5 * pitch, 0.5 * pitch, s5, &w))
+                .collect();
+            for (k, (x, y)) in out.iter().enumerate() {
+                let (mx, my) = (f32::from_bits(want[k]), f32::from_bits(want[4 + k]));
+                let scale = want
+                    .iter()
+                    .fold(1e-3f32, |m, v| m.max(f32::from_bits(*v).abs()));
+                assert!(
+                    (x - mx).abs() < 2e-3 * scale && (y - my).abs() < 2e-3 * scale,
+                    "case {n} sample {k}: ({x}, {y}) against ({mx}, {my})"
+                );
+            }
+        }
     }
 }

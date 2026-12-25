@@ -9,6 +9,7 @@
 
 use super::program_fx_export::invert_fx_chain;
 use super::*;
+use crate::cbin::piano_preset::timbre_bits;
 use crate::cbin::{CbinError, CbinFile, CbinKind, MorphDeltas, ProgramDecoded};
 
 /// Overwrites `field` with the engine value unless `project(field)` (what applying `field`
@@ -77,6 +78,7 @@ impl ProgramState {
         o.model_b = b.model;
         o.b3_bass_a = a.b3_bass_mode && a.model == crate::organ::OrganModel::B3;
         o.b3_bass_b = b.b3_bass_mode && b.model == crate::organ::OrganModel::B3;
+        o.set_farfisa_vibrato_type(a.farfisa_vibrato_type);
         o.drawbars_a = a.drawbars;
         o.drawbars_b = b.drawbars;
         keep(&mut o.layer_a_octave, |v| v.clamp(-2, 2), a.octave_shift);
@@ -120,6 +122,11 @@ impl ProgramState {
         for (dec, piano, idx) in layers {
             dec.category = piano.category;
             dec.timbre = piano.timbre;
+            // the template's rocker value stays only if it packs to what plays
+            let played = timbre_bits(piano.timbre, piano.timbre_rocker);
+            if timbre_bits(dec.timbre, dec.timbre_raw) != played {
+                dec.timbre_raw = Some(played as u8);
+            }
             dec.touch = piano.touch;
             dec.string_res = piano.string_resonance_enabled;
             dec.pedal_noise = piano.pedal_noise_enabled;
@@ -151,6 +158,11 @@ impl ProgramState {
                 &self.synth_cutoff_morph[idx - 4],
                 dec,
             );
+            // the base keeps its raw field unless the engine's position differs from it
+            let raw = (dec.pan * 127.0).round() as u8;
+            if crate::synth::layer_pan_position(raw) != synth.layer_pan {
+                dec.pan = f32::from(crate::synth::layer_pan_raw(synth.layer_pan)) / 127.0;
+            }
             level(
                 &mut dec.level,
                 &mut dec.level_morph,
@@ -285,6 +297,24 @@ mod tests {
     }
 
     #[test]
+    fn the_farfisa_type_that_plays_is_the_one_exported() {
+        let template = base().to_cbin_file(0, 1).unwrap();
+        let prog = ProgramDecoded::from_cbin_file(&CbinFile::parse(&template.to_bytes()).unwrap())
+            .unwrap();
+        let mut e = Stage4Engine::new(48_000.0);
+        e.apply_program(&prog);
+        // as after an organ preset with another type
+        e.organ_a.farfisa_vibrato_type = 2;
+        let file = e
+            .export_program(&prog)
+            .to_cbin_file_like(&template)
+            .unwrap();
+        let back =
+            ProgramDecoded::from_cbin_file(&CbinFile::parse(&file.to_bytes()).unwrap()).unwrap();
+        assert_eq!(back.organ.farfisa_vibrato_type(), Some(2));
+    }
+
+    #[test]
     fn live_slots_export_and_import_round_trip() {
         let prog = base();
         let mut live = LiveSlots::default();
@@ -315,5 +345,21 @@ mod tests {
             .import_live_bytes(&prog.to_live_cbin_file(8).unwrap().to_bytes(), 48_000.0_f32)
             .is_err());
         assert!(live.import_live_bytes(b"nope", 48_000.0_f32).is_err());
+    }
+
+    #[test]
+    fn a_changed_layer_pan_is_stored_and_an_unchanged_one_keeps_its_raw_field() {
+        let mut prog = base();
+        prog.synth.layer_a.pan = 68.0 / 127.0;
+        // raw 64 is beyond the range: heard as -60, stored as it was
+        prog.synth.layer_b.pan = 64.0 / 127.0;
+        let mut e = Stage4Engine::new(48_000.0);
+        e.synth_a.layer_pan = -60;
+        e.synth_b.layer_pan = -60;
+        e.synth_c.layer_pan = 17;
+        let out = e.export_program(&prog);
+        assert_eq!(out.synth.layer_a.pan, 68.0 / 127.0);
+        assert_eq!(out.synth.layer_b.pan, 64.0 / 127.0);
+        assert_eq!(out.synth.layer_c.pan, 17.0 / 127.0);
     }
 }

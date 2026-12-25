@@ -34,3 +34,5 @@ LED spacing, rotary layout, model LED order (branch `fix/led-spacing-rotary-orde
 - `panel/piano_mirror.rs` (new), `piano_logic.rs`, `bay_piano_select.rs`, `bay_piano.rs`, `bay_synth/strip.rs`: Piano mirror, ACOUSTICS gating, layer LED blink.
 - `nord-core`: `engine::zone_leds_for`, per-layer percussion in `preset_load.rs` and `program_export.rs`; `OrganEdit::{Drawbars, Percussion}`.
 - Docs: `visual-style-and-panel.md` 4.2a, `organ-engine.md` 3.3.0, `OPEN-QUESTIONS.md` OQ31.
+
+2026-12-24: [D1207](../docs/decisions/D1207-scrap-the-classic-25d-panel-tasks.md) removed the classic panel renderer: `bay_organ.rs`, `organ_strip.rs`, `organ_preset.rs`, `organ_drawbars.rs`, `bay_piano_select.rs`, `bay_piano.rs` and `bay_synth/strip.rs` named above no longer exist (`panel/organ_layer.rs`, `panel/piano_mirror.rs` and `panel/kb_zone.rs` do), and all rendering is in `modern_ui` (`panel/mod.rs`). The open LED criterion needs rescoping to the Modern UI (owner decision).

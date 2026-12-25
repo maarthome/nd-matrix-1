@@ -1,4 +1,5 @@
-//! The program reverb of the LLE against the port `FwReverbMulti` on the same dry signal.
+//! The program reverb of the LLE against the ports `FwReverb` (Spring, types 0 and 1) and
+//! `FwReverbMulti` (types 2..11) on the same dry signal.
 //!
 //! The LLE runs one program twice, with `kRvbAmt` 0 (the reverb passes its input through) and with
 //! the amount under test. The port is fed the amount 0 render. Both wet parts are what is left
@@ -7,26 +8,36 @@
 //! bytes, the WAVs are local files.
 
 use nord_core::fx::fw_map::{reverb_dry, reverb_send};
-use nord_core::fx::FwReverbMulti;
+use nord_core::fx::{FwReverb, FwReverbMulti};
 
 /// Planar stereo signal.
 pub type Stereo = [Vec<f32>; 2];
 
 /// The port's output for `dry` at `kRvbType` `rvb_type` and UI amount `ui` (0..=127), one call
 /// per frame at the rate of `dry` (no rate conversion: the LLE renders at the DSP frame rate).
-/// `ring_words` selects the firmware's list pointer words (`--fx-reverb-ring-words`).
+/// `ring_words` selects the firmware's list pointer words of a multi-tap type (the engine default);
+/// the Spring types have no such words.
 pub fn port_render(dry: &Stereo, rvb_type: usize, ui: f32, ring_words: bool) -> Option<Stereo> {
+    if rvb_type < 2 {
+        let mut rv = FwReverb::new(rvb_type);
+        rv.set_amount(ui, true);
+        return Some(render(dry, |x| rv.process_frame(x)));
+    }
     let mut rv = FwReverbMulti::new(rvb_type)?;
     rv.set_ring_words(ring_words);
     rv.set_amount(ui, true);
+    Some(render(dry, |x| rv.process_frame(x)))
+}
+
+fn render(dry: &Stereo, mut frame: impl FnMut([f32; 2]) -> [f32; 2]) -> Stereo {
     let n = dry[0].len().min(dry[1].len());
     let mut out: Stereo = [Vec::with_capacity(n), Vec::with_capacity(n)];
     for (&l, &r) in dry[0].iter().zip(&dry[1]) {
-        let y = rv.process_frame([l, r]);
+        let y = frame([l, r]);
         out[0].push(y[0]);
         out[1].push(y[1]);
     }
-    Some(out)
+    out
 }
 
 /// Frames by which the port's output lags its input (`port_render`, both dry and wet).
@@ -106,7 +117,7 @@ pub fn decay_t60(x: &Stereo, rate: f64, from_s: f64, to_s: f64, win_s: f64) -> O
     let num: f64 = points.iter().map(|&(t, d)| (t - mt) * (d - md)).sum();
     let den: f64 = points.iter().map(|&(t, _)| (t - mt) * (t - mt)).sum();
     let slope = num / den;
-    (slope < 0.0).then(|| -60.0 / slope)
+    (slope < 0.0).then_some(-60.0 / slope)
 }
 
 /// The send word of `ui`, for the report.
@@ -151,7 +162,11 @@ mod tests {
         let dry = late_burst(2048);
         let out = port_render(&dry, 8, 0.0, false).unwrap();
         assert!(dry_error(&out, &dry, 1.0) < 1e-4);
-        assert!(port_render(&dry, 1, 0.0, false).is_none());
+        assert!(port_render(&dry, 12, 0.0, false).is_none());
+        for spring in [0, 1] {
+            let out = port_render(&dry, spring, 0.0, false).unwrap();
+            assert!(dry_error(&out, &dry, 1.0) < 1e-4, "type {spring}");
+        }
     }
 
     #[test]

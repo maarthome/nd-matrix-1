@@ -1,7 +1,11 @@
 //! The ARM0 side of the engine behind a trait, so the engine runs against the real firmware
 //! machine ([`Arm0`]) or a scripted fake (unit tests, no firmware).
 
+use crate::arm_faults::ArmFaults;
 use crate::arm_tier;
+use crate::display::DisplayMirror;
+use crate::panel_analog;
+use crate::panel_keys::PanelKeys;
 use crate::panel_seq::PanelSeq;
 use crate::sound_bind::PianoLayer;
 use crate::tick_budget::TickBudget;
@@ -10,6 +14,7 @@ use nord_arm::machine::idle::IdleStats;
 use nord_arm::machine::sb::SbState;
 use nord_arm::machine::system::Message;
 use nord_arm::machine::{Machine, Stop};
+use nord_core::lle_io::telemetry::OLED_BYTES;
 use nord_core::lle_io::PanelEvent;
 
 /// The budget [`Arm0`] starts with: [`TickBudget::Legacy`] until D268 is accepted. Switching the
@@ -47,7 +52,8 @@ pub struct ArmTierStats {
 
 /// What the engine needs from ARM0.
 pub trait ArmHost {
-    /// Runs one timer tick of virtual time.
+    /// Runs one timer tick of virtual time. An error is a CPU stop or a fatal failure the
+    /// machine counted since the last tick (`arm_faults`).
     fn tick(&mut self) -> Result<(), String>;
     /// Appends the DSP messages completed since the last call to `out`.
     fn take_messages(&mut self, out: &mut Vec<Message>);
@@ -66,6 +72,11 @@ pub trait ArmHost {
     }
     /// Applies a panel edit; `false` when it is not modelled.
     fn panel(&mut self, _e: PanelEvent) -> bool {
+        false
+    }
+    /// Copies the two OLED frame buffers into `out`; `false` (and `out` untouched) for a host
+    /// without displays or one booted without [`crate::display::install`].
+    fn oled(&self, _out: &mut [[u8; OLED_BYTES]; 2]) -> bool {
         false
     }
     /// Hash of the architectural state (determinism checks); 0 for a double.
@@ -103,6 +114,16 @@ pub trait ArmHost {
     fn feed_return(&mut self, _chip: u32, _core: u32, _dm: u32, _word: u32) -> bool {
         false
     }
+    /// Marks SY voices idle in the return source (`sy_voice_free.rs`); `false` for a host without
+    /// one. It goes through [`ArmHost::machine_dbg`], which every wrapper forwards, so a wrapper
+    /// cannot drop it.
+    fn free_sy_voices(&mut self, bits: u64) -> bool {
+        let Some(r) = self.machine_dbg().and_then(|m| m.dsp_return.as_mut()) else {
+            return false;
+        };
+        r.sy_voices_freed(bits);
+        true
+    }
     /// Call counter at an ARM function entry (`Hook::Count`, behaviour unchanged): with `install`
     /// the hook is added; always returns `(calls so far, r0..r3 of the last call)`. `None` for a
     /// host without a machine. Diagnostic (`lle_engine_run --arm-count`).
@@ -139,6 +160,9 @@ impl<T: ArmHost + ?Sized> ArmHost for Box<T> {
     fn panel(&mut self, e: PanelEvent) -> bool {
         (**self).panel(e)
     }
+    fn oled(&self, out: &mut [[u8; OLED_BYTES]; 2]) -> bool {
+        (**self).oled(out)
+    }
     fn state_hash(&self) -> u64 {
         (**self).state_hash()
     }
@@ -159,6 +183,9 @@ impl<T: ArmHost + ?Sized> ArmHost for Box<T> {
     }
     fn feed_return(&mut self, chip: u32, core: u32, dm: u32, word: u32) -> bool {
         (**self).feed_return(chip, core, dm, word)
+    }
+    fn free_sy_voices(&mut self, bits: u64) -> bool {
+        (**self).free_sy_voices(bits)
     }
     fn call_count(&mut self, addr: u32, install: bool) -> Option<(u64, [u32; 4])> {
         (**self).call_count(addr, install)
@@ -181,6 +208,12 @@ pub struct Arm0 {
     native_active: bool,
     /// Encoder turns waiting to be played into the key matrix (`ArmHost::panel`).
     panel: PanelSeq,
+    /// Buttons waiting to be played into the key matrix.
+    keys: PanelKeys,
+    /// OLED mirror, when [`crate::display::install`] ran before the boot.
+    display: Option<Box<DisplayMirror>>,
+    /// The failure counters already reported (`arm_faults`).
+    faults: ArmFaults,
     /// Counters of the tier periods that ended (a new `SbState` starts at zero).
     banked: ArmTierStats,
 }
@@ -278,7 +311,12 @@ impl Arm0 {
             m.install_dsp_return();
         }
         m.enable_real_timer();
+        let mut display = DisplayMirror::attach(&m);
+        if let Some(d) = &mut display {
+            d.refresh(&mut m);
+        }
         Self {
+            faults: ArmFaults::after_boot(&m),
             machine: m,
             idle: IdleStats::default(),
             tick_insns: TICK_INSNS,
@@ -287,6 +325,8 @@ impl Arm0 {
             tier: ArmTier::Baseline,
             native_active: false,
             panel: PanelSeq::default(),
+            keys: PanelKeys::default(),
+            display,
             banked: ArmTierStats::default(),
         }
     }
@@ -321,6 +361,10 @@ impl ArmHost for Arm0 {
     fn tick(&mut self) -> Result<(), String> {
         if let Some(keys) = self.machine.bus.panel.as_mut() {
             self.panel.advance(keys);
+            self.keys.advance(keys);
+        }
+        if let Some(d) = &mut self.display {
+            d.tick(&mut self.machine);
         }
         let stop = match self.tier {
             ArmTier::Baseline => self.machine.run_tick_idle(self.tick_insns, &mut self.idle),
@@ -332,7 +376,12 @@ impl ArmHost for Arm0 {
             ),
         };
         match stop {
-            Stop::Budget => Ok(()),
+            Stop::Budget => {
+                if let Some(w) = self.faults.check(&self.machine)? {
+                    eprintln!("{w}");
+                }
+                Ok(())
+            }
             s => Err(format!(
                 "ARM0 stopped: {s:?} at pc {:#x}",
                 self.machine.cpu.pc()
@@ -340,12 +389,24 @@ impl ArmHost for Arm0 {
         }
     }
 
-    /// Encoder turns only (PIANO SELECT 7, Program 6, synth dials): played as the Gray sequence
-    /// of the key matrix, one state per `DWELL_TICKS`. Keys and analog controls are not modelled.
+    /// Encoder turns (PIANO SELECT 7, Program 6, synth dials), played as the Gray sequence of
+    /// the key matrix, one state per `DWELL_TICKS`, and the buttons of [`crate::panel_keys`].
+    /// Analog inputs are those of [`crate::panel_analog`] (43 pots and the mod wheel).
     fn panel(&mut self, e: PanelEvent) -> bool {
         match e {
             PanelEvent::Encoder { index, delta } => self.panel.push(index, delta),
-            _ => false,
+            PanelEvent::Key { id, pressed } => self.keys.set(id, pressed),
+            PanelEvent::Analog { id, value } => panel_analog::set(&mut self.machine, id, value),
+        }
+    }
+
+    fn oled(&self, out: &mut [[u8; OLED_BYTES]; 2]) -> bool {
+        match &self.display {
+            Some(d) => {
+                *out = *d.frames();
+                true
+            }
+            None => false,
         }
     }
 
@@ -402,7 +463,7 @@ impl ArmHost for Arm0 {
     }
 
     /// A new tier starts from an empty trace cache: the baseline ticks pop `Mem::stale_code`
-    /// without telling the state, so traces kept from before would be stale. The counters of the
+    /// without recording it, so traces kept from before would be stale. The counters of the
     /// period that ends are kept ([`ArmHost::tier_stats`] sums all periods).
     fn set_tier(&mut self, tier: ArmTier) -> Result<(), String> {
         if tier == ArmTier::Native && !cfg!(feature = "sb-native") {
@@ -413,6 +474,8 @@ impl ArmHost for Arm0 {
         self.banked = self.counters();
         let (sb, native) = arm_tier::new_state(tier);
         self.sb = sb;
+        // the next tier tick attaches a recording placeholder; the baseline needs none
+        self.machine.sb = SbState::default();
         self.native_active = native;
         self.tier = tier;
         Ok(())
@@ -452,6 +515,51 @@ pub use crate::fake_arm::FakeArm;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn freed_sy_voices_reach_the_machine_through_every_wrapper() {
+        use crate::keybed::{InputMode, PacedHost};
+        use crate::load::BootLogArm;
+        use crate::piano_bind_at::PianoBindAtArm;
+        use crate::sample_bind_at::BindAtArm;
+        use crate::scheduled::ScheduledMessagesArm;
+        let arm = || Arm0::from_booted(Machine::new(), 0);
+        let hosts: [Box<dyn ArmHost>; 6] = [
+            Box::new(Box::new(arm())),
+            Box::new(BindAtArm::new(arm(), Vec::new(), 0)),
+            Box::new(PianoBindAtArm::new(Box::new(arm()), Vec::new(), 0)),
+            Box::new(ScheduledMessagesArm::new(Box::new(arm()), Vec::new())),
+            Box::new(PacedHost::new(arm(), InputMode::Instant)),
+            Box::new(BootLogArm::new(arm(), Vec::new())),
+        ];
+        for (i, mut h) in hosts.into_iter().enumerate() {
+            let model = |h: &mut Box<dyn ArmHost>| {
+                h.machine_dbg()
+                    .and_then(|m| m.dsp_return.as_mut())
+                    .map(|r| &mut r.sy_idle)
+                    .map(|v| *v)
+            };
+            h.machine_dbg()
+                .unwrap()
+                .dsp_return
+                .as_mut()
+                .unwrap()
+                .sy_idle = 0;
+            assert!(h.free_sy_voices(0b101), "host {i}");
+            assert_eq!(model(&mut h), Some(0b101), "host {i}");
+        }
+    }
+
+    #[test]
+    fn freed_sy_voices_reach_the_return_model_of_the_machine() {
+        let mut a = Arm0::from_booted(Machine::new(), 0);
+        let model = |a: &Arm0| a.machine.dsp_return.as_ref().map(|r| r.sy_idle);
+        a.machine.dsp_return.as_mut().unwrap().sy_idle = 0;
+        assert!(a.free_sy_voices(0b101));
+        assert_eq!(model(&a), Some(0b101));
+        a.machine.dsp_return = None;
+        assert!(!a.free_sy_voices(1));
+    }
 
     #[test]
     fn the_call_counter_never_displaces_a_functional_hook() {

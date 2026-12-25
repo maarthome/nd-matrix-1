@@ -34,13 +34,16 @@ mod fw_defaults;
 mod fw_defaults_table;
 mod fw_delay;
 mod fw_delay_analog;
+mod fw_delay_bus;
 mod fw_delay_chorus;
 mod fw_delay_ens;
+mod fw_delay_fade;
 mod fw_delay_fb;
 mod fw_delay_flam;
 pub(crate) use fw_delay_analog::DelayUnit;
 mod fw_call;
 mod fw_delay_line;
+mod fw_delay_loop;
 mod fw_delay_space;
 mod fw_delay_stages;
 pub mod fw_delay_sync;
@@ -51,11 +54,14 @@ mod fw_drive_tables;
 mod fw_ens;
 mod fw_eq;
 mod fw_eq_stack;
+mod fw_eq_synth;
 mod fw_eq_tables;
 mod fw_eq_words;
 mod fw_ext40;
 mod fw_flang;
 pub mod fw_leslie;
+mod fw_leslie_access;
+mod fw_leslie_cab;
 mod fw_leslie_callee;
 mod fw_leslie_core;
 mod fw_leslie_data_a;
@@ -137,6 +143,7 @@ mod mod1_rate;
 mod mod1_rate_morph;
 mod mod2_spin;
 mod modulation;
+mod output_limiter;
 mod reverb;
 mod reverb_variation;
 mod sharing;
@@ -166,7 +173,11 @@ mod tests_compressor_golden;
 #[cfg(test)]
 mod tests_delay;
 #[cfg(test)]
+mod tests_delay_bus_scale;
+#[cfg(test)]
 mod tests_delay_golden;
+#[cfg(test)]
+mod tests_delay_routine_null;
 #[cfg(test)]
 mod tests_firmware_fx;
 #[cfg(test)]
@@ -374,6 +385,9 @@ pub struct LayerFxChain {
     pub mod1_ped: bool,
     /// Wah PED position `0..=1` (pedal / Rate knob; ASSUMED 0.5 centre default).
     pub mod1_ped_pos: f32,
+    /// The loaded program's unit is a Pump PED (`kFx1Type` 11). Kept apart from the firmware words,
+    /// which a rate edit clears.
+    pub pump_ped_unit: bool,
     /// Master Clock sync of the Mod 1 rate (A-Pan / Trem / Wah / Pump, manual p.50): beats per cycle; `Some` overrides
     /// `mod1_rate_hz` with `bpm / 60 / beats` Hz. Not used by Ring Mod (pitch). Default `None`.
     pub mod1_sync_beats: Option<f32>,
@@ -444,8 +458,8 @@ pub struct LayerFxChain {
     /// left untouched, so switching back resumes the rack as it was. Default `false` (bit-identical).
     pub bypass: bool,
     pub morph: FxMorphSet,
-    /// Firmware stages of the chain (`FirmwareFx::DEFAULT`: amp and Mod 2; the delay, compressor,
-    /// reverb, Mod 1 and EQ ports are opt-in). Mod 2 runs only for chains with the raw words.
+    /// Firmware stages of the chain (`FirmwareFx::DEFAULT` is `ALL`). Mod 2 runs only for chains
+    /// with the raw words.
     pub firmware_fx: FirmwareFx,
     /// 14 bit `kDlyRateClkDiv` value (`0..=16383`) of the program; read only with
     /// `firmware_fx.delay_time` (the engine sets it from the preset). `None`: engine time.
@@ -533,7 +547,7 @@ pub struct LayerFxChain {
     /// Whether the second detector threshold was last left at 0.0 (opt-in `compressor_limiter`).
     fw_comp_limiter: bool,
     clock_bpm: f32,
-    /// Opt-in `FirmwareFx::pump_clock_law`: the PNO clock word, owned by the chain so it runs on
+    /// `FirmwareFx::pump_clock_law` (on by default since D1314a): the PNO clock word, owned by the chain so it runs on
     /// every processed frame (Mod 1 off, PUMP type change, not yet synced) like the DSP's.
     pump_clock: fw_pump_clock::FwClock,
     pump_clock_word: u32,
@@ -585,15 +599,21 @@ pub struct LayerFxChain {
     delay_flam: fw_delay_flam::DelayFlam,
     /// The firmware `ENS` stage after the delay (`FirmwareFx::delay_fb_ens`).
     delay_ens: fw_delay_ens::DelayEns,
+    /// The two taps of the delay time cross-fade (`FirmwareFx::delay_time_fade`).
+    fw_delay_fade: fw_delay_fade::FwDelayFade,
     delay_lp_state: [f32; 2],
     /// Firmware feedback filter of `FirmwareFx::delay_fb_filter`.
     fw_delay_filter: fw_delay_fb::FeedbackFilter,
+    fw_delay_loop: fw_delay_loop::FwDelayLoop,
     /// Level ratio and packed storage of `FirmwareFx::delay_line`.
     fw_delay_line: fw_delay_line::FwDelayLine,
     /// Low-pass and time glide of `FirmwareFx::delay_analog_fw`, and the engine type of the unit
     /// (set by the engine; its low-pass cutoff differs).
     fw_delay_analog: fw_delay_analog::FwDelayAnalog,
     pub(crate) delay_unit: fw_delay_analog::DelayUnit,
+    /// Gain the firmware has in front of its delay (organ fader, piano bus word; set by the engine
+    /// per block). Applied by the chain with `FirmwareFx::delay_bus_scale`, by the mix without it.
+    pub(crate) pre_delay_gain: f32,
     delay_hp_state: [f32; 2],
     fdn_bufs: Box<[[f32; FDN_BUF_LEN]; FDN_SIZE]>,
     fdn_write_indices: [usize; FDN_SIZE],
@@ -639,6 +659,7 @@ impl LayerFxChain {
             mod1_variation: false,
             mod1_ped: false,
             mod1_ped_pos: 0.5,
+            pump_ped_unit: false,
             mod1_sync_beats: None,
             mod1_program_beats: None,
             mod2_type: Mod2Type::Off,
@@ -761,11 +782,14 @@ impl LayerFxChain {
             delay_vibe: Default::default(),
             delay_flam: Default::default(),
             delay_ens: Default::default(),
+            fw_delay_fade: Default::default(),
             delay_lp_state: [0.0; 2],
             fw_delay_filter: fw_delay_fb::FeedbackFilter::default(),
+            fw_delay_loop: fw_delay_loop::FwDelayLoop::default(),
             fw_delay_line: fw_delay_line::FwDelayLine::default(),
             fw_delay_analog: fw_delay_analog::FwDelayAnalog::default(),
             delay_unit: fw_delay_analog::DelayUnit::default(),
+            pre_delay_gain: 1.0,
             delay_hp_state: [0.0; 2],
             fdn_bufs: crate::heap_array::zeroed_rows::<FDN_SIZE, FDN_BUF_LEN>(),
             fdn_write_indices: [0; FDN_SIZE],
@@ -892,8 +916,11 @@ impl LayerFxChain {
             );
         }
         let wet = self.bypass_ramp.advance(self.bypass);
+        // the frame the rack passes dry carries the gain it applies inside
+        let gain = self.in_rack_gain();
+        let dry = [frame[0] * gain, frame[1] * gain];
         if wet == 0.0 {
-            return frame;
+            return dry;
         }
         if self.idle.skips(frame) {
             return [0.0, 0.0];
@@ -902,8 +929,8 @@ impl LayerFxChain {
         self.idle.observe(frame, out);
         if wet < 1.0 {
             out = [
-                frame[0] + wet * (out[0] - frame[0]),
-                frame[1] + wet * (out[1] - frame[1]),
+                dry[0] + wet * (out[0] - dry[0]),
+                dry[1] + wet * (out[1] - dry[1]),
             ];
         }
         out
@@ -915,11 +942,27 @@ impl LayerFxChain {
         let [l1, r1] = self.process_mod1(frame[0], frame[1], inv_fs);
         let [l2, r2] = self.process_mod2(l1, r1, inv_fs);
         let [l3, r3] = self.process_amp_eq_comp(l2, r2, inv_fs);
-        let [l4, r4] = self.process_delay(l3, r3, bpm, inv_fs);
+        // The firmware's layer word sits here, so the delay line and the reverb hold faded samples.
+        let gain = self.in_rack_gain();
+        let [l4, r4] = self.process_delay(l3 * gain, r3 * gain, bpm, inv_fs);
         if self.bypass_reverb {
             return [l4, r4];
         }
         self.process_reverb(l4, r4, inv_fs)
+    }
+
+    /// Zeroes the PUMP clock word (opt-in `FirmwareFx::pump_clock_kbd_restart`; only the word of
+    /// `pump_clock_law` is affected). VERIFIED in the LLE: `docs/research/pump-clock-boot-pools.md`.
+    pub(crate) fn restart_pump_clock(&mut self) {
+        if self.firmware_fx.pump_clock_kbd_restart {
+            self.pump_clock = fw_pump_clock::FwClock::default();
+            self.pump_clock_word = 0;
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn pump_clock_word(&self) -> u32 {
+        self.pump_clock_word
     }
 
     /// Processes a single stereo frame `[left, right]` through all 5 layer FX stages (120 BPM default).

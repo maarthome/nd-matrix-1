@@ -120,3 +120,44 @@ Conclusion: `x` is not the type's own P-word (no FM type writes it) and is not r
 **Level, attempted.** A from-scratch synthetic `.ns4p` (`ProgramDecoded` built in Rust, Synth A set to FM-H wave 8, organ and piano off, `ns4 convert --to-ns4p`, `tools/make_program_eeprom.py`) boots on the LLE (`org-key` scenario, ORG core 2 driven: 25,728 posts against 25,329 for the stock default) but the host, `fx1`, `fx2` and `org2` streams are all silent at both 400 and 2,000 ticks, with or without the custom program. `pno-key`'s own reference case (`ORGAN_EEPROM`, "B3 Old Forest") was also silent end to end on this machine's images without the `NS4_LLE_FX_INSTALL` environment variable and the longer tick counts earlier FX-install rounds used (`docs/research/lle-fx-stage-install.md`): reaching audible host output needs that protocol, which this PR did not reproduce for a brand-new FM program. The level question (no FM clip exists, and the LLE comparison needs the same multi-round FX-install work the existing B3 lane required) stays open; the engine keeps the stage's own verified `P[16]` / `P[17]` gain, then the same downstream `table_gain` (neutral for the `Fm` P-table row today) and shared `0.25` headroom factor every oscillator type already gets ([synth-engine.md](../specs/synth-engine.md) s4.5), no FM-specific scalar added.
 
 Not done: the hardware or LLE level clip itself, a from-scratch program's FX-install reaching an audible host stream, and `x`'s real source.
+
+## 11. Level against the LLE, the wave ratio word and the note-on phases (added 2026-12-23, D1259)
+
+- **Checked:** 2026-12-23
+- **Sources (local, never committed):** OS v1.66, `lle_engine_run` (`--probe`, `--synth-tap`, `--master-clock`, `NS4_LLE_SY_LAYERS=1`, note 60 velocity 100) on factory programs, ARM harness (strip apply `0xC01CE7D8`), listing `sharc-disasm PNO/core2_sram.bin 0x240C40 0x240E30`.
+- **Question:** what keeps the opt-in FM voice (s10) from the firmware level and sound?
+
+| Item | Result | Tag |
+|---|---|---|
+| `DM(0xC1599)` (`arm[0]`) | The apply writes the wave ratio `Sc` (s8) for every type and wave, and no other stage word moves with `a4` / `a8`: 5 types x 86 waves = 430 cases within 2 ulp (365 exact). The LLE agrees on four programs (2.0, 16.0, 13.0, 12.0). `FmVoice::select` kept the type default (8.0 for type 49); **fixed** | VERIFIED (run) |
+| Per-layer addresses (`L` = DSP slot of the layer) | ARM block `0xC1599 + 0x4C L`, P block `0xC169A + 0x12C L`, `I2 = 0xC1F96 + 0x36 L` (`x = I2-5`, `W = I2-31`, `p0 = I2-29`), voice record `0xC1F89 + 0x36 L`, phases `0xC2346 + 0x20 L`, table `0xE0900 + 0x306 L` | VERIFIED (probe) |
+| `Synth Clarinet` (type 49, `FM-H` wave 2), sample for sample | 9,028 samples of the voice record. LLE phases and all input words: max error `2.0e-7`. Native words after the fix, LLE phases: max error `1.0e-4`, third-octave difference 0.00 dB | VERIFIED |
+| Same program, native zero phases (what the engine does) | RMS `-15.06` dB against `-15.05`; mean third-octave difference `35.32` dB before the fix, `1.13` dB after (10 bands, 100 Hz up, within 60 dB of the peak band) | VERIFIED (one program) |
+| Types 50..53 | Band table 361 of 361 words and the input words agree. On the programs tried, their voice records pass through later per-voice processing (attack ramp, filtering), so samples were not compared; the stage math rests on the goldens (s3) | input words VERIFIED; end to end not compared |
+| Level convention | The stage output already carries `P[16] = 0.25`. The engine plays an oscillator at `0.4 x` its stage (`GAIN_PER_P16` times the `0.25` voice constant, D140); the FM voice took the `Fm` row (idle `1.0`), so `-4.07` dB, and `-12` dB under `--synth-p oracle`. **Fixed:** the stage path takes `GAIN_PER_P16` and ignores the row (`synth/tests_fw_fm_level.rs`) | VERIFIED (convention EMPIRICAL, one hardware anchor) |
+| Depth `x = DM(I2-5)` | Live per pass; follows the Osc Ctrl word and its modulation (`Synth Clarinet` starts at `0.142`). The engine passes its own `fm_amt`, unchanged here | ASSUMED mapping |
+
+### Note-on phases (ported opt-in, `--synth-fm-phases`)
+
+At note-on the DSP (`0x240D00..0x240E16`) builds each operator phase as `accumulator + offset`, and zeroes the accumulator only when a per-operator flag is set (operator 0: to zero; operators 1..3: to operator 0's phase).
+
+| Item | Result | Tag |
+|---|---|---|
+| Flags and offsets | Sent by the ARM with the type apply (`DM(0xC1B2A ..)`, `DM(0xC1C4A ..)`). They depend on the type and, for ratios 0.5, 1 and 2, on the wave; offsets differ between voice groups by quarter turns. At other ratios, types 49 and 51 set no flags and one common offset `0x2F5C2900`; types 50, 52 and 53 flag operators 0 and 3 | VERIFIED (run, ARM harness) |
+| Unison on (one program) | All flags and offsets 0: every operator free-runs | VERIFIED (run, `Dyn FM Keys`) |
+| Unflagged operators | Keep the accumulator of earlier notes (on the LLE: a fixed boot value per slot), so hardware phases depend on playing history | VERIFIED (run) |
+
+**Layout, captured 2026-12-23** (ARM harness, strip apply `0xC01CE7D8` with strip `+0xA4` / `+0xA8` set per wave, all types 49..53 and all 86 waves; values not tracked, D128):
+
+| Item | Result | Tag |
+|---|---|---|
+| Messages per apply | 216: for each of PNO core 2, ORG core 1 and ORG core 2, four flag pairs at `0xC1B2A + 4 op` and 16 voice blocks `0xC1C4A + 0x18 v` of four offsets (operators 0..3) | VERIFIED (run) |
+| Determinism | Two further applies without a restore send the same words; no random source at apply time | VERIFIED (run) |
+| Dependence | 17 distinct patterns over the 430 cases. All other ratios: types 49 and 51 share one (the constant record), 50 and 52 one, 53 one. Ratios 0.5, 1 and 2 have their own per type (50 and 52 shared); `FM-I` item 0 sends what `FM-H` wave 1 sends and `FM-I` item 12 what `FM-H` wave 2 sends. Type 51 alone has further patterns for `FM-H` waves 3, 4 (also `FM-I` item 24), 5 and 6, and none for waves 0 and 1 | VERIFIED (run) |
+| Offsets | For every pattern except the common-offset one, they differ from voice to voice and core to core | VERIFIED (run) |
+| Where they come from | At boot the ARM builds sixteen groups of 48 records (`0xC01C3314`), one `rand()` (newlib, seed 1) per record, picking multiples of an eighth of a turn or less; the 17th pattern is one constant record. Reimplemented in `synth/fw_fm/phases.rs`: all groups, types, waves and voices equal the captured words | VERIFIED (emulated boot; ASSUMED that the hardware draws nothing earlier) |
+| Note-on (`0x240D00..0x240E3A`) | Operator 0: `(flag ? 0 : acc) + offset`; operator k: `(flag ? phase of operator 0 : acc) + offset`; the second set of accumulators is zeroed | VERIFIED (listing); ASSUMED: operator k is accumulator slot k |
+
+Reproduce: `uv run --with unicorn --with capstone python tools/synth_fm_phases.py target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --cache target/settled.snap` (about 10 minutes) prints `0x25fd966d0b7c2965`, the value `flags_and_offsets_keep_the_fingerprint_of_the_arm_run` expects (run 2026-12-23).
+
+No firmware table is needed. Ported opt-in as `--synth-fm-phases` (with `--synth-fw-fm`); the engine voice slot takes the record of the same number (ASSUMED: the firmware's voice allocation is not matched). Open: LLE comparison of the onset with several voices.

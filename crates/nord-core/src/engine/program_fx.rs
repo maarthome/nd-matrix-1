@@ -21,7 +21,8 @@ impl Stage4Engine {
     /// on the audio thread only re-initialises them in place (TD-18, D480,
     /// `LayerFxChain::reserve_firmware_stages`), and the opt-in firmware Leslie of both organ
     /// layers (D483), and the organ tables and stages of the OS update file, if one is named
-    /// (D1200), and the synth units' amp cabinets and voice start phases of that file (D1248). Call it where the engine is
+    /// (D1200), and the synth units' amp cabinets and voice start phases of that file (D1248) and
+    /// its piano timbre filter table (D1259b, D1259c). Call it where the engine is
     /// built for the audio thread. Rendering is unchanged.
     pub fn reserve_audio_stages(&mut self) {
         for fx in self.fx_chains.iter_mut() {
@@ -31,18 +32,12 @@ impl Stage4Engine {
         crate::render_opts::reserve_leslie(self);
         self.organ_a.reserve_firmware_parts();
         self.organ_b.reserve_firmware_parts();
-        crate::render_opts_synth_cab::attach(
-            self,
-            std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV)
-                .ok()
-                .as_deref(),
-        );
-        crate::synth::attach_start_phases(
-            self,
-            std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV)
-                .ok()
-                .as_deref(),
-        );
+        let wave_tables_env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV).ok();
+        crate::render_opts_synth_cab::attach(self, wave_tables_env.as_deref());
+        crate::synth::attach_start_phases(self, wave_tables_env.as_deref());
+        crate::synth::attach_ladder_makeup(self, wave_tables_env.as_deref());
+        // the piano timbre filter table of the same file, for `--firmware-piano-timbre`
+        crate::piano::timbre_filter::attach(self, wave_tables_env.as_deref());
         // the WAVE stage tables are parsed once per process, here and not on the first switch
         crate::synth::prepare_wave_bank();
     }
@@ -58,6 +53,7 @@ impl Stage4Engine {
         // (`Stage4Engine::route_wah_pedal`), not from the rate. Before #929 the load left PED off,
         // so the firmware WAH kept the stored rate word as a fixed position (no wah).
         fx.mod1_ped = dec.mod1_enabled && dec.mod1_type_raw == 9;
+        fx.pump_ped_unit = dec.mod1_enabled && dec.mod1_type_raw == 11;
         // 7 bit `kFx1RateClkDiv` value for the opt-in firmware Mod 1 (`FirmwareFx::mod1`).
         fx.mod1_type_raw = Some(dec.mod1_type_raw);
         fx.mod1_rate_raw = Some((dec.mod1_rate.clamp(0.0, 1.0) * 127.0).round() as u8);

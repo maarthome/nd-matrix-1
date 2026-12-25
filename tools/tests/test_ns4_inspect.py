@@ -223,7 +223,7 @@ def test_decode_hardware_bitfields_and_fx():
     glb_buf = bytearray(45)
     glb_buf[0] = 0x2C
     _write_bits(glb_buf, 8, 1, 1)
-    _write_bits(glb_buf, 12, 4, 3)  # MIDI 60 (C4)
+    _write_bits(glb_buf, 12, 4, 4)  # MIDI 60 (C4)
     _write_bits(glb_buf, 35, 8, 90)  # 120 BPM
     _write_bits(glb_buf, 284, 3, 0b101)
     glb = decode_global_payload(bytes(glb_buf))
@@ -250,7 +250,7 @@ def test_decode_hardware_bitfields_and_fx():
     _write_bits(pno_buf, 9, 2, 0b01)
     _write_bits(pno_buf, 104 + 18, 3, 2)  # Electric
     _write_bits(pno_buf, 104 + 21, 5, 3)
-    _write_bits(pno_buf, 104 + 62, 2, 2)  # acoustic=2
+    _write_bits(pno_buf, 104 + 60, 2, 2)  # acoustic=2
     pno = decode_piano_payload(bytes(pno_buf))
     assert pno["layer_a"]["enabled"] is True
     assert pno["layer_a"]["category"] == "Electric"
@@ -300,3 +300,15 @@ def test_synth_resonance_decodes_as_the_knob_over_127(knob):
         ns4_inspect.BitReader(bytes(buf)), layer_base, sound_base, True, 1.0, 0.0
     )
     assert layer["filter_resonance"] == round(knob / 127.0, 3)
+
+
+def test_organ_model_5_reads_as_b3_with_the_bass_flag():
+    # like the Rust decoder (`b3_bass_a` / `b3_bass_b`)
+    buf = bytearray(135)
+    buf[0] = 0x11
+    _write_bits(buf, 144 + 17, 3, 5)  # layer A: B3 Bass
+    _write_bits(buf, 392 + 17, 3, 4)  # layer B: Pipe2
+    org = ns4_inspect.decode_organ_payload(bytes(buf))
+    assert (org["model"], org["b3_bass"]) == ("B3", True)
+    assert (org["layer_a"]["model"], org["layer_a"]["b3_bass"]) == ("B3", True)
+    assert (org["layer_b"]["model"], org["layer_b"]["b3_bass"]) == ("Pipe2", False)

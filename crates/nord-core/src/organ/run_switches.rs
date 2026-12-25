@@ -36,11 +36,16 @@ impl OrganLayer {
         }
         self.b3_weights.exchange_tables(&mut other.b3_weights);
         self.tone_bank.swap_alt_table(&mut other.tone_bank); // the Pipe 2 wave
-                                                             // fields, not the setters: a setter would load the stage that `swap_engine_owned` hands over
+        std::mem::swap(&mut self.pipe_steps, &mut other.pipe_steps);
+        self.tone_bank.invalidate();
+        other.tone_bank.invalidate();
+        // fields, not the setters: a setter would load the stage that `swap_engine_owned` hands over
         swap(&mut self.farfisa_processor, &mut other.farfisa_processor);
         swap(&mut self.b3_bass_processor, &mut other.b3_bass_processor);
         swap(&mut self.b3_bass_exact, &mut other.b3_bass_exact);
+        swap(&mut self.b3_bass_leak, &mut other.b3_bass_leak);
         swap(&mut self.b3_fw_processor, &mut other.b3_fw_processor);
+        swap(&mut self.percussion_b3_only, &mut other.percussion_b3_only);
         let (mine, theirs) = (self.percussion_fw_gain_on(), other.percussion_fw_gain_on());
         self.set_percussion_fw_gain(theirs);
         other.set_percussion_fw_gain(mine);
@@ -58,6 +63,14 @@ impl OrganLayer {
             &mut other.rotary_drive_scaled,
         );
         swap(&mut self.rotary_cabinet, &mut other.rotary_cabinet);
+        swap(
+            &mut self.firmware_pipe_velocity,
+            &mut other.firmware_pipe_velocity,
+        );
+        swap(
+            &mut self.firmware_b3_chain_swell,
+            &mut other.firmware_b3_chain_swell,
+        );
     }
 
     /// [`Self::exchange_run_switches`] for Layer Init: the cabinet starts with no history, like the
@@ -85,8 +98,12 @@ mod tests {
             organ_key_click: Some(false),
             b3_tail: Some(false),
             farfisa_processor: Some(true),
+            farfisa_vibrato: Some(true),
+            pipe_vibrato: Some(true),
             b3_bass_processor: Some(true),
             b3_bass_exact: Some(true),
+            b3_bass_leak: Some(true),
+            percussion_b3_only: Some(true),
             b3_processor: Some(true),
             b3_processor_fast: Some(true),
             b3_percussion_gain: Some(true),
@@ -94,6 +111,8 @@ mod tests {
             rotary_drive,
             organ_level: OutputLevel::Firmware,
             rotary_cabinet: true,
+            pipe_velocity: true,
+            b3_chain_swell: true,
             vox_key_queue: Some(true),
             measured_tick: false,
             legacy_b3: true,
@@ -103,15 +122,19 @@ mod tests {
     }
 
     /// The run options of a layer by name, so a failure says which one was dropped.
-    fn switches(o: &OrganLayer) -> [(&'static str, String); 17] {
+    fn switches(o: &OrganLayer) -> [(&'static str, String); 23] {
         let s = |v: &dyn std::fmt::Debug| format!("{v:?}");
         [
             ("tonewheel_source", s(&o.tonewheel_source)),
             ("key_click", s(&o.key_click_enabled)),
             ("b3_tail", s(&o.b3_tail)),
             ("farfisa_processor", s(&o.farfisa_processor)),
+            ("farfisa_vibrato", s(&o.farfisa_vibrato_on())),
+            ("pipe_vibrato", s(&o.pipe_vibrato_on())),
             ("b3_bass_processor", s(&o.b3_bass_processor_on())),
             ("b3_bass_exact", s(&o.b3_bass_exact_on())),
+            ("b3_bass_leak", s(&o.b3_bass_leak_on())),
+            ("percussion_b3_only", s(&o.percussion_b3_only_on())),
             ("b3_processor", s(&o.b3_processor_on())),
             ("b3_processor_fast", s(&o.b3_processor_fast_on())),
             ("percussion_fw_gain", s(&o.percussion_fw_gain_on())),
@@ -122,6 +145,8 @@ mod tests {
             ("rotary_cabinet", s(&o.rotary_cabinet.is_some())),
             ("vox_key_queue", s(&o.vox_key_queue())),
             ("measured_tick", s(&o.measured_tick())),
+            ("pipe_velocity", s(&o.firmware_pipe_velocity)),
+            ("b3_chain_swell", s(&o.firmware_b3_chain_swell)),
             ("legacy_b3_vox", s(&(o.legacy_b3, o.legacy_vox))),
         ]
     }

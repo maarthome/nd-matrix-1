@@ -44,10 +44,11 @@ def test_level_is_relative_to_the_median_of_the_oracle_configuration() -> None:
     assert cm.rank([lone])[0]["group"] == "no dry pair"
 
 
-def test_a_shifted_sample_layer_is_an_oracle_limit_not_a_source_gap() -> None:
+def test_a_shifted_sample_layer_is_grouped_by_its_gaps_like_any_other() -> None:
     far = dict(measured("s", wet_colour=30.0), flags="sample_octave")
     (row,) = cm.rank([far])
-    assert (row["group"], row["cause"]) == ("oracle limit: sample octave", "")
+    assert not row["group"].startswith("oracle limit")
+    assert row["flags"] == "sample_octave"
     assert cm.flags_of({"engines": ["sample"], "sample_octave": True}) == "sample_octave"
 
 
@@ -55,6 +56,11 @@ def test_flags_name_what_is_not_compared() -> None:
     row = {"engines": ["piano", "synth"], "sample_stand_in": True, "transpose": 2}
     assert cm.flags_of(row) == "sample_stand_in piano_not_compared transpose"
     assert cm.flags_of({"engines": ["piano"]}) == ""
+
+
+def test_flags_carry_the_oracle_limits_of_the_native_index() -> None:
+    row = {"engines": ["piano"], "oracle_limits": ["piano_to_rotary", "delay_full_wet"]}
+    assert cm.flags_of(row) == "piano_to_rotary delay_full_wet"
 
 
 def test_effect_table_reads_only_the_programs_with_one_effect_kind() -> None:

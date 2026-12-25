@@ -101,8 +101,9 @@ impl PartialEq for PianoPresetDecoded {
 /// Engine timbre of a raw `Edt_Pno_kEq`.
 ///
 /// ASSUMED: the Clav-only values `6` (Treble+Brilliant) and `7` (Soft+Treble+Brilliant) are
-/// approximated by `Bright`; `5` (Soft+Brilliant on a Clav) by `Dyno2`. The engine has no Clav
-/// rocker EQ. What would confirm it: a hardware recording of a Clav with each setting.
+/// approximated by `Bright`; `5` (Soft+Brilliant on a Clav) by `Dyno2`. The default engine path
+/// has no Clav rocker EQ; the opt-in firmware filter plays the stored value
+/// (`piano/timbre_filter/`, rocker bits `CLAV_SOFT`, `CLAV_TREBLE`, `CLAV_BRILLIANT`).
 pub fn timbre_of_raw(raw: u8) -> PianoTimbre {
     match raw {
         0 => PianoTimbre::Off,
@@ -307,8 +308,8 @@ impl PianoPresetDecoded {
         pack_piano_layer_block(&mut w, 104, &self.layer_a)?;
         pack_piano_layer_block(&mut w, 200, &self.layer_b)?;
 
-        out[37..92].copy_from_slice(&self.fx_a.pack()?);
-        out[92..147].copy_from_slice(&self.fx_b.pack()?);
+        self.fx_a.pack_into(&mut out[37..92])?;
+        self.fx_b.pack_into(&mut out[92..147])?;
         Ok(out)
     }
 }

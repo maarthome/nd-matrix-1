@@ -11,7 +11,7 @@
 | Decoder row of the release stroke | Stroke 523 (kind 2 key-up, 46,359 frames at 35,000 Hz, 20 pages, 2 channels, `vel_low` 45, start history `[0, 0, 2, 4]`) uses predictor order 4. With the row `(-1, 4, -6, 4)` (FLAC fixed order 4, already in `smp_unpack::FIXED_LPC_COEFFS`) the live history ring of voice 17 equals `decode_page` of the bound file: counter 293 at pass 8300, 8 of 8 words equal (`smp_voice_replay.py --stroke 523 --voice 17 --passes 8300`, `MATCH`). The tool had rows 0 to 3 only | VERIFIED (run) |
 | Native decode of the same stroke | `smp_stroke_dump` (the `nord-core` decoder) and the SMP agree on the ring above, so the native key-up sample equals the firmware sample | VERIFIED (run) |
 | Voice start | Note-off writes the same step word as the note (`0x92529 = 0xCC5D4800`, 0.79829836), `F-2 = 0x3E800000` (0.25), `F15 = 0x3F7FFFFE`, `F17 = 0x3F7FF38E`, voice level `0x3F72EA88`, and the voice request `0x93CBE`; the note-on voices `0x93928`, `0x9395E` stay in the list but are reset by the writes `F11 = F12 = 0`, `F14 = 1.0`, `F16 = 0x3F7FBB6E` | VERIFIED (message list) |
-| Record trajectory | The oracle record `0x93CBE` (read after each pass, one update per pass): `F15 = 0x3F7FC1C8` and `F0 = F1 = 0x1BF931EC` (0.2186 of full scale) at update 5, `F0 = 0x1A07C6A3` at update 384. The Rust `SlewRecord` started with `initial_record(F15, F17)` equals the oracle in `F15` (bit exact) and `F0` (within 1 LSB, the documented multiplier ties) at 6 of 6 sampled updates (`slew_voice::tests::key_up_record_equals_the_oracle_trajectory`) | VERIFIED (run) |
+| Record trajectory | The oracle record `0x93CBE` (read after each pass, one update per pass): `F15 = 0x3F7FC1C8` and `F0 = F1 = 0x1BF931EC` (0.2186 of full scale) at update 5, `F0 = 0x1A07C6A3` at update 384. The Rust `SlewRecord` started with `initial_record(F15, F17)` equals the oracle in `F15` (bit exact) and `F0` (exact since D1383) at 6 of 6 sampled updates (`slew_voice::tests::key_up_record_equals_the_oracle_trajectory`) | VERIFIED (run) |
 | Time constant | `2 / F / -ln F17 = 0.2426 s` at the DSP frame rate `F` (D211); native default 1.15 s | VERIFIED (arithmetic on the verified record) |
 | Level against the note | Firmware gain of a record is `0.21875 * F15`: key-up `0.21875 * 1.0` (`0.922` at velocity 127), note `0.21875 * level` (Astoria Grand, default key velocity: `0.4719`, word `0x3EF1A1C0`). The key-up sample is `1 / level` times the note in the same units; native default plays `0.30 * level` (soft release 0.45). For Astoria Grand that is +6.5 dB firmware against -10.5 dB native: **17.0 dB** | VERIFIED (words) for the firmware, native constants ASSUMED |
 | Release voice in the SMP tap | **Read in the SMP bus (D235, [smp-bus-tap](smp-bus-tap.md) s5): +6.9 dB RMS over the held note at key-up, peak -14.9 dBFS; the ring tap itself goes silent because the post stage gate closes.** Original note (D226): **not measured.** The harness tap (`smp_tap.f32`) is silent from about frame 3,800 on in this run (held note, 8,000 ticks) although voices 0 and 1 keep decoding (counter 12,036 at pass 8399) and the record gain `F0` is 0.2186 at the key-up. A tap captured from pass 8088 on (`C` command) stays silent for 1,224 frames, so the level of the release in the tap is open | open |
@@ -34,6 +34,25 @@ Reading: the firmware ratio is 0 to +11.8 dB louder in the first 300 ms (Bubbles
 
 - The law is VERIFIED on the oracle (words, decode, record trajectory); the unit mapping from the record gain to the engine amplitude (`amp = level` against `0.21875 * level`) is ASSUMED, so the opt-in flag keeps only the **ratio** key-up / note (`F15 / level`) and the decay. It does not flip any default (D22, D103: two clips disagree on the slew path).
 - Ranked leads: (1) a hardware clip of one note off at low velocity to check the +17 dB ratio (a real key-up thump is quieter than the note, which argues against `1 / level`); (2) find why the harness tap is silent after frame 3,800 (voice list, output gate or FIFO) and capture the release in the tap; (3) the law of `F15` (answered in D1107, [piano-release-level](piano-release-level.md): a step function per sound, not a ramp); (4) the pedal-down key-up placement (`0.979` records, [piano-extra-voices](piano-extra-voices.md)); (5) `layer_b` on a second core.
+
+## 4. Unit mapping and clipping, checked 2026-12-24
+
+| Item | Result | Tag |
+|---|---|---|
+| Unit mapping (the ASSUMED item of section 3) | Since D1107 a sound with a level model plays its key-up sample at its own record level word, in the unit of the note's level word (`level_q23 / 2^23`), with the same sample scale and gain. The firmware multiplies both words by the same hold gain ([smp-slew](smp-slew.md) s6), so the ratio is the firmware's | VERIFIED (test `the_key_up_amplitude_is_the_record_level_word`) |
+| Sounds without a level model | `release_sample_level(velocity)` against an amplitude that is not a level word | ASSUMED, unchanged |
+| Soft pedal | the key-up level does not take the pedal's residual scale; what the ARM does is not known | ASSUMED |
+
+384 factory programs on `main` (`optin_sweep`, notes 48 / 55 / 64 / 72, velocity 100, 2 s), `--piano-keyup-fw` against the default: 140 change, RMS change median 0.25 dB, 90th percentile 0.57 dB, largest 10.7 dB, no NaN or silence. Four clip more samples, three of them new:
+
+| Program | Clipped samples, default / switch | Peak, default / switch |
+|---|---|---|
+| `Studio Keys 1` | 0 / 37 | 0.965 / 1.0 |
+| `Q and A` | 0 / 15 | 0.735 / 1.0 |
+| `Spin EP Whl` | 0 / 8 | 0.932 / 1.0 |
+| `Samba Mk II` | 1 / 21 | 1.0 / 1.0 |
+
+The switch stays opt-in: the mapping is closed, the added clipping is not, and no hardware recording of a key-off exists.
 
 ## Reproduce
 

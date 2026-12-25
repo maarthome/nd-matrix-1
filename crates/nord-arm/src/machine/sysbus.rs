@@ -11,8 +11,9 @@ use super::uart::Uart2;
 use crate::cpu::Bus;
 use crate::mem::{Mem, HOOK_R, HOOK_W};
 
-/// ASSUMED: address of the 64 bit RTOS tick read by the `ldrd` delay loop at `0xC0080684`
-/// (`tools/arm_boot.py` TICK_ADDRESS); confirm by tracing that loop on a boot.
+/// VERIFIED: address of the 64 bit RTOS tick (read by the `ldrd` delay loop at `0xC0080684` in
+/// v1.66). The handler the firmware registers for system interrupt 22 (`0x800007D8`, OS v1.66 and
+/// v1.68) adds 1 to it per call: `the_timer_handler_adds_one_to_the_tick_word`, error 0.
 pub const TICK_ADDRESS: u32 = 0x8000_1DC0;
 /// VERIFIED: GPIO block base, data sheet table 3-2 (`tools/check_am17x.py`).
 pub const GPIO_BASE: u32 = 0x01E2_6000;
@@ -59,7 +60,11 @@ pub struct SysBus {
     /// Address of the executing instruction (set by the run loop before each step).
     pub pc: u32,
     /// Increment of the 64 bit tick per read; `0` once the real timer interrupt runs.
-    /// ASSUMED (5000): a boot-only stand-in for the timer (`tools/arm_boot.py`).
+    /// ASSUMED (5000): a boot-only stand-in for the timer (`tools/arm_boot.py`). At the 24 kHz of
+    /// D130 it is 208 ms of firmware time per read. A boot moved by the timer interrupt alone sends
+    /// 56 fewer boot messages (FX 40, PNO 16), as a step of 1,000 does; after the boot, which is
+    /// all the engine keeps, 5,000 sends the same set as that boot and 1,000 sends 28 more
+    /// (`firmware_evidence_tests`, OQ84).
     pub tick_step: u64,
     pub tick_t: u64,
     /// `tick_t` when the running interrupt began; `None` outside an interrupt that counts ticks.

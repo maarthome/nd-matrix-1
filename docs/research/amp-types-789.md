@@ -105,10 +105,26 @@ Checked 2026-12-16. Sources: [leslie-gate](leslie-gate.md) row 1 (D148), [pump-d
 | To Rotary at the amp module | ARM recall of type 7 and type 0 writes the same 8 PNO core 1 words (D148); the amp stage adds no filter of its own, which matches the native `ToRotary` arm (no cabinet, no firmware amp stage, `type_for(ToRotary) == None`) | VERIFIED (capture, D148) |
 | Rotary itself for a Piano / Synth layer | firmware path is the Leslie chain; no install, no element words, no clip (D190, s8); the native shared rotary bus is a manual-based stand-in | ASSUMED |
 | Drive / EQ with type 7 | native still applies the engine drive and 3-band EQ when type 7 is enabled; no firmware or LLE word says whether the firmware does | ASSUMED (no evidence) |
-| PUMP | **writer found (D316, [pump-clock-writer](pump-clock-writer.md)):** PNO core 1 accumulator fed by the ARM tempo word `R1`; span 32 beats VERIFIED, never reset; native default already wraps per 32 beats, opt-in `--pump-clock-law` models the exact word | closed except the PNO to FX transfer (OQ36) |
+| PUMP | **writer found (D316, [pump-clock-writer](pump-clock-writer.md)):** PNO core 1 accumulator fed by the ARM tempo word `R1`; span 32 beats VERIFIED, restarted on a key only with `MasterClockKbdSync` = 2 ([pump-clock-boot-pools](pump-clock-boot-pools.md)); native default already wraps per 32 beats, opt-in `--pump-clock-law` models the exact word | closed except the PNO to FX transfer (OQ36) |
 | Morph slots | the synth morph law is done (D166); the open parts (organ drawbar, delay-rate, Leslie-speed, arp, wheel paths) need captures this task did not have | open |
 
 **Result.** No code change is justified: a "firmware faithful" To Rotary would either change nothing (amp stage already inert) or replace the rotary bus with a model that has no reference. An opt-in would have no firmware reference (no LLE run of any To Rotary program). Left for the Leslie install (OQ42): the LLE run of a type 7 recall once the chain region is served.
+
+## 10. 2026-12-23: what an amp type 7 edit sends the FX chip
+
+Question (D135 follow-up): does a `To Rotary` recall or edit install anything of the Leslie on the FX chip? Run on a factory program that stores type 7, editing every FX unit that holds 7 to 0 and back.
+
+| Finding | Tag |
+|---|---|
+| The recall names no Leslie routine (`0x1256AD`, `0x1237F8`) on the FX chip; `0x1237F8` appears twice, both on PNO | VERIFIED (ARM harness) |
+| Each edit sends the unit's FX core 72 words (111 on some core 2 edits), none naming a Leslie routine | VERIFIED |
+| The routine words that differ between type 7 and type 0: core 1 `0x125142` or `0x125103` in place of `0x12500A`; core 2 `0x1247CE` or `0x12478F` in place of `0x124696` | VERIFIED |
+
+These are the type 7 chain words of section 8. There is no Leslie stage or module state block for the FX chip to replay, so no FX replay was run and nothing new is ported. The programs with `To Rotary` are 2 of 384; `--leslie-bus firmware` (D1308) and `--fx-to-rotary-bypass` (D1096) remain the opt-ins.
+
+```bash
+uv run --with unicorn python tools/arm_amp_type_messages.py <program with To Rotary>.ns4p
+```
 
 ## Implications
 

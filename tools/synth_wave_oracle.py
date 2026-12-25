@@ -28,6 +28,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import synth_stage_misc as misc
 import synth_stage_noise as noise
+import synth_stage_rare as rare
 import synth_stage_shape3 as shape3
 import synth_stage_shape4 as shape4
 import synth_stage_shape_sine as shape_sine
@@ -75,6 +76,11 @@ STAGE_MISC0 = 0x122030
 STAGE_MISC1 = 0x122151
 STAGE_MISC2 = 0x122417
 STAGE_SUB_OSC = 0x12179A
+STAGE_SUB_OSC1 = 0x121867
+STAGE_SUB_OSC2 = 0x1219C3
+STAGE_SYNC0 = 0x12255D
+STAGE_SHAPE_SINE6 = 0x1230DF
+RARE_STAGES = (STAGE_SUB_OSC1, STAGE_SUB_OSC2, STAGE_SYNC0, STAGE_SHAPE_SINE6)
 STAGE_MULTI = 0x121C54
 STAGE_SUPER1 = 0x121E9D
 STAGE_SHAPE3 = 0x120F55
@@ -114,6 +120,7 @@ S5_STAGES = (
     STAGE_SUPER1,
     STAGE_MULTI,
     STAGE_MISC1,
+    *RARE_STAGES,
 )
 # VERIFIED (watch of the store site `pc 0x1262E8`, listing `0x24C500..0x24C5D6`, poke probe over
 # -36..72 semitones): the pass writes the pitch word `DM(-29, I2) = DM(0xC1F79 + lane)` as the
@@ -134,6 +141,7 @@ PITCH_STAGES = (
     STAGE_SHAPE4,
     STAGE_SUPER24,
     STAGE_WAVE,
+    *RARE_STAGES,
 )
 PITCH_SEMITONES = (-24.0, 48.0)
 IDLE_PITCH = 0.006028  # pitch word with `DM(0xC2716) = 0`
@@ -186,6 +194,10 @@ MODELS = {
     STAGE_MULTI: unison.stage_multi,
     STAGE_SUPER1: super1.stage_super1,
     STAGE_SHAPE3: shape3.stage_shape3,
+    STAGE_SUB_OSC1: rare.stage_sub1,
+    STAGE_SUB_OSC2: rare.stage_sub2,
+    STAGE_SYNC0: rare.stage_sync0,
+    STAGE_SHAPE_SINE6: rare.stage_shape_sine6,
     STAGE_SHAPE4: shape4.stage_shape4,
     STAGE_SUPER24: lambda lanes: super2.stage_super24(lanes, super2.load_tables()),
     STAGE_WAVE: lambda lanes: wave_bank.stage_wave(lanes, super2.load_tables()),

@@ -46,6 +46,8 @@ def flags_of(row: dict) -> str:
         flags.append("piano_not_compared")
     if row.get("transpose"):
         flags.append("transpose")
+    # settings the oracle cannot render (`oracle_limits` of `lle_census_native`)
+    flags += row.get("oracle_limits", [])
     return " ".join(flags)
 
 
@@ -121,9 +123,6 @@ def classify(row: dict, median: float) -> None:
     wet = {m: rel if m == "level" else float(row[f"wet_{m}"]) for m in LIMITS}
     score, worst = excess(wet)
     row["score"] = f"{score:.2f}"
-    if "sample_octave" in row["flags"].split():
-        row.update(group="oracle limit: sample octave", cause="")
-        return
     if row["dry_level"] == "":
         row.update(group="no dry pair", cause=worst)
         return

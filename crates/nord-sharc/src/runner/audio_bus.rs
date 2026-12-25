@@ -17,9 +17,23 @@
 //! - several routes into one destination add sample by sample, each times its `gain`;
 //! - [`Dest::Host`] appends to the host stereo buffer, which is the system output.
 //!
-//! Nothing here allocates on a real-time path: the LLE system is an offline oracle (no real time,
-//! `docs/research/sharc-lle-realtime.md`), so plain `Vec`s are used.
+//! A warmed-up tick does not allocate: the per-tick buffers live in [`scratch`] and are reused, the
+//! nodes write their frames with [`BusNode::run_pass_into`], and [`AudioBus::reserve_host`] sizes
+//! the host buffer (test `crates/nord-lle/tests/engine_no_alloc.rs`). The system is still slower
+//! than real time (`docs/research/sharc-lle-realtime.md`).
+//!
+//! [`AudioBus::set_threads`] (opt-in, offline oracle only) runs the passes of one tick on worker
+//! threads with the same result: a pass reads only frames of earlier ticks, so passes of one tick
+//! are independent except through a [`PassHook`], which names the nodes each of its calls reaches.
 use std::collections::VecDeque;
+
+#[cfg(test)]
+mod hook_data_tests;
+mod pool;
+mod scratch;
+mod tick;
+use pool::Pool;
+use scratch::Scratch;
 
 /// One stereo frame `[left, right]`.
 pub type Frame = [f32; 2];
@@ -31,10 +45,27 @@ pub trait PassHook {
     fn before(&mut self, _node: usize, _nodes: &mut [Box<dyn BusNode>]) {}
     /// Called right after node `node` ran a pass.
     fn after(&mut self, _node: usize, _nodes: &mut [Box<dyn BusNode>]) {}
+    /// The nodes other than `node` that `before` of `node` reads or writes, one bit per node
+    /// index. A node whose `after` leaves hook state that this `before` uses counts too. The
+    /// default (all nodes) keeps the single-thread order.
+    fn before_touches(&self, _node: usize) -> u64 {
+        u64::MAX
+    }
+    /// The nodes other than `node` that `after` of `node` reads or writes (same bits and
+    /// default). A read counts: beside `node`, a later node has already run its pass.
+    fn after_writes(&self, _node: usize) -> u64 {
+        u64::MAX
+    }
 }
 
 /// A chip (or any test double) the bus can run.
-pub trait BusNode {
+pub trait BusNode: Send {
+    /// Hands an FX core 2 pass hand-over to a device hook (`false`) or back to the built-in
+    /// stand-in (`true`, the default); `false` returned when the node has no such drive.
+    fn set_fx_peer(&mut self, _on: bool) -> bool {
+        false
+    }
+
     /// Stereo frames the node consumes per pass (0 for a pure source).
     fn in_frames(&self) -> usize;
     /// Frames a pass takes from each auxiliary input port; differs from `in_frames` only after
@@ -99,6 +130,17 @@ pub trait BusNode {
     ) -> Result<Vec<Frame>, String> {
         self.run_pass(input)
     }
+    /// [`BusNode::run_pass_with_ports`] into a buffer the caller keeps: `out` is replaced by the
+    /// frames of the pass. A node on a path that must not allocate overrides this.
+    fn run_pass_into(
+        &mut self,
+        input: &[Frame],
+        ports: &[(u32, &[Frame])],
+        out: &mut Vec<Frame>,
+    ) -> Result<(), String> {
+        *out = self.run_pass_with_ports(input, ports)?;
+        Ok(())
+    }
     /// Queues one ARM message (`word1` = DM word or FIFO address, `word2` = value) for delivery
     /// before the node's next pass (the live path of `ns4-lle5`). `false` when the node takes none.
     fn post(&mut self, _word1: u32, _word2: u32) -> bool {
@@ -111,6 +153,12 @@ pub trait BusNode {
     /// Opts an SMP node in or out of recording its whole transmit units on
     /// `audio_bus_sy::SMP_UNIT_PORT`.
     fn set_unit_port(&mut self, _on: bool) -> bool {
+        false
+    }
+    /// Opts an FX core node into the firmware pass rate (D1520): a pass on every tick, and its 4
+    /// output frames, which are at twice the frame rate, reduced to the 2 of the tick. `false` when
+    /// the node is not an FX core node.
+    fn set_fx_fw_rate(&mut self, _on: bool) -> bool {
         false
     }
     /// Writes `words` into the node's `DM` from word `at` on, as a serial receive DMA of another
@@ -181,6 +229,8 @@ pub struct AudioBus {
     nodes: Vec<Box<dyn BusNode>>,
     /// Pass observer, `None` = off ([`AudioBus::set_pass_hook`]).
     hook: Option<Box<dyn PassHook>>,
+    /// Shared device model, `None` = none ([`AudioBus::set_device_hook`]).
+    device: Option<Box<dyn PassHook>>,
     /// Standing chip to chip link, `None` = none ([`AudioBus::set_link_hook`]).
     link: Option<Box<dyn PassHook>>,
     routes: Vec<Route>,
@@ -198,6 +248,9 @@ pub struct AudioBus {
     pub node_ns: Vec<u64>,
     /// What each node took in and put out so far (input side, output side).
     pub node_levels: Vec<NodeLevels>,
+    scratch: Scratch,
+    /// Worker threads of the passes, `None` = the calling thread runs them all.
+    pool: Option<Pool>,
 }
 
 /// Level statistics of one signal point: peak, RMS and first non-zero tick over the finite samples;
@@ -268,6 +321,7 @@ impl AudioBus {
         }
         Ok(Self {
             hook: None,
+            device: None,
             link: None,
             fifos: vec![VecDeque::new(); n],
             port_fifos,
@@ -279,6 +333,8 @@ impl AudioBus {
             port_routes: Vec::new(),
             host: Stereo::default(),
             tick: 0,
+            scratch: Scratch::new(n),
+            pool: None,
         })
     }
 
@@ -301,6 +357,12 @@ impl AudioBus {
         Ok(())
     }
 
+    /// Makes room for `frames` more host frames, so that ticks up to there do not grow the buffer.
+    pub fn reserve_host(&mut self, frames: usize) {
+        self.host.left.reserve(frames);
+        self.host.right.reserve(frames);
+    }
+
     /// Frames waiting in the input FIFO of node `n`.
     pub fn queued(&self, n: usize) -> usize {
         self.fifos[n].len()
@@ -321,103 +383,16 @@ impl AudioBus {
         self.fifos[n].extend(frames.iter().copied());
     }
 
-    /// One tick: the due nodes run their passes, then the produced frames are routed.
-    pub fn run_tick(&mut self) -> Result<(), String> {
-        let mut produced: Vec<Option<Vec<Frame>>> = vec![None; self.nodes.len()];
-        for (i, slot) in produced.iter_mut().enumerate() {
-            if !self
-                .tick
-                .is_multiple_of(u64::from(self.nodes[i].every().max(1)))
-            {
-                continue;
-            }
-            for h in [self.link.as_mut(), self.hook.as_mut()]
-                .into_iter()
-                .flatten()
-            {
-                h.before(i, &mut self.nodes);
-            }
-            let node = &mut self.nodes[i];
-            let need = node.in_frames();
-            let ported = node.port_frames();
-            let mut input = Vec::with_capacity(need);
-            while input.len() < need {
-                match self.fifos[i].pop_front() {
-                    Some(f) => input.push(f),
-                    None => {
-                        input.push([0.0; 2]);
-                        self.underruns[i] += 1;
-                    }
-                }
-            }
-            let mut port_frames = Vec::with_capacity(self.port_fifos[i].len());
-            let mut port_underruns = 0;
-            for (&port, fifo) in &mut self.port_fifos[i] {
-                let mut frames = Vec::with_capacity(ported);
-                while frames.len() < ported {
-                    if let Some(frame) = fifo.pop_front() {
-                        frames.push(frame);
-                    } else {
-                        frames.push([0.0; 2]);
-                        port_underruns += 1;
-                    }
-                }
-                port_frames.push((port, frames));
-            }
-            self.underruns[i] += port_underruns;
-            let port_slices: Vec<_> = port_frames
-                .iter()
-                .map(|(port, frames)| (*port, frames.as_slice()))
-                .collect();
-            let t0 = std::time::Instant::now();
-            let out = node
-                .run_pass_with_ports(&input, &port_slices)
-                .map_err(|e| format!("tick {} node {i}: {e}", self.tick))?;
-            self.node_ns[i] += t0.elapsed().as_nanos() as u64;
-            if let Some(h) = self.hook.as_mut() {
-                h.after(i, &mut self.nodes);
-            }
-            self.node_levels[i].input.add(&input, self.tick);
-            for (_, frames) in &port_frames {
-                self.node_levels[i].input.add(frames, self.tick);
-            }
-            self.node_levels[i].output.add(&out, self.tick);
-            *slot = Some(out);
-        }
-        let mut to_node: Vec<Vec<Frame>> = vec![Vec::new(); self.nodes.len()];
-        let mut to_ports: Vec<std::collections::BTreeMap<u32, Vec<Frame>>> = (0..self.nodes.len())
-            .map(|_| std::collections::BTreeMap::new())
-            .collect();
-        let mut to_host: Vec<Frame> = Vec::new();
-        for r in &self.routes {
-            let Some(out) = &produced[r.from] else {
-                continue;
-            };
-            accumulate_route(out, r.to, r.gain, &mut to_node, &mut to_ports, &mut to_host);
-        }
-        for r in &self.port_routes {
-            if produced[r.from].is_none() {
-                continue;
-            }
-            let out = self.nodes[r.from].port_output(r.from_port);
-            if !out.is_empty() {
-                accumulate_route(out, r.to, r.gain, &mut to_node, &mut to_ports, &mut to_host);
-            }
-        }
-        for (fifo, frames) in self.fifos.iter_mut().zip(to_node) {
-            fifo.extend(frames);
-        }
-        for (ports, arrived) in self.port_fifos.iter_mut().zip(to_ports) {
-            for (port, frames) in arrived {
-                ports.entry(port).or_default().extend(frames);
-            }
-        }
-        for f in to_host {
-            self.host.left.push(f[0]);
-            self.host.right.push(f[1]);
-        }
-        self.tick += 1;
-        Ok(())
+    /// Runs the passes on `threads` threads, the calling one included (0 and 1 = that one only,
+    /// the default). The output does not depend on the count.
+    pub fn set_threads(&mut self, threads: usize) {
+        let workers = threads.min(self.nodes.len()).saturating_sub(1);
+        self.pool = (workers > 0).then(|| Pool::new(workers, self.nodes.len()));
+    }
+
+    /// Threads the passes run on.
+    pub fn threads(&self) -> usize {
+        self.pool.as_ref().map_or(1, |p| p.workers() + 1)
     }
 
     /// Runs `ticks` ticks.
@@ -431,6 +406,12 @@ impl AudioBus {
         self.link = link;
     }
 
+    /// Installs (or removes) a shared device model: a peripheral two chips both drive, run around
+    /// their passes. Its own slot, so that it does not replace the standing link.
+    pub fn set_device_hook(&mut self, device: Option<Box<dyn PassHook>>) {
+        self.device = device;
+    }
+
     /// Installs (or removes) the pass observer.
     pub fn set_pass_hook(&mut self, hook: Option<Box<dyn PassHook>>) {
         self.hook = hook;
@@ -439,28 +420,6 @@ impl AudioBus {
     /// The nodes, for inspection after a run.
     pub fn nodes_mut(&mut self) -> &mut [Box<dyn BusNode>] {
         &mut self.nodes
-    }
-}
-
-fn accumulate_route(
-    out: &[Frame],
-    to: Dest,
-    gain: f32,
-    to_node: &mut [Vec<Frame>],
-    to_ports: &mut [std::collections::BTreeMap<u32, Vec<Frame>>],
-    to_host: &mut Vec<Frame>,
-) {
-    let acc = match to {
-        Dest::Node(t) => &mut to_node[t],
-        Dest::NodePort { node, port } => to_ports[node].entry(port).or_default(),
-        Dest::Host => to_host,
-    };
-    if acc.len() < out.len() {
-        acc.resize(out.len(), [0.0; 2]);
-    }
-    for (a, f) in acc.iter_mut().zip(out) {
-        a[0] += gain * f[0];
-        a[1] += gain * f[1];
     }
 }
 

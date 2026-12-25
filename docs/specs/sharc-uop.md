@@ -8,7 +8,7 @@ Code: `crates/nord-sharc/src/core/uop/`, `runner/uop_pass/`, `runner/pass_sched/
 
 | Rule | Where pinned |
 |---|---|
-| `Core::step` is the only oracle. The engine reproduces its state at a uop boundary on every exit. | `verify/compare.rs` (`exact_diff`, 51 named fields) |
+| `Core::step` is the only oracle. The engine reproduces its state at a uop boundary on every exit. | `verify/compare/` (`exact_diff`, 60 named fields) |
 | Off by default. A core that never calls `enable_uop` behaves as before; `uop_try` returns false. | `hook_is_noop_when_disabled`, `engine_default_is_interp` |
 | No instruction is guessed. Anything the lowering does not model is an `Interp` uop (runs the interpreter body verbatim). | `lower/mod.rs` `lower_insn` |
 | No allocation, lock or I/O in `uop_try`, `run_block`, handlers, `lean_pass_uop`, revalidation and `drop_block` (`install` reserves `dropped`). `uop_maintain` may allocate and runs only after a program change or overlay load. | gate G2 (`maintain_calls == 0`, `smc == 0`), `count_alloc` tests |
@@ -89,6 +89,15 @@ The shadow check (`verify/shadow.rs`) replays `core.steps - steps0` steps and, w
 4. Dropped ranges run in the interpreter; `uop_maintain` (pass boundary, only when `uop_needs_maintenance()`) merges them, retranslates and installs them, and compacts the tombstones once there are at least 8 (ASSUMED) and more than live blocks: the arena, block list, pc maps, page lists and links are rebuilt and `epoch` moves. Retranslation keeps the stop pc. Every block installed after `enable_uop` (this path, the worker's answers and the ISA-mode branch of `uop_submit_dropped`) goes through `Core::uop_install_marked`, which marks the code pages of the parcels its `code_hash` covers (`pc..end_pc`). A dropped range is `(pc, last_pc + 3)` and may reach two parcels past the range `enable_uop` marked; without the marking a block there would sit on a page whose writes set no dirty bit and would never be revalidated.
 5. Async path: `uop_submit_dropped` sends the merged ranges to the service (ISA-mode code and a full request ring stay with the caller: translated synchronously, respectively queued again), `uop_collect` installs the answers through `uop_install_done`, which recomputes `code_hash` on the live core and does not install a block whose code changed since the request (its range goes back to `dropped`). An empty answer means "not translatable": nothing is installed and nothing is retried. A block whose pc, `end_pc` and hash match a live block is a twin and is skipped. A block that holds the live stop pc as an interior uop (the worker's stop pc is fixed at spawn, and `uop_set_stop_pc` only repairs the blocks that exist when it runs) is not installed either (P7): its exact range `(pc, end_pc)` is translated on the live core with the live stop pc, once for both PEy modes, and nothing is queued, so the same block does not come back from the worker.
 6. Known limitation: a range that retranslates to zero blocks leaves no block to drop later, so it stays interpreted until the next `enable_uop`. A dropped range is `last_pc + 3`, up to two parcels past the block, so a block retranslated again and again widens by up to two parcels per round (bounded by `max_block_steps`).
+
+## 5a. On-demand code discovery (`discover.rs`)
+
+`Core::uop_discover` on an armed engine (the LLE arms with no range, `uop_pass::arm_discovering`): a pc with no block is recorded once (one bit per short word) while the interpreter runs it, and `uop_maintain` at the pass boundary translates the recorded pcs. Pcs at most 3 parcels apart (the longest instruction) share a range `first..last + 3`; anything further apart did not run and is not translated. When revalidation drops blocks the seen bits are cleared. Exactness does not depend on the ranges: the entry guard already handles a loop frame whose `DO` is outside a range.
+
+- Data is not translated (except the two parcels a range may reach past its last instruction), so a table next to code costs no `smc` and no address limit from an image is needed. A boot probe (`probe_ranges`) was not used: it sees only the code the probed passes run, not what a later note or program reaches.
+- A pass that reaches new code allocates (translation), like a retranslation after a code write.
+- `arm_for(.., None)` (extent scan) is unchanged for `uop-report`, `lle_sharc_bench` and `lle_gates`.
+- Tests: `discover.rs` (ranges, exactness from an empty arm), `nord-lle` `tier_discover_tests.rs` (a tone node with data tables: `smc` 0, no retranslation, state equal to the interpreter).
 
 ## 6. Cost model and report
 
@@ -351,14 +360,15 @@ Stop rule: rounds 2 to 4 gave 4.8, 3.1 and 2.1 percent on `alu_move`, so that co
 | Item | State |
 |---|---|
 | Install | `Core::enable_uop_native(cfg, ranges)` = `enable_uop` + `uop_native_install`; `uop_native_install` also after `uop_maintain` for the blocks it added (blocks with a slot are skipped). `drive/` and `runner/` are owned by other packages, so `Engine::UopNative` still arms Tier 1 only: the follow-up is one call, `core.uop_native_install()` after `enable_uop` in `runner/uop_pass/engines.rs::arm_for`, and the same in `Core::enable_uop` when `cfg.native` |
-| Code memory | owned by the `NativeTable` (`NativeModule`), freed when the engine is disabled or re-armed. A dropped block's function stays allocated until then (one function per translated block; `uop_maintain` retranslation adds new ones) |
-| Table | 4,096 slots; a full table leaves the remaining blocks in Tier 1 (`NativeReport::table_full`). Slots are never reclaimed yet (bean `ns4-hpcb`): `NativeTable::tombstone` has no caller and `UopHot::drop_block` leaves `Block::native` set, so after 4,096 translated blocks (counting every retranslation) new blocks stay in Tier 1 (exact, a performance cliff). The wiring package must tombstone the slot where a block is dropped |
-| Real time | `uop_native_install` allocates and runs Cranelift. It belongs at arming and at a pass boundary on a non-real-time thread, never inside a real-time pass (`enter` itself allocates nothing) |
+| Slot lifetime | 4,096 slots (`cache.rs::SLOTS`). `UopHot::drop_block` tombstones the block's slot and clears `Block::native` (no allocation, no free: audio path). A block a later translation shadows at its first pc releases its slot at the next install, which also moves the link epoch so that cached links reach the replacement. A reused slot is checked like any other (`pc`, `len`, `code_hash`) |
+| Full table | the blocks past the free slots are not compiled and run in Tier 1: `NativeReport::table_full` for one install, `NativeStats::table_full` (`Core::uop_native_stats`, cleared by `uop_native_reset_stats`) for the engine |
+| Code memory | owned by the `NativeTable` (`NativeModule`). Cranelift cannot free one function, so a dropped block's function stays allocated until an install finds `SLOTS` (4,096) dead functions: it then frees the module and recompiles the live blocks (at most 4,096 of them), on the arming thread. Bound: 8,191 functions held after an install. Also freed when the engine is disabled or re-armed |
+| Real time | `uop_native_install` allocates, frees and runs Cranelift. Only the arming thread calls it, never a real-time pass thread (`uop_maintain` runs on the pass thread and does not call it), so blocks retranslated during passes run in Tier 1 until the arming thread installs again (`enter` itself allocates nothing) |
 | Float, multiplier, shifter, multifunction, `INTERP` | calls of the Tier 1 handlers; no register promotion (`FAM_REGPROMO`) |
 | Loop back-edge and delay slots | `native_after` (a call per `UF_FIN` uop), not inline: `Vec` and `Option` have no layout generated code may read |
 | Translation worker (`native/service.rs`, `tv.rs`) | skeletons; install is synchronous on the arming thread |
 | Hosts | 64-bit little-endian only, enforced by a `compile_error!` in `native/mod.rs` (inline memory bodies read host memory as `u32::from_le_bytes`); x86-64 is what ran here, arm64 is untested; the offsets of `native/ctx.rs` are valid for the build that compiled the crate and are pinned by a test per field |
-| Measured on | synthetic workloads only. The ORG Core2 pass needs the user's firmware image (not available here), so K3 stays on the model of section 6 |
+| Measured on | the counters of 12.4: synthetic workloads only. Wall time on the whole machine with factory programs (x86_64, install wired on a branch): equal digests, `uop-native` 1.27x to 1.59x slower than `uop`, so the call stays unwired ([sharc-uop-native-wiring](../research/sharc-uop-native-wiring.md)). K3 stays on the model of section 6 |
 
 ### 12.6 Provenance
 

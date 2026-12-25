@@ -39,7 +39,7 @@ pub fn parse(args: &[String]) -> Result<BenchConfig, String> {
     }
     if let Some(name) = value("--scenario") {
         cfg.scenario = Scenario::parse(name).ok_or_else(|| {
-            format!("unknown scenario '{name}' (expected: worst | typical | idle | release | worst-fw-chorus | worst-fw-spin)")
+            format!("unknown scenario '{name}' (expected: worst | typical | idle | release | worst-fw-chorus | worst-fw-spin | organ-leslie)")
         })?;
     }
     Ok(cfg)
@@ -71,6 +71,12 @@ pub fn format_report(cfg: BenchConfig, r: &BenchReport) -> String {
             "7 layers (Scene II), all keys released, 7 FX racks + master comp".to_string()
         }
         Scenario::Typical => "Scene I (3 layers), 10 keys held, default FX".to_string(),
+        Scenario::OrganBassOff => {
+            "Scene I (3 layers), 10 keys held, default FX, B3 Bass with the stage off".to_string()
+        }
+        Scenario::OrganLeslie => {
+            "Scene I (3 layers), 10 keys held, default FX, firmware Leslie".to_string()
+        }
         Scenario::OrganBass
         | Scenario::OrganBassFast
         | Scenario::OrganFarfisa

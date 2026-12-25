@@ -16,14 +16,26 @@ const CURVE: usize = 100;
 const SOFT_SEGMENTS: usize = 15;
 pub(super) const ATTACK_ENTRIES: usize = 7;
 pub(super) const RELEASE_ENTRIES: usize = 15;
+/// Source wheels and destination wheels (24..102) of the tonewheel leakage matrix.
+///
+/// VERIFIED: the row stride and row count of the routine `0xC00BD9E0` (research s5); with them
+/// every write equals the ARM's (`tools/arm_bass_alloc_oracle.py --leak --mode 1|2`).
+pub(super) const LEAK_ROWS: usize = 103;
+pub(super) const LEAK_COLUMNS: usize = 79;
+/// Keys and partials of the taper table: key 24 is row 0, one `u32` per partial.
+pub(super) const TAPER_KEYS: usize = 85;
+pub(super) const TAPER_PARTIALS: usize = 8;
 
 /// `(v1.66 byte offset in bank0_CODE, length, FNV-1a style rolling hash)` of each table, in the
 /// order [`AllocTables::read`] uses them.
 ///
 /// VERIFIED: offsets = the literal pools of `0xC00BEA08`, `0xC00BF890`, `0xC00BF610` and
 /// `0xC00BAAE4` (OS v1.66, address - `0xC0000000`), research s2; the hashes are fingerprints of
-/// those bytes and all eight are found `+0x368` later in v1.68 (`locate_tables`).
-const LOCATE: [(u32, usize, u64); 8] = [
+/// those bytes and the first nine are found `+0x368` later in v1.68 (`locate_tables`). The ninth
+/// is the matrix of the leakage routine `0xC00BD9E0` (research s5). The tenth is the partial
+/// taper of keys 24..=108 (table of 32 byte rows from key 0 at `0x27E9DC`), checked by
+/// `b3_bass_partials::tests::the_tapers_of_the_file_give_the_captured_weights`.
+const LOCATE: [(u32, usize, u64); 10] = [
     (0x27_B7FC, 2 * WHEELS, 0xc2a8_7b0b_e0ed_b729),
     (
         0x27_B940,
@@ -36,6 +48,12 @@ const LOCATE: [(u32, usize, u64); 8] = [
     (0x2A_82A0, 20 * ATTACK_ENTRIES, 0x88fa_0efd_a848_1436),
     (0x2A_832C, 20 * RELEASE_ENTRIES, 0xc3fd_82a0_6cdf_4f46),
     (0x2A_84F0, 40, 0x6fe7_79ca_a05d_1a33),
+    (0x2B_114C, LEAK_ROWS * LEAK_COLUMNS, 0x8be3_5d1f_60fd_ced8),
+    (
+        0x27_ECDC,
+        4 * TAPER_KEYS * TAPER_PARTIALS,
+        0x8f42_5e88_9251_f3e1,
+    ),
 ];
 
 /// One envelope entry: table offset, length in ticks, byte mask, level scale index, shift.
@@ -58,6 +76,10 @@ pub(super) struct AllocTables {
     pub(super) attack: [Entry; ATTACK_ENTRIES],
     pub(super) release: [Entry; RELEASE_ENTRIES],
     pub(super) level_scale: [u32; 10],
+    /// Tonewheel leakage matrix, one row of destination wheels (from wheel 24) per source wheel.
+    pub(super) leak: Vec<u8>,
+    /// Taper byte of each partial of each key from 24, the factor of its window weight.
+    pub(super) taper: [[u8; TAPER_PARTIALS]; TAPER_KEYS],
 }
 
 fn word(code: &[u8], at: usize) -> u32 {
@@ -90,6 +112,12 @@ impl AllocTables {
             attack: std::array::from_fn(|i| entry(at[5], i)),
             release: std::array::from_fn(|i| entry(at[6], i)),
             level_scale: std::array::from_fn(|k| word(code, at[7] + 4 * k)),
+            leak: (0..LEAK_ROWS * LEAK_COLUMNS)
+                .map(|i| byte(at[8] + i))
+                .collect(),
+            taper: std::array::from_fn(|k| {
+                std::array::from_fn(|p| byte(at[9] + 4 * (TAPER_PARTIALS * k + p)))
+            }),
         }
     }
 
@@ -108,6 +136,10 @@ impl AllocTables {
             attack: std::array::from_fn(|i| [0, 70 + i as u32, 0x7F, 3, 0]),
             release: std::array::from_fn(|i| [0, 10 + i as u32, 0x7F00, 3, 8]),
             level_scale: [0, 600, 500, 400, 384, 320, 300, 290, 280, 270],
+            leak: vec![16; LEAK_ROWS * LEAK_COLUMNS],
+            taper: std::array::from_fn(|k| {
+                std::array::from_fn(|p| 20 + ((k / 12 + 3 * p) % 40) as u8)
+            }),
         }
     }
 }
@@ -118,16 +150,22 @@ mod tests {
 
     #[test]
     fn the_tables_are_read_from_their_offsets() {
-        let mut code = vec![0u8; 0x800];
+        let mut code = vec![0u8; 0x3000];
         code[0x10] = 7; // c of wheel 0
         code[0x11] = 9; // b of wheel 0
         code[0x200 + 4 * (ITEM_PARTIALS + 2)] = 5; // contact row 1, partial 2
         code[0x500 + 20 + 4] = 75; // attack entry 1, length
-        let at = [0x10, 0x200, 0x600, 0x680, 0x700, 0x500, 0x300, 0x780];
+        code[0x900 + LEAK_COLUMNS + 3] = 11; // source wheel 1, destination wheel 27
+        code[0x2900 + 4 * (TAPER_PARTIALS + 3)] = 13; // key 25, partial 3
+        let at = [
+            0x10, 0x200, 0x600, 0x680, 0x700, 0x500, 0x300, 0x780, 0x900, 0x2900,
+        ];
         let t = AllocTables::at(&code, &at);
         assert_eq!((t.c[0], t.b[0]), (7, 9));
         assert_eq!(t.contact[1][2], 5);
         assert_eq!(t.attack[1][1], 75);
+        assert_eq!(t.leak[LEAK_COLUMNS + 3], 11);
+        assert_eq!(t.taper[1][3], 13);
     }
 
     #[test]

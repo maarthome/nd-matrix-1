@@ -5,6 +5,8 @@ use super::*;
 /// Individual polyphonic synth voice.
 #[derive(Debug, Clone, Copy)]
 pub struct SynthVoice {
+    /// Age of this voice's note-on (`voice_pool.rs`).
+    pub(super) born: voice_pool::NoteAge,
     pub active: bool,
     pub gate: bool,
     pub note: u8,
@@ -57,7 +59,13 @@ pub struct SynthVoice {
     pub sample_pos: f64,
     /// Read positions of the unison partner voices in Sample mode (the unison levels use 2..4).
     pub uni_sample_pos: [f64; 4],
+    /// Loop state of each read head (`sample_loop.rs`); the first is also the dry head's.
+    pub(super) loop_heads: [super::sample_loop::LoopHead; 4],
     pub sample_step: f64,
+    /// Pitch following of a `SAMPLES` voice (`sample_follow.rs`).
+    pub(super) sample_follow: super::sample_follow::SampleFollow,
+    /// Zones and pan of a `SAMPLES` voice under Unison (`sample_unison.rs`).
+    pub(super) sample_unison: Option<super::sample_unison::UnisonPlan>,
     pub sample_lp_state: f32,
     pub sample_lp_state_right: f32,
     /// `Fm` oscillator, opt-in `fw_fm_voice`: the firmware voice and its resampler
@@ -69,6 +77,7 @@ pub struct SynthVoice {
 impl Default for SynthVoice {
     fn default() -> Self {
         Self {
+            born: (0, 0),
             active: false,
             gate: false,
             note: 0,
@@ -106,7 +115,10 @@ impl Default for SynthVoice {
             sample_zone_idx: None,
             sample_pos: 0.0,
             uni_sample_pos: [0.0; 4],
+            loop_heads: Default::default(),
             sample_step: 1.0,
+            sample_follow: Default::default(),
+            sample_unison: None,
             sample_lp_state: 0.0,
             sample_lp_state_right: 0.0,
             fw_fm: None,

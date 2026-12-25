@@ -15,10 +15,12 @@
 //! own ring, both lattice tables); the ring from `FarfisaWheels` is within its own golden bound
 //! (2e-4, `farfisa_wheels.rs`), not bit exact; the lattice flag 0 (default), the bias words held
 //! while any key is down, the hard key-up and the 0.46 s ring-down are ASSUMED. Not modelled: the
-//! Farfisa tab selection and the vibrato (no captured registers), an idle divider is frozen.
+//! Farfisa tab selection; the vibrato is the generator's LFO only with `--farfisa-vibrato on`
+//! ([`super::farfisa_lfo`]); an idle divider and its LFO are frozen.
 
 use super::b3_bass_stage::cubic;
 use super::farfisa_fw::{from_env, FarfisaFw, FarfisaImage, RING_LEN};
+use super::farfisa_lfo::FarfisaLfo;
 use super::farfisa_wheels::{FarfisaWheels, DSP_FRAME_RATE, OSCILLATORS, ROWS};
 use super::{OrganLayer, OrganModel, ToneWheelSource};
 
@@ -33,6 +35,9 @@ const RING_DOWN_CALLS: u32 = 10_000;
 pub(super) struct FarfisaKeys {
     fw: FarfisaFw,
     wheels: FarfisaWheels,
+    /// The LFO setting of the layer and its phase.
+    vibrato: Option<(u8, bool)>,
+    lfo: FarfisaLfo,
     /// Fine tune the divider is tuned to (cents).
     tuned: f32,
     /// Transposed key registered by `note_on` of each note (`-1` = none).
@@ -55,6 +60,8 @@ impl FarfisaKeys {
         Self {
             fw: FarfisaFw::new(image),
             wheels: FarfisaWheels::new(),
+            vibrato: None,
+            lfo: FarfisaLfo::default(),
             tuned: 0.0,
             keys: [-1; 128],
             held: 0,
@@ -119,10 +126,27 @@ impl FarfisaKeys {
         }
     }
 
+    /// `(program type, vibrato on)` of the generator's LFO, `None` for the unmodulated divider.
+    pub(super) fn set_vibrato(&mut self, setting: Option<(u8, bool)>) {
+        if self.vibrato.is_some() && setting.is_none() {
+            self.wheels.set_multiplier(super::farfisa_lfo::UNIT);
+        }
+        self.vibrato = setting;
+    }
+
+    /// Drops the modulated steps (the switch changed).
+    pub(super) fn stop_vibrato(&mut self) {
+        self.set_vibrato(None);
+    }
+
     /// One call of the firmware: two divider frames in, two output samples out.
     fn call(&mut self) -> [f32; 2] {
         if self.cooldown != u32::MAX {
             self.cooldown = self.cooldown.saturating_sub(1);
+        }
+        if let Some((kind, on)) = self.vibrato {
+            let k = self.lfo.advance(1.0, kind, on);
+            self.wheels.set_multiplier(k);
         }
         for frame in 0..2 {
             self.wheels.advance_rows(&mut self.rows);
@@ -229,6 +253,10 @@ impl OrganLayer {
     /// Output of the key stage (level law of the firmware paths, `L`).
     pub(super) fn sum_farfisa_keys(&mut self) -> f32 {
         let level = self.weight_level * self.level_law().bus_gain();
+        let vibrato = self.farfisa_lfo_setting();
+        if let Some(k) = self.farfisa_keys.as_mut() {
+            k.set_vibrato(vibrato);
+        }
         let (fs, fine) = (
             self.sample_rate,
             super::vibrato_bank::clamp_fine_tune(self.effective_fine_cents()),

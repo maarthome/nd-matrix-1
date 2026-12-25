@@ -7,15 +7,18 @@
 //! task's DSP channel (`[[pump + 0xC8] + ...]`, count at `container + 0x14`, items from
 //! `container + 0x18`, byte `item + 0x12` nonzero = free) is empty in `Arm0` and nothing refills it.
 //! With one free slot per channel the pump runs the task through its own writers
-//! (`0xC021D928` / `0xC021DA80` / `0xC021DC14`) and sets state 4. What creates the slots on hardware
-//! is not found: this host does it, and calls the pumps, which on hardware run from the UI task
-//! when an event wakes them. Default off (D22 / D136); the stage values are the firmware's.
+//! (`0xC021D928` / `0xC021DA80` / `0xC021DC14`) and sets state 4. This host makes the slots and
+//! calls the pumps. With `NS4_LLE_BOOT_POOLS=1` ([`crate::boot_pools`]) the slots are the DSP's
+//! own counts and the ARM also starts the pump itself (`docs/research/lle-fx-pump-start.md`);
+//! whether that installs every effect without this host is open (OQ68). Default off (D22 / D136);
+//! the stage values are the firmware's.
 
 use crate::arm::{Arm0, ArmHost, ArmTierStats};
 use crate::sound_bind::PianoLayer;
 use crate::tiers::ArmTier;
 use nord_arm::machine::system::Message;
 use nord_arm::machine::Machine;
+use nord_core::lle_io::telemetry::OLED_BYTES;
 use nord_core::lle_io::PanelEvent;
 
 /// VERIFIED (run, v1.66 boot, `lle-fx-stage-install.md`): the three pump list objects, each
@@ -325,6 +328,9 @@ impl<H: ArmHost + HasMachine> ArmHost for FxInstallAt<H> {
     }
     fn panel(&mut self, e: PanelEvent) -> bool {
         self.inner.panel(e)
+    }
+    fn oled(&self, out: &mut [[u8; OLED_BYTES]; 2]) -> bool {
+        self.inner.oled(out)
     }
     fn state_hash(&self) -> u64 {
         self.inner.state_hash()

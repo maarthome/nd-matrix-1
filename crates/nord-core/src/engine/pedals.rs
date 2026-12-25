@@ -89,6 +89,8 @@ pub struct PedalState {
     /// Pedal gain `1.0..=10.0` (Pedal menu "GAIN").
     pub swell_gain: f32,
     pub control_gain: f32,
+    /// A Control Pedal value has arrived (`FirmwareFx::wah_ped_rest`).
+    pub(super) control_seen: bool,
     /// Per-layer SUSTPED. Defaults keep the prior behaviour: only the pianos follow the pedal.
     pub sustped: [bool; 7],
     /// Per-layer PSTICK (pitch stick). Honoured by every layer (Extern layers forward it).
@@ -119,6 +121,8 @@ pub struct PedalState {
     /// The layer took a sostenuto press and no release followed: a second press is ignored.
     pub(super) sost_engaged: [bool; 7],
     sustain_was_down: bool,
+    /// The layer's sustain pedal was fully down at the last routing pass (`sustain_hold.rs`).
+    pub(super) full_down: [bool; 7],
     rotor_pedal_down: bool,
     foot_switch_down: bool,
 }
@@ -134,7 +138,8 @@ impl Default for PedalState {
             foot_switch_b: super::foot_switch::FootSwitchB::default(),
             swell_gain: 1.0,
             control_gain: 1.0,
-            sustped: [false, false, true, true, false, false, false],
+            control_seen: false,
+            sustped: [false, false, true, true, true, true, true],
             pstick: [false, false, false, false, true, true, true],
             pstick_range: [2; 7],
             triple: super::pedal_assign::TripleState::default(),
@@ -149,6 +154,7 @@ impl Default for PedalState {
             sost_latch: [false; 7],
             sost_engaged: [false; 7],
             sustain_was_down: false,
+            full_down: [false; 7],
             rotor_pedal_down: false,
             foot_switch_down: false,
         }
@@ -192,6 +198,7 @@ impl Stage4Engine {
     pub fn set_control_pedal(&mut self, norm: f32) {
         let v = scaled(norm, self.pedals.control_gain);
         self.morph_controllers.control_pedal = v;
+        self.pedals.control_seen = true;
         if self.pedals.control_func == ControlFunc::CtrlSwell {
             self.pedals.swell = v;
         }
@@ -216,9 +223,33 @@ impl Stage4Engine {
     /// loaded at the pedal position, so a PED POS set by hand on another chain stays.
     pub fn route_wah_pedal_chain(&mut self, idx: usize) {
         let pos = self.morph_controllers.control_pedal.clamp(0.0, 1.0);
+        let seen = self.pedals.control_seen;
         let fx = &mut self.fx_chains[idx];
         if fx.mod1_ped && fx.mod1_type == crate::fx::Mod1Type::Wah {
-            fx.mod1_ped_pos = pos;
+            if seen || !fx.firmware_fx.wah_ped_rest {
+                fx.mod1_ped_pos = pos;
+            } else if let Some(rate) = fx.mod1_rate_raw {
+                // with the switch a pedal that never moved leaves the Rate knob position
+                fx.mod1_ped_pos = f32::from(rate) / 127.0;
+            }
+        }
+        self.route_pump_pedal_chain(idx);
+    }
+
+    /// Pump pedal value `0..=1` (CC 87): the position of every Pump PED unit. No Wah moves.
+    pub fn set_pump_pedal(&mut self, norm: f32) {
+        self.pedals.triple.set_pump(norm);
+        for idx in 0..self.fx_chains.len() {
+            self.route_pump_pedal_chain(idx);
+        }
+    }
+
+    fn route_pump_pedal_chain(&mut self, idx: usize) {
+        let pump = self.pedals.triple.pump_value();
+        let fx = &mut self.fx_chains[idx];
+        // not once the user picked another type (the engine names the unit Tremolo)
+        if fx.pump_ped_unit && fx.mod1_type == crate::fx::Mod1Type::Tremolo {
+            fx.mod1_ped_pos = pump;
         }
     }
 
@@ -228,26 +259,52 @@ impl Stage4Engine {
     /// down, slow release). VERIFIED: `docs/research/pedals-firmware.md` s3, ARM run of the
     /// values 1, 40, 63, 64, 65, 100, 126, 127. Without it the value is the continuous depth.
     pub fn set_sustain_cc(&mut self, source: PedalSource, value: u8) {
+        self.observe_pedal_travel(source, value);
         if !self.firmware_cc64 {
             self.pedals.sustain_half_cc[source as usize] = false;
-            self.set_sustain_pedal(source, value);
+            self.route_sustain(source, value);
             return;
         }
         match value {
             0 | 127 => {
                 self.pedals.sustain_half_cc[source as usize] = false;
-                self.set_sustain_pedal(source, value);
+                self.route_sustain(source, value);
             }
             HALF_CC => {
                 self.pedals.sustain_half_cc[source as usize] = true;
-                self.set_sustain_pedal(source, 0);
+                self.route_sustain(source, 0);
             }
             _ => {}
         }
     }
 
+    /// The modelled pedal noise times the foot from every value, the ones `set_sustain_cc` ignores
+    /// too, but only from a pedal that reaches the piano layer.
+    fn observe_pedal_travel(&mut self, source: PedalSource, value: u8) {
+        for layer in [LayerId::PianoA, LayerId::PianoB] {
+            let reaches = match source {
+                PedalSource::Global => self.pedals.sustped[layer as usize],
+                PedalSource::Aux => self.aux_kb.is_aux_layer(layer),
+            };
+            if !reaches {
+                continue;
+            }
+            if layer == LayerId::PianoA {
+                self.piano_a.observe_pedal_travel(value);
+            } else {
+                self.piano_b.observe_pedal_travel(value);
+            }
+        }
+    }
+
     /// Sustain pedal value `0..=127` from the Global (internal jack) or Aux KB channel.
     pub fn set_sustain_pedal(&mut self, source: PedalSource, value: u8) {
+        self.observe_pedal_travel(source, value);
+        self.route_sustain(source, value);
+    }
+
+    /// The sustain rules for a value whose travel is already recorded.
+    fn route_sustain(&mut self, source: PedalSource, value: u8) {
         // Sustain Pedal Type applies to the jack (Global), not to Aux KB MIDI.
         let value = match source {
             PedalSource::Global => self.pedals.triple.condition_sustain(value.min(127)),
@@ -355,6 +412,17 @@ impl Stage4Engine {
         self.apply_bend();
     }
 
+    /// Releases the deferred notes of the synth layers the pedal no longer holds. A change of the
+    /// SUSTPED bits (program load, options) calls it, since no pedal event follows one.
+    pub(crate) fn release_unsustained_synth_notes(&mut self) {
+        for layer in [LayerId::SynthA, LayerId::SynthB, LayerId::SynthC] {
+            self.drop_sostenuto_without_sustped(layer);
+            if !self.sustain_holds(layer) {
+                self.release_held(layer);
+            }
+        }
+    }
+
     /// Effective sustain value of `layer`: the internal pedal when SUSTPED is on, plus the Aux KB
     /// channel for layers in Aux KB mode (which respond to it regardless of SUSTPED).
     fn layer_sustain_value(&self, layer: LayerId) -> u8 {
@@ -409,6 +477,7 @@ impl Stage4Engine {
                 self.extern_forward_sustain(i, value);
                 continue;
             }
+            let was_full = std::mem::replace(&mut self.pedals.full_down[layer as usize], down);
             let half = !down
                 && (f32::from(value) / 127.0 >= HALF_PEDAL_MIN
                     || self.layer_sustain_half_cc(layer));
@@ -422,7 +491,7 @@ impl Stage4Engine {
                     piano.set_damper_pedal(down, value);
                     piano.damper_half = half;
                 }
-                _ if !self.sustain_holds(layer) => self.release_held(layer),
+                _ if !self.sustain_holds(layer) => self.release_lifted(layer, was_full),
                 _ => {}
             }
         }
@@ -480,9 +549,7 @@ impl Stage4Engine {
 
     /// Releases the deferred notes of `layer`, except those sostenuto still holds.
     pub(super) fn release_held(&mut self, layer: LayerId) {
-        let idx = layer as usize;
-        let mask = self.pedals.held[idx] & !self.pedals.sost_captured[idx];
-        self.pedals.held[idx] &= self.pedals.sost_captured[idx];
+        let mask = self.take_held(layer);
         if mask == 0 {
             return;
         }
@@ -491,6 +558,14 @@ impl Stage4Engine {
                 self.layer_note_off(layer, note);
             }
         }
+    }
+
+    /// Forgets the deferred notes of `layer` that sostenuto does not hold, and returns them.
+    pub(super) fn take_held(&mut self, layer: LayerId) -> u128 {
+        let idx = layer as usize;
+        let mask = self.pedals.held[idx] & !self.pedals.sost_captured[idx];
+        self.pedals.held[idx] &= self.pedals.sost_captured[idx];
+        mask
     }
 }
 
@@ -515,7 +590,7 @@ mod tests {
         assert_eq!(p.organ_swell_gain(OrganModel::B3), 1.0);
         assert_eq!(p.organ_swell_gain(OrganModel::Vox), 1.0);
         assert_eq!(p.volume_gain(), 1.0);
-        assert_eq!(p.sustped, [false, false, true, true, false, false, false]);
+        assert_eq!(p.sustped, [false, false, true, true, true, true, true]);
         assert_eq!(p.pstick_range, [2; 7]);
         let e = Stage4Engine::new(48_000.0);
         assert_eq!(e.synth_a.bend_cents, 0.0);

@@ -164,6 +164,15 @@ fn app_log_to(path: &Path, line: &str) {
     }
 }
 
+/// The panel of the windowed app: its knobs have no physical position, so they show the values
+/// of a loaded program (the hardware's pots stay where they are).
+fn standalone_panel() -> Stage4PanelState {
+    Stage4PanelState {
+        sync_knobs_on_program_load: true,
+        ..Default::default()
+    }
+}
+
 /// The saved library of `ns4 library set` (`NS4_LIBRARY` overrides it; `none` disables it).
 fn saved_library() -> Option<PathBuf> {
     let env = std::env::var(nord_core::library_setting::LIBRARY_ENV).ok();
@@ -176,23 +185,32 @@ impl Stage4App {
         nord_gui::modern_ui::apply_modern_visuals(&cc.egui_ctx);
 
         let active_keys = Arc::new(std::array::from_fn(|_| AtomicBool::new(false)));
-        let audio_handle = start_audio_and_midi(Arc::clone(&active_keys));
+        let prefs = nord_gui::modern_ui::persist::default_prefs_path()
+            .and_then(|p| nord_gui::modern_ui::persist::load_from(&p));
+        let audio_handle = start_audio_and_midi(
+            Arc::clone(&active_keys),
+            prefs.as_ref().and_then(|p| p.audio_buffer_frames),
+        );
         let os_update = nord_gui::os_update_panel::OsUpdatePanel::with_args(
             nord_core::user_config::default_config_path(),
             std::env::var("NS4_WAVE_TABLES").ok().as_deref(),
             &std::env::args().collect::<Vec<_>>(),
         );
         let mut modern = nord_gui::modern_ui::ModernUiState::new(os_update.is_loaded());
-        if let Some(prefs_path) = nord_gui::modern_ui::persist::default_prefs_path() {
-            if let Some(prefs) = nord_gui::modern_ui::persist::load_from(&prefs_path) {
-                let saved_audio = nord_gui::modern_ui::persist::apply(&prefs, &mut modern);
-                if let Some(devs) = audio_handle.audio_devices() {
-                    if !matches!(
-                        saved_audio,
-                        nord_gui::audio::audio_devices::AudioDeviceChoice::SystemDefault
-                    ) {
-                        devs.select(saved_audio);
-                    }
+        let saved_menu = prefs.as_ref().map(|p| p.menu.clone()).unwrap_or_default();
+        if let Some(choice) = prefs.as_ref().and_then(|p| p.midi_input.as_ref()) {
+            if let Some(ports) = audio_handle.midi_ports() {
+                ports.select(nord_gui::modern_ui::menu_persist::midi_choice(choice));
+            }
+        }
+        if let Some(prefs) = prefs {
+            let saved_audio = nord_gui::modern_ui::persist::apply(&prefs, &mut modern);
+            if let Some(devs) = audio_handle.audio_devices() {
+                if !matches!(
+                    saved_audio,
+                    nord_gui::audio::audio_devices::AudioDeviceChoice::SystemDefault
+                ) {
+                    devs.select(saved_audio);
                 }
             }
         }
@@ -200,11 +218,16 @@ impl Stage4App {
         if cli.screenshot_modern.is_none() {
             modern.updater = Some(nord_gui::update::Updater::start(cc.egui_ctx.clone()));
         }
-        let state = Stage4PanelState {
+        let mut state = Stage4PanelState {
             program_fx_global: cli.firmware.program_fx_global,
             program_performance: cli.firmware.program_performance,
-            ..Default::default()
+            ..standalone_panel()
         };
+        nord_gui::modern_ui::menu_persist::restore_menu(
+            &saved_menu,
+            &mut state.program_ui.menu,
+            &audio_handle,
+        );
         let prefs_at_start = nord_gui::modern_ui::persist::snapshot(&modern, None);
         let watcher = nord_gui::idle_repaint::watch(
             nord_gui::idle_repaint::Sources {
@@ -234,9 +257,7 @@ impl Stage4App {
             shot_requested: false,
             frame_count: 0,
             headless_load: nord_gui::headless_load::HeadlessLoad::default(),
-            firmware: FirmwarePanelState::new(nord_gui::firmware_panel::live::live_options(
-                cli.firmware,
-            )),
+            firmware: FirmwarePanelState::new(cli.firmware),
             os_update,
             modern,
             watcher,
@@ -390,7 +411,12 @@ impl eframe::App for Stage4App {
                                 None
                             }
                         });
-                let prefs = nord_gui::modern_ui::persist::snapshot(&self.modern, audio_dev);
+                let mut prefs = nord_gui::modern_ui::persist::snapshot(&self.modern, audio_dev);
+                prefs.menu =
+                    nord_gui::modern_ui::menu_persist::menu_snapshot(&self.state.program_ui.menu);
+                prefs.midi_input = self.audio_handle.midi_ports().and_then(|p| {
+                    nord_gui::modern_ui::menu_persist::stored_midi(&p.snapshot().choice)
+                });
                 let _ = nord_gui::modern_ui::shared_prefs::save_app_prefs(
                     &prefs_path,
                     &self.prefs_at_start,
@@ -771,6 +797,15 @@ mod tests {
             many.initial_backups,
             ["a.ns4b", "b.ns4b", "C.NS4B"].map(PathBuf::from)
         );
+    }
+
+    #[test]
+    fn the_windowed_panel_knobs_follow_a_program_load() {
+        let mut prog = nord_core::cbin::ProgramDecoded::default();
+        prog.synth.layer_a.filter_cutoff_hz = 1000.0;
+        let mut state = standalone_panel();
+        state.apply_program(&prog);
+        assert_eq!(state.synth_cutoff, 1000.0);
     }
 
     #[test]

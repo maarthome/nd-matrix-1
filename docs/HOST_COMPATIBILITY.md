@@ -41,7 +41,7 @@ This is a target compatibility matrix, not a report of completed DAW validation.
 The plugin provides two selectable MIDI routing strategies:
 
 1. **OmniSplit (Default):**
-   - The plugin listens on any incoming MIDI channel (Omni).
+   - The plugin listens on any incoming MIDI channel (Omni): notes, controllers, bend and aftertouch on a channel no layer or Aux KB listens to play as the Global channel. Program Change and Bank Select count on the Global channel only.
    - Notes are passed to the Nord Stage 4 internal **4-Zone Split Router** (`KeybedSplitRouter`).
    - Split crossfades (`Off`, `Small` ±6 st, `Large` ±12 st, manual p.40) and Morph parameters follow the keyboard's settings. The legacy router ramps linearly across the window; the firmware zone router (`FirmwareRouting::On`) uses the firmware's own fade curves ([morph-and-zones](specs/morph-and-zones.md) section 6).
 
@@ -102,8 +102,8 @@ cargo build --release -p nord-plugin
 
 On Linux aarch64 (Raspberry Pi) add `--no-default-features`: VST3 does not compile there, so only CLAP and the standalone are built ([plugin-editor.md](plugin-editor.md#linux-aarch64-raspberry-pi)).
 
-- Linux CLAP: `target/release/libnord_plugin.so` (copy to `~/.clap/nord-stage-4.clap`)
-- Linux VST3: `target/release/libnord_plugin.so` (packaged into `~/.vst3/ND Matrix 1.vst3/Contents/x86_64-linux/ND Matrix 1.so`)
+- Linux CLAP: `target/release/libnord_plugin.so` (copy to `~/.clap/nd-matrix-1.clap`)
+- Linux VST3: `target/release/libnord_plugin.so` (packaged into `~/.vst3/nd-matrix-1.vst3/Contents/x86_64-linux/nd-matrix-1.so`)
 - Standalone Binary: `target/release/nd-matrix-1-standalone`
 
 ### macOS Audio Unit (AUv2) Packaging
@@ -111,7 +111,7 @@ On Linux aarch64 (Raspberry Pi) add `--no-default-features`: VST3 does not compi
 On macOS, AUv2 packaging is performed via `clap-wrapper`:
 ```bash
 cargo build --release -p nord-plugin
-clap-wrapper --clap target/release/libnord_plugin.dylib --output ~/Library/Audio/Plug-Ins/Components/NordStage4.component --au
+clap-wrapper --clap target/release/libnord_plugin.dylib --output ~/Library/Audio/Plug-Ins/Components/nd-matrix-1.component --au
 ```
 
 ---
@@ -169,6 +169,8 @@ cargo test --release -p nord-plugin --test host_lifecycle
 Locks are not counted by these tests. The plugin `process()` path takes no `Mutex` (the only one in `crates/nord-plugin/src` is in the unit-test mock of `editor/write.rs`). The plugin test cannot reach the 7-layer scene because `layer_scene_ii` is a host parameter that an external crate cannot set; the 7-layer case is the engine test.
 
 ### 7.3 GUI frame time (`frame_cost_tests.rs`, `full_panel_frame_time_probe`, `panorama_frame_time_probe`)
+
+**Historical record.** The classic panel was removed ([D1207](decisions/D1207-scrap-the-classic-25d-panel-tasks.md)) and these tests with it, so the commands below no longer run. Section 7.12 has the current measurement and repaint audit.
 
 CPU only: `egui::Context::run` (layout, labels, group frames, legibility frames) plus `Context::tessellate` at the given pixels per point, for the full 3120 x 840 point panel. GPU rasterisation is not measured (no GPU in headless tests), so this is the CPU part of the B13 "2x-scale frame under 4 ms" budget.
 
@@ -234,8 +236,8 @@ Drives the `Plugin` trait the way nih-plug's wrappers do (initialize, process pe
 | AUv2 | Needs macOS and `clap-wrapper` |
 | Automation lanes, project save/load, editor open/close, HiDPI, window resize in a host | Need a host |
 | Multitimbral routing across 7 tracks, transport sync with a moving playhead | Need a host (the tempo is read from the transport in `process`; unit test only) |
-| 2x GPU frame time, repaint-only-on-change audit | Need a GPU run |
-| Linux and macOS builds of the plugin | Not built in this change |
+| 2x GPU frame time | Needs a GPU run (CPU side and the repaint audit: 7.12) |
+| Linux and macOS builds of the plugin in a host | CI bundles CLAP and VST3 (`.github/workflows/ci.yml`, job `bundle`); not host-tested |
 
 ### 7.7 Manual smoke-test checklist (Reaper, Bitwig)
 
@@ -290,11 +292,21 @@ The VST3 wrapper moved from the GPLv3 `vst3-sys` to the MIT or Apache-2.0 `vst3`
 | `clap-validator` 0.4.1 on `nord-plugin.clap` | 44 run, 32 passed, 4 failed (the same upstream nih-plug failures as 7.4: `state-invalid-random`, `state-reproducibility-basic`, `-binary`, `-buffered`), 8 skipped; the CLAP wrapper is unchanged by the switch |
 | `python tools/check_licenses.py` | 500 third-party crates, no copyleft; `cargo tree -p nord-plugin -i vst3-sys` finds nothing |
 
-Not verified: any VST3 host, project save and restore through the new wrapper, editor open and resize through the new `IPlugView`, host automation, Windows and macOS builds.
+Not verified: any VST3 host, editor open and resize through the new `IPlugView`, host automation.
+
+Automated since 2026-12-23 (`cargo test -p nord-plugin --test vst3_abi`, runs with the CI tests wherever the `vst3` feature builds). It loads the wrapper through its COM ABI without a host context:
+
+| Checklist item below | Covered by the test | Left for a host |
+|---|---|---|
+| 1 (listed once) | factory reports one class, `ND Matrix 1`, `Audio Module Class`, the pinned class ID | the host's scan and browser |
+| 2, 6 (state) | a parameter set on one instance survives `getState` into a second instance and saves the same bytes; instances are independent | projects saved with the old GPL binding, editor size and layer scene in a real project |
+| 3 (notes) | a note-on produces finite, non-silent audio on the main pair | MIDI from a host, stuck notes on transport stop |
+| 7 (removal) | an active instance with a held note is deactivated, terminated and released | removal with the editor open |
+| 4, 5 (editor, automation) | not covered | all of it |
 
 Manual host checklist (owner, one VST3 host is enough for a first pass; compare with the previous release build if you have a project saved with it):
 
-1. Install the `nord-plugin.vst3` bundle and rescan: the plugin appears once, named `ND Matrix 1`, category instrument.
+1. Install the `nd-matrix-1.vst3` bundle and rescan: the plugin appears once, named `ND Matrix 1`, category instrument.
 2. Open a project saved with the previous (GPL binding) build: the plugin loads, parameter values and the editor size are restored, no "unknown plugin" prompt (the class ID did not change).
 3. Insert on an instrument track and play notes: sound, no stuck notes after stop.
 4. Open and close the editor 10 times, resize it with the corner handle, move it between monitors of different DPI: no crash, the panel stays sharp.
@@ -316,3 +328,31 @@ Setup: the Nord Stage 4 Factory Restore RevK v1.66 backup saved with `ns4 librar
 | `Program` set to `A:14` (B3 Chords n Solo), project saved and reopened, bounced: the restored value is rendered | -10.9 LUFS |
 
 The three numbers show that the three renders are different programs, nothing more. Not covered: automation of `Program`, the editor (no window in this host), CLAP in SoundCraft, projects saved with a build before this parameter existed, other hosts.
+
+### 7.12 Modern UI frame cost and repaint audit (B13, 2026-12-23)
+
+Headless, Linux x86_64 cloud container (4 vCPU Intel Xeon at 2.10 GHz), not the reference machine. The earlier frame cost test went away with the classic panel; `editor/frame_cost_tests.rs` measures the Modern UI editor at its default 1280 x 820 points:
+
+```bash
+cargo test -p nord-plugin --release frame_cost -- --nocapture
+```
+
+| Scale | Median layout + tessellation (3 runs) | Vertices |
+|---|---|---|
+| 1x | 1.66 to 1.68 ms | 37 732 |
+| 2x | 1.07 to 1.13 ms | 38 230 |
+
+The CPU side is under the 4 ms frame budget here. GPU upload, paint and swap are not measured, so the budget is not verified.
+
+Repaint sources (standalone and editor):
+
+| Source | Rate |
+|---|---|
+| Level meter while it moves | one 60 Hz period apart (`modern_ui/meter.rs`); before this change it asked for an immediate frame |
+| Standalone change watcher (keys, level edges, MIDI) | at most one request per 16 ms |
+| Editor change probe | at most one pass per baseview tick |
+| Toast, parameter hint, file picker, library decode | delayed wake-ups of 50 ms or more |
+| Idle | standalone 1 s heartbeat, editor 250 ms |
+| Pointer and key input, egui animations | **not capped by us**: display refresh (standalone vsync) or the 15 ms baseview tick (editor, about 66 Hz) |
+
+So "only on change" holds, and "at most 60 Hz" holds for the frames the application asks for but not for input-driven frames.

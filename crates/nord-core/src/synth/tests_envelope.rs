@@ -137,7 +137,7 @@ fn test_synth_kb_track_and_14hz_floor() {
 }
 
 #[test]
-fn fw_pitch_decay_stops_at_half_the_peak_like_the_oracle_chain() {
+fn fw_pitch_decay_falls_to_the_note_like_the_full_machine() {
     let run = |fw: bool| {
         let mut s = SynthLayer::legacy(48_000.0);
         s.osc_env_to_pitch = true;
@@ -151,8 +151,32 @@ fn fw_pitch_decay_stops_at_half_the_peak_like_the_oracle_chain() {
         }
         s.voices.iter().find(|v| v.active).unwrap().oenv
     };
-    assert!((run(true) - 0.5).abs() < 1e-4, "{}", run(true));
-    assert!(run(false) < 0.01, "default decays to 0");
+    assert!(run(true) < 0.01, "{}", run(true));
+    assert!(run(false) < 0.01, "legacy decays to 0");
+}
+
+#[test]
+fn fw_pitch_decay_time_is_the_40_db_time_with_settled_rates() {
+    let after_decay_time = |settled: bool| {
+        let mut s = SynthLayer::legacy(48_000.0);
+        s.osc_env_to_pitch = true;
+        s.osc_env_fw_pitch = true;
+        s.settled_rates = settled;
+        s.osc_env_attack_sec = 0.0005;
+        s.osc_env_decay_sec = 0.5;
+        s.note_on(60, 100);
+        for _ in 0..24_000 {
+            s.render_frame();
+        }
+        s.voices.iter().find(|v| v.active).unwrap().oenv
+    };
+    // 40 dB down at the displayed time (a few attack samples shift it slightly)
+    let settled = after_decay_time(true);
+    assert!((settled - 0.01).abs() < 0.001, "{settled}");
+    assert!(
+        after_decay_time(false) < 0.006,
+        "the fitted tau falls faster"
+    );
 }
 
 /// Settled pitch factor of a voice with `osc_env_velocity` on: `v.oenv` is 1.0 (no decay), so the
@@ -193,4 +217,51 @@ fn fw_pitch_velocity_scales_by_g_over_128_like_the_oracle() {
         );
     }
     assert!(fw_pitch_vel_semitones(1) < 0.01 * top, "g = 0 is silent");
+}
+
+/// Amp level of one strike of amp knobs 11 / 21 / 26 (the forum patch of
+/// `docs/research/synth-adr-sustain-consumer.md` section 6), in dB after `ms`, velocity 100.
+fn forum_amp_db(settled: bool, fw_adr_law: bool, ms: &[usize]) -> Vec<f32> {
+    let mut s = SynthLayer::new(48_000.0);
+    s.strip_knobs = Some(StripKnobs {
+        amp: EnvKnobs {
+            attack: 11,
+            decay: 21,
+            release: 26,
+        },
+        filter: EnvKnobs::default(),
+    });
+    s.sustain_level = 0.0; // the decoder's value for a decay below Hold
+    s.settled_rates = settled;
+    s.fw_adr_law = fw_adr_law;
+    s.note_on(71, 100);
+    let mut done = 0;
+    ms.iter()
+        .map(|&at| {
+            render_n(&mut s, at * 48 - done);
+            done = at * 48;
+            let level = s
+                .voices
+                .iter()
+                .find(|v| v.active)
+                .map_or(0.0, |v| v.amp_env);
+            20.0 * level.max(1e-9).log10()
+        })
+        .collect()
+}
+
+#[test]
+fn a_short_decay_fades_within_one_arpeggio_step() {
+    // A key held past the 2/3 gate of a 117 ms step: no plateau under any of the three laws.
+    for (settled, fw_adr_law, expect) in [
+        (false, false, [-28.0, -54.0, -79.0]),
+        (true, false, [-16.0, -31.0, -46.0]),
+        (false, true, [-1.0, -16.0, -31.0]),
+    ] {
+        let got = forum_amp_db(settled, fw_adr_law, &[20, 35, 50]);
+        assert!(
+            got.iter().zip(expect).all(|(g, e)| (g - e).abs() < 1.5),
+            "settled {settled}, fw_adr_law {fw_adr_law}: {got:?}"
+        );
+    }
 }

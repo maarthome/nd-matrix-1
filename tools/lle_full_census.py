@@ -28,6 +28,7 @@ Oracle configuration per program (`oracle_config`, always with `ORACLE_ENV` for 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -37,6 +38,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import lle_tiers
 import make_program_eeprom as mpe
 
 NOTE = 60
@@ -160,7 +162,8 @@ def done(work: Path, slug: str, variant: str) -> bool:
     wav, status = paths(work, slug, variant)
     if not (wav.exists() and status.exists()):
         return False
-    return json.loads(status.read_text()).get("rc") == 0
+    record = json.loads(status.read_text())
+    return record.get("rc") == 0 and lle_tiers.record_current(record)
 
 
 def run_oracle(
@@ -181,7 +184,7 @@ def run_oracle(
     try:
         build_world(world, lle_dir, row, variant)
         cmd = [str(exe), "--dir", str(world), "--wav", str(wav)]
-        cmd += [*oracle_config(row, variant, script), *extra]
+        cmd += [*oracle_config(row, variant, script), *lle_tiers.flags(), *extra]
         env = os.environ | ORACLE_ENV
         r = subprocess.run(
             cmd, capture_output=True, text=True, timeout=TIMEOUT_S, check=False, env=env
@@ -192,6 +195,7 @@ def run_oracle(
     finally:
         shutil.rmtree(world, ignore_errors=True)
     result = {"rc": rc, "seconds": round(time.monotonic() - started, 1)}
+    result["sharc_tier"] = lle_tiers.tier()
     if rc != 0:
         result["error"] = tail
     status.write_text(json.dumps(result))
@@ -219,6 +223,29 @@ def has_no_effects(row: dict) -> bool:
     return row.get("fx") == "" and row.get("master_compressor") == 0
 
 
+#: Environment switches that change what the same harness binary renders.
+ORACLE_SWITCHES = ("NS4_LLE_FX_FW_RATE",)
+
+
+def oracle_stamp(lle_dir: Path, exe: Path) -> str:
+    """Identity of the oracle: the binary, the images it boots, the switches and the SHARC tier."""
+    files = [exe, *sorted(lle_dir.glob("*/*.bin"))]
+    lines = [f"{p.name} {hashlib.sha256(p.read_bytes()).hexdigest()}" for p in files]
+    lines += [f"{n}={os.environ[n]}" for n in ORACLE_SWITCHES if os.environ.get(n)]
+    return "\n".join([*lines, " ".join(lle_tiers.flags())])
+
+
+def claim_work(work: Path, stamp: str) -> None:
+    """Ties a work directory to one oracle: its finished renders are reused on a resume."""
+    mark = work / "oracle.stamp"
+    if not mark.exists():
+        if any((work / "lle").glob("*.json")):
+            raise SystemExit(f"{work} holds oracle renders of an unknown oracle: use a new one")
+        mark.write_text(stamp)
+    elif mark.read_text() != stamp:
+        raise SystemExit(f"{work} was rendered by another oracle: use a new work directory")
+
+
 def cmd_run(ns: argparse.Namespace) -> int:
     work = ns.work.resolve()
     work.mkdir(parents=True, exist_ok=True)
@@ -228,6 +255,7 @@ def cmd_run(ns: argparse.Namespace) -> int:
     pending = jobs_of(load_index(work), work)
     print(f"{len(pending)} oracle runs pending", flush=True)
     exe = (ns.bin / "lle_engine_run").resolve()
+    claim_work(work, oracle_stamp(ns.lle_dir, exe))
     failed = 0
     with ThreadPoolExecutor(ns.jobs) as pool:
         runs = pool.map(lambda j: (j, run_oracle(work, ns.lle_dir, exe, *j)), pending)

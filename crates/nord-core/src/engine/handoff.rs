@@ -159,6 +159,7 @@ impl Stage4Engine {
             self.set_program_level_db(s.program_level_db);
             s.program_level_db = db;
             swap(&mut self.master_clock.bpm, &mut s.tempo_bpm);
+            swap(&mut self.clock_kbd_sync, &mut s.clock_kbd_sync);
             swap(
                 &mut self.master_bus.compressor_amount,
                 &mut s.compressor_amount,
@@ -189,10 +190,12 @@ impl Stage4Engine {
             LayerId::PianoA => {
                 swap(&mut self.piano_a, &mut s.piano_a);
                 self.piano_a.keep_run_switches(&s.piano_a);
+                self.piano_a.swap_engine_owned(&mut s.piano_a);
             }
             LayerId::PianoB => {
                 swap(&mut self.piano_b, &mut s.piano_b);
                 self.piano_b.keep_run_switches(&s.piano_b);
+                self.piano_b.swap_engine_owned(&mut s.piano_b);
             }
             LayerId::SynthA => {
                 swap(&mut self.synth_a, &mut s.synth_a);

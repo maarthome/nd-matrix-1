@@ -27,7 +27,7 @@ Tags follow `.agents/rules/provenance-in-code.md`. No audio behaviour, default v
 | A12 (`ns4-llab`) | `nord-arm::machine::dsp_return::SY_CHIP` (`3`) | **Kept `ASSUMED` (consistency tested)** | Matches `nord_lle::engine::SY_COMM` in `sy_return_constants_match_live_sy_and_engine`, but round 30 (`lle-fx-stage-install.md`) only verifies comms 0..=2; independent identification of comm 3 is still open. |
 | A21 (`ns4-llab`) | `nord-lle::smp_refill::{STROKE_TABLE, STROKE_SIZE, CHANNELS_AT, NSTROKES_AT}` | **Upgraded `ASSUMED` -> `VERIFIED`** | Checked against **38/38 `.npno` files** in `NS4_FACTORY_BACKUP` (`Nord Stage 4 Factory Restore RevK v1.66.ns4b`) by `uv run python tools/check_npno_strokes.py`: **20,008/20,008 strokes** valid, strictly monotonic, `< file_size`, and aligned to `1022 * channels` from `GRID_ORIGIN = -148` (0 errors; command and full output below). |
 | A05 (`ns4-lla5`) | `nord-lle::clock::{PASS_NUM, PASS_DEN}` | **Kept `ASSUMED` (arithmetic cross-checked)** | `MASTER_CLOCK_HZ`, `FRAMES_PER_PASS`, and `TIMER_HZ` are themselves `ASSUMED`; integer ratio equality is cross-checked by `clock::tests::the_ratio_is_the_derived_audio_clock_over_the_arm_tick` and `assumption_cross_checks.rs::pass_ratio_matches_exact_master_clock_arithmetic`. |
-| A22 (`ns4-llac`) | `nord-lle::engine::DM_HASH` (`0x90000..0x100000`) | **Gap pinned by test (no digest change)** | `assumption_cross_checks.rs::core_digest_covers_dm_hash_but_not_sdram_window` proves mutating `DM_HASH.start` changes `core_digest` while mutating `SDRAM_BASE` (`0x0800_0000`) does not. Expanding `DM_HASH` is deferred to avoid changing golden digests in this audit PR. |
+| A22 (`ns4-llac`) | `nord-lle::engine::core_digest` | **Closed** | The digest walks `Core::hash_state`: all core state and memory, the SDRAM (L2) window included. `assumption_cross_checks.rs::core_digest_covers_dm_and_the_sdram_window`, `core/state_hash.rs::every_listed_piece_of_state_is_fed`. |
 
 ### Reproducible command for A21 (`smp_refill.rs`)
 
@@ -65,7 +65,6 @@ The ARM tick budget and ARM environment rows are updated in section 5.
 | SY/SMP & FX handshake (`ns4-lla7`, `ns4-lla9`, A07/A10/A11/A17) | `live_sy.rs` (FIFO reset/batch, staging refill, `DEFAULT_PACE`), `audio_bus_sy.rs` (2 ISRs/pass), `live_smp.rs::ring_half` (toggle timing), `fx_run.rs` (`FxPeer`, `PING_VALUE`, `out_sign`, `OutLoc`), `epchain.rs`, `epdma.rs`, `sec.rs`, `periph/mod.rs`, `live_presets.rs` (peer store values, boot lengths) | Full `epchain` SY model against user sample bank; read live Core1 `DM(0xB0141)` vs `FxPeer`; disassemble ORG `0x12717C..0x12717F`; silicon/trace for SEC0 CSID arbitration. |
 | SHARC semantics (`ns4-llaa`, A14) | `core/{bitfifo,branch_ext,dag_modes,float*,moves,multifunction,multiplier,pcstack,reg_moves,shifter_bits,stacks,sysregs,vectors,window,memory}.rs` | Static reach scan across the 5 DSP images (`target/DSP/*.bin`) + CCES 21571 simulator probes for reached forms (OQ37). |
 | Host edge (`ns4-lla8`, A08) | Host float scale / clip, resampling to host rate, analog stage | Verified DAC conversion at host edge + resampler; calibrated hardware capture for analog dBu gain. |
-| Digest coverage (`ns4-llac`, A22) | `engine.rs::DM_HASH` excludes SDRAM/L2 and PM | Separate PR updating `core_digest` and regenerating golden digests. |
 
 ## Implications
 
@@ -77,8 +76,7 @@ The ARM tick budget and ARM environment rows are updated in section 5.
 
 1. Run a static reach scan across `target/DSP/*.bin` for `ns4-llaa` (A14) to tag unreached SHARC forms and isolate reached ones for CCES 21571 probes.
 2. Read `DM(0x92196)` and `DM(0x9219A)` from the SY image after init to settle `IDLE_MASK` / `RELEASE_MASK` in `dsp_return.rs`.
-3. In a dedicated PR, decide whether to include SDRAM/L2 in `core_digest` (`ns4-llac`, A22) and regenerate golden digests.
-4. Keep `ns4-lla1`..`ns4-lla9` open for the hardware-measured, TRM-backed, and DAI/SRU topology work listed in section 4.
+3. Keep `ns4-lla1`..`ns4-lla9` open for the hardware-measured, TRM-backed, and DAI/SRU topology work listed in section 4.
 
 ## 5. P0 rows A01, A03, A18, A19 (beans `ns4-lla1`, `ns4-lla3`)
 
@@ -118,12 +116,12 @@ Corrections found on the way: `ICPDIN` bit 0 is SCL and bit 1 SDA (the comment h
 | `CPU_HZ` 456 MHz, `CYCLES_PER_TICK`, `HARDWARE_TICK_INSNS` | used only by `--tick-budget hardware`; 375 MHz is the 15,625 row | none at the default budget | OQ47. Corroboration: part suffix `4` = 456 MHz grade; `SYSCLK2` = ARM / 2 is fixed; UART divisor 456 gives 31250 baud only at 228 MHz (UART2 = DIN port is itself `ASSUMED`) |
 | `CHUNK` 200,000 | 100,000, 400,000 | boot only | boot-loop granularity; no hardware counterpart |
 | `BOOT_BUDGET` 1.5 G | 300 M | none | a bound only |
-| **`tick_step` 5,000 (boot time per tick read)** | 1,000 | **moved: content, order, cores pno1, pno2, org1, org2, fx1, fx2** | OQ84 |
+| **`tick_step` 5,000 (boot time per tick read)** | 1,000 | **moved: content, order, cores pno1, pno2, org1, org2, fx1, fx2** | OQ84, s5.7 |
 | same | 20,000 | none (ARM hash) | OQ84 |
-| **`PAD` `[1,1,1,0,0]`** | all 0 | moved: order | OQ85 |
-| same | all 1 | none (ARM hash) | OQ85 |
+| `PAD` `[1,1,1,0,0]` (now `VERIFIED`, s5.7) | all 0 | moved: order | settled |
+| same | all 1 | none (ARM hash) | settled |
 | `SPIBUF` reads 0 | reads 1 | moved: content, order, cores pno1, fx1, fx2 | DSP replies on SPI1 (OQ51) |
-| `ZeroR5` (`spi_count_check`) | `r5 = 1` | moved: message count, content, order, core pno1 | OQ85 |
+| `ZeroR5` (`spi_count_check`) | `r5 = 1` | moved: message count, content, order, core pno1 | s5.7: `r5` is already 0 |
 | same | stub removed | none | |
 | `POLL_LIMIT` 40 | 20, 80 | boot only | breaker heuristic; replaced by device models (OQ51) |
 | `POLL_VALUES` | first two swapped | boot only | OQ51 |
@@ -133,14 +131,14 @@ Corrections found on the way: `ICPDIN` bit 0 is SCL and bit 1 SDA (the comment h
 | `CP15_CACHE_TYPE`, `CP15_ID` | 32 KB encoding, r0p0 | none | ARM926EJ-S TRM or a read on the unit. The data sheet agrees on 16 KB + 16 KB |
 | EEPROM `PAGE` 128 | 64, 256 | none (no store in this run) | the firmware's write split (OQ51) |
 | `mem.rs` all pages RWX | not a value | not measured | MMU tables; the harness skips the MMU enable |
-| `DEVICE_WINDOWS`, `TICK_ADDRESS`, `MD_END` | not tried | not measured | `DEVICE_WINDOWS` covers the data sheet ranges; `TICK_ADDRESS` is a firmware literal |
+| `DEVICE_WINDOWS`, `MD_END` | not tried | not measured | `DEVICE_WINDOWS` covers the data sheet ranges |
 | PRU bytes, McASP1 `PDIN` / `XSTAT`, GPIO pin (`poll.rs` `ALLOW`) | leave-one-out, [arm-poll-census](arm-poll-census.md) s3 | boot hangs or slows without them | PRU program, schematic (OQ51) |
 
 Not in the default lane run, so not measured: `flash_dev.rs` and `library.rs` (no flash is attached), `uart.rs` `IIR` / `LSR` bits (row A02, `ns4-lla2`), `dsp_return.rs` (rows A12 / A13, `ns4-llab`), `GpioReady` / `StatusReady` (sound bind only), `tools/arm_flash_model.py`.
 
 ### 5.4 Stubs
 
-Hits are over boot plus 1,900 ticks (`arm-poll-census`, v1.68; v1.66 counts are identical).
+Hits are over boot plus 1,900 ticks (`arm-poll-census`, v1.68; v1.66 counts are identical). Every stub answer is tagged `ASSUMED` next to its installation (`machine/boot.rs`, `machine/system.rs`); none is promoted.
 
 | Stub | Real function | Hits | Change tried | Lane |
 |---|---|---:|---|---|
@@ -177,6 +175,35 @@ NS4_ARM_CODE_168="$PWD/target/fw168/bank0_CODE.bin" NS4_ARM_SRAM_168="$PWD/targe
 ```bash
 git worktree add ../sens HEAD
 python tools/lle_sensitivity.py --tree ../sens --images target/lle168 --out sens.tsv
+```
+
+### 5.7 Tick word, pad flags and `r5` checked on the images
+
+- **Checked:** 2026-12-23. **Sources (local, never committed):** OS v1.66 and v1.68 updates (`tools/nord_os_urls.py`), bank 0 images.
+
+| Item | Result | Tag |
+|---|---|---|
+| `TICK_ADDRESS` | the handler of system interrupt 22 (`0x800007D8`) adds 1 per call | `VERIFIED` |
+| `PAD` | the port object the firmware builds holds `1,1,1,0,0` at `+0x90..+0x94` | `VERIFIED` (values) |
+| `ZeroR5` | `r5` is already 0 at all 24 boot hits, so the stub changes nothing there | `ASSUMED` on hardware (what `r5` counts: OQ85) |
+| `tick_step` 5,000 | a boot moved only by the timer interrupt (19,000 instructions per tick) equals a step of 1,000; 5,000 sends those messages plus 56 (path 2: FX 40, PNO 16) | `ASSUMED`, default unchanged (OQ84) |
+
+**After the boot** (formatted EEPROM, 2,000 ticks, as the engine sets up ARM0; v1.66 and v1.68):
+
+| Boot time base | Messages after the boot | Against the timer driven boot |
+|---|---:|---|
+| timer driven, 19,000 instructions per tick | 15,311 | reference |
+| step 5,000 (default) | 15,311 | same set, another order |
+| step 1,000 | 15,339 | 28 more |
+
+The boot row above and this table disagree on which step is closer. The engine keeps only the messages after the boot, so **a step of 1,000 is not adopted**. In the lane (`lle_engine_run`, OS v1.68, 4,000 ticks) it would move the message count from 15,335 to 15,363 and six core digests (pno1, pno2, org1, org2, fx1, fx2).
+
+The timer driven boot injects the interrupt only while IRQs are enabled and models no other interrupt. It reaches the main loop after about 265,000 ticks (11 s at 24 kHz). No value or digest changed.
+
+```bash
+NS4_ARM_CODE_166="$PWD/target/fw_unpacked/bank0_CODE.bin" NS4_ARM_SRAM_166="$PWD/target/fw_unpacked/bank0_SRAM.bin" \
+  NS4_ARM_CODE_168="$PWD/target/fw168/bank0_CODE.bin" NS4_ARM_SRAM_168="$PWD/target/fw168/bank0_SRAM.bin" \
+  NS4_ARM_EEPROM=<formatted image> cargo test --release -p nord-arm --lib firmware_evidence
 ```
 
 ## 6. SY voice return constants (A12, A13)

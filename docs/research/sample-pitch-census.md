@@ -80,7 +80,7 @@ python3 tools/sample_tune_check.py target/sample_pitch/cases.jsonl target/lledir
 
 | Case | What the LLE does | State |
 |---|---|---|
-| Unison on a SAMPLE layer | the ARM sends more voices, each with its own zone word: detuned by about `+-0.6` or `+-1.5` cents, some on a neighbouring zone (root 2 semitones off, pitched to the same note). The native engine detunes copies of one zone by the manual's cents. In 2 programs (8 voices) the pair of a detuned LLE voice is a native voice of another layer, an octave off | not ported, bean `ns4-9z13` |
+| Unison on a SAMPLE layer | the ARM sends more voices, each with its own zone word: detuned by about `+-0.6` or `+-1.5` cents, some on a neighbouring zone (root 2 semitones off, pitched to the same note). The native engine detunes copies of one zone by the manual's cents. In 2 programs (8 voices) the pair of a detuned LLE voice is a native voice of another layer, an octave off | decoded and ported under `--sample-pitch fw` since: [synth-sample-unison](synth-sample-unison.md) |
 | 2 programs, 5 rows, no Unison | the zone word is 15.6 cents below the zone's | not explained |
 | 1 program (mod-wheel patch), 12 voices | 1.1 to 2.2 cents on the same zone | not explained; a pitch modulation at the probe tick is ASSUMED |
 | 1 program (mono solo patch) | entries with the FPACK sign bit and a step of exactly 1.0; one voice at 827 cents | not explained; the sign-bit entries are skipped |
@@ -89,7 +89,7 @@ python3 tools/sample_tune_check.py target/sample_pitch/cases.jsonl target/lledir
 
 ## 6. Loops
 
-The LLE cannot check them. The SY audio ring is filled by a harness model (`PcmFeed`, `ring_pcm`): it decodes one stroke once, pads with zeros and never loops, so no loop point of the firmware is exercised. The native loop points come from the stroke header and stay EMPIRICAL ([nsmp4-and-npno-cnsp-codec](nsmp4-and-npno-cnsp-codec.md)). The same feed always takes the stroke of note 60, so LLE sample **audio** is not an oracle for other zones either (bean `ns4-fsm1`); the pitch words and steps compared here come from the ARM and the SY and do not depend on the ring.
+The LLE cannot check them. The SY audio ring is filled by a harness model (`PcmFeed`, `ring_pcm`): it decodes one stroke once, pads with zeros and never loops, so no loop point of the firmware is exercised. The native loop points come from the stroke header and stay EMPIRICAL ([nsmp4-and-npno-cnsp-codec](nsmp4-and-npno-cnsp-codec.md)). At the time the feed also always took the stroke of note 60 (fixed, section 10); the pitch words and steps compared here come from the ARM and the SY and do not depend on the ring.
 
 ## 7. What the parser fix changes in the default render
 
@@ -104,13 +104,122 @@ The LLE cannot check them. The SY audio ring is filled by a harness model (`PcmF
 
 The D22 clip set does not see the change: none of its 11 Part A programs has a SAMPLE layer, and its 6 other clips are `ag_synth` panel patches without samples.
 
+## 8. Vibrato, glide, Legato and Mono on a sample layer
+
+Before this the native engine kept the step of note on: vibrato, glide and a Legato note did nothing to a sample voice. One factory program (one SAMPLE layer, zones differing per octave) with its voice mode, glide and vibrato fields rewritten:
+
+```bash
+python3 tools/sample_follow_check.py target/sample_pitch/cases.jsonl target/lledir --slug SLUG
+```
+
+33 of 33 lines as expected (crossfade snapshots included). VERIFIED for one program and OS v1.66.
+
+| Item | What the LLE does |
+|---|---|
+| Vibrato, glide | move the voice's table entry; the step follows |
+| Legato note | the ARM sends the SY nothing new: only the entry moves |
+| Zones in Mono / Legato | four per voice, loaded at note on, an octave apart: the pitch class at MIDI 48, 60, 72, 84; a first key below 48 takes `key, key+12, key+24, 84+pc`, one from 96 up `key-36 .. key` |
+| Which of the four plays | the octave nearest the sounding pitch (entry, so layer octave and coarse in, fine out), from the first of the four; exactly 6 semitones stays in the lower one; the same up and down |
+| At a change | both slots run for a short crossfade (8 to 12 ms) |
+| Poly | one zone, that of the key, as before |
+
+With `sample_pitch_fw` the engine does the same (`synth/sample_follow.rs`, tests `synth/tests_sample_follow.rs`): the step is that of note on times the present pitch over the note's and the vibrato ratio. The default does not change.
+
+| ASSUMED | Why |
+|---|---|
+| The new zone continues as far into its recording as if it had played from note on | the harness ring cannot say where a slot reads (section 6) |
+| The crossfade is linear over 10 ms; the zone left plays once, centred, under Unison | only the two running slots were seen |
+| Velocity switches and the start offset of `SmpDynamic` stay those of note on | no factory sample has velocity layers |
+
+Not copied: the LLE starts a single Mono / Legato note with a coarse tune on the key's slot and crossfades at once to the pitch's; the engine starts on the pitch's. Not measured: the oscillator envelope to pitch on a sample layer, which the engine still ignores.
+
+## 9. Run again before a default flip (2026-12-24)
+
+The census of section 1, on `main` with #1422: 603 runs, 0 errors, and the counts of section 2 unchanged (`fw`, no Unison: 904 of 917 within 0.02 cents, 916 on the same zone, 13 over 1 cent; default: 37, 677, 32).
+
+**Root and rate.** The ARM reads the `.nsmp4` with its own loader (`crates/nord-lle/src/sample_bind.rs`), so a matching zone word checks the parser's root key and rate: 123 distinct (root, rate) pairs matched, roots 24 to 108. VERIFIED (run).
+
+**384 programs, default against `--sample-pitch fw`** (notes 48, 55, 64, 72, 2 s, velocity 100):
+
+```bash
+printf 'sample_fw: --sample-pitch fw\n' > target/variants.txt
+cargo run --release -p nord-tools --bin optin_sweep -- ".reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b" target/variants.txt
+```
+
+| Measure | [D1158](../decisions/D1158-b3-key-taper-default-with-the-os-file.md), first measurement | 2026-12-24 |
+|---|---|---|
+| Programs that change | 110 | 110 |
+| Largest RMS change | 0.23 dB | 5.2 dB (18 over 1 dB, 5 over 3 dB) |
+| New clip, NaN, Inf or silence | 0 | 0 |
+
+The 16 changed programs with Unison on a sample layer reach 5.2 dB, the other 94 reach 4.3 dB (10 over 1 dB). The switch has gained the firmware's Unison, the zone by the layer octave and Legato since the first measurement; which of them makes which change was not separated.
+
+**Not measured again:** the hardware segments of D1158 (9 programs, mean score 4.052 to 4.103). They need the Part A video, which was not available. The old figure predates the changes above, so it says little about the switch as it is now, either way. Unison is outside this census (one native voice per key); its check is in [synth-sample-unison](synth-sample-unison.md) and was not run again.
+
+## 10. The ring takes the zone the ARM picked (2026-12-24, bean `ns4-fsm1`)
+
+Two faults of `lle_engine_run --sample`, both in the harness:
+
+| Fault | Measured (OS v1.66) |
+|---|---|
+| The ring held the stroke of note 60, whatever the key and the layer octave | `Upright Bass` (octave -1, note 60): the ARM sends the word of the zone rooted at 48 and the run sounded 263 Hz; with that zone's stroke 131.1 Hz, the native pitch |
+| Only voice 0 was fed; each voice has its own ring (`DM(0xC0000 + 0x100 v)`), and a layer B or C sounds above voice 0 | `Fast Octaves`, voice 1: ring peak 0.0313 unfed, 0.0042 fed (voice 0: 0.0042). The unfed ring was not silent |
+
+Every voice is now fed, and each ring takes the velocity 100 stroke of the zone whose word the ARM wrote for the voice (`PcmFeed::with_zones`; nearest word on the log scale, ASSUMED for a tune of exactly +-50 cents between zones a semitone apart). Tests: `the_ring_takes_the_stroke_of_the_zone_word_the_arm_wrote`, `every_voice_is_fed_and_only_voice_zero_has_a_fallback`, and with the local images `a_layer_an_octave_down_sounds_an_octave_below_the_key` (needs `arm/eeprom-octave.bin` and `arm/sample-octave.nsmp4`; it failed before the fix).
+
+To make the image directory and the two files of that test (OS v1.66, factory backup in `.reference/`, the OS update unpacked into `target/fw_unpacked` as in `AGENTS.md`; everything stays under git-ignored `target/`). The factory program `Bank D Finger Bass` qualifies: one SAMPLE layer A an octave down, key 60 on a zone rooted at 49.
+
+```bash
+C=target/fw_unpacked; L=target/lledir
+python3 tools/ns4_dsp_images.py $C/bank0_CODE.bin --out target/dsp
+mkdir -p $L/arm $L/FX $L/PNO $L/ORG $L/SY
+cp $C/bank0_CODE.bin $C/bank0_SRAM.bin $L/arm/
+python3 tools/ns4_dsp_ldr.py target/dsp/dsp_image_0_FX.bin --sram $L/FX
+python3 tools/ns4_dsp_ldr.py target/dsp/dsp_image_1_PNO.bin --sram $L/PNO
+python3 tools/ns4_dsp_ldr.py target/dsp/dsp_image_2_ORG.bin --sram $L/ORG
+python3 tools/ns4_dsp_raw.py target/dsp/dsp_image_3_SY1SY2.bin --sram $L/SY/core1_sram.bin
+```
+
+```bash
+uv run --with unicorn python tools/arm_screens.py boot $C/bank0_CODE.bin $C/bank0_SRAM.bin --out target/oled/state.bin
+uv run --with unicorn python tools/arm_store.py store $C/bank0_CODE.bin $C/bank0_SRAM.bin --state target/oled/state.bin --name "Studio Grand" --out $L/arm/eeprom.bin
+```
+
+```bash
+cargo run --release -p nord-tools --bin sample_pitch_native -- ".reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b" target/sample_pitch
+python3 tools/make_program_eeprom.py $L/arm/eeprom.bin target/sample_pitch/progs/Bank_D__Finger_Bass.ns4p $L/arm/eeprom-octave.bin
+cp "$(grep '"slug":"Bank_D__Finger_Bass"' target/sample_pitch/cases.jsonl | python3 -c 'import json,sys; print(json.loads(sys.stdin.readline())["sample"])')" $L/arm/sample-octave.nsmp4
+NS4_LLE_DIR=$PWD/$L cargo test --release -p nord-tools --bin lle_engine_run a_layer_an_octave -- --nocapture
+```
+
+The 39 programs of [native-vs-lle-full-sound](native-vs-lle-full-sound.md) with a shifted sample layer, both sides of this change on the same tree (note 60; data for these and the 73 below [lle-sample-zone-ring.csv](data/lle-sample-zone-ring.csv); EMPIRICAL):
+
+| Median of 39 | Before | After |
+|---|---:|---:|
+| Colour gap, effects off | 14.2 dB | 7.4 dB |
+| Colour gap below 9 kHz, effects off | 13.5 dB | 7.3 dB |
+| Colour gap, effects on | 13.6 dB | 7.5 dB |
+| Distance of the dry level gap from +10.55 dB (that census' median) | 4.05 dB | 3.15 dB |
+
+Feeding every voice also changes SAMPLE programs without an octave shift (layers B and C had no recording). The other 73 programs with a sample, same tree, effects off (same data file):
+
+| Set | Programs compared | Colour gap, before to after | Dry level distance, before to after |
+|---|---:|---|---|
+| All (2 of the 73 are silent on both sides) | 71 | 5.7 to 4.6 dB | 2.65 to 2.25 dB |
+| Render changed (43 are byte identical) | 30 | 12.8 to 6.0 dB | 4.25 to 3.1 dB |
+
+Over the 71, 28 programs improve by more than 1 dB and 1 is worse by more (`24 Frames J3`, 11.0 to 12.9 dB, not attributed).
+
+Not right yet: the harness binds **one** sample per program (flag `sample_stand_in`, 32 of the 39), the ring does not loop, and the largest gaps left (`Cute Orchestra` 18.9, `Soul Bass Split` 18.2, `Vista Layer` 17.7 dB) are not attributed.
+
 ## Implications
 
-- `--sample-pitch fw` matches the firmware's pitch and zone on the plain (no Unison) sample voices of the factory programs, up to the cases of section 5. It can be a default candidate; this note moves no default.
+- `--sample-pitch fw` matches the firmware's pitch and zone on the plain (no Unison) sample voices of the factory programs, up to the cases of section 5. It can be a default candidate; this note moves no default. Section 9: the LLE side holds, the hardware comparison is still due.
 - Sample layers at the bottom of an affected sample change sound by default after the parser fix.
+- With `--sample-pitch fw` vibrato, glide and Legato now act on sample layers (section 8). In the factory programs: vibrato 14 programs, glide and Legato 1 each ([feature-gap-census](feature-gap-census.md)).
 
 ## Follow-ups
 
-- Unison on sample layers (`ns4-9z13`).
-- A sample ring that follows the zone and loops, to turn the LLE into an audio oracle (`ns4-fsm1`).
+- A sample ring that loops, and one sample per layer: the harness still binds one stand-in (section 10).
 - Scene II sample layers and other velocities.
+- The oscillator envelope to pitch on a sample layer.

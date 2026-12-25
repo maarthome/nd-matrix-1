@@ -86,10 +86,6 @@ SYNTH_RULES = (
         lambda s: analog(s, 3, 1), "synth_fw_shape",
     ),
     _rule(
-        "synth.osc.shape_tri", A, "SHAPE triangle: fitted shape word", "synth/render.rs",
-        lambda s: analog(s, 3, 0),
-    ),
-    _rule(
         "synth.osc.sync_pulse", A, "SYNC pulse 33/10: runs the 50% stage", "synth/fw_sync3.rs",
         lambda s: analog(s, 2, 4, 5), "synth_pure_waves",
     ),
@@ -125,13 +121,13 @@ SYNTH_RULES = (
     ),
     # Voices and pitch
     _rule(
-        "synth.tune", A, "Fine/coarse tune: assumed value scales", "synth_params.rs",
-        lambda s: s["pitch_fine_cents"] != 0 or s["pitch_coarse_semi"] != 0,
+        "synth.unison.level", A, "Unison: assumed voice count, level and pan", "synth/render.rs",
+        lambda s: s["unison"] > 0 and not stage(s) and not mode(s, "Fm") and not mode(s, "Sample"),
+        "synth_unison_weights",
     ),
     _rule(
-        "synth.unison.level", A, "Unison: assumed voice count, level and pan", "synth/render.rs",
-        lambda s: s["unison"] > 0 and not stage(s) and not mode(s, "Fm"),
-        "synth_unison_weights",
+        "synth.unison.sample", N, "Unison on a sample layer: copies of one zone", "synth/render.rs",
+        lambda s: s["unison"] > 0 and mode(s, "Sample"), "sample_pitch_fw",
     ),
     _rule(
         "synth.unison.stage", N, "Unison ignored on ported stage waves", "synth/render.rs",
@@ -154,11 +150,13 @@ SYNTH_RULES = (
     _rule(
         "synth.glide.sample", N, "Glide on a sample layer: no effect", "synth/render.rs",
         lambda s: s["glide"] > 0 and mono_or_legato(s) and mode(s, "Sample"),
+        "sample_pitch_fw",
     ),
     _rule(
         "synth.legato.sample", N, "Legato on a sample layer: pitch not updated",
         "synth/voice_alloc.rs",
         lambda s: s["legato"] and mode(s, "Sample"),
+        "sample_pitch_fw",
     ),
     # Samples
     _rule(
@@ -247,6 +245,7 @@ SYNTH_RULES = (
     _rule(
         "synth.vibrato.sample", N, "Vibrato on a sample layer: no effect", "synth/render.rs",
         lambda s: s["vibrato_mode"] > 0 and s["vibrato_amount"] > 0 and mode(s, "Sample"),
+        "sample_pitch_fw",
     ),
     # Arpeggiator
     _rule(
@@ -260,10 +259,6 @@ SYNTH_RULES = (
             or s["arp"]["kb_sync"]
         ),
         "synth_arp_step_law (Arp and Poly only)",
-    ),
-    _rule(
-        "synth.arp.gate_hardness", N, "Arp Gate hardness: fixed", "synth/perf.rs",
-        lambda s: arp(s) and s["arp"]["mode"] == 2 and s["arp"]["range"] > 0,
     ),
     _rule(
         "synth.arp.range", A, "Arp range: linear span", "synth/arp.rs",

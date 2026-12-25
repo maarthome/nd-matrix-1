@@ -47,8 +47,7 @@ Releases before this rename shipped `nord-plugin.clap` / `nord-plugin.vst3`. Upg
 | Linux AppImage | `AppRun --install-plugins` deletes the legacy files in `~/.clap` and `~/.vst3` before copying |
 | `.dmg`, portable archives | manual copy; `RELEASE_README.txt` tells users to delete the old `nord-plugin.*` |
 
-The standalone plugin host binary was `nord-plugin-standalone` and is now `nd-matrix-1-standalone` (`ns4-b9rn`; the Cargo `[[bin]]` name in `crates/nord-plugin/Cargo.toml`, `STANDALONE_BIN` in `tools/release_package.py`). The Windows installer deletes the old `{app}
-ord-plugin-standalone.exe`; `.deb` upgrades drop it through dpkg; the macOS `.pkg` and portable archives leave a stale copy in place that users delete by hand.
+The standalone plugin host binary was `nord-plugin-standalone` and is now `nd-matrix-1-standalone` (`ns4-b9rn`; the Cargo `[[bin]]` name in `crates/nord-plugin/Cargo.toml`, `STANDALONE_BIN` in `tools/release_package.py`). The Windows installer deletes the old `{app}\nord-plugin-standalone.exe`; `.deb` upgrades drop it through dpkg; the macOS `.pkg` and portable archives leave a stale copy in place that users delete by hand.
 `tools/release_verify.py` fails any archive whose name, top folder, or any shipped file, folder or bundle starts with the vendor trademark `nord-` (`ns4-9wq1`).
 
 Builds are unsigned (no Authenticode, no Apple notarization). The macOS README explains `xattr -dr com.apple.quarantine`.
@@ -59,7 +58,7 @@ after [HOST_COMPATIBILITY.md](HOST_COMPATIBILITY.md) records real host tests.
 
 1. Actions, **Prepare release**, Run workflow, enter the version (`0.1.6`, no `v`). It runs `tools/bump_version.py`, refreshes `Cargo.lock` (`cargo update --workspace`, no system libraries needed) and `uv.lock`, and opens the release PR.
 2. On the PR branch run Actions, **Release**, Run workflow, tag empty (dry run) and inspect the artifacts.
-3. Merge after CI is green, then tag and push (see Cut the release). The `verify-published` job then downloads the published assets, checks `SHA256SUMS.txt` and the asset list.
+3. Merge after CI is green, then tag and push (see Cut the release). The release stays a draft until the `verify-and-publish` job has downloaded every asset and checked `SHA256SUMS.txt` and the asset list.
 4. Release notes are grouped by PR label via `.github/release.yml` (`enhancement`, `bug`, `documentation`, `skip-changelog`).
 
 Locally the same bump is `python tools/bump_version.py X.Y.Z` (`--no-lock` edits files only). The manual table below is what it changes.
@@ -86,7 +85,7 @@ A tag with a hyphen is published as a GitHub pre-release.
 - [ ] `python tools/check_licenses.py` passes (CI job `licenses`): no copyleft crate in the shipped `nord-plugin` tree, so the binaries can be distributed under PolyForm Noncommercial 1.0.0. The VST3 wrapper uses the MIT or Apache-2.0 `vst3` crate; bundling needs no extra tool (`cargo xtask bundle` as before, no libclang or VST3 SDK).
 - [ ] Dry run is green (next section) and the artifacts were downloaded and inspected at least once for this release.
 - [ ] `docs/HOST_COMPATIBILITY.md` is current. If a DAW test result changed, update the README wording in `RELEASE_README.txt`.
-- [ ] No `.reference/`, firmware, backup or preset files are staged (`git status`, and `tools/release_verify.py` enforces it for archives), and embedded firmware data (`fw-data-inventory`, e.g. `vox_image.rs`, `synth-p-words.csv`) has been migrated to runtime loading before tagging a public release. Exception for `v0.1.15` only: [D1161](decisions/D1161-v0-1-15-ships-with-the-firmware-derived-tables.md).
+- [ ] No `.reference/`, firmware, backup or preset files are staged (`git status`, and `tools/release_verify.py` enforces it for archives), and embedded firmware data (`fw-data-inventory`, e.g. `fw_ladder_tables.rs`, `synth-p-words.csv`) has been migrated to runtime loading before tagging a public release. Exception for `v0.1.15` only: [D1161](decisions/D1161-v0-1-15-ships-with-the-firmware-derived-tables.md).
 - [ ] CI job `third-party-notices` is green: every crate license is in `about.toml` `accepted`. A new license needs a review of its terms first (add it to `accepted` in the PR that adds the dependency).
 - [ ] `ADDITIONAL-PERMISSIONS.md` and `TRADEMARKS.md` exist in the repo root (`python tools/license_check.py` tests pin their key phrases).
 - [ ] `LICENSE` file(s) exist in the repo root; `tools/release_package.py` includes any `LICENSE*` it finds.
@@ -145,7 +144,9 @@ or it builds the outer checkout instead.
    git push origin vX.Y.Z
    ```
 3. The `Release` workflow runs: `plan` (tag format, tag exists, tag equals `Cargo.toml` version) then `build` x3
-   (build, CLI smoke test, package, verify, upload) then `publish` (combine and check `SHA256SUMS.txt`, create the release).
+   (build, CLI smoke test, package, verify, upload) then `publish` (combine and check `SHA256SUMS.txt`, upload to a **draft** release) then `verify-and-publish` (check the draft's assets, publish). A failed run leaves the draft, so installed apps and "latest" never see a partial release.
+
+   Push the tag; do not create the release on the GitHub page. A release made there is public and empty at once: the workflow turns it back into a draft when it starts (`hold` job) and again just before the upload (`publish` job), but until then apps can see it.
 4. Open the release page and read the body. Release notes are generated by GitHub from merged PRs since the previous tag,
    below a fixed header that states the plugin is not DAW-verified and the builds are unsigned. Edit the notes there if needed.
 
@@ -162,11 +163,10 @@ Put the archive and its `.sha256` file in one folder, then:
 sha256sum -c nd-matrix-1-vX.Y.Z-linux-x86_64.tar.gz.sha256     # Linux
 shasum -a 256 -c nd-matrix-1-vX.Y.Z-macos-arm64.tar.gz.sha256  # macOS
 # Windows PowerShell: compare the printed hash with the line in the .sha256 file
-(Get-FileHash .
-ord-stage-4-emulator-vX.Y.Z-windows-x86_64.zip -Algorithm SHA256).Hash
+(Get-FileHash .\nd-matrix-1-vX.Y.Z-windows-x86_64.zip -Algorithm SHA256).Hash
 ```
 
-`SHA256SUMS.txt` on the release page holds the same three lines.
+`SHA256SUMS.txt` on the release page holds the lines of every `.sha256` file (archives and installers).
 The `.sha256` files and `SHA256SUMS.txt` are LF-terminated, two-space `sha256sum` format; the verifier rejects CRLF.
 Checksums protect against corruption, not against a compromised release: there is no signature yet.
 
@@ -187,11 +187,11 @@ Checksums protect against corruption, not against a compromised release: there i
 | Checksum file | Matches the archive, LF line endings |
 
 Not checked by the pipeline: that a DAW loads the plugin, audio output, GUI start-up, macOS code signing, glibc floor of the Linux build
-(built on `ubuntu-24.04`, so it needs glibc 2.39 or newer).
+(built on `ubuntu-22.04`, so it needs glibc 2.35 or newer).
 
 ## Cost per run
 
-Dry run or release: 3 build jobs (Linux, Windows, macOS) plus two small ubuntu jobs. The full test suite is not rerun
+Dry run or release: 3 build jobs (Linux, Windows, macOS). A release adds four small ubuntu jobs (`plan`, `hold`, `publish`, `verify-and-publish`); a dry run runs only `plan`. The full test suite is not rerun
 (the earlier workflow compiled and ran it in release mode on all three OSes). Rust cache is restored but not saved.
 
 ## Updating the AppImage runtime

@@ -31,8 +31,9 @@ Added in early research commits `d2a59e70` and `ede626f2`. Docs mention `SRAM/co
 
 | Path | Size | What | Used by | Runtime source | Replacement fixture |
 |---|---|---|---|---|---|
-| `crates/nord-core/src/organ/vox_image.rs` | 4 KB | 84 start words, sine phases, 36 ladder words | Vox post stage | PNO image, `tools/organ_vox_image.py` | Synthetic words |
 | `crates/nord-core/src/organ/firmware_bank.rs` | 19 KB | tonewheel bank constants and table notes | organ tonewheel bank | PNO image (`tools/organ_oracle_audio.py table`) | Synthetic table |
+
+**Migrated: Vox start state (bean `ns4-u8o2`).** `organ/vox_image.rs` is removed. `organ/vox_data.rs` reads the same 169 words (84 note phases, LFO phase, sine ladder, gains, start phases, base, polynomial, bucket pairs) from the loader data of the user's file; no delta, nothing stored; tests use made-up words. With the file the render is byte identical. Without it the same ported chain runs from made-up start phases, with stand-in sines on the top rows (D1362). The row "Vox organ" of the table below describes the state before this move. `firmware_bank.rs` holds closed forms only (below), so there is nothing to load from the file.
 
 **Migrated: Farfisa processor (2026-11-23, D128 update).** `farfisa-fw-image.csv`, `farfisa_fw/prog_proc.rs` and, found while doing it, `b3_bass_fw/native_farfisa.rs` (29 KB of Rust generated from the same rows, not listed above) are removed. `organ/farfisa_fw/image.rs` builds the image from the user's update file (`NS4_WAVE_TABLES`), `rows.rs` decodes the rows, `crate::dsp_image` finds the PNO image and lays out core 1; tests use a synthetic image. **Migrated: B3 Bass chain (2026-11-24, D128 update).** `b3_bass_fw/prog_gen.rs`, `prog_proc.rs`, `native_bass_gen.rs`, `native_bass_proc.rs` (generated straight line translations of the same rows), `native_gen.rs` (their generator, a class D name false positive) and `bass-fw-image.csv` are removed. `organ/b3_bass_fw/image.rs` builds the 555 and 898 rows and the 6,881 word DM image from the user's update file; the shared row decoder is now `organ/sharc_rows/`, the DM text builder `dsp_image::dm_text`. Of the 6,881 words 2,156 are loader data; 4,732 differ from it: ARM boot and install output. Of those, 2,834 are words the ARM copies from its own constants, which `bank0_CODE` of the same file holds, so the delta names them by byte offset (`A,addr,count,offset`) and carries no value; 1,898 (7 of them clears) are inline in `bass-fw-install-delta.csv`. The delta is **class D by the Farfisa precedent (our capture of ARM output), flagged for owner review**: at 1,898 inline words it is not small, and the owner may prefer to hold it locally.
 
@@ -62,6 +63,16 @@ Large tables (above ~20 KB) first, they have the highest size and the clearest r
 | `crates/nord-core/src/engine/zone_table.rs` | 14 KB | key ranges of zone codes | engine | ARM0 code constants | closed form from spec |
 
 Already at runtime (the model to copy): `synth/fw_wave_tables.rs` reads the 46 WAVE tables from the user's image (`--synth-wave-tables PATH`, `NS4_WAVE_TABLES`; D22, D127). Its registry CSV `synth-wave-registry.csv` holds addresses and counts only.
+
+## Captured value words in class D files (checked 2026-12-24)
+
+Eight files filed under class D, or under no class, held words that are firmware table values or products of them. None feeds a default sound. The classification and the state of each is in bean `ns4-vw7c`.
+
+**Migrated: B3 Bass real path.** `bass-real-keys.csv` holds positions only and `bass-real-levels.csv` is removed. The partial taper is read from the user's file (`organ/b3_bass_tables.rs`), the drawbar levels are a closed form. Checked on OS v1.66 and v1.68: the 680 weights and 648 levels equal the removed words; `tools/arm_bass_alloc_oracle.py` still matches the ARM write for write.
+
+**Migrated: B3 Bass state captures.** `bass-state.csv` and `bass-fw-keys.csv` hold positions only; the words come from the key taper and percussion tables of the user's file (`organ/b3_fw_key_tables.rs`, [organ-bass-key-tables](organ-bass-key-tables.md) s5). Both were test input only; no render reads them.
+
+**Migrated: percussion oracle words.** `organ-percussion-oracle-words.csv` holds no value for the window, generator weight, `G` and carrier words; `organ/b3_bass_fw/perc_oracle.rs` computes them from the user's file ([organ-percussion-oracle](organ-percussion-oracle.md) s1). The voice record words stay as captured ARM output (class D, as in `b3-fw-chord-delta.csv`, D1328); **owner review wanted**.
 
 ## Default sound without the update file (measured 2026-12-22)
 
@@ -111,7 +122,7 @@ For "identical with the file", the ARM computed groups (LP24, EQ mid, Mod 2 dens
 | `docs/research/data/farfisa-fw-install-delta.csv` | 1 KB | 46 DM words, 2 clears and 10 start registers of the Farfisa model 2 install, captured from our ARM install run (`tools/organ_farfisa_fw.py image`) | `organ/farfisa_fw/image.rs` | Replaces the 802 word image; 756 of those words are now read from the user's file. Owner review wanted: the 46 words are ARM output (float coefficients), kept as our own measurement |
 | `docs/research/data/bass-fw-install-delta.csv` | 17 KB | 12 start registers, 1,898 inline DM words (7 clears) and 53 `A` lines (2,834 words named by byte offset into the user's `bank0_CODE`, no values) of the B3 Bass boot and model 5 install, captured from our ARM install run (`tools/organ_bass_fw_gen.py image`, `convert`) | `organ/b3_bass_fw/image.rs` | Replaces the 6,881 word image; 2,156 of those words are read from the user's file, 2,834 more are named by offset. Owner review wanted: the inline words are ARM output (float and integer coefficients), kept as our own measurement; they could also be held locally. Another OS version fails the layout guard (the offsets move, the rows do not) Provenance of the 1,891 non zero inline words (checked 2026-11-24 against the unpacked v1.66 segments): 466 are small integers (below 0x10000) and 380 look like DM addresses; 1,045 are 32 bit patterns of which only 64 occur as an aligned word anywhere in the update file, and about 981 (969 read as plausible float32) occur nowhere in it. They are ARM install output (state the ARM writes into DSP DM at boot and model 5 install, captured with `sharc-chain`), not bytes copied from the file; they were not computed by our code. Class D, owner review. |
 | `docs/research/data/bass-*-golden*.csv`, `farfisa-*-golden*.csv`, `*-chord-goldens.csv` | 1 to 43 KB | our oracle output used as test goldens | organ tests | Our own runs, stay |
-| `docs/research/data/keydown-*.csv`, `bass-keydown.csv`, `bass-state.csv`, `bass-voice-slots.csv` | up to 231 KB | oracle observations of key-down states | organ tests | stay |
+| `docs/research/data/keydown-*.csv`, `bass-keydown.csv`, `bass-state.csv` (positions only), `bass-voice-slots.csv` | up to 231 KB | oracle observations of key-down states | organ tests | stay |
 | `docs/research/data/synth-*-cases.json`, `synth-stage-oracle-cases*.json` | up to 166 KB | oracle input/output cases | synth stage tests | stay |
 | `docs/research/data/fx-*` (rows, dense, fits, reverb, small-id laws) | 1 to 158 KB | ARM harness captures and fitted laws | FX tests | stay; `fx-param-fits.csv` is a capture of firmware words, class D by origin |
 | `docs/research/data/arm-capture-*`, `arm-dsp-capture-*`, `arm-edit-capture-*`, `arm-bulk-tables.json` | up to 250 KB | ARM to DSP capture of the firmware's own recall | `tools/arm_dsp_*` | stay |
@@ -122,7 +133,7 @@ For "identical with the file", the ARM computed groups (LP24, EQ mid, Mod 2 dens
 
 ## Enforcement
 
-`python tools/check_fw_derived.py` (CI step "Firmware-derived files only shrink (ratchet)", tests in `tools/tests/test_check_fw_derived.py`) reads `tools/fw-derived-baseline.txt`, which lists every tracked class B and C path (2 B, 27 C) plus 2 reviewed class D false positives of the name heuristics (`fw_wave_tables.rs`, `arm-bulk-tables.json`). It fails when:
+`python tools/check_fw_derived.py` (CI step "Firmware-derived files only shrink (ratchet)", tests in `tools/tests/test_check_fw_derived.py`) reads `tools/fw-derived-baseline.txt`, which lists every tracked class B and C path (1 B, 27 C) plus 2 reviewed class D false positives of the name heuristics (`fw_wave_tables.rs`, `arm-bulk-tables.json`). It fails when:
 
 - a baseline path is no longer tracked (stale: remove the line, the ratchet only goes down);
 - a new tracked file looks derived and is not in the baseline: class A patterns, `*-fw-image.*`, `fw_*_tables.rs`, `prog_*.rs` or `native_*.rs` under `*_fw/`, or names containing `fw-image`, `-tables.`, `p-words` under `docs/research/data/` or `crates/`;
@@ -143,7 +154,7 @@ Review of the lists above against `git ls-files` (2026-11-23) found four tracked
 
 ## Follow-ups (ordered by legal risk first, then audio impact / effort)
 
-1. **Organ code images — Class B first** (`vox_image.rs`, `firmware_bank.rs`; the Farfisa and Bass files are done, see above, and `crate::dsp_image` is the shared loader for the rest): literal firmware translations and instruction rows carry the highest copyright risk, and organ firmware ports are opt-in (D22), so migrating them first removes the largest legal exposure with zero default-audio breakage.
+1. **Organ code images — Class B first** (`firmware_bank.rs`; the Vox, Farfisa and Bass files are done, see above, and `crate::dsp_image` is the shared loader for the rest): literal firmware translations and instruction rows carry the highest copyright risk, and migrating them first removes the largest legal exposure.
 2. **Synth P words, Super24, FM, Ladder24 tables** (`synth-p-words.csv`, `synth-super24-tables.txt`, `synth-fm-tables.csv`, `fw_ladder_tables.rs`): the Synth is on the default audio path, the files are the largest (about 570 KB), and the WAVE loader gives the template. High impact, medium effort. Start with `synth-p-words.csv` (370 KB, one reader `p_words.rs`).
 3. **FX tables** (`fw_drive_tables.rs`, `fw_mod2_tables.rs`, `fw_delay_table.rs`, `fw_eq_tables.rs`, `fw_coeffs.rs`): the Amp is the default for Twin, JC and Small (D22), so impact is high; each table is small and has a fixed DM address, so effort is low per table. Most tables have an `fx_mod2_tables.py check` style comparison script to reuse.
 4. **ARM tables** (`arm-chan-tables.csv`, `arm-param-table.csv`, `oled-strings-vs-firmware.csv`, `zone_table.rs`): used by tools and GUI text, little audio impact. Low effort for the CSVs (move to local `target/` output, keep the generator), medium for OLED strings (GUI needs a fallback text).
