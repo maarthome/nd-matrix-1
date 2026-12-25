@@ -79,5 +79,5 @@ Run of 2026-12-24 (v1.66): 50 events per case, then a drawbar change under 4 hel
 ## Follow-ups
 
 1. Periodic tonewheel leakage on the B3 windows (`0xC00BD9E0`): ported for the Bass only.
-2. Line and sample check of `--b3-voice-alloc on` against `sharc-pass` with the same words.
+2. Line and sample check of `--b3-voice-alloc on` against `sharc-pass` with the same words (bean `ns4-b3sc`; needed before a flip).
 3. Poly percussion: the ARM path read here is single trigger.
