@@ -43,3 +43,5 @@ None yet.
 2026-12-23: under `--synth-stage-unison` with an OS update file, MULTI and SUPER voices start from the firmware's per-channel phase tables. Five of six programs are within 2.7 dB of the LLE width with effects off; Super Org Punch stays 17 dB wide (and 16 dB quiet).
 
 2026-12-23: one cause of the width gap was the synth layer pan, which the engine ignored; opt-in `--synth-layer-pan` ([synth-layer-pan](../docs/research/synth-layer-pan.md), D1400).
+
+2026-12-24: the worst synth-only programs of the new census are mostly closed by six off-by-default switches; defaults unchanged ([synth-census-1224-causes](../docs/research/synth-census-1224-causes.md)).

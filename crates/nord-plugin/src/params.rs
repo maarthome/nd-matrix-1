@@ -679,6 +679,8 @@ impl Stage4Params {
 
         // The transport tempo is always the host's.
         engine.master_clock.bpm = self.master_bpm.value();
+        // So is the output limiter, a safety switch.
+        self.firmware.sync_limiter(engine);
         // So is the rack power: a bypass switch, never a part of a loaded program.
         self.layer_fx_extra.sync_rack_power(engine);
 
@@ -858,5 +860,23 @@ mod tests {
         assert!(ids.contains(&"fx_delay_mix_7".to_string()));
         assert!(ids.contains(&"fxsel_rev_model_7".to_string()));
         assert!(ids.contains(&"fxsel_mod1_type_1".to_string()));
+    }
+}
+
+#[cfg(test)]
+mod limiter_tests {
+    use super::*;
+    use crate::program_hold::Group;
+
+    #[test]
+    fn the_limiter_switch_drives_the_engine_under_a_firmware_hold() {
+        let mut p = Stage4Params::default();
+        p.firmware.output_limiter = BoolParam::new("l", false);
+        let mut engine = Box::new(Stage4Engine::new(48_000.0));
+        p.sync_to_engine(&mut engine);
+        engine.master_bus.limiter = true; // what `LoadJob::Firmware` writes
+        p.program_hold.hold(Group::FIRMWARE);
+        p.sync_to_engine(&mut engine);
+        assert!(!engine.master_bus.limiter);
     }
 }

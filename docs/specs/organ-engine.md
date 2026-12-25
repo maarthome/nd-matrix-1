@@ -71,6 +71,8 @@ Each octave doubles the number of teeth on the rotating wheel (`2, 4, 8, 16, 32,
 | Farfisa | `Legacy` | falls back to `Legacy` (no 92-wheel bank) | gear-ratio sine |
 | Vox | `Vox` (D292) | falls back to `Vox`; `--legacy-vox` selects the gear-ratio sine | 84 note oscillators, section 3.1.7 |
 
+**Firmware wheel steps** (`organ/pipe_steps.rs`, opt-in `--pipe-steps on`, default off). On a Pipe layer every element steps `fracmul(inc, tune)` per firmware frame, scaled to the host rate: `inc` is the ARM's increment word (exact table, or the detuned one with vibrato / chorus on), `tune` the word of the Fine Tune table at `trunc(cents x 64 / 50) + 0x1F3` clamped to its 1,001 entries. The three tables are read from the user's OS update file (v1.66 and v1.68, D128). The default steps a 12-TET ladder from A4 = 440 Hz, within 2 cent of these words (test `the_users_os_file_holds_a_ladder_within_a_cent_of_the_default`).
+
 **Pipe 2 wave** (`organ/pipe2_wave.rs`, `OrganLayer::set_pipe2_wave`, on by default with a readable OS update file since D1314b, `--legacy-pipe2-wave` or `--pipe2-wave off` restore; [organ-dry-gap-by-model](../research/organ-dry-gap-by-model.md)). The bank reads pairs `(x, y)` at DM `0xC042B` (PNO core 1); the mix stage of `Pipe1` takes `x` (`0xC24E5`) and the one of `Pipe2` takes `y` (`0xC2655`). `x` is the wave the crate synthesizes. `y` is read at setup from the user's OS update file (`NS4_WAVE_TABLES`, D128) and refused unless the `x` words beside it match that wave within 1e-6. With the option on, `Pipe2` alone reads `y`; its weights, levels and pitch are those of `Pipe1`. Against the LLE the dry colour gap of the two factory `Pipe2` programs falls from 17.1 and 12.0 dB to 0.0 and 0.2 dB (VERIFIED (run), v1.66).
 
 B3 Bass key-down window positions for all keys (`bass-keydown.csv`, [organ-farfisa-bass](../research/organ-farfisa-bass.md) s10): VERIFIED; the weights are the firmware's and are not stored (D128). The `b3_bass_mode` pickup table stays ASSUMED. B3 Bass processor state (`organ/b3_bass_state.rs`, [organ-farfisa-bass](../research/organ-farfisa-bass.md) s11): both weight windows are additive per held key (`bass-state.csv` holds the positions; the increments and steps are computed from the update file, `organ/b3_fw_key_tables.rs`, D1495: word `floor(25 byte / 4) x 127 / 2^23`, step of `S` a quarter of it), the output gain word `G = phi(S)` is a piecewise linear soft clip of the plain per-key step sum (slope at least 1/8, D466) and the output is scaled by `1 - 0.84 G` (VERIFIED, 6 ARM sequences); the line gain per window is a measured function of frequency (EMPIRICAL, `bass-proc-gain.csv`); with the oracle's ring lines the processor part reproduces 6 chords (1, 3, 10 keys, three press orders) within 1.45 dB. The ring weights (`DM 0x95122..`) follow `T[note][n]` of the `n` held writes on the wheel ([organ-farfisa-bass](../research/organ-farfisa-bass.md) s12, `organ/b3_bass_gen.rs`, VERIFIED bit exact over 297 writes, key-up included). The per-key lattice words `0x954E6..` are not read by the processor.
@@ -432,7 +434,7 @@ All three are opt-in; defaults reproduce the previous render bit for bit (these 
 | Preset vs Drawbar Live | `OrganLayer::drawbar_live`, `live_drawbars: [u8; 9]`, `active_drawbars()`, `set_live_drawbar`, `sync_preset_to_live` (`preset_live.rs`); `Stage4Engine::sync_organ_preset(LayerId)` | Preset on (default): the stored `drawbars` drive the sound. Live: `live_drawbars` (the physical bars) drive it, `drawbar_morph_applicable()` is `false`. SYNC copies live into the stored preset. Global drawbar MIDI CCs always move `live_drawbars` and edit the stored `drawbars` only outside Live mode | manual behaviour VERIFIED (p.21); "morph does not apply in Live" ASSUMED |
 | Shared Vox / Farf vibrato | `Stage4Engine::organ_shared_vibrato`, `apply_organ_sharing()` (`engine/organ_modes.rs`, run by `process_block`) | When on and both layers are Vox (or both Farfisa), Organ B takes Organ A's `scanner_mode`. B3 and Pipe keep per-layer vibrato on/off | sharing rule VERIFIED (p.20-21); layer A as source ASSUMED (hardware check: load a program with different stored values per layer) |
 
-Not modelled: the live Percussion and Vibrato On/Off buttons in Drawbar Live mode (one stored value per layer), and the manual's "percussion only for the B3 model" (the engine applies percussion on every model since before this change; gating it would alter existing renders, see `docs/OPEN-QUESTIONS.md` candidates). B3 Bass mode (`b3_bass_mode`) uses the legacy drawbar sum; poly percussion and Live drawbars act on it and are covered by tests (`poly_with_b3_bass_and_every_model_stays_finite`, `live_mode_works_for_b3_bass_and_firmware_weights`). Sources: manual p.20-21 only; no web sources used.
+Not modelled: the live Percussion and Vibrato On/Off buttons in Drawbar Live mode (one stored value per layer), and the manual's "percussion only for the B3 model": the engine applies the percussion partial on every model, and `--percussion-b3-only on` (`OrganLayer::set_percussion_b3_only`, default off, D1503) keeps it to B3, B3 Bass excluded, as the firmware does (VERIFIED, v1.66, [organ-percussion-path](../research/organ-percussion-path.md) section 3). B3 Bass mode (`b3_bass_mode`) uses the legacy drawbar sum; poly percussion and Live drawbars act on it and are covered by tests (`poly_with_b3_bass_and_every_model_stays_finite`, `live_mode_works_for_b3_bass_and_firmware_weights`). Sources: manual p.20-21 only; no web sources used.
 
 ### 3.1.10 Percussion words of the real ARM (`b3_perc_fw.rs`, data only)
 
@@ -492,6 +494,17 @@ Research: [organ-percussion-key-weights](../research/organ-percussion-key-weight
 With `--firmware-swell-law` the organ gain is the ARM word `520 v^2 / 2^23`; B3 layers add the bleed of processor `0x121E2B` ([arm-control-laws](../research/arm-control-laws.md) s2, s4). For B3, `CC4` reaches the word its processor reads (`VERIFIED`, LLE run, [organ-pipe-b3-chain](../research/organ-pipe-b3-chain.md)). Default: linear with a B3 floor of 0.1 (`ASSUMED`, [midi-and-control](midi-and-control.md) s2a).
 
 ---
+
+### 3.6 Release after note off (bean `ns4-fso1`)
+
+The key weights ramp to zero in 2 ms (ASSUMED, `b3_weights.rs`), so the default organ is silent about 30 ms after note off. On the firmware the sound is held by the delay memory of two DSP stages, both opt-in here:
+
+| Stage | Switch |
+|---|---|
+| Leslie | `--leslie firmware` with `NS4_LESLIE_TAIL` (first 35 ms) |
+| Organ processor | `--b3-processor on`; `--tone-source farfisawheels --farfisa-processor on` |
+
+There is no separate release constant. Measured against the LLE in [organ-release-tail](../research/organ-release-tail.md); pinned by `crates/nord-core/tests/organ_release_tail.rs`.
 
 ## 4. Model 122 Vintage Rotary Speaker Simulation
 

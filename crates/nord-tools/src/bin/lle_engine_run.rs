@@ -69,6 +69,8 @@
 //!   --master-clock  opt-in: copies PNO core 1's Master Clock position `DM(0xB0164..)` into the ARM's
 //!            SPI return after every tick, so a layer arpeggiator with Master Clock sync steps
 //!            (`nord_lle::return_feed`, `docs/research/lle-synth-voice-path.md`)
+//! --live-return  words the ARM reads and never wrote come from the DSP cores (`nord_lle::live_return`)
+//! --sy-voice-free  voices the SY DSP reports idle again read idle to the ARM (`nord_lle::sy_voice_free`)
 //!   --arm-count ADDR  counts calls of the ARM function at ADDR (`Hook::Count`, behaviour unchanged)
 //!   --return-log N  prints the first N DSP-to-ARM SPI reads by (chip, address, caller): a summary
 //!   --arm-peek ADDR[>OFF...][:COUNT]  prints ARM words after the run (pointer chain, `arm_peek.rs`)
@@ -318,6 +320,12 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
             .collect();
         e.set_synth_voice_tap(&tone)?;
     }
+    if a.sy_voice_free {
+        e.set_sy_voice_free()?;
+    }
+    if a.live_return {
+        e.set_live_return()?;
+    }
     if a.master_clock {
         e.set_return_feed(&[nord_lle::return_feed::Feed::master_clock()])?;
     }
@@ -379,6 +387,13 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
         "passes {}, ARM messages {}, midi events {}, panel {}, unmodelled {}",
         s.passes, s.messages, s.events_midi, s.events_panel, s.events_unmodelled
     );
+    if a.sy_voice_free {
+        println!(
+            "SY idle bits that rose: {}, last idle mask: {:x?}",
+            e.sy_idle_edges(),
+            e.sy_idle_mask()
+        );
+    }
     let _ = writeln!(
         out,
         "wall: ARM {:.1} ms, routing {:.1} ms, DSP bus {:.1} ms",
@@ -429,6 +444,11 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
     }
     for &c in &a.arm_counts {
         let _ = writeln!(out, "{}", arm_peek::count_line(&mut e.arm, c, false));
+    }
+    if a.live_return {
+        let words = e.live_words();
+        writeln!(out, "live return words (chip, core, DM): {words:x?}")
+            .map_err(|x| x.to_string())?;
     }
     if a.return_log > 0 {
         if let Some(r) = e.arm.machine_dbg().and_then(|m| m.dsp_return.as_ref()) {

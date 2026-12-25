@@ -286,6 +286,7 @@ impl SynthLayer {
             sample_zone_idx,
             sample_pos: sample_start,
             uni_sample_pos,
+            loop_heads: Default::default(),
             sample_step,
             sample_follow,
             sample_unison,

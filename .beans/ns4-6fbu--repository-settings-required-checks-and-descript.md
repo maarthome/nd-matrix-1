@@ -22,3 +22,5 @@ Branch protection enforces the legal gates, and public metadata matches the lice
 
 ## Out of Scope
 CI cost changes for macOS runners.
+
+2026-12-24: since this was written, `.github/workflows/ci.yml` gained the `CI result` job and `AGENTS.md` says to require only that check if branch protection is enabled, which differs from the list in the first criterion. The repository description on GitHub still starts with `Open-source`.

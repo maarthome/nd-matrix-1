@@ -35,7 +35,148 @@ pub fn sync_modern_from_params(
     }
     sync_synth_layer_modes(idx, modern, s);
     sync_synth_layer_knobs(idx, modern);
+    sync_organ_chips(idx, modern, s);
+    sync_strip_chips(idx, modern, s);
+    sync_synth_chips(idx, modern);
+    if let Some(v) = idx.shown("master_bpm") {
+        modern.bpm = v;
+    }
     sync_arp_patterns(idx, modern);
+}
+
+/// Writes `id`'s host value into `slot` as a switch.
+fn flag_from(idx: &ParamIndex, id: &str, slot: &mut bool) {
+    if let Some(v) = idx.shown(id) {
+        *slot = v >= 0.5;
+    }
+}
+
+/// B3 Bass, octave, rotary Close, drawbar Live and poly percussion.
+fn sync_organ_chips(
+    idx: &ParamIndex,
+    modern: &mut nord_gui::modern_ui::ModernUiState,
+    s: &mut Stage4PanelState,
+) {
+    flag_from(idx, "organx_b3_bass_1", &mut s.organ_ui.b3_bass);
+    flag_from(idx, "organx_b3_bass_2", &mut modern.organ_view_b.b3_bass);
+    for (slot, id) in [
+        (&mut s.organ_octave, "organx_octave_1"),
+        (&mut modern.organ_view_b.octave, "organx_octave_2"),
+    ] {
+        if let Some(v) = idx.shown(id) {
+            *slot = v.round() as i8;
+        }
+    }
+    flag_from(idx, "organx_close_mic", &mut s.organ_ui.close_mic);
+    flag_from(idx, "organz_drawbar_live_1", &mut s.organ_ui.drawbar_live);
+    // the live positions too: the bay writes all nine back when one bar moves
+    for (n, bar) in (1u8..).zip(&mut s.organ_ui.live_bars) {
+        if let Some(v) = idx.shown(&format!("organz_live{n}_1")) {
+            *bar = v.round() as u8;
+        }
+    }
+    flag_from(idx, "organz_poly_perc_1", &mut s.organ_ui.perc_poly);
+}
+
+/// Sus / PB of the three sections and the bend range of the Synth layers. `ped_*` counts all seven
+/// layers: Organ 1..2, Piano 3..4, Synth 5..7.
+fn sync_strip_chips(
+    idx: &ParamIndex,
+    modern: &mut nord_gui::modern_ui::ModernUiState,
+    s: &mut Stage4PanelState,
+) {
+    let [organ_sus_a, organ_sus_b] = &mut s.organ_ui.sustped;
+    let [organ_pb_a, organ_pb_b] = &mut s.organ_ui.pstick;
+    for (slot, id) in [
+        (organ_sus_a, "ped_sustped_1"),
+        (organ_sus_b, "ped_sustped_2"),
+        (organ_pb_a, "ped_pstick_1"),
+        (organ_pb_b, "ped_pstick_2"),
+        (&mut modern.piano_sus, "ped_sustped_3"),
+        (&mut modern.piano_pb, "ped_pstick_3"),
+    ] {
+        flag_from(idx, id, slot);
+    }
+    use nord_gui::modern_ui::zones::Section;
+    let synth = 5 + modern.kb.focus(Section::Synth).min(2);
+    flag_from(idx, &format!("ped_sustped_{synth}"), &mut modern.synth_sus);
+    for (n, slot) in (5u8..).zip(&mut s.synth_ui.pstick) {
+        flag_from(idx, &format!("ped_pstick_{n}"), slot);
+    }
+    for (n, range) in (5u8..).zip(&mut s.synth_ui.pstick_range) {
+        let ids = [format!("ped_range_inv_{n}"), format!("ped_range_{n}")];
+        // as the engine: once the host drives either, both of its values count
+        if ids.iter().all(|id| idx.shown(id).is_none()) {
+            continue;
+        }
+        let [inverted, plain] = ids.map(|id| idx.value(&id).map(f32::round));
+        match (inverted, plain) {
+            (Some(v), _) if v >= 2.0 => *range = -24,
+            (Some(v), _) if v >= 1.0 => *range = -12,
+            (_, Some(v)) => *range = v as i8,
+            _ => {}
+        }
+    }
+}
+
+/// Hold, arpeggiator and LFO chips of every Synth layer.
+fn sync_synth_chips(idx: &ParamIndex, modern: &mut nord_gui::modern_ui::ModernUiState) {
+    flag_from(idx, "synthg_kb_hold", &mut modern.synth_kb_hold);
+    let m = modern;
+    let [b, c] = &mut m.synth_view;
+    let layers = [
+        (
+            &mut m.arp_run,
+            &mut m.arp_kb_sync,
+            &mut m.arp_mst_clk,
+            &mut m.arp_range_oct,
+            &mut m.lfo_shape_idx,
+            &mut m.lfo_dest_idx,
+            &mut m.lfo_sync,
+        ),
+        layer_chips(&mut b.tabs),
+        layer_chips(&mut c.tabs),
+    ];
+    for (n, (run, kb_sync, mst_clk, range, shape, dest, lfo_sync)) in (1u8..).zip(layers) {
+        let id = |name: &str| format!("{name}_{n}");
+        if let Some(v) = idx.shown(&id("synthm_arp_mode")) {
+            *run = v >= 0.5;
+        }
+        flag_from(idx, &id("synthg_kb_sync"), kb_sync);
+        flag_from(idx, &id("synthg_arp_sync"), mst_clk);
+        flag_from(idx, &id("synthg_lfo_sync"), lfo_sync);
+        if let Some(v) = idx.shown(&id("synthm_arp_range")) {
+            *range = v.round() as u8;
+        }
+        if let Some(v) = idx.shown(&id("synthm_lfo_shape")) {
+            *shape = v.round() as usize;
+        }
+        if let Some(v) = idx.shown(&id("synthm_lfo_dest")) {
+            *dest = v.round() as usize;
+        }
+    }
+}
+
+type SynthChips<'a> = (
+    &'a mut bool,
+    &'a mut bool,
+    &'a mut bool,
+    &'a mut u8,
+    &'a mut usize,
+    &'a mut usize,
+    &'a mut bool,
+);
+
+fn layer_chips(t: &mut nord_gui::modern_ui::synth_tabs::SynthTabs) -> SynthChips<'_> {
+    (
+        &mut t.arp_run,
+        &mut t.arp_kb_sync,
+        &mut t.arp_mst_clk,
+        &mut t.arp_range_oct,
+        &mut t.lfo_shape_idx,
+        &mut t.lfo_dest_idx,
+        &mut t.lfo_sync,
+    )
 }
 
 /// The PRESET dial and the step grid of every Synth layer follow the host, so automation and a
@@ -211,6 +352,42 @@ mod modern_sync_tests {
     }
 
     #[test]
+    fn chips_and_tempo_follow_their_parameters() {
+        let flag = || nih_plug::prelude::BoolParam::new("t", true);
+        let int = |v| IntParam::new("t", v, IntRange::Linear { min: -24, max: 24 });
+        let mut p = Stage4Params::default();
+        p.synth_gate.kb_hold = flag();
+        p.synth_gate.layers[1].lfo_sync = flag();
+        p.synth_mod.layers[1].arp_range = int(3);
+        p.synth_mod.layers[0].arp_mode = int(2);
+        p.synth_mod.layers[2].lfo_shape = int(2);
+        p.master_bpm = nih_plug::prelude::FloatParam::new(
+            "b",
+            96.0,
+            nih_plug::prelude::FloatRange::Linear {
+                min: 20.0,
+                max: 300.0,
+            },
+        );
+        let p = std::sync::Arc::new(p);
+        let idx = ParamIndex::new(&*p);
+        let mut modern = nord_gui::modern_ui::ModernUiState::new(true);
+        let mut s = Stage4PanelState::default();
+        s.organ_ui.close_mic = true;
+        s.organ_octave = 1;
+
+        sync_modern_from_params(&idx, &mut modern, &mut s);
+        assert_eq!(modern.bpm, 96.0);
+        assert!(modern.synth_kb_hold && modern.arp_run);
+        assert!(modern.synth_view[0].tabs.lfo_sync);
+        assert_eq!(modern.synth_view[0].tabs.arp_range_oct, 3);
+        assert_eq!(modern.synth_view[1].tabs.lfo_shape_idx, 2);
+        // Host defaults (all off) win over what the panel showed.
+        assert!(!s.organ_ui.close_mic && !modern.arp_mst_clk);
+        assert_eq!(s.organ_octave, 0);
+    }
+
+    #[test]
     fn modern_only_controls_follow_the_host_defaults() {
         let p = Stage4Params::default();
         let idx = ParamIndex::new(&p);
@@ -223,5 +400,50 @@ mod modern_sync_tests {
         assert_eq!(modern.transpose, 0);
         assert!(!modern.scene_ii);
         assert!(!s.split_active);
+    }
+
+    #[test]
+    fn live_drawbar_positions_follow_the_host() {
+        let mut p = Stage4Params::default();
+        p.organ_live.layers[0].live3 = IntParam::new("l", 2, IntRange::Linear { min: 0, max: 8 });
+        let p = std::sync::Arc::new(p);
+        let idx = ParamIndex::new(&*p);
+        let mut modern = nord_gui::modern_ui::ModernUiState::new(true);
+        let mut s = Stage4PanelState::default();
+        sync_modern_from_params(&idx, &mut modern, &mut s);
+        assert_eq!(s.organ_ui.live_bars[2], 2);
+    }
+
+    #[test]
+    fn a_driven_bend_range_reads_both_host_values() {
+        let mut p = Stage4Params::default();
+        p.pedals.layers[4].range = IntParam::new("r", 7, IntRange::Linear { min: 1, max: 12 });
+        let p = std::sync::Arc::new(p);
+        p.program_hold.bind(&p);
+        let idx = ParamIndex::new(&*p).with_program_hold(std::sync::Arc::clone(&p));
+        p.program_hold.hold(Group::PROGRAM);
+        let mut modern = nord_gui::modern_ui::ModernUiState::new(true);
+        let mut s = Stage4PanelState::default();
+        s.synth_ui.pstick_range[0] = -12;
+        sync_modern_from_params(&idx, &mut modern, &mut s);
+        assert_eq!(s.synth_ui.pstick_range[0], -12, "the program's");
+        idx.arm("ped_range_inv_5");
+        sync_modern_from_params(&idx, &mut modern, &mut s);
+        assert_eq!(s.synth_ui.pstick_range[0], 7);
+    }
+
+    #[test]
+    fn organ_b_and_synth_c_pedal_routing_follow_the_host() {
+        let mut p = Stage4Params::default();
+        p.pedals.layers[1].sustped = nih_plug::prelude::BoolParam::new("s", true);
+        p.pedals.layers[6].pstick = nih_plug::prelude::BoolParam::new("p", false);
+        let p = std::sync::Arc::new(p);
+        let idx = ParamIndex::new(&*p);
+        let mut modern = nord_gui::modern_ui::ModernUiState::new(true);
+        let mut s = Stage4PanelState::default();
+        s.synth_ui.pstick[2] = true;
+        sync_modern_from_params(&idx, &mut modern, &mut s);
+        assert!(s.organ_ui.sustped[1]);
+        assert!(!s.synth_ui.pstick[2]);
     }
 }

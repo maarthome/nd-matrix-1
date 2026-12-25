@@ -146,11 +146,17 @@ fn release_stuck_notes(handle: &AudioHandle, active_keys: &[AtomicBool; 128]) {
     for k in active_keys {
         k.store(false, Ordering::Relaxed);
     }
-    handle.send_midi(MidiEvent::ControlChange {
-        channel: 0,
-        controller: nord_core::midi::cc::ALL_NOTES_OFF,
-        value: 0,
-    });
+    // Pedals first: All Notes Off does not release what a held pedal sustains.
+    use nord_core::midi::cc;
+    for channel in 0..16 {
+        for controller in [cc::SUSTAIN_PEDAL, cc::SOSTENUTO_PEDAL, cc::ALL_NOTES_OFF] {
+            handle.send_midi(MidiEvent::ControlChange {
+                channel,
+                controller,
+                value: 0,
+            });
+        }
+    }
 }
 
 /// Parses raw MIDI bytes and updates the atomic key states and audio engine.
@@ -162,6 +168,14 @@ pub fn handle_midi_bytes(message: &[u8], handle: &AudioHandle, active_keys: &[At
             }
             MidiEvent::NoteOff { note, .. } if (note as usize) < active_keys.len() => {
                 active_keys[note as usize].store(false, Ordering::Relaxed);
+            }
+            MidiEvent::ControlChange { controller, .. }
+                if controller == nord_core::midi::cc::ALL_NOTES_OFF
+                    || controller == nord_core::midi::cc::ALL_SOUND_OFF =>
+            {
+                for k in active_keys {
+                    k.store(false, Ordering::Relaxed);
+                }
             }
             _ => {}
         }
@@ -215,18 +229,39 @@ mod tests {
     }
 
     #[test]
-    fn release_stuck_notes_clears_keys_and_sends_all_notes_off() {
+    fn a_controller_panic_unlights_the_keys() {
+        let (handle, _rx) = AudioHandle::new();
+        for controller in [120, 123] {
+            let keys: [AtomicBool; 128] = std::array::from_fn(|_| AtomicBool::new(false));
+            handle_midi_bytes(&[0x90, 60, 90], &handle, &keys);
+            handle_midi_bytes(&[0xB0, controller, 0], &handle, &keys);
+            assert!(!keys[60].load(Ordering::Relaxed), "CC{controller}");
+        }
+    }
+
+    #[test]
+    fn release_stuck_notes_lifts_the_pedals_and_silences_every_channel() {
+        use nord_core::midi::cc;
         let (handle, rx) = AudioHandle::new();
         let keys: Arc<[AtomicBool; 128]> = Arc::new(std::array::from_fn(|_| AtomicBool::new(true)));
         release_stuck_notes(&handle, &keys);
         assert!(keys.iter().all(|k| !k.load(Ordering::Relaxed)));
-        assert!(matches!(
-            rx.try_recv(),
-            Ok(AudioCommand::Midi(MidiEvent::ControlChange {
-                controller: nord_core::midi::cc::ALL_NOTES_OFF,
-                ..
-            }))
-        ));
+        let sent: Vec<(u8, u8, u8)> = std::iter::from_fn(|| rx.try_recv().ok())
+            .filter_map(|c| match c {
+                AudioCommand::Midi(MidiEvent::ControlChange {
+                    channel,
+                    controller,
+                    value,
+                }) => Some((channel, controller, value)),
+                _ => None,
+            })
+            .collect();
+        let want: Vec<(u8, u8, u8)> = (0..16)
+            .flat_map(|ch| {
+                [cc::SUSTAIN_PEDAL, cc::SOSTENUTO_PEDAL, cc::ALL_NOTES_OFF].map(|c| (ch, c, 0))
+            })
+            .collect();
+        assert_eq!(sent, want);
     }
 
     #[test]

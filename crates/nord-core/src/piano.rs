@@ -26,6 +26,7 @@ type SfzStrokeKey = (
 const MAX_SAMPLE_FILE_BYTES: u64 = 1 << 30;
 
 pub mod category;
+mod deemphasis;
 mod default_grand;
 pub mod downstream;
 pub mod ext40;
@@ -50,6 +51,7 @@ mod audio_decode;
 mod bus_gap;
 mod extra_voice;
 mod gating;
+mod half_pedal;
 #[cfg(test)]
 mod interp_switch;
 #[cfg(test)]
@@ -61,6 +63,7 @@ mod loop_tests;
 pub(crate) mod pedal_noise;
 mod pedal_restrike;
 mod pedal_voices;
+pub mod ramp_release;
 mod run_switches;
 mod sample_loop;
 mod sfz;
@@ -73,6 +76,7 @@ mod smp_unit;
 mod soft_pedal;
 #[cfg(test)]
 mod soft_release_pedal_tests;
+mod soft_stroke;
 pub mod stream_edge;
 #[cfg(test)]
 mod stream_edge_tests;
@@ -725,12 +729,18 @@ struct PianoVoice {
     soft_release: bool,
     /// `soft_release` is only the mark of a key-up under a half pedal, not the switch.
     half_pedal_mark: bool,
+    /// The half pedal factor per sample, decided at the first releasing sample (`Some(None)`:
+    /// not released under a half pedal).
+    half_decay: Option<Option<f32>>,
     /// The shaped fall of a released voice, set once at its first releasing sample
     /// (`Some(None)`: this voice has none).
     shaped: Option<Option<shaped_release::ShapedFall>>,
     /// Decay factor of the sound's own release time, computed once per voice and per law
     /// `(time_law, soft)` (the inner `None`: the sound leaves the time alone).
     own_release_dec: Option<((bool, bool), Option<f32>)>,
+    /// Gain step per sample of a timed-ramp release (`ramp_release.rs`), set on the first
+    /// frame that may ramp (`Some(None)`: the sound has no ramp).
+    ramp_step: Option<Option<f32>>,
     is_release_sample: bool,
     note: u8,
     /// Key the stroke was chosen for: `note` plus the octave shift. Per-key file tables are
@@ -876,8 +886,13 @@ pub struct PianoLayer {
     /// `--firmware-piano-release-time`: exponential releases take the sound's own time
     /// (`piano/npno_level/fw_facts.rs`, D1408).
     pub firmware_release_time: bool,
+    /// A release under a half pedal is damped as the firmware does it (`half_pedal.rs`).
+    pub firmware_half_pedal: bool,
     /// Shaped-release sounds fall as the firmware drives them (`shaped_release.rs`).
     pub firmware_shaped_release: bool,
+    /// The sound's own section 0 filter (`deemphasis.rs`).
+    pub firmware_deemphasis: bool,
+    deemphasis: deemphasis::Deemphasis,
     shaped_tables: Option<Arc<shaped_release::ShapedTables>>,
     shaped_tables_tried: bool,
     /// Key-up sample (note-off stroke) with the firmware level ratio and decay on the engine
@@ -1031,7 +1046,10 @@ impl PianoLayer {
             firmware_harpsichord_touch: false,
             firmware_soft_release: false,
             firmware_release_time: false,
+            firmware_half_pedal: false,
             firmware_shaped_release: false,
+            firmware_deemphasis: false,
+            deemphasis: deemphasis::Deemphasis::default(),
             shaped_tables: None,
             shaped_tables_tried: false,
             firmware_key_up: false,
@@ -1236,8 +1254,10 @@ impl PianoLayer {
             releasing: false,
             soft_release: false,
             half_pedal_mark: false,
+            half_decay: None,
             shaped: None,
             own_release_dec: None,
+            ramp_step: None,
             is_release_sample: false,
             note,
             sounding_key: effective_note,
@@ -1370,8 +1390,10 @@ impl PianoLayer {
             releasing: true,
             soft_release: self.effective_soft_release(),
             half_pedal_mark: false,
+            half_decay: None,
             shaped: None,
             own_release_dec: None,
+            ramp_step: None,
             is_release_sample: true,
             note,
             sounding_key: effective_note,
@@ -1433,6 +1455,21 @@ impl PianoLayer {
         if seed != self.pedal_model.seed() {
             self.pedal_model = pedal_noise::PedalNoise::new(self.sample_rate, seed);
         }
+    }
+
+    /// Opt-in pedal noise voicing fitted to the Salamander recordings (not firmware, not the
+    /// default): `--salamander-pedal-noise`.
+    pub fn set_salamander_pedal_noise(&mut self, on: bool) {
+        self.pedal_model.set_voicing(if on {
+            pedal_noise::Voicing::Salamander
+        } else {
+            pedal_noise::Voicing::Default
+        });
+    }
+
+    /// `true` when the Salamander voicing of the pedal noise is on.
+    pub fn salamander_pedal_noise(&self) -> bool {
+        self.pedal_model.voicing() == pedal_noise::Voicing::Salamander
     }
 
     /// Stops the modelled pedal noise at once (PANIC).
@@ -1833,6 +1870,28 @@ impl PianoLayer {
             if v.is_release_sample {
                 v.env *= *dec_release_sample.get_or_insert_with(|| (-inv_fs / key_up_tau).exp());
             } else if v.releasing {
+                // Released under a half pedal: the firmware's own damping while it stays there.
+                let half = if self.firmware_half_pedal && v.stroke_idx.is_some() {
+                    let (key, under) = (v.sounding_key, self.damper_half);
+                    let sound = self.sound.as_ref();
+                    let decay = *v.half_decay.get_or_insert_with(|| {
+                        let model = sound?.firmware_level.as_ref().filter(|_| under)?;
+                        Some(match half_pedal::damping(model, key) {
+                            half_pedal::HalfDamping::Hold => 1.0,
+                            half_pedal::HalfDamping::Tau(tau) => (-inv_fs / tau).exp(),
+                        })
+                    });
+                    // After the lift the firmware writes the ordinary release, so the engine's
+                    // half pedal mark no longer applies.
+                    if !under && decay.is_some() && v.half_pedal_mark {
+                        v.soft_release = false;
+                        v.half_pedal_mark = false;
+                    }
+                    decay.filter(|_| under)
+                } else {
+                    v.half_decay = None;
+                    None
+                };
                 // A shaped-release sound falls by the SMP recursion, Soft Release or not.
                 // Under a half pedal the engine's time applies, whatever Soft Release is.
                 let fall = match shaped {
@@ -1850,7 +1909,9 @@ impl PianoLayer {
                         None
                     }
                 };
-                if let Some(mut fall) = fall {
+                if let Some(decay) = half {
+                    v.env *= decay;
+                } else if let Some(mut fall) = fall {
                     v.env *= fall.tick();
                     v.shaped = Some(Some(fall));
                 } else {
@@ -1871,7 +1932,24 @@ impl PianoLayer {
                         v.own_release_dec = Some((want, dec));
                         dec
                     });
+                    // A timed ramp without Soft Release falls linearly, not by a factor.
+                    // The step is worked out once per voice, at its first ramping sample.
+                    let ramps = time_law && own.is_none() && v.stroke_idx.is_some();
+                    let ramp = if ramps {
+                        let (env, rate) = (v.env, self.sample_rate);
+                        *v.ramp_step.get_or_insert_with(|| {
+                            let model = self.sound.as_ref()?.firmware_level.as_ref()?;
+                            let seconds = model.ramp_release_s(key)?;
+                            Some(ramp_release::step_per_sample(env, seconds, rate))
+                        })
+                    } else {
+                        None
+                    };
+                    if let Some(step) = ramp {
+                        v.env = (v.env - step).max(0.0);
+                    }
                     v.env *= match own {
+                        _ if ramp.is_some() => 1.0,
                         Some(dec) => dec,
                         None if v.soft_release => {
                             *dec_soft.get_or_insert_with(|| (-inv_fs / 0.180).exp())
@@ -1895,6 +1973,9 @@ impl PianoLayer {
                 v.sostenuto_held = false;
             }
         }
+
+        // The sound's de-emphasis, on the sample voices only (the noise below is modelled).
+        [sum_l, sum_r] = self.deemphasize([sum_l, sum_r]);
 
         // Mechanical pedal noise (`pedal_noise`, ASSUMED): felt, body and strings.
         // Switched off: drop what is sounding, so it cannot resume later.

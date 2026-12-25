@@ -54,7 +54,28 @@ Nodes are registered by `(comm, core)`; a missing image just leaves its messages
 
 ## DSP to ARM return path (`ns4-nds8`)
 
-The three SPI read routines are answered inside `Machine` (`install_dsp_return`, installed by `Arm0`): layer 1 the SY idle voice mask, layer 2 the shadow of every word the ARM itself sent (`DspReturn::observe`, fed by `drain_messages_into`), else 0. **Not ported** (noted in `docs/research/arm0-rust-runtime.md`): the live-chip layer (read the word from the running DSP core) and the initial-image layer. Both need a synchronous call from inside an ARM hook into a DSP node; the engine runs the ARM first and the DSP afterwards, so a live read would see the state of the previous tick. Open.
+The three SPI read routines are answered inside `Machine` (`install_dsp_return`, installed by `Arm0`): layer 1 the SY idle voice mask, layer 2 the shadow of every word the ARM itself sent (`DspReturn::observe`, fed by `drain_messages_into`), else 0. The live-chip layer is opt-in and one tick late (below). **Not ported:** the initial-image layer, and a synchronous read from inside the ARM hook (the engine runs the ARM first and the DSP afterwards).
+
+### SY voices the DSP reports idle (opt-in, D1456)
+
+`LleEngine::set_sy_voice_free` (`sy_voice_free.rs`, `lle_engine_run --sy-voice-free`, default off) reads the SY node's idle mask `DM(0x92196..7)` after each tick and marks idle in the ARM return model every voice whose bit went from 0 to 1, whatever ended the voice. Without it a voice the DSP ends itself (a sample that runs out) stays busy for the ARM. The mask address and the frame loop that rebuilds it are VERIFIED (`tools/check_sy_return.py`); using its rising edges is a model choice (ASSUMED): a level copy would free a voice the ARM has just prepared, before the DSP processed the message. Limits: one tick of extra latency; a voice prepared and ended between two reads shows no edge; the release mask is not read, since the ARM polls it inside the tick that sends PREPARE.
+
+Checked on OS v1.68 (8,000 ticks, one note): the last mask read is `0x00FFFFFFFFFFFFFF` (all 56 voices idle), no bit rose, and every digest equals the run without the switch. That run has no sample voice, so a voice going busy and idle again has **not** been observed on real images; it needs a program with a SAMPLE layer and `--sample`.
+
+### Live layer for words only the DSP writes (opt-in)
+
+`LleEngine::set_live_return` (`live_return.rs`, `nord_arm::machine::dsp_live`, `lle_engine_run --live-return`, default off, D1493). Every word the ARM reads and has never written is remembered; after each tick's passes it is copied from the core that owns `(comm, core)`. The ARM's own writes win, the SY voice masks are left to their model, and reads that name no core (FX) are not served. At most 256 words. The first read of a word still reads 0, and a poll inside one tick sees no change.
+
+| Read | Status |
+|---|---|
+| Master Clock position, PNO core 1 `DM(0xB0164, 0xB0168)` | served; on v1.68 it gives the same digest as the hand listed `--master-clock` feed (8,000 ticks, one note) |
+| Note-on peeks `DM(0xC1DDC..F)` (PNO core 2, ORG core 1 and 2) | served by the rule; not observed (needs a program with sound) |
+| SY idle mask | message model, plus the rising bits of `--sy-voice-free` |
+| SY release mask | message model: the bit is set on PREPARE. The real timing needs ARM and SY interleaved inside a tick; not built |
+| SMP piano voice status word | the sound bind hook (`StatusReady`); not observed here |
+| GPIO lines the DSP drives | echo of the ARM's writes (`SysBus`), no DSP model |
+
+The one-word read routine moves with the OS: `0xC0011B60` (v1.66), `0xC0011BCC` (v1.68). Before this change `--master-clock` hooked the v1.66 address on v1.68 and did nothing.
 
 ## SMP page refill (`ns4-pnoc`)
 
@@ -267,6 +288,20 @@ See `crates/nord-lle/src/load/mod.rs`: `DIR/arm/{bank0_CODE.bin,bank0_SRAM.bin,e
 
 Needs the v1.66 ARM image (else the run is refused), no `--no-arm`, no `--sample`. The dry reference differs from a run without the flag, because the pumps also install the amp rows and the PNO core 1 chain. Test `crates/nord-lle/tests/fx_effect.rs` (firmware-gated): tone chip digest equal, 0 against 5 reverb stage words to FX1, tail up more than 6 dB, held note within 0.5 dB. Numbers and open items: [lle-engine-fx-effect](../research/lle-engine-fx-effect.md).
 
+## Firmware FX pass rate (D1520, opt-in)
+
+`NS4_LLE_FX_FW_RATE=1` (or `true`, `on`), with `--fx-routing firmware` only. Unset, the wiring and its digests are unchanged.
+
+| Part | Default | With the switch |
+|---|---|---|
+| FX passes | every 2nd tick | every tick (21,701 a second) |
+| Synth voice buses | every second sample of 2 tone passes | the 4 frames at `2 F` of 1 pass |
+| Organ words | first frame of each of 2 passes | both frames of 1 pass |
+| SMP units | 2 of 4 | both units of the ring half |
+| FX core 1 output | 4 frames per 2 ticks | 4 frames per tick at `2 F`, every second one to the host (ASSUMED) |
+
+The run report says `fx cores at the firmware pass rate` when it is on. Code: `fw_route/rate.rs`, `BusNode::set_fx_fw_rate`. The default routing ignores the switch. Evidence: [fx-synth-input-rate](../research/fx-synth-input-rate.md).
+
 ## Flash file system images (D298)
 
 `nord_lle::ffs_image` builds a mountable image at run time for a `FlashDevice` behind the SY or SMP AMI window: `Geometry` (`SY`: stride `0x8000` halfwords, header `0x40`, `0xFF80` data bytes; `SMP`: `0x10000`, `0x80`, `0x1FF00`), `lay_out(device, geometry, first_block, id, bytes)` (blocks keyed `(id, 0..n)`, byte swapped header halfwords, length-prefixed stream), `synthetic_file` (deterministic bytes, no vendor data) and `locate_all` (entry points by code signature, loud failure on another OS version). `nord_arm::machine::flash_service` holds the per-chip read service mailbox and checksum go word (SY `0xB6000/1`, claim `0x93DF6`, staging `0x93FF7`, go `0xB6510`; SMP `0xB637B/C`, staging `0x96000`, go `0x9409F`). Layout and evidence: [ffs-mount](../research/ffs-mount.md). Opt-in: nothing attaches a flash by default.
@@ -287,7 +322,7 @@ Opt-in `lle_engine_run` options, off by default, see [lle-synth-voice-path](../r
 
 | Option | Effect | Tag |
 |---|---|---|
-| `--master-clock` | hooks the one-word SPI read `0xC0011B60` (`Hook::DspReadWord`) and feeds PNO core 1 `DM(0xB0164,0xB0166,0xB0168,0xB016A)` into the ARM return shadow each tick, so the arp pattern player runs | ASSUMED (v1.66 literal address, shadow copy instead of a live return) |
+| `--master-clock` | hooks the one-word SPI read of the loaded OS (`Hook::DspReadWord`) and feeds PNO core 1 `DM(0xB0164,0xB0166,0xB0168,0xB016A)` into the ARM return shadow each tick, so the arp pattern player runs | ASSUMED (shadow copy instead of a live return) |
 | `--synth-tap` | adds the moved synth channel records `DM(0xC1F89 + 0x36c)`, c = 0..7, to the pno2/org2 output frames (2:1 average, unity gain) | ASSUMED mix |
 | `--keep-boot-ports` / `NS4_LLE_BOOT_PORTS=1\|true\|yes` | read only by `lle_engine_run` (not `Arm0::boot` / golden worlds) and rejected when combined with `--boot-log` (would double-deliver words); calls `SysBus::capture_real_ports()` before `Machine::boot_system()` so boot-recall EMIFA DSP port writes (`0xC011BA3C -> 0xC011BD60..84 -> 0xC0017088`, including program synth cutoff/envelope words) remain queued in `SysBus::messages` and drain to the DSPs on tick 1 without needing `--boot-log` (D352, [lle-boot-recall-ports](../research/lle-boot-recall-ports.md)). `FirmwareWorld::fingerprint_with_flags` appends `b"boot_ports"` when set. Default off. | EMPIRICAL (local-only run: `lle_engine_run --dir C:/tmp/llesy-noarpA --ticks 6000 --runs 1 --note-on 1500:43:100 --note-off 5500:43 --keep-boot-ports --volume 127 --synth-tap --wav out.wav` -> `0xe02e9=0xdc000000`, `0xe02f5=0x3f152a55`, peak 40.0 Hz, 63.65% below 60 Hz) |
 | `NS4_LLE_SYNTH_TAP=1\|true\|yes` (D390) | read by `lle_golden` (`golden::synth_tap`, `World::synth_tap`): after the engine is built `run_engine` calls `set_synth_voice_tap(["pno2","org2"])` (the names the world has) and `replay` sets the same tap on the `Send` nodes, so the golden, replay and census paths use the tap `--synth-tap` gives `lle_engine_run`. `FirmwareWorld::fingerprint_with_flags` appends `b"synth_tap"` only when set, so every default pin and digest is unchanged. Strict parse (`boot_ports::parse_env`), default off, no CLI flag. **Unity gain stand-in: peaks and levels with it are not parity numbers and do not rank programs; only shape is meaningful.** Census config `tap` of `tools/lle_program_census.py` (`--tap`, `--tap-only`, lane `pno2`), table `tools/lle_synth_tap_census.py` | ASSUMED mix (as `--synth-tap`); EMPIRICAL census ([lle-synth-tap-census](../research/lle-synth-tap-census.md)) |

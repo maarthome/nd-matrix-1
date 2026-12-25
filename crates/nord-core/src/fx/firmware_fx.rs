@@ -173,6 +173,10 @@ pub struct FirmwareFx {
     /// oracle-held port, `fw_delay_loop.rs`). Synth and organ units are left alone (not checked).
     /// Not in `FX_PORT_NAMES`, not in `ALL`.
     pub delay_loop_latency: bool,
+    /// Opt-in: the same on the synth and organ units ([`super::fw_delay_loop`]): two frames of the
+    /// unit's own rate. VERIFIED for the send lag of the routines
+    /// (`docs/research/fx-delay-loop-units.md`). Not in `FX_PORT_NAMES`, not in `ALL`.
+    pub delay_loop_latency_units: bool,
     /// On by default since D1314 (`--legacy-compressor-response`, `--legacy-fx-ports` and
     /// `--legacy-all` turn it off): `LayerFxChain::comp_fast` (`kCmpResponse`, 0 / 1) writes the
     /// compressor attack pair `c[-0x20]` and release pair `c[-0x1E]` the way the ARM does (word
@@ -207,6 +211,14 @@ pub struct FirmwareFx {
     /// word behind the delay)` times the engine sample. Only level dependent parts can hear it
     /// (`delay_line`, `delay_analog_fw`). Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub delay_bus_scale: bool,
+    /// Opt-in: a Wah in PED mode keeps the position of its Rate knob until the Control Pedal has
+    /// moved (manual p.49); off, a load writes the pedal value, 0 with no pedal. Not in
+    /// `FX_PORT_NAMES`, not in `ALL`, off by default.
+    pub wah_ped_rest: bool,
+    /// Opt-in: the Pump PED variation (`kFx1Type` 11) ducks once per press of the pump pedal
+    /// (CC 87, Triple Pedal or Foot Switch set to Pump) instead of running from its rate. Runs the
+    /// engine pump model. ASSUMED. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    pub pump_ped: bool,
     /// Opt-in: the delay feedback effect `SPACE` as the stage the firmware installs after the delay,
     /// four all-passes per channel on the whole delay output (`fw_delay_space`), in place of the
     /// engine's effect on the repeats. Not on organ layers. Not in `FX_PORT_NAMES`, not in `ALL`,
@@ -382,11 +394,14 @@ impl FirmwareFx {
         pump_clock_law: false,
         pump_clock_kbd_restart: false,
         delay_loop_latency: false,
+        delay_loop_latency_units: false,
         compressor_response: false,
         chorus_ext40: false,
         delay_fb_filter: false,
         delay_line: false,
         delay_bus_scale: false,
+        wah_ped_rest: false,
+        pump_ped: false,
         delay_fb_space: false,
         delay_fb_vibe: false,
         delay_fb_flam: false,
@@ -452,11 +467,14 @@ impl FirmwareFx {
         pump_clock_law: true,
         pump_clock_kbd_restart: false,
         delay_loop_latency: false,
+        delay_loop_latency_units: false,
         compressor_response: true,
         chorus_ext40: false,
         delay_fb_filter: true,
         delay_line: false,
         delay_bus_scale: false,
+        wah_ped_rest: false,
+        pump_ped: false,
         delay_fb_space: false,
         delay_fb_vibe: false,
         delay_fb_flam: false,

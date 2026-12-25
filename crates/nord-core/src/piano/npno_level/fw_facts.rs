@@ -33,6 +33,10 @@ const B_KEY_UP_SOFT: usize = 0x5CE;
 /// String Res on and this byte, at `sound + 0x641C`, non-zero), D1373. EMPIRICAL: that the byte
 /// sits there and leaves the note-on levels alone is a one-off patched-byte run, not committed.
 const STRING_RES_FLAG: usize = 0x54B;
+/// The row of the sound's section 0 filter (`piano/deemphasis.rs`): 0 none, 1 or 2.
+/// VERIFIED (`tools/arm_piano_deemphasis.py`): the byte equals the word the ARM holds after the
+/// select on all 38 factory files, and follows a patched byte.
+const DEEMPHASIS_ROW: usize = 0xB5;
 /// Classes whose normal release code is the stroke record byte `+0x72`.
 /// EMPIRICAL: same source (s3).
 const RECORD_CODE_CLASSES: [u8; 5] = [1, 2, 3, 5, 6];
@@ -49,6 +53,7 @@ pub(super) struct FwFacts {
     soft_data: bool,
     string_res: bool,
     release_type: u8,
+    deemphasis: u8,
     key_codes: [u8; 128],
     pub(super) key_up_soft: [i8; 128],
 }
@@ -65,6 +70,7 @@ impl FwFacts {
             version: be16(bytes, COUNTS)?,
             soft_data: *bytes.get(SOFT_FLAG)? == 1,
             release_type: *bytes.get(RELEASE_TYPE)?,
+            deemphasis: *bytes.get(DEEMPHASIS_ROW)?,
             string_res: *bytes.get(STRING_RES_FLAG)? != 0,
             key_codes,
             key_up_soft,
@@ -152,6 +158,32 @@ impl NpnoLevel {
         }
     }
 
+    /// The per-key release code of `note` (file byte `0x238 + note`).
+    pub(crate) fn key_release_code(&self, note: u8) -> u8 {
+        self.facts.key_codes[usize::from(note.min(127))]
+    }
+
+    /// Time constant of a release code, the law of [`Self::release_tau_s`].
+    pub(crate) fn tau_s_of_code(&self, code: u8) -> f32 {
+        tau_of_code(code)
+    }
+
+    /// Whether a note of this sound starts a second, added voice.
+    pub(crate) fn has_added_voice(&self) -> bool {
+        super::TWO_VOICE_CLASSES.contains(&self.class)
+    }
+
+    /// The time of the linear fall of a timed-ramp release (type 1) of `note`, from the per-key
+    /// code; `None` for the other release types. With Soft Release such a sound turns
+    /// exponential ([`Self::release_tau_s`]), which the caller asks first.
+    pub fn ramp_release_s(&self, note: u8) -> Option<f32> {
+        (self.facts.release_type == 1).then(|| {
+            super::super::ramp_release::ramp_seconds(
+                self.facts.key_codes[usize::from(note.min(127))],
+            )
+        })
+    }
+
     /// The per-key release code of `note` on a shaped-release sound (`piano/shaped_release.rs`),
     /// `None` on the other types. VERIFIED (`tools/arm_piano_shaped_release.py`): the ARM reads
     /// the per-key table for every class, also those whose exponential release reads the stroke
@@ -159,6 +191,11 @@ impl NpnoLevel {
     pub(crate) fn shaped_release_code(&self, note: u8) -> Option<u8> {
         self.release_is_shaped()
             .then(|| self.facts.key_codes[usize::from(note.min(127))])
+    }
+
+    /// The row of the sound's section 0 filter.
+    pub(crate) fn deemphasis_row(&self) -> u8 {
+        self.facts.deemphasis
     }
 
     /// Release type 2: Soft Release does not change the release time.

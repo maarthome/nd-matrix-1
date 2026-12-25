@@ -46,10 +46,12 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.b3_wheel_law = src.b3_wheel_law;
             dst.b3_key_weights = src.b3_key_weights;
             dst.b3_percussion_weights = src.b3_percussion_weights;
+            dst.pipe_steps = src.pipe_steps;
             dst.farfisa_processor = src.farfisa_processor;
             dst.b3_bass_processor = src.b3_bass_processor;
             dst.b3_bass_exact = src.b3_bass_exact;
             dst.b3_bass_leak = src.b3_bass_leak;
+            dst.percussion_b3_only = src.percussion_b3_only;
             dst.b3_processor = src.b3_processor;
             dst.b3_voice_alloc = src.b3_voice_alloc;
             dst.b3_percussion_gain = src.b3_percussion_gain;
@@ -197,10 +199,24 @@ mod tests {
             o.firmware_routing = whole.firmware_routing;
             o.program_transpose = whole.program_transpose;
             o.control_laws = whole.control_laws;
+            o.output_limiter = whole.output_limiter;
             for e in ENGINES {
                 apply_engine(&mut o, e, fw);
             }
             assert_eq!(o, whole, "firmware={fw}");
+        }
+    }
+
+    #[test]
+    fn the_engine_buttons_keep_the_limiter_choice() {
+        for keep in [false, true] {
+            let mut o = firmware();
+            o.output_limiter = keep;
+            for e in ENGINES {
+                apply_engine(&mut o, e, false);
+                apply_engine(&mut o, e, true);
+                assert_eq!(o.output_limiter, keep);
+            }
         }
     }
 

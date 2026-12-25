@@ -133,6 +133,11 @@ pub fn probe_commands() -> Vec<C> {
             level: 0.5,
         }),
         C::Piano(PianoEdit::LayerActive { layer: 1, on: true }),
+        C::Piano(PianoEdit::LayerAcoustics {
+            layer: 1,
+            string_res: false,
+            pedal_noise: true,
+        }),
         C::Piano(PianoEdit::Category(PianoCategory::Clav)),
         C::Piano(PianoEdit::Timbre(PianoTimbre::Mid)),
         C::Piano(PianoEdit::Touch(VelocityTouch::Light)),

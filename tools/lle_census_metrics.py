@@ -46,6 +46,8 @@ def flags_of(row: dict) -> str:
         flags.append("piano_not_compared")
     if row.get("transpose"):
         flags.append("transpose")
+    # settings the oracle cannot render (`oracle_limits` of `lle_census_native`)
+    flags += row.get("oracle_limits", [])
     return " ".join(flags)
 
 
