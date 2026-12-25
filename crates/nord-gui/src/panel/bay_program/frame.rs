@@ -38,9 +38,7 @@ impl ProgramUi {
             self.extern_led_until = now_ms.saturating_add(700); // Send On Load: a very long blink
         }
 
-        while let Ok((ticket, state)) = self.reply_rx.try_recv() {
-            self.accept_snapshot(ticket, state);
-        }
+        self.accept_replies();
 
         if keys
             .iter()
@@ -68,21 +66,24 @@ impl ProgramUi {
         }
     }
 
-    /// Moves to the location the panel shows when another part of the app (Prev/Next, the
-    /// browser, a dropped file) changed it, so program stepping starts from the loaded program.
-    pub fn follow_panel(&mut self, prog_id: &str) {
-        if prog_id != self.last_prog_id {
+    /// Catches up when another part of the app (Prev/Next, the browser, a dropped file) loaded a
+    /// program: stepping starts from it, and Live Mode ends without saving, since the engine no
+    /// longer holds the Live slot's program.
+    pub fn follow_panel(&mut self, prog_id: &str, program_seq: u32) {
+        if prog_id != self.last_prog_id || program_seq != self.last_program_seq {
+            let _ = self.live.leave();
             if let Some(loc) = super::store::ProgLoc::parse(prog_id) {
                 self.loc = loc;
                 self.browse = loc;
             }
-            self.note_panel(prog_id);
+            self.note_panel(prog_id, program_seq);
         }
     }
 
-    /// Records the panel location this area already accounts for (its own loads).
-    pub fn note_panel(&mut self, prog_id: &str) {
+    /// Records the panel program this area already accounts for (its own loads).
+    pub fn note_panel(&mut self, prog_id: &str, program_seq: u32) {
         self.last_prog_id = prog_id.to_string();
+        self.last_program_seq = program_seq;
     }
 
     /// End of a frame: the values the panel state should now carry.
