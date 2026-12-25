@@ -1,0 +1,19 @@
+[package]
+name = "nord-panelshot"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Renders the ND Matrix 1 panel headlessly and reports where every control sits, for the MOD GUI generator"
+
+[[bin]]
+name = "nord-panelshot"
+path = "src/main.rs"
+
+[dependencies]
+# The same panel renderer the X11 UI and the standalone app draw.
+nord-gui = { path = "../nord-gui", default-features = false }
+nord-core = { path = "../nord-core" }
+# `accesskit` makes egui report a tree of every widget with its label, role and rect: the
+# geometry the MOD GUI's hot spots are laid out on. No window and no baseview involved.
+egui = { version = "0.31", features = ["accesskit"] }

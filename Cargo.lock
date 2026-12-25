@@ -19,6 +19,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "366ffbaa4442f4684d91e2cd7c5ea7c4ed8add41959a31447066e279e432b618"
 
 [[package]]
+name = "accesskit"
+version = "0.17.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d3d3b8f9bae46a948369bc4a03e815d4ed6d616bd00de4051133a5019dc31c5a"
+
+[[package]]
 name = "addr2line"
 version = "0.27.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1424,6 +1430,7 @@ version = "0.31.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "25dd34cec49ab55d85ebf70139cb1ccd29c977ef6b6ba4fe85489d6877ee9ef3"
 dependencies = [
+ "accesskit",
  "ahash",
  "bitflags 2.13.2",
  "emath",
@@ -2868,7 +2875,7 @@ dependencies = [
 
 [[package]]
 name = "nord-lv2"
-version = "0.1.16"
+version = "0.1.17"
 dependencies = [
  "crossbeam-channel",
  "nord-core",
@@ -2877,7 +2884,7 @@ dependencies = [
 
 [[package]]
 name = "nord-lv2-ui"
-version = "0.1.16"
+version = "0.1.17"
 dependencies = [
  "baseview 0.1.0 (git+https://github.com/RustAudio/baseview.git?rev=9a0b42c09d712777b2edb4c5e0cb6baf21e988f0)",
  "crossbeam-channel",
@@ -2902,6 +2909,15 @@ dependencies = [
 [[package]]
 name = "nord-panel"
 version = "0.1.17"
+
+[[package]]
+name = "nord-panelshot"
+version = "0.1.17"
+dependencies = [
+ "egui",
+ "nord-core",
+ "nord-gui",
+]
 
 [[package]]
 name = "nord-plugin"

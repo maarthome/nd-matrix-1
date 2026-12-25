@@ -12,6 +12,7 @@ members = [
     "crates/nord-lv2-ui",
     "crates/nord-panel",
     "crates/nord-manager",
+    "crates/nord-panelshot",
     "crates/xtask",
 ]
 
