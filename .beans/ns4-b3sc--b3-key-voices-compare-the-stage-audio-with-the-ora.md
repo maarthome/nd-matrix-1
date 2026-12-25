@@ -1,0 +1,24 @@
+---
+# ns4-b3sc
+title: 'B3 key voices: compare the stage audio with the oracle'
+status: todo
+type: task
+priority: normal
+created_at: 2026-12-25T00:00:00Z
+updated_at: 2026-12-25T00:00:00Z
+parent: ns4-lle1
+---
+
+## Context
+`--b3-voice-alloc on` (pull request 1453) writes what the ARM writes, word for word and voice record for voice record ([organ-b3-voice-alloc](../docs/research/organ-b3-voice-alloc.md)). The audio of the stage with the switch on has not been compared with the oracle pass.
+
+## Higher Goal
+A flip of the switch rests on a sample check, not only on equal inputs.
+
+## Acceptance Criteria
+- [ ] Stage output with `--b3-processor on --b3-voice-alloc on` compared with `sharc-pass` fed the same words, sample for sample, on held, repeated and released keys
+- [ ] Any difference has a named cause or a fix with a test
+- [ ] Result recorded in the research note
+
+## Out of Scope
+Default change (flips session). Tonewheel leakage on the B3 windows.

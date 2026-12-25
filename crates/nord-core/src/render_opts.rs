@@ -182,6 +182,15 @@ pub fn apply_b3_processor_fast(engine: &mut Stage4Engine, fast: Option<bool>) {
     }
 }
 
+/// Chooses the ARM's key routines in the B3 stage of both organ layers; `None` leaves the engine
+/// untouched.
+pub fn apply_b3_voice_alloc(engine: &mut Stage4Engine, on: Option<bool>) {
+    if let Some(on) = on {
+        engine.organ_a.set_b3_voice_alloc(on);
+        engine.organ_b.set_b3_voice_alloc(on);
+    }
+}
+
 /// Switches the B3 firmware processor stage of both organ layers (`None` leaves the engine
 /// untouched).
 pub fn apply_b3_processor(engine: &mut Stage4Engine, on: Option<bool>) {
@@ -461,6 +470,10 @@ pub struct FirmwareOptions {
     /// `--b3-processor-fast on|off` (`None` = off): the native f64 routines in the B3 stage
     /// instead of the bit identical ones (not bit identical, about six times less CPU).
     pub b3_processor_fast: Option<bool>,
+    /// `--b3-voice-alloc on|off` (`None` = off): the B3 stage takes its voices, contact delays,
+    /// percussion trigger and gate from the ARM's key routines instead of captured records (needs
+    /// `--b3-processor on`).
+    pub b3_voice_alloc: Option<bool>,
     /// `--pipe2-wave on|off` (on by default with a readable OS update file since D1314b, `None` =
     /// leave the layer alone): the `Pipe2` model reads the firmware's y wave of the bank (`organ/pipe2_wave.rs`, needs `NS4_WAVE_TABLES`).
     pub pipe2_wave: Option<bool>,
@@ -911,6 +924,7 @@ impl Default for FirmwareOptions {
             b3_percussion_envelope: Some(true),
             b3_processor: None,
             b3_processor_fast: None,
+            b3_voice_alloc: None,
             pipe2_wave: None,
             b3_scanner: None,
             farfisa_vibrato: None,
@@ -1169,6 +1183,7 @@ impl FirmwareOptions {
             b3_percussion_envelope: Some(true),
             b3_processor: None,
             b3_processor_fast: None,
+            b3_voice_alloc: None,
             pipe2_wave: None,
             b3_scanner: None,
             farfisa_vibrato: None,
@@ -1471,6 +1486,9 @@ impl FirmwareOptions {
         }
         if let Some(v) = value("--b3-scanner") {
             o.b3_scanner = Some(parse_on_off("--b3-scanner", v)?);
+        }
+        if let Some(v) = value("--b3-voice-alloc") {
+            o.b3_voice_alloc = Some(parse_on_off("--b3-voice-alloc", v)?);
         }
         if let Some(v) = value("--pipe-vibrato") {
             o.pipe_vibrato = Some(parse_on_off("--pipe-vibrato", v)?);
@@ -2077,6 +2095,7 @@ impl FirmwareOptions {
         apply_b3_percussion_gain(engine, self.b3_percussion_gain);
         apply_b3_percussion_envelope(engine, self.b3_percussion_envelope);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
+        apply_b3_voice_alloc(engine, self.b3_voice_alloc);
         apply_b3_scanner(engine, self.b3_scanner);
         apply_farfisa_vibrato(engine, self.farfisa_vibrato);
         apply_pipe_vibrato(engine, self.pipe_vibrato);
@@ -2275,6 +2294,7 @@ impl FirmwareOptions {
         apply_b3_bass_leak(engine, Some(self.b3_bass_leak.unwrap_or(false)));
         apply_percussion_b3_only(engine, Some(self.percussion_b3_only.unwrap_or(false)));
         apply_b3_processor_fast(engine, self.b3_processor_fast);
+        apply_b3_voice_alloc(engine, Some(self.b3_voice_alloc.unwrap_or(false)));
         apply_b3_scanner(engine, Some(self.b3_scanner.unwrap_or(false)));
         apply_farfisa_vibrato(engine, Some(self.farfisa_vibrato.unwrap_or(false)));
         apply_pipe_vibrato(engine, Some(self.pipe_vibrato.unwrap_or(false)));
@@ -2656,6 +2676,9 @@ impl FirmwareOptions {
         }
         if let Some(b) = self.b3_scanner {
             parts.push(format!("b3-scanner={}", if b { "on" } else { "off" }));
+        }
+        if let Some(b) = self.b3_voice_alloc {
+            parts.push(format!("b3-voice-alloc={}", if b { "on" } else { "off" }));
         }
         if let Some(b) = self.farfisa_vibrato {
             parts.push(format!("farfisa-vibrato={}", if b { "on" } else { "off" }));
@@ -4316,6 +4339,7 @@ mod tests {
             b3_percussion_envelope: None,
             b3_processor: None,
             b3_processor_fast: None,
+            b3_voice_alloc: None,
             pipe2_wave: None,
             b3_scanner: None,
             farfisa_vibrato: None,
@@ -4497,6 +4521,7 @@ mod tests {
             b3_percussion_envelope: None,
             b3_processor: None,
             b3_processor_fast: None,
+            b3_voice_alloc: None,
             pipe2_wave: None,
             b3_scanner: None,
             farfisa_vibrato: None,

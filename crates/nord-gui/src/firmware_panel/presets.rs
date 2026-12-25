@@ -53,6 +53,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.b3_bass_leak = src.b3_bass_leak;
             dst.percussion_b3_only = src.percussion_b3_only;
             dst.b3_processor = src.b3_processor;
+            dst.b3_voice_alloc = src.b3_voice_alloc;
             dst.b3_percussion_gain = src.b3_percussion_gain;
             dst.b3_percussion_envelope = src.b3_percussion_envelope;
             dst.vox_vibrato_program = src.vox_vibrato_program;
