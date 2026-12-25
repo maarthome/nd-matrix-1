@@ -199,6 +199,28 @@ fn is_control_shaped(i: &Item) -> bool {
     i.w >= MIN && i.h >= MIN && i.w <= MAX && i.h <= MAX
 }
 
+/// Captions come in two kinds and egui reports both the same way: a name that never changes
+/// ("Detune", "Cutoff") and the control's current reading ("35%", "+0dB", "4Hz"). A hot spot
+/// named after a reading would be wrong the moment the knob moves, so readings are refused as
+/// names and kept separately. A drawbar's footage ("16'", "5/3'") is a name, not a reading.
+fn looks_like_a_reading(t: &str) -> bool {
+    if t.ends_with('\'') {
+        return false; // a drawbar footage
+    }
+    let body: &str = t
+        .trim_end_matches(|c: char| c.is_ascii_alphabetic() || c == '%' || c == 'k')
+        .trim();
+    let body = body.trim_start_matches(['+', '-', '\u{00b1}']);
+    !body.is_empty()
+        && body
+            .chars()
+            .all(|c| c.is_ascii_digit() || c == '.' || c == ',')
+}
+
+/// A name is short. The panel also carries sentences of help text, which are captions to
+/// AccessKit but never the name of a control.
+const MAX_NAME: usize = 24;
+
 /// The caption below `it` whose centre sits within its width, nearest first.
 fn nearest_caption(it: &Item, captions: &[Item]) -> Option<String> {
     const REACH: f64 = 44.0; // a caption further below than this belongs to something else
@@ -209,7 +231,11 @@ fn nearest_caption(it: &Item, captions: &[Item]) -> Option<String> {
         .filter(|c| {
             let ccx = c.x + c.w / 2.0;
             let gap = c.y - bottom;
-            gap >= -2.0 && gap <= REACH && (ccx - cx).abs() <= it.w.max(28.0)
+            gap >= -2.0
+                && gap <= REACH
+                && (ccx - cx).abs() <= it.w.max(28.0)
+                && c.label.chars().count() <= MAX_NAME
+                && !looks_like_a_reading(&c.label)
         })
         .min_by(|a, b| {
             let da = (a.y - bottom).abs() + (a.x + a.w / 2.0 - cx).abs() * 0.25;
