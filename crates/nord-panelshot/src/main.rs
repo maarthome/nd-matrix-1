@@ -96,29 +96,125 @@ fn main() {
     };
 
     eprintln!("  walking {} node(s)", update.nodes.len());
-    let mut rows: Vec<String> = Vec::new();
+
+    // Everything AccessKit gave us that has a box on screen.
+    let mut items: Vec<Item> = Vec::new();
     for (id, node) in &update.nodes {
         let Some(b) = node.bounds() else { continue };
-        let label = node.label().unwrap_or_default();
-        rows.push(format!(
-            "    {{ \"id\": {:?}, \"role\": \"{:?}\", \"label\": \"{}\", \
-             \"x\": {:.2}, \"y\": {:.2}, \"w\": {:.2}, \"h\": {:.2} }}",
-            format!("{id:?}"),
-            node.role(),
-            escape(label),
-            b.x0,
-            b.y0,
-            b.x1 - b.x0,
-            b.y1 - b.y0,
+        items.push(Item {
+            id: format!("{id:?}"),
+            role: format!("{:?}", node.role()),
+            // egui puts a button's text in `label`, but a plain caption's text arrives as
+            // `value` instead, so a Label node looks empty if only `label` is read.
+            label: node
+                .label()
+                .filter(|t| !t.is_empty())
+                .or_else(|| node.value())
+                .unwrap_or_default()
+                .to_string(),
+            x: b.x0,
+            y: b.y0,
+            w: b.x1 - b.x0,
+            h: b.y1 - b.y0,
+        });
+    }
+
+    // The captions. A knob's name is the text sitting under it.
+    let captions: Vec<Item> = items
+        .iter()
+        .filter(|i| i.role == "Label" && !i.label.is_empty())
+        .cloned()
+        .collect();
+
+    // Upstream paints the knobs, drawbars and faders itself, so AccessKit reports them with
+    // no name. Pair each one with the nearest caption below it whose centre falls inside the
+    // control's own width - that is how the panel reads to the eye, and it needs no edit
+    // inside nord-gui. Anything too big or too thin to be a control is left alone.
+    let mut named = 0usize;
+    let mut guessed = 0usize;
+    let mut out: Vec<String> = Vec::with_capacity(items.len());
+    for it in &items {
+        let (name, how) = if !it.label.is_empty() {
+            named += 1;
+            (it.label.clone(), "accesskit")
+        } else if is_control_shaped(it) {
+            match nearest_caption(it, &captions) {
+                Some(c) => {
+                    guessed += 1;
+                    (c, "nearest-caption")
+                }
+                None => (String::new(), "none"),
+            }
+        } else {
+            (String::new(), "none")
+        };
+        out.push(format!(
+            "    {{ \"id\": \"{}\", \"role\": \"{}\", \"label\": \"{}\", \"name\": \"{}\", \
+             \"named_by\": \"{}\", \"x\": {:.2}, \"y\": {:.2}, \"w\": {:.2}, \"h\": {:.2} }}",
+            escape(&it.id),
+            escape(&it.role),
+            escape(&it.label),
+            escape(&name),
+            how,
+            it.x,
+            it.y,
+            it.w,
+            it.h,
         ));
     }
 
     println!("{{");
     println!("  \"image\": {{ \"w\": {}, \"h\": {} }},", w as i64, h as i64);
     println!("  \"controls\": [");
-    println!("{}", rows.join(",\n"));
+    println!("{}", out.join(",\n"));
     println!("  ]");
     println!("}}");
 
-    eprintln!("nord-panelshot: {} control(s) with geometry", rows.len());
+    eprintln!(
+        "nord-panelshot: {} node(s) with geometry - {} named by AccessKit, \
+         {} paired with a caption, {} still unnamed",
+        items.len(),
+        named,
+        guessed,
+        items.len() - named - guessed
+    );
+}
+
+#[derive(Clone)]
+struct Item {
+    id: String,
+    role: String,
+    label: String,
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+}
+
+/// A knob, drawbar, fader or lamp is a small box. The panel frame, the keyboard strip and the
+/// section separators are not, and pairing them with a caption would only invent nonsense.
+fn is_control_shaped(i: &Item) -> bool {
+    const MAX: f64 = 140.0;
+    const MIN: f64 = 6.0;
+    i.w >= MIN && i.h >= MIN && i.w <= MAX && i.h <= MAX
+}
+
+/// The caption below `it` whose centre sits within its width, nearest first.
+fn nearest_caption(it: &Item, captions: &[Item]) -> Option<String> {
+    const REACH: f64 = 44.0; // a caption further below than this belongs to something else
+    let cx = it.x + it.w / 2.0;
+    let bottom = it.y + it.h;
+    captions
+        .iter()
+        .filter(|c| {
+            let ccx = c.x + c.w / 2.0;
+            let gap = c.y - bottom;
+            gap >= -2.0 && gap <= REACH && (ccx - cx).abs() <= it.w.max(28.0)
+        })
+        .min_by(|a, b| {
+            let da = (a.y - bottom).abs() + (a.x + a.w / 2.0 - cx).abs() * 0.25;
+            let db = (b.y - bottom).abs() + (b.x + b.w / 2.0 - cx).abs() * 0.25;
+            da.partial_cmp(&db).unwrap_or(std::cmp::Ordering::Equal)
+        })
+        .map(|c| c.label.clone())
 }
