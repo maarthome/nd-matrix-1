@@ -79,6 +79,7 @@ pub mod fw_leslie_tail;
 mod fw_live;
 mod fw_lp24;
 mod fw_lp24_tables;
+mod fw_lp24_unit;
 pub mod fw_map;
 mod fw_mod1;
 mod fw_mod1_data;
@@ -536,6 +537,8 @@ pub struct LayerFxChain {
     fw_clean_drive: Option<fw_clean_drive_stage::FwCleanDriveStage>,
     /// Firmware Amp LP24 / HP24 (`FirmwareFx::lp24`), built on first use.
     fw_lp24: Option<fw_lp24::FwLp24>,
+    /// Converter to the synth unit's `2F` for the LP24 / HP24 pair (`fw_lp24_unit.rs`).
+    fw_lp24_rate: Option<Box<canon_rate::CanonRate>>,
     /// The firmware Spring reverb (`firmware_fx.reverb`), built when first needed.
     fw_reverb: Option<Box<FwReverb>>,
     /// The firmware multi-tap reverb (`firmware_fx.reverb`, `kRvbType` 2..11), built when first
@@ -734,6 +737,7 @@ impl LayerFxChain {
             fw_eq: None,
             fw_clean_drive: None,
             fw_lp24: None,
+            fw_lp24_rate: None,
             fw_reverb: None,
             fw_reverb_multi: None,
             fw_comp_amount: 0.0,
