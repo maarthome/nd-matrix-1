@@ -1,11 +1,11 @@
 ---
 # ns4-d83b
 title: 'Piano lane without the SMP bus tap: what re-opens the post-stage gates'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-20T13:35:08Z
-updated_at: 2026-12-26T16:00:00Z
+updated_at: 2026-12-26T19:00:00Z
 parent: ns4-tg1t
 ---
 
@@ -14,13 +14,15 @@ parent: ns4-tg1t
 **Higher Goal**: The piano lane sounds in the LLE without a bus tap, so its level and spectrum can be compared with the native piano path (D331, OQ20).
 
 **Acceptance Criteria**
-- [ ] Find the firmware path that re-opens the four gate words after the settle job (PIANO SELECT with a mounted library list, or the program recall event of 0xC00AAA58); record it in golden-audio.
-- [ ] smp-key without SMP_BUS_TAP holds the note for the whole key (peak per 250 frames within 3 dB of the tap run).
+- [x] Find the firmware path that re-opens the four gate words after the settle job; record it in golden-audio. Result: none is needed, a closed gate is the filtered playing state (smp-gate-job s7).
+- [x] smp-key without SMP_BUS_TAP holds the note for the whole key (peak per 250 frames within 3 dB of the tap run).
 - [x] native minus LLE recorded for three piano programs of different families; compared with piano-level-decomposition.
 
 **Out of Scope**: Changing the piano level default (OQ20, ns4-gf6r).
 
-**Summary of Changes**: (fill when completed)
+## Summary of Changes
+
+The post stage gates are a filter bypass crossfade, so the LLE was silent because the IIR accelerator was off. With `NS4_LLE_IIR_ACCEL=1` the golden harness now reads the ring with no bus tap, and `smp-key` holds the note within 0.5 dB of the tap run ([smp-gate-job](../docs/research/smp-gate-job.md) s7). Left for the owner: accelerator on by default.
 
 2026-12-25: `lle_engine_run --smp-gates` is an opt-in stand-in for the firmware routing ([lle-mixed-program-piano](../docs/research/lle-mixed-program-piano.md)). A MIDI Program Change does not reopen the gates. The criteria above stay open.
 

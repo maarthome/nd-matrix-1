@@ -43,13 +43,13 @@ The sums are over the programs each variant changes. With the pair, 46 programs 
 
 ## Implications
 
-- The pair is the default (D1743).
+- The pair is closer to the LLE and worse on the 17 clips (4.611 against 3.948, [pc-bean-items](pc-bean-items.md) s1). D1743 is proposed until the owner merges it.
 
 ## Follow-ups
 
 - Mirror Image Pad gets further from the LLE; not traced.
 - Trace Unclocked Pad's level against the LLE.
-- The 17 clips were not run.
+- Find why six LP12 / LP24 clips prefer the fitted factors.
 
 ## Reproduce
 

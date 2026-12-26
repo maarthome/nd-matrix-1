@@ -673,6 +673,12 @@ pub struct SynthLayer {
     /// On by default since D1314b: priority Off returns to the previously pressed key
     /// (`press_order.rs`).
     pub mono_return_law: bool,
+    /// On by default since D1706: priority Low and High return only to a key pressed less than
+    /// 80 ms before the release (`press_order.rs`).
+    pub mono_hold_window: bool,
+    /// On by default since D1706a: a sample note takes the last zone covering its key, whatever
+    /// the velocity (`SynthSampleSound::zone_for`).
+    pub sample_zone_fw: bool,
     pub note_priority: NotePriority,
     /// Fine + coarse tuning in cents.
     pub pitch_cents: f32,
@@ -848,6 +854,8 @@ impl SynthLayer {
             fw_osc_ctrl: false,
             osc_ctrl_env_fw_velocity: false,
             mono_return_law: false,
+            mono_hold_window: false,
+            sample_zone_fw: false,
             sample_deemphasis: false,
             sample_loop_fw: false,
             ..Self::new(sample_rate)
@@ -970,6 +978,8 @@ impl SynthLayer {
             glide_sec: 0.0,
             glide_law: true,
             mono_return_law: true,
+            mono_hold_window: true,
+            sample_zone_fw: true,
             note_priority: NotePriority::Off,
             pitch_cents: 0.0,
             amp_velocity: 1.0,

@@ -313,6 +313,7 @@ impl Plugin for NdMatrix1Plugin {
         // Opt-in LLE live I/O (`NS4_ENGINE=lle` or the saved engine setting); off otherwise.
         self.lle = lle_bridge::LleBridge::from_process_settings();
         self.lle.bind_params(&self.params);
+        self.lle.start_engine(self.sample_rate);
         if let Some(text) = self.lle.status_text() {
             nih_log!("{text}");
         }
@@ -419,6 +420,13 @@ impl Plugin for NdMatrix1Plugin {
             }
 
             sample_idx = block_end;
+        }
+
+        // A running LLE worker replaces the output (and silences the aux pair).
+        if self.lle.render_audio(channels) {
+            if let Some(aux) = aux_channels {
+                aux.iter_mut().for_each(|c| c.fill(0.0));
+            }
         }
 
         // One snapshot per block for the editor (lock-free seqlock write, no allocation).
