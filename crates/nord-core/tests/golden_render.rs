@@ -34,7 +34,7 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         480000,
         0.701438,
         0.140456,
-        // D1709: the synth layer's reverb runs as often as the firmware calls it (peak 0.755850 to
+        // D1725: the synth layer's reverb runs as often as the firmware calls it (peak 0.755850 to
         // 0.701438, rms 0.157078 to 0.140456).
         // D1314a and D1314 (the synth Amp EQ's 4-frame routine; the firmware reverb words are D1330): Linux
         // x86_64 release; not yet re-run on Windows, so `WHOLE` below is stale too. D1424: the

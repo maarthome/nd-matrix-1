@@ -207,7 +207,7 @@ pub struct FirmwareFx {
     /// VERIFIED words and rates). Only where that filter runs. Not in `FX_PORT_NAMES`; on in `ALL`
     /// and `PARITY`.
     pub delay_fb_unit_rate: bool,
-    /// On by default since D1709 (`--legacy-reverb-call-rate`, `--legacy-fx-ports` and
+    /// On by default since D1725 (`--legacy-reverb-call-rate`, `--legacy-fx-ports` and
     /// `--legacy-all` turn it off): the reverb of the synth layers runs as often as the firmware
     /// calls it (`fw_rvb_rate`: the 4-frame routine at `2F`), which halves the tail. Organ and
     /// piano layers are unchanged; the GLOBAL reverb follows its source layer. Not in
