@@ -53,6 +53,13 @@ def discover(root: Path) -> list[dict]:
                     raise ValueError(f"{spec.name}: missing file for '{name}'")
         content = "".join(score_cache.file_hash(Path(pair[k])) for k in ("program", "audio"))
         content += score_cache.file_hash(Path(pair["events"]))
+        # Everything else that changes the render or the windows: pairs that differ only there
+        # must not share a WAV in the work directory.
+        for name in ("flags", "start_s", "window_s"):
+            content += json.dumps(pair.get(name))
+        content += "".join(
+            score_cache.file_hash(Path(pair[k])) for k in ("backup", "lle") if pair.get(k)
+        )
         pair["id"] = "hw-" + hashlib.sha256(content.encode()).hexdigest()[:10]
         pair["name"] = spec.name.removesuffix(".pair.json")
         pairs.append(pair)

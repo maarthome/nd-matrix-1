@@ -120,7 +120,7 @@ Earlier decoding bugs fixed with this table: Reverb `SPRING` rendered as Booth, 
 
 ### 2.7 Behaviour documented by the Nord Stage 4 User Manual (v1.6X, vendor document)
 
-Source: `Nord Stage 4 User Manual v1.6X-Edition-N.pdf` (local, `.reference/`), pp. 49-53. Statements are VERIFIED as vendor descriptions; they say what an effect does, not how it is built.
+Source: `Nord Stage 4 User Manual v1.6X-Edition-N.pdf` (local, `.reference/`), pp. 49-53. Statements are EMPIRICAL (vendor descriptions, not compared with firmware); they say what an effect does, not how it is built.
 
 - **EQ:** bass 100 Hz, treble 4 kHz, mid 200 Hz to 8 kHz, +-15 dB (p.51). The corner constants in `fx.rs` therefore have a vendor source.
 - **Amp models (p.51):** Twin and JC *boost* the treble range, especially in the non-variation modes; Twin variation = less treble boost and a different mid character; JC variation = reduced treble; Small = Wurlitzer 200A internal speaker, variation = an even smaller amp/speaker. `LP24`/`HP24` are resonant 24 dB/oct filters; Bass, Treble and Drive remain active in these modes (p.52). `TO ROTARY` sends the layer to the Rotary Speaker, which is the last unit in the chain (p.52). Cabinet voicings in `fx.rs` now follow this direction with a high shelf per model and modelled variations (`amp_variation`): Twin +6 dB shelf at 3 kHz (variation +2 dB), JC +6 dB (variation -3 dB, 9 kHz low-pass), Small a band-limited small speaker (140 Hz..3.4 kHz; variation 220 Hz..2.6 kHz). Direction EMPIRICAL (manual); every frequency and dB value ASSUMED.
@@ -181,7 +181,7 @@ Structure EMPIRICAL (manual pp. 48-53); every waveform shape constant below is A
 
 ### 2.9 Layer Effects panel model (`ns4-hcuh`, B8f)
 
-The classic panel renderer for this section was removed (6556cf61). The Modern UI (`crates/nord-gui/src/modern_ui/bays/effects.rs`) draws Layer Effects and sends `AudioCommand::Fx(FxEdit)` (`audio/edits/fx.rs`; allocation-free `apply`, every value clamped). The table describes the `FxUi` model (`panel/ui_state/fx/`); its button gestures (focus, Shift / hold, GROUP / GLOBAL toggles, tap tempo) have no caller in the Modern UI (TD-37).
+The classic panel renderer for this section was removed (6556cf61). The Modern UI (`crates/nord-gui/src/modern_ui/bays/effects.rs`) draws Layer Effects and sends `AudioCommand::Fx(FxEdit)` (`audio/edits/fx.rs`; allocation-free `apply`, every value clamped). The table describes the `FxUi` model (`panel/ui_state/fx/`); its classic button gestures that had no caller (tap tempo among them) were removed (TD-37).
 
 | Item | Behaviour |
 |---|---|
@@ -195,7 +195,7 @@ The classic panel renderer for this section was removed (6556cf61). The Modern U
 | Filter RES | UI `0..1`, sent as `0..10` (`eq_filter_res`, engine range). The plugin parameter `fxx_filter_res_*` is `0..1` and is written unscaled, so it only reaches the lowest tenth of the range (plugin follow-up, not changed here) |
 | Selector LEDs | Every LED of both selectors has an engine type: A-WAH, PUMP, ENS and SPIN are `Mod1Type::AutoWah`, `Pump`, `Mod2Type::Ensemble`, `Spin`. The panel keeps the printed LED order (A-PAN, TREM, RM, A-WAH, WAH, PUMP; PHAS, FLANG, CHOR, VIBE, ENS, SPIN) and maps LED to type by name, because the engine and host enums append the later types and so differ in order. Their DSP is ASSUMED (`mod1_dynamic.rs`, `mod2_spin.rs`) |
 | Still dimmed | TO ROTARY on the Organ slot (inert), Mod 1 MST CLK on RM and A-WAH (the Amp VARIATION is no longer dimmed: it has its own voicing, section 2.3) |
-| UI-only | Per-unit ON state, LAYER EFFECTS ON, focus, GROUP / GLOBAL sources and tap tempo live in `FxUi` |
+| UI-only | Per-unit ON state, LAYER EFFECTS ON, focus, GROUP / GLOBAL sources live in `FxUi` |
 
 ### 2.10 Output buses and the plugin audio ports (`ns4-ux21`)
 

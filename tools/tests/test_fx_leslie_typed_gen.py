@@ -58,3 +58,11 @@ def test_a_loop_carries_the_joined_type_of_a_lane_it_assigns():
     assert "for _ in 0..n1_loop" in text and "let mut c3x_1" in text
     assert gen.state.ty[3] == [tg.F, tg.F]
     assert gen.state.ty[1] == [tg.V, tg.V], "a float on entry, a word at the end of the body"
+
+
+def test_parts_written_as_equations_are_not_generated():
+    produced = tg.files()
+    for part in tg.EQUATIONS:
+        name = f"fw_leslie_typed_{part}.rs"
+        assert name not in produced and not (tg.FX_DIR / name).exists()
+    assert list(produced) == ["fw_leslie_typed_callee.rs", "_parts"]

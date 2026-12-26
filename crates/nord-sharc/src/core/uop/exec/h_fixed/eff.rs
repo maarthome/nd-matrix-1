@@ -23,17 +23,17 @@ use crate::core::Core;
 /// which proves the implementation, not the hardware. A simulator probe that starts with AF set
 /// and runs a fixed ALU op would confirm it.
 pub(super) const AF: u32 = 1 << 10;
-/// ASTAT extra bit 14 (SF), cleared by every shifter operation. VERIFIED: `shifter.rs::shifter_op`.
+/// ASTAT extra bit 14 (SF), cleared by every shifter operation. Same as: `shifter.rs::shifter_op`.
 pub(super) const SF: u32 = 1 << 14;
-/// ASTAT extra bits 6..9: MN, MV, MU, MI. VERIFIED: `multiplier.rs::set_mult_flags`.
+/// ASTAT extra bits 6..9: MN, MV, MU, MI. Same as: `multiplier.rs::set_mult_flags`.
 pub(super) const MULT_FLAGS: u32 = 0xF << 6;
-/// STKY bit AOS: fixed-point overflow. VERIFIED: `fixed_alu.rs::STKY_AOS`.
+/// STKY bit AOS: fixed-point overflow. Same as: `fixed_alu.rs::STKY_AOS`.
 pub(super) const STKY_AOS: u32 = 1 << 2;
-/// STKY bit MOS: fixed-point multiplier overflow. VERIFIED: `multiplier.rs::STKY_MOS`.
+/// STKY bit MOS: fixed-point multiplier overflow. Same as: `multiplier.rs::STKY_MOS`.
 pub(super) const STKY_MOS: u32 = 1 << 6;
-/// STKY bit MVS, set by `RND MRx` and `SAT MRx` overflow. VERIFIED: `multiplier.rs::STKY_MVS`.
+/// STKY bit MVS, set by `RND MRx` and `SAT MRx` overflow. Same as: `multiplier.rs::STKY_MVS`.
 pub(super) const STKY_MVS: u32 = 1 << 7;
-/// STKY bit MUS. VERIFIED: `multiplier.rs::STKY_MUS`.
+/// STKY bit MUS. Same as: `multiplier.rs::STKY_MUS`.
 pub(super) const STKY_MUS: u32 = 1 << 8;
 
 /// One data register write.
@@ -45,7 +45,7 @@ pub(super) struct Wr {
     pub clear_lo: bool,
 }
 
-/// The ALU flags a fixed result sets. AI is always cleared by a fixed ALU operation (VERIFIED:
+/// The ALU flags a fixed result sets. AI is always cleared by a fixed ALU operation (Same as:
 /// `fixed_alu.rs`, census diff), so it is not a field.
 #[derive(Clone, Copy, Default)]
 pub(super) struct AluFlags {
@@ -221,6 +221,15 @@ pub(super) fn commit(core: &mut Core, y: bool, e: &Eff) {
 mod tests {
     use super::*;
     use crate::core::support::core_with;
+
+    #[test]
+    fn the_sticky_bits_are_the_interpreters() {
+        use crate::core::{fixed_alu, multiplier};
+        assert_eq!(STKY_AOS, fixed_alu::STKY_AOS);
+        assert_eq!(STKY_MOS, multiplier::STKY_MOS);
+        assert_eq!(STKY_MVS, multiplier::STKY_MVS);
+        assert_eq!(STKY_MUS, multiplier::STKY_MUS);
+    }
 
     #[test]
     fn a_commit_writes_registers_flags_astat_and_mr_of_the_chosen_element_only() {

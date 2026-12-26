@@ -30,8 +30,6 @@
 mod args;
 #[path = "lle_gates/arm.rs"]
 mod arm;
-#[path = "lle_gates/arm_sb.rs"]
-mod arm_sb;
 #[path = "lle_gates/emit.rs"]
 mod emit;
 #[path = "lle_gates/exact.rs"]

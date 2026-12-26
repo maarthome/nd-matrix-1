@@ -94,3 +94,12 @@ def test_a_pair_whose_recording_is_the_render_scores_zero(tmp_path):
     assert rows[0]["gaps"]["width"] is None, "a mono recording has no width to score"
     failed = sp.run([pair], tmp_path / "absent", None, tmp_path / "work", 1)
     assert failed[0]["status"] == "failed"
+
+
+def test_pairs_that_differ_only_in_flags_or_windows_get_their_own_id(tmp_path):
+    # Same program, audio and events: a shared id would make them share one render.
+    make_pair(tmp_path, "plain")
+    make_pair(tmp_path, "pedal", {"flags": ["--cc", "11:127@0"]})
+    make_pair(tmp_path, "late", {"start_s": 0.5})
+    make_pair(tmp_path, "short", {"window_s": [0.0, 0.2]})
+    assert len({p["id"] for p in sp.discover(tmp_path)}) == 4

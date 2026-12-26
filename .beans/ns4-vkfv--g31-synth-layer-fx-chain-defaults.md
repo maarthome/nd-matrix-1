@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T23:00:00Z
 parent: ns4-lle1
 ---
 
@@ -40,3 +40,5 @@ None yet: audit entry only. Related: `docs/research/fx-vs-oracle.md`, `docs/rese
 
 2026-12-26 sweep: Mod 2 synth unit words are the default since D1467 (PR 1467, `--legacy-mod2-unit-words`), so the Mod 2 remainder noted on 2026-12-25 is closed.
 left: hardware recording for reverb types 3 and 4, and the G31 rows of [synth-fast-engine-audit](../docs/research/synth-fast-engine-audit.md) still name Mod 2 as open.
+
+2026-12-26 web recordings ([web-recordings-piano-fx](../docs/research/web-recordings-piano-fx.md) s3): four signature demo tails of Stage chorale read T60 1.4 to 2.6 s; default and LLE ring 4 to 4.8 s, the captured words about 1.1 s (clean pairs). Raw type 3 is compared and disagrees; raw type 4 (Hall) still has no clean tail, so the criterion stays open. No default change (owner decision).

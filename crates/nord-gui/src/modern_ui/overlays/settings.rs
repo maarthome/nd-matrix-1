@@ -724,6 +724,7 @@ fn render_audio_tab(ui: &mut Ui, modern: &mut ModernUiState, audio: &AudioHandle
 fn nav_tab_button(ui: &mut Ui, label: &str, active: bool, pill: Option<(&str, Color32)>) -> bool {
     let w = ui.available_width();
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 28.0), Sense::click());
+    crate::modern_ui::widgets::name_button(ui, &resp, label, Some(active));
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let fill = if active {
@@ -888,7 +889,9 @@ fn path_input_row(
     let mut paste_err = None;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 6.0;
-        let field_w = (ui.available_width() - 144.0).max(120.0);
+        // The buttons (54 + 76), two 6 px gaps and the field's own 2 x 8 px margin, which egui
+        // adds to `desired_width`.
+        let field_w = (ui.available_width() - 158.0).max(120.0);
         let edit = ui.add(
             egui::TextEdit::singleline(value)
                 .hint_text(hint)
@@ -948,6 +951,7 @@ fn path_input_row(
 
 fn status_toggle_pill(ui: &mut Ui, on: bool) -> bool {
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(34.0, 20.0), Sense::click());
+    crate::modern_ui::widgets::name_button(ui, &resp, "Toggle", Some(on));
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let fill = if on {
@@ -1178,11 +1182,16 @@ fn render_panel_menu_items(
                                 MenuValue::Int(i) => i,
                                 _ => min,
                             };
+                            let id = item.id;
                             if ui
                                 .add(
                                     egui::DragValue::new(&mut v)
                                         .range(min..=max)
-                                        .speed(step.max(1) as f64),
+                                        .speed(step.max(1) as f64)
+                                        .custom_formatter(move |n, _| {
+                                            value_text(id, MenuValue::Int(n as i32))
+                                        })
+                                        .custom_parser(move |t| parse_value_text(t, min.into())),
                                 )
                                 .changed()
                             {
@@ -1194,12 +1203,16 @@ fn render_panel_menu_items(
                                 MenuValue::Float(f) => f,
                                 _ => min,
                             };
+                            let id = item.id;
                             if ui
                                 .add(
                                     egui::DragValue::new(&mut v)
                                         .range(min..=max)
                                         .speed(f64::from(step.max(0.1)))
-                                        .fixed_decimals(1),
+                                        .custom_formatter(move |n, _| {
+                                            value_text(id, MenuValue::Float(n as f32))
+                                        })
+                                        .custom_parser(move |t| parse_value_text(t, min.into())),
                                 )
                                 .changed()
                             {
@@ -1223,6 +1236,51 @@ fn render_panel_menu_items(
                 }
             }
         });
+    }
+}
+
+/// Text of a numeric menu row: the real display's wording, `Off` for the values the menu defines
+/// as off (MIDI channel 0, bank select -1), else the number.
+///
+/// VERIFIED (ARM frames, `tools/arm_menu_edit.py`, `docs/research/arm-oled-render.md`): `None` /
+/// `+3 semi`, `+0.0 dB`, ` 0 dB`, and Fine Tune as pitch (`440 * 2^(cents / 1200)`) with cents,
+/// e.g. `440.8Hz  +3 cent`. ASSUMED: a half step of the whole-dB levels keeps one decimal here,
+/// so that it is not shown rounded; no frame of a half step was read.
+fn value_text(id: &str, value: MenuValue) -> String {
+    match (id, value) {
+        ("system.2.transpose", MenuValue::Int(0)) => "None".into(),
+        ("system.2.transpose", MenuValue::Int(i)) => format!("{i:+} semi"),
+        ("system.3.fine_tune", MenuValue::Int(c)) => {
+            let hz = 440.0 * (c as f32 / 1200.0).exp2();
+            let cents = if c == 0 { "0".into() } else { format!("{c:+}") };
+            format!("{hz:.1}Hz  {cents:>3} cent")
+        }
+        ("sound.1.program_levels", MenuValue::Float(f)) => format!("{f:+.1} dB"),
+        ("sound.2.piano_pedal_noise" | "sound.3.piano_string_res", MenuValue::Float(f)) => {
+            if f == 0.0 {
+                "0 dB".into()
+            } else if f.fract() == 0.0 {
+                format!("{f:+.0} dB")
+            } else {
+                format!("{f:+.1} dB")
+            }
+        }
+        (_, MenuValue::Int(0)) if id.starts_with("midi.") => "Off".into(),
+        (_, MenuValue::Int(-1)) if id.starts_with("extern.") => "Off".into(),
+        (_, MenuValue::Int(i)) => i.to_string(),
+        (_, MenuValue::Float(f)) => format!("{f:.1}"),
+        (_, other) => format!("{other:?}"),
+    }
+}
+
+/// Reads back what [`value_text`] shows (egui edits the shown text) or a typed number. `Off` is
+/// `min`, `None` is zero.
+fn parse_value_text(text: &str, min: f64) -> Option<f64> {
+    match text.trim() {
+        "Off" => Some(min),
+        "None" => Some(0.0),
+        // The last number: Fine Tune reads "440.3Hz  +1 cent" and stores the cents.
+        t => t.split_whitespace().rev().find_map(|w| w.parse().ok()),
     }
 }
 
@@ -1257,6 +1315,24 @@ fn confirm_button(ui: &mut Ui, id: &'static str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_path_row_stays_inside_its_card() {
+        let ctx = egui::Context::default();
+        let (mut used, mut room) = (0.0_f32, 0.0_f32);
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                ui.allocate_ui(Vec2::new(600.0, 40.0), |ui| {
+                    ui.set_max_width(600.0);
+                    room = ui.available_width();
+                    let mut path = String::new();
+                    path_input_row(ui, &mut path, "hint", "Load Bank");
+                    used = ui.min_rect().width();
+                });
+            });
+        });
+        assert!(used <= room + 0.5, "row is {used} px in {room} px");
+    }
 
     #[test]
     fn settings_drawer_renders_all_tabs_cleanly() {
@@ -1378,5 +1454,76 @@ mod tests {
         let texts = page(&ctx, PanelMenu::Organize, &mut menu, &audio, None);
         assert!(!texts.iter().any(|t| t == "Run"));
         assert!(texts.iter().any(|t| t == "Not available yet"));
+    }
+
+    #[test]
+    fn numeric_rows_read_like_the_display() {
+        let int = |id, v| value_text(id, MenuValue::Int(v));
+        assert_eq!(int("midi.3.organ_a", 0), "Off");
+        assert_eq!(int("midi.2.global_channel", 16), "16");
+        assert_eq!(int("extern.3.bank_msb_a", -1), "Off");
+        assert_eq!(int("extern.5.program_a", 0), "0");
+        assert_eq!(int("system.2.transpose", 3), "+3 semi");
+        assert_eq!(
+            value_text("sound.1.program_levels", MenuValue::Float(-7.5)),
+            "-7.5 dB"
+        );
+    }
+
+    #[test]
+    fn fine_tune_reads_like_the_frames() {
+        let f = |c| value_text("system.3.fine_tune", MenuValue::Int(c));
+        for (cents, shown) in [
+            (0, "440.0Hz    0 cent"),
+            (1, "440.3Hz   +1 cent"),
+            (3, "440.8Hz   +3 cent"),
+            (-3, "439.2Hz   -3 cent"),
+            (-7, "438.2Hz   -7 cent"),
+            (-12, "437.0Hz  -12 cent"),
+        ] {
+            assert_eq!(f(cents), shown);
+        }
+    }
+
+    #[test]
+    fn half_db_values_keep_their_decimal_and_parse_back() {
+        for id in ["sound.2.piano_pedal_noise", "sound.3.piano_string_res"] {
+            for (v, shown) in [(-3.5, "-3.5 dB"), (0.5, "+0.5 dB"), (-3.0, "-3 dB")] {
+                let text = value_text(id, MenuValue::Float(v));
+                assert_eq!(text, shown, "{id}");
+                assert_eq!(parse_value_text(&text, -6.0), Some(v.into()), "{text}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_shown_text_parses_back_to_its_value() {
+        for (id, v, min) in [
+            ("midi.3.organ_a", 0, 0),
+            ("extern.3.bank_msb_a", -1, -1),
+            ("system.2.transpose", 0, -6),
+            ("system.2.transpose", -6, -6),
+            ("system.3.fine_tune", 1, -50),
+        ] {
+            let text = value_text(id, MenuValue::Int(v));
+            assert_eq!(
+                parse_value_text(&text, min.into()),
+                Some(v.into()),
+                "{text}"
+            );
+        }
+        assert_eq!(parse_value_text("-7.5 dB", -20.0), Some(-7.5));
+        assert_eq!(parse_value_text("5", 0.0), Some(5.0));
+        assert_eq!(parse_value_text("abc", 0.0), None);
+    }
+
+    #[test]
+    fn the_midi_page_shows_off_for_channel_zero() {
+        let ctx = egui::Context::default();
+        let (audio, _rx) = AudioHandle::new();
+        let mut menu = MenuUi::default();
+        let texts = page(&ctx, PanelMenu::Midi, &mut menu, &audio, None);
+        assert!(texts.iter().any(|t| t == "Off"));
+        assert!(!texts.iter().any(|t| t == "0"), "{texts:?}");
     }
 }

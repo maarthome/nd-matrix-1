@@ -6,7 +6,7 @@
 //! OWNER: W2-FIXED. Provenance: the interpreter source (`multiplier.rs`) is VERIFIED against the
 //! CCES 2.12.1 ADSP-21489 simulator by `fixed_measured.rs` (4,096 multiplier rows: every format,
 //! accumulate and subtract with extreme accumulator presets, SAT, RND, the transfers). This file
-//! repeats that arithmetic on the in-place element view; it is VERIFIED equal to the interpreter
+//! repeats that arithmetic on the in-place element view; it is tested equal to the interpreter
 //! for every lowered multiplier opcode on edge and random operands and accumulators, MRF and MRB,
 //! SIMD on and off, by `multiplier_ops_equal_the_interpreter`, for `MRx = 0`, `SAT` and `RND` on
 //! the 32, 64 and 80 bit window edges and rounding ties by
@@ -121,7 +121,7 @@ pub(super) fn clear_sat_round(v: &View<'_>, a: u32) -> Eff {
     let (op, (n, _, _)) = (op8(a), nxy(a));
     let mut e = Eff::NONE;
     if op == 0x14 || op == 0x16 {
-        // VERIFIED in the dual-memory form (census diff, 12 cases, `multiplier.rs`): clearing an
+        // As `multiplier.rs` does in the dual-memory form (census diff, 12 cases): clearing an
         // MR register clears MN, MV, MU, MI
         flags(&mut e, false, false, false, 0);
         e.mr = Some((u8::from(op == 0x16), 0));

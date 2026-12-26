@@ -24,6 +24,10 @@ sb-prof = ["nord-arm/sb-prof"]
 uop-native = ["nord-sharc/uop-native", "nord-lle/uop-native"]
 
 [[bin]]
+name = "dsp_port_table"
+path = "src/bin/dsp_port_table.rs"
+
+[[bin]]
 name = "os-update-status"
 path = "src/bin/os_update_status.rs"
 
@@ -54,10 +58,6 @@ path = "src/bin/arm_rt_bench.rs"
 [[bin]]
 name = "arm-sb-bench"
 path = "src/bin/arm_sb_bench.rs"
-
-[[bin]]
-name = "arm-sb-ab"
-path = "src/bin/arm_sb_ab.rs"
 
 [[bin]]
 name = "uop-report"

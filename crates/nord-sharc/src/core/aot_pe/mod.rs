@@ -7,7 +7,7 @@
 //! Every method mirrors the interpreter glue it replaces (`float_ops.rs`, `fixed_alu.rs`,
 //! `shifter.rs`, `multifunction.rs`) and uses the same pure kernels (`float_misc`, the verified
 //! `aot_fast` kernels), so results, flags, STKY bits and latched interrupts are identical. That is
-//! VERIFIED by `pe_ops_equal_interpreter_ops_on_random_simd_state` and by the real-firmware
+//! Tested by `pe_ops_equal_interpreter_ops_on_random_simd_state` and by the real-firmware
 //! differential in `docs/research/sharc-aot-hot-block.md`; the op set is what the ORG block
 //! `0x125021..=0x1250aa` uses (see [`pe_supports`]).
 //!

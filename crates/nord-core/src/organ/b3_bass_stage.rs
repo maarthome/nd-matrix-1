@@ -139,7 +139,7 @@ impl B3BassStage {
             key_alloc: None,
             arm_keys: false,
             calls: 0,
-            gen: GenWeights::new(),
+            gen: GenWeights::new(&image.alloc),
             voices,
             tables,
             is_b3: false,

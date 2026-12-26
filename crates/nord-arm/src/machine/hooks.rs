@@ -80,7 +80,19 @@ impl Machine {
         };
         *self.stub_hits.entry(pc).or_insert(0) += 1;
         match h {
-            Hook::Return(v) => self.stub_return(v),
+            Hook::Return(v) => {
+                if let Some(c) = self.flow_census.as_mut() {
+                    if pc == self.layout.flow_control {
+                        let key = (
+                            super::flow::comm_of(self.cpu.r[0]),
+                            self.cpu.r[1],
+                            self.cpu.r[14],
+                        );
+                        *c.entry(key).or_insert(0) += 1;
+                    }
+                }
+                self.stub_return(v);
+            }
             Hook::BumpNew => {
                 let p = self.heap_top;
                 self.heap_top = p.wrapping_add((self.cpu.r[0].wrapping_add(15) & !15).max(16));

@@ -9,7 +9,7 @@
 //! one place.
 //!
 //! Provenance: ASSUMED equal to the reference kernels by construction; the claim "bit-identical"
-//! is VERIFIED by the randomized equivalence tests below (`fast_*_equals_reference_*`: operand
+//! is tested by the randomized equivalence tests below (`fast_*_equals_reference_*`: operand
 //! classes x RND32 x TRUNC, every `Out` field compared) and by the real-firmware differential in
 //! `docs/research/sharc-aot-hot-block.md`. The reference kernels themselves are VERIFIED against
 //! the CCES simulator (see `float.rs`).
