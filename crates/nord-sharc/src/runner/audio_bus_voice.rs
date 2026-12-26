@@ -8,9 +8,12 @@
 //! although the voice runs. This tap is the stand-in for the missing mix: after every pass it adds
 //! the channels that moved to the node's output frames (default off).
 //!
-//! * `VERIFIED`: record base `0xC1F96 + 0x36 c` with the stage output 13 words before it (4
-//!   samples per pass at stage rate 86,804.69 Hz, every sample in an L/R pair), `synth-e2e-oracle`
-//!   s1 and `org-stage-map` s2, `sharc-sys --tap 0xC1F89:8`.
+//! * `VERIFIED`: record base `0xC1F96` and record stride `0x36` = the `I2` loads of the stage
+//!   calls in `ORG/core1_sram.bin` (v1.66, bytes `0x24F53E` and `0x24F560`), checked by
+//!   `listing_checks` (`NS4_LLE_DIR`).
+//! * `EMPIRICAL`: the stage output 13 words before the record (4 samples per pass at stage rate
+//!   86,804.69 Hz, every sample in an L/R pair) and 8 channels, recorded runs and listing reading
+//!   (`synth-e2e-oracle` s1, `org-stage-map` s2, `sharc-sys --tap 0xC1F89:8`), no test.
 //! * `ASSUMED`: 2:1 decimation by averaging sample pairs (stage rate = twice the 43,402.34 Hz bus
 //!   frame rate, no anti-alias filter), unity gain (the layer gain, pan and mix the ARM sets are
 //!   not in this path), and that a record which did not change since the last pass belongs to an
@@ -21,11 +24,13 @@ mod dump;
 use super::audio_bus::Frame;
 use crate::core::Core;
 
-/// First stage output word of channel 0. VERIFIED, see the module note.
+/// First stage output word of channel 0: the record base (VERIFIED) minus 13 (EMPIRICAL), see the
+/// module note.
 pub const VOICE_BASE: u32 = 0xC_1F89;
 /// Words between channel records (`0x36`). VERIFIED, see the module note.
 pub const VOICE_STRIDE: u32 = 0x36;
-/// Channels of the stage (4 slots, x and y of the SIMD pair). VERIFIED (`org-stage-map` s2).
+/// Channels of the stage (4 slots, x and y of the SIMD pair). EMPIRICAL (`org-stage-map` s2
+/// listing reading, no test).
 pub const VOICE_CHANNELS: usize = 8;
 /// Words read per channel: 4 samples, each an L/R pair.
 /// EMPIRICAL: `docs/research/synth-e2e-oracle-vs-native.md` s4 (4 samples per pass at the stage

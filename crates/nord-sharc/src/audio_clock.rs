@@ -25,6 +25,7 @@
 /// to 0.0001 cent. ASSUMED: that the board oscillator runs at this value. No firmware write fixes
 /// it and the service manual is not in the repository; an exact `400 / 9 MHz` would give `F` 10 ppm
 /// higher (0.017 cent), see [`IDEAL_FRAME_RATE_HZ`].
+/// Checked against the OS image by `tools/tests/test_audio_clock_firmware.py`.
 pub const MASTER_CLOCK_HZ: f64 = 44_444_000.0;
 
 /// Master clock cycles per audio frame, `MASTER_CLOCK_HZ / F`.
@@ -81,6 +82,7 @@ pub const fn pass_budget_host_cycles(host_hz: f64) -> u64 {
 /// in the SY1SY2 and SMP images of OS v1.66 and v1.68 (`python tools/audio_clock.py pll`, six writes
 /// listed in `docs/research/audio-clock.md` section 3). The field position is the ADI layout
 /// (EE-290: "multiplier value 0 to 64").
+/// Checked against the OS image by `tools/tests/test_audio_clock_firmware.py`.
 pub const PLL2148X_PLLM: u32 = 18;
 
 /// ADSP-2148x PLL divider (2, 4, 8 or 16; 2 at reset).
@@ -89,6 +91,7 @@ pub const PLL2148X_PLLM: u32 = 18;
 /// `PLLD8 = bit 7`), bit 8 `INDIV` clear and bit 9 `DIVEN` set (names and values of `def21489.h`
 /// in CCES 2.12.1, `docs/research/audio-clock.md` section 3, 2026-11-29). 2 is also the only
 /// divider that keeps `fVCO <= 800 MHz` and `fCCLK` at the 400 MHz grade for `PLLM = 18`.
+/// Checked against the OS image by `tools/tests/test_audio_clock_firmware.py`.
 pub const PLL2148X_PLLD: u32 = 2;
 
 /// Highest `fVCO` of the ADSP-21489 400 MHz grade, in Hz.
@@ -141,6 +144,7 @@ pub const CCLK_2148X_HZ: f64 = pll2148x_cclk_hz(MASTER_HALF_HZ, PLL2148X_PLLM, P
 /// VERIFIED against `BITP_CGU_CTL_MSEL` and `BITM_CGU_CTL_MSEL` (`0x7F00`) of CCES 2.12.1
 /// `ADSP_21571.h` by `python tools/check_cces_blocks.py` (`docs/research/cces-block-header-check.md`).
 /// `CSEL = 1` (so `CCLK = VCO`) is from `docs/research/audio-clock.md`, not re-derived.
+/// Checked against the OS image by `tools/tests/test_audio_clock_firmware.py`.
 pub const CGU_MSEL_2157X: u32 = 20;
 
 /// ADSP-2157x core clock if its `CLKIN` is [`MASTER_HALF_HZ`] (444.44 MHz, 10,240 cycles per frame).
@@ -161,6 +165,7 @@ pub const IDEAL_FRAME_RATE_HZ: f64 = PLL2148X_CCLK_MAX_HZ / 9216.0;
 /// VERIFIED as a firmware value (`sharc-disasm` listing, `docs/research/audio-clock.md` section 5);
 /// its role is ASSUMED (nothing reads `TCOUNT`). It equals the 2148x CCLK cycles of one frame
 /// ([`cycles_per_frame`] of [`CCLK_2148X_HZ`] = 9,216), not the 2157x ones (10,240).
+/// Checked against the OS image by `tools/tests/test_audio_clock_firmware.py`.
 pub const PASS_TIMER_TCOUNT: u32 = 0x2400;
 
 /// CCLK cycles of one audio frame at `cclk_hz`.

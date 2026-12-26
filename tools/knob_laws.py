@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fold the Q16.16 knob capture (`arm_edit_knobs.py`) into one law row per (id, DSP word).
 
-    python tools/knob_laws.py knobs.csv --out docs/research/data/synth-knob-laws.csv
+    python tools/knob_laws.py knobs.csv --out target/synth-knob-laws.csv
 
 A row says which DSP word a knob drives and what it receives for every knob value: `const` when
 the word does not depend on the value, else `varies` with the words listed in value order
@@ -12,7 +12,7 @@ marks ids whose range is below 12 steps that speak only with the Q16.16 cell (pl
 the word at its idle value: the first capture's blind spot).
 
 Locations use the channel-strip layout of `tools/synth_strips.py` (`strip K word W`, `common L word
-W`). The result feeds `crates/nord-core/src/synth/fw_knob_laws.rs` (fingerprint test) and
+W`). The result (local, not tracked, D128) checks `crates/nord-core/src/synth/fw_knob_laws.rs` and
 `docs/research/synth-knob-laws.md`.
 """
 

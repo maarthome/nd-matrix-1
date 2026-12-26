@@ -65,4 +65,4 @@ def test_parts_written_as_equations_are_not_generated():
     for part in tg.EQUATIONS:
         name = f"fw_leslie_typed_{part}.rs"
         assert name not in produced and not (tg.FX_DIR / name).exists()
-    assert "fw_leslie_typed_b.rs" in produced
+    assert list(produced) == ["fw_leslie_typed_callee.rs", "_parts"]

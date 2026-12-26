@@ -5,7 +5,7 @@
 //! (`exec.rs`), so the prologue of the step that starts at clock `s` does nothing while `s < due`:
 //! a block entered at `steps` may run `due - steps` steps without changing what the interpreter
 //! would do. `poke_irq` sets `due` to 0, which makes every later room 0 until a prologue ran.
-//! VERIFIED: the rule by `event_split_matches_interpreter` (a scheduled interrupt lands on the
+//! Tested: the rule by `event_split_matches_interpreter` (a scheduled interrupt lands on the
 //! same step under the engine and under `Core::run`, with a block that straddles it), the poke by
 //! `poke_forces_checked_loop` (a `poke_irq` inside a block makes the rest run through the
 //! interpreter prologue), both in this file.

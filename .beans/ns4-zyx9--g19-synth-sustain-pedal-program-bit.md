@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-25T17:00:00Z
+updated_at: 2026-12-26T23:00:00Z
 parent: ns4-lle1
 ---
 
@@ -41,3 +41,5 @@ None yet: audit entry only. Related: `docs/research/synth-sustped.md`, [issue 67
 2026-12-25 audit: `synth_sustain_pedal` is on by default (`render_opts.rs`, D1314). Open: release timing recording and the stale G19 row of the audit table.
 
 2026-12-26: both pedal switches checked against the ARM (organ, arpeggiator, KB Hold, SUSTPED off) and the LLE gate ([synth-sustped](../docs/research/synth-sustped.md) s6); they stay opt-in. One engine fault fixed under `--firmware-sustain-hold` (latch dropped by SUSTPED), and re-strike no longer applies to arpeggiator steps.
+
+2026-12-26 web recordings ([web-recordings-piano-fx](../docs/research/web-recordings-piano-fx.md)): no demo or page isolates the sustain pedal release.

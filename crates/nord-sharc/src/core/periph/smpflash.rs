@@ -25,14 +25,18 @@
 use std::collections::BTreeMap;
 
 /// External banks seen by the page routine (VERIFIED, listing): header read, latch write, data read.
+/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
 pub const BANK1: u32 = 0x0400_0000;
 pub const BANK2: u32 = 0x0800_0000;
 pub const BANK3: u32 = 0x0C00_0000;
 /// Words of each bank window (24 address bits, VERIFIED: `R7 &= 0xFFFFFF`).
+/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
 pub const BANK_WORDS: u32 = 0x0100_0000;
 /// Words of a directory group: `64 * 1022 = 128 * 511` (VERIFIED, listing strides `0x3FE`, `0x1FF`).
+/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
 pub const GROUP_WORDS: u32 = 65_408;
 /// Base of the page directory in DM (VERIFIED, `I0 = 0xB237B`).
+/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
 pub const DIR_BASE: u32 = 0xB_237B;
 
 /// The flash image and its address latch.

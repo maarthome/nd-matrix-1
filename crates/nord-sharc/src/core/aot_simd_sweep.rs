@@ -7,7 +7,7 @@
 //! The same checker runs deliberately broken kernels (swapped lanes, a wrong or missing
 //! fallback) and must reject them: that is the mutation check of the sweep itself.
 //!
-//! Provenance: VERIFIED bit-identical to `float::add` / `float::mul` on every case below (the
+//! Provenance: Tested bit-identical to `float::add` / `float::mul` on every case below (the
 //! tests are the check); the reference kernels are VERIFIED against the CCES simulator, see
 //! `float.rs`.
 use super::aot_fast::{fast_add, fast_mul};

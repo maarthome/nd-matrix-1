@@ -15,6 +15,8 @@ pub mod fx_probe;
 pub mod fx_run;
 pub mod fx_wav;
 pub mod jit_diff;
+#[cfg(test)]
+mod listing_checks;
 pub mod live;
 pub mod live_bus;
 pub mod live_flash;

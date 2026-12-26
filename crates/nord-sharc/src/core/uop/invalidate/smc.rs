@@ -13,7 +13,7 @@
 //!
 //! | Instruction | Parcels |
 //! |---|---|
-//! | `DM(0x9_0000 + w) = R0` | `0x1100, 0x0009, w` (VERIFIED: `longword::tests`, `aot_mem::tests` use the form) |
+//! | `DM(0x9_0000 + w) = R0` | `0x1100, 0x0009, w` (Tested: `longword::tests`, `aot_mem::tests` use the form) |
 //! | `IF TRUE JUMP a` | `0x063e, a >> 16, a & 0xffff` |
 //! | one 32-bit instruction | `0x0180, 0x1ecc` (checked: the interpreter runs it as one step) |
 //! | `R3 = R1 + R2` | `0x013e, 0x0000, 0x1312` |

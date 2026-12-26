@@ -81,11 +81,11 @@ pub struct Config {
     /// hide the 2 : 1 pass rate of the tone and FX chips without growing the rings.
     pub depth: usize,
     /// Frames one pass of any node may produce.
-    /// VERIFIED: 4 frames per FX pass = `fx_run::FRAMES_PER_PASS` (source: `docs/research/sharc-audio-bus.md`
-    /// section 3, row "Frames per pass"), checked by test `the_default_slot_holds_one_pass_of_every_node_kind`,
-    /// which pins `lle_system::FX_FRAMES` to that constant, exact.
-    /// VERIFIED (research doc only, no test here): 2 frames per tone pass, `pno-full-pass.md` s1
-    /// (local-image run); the code that depends on it is `sy_rate` and `tone_tap`.
+    /// EMPIRICAL: 4 frames per FX pass = `fx_run::FRAMES_PER_PASS` (`docs/research/sharc-audio-bus.md`
+    /// section 3, row "Frames per pass"); `the_default_slot_holds_one_pass_of_every_node_kind` only
+    /// pins `lle_system::FX_FRAMES` to that constant.
+    /// EMPIRICAL: 2 frames per tone pass, `pno-full-pass.md` s1 (recorded local-image run, no test);
+    /// the code that depends on it is `sy_rate` and `tone_tap`.
     /// ASSUMED: the default 16, headroom for nodes not yet on the bus; a larger pass is an error
     /// that names this field, so a wrong value cannot corrupt a run.
     pub slot_frames: usize,
