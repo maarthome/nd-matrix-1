@@ -113,7 +113,16 @@ fn trace(engine: &mut Stage4Engine, plan: &Plan) -> Vec<(String, LayerEvents)> {
 fn program_json(name: &str, engine: &Stage4Engine, events: Vec<(String, LayerEvents)>) -> Value {
     let mut map = serde_json::Map::new();
     for ((k, ev), layer) in events.into_iter().zip(layers(engine)) {
-        map.insert(k, ev.to_json(&format!("{:?}", layer.arp_mode)));
+        let mut entry = ev.to_json(&format!("{:?}", layer.arp_mode));
+        // Read by the diff: a Random direction has no comparable note sequence, and the others
+        // tell a reader which walk and pattern the steps come from.
+        entry["arp"] = json!({
+            "direction": layer.arp_direction,
+            "kb_sync": layer.perf.kb_sync,
+            "zigzag": layer.perf.zigzag,
+            "pattern": layer.perf.pattern_on.then_some(layer.perf.pattern_preset),
+        });
+        map.insert(k, entry);
     }
     json!({"program": name, "layers": map})
 }
@@ -255,6 +264,8 @@ mod tests {
         assert_eq!(ev[0].0, "A");
         let json = program_json("x.ns4p", &engine, ev);
         assert_eq!(json["layers"]["A"]["arp_mode"], "Off");
+        assert_eq!(json["layers"]["A"]["arp"]["direction"], 0);
+        assert!(json["layers"]["A"]["arp"]["pattern"].is_null());
         assert!(json["layers"]["B"]["gate_edges"]
             .as_array()
             .unwrap()

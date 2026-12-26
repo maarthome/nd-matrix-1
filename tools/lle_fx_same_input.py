@@ -76,16 +76,29 @@ def offset_args(census_csv: Path) -> list[str]:
     return [x for k, flag in flags.items() if k in found for x in (flag, f"{found[k]:.2f}")]
 
 
+def split_jobs(rows: list[dict], work: Path) -> list[tuple[dict, str]]:
+    """Pending oracle runs of a split: each variant's wet render, and the dry render of a
+    variant whose input is not the source program's (no copied dry audio)."""
+    out = []
+    for row in rows:
+        slug = row["slug"]
+        if not fc.paths(work, slug, "dry")[0].exists():
+            out.append((row, "dry"))
+        if not fc.done(work, slug, "wet"):
+            out.append((row, "wet"))
+    return out
+
+
 def split(ns: argparse.Namespace) -> None:
     """A work directory with one effect per variant of each `--split` program, oracle rendered."""
     exe = [str(ns.exe), "--work", str(ns.work), "--out", str(ns.split_dir)]
-    subprocess.run([*exe, "--split", ns.split], check=True)
-    rows = fc.load_index(ns.split_dir)
-    todo = [r for r in rows if not fc.done(ns.split_dir, r["slug"], "wet")]
+    flag = "--split-amp" if ns.split_amp else "--split"
+    subprocess.run([*exe, flag, ns.split], check=True)
+    todo = split_jobs(fc.load_index(ns.split_dir), ns.split_dir)
     with ThreadPoolExecutor(ns.jobs) as pool:
 
-        def run(row: dict) -> dict:
-            return fc.run_oracle(ns.split_dir, ns.lle_dir, ns.oracle_exe, row, "wet")
+        def run(job: tuple[dict, str]) -> dict:
+            return fc.run_oracle(ns.split_dir, ns.lle_dir, ns.oracle_exe, *job)
 
         list(pool.map(run, todo))
 
@@ -115,6 +128,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--fx-on", help="FirmwareFx switches to turn on, comma separated")
     ap.add_argument("--census-csv", type=Path, help="census CSV of W, for the level offsets")
     ap.add_argument("--split", help="slugs, comma separated: one variant per effect kind")
+    ap.add_argument(
+        "--split-amp", action="store_true", help="with --split: one variant per amp setting"
+    )
     ap.add_argument("--split-dir", type=Path, help="work directory of the variants")
     ap.add_argument("--lle-dir", type=Path, help="oracle image directory, for --split")
     ap.add_argument("--oracle-exe", type=Path, help="lle_engine_run binary, for --split")

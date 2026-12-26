@@ -19,6 +19,7 @@ words for one note of some mono / unison layers, so counts of words are not comp
 | velocity         | held   | one side plays a velocity other than the key's (100), one not    |
 | voice_retrigger  | held   | the number of note-on bursts (note-ons within 5 ms) differs      |
 | key_off          | held   | the last note-off differs by more than 25 ms, or one side only   |
+| arp_key_step     | arp    | the ARM's step at the key press has a pitch native's first lacks |
 | arp_notes        | arp    | the step pitches differ at every index shift of -1, 0 and +1     |
 | arp_start        | arp    | the first step differs by more than 25 ms, or one side only      |
 | step_period      | all    | median step (gate period, or arp step) differs by more than 5 %  |
@@ -26,10 +27,15 @@ words for one note of some mono / unison layers, so counts of words are not comp
 | note_length      | arp    | median length of a step's notes differs by more than 25 ms       |
 | dsp_word_missing | all    | the ARM writes a DSP word the native side has no counterpart for |
 
-Random arpeggios are not compared note by note (no sequence is reproducible). The ARM arpeggiator
-starts on the first of the three keys, before the others arrive, so its first step may be a subset
-of the native one. Which grid step falls first depends on the clock phase at the key press, a
-harness input, hence the index shifts; the velocity of arpeggio steps (accents) depends on it too.
+Random arpeggios are not compared note by note (no sequence is reproducible): arp mode Random, and
+Poly with the stored direction Random (the native side's `arp.direction`).
+
+The ARM arpeggiator starts on the first of the three keys, before the others arrive, so a step
+within `BURST_MS` of the key press sees a one-key pool: it is reported as `arp_key_step` and left
+out of `arp_notes`. A native Poly voice retriggered on its own note within one frame shows no edge,
+so a note the ARM sends again and the previous native step already sounded counts as played. Which
+grid step falls first depends on the clock phase at the key press, a harness input, hence the index
+shifts; the velocity of arpeggio steps (accents) depends on it too.
 
 Writes the ranked CSV and, with `--md`, the research note. Derived numbers only.
 
@@ -57,6 +63,7 @@ CLASSES = (
     "velocity",
     "voice_retrigger",
     "key_off",
+    "arp_key_step",
     "arp_notes",
     "arp_start",
     "step_period",
@@ -77,10 +84,12 @@ CSV_COLUMNS = (
     "detail",
 )
 ARP_MODES = ("Up", "Down", "UpDown", "Random", "Poly")
+RANDOM_DIRECTION = 3  # VERIFIED (`synth/arp_step_law.rs` `RANDOM`): program direction field
 TAGS = {
     "note_set": "VERIFIED (note bytes)",
     "velocity": "VERIFIED (velocity byte at 100)",
     "voice_retrigger": "VERIFIED (event counts)",
+    "arp_key_step": "VERIFIED (note bytes); the one-key pool is a harness input",
     "arp_notes": "VERIFIED (note bytes); one step of index shift allowed",
     "arp_start": "EMPIRICAL (the harness restarts the clock at the key, ASSUMED phase)",
     "note_length": "EMPIRICAL (25 ms tolerance ASSUMED)",
@@ -179,11 +188,19 @@ def release_time(layer: dict) -> float | None:
     return max(offs) if offs else None
 
 
-def same_steps(a: list, n: list, shift: int) -> int | None:
-    """First ARM step index whose pitches differ from native step `index + shift`, or `None`."""
-    for k, (_, x) in enumerate(a):
+def same_steps(a: list, n: list, shift: int, poly: bool = False) -> int | None:
+    """First ARM step index whose pitches differ from native step `index + shift`, or `None`.
+
+    A step the ARM plays at the key press (within `BURST_MS`) is left to `arp_key_step`. With
+    `poly`, a note missing from the native step counts when the previous native step had it.
+    """
+    for k, (t, x) in enumerate(a):
         j = k + shift
-        if 0 <= j < len(n) and x != n[j][1] and not (k == 0 and x < n[j][1]):
+        if not 0 <= j < len(n) or (k == 0 and (t <= BURST_MS or x < n[j][1])):
+            continue
+        y = n[j][1]
+        held = poly and j > 0 and y < x and x - y <= n[j - 1][1]
+        if x != y and not held:
             return k
     return None
 
@@ -279,10 +296,15 @@ def compare_arp(mode: str, arm: dict, nat: dict, add) -> None:  # noqa: ANN001
         return
     if abs(a[0][0] - n[0][0]) > START_TOL_MS:
         add("arp_start", fmt(a[0][0]), fmt(n[0][0]), "first step ms", abs(a[0][0] - n[0][0]))
-    if mode != "Random":
-        first = same_steps(a, n, 0)
-        if first is not None and same_steps(a, n, -1) is not None:
-            if same_steps(a, n, 1) is not None:
+    random = mode == "Random" or nat.get("arp", {}).get("direction") == RANDOM_DIRECTION
+    if not random:
+        x, y = a[0][1], n[0][1]
+        if a[0][0] <= BURST_MS and not x <= y:
+            add("arp_key_step", sorted(x), sorted(y), "step at the key press", len(x - y))
+        poly = mode == "Poly"
+        first = same_steps(a, n, 0, poly)
+        if first is not None and same_steps(a, n, -1, poly) is not None:
+            if same_steps(a, n, 1, poly) is not None:
                 x, y = a[first][1], n[first][1] if first < len(n) else frozenset()
                 add("arp_notes", sorted(x), sorted(y), f"step {first}", len(x ^ y))
     pa = median([v[0] - u[0] for u, v in zip(a, a[1:])])

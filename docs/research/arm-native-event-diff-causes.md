@@ -30,7 +30,7 @@ No velocity mismatch. Pitches differ on one layer of 384 programs, and on the sa
 | Item | Programs | Finding | Verdict |
 |---|---|---|---|
 | KB Hold | `C/Crackle n Pd Whl` A | The program stores KB Hold on for layer A (mono, no arpeggio). The ARM sends no note-off; native releases at 700 ms. With `--program-performance` the difference is gone | **Native default is wrong** (VERIFIED on the ARM, not on hardware). Fix blocked, see below |
-| Sample layer, mono, low priority | `E/Americana II` B | Releasing the sounding key with higher keys held: no ARM key word, with releases together or 200 ms apart. Native returns to the next held key | Open. [synth-voice-mode](synth-voice-mode.md) s2 has the ARM returning on analog layers; its sample-voice path is ASSUMED |
+| Mono, low priority | `E/Americana II` B (Sample) | Releasing the sounding key with higher keys held: the ARM releases the voice; native returns to the next held key | **Native differs** (VERIFIED, listing and run). Low and High priority return only to a key pressed less than 80 ms before the release, on analog layers too ([synth-voice-mode](synth-voice-mode.md) s2.1). Not ported: `ns4-smlo` |
 | Gate pattern | `A/Dual Gates` C | Same pattern, one step apart (start phase) | Not a bug shown |
 
 `4 Osc Funk Bass`, control for the row above (last-note priority, releases in reverse order): the ARM does return to the held keys, as native does.
@@ -39,15 +39,24 @@ No velocity mismatch. Pitches differ on one layer of 384 programs, and on the sa
 
 With KB Sync off the native pattern takes its first step at the first grid point after the engine
 starts. The harness restarts the ARM clock at the key press, so the ARM takes it at the key. The
-difference is one step (`arp_start`, and `step_period` on short windows with rests). Hand check of the
-step times: `B/Favorite Video` B, `F/Moving Chords` A, `F/FM Harpies` A, `F/ScissorSplit Whl` B. The
-start phase on hardware is not known, so no change. The late first key of the step law is in PR #1568.
+difference is one step (`arp_start`, and `step_period` or `note_length` medians on short windows with
+rests or uneven pattern gates). The start phase on hardware is not known, so no change. The late first
+key of the step law is in PR #1568.
 
-Seven layers still differ in pitches at every shift of -1, 0, +1 steps: `E/24 Frames J3` A,
-`A/Pinky Lead` A, `D/Dramatic Opening` A, `D/Mirror Image Pad` C, `F/FM Harpies` C,
-`F/Ostinato Whl` A, `F/Rudiments` B. Under `--synth-arp-step-law` six differ (`Pinky Lead` and
-`FM Harpies` match, `F/Unclocked Pad` appears). In the split run three differ: `A/Horizon Whl` C,
-`E/24 Frames J3` A, `F/Ostinato Whl` A. Not traced: bean `ns4-arpx`.
+Step pitches, traced on 2026-12-26 (bean `ns4-arpx`, main after #1668 made the step law default):
+
+| Layer | ARM against native | Cause | Tag |
+|---|---|---|---|
+| `D/Mirror Image Pad` C, `F/Unclocked Pad` A | different Poly windows | Poly with the stored direction Random: no sequence is reproducible | VERIFIED (program field) |
+| `D/Dramatic Opening` A, `F/Ostinato Whl` A, `F/Rudiments` B | only the ARM's first step | The keys arrive one by one and the ARM steps at the first, on a one-key pool (`arm_dsp_event_sweep.py one --keys 60` gives the same first note). Later steps are native's positions | first-key arrival; VERIFIED (run) |
+| `E/24 Frames J3` A | first step as above, and native "plays" `[72]` for `[64, 67, 72]` | a Poly voice retriggered on its own note within one frame shows no native edge | measurement (VERIFIED, `voice_edges.rs`) |
+| `A/Pinky Lead` A, `F/FM Harpies` C, `A/Horizon Whl` C | none | the default step law (D1668) | VERIFIED (run) |
+
+The diff now reports the key-press step as `arp_key_step`, skips Poly Random and accepts the kept
+Poly notes. `arp_notes` is 0 of 384 programs and 0 of the 48 split programs.
+
+No engine cause is left. Why the ARM's one-key step reads the position before the one native's grid
+would give it is not traced; it falls in the window PR #1568 covers for Arp without a Pattern.
 
 ## KB Hold fixed (2026-12-26)
 
@@ -70,11 +79,10 @@ with `--program-performance`): 0. Three factory programs store KB Hold on
 
 ## Implications
 
-- Note pitches, velocity and split zones of held layers match the ARM for these keys, but for one sample layer.
-- KB Hold is the one native default shown wrong.
+- Note pitches, velocity and split zones of held layers match the ARM for these keys, but for one mono layer.
+- KB Hold and the Low / High priority return window are the native differences shown.
 
 ## Follow-ups
 
 1. `ns4-khld`: apply program KB Hold by default once the open PRs on those files merge.
-2. `ns4-arpx`: trace the seven arpeggio layers.
-3. `ns4-smlo`: find what the ARM does for a mono Sample layer when the sounding key is released.
+2. `ns4-smlo`: port the 80 ms window of Low and High priority.

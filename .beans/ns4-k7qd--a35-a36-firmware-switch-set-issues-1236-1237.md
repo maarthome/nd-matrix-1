@@ -1,7 +1,7 @@
 ---
 # ns4-k7qd
 title: 'A:35 and A:36: flip the firmware synth switches they need (issues 1236, 1237)'
-status: todo
+status: in-progress
 type: task
 priority: high
 created_at: 2026-12-26T09:00:00Z
@@ -24,4 +24,6 @@ The two reported programs sound like the firmware by default.
 The four switches of PR 1595.
 
 ## Summary of Changes
-2026-12-26: `fw-lfo-gen` is the default ([D1678a](../docs/decisions/D1678a-firmware-lfo-generator-by-default.md)), after a 384 program sweep and an LLE comparison of the 98 programs it changes ([fw-lfo-gen-default](../docs/research/fw-lfo-gen-default.md)). `stage-unison` is PR 1666. Left: the owner's decision on `fw-cutoff` and `oracle-rows`.
+2026-12-26: `fw-lfo-gen` is the default ([D1678a](../docs/decisions/D1678a-firmware-lfo-generator-by-default.md)), after a 384 program sweep and an LLE comparison of the 98 programs it changes ([fw-lfo-gen-default](../docs/research/fw-lfo-gen-default.md)).
+`stage-unison` compared over the factory bank and proposed as default with an OS update file ([stage-unison-default](../docs/research/stage-unison-default.md)). Left: the owner's decision on `fw-cutoff` and `oracle-rows`.
+

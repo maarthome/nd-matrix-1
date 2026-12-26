@@ -32,6 +32,15 @@ The program and piano handlers bracket a load with the job's **hold** byte: `0xC
 
 The SMP does not change the `0x94213` word or the gates on its own (probe `smp:0x94213:4`, `smp:0x9403E:10`): EMPIRICAL, one run each.
 
+### 2a. Two things ruled out (2026-12-26, later)
+
+| Question | Result | Tag |
+|---|---|---|
+| Can the closing value be a setting that the harness leaves at 0? | No. The expiry calls the write method (vtable slot `+0x58`, `0xC00B24DC`) with `r1 = 0` set by `mov` at `0xC00ABB04`, and its per layer cases pass `mov r1, #0` to `0xC001FFE4` (`0xC00ABBE0..0xC00ABC1C`). No load feeds the value | VERIFIED (listing of the v1.66 ARM image) |
+| Does the SMP code address `DM(0x94213)` directly? | No literal DM access to `0x94210..0x9421F` in `0x1C0000..0x1C4000`. A pointer or DMA access is not excluded | VERIFIED (`sharc-disasm` listing of the SMP image), negative result |
+
+So the next step is still a writer or a route outside this job. Changing how the job ends is not supported by the listing.
+
 ## 3. Engine runs
 
 `lle_engine_run`, firmware routing, Boxxx piano layer alone, effects off, 4,000 ticks, note 60 velocity 100, note off 1,100 ticks later, probe `smp:0xB2000:40` (SMP transmit ring), no `--smp-gates`. EMPIRICAL (one run per row).
@@ -64,6 +73,20 @@ From [data/piano-only-post-stage-1225.csv](data/piano-only-post-stage-1225.csv) 
 | Electric | Classic Wurly | -18.9 | -33.1 | 14.2 | -1.4 |
 
 The three agree within 1 dB of each other. [piano-level-decomposition](piano-level-decomposition.md) finds the default native level within 3.4 dB of six hardware clips (grands and uprights), so on these three the LLE's level relative to its own run is consistent with that; it says nothing about the absolute scale (`ns4-gf6r`).
+
+## 6. Playing does not ask for the open (2026-12-26, bean ns4-d83b)
+
+`tests/smp_gate_job.rs` now sends, after the job has closed the gate: note on, CC 64, CC 66, CC 1, CC 11, channel pressure, pitch bend, note off and a second note on, 60 ticks apart. None writes a gate word; 48 other writes reach the SMP in the same window (one run, `main` at `4c90019c`). VERIFIED (test).
+
+The request `0xC00B0308` has five direct `bl` or `b` callers in the ARM code below `0x279000`:
+
+| Call site | In function | What that function is |
+|---|---|---|
+| `0xC00A3EC4`, `0xC00A40F8` | `0xC00A398C` | the select's activation ([ffs-mount](ffs-mount.md) s8) |
+| `0xC00C07F8` | `0xC00C07D8` | a helper with 17 call sites, all in `0xC011EC2C` |
+| `0xC011F000`, `0xC011FAC4` | `0xC011EC2C` | the program and piano handlers of section 2 |
+
+No direct caller is on the MIDI note path. VERIFIED (scan of the branch words). The job class also has virtual methods that write `1.0` ([golden-audio](golden-audio.md) s22, event types 12 and 16); a virtual call cannot be listed by this scan, and no run has recorded one while playing.
 
 ## Reproduce
 

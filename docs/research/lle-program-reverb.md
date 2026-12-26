@@ -52,7 +52,7 @@ The native comparison asked for (tail, level, mix) is therefore **not made**: no
 
 The Amp To Rotary half is unchanged and not re-measured: [leslie-gate](leslie-gate.md) (D148) shows amp type 7 sends the same PNO core 1 words as type 0 and never `0x1256AD`, the FX cores' Leslie routine is absent from the static images ([b3-leslie-fx-chip](b3-leslie-fx-chip.md), D135), and the 2 programs of [audio-remaining](audio-remaining.md) row 22 cannot be picked without the factory bank, which is not in `.reference/` of this checkout. No claim beyond those notes.
 
-Follow-ups (replace s4.1): (1) trace the writers of `+0x34 / +0x38` by arming the census from tick 0 (boot) on the 12 records, or `CaptureCall` the 40 candidate sites; (2) once set, re-run s1.5 and compare with `FirmwareFx::reverb`; (3) an Amp To Rotary capture needs a program with amp type 7 from the factory bank.
+Follow-ups (replace s4.1): (1) trace the writers of `+0x34 / +0x38` by arming the census from tick 0 (boot) on the 12 records, or `CaptureCall` the 40 candidate sites; (2) once set, re-run s1.5 and compare with `FirmwareFx::reverb`; (3) an Amp To Rotary capture needs a program with amp type 7 from the factory bank (done 2026-12-26, [lle-piano-to-rotary](lle-piano-to-rotary.md) s5).
 
 ## 6. Round 3 (2026-12-20): boot-time reverb line lengths served from `PoolDm`
 

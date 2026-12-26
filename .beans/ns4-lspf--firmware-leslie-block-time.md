@@ -25,4 +25,6 @@ Farfisa and B3 stages; flipping the default; generator changes and hand written 
 ## Summary of Changes
 Cold memory fallbacks of the typed port out of line, float-register flush, `ns4 bench --scenario organ-leslie`. Release builds gain about 0.2 to 0.3 ms per block; PGO builds little. Budget not met.
 
+2026-12-26: rotor section as equations (`ns4-swb2`), about 0.03 ms per block (derived); budget still not met.
+
 2026-12-26 sweep: left: the 0.8 ms preset budget is still not met ([fw-leslie-speed](../docs/research/fw-leslie-speed.md), Result).

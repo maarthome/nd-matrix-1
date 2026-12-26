@@ -3,11 +3,16 @@
 //! effects, feeds the oracle's effects-off audio through the native rack of that program and
 //! writes `DIR/<slug>.wav` at the oracle's scale. `W` is a `tools/lle_full_census.py` work
 //! directory. With `--split`, writes instead a work directory with one variant of each named
-//! program per effect kind. Driven by `tools/lle_fx_same_input.py`.
+//! program per effect kind, or with `--split-amp SLUG,SLUG` one per amp setting (`AMP_VARIANTS`) and `amp_saw`, the amp on a saw with its own dry program (rendered by the
+//! caller).
+//! Driven by `tools/lle_fx_same_input.py`.
 
 use nord_core::cbin::{CbinFile, ProgramDecoded};
 use nord_core::render_opts::FirmwareOptions;
-use nord_tools::full_census::{fx_with, only_effects_bytes, single_source, transfer, EFFECT_KINDS};
+use nord_tools::full_census::{
+    amp_variant_bytes, dry_program_bytes, fx_with, only_effects_bytes, saw_layer_a_bytes,
+    single_source, transfer, AMP_VARIANTS, EFFECT_KINDS,
+};
 use nord_tools::sweep_load::build_engine_at;
 use nord_tools::wav_io::{read_wav, write_wav};
 use serde_json::{json, Value};
@@ -130,9 +135,32 @@ fn kinds_in(fx: &str) -> Vec<&'static str> {
     EFFECT_KINDS.into_iter().filter(|k| on(k)).collect()
 }
 
-/// Writes one variant of each of `slugs` per effect kind it has on, with only that kind, into
-/// the census layout under `out` (the oracle's dry audio copied beside it).
-fn split(work: &Path, out: &Path, slugs: &[&str]) -> Result<(), String> {
+/// Name suffix, program bytes and, when the input differs from the source program's, the
+/// effects-off program that has to be rendered for it.
+type Variant = (&'static str, Vec<u8>, Option<Vec<u8>>);
+
+/// The variants of one program: per effect kind it has on, with only that kind, or with `amp`
+/// per amp setting and the amp on a saw.
+fn variants(bytes: &[u8], fx: &str, amp: bool) -> Result<Vec<Variant>, String> {
+    if !amp {
+        return kinds_in(fx)
+            .into_iter()
+            .map(|k| Ok((k, only_effects_bytes(bytes, &[k])?, None)))
+            .collect();
+    }
+    let mut out = AMP_VARIANTS
+        .into_iter()
+        .map(|v| Ok((v, amp_variant_bytes(bytes, v)?, None)))
+        .collect::<Result<Vec<Variant>, String>>()?;
+    let saw = saw_layer_a_bytes(bytes)?;
+    let wet = amp_variant_bytes(&saw, AMP_VARIANTS[0])?;
+    out.push(("amp_saw", wet, Some(dry_program_bytes(&saw)?)));
+    Ok(out)
+}
+
+/// Writes the [`variants`] of each of `slugs` into the census layout under `out` (the oracle's
+/// dry audio copied beside each that shares its input).
+fn split(work: &Path, out: &Path, slugs: &[&str], amp: bool) -> Result<(), String> {
     let (progs, lle) = (out.join("progs"), out.join("lle"));
     std::fs::create_dir_all(&progs).map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&lle).map_err(|e| e.to_string())?;
@@ -146,17 +174,22 @@ fn split(work: &Path, out: &Path, slugs: &[&str]) -> Result<(), String> {
         }
         let path = row["program"].as_str().unwrap_or_default();
         let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
-        for kind in kinds_in(row["fx"].as_str().unwrap_or_default()) {
+        for (kind, one, dry) in variants(&bytes, row["fx"].as_str().unwrap_or_default(), amp)? {
             let name = format!("{slug}.{kind}");
             let file = progs.join(format!("{name}.ns4p"));
-            let one = only_effects_bytes(&bytes, &[kind])?;
             std::fs::write(&file, one).map_err(|e| e.to_string())?;
-            std::fs::copy(
-                work.join("lle").join(format!("{slug}.dry.wav")),
-                lle.join(format!("{name}.dry.wav")),
-            )
-            .map_err(|e| e.to_string())?;
             let mut new = row.clone();
+            if let Some(dry) = dry {
+                let file = progs.join(format!("{name}.dry.ns4p"));
+                std::fs::write(&file, dry).map_err(|e| e.to_string())?;
+                new["dry_program"] = json!(file.display().to_string());
+            } else {
+                std::fs::copy(
+                    work.join("lle").join(format!("{slug}.dry.wav")),
+                    lle.join(format!("{name}.dry.wav")),
+                )
+                .map_err(|e| e.to_string())?;
+            }
             new["slug"] = json!(name);
             new["fx"] = json!(format!("one:{kind}"));
             new["program"] = json!(file.display().to_string());
@@ -181,9 +214,11 @@ fn main() -> Result<(), String> {
             ))
     };
     let (work, out) = (value("--work")?, value("--out")?);
-    if let Ok(slugs) = value("--split") {
-        let slugs = slugs.display().to_string();
-        return split(&work, &out, &slugs.split(',').collect::<Vec<_>>());
+    for (flag, amp) in [("--split", false), ("--split-amp", true)] {
+        if let Ok(slugs) = value(flag) {
+            let slugs = slugs.display().to_string();
+            return split(&work, &out, &slugs.split(',').collect::<Vec<_>>(), amp);
+        }
     }
     let on = value("--fx-on").map(|v| v.display().to_string());
     let options = options_of(on.as_deref().unwrap_or(""))?;
@@ -228,6 +263,20 @@ mod tests {
         let on = options_of("compressor_first,synth_cab").unwrap().fx;
         assert!(on.synth_cab && on.compressor_first);
         assert!(options_of("synth_cabs").is_err());
+    }
+
+    #[test]
+    fn an_amp_split_has_one_variant_per_amp_setting() {
+        let mut p = ProgramDecoded::default();
+        p.synth.fx_a.amp_enabled = true;
+        let bytes = p.to_cbin_file(1, 2).unwrap().to_bytes();
+        let names = |amp| {
+            let got = variants(&bytes, "syn1:amp", amp).unwrap();
+            got.into_iter().map(|v| v.0).collect::<Vec<_>>()
+        };
+        assert_eq!(names(true)[..4], AMP_VARIANTS);
+        assert_eq!(names(true)[4..], ["amp_saw"]);
+        assert_eq!(names(false), ["amp"]);
     }
 
     #[test]

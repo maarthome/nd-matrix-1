@@ -112,6 +112,8 @@ mod sound_init;
 mod strip_map;
 mod strip_path;
 #[cfg(test)]
+mod tests_capture_digest;
+#[cfg(test)]
 mod tests_fixed_osc_ctrl;
 #[cfg(test)]
 mod tests_fw_osc_ctrl;
