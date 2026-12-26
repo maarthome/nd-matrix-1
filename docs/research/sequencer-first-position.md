@@ -12,6 +12,20 @@ Every number is **EMPIRICAL**: one deterministic run each. The LLE is not the in
 - Correlation of the 5 ms RMS envelope over 2.85 s against the LLE (1 = same rhythm), mean of the two notes. Mixed programs compare without the native piano, as the oracle carries none.
 - The programs are all 15 of the factory bank that the two changes can reach: the one with a Gate pattern (A:17) and the 14 with an Arp or Poly pattern and KB Sync off.
 
+## Reproduce
+
+`list.txt` holds the entry names, `DIR` the image directory, `W` a work directory outside the repository.
+
+```bash
+# oracle renders and the index, once per note N (43, 48)
+target/release/lle_census_native BK.ns4b W --ticks 72000 --only-file list.txt \
+  --event 1500:on:N:100 --event 70000:off:N
+# then `lle_full_census.run_oracle(W, DIR, lle_engine_run, row, "dry", script=[...])` per index row
+# native side again with each option set (no flag, `--synth-arp-step-law`), before and after
+```
+
+The correlation was computed by an untracked script: mean of both channels, RMS over consecutive 5 ms windows of the first 2.85 s, Pearson correlation of the two series; the native WAV is `dry-np` where the index row has a piano.
+
 ## Result
 
 Default options (the Gate change; the step law is off):
