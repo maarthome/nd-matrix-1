@@ -4,7 +4,7 @@ title: Host-scale taps per engine (SY unsaturated, PNO2 post gain, SMP program l
 status: in-progress
 type: task
 created_at: 2026-12-07T19:34:32Z
-updated_at: 2026-12-26T09:00:00Z
+updated_at: 2026-12-26T21:00:00Z
 ---
 
 **Context**
@@ -32,3 +32,6 @@ Layer B bus: blocked on ns4-veju (FFS mount does not yet reach a firmware-driven
 2026-12-26 sweep: left: both criteria (no tap is host scale, full `--bus-layers` census not run). `ns4-veju` is still open, though its D313 note says select now works, so recheck the layer B blocker.
 
 2026-12-26 (W16): the host-scale test on the census host buffer ([host-scale-taps](../docs/research/host-scale-taps.md) section 4): sample and organ sets are within the bounds, synth and piano are not. `--bus-layers` was not run; both boxes stay open.
+
+2026-12-26 (LLE session): the layer A bus census is run (150 programs, [host-scale-taps](../docs/research/host-scale-taps.md) s5): piano-only SD 3.5 dB, correlation 0.59, so not host scale. Left: a cause per program for the wide cases, layer B (a directory index per sound), the SY and PNO core 2 taps.
+
