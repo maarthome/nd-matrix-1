@@ -60,6 +60,8 @@ The three SPI read routines are answered inside `Machine` (`install_dsp_return`,
 
 ### SY voices the DSP reports idle (opt-in, D1456)
 
+**SY sample chain (opt-in).** `lle_engine_run --sample FILE --sy-chain` loads the file, laid out as on flash, as the SY's external memory (`sample_pcm::flash_words`); the SY reads and unpacks it through its own external-port chain, with no PCM feed and no staging fill ([sy-chain-sample-file](../research/sy-chain-sample-file.md)).
+
 `LleEngine::set_sy_voice_free` (`sy_voice_free.rs`, `lle_engine_run --sy-voice-free`, default off) reads the SY node's idle mask `DM(0x92196..7)` after each tick and marks idle in the ARM return model every voice whose bit went from 0 to 1, whatever ended the voice. Without it a voice the DSP ends itself (a sample that runs out) stays busy for the ARM. The mask address and the frame loop that rebuilds it are VERIFIED (`tools/check_sy_return.py`); using its rising edges is a model choice (ASSUMED): a level copy would free a voice the ARM has just prepared, before the DSP processed the message. Limits: one tick of extra latency; a voice prepared and ended between two reads shows no edge; the release mask is not read, since the ARM polls it inside the tick that sends PREPARE.
 
 Checked on OS v1.68 (8,000 ticks, one note): the last mask read is `0x00FFFFFFFFFFFFFF` (all 56 voices idle), no bit rose, and every digest equals the run without the switch. That run has no sample voice, so a voice going busy and idle again has **not** been observed on real images; it needs a program with a SAMPLE layer and `--sample`.

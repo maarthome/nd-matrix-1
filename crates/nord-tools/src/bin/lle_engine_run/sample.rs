@@ -12,7 +12,7 @@ use nord_core::cbin::{Nsmp4Instrument, SampleStroke, SampleZone};
 use nord_core::sinc::pitch_law::zone_word;
 use nord_lle::golden::fw::{NOTE, SAMPLE_BIND_TICK};
 use nord_lle::sample_bind::LayerSamples;
-use nord_lle::sample_pcm::{ring_pcm, stroke_extent, stroke_tail};
+use nord_lle::sample_pcm::{flash_words, ring_pcm, stroke_extent, stroke_tail};
 use nord_sharc::runner::live_sy::VOICES;
 use nord_sharc::runner::pcm_feed::{PcmFeed, Stroke, Zones, BLOCK_WORDS};
 use std::path::{Path, PathBuf};
@@ -26,6 +26,9 @@ pub struct SampleOpts {
     pub bind_after: Option<u64>,
     /// `--sample-sty`: also send the sample's `sty` DSP tables (`nord_lle::sample_sty`).
     pub sty: bool,
+    /// `--sy-chain`: the SY reads `--sample` from its flash through its own external-port chain
+    /// and unpacks it itself, instead of the decoded PCM feed and the staging fill.
+    pub chain: bool,
     /// `--sample-layer a|b|c=FILE`, repeatable: the `.nsmp4` of one synth layer; the other
     /// layers keep `--sample`.
     pub layers: Vec<(usize, PathBuf)>,
@@ -40,6 +43,10 @@ impl SampleOpts {
     ) -> Result<bool, String> {
         if flag == "--sample-sty" {
             self.sty = true;
+            return Ok(true);
+        }
+        if flag == "--sy-chain" {
+            self.chain = true;
             return Ok(true);
         }
         match flag {
@@ -58,7 +65,11 @@ impl SampleOpts {
     }
 
     pub fn is_set(&self) -> bool {
-        self.file.is_some() || self.bind_after.is_some() || self.sty || !self.layers.is_empty()
+        self.file.is_some()
+            || self.bind_after.is_some()
+            || self.sty
+            || self.chain
+            || !self.layers.is_empty()
     }
 
     /// The files of single layers, read now.
@@ -84,6 +95,10 @@ impl SampleOpts {
         }
         if self.file.is_none() && self.sty {
             return Err("--sample-sty needs --sample".into());
+        }
+        if self.chain && (self.file.is_none() || !self.layers.is_empty()) {
+            // one flash address space: a second file's place in it is not known
+            return Err("--sy-chain needs --sample and takes no --sample-layer".into());
         }
         self.file.as_deref().map(read_file).transpose()
     }
@@ -162,6 +177,21 @@ fn voice_feeds(fallback: Vec<f32>, zones: Zones) -> Vec<PcmFeed> {
         .collect()
 }
 
+/// `--sy-chain`: lays `sample` out as the `sy` chip's flash for its external-port chain, which
+/// also switches the PCM feed and the staging fill off. `Err` when no chip is named `sy`.
+pub fn chain_sy(chips: &mut [nord_lle::engine::ChipNode], sample: &[u8]) -> Result<(), String> {
+    let words = flash_words(sample);
+    let mut fed = false;
+    for c in chips.iter_mut().filter(|c| c.name == "sy") {
+        fed |= c.node.set_chain_stream(0, &words);
+    }
+    if fed {
+        Ok(())
+    } else {
+        Err("--sy-chain needs an SY chip (SY/core1_sram.bin in the image directory)".into())
+    }
+}
+
 /// Gives the `sy` chip the decoded strokes of the bound files as the rings of its voices: each
 /// ring follows the stream address and zone word the ARM writes, so every layer plays its own
 /// sample's zone (the stroke of note 60 of `sample` stands in on voice 0 until there is one).
@@ -222,6 +252,17 @@ mod tests {
         assert!(o.is_set());
         assert_eq!(o.tick(), 300);
         assert_eq!(SampleOpts::default().tick(), SAMPLE_BIND_TICK);
+    }
+
+    #[test]
+    fn the_chain_option_needs_one_sample_for_all_layers() {
+        let mut o = SampleOpts::default();
+        assert_eq!(take(&mut o, "--sy-chain", "unused"), Ok(true));
+        assert!(o.is_set() && o.read().unwrap_err().contains("--sy-chain needs --sample"));
+        o.file = Some("s".into());
+        o.layers.push((1, "t".into()));
+        assert!(o.read().unwrap_err().contains("no --sample-layer"));
+        assert!(chain_sy(&mut [], &[]).unwrap_err().contains("SY chip"));
     }
 
     #[test]
