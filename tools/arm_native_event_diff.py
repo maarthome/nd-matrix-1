@@ -84,7 +84,7 @@ CSV_COLUMNS = (
     "detail",
 )
 ARP_MODES = ("Up", "Down", "UpDown", "Random", "Poly")
-# EMPIRICAL (`docs/research/synth-arp-patterns.md` s7): the program direction names are ns4names'
+# EMPIRICAL (`docs/research/synth-arp-patterns.md` s8.4): the program direction names are ns4names'
 RANDOM_DIRECTION = 3
 TAGS = {
     "note_set": "VERIFIED (note bytes)",
