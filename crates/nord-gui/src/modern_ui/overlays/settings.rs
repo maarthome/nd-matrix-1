@@ -12,7 +12,6 @@ use crate::modern_ui::theme::{
 };
 use crate::modern_ui::widgets::{close_icon_button, modern_select};
 use crate::os_update_panel::OsUpdatePanel;
-use crate::panel::bay_program::menu_labels;
 use crate::panel::ui_state::MenuUi;
 use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 use nord_panel::menus::{self as panel_menus, ItemKind, Menu as PanelMenu, Value as MenuValue};
@@ -1240,18 +1239,37 @@ fn render_panel_menu_items(
     }
 }
 
-/// Text of a numeric menu row: the display's own wording ([`menu_labels::special_value`]), `Off`
-/// for the values the menu defines as off (MIDI channel 0, bank select -1), else the number.
+/// Text of a numeric menu row: the real display's wording, `Off` for the values the menu defines
+/// as off (MIDI channel 0, bank select -1), else the number.
+///
+/// VERIFIED (ARM frames, `tools/arm_menu_edit.py`, `docs/research/arm-oled-render.md`): `None` /
+/// `+3 semi`, `+0.0 dB`, ` 0 dB`, and Fine Tune as pitch (`440 * 2^(cents / 1200)`) with cents,
+/// e.g. `440.8Hz  +3 cent`. ASSUMED: a half step of the whole-dB levels keeps one decimal here,
+/// so that it is not shown rounded; no frame of a half step was read.
 fn value_text(id: &str, value: MenuValue) -> String {
-    if let Some(text) = menu_labels::special_value(id, value) {
-        return text.trim().replace('\t', "  ");
-    }
-    match value {
-        MenuValue::Int(0) if id.starts_with("midi.") => "Off".into(),
-        MenuValue::Int(-1) if id.starts_with("extern.") => "Off".into(),
-        MenuValue::Int(i) => i.to_string(),
-        MenuValue::Float(f) => format!("{f:.1}"),
-        other => format!("{other:?}"),
+    match (id, value) {
+        ("system.2.transpose", MenuValue::Int(0)) => "None".into(),
+        ("system.2.transpose", MenuValue::Int(i)) => format!("{i:+} semi"),
+        ("system.3.fine_tune", MenuValue::Int(c)) => {
+            let hz = 440.0 * (c as f32 / 1200.0).exp2();
+            let cents = if c == 0 { "0".into() } else { format!("{c:+}") };
+            format!("{hz:.1}Hz  {cents:>3} cent")
+        }
+        ("sound.1.program_levels", MenuValue::Float(f)) => format!("{f:+.1} dB"),
+        ("sound.2.piano_pedal_noise" | "sound.3.piano_string_res", MenuValue::Float(f)) => {
+            if f == 0.0 {
+                "0 dB".into()
+            } else if f.fract() == 0.0 {
+                format!("{f:+.0} dB")
+            } else {
+                format!("{f:+.1} dB")
+            }
+        }
+        (_, MenuValue::Int(0)) if id.starts_with("midi.") => "Off".into(),
+        (_, MenuValue::Int(-1)) if id.starts_with("extern.") => "Off".into(),
+        (_, MenuValue::Int(i)) => i.to_string(),
+        (_, MenuValue::Float(f)) => format!("{f:.1}"),
+        (_, other) => format!("{other:?}"),
     }
 }
 
@@ -1450,6 +1468,32 @@ mod tests {
             value_text("sound.1.program_levels", MenuValue::Float(-7.5)),
             "-7.5 dB"
         );
+    }
+
+    #[test]
+    fn fine_tune_reads_like_the_frames() {
+        let f = |c| value_text("system.3.fine_tune", MenuValue::Int(c));
+        for (cents, shown) in [
+            (0, "440.0Hz    0 cent"),
+            (1, "440.3Hz   +1 cent"),
+            (3, "440.8Hz   +3 cent"),
+            (-3, "439.2Hz   -3 cent"),
+            (-7, "438.2Hz   -7 cent"),
+            (-12, "437.0Hz  -12 cent"),
+        ] {
+            assert_eq!(f(cents), shown);
+        }
+    }
+
+    #[test]
+    fn half_db_values_keep_their_decimal_and_parse_back() {
+        for id in ["sound.2.piano_pedal_noise", "sound.3.piano_string_res"] {
+            for (v, shown) in [(-3.5, "-3.5 dB"), (0.5, "+0.5 dB"), (-3.0, "-3 dB")] {
+                let text = value_text(id, MenuValue::Float(v));
+                assert_eq!(text, shown, "{id}");
+                assert_eq!(parse_value_text(&text, -6.0), Some(v.into()), "{text}");
+            }
+        }
     }
 
     #[test]

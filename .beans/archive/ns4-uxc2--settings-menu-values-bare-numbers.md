@@ -21,4 +21,4 @@ Menu rows read like the instrument's display.
 Other findings of the same UX pass (docs/research/gui-ux-audit-2.md).
 
 ## Summary of Changes
-DragValue formatter and parser built on menu_labels.
+DragValue formatter and parser in settings.rs; half dB steps keep one decimal.
