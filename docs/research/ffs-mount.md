@@ -188,6 +188,20 @@ Same ARM image, `eeprom-piano.bin`, factory Astoria Grand, note 60 velocity 100 
 
 With an empty synthetic piano the same note starts no voice, so the firmware path does use what the boot read from the file. It is **not** equivalent to the load op's result. Not determined: which of the two is right for the instrument, and the SMP audio of the firmware path (not rendered).
 
+### 10.6 Why the two voices differ: the select alone picks another stroke (2026-12-26, bean ns4-veju)
+
+Same setup as 10.5 (factory Astoria Grand, note 60 velocity 100, v1.66). The stroke descriptor is `rec[-11..-9]`: directory index, page, frame count ([smp-page-refill](smp-page-refill.md)). The page law is `page = (file offset + 148) / (1022 x channels)`.
+
+| Item | Firmware select alone | Harness bind (`smp-key`) | Tag |
+|---|---|---|---|
+| Stroke (frames) | 2 (212,914) | 513 (162,532), 502 for the second voice | VERIFIED (firmware side: test `a_whole_real_piano_mounts_...`; bind side: the run's SMP post list) |
+| Page word | 548, twice stroke 2's stereo page 274 (so mono units) | 40574, the stereo page | VERIFIED |
+| Directory index | 0 (the file's block in the mounted flash) | 28271 (the harness's placeholder) | EMPIRICAL |
+
+So the select without the load op does not have the sound's stroke map or channel count: its voice is not the note's sample. The load op (or whatever fills the same tables on the instrument) has to run for a correct piano voice, and the firmware path of s10.5 is not an alternative to the bind. ASSUMED from the two rows above; which firmware event runs the load op is still not found.
+
+The gate that closes 906 ticks after the select is the filter engaging ([smp-gate-job](smp-gate-job.md) s7). The audio of the firmware-select voice is still not rendered: the page check of the engine refuses the mono page word.
+
 ## Implications
 
 - Any piano mount result of s4 to s9 that depends on what was read from the SMP file should be read with s10.
@@ -201,4 +215,4 @@ With an empty synthetic piano the same note starts no voice, so the firmware pat
 1. Done in s4 (walk decoded, list non-empty, select reached by +3 detents). Open: a body the select accepts, the pairs, the held note, and whether the gate `1.0` holds in a golden run.
 2. Done for v1.68 (s10.3). Open: the staged halfword order against a real read (OQ49, OQ22).
 3. Done (s10.4).
-4. Render the SMP audio of the firmware-select voice and compare with the bind path (s10.5).
+4. Find what runs the load op, or what else fills the stroke map and channel count (s10.6). Rendering the firmware-select voice as it is would play another stroke.
