@@ -31,7 +31,7 @@ from pathlib import Path
 
 import numpy as np
 
-# VERIFIED (synth-velocity-law.csv, tools/synth_velocity_law.py): amp velocity strip words 53 of
+# VERIFIED (tools/synth_velocity_law.py): amp velocity strip words 53 of
 # strips 0 and 6 for the settings 0..3, at `DM(0xE0035)` and `DM(0xE01A9)`.
 AMP_A = (0x3F800000, 0x3F004DCE, 0x3E809BCC, 0x3E00E9F9)
 AMP_B = (0x0, 0x3F41FB22, 0x3FAAB6D5, 0x3FEF4782)

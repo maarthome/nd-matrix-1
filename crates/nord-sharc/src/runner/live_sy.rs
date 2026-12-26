@@ -26,7 +26,10 @@ use std::collections::VecDeque;
 pub const FIFO_RESET_VECTOR: u8 = 13;
 /// Audio interrupt (IVT word 68): the SY1SY2 frame ISR `0x1C05B9`.
 pub const AUDIO_VECTOR: u8 = 17;
-/// First word of the command FIFO ring (VERIFIED, listing `0x1C0638`).
+/// First word of the command FIFO ring.
+///
+/// VERIFIED: the SY start-up loads `B0 = 0x93046` at `0x1C0DA0` of `SY/core1_sram.bin` (v1.66),
+/// checked by `listing_checks` (`NS4_LLE_DIR`).
 pub const FIFO_BASE: u32 = 0x9_3046;
 /// DMA write index of the FIFO (`DM(0x2400)`, read by the ISR at `0x1C0638`).
 pub const FIFO_INDEX: u32 = 0x2400;
@@ -69,9 +72,12 @@ pub const STATE_IDLE: u32 = 0x1C_07B0;
 pub const STATE_RESET: u32 = 0x1C_0794;
 pub const STATE_PREPARE: u32 = 0x1C_07CD;
 pub const STATE_GO: u32 = 0x1C_084C;
-/// Staging buffer base field of a voice record and its length (VERIFIED, `refill.rs`).
+/// Staging buffer base field of a voice record and its length.
+///
+/// VERIFIED: `SY/core1_sram.bin` (v1.66) loads `L1 = 0x80` at `0x1C11AF` and reads `DM(9, I3)` =
+/// `record + 0x2F` at `0x1C1228`, checked by `listing_checks` (`NS4_LLE_DIR`).
 pub(crate) const STAGING_FIELD: u32 = 0x2F;
-const STAGING_WORDS: u32 = 0x80;
+pub(crate) const STAGING_WORDS: u32 = 0x80;
 /// ASSUMED (D111): a header word the unpacker accepts, so the ring is fed with control flow only.
 pub const STAGING_FILL: u32 = (14 << 19) | 0x40;
 /// Frame buffer pointer of the SY image and its first-half address (VERIFIED `sy-smp-audio.md` s4).

@@ -1,7 +1,7 @@
 //! Operand layout of the flow uops: written by `lower/flow`, read by the handlers.
 //!
 //! OWNER: W2-FLOW. The layout is internal to the engine (no hardware meaning), so every field is
-//! VERIFIED by the round-trip tests below; the instruction fields it carries come from the decode
+//! Tested by the round-trip tests below; the instruction fields it carries come from the decode
 //! (`FlowOp`, `decode_cache.rs`) and are checked against `Core::step` by `diff.rs`.
 //!
 //! | Kind | `a` | `b` |
@@ -18,22 +18,22 @@
 //! from interrupt, bits 8..=9 instruction length in parcels (1..=3), so the fall-through pc is
 //! `u.pc + len` without a decode lookup.
 
-/// Mask of the condition code in a branch word. VERIFIED: the condition field of the decode is 5
+/// Mask of the condition code in a branch word. Same as: the condition field of the decode is 5
 /// bits wide (0..=31), `a_branch_word_round_trips_every_field`.
 pub(in crate::core) const COND_MASK: u32 = 0x1F;
-/// Delayed branch (two delay slots follow in the same block). VERIFIED: internal layout, no
+/// Delayed branch (two delay slots follow in the same block). Tested: internal layout, no
 /// overlap with the other fields (`the_fields_do_not_overlap_and_stay_clear_of_the_register_flag`).
 pub(in crate::core) const DELAYED: u32 = 1 << 5;
-/// The branch pushes a return address. VERIFIED: internal layout, as `DELAYED`.
+/// The branch pushes a return address. Tested: internal layout, as `DELAYED`.
 pub(in crate::core) const CALL: u32 = 1 << 6;
-/// `RTI`: the return also ends the service of an interrupt. VERIFIED: internal layout, as `DELAYED`.
+/// `RTI`: the return also ends the service of an interrupt. Tested: internal layout, as `DELAYED`.
 pub(in crate::core) const RTI: u32 = 1 << 7;
-/// Shift of the instruction length. VERIFIED: internal layout, as `DELAYED`.
+/// Shift of the instruction length. Tested: internal layout, as `DELAYED`.
 const LEN_SHIFT: u32 = 8;
-/// Mask of the instruction length (after the shift). VERIFIED: lengths 1..=3 fit two bits (the
+/// Mask of the instruction length (after the shift). Tested: lengths 1..=3 fit two bits (the
 /// longest instruction is 3 parcels, `visa/classify.rs`), `a_branch_word_round_trips_every_field`.
 const LEN_MASK: u32 = 0b11;
-/// `DO_COUNT`: the count comes from a universal register. VERIFIED: bit 31 is above any 16-bit
+/// `DO_COUNT`: the count comes from a universal register. Tested: bit 31 is above any 16-bit
 /// immediate count (`the_fields_do_not_overlap_and_stay_clear_of_the_register_flag`).
 pub(in crate::core) const FROM_REG: u32 = 1 << 31;
 
@@ -118,6 +118,7 @@ mod tests {
         let all = Branch::new(31, 3, true, true, true).0;
         assert_eq!(all, COND_MASK | DELAYED | CALL | RTI | 3 << LEN_SHIFT);
         assert_eq!(all & FROM_REG, 0);
+        assert!(FROM_REG > u32::from(u16::MAX), "above any immediate count");
         let masks = [COND_MASK, DELAYED, CALL, RTI, LEN_MASK << LEN_SHIFT];
         for (i, a) in masks.iter().enumerate() {
             for b in &masks[i + 1..] {

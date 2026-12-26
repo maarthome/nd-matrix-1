@@ -10,7 +10,7 @@
 //! is the carry of `x + y + 1` when the tie rounded up, of `x + y` otherwise.
 use super::Core;
 
-const STKY_AOS: u32 = 1 << 2;
+pub(in crate::core) const STKY_AOS: u32 = 1 << 2;
 
 impl Core {
     /// Writes `r` to `Rn` and sets the five fixed-point ALU flags.

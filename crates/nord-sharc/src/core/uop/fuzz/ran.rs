@@ -2,12 +2,10 @@
 //!
 //! OWNER: W3-FUZZ. Split out of `scenario.rs` (design P11) so that file stays under the size rule.
 use super::kinds::Count;
+use crate::core::fixed_alu::STKY_AOS;
 use crate::core::uop::config::UopStats;
 use crate::core::uop::verify::compare::ExactDiff;
 use crate::core::uop::verify::fuzz::DiffRun;
-
-/// Sticky bit AOS of STKY (ALU overflow). VERIFIED: `core/fixed_alu.rs::STKY_AOS`, bit 2.
-const STKY_AOS: u32 = 1 << 2;
 
 /// What the run reached at the integer edges, read from the interpreter core at the end of the plan
 /// (a start state with the sticky bits clear, so a bit that is set was set by the run).

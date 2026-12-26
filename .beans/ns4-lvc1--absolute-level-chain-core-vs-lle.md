@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-21T00:00:00Z
-updated_at: 2026-12-21T00:00:00Z
+updated_at: 2026-12-26T23:00:00Z
 parent: ns4-lle1
 ---
 
@@ -32,3 +32,5 @@ Default audio changes (D22 / D136 guard and owner approval).
 New `crates/nord-core/src/level_chain.rs` (10 tests), `engine/tests_level_chain.rs` (2 tests), research note, D369, OQ24 and ROADMAP lines. No render change. 2026-12-23: the D49 25 dB piano / organ spread is budgeted stage by stage (`docs/research/level-spread-budget.md`): 18.9 dB on the same clips, per clip. 2026-12-23: `--firmware-piano-fx1` (default render unchanged), `tools/lle_piano_organ_balance.py`.
 
 2026-12-26 sweep: left: Farfisa and other organ residuals against the LLE lane, and hardware clips at a known fader (OQ86).
+
+2026-12-26 web recordings ([web-recordings-piano-fx](../docs/research/web-recordings-piano-fx.md)): no recording states a level with the master setting; the Stage 4 has no USB audio, so an absolute level needs a calibrated interface.

@@ -93,6 +93,7 @@ pub const FX2: FxCore = FxCore {
 /// writer, a service routine that copies the start address of DMA channel 4 (`DM(0x31022204)`),
 /// so it follows the buffer the DMA holds. ASSUMED: writing the ping value before every pass (one
 /// buffer set, no alternation).
+/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
 pub const PING_VALUE: u32 = 0x2830_0830;
 /// The pass counter of Core1 (alias of its `DM(0xB0141)`) and the copy Core2 keeps.
 pub const PEER_COUNTER: u32 = 0x282C_0504;

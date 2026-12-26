@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-26T09:00:00Z
+updated_at: 2026-12-26T18:00:00Z
 parent: ns4-lle1
 ---
 
@@ -39,3 +39,5 @@ None yet: audit entry only. Related: `ns4-jc3j`, `docs/research/synth-unison-lev
 2026-12-26 sweep: left: P-block words for Unison 0 to 3 on SUPER 0, MULTI 1 and SHAPE 0 (the mapping is still ASSUMED for stage types other than saw and SUPER 3, [synth-stage-unison](../docs/research/synth-stage-unison.md)) and the hardware recording; `--synth-stage-unison` stays opt-in.
 
 2026-12-26 (W15): `a = b = Unison` and the block words are VERIFIED for all 74 types ([w15-synth-probes](../docs/research/w15-synth-probes.md) s2). No separate LLE trace needed: the words are what the ARM sends, and the stage sweep at Unison 0..3 exists. Left: hardware recording.
+
+2026-12-26 web hunt: no public Unison 0 against N pair on one note was found ([synth-recordings-web-hunt](../docs/research/synth-recordings-web-hunt.md)); new amazona program and audio pairs are mixed. Left: hardware recording; video leads are listed for the owner.

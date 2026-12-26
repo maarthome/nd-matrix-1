@@ -1,7 +1,8 @@
-//! The typed Leslie port against the tagged port: equal state after every call.
+//! The Leslie equations (`fw_leslie_eq_*.rs`) against the tagged port: equal state after every
+//! call.
 //!
-//! VERIFIED: two machines, one with `native = false` (the tagged chunks), one with the typed
-//! chunks, run on the same input rows and speed words; every register (with its tag), pointer,
+//! VERIFIED: two machines, one with `native = false` (the tagged chunks), one with the
+//! equations, run on the same input rows and speed words; every register (with its tag), pointer,
 //! flag and memory word is equal after each call. The tagged port is the oracle-checked one
 //! (`tests_fw_leslie_golden`).
 

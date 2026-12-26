@@ -970,6 +970,12 @@ fn panic(state: &mut Stage4PanelState, audio: &AudioHandle) {
     audio.send_command(AudioCommand::Program(ProgramEdit::Panic));
 }
 
+/// Morph ribbon levels in `Telemetry::morph` order (wheel, pedal, aftertouch). The engine's
+/// values, so hardware MIDI moves the pills; the UI values when no engine publishes.
+fn morph_levels(t: Option<&nord_core::engine::Telemetry>, wheel: f32, at: f32) -> [f32; 3] {
+    t.map_or([wheel, 0.0, at], |t| t.morph)
+}
+
 fn render_morph_ribbon(
     ui: &mut Ui,
     state: &mut Stage4PanelState,
@@ -983,11 +989,15 @@ fn render_morph_ribbon(
                 .strong()
                 .color(TEXT_MUTED),
         );
+        let levels = morph_levels(
+            audio.telemetry().latest().get(),
+            state.mod_wheel,
+            modern.aftertouch,
+        );
         for (idx, lbl, lvl) in [
-            (0u8, "Mod Wheel", state.mod_wheel),
-            (1u8, "Aftertouch", modern.aftertouch),
-            // no control pedal value reaches the UI
-            (2u8, "Ctrl Pedal", 0.0_f32),
+            (0u8, "Mod Wheel", levels[0]),
+            (1u8, "Aftertouch", levels[2]),
+            (2u8, "Ctrl Pedal", levels[1]),
         ] {
             let active = modern.morph_assign_source == Some(idx);
             if morph_capsule_pill(ui, lbl, active || lvl > 0.05, active, lvl)
@@ -1264,6 +1274,16 @@ mod showback_tests;
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_morph_pills_show_the_engine_control_pedal() {
+        let t = nord_core::engine::Telemetry {
+            morph: [0.1, 0.8, 0.3],
+            ..Default::default()
+        };
+        assert_eq!(super::morph_levels(Some(&t), 0.5, 0.6), [0.1, 0.8, 0.3]);
+        assert_eq!(super::morph_levels(None, 0.5, 0.6), [0.5, 0.0, 0.6]);
+    }
+
     use super::*;
 
     #[test]

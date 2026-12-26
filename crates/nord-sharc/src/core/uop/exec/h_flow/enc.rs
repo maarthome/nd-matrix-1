@@ -9,7 +9,7 @@ use crate::core::decode_cache::{DecodedOp, FlowOp, MoveOp};
 use crate::core::support::CODE;
 use crate::core::uop::lower::decode::decode_at;
 
-/// Condition code `TRUE` (always). VERIFIED: every builder decodes back to cond 31
+/// Condition code `TRUE` (always). Tested: every builder decodes back to cond 31
 /// (`every_builder_decodes_to_the_operation_it_names`).
 pub(in crate::core) const TRUE: u8 = 31;
 
@@ -124,7 +124,7 @@ pub(in crate::core) fn load_imm(ureg: u8, value: u32) -> Vec<u16> {
     }
 }
 
-/// `NOP`. VERIFIED: decodes to `DecodedOp::Nop` (`lower::flow::chain`, `harness::tests`).
+/// `NOP`. Tested: decodes to `DecodedOp::Nop` (`lower::flow::chain`, `harness::tests`).
 pub(in crate::core) const NOP: u16 = 0x0001;
 
 /// A program under construction: parcels from `CODE`.
@@ -188,6 +188,14 @@ mod tests {
             }
             (op, _) => panic!("{p:04x?} decodes to {op:?}"),
         }
+    }
+
+    #[test]
+    fn the_true_condition_lists_without_an_if() {
+        let words = jump(TRUE, 0x12_3456, false, false);
+        let insns = crate::visa::tile(&words).0;
+        let line = crate::visa::listing_line(0, &insns[0]);
+        assert!(!line.contains("IF "), "{line}");
     }
 
     #[test]
