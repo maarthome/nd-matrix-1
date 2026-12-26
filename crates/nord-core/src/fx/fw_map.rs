@@ -89,8 +89,10 @@ pub fn cmp_makeup(v: f32) -> f32 {
 }
 
 /// Attack pair of the compressor (`c[-0x20]`, `c[-0x1F]`), the same for every `kCmpAmt` value; at
-/// `kCmpResponse` 0 (see [`CMP_RESPONSE_ATTACK_WORDS`] for 1). VERIFIED words, EMPIRICAL roles (position only).
-pub const CMP_ATTACK: [f32; 2] = [0.102_071, 1.0];
+/// `kCmpResponse` 0 (see [`CMP_RESPONSE_ATTACK_WORDS`] for 1). VERIFIED words (the left one is the
+/// response 0 word, read from the image by `fx::fw_params` test `the_slow_words_are_the_image_words`),
+/// EMPIRICAL roles (position only).
+pub const CMP_ATTACK: [f32; 2] = [f32::from_bits(CMP_RESPONSE_ATTACK_WORDS[0]), 1.0];
 /// `kCmpResponse` (0, 1) written to the left attack word `c[-0x20]` (`DM(0xB0148)`): `f32` bit
 /// patterns of the Q16.16 capture. VERIFIED words: `docs/research/data/fx-small-id-laws.csv` rows
 /// `0x1ab ... 0xb0148 ... q16` (made by `tools/arm_edit_knobs.py capture --small`; checked against the
@@ -102,8 +104,9 @@ pub const CMP_RESPONSE_ATTACK_WORDS: [u32; 2] = [0x3DD1_0AC8, 0x3CBA_9680];
 /// [`CMP_RESPONSE_ATTACK_WORDS`], the right word `c[-0x1D]` stays `0.04`.
 pub const CMP_RESPONSE_RELEASE_WORDS: [u32; 2] = [0x39F1_8800, 0x3B16_D300];
 
-/// Release pair of the compressor (`c[-0x1E]`, `c[-0x1D]`). VERIFIED words, EMPIRICAL roles.
-pub const CMP_RELEASE: [f32; 2] = [4.607e-4, 0.04];
+/// Release pair of the compressor (`c[-0x1E]`, `c[-0x1D]`). VERIFIED words (same check as
+/// [`CMP_ATTACK`]), EMPIRICAL roles.
+pub const CMP_RELEASE: [f32; 2] = [f32::from_bits(CMP_RESPONSE_RELEASE_WORDS[0]), 0.04];
 
 /// Amp drive stage phase target `c[-0x20]` of `kAmpDrive` (module `0xC04438D8#0`): `v / 127`.
 /// VERIFIED words (all ten Amp types), EMPIRICAL role (drive amount, not an oscillator phase).
