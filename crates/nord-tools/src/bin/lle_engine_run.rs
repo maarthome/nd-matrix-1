@@ -15,7 +15,7 @@
 //!                [--no-dsp-ready] [--trace-smp-voice] [--irq-tick-step N] [--trace-sy-store ADDR:LEN] [--sy-service-feed] [--boot-gpio-ready] [--boot-budget N]
 //!                [--sample FILE.nsmp4 [--sample-layer a|b|c=FILE]... [--sample-bind-after TICK]]
 //!                [--dsp-message TICK:PATH:COMM:WORD:VALUE]... [--flow-comm]
-//!                [--fx-reverb off|0..=11] [--fx-routing assumed|firmware] [--smp-bus-tap] [--smp-gates TICK] [--fx-to-rotary] [--legacy-sy-two-isrs]
+//!                [--fx-reverb off|0..=11] [--fx-routing assumed|firmware] [--smp-bus-tap] [--fx-to-rotary] [--legacy-sy-two-isrs]
 //!   --fx-routing  `firmware` (D482, D1106) wires the tone chips to the FX cores as the images'
 //!            SPORT DMA descriptors do. It is the default when the images carry every chip of that
 //!            plan and no option needs the assumed routes (`--smp-bus-tap`, `--fx-to-rotary`,
@@ -28,8 +28,9 @@
 //!            selects that program reverb (v1.66 images; `off` is the dry reference)
 //!   --fx-to-rotary opt-in: the FX cores' To Rotary bus runs through the Leslie on PNO core 1 and
 //!                back (`nord_lle::rotary_loop`); needs PNO, `--fx-reverb` and the assumed routing
-//!   --smp-gates TICK  opt-in stand-in: writes 1.0 to the four SMP post stage gate words at TICK,
-//!                  so the piano reaches the firmware FX routing (`lle-mixed-program-piano.md`)
+//!   The sample DSP's IIR accelerator (the piano rocker filters) runs by default, so the piano
+//!            reaches the SMP ring through the post stage as the firmware leaves it, gates closed
+//!            (`docs/research/smp-gate-job.md`); `NS4_LLE_IIR_ACCEL=0` opts out
 //!   --smp-bus-tap  opt-in: the piano chip is read at its layer bus (unity stand-in, ASSUMED level);
 //!            needs the assumed routing
 //!   --flow-comm  after the boot, count the calls of the DSP link flow control routine by the comm
@@ -700,6 +701,7 @@ fn run(args: &[String]) -> Result<String, String> {
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    nord_lle::load::default_iir_accel_on();
     match run(&args) {
         Ok(t) => print!("{t}"),
         Err(e) => {

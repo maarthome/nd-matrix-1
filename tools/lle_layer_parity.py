@@ -3,8 +3,8 @@
 
 `lle_layer_solo` writes the whole program, the organ, each synth layer and the piano alone, with the
 native renders, in the work layout of `lle_full_census.py`. This tool runs the LLE on every part
-with the census configuration (firmware routing and the Master Clock feed; the piano on the assumed
-routing and the SMP bus tap, or with `run --mixed-piano` on the firmware routing too) and prints
+with the census configuration (firmware routing and the Master Clock feed, the piano through the
+SMP post stage; `run --piano-bus-tap` reads it at the layer bus instead) and prints
 the levels of both sides.
 
     cargo build --release -p nord-tools --bin lle_layer_solo --bin lle_engine_run
@@ -176,9 +176,9 @@ def cmd_run(ns: argparse.Namespace) -> int:
     script = [f"{ns.on}:on:{ns.note}:{ns.velocity}", f"{ns.off}:off:{ns.note}"]
     exe = (ns.bin / "lle_engine_run").resolve()
     stamp = census.oracle_stamp(ns.lle_dir, exe) + f"\n{ns.ticks} {script}"
-    census.claim_work(work, stamp + " mixed-piano" if ns.mixed_piano else stamp)
-    if ns.mixed_piano:
-        census.mark_mixed_piano(work, every_piano=True)
+    census.claim_work(work, stamp + " piano-bus-tap" if ns.piano_bus_tap else stamp)
+    if ns.piano_bus_tap:
+        census.mark_piano_bus_tap(work)
     jobs = [(row, v) for row in census.load_index(work) for v in ["wet", "dry"]]
     jobs = [(row, v) for row, v in jobs if not census.done(work, row["slug"], v)]
     with ThreadPoolExecutor(ns.jobs) as pool:
@@ -213,7 +213,7 @@ def parser() -> argparse.ArgumentParser:
             p.add_argument("--note", type=int, default=43)
             p.add_argument("--velocity", type=int, default=100)
             p.add_argument("--jobs", type=int, default=4)
-            p.add_argument("--mixed-piano", action="store_true")
+            p.add_argument("--piano-bus-tap", action="store_true")
     return ap
 
 

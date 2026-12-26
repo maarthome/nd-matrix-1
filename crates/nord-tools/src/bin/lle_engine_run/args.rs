@@ -11,8 +11,6 @@ use std::path::PathBuf;
 
 #[path = "events.rs"]
 mod events;
-#[path = "smp_gates.rs"]
-mod smp_gates;
 
 pub struct Args {
     pub dir: PathBuf,
@@ -135,7 +133,6 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
             "--note-on" | "--note-off" | "--cc" | "--pc" => a.events.push(parse_event(k, &val()?)?),
             "--bend" => a.events.push(parse_bend(&val()?)?),
             "--dsp-message" => a.dsp_messages.push(parse_dsp_message(&val()?)?),
-            "--smp-gates" => a.dsp_messages.extend(smp_gates::parse(&val()?)?),
             "--npno" => a.npno = Some(val()?.into()),
             "--no-arm" => a.no_arm = true,
             "--wav" => a.wav = Some(val()?),

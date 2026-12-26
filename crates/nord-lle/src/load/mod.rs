@@ -27,6 +27,7 @@ use nord_sharc::runner::lle_system::wrap_node;
 use nord_sharc::runner::pass_sched::Engine;
 use nord_sharc::runner::periph_run::PeriphOpts;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// `(comm, core, chip directory, file, preset, node name)` of every DSP slot. ORG core 1 runs under
 /// its own preset `org1` (`live_presets::org1_preset`): under `org` it never returns to a poll loop.
@@ -101,9 +102,25 @@ pub fn read_dir(dir: &Path) -> Result<Images, String> {
 /// Opt-in env var enabling the SHARC+ FIR0 accelerator on PNO core 1 (`core::periph::fir_accel`).
 pub const FIR_ACCEL_ENV: &str = "NS4_LLE_FIR_ACCEL";
 
-/// Opt-in env var enabling the ADSP-214xx IIR accelerator on the sample DSP
-/// (`core::periph::iir_accel`).
+/// Env var of the ADSP-214xx IIR accelerator on the sample DSP (`core::periph::iir_accel`):
+/// opt-in for the library and the golden harness, default on in `lle_engine_run`
+/// ([`default_iir_accel_on`]), where `0` opts out.
 pub const IIR_ACCEL_ENV: &str = "NS4_LLE_IIR_ACCEL";
+
+static IIR_ACCEL_DEFAULT: AtomicBool = AtomicBool::new(false);
+
+/// Makes the IIR accelerator the default of this process (`lle_engine_run`). The SMP post stage
+/// plays the accelerator's output whenever its gate is closed, the normal state while a key sounds,
+/// so without the model the piano never reaches the SMP ring
+/// (`docs/research/smp-gate-job.md` s7 and s8).
+pub fn default_iir_accel_on() {
+    IIR_ACCEL_DEFAULT.store(true, Ordering::Relaxed);
+}
+
+/// Whether the accelerator runs: the env value when set, else the process default.
+fn iir_accel_wanted(env: Option<&str>, default_on: bool) -> bool {
+    env.map_or(default_on, |v| opt_in_value(Some(v)))
+}
 
 /// Whether an env var string enables an opt-in LLE feature (default off).
 pub fn opt_in_value(val: Option<&str>) -> bool {
@@ -122,7 +139,11 @@ pub fn periph_for(preset: &str) -> PeriphOpts {
     PeriphOpts {
         epdma: matches!(preset, "pno" | "org" | "org1"),
         epchain: preset == "smp",
-        iir_accel: preset == "smp" && opt_in_value(std::env::var(IIR_ACCEL_ENV).ok().as_deref()),
+        iir_accel: preset == "smp"
+            && iir_accel_wanted(
+                std::env::var(IIR_ACCEL_ENV).ok().as_deref(),
+                IIR_ACCEL_DEFAULT.load(Ordering::Relaxed),
+            ),
         fir_accel: preset == "pno" && opt_in_value(std::env::var(FIR_ACCEL_ENV).ok().as_deref()),
         // FX, PNO and ORG run on an ADSP-2157x (SHARC+); SY1SY2 and SMP on an ADSP-21489
         sharc_plus: !matches!(preset, "sy" | "smp"),
@@ -267,6 +288,14 @@ mod tests {
             "2 ARM files and 7 other chip files: {:?}",
             im.missing
         );
+    }
+
+    #[test]
+    fn the_accelerator_follows_the_env_over_the_process_default() {
+        assert!(!iir_accel_wanted(None, false));
+        assert!(iir_accel_wanted(None, true));
+        assert!(!iir_accel_wanted(Some("0"), true), "0 opts out");
+        assert!(iir_accel_wanted(Some("1"), false));
     }
 
     #[test]

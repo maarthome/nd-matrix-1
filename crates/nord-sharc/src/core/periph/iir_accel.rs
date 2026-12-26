@@ -15,7 +15,8 @@
 //! | `IIR_SS` writes the states back into the `dk2, dk1` words of the coefficient buffer when the run it was set for ends, so a reload keeps them | ASSUMED (HRM: "Saving Updated Dk State in Internal Memory"; the SMP interrupt waits for it before it reloads) |
 //! | A run completes inside the register write (no cycle model) | ASSUMED |
 //!
-//! Opt-in (`Core::enable_iir_accel`, `NS4_LLE_IIR_ACCEL=1`); off by default.
+//! Opt-in (`Core::enable_iir_accel`, `NS4_LLE_IIR_ACCEL=1`); off by default in the core and the
+//! golden harness. `lle_engine_run` turns it on by default (`nord_lle::load::default_iir_accel_on`).
 
 use super::Bus;
 
