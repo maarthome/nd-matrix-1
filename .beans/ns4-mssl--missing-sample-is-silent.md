@@ -23,4 +23,4 @@ Play what the firmware plays.
 A CLI or panel message naming the missing file.
 
 ## Summary of Changes
-`SynthLayer::sample_silence`, D0000.
+`SynthLayer::sample_silence`, D1759.

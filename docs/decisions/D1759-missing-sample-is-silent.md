@@ -1,4 +1,4 @@
-### D0000. A SAMPLES layer without its sample is silent
+### D1759. A SAMPLES layer without its sample is silent
 
 - **Status:** accepted
 - **Decided by:** owner (standing approval of validated defaults: "pode ligar tudo q estiver validado"), applied by an agent

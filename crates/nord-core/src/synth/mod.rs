@@ -788,7 +788,7 @@ pub struct SynthLayer {
     /// [`SYNTH_POOL_VOICES`] slots, of which [`Self::voice_limit`] are used (heap: see
     /// `uni_stages`).
     voices: Vec<SynthVoice>,
-    /// A `SAMPLES` layer with no sample sounds nothing, as the firmware (D0000). `false` is the
+    /// A `SAMPLES` layer with no sample sounds nothing, as the firmware (D1759). `false` is the
     /// old sawtooth stand-in (`--legacy-synth-sample-silence`).
     ///
     /// VERIFIED (run): the ARM posts no sample voice when the program's sample is not on flash,

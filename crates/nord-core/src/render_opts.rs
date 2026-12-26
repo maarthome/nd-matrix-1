@@ -807,7 +807,7 @@ pub struct FirmwareOptions {
     /// default since D1599; `--legacy-synth-voice-pool` opts out.
     pub synth_fw_voice_pool: bool,
     /// `SynthLayer::sample_silence`: a `SAMPLES` layer without its sample is silent. On by
-    /// default since D0000; `--legacy-synth-sample-silence` opts out.
+    /// default since D1759; `--legacy-synth-sample-silence` opts out.
     pub synth_sample_silence: bool,
     /// `--synth-vibrato-law`: `SynthLayer::fw_vibrato_law` (the firmware's depth, delay and rate).
     pub synth_vibrato_law: bool,
