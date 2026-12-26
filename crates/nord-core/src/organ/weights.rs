@@ -37,8 +37,9 @@ pub const UNIT_WEIGHT: f32 = 127.0 * 1008.0 * WEIGHT_SCALE;
 /// `b3_fw_key_tables.rs`).
 ///
 /// VERIFIED (run): the bank words `DM 0x957DE..` PNO core 1 receives at a key-down in
-/// `lle_engine_run` (four factory Pipe programs, note 60, velocities 30 and 100) read
-/// `d7 * 2032 * 2^-23` for drawbar levels `d7` = 3, 13, 22, 62, 127
+/// `lle_engine_run --dump-msgs` (`Cathedral Pipes`, note 60, velocities 30 and 100) read
+/// `d7 * 2032 * 2^-23` for drawbar levels `d7` = 22 and 127. EMPIRICAL (run, not repeated): the
+/// same for `d7` = 3, 13, 62 and three more factory Pipe programs
 /// (`docs/research/organ-pipe-b3-chain.md`). The 1008 of [`UNIT_WEIGHT`] came from a harness
 /// that passed velocity 127 to the key-down handler (ASSUMED there, `organ-weights.md` s2). Which
 /// ARM value gives 256 is not traced.
@@ -302,5 +303,13 @@ mod tests {
             w.step();
         }
         assert_eq!(w.current()[3], 0.0);
+    }
+
+    /// The words the ARM sends (`tools/arm_organ_weights.py script`, note 60: `a` of the four
+    /// keyed wheels, then of all 92 in the update).
+    #[test]
+    fn the_smoothing_coefficients_are_the_arm_words() {
+        assert_eq!(A_KEY_DOWN_BITS, 0x3C1D_F380);
+        assert_eq!(A_UPDATE_BITS, 0x3B8B_F800);
     }
 }
