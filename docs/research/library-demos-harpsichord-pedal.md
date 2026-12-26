@@ -1,7 +1,7 @@
 # Nord Piano Library demos: French Harpsichord, and pedal events on grands and uprights
 
 - **Checked:** 2026-12-26 (`main` at `e6a25931`, OS v1.66, factory bank RevK v1.66)
-- **Sources (downloaded locally, never committed):** the demo audio of the [French Harpsichord 1D](https://www.nordkeyboards.com/sounds/piano-library/french-harpsichord-1d/) page (one mp3, 33.4 s) and 57 demo files from 27 grand and upright pages of the [Nord Piano Library](https://www.nordkeyboards.com/sounds/piano-library/); Transkun for harpsichord notes; `ns4 render-patch` of the factory `French Harpsi` program. The measurement scripts are scratch files and are not committed.
+- **Sources (downloaded locally, never committed):** the demo audio of the [French Harpsichord 1D](https://www.nordkeyboards.com/sounds/piano-library/french-harpsichord-1d/) page (one mp3, 33.4 s) and 57 demo files from 27 grand and upright pages of the [Nord Piano Library](https://www.nordkeyboards.com/sounds/piano-library/); Transkun 2.0.1 for harpsichord notes; ffmpeg 6.1.1; `ns4 render-patch` of the factory `French Harpsi` program. Measures: [`tools/library_demo_events.py`](../../tools/library_demo_events.py) (s4). Links, sizes and checksums: [data CSV](data/library-demos-harpsichord-pedal.csv).
 - **Question:** what do these demos show about the harpsichord sound against our render, and is there an isolated pedal event that [piano-pedal-noise-compare](piano-pedal-noise-compare.md) (signature banks only) missed?
 
 Every number is **EMPIRICAL**. No default or constant changed. Which instrument, effects and settings made any of these demos is not stated.
@@ -35,7 +35,7 @@ Notes, velocities and pedal are estimated from the audio. The program adds a Sta
 
 Searched: the lead before the first note, the tail after the last one, and quiet-floor transients elsewhere (10 ms windows, a rise of 10 dB, at least 20 dB under the file's loud level).
 
-- **No page mentions pedal noise.** Two pages say reverb was added. Whether a pedal noise file was loaded cannot be told.
+- **No page mentions pedal noise.** One page says its demo had reverb added. Whether a pedal noise file was loaded cannot be told.
 - **Most transients are notes:** nearly all are strongly tonal, many at the same 89 s mark of the "Dynamic" demos.
 - **One candidate**, not attributable:
 
@@ -60,6 +60,50 @@ A video of a Stage 4 playing `White Grand` with Pedal Noise on, supplied by the 
 - The default press is about 17 dB louder against the chord than on the video, the opt-in voicing about 4 dB.
 - A phone microphone cuts low frequencies and may run a level control, and the chord velocity is unknown, so these are rough. The direction agrees with the recordings in [forum-two-grands-reverb-smp](forum-two-grands-reverb-smp.md) s4.
 - **No default changes; the owner decides** ([D1424](../decisions/D1424-modelled-pedal-noise-is-the-default.md)).
+
+## 4. Reproduce
+
+| Source | Link | Bytes | SHA-256 |
+|---|---|---:|---|
+| Factory bank RevK v1.66 | [vendor download](https://assets.nordkeyboards.com/media/documents/UTQHpgLs/Nord%20Stage%204%20Factory%20Restore%20RevK%20v1.66.ns4b) | 3,143,490,731 | `287e80ddaf1725d0c59449aaa586d796eb9837e8e11910dce9d3ea4d19c55ab0` |
+| The 58 demo files | [data CSV](data/library-demos-harpsichord-pedal.csv), one row each | | |
+
+The video of s3 is not measured here; its record is in pull request 1754.
+
+Download each CSV link into one directory (spaces as `_`), in git-ignored `.reference/`, and check it:
+
+```text
+python tools/library_demo_events.py hashes URLS.txt DIR        # URLS.txt: the url column
+python tools/library_demo_events.py scan DIR/*.mp3 DIR/*.wav   # s2
+```
+
+Section 1, with `B` = the factory bank, `P` = `Program/Bank B/French Harpsi.ns4p`:
+
+```text
+ffmpeg -i French4.mp3 -ar 44100 -ac 2 h.wav
+transkun h.wav h.mid && python tools/midi_events.py h.mid --out h.json
+ns4 render-patch "$P" --backup "$B" --events h.json --frames 1700000 --wav def.wav
+  (again with --legacy-piano-keyup as kup.wav, plus --legacy-reverb-ring-words as kupcap.wav)
+python tools/library_demo_events.py keyoff h.wav 16.60 31.14   # also def.wav kup.wav kupcap.wav
+python tools/library_demo_events.py colour h.wav h.json        # also def.wav; subtract the two
+python tools/library_demo_events.py levels h.wav 29.4 0.25 7   # held decay, also def.wav
+```
+
+The velocity check of s1 scales every velocity in `h.json` by 0.6 and renders again.
+
+Section 3 renders, on `Program/Bank A/White Grand.ns4p` with `--frames 192000`:
+
+| Events file | Content |
+|---|---|
+| `ped.json` | `pedal`: `CC64` 0 to 127 in 21 steps from 0.5 s over 0.3 s, then 127 to 0 from 2.5 s |
+| `chd.json` | `events`: keys 48, 55, 64, 72, velocity 80, 0.5 to 2.5 s |
+
+```text
+python tools/library_demo_events.py press ped_def.wav chd_def.wav      # press=-15.7 release=-13.9
+python tools/library_demo_events.py press ped_salam.wav chd_salam.wav  # press=-29.0 release=-36.2
+```
+
+The `_salam` renders add `--salamander-pedal-noise`.
 
 ## Implications
 
