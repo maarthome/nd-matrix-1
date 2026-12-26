@@ -95,7 +95,7 @@ Section 3 renders, on `Program/Bank A/White Grand.ns4p` with `--frames 192000`:
 
 | Events file | Content |
 |---|---|
-| `ped.json` | `pedal`: `CC64` 0 to 127 in 21 steps from 0.5 s over 0.3 s, then 127 to 0 from 2.5 s |
+| `ped.json` | `pedal`: entries `{"t": seconds, "value": CC64}` (as `tools/midi_events.py` writes), 0 to 127 in 21 steps from 0.5 s over 0.3 s, then 127 to 0 from 2.5 s |
 | `chd.json` | `events`: keys 48, 55, 64, 72, velocity 80, 0.5 to 2.5 s |
 
 ```text
