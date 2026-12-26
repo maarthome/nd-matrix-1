@@ -119,3 +119,50 @@ fn the_rotor_equations_keep_the_state_with_random_rotor_words() {
 fn the_rotor_equations_keep_the_state_with_random_rotor_words_40_bit() {
     rotor_matches_the_tagged_steps::<E40>();
 }
+
+/// Replaces every word that holds an ordinary float (coefficients, gains, limits, filter states,
+/// fractions) with a random one. Pointers, lengths and counters are small integers and stay.
+fn scramble_floats<F: Fp>(c: &mut Core<F>, seed: &mut u32) {
+    for (base, len, off) in c.win {
+        for k in 0..len {
+            let w = c.mem[(off + k) as usize];
+            let exponent = (w >> 23) & 0xFF;
+            if (64..=140).contains(&exponent) {
+                *seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                let v = (*seed >> 8) as f32 / 16_777_216.0 * 1.8 - 0.9;
+                c.wr(base + k, v.to_bits());
+            }
+        }
+    }
+}
+
+fn scrambled_coefficients_match<F: Fp>(loud: f32) {
+    let (mut gen, mut eq) = (Core::<F>::new(), Core::<F>::new());
+    gen.native = false;
+    let (mut s1, mut s2) = (7, 7);
+    let mut x = 0x1234_5678u32;
+    for k in 0..600 {
+        if k % 25 == 0 {
+            scramble_floats(&mut gen, &mut s1);
+            scramble_floats(&mut eq, &mut s2);
+        }
+        let row = [0; 4].map(|_| {
+            x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            ((x >> 8) as f32 / 16_777_216.0 - 0.5) * loud
+        });
+        let (a, b) = (gen.call(row), eq.call(row));
+        assert_eq!(a.map(f32::to_bits), b.map(f32::to_bits), "call {k}");
+        assert!(state(&gen) == state(&eq), "state after call {k}");
+    }
+}
+
+#[test]
+fn the_equations_keep_the_state_with_random_coefficients_and_loud_input() {
+    scrambled_coefficients_match::<f32>(1.6);
+    scrambled_coefficients_match::<f32>(40.0);
+}
+
+#[test]
+fn the_equations_keep_the_state_with_random_coefficients_40_bit() {
+    scrambled_coefficients_match::<E40>(12.0);
+}

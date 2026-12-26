@@ -4,7 +4,7 @@
 //! multiplier bits and arithmetic-exception bits of each element in place (no PE swap), PEx first
 //! like the interpreter, so every effect equals running the op on each element in turn.
 //!
-//! Provenance: VERIFIED equal to the interpreter's `exec_compute_op` run on PEx then PEy, for
+//! Provenance: Tested equal to the interpreter's `exec_compute_op` run on PEx then PEy, for
 //! register values, float extensions, ALU and multiplier flags, ASTAT bits and STKY bits, by
 //! `pair_exec_equals_the_interpreter_on_both_elements` (random state, every rounding mode).
 // Called from the lowering once it takes the paired form; until then only the tests use it.

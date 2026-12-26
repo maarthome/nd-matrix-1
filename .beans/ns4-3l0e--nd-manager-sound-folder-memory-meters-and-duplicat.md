@@ -28,4 +28,4 @@ Plan the physical keyboard within its memory.
 - Memory units and pack banks stay ASSUMED (OQ101); the Factory Restore sizes rule out decimal gigabytes.
 - Ported to the manager window, not to `modern_ui`.
 
-2026-12-26 sweep: left: all four criteria; `crates/nord-core/src/cbin/` has no `sound_folder.rs` or `sound_names.rs` and `crates/nord-manager/src/` has no memory meter or duplicate finder. The memory unit needs a check against Nord Sound Manager.
+2026-12-26 sweep (corrected): the feature exists (`crates/nord-core/src/cbin/sound_{folder,memory,duplicates}.rs`, `crates/nord-manager/src/ui/{sound_folder,meters,duplicates}.rs`). Left, the four criteria: a review against fork PR #3 (the fork was not readable), the memory unit against Nord Sound Manager, the pack bank decision, and a `modern_ui` port (the views are in the manager window).

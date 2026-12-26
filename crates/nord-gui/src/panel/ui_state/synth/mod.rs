@@ -37,13 +37,12 @@ pub struct SynthUi {
     /// SUSTPED of the section (Shift+Layer A): the layers follow the sustain pedal.
     pub sustped: bool,
     /// PSTICK of each layer (Shift+Layer B, manual p.28: for the selected layer): the layer
-    /// follows the pitch stick. Read the focused layer's value with [`Self::pstick_on`].
+    /// follows the pitch stick. Indexed by layer.
     pub pstick: [bool; 3],
-    /// PSTICK/RNG bend range of each layer in semitones (manual p.28), `1..=12`. Read the focused
-    /// layer's value with [`Self::pstick_range_now`].
+    /// PSTICK/RNG bend range of each layer in semitones (manual p.28), `1..=12`, indexed by layer.
     pub pstick_range: [i8; 3],
-    /// SECTION EDIT is active (manual p.43): every edit reaches all three layers, like GROUP.
-    /// The plugin editor copies `ProgramUi::section_edit_active()` here.
+    /// SECTION EDIT latch (manual p.43). The plugin editor copies
+    /// `ProgramUi::section_edit_active()` here; no Synth edit reads it since TD-37.
     pub section_edit: bool,
     pub group_filter: Latch,
     pub group_lfo: Latch,

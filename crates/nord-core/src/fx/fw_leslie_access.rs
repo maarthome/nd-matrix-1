@@ -1,4 +1,4 @@
-//! The pair accesses of the typed Leslie port (`fw_leslie_typed_*.rs`), a submodule of the
+//! The pair accesses of the Leslie equations and the typed cabinet routine, a submodule of the
 //! register machine of `fw_leslie_core.rs`.
 //!
 //! The typed steps inline a pair access about 700 times, so what is inlined is only the direct

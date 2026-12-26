@@ -14,11 +14,11 @@
 //! 3. a store writes `addr` when `cond_ok` and, in SIMD mode, `addr + 1` when `cond_y`;
 //! 4. a load of a data register (R or S) writes the register when `cond_ok` and, in SIMD mode, its
 //!    twin from `addr + 1` when `cond_y`; a register that is not a data register has no twin, so in
-//!    SIMD mode it loads when either element's condition holds (VERIFIED in the interpreter by the
+//!    SIMD mode it loads when either element's condition holds (as the interpreter does, see the
 //!    census cases it cites: `IF cc M12 = DM(I0, M0)` over 10 conditions and SIMD states);
 //! 5. the broadcast load of `I1` / `I9` runs whenever the instruction did.
 //!
-//! VERIFIED: equal to one `Core::step` (every field `exact_diff` compares) on random full states in
+//! Tested: equal to one `Core::step` (every field `exact_diff` compares) on random full states in
 //! scalar and PEy mode with random flags on both elements, 4000 cases over the 16 reachable kinds,
 //! max err 0: `every_conditional_kind_equals_the_interpreter_on_random_states`; a mutant that gates
 //! the PEy twin with the wrong element's condition fails it.

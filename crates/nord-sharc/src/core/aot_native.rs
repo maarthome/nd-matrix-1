@@ -6,7 +6,7 @@
 //! returns `None` and the caller uses the bit-exact kernels of `aot_fast.rs`.
 //!
 //! Same idea as the guarded Cranelift path of the JIT (`jit.rs`, `emit_exact_float_op`), applied
-//! to the AOT lowering. Provenance: VERIFIED bit-identical to `aot_fast` (and so to the reference
+//! to the AOT lowering. Provenance: Tested bit-identical to `aot_fast` (and so to the reference
 //! kernels) wherever a kernel returns `Some`, by the randomized `guarded_*_equal_fast_kernels`
 //! tests below (every `Out` field compared); whether it is *faster* is measured, not assumed, in
 //! `docs/research/sharc-aot-native-float.md`.

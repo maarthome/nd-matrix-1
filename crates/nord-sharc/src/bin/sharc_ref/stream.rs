@@ -135,6 +135,38 @@ impl Runner {
 mod tests {
     use super::*;
 
+    /// The record offsets against the SY image (`NS4_LLE_DIR/SY/core1_sram.bin`, never committed):
+    /// the unpacker addresses a record through `I3 = rec + 0x26`.
+    #[test]
+    fn the_sy_listing_holds_the_staging_buffer_fields() {
+        use nord_sharc::visa::{listing_line, parcels_le, tile};
+        let Some(data) = std::env::var_os("NS4_LLE_DIR")
+            .and_then(|d| std::fs::read(std::path::Path::new(&d).join("SY/core1_sram.bin")).ok())
+        else {
+            eprintln!("SKIPPED: NS4_LLE_DIR not set or without SY/core1_sram.bin");
+            return;
+        };
+        let at = |sw: usize| {
+            let (insns, _) = tile(&parcels_le(&data[2 * sw..2 * sw + 6]));
+            listing_line(2 * sw, &insns[0])
+        };
+        let index = 0x26_i64;
+        for (sw, want) in [
+            (0x1C_11AF, format!("L1 = 0x{BUFFER_WORDS:x}")),
+            (
+                0x1C_1228,
+                format!("DM({}, I3)", i64::from(BASE_FIELD) - index),
+            ),
+            (
+                0x1C_1235,
+                format!("DM({}, I3)", i64::from(READ_PTR_FIELD) - index),
+            ),
+        ] {
+            let line = at(sw);
+            assert!(line.trim_end().ends_with(&want), "{line:?} is not {want:?}");
+        }
+    }
+
     fn temp_stream_file(name: &str, words: &[u32]) -> std::path::PathBuf {
         let dir = std::env::temp_dir().join("sharc_ref_stream_tests");
         std::fs::create_dir_all(&dir).unwrap();
