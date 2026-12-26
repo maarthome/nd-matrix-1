@@ -900,9 +900,6 @@ crates/nord-sharc/src/audio_clock.rs :: const MASTER_HALF_HZ :: no check named
 crates/nord-sharc/src/audio_clock.rs :: const PASS_PERIOD_NOMINAL_S :: no check named
 crates/nord-sharc/src/audio_clock.rs :: const PLL2148X_VCO_MAX_HZ :: no check named
 crates/nord-sharc/src/bin/sharc_ref/isr.rs :: //! :: no check named
-crates/nord-sharc/src/bin/sharc_ref/isr.rs :: const FIFO_INDEX_BIAS :: no check named
-crates/nord-sharc/src/bin/sharc_ref/stream.rs :: //! :: no check named
-crates/nord-sharc/src/bin/sharc_ref/stream.rs :: const READ_PTR_FIELD :: no check named
 crates/nord-sharc/src/core/alu.rs :: let af = u32::from(is_float_alu) << 10; :: no check named
 crates/nord-sharc/src/core/aot_fast.rs :: //! :: no check named
 crates/nord-sharc/src/core/aot_fast_sweep.rs :: //! :: no check named
@@ -1042,7 +1039,6 @@ crates/nord-sharc/src/core/periph/smpflash.rs :: const BANK_WORDS :: no check na
 crates/nord-sharc/src/core/periph/smpflash.rs :: const DIR_BASE :: no check named
 crates/nord-sharc/src/core/periph/smpflash.rs :: const GROUP_WORDS :: no check named
 crates/nord-sharc/src/core/periph/spi2.rs :: //! :: no check named
-crates/nord-sharc/src/core/periph/sru_replay.rs :: //! :: no check named
 crates/nord-sharc/src/core/reg_moves.rs :: _ => (self.read_ureg(sreg_complement(src).unwrap_or(src)), N :: no check named
 crates/nord-sharc/src/core/reg_moves.rs :: fn apply_move :: no check named
 crates/nord-sharc/src/core/reg_moves.rs :: fn apply_move_if :: no check named
@@ -1094,7 +1090,6 @@ crates/nord-sharc/src/runner/fx_run.rs :: const FX1 :: no check named
 crates/nord-sharc/src/runner/fx_run.rs :: const PING_VALUE :: no check named
 crates/nord-sharc/src/runner/fx_run.rs :: struct FxCore :: no check named
 crates/nord-sharc/src/runner/fx_run.rs :: struct FxPeer :: no check named
-crates/nord-sharc/src/runner/live_bus.rs :: //! :: no check named
 crates/nord-sharc/src/runner/live_bus.rs :: const BUS_SCALE :: no check named
 crates/nord-sharc/src/runner/live_presets.rs :: fn fx_preset :: no check named
 crates/nord-sharc/src/runner/live_presets.rs :: fn org_preset :: no check named
@@ -1116,7 +1111,6 @@ crates/nord-sharc/src/runner/lle_system.rs :: fn tone_tap :: no check named
 crates/nord-sharc/src/runner/msg.rs :: //! :: no check named
 crates/nord-sharc/src/runner/pass.rs :: const SEC_CSID :: no check named
 crates/nord-sharc/src/runner/pass_sched/isr.rs :: //! :: no check named
-crates/nord-sharc/src/runner/pass_sched/isr.rs :: const FNV_PRIME :: no check named
 crates/nord-sharc/src/runner/pcm_feed.rs :: const UNITY_WORD :: no check named
 crates/nord-sharc/src/runner/periph_run.rs :: const OUT_POINTERS :: no check named
 crates/nord-sharc/src/runner/periph_run.rs :: field sharc_plus :: no check named
@@ -1124,14 +1118,11 @@ crates/nord-sharc/src/runner/rt_sched/windows.rs :: //! :: no check named
 crates/nord-sharc/src/runner/sy_rate.rs :: const SY_ISRS_PER_PASS :: no check named
 crates/nord-sharc/src/runner/sy_service_feed.rs :: const CHECKSUM_TEST :: no check named
 crates/nord-sharc/src/runner/sy_service_feed.rs :: const SERVICE_LOOP_TOP :: no check named
-crates/nord-sharc/src/runner/system.rs :: const FRAMES_PER_PASS :: no check named
 crates/nord-sharc/src/runner/system.rs :: const PNO_PING_PONG :: no check named
-crates/nord-sharc/src/runner/threaded_bus/digest.rs :: const PRIME :: no check named
 crates/nord-sharc/src/visa/compute.rs :: 0x74 => , :: no check named
 crates/nord-sharc/src/visa/compute.rs :: fn shift_imm_text :: no check named
 crates/nord-sharc/src/visa/decode.rs :: fn lw_flag :: no check named
 crates/nord-sharc/src/visa/decode.rs :: let (space, bank) = if bits(w, 37, 37) == 1 { :: no check named
-crates/nord-sharc/src/visa/decode.rs :: let data = signed_field(bits(w, 22, 16), 7); :: no check named
 crates/nord-sharc/src/visa/decode.rs :: let dm = dual_half( :: no check named
 crates/nord-sharc/src/visa/decode.rs :: let swap = bits(w, 43, 43) == 1; :: no check named
 crates/nord-sharc/src/visa/flow_text.rs :: //! :: no check named
