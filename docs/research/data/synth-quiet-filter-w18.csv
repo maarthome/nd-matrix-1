@@ -1,0 +1,109 @@
+program,variant,lle_db,native_db,rel_db
+Bank B/J3 80 Underscore,stored,-48.6,-48.9,-11.0
+Bank B/J3 80 Underscore,fw-cutoff+drive,-48.6,-46.9,-9.0
+Bank B/J3 80 Underscore,fw-cutoff,-48.6,-46.9,-9.0
+Bank B/J3 80 Underscore,drive,-48.6,-48.9,-11.0
+Bank B/J3 80 Underscore,lfo-unipolar,-48.6,-48.9,-11.0
+Bank B/J3 80 Underscore,stage3,-48.6,-48.9,-11.0
+Bank B/J3 80 Underscore,d1595,-48.6,-48.9,-11.0
+Bank B/J3 80 Underscore,d1595+law+env,-48.6,-46.9,-9.0
+Bank B/J3 80 Underscore,filter-off,-44.7,-40.1,-6.1
+Bank C/TapePiano AT,stored,-45.5,-18.0,16.8
+Bank C/TapePiano AT,fw-cutoff+drive,-45.5,-18.0,16.8
+Bank C/TapePiano AT,fw-cutoff,-45.5,-18.0,16.8
+Bank C/TapePiano AT,drive,-45.5,-18.0,16.8
+Bank C/TapePiano AT,lfo-unipolar,-45.5,-18.0,16.8
+Bank C/TapePiano AT,stage3,-45.5,-18.0,16.8
+Bank C/TapePiano AT,d1595,-45.5,-18.0,16.8
+Bank C/TapePiano AT,d1595+law+env,-45.5,-18.0,16.8
+Bank C/TapePiano AT,filter-off,-33.5,-17.3,5.5
+Bank D/Danceflr Peak MW,stored,-45.6,-55.3,-20.4
+Bank D/Danceflr Peak MW,fw-cutoff+drive,-45.6,-55.3,-20.4
+Bank D/Danceflr Peak MW,fw-cutoff,-45.6,-55.3,-20.4
+Bank D/Danceflr Peak MW,drive,-45.6,-55.3,-20.4
+Bank D/Danceflr Peak MW,lfo-unipolar,-45.6,-55.3,-20.4
+Bank D/Danceflr Peak MW,stage3,-45.6,-38.2,-3.3
+Bank D/Danceflr Peak MW,d1595,-45.6,-38.2,-3.3
+Bank D/Danceflr Peak MW,d1595+law+env,-45.6,-38.2,-3.3
+Bank D/Danceflr Peak MW,filter-off,-45.6,-38.2,-3.3
+Bank D/Dramatic Opening,stored,-40.5,-76.6,-46.8
+Bank D/Dramatic Opening,fw-cutoff+drive,-40.5,-70.8,-40.9
+Bank D/Dramatic Opening,fw-cutoff,-40.5,-73.5,-43.6
+Bank D/Dramatic Opening,drive,-40.5,-73.9,-44.1
+Bank D/Dramatic Opening,lfo-unipolar,-40.5,-44.1,-14.2
+Bank D/Dramatic Opening,stage3,-40.5,-76.6,-46.8
+Bank D/Dramatic Opening,d1595,-40.5,-41.7,-11.9
+Bank D/Dramatic Opening,d1595+law+env,-40.5,-40.1,-10.3
+Bank D/Dramatic Opening,filter-off,-39.9,-33.3,-4.1
+Bank D/Glow Chords Whl,stored,-40.6,-64.6,-34.7
+Bank D/Glow Chords Whl,fw-cutoff+drive,-40.6,-38.6,-8.7
+Bank D/Glow Chords Whl,fw-cutoff,-40.6,-43.1,-13.2
+Bank D/Glow Chords Whl,drive,-40.6,-60.1,-30.1
+Bank D/Glow Chords Whl,lfo-unipolar,-40.6,-64.6,-34.7
+Bank D/Glow Chords Whl,stage3,-40.6,-34.4,-4.4
+Bank D/Glow Chords Whl,d1595,-40.6,-30.3,-0.4
+Bank D/Glow Chords Whl,d1595+law+env,-40.6,-30.3,-0.4
+Bank D/Glow Chords Whl,filter-off,-37.8,-27.2,-0.1
+Bank D/Mirror Image Pad,stored,-41.3,-42.3,-11.8
+Bank D/Mirror Image Pad,fw-cutoff+drive,-41.3,-33.5,-2.9
+Bank D/Mirror Image Pad,fw-cutoff,-41.3,-33.5,-2.9
+Bank D/Mirror Image Pad,drive,-41.3,-42.3,-11.8
+Bank D/Mirror Image Pad,lfo-unipolar,-41.3,-42.3,-11.8
+Bank D/Mirror Image Pad,stage3,-41.3,-36.1,-5.5
+Bank D/Mirror Image Pad,d1595,-41.3,-36.1,-5.5
+Bank D/Mirror Image Pad,d1595+law+env,-41.3,-36.1,-5.6
+Bank D/Mirror Image Pad,filter-off,-34.3,-21.6,2.0
+Bank D/Space Bass,stored,-33.5,-17.1,5.7
+Bank D/Space Bass,fw-cutoff+drive,-33.5,-14.0,8.8
+Bank D/Space Bass,fw-cutoff,-33.5,-17.1,5.6
+Bank D/Space Bass,drive,-33.5,-13.9,8.8
+Bank D/Space Bass,lfo-unipolar,-33.5,-17.1,5.7
+Bank D/Space Bass,stage3,-33.5,-17.1,5.7
+Bank D/Space Bass,d1595,-33.5,-13.9,8.8
+Bank D/Space Bass,d1595+law+env,-33.5,-14.0,8.8
+Bank D/Space Bass,filter-off,-33.5,-15.7,7.1
+Bank E/Short Chords,stored,-33.5,-42.6,-19.8
+Bank E/Short Chords,fw-cutoff+drive,-33.5,-31.2,-8.4
+Bank E/Short Chords,fw-cutoff,-33.5,-33.7,-10.9
+Bank E/Short Chords,drive,-33.5,-40.1,-17.4
+Bank E/Short Chords,lfo-unipolar,-33.5,-42.6,-19.8
+Bank E/Short Chords,stage3,-33.5,-42.6,-19.8
+Bank E/Short Chords,d1595,-33.5,-40.1,-17.4
+Bank E/Short Chords,d1595+law+env,-33.5,-31.2,-8.4
+Bank E/Short Chords,filter-off,-33.6,-29.3,-6.4
+Bank F/ScissorSplit Whl,stored,-59.5,-66.0,-17.2
+Bank F/ScissorSplit Whl,fw-cutoff+drive,-59.5,-48.8,0.1
+Bank F/ScissorSplit Whl,fw-cutoff,-59.5,-48.8,0.1
+Bank F/ScissorSplit Whl,drive,-59.5,-66.0,-17.2
+Bank F/ScissorSplit Whl,lfo-unipolar,-59.5,-66.0,-17.2
+Bank F/ScissorSplit Whl,stage3,-59.5,-66.0,-17.2
+Bank F/ScissorSplit Whl,d1595,-59.5,-66.0,-17.2
+Bank F/ScissorSplit Whl,d1595+law+env,-59.5,-48.8,0.1
+Bank F/ScissorSplit Whl,filter-off,-33.3,-24.4,-1.8
+Bank F/Time Warp Saw,stored,-45.2,-49.0,-14.4
+Bank F/Time Warp Saw,fw-cutoff+drive,-45.2,-45.8,-11.2
+Bank F/Time Warp Saw,fw-cutoff,-45.2,-45.8,-11.2
+Bank F/Time Warp Saw,drive,-45.2,-49.0,-14.4
+Bank F/Time Warp Saw,lfo-unipolar,-45.2,-40.1,-5.5
+Bank F/Time Warp Saw,stage3,-45.2,-49.0,-14.4
+Bank F/Time Warp Saw,d1595,-45.2,-40.1,-5.5
+Bank F/Time Warp Saw,d1595+law+env,-45.2,-38.2,-3.7
+Bank F/Time Warp Saw,filter-off,-40.5,-30.3,-0.6
+Bank F/Wooden Queen,stored,-34.4,-17.1,6.7
+Bank F/Wooden Queen,fw-cutoff+drive,-34.4,-16.2,7.5
+Bank F/Wooden Queen,fw-cutoff,-34.4,-16.2,7.5
+Bank F/Wooden Queen,drive,-34.4,-17.1,6.7
+Bank F/Wooden Queen,lfo-unipolar,-34.4,-17.1,6.7
+Bank F/Wooden Queen,stage3,-34.4,-17.1,6.7
+Bank F/Wooden Queen,d1595,-34.4,-17.1,6.7
+Bank F/Wooden Queen,d1595+law+env,-34.4,-16.2,7.5
+Bank F/Wooden Queen,filter-off,-33.5,-16.5,6.3
+Bank F/ZigZag Arp J3,stored,-39.2,-47.1,-18.6
+Bank F/ZigZag Arp J3,fw-cutoff+drive,-39.2,-40.7,-12.2
+Bank F/ZigZag Arp J3,fw-cutoff,-39.2,-45.1,-16.6
+Bank F/ZigZag Arp J3,drive,-39.2,-42.4,-14.0
+Bank F/ZigZag Arp J3,lfo-unipolar,-39.2,-47.1,-18.6
+Bank F/ZigZag Arp J3,stage3,-39.2,-47.1,-18.6
+Bank F/ZigZag Arp J3,d1595,-39.2,-42.4,-14.0
+Bank F/ZigZag Arp J3,d1595+law+env,-39.2,-40.7,-12.2
+Bank F/ZigZag Arp J3,filter-off,-36.4,-34.5,-8.8

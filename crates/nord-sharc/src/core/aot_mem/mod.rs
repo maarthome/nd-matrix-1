@@ -10,7 +10,7 @@
 //! The fast path is exact because the block guard (`Core::aot_ready`) requires no peripheral
 //! model, no data watch and no JIT: then `dm_read` of a SRAM word is the flat-image read and
 //! `dm_write` the flat-image write plus the decode-cache invalidation, which only matters inside
-//! the cached-code extent. Provenance: VERIFIED against the interpreter by
+//! the cached-code extent. Provenance: Tested against the interpreter by
 //! `xfer_equals_the_interpreter_on_random_states` (every form, SIMD and scalar) and by the
 //! whole-pass differential on the real ORG core 2 pass (`docs/research/sharc-lle-realtime.md`).
 //!

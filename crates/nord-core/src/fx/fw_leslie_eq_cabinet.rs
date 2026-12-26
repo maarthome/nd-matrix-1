@@ -61,6 +61,27 @@ pub(super) fn sub<F: Fp>(a: Pair<F>, b: Pair<F>) -> Pair<F> {
     [a[0].sub(b[0]), a[1].sub(b[1])]
 }
 
+/// `array::map` written out: the equations are hot and the generic `map` is not always inlined
+/// (it showed up as calls in the profile of the `ns4` binary).
+pub(super) trait Each<T: Copy> {
+    type Out<U>;
+    fn each<U>(self, f: impl FnMut(T) -> U) -> Self::Out<U>;
+}
+
+macro_rules! each {
+    ($($n:literal: $($k:literal)+),+) => {$(
+        impl<T: Copy> Each<T> for [T; $n] {
+            type Out<U> = [U; $n];
+            #[inline(always)]
+            fn each<U>(self, mut f: impl FnMut(T) -> U) -> [U; $n] {
+                [$(f(self[$k])),+]
+            }
+        }
+    )+};
+}
+
+each!(2: 0 1, 4: 0 1 2 3, 5: 0 1 2 3 4);
+
 /// A circular buffer `(B, L)`: `p + step` wrapped as the routine's pointer registers do.
 #[derive(Clone, Copy)]
 pub(super) struct Ring {
@@ -210,6 +231,11 @@ impl<F: Fp> Core<F> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_maps_in_order_like_map() {
+        assert_eq!([1, 2, 3, 4, 5].each(|x| x * 2), [2, 4, 6, 8, 10]);
+    }
 
     #[test]
     fn the_boot_contexts_are_covered_and_other_shapes_are_not() {

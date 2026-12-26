@@ -38,9 +38,11 @@ pub const TCB_ALIAS: u32 = 0x8_0000;
 /// moves to the next page at `0x3FE0` (listing `0x1C0C51..0x1C0C55`). VERIFIED: listing, and the
 /// live run where the read address leaves page 12 after `0x3FE0 - 0x2C60` words
 /// (`crates/nord-lle/tests/sy_bank_pages.rs`).
+/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
 pub const PAGE_DATA: u32 = 0x3FE0;
 /// Words the ISR skips at the start of every page (`+ 0x20`, listing `0x1C0C4C..0x1C0C4E`). VERIFIED
 /// (same test); that the skipped words are a page header is ASSUMED.
+/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
 pub const PAGE_HEADER: u32 = 0x20;
 /// Words from one physical page base to the next in the identity page table of the stand-in
 /// (`PAGE_DATA + PAGE_HEADER`). VERIFIED for an erased flash: the ARM's own FFS init uploads
@@ -48,6 +50,7 @@ pub const PAGE_HEADER: u32 = 0x20;
 /// table of a flash holding sample files is ASSUMED to be the same.
 pub const PAGE_STRIDE: u32 = 0x4000;
 /// First word of the SY page table (`i0 = 0xB2000` at `0x1C0C46`, VERIFIED) and its length.
+/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
 pub const PAGE_TABLE: u32 = 0xB_2000;
 pub const PAGE_TABLE_LEN: u32 = 0x4000;
 /// Longest chain the model follows. ASSUMED limit, only there to cut loops (the image chain has 204 TCBs).

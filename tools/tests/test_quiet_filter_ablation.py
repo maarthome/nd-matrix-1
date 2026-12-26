@@ -25,3 +25,9 @@ def test_with_lead_shifts_the_note_to_its_census_tick():
     x = q.with_lead(np.ones((2, 2), np.float32))
     assert len(x) == q.LEAD + 2
     assert not x[: q.LEAD].any()
+
+
+def test_the_d1595_variants_build_on_the_four_switches():
+    assert q.NATIVE_FLAGS["d1595"] == q.D1595
+    assert q.NATIVE_FLAGS["d1595+law+env"][:4] == q.D1595
+    assert "--synth-fw-env-law" in q.NATIVE_FLAGS["d1595+law+env"]

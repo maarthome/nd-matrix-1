@@ -14,9 +14,9 @@
 //!   for a nonzero fractional result whose MR1 is all zeros or all ones; MI is never set.
 use super::Core;
 
-const STKY_MOS: u32 = 1 << 6;
-const STKY_MVS: u32 = 1 << 7;
-const STKY_MUS: u32 = 1 << 8;
+pub(in crate::core) const STKY_MOS: u32 = 1 << 6;
+pub(in crate::core) const STKY_MVS: u32 = 1 << 7;
+pub(in crate::core) const STKY_MUS: u32 = 1 << 8;
 
 fn wrap80(v: i128) -> i128 {
     (v << 48) >> 48

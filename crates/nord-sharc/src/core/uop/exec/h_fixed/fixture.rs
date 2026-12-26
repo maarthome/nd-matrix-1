@@ -12,7 +12,7 @@ use crate::core::uop::verify::gen::{fill_astat_extra, fill_sticky, Rng};
 use crate::core::{Core, MODE1_PEYEN};
 
 /// `IF cond <compute c>` (T2a): condition code in bits 5..1 of the first parcel, the 23-bit
-/// compute field in bits 22..0 of the word. VERIFIED: `DecodedOp::from_insn` and the encodings of
+/// compute field in bits 22..0 of the word. Same as: `DecodedOp::from_insn` and the encodings of
 /// `decode_cache.rs` tests, checked by `the_encoders_decode_as_intended`.
 pub(super) fn t2a(cond: u8, c: u32) -> Vec<u16> {
     vec![0x0100 | u16::from(cond) << 1, (c >> 16) as u16, c as u16]

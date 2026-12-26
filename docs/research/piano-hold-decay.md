@@ -33,6 +33,8 @@ Native: `ns4 render-patch "<factory program of the sound>" --backup BK.ns4b --no
 | Astoria Grand 84, v100 | 5.5 s | +7.1 | +1.0 | +1.0 |
 | Amber Upright 60, v64 | 5.5 s | +9.5 | +0.8 | +0.8 |
 
+Low notes can have no hold rate at all. Pearl Upright F1 (key 29, v80, 6.9 s): the old default, the new one and `--piano-slew-fw` render the same envelope, and the LLE is within 1 dB of all three. So this agrees with the hardware demo of [web-recordings-piano-fx](web-recordings-piano-fx.md) s2.
+
 ## 3. The words behind it
 
 `tools/arm_piano_loop_words.py` strikes keys 24 36 43 48 60 63 67 72 79 84 of Astoria Grand, Velvet Grand and Amber Upright: 60 looped voices, every loop start, loop length and stream end equals the stroke record's, and every `F+6` count equals `2 * -i16` of record byte `0x38` within 1. VERIFIED (run). The loop is 25 to 50 % of those strokes.
