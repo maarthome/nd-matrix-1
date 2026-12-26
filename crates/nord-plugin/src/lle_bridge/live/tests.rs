@@ -97,3 +97,21 @@ fn ring_events_reach_the_engine() {
         .push(Stamped { offset: 9, event }));
     wait_for(|| seen.lock().unwrap().as_slice() == [event]);
 }
+
+/// The worker publishes `produced` after its pushes, so the callback can have consumed more.
+#[test]
+fn consuming_frames_before_they_are_published_does_not_underflow() {
+    let (_tx, rx) = channel::<Frame>(8);
+    let shared = Arc::new(Shared::default());
+    shared.consumed.store(5, Ordering::Release);
+    shared.produced.store(3, Ordering::Release);
+    let mut live = LiveBackend {
+        shared,
+        audio: rx,
+        rate: 48_000,
+        playing: false,
+        worker: None,
+    };
+    assert_eq!(read(&mut live, 4), vec![0.0; 4]);
+    assert!(!live.playing);
+}

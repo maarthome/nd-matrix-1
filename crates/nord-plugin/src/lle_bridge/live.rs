@@ -207,7 +207,8 @@ impl LiveBackend {
         let s = &*self.shared;
         let mut consumed = s.consumed.load(Ordering::Relaxed);
         if !self.playing {
-            let ready = s.produced.load(Ordering::Acquire) - consumed;
+            // saturating: popped frames may not be counted in `produced` yet
+            let ready = s.produced.load(Ordering::Acquire).saturating_sub(consumed);
             self.playing = ready >= PREFILL_FRAMES as u64;
         }
         let mut silent = 0;
