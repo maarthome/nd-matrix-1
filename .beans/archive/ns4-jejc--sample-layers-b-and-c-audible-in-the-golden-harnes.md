@@ -1,11 +1,11 @@
 ---
 # ns4-jejc
 title: Sample layers B and C audible in the golden harness, with each program's own sample
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-20T13:35:07Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T16:00:00Z
 parent: ns4-tg1t
 ---
 
@@ -16,13 +16,17 @@ parent: ns4-tg1t
 **Acceptance Criteria**
 - [x] lle_golden honours NS4_LLE_SY_LAYERS (opt-in, default off) by calling enable_sy_layer_routes on its bus; test fails first (silent without, driven with) and the matrix still equal.
 - [x] sample_b and sample_bc rows host_audible true under the flag (41 of 41 with a per-program boot log, `lle-sy-layers-census.csv`, ns4-syl1).
-- [ ] Flash mount (ffs-mount) or a per-program bind so each layer uses the program's own .nsmp4; native minus LLE level recorded.
-- [ ] Find the constant 0.000421 FX1 input that does not depend on program or layer (lle-sy-layers-measured follow-up 3).
+- [x] Flash mount (ffs-mount) or a per-program bind so each layer uses the program's own .nsmp4; native minus LLE level recorded.
+- [x] Find the constant 0.000421 FX1 input that does not depend on program or layer (lle-sy-layers-measured follow-up 3).
 
 **Out of Scope**: The LLE synth lane; default changes.
 
-**Summary of Changes**: (fill when completed)
+**Summary of Changes**: `lle_golden` honours the opt-in `NS4_LLE_SY_LAYERS` (D350); the layer B and C rows are audible; native minus LLE recorded with each program's own `.nsmp4` ([sample-layers-bc-lle-vs-core](../docs/research/sample-layers-bc-lle-vs-core.md) s8); the constant 0.000421 explained ([lle-sy-layers-measured](../docs/research/lle-sy-layers-measured.md) s5).
 
 (2026-12-23: sample layers in progress in a parallel session; text not re-audited.)
 
 2026-12-26 sweep: left: each layer's own `.nsmp4` (flash mount or per-program bind) with native minus LLE recorded, and the source of the constant 0.000421 FX1 input ([sample-layers-bc-lle-vs-core](../docs/research/sample-layers-bc-lle-vs-core.md)).
+
+2026-12-26 (later): native minus LLE recorded for six sample layers with their own `.nsmp4` on the firmware routing ([sample-layers-bc-lle-vs-core](../docs/research/sample-layers-bc-lle-vs-core.md) s8). The firmware also starts these voices itself from the library flash ([sample-sy-slots](../docs/research/sample-sy-slots.md) s4b). Left: the source of the constant 0.000421, which belongs to the superseded layer ports.
+
+2026-12-26 (constant): 0.000421 is the SY voice word of a slot 1 or 2 voice with no pitch entry under the old two-interrupt delivery (`--legacy-sy-two-isrs`), a held sample: it follows the stand-in sample (0.001066 with another one), not the program. Runs in [lle-sy-layers-measured](../docs/research/lle-sy-layers-measured.md) s5.

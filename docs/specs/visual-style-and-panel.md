@@ -146,6 +146,13 @@ Open (not matched yet): Piano TIMBRE of `Felt Upright` shows SOFT while the stor
    - Center graphic: Real-time anti-aliased waveform / wavetable / FM operator visualization + primary parameter readout (`Super Saw`, `DETUNE: 3.4`).
    - Bottom bar: 4 inverted/outlined soft-label tabs (`ANALOG`, `SUPER`, `1 (6)`, `WAVE`) controlled by the 3 encoders below the screen.
 
+#### Knob value text
+
+| Knob | Text | Source |
+|---|---|---|
+| Mod 1 / Mod 2 amount, reverb amount | `0.0` to `10.0`, cut to one decimal | VERIFIED formatter `0xC00D9CA4` truncates; EMPIRICAL that these knobs use it ([forum-three-programs-hardware-vs-models](../research/forum-three-programs-hardware-vs-models.md) s4) |
+| EQ low / mid / high | `-15.0dB` to `+15.0dB`, cut to one decimal from the low end (`-3.75` reads `-3.8`) | same; range [fx-eq-words](../research/fx-eq-words.md) |
+
 #### Parameter hint line (`ns4-wxly`)
 
 While a knob moves, both OLEDs show `<label> <value>` (`LFO Rate 0.08 Hz`, `LFO Amount 7.1`, `Filter Frequency 1.2 kHz`) for 1.5 s after the last movement (hold time `ASSUMED`, no timing measured).
@@ -181,6 +188,8 @@ The Program OLED shows short messages ("toasts") for events. They use the firmwa
 | `Are you sure?` | `0x2C0E38` | first press of System > Reset all settings (`0x2C0E08`, the string right before it); a second press within 2 s runs it | string `VERIFIED`, pairing with Reset `ASSUMED` (neighbouring strings, caller not traced) |
 | `Unable to Paste` + `Memory Protected` | `0x283790` (one string with `\n%c Memory Protected`) | pasting a whole program while Memory Protect is on | string `VERIFIED`, use `ASSUMED` |
 | `Memory Protected` | `0x2837A0` (`%c Memory Protected`) | STORE / Organize blocked by Memory Protect | `VERIFIED` |
+
+The Modern UI shows a waiting message as its footer toast (`modern_ui/overlays/fw_message.rs`, test `a_firmware_message_is_painted_as_the_footer_toast`): it takes `program_ui.message` each frame, and a load error of the same frame stays behind it. The toast lifetime (2.4 s) replaces the OLED's. Paste, Swap and `Are you sure?` have no control in the Modern UI that raises them.
 
 `%c` in `%c Memory Protected` is the character code `0x89` (`mov r3, #0x89` before the print call at `0xC003D32C` and `0xC003D344`, `VERIFIED` by `python tools/arm_xref.py dis target/fw_unpacked/bank0_CODE.bin 0xC003D2E0 0xC003D360`), a glyph of the panel's OLED font. Its shape is not decoded (a padlock is `ASSUMED` from context); the emulator font has no such glyph, so only `Memory Protected` is drawn.
 
