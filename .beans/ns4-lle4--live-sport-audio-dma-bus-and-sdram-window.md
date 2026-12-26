@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-23T21:40:00Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-lle1
 ---
 
@@ -83,3 +83,5 @@ Still open: the `ns4-36hw` peripheral gaps (D373 added opt-in core-alias window 
 2026-12-26 sweep: left: `ns4-36hw` gaps, SY and SMP voices from a library the firmware loads itself (OQ49), and frame exchange in the threaded scheduler (`ThreadedBus` is used under `crates/nord-lle/src/golden/`, not by `LleEngine`).
 
 2026-12-26: two boxes closed ([sharc-lle-realtime](../docs/research/sharc-lle-realtime.md), "All eight cores together"): ORG Core1 runs from main (6,280 steps per pass, `uop-checked`) and frame exchange under threads. Left: the `ns4-36hw` gaps (no run hits them), SY and SMP voices from a library the firmware loads itself (OQ49).
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Find what runs the SMP load op (ffs-mount follow-up 4) so a firmware-selected piano plays the right stroke, then check level and pitch. Full remainder: SY and SMP voices from a library the firmware loads itself (OQ49); PR 1747 covers only an opt-in SY file feed. 36hw gaps are not hit by any run.

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-26T09:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-lle1
 ---
 
@@ -42,3 +42,5 @@ Any change of engine behaviour.
 2026-12-26: criteria 2 and 3 done ([lle-image-checks](../docs/research/lle-image-checks.md): SY masks read from the image, `parse_strokes` on 38 files / 20,008 strokes; `crates/nord-lle/tests/lle_image_checks.rs`). Still open: 1 (no comm word test or `comm` log), 4 (census exists, but `router.skipped` 0 is from a 2 s run with one note and SY got no message), 6.
 
 2026-12-26 (follow-up): criteria 4 and 6 done ([lle-image-checks](../docs/research/lle-image-checks.md) s6: census with messages in all eight slots, `router.skipped` 0 after a 10 s run; `route.rs` and the spec retagged). Criterion 1 stays open, narrowed (s5): `lle_engine_run --flow-comm` logs comm 4 at the flow control routine for the SMP descriptors, and every FX, PNO and ORG word lies in its own image (`tools/lle_msg_words.py`). SY and SMP also get words at `0x0400_0000` and above, which no image holds (not established whether external memory or commands), so "only on words that exist in that image" does not hold for comm 3 and 4. Settling it needs the SY and SMP receive code.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Disassemble the SY and SMP receive code to say what words at 0x04000000 and above are, then add the comm word test. Full remainder: Box 1: SY and SMP words at 0x04000000 and above are unexplained.

@@ -5,7 +5,7 @@ status: todo
 type: bug
 priority: normal
 created_at: 2026-12-26T10:00:00Z
-updated_at: 2026-12-26T10:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 ---
 
 ## Context
@@ -24,3 +24,5 @@ Pitch stick behaviour. Waits for the open PRs that change `render_opts.rs`.
 
 ## Summary of Changes
 None yet.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Waiting on an open PR.** All three boxes are done in PR 1678, which archives the bean. PR #1678.

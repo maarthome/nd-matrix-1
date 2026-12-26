@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-lle1
 ---
 
@@ -44,3 +44,5 @@ No `ASSUMED` tag is left on a constant the LLE output depends on where firmware,
 Audio equality with a hardware clip. Velocity curves. OLED and LED telemetry. Panel key map (`ns4-lle6`).
 
 2026-12-26 sweep: left: criteria 1, 2, 3 and 8. The keybed peripheral and velocity source are unknown (OQ52); they need a hardware capture.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Compare the DSP words from a UART2 NoteOn (organ bound, 1 and 8 keys) with the 126 and 907 message captures and explain the difference. Full remainder: Real keybed source needs a hardware capture (OQ52); the DSP word set comparison for UART2 notes can be tried now that sounds bind.

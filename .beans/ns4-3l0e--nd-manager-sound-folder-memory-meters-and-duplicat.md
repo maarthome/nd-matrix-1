@@ -4,7 +4,7 @@ title: 'nord-manager: sound folder, memory meters and duplicate finder (from kal
 status: in-progress
 type: task
 created_at: 2026-12-05T11:45:41Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-ndmg
 ---
 
@@ -29,3 +29,5 @@ Plan the physical keyboard within its memory.
 - Ported to the manager window, not to `modern_ui`.
 
 2026-12-26 sweep (corrected): the feature exists (`crates/nord-core/src/cbin/sound_{folder,memory,duplicates}.rs`, `crates/nord-manager/src/ui/{sound_folder,meters,duplicates}.rs`). Left, the four criteria: a review against fork PR #3 (the fork was not readable), the memory unit against Nord Sound Manager, the pack bank decision, and a `modern_ui` port (the views are in the manager window).
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Port the sound folder view, memory meters and duplicate finder from nord-manager onto the Modern UI (core already in cbin/sound_*.rs); or attach kalvinviana/nd-4- and review PR 3. Full remainder: Fork review (fork not readable), memory unit check in Nord Sound Manager, owner choice on pack banks, and the modern_ui port.

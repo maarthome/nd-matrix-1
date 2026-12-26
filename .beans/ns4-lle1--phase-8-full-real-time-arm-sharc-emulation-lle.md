@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: normal
 created_at: 2026-11-23T21:40:00Z
-updated_at: 2026-12-25T17:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 ---
 
 ## Context
@@ -41,3 +41,5 @@ Shipping vendor firmware, samples, or presets; bypassing any encryption or DRM; 
 2026-12-25 audit: children are in progress; no gate box is met.
 
 2026-12-26 sweep: left: all gate boxes; `ns4-lle2` to `ns4-lle7` are still open and `ns4-lle3` is NO-GO for real time.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Umbrella: waits on its children.** All gate boxes wait on children lle2 to lle7.

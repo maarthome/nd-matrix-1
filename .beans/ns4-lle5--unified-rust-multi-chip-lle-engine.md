@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-23T21:40:00Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-lle1
 blocked_by:
     - ns4-lle2
@@ -53,3 +53,4 @@ The summary above is stale on two points: the outputs are no longer all silent, 
 - `LleEngine::process_block` and `Resampler` (48 kHz and other host rates). Allocation free over the scripted ARM (`tests/engine_no_alloc.rs`).
 - Criterion 2 stays unticked: with the real `Arm0` a 5,120 frame run makes about 5,100 allocator calls, the traced ones in `nord-arm` `cpu/predecode::build_page` ([lle-live-backend](../docs/research/lle-live-backend.md)). Fix belongs to W12 (`nord-arm`).
 
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Reuse predecode pages in nord-arm (fastrun.rs calls build_page, which boxes a new page) and extend engine_no_alloc to the real Arm0. Full remainder: Full return path and an allocation-free process_block with the real Arm0 remain.

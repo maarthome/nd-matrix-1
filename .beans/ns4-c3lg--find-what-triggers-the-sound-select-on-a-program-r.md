@@ -4,7 +4,7 @@ title: Find what triggers the sound select on a program recall (OQ49)
 status: in-progress
 type: task
 created_at: 2026-11-29T06:03:58Z
-updated_at: 2026-12-26T06:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-lle1
 blocked_by:
     - ns4-gqyu
@@ -36,3 +36,5 @@ Added `Hook::Capture` (bounded r0..r3 capture at a return site) and probe watch 
 2026-12-26 sweep: left: criteria 2 and 3. [ffs-mount](../docs/research/ffs-mount.md) s1 and s8 decode the flash filesystem, the lookup and the select gate, but the storage medium is still `ASSUMED` and OQ49 still lists the recall event that reaches select as open.
 
 2026-12-26: the trigger is found (`ffs_recall_select.rs`, ffs-mount s9). The storage medium criterion stays open: no Stage 4 service manual (OQ52).
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Identify the storage driver in the ARM image (NAND, NOR or SPI command sequences behind read 0xC0094EA0) and record the medium and the meaning of r0 = 0. Full remainder: Storage medium still ASSUMED (no Stage 4 service manual); the trigger is found.

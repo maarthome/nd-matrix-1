@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-23T21:40:00Z
-updated_at: 2026-11-23T21:40:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-lle1
 blocked_by:
     - ns4-lle5
@@ -50,3 +50,4 @@ Default backend switch (`ns4-lle7`).
 - Measured 28x slower than real time through the plugin path ([lle-live-backend](../docs/research/lle-live-backend.md)); no audible check, no DAW run.
 - Left: boxes 2 (buttons), 3 (`.ns4b` program store) and 4 (editor drawing, LEDs).
 
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Wire nord_lle::program_store into the plugin live backend so the .ns4b program store is populated, with tests. Full remainder: Panel buttons, .ns4b program store and OLED/LED drawing are not wired into the live backend. Correction: The sweep line 'only FakeBackend is attached' is out of date: lle_bridge/live_engine.rs runs the real LleEngine (W13 note below it).

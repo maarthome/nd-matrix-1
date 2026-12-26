@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: low
 created_at: 2026-12-26T19:00:00Z
-updated_at: 2026-12-26T19:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-trkb
 ---
 
@@ -19,3 +19,5 @@ parent: ns4-trkb
 - [ ] Port the band into the sample voice, tested against `tools/sample_eq_lle.py`
 
 **Out of Scope**: Amp EQ, FX chain.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Trace DM(8,I4) bit 3 and DM(9,I4) with the LLE on a factory sample, then join the \0sty bytes by running the ARM parser. Full remainder: All three boxes: trace enable bit and dry gain, join the sty bytes to ARM fields, port the band.
