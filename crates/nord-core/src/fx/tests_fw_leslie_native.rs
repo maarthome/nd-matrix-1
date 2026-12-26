@@ -48,7 +48,6 @@ pub(super) fn state<F: Fp>(mut h: u64, c: &Core<F>) -> u64 {
 /// `calls` calls of a machine set up by `set`, folded.
 fn run<F: Fp>(calls: usize, seed: u32, set: impl Fn(&mut Core<F>)) -> u64 {
     let mut c = Core::<F>::new();
-    c.native = false;
     set(&mut c);
     let mut h = SEED;
     for row in rows(calls, seed) {

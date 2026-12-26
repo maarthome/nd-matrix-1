@@ -1,6 +1,6 @@
 //! The cabinet equations and the processor under random words, as recorded fingerprints.
 //!
-//! VERIFIED: every expected value was recorded from the typed cabinet steps and the tagged port
+//! VERIFIED: every expected value was recorded from the core cabinet steps and the tagged port
 //! (checked against the oracle) before they were removed, over the whole machine after each run
 //! or call: two boot contexts, other tap and section counts, random rotor words (both clamp
 //! branches) and random coefficients with loud input, single precision and 40 bit.
@@ -13,16 +13,16 @@ use super::tests_fw_leslie_native::{fold, state, SEED};
 const CONTEXTS: [(u32, u32); 2] = [(0xB2F2A, 0xB4850), (0xB2F2C, 0xB4C7C)];
 
 fn cabinet_runs<F: Fp>(taps: Option<u32>, sections: Option<u32>) -> u64 {
-    let mut typed = Core::<F>::new();
-    typed.native = false;
+    let mut core = Core::<F>::new();
     let mut h = SEED;
     for k in 0..300 {
         let x = 0.3 * (k as f32 * 0.31).sin();
-        typed.call([x, 0.5 * x, -x, 0.1]);
+        core.call([x, 0.5 * x, -x, 0.1]);
     }
     for round in 0..40 {
         let (pointer, block) = CONTEXTS[round % 2];
-        for c in [&mut typed] {
+        {
+            let c = &mut core;
             let st = c.rd(pointer);
             if let Some(v) = taps {
                 c.wr(st.wrapping_sub(23), v);
@@ -37,8 +37,8 @@ fn cabinet_runs<F: Fp>(taps: Option<u32>, sections: Option<u32>) -> u64 {
             (c.i[0], c.i[1]) = (block, st);
             (c.m[0], c.m[2], c.m[9]) = (0, 2, 1);
         }
-        typed.typed_callee();
-        h = state(h, &typed);
+        core.cabinet();
+        h = state(h, &core);
     }
     h
 }
@@ -107,7 +107,6 @@ fn scramble_rotor<F: Fp>(c: &mut Core<F>, seed: &mut u32) {
 
 fn rotor_runs<F: Fp>() -> u64 {
     let mut c = Core::<F>::new();
-    c.native = false;
     let (mut seed, mut h) = (41, SEED);
     for k in 0..400 {
         scramble_rotor(&mut c, &mut seed);
@@ -146,7 +145,6 @@ fn scramble_floats<F: Fp>(c: &mut Core<F>, seed: &mut u32) {
 
 fn coefficient_runs<F: Fp>(loud: f32) -> u64 {
     let mut c = Core::<F>::new();
-    c.native = false;
     let (mut seed, mut h) = (7, SEED);
     let mut x = 0x1234_5678u32;
     for k in 0..600 {
