@@ -58,6 +58,9 @@ fn each_fx_ping_selector_has_one_writer_that_copies_the_dma_start_address() {
     }
 }
 
+/// The only words a count of 2 may move against 1 (`lle-image-checks.md` s7).
+const CYCLE_STATISTICS: std::ops::RangeInclusive<u32> = 0xC_2C6C..=0xC_2C83;
+
 /// Result of 316 ORG Core2 passes with the completion count word fixed: SRAM, the pass that did
 /// not return (if any), and the instructions of each pass that read the word.
 struct Run {
@@ -115,22 +118,31 @@ fn the_completion_count_moves_only_a_few_words_on_org_core2() {
     let one = run_with_count(&data, 1, &msgs);
     assert_eq!(one.stopped, None);
     eprintln!("count 1: (pass, steps) {:?}", one.read_passes);
+    let first = one
+        .read_passes
+        .first()
+        .expect("the dump makes the image read the count")
+        .0;
     for count in [0, 2] {
         let run = run_with_count(&data, count, &msgs);
         eprintln!(
             "count {count}: stopped {:?}, (pass, steps) {:?}",
             run.stopped, run.read_passes
         );
-        if let Some(pass) = run.stopped {
-            // the core model faults on a hardware loop loaded with 0
-            assert_eq!((count, pass), (0, one.read_passes[0].0));
+        // the core model faults on a hardware loop loaded with 0
+        assert_eq!(run.stopped, (count == 0).then_some(first), "count {count}");
+        if count == 0 {
             continue;
         }
-        let changed: Vec<String> = SRAM
+        let changed: Vec<(u32, String)> = SRAM
             .zip(one.words.iter().zip(&run.words))
             .filter(|(_, (a, b))| a != b)
-            .map(|(at, (a, b))| format!("{at:x}: {a:x} -> {b:x}"))
+            .map(|(at, (a, b))| (at, format!("{at:x}: {a:x} -> {b:x}")))
             .collect();
+        assert!(
+            changed.iter().all(|(at, _)| CYCLE_STATISTICS.contains(at)),
+            "a word outside the cycle statistics moved: {changed:?}"
+        );
         eprintln!(
             "count {count}: {} words changed: {changed:?}",
             changed.len()

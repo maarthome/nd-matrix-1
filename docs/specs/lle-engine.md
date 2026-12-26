@@ -38,7 +38,7 @@ Delivery time (D1673, [arm-dsp-wire](../research/arm-dsp-wire.md)): VERIFIED tha
 
 The host buffer is at the **DSP frame rate**, not 48 kHz; resampling is not implemented.
 
-DSP side stand-ins ([lle-image-checks](../research/lle-image-checks.md) s7): the FX ping selector is written by the DMA on the chip (VERIFIED writers) and held at the ping value here (ASSUMED); `DM(0x3E021)` reads as the opened range count (ASSUMED; EMPIRICAL: 1 or 2 changes no state but cycle statistics); the delay window is plain memory with no latency (ASSUMED), 1 MiB (EMPIRICAL: nothing outside it in a 16 program census).
+DSP side stand-ins ([lle-image-checks](../research/lle-image-checks.md) s7): on the chip a service routine copies the start address of DMA channel 4 into the FX ping selector (VERIFIED writers), and the harness holds it at the ping value (ASSUMED); `DM(0x3E021)` reads as the opened range count (ASSUMED; EMPIRICAL: 1 or 2 changes no state but cycle statistics); the delay window is plain memory with no latency (ASSUMED), 1 MiB (EMPIRICAL: nothing outside it in a 16 program census).
 
 ## Message routing
 
