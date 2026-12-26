@@ -52,13 +52,13 @@ Repository holds only our own work; firmware data is read from the user OS updat
 - [ ] `docs/research/data/synth-filter-table-d.csv`
 - [ ] `docs/research/data/synth-filter-tables.csv`
 - [x] `docs/research/data/synth-fm-tables.csv`
-- [ ] `docs/research/data/synth-knob-laws.csv`
+- [x] `docs/research/data/synth-knob-laws.csv`
 - [ ] `docs/research/data/synth-ladder-coef-table.csv`
 - [ ] `docs/research/data/synth-ladder-shaper-table.csv`
 - [ ] `docs/research/data/synth-p-words.csv`
 - [ ] `docs/research/data/synth-super24-tables.txt`
 - [ ] `docs/research/data/synth-sync-table.json`
-- [ ] `docs/research/data/synth-velocity-law.csv`
+- [x] `docs/research/data/synth-velocity-law.csv`
 - [ ] `docs/research/data/synth-wave-types.csv`
 
 **Out of Scope**
@@ -71,3 +71,4 @@ History rewrite (owner decision). The ratchet itself (bean `ns4-r4tq`, done).
 - 2026-12-22, owner decision: `v0.1.15` ships with the remaining tables tracked. Next: migrate in a release of its own, with a first-run "choose your update file" step (inventory, "Default sound without the update file").
 - Vox start state: `organ/vox_image.rs` removed, `organ/vox_data.rs` reads the 169 words from the update file; Vox render byte identical with the file; without it the same chain runs from our own start phases and stand-in top row sines (held RMS within 0.3 dB), accepted by the owner (D1362, 2026-12-23). `firmware_bank.rs` holds no firmware table; reclassifying it is the owner's call.
 - Amp drive tables: `fx/drive_image.rs` reads them from the update file; byte identical with it, engine drive and cabinet without it (owner decision).
+- 2026-12-26, test-only captures: removed `synth-knob-laws.csv` and `synth-velocity-law.csv`; tests pin an FNV-1a 64 of the words (bit exact laws) or of the model words (velocity, 1 ulp check stays in the oracle tool). `render_hash` unchanged.

@@ -43,8 +43,8 @@ pub struct Slot {
     pub voices: bool,
 }
 
-/// The slots, in order. VERIFIED: both boot and idle under the `org` preset
-/// (`live_presets::org_preset`: ORG 16,575 idle passes, PNO core 2 2,441 of 2,441).
+/// The slots, in order. Both boot and idle under the `org` preset
+/// (`both_slots_boot_and_idle_in_lockstep_on_the_real_images`).
 pub const SLOTS: [Slot; 2] = [
     Slot {
         name: "ORG Core2",
@@ -183,6 +183,16 @@ mod tests {
         assert!(voice_msgs()
             .iter()
             .all(|m| m.pass == 0 && m.word2 == 0x1215fb));
+    }
+
+    /// Needs `FIRMWARE_ENV` (local images, never committed).
+    #[test]
+    fn both_slots_boot_and_idle_in_lockstep_on_the_real_images() {
+        match firmware_lockstep(64) {
+            Ok(Outcome::Skipped(why)) => eprintln!("SKIPPED: {why}"),
+            Ok(Outcome::Done(done)) => assert_eq!(done.passes, PASSES * SLOTS.len() as u32),
+            Err(e) => panic!("{e:?}"),
+        }
     }
 
     #[test]

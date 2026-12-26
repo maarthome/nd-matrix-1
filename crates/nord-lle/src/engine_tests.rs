@@ -10,10 +10,9 @@ use nord_arm::machine::Machine;
 use nord_core::lle_io::{link, LleEvent, LleInput, LleTelemetry, TelemetrySnapshot};
 use nord_sharc::core::Core;
 use nord_sharc::runner::audio_bus::{BusNode, Dest, Frame, Route};
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 
-type Log = Rc<RefCell<Vec<(u32, u32)>>>;
+type Log = Arc<Mutex<Vec<(u32, u32)>>>;
 
 /// A chip double: `post(1, bits)` sets its level, each pass emits `[level, -level]` x 2.
 struct Fake {
@@ -56,7 +55,7 @@ impl BusNode for Fake {
         Ok(vec![[self.level, -self.level]; 2])
     }
     fn post(&mut self, w: u32, v: u32) -> bool {
-        self.log.borrow_mut().push((w, v));
+        self.log.lock().unwrap().push((w, v));
         if w == 1 {
             self.level = f32::from_bits(v);
         }
@@ -85,7 +84,7 @@ fn chip(comm: u8, core: u8, name: &str, f: Fake) -> ChipNode {
 }
 
 fn org_to_host(script: Vec<(u64, Message)>) -> (LleEngine<FakeArm>, Log) {
-    let log: Log = Rc::default();
+    let log: Log = Arc::default();
     let arm = FakeArm {
         script,
         ..Default::default()
@@ -111,7 +110,7 @@ fn messages_reach_the_chip_that_owns_them_and_shape_the_host_audio() {
     let n = e.render(40).unwrap();
     assert!(n >= 40);
     assert_eq!(
-        log.borrow().as_slice(),
+        log.lock().unwrap().as_slice(),
         &[(1, one)],
         "core 1 store has no owner"
     );
@@ -123,7 +122,7 @@ fn messages_reach_the_chip_that_owns_them_and_shape_the_host_audio() {
 
 #[test]
 fn the_dsp_chain_runs_through_the_bus_with_one_pass_of_latency_per_hop() {
-    let log: Log = Rc::default();
+    let log: Log = Arc::default();
     let mut fx = Fake::new(&log);
     fx.in_frames = 2;
     let arm = FakeArm {
@@ -156,7 +155,7 @@ fn the_dsp_chain_runs_through_the_bus_with_one_pass_of_latency_per_hop() {
 
 #[test]
 fn the_l2_window_goes_to_core_two_and_sample_chips_take_path_one() {
-    let log: Log = Rc::default();
+    let log: Log = Arc::default();
     let arm = FakeArm {
         script: vec![
             (0, msg(2, 1, 0x200C_0000, 7)),
@@ -171,7 +170,10 @@ fn the_l2_window_goes_to_core_two_and_sample_chips_take_path_one() {
     ];
     let mut e = LleEngine::new(arm, chips, vec![], Precision::Exact).unwrap();
     e.run_ticks(1).unwrap();
-    assert_eq!(log.borrow().as_slice(), &[(0x0803_0000, 7), (0x92196, 8)]);
+    assert_eq!(
+        log.lock().unwrap().as_slice(),
+        &[(0x0803_0000, 7), (0x92196, 8)]
+    );
     assert_eq!((e.router.l2_forwarded, e.router.counted), (1, 1));
 }
 
@@ -193,7 +195,7 @@ fn the_same_inputs_give_the_same_bytes_and_other_inputs_do_not() {
 
 #[test]
 fn a_chip_fault_stops_the_engine_with_a_named_error_and_stays_stopped() {
-    let log: Log = Rc::default();
+    let log: Log = Arc::default();
     let mut f = Fake::new(&log);
     f.fail_at = Some(5);
     let routes = vec![Route {
@@ -231,7 +233,7 @@ fn a_bound_npno_is_placed_when_the_smp_descriptor_appears() {
     let at = STROKE_TABLE;
     npno[at + 8..at + 12].copy_from_slice(&(2044u32 * 7 - 148 - CNSP_BASE).to_be_bytes());
     npno[at + 0x0E..at + 0x12].copy_from_slice(&4321u32.to_be_bytes());
-    let log: Log = Rc::default();
+    let log: Log = Arc::default();
     let mut smp = Fake::new(&log);
     smp.core = Some(Core::new(&vec![0u8; 0x24_0000]));
     let base = 0x9_3000;
@@ -360,7 +362,7 @@ fn a_bad_smp_descriptor_is_counted_and_skipped_and_the_engine_keeps_running() {
     npno[STROKE_TABLE + 8..STROKE_TABLE + 12]
         .copy_from_slice(&(2044u32 * 7 - 148 - CNSP_BASE).to_be_bytes());
     npno[STROKE_TABLE + 0x0E..STROKE_TABLE + 0x12].copy_from_slice(&4321u32.to_be_bytes());
-    let log: Log = Rc::default();
+    let log: Log = Arc::default();
     let mut smp = Fake::new(&log);
     smp.core = Some(Core::new(&vec![0u8; 0x24_0000]));
     let base = 0x9_3000;
@@ -422,7 +424,7 @@ fn wrapped_sy_and_fx1_nodes_construct_and_deliver_layer_ports_when_enabled() {
         }
     }
 
-    type PortLog = Rc<RefCell<Vec<(u32, Vec<Frame>)>>>;
+    type PortLog = Arc<Mutex<Vec<(u32, Vec<Frame>)>>>;
     struct FxStub {
         saw: PortLog,
     }
@@ -442,7 +444,7 @@ fn wrapped_sy_and_fx1_nodes_construct_and_deliver_layer_ports_when_enabled() {
             ports: &[(u32, &[Frame])],
         ) -> Result<Vec<Frame>, String> {
             {
-                let mut log = self.saw.borrow_mut();
+                let mut log = self.saw.lock().unwrap();
                 for (port, frames) in ports {
                     log.push((*port, frames.to_vec()));
                 }
@@ -458,7 +460,7 @@ fn wrapped_sy_and_fx1_nodes_construct_and_deliver_layer_ports_when_enabled() {
     };
 
     let build = |sy_layers: bool| {
-        let saw = Rc::new(RefCell::new(Vec::new()));
+        let saw = Arc::new(Mutex::new(Vec::new()));
         let sy = ChipNode {
             comm: SY_COMM,
             core: 0,
@@ -499,10 +501,13 @@ fn wrapped_sy_and_fx1_nodes_construct_and_deliver_layer_ports_when_enabled() {
         saw
     };
 
-    assert!(build(false).borrow().is_empty(), "opt-out leaves ports off");
+    assert!(
+        build(false).lock().unwrap().is_empty(),
+        "opt-out leaves ports off"
+    );
 
     let off_or_on = build(true);
-    let recorded = off_or_on.borrow();
+    let recorded = off_or_on.lock().unwrap();
     let b_frames: Vec<Frame> = recorded
         .iter()
         .filter(|(p, _)| *p == LAYER_B_FX_PORT)

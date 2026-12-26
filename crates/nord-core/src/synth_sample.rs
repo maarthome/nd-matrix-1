@@ -29,6 +29,9 @@ pub struct LoadedSynthSample {
     pub loop_start: Option<usize>,
     pub loop_end: Option<usize>,
     pub loop_crossfade: usize,
+    /// Loop of a stroke that fades as it loops, `(start frame, decay field)`; only played with
+    /// `SynthLayer::sample_loop_fw`.
+    pub decay_loop: Option<(usize, u16)>,
     /// `(left, right)` PCM after the stroke's tail filter ([`crate::cbin::sample_tail`]), for the
     /// opt-in `--sample-deemphasis`; `None` when the stroke's selector passes through.
     pub deemphasis: Option<DeemphasizedPcm>,
@@ -51,6 +54,9 @@ pub struct SynthSampleSound {
     /// Unison neighbours and width of the sample (`None`: not from an `.nsmp4`); read with
     /// `sample_pitch_fw` (`synth/sample_unison.rs`).
     pub unison: Option<crate::cbin::SampleUnison>,
+    /// Fine tune of the sample in 1/3072 octave ([`crate::cbin::Nsmp4Instrument::fine_tune`]);
+    /// read with `sample_pitch_fw`.
+    pub fine_tune: i32,
 }
 
 impl SynthSampleSound {
@@ -82,10 +88,12 @@ impl SynthSampleSound {
                 loop_end,
                 loop_crossfade,
                 deemphasis: None,
+                decay_loop: None,
                 fast_start: None,
             }],
             style: None,
             unison: None,
+            fine_tune: 0,
         }
     }
 
@@ -96,7 +104,16 @@ impl SynthSampleSound {
             zones,
             style: None,
             unison: None,
+            fine_tune: 0,
         }
+    }
+
+    /// The rate the firmware pitches `zone` by: its stroke rate moved by the sample's fine tune.
+    /// The ARM adds the fine tune to the zone tune it derives from that rate
+    /// (`sinc::pitch_law::zone_tune_q8`), so this is the rate to give `step_join::output_step`.
+    #[must_use]
+    pub fn tuned_rate(&self, zone: &LoadedSynthSample) -> f64 {
+        f64::from(zone.sample_rate) * (f64::from(self.fine_tune) / 3072.0).exp2()
     }
 
     /// Parses and decodes a clean-room `.nsmp4` byte slice into a playable `SynthSampleSound`.
@@ -155,6 +172,7 @@ impl SynthSampleSound {
                     loop_end: entry.meta.loop_end,
                     loop_crossfade: 0,
                     deemphasis: entry.deemphasis.clone(),
+                    decay_loop: entry.meta.decay_loop,
                     fast_start: fast_start(entry.meta.fast_start),
                 });
             }
@@ -175,6 +193,7 @@ impl SynthSampleSound {
                     loop_end: entry.meta.loop_end,
                     loop_crossfade: 0,
                     deemphasis: entry.deemphasis.clone(),
+                    decay_loop: entry.meta.decay_loop,
                     fast_start: fast_start(entry.meta.fast_start),
                 });
             }
@@ -185,6 +204,7 @@ impl SynthSampleSound {
             zones,
             style: inst.style,
             unison: inst.unison,
+            fine_tune: inst.fine_tune,
         })
     }
 
@@ -196,7 +216,9 @@ impl SynthSampleSound {
     ///
     /// VERIFIED (data): no factory sample has velocity layers. In all 195 `.nsmp4` of the factory
     /// bank every map record reaches velocity 127 from 0 or 1 and no two records share a key
-    /// (`cbin/sample.rs`, [sample-pitch-census](../../docs/research/sample-pitch-census.md)), so
+    /// (`cbin/sample.rs`, [sample-pitch-census](../../docs/research/sample-pitch-census.md); checked by
+    /// `tests/real_bank_sample_layers.rs::no_factory_sample_has_velocity_layers` when the bank is
+    /// present), so
     /// the velocity test never chooses between factory zones; it acts on other samples. An
     /// earlier reading of "2 or more ranges" per sample came from records read two bytes early.
     /// The stored `SmpDynamic` word reaches the layer on a program load (`synth/sample_dyn.rs`);
@@ -231,6 +253,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_fine_tune_moves_the_rate_the_firmware_pitches_by() {
+        let mut s = SynthSampleSound::new_synthetic("t", 60, &[0.0; 4], 35_002.0, None, 0);
+        assert_eq!(s.tuned_rate(&s.zones[0]), 35_002.0);
+        s.fine_tune = 40;
+        let cents = 1200.0 * (s.tuned_rate(&s.zones[0]) / 35_002.0).log2();
+        assert!((cents - 15.625).abs() < 1e-9, "{cents}");
+    }
+
+    #[test]
     fn synthetic_sound_clamps_rate_and_validates_loop() {
         let pcm = [0.0, 0.5, -0.5, 0.25];
         let looped = SynthSampleSound::new_synthetic("loop", 60, &pcm, 100.0, Some((1, 3)), 0);
@@ -257,6 +288,7 @@ mod tests {
             loop_end: None,
             loop_crossfade: 0,
             deemphasis: None,
+            decay_loop: None,
             fast_start: None,
         };
         let sound = SynthSampleSound::from_zones("two", vec![zone(48, 0, 59), zone(72, 60, 127)]);
@@ -282,6 +314,7 @@ mod tests {
             loop_end: None,
             loop_crossfade: 0,
             deemphasis: None,
+            decay_loop: None,
             fast_start: None,
         }
     }

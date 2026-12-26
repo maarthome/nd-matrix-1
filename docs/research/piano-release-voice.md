@@ -35,6 +35,25 @@ Reading: the firmware ratio is 0 to +11.8 dB louder in the first 300 ms (Bubbles
 - The law is VERIFIED on the oracle (words, decode, record trajectory); the unit mapping from the record gain to the engine amplitude (`amp = level` against `0.21875 * level`) is ASSUMED, so the opt-in flag keeps only the **ratio** key-up / note (`F15 / level`) and the decay. It does not flip any default (D22, D103: two clips disagree on the slew path).
 - Ranked leads: (1) a hardware clip of one note off at low velocity to check the +17 dB ratio (a real key-up thump is quieter than the note, which argues against `1 / level`); (2) find why the harness tap is silent after frame 3,800 (voice list, output gate or FIFO) and capture the release in the tap; (3) the law of `F15` (answered in D1107, [piano-release-level](piano-release-level.md): a step function per sound, not a ramp); (4) the pedal-down key-up placement (`0.979` records, [piano-extra-voices](piano-extra-voices.md)); (5) `layer_b` on a second core.
 
+## 4. Unit mapping and clipping, checked 2026-12-24
+
+| Item | Result | Tag |
+|---|---|---|
+| Unit mapping (the ASSUMED item of section 3) | Since D1107 a sound with a level model plays its key-up sample at its own record level word, in the unit of the note's level word (`level_q23 / 2^23`), with the same sample scale and gain. The firmware multiplies both words by the same hold gain ([smp-slew](smp-slew.md) s6), so the ratio is the firmware's | VERIFIED (test `the_key_up_amplitude_is_the_record_level_word`) |
+| Sounds without a level model | `release_sample_level(velocity)` against an amplitude that is not a level word | ASSUMED, unchanged |
+| Soft pedal | the key-up level does not take the pedal's residual scale; what the ARM does is not known | ASSUMED |
+
+384 factory programs on `main` (`optin_sweep`, notes 48 / 55 / 64 / 72, velocity 100, 2 s), `--piano-keyup-fw` against the default: 140 change, RMS change median 0.25 dB, 90th percentile 0.57 dB, largest 10.7 dB, no NaN or silence. Four clip more samples, three of them new:
+
+| Program | Clipped samples, default / switch | Peak, default / switch |
+|---|---|---|
+| `Studio Keys 1` | 0 / 37 | 0.965 / 1.0 |
+| `Q and A` | 0 / 15 | 0.735 / 1.0 |
+| `Spin EP Whl` | 0 / 8 | 0.932 / 1.0 |
+| `Samba Mk II` | 1 / 21 | 1.0 / 1.0 |
+
+The switch stays opt-in: the mapping is closed, the added clipping is not, and no hardware recording of a key-off exists.
+
 ## Reproduce
 
 ```bash

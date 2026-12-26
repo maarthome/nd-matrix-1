@@ -76,6 +76,19 @@ pub struct Run {
 }
 
 pub fn run_all(base: &Machine, budget: u64, scale: usize) -> Run {
+    run_all_with(base, budget, scale, |m, insns, idle| {
+        m.run_tick_idle(insns, idle)
+    })
+}
+
+/// [`run_all`] with `tick` as the driver of one tick: the same phases, MIDI input and idle
+/// accounting, so two drivers are a like-for-like A/B (`lle_gates`: `predecode` against `sb`).
+pub fn run_all_with(
+    base: &Machine,
+    budget: u64,
+    scale: usize,
+    mut tick: impl FnMut(&mut Machine, u64, &mut IdleStats) -> Stop,
+) -> Run {
     let mut m = base.clone();
     let (mut run, mut idle, mut buf) = (
         Run::default(),
@@ -93,7 +106,7 @@ pub fn run_all(base: &Machine, budget: u64, scale: usize) -> Run {
             if i == 0 {
                 action(&mut m);
             }
-            let s = m.run_tick_idle(budget, &mut idle);
+            let s = tick(&mut m, budget, &mut idle);
             m.drain_messages_into(&mut buf);
             run.ms.push(t.elapsed().as_secs_f64() * 1e3);
             run.cyc.push(thread_cycles() - c0);

@@ -143,12 +143,14 @@ impl Stage4Engine {
     }
 
     /// Gain of layer `i` that the firmware applies in front of its delay: the level law on the
-    /// organ units, the FX1 bus word on a piano bus; `1.0` on a synth unit, whose fader is behind
-    /// the delay. With `FirmwareFx::delay_bus_scale` the rack applies it and the mix does not.
+    /// organ units, the FX1 bus word on a piano bus (`1.0` with `--piano-fx1-front`, where it is
+    /// already on the rack input); `1.0` on a synth unit, whose fader is behind the delay. With
+    /// `FirmwareFx::delay_bus_scale` the rack applies it and the mix does not.
     fn pre_delay_gain(&self, i: usize, ctrl: &MorphControllers) -> f32 {
         let organ = match i {
             0 => &self.organ_a,
             1 => &self.organ_b,
+            _ if self.piano_fx1_front => return 1.0,
             _ => return self.layer_bus_gain(i),
         };
         organ
@@ -161,7 +163,17 @@ impl Stage4Engine {
         let ctrl = self.render_controllers();
         let bpm = self.master_clock.bpm;
         let pre: [f32; 7] = std::array::from_fn(|i| self.pre_delay_gain(i, &ctrl));
+        let front = self.piano_fx1_front;
+        let bus: [f32; 7] =
+            std::array::from_fn(|i| if front { self.layer_bus_gain(i) } else { 1.0 });
         let BlockScratch { layers, wet_share } = &mut *self.block;
+        // `--piano-fx1-front`: the FX1 bus word of a piano layer is in front of its insert effects,
+        // so the amp and compressor stages hear it (D1621).
+        for (io, gain) in layers.iter_mut().zip(bus) {
+            if gain != 1.0 {
+                io[..frames].iter_mut().flatten().for_each(|x| *x *= gain);
+            }
+        }
         self.fx_chains
             .iter_mut()
             .zip(layers)
@@ -179,11 +191,23 @@ impl Stage4Engine {
             })
     }
 
-    /// One pass of the three stages over `out`, at most [`BLOCK_MAX`] frames.
+    /// Renders `out`, at most [`BLOCK_MAX`] frames: in one pass, or frame by frame while the
+    /// voice pool could be passed inside it.
     pub(super) fn render_chunk(&mut self, out: &mut [[f32; 4]]) {
+        if out.len() > 1 && self.pool_needs_single_frames() {
+            out.chunks_mut(1).for_each(|frame| self.render_pass(frame));
+        } else {
+            self.render_pass(out);
+        }
+    }
+
+    /// One pass of the three stages over `out`.
+    fn render_pass(&mut self, out: &mut [[f32; 4]]) {
         // here and not in `begin_block`: `render_frames` (GUI, plugin) has no block start
         self.apply_zone_octave_limits();
+        self.limit_synth_pool();
         self.run_generate_stage(out.len());
+        self.stamp_synth_frame(out.len());
         self.run_fx_stage(out.len());
         let ctrl = self.render_controllers();
         for (f, y) in out.iter_mut().enumerate() {

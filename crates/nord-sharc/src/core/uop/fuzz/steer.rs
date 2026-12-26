@@ -15,7 +15,7 @@ use crate::visa::Kind;
 /// Every compute field of an unconditional `IF TRUE <compute>` (T2a, 48 bits): the unit (bits
 /// 22..20) and opcode (19..12) of the 23-bit compute word, with three random register fields
 /// each. The census and the random draws reach the common opcodes; the rare ones of a unit (one ALU
-/// opcode in 256, a multiplier form) need the field written out. VERIFIED: the T2a layout of
+/// opcode in 256, a multiplier form) need the field written out. Same as: the T2a layout of
 /// `h_fixed/fixture.rs::t2a` (`0x0100 | cond << 1`, then the compute word), checked there by
 /// `the_encoders_decode_as_intended`; the lowering decides which of these it takes, as for every
 /// other pool entry.

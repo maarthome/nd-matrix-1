@@ -105,6 +105,7 @@ impl Stage4Engine {
                         self.set_control_pedal(norm);
                         self.extern_forward_device(ExternDevice::ControlPedal, value);
                     }
+                    cc::PUMP_PEDAL => self.set_pump_pedal(norm),
                     cc::ORGAN_SWELL => {
                         self.set_swell_pedal(norm);
                         let device = if self.pedals.swell_func == SwellFunc::Volume {
@@ -200,6 +201,11 @@ impl Stage4Engine {
     /// One key release of `(channel, note)` on every layer that took the key down.
     pub(super) fn handle_note_off(&mut self, channel: u8, note: u8) {
         let channel_idx = usize::from(channel);
+        let counts = &self.note_hold_counts[channel_idx][usize::from(note)];
+        let was_held = counts.iter().any(|&held| held > 0);
+        if was_held {
+            self.clock_key_released();
+        }
         for layer in LayerId::ALL {
             let count = &mut self.note_hold_counts[channel_idx][usize::from(note)][layer as usize];
             if *count == 0 {
@@ -214,6 +220,9 @@ impl Stage4Engine {
                 let sounding = self.sounding_note(channel_idx, note);
                 self.release_or_hold(layer, sounding);
             }
+        }
+        if was_held {
+            self.clock_hold_ended();
         }
     }
 
@@ -230,7 +239,7 @@ impl Stage4Engine {
         if let Some(i) = self.extern_index(layer) {
             // Crossfade gain scales the transmitted velocity; exactly 1.0 outside crossfades.
             let v = (f32::from(velocity) * gain).round().clamp(1.0, 127.0) as u8;
-            self.extern_note_on(i, note, v, route);
+            self.extern_key_on(i, note, v, route);
             return;
         }
         let positions = self.aux_positions(velocity, route);
@@ -258,6 +267,9 @@ impl Stage4Engine {
             LayerId::SynthA => self.synth_a.note_on_with_gain(note, velocity, gain),
             LayerId::SynthB => self.synth_b.note_on_with_gain(note, velocity, gain),
             LayerId::SynthC => self.synth_c.note_on_with_gain(note, velocity, gain),
+        }
+        if matches!(layer, LayerId::SynthA | LayerId::SynthB | LayerId::SynthC) {
+            self.limit_synth_pool();
         }
     }
 

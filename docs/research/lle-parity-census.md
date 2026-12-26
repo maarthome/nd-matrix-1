@@ -6,6 +6,8 @@
 
 Tags follow `.agents/rules/provenance-in-code.md`: **VERIFIED** (reproduced by a command below), **EMPIRICAL** (one run of this harness), **ASSUMED**. No default is changed (D22).
 
+**Update 2026-12-24:** the synth lane is compared in full sound (section 3.1). Sections 1 to 3, 5 and 6 otherwise describe the `lle_golden` run of 2026-12-20, where synth is silent.
+
 ## 1. Short answer
 
 1. **Of 11 lanes run, 6 sound at the LLE host and 5 do not.** Sounding: organ B3, Farfisa, Pipe, sample layer A, piano (only with the SMP bus tap stand-in, ASSUMED), and organ Vox (only with the opt-in FX stand-ins; with the golden defaults its lane sounds and the host is digital silence). Silent: three synth programs (Smooth Lead, Dance Lead, Boxxx) and two SAMPLE programs whose sample sits on layer B or C (Glass Pad, Hangar Choir). FX Core 2 is silent in every run. EMPIRICAL (section 3).
@@ -58,6 +60,63 @@ EMPIRICAL (one run each, deterministic). Readings:
 - **Vox is the one organ lane whose host is silent under the golden defaults** while pno1 peaks at -24.2 dBFS: with the golden defaults the FX stage chain is not installed (item 2 of section 6), and the other organ lanes only reach the host through the flat master path; with the route stand-ins the Vox host sounds (-33.0 dBFS).
 - **Sample A**: the LLE sample is a stand-in accordion for a guitar program, so the -10.0 dB lane / +9.4 dB host rows and the 16 dB high-band excess show a different sample, not a native error. Sample level parity needs the program's own sample (item 3).
 - **Hangar Choir and Glass Pad** start the SY voice (337 messages) and stay silent, as [lle-sy-layers-measured](lle-sy-layers-measured.md) found: the SY writes frame words 2 to 5 and the golden bus never reads `NS4_LLE_SY_LAYERS`. With the flag in `lle_engine_run --sample` the host peaks stay near 0.003 to 0.005 (full scale 1.0) with one stand-in sample, far below the native peaks; that run was not repeated for this census.
+
+### 3.1 Synth lane in full sound, native against LLE (bean ns4-y6wg)
+
+- **Checked:** 2026-12-24 (`main` @ `63337fe2`, OS v1.66, Rust 1.101.0, release build, default `FirmwareOptions` with `NS4_WAVE_TABLES` set to the OS v1.66 update file).
+- **Oracle:** `lle_engine_run --fx-routing firmware --master-clock` through `tools/lle_full_census.py`, the method and limits of [native-vs-lle-full-sound](native-vs-lle-full-sound.md) sections 2 and 3. The `lle_golden` lanes of section 3 still give silence for the three synth programs: `lle_golden` has no firmware routing ([lle-fx-routing](lle-fx-routing.md) s10).
+- **Set:** the 199 factory programs with a sounding synth layer: 194 compare, 3 are silent on both sides, 2 only in the LLE (`J3 Super Sawz`, `Silent Upright`). 115 of the 194 are synth only; the groups below use those. Per program: [lle-synth-gap-census.csv](data/lle-synth-gap-census.csv). Medians: [lle-parity-census.json](data/lle-parity-census.json) `synth_full_sound`.
+
+Gaps are **native minus LLE** in dB, effects off (`dry`), note 60 at velocity 100. Level has the anchor 10.1 dB taken off: the median dry gap of the firmware-routing programs of the 384-program census of 2026-12-23. The LLE's absolute scale is unknown, so an error shared by every program is not visible (EMPIRICAL anchor, not a level claim against hardware). `colour` is the mean absolute third-octave gap. `low` (under 225 Hz), `mid` (to 2.25 kHz), `high` (to 9 kHz) and `air` (to 18 kHz) are signed means; a region with no counted band reads 0.0, which is why most medians of `low` and `air` are 0.0 at this note. `width` is side over mid: negative means the native render is narrower. All numbers are EMPIRICAL: one deterministic run.
+
+The three programs of the bean:
+
+| Program | Layers | Level | Colour | low | mid | high | air | Width | Level, colour with effects |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| Smooth Lead | 1 Analog, LP24 | +1.9 | 2.6 | 0.0 | -1.7 | +5.5 | 0.0 | 0.0 | +1.8, 3.4 |
+| Dance Lead | 3 Analog, LP24, unison 3 | +2.5 | 16.9 | +20.6 | -9.1 | -21.9 | -15.7 | -24.0 | +3.6, 15.7 |
+| Boxxx (piano muted natively) | Analog Ladder24, FM BandPass, Analog BandPass | +7.5 | 8.6 | 0.0 | -10.4 | -9.9 | +3.5 | 0.0 | +10.7, 9.6 |
+
+By filter type (all sounding layers share it; `off` means the filter is switched off):
+
+| Filter | Programs | Level | p25 to p75 | median absolute level | Colour | mid | high | Width | Representative (level, colour) |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---|
+| LP12 | 36 | +1.4 | -2.9 to +4.9 | 4.2 | 5.9 | +1.8 | 0.0 | -12.7 | 5th Poly Arp (-0.3, 6.7) |
+| LP24 | 26 | 0.0 | -4.6 to +2.7 | 4.2 | 6.5 | -1.8 | 0.0 | 0.0 | Synth Engine (-0.7, 4.8) |
+| Ladder24 | 18 | -2.1 | -6.3 to +1.4 | 3.1 | 4.5 | +0.6 | 0.0 | 0.0 | Trumpet Synth (-2.6, 1.6) |
+| BandPass | 3 | +4.5 | +1.5 to +5.5 | 4.5 | 5.5 | +2.0 | +2.5 | 0.0 | Widthh (+4.5, 5.5) |
+| HighPass | 3 | -3.7 | -4.7 to -2.5 | 3.7 | 2.2 | +0.5 | 0.0 | 0.0 | Replica Lead (-5.6, 4.2) |
+| mixed | 28 | +1.3 | -2.6 to +4.3 | 3.8 | 7.5 | +0.6 | 0.0 | -13.7 | HP Splash Whl (+2.9, 7.8) |
+| off | 1 | +6.5 | | 6.5 | 37.5 | +7.2 | -23.9 | 0.0 | Synth Clarinet |
+
+By oscillator family:
+
+| Oscillator | Programs | Level | p25 to p75 | median absolute level | Colour | low | mid | high | Width | Representative (level, colour) |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---|
+| Analog | 98 | -0.6 | -4.1 to +2.8 | 3.9 | 5.5 | 0.0 | +0.5 | 0.0 | 0.0 | Synth Engine (-0.7, 4.8) |
+| FM | 5 | +4.5 | +4.5 to +6.5 | 4.5 | 17.5 | +0.1 | +10.8 | +5.3 | -19.8 | Synth Clarinet (+6.5, 37.5) |
+| Wavetable | 2 | -1.4 | -1.5 to -1.2 | 1.4 | 6.3 | +2.3 | +3.6 | -7.6 | 0.0 | Dreamy Syn Tines (-1.7, 4.7) |
+| mixed | 10 | +4.5 | +3.4 to +5.4 | 4.5 | 6.9 | 0.0 | -0.1 | +1.5 | -12.2 | Gravity Whl (+4.3, 7.3) |
+
+The Sample oscillator mode is counted as a sample layer by the census and is not in these groups.
+
+Readings:
+
+- **The level medians are small and the spread is large.** Over the 115: median +0.5 dB, median absolute gap 4.1 dB, 67 over 3 dB. The largest are Dramatic Opening (-44.4), Glow Chords Whl (-33.6), Danceflr Peak MW and Short Chords (-19.7) and ZigZag Arp J3 (-17.7).
+- **Colour is over the 4 dB limit in 79 of 115.** Median 6.1 dB. Largest: Synth Clarinet (37.5, FM, filter off), Scream Lead AT (27.4), Burning Lead (25.8), Dramatic Opening (24.0).
+- **Width follows unison.** 54 programs are more than 10 dB apart in width, 48 of them with unison. Median width gap with unison -13.9 dB, without 0.0.
+- **The filter groups do not single out one type.** LP12, LP24 and Ladder24 have overlapping level ranges and colour medians of 4.5 to 6.5 dB. BandPass, HighPass, FM and Wavetable have 2 to 5 programs each, too few for a ranking. The groups are not controlled for the other settings, so they do not attribute a gap to the filter or oscillator.
+- This does not say which side is wrong. No hardware comparison was made.
+
+Reproduce (the image directory `DIR` is built as in [native-vs-lle-full-sound](native-vs-lle-full-sound.md) section 6; `synth.txt` holds the entry names whose `engines` contain `synth` in an `index.jsonl` over the whole bank). `--jobs 1` for the native step: 4 jobs ran out of memory on a 15 GB machine.
+
+```bash
+export NS4_WAVE_TABLES=OS-UPDATE-FILE
+target/release/lle_census_native BK.ns4b W --event 1500:on:60:100 --event 9500:off:60 --ticks 14000 --jobs 1 --only-file synth.txt
+uv run python tools/lle_full_census.py run --work W --lle-dir DIR --backup BK.ns4b --jobs 4
+uv run python tools/lle_census_metrics.py measure --work W --out W.csv
+uv run python tools/lle_synth_gap_census.py --work W --census W.csv --out docs/research/data/lle-synth-gap-census.csv --json docs/research/data/lle-parity-census.json --checked 2026-12-24 --base 'main @ 63337fe2'
+```
 
 ## 4. FX slots, master and Leslie
 
@@ -136,7 +195,8 @@ Default already at firmware parity (nothing left): FX ports for Mod 1, Mod 2, EQ
 1. Ranked beans under the epic (section 6).
 2. Re-run `tools/lle_parity_census.py` after each LLE merge and after the synth lane lands; the table in the JSON keeps one row per lane and config.
 3. Owner decisions that need hardware evidence (OQ20, OQ24, OQ34, OQ42) are listed in section 6.1; this census changes none of them.
-4. New unknowns: [OQ68](../OPEN-QUESTIONS.md) (FX install trigger), OQ69 (compressor null depth), OQ70 (synth lane between voice record and tap).
+4. Synth, after section 3.1: unison width, then the programs with the largest level and colour gaps (Dramatic Opening, Glow Chords Whl, Dance Lead, Synth Clarinet).
+5. New unknowns: [OQ68](../OPEN-QUESTIONS.md) (FX install trigger), OQ69 (compressor null depth), OQ70 (synth lane between voice record and tap).
 
 ## Reproduce
 
@@ -152,3 +212,37 @@ uv run python tools/lle_parity_census.py collect --work C:\tmp\census --out docs
 ```
 
 `run` takes about 1 minute per lane and config at 12,000 ticks. The synth probe of section 5 is `lle_engine_run --dir DIR --ticks 2500 --runs 1 --note-on 312:60:100 --boot-log DIR/boot_log.jsonl --volume 127` with `DIR/arm/eeprom.bin` holding the program.
+
+## Rerun of 2026-12-26 on the firmware routing
+
+`main` @ `be066b4c`, OS v1.66, note 60, velocity 100, one run per lane and config. Data: [lle-parity-census-fw.json](data/lle-parity-census-fw.json). The sections above and `lle-parity-census.json` are the 2026-12-20 golden-default run. All numbers **EMPIRICAL**; the LLE host scale is unknown, so a level gap is not a level claim.
+
+`plain` now sets `FW_ENV` (`tools/lle_parity_lanes.py`): `NS4_LLE_FW_ROUTING`, `NS4_LLE_BOOT_POOLS`, `NS4_LLE_FX_FW_RATE`, `NS4_LLE_FX_FIR`, `NS4_LLE_FIR_ACCEL`, `NS4_LLE_MASTER_CLOCK`, all `1`. `--golden-routing` runs `plain` without them. `route` keeps only its stand-ins.
+
+| Lane | Host audible | Last stage that sounds | LLE host peak dBFS: plain / route | Lane, native minus LLE held RMS dB: plain / route | Host, native minus LLE dB: plain / route |
+|---|---|---|---:|---:|---:|
+| organ B3 | yes | host | -29.1 / -23.8 | -4.4 / -4.5 | 10.1 / 5.0 |
+| organ Vox | yes | host | -33.5 / -33.0 | -4.9 / -5.4 | 9.6 / 9.2 |
+| organ Farfisa | yes | host | -27.9 / -23.9 | 5.2 / 5.2 | 19.8 / 16.0 |
+| organ Pipe | yes | host | -32.3 / -27.2 | -8.9 / -9.0 | 5.7 / 0.5 |
+| synth Smooth Lead | yes | host | -32.9 | - | 11.4 |
+| synth Dance Lead | yes | host | -29.9 | - | 7.8 |
+| synth Boxxx | yes | host | -21.5 | - | 1.4 |
+| piano | no | `smp` chip | - | 0.2 (`smp`) | - |
+| sample A | no | `sy` chip | - | -9.9 (`sy`, stand-in sample) | - |
+| sample B, sample B+C | no | none | - | - | - |
+
+- **The lanes of `plain` and `route` agree within 0.5 dB** on all four organ engines. The host still differs by up to 5.2 dB (route replaces the wiring with its assumed core alias and strip transmit).
+- **The served stage pools close the B3 lane gap.** Without `NS4_LLE_BOOT_POOLS=1`, B3 `plain` reads -0.3 dB on the lane against -4.5 dB for `route`. Removing one stand-in at a time from `route`, only `NS4_LLE_FX_INSTALL` moves the lane (B3, 4.2 dB). The ARM makes the same install itself once the pools are served ([lle-fx-pump-start](lle-fx-pump-start.md)).
+- Organ Vox sounds at the host without `NS4_LLE_FX_INSTALL`. The harness default (`lle_golden` with no variable) is unchanged and still silent there.
+- **First missing step, piano and sample A:** the chip sounds, and `lle_golden` has no route from its output to the FX chain under this routing. `lle_engine_run` carries both ([census-families-2026-12-26](census-families-2026-12-26.md)).
+- **First missing step, sample B and B+C:** no chip sounds. The SY frame words of layers B and C are not read by the golden bus ([lle-sy-layers-measured](lle-sy-layers-measured.md), bean `ns4-jejc`).
+- The three synth lanes sound at the host. Boxxx needs `NS4_LLE_MASTER_CLOCK=1` (arpeggiator).
+- `fx_parity_null` on the same build: Mod 1, Mod 2, EQ and compressor parity are at -314 dB or deeper. The delay parity null read -3.8 to -7.8 dB (-324 to -327 dB on 2026-12-20) because the model case lacked the delay filter that became default in `769f3c05` (D1152, found by bisect); with the case fixed (`ns4-dlyn`, `fx_cases.rs`) it is -322.4 to -325.9 dB. `fx_null` in the JSON holds the fixed numbers.
+- Per filter type and oscillator family, with third-octave colour: [census-families-2026-12-26](census-families-2026-12-26.md) sections 4 and 5.
+
+```bash
+uv run python tools/lle_parity_census.py run --work W --images DIR --backup BK.ns4b --bin target/release --route
+target/release/fx_parity_null > W/fxnull.csv
+uv run python tools/lle_parity_census.py collect --work W --out docs/research/data/lle-parity-census-fw.json --fx-csv W/fxnull.csv --checked 2026-12-26 --base 'main @ be066b4c'
+```

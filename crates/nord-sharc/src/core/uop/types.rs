@@ -18,7 +18,7 @@ pub const PAGE_SHIFT: u32 = 8;
 /// One micro-operation: a handler index, the steps it accounts for and two operands.
 ///
 /// `pc` is the short-word address of the first instruction the uop covers; every cold exit
-/// materializes the core state at this pc. VERIFIED: size and alignment by `uop_is_16_bytes`.
+/// materializes the core state at this pc. Tested: size and alignment by `uop_is_16_bytes`.
 #[repr(C, align(16))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Uop {

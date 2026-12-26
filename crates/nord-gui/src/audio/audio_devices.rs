@@ -126,6 +126,48 @@ impl AudioDevicesWorker {
     }
 }
 
+/// Row of a device list to mark for the saved device `wanted` (`None`: the first row, the
+/// default). `labels` is that first row followed by one row per entry of `names`.
+pub(crate) fn selected_row(
+    labels: &mut Vec<String>,
+    names: &[String],
+    wanted: Option<&str>,
+) -> usize {
+    let Some(wanted) = wanted else {
+        return 0;
+    };
+    match names.iter().position(|n| n == wanted) {
+        Some(i) => i + 1,
+        None => {
+            labels.push(format!("{wanted} (not connected)"));
+            labels.len() - 1
+        }
+    }
+}
+
+/// A strip across the top of the window while no output stream is open, so a silent app says why
+/// (`status` carries the error). Shows nothing before the audio thread has reported. Returns `true`
+/// when its button is pressed.
+pub fn show_no_output_notice(ctx: &egui::Context, view: &AudioDevicesView) -> bool {
+    if view.active.is_some() || view.status.is_empty() {
+        return false;
+    }
+    let mut open_settings = false;
+    egui::TopBottomPanel::top("ndm1_no_audio_output").show(ctx, |ui| {
+        ui.horizontal(|ui| {
+            open_settings = ui.button("Audio settings").clicked();
+            ui.add(
+                egui::Label::new(
+                    egui::RichText::new(format!("No audio output. {}", view.status))
+                        .color(egui::Color32::from_rgb(217, 119, 6)),
+                )
+                .truncate(),
+            );
+        });
+    });
+    open_settings
+}
+
 /// Sleek HTML-matched dropdown + Rescan control for choosing an independent audio output device (#739).
 pub fn show_selector(ui: &mut egui::Ui, id_salt: &str, devices: &AudioDevices) -> Option<String> {
     let v = devices.snapshot();
@@ -133,21 +175,18 @@ pub fn show_selector(ui: &mut egui::Ui, id_salt: &str, devices: &AudioDevices) -
         Some(a) => format!("System Default ({a})"),
         None => "System Default".to_string(),
     };
-    let mut labels: Vec<&str> = Vec::with_capacity(v.names.len() + 1);
-    labels.push(&default_label);
-    for n in &v.names {
-        labels.push(n.as_str());
-    }
-    let mut sel_idx: usize = match &v.choice {
-        AudioDeviceChoice::SystemDefault => 0,
-        AudioDeviceChoice::Named(name) => v
-            .names
-            .iter()
-            .position(|n| n == name)
-            .map(|i| i + 1)
-            .unwrap_or(0),
+    let mut labels = vec![default_label];
+    labels.extend(v.names.iter().cloned());
+    let wanted = match &v.choice {
+        AudioDeviceChoice::SystemDefault => None,
+        AudioDeviceChoice::Named(name) => Some(name.as_str()),
     };
-    let opts: Vec<(&str, usize)> = labels.iter().enumerate().map(|(i, s)| (*s, i)).collect();
+    let mut sel_idx = selected_row(&mut labels, &v.names, wanted);
+    let opts: Vec<(&str, usize)> = labels
+        .iter()
+        .enumerate()
+        .map(|(i, s)| (s.as_str(), i))
+        .collect();
     let mut switched_to = None;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
@@ -205,6 +244,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_saved_device_that_is_gone_does_not_pose_as_the_default() {
+        let names = vec!["Speakers".to_string()];
+        let mut labels = vec!["System Default".to_string(), "Speakers".to_string()];
+        assert_eq!(selected_row(&mut labels, &names, Some("Speakers")), 1);
+        let row = selected_row(&mut labels, &names, Some("Interface"));
+        assert_ne!(row, 0, "picking the default must be a change");
+        assert_eq!(labels[row], "Interface (not connected)");
+    }
+
+    #[test]
     fn pick_device_index_resolves_named_and_default() {
         let names = vec![
             "Built-in Speakers".to_string(),
@@ -258,5 +307,28 @@ mod tests {
             String::new(),
         );
         assert_eq!(gui.snapshot().buffer.requested, Some(512));
+    }
+
+    #[test]
+    fn a_missing_output_is_announced_and_a_working_one_is_not() {
+        let painted = |active: Option<&str>, status: &str| {
+            let view = AudioDevicesView {
+                active: active.map(String::from),
+                status: status.into(),
+                ..Default::default()
+            };
+            let ctx = egui::Context::default();
+            let out = ctx.run(egui::RawInput::default(), |ctx| {
+                show_no_output_notice(ctx, &view);
+            });
+            out.shapes.iter().any(|s| {
+                matches!(&s.shape, egui::Shape::Text(t)
+                    if t.galley.text().starts_with("No audio output."))
+            })
+        };
+        assert!(painted(None, "device unplugged"));
+        assert!(!painted(Some("Speakers"), ""));
+        assert!(!painted(Some("Speakers"), "buffer size not supported"));
+        assert!(!painted(None, ""), "audio thread has not reported yet");
     }
 }

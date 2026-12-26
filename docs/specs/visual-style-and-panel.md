@@ -146,6 +146,13 @@ Open (not matched yet): Piano TIMBRE of `Felt Upright` shows SOFT while the stor
    - Center graphic: Real-time anti-aliased waveform / wavetable / FM operator visualization + primary parameter readout (`Super Saw`, `DETUNE: 3.4`).
    - Bottom bar: 4 inverted/outlined soft-label tabs (`ANALOG`, `SUPER`, `1 (6)`, `WAVE`) controlled by the 3 encoders below the screen.
 
+#### Knob value text
+
+| Knob | Text | Source |
+|---|---|---|
+| Mod 1 / Mod 2 amount, reverb amount | `0.0` to `10.0`, cut to one decimal | VERIFIED formatter `0xC00D9CA4` truncates; EMPIRICAL that these knobs use it ([forum-three-programs-hardware-vs-models](../research/forum-three-programs-hardware-vs-models.md) s4) |
+| EQ low / mid / high | `-15.0dB` to `+15.0dB`, cut to one decimal from the low end (`-3.75` reads `-3.8`) | same; range [fx-eq-words](../research/fx-eq-words.md) |
+
 #### Parameter hint line (`ns4-wxly`)
 
 While a knob moves, both OLEDs show `<label> <value>` (`LFO Rate 0.08 Hz`, `LFO Amount 7.1`, `Filter Frequency 1.2 kHz`) for 1.5 s after the last movement (hold time `ASSUMED`, no timing measured).
@@ -182,6 +189,8 @@ The Program OLED shows short messages ("toasts") for events. They use the firmwa
 | `Unable to Paste` + `Memory Protected` | `0x283790` (one string with `\n%c Memory Protected`) | pasting a whole program while Memory Protect is on | string `VERIFIED`, use `ASSUMED` |
 | `Memory Protected` | `0x2837A0` (`%c Memory Protected`) | STORE / Organize blocked by Memory Protect | `VERIFIED` |
 
+The Modern UI shows a waiting message as its footer toast (`modern_ui/overlays/fw_message.rs`, test `a_firmware_message_is_painted_as_the_footer_toast`): it takes `program_ui.message` each frame, and a load error of the same frame stays behind it. The toast lifetime (2.4 s) replaces the OLED's. Paste, Swap and `Are you sure?` have no control in the Modern UI that raises them.
+
 `%c` in `%c Memory Protected` is the character code `0x89` (`mov r3, #0x89` before the print call at `0xC003D32C` and `0xC003D344`, `VERIFIED` by `python tools/arm_xref.py dis target/fw_unpacked/bank0_CODE.bin 0xC003D2E0 0xC003D360`), a glyph of the panel's OLED font. Its shape is not decoded (a padlock is `ASSUMED` from context); the emulator font has no such glyph, so only `Memory Protected` is drawn.
 
 Mechanism: `ProgramUi::set_message` / `show(FwMessage)` store `(text, end_ms)` and `begin_frame(now_ms, ..)` drops the message at `end_ms`, so the lifetime follows the injected frame clock and tests pass a time instead of sleeping. The lifetime `TOAST_MS = 2000` is `ASSUMED`. A message with a line break is drawn as one OLED row per line. `ProgramUi::confirm(Confirm)` is the two-press prompt: the first press shows `Are you sure?` and arms the action for `TOAST_MS`, the same action again inside the window returns `true`. Library loads queue `FwMessage`s in `BackupLibraryState` and the panel poll turns them into toasts.
@@ -213,7 +222,7 @@ To keep every label legible on standard 1080p/1440p/4K monitors and inside DAW p
    | `Z`, `1`-`5`, section header | Focus a section; clears the panorama |
 
    The strip (56 logical px high, panel aspect) sits under the detailed view and draws section outlines only. State is `ViewState::panorama: Option<Rect>` in logical panel px; the default view is unchanged. Not persisted: the app persists no view settings (no eframe storage), so a new session starts in the overview with the drawer closed. The library drawer slides in and out (`SidePanel::show_animated`), `L` toggles it; library logic is unchanged.
-3. **Docked `.ns4b` Archive Browser & Knob Recall Mode:** The `.ns4b` library drawer docks as a resizable left `SidePanel` before the front-panel `CentralPanel` (never overlapping hardware controls), with an `Auto-close` toggle (enabled by default) that dismisses the browser upon selecting a Program, Piano, or Sample so the full top panel remains unobstructed. Several `.ns4b` banks can be open at once ([D239](../decisions/D239-several-ns4b-banks-open-at-once-merged-catalog-exact.md)): the first is the primary (Organize, Export, Live import), later ones merge into the Programs / Pianos / Samples lists; exact duplicates (same name, CRC-32, size) are skipped and different bytes under a taken name are listed as `<name> [<bank>]`. `Sync Knobs on Preset` defaults to `false` to match authentic non-motorized Nord Stage 4 hardware behavior (where OLEDs, `A:11..H:88` location, LED button rings, `fx_focus`, and layer/drawbar LED meters update while potentiometer caps keep their physical angle).
+3. **Docked `.ns4b` Archive Browser & Knob Recall Mode:** The `.ns4b` library drawer docks as a resizable left `SidePanel` before the front-panel `CentralPanel` (never overlapping hardware controls), with an `Auto-close` toggle (enabled by default) that dismisses the browser upon selecting a Program, Piano, or Sample so the full top panel remains unobstructed. Several `.ns4b` banks can be open at once ([D239](../decisions/D239-several-ns4b-banks-open-at-once-merged-catalog-exact.md)): the first is the primary (Organize, Export, Live import), later ones merge into the Programs / Pianos / Samples lists; exact duplicates (same name, CRC-32, size) are skipped and different bytes under a taken name are listed as `<name> [<bank>]`. `Sync Knobs on Preset` defaults to `false` to match authentic non-motorized Nord Stage 4 hardware behavior (where OLEDs, `A:11..H:88` location, LED button rings, `fx_focus`, and layer/drawbar LED meters update while potentiometer caps keep their physical angle). The Modern UI standalone window turns it on: its knobs have no physical position, so they show the loaded program.
 4. **No monetization UI (`ns4-s3pn`):** neither the standalone bar nor the plugin bar carries a sponsor, donate or purchase control, and the app opens no funding URL. The project stays strictly non-commercial under PolyForm Noncommercial 1.0.0 ([LEGAL.md](../LEGAL.md)).
 
 ## 5a. Double-stacked layout (design, issue #592)
@@ -452,3 +461,6 @@ The 4-column Preset Browser (`BANKS | CATEGORIES | PRESETS | INSPECTOR`) isolate
 - **Filter identity & reset:** Category selection is tracked by category identity (`Option<String>`, where `None` is the unfiltered `All` option and `Some(name)` is a specific category) rather than positional index, so importing additional packs does not shift the active filter. Switching `browser_scope` (either via the header buttons or externally from a section pill) resets both bank and category filters to `All`.
 - **Section preset load outcome:** Loading a `.ns4o`/`.ns4n`/`.ns4y` preset updates `browser_selected`, calls `PresetLibrary::mark_loaded` (so `STORE` uses the newly loaded preset as its base), and closes on double-click (unless `Keep open` is enabled) only when `load_preset_entry` succeeds (`library.error_message.is_none()`). On failure, the browser stays open, preserves the prior selection, and shows the error toast.
 - **Row text truncation:** `filter_row` and `preset_row` clip and ellipsize (`…`) long labels before the right-aligned count or the 4 colored engine indicator dots, exposing the full label or archive path on hover.
+- **User presets in bank filters:** a `Bank X` filter also lists (and counts) the user presets saved to that bank.
+- **Delete:** both the inspector button and the row's context menu ask twice; a pending confirmation is dropped when the browser closes.
+- **Favourites:** the top-bar star uses the key of the program's browser row (user preset id, else backup entry). The inspector heading names the program's own bank.

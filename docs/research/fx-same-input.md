@@ -115,5 +115,85 @@ So a piano unit sees 2 of every 4 frames and a synth unit gets its 4 frames at `
 ## Follow-ups
 
 - Measure the scale at the Amp input with a tap, instead of the fit.
-- Run the oracle FX pass once per 2 frames (bean `ns4-fxpr`, OQ89), then repeat this census.
+- The oracle FX pass once per 2 frames is an opt-in (D1520); the repeated census is in [fx-fw-rate-census](fx-fw-rate-census.md).
 - Programs with several sources are not covered.
+
+## 7. Rerun of 2026-12-26: firmware FX rate, current defaults
+
+`main` @ `924d694c`, oracle renders of [census-families-2026-12-26](census-families-2026-12-26.md) (`NS4_LLE_FX_FW_RATE=1 NS4_LLE_FX_FIR=1`), so the half-rate limit of section 6 does not apply. Level into the rack is now taken from the census medians (`--census-csv`: routing 10.1 dB, piano 0.8 dB); the fixed 8.5 dB piano value fed the piano rows 7.7 dB too hot after D1486. The default CSV is identical with and without `NS4_WAVE_TABLES` set, so the `synth_cab` columns below differ by the switch only. Data: [fx-same-input-2026-12-26.csv](data/fx-same-input-2026-12-26.csv), [with `--fx-on synth_cab`](data/fx-same-input-2026-12-26-synth-cab.csv). **EMPIRICAL**.
+
+| Engine | Programs | Within limits | Level dB | Colour dB | Tail dB | Width dB |
+|---|---:|---:|---:|---:|---:|---:|
+| all | 157 | 107 | 0.0 | 1.1 | 0.2 | 0.0 |
+| piano | 62 | 31 | -0.2 | 3.3 | 0.0 | 0.0 |
+| synth | 49 | 38 | 0.0 | 1.0 | 0.6 | 0.0 |
+| sample | 23 | 20 | 0.0 | 0.6 | 0.5 | -0.8 |
+| organ | 23 | 18 | 0.0 | 0.3 | 0.7 | -0.1 |
+
+With `synth_cab`: 109 of 157 (sample 22 of 23).
+
+Section 2 (2026-12-22) had 95 of 156 and a median colour gap of 2.0 dB. The worst rows are now the piano Wah programs (`Classic Wah Clav` colour 16.5 dB, `Amped Phase Clav` 15.3 dB).
+
+### 7.1 The candidates of the census with several sources
+
+`Vintage Strings` (three sample layers) and `TapePiano AT` (piano and synth) were split with `lle_layer_solo` (`--ticks 14000`, note 60), run on the oracle with `lle_layer_parity.py run`, then `fx_same_input`.
+
+| Part | Gap level dB, default | with `synth_cab` | Gap colour dB, default | with `synth_cab` |
+|---|---:|---:|---:|---:|
+| Vintage Strings A | -11.5 | -5.6 | 3.5 | 3.4 |
+| Vintage Strings B | -10.7 | -4.8 | 6.6 | 6.1 |
+| Vintage Strings C | -9.6 | -3.7 | 4.7 | 3.9 |
+| TapePiano AT, synth layer | 4.0 | 4.0 | 6.4 | 6.4 |
+
+One effect kind at a time on the three Vintage Strings layers (15 variants, `--split`):
+
+| Unit | Gap level dB, default | with `synth_cab` |
+|---|---:|---:|
+| Amp (`Small`, drive 0) | -6.0, -6.0, -5.9 | -0.1, -0.1, -0.1 |
+| Compressor | 0.0 on all three | 0.0 |
+| Mod 2, delay, reverb | -2.3 to 0.2 | unchanged |
+
+- **Amp: attributed.** The synth units run their own cabinet, about 6 dB louder ([fx-synth-cabinet](fx-synth-cabinet.md)). The port exists and is opt-in (`--fx-synth-cab`). With it all 15 variants are within limits. The full chain keeps -3.7 to -5.6 dB.
+- **Delay feedback Ensemble, for the owner.** It became default in #1592 (`delay_fb_ens`). With `--fx-on no_delay_fb_ens` the full chain reads -10.2, -9.1 and -7.0 dB instead of -11.5, -10.7 and -9.6, so the default is now 1.3 to 2.6 dB further below this oracle. Colour is equal or better with it on (3.5, 6.6, 4.7 against 5.6, 7.1, 4.9). No default changed here.
+- **TapePiano AT: the oracle, on a noise input** (section 7.3). Amp mode 0, drive 3.5, treble -15 dB. The oracle's effect is a nearly flat 10.3 dB cut; the native one is 6.3 dB and changes the colour by 6.8 dB. Without the clean drive the level gap grows to 7.5 dB.
+- **TapePiano AT, piano part: excluded.** The oracle's effects-on render on the piano bus tap is silent.
+
+### 7.2 Absolute level of the LLE host buffer
+
+**None exists.** No recording of the hardware at a known fader and output exists (bean `ns4-i0c8`, OQ86), so the host buffer has no dBFS reference. Levels are compared relative to the median gap of each oracle setup, and a constant bus or master error stays invisible.
+
+### 7.3 TapePiano AT: EQ, clean drive or oracle
+
+Rerun on `main` @ `4c90019c`. `--split-amp` writes the amp alone, then with one setting taken away, and `amp_saw`: the same amp with synth layer A on an analog saw (its own effects-off render). Data: [fx-same-input-amp-split.csv](data/fx-same-input-amp-split.csv). Gaps are native minus oracle. **EMPIRICAL**.
+
+```bash
+export NS4_LLE_FW_ROUTING=1 NS4_LLE_FX_FW_RATE=1 NS4_LLE_FX_FIR=1
+target/release/lle_layer_solo BK.ns4b "Program/Bank C/TapePiano AT.ns4p" W --ticks 14000 \
+    --event 1500:on:60:100 --event 9500:off:60      # keep the syn_a row of W/index.jsonl
+uv run python tools/lle_full_census.py run --work W --lle-dir DIR --backup BK.ns4b --jobs 2
+uv run python tools/lle_fx_same_input.py --work W --out-dir O --exe target/release/fx_same_input \
+    --split Bank_C__TapePiano_AT__syn_a --split-amp --split-dir S \
+    --oracle-exe target/release/lle_engine_run --lle-dir DIR \
+    --census-csv docs/research/data/census-fwroute-2026-12-26.csv --csv amp-split.csv
+```
+
+`Burning Lead` is the same with `Program/Bank B/Burning Lead.ns4p` (treble -15, mid +15, bass +7, drive 6.8).
+
+| Variant of TapePiano AT (input: noise) | Level gap dB | Colour gap dB | Oracle effect level / colour | Native effect level / colour |
+|---|---:|---:|---|---|
+| amp as stored | 4.0 | 6.4 | -10.3 / 0.5 | -6.3 / 6.8 |
+| drive 0 | 3.8 | 6.4 | -14.3 / 0.5 | -10.5 / 6.8 |
+| EQ flat | 0.0 | 0.1 | +4.2 / 0.1 | +4.2 / 0.1 |
+| EQ flat, drive 0 | 0.0 | 0.1 | 0.0 / 0.0 | 0.0 / 0.0 |
+| amp as stored, **saw** input | 0.9 | 0.1 | -1.4 / 4.8 | -0.5 / 4.8 |
+
+| Question | Answer |
+|---|---|
+| Clean drive? | No. With a flat EQ both sides give the same +4.2 dB at drive 3.5, and the gap with the EQ on is the same at drive 0 |
+| The native EQ? | No. It agrees with the oracle on a saw through the same program (colour 0.1 dB) and on `Burning Lead`, all five variants (colour 0.3 dB or less). The port matches the FX chip emulator on noise too (`fx-vs-oracle.csv` rows `EQ4-S*`, `noise`) |
+| The oracle | Yes. The program's layer A is the noise oscillator (`Analog/6`). On it the full-chain oracle's treble cut is the shelf gain `1 + F` at every frequency: -15.0 dB from 200 Hz to 16 kHz with phase under 3 degrees (cross spectrum of effects-off and effects-on, one-off, coherence 0.99 or more). The same words act as a shelf on the saw |
+
+**Cause inside the oracle: not found.** The ARM writes the expected treble words to the synth units (pole -0.884, gain -0.578 at -7.5 dB, one-off `--dump-msgs` run), as in `Burning Lead`. So the words and the routine are not the fault; what the unit is fed, or how the harness returns it, is (**ASSUMED**). No hardware recording says what the instrument does here.
+
+No native change. Census rows of programs with a noise oscillator through an amp EQ are not evidence against the EQ port.
+

@@ -28,9 +28,27 @@ On PNO core 2 a load watch (`NS4_LLE_DM_RWATCH=pno2:e0024:1:2000000`, 16,000 pas
 | Low | sounds only if lower than every held key | the lowest held key | that key's own |
 | High | sounds only if higher than every held key | the highest held key | that key's own |
 
+- Under **Low** and **High** the return happens only if the key it would return to was pressed less than 80 ms before the release (section 2.1). The table above was captured with the events a fraction of a millisecond apart. Off has no such limit.
 - Releasing a held key that is not sounding sends nothing.
 - Mono and Legato give the same table.
 - Example, priority Off: press 67 (velocity 100), 60 (80), 64 (60), then release 64. The word is note 60 with velocity byte `0x9d` (the byte of velocity 60). Release 60: note 67, `0x9d`.
+
+### 2.1 Low and High return only within 80 ms
+
+Checked 2026-12-26. The key release handler (`0xC01DBB9C`, v1.66; `[r5 + 0x10]` selects Off 0, Low 1, High 2) clears the released key and, if it was sounding, searches the 127 held entries for the lowest (Low, `0xC01DBCF8`) or highest (High, `0xC01DBDD4`) one. Each entry is `0x18` bytes with the press time at `+0x30` (24 kHz counter `0x80001DC0`, written at `0xC01DBB8C`). The handler plays that key only if `now - press < 0x780` (`0xC01DBD20`, `0xC01DBDFC`): 1920 ticks, **80 ms**. Otherwise it stores -1 as the sounding note and releases the voice; no other key is tried. **VERIFIED** (listing and run).
+
+`tools/arm_voice_mode.py hold` (Mono, `Smooth Lead`): press the target, wait `g`, press the sounding key, wait `g`, release it.
+
+| `g` | Target pressed before the release | Off | Low | High |
+|---:|---:|---|---|---|
+| 10 ms | 20 ms | returns | returns | returns |
+| 35 ms | 70 ms | returns | returns | returns |
+| 45 ms | 90 ms | returns | releases | releases |
+| 200 ms | 400 ms | returns | releases | releases |
+
+A Sample mode layer (`Acoustic Guitar`, no sample bound) and `E/Americana II` layer B gave the same pattern under Low, so the rule is not tied to the oscillator type. With a sample bound the harness sends no words for the later keys, as before. Why the firmware has the window is not known, and nothing is compared with hardware.
+
+**Native differs** (`synth/voice_alloc.rs`): Low and High always fall back to the lowest or highest held key. Porting the window changes sound, so it needs a switch or a decision (bean `ns4-smlo`).
 
 ## 3. Envelopes
 
@@ -94,7 +112,7 @@ print(vm.format_result(vm.play(session, rig, steps)))
 EOF
 ```
 
-Engine: under `--firmware-sustain-hold`, a Mono or Legato layer with priority Off releases without returning when a full pedal lifts or a latched sostenuto is released (`synth/pedal_release.rs`, `engine/tests_pedal_mono.rs`). Priority by pedal-held keys already matched. The Arp and Poly arpeggiator, KB Hold and SUSTPED switched off on a full pedal were not run.
+Engine: under `--firmware-sustain-hold`, a Mono or Legato layer with priority Off releases without returning when a full pedal lifts or a latched sostenuto is released (`synth/pedal_release.rs`, `engine/tests_pedal_mono.rs`). Priority by pedal-held keys already matched. The arpeggiator, KB Hold and SUSTPED switched off are run in [synth-sustped](synth-sustped.md) s6; the Poly arpeggiator mode was not.
 
 ## 6. Reproduce
 

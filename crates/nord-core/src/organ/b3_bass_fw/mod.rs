@@ -27,6 +27,7 @@ mod perc_response_oracle;
 mod plan;
 #[cfg(test)]
 mod probe;
+mod stage_audio_oracle;
 mod swell_oracle;
 pub(in crate::organ) mod tables;
 
@@ -37,6 +38,7 @@ pub use image::firmware_status;
 #[cfg(test)]
 pub(in crate::organ) use image::tests::{real_image, synthetic_image};
 pub(in crate::organ) use image::{from_env, BassImage};
+pub(in crate::organ) use native::ScanPtr;
 
 /// One decoded row (`tools/sharc_listing_rust.py`).
 pub(super) type Row = [i32; 8];

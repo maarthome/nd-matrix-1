@@ -42,7 +42,7 @@ Programs almost never save the table words: a recall always overwrites them, whi
 ## 3. What stays open
 
 - `reverb_mix` 0.299 as the default for a bare layer: [fx-defaults-flip](fx-defaults-flip.md) found the engine reverb closer to the firmware model with the smaller amount (known level gap, D91), so it stays opt-in. The default flip needs the D22 guard and the owner's approval; neither is requested here. The flag no longer changes any of the 384 factory programs (sweep above: 0 change, 0 NaN/Inf, no new peak); the `tools/synth_validate.py` 17-clip mean was not run, because no default changed.
-- An init-patch hardware clip (OQ34) and the Mod 1 / Mod 2 rate defaults in Hz per type.
+- An init-patch hardware clip (OQ34) and the Mod 1 / Mod 2 rate defaults in Hz per type. The start state is compared with the booted firmware in [fx-defaults-lle](fx-defaults-lle.md).
 
 ## Implications
 

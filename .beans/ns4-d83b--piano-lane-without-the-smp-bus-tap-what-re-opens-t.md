@@ -1,11 +1,11 @@
 ---
 # ns4-d83b
 title: 'Piano lane without the SMP bus tap: what re-opens the post-stage gates'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-20T13:35:08Z
-updated_at: 2026-12-20T13:35:08Z
+updated_at: 2026-12-26T16:00:00Z
 parent: ns4-tg1t
 ---
 
@@ -16,8 +16,20 @@ parent: ns4-tg1t
 **Acceptance Criteria**
 - [ ] Find the firmware path that re-opens the four gate words after the settle job (PIANO SELECT with a mounted library list, or the program recall event of 0xC00AAA58); record it in golden-audio.
 - [ ] smp-key without SMP_BUS_TAP holds the note for the whole key (peak per 250 frames within 3 dB of the tap run).
-- [ ] native minus LLE recorded for three piano programs of different families; compared with piano-level-decomposition.
+- [x] native minus LLE recorded for three piano programs of different families; compared with piano-level-decomposition.
 
 **Out of Scope**: Changing the piano level default (OQ20, ns4-gf6r).
 
 **Summary of Changes**: (fill when completed)
+
+2026-12-25: `lle_engine_run --smp-gates` is an opt-in stand-in for the firmware routing ([lle-mixed-program-piano](../docs/research/lle-mixed-program-piano.md)). A MIDI Program Change does not reopen the gates. The criteria above stay open.
+
+2026-12-26 sweep: left: the firmware path that re-opens the four gates, a tap-free `smp-key` hold, and native minus LLE on three piano programs. Only the `--smp-gates` stand-in exists (D1575).
+
+2026-12-26: the re-opening path is found and recorded ([smp-gate-job](../docs/research/smp-gate-job.md)): any sound change opens the gate and the same job closes it about 45 ms later. It does not hold a note, so criteria 1 (re-open after the settle job, for a key) to 3 stay open; the next step is what lets a later note through.
+
+2026-12-26 (later): the third criterion is recorded from the 2026-12-25 post stage run ([smp-gate-job](../docs/research/smp-gate-job.md) s5). The first two stay open.
+
+2026-12-26 (audit of leftovers): re-run on the v1.66 images (`smp_gate_job` passes: open at the select, close about 1,100 ticks later, no write for the note). Criteria 1 and 2 stay open; no stand-in added beyond `--smp-gates`. Two explanations ruled out ([smp-gate-job](../docs/research/smp-gate-job.md) s2a).
+
+2026-12-26 (playing): pedals, controllers, pressure, bend and a second note do not reopen a closed gate, and the request `0xC00B0308` has no direct caller on the note path ([smp-gate-job](../docs/research/smp-gate-job.md) s6). Criteria 1 and 2 stay open. Not tried: the panel keybed path (OQ52, not identified) and an SMP output that does not pass the post stage.

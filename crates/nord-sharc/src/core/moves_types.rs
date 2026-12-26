@@ -87,7 +87,9 @@ impl Core {
                 } else {
                     let src = ((bits(w, 42, 38) << 2) | bits(w, 32, 31)) as u8;
                     // the compute and the transfer both read the registers as they were before
-                    // the instruction (VERIFIED, census diff: `F12 = F8 * F7, R8 = R0`)
+                    // the instruction. ASSUMED (PRM parallel-operation rule): no committed
+                    // simulator case has a move whose source the compute writes, so capturing
+                    // after the compute passes every test; such a census case would confirm it.
                     let dst = bits(w, 29, 23) as u8;
                     let cap = self.capture_move(src);
                     self.run_move_compute(d, with_compute)?;

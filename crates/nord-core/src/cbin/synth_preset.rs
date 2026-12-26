@@ -913,9 +913,9 @@ impl SynthPresetDecoded {
         pack_synth_layer_pair(&mut w, 656, 1856, &self.layer_b)?;
         pack_synth_layer_pair(&mut w, 1064, 2240, &self.layer_c)?;
 
-        out[328..383].copy_from_slice(&self.fx_a.pack()?);
-        out[383..438].copy_from_slice(&self.fx_b.pack()?);
-        out[438..493].copy_from_slice(&self.fx_c.pack()?);
+        self.fx_a.pack_into(&mut out[328..383])?;
+        self.fx_b.pack_into(&mut out[383..438])?;
+        self.fx_c.pack_into(&mut out[438..493])?;
         Ok(out)
     }
 }

@@ -77,6 +77,9 @@ pub struct Nsmp4DecodedStroke {
     pub loop_start: Option<usize>,
     /// Seamless sustain loop end frame index (`total_frames`), if looped.
     pub loop_end: Option<usize>,
+    /// Loop of a stroke whose decay field (`+0x29`) is not zero, as `(start frame, field)`; it
+    /// runs to the last frame. VERIFIED (LLE, `synth-sample-loop-words.md` section 7).
+    pub decay_loop: Option<(usize, u16)>,
     /// Tail filter selector (`+0x37`, [`super::sample_tail`]); the PCM here is before the tail.
     pub tail_mode: u8,
     /// First frame under Fast Atk: the frame at stroke word `w2` (`+0x1B`), `None` when no frame
@@ -133,6 +136,12 @@ pub struct Nsmp4Instrument {
     /// The `\0sty` chunk begins `00 01`: Fast Atk keeps the start of this sample. VERIFIED (LLE,
     /// [synth-sample-loop-words](../../../../docs/research/synth-sample-loop-words.md)).
     pub fast_atk_keeps_start: bool,
+    /// Fine tune of the whole multisample, `\0map` bytes 3..6 as a signed 24-bit number in units
+    /// of 1/3072 octave (1/256 semitone), positive = sharper. The ARM adds it to every zone's
+    /// tune. VERIFIED (LLE, `tools/sample_pitch_census.py` with patched values -200, -40, -25, 0,
+    /// 7, 40 and 200: the zone word moves by that many units within 0.05); 4 of the 195 factory
+    /// samples set it (+40, +7, -25, -40). ASSUMED: the width (bytes above 3 were not patched).
+    pub fine_tune: i32,
 }
 
 impl Nsmp4Instrument {
@@ -154,6 +163,7 @@ impl Nsmp4Instrument {
         let mut style = None;
         let mut unison = None;
         let mut fast_atk_keeps_start = false;
+        let mut fine_tune = 0;
 
         for chunk in chunks {
             match &chunk.tag {
@@ -170,6 +180,7 @@ impl Nsmp4Instrument {
                     let (km, z) = parse_map_chunk(chunk.payload);
                     key_map = km;
                     zones = z;
+                    fine_tune = parse_map_fine_tune(chunk.payload);
                     unison = SampleUnison::parse_chunk(chunk.chunk_id, chunk.payload);
                 }
                 b"\0stk" => {
@@ -207,6 +218,7 @@ impl Nsmp4Instrument {
             style,
             unison,
             fast_atk_keeps_start,
+            fine_tune,
         })
     }
 
@@ -306,6 +318,13 @@ fn parse_hdr_chunk(payload: &[u8]) -> (String, String) {
     (name, author)
 }
 
+/// [`Nsmp4Instrument::fine_tune`]; `0` for a chunk too short to hold it.
+fn parse_map_fine_tune(payload: &[u8]) -> i32 {
+    payload
+        .get(3..6)
+        .map_or(0, |b| i32::from_be_bytes([b[0], b[1], b[2], 0]) >> 8)
+}
+
 fn parse_map_chunk(payload: &[u8]) -> (Vec<u8>, Vec<SampleZone>) {
     let mut key_map = vec![0u8; 128];
     let mut zones = Vec::new();
@@ -390,7 +409,7 @@ pub fn decode_nsmp_stk_payload(payload: &[u8]) -> Result<Nsmp4DecodedStroke, Cbi
     let w1 = u32::from_be_bytes([payload[0x12], payload[0x13], payload[0x14], payload[0x15]]);
     let w2 = u32::from_be_bytes([payload[0x1B], payload[0x1C], payload[0x1D], payload[0x1E]]);
     let w3 = u32::from_be_bytes([payload[0x24], payload[0x25], payload[0x26], payload[0x27]]);
-    let is_sustained = payload[0x29] == 0 && payload[0x2A] == 0;
+    let decay = u16::from_be_bytes([payload[0x29], payload[0x2A]]);
     let gain_db = f32::from_be_bytes([payload[0x39], payload[0x3A], payload[0x3B], payload[0x3C]]);
 
     let mut p = 0x44usize;
@@ -398,7 +417,7 @@ pub fn decode_nsmp_stk_payload(payload: &[u8]) -> Result<Nsmp4DecodedStroke, Cbi
         p += 4;
     }
     let hdr_end = p;
-    let target_loop_rel = (is_sustained && w3 > w1).then_some(((w3 - w1) as usize) * 4);
+    let target_loop_rel = (w3 > w1).then(|| ((w3 - w1) as usize) * 4);
 
     let mut left = Vec::new();
     let mut right = (channels == 2).then(Vec::new);
@@ -486,10 +505,10 @@ pub fn decode_nsmp_stk_payload(payload: &[u8]) -> Result<Nsmp4DecodedStroke, Cbi
     }
 
     let total_frames = left.len();
-    let (loop_start, loop_end) = match loop_start {
-        Some(s3) if s3 < total_frames => (Some(s3), Some(total_frames)),
-        _ => (None, None),
-    };
+    let looped = loop_start.filter(|&s3| s3 < total_frames);
+    let decay_loop = looped.filter(|_| decay != 0).map(|s3| (s3, decay));
+    let loop_start = looped.filter(|_| decay == 0);
+    let loop_end = loop_start.map(|_| total_frames);
 
     Ok(Nsmp4DecodedStroke {
         stroke_id,
@@ -501,6 +520,7 @@ pub fn decode_nsmp_stk_payload(payload: &[u8]) -> Result<Nsmp4DecodedStroke, Cbi
         right,
         loop_start,
         loop_end,
+        decay_loop,
         tail_mode: payload[super::sample_tail::STK_TAIL_OFFSET],
         fast_start,
     })
@@ -700,6 +720,16 @@ mod tests {
             })
             .collect();
         assert_eq!(got, [(72, 60, 108, 1, 127, 7), (48, 0, 59, 1, 100, 0)]);
+    }
+
+    #[test]
+    fn the_map_fine_tune_is_a_signed_24_bit_number() {
+        for (bytes, want) in [([0, 0, 40], 40), ([0xFF, 0xFF, 0xD8], -40), ([0, 0, 0], 0)] {
+            let mut map = vec![0u8; 8];
+            map[3..6].copy_from_slice(&bytes);
+            assert_eq!(parse_map_fine_tune(&map), want);
+        }
+        assert_eq!(parse_map_fine_tune(&[0; 4]), 0, "short chunk");
     }
 
     #[test]
@@ -927,6 +957,20 @@ mod tests {
         };
         assert_eq!(load(&[0, 0, 0, 2]), Some(6));
         assert_eq!(load(&[0, 1, 1, 2]), Some(0));
+    }
+
+    #[test]
+    fn a_stroke_with_a_decay_field_keeps_its_loop_apart_from_the_sustain_loop() {
+        let frames: Vec<_> = (0..3)
+            .map(|_| (0u8, 8u32, vec![1, 2, 3, 4, 5, 6], Vec::new()))
+            .collect();
+        let stk = build_stk_with_frames(1, 60, 35_002, 1, 0.0, false, &frames, Some(2));
+        let decoded = decode_nsmp_stk_payload(&stk).unwrap();
+        assert_eq!((decoded.loop_start, decoded.loop_end), (None, None));
+        assert_eq!(decoded.decay_loop, Some((12, 0x1118)));
+        let held = build_stk_with_frames(1, 60, 35_002, 1, 0.0, true, &frames, Some(2));
+        let decoded = decode_nsmp_stk_payload(&held).unwrap();
+        assert_eq!((decoded.loop_start, decoded.decay_loop), (Some(12), None));
     }
 
     #[test]

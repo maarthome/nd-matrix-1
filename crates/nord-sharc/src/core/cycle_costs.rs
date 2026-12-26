@@ -28,10 +28,12 @@
 //! set-up, mode and DAG latencies, IOP and L2 accesses.
 use super::Core;
 
-/// Address bits below the memory block of a data address. ASSUMED granularity: 64 K words
-/// (`>> 16`). VERIFIED only at two points on the 21489 simulator (`cost_steady_measured.txt`,
-/// `dual read` with both addresses at `0xb2011`: +1 per access; `dual read split`, `DM` at `0xb2011`
-/// and `PM` at `0xc0000`: +0). A finer or coarser block size would move the boundary.
+/// Address bits below the memory block of a data address.
+///
+/// ASSUMED: 64 K words (`>> 16`). The two points measured on the 21489 simulator
+/// (`cost_steady_measured.txt`: `dual read` with both addresses at `0xb2011` costs +1 per access,
+/// `dual read split` with `DM` at `0xb2011` and `PM` at `0xc0000` costs +0) only bound it: any
+/// shift up to 18 separates them. A probe with addresses one block apart would confirm it.
 const BLOCK_SHIFT: u32 = 16;
 
 impl Core {
