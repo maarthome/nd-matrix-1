@@ -17,7 +17,7 @@ use crate::core::Core;
 
 /// Float ALU opcodes with a handler: add, subtract, average, compare, pass, negate, abs, copysign,
 /// min, max, clip, round, scale, fix, trunc, float (both scale forms) and the two seed ops.
-/// VERIFIED: the opcode numbers of `Core::float_alu`, written down independently of `select`; the
+/// Tested: the opcode numbers of `Core::float_alu`, written down independently of `select`; the
 /// two tests below fail on any opcode the family takes or misses against this list (max err 0).
 const FLOAT_ALU: [u8; 21] = [
     0x81, 0x82, 0x89, 0x8A, 0xA1, 0xA2, 0xB0, 0xE0, 0xE1, 0xE2, 0xE3, 0xA5, 0xBD, 0xC9, 0xD9, 0xCD,

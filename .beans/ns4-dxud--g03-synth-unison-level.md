@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: low
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-26T09:00:00Z
+updated_at: 2026-12-26T18:00:00Z
 parent: ns4-lle1
 ---
 
@@ -45,3 +45,5 @@ None yet: audit entry only. Related: `docs/research/synth-unison-level.md`.
 2026-12-26 sweep: left: a phase-averaged oracle level and a hardware recording. `synth_unison_weights` is on by default (D1314a), but the row refit named in box 4 has no record and the audit row for G03 still says the switch is off.
 
 2026-12-26 (W15): phase-averaged level is 0.000 dB against Unison 0 on every single-oscillator stage type ([w15-synth-probes](../docs/research/w15-synth-probes.md) s3). Left: hardware recording, the row refit record and the audit row.
+
+2026-12-26 web hunt: no public Unison 0 against N pair on one note was found ([synth-recordings-web-hunt](../docs/research/synth-recordings-web-hunt.md)). Left: hardware recording, the row refit record and the audit row; video leads are listed for the owner.

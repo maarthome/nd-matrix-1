@@ -4,7 +4,7 @@ use crate::load::LOAD_LIMIT_PCT;
 use std::path::PathBuf;
 
 pub const USAGE: &str = "usage: lle-gates [--fw DIR] [--sram-dir DIR] [--bank N] [--synthetic] [--only sharc|arm]\n\
-  [--engines interp,aot,uop,uop-checked,uop-native] [--tiers plain,predecode,noskip,sb,sb-native]\n\
+  [--engines interp,aot,uop,uop-checked,uop-native] [--tiers plain,predecode,sb,sb-native]\n\
   [--runs N] [--passes N] [--warmup N] [--budgets 200000,300000,456000] [--tick-insns N] [--phase-scale PCT]\n\
   [--org-image F] [--pno-image F] [--org-msgs F] [--pno-msgs F] [--pno-preset NAME] [--eeprom F]\n\
   [--aot-tag-org T] [--aot-tag-pno T] [--uop-ranges extent|probe] [--load-limit PCT]\n\
@@ -59,7 +59,7 @@ pub struct Args {
     pub uop_reports: Option<PathBuf>,
 }
 
-/// ASSUMED: seven measured rounds, as the A/B protocol of `arm_sb_ab.rs` (one more is discarded).
+/// ASSUMED: seven measured rounds, as the A/B protocol of `docs/specs/arm0-superblocks.md` (one more is discarded).
 pub const RUNS_DEFAULT: usize = 7;
 /// ASSUMED: 300 measured passes and 16 warm-up passes per run, as `lle_sharc_bench`.
 pub const PASSES_DEFAULT: u32 = 300;
@@ -85,7 +85,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String
         synthetic: false,
         only: Only::Both,
         engines: list("interp,aot,uop,uop-checked,uop-native"),
-        tiers: list("plain,predecode,noskip,sb,sb-native"),
+        tiers: list("plain,predecode,sb,sb-native"),
         runs: RUNS_DEFAULT,
         passes: PASSES_DEFAULT,
         warmup: WARMUP_DEFAULT,
@@ -257,7 +257,7 @@ pub mod tests {
         assert!(a
             .pno_candidates()
             .contains(&PathBuf::from("target/fw168/sram66/1_PNO/core2_sram.bin")));
-        assert_eq!((a.engines.len(), a.tiers.len()), (5, 5));
+        assert_eq!((a.engines.len(), a.tiers.len()), (5, 4));
     }
 
     #[test]

@@ -121,7 +121,10 @@ def build_profile(
         for command in training_commands(bin_dir, exe, out):
             run(command, check=True, cwd=ROOT, env=train_env, stdout=subprocess.DEVNULL)
     merged = out / "release.profdata"
-    run([str(tool), "merge", "-o", str(merged), str(raw)], check=True)
+    # `--sparse` leaves never-run functions out of the profile, so they are compiled as without
+    # PGO instead of as cold code. EMPIRICAL: with zero counts kept, the untrained SHARC
+    # interpreter ran 55 to 74 % slower than a build without PGO (docs/research/release-lto-pgo.md).
+    run([str(tool), "merge", "--sparse", "-o", str(merged), str(raw)], check=True)
     return merged
 
 

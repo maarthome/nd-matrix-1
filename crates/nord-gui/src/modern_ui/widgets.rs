@@ -8,6 +8,22 @@ use super::theme::{
 use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
 use std::f32::consts::PI;
 
+/// Tells AccessKit (screen readers, the UI walkthrough test) what a painted control is.
+/// `selected` is the state of an on/off control.
+pub fn name_button(ui: &Ui, resp: &Response, label: &str, selected: Option<bool>) {
+    let (on, kind) = (ui.is_enabled(), egui::WidgetType::Button);
+    resp.widget_info(|| match selected {
+        Some(s) => egui::WidgetInfo::selected(kind, on, s, label),
+        None => egui::WidgetInfo::labeled(kind, on, label),
+    });
+}
+
+/// [`name_button`] for a painted knob, fader or drawbar.
+pub fn name_slider(ui: &Ui, resp: &Response, label: &str, value: f32) {
+    let on = ui.is_enabled();
+    resp.widget_info(|| egui::WidgetInfo::slider(on, f64::from(value), label));
+}
+
 /// Draws the HTML-matched `.brand-mark` emblem: smooth diagonal sky->violet->amber
 /// rounded-square texture + crisp anti-aliased bold obsidian `"M1"` typography.
 pub fn m1_badge(ui: &mut Ui, size: f32) {
@@ -49,6 +65,7 @@ pub fn m1_badge(ui: &mut Ui, size: f32) {
 /// Crisp vector-painted circular power button (no Unicode font alignment issues).
 pub fn power_button(ui: &mut Ui, on: &mut bool, accent: Color32) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(22.0), Sense::click());
+    name_button(ui, &resp, "Power", Some(*on));
     let resp = resp
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .on_hover_text("Toggle section power on/off");
@@ -84,6 +101,7 @@ pub fn power_button(ui: &mut Ui, on: &mut bool, accent: Color32) -> Response {
 /// Compact 18x18 power toggle sized to match row button height (VIB/CHOR, PERCUSSION).
 pub fn mini_power_button(ui: &mut Ui, on: &mut bool, accent: Color32) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(18.0), Sense::click());
+    name_button(ui, &resp, "Layer power", Some(*on));
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     if resp.clicked() {
         *on = !*on;
@@ -131,6 +149,7 @@ pub fn led_dot(ui: &mut Ui, on: bool, accent: Color32) {
 /// Vector-painted 5-point Star favorite toggle button (no ASCII '*' / 'o').
 pub fn star_button(ui: &mut Ui, active: bool) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
+    name_button(ui, &resp, "Favorite", Some(active));
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let bg = if active {
@@ -177,6 +196,7 @@ pub fn star_button(ui: &mut Ui, active: bool) -> Response {
 /// Vector-painted crisp Close (×) button (no ASCII 'X' anywhere in the UI).
 pub fn close_icon_button(ui: &mut Ui) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
+    name_button(ui, &resp, "Close", None);
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let bg = if resp.hovered() {
@@ -212,6 +232,7 @@ pub fn close_icon_button(ui: &mut Ui) -> Response {
 /// Vector-painted 8-tooth Gear button for Settings (matches HTML top-bar gear icon).
 pub fn gear_button(ui: &mut Ui, active: bool) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
+    name_button(ui, &resp, "Settings", None);
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let bg = if active || resp.hovered() {
@@ -253,6 +274,7 @@ pub fn gear_button(ui: &mut Ui, active: bool) -> Response {
 /// Crisp vector-painted left/right triangle stepper button (prev/next preset).
 pub fn step_arrow_button(ui: &mut Ui, right: bool) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
+    name_button(ui, &resp, if right { "Next" } else { "Previous" }, None);
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let bg = if resp.hovered() {
@@ -293,6 +315,7 @@ pub fn step_arrow_button(ui: &mut Ui, right: bool) -> Response {
 /// Crisp vector-painted Undo curved arrow button (matches HTML top-bar undo icon).
 pub fn undo_icon_button(ui: &mut Ui) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
+    name_button(ui, &resp, "Undo", None);
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let bg = if resp.hovered() {
@@ -347,6 +370,7 @@ pub fn morph_capsule_pill(
 ) -> Response {
     let w = 104.0;
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 22.0), Sense::click());
+    name_button(ui, &resp, label, Some(assigning));
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let fill = if assigning {
@@ -459,6 +483,9 @@ pub fn modern_select<T: PartialEq + Copy>(
         .unwrap_or("—");
 
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, 24.0), Sense::click());
+    resp.widget_info(|| {
+        egui::WidgetInfo::labeled(egui::WidgetType::ComboBox, ui.is_enabled(), current_label)
+    });
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     if resp.clicked() {
         ui.memory_mut(|m| m.toggle_popup(popup_id));
@@ -526,6 +553,7 @@ pub fn modern_select<T: PartialEq + Copy>(
                 let selected = *val == *current;
                 let (row_rect, row_resp) =
                     ui.allocate_exact_size(Vec2::new(pop_w, 24.0), Sense::click());
+                name_button(ui, &row_resp, lbl, Some(selected));
                 let row_resp = row_resp.on_hover_cursor(egui::CursorIcon::PointingHand);
                 let rp = ui.painter();
                 let fill = if selected {
@@ -579,6 +607,7 @@ pub fn modern_select<T: PartialEq + Copy>(
 /// Vector-painted Sun / Moon Dark<->Light theme toggle button (24x24, matches top-bar icons).
 pub fn theme_toggle_button(ui: &mut Ui, light_mode: bool) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
+    name_button(ui, &resp, "Theme", None);
     let resp = resp
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .on_hover_text(if light_mode {
@@ -720,6 +749,12 @@ pub fn arc_knob(
             ui.spacing_mut().item_spacing.y = 1.5;
             let (rect, resp) =
                 ui.allocate_exact_size(Vec2::splat(diameter), Sense::click_and_drag());
+            name_slider(
+                ui,
+                &resp,
+                if label.is_empty() { "Knob" } else { label },
+                *value,
+            );
             let tip = if label.is_empty() {
                 format!(
                     "Master Level: {}\nDrag vertically · Double-click to reset",
@@ -845,7 +880,21 @@ pub fn arc_knob(
     changed
 }
 
-fn format_knob_value(value: f32, _min: f32, max: f32, unit: &str) -> String {
+/// `steps` (tenths above the low end of a range) cut to whole tenths, as the panel does.
+///
+/// VERIFIED: the firmware value formatter `0xC00D9CA4` (v1.66 `bank0_CODE.bin`) maps a raw value
+/// to tenths with an integer division from the low end of the display range, then prints `%d.%d`,
+/// so it truncates. Check: `python -c "import capstone; d=open('bank0_CODE.bin','rb').read();
+/// [print(hex(i.address), i.mnemonic, i.op_str) for i in capstone.Cs(capstone.CS_ARCH_ARM,
+/// capstone.CS_MODE_ARM).disasm(d[0xD9CA4:0xD9DD4], 0xC00D9CA4)]"`: the `bl 0xC025C4F0` divides
+/// `(raw - in_min) * (out_max - out_min) * 10` by `in_max - in_min` and adds `out_min * 10`.
+/// EMPIRICAL: that these knobs use this routine (four values read off one panel). The `1e-3` only
+/// absorbs `f32` error.
+fn truncate_tenths(steps: f32) -> f32 {
+    (steps + 1e-3).floor() / 10.0
+}
+
+fn format_knob_value(value: f32, min: f32, max: f32, unit: &str) -> String {
     if unit == "Hz" {
         if value >= 1000.0 {
             format!("{:.1}k", value / 1000.0)
@@ -859,7 +908,12 @@ fn format_knob_value(value: f32, _min: f32, max: f32, unit: &str) -> String {
             format!("{}ms", value.round() as i32)
         }
     } else if unit == "dB" {
-        format!("{:+.0}dB", value.round())
+        // EQ gain: one decimal, cut as the panel cuts it
+        let shown = truncate_tenths((value - min) * 10.0) + min;
+        format!("{shown:+.1}dB")
+    } else if unit == "ten" {
+        // the panel's 0..10 scale of an amount stored as `0..=max`
+        format!("{:.1}", truncate_tenths(value / max.max(1e-6) * 100.0))
     } else if unit == "%" {
         if max <= 1.05 {
             format!("{}%", (value * 100.0).round() as i32)
@@ -894,6 +948,7 @@ fn paint_arc(
 pub fn vertical_fader(ui: &mut Ui, value: &mut f32, accent: Color32, height: f32) -> bool {
     let mut changed = false;
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(20.0, height), Sense::click_and_drag());
+    name_slider(ui, &resp, "Level", *value);
     let resp = resp
         .on_hover_cursor(egui::CursorIcon::ResizeVertical)
         .on_hover_text(format!(
@@ -1029,6 +1084,7 @@ pub fn drawbar_slider(
             );
             let (rect, resp) =
                 ui.allocate_exact_size(Vec2::new(20.0, height), Sense::click_and_drag());
+            name_slider(ui, &resp, &format!("Drawbar {footage}"), f32::from(*value));
             let resp = resp
                 .on_hover_cursor(egui::CursorIcon::ResizeVertical)
                 .on_hover_text(format!(
@@ -1204,6 +1260,22 @@ pub fn synth_scope(ui: &mut Ui, cutoff: f32, resonance: f32, shape: f32, title: 
 mod tests {
     use super::*;
     use crate::modern_ui::theme::ACCENT_PIANO;
+
+    #[test]
+    fn amounts_read_on_the_panel_scale_and_truncate() {
+        // the stored values and panel readings of one program
+        for (raw, want) in [(66.0, "5.1"), (92.0, "7.2"), (33.0, "2.5"), (127.0, "10.0")] {
+            assert_eq!(format_knob_value(raw / 127.0, 0.0, 1.0, "ten"), want);
+        }
+    }
+
+    #[test]
+    fn eq_knob_values_keep_one_decimal_and_truncate() {
+        assert_eq!(format_knob_value(1.25, -15.0, 15.0, "dB"), "+1.2dB");
+        assert_eq!(format_knob_value(5.5, -15.0, 15.0, "dB"), "+5.5dB");
+        assert_eq!(format_knob_value(-3.75, -15.0, 15.0, "dB"), "-3.8dB");
+        assert_eq!(format_knob_value(0.0, -15.0, 15.0, "dB"), "+0.0dB");
+    }
 
     #[test]
     fn widgets_render_cleanly_in_headless_egui() {

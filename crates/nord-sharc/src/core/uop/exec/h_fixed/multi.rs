@@ -10,7 +10,7 @@
 //! the OR of the sum's and the difference's (dual, MF3); the multiplier half sets MN, MV, MU, MI.
 //! AF is cleared by every one of these forms (they all run an ALU operation).
 //!
-//! Provenance: VERIFIED equal to the interpreter for random dual words and for the multifunction
+//! Provenance: Tested equal to the interpreter for random dual words and for the multifunction
 //! word space (every lowered op6 of the multiplier plus ALU form, the triple form, random operand
 //! fields, SIMD on and off, ALUSAT on and off) by
 //! `dual_and_multifunction_words_equal_the_interpreter` (`diff_wide.rs`); the semantics are those
@@ -23,10 +23,10 @@ use super::mult::product_op;
 
 /// The multiplier operation of each multiplier group of the `MF2` forms (`op6 >> 2` = 1..=5):
 /// `Rm = Rxm * Rym (SSFR)`, `MRF = MRF + ... (SSF)`, `Rm = MRF + ... (SSFR)`,
-/// `MRF = MRF - ... (SSF)`, `Rm = MRF - ... (SSFR)`. VERIFIED: `FIXED_MULT_OPS` of
+/// `MRF = MRF - ... (SSF)`, `Rm = MRF - ... (SSFR)`. Same as: `FIXED_MULT_OPS` of
 /// `multifunction.rs`, checked by `multifunction_forms_follow_the_interpreters_tables` below.
 pub const MF2_MULT: [u8; 5] = [0x79, 0xBC, 0xB9, 0xFC, 0xF9];
-/// The ALU operation of each low pair of bits of `op6`: add, subtract, average. VERIFIED:
+/// The ALU operation of each low pair of bits of `op6`: add, subtract, average. Same as:
 /// `FIXED_ALU_OPS` of `multifunction.rs`.
 pub const MF2_ALU: [u8; 3] = [0x01, 0x02, 0x09];
 /// The multiplier operation of the triple form: `Rm = Rxm * Rym (SSFR)`.
