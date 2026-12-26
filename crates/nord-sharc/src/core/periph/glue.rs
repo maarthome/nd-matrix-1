@@ -422,12 +422,21 @@ mod tests {
         // one-word ring as the images build it: descriptors {next, ADDRSTART}; the first word is
         // stored into the third descriptor's ADDRSTART, so the third word goes where it points
         let l2 = [
-            0x2000_4198, 0x2000_41A4, 0x2000_41A0, 0x2000_41A8, 0x2000_4190, 0x2000_41A8,
+            0x2000_4198,
+            0x2000_41A4,
+            0x2000_41A0,
+            0x2000_41A8,
+            0x2000_4190,
+            0x2000_41A8,
         ];
         for (k, w) in l2.into_iter().enumerate() {
             c.dm_write(0x2000_4190 + 4 * k as u32, w).unwrap();
         }
-        for (a, v) in [(0x30FF_F080, 0x2000_4190), (0x30FF_F08C, 1), (0x30FF_F088, 0x1_4223)] {
+        for (a, v) in [
+            (0x30FF_F080, 0x2000_4190),
+            (0x30FF_F08C, 1),
+            (0x30FF_F088, 0x1_4223),
+        ] {
             c.dm_write(a, v).unwrap();
         }
         c.sc57x_feed_lp1(&[0x2000_7000, 0, 42]);

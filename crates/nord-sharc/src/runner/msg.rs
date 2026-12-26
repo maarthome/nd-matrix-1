@@ -7,7 +7,7 @@
 //! message is applied by that effect: word 2 is stored at `base + word 1`, with word 1 a DM word
 //! offset the caller derived from the system address (the tool's own convention, default base
 //! [`STRIP_BASE`] = the channel strips). ASSUMED: it lands before the named pass, with no wire or
-//! DMA time (D<PR>). `--rx-irq` raises the Core1 receive interrupt with a SEC source id so that the
+//! DMA time (D1673). `--rx-irq` raises the Core1 receive interrupt with a SEC source id so that the
 //! P4I service routine (not the harness) starts the pass.
 use super::{parse_number, parse_value};
 use crate::core::{vector_by_name, Core};

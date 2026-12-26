@@ -58,7 +58,7 @@ Who calls it:
 
 So on hardware some SMP sends can wait, and how long depends on how fast the SMP drains its FIFO, which this does not measure. The harness returns 1 from the routine at once, so the ARM never waits there. The ring is assumed empty at the start of each tick in the "never toggles" column.
 
-## 4. What this decides (D<PR>)
+## 4. What this decides (D1673)
 
 The engine keeps "before the target node's next pass". Known: the DSP adds no instruction and no interrupt; path 2 has no software gate. Not known: the board logic's latency and the link port clock. The only measured wire time on this board (the 28.5 MHz SPI read port) is 7.3 % of a pass for three words, which is a scale, not a bound on the link port.
 

@@ -49,12 +49,20 @@ fn a_three_word_frame_lands_by_dma_without_an_interrupt() {
 
         let cfg = core.dm_read(0x30FF_F088).unwrap();
         // enabled, and no interrupt on count (`CFG` bits 21:20 clear)
-        assert_eq!((cfg & 1, (cfg >> 20) & 3), (1, 0), "{name}: LP1 cfg {cfg:#x}");
+        assert_eq!(
+            (cfg & 1, (cfg >> 20) & 3),
+            (1, 0),
+            "{name}: LP1 cfg {cfg:#x}"
+        );
         assert_eq!(core.dm_read(FRAME_ADDRESS), Ok(0), "{name}");
         let pc = core.pc;
         core.sc57x_feed_lp1(&[FRAME_ADDRESS, 0, FRAME_VALUE]);
         // the store is there before the core has executed anything
-        assert_eq!(core.dm_read(FRAME_ADDRESS), Ok(FRAME_VALUE), "{name}: not delivered");
+        assert_eq!(
+            core.dm_read(FRAME_ADDRESS),
+            Ok(FRAME_VALUE),
+            "{name}: not delivered"
+        );
         assert_eq!(core.pc, pc, "{name}");
         assert_ne!(core.dm_read(0x3108_945C), Ok(LP1_SEC_ID), "{name}");
         assert!(core.sc57x().unwrap().lp1.rx.is_empty(), "{name}");
