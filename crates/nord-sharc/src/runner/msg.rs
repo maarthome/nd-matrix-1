@@ -11,8 +11,8 @@ use super::{parse_number, parse_value};
 use crate::core::{vector_by_name, Core};
 
 /// First channel strip (`DM(0xE0000)`, 62 words per strip, stage pointers in words 0 and 1).
-/// VERIFIED: `docs/research/dsp-rx-protocol.md` section 3 (a stage pointer written here selects
-/// the module that the pass runs).
+/// EMPIRICAL: `docs/research/dsp-rx-protocol.md` section 3 (recorded run: a stage pointer written
+/// here selects the module that the pass runs). No test reads it from the image.
 pub const STRIP_BASE: u32 = 0xE_0000;
 
 /// One message delivered right before pass `pass` (0-based).

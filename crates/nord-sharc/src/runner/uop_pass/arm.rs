@@ -12,7 +12,7 @@ use crate::core::{Core, UopBuildReport, UopConfig, UopError};
 use std::ops::Range;
 
 /// Short-word window the engine accepts code from: the SRAM short-word alias of `core::memory`
-/// (`SHORT_WORDS`; VISA code lives at `0x12_0000..` in the firmware images). VERIFIED against
+/// (`SHORT_WORDS`; VISA code lives at `0x12_0000..` in the firmware images). Tested against
 /// `Core::enable_uop`, which rejects a range outside it: test
 /// `the_code_window_is_the_one_enable_uop_accepts`.
 pub const CODE_WINDOW: Range<u32> = 0x10_0000..0x20_0000;
@@ -22,7 +22,7 @@ pub const CODE_WINDOW: Range<u32> = 0x10_0000..0x20_0000;
 /// `smc` counter (a data store on a code page).
 pub const RANGE_GAP: u32 = 256;
 /// Parcels added after the last non-zero parcel of a range, so the instruction that starts there
-/// is read whole. VERIFIED: no VISA instruction is longer than 3 parcels = `visa::classify` (the
+/// is read whole. Tested: no VISA instruction is longer than 3 parcels = `visa::classify` (the
 /// length the interpreter fetch of `core/exec.rs` uses; ISA-mode words are a fixed 3), checked by
 /// `no_instruction_is_longer_than_three_parcels` over all 65,536 first parcels and the three
 /// follow-up cases (none, a parcel without the 32-bit marker, a parcel with it): the longest is 3,

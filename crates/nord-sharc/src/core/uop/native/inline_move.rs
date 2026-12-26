@@ -45,12 +45,12 @@ use cranelift_codegen::ir::{types, InstBuilder, MemFlags, Value};
 /// The family bit that enables this emitter in `UopConfig::families`.
 pub const FAMILY: u32 = FAM_MOVE;
 
-/// First and one past the last normal-word address of the SRAM window. VERIFIED: equal to
+/// First and one past the last normal-word address of the SRAM window. Same as: equal to
 /// `memory::SRAM_WORDS` and to `exec::mem::in_sram_window`, checked by `the_window_is_the_interpreters`.
 pub const WINDOW_START: u32 = 0x9_0000;
 pub const WINDOW_END: u32 = 0x10_0000;
 
-/// MODE1 bits of the DAG: `BR8` (bit 0), `BR0` (bit 1) and `CBUFEN` (bit 24). VERIFIED: `BR0` and
+/// MODE1 bits of the DAG: `BR8` (bit 0), `BR0` (bit 1) and `CBUFEN` (bit 24). Same as: `BR0` and
 /// `BR8` by the effect on `Core::dag_out` (the constants of `dag.rs` are private), `CBUFEN` against
 /// `dag::MODE1_CBUFEN`: `diff_guards::the_af_and_bit_reverse_constants_are_the_handlers_and_the_dags`
 /// and `the_mode1_bits_are_the_dags`, max err 0.

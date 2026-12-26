@@ -16,7 +16,7 @@ use crate::core::uop::verify::gen::{
 use crate::core::Core;
 
 /// MODE1 bits of the move domain: bit-reversed `I8` and `I0` (bits 0 and 1), broadcast `I9` and
-/// `I1` (22 and 23) and the circular-buffer enable (24). VERIFIED: the same mask the `h_move`
+/// `I1` (22 and 23) and the circular-buffer enable (24). Same as the mask the `h_move`
 /// tests use for these bits (`dag.rs`, `dag_modes.rs`).
 const MODE1_DAG: u32 = 1 | 1 << 1 | 1 << 22 | 1 << 23 | 1 << 24;
 
