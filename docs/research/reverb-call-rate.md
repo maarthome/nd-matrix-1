@@ -52,12 +52,21 @@ So the switch `--fx-reverb-piano-routine` stays off.
 
 ## 5. Sweep
 
-SWEEP_PLACEHOLDER
+All 384 factory programs, `program_sweep` default mode, with and without `--legacy-reverb-call-rate` (run in chunks of 32 with `--skip` / `--limit`). Derived numbers, not committed audio.
+
+| Measure | Before | Now |
+|---|---:|---:|
+| NaN or Inf | 0 | 0 |
+| Silent | 0 | 0 |
+| Peak above 1.0 | 0 | 0 |
+| Frames the master bus clamped | 822 | 379 |
+
+249 programs change. RMS moves 1 dB or more on 8 and 3 dB or more on none: from -1.13 dB (`Solo Flute`) to +1.60 dB (`Choral Pad`).
 
 ## Implications
 
 - Synth layer tails halve by default. `--legacy-reverb-call-rate` restores the old renders.
-- A synth reverb costs about twice the CPU (two core calls per frame at `F` in place of one).
+- A synth reverb runs its core twice as often, so it costs more CPU (not measured; TD-14).
 - The doubling of the synth input to `2F` is a design choice (16-tap half-band, ASSUMED); the firmware's synth voices are already at `2F`.
 
 ## Follow-ups
