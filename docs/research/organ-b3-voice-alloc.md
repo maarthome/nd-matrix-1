@@ -69,15 +69,34 @@ Run of 2026-12-24 (v1.66): 50 events per case, then a drawbar change under 4 hel
 | Rust port against the ARM's fixed script, v1.66; same result with the v1.68 file | VERIFIED (`b3_key_alloc_tests.rs`, needs the file) |
 | percussion harmonic change or switch-off under held keys | ASSUMED |
 | reset of the voices when the stage stops | ASSUMED (ours) |
-| output of the stage against the oracle pass, sample for sample | not checked |
+| output of the stage against the oracle routines, sample for sample | VERIFIED (section 5, 2026-12-26) |
+
+## 5. Audio against the oracle (2026-12-26)
+
+`organ/b3_bass_fw/stage_audio_oracle.rs` runs the stage (`--b3-voice-alloc on`, exact mode) beside the `nord-sharc` interpreter, which executes the generator `0x121BBE` and processor `0x121E2B` out of the PNO core 1 image of the OS update file with the entry points and presets of `sharc-chain`. The oracle starts from the stage's DM window and then gets every word the key events write, before the same call. Nothing the routines compute is copied across.
+
+| Item | Value |
+|---|---|
+| Script, 1,564 calls (3,128 samples at 43,402 Hz) | held chord, a key added, a drawbar move, release, one key repeated six times, more keys than voices over 36..96 and their release |
+| Cases | percussion off; 2nd harmonic; 3rd harmonic, fast and soft |
+| Differing output samples | **0** in each case, OS v1.66 and v1.68 files |
+| DM window after the script | equal, every word |
+| Event words forwarded | 1,714 / 1,991 / 1,996 |
+| Can it fail | without forwarding, 3,088 differing samples (2nd and 3rd harmonic cases); one bit flipped in one word, 920 to 976 |
+
+```bash
+NS4_WAVE_TABLES=<OS update file> cargo test --release -p nord-core --lib stage_audio_oracle -- --nocapture
+```
+
+VERIFIED (run). Without the file the tests skip, so CI does not run the comparison. Not covered: the fast mode (`--b3-processor-fast on`, not bit identical by design), the conversion to the host rate (ours), the other slots and modules of the full pass, and the equality of these writes with the ARM's (section 4, a separate check).
 
 ## Implications
 
 - The captured voice records (`b3-voice-slots.csv`) and the replayed window words are not needed when the switch is on.
-- A flip needs a listening or line check of the stage output with the switch on; the writes are checked, the audio is not.
+- The writes (section 4) and the audio from them (section 5) are both checked. A flip still needs a listening decision.
 
 ## Follow-ups
 
 1. Periodic tonewheel leakage on the B3 windows (`0xC00BD9E0`): ported for the Bass only.
-2. Line and sample check of `--b3-voice-alloc on` against `sharc-pass` with the same words (bean `ns4-b3sc`; needed before a flip).
+2. (Done 2026-12-26, section 5.) The complete `sharc-pass` chain (all slots and modules) with these words is still not run.
 3. Poly percussion: the ARM path read here is single trigger.

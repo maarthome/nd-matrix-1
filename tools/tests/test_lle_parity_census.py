@@ -5,6 +5,7 @@ from pathlib import Path
 import lle_parity_census as c
 import numpy as np
 import pytest
+from lle_parity_lanes import config_env
 
 LOG = """world: C:/tmp/census/b3
 pno-key@12000 fx1   driven hash=72fa227217eaa2dd frames=21700 nonfinite=0 peak=3c790800 first=2718
@@ -205,3 +206,16 @@ def test_a_rerun_clears_the_wavs_of_chips_that_no_longer_sound(tmp_path):
     out = c.fresh_dir(wav_dir)
     assert out == wav_dir and wav_dir.is_dir() and list(wav_dir.iterdir()) == []
     assert c.fresh_dir(tmp_path / "new").is_dir()
+
+
+def test_plain_runs_the_firmware_routing_and_route_keeps_only_its_stand_ins():
+    base = {"PATH": "p", "NS4_LLE_FW_ROUTING": "1", "NS4_LLE_FX_INSTALL": "9,9"}
+    plain = config_env("plain", base)
+    assert plain["NS4_LLE_FW_ROUTING"] == "1" and "NS4_LLE_FX_INSTALL" not in plain
+    route = config_env("route", base)
+    assert route["NS4_LLE_CORE_ALIAS"] == "pno1:pno2" and "NS4_LLE_FW_ROUTING" not in route
+    assert plain["PATH"] == route["PATH"] == "p"
+
+
+def test_golden_routing_opts_plain_out_of_the_firmware_switches():
+    assert config_env("plain", {"PATH": "p"}, golden_routing=True) == {"PATH": "p"}

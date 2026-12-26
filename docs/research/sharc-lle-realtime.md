@@ -480,3 +480,45 @@ target/aot/release/lle_sharc_bench --engine aot --passes 300 \
   --core PNOc2=target/sram/PNO/core2_sram.bin,org \
   --core ORGc2=target/sram/ORG/core2_sram.bin,org,target/lle/org2.msgtokens,ORG2
 ```
+
+## All eight cores together (2026-12-26, exactness only)
+
+- **Checked:** 2026-12-26, OS v1.66, shared cloud container with 4 vCPUs.
+- **Sources (local, never committed):** DSP images (`ns4_dsp_images.py`, `ns4_dsp_ldr.py`, `ns4_dsp_raw.py`); factory programs "B3 Chords n Solo" (scripts) and "B3 Old Forest" (engine run); EEPROM from `tools/make_program_eeprom.py -`; scripts from `tools/lle_core_scripts.py capture` without a boot log.
+- **Question:** do the eight cores, loaded with the ARM's messages and run together on the spin-barrier scheduler, still match the interpreter?
+
+| Core | Preset | Steps/pass, `interp` and `uop-checked` |
+|---|---|---|
+| ORG Core1 | `org1` | 6,280 |
+| ORG Core2 | `org` | 6,280 |
+| PNO Core1 | `pno` | 7,890 |
+| PNO Core2 | `org` | 6,281 |
+| FX Core1 | `fx1` | 3,370 |
+| FX Core2 | `fx2` | 3,220 |
+| SY1SY2 | `sy` (no message script: none is captured for it) | 4,730 |
+| SMP | `smp` | 2,668 |
+
+- 300 measured passes after 16 warm-up, every core idle at the end of every pass. `uop-checked` found no difference from the interpreter on the six FX, PNO and ORG cores. SY1SY2 and SMP run on the interpreter under either engine; their frame digest is the same in both runs.
+- ORG Core1 also runs alone under `uop-checked` at 6,280 steps.
+- **No timing.** 8 spinning threads on 4 vCPUs: the times of these runs measure the host's scheduler. Per-core latency, jitter and CPU use of the simultaneous run still need a host with at least 8 free physical cores.
+- The engine's own parallel passes (`--dsp-threads`) on the organ program, default and firmware routing, 14,000 ticks: audible output (host peak 0.0088 and 0.0447) and every digest equal at 1 and 4 threads.
+
+```bash
+python tools/make_program_eeprom.py - "B3 Old Forest.ns4p" DIR/arm/eeprom.bin
+lle_engine_run --dir DIR --ticks 14000 --runs 1 --note-on 2000:60:100 --note-off 5000:60 \
+  --keep-boot-ports --volume 127 --fx-reverb off --fx-routing assumed|firmware --dsp-threads 1|4
+uv run --with unicorn --with capstone python tools/lle_core_scripts.py capture \
+  target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin \
+  --eeprom DIR/arm/eeprom.bin "B3 Chords n Solo.ns4p" --out SCRIPTS
+lle_sharc_bench --passes 300 --warmup 16 --engine uop-checked \
+  --core ORGc1=DIR/ORG/core1_sram.bin,org1,SCRIPTS/org1.flat.script  # and so on, one --core per row
+```
+
+## Implications
+
+- The missing presets and ISR jobs no longer block the simultaneous run: it completes and is exact.
+- Gate 1b still has no simultaneous timing.
+
+## Follow-ups
+
+1. The same command with `--engine uop` on a quiet host with 8 or more physical cores.

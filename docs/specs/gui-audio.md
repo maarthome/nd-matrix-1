@@ -17,6 +17,10 @@ The GUI path applies FX sharing but does not call the rest of `begin_block` (ext
 
 The callback renders through `Stage4Engine::render_frames`, the same bits as frame by frame. The FX racks run on worker threads (`NS4_FX_WORKERS`; on by default on Windows and Linux) ([fx-worker-pool](fx-worker-pool.md)).
 
+## No output stream
+
+When the audio thread has reported an error and no stream is open, the standalone shows a strip above the UI, "No audio output. <error>", with a button that opens Settings > Audio (`audio_devices::show_no_output_notice`). It goes when a stream opens. Not in screenshot runs, and not in the plugin.
+
 ## Buffer size
 
 Standalone only: the plugin's buffer is the DAW's. Decision: [D1351](../decisions/D1351-keep-the-engine-across-an-audio-stream-rebuild.md).
