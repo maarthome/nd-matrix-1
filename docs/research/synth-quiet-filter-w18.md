@@ -34,7 +34,7 @@ The 12 programs of [census-2026-12-24](data/census-2026-12-24.csv) with a synth 
 
 `Space Bass`, `Wooden Queen` and `TapePiano AT` read above the median on this measure (+5.7 to +16.8 dB stored): their census gap comes from effects or from the piano and sample parts, not from the filter.
 
-- ScissorSplit Whl and most of Short Chords need the chip cutoff factor 1.0, which the owner kept opt-in ([D1467](../decisions/D1467-native-default-follows-the-firmware-flip-batch-2.md)).
+- ScissorSplit Whl and most of Short Chords need the chip cutoff factor 1.0, which the owner kept opt-in ([D1467](../decisions/D1467-the-native-default-follows-the-firmware-flip-batch-2.md)).
 - J3 80 Underscore and ZigZag Arp J3 stay 6 and 9 dB under with the filter off, so the rest is not the filter.
 
 ## 3. Dramatic Opening
