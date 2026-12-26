@@ -474,6 +474,16 @@ impl eframe::App for Stage4App {
         }
 
         self.library.sync_piano_ui(&mut self.state);
+        if let Some(devices) = self.audio_handle.audio_devices() {
+            // Not in a screenshot run: those render on machines without a sound card.
+            if self.modern_shot_target.is_none()
+                && nord_gui::audio::audio_devices::show_no_output_notice(ctx, &devices.snapshot())
+            {
+                self.modern.settings_open = true;
+                self.modern.settings_tab = nord_gui::modern_ui::state::SettingsTab::Audio;
+            }
+        }
+
         nord_gui::modern_ui::render_modern_ui(
             ctx,
             &mut self.state,
