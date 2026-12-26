@@ -307,7 +307,7 @@ pub struct Stage4Engine {
     /// Opt-in (`--program-performance`): a loaded program sets the pitch stick routing and Synth
     /// ranges and the Synth KB Hold (`cbin::program_perf`). Set with `set_program_performance`.
     pub program_performance: bool,
-    /// A loaded program applies its KB Hold (on by default, D-khld). Set with
+    /// A loaded program applies its KB Hold (on by default, D1678). Set with
     /// `set_program_kb_hold`.
     pub program_kb_hold: bool,
     /// Copy/Paste buffer; survives program changes. Control thread only.
