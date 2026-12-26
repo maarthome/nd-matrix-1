@@ -35,6 +35,7 @@ fn kick(model: FilterModel, scoped: bool) -> SynthLayer {
     s.fw_ladder_law = true;
     s.fw_ladder_rate = true;
     s.fw_osc_pre_filter = true;
+    s.fw_env_law = false; // the ladder switch on top of the 8 octave sweep
     s.fw_env_law_ladder = scoped;
     s
 }

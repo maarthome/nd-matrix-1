@@ -6,6 +6,9 @@ use super::*;
 fn layer(chain: SynthChain) -> SynthLayer {
     let mut s = SynthLayer::new(48_000.0);
     s.chain = chain;
+    // the opt-out path of D1740 (`--legacy-synth-filter-law`, `--legacy-synth-fw-env-law`)
+    s.fw_filter_law = None;
+    s.fw_env_law = false;
     s.waveform = VaWaveform::Saw;
     s.attack_sec = 0.002;
     s.decay_sec = 45.0;
@@ -376,7 +379,7 @@ fn filter_type_gain_scales_the_filter_output_by_the_oracle_gain() {
 }
 
 #[test]
-fn fw_env_law_opens_the_cutoff_further_and_is_off_by_default() {
+fn fw_env_law_opens_the_cutoff_further_than_the_8_octave_sweep() {
     let render = |law: bool, amount: f32| {
         let mut s = layer(SynthChain::FirmwareStrip);
         s.cutoff_hz = 200.0;
@@ -386,7 +389,14 @@ fn fw_env_law_opens_the_cutoff_further_and_is_off_by_default() {
         s.note_on(45, 100);
         render_n(&mut s, 4_800)
     };
-    assert!(!SynthLayer::new(48_000.0).fw_env_law, "opt-in");
+    let new = SynthLayer::new(48_000.0);
+    assert_eq!(
+        (new.fw_env_law, new.fw_filter_law),
+        (true, Some(1.0)),
+        "D1740"
+    );
+    let legacy = SynthLayer::legacy(48_000.0);
+    assert_eq!((legacy.fw_env_law, legacy.fw_filter_law), (false, None));
     // amount 0.4 = 51 semitones against 38 of the default law: the sweep opens further.
     let (def, fw) = (render(false, 0.4), render(true, 0.4));
     assert!(def != fw, "the law changes the render");
@@ -400,36 +410,30 @@ fn fw_env_law_opens_the_cutoff_further_and_is_off_by_default() {
     assert_eq!(render(false, 0.0), render(true, 0.0));
 }
 
+/// D1740: the envelope law is the default, so it no longer switches the LFO law on with it:
+/// `--legacy-synth-lfo-law` keeps restoring the Hz LFO.
 #[test]
-fn fw_env_law_composes_the_lfo_in_semitones_only_on_the_cutoff_destination() {
-    let render = |law: bool, dest: LfoDestination, amount: f32| {
+fn fw_env_law_leaves_the_lfo_law_to_its_own_switch() {
+    let render = |env_law: bool, lfo_law: bool| {
         let mut s = layer(SynthChain::FirmwareStrip);
         s.cutoff_hz = 800.0;
-        s.lfo_dest = dest;
-        s.lfo_amount = amount;
+        s.lfo_dest = LfoDestination::FilterCutoff;
+        s.lfo_amount = 0.25;
         s.lfo_rate_hz = 6.0;
-        s.fw_env_law = law;
-        s.fw_lfo_law = false; // D326 made the LFO law the default: compare against the legacy law
+        s.filter_env_amount = 0.0;
+        s.fw_env_law = env_law;
+        s.fw_lfo_law = lfo_law;
         s.note_on(48, 100);
         render_n(&mut s, 9_600)
     };
-    let cutoff = LfoDestination::FilterCutoff;
-    // amount 0.25 = 32 semitones of LFO swing against 20 % of the Hz cutoff: another render
-    let (def, fw) = (render(false, cutoff, 0.25), render(true, cutoff, 0.25));
-    assert!(def != fw, "the LFO law changes the render");
-    assert!(fw.iter().all(|f| f[0].is_finite() && f[1].is_finite()));
-    // no depth: both laws are the static cutoff
-    assert_eq!(render(false, cutoff, 0.0), render(true, cutoff, 0.0));
-    // other destinations are not touched by the flag
-    let osc = LfoDestination::OscPitch;
-    assert_eq!(render(false, osc, 0.25), render(true, osc, 0.25));
+    assert_eq!(render(true, false), render(false, false));
+    assert_ne!(render(true, true), render(true, false));
 }
 
 #[test]
 fn fw_lfo_law_is_the_default_and_moves_only_the_cutoff_lfo() {
-    // D326: the LFO term is on in `new`, off in `legacy`; the filter envelope law stays opt-in.
+    // D326: the LFO term is on in `new`, off in `legacy`.
     assert!(SynthLayer::new(48_000.0).fw_lfo_law);
-    assert!(!SynthLayer::new(48_000.0).fw_env_law);
     assert!(!SynthLayer::legacy(48_000.0).fw_lfo_law);
     let render = |lfo_law: bool, dest: LfoDestination, amount: f32| {
         let mut s = layer(SynthChain::FirmwareStrip);

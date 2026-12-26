@@ -103,6 +103,7 @@ mod tests {
 
     fn rms_of(table: PTable, category: u8, wave: u8, filter: Option<(FilterModel, f32)>) -> f32 {
         let mut s = SynthLayer::new(48_000.0);
+        s.fw_filter_law = None; // compare the tables' factors, the opt-out path (D1740)
         s.chain = SynthChain::FirmwareStrip;
         s.filter_on = filter.is_some();
         s.filter_model = filter.map_or(FilterModel::Lp24, |f| f.0);

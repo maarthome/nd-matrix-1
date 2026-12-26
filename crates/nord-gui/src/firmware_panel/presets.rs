@@ -130,6 +130,8 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_unison_weights = src.synth_unison_weights;
             dst.synth_settled_rates = src.synth_settled_rates;
             dst.synth_vibrato_law = src.synth_vibrato_law;
+            dst.synth_filter_law_milli = src.synth_filter_law_milli;
+            dst.synth_fw_env_law = src.synth_fw_env_law;
             dst.synth_stage_unison = src.synth_stage_unison;
             dst.legacy_synth_stage_unison = src.legacy_synth_stage_unison;
         }

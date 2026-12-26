@@ -4,10 +4,10 @@ import lle_census_variants as cv
 import synth_filter_variants as s
 
 
-def test_every_variant_builds_on_the_d1595_switches_and_is_a_synth_switch():
-    for name, flags in s.VARIANTS.items():
-        assert flags[: len(s.D1595)] == s.D1595
-        assert cv.engines_of(name) == {"synth", "sample"}
+def test_the_variants_are_the_two_opt_outs_and_their_pair():
+    assert sorted(map(len, s.VARIANTS.values())) == [1, 1, 2]
+    assert s.VARIANTS["synth-d1740-before"] == [s.LAW, s.ENV]
+    assert all(cv.engines_of(name) == {"synth", "sample"} for name in s.VARIANTS)
 
 
 def test_main_registers_the_variants_and_selects_only_them(monkeypatch):

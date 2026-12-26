@@ -254,11 +254,18 @@ pub const VARIANTS: &[Variant] = &[
         &["--synth-unison-weights"],
         "MIXED",
     ),
+    // On by default since D1740, so the variants are the ablations.
     v(
         "synth_fw_env_law",
         "synth",
-        &["--synth-fw-env-law"],
+        &["--legacy-synth-fw-env-law"],
         "MIXED",
+    ),
+    v(
+        "synth_filter_law",
+        "synth",
+        &["--legacy-synth-filter-law"],
+        "EMPIRICAL",
     ),
     v(
         "synth_fw_adr_law",

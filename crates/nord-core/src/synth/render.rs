@@ -80,10 +80,8 @@ impl SynthLayer {
                 };
                 self.cutoff_hz * (semitones / 12.0).exp2()
             }
-            // Opt-in `fw_env_law` (D207): the LFO adds `128 amount lfo` semitones to the index sum.
-            LfoDestination::FilterCutoff
-                if strip.is_some() && (self.fw_env_law || self.fw_lfo_law) =>
-            {
+            // `fw_lfo_law` (D326): the LFO adds `128 amount lfo` semitones to the index sum (D207).
+            LfoDestination::FilterCutoff if strip.is_some() && self.fw_lfo_law => {
                 let law = if self.fw_lfo_unipolar {
                     super::fw_lfo_output::unipolar_cutoff_hz
                 } else {
