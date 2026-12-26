@@ -250,9 +250,7 @@ def cmd_verify(ns: argparse.Namespace) -> int:  # pragma: no cover - needs the f
         image = Path(tmp) / "pno2.bin"
         image.write_bytes(pno_core2_image(code))
         errors = [
-            e
-            for i in range(ns.cases)
-            for e in check_case(ns.sharc_run, image, sets[i % 3], rng)
+            e for i in range(ns.cases) for e in check_case(ns.sharc_run, image, sets[i % 3], rng)
         ]
     over = [e for e in errors if not e[1] <= TOLERANCE]
     for name, err in over[:20]:
@@ -270,9 +268,7 @@ def cmd_response(ns: argparse.Namespace) -> int:  # pragma: no cover - needs the
         for gain_db in (12.0, -12.0):
             for index in (0, 32, 64, 96, 127):
                 hz, db = peak(select(rows, index, 10 ** (gain_db / 20)))
-                print(
-                    f"{selector},{gain_db:.0f},{index},{centre_hz(index):.1f},{hz:.1f},{db:.2f}"
-                )
+                print(f"{selector},{gain_db:.0f},{index},{centre_hz(index):.1f},{hz:.1f},{db:.2f}")
     return 0
 
 
