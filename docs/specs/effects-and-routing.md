@@ -120,7 +120,7 @@ Earlier decoding bugs fixed with this table: Reverb `SPRING` rendered as Booth, 
 
 ### 2.7 Behaviour documented by the Nord Stage 4 User Manual (v1.6X, vendor document)
 
-Source: `Nord Stage 4 User Manual v1.6X-Edition-N.pdf` (local, `.reference/`), pp. 49-53. Statements are VERIFIED as vendor descriptions; they say what an effect does, not how it is built.
+Source: `Nord Stage 4 User Manual v1.6X-Edition-N.pdf` (local, `.reference/`), pp. 49-53. Statements are EMPIRICAL (vendor descriptions, not compared with firmware); they say what an effect does, not how it is built.
 
 - **EQ:** bass 100 Hz, treble 4 kHz, mid 200 Hz to 8 kHz, +-15 dB (p.51). The corner constants in `fx.rs` therefore have a vendor source.
 - **Amp models (p.51):** Twin and JC *boost* the treble range, especially in the non-variation modes; Twin variation = less treble boost and a different mid character; JC variation = reduced treble; Small = Wurlitzer 200A internal speaker, variation = an even smaller amp/speaker. `LP24`/`HP24` are resonant 24 dB/oct filters; Bass, Treble and Drive remain active in these modes (p.52). `TO ROTARY` sends the layer to the Rotary Speaker, which is the last unit in the chain (p.52). Cabinet voicings in `fx.rs` now follow this direction with a high shelf per model and modelled variations (`amp_variation`): Twin +6 dB shelf at 3 kHz (variation +2 dB), JC +6 dB (variation -3 dB, 9 kHz low-pass), Small a band-limited small speaker (140 Hz..3.4 kHz; variation 220 Hz..2.6 kHz). Direction EMPIRICAL (manual); every frequency and dB value ASSUMED.
