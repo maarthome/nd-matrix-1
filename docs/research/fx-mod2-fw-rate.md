@@ -36,9 +36,9 @@ The test `fx::fw_mod2_rate::tests::at_48_khz_the_response_in_hertz_is_the_one_at
 ## Implications
 
 - 183 factory programs select a Mod 2 type ([fx-native-census](fx-native-census.md)). The error is largest near deep notches; for `VIBE` and `CHOR` at these points it stays under 0.6 dB.
-- The default is unchanged.
+- The default was unchanged by this note; D1467 made the switch the default later (`--legacy-mod2-fw-rate` opts out).
 
 ## Follow-ups
 
 1. A hardware recording of `PHAS 0` would show whether the notch sits where the switch puts it.
-2. Flip decision: the owner's, after listening; the added latency is the price.
+2. Flip decision: taken in D1467.
