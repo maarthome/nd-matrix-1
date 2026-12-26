@@ -18,6 +18,7 @@
 
 use super::biquad::FW_BUTTERWORTH_FS4_WORDS;
 use super::fw_ext40::Fp;
+#[cfg(target_arch = "x86_64")]
 use super::fw_rvb_core::wide_available;
 
 const STAGES: usize = 3;

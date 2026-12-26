@@ -31,19 +31,13 @@ fn cross<T: Copy>(a: &mut [T; 2], b: &mut [T; 2]) {
 /// SSE2 without BMI; the same Rust source compiled for AVX2 and BMI2 spends fewer instructions on
 /// the 40-bit format. Rust never fuses a multiply with an add, so both builds give the same bits
 /// (tests beside each kernel). One cached load after the first call, no allocation.
+#[cfg(target_arch = "x86_64")]
 #[inline]
 pub(in crate::fx) fn wide_available() -> bool {
-    #[cfg(target_arch = "x86_64")]
-    {
-        std::arch::is_x86_feature_detected!("avx2")
-            && std::arch::is_x86_feature_detected!("bmi1")
-            && std::arch::is_x86_feature_detected!("bmi2")
-            && std::arch::is_x86_feature_detected!("lzcnt")
-    }
-    #[cfg(not(target_arch = "x86_64"))]
-    {
-        false
-    }
+    std::arch::is_x86_feature_detected!("avx2")
+        && std::arch::is_x86_feature_detected!("bmi1")
+        && std::arch::is_x86_feature_detected!("bmi2")
+        && std::arch::is_x86_feature_detected!("lzcnt")
 }
 
 #[cfg(target_arch = "x86_64")]

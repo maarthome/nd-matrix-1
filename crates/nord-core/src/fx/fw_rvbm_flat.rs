@@ -16,6 +16,7 @@
 
 use super::fw_ext40::Fp;
 use super::fw_leslie_core::Core;
+#[cfg(target_arch = "x86_64")]
 use super::fw_rvb_core::wide_available;
 use super::fw_rvbm_words::CTX;
 
