@@ -2,7 +2,7 @@
 """Do the FX and PNO copies of the two cabinet routines carry the same code?
 
 Routine B (FX core 2 `0x122B1D`) is the Leslie cabinet row routine `0x1237F8` of the PNO chip,
-which is already ported (`fx/fw_leslie_callee.rs`). This compares the flat SRAM images of
+which is already ported (`fx/fw_leslie_eq_cabinet.rs`). This compares the flat SRAM images of
 `tools/ns4_dsp_ldr.py --sram`, short word by short word, and prints counts only (D20, D128).
 
     python -I tools/fx_cabinet_copies.py FX/core2_sram.bin FX/core1_sram.bin PNO/core1_sram.bin
