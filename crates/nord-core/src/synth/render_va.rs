@@ -170,6 +170,29 @@ mod tests {
         assert_eq!(play(VaWaveform::Sine, PureWave::Sine), pure_sine(t, i));
     }
 
+    /// RMS of one second of a layer's strip saw at `note`, filter off.
+    fn layer_saw_rms(note: u8, stage_rate: bool) -> f32 {
+        let mut s = SynthLayer::new(43_402.344);
+        s.waveform = VaWaveform::Saw;
+        s.filter_on = false;
+        s.fw_osc_stage_rate = stage_rate;
+        s.note_on(note, 100);
+        let n = 43_402;
+        let sum: f32 = (0..n).map(|_| s.render_frame()[0].powi(2)).sum();
+        (sum / n as f32).sqrt()
+    }
+
+    #[test]
+    fn the_layer_render_follows_the_stage_rate_switch() {
+        // 8.4 kHz sits above the 5 kHz fade knee of the frame increment and below the 10 kHz one
+        // of the stage increment
+        let (off, on) = (layer_saw_rms(120, false), layer_saw_rms(120, true));
+        assert!(on > 2.0 * off, "{on} against {off}");
+        // a low note keeps its level: only the step width changes
+        let (off, on) = (layer_saw_rms(48, false), layer_saw_rms(48, true));
+        assert!((on / off - 1.0).abs() < 0.05, "{on} against {off}");
+    }
+
     #[test]
     fn basic_shapes_have_their_textbook_values() {
         assert!(wave(VaWaveform::Sine, SawModel::Classic, 0.25) > 0.999);

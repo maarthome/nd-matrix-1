@@ -32,8 +32,9 @@ pub enum SawModel {
     /// `f / 2F` (`--synth-osc-stage-rate`). The wrap step and the fade knee then sit where the
     /// firmware puts them in Hz: 10 kHz knee, half the step width of `FirmwareSy` at 43.4 kHz.
     ///
-    /// EMPIRICAL: a bare saw of `lle_engine_run` (OS v1.66, note 60, 2.1, 4.2, 5.6, 6.6 and
-    /// 8.4 kHz) follows this kernel on every harmonic read, within 0.3 dB, and shows no fade
+    /// EMPIRICAL: a bare saw of `lle_engine_run` (OS v1.66; 0.26, 2.1, 5.6, 6.6 and 8.4 kHz)
+    /// against this model, harmonics below 17 kHz within 0.3 dB, no fade; `tools/synth_osc_stage_rate.py
+    /// probe`, `docs/research/data/synth-osc-stage-rate-probes.csv`
     /// (`docs/research/synth-osc-stage-rate.md`).
     FirmwareStage,
 }
