@@ -184,6 +184,7 @@ mod tests {
     }
 
     /// The factory bank in `.reference/` or `NS4_FACTORY_BACKUP`, when present (D20).
+    #[track_caller]
     fn factory_bank() -> Option<(Ns4BackupArchive, std::fs::File)> {
         let path = std::env::var_os("NS4_FACTORY_BACKUP")
             .map(std::path::PathBuf::from)
@@ -192,6 +193,7 @@ mod tests {
                     .join("../../.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b")
             });
         if !path.is_file() {
+            nord_testskip::skip("factory bank not found (.reference/ or NS4_FACTORY_BACKUP)");
             return None;
         }
         let archive = Ns4BackupArchive::open(&path).unwrap();
@@ -465,6 +467,7 @@ mod tests {
                     .join("../../.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b")
             });
         if !path.is_file() {
+            nord_testskip::skip("factory bank not found (.reference/ or NS4_FACTORY_BACKUP)");
             return;
         }
         let archive = Ns4BackupArchive::open(&path).unwrap();

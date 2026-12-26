@@ -101,7 +101,7 @@ fn with_the_link_the_voice_core_writes_the_sy_pitch_entry_of_the_struck_key() {
         std::env::var("NS4_LLE_DIR"),
         std::env::var("NS4_LLE_SAMPLE"),
     ) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR and NS4_LLE_SAMPLE are not both set");
+        nord_testskip::skip("NS4_LLE_DIR and NS4_LLE_SAMPLE are not both set");
         return;
     };
     let report = run(&v(&[

@@ -24,7 +24,6 @@ use super::pin::{default_path, diff, key, Pins};
 use super::run::run_engine;
 use super::scenario::SCENARIOS;
 use crate::tiers::EngineTiers;
-use std::io::Write as _;
 use std::path::PathBuf;
 
 /// `NS4_LLE_GOLDEN_REQUIRE=1`: a skip is a failure.
@@ -34,12 +33,13 @@ fn require() -> bool {
 
 /// Reports a skip where a run without `--nocapture` still shows it (`eprintln!` is captured, a
 /// write to the stderr handle is not), or fails under [`require`].
+#[track_caller]
 fn skip(why: &str) {
     assert!(
         !require(),
         "NS4_LLE_GOLDEN_REQUIRE=1 but the test would be skipped: {why}"
     );
-    let _ = writeln!(std::io::stderr(), "SKIPPED: {why}");
+    nord_testskip::skip(why);
 }
 
 #[test]
@@ -75,12 +75,14 @@ fn env_num(name: &str, default: u64) -> u64 {
         .unwrap_or(default)
 }
 
+#[track_caller]
 fn world() -> Option<FirmwareWorld> {
     world_from(dir_from_env())
 }
 
 /// `None` (a skip) only when no directory is named; a named directory that cannot be opened is a
 /// failure, not a skip.
+#[track_caller]
 fn world_from(dir: Option<PathBuf>) -> Option<FirmwareWorld> {
     let Some(dir) = dir else {
         skip("NS4_LLE_DIR is not set (no firmware images), golden digests not checked");

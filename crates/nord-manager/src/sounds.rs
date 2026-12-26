@@ -320,6 +320,7 @@ mod tests {
             std::path::PathBuf::from,
         );
         if !path.is_file() {
+            nord_testskip::skip("factory bank not found (.reference/ or NS4_FACTORY_BACKUP)");
             return;
         }
         let libs = vec![Library::open(&path).unwrap()];

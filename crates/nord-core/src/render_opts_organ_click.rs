@@ -241,6 +241,7 @@ mod tests {
     fn a_readable_update_file_turns_the_wheel_law_on_by_default() {
         // Needs the OS update file, like the other file-gated tests here.
         let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let parse = |a: &[&str]| FirmwareOptions::from_args_with_env(&args(a), Some(&path));
@@ -364,6 +365,7 @@ mod tests {
     fn a_readable_update_file_turns_the_key_taper_on_by_default() {
         // Needs the OS update file, like the other file-gated tests here.
         let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let parse = |a: &[&str]| FirmwareOptions::from_args_with_env(&args(a), Some(&path));
@@ -408,6 +410,7 @@ mod tests {
     #[test]
     fn on_changes_the_percussion_render_and_off_restores_it() {
         if std::env::var_os("NS4_WAVE_TABLES").is_none() {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         }
         let on = FirmwareOptions::from_args(&args(&["--b3-percussion-weights", "on"])).unwrap();

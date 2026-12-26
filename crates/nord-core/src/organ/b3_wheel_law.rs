@@ -393,7 +393,10 @@ mod tests {
     /// Runs only with `NS4_WAVE_TABLES` naming an OS update file (never in CI).
     #[test]
     fn the_real_update_file_yields_the_verified_levels() {
-        let Ok(Some(law)) = from_env() else { return };
+        let Ok(Some(law)) = from_env() else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
+            return;
+        };
         let db = |x: f32| 20.0 * x.log10();
         // levels of `tools/arm_b3_wheel_law.py verify` / the ARM run, one unit weight in slot 0
         let leaked = |mode, slot_at: usize| {

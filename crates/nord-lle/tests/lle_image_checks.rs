@@ -17,19 +17,21 @@ use std::path::PathBuf;
 /// SY release mask (`dsp_return.rs` keeps it private).
 const RELEASE_MASK: u32 = 0x9219A;
 
+#[track_caller]
 fn dir(var: &str) -> Option<PathBuf> {
     let d = std::env::var_os(var).map(PathBuf::from);
     if d.is_none() {
-        eprintln!("skipped: {var} is not set (local files, never in git)");
+        nord_testskip::skip(format_args!("{var} is not set (local files, never in git)"));
     }
     d
 }
 
+#[track_caller]
 fn image(file: &str) -> Option<Vec<u8>> {
     let path = dir("NS4_LLE_DIR")?.join(file);
     let data = std::fs::read(&path).ok();
     if data.is_none() {
-        eprintln!("skipped: {} is not readable", path.display());
+        nord_testskip::skip(format_args!("{} is not readable", path.display()));
     }
     data
 }
@@ -135,7 +137,7 @@ fn every_slot_runs_under_the_access_census() {
     let msgs = std::env::var_os("NS4_LLE_MSGS").map(PathBuf::from);
     for (_, _, chip, file, preset, name) in SLOTS {
         let Ok(data) = std::fs::read(root.join(chip).join(file)) else {
-            eprintln!("skipped: {name}");
+            nord_testskip::skip(format_args!("{name}"));
             continue;
         };
         let p = preset_named(preset).unwrap();

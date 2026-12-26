@@ -84,7 +84,7 @@ fn nothing_writes_a_pitch_entry_in_the_live_run() {
         |c| store_watch(c, WINDOW.0, WINDOW.1),
         |c, _| (stores(c), c.dm_read(VOICE0).unwrap()),
     ) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     assert_eq!(voice, PLAYING, "voice 0 reached the playing state");
@@ -101,7 +101,7 @@ fn the_step_word_is_recomputed_every_pass_and_stays_zero() {
     // word`, `sy-pitch-entry-writer.md`); with `e` = 0 it is 0 every time. It is the SY's own code,
     // not an external writer.
     let Some(hits) = run(|c| store_watch(c, STEP_WORD, 1), |c, _| stores(c)) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     assert!(hits.len() > 2000, "one store per interrupt: {}", hits.len());
@@ -137,7 +137,7 @@ fn the_sy_starts_one_external_port_chain_and_no_chain_word_lands_in_a_slot_entry
             )
         },
     ) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     assert_eq!(
@@ -162,7 +162,7 @@ fn without_the_entry_the_voice_is_a_dc_level() {
             (lo, hi, l.iter().position(|x| x.abs() > 1e-4))
         },
     ) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     assert!(first.is_some(), "the voice sounds a level");

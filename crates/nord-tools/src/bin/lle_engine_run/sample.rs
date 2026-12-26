@@ -304,7 +304,9 @@ mod tests {
             let sample = dir.join("arm/sample-octave.nsmp4");
             sample.is_file().then_some((dir, eeprom, sample))
         }) else {
-            eprintln!("SKIPPED: NS4_LLE_DIR without arm/eeprom-octave.bin and sample-octave.nsmp4");
+            nord_testskip::skip(
+                "NS4_LLE_DIR without arm/eeprom-octave.bin and sample-octave.nsmp4",
+            );
             return;
         };
         let left = render(&dir, &eeprom, &sample);

@@ -150,10 +150,13 @@ pub fn firmware_status() -> Result<bool, String> {
 /// The words of the user's file, or `None` with a note (tests that compare against the firmware
 /// skip by absence, never `#[ignore]`).
 #[cfg(test)]
+#[track_caller]
 pub(super) fn real_data() -> Option<Arc<VoxData>> {
     let data = current().unwrap();
     if data.is_none() {
-        eprintln!("{WAVE_TABLES_ENV} unset: skipping a test that needs the OS update file");
+        nord_testskip::skip(format_args!(
+            "{WAVE_TABLES_ENV} unset: needs the OS update file"
+        ));
     }
     data
 }

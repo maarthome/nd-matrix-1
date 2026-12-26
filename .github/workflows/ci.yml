@@ -205,7 +205,7 @@ jobs:
         run: uv run ruff format --check tools/
 
       - name: Pytest suite
-        run: uv run pytest -v
+        run: uv run pytest -v -rs
 
       - name: Every source file has a unit test (ratchet)
         run: uv run python tools/check_tests.py

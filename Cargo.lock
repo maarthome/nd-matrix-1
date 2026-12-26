@@ -3027,6 +3027,7 @@ dependencies = [
  "cranelift-jit",
  "cranelift-module",
  "cranelift-native",
+ "nord-testskip",
 ]
 
 [[package]]
@@ -3037,6 +3038,7 @@ dependencies = [
  "libc",
  "miniz_oxide 0.8.9",
  "nord-sharc",
+ "nord-testskip",
  "serde",
  "serde_json",
 ]
@@ -3055,6 +3057,7 @@ dependencies = [
  "midir 0.10.4",
  "nord-core",
  "nord-panel",
+ "nord-testskip",
  "rfd",
  "serde",
  "serde_json",
@@ -3070,6 +3073,7 @@ dependencies = [
  "nord-arm",
  "nord-core",
  "nord-sharc",
+ "nord-testskip",
 ]
 
 [[package]]
@@ -3078,6 +3082,7 @@ version = "0.1.18"
 dependencies = [
  "eframe",
  "nord-core",
+ "nord-testskip",
  "rfd",
  "wayland-sys",
 ]
@@ -3112,7 +3117,12 @@ dependencies = [
  "cranelift-jit",
  "cranelift-module",
  "cranelift-native",
+ "nord-testskip",
 ]
+
+[[package]]
+name = "nord-testskip"
+version = "0.1.18"
 
 [[package]]
 name = "nord-tools"
@@ -3122,6 +3132,7 @@ dependencies = [
  "nord-core",
  "nord-lle",
  "nord-sharc",
+ "nord-testskip",
  "serde_json",
 ]
 

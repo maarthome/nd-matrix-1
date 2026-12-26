@@ -240,6 +240,7 @@ pub(super) mod tests {
     fn the_update_file_has_a_table_per_channel() {
         // Needs the OS update file, like the other file-gated tests here.
         let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let p = load(Some(&path)).unwrap().unwrap();
