@@ -886,12 +886,12 @@
   "delay": {
    "cases": 3,
    "engine_db": [
-    -6.2,
-    0.5
+    -9.2,
+    1.0
    ],
    "parity_db": [
-    -7.8,
-    -3.8
+    -325.9,
+    -322.4
    ],
    "worst_parity_case": "mix127-fb64"
   }
