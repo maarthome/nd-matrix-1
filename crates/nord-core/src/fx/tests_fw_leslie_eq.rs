@@ -9,6 +9,12 @@ use super::fw_ext40::{Fp, E40};
 use super::fw_leslie_core::Core;
 use super::tests_fw_leslie_native::{fold, state, SEED};
 
+/// A test signal in -1 to 1 from integers only: `sin` differs in the last bit between the math
+/// libraries of the platforms, and the recorded values must not.
+fn wave(k: usize, step: usize) -> f32 {
+    (k * step % 64) as f32 / 32.0 - 1.0
+}
+
 /// The state pointer words of the two cabinet contexts and their signal blocks.
 const CONTEXTS: [(u32, u32); 2] = [(0xB2F2A, 0xB4850), (0xB2F2C, 0xB4C7C)];
 
@@ -16,7 +22,7 @@ fn cabinet_runs<F: Fp>(taps: Option<u32>, sections: Option<u32>) -> u64 {
     let mut core = Core::<F>::new();
     let mut h = SEED;
     for k in 0..300 {
-        let x = 0.3 * (k as f32 * 0.31).sin();
+        let x = 0.3 * wave(k, 3);
         core.call([x, 0.5 * x, -x, 0.1]);
     }
     for round in 0..40 {
@@ -31,7 +37,7 @@ fn cabinet_runs<F: Fp>(taps: Option<u32>, sections: Option<u32>) -> u64 {
                 c.wr(st.wrapping_sub(29), v);
             }
             for k in 0..4 {
-                let v = 0.2 * ((round * 4 + k) as f32 * 0.7).sin();
+                let v = 0.2 * wave(round * 4 + k, 7);
                 c.wr(block + k as u32, v.to_bits());
             }
             (c.i[0], c.i[1]) = (block, st);
@@ -110,7 +116,7 @@ fn rotor_runs<F: Fp>() -> u64 {
     let (mut seed, mut h) = (41, SEED);
     for k in 0..400 {
         scramble_rotor(&mut c, &mut seed);
-        let x = 0.1 * (k as f32 * 0.3).sin();
+        let x = 0.1 * wave(k, 3);
         for y in c.call([x; 4]) {
             h = fold(h, u64::from(y.to_bits()));
         }
