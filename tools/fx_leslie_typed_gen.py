@@ -8,7 +8,7 @@ This script reads the same model and emits the same steps with the register tags
 generation time: a register lane is a Rust local that is a `u32` word, an `F` float or, where the
 code joins two kinds, a `V`. No memory layout, no firmware bytes and no listing are read, only the
 model's syntax tree. The result is `fw_leslie_typed_a.rs ..`, which `Core::call` runs when the
-native path is on; the tagged port stays as the oracle (`tests_fw_leslie_native.rs` compares
+native path is on (part `a` is hand written equations, see `EQUATIONS`); the tagged port stays as the oracle (`tests_fw_leslie_native.rs` compares
 every register, tag, pointer, flag and memory word after each call).
 
     python tools/fx_leslie_typed_gen.py            # rewrite the typed files
@@ -26,6 +26,9 @@ ROOT = Path(__file__).resolve().parents[1]
 MODEL = ROOT / "tools" / "fx_model_leslie.py"
 FX_DIR = ROOT / "crates" / "nord-core" / "src" / "fx"
 CHUNK = 300  # instructions per generated file
+#: Parts written by hand as equations instead (`fw_leslie_eq_rotor.rs` is part `a`). Their
+#: steps are still typed here, so the later parts keep the same register types.
+EQUATIONS = {"a"}
 SUFFIX = "abcdefgh"
 MAX_LOOP = 64
 
@@ -496,6 +499,8 @@ def files() -> dict[str, str]:
         body = gen.stmts(chunk, "cabinet")
         uid = gen.uid
         state = gen.state
+        if SUFFIX[k] in EQUATIONS:
+            continue
         out[f"fw_leslie_typed_{SUFFIX[k]}.rs"] = emit_fn(
             f"typed_{SUFFIX[k]}",
             f"The Leslie processor `0x1256AD..0x126366`, typed, part {k + 1} of {len(chunks)}.",

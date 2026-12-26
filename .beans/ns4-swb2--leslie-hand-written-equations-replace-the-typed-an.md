@@ -26,3 +26,5 @@ Other firmware stages; flipping any default; committing firmware bytes or listin
 
 ## Summary of Changes
 2026-12-26: the cabinet routine (run twice per call) is written as equations, state for state equal to the typed steps (fw-leslie-speed). The main body is still generated, so no file is deleted and no criterion above is complete yet.
+
+2026-12-26 (second step): the first 300 steps are equations (`fw_leslie_eq_rotor.rs`), state for state equal to the tagged port; `fw_leslie_typed_a.rs` is deleted and the generator skips that part. `typed_b..e`, the tagged `main_*` port and `callee` remain. About 7 % faster per call (fw-leslie-speed).
