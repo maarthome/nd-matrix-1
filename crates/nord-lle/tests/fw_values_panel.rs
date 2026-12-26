@@ -2,8 +2,9 @@
 //! encoder and pot event ids, the MIDI controller dispatch and the UART2 set-up.
 //!
 //! Needs local, never committed images (D20, D128): `NS4_LLE_DIR` with
-//! `arm/{bank0_CODE.bin,bank0_SRAM.bin,eeprom.bin}` of OS v1.66. Without the variable every test
-//! prints `SKIPPED`; with it, a missing file fails.
+//! `arm/{bank0_CODE.bin,bank0_SRAM.bin,eeprom-blank.bin}` of OS v1.66. Build the blank EEPROM
+//! with `python tools/make_program_eeprom.py - - <path>`; no other image gives these values.
+//! Without the variable every test prints `SKIPPED`; with it, a missing file fails.
 
 mod fw_values_common;
 

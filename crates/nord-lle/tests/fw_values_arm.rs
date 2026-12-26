@@ -3,9 +3,10 @@
 //! messages, the FX unit and pump objects, the `sty` routines.
 //!
 //! Needs local, never committed images (D20, D128): `NS4_LLE_DIR` with
-//! `arm/{bank0_CODE.bin,bank0_SRAM.bin,eeprom.bin}` of OS v1.66 (`boot_log.jsonl`,
-//! `arm/eeprom-sample.bin` and `arm/sample.nsmp4` for some). Without the variable every test
-//! prints `SKIPPED`; with it, a missing file fails.
+//! `arm/{bank0_CODE.bin,bank0_SRAM.bin,eeprom-blank.bin}` of OS v1.66, and for some tests
+//! `boot_log.jsonl`, `arm/eeprom-sample.bin` and `arm/sample.nsmp4`. Build the blank EEPROM with
+//! `python tools/make_program_eeprom.py - - <path>`; no other image gives these values. Without
+//! the variable every test prints `SKIPPED`; with it, a missing file fails.
 
 mod fw_values_common;
 
