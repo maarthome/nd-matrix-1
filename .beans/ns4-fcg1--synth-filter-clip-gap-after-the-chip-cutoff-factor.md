@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-24T03:00:00Z
-updated_at: 2026-12-26T18:00:00Z
+updated_at: 2026-12-26T20:00:00Z
 ---
 
 ## Context
@@ -15,7 +15,7 @@ The chip applies a cutoff factor of 1.0 (LLE). Flip batch 2 left it opt-in (`--s
 The native core matches the firmware and the instrument at the same time.
 
 ## Acceptance Criteria
-- [ ] Run the 17 clips on the owner's computer with and without `--synth-filter-law 1.0`
+- [x] Run the 17 clips on the owner's computer with and without `--synth-filter-law 1.0`
 - [ ] Find which clips carry the gap and why (cutoff, envelope, oscillator level or Ladder24 level against resonance)
 - [ ] Port what the firmware does that explains it, or record why the clips differ from the chip
 
@@ -28,3 +28,5 @@ Fitting new per type factors.
 2026-12-26 web hunt: nothing public helps this bean ([synth-recordings-web-hunt](../docs/research/synth-recordings-web-hunt.md)). Left: all three boxes.
 
 2026-12-26 (W18), without clips: the LLE supports the cutoff factor together with the envelope law on the factory programs behind the clips, except Leaky Stabs II, which neither switch moves ([synth-filter-law-env-census-w18](../docs/research/synth-filter-law-env-census-w18.md)). Why the Mega Line clip prefers the fitted value stays unexplained; all three boxes need the clips.
+
+2026-12-26: the 17 clips ran on the owner's computer with and without `--synth-filter-law 1.0` (mean 3.948 to 4.878, lower is better). The loss sits in six LP12 / LP24 clips; Ladder24 and band-pass clips move by 0.22 or less ([pc-bean-items](../docs/research/pc-bean-items.md) s1). The cause is not established: `mega_line` (no filter envelope) is the clearest case left.
