@@ -33,9 +33,9 @@ pub(in crate::organ) mod tables;
 use compile::Program;
 use tables::kind;
 
-pub use image::firmware_status;
 #[cfg(test)]
 pub(in crate::organ) use image::tests::{real_image, synthetic_image};
+pub use image::{firmware_status, firmware_status_of};
 pub(in crate::organ) use image::{from_env, BassImage};
 pub(in crate::organ) use native::ScanPtr;
 

@@ -67,6 +67,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.leslie_bus = src.leslie_bus;
             dst.organ_octave_limit = src.organ_octave_limit;
             dst.pipe2_wave = src.pipe2_wave;
+            dst.b3_scanner_only = src.b3_scanner_only;
             dst.pipe_velocity = src.pipe_velocity;
             dst.b3_chain_swell = src.b3_chain_swell;
             dst.measured_tick = src.measured_tick;
