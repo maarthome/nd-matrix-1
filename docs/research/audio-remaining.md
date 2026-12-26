@@ -34,7 +34,7 @@ Not ported outside the audio engine: host parameters for synth, organ and piano 
 | Fault | Effect | State |
 |---|---|---|
 | Piano tap is a unity stand-in before the SMP post stage | Piano release, Wah, comp and amp cannot be judged; four SMP gate words never re-open | `ns4-d83b`; `--smp-gates` / `--piano-post-stage` hold the gates open |
-| FX cores run at half the firmware rate by default | FX comparisons skewed | `NS4_LLE_FX_FW_RATE=1` (D1520); some programs get worse |
+| Native LP24 / HP24 amp on synth units is an octave low (found by the oracle at the firmware FX rate, now its default; `NS4_LLE_FX_FW_RATE=0` opts out) | HP24 / LP24 synth programs read 7 to 10 dB apart | Native port runs the pair at `F`, synth units run at `2F` ([lle-fx-defaults](lle-fx-defaults.md)); not fixed |
 | Synth Amp Sim images; full-wet delay gives no echo | Wrong synth FX outliers | `NS4_LLE_FX_FIR=1` for the Amp images; PRU0 delay is opt-in `NS4_LLE_PRU_DELAY=1` (#1574, `ns4-orcl`). With it J3 Super Sawz sounds (score 2.4); RoomUpright Whl and DistantGrand stay silent (section 5) |
 | 9 to 18 kHz on the firmware routing: native synth 26 dB, sample 22 dB under | Unattributed | [native-vs-lle-full-sound](native-vs-lle-full-sound.md) |
 | One stand-in sample serves all sample layers | Sample rows unreliable | `ns4-jejc` |
@@ -42,7 +42,7 @@ Not ported outside the audio engine: host parameters for synth, organ and piano 
 | Vox silent at the host without the opt-in FX route | Organ rows need the opt-in (`--fx-routing firmware`; `NS4_LLE_FW_ROUTING=1` in `lle_golden`) | `ns4-xic0`, [lle-piano-to-rotary](lle-piano-to-rotary.md) s3 |
 | Piano and synth in one LLE run needs `--smp-gates` (the ARM settle job closes the post stage gates) | Mixed programs compare only with the stand-in | `ns4-d83b` (the real reopening path) |
 | Piano To Rotary silent without `NS4_LLE_TO_ROTARY=1` | Rotor Clav, Rotor EP need the opt-in; the bus is not in the firmware routing | [lle-piano-to-rotary](lle-piano-to-rotary.md) |
-| SMP ring: 2 of 4 units a pass at the default FX rate (all at `NS4_LLE_FX_FW_RATE=1`; the SY ring drops nothing since D1213); host scale unknown; the three-zone program's 1.7 semitones are most likely a 48 kHz read of a 43,402 Hz WAV | Levels are relative only | OQ89, OQ98, `ns4-7d2q` |
+| SMP ring: 2 of 4 units a pass at the default FX rate (all at the firmware FX rate, the default; the SY ring drops nothing since D1213); host scale unknown; the three-zone program's 1.7 semitones are most likely a 48 kHz read of a 43,402 Hz WAV | Levels are relative only | OQ89, OQ98, `ns4-7d2q` |
 | Live LLE: clock domains, inter-chip latency, message timing, DAC edge | Not a real time or absolute reference | `ns4-lla4` to `ns4-lla9` |
 
 ## 3. Needs a hardware recording (e)

@@ -297,11 +297,11 @@ See `crates/nord-lle/src/load/mod.rs`: `DIR/arm/{bank0_CODE.bin,bank0_SRAM.bin,e
 
 Needs the v1.66 ARM image (else the run is refused), no `--no-arm`, no `--sample`. The dry reference differs from a run without the flag, because the pumps also install the amp rows and the PNO core 1 chain. Test `crates/nord-lle/tests/fx_effect.rs` (firmware-gated): tone chip digest equal, 0 against 5 reverb stage words to FX1, tail up more than 6 dB, held note within 0.5 dB. Numbers and open items: [lle-engine-fx-effect](../research/lle-engine-fx-effect.md).
 
-## Firmware FX pass rate (D1520, opt-in)
+## Firmware FX pass rate (default with the firmware routing)
 
-`NS4_LLE_FX_FW_RATE=1` (or `true`, `on`), with `--fx-routing firmware` only. Unset, the wiring and its digests are unchanged.
+With `--fx-routing firmware`, the FX cores run at the firmware pass rate. `NS4_LLE_FX_FW_RATE=0` (or `false`, `off`) selects the former half rate. `lle_golden` (`NS4_LLE_FW_ROUTING=1`) keeps the half rate unless the variable names the firmware's, so its pins do not move.
 
-| Part | Default | With the switch |
+| Part | Opt-out (`=0`) | Default |
 |---|---|---|
 | FX passes | every 2nd tick | every tick (21,701 a second) |
 | Synth voice buses | every second sample of 2 tone passes | the 4 frames at `2 F` of 1 pass |
@@ -309,11 +309,11 @@ Needs the v1.66 ARM image (else the run is refused), no `--no-arm`, no `--sample
 | SMP units | 2 of 4 | both units of the ring half |
 | FX core 1 output | 4 frames per 2 ticks | 4 frames per tick at `2 F`, every second one to the host (ASSUMED) |
 
-The run report says `fx cores at the firmware pass rate` when it is on. Code: `fw_route/rate.rs`, `BusNode::set_fx_fw_rate`. The default routing ignores the switch. Evidence: [fx-synth-input-rate](../research/fx-synth-input-rate.md).
+The run report says `fx cores at the firmware pass rate` when it applies. Code: `fw_route/rate.rs`, `BusNode::set_fx_fw_rate`. The default routing ignores the switch. Evidence: [fx-synth-input-rate](../research/fx-synth-input-rate.md), [lle-fx-defaults](../research/lle-fx-defaults.md).
 
 ## Delay memory of the piano and synth FX units (opt-in)
 
-`NS4_LLE_PRU_DELAY=1` (`nord_lle::pru`, `lle_engine_run` only). Unset, the engine and its digests are unchanged. Needs `--fx-routing firmware` and `NS4_LLE_FX_FW_RATE=1`, refused otherwise (`the_pru_delay_path_needs_the_firmware_rate`); the census leaves it out of piano-only runs.
+`NS4_LLE_PRU_DELAY=1` (`nord_lle::pru`, `lle_engine_run` only). Unset, the engine and its digests are unchanged. Needs `--fx-routing firmware` at the firmware FX pass rate, refused otherwise (`the_pru_delay_path_needs_the_firmware_rate`); the census leaves it out of piano-only runs.
 
 Per DSP frame: the PRU0 program and unit records, read from the booted ARM, build 19 words of taps and weights per FX core; the cores' 8 line words go into a 4 MB ring. Addresses, evidence and limits: [lle-pru-delay](../research/lle-pru-delay.md). Tests: `nord_lle::pru` (the firmware program test needs `NS4_PRU0`, skipped without it).
 
