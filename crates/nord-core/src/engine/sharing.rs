@@ -84,12 +84,6 @@ impl Stage4Engine {
         if let Some(src) = rev_src {
             self.global_reverb
                 .copy_reverb_settings_from(&self.fx_chains[src]);
-            // the shared reverb runs at the rate of the layer it takes its settings from
-            self.global_reverb.rvb_unit = self.fx_chains[src].rvb_unit;
-            self.global_reverb.firmware_fx.reverb_call_rate =
-                self.fx_chains[src].firmware_fx.reverb_call_rate;
-            self.global_reverb.firmware_fx.reverb_piano_routine =
-                self.fx_chains[src].firmware_fx.reverb_piano_routine;
         }
         for fx in self.fx_chains.iter_mut() {
             fx.bypass_reverb = rev_src.is_some();
@@ -103,13 +97,12 @@ mod tests {
     use crate::fx::{Mod1Type, ReverbModel};
 
     #[test]
-    fn the_global_reverb_runs_at_its_source_layers_rate() {
+    fn the_global_reverb_keeps_the_unmeasured_rate_under_a_synth_source() {
         let mut e = Stage4Engine::new(48_000.0);
         e.fx_sharing.reverb_global = Some(4);
-        e.fx_chains[4].firmware_fx.reverb_call_rate = false;
         e.apply_fx_sharing();
-        assert_eq!(e.global_reverb.rvb_unit, e.fx_chains[4].rvb_unit);
-        assert!(!e.global_reverb.firmware_fx.reverb_call_rate);
+        assert_eq!(e.fx_chains[4].rvb_unit, crate::fx::RvbUnit::Synth);
+        assert_eq!(e.global_reverb.rvb_unit, crate::fx::RvbUnit::Unmeasured);
     }
 
     #[test]

@@ -10,12 +10,15 @@
 //! and the routine listings (`docs/research/reverb-stage-gain.md` s4,
 //! `docs/research/fx-reverb-leslie.md` s6). The engine stream is at `F` here (behind the reverb
 //! rate matcher), so a synth unit doubles it and halves the result: ASSUMED design, the firmware
-//! synth voices run at `2F` natively.
+//! synth voices run at `2F` natively. Only the wet signal goes through the two converters: the
+//! routine's dry part (its input times its dry gain) is taken out at `2F` and added back at `F`,
+//! 4 frames late as the unconverted routine has it.
 
 use super::fw_ext40::Fp;
 use super::fw_reverb::{Frame, Reverb};
 use super::fw_rvb_wrap::mix2_as;
 use super::fw_rvbm::ReverbMulti;
+use super::fw_rvbm_words::CTX;
 
 /// The unit whose reverb routine a chain runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -65,6 +68,14 @@ pub(super) struct CallRate {
     inp: [Frame; 2],
     out: [Frame; 2],
     n: usize,
+    /// The 4-frame block being filled at `2F`, and the wet frames of the last one.
+    block: [Frame; 4],
+    wet: [Frame; 4],
+    fill: usize,
+    /// The dry signal at `F`, 4 frames long, and the routine's dry gain.
+    dry: [Frame; 4],
+    dry_at: usize,
+    gain: [f32; 2],
 }
 
 impl Default for CallRate {
@@ -78,13 +89,24 @@ impl Default for CallRate {
             inp: [[0.0; 2]; 2],
             out: [[0.0; 2]; 2],
             n: 0,
+            block: [[0.0; 2]; 4],
+            wet: [[0.0; 2]; 4],
+            fill: 0,
+            dry: [[0.0; 2]; 4],
+            dry_at: 0,
+            gain: [0.0; 2],
         }
     }
 }
 
 impl CallRate {
-    /// One frame at `F` through `stage`, which runs at `2F`.
-    pub(super) fn doubled(&mut self, x: Frame, mut stage: impl FnMut(Frame) -> Frame) -> Frame {
+    /// One frame at `F` through a 4-frame routine that runs at `2F`. `routine` processes the
+    /// block in place and returns its dry gain per channel.
+    pub(super) fn doubled(
+        &mut self,
+        x: Frame,
+        mut routine: impl FnMut(&mut [Frame; 4]) -> [f32; 2],
+    ) -> Frame {
         self.up[self.up_at] = x;
         self.up_at = (self.up_at + 1) % UP;
         // the history, oldest first: `at(HALF_TAPS - 1)` is the frame the pair is centred on
@@ -98,8 +120,18 @@ impl CallRate {
             }
         }
         for frame in [on, between] {
-            self.down[self.down_at] = stage(frame);
+            self.down[self.down_at] = self.wet[self.fill];
             self.down_at = (self.down_at + 1) % DOWN;
+            self.block[self.fill] = frame;
+            self.fill += 1;
+            if self.fill == 4 {
+                self.fill = 0;
+                let inp = self.block;
+                self.gain = routine(&mut self.block);
+                for (w, (out, x)) in self.wet.iter_mut().zip(self.block.iter().zip(&inp)) {
+                    *w = [0, 1].map(|c| out[c] - x[c] * self.gain[c]);
+                }
+            }
         }
         let at = |k: usize| self.down[(self.down_at + k) % DOWN];
         let mid = DOWN - 2 * HALF_TAPS;
@@ -110,7 +142,9 @@ impl CallRate {
                 y[c] += h * (a[c] + b[c]);
             }
         }
-        y
+        let dry = std::mem::replace(&mut self.dry[self.dry_at], x);
+        self.dry_at = (self.dry_at + 1) % 4;
+        [0, 1].map(|c| y[c] + dry[c] * self.gain[c])
     }
 
     /// One frame at `F` through a 2-frame routine, 2 frames late.
@@ -139,7 +173,21 @@ impl<F: Fp> Reverb<F> {
     }
 }
 
+impl<F: Fp> Reverb<F> {
+    /// The dry gain of the last call: the smoothed `c[0x15]`.
+    pub(super) fn dry_gain(&mut self) -> [f32; 2] {
+        [f32::from_bits(self.core_mut().ctx(0x15)); 2]
+    }
+}
+
 impl<F: Fp> ReverbMulti<F> {
+    /// The dry gain of the last call: `c[-28]` times the output scales `c[42]`, `c[43]`.
+    pub(super) fn dry_gain(&mut self) -> [f32; 2] {
+        let core = self.core_mut();
+        let dry = f32::from_bits(core.rd(CTX - 28));
+        [CTX + 42, CTX + 43].map(|a| dry * f32::from_bits(core.rd(a)))
+    }
+
     /// One call of the routine `0x1211C1` on 2 frames.
     pub fn process_block2(&mut self, frames: &mut [Frame; 2]) {
         // the idle skip counts 4-frame calls: settle any before the state moves another way
@@ -160,7 +208,8 @@ mod tests {
             let out: Vec<f32> = (0..5000)
                 .map(|n| {
                     let x = (TAU * cycles_per_frame * n as f32).sin();
-                    r.doubled([x; 2], |f| f)[0]
+                    // no dry gain: the whole block counts as wet
+                    r.doubled([x; 2], |_| [0.0; 2])[0]
                 })
                 .skip(1000)
                 .collect();
@@ -171,16 +220,36 @@ mod tests {
     }
 
     #[test]
-    fn the_doubler_runs_the_stage_twice_per_frame_and_the_pair_is_two_frames_late() {
+    fn the_dry_signal_skips_the_converters_and_keeps_its_place_and_level() {
+        let mut r = CallRate::default();
+        let out: Vec<Frame> = (0..64)
+            .map(|k| {
+                r.doubled([f32::from(k == 0), -f32::from(k == 0)], |b| {
+                    for f in b.iter_mut() {
+                        *f = [f[0] * 0.5, f[1] * 0.5];
+                    }
+                    [0.5; 2]
+                })
+            })
+            .collect();
+        // the 4-frame routine at `F` has the impulse at frame 4
+        for (k, f) in out.iter().enumerate() {
+            let want = if k == 4 { [0.5, -0.5] } else { [0.0; 2] };
+            assert_eq!(*f, want, "frame {k}");
+        }
+    }
+
+    #[test]
+    fn the_doubler_calls_the_routine_every_second_frame_and_the_pair_is_two_frames_late() {
         let mut r = CallRate::default();
         let mut calls = 0;
         for _ in 0..10 {
-            r.doubled([0.0; 2], |f| {
+            r.doubled([0.0; 2], |_| {
                 calls += 1;
-                f
+                [0.0; 2]
             });
         }
-        assert_eq!(calls, 20);
+        assert_eq!(calls, 5);
         let out: Vec<f32> = (0..6).map(|n| r.paired([n as f32; 2], |_| {})[0]).collect();
         assert_eq!(out, [0.0, 0.0, 0.0, 1.0, 2.0, 3.0]);
     }

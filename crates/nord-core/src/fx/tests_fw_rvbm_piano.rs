@@ -10,7 +10,7 @@ use super::fw_rvbm::ReverbMulti;
 use super::tests_fw_rvbm_golden::{fnv, Input, SEED};
 
 /// VERIFIED: the captured `kRvbAmt` words `(send, dry)` of 127 and 63, as in
-/// `tests_fw_rvbm_golden.rs`.
+/// `tests_fw_rvbm_golden.rs`, checked by `the_piano_routine_reproduces_the_oracle_fingerprints`.
 const AMT_127: (u32, u32) = (0x3F80_0000, 0);
 const AMT_63: (u32, u32) = (0x3EBB_0410, 0x3F6E_4FB0);
 

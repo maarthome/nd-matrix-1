@@ -22,15 +22,15 @@ Factory `Grand Pad`, synth layer A alone, note 60 velocity 64, off at tick 9,000
 | 0 | 3.64 | 4.12 | 3.66 |
 | 1 | 5.82 | 5.83 | 5.75 |
 | 2 | 0.63 | 1.06 | 0.60 |
-| 3 | 0.60 | 1.07 | 0.57 |
+| 3 | 0.60 | 1.07 | 0.58 |
 | 4 | 0.94 | 1.65 | 1.00 |
-| 5 | 0.98 | 1.65 | 1.02 |
+| 5 | 0.98 | 1.65 | 1.01 |
 | 6 | 2.90 | 4.31 | 2.92 |
 | 7 | 2.79 | 4.54 | 2.90 |
 | 8 | 4.30 | 7.42 | 4.32 |
 | 9 | 4.53 | 8.06 | 4.78 |
 | 10 | 9.97 | 15.38 | 10.38 |
-| 11 | 12.53 | 15.61 | 11.50 |
+| 11 | 12.53 | 15.61 | 11.51 |
 
 Largest error: 8 % (type 11). Before: up to 82 %.
 
@@ -61,21 +61,21 @@ All 384 factory programs, `program_sweep` default mode, with and without `--lega
 | NaN or Inf | 0 | 0 |
 | Silent | 0 | 0 |
 | Peak above 1.0 | 0 | 0 |
-| Frames the master bus clamped | 822 | 379 |
+| Frames the master bus clamped | 822 | 407 |
 
-249 programs change. RMS moves 1 dB or more on 8 and 3 dB or more on none: from -1.13 dB (`Solo Flute`) to +1.60 dB (`Choral Pad`).
+249 programs change. RMS moves 1 dB or more on 9 and 3 dB or more on none: from -2.64 dB (`Wormhole Organ`) to +1.40 dB (`Choral Pad`). Re-run after the dry path was taken out of the converters.
 
 ## Implications
 
 - Synth layer tails halve by default. `--legacy-reverb-call-rate` restores the old renders.
 - A synth reverb runs its core twice as often, so it costs more CPU (not measured; TD-14).
-- The doubling of the synth input to `2F` is a design choice (16-tap half-band, ASSUMED); the firmware's synth voices are already at `2F`.
+- The doubling of the synth input to `2F` is a design choice (16-tap half-band, ASSUMED); the firmware's synth voices are already at `2F`. Only the wet signal is converted: the routine's dry part (input times dry gain) is subtracted at `2F` and added at `F`, so the dry impulse keeps frame 4 and its level (`the_dry_signal_skips_the_converters_and_keeps_its_place_and_level`). The wet signal picks up the converters' delay, about 13 frames (0.3 ms).
 
 ## Follow-ups
 
 1. A piano oracle on the firmware routing with a working release (bean `ns4-fsp1`), then judge `--fx-reverb-piano-routine`.
 2. Organ layers: which reverb routine their audio meets is not measured.
-3. The GLOBAL reverb takes its source layer's rate; the firmware's GLOBAL row is not traced.
+3. The GLOBAL reverb keeps the old rate; trace the firmware's GLOBAL row ([reverb-global-cell](reverb-global-cell.md)).
 
 ## Reproduce
 

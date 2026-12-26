@@ -210,7 +210,7 @@ pub struct FirmwareFx {
     /// On by default since D1725 (`--legacy-reverb-call-rate`, `--legacy-fx-ports` and
     /// `--legacy-all` turn it off): the reverb of the synth layers runs as often as the firmware
     /// calls it (`fw_rvb_rate`: the 4-frame routine at `2F`), which halves the tail. Organ and
-    /// piano layers are unchanged; the GLOBAL reverb follows its source layer. Not in
+    /// piano layers and the GLOBAL reverb are unchanged. Not in
     /// `FX_PORT_NAMES`; on in `ALL`.
     pub reverb_call_rate: bool,
     /// Opt-in (`--fx-reverb-piano-routine`): the piano layers' reverb runs the firmware's 2-frame

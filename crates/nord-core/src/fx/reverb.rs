@@ -32,7 +32,10 @@ impl LayerFxChain {
         let cr = &mut self.rvb_call_rate;
         let mut stage = |f| match unit {
             RvbUnit::Unmeasured => rv.process_frame(f),
-            RvbUnit::Synth => cr.doubled(f, |g| rv.process_frame(g)),
+            RvbUnit::Synth => cr.doubled(f, |b| {
+                rv.process_block4(b);
+                rv.dry_gain()
+            }),
             RvbUnit::Piano => cr.paired(f, |b| rv.process_block2(b)),
         };
         match &mut self.fw_rate_match_rvb {
@@ -139,7 +142,10 @@ impl LayerFxChain {
                 let cr = &mut self.rvb_call_rate;
                 let mut stage = |f| match unit {
                     RvbUnit::Unmeasured => rv.process_frame(f),
-                    RvbUnit::Synth => cr.doubled(f, |g| rv.process_frame(g)),
+                    RvbUnit::Synth => cr.doubled(f, |b| {
+                        rv.process_block4(b);
+                        rv.dry_gain()
+                    }),
                     RvbUnit::Piano => cr.paired(f, |b| rv.process_block2(b)),
                 };
                 match &mut self.fw_rate_match_rvb {

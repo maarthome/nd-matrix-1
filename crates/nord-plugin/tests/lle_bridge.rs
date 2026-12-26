@@ -224,7 +224,7 @@ fn render_hash(
 /// D1588: the layer compressor steps at the firmware call rate, from `0x6c6b_d355_dbaa_1578`.
 /// D1725: the synth reverb runs at the firmware call rate, from `0x5ea4_bd1b_fe09_b2a9`.
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-const GOLDEN_HASH: u64 = 0xfa47_2434_e272_8765;
+const GOLDEN_HASH: u64 = 0xcee4_e824_be37_db94;
 
 /// Hash of the script with the bridge off, rendered here (the path without the bridge).
 fn baseline_hash() -> u64 {

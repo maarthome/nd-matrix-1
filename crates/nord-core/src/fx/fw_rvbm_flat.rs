@@ -138,7 +138,7 @@ impl<F: Fp> Core<F> {
     /// and 1 (no filter banks), the same mix.
     ///
     /// VERIFIED: the listing of `docs/research/reverb-stage-gain.md` s4 and the oracle goldens of
-    /// `tests_fw_rvbm_piano.rs`.
+    /// `tests_fw_rvbm_piano.rs`, checked by `the_piano_routine_reproduces_the_oracle_fingerprints`.
     pub(in crate::fx) fn rvbm_piano(&mut self, f: &mut [[f32; 2]; 2]) {
         let ctx = at(self, CTX - 32) + 32;
         let dry = [f[0].map(f32::to_bits), f[1].map(f32::to_bits)];
