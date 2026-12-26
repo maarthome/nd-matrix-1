@@ -12,7 +12,8 @@ use super::presets::ProgramDecoded;
 use super::{kb_zone, program_perf as perf, synth_sustain as sustain};
 
 /// Bit position of `Edt_Com_kMasterClockKbdSync` in the payload.
-/// VERIFIED: the two value bits the reader takes (`presets.rs` test, bits 43..45).
+/// VERIFIED: the two value bits 43..44 (body byte 5 bits 4..3). Patching them in a `.ns4p` changes
+/// where the v1.66 ARM restarts the pump word (LLE, `docs/research/pump-clock-boot-pools.md` s2).
 const KBD_SYNC_BIT: usize = 43;
 
 /// Writes `width` bits at `at` unless they already decode to `value` under `limit` (a stored
