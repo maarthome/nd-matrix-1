@@ -283,7 +283,6 @@ def test_message_strings_are_in_the_firmware() -> None:
 PARAM_HINT_RS = ROOT / "crates/nord-gui/src/panel/param_hint/table.rs"
 PANEL_MENU_TESTS_RS = ROOT / "crates/nord-panel/src/menus/tests.rs"
 PANEL_MIDI_RS = ROOT / "crates/nord-panel/src/menus/midi.rs"
-WAVES_RS = ROOT / "crates/nord-gui/src/panel/ui_state/synth/waves.rs"
 
 
 def rust_list_after(path: Path, marker: str) -> list[str]:
@@ -322,12 +321,11 @@ def test_wording_the_rust_tests_pin_is_in_the_firmware() -> None:
     assert fw is not None
     pool = os_.Pool(os_.fw_strings(fw.read_bytes()))
     titles = rust_list_after(PANEL_MENU_TESTS_RS, "for want in ")
-    subs = rust_list_after(WAVES_RS, "assert_eq!(names, ")
     midi = PANEL_MIDI_RS.read_text(encoding="utf-8")
     page_titles = ["Global Channel", "Control Change Type"]
     assert all(f'title: "{t}"' in midi for t in page_titles)
-    assert len(titles) == 15 and len(subs) == 3
-    for text in titles + subs + page_titles:
+    assert len(titles) == 15
+    for text in titles + page_titles:
         assert text in pool.exact, text
 
 

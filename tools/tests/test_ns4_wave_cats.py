@@ -3,7 +3,6 @@ from __future__ import annotations
 import csv
 import io
 import os
-import re
 import struct
 from pathlib import Path
 
@@ -124,33 +123,3 @@ def test_firmware_walk_reproduces_the_committed_table() -> None:
     assert (shape["FM-H"]["groups"], shape["FM-H"]["items"]) == (5, 25)
     assert (shape["FM-I"]["groups"], shape["FM-I"]["items"]) == (5, 61)
     assert shape["FM-H"]["ratios"][:3] == [0.5, 1.0, 2.0]
-
-
-def test_rust_fm_shape_constants_are_the_firmware_loop_bounds() -> None:
-    pytest.importorskip("capstone")
-    if not FW.exists():
-        pytest.skip("firmware image not available")
-    shape = wc.fm_shape(FW.read_bytes())
-    path = ROOT / "crates/nord-gui/src/panel/ui_state/synth/waves.rs"
-    src = path.read_text(encoding="utf-8")
-
-    def const(name: str) -> int:
-        return int(re.search(rf"pub const {name}: u8 = (\d+);", src).group(1))
-
-    assert const("FM_GROUPS") == shape["FM-H"]["groups"] == shape["FM-I"]["groups"]
-    assert const("HARMONIC_COUNT") == shape["FM-H"]["items"]
-    assert const("INHARMONIC_COUNT") == shape["FM-I"]["items"]
-    # the category names the builder formats, upper-cased as our other categories are
-    for fmt in (shape["FM-H"]["category_format"], shape["FM-I"]["category_format"]):
-        assert f'"{fmt.removesuffix(" %c").upper()}"' in src, fmt
-
-
-def test_census_tool_categories_are_the_firmware_tree() -> None:
-    # the CSV is what the firmware walk reproduces (`test_firmware_walk_...`)
-    path = ROOT / "crates/nord-tools/src/synth_usage/facts.rs"
-    src = path.read_text(encoding="utf-8")
-    for const, kind in (("ANALOG_CATEGORIES", "Analog"), ("WAVE_CATEGORIES", "Wave")):
-        body = re.search(rf"pub const {const}: \[&str; \d+\] = \[(.*?)\];", src, re.S).group(1)
-        rows = [r for r in read_rows(CATS_CSV) if r["type"] == kind]
-        tree = {int(r["cat_index"]): r["category"].upper() for r in rows}
-        assert re.findall(r'"([^"]*)"', body) == [tree[i] for i in sorted(tree)], const

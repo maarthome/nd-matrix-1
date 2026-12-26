@@ -13,10 +13,10 @@ One row per tag line, with check, mutation result and verdict:
 | `nord-sharc` | `verified-recheck-sharc.csv` | 509 | 150 | 49 | 305 | 0 | 0 | 5 | #1714, #1737 |
 | `nord-lle`, `nord-arm` | `verified-recheck-lle.csv` | 270 | 123 | 88 | 54 | 2 | 0 | 3 | #1734 |
 | `nord-core/src/fx` | `verified-recheck-fx.csv` | 377 | 245 | 78 | 42 | 0 | 7 | 5 | #1749 |
-| Other `nord-core`, `nord-gui`, `nord-panel`, `nord-plugin`, `nord-tools`, `nord-manager` | `verified-recheck-core.csv` | 359 | 91 | 93 | 93 | 0 | 63 | 19 | #1753 |
-| **Total** | | **1515** | **609** | **308** | **494** | **2** | **70** | **32** | |
+| Other `nord-core`, `nord-gui`, `nord-panel`, `nord-plugin`, `nord-tools`, `nord-manager` | `verified-recheck-core.csv` | 359 | 86 | 89 | 93 | 0 | 56 | 19 | #1753 |
+| **Total** | | **1515** | **604** | **304** | **494** | **2** | **63** | **32** | |
 
-No constant value was found wrong. "Wrong claim" is a false statement in a comment, corrected there.
+16 further core rows are `removed`: `main` deleted their files (f8bc5d57) after the check, so they are in no other column. No constant value was found wrong. "Wrong claim" is a false statement in a comment, corrected there.
 
 ## Not checked
 
@@ -24,7 +24,7 @@ No constant value was found wrong. "Wrong claim" is a false statement in a comme
 - 30 lines that say `VERIFIED` outside comments: GUI help strings (`nord-gui/src/firmware_panel/info.rs`), parity variant labels (`nord-tools/src/parity_variants.rs`), an identifier and an assert message. The GUI strings and labels may now disagree with retagged source comments.
 - Tags in `docs/` and `tools/`.
 - Tags added to `main` after `4c90019c`.
-- The 70 report-only rows still say `VERIFIED`.
+- The 63 report-only rows still say `VERIFIED`.
 
 ## Limits
 
