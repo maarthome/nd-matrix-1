@@ -724,6 +724,7 @@ fn render_audio_tab(ui: &mut Ui, modern: &mut ModernUiState, audio: &AudioHandle
 fn nav_tab_button(ui: &mut Ui, label: &str, active: bool, pill: Option<(&str, Color32)>) -> bool {
     let w = ui.available_width();
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 28.0), Sense::click());
+    crate::modern_ui::widgets::name_button(ui, &resp, label, Some(active));
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let fill = if active {
@@ -948,6 +949,7 @@ fn path_input_row(
 
 fn status_toggle_pill(ui: &mut Ui, on: bool) -> bool {
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(34.0, 20.0), Sense::click());
+    crate::modern_ui::widgets::name_button(ui, &resp, "Toggle", Some(on));
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let fill = if on {

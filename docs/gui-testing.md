@@ -62,6 +62,18 @@ nd-matrix-1 --measured-laws --dump-options       # prints the active set
 The self-test prints peak, RMS and the RMS difference to the default engine (0 for defaults) and
 exits non-zero on non-finite samples. The window itself needs a display and an audio device.
 
+## Automated walkthrough
+
+```bash
+cargo test -p nord-gui --test ux_walkthrough -- --nocapture
+```
+
+`crates/nord-gui/tests/ux_walkthrough.rs` (Linux only, about 30 s, no OS file, bank, audio device or GPU) finds the controls of every screen and Settings tab through AccessKit (`egui_kittest`), presses or drags each with a real pointer, and fails on one that sends no audio command and changes nothing on screen. `QUIET` lists presses that rightly change nothing; an entry that is no longer needed fails too. Buttons that open native file dialogs are not pressed.
+
+A painted control needs `widgets::name_button` or `name_slider`, or the unnamed count of the main screen grows and the test fails. It does not check that the answer is the right one, nor layout, sound or the plugin editor. No image snapshots: they would need `egui_kittest`'s `wgpu` renderer and a software Vulkan driver on the runner, not tried.
+
+CI also runs `clap-validator` on the Linux CLAP bundle; `tools/check_clap_validator.py` allows only the known `nih-plug` state failures. The VST3 bundle has no host validator in CI.
+
 ## Playing with the computer keyboard
 
 The GUI plays from the PC keyboard (group "Computer keyboard" in the bar under the panel, default on). Keys are physical positions, so the same on QWERTY and ABNT2.
