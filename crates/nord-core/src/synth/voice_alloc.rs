@@ -46,16 +46,6 @@ impl SynthLayer {
         self.octave_offset.clamp(-limit, limit)
     }
 
-    /// The cut order of `--legacy-synth-steal`: the lowest amp envelope, a note still in its
-    /// attack included.
-    fn quietest_voice(&self) -> usize {
-        self.voices[..self.voice_limit()]
-            .iter()
-            .enumerate()
-            .min_by(|(_, a), (_, b)| a.amp_env.total_cmp(&b.amp_env))
-            .map_or(0, |(i, _)| i)
-    }
-
     pub(super) fn trigger_voice(&mut self, note: u8, velocity: u8, gain: f32) {
         if self.record_arp_on(note, velocity) {
             return;
@@ -129,7 +119,7 @@ impl SynthLayer {
             }
         }
 
-        // Find existing note voice to re-trigger, or first inactive voice, or steal (below)
+        // Find existing note voice to re-trigger, or first inactive voice, or steal oldest/quietest
         let limit = self.voice_limit();
         let born = self.note_age();
         let idx = mono_idx
@@ -146,12 +136,21 @@ impl SynthLayer {
                     .flatten()
             })
             .or_else(|| self.voices[..limit].iter().position(|v| !v.active))
-            // No free voice: `release_first_steal` (D1541), or the pool's own order.
             .unwrap_or_else(|| {
-                if self.pooled() || self.release_first_steal {
+                if self.pooled() {
                     return self.pool_victim().map_or(0, |(_, i)| i);
                 }
-                self.quietest_voice()
+                // Steal voice with lowest amp envelope
+                self.voices[..limit]
+                    .iter()
+                    .enumerate()
+                    .min_by(|(_, a), (_, b)| {
+                        a.amp_env
+                            .partial_cmp(&b.amp_env)
+                            .unwrap_or(std::cmp::Ordering::Equal)
+                    })
+                    .map(|(i, _)| i)
+                    .unwrap_or(0)
             });
 
         // Opt-in `fw_fm_voice`: a fresh phase state and resampler for `self.fw_fm_program` (the
@@ -660,68 +659,5 @@ mod tests {
             assert_eq!(s.sounding_octave(), limited);
         }
         assert!(!SynthLayer::new(48_000.0).octave_fw_limit);
-    }
-}
-
-#[cfg(test)]
-mod steal_tests {
-    use super::*;
-
-    fn run(synth: &mut SynthLayer, frames: usize) {
-        for _ in 0..frames {
-            synth.render_frame();
-        }
-    }
-
-    /// A layer on its own 16 voices: a sample layer, or the legacy pool switch.
-    fn full() -> SynthLayer {
-        let mut synth = SynthLayer::new(48_000.0);
-        synth.set_fw_voice_pool(false);
-        for n in 0..MAX_SYNTH_VOICES as u8 {
-            synth.note_on(30 + n, 100);
-        }
-        run(&mut synth, 4_800);
-        synth
-    }
-
-    fn sounds(synth: &SynthLayer, note: u8) -> bool {
-        synth.voices.iter().any(|v| v.active && v.note == note)
-    }
-
-    #[test]
-    fn a_full_layer_keeps_the_note_it_has_just_started() {
-        let mut synth = full();
-        synth.note_on(90, 100);
-        synth.note_on(91, 100);
-        assert!(sounds(&synth, 90) && sounds(&synth, 91));
-        assert!(
-            !sounds(&synth, 30) && !sounds(&synth, 31),
-            "oldest go first"
-        );
-    }
-
-    #[test]
-    fn a_released_voice_goes_before_an_older_held_one() {
-        let mut synth = full();
-        synth.release_sec = 5.0;
-        synth.note_off(40);
-        run(&mut synth, 16);
-        synth.note_on(90, 100);
-        assert!(!sounds(&synth, 40) && sounds(&synth, 30) && sounds(&synth, 90));
-    }
-
-    #[test]
-    fn a_legacy_layer_cuts_the_quietest_voice() {
-        assert!(SynthLayer::new(48_000.0).release_first_steal);
-        assert!(!SynthLayer::legacy(48_000.0).release_first_steal);
-    }
-
-    #[test]
-    fn the_legacy_switch_cuts_the_quietest_voice_again() {
-        let mut synth = full();
-        synth.release_first_steal = false;
-        synth.note_on(90, 100);
-        synth.note_on(91, 100);
-        assert!(!sounds(&synth, 90) && sounds(&synth, 91));
     }
 }

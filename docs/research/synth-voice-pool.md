@@ -26,7 +26,7 @@ Default since [D1599](../decisions/D1599-synth-voice-pool-on-by-default.md), for
 |---|---|---|
 | Voices | 48 shared (`synth/voice_pool.rs`, `engine/voice_pool.rs`) | 16 per layer |
 | Same key again (polyphonic layer) | new voice; arpeggiator steps reuse theirs | reuses its voice |
-| Cut voice | released before held, then oldest note-on | the same since D1541 (`--legacy-synth-steal`: quietest amp envelope) |
+| Cut voice | released before held, then oldest note-on | quietest amp envelope |
 
 ASSUMED in the port: a voice whose envelope has ended is free; a cut voice stops without a fade (the legacy path assumes both too); arpeggiator steps reuse the voice of the same note; direct (multitimbral) notes beyond the limit are cut at the next block, engine notes at once, and the voices an arpeggio step starts (the chord in Poly, else one) one frame after it (the range renders frame by frame while a step could pass the pool, so the output does not depend on the block length). Ages are audio frames: host notes of one frame in call order, then arpeggiator notes, ties by layer, so renders do not depend on the worker threads.
 
