@@ -37,6 +37,17 @@ Programs: Astoria Grand, Felt Upright, Velvet Grand. After 4 s the key-up is as 
 
 So the port follows the firmware voice path. The instrument does not sound like that in three sets of recordings ([walkthrough-video-hardware-check](walkthrough-video-hardware-check.md), [ep-classics-demos](ep-classics-demos.md), [web-recordings-piano-fx](web-recordings-piano-fx.md)). What lowers the key-up on the instrument is not traced; the post stage did not change the relation at the hold tried here or in [ep-classics-demos](ep-classics-demos.md).
 
+## 3. What is left after the fix
+
+`main` at `9cdbb32f` (after D1726), nine programs, note 60, velocity 100: loudest 20 ms after the key-up over the 50 ms before it. EMPIRICAL.
+
+| Hold | Default (old law) | `--piano-keyup-fw` |
+|---|---|---|
+| 1 s | +0 to +9 dB, median +2 | +7 to +25 dB, median +16 |
+| 4 s | +8 to +28 dB, median +20 | +19 to +45 dB, median +37 |
+
+The old law's level does not follow the note's fade either. D1726 (hold decay on held notes, after v0.1.18) makes that fade faster, so a long held note rises more at key-up than in v0.1.17.
+
 ## Reproduce
 
 ```bash
@@ -54,3 +65,4 @@ ARM: add `[("on", 90, hold), ("off", 0, 2000)]` to `arm_piano_keyup.SCENARIOS`. 
 
 1. Find what attenuates the key-up on the instrument (SMP record or a later stage).
 2. A dry recording of one note held long and let go.
+3. The default key-up after a long hold still rises (section 3, bean `ns4-m2rq`).
