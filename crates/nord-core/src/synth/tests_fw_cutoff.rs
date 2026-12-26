@@ -30,7 +30,7 @@ fn models() -> [FilterModel; 5] {
 }
 
 /// The switch is the knob word plus the semitone envelope with every fitted cutoff factor at 1,
-/// on each filter type; it is the default since D1740.
+/// on each filter type; it is the default since D1743.
 #[test]
 fn fw_cutoff_is_the_firmware_path_without_the_fitted_factors() {
     for model in models() {
@@ -41,7 +41,7 @@ fn fw_cutoff_is_the_firmware_path_without_the_fitted_factors() {
             s.fw_filter_law = Some(1.0);
         });
         assert_eq!(new, by_parts, "{model:?}");
-        // D1740: factor and envelope law are the default, the knob word too (D1314a)
+        // D1743: factor and envelope law are the default, the knob word too (D1314a)
         assert_eq!(new, render(model, |_| {}), "{model:?}");
         let old = render(model, |s| {
             s.fw_filter_law = None;

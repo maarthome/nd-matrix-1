@@ -443,7 +443,7 @@ pub struct SynthLayer {
     /// Strip chain only, opt-in (default off): play `strip_stage` (noise, Shape Square, SUPER, MULTI)
     /// with the firmware stage models instead of the decoded legacy waveform.
     pub strip_stages: bool,
-    /// Strip chain only, `Some(1.0)` by default (D1740, `--legacy-synth-filter-law` gives `None`): the
+    /// Strip chain only, `Some(1.0)` by default (D1743, `--legacy-synth-filter-law` gives `None`): the
     /// derived filter laws of [`fw_filter_law`]. `Some(u)`
     /// replaces the fitted row and type cutoff factors by the one factor `u` on the display Hz and
     /// maps the resonance through the firmware table position (`--synth-filter-law`).
@@ -476,7 +476,7 @@ pub struct SynthLayer {
     /// Opt-in (default off, `--synth-filter-gain`): the filter output is scaled by the oracle gain
     /// of its type ([`filter_gain::filter_gain`], D195).
     pub filter_type_gain: bool,
-    /// On by default (D1740, `--legacy-synth-fw-env-law`): the filter envelope reaches the cutoff
+    /// On by default (D1743, `--legacy-synth-fw-env-law`): the filter envelope reaches the cutoff
     /// in the semitone domain (`fw_cutoff_env.rs`, oracle composition, D200 / D207): `2^(amount *
     /// 127 / 12 * level)` instead of `2^(amount * 8 * level)`. The LFO term has its own switch,
     /// `fw_lfo_law`. Strip chain only.

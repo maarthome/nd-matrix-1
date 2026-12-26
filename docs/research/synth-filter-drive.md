@@ -73,6 +73,8 @@ The pluck program of [synth-pluck-hardware-vs-lle-drive-envelope](synth-pluck-ha
 
 LP12 and LP24 follow the LLE within 1.8 dB in level and 4 dB in the 2nd harmonic. HighPass and BandPass levels follow within 0.4 dB, but at Drive 1 to 3 the LLE has 16 to 23 dB more 2nd harmonic relative to the fundamental: the native filter output or the scale into the table differs there. At high Drive the native level rises more than the LLE (LP, Ladder24).
 
+Re-check 2026-12-26 (`main` at `3332c278`, one patched factory layer, cutoff knob 59, no envelope, `--synth-filter-drive`): h2 - h1 on HighPass and BandPass at Drive 0 and 2 is within 0.1 dB of the LLE. The 16 to 23 dB gap above is closed; nothing is left to port for it.
+
 ## Factory use
 
 Programs with a sounding synth layer: 278, with 554 layers. Drive 1 to 3: **77 programs, 106 layers** (Drive 1: 75, 2: 19, 3: 12 layers). Measured with the first port (Ladder24 words on every type), not re-run: every strip-chain layer changed, and in every fourth factory program, pianos muted, all 72 with a synth layer changed, -0.3 to +4.4 dB RMS (median +1.0), no NaN, Inf or new clipping. Default `render_hash` unchanged.

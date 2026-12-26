@@ -11,7 +11,7 @@ use crate::synth::{FilterEngine, PBlock, PSpec, PTableSpec, PWave, SynthChain};
 const SYNTH_FW_FILTER_UNIT_MILLI: u16 = 1015;
 /// The chip's cutoff factor, 1.0: the LLE applies no per-type or per-wave factor
 /// (`docs/research/synth-cutoff-factors-vs-lle.md`, EMPIRICAL run), and the corner unit at `2 F`
-/// is 1.0 (D276, VERIFIED). The default since D1740.
+/// is 1.0 (D276, VERIFIED). The default since D1743.
 const SYNTH_CHIP_FILTER_UNIT_MILLI: u16 = 1000;
 
 /// `--synth-noise-row-oracle`: the white-noise row as `gain/weight2/ratio2/shape/cutoff` in
@@ -740,7 +740,7 @@ pub struct FirmwareOptions {
     /// `--synth-stages`: `SynthLayer::strip_stages` (noise, Shape Square, SUPER, MULTI firmware stages
     /// on the strip chain; opt-in, voice ratios and weights ASSUMED).
     pub synth_stages: bool,
-    /// `SynthLayer::fw_filter_law`, the cutoff factor in thousandths. 1000 by default since D1740
+    /// `SynthLayer::fw_filter_law`, the cutoff factor in thousandths. 1000 by default since D1743
     /// (`None`, the fitted factors, with `--legacy-synth-filter-law` and `--legacy-all`).
     /// `--synth-filter-law u` sets another factor.
     pub synth_filter_law_milli: Option<u16>,
@@ -842,7 +842,7 @@ pub struct FirmwareOptions {
     /// `--synth-fw-cutoff`: `SynthLayer::fw_cutoff` (the firmware cutoff path); default off (D22).
     pub synth_fw_cutoff: bool,
     /// `SynthLayer::fw_env_law` (filter envelope depth of 127 semitones, D200). On by default since
-    /// D1740; `--legacy-synth-fw-env-law` and `--legacy-all` turn it off.
+    /// D1743; `--legacy-synth-fw-env-law` and `--legacy-all` turn it off.
     pub synth_fw_env_law: bool,
     /// Default on: `SynthLayer::fw_env_law_ladder` (the 127 semitone filter envelope law on
     /// Ladder24 layers only; the A:18 Shoreline Whl kick). `--legacy-synth-fw-env-law-ladder` and
@@ -4093,7 +4093,7 @@ mod tests {
     fn fw_env_law_flag_reaches_every_synth_layer() {
         let o = FirmwareOptions::from_args(&["--synth-fw-env-law".into()]).unwrap();
         assert!(o.synth_fw_env_law && !o.summary().contains("legacy-fw-env-law"));
-        // D1740: on by default and in the firmware set, off with the opt-out and `--legacy-all`
+        // D1743: on by default and in the firmware set, off with the opt-out and `--legacy-all`
         assert!(FirmwareOptions::default().synth_fw_env_law);
         assert!(FirmwareOptions::firmware_all().synth_fw_env_law);
         assert!(!FirmwareOptions::legacy_all().synth_fw_env_law);
@@ -4381,7 +4381,7 @@ mod tests {
 
     #[test]
     fn synth_filter_law_is_the_default_and_reaches_the_layers() {
-        // D1740: the chip factor is the default and in the firmware set
+        // D1743: the chip factor is the default and in the firmware set
         for d in [FirmwareOptions::default(), FirmwareOptions::firmware_all()] {
             assert_eq!(d.synth_filter_law_milli, Some(1000));
             assert!(!d.summary().contains("filter-law"));

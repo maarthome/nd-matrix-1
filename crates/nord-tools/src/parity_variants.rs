@@ -254,7 +254,7 @@ pub const VARIANTS: &[Variant] = &[
         &["--synth-unison-weights"],
         "MIXED",
     ),
-    // On by default since D1740, so the variants are the ablations.
+    // On by default since D1743, so the variants are the ablations.
     v(
         "synth_fw_env_law",
         "synth",

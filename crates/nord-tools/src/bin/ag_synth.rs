@@ -102,7 +102,7 @@ fn configure(kv: &HashMap<String, String>) -> SynthLayer {
     }
     s.strip_stages = num(kv, "stages", 0.0) > 0.5;
     // D326: `fw_lfo=0` plays the legacy cutoff LFO law (default 1); `fw_env=0` the 8 octave filter
-    // envelope and `filter_law=0` the fitted cutoff factors (both default 1, D1740)
+    // envelope and `filter_law=0` the fitted cutoff factors (both default 1, D1743)
     s.fw_lfo_law = num(kv, "fw_lfo", 1.0) > 0.5;
     s.fw_env_law = num(kv, "fw_env", 1.0) > 0.5;
     s.fw_filter_law = (num(kv, "filter_law", 1.0) > 0.5).then_some(1.0);

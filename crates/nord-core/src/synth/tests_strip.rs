@@ -6,7 +6,7 @@ use super::*;
 fn layer(chain: SynthChain) -> SynthLayer {
     let mut s = SynthLayer::new(48_000.0);
     s.chain = chain;
-    // the opt-out path of D1740 (`--legacy-synth-filter-law`, `--legacy-synth-fw-env-law`)
+    // the opt-out path of D1743 (`--legacy-synth-filter-law`, `--legacy-synth-fw-env-law`)
     s.fw_filter_law = None;
     s.fw_env_law = false;
     s.waveform = VaWaveform::Saw;
@@ -393,7 +393,7 @@ fn fw_env_law_opens_the_cutoff_further_than_the_8_octave_sweep() {
     assert_eq!(
         (new.fw_env_law, new.fw_filter_law),
         (true, Some(1.0)),
-        "D1740"
+        "D1743"
     );
     let legacy = SynthLayer::legacy(48_000.0);
     assert_eq!((legacy.fw_env_law, legacy.fw_filter_law), (false, None));
@@ -410,7 +410,7 @@ fn fw_env_law_opens_the_cutoff_further_than_the_8_octave_sweep() {
     assert_eq!(render(false, 0.0), render(true, 0.0));
 }
 
-/// D1740: the envelope law is the default, so it no longer switches the LFO law on with it:
+/// D1743: the envelope law is the default, so it no longer switches the LFO law on with it:
 /// `--legacy-synth-lfo-law` keeps restoring the Hz LFO.
 #[test]
 fn fw_env_law_leaves_the_lfo_law_to_its_own_switch() {

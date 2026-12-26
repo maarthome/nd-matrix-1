@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""The chip cutoff factor and envelope law (D1740) taken away again, against a census.
+"""The chip cutoff factor and envelope law (D1743) taken away again, against a census.
 
 `lle_census_variants.py` renders one switch at a time; these two were flipped as a pair (beans
 `ns4-dowg`, `ns4-o000`, `ns4-fcg1`), so this also renders both opt-outs together, which is the
-default before D1740. Same arguments and CSV as that tool:
+default before D1743. Same arguments and CSV as that tool:
 
     uv run python tools/synth_filter_variants.py --work W --backup BK.ns4b --out X.csv
 
