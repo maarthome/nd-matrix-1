@@ -319,7 +319,7 @@ mod tests {
     fn a_handler_that_clears_a_stale_extension_the_interpreter_keeps_is_caught_at_once() {
         // R3 holds the float F with the extension 0xAB (live); the secondary file holds X.
         const F: u32 = 0x3F80_0000;
-        // VERIFIED: SRRFL is MODE1 bit 10 and exchanges R0-R7 and S0-S7 with the inactive file
+        // Same as: SRRFL is MODE1 bit 10 and exchanges R0-R7 and S0-S7 with the inactive file
         // (`banks.rs` FILE_SETS); the assertion on `banks.r[3]` below fails if that changes.
         const SRRFL: u32 = 1 << 10;
         let make = || {

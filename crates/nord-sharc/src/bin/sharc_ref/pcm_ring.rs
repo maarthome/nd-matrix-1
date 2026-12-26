@@ -14,18 +14,19 @@
 //! ```
 //!
 //! Provenance:
-//! - Ring base `DM(rec + 0x31)` and the 128 frame length: `VERIFIED` ([sy-smp-audio] section 3,
+//! - Ring base `DM(rec + 0x31)` and the 128 frame length: `EMPIRICAL` (recorded run, [sy-smp-audio] section 3,
 //!   `sy_voice_sample.scn`: prepare state `+0x26 = +0x31`, ring `0xC0000`, 128 frames, `stride 2`).
 //! - Read position `DM(rec + 0x2B) >> 25` = ring frame index (prepare state writes `0xFB000000` =
-//!   frame 125): `VERIFIED` for the initial value (`sy-smp-audio` s3); that it advances as the
+//!   frame 125): `EMPIRICAL` for the initial value (`sy-smp-audio` s3); that it advances as the
 //!   Stage B read index is `EMPIRICAL` (the word advances by the step per frame in the runs).
 //! - Source frame 0 at ring frame 0 with the read position starting 3 frames before it
-//!   (`ref.pos_frames -2.5` of `sy_voice_sample.scn`): `VERIFIED` (0 error against the engine).
+//!   (`ref.pos_frames -2.5` of `sy_voice_sample.scn`): `EMPIRICAL` (recorded run, 0 error against the
+//!   engine).
 //! - Refilling 96 frames ahead of the read position is the default; `EMPIRICAL` (D154,
 //!   `docs/research/sample-gaps.md`): the output of a voice is the same for `ahead` between the
 //!   kernel window and the ring length, see the table there.
 //! - That the real unpacker delivers the decoded samples (scaled by `2^-6` and the tail filter,
-//!   done host side) is `VERIFIED` only for the first 32 frames ([sy-pitch-entry-writer] s8).
+//!   done host side) is `EMPIRICAL`, seen only for the first 32 frames ([sy-pitch-entry-writer] s8).
 use crate::exec::Runner;
 use crate::script::{parse_number, Cmd, REC_BASE, REC_STRIDE};
 use crate::signal::Opts;
@@ -35,12 +36,13 @@ use std::path::Path;
 const RING_FRAMES: i64 = 128;
 /// Default frames kept written ahead of the read position (see the module note).
 pub const DEFAULT_AHEAD: i64 = 96;
-/// Voice record field of the ring base address (`VERIFIED`, prepare state).
+/// Voice record field of the ring base address (`EMPIRICAL`, prepare state dump, no test).
 const RING_BASE_FIELD: u32 = 0x31;
 /// Voice record field of the read position word (index in bits 31..25).
 const PHASE_FIELD: u32 = 0x2B;
-/// Voice record field of the decoded-frame credit the unpacker adds to (`VERIFIED`, listing
-/// `0x20A5..0x20AF`: `rec + 0x10 += DM(0x95C68)`; `EMPIRICAL`, D154: minus 128 per ring pass).
+/// Voice record field of the decoded-frame credit the unpacker adds to
+/// (`EMPIRICAL`, listing reading of `0x20A5..0x20AF`, no test: `rec + 0x10 += DM(0x95C68)`;
+/// `EMPIRICAL`, D154: minus 128 per ring pass).
 const CREDIT_FIELD: u32 = 0x10;
 
 /// Per-voice state of the `pcm` model.

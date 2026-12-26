@@ -18,7 +18,7 @@
 //! The zero-operand pass-through of the add kernel (`(0, y)` returns `y`) needs no case of its
 //! own: the reference halves `y` the same way (`round_pack(y.exp - 31 - 1, y.man)`).
 //!
-//! Provenance: VERIFIED bit-identical to `float::add(.., halve = true)` (value and every flag) by
+//! Provenance: Tested bit-identical to `float::add(.., halve = true)` (value and every flag) by
 //! `avg_equals_reference_on_the_class_grid_and_seeded_streams` and
 //! `paired_avg_equals_scalar_calls_and_the_reference`.
 use super::{finish, finish2, FlagsOut, Mode, F40};
@@ -28,10 +28,10 @@ use crate::core::aot_simd::fast_add2;
 use crate::core::float::{self, Out};
 
 /// Exponent field of a 40-bit float, bits 38..31.
-/// VERIFIED: `float.rs` layout, checked by the grid tests below.
+/// Same as: `float.rs` layout, checked by the grid tests below.
 const FIELD_SHIFT: u32 = 31;
 /// One unit of the exponent field (halving decrements it).
-/// VERIFIED: halving is an exact scaling; checked by the grid tests below against `float::add`.
+/// Tested: halving is an exact scaling; checked by the grid tests below against `float::add`.
 const ONE_EXP: u64 = 1 << FIELD_SHIFT;
 
 /// The average from the sum `o` of `a + b` (see the table in the module doc).

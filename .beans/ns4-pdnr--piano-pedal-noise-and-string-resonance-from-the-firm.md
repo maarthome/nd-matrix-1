@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T00:00:00Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-26T23:00:00Z
 ---
 
 ## Context
@@ -38,3 +38,5 @@ Research note `docs/research/piano-pedal-noise-resonance.md` and OQ91. No code.
 2026-12-26 sweep: left: the `.npdl` pedal files and the caller of `0xC00BAAB4` (OQ91), and a pedal noise port. String resonance is extra sample voices from ARM job `0xC00AE174` ([piano-resonance-voices](../docs/research/piano-resonance-voices.md)), ported default off (D1579, PR #1579); the DSP-side check is tracked in `ns4-strr`.
 
 2026-12-26 (later): the caller of `0xC00BAAB4` is the event type `0x28` branch of `0xC00C8740`, fed by the sustain handler `0xC00D468C` from `CC64` codes ([piano-pedal-noise-resonance](../docs/research/piano-pedal-noise-resonance.md) s3). Left: the `.npdl` files and the port.
+
+2026-12-26 web recordings ([web-recordings-piano-fx](../docs/research/web-recordings-piano-fx.md)): no recording isolates pedal noise; links in s5.

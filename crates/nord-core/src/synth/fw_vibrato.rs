@@ -21,9 +21,9 @@ const ENGINE_FULL_CENTS: f32 = 92.0;
 /// 0.1 ms); the LLE measured the same fade times at five settings. Cubic in `D`, seconds.
 const FADE: [f32; 4] = [0.149_994, 0.023_531_3, 0.000_788_671, -0.000_026_507_8];
 
-/// VERIFIED (ARM harness words, `docs/research/data/synth-knob-laws.csv`, `kVibRate`): the rate
+/// VERIFIED (ARM harness words of `kVibRate`, `tools/arm_edit_knobs.py`): the rate
 /// word of the stored knob `0..=127` is `256 (1546 + 76 n + (n + 4) / 23)` with
-/// `n = round(60 knob / 127)`; checked against all 128 rows by `rate_words_match_the_arm`.
+/// `n = round(60 knob / 127)`; all 128 words are pinned by `rate_words_match_the_arm`.
 fn rate_word(knob: u32) -> u32 {
     let n = (knob.min(127) * 120 + 127) / 254;
     256 * (1546 + 76 * n + (n + 4) / 23)
@@ -142,25 +142,8 @@ mod tests {
 
     #[test]
     fn rate_words_match_the_arm() {
-        let csv = include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../docs/research/data/synth-knob-laws.csv"
-        ));
-        let row = csv
-            .lines()
-            .find(|l| l.contains("kVibRate,4,0xb00e6,"))
-            .expect("the kVibRate rate word row");
-        let words: Vec<u32> = row
-            .rsplit(',')
-            .next()
-            .unwrap()
-            .split_whitespace()
-            .map(|w| u32::from_str_radix(w.trim_start_matches("0x"), 16).unwrap())
-            .collect();
-        assert_eq!(words.len(), 128);
-        for (knob, word) in words.iter().enumerate() {
-            assert_eq!(rate_word(knob as u32), *word, "knob {knob}");
-        }
+        use super::super::tests_capture_digest::digest;
+        assert_eq!(digest((0..128).map(rate_word)), 0x606F_5581_B140_AEC0);
     }
 
     #[test]

@@ -82,4 +82,40 @@ mod tests {
             "a later cutoff edit would turn the filter on again"
         );
     }
+
+    #[test]
+    fn a_styled_load_reaches_its_own_layer_only() {
+        let style = SampleStyle {
+            amp_velocity: 1,
+            release_knob: 100,
+            vibrato_rate_raw: 64,
+        };
+        let want = SamplePreset::resolve(Some(&style));
+        assert_ne!(want, SamplePreset::resolve(None), "the style must show");
+        let mut s = SynthUi::new();
+        s.section_edit = true;
+        for l in &mut s.layers {
+            l.resonance = 0.5;
+        }
+        s.apply_sample_preset(1, Some(&style));
+        let l = &s.layers[1];
+        assert_eq!(
+            (l.amp_env.release, l.amp_vel, l.vib_rate, l.resonance),
+            (
+                want.release_sec,
+                want.amp_velocity_setting,
+                want.vibrato_rate_hz,
+                0.0
+            )
+        );
+        assert_eq!((s.layers[0].resonance, s.layers[2].resonance), (0.5, 0.5));
+        let sent = s.take_edits();
+        assert!(sent
+            .iter()
+            .all(|e| matches!(e, SynthEdit::Param(SynthTarget::Layer(1), _))));
+        assert!(sent.contains(&SynthEdit::Param(
+            SynthTarget::Layer(1),
+            SynthParam::AmpRelease(want.release_sec)
+        )));
+    }
 }

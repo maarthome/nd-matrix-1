@@ -201,7 +201,7 @@ Every traced table then has a reader on PNO core 2, and none on ORG cores 1 or 2
 
 The loads were listed with `--rwatch CORE:ADDR:LEN` (one window per core and run, so one run per window, with the same window on `pno2`, `org1` and `org2`): `0xB13BC:129`, `0xB16C2:129`, `0xB1CCE:773`, `0xE1202:129` and `0xC1B49:6` over `--ticks 2600`; `pno2:0xE06EF:1` over `--ticks 3000 --note-off 2600:60`.
 
-So the blended value feeds a multiply-accumulate routine that runs about once per DSP pass. What that routine does is not established: PNO core 2 is silent for a sample voice in this setup, so its effect cannot be heard or measured.
+So the blended value feeds a multiply-accumulate routine that runs about once per DSP pass. It is a per-voice peaking EQ ([fx-swept-bank-eq](fx-swept-bank-eq.md), run in the interpreter). Its audible effect here is not established: PNO core 2 is silent for a sample voice in this setup, so its effect cannot be heard or measured.
 
 The packed word at `0xE1202 + k` ([data/sty-send-map.csv](data/sty-send-map.csv); DSP use is a static reading of the code at `0x124ced`):
 

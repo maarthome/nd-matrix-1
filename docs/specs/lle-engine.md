@@ -210,6 +210,10 @@ Contract: the exact render (ARM0 + SHARC emulation, baseline tiers, single-threa
 
 Not real time; a warmed-up step over a scripted ARM does not allocate at the measured message rate (section Allocations), ARM0 and the opt-in routes are not covered; panel key map, OLED/LED, live-chip return layers, Fast precision, SY `epchain`, program-store wiring: not done. Default audio wiring (all tone chips into FX1, FX1 into FX2, FX1 and FX2 to host) is ASSUMED; No run with it has shown FX2 output (a program change under it was not measured). With `--fx-routing firmware`, FX2 stays silent until a program change follows a note (`--pc TICK:PROGRAM`), which makes the ARM send it effect words; the next note then plays through it (FX2 output peak 0.1986 on Smooth Lead, [lle-fx-routing](../research/lle-fx-routing.md) s7, EMPIRICAL). Its output pointer is the DMA view `0x0A0B00C8`, which is FX core 1 `DM(0xB00C8)`; that wiring carries the words there (timing ASSUMED). FX1 outputs exact zero until a volume event writes `DM(0xB6518)` (`load::master_volume_message`).
 
+## Port topology read from the images
+
+[dsp-port-topology](../research/dsp-port-topology.md) lists every SPORT DMA ring of the five chips (`dsp_port_table`). VERIFIED there: two halves per ring, one enabled SEC source per chip (FX, PNO 94; ORG 90), no gain in any descriptor. Still ASSUMED: the far end of each wire, one tick per hop, the phase between chips.
+
 ## Threaded audio bus (`runner/threaded_bus/`)
 
 Status: implemented and tested with synthetic nodes and two real `CoreNode`s; **not yet wired into `LleEngine`** (it still owns an `AudioBus`). Design, barrier points and the equality argument: [threaded-bus](../research/threaded-bus.md).

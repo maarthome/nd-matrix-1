@@ -26,7 +26,7 @@ use crate::core::{Core, MODE1_PEYEN};
 use std::collections::BTreeMap;
 
 /// The float ALU opcodes the kernels implement (`kernels_support`).
-/// VERIFIED: the opcode numbers of `Core::float_alu`; the run asserts `kernels_support` and an
+/// Same as: the opcode numbers of `Core::float_alu`; the run asserts `kernels_support` and an
 /// interpreter step of every one of them.
 const ALU_OPS: [u8; 19] = [
     0x81, 0x82, 0x89, 0x8A, 0xA1, 0xA2, 0xB0, 0xA5, 0xBD, 0xC9, 0xCA, 0xCD, 0xD9, 0xDA, 0xDD, 0xE0,

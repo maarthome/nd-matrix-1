@@ -6,7 +6,7 @@
 //! are `aot_simd::fast_add2` and `fast_sub2`: PEx in lane 0, PEy in lane 1, one SSE2 vector, each
 //! lane the vector path cannot decide recomputed by the scalar kernel on its own operands.
 //!
-//! Provenance: VERIFIED bit-identical to `float::add` (value and every flag) by
+//! Provenance: Tested bit-identical to `float::add` (value and every flag) by
 //! `add_and_sub_equal_reference_on_the_class_grid_and_seeded_streams` and
 //! `paired_forms_equal_scalar_calls_and_the_reference`; the wrapped kernels carry their own
 //! sweeps (`aot_fast.rs`, `aot_simd_sweep.rs`) and the f64 add argument of `aot_fadd.rs`.
