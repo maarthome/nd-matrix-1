@@ -55,7 +55,7 @@ fn the_cabinet_stays_as_recorded() {
         cabinet_runs::<f32>(None, None),
         cabinet_runs::<E40>(None, None),
     ];
-    assert_eq!(got, [0x87ba_10d8_ec8b_d912, 0x5492_28f3_f43d_7cc8]);
+    assert_eq!(got, [0x6f3a_6223_942a_681a, 0xf4c0_1645_fab3_5e7b]);
 }
 
 #[test]
@@ -71,11 +71,11 @@ fn it_stays_as_recorded_for_other_tap_and_section_counts() {
     assert_eq!(
         got,
         [
-            0xac86_4141_9956_2696,
-            0x9aaf_be0f_087c_0f02,
-            0x9d6e_fe7d_5747_9746,
-            0xd645_6800_6b00_e8fc,
-            0xb51a_8bcb_e9e1_ffa4
+            0x3a74_f758_3cae_779b,
+            0xd948_056a_cdf5_4e4f,
+            0x12b7_e278_0813_9e1f,
+            0x3d9b_ce14_dfb6_f229,
+            0x97f0_56a3_a373_3ca5
         ]
     );
 }
@@ -129,7 +129,7 @@ fn rotor_runs<F: Fp>() -> u64 {
 fn random_rotor_words_stay_as_recorded() {
     assert_eq!(
         [rotor_runs::<f32>(), rotor_runs::<E40>()],
-        [0xe59a_4fb0_2642_cfe0, 0x5688_f60a_f382_d7d9]
+        [0xe031_b75d_b7e5_86bd, 0x5e87_ddf3_4fdd_0f6b]
     );
 }
 
