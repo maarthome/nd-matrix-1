@@ -11,10 +11,12 @@ A key-up of a key removes its writes one by one and leaves `T[note][max(held - 1
 
     uv run --with unicorn --with capstone --with numpy python tools/organ_bass_gen.py capture \
         target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin \
-        docs/research/data/bass-gen-weights.csv --cache target/settled.snap
+        target/bass-gen-weights.csv --cache target/settled.snap
 
 The CSV has two row kinds: `w,note,n,bits` (the table `T`) and `k,key,note,count` (writes per wheel
-of one key-down, drawbars `888888888`, all items). `verify` replays sequences against `T`.
+of one key-down, drawbars `888888888`, all items). `verify` replays sequences against `T`. The
+committed `docs/research/data/bass-gen-weights.csv` holds the `k` rows only (`--positions`): the
+words are computed from the user's update file at run time (D128).
 """
 
 from __future__ import annotations
@@ -66,9 +68,12 @@ def replay(
     return {n: table[n][c - 1] for n, c in held.items() if c > 0}
 
 
-def csv_lines(table: dict[int, list[int]], counts: dict[int, Counter]) -> list[str]:
+def csv_lines(
+    table: dict[int, list[int]], counts: dict[int, Counter], positions: bool = False
+) -> list[str]:
+    """The CSV rows; `positions` leaves out the `w` rows, which hold firmware values."""
     out = ["kind,a,b,value"]
-    for note in sorted(table):
+    for note in [] if positions else sorted(table):
         out += [f"w,{note},{n},{bits:#010x}" for n, bits in enumerate(table[note])]
     for key in sorted(counts):
         out += [f"k,{key},{note},{c}" for note, c in sorted(counts[key].items())]
@@ -122,7 +127,7 @@ def cmd_capture(a: argparse.Namespace) -> int:  # pragma: no cover - needs the A
             ]
         per_key[key] = split_writes(words)
     table, counts = build_tables(per_key)
-    a.csv.write_text("\n".join(csv_lines(table, counts)) + "\n", encoding="utf-8")
+    a.csv.write_text("\n".join(csv_lines(table, counts, a.positions)) + "\n", encoding="utf-8")
     print(f"{sum(map(len, table.values()))} table words, {len(counts)} keys")
     return 0
 
@@ -147,6 +152,7 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--last", type=int, default=108)
     c.add_argument("--harmonic", type=int, choices=(0, 1), default=0, help="1: percussion 3rd")
     c.add_argument("--cache", type=Path)
+    c.add_argument("--positions", action="store_true", help="write no values (committed form)")
     v = sub.add_parser("verify")
     v.add_argument("csv", type=Path)
     ns = ap.parse_args(argv)

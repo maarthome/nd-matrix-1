@@ -192,6 +192,7 @@ pub fn census_run(
 
 /// Output pointer words `DM(0xB0159 + k)`, `k` = 0..5 (VERIFIED, `docs/research/pno-full-pass.md`
 /// section 1: one pass renders 2 frames per pointer set, 3 pairs of `[L0 R0 L1 R1]`).
+/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
 pub const OUT_POINTERS: u32 = 0xB_0159;
 
 /// The 12 words behind output pointer `set` (0..5): three pairs `[L0 R0 L1 R1]`.

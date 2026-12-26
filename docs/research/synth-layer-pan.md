@@ -1,7 +1,7 @@
 # Synth layer pan: the firmware pans each layer, the engine did not
 
 - Checked date: 2026-12-23, OS v1.66.
-- Sources (local, never committed): OS 1.66 images, factory bank, `tools/synth_layer_pan_probe.py`, `tools/lle_full_census.py`, `lle_census_native`. Committed: [data/synth-knob-laws.csv](data/synth-knob-laws.csv) (the ARM words of `kLayerPanSynA`), the census widths of [native-vs-lle-sweep-2026-12-23](native-vs-lle-sweep-2026-12-23.md).
+- Sources (local, never committed): OS 1.66 images, factory bank, `tools/synth_layer_pan_probe.py`, `tools/lle_full_census.py`, `lle_census_native`. Pinned by digest in `synth/layer_pan.rs` (the ARM words of `kLayerPanSynA`, [synth-knob-laws](synth-knob-laws.md)). Committed: the census widths of [native-vs-lle-sweep-2026-12-23](native-vs-lle-sweep-2026-12-23.md).
 - Question: why is the native synth mono on programs where the LLE is wide (census rank 3, "unison width")?
 
 Tags follow `.agents/rules/provenance-in-code.md`.

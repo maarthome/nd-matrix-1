@@ -27,7 +27,7 @@ Core1 (and only Core1) configures a serial port and its DMA. Core2 never touches
 | `0x31044058` written twice with `0xCAFEBABE` | | TX FIFO pre-fill (sync marker) | ASSUMED |
 | `0x31046280 / 88 / 8C / 90 / 94 / 98` | `0x20004160 / 0x424222 / 1 / 0 / 0 / 0` | RX DMA channel: descriptor pointer, CFG (WNR set, enable bit set last), XCNT = 1 word | ASSUMED (names) |
 | `0x31046200 / 08 / 0C / 10 / 14 / 18` | `0x20004188 / 0x1C220 / 3 / 4 / 0 / 0` | TX DMA channel: descriptor, CFG (read from memory), XCNT = 3, XMOD = 4 | ASSUMED (names) |
-| `0x30FFF080 / 88 / 8C / 90`, `0x30FFE100` | `0x20004190 / 0x14222 / 1 / 0`, enable | third RX DMA channel + its peripheral (identity unknown) | ASSUMED |
+| `0x30FFF080 / 88 / 8C / 90`, `0x30FFE100` | `0x20004190 / 0x14222 / 1 / 0`, enable | LP1 link port receive DMA (DMA36, `periph-header-check`): **the ARM's parameter write path**, the ring at `0x20004190` ([arm-dsp-wire](arm-dsp-wire.md)) | channel identity VERIFIED (CCES header), values ASSUMED (names) |
 | `0x3108A070 = 0x21`, `0x3108BB20/24/28 = 2`, `0x3108BA0C/14 = 2`, `0x3108A7F4` bit 0 | | SEC source routing and TRU triggers for these channels | ASSUMED |
 
 L2 data block of the image (428 bytes at `0x20004000`, from the loader stream; the oracle does not load it, so `python tools/ns4_dsp_ldr.py ... --blocks` or a 15-line struct script reads it). All descriptors are `{next, ADDRSTART, CFG, ...}` in small-descriptor form:

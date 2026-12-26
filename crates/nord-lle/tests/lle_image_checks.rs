@@ -147,19 +147,18 @@ fn every_slot_runs_under_the_access_census() {
         let mut periph = periph_for(preset);
         periph.census = true;
         let core = boot_core(&data, &p, &periph).unwrap();
-        let mut queued = msgs.as_ref().map_or_else(Vec::new, |d| {
+        let queued = msgs.as_ref().map_or_else(Vec::new, |d| {
             let text = std::fs::read_to_string(d.join(format!("{name}.msgs"))).unwrap();
             parse_msg_text(&text).unwrap()
         });
-        for (i, m) in queued.iter_mut().enumerate() {
-            m.pass = (i / 8) as u32;
-        }
-        let passes = queued.len() as u32 / 8 + 500;
+        // the dumps carry the engine's pass numbers
+        let passes = queued.last().map_or(0, |m| m.pass) + 500;
         let mut j = PassJob::from_preset(name, core, &p, queued, Engine::Interp);
         let mut next = 0;
         for k in 0..passes {
             let _ = j.before_pass(k, &mut next);
-            assert!(j.run_pass().1, "{name}: pass {k}");
+            let (steps, idle) = j.run_pass();
+            assert!(idle, "{name}: pass {k} after {steps} steps");
         }
         let log = j.core.access_log().expect("census is on");
         let addresses: Vec<String> = log.entries().map(|(a, _)| format!("{a:x}")).collect();

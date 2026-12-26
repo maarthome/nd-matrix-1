@@ -6,6 +6,9 @@
 //! Needs the local SY image (`NS4_LLE_DIR/SY/core1_sram.bin`); prints `SKIPPED` without it.
 
 use super::{exec, script};
+use nord_sharc::audio_clock::FRAMES_PER_PASS;
+use nord_sharc::runner::sy_rate::SY_ISRS_PER_PASS;
+use nord_sharc::runner::sy_slots::PACKED_SLICE;
 
 /// The committed one-voice sine scenario (`e = 0x0800`, 0.625 source frames per interrupt).
 const SCENARIO: &str = include_str!("../../../../../tools/oracle_scenarios/sy_voice_sine.scn");
@@ -28,13 +31,13 @@ fn a_packed_word_is_its_sample_shifted_right_by_one() {
 /// L and R of the plain slice and of the packed slice over the scenario, with the voice's output
 /// word (`rec+0x33`, `M4` of the accumulation, `sy-smp-audio.md` s5) set to `offset`.
 fn run_at(data: &[u8], offset: u32) -> [Vec<f32>; 4] {
-    // word 40 of the frame is word 0 of the second slice
+    // word `PACKED_SLICE` of the frame is word 0 of the second slice
     let left = 0x9_32CA + offset;
     let captures = format!(
         "capture L {left:#x} 1\ncapture R {:#x} 1\ncapture PL {:#x} 1\ncapture PR {:#x} 1\n",
         left + 1,
-        left + 40,
-        left + 41
+        left + PACKED_SLICE,
+        left + PACKED_SLICE + 1
     );
     let text = SCENARIO
         .replace("loop 240\n", &format!("poke 0x92433 {offset}\nloop 240\n"))
@@ -55,6 +58,8 @@ fn the_packed_slice_holds_the_frame_halfway_to_the_next_interrupt() {
         eprintln!("SKIPPED: NS4_LLE_DIR not set or without SY/core1_sram.bin");
         return;
     };
+    // the two frames per interrupt shown below make one interrupt one pass
+    assert_eq!(SY_ISRS_PER_PASS * 2, FRAMES_PER_PASS);
     // words 0, 2 and 4 of a slice: synth layers A, B and C
     for offset in [0, 2, 4] {
         let [l, r, pl, pr] = run_at(&data, offset);

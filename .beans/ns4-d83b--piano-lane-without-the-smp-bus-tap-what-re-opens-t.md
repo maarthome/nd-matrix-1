@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-20T13:35:08Z
-updated_at: 2026-12-26T12:00:00Z
+updated_at: 2026-12-26T16:00:00Z
 parent: ns4-tg1t
 ---
 
@@ -29,3 +29,7 @@ parent: ns4-tg1t
 2026-12-26: the re-opening path is found and recorded ([smp-gate-job](../docs/research/smp-gate-job.md)): any sound change opens the gate and the same job closes it about 45 ms later. It does not hold a note, so criteria 1 (re-open after the settle job, for a key) to 3 stay open; the next step is what lets a later note through.
 
 2026-12-26 (later): the third criterion is recorded from the 2026-12-25 post stage run ([smp-gate-job](../docs/research/smp-gate-job.md) s5). The first two stay open.
+
+2026-12-26 (audit of leftovers): re-run on the v1.66 images (`smp_gate_job` passes: open at the select, close about 1,100 ticks later, no write for the note). Criteria 1 and 2 stay open; no stand-in added beyond `--smp-gates`. Two explanations ruled out ([smp-gate-job](../docs/research/smp-gate-job.md) s2a).
+
+2026-12-26 (playing): pedals, controllers, pressure, bend and a second note do not reopen a closed gate, and the request `0xC00B0308` has no direct caller on the note path ([smp-gate-job](../docs/research/smp-gate-job.md) s6). Criteria 1 and 2 stay open. Not tried: the panel keybed path (OQ52, not identified) and an SMP output that does not pass the post stage.

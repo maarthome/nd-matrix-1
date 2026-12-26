@@ -14,6 +14,7 @@
 //! * [`program_store`]: a program of the user's `.ns4b` in the ARM0 program store.
 //! * [`keybed`]: opt-in serial pacing of the MIDI bytes (`InputMode`, audit row A02).
 //! * [`engine`]: [`engine::LleEngine`] composing all of it with the audio bus.
+//! * [`block`]: the output as blocks at the host rate ([`resample`]).
 //! * [`golden`]: the golden render harness (per-chip digests, tier and bus equivalence).
 //! * [`load`]: images from a user-provided directory at run time.
 //! * [`tiers`], [`arm_tier`], [`node`], [`tier_chips`], [`telemetry`], `engine_tiers`: the fast
@@ -25,6 +26,7 @@ pub mod arm;
 mod arm_faults;
 pub mod arm_tier;
 pub mod arm_wwatch;
+pub mod block;
 pub mod boot_pools;
 pub mod boot_ports;
 pub mod clock;
@@ -56,6 +58,7 @@ pub mod panel_seq;
 pub mod piano_bind_at;
 pub mod program_store;
 pub mod pru;
+pub mod resample;
 pub mod return_feed;
 pub mod rotary_loop;
 pub mod route;

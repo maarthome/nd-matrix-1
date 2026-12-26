@@ -74,5 +74,5 @@ done
 ## Follow-ups
 
 1. Check per slot that a recall installs what the program enables (OQ68).
-2. Re-run the census with served pools and the route; not done here.
+2. Done 2026-12-26: [lle-parity-census](lle-parity-census.md) rerun with served pools and the route; the organ lanes agree within 0.5 dB.
 3. Decide whether `NS4_LLE_BOOT_POOLS` and the firmware route become default (changes sound, owner's call).
