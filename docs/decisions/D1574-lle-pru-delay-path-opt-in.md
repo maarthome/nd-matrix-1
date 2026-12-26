@@ -1,6 +1,6 @@
 ### D1574. The LLE runs the PRU0 delay memory path, opt-in
 
-- **Status:** proposed
+- **Status:** superseded by [D1748](D1748-lle-pru-delay-default.md)
 - **Context:** The delay memory of the piano and synth FX units is moved by the ARM's PRU0 and EDMA. The LLE ran neither, so those delays returned no echo ([lle-pru-delay](../research/lle-pru-delay.md)).
 - **Decision:** `NS4_LLE_PRU_DELAY=1` runs the PRU0 program read from the booted ARM over a 4 MB ring and moves the line and tap words to and from the FX cores. Default off. It needs the firmware FX routing and pass rate.
 - **Why:** Running the firmware's own program leaves no law to guess; only the port between the chips is stood in for.
