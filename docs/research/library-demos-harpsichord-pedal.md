@@ -105,6 +105,16 @@ python tools/library_demo_events.py press ped_salam.wav chd_salam.wav  # press=-
 
 The `_salam` renders add `--salamander-pedal-noise`.
 
+## Not measured here
+
+| Material (supplied by the owner) | Would add |
+|---|---|
+| Forum thread 26947: two recordings with isolated sounds, program with Pedal Noise and String Resonance on (as reported) | Pedal press and release level with a matching program |
+| A Stage 2 Italian Harpsichord and Clavinet key-off clip (thread 5278, as reported) | Key-off shape on an older model |
+| A second copy of `French4.mp3` | Whether it is the file of s1 (not compared) |
+
+The download was not approved in this session.
+
 ## Implications
 
 - The loud key-up default now disagrees with recordings of acoustic pianos, electric pianos and a harpsichord. A change is the owner's call.
