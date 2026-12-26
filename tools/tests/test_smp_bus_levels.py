@@ -2,6 +2,7 @@ import math
 import struct
 import wave
 
+import pytest
 import smp_bus_levels as b
 
 R = b.FRAME_RATE
@@ -90,3 +91,16 @@ def test_gap_stats_compare_the_bus_in_dac_terms_with_the_native_level():
     assert round(stats["median_db"], 2) == 0.0
     assert stats["corr"] > 0.99
     assert b.gap_stats([rec(-30.0, -20.0)])["sd_db"] is None
+
+
+def test_a_float_wav_is_read_as_written(tmp_path):
+    words = struct.pack("<4f", 0.5, -0.5, 0.25, 0.25)
+    fmt = struct.pack("<HHIIHH", 3, 2, 48_000, 384_000, 8, 32)
+    chunks = b"fmt " + struct.pack("<I", len(fmt)) + fmt
+    chunks += b"data" + struct.pack("<I", len(words)) + words
+    path = tmp_path / "f.wav"
+    path.write_bytes(b"RIFF" + struct.pack("<I", 4 + len(chunks)) + b"WAVE" + chunks)
+    assert b.wav_bus_bytes(path) == (words, 48_000)
+    path.write_bytes(b"nope")
+    with pytest.raises(ValueError):
+        b.wav_bus_bytes(path)

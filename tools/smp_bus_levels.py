@@ -30,7 +30,6 @@ import statistics
 import struct
 import subprocess
 import tempfile
-import wave
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
@@ -97,13 +96,28 @@ def bus_levels(data: bytes, rate: float = FRAME_RATE) -> dict:
 
 
 def wav_bus_bytes(path: Path) -> tuple[bytes, int]:
-    """A 16 bit stereo WAV as the `L R` f32 words of `mono`, and its sample rate."""
-    with wave.open(str(path), "rb") as w:
-        if w.getsampwidth() != 2 or w.getnchannels() != 2:
-            raise ValueError(f"{path.name}: want 16 bit stereo")
-        raw, rate = w.readframes(w.getnframes()), w.getframerate()
-    ints = struct.unpack(f"<{len(raw) // 2}h", raw)
-    return struct.pack(f"<{len(ints)}f", *(v / 32768 for v in ints)), rate
+    """A stereo WAV (16 bit integer or 32 bit float) as the `L R` f32 words of `mono`, and its
+    sample rate. `wave` of the standard library does not read the float form `ns4` writes."""
+    data = path.read_bytes()
+    if data[:4] != b"RIFF" or data[8:12] != b"WAVE":
+        raise ValueError(f"{path.name}: not a WAV file")
+    at, fmt = 12, None
+    while at + 8 <= len(data):
+        tag, size = data[at : at + 4], struct.unpack_from("<I", data, at + 4)[0]
+        body = data[at + 8 : at + 8 + size]
+        if tag == b"fmt ":
+            code, channels, rate = struct.unpack_from("<HHI", body)
+            fmt = (code, channels, rate, struct.unpack_from("<H", body, 14)[0])
+        elif tag == b"data" and fmt is not None:
+            code, channels, rate, bits = fmt
+            if channels == 2 and (code, bits) == (3, 32):
+                return body[: len(body) // 8 * 8], rate
+            if channels == 2 and (code, bits) == (1, 16):
+                ints = struct.unpack(f"<{len(body) // 4 * 2}h", body[: len(body) // 4 * 4])
+                return struct.pack(f"<{len(ints)}f", *(v / 32768 for v in ints)), rate
+            break
+        at += 8 + size + (size & 1)
+    raise ValueError(f"{path.name}: want stereo 16 bit integer or 32 bit float")
 
 
 def layer_a_programs(expect: list[dict]) -> list[str]:
