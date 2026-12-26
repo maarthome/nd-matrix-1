@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: high
 created_at: 2026-12-20T13:35:06Z
-updated_at: 2026-12-26T09:00:00Z
+updated_at: 2026-12-26T18:00:00Z
 ---
 
 **Context**: [docs/research/lle-parity-census.md](docs/research/lle-parity-census.md) (2026-12-20) measures, per engine lane and FX slot, whether the LLE (the firmware's ARM and SHARC images, `crates/nord-lle`) produces audio for a held key, whether the native core is compared with it, and by how many dB and which bands they differ. Of 11 lanes run, 6 sound at the LLE host (organ B3, Vox only with the opt-in stand-ins, Farfisa, Pipe, piano on the SMP bus tap stand-in, sample layer A), 5 do not (3 synth programs, 2 sample B/C programs).
@@ -14,7 +14,7 @@ updated_at: 2026-12-26T09:00:00Z
 
 **Acceptance Criteria**
 - [ ] Each child bean is completed or scrapped with a recorded reason.
-- [ ] `python tools/lle_parity_census.py run --route` plus `collect` shows every lane of the table audible at the LLE host, or names its first missing step.
+- [x] `python tools/lle_parity_census.py run --route` plus `collect` shows every lane of the table audible at the LLE host, or names its first missing step.
 - [ ] The census document and `docs/research/data/lle-parity-census.json` are re-dated after the last child lands.
 
 **Out of Scope**: default flips (D22 needs the owner and a hardware clip), firmware bytes in the repository (D20, D128), work owned by the sessions on the LLE synth lane and the native Boxxx kick.
@@ -26,3 +26,5 @@ updated_at: 2026-12-26T09:00:00Z
 2026-12-26 sweep: left: open children (y6wg, 7hud, d83b, jejc, xic0), the all-lanes census rerun and re-dating the census note and JSON (still 2026-12-20).
 
 2026-12-26 (W1): lanes rerun on the firmware routing ([lle-parity-census](../docs/research/lle-parity-census.md)): 7 of 11 audible at the host; piano and the three sample lanes stop before it on the golden routing.
+
+2026-12-26 (close): box 2 met: the rerun with the served stage pools shows 7 of 11 lanes audible at the host and names the first missing step of the other 4; `ns4-xic0` completed. Left: the open children (7hud, d83b, jejc, y6wg, dlyn) and re-dating the 2026-12-20 sections and JSON after the last one lands.
