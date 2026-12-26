@@ -88,7 +88,7 @@ CCLK of an ADSP-2157x is `CLKIN * 20`. If those chips share the 22.222 MHz input
 ## 6. ARM side
 
 - **24 MHz** (`0x016E3600`) is the only clock integer in the ARM image: three pool words (v1.68 `0xC0050370`, `0xC00698F4`, `0xC029EE84`), the timer divisor of the 24 kHz tick ([arm-tick-timers](arm-tick-timers.md), D130). The board's 24 MHz input stays ASSUMED.
-- The ARM image holds the AM1705 peripheral literals of its board support code (PLL0 `0x01C11000` at `0xC0067170` and `0xC006D20C`, PSC0, PSC1, SYSCFG0, SPI0, SPI1, I2C0, GPIO, UART1, UART2); `bank1` holds PLL0 and the 24 MHz constant too. A scan for McASP (`0x01D00000`) finds no base literal. **Not traced:** the SPI1 and PLL0 users, so a codec configured over SPI1 is not excluded; the converters' `MCLK / fs` ratio (the 512 above) is therefore ASSUMED, not read.
+- The ARM image holds the AM1705 peripheral literals of its board support code (PLL0 `0x01C11000` at `0xC0067170` and `0xC006D20C`, PSC0, PSC1, SYSCFG0, SPI0, SPI1, I2C0, GPIO, UART1, UART2); `bank1` holds PLL0 and the 24 MHz constant too. A scan for McASP (`0x01D00000`) finds no base literal. SPI1 is the DSP link ([arm-dsp-protocol](arm-dsp-protocol.md)). The converter routes through the ARM's other buses and its own audio port are section 8. The converters' `MCLK / fs` ratio (the 512 above) stays ASSUMED.
 - **The ARM does not hold `MASTER` as a number**: it holds `F` and `F / 2`, `2 F` only. `44.444 MHz` is the reading `F * 1024`.
 
 ## 7. Comparison and consumers
@@ -104,6 +104,40 @@ CCLK of an ADSP-2157x is `CLKIN * 20`. If those chips share the 22.222 MHz input
 
 Not changed, listed so nobody reads them as derived: `--rate` defaults of 48,000 for the WAV header in `sharc-sys`, `sharc-org`, `sharc-pass` and `sharc-ref` (the header rate only; the samples are at `F`, so such a file plays 10.6 % fast), the `nord-core` constants (`FIRMWARE_FRAME_RATE_HZ`, `farfisa_wheels::DSP_FRAME_RATE = 43,402.6`, which is 6 ppm above `F`, `fx_live_native::FRAME_RATE`, `fx_cases::FS`), and `hardware-architecture.md` s3.3 (24.576 MHz, already corrected there).
 
+## 8. ARM audio port and converter set-up (2026-12-26, OQ45 b)
+
+Method: boot OS v1.66 and v1.68 in `nord-arm` with a store census on SPI0 and McASP1 (`cargo test --release -p nord-arm --lib converter_census` with `NS4_ARM_CODE_168` / `NS4_ARM_SRAM_168` or the `_166` pair), and read the I2C transaction log. Both versions give the same result.
+
+| Route | What the boot does | Tag |
+|---|---|---|
+| I2C0 | addresses only slaves `0x50` and `0x51` (the EEPROMs). No converter is set up over I2C | VERIFIED (boot) |
+| SPI0 | writes its set-up registers; the data bits written to `SPIDAT0` / `SPIDAT1` are zero. No converter word is sent | VERIFIED (boot), outside the stubbed SPI transfer routines |
+| McASP1 (`0x01D04000`) | `AFSRCTL = AFSXCTL = 0xA00` (20 slots, external frame sync), `RFMT` / `XFMT` with 32 bit slots, `ACLKRCTL`, `AHCLKRCTL`, `ACLKXCTL`, `AHCLKXCTL` all 0 (external clocks), `PDIR = 0x820`: `AXR5` and `AXR11` transmit, `AXR10` receives | values VERIFIED (boot); the register and field names are the TI McASP layout, ASSUMED (not re-read from the TRM) |
+
+- The ARM is a clock slave on a TDM bus of **20 slots of 32 bits, 640 bit clocks per frame**, the same frame as the DSP SPORT masks of section 4. At `F` that is a 27.778 MHz bit clock, which comes from outside the ARM.
+- So the ARM does not set the frame rate, and it configures no converter in the boot. A converter is pin strapped, runs on its reset values, or is set up by a DSP. Which of these is not known.
+- Limits: the SPI transfer and DSP download routines are stubbed in this harness (without them the boot does not finish), so traffic inside them is not seen; they are the DSP link. Only the boot was watched.
+- Open: what the ARM sends on `AXR5` and `AXR11` and reads on `AXR10`.
+
+## 9. The board's audio rate from a hardware recording (2026-12-26)
+
+Under MST CLK the arpeggiator follows the Master Clock word, which **PNO core 1** advances by `tempo word >> 8` per pass ([pump-clock-writer](pump-clock-writer.md) s1). The step of a recorded arpeggio therefore measures the DSP pass rate. It does not measure the ARM timer, so the audit's plan to read the ARM tick from this video does not work.
+
+```bash
+python tools/arp_clock.py docs/research/data/arp-video-onsets.json --tempo 100
+```
+
+| Quantity | Value |
+|---|---|
+| Step at `F`, tempo 100, 1/16 | 150.0004 ms |
+| Step in the recording (A:16, four windows, longest lag of each) | 149.9700 ms |
+| Board audio clock against `F` | **+202 ppm**, half spread of the windows 200 ppm |
+
+- EMPIRICAL: the board's audio clock is `F` within 500 ppm (0.9 cent). It assumes that the recording's own clock is much better than that (ASSUMED) and that the program ran at its stored tempo (the 150 ms matches).
+- It excludes a 48 kHz (106,000 ppm) or 44.1 kHz (16,000 ppm) frame rate, and it agrees with 2 frames per PNO pass (1 frame would halve the step).
+- It cannot tell 44.444 MHz from 400 / 9 MHz (10 ppm).
+- The ARM crystal against wall time needs a recording of an arpeggio with MST CLK off. None is in the repository.
+
 ## Implications
 
 - The real-time numbers of [org-system-run](org-system-run.md), [sharc-lle-realtime](sharc-lle-realtime.md) and the LLE epic keep their values: `F`, 2 frames per pass and 46.08 us are now VERIFIED against the firmware (PNO core 1) or bounded to 10 ppm, not ASSUMED. The hardware cycles per pass are new: **18,432 on the 2148x chips, 20,480 on the 2157x chips** if they share the input. ORG Core2 (6,377 steps) and PNO core 1 (7,891) are 2157x chips and use 31 % and 39 % of 20,480 cycles at one cycle per step (35 % and 43 % of 18,432). That ratio is a plausibility check on the cycle model, not a measurement.
@@ -113,7 +147,7 @@ Not changed, listed so nobody reads them as derived: `--rate` defaults of 48,000
 ## Follow-ups
 
 1. Read the `PMCTL` bit table (`PLLD`, `INDIV`, `SDCKR`, `DIVEN` positions) from `def21489.h`; then `PLLD` and `INDIV` move from ASSUMED to VERIFIED, and `CCLK_2148X_HZ` follows.
-2. Trace the SPI1 users and the DAI/SRU setup of SMP (`0x382844..0x382AF6`) to see which pin supplies the SPORT clock and frame sync, and whether a converter is configured by software.
+2. Done (s8 and [sharc-sru-routes](sharc-sru-routes.md)). Trace the DAI/SRU setup of SMP (`0x382844..0x382AF6`) to see which pin supplies the SPORT clock and frame sync, and whether a converter is configured by software.
 3. Read the board: crystal markings (service manual `MainBoard B vers 1.41`, photos) for the oscillator and the converter ratio; or a held tone in a hardware clip for `F` to 0.1 cent (audit row A05, bean `ns4-lla5`).
 4. A SPORT/DMA model for the pass interrupt (descriptor `XCNT * YCNT` against the slot count) to turn "2 frames per pass" into a VERIFIED value for ORG Core2, SY and SMP.
 5. Retire the stale 48 kHz WAV-header defaults of the `sharc-*` tools (they change output files, so they need their own decision).

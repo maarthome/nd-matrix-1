@@ -6,6 +6,8 @@
 mod board;
 pub mod boot;
 pub mod consumer;
+#[cfg(test)]
+mod converter_census_tests;
 pub mod dsp_live;
 pub mod dsp_return;
 mod fastrun;
