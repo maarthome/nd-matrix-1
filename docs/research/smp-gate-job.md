@@ -32,6 +32,15 @@ The program and piano handlers bracket a load with the job's **hold** byte: `0xC
 
 The SMP does not change the `0x94213` word or the gates on its own (probe `smp:0x94213:4`, `smp:0x9403E:10`): EMPIRICAL, one run each.
 
+### 2a. Two things ruled out (2026-12-26, later)
+
+| Question | Result | Tag |
+|---|---|---|
+| Can the closing value be a setting that the harness leaves at 0? | No. The expiry calls the write method (vtable slot `+0x58`, `0xC00B24DC`) with `r1 = 0` set by `mov` at `0xC00ABB04`, and its per layer cases pass `mov r1, #0` to `0xC001FFE4` (`0xC00ABBE0..0xC00ABC1C`). No load feeds the value | VERIFIED (listing of the v1.66 ARM image) |
+| Does the SMP code address `DM(0x94213)` directly? | No literal DM access to `0x94210..0x9421F` in `0x1C0000..0x1C4000`. A pointer or DMA access is not excluded | VERIFIED (`sharc-disasm` listing of the SMP image), negative result |
+
+So the next step is still a writer or a route outside this job. Changing how the job ends is not supported by the listing.
+
 ## 3. Engine runs
 
 `lle_engine_run`, firmware routing, Boxxx piano layer alone, effects off, 4,000 ticks, note 60 velocity 100, note off 1,100 ticks later, probe `smp:0xB2000:40` (SMP transmit ring), no `--smp-gates`. EMPIRICAL (one run per row).
