@@ -24,6 +24,10 @@ sb-prof = ["nord-arm/sb-prof"]
 uop-native = ["nord-sharc/uop-native", "nord-lle/uop-native"]
 
 [[bin]]
+name = "dsp_port_table"
+path = "src/bin/dsp_port_table.rs"
+
+[[bin]]
 name = "os-update-status"
 path = "src/bin/os_update_status.rs"
 
