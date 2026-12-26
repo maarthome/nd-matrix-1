@@ -43,4 +43,6 @@ left: hardware recording for reverb types 3 and 4, and the G31 rows of [synth-fa
 
 2026-12-26 web recordings ([web-recordings-piano-fx](../docs/research/web-recordings-piano-fx.md) s3): four signature demo tails of Stage chorale read T60 1.4 to 2.6 s; default and LLE ring 4 to 4.8 s, the captured words about 1.1 s (clean pairs). Raw type 3 is compared and disagrees; raw type 4 (Hall) still has no clean tail, so the criterion stays open. No default change (owner decision).
 
+2026-12-26 forum recordings ([forum-two-grands-reverb-smp](../docs/research/forum-two-grands-reverb-smp.md)): three string stabs on a real Stage 4 give Stage tails of T60 1.5 s; default far longer, captured words 1.3 s. No default change (owner).
+
 2026-12-26 forum pair ([forum-synth-pairs-law-hall-unison](../docs/research/forum-synth-pairs-law-hall-unison.md) s4): a clean raw type 4 (Hall) tail decays at 6 to 7 dB/s on hardware, 9.5 in the core default, 14 with `--engine-reverb` and in the LLE (LLE run suspect). With raw type 3 compared before, the recording box is ticked. No default change.

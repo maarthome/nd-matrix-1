@@ -4,8 +4,8 @@ Used by ``video_ref.py notes`` to find which keys are played in a hardware clip 
 can be
 rendered with the same notes (instead of one fixed chord).
 
-Method (EMPIRICAL / heuristic, validated only on synthetic tones in
-``tools/tests/test_audio_notes.py``):
+Method (EMPIRICAL / heuristic, tested on synthetic tones and on emulator renders of known MIDI,
+``tools/note_check.py``):
 Hann STFT, per-note harmonic-sum salience over MIDI 28..100 (Nord Stage 4 Compact 73 spans E1..E7),
 iterative pick-and-suppress for up to ``max_poly`` notes per frame, then temporal smoothing into
 note events. Expect octave and low-register errors on real recordings; treat results as a note
@@ -83,6 +83,12 @@ def _salience(mag: np.ndarray, lo: np.ndarray, hi: np.ndarray, wt: np.ndarray) -
     return sal
 
 
+def _has_peak(mag: np.ndarray, lo: int, hi: int) -> bool:
+    """True if a local maximum of ``mag`` lies in ``[lo, hi]``, not just the skirt of one."""
+    k = lo + int(mag[lo : hi + 1].argmax())
+    return bool(mag[k - 1] <= mag[k] >= mag[k + 1])
+
+
 def detect_frame_notes(
     mag: np.ndarray,
     tables: tuple[np.ndarray, np.ndarray, np.ndarray],
@@ -109,6 +115,10 @@ def detect_frame_notes(
         f1 = float(work[lo[i, 0] : hi[i, 0] + 1].max()) if wt[i, 0] else 0.0
         f2 = float(work[lo[i, 1] : hi[i, 1] + 1].max()) if wt[i, 1] else 0.0
         if max(f1, f2) < 0.25 * s / max(1e-12, wt[i, 0] + wt[i, 1] + 1e-12):
+            work[lo[i, 0] : hi[i, 0] + 1] *= 0.0
+            continue
+        # A neighbouring semitone collects the skirt of a strong peak: no peak of its own.
+        if not any(wt[i, h] and _has_peak(mag, lo[i, h], hi[i, h]) for h in (0, 1)):
             work[lo[i, 0] : hi[i, 0] + 1] *= 0.0
             continue
         picked.append((MIDI_LO + i, s))
@@ -202,4 +212,48 @@ def summarize_events(events: list[NoteEvent], top: int = 6) -> dict[str, Any]:
         "histogram": {str(m): round(d / total, 4) for m, d in sorted(dur.items())},
         "register": {"p10": pct(0.10), "p50": pct(0.50), "p90": pct(0.90)},
         "suggested_notes": sorted(m for m, _ in ordered[:top]),
+    }
+
+
+def score_events(
+    reference: list[dict[str, Any]], events: list[NoteEvent], onset_tol_s: float = 0.2
+) -> dict[str, Any]:
+    """Note-level score of ``events`` against known MIDI (``midi``, ``onset_s`` dicts).
+
+    A reference note is found by one unused event of the same pitch whose onset is within
+    ``onset_tol_s``. Every other event is false. ``octave_errors`` counts the false events that
+    sit a whole number of octaves from a reference note sounding at their onset.
+    """
+    used: set[int] = set()
+    missed: list[dict[str, Any]] = []
+    for ref in reference:
+        near = [
+            (abs(e.onset_s - ref["onset_s"]), i)
+            for i, e in enumerate(events)
+            if i not in used and e.midi == ref["midi"]
+        ]
+        best = min(near, default=None)
+        if best is not None and best[0] <= onset_tol_s:
+            used.add(best[1])
+        else:
+            missed.append(ref)
+    false = [e for i, e in enumerate(events) if i not in used]
+    octave = sum(
+        any(
+            r["onset_s"] - onset_tol_s <= e.onset_s < r["offset_s"]
+            and r["midi"] != e.midi
+            and (r["midi"] - e.midi) % 12 == 0
+            for r in reference
+        )
+        for e in false
+    )
+    hits = len(used)
+    return {
+        "reference": len(reference),
+        "detected": len(events),
+        "hits": hits,
+        "recall": round(hits / len(reference), 3) if reference else 0.0,
+        "precision": round(hits / len(events), 3) if events else 0.0,
+        "octave_errors": octave,
+        "missed_midi": [r["midi"] for r in missed],
     }

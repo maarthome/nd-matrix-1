@@ -35,6 +35,8 @@ Layer C: sine wave with oscillator control, LP12 at 277 Hz, Unison 3, amp drive,
 |---|---:|---:|
 | **LLE** | **2.6** | **2.0** |
 | core `--synth-filter-law 1.0` | 5.2 | 1.9 |
+| core `--synth-filter-law 1.0 --synth-fw-env-law` | 7.6 | 3.3 |
+| core `--synth-fw-env-law` | 17.3 | 16.7 |
 | core `--synth-fw-fm --synth-unison-sync --synth-filter-drive --synth-lfo-unipolar --synth-stage3 --synth-fw-cutoff` | 7.6 | 3.3 |
 | core, unison off | 16.1 | 14.7 |
 | core default | 16.9 | 15.8 |
@@ -44,6 +46,8 @@ Harmonics 2 to 6 of the D#3 series: recording -5, -19, -23, -37, -33; LLE -2, -1
 
 - The default LP12 type factor (1.4, `synth/p_type.rs`) lets through harmonics the instrument does not have. The chip factor 1.0 does not.
 - The program morphs this cutoff **up** with the mod wheel. A moved wheel would make the recording brighter, so it cannot explain the default being brighter.
+- Layer C also has a filter envelope (amount 0.35), so the two envelope-law rows are given above. They do not change the answer.
+- The [17-clip run](pc-bean-items.md) s1 goes the other way on six LP12 and LP24 clips, so factor 1.0 alone does not explain the instrument on every program.
 - This is the opposite of the clips of [D121](../decisions/D121-the-synth-filter-chain-links-are-measured-the-type-is-an.md), which prefer the fitted factors. It covers one LP12 layer, not the other types, waves or the envelope. The flip stays the owner's decision ([D1712](../decisions/D1712-filter-law-and-env-law-stay-opt-in.md)).
 
 ## 4. Hall tail (`ParisProlog`)

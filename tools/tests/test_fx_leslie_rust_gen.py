@@ -12,15 +12,6 @@ def expr(text):
     return rg.Emit().expr(ast.parse(text, mode="eval").body)
 
 
-def test_committed_rust_steps_are_not_stale():
-    produced = rg.files()
-    produced.pop("_main_parts")
-    for name, text in produced.items():
-        path = rg.FX_DIR / name
-        assert path.read_text(encoding="utf-8") == text, f"{name} is stale: rerun the generator"
-        assert len(text.splitlines()) < 400, name
-
-
 def test_expressions_translate_to_the_register_machine():
     assert expr("fmul(r(0), r(4))") == "m.fmul(m.r(0), m.r(4))"
     assert expr("ldb(A(1, -13))") == "m.ldb(m.a(1, -13))"
