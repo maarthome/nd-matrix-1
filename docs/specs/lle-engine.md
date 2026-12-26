@@ -311,9 +311,9 @@ With `--fx-routing firmware`, the FX cores run at the firmware pass rate. `NS4_L
 
 The run report says `fx cores at the firmware pass rate` when it applies. Code: `fw_route/rate.rs`, `BusNode::set_fx_fw_rate`. The default routing ignores the switch. Evidence: [fx-synth-input-rate](../research/fx-synth-input-rate.md), [lle-fx-defaults](../research/lle-fx-defaults.md).
 
-## Delay memory of the piano and synth FX units (opt-in)
+## Delay memory of the piano and synth FX units
 
-`NS4_LLE_PRU_DELAY=1` (`nord_lle::pru`, `lle_engine_run` only). Unset, the engine and its digests are unchanged. Needs `--fx-routing firmware` at the firmware FX pass rate, refused otherwise (`the_pru_delay_path_needs_the_firmware_rate`); the census leaves it out of piano-only runs.
+`nord_lle::pru`, `lle_engine_run` only. On by default with `--fx-routing firmware` at the firmware FX pass rate, a booted ARM and both FX cores; `NS4_LLE_PRU_DELAY=0` opts out, and `=1` without the routing and rate is refused (`the_pru_delay_path_is_the_default_where_it_can_run`). The piano bus tap configuration of the census uses the assumed routing, so it has no delay path there: full-wet piano delays need `--piano-post-stage` (the SMP gate stand-in, ASSUMED, opt-in).
 
 Per DSP frame: the PRU0 program and unit records, read from the booted ARM, build 19 words of taps and weights per FX core; the cores' 8 line words go into a 4 MB ring. Addresses, evidence and limits: [lle-pru-delay](../research/lle-pru-delay.md). Tests: `nord_lle::pru` (the firmware program test needs `NS4_PRU0`, skipped without it).
 

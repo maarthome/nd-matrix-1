@@ -58,6 +58,18 @@ The seven factory programs with a synth Amp Sim, both sides with effects on, fir
 
 `--dsp-threads 4` gives the same WAV as one thread (J3 Soul Lead). The chain finishing before the next pass stays ASSUMED.
 
+## 3. PRU0 delay path (full-wet delays)
+
+No environment variable set, the census as it runs by default. Score against native (1 is inside every limit).
+
+| Program | Before (path off) | Default now |
+|---|---|---|
+| J3 Super Sawz (synth) | oracle silent | 2.41 |
+| RoomUpright Whl, DistantGrand (piano) | oracle silent | oracle silent (bus tap, assumed routing: no path) |
+| RoomUpright Whl, DistantGrand with `--piano-post-stage` | oracle silent | 1.80, 1.23 |
+
+The two piano programs need the firmware routing, which a piano reaches only with the SMP gate stand-in (`--piano-post-stage`, ASSUMED), so that stays opt-in. The order of the PRU blocks against a pass and FX core 2's buffer offset stay ASSUMED ([lle-pru-delay](lle-pru-delay.md) s2).
+
 ## Implications
 
 - The firmware rate is the default with `--fx-routing firmware`. `NS4_LLE_FX_FW_RATE=0` opts out.
@@ -66,4 +78,5 @@ The seven factory programs with a synth Amp Sim, both sides with effects on, fir
 ## Follow-ups
 
 - `NS4_LLE_FX_FIR=0` opts out of the FIR.
+- `NS4_LLE_PRU_DELAY=0` opts out of the PRU0 path.
 - Run the native `LP24` / `HP24` of synth units at `2F` (bean `ns4-lph2`).

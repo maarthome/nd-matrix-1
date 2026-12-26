@@ -274,7 +274,7 @@ def has_no_effects(row: dict) -> bool:
 
 #: Environment switches that change what the same harness binary renders, with the value the
 #: harness takes when unset (`""`: off, left out of the stamp).
-ORACLE_SWITCHES = {"NS4_LLE_FX_FW_RATE": "1", "NS4_LLE_FX_FIR": "1", "NS4_LLE_PRU_DELAY": ""}
+ORACLE_SWITCHES = {"NS4_LLE_FX_FW_RATE": "1", "NS4_LLE_FX_FIR": "1", "NS4_LLE_PRU_DELAY": "1"}
 
 
 def oracle_stamp(lle_dir: Path, exe: Path) -> str:
