@@ -1,7 +1,7 @@
 ---
 # ns4-lla8
 title: 'Host edge: DAC word, rate, analog level'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T19:41:19Z
@@ -18,8 +18,8 @@ The host buffer holds the FX master floats (negated sum times `g`, float full sc
 No `ASSUMED` tag is left on a constant the LLE output depends on where firmware, a public datasheet, a local recording or a hardware measurement can settle it, so the LLE output matches the real keyboard (epic `ns4-lle1`, audit [`docs/research/lle-assumptions-audit.md`](../docs/research/lle-assumptions-audit.md)).
 
 ## Acceptance Criteria
-- [ ] The host edge applies the VERIFIED DAC conversion (or documents why not); a test pins `0x40000000` for 0.25, `0xCCCCCCC0` for -0.2 and `0x7FDF3B80` at the clip
-- [ ] A resampler from 43,402.34 Hz to the host rate with a stated filter and error bound
+- [x] The host edge applies the VERIFIED DAC conversion (or documents why not); a test pins `0x40000000` for 0.25, `0xCCCCCCC0` for -0.2 and `0x7FDF3B80` at the clip
+- [x] A resampler from 43,402.34 Hz to the host rate with a stated filter and error bound
 - [ ] The ARM master level writer (`piano-receiver-scale.md` s5) reaches `DM(0xB6518)` in the engine; the level at defaults is documented
 - [ ] The DAC part is identified from a board photo; dBu per DAC fraction is measured with a calibrated input, or listed in `docs/OPEN-QUESTIONS.md`
 - [ ] OQ20 `2^31` is retagged or kept with the new evidence
@@ -30,3 +30,6 @@ No `ASSUMED` tag is left on a constant the LLE output depends on where firmware,
 The HLE `MasterBus`. Host-rate conversion in the plugin beyond the resampler.
 
 2026-12-26 sweep: left: all criteria. The host buffer is still not resampled (`crates/nord-lle/src/engine.rs`, [lle-engine](../docs/specs/lle-engine.md)); dBu per DAC fraction needs a calibrated measurement on the unit.
+
+2026-12-26 (W13): boxes 1 and 2 done in `crates/nord-lle` (`block.rs` `dac_sample`, `resample.rs`, spec [lle-engine](../docs/specs/lle-engine.md)); they apply to `process_block`, the offline `host()` buffer is unchanged.
+
