@@ -12,7 +12,7 @@ All figures are EMPIRICAL (runs; the scoring scripts are not tracked).
 |---|---|---|
 | Scanner | firmware sections close most of the vibrato / chorus gap | none: stays opt-in, the flip is an owner question (D1676) |
 | Key click | the native burst is far above the firmware's transient | none: D136 keeps it opt-out (section 3) |
-| Lower 4' and 2 2/3' | default and processor path agree within 2.6 dB | none |
+| Lower 4' and 2 2/3' | default and processor path agree within 3.2 dB | none |
 | LLE and drawbars | it does follow a stored registration, but not reliably enough to judge balance | corrects the earlier note |
 | Farfisa | the opt-in stage is within 0.1 dB and 2.0 dB colour | none |
 
@@ -67,7 +67,7 @@ Both paths take the same ARM-checked drawbar weights, so this shows that the nat
 | `B3 Reggae` | different WAVs | the LLE follows the stored drawbars |
 | `B3 Jazz Split` | identical WAVs, layer A or B edited | identical in the **native** core too: the edited fields are not what sounds at note 60 |
 
-So there is no general defect. It is still not used for balance here: on `B3 Reggae` with `006650000` it puts the 4' 15 to 22 dB under the 8' where both native paths, on ARM-checked weights, have them level. Not explained.
+So there is no general defect. It is still not used for balance here: on `B3 Reggae` with `006650000` it puts the 4' 15 to 22 dB under the 8' (section 4 settings) where both native paths, on ARM-checked weights, have it between 4.0 dB under and 2.9 dB over. The LLE figures: -17.9, -15.4, -18.3 and -21.8 dB at notes 43, 47, 50 and 60. Not explained.
 
 ## 6. Farfisa (bean `ns4-lvc1`)
 

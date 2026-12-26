@@ -23,6 +23,15 @@ pub const LAYER_B_FX_PORT: u32 = 2;
 /// Bus port that feeds synth/layer C frames into FX Core1 (`base + 0x10`, summed into `DM(0xC0468)`,
 /// VERIFIED in `FX/core1_sram.bin` `0x121394..0x121694`).
 pub const LAYER_C_FX_PORT: u32 = 3;
+/// Offset of the layer B block inside the FX Core1 input block.
+///
+/// VERIFIED: `FX/core1_sram.bin` byte `0x242B0C` loads `M4 = 0x8` before the sum into
+/// `DM(0xC0460)`, checked by `listing_checks` (v1.66, `NS4_LLE_DIR`).
+pub const LAYER_B_INPUT_OFFSET: u32 = 0x08;
+/// Offset of the layer C block, as [`LAYER_B_INPUT_OFFSET`].
+///
+/// VERIFIED: byte `0x242C8C` loads `M4 = 0x10` before the sum into `DM(0xC0468)`, same test.
+pub const LAYER_C_INPUT_OFFSET: u32 = 0x10;
 
 /// First word of the FX1 SPORT receive block that `SMP_FX_PORT` frames are written to.
 ///
@@ -277,12 +286,12 @@ impl BusNode for CoreNode {
                 }
                 LAYER_B_FX_PORT => {
                     if let Some((base, _)) = block {
-                        write_frames(&mut self.job.core, base + 0x08, frames);
+                        write_frames(&mut self.job.core, base + LAYER_B_INPUT_OFFSET, frames);
                     }
                 }
                 LAYER_C_FX_PORT => {
                     if let Some((base, _)) = block {
-                        write_frames(&mut self.job.core, base + 0x10, frames);
+                        write_frames(&mut self.job.core, base + LAYER_C_INPUT_OFFSET, frames);
                     }
                 }
                 _ => {}

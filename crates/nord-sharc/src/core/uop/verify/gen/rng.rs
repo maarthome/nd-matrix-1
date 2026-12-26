@@ -92,7 +92,7 @@ mod tests {
 
     #[test]
     fn the_stream_is_pinned_so_a_seed_means_the_same_failure_on_every_platform() {
-        // VERIFIED: the first outputs of xorshift64* (shifts 12, 25, 27, multiplier
+        // Tested: the first outputs of xorshift64* (shifts 12, 25, 27, multiplier
         // 0x2545F4914F6CDD1D) for seed 1 and for seed 0 (replaced by 0x9E3779B97F4A7C15), computed
         // independently in Python. A change here invalidates every recorded seed.
         let mut r = Rng::new(1);

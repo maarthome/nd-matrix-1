@@ -2,7 +2,7 @@
 //! and its flushed magnitude. One integer compare then replaces the `unpack` / `key` / `repack`
 //! round trip of `float_misc.rs` (a `Un` with an `i128` key per operand).
 //!
-//! OWNER: W1-KERN. Layout (VERIFIED: `float.rs` module doc and
+//! OWNER: W1-KERN. Layout (Same as: `float.rs` module doc and
 //! `operand_matches_unpack_on_the_class_grid_and_in_both_extension_modes`):
 //! bit 39 sign, bits 38..31 biased exponent, bits 30..0 mantissa, the low 8 bits being the
 //! extension that RND32 clears. The magnitude is the low 39 bits. Order of magnitudes is the
@@ -11,13 +11,13 @@
 use super::F40;
 
 /// The 39 magnitude bits of a 40-bit float.
-/// VERIFIED: `float.rs` layout, checked by `operand_matches_unpack_on_the_class_grid_and_in_both_extension_modes` on the class grid.
+/// Same as: `float.rs` layout, checked by `operand_matches_unpack_on_the_class_grid_and_in_both_extension_modes` on the class grid.
 pub(super) const MAG39: u64 = (1 << 39) - 1;
 /// Magnitude of infinity: exponent 255, mantissa 0. A larger magnitude is a NaN.
-/// VERIFIED: `float::unpack` class `Inf`, checked by `operand_matches_unpack_on_the_class_grid_and_in_both_extension_modes`.
+/// Same as: `float::unpack` class `Inf`, checked by `operand_matches_unpack_on_the_class_grid_and_in_both_extension_modes`.
 pub(super) const INF_MAG: u64 = 0xFF << 31;
 /// Smallest magnitude with a non-zero exponent field; below it the operand is zero or denormal.
-/// VERIFIED: `float::unpack` class `Zero` (exponent 0), checked by `operand_matches_unpack_on_the_class_grid_and_in_both_extension_modes`.
+/// Same as: `float::unpack` class `Zero` (exponent 0), checked by `operand_matches_unpack_on_the_class_grid_and_in_both_extension_modes`.
 const NORMAL_MIN: u64 = 1 << 31;
 
 /// Sign and magnitude of one operand after the RND32 mask and the denormal flush.

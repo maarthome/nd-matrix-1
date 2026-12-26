@@ -80,6 +80,8 @@ mod float_ops;
 mod float_seeds;
 mod interrupts;
 #[cfg(test)]
+pub(crate) use interrupts::{IVT_BASE, VECTOR_PARCELS};
+#[cfg(test)]
 mod irq_scenarios;
 mod isa;
 #[cfg(feature = "jit")]

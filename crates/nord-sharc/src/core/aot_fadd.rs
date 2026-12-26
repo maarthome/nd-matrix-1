@@ -17,7 +17,7 @@
 //! 32-bit significands and exponents at most 20 apart sum in at most 53 bits.
 //!
 //! Provenance: ASSUMED correct by the argument above (needs IEEE-754 round-to-nearest double
-//! addition, i.e. SSE2 or AArch64, not x87); VERIFIED bit-identical to `float::add` by the sweeps
+//! addition, i.e. SSE2 or AArch64, not x87); tested bit-identical to `float::add` by the sweeps
 //! in `aot_fast.rs` and `aot_fast_sweep.rs` (flags and value, every TRUNC x RND32 mode).
 use super::aot_fast::significand;
 use super::aot_round::{exp_field, pack, round_norm, unpack, Packed};

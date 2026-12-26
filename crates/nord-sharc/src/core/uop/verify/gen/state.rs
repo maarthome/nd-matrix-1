@@ -15,7 +15,7 @@ use crate::core::stacks::{PC_STACK_DEPTH, STATUS_STACK_DEPTH};
 use crate::core::Core;
 
 /// Universal register codes of ASTATx, ASTATy, STKYx and STKYy (group 7, `read_sys` n = 6, 7, 8,
-/// 9). VERIFIED: `sysregs.rs` tests write ASTATx as `0x76` and read STKYx and STKYy as `0x78` and
+/// 9). Same as: `sysregs.rs` tests write ASTATx as `0x76` and read STKYx and STKYy as `0x78` and
 /// `0x79`; ASTATy is the next code of the same table. Checked by
 /// `sticky_and_astat_fillers_reach_the_stored_state`.
 const ASTAT: [u8; 2] = [0x76, 0x77];
@@ -52,7 +52,7 @@ pub fn fill_state(c: &mut Core, rng: &mut Rng, simd: bool) {
     c.flags.ac = bits & 8 != 0;
     c.flags_y.az = bits & 16 != 0;
     c.flags_y.an = bits & 32 != 0;
-    // MODE1: TRUNC 15, RND32 16, ALUSAT 13 (VERIFIED in float.rs), PEYEN 21
+    // MODE1: TRUNC 15, RND32 16, ALUSAT 13 (as in float.rs), PEYEN 21
     let float_bits = (1 << 13) | (1 << 15) | (1 << 16);
     c.mode1 = (c.mode1 & !(float_bits | (1 << 21))) | (rng.next_u32() & float_bits);
     if simd {
@@ -138,7 +138,7 @@ pub fn fill_astat_extra(c: &mut Core, rng: &mut Rng) {
 /// of `bff`, zero below. The write pointer is drawn from the boundaries of the `SF` flag and of
 /// an empty and a full FIFO as often as from the whole range.
 pub fn fill_fifo(c: &mut Core, rng: &mut Rng) {
-    /// VERIFIED against the model: 0 is empty, 64 is `FULL` (`wrp` is clamped there by
+    /// From the model: 0 is empty, 64 is `FULL` (`wrp` is clamped there by
     /// `set_wrp`), and 31, 32 and 33 straddle `MAX_LEN` = 32, where `wrp >= MAX_LEN` flips the
     /// flag (`bitfifo.rs` lines 32 to 49); every listed value is drawn, checked by
     /// `fifo_fillers_build_reachable_states_and_hit_the_boundaries`. The model itself is

@@ -1,6 +1,6 @@
 //! The rotor section of the Leslie processor, `0x1256AD..=0x12592C` (its first 300 steps),
 //! written as equations: rotor phases, the 65 point rotor table lookups and the modulation words
-//! they give. It replaces the generated `typed_a` part.
+//! they give.
 //!
 //! Every value is a pair (one per SIMD element of the DSP). The stages keep the firmware's order
 //! of float operations and leave the registers, pointers, flags and memory as the steps do.
@@ -10,6 +10,8 @@
 
 use super::fw_ext40::Fp;
 use super::fw_leslie_core::{dag_next, Core, V};
+use super::fw_leslie_eq_cabinet::{add, mul, words, Each, Pair};
+use super::fw_leslie_eq_main::{float31, ONE};
 use super::fw_leslie_ops::{deposit, extract, to_int_word};
 
 /// Rotor phase words and the clamp of the fast rotor (firmware addresses, `0xB2F21..0xB2F28`).
@@ -28,40 +30,15 @@ const TABLE_B: u32 = 0xB4CD0;
 const TABLE_LEN: u32 = 65;
 /// Interpolation fractions of the rotor A taps: `[g, -1 - g]` pairs per group.
 const FRACTIONS_A: u32 = 0xB4864;
-/// The float -1.0 and 1.0.
+/// The float -1.0.
 const MINUS_ONE: u32 = 0xBF80_0000;
-const ONE: u32 = 0x3F80_0000;
 /// Smoothing coefficient of the depth word (`f14`).
 const SMOOTH: u32 = 0x3F7D_A3C2;
 /// `r15`: the `FLOAT ... BY` scale, 2^-31.
 const SCALE: u32 = 0xFFFF_FFE1;
 
-/// A float pair.
-type Pair<F> = [F; 2];
-
-fn words<F: Fp>(p: Pair<F>) -> [u32; 2] {
-    [p[0].to_word(), p[1].to_word()]
-}
-
-fn floats<F: Fp>(w: [u32; 2]) -> Pair<F> {
-    [F::from_word(w[0]), F::from_word(w[1])]
-}
-
-fn mul<F: Fp>(a: Pair<F>, b: Pair<F>) -> Pair<F> {
-    [a[0].mul(b[0]), a[1].mul(b[1])]
-}
-
-fn add<F: Fp>(a: Pair<F>, b: Pair<F>) -> Pair<F> {
-    [a[0].add(b[0]), a[1].add(b[1])]
-}
-
 fn iadd(a: [u32; 2], b: [u32; 2]) -> [u32; 2] {
     [a[0].wrapping_add(b[0]), a[1].wrapping_add(b[1])]
-}
-
-/// `FLOAT w BY 2^-31`.
-fn float31<F: Fp>(w: u32) -> F {
-    F::from_f64(f64::from(w as i32) * 2f64.powi(SCALE as i32))
 }
 
 /// Table position of the two elements and their interpolation weights.
@@ -77,11 +54,11 @@ struct Taps<F> {
 impl<F: Fp> Taps<F> {
     /// Phase word: bits 31..26 index the table, bits 25..0 are the fraction.
     fn new(phase: [u32; 2]) -> Self {
-        let frac: Pair<F> = [0, 1].map(|c| float31(deposit(phase[c], 5, 26)));
+        let frac: Pair<F> = [0, 1].each(|c| float31(deposit(phase[c], 5, 26)));
         let one = F::from_word(ONE);
         let rest = [one.sub(frac[0]), one.sub(frac[1])];
         Taps {
-            index: phase.map(|p| extract(p, 26, 6, false)),
+            index: phase.each(|p| extract(p, 26, 6, false)),
             x: [rest[0], frac[0]],
             y: [rest[1], frac[1]],
         }
@@ -97,10 +74,11 @@ struct Delay<F> {
 }
 
 /// Splits the negated delay `v` (`f4 = -1 * value`) with truncation toward zero.
+#[inline(always)]
 fn split<F: Fp>(v: Pair<F>) -> Delay<F> {
     let minus = F::from_word(MINUS_ONE);
-    let whole = [0, 1].map(|c| to_int_word(v[c].to_f64().trunc()));
-    let g: Pair<F> = [0, 1].map(|c| v[c].sub(F::from_f64(f64::from(whole[c] as i32))));
+    let whole = [0, 1].each(|c| to_int_word(v[c].to_f64().trunc()));
+    let g: Pair<F> = [0, 1].each(|c| v[c].sub(F::from_f64(f64::from(whole[c] as i32))));
     let h = [minus.sub(g[0]), minus.sub(g[1])];
     Delay {
         whole,
@@ -110,23 +88,21 @@ fn split<F: Fp>(v: Pair<F>) -> Delay<F> {
 }
 
 impl<F: Fp> Core<F> {
-    /// The pair at `a` as floats.
-    fn pair(&self, a: u32) -> Pair<F> {
-        floats(self.ld_w(a))
-    }
-
     /// Linear interpolation of both elements in the table at `base`.
+    #[inline(always)]
     fn lookup(&self, base: u32, t: &Taps<F>) -> Pair<F> {
-        let a = mul(self.pair(base.wrapping_add(t.index[0])), t.x);
-        let b = mul(self.pair(base.wrapping_add(t.index[1])), t.y);
+        let a = mul(self.at(base.wrapping_add(t.index[0])), t.x);
+        let b = mul(self.at(base.wrapping_add(t.index[1])), t.y);
         [a[0].add(a[1]), b[0].add(b[1])]
     }
 
+    #[inline(always)]
     fn next_table(&self, base: u32) -> u32 {
         dag_next(base, TABLE_LEN, self.l[6], self.b[6])
     }
 
     /// The delay of the table at `base`.
+    #[inline(always)]
     fn delay(&self, base: u32, t: &Taps<F>) -> Delay<F> {
         let minus = F::from_word(MINUS_ONE);
         let v = self.lookup(base, t);
@@ -139,7 +115,7 @@ impl<F: Fp> Core<F> {
         let limit = self.ld_w(PHASE_LIMIT);
         let gate = self.ld_w(PHASE_GATE);
         // past the limit (negative `limit - sum`) the limit is taken, unless the gate is zero
-        let next = [0, 1].map(|c| {
+        let next = [0, 1].each(|c| {
             let over = limit[c].wrapping_sub(sum[c]) & 0x8000_0000 != 0;
             if gate[c] != 0 && over {
                 limit[c]
@@ -193,13 +169,13 @@ impl<F: Fp> Core<F> {
 
     /// Smooths the depth word and returns the two weight pairs `(s, 1 - s)` it gives.
     fn depth(&mut self, out: u32) -> [(Pair<F>, Pair<F>); 2] {
-        let target = self.pair(out.wrapping_add(38));
-        let state = self.pair(out.wrapping_add(40));
+        let target = self.at(out.wrapping_add(38));
+        let state = self.at(out.wrapping_add(40));
         let coef = F::from_word(SMOOTH);
-        let s: Pair<F> = [0, 1].map(|c| state[c].sub(target[c]).mul(coef).add(target[c]));
+        let s: Pair<F> = [0, 1].each(|c| state[c].sub(target[c]).mul(coef).add(target[c]));
         self.wr2_w(out.wrapping_add(40), words(s));
         let one = F::from_word(ONE);
-        [0, 1].map(|c| {
+        [0, 1].each(|c| {
             let v = [s[c]; 2];
             (v, [one.sub(s[c]); 2])
         })
@@ -234,12 +210,12 @@ impl<F: Fp> Core<F> {
         );
         let total = iadd(count, self.ld_w(i0.wrapping_add(34)));
         self.wr2_w(i0.wrapping_add(32), count);
-        let level: Pair<F> = total.map(|w| F::from_f64(float31::<F>(w).to_f64().abs()));
+        let level: Pair<F> = total.each(|w| F::from_f64(float31::<F>(w).to_f64().abs()));
         let gain = F::from_word(self.rd(i1.wrapping_sub(11)));
         let bias_word = self.rd(i1.wrapping_sub(12));
         let bias = F::from_word(bias_word);
         let minus = F::from_word(MINUS_ONE);
-        let d = split(level.map(|l| minus.mul(gain.mul(l).add(bias))));
+        let d = split(level.each(|l| minus.mul(gain.mul(l).add(bias))));
         let k3 = F::from_word(self.rd(i1.wrapping_sub(7)));
         let k9 = F::from_word(self.rd(i1.wrapping_sub(9)));
         let k4 = F::from_word(self.rd(i1.wrapping_sub(6)));
@@ -264,8 +240,8 @@ impl<F: Fp> Core<F> {
         self.i[6] = table;
         self.m[3] = t.index[0];
         self.m[4] = t.index[1];
-        self.an = total.map(|w| w & 0x8000_0000 != 0);
-        self.az = total.map(|w| w == 0);
+        self.an = total.each(|w| w & 0x8000_0000 != 0);
+        self.az = total.each(|w| w == 0);
 
         let word = |w: [u32; 2]| [V::W(w[0]), V::W(w[1])];
         let float = |p: Pair<F>| [V::F(p[0]), V::F(p[1])];

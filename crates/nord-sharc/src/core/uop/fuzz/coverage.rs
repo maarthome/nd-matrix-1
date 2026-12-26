@@ -23,7 +23,7 @@ use crate::core::Core;
 /// run the handler. `NOP` is emitted only by the test lowerings (`harness::flow_only`,
 /// `support::fast_lower`, which turn what their family declines into a `NOP` uop): the production
 /// `lower_insn` turns an instruction no family takes into an `INTERP` uop, `NOP` included
-/// (`lower/mod.rs`). VERIFIED by `grep UopKind::NOP lower/ exec/` at this commit: no production
+/// (`lower/mod.rs`). Checked by `grep UopKind::NOP lower/ exec/` at this commit: no production
 /// use. A kind of this list that does run fails `an_excused_kind_that_runs_is_removed_from_the_list`.
 const EXCUSED: [(u16, &str); 2] = [
     (

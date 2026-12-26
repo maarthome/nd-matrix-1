@@ -6,6 +6,9 @@
 //! `DM(0x3108945C)` (CSID1) and writes the id to `DM(0x3108900C)` (END) (`docs/research/dsp-rx-protocol.md`
 //! section 4; FX Core1 reads `0x31089440` = CCTL1).
 //!
+//! VERIFIED (`docs/research/dsp-port-topology.md` s2, `dsp_port_table`, v1.66): core 1 of each chip
+//! writes one `SCTL`: source 94 (`SPORT3A` DMA) on FX and PNO, source 90 (`SPORT2A` DMA) on ORG.
+//!
 //! ASSUMED (not measurable on the CCES simulator, which has no SEC model: `docs/research/sharc-chip-identity.md`
 //! section 6 results; needs silicon or an ARM-side trace):
 //! a read of CSIDn returns the lowest pending source id and makes it active, 0 when nothing is
