@@ -20,7 +20,7 @@
 
 ## 2. The engine
 
-Default since [D1599](../decisions/D1599-synth-voice-pool-on-by-default.md), for sample layers too since s2.4; every layer under `--legacy-synth-voice-pool` takes the last column.
+Default since [D1599](../decisions/D1599-synth-voice-pool-on-by-default.md), for sample layers too since [D1689](../decisions/D1689-sample-layers-join-the-synth-voice-pool.md); every layer under `--legacy-synth-voice-pool` takes the last column.
 
 | | Default | Legacy |
 |---|---|---|
