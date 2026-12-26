@@ -22,6 +22,7 @@ from pathlib import Path
 LISTENER = 0xC0123A18  # VERIFIED (listing): `listener(obj, event)`, event = (type, index)
 KEY_ADD = 0xC01DCD04  # VERIFIED (listing): the key-add method of the arpeggiator object
 LATE_SELECT_RETURN = 0xC01DCE64  # VERIFIED (run): return address of the late path's selector call
+OBJECT_AT = 0xA0  # VERIFIED (listing): the arpeggiator object of a listener
 DEADLINE_AT = 0x38  # VERIFIED (listing): 64-bit deadline in the object
 FLAG_OFFSETS = {"poly": 0x28, "plays": 0x30}
 TICKS_PER_MS = 24  # VERIFIED (D130)
@@ -77,7 +78,7 @@ def run_setup(ns, name: str) -> list[dict]:  # noqa: ANN001  # pragma: no cover 
 
     def on_listener(_uc, _a, _s, _u) -> None:  # noqa: ANN001
         if emu.read32(emu.reg(1)) == 1:
-            steps.append((rec.now(), emu.reg(0)))
+            steps.append((rec.now(), emu.read32(emu.reg(0) + OBJECT_AT)))
 
     def on_key_add(_uc, _a, _s, _u) -> None:  # noqa: ANN001
         added.append(rec.now())
@@ -126,7 +127,9 @@ def run_setup(ns, name: str) -> list[dict]:  # noqa: ANN001  # pragma: no cover 
                 "delay_ms": round((added[0] - step_at) / TICKS_PER_MS, 2),
                 "late": bool(late),
                 **{k: emu.read_bytes(obj + o, 1)[0] for k, o in FLAG_OFFSETS.items()},
-                "deadline_ms": round((emu.read32(obj + DEADLINE_AT) - step_at) / TICKS_PER_MS, 2),
+                "deadline_ms": round(
+                    (emu.read32(obj + DEADLINE_AT) - (step_at & 0xFFFFFFFF)) / TICKS_PER_MS, 2
+                ),
                 "period_ms": round(period / TICKS_PER_MS, 2),
             }
         )
