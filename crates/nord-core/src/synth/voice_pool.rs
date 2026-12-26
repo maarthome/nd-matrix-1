@@ -15,6 +15,9 @@ pub(crate) type NoteAge = (u64, u64);
 /// VERIFIED: ARM harness, whatever the pitch, the layer or the order of the releases. A key that
 /// is up counts as released also while a sustain or sostenuto pedal holds it; under KB Hold it
 /// counts as held.
+/// The port of those rules: `released_notes_go_first_by_note_on_age_not_release_order`,
+/// `a_full_pool_takes_the_oldest_held_note_whatever_its_pitch` and
+/// `a_key_the_pedal_holds_goes_first_and_kb_hold_keeps_it_held`.
 pub(crate) type VictimRank = (bool, NoteAge);
 
 /// Order of the host's note-ons within one frame. One count for the process, so it holds across
@@ -57,6 +60,7 @@ impl SynthLayer {
     /// This layer takes its voices from the shared pool. A sample layer does not: the firmware
     /// gives it 56 voices on the sample DSP (VERIFIED, full machine with a loaded sample,
     /// `docs/research/synth-voice-pool.md` s2.2), and their steal order is not settled.
+    /// The exclusion: `a_sample_layer_stays_out_of_the_pool`.
     pub(crate) fn pooled(&self) -> bool {
         self.fw_voice_pool && self.osc_mode != SynthOscMode::Sample
     }

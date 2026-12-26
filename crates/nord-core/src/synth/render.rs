@@ -6,6 +6,7 @@ use crate::synth_osc_env_word::{osc_env_pitch_semitones, OSC_ENV_FULL_STEPS};
 
 /// VERIFIED: oscillator stage output constant `P[16] = 0.25` (`docs/specs/synth-engine.md`, "Oracle level of
 /// the table rows", oracle tap at the filter input, noise peak 0.25, within 0.1 dB).
+/// Check: `the_voice_scale_is_the_stage_gain_word_of_the_saw_row`.
 const VOICE_OSC_SCALE: f32 = 0.25;
 
 impl SynthLayer {
@@ -99,6 +100,7 @@ impl SynthLayer {
 
         let pitch_mod = match self.lfo_dest {
             // VERIFIED depth curve (firmware table, see `synth_tables.rs`): 0..48 semitones.
+            // Check: `tools/ns4_fw_tables.py`.
             LfoDestination::OscPitch => {
                 2.0f32.powf(lfo_pitch_semitones(self.lfo_amount) * lfo_val / 12.0)
             }
@@ -356,6 +358,7 @@ impl SynthLayer {
                     // VERIFIED (D1525): on the firmware chain the displayed Decay is the 40 dB time
                     // (tau = Decay / ln 100: per-pass `a` 0.999799 at 1050 ms and 0.999264 at
                     // 288 ms on the full machine), the settled rate table of the other chains.
+                    // Check: `fw_pitch_decay_time_is_the_40_db_time_with_settled_rates`.
                     let fw_chain = if self.osc_env_to_pitch {
                         self.osc_env_fw_pitch
                     } else {
@@ -371,6 +374,7 @@ impl SynthLayer {
                     // threshold `DM(0xC0DEE)` every pass from the image default 0.5 towards 0
                     // (`lle_engine_run --probe`, synth-osc-env-pitch s7); the single core oracle
                     // of D217 kept the image default.
+                    // Check: `fw_pitch_decay_falls_to_the_note_like_the_full_machine`.
                     v.oenv -= v.oenv * (inv_fs / dec).min(1.0);
                 }
             } else {
@@ -904,6 +908,8 @@ impl SynthLayer {
                 let frac = f32::from(self.kb_track.min(3)) / 3.0;
                 // `fw_cutoff`: the firmware voice word carries the layer octave (VERIFIED, LLE,
                 // `synth-fw-cutoff-keytrack-lle.csv`), so tracking follows the sounding note.
+                // Checks: `lle_key_tracking_rows_follow_note_plus_layer_octave`,
+                // `fw_cutoff_key_tracking_includes_the_layer_octave`.
                 let note = if self.fw_cutoff && strip.is_some() {
                     f32::from(v.note) + 12.0 * f32::from(v.octave)
                 } else {
@@ -1255,5 +1261,12 @@ mod tests {
             frames.iter().any(|f| f[0].abs() > 0.0),
             "placeholder still sounds"
         );
+    }
+
+    #[test]
+    fn the_voice_scale_is_the_stage_gain_word_of_the_saw_row() {
+        use crate::synth::p_words::{type_of, words_of_type};
+        let saw = words_of_type(type_of(0, 2).unwrap()).unwrap();
+        assert_eq!(saw.gain(), VOICE_OSC_SCALE);
     }
 }

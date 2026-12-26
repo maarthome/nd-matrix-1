@@ -578,50 +578,9 @@ crates/nord-core/src/sinc/pitch_law.rs :: fn dsp_step :: no check named
 crates/nord-core/src/sinc/pitch_law.rs :: fn key_ratio :: no check named
 crates/nord-core/src/sinc/pitch_law.rs :: fn zone_word :: no check named
 crates/nord-core/src/sinc/pitch_law.rs :: let mut t = [0u32; 257]; :: no check named
-crates/nord-core/src/synth/arp_pool.rs :: fn range_raw_of_thirds :: no check named
-crates/nord-core/src/synth/arp_rate.rs :: fn step_seconds_at :: no check named
-crates/nord-core/src/synth/arp_step_law.rs :: const RNG_MULTIPLIER :: no check named
-crates/nord-core/src/synth/arp_step_law.rs :: const TOP_NOTE :: no check named
-crates/nord-core/src/synth/arp_step_law.rs :: fn step_law_free_runs :: no check named
-crates/nord-core/src/synth/arp_step_law.rs :: let slots = if self.mono { 1 } else { keys }; :: no check named
 crates/nord-core/src/synth/fw_shape.rs :: const FOUR_THIRDS :: no check named
 crates/nord-core/src/synth/fw_super2.rs :: const BAND_CLIP :: no check named
 crates/nord-core/src/synth/fw_sync1.rs :: const FOUR_THIRDS :: no check named
-crates/nord-core/src/synth/gain_dezip.rs :: const CONTROL_TICK_HZ :: no check named
-crates/nord-core/src/synth/lane_phases.rs :: //! :: no check named
-crates/nord-core/src/synth/layer_pan.rs :: const LAYER_PAN_MAX :: no check named
-crates/nord-core/src/synth/layer_pan.rs :: fn layer_pan_position :: no check named
-crates/nord-core/src/synth/mod.rs :: field fw_pure_waves :: no check named
-crates/nord-core/src/synth/mod.rs :: field fw_res_smooth :: no check named
-crates/nord-core/src/synth/mod.rs :: field fw_resonance :: no check named
-crates/nord-core/src/synth/mod.rs :: field knob_laws :: no check named
-crates/nord-core/src/synth/mod.rs :: field pure_pulse_width :: no check named
-crates/nord-core/src/synth/mod.rs :: field sample_deemphasis :: no check named
-crates/nord-core/src/synth/pattern.rs :: fn pan_gains :: no check named
-crates/nord-core/src/synth/perf.rs :: const PLAIN_GATE_EIGHTHS :: no check named
-crates/nord-core/src/synth/perf.rs :: if !(self.arp_step_law && self.arp_consumes_notes()) { :: no check named
-crates/nord-core/src/synth/render.rs :: LfoDestination::OscPitch => { :: no check named
-crates/nord-core/src/synth/render.rs :: const VOICE_OSC_SCALE :: no check named
-crates/nord-core/src/synth/render.rs :: let fw_chain = if self.osc_env_to_pitch { :: no check named
-crates/nord-core/src/synth/render.rs :: let note = if self.fw_cutoff && strip.is_some() { :: no check named
-crates/nord-core/src/synth/render.rs :: v.oenv -= v.oenv * (inv_fs / dec).min(1.0); :: no check named
-crates/nord-core/src/synth/sample_dyn.rs :: if let Some(frame) = zone.fast_start.filter(|_| fw) { :: no check named
-crates/nord-core/src/synth/sample_dyn.rs :: let fixed = match self.sample_dynamics { :: no check named
-crates/nord-core/src/synth/sample_fade_in.rs :: const STEP_PER_PASS :: no check named
-crates/nord-core/src/synth/sample_follow.rs :: field key :: no check named
-crates/nord-core/src/synth/sample_loop.rs :: //! :: no check named
-crates/nord-core/src/synth/sample_loop.rs :: const DECAY_PASS_HZ :: no check named
-crates/nord-core/src/synth/sample_osc.rs :: const SAMPLE_INTERPOLATION :: no check named
-crates/nord-core/src/synth/sample_preset.rs :: fn sample_key :: no check named
-crates/nord-core/src/synth/sample_unison.rs :: const DETUNE_2_CENTS :: no check named
-crates/nord-core/src/synth/sample_unison.rs :: let cents = match (width, level) { :: no check named
-crates/nord-core/src/synth/tests_osc_lfo.rs :: const DSOUNDMAN_LFO_RATES_HZ :: no check named
-crates/nord-core/src/synth/voice_alloc.rs :: fn sounding_octave :: no check named
-crates/nord-core/src/synth/voice_alloc.rs :: state.noise = super::fw_stages::NOISE_SEED + 1 + k as u32; :: no check named
-crates/nord-core/src/synth/voice_pool.rs :: fn pooled :: no check named
-crates/nord-core/src/synth/voice_pool.rs :: type VictimRank :: no check named
-crates/nord-core/src/synth_morph.rs :: //! :: no check named
-crates/nord-core/src/synth_morph.rs :: fn lfo_norm_to_hz :: no check named
 crates/nord-core/src/synth_morph_fields.rs :: 1 => synth.resonance = norm, :: no check named
 crates/nord-core/src/synth_morph_fields.rs :: 5 => synth.osc_env_amount = norm * 2.0 - 1.0, :: no check named
 crates/nord-core/src/synth_morph_fields.rs :: _ => synth.arp_range_morphed = Some((norm.clamp(0.0, 1.0) *  :: no check named
@@ -1016,5 +975,4 @@ crates/nord-tools/src/piano_stream_census.rs :: const STROKE_RATE_HZ :: no check
 crates/nord-tools/src/piano_voice_census.rs :: //! :: no check named
 crates/nord-tools/src/smp_stream.rs :: const HEADER_BYTES :: no check named
 crates/nord-tools/src/smp_stream.rs :: field word_bits :: no check named
-crates/nord-tools/src/synth_usage/facts.rs :: const ANALOG_CATEGORIES :: no check named
 crates/nord-tools/src/velocity_census.rs :: //! :: no check named

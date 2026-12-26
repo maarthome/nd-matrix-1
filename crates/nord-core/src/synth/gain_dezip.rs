@@ -29,6 +29,8 @@ pub const SY_FRAME_RATE_HZ: f32 = crate::organ::FIRMWARE_FRAME_RATE_HZ as f32;
 /// target at each timer interrupt; the synth voice words are event driven (once per note-on in the
 /// D124 capture) and no firmware task runs at 1 kHz, so the real update instants are unknown, and
 /// the tick phase relative to notes is unknown too (`docs/research/arm-tick-timers.md` s5).
+/// The rate against the OS image: `the_control_tick_is_the_rate_the_arm_gives_the_timer_set_up`
+/// (needs `NS4_WAVE_TABLES`).
 pub const CONTROL_TICK_HZ: f32 = 24_000.0;
 
 /// ASSUMED: the pre-D131 1 kHz control tick (the "1 ms" of the capture script, no firmware
@@ -199,6 +201,18 @@ mod tests {
         b.note_on(60, 100);
         for _ in 0..256 {
             assert_eq!(a.render_frame(), b.render_frame());
+        }
+    }
+
+    #[test]
+    fn the_control_tick_is_the_rate_the_arm_gives_the_timer_set_up() {
+        use crate::dsp_image::tests::{arm_literal, arm_word, code_v166};
+        let Some(code) = code_v166() else { return };
+        // Both callers of the set-up `0xC005019C(dev, half, hz)`: `ldr r2, =hz` and the `bl`.
+        for (ldr, bl) in [(0xC006_99B4, 0xC006_99C0), (0xC006_9B48, 0xC006_9B54)] {
+            assert_eq!(arm_literal(&code, ldr, 2), CONTROL_TICK_HZ as u32);
+            let off = ((arm_word(&code, bl) << 8) as i32) >> 6;
+            assert_eq!((bl + 8).wrapping_add_signed(off), 0xC005_019C);
         }
     }
 }
