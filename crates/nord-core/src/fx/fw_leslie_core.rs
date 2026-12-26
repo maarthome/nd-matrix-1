@@ -155,8 +155,12 @@ pub(super) struct Core<F: Fp> {
     /// for a word in no window); empty when the span is too wide, then [`Core::slot`] is used.
     pub(super) fast: Box<[u32]>,
     pub(super) fast_lo: u32,
-    /// Run the hand written chunks (`fw_leslie_native_*.rs`) instead of the generated ones.
+    /// Run the hand written equations (`fw_leslie_eq_*.rs`) instead of the tagged chunks.
     pub(super) native: bool,
+    /// The two sample pairs the input stages of the equations hand on (`fw_leslie_eq_main.rs`).
+    pub(super) input: [[F; 2]; 2],
+    /// The two drive ramps of the current call.
+    pub(super) ramps: [[F; 2]; 2],
     ring: RingAdvance,
     calls: u64,
     #[cfg(test)]
@@ -197,6 +201,8 @@ impl<F: Fp> Core<F> {
             win,
             mem: vec![0u32; total as usize].into_boxed_slice(),
             native: true,
+            input: [[F::from_word(0); 2]; 2],
+            ramps: [[F::from_word(0); 2]; 2],
             ring: RingAdvance::ADVANCE,
             calls: 0,
             #[cfg(test)]
@@ -288,6 +294,8 @@ impl<F: Fp> Core<F> {
             win,
             mem: vec![0u32; total as usize].into_boxed_slice(),
             native: false,
+            input: [[F::from_word(0); 2]; 2],
+            ramps: [[F::from_word(0); 2]; 2],
             ring: RingAdvance::FROZEN,
             calls: 0,
             #[cfg(test)]
@@ -373,10 +381,7 @@ impl<F: Fp> Core<F> {
     fn run_main(&mut self) {
         if self.native {
             self.rotor();
-            self.typed_b();
-            self.typed_c();
-            self.typed_d();
-            self.typed_e();
+            self.main_equations();
             return;
         }
         self.main_a();
@@ -464,6 +469,11 @@ impl<F: Fp> Core<F> {
     #[inline(always)]
     pub(super) fn r(&self, n: usize) -> P<F> {
         self.rg[n]
+    }
+
+    /// Register `n` as words.
+    pub(super) fn r_words(&self, n: usize) -> [u32; 2] {
+        [self.rg[n][0].wd(), self.rg[n][1].wd()]
     }
 
     pub(super) fn ld(&self, a: u32) -> P<F> {

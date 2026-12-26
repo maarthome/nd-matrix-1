@@ -127,7 +127,7 @@ mod tests {
         for e in corpus() {
             *per_kind.entry(e.kind.name()).or_insert(0) += 1;
         }
-        // VERIFIED: the counts below are what `parse` reads from the two committed case files
+        // Tested: the counts below are what `parse` reads from the two committed case files
         // (this test; a change to the census files must update them on purpose)
         let want = [
             ("14a", 135),

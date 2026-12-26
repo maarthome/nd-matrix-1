@@ -12,10 +12,11 @@ it into
 * the filter-envelope velocity factor `F = G / 128` at `DM(0xC2723)` when `kFltEnvVel` is on
   (strip 0 word 19 = 0.0, strip 6 word 19 = 1.0), else 1.0.
 
-    python tools/synth_velocity_law.py --check   # model against the committed CSV (no firmware)
     python tools/synth_velocity_law.py oracle    # re-measure with `sharc-org` (local ORG image)
+    python tools/synth_velocity_law.py --check   # model against that local series
 
-The firmware image is read only by the `oracle` command and never stored. Evidence:
+The firmware image is read only by the `oracle` command and never stored; the series goes to
+`target/` and is not tracked (D128). Evidence:
 `docs/research/synth-velocity.md`.
 """
 
@@ -27,10 +28,10 @@ import struct
 import sys
 from pathlib import Path
 
-CSV_PATH = Path(__file__).resolve().parent.parent / "docs/research/data/synth-velocity-law.csv"
+CSV_PATH = Path(__file__).resolve().parent.parent / "target/synth-velocity-law.csv"
 
 # VERIFIED: `kAmpEnvVel` words of strip 0 (a) and strip 6 (b) for the settings 0..3
-# (docs/research/data/synth-knob-laws.csv rows 0x131, `q16` cell).
+# (`tools/arm_edit_knobs.py`, id 0x131, `q16` cell).
 AMP_A = (0x3F800000, 0x3F004DCE, 0x3E809BCC, 0x3E00E9F9)
 AMP_B = (0x00000000, 0x3F41FB22, 0x3FAAB6D5, 0x3FEF4782)
 SETTINGS = (0, 1, 2, 3)
@@ -134,7 +135,7 @@ def oracle_rows(sharc_org: str, image: str) -> list[tuple[str, int, int, int]]: 
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("cmd", nargs="?", choices=("oracle",))
-    ap.add_argument("--check", action="store_true", help="compare the model with the committed CSV")
+    ap.add_argument("--check", action="store_true", help="compare the model with the local series")
     ap.add_argument("--out", type=Path, default=CSV_PATH)
     ns = ap.parse_args(argv)
     if ns.cmd == "oracle":

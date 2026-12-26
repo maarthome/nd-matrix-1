@@ -8,7 +8,8 @@ This script reads the same model and emits the same steps with the register tags
 generation time: a register lane is a Rust local that is a `u32` word, an `F` float or, where the
 code joins two kinds, a `V`. No memory layout, no firmware bytes and no listing are read, only the
 model's syntax tree. The result is `fw_leslie_typed_a.rs ..`, which `Core::call` runs when the
-native path is on (part `a` is hand written equations, see `EQUATIONS`); the tagged port stays as the oracle (`tests_fw_leslie_native.rs` compares
+native path is on. The parts in `EQUATIONS` are hand written and only the cabinet routine is
+still emitted; the tagged port stays as the oracle (`tests_fw_leslie_native.rs` compares
 every register, tag, pointer, flag and memory word after each call).
 
     python tools/fx_leslie_typed_gen.py            # rewrite the typed files
@@ -26,9 +27,9 @@ ROOT = Path(__file__).resolve().parents[1]
 MODEL = ROOT / "tools" / "fx_model_leslie.py"
 FX_DIR = ROOT / "crates" / "nord-core" / "src" / "fx"
 CHUNK = 300  # instructions per generated file
-#: Parts written by hand as equations instead (`fw_leslie_eq_rotor.rs` is part `a`). Their
-#: steps are still typed here, so the later parts keep the same register types.
-EQUATIONS = {"a"}
+#: Parts written by hand as equations instead (`fw_leslie_eq_rotor.rs`, `_main`, `_taps`, `_out`). Their
+#: steps are still walked here, so the callee part is emitted as before.
+EQUATIONS = {"a", "b", "c", "d", "e"}
 SUFFIX = "abcdefgh"
 MAX_LOOP = 64
 
