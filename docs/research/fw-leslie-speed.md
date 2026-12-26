@@ -225,3 +225,29 @@ Switching the denormal flush off, or the direct table check of the pair accesses
 
 - The main body (1,440 steps) as equations, then delete the generated files (`ns4-swb2`). Gain not measured.
 - Measure `bench --gui --layers 3 --paced --leslie firmware` on the owner's machine.
+
+## The rotor section as hand written equations (2026-12-26)
+
+- **Checked:** 2026-12-26.
+- **Sources (local):** `crates/nord-core/src/fx/fw_leslie_eq_rotor.rs`, `tests_fw_leslie_eq.rs`, `tests_fw_leslie_native.rs`; `ns4 bench --scenario organ-leslie`; `valgrind --tool=callgrind`; a scratch timer of `FwLeslie::process_block` (3,000 calls, best of 60), not committed. Numbers only.
+- **Question:** what does the next section of the main body (`ns4-swb2`) give?
+
+### What was done
+
+The first 300 steps (`0x1256AD..=0x12592C`: rotor phases, rotor table lookups, depth smoothing, cross fades, the speed counter delay) are equations. `fw_leslie_typed_a.rs` is deleted and `tools/fx_leslie_typed_gen.py` skips that part. Registers with their tags, pointers, flags and memory equal the tagged port after every call, single precision and 40 bit, also with random limit, gate, phase and coefficient words (both clamp branches). The oracle goldens pass.
+
+### Results
+
+4 vCPU cloud VM, shared, release, EMPIRICAL.
+
+| Measure | Before | After |
+|---|---|---|
+| `FwLeslie::process_block`, one call, median of 7 interleaved runs | 5.93 us | 5.50 us (-7 %, one outlier of 8.8 us left in the median) |
+| Instructions of the timer process, callgrind | 10.05 G | 9.72 G (-3 %) |
+| Output hash, timer and `organ-leslie` | equal | equal |
+
+`ns4 bench --scenario organ-leslie` (mean ms per block, 7 interleaved runs, median): workers auto 0.884 before, 0.944 after; no workers 1.220 before, 1.224 after. The spread between runs (0.72 to 2.05 ms) is far above the expected gain of about 0.03 ms per 128 frame block (derived), so the bench cannot show it.
+
+### Budget
+
+**Not met.** 1,140 main body steps (`typed_b..e`) and the tagged port are still generated.

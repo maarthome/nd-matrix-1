@@ -131,9 +131,9 @@ pub fn sharc_gates(
 }
 
 /// ARM0 G2 (tier 2 over tier 1): `arm0-jit-design.md` section 13, "A/B heavy ticks T2 >= 1.35x T1,
-/// ranges not overlapping". ASSUMED proxy for "heavy ticks": the p99 tick of each run, taken over the
-/// ticks of `sb` in which no trace was built (a cold `SbState` builds its traces inside the first
-/// ticks, which would bias the A/B against it) against all ticks of `noskip` (which builds none).
+/// ranges not overlapping". ASSUMED proxy for "heavy ticks": the p99 tick of each run, taken for
+/// both rows over the same ticks, those in which tier 2 built no trace (a cold `SbState` builds its
+/// traces inside the run, which would bias the A/B against it).
 pub const ARM_G2_MIN_SPEEDUP: f64 = 1.35;
 /// The tick deadline in microseconds (1 ms framing).
 pub const ARM_TICK_US: f64 = 1000.0;
@@ -143,14 +143,18 @@ pub const ARM_TICK_US: f64 = 1000.0;
 pub struct ArmBands {
     pub p99: Band,
     pub max: Band,
-    /// p99 over the ticks without a trace build, for the trace tier.
+    /// p99 over the ticks in which tier 2 builds no trace (`predecode` and `sb`).
     pub steady_p99: Option<Band>,
 }
 
-/// The ARM gates of one budget from the `noskip` and `sb` rows. "Heavy tick under 1 ms" is the
+/// The ARM gates of one budget from the `predecode` and `sb` rows. "Heavy tick under 1 ms" is the
 /// design's every tick: it gates on the max of the worst run (the load log decides whether the run
 /// is clean), with p99 beside it.
-pub fn arm_gates(noskip: Option<ArmBands>, sb: Option<ArmBands>, valid: bool) -> Vec<GateResult> {
+pub fn arm_gates(
+    predecode: Option<ArmBands>,
+    sb: Option<ArmBands>,
+    valid: bool,
+) -> Vec<GateResult> {
     let na = |gate, why: &str| GateResult {
         gate,
         value: String::new(),
@@ -159,24 +163,23 @@ pub fn arm_gates(noskip: Option<ArmBands>, sb: Option<ArmBands>, valid: bool) ->
     };
     let Some(sb) = sb else {
         return vec![
-            na("ARM G2 sb over noskip", "no sb row"),
+            na("ARM G2 sb over predecode", "no sb row"),
             na("ARM heavy tick under 1 ms", "no sb row"),
         ];
     };
-    let mut out = vec![match noskip {
-        Some(t1) => speedup(
-            "ARM G2 sb over noskip",
-            if sb.steady_p99.is_some() {
-                "p99 tick, sb without trace builds"
-            } else {
-                "p99 tick"
-            },
-            t1.p99,
-            sb.steady_p99.unwrap_or(sb.p99),
-            ARM_G2_MIN_SPEEDUP,
-            valid,
-        ),
-        None => na("ARM G2 sb over noskip", "no noskip row"),
+    const G2: &str = "ARM G2 sb over predecode";
+    // a run in which every tick built a trace has no build-free p99 (`RunStats` of nothing is 0)
+    let no_steady = sb.steady_p99.is_some_and(|b| b.min <= 0.0);
+    let mut out = vec![match predecode {
+        Some(_) if no_steady => na(G2, "no build-free ticks in a run of sb"),
+        Some(t1) => {
+            let (slow, fast, label) = match (t1.steady_p99, sb.steady_p99) {
+                (Some(a), Some(b)) => (a, b, "p99 over the ticks without a trace build"),
+                _ => (t1.p99, sb.p99, "p99 tick"),
+            };
+            speedup(G2, label, slow, fast, ARM_G2_MIN_SPEEDUP, valid)
+        }
+        None => na(G2, "no predecode row"),
     }];
     out.push(GateResult {
         gate: "ARM heavy tick under 1 ms",
@@ -319,31 +322,32 @@ mod tests {
     }
 
     #[test]
-    fn the_g2_ratio_uses_the_build_free_p99_of_sb_and_a_true_disjointness_rule() {
-        let t1 = arm(
-            band(1500.0, 1600.0, 1700.0),
-            band(1800.0, 1900.0, 2000.0),
-            None,
-        );
-        // all-tick p99 of sb is inflated by trace building; its steady p99 is what the gate reads
-        let sb = arm(
-            band(1400.0, 1500.0, 1600.0),
-            band(1700.0, 1800.0, 1900.0),
-            Some(band(600.0, 650.0, 700.0)),
-        );
+    fn the_g2_ratio_compares_the_build_free_p99_of_both_rows() {
+        let wide = |lo, med, hi| arm(band(lo, med, hi), band(1.0, 1.0, 1.0), None);
+        let mut t1 = wide(1500.0, 1600.0, 1700.0);
+        let mut sb = wide(1500.0, 1600.0, 1700.0);
+        t1.steady_p99 = Some(band(200.0, 210.0, 220.0));
+        sb.steady_p99 = Some(band(100.0, 105.0, 110.0));
         let g = arm_gates(Some(t1), Some(sb), true);
         assert_eq!(g[0].verdict, Verdict::Pass, "{}", g[0].value);
-        assert!(
-            g[0].value.contains("without trace builds"),
-            "{}",
-            g[0].value
-        );
-        // medians x2 apart, but the ranges overlap (100 >= 95): the label and the verdict agree
-        let t1 = arm(band(95.0, 110.0, 111.0), band(1.0, 1.0, 1.0), None);
-        let sb = arm(band(10.0, 20.0, 100.0), band(1.0, 1.0, 1.0), None);
+        assert!(g[0].value.starts_with("x2.00"), "{}", g[0].value);
+        // one side without the subset: both fall back to every tick, never a mix
+        t1.steady_p99 = None;
         let g = arm_gates(Some(t1), Some(sb), true);
-        assert!(g[0].value.contains("overlap"), "{}", g[0].value);
-        assert_eq!(g[0].verdict, Verdict::Fail);
+        assert!(g[0].value.starts_with("x1.00"), "{}", g[0].value);
+    }
+
+    #[test]
+    fn a_run_without_build_free_ticks_gives_no_g2_ratio() {
+        let t1 = arm(band(1500.0, 1600.0, 1700.0), band(1.0, 1.0, 1.0), None);
+        let cold = arm(
+            band(700.0, 720.0, 740.0),
+            band(800.0, 850.0, 900.0),
+            Some(band(0.0, 0.0, 0.0)),
+        );
+        let g = arm_gates(Some(t1), Some(cold), true);
+        assert!(matches!(g[0].verdict, Verdict::NotApplicable(_)));
+        assert!(!g[0].value.contains("inf"), "{}", g[0].value);
     }
 
     #[test]

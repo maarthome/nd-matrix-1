@@ -60,10 +60,6 @@ name = "arm-sb-bench"
 path = "src/bin/arm_sb_bench.rs"
 
 [[bin]]
-name = "arm-sb-ab"
-path = "src/bin/arm_sb_ab.rs"
-
-[[bin]]
 name = "uop-report"
 path = "src/bin/uop_report.rs"
 

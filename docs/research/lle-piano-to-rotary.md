@@ -54,6 +54,35 @@ uv run python tools/lle_census_metrics.py measure --work W --out W.csv
 NS4_LLE_DIR=DIR cargo test --release -p nord-lle --test rotary_loop -- --nocapture
 ```
 
+## 5. Reverb on the two To Rotary programs (`ns4-69p5`, 2026-12-26)
+
+`main` @ `be066b4c`, OS v1.66, factory bank. Both are factory programs with the piano on amp type 7, so they are the capture that D148 asked for. `--ablate reverb` (new) switches the reverb of every block off on both sides and keeps the amp, so the Leslie stays. Held is note on to note off; "after" starts at note off and runs to the end of the 0.58 s render. "Reverb part" is the wet render minus the render without reverb, in dB under the wet render. The native file is shifted by 37 frames first (below). All **EMPIRICAL**, one deterministic run.
+
+| Program (reverb amount A / B) | Side | Reverb part, held | Reverb part, after | Wet level after release, dBFS |
+|---|---|---:|---:|---:|
+| Rotor Clav (19 / 39 of 127) | LLE | -23.3 | -7.3 | -46.4 |
+| | native | -27.4 | -21.8 | -36.3 |
+| Rotor EP (45 / 37) | LLE | -17.8 | -11.7 | -27.4 |
+| | native | -17.9 | -13.7 | -21.4 |
+
+| Census gap, native minus LLE | Rotor Clav: reverb on / off | Rotor EP: reverb on / off |
+|---|---:|---:|
+| Level (dB, not anchored) | 1.8 / 1.9 | 3.1 / 3.2 |
+| Colour (dB) | 6.0 / 6.9 | 4.9 / 5.0 |
+| Tail (dB) | 11.7 / 43.6 | 2.6 / 2.2 |
+
+- **The reverb behind the Leslie agrees:** on Rotor EP the reverb part matches within 0.1 dB held and 2 dB after the release; on Rotor Clav native is 4 dB lower held.
+- **The Rotor Clav tail gap is not the reverb.** With reverb off on both sides the native release is 44 dB above the LLE. The piano release is the open part there; the reverb tail hides it in the census row.
+- **Native delays the whole render by 37 frames when the reverb is on** (43,402 Hz render; correlation of on against off 0.999 and 0.986 at lag 37). The LLE has lag 0. The cause was not traced.
+- The FX to PNO bus stays ASSUMED (section 1, finding 5). No hardware recording.
+
+```bash
+for k in on off; do   # off: add --ablate reverb to lle_census_native
+  target/release/lle_census_native BK.ns4b W/$k --ticks 14000 --event 1500:on:60:100 --event 9500:off:60 --only-file LIST
+  NS4_LLE_TO_ROTARY=1 uv run python tools/lle_full_census.py run --work W/$k --lle-dir DIR --backup BK.ns4b
+done
+```
+
 ## Implications
 
 - The two piano To Rotary programs can be compared. Their rows keep the `piano_to_rotary` flag, which `lle_census_native` writes for the configuration without the switch.

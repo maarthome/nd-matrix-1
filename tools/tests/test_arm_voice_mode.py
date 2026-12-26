@@ -85,3 +85,10 @@ def test_arp_gate_sets_run_and_gate_mode_and_clears_the_clock_bit():
     changed = sum(bin(a ^ b).count("1") for a, b in zip(before, patched, strict=True))
     wanted = {"run": 1, "mode": 2, "mst_clk": 0}
     assert changed == sum(bin(field(before, n) ^ v).count("1") for n, v in wanted.items())
+
+
+def test_hold_gaps_bracket_the_return_window():
+    assert vm.gap_ticks(80) == 0x780
+    back = [2 * ms for ms in vm.HOLD_GAPS_MS]
+    assert max(t for t in back if t < 80) == 70
+    assert min(t for t in back if t >= 80) == 90

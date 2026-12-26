@@ -66,7 +66,7 @@ Both ranges of the stub are therefore shorter than the DMA blocks and cover only
 | Item | State |
 |---|---|
 | DAI pin routing of FX, PNO, ORG | Raw register values only (section 6). The SRU field codes of the ADSP-2157x are not in the repository; the 21489 table must not be applied to them |
-| Board wiring (which pin reaches which chip) | No schematic; OQ102 |
+| Board wiring (which pin reaches which chip) | No schematic; OQ105 |
 | Hop latency | Ring depth is two halves on every ring. Whether a hop costs one or two passes depends on the DMA start phase and which half a pass reads: not derived. `AudioBus` keeps one tick (ASSUMED) |
 | Phase of FX against tone passes | Each chip is started by its own transmit ring; the clock that drives the rings is outside the chips |
 | `default_routes` | Unchanged. Its `fx1 -> fx2` and all-into-`fx1` shape does not follow from the rings; `--fx-routing firmware` (D482) is the route that does, for the strips, SY and SMP |
