@@ -3103,6 +3103,7 @@ dependencies = [
  "nord-gui",
  "nord-lle",
  "nord-panel",
+ "nord-testskip",
  "serde",
  "serde_json",
  "vst3",

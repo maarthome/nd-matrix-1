@@ -120,7 +120,7 @@ mod tests {
     #[test]
     fn the_real_engine_fills_blocks_and_reports_its_speed() {
         let Some(dir) = image_dir(std::env::var(DIR_ENV).ok().as_deref()) else {
-            eprintln!("skipped: {DIR_ENV} not set");
+            nord_testskip::skip(format_args!("{DIR_ENV} not set"));
             return;
         };
         let mut e = build(&dir, 48_000).unwrap();
