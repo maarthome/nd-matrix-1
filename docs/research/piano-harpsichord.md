@@ -38,7 +38,7 @@ French Harpsi program, effects off, note 60, native minus LLE, RMS 10 to 237 ms 
 | 100 | +3.1 | +6.5 |
 | 127 | +6.5 | +6.5 |
 
-With the switch the gap is one constant, the offset every piano has against this oracle (median +7.4 dB over 83 piano programs, ns4-gf6r). EMPIRICAL (one program, five velocities).
+With the switch the gap is one constant, the offset every piano has against this oracle (median +7.4 dB over 83 piano programs before D1726, +6.9 with it, ns4-gf6r). EMPIRICAL (one program, five velocities).
 
 Release, 300 ms after the note off, velocity 100: the old key-up record correlates 0.32 with the LLE at +7.9 dB; the ARM's record 0.98 at +5.7 dB. The `X >> 2` shift does not change the release; the ARM selector is under the same switch.
 
