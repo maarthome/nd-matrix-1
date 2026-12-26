@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-26T12:00:00Z
+updated_at: 2026-12-26T21:00:00Z
 parent: ns4-lle1
 ---
 
@@ -40,3 +40,7 @@ None yet: audit entry only. Related: `ns4-hdqg`, `docs/research/sy-pitch-writer-
 left: tuner recording, the kernel key still uses the struck note (`synth/render.rs`, `kernel_for_key(v.note)`), `--sample-pitch fw` is off by default, and the audit and spec update with that.
 
 2026-12-26 W18: under `--sample-pitch fw` the kernel key carries Octave Shift (same kernel as the LLE on 921 of 922 plain voices) and the sample's `\0map` fine tune is applied (909 of 922 within 0.02 cents) ([sample-pitch-census](../docs/research/sample-pitch-census.md) sections 12 and 13). Left: tuner recording (not available in the cloud), the default flip (owner).
+
+2026-12-26 web hunt: no dry, long sample note alone was found in public audio ([synth-recordings-web-hunt](../docs/research/synth-recordings-web-hunt.md)). Left: tuner recording, default flip (owner).
+
+2026-12-26 forum recordings ([forum-two-grands-reverb-smp](../docs/research/forum-two-grands-reverb-smp.md)): the sample layer of thread 27487 is not in the factory bank or vendor catalog, so it gives no tuner comparison.

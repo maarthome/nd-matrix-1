@@ -5,7 +5,7 @@
 //!
 //! OWNER: W2-FIXED. [`add`] and [`sub`] are shared with the dual add/subtract and the
 //! multifunction forms (`multi.rs`). Provenance of this file: every result and flag below is
-//! VERIFIED equal to the interpreter for every opcode on edge and random operands, SIMD on and
+//! Tested equal to the interpreter for every opcode on edge and random operands, SIMD on and
 //! off, by `alu_ops_equal_the_interpreter`, and for the saturated and wrapped results at the
 //! edges of the 32 bit range by `saturation_and_wraparound_give_the_interpreters_values`
 //! (`diff_ops.rs`); the semantics themselves are those of the interpreter source cited above.

@@ -4,7 +4,7 @@ title: Host-scale taps per engine (SY unsaturated, PNO2 post gain, SMP program l
 status: in-progress
 type: task
 created_at: 2026-12-07T19:34:32Z
-updated_at: 2026-12-26T22:00:00Z
+updated_at: 2026-12-26T22:30:00Z
 ---
 
 **Context**
@@ -33,7 +33,9 @@ Layer B bus: blocked on ns4-veju (FFS mount does not yet reach a firmware-driven
 
 2026-12-26 (W16): the host-scale test on the census host buffer ([host-scale-taps](../docs/research/host-scale-taps.md) section 4): sample and organ sets are within the bounds, synth and piano are not. `--bus-layers` was not run; both boxes stay open.
 
-2026-12-26 (later): `--bus-layers` census run over all 151 piano programs (`--bus-only`) and a cause per program for all 384 ([host-scale-taps](../docs/research/host-scale-taps.md) section 5). Both boxes stay open.
+2026-12-26 (LLE session): the layer A bus census is run (150 programs, [host-scale-taps](../docs/research/host-scale-taps.md) s5): piano-only SD 3.5 dB, correlation 0.59, so not host scale. Left: a cause per program for the wide cases, layer B (a directory index per sound), the SY and PNO core 2 taps.
 
-- Criterion 1: causes 6 (longer arp hold, opt-in) and 7 (verdict per program: 6 quiet on the firmware, 9 native quieter, 1 no oracle) are answered. Left: 1 (PNO 2 window: corr 0.19, needs a live FX unit), 3 (layer bus: SD 3.6 dB in bounds, corr 0.59 under 0.7), 10 (Unclocked Pad still silent in the chain harness).
-- Criterion 2: cause per program and the note are done, and the native and layer bus parts of the census are rerun. Left: the ring taps of 345 programs were not rerun (39 rerun, all within 0.1 dB of 2026-12-23); `program_rank_chain.py` without `--bus-only`, about 7 h at two jobs.
+2026-12-26 (later): a cause per program for all 384 ([host-scale-taps](../docs/research/host-scale-taps.md) section 6). Both boxes stay open.
+
+- Criterion 1: causes 6 (longer arp hold, opt-in) and 7 (verdict per program: 6 quiet on the firmware, 9 native quieter, 1 no oracle) are answered. Left: 1 (PNO 2 window: corr 0.19, needs a live FX unit), 3 (layer bus, section 5: SD in bounds, corr under 0.7), 10 (Unclocked Pad still silent in the chain harness).
+- Criterion 2: cause per program and the note are done, and the native renders and layer A bus are rerun. Left: the ring taps of 345 programs were not rerun (39 rerun, all within 0.1 dB of 2026-12-23): `program_rank_chain.py`, about 7 h at two jobs.

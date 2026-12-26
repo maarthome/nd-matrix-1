@@ -14,6 +14,8 @@ are sent to the keybed UART and the PNO key status words (DM `0xC1DCC + voice`) 
         --eeprom target/oled/eeprom.bin --program "$P"
     uv run --with unicorn python tools/arm_voice_mode.py strip $C/bank0_CODE.bin $C/bank0_SRAM.bin \
         --cache target/keydown.snap
+    uv run --with unicorn python tools/arm_voice_mode.py hold $C/bank0_CODE.bin $C/bank0_SRAM.bin \
+        --eeprom target/oled/eeprom.bin --program "$P"
     python tools/arm_voice_mode.py patch "$P" target/patched.ns4p --legato 1 --glide 90
 
 `patch` output feeds `make_program_eeprom.py` for the low-level (LLE) glide check. A boot takes
@@ -68,6 +70,32 @@ SEQUENCES = {
         ("off", 64),
     ],
 }
+
+# `hold`: 67 then 60 held `gap` ms each, then 60 released. The return target (67) was pressed
+# `2 * gap` ms before the release.
+HOLD_SEQUENCE = [("on", 67, 100), ("on", 60, 80), ("off", 60), ("off", 67)]
+HOLD_GAPS_MS = (10, 35, 45, 200)
+TICKS_PER_MS = 24  # VERIFIED (D130): the 24 kHz timer counter `0x80001DC0`
+
+# The same under a full sustain pedal: `(label, ms after each key down, ms from key-up to lift)`.
+# the last one strikes the target 220 ms before the lift but 20 ms before the key-up.
+PEDAL_HOLD_CASES = (("close", 10, 10), ("old-target", 200, 10), ("late-lift", 10, 200))
+
+
+def pedal_hold_sequence(first: int, second: int, held_ms: int, lift_ms: int) -> list[tuple]:
+    """`first` then `second` under the pedal, `second` released, then the pedal lifted.
+    `("wait", ms)` events let time pass."""
+    return [
+        ("sus", 127),
+        ("on", first, 100),
+        ("wait", held_ms),
+        ("on", second, 80),
+        ("wait", held_ms),
+        ("off", second),
+        ("wait", lift_ms),
+        ("sus", 0),
+    ]
+
 
 # Pedal events are `(sus|sos, value)` beside the keys: CC64 sustain (127 full, 64 half) and CC66.
 PEDAL_CC = {"sus": 64, "sos": 66}
@@ -229,8 +257,14 @@ def boot(code: Path, sram: Path, eeprom: bytes, program: bytes):  # pragma: no c
     return session, rig
 
 
-def play(session, rig, sequence, ticks: int = 8):  # pragma: no cover - firmware
+def gap_ticks(ms: int) -> int:
+    """Timer ticks in `ms` milliseconds."""
+    return ms * TICKS_PER_MS
+
+
+def play(session, rig, sequence, ticks: int = 8, insns: int | None = None):  # pragma: no cover
     """`(event, key words)` per event, from the settled state."""
+    import arm_steady as ast
     import arm_sy_voice as sv
 
     emu = session.emu
@@ -238,10 +272,16 @@ def play(session, rig, sequence, ticks: int = 8):  # pragma: no cover - firmware
     result = []
     for event in sequence:
         emu.clear_messages()
-        rig.send(midi(event))
+        waiting = event[0] == "wait"
+        if not waiting:
+            rig.send(midi(event))
         messages = []
-        for _ in range(ticks):
-            messages += [m for _, m in rig.tick(1)]
+        for _ in range(gap_ticks(event[1]) if waiting else ticks):
+            if insns is None:
+                messages += [m for _, m in rig.tick(1)]
+            else:  # one timer interrupt per `insns` instructions, cheap enough for long holds
+                ast.run_ticking(emu, insns, per_tick=insns)
+                messages += emu.messages
             emu.clear_messages()
             sv.pump(emu)
             messages += emu.messages
@@ -255,6 +295,9 @@ def format_result(result) -> str:
     """One line per sequence: `on67@100[...]  off64[...]`."""
     out = []
     for event, words in result:
+        if event[0] == "wait" and not words:
+            out.append(f"wait{event[1]}ms")
+            continue
         head = f"{event[0]}{event[1]}" + (f"@{event[2]}" if len(event) > 2 else "")
         out.append(head + "[" + " ".join(w.text() for w in words) + "]")
     return "  ".join(out)
@@ -289,11 +332,11 @@ def strip_words(code: Path, sram: Path, cache: Path | None):  # pragma: no cover
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)
-    for name in ("keys", "pedal", "strip"):
+    for name in ("keys", "pedal", "hold", "strip"):
         p = sub.add_parser(name)
         p.add_argument("image", type=Path)
         p.add_argument("sram", type=Path)
-    for name in ("keys", "pedal"):
+    for name in ("keys", "pedal", "hold"):
         sub.choices[name].add_argument("--eeprom", type=Path, required=True)
         sub.choices[name].add_argument("--program", type=Path, required=True)
     sub.choices["pedal"].add_argument(
@@ -315,6 +358,25 @@ def main(argv: list[str] | None = None) -> int:
     elif ns.command == "strip":  # pragma: no cover - firmware
         for mode, words in strip_words(ns.image, ns.sram, ns.cache).items():
             print(f"mode {mode}: " + " ".join(f"{a:#x}={v:#010x}" for a, v in words.items()))
+    elif ns.command == "hold":  # pragma: no cover - firmware
+        import arm_arp_events as ev
+
+        eeprom, program = ns.eeprom.read_bytes(), ns.program.read_bytes()
+        for prio in (0, 1, 2):
+            patched = patch_program(program, mono=1, legato=0, prio=prio)
+            session, rig = boot(ns.image, ns.sram, eeprom, patched)
+            notes = (60, 67) if prio == 2 else (67, 60)  # the second key is the one that sounds
+            sequence = [
+                (kind, notes[0] if note == 67 else notes[1], *rest)
+                for kind, note, *rest in HOLD_SEQUENCE
+            ]
+            for gap in HOLD_GAPS_MS:
+                result = play(session, rig, sequence, gap_ticks(gap), ev.INSNS_PER_TICK)
+                print(f"prio{prio} gap {gap} ms: {format_result(result)}", flush=True)
+            for label, held, lift in PEDAL_HOLD_CASES if prio else ():
+                sequence = pedal_hold_sequence(notes[0], notes[1], held, lift)
+                result = play(session, rig, sequence, insns=ev.INSNS_PER_TICK)
+                print(f"prio{prio} pedal {label}: {format_result(result)}", flush=True)
     else:  # pragma: no cover - firmware
         eeprom, program = ns.eeprom.read_bytes(), ns.program.read_bytes()
         sequences = PEDAL_SEQUENCES if ns.command == "pedal" else SEQUENCES

@@ -97,7 +97,7 @@ enum Slot {
     SysLoad,
 }
 
-/// The system registers a load may write: MODE1, MODE2 and IMASK. VERIFIED: the numbers the
+/// The system registers a load may write: MODE1, MODE2 and IMASK. Same as: the numbers the
 /// `h_flow` tests use (`diff_events.rs`: 0x72 MODE1, 0x7B IMASK; 0x73 is the next register).
 const SYS_REGS: [u8; 3] = [0x72, 0x73, 0x7B];
 

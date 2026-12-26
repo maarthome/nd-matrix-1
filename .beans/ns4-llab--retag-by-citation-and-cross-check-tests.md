@@ -21,9 +21,9 @@ No `ASSUMED` tag is left on a constant the LLE output depends on where firmware,
 - [ ] A test shows each comm's messages land only on words that exist in that image and that comm 4 descriptors pass `SmpRefill`; a documented command logs `comm` at the flow-control routine on an SMP descriptor
 - [x] A test ties the constants of `dsp_return.rs` and `live_sy.rs`; `DM(0x92196)` and `DM(0x9219A)` are read from the SY image after init
 - [x] `parse_strokes` runs over the user's `.npno` files and the stroke counts match each file's directory; a test pins the ring-half toggle of `live_smp.rs:51`
-- [ ] An `AccessLog` census per preset backs `load.rs:13,97`; `router.skipped` is 0 after a long run
+- [x] An `AccessLog` census per preset backs `load.rs:13,97`; `router.skipped` is 0 after a long run
 - [x] No behaviour changes; fmt, clippy, tests and `python tools/check_tests.py` pass
-- [ ] Every tag touched is changed in the doc comment next to the item and mirrored in its spec in the same PR (`.agents/rules/provenance-in-code.md`); what stays unresolved moves to `docs/OPEN-QUESTIONS.md`
+- [x] Every tag touched is changed in the doc comment next to the item and mirrored in its spec in the same PR (`.agents/rules/provenance-in-code.md`); what stays unresolved moves to `docs/OPEN-QUESTIONS.md`
 - [x] The row is removed from the audit note, or its target tag is recorded there (`docs/research/lle-assumption-audit.md`)
 
 ## Progress 2026-12-20
@@ -40,3 +40,5 @@ Any change of engine behaviour.
 2026-12-26 sweep: left: criteria 1 to 4 and 6: no comm-words test or SMP `comm` log, no image-backed check of the SY idle words, no Rust `parse_strokes` run over `.npno` files, no `AccessLog` census or `router.skipped` result.
 
 2026-12-26: criteria 2 and 3 done ([lle-image-checks](../docs/research/lle-image-checks.md): SY masks read from the image, `parse_strokes` on 38 files / 20,008 strokes; `crates/nord-lle/tests/lle_image_checks.rs`). Still open: 1 (no comm word test or `comm` log), 4 (census exists, but `router.skipped` 0 is from a 2 s run with one note and SY got no message), 6.
+
+2026-12-26 (follow-up): criteria 4 and 6 done ([lle-image-checks](../docs/research/lle-image-checks.md) s6: census with messages in all eight slots, `router.skipped` 0 after a 10 s run; `route.rs` and the spec retagged). Criterion 1 stays open, narrowed (s5): `lle_engine_run --flow-comm` logs comm 4 at the flow control routine for the SMP descriptors, and every FX, PNO and ORG word lies in its own image (`tools/lle_msg_words.py`). SY and SMP also get words at `0x0400_0000` and above, which no image holds (not established whether external memory or commands), so "only on words that exist in that image" does not hold for comm 3 and 4. Settling it needs the SY and SMP receive code.

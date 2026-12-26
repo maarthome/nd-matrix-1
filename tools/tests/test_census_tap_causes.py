@@ -36,18 +36,6 @@ def test_a_tap_is_host_scale_only_with_a_small_spread_and_a_correlation():
     assert "| b | 3 |" in tc.table([flat])
 
 
-def test_the_bus_is_compared_in_dac_terms_for_piano_alone_with_and_without_the_level():
-    rows = [row(entry="p", engines="piano"), row(entry="m", engines="piano+synth")]
-    chain = [{"entry": e, "bus": {"A": {"held_rms_db": -30.0}}} for e in ("p", "m")]
-    expect = {"p": {"layers": {"piano_a": {"level": 0.5, "gain": 1.0}}}}
-
-    got = tc.bus_pairs(chain, expect, rows)
-
-    assert got["bus_a"] == [(-30.0 + tc.tg.DAC_DB, -26.0)]
-    assert got["bus_a, one layer"] == got["bus_a"]
-    assert abs(got["bus_a x level^2"][0][0] - (got["bus_a"][0][0] - 12.04)) < 0.01
-
-
 def test_arp_programs_take_the_longer_render():
     short = [row(entry="a", arp=True, tap_db=-10.0, gap_db=None), row(entry="b")]
     longer = [row(entry="a", arp=True, native_held_peak_db=-16.0), row(entry="b", tap_db=0.0)]
@@ -85,11 +73,11 @@ def test_an_earlier_census_fills_the_programs_that_were_not_run():
     ]
     ran = [{"entry": "a", "census": {"chips": {"PNO2": {"peak": 0.5}}}}]
 
-    got, moved = tc.chain_records(ran, old, [{"entry": "c", "bus": {"A": {"held_rms_db": -30}}}])
+    got, moved = tc.chain_records(ran, old)
 
     assert [r["entry"] for r in got] == ["a", "b", "c", "d"] and moved == 1
     assert abs(tc.tg.taps_of(got[1])["sy"] - -13.3) < 1e-9
-    assert tc.tg.taps_of(got[2])["smp"] == -20.0 and got[2]["bus"]["A"]["held_rms_db"] == -30
+    assert tc.tg.taps_of(got[2])["smp"] == -20.0
     assert tc.tg.taps_of(got[3]) == {}
     same = [{"entry": "a", "census": {"chips": {"PNO2": {"peak": 10 ** (-16.0206 / 20)}}}}]
-    assert tc.chain_records(same, old, [])[1] == 0
+    assert tc.chain_records(same, old)[1] == 0

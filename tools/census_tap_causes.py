@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Cause per program of the chain tap census, and the host-scale test of every tap (ns4-7d2q).
+"""Cause per program of the chain tap census, and the host-scale test of every ring tap (ns4-7d2q).
 
-Inputs (all local, none committed): the chain census of `program_rank_chain.py --bus-layers`
+Inputs (all local, none committed): the chain census of `program_rank_chain.py`
 (`chain.jsonl`), `program_expect.py` lines, the native renders of `census_tap_gap.py`
 (`--wav-dir`), optionally longer native renders of the arp programs (`--arp-wav-dir`, the chain
 holds them 15,000 ticks) and the full-sound census CSV (`--full-census`, its `dry_level` is the
@@ -11,7 +11,7 @@ A tap is **host scale** when its gap to the native held level has a standard dev
 6 dB and the two levels correlate at 0.7 or more (the bounds of `host-scale-taps.md`, ASSUMED).
 
     python tools/census_tap_causes.py --chain chain.jsonl --expect expect.jsonl --wav-dir wav \
-        --previous chain-tap-census.csv --bus bus.jsonl \
+        --previous chain-tap-census.csv \
         --arp-wav-dir wav_arp --full-census census.csv --csv causes.csv
 
 Provenance: EMPIRICAL (measurement script; thresholds are conventions of this tool).
@@ -108,34 +108,6 @@ def ring_pairs(rows: list[dict]) -> dict[str, list[tuple[float, float]]]:
     return out
 
 
-def bus_pairs(
-    chain: list[dict], expect: dict[str, dict], rows: list[dict]
-) -> dict[str, list[tuple[float, float]]]:
-    """Layer A bus held RMS (DAC terms, `+6.02 dB`, ASSUMED) against the native held RMS, for the
-    programs that sound the piano alone: all of them, the single layer ones, and both again with
-    the layer level law `(v / 127)^2 x key zone gain` applied to the tap."""
-    native = {r["entry"]: r for r in rows}
-    out: dict[str, list[tuple[float, float]]] = {}
-    for rec in chain:
-        bus = (rec.get("bus") or {}).get("A") or {}
-        row = native.get(rec["entry"])
-        if bus.get("held_rms_db") is None or row is None or row["engines"] != "piano":
-            continue
-        nat = row["native_held_rms_db"]
-        if nat is None or nat <= tg.SILENT_DB or bus["held_rms_db"] <= tg.SILENT_DB:
-            continue
-        layers = expect.get(rec["entry"], {}).get("layers", {})
-        tap = bus["held_rms_db"] + tg.DAC_DB
-        layer = layers.get("piano_a", {})
-        scale = layer.get("level", 0.0) ** 2 * layer.get("gain", 0.0)
-        single = "piano_b" not in layers
-        for name, value in (("bus_a", tap), ("bus_a x level^2", tap + tg.db(scale))):
-            out.setdefault(name, []).append((value, nat))
-            if single:
-                out.setdefault(f"{name}, one layer", []).append((value, nat))
-    return out
-
-
 def record_of(line: dict) -> dict:
     """Chain record of one line of an earlier `census_tap_gap.py` CSV: only its selected tap, as
     `census_tap_gap.taps_of` reads it back to the same level."""
@@ -155,12 +127,9 @@ def record_of(line: dict) -> dict:
     return rec
 
 
-def chain_records(
-    chain: list[dict], previous: list[dict], bus: list[dict]
-) -> tuple[list[dict], int]:
-    """The records of this run, completed with the earlier census for the programs it did not run,
-    with the bus levels attached; and how many of this run's ring taps differ by more than 0.1 dB
-    from the earlier ones."""
+def chain_records(chain: list[dict], previous: list[dict]) -> tuple[list[dict], int]:
+    """The records of this run, completed with the earlier census for the programs it did not run;
+    and how many of this run's ring taps differ by more than 0.1 dB from the earlier ones."""
     ran = {r["entry"]: r for r in chain}
     old = {line["entry"]: line for line in previous}
     moved = 0
@@ -168,12 +137,8 @@ def chain_records(
         line = old.get(entry)
         if line and line["tap"] and line["tap"] in tg.taps_of(rec):
             moved += abs(tg.taps_of(rec)[line["tap"]] - float(line["tap_db"])) > 0.1
-    out = [dict(ran.get(e) or record_of(line)) for e, line in old.items()]
-    out += [dict(r) for e, r in ran.items() if e not in old]
-    levels = {r["entry"]: r["bus"] for r in bus if r.get("bus")}
-    for rec in out:
-        if rec["entry"] in levels:
-            rec["bus"] = levels[rec["entry"]]
+    out = [ran.get(e) or record_of(line) for e, line in old.items()]
+    out += [r for e, r in ran.items() if e not in old]
     return out, moved
 
 
@@ -265,7 +230,6 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--chain", type=Path, required=True)
     ap.add_argument("--previous", type=Path, help="earlier census_tap_gap CSV for the other taps")
-    ap.add_argument("--bus", type=Path, help="`program_rank_chain.py --bus-only` records")
     ap.add_argument("--expect", type=Path, required=True)
     ap.add_argument("--wav-dir", type=Path, required=True)
     ap.add_argument("--arp-wav-dir", type=Path, help="longer native renders of the arp programs")
@@ -276,16 +240,15 @@ def main(argv: list[str] | None = None) -> int:
     if ns.previous:
         with ns.previous.open(newline="", encoding="utf-8") as fh:
             previous = list(csv.DictReader(fh))
-    bus = tg.load_jsonl(ns.bus) if ns.bus else []
     ran = tg.load_jsonl(ns.chain)
-    chain, moved = chain_records(ran, previous, bus)
+    chain, moved = chain_records(ran, previous)
     if previous:
         print(f"ring taps: {len(ran)} programs run, {moved} differ by over 0.1 dB from --previous")
     expect = {r["entry"]: r for r in tg.load_jsonl(ns.expect)}
     rows = tg.build(chain, expect, ns.wav_dir)
     if ns.arp_wav_dir:
         rows = merge_arp(rows, tg.build(chain, expect, ns.arp_wav_dir))
-    pairs = ring_pairs(rows) | bus_pairs(chain, expect, rows)
+    pairs = ring_pairs(rows)
     print(table([summarize(k, v) for k, v in sorted(pairs.items())]))
     lines = program_rows(rows, expect, full_gaps(ns.full_census) if ns.full_census else {})
     if ns.csv and lines:

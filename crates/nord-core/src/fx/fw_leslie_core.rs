@@ -1,7 +1,7 @@
 //! Register machine and memory of the firmware Leslie processor (`0x1256AD`, PNO core 1).
 //!
-//! The 1,440 + 445 instructions per call are generated into `fw_leslie_main_*.rs` and
-//! `fw_leslie_callee.rs` (`tools/fx_leslie_rust_gen.py`); this file is what they run on. The machine
+//! The routine is written as equations in `fw_leslie_eq_*.rs`; this file holds the state they
+//! run on (also used by the reverb ports). The machine
 //! mirrors `tools/fx_pe.py` / `tools/fx_leslie_ops.py`: the routine runs in SIMD mode, so a data
 //! register is a pair (`PEx`, `PEy`); a `DM` / `PM` access through `Ii` is the pair of the word
 //! at the address and the next word, except a load through `I1` or `I9`, which `BDCST1` /
@@ -27,6 +27,7 @@ pub(super) enum V<F: Fp> {
 }
 
 impl<F: Fp> V<F> {
+    #[cfg(test)]
     #[inline(always)]
     fn fl(self) -> F {
         match self {
@@ -155,8 +156,10 @@ pub(super) struct Core<F: Fp> {
     /// for a word in no window); empty when the span is too wide, then [`Core::slot`] is used.
     pub(super) fast: Box<[u32]>,
     pub(super) fast_lo: u32,
-    /// Run the hand written chunks (`fw_leslie_native_*.rs`) instead of the generated ones.
-    pub(super) native: bool,
+    /// The two sample pairs the input stages of the equations hand on (`fw_leslie_eq_main.rs`).
+    pub(super) input: [[F; 2]; 2],
+    /// The two drive ramps of the current call.
+    pub(super) ramps: [[F; 2]; 2],
     ring: RingAdvance,
     calls: u64,
     #[cfg(test)]
@@ -196,7 +199,8 @@ impl<F: Fp> Core<F> {
             pages: PageMap::new(&win[..n]),
             win,
             mem: vec![0u32; total as usize].into_boxed_slice(),
-            native: true,
+            input: [[F::from_word(0); 2]; 2],
+            ramps: [[F::from_word(0); 2]; 2],
             ring: RingAdvance::ADVANCE,
             calls: 0,
             #[cfg(test)]
@@ -219,7 +223,6 @@ impl<F: Fp> Core<F> {
         self.an = [false; 2];
         self.az = [false; 2];
         self.tf = [false; 2];
-        self.native = true;
         self.ring = RingAdvance::ADVANCE;
         self.calls = 0;
         #[cfg(test)]
@@ -287,7 +290,8 @@ impl<F: Fp> Core<F> {
             pages: pages(&win[..windows.len()]),
             win,
             mem: vec![0u32; total as usize].into_boxed_slice(),
-            native: false,
+            input: [[F::from_word(0); 2]; 2],
+            ramps: [[F::from_word(0); 2]; 2],
             ring: RingAdvance::FROZEN,
             calls: 0,
             #[cfg(test)]
@@ -369,21 +373,10 @@ impl<F: Fp> Core<F> {
         out
     }
 
-    /// The processor: its generated parts in order.
+    /// The processor: the rotor section, then the rest of the main body.
     fn run_main(&mut self) {
-        if self.native {
-            self.typed_a();
-            self.typed_b();
-            self.typed_c();
-            self.typed_d();
-            self.typed_e();
-            return;
-        }
-        self.main_a();
-        self.main_b();
-        self.main_c();
-        self.main_d();
-        self.main_e();
+        self.rotor();
+        self.main_equations();
     }
 
     // --- memory and register access of the generated steps ---------------------------------
@@ -461,9 +454,9 @@ impl<F: Fp> Core<F> {
         }
     }
 
-    #[inline(always)]
-    pub(super) fn r(&self, n: usize) -> P<F> {
-        self.rg[n]
+    /// Register `n` as words.
+    pub(super) fn r_words(&self, n: usize) -> [u32; 2] {
+        [self.rg[n][0].wd(), self.rg[n][1].wd()]
     }
 
     pub(super) fn ld(&self, a: u32) -> P<F> {
@@ -473,28 +466,33 @@ impl<F: Fp> Core<F> {
         }
     }
 
+    #[cfg(test)]
     /// Load through `I1` or `I9`: the `PEx` word in both elements.
     pub(super) fn ldb(&self, a: u32) -> P<F> {
         [V::W(self.rd(a)); 2]
     }
 
+    #[cfg(test)]
     #[inline(always)]
     pub(super) fn a(&self, k: usize, off: i32) -> u32 {
         self.i[k].wrapping_add(off as u32)
     }
 
+    #[cfg(test)]
     /// `Ii` after `Ii += Mm` (circular when `Li != 0`).
     #[inline(always)]
     pub(super) fn modi(&self, i: usize, mm: usize) -> u32 {
         self.stepped(i, self.m[mm])
     }
 
+    #[cfg(test)]
     /// `Ii` after `Ii += imm`.
     #[inline(always)]
     pub(super) fn modimm(&self, i: usize, imm: u32) -> u32 {
         self.stepped(i, imm)
     }
 
+    #[cfg(test)]
     #[inline(always)]
     fn stepped(&self, i: usize, delta: u32) -> u32 {
         if self.signed_bounds {
@@ -504,11 +502,13 @@ impl<F: Fp> Core<F> {
         }
     }
 
+    #[cfg(test)]
     /// `Ii + Mm` without wrap or write-back (the register pre-modify form).
     pub(super) fn plain(&self, i: usize, j: usize) -> u32 {
         self.i[i].wrapping_add(self.m[j])
     }
 
+    #[cfg(test)]
     /// Instruction marker (the pc log exists in tests only).
     #[inline(always)]
     pub(super) fn tick(&mut self, _pc: u32) {
@@ -526,6 +526,7 @@ impl<F: Fp> Core<F> {
         self.stray
     }
 
+    #[cfg(test)]
     #[inline(always)]
     pub(super) fn f(v: V<F>) -> F {
         v.fl()

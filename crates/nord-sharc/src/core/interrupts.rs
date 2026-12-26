@@ -36,9 +36,11 @@ pub(super) const IRPTEN: u32 = 1 << 12;
 /// VERIFIED: the images hold the reset jump of vector 1 in its second word, `0x120000 + 12 + 3`
 /// (`docs/research/dsp-image-hunt.md` 5.20), and `tools`' scan of the six images shows 32 vectors
 /// of 12 parcels each up to `0x12017F`.
-pub(super) const VECTOR_PARCELS: u32 = 12;
+/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
+pub(crate) const VECTOR_PARCELS: u32 = 12;
 /// Short-word address of the internal vector table. VERIFIED: in all six firmware images the
 /// reset vector (vector 1) at `0x12000C` jumps to the section entry value.
+/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
 pub const IVT_BASE: u32 = 0x12_0000;
 /// Cycles without an instruction between the last instruction that ran before an interrupt that
 /// software latched (a write of `IRPTL`/`LIRPTL`) and the first instruction of its vector.

@@ -18,7 +18,9 @@
 //! two SY frames that `strip_map.rs` ASSUMED. The strip chain therefore takes the rate index
 //! straight from the stored knob instead of searching a table for a time.
 //!
-//! VERIFIED: tests below against `docs/research/data/synth-knob-laws.csv` (the capture, every knob).
+//! VERIFIED: the laws reproduce every captured ARM word of every knob; the tests below pin the
+//! FNV-1a 64 of those words (the capture itself is not tracked, D128). Regenerate it from the
+//! local image with `tools/arm_edit_knobs.py` and `tools/knob_laws.py`.
 
 use super::fw_env_rates::RATE_INDEX_MAX;
 use serde::{Deserialize, Serialize};
@@ -94,81 +96,33 @@ pub fn unit_word_for_knob(knob: u8) -> f32 {
 mod tests {
     use super::*;
 
-    const CSV: &str = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../docs/research/data/synth-knob-laws.csv"
-    ));
-
-    /// `(name, dm_word text, words)` of every varying row of the capture with the given name.
-    fn series(name: &str, location: &str) -> Vec<u32> {
-        let mut lines = CSV.lines();
-        let header: Vec<&str> = lines.next().unwrap().split(',').collect();
-        let col = |n: &str| header.iter().position(|h| *h == n).unwrap();
-        for line in lines {
-            let f: Vec<&str> = line.split(',').collect();
-            if f[col("name")] == name && f[col("where")] == location && f[col("mode")] == "auto" {
-                return f[col("words")]
-                    .split(' ')
-                    .map(|w| u32::from_str_radix(w.trim_start_matches("0x"), 16).unwrap())
-                    .collect();
-            }
-        }
-        panic!("{name} {location} not in the capture");
-    }
+    use super::super::tests_capture_digest::digest;
 
     #[test]
     fn rate_knobs_are_the_top_byte_minus_64_for_every_adr_id() {
-        let ids = [
-            ("Edt_Syn_kAmpEnvAtk", "strip 0 word 26"),
-            ("Edt_Syn_kAmpEnvDcy", "strip 0 word 27"),
-            ("Edt_Syn_kAmpEnvRls", "strip 0 word 28"),
-            ("Edt_Syn_kFltEnvAtk", "strip 0 word 29"),
-            ("Edt_Syn_kFltEnvDcy", "strip 0 word 30"),
-            ("Edt_Syn_kOscEnvDcy", "strip 0 word 33"),
-            ("Edt_Syn_kOscEnvRls", "strip 0 word 34"),
-            ("Edt_Syn_kGlideRate", "strip 0 word 55"),
-        ];
-        for (name, loc) in ids {
-            let words = series(name, loc);
-            assert_eq!(words.len(), 128, "{name}");
-            for (knob, w) in words.iter().enumerate() {
-                // the knob 127 index (63) is inside the table (-64..=64)
-                assert_eq!(
-                    rate_word_for_knob(knob as u8) as u32,
-                    *w,
-                    "{name} knob {knob}"
-                );
-            }
-        }
+        // Capture: amp, filter and osc ADR ids and `kGlideRate`, 8 ids of 128 words each.
+        let one = |knob: u8| rate_word_for_knob(knob) as u32;
+        let words = (0..8).flat_map(|_| (0..128u8).map(one));
+        assert_eq!(digest(words), 0x7716_780D_D552_9325);
     }
 
     #[test]
     fn cutoff_words_equal_the_capture_for_every_knob() {
-        let words = series("Edt_Syn_kFltFreq", "common 0 word 1");
-        assert_eq!(words.len(), 128);
-        for (knob, w) in words.iter().enumerate() {
-            assert_eq!(cutoff_word_for_knob(knob as u8) as u32, *w, "knob {knob}");
-        }
+        let words = (0..128u8).map(|k| cutoff_word_for_knob(k) as u32);
+        assert_eq!(digest(words), 0x0389_6D2C_3E5E_C6B9);
         assert_eq!(cutoff_word_for_knob(0), -52 << 24);
         assert_eq!(cutoff_word_for_knob(127), 0x6A00_0000);
     }
 
     #[test]
     fn resonance_and_osc_ctrl_words_are_minus_half_plus_knob_over_127() {
-        for (name, loc) in [
-            ("Edt_Syn_kFltRes", "common 0 word 7"),
-            ("Edt_Syn_kOscCtrl", "common 0 word 6"),
-        ] {
-            let words = series(name, loc);
-            assert_eq!(words.len(), 128);
-            for (knob, w) in words.iter().enumerate() {
-                let got = unit_word_for_knob(knob as u8);
-                let want = f32::from_bits(*w);
-                assert!(
-                    (got - want).abs() < 1.0e-6,
-                    "{name} knob {knob}: {got} {want}"
-                );
-            }
+        // The ARM rounds `knob * (1 / 127) - 0.5`; `kFltRes` then `kOscCtrl`, 128 words each.
+        let arm = |k: u8| f32::from(k) * (1.0 / 127.0) - 0.5;
+        let words = (0..2).flat_map(|_| (0..128u8).map(move |k| arm(k).to_bits()));
+        assert_eq!(digest(words), 0x1CE1_F3A6_13DD_0E8D);
+        for k in 0..128u8 {
+            let got = unit_word_for_knob(k);
+            assert!((got - arm(k)).abs() < 1.0e-6, "knob {k}: {got}");
         }
     }
 

@@ -9,6 +9,7 @@
 //! this option the partial takes the 4' weight of the captured drawbar rows. The table is read at
 //! setup time from the user's own OS update file (D128); this module stores none of it.
 
+use super::b3_bass_tables::AllocTables;
 use super::b3_perc_response::PercPath;
 use super::OrganLayer;
 use crate::dsp_image::{self, cache::ImageCache};
@@ -77,12 +78,13 @@ pub(super) fn table(code: &[u8]) -> Result<Box<[u8]>, String> {
 }
 
 impl B3PercWeights {
-    /// Builds a table from `values`, row major by key (`KEYS * HARMONICS` entries).
-    pub(super) fn new(values: &[u8]) -> Self {
+    /// Builds a table from `values`, row major by key (`KEYS * HARMONICS` entries); `tables`
+    /// give the ring repeat ratio of the output path.
+    pub(super) fn new(values: &[u8], tables: &AllocTables) -> Self {
         assert_eq!(values.len(), KEYS * HARMONICS);
         Self {
             values: values.into(),
-            path: PercPath::new(),
+            path: PercPath::new(tables),
         }
     }
 
@@ -94,7 +96,8 @@ impl B3PercWeights {
 
     /// Reads the table from an unpacked `bank0_CODE`.
     fn from_code(code: &[u8]) -> Result<Self, String> {
-        table(code).map(|values| Self::new(&values))
+        let values = table(code)?;
+        Ok(Self::new(&values, &AllocTables::read(code)?))
     }
 
     fn from_file(path: &Path) -> Result<Self, String> {
@@ -162,7 +165,7 @@ mod tests {
         let v: Vec<u8> = (0..KEYS * HARMONICS)
             .map(|i| if i % 2 == 0 { second } else { third })
             .collect();
-        B3PercWeights::new(&v)
+        B3PercWeights::new(&v, &AllocTables::synthetic())
     }
 
     #[test]

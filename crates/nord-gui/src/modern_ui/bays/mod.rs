@@ -119,6 +119,7 @@ pub(super) fn sound_pill_button(
     w: f32,
 ) -> (bool, egui::Rect) {
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, 22.0), egui::Sense::click());
+    crate::modern_ui::widgets::name_button(ui, &resp, label, None);
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let fill = if resp.hovered() {
@@ -185,6 +186,8 @@ pub(super) fn zone_and_flags_strip(
                 let on = lit[z as usize];
                 let (rect, resp) =
                     ui.allocate_exact_size(egui::vec2(15.0, 16.0), egui::Sense::click());
+                let zone = format!("Zone {}", z + 1);
+                crate::modern_ui::widgets::name_button(ui, &resp, &zone, Some(on));
                 let resp = resp
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
                     .on_hover_text(if split_on {
@@ -235,6 +238,7 @@ pub(super) fn zone_and_flags_strip(
                 let active = *flag;
                 let (rect, resp) =
                     ui.allocate_exact_size(egui::vec2(20.6, 16.0), egui::Sense::click());
+                crate::modern_ui::widgets::name_button(ui, &resp, lbl, Some(active));
                 let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
                 let fill = if active {
                     dim_accent(accent, 48)

@@ -215,22 +215,34 @@ uv run python tools/lle_parity_census.py collect --work C:\tmp\census --out docs
 
 ## Rerun of 2026-12-26 on the firmware routing
 
-`main` @ `924d694c`, `NS4_LLE_FW_ROUTING=1 NS4_LLE_FX_FW_RATE=1 NS4_LLE_FX_FIR=1 NS4_LLE_MASTER_CLOCK=1`, note 60, velocity 100, one run per lane. Data: [lle-parity-census-fw.json](data/lle-parity-census-fw.json). The sections above and `lle-parity-census.json` are the 2026-12-20 default run. All numbers **EMPIRICAL**; the LLE host scale is unknown, so a level gap is not a level claim.
+`main` @ `be066b4c`, OS v1.66, note 60, velocity 100, one run per lane and config. Data: [lle-parity-census-fw.json](data/lle-parity-census-fw.json). The sections above and `lle-parity-census.json` are the 2026-12-20 golden-default run. All numbers **EMPIRICAL**; the LLE host scale is unknown, so a level gap is not a level claim.
 
-| Lane | Host audible | Last stage that sounds | LLE host peak dBFS | Native minus LLE held RMS dB (host) |
-|---|---|---|---:|---:|
-| organ B3 | yes | host | -34.5 | 14.2 |
-| organ Vox | yes | host | -38.8 | 8.5 |
-| organ Farfisa | yes | host | -29.7 | 20.4 |
-| organ Pipe | yes | host | -32.3 | 8.5 |
-| synth Smooth Lead | yes | host | -33.6 | 11.3 |
-| synth Dance Lead | yes | host | -29.7 | 10.1 |
-| synth Boxxx | yes | host | -27.5 | 2.8 |
-| piano | no | `smp` chip | - | - |
-| sample A | no | `sy` chip | - | - |
-| sample B, sample B+C | no | none | - | - |
+`plain` now sets `FW_ENV` (`tools/lle_parity_lanes.py`): `NS4_LLE_FW_ROUTING`, `NS4_LLE_BOOT_POOLS`, `NS4_LLE_FX_FW_RATE`, `NS4_LLE_FX_FIR`, `NS4_LLE_FIR_ACCEL`, `NS4_LLE_MASTER_CLOCK`, all `1`. `--golden-routing` runs `plain` without them. `route` keeps only its stand-ins.
 
-- The three synth lanes sound at the host. Boxxx needs `NS4_LLE_MASTER_CLOCK=1` (arpeggiator); without it every chip is silent.
-- Organ Vox sounds at the host without `NS4_LLE_FX_INSTALL` under this routing. The default golden path is unchanged.
-- Piano and sample lanes do not reach the host on this golden routing. First missing step: the chip output has no route to the FX chain in `lle_golden`. The full-sound census uses `lle_engine_run`, which carries them ([census-families-2026-12-26](census-families-2026-12-26.md)).
+| Lane | Host audible | Last stage that sounds | LLE host peak dBFS: plain / route | Lane, native minus LLE held RMS dB: plain / route | Host, native minus LLE dB: plain / route |
+|---|---|---|---:|---:|---:|
+| organ B3 | yes | host | -29.1 / -23.8 | -4.4 / -4.5 | 10.1 / 5.0 |
+| organ Vox | yes | host | -33.5 / -33.0 | -4.9 / -5.4 | 9.6 / 9.2 |
+| organ Farfisa | yes | host | -27.9 / -23.9 | 5.2 / 5.2 | 19.8 / 16.0 |
+| organ Pipe | yes | host | -32.3 / -27.2 | -8.9 / -9.0 | 5.7 / 0.5 |
+| synth Smooth Lead | yes | host | -32.9 | - | 11.4 |
+| synth Dance Lead | yes | host | -29.9 | - | 7.8 |
+| synth Boxxx | yes | host | -21.5 | - | 1.4 |
+| piano | no | `smp` chip | - | 0.2 (`smp`) | - |
+| sample A | no | `sy` chip | - | -9.9 (`sy`, stand-in sample) | - |
+| sample B, sample B+C | no | none | - | - | - |
+
+- **The lanes of `plain` and `route` agree within 0.5 dB** on all four organ engines. The host still differs by up to 5.2 dB (route replaces the wiring with its assumed core alias and strip transmit).
+- **The served stage pools close the B3 lane gap.** Without `NS4_LLE_BOOT_POOLS=1`, B3 `plain` reads -0.3 dB on the lane against -4.5 dB for `route`. Removing one stand-in at a time from `route`, only `NS4_LLE_FX_INSTALL` moves the lane (B3, 4.2 dB). The ARM makes the same install itself once the pools are served ([lle-fx-pump-start](lle-fx-pump-start.md)).
+- Organ Vox sounds at the host without `NS4_LLE_FX_INSTALL`. The harness default (`lle_golden` with no variable) is unchanged and still silent there.
+- **First missing step, piano and sample A:** the chip sounds, and `lle_golden` has no route from its output to the FX chain under this routing. `lle_engine_run` carries both ([census-families-2026-12-26](census-families-2026-12-26.md)).
+- **First missing step, sample B and B+C:** no chip sounds. The SY frame words of layers B and C are not read by the golden bus ([lle-sy-layers-measured](lle-sy-layers-measured.md), bean `ns4-jejc`).
+- The three synth lanes sound at the host. Boxxx needs `NS4_LLE_MASTER_CLOCK=1` (arpeggiator).
+- `fx_parity_null` on the same build: Mod 1, Mod 2, EQ and compressor parity are at -314 dB or deeper. The delay parity null read -3.8 to -7.8 dB (-324 to -327 dB on 2026-12-20) because the model case lacked the delay filter that became default in `769f3c05` (D1152, found by bisect); with the case fixed (`ns4-dlyn`, `fx_cases.rs`) it is -322.4 to -325.9 dB. `fx_null` in the JSON holds the fixed numbers.
 - Per filter type and oscillator family, with third-octave colour: [census-families-2026-12-26](census-families-2026-12-26.md) sections 4 and 5.
+
+```bash
+uv run python tools/lle_parity_census.py run --work W --images DIR --backup BK.ns4b --bin target/release --route
+target/release/fx_parity_null > W/fxnull.csv
+uv run python tools/lle_parity_census.py collect --work W --out docs/research/data/lle-parity-census-fw.json --fx-csv W/fxnull.csv --checked 2026-12-26 --base 'main @ be066b4c'
+```

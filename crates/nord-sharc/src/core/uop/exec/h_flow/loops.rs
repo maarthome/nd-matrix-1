@@ -19,7 +19,7 @@ use crate::core::uop::types::{Exit, Uop, UopCtx};
 use crate::core::{Core, LoopFrame};
 use crate::visa::{bits, Insn, Kind};
 
-/// A `DO` is a 48-bit instruction. VERIFIED: `visa/classify.rs` gives `T12a` and `T13a` three
+/// A `DO` is a 48-bit instruction. Same as: `visa/classify.rs` gives `T12a` and `T13a` three
 /// parcels, checked by `lower/flow` (`lower` declines any other length) and by the census
 /// encodings in `diff.rs`.
 pub(in crate::core) const DO_LEN: u32 = 3;

@@ -161,27 +161,20 @@ def read_records(path: Path) -> list[dict]:
 
 
 def is_complete(
-    rec: dict,
-    need_audio: set[str],
-    need_bus: dict[str, list[str]] | None = None,
-    bus_only: bool = False,
+    rec: dict, need_audio: set[str], need_bus: dict[str, list[str]] | None = None
 ) -> bool:
     """Complete: the census ran and, for an `--audio-for` entry, the return-path run too; with
-    `--bus-layers` (`need_bus`: entry to layers) every requested layer bus has levels. With
-    `--bus-only` the bus levels are all a record holds."""
-    if not bus_only and not rec.get("census"):
+    `--bus-layers` (`need_bus`: entry to layers) every requested layer bus has levels."""
+    if not rec.get("census"):
         return False
-    if not bus_only and rec["entry"] in need_audio and not rec.get("audio"):
+    if rec["entry"] in need_audio and not rec.get("audio"):
         return False
     bus = rec.get("bus") or {}
     return all(bus.get(k) is not None for k in (need_bus or {}).get(rec["entry"], []))
 
 
 def finished(
-    path: Path,
-    need_audio: set[str] | None = None,
-    need_bus: dict[str, list[str]] | None = None,
-    bus_only: bool = False,
+    path: Path, need_audio: set[str] | None = None, need_bus: dict[str, list[str]] | None = None
 ) -> set[str]:
     """Entries with a complete record in the output file (resume).
 
@@ -189,20 +182,16 @@ def finished(
     harness crashed or timed out) is not finished: a rerun runs it again (D170; the earlier code
     skipped it and kept the failure for good).
     """
-    need = need_audio or set()
-    return {r["entry"] for r in read_records(path) if is_complete(r, need, need_bus, bus_only)}
+    return {r["entry"] for r in read_records(path) if is_complete(r, need_audio or set(), need_bus)}
 
 
 def drop_failed(
-    path: Path,
-    need_audio: set[str] | None = None,
-    need_bus: dict[str, list[str]] | None = None,
-    bus_only: bool = False,
+    path: Path, need_audio: set[str] | None = None, need_bus: dict[str, list[str]] | None = None
 ) -> int:
     """Rewrites the output file without the incomplete records, so a retry leaves one line per
     entry; returns how many were dropped."""
     records = read_records(path)
-    kept = [r for r in records if is_complete(r, need_audio or set(), need_bus, bus_only)]
+    kept = [r for r in records if is_complete(r, need_audio or set(), need_bus)]
     if len(kept) != len(records):
         text = "".join(json.dumps(r, sort_keys=True) + chr(10) for r in kept)
         path.write_text(text, encoding="utf-8")
@@ -224,11 +213,6 @@ def run_live(
         if r.returncode != 0 or not out.exists():
             return None
         return extract(json.loads(out.read_text("utf-8")))
-
-
-def bus_jobs(need_bus: dict[str, list[str]] | None, entry: str) -> list[str]:
-    """Piano layer buses a `--bus-only` run records for one program."""
-    return (need_bus or {}).get(entry, [])
 
 
 def piano_layers(expect: dict | None) -> list[str]:
@@ -267,17 +251,13 @@ def record(
     chips: list[str],
     key_ticks: int | None,
     layers: list[str] | None = None,
-    bus_only: bool = False,
 ) -> dict:
     """Census record, plus the return-path run for the programs listed in `--audio-for` and, with
-    `--bus-layers`, one bus tap run per sounding piano layer (only those with `--bus-only`)."""
-    rec = {"entry": entry_of(program)}
-    if not bus_only:
-        rec["census"] = run_live(ns, program, False, chips, key_ticks)
+    `--bus-layers`, one bus tap run per sounding piano layer."""
+    rec = {"entry": entry_of(program), "census": run_live(ns, program, False, chips, key_ticks)}
     if layers and "SMP0" in chips:
         rec["bus"] = {k: run_bus(ns, program, chips, k) for k in layers}
-    if not bus_only:
-        rec["audio"] = run_live(ns, program, True, chips, key_ticks) if audio else None
+    rec["audio"] = run_live(ns, program, True, chips, key_ticks) if audio else None
     rec["chips"] = chips
     rec["key_ticks"] = key_ticks
     return rec
@@ -311,9 +291,6 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     ap.add_argument("--bus-layers", action="store_true",
                     help="with --smp and --expect: one extra run per sounding piano layer with the "
                     "layer bus tap; record field `bus` (held-window levels)")  # fmt: skip
-    ap.add_argument("--bus-only", action="store_true",
-                    help="with --bus-layers: only the bus tap runs, of the piano programs, into "
-                    "bus.jsonl (no census runs)")  # fmt: skip
     ap.add_argument("--audio-for", type=Path, help="file with one backup entry name per line")
     ap.add_argument("--native", type=Path, required=True, help="program_rank lines (engines)")
     ap.add_argument("--expect", type=Path, help="program_expect.py lines (arp: longer hold)")
@@ -323,10 +300,8 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     ap.add_argument("--every", type=int, default=1)
     ap.add_argument("--limit", type=int, default=10**9)
     ns = ap.parse_args(argv)
-    if ns.bus_only and not ns.bus_layers:
-        ap.error("--bus-only needs --bus-layers")
     ns.out.mkdir(parents=True, exist_ok=True)
-    target = ns.out / ("bus.jsonl" if ns.bus_only else "chain.jsonl")
+    target = ns.out / "chain.jsonl"
     audio = audio_entries(ns.audio_for) if ns.audio_for else set()
     engine_of = {r["entry"]: program_rank.engines(r) for r in program_rank.load_jsonl(ns.native)}
     only_entries = audio_entries(ns.entries) if ns.entries else None
@@ -340,14 +315,13 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         if ns.bus_layers
         else None
     )
-    dropped = drop_failed(target, audio, need_bus, ns.bus_only)
+    dropped = drop_failed(target, audio, need_bus)
     if dropped:
         print(f"retrying {dropped} failed entries", flush=True)
-    done = finished(target, audio, need_bus, ns.bus_only)
+    done = finished(target, audio, need_bus)
     todo = [
         p for p in programs_of(ns.programs, ns.only, ns.every, ns.limit)
         if entry_of(p) not in done and (only_entries is None or entry_of(p) in only_entries)
-        and (not ns.bus_only or bus_jobs(need_bus, entry_of(p)))
     ]  # fmt: skip
     with ThreadPoolExecutor(ns.workers) as pool, target.open("a", encoding="utf-8") as fh:
         jobs = [
@@ -359,7 +333,6 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
                 chips_for(engine_of[entry_of(p)], ns.smp is not None),
                 key_ticks_for(expect.get(entry_of(p))),
                 piano_layers(expect.get(entry_of(p))) if ns.bus_layers else None,
-                ns.bus_only,
             )
             for p in todo
         ]
@@ -367,8 +340,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
             rec = job.result()
             fh.write(json.dumps(rec, sort_keys=True) + "\n")
             fh.flush()
-            ok = is_complete(rec, set(), need_bus, ns.bus_only) if ns.bus_only else rec["census"]
-            print(rec["entry"], "ok" if ok else "FAILED", flush=True)
+            print(rec["entry"], "ok" if rec["census"] else "FAILED", flush=True)
     return 0
 
 
