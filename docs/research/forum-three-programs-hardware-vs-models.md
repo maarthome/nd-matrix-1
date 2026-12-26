@@ -227,7 +227,7 @@ Fixes worth doing, in order. None is applied here; the source files belong to ot
 | 1 | Make `--synth-fw-fm` the default | s7: recording, LLE | Listening check and owner approval (D22); decide `--synth-fw-cutoff` with it |
 | 2 | Truncate 0..10 values like `0xC00D9CA4`; show Mod amount and reverb amount on 0..10; EQ labels with one decimal, range ±15 dB | s4 | None |
 | 3 | Make `--firmware-piano-deemphasis` the default | [piano-deemphasis](piano-deemphasis.md) (firmware), s5 (consistent) | Owner approval; a hardware note of known velocity |
-| 4 | `lle_engine_run`: give the second library piano its own layer, or refuse the pair | s8 | Check the intent of `--library-second` |
+| 4 | `lle_engine_run`: give the second library piano its own layer, or refuse the pair | s8 | Done 2026-12-26: `--library-layer-second A\|B` (default unchanged, since `--library-second` measures a second select on one layer for OQ50). Both bind logs name their layer; the two-piano render is not re-compared |
 | 5 | Model the SMP IIR accelerator in the LLE (de-emphasis and timbre sections) | s8 | Already open as OQ74 |
 
 Not fixes yet: the sub-60 Hz lift (s5.3) and the taller low-note peaks (s5.4).
