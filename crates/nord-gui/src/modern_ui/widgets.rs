@@ -8,6 +8,22 @@ use super::theme::{
 use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
 use std::f32::consts::PI;
 
+/// Tells AccessKit (screen readers, the UI walkthrough test) what a painted control is.
+/// `selected` is the state of an on/off control.
+pub fn name_button(ui: &Ui, resp: &Response, label: &str, selected: Option<bool>) {
+    let (on, kind) = (ui.is_enabled(), egui::WidgetType::Button);
+    resp.widget_info(|| match selected {
+        Some(s) => egui::WidgetInfo::selected(kind, on, s, label),
+        None => egui::WidgetInfo::labeled(kind, on, label),
+    });
+}
+
+/// [`name_button`] for a painted knob, fader or drawbar.
+pub fn name_slider(ui: &Ui, resp: &Response, label: &str, value: f32) {
+    let on = ui.is_enabled();
+    resp.widget_info(|| egui::WidgetInfo::slider(on, f64::from(value), label));
+}
+
 /// Draws the HTML-matched `.brand-mark` emblem: smooth diagonal sky->violet->amber
 /// rounded-square texture + crisp anti-aliased bold obsidian `"M1"` typography.
 pub fn m1_badge(ui: &mut Ui, size: f32) {
@@ -49,6 +65,7 @@ pub fn m1_badge(ui: &mut Ui, size: f32) {
 /// Crisp vector-painted circular power button (no Unicode font alignment issues).
 pub fn power_button(ui: &mut Ui, on: &mut bool, accent: Color32) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(22.0), Sense::click());
+    name_button(ui, &resp, "Power", Some(*on));
     let resp = resp
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .on_hover_text("Toggle section power on/off");
@@ -84,6 +101,7 @@ pub fn power_button(ui: &mut Ui, on: &mut bool, accent: Color32) -> Response {
 /// Compact 18x18 power toggle sized to match row button height (VIB/CHOR, PERCUSSION).
 pub fn mini_power_button(ui: &mut Ui, on: &mut bool, accent: Color32) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(18.0), Sense::click());
+    name_button(ui, &resp, "Layer power", Some(*on));
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     if resp.clicked() {
         *on = !*on;
@@ -131,6 +149,7 @@ pub fn led_dot(ui: &mut Ui, on: bool, accent: Color32) {
 /// Vector-painted 5-point Star favorite toggle button (no ASCII '*' / 'o').
 pub fn star_button(ui: &mut Ui, active: bool) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
+    name_button(ui, &resp, "Favorite", Some(active));
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let bg = if active {
@@ -177,6 +196,7 @@ pub fn star_button(ui: &mut Ui, active: bool) -> Response {
 /// Vector-painted crisp Close (×) button (no ASCII 'X' anywhere in the UI).
 pub fn close_icon_button(ui: &mut Ui) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
+    name_button(ui, &resp, "Close", None);
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let bg = if resp.hovered() {
@@ -212,6 +232,7 @@ pub fn close_icon_button(ui: &mut Ui) -> Response {
 /// Vector-painted 8-tooth Gear button for Settings (matches HTML top-bar gear icon).
 pub fn gear_button(ui: &mut Ui, active: bool) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
+    name_button(ui, &resp, "Settings", None);
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let bg = if active || resp.hovered() {
@@ -253,6 +274,7 @@ pub fn gear_button(ui: &mut Ui, active: bool) -> Response {
 /// Crisp vector-painted left/right triangle stepper button (prev/next preset).
 pub fn step_arrow_button(ui: &mut Ui, right: bool) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
+    name_button(ui, &resp, if right { "Next" } else { "Previous" }, None);
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let bg = if resp.hovered() {
@@ -293,6 +315,7 @@ pub fn step_arrow_button(ui: &mut Ui, right: bool) -> Response {
 /// Crisp vector-painted Undo curved arrow button (matches HTML top-bar undo icon).
 pub fn undo_icon_button(ui: &mut Ui) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
+    name_button(ui, &resp, "Undo", None);
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let bg = if resp.hovered() {
@@ -347,6 +370,7 @@ pub fn morph_capsule_pill(
 ) -> Response {
     let w = 104.0;
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 22.0), Sense::click());
+    name_button(ui, &resp, label, Some(assigning));
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let fill = if assigning {
@@ -459,6 +483,9 @@ pub fn modern_select<T: PartialEq + Copy>(
         .unwrap_or("—");
 
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, 24.0), Sense::click());
+    resp.widget_info(|| {
+        egui::WidgetInfo::labeled(egui::WidgetType::ComboBox, ui.is_enabled(), current_label)
+    });
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     if resp.clicked() {
         ui.memory_mut(|m| m.toggle_popup(popup_id));
@@ -526,6 +553,7 @@ pub fn modern_select<T: PartialEq + Copy>(
                 let selected = *val == *current;
                 let (row_rect, row_resp) =
                     ui.allocate_exact_size(Vec2::new(pop_w, 24.0), Sense::click());
+                name_button(ui, &row_resp, lbl, Some(selected));
                 let row_resp = row_resp.on_hover_cursor(egui::CursorIcon::PointingHand);
                 let rp = ui.painter();
                 let fill = if selected {
@@ -579,6 +607,7 @@ pub fn modern_select<T: PartialEq + Copy>(
 /// Vector-painted Sun / Moon Dark<->Light theme toggle button (24x24, matches top-bar icons).
 pub fn theme_toggle_button(ui: &mut Ui, light_mode: bool) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
+    name_button(ui, &resp, "Theme", None);
     let resp = resp
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .on_hover_text(if light_mode {
@@ -720,6 +749,12 @@ pub fn arc_knob(
             ui.spacing_mut().item_spacing.y = 1.5;
             let (rect, resp) =
                 ui.allocate_exact_size(Vec2::splat(diameter), Sense::click_and_drag());
+            name_slider(
+                ui,
+                &resp,
+                if label.is_empty() { "Knob" } else { label },
+                *value,
+            );
             let tip = if label.is_empty() {
                 format!(
                     "Master Level: {}\nDrag vertically · Double-click to reset",
@@ -913,6 +948,7 @@ fn paint_arc(
 pub fn vertical_fader(ui: &mut Ui, value: &mut f32, accent: Color32, height: f32) -> bool {
     let mut changed = false;
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(20.0, height), Sense::click_and_drag());
+    name_slider(ui, &resp, "Level", *value);
     let resp = resp
         .on_hover_cursor(egui::CursorIcon::ResizeVertical)
         .on_hover_text(format!(
@@ -1048,6 +1084,7 @@ pub fn drawbar_slider(
             );
             let (rect, resp) =
                 ui.allocate_exact_size(Vec2::new(20.0, height), Sense::click_and_drag());
+            name_slider(ui, &resp, &format!("Drawbar {footage}"), f32::from(*value));
             let resp = resp
                 .on_hover_cursor(egui::CursorIcon::ResizeVertical)
                 .on_hover_text(format!(

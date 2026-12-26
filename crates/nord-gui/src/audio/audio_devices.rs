@@ -145,6 +145,29 @@ pub(crate) fn selected_row(
     }
 }
 
+/// A strip across the top of the window while no output stream is open, so a silent app says why
+/// (`status` carries the error). Shows nothing before the audio thread has reported. Returns `true`
+/// when its button is pressed.
+pub fn show_no_output_notice(ctx: &egui::Context, view: &AudioDevicesView) -> bool {
+    if view.active.is_some() || view.status.is_empty() {
+        return false;
+    }
+    let mut open_settings = false;
+    egui::TopBottomPanel::top("ndm1_no_audio_output").show(ctx, |ui| {
+        ui.horizontal(|ui| {
+            open_settings = ui.button("Audio settings").clicked();
+            ui.add(
+                egui::Label::new(
+                    egui::RichText::new(format!("No audio output. {}", view.status))
+                        .color(egui::Color32::from_rgb(217, 119, 6)),
+                )
+                .truncate(),
+            );
+        });
+    });
+    open_settings
+}
+
 /// Sleek HTML-matched dropdown + Rescan control for choosing an independent audio output device (#739).
 pub fn show_selector(ui: &mut egui::Ui, id_salt: &str, devices: &AudioDevices) -> Option<String> {
     let v = devices.snapshot();
@@ -284,5 +307,28 @@ mod tests {
             String::new(),
         );
         assert_eq!(gui.snapshot().buffer.requested, Some(512));
+    }
+
+    #[test]
+    fn a_missing_output_is_announced_and_a_working_one_is_not() {
+        let painted = |active: Option<&str>, status: &str| {
+            let view = AudioDevicesView {
+                active: active.map(String::from),
+                status: status.into(),
+                ..Default::default()
+            };
+            let ctx = egui::Context::default();
+            let out = ctx.run(egui::RawInput::default(), |ctx| {
+                show_no_output_notice(ctx, &view);
+            });
+            out.shapes.iter().any(|s| {
+                matches!(&s.shape, egui::Shape::Text(t)
+                    if t.galley.text().starts_with("No audio output."))
+            })
+        };
+        assert!(painted(None, "device unplugged"));
+        assert!(!painted(Some("Speakers"), ""));
+        assert!(!painted(Some("Speakers"), "buffer size not supported"));
+        assert!(!painted(None, ""), "audio thread has not reported yet");
     }
 }

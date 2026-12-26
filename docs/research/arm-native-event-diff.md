@@ -11,35 +11,33 @@ Question: which factory programs make the firmware send different note / gate ev
 
 Programs compared: 384 (ARM programs without a native run: 0).
 
-All 384 factory programs, ARM v1.66. Counts are mismatches of derived events, not proven engine bugs: read the causes file before fixing one. Regenerate: `native_event_trace` on the factory backup, then `python tools/arm_native_event_diff.py --native docs/research/data/native-dsp-events.json --md docs/research/arm-native-event-diff.md --checked <date>`.
-
 ## Classes by programs affected
 
 | Rank | Class | Programs | Layers | Tag |
 |---|---|---|---|---|
-| 1 | `arp_start` | 25 | 35 | EMPIRICAL (the harness restarts the clock at the key, ASSUMED phase) |
-| 2 | `arp_notes` | 7 | 7 | VERIFIED (note bytes); one step of index shift allowed |
-| 3 | `step_period` | 3 | 3 | EMPIRICAL (5 % tolerance ASSUMED) |
-| 4 | `key_off` | 2 | 2 | EMPIRICAL (25 ms tolerance ASSUMED) |
-| 5 | `note_set` | 1 | 1 | VERIFIED (note bytes) |
-| 6 | `voice_retrigger` | 1 | 1 | VERIFIED (event counts) |
-| 7 | `gate_duty` | 1 | 1 | EMPIRICAL (0.10 tolerance ASSUMED) |
-| 8 | `note_length` | 1 | 1 | EMPIRICAL (25 ms tolerance ASSUMED) |
-| 9 | `velocity` | 0 | 0 | VERIFIED (velocity byte at 100) |
-| 10 | `dsp_word_missing` | 0 | 0 | VERIFIED (word list) |
+| 1 | `arp_start` | 20 | 22 | EMPIRICAL (the harness restarts the clock at the key, ASSUMED phase) |
+| 2 | `arp_key_step` | 4 | 4 | VERIFIED (note bytes); the one-key pool is a harness input |
+| 3 | `key_off` | 2 | 2 | EMPIRICAL (25 ms tolerance ASSUMED) |
+| 4 | `note_set` | 1 | 1 | VERIFIED (note bytes) |
+| 5 | `voice_retrigger` | 1 | 1 | VERIFIED (event counts) |
+| 6 | `step_period` | 1 | 1 | EMPIRICAL (5 % tolerance ASSUMED) |
+| 7 | `note_length` | 1 | 1 | EMPIRICAL (25 ms tolerance ASSUMED) |
+| 8 | `velocity` | 0 | 0 | VERIFIED (velocity byte at 100) |
+| 9 | `arp_notes` | 0 | 0 | VERIFIED (note bytes); one step of index shift allowed |
+| 10 | `gate_duty` | 0 | 0 | EMPIRICAL (0.10 tolerance ASSUMED) |
+| 11 | `dsp_word_missing` | 0 | 0 | VERIFIED (word list) |
 
 ## Largest mismatch per class
 
 | Class | Program | Layer | ARM | Native | Detail |
 |---|---|---|---|---|---|
 | `arp_start` | Bank A/Boxxx | B | 0.0 | none | one side |
-| `arp_notes` | Bank E/24 Frames J3 | A | [84] | [60, 64, 67] | step 0 |
-| `step_period` | Bank F/FM Harpies | A | 63.0 | 156.3 | arp step period ms |
+| `arp_key_step` | Bank E/24 Frames J3 | A | [84] | [60, 64, 67] | step at the key press |
 | `key_off` | Bank E/Americana II | B | 700 | None | note-off on one side only |
 | `note_set` | Bank E/Americana II | B | [48] | [48, 52, 55] | note-on pitches |
 | `voice_retrigger` | Bank E/Americana II | B | 1 | 2 | note-on bursts |
-| `gate_duty` | Bank A/Dual Gates | C | 0.672 | 0.445 | high fraction of a period |
-| `note_length` | Bank C/Gravity Pattern | A | 165.0 | 109.9 | median note ms |
+| `step_period` | Bank F/Moving Chords | A | 370.0 | 277.8 | arp step period ms |
+| `note_length` | Bank C/Gravity Pattern | A | 165.0 | 137.4 | median note ms |
 
 ## Implications
 
