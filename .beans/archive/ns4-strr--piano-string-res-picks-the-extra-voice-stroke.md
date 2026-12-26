@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-23T00:00:00Z
-updated_at: 2026-12-26T23:00:00Z
+updated_at: 2026-12-26T21:00:00Z
 ---
 
 ## Context
@@ -36,5 +36,7 @@ Changing defaults.
 2026-12-26 (later): the level law is ported in full into the opt-in resonance voices and checked against ARM words at -6 to 6 dB (`piano/resonance_voices/level.rs`, [piano-resonance-voices](../docs/research/piano-resonance-voices.md) s6): it includes the file byte `0x5CD` and -3 dB for Soft on a grand or upright. Left: the DSP-side check.
 
 2026-12-26 web recordings ([web-recordings-piano-fx](../docs/research/web-recordings-piano-fx.md)): no recording isolates string resonance; links in s5.
+
+2026-12-26 forum recordings ([forum-two-grands-reverb-smp](../docs/research/forum-two-grands-reverb-smp.md)): the String Res switch changes no band by 0.5 dB on this recording; not decidable.
 
 2026-12-26 (later): `tools/arm_piano_string_res_dsp.py` on three sounds: on against off only the sample DSP's per voice words differ ([piano-string-res](../docs/research/piano-string-res.md) s6, PR #1726). The resonance voices stay opt-in (parts ASSUMED).
