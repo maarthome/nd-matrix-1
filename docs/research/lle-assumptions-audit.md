@@ -124,6 +124,8 @@ Parent `ns4-lle1`. One bean per group; each carries Context, Higher Goal, Accept
 | `ns4-llab` | A12, A13, A21, A23, A24 | Retag by citation and cross-check tests | normal |
 | `ns4-llac` | A20, A22 | LLE I/O mapping and digest coverage | normal |
 
+A04 / A09, 2026-12-26: rings, buffers, ring depth and SEC sources of all cores are derived in [dsp-port-topology](dsp-port-topology.md); DAI decode, board wiring (OQ105), hop latency and pass phase stay open, so both rows keep their tags.
+
 Suggested order: A01 (1) first, it is a run and it says how much A03 and A06 matter; then the retag bean `ns4-llab` (one PR, tags only); then A03, A02, A04.
 
 ## Implications
