@@ -48,6 +48,20 @@ Native: `ns4 render-patch "<factory program of the sound>" --backup BK.ns4b --no
 | tail gap, median dB | -0.4 | -0.1 |
 | largest level change of one program | | -1.4 dB (the two marimbas) |
 
+## 5. Factory sweep and renders
+
+`program_sweep` over the 384 factory programs, 96,000 frames, with `--legacy-piano-hold-decay` against the default (both sweep modes give the same numbers):
+
+| Measure | Result |
+|---|---|
+| programs that change | 112 |
+| RMS change over 1 dB / over 3 dB | 20 / 1 (all quieter) |
+| largest | Clean Marimba AT -3.2, Marimba -2.7, Marimba Pad Whl -1.7 dB |
+| non-finite output | 0 |
+| programs that clamp | unchanged (8 default, 15 firmware mode) |
+
+Held renders before and after are the `legacy` and `default` rows of s2.
+
 ## Implications
 
 - A held note now decays as the SMP's does; it also dies sooner: freed below `1e-4` of the strike.
