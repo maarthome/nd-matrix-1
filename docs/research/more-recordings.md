@@ -81,3 +81,5 @@ The [Syntaur Stage 4 HA88 board](https://syntaur.com/shop/circuit-boards/main-bo
 | ARM tick against wall time | Fifth autocorrelation peak of each of the four windows in [data/arp-video-onsets.json](data/arp-video-onsets.json), divided by 5 | 149.97 ms per step against 150 ms expected at 100 BPM (-0.02 %) | EMPIRICAL |
 
 What this bounds: the pitch result agrees with `F = 43,402.34 Hz` to within about 1 cent (0.06 %), so a different nominal crystal (percent level) is excluded. It does not reach the 0.1 cent that `ns4-lla5` asks for: programs carry their own tuning and detune. Neither check identifies the crystal marking.
+
+The owner reads the upright crop of `Y1` in the Reddit photo (text along the long side, pin 1 dot lower left) as `24.0084`. Only the leading `24.00` is compatible with a catalog crystal value; the characters after it are not reliable at this resolution. Together with the similar `24.00x` reading on the Stage 4 photo, this points to a 24 MHz ARM crystal (the value the code assumes). Tag: EMPIRICAL, low confidence. `Y2` stays unread.
