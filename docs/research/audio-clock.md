@@ -158,6 +158,7 @@ python tools/demo_pitch.py 74.wav --pair w1.wav=1.2:3.7 --pair w2.wav=7:8.7 --pa
 - **EMPIRICAL: the recordings are within 2 cent (1,200 ppm) of our render at `F`,** and probably 0.4 to 1.2 cent under it.
 - What is inside that number, not separable: the board's audio clock against `F`, the recorder's clock (ASSUMED within 0.2 cent), the instrument's master tune (ASSUMED 0; it is a system setting, not stored in the program), the velocity layer played (the demos do not give the velocity; the two renders differ by 0.7 cent) and the error of our piano pitch law. The two demos share one performance, so they are not independent.
 - It confirms that the frame rate is not 48 kHz or 44.1 kHz. It does not improve on the arpeggiator bound of section 9 (500 ppm), agrees with it within its own error, and says nothing about `CLKIN` or the 10 ppm between 44.444 MHz and 400 / 9 MHz. A dry tone from a synth oscillator on a known program would be needed for 0.1 cent.
+- A separate check of other recordings, made the same day, agrees within about 1 cent ([more-recordings](more-recordings.md)). The same note reads the ARM crystal as `24.00x` MHz from board photos (EMPIRICAL, low confidence); the audio crystal stays unread.
 
 ## Implications
 

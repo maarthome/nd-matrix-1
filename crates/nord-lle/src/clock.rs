@@ -17,7 +17,8 @@
 /// * VERIFIED for PNO core 1: 2 frames per pass (`audio_clock::FRAMES_PER_PASS`). ASSUMED for the
 ///   other chips.
 /// * VERIFIED as declared by the firmware: the ARM timer counts a 24 MHz input
-///   (`tick_budget::TIMER_HZ`). ASSUMED: the crystal runs at it; it was not measured.
+///   (`tick_budget::TIMER_HZ`). EMPIRICAL, low confidence: the ARM crystal `Y1` reads `24.00x` in
+///   board photos (`docs/research/more-recordings.md`). ASSUMED: its tolerance; not measured.
 /// * ASSUMED: the two crystals do not drift against each other (D1709). They are independent, so
 ///   the hardware's long-run ratio differs from this one by their tolerances.
 ///

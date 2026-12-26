@@ -4,7 +4,8 @@
 //!
 //! Every value is a pair (one per SIMD element of the DSP). The stages keep the firmware's order
 //! of float operations and leave the registers, pointers, flags and memory as the steps do.
-//! VERIFIED: equal state to the tagged port after every call (`tests_fw_leslie_native.rs`).
+//! VERIFIED: the recorded state of the tagged port after every call (`tests_fw_leslie_native.rs`,
+//! `tests_fw_leslie_eq.rs`).
 //!
 //! No allocation.
 

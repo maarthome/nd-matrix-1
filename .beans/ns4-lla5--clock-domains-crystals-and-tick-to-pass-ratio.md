@@ -33,6 +33,8 @@ The HLE sample rate. Resampling to the host rate (`ns4-lla8`).
 
 2026-12-26 web hunt: only Stage 3 board photos were found, no crystal frequency readable ([synth-recordings-web-hunt](../docs/research/synth-recordings-web-hunt.md) s3.3). Left: all criteria.
 
+2026-12-26: NS4, NP4 and NS3 board photos checked: no marking read with confidence ([pc-bean-items](../docs/research/pc-bean-items.md) s3; see [more-recordings](../docs/research/more-recordings.md) for the low-confidence `24.00x`). `hardware-architecture.md` is not corrected.
+
 ## Summary of Changes
 2026-12-26: `clock.rs` tags each input of the ratio; D1709 keeps the nominal ratio; `F` bounded on the board to 500 ppm by the arp video (`tools/arp_clock.py`). The audit's plan to get the ARM tick from that video does not work: the program runs on the Master Clock word of PNO core 1.
 
