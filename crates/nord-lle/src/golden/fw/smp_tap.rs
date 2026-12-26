@@ -42,11 +42,20 @@ pub fn check_tap_value(v: Option<&str>) -> Result<(), String> {
 }
 
 fn pick(no_tap: bool, by_hand: Option<BusTap>, iir: bool) -> Option<BusTap> {
-    (!no_tap).then(|| by_hand.unwrap_or(if iir { SMP_FILTER_TAP } else { SMP_BUS_TAP }))
+    if no_tap {
+        return None;
+    }
+    by_hand.or((!iir).then_some(SMP_BUS_TAP))
 }
 
-/// The tap of this process: none with `NS4_LLE_SMP_NO_BUS_TAP`, else `NS4_LLE_SMP_TAP`, else the
-/// filtered pair when the accelerator runs (`NS4_LLE_IIR_ACCEL`), else the voice bus.
+/// The tap of this process: none with `NS4_LLE_SMP_NO_BUS_TAP`, else `NS4_LLE_SMP_TAP`, else none
+/// when the accelerator runs (`NS4_LLE_IIR_ACCEL`): the post stage ring is then read as the
+/// firmware fills it. Without the accelerator, the voice bus stand-in.
+///
+/// VERIFIED (local images, `docs/research/smp-gate-job.md` s7): a post stage gate crossfades the
+/// layer between the accelerator's input (1.0) and its output (0.0), so without the accelerator a
+/// closed gate reads a buffer nothing fills. With it, the ring equals `SMP_FILTER_TAP` to a
+/// residual of -114 dB at gain 1.0000 (`Classic Wah Clav`).
 pub fn smp_tap_from_env() -> Option<BusTap> {
     let var = |k| std::env::var(k).ok();
     pick(
@@ -80,12 +89,12 @@ mod tests {
     }
 
     #[test]
-    fn the_accelerator_moves_the_default_tap_behind_the_filter() {
+    fn the_accelerator_removes_the_bus_tap_stand_in() {
         assert_eq!(pick(false, None, false), Some(SMP_BUS_TAP));
-        assert_eq!(pick(false, None, true), Some(SMP_FILTER_TAP));
+        assert_eq!(pick(false, None, true), None, "the ring is read");
         assert_eq!(
-            pick(false, Some(SMP_BUS_TAP), true),
-            Some(SMP_BUS_TAP),
+            pick(false, Some(SMP_FILTER_TAP), true),
+            Some(SMP_FILTER_TAP),
             "a hand tap wins"
         );
         assert_eq!(pick(true, None, true), None);

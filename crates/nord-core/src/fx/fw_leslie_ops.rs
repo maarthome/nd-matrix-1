@@ -1,20 +1,26 @@
-//! Arithmetic and flag operations of the Leslie register machine (`fw_leslie_core.rs`).
+//! Word operations of the register machine (`fw_leslie_core.rs`) the Leslie equations use, and
+//! (test builds) the tagged register operations of the step ports.
 //!
 //! Semantics follow `tools/fx_pe.py` and `tools/fx_leslie_ops.py`, which the oracle checks:
 //! float results are rounded to the register format `F` ([`super::fw_ext40`]), integer and
 //! shifter operations read the upper 32 bits of a register, conditions act per element.
 
+#[cfg(test)]
 use super::fw_ext40::Fp;
+#[cfg(test)]
 use super::fw_leslie_core::{Core, P, V};
 
+#[cfg(test)]
 /// Condition flags `(AN, AZ)` of a result, per element.
 pub(super) type Flags = ([bool; 2], [bool; 2]);
 
+#[cfg(test)]
 #[inline(always)]
 pub(super) fn lanes<F: Fp>(a: P<F>, b: P<F>, f: impl Fn(V<F>, V<F>) -> V<F>) -> P<F> {
     [f(a[0], b[0]), f(a[1], b[1])]
 }
 
+#[cfg(test)]
 pub(super) fn un<F: Fp>(a: P<F>, f: impl Fn(V<F>) -> V<F>) -> P<F> {
     [f(a[0]), f(a[1])]
 }
@@ -61,6 +67,7 @@ pub(super) fn to_int_word(v: f64) -> u32 {
     }
 }
 
+#[cfg(test)]
 impl<F: Fp> Core<F> {
     #[inline(always)]
     pub(super) fn fadd(&self, a: P<F>, b: P<F>) -> P<F> {
@@ -73,10 +80,6 @@ impl<F: Fp> Core<F> {
     #[inline(always)]
     pub(super) fn fmul(&self, a: P<F>, b: P<F>) -> P<F> {
         lanes(a, b, |x, y| V::F(Self::f(x).mul(Self::f(y))))
-    }
-    /// `Fn = PASS Fx`: the value as a float, no rounding.
-    pub(super) fn fpass(&self, a: P<F>) -> P<F> {
-        un(a, |x| V::F(Self::f(x)))
     }
     /// `Rn = Sm`: the pair with its elements exchanged.
     pub(super) fn fabs(&self, a: P<F>) -> P<F> {
@@ -122,17 +125,11 @@ impl<F: Fp> Core<F> {
             ))
         })
     }
-    pub(super) fn fdep_p(&self, a: P<F>, pos: P<F>, len: P<F>) -> P<F> {
-        [0, 1].map(|c| V::W(deposit(a[c].wd(), pos[c].wd(), len[c].wd())))
-    }
     pub(super) fn iadd(&self, a: P<F>, b: P<F>) -> P<F> {
         lanes(a, b, |x, y| V::W(x.wd().wrapping_add(y.wd())))
     }
     pub(super) fn isub(&self, a: P<F>, b: P<F>) -> P<F> {
         lanes(a, b, |x, y| V::W(x.wd().wrapping_sub(y.wd())))
-    }
-    pub(super) fn iand(&self, a: P<F>, b: P<F>) -> P<F> {
-        lanes(a, b, |x, y| V::W(x.wd() & y.wd()))
     }
     pub(super) fn ipass(&self, a: P<F>) -> P<F> {
         un(a, |x| V::W(x.wd()))
@@ -147,23 +144,9 @@ impl<F: Fp> Core<F> {
         let (a, b) = (one(p[0]), one(p[1]));
         ([a.0, b.0], [a.1, b.1])
     }
-    /// `COMP(Fx, Fy)`: `AN` when `x < y`, `AZ` when equal.
-    pub(super) fn comp(&self, a: P<F>, b: P<F>) -> Flags {
-        let x = |c: usize| (Self::f(a[c]).to_f64(), Self::f(b[c]).to_f64());
-        let (p, q) = (x(0), x(1));
-        ([p.0 < p.1, q.0 < q.1], [p.0 == p.1, q.0 == q.1])
-    }
     /// `IF NE`: the new value where the last result was not zero.
     pub(super) fn cond_ne(&self, old: P<F>, new: P<F>) -> P<F> {
         [0, 1].map(|c| if self.az[c] { old[c] } else { new[c] })
-    }
-    /// `IF GE`: the new value where the last `COMP` was not less.
-    pub(super) fn cond_ge(&self, old: P<F>, new: P<F>) -> P<F> {
-        [0, 1].map(|c| if self.an[c] { old[c] } else { new[c] })
-    }
-    /// `IF TF`: the new value where the test flag is set.
-    pub(super) fn cond_tf(&self, old: P<F>, new: P<F>) -> P<F> {
-        [0, 1].map(|c| if self.tf[c] { new[c] } else { old[c] })
     }
 }
 
