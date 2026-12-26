@@ -39,3 +39,5 @@ None yet: audit entry only. Related: `ns4-jfym`, `docs/research/synth-filter-typ
 2026-12-26 sweep: left: a written answer on whether the fitted factors stand in for the envelope path (the clip gap is `ns4-fcg1`), the per-type white noise recording (not recorded as unavailable), the default flip (kept off by the owner, D1467), and the audit and spec update with it.
 
 2026-12-26 (W18): the fitted factors partly stand in for the short filter envelope: factor 1.0 and the envelope law together match the LLE better than either alone on 111 synth programs ([synth-filter-law-env-census-w18](../docs/research/synth-filter-law-env-census-w18.md)). No white noise recording exists here (recorded as not available). Default flip waits for the owner (D1712).
+
+2026-12-26 forum recordings ([forum-threads-26947-26877-24461-24350-hardware](../docs/research/forum-threads-26947-26877-24461-24350-hardware.md) s3): two isolated Ladder24 sounds of a real Stage 4 (233 Hz and 1 kHz) match the default core within 1.4 to 4.6 dB rms over the harmonics, velocity fitted per note. Not a white noise sweep, no default change. Left: unchanged.
