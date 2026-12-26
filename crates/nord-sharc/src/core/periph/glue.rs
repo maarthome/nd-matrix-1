@@ -56,6 +56,22 @@ impl Core {
         }
     }
 
+    /// Feeds words to the LP1 link port, the receive side of the ARM's parameter writes (no-op
+    /// without [`Core::enable_sc57x`]).
+    pub fn sc57x_feed_lp1(&mut self, words: &[u32]) {
+        let Some(mut p) = self.periph.take() else {
+            return;
+        };
+        if let Some(s) = p.sc57x.as_mut() {
+            s.lp1.rx.extend(words.iter().copied());
+            s.run_dma(&mut CoreBus(self));
+            for v in s.take_irqs() {
+                self.raise_interrupt(v);
+            }
+        }
+        self.periph = Some(p);
+    }
+
     /// Feeds ARM-master words to SPI2 (no-op without [`Core::enable_sc57x`]).
     pub fn sc57x_feed_spi2(&mut self, words: &[u32]) {
         if let Some(mut p) = self.periph.take() {
@@ -396,6 +412,27 @@ mod tests {
         }
         assert_eq!(c.dm_read(0x2000_7004), Ok(6));
         assert_eq!(c.dm_read(0x3108_945C), Ok(79));
+    }
+
+    #[test]
+    fn a_link_port_frame_is_stored_by_dma_and_raises_nothing() {
+        let mut c = Core::new(&[]);
+        c.sc57x_feed_lp1(&[1]); // no model: nothing happens
+        c.enable_sc57x(0);
+        // one-word ring as the images build it: descriptors {next, ADDRSTART}; the first word is
+        // stored into the third descriptor's ADDRSTART, so the third word goes where it points
+        let l2 = [
+            0x2000_4198, 0x2000_41A4, 0x2000_41A0, 0x2000_41A8, 0x2000_4190, 0x2000_41A8,
+        ];
+        for (k, w) in l2.into_iter().enumerate() {
+            c.dm_write(0x2000_4190 + 4 * k as u32, w).unwrap();
+        }
+        for (a, v) in [(0x30FF_F080, 0x2000_4190), (0x30FF_F08C, 1), (0x30FF_F088, 0x1_4223)] {
+            c.dm_write(a, v).unwrap();
+        }
+        c.sc57x_feed_lp1(&[0x2000_7000, 0, 42]);
+        assert_eq!(c.dm_read(0x2000_7000), Ok(42));
+        assert_eq!(c.irq.irptl & 1 << 15, 0, "no P4I");
     }
 
     #[test]

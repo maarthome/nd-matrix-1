@@ -1,12 +1,14 @@
 //! ARM-style message injection for `sharc-org`: `--msg`, `--msg-script`, `--msg-base`, `--rx-irq`.
 //!
-//! The ARM sends two 32-bit words per message (word 1 = channel base + field offset, word 2 =
-//! value, `docs/research/arm-dsp-protocol.md` section 3). On the DSP side the words land in data
-//! memory through the SPI/DMA receive path and the P4I interrupt
-//! (`docs/research/dsp-rx-protocol.md`). The oracle has no SPI or DMA engine, so a message is
-//! modelled by its effect: word 2 is stored at `base + word 1` (ASSUMED mapping, default base
-//! [`STRIP_BASE`] = the channel strips), and `--rx-irq` raises the Core1 receive interrupt with a
-//! SEC source id so that the P4I service routine (not the harness) starts the pass.
+//! For the FX, PNO and ORG chips the ARM writes three words per message (system address, 0, value;
+//! `docs/research/arm-param-messages.md` section 2) and the chip's Core1 stores the value by link
+//! port DMA with no interrupt and no instruction (VERIFIED on the core model,
+//! `docs/research/arm-dsp-wire.md` section 2). This runner has no link port model in its path, so a
+//! message is applied by that effect: word 2 is stored at `base + word 1`, with word 1 a DM word
+//! offset the caller derived from the system address (the tool's own convention, default base
+//! [`STRIP_BASE`] = the channel strips). ASSUMED: it lands before the named pass, with no wire or
+//! DMA time (D<PR>). `--rx-irq` raises the Core1 receive interrupt with a SEC source id so that the
+//! P4I service routine (not the harness) starts the pass.
 use super::{parse_number, parse_value};
 use crate::core::{vector_by_name, Core};
 

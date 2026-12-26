@@ -79,7 +79,8 @@ impl Machine {
         }
         self.write32(self.layout.port_object_ptr, FAKE_BASE);
         // ASSUMED: the DSP link flow control always passes. 31,851 hits; returning 0 moves nothing
-        // in the lane (audit s5.4).
+        // in the lane (audit s5.4). Only SY and SMP writes (path 1) and SPI reads call it
+        // (`docs/research/arm-dsp-wire.md` s3); on hardware it waits when 256 messages are in flight.
         self.add_hook(self.layout.flow_control, Hook::Return(1));
     }
 
