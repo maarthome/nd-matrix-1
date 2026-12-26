@@ -34,6 +34,6 @@ The HLE sample rate. Resampling to the host rate (`ns4-lla8`).
 2026-12-26 web hunt: only Stage 3 board photos were found, no crystal frequency readable ([synth-recordings-web-hunt](../docs/research/synth-recordings-web-hunt.md) s3.3). Left: all criteria.
 
 ## Summary of Changes
-2026-12-26: `clock.rs` tags each input of the ratio; D1707 keeps the nominal ratio; `F` bounded on the board to 500 ppm by the arp video (`tools/arp_clock.py`). The audit's plan to get the ARM tick from that video does not work: the program runs on the Master Clock word of PNO core 1.
+2026-12-26: `clock.rs` tags each input of the ratio; D1709 keeps the nominal ratio; `F` bounded on the board to 500 ppm by the arp video (`tools/arp_clock.py`). The audit's plan to get the ARM tick from that video does not work: the program runs on the Master Clock word of PNO core 1.
 
 Open: box 1 (no board photo of the crystals in the repository), box 2 (needs a held tone clip for 0.1 cent; 0.9 cent is reached by the arp video), box 3 (needs a recording with MST CLK off), box 4 (`clock.rs` and `arm_dsp_link.py` retagged; `F` and frames per pass done, the crystal ratio stays `ASSUMED` without a measured bound).

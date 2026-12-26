@@ -297,6 +297,7 @@ impl Machine {
             }
             self.bus.pc = pc;
             self.stats.plain_steps += 1;
+            self.stats.thumb_steps += u64::from(self.cpu.thumb);
             if let Err(f) = self.cpu.step(&mut self.bus) {
                 // a pending interrupt wakes a WFI, masked or not (ARM926 TRM)
                 if f == Fault::Wfi && step_only {

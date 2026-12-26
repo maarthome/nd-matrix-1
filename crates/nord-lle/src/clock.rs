@@ -18,7 +18,7 @@
 ///   other chips.
 /// * VERIFIED as declared by the firmware: the ARM timer counts a 24 MHz input
 ///   (`tick_budget::TIMER_HZ`). ASSUMED: the crystal runs at it; it was not measured.
-/// * ASSUMED: the two crystals do not drift against each other (D1707). They are independent, so
+/// * ASSUMED: the two crystals do not drift against each other (D1709). They are independent, so
 ///   the hardware's long-run ratio differs from this one by their tolerances.
 ///
 /// The integer arithmetic is cross-checked by
