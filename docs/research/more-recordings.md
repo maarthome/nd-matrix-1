@@ -83,3 +83,32 @@ The [Syntaur Stage 4 HA88 board](https://syntaur.com/shop/circuit-boards/main-bo
 What this bounds: the pitch result agrees with `F = 43,402.34 Hz` to within about 1 cent (0.06 %), so a different nominal crystal (percent level) is excluded. It does not reach the 0.1 cent that `ns4-lla5` asks for: programs carry their own tuning and detune. Neither check identifies the crystal marking.
 
 The owner reads the upright crop of `Y1` in the Reddit photo (text along the long side, pin 1 dot lower left) as `24.0084`. Only the leading `24.00` is compatible with a catalog crystal value; the characters after it are not reliable at this resolution. Together with the similar `24.00x` reading on the Stage 4 photo, this points to a 24 MHz ARM crystal (the value the code assumes). Tag: EMPIRICAL, low confidence. `Y2` stays unread.
+
+## Third pass: more repair sources (2026-12-26)
+
+Recorded so the same searches are not repeated. No crystal marking was read in this pass.
+
+| Source | What was checked | Result |
+|---|---|---|
+| [semetemo.hatenablog.com, "NORD Stage 3 88" power repair](https://semetemo.hatenablog.com/entry/2025/12/12/003711) (Japanese) | 25 photos on the page, served at up to 1200 px; the `_original` variant tried for 9 board photos returned 403 | `Y1` is too small to read. The author used a digital microscope: a candidate to ask for a close-up |
+| Comments of the Reddit Stage 3 repair post | Comment text | No extra photos linked. One commenter swapped the board and might still hold the old one |
+| YouTube repair and teardown videos | `T_5uNFGEHCI`, `Bv8-ag2jpHQ`, `p6Us-UDFGHM`, `yanH1_pL7Mg`, `ciT-7rBvZn4`, `tIC8tp8XJeA`; frames picked by board colour and OCR, local only, not reviewed by eye | OCR read no `Y1` or `Y2` marking. `yanH1_pL7Mg` reads as a Nord Piano 3 board. `H8xBcC-PQzY`, `6mvRtPoeQws`, `qHuBKdGXi-Y` returned 403 and were not analysed |
+| Web and image search for Electro 6, Piano 5, Wave 2 and Lead A1 boards, and German, Russian and Chinese wording | Search results | No new board photo |
+| Fusion of three Reddit views of `Y1` plus Richardson-Lucy deconvolution | Local test | Two views did not align; no gain in legibility |
+
+Not covered: Facebook groups (login), the Nord User Forum (bars automated agents), and direct requests to the repair authors, which is the most promising route.
+
+### Photo links
+
+Links only; no image is stored in the repository. All show a Stage 3 board, not a Stage 4.
+
+| Source | Link | Shows |
+|---|---|---|
+| Reddit | [j3w0wo7c1kne1.jpg](https://i.redd.it/j3w0wo7c1kne1.jpg) (4080x3072) | Processor removed, the sharpest `Y1` |
+| Reddit | [rpgjgb192kne1.jpg](https://i.redd.it/rpgjgb192kne1.jpg) (3072x4080) | `AM1705` being placed |
+| Reddit | [2rs8uol72kne1.jpg](https://i.redd.it/2rs8uol72kne1.jpg) (3072x4080) | Processor area with `Y1` |
+| Reddit | [xfhq7ej92kne1.jpg](https://i.redd.it/xfhq7ej92kne1.jpg) (4080x3072) | Processor pins |
+| Reddit | [o8dq1kba2kne1.jpg](https://i.redd.it/o8dq1kba2kne1.jpg) (4080x3072) | Whole board section |
+| Hatena blog | [20251212002045.jpg](https://cdn-ak.f.st-hatena.com/images/fotolife/s/semetemo/20251212/20251212002045.jpg) (1200x900) | Board with the processor removed |
+| Hatena blog | [20251212001631.jpg](https://cdn-ak.f.st-hatena.com/images/fotolife/s/semetemo/20251212/20251212001631.jpg) (900x1200) | Processor area |
+| Hatena blog | [20251212000403.jpg](https://cdn-ak.f.st-hatena.com/images/fotolife/s/semetemo/20251212/20251212000403.jpg) (1200x900) | Whole board |
