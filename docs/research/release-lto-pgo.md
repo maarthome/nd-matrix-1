@@ -66,13 +66,34 @@ Profiles are matched by symbol name, which contains a hash of each crate's resol
 
 Each `release.yml` build job (Linux x86_64, Windows x86_64 MSVC, macOS arm64) installs the `llvm-tools` component and runs `python tools/pgo_release.py --target <triple>` before the build steps. The script builds instrumented `ns4` and `render_hash` in `target/pgo/build`, runs them on synthetic engines only (no firmware, no `.ns4b`: D20, D128), merges the counters and sets `CARGO_ENCODED_RUSTFLAGS=-Cprofile-use=...` for the later steps. The GUI, standalone, CLAP and VST3 are not run: they reuse the `nord-core` counters. Nothing is committed or uploaded.
 
+## LLE engine with PGO (2026-12-26)
+
+Checked on `main` @ `aae1aef4`, 4 vCPU x86_64 Linux VM, background load 0 to 1 %. `lle_gates` (`--passes 300 --warmup 16 --uop-ranges probe --budgets 200000 --phase-scale 10`, 3 runs per process) on OS v1.66 images (container fnv1a64 `5fd75f195e3671be`). ORG and PNO Core2 are idle-state passes (no message script); ARM0 boots with a blank EEPROM image. Median of 5 alternating processes, mean us per pass or tick, against a build without PGO. EMPIRICAL.
+
+| Profile | SHARC `interp` ORG / PNO | SHARC `uop` ORG / PNO | ARM0 `predecode` / `sb` |
+|---|---|---|---|
+| release training, zero counts kept (before) | +74 % / +55 % | +3 % / +3 % | -2 % / -2 % |
+| release training, `--sparse` (now) | +8 % / +9 % | -9 % / -8 % | -2 % / -4 % |
+
+Separate run, same method, two profiles that cannot ship:
+
+| Profile | SHARC `interp` ORG / PNO | SHARC `uop` ORG / PNO | ARM0 `predecode` / `sb` |
+|---|---|---|---|
+| trained on the measured firmware run (upper bound) | -27 % / -27 % | -20 % / -20 % | -10 % / -5 % |
+| trained only on `lle_gates --synthetic` | +30 % / +28 % | -4 % / -5 % | +11 % / +20 % |
+
+- Cause: `llvm-profdata merge` kept the functions the training never ran with zero counts, and they were optimized as cold. `tools/pgo_release.py` now merges with `--sparse`, which leaves them out ([D1720](../decisions/D1720-pgo-profile-is-merged-sparse.md)).
+- `ns4` is unaffected by the change: same `render_hash` output and `ns4 bench` output hashes in all 11 scenarios as the build without PGO; instructions per block on `worst`, `worst-fw-chorus`, `worst-fw-spin` and `organ-leslie` within 0.02 % of the previous profile.
+- Today no shipped audio path runs the SHARC interpreter (the LLE backend is not wired), so users saw no slowdown. It would have applied to a live LLE backend.
+- Not measured: Windows and macOS, the `aot` engine, the unified engine in `nord-lle`, loaded SHARC passes.
+
 ## Implications
 
 - Heavy presets render with about 9 % fewer instructions. This does not meet the PRD budget (0.8 ms) and does not by itself put `worst` under the 2.667 ms deadline on this VM.
-- Code outside the training (LLE engine, firmware-file paths, user samples) has zero counts and may be optimized as cold.
+- Code outside the training (LLE engine, firmware-file paths, user samples) is left out of the profile (`--sparse`) and compiled as without PGO.
 
 ## Follow-ups
 
 - Release dry run 50997410375 passed: training and builds succeed on Linux (9 min job), Windows (16 min) and macOS (16 min). That the profile matches symbols in the shipped binaries is checked with `nm` on Linux only.
-- Measure the LLE engine with and without PGO on a machine that has the firmware files.
+- Measure the LLE engine on the owner's Windows and macOS machines when a live backend exists.
 - Instruction count of `idle` rose 3 % with PGO; not investigated.
