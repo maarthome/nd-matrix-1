@@ -91,6 +91,18 @@ LLE (`lle_golden --scenario sy-key`, ARM and SY chip, `NS4_LLE_KEYS`, posts of t
 
 Engine: sample layers join the pool (`SAMPLE_POOL_RECORDS = 56`, `synth/voice_pool.rs`, `engine/voice_pool.rs`). Past 48 voices the oldest released, else oldest held, voice of any layer goes; past 56 records only a sample voice goes. ASSUMED: a cut voice stops without a fade; a change of Unison under held notes changes the records they take; Mono and Legato sample layers keep their voice as other layers do; when both limits are passed at once the 48 are applied first.
 
+## 2.5 Why one hardware clip scores worse with the pool (2026-12-26)
+
+[Pull request 1704](https://github.com/ymatrix1/nd-matrix-1/pull/1704) found that the `sine_pluck` clip ("Sine-Saw Plk Whl": one Poly layer, sine, low-pass at 185 Hz, long decay) has 6.7 dB less 1.5 to 3 kHz (presence) with the pool than under `--legacy-synth-voice-pool`. One key struck repeatedly, release still sounding, 1.5 to 3 kHz around each onset:
+
+| Render | First strike | Later strikes | Status |
+|---|---:|---:|---|
+| Engine, pool (`ns4 render-patch`, 10 strikes, total band dB) | -30.1 | -30.1 (median) | EMPIRICAL |
+| Engine, `--legacy-synth-voice-pool` | -30.1 | -9.1 (median) | EMPIRICAL |
+| LLE voice chip (`lle_golden --scenario pno-key`, `pno2`, synth tap, 6 strikes, dB over the 20 Hz to 1 kHz band) | -33.4 | -34.3 to -45.7 | VERIFIED (LLE) |
+
+With ten different keys the two engine renders measure the same. The legacy path reuses the sounding voice and restarts it (envelope to 0.01, phase to 0), which is a step in the signal: about 21 dB of extra presence on each restrike. The firmware gives the strike a new voice (s1) and the DSP code shows no such step, so the pool port stays. INFERRED: the clip preferred the legacy path because of this click; the clip is not available here to remove the clicks and score it again. The engine is far under the hardware in this band either way (PR 1704), so what the recording has there is still missing and not traced.
+
 ## 3. Reproduce
 
 ```bash
@@ -119,5 +131,6 @@ The legacy path cuts earlier than the hardware as soon as one layer needs more t
 
 - The DSP's handling of `0x0c`, and any voice-finished report back to the ARM.
 - Stealing under the arpeggiator was not run.
+- Arpeggiator steps and Mono still restart a sounding voice as the legacy path does (s2.5); whether they click against the DSP code is not measured.
 - Whether a cut sample voice fades (the SY report that frees it) is not measured.
 - The rule that picks the second voice under KB Hold is open (s2.3).
