@@ -42,7 +42,7 @@ The directory is read recursively for `*.pair.json`; paths are relative to it.
 
 - `program`, `audio`, `events` are required. `events` is the `ns4 render-patch --events` JSON. Audio is anything `ffmpeg` reads.
 - `start_s`: time of the events' zero in the recording. Without it the first onsets are aligned (first sample within 40 dB of the peak, **ASSUMED**).
-- Rows are named by a content hash. The local names are written to `pair-names-K-of-N.json` in the output directory only.
+- Rows are named by a content hash. The hash covers program, audio, events, `flags`, `start_s`, `window_s`, `backup` and `lle`, so pairs that differ in any of them render to their own files. The local names are written to `pair-names-K-of-N.json` in the output directory only.
 - Nothing third party goes in the repository: no audio, names or links.
 
 ## 4. Speed

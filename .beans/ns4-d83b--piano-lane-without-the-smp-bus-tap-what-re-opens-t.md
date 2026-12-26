@@ -31,3 +31,5 @@ parent: ns4-tg1t
 2026-12-26 (later): the third criterion is recorded from the 2026-12-25 post stage run ([smp-gate-job](../docs/research/smp-gate-job.md) s5). The first two stay open.
 
 2026-12-26 (audit of leftovers): re-run on the v1.66 images (`smp_gate_job` passes: open at the select, close about 1,100 ticks later, no write for the note). Criteria 1 and 2 stay open; no stand-in added beyond `--smp-gates`. Two explanations ruled out ([smp-gate-job](../docs/research/smp-gate-job.md) s2a).
+
+2026-12-26 (playing): pedals, controllers, pressure, bend and a second note do not reopen a closed gate, and the request `0xC00B0308` has no direct caller on the note path ([smp-gate-job](../docs/research/smp-gate-job.md) s6). Criteria 1 and 2 stay open. Not tried: the panel keybed path (OQ52, not identified) and an SMP output that does not pass the post stage.

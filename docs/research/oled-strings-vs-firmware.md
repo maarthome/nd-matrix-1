@@ -67,7 +67,7 @@ What the groups mean:
 
 ## 4. What was changed
 
-All changes are firmware wording that is unambiguous: the same item exists in the firmware in the same menu list, and ours differs only in case, spacing, a unit suffix or an abbreviation. Each target string is asserted to occur in the image by `tools/tests/test_ns4_oled_strings.py::test_fixed_wording_is_in_the_firmware` (skipped without the firmware) and in Rust by `menus/tests.rs`, `oled_tests.rs`, `tables.rs` and `name.rs` tests.
+All changes are firmware wording that is unambiguous: the same item exists in the firmware in the same menu list, and ours differs only in case, spacing, a unit suffix or an abbreviation. Each target string is asserted to occur in the image by `tools/tests/test_ns4_oled_strings.py::test_fixed_wording_is_in_the_firmware` (skipped without the firmware) and in Rust by `menus/tests.rs` tests. The `oled_tests.rs`, `tables.rs` and `name.rs` tests that also asserted them were removed with the classic panel code (TD-37).
 
 | Where | Ours before | Firmware wording | Offset |
 |---|---|---|---|
