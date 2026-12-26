@@ -19,7 +19,7 @@
 //!
 //! The synth units install the other routine, `0x122B1D`, with words of their own:
 //! [`super::fw_synth_cab`] (opt-in). The same code is the organ unit's Leslie cabinet row
-//! `0x1237F8` (`tools/fx_cabinet_copies.py`, `super::fw_leslie_callee`).
+//! `0x1237F8` (`tools/fx_cabinet_copies.py`, `super::fw_leslie_eq_cabinet`).
 
 use super::fw_cabinet_taps::{TAPS_1, TAPS_3, TAPS_5};
 

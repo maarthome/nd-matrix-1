@@ -14,6 +14,7 @@ use nord_arm::machine::{Hook, Machine};
 use nord_core::lle_io::PanelEvent;
 use nord_lle::arm::{Arm0, ArmHost};
 use nord_lle::ffs_image::{lay_out, piano_file, synthetic_file, SMP};
+use nord_lle::smp_refill::{parse_strokes, stroke_page};
 
 const LIST_ADD: u32 = 0xC00B_90F8;
 const SELECT: u32 = 0xC00A_AA58;
@@ -193,4 +194,20 @@ fn a_whole_real_piano_mounts_and_a_note_starts_one_voice_without_the_load_op() {
         .any(|m| m.0 > NOTE_TICK && m.1 == 0x92529 && m.2 != 0));
     assert!(!r.smp.iter().any(|m| (0x9240A..0x92410).contains(&m.1)));
     assert_eq!(calls(&r.m, LOADER), 0);
+    // VERIFIED (this run): the voice's stroke descriptor `rec[-11..-9]` (directory index, page,
+    // frames) names stroke 2, not the note's (the harness bind writes stroke 513 for note 60,
+    // `ffs-mount.md` s10.6), and counts its page in mono units, twice the stereo page law.
+    let strokes = parse_strokes(&npno).expect("stroke table");
+    let word = |w: u32| {
+        r.smp
+            .iter()
+            .rfind(|m| m.0 > NOTE_TICK && m.1 == w)
+            .unwrap()
+            .2
+    };
+    let s2 = &strokes[2];
+    assert_eq!(s2.channels, 2);
+    assert_eq!(word(0x9283D), 0, "directory index");
+    assert_eq!(Some(word(0x9283E)), stroke_page(s2).map(|p| 2 * p), "page");
+    assert_eq!(word(0x9283F), s2.frames, "frames");
 }
