@@ -8,14 +8,18 @@ Checked: 2026-12-23. Code: `crates/nord-gui/src/audio/{callback,meter,meter_ui,i
 
 | Step | Work |
 |---|---|
-| drain | `rx.try_recv()` loop, `apply_audio_command` (control ops that would allocate are dropped and counted) |
-| render | `Stage4Engine::render_frame()` per frame, x master volume 0.85, written as F32 or I16 |
+| drain | `rx.try_recv()` loop, `apply_realtime` (control ops that would allocate are dropped and counted) |
+| render | `apply_fx_sharing()`, then `Stage4Engine::render_frames` for the whole buffer, x master volume 0.85, written as F32 or I16 |
 | publish | `publish_telemetry()` (seqlock write) |
 | record | `AudioMeter::record` |
 
-The GUI path does not call `begin_block` (extern volume sync, FX / organ sharing), which `process_block` and `process_block_multi` run once per block. Known difference, not changed here (it would change the sound).
+The GUI path applies FX sharing but does not call the rest of `begin_block` (extern volume sync, organ sharing), which `process_block` and `process_block_multi` run once per block. Known difference, not changed here (it would change the sound).
 
 The callback renders through `Stage4Engine::render_frames`, the same bits as frame by frame. The FX racks run on worker threads (`NS4_FX_WORKERS`; on by default on Windows and Linux) ([fx-worker-pool](fx-worker-pool.md)).
+
+## No output stream
+
+When the audio thread has reported an error and no stream is open, the standalone shows a strip above the UI, "No audio output. <error>", with a button that opens Settings > Audio (`audio_devices::show_no_output_notice`). It goes when a stream opens. Not in screenshot runs, and not in the plugin.
 
 ## Buffer size
 
@@ -43,7 +47,7 @@ The standalone app draws a frame only when something can have changed (D462, `id
 |---|---|
 | pointer, key, window events | egui's own |
 | MIDI-held keys, level meter crossing 0.002, engine MIDI input count (program change, pedal step) | watcher thread, sampled every 16 ms |
-| level meter audible | every frame (meter ballistics, unchanged) |
+| level meter moving | at most 60 Hz (`modern_ui/meter.rs`) |
 | toast expiry, parameter hint expiry | scheduled for that moment |
 | file dialog open | 100 ms |
 | background decode | 50 ms |

@@ -70,8 +70,6 @@ mod tests {
         piano.set_sound(Some(Arc::new(snd)));
         piano.unison = unison;
         piano.firmware_unison = firmware;
-        // The two-voice path (`--legacy-piano-extra-mute`): the default mutes the extra voice.
-        piano.firmware_extra_mute = false;
         piano
     }
 

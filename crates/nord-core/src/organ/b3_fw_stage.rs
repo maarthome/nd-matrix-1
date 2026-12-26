@@ -23,6 +23,7 @@ impl OrganLayer {
             self.b3_fw = self.parts.b3_fw.take();
             if let Some(stage) = self.b3_fw.as_mut() {
                 stage.set_fast(self.b3_fw_fast);
+                stage.set_arm_keys(self.b3_voice_alloc);
             }
         }
         let image = if on && self.b3_fw.is_none() && self.parts.may_load() {
@@ -40,12 +41,28 @@ impl OrganLayer {
             if let (None, Some(image)) = (&self.b3_fw, image) {
                 let mut stage = B3BassStage::new_b3(image);
                 stage.set_fast(self.b3_fw_fast);
+                stage.set_arm_keys(self.b3_voice_alloc);
                 self.b3_fw = Some(Box::new(stage));
             }
             if self.b3_fw.is_some() {
                 self.set_b3_tail(false);
             }
         }
+    }
+
+    /// Keys of the B3 stage through the ARM's own key routines: voices, contact delays, partial
+    /// order, percussion trigger and gate (`--b3-voice-alloc on`; off by default, needs
+    /// `--b3-processor on`). Spec: `docs/specs/organ-engine.md` section 3.1.9.
+    pub fn set_b3_voice_alloc(&mut self, on: bool) {
+        self.b3_voice_alloc = on;
+        if let Some(stage) = self.b3_fw.as_mut() {
+            stage.set_arm_keys(on);
+        }
+    }
+
+    /// Whether the ARM's key routines are chosen (`--b3-voice-alloc on`).
+    pub fn b3_voice_alloc_on(&self) -> bool {
+        self.b3_voice_alloc
     }
 
     /// Chooses the fast f64 routines of the B3 stage instead of the bit identical ones, which
@@ -90,8 +107,22 @@ impl OrganLayer {
     /// Key event hook of `note_on` / `note_off`.
     pub(super) fn b3_fw_key(&mut self, note: usize, down: bool) {
         let oct = i32::from(self.octave_steps()) * 12;
+        let drawbars = *self.active_drawbars();
+        let (on, fast, soft) = (
+            self.percussion_enabled,
+            self.percussion_fast_decay,
+            self.percussion_soft,
+        );
+        let third = on && self.percussion_third_harmonic;
+        let dips = self.percussion_dry_word() < 1.0;
         if let Some(b) = self.b3_fw.as_mut() {
             if down {
+                // the ARM's key-down takes the voice levels of this moment
+                if b.arm_keys() {
+                    b.set_percussion(on, fast, soft);
+                    b.set_percussion_dry(dips);
+                    b.set_registration(&drawbars, third);
+                }
                 b.note_on(note, note as i32 + oct);
             } else {
                 b.note_off(note);
@@ -116,10 +147,12 @@ impl OrganLayer {
         } else {
             None
         };
+        let dips = self.percussion_dry_word() < 1.0;
         level
             * self.b3_fw.as_mut().map_or(0.0, |b| {
                 b.set_scanner(scanner);
                 b.set_percussion(on, fast, soft);
+                b.set_percussion_dry(dips);
                 b.set_registration(&drawbars, third);
                 b.process(fs)
             })
@@ -189,6 +222,23 @@ mod tests {
     }
 
     /// The words the settings and the keys put in the coefficient block of the machine.
+    /// The processor stage is the firmware's key transient: the native noise burst (no
+    /// counterpart in the firmware) stays off while the stage is active, and returns without it.
+    #[test]
+    fn the_active_stage_adds_no_synthetic_key_click() {
+        let mut o = OrganLayer::new(48_000.0);
+        o.tonewheel_source = ToneWheelSource::B3Wheels;
+        o.set_b3_processor_with(true, Some(&synthetic_image()));
+        assert!(o.b3_fw_active() && o.key_click_enabled);
+        o.note_on(60);
+        assert_eq!(o.click_env, 0.0, "key-down");
+        o.note_off(60);
+        assert_eq!(o.click_env, 0.0, "key-up");
+        o.set_b3_processor_with(false, None);
+        o.note_on(60);
+        assert!(o.click_env > 0.0, "the default path keeps its click");
+    }
+
     #[test]
     fn percussion_settings_write_the_block_and_the_keys_drive_the_gate() {
         let mut b = B3BassStage::new_b3(&synthetic_image());

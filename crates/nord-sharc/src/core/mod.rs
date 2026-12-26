@@ -80,6 +80,8 @@ mod float_ops;
 mod float_seeds;
 mod interrupts;
 #[cfg(test)]
+pub(crate) use interrupts::{IVT_BASE, VECTOR_PARCELS};
+#[cfg(test)]
 mod irq_scenarios;
 mod isa;
 #[cfg(feature = "jit")]
@@ -97,6 +99,8 @@ mod corefacts_vec_measured;
 mod cost_steady_measured;
 #[cfg(test)]
 mod ctx_costs_measured;
+#[cfg(test)]
+mod cycle_causes;
 mod cycle_costs;
 #[cfg(test)]
 mod cycle_measured;
@@ -129,6 +133,7 @@ mod site_hits;
 #[cfg(test)]
 mod stack_measured;
 mod stacks;
+mod state_hash;
 #[cfg(test)]
 pub(crate) mod support;
 mod sysregs;

@@ -1,7 +1,7 @@
 # Synth layer pan: the firmware pans each layer, the engine did not
 
 - Checked date: 2026-12-23, OS v1.66.
-- Sources (local, never committed): OS 1.66 images, factory bank, `tools/synth_layer_pan_probe.py`, `tools/lle_full_census.py`, `lle_census_native`. Committed: [data/synth-knob-laws.csv](data/synth-knob-laws.csv) (the ARM words of `kLayerPanSynA`), the census widths of [native-vs-lle-sweep-2026-12-23](native-vs-lle-sweep-2026-12-23.md).
+- Sources (local, never committed): OS 1.66 images, factory bank, `tools/synth_layer_pan_probe.py`, `tools/lle_full_census.py`, `lle_census_native`. Pinned by digest in `synth/layer_pan.rs` (the ARM words of `kLayerPanSynA`, [synth-knob-laws](synth-knob-laws.md)). Committed: the census widths of [native-vs-lle-sweep-2026-12-23](native-vs-lle-sweep-2026-12-23.md).
 - Question: why is the native synth mono on programs where the LLE is wide (census rank 3, "unison width")?
 
 Tags follow `.agents/rules/provenance-in-code.md`.
@@ -56,7 +56,7 @@ Unison switches: `--synth-stage-unison --synth-unison-weights --synth-unison-syn
 ## Not covered
 
 - Arp pattern pan (`Moving Chords`, `Synth Engine`): a separate path ([arp-pan-lanes](arp-pan-lanes.md)). Native pans the steps too; the census note is 0.6 s, one or two steps, and which step sounds first depends on the clock position and KB Sync (D1382), so their width gap is not evidence of a missing stage (EMPIRICAL).
-- FM unison: with the existing `--synth-fw-fm` the effects-off width reads -11.8 dB on `Rich FM Pad Whl` (LLE -10.2) and -21.4 dB on `Melody Pad` (LLE -20.1), where the default is mono. `--synth-fm-unison` (copies of the placeholder voice) reads +2.5 and -7.4, too wide (EMPIRICAL).
+- FM unison: with the existing `--synth-fw-fm` the effects-off width reads -11.8 dB on `Rich FM Pad Whl` (LLE -10.2) and -21.4 dB on `Melody Pad` (LLE -20.1), where the default is mono. `--synth-fm-unison` (copies of the placeholder voice) read +2.5 and -7.4, too wide (EMPIRICAL). Fixed by starting the copies in phase ([synth-fm-unison](synth-fm-unison.md), "Start phases").
 - Organ and piano layer pan.
 
 ## Implications

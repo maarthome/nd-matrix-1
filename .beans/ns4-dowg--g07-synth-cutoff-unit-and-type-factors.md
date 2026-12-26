@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-26T12:00:00Z
 parent: ns4-lle1
 ---
 
@@ -20,9 +20,9 @@ Why this audibility: A brightness error of the whole filter section on 233 progr
 Make the fast synth engine sound like the firmware on the factory programs that use this parameter, with the LLE (ARM0 + SHARC) as the reference once SY1SY2 and SMP are driven offline (epic `ns4-lle1`).
 
 ## Acceptance Criteria
-- [ ] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: The stage-rate unit (`UNIT_2F` is ASSUMED, `fw_filter_law.rs:43`) and whether the per-type factors are an artefact of the envelope-to-cutoff path (the settled tables alone score worse, [synth-validation](../docs/research/synth-validation.md) s7).
+- [x] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: The stage-rate unit (`UNIT_2F` is ASSUMED, `fw_filter_law.rs:43`) and whether the per-type factors are an artefact of the envelope-to-cutoff path (the settled tables alone score worse, [synth-validation](../docs/research/synth-validation.md) s7).
 - [x] LLE trace taken (or recorded as not needed): SY filter chain trace of a sounding voice per filter type at fixed knob values (corner and gain per type), once SY1SY2 is driven.
-- [ ] Hardware recording compared (or recorded as not available): White noise (or a flat sample) through each filter type at 3 cutoff knobs: corner frequency and slope ([synth-hardware-sweep-plan](../docs/research/synth-hardware-sweep-plan.md)).
+- [x] Hardware recording compared (or recorded as not available): White noise (or a flat sample) through each filter type at 3 cutoff knobs: corner frequency and slope ([synth-hardware-sweep-plan](../docs/research/synth-hardware-sweep-plan.md)).
 - [ ] Engine change with a unit test that fails without it and provenance tags (VERIFIED / EMPIRICAL / ASSUMED) on every new constant: Replace the fitted factors by the firmware law behind `--synth-fw-filter`, then flip the default after the hold-out clips.
 - [ ] `docs/specs/synth-engine.md` and the audit table updated in the same commit; `python tools/check_tests.py` and the checks of `AGENTS.md` pass
 
@@ -35,3 +35,7 @@ None yet: audit entry only. Related: `ns4-jfym`, `docs/research/synth-filter-typ
 2026-12-23: the stage-rate unit in the first criterion is settled (`UNIT_2F_BASE = 1.0` VERIFIED, D276, `synth/fw_filter_law.rs`; `UNIT_2F` stays EMPIRICAL). The exact Ladder24 pole is the default (D363). The firmware cutoff knob word is opt-in `--synth-knob-words` (D490, #1077). Remaining: the per-type and per-wave factors are still EMPIRICAL (`synth/p_type.rs`, `p_table.rs`).
 
 2026-12-23: [synth-cutoff-factors-vs-lle](../docs/research/synth-cutoff-factors-vs-lle.md): the full emulation applies no per-type or per-wave factor on LP12, LP24, HighPass, BandPass; `--synth-filter-law 1.0 --synth-knob-words` matches it. Ladder24 and the clip disagreement (D121) stay open.
+
+2026-12-26 sweep: left: a written answer on whether the fitted factors stand in for the envelope path (the clip gap is `ns4-fcg1`), the per-type white noise recording (not recorded as unavailable), the default flip (kept off by the owner, D1467), and the audit and spec update with it.
+
+2026-12-26 (W18): the fitted factors partly stand in for the short filter envelope: factor 1.0 and the envelope law together match the LLE better than either alone on 111 synth programs ([synth-filter-law-env-census-w18](../docs/research/synth-filter-law-env-census-w18.md)). No white noise recording exists here (recorded as not available). Default flip waits for the owner (D1712).

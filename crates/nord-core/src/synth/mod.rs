@@ -21,10 +21,12 @@ pub use sample_dyn::SampleDynamics;
 
 mod arp;
 mod arp_gate;
+mod arp_midi;
 mod arp_order;
 mod arp_pool;
 pub mod arp_rate;
 mod arp_step_law;
+mod cut;
 mod dsp;
 pub mod filter_gain;
 mod fm_unison;
@@ -44,12 +46,14 @@ mod fw_knob_laws;
 mod fw_knob_words;
 mod fw_ladder;
 pub mod fw_ladder_law;
+mod fw_ladder_makeup;
 mod fw_ladder_tables;
 mod fw_lfo;
 mod fw_lfo_output;
 mod fw_misc;
 mod fw_osc_ctrl;
 mod fw_pure;
+mod fw_rare;
 pub mod fw_res_smoother;
 mod fw_shape;
 mod fw_shape34;
@@ -77,6 +81,7 @@ pub(crate) mod fw_wave_words;
 mod gain_dezip;
 mod hw_saw;
 mod key_velocity;
+mod lane_phases;
 mod layer_pan;
 mod measured;
 mod p_block;
@@ -97,7 +102,9 @@ mod render;
 mod render_va;
 mod run_switches;
 mod sample_dyn;
+mod sample_fade_in;
 mod sample_follow;
+mod sample_loop;
 mod sample_osc;
 pub mod sample_preset;
 mod sample_unison;
@@ -105,9 +112,13 @@ mod sound_init;
 mod strip_map;
 mod strip_path;
 #[cfg(test)]
+mod tests_capture_digest;
+#[cfg(test)]
 mod tests_fixed_osc_ctrl;
 #[cfg(test)]
 mod tests_fw_osc_ctrl;
+#[cfg(test)]
+mod tests_fw_rare_golden;
 #[cfg(test)]
 mod tests_fw_shape_switch;
 #[cfg(test)]
@@ -137,6 +148,7 @@ pub use fw_knob_laws::{
     cutoff_word_for_knob, rate_index_for_knob, rate_word_for_knob, unit_word_for_knob, EnvKnobs,
     StripKnobs, DECAY_DISPLAY_TAU,
 };
+pub(crate) use fw_ladder_makeup::{attach as attach_ladder_makeup, load as load_ladder_makeup};
 pub use fw_pure::PureWave;
 pub use fw_shape::{fw_shape_wave, fw_shape_width};
 pub use fw_stages::{noise_sample, noise_step, saw_diff, spread_u, FwStage, FwStageState};
@@ -264,6 +276,8 @@ mod tests_osc_pre_filter;
 #[cfg(test)]
 mod tests_pattern_edit;
 #[cfg(test)]
+mod tests_pattern_start;
+#[cfg(test)]
 mod tests_pattern_tie;
 #[cfg(test)]
 mod tests_perf;
@@ -285,6 +299,8 @@ mod tests_strip;
 mod tests_super_lp24_a25;
 mod voice;
 mod voice_alloc;
+mod voice_pool;
+pub use voice_pool::SYNTH_POOL_VOICES;
 pub mod voice_edges;
 
 #[cfg(test)]
@@ -392,6 +408,9 @@ pub struct SynthLayer {
     /// Opt-in `--synth-fw-shape`: Shape saw plays stage `0x12169D` (Osc Ctrl moves its second saw)
     /// instead of a plain saw.
     pub fw_shape_waves: bool,
+    /// Opt-in `--synth-fw-rare-waves`: SUB OSC 1 and 2, SYNC 0 and SHAPE SINE 6 play their stages
+    /// (`fw_rare.rs`) instead of the stand-in waveform; strip chain with `strip_stages` only.
+    pub fw_rare_waves: bool,
     /// Strip chain only (opt-in): empirical oscillator-stage parameter block (`p_block.rs`).
     pub p_block: Option<PBlock>,
     /// Strip chain only (opt-in): the per-wave P table (`p_table.rs`); overrides `p_block` and also
@@ -483,6 +502,9 @@ pub struct SynthLayer {
     /// Opt-in: the firmware's Filter Drive stage after the filter (strip chain only,
     /// `fw_voice_drive.rs`).
     pub fw_filter_drive: bool,
+    /// The Ladder24 output gain table from the OS update file (`fw_ladder_makeup.rs`), used under
+    /// `fw_filter_drive`.
+    pub ladder_makeup: Option<std::sync::Arc<fw_ladder_makeup::LadderMakeup>>,
     /// Default on since D276 (`--no-synth-ladder-law` turns it off): Ladder24 layers run the modelled stage `0x12549D`
     /// at the firmware cutoff position (the linear ramp of the panel knob, [`fw_ladder_law`]) with
     /// the type factor 1.0 instead of the pole matching `from_r` and the fitted 0.8. Strip chain only.
@@ -563,6 +585,9 @@ pub struct SynthLayer {
     /// On by default since D1314b: play each stroke through the SY unpacker's tail filter
     /// (`cbin::sample_tail`, VERIFIED selector and filter; D1317).
     pub sample_deemphasis: bool,
+    /// The SY's sample loop (`sample_loop.rs`): ring taps over the loop end, and strokes with a
+    /// decay field loop and fade. Opt-in (`--sample-loop-fw`).
+    pub sample_loop_fw: bool,
     strip_cache: Option<(StripKey, StripParams)>,
     ctrl_counter: u32,
     pub pulse_width: f32,
@@ -673,7 +698,7 @@ pub struct SynthLayer {
     pub vibrato_delay_sec: f32,
     /// Controller value `0..1` for `Wheel`/`Aftertouch`/`Pedal` vibrato modes.
     pub vibrato_ctrl: f32,
-    /// Opt-in `--synth-vibrato-law`: the firmware's depth and delay laws (`fw_vibrato.rs`,
+    /// Default since D1467 (`--legacy-synth-vibrato-law`): the firmware's depth and delay laws (`fw_vibrato.rs`,
     /// `docs/research/synth-vibrato-law.md`).
     pub fw_vibrato_law: bool,
     /// Live pitch-stick offset in cents, set by the engine pedal router (`0.0` = no bend).
@@ -713,8 +738,9 @@ pub struct SynthLayer {
     /// The firmware walk builds its pool with the ARM's RANGE law (`arp_pool::counted_pool`)
     /// instead of the interpolated span. On since D1314a (`--legacy-synth-arp-range-law`).
     pub arp_range_law: bool,
-    /// Opt-in `--synth-arp-step-law`: the ARM's step selector for Arp and Poly, and its step count
-    /// with KB Sync off (`arp_step_law.rs`, `docs/research/arp-step-law.md`).
+    /// The ARM's step selector for Arp and Poly, and its step count with KB Sync off
+    /// (`arp_step_law.rs`, `docs/research/arp-step-law.md`). On by default since D1668;
+    /// `--legacy-synth-arp-step-law` turns it off.
     pub arp_step_law: bool,
     /// Program direction (`0` Up, `1` Down, `2` Up/Down, `3` Random), which Poly also walks
     /// under `arp_step_law`.
@@ -731,6 +757,9 @@ pub struct SynthLayer {
     /// ARM never writes the pattern object flag after its constructor, so 2/3 is the firmware
     /// state (`docs/research/arp-gate-flag-trace.md`); no hardware clip (OQ32).
     pub arp_firmware_gate: bool,
+    /// The first grid point of a Gate pattern, one step before the first counted boundary, takes
+    /// pattern position 0 (`perf.rs`). On by default; `--legacy-gate-pattern-start` turns it off.
+    pub gate_pattern_start: bool,
     pub arp_rate_bpm: f32,
     arp_step: usize,
     arp_sample_counter: f32,
@@ -739,6 +768,8 @@ pub struct SynthLayer {
     held_gains: [f32; 128],
     press_order: press_order::PressOrder,
     arp_active_notes: [Option<u8>; MAX_SYNTH_VOICES],
+    /// Extern mode: the arpeggiator records MIDI events (`arp_midi.rs`).
+    arp_midi: arp_midi::ArpMidi,
     arp_rng: u32,
     /// Gate, Pattern, KB Hold, KB Sync and Master Clock sync (`perf.rs`).
     pub perf: PerfState,
@@ -748,11 +779,24 @@ pub struct SynthLayer {
     /// Shared sinc kernels for `SAMPLES` playback, built at construction (TD-08).
     sinc_kernels: Arc<crate::sinc::SincKernelSet>,
 
-    // 16 Polyphonic Voices
-    voices: [SynthVoice; MAX_SYNTH_VOICES],
+    /// [`SYNTH_POOL_VOICES`] slots, of which [`Self::voice_limit`] are used (heap: see
+    /// `uni_stages`).
+    voices: Vec<SynthVoice>,
+    /// The ARM's shared voice pool, on by default (`--legacy-synth-voice-pool` turns it off).
+    /// Set with [`Self::set_fw_voice_pool`].
+    pub(crate) fw_voice_pool: bool,
+    /// Audio frame of the next sample, set by the engine each chunk (`voice_pool.rs`).
+    pub(crate) age_frame: u64,
+    /// Set while a note starts from inside the render (the arpeggiator).
+    age_in_render: bool,
     /// Per voice, the stage states of the other lane and oscillator under `stage_unison`
     /// (heap: too large for the layer value; allocated here, never on the audio path).
     uni_stages: Vec<[FwStageState; 3]>,
+    /// Per voice, the host rate converters of `stage` and `uni_stages` (heap, as `uni_stages`:
+    /// kept off the voice value, TD-05).
+    stage_rings: Vec<[fw_stages::HostRing; 4]>,
+    /// Frames rendered so far: the clock the idle stage lanes run on (`lane_phases.rs`).
+    lane_clock: u64,
 }
 
 impl SynthLayer {
@@ -765,6 +809,7 @@ impl SynthLayer {
             p_table: None,
             strip_stages: false,
             fw_filter_law: None,
+            fw_vibrato_law: false,
             super_lp24_scale: None,
             fw_resonance: false,
             fw_res_smooth: false,
@@ -792,21 +837,25 @@ impl SynthLayer {
             firmware_velocity: false,
             arp_firmware_walk: false,
             arp_range_law: false,
+            fw_voice_pool: false,
             knob_words: false,
             arp_accent_law: false,
             arp_firmware_gate: false,
+            gate_pattern_start: false,
             glide_law: false,
             osc_ctrl_fixed: false,
             fw_osc_ctrl: false,
             osc_ctrl_env_fw_velocity: false,
             mono_return_law: false,
             sample_deemphasis: false,
+            sample_loop_fw: false,
             ..Self::new(sample_rate)
         }
     }
 
     pub fn new(sample_rate: f32) -> Self {
         p_unison::stage_unison(0);
+        fw_stages::prepare_host_rate();
         // Warm up the static mipmapped wavetable bank at construction time so render_frame never initializes it.
         let _ = wavetable_bank();
         Self {
@@ -821,6 +870,7 @@ impl SynthLayer {
             firmware_velocity: true,
             strip_shape: None,
             fw_shape_waves: false,
+            fw_rare_waves: false,
             p_block: None,
             p_table: Some(PTable::FITTED),
             p_wave: PWave::Other,
@@ -832,6 +882,7 @@ impl SynthLayer {
             layer_pan: 0,
             layer_pan_law: false,
             stage_unison_phases: None,
+            ladder_makeup: None,
             strip_stage: None,
             strip_stages: true,
             fw_filter_law: None,
@@ -871,6 +922,7 @@ impl SynthLayer {
             sample_pitch_fw: false,
             firmware_restrike: false,
             sample_deemphasis: true,
+            sample_loop_fw: false,
             osc_shape_category: false,
             strip_cache: None,
             ctrl_counter: 0,
@@ -933,7 +985,7 @@ impl SynthLayer {
             vibrato_depth_cents: 0.0,
             vibrato_delay_sec: 0.0,
             vibrato_ctrl: 0.0,
-            fw_vibrato_law: false,
+            fw_vibrato_law: true,
             bend_cents: 0.0,
             master_tune_cents: 0.0,
             vib_phase: 0.0,
@@ -953,13 +1005,14 @@ impl SynthLayer {
             arp_octave_range: 1,
             arp_firmware_walk: true,
             arp_range_law: true,
-            arp_step_law: false,
+            arp_step_law: true,
             arp_direction: 0,
             arp_law_rng: Default::default(),
             arp_accent_law: true,
             arp_range_raw: 0,
             arp_range_morphed: None,
             arp_firmware_gate: true,
+            gate_pattern_start: true,
             arp_rate_bpm: 120.0,
             arp_step: 0,
             arp_sample_counter: 0.0,
@@ -968,14 +1021,20 @@ impl SynthLayer {
             held_gains: [1.0; 128],
             press_order: Default::default(),
             arp_active_notes: [None; MAX_SYNTH_VOICES],
+            arp_midi: Default::default(),
             arp_rng: 0xA341_316C,
             perf: PerfState::default(),
 
             sample_sound: None,
             sinc_kernels: sample_osc::shared_sinc_kernels(),
 
-            voices: [SynthVoice::default(); MAX_SYNTH_VOICES],
-            uni_stages: vec![Default::default(); MAX_SYNTH_VOICES],
+            voices: vec![SynthVoice::default(); SYNTH_POOL_VOICES],
+            fw_voice_pool: true,
+            age_frame: 0,
+            age_in_render: false,
+            uni_stages: vec![Default::default(); SYNTH_POOL_VOICES],
+            stage_rings: vec![Default::default(); SYNTH_POOL_VOICES],
+            lane_clock: 0,
         }
     }
 
@@ -1009,7 +1068,7 @@ mod tests {
     #[test]
     fn new_layer_has_all_voices_idle() {
         let s = SynthLayer::new(48_000.0);
-        assert_eq!(s.voices.len(), MAX_SYNTH_VOICES);
+        assert_eq!(s.voice_limit(), SYNTH_POOL_VOICES);
         assert!(s.voices.iter().all(|v| !v.active));
         assert_eq!(FM_RATIOS.len(), 16);
     }

@@ -33,7 +33,7 @@ Audio flows live from the tone-generating SHARC chips (`ORG`, `PNO`, `SY1SY2`, `
 - [ ] SMP piano voices produce audio from the library the firmware loads itself, at a checked level and pitch (`ns4-z0mb`, OQ49). 2026-12-23: non-zero but very low with a harness-bound `.npno` (`--library`; Studio Grand host RMS 0.000024, [lle-fx-routing](../docs/research/lle-fx-routing.md) s3)
 - [x] FX Core2 produces output: after a MIDI Program Change (`--pc`), peak 0.1986 ([lle-fx-routing](../docs/research/lle-fx-routing.md) s7, PR #1142); zero without one
 - [x] `nord-arm` captures the real EMIFA ports so the recorded boot log is not needed (D265 follow-up): opt-in `--keep-boot-ports` / `NS4_LLE_BOOT_PORTS` (D352)
-- [ ] Frame exchange inside the threaded scheduler: the deterministic threaded bus exists (`ns4-thbs`, `runner/threaded_bus/`) but is not wired into `LleEngine`
+- [x] Frame exchange inside the threaded scheduler: met by `AudioBus::set_threads` (`lle_engine_run --dsp-threads`, `lle-engine.md` "Parallel passes in the engine"), not by wiring `ThreadedBus` (it has no pass hooks). Checked 2026-12-26 on v1.66: audible organ run, both routings, digests equal at 1 and 4 threads
 
 ### Firmware routing (2026-12-22, D482, [lle-fx-routing](../docs/research/lle-fx-routing.md))
 - [x] Opt-in routing of the tone chips into FX Core1/Core2 from the DMA descriptors; default digests unchanged
@@ -62,7 +62,7 @@ Gate 1b and the hybrid verdict need a per-core cost for every chip driven the wa
 ### Acceptance Criteria
 - [x] PNO Core2 loaded pass from a real ARM0 run (`tools/lle_core_scripts.py`, boot 18,507 + load 912 messages, key held adds none): 6,378 steps per pass against 4,266 idle, deterministic (`crates/nord-lle/tests/isr_chips.rs`)
 - [x] FX Core1/Core2: already on main (`fx1`, `fx2`, `FxDrive`); scripts generated, 3,370 / 3,220 steps per pass with or without them
-- [ ] ORG Core1 (2026-12-23: PR #717 is merged and `lle_sharc_bench` resolves `org1` through `runner/live_presets.rs`; only the bench run from main is left): script generated (13,510 messages); its `org1` preset is PR #717 and is not duplicated here. Measured with #717 merged into a scratch tree: 6,377 steps per pass loaded, x9.7. Tick this when #717 has merged and `lle_sharc_bench --core ORGc1=...,org1,SCRIPT` runs from main
+- [x] ORG Core1: `lle_sharc_bench --core ORGc1=...,org1,SCRIPT` runs from main (2026-12-26: 6,280 steps per pass, loaded, `uop-checked` exact; earlier figures: 13,510 messages, 6,377 steps, x9.7 on a scratch tree)
 - [x] SY1SY2 and SMP as interrupt-driven job types in `pass_sched` (`PassJob::isr`, `IsrDrive`, `IsrStats`); 9,460 and 2,636 steps per pass with the real ARM messages
 - [x] Deterministic synthetic tests (`pass_sched/isr_job_tests.rs`) and firmware-gated tests: two runs bit-identical, finite, non-silent where the chip has a voice (SY sine voice peak 0.4546, SMP synthetic piano page peak 0.1135), silent without one
 - [x] Specs and the research note updated (`docs/specs/lle-engine.md`, `docs/research/sharc-lle-realtime.md`)
@@ -79,3 +79,7 @@ The `org1` preset (PR #717), AOT or uop tiers on the loaded passes, SY and SMP v
 
 ## 2026-12-23
 Still open: the `ns4-36hw` peripheral gaps (D373 added opt-in core-alias window reads), and the frame exchange inside the threaded scheduler (`runner/threaded_bus/` is used by the golden harness, not by `LleEngine`). The "Summary of Changes" text above about silent SY, SMP and FX Core2 is from November and is superseded by the ticks.
+
+2026-12-26 sweep: left: `ns4-36hw` gaps, SY and SMP voices from a library the firmware loads itself (OQ49), and frame exchange in the threaded scheduler (`ThreadedBus` is used under `crates/nord-lle/src/golden/`, not by `LleEngine`).
+
+2026-12-26: two boxes closed ([sharc-lle-realtime](../docs/research/sharc-lle-realtime.md), "All eight cores together"): ORG Core1 runs from main (6,280 steps per pass, `uop-checked`) and frame exchange under threads. Left: the `ns4-36hw` gaps (no run hits them), SY and SMP voices from a library the firmware loads itself (OQ49).

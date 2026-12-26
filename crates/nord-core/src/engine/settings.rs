@@ -6,10 +6,11 @@
 //! `GlobalSettings::default()` render bit-identically (`tests::defaults_render_bit_identically`).
 //! The setter is idempotent and allocation free, so a host may call it every block.
 //!
-//! Provenance of the numeric choices: the manual names the entries and their choices (`VERIFIED`
-//! text on p.57-58) but never the resulting gains, speeds or ramp times. Those factors are
-//! `ASSUMED`; the dB ranges and defaults are `VERIFIED` against the manual text. The four Rotary
-//! speed and acceleration choices are `VERIFIED` against the firmware (`organ::rotor_choices`).
+//! Provenance of the numeric choices: the manual names the entries and their choices (`EMPIRICAL`:
+//! text on p.57-58, not compared with firmware) but never the resulting gains, speeds or ramp
+//! times. Those factors are `ASSUMED`; the dB ranges and defaults are `EMPIRICAL` (manual text).
+//! The four Rotary speed and acceleration choices are `VERIFIED` against the firmware
+//! (`organ::rotor_choices`).
 
 use super::*;
 use crate::organ::OrganGlobals;
@@ -366,8 +367,8 @@ mod tests {
     }
 
     #[test]
-    fn pedal_noise_level_scales_the_pedal_thump() {
-        let thump = |db: f32| {
+    fn pedal_noise_level_scales_the_pedal_noise() {
+        let noise = |db: f32| {
             let mut e = Stage4Engine::new(44_100.0);
             e.set_global_settings(GlobalSettings {
                 piano_pedal_noise_db: db,
@@ -381,7 +382,7 @@ mod tests {
             let out: Vec<[f32; 2]> = (0..2048).map(|_| e.render_frame()).collect();
             out.iter().map(|[l, r]| l * l + r * r).sum::<f32>()
         };
-        let (quiet, loud) = (thump(-6.0), thump(6.0));
+        let (quiet, loud) = (noise(-6.0), noise(6.0));
         assert!(quiet > 0.0, "pedal noise must be audible at -6 dB");
         let ratio = loud / quiet;
         assert!(

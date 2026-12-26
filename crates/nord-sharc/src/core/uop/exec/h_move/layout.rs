@@ -43,7 +43,7 @@ pub(crate) const CLASS_OTHER: u8 = 2;
 
 /// First universal register code of the system registers, which the move uops leave to the
 /// interpreter (their reads and writes depend on `pc`, `steps` and the interrupt state).
-/// VERIFIED: the same constant as `lower::cut::SYS_UREG` (the bound the translator cuts blocks
+/// Same as `lower::cut::SYS_UREG` (the bound the translator cuts blocks
 /// at), checked by `classes_split_the_register_file`, which compares the two values and the
 /// class of every register code below and above the bound, max err 0.
 pub(crate) const SYS_UREG: u8 = 0x60;

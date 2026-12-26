@@ -56,14 +56,37 @@ def test_main_writes_the_csv_without_running_the_binary(tmp_path):
 def test_split_writes_the_variants_and_renders_only_the_missing_ones(tmp_path, monkeypatch):
     calls, runs = [], []
     (tmp_path / "index.jsonl").write_text('{"slug": "a.amp"}\n{"slug": "a.rvb"}\n')
+    for slug in ("a.amp", "a.rvb"):
+        write(si.fc.paths(tmp_path, slug, "dry")[0], 0.1)
     monkeypatch.setattr(si.subprocess, "run", lambda cmd, check: calls.append(cmd))
     monkeypatch.setattr(si.fc, "done", lambda work, slug, v: slug == "a.amp")
     monkeypatch.setattr(si.fc, "run_oracle", lambda *args: runs.append(args[3]["slug"]))
     ns = si.argparse.Namespace(
         exe="bin", work="w", split_dir=tmp_path, split="a", lle_dir="l", oracle_exe="o", jobs=2
     )
+    ns.split_amp = False
 
     si.split(ns)
 
     assert calls[0][-2:] == ["--split", "a"]
     assert runs == ["a.rvb"]
+    ns.split_amp = True
+    si.split(ns)
+    assert calls[1][-2:] == ["--split-amp", "a"]
+
+
+def test_level_offsets_come_from_the_median_dry_gaps_of_a_census(tmp_path):
+    path = tmp_path / "census.csv"
+    path.write_text("status,config,dry_level\nok,fw,10.0\nok,fw,12.0\nok,piano,0.8\nboth,fw,\n")
+    want = ["--offset-db", "11.00", "--piano-offset-db", "0.80"]
+    assert si.offset_args(path) == want
+
+
+def test_a_split_variant_without_dry_audio_gets_a_dry_render(tmp_path, monkeypatch):
+    monkeypatch.setattr(si.fc, "done", lambda work, slug, v: False)
+    write(si.fc.paths(tmp_path, "a.amp", "dry")[0], 0.1)
+    rows = [{"slug": "a.amp"}, {"slug": "a.amp_saw"}]
+
+    got = [(r["slug"], v) for r, v in si.split_jobs(rows, tmp_path)]
+
+    assert got == [("a.amp", "wet"), ("a.amp_saw", "dry"), ("a.amp_saw", "wet")]

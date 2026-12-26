@@ -69,6 +69,7 @@ impl OrganLayer {
         };
         if let Some(l) = self.leslie_fw.as_mut() {
             l.set_drive(drive);
+            l.set_close_mic(self.rotary_close_mic);
             l.set_speed_words(words.map(|w| (f64::from(w) * k).round() as u32));
             let y = l.process(x, 0.0);
             return [y[0] * gain, y[1] * gain];
@@ -100,7 +101,7 @@ impl OrganLayer {
         } else {
             self.rotary_speed
         };
-        // VERIFIED ARM speeds and linear ramp, one update every 10 ms (`rotor_arm`); the System
+        // VERIFIED ARM speeds and linear ramp, one update every 10.5 ms (`rotor_arm`); the System
         // menu Low / Normal / High choices pick other sections (`rotor_choices`).
         let g = &self.globals;
         let horn = horn_section(g.horn_speed_choice, g.horn_acc_choice);
@@ -110,7 +111,12 @@ impl OrganLayer {
             RotarySpeed::Slow => (horn.slow_hz(), rotor.slow_hz()),
             RotarySpeed::Fast => (horn.fast_hz(), rotor.fast_hz()),
         };
-        for _ in 0..self.rotor_clock.advance(inv_fs) {
+        let period = if self.legacy_rotor_period {
+            super::rotor_arm::LEGACY_UPDATE_S
+        } else {
+            super::rotor_arm::UPDATE_S
+        };
+        for _ in 0..self.rotor_clock.advance(inv_fs, period) {
             self.horn_rate_hz = horn.step(self.horn_rate_hz, target_horn, 1.0);
             self.drum_rate_hz = rotor.step(self.drum_rate_hz, target_drum, 1.0);
         }

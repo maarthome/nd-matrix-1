@@ -128,17 +128,16 @@ pub const VARIANTS: &[Variant] = &[
         &["--firmware-piano-dyn-comp-law"],
         "EMPIRICAL",
     ),
-    // Both are defaults (D1444), so the variants are the ablations.
     v(
         "piano_extra_mute",
         "piano",
-        &["--legacy-piano-extra-mute"],
+        &["--firmware-piano-extra-mute"],
         "VERIFIED",
     ),
     v(
         "piano_harpsichord_touch",
         "piano",
-        &["--legacy-piano-harpsichord-touch"],
+        &["--firmware-piano-harpsichord-touch"],
         "MIXED",
     ),
     v(
@@ -148,15 +147,39 @@ pub const VARIANTS: &[Variant] = &[
         "MIXED",
     ),
     v(
+        "piano_deemphasis",
+        "piano",
+        &["--firmware-piano-deemphasis"],
+        "MIXED",
+    ),
+    v(
         "piano_release_time",
         "piano",
         &["--firmware-piano-release-time"],
         "MIXED",
     ),
     v(
+        "piano_half_pedal",
+        "piano",
+        &["--firmware-piano-half-pedal"],
+        "MIXED",
+    ),
+    v(
+        "piano_shaped_release",
+        "piano",
+        &["--firmware-piano-shaped-release"],
+        "MIXED",
+    ),
+    v(
         "piano_string_res_gate",
         "piano",
         &["--firmware-piano-string-res-gate"],
+        "MIXED",
+    ),
+    v(
+        "piano_resonance_voices",
+        "piano",
+        &["--firmware-piano-resonance-voices"],
         "MIXED",
     ),
     v("piano_unison", "piano", &["--piano-unison-fw"], "MIXED"),
@@ -219,6 +242,12 @@ pub const VARIANTS: &[Variant] = &[
     ),
     v("synth_stage3", "synth", &["--synth-stage3"], "VERIFIED"),
     v("synth_p_lle", "synth", &["--synth-p", "lle"], "MIXED"),
+    v(
+        "synth_fw_rare_waves",
+        "synth",
+        &["--synth-fw-rare-waves"],
+        "MIXED",
+    ),
     v(
         "synth_unison_weights",
         "synth",
@@ -388,11 +417,21 @@ mod tests {
                     | "synth_unison_weights"
                     | "synth_settled_rates"
                     | "fx_pump_clock_law"
+                    // flip batch 2
+                    | "fx_delay_loop_latency"
                     // D1314
                     | "synth_sustain_pedal"
                     // D1314b
                     | "piano_stream_edges"
+                    // piano release batch
+                    | "piano_key_up"
+                    | "piano_dyn_comp_law"
                     | "fx_compressor_limiter"
+                    // piano and organ level set
+                    | "pipe_velocity"
+                    | "b3_chain_swell"
+                    | "organ_level_chain"
+                    | "piano_chain_fx1"
             ) {
                 assert_eq!(format!("{o:?}"), base, "{} is the default", var.id);
                 continue;

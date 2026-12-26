@@ -19,9 +19,10 @@ mod boot_log;
 pub use boot_log::{master_volume_message, parse_boot_log, BootLogArm};
 
 use crate::engine::ChipNode;
+use nord_sharc::core::Core;
 use nord_sharc::runner::audio_bus::{Dest, Route};
 use nord_sharc::runner::audio_bus_node::SMP_FX_PORT;
-use nord_sharc::runner::live_presets::{boot_core, preset_named};
+use nord_sharc::runner::live_presets::{boot_core, preset_named, Preset};
 use nord_sharc::runner::lle_system::wrap_node;
 use nord_sharc::runner::pass_sched::Engine;
 use nord_sharc::runner::periph_run::PeriphOpts;
@@ -115,7 +116,8 @@ pub fn opt_in_value(val: Option<&str>) -> bool {
 /// Peripheral models a preset needs when the ARM drives it (`arm_dsp_live.py` flags: `--epdma` on
 /// the tone chips, which would otherwise fault on `DM(0x3E021)`, `org-system-run.md` s1; the
 /// external-port chain on SMP for the page refill, `smp-page-refill.md`). ASSUMED for FX and SY:
-/// none needed (not checked against a live run).
+/// none needed. Both boot and run without a fault (`lle_image_checks`), but they program registers
+/// no model serves, and the effect on their output is not checked (`lle-image-checks.md` s4).
 pub fn periph_for(preset: &str) -> PeriphOpts {
     PeriphOpts {
         epdma: matches!(preset, "pno" | "org" | "org1"),
@@ -128,20 +130,41 @@ pub fn periph_for(preset: &str) -> PeriphOpts {
     }
 }
 
+/// One loaded DSP image booted under its preset, not yet wrapped as a node.
+pub(crate) struct Booted {
+    pub comm: u8,
+    pub core_no: u8,
+    pub name: &'static str,
+    pub preset: Preset,
+    pub core: Core,
+}
+
+/// Boots every loaded DSP image under its preset, in bus order.
+pub(crate) fn boot_chips(images: &Images) -> impl Iterator<Item = Result<Booted, String>> + '_ {
+    images.chips.iter().map(|(i, data)| {
+        let (comm, core_no, _, _, preset, name) = SLOTS[*i];
+        let p = preset_named(preset).ok_or_else(|| format!("no preset {preset}"))?;
+        let core = boot_core(data, &p, &periph_for(preset)).map_err(|e| format!("{name}: {e}"))?;
+        Ok(Booted {
+            comm,
+            core_no,
+            name,
+            preset: p,
+            core,
+        })
+    })
+}
+
 /// Boots every loaded DSP image under its preset and wraps it as a bus node.
 pub fn build_chips(images: &Images) -> Result<Vec<ChipNode>, String> {
-    images
-        .chips
-        .iter()
-        .map(|(i, data)| {
-            let (comm, core, _, _, preset, name) = SLOTS[*i];
-            let p = preset_named(preset).ok_or_else(|| format!("no preset {preset}"))?;
-            let c = boot_core(data, &p, &periph_for(preset)).map_err(|e| format!("{name}: {e}"))?;
-            let node = wrap_node(name, c, &p, vec![], Engine::Interp)?;
+    boot_chips(images)
+        .map(|b| {
+            let b = b?;
+            let node = wrap_node(b.name, b.core, &b.preset, vec![], Engine::Interp)?;
             Ok(ChipNode {
-                comm,
-                core,
-                name: name.into(),
+                comm: b.comm,
+                core: b.core_no,
+                name: b.name.into(),
                 node,
             })
         })

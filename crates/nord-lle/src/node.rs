@@ -1,15 +1,15 @@
 //! A DSP bus node that can change its execution tier between passes and times every pass.
 //!
-//! `BusNode` exposes a node's core but not the pass engine behind it, and the audio bus files are
-//! not this crate's, so [`TierNode`] owns the `CoreNode` itself (the same one `wrap_node` builds)
-//! and implements `BusNode` by delegation. A [`NodeHandle`] shared with the engine carries the
+//! `BusNode` exposes a node's core but not the pass engine behind it, so [`TierNode`] owns the
+//! `CoreNode` itself (from `lle_system::wrap_parts`, as `wrap_node` does) and implements `BusNode`
+//! by delegation. A [`NodeHandle`] shared with the engine carries the
 //! requested tier in and the pass times and uop counters out.
 //!
 //! * The tier is applied at the start of the node's next pass, so a switch happens at a pass
 //!   boundary, which the virtual clock fixes: the same inputs switch at the same state.
-//! * `Uop` and `Native` arm the core with `arm_for` (`Core::enable_uop` on the code of the core,
-//!   the pass idle pc as stop pc) and run `lean_pass_uop`; `Interp` disables the engine and runs
-//!   `lean_pass`. Both leave the core in the state the other expects: `enable_uop` translates the
+//! * `Uop` and `Native` arm the core with `arm_discovering` (`Core::enable_uop` with no range,
+//!   the pass idle pc as stop pc; each pass translates the pcs it ran without a block) and run
+//!   `lean_pass_uop`; `Interp` disables the engine and runs `lean_pass`. Both leave the core in the state the other expects: `enable_uop` translates the
 //!   memory as it is, `disable_uop` drops only the translation.
 //! * SY and SMP nodes (`SyNode`, `SyModel::pass`) have no uop pass loop: they stay on the
 //!   interpreter and report `effective = Interp`.
@@ -20,7 +20,7 @@ use nord_sharc::core::Core;
 use nord_sharc::runner::audio_bus::{BusNode, Frame};
 use nord_sharc::runner::audio_bus_node::CoreNode;
 use nord_sharc::runner::pass_sched::Engine;
-use nord_sharc::runner::uop_pass::arm_for;
+use nord_sharc::runner::uop_pass::arm_discovering;
 use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
@@ -101,7 +101,7 @@ enum Body {
     /// A mailbox pass node: tiers apply.
     Pass(Box<CoreNode>),
     /// Anything else (`SyNode`): interpreter only.
-    Other(Box<dyn BusNode>),
+    Other(Box<dyn BusNode + Send>),
 }
 
 /// A bus node with a switchable tier and a pass timer.
@@ -121,7 +121,7 @@ impl TierNode {
     }
 
     /// A node without a uop pass loop (reports `Interp` whatever is asked).
-    pub fn other(node: Box<dyn BusNode>) -> (Self, NodeHandle) {
+    pub fn other(node: Box<dyn BusNode + Send>) -> (Self, NodeHandle) {
         Self::with(Body::Other(node))
     }
 
@@ -168,7 +168,7 @@ impl TierNode {
             SharcTier::UopChecked => Some(Engine::UopChecked),
         };
         if let Some(e) = engine {
-            arm_for(&mut job.core, e, 0, job.cfg.idle_pc, None)
+            arm_discovering(&mut job.core, e, 0, job.cfg.idle_pc)
                 .map_err(|x| format!("{}: {x}", job.name))?;
             job.engine = e;
         }
@@ -269,6 +269,20 @@ impl BusNode for TierNode {
         }
     }
 
+    fn set_fx_peer(&mut self, on: bool) -> bool {
+        match &mut self.body {
+            Body::Pass(n) => n.set_fx_peer(on),
+            Body::Other(n) => n.set_fx_peer(on),
+        }
+    }
+
+    fn set_fx_fw_rate(&mut self, on: bool) -> bool {
+        match &mut self.body {
+            Body::Pass(n) => n.set_fx_fw_rate(on),
+            Body::Other(n) => n.set_fx_fw_rate(on),
+        }
+    }
+
     fn set_voice_tap(&mut self, on: bool) -> bool {
         match &mut self.body {
             Body::Pass(n) => n.set_voice_tap(on),
@@ -341,6 +355,12 @@ mod tests {
     use crate::tier_fixtures::{pass_node, SyntheticOther};
 
     #[test]
+    fn a_tier_node_can_move_to_another_thread() {
+        fn send<T: Send>() {}
+        send::<TierNode>();
+    }
+
+    #[test]
     fn codes_round_trip() {
         for t in [SharcTier::Interp, SharcTier::Uop, SharcTier::Native] {
             assert_eq!(decode(code(t)), t);
@@ -390,6 +410,42 @@ mod tests {
         }
         let (mut n, _h) = TierNode::other(Box::new(Units));
         assert!(n.set_unit_port(true));
+    }
+
+    #[test]
+    fn the_wrapper_forwards_the_fx_rate_to_a_pass_node_and_to_any_other() {
+        struct Rated;
+        impl BusNode for Rated {
+            fn in_frames(&self) -> usize {
+                0
+            }
+            fn set_fx_fw_rate(&mut self, _on: bool) -> bool {
+                true
+            }
+            fn run_pass(&mut self, _input: &[Frame]) -> Result<Vec<Frame>, String> {
+                Ok(vec![])
+            }
+        }
+        let (mut other, _h) = TierNode::other(Box::new(Rated));
+        assert!(other.set_fx_fw_rate(true));
+        let preset = nord_sharc::runner::live_presets::preset_named("fx1").unwrap();
+        let core = Core::new(&[]);
+        let job = nord_sharc::runner::pass_sched::PassJob::from_preset(
+            "fx1",
+            core,
+            &preset,
+            vec![],
+            Engine::Interp,
+        );
+        let (mut fx, _h) = TierNode::pass(CoreNode::new(
+            job,
+            None,
+            nord_sharc::runner::lle_system::tone_tap(),
+            2,
+        ));
+        assert_eq!(fx.every(), 2);
+        assert!(fx.set_fx_fw_rate(true));
+        assert_eq!(fx.every(), 1);
     }
 
     #[test]

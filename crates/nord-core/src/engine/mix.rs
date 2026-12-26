@@ -19,12 +19,13 @@ impl Stage4Engine {
         out[0]
     }
 
-    /// FX1 bus gain of layer `i` in the mix: `1.0`, except with `--firmware-piano-fx1` on a piano
-    /// layer that [`crate::piano::PianoLayer::takes_fx1_bus_word`]. It multiplies the whole layer
-    /// output, the engine's pedal noise included (the hardware's noise is a sample on the same
-    /// bus; the native level of it is not matched). ASSUMED placement: after the layer's rack,
-    /// next to the fader (the firmware applies it before its FX stages).
-    fn layer_bus_gain(&self, i: usize) -> f32 {
+    /// FX1 bus gain of layer `i`: `1.0`, except with `--firmware-piano-fx1` on a piano layer that
+    /// [`crate::piano::PianoLayer::takes_fx1_bus_word`]. It multiplies the whole layer, the
+    /// engine's pedal noise included (the hardware's noise is a sample on the same bus; the native
+    /// level of it is not matched). ASSUMED placement by default: behind the rack, next to the
+    /// fader. EMPIRICAL placement with `--piano-fx1-front`: on the rack input (D1621, envelope
+    /// wah open).
+    pub(super) fn layer_bus_gain(&self, i: usize) -> f32 {
         let on_bus = match i {
             2 => self.piano_a.takes_fx1_bus_word(),
             3 => self.piano_b.takes_fx1_bus_word(),
@@ -61,7 +62,16 @@ impl Stage4Engine {
                 3 => crate::piano::downstream::layer_gain(level, self.piano_b.firmware_layer_law),
                 _ => crate::piano::downstream::layer_gain(level, self.synth_layer_law),
             };
-            let gain = level * self.program_gain * self.layer_bus_gain(i);
+            // `delay_bus_scale`: the rack already applied what the firmware has in front of its
+            // delay (organ fader, piano bus word).
+            let in_rack = self.fx_chains[i].firmware_fx.delay_bus_scale;
+            let level = if in_rack && i < 2 { 1.0 } else { level };
+            let bus = if in_rack || self.piano_fx1_front {
+                1.0
+            } else {
+                self.layer_bus_gain(i)
+            };
+            let gain = level * self.program_gain * bus;
             // A rack that is bypassed (or fading, the 5 ms ramp) passes its input dry: only its wet
             // `share` takes the TO ROTARY route or feeds the shared reverb, the rest joins the mix
             // at once, so switching the power is a crossfade, not a switch.
@@ -101,27 +111,34 @@ impl Stage4Engine {
             }
         }
 
-        let volume = self.master_volume_gain();
+        let target = self.master_volume_gain();
+        let volume = self.volume_smoother.next(target);
         if volume != 1.0 {
             for a in &mut acc {
                 *a *= volume;
             }
         }
         // The master bus (compressor, EQ) and Mono Output act on the Main pair (ASSUMED).
-        let main = self.master_bus.process_frame([acc[0], acc[1]]);
+        let trim = self.output_routing.trim_gains();
+        // Mono Output puts the mid of both channels on each, so either boost applies to it.
+        let main_trim = if self.settings.mono_output {
+            [trim[0].max(trim[1]); 2]
+        } else {
+            [trim[0], trim[1]]
+        };
+        let main = self
+            .master_bus
+            .process_frame_trimmed([acc[0], acc[1]], main_trim);
         let main = if self.settings.mono_output {
             let mid = 0.5 * (main[0] + main[1]);
             [mid, mid]
         } else {
             main
         };
-        let trim = self.output_routing.trim_gains();
-        [
-            main[0] * trim[0],
-            main[1] * trim[1],
-            self.master_bus.sub_clip(acc[2]) * trim[2],
-            self.master_bus.sub_clip(acc[3]) * trim[3],
-        ]
+        let sub = self
+            .master_bus
+            .sub_frame([acc[2], acc[3]], [trim[2], trim[3]]);
+        [main[0] * trim[0], main[1] * trim[1], sub[0], sub[1]]
     }
 }
 
@@ -154,6 +171,29 @@ mod tests {
             peak = peak.max(f[2].abs()).max(f[3].abs());
         }
         assert_eq!(peak, 1.0, "a hot Sub pair stops at full scale, never above");
+    }
+
+    #[test]
+    fn mono_output_with_one_trim_boosted_stays_within_full_scale() {
+        let mut e = Stage4Engine::new(44_100.0);
+        e.scene.scene_1_mask = 1 << LayerId::PianoA as u8;
+        e.program_gain = 1000.0;
+        e.output_routing.trim_db[1] = 12.0;
+        e.set_global_settings(GlobalSettings {
+            mono_output: true,
+            ..GlobalSettings::default()
+        });
+        e.handle_midi(MidiEvent::NoteOn {
+            channel: 0,
+            note: 60,
+            velocity: 127,
+        });
+        let mut peak = 0.0f32;
+        for _ in 0..4096 {
+            let f = e.render_frame_multi();
+            peak = peak.max(f[0].abs()).max(f[1].abs());
+        }
+        assert!(peak > 0.9 && peak <= 1.000_001, "{peak}");
     }
 
     #[test]

@@ -11,9 +11,11 @@ render-patch` (the native core, same program, note 60 velocity 100), then compar
     python tools/lle_parity_census.py collect --work C:/tmp/census --out table.json
 
 `run` writes `WORK/<lane>/` (images, the program stored in its EEPROM files, `wav_<tag>/`,
-`log_<tag>.txt`) and `WORK/native/<program>_<def|all>.wav`; `--route` adds the opt-in stand-ins
-of the organ lane notes (FX install pump, core alias, strip transmit; env of `ROUTE_ENV`) under
-the tag `route`. `collect` reads that layout only, so it also reruns on a work dir made by hand.
+`log_<tag>.txt`) and `WORK/native/<program>_<def|all>.wav`. `plain` runs with the firmware FX
+routing (`FW_ENV`; `--golden-routing` restores the golden defaults); `--route` adds the opt-in
+stand-ins of the organ lane notes (FX install pump, core alias, strip transmit; env of
+`ROUTE_ENV`) under the tag `route`. `collect` reads that layout only, so it also reruns on a
+work dir made by hand.
 
 Firmware images, programs and WAVs stay in the work dir (git-ignored scratch, D20, D128); the
 table holds derived numbers only. Provenance: EMPIRICAL (measurement script); nothing here is a
@@ -33,9 +35,10 @@ import sys
 from pathlib import Path
 
 import compare_core_lle as cc
+import lle_tiers
 import numpy as np
 from lle_parity_fx import fx_null_summary
-from lle_parity_lanes import LANE_CHIP, LANES, ROUTE_ENV
+from lle_parity_lanes import LANE_CHIP, LANES, config_env
 from wav_stats import read_wav
 
 #: ARM ticks per second of virtual time in the golden harness (`golden-audio.md` s1: 24,000
@@ -184,6 +187,7 @@ def golden_command(binary: str, world: Path, scenario: str, ticks: int, wav_dir:
         "--write",
         "--wav",
         str(wav_dir),
+        *lle_tiers.flags(),
     ]
 
 
@@ -235,8 +239,8 @@ def committed_row(r: dict) -> dict:
 TABLE_NOTE = (
     "Derived numbers only (D20, D128). native_minus_lle = native render minus LLE capture, "
     "held-window RMS (compare_core_lle convention). Lanes: tools/lle_parity_census.py collect. "
-    "config plain = golden default; route = opt-in stand-ins (FX install pump, core alias, "
-    "strip tx)."
+    "config plain = golden path with the firmware routing switches (FW_ENV); "
+    "route = opt-in stand-ins (FX install pump, core alias, strip tx)."
 )
 
 
@@ -329,7 +333,7 @@ def run_lane(args: argparse.Namespace, lane: dict, tag: str) -> None:
         (world / "arm" / name).write_bytes(image)
     wav_dir = world / f"wav_{tag}"
     fresh_dir(wav_dir)
-    env = dict(os.environ, **(ROUTE_ENV if tag == "route" else {}))
+    env = config_env(tag, dict(os.environ), args.golden_routing)
     cmd = golden_command(
         str(args.bin / "lle_golden"), world, lane["scenario"], lane["ticks"], wav_dir
     )
@@ -359,6 +363,11 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--bin", type=Path, required=True, help="release dir with ns4 and lle_golden")
     r.add_argument("--route", action="store_true", help="also run the opt-in stand-ins (tag route)")
     r.add_argument("--lane", action="append", help="lane id (default all)")
+    r.add_argument(
+        "--golden-routing",
+        action="store_true",
+        help="run `plain` on the golden defaults, without the firmware routing",
+    )
     c = sub.add_parser("collect")
     c.add_argument("--work", type=Path, required=True)
     c.add_argument("--out", type=Path, required=True)

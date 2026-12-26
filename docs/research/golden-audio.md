@@ -6,7 +6,7 @@
 
 ## 1. Method
 
-The reference is the engine on the baseline tiers (interpreter on both sides, single-thread `AudioBus`). `Tap` wraps every chip as a `BusNode`, so the digest of each chip output, the host buffer and `LleEngine::digest()` (ARM state hash, routing counters, registers and data window of every core) come from one run. Digest = FNV-1a 64 over sample bits plus frames, non-finite count, peak, first non-zero frame.
+The reference is the engine on the baseline tiers (interpreter on both sides, single-thread `AudioBus`). `Tap` wraps every chip as a `BusNode`, so the digest of each chip output, the host buffer and `LleEngine::digest()` (ARM state hash, routing counters, state and memory of every core) come from one run. Digest = FNV-1a 64 over sample bits plus frames, non-finite count, peak, first non-zero frame.
 
 | Check | How | Needs firmware |
 |---|---|---|
@@ -444,6 +444,8 @@ What it sounds like with the ring tap: the host buffer is silent to frame 574, p
 | 3. Flash mount (PR 818) as load and select trigger | not run: the FFS of s21 mounts no file from an erased flash, and a mountable image needs the undecoded FFS block header, directory and checksum layer (s21 Open). Nothing to test before that; the piano library load and select (OQ49) stay stand-in only | VERIFIED (s21), step blocked |
 
 **Decision.** `SMP_BUS_TAP` stays and is not demoted: the edit injection reopens a gate for about 1,000 frames and the pitch is wrong with both. The best next probes are (a) what delivers event type 12 to the four objects (the broadcaster of `0xC00A5270`'s event; a program recall that the ARM runs after the piano is loaded, not before), (b) why the SMP's posts stop after the edit run's note on, (c) the FFS image format.
+
+**Update 2026-12-26 ([smp-gate-job](smp-gate-job.md)):** the job is found. A sound change opens the gate and the job closes it about 45 ms later; the hold method is inlined by its callers, which is why the probes above saw no call.
 
 **Decision for the golden:** nothing changes. `SMP_BUS_TAP` stays the only way to hear the held note; no model that keeps the gate open exists.
 

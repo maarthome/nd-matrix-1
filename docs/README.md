@@ -8,11 +8,15 @@ Canonical documentation for the **ND Matrix 1** project (interoperability, resea
 | [ROADMAP.md](ROADMAP.md) | Phased delivery plan with tracked checkboxes (`- [ ]` / `- [x]`) and parallel lanes |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | System architecture, 3-engine / 7-layer DSP pipeline, crate layout, SHARC oracle and ARM harness data flow |
 | [decisions/](decisions/) | Architectural Decision Records, one file each ([how](DECISIONS.md)) |
-| [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md) | Open technical and design questions (`OQ1`–`OQ22`, answered ones removed) |
-| [TECH_DEBT.md](TECH_DEBT.md) | Technical debt register (`TD-01`..`TD-11`) |
+| [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md) | Open technical and design questions (`OQ` numbers, answered ones removed) |
+| [TECH_DEBT.md](TECH_DEBT.md) | Technical debt register (`TD` numbers) |
 | [HOST_COMPATIBILITY.md](HOST_COMPATIBILITY.md) | DAW host compatibility status |
 | [RELEASING.md](RELEASING.md) | How to cut `vX.Y.Z`: version bump, dry run, tag, checksums, pipeline checks |
 | [GLOSSARY.md](GLOSSARY.md) | Hardware, DSP, and Clavia binary format terminology |
+| [LEGAL.md](LEGAL.md) | Legal position: license, vendor data, trademarks |
+| [plugin-editor.md](plugin-editor.md) | Plugin editor notes and smoke test |
+| [gui-testing.md](gui-testing.md) | GUI checks and screenshots |
+| [guides/](guides/) | User guides: commands, Nord OS update, plugin sound library |
 
 ## Technical Specifications (`docs/specs/`)
 
@@ -30,12 +34,26 @@ Canonical documentation for the **ND Matrix 1** project (interoperability, resea
 | [specs/control-inventory.md](specs/control-inventory.md) | Phase 6b control inventory (`ControlId`, binding, gap list) |
 | [specs/daw-plugin.md](specs/daw-plugin.md) | Host parameter IDs, engine sync, MIDI routing, program import |
 | [specs/sharc-core.md](specs/sharc-core.md) | Track B: SHARC core model as a test oracle (scope, milestones, risks) |
+| [specs/app-updater.md](specs/app-updater.md) | Application updater |
+| [specs/arm-oled-render.md](specs/arm-oled-render.md) | OLED screens rendered from the ARM emulator |
+| [specs/arm0-runtime.md](specs/arm0-runtime.md) | Native ARM0 runtime |
+| [specs/arm0-superblocks.md](specs/arm0-superblocks.md) | ARM0 superblock tiers |
+| [specs/audio-compare.md](specs/audio-compare.md) | Audio comparison tool |
+| [specs/fx-worker-pool.md](specs/fx-worker-pool.md) | FX worker pool |
+| [specs/gui-audio.md](specs/gui-audio.md) | Standalone audio path |
+| [specs/library-manager.md](specs/library-manager.md) | Offline library manager (ND Manager) |
+| [specs/lle-engine.md](specs/lle-engine.md) | Offline low-level engine |
+| [specs/lle-io.md](specs/lle-io.md) | LLE input and output |
+| [specs/program-handoff.md](specs/program-handoff.md) | Program hand-off to the audio thread |
+| [specs/sharc-uop.md](specs/sharc-uop.md) | SHARC micro-op tier |
+| [specs/telemetry.md](specs/telemetry.md) | Engine to GUI telemetry |
 | [specs/verification.md](specs/verification.md) | CI pipeline, unit-test coverage ratchet (`tools/check_tests.py`), deterministic offline audio verification, round-trip CBIN tests |
 
 ## Research & Reverse Engineering (`docs/research/`)
 
 | Research Note | Focus |
 |---|---|
+| [research/remaining-work-2026-12-26.md](research/remaining-work-2026-12-26.md) | Everything still missing on 2026-12-26, by who can do it, with parallel work packages |
 | [research/ns4-backup-and-cbin-teardown.md](research/ns4-backup-and-cbin-teardown.md) | Empirical teardown of `Nord Stage 4 Factory Restore RevK v1.66.ns4b` (`product_id=46`, build `2934`, CBIN header layout, embedded bitstreams) |
 | [research/ns4-firmware-teardown.md](research/ns4-firmware-teardown.md) | Empirical teardown of `Update Nord Stage 4 OS v1.66.exe` (`RCDATA 101`, `ARM0` host MCU vs `DSPO`, `DSPS`, `DSPF` SHARC DSP images) |
 | [research/1to1-emulation-feasibility.md](research/1to1-emulation-feasibility.md) | Low-level (1:1) emulation blockers: firmware encryption vs compression, boot ROMs, chip IDs, sample codec |

@@ -18,7 +18,7 @@
 //! Every uop accounts for exactly one step. The mode of PEy is the flag `UF_SIMD` of the uop.
 use crate::core::uop::types::UopKind;
 
-/// First kind of the fixed ALU: the kind of opcode `op` is `XALU_BASE + op`. VERIFIED: the
+/// First kind of the fixed ALU: the kind of opcode `op` is `XALU_BASE + op`. Same as: the
 /// opcodes are those of the `match` in `Core::fixed_alu` (`fixed_alu.rs`), checked by
 /// `the_alu_opcode_list_is_the_interpreters` in `lower/fixed/valid.rs`.
 pub const XALU_BASE: u16 = 0x200;
@@ -57,7 +57,7 @@ impl UopKind {
     }
 }
 
-/// The fixed ALU opcodes of `Core::fixed_alu`, in ascending order. VERIFIED: `fixed_alu.rs`
+/// The fixed ALU opcodes of `Core::fixed_alu`, in ascending order. Same as: `fixed_alu.rs`
 /// (the arms of the `match`), checked against the interpreter for all 256 opcodes by
 /// `the_alu_opcode_list_is_the_interpreters` (`lower/fixed/valid.rs`).
 pub const ALU_OPS: [u8; 21] = [

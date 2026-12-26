@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-11-28T20:30:00Z
+updated_at: 2026-12-26T12:00:00Z
 parent: ns4-lle1
 ---
 
@@ -31,3 +31,7 @@ Any other gap of the audit; flipping a default without owner approval and a hard
 
 ## Summary of Changes
 Opt-in stage runs the chip cutoff and resonance words at the host rate; checked against the full emulation (research section 5). Default flip left to the flips session. Related: `docs/research/synth-filter-t3.md`, `ns4-jfym`.
+
+2026-12-26 sweep: left: `--synth-stage3` is still off by default (`render_opts.rs`), so boxes 4 and 5 are open; the flip needs the owner. No hardware recording exists ([synth-filter-t3](../docs/research/synth-filter-t3.md)).
+
+2026-12-26 (W18): pull request 1595 makes `--synth-stage3` the default, so no second change is made here. On current main it takes Danceflr Peak MW from -20.4 to -3.3 dB of the census median ([synth-quiet-filter-w18](../docs/research/synth-quiet-filter-w18.md)). Boxes 4 and 5 close when 1595 merges.

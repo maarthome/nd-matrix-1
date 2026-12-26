@@ -2,6 +2,7 @@
 //!
 //! Spec: `docs/specs/cbin-and-presets.md`
 
+mod atomic_file;
 pub mod backup;
 pub mod backup_presets;
 pub mod backup_store;
@@ -23,12 +24,16 @@ pub mod presets;
 pub mod program_file;
 pub mod program_flags;
 pub mod program_perf;
+pub mod program_switches;
 mod program_transpose;
 pub mod sample;
 pub mod sample_style;
 pub mod sample_tail;
 pub mod sample_unison;
 pub mod section_preset;
+pub mod sound_duplicates;
+pub mod sound_folder;
+pub mod sound_memory;
 pub mod stored_archive;
 pub mod synth_arp;
 pub mod synth_osc;
@@ -52,5 +57,8 @@ pub use sample_style::SampleStyle;
 pub use sample_tail::{apply_tail, tail_coefficients};
 pub use sample_unison::SampleUnison;
 pub use section_preset::SectionPreset;
+pub use sound_duplicates::{duplicate_sets, program_fingerprint, sound_duplicates};
+pub use sound_folder::{SoundFile, SoundFolder, SoundKind};
+pub use sound_memory::{MemoryMeter, SoundMemory};
 pub use stored_archive::stored_archive;
 pub use synth_preset::*;

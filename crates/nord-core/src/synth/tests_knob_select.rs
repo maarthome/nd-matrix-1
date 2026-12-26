@@ -65,7 +65,7 @@ fn wave_pc(stage: FwStage) -> u32 {
         ShapeSquare => 0x12_1ab5,
         Super => 0x12_1d6d,
         Super1 => 0x12_1e9d,
-        Super24 => 0x12_4985,
+        Super24(_) => 0x12_4985,
         Multi => 0x12_1c54,
         Shape3 => 0x12_0f55,
         Shape4 => 0x12_145e,
@@ -85,6 +85,10 @@ fn wave_pc(stage: FwStage) -> u32 {
         MiscPink => 0x12_2030,
         MiscLowpass => 0x12_2151,
         MiscFm => 0x12_2417,
+        SubOsc1 => 0x12_1867,
+        SubOsc2 => 0x12_19c3,
+        Sync0 => 0x12_255d,
+        ShapeSine6 => 0x12_30df,
     }
 }
 

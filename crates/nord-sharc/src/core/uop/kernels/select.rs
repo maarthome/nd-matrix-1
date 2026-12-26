@@ -11,7 +11,7 @@
 //! result even for a zero; `MIN(+0, -0)` is `-0` and `MAX(+0, -0)` is `+0`; RND32 clears the
 //! extension of every operand first.
 //!
-//! Provenance: VERIFIED bit-identical to `float_misc::sign_op` and `float_misc::select_op`
+//! Provenance: Tested bit-identical to `float_misc::sign_op` and `float_misc::select_op`
 //! (value and every flag) by `sign_equals_reference_on_the_class_grid` and
 //! `select_equals_reference_on_the_class_grid_and_seeded_streams`.
 use super::operand::{opnd, MAG39};
@@ -19,7 +19,7 @@ use super::{FlagsOut, Mode, F40};
 use crate::core::float::ALL_ONES;
 
 /// The NaN result of the sign and select operations: all ones, AI only.
-/// VERIFIED: `float::Out::invalid` (simulator: AI only, no AN), checked by the grid tests.
+/// Same as: `float::Out::invalid` (simulator: AI only, no AN), checked by the grid tests.
 #[inline(always)]
 fn invalid(st: &mut FlagsOut) -> F40 {
     *st = FlagsOut {

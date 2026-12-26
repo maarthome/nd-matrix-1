@@ -14,6 +14,7 @@
 //! * [`program_store`]: a program of the user's `.ns4b` in the ARM0 program store.
 //! * [`keybed`]: opt-in serial pacing of the MIDI bytes (`InputMode`, audit row A02).
 //! * [`engine`]: [`engine::LleEngine`] composing all of it with the audio bus.
+//! * [`block`]: the output as blocks at the host rate ([`resample`]).
 //! * [`golden`]: the golden render harness (per-chip digests, tier and bus equivalence).
 //! * [`load`]: images from a user-provided directory at run time.
 //! * [`tiers`], [`arm_tier`], [`node`], [`tier_chips`], [`telemetry`], `engine_tiers`: the fast
@@ -22,8 +23,10 @@
 //! No vendor bytes live in this crate (D20, D128); images are read at run time.
 
 pub mod arm;
+mod arm_faults;
 pub mod arm_tier;
 pub mod arm_wwatch;
+pub mod block;
 pub mod boot_pools;
 pub mod boot_ports;
 pub mod clock;
@@ -36,6 +39,7 @@ pub mod fake_arm;
 pub mod ffs_image;
 pub mod fw_route;
 pub mod fx_effect;
+pub mod fx_fir;
 pub mod fx_install_at;
 pub mod fx_unit_edit;
 pub mod golden;
@@ -43,6 +47,7 @@ pub mod input;
 pub mod irq_delay;
 pub mod keybed;
 pub mod library_flash;
+pub mod live_return;
 pub mod load;
 pub mod node;
 pub mod panel_analog;
@@ -50,7 +55,10 @@ pub mod panel_keys;
 pub mod panel_seq;
 pub mod piano_bind_at;
 pub mod program_store;
+pub mod pru;
+pub mod resample;
 pub mod return_feed;
+pub mod rotary_loop;
 pub mod route;
 pub mod sample_bind;
 pub mod sample_bind_at;
@@ -61,6 +69,7 @@ pub mod smp_refill;
 pub mod sound_bind;
 pub mod strip_tx;
 pub mod sy_pitch;
+pub mod sy_voice_free;
 pub mod telemetry;
 pub mod tick_budget;
 pub mod tier_chips;
@@ -74,6 +83,8 @@ mod engine_tests;
 mod tier_arm_tests;
 #[cfg(test)]
 mod tier_cross_tests;
+#[cfg(test)]
+mod tier_discover_tests;
 pub mod tier_fixtures;
 #[cfg(test)]
 mod tier_lockstep_tests;

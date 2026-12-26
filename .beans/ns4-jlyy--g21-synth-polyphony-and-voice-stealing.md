@@ -1,11 +1,11 @@
 ---
 # ns4-jlyy
 title: 'Synth audit G21: Polyphony 16 per layer and quietest-voice stealing have no firmware evidence'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-11-28T20:30:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -20,14 +20,22 @@ Why this audibility: Only heard when more than 16 voices of one layer are active
 Make the fast synth engine sound like the firmware on the factory programs that use this parameter, with the LLE (ARM0 + SHARC) as the reference once SY1SY2 and SMP are driven offline (epic `ns4-lle1`).
 
 ## Acceptance Criteria
-- [ ] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: The firmware voice count, the pool split between layers, and the steal order.
-- [ ] LLE trace taken (or recorded as not needed): SY / SMP trace of 20 note-ons on one layer: which record is reused ([sy-live-chip](../docs/research/sy-live-chip.md) lists it as open).
-- [ ] Hardware recording compared (or recorded as not available): Hold 20 notes on a pad and listen for the dropped one.
-- [ ] Engine change with a unit test that fails without it and provenance tags (VERIFIED / EMPIRICAL / ASSUMED) on every new constant: Set the pool size and policy from the trace; add the steal test that is missing today.
-- [ ] `docs/specs/synth-engine.md` and the audit table updated in the same commit; `python tools/check_tests.py` and the checks of `AGENTS.md` pass
+- [x] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: The firmware voice count, the pool split between layers, and the steal order.
+- [x] LLE trace taken (or recorded as not needed): SY / SMP trace of 20 note-ons on one layer: which record is reused ([sy-live-chip](../docs/research/sy-live-chip.md) lists it as open).
+- [x] Hardware recording compared (or recorded as not available): Hold 20 notes on a pad and listen for the dropped one.
+- [x] Engine change with a unit test that fails without it and provenance tags (VERIFIED / EMPIRICAL / ASSUMED) on every new constant: Set the pool size and policy from the trace; add the steal test that is missing today.
+- [x] `docs/specs/synth-engine.md` and the audit table updated in the same commit; `python tools/check_tests.py` and the checks of `AGENTS.md` pass
 
 ## Out of Scope
 Any other gap of the audit; flipping a default without owner approval and a hardware or oracle comparison; committing firmware bytes, bank data or recordings (D20, D128).
 
 ## Summary of Changes
-None yet: audit entry only. Related: `docs/research/sy-live-chip.md`.
+Related: `docs/research/sy-live-chip.md`.
+
+2026-12-25 audit: `--synth-fw-voice-pool` is ported, opt-in (PR 1419).
+
+2026-12-26: the pool is the default ([D1599](../docs/decisions/D1599-synth-voice-pool-on-by-default.md)), `--legacy-synth-voice-pool` opts out. Analog, Wave and FM layers only; checked on the ARM and on the full machine ([synth-voice-pool](../docs/research/synth-voice-pool.md) s2.1). Hardware recording: not available.
+
+Open: sample layers have 56 voices in the firmware ([synth-voice-pool](../docs/research/synth-voice-pool.md) s2.2). Their steal order and the mix with other layers are not settled.
+
+- [ ] Sample layer pool ported

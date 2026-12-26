@@ -34,6 +34,7 @@ mod fw_defaults;
 mod fw_defaults_table;
 mod fw_delay;
 mod fw_delay_analog;
+mod fw_delay_bus;
 mod fw_delay_chorus;
 mod fw_delay_ens;
 mod fw_delay_fade;
@@ -59,11 +60,16 @@ mod fw_eq_words;
 mod fw_ext40;
 mod fw_flang;
 pub mod fw_leslie;
+mod fw_leslie_access;
+mod fw_leslie_cab;
 mod fw_leslie_callee;
 mod fw_leslie_core;
 mod fw_leslie_data_a;
 mod fw_leslie_data_b;
 mod fw_leslie_data_c;
+mod fw_leslie_eq_cabinet;
+mod fw_leslie_eq_cascade;
+mod fw_leslie_eq_rotor;
 mod fw_leslie_main_a;
 mod fw_leslie_main_b;
 mod fw_leslie_main_c;
@@ -73,7 +79,6 @@ mod fw_leslie_ops;
 mod fw_leslie_pages;
 mod fw_leslie_ring;
 pub mod fw_leslie_tail;
-mod fw_leslie_typed_a;
 mod fw_leslie_typed_b;
 mod fw_leslie_typed_c;
 mod fw_leslie_typed_callee;
@@ -110,14 +115,17 @@ pub(crate) use fw_pump_clock::sync_beats as pump_sync_beats;
 mod fw_reverb;
 mod fw_rm;
 mod fw_rvb_core;
+#[cfg(test)]
 mod fw_rvb_steps;
 mod fw_rvb_words;
 mod fw_rvb_wrap;
 mod fw_rvbm;
 mod fw_rvbm_colors;
 mod fw_rvbm_flat;
+#[cfg(test)]
 mod fw_rvbm_ops;
 mod fw_rvbm_ring;
+#[cfg(test)]
 mod fw_rvbm_steps_core;
 #[cfg(test)]
 mod fw_rvbm_steps_wrap;
@@ -140,6 +148,7 @@ mod mod1_rate;
 mod mod1_rate_morph;
 mod mod2_spin;
 mod modulation;
+mod output_limiter;
 mod reverb;
 mod reverb_variation;
 mod sharing;
@@ -194,6 +203,8 @@ mod tests_fw_eq_chain;
 mod tests_fw_eq_memo;
 #[cfg(test)]
 mod tests_fw_leslie_data;
+#[cfg(test)]
+mod tests_fw_leslie_eq;
 #[cfg(test)]
 mod tests_fw_leslie_golden;
 #[cfg(test)]
@@ -318,6 +329,7 @@ pub use fw_params::{
 };
 pub use fw_pump_clock::arm_increment as pno_tempo_word;
 pub use fw_rate_match::RateMatch;
+pub(crate) use fw_rate_match::{blackman, sinc};
 pub use fw_reverb::{FwReverb, FwReverbF32};
 pub use fw_rvb_wrap::{mix2 as fw_rvb_mix2, FwRvbWrap};
 pub use fw_rvbm::{FwReverbMulti, FwReverbMultiF32};
@@ -356,7 +368,7 @@ fn read_ring_interpolated(buf: &[f32], write_idx: usize, delay_samples: f32) -> 
     let read_pos = (write_idx as f32 - d).rem_euclid(cap as f32);
     let idx0 = (read_pos as usize) % cap;
     let idx1 = (idx0 + 1) % cap;
-    let frac = read_pos - read_pos.floor();
+    let frac = read_pos - crate::exact_round::floor(read_pos);
     buf[idx0] + frac * (buf[idx1] - buf[idx0])
 }
 
@@ -381,6 +393,9 @@ pub struct LayerFxChain {
     pub mod1_ped: bool,
     /// Wah PED position `0..=1` (pedal / Rate knob; ASSUMED 0.5 centre default).
     pub mod1_ped_pos: f32,
+    /// The loaded program's unit is a Pump PED (`kFx1Type` 11). Kept apart from the firmware words,
+    /// which a rate edit clears.
+    pub pump_ped_unit: bool,
     /// Master Clock sync of the Mod 1 rate (A-Pan / Trem / Wah / Pump, manual p.50): beats per cycle; `Some` overrides
     /// `mod1_rate_hz` with `bpm / 60 / beats` Hz. Not used by Ring Mod (pitch). Default `None`.
     pub mod1_sync_beats: Option<f32>,
@@ -604,6 +619,9 @@ pub struct LayerFxChain {
     /// (set by the engine; its low-pass cutoff differs).
     fw_delay_analog: fw_delay_analog::FwDelayAnalog,
     pub(crate) delay_unit: fw_delay_analog::DelayUnit,
+    /// Gain the firmware has in front of its delay (organ fader, piano bus word; set by the engine
+    /// per block). Applied by the chain with `FirmwareFx::delay_bus_scale`, by the mix without it.
+    pub(crate) pre_delay_gain: f32,
     delay_hp_state: [f32; 2],
     fdn_bufs: Box<[[f32; FDN_BUF_LEN]; FDN_SIZE]>,
     fdn_write_indices: [usize; FDN_SIZE],
@@ -649,6 +667,7 @@ impl LayerFxChain {
             mod1_variation: false,
             mod1_ped: false,
             mod1_ped_pos: 0.5,
+            pump_ped_unit: false,
             mod1_sync_beats: None,
             mod1_program_beats: None,
             mod2_type: Mod2Type::Off,
@@ -778,6 +797,7 @@ impl LayerFxChain {
             fw_delay_line: fw_delay_line::FwDelayLine::default(),
             fw_delay_analog: fw_delay_analog::FwDelayAnalog::default(),
             delay_unit: fw_delay_analog::DelayUnit::default(),
+            pre_delay_gain: 1.0,
             delay_hp_state: [0.0; 2],
             fdn_bufs: crate::heap_array::zeroed_rows::<FDN_SIZE, FDN_BUF_LEN>(),
             fdn_write_indices: [0; FDN_SIZE],
@@ -904,8 +924,11 @@ impl LayerFxChain {
             );
         }
         let wet = self.bypass_ramp.advance(self.bypass);
+        // the frame the rack passes dry carries the gain it applies inside
+        let gain = self.in_rack_gain();
+        let dry = [frame[0] * gain, frame[1] * gain];
         if wet == 0.0 {
-            return frame;
+            return dry;
         }
         if self.idle.skips(frame) {
             return [0.0, 0.0];
@@ -914,8 +937,8 @@ impl LayerFxChain {
         self.idle.observe(frame, out);
         if wet < 1.0 {
             out = [
-                frame[0] + wet * (out[0] - frame[0]),
-                frame[1] + wet * (out[1] - frame[1]),
+                dry[0] + wet * (out[0] - dry[0]),
+                dry[1] + wet * (out[1] - dry[1]),
             ];
         }
         out
@@ -927,7 +950,9 @@ impl LayerFxChain {
         let [l1, r1] = self.process_mod1(frame[0], frame[1], inv_fs);
         let [l2, r2] = self.process_mod2(l1, r1, inv_fs);
         let [l3, r3] = self.process_amp_eq_comp(l2, r2, inv_fs);
-        let [l4, r4] = self.process_delay(l3, r3, bpm, inv_fs);
+        // The firmware's layer word sits here, so the delay line and the reverb hold faded samples.
+        let gain = self.in_rack_gain();
+        let [l4, r4] = self.process_delay(l3 * gain, r3 * gain, bpm, inv_fs);
         if self.bypass_reverb {
             return [l4, r4];
         }

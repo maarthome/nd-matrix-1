@@ -222,8 +222,6 @@ mod tests {
         let mut layer = PianoLayer::new(48_000.0);
         layer.set_sound(Some(sound_with(image, strokes)));
         layer.firmware_velocity_level = on;
-        // The two-voice path (`--legacy-piano-extra-mute`): the default mutes the extra voice.
-        layer.firmware_extra_mute = false;
         layer
     }
 
@@ -239,7 +237,6 @@ mod tests {
         let image = two_voice_image();
         let model = NpnoLevel::parse(&image).unwrap();
         let mut layer = layer_with(&image, 3, true);
-        assert!(PianoLayer::new(48_000.0).firmware_extra_mute, "the default");
         layer.firmware_extra_mute = true;
         layer.note_on(60, 64);
         let active: Vec<&PianoVoice> = layer.voices.iter().filter(|v| v.active).collect();
@@ -258,6 +255,7 @@ mod tests {
             let law = XLaw {
                 dyn_comp: 0,
                 harpsichord_shift: shift,
+                position_word: 0,
             };
             let voices = model.voices_dyn(60, 30, TouchCurve::Medium, true, law);
             voices[0].amplitude_q23 as f32 / Q23_ONE
@@ -376,6 +374,8 @@ mod tests {
         let amps = |dyn_comp: u8, firmware: bool| -> Vec<f32> {
             let mut layer = layer_with(&image, 3, true);
             layer.dyn_comp = dyn_comp;
+            // The engine Dyn Comp, not the firmware law that is on by default.
+            layer.firmware_dyn_comp_law = false;
             layer.firmware_dyn_comp = firmware;
             layer.note_on(60, 64);
             layer
@@ -508,7 +508,6 @@ mod tests {
         layer.set_sound(Some(Arc::new(snd)));
         layer.firmware_velocity_level = true;
         layer.firmware_slew = slew;
-        layer.firmware_extra_mute = false;
         layer
     }
 
@@ -526,6 +525,8 @@ mod tests {
         assert!(rel[0].slew.is_active() && (rel[0].amp - 1.0).abs() < 1e-6);
         // Without the slew the engine constant 0.30 of the voice amplitude applies.
         let mut plain = layer_with_release(false);
+        // The engine key-up amplitude, not the firmware one that is on by default.
+        plain.firmware_key_up = false;
         plain.note_on(60, 64);
         plain.note_off(60);
         let r = plain

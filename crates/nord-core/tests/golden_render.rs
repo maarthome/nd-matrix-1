@@ -32,11 +32,13 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "engine",
         480000,
-        0.735941,
-        0.162569,
+        0.755850,
+        0.157078,
         // D1314a and D1314 (the synth Amp EQ's 4-frame routine; the firmware reverb words are D1330): Linux
-        // x86_64 release; not yet re-run on Windows, so `WHOLE` below is stale too.
-        "74d79b166a0255f943522ddc591745dcf5520a0fdab40137c2173264a69485b0",
+        // x86_64 release; not yet re-run on Windows, so `WHOLE` below is stale too. D1424: the
+        // sustain pedal of this segment plays the modelled pedal noise. Then the piano and organ level
+        // set (D1486). D1588: the compressor steps at the firmware call rate (engine and fx).
+        "359985fb0600e92465ee69137334758ba88944527c371d213a28602d4e04f1f9",
     ),
     (
         "synth",
@@ -62,17 +64,19 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "fx",
         800000,
-        1.000000,
-        0.213286,
+        0.997823,
+        0.202510,
+        // D1592: the firmware delay feedback effects (rms 0.201054 to 0.202510, FLAM opt-in).
         // D1314, D1330 and D1314b (compressor Fast words, firmware reverb words, the compressor's
-        // 0 dBFS second detector, which this sweep reaches): Linux x86_64 release.
-        "e2cb07afe1abec7b8eb0592f24151987aac9d2e4aa6dc9fc76664298b0529d3e",
+        // 0 dBFS second detector, which this sweep reaches): Linux x86_64 release. The output
+        // limiter (on by default) acts in this sweep, the only segment that goes over full scale.
+        "ad0f26edfeac4973b908f948c90a03ff810dae8adf191758a57a61e8297a9f45",
     ),
 ];
 
-/// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Windows x86_64
-/// release for D1314a (every segment but `piano` moved).
-const WHOLE: &str = "6c7d29a80ba25d849581e122ffe31ffc1e420c6cd71bfae977bad24e375e44b9";
+/// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64
+/// release for the output limiter.
+const WHOLE: &str = "260f55192bd97c779643b0476c8170ea746257f15267ae14f16ac3a007878c70";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {

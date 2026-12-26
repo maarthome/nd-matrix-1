@@ -209,3 +209,22 @@ fn a_warmed_up_step_does_not_allocate() {
         assert!(fx.dm_read(0xB_0100).unwrap() > WARMUP as u32);
     }
 }
+
+#[test]
+fn a_warmed_up_process_block_does_not_allocate() {
+    let mut e = engine(Engine::Interp);
+    e.prepare_block();
+    let mut rs = nord_lle::resample::Resampler::new(48_000).unwrap();
+    let (mut l, mut r) = ([0.0f32; 64], [0.0f32; 64]);
+    for _ in 0..4 {
+        e.process_block(&mut rs, &mut l, &mut r);
+    }
+    let mut frames = 0;
+    let n = allocations(|| {
+        for _ in 0..16 {
+            frames += e.process_block(&mut rs, &mut l, &mut r).frames;
+        }
+    });
+    assert_eq!((n, frames), (0, 16 * 64));
+    assert!(e.stats.ticks < WARMUP + COUNTED, "the script still runs");
+}

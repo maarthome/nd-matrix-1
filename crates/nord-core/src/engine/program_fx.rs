@@ -35,6 +35,7 @@ impl Stage4Engine {
         let wave_tables_env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV).ok();
         crate::render_opts_synth_cab::attach(self, wave_tables_env.as_deref());
         crate::synth::attach_start_phases(self, wave_tables_env.as_deref());
+        crate::synth::attach_ladder_makeup(self, wave_tables_env.as_deref());
         // the piano timbre filter table of the same file, for `--firmware-piano-timbre`
         crate::piano::timbre_filter::attach(self, wave_tables_env.as_deref());
         // the WAVE stage tables are parsed once per process, here and not on the first switch
@@ -52,6 +53,7 @@ impl Stage4Engine {
         // (`Stage4Engine::route_wah_pedal`), not from the rate. Before #929 the load left PED off,
         // so the firmware WAH kept the stored rate word as a fixed position (no wah).
         fx.mod1_ped = dec.mod1_enabled && dec.mod1_type_raw == 9;
+        fx.pump_ped_unit = dec.mod1_enabled && dec.mod1_type_raw == 11;
         // 7 bit `kFx1RateClkDiv` value for the opt-in firmware Mod 1 (`FirmwareFx::mod1`).
         fx.mod1_type_raw = Some(dec.mod1_type_raw);
         fx.mod1_rate_raw = Some((dec.mod1_rate.clamp(0.0, 1.0) * 127.0).round() as u8);
