@@ -29,12 +29,19 @@ impl SynthLayer {
         pure: Option<PureWave>,
     ) -> f32 {
         // The firmware stage of the program's wave, while the waveform still is that wave's.
-        let i_sy = eff_freq / super::gain_dezip::SY_FRAME_RATE_HZ;
+        // the increment the PURE stages take: per SY frame, or per stage sample (`FirmwareStage`)
+        let stage = saw_model == SawModel::FirmwareStage;
+        let (i_sy, dt_pulse) = if stage {
+            let i = eff_freq / super::fw_cutoff_env::FW_STAGE_RATE_HZ;
+            (i, i)
+        } else {
+            (eff_freq / super::gain_dezip::SY_FRAME_RATE_HZ, dt)
+        };
         match (pure, waveform) {
             (Some(PureWave::Sine), VaWaveform::Sine) => return pure_sine(t, i_sy),
             (Some(PureWave::Triangle), VaWaveform::Triangle) => return pure_triangle(t, i_sy),
             (Some(PureWave::Pulse(word)), VaWaveform::Pulse) => {
-                return pure_pulse(t, dt, i_sy, word)
+                return pure_pulse(t, dt_pulse, i_sy, word)
             }
             _ => {}
         }
@@ -124,6 +131,43 @@ mod tests {
             &mut ph,
             None,
         )
+    }
+
+    #[test]
+    fn the_pure_stages_take_the_stage_increment_under_the_stage_saw_model() {
+        let (fs, f, t) = (43_402.344f32, 6_000.0f32, 0.1f32);
+        let i = f / (2.0 * crate::synth::SY_FRAME_RATE_HZ);
+        let mut ph = [0.0f32; SUPERSAW_VOICES];
+        let mut play = |w, pure| {
+            SynthLayer::render_va(
+                w,
+                SawModel::FirmwareStage,
+                None,
+                None,
+                0.3,
+                false,
+                0.5,
+                LfoDestination::FilterCutoff,
+                0.0,
+                0.0,
+                t,
+                f / fs,
+                f,
+                1.0 / fs,
+                &mut ph,
+                Some(pure),
+            )
+        };
+        let word = 0x4000_0000;
+        assert_eq!(
+            play(VaWaveform::Pulse, PureWave::Pulse(word)),
+            pure_pulse(t, i, i, word)
+        );
+        assert_eq!(
+            play(VaWaveform::Triangle, PureWave::Triangle),
+            pure_triangle(t, i)
+        );
+        assert_eq!(play(VaWaveform::Sine, PureWave::Sine), pure_sine(t, i));
     }
 
     #[test]
