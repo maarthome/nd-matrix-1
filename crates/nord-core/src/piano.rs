@@ -884,7 +884,9 @@ pub struct PianoLayer {
     /// ramp as 0, so the SMP mutes it (`smp-slew.md` s6). The slew and SMP-unit paths already
     /// skip it. Default `false` (D22).
     pub firmware_extra_mute: bool,
-    /// Harpsichord velocity response: `X >> 2` (`npno_level::XLaw`). Default `false` (D22).
+    /// Harpsichord velocity response: `X >> 2` (`npno_level::XLaw`), the ARM's law for class 7
+    /// (VERIFIED, `docs/research/piano-harpsichord.md`). Default `true` (D<PR>);
+    /// `--legacy-piano-harpsichord-touch` turns it off.
     pub firmware_harpsichord_touch: bool,
     /// Soft Release from the sound's own data: key-up level table and release codes, nothing on
     /// sounds without them (`piano/fw_laws.rs`). Default `false` (D22, D1293).
@@ -1057,7 +1059,7 @@ impl PianoLayer {
             firmware_dyn_comp: false,
             firmware_dyn_comp_law: true,
             firmware_extra_mute: false,
-            firmware_harpsichord_touch: false,
+            firmware_harpsichord_touch: true,
             firmware_soft_release: false,
             firmware_release_time: false,
             firmware_half_pedal: false,

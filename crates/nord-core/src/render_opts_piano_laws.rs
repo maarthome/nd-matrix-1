@@ -1,8 +1,10 @@
 //! The piano level-law switches of the shared firmware options (`--firmware-piano-dyn-comp-law`,
 //! `--firmware-piano-soft-release`, D1293; `--firmware-piano-string-res-gate`, D1373;
-//! `--firmware-piano-extra-mute` and `--firmware-piano-harpsichord-touch`, D1403;
+//! `--firmware-piano-extra-mute` and `--firmware-piano-harpsichord-touch`, D1403, the latter on by
+//! default since D<PR>;
 //! `--firmware-piano-release-time`, D1408; `--firmware-piano-shaped-release`). The Dyn Comp law is on
-//! by default since this batch (`--legacy-piano-dyn-comp-law`), the others are opt-in. Plain field writes,
+//! by default since this batch (`--legacy-piano-dyn-comp-law`), the others but the harpsichord touch
+//! are opt-in. Plain field writes,
 //! safe between blocks. The shaped release also reads its tables on the first
 //! switch-on of a layer that was not preloaded at engine setup.
 
@@ -41,7 +43,7 @@ mod tests {
             FirmwareOptions::legacy_all(),
         ] {
             assert!(!o.piano_soft_release && !o.piano_string_res_gate);
-            assert!(!o.piano_extra_mute && !o.piano_harpsichord_touch);
+            assert!(!o.piano_extra_mute);
             assert!(!o.piano_release_time && !o.piano_shaped_release);
             assert!(!o.piano_resonance_voices);
             assert!(!o.piano_half_pedal);
@@ -122,7 +124,12 @@ mod tests {
         ];
         for (index, (flag, label)) in cases.into_iter().enumerate() {
             let o = FirmwareOptions::from_args(&args(&[flag])).unwrap();
-            assert!(o.summary().contains(label), "{label}");
+            // the harpsichord touch is the default: its old spelling changes and names nothing
+            assert_eq!(
+                o.summary().contains(label),
+                label != "piano-harpsichord-touch",
+                "{label}"
+            );
             for exact in [false, true] {
                 let mut e = Stage4Engine::new(48_000.0);
                 if exact {
@@ -138,7 +145,12 @@ mod tests {
                         p.firmware_harpsichord_touch,
                         p.firmware_string_res_gate,
                     ];
-                    assert_eq!(got, std::array::from_fn(|i| i == index), "{flag} {exact}");
+                    // the harpsichord touch is on by default, so it is on under every flag
+                    assert_eq!(
+                        got,
+                        std::array::from_fn(|i| i == index || i == 2),
+                        "{flag} {exact}"
+                    );
                 }
             }
         }

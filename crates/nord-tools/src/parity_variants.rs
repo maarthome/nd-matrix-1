@@ -138,7 +138,7 @@ pub const VARIANTS: &[Variant] = &[
         "piano_harpsichord_touch",
         "piano",
         &["--firmware-piano-harpsichord-touch"],
-        "MIXED",
+        "VERIFIED",
     ),
     v(
         "piano_soft_release",
@@ -426,6 +426,7 @@ mod tests {
                     // piano release batch
                     | "piano_key_up"
                     | "piano_dyn_comp_law"
+                    | "piano_harpsichord_touch"
                     | "fx_compressor_limiter"
                     // piano and organ level set
                     | "pipe_velocity"
