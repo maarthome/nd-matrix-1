@@ -87,6 +87,8 @@ The one-word read routine moves with the OS: `0xC0011B60` (v1.66), `0xC0011BCC` 
 
 `LleInput::handle_event`: note, CC, pedal, pitch bend, aftertouch, program change become raw MIDI bytes on ARM UART2 (`ArmHost::midi`). Panel events go to `ArmHost::panel`, which `Arm0` does not model (control id to key-matrix table not ported): counted as `events_unmodelled`. `LleTelemetry::fill_telemetry` fills the frame counter and ARM milliseconds only; OLED and LEDs stay zero (stub, `ns4-lle6`).
 
+**Scripted hold pedals.** A run whose script sets sustain or sostenuto (CC 64, CC 66) runs the booted ARM 20,200 ticks before engine tick 0 (`nord_lle::pedal_settle`), so the firmware's one startup read of the pedal jack cannot clear the scripted pedal ([lle-pedal-jack](../research/lle-pedal-jack.md)). Used by `lle_golden` and `lle_engine_run`. Runs without such a pedal are unchanged. The live path (`LleInput`) does not do it.
+
 ## Tiers (`ns4-lle8`)
 
 `EngineTiers { arm: ArmTier, sharc: SharcTier }`, default `Baseline` / `Interp` = the behaviour before the tiers existed. **Every combination must give the same `digest()` and host buffer**; that is the contract, and the tests below are its evidence.
