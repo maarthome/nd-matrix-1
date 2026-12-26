@@ -8,12 +8,12 @@
 //! its record (sample and stroke), else the zone pitch word (stroke only).
 //!
 //! Provenance (the numbers are those of `pcm_ring.rs`):
-//! - Ring base `DM(rec + 0x31)`, 128 frames, interleaved left / right words: `VERIFIED`
-//!   (`sy-smp-audio.md` s3).
-//! - Read position `DM(rec + 0x2B) >> 25` is the ring frame index: `VERIFIED` for the initial
+//! - Ring base `DM(rec + 0x31)`, 128 frames, interleaved left / right words: `EMPIRICAL`
+//!   (`sy-smp-audio.md` s3, recorded run and record dump; no test).
+//! - Read position `DM(rec + 0x2B) >> 25` is the ring frame index: `EMPIRICAL` for the initial
 //!   value (frame 125), `EMPIRICAL` that it advances with the resampler read index.
 //! - Keeping 96 frames written ahead: `EMPIRICAL` (D154, `sample-gaps.md`).
-//! - The credit word `rec + 0x10` takes the frames written (listing `0x20A5`): `VERIFIED`; the
+//! - The credit word `rec + 0x10` takes the frames written (listing `0x20A5` reading, no test): `EMPIRICAL`; the
 //!   firmware subtracts 128 per ring pass: `EMPIRICAL` (D154).
 //! - Stream address of a voice, `DM(rec + 0x0A)` blocks of [`BLOCK_WORDS`] plus `DM(rec + 0x0B)`
 //!   words: an address inside the data of the stroke (data start word `\0stk` header `+0x12`,

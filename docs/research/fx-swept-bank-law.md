@@ -52,5 +52,5 @@ Rows are numbered `A, B, A', B', C, C'` = 0 to 5 within a set. The model covers 
 
 ## Follow-ups
 
-1. The DSP stage that reads `0xB1CCE`: it gives the filter form and the role of the six rows (not derived here).
+1. Done: the DSP stage and the six rows are in [fx-swept-bank-eq](fx-swept-bank-eq.md) (a per-voice peaking EQ on PNO core 2).
 2. The caller (`0xC01EEBBC`) and what sets the three points.

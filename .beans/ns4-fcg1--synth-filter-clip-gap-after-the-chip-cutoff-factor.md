@@ -23,8 +23,8 @@ The native core matches the firmware and the instrument at the same time.
 Fitting new per type factors.
 
 ## Summary of Changes
-None yet.
-
 2026-12-26 sweep: left: all three boxes. [flip-batch-2-clips-vs-lle](../docs/research/flip-batch-2-clips-vs-lle.md) compared seven of the programs with the LLE only (the envelope law explains part), the clips were not run and part of the gap is unexplained.
 
 2026-12-26 web hunt: nothing public helps this bean ([synth-recordings-web-hunt](../docs/research/synth-recordings-web-hunt.md)). Left: all three boxes.
+
+2026-12-26 (W18), without clips: the LLE supports the cutoff factor together with the envelope law on the factory programs behind the clips, except Leaky Stabs II, which neither switch moves ([synth-filter-law-env-census-w18](../docs/research/synth-filter-law-env-census-w18.md)). Why the Mega Line clip prefers the fitted value stays unexplained; all three boxes need the clips.

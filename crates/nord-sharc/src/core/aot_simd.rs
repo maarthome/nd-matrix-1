@@ -12,7 +12,7 @@
 //! other than x86-64 use the scalar kernel for both lanes (`*_scalar`); there is no NEON path
 //! (it could not be built or tested on the development host).
 //!
-//! Provenance: VERIFIED bit-identical (every `Out` field) to `float::add` / `float::mul` and to
+//! Provenance: Tested bit-identical (every `Out` field) to `float::add` / `float::mul` and to
 //! the scalar kernels by `aot_simd_sweep.rs` (random operand classes, every exponent gap, tie and
 //! overflow/flush edges, lane isolation, all four TRUNC x RND32 modes); the rounding constants are
 //! those of `aot_fadd.rs` and `aot_round.rs`, which carry their own provenance.

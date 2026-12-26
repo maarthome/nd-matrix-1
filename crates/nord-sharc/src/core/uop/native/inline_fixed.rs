@@ -35,14 +35,14 @@ pub const FAMILY: u32 = FAM_FIXED;
 
 /// The fixed ALU opcodes emitted inline: `ADD`, `SUB`, `ADD +C`, `SUB +C`, `COMP`, `COMPU`,
 /// `PASS`, `-Rx`, `Rx + CI`, `Rx + CI - 1`, `Rx + 1`, `Rx - 1`, `AND`, `OR`, `XOR`, `NOT`, `MIN`,
-/// `MAX`. VERIFIED: the opcode numbers are those of `h_fixed::kinds::ALU_OPS` (a subset, checked
+/// `MAX`. Same as: the opcode numbers are those of `h_fixed::kinds::ALU_OPS` (a subset, checked
 /// by `the_inline_ops_are_alu_ops`).
 pub const INLINE_OPS: [u8; 18] = [
     0x01, 0x02, 0x05, 0x06, 0x0A, 0x0B, 0x21, 0x22, 0x25, 0x26, 0x29, 0x2A, 0x40, 0x41, 0x42, 0x43,
     0x61, 0x62,
 ];
 
-/// ASTAT extra bit 10 (AF). VERIFIED: the Tier 1 fixed ALU handler clears exactly this bit of
+/// ASTAT extra bit 10 (AF). Same as: the Tier 1 fixed ALU handler clears exactly this bit of
 /// `ASTAT_extra` and no other, measured by running the handler on an all-ones ASTAT in
 /// `diff_guards::the_af_and_bit_reverse_constants_are_the_handlers_and_the_dags`, max err 0 (the
 /// constant of `h_fixed/eff.rs` is private to that module, so the test reads its effect).

@@ -5,7 +5,7 @@
 //! OWNER: W2-FIXED. Provenance: the operation semantics are those of `shifter.rs` (VERIFIED
 //! against the CCES 2.12.1 ADSP-21489 simulator by its census diff, 600+ cases, see the doc of
 //! `shifter_op`); the bit helpers (`shift`, `deposit`, `extract`, `fpack`, `funpack`) are the v1
-//! ones, called as they are. This file is VERIFIED equal to the interpreter for every modelled
+//! ones, called as they are. This file is tested equal to the interpreter for every modelled
 //! opcode on random operands, SIMD on and off, by `shifter_ops_equal_the_interpreter`, on 6 edge
 //! values times 14 counts and field descriptors by `shifter_edges_equal_the_interpreter`, and for
 //! the immediate form by `shift_immediate_equals_the_interpreter` (`diff_wide.rs`). The `0x08`
@@ -18,7 +18,7 @@ use super::eff::{Eff, View, SF};
 use super::kinds::nxy;
 use crate::core::shifter_bits::{deposit, extract, fpack, funpack, shift};
 
-/// The shifter opcodes this package lowers, ascending. VERIFIED: the arms of
+/// The shifter opcodes this package lowers, ascending. Same as: the arms of
 /// `Core::shifter_unit` without the bit FIFO ones (`0x50`, `0x58`, `0x70`, `0x74`, `0x7C`),
 /// checked against the interpreter over all 256 opcodes by `the_shifter_list_is_the_interpreters`
 /// (`lower/fixed/valid.rs`).
@@ -29,7 +29,7 @@ pub const SHIFT_OPS: [u8; 21] = [
 
 /// The shift amount of an immediate form: the operations that shift or rotate take the low 8 bits
 /// of the 12-bit immediate as a signed count, the others the whole 12 bits (`shift_imm_params`).
-/// VERIFIED (simulator census, 75 shift-immediate shapes x 3 states): bits 11..8 of the immediate
+/// As in `shifter.rs` (measured there on 75 shift-immediate shapes): bits 11..8 of the immediate
 /// are ignored for `LSHIFT`, `ASHIFT`, `ROT` and their OR forms.
 #[inline(always)]
 pub(super) const fn imm_ry(op: u8, data: u32) -> u32 {
@@ -52,7 +52,7 @@ fn unit(v: &View<'_>, op: u8, n: u8, rx: u32, ry: u32) -> (bool, bool, bool, Opt
         0x00 | 0x20 | 0x04 | 0x24 => {
             let arith = op & 4 != 0;
             let r = shift(rx, ry as i32, arith) | if op & 0x20 != 0 { old } else { 0 };
-            // VERIFIED (simulator): LSHIFT sets SV for any left shift, ASHIFT only when a
+            // As in `shifter/unit.rs` (measured there): LSHIFT sets SV for any left shift, ASHIFT only when a
             // significant bit was lost
             let left = (ry as i32) > 0;
             let sv = left
