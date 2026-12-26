@@ -190,11 +190,8 @@ mod tests {
         let mut c = compressor_for_amount_row(64.0);
         let right = (word(&c, cmp::ATTACK + 1), word(&c, cmp::RELEASE + 1));
         set_compressor_response(&mut c, false);
-        assert!(
-            (word(&c, cmp::ATTACK) - map::CMP_ATTACK[0]).abs() < 1e-6,
-            "response 0 = the old 6 digit constant"
-        );
-        assert!((word(&c, cmp::RELEASE) - map::CMP_RELEASE[0]).abs() < 1e-7);
+        assert_eq!(word(&c, cmp::ATTACK), map::CMP_ATTACK[0]);
+        assert_eq!(word(&c, cmp::RELEASE), map::CMP_RELEASE[0]);
         set_compressor_response(&mut c, true);
         assert!((word(&c, cmp::ATTACK) - 0.022_777).abs() < 1e-5);
         assert!((word(&c, cmp::RELEASE) - 2.3014e-3).abs() < 1e-6);
@@ -291,5 +288,17 @@ mod tests {
     fn the_limiter_threshold_is_the_image_word() {
         let want = super::fx_verified_words::word("cmp_limiter_threshold");
         assert_eq!(CMP_LIMITER_THRESHOLD.to_bits(), want);
+    }
+
+    #[test]
+    fn the_slow_words_are_the_image_words() {
+        let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
+            return;
+        };
+        let (code, _) = crate::dsp_image::bank0_code_and_version(path.as_ref()).unwrap();
+        // the response 0 pair of the v1.66 ARM image: attack, then release
+        let at = |a: usize| u32::from_le_bytes(code[a..a + 4].try_into().unwrap());
+        assert_eq!(at(0x1_2788), map::CMP_ATTACK[0].to_bits());
+        assert_eq!(at(0x1_278C), map::CMP_RELEASE[0].to_bits());
     }
 }
