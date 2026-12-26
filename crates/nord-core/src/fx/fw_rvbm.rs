@@ -28,7 +28,7 @@ use std::sync::OnceLock;
 /// One stereo frame.
 pub type Frame = [f32; 2];
 
-/// VERIFIED (`tools/fx_rvbmulti.py`, oracle harness): the 4 frames of a call sit in place at `IN`.
+/// EMPIRICAL (`tools/fx_rvbmulti.py`, oracle harness): the 4 frames of a call sit in place at `IN`.
 const IN: u32 = 0xB1000;
 /// First PM word of the stage coefficients (`0x9437A`, `0x9437F`) and the type list behind them.
 const PM: (u32, u32) = (0x94370, 0x90);
