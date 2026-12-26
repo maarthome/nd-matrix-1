@@ -79,7 +79,7 @@ W1 to W16 can start now. W17 to W25 wait for the PR named in section 5.
 | W6 | Wah (`w929`, leftover of `fsp1`; no bean for the colour gap) | Piano Wah programs differ 10 to 17 dB in colour with matching sources (`lle-mixed-program-piano.md` s7); PED follow of Control Pedal unconfirmed | Wah programs (-), issue #929 |
 | W7 | Mod and EQ small items (`ajnu`, `98f3`) | No L/R test that Mod 2 Vibe VARIATION is mono; EQ index formula at `0x1BE108` not derived (OQ21) | Test and provenance; EQ preset rows (-) |
 | W8 | Reverb speed (`ycc4`) | Port about 1.3x, goal 2x (`fw-reverb-speed.md`) | CPU on the default reverb (325 programs) |
-| W9 | ND Manager (`3l0e`) | No `cbin/sound_folder.rs`; no memory meters or duplicate finder | Library use |
+| W9 | ND Manager (`3l0e`) | Sound folder, memory meters and duplicate finder exist (`cbin/sound_{folder,memory,duplicates}.rs`, `nord-manager/src/ui/`). Left: memory unit check, pack banks I..Z, fork review, `modern_ui` port | Library use |
 | W10 | OS update robustness (`c6kq` 3, 4) | `dsp_image/test_matrix.rs` covers only v1.66 and v1.68 | Next OS update |
 | W11 | SHARC peers and tags (`lla6`, `lla7`, `lla9`, `llab`) | `FxPeer` still in `runner/fx_run.rs`; `STAGING_FILL` in `runner/live_sy.rs`; `runner/msg.rs` timing ASSUMED | LLE fidelity only |
 | W12 | ARM machine (`lla3`, `irqd` re-derive) | Device reads unnamed (OQ51); goldens not re-derived with IRQ deferral | LLE only |
@@ -163,7 +163,7 @@ Run every check in "Checks before pushing". Commit with git commit -s. Open a DR
 | W6 | `crates/nord-core/src/fx/fw_wah.rs`, `fw_awah.rs`, `fw_mod1*.rs` | Ablate the Wah path on Classic Wah Clav against the `--piano-post-stage` oracle and explain the 10 to 17 dB colour gap. Then the cloud part of bean w929 and issue #929 (PED follows Control Pedal, CC11 morph in AU: report if it is in the plugin). |
 | W7 | `crates/nord-core/src/fx/modulation.rs`, `fx/fw_vibe_stage.rs`; `98f3` notes | Bean ajnu: add the L/R test that Mod 2 Vibe VARIATION is mono in both implementations, fix if it fails, close the bean. Then bean 98f3: derive the EQ index formula from the constants at `0xC01BE108`. |
 | W8 | `crates/nord-core/src/fx/fw_reverb.rs`, `fw_rv*.rs` | Bean ycc4: profile the reverb port and make it faster, bit identical on the reverb goldens. Do not change release or LTO profiles. |
-| W9 | `crates/nord-manager/`, new `crates/nord-core/src/cbin/sound_*.rs` | Bean 3l0e: sound folder view, memory meters, duplicate finder, with synthetic fixtures. Leave memory units and pack banks ASSUMED. |
+| W9 | `crates/nord-manager/`, `crates/nord-core/src/cbin/sound_*.rs` | Bean 3l0e, remainder only (the views and meters are built): decide pack banks I..Z and the `modern_ui` port. Memory units stay ASSUMED until checked against Nord Sound Manager. |
 | W10 | new `tools/ns4_update_matrix.py` and test; `docs/RELEASING.md`; `docs/research/arm-layout-discovery.md` | Bean c6kq criteria 3, 4: run the layout finder and `ns4 inspect` over every update from v1.44 to the newest and tabulate; add the release-time step. |
 | W11 | `crates/nord-sharc/src/runner/{fx_run,live_sy,msg,audio_bus_sy}.rs`, `core/sdram.rs`, `core/periph/`; `crates/nord-lle/tests/assumption_cross_checks.rs` | Beans llab, lla9, lla7, lla6, in that order. Replace stand-ins with firmware data or retag with a named check. |
 | W12 | `crates/nord-arm/src/machine/{sysbus,poll,regs,irq}.rs`, `cpu/`, `mem.rs` | Beans lla3 and irqd: name the remaining device reads and re-derive goldens with IRQ deferral. Do not flip the default (D1549). |
