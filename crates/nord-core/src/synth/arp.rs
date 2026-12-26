@@ -7,6 +7,7 @@ use super::*;
 impl SynthLayer {
     /// Advances the arpeggiator engine and generates notes when active.
     pub(super) fn tick_arpeggiator(&mut self, inv_fs: f32) {
+        self.end_arp_midi();
         if self.arp_mode != ArpMode::Gate {
             self.perf.gate_level = 1.0;
         }
@@ -26,6 +27,8 @@ impl SynthLayer {
                 count += 1;
             }
         }
+
+        self.start_grid(inv_fs);
 
         if count == 0 {
             self.release_arp_notes();
@@ -216,8 +219,9 @@ impl SynthLayer {
     }
 
     pub(super) fn release_arp_notes(&mut self) {
-        for active in &mut self.arp_active_notes {
-            if let Some(note) = active.take() {
+        for slot in 0..MAX_SYNTH_VOICES {
+            if let Some(note) = self.arp_active_notes[slot].take() {
+                self.record_arp_off(note);
                 for voice in &mut self.voices {
                     if voice.active && voice.note == note {
                         voice.gate = false;
@@ -235,6 +239,7 @@ mod tests {
     #[test]
     fn test_arpeggiator_generation() {
         let mut synth = SynthLayer::new(48_000.0);
+        synth.set_arp_step_law(false); // the walk without the step law
         synth.arp_mode = ArpMode::Up;
         synth.arp_rate_bpm = 480.0;
         synth.note_on(60, 100);
@@ -255,6 +260,7 @@ mod tests {
         // VERIFIED step length (`arp_rate.rs`): a step is a 1/8 note at the displayed tempo, so
         // 120 BPM steps every 250 ms = 12000 samples at 48 kHz (not the 16th it used to be).
         let mut synth = SynthLayer::new(48_000.0);
+        synth.set_arp_step_law(false); // the walk without the step law
         synth.arp_mode = ArpMode::Up;
         synth.arp_rate_bpm = 120.0;
         synth.note_on(60, 100);
@@ -278,6 +284,7 @@ mod tests {
     #[test]
     fn poly_arpeggiator_triggers_held_chord_simultaneously() {
         let mut synth = SynthLayer::new(48_000.0);
+        synth.set_arp_step_law(false); // the walk without the step law
         synth.arp_mode = ArpMode::Poly;
         synth.arp_rate_bpm = 480.0;
         synth.note_on(60, 70);
@@ -348,6 +355,7 @@ mod tests {
 
     fn updown_layer(keys: &[u8], firmware_walk: bool) -> SynthLayer {
         let mut synth = SynthLayer::new(48_000.0);
+        synth.set_arp_step_law(false); // the walk without the step law
         synth.arp_mode = ArpMode::UpDown;
         synth.arp_octave_range = 2;
         synth.arp_rate_bpm = 480.0;

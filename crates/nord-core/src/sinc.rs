@@ -103,14 +103,27 @@ impl SincKernel {
     /// 3.4e-3 abs error (SNR 41 to 45 dB) on a 0.3-sample start. Negative positions clamp to 0.
     fn split_position(pos: f64) -> (usize, usize) {
         let pos = pos.max(0.0);
-        let base = pos.floor();
-        let phase = (((pos - base) * PHASES as f64).floor() as usize).min(PHASES - 1);
-        (base as usize, phase)
+        // `pos >= 0` here, so the truncating casts are `floor` without the library call
+        let base = pos as usize;
+        let phase = (((pos - base as f64) * PHASES as f64) as usize).min(PHASES - 1);
+        (base, phase)
     }
 
     /// Source sample for tap `tap` of the window at `idx`; indices outside `pcm` repeat the edge.
     fn source(pcm: &[f32], last: usize, idx: usize, tap: usize) -> f32 {
         pcm[(idx + tap).saturating_sub(CENTER_TAP).min(last)]
+    }
+
+    /// [`Self::interpolate`] with the source of each tap given by its index, which may lie
+    /// outside the recording (a loop read as a ring). Allocation-free.
+    pub(crate) fn interpolate_by(&self, pos: f64, source: impl Fn(isize) -> f32) -> f32 {
+        let (idx, phase) = Self::split_position(pos);
+        let first = idx as isize - CENTER_TAP as isize;
+        let mut acc = 0.0_f32;
+        for (tap, w) in self.weights(phase).iter().enumerate() {
+            acc += w * source(first + tap as isize);
+        }
+        acc * self.fc as f32
     }
 
     /// Interpolates `pcm` at the fractional index `pos` (position of the centre tap) with unity
@@ -125,9 +138,23 @@ impl SincKernel {
             return 0.0;
         };
         let (idx, phase) = Self::split_position(pos);
+        let weights = self.weights(phase);
         let mut acc = 0.0_f32;
-        for (tap, w) in self.weights(phase).iter().enumerate() {
-            acc += w * Self::source(pcm, last, idx, tap);
+        let window = idx
+            .checked_sub(CENTER_TAP)
+            .and_then(|first| pcm.get(first..)?.get(..weights.len()));
+        match window {
+            // the whole window lies inside the recording: no index clamp per tap
+            Some(window) => {
+                for (w, x) in weights.iter().zip(window) {
+                    acc += w * x;
+                }
+            }
+            None => {
+                for (tap, w) in weights.iter().enumerate() {
+                    acc += w * Self::source(pcm, last, idx, tap);
+                }
+            }
         }
         acc * self.fc as f32
     }
@@ -244,6 +271,23 @@ mod tests {
         assert_eq!(kernel.interpolate(&pcm, 20.3), at_phase(76));
         assert_ne!(kernel.interpolate(&pcm, 20.3), at_phase(77));
         assert_eq!(kernel.interpolate(&pcm, 20.0 + 76.99 / 256.0), at_phase(76));
+    }
+
+    /// The in-range window path against the per-tap clamp, bit for bit, over both edges.
+    #[test]
+    fn interpolate_equals_the_clamped_read_at_every_position() {
+        let pcm: Vec<f32> = (0..40).map(|i| (i as f32 * 1.7).sin() * 0.9).collect();
+        let kernel = SincKernel::new(0.96);
+        let last = pcm.len() - 1;
+        for step in -40..500 {
+            let pos = f64::from(step) * 0.1001;
+            let want = kernel.interpolate_by(pos, |i| pcm[(i.max(0) as usize).min(last)]);
+            assert_eq!(
+                kernel.interpolate(&pcm, pos).to_bits(),
+                want.to_bits(),
+                "{pos}"
+            );
+        }
     }
 
     #[test]

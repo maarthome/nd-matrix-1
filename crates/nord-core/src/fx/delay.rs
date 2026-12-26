@@ -3,10 +3,11 @@
 use super::fw_delay_analog;
 use super::fw_delay_fb::{design_rate, SendMatrix};
 use super::*;
+use crate::fx::types::clamp_tempo;
 use crate::phase_wrap::wrap_pos;
 
 impl LayerFxChain {
-    pub(super) fn target_delay_samples(&self, bpm: f32) -> f32 {
+    pub(crate) fn target_delay_samples(&self, bpm: f32) -> f32 {
         // Firmware time law of `kDlyRateClkDiv` (opt-in): free running (VERIFIED, `fw_delay_time`)
         // or tempo synced (division table and ms law VERIFIED, `fw_delay_sync`; the hand-off of the
         // sync time to the unit is ASSUMED). The firmware range is 20 ms to 1.416 s.
@@ -20,7 +21,7 @@ impl LayerFxChain {
             return samples.clamp(1.0, (DELAY_LINE_LEN - 8) as f32);
         }
         let target_ms = if self.delay_clock_sync {
-            let beat_ms = 60_000.0 / bpm.clamp(30.0, 300.0);
+            let beat_ms = 60_000.0 / clamp_tempo(bpm, self.firmware_fx.wide_tempo);
             let mut beats = self
                 .delay_sync_beats
                 .unwrap_or_else(|| self.delay_subdivision.beats());
@@ -52,8 +53,9 @@ impl LayerFxChain {
 
     /// Delay feedback effect on one repeat (`l`, `r`): Ensemble / Vibe / Chorus / Flam / Space.
     ///
-    /// Structure VERIFIED by the vendor manual (see [`DelayFeedbackFx`]); every rate, depth, delay time
-    /// and mix below is ASSUMED (no firmware or recording source yet).
+    /// The engine's own approximation, used where no firmware stage (`fw_delay_stages`) runs.
+    /// Structure EMPIRICAL from the vendor manual (see [`DelayFeedbackFx`]); every rate, depth, delay
+    /// time and mix below is ASSUMED. The opt-in `fw_delay_*` stages are the firmware's.
     pub(super) fn process_delay_fx(&mut self, l: f32, r: f32, inv_fs: f32) -> [f32; 2] {
         // A firmware stage replaces the effect on the repeats (`fw_delay_stages`).
         if self.delay_fx == DelayFeedbackFx::Off || self.delay_stage_active() {
@@ -217,9 +219,13 @@ impl LayerFxChain {
         let [dl, dr] = self.process_delay_fx(tap_l, tap_r, inv_fs);
 
         // Feedback loop HP / LP / BP filters. The firmware feeds back the taps of one call ago.
-        let [mut fb_l, mut fb_r] = if self.firmware_fx.delay_loop_latency {
+        let (piano, others) = (
+            self.firmware_fx.delay_loop_latency,
+            self.firmware_fx.delay_loop_latency_units,
+        );
+        let [mut fb_l, mut fb_r] = if piano || others {
             self.fw_delay_loop
-                .process([dl, dr], self.sample_rate, self.delay_unit)
+                .process([dl, dr], self.sample_rate, self.delay_unit, (piano, others))
         } else {
             [dl, dr]
         };

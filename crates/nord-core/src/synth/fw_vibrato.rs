@@ -1,5 +1,5 @@
-//! The firmware's synth vibrato depth, delay and rate laws (`SynthLayer::fw_vibrato_law`, opt-in
-//! `--synth-vibrato-law`, `docs/research/synth-vibrato-law.md`).
+//! The firmware's synth vibrato depth, delay and rate laws (`SynthLayer::fw_vibrato_law`, default since
+//! D1467, `--legacy-synth-vibrato-law`, `docs/research/synth-vibrato-law.md`).
 //!
 //! The ARM sends one depth parameter `0..=127` (strip parameter `0x35`) and, in `DLY`, the delay
 //! setting `D` in `1..=30`. The DSP's free-running sine swings `parameter / 128` semitones, and in
@@ -34,7 +34,7 @@ fn rate_word(knob: u32) -> u32 {
 /// two SY frames. VERIFIED (listing and LLE: the phase after 12,659 passes equals
 /// `word * passes mod 2^32` for both rate words of `Smooth Lead`, `synth-vibrato-law.md` s5).
 pub(super) fn rate_hz(stored_hz: f32) -> f32 {
-    let knob = ((stored_hz - 2.0) / 6.0 * 127.0).round().clamp(0.0, 127.0) as u32;
+    let knob = crate::exact_round::round((stored_hz - 2.0) / 6.0 * 127.0).clamp(0.0, 127.0) as u32;
     let pass_hz = f64::from(SY_FRAME_RATE_HZ) / 2.0;
     (f64::from(rate_word(knob)) * pass_hz / 4_294_967_296.0) as f32
 }
@@ -48,12 +48,16 @@ pub(super) fn rate_hz(stored_hz: f32) -> f32 {
 /// writer was not found).
 pub(super) fn depth_cents(mode: VibratoMode, engine_cents: f32, ctrl: f32) -> f32 {
     let amount = (engine_cents / ENGINE_FULL_CENTS).clamp(0.0, 1.0);
-    let controller = (ctrl.clamp(0.0, 1.0) * FULL_SOURCE).round();
+    let controller = crate::exact_round::round(ctrl.clamp(0.0, 1.0) * FULL_SOURCE);
     let parameter = match mode {
         VibratoMode::Off => 0.0,
-        VibratoMode::On | VibratoMode::Delay => (FULL_SOURCE * amount + 1e-3).floor(),
+        VibratoMode::On | VibratoMode::Delay => {
+            crate::exact_round::floor(FULL_SOURCE * amount + 1e-3)
+        }
         VibratoMode::Wheel => controller,
-        VibratoMode::Aftertouch | VibratoMode::Pedal => (controller * amount + 1e-3).floor(),
+        VibratoMode::Aftertouch | VibratoMode::Pedal => {
+            crate::exact_round::floor(controller * amount + 1e-3)
+        }
     };
     parameter * CENTS_PER_STEP
 }
@@ -183,7 +187,8 @@ mod tests {
     }
 
     #[test]
-    fn the_law_is_off_by_default() {
-        assert!(!SynthLayer::new(48_000.0).fw_vibrato_law);
+    fn the_law_is_on_by_default_and_off_on_the_legacy_layer() {
+        assert!(SynthLayer::new(48_000.0).fw_vibrato_law);
+        assert!(!SynthLayer::legacy(48_000.0).fw_vibrato_law);
     }
 }

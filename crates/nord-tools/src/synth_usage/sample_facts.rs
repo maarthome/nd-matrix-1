@@ -87,6 +87,7 @@ mod tests {
             right: None,
             loop_start,
             loop_end: loop_start,
+            decay_loop: None,
         }
     }
 
@@ -111,6 +112,7 @@ mod tests {
             style: None,
             unison: None,
             fast_atk_keeps_start: false,
+            fine_tune: 0,
         }
     }
 

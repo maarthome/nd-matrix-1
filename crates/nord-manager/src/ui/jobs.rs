@@ -1,14 +1,15 @@
 //! Save and export run on a worker thread so the window stays responsive; the result comes back
 //! through a channel and is applied on the next frame.
 
-use super::text::{export_message, save_message, suggested_save_name};
-use super::ManagerApp;
+use super::text::{export_message, save_message, scan_message, suggested_save_name};
+use super::{ManagerApp, View};
 use crate::bundle;
 use crate::error::ManagerError;
 use crate::library::Library;
 use crate::plan::Plan;
 use crate::save;
 use eframe::egui;
+use nord_core::cbin::SoundFolder;
 use std::path::Path;
 use std::sync::mpsc::{channel, Receiver};
 use std::time::Duration;
@@ -23,6 +24,8 @@ pub(super) enum JobOutcome {
     },
     /// Bundle exported; the plan is untouched.
     Exported(String),
+    /// A sound folder was listed.
+    Scanned(Box<SoundFolder>),
 }
 
 /// A running background job and the channel its outcome comes back on.
@@ -58,9 +61,10 @@ impl ManagerApp {
             return;
         }
         let libs = self.libs.clone();
+        let folder = self.folder.clone();
         let (tx, rx) = channel();
         std::thread::spawn(move || {
-            let result = save::save(&plan, &libs, &dst).and_then(|s| {
+            let result = save::save(&plan, &libs, folder.as_ref(), &dst).and_then(|s| {
                 let new_base = Library::open(&dst)?;
                 Ok(JobOutcome::Saved {
                     message: save_message(&s, &dst),
@@ -102,6 +106,25 @@ impl ManagerApp {
         self.error = None;
     }
 
+    /// Lists the sound folder at `root` in the background (every file is read once).
+    pub(super) fn start_scan(&mut self, root: &Path) {
+        if self.job.is_some() {
+            self.error = Some("Wait for the running job, then open the folder.".into());
+            return;
+        }
+        let root = root.to_path_buf();
+        let (tx, rx) = channel();
+        self.status = format!("Reading the sound folder {}...", root.display());
+        self.error = None;
+        std::thread::spawn(move || {
+            let result = SoundFolder::scan(&root)
+                .map(|f| JobOutcome::Scanned(Box::new(f)))
+                .map_err(|e| ManagerError::io(&root, e));
+            let _ = tx.send(result);
+        });
+        self.job = Some(Job::new(rx));
+    }
+
     /// Applies the result of the running job, if it has finished.
     pub(super) fn poll_job(&mut self, ctx: &egui::Context) {
         let Some(job) = &self.job else { return };
@@ -112,6 +135,17 @@ impl ManagerApp {
                 new_base,
             })) => {
                 let base_idx = written_plan.base;
+                // Ticked programs of the replaced base follow their new paths.
+                self.picks = std::mem::take(&mut self.picks)
+                    .into_iter()
+                    .filter_map(|p| {
+                        if p.lib != base_idx {
+                            return Some(p);
+                        }
+                        let entry = written_plan.saved_entry(&new_base, &p.entry)?;
+                        Some(bundle::pick(p.lib, &entry))
+                    })
+                    .collect();
                 if let Some(slot) = self.libs.get_mut(base_idx) {
                     *slot = *new_base;
                 }
@@ -121,6 +155,13 @@ impl ManagerApp {
                     }
                 }
                 self.status = message;
+                self.error = None;
+                self.job = None;
+            }
+            Ok(Ok(JobOutcome::Scanned(folder))) => {
+                self.status = scan_message(&folder);
+                self.folder = Some(*folder);
+                self.view = View::SoundFolder;
                 self.error = None;
                 self.job = None;
             }
@@ -229,5 +270,35 @@ mod tests {
         app.poll_job(&egui::Context::default());
         assert!(app.job.is_none());
         assert!(app.error.as_deref().unwrap().contains("stopped"));
+    }
+
+    #[test]
+    fn export_picks_follow_their_program_through_a_save() {
+        let mut app = dirty_app();
+        app.plan = Some(Plan::new(0, &app.libs[0]));
+        let plan = app.plan.as_mut().unwrap();
+        assert!(plan.rename((0, 0), "Soft"));
+        plan.clear((0, 1));
+        let written = plan.clone();
+        app.picks = vec![
+            crate::bundle::pick(0, "Program/Bank A/Warm.ns4p"),
+            crate::bundle::pick(0, "Program/Bank A/Bright.ns4p"),
+        ];
+        let mut new_base = base();
+        new_base.programs.retain(|p| p.name == "Warm");
+        new_base.programs[0].entry = "Program/Bank A/Soft.ns4p".into();
+        let (tx, rx) = channel();
+        tx.send(Ok(JobOutcome::Saved {
+            message: "saved".into(),
+            written_plan: Box::new(written),
+            new_base: Box::new(new_base),
+        }))
+        .unwrap();
+        app.job = Some(Job::new(rx));
+        app.poll_job(&egui::Context::default());
+        assert_eq!(
+            app.picks,
+            vec![crate::bundle::pick(0, "Program/Bank A/Soft.ns4p")]
+        );
     }
 }

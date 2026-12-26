@@ -41,6 +41,7 @@ mod channel_mode;
 mod clipboard;
 mod clock_sync;
 pub mod control_laws;
+mod extern_arp;
 mod extern_menu;
 mod extern_out;
 mod foot_switch;
@@ -121,6 +122,7 @@ mod undo;
 mod undo_ops;
 mod vibrato_ctrl;
 mod voice_pool;
+mod volume_smooth;
 mod vox_vibrato;
 mod zone_assign;
 pub mod zone_octave;
@@ -266,17 +268,24 @@ pub struct Stage4Engine {
     program_level_db: f32,
     /// The program's `MasterClockKbdSync` (`clock_sync`).
     clock_kbd_sync: u8,
+    /// Released keys the pedals hold, for the Master Clock restart (`clock_sync`).
+    clock_hold: clock_sync::ClockHold,
     /// Audio frames rendered, the age base of the synth voice pool (`voice_pool.rs`).
     synth_pool_frame: u64,
     program_gain: f32,
+    /// Master volume gain as applied, smoothed toward the pedal / MIDI Volume value.
+    volume_smoother: volume_smooth::VolumeSmoother,
     /// Synth layer faders follow `(v / 127)^2` like the piano and organ layers. VERIFIED: the synth
     /// layer level handler `0xC011BB48` (ids `0xA4..0xA6`) run in the ARM harness stores
     /// `(v / 127)^2` (`-0.05` at 0) for v = 0..127, checked by `tools/arm_layer_level.py`
     /// (D87, `docs/research/synth-layer-level-law.md`).
     pub synth_layer_law: bool,
-    /// Opt-in (`--firmware-piano-fx1`): a piano layer on the receiver chain also takes the FX core
-    /// 1 bus words of its SMP pair (`level_chain::piano_fx1_bus_gain`). Default `false` (D22).
+    /// Default since D1486 (`--legacy-piano-fx1`): a piano layer on the receiver chain also takes the FX core
+    /// 1 bus words of its SMP pair (`level_chain::piano_fx1_bus_gain`).
     pub firmware_piano_fx1: bool,
+    /// `--piano-fx1-front` (D1621, default off): the FX1 bus word on the input of a piano layer's
+    /// rack instead of behind it.
+    pub piano_fx1_front: bool,
     /// The firmware Leslie of Organ A, Organ B and the `TO ROTARY` bus while it is switched off,
     /// or built ahead of time, so
     /// switching it on in the audio thread allocates nothing (D483). Engine owned, so program
@@ -319,6 +328,26 @@ fn heap<T>(make: impl FnOnce() -> T) -> Box<T> {
     Box::new(make())
 }
 
+/// An organ layer as the engine builds it: the chain level law and its two operands. A bare
+/// [`OrganLayer`] keeps the model default.
+#[inline(never)]
+fn engine_organ(fs: f32) -> OrganLayer {
+    let mut organ = OrganLayer::new(fs);
+    organ.output_level = crate::organ::OutputLevel::Chain;
+    organ.firmware_pipe_velocity = true;
+    organ.firmware_b3_chain_swell = true;
+    organ.set_percussion_soft_dry(true);
+    organ
+}
+
+/// A piano layer as the engine builds it: behind the receiver chain the FX1 bus word belongs to.
+#[inline(never)]
+fn engine_piano(fs: f32) -> PianoLayer {
+    let mut piano = PianoLayer::new(fs);
+    piano.receiver_chain_scale = true;
+    piano
+}
+
 /// Seven layer FX chains on the heap, one slice element at a time (a slice clones element by
 /// element, where a `Box<[LayerFxChain; 7]>` would copy 40 KB through the stack, TD-05).
 fn boxed_fx_chains(fs: f32) -> Box<[LayerFxChain]> {
@@ -355,13 +384,13 @@ impl Stage4Engine {
         let fs = sample_rate.max(8000.0);
         Self {
             sample_rate: fs,
-            organ_a: heap(|| OrganLayer::new(fs)),
-            organ_b: heap(|| OrganLayer::new(fs)),
+            organ_a: heap(|| engine_organ(fs)),
+            organ_b: heap(|| engine_organ(fs)),
             organ_shared_vibrato: false,
             vox_vibrato: Default::default(),
-            piano_a: heap(|| PianoLayer::new(fs)),
+            piano_a: heap(|| engine_piano(fs)),
             piano_b: heap(|| {
-                let mut piano = PianoLayer::new(fs);
+                let mut piano = engine_piano(fs);
                 piano.set_pedal_noise_seed(crate::piano::pedal_noise::SECOND_LAYER_SEED);
                 piano
             }),
@@ -384,7 +413,7 @@ impl Stage4Engine {
             split_router: KeybedSplitRouter::default(),
             firmware_routing: FirmwareRouting::default(),
             routing: ProgramRouting::default(),
-            master_bus: MasterBus::default(),
+            master_bus: MasterBus::new(fs),
             master_clock: MasterClock::default(),
             global_midi_channel: Some(0),
             firmware_cc64: true,
@@ -412,10 +441,13 @@ impl Stage4Engine {
             held_transpose: Box::new([[0; 128]; 16]),
             program_level_db: 0.0,
             clock_kbd_sync: 0,
+            clock_hold: Default::default(),
             synth_pool_frame: 0,
             program_gain: 1.0,
+            volume_smoother: volume_smooth::VolumeSmoother::new(fs),
             synth_layer_law: true,
-            firmware_piano_fx1: false,
+            firmware_piano_fx1: true,
+            piano_fx1_front: false,
             leslie_parked: [None, None, None],
             organ_octave_limit: true,
             piano_octave_limit: true,

@@ -9,8 +9,8 @@
 //! window 2 (`DM 0x95241 + k`) of the percussion item. The increments themselves, and the step `S`
 //! of the gain word, come from the user's OS update file ([`KeyTables`], D128). The state of a set
 //! of held keys is their sum in press order, each footage
-//! scaled by the drawbar level gain over the level 8 gain (ASSUMED linear, checked by
-//! `drawbar_levels_scale_the_footage_increments`).
+//! scaled by the drawbar level gain over the level 8 gain (ASSUMED linear for B3: no test
+//! compares a mixed B3 registration of this path with an ARM run).
 //!
 //! The Bass tables of the tests (model 5) use the same code on the positions of `bass-fw-keys.csv`
 //! with the Bass law of [`KeyTables::bass_drawbar`], where the linear law is
@@ -20,7 +20,7 @@
 use super::b3_fw_key_tables::KeyTables;
 use super::drawbar::{drawbar_gain_law, DrawbarLaw};
 
-const CSV: &str = include_str!("../../../../docs/research/data/b3-fw-keys.csv");
+pub(super) const CSV: &str = include_str!("../../../../docs/research/data/b3-fw-keys.csv");
 /// The same table on model 5, plus footage 10 = percussion rows of the 3rd harmonic.
 #[cfg(test)]
 pub(super) const BASS_CSV: &str = include_str!("../../../../docs/research/data/bass-fw-keys.csv");

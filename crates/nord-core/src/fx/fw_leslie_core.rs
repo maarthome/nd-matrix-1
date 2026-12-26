@@ -57,13 +57,16 @@ pub(super) const LIMIT: u32 = 0xB2F21;
 pub(super) const SPEED_WORDS: [u32; 3] = [0xB2F25, 0xB2F26, 0xB2FA1];
 /// VERIFIED (ARM capture, `docs/research/organ-preamp-search.md` s10): drive words, all `v / 127`.
 pub(super) const DRIVE_WORDS: [u32; 4] = [0xB2F2D, 0xB2F2E, 0xB2F31, 0xB2F32];
+/// VERIFIED (ARM capture, `docs/research/leslie-close-mic.md`): the two Mic Distance words,
+/// `Edt_OrgCom_kLeslieMicDistance_revB` (`0xE0`) as `f32`, 0.0 or 1.0.
+pub(super) const MIC_WORDS: [u32; 2] = [0xB2F8A, 0xB2F8B];
 pub(super) const MAX_WINDOWS: usize = 24;
 /// Marks a word outside every window in the direct address table.
-const NO_SLOT: u32 = u32::MAX;
+pub(super) const NO_SLOT: u32 = u32::MAX;
 /// The direct address table is built when the windows span at most this many words.
 const FAST_SPAN: u32 = 1 << 21;
 /// Set in a direct table entry whose window holds the next word address too.
-const PAIR_BIT: u32 = 1 << 31;
+pub(super) const PAIR_BIT: u32 = 1 << 31;
 
 /// The direct table of word addresses for the windows `win` (see [`Core::fast`]).
 fn build_fast(win: &[(u32, u32, u32)]) -> (Box<[u32]>, u32) {
@@ -150,8 +153,8 @@ pub(super) struct Core<F: Fp> {
     pub(super) mem: Box<[u32]>,
     /// Word address to `mem` index over the span of the windows (first window wins, [`NO_SLOT`]
     /// for a word in no window); empty when the span is too wide, then [`Core::slot`] is used.
-    fast: Box<[u32]>,
-    fast_lo: u32,
+    pub(super) fast: Box<[u32]>,
+    pub(super) fast_lo: u32,
     /// Run the hand written chunks (`fw_leslie_native_*.rs`) instead of the generated ones.
     pub(super) native: bool,
     ring: RingAdvance,
@@ -317,6 +320,13 @@ impl<F: Fp> Core<F> {
         }
     }
 
+    /// Sets the two Mic Distance words (`0xB2F8A`, `0xB2F8B`).
+    pub(super) fn set_mic_words(&mut self, w: u32) {
+        for a in MIC_WORDS {
+            self.wr(a, w);
+        }
+    }
+
     /// Sets how the history ring pointers move between calls (default: the firmware's).
     pub(super) fn set_ring(&mut self, ring: RingAdvance) {
         self.ring = ring;
@@ -412,7 +422,7 @@ impl<F: Fp> Core<F> {
     /// `mem` index of the pair at `a` when the window that serves `a` holds both words
     /// (the `left >= 2` case of [`Core::ld`] and [`Core::wr2`]; otherwise the lanes resolve apart).
     #[inline(always)]
-    fn pidx(&self, a: u32) -> Option<usize> {
+    pub(super) fn pidx(&self, a: u32) -> Option<usize> {
         if self.fast.is_empty() {
             return self.slot(a).and_then(|(s, left)| (left >= 2).then_some(s));
         }
@@ -447,30 +457,6 @@ impl<F: Fp> Core<F> {
             _ => {
                 self.wr(a, p[0].wd());
                 self.wr(a.wrapping_add(1), p[1].wd());
-            }
-        }
-    }
-
-    /// Pair load as words (the typed port): the same words as [`Core::ld`].
-    #[inline(always)]
-    pub(super) fn ld_w(&self, a: u32) -> [u32; 2] {
-        match self.pidx(a) {
-            Some(s) => [self.mem[s], self.mem[s + 1]],
-            None => [self.rd(a), self.rd(a.wrapping_add(1))],
-        }
-    }
-
-    /// Store of a pair of words (the typed port): the same stores as [`Core::wr2`].
-    #[inline(always)]
-    pub(super) fn wr2_w(&mut self, a: u32, p: [u32; 2]) {
-        match self.pidx(a) {
-            Some(s) => {
-                self.mem[s] = p[0];
-                self.mem[s + 1] = p[1];
-            }
-            None => {
-                self.wr(a, p[0]);
-                self.wr(a.wrapping_add(1), p[1]);
             }
         }
     }

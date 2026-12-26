@@ -77,6 +77,7 @@ impl SynthLayer {
         self.mono_return_law = old.mono_return_law;
         self.arp_firmware_walk = old.arp_firmware_walk;
         self.arp_firmware_gate = old.arp_firmware_gate;
+        self.gate_pattern_start = old.gate_pattern_start;
         self.arp_accent_law = old.arp_accent_law;
         self.set_arp_range_law(old.arp_range_law);
         self.set_arp_step_law(old.arp_step_law);
@@ -84,6 +85,7 @@ impl SynthLayer {
         self.sample_kernel_by_key = old.sample_kernel_by_key;
         self.sample_pitch_fw = old.sample_pitch_fw;
         self.sample_deemphasis = old.sample_deemphasis;
+        self.sample_loop_fw = old.sample_loop_fw;
         self.firmware_velocity = old.firmware_velocity;
     }
 }
@@ -98,11 +100,13 @@ mod tests {
         old.fw_ladder_rate = true;
         old.sample_pitch_fw = true;
         old.sample_deemphasis = true;
+        old.sample_loop_fw = true;
         old.cutoff_hz = 777.0;
         let mut fresh = SynthLayer::new(48_000.0);
         let cutoff = fresh.cutoff_hz;
         fresh.keep_run_switches(&old);
         assert!(fresh.fw_ladder_rate && fresh.sample_pitch_fw && fresh.sample_deemphasis);
+        assert!(fresh.sample_loop_fw);
         assert_eq!(fresh.cutoff_hz, cutoff);
     }
 }

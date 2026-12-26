@@ -166,7 +166,9 @@ fn interp(table: &[u32; 129], pos: TablePos) -> f32 {
 /// digits); the guard itself is ASSUMED.
 #[inline]
 pub fn cutoff_to_r(cutoff_hz: f32, sample_rate: f32) -> f32 {
-    let max_hz = FW_CUTOFF_MAX_FRACTION * sample_rate;
+    // The ceiling of a 48 kHz host in Hz: above it a fraction of `sample_rate` would move the
+    // corner of a wide open filter (and its resonance) with the host rate (D1600).
+    let max_hz = FW_CUTOFF_MAX_FRACTION * sample_rate.min(crate::fx::CANON_RATE_HZ);
     let fc = if cutoff_hz.is_finite() {
         cutoff_hz.clamp(FW_CUTOFF_MIN_HZ.min(max_hz), max_hz)
     } else {
@@ -196,7 +198,8 @@ impl FwCoefs {
     /// Prologue of the stage for `kind`, cutoff coefficient `r` (`>= 0`) and table position.
     ///
     /// VERIFIED: equal to `tools/synth_filter_model.py::coefficients` / `hp_scale` within float32
-    /// rounding (test `coefficients_match_the_model_words`, error in the doc of the PR); the model
+    /// rounding (test `tests_fw_filter_golden::rust_prologue_matches_the_model_words`,
+    /// relative error below 5e-6); the model
     /// uses a seed plus two Newton steps for `1 / sqrt`, this uses the exact value (relative
     /// difference about 1e-7, `synth-stage-equations.md` section 8 item 2).
     #[inline]
@@ -278,7 +281,11 @@ impl FwCoefs {
         sample_rate: f32,
     ) -> Self {
         let pos = TablePos::from_resonance(resonance);
-        let co = Self::new(kind, cutoff_to_r(cutoff_hz, sample_rate), pos);
+        let r = cutoff_to_r(cutoff_hz, sample_rate);
+        let mut co = Self::new(kind, r, pos);
+        if kind == FwFilterType::Ladder {
+            co.ladder = LadderCoefs::at_host_rate(r, pos, sample_rate);
+        }
         if kind != FwFilterType::Stage3 {
             return co;
         }
@@ -541,6 +548,15 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn the_cutoff_ceiling_is_the_48_khz_one_in_hz_on_faster_hosts() {
+        let hz = |fs: f32| cutoff_to_r(1e9, fs).atan() * fs / std::f32::consts::PI;
+        for fs in [48_000.0, 88_200.0, 96_000.0, 192_000.0] {
+            assert!((hz(fs) - 23_520.0).abs() < 1.0, "{fs}: {}", hz(fs));
+        }
+        assert!((hz(44_100.0) - 0.49 * 44_100.0).abs() < 1.0);
     }
 
     #[test]
