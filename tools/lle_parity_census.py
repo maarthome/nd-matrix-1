@@ -14,7 +14,8 @@ render-patch` (the native core, same program, note 60 velocity 100), then compar
 `log_<tag>.txt`) and `WORK/native/<program>_<def|all>.wav`. `plain` runs with the firmware FX
 routing (`FW_ENV`; `--golden-routing` restores the golden defaults); `--route` adds the opt-in
 stand-ins of the organ lane notes (FX install pump, core alias, strip transmit; env of
-`ROUTE_ENV`) under the tag `route`. `collect` reads that layout only, so it also reruns on a work dir made by hand.
+`ROUTE_ENV`) under the tag `route`. `collect` reads that layout only, so it also reruns on a
+work dir made by hand.
 
 Firmware images, programs and WAVs stay in the work dir (git-ignored scratch, D20, D128); the
 table holds derived numbers only. Provenance: EMPIRICAL (measurement script); nothing here is a
@@ -238,8 +239,8 @@ def committed_row(r: dict) -> dict:
 TABLE_NOTE = (
     "Derived numbers only (D20, D128). native_minus_lle = native render minus LLE capture, "
     "held-window RMS (compare_core_lle convention). Lanes: tools/lle_parity_census.py collect. "
-    "config plain = golden path with the firmware routing switches (FW_ENV); route = opt-in stand-ins (FX install pump, core alias, "
-    "strip tx)."
+    "config plain = golden path with the firmware routing switches (FW_ENV); "
+    "route = opt-in stand-ins (FX install pump, core alias, strip tx)."
 )
 
 

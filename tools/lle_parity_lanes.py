@@ -3,7 +3,7 @@
 #: Chips whose own WAV is compared against the native render, by scenario (the lane before FX).
 LANE_CHIP = {"pno-key": "pno1", "smp-key": "smp", "sy-key": "sy"}
 
-#: The `plain` config since the rerun of 2026-12-26b: the golden path with the firmware's own FX wiring and clocks.
+#: The `plain` config: the golden path with the firmware's own FX wiring, stage pools and clocks.
 #: VERIFIED (switches of `crates/nord-lle`): `lle-fx-routing.md` (routing), `golden-audio.md`
 #: (Master Clock for arpeggiator programs, `lle-parity-census.md` rerun of 2026-12-26).
 FW_ENV = {
@@ -30,7 +30,7 @@ ROUTE_ENV = {
 def config_env(tag: str, base: dict[str, str], golden_routing: bool = False) -> dict[str, str]:
     """Environment of one census config. The switches of the other config are removed from
     `base`: the harness refuses the firmware routing together with the core alias stand-in.
-    `golden_routing` leaves `plain` on the golden defaults (the pre-the rerun of 2026-12-26b census)."""
+    `golden_routing` leaves `plain` on the golden defaults (the census of 2026-12-20)."""
     env = {k: v for k, v in base.items() if k not in FW_ENV and k not in ROUTE_ENV}
     if tag == "route":
         env.update(ROUTE_ENV)
