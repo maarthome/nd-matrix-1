@@ -30,7 +30,7 @@ pub(super) fn hidden(c: &mut Core, rng: &mut Rng) {
 
 /// `IF cond <compute c>` (T2a): condition code in bits 5..1 of the first parcel, the 23-bit
 /// compute field in bits 22..0 of the word. The same encoding `h_fixed/fixture.rs` uses
-/// (`t2a`, VERIFIED there by `the_encoders_decode_as_intended`).
+/// (`t2a`, checked there by `the_encoders_decode_as_intended`).
 fn t2a(cond: u8, c: u32) -> Vec<u16> {
     vec![0x0100 | u16::from(cond) << 1, (c >> 16) as u16, c as u16]
 }

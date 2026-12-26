@@ -29,6 +29,7 @@ Repository holds only our own work; firmware data is read from the user OS updat
 - [x] `crates/nord-core/src/organ/vox_image.rs` (migrated: 169 of 169 words equal on the v1.66 file, `organ/vox_data.rs`)
 - [x] `docs/research/data/bass-fw-image.csv` (migrated 2026-11-24: 6,881 of 6,881 DM words and 12 of 12 registers equal; 4,732 words are the install delta `bass-fw-install-delta.csv`, 2,834 of them as `A` offsets into the user's file, 1,898 inline: class D, owner review wanted)
 - [x] `docs/research/data/farfisa-fw-image.csv` (migrated 2026-11-23: 802 of 802 DM words equal; 48 install words stay as `farfisa-fw-install-delta.csv`, class D, owner review wanted)
+- [x] `docs/research/data/bass-gen-weights.csv` words (not in the baseline; computed from the update file, render hashes equal on v1.66 and v1.68, 2026-12-26)
 - [ ] `crates/nord-core/src/engine/zone_table.rs`
 - [ ] `crates/nord-core/src/fx/fw_coeffs.rs`
 - [ ] `crates/nord-core/src/fx/fw_delay_table.rs`
@@ -52,13 +53,13 @@ Repository holds only our own work; firmware data is read from the user OS updat
 - [ ] `docs/research/data/synth-filter-table-d.csv`
 - [ ] `docs/research/data/synth-filter-tables.csv`
 - [x] `docs/research/data/synth-fm-tables.csv`
-- [ ] `docs/research/data/synth-knob-laws.csv`
+- [x] `docs/research/data/synth-knob-laws.csv`
 - [ ] `docs/research/data/synth-ladder-coef-table.csv`
 - [ ] `docs/research/data/synth-ladder-shaper-table.csv`
 - [ ] `docs/research/data/synth-p-words.csv`
 - [ ] `docs/research/data/synth-super24-tables.txt`
 - [ ] `docs/research/data/synth-sync-table.json`
-- [ ] `docs/research/data/synth-velocity-law.csv`
+- [x] `docs/research/data/synth-velocity-law.csv`
 - [ ] `docs/research/data/synth-wave-types.csv`
 
 **Out of Scope**
@@ -70,3 +71,4 @@ History rewrite (owner decision). The ratchet itself (bean `ns4-r4tq`, done).
 - 2026-12-22, files with no runtime reader: removed `arm-chan-tables.csv`, `arm-param-table.csv`, `oled-strings-vs-firmware.csv` (tool output, rebuilt under `target/`) and `synth-fm-tables.csv` (`fm_table` is now the ported generator, bit exact). `render_hash` unchanged. The other groups change a default sound without the update file and wait for the owner's decision.
 - 2026-12-22, owner decision: `v0.1.15` ships with the remaining tables tracked. Next: migrate in a release of its own, with a first-run "choose your update file" step (inventory, "Default sound without the update file").
 - Vox start state: `organ/vox_image.rs` removed, `organ/vox_data.rs` reads the 169 words from the update file; Vox render byte identical with the file; without it the same chain runs from our own start phases and stand-in top row sines (held RMS within 0.3 dB), accepted by the owner (D1362, 2026-12-23). `firmware_bank.rs` holds no firmware table; reclassifying it is the owner's call.
+- 2026-12-26, test-only captures: removed `synth-knob-laws.csv` and `synth-velocity-law.csv`; tests pin an FNV-1a 64 of the words (bit exact laws) or of the model words (velocity, 1 ulp check stays in the oracle tool). `render_hash` unchanged.

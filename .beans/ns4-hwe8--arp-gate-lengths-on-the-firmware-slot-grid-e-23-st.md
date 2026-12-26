@@ -4,7 +4,7 @@ title: Arp gate lengths on the firmware slot grid (E = 2/3 step, plain arp stacc
 status: in-progress
 type: task
 created_at: 2026-11-15T01:17:10Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T18:00:00Z
 parent: ns4-xc5n
 ---
 
@@ -37,3 +37,5 @@ Step length and rate table (done in ns4-rwhu); Master Clock sync.
 - 2026-12-23: Hold, scene recall and Gate-mode retrigger checked against the booted firmware; nothing to port. 0 of 384 factory programs change.
 
 2026-12-26 sweep: left: only the hardware clip of an arp note against its step (OQ32); code, tools and tests named above exist and the gate is on by default.
+
+2026-12-26 web hunt: the one dry arpeggio found does not test the gate ([synth-recordings-web-hunt](../docs/research/synth-recordings-web-hunt.md) s3.1). Left: hardware clip; two arpeggio videos are listed for the owner.

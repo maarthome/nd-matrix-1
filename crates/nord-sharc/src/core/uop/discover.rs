@@ -11,7 +11,7 @@ use super::run::{CODE_BASE, CODE_SPAN};
 use crate::core::Core;
 
 /// Parcels from the first parcel of an instruction to the end of its range: no VISA instruction is
-/// longer. VERIFIED: `uop_pass` test `no_instruction_is_longer_than_three_parcels`.
+/// longer. Tested: `uop_pass` test `no_instruction_is_longer_than_three_parcels`.
 const MAX_PARCELS: u32 = 3;
 /// Room for the pcs of one pass before the list grows. ASSUMED: a few thousand distinct pcs run in
 /// a first pass; a longer list only reallocates.

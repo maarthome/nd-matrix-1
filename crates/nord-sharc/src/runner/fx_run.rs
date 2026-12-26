@@ -90,6 +90,7 @@ pub const FX2: FxCore = FxCore {
 
 /// Word the ping-select cell is set to (VERIFIED, `0x12126B..` Core2 listing: equal selects the
 /// ping block).
+/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
 pub const PING_VALUE: u32 = 0x2830_0830;
 /// The pass counter of Core1 (alias of its `DM(0xB0141)`) and the copy Core2 keeps.
 pub const PEER_COUNTER: u32 = 0x282C_0504;

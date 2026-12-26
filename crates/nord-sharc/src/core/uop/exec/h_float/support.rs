@@ -12,7 +12,7 @@ use crate::core::uop::verify::gen::{
 use crate::core::Core;
 
 /// The float ALU opcodes with a handler.
-/// VERIFIED: the opcode numbers of `Core::float_alu`; the set equals what the lowering takes
+/// Tested: the opcode numbers of `Core::float_alu`; the set equals what the lowering takes
 /// (`lower/float/census.rs`, `every_opcode_the_family_takes_is_run_by_the_handler_tests`) and every
 /// one is a float op of the family (`every_generated_compute_is_a_float_op_the_lowering_takes`).
 pub(in crate::core) const ALU_OPS: [u8; 21] = [
@@ -20,7 +20,7 @@ pub(in crate::core) const ALU_OPS: [u8; 21] = [
     0xDD, 0xCA, 0xDA, 0xC4, 0xC5,
 ];
 /// MODE1 bits SRRFL (R0-R7 and S0-S7 secondary) and SRRFH (R8-R15, S8-S15).
-/// VERIFIED: `banks.rs` (`FILE_SETS`), checked by `banks::tests`.
+/// Same as: `banks.rs` (`FILE_SETS`), checked by `banks::tests`.
 pub(super) const SRRFL: u32 = 1 << 10;
 pub(super) const SRRFH: u32 = 1 << 7;
 

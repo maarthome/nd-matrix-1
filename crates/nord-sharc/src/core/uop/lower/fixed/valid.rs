@@ -9,14 +9,14 @@ use crate::core::uop::exec::h_fixed::kinds::{ALU_OPS, XALU_BASE};
 use crate::core::uop::exec::h_fixed::SHIFT_OPS;
 use crate::core::uop::types::UopKind;
 
-/// Whether fixed ALU opcode `op` (`< 0x70`) is modelled. VERIFIED: equal to the set of opcodes
+/// Whether fixed ALU opcode `op` (`< 0x70`) is modelled. Tested: equal to the set of opcodes
 /// for which `Core::compute` returns true, by `the_alu_opcode_list_is_the_interpreters`.
 pub fn alu_modelled(op: u8) -> bool {
     ALU_OPS.contains(&op)
 }
 
 /// The kind of multiplier opcode `op` (unit 1), `None` when the interpreter does not model it or
-/// the float family owns it (`0x30` is the float multiply). VERIFIED against `Core::compute` for
+/// the float family owns it (`0x30` is the float multiply). Tested against `Core::compute` for
 /// all 256 codes by `the_multiplier_lists_are_the_interpreters`.
 ///
 /// Classes 1..3 (`op >= 0x40`) are products; class 0 holds `MRx = 0` (`0x14`, `0x16`), `SAT`
@@ -30,14 +30,14 @@ pub fn mult_kind(op: u8) -> Option<UopKind> {
 }
 
 /// Whether shifter opcode `op` (unit 2) is lowered: modelled by the interpreter and not a bit
-/// FIFO form. VERIFIED against `Core::compute` by `the_shifter_list_is_the_interpreters`.
+/// FIFO form. Tested against `Core::compute` by `the_shifter_list_is_the_interpreters`.
 pub fn shift_modelled(op: u8) -> bool {
     SHIFT_OPS.contains(&op)
 }
 
 /// The kind of the compute word `c` (23 bits) when bit 22 is set (the multifunction and the MR
 /// transfer forms), `None` for the float forms and the codes that are no operation.
-/// VERIFIED against `Core::compute` by `the_multifunction_forms_are_the_interpreters`.
+/// Tested against `Core::compute` by `the_multifunction_forms_are_the_interpreters`.
 ///
 /// * bits 21..17 clear: `Rn = MRxF/B` or `MRxF/B = Rn` when the operation code (bits 19..12) is
 ///   `0..=3`, `4..=7` (select the background register) with a field other than 3, optionally

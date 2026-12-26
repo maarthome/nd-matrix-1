@@ -38,11 +38,11 @@ use crate::core::memory::{SHORT_WORDS, SRAM_WORDS};
 use crate::core::Core;
 
 /// Bit position of the instruction length (1 to 3 short words) in operand `a` of a move uop.
-/// VERIFIED: the longest instruction is 48 bits, three short words (`visa::classify`); checked by
+/// Tested: the longest instruction is 48 bits, three short words (`visa::classify`); checked by
 /// `insn_length_round_trips`.
 pub(crate) const LEN_SHIFT: u32 = 30;
 
-/// The access did not complete (`dm_read` / `dm_write` returned an error). VERIFIED: neither
+/// The access did not complete (`dm_read` / `dm_write` returned an error). Tested: neither
 /// function returns an error today (`memory.rs` ends every path in `Ok`), so the handlers answer
 /// `Exit::Fault` for the first access of a uop, before any state changed; the arm is kept so a
 /// future faulting model cannot be silently ignored.

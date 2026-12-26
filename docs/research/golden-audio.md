@@ -447,6 +447,8 @@ What it sounds like with the ring tap: the host buffer is silent to frame 574, p
 
 **Update 2026-12-26 ([smp-gate-job](smp-gate-job.md)):** the job is found. A sound change opens the gate and the job closes it about 45 ms later; the hold method is inlined by its callers, which is why the probes above saw no call.
 
+**Update 2026-12-26 (later, [smp-gate-job](smp-gate-job.md) s7):** no firmware path has to re-open the four words. Each crossfades its layer between the voice mix (1.0) and the IIR accelerator output (0.0); with the accelerator modelled the held note sounds without the tap.
+
 **Decision for the golden:** nothing changes. `SMP_BUS_TAP` stays the only way to hear the held note; no model that keeps the gate open exists.
 
 **Smallest next steps:** (1) after tick 443 inject `Edt_Pno_kPosStatus` through `ArmHost::panel` or the ARM message path and look for `1.0` posts to `0x9403E` and the ring staying open (an ASSUMED stand-in until the firmware path is found); (2) watch `[obj+0x4C]` writers with the store trace started before the boot (the first run only saw writes after tick 0); (3) the s21 flash mount, which may make the ARM load and select the piano itself.
