@@ -222,8 +222,9 @@ fn render_hash(
 /// script moves the sustain pedal, so the Linux value moved from `0xf92b_1c46_a2b3_42bd`.
 /// The piano and organ level set (D1486) moves it from `0x3716_230c_3e7b_569f`.
 /// D1588: the layer compressor steps at the firmware call rate, from `0x6c6b_d355_dbaa_1578`.
+/// D1725: the synth reverb runs at the firmware call rate, from `0x5ea4_bd1b_fe09_b2a9`.
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-const GOLDEN_HASH: u64 = 0x5ea4_bd1b_fe09_b2a9;
+const GOLDEN_HASH: u64 = 0xfa47_2434_e272_8765;
 
 /// Hash of the script with the bridge off, rendered here (the path without the bridge).
 fn baseline_hash() -> u64 {
