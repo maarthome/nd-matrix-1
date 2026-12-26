@@ -45,16 +45,16 @@ Off unless `NS4_RT_SCHED=1`. `apply_to_current_thread` returns an `RtGuard`: dro
 
 ## 5. Measuring
 
-`rt_sched::latency::measure_wakeup(iterations, gap_ns, deadline, setup)` returns `Result<Vec<u64>, LatencyError>`: every spin has a deadline (a time-critical waiter on a restricted host can starve the publisher), and a panic of `setup` comes back as `WaiterPanicked`. It spins a waiter thread on an atomic, stamps `Instant` (QueryPerformanceCounter on Windows) in the publisher and returns the observed delays; `percentiles` reduces them to min, p50, p90, p99, p99.9 and max. `setup` runs on the waiter thread, so the same measurement can be repeated with `apply_to_current_thread(..)` inside it. No `Sleep` is involved. The synthetic-sample test checks the percentile arithmetic only; **no latency number exists yet**.
+`rt_sched::latency::measure_wakeup(iterations, gap_ns, deadline, setup)` returns `Result<Vec<u64>, LatencyError>`: every spin has a deadline (a time-critical waiter on a restricted host can starve the publisher), and a panic of `setup` comes back as `WaiterPanicked`. It spins a waiter thread on an atomic, stamps `Instant` (QueryPerformanceCounter on Windows) in the publisher and returns the observed delays; `percentiles` reduces them to min, p50, p90, p99, p99.9 and max. `setup` runs on the waiter thread, so the same measurement can be repeated with `apply_to_current_thread(..)` inside it. No `Sleep` is involved. The synthetic-sample test checks the percentile arithmetic only; EMPIRICAL (2026-12-26, Ryzen 9 5900XT, Windows 11, about 40 % background load): at a 46 us gap p99.9 is 43.9 us without the policy, 9.8 us with it unpinned and 2.8 us pinned (medians of five runs of 100,000 samples; the pinned pair sat on SMT siblings). Full table: [pc-bean-items](pc-bean-items.md) s5.
 
 ## Implications
 
-- The policy is cheap to add and safe by construction (no real-time class, no pinning onto the reserved processors, off by default), but its benefit is unmeasured. Treat it as an experiment until section 5 shows a smaller p99.9 on real hardware.
+- The policy is cheap to add and safe by construction (no real-time class, no pinning onto the reserved processors, off by default), and section 5 shows a smaller p99.9 on one host, mostly from pinning. The pass loop itself has not been timed with it.
 - A machine with 4 logical processors cannot give each of 8 cores a thread of its own at all; the LLE budget needs the cores regardless of this module.
 
 ## Follow-ups
 
 - Wired (2026-12-23): `pass_sched::run_ticks_with` applies the policy at the start of every worker and of the coordinator (`PinMode::Hard`, `smt_pairs = false`), with `NS4_RT_SCHED=1` only; a refused or failed step is printed to stderr and the run goes on (`pass_sched::sched::tests::every_thread_takes_the_hook_once_...`). On an SMT machine two threads can land on sibling processors until SMT is detected.
-- Run `measure_wakeup` on Windows with and without the policy; record p50/p99/p99.9 here and tag them EMPIRICAL.
+- Repeat `measure_wakeup` with the two threads on different physical cores, and on a quiet host.
 - Detect SMT and processor groups; use `GetLogicalProcessorInformationEx`.
 - Decide whether a Linux backend (`sched_setaffinity`, `SCHED_FIFO` needs rtkit/limits) is wanted.

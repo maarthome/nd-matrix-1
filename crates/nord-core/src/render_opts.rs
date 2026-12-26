@@ -598,6 +598,9 @@ pub struct FirmwareOptions {
     /// `--piano-keyup-fw`: `PianoLayer::firmware_key_up` (firmware key-up ratio and decay on the
     /// engine envelope path, opt-in; D226).
     pub piano_key_up: bool,
+    /// `PianoLayer::firmware_hold_decay`, the SMP's hold decay on a held piano voice (default,
+    /// VERIFIED SMP law, D1726; `--legacy-piano-hold-decay` turns it off).
+    pub piano_hold_decay: bool,
     /// `--piano-stream-edges`: `PianoLayer::firmware_stream_edges`, the hardware's samples at the
     /// start (four positions early) and loop seam of a `.npno` stroke (on by default since D1314b, see
     /// `render_opts_piano_edges`).
@@ -810,6 +813,12 @@ pub struct FirmwareOptions {
     pub synth_vibrato_law: bool,
     /// `SynthLayer::mono_return_law` (Mono returns to the last key). On by default since D1314b.
     pub synth_mono_return_law: bool,
+    /// `SynthLayer::mono_hold_window` (Mono Low / High return only within 80 ms). On by default
+    /// since D1706; `--legacy-synth-mono-hold-window` opts out.
+    pub synth_mono_hold_window: bool,
+    /// `SynthLayer::sample_zone_fw` (sample zones ignore velocity; the later of two wins). On by
+    /// default since D1706a; `--legacy-sample-zone-select` opts out.
+    pub sample_zone_fw: bool,
     /// `SynthLayer::stage_unison`. On by default since D1666 with a readable OS update file (the
     /// voices' start phases); `--synth-stage-unison` turns it on without one.
     pub synth_stage_unison: bool,
@@ -1012,6 +1021,7 @@ impl Default for FirmwareOptions {
             master_volume_smooth: true,
             master_compressor: false,
             piano_key_up: true,
+            piano_hold_decay: true,
             piano_stream_edges: true,
             sustain_hold: false,
             synth_restrike: false,
@@ -1074,6 +1084,8 @@ impl Default for FirmwareOptions {
             synth_glide_law: true,
             synth_fw_voice_pool: true,
             synth_mono_return_law: true,
+            synth_mono_hold_window: true,
+            sample_zone_fw: true,
             synth_vibrato_law: true,
             synth_stage_unison: false,
             legacy_synth_stage_unison: false,
@@ -1168,6 +1180,8 @@ impl FirmwareOptions {
             synth_glide_law: false,
             synth_fw_voice_pool: false,
             synth_mono_return_law: false,
+            synth_mono_hold_window: false,
+            sample_zone_fw: false,
             synth_vibrato_law: false,
             synth_stage_unison: false,
             legacy_synth_stage_unison: true,
@@ -1224,6 +1238,7 @@ impl FirmwareOptions {
             piano_stream_edges: false,
             piano_dyn_comp_law: false,
             piano_key_up: false,
+            piano_hold_decay: false,
             sample_deemphasis: false,
             pipe2_wave: Some(false),
             sample_kernel_key: false,
@@ -1292,6 +1307,7 @@ impl FirmwareOptions {
             master_volume_smooth: true,
             master_compressor: false,
             piano_key_up: true,
+            piano_hold_decay: true,
             piano_stream_edges: true,
             sustain_hold: false,
             synth_restrike: false,
@@ -1354,6 +1370,8 @@ impl FirmwareOptions {
             synth_glide_law: true,
             synth_fw_voice_pool: true,
             synth_mono_return_law: true,
+            synth_mono_hold_window: true,
+            sample_zone_fw: true,
             synth_vibrato_law: true,
             synth_stage_unison: false,
             legacy_synth_stage_unison: false,
@@ -2130,6 +2148,8 @@ impl FirmwareOptions {
             .set_firmware_compressor_follow(self.master_compressor);
         engine.piano_a.firmware_key_up = self.piano_key_up;
         engine.piano_b.firmware_key_up = self.piano_key_up;
+        engine.piano_a.firmware_hold_decay = self.piano_hold_decay;
+        engine.piano_b.firmware_hold_decay = self.piano_hold_decay;
         engine.piano_a.firmware_unison = self.piano_unison;
         engine.piano_b.firmware_unison = self.piano_unison;
         crate::render_opts_piano_edges::apply_piano_stream_edges(engine, self.piano_stream_edges);
@@ -2333,6 +2353,8 @@ impl FirmwareOptions {
             .set_firmware_compressor_follow(self.master_compressor);
         engine.piano_a.firmware_key_up = self.piano_key_up;
         engine.piano_b.firmware_key_up = self.piano_key_up;
+        engine.piano_a.firmware_hold_decay = self.piano_hold_decay;
+        engine.piano_b.firmware_hold_decay = self.piano_hold_decay;
         engine.piano_a.firmware_unison = self.piano_unison;
         engine.piano_b.firmware_unison = self.piano_unison;
         crate::render_opts_piano_edges::apply_piano_stream_edges(engine, self.piano_stream_edges);
@@ -2690,6 +2712,12 @@ impl FirmwareOptions {
         engine.synth_a.mono_return_law = self.synth_mono_return_law;
         engine.synth_b.mono_return_law = self.synth_mono_return_law;
         engine.synth_c.mono_return_law = self.synth_mono_return_law;
+        engine.synth_a.mono_hold_window = self.synth_mono_hold_window;
+        engine.synth_b.mono_hold_window = self.synth_mono_hold_window;
+        engine.synth_c.mono_hold_window = self.synth_mono_hold_window;
+        engine.synth_a.sample_zone_fw = self.sample_zone_fw;
+        engine.synth_b.sample_zone_fw = self.sample_zone_fw;
+        engine.synth_c.sample_zone_fw = self.sample_zone_fw;
         engine.synth_a.fw_vibrato_law = self.synth_vibrato_law;
         engine.synth_b.fw_vibrato_law = self.synth_vibrato_law;
         engine.synth_c.fw_vibrato_law = self.synth_vibrato_law;
