@@ -4,7 +4,8 @@
 //!
 //! Each tap reads two delay lines for two channels, two words per element, weighted by the
 //! fraction pairs the rotor section computed.
-//! VERIFIED: equal state to the tagged port after every call (`tests_fw_leslie_native.rs`).
+//! VERIFIED: the recorded state of the tagged port after every call (`tests_fw_leslie_native.rs`,
+//! `tests_fw_leslie_eq.rs`).
 //!
 //! No allocation.
 
