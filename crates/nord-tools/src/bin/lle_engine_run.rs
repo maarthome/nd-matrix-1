@@ -156,17 +156,11 @@ fn pru_wanted(env: Option<&str>, rate: Option<&str>, fw_routing: bool) -> Result
     Ok(on)
 }
 
-/// Whether `NS4_LLE_FX_FIR` (value `env`) asks for the FX chip's FIR0, as in `lle_golden`. The
-/// threaded bus runs no device hook, so more than one DSP thread is refused.
-fn fx_fir_wanted(env: Option<&str>, threads: usize) -> Result<bool, String> {
-    let on = nord_lle::fx_fir::fingerprint_tag(env).is_some();
-    if on && threads > 1 {
-        return Err(format!(
-            "{} needs --dsp-threads 1: the threaded bus runs no device hook",
-            nord_lle::fx_fir::ENV
-        ));
-    }
-    Ok(on)
+/// Whether the run gets the FX chip's FIR0: by default when both FX cores are loaded
+/// (`NS4_LLE_FX_FIR=0` opts out), and on request by name, which then needs both.
+fn fx_fir_wanted(env: Option<&str>, names: &[String]) -> bool {
+    let both = ["fx1", "fx2"].iter().all(|n| names.iter().any(|x| x == n));
+    nord_lle::fx_fir::enabled(env) && (env.is_some() || both)
 }
 
 fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result<Outcome, String> {
@@ -317,10 +311,7 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
         Some(plan) => Some(e.set_fw_routing(plan)?),
         None => None,
     };
-    if fx_fir_wanted(
-        std::env::var(nord_lle::fx_fir::ENV).ok().as_deref(),
-        threads,
-    )? {
+    if fx_fir_wanted(std::env::var(nord_lle::fx_fir::ENV).ok().as_deref(), &names) {
         e.set_fx_fir()?;
         let _ = writeln!(
             out,

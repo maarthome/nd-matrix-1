@@ -140,11 +140,14 @@ fn with_the_link_the_voice_core_writes_the_sy_pitch_entry_of_the_struck_key() {
 }
 
 #[test]
-fn the_fx_fir_switch_reads_the_golden_variable_and_refuses_threads() {
-    assert_eq!(fx_fir_wanted(None, 1), Ok(false));
-    assert_eq!(fx_fir_wanted(Some("0"), 4), Ok(false));
-    assert_eq!(fx_fir_wanted(Some("1"), 1), Ok(true));
-    assert!(fx_fir_wanted(Some("1"), 2).is_err());
+fn the_fx_fir_is_on_by_default_when_both_fx_cores_are_loaded() {
+    let both = ["fx1", "fx2"].map(String::from);
+    let one = ["pno1", "fx1"].map(String::from);
+    assert!(fx_fir_wanted(None, &both));
+    assert!(!fx_fir_wanted(None, &one));
+    assert!(!fx_fir_wanted(Some("0"), &both));
+    // by name it is asked for anyway, and `set_fx_fir` then reports the missing chip
+    assert!(fx_fir_wanted(Some("1"), &one));
 }
 
 #[test]

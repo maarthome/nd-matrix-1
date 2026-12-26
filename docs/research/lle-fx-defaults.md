@@ -42,6 +42,22 @@ Crackle n Pd Whl, synth layer A alone, the `HP24` amp only:
 
 A synth unit handles 4 frames a call at `2F` ([fx-unit-rates](fx-unit-rates.md)), which left `LP24` unchecked. The pair has no rate word, so its corners follow the unit rate. The native port runs it at `F` (D314), an octave low on synth units. The half rate oracle had the same fault, which is why the two agreed. The native port is not changed here.
 
+## 2. FIR0 (synth Amp Sim images)
+
+The seven factory programs with a synth Amp Sim, both sides with effects on, firmware FX rate. Colour and level are native minus oracle, dB.
+
+| Program | Colour, FIR off / on | Level, FIR off / on |
+|---|---:|---:|
+| Jazz Guitar II | 15.8 / 4.6 | +0.3 / -1.3 |
+| J3 Soul Lead | 25.2 / 7.0 | +4.7 / -5.0 |
+| OD Rock Bass | 19.9 / 2.9 | +8.6 / +3.0 |
+| Texas Nights J3 | 16.1 / 2.3 | +18.9 / +5.3 |
+| Vibra Spin Whl | 13.3 / 5.1 | +5.8 / +2.7 |
+| Vintage Strings | 11.5 / 3.2 | +21.0 / +5.2 |
+| Silent Upright | oracle silent / 6.2 | oracle silent / +25.3 |
+
+`--dsp-threads 4` gives the same WAV as one thread (J3 Soul Lead). The chain finishing before the next pass stays ASSUMED.
+
 ## Implications
 
 - The firmware rate is the default with `--fx-routing firmware`. `NS4_LLE_FX_FW_RATE=0` opts out.
@@ -49,4 +65,5 @@ A synth unit handles 4 frames a call at `2F` ([fx-unit-rates](fx-unit-rates.md))
 
 ## Follow-ups
 
+- `NS4_LLE_FX_FIR=0` opts out of the FIR.
 - Run the native `LP24` / `HP24` of synth units at `2F` (bean `ns4-lph2`).
