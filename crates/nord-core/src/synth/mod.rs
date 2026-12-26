@@ -491,7 +491,7 @@ pub struct SynthLayer {
     /// On by default (D1595, `--legacy-synth-lfo-unipolar`): under the firmware LFO law the cutoff LFO only opens the
     /// filter, as the DSP's LFO word does (`fw_lfo_output.rs`).
     pub fw_lfo_unipolar: bool,
-    /// Opt-in `--synth-fw-lfo-gen`: the firmware's LFO wave phases, S&H generator, one-pole
+    /// On by default (`--legacy-synth-fw-lfo-gen` turns it off): the firmware's LFO wave phases, S&H generator, one-pole
     /// smoother and the program's Master Clock sync (`fw_lfo.rs`, spec s5.1).
     pub fw_lfo_gen: bool,
     /// Master Clock division `0..=16` of the loaded program's LFO, `None` when it runs free. Read
@@ -822,6 +822,7 @@ impl SynthLayer {
             fw_lfo_law: false,
             fw_lfo_unipolar: false,
             fw_lfo_gen: false,
+            lfo_phase: 0.0,
             lfo_clock_bin: None,
             fw_filter_drive: false,
             fw_ladder_law: false,
@@ -856,7 +857,7 @@ impl SynthLayer {
         fw_stages::prepare_host_rate();
         // Warm up the static mipmapped wavetable bank at construction time so render_frame never initializes it.
         let _ = wavetable_bank();
-        Self {
+        let mut layer = Self {
             sample_rate: sample_rate.max(8000.0),
             osc_mode: SynthOscMode::Analog,
             waveform: VaWaveform::Saw,
@@ -897,7 +898,7 @@ impl SynthLayer {
             fw_env_law_ladder: false,
             fw_lfo_law: true,
             fw_lfo_unipolar: true,
-            fw_lfo_gen: false,
+            fw_lfo_gen: true,
             lfo_clock_bin: None,
             fw_filter_drive: true,
             fw_ladder_law: true,
@@ -1033,7 +1034,10 @@ impl SynthLayer {
             uni_stages: vec![Default::default(); SYNTH_POOL_VOICES],
             stage_rings: vec![Default::default(); SYNTH_POOL_VOICES],
             lane_clock: 0,
-        }
+        };
+        // The generator starts where a program load puts it.
+        layer.restart_lfo_on_load();
+        layer
     }
 
     /// Loads or clears a pre-decoded multisample instrument for `SynthOscMode::Sample`.

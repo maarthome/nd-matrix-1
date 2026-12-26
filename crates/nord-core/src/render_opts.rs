@@ -837,8 +837,8 @@ pub struct FirmwareOptions {
     /// `SynthLayer::fw_lfo_unipolar` (the DSP's LFO range). On by default since D1595;
     /// `--legacy-synth-lfo-unipolar` and `--legacy-all` turn it off.
     pub synth_lfo_unipolar: bool,
-    /// `--synth-fw-lfo-gen`: `SynthLayer::fw_lfo_gen` (the firmware's LFO waves, S&H, smoother and
-    /// clock sync).
+    /// `SynthLayer::fw_lfo_gen` (the firmware's LFO waves, S&H, smoother and clock sync). On by
+    /// default since D1678a; `--legacy-synth-fw-lfo-gen` and `--legacy-all` turn it off.
     pub synth_fw_lfo_gen: bool,
     /// `SynthLayer::fw_filter_drive` (the DSP's Drive stage). On by default since D1595;
     /// `--legacy-synth-filter-drive` and `--legacy-all` turn it off.
@@ -1076,7 +1076,7 @@ impl Default for FirmwareOptions {
             synth_fw_env_law_ladder: true,
             synth_fw_lfo_law: true,
             synth_lfo_unipolar: true,
-            synth_fw_lfo_gen: false,
+            synth_fw_lfo_gen: true,
             synth_filter_drive: true,
             synth_ladder_law: true,
             synth_ladder_rate: true,
@@ -1353,7 +1353,7 @@ impl FirmwareOptions {
             synth_fw_env_law_ladder: true,
             synth_fw_lfo_law: true,
             synth_lfo_unipolar: true,
-            synth_fw_lfo_gen: false,
+            synth_fw_lfo_gen: true,
             synth_filter_drive: true,
             synth_ladder_law: true,
             synth_ladder_rate: true,
@@ -3096,9 +3096,6 @@ impl FirmwareOptions {
         if !self.synth_fw_env_law_ladder {
             parts.push("legacy-fw-env-law-ladder".into());
         }
-        if self.synth_fw_lfo_gen {
-            parts.push("fw-lfo-gen".into());
-        }
         if !self.synth_fw_lfo_law {
             parts.push("legacy-lfo-law".into());
         }
@@ -3897,15 +3894,16 @@ mod tests {
     }
 
     #[test]
-    fn synth_fw_lfo_gen_is_opt_in_and_reaches_every_synth_layer() {
-        assert!(!FirmwareOptions::default().synth_fw_lfo_gen);
-        assert!(!FirmwareOptions::firmware_all().synth_fw_lfo_gen);
+    fn synth_fw_lfo_gen_is_the_default_and_reaches_every_synth_layer() {
+        assert!(FirmwareOptions::default().synth_fw_lfo_gen);
+        assert!(FirmwareOptions::firmware_all().synth_fw_lfo_gen);
         assert!(!FirmwareOptions::legacy_all().synth_fw_lfo_gen);
-        let o = FirmwareOptions::from_args(&["--synth-fw-lfo-gen".into()]).unwrap();
-        assert!(o.synth_fw_lfo_gen && o.summary().contains("fw-lfo-gen"));
+        let o = FirmwareOptions::from_args(&["--legacy-synth-fw-lfo-gen".into()]).unwrap();
+        assert!(!o.synth_fw_lfo_gen && o.summary().contains("legacy-synth-fw-lfo-gen"));
         let mut e = Stage4Engine::new(48_000.0);
-        o.apply_to(&mut e);
         assert!(e.synth_a.fw_lfo_gen && e.synth_b.fw_lfo_gen && e.synth_c.fw_lfo_gen);
+        o.apply_to(&mut e);
+        assert!(!e.synth_a.fw_lfo_gen && !e.synth_b.fw_lfo_gen && !e.synth_c.fw_lfo_gen);
     }
 
     #[test]
