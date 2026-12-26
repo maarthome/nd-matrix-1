@@ -26,13 +26,11 @@ docs/research/data/synth-env-rates-settled.csv
 docs/research/data/synth-filter-t3-tables.csv
 docs/research/data/synth-filter-table-d.csv
 docs/research/data/synth-filter-tables.csv
-docs/research/data/synth-knob-laws.csv
 docs/research/data/synth-ladder-coef-table.csv
 docs/research/data/synth-ladder-shaper-table.csv
 docs/research/data/synth-p-words.csv
 docs/research/data/synth-super24-tables.txt
 docs/research/data/synth-sync-table.json
-docs/research/data/synth-velocity-law.csv
 docs/research/data/synth-wave-types.csv
 
 # class D (reviewed false positives of the name heuristics; they stay tracked)

@@ -36,6 +36,8 @@ Largest error: 8 % (type 11). Before: up to 82 %.
 
 First echo was not measured separately: the tap times are in core calls, so they halve with the tail. The held level of the native synth layer is 9 to 12 dB above the LLE before and after, the known synth level gap ([absolute-level-tail-filter-vs-lle](absolute-level-tail-filter-vs-lle.md) s4).
 
+**Recordings (not fitted to).** [web-recordings-piano-fx](web-recordings-piano-fx.md) s3, found independently, reads public demo tails of Stage chorale (type 7) synth layers at `T60` 1.4 to 2.6 s, where the old default rendered 3.7 to 4.8 s and an LLE at the default rate agreed with the old default. The LLE at the firmware rate (2.79 s) and the native core now (2.90 s) read in that range or just above it. EMPIRICAL; the demo programs were not re-rendered here.
+
 ## 3. The 2-frame piano routine
 
 `0x1211C1` is the same core call on frames 0 and 1 with no fs/4 filter banks, then `out = in * c[-28] + wet`, times `c[42]`, `c[43]`. The core's output goes to the mix at register precision. `tests_fw_rvbm_piano.rs` reproduces the oracle on all ten types, every output word of 3,600 calls of impulse and noise (VERIFIED). The Spring 2-frame call uses the mix already verified in [fx-reverb-leslie](fx-reverb-leslie.md) s6, with the core's output read at 32 bits.

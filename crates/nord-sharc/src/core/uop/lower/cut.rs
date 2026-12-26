@@ -27,13 +27,13 @@ use super::LowerCtx;
 use crate::core::decode_cache::{CachedInsn, ComputeOp, DecodedOp, FlowOp, MoveOp};
 use crate::visa::{bits, Kind};
 
-/// Instructions that run after a delayed branch before it takes effect. VERIFIED:
+/// Instructions that run after a delayed branch before it takes effect. Tested:
 /// `branch.rs::DELAY_SLOTS` is 2 (`pending.slots` starts at 3 because `finish_step` of the branch
 /// itself counts one), checked by `a_delayed_branch_lands_after_exactly_two_slots` (interpreter
 /// pc after one, two and three steps).
 pub(in crate::core) const DELAY_SLOTS: u8 = 2;
 
-/// First universal register code of the system registers. VERIFIED: `aot_whole.rs::may_change_guard`
+/// First universal register code of the system registers. Same as: `aot_whole.rs::may_change_guard`
 /// uses the same bound for "the register file below the system registers cannot change the
 /// guard", checked by `diff.rs` (sweep of every register code of every load form against
 /// `Core::step`).

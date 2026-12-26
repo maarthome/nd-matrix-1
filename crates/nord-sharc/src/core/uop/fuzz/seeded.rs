@@ -26,14 +26,12 @@
 //! Handlers are bare `extern "C"` pointers, so the real ones live in a thread-local table per bug,
 //! like the wrappers of `verify::mutate`.
 use super::plant::plant_kind;
+use crate::core::fixed_alu::STKY_AOS;
 use crate::core::float::MODE1_ALUSAT;
 use crate::core::uop::exec::h_fixed::kinds::{nxy, XALU_BASE, XMUL_K};
 use crate::core::uop::types::{Exit, Handler, Uop, UopCtx};
 use crate::core::Core;
 use std::cell::RefCell;
-
-/// Sticky bit AOS (`core/fixed_alu.rs::STKY_AOS`, VERIFIED there by `add_overflow_...`).
-const STKY_AOS: u32 = 1 << 2;
 
 /// A seeded bug.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

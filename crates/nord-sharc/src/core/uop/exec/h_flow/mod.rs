@@ -110,7 +110,7 @@ pub const SYS_LOAD: UopKind = UopKind(UopKind::FLOW_BASE + 6);
 pub const KINDS: [UopKind; 7] = [JUMP, JUMP_I, RET, DO_COUNT, DO_UNTIL, IDLE, SYS_LOAD];
 
 /// The instruction kind `finish_step` is called with by every flow handler but `DO_COUNT` and
-/// `DO_UNTIL`. VERIFIED: `branch.rs::finish_step` only compares the kind with `Kind::T12a` (the
+/// `DO_UNTIL`. Same as: `branch.rs::finish_step` only compares the kind with `Kind::T12a` (the
 /// `DO ... UNTIL LCE` instruction itself must not take the back-edge of the loop it just pushed),
 /// checked by `diff.rs` over every flow encoding of the census.
 pub(super) const NOT_DO: Kind = Kind::T8a;

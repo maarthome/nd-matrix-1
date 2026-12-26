@@ -5,7 +5,7 @@
 //! NaN); the paired form is `aot_simd::fast_mul2` (`pmuludq`, PEx in lane 0, PEy in lane 1). The
 //! multiplier flags `mn`, `mv`, `mu`, `mi` are set; the ALU flags of the result are not used.
 //!
-//! Provenance: VERIFIED bit-identical to `float::mul` (value and every flag) by
+//! Provenance: Tested bit-identical to `float::mul` (value and every flag) by
 //! `mul_equals_reference_on_the_class_grid_and_seeded_streams` and
 //! `paired_mul_equals_scalar_calls_and_the_reference`; the wrapped kernels carry their own sweeps
 //! (`aot_fast.rs`, `aot_simd_sweep.rs`).

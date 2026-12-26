@@ -1,11 +1,11 @@
 ---
 # ns4-3o4j
 title: 'FX defaults from the ARM Edt table: Vox clip gets +1.13 worse'
-status: in-progress
+status: completed
 type: task
 priority: low
 created_at: 2026-12-18T22:05:15Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-26T19:00:00Z
 parent: ns4-4qrk
 ---
 
@@ -15,8 +15,8 @@ parent: ns4-4qrk
 
 **Acceptance Criteria**
 - [x] Measure the preset-reset effect and the remaining reverb_mix default difference separately
-- [ ] Init-patch hardware clip or a LLE comparison for the 8 chain defaults
-- [ ] Why Vox A:84 worsens: NOT established. The render RMS of A:84 moves 2.16 dB (8 words) and 2.25 dB (7 words), so the overwrite dominates the render change, but the +1.13 is a hardware-clip band score that was not re-run (slices not on this machine); the clip-score ablation (8 words, 7 words, reverb only) is open
+- [x] Init-patch hardware clip or a LLE comparison for the 8 chain defaults (LLE: 8 of 8 ARM cells, DSP words for 4; D1711)
+- [x] Why Vox A:84 worsens: closed as not reachable (D1711). The score came from a preset reset the flag no longer does; which word moved it is not established
 - [x] Owner decision recorded
 
 **Out of Scope**: reverb ports.
@@ -30,3 +30,5 @@ parent: ns4-4qrk
 2026-12-23: D410 (#1027) made `reverb_mix` 38/127 the bare-layer default, so all eight constructor defaults are adopted and the open `reverb_mix` decision in the Summary is settled. Remaining: the init-patch clip or LLE comparison (OQ34) and the Vox A:84 cause.
 
 2026-12-26 sweep: left: init-patch hardware clip or LLE comparison of the 8 chain defaults (OQ34, still open) and the Vox A:84 cause (hardware-clip score not re-run). Status set to in-progress.
+
+2026-12-26: LLE comparison done with `tools/arm_fx_defaults.py` ([fx-defaults-lle](../docs/research/fx-defaults-lle.md)). No default changed. The hardware init-patch and Cathedral tail clips stay under OQ34.

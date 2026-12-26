@@ -4,7 +4,7 @@
 - **Sources (local, never committed):** OS v1.66 `bank0_CODE.bin` / `bank0_SRAM.bin` in the ARM harness (settled snapshot `target/settled.snap`), `tools/arm_edit_knobs.py` (new), `tools/knob_laws.py` (new), `tools/arm_edit_capture.py` (`cell_word`, `--cell`, `--dense`). Follows [synth-stage-models-10](synth-stage-models-10.md) s1 (the `kFltFreq` sender reads a Q16.16 cell).
 - **Question:** Which earlier captures fed plain integers to ids whose handlers read Q16.16 cells (so that they saw position 0 and looked value independent), and what are the real knob laws?
 
-Tags follow `.agents/rules/provenance-in-code.md`. All laws below are **VERIFIED (run)**: the ARM writes the listed DSP word in the harness for every knob value 0..127 (ranges of up to 128 steps swept value by value, wider ranges at nine points), table [data/synth-knob-laws.csv](data/synth-knob-laws.csv), checked by `crates/nord-core/src/synth/fw_knob_laws.rs` (test module, every knob). "Idle" = the settled harness state without a loaded program, so a word that is constant here may still depend on state (see s5).
+Tags follow `.agents/rules/provenance-in-code.md`. All laws below are **VERIFIED (run)**: the ARM writes the listed DSP word in the harness for every knob value 0..127 (ranges of up to 128 steps swept value by value, wider ranges at nine points), pinned by `crates/nord-core/src/synth/fw_knob_laws.rs` (FNV-1a 64 of the captured words, every knob). The captured table is not tracked (D128): `tools/arm_edit_knobs.py` and `tools/knob_laws.py` rebuild it from the local image under `target/`. "Idle" = the settled harness state without a loaded program, so a word that is constant here may still depend on state (see s5).
 
 ## 1. Short answer
 
@@ -20,7 +20,7 @@ Tags follow `.agents/rules/provenance-in-code.md`. All laws below are **VERIFIED
 
 | Dataset / tool | Cell value fed | Blind to Q16.16? | Action |
 |---|---|---|---|
-| [data/synth-edit-messages.csv](data/synth-edit-messages.csv), `arm_edit_capture.py` `--filter Edt_Syn` | plain `0..127` (and enums) | **yes** for every id that reads `(x + 0x8000) >> 16` | re-run with `arm_edit_knobs.py`; [data/synth-knob-laws.csv](data/synth-knob-laws.csv) replaces the "value dependent" column (the old file stays as the idle-state record of destinations) |
+| [data/synth-edit-messages.csv](data/synth-edit-messages.csv), `arm_edit_capture.py` `--filter Edt_Syn` | plain `0..127` (and enums) | **yes** for every id that reads `(x + 0x8000) >> 16` | re-run with `arm_edit_knobs.py`; the knob capture (`target/synth-knob-laws.csv`) replaces the "value dependent" column (the old file stays as the idle-state record of destinations) |
 | `arm-edit-capture-summary.csv` / `-detail.csv` (organ, piano, ext layers) | plain, small ranges | partly: enum ids of range below 12 | re-run (`--filter "Edt_Org|Edt_Pno"`, both encodings): the only ids that speak value dependently are `kB3PercEnable / Speed / Level / Harmonic`; no organ / piano claim rests on the artifact. Drawbars (0..8) enter through the verified `v << 16` chain of `arm_boot.py`; Leslie angle / drive ids live in FX units |
 | FX continuous ids: [data/fx-param-fits.csv](data/fx-param-fits.csv), `fx_clients.py --slots`, `fx_eq_capture.py` | `cell_word`: `v << 16` for ranges of 12 or more | **no** (checked in the code path `capture_slot` and `fx_eq_capture`; 746 fit rows have `table`, `linear` or `quad` forms, none constant) | none |
 | FX small ids (`Edt_Effects` below 12 steps, unit 0) | plain | **yes**: `kCmpResponse`, `kDlyFbkPingPong`, `kDlyFbkFilt` | table [data/fx-small-id-laws.csv](data/fx-small-id-laws.csv); the type ids `kFx1Type`, `kDlyFbFxType` and `kFx1ClkEnable` speak with plain integers (their handler reads the raw cell), so the encoding is per id, not per range |
@@ -55,9 +55,9 @@ Corrections that follow:
 | `kVibRate` (0..127) | PNO core 1 `DM(0xB00E6)`, `0xC1B3D` | linear: `0x60A00` at 0, `0x17DC00` at 127; `word / 0x30500` is the rate in Hz, 2.0 .. 7.9 Hz (the ASSUMED `2 + 6 raw / 127` is within 1.2 %, max error 0.05 Hz) | VERIFIED run |
 | `kLFORateClkDiv` (0..127) | PNO core 1 `DM(0xB00F8)` | exponential: `0x1600` at 0 to `0x3E37300` at 127 (about 0.074 octaves per step); display table agrees in shape | VERIFIED run (shape) |
 | `kLayerPanSynA` (-60..60) | PNO core 1 `DM(0xC1390 / 0xC1391)` | two gain words, `1.3333 -> 0` and `0 -> 1.3333` | VERIFIED run (table) |
-| `kVoiceMode`, `kLFODst`, `kLFOWave`, `kLFOClkEnable`, `kKbZone`, `kOctaveShift` | strip 0 words 36, 48..50, 57, 58; common 0 words 2, 3, 8; `DM(0xB00F2, 0xB00FE, 0xC13A6..A9)` | enumerations that speak only with the Q16.16 cell (`q16_only` in the CSV) | VERIFIED run |
+| `kVoiceMode`, `kLFODst`, `kLFOWave`, `kLFOClkEnable`, `kKbZone`, `kOctaveShift` | strip 0 words 36, 48..50, 57, 58; common 0 words 2, 3, 8; `DM(0xB00F2, 0xB00FE, 0xC13A6..A9)` | enumerations that speak only with the Q16.16 cell (`q16_only` in the capture) | VERIFIED run |
 
-The CSV has one row per (id, DSP word, destination) with the words listed in value order (`values` column: `lo-hi`, or the list when a value sent nothing).
+The capture CSV has one row per (id, DSP word, destination) with the words listed in value order (`values` column: `lo-hi`, or the list when a value sent nothing).
 
 ### Plateaus and the displayed time
 
@@ -67,7 +67,7 @@ Rate index `i = knob - 64` against the display tables of `cbin/presets.rs` (`ENV
 
 | Piece | Change |
 |---|---|
-| `synth/fw_knob_laws.rs` | the laws above as functions (`rate_index_for_knob`, `cutoff_word_for_knob`, `unit_word_for_knob`), `EnvKnobs` / `StripKnobs`, tests against the CSV for every knob |
+| `synth/fw_knob_laws.rs` | the laws above as functions (`rate_index_for_knob`, `cutoff_word_for_knob`, `unit_word_for_knob`), `EnvKnobs` / `StripKnobs`, digest tests over every knob |
 | `SynthLayerDecoded::knobs` | raw amp and filter ADR knobs of a decoded program (not stored, not packed) |
 | `StripEnvRecords::from_knobs` | records from the knob indices; replaces the search `attack_index(seconds)` / `decay_index(0.18 x seconds)` when `SynthLayer::knob_laws` is on and the layer carries knobs |
 | `--synth-knob-laws` | `FirmwareOptions::synth_knob_laws`, off by default and in `--firmware-all` |

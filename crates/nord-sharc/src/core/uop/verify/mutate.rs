@@ -27,7 +27,7 @@ const N: usize = 15;
 /// owns reaches the sparse device store; `the_mutant_addresses_reach_the_device_store_and_the_sdram`
 /// confirms this one lands in `Core::device` (a model that later claims it fails that test).
 const DEVICE_ADDR: u32 = 0x3000_0040;
-/// SDRAM word the `SdramWord` class flips. VERIFIED: `sdram::BASE + 0x10` lies in the SDRAM
+/// SDRAM word the `SdramWord` class flips. Tested: `sdram::BASE + 0x10` lies in the SDRAM
 /// window, checked by the same test (the write reads back through `Core::sdram`).
 const SDRAM_ADDR: u32 = sdram::BASE + 0x10;
 

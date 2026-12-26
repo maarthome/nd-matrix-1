@@ -34,7 +34,17 @@ fn model_runs_the_stack_probe_like_the_simulator() {
     // body of 1 to 4 instructions (`stk*`, see docs/research/sharc-stacks.md: the loop leaves the
     // stack when its last instruction is fetched, three instructions before it runs), and the
     // STKY empty bits of the first loop of a nest, which the simulator updates late.
-    let skipped = |i: usize| name(i).starts_with("stk") || name(i) == "nest1.stky";
+    // `stk*` come in sixes, three CURLCNTR then three LADDR reads; a LADDR read that the simulator
+    // still answers from the loop (not all ones) is compared, with its body-length type bits.
+    let laddr_read = |i: usize| {
+        let k = name(i)
+            .strip_prefix("stk")
+            .and_then(|n| n.parse::<usize>().ok());
+        k.is_some_and(|k| k % 6 >= 3) && want[i] != u32::MAX
+    };
+    assert_eq!((0..got.len()).filter(|&i| laddr_read(i)).count(), 10);
+    let skipped =
+        |i: usize| (name(i).starts_with("stk") && !laddr_read(i)) || name(i) == "nest1.stky";
     let bad: Vec<String> = (0..got.len())
         .filter(|&i| !skipped(i) && got[i] != want[i])
         .map(|i| {

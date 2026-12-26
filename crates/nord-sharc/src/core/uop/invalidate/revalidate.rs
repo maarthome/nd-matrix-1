@@ -14,7 +14,7 @@
 //! The walk is in place: a kept block stays in its page list, a dropped one is removed with
 //! `swap_remove`, and a tombstone met on the way (a block that spans two pages and was dropped
 //! from the other one) is forgotten. Nothing allocates and nothing is freed (P14: the revalidation
-//! runs on the audio path after a store into translated code). VERIFIED: `drop_block` itself by
+//! runs on the audio path after a store into translated code). Tested: `drop_block` itself by
 //! `revalidation_and_drop_allocate_nothing` in this file.
 use crate::core::uop::hot::UopHot;
 use crate::core::uop::lower::decode::code_hash;
@@ -22,7 +22,7 @@ use crate::core::uop::run::{CODE_PAGES, CODE_PAGE_WORDS, RF_SMC};
 use crate::core::Core;
 
 /// Pages per bitmap word of `UopRun::dirty`: bit `k` of `dirty` is word `k` of the `CodePages`
-/// bitmap, which holds 64 pages. VERIFIED: `CODE_PAGES / CODE_PAGE_WORDS` of `run.rs` (4096 / 64
+/// bitmap, which holds 64 pages. Tested: `CODE_PAGES / CODE_PAGE_WORDS` of `run.rs` (4096 / 64
 /// = 64 = `u64::BITS`), checked by `a_dirty_bit_walks_exactly_the_64_pages_of_its_bitmap_word`
 /// (the last page of word 0 is walked when bit 0 is set, the first page of word 1 only when bit
 /// 1 is), max err 0; a value other than 64 fails it on one side or the other.

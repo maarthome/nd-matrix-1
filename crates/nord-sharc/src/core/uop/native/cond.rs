@@ -14,7 +14,7 @@ use super::emit::Env;
 use super::mutant::{on, NMutant};
 use cranelift_codegen::ir::{InstBuilder, Value};
 
-/// ALUSAT in MODE1. VERIFIED: `float::MODE1_ALUSAT`, checked by `the_alusat_bit_is_the_cores`.
+/// ALUSAT in MODE1. Same as: `float::MODE1_ALUSAT`, checked by `the_alusat_bit_is_the_cores`.
 const ALUSAT_SHIFT: u32 = 13;
 
 /// Whether condition code `c` (0..=31) can be evaluated inline.

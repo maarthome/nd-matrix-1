@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: deferred
 created_at: 2026-11-29T05:42:55Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T18:00:00Z
 parent: ns4-4f1r
 ---
 
@@ -22,3 +22,5 @@ parent: ns4-4f1r
 **Summary of Changes**: (fill in on completion)
 
 2026-12-26 sweep: left: no measurement or recording of CLKIN / CCLK (`CLKIN` stays `ASSUMED`, [audio-clock](../docs/research/audio-clock.md), OQ45) and no check of the peripheral timing assumptions. Needs a board or a recording.
+
+2026-12-26 web hunt: only Stage 3 board photos were found, no crystal frequency readable ([synth-recordings-web-hunt](../docs/research/synth-recordings-web-hunt.md) s3.3). Left: both boxes.
