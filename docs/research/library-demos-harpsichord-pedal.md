@@ -45,12 +45,26 @@ Searched: the lead before the first note, the tail after the last one, and quiet
 
 - It looks like a soft low thud. It could be a pedal press before playing, or room, handling or file noise. One event with no release to pair it with proves neither.
 - `Black_Upright` has a fainter lead-in noise at 0.12 s (54 dB under the notes), then a soft F2 note at 0.55 s. Not usable.
-- **Not used for tuning.** The finding of [piano-pedal-noise-compare](piano-pedal-noise-compare.md) s1 stands: no usable pedal event.
+- **Not used for tuning.** The finding of [piano-pedal-noise-compare](piano-pedal-noise-compare.md) s1 stands for the demos: no usable pedal event.
+
+## 3. A pedal noise video from a real Stage 4
+
+A video of a Stage 4 playing `White Grand` with Pedal Noise on, supplied by the owner (third-party pedal, Kawai F10-H, pedal type SP-2; phone microphone, chord velocity unknown). The orchestrator session measured the video; **this note's author did not open it**, so the hardware column is theirs and not re-checked. The renders were re-run here: factory `White Grand`, a 0.3 s `CC64` ramp, peak against an 80 velocity chord (C3 G3 C4 E4, C5 = 72).
+
+| Peak against the chord, dB | Stage 4 video | default model | `--salamander-pedal-noise` |
+|---|---:|---:|---:|
+| Pedal press | about -33 | -15.7 | -29.0 |
+| Pedal release | not reported | -13.9 | -36.2 |
+
+- Video, also reported: toggling the pedal type gives a thud 1 to 6 dB under the chord, 78 Hz dominant (20.7 and 23.3 s).
+- The default press is about 17 dB louder against the chord than on the video, the opt-in voicing about 4 dB.
+- A phone microphone cuts low frequencies and may run a level control, and the chord velocity is unknown, so these are rough. The direction agrees with the recordings in [forum-two-grands-reverb-smp](forum-two-grands-reverb-smp.md) s4.
+- **No default changes; the owner decides** ([D1424](../decisions/D1424-modelled-pedal-noise-is-the-default.md)).
 
 ## Implications
 
 - The loud key-up default now disagrees with recordings of acoustic pianos, electric pianos and a harpsichord. A change is the owner's call.
-- Public Nord demos are unlikely to give the pedal noise. It needs a recording from an instrument with a known pedal file, pedal only.
+- Public Nord demos are unlikely to give the pedal noise. The video of s3 is the first pedal-only hardware evidence, at phone quality; a line recording would fix the level.
 
 ## Follow-ups
 
