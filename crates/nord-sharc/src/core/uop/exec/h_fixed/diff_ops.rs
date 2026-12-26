@@ -128,7 +128,7 @@ fn saturation_and_wraparound_give_the_interpreters_values() {
     const MAX: u32 = 0x7FFF_FFFF;
     const MIN: u32 = 0x8000_0000;
     // (op, Rx, Ry, result with ALUSAT, result without) at the edges of the 32 bit range: Rx + Ry,
-    // Rx - Ry, -Rx (0x22), Rx + 1 (0x29), Rx - 1 (0x2A), ABS Rx (0x30). VERIFIED: the opcode
+    // Rx - Ry, -Rx (0x22), Rx + 1 (0x29), Rx - 1 (0x2A), ABS Rx (0x30). Same as: the opcode
     // meanings are the arms of `Core::fixed_alu`; the expected values are 2^32 arithmetic, and
     // the handler must agree with the interpreter on each (the rig compares the whole core).
     let cases: [(u8, u32, u32, u32, u32); 8] = [

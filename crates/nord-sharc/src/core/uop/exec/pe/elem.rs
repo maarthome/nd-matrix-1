@@ -10,7 +10,7 @@
 //! way `Core::float_result` / `Core::mul_result` do. [`elems`] borrows both elements at once (the
 //! two register files are disjoint fields of the core), which the paired kernels need.
 //!
-//! Provenance: VERIFIED equal to `Pe::exec` and to the interpreter (`Core::exec_compute_op` on
+//! Provenance: Tested equal to `Pe::exec` and to the interpreter (`Core::exec_compute_op` on
 //! PEx, then on the swapped view for PEy) in every written bit, including the hidden extension
 //! tag and low byte, by `kernel_ops_equal_interpreter_and_pe_exec` in `diff.rs`.
 use crate::core::float::Mode;
@@ -19,11 +19,11 @@ use crate::core::uop::kernels::{FlagsOut, F40};
 use crate::core::Core;
 
 /// ASTAT extra bit 10 (AF): the last ALU operation was floating-point.
-/// VERIFIED: `alu.rs` (`exec_compute_op` sets it for every float ALU op and leaves the
+/// Same as: `alu.rs` (`exec_compute_op` sets it for every float ALU op and leaves the
 /// multiplier alone), checked by `kernel_ops_equal_interpreter_and_pe_exec`.
 pub(in crate::core) const AF: u32 = 1 << 10;
 /// Position and width of the multiplier flags MN, MV, MU, MI in the ASTAT extra bits.
-/// VERIFIED: `float_ops.rs::mul_result`, checked by `kernel_ops_equal_interpreter_and_pe_exec`.
+/// Same as: `float_ops.rs::mul_result`, checked by `kernel_ops_equal_interpreter_and_pe_exec`.
 const MULT_SHIFT: u32 = 6;
 
 /// A processing element borrowed from the core for one handler.
