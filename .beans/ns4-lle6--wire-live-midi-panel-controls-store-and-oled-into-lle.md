@@ -18,8 +18,8 @@ To be playable as an instrument, the unified LLE engine (`ns4-lle5`) needs live 
 A musician can play the LLE engine live from a MIDI keyboard and the ND Matrix 1 panel UI, switch programs from their `.ns4b` backup, and see the real firmware OLED screens and LEDs respond in real time.
 
 ## Acceptance Criteria
-- [ ] (neutral half and plugin bridge done: `lle_io` rings, events, `LleInput`, `nord-plugin` `lle_bridge` forwards host MIDI with sample offsets; ARM0 queue injection blocked on `ns4-lle5`) Inject live MIDI (note on/off, velocity, channel aftertouch, CC, pitch bend, program change) into ARM0 input queues with lock-free ring buffers
-- [ ] (neutral half and plugin side done: `PanelEvent`, `panel_edit`, bridge turns moved host parameters into panel events with placeholder ids; real firmware ids and ARM0 wiring blocked on `ns4-lle5`) Map ND Matrix 1 panel knob/button/drawbar edits to ARM0 panel input events
+- [x] Inject live MIDI (note on/off, velocity, channel aftertouch, CC, pitch bend, program change) into ARM0 input queues with lock-free ring buffers (live worker, `lle_bridge/live.rs`; feature `lle`)
+- [x] Map ND Matrix 1 panel knob/button/drawbar edits to ARM0 panel input events (host parameters that are pots, `lle_bridge/controls.rs`; editor buttons are not forwarded)
 - [ ] Populate the ARM0 program store from the user's `.ns4b` backup (`ns4-pyqg`)
 - [ ] (neutral half and plugin read side done: `TelemetrySnapshot` seqlock channel, `LleTelemetry`, `LleBridge::poll_telemetry`; editor drawing and real data blocked on `ns4-lle5`) Stream real firmware OLED framebuffers (`ns4-2gdc`) and LED states back to the GUI via lock-free telemetry
 - [x] Unit tests for MIDI/panel event translation and telemetry snapshots (neutral layer: `crates/nord-core/src/lle_io/`, `tests/no_alloc_lle_io.rs`)
@@ -43,3 +43,10 @@ Default backend switch (`ns4-lle7`).
 - Waiting on `ns4-lle5`: a live plugin backend that calls these (and real panel ids from the GUI). Not decoded: LEDs, analog controls, most key ids, the store directory.
 
 2026-12-26 sweep: left: boxes 1 to 4. `LleEngine` takes `LleEvent`s and the plugin bridge fills the ring, but no live backend joins them (only `FakeBackend` is attached); most key ids, LEDs, the store directory and editor drawing are missing.
+
+## 2026-12-26: live backend (W13)
+
+- `lle_bridge/live.rs` (worker thread, frame ring, silence on underrun) and `live_engine.rs` (real `LleEngine`), cargo feature `lle`, `NS4_LLE_DIR`. The default engine does not change.
+- Measured 28x slower than real time through the plugin path ([lle-live-backend](../docs/research/lle-live-backend.md)); no audible check, no DAW run.
+- Left: boxes 3 (`.ns4b` program store) and 4 (editor drawing, LEDs).
+
