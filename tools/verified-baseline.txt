@@ -724,6 +724,8 @@ crates/nord-core/src/synth/p_words.rs :: fn verified :: no check named
 crates/nord-core/src/synth/pattern.rs :: fn pan_gains :: no check named
 crates/nord-core/src/synth/perf.rs :: const PLAIN_GATE_EIGHTHS :: no check named
 crates/nord-core/src/synth/perf.rs :: if !(self.arp_step_law && self.arp_consumes_notes()) { :: no check named
+crates/nord-core/src/synth/press_order.rs :: const HOLD_TICKS_PER_SEC :: no check named
+crates/nord-core/src/synth/press_order.rs :: const HOLD_WINDOW_TICKS :: no check named
 crates/nord-core/src/synth/render.rs :: LfoDestination::OscPitch => { :: no check named
 crates/nord-core/src/synth/render.rs :: const VOICE_OSC_SCALE :: no check named
 crates/nord-core/src/synth/render.rs :: let fw_chain = if self.osc_env_to_pitch { :: no check named
@@ -821,6 +823,7 @@ crates/nord-lle/src/fx_install_at.rs :: fn apply_unit_types :: no check named
 crates/nord-lle/src/fx_install_at.rs :: fn find_pump_lists :: no check named
 crates/nord-lle/src/fx_unit_edit.rs :: const PARENT :: no check named
 crates/nord-lle/src/fx_unit_edit.rs :: const UNIT_INDEX :: no check named
+crates/nord-lle/src/golden/fw/smp_tap.rs :: fn smp_tap_from_env :: no check named
 crates/nord-lle/src/golden/fw_routing.rs :: //! :: no check named
 crates/nord-lle/src/golden/tempo.rs :: const TEMPO_DM :: no check named
 crates/nord-lle/src/input.rs :: //! :: no check named
