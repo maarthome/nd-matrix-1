@@ -1,0 +1,2249 @@
+{
+ "checked": "2026-12-26",
+ "commit": "4c90019cf",
+ "clips_17": {
+  "lead_smooth": {
+   "base": {
+    "score": 0.93,
+    "presence_db": -1.35,
+    "brilliance_db": 1.25,
+    "rms_db": -3.39
+   },
+   "cutoff": {
+    "score": 1.69,
+    "presence_db": -1.93,
+    "brilliance_db": -4.35,
+    "rms_db": -3.03
+   },
+   "pitch": {
+    "score": 0.93,
+    "presence_db": -1.35,
+    "brilliance_db": 1.25,
+    "rms_db": -3.39
+   },
+   "loop": {
+    "score": 0.93,
+    "presence_db": -1.35,
+    "brilliance_db": 1.25,
+    "rms_db": -3.39
+   },
+   "pitchloop": {
+    "score": 0.93,
+    "presence_db": -1.35,
+    "brilliance_db": 1.25,
+    "rms_db": -3.39
+   },
+   "b3": {
+    "score": 0.93,
+    "presence_db": -1.35,
+    "brilliance_db": 1.25,
+    "rms_db": -3.39
+   },
+   "b3leslie": {
+    "score": 0.93,
+    "presence_db": -1.35,
+    "brilliance_db": 1.25,
+    "rms_db": -3.39
+   },
+   "reverb": {
+    "score": 0.93,
+    "presence_db": -1.35,
+    "brilliance_db": 1.25,
+    "rms_db": -3.39
+   },
+   "sustain": {
+    "score": 0.93,
+    "presence_db": -1.35,
+    "brilliance_db": 1.25,
+    "rms_db": -3.39
+   },
+   "release": {
+    "score": 0.93,
+    "presence_db": -1.35,
+    "brilliance_db": 1.25,
+    "rms_db": -3.39
+   },
+   "nowave": {
+    "score": 0.93,
+    "presence_db": -1.35,
+    "brilliance_db": 1.25,
+    "rms_db": -3.39
+   }
+  },
+  "lead_crunch": {
+   "base": {
+    "score": 2.13,
+    "presence_db": 3.64,
+    "brilliance_db": 2.25,
+    "rms_db": 0.1
+   },
+   "cutoff": {
+    "score": 1.92,
+    "presence_db": 3.07,
+    "brilliance_db": 1.6,
+    "rms_db": 0.29
+   },
+   "pitch": {
+    "score": 2.13,
+    "presence_db": 3.64,
+    "brilliance_db": 2.25,
+    "rms_db": 0.1
+   },
+   "loop": {
+    "score": 2.13,
+    "presence_db": 3.64,
+    "brilliance_db": 2.25,
+    "rms_db": 0.1
+   },
+   "pitchloop": {
+    "score": 2.13,
+    "presence_db": 3.64,
+    "brilliance_db": 2.25,
+    "rms_db": 0.1
+   },
+   "b3": {
+    "score": 2.13,
+    "presence_db": 3.64,
+    "brilliance_db": 2.25,
+    "rms_db": 0.1
+   },
+   "b3leslie": {
+    "score": 2.13,
+    "presence_db": 3.64,
+    "brilliance_db": 2.25,
+    "rms_db": 0.1
+   },
+   "reverb": {
+    "score": 2.13,
+    "presence_db": 3.64,
+    "brilliance_db": 2.25,
+    "rms_db": 0.1
+   },
+   "sustain": {
+    "score": 2.13,
+    "presence_db": 3.64,
+    "brilliance_db": 2.25,
+    "rms_db": 0.1
+   },
+   "release": {
+    "score": 2.13,
+    "presence_db": 3.64,
+    "brilliance_db": 2.25,
+    "rms_db": 0.1
+   },
+   "nowave": {
+    "score": 2.13,
+    "presence_db": 3.64,
+    "brilliance_db": 2.25,
+    "rms_db": 0.1
+   }
+  },
+  "pad_silk": {
+   "base": {
+    "score": 1.44,
+    "presence_db": 1.31,
+    "brilliance_db": 1.32,
+    "rms_db": -2.34
+   },
+   "cutoff": {
+    "score": 6.99,
+    "presence_db": 13.03,
+    "brilliance_db": 15.71,
+    "rms_db": -1.87
+   },
+   "pitch": {
+    "score": 1.44,
+    "presence_db": 1.31,
+    "brilliance_db": 1.32,
+    "rms_db": -2.34
+   },
+   "loop": {
+    "score": 1.44,
+    "presence_db": 1.31,
+    "brilliance_db": 1.32,
+    "rms_db": -2.34
+   },
+   "pitchloop": {
+    "score": 1.44,
+    "presence_db": 1.31,
+    "brilliance_db": 1.32,
+    "rms_db": -2.34
+   },
+   "b3": {
+    "score": 1.44,
+    "presence_db": 1.31,
+    "brilliance_db": 1.32,
+    "rms_db": -2.34
+   },
+   "b3leslie": {
+    "score": 1.44,
+    "presence_db": 1.31,
+    "brilliance_db": 1.32,
+    "rms_db": -2.34
+   },
+   "reverb": {
+    "score": 1.44,
+    "presence_db": 1.31,
+    "brilliance_db": 1.32,
+    "rms_db": -2.34
+   },
+   "sustain": {
+    "score": 1.44,
+    "presence_db": 1.31,
+    "brilliance_db": 1.32,
+    "rms_db": -2.34
+   },
+   "release": {
+    "score": 1.44,
+    "presence_db": 1.31,
+    "brilliance_db": 1.32,
+    "rms_db": -2.34
+   },
+   "nowave": {
+    "score": 1.44,
+    "presence_db": 1.31,
+    "brilliance_db": 1.32,
+    "rms_db": -2.34
+   }
+  },
+  "mega_line": {
+   "base": {
+    "score": 3.22,
+    "presence_db": -4.43,
+    "brilliance_db": -1.74,
+    "rms_db": -1.33
+   },
+   "cutoff": {
+    "score": 5.97,
+    "presence_db": -9.06,
+    "brilliance_db": -11.25,
+    "rms_db": -1.39
+   },
+   "pitch": {
+    "score": 3.22,
+    "presence_db": -4.43,
+    "brilliance_db": -1.74,
+    "rms_db": -1.33
+   },
+   "loop": {
+    "score": 3.22,
+    "presence_db": -4.43,
+    "brilliance_db": -1.74,
+    "rms_db": -1.33
+   },
+   "pitchloop": {
+    "score": 3.22,
+    "presence_db": -4.43,
+    "brilliance_db": -1.74,
+    "rms_db": -1.33
+   },
+   "b3": {
+    "score": 3.22,
+    "presence_db": -4.43,
+    "brilliance_db": -1.74,
+    "rms_db": -1.33
+   },
+   "b3leslie": {
+    "score": 3.22,
+    "presence_db": -4.43,
+    "brilliance_db": -1.74,
+    "rms_db": -1.33
+   },
+   "reverb": {
+    "score": 3.22,
+    "presence_db": -4.43,
+    "brilliance_db": -1.74,
+    "rms_db": -1.33
+   },
+   "sustain": {
+    "score": 3.22,
+    "presence_db": -4.43,
+    "brilliance_db": -1.74,
+    "rms_db": -1.33
+   },
+   "release": {
+    "score": 3.22,
+    "presence_db": -4.43,
+    "brilliance_db": -1.74,
+    "rms_db": -1.33
+   },
+   "nowave": {
+    "score": 3.22,
+    "presence_db": -4.43,
+    "brilliance_db": -1.74,
+    "rms_db": -1.33
+   }
+  },
+  "sci_fi_80s": {
+   "base": {
+    "score": 1.65,
+    "presence_db": -0.86,
+    "brilliance_db": 2.45,
+    "rms_db": 1.71
+   },
+   "cutoff": {
+    "score": 2.22,
+    "presence_db": 1.17,
+    "brilliance_db": 3.13,
+    "rms_db": 2.02
+   },
+   "pitch": {
+    "score": 1.65,
+    "presence_db": -0.86,
+    "brilliance_db": 2.45,
+    "rms_db": 1.71
+   },
+   "loop": {
+    "score": 1.65,
+    "presence_db": -0.86,
+    "brilliance_db": 2.45,
+    "rms_db": 1.71
+   },
+   "pitchloop": {
+    "score": 1.65,
+    "presence_db": -0.86,
+    "brilliance_db": 2.45,
+    "rms_db": 1.71
+   },
+   "b3": {
+    "score": 1.65,
+    "presence_db": -0.86,
+    "brilliance_db": 2.45,
+    "rms_db": 1.71
+   },
+   "b3leslie": {
+    "score": 1.65,
+    "presence_db": -0.86,
+    "brilliance_db": 2.45,
+    "rms_db": 1.71
+   },
+   "reverb": {
+    "score": 1.65,
+    "presence_db": -0.86,
+    "brilliance_db": 2.45,
+    "rms_db": 1.71
+   },
+   "sustain": {
+    "score": 1.65,
+    "presence_db": -0.86,
+    "brilliance_db": 2.45,
+    "rms_db": 1.71
+   },
+   "release": {
+    "score": 1.65,
+    "presence_db": -0.86,
+    "brilliance_db": 2.45,
+    "rms_db": 1.71
+   },
+   "nowave": {
+    "score": 1.65,
+    "presence_db": -0.86,
+    "brilliance_db": 2.45,
+    "rms_db": 1.71
+   }
+  },
+  "leaky_stabs": {
+   "base": {
+    "score": 1.61,
+    "presence_db": 1.88,
+    "brilliance_db": 3.03,
+    "rms_db": -6.77
+   },
+   "cutoff": {
+    "score": 1.7,
+    "presence_db": 2.04,
+    "brilliance_db": 3.2,
+    "rms_db": -6.72
+   },
+   "pitch": {
+    "score": 1.61,
+    "presence_db": 1.88,
+    "brilliance_db": 3.03,
+    "rms_db": -6.77
+   },
+   "loop": {
+    "score": 1.61,
+    "presence_db": 1.88,
+    "brilliance_db": 3.03,
+    "rms_db": -6.77
+   },
+   "pitchloop": {
+    "score": 1.61,
+    "presence_db": 1.88,
+    "brilliance_db": 3.03,
+    "rms_db": -6.77
+   },
+   "b3": {
+    "score": 1.61,
+    "presence_db": 1.88,
+    "brilliance_db": 3.03,
+    "rms_db": -6.77
+   },
+   "b3leslie": {
+    "score": 1.61,
+    "presence_db": 1.88,
+    "brilliance_db": 3.03,
+    "rms_db": -6.77
+   },
+   "reverb": {
+    "score": 1.61,
+    "presence_db": 1.88,
+    "brilliance_db": 3.03,
+    "rms_db": -6.77
+   },
+   "sustain": {
+    "score": 1.61,
+    "presence_db": 1.88,
+    "brilliance_db": 3.03,
+    "rms_db": -6.77
+   },
+   "release": {
+    "score": 1.61,
+    "presence_db": 1.88,
+    "brilliance_db": 3.03,
+    "rms_db": -6.77
+   },
+   "nowave": {
+    "score": 1.61,
+    "presence_db": 1.88,
+    "brilliance_db": 3.03,
+    "rms_db": -6.77
+   }
+  },
+  "filter_bank": {
+   "base": {
+    "score": 2.87,
+    "presence_db": -2.14,
+    "brilliance_db": -2.89,
+    "rms_db": -5.59
+   },
+   "cutoff": {
+    "score": 2.77,
+    "presence_db": -2.05,
+    "brilliance_db": -2.39,
+    "rms_db": -5.77
+   },
+   "pitch": {
+    "score": 2.87,
+    "presence_db": -2.14,
+    "brilliance_db": -2.89,
+    "rms_db": -5.59
+   },
+   "loop": {
+    "score": 2.87,
+    "presence_db": -2.14,
+    "brilliance_db": -2.89,
+    "rms_db": -5.59
+   },
+   "pitchloop": {
+    "score": 2.87,
+    "presence_db": -2.14,
+    "brilliance_db": -2.89,
+    "rms_db": -5.59
+   },
+   "b3": {
+    "score": 2.87,
+    "presence_db": -2.14,
+    "brilliance_db": -2.89,
+    "rms_db": -5.59
+   },
+   "b3leslie": {
+    "score": 2.87,
+    "presence_db": -2.14,
+    "brilliance_db": -2.89,
+    "rms_db": -5.59
+   },
+   "reverb": {
+    "score": 2.87,
+    "presence_db": -2.14,
+    "brilliance_db": -2.89,
+    "rms_db": -5.59
+   },
+   "sustain": {
+    "score": 2.87,
+    "presence_db": -2.14,
+    "brilliance_db": -2.89,
+    "rms_db": -5.59
+   },
+   "release": {
+    "score": 2.87,
+    "presence_db": -2.14,
+    "brilliance_db": -2.89,
+    "rms_db": -5.59
+   },
+   "nowave": {
+    "score": 2.87,
+    "presence_db": -2.14,
+    "brilliance_db": -2.89,
+    "rms_db": -5.59
+   }
+  },
+  "phat_3osc": {
+   "base": {
+    "score": 2.46,
+    "presence_db": 2.81,
+    "brilliance_db": 0.51,
+    "rms_db": -4.7
+   },
+   "cutoff": {
+    "score": 2.6,
+    "presence_db": 2.9,
+    "brilliance_db": 1.04,
+    "rms_db": -4.65
+   },
+   "pitch": {
+    "score": 2.46,
+    "presence_db": 2.81,
+    "brilliance_db": 0.51,
+    "rms_db": -4.7
+   },
+   "loop": {
+    "score": 2.46,
+    "presence_db": 2.81,
+    "brilliance_db": 0.51,
+    "rms_db": -4.7
+   },
+   "pitchloop": {
+    "score": 2.46,
+    "presence_db": 2.81,
+    "brilliance_db": 0.51,
+    "rms_db": -4.7
+   },
+   "b3": {
+    "score": 2.46,
+    "presence_db": 2.81,
+    "brilliance_db": 0.51,
+    "rms_db": -4.7
+   },
+   "b3leslie": {
+    "score": 2.46,
+    "presence_db": 2.81,
+    "brilliance_db": 0.51,
+    "rms_db": -4.7
+   },
+   "reverb": {
+    "score": 2.46,
+    "presence_db": 2.81,
+    "brilliance_db": 0.51,
+    "rms_db": -4.7
+   },
+   "sustain": {
+    "score": 2.46,
+    "presence_db": 2.81,
+    "brilliance_db": 0.51,
+    "rms_db": -4.7
+   },
+   "release": {
+    "score": 2.46,
+    "presence_db": 2.81,
+    "brilliance_db": 0.51,
+    "rms_db": -4.7
+   },
+   "nowave": {
+    "score": 2.46,
+    "presence_db": 2.81,
+    "brilliance_db": 0.51,
+    "rms_db": -4.7
+   }
+  },
+  "horizon_whl": {
+   "base": {
+    "score": 1.82,
+    "presence_db": 1.28,
+    "brilliance_db": 3.61,
+    "rms_db": -1.93
+   },
+   "cutoff": {
+    "score": 1.73,
+    "presence_db": -2.14,
+    "brilliance_db": -1.07,
+    "rms_db": -2.09
+   },
+   "pitch": {
+    "score": 1.82,
+    "presence_db": 1.28,
+    "brilliance_db": 3.61,
+    "rms_db": -1.93
+   },
+   "loop": {
+    "score": 1.82,
+    "presence_db": 1.28,
+    "brilliance_db": 3.61,
+    "rms_db": -1.93
+   },
+   "pitchloop": {
+    "score": 1.82,
+    "presence_db": 1.28,
+    "brilliance_db": 3.61,
+    "rms_db": -1.93
+   },
+   "b3": {
+    "score": 1.82,
+    "presence_db": 1.28,
+    "brilliance_db": 3.61,
+    "rms_db": -1.93
+   },
+   "b3leslie": {
+    "score": 1.82,
+    "presence_db": 1.28,
+    "brilliance_db": 3.61,
+    "rms_db": -1.93
+   },
+   "reverb": {
+    "score": 1.82,
+    "presence_db": 1.28,
+    "brilliance_db": 3.61,
+    "rms_db": -1.93
+   },
+   "sustain": {
+    "score": 1.82,
+    "presence_db": 1.28,
+    "brilliance_db": 3.61,
+    "rms_db": -1.93
+   },
+   "release": {
+    "score": 1.82,
+    "presence_db": 1.28,
+    "brilliance_db": 3.61,
+    "rms_db": -1.93
+   },
+   "nowave": {
+    "score": 1.82,
+    "presence_db": 1.28,
+    "brilliance_db": 3.61,
+    "rms_db": -1.93
+   }
+  },
+  "sweep_12db": {
+   "base": {
+    "score": 3.12,
+    "presence_db": -5.57,
+    "brilliance_db": -5.81,
+    "rms_db": 5.8
+   },
+   "cutoff": {
+    "score": 2.93,
+    "presence_db": -1.37,
+    "brilliance_db": -6.5,
+    "rms_db": 5.14
+   },
+   "pitch": {
+    "score": 3.12,
+    "presence_db": -5.57,
+    "brilliance_db": -5.81,
+    "rms_db": 5.8
+   },
+   "loop": {
+    "score": 3.12,
+    "presence_db": -5.57,
+    "brilliance_db": -5.81,
+    "rms_db": 5.8
+   },
+   "pitchloop": {
+    "score": 3.12,
+    "presence_db": -5.57,
+    "brilliance_db": -5.81,
+    "rms_db": 5.8
+   },
+   "b3": {
+    "score": 3.12,
+    "presence_db": -5.57,
+    "brilliance_db": -5.81,
+    "rms_db": 5.8
+   },
+   "b3leslie": {
+    "score": 3.12,
+    "presence_db": -5.57,
+    "brilliance_db": -5.81,
+    "rms_db": 5.8
+   },
+   "reverb": {
+    "score": 3.12,
+    "presence_db": -5.57,
+    "brilliance_db": -5.81,
+    "rms_db": 5.8
+   },
+   "sustain": {
+    "score": 3.12,
+    "presence_db": -5.57,
+    "brilliance_db": -5.81,
+    "rms_db": 5.8
+   },
+   "release": {
+    "score": 3.12,
+    "presence_db": -5.57,
+    "brilliance_db": -5.81,
+    "rms_db": 5.8
+   },
+   "nowave": {
+    "score": 3.12,
+    "presence_db": -5.57,
+    "brilliance_db": -5.81,
+    "rms_db": 5.8
+   }
+  },
+  "sine_pluck": {
+   "base": {
+    "score": 12.18,
+    "presence_db": -35.64,
+    "brilliance_db": -17.01,
+    "rms_db": 0.29
+   },
+   "cutoff": {
+    "score": 14.47,
+    "presence_db": -40.23,
+    "brilliance_db": -18.73,
+    "rms_db": -0.51
+   },
+   "pitch": {
+    "score": 12.18,
+    "presence_db": -35.64,
+    "brilliance_db": -17.01,
+    "rms_db": 0.29
+   },
+   "loop": {
+    "score": 12.18,
+    "presence_db": -35.64,
+    "brilliance_db": -17.01,
+    "rms_db": 0.29
+   },
+   "pitchloop": {
+    "score": 12.18,
+    "presence_db": -35.64,
+    "brilliance_db": -17.01,
+    "rms_db": 0.29
+   },
+   "b3": {
+    "score": 12.18,
+    "presence_db": -35.64,
+    "brilliance_db": -17.01,
+    "rms_db": 0.29
+   },
+   "b3leslie": {
+    "score": 12.18,
+    "presence_db": -35.64,
+    "brilliance_db": -17.01,
+    "rms_db": 0.29
+   },
+   "reverb": {
+    "score": 12.18,
+    "presence_db": -35.64,
+    "brilliance_db": -17.01,
+    "rms_db": 0.29
+   },
+   "sustain": {
+    "score": 12.18,
+    "presence_db": -35.64,
+    "brilliance_db": -17.01,
+    "rms_db": 0.29
+   },
+   "release": {
+    "score": 12.18,
+    "presence_db": -35.64,
+    "brilliance_db": -17.01,
+    "rms_db": 0.29
+   },
+   "nowave": {
+    "score": 12.18,
+    "presence_db": -35.64,
+    "brilliance_db": -17.01,
+    "rms_db": 0.29
+   }
+  },
+  "ag_blip_saw": {
+   "base": {
+    "score": 5.31,
+    "presence_db": 0.02,
+    "brilliance_db": -0.5,
+    "rms_db": -11.31
+   },
+   "cutoff": {
+    "score": 5.31,
+    "presence_db": 0.02,
+    "brilliance_db": -0.5,
+    "rms_db": -11.31
+   },
+   "pitch": {
+    "score": 5.31,
+    "presence_db": 0.02,
+    "brilliance_db": -0.5,
+    "rms_db": -11.31
+   },
+   "loop": {
+    "score": 5.31,
+    "presence_db": 0.02,
+    "brilliance_db": -0.5,
+    "rms_db": -11.31
+   },
+   "pitchloop": {
+    "score": 5.31,
+    "presence_db": 0.02,
+    "brilliance_db": -0.5,
+    "rms_db": -11.31
+   },
+   "b3": {
+    "score": 5.31,
+    "presence_db": 0.02,
+    "brilliance_db": -0.5,
+    "rms_db": -11.31
+   },
+   "b3leslie": {
+    "score": 5.31,
+    "presence_db": 0.02,
+    "brilliance_db": -0.5,
+    "rms_db": -11.31
+   },
+   "reverb": {
+    "score": 5.31,
+    "presence_db": 0.02,
+    "brilliance_db": -0.5,
+    "rms_db": -11.31
+   },
+   "sustain": {
+    "score": 5.31,
+    "presence_db": 0.02,
+    "brilliance_db": -0.5,
+    "rms_db": -11.31
+   },
+   "release": {
+    "score": 5.31,
+    "presence_db": 0.02,
+    "brilliance_db": -0.5,
+    "rms_db": -11.31
+   },
+   "nowave": {
+    "score": 5.31,
+    "presence_db": 0.02,
+    "brilliance_db": -0.5,
+    "rms_db": -11.31
+   }
+  },
+  "ag_blip_square": {
+   "base": {
+    "score": 3.29,
+    "presence_db": 0.07,
+    "brilliance_db": 0.24,
+    "rms_db": -11.2
+   },
+   "cutoff": {
+    "score": 3.29,
+    "presence_db": 0.07,
+    "brilliance_db": 0.24,
+    "rms_db": -11.2
+   },
+   "pitch": {
+    "score": 3.29,
+    "presence_db": 0.07,
+    "brilliance_db": 0.24,
+    "rms_db": -11.2
+   },
+   "loop": {
+    "score": 3.29,
+    "presence_db": 0.07,
+    "brilliance_db": 0.24,
+    "rms_db": -11.2
+   },
+   "pitchloop": {
+    "score": 3.29,
+    "presence_db": 0.07,
+    "brilliance_db": 0.24,
+    "rms_db": -11.2
+   },
+   "b3": {
+    "score": 3.29,
+    "presence_db": 0.07,
+    "brilliance_db": 0.24,
+    "rms_db": -11.2
+   },
+   "b3leslie": {
+    "score": 3.29,
+    "presence_db": 0.07,
+    "brilliance_db": 0.24,
+    "rms_db": -11.2
+   },
+   "reverb": {
+    "score": 3.29,
+    "presence_db": 0.07,
+    "brilliance_db": 0.24,
+    "rms_db": -11.2
+   },
+   "sustain": {
+    "score": 3.29,
+    "presence_db": 0.07,
+    "brilliance_db": 0.24,
+    "rms_db": -11.2
+   },
+   "release": {
+    "score": 3.29,
+    "presence_db": 0.07,
+    "brilliance_db": 0.24,
+    "rms_db": -11.2
+   },
+   "nowave": {
+    "score": 3.29,
+    "presence_db": 0.07,
+    "brilliance_db": 0.24,
+    "rms_db": -11.2
+   }
+  },
+  "ag_zap_saw": {
+   "base": {
+    "score": 9.3,
+    "presence_db": -3.18,
+    "brilliance_db": -10.0,
+    "rms_db": 6.99
+   },
+   "cutoff": {
+    "score": 16.24,
+    "presence_db": -0.1,
+    "brilliance_db": -3.82,
+    "rms_db": 2.14
+   },
+   "pitch": {
+    "score": 9.3,
+    "presence_db": -3.18,
+    "brilliance_db": -10.0,
+    "rms_db": 6.99
+   },
+   "loop": {
+    "score": 9.3,
+    "presence_db": -3.18,
+    "brilliance_db": -10.0,
+    "rms_db": 6.99
+   },
+   "pitchloop": {
+    "score": 9.3,
+    "presence_db": -3.18,
+    "brilliance_db": -10.0,
+    "rms_db": 6.99
+   },
+   "b3": {
+    "score": 9.3,
+    "presence_db": -3.18,
+    "brilliance_db": -10.0,
+    "rms_db": 6.99
+   },
+   "b3leslie": {
+    "score": 9.3,
+    "presence_db": -3.18,
+    "brilliance_db": -10.0,
+    "rms_db": 6.99
+   },
+   "reverb": {
+    "score": 9.3,
+    "presence_db": -3.18,
+    "brilliance_db": -10.0,
+    "rms_db": 6.99
+   },
+   "sustain": {
+    "score": 9.3,
+    "presence_db": -3.18,
+    "brilliance_db": -10.0,
+    "rms_db": 6.99
+   },
+   "release": {
+    "score": 9.3,
+    "presence_db": -3.18,
+    "brilliance_db": -10.0,
+    "rms_db": 6.99
+   },
+   "nowave": {
+    "score": 9.3,
+    "presence_db": -3.18,
+    "brilliance_db": -10.0,
+    "rms_db": 6.99
+   }
+  },
+  "ag_supersaw_0": {
+   "base": {
+    "score": 6.07,
+    "presence_db": 2.81,
+    "brilliance_db": 1.78,
+    "rms_db": -8.12
+   },
+   "cutoff": {
+    "score": 6.07,
+    "presence_db": 2.81,
+    "brilliance_db": 1.78,
+    "rms_db": -8.12
+   },
+   "pitch": {
+    "score": 6.07,
+    "presence_db": 2.81,
+    "brilliance_db": 1.78,
+    "rms_db": -8.12
+   },
+   "loop": {
+    "score": 6.07,
+    "presence_db": 2.81,
+    "brilliance_db": 1.78,
+    "rms_db": -8.12
+   },
+   "pitchloop": {
+    "score": 6.07,
+    "presence_db": 2.81,
+    "brilliance_db": 1.78,
+    "rms_db": -8.12
+   },
+   "b3": {
+    "score": 6.07,
+    "presence_db": 2.81,
+    "brilliance_db": 1.78,
+    "rms_db": -8.12
+   },
+   "b3leslie": {
+    "score": 6.07,
+    "presence_db": 2.81,
+    "brilliance_db": 1.78,
+    "rms_db": -8.12
+   },
+   "reverb": {
+    "score": 6.07,
+    "presence_db": 2.81,
+    "brilliance_db": 1.78,
+    "rms_db": -8.12
+   },
+   "sustain": {
+    "score": 6.07,
+    "presence_db": 2.81,
+    "brilliance_db": 1.78,
+    "rms_db": -8.12
+   },
+   "release": {
+    "score": 6.07,
+    "presence_db": 2.81,
+    "brilliance_db": 1.78,
+    "rms_db": -8.12
+   },
+   "nowave": {
+    "score": 6.07,
+    "presence_db": 2.81,
+    "brilliance_db": 1.78,
+    "rms_db": -8.12
+   }
+  },
+  "ag_supersaw_3": {
+   "base": {
+    "score": 5.56,
+    "presence_db": -0.77,
+    "brilliance_db": -0.93,
+    "rms_db": -3.97
+   },
+   "cutoff": {
+    "score": 5.56,
+    "presence_db": -0.77,
+    "brilliance_db": -0.93,
+    "rms_db": -3.97
+   },
+   "pitch": {
+    "score": 5.56,
+    "presence_db": -0.77,
+    "brilliance_db": -0.93,
+    "rms_db": -3.97
+   },
+   "loop": {
+    "score": 5.56,
+    "presence_db": -0.77,
+    "brilliance_db": -0.93,
+    "rms_db": -3.97
+   },
+   "pitchloop": {
+    "score": 5.56,
+    "presence_db": -0.77,
+    "brilliance_db": -0.93,
+    "rms_db": -3.97
+   },
+   "b3": {
+    "score": 5.56,
+    "presence_db": -0.77,
+    "brilliance_db": -0.93,
+    "rms_db": -3.97
+   },
+   "b3leslie": {
+    "score": 5.56,
+    "presence_db": -0.77,
+    "brilliance_db": -0.93,
+    "rms_db": -3.97
+   },
+   "reverb": {
+    "score": 5.56,
+    "presence_db": -0.77,
+    "brilliance_db": -0.93,
+    "rms_db": -3.97
+   },
+   "sustain": {
+    "score": 5.56,
+    "presence_db": -0.77,
+    "brilliance_db": -0.93,
+    "rms_db": -3.97
+   },
+   "release": {
+    "score": 5.56,
+    "presence_db": -0.77,
+    "brilliance_db": -0.93,
+    "rms_db": -3.97
+   },
+   "nowave": {
+    "score": 5.56,
+    "presence_db": -0.77,
+    "brilliance_db": -0.93,
+    "rms_db": -3.97
+   }
+  },
+  "ag_supersaw_10": {
+   "base": {
+    "score": 4.93,
+    "presence_db": 0.01,
+    "brilliance_db": -0.01,
+    "rms_db": -5.3
+   },
+   "cutoff": {
+    "score": 4.93,
+    "presence_db": 0.01,
+    "brilliance_db": -0.01,
+    "rms_db": -5.3
+   },
+   "pitch": {
+    "score": 4.93,
+    "presence_db": 0.01,
+    "brilliance_db": -0.01,
+    "rms_db": -5.3
+   },
+   "loop": {
+    "score": 4.93,
+    "presence_db": 0.01,
+    "brilliance_db": -0.01,
+    "rms_db": -5.3
+   },
+   "pitchloop": {
+    "score": 4.93,
+    "presence_db": 0.01,
+    "brilliance_db": -0.01,
+    "rms_db": -5.3
+   },
+   "b3": {
+    "score": 4.93,
+    "presence_db": 0.01,
+    "brilliance_db": -0.01,
+    "rms_db": -5.3
+   },
+   "b3leslie": {
+    "score": 4.93,
+    "presence_db": 0.01,
+    "brilliance_db": -0.01,
+    "rms_db": -5.3
+   },
+   "reverb": {
+    "score": 4.93,
+    "presence_db": 0.01,
+    "brilliance_db": -0.01,
+    "rms_db": -5.3
+   },
+   "sustain": {
+    "score": 4.93,
+    "presence_db": 0.01,
+    "brilliance_db": -0.01,
+    "rms_db": -5.3
+   },
+   "release": {
+    "score": 4.93,
+    "presence_db": 0.01,
+    "brilliance_db": -0.01,
+    "rms_db": -5.3
+   },
+   "nowave": {
+    "score": 4.93,
+    "presence_db": 0.01,
+    "brilliance_db": -0.01,
+    "rms_db": -5.3
+   }
+  }
+ },
+ "demo_segments": {
+  "fx_amp": {
+   "default": {
+    "score": 4.23,
+    "presence_db": 3.93,
+    "rms_db": -0.71
+   },
+   "b3": {
+    "score": 4.23,
+    "presence_db": 3.93,
+    "rms_db": -0.71
+   },
+   "b3leslie": {
+    "score": 4.23,
+    "presence_db": 3.93,
+    "rms_db": -0.71
+   },
+   "reverb": {
+    "score": 4.23,
+    "presence_db": 3.93,
+    "rms_db": -0.71
+   },
+   "sustain": {
+    "score": 4.23,
+    "presence_db": 3.93,
+    "rms_db": -0.71
+   },
+   "rel-time": {
+    "score": 4.23,
+    "presence_db": 3.93,
+    "rms_db": -0.71
+   },
+   "rel-shaped": {
+    "score": 4.23,
+    "presence_db": 3.93,
+    "rms_db": -0.71
+   },
+   "rel-soft": {
+    "score": 4.23,
+    "presence_db": 3.93,
+    "rms_db": -0.71
+   },
+   "release-all": {
+    "score": 4.23,
+    "presence_db": 3.93,
+    "rms_db": -0.71
+   },
+   "sample-pitch-loop": {
+    "score": 4.23,
+    "presence_db": 3.93,
+    "rms_db": -0.71
+   },
+   "cutoff": {
+    "score": 4.23,
+    "presence_db": 3.93,
+    "rms_db": -0.71
+   },
+   "nowave": {
+    "score": 4.23,
+    "presence_db": 3.93,
+    "rms_db": -0.71
+   }
+  },
+  "fx_reverb": {
+   "default": {
+    "score": 2.93,
+    "presence_db": 2.38,
+    "rms_db": -7.21
+   },
+   "b3": {
+    "score": 4.82,
+    "presence_db": 3.74,
+    "rms_db": -7.03
+   },
+   "b3leslie": {
+    "score": 4.82,
+    "presence_db": 3.74,
+    "rms_db": -7.03
+   },
+   "reverb": {
+    "score": 2.93,
+    "presence_db": 2.38,
+    "rms_db": -7.21
+   },
+   "sustain": {
+    "score": 2.93,
+    "presence_db": 2.38,
+    "rms_db": -7.21
+   },
+   "rel-time": {
+    "score": 2.93,
+    "presence_db": 2.38,
+    "rms_db": -7.21
+   },
+   "rel-shaped": {
+    "score": 2.93,
+    "presence_db": 2.38,
+    "rms_db": -7.21
+   },
+   "rel-soft": {
+    "score": 2.93,
+    "presence_db": 2.38,
+    "rms_db": -7.21
+   },
+   "release-all": {
+    "score": 2.93,
+    "presence_db": 2.38,
+    "rms_db": -7.21
+   },
+   "sample-pitch-loop": {
+    "score": 3.14,
+    "presence_db": 1.9,
+    "rms_db": -6.68
+   },
+   "cutoff": {
+    "score": 2.93,
+    "presence_db": 2.38,
+    "rms_db": -7.21
+   },
+   "nowave": {
+    "score": 2.93,
+    "presence_db": 2.38,
+    "rms_db": -7.21
+   }
+  },
+  "organ_b3": {
+   "default": {
+    "score": 4.42,
+    "presence_db": -10.35,
+    "rms_db": -9.08
+   },
+   "b3": {
+    "score": 7.79,
+    "presence_db": -14.31,
+    "rms_db": -5.95
+   },
+   "b3leslie": {
+    "score": 5.43,
+    "presence_db": -0.43,
+    "rms_db": -14.41
+   },
+   "reverb": {
+    "score": 4.42,
+    "presence_db": -10.35,
+    "rms_db": -9.08
+   },
+   "sustain": {
+    "score": 4.42,
+    "presence_db": -10.35,
+    "rms_db": -9.08
+   },
+   "rel-time": {
+    "score": 4.42,
+    "presence_db": -10.35,
+    "rms_db": -9.08
+   },
+   "rel-shaped": {
+    "score": 4.42,
+    "presence_db": -10.35,
+    "rms_db": -9.08
+   },
+   "rel-soft": {
+    "score": 4.42,
+    "presence_db": -10.35,
+    "rms_db": -9.08
+   },
+   "release-all": {
+    "score": 4.42,
+    "presence_db": -10.35,
+    "rms_db": -9.08
+   },
+   "sample-pitch-loop": {
+    "score": 4.42,
+    "presence_db": -10.35,
+    "rms_db": -9.08
+   },
+   "cutoff": {
+    "score": 4.42,
+    "presence_db": -10.35,
+    "rms_db": -9.08
+   },
+   "nowave": {
+    "score": 4.42,
+    "presence_db": -10.35,
+    "rms_db": -9.08
+   }
+  },
+  "organ_pipe": {
+   "default": {
+    "score": 1.67,
+    "presence_db": 1.1,
+    "rms_db": -2.18
+   },
+   "b3": {
+    "score": 1.67,
+    "presence_db": 1.1,
+    "rms_db": -2.18
+   },
+   "b3leslie": {
+    "score": 1.67,
+    "presence_db": 1.1,
+    "rms_db": -2.18
+   },
+   "reverb": {
+    "score": 1.67,
+    "presence_db": 1.1,
+    "rms_db": -2.18
+   },
+   "sustain": {
+    "score": 1.67,
+    "presence_db": 1.1,
+    "rms_db": -2.17
+   },
+   "rel-time": {
+    "score": 1.67,
+    "presence_db": 1.1,
+    "rms_db": -2.18
+   },
+   "rel-shaped": {
+    "score": 1.67,
+    "presence_db": 1.1,
+    "rms_db": -2.18
+   },
+   "rel-soft": {
+    "score": 1.67,
+    "presence_db": 1.1,
+    "rms_db": -2.18
+   },
+   "release-all": {
+    "score": 1.67,
+    "presence_db": 1.1,
+    "rms_db": -2.18
+   },
+   "sample-pitch-loop": {
+    "score": 1.67,
+    "presence_db": 1.43,
+    "rms_db": -2.27
+   },
+   "cutoff": {
+    "score": 1.28,
+    "presence_db": 1.09,
+    "rms_db": -1.87
+   },
+   "nowave": {
+    "score": 1.67,
+    "presence_db": 1.1,
+    "rms_db": -2.18
+   }
+  },
+  "organ_vox": {
+   "default": {
+    "score": 3.4,
+    "presence_db": 1.06,
+    "rms_db": -5.6
+   },
+   "b3": {
+    "score": 3.4,
+    "presence_db": 1.06,
+    "rms_db": -5.6
+   },
+   "b3leslie": {
+    "score": 3.4,
+    "presence_db": 1.06,
+    "rms_db": -5.6
+   },
+   "reverb": {
+    "score": 3.4,
+    "presence_db": 1.06,
+    "rms_db": -5.6
+   },
+   "sustain": {
+    "score": 3.4,
+    "presence_db": 1.06,
+    "rms_db": -5.6
+   },
+   "rel-time": {
+    "score": 3.4,
+    "presence_db": 1.06,
+    "rms_db": -5.6
+   },
+   "rel-shaped": {
+    "score": 3.4,
+    "presence_db": 1.06,
+    "rms_db": -5.6
+   },
+   "rel-soft": {
+    "score": 3.4,
+    "presence_db": 1.06,
+    "rms_db": -5.6
+   },
+   "release-all": {
+    "score": 3.4,
+    "presence_db": 1.06,
+    "rms_db": -5.6
+   },
+   "sample-pitch-loop": {
+    "score": 3.4,
+    "presence_db": 1.06,
+    "rms_db": -5.6
+   },
+   "cutoff": {
+    "score": 3.4,
+    "presence_db": 1.06,
+    "rms_db": -5.6
+   },
+   "nowave": {
+    "score": 3.4,
+    "presence_db": 1.06,
+    "rms_db": -5.6
+   }
+  },
+  "piano_dry": {
+   "default": {
+    "score": 1.79,
+    "presence_db": 1.25,
+    "rms_db": 3.58
+   },
+   "b3": {
+    "score": 1.79,
+    "presence_db": 1.25,
+    "rms_db": 3.58
+   },
+   "b3leslie": {
+    "score": 1.79,
+    "presence_db": 1.25,
+    "rms_db": 3.58
+   },
+   "reverb": {
+    "score": 1.79,
+    "presence_db": 1.25,
+    "rms_db": 3.58
+   },
+   "sustain": {
+    "score": 1.79,
+    "presence_db": 1.25,
+    "rms_db": 3.58
+   },
+   "rel-time": {
+    "score": 1.79,
+    "presence_db": 1.27,
+    "rms_db": 3.55
+   },
+   "rel-shaped": {
+    "score": 1.79,
+    "presence_db": 1.25,
+    "rms_db": 3.58
+   },
+   "rel-soft": {
+    "score": 1.79,
+    "presence_db": 1.25,
+    "rms_db": 3.58
+   },
+   "release-all": {
+    "score": 1.79,
+    "presence_db": 1.27,
+    "rms_db": 3.55
+   },
+   "sample-pitch-loop": {
+    "score": 1.79,
+    "presence_db": 1.25,
+    "rms_db": 3.58
+   },
+   "cutoff": {
+    "score": 1.79,
+    "presence_db": 1.25,
+    "rms_db": 3.58
+   },
+   "nowave": {
+    "score": 1.79,
+    "presence_db": 1.25,
+    "rms_db": 3.58
+   }
+  },
+  "piano_felt": {
+   "default": {
+    "score": 2.32,
+    "presence_db": 0.37,
+    "rms_db": 3.14
+   },
+   "b3": {
+    "score": 2.32,
+    "presence_db": 0.37,
+    "rms_db": 3.14
+   },
+   "b3leslie": {
+    "score": 2.32,
+    "presence_db": 0.37,
+    "rms_db": 3.14
+   },
+   "reverb": {
+    "score": 2.32,
+    "presence_db": 0.37,
+    "rms_db": 3.14
+   },
+   "sustain": {
+    "score": 2.32,
+    "presence_db": 0.37,
+    "rms_db": 3.14
+   },
+   "rel-time": {
+    "score": 2.33,
+    "presence_db": 0.38,
+    "rms_db": 3.09
+   },
+   "rel-shaped": {
+    "score": 2.32,
+    "presence_db": 0.37,
+    "rms_db": 3.14
+   },
+   "rel-soft": {
+    "score": 2.32,
+    "presence_db": 0.37,
+    "rms_db": 3.14
+   },
+   "release-all": {
+    "score": 2.33,
+    "presence_db": 0.38,
+    "rms_db": 3.09
+   },
+   "sample-pitch-loop": {
+    "score": 2.32,
+    "presence_db": 0.37,
+    "rms_db": 3.14
+   },
+   "cutoff": {
+    "score": 2.32,
+    "presence_db": 0.37,
+    "rms_db": 3.14
+   },
+   "nowave": {
+    "score": 2.32,
+    "presence_db": 0.37,
+    "rms_db": 3.14
+   }
+  },
+  "piano_felt_tr": {
+   "default": {
+    "score": 1.77,
+    "presence_db": 1.36,
+    "rms_db": 2.95
+   },
+   "b3": {
+    "score": 1.77,
+    "presence_db": 1.36,
+    "rms_db": 2.95
+   },
+   "b3leslie": {
+    "score": 1.77,
+    "presence_db": 1.36,
+    "rms_db": 2.95
+   },
+   "reverb": {
+    "score": 1.77,
+    "presence_db": 1.36,
+    "rms_db": 2.95
+   },
+   "sustain": {
+    "score": 1.77,
+    "presence_db": 1.36,
+    "rms_db": 2.95
+   },
+   "rel-time": {
+    "score": 1.77,
+    "presence_db": 1.38,
+    "rms_db": 2.91
+   },
+   "rel-shaped": {
+    "score": 1.77,
+    "presence_db": 1.36,
+    "rms_db": 2.95
+   },
+   "rel-soft": {
+    "score": 1.77,
+    "presence_db": 1.36,
+    "rms_db": 2.95
+   },
+   "release-all": {
+    "score": 1.77,
+    "presence_db": 1.38,
+    "rms_db": 2.91
+   },
+   "sample-pitch-loop": {
+    "score": 1.77,
+    "presence_db": 1.36,
+    "rms_db": 2.95
+   },
+   "cutoff": {
+    "score": 1.77,
+    "presence_db": 1.36,
+    "rms_db": 2.95
+   },
+   "nowave": {
+    "score": 1.77,
+    "presence_db": 1.36,
+    "rms_db": 2.95
+   }
+  },
+  "piano_pearl": {
+   "default": {
+    "score": 2.74,
+    "presence_db": -4.03,
+    "rms_db": 2.5
+   },
+   "b3": {
+    "score": 2.74,
+    "presence_db": -4.03,
+    "rms_db": 2.5
+   },
+   "b3leslie": {
+    "score": 2.74,
+    "presence_db": -4.03,
+    "rms_db": 2.5
+   },
+   "reverb": {
+    "score": 2.74,
+    "presence_db": -4.03,
+    "rms_db": 2.5
+   },
+   "sustain": {
+    "score": 2.74,
+    "presence_db": -4.03,
+    "rms_db": 2.5
+   },
+   "rel-time": {
+    "score": 2.7,
+    "presence_db": -3.98,
+    "rms_db": 2.47
+   },
+   "rel-shaped": {
+    "score": 2.74,
+    "presence_db": -4.03,
+    "rms_db": 2.5
+   },
+   "rel-soft": {
+    "score": 2.74,
+    "presence_db": -4.03,
+    "rms_db": 2.5
+   },
+   "release-all": {
+    "score": 2.7,
+    "presence_db": -3.98,
+    "rms_db": 2.47
+   },
+   "sample-pitch-loop": {
+    "score": 2.74,
+    "presence_db": -4.03,
+    "rms_db": 2.5
+   },
+   "cutoff": {
+    "score": 2.74,
+    "presence_db": -4.03,
+    "rms_db": 2.5
+   },
+   "nowave": {
+    "score": 2.74,
+    "presence_db": -4.03,
+    "rms_db": 2.5
+   }
+  },
+  "piano_white": {
+   "default": {
+    "score": 2.31,
+    "presence_db": 0.62,
+    "rms_db": -0.81
+   },
+   "b3": {
+    "score": 2.31,
+    "presence_db": 0.62,
+    "rms_db": -0.81
+   },
+   "b3leslie": {
+    "score": 2.31,
+    "presence_db": 0.62,
+    "rms_db": -0.81
+   },
+   "reverb": {
+    "score": 2.31,
+    "presence_db": 0.62,
+    "rms_db": -0.81
+   },
+   "sustain": {
+    "score": 2.31,
+    "presence_db": 0.62,
+    "rms_db": -0.81
+   },
+   "rel-time": {
+    "score": 2.3,
+    "presence_db": 0.64,
+    "rms_db": -0.84
+   },
+   "rel-shaped": {
+    "score": 2.31,
+    "presence_db": 0.62,
+    "rms_db": -0.81
+   },
+   "rel-soft": {
+    "score": 2.31,
+    "presence_db": 0.62,
+    "rms_db": -0.81
+   },
+   "release-all": {
+    "score": 2.3,
+    "presence_db": 0.64,
+    "rms_db": -0.84
+   },
+   "sample-pitch-loop": {
+    "score": 2.31,
+    "presence_db": 0.62,
+    "rms_db": -0.81
+   },
+   "cutoff": {
+    "score": 2.31,
+    "presence_db": 0.62,
+    "rms_db": -0.81
+   },
+   "nowave": {
+    "score": 2.31,
+    "presence_db": 0.62,
+    "rms_db": -0.81
+   }
+  },
+  "pianopad_grand": {
+   "default": {
+    "score": 1.39,
+    "presence_db": -1.03,
+    "rms_db": 5.11
+   },
+   "b3": {
+    "score": 1.39,
+    "presence_db": -1.03,
+    "rms_db": 5.11
+   },
+   "b3leslie": {
+    "score": 1.39,
+    "presence_db": -1.03,
+    "rms_db": 5.11
+   },
+   "reverb": {
+    "score": 1.39,
+    "presence_db": -1.03,
+    "rms_db": 5.11
+   },
+   "sustain": {
+    "score": 1.39,
+    "presence_db": -1.03,
+    "rms_db": 5.11
+   },
+   "rel-time": {
+    "score": 1.41,
+    "presence_db": -1.05,
+    "rms_db": 5.09
+   },
+   "rel-shaped": {
+    "score": 1.39,
+    "presence_db": -1.03,
+    "rms_db": 5.11
+   },
+   "rel-soft": {
+    "score": 1.39,
+    "presence_db": -1.03,
+    "rms_db": 5.11
+   },
+   "release-all": {
+    "score": 1.41,
+    "presence_db": -1.05,
+    "rms_db": 5.09
+   },
+   "sample-pitch-loop": {
+    "score": 1.39,
+    "presence_db": -1.03,
+    "rms_db": 5.11
+   },
+   "cutoff": {
+    "score": 1.48,
+    "presence_db": -0.28,
+    "rms_db": 5.15
+   },
+   "nowave": {
+    "score": 1.39,
+    "presence_db": -1.03,
+    "rms_db": 5.11
+   }
+  }
+ },
+ "sweep_384": {
+  "b3": {
+   "changed": 20,
+   "rms_median": 0.82,
+   "rms_p90": 1.63,
+   "rms_max": 3.33,
+   "over_half": 13,
+   "over_one": 8,
+   "peak_max": 6.13,
+   "new_clip": 0,
+   "new_silent": 0,
+   "bad": 0
+  },
+  "b3leslie": {
+   "changed": 20,
+   "rms_median": 3.42,
+   "rms_p90": 12.26,
+   "rms_max": 13.4,
+   "over_half": 15,
+   "over_one": 13,
+   "peak_max": 16.28,
+   "new_clip": 0,
+   "new_silent": 0,
+   "bad": 0
+  },
+  "cutoff": {
+   "changed": 203,
+   "rms_median": 0.26,
+   "rms_p90": 1.57,
+   "rms_max": 14.41,
+   "over_half": 67,
+   "over_one": 39,
+   "peak_max": 15.28,
+   "new_clip": 0,
+   "new_silent": 0,
+   "bad": 0
+  },
+  "loop": {
+   "changed": 39,
+   "rms_median": 0.0,
+   "rms_p90": 0.01,
+   "rms_max": 0.03,
+   "over_half": 0,
+   "over_one": 0,
+   "peak_max": 0.0,
+   "new_clip": 0,
+   "new_silent": 0,
+   "bad": 0
+  },
+  "nowave": {
+   "changed": 12,
+   "rms_median": 0.65,
+   "rms_p90": 4.92,
+   "rms_max": 7.32,
+   "over_half": 7,
+   "over_one": 5,
+   "peak_max": 9.91,
+   "new_clip": 1,
+   "new_silent": 0,
+   "bad": 0
+  },
+  "pitch": {
+   "changed": 110,
+   "rms_median": 0.08,
+   "rms_p90": 1.92,
+   "rms_max": 5.18,
+   "over_half": 22,
+   "over_one": 20,
+   "peak_max": 5.58,
+   "new_clip": 0,
+   "new_silent": 0,
+   "bad": 0
+  },
+  "pitchloop": {
+   "changed": 110,
+   "rms_median": 0.08,
+   "rms_p90": 1.92,
+   "rms_max": 5.18,
+   "over_half": 22,
+   "over_one": 20,
+   "peak_max": 5.58,
+   "new_clip": 0,
+   "new_silent": 0,
+   "bad": 0
+  },
+  "release": {
+   "changed": 150,
+   "rms_median": 0.01,
+   "rms_p90": 0.11,
+   "rms_max": 0.27,
+   "over_half": 0,
+   "over_one": 0,
+   "peak_max": 1.72,
+   "new_clip": 0,
+   "new_silent": 0,
+   "bad": 0
+  },
+  "relshaped": {
+   "changed": 62,
+   "rms_median": 0.03,
+   "rms_p90": 0.16,
+   "rms_max": 0.26,
+   "over_half": 0,
+   "over_one": 0,
+   "peak_max": 1.72,
+   "new_clip": 0,
+   "new_silent": 0,
+   "bad": 0
+  },
+  "relsoft": {
+   "changed": 5,
+   "rms_median": 0.1,
+   "rms_p90": 0.22,
+   "rms_max": 0.22,
+   "over_half": 0,
+   "over_one": 0,
+   "peak_max": 0.41,
+   "new_clip": 0,
+   "new_silent": 0,
+   "bad": 0
+  },
+  "reltime": {
+   "changed": 98,
+   "rms_median": 0.0,
+   "rms_p90": 0.02,
+   "rms_max": 0.18,
+   "over_half": 0,
+   "over_one": 0,
+   "peak_max": 0.35,
+   "new_clip": 0,
+   "new_silent": 0,
+   "bad": 0
+  }
+ },
+ "sweep_384_reverb_bounds_with_legacy_ring_words": {
+  "bounds": {
+   "changed": 317,
+   "rms_median": 0.01,
+   "rms_p90": 0.03,
+   "rms_max": 0.09,
+   "over_half": 0,
+   "over_one": 0,
+   "peak_max": 0.68,
+   "new_clip": 0,
+   "new_silent": 0,
+   "bad": 0
+  }
+ },
+ "pedal_384": {
+  "full_pedal_restrike": {
+   "programs": 384,
+   "hold": {
+    "changed": 0,
+    "rms_median_db": 0,
+    "rms_max_db": 0,
+    "over_half": 0,
+    "over_three": 0
+   },
+   "restrike": {
+    "changed": 106,
+    "rms_median_db": 1.2,
+    "rms_max_db": 4.37,
+    "over_half": 75,
+    "over_three": 10
+   }
+  },
+  "half_pedal": {
+   "programs": 384,
+   "hold": {
+    "changed": 272,
+    "rms_median_db": 4.37,
+    "rms_max_db": 22.42,
+    "over_half": 239,
+    "over_three": 175
+   },
+   "restrike": {
+    "changed": 79,
+    "rms_median_db": 0.01,
+    "rms_max_db": 0.7,
+    "over_half": 3,
+    "over_three": 0
+   }
+  },
+  "sostenuto": {
+   "programs": 384,
+   "hold": {
+    "changed": 272,
+    "rms_median_db": 4.35,
+    "rms_max_db": 22.24,
+    "over_half": 242,
+    "over_three": 177
+   },
+   "restrike": {
+    "changed": 79,
+    "rms_median_db": 0.01,
+    "rms_max_db": 0.7,
+    "over_half": 3,
+    "over_three": 0
+   }
+  }
+ },
+ "bench_ms_per_128_block_median_of_5": [
+  {
+   "scenario": "worst",
+   "workers": "0",
+   "mode": "unpaced",
+   "mean": 3.045,
+   "p50": 3.107,
+   "p99": 3.952,
+   "max": 4.24,
+   "late_pct": 79.2
+  },
+  {
+   "scenario": "worst",
+   "workers": "0",
+   "mode": "paced",
+   "mean": 3.178,
+   "p50": 3.181,
+   "p99": 3.928,
+   "max": 5.031,
+   "late_pct": 88.8
+  },
+  {
+   "scenario": "worst",
+   "workers": "auto",
+   "mode": "unpaced",
+   "mean": 1.008,
+   "p50": 0.982,
+   "p99": 1.3,
+   "max": 1.535,
+   "late_pct": 0.0
+  },
+  {
+   "scenario": "worst",
+   "workers": "auto",
+   "mode": "paced",
+   "mean": 1.091,
+   "p50": 1.074,
+   "p99": 1.368,
+   "max": 1.677,
+   "late_pct": 0.0
+  },
+  {
+   "scenario": "typical",
+   "workers": "0",
+   "mode": "unpaced",
+   "mean": 0.967,
+   "p50": 1.002,
+   "p99": 1.26,
+   "max": 1.458,
+   "late_pct": 0.0
+  },
+  {
+   "scenario": "typical",
+   "workers": "0",
+   "mode": "paced",
+   "mean": 1.029,
+   "p50": 1.056,
+   "p99": 1.409,
+   "max": 1.649,
+   "late_pct": 0.0
+  },
+  {
+   "scenario": "typical",
+   "workers": "auto",
+   "mode": "unpaced",
+   "mean": 0.458,
+   "p50": 0.449,
+   "p99": 0.671,
+   "max": 0.903,
+   "late_pct": 0.0
+  },
+  {
+   "scenario": "typical",
+   "workers": "auto",
+   "mode": "paced",
+   "mean": 0.498,
+   "p50": 0.485,
+   "p99": 0.686,
+   "max": 0.878,
+   "late_pct": 0.0
+  },
+  {
+   "scenario": "organ-bass-off",
+   "workers": "0",
+   "mode": "unpaced",
+   "mean": 1.12,
+   "p50": 1.158,
+   "p99": 1.44,
+   "max": 1.745,
+   "late_pct": 0.0
+  },
+  {
+   "scenario": "organ-bass-off",
+   "workers": "0",
+   "mode": "paced",
+   "mean": 1.194,
+   "p50": 1.22,
+   "p99": 1.578,
+   "max": 1.842,
+   "late_pct": 0.0
+  },
+  {
+   "scenario": "organ-bass-off",
+   "workers": "auto",
+   "mode": "unpaced",
+   "mean": 0.474,
+   "p50": 0.464,
+   "p99": 0.708,
+   "max": 0.949,
+   "late_pct": 0.0
+  },
+  {
+   "scenario": "organ-bass-off",
+   "workers": "auto",
+   "mode": "paced",
+   "mean": 0.516,
+   "p50": 0.496,
+   "p99": 0.72,
+   "max": 0.892,
+   "late_pct": 0.0
+  },
+  {
+   "scenario": "organ-bass-fast",
+   "workers": "0",
+   "mode": "unpaced",
+   "mean": 1.227,
+   "p50": 1.244,
+   "p99": 1.654,
+   "max": 1.859,
+   "late_pct": 0.0
+  },
+  {
+   "scenario": "organ-bass-fast",
+   "workers": "0",
+   "mode": "paced",
+   "mean": 1.251,
+   "p50": 1.27,
+   "p99": 1.675,
+   "max": 2.124,
+   "late_pct": 0.0
+  },
+  {
+   "scenario": "organ-bass-fast",
+   "workers": "auto",
+   "mode": "unpaced",
+   "mean": 0.503,
+   "p50": 0.478,
+   "p99": 0.796,
+   "max": 1.013,
+   "late_pct": 0.0
+  },
+  {
+   "scenario": "organ-bass-fast",
+   "workers": "auto",
+   "mode": "paced",
+   "mean": 0.545,
+   "p50": 0.518,
+   "p99": 0.797,
+   "max": 0.975,
+   "late_pct": 0.0
+  },
+  {
+   "scenario": "organ-bass",
+   "workers": "0",
+   "mode": "unpaced",
+   "mean": 1.634,
+   "p50": 1.653,
+   "p99": 2.129,
+   "max": 2.693,
+   "late_pct": 0.1
+  },
+  {
+   "scenario": "organ-bass",
+   "workers": "0",
+   "mode": "paced",
+   "mean": 1.705,
+   "p50": 1.724,
+   "p99": 2.227,
+   "max": 2.699,
+   "late_pct": 0.1
+  },
+  {
+   "scenario": "organ-bass",
+   "workers": "auto",
+   "mode": "unpaced",
+   "mean": 0.836,
+   "p50": 0.788,
+   "p99": 1.308,
+   "max": 1.89,
+   "late_pct": 0.0
+  },
+  {
+   "scenario": "organ-bass",
+   "workers": "auto",
+   "mode": "paced",
+   "mean": 0.891,
+   "p50": 0.85,
+   "p99": 1.303,
+   "max": 1.623,
+   "late_pct": 0.0
+  }
+ ]
+}
