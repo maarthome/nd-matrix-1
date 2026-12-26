@@ -142,6 +142,7 @@ mod mod2_spin;
 mod modulation;
 mod output_limiter;
 mod reverb;
+mod reverb_format;
 mod reverb_variation;
 mod sharing;
 #[cfg(test)]
@@ -537,10 +538,10 @@ pub struct LayerFxChain {
     /// Firmware Amp LP24 / HP24 (`FirmwareFx::lp24`), built on first use.
     fw_lp24: Option<fw_lp24::FwLp24>,
     /// The firmware Spring reverb (`firmware_fx.reverb`), built when first needed.
-    fw_reverb: Option<Box<FwReverb>>,
+    fw_reverb: Option<reverb_format::SpringReverb>,
     /// The firmware multi-tap reverb (`firmware_fx.reverb`, `kRvbType` 2..11), built when first
     /// needed and retyped in place afterwards.
-    fw_reverb_multi: Option<Box<FwReverbMulti>>,
+    fw_reverb_multi: Option<reverb_format::MultiReverb>,
     fw_comp_amount: f32,
     /// `kCmpResponse` last written to the firmware compressor (opt-in `compressor_response`).
     fw_comp_fast: bool,

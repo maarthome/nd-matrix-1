@@ -42,6 +42,16 @@ impl Stage4Engine {
         crate::synth::prepare_wave_bank();
     }
 
+    /// Sets the register format of the program reverb on every chain, the shared reverb
+    /// included, and rebuilds reverbs already allocated in the other one. Call it where options
+    /// are applied, not on the audio thread.
+    pub(crate) fn set_reverb_format(&mut self, f32_format: bool) {
+        for fx in self.fx_chains.iter_mut() {
+            fx.set_reverb_format(f32_format);
+        }
+        self.global_reverb.set_reverb_format(f32_format);
+    }
+
     /// Applies a decoded program FX block to a layer chain, exactly as a program load does
     /// (public for the offline measurement tools, `nord-tools` `fx_engine_vs_fw`).
     pub fn apply_fx_chain(fx: &mut LayerFxChain, dec: &crate::cbin::FxDecoded) {

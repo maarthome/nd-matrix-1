@@ -1,5 +1,6 @@
 //! Reverb stage (FDN + chorale) of the per-layer FX chain.
 
+use super::reverb_format::{MultiReverb, SpringReverb};
 use super::*;
 use crate::phase_wrap::wrap_pos;
 
@@ -9,9 +10,18 @@ impl LayerFxChain {
     fn process_fw_reverb(&mut self, l: f32, r: f32) -> [f32; 2] {
         let rvb_type = usize::from(self.reverb_variation);
         let ui = fw_map::unit_to_ui(self.reverb_mix.clamp(0.0, 1.0));
+        let f32_format = self.firmware_fx.reverb_f32;
+        // the format changes only where options are applied (`set_reverb_format`)
+        if self
+            .fw_reverb
+            .as_ref()
+            .is_some_and(|r| r.is_f32() != f32_format)
+        {
+            self.fw_reverb = None;
+        }
         let rv = self
             .fw_reverb
-            .get_or_insert_with(|| Box::new(FwReverb::new(rvb_type)));
+            .get_or_insert_with(|| SpringReverb::new(f32_format, rvb_type));
         if rv.rvb_type() != rvb_type.min(1) {
             rv.set_type(rvb_type);
         }
@@ -39,10 +49,11 @@ impl LayerFxChain {
     /// (`reserved_reverbs_render_like_lazy_ones`).
     pub(super) fn reserve_firmware_reverbs(&mut self) {
         if self.fw_reverb.is_none() {
-            self.fw_reverb = Some(Box::new(FwReverb::new(0)));
+            self.fw_reverb = Some(SpringReverb::new(self.firmware_fx.reverb_f32, 0));
         }
         if self.fw_reverb_multi.is_none() {
-            self.fw_reverb_multi = FwReverbMulti::new(FwReverbMulti::TYPES[0]).map(Box::new);
+            let first = FwReverbMulti::TYPES[0];
+            self.fw_reverb_multi = MultiReverb::new(self.firmware_fx.reverb_f32, first);
         }
     }
 
@@ -94,13 +105,14 @@ impl LayerFxChain {
     /// wet itself from the `kRvbAmt` words. A type change retypes the instance in place.
     fn process_fw_reverb_multi(&mut self, rvb_type: usize, l: f32, r: f32) -> [f32; 2] {
         let ui = fw_map::unit_to_ui(self.reverb_mix.clamp(0.0, 1.0));
+        let f32_format = self.firmware_fx.reverb_f32;
         match &mut self.fw_reverb_multi {
-            Some(rv) => {
+            Some(rv) if rv.is_f32() == f32_format => {
                 if rv.rvb_type() != rvb_type {
                     rv.set_type(rvb_type);
                 }
             }
-            None => self.fw_reverb_multi = FwReverbMulti::new(rvb_type).map(Box::new),
+            _ => self.fw_reverb_multi = MultiReverb::new(f32_format, rvb_type),
         }
         let color = Self::fw_multi_color(self.reverb_color);
         match &mut self.fw_reverb_multi {
