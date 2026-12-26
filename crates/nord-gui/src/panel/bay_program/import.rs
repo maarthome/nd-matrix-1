@@ -8,8 +8,7 @@
 //! location keeps its place; STORE writes it), `Cancel` closes the list.
 //!
 //! The dial opens the list only when [`ImportFlow::on_dial`] is set; by default the dial keeps
-//! stepping the programs of the home screen (the manual's behaviour, p.42), and the list is also
-//! reachable with [`ProgramUi::open_import`].
+//! stepping the programs of the home screen (the manual's behaviour, p.42).
 
 use super::store::ProgLoc;
 

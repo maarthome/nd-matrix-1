@@ -33,7 +33,7 @@ This document tracks deliberate trade-offs, structural compromises, temporary wo
 | **TD-25** | `crates/nord-tools/src/bin/lle_engine_run.rs` (453 lines, was 476; tests and the tier options moved to `lle_engine_run/`), `crates/nord-lle/src/engine_tests.rs` (441) | Low | Two `ns4-lle5` files are over the 400-line rule ([code-structure](../.agents/rules/code-structure.md)); the excess is the CLI report and the engine's fake-chip and real-core tests | next change to the LLE engine or its CLI | Open |
 | **TD-26** | `crates/nord-lle` (`tier_chips.rs`, `node.rs`) | Low | The tier-capable chips copy the 10 lines of `nord_sharc::runner::lle_system::wrap_node` (a `Box<dyn BusNode>` hides the pass engine), and `TierNode`'s `Body::Other(Box<dyn BusNode>)` is not `Send` | when `load.rs` is free (`lle4-audio`) and before a threaded bus needs `BusNode + Send` | Resolved |
 | **TD-35** | `crates/nord-gui/src/panel` (`bay_effects/`, `bay_master/`, `bay_synth/`) | Low | Uncompiled classic-panel directories, deleted with `StateEcho` and the `SynthUi` SOLO flag | done | Closed |
-| **TD-37** | `crates/nord-gui/src/panel` (`ui_state/` and others) | Low | Compiled code that only the classic panel drove: no production caller since it was removed | next GUI cleanup | Closed |
+| **TD-37** | `crates/nord-gui/src/panel` (`ui_state/` and others) | Low | Compiled code that only the classic panel drove: no production caller since it was removed | next GUI cleanup | Resolved |
 | **TD-38** | `crates/nord-plugin/tests` (allocation counters) | Low | FX worker threads are not counted by the per-thread counting allocators | next plugin test work | Resolved |
 
 ---
@@ -195,7 +195,7 @@ This document tracks deliberate trade-offs, structural compromises, temporary wo
 - **Description:** `panel/mod.rs` allowed `dead_code`, and the `pub` `ui_state` types hid unused methods.
 - **Resolved:** the unreachable items and their tests are deleted, the module-wide `allow(dead_code)` is gone, and `control-inventory.md` no longer cites the removed proofs. Found by narrowing every `pub` item of `panel/` to `pub(crate)` for one build.
 - **Left:** `pub` data fields that production code writes but nothing reads (mostly in `ProgramUi`, `PianoUi`, `SynthUi`), and enum variants nothing constructs.
-- **Status:** Closed.
+- **Status:** Resolved ([PR #1662](https://github.com/ymatrix1/nd-matrix-1/pull/1662)).
 
 ---
 

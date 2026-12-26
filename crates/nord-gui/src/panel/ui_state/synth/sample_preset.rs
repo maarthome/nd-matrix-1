@@ -70,9 +70,16 @@ mod tests {
         s.layers[1].resonance = 0.5;
         s.apply_sample_preset(1, None);
         assert_eq!(s.layers[1].resonance, 0.0);
-        assert!(s
-            .take_edits()
+        let sent = s.take_edits();
+        assert!(sent
             .iter()
             .all(|e| matches!(e, SynthEdit::Param(SynthTarget::Layer(1), _))));
+        assert!(
+            matches!(
+                sent.last(),
+                Some(SynthEdit::Param(_, SynthParam::FilterOn(false)))
+            ),
+            "a later cutoff edit would turn the filter on again"
+        );
     }
 }

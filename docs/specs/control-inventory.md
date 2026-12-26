@@ -229,7 +229,7 @@ After the Organ, Piano, Synth-strip, dial and Effects rewires, 65 controls were 
 | a. host id | DELAY TAP/SET (writes the delay time), AMP FILTER LP24/HP24 (a `CabinetSel` value, as TO ROTARY) | `delay_ms`, `fxsel_cabinet_{n}` | none since TD-37 |
 | b. UiOnly | PAGE -/+ and BANK -/+ (move the browse cursor, no program changes until a Program button picks a slot), PROG VIEW (cycles the OLED view), PRESET NAME (name display latch), FX FOCUS ORGAN / PIANO / SYNTH (select the addressed chain) (9) | `UiOnly(reason)` | none since TD-37 |
 | c. implemented now | PEDAL TAP (Shift+Mst Clk): engine function existed (`TripleFunc::MstClkTap`, `PanelFunc`), the panel control did not reach it. Manual p.40 states the behaviour exactly | `ui:program.pedal_tap` | `audio/edits/program.rs` `pedal_tap_makes_a_panel_assigned_pedal_tap_the_master_clock` |
-| d. implemented now (`ns4-fqym`) | SECTION EDIT (1): held or sticky (double tap), manual p.43: an edit reaches every Layer of the Section. The panel reads `ProgramUi::section_edit_active()` once per frame in each bay and fans the edit out (section 10a) | `ui:program.section_edit` | none since TD-37 (the plugin test `section_edit_tests.rs` covers the edit fan-out to host parameters) |
+| d. historical (`ns4-fqym`) | SECTION EDIT (1): held or sticky (double tap), manual p.43: an edit reaches every Layer of the Section. Built for the classic panel; no Modern UI control sets the latch, the plugin editor only copies it into the Synth and Effects state, and the Organ, Piano and Synth fan-out was removed (section 10a) | `ui:program.section_edit` | none since TD-37 for the latch; `section_edit_tests.rs` covers the FX host-write fan-out and explicitly submitted Organ and Piano edits |
 
 Honest limits of the `Bound` count:
 
