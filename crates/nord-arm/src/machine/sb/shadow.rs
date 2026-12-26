@@ -59,8 +59,8 @@ struct Run {
 }
 
 /// Run up to `total` instructions in lockstep chunks of `chunk`, until a chunk ends in a stop
-/// other than the budget. `m` and `sb` advance as the tiered run does. `Ok(instructions
-/// compared)` when nothing differed.
+/// other than the budget. `m` and `sb` advance as the tiered run does. `Ok((instructions
+/// compared, the last stop))` when nothing differed.
 pub(crate) fn lockstep(
     m: &mut Machine,
     sb: &mut SbState,
@@ -68,8 +68,9 @@ pub(crate) fn lockstep(
     total: u64,
     until: u32,
     stop: Option<u32>,
-) -> Result<u64, Divergence> {
+) -> Result<(u64, Stop), Divergence> {
     let start = m.cpu.insns;
+    let mut last = Stop::Budget;
     while m.cpu.insns - start < total {
         let n = chunk.min(total - (m.cpu.insns - start)).max(1);
         let before = m.clone();
@@ -86,11 +87,12 @@ pub(crate) fn lockstep(
             );
         }
         *m = run.tiered;
-        if run.stop != Stop::Budget {
+        last = run.stop;
+        if last != Stop::Budget {
             break;
         }
     }
-    Ok(m.cpu.insns - start)
+    Ok((m.cpu.insns - start, last))
 }
 
 /// The shortest run of at most `chunk` instructions from `before`, with a cold tier state, that
@@ -132,7 +134,10 @@ mod tests {
     fn a_loop_runs_in_lockstep_over_many_chunks() {
         let mut m = machine_with(&tiny_loop(), 3, true);
         let mut sb = fresh(&SbConfig::on());
-        assert_eq!(lockstep(&mut m, &mut sb, 37, 2_000, 0, None), Ok(2_000));
+        assert_eq!(
+            lockstep(&mut m, &mut sb, 37, 2_000, 0, None),
+            Ok((2_000, Stop::Budget))
+        );
         assert_eq!(bisect(&m, &sb.cfg, 100, 0, None), None);
     }
 

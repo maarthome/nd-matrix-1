@@ -15,6 +15,7 @@ use super::run::run_sb_full;
 use super::shadow::lockstep;
 use super::testkit::{env_u64, snapshot};
 use super::SbState;
+use crate::cpu::Fault;
 use crate::machine::boot::TIMER_IRQ;
 use crate::machine::idle::IdleStats;
 use crate::machine::metrics::digest_messages;
@@ -202,8 +203,10 @@ fn lockstep_is_clean_over_the_real_firmware() {
         for (phase, n, count, on) in PHASES {
             keys(&mut m, count, on);
             for t in 0..if full { n } else { 2 } {
-                compared += lockstep(&mut m, &mut sb, 100_000, budget, 0, None)
+                let (n, stop) = lockstep(&mut m, &mut sb, 100_000, budget, 0, None)
                     .unwrap_or_else(|d| panic!("v{v} {phase} tick {t}: {d:?}"));
+                assert_eq!(stop, Stop::Budget, "v{v} {phase} tick {t}");
+                compared += n;
                 tail(&mut m);
                 m.drain_messages();
             }
@@ -229,11 +232,27 @@ fn lockstep_is_clean_over_the_real_boot() {
             ..SbState::default()
         };
         let start = m.cpu.insns;
+        let mut skipped = 0;
         while m.cpu.insns - start < max && m.cpu.r[15] != main_loop {
-            lockstep(&mut m, &mut sb, BOOT_CHUNK, BOOT_CHUNK, 0, Some(main_loop))
-                .unwrap_or_else(|d| panic!("v{v} boot: {d:?}"));
-            if m.cpu.r[15] == main_loop {
-                break;
+            let end = m.cpu.insns + BOOT_CHUNK;
+            let (_, stop) = lockstep(
+                &mut m,
+                &mut sb,
+                100_000,
+                BOOT_CHUNK,
+                SENTINEL,
+                Some(main_loop),
+            )
+            .unwrap_or_else(|d| panic!("v{v} boot: {d:?}"));
+            match stop {
+                Stop::Budget => {}
+                Stop::StopPc => break,
+                // `run_idle_skip`: a wait for interrupt skips the rest of the chunk
+                Stop::Fault(Fault::Wfi) => {
+                    skipped += end - m.cpu.insns;
+                    m.cpu.insns = end;
+                }
+                other => panic!("v{v} boot: {other:?} at {:#x}", m.cpu.r[15]),
             }
             m.bus.mem.zero(0, LOW_MEMORY as usize);
             if (m.layout.wait_loop.0..=m.layout.wait_loop.1).contains(&m.cpu.r[15]) {
@@ -246,7 +265,7 @@ fn lockstep_is_clean_over_the_real_boot() {
         );
         println!(
             "v{v}: boot, {} instructions in lockstep",
-            m.cpu.insns - start
+            m.cpu.insns - start - skipped
         );
     }
 }

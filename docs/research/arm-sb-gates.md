@@ -30,12 +30,14 @@ Reading by the rules of the gate: the probe share is above 30 %, so idle v2 stag
 | L0 per uop | 1 M words per family | `NS4_FUZZ_CASES=3000`: 1,002,000 words for each instruction family through lowering and executor against `Cpu::step`, plus the executor suites; 0 divergences | VERIFIED |
 | L1 programs | 2,000 | 3,000 random programs on T0, T1, traces and the driver; 0 divergences | VERIFIED |
 | L2 golden firmware | 100/150/200/300/456 k, every tick, T2 on, `hot = 0`, cap 3, off, idle v2 | 1,900 ticks per budget, state hash, instruction count and message digest of every tick equal the interpreter on v1.66 and v1.68 | VERIFIED |
-| L3 lockstep | clean over boot and 6 phases | boot to the main loop on both versions, then 1,900 ticks of 200,000 instructions per version (380 M each) in chunks of 100,000; 0 divergences | VERIFIED |
+| L3 lockstep | clean over boot and 6 phases | boot to the main loop on both versions (515.8 M instructions each), then 1,900 ticks at each of the five budgets per version (up to 866 M each), in chunks of at most 100,000; 0 divergences | VERIFIED |
 | L5 mutants | kill rate 95 % | the registry test runs every owner suite, each of which asserts that each of its mutants is killed: 200 of 200 on the tier 2 code. The 76 native (tier 3) mutants need `--features sb-native` and were not run | VERIFIED (tier 2) |
 
 ```bash
 NS4_FUZZ_CASES=3000 cargo test --release -p nord-arm --lib sb:: -- --skip firmware_gates
-NS4_SB_GATE=1 cargo test --release -p nord-arm --lib sb::firmware_gates -- --nocapture   # over 2 h
+NS4_SB_GATE=1 cargo test --release -p nord-arm --lib sb::firmware_gates -- --nocapture   # several hours
+NS4_SB_GATE=1 NS4_SB_L3_BUDGET=456000 cargo test --release -p nord-arm --lib \
+    sb::firmware_gates::lockstep_is_clean_over_the_real_firmware -- --nocapture            # one budget
 ```
 
 `NS4_ARM_CODE_168` / `NS4_ARM_SRAM_168` (or `_166`) point at `bank0_CODE.bin` / `bank0_SRAM.bin`.
