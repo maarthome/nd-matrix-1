@@ -157,6 +157,8 @@ Open (not matched yet): Piano TIMBRE of `Felt Upright` shows SOFT while the stor
 
 While a knob moves, both OLEDs show `<label> <value>` (`LFO Rate 0.08 Hz`, `LFO Amount 7.1`, `Filter Frequency 1.2 kHz`) for 1.5 s after the last movement (hold time `ASSUMED`, no timing measured).
 
+Mod 1 / Mod 2 amount, reverb amount and the three EQ gains read as in the table above (same source and tags).
+
 | Display | Where the hint goes | Source |
 |---|---|---|
 | Synth OLED | replaces the page title in the header row (right-hand layer letter stays) | LFO course video 0:27-0:45 (EMPIRICAL) |

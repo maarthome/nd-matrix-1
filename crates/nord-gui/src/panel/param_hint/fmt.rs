@@ -14,6 +14,15 @@ pub enum Fmt {
     Percent(f32),
     /// Panel scale `0..=10` with one decimal: `7.1`.
     Ten,
+    /// Panel scale `0..=10` cut (not rounded) to one decimal, as the panel prints an amount.
+    ///
+    /// VERIFIED: the firmware value formatter `0xC00D9CA4` divides to tenths with an integer
+    /// division (`modern_ui/widgets.rs` `truncate_tenths`). EMPIRICAL: that Mod amount and reverb
+    /// amount use it (four values off one panel, `forum-three-programs-hardware-vs-models.md` s4).
+    TenCut,
+    /// EQ gain `lo..=hi` dB cut to one decimal from the low end: `-3.75` reads `-3.8 dB`. Same
+    /// source as [`Fmt::TenCut`].
+    DbCut(f32, f32),
     /// Panel scale `-10..=10` with one decimal (bipolar amounts): `-3.5`.
     TenBipolar,
     /// Time `max * n^2` seconds: `103 ms`, `1.5 s`.
@@ -56,6 +65,11 @@ pub fn hz(f: f32) -> String {
     }
 }
 
+/// `tenths` cut to whole tenths; the `1e-3` only absorbs `f32` error.
+fn cut_tenths(tenths: f32) -> f32 {
+    (tenths + 1e-3).floor() / 10.0
+}
+
 /// Log interpolation `lo..=hi` at `n`.
 pub fn log_lerp(lo: f32, hi: f32, n: f32) -> f32 {
     lo * (hi / lo).powf(n.clamp(0.0, 1.0))
@@ -70,6 +84,8 @@ impl Fmt {
             Self::Db(lo, hi) => format!("{:.1} dB", lo + (hi - lo) * n),
             Self::Percent(max) => format!("{:.0} %", max * n),
             Self::Ten => format!("{:.1}", n * 10.0),
+            Self::TenCut => format!("{:.1}", cut_tenths(n * 100.0)),
+            Self::DbCut(lo, hi) => format!("{:.1} dB", cut_tenths((hi - lo) * n * 10.0) + lo),
             Self::TenBipolar => format!("{:.1}", n * 20.0 - 10.0),
             Self::TimeSquared(max) => time(max * n * n),
             Self::Bpm(lo, hi) => format!("{:.0} bpm", lo + (hi - lo) * n),
@@ -109,6 +125,18 @@ mod tests {
         assert_eq!(f.render(1.0).as_deref(), Some("40 Hz"));
         let mid = log_lerp(0.05, 40.0, 0.5);
         assert!((mid - (0.05_f32 * 40.0).sqrt()).abs() < 1e-4);
+    }
+
+    #[test]
+    fn cut_formats_truncate_like_the_panel() {
+        // stored 66, 92 and 33 of 127 read 5.1, 7.2 and 2.5 on the panel
+        for (raw, want) in [(66.0, "5.1"), (92.0, "7.2"), (33.0, "2.5"), (127.0, "10.0")] {
+            assert_eq!(Fmt::TenCut.render(raw / 127.0).as_deref(), Some(want));
+        }
+        let eq = Fmt::DbCut(-15.0, 15.0);
+        for (db, want) in [(1.25, "1.2 dB"), (-3.75, "-3.8 dB"), (5.5, "5.5 dB"), (0.0, "0.0 dB")] {
+            assert_eq!(eq.render((db + 15.0) / 30.0).as_deref(), Some(want));
+        }
     }
 
     #[test]
