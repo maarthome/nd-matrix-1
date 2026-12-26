@@ -62,3 +62,22 @@ The [Syntaur Stage 4 HA88 board](https://syntaur.com/shop/circuit-boards/main-bo
 1. Compare the Bonedo Spring Reverb WAV with a render of the closest factory program.
 2. Check which of the three Bonners programs use Samples; if one does, measure its pitch.
 3. Ask the owner of a repair photo (or a repair shop) for a close-up of `Y1` and `Y2`.
+
+## Second pass: marketplaces, a repair post and the two clocks (2026-12-26)
+
+### Photos
+
+| Source | What it shows | Use for `ns4-lla5` |
+|---|---|---|
+| [r/nordkeyboards, "Fixed my dead Stage 3 mainboard"](https://www.reddit.com/r/nordkeyboards/comments/1j6utsx/fixed_my_dead_stage_3_mainboard/), 5 photos, 4080x3072 | Stage 3 board (not Stage 4): `AM1705DPTP4`, two `ADSP-21489 KSWZ-4B`, SDRAM `48LC16M16A2 -6A`, `Y1` next to `U1` | No. `Y1` carries engraved text, but the digits do not resolve, also after deskew and sharpening. No value is recorded |
+| Yahoo Auctions Japan and Mercari Japan searches for broken Nord Stage units and boards | Only first generation Stage and Electro junk units | No |
+| Mercado Livre and eBay, web search | No listing returned | No. Not an exhaustive search of either site |
+
+### Clock checks on real recordings
+
+| Check | Method | Result | Tag |
+|---|---|---|---|
+| Audio clock against A440 | Bonedo Stage 4 WAVs, 65,536-point FFT, spectral peaks 180 to 1500 Hz, weighted median offset from the nearest equal tempered note | White Grand -0.61, Velvet Grand -0.15, Felt Piano +1.21, Unison +0.48, Melody Pad +0.36, Spring Reverb -0.38 cent. Interquartile range about 4 cent on the pianos and up to 16 cent on layered programs. 3 Layer (-7.8 cent, range -20 to +16) is too spread to use | EMPIRICAL |
+| ARM tick against wall time | Fifth autocorrelation peak of each of the four windows in [data/arp-video-onsets.json](data/arp-video-onsets.json), divided by 5 | 149.97 ms per step against 150 ms expected at 100 BPM (-0.02 %) | EMPIRICAL |
+
+What this bounds: the pitch result agrees with `F = 43,402.34 Hz` to within about 1 cent (0.06 %), so a different nominal crystal (percent level) is excluded. It does not reach the 0.1 cent that `ns4-lla5` asks for: programs carry their own tuning and detune. Neither check identifies the crystal marking.
