@@ -26,6 +26,8 @@
 /// it and the service manual is not in the repository; an exact `400 / 9 MHz` would give `F` 10 ppm
 /// higher (0.017 cent), see [`IDEAL_FRAME_RATE_HZ`].
 /// Checked against the OS image by `tools/tests/test_audio_clock_firmware.py`.
+/// EMPIRICAL: the board runs at `F` within 500 ppm (`python tools/arp_clock.py`, one recording,
+/// `docs/research/audio-clock.md` s9).
 pub const MASTER_CLOCK_HZ: f64 = 44_444_000.0;
 
 /// Master clock cycles per audio frame, `MASTER_CLOCK_HZ / F`.
