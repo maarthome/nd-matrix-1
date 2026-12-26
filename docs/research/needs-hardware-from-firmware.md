@@ -91,6 +91,6 @@ Verdicts:
 ## Follow-ups
 
 1. Trace the string release envelope on PNO core 2 (note-on `0x12055A`, table `DM 0xB19C8`), then port it.
-2. Run the sample voice allocator with a bound sample (56 voice list, v1.60 rules).
+2. ~~Run the sample voice allocator with a bound sample~~ done 2026-12-26: 48 voices, 56 records ([synth-voice-pool](synth-voice-pool.md) s2.4).
 3. Port KB Sync `Soft`, the external clock smoothing and the Farfisa key stagger.
 4. Commit checks for the rows marked "once" that get ported.
