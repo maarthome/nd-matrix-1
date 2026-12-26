@@ -1,12 +1,12 @@
 //! Host background load of `lle-gates`: sampled while this process is idle, so the figure is what
 //! OTHER processes use. Linux reads `/proc/stat`, Windows `GetSystemTimes`; elsewhere the load is
-//! unknown, and an unknown load is not below the limit (as in `arm_sb_ab.rs`).
+//! unknown, and an unknown load is not below the limit (as in `docs/specs/arm0-superblocks.md`).
 
 use std::time::Duration;
 
 /// Highest background load, in percent of all CPU time, at which timings are valid.
 ///
-/// ASSUMED: 10 %. The A/B protocol of `arm_sb_ab.rs` uses 25 %, but 25 % of all CPU time lets about
+/// ASSUMED: 10 %. The A/B protocol of `docs/specs/arm0-superblocks.md` uses 25 %, but 25 % of all CPU time lets about
 /// eight busy threads through on a 32-thread host; 10 % is one to three. What would confirm it: a
 /// run of the same engine under a known background load showing when its median moves outside its
 /// own min..max band.
