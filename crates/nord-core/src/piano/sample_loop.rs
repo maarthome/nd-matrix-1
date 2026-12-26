@@ -10,7 +10,7 @@
 //!
 //! The engine envelope takes both: the hold rate `F+7` of the note-on from the strike on
 //! ([`hold_factor`], `docs/research/piano-hold-decay.md`) and `F+6` in the loop, so the level at
-//! loop entry is the SMP's (envelope within 0.5 dB of the LLE over 9.5 s).
+//! loop entry is the SMP's (EMPIRICAL: envelope within 1.0 dB of the LLE over 9.5 s).
 
 use crate::organ::FIRMWARE_FRAME_RATE_HZ;
 
@@ -59,7 +59,8 @@ pub fn frame_factor(x: f32, sample_rate_hz: f32) -> f32 {
 }
 
 /// Frame factor of the hold rate `F+7` of a note-on, from its Q23 rate word
-/// (`npno_level::VoiceLevel::rate_word`, VERIFIED D1383); `None` when the word decays nothing.
+/// (`npno_level::VoiceLevel::rate_word`). VERIFIED: the word (D1383) and its use by the SMP
+/// (`smp-slew.md` s3); `None` when the word decays nothing.
 #[inline]
 pub fn hold_factor(rate_word: u32, sample_rate_hz: f32) -> Option<f32> {
     let x = 1.0 - super::slew_voice::rate_from_word(rate_word);

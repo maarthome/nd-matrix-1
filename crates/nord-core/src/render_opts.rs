@@ -599,7 +599,7 @@ pub struct FirmwareOptions {
     /// engine envelope path, opt-in; D226).
     pub piano_key_up: bool,
     /// `PianoLayer::firmware_hold_decay`, the SMP's hold decay on a held piano voice (default,
-    /// D<PR>; `--legacy-piano-hold-decay` turns it off).
+    /// VERIFIED SMP law, D1726; `--legacy-piano-hold-decay` turns it off).
     pub piano_hold_decay: bool,
     /// `--piano-stream-edges`: `PianoLayer::firmware_stream_edges`, the hardware's samples at the
     /// start (four positions early) and loop seam of a `.npno` stroke (on by default since D1314b, see
