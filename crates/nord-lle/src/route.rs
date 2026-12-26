@@ -7,7 +7,8 @@
 //! image (`lle-fx-stage-install.md` round 30); `arm-param-messages.md` s3 gives the order. Path 2 messages (FX, PNO, ORG) carry a system byte address:
 //! `0x28000000 + 4 w` for core 1, `0x28800000 + 4 w` for core 2 (`tools/arm_emu.py::Message`);
 //! stores into the L2 window below (`0x20000000..0x28000000`, wavetables of the synth stages,
-//! VERIFIED `synth-stage-models-12.md` s1) are forwarded to core 2 of the same chip as data word
+//! VERIFIED `synth-stage-models-12.md` s1 and
+//! `src/fw_values_dsp_tests.rs`) are forwarded to core 2 of the same chip as data word
 //! `byte >> 2`. Path 1 messages (SY, SMP) carry a DM word address and go to core 0.
 
 use nord_arm::machine::system::Message;
@@ -17,7 +18,8 @@ use std::collections::BTreeMap;
 pub const CHIP_NAMES: [&str; 5] = ["FX", "PNO", "ORG", "SY", "SMP"];
 /// Data words in one core window (`0x28000000 + 4 w`, `w < 2^20`).
 ///
-/// EMPIRICAL: the address map is VERIFIED (`arm-dsp-live-link.md`); the `2^20` limit is copied
+/// EMPIRICAL: the address map is VERIFIED (`arm-dsp-live-link.md`,
+/// `tests/fw_values_arm.rs`); the `2^20` limit is copied
 /// from `tools/arm_dsp_route.py`. A v1.66 boot plus one note (15,860 messages,
 /// `lle_engine_run --ticks 48000 --note-on 2400:60:100`) counted 0 skipped words. A program sweep
 /// was not run.
