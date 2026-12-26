@@ -12,6 +12,7 @@ use crate::modern_ui::theme::{
 };
 use crate::modern_ui::widgets::{close_icon_button, modern_select};
 use crate::os_update_panel::OsUpdatePanel;
+use crate::panel::bay_program::menu_labels;
 use crate::panel::ui_state::MenuUi;
 use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 use nord_panel::menus::{self as panel_menus, ItemKind, Menu as PanelMenu, Value as MenuValue};
@@ -1178,11 +1179,16 @@ fn render_panel_menu_items(
                                 MenuValue::Int(i) => i,
                                 _ => min,
                             };
+                            let id = item.id;
                             if ui
                                 .add(
                                     egui::DragValue::new(&mut v)
                                         .range(min..=max)
-                                        .speed(step.max(1) as f64),
+                                        .speed(step.max(1) as f64)
+                                        .custom_formatter(move |n, _| {
+                                            value_text(id, MenuValue::Int(n as i32))
+                                        })
+                                        .custom_parser(move |t| parse_value_text(t, min.into())),
                                 )
                                 .changed()
                             {
@@ -1194,12 +1200,16 @@ fn render_panel_menu_items(
                                 MenuValue::Float(f) => f,
                                 _ => min,
                             };
+                            let id = item.id;
                             if ui
                                 .add(
                                     egui::DragValue::new(&mut v)
                                         .range(min..=max)
                                         .speed(f64::from(step.max(0.1)))
-                                        .fixed_decimals(1),
+                                        .custom_formatter(move |n, _| {
+                                            value_text(id, MenuValue::Float(n as f32))
+                                        })
+                                        .custom_parser(move |t| parse_value_text(t, min.into())),
                                 )
                                 .changed()
                             {
@@ -1223,6 +1233,32 @@ fn render_panel_menu_items(
                 }
             }
         });
+    }
+}
+
+/// Text of a numeric menu row: the display's own wording ([`menu_labels::special_value`]), `Off`
+/// for the values the menu defines as off (MIDI channel 0, bank select -1), else the number.
+fn value_text(id: &str, value: MenuValue) -> String {
+    if let Some(text) = menu_labels::special_value(id, value) {
+        return text.trim().replace('\t', "  ");
+    }
+    match value {
+        MenuValue::Int(0) if id.starts_with("midi.") => "Off".into(),
+        MenuValue::Int(-1) if id.starts_with("extern.") => "Off".into(),
+        MenuValue::Int(i) => i.to_string(),
+        MenuValue::Float(f) => format!("{f:.1}"),
+        other => format!("{other:?}"),
+    }
+}
+
+/// Reads back what [`value_text`] shows (egui edits the shown text) or a typed number. `Off` is
+/// `min`, `None` is zero.
+fn parse_value_text(text: &str, min: f64) -> Option<f64> {
+    match text.trim() {
+        "Off" => Some(min),
+        "None" => Some(0.0),
+        // The last number: Fine Tune reads "440.3Hz  +1 cent" and stores the cents.
+        t => t.split_whitespace().rev().find_map(|w| w.parse().ok()),
     }
 }
 
@@ -1378,5 +1414,50 @@ mod tests {
         let texts = page(&ctx, PanelMenu::Organize, &mut menu, &audio, None);
         assert!(!texts.iter().any(|t| t == "Run"));
         assert!(texts.iter().any(|t| t == "Not available yet"));
+    }
+
+    #[test]
+    fn numeric_rows_read_like_the_display() {
+        let int = |id, v| value_text(id, MenuValue::Int(v));
+        assert_eq!(int("midi.3.organ_a", 0), "Off");
+        assert_eq!(int("midi.2.global_channel", 16), "16");
+        assert_eq!(int("extern.3.bank_msb_a", -1), "Off");
+        assert_eq!(int("extern.5.program_a", 0), "0");
+        assert_eq!(int("system.2.transpose", 3), "+3 semi");
+        assert_eq!(
+            value_text("sound.1.program_levels", MenuValue::Float(-7.5)),
+            "-7.5 dB"
+        );
+    }
+
+    #[test]
+    fn the_shown_text_parses_back_to_its_value() {
+        for (id, v, min) in [
+            ("midi.3.organ_a", 0, 0),
+            ("extern.3.bank_msb_a", -1, -1),
+            ("system.2.transpose", 0, -6),
+            ("system.2.transpose", -6, -6),
+            ("system.3.fine_tune", 1, -50),
+        ] {
+            let text = value_text(id, MenuValue::Int(v));
+            assert_eq!(
+                parse_value_text(&text, min.into()),
+                Some(v.into()),
+                "{text}"
+            );
+        }
+        assert_eq!(parse_value_text("-7.5 dB", -20.0), Some(-7.5));
+        assert_eq!(parse_value_text("5", 0.0), Some(5.0));
+        assert_eq!(parse_value_text("abc", 0.0), None);
+    }
+
+    #[test]
+    fn the_midi_page_shows_off_for_channel_zero() {
+        let ctx = egui::Context::default();
+        let (audio, _rx) = AudioHandle::new();
+        let mut menu = MenuUi::default();
+        let texts = page(&ctx, PanelMenu::Midi, &mut menu, &audio, None);
+        assert!(texts.iter().any(|t| t == "Off"));
+        assert!(!texts.iter().any(|t| t == "0"), "{texts:?}");
     }
 }
