@@ -143,3 +143,5 @@ Suggested order: A01 (1) first, it is a run and it says how much A03 and A06 mat
 5. Renumber the duplicate `OQ34` (done 2026-12-23, `OQ93`).
 
 **2026-12-26 ([lle-image-checks](lle-image-checks.md)):** A10: the real Core1 counter law is VERIFIED and opt-in, the default stand-in stays ASSUMED. A13: idle, busy and release clearing states VERIFIED on the SY image. A21: `parse_strokes` run over 38 files. A23: the slots run without the registers they program; the effect on output is not checked. A24: 0 words skipped in a 2 s run, tag EMPIRICAL.
+
+**2026-12-26 ([lle-image-checks](lle-image-checks.md) s5):** A10: both ping selector writers traced (copy of DMA channel 4's start address); target met for the counter law (opt-in) and the writers, the constant ping value stays ASSUMED. A11: the loop body is a no-op in the model and counts 1 and 2 move only cycle statistics: target EMPIRICAL (diff) reached, the hardware meaning stays ASSUMED (OQ93). A16: census over 16 programs stays inside the window; mapping VERIFIED, size bound EMPIRICAL, latency ASSUMED. A17: stays ASSUMED for the peer's gate writes, boot lengths and the plain-memory store (OQ103).
