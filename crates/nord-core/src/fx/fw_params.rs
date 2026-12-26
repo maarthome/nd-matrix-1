@@ -26,12 +26,20 @@ pub const CMP_SLOPE: f32 = 0.05;
 /// [`compressor_for_amount_row`] null each other (`docs/research/fx-compressor-row.md`).
 pub const CMP_ROW_SLOPE: [f32; 2] = [0.75, 1.0];
 /// VERIFIED (see [`CMP_ROW_SLOPE`]): `REDUCTION_SCALE` word `c[-0x15]`.
+///
+/// Check: `response_words_null_against_the_oracle_compressor`.
 pub const CMP_ROW_REDUCTION_SCALE: u32 = 0x3C2A_AAAA;
 /// VERIFIED (see [`CMP_ROW_SLOPE`]): `TABLE1` word `c[-0x14]`.
+///
+/// Check: `response_words_null_against_the_oracle_compressor`.
 pub const CMP_ROW_TABLE1: u32 = 0x3780_0000;
 /// VERIFIED (see [`CMP_ROW_SLOPE`]): `LOG_GAIN` `c[-0x0B]`.
+///
+/// Check: `the_firmware_row_replaces_exactly_the_assumed_gain_law_words`.
 pub const CMP_ROW_LOG_GAIN: f32 = 6.0;
 /// VERIFIED (see [`CMP_ROW_SLOPE`]): `SMOOTH` word `c[-0x09]` (0.99078, the delay's `K`).
+///
+/// Check: `response_words_null_against_the_oracle_compressor`.
 pub const CMP_ROW_SMOOTH: u32 = 0x3F7D_A3C2;
 
 /// Sets `kDlyMix` and `kDlyFbkAmt` (UI values `0..=127`) on a delay context: send `c[-0x1B]`, dry
@@ -63,6 +71,8 @@ pub fn set_compressor_amount(stage: &mut FwCompressor, amount: f32, settle: bool
 /// VERIFIED (`docs/research/fx-compressor-limiter.md`): the threshold of the compressor's second
 /// detector, `c[-0x18]`, as the FX image holds it in every compressor row. Neither the ARM nor the
 /// routine writes it. In `log2` units times 6 it is 0 dBFS.
+///
+/// Check: `the_limiter_threshold_is_the_image_word`.
 pub const CMP_LIMITER_THRESHOLD: f32 = 0.0;
 
 /// Leaves the second detector's threshold at the image value (`firmware`), or writes the port's
