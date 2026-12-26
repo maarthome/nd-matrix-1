@@ -888,7 +888,9 @@ fn path_input_row(
     let mut paste_err = None;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 6.0;
-        let field_w = (ui.available_width() - 144.0).max(120.0);
+        // The buttons (54 + 76), two 6 px gaps and the field's own 2 x 8 px margin, which egui
+        // adds to `desired_width`.
+        let field_w = (ui.available_width() - 158.0).max(120.0);
         let edit = ui.add(
             egui::TextEdit::singleline(value)
                 .hint_text(hint)
@@ -1257,6 +1259,24 @@ fn confirm_button(ui: &mut Ui, id: &'static str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_path_row_stays_inside_its_card() {
+        let ctx = egui::Context::default();
+        let (mut used, mut room) = (0.0_f32, 0.0_f32);
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                ui.allocate_ui(Vec2::new(600.0, 40.0), |ui| {
+                    ui.set_max_width(600.0);
+                    room = ui.available_width();
+                    let mut path = String::new();
+                    path_input_row(ui, &mut path, "hint", "Load Bank");
+                    used = ui.min_rect().width();
+                });
+            });
+        });
+        assert!(used <= room + 0.5, "row is {used} px in {room} px");
+    }
 
     #[test]
     fn settings_drawer_renders_all_tabs_cleanly() {
