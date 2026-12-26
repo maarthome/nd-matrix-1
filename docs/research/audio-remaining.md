@@ -39,9 +39,9 @@ Not ported outside the audio engine: host parameters for synth, organ and piano 
 | 9 to 18 kHz on the firmware routing: native synth 26 dB, sample 22 dB under | Unattributed | [native-vs-lle-full-sound](native-vs-lle-full-sound.md) |
 | One stand-in sample serves all sample layers | Sample rows unreliable | `ns4-jejc` |
 | Golden run drops a held sustain pedal near tick 20,190; the synth tap never releases | Pedal and release checks need care | [synth-sustped](synth-sustped.md) s6 |
-| Vox silent at the host without the opt-in FX route | Organ rows need the opt-in (`--fx-routing firmware`; `NS4_LLE_FW_ROUTING=1` in `lle_golden`) | `ns4-xic0`, [lle-piano-to-rotary](lle-piano-to-rotary.md) s3 |
+| Vox silent in `lle_golden` without `NS4_LLE_FW_ROUTING=1` (`lle_engine_run` takes the firmware routing by default, `--fx-routing assumed` opts out) | Golden organ rows need the opt-in | `ns4-xic0`, [lle-fx-defaults](lle-fx-defaults.md) s4 |
 | Piano and synth in one LLE run needs `--smp-gates` (the ARM settle job closes the post stage gates) | Mixed programs compare only with the stand-in | `ns4-d83b` (the real reopening path) |
-| Piano To Rotary silent without `NS4_LLE_TO_ROTARY=1` | Rotor Clav, Rotor EP need the opt-in; the bus is not in the firmware routing | [lle-piano-to-rotary](lle-piano-to-rotary.md) |
+| Piano To Rotary plays in the census by default (`NS4_LLE_TO_ROTARY=0` opts out); the FX to PNO wire is ASSUMED and the firmware routing has no rotary bus | Rotor Clav, Rotor EP | [lle-fx-defaults](lle-fx-defaults.md) s4, [lle-piano-to-rotary](lle-piano-to-rotary.md) |
 | SMP ring: 2 of 4 units a pass at the default FX rate (all at the firmware FX rate, the default; the SY ring drops nothing since D1213); host scale unknown; the three-zone program's 1.7 semitones are most likely a 48 kHz read of a 43,402 Hz WAV | Levels are relative only | OQ89, OQ98, `ns4-7d2q` |
 | Live LLE: clock domains, inter-chip latency, message timing, DAC edge | Not a real time or absolute reference | `ns4-lla4` to `ns4-lla9` |
 

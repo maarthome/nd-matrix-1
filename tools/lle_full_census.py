@@ -19,7 +19,8 @@ Oracle configuration per program (`oracle_config`, always with `ORACLE_ENV` for 
 
 - piano only: the assumed routing with the piano chip read at its layer bus (`--smp-bus-tap`,
   a unity stand-in, so only piano programs are comparable in level among themselves), chips SMP
-  and FX. `NS4_LLE_TO_ROTARY=1` adds the Leslie for a "To Rotary" program (`lle_to_rotary.py`).
+  and FX. A "To Rotary" program also gets the Leslie, unless `NS4_LLE_TO_ROTARY=0`
+  (`lle_to_rotary.py`).
 - anything else: the firmware routing (`--fx-routing firmware`), chips PNO, ORG and FX, plus SY
   for a sample layer. It carries no piano, so a program with a piano and another engine is
   compared against the native render without its piano (`*-np.wav`).

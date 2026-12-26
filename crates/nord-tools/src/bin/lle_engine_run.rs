@@ -16,8 +16,10 @@
 //!                [--sample FILE.nsmp4 [--sample-layer a|b|c=FILE]... [--sample-bind-after TICK]]
 //!                [--dsp-message TICK:PATH:COMM:WORD:VALUE]... [--flow-comm]
 //!                [--fx-reverb off|0..=11] [--fx-routing assumed|firmware] [--smp-bus-tap] [--smp-gates TICK] [--fx-to-rotary] [--legacy-sy-two-isrs]
-//!   --fx-routing  opt-in (D482, D1106): `firmware` wires the tone chips to the FX cores as the images'
-//!            SPORT DMA descriptors do; default `assumed`
+//!   --fx-routing  `firmware` (D482, D1106) wires the tone chips to the FX cores as the images'
+//!            SPORT DMA descriptors do. It is the default when the images carry every chip of that
+//!            plan and no option needs the assumed routes (`--smp-bus-tap`, `--fx-to-rotary`,
+//!            `--synth-tap`, `--no-arm`); `assumed` opts out
 //!   --legacy-sy-two-isrs  the SY runs two interrupts per pass without the voice cores' pitch link,
 //!            as before D1213 (also `NS4_LLE_LEGACY_SY_TWO_ISRS=1`). By default it runs one, and
 //!            with the three synth voice cores loaded they write its pitch table
@@ -121,6 +123,8 @@ mod digests;
 mod dm_probe;
 #[path = "lle_engine_run/report.rs"]
 mod report;
+#[path = "lle_engine_run/routing.rs"]
+mod routing;
 #[path = "lle_engine_run/rwatch.rs"]
 mod rwatch;
 #[path = "lle_engine_run/sample.rs"]
@@ -209,8 +213,18 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
         "DSP booted in {:.2}s: {names:?}",
         t.elapsed().as_secs_f64()
     );
-    let (routes, fw_plan) = if a.fw_routing {
-        let plan = nord_lle::fw_route::plan_for(&a.dir, &images)?;
+    let asked = routing::Asked {
+        firmware: a.fx_routing,
+        assumed_only: a.no_arm || a.smp_bus_tap || a.to_rotary || a.synth_tap,
+    };
+    let (fw_plan, note) = routing::choose(asked, &names, || {
+        nord_lle::fw_route::plan_for(&a.dir, &images)
+    })?;
+    if let Some(note) = note {
+        let _ = writeln!(out, "{note}");
+    }
+    let fw_routing = fw_plan.is_some();
+    let (routes, fw_plan) = if let Some(plan) = fw_plan {
         (nord_lle::fw_route::routes(&names)?, Some(plan))
     } else if a.to_rotary {
         let routes = nord_lle::rotary_loop::routes(&names, default_routes(&chips));
@@ -336,7 +350,7 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
         std::env::var(nord_lle::fw_route::rate::FX_FW_RATE_ENV)
             .ok()
             .as_deref(),
-        a.fw_routing,
+        fw_routing,
         !a.no_arm && ["fx1", "fx2"].iter().all(|n| names.iter().any(|x| x == n)),
     )? {
         e.set_pru_delay()?;

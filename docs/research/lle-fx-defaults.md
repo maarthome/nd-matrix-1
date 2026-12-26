@@ -70,6 +70,20 @@ No environment variable set, the census as it runs by default. Score against nat
 
 The two piano programs need the firmware routing, which a piano reaches only with the SMP gate stand-in (`--piano-post-stage`, ASSUMED), so that stays opt-in. The order of the PRU blocks against a pass and FX core 2's buffer offset stay ASSUMED ([lle-pru-delay](lle-pru-delay.md) s2).
 
+## 4. To Rotary and the routing default
+
+| Program | Before | Default now |
+|---|---|---|
+| Rotor Clav (census) | oracle silent | score 1.50 |
+| Rotor EP (census) | oracle silent | score 1.23 |
+| Vintage Vox J3, Vox DC5 (`lle_engine_run`, no `--fx-routing`) | silent | audible |
+| The same with `--fx-routing assumed` | silent | silent |
+
+- To Rotary: the ring sizes, the rotary input routine and the ARM's send gains are from the images ([lle-piano-to-rotary](lle-piano-to-rotary.md)). The wire from the FX transmitter to PNO core 1 stays ASSUMED, as the pairing of every ring of the firmware routing does. It is on in the census because the alternative is a silent program; `NS4_LLE_TO_ROTARY=0` opts out.
+- Vox and synth: the assumed routes deliver no organ and no synth voice bus to the FX cores, so the firmware routing is the `lle_engine_run` default.
+- Not changed: `lle_golden` (`NS4_LLE_FW_ROUTING=1` stays opt-in, its replay matrix does not run the routing hook), and the piano on the firmware routing (`--smp-gates`, a stand-in).
+- The firmware routing hook ties all nodes, so `--dsp-threads` runs one pass at a time there; with the firmware FX rate a run does twice the FX passes.
+
 ## Implications
 
 - The firmware rate is the default with `--fx-routing firmware`. `NS4_LLE_FX_FW_RATE=0` opts out.
@@ -79,4 +93,5 @@ The two piano programs need the firmware routing, which a piano reaches only wit
 
 - `NS4_LLE_FX_FIR=0` opts out of the FIR.
 - `NS4_LLE_PRU_DELAY=0` opts out of the PRU0 path.
+- `--fx-routing assumed` and `NS4_LLE_TO_ROTARY=0` opt out of the routing and the rotary loop.
 - Run the native `LP24` / `HP24` of synth units at `2F` (bean `ns4-lph2`).
