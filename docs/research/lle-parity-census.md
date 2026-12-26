@@ -238,7 +238,7 @@ uv run python tools/lle_parity_census.py collect --work C:\tmp\census --out docs
 - **First missing step, piano and sample A:** the chip sounds, and `lle_golden` has no route from its output to the FX chain under this routing. `lle_engine_run` carries both ([census-families-2026-12-26](census-families-2026-12-26.md)).
 - **First missing step, sample B and B+C:** no chip sounds. The SY frame words of layers B and C are not read by the golden bus ([lle-sy-layers-measured](lle-sy-layers-measured.md), bean `ns4-jejc`).
 - The three synth lanes sound at the host. Boxxx needs `NS4_LLE_MASTER_CLOCK=1` (arpeggiator).
-- `fx_parity_null` on the same build: Mod 1, Mod 2, EQ and compressor parity are at -314 dB or deeper; **the delay parity null is -3.8 to -7.8 dB** (-324 to -327 dB on 2026-12-20). Not caused by the newest delay change (same numbers at `3eabae98~1`); see bean `ns4-dlyn`.
+- `fx_parity_null` on the same build: Mod 1, Mod 2, EQ and compressor parity are at -314 dB or deeper. The delay parity null read -3.8 to -7.8 dB (-324 to -327 dB on 2026-12-20) because the model case lacked the delay filter that became default in `769f3c05` (D1152, found by bisect); with the case fixed (`ns4-dlyn`, `fx_cases.rs`) it is -322.4 to -325.9 dB. `fx_null` in the JSON holds the fixed numbers.
 - Per filter type and oscillator family, with third-octave colour: [census-families-2026-12-26](census-families-2026-12-26.md) sections 4 and 5.
 
 ```bash
