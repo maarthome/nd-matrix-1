@@ -173,6 +173,13 @@ pub fn apply_percussion_b3_only(engine: &mut Stage4Engine, on: Option<bool>) {
     }
 }
 
+/// `leslie_rotor_period`: both organ layers and the `TO ROTARY` bus.
+fn apply_leslie_rotor_period(engine: &mut Stage4Engine, on: bool) {
+    for (organ, _) in engine.leslie_units() {
+        organ.legacy_rotor_period = !on;
+    }
+}
+
 /// `--b3-percussion-soft-dry`: both organ layers.
 pub fn apply_b3_percussion_soft_dry(engine: &mut Stage4Engine, on: bool) {
     engine.organ_a.set_percussion_soft_dry(on);
@@ -472,6 +479,9 @@ pub struct FirmwareOptions {
     /// (`OrganLayer::set_percussion_soft_dry`). Default since D1598a;
     /// `--legacy-b3-percussion-soft-dry` and `--legacy-all` keep the 0.7 dip.
     pub b3_percussion_soft_dry: bool,
+    /// The Leslie rotor updates every 252 ARM ticks (D1616, default on).
+    /// `--legacy-leslie-rotor-period` and `--legacy-all` keep 240.
+    pub leslie_rotor_period: bool,
     /// `--pipe-steps on|off` (`None` = off): a Pipe layer steps its bank with the ARM increment
     /// words and Fine Tune table (`organ/pipe_steps.rs`; needs `NS4_WAVE_TABLES`).
     pub pipe_steps: Option<bool>,
@@ -567,6 +577,10 @@ pub struct FirmwareOptions {
     /// `--legacy-program-transpose` opts out;
     /// not part of `--firmware-all`).
     pub program_transpose: bool,
+    /// Master Clock tap tempo by the firmware's rule (D1617, default on): four taps, the mean of
+    /// the last four intervals, at most 240 BPM. `--legacy-tap-tempo` and `--legacy-all` restore
+    /// the older rule. Live input only: no render changes.
+    pub tap_tempo: bool,
     /// `--firmware-master-stage`: `MasterBus::firmware_output` (opt-in, D1081; not part of
     /// `--firmware-all`).
     pub master_stage: bool,
@@ -959,6 +973,7 @@ impl Default for FirmwareOptions {
             b3_bass_leak: None,
             percussion_b3_only: None,
             b3_percussion_soft_dry: true,
+            leslie_rotor_period: true,
             b3_percussion_gain: Some(true),
             b3_percussion_envelope: Some(true),
             b3_processor: None,
@@ -987,6 +1002,7 @@ impl Default for FirmwareOptions {
             piano_deemphasis: false,
             velocity_curves: false,
             program_transpose: true,
+            tap_tempo: true,
             master_stage: false,
             output_limiter: true,
             master_volume_smooth: true,
@@ -1140,6 +1156,7 @@ impl FirmwareOptions {
             piano_octave_limit: false,
             synth_arp_range_law: false,
             b3_percussion_soft_dry: false,
+            leslie_rotor_period: false,
             synth_arp_step_law: false,
             synth_arp_accent_law: false,
             synth_gate_pattern_start: false,
@@ -1178,6 +1195,7 @@ impl FirmwareOptions {
             pedal_cc64: false,
             control_laws: ControlLaws::OFF,
             program_transpose: false,
+            tap_tempo: false,
             piano_soft_pedal: false,
             piano_pedal_restrike: false,
             legacy_vox: true,
@@ -1232,6 +1250,7 @@ impl FirmwareOptions {
             b3_bass_leak: None,
             percussion_b3_only: None,
             b3_percussion_soft_dry: true,
+            leslie_rotor_period: true,
             b3_percussion_gain: Some(true),
             b3_percussion_envelope: Some(true),
             b3_processor: None,
@@ -1260,6 +1279,7 @@ impl FirmwareOptions {
             piano_deemphasis: false,
             velocity_curves: false,
             program_transpose: true,
+            tap_tempo: true,
             master_stage: false,
             // not a firmware behaviour, so --firmware-all keeps it
             output_limiter: true,
@@ -1613,6 +1633,9 @@ impl FirmwareOptions {
         if has("--legacy-program-transpose") {
             o.program_transpose = false;
         }
+        if has("--legacy-tap-tempo") {
+            o.tap_tempo = false;
+        }
         o.piano_dyn_comp |= has("--firmware-piano-dyn-comp");
         o.piano_dyn_comp_law |= has("--firmware-piano-dyn-comp-law");
         o.piano_extra_mute |= has("--firmware-piano-extra-mute");
@@ -1638,6 +1661,9 @@ impl FirmwareOptions {
             crate::engine::fw_velocity_curves::velocity_curves_status()?;
         }
         o.master_stage |= has("--firmware-master-stage");
+        if has("--legacy-leslie-rotor-period") {
+            o.leslie_rotor_period = false;
+        }
         if has("--legacy-output-limiter") {
             o.output_limiter = false;
         }
@@ -2061,6 +2087,7 @@ impl FirmwareOptions {
         engine.piano_a.firmware_bus_scale = self.piano_bus_scale;
         engine.piano_b.firmware_bus_scale = self.piano_bus_scale;
         engine.firmware_program_transpose = self.program_transpose;
+        engine.pedals.triple.tap.legacy = !self.tap_tempo;
         engine.piano_a.firmware_touch = self.piano_touch;
         engine.piano_b.firmware_touch = self.piano_touch;
         engine.piano_a.firmware_slew = self.piano_slew;
@@ -2173,6 +2200,7 @@ impl FirmwareOptions {
         apply_b3_bass_leak(engine, self.b3_bass_leak);
         apply_percussion_b3_only(engine, self.percussion_b3_only);
         apply_b3_percussion_soft_dry(engine, self.b3_percussion_soft_dry);
+        apply_leslie_rotor_period(engine, self.leslie_rotor_period);
         apply_b3_bass_processor(engine, self.b3_bass_processor);
         apply_b3_percussion_gain(engine, self.b3_percussion_gain);
         apply_b3_percussion_envelope(engine, self.b3_percussion_envelope);
@@ -2235,6 +2263,7 @@ impl FirmwareOptions {
     pub fn apply_exact(&self, engine: &mut Stage4Engine) {
         let tone = self.tone_source.unwrap_or(ToneWheelSource::ModelDefault);
         let filter = self.filter_engine.unwrap_or(FilterEngine::Zdf);
+        engine.pedals.triple.tap.legacy = !self.tap_tempo;
         let chain = self.synth_chain.unwrap_or(SynthChain::FirmwareStrip);
         engine.organ_a.tonewheel_source = tone;
         engine.organ_b.tonewheel_source = tone;
@@ -2379,6 +2408,7 @@ impl FirmwareOptions {
         apply_b3_bass_leak(engine, Some(self.b3_bass_leak.unwrap_or(false)));
         apply_percussion_b3_only(engine, Some(self.percussion_b3_only.unwrap_or(false)));
         apply_b3_percussion_soft_dry(engine, self.b3_percussion_soft_dry);
+        apply_leslie_rotor_period(engine, self.leslie_rotor_period);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
         apply_b3_voice_alloc(engine, Some(self.b3_voice_alloc.unwrap_or(false)));
         apply_b3_scanner(engine, Some(self.b3_scanner.unwrap_or(false)));
@@ -2897,11 +2927,17 @@ impl FirmwareOptions {
         if self.master_stage {
             parts.push("master-stage".into());
         }
+        if !self.leslie_rotor_period {
+            parts.push("legacy-leslie-rotor-period".into());
+        }
         if self.piano_fx1_front {
             parts.push("piano-fx1-front".into());
         }
         if !self.output_limiter {
             parts.push("legacy-output-limiter".into());
+        }
+        if !self.tap_tempo {
+            parts.push("legacy-tap-tempo".into());
         }
         if !self.master_volume_smooth {
             parts.push("legacy-master-volume-step".into());
@@ -3731,6 +3767,19 @@ mod tests {
     }
 
     #[test]
+    fn the_firmware_tap_tempo_is_the_default_and_legacy_opts_out() {
+        assert!(FirmwareOptions::default().tap_tempo);
+        assert!(!FirmwareOptions::legacy_all().tap_tempo);
+        let off = from_args_no_env(&args(&["--legacy-tap-tempo"])).unwrap();
+        assert!(!off.tap_tempo && off.summary().contains("legacy-tap-tempo"));
+        let mut e = Stage4Engine::new(48_000.0);
+        off.apply_to(&mut e);
+        assert!(e.pedals.triple.tap.legacy);
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(!e.pedals.triple.tap.legacy);
+    }
+
+    #[test]
     fn piano_touch_is_the_default_and_legacy_opts_out() {
         assert!(FirmwareOptions::default().piano_touch);
         assert!(FirmwareOptions::firmware_all().piano_touch);
@@ -4419,6 +4468,7 @@ mod tests {
             b3_bass_leak: None,
             percussion_b3_only: None,
             b3_percussion_soft_dry: false,
+            leslie_rotor_period: false,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
             b3_processor: None,
@@ -4600,6 +4650,7 @@ mod tests {
             b3_bass_leak: None,
             percussion_b3_only: None,
             b3_percussion_soft_dry: false,
+            leslie_rotor_period: false,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
             b3_processor: None,
@@ -4628,6 +4679,19 @@ mod tests {
         let cont: Vec<f32> = (0..2_000).map(|_| e.organ_a.render_frame()[0]).collect();
         assert_eq!(first, again[..2_000]);
         assert_eq!(cont, again[2_000..]);
+    }
+
+    #[test]
+    fn the_252_tick_rotor_is_the_default_and_legacy_opts_out() {
+        assert!(FirmwareOptions::default().leslie_rotor_period);
+        assert!(!FirmwareOptions::legacy_all().leslie_rotor_period);
+        let off = from_args_no_env(&args(&["--legacy-leslie-rotor-period"])).unwrap();
+        assert!(off.summary().contains("legacy-leslie-rotor-period"));
+        let mut e = Stage4Engine::new(48_000.0);
+        off.apply_to(&mut e);
+        assert!(e.leslie_units().iter().all(|(o, _)| o.legacy_rotor_period));
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(e.leslie_units().iter().all(|(o, _)| !o.legacy_rotor_period));
     }
 
     #[test]
