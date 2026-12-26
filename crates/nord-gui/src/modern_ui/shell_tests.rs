@@ -108,6 +108,39 @@ impl App {
 }
 
 #[test]
+fn nothing_overlaps_at_the_minimum_window_size() {
+    for (w, h) in [(720.0, 520.0), (900.0, 700.0), (1360.0, 900.0)] {
+        let mut app = App::new(w, h);
+        app.modern.setup_banner_dismissed = false;
+        app.modern.setup_wizard_open = false;
+        app.os = OsUpdatePanel::with_args(None, None, &[]);
+        for _ in 0..3 {
+            app.frame(vec![]);
+        }
+        let clear = app.text("CLEAR");
+        for label in ["LIVE", "SCENE", "SPLIT", "TRANSP"] {
+            let other = app.text(label);
+            assert!(
+                !clear.intersects(other),
+                "{w}: CLEAR {clear:?}, {label} {other:?}"
+            );
+        }
+        let button = app.text("Open Quick Setup");
+        let message = app.shapes.iter().find_map(|s| match s {
+            egui::Shape::Text(t) if t.galley.text().starts_with("are ready now") => {
+                Some(t.galley.rect.translate(t.pos.to_vec2()))
+            }
+            _ => None,
+        });
+        let message = message.expect("the setup banner shows without an OS file");
+        assert!(
+            message.right() <= button.left(),
+            "{w}: {message:?} {button:?}"
+        );
+    }
+}
+
+#[test]
 fn the_panic_button_panics_the_engine() {
     let mut app = App::new(1600.0, 950.0);
     app.rx.try_iter().for_each(drop);
