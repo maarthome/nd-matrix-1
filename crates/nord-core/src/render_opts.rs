@@ -866,6 +866,10 @@ pub struct FirmwareOptions {
     /// cutoff depends on the host rate). Default off (rate independent). The flag also turns
     /// `synth_ladder_rate` off: the exact pole of D363 does not read `fw_ladder_host_rate`.
     pub synth_legacy_ladder_step: bool,
+    /// `SynthLayer::fw_ladder_oversample` (D1731): an open Ladder24 steps twice per sample on a
+    /// host below 48 kHz. On by default; `--legacy-synth-ladder-oversample` and `--legacy-all`
+    /// turn it off.
+    pub synth_ladder_oversample: bool,
     /// `SynthLayer::fw_osc_pre_filter` (the 0.25 oscillator constant at the filter input, as the
     /// firmware chain; opt-in D340). Default on since D363 (owner approval 2026-12-21).
     /// `--legacy-synth-osc-pre-filter` and `--legacy-all` turn it off; `--synth-osc-pre-filter`
@@ -1094,6 +1098,7 @@ impl Default for FirmwareOptions {
             synth_ladder_law: true,
             synth_ladder_rate: true,
             synth_legacy_ladder_step: false,
+            synth_ladder_oversample: true,
             synth_osc_pre_filter: true,
             synth_fw_adr_law: false,
             synth_noise_row_oracle: false,
@@ -1188,6 +1193,7 @@ impl FirmwareOptions {
             synth_ladder_law: false,
             synth_ladder_rate: false,
             synth_legacy_ladder_step: false,
+            synth_ladder_oversample: false,
             synth_osc_pre_filter: false,
             synth_fw_adr_law: false,
             synth_noise_row_oracle: false,
@@ -1374,6 +1380,7 @@ impl FirmwareOptions {
             synth_ladder_law: true,
             synth_ladder_rate: true,
             synth_legacy_ladder_step: false,
+            synth_ladder_oversample: true,
             synth_osc_pre_filter: true,
             synth_fw_adr_law: false,
             synth_noise_row_oracle: false,
@@ -1822,6 +1829,9 @@ impl FirmwareOptions {
         o.synth_fw_shape |= has("--synth-fw-shape");
         o.synth_fw_rare_waves |= has("--synth-fw-rare-waves");
         o.synth_unison_weights |= has("--synth-unison-weights");
+        if has("--legacy-synth-ladder-oversample") {
+            o.synth_ladder_oversample = false;
+        }
         o.synth_fw_env_law |= has("--synth-fw-env-law");
         o.synth_fw_env_law_ladder |= has("--synth-fw-env-law-ladder");
         if has("--legacy-synth-fw-env-law-ladder") {
@@ -2621,6 +2631,9 @@ impl FirmwareOptions {
         engine.synth_a.fw_ladder_rate = self.synth_ladder_rate;
         engine.synth_b.fw_ladder_rate = self.synth_ladder_rate;
         engine.synth_c.fw_ladder_rate = self.synth_ladder_rate;
+        engine.synth_a.fw_ladder_oversample = self.synth_ladder_oversample;
+        engine.synth_b.fw_ladder_oversample = self.synth_ladder_oversample;
+        engine.synth_c.fw_ladder_oversample = self.synth_ladder_oversample;
         engine.synth_a.fw_ladder_host_rate = !self.synth_legacy_ladder_step;
         engine.synth_b.fw_ladder_host_rate = !self.synth_legacy_ladder_step;
         engine.synth_c.fw_ladder_host_rate = !self.synth_legacy_ladder_step;
@@ -3167,6 +3180,9 @@ impl FirmwareOptions {
         }
         if !self.synth_ladder_rate {
             parts.push("legacy-ladder-rate".into());
+        }
+        if !self.synth_ladder_oversample {
+            parts.push("legacy-ladder-oversample".into());
         }
         if self.synth_legacy_ladder_step {
             parts.push("legacy-ladder-step".into());
@@ -5162,6 +5178,21 @@ mod tests {
         let mut engine = Stage4Engine::new(48_000.0);
         on.apply_to(&mut engine);
         assert!(engine.piano_a.firmware_unison && engine.piano_b.firmware_unison);
+    }
+
+    #[test]
+    fn an_open_ladder_oversamples_by_default_and_the_opt_out_reaches_every_layer() {
+        assert!(FirmwareOptions::default().synth_ladder_oversample);
+        assert!(FirmwareOptions::firmware_all().synth_ladder_oversample);
+        assert!(!FirmwareOptions::legacy_all().synth_ladder_oversample);
+        let off = FirmwareOptions::from_args(&["--legacy-synth-ladder-oversample".into()]).unwrap();
+        assert!(!off.synth_ladder_oversample);
+        assert!(off.summary().contains("legacy-ladder-oversample"));
+        let mut e = Stage4Engine::new(44_100.0);
+        assert!(e.synth_a.fw_ladder_oversample);
+        off.apply_to(&mut e);
+        assert!(!e.synth_a.fw_ladder_oversample && !e.synth_b.fw_ladder_oversample);
+        assert!(!e.synth_c.fw_ladder_oversample);
     }
 }
 

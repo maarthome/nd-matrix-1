@@ -132,4 +132,4 @@ The 165 programs with a synth part, velocity 100, `fw_parity_sweep --variants no
 | Before | 1 | 1 | 2 |
 | After | 0 | 1 | 2 |
 
-ScissorSplit Whl: level -3.00 to -1.20 dB, worst band 2.37 to 0.68 dB, centroid +128 to +32 Hz. 8 programs change. 96 kHz does not take the new path, so section 6 stands there.
+ScissorSplit Whl: level -3.00 to -1.20 dB, worst band 2.37 to 0.68 dB, centroid +128 to +32 Hz. 8 programs change. With `--legacy-synth-ladder-oversample` (`--base-flags`) all 165 give the numbers from before. 96 kHz does not take the new path, so section 6 stands there.
