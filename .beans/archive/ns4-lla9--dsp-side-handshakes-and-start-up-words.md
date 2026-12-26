@@ -35,7 +35,7 @@ SEC, SPI2 and DSP DMA models. Loading ORG core 1 into the engine unless the caus
 
 2026-12-26: the register list is in [lle-image-checks](../docs/research/lle-image-checks.md) s4. FX Core2 runs on Core1's real counter (opt-in `NS4_LLE_FX_PEER=core1`); criterion 1 stays open because the ping selector writers were not traced and the default is still the stand-in. Criteria 2, 3, 6 and 7 were not worked on.
 
-2026-12-26 ([lle-image-checks](../docs/research/lle-image-checks.md) s5): ping selector writers traced; loop body disassembled and counts 0, 1, 2 run; census over 16 programs inside the window (FX core 2 delay lines not driven); tags, spec, audit and OQ93 / OQ103 updated. The stand-in defaults are unchanged (D1641 covers the counter law).
+2026-12-26 ([lle-image-checks](../docs/research/lle-image-checks.md) s7): ping selector writers traced; loop body disassembled and counts 0, 1, 2 run; census over 16 programs inside the window (FX core 2 delay lines not driven); tags, spec, audit and OQ93 / OQ103 updated. The stand-in defaults are unchanged (D1641 covers the counter law).
 
 ## Summary of Changes
 

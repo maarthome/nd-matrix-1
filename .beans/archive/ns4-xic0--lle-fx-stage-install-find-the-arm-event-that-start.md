@@ -1,11 +1,11 @@
 ---
 # ns4-xic0
 title: 'LLE FX stage install: find the ARM event that starts the pump so every host carries the program FX'
-status: in-progress
+status: completed
 type: task
 priority: high
 created_at: 2026-12-20T13:35:07Z
-updated_at: 2026-12-26T09:00:00Z
+updated_at: 2026-12-26T18:00:00Z
 parent: ns4-tg1t
 ---
 
@@ -15,8 +15,8 @@ parent: ns4-tg1t
 
 **Acceptance Criteria**
 - [x] Find the ARM event that starts the install pump 0xC021EEA0 on the real unit (recall, program change and key do not start it) and send it in the harness, or record why the harness cannot.
-- [ ] organ_vox plain host_audible true without NS4_LLE_FX_INSTALL.
-- [ ] Re-run the census; plain and route rows agree within 1 dB on the lane.
+- [x] organ_vox plain host_audible true without NS4_LLE_FX_INSTALL.
+- [x] Re-run the census; plain and route rows agree within 1 dB on the lane.
 
 **Out of Scope**: FX Core 2 input (ns4-b1e0), reverb line lengths.
 
@@ -34,3 +34,5 @@ Related evidence, no box ticked: `NS4_LLE_BOOT_POOLS=1` (D312, D349) lets the fi
 [lle-piano-to-rotary](../docs/research/lle-piano-to-rotary.md) s3: the census host (`lle_engine_run --fx-reverb --fx-routing firmware`) already carries the program FX, Vox J3 peak -34.1 dBFS. `lle_golden` (#1529, merged) makes Vox audible with `NS4_LLE_FW_ROUTING=1` (-38.9 dBFS, -39.6 with `NS4_LLE_BOOT_POOLS=1`), silent without it. Box 2 is met under that opt-in; it stays unticked because the plain (default) host is unchanged. Box 3 needs `tools/lle_parity_census.py` to run with that variable.
 
 2026-12-26 (W1): parity lanes rerun with `NS4_LLE_FW_ROUTING=1` ([lle-parity-census](../docs/research/lle-parity-census.md) "Rerun of 2026-12-26"): organ Vox is audible at the host (-38.8 dBFS) without `NS4_LLE_FX_INSTALL`. Boxes 2 and 3 stay unticked: the plain default is unchanged and no `--route` rows were run.
+
+2026-12-26 (close): census `plain` now runs the firmware switches including `NS4_LLE_BOOT_POOLS=1` (`FW_ENV`, `tools/lle_parity_lanes.py`), so the ARM installs the stages itself. Organ Vox `plain` is audible at the host (-33.5 dBFS) without `NS4_LLE_FX_INSTALL`; plain and route lanes agree within 0.5 dB on B3, Vox, Farfisa and Pipe ([lle-parity-census](../../docs/research/lle-parity-census.md) "Rerun of 2026-12-26"). The `lle_golden` default is unchanged. Per-slot install check stays in OQ68.

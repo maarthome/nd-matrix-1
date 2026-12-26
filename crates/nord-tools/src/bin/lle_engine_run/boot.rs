@@ -39,11 +39,21 @@ pub struct BootOpts {
     pub library_entry_second: Option<u32>,
     pub library_bind_after: Option<u64>,
     pub library_layer: PianoLayer,
+    /// Layer of the second entry; unset keeps `library_layer`, as the OQ50 measurement uses it.
+    pub library_layer_second: Option<PianoLayer>,
     /// Do not install the harness's ASSUMED immediate DSP-ready responses.
     pub no_dsp_ready: bool,
     /// Capture the real EMIFA DSP port writes emitted during `Arm0` boot recall
     /// (`NS4_LLE_BOOT_PORTS=1`, default off).
     pub keep_boot_ports: bool,
+}
+
+fn parse_layer(flag: &str, v: &str) -> Result<PianoLayer, String> {
+    match v.to_ascii_uppercase().as_str() {
+        "A" => Ok(PianoLayer::A),
+        "B" => Ok(PianoLayer::B),
+        v => Err(format!("{flag} {v:?}: expected A or B")),
+    }
 }
 
 impl BootOpts {
@@ -63,12 +73,9 @@ impl BootOpts {
             "--library-bind-after" => {
                 self.library_bind_after = Some(parse_num("--library-bind-after", &value()?)?)
             }
-            "--library-layer" => {
-                self.library_layer = match value()?.to_ascii_uppercase().as_str() {
-                    "A" => PianoLayer::A,
-                    "B" => PianoLayer::B,
-                    v => return Err(format!("--library-layer {v:?}: expected A or B")),
-                }
+            "--library-layer" => self.library_layer = parse_layer("--library-layer", &value()?)?,
+            "--library-layer-second" => {
+                self.library_layer_second = Some(parse_layer("--library-layer-second", &value()?)?)
             }
             "--library-entry-second" => {
                 self.library_entry_second = Some(parse_num("--library-entry-second", &value()?)?)
@@ -144,7 +151,7 @@ impl BootOpts {
             requests.push(PianoBinding {
                 bytes: raw,
                 entry: self.library_entry_second.unwrap_or(2),
-                layer: self.library_layer,
+                layer: self.library_layer_second.unwrap_or(self.library_layer),
                 select_arg: 1,
             });
         }
@@ -388,6 +395,14 @@ mod tests {
                 .collect::<Vec<_>>(),
             [(3, 0, PianoLayer::B), (4, 1, PianoLayer::B)]
         );
+        let mut split = o;
+        split.library_layer = PianoLayer::A;
+        assert_eq!(take(&mut split, "--library-layer-second", "b"), Ok(true));
+        let layers: Vec<_> = split.prepare().unwrap().iter().map(|b| b.layer).collect();
+        assert_eq!(layers, [PianoLayer::A, PianoLayer::B]);
+        assert!(take(&mut split, "--library-layer-second", "c")
+            .unwrap_err()
+            .starts_with("--library-layer-second"));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

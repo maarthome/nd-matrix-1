@@ -2,7 +2,7 @@
 
 Status: **built on the skeleton (S0, commit 1b06822a) and this spec (W1-DOC), 2026-11-28: lowering, executor, cache, driver, peephole passes, idle skipping v2 (sections 5 and 5.1) and the native tier exist; `shadow.rs` and `validate.rs` are still fail-closed stubs; the `Machine::run` seam (W4-SEAM) is not done; nothing on by default.** Bean [ns4-arm-sb](../../.beans/ns4-arm-sb--arm0-superblock-tiers-and-exact-idle-skipping-v2.md). Decision: none yet. W4-DOC records one; until it does, the deferral of translation in [D245](../decisions/D245-arm0-runs-in-a-native-rust-armv5te-core-cratesnord-arm-not.md) and [D250](../decisions/D250-arm0-interpreter-gets-a-predecode-cache-with-page.md) stands and nothing here is on by default. Design, cost model, work packages and risks: [arm0-jit-design](../research/arm0-jit-design.md). Baseline this builds on: [arm0-runtime](arm0-runtime.md), [arm0-rust-runtime](../research/arm0-rust-runtime.md).
 
-Code: `crates/nord-arm/src/machine/sb/` (tier 2, safe Rust; `native/` is tier 3, feature `sb-native`), `crates/nord-arm/src/mem/raw.rs`, `crates/nord-tools/src/bin/arm_sb_bench.rs` (counters, gate G0), `arm_sb_ab.rs` (A/B, gates G2 and G3), `arm_sb_prof.rs` (executor profile and host-instruction counters, section 13; dispatch counters behind the cargo feature `sb-prof`).
+Code: `crates/nord-arm/src/machine/sb/` (tier 2, safe Rust; `native/` is tier 3, feature `sb-native`), `crates/nord-arm/src/mem/raw.rs`, `crates/nord-tools/src/bin/arm_sb_bench.rs` (counters, gate G0), `lle_gates.rs` (A/B, gate G2, [lle-gates-howto](../research/lle-gates-howto.md)), `arm_sb_prof.rs` (executor profile and host-instruction counters, section 13; dispatch counters behind the cargo feature `sb-prof`).
 
 Every speed figure in this spec is a model (`ASSUMED`) until gates G2 and G3 have run. At the skeleton every lowerer and executor family was a stub that returned "not handled", so each instruction became a `GENERIC` uop and the stack equalled the interpreter by construction (`skeleton_stack_equals_the_interpreter_on_a_synthetic_program`); the work packages of section 11 replaced the stubs one file at a time.
 
@@ -348,7 +348,7 @@ Heavy tick load in host cores (budget x ns / 1e6; under 1.0 fits in 1 ms; the in
 
 ## 10. Gates
 
-Numbers use thread CPU time or deterministic counters. The A/B protocol is the repository's: 7 interleaved runs, one warm-up discarded, median [min..max], a gain counts only when the min..max ranges do not overlap, host `LoadPercentage` sampled before each run and valid below 25 %, otherwise reported as indicative (an unknown load is not below the limit; `arm-sb-ab` refuses to print a verdict above it). No work package runs a wall-clock benchmark; wall-clock runs happen at G0, G2 and G3 only, after the counters.
+Numbers use thread CPU time or deterministic counters. The A/B protocol is the repository's: 7 interleaved runs, one warm-up discarded, median [min..max], a gain counts only when the min..max ranges do not overlap, host `LoadPercentage` sampled before each run and valid below 25 %, otherwise reported as indicative (an unknown load is not below the limit; `lle_gates` withholds timings above its own 10 % limit). No work package runs a wall-clock benchmark; wall-clock runs happen at G0, G2 and G3 only, after the counters.
 
 | Gate | When | Pass | On failure | Status |
 |---|---|---|---|---|
@@ -385,7 +385,7 @@ Every file starts with `OWNER: <package>`; after S0 a file belongs to one packag
 | W3-VERIF | 3 | `difftest.rs`, `mutants.rs`, `shadow.rs`, `validate.rs` | W2-DRV, W2-XCORE, W2-PEEP, W1-VGEN |
 | W3-NINT | 3 | `native/backend.rs`, `native/link.rs`, `native/difftest*.rs`, `native/accesslog.rs` | W2-NDP, W2-NMEM, W2-DRV |
 | W4-SEAM | 4 | hunks of section 6 in `machine/{mod,fastrun,idle}.rs`, one line of `sb/run.rs` | W3-LOOP, W3-VERIF, W3-NINT, PR 689 and PR 687 merged or rebased over |
-| W4-BENCH | 4 | `crates/nord-tools/src/bin/arm_sb_ab.rs` | W4-SEAM, W1-CNT |
+| W4-BENCH | 4 | `crates/nord-tools/src/bin/lle_gates.rs` (replaced the `arm_sb_ab.rs` skeleton) | W4-SEAM, W1-CNT |
 | W4-DOC | 4 | `docs/research/arm0-sb-results.md`, hunks in `docs/{DECISIONS,ROADMAP,TECH_DEBT,ARCHITECTURE,LEGAL}.md` and `docs/specs/{README,arm0-runtime}.md`, the bean's checkboxes | W4-BENCH |
 
 Cross-track merge points: mutant id blocks (section 7), DECISIONS numbers (the SHARC track plans D260; whichever track documents second takes the next free number after fetching origin and the two entries cross-link) and the `docs/specs/README.md` row (added by W1-DOC, updated only by W4-DOC). DECISIONS and ROADMAP are edited only in W4-DOC.

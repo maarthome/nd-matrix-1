@@ -161,6 +161,7 @@ fn arm(a: &Args, plan: &mut Plan) {
     };
     let base: Rc<Machine> = Rc::new(machine);
     for budget in &a.budgets {
+        let free = arm::BuildFree::default();
         plan.groups.push(Group {
             name: format!("ARM0 tick loop, {budget} insns per tick"),
             kind: Kind::Arm,
@@ -168,9 +169,11 @@ fn arm(a: &Args, plan: &mut Plan) {
                 .tiers
                 .iter()
                 .filter_map(|n| TIERS.iter().find(|t| t.0 == n))
-                .map(|(n, t)| arm::contender(base.clone(), n, *t, *budget, a.phase_scale))
+                .map(|(n, t)| {
+                    arm::contender(base.clone(), n, *t, *budget, a.phase_scale, free.clone())
+                })
                 .collect(),
-            pairs: vec![("noskip", "sb"), ("plain", "predecode")],
+            pairs: vec![("predecode", "sb"), ("plain", "predecode")],
         });
     }
 }
