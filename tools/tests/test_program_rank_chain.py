@@ -5,6 +5,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import arm_dsp_route as dr  # noqa: E402
@@ -272,3 +274,20 @@ def test_bus_tap_flags_only_with_the_smp_chip() -> None:
     assert with_smp[i + 1] == "0x9405a" and "--bus-side" in with_smp
     without = pc.live_command(n, Path("P"), Path("o"), False, ["PNO1"], None, Path("l"), 0x9405A)
     assert "--bus-tap" not in without
+
+
+def test_bus_only_records_hold_the_bus_and_resume_on_it(monkeypatch, tmp_path: Path) -> None:  # noqa: ANN001
+    monkeypatch.setattr(pc, "run_live", lambda *a, **k: pytest.fail("no census run"))
+    monkeypatch.setattr(pc, "run_bus", lambda ns_, p, chips, layer: {"layer": layer})
+    program = Path("Bank A/X.ns4p")
+
+    rec = pc.record(argparse.Namespace(), program, True, ["SMP0"], None, ["A"], bus_only=True)
+
+    assert rec["bus"] == {"A": {"layer": "A"}} and "census" not in rec and "audio" not in rec
+    need = {rec["entry"]: ["A"]}
+    path = tmp_path / "bus.jsonl"
+    path.write_text(json.dumps(rec) + "\n")
+    assert pc.finished(path, {rec["entry"]}, need, bus_only=True) == {rec["entry"]}
+    assert pc.finished(path, set(), need) == set()
+    assert pc.drop_failed(path, set(), {rec["entry"]: ["A", "B"]}, bus_only=True) == 1
+    assert pc.bus_jobs(need, rec["entry"]) == ["A"] and pc.bus_jobs(None, "x") == []
