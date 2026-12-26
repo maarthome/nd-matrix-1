@@ -82,7 +82,7 @@ Separate run, same method, two profiles that cannot ship:
 | trained on the measured firmware run (upper bound) | -27 % / -27 % | -20 % / -20 % | -10 % / -5 % |
 | trained only on `lle_gates --synthetic` | +30 % / +28 % | -4 % / -5 % | +11 % / +20 % |
 
-- Cause: `llvm-profdata merge` kept the functions the training never ran with zero counts, and they were optimized as cold. `tools/pgo_release.py` now merges with `--sparse`, which leaves them out.
+- Cause: `llvm-profdata merge` kept the functions the training never ran with zero counts, and they were optimized as cold. `tools/pgo_release.py` now merges with `--sparse`, which leaves them out ([D1720](../decisions/D1720-pgo-profile-is-merged-sparse.md)).
 - `ns4` is unaffected by the change: same `render_hash` output and `ns4 bench` output hashes in all 11 scenarios as the build without PGO; instructions per block on `worst`, `worst-fw-chorus`, `worst-fw-spin` and `organ-leslie` within 0.02 % of the previous profile.
 - Today no shipped audio path runs the SHARC interpreter (the LLE backend is not wired), so users saw no slowdown. It would have applied to a live LLE backend.
 - Not measured: Windows and macOS, the `aot` engine, the unified engine in `nord-lle`, loaded SHARC passes.
