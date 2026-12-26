@@ -83,6 +83,7 @@ impl SynthLayer {
         self.set_arp_step_law(old.arp_step_law);
         // samples and velocity
         self.sample_kernel_by_key = old.sample_kernel_by_key;
+        self.sample_zone_fw = old.sample_zone_fw;
         self.sample_pitch_fw = old.sample_pitch_fw;
         self.sample_deemphasis = old.sample_deemphasis;
         self.sample_loop_fw = old.sample_loop_fw;

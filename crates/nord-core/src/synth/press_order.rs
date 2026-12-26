@@ -6,7 +6,7 @@
 //! and the key word keeps the velocity of the last pressed key.
 //!
 //! Priority Low and High return only to a key pressed less than 80 ms before the release (default
-//! since D1704, `--legacy-synth-mono-hold-window`).
+//! since D1706, `--legacy-synth-mono-hold-window`).
 
 /// VERIFIED (listing and run, v1.66, `synth-voice-mode.md` section 2.1): the key release handler
 /// (`0xC01DBD20` Low, `0xC01DBDFC` High) plays the key it found only if `now - press < 0x780`.

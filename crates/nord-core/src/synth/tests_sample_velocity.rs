@@ -1,5 +1,5 @@
 //! `SAMPLES` velocity layers: a played note uses the layer whose velocity range covers the key
-//! velocity (audit G01).
+//! velocity (audit G01). Only under `--legacy-sample-zone-select`: the firmware ignores velocity.
 
 use super::test_util::{energy, render_n};
 use super::*;
@@ -33,7 +33,21 @@ fn layer() -> SynthLayer {
     let mut s = SynthLayer::new(48_000.0);
     s.osc_mode = SynthOscMode::Sample;
     s.load_sample(Some(Arc::new(sound)));
+    // `--legacy-sample-zone-select`
+    s.sample_zone_fw = false;
     s
+}
+
+#[test]
+fn by_default_the_velocity_does_not_choose_the_zone() {
+    let mut s = layer();
+    s.sample_zone_fw = true;
+    for velocity in [30, 110] {
+        s.note_on(60, velocity);
+        let v = s.voices.iter().rfind(|v| v.active && v.gate).unwrap();
+        assert_eq!(v.sample_zone_idx, Some(1), "the later record");
+    }
+    assert!(SynthLayer::new(48_000.0).sample_zone_fw);
 }
 
 #[test]

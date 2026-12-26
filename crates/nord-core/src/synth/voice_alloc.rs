@@ -57,9 +57,9 @@ impl SynthLayer {
                 self.sample_zone_velocity(velocity),
             )
         } else {
-            (velocity, velocity)
+            (velocity, None)
         };
-        let zone_velocity = zone_velocity.clamp(1, 127);
+        let zone_velocity = zone_velocity.map(|v| v.clamp(1, 127));
         let vel_norm = f32::from(velocity.clamp(1, 127)) / 127.0;
         let octave = self.sounding_octave();
         let oct = f32::from(octave);
