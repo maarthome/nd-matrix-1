@@ -138,7 +138,7 @@ uv run --with unicorn --with capstone python tools/arm_synth_sustain.py $C/bank0
 | CC64 = 64 or 127, lift at tick 15,000 | key-off at the lift | VERIFIED (run) |
 | CC64 = 40 | key-off at key-up | VERIFIED (run) |
 | Pedal pressed early and held past about tick 20,190 | the held note was released there: the firmware's startup read of the pedal jack. A run with a scripted pedal now runs that read first ([lle-pedal-jack](lle-pedal-jack.md)) | fixed 2026-12-26 |
-| Release envelope | with the synth tap, the tap lane, the host and FX1 do not decay after key-off, even with no pedal. With the firmware routing they do ([lle-pedal-jack](lle-pedal-jack.md) s2): judge release there | VERIFIED (run) |
+| Release envelope | with the synth tap, the tap lane, the host and FX1 do not decay after key-off, even with no pedal. With the firmware routing they do ([lle-pedal-jack](lle-pedal-jack.md) s2): judge release there | EMPIRICAL |
 
 The native render (same program, key-up at 0.375 s) with `--firmware-sustain-hold` holds on full and half and ignores 40, as the LLE key words do. By default it releases on half.
 

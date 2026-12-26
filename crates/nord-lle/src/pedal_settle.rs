@@ -14,12 +14,17 @@ use nord_core::lle_io::{LleEvent, Pedal};
 
 /// ARM ticks from the booted main loop until the pedal jack has been read.
 ///
-/// VERIFIED: the jack reading reaches the key manager (`0xC00C73EC`) at ticks 18,924 and 20,184
-/// after `Arm0::boot` and not again up to tick 30,000, OS v1.66, checked by
-/// `tests/pedal_jack_fw.rs` (`NS4_LLE_DIR`). ASSUMED for any other OS version.
+/// VERIFIED: with no MIDI pedal the last key manager (`0xC00C73EC`) call up to tick 30,000 after
+/// `Arm0::boot` is at tick 20,185 and its level follows the jack samples (0 and `0x80` give 0,
+/// `0xFF` gives the level of CC 64 = 127), and a CC 64 sent at tick 14,000 is overwritten there.
+/// Checked by `tests/pedal_jack_fw.rs` (`NS4_LLE_DIR`), OS v1.66. The margin to 20,200 is a
+/// choice. ASSUMED for any other OS version.
 pub const JACK_SETTLE_TICKS: u64 = 20_200;
 
 /// MIDI controller numbers of the sustain and sostenuto pedals.
+///
+/// ASSUMED for 66: only CC 64 was seen to be overwritten by the jack reading; sostenuto is treated
+/// the same way because settling costs only ARM ticks before tick 0.
 const HOLD_CCS: [u8; 2] = [64, 66];
 
 /// Whether `e` sets a pedal whose level the jack reading would overwrite.
