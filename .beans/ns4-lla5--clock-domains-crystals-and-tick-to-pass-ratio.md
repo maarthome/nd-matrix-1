@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-26T19:00:00Z
+updated_at: 2026-12-26T21:20:00Z
 parent: ns4-lle1
 ---
 
@@ -37,3 +37,5 @@ The HLE sample rate. Resampling to the host rate (`ns4-lla8`).
 2026-12-26: `clock.rs` tags each input of the ratio; D1709 keeps the nominal ratio; `F` bounded on the board to 500 ppm by the arp video (`tools/arp_clock.py`). The audit's plan to get the ARM tick from that video does not work: the program runs on the Master Clock word of PNO core 1.
 
 Open: box 1 (no board photo of the crystals in the repository), box 2 (needs a held tone clip for 0.1 cent; 0.9 cent is reached by the arp video), box 3 (needs a recording with MST CLK off), box 4 (`clock.rs` and `arm_dsp_link.py` retagged; `F` and frames per pass done, the crystal ratio stays `ASSUMED` without a measured bound).
+
+2026-12-26, box 2: measured on two official EP Classics demos against a render of the same samples (`tools/demo_pitch.py`, [audio-clock](../docs/research/audio-clock.md) s10): within 2 cent, not the 0.1 cent asked, so the box stays open.

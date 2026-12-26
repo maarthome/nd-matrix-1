@@ -138,6 +138,27 @@ python tools/arp_clock.py docs/research/data/arp-video-onsets.json --tempo 100
 - It cannot tell 44.444 MHz from 400 / 9 MHz (10 ppm).
 - The ARM crystal against wall time needs a recording of an arpeggio with MST CLK off. None is in the repository.
 
+## 10. The pitch of held chords in official demos (2026-12-26)
+
+Sources: the demo WAVs `74 FloresCanto` and `70 DoctorZ` and the program bundle of the EP Classics page ([ep-classics-demos](ep-classics-demos.md), download approved by the repository owner), kept outside the repository. Each of four held chords (1.2 to 3.7, 7.0 to 8.7, 9.2 to 11.0 and 11.9 to 15.0 s; the notes read from the spectrum) is rendered from the same program with `ns4 render-patch --notes`, so the tuning of the samples cancels.
+
+```bash
+ns4 render-patch "Program/Bank G/74 FloresCanto.ns4p" --backup <bundle> --notes 43,50,57,58,60,65 \
+    --velocity 60 --hold 190000 --frames 200000 --wav w1.wav   # 44,54,57,60,65; 37,49,53,56,57,60; 36,51,58,60
+python tools/demo_pitch.py 74.wav --pair w1.wav=1.2:3.7 --pair w2.wav=7:8.7 --pair w3.wav=9.2:11 --pair w4.wav=11.9:15
+```
+
+| Demo | Render velocity | Partials | Recording minus render, median | Quartiles |
+|---|---:|---:|---:|---|
+| 74 | 60 | 27 | -0.51 cent | -0.85 to -0.34 |
+| 70 | 60 | 26 | -0.43 cent | -1.02 to -0.17 |
+| 74 | 94 | 29 | -1.17 cent | -2.47 to -0.46 |
+| 70 | 94 | 29 | -1.12 cent | -2.76 to -0.33 |
+
+- **EMPIRICAL: the recordings are within 2 cent (1,200 ppm) of our render at `F`,** and probably 0.4 to 1.2 cent under it.
+- What is inside that number, not separable: the board's audio clock against `F`, the recorder's clock (ASSUMED within 0.2 cent), the instrument's master tune (ASSUMED 0; it is a system setting, not stored in the program), the velocity layer played (the demos do not give the velocity; the two renders differ by 0.7 cent) and the error of our piano pitch law. The two demos share one performance, so they are not independent.
+- It confirms that the frame rate is not 48 kHz or 44.1 kHz. It does not improve on the arpeggiator bound of section 9 (500 ppm), agrees with it within its own error, and says nothing about `CLKIN` or the 10 ppm between 44.444 MHz and 400 / 9 MHz. A dry tone from a synth oscillator on a known program would be needed for 0.1 cent.
+
 ## Implications
 
 - The real-time numbers of [org-system-run](org-system-run.md), [sharc-lle-realtime](sharc-lle-realtime.md) and the LLE epic keep their values: `F`, 2 frames per pass and 46.08 us are now VERIFIED against the firmware (PNO core 1) or bounded to 10 ppm, not ASSUMED. The hardware cycles per pass are new: **18,432 on the 2148x chips, 20,480 on the 2157x chips** if they share the input. ORG Core2 (6,377 steps) and PNO core 1 (7,891) are 2157x chips and use 31 % and 39 % of 20,480 cycles at one cycle per step (35 % and 43 % of 18,432). That ratio is a plausibility check on the cycle model, not a measurement.
