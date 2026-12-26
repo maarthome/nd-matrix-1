@@ -94,6 +94,7 @@ impl<F: Fp> Core<F> {
     /// One call of the core: `r12`, `r14` are frames 0 and 2 of the filtered block as words, the
     /// context is at `I1` and `M9` steps the tap tables. Returns the two output pairs as registers
     /// (a store keeps [`Fp::to_word`] of them).
+    #[inline(always)]
     pub(in crate::fx) fn rvbm_core_flat(&mut self, r12: [u32; 2], r14: [u32; 2]) -> [[F; 2]; 2] {
         // The windows in the order `ReverbMulti::new` lays them out.
         // The tap tables `I4` and `I1` point into the row, `I10` and `I11` into the PM block.
