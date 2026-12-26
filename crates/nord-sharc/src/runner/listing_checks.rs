@@ -296,9 +296,7 @@ fn the_sy_image_arms_external_port_channel_zero_at_the_modelled_registers() {
         sw(0x1C_0958),
         &format!("USTAT1 = DM(0x{:x})", epchain::DMAC0),
     );
-    // the bits the firmware sets hold the model's enable bit
     expect(&d, sw(0x1C_095B), "BIT SET USTAT1 0x125");
-    assert_ne!(0x125 & epchain::DEN, 0);
     expect(
         &d,
         sw(0x1C_095E),

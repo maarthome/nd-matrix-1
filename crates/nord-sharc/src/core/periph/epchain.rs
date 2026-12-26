@@ -31,8 +31,8 @@ use std::collections::BTreeMap;
 /// both, `runner::listing_checks` (`NS4_LLE_DIR`, v1.66). EMPIRICAL (the register names, HRM).
 pub const DMAC0: u32 = 0x180B;
 pub const CPEP0: u32 = 0x1826;
-/// Control bit that arms the channel. VERIFIED: the SY image sets `0x125`, which holds it, after
-/// writing `CPEP0` (same test). EMPIRICAL (that the arming bit is bit 0, `DEN`, HRM).
+/// Control bit that arms the channel (`DEN`, EMPIRICAL: the ISR sets `0x125` after writing `CPEP0`;
+/// restore VERIFIED with a test on that listing).
 pub const DEN: u32 = 1;
 /// EMPIRICAL: bits 18:0 of a chain pointer are the `II` address, bit 19 PCI, bit 20 CPDR (HRM
 /// table 3-13; restore VERIFIED with a committed ADI register file or a traced transfer test).
