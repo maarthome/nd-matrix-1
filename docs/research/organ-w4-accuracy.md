@@ -10,7 +10,7 @@ All figures are EMPIRICAL (runs; the scoring scripts are not tracked).
 
 | Item | Result | Change |
 |---|---|---|
-| Scanner | firmware sections close most of the vibrato / chorus gap | default with an OS update file (D1676) |
+| Scanner | firmware sections close most of the vibrato / chorus gap | none: stays opt-in, the flip is an owner question (D1676) |
 | Key click | the native burst is far above the firmware's transient | none: D136 keeps it opt-out (section 3) |
 | Lower 4' and 2 2/3' | default and processor path agree within 2.6 dB | none |
 | LLE and drawbars | it does follow a stored registration, but not reliably enough to judge balance | corrects the earlier note |
@@ -26,6 +26,10 @@ Median third-octave colour gap against the LLE, dB.
 | as programmed | 7.87 | 4.61 | 4.59 |
 
 The chord figures of [organ-b3-scanner-only](organ-b3-scanner-only.md) section 3 (rotary off 2.60 to 1.39 dB) were not re-run.
+
+CPU, `ns4 bench --scenario organ-b3-vibrato` against `organ-b3-scanner-only`, p50 per 128 frame block, median of 5 runs on a shared host: 0.79 and 0.84 ms (budget 0.8 ms).
+
+With the switch on by default (tried, not kept), 14 of 384 factory programs change (notes 48, 64, 67, 72, 2.5 s): RMS -0.06 to +4.25 dB, no sample at full scale, no NaN.
 
 ## 3. Key click: the same programs, rotary off
 
@@ -78,11 +82,12 @@ The residual is closed on the opt-in path. It stays opt-in: it changes the tone 
 
 ## Implications
 
-- The default B3 with vibrato or chorus is now much closer to the firmware where the OS update file is present.
+- `--b3-scanner-only on` is much closer to the firmware than the default B3 with vibrato or chorus. It stays opt-in while its order in the chain is ASSUMED.
 - The largest remaining default-path organ gap on single notes with the rotary off is the key transient.
 
 ## Follow-ups
 
+0. Settle the scanner / tail order against the LLE, and bring the vibrato scenario under 0.8 ms bit exact (D1676).
 1. Owner: listen to the key click off on the clips of D345.
 2. Why the LLE's 4' and 2 2/3' sit far under the native paths with a stored registration.
 3. How OS v1.66 loads a `0x00C9` organ preset (vibrato type); not traced, the preset is not available here.

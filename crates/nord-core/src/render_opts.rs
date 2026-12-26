@@ -1580,20 +1580,6 @@ impl FirmwareOptions {
                 crate::organ::b3_bass_firmware_status()?;
             }
         }
-        // D<PR>: the scanner sections are the default wherever `NS4_WAVE_TABLES` names a readable
-        // file; `--b3-scanner-only off` and `--legacy-all` keep the native scanner.
-        if o.b3_scanner_only.is_none() {
-            o.b3_scanner_only = crate::render_opts_organ_click::default_with_image(
-                has("--legacy-all"),
-                wave_tables_env,
-                || {
-                    matches!(
-                        crate::organ::b3_bass_firmware_status_of(wave_tables_env),
-                        Ok(true)
-                    )
-                },
-            );
-        }
         if let Some(v) = value("--b3-scanner") {
             o.b3_scanner = Some(parse_on_off("--b3-scanner", v)?);
         }
