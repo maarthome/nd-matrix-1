@@ -49,7 +49,11 @@ Seven layers still differ in pitches at every shift of -1, 0, +1 steps: `E/24 Fr
 `FM Harpies` match, `F/Unclocked Pad` appears). In the split run three differ: `A/Horizon Whl` C,
 `E/24 Frames J3` A, `F/Ostinato Whl` A. Not traced: bean `ns4-arpx`.
 
-## Why no engine fix is in this change
+## KB Hold fixed (2026-12-26)
+
+Applied by default since [D1678](../decisions/D1678-program-kb-hold-by-default.md). Same 384 programs, `native_event_trace` with `--legacy-program-kb-hold` against the default, then `tools/arm_native_event_diff.py`: the one `key_off` layer (`Crackle n Pd Whl` A) is gone and no other row changes.
+
+## Why no engine fix was in this change
 
 KB Hold is applied by `engine/program_perf.rs` behind `FirmwareOptions::program_performance`
 (`render_opts.rs`). The fix needs an opt-out flag there, and open PRs change that file. The fix is to apply KB
