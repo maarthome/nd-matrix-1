@@ -34,6 +34,8 @@ The **ARM timer tick** (24 kHz, 41.67 us, D130) is the master clock. One `LleEng
 
 Messages posted in step 2 are delivered before the node's next pass (`before_pass`). A node that runs every pass sees a message within that tick's pass; an FX node (`every = 2`) can wait for its next pass, up to two ticks. A message's pass number is the node's own pass counter, not a wall clock.
 
+Delivery time (D1673, [arm-dsp-wire](../research/arm-dsp-wire.md)): VERIFIED that the DSP stores a FX, PNO or ORG word by link port DMA with no interrupt and no SHARC instruction, and that the ARM does not gate those writes. ASSUMED: board logic, link port and DMA time are zero (no source holds them), and the flow control that can hold back SY and SMP writes is not modelled (it returns 1).
+
 The host buffer is at the **DSP frame rate**, not 48 kHz; resampling is not implemented.
 
 DSP side stand-ins ([lle-image-checks](../research/lle-image-checks.md) s5): the FX ping selector is written by the DMA on the chip (VERIFIED writers) and held at the ping value here (ASSUMED); `DM(0x3E021)` reads as the opened range count (ASSUMED; EMPIRICAL: 1 or 2 changes no state but cycle statistics); the delay window is plain memory with no latency (ASSUMED), 1 MiB (EMPIRICAL: nothing outside it in a 16 program census).
