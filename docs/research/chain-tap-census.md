@@ -65,7 +65,7 @@ One note (60), velocity 100, one run per program. The native side is the checkou
 
 ## Implications and follow-ups
 
-The causes and their briefs are unchanged in kind: [chain-tap-census-followups](chain-tap-census-followups.md). Still open: host-scale taps (bean `ns4-7d2q`; causes 1 to 5), the arp hold of the native render and the quiet native programs (causes 6, 7), the consumer of SY frame words 2 to 5 (bean `ns4-n14d`) and Unclocked Pad with a long hold (bean `ns4-9qat`).
+A cause per program and the layer bus census are in [host-scale-taps](host-scale-taps.md) section 5 (2026-12-26). The causes and their briefs are unchanged in kind: [chain-tap-census-followups](chain-tap-census-followups.md). Still open: host-scale taps (bean `ns4-7d2q`; causes 1 to 5), the arp hold of the native render and the quiet native programs (causes 6, 7), the consumer of SY frame words 2 to 5 (bean `ns4-n14d`) and Unclocked Pad with a long hold (bean `ns4-9qat`).
 
 ## Reproduce
 
