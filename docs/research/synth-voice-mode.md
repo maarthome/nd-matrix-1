@@ -48,7 +48,9 @@ Checked 2026-12-26. The key release handler (`0xC01DBB9C`, v1.66; `[r5 + 0x10]` 
 
 A Sample mode layer (`Acoustic Guitar`, no sample bound) and `E/Americana II` layer B gave the same pattern under Low, so the rule is not tied to the oscillator type. With a sample bound the harness sends no words for the later keys, as before. Why the firmware has the window is not known, and nothing is compared with hardware.
 
-**Native differs** (`synth/voice_alloc.rs`): Low and High always fall back to the lowest or highest held key. Porting the window changes sound, so it needs a switch or a decision (bean `ns4-smlo`).
+Under a full sustain pedal the window is counted at the **pedal lift**: nothing is sent at the key-up, and at the lift the firmware returns only to a key pressed less than 80 ms before it (Low and High; a key struck 20 ms before the key-up but 220 ms before the lift is not returned to). **VERIFIED** (run, same command, `pedal` lines: `close` returns, `old-target` and `late-lift` release).
+
+Native has the same window by default since [D1706](../decisions/D1706-mono-hold-window.md) (`synth/press_order.rs`); `--legacy-synth-mono-hold-window` restores the unlimited return.
 
 ## 3. Envelopes
 
@@ -137,7 +139,7 @@ Glide: write a patched program (`arm_voice_mode.py patch "$P" p.ns4p --legato 1 
 ## Implications
 
 - Engine against firmware: the one provable difference is priority Off, where the engine returned to the **highest** held key with that key's velocity. Ported as the opt-in `--synth-mono-return-law` (`synth/press_order.rs`, [D1283](../decisions/D1283-mono-priority-off-return-opt-in.md)).
-- Low and High priority and the glide rule already match.
+- Low and High priority match since the 80 ms window of section 2.1; the glide rule already matched.
 - Factory census (`ns4 convert` of the 384 programs): 58 programs have an enabled Mono or Legato layer. Priority is Off on 74 of those layers, High on 6 and Low on 1.
 
 ## Follow-ups

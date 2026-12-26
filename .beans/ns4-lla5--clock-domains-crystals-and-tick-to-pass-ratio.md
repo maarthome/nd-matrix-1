@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-26T18:00:00Z
+updated_at: 2026-12-26T20:00:00Z
 parent: ns4-lle1
 ---
 
@@ -32,3 +32,5 @@ The HLE sample rate. Resampling to the host rate (`ns4-lla8`).
 2026-12-26 sweep: left: all criteria. `clock.rs` still tags the ratio inputs `ASSUMED` ([lle-assumption-audit](../docs/research/lle-assumption-audit.md) A05 added a cross-check test only); crystals, the pitch check of `F`, the arp-video tick measurement and the drift decision are open.
 
 2026-12-26 web hunt: only Stage 3 board photos were found, no crystal frequency readable ([synth-recordings-web-hunt](../docs/research/synth-recordings-web-hunt.md) s3.3). Left: all criteria.
+
+2026-12-26: NS4, NP4 and NS3 board photos checked: no marking read with confidence ([pc-bean-items](../docs/research/pc-bean-items.md) s3; see [more-recordings](../docs/research/more-recordings.md) for the low-confidence `24.00x`). `hardware-architecture.md` is not corrected.
