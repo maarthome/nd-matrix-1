@@ -11,7 +11,7 @@ struct Flip {
 
 /// ASSUMED: the flag spellings are project-defined (no hardware counterpart); the parse and summary
 /// tests below pin them.
-const FLIPS: [Flip; 11] = [
+const FLIPS: [Flip; 12] = [
     // Default by D1169; listed so the summary names the opt-out.
     Flip {
         name: "program-transpose",
@@ -49,6 +49,11 @@ const FLIPS: [Flip; 11] = [
     Flip {
         name: "synth-stage3",
         field: |o| &mut o.synth_stage3,
+    },
+    // The ARM holds the notes of a program that stores KB Hold on.
+    Flip {
+        name: "program-kb-hold",
+        field: |o| &mut o.program_kb_hold,
     },
     Flip {
         name: "synth-voice-pool",

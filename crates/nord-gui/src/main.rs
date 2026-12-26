@@ -221,6 +221,7 @@ impl Stage4App {
         let mut state = Stage4PanelState {
             program_fx_global: cli.firmware.program_fx_global,
             program_performance: cli.firmware.program_performance,
+            program_kb_hold: cli.firmware.program_kb_hold,
             ..standalone_panel()
         };
         nord_gui::modern_ui::menu_persist::restore_menu(

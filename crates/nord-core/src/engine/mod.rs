@@ -306,6 +306,9 @@ pub struct Stage4Engine {
     /// Opt-in (`--program-performance`): a loaded program sets the pitch stick routing and Synth
     /// ranges and the Synth KB Hold (`cbin::program_perf`). Set with `set_program_performance`.
     pub program_performance: bool,
+    /// A loaded program applies its KB Hold (on by default, D-khld). Set with
+    /// `set_program_kb_hold`.
+    pub program_kb_hold: bool,
     /// Copy/Paste buffer; survives program changes. Control thread only.
     pub clipboard: Option<Clip>,
     /// Single-level Undo snapshot. Control thread only.
@@ -454,6 +457,7 @@ impl Stage4Engine {
             synth_sustain_program: true,
             program_fx_global: false,
             program_performance: false,
+            program_kb_hold: true,
             clipboard: None,
             undo: undo::UndoSlot::default(),
             undo_hint: UndoHint::default(),
