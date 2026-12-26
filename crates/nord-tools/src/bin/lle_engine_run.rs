@@ -11,7 +11,7 @@
 //!                [--tick-budget legacy|hardware|N] [--delivery] [--input-mode instant|paced]
 //!                [--cc TICK:CONTROLLER:VALUE]... [--bend TICK:VALUE]... [--pc TICK:PROGRAM]... [--boot-log FILE] [--volume 0..127]
 //!                [--library FILE.npno [--library-entry N]] [--library-bind-after TICK] [--library-layer A|B]
-//!                [--library-second FILE.npno [--library-entry-second N]]
+//!                [--library-second FILE.npno [--library-entry-second N] [--library-layer-second A|B]]
 //!                [--no-dsp-ready] [--trace-smp-voice] [--irq-tick-step N] [--trace-sy-store ADDR:LEN] [--sy-service-feed] [--boot-gpio-ready] [--boot-budget N]
 //!                [--sample FILE.nsmp4 [--sample-layer a|b|c=FILE]... [--sample-bind-after TICK]]
 //!                [--dsp-message TICK:PATH:COMM:WORD:VALUE]...
@@ -49,6 +49,7 @@
 //!            456 MHz / 24 kHz at CPI 1) or a count (`nord_lle::tick_budget`, D268)
 //!   --delivery  keeps the message log and prints the pass-and-order and content digests and the
 //!            delivery passes (the log grows with the run, so it is off by default)
+//!   --library-layer-second  layer of the second entry (default: that of the first)
 //!   --library-second  loads a second entry through `select(core, id, 1)`; --no-dsp-ready omits the
 //!            harness's ASSUMED GPIO/status ready hooks; --trace-smp-voice watches the SMP voice
 //!            records (`smp_trace.rs`, OQ50)
