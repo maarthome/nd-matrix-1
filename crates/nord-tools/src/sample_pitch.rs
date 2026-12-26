@@ -110,8 +110,8 @@ fn layers_of(engine: &Stage4Engine, bound: &ProgramSoundRefs, rate: f64) -> Vec<
         .collect()
 }
 
-/// Both engines' sample voices for one key: `default` (equal temperament) and `fw`
-/// (`sample_pitch_fw`), each a list of layers.
+/// Both engines' sample voices for one key: `default` (the default options) and `fw` (the default
+/// plus the opt-in `--sample-unison-fw` and `--sample-octave-slots-fw`), each a list of layers.
 pub fn case(
     p: &ProgramDecoded,
     bound: &ProgramSoundRefs,
@@ -121,7 +121,8 @@ pub fn case(
 ) -> Value {
     let run = |fw: bool| {
         let opts = FirmwareOptions {
-            sample_pitch_fw: fw,
+            sample_unison_fw: fw,
+            sample_slots_fw: fw,
             ..FirmwareOptions::default()
         };
         let mut engine = build_engine(p, bound, &PianoCache::new(), synths, &opts);

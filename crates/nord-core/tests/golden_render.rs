@@ -43,9 +43,11 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "synth",
         768000,
-        0.435102,
-        0.142186,
-        "509b000848ddb5a79b13c0647f836da0cc0ffa63176fc5ca2508ac3ae9642f60",
+        0.428947,
+        0.138850,
+        // D1771: firmware sample pitch and loop by default (the sample notes of this segment take
+        // the SY pitch table step). Linux x86_64 release.
+        "df4fe66c3d256f8782440ced99c73c00a382443abb4fdbfed71b059231db7d8e",
     ),
     (
         "organ",
@@ -76,7 +78,7 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
 
 /// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64
 /// release for the output limiter.
-const WHOLE: &str = "260f55192bd97c779643b0476c8170ea746257f15267ae14f16ac3a007878c70";
+const WHOLE: &str = "621d6bfc4bb003e7e25f95a12777396f34e9a8789ce3301cd42cb0fe7cb21618";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {

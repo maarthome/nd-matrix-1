@@ -50,7 +50,8 @@ SWITCHES: dict[str, list[str]] = {
     ).split()
 }
 SWITCHES |= {
-    "sample-pitch-fw": ["--sample-pitch", "fw"],
+    "sample-unison-fw": ["--sample-unison-fw"],
+    "sample-octave-slots-fw": ["--sample-octave-slots-fw"],
     # the switches that each gained on their own, together
     "synth-combo": [
         f"--synth-{n}"
