@@ -1610,6 +1610,7 @@ fn filter_row(ui: &mut Ui, label: &str, count: Option<usize>, active: bool) -> b
     let w = ui.available_width();
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 24.0), egui::Sense::click());
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+    crate::modern_ui::widgets::name_button(ui, &resp, label, Some(active));
     let p = ui.painter();
     let fill = if active {
         dim_accent(ACCENT_PIANO, 38)
@@ -1673,6 +1674,7 @@ fn preset_row(
             let w = ui.available_width().max(120.0);
             let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 24.0), egui::Sense::click());
             let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+            crate::modern_ui::widgets::name_button(ui, &resp, title, Some(selected));
             let p = ui.painter();
             let fill = if selected {
                 dim_accent(ACCENT_PIANO, 34)

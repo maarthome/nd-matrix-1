@@ -235,7 +235,7 @@ pub fn gates_of(name: &str, kind: Kind, rows: &[Row], valid: bool) -> Vec<GateRe
                 max: t.max,
                 steady_p99: t.steady_p99,
             };
-            arm_gates(find("noskip").map(bands), find("sb").map(bands), valid)
+            arm_gates(find("predecode").map(bands), find("sb").map(bands), valid)
         }
     }
 }
