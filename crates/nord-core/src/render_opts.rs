@@ -524,7 +524,10 @@ pub struct FirmwareOptions {
     /// follows the unit of the sample scale in use (`piano/smp_unit.rs`).
     pub piano_slew: bool,
     /// `--firmware-piano-dyn-comp`: `PianoLayer::firmware_dyn_comp` (opt-in, D450; not part of
-    /// `--firmware-all`, the evidence is the LLE only).
+    /// `--firmware-all`). Despite its name this is **not** what the firmware does: it turns Dyn
+    /// Comp off, as the LLE did. D450's premise was a harness error
+    /// (`docs/research/piano-dyncomp-soft-release.md` section 1); the ARM's law is
+    /// `piano_dyn_comp_law`.
     pub piano_dyn_comp: bool,
     /// On by default since D1594 (`--legacy-piano-dyn-comp-law`):
     /// `PianoLayer::firmware_dyn_comp_law`, Dyn Comp as the ARM
@@ -778,11 +781,15 @@ pub struct FirmwareOptions {
     /// `SynthLayer::arp_range_law` (the ARM's arpeggiator RANGE pool), on by default (D1314a;
     /// `--legacy-synth-arp-range-law`).
     pub synth_arp_range_law: bool,
-    /// `--synth-arp-step-law`: `SynthLayer::arp_step_law` (the ARM's Arp / Poly step selector).
+    /// `SynthLayer::arp_step_law` (the ARM's Arp / Poly step selector). On by default since
+    /// D1668; `--legacy-synth-arp-step-law`, `--legacy-arp` and `--legacy-all` turn it off.
     pub synth_arp_step_law: bool,
     /// `SynthLayer::arp_accent_law` (the ARM's accent on the key byte). On by default since D1314;
     /// `--legacy-arp-accent-law` opts out.
     pub synth_arp_accent_law: bool,
+    /// `SynthLayer::gate_pattern_start`: a Gate pattern takes position 0 at time 0. On by default
+    /// since D1655; `--legacy-gate-pattern-start` opts out.
+    pub synth_gate_pattern_start: bool,
     /// `SynthLayer::glide_law` (the DSP's glide speed). On by default since D1314;
     /// `--legacy-glide-law` opts out.
     pub synth_glide_law: bool,
@@ -1046,8 +1053,9 @@ impl Default for FirmwareOptions {
             b3_chain_swell: true,
             piano_octave_limit: true,
             synth_arp_range_law: true,
-            synth_arp_step_law: false,
+            synth_arp_step_law: true,
             synth_arp_accent_law: true,
+            synth_gate_pattern_start: true,
             synth_glide_law: true,
             synth_fw_voice_pool: true,
             synth_mono_return_law: true,
@@ -1139,6 +1147,7 @@ impl FirmwareOptions {
             b3_percussion_soft_dry: false,
             synth_arp_step_law: false,
             synth_arp_accent_law: false,
+            synth_gate_pattern_start: false,
             synth_glide_law: false,
             synth_fw_voice_pool: false,
             synth_mono_return_law: false,
@@ -1320,8 +1329,9 @@ impl FirmwareOptions {
             b3_chain_swell: true,
             piano_octave_limit: true,
             synth_arp_range_law: true,
-            synth_arp_step_law: false,
+            synth_arp_step_law: true,
             synth_arp_accent_law: true,
+            synth_gate_pattern_start: true,
             synth_glide_law: true,
             synth_fw_voice_pool: true,
             synth_mono_return_law: true,
@@ -1752,6 +1762,9 @@ impl FirmwareOptions {
         o.pipe_velocity |= has("--firmware-pipe-velocity");
         o.b3_chain_swell |= has("--firmware-b3-chain-swell");
         o.synth_arp_range_law |= has("--synth-arp-range-law");
+        if has("--legacy-synth-arp-step-law") || has("--legacy-arp") {
+            o.synth_arp_step_law = false;
+        }
         o.synth_arp_step_law |= has("--synth-arp-step-law");
         o.synth_fw_voice_pool |= has("--synth-fw-voice-pool");
         o.synth_mono_return_law |= has("--synth-mono-return-law");
@@ -2621,6 +2634,9 @@ impl FirmwareOptions {
         engine.synth_a.arp_accent_law = self.synth_arp_accent_law;
         engine.synth_b.arp_accent_law = self.synth_arp_accent_law;
         engine.synth_c.arp_accent_law = self.synth_arp_accent_law;
+        engine.synth_a.gate_pattern_start = self.synth_gate_pattern_start;
+        engine.synth_b.gate_pattern_start = self.synth_gate_pattern_start;
+        engine.synth_c.gate_pattern_start = self.synth_gate_pattern_start;
         engine.synth_a.glide_law = self.synth_glide_law;
         engine.synth_b.glide_law = self.synth_glide_law;
         engine.synth_c.glide_law = self.synth_glide_law;
@@ -3057,8 +3073,8 @@ impl FirmwareOptions {
         if self.synth_fw_cutoff {
             parts.push("fw-cutoff".into());
         }
-        if self.synth_arp_step_law {
-            parts.push("arp-step-law".into());
+        if !self.synth_arp_step_law && self.arp_firmware {
+            parts.push("legacy-synth-arp-step-law".into());
         }
         if self.synth_stage_unison {
             parts.push("stage-unison".into());
