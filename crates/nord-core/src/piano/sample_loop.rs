@@ -35,7 +35,7 @@ pub fn in_loop(pos: f64, loop_start: usize) -> bool {
     pos > loop_start as f64
 }
 
-/// `x = d / 2^24` of the in-loop rate word `F+6 = 1 - x`, `d = 2 * -decay` (ASSUMED law, see
+/// `x = d / 2^24` of the in-loop rate word `F+6 = 1 - x`, `d = 2 * -decay` (VERIFIED law, see
 /// `NpnoStroke::loop_decay`); `0` (no decay) for a non-negative field.
 #[inline]
 pub fn rate_x(decay: i16) -> f32 {

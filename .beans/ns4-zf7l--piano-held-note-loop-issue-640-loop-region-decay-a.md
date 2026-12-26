@@ -4,7 +4,7 @@ title: 'Piano held-note loop (issue #640): loop region, decay and review follow-
 status: in-progress
 type: task
 created_at: 2026-11-27T23:10:42Z
-updated_at: 2026-11-27T23:10:42Z
+updated_at: 2026-12-26T20:00:00Z
 parent: ns4-trkb
 ---
 
@@ -21,8 +21,9 @@ Held piano notes behave like the hardware (loop, decay, no cut) on every path (d
 - [x] `--piano-slew-fw` looped voices take `F+6` in the loop and are stolen by their slew gain (`SlewVoice::set_rate`, `steal_level`)
 - [x] D255 and docs reworded ("loop region", `VERIFIED` only for strokes 513 and 502, survey `EMPIRICAL` with method); the SFZ and slew rules are in `specs/piano-engine.md` s9a
 - [x] SFZ parser and loop tests moved out of `piano.rs` (behaviour-preserving commits); remaining size in TD-09
+- [x] Level at loop entry, `F+7` hold decay and loop seam checked against the LLE in place of a recording (no keyboard); the default now applies `F+7` (D1726)
 - [ ] Owner confirms the reversal of D243 (D255 status note)
-- [ ] Hardware recording of a 10 s held note: level at loop entry, `F+7` hold decay, loop seam (OQ20)
+- [ ] Hardware recording of a 10 s held note (OQ20; not possible without a keyboard)
 
 ## Out of Scope
 Predictor history after the wrap, `one_shot` ignoring the key-up, file-embedded SFZ loop points, splitting the rest of `piano.rs` and `cbin/piano_sample.rs` (TD-09).
@@ -31,3 +32,5 @@ Predictor history after the wrap, `one_shot` ignoring the key-up, file-embedded 
 2026-11-27: follow-ups of the #675 review in one PR (SFZ `loop_mode`, test fixes, slew rate switch and steal priority, docs and tags, D250 renumbered to D255 because D250 was taken twice on `main`).
 
 2026-12-26 sweep: left: owner confirmation of the D243 reversal (D255 still says pending; issue #640 being closed does not record it) and the 10 s hardware recording (OQ20).
+
+2026-12-26 (later): 60 ARM voices confirm the loop words and the `F+6` law; the held envelope matches the LLE within 1.0 dB with `F+7` on by default ([piano-hold-decay](../docs/research/piano-hold-decay.md), D1726, PR #1726). Left: the two owner / hardware items above.
