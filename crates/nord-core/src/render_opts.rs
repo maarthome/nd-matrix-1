@@ -546,7 +546,7 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-extra-mute`: `PianoLayer::firmware_extra_mute` (opt-in, D22; not part of
     /// `--firmware-all`).
     pub piano_extra_mute: bool,
-    /// `PianoLayer::firmware_harpsichord_touch` (default, D<PR>;
+    /// `PianoLayer::firmware_harpsichord_touch` (default, D1757;
     /// `--legacy-piano-harpsichord-touch` turns it off).
     pub piano_harpsichord_touch: bool,
     /// `--firmware-piano-soft-release`: `PianoLayer::firmware_soft_release`, Soft Release from the

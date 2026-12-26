@@ -40,7 +40,7 @@ French Harpsi program, effects off, note 60, native minus LLE, RMS 10 to 237 ms 
 
 With the switch the gap is one constant, the offset every piano has against this oracle (median +7.4 dB over 83 piano programs, ns4-gf6r). EMPIRICAL (one program, five velocities).
 
-Release, 300 ms after the note off, velocity 100: the old key-up record correlates 0.32 with the LLE at +7.9 dB; the ARM's record 0.98 at +5.7 dB. The switch does not change the release.
+Release, 300 ms after the note off, velocity 100: the old key-up record correlates 0.32 with the LLE at +7.9 dB; the ARM's record 0.98 at +5.7 dB. The `X >> 2` shift does not change the release; the ARM selector is under the same switch.
 
 ## 5. Reproduce
 
@@ -53,11 +53,18 @@ target/release/lle_census_native BK.ns4b W_off --ticks 14000 --event 1500:on:60:
 
 ## 6. Factory sweep
 
-SWEEP
+`program_sweep`, 384 factory programs, 48,000 frames, both sweep modes:
+
+| Against `main` | Programs that change | RMS / peak change, dB |
+|---|---:|---|
+| this default | 3 | French Harpsi +0.85 / -0.14, Continuo +0.31 / +0.13, Forlorn Whl 0.00 / 0.00 |
+| with `--legacy-piano-harpsichord-touch` | 0 (every render record equal) | |
+
+No non-finite output; the same number of programs clamp (7 default, 14 firmware mode).
 
 ## Implications
 
-- The switch is the default (D<PR>); the key-up selector is fixed under the default key-up law.
+- The switch is the default (D1757) and also selects the ARM key-up selector.
 
 ## Follow-ups
 

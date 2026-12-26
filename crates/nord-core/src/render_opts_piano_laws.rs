@@ -1,7 +1,7 @@
 //! The piano level-law switches of the shared firmware options (`--firmware-piano-dyn-comp-law`,
 //! `--firmware-piano-soft-release`, D1293; `--firmware-piano-string-res-gate`, D1373;
 //! `--firmware-piano-extra-mute` and `--firmware-piano-harpsichord-touch`, D1403, the latter on by
-//! default since D<PR>;
+//! default since D1757;
 //! `--firmware-piano-release-time`, D1408; `--firmware-piano-shaped-release`). The Dyn Comp law is on
 //! by default since this batch (`--legacy-piano-dyn-comp-law`), the others but the harpsichord touch
 //! are opt-in. Plain field writes,

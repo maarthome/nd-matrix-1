@@ -19,7 +19,7 @@
 use super::super::level_q23::{level_q23, level_table};
 use super::super::touch_curve::TouchCurve;
 use super::super::velocity_curve::x_from_position_dyn;
-use super::{NpnoLevel, Stroke, EXTRA_VOICE_BIAS, POSITION_MAX, TWO_VOICE_CLASSES};
+use super::{NpnoLevel, Stroke, XLaw, EXTRA_VOICE_BIAS, POSITION_MAX, TWO_VOICE_CLASSES};
 
 /// `X` of the note-off level call. VERIFIED as the value in every run (default program settings);
 /// ASSUMED constant: what writes it is not traced.
@@ -45,7 +45,8 @@ impl NpnoLevel {
         self.key_up_dyn(note, velocity, touch, soft, string_res, 0)
     }
 
-    /// [`Self::key_up`] under Dyn Comp `0..=3` (the value `voices_dyn` takes).
+    /// [`Self::key_up`] under an [`XLaw`] (the value `voices_dyn` takes): Dyn Comp `0..=3`, and
+    /// with the harpsichord shift on, a harpsichord's own key-up selector.
     ///
     /// VERIFIED: the key-up attenuation word is `max(0, 5 - (X_dc - X_off) / 2)`, the difference
     /// truncated toward zero, `X` the word of the strike position (listing
@@ -58,10 +59,13 @@ impl NpnoLevel {
         touch: TouchCurve,
         soft: bool,
         string_res: bool,
-        dyn_comp: u8,
+        law: impl Into<XLaw>,
     ) -> Option<(u16, u32)> {
+        let law: XLaw = law.into();
+        let dyn_comp = law.dyn_comp;
         let velocity = velocity.clamp(1, 127);
-        let record = self.key_up_record(note, velocity, touch, string_res)?;
+        let harpsichord = law.harpsichord_shift && self.is_harpsichord();
+        let record = self.key_up_record(note, velocity, touch, string_res, harpsichord)?;
         let table = if soft && self.has_soft_release() {
             &self.facts.key_up_soft
         } else {
@@ -84,8 +88,9 @@ impl NpnoLevel {
         velocity: u8,
         touch: TouchCurve,
         string_res: bool,
+        harpsichord: bool,
     ) -> Option<&Stroke> {
-        if self.is_harpsichord() {
+        if harpsichord {
             return self.pick(note, KEY_UP_LAYER, harpsichord_position(self.key_sum(note)));
         }
         let t = u16::from(touch.velocity_position(velocity));
@@ -342,8 +347,12 @@ mod tests {
             let bytes = archive.read_entry(&mut file, &path).unwrap();
             let m = NpnoLevel::parse(&bytes).unwrap();
             for ((key, velocity), (record, word)) in AT.into_iter().zip(words) {
+                let law = XLaw {
+                    harpsichord_shift: true,
+                    ..XLaw::default()
+                };
                 let (got_record, got) = m
-                    .key_up(key, velocity, TouchCurve::Medium, false, true)
+                    .key_up_dyn(key, velocity, TouchCurve::Medium, false, true, law)
                     .unwrap();
                 assert!(
                     got_record == record && got.abs_diff(word) <= 4,

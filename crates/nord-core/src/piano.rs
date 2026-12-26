@@ -885,7 +885,7 @@ pub struct PianoLayer {
     /// skip it. Default `false` (D22).
     pub firmware_extra_mute: bool,
     /// Harpsichord velocity response: `X >> 2` (`npno_level::XLaw`), the ARM's law for class 7
-    /// (VERIFIED, `docs/research/piano-harpsichord.md`). Default `true` (D<PR>);
+    /// (VERIFIED, `docs/research/piano-harpsichord.md`). Default `true` (D1757);
     /// `--legacy-piano-harpsichord-touch` turns it off.
     pub firmware_harpsichord_touch: bool,
     /// Soft Release from the sound's own data: key-up level table and release codes, nothing on
@@ -1348,7 +1348,7 @@ impl PianoLayer {
                 let model = snd.firmware_level.as_ref()?;
                 let soft = self.soft_key_up();
                 let res = self.struck_string_res(note);
-                let law = self.level_dyn_comp();
+                let law = self.level_x_law();
                 let (record, q23) =
                     model.key_up_dyn(effective_note, velocity, touch, soft, res, law)?;
                 snd.strokes.get(usize::from(record))?;
