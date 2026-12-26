@@ -4,6 +4,16 @@
 //! VERIFIED (run, `tools/arm_voice_mode.py keys`, v1.66, Mono and Legato): when the sounding key is
 //! released the firmware returns to the previously pressed key still held, not to the highest one,
 //! and the key word keeps the velocity of the last pressed key.
+//!
+//! Priority Low and High return only to a key pressed less than 80 ms before the release (default
+//! since D1704, `--legacy-synth-mono-hold-window`).
+
+/// VERIFIED (listing and run, v1.66, `synth-voice-mode.md` section 2.1): the key release handler
+/// (`0xC01DBD20` Low, `0xC01DBDFC` High) plays the key it found only if `now - press < 0x780`.
+const HOLD_WINDOW_TICKS: u64 = 0x780;
+
+/// VERIFIED (same listing): the press time and `now` come from the 24 kHz counter `0x80001DC0`.
+const HOLD_TICKS_PER_SEC: u64 = 24_000;
 
 /// Press order of the keys of one layer. Fixed size: no allocation on the note path.
 #[derive(Debug, Clone)]
@@ -12,6 +22,8 @@ pub(super) struct PressOrder {
     stamp: [u64; 128],
     presses: u64,
     velocity: u8,
+    /// `at[note]`: audio frame of the latest press of `note`.
+    at: [u64; 128],
 }
 
 impl Default for PressOrder {
@@ -20,12 +32,14 @@ impl Default for PressOrder {
             stamp: [0; 128],
             presses: 0,
             velocity: 0,
+            at: [0; 128],
         }
     }
 }
 
 impl PressOrder {
-    pub(super) fn press(&mut self, note_idx: usize, velocity: u8) {
+    pub(super) fn press(&mut self, note_idx: usize, velocity: u8, frame: u64) {
+        self.at[note_idx] = frame;
         self.presses += 1;
         self.stamp[note_idx] = self.presses;
         self.velocity = velocity;
@@ -34,6 +48,12 @@ impl PressOrder {
     /// The most recently pressed note among `held`.
     pub(super) fn latest_held(&self, held: &[bool; 128]) -> Option<usize> {
         (0..128).filter(|&n| held[n]).max_by_key(|&n| self.stamp[n])
+    }
+
+    /// Whether `note` was pressed less than the hold window before `frame`.
+    pub(super) fn within_hold_window(&self, note: usize, frame: u64, sample_rate: f32) -> bool {
+        let elapsed = frame.saturating_sub(self.at[note]);
+        elapsed.saturating_mul(HOLD_TICKS_PER_SEC) < HOLD_WINDOW_TICKS * sample_rate as u64
     }
 
     /// Velocity of the last pressed key, held or not.
@@ -67,13 +87,13 @@ mod tests {
         let mut held = [false; 128];
         assert_eq!(order.latest_held(&held), None);
         for n in [67, 60, 64] {
-            order.press(n, 90);
+            order.press(n, 90, 0);
             held[n] = true;
         }
         assert_eq!(order.latest_held(&held), Some(64));
         held[64] = false;
         assert_eq!(order.latest_held(&held), Some(60));
-        order.press(67, 40);
+        order.press(67, 40, 0);
         assert_eq!(order.latest_held(&held), Some(67));
         assert_eq!(order.last_velocity(), 40);
     }
@@ -136,5 +156,47 @@ mod tests {
             // The key it falls back to keeps its own velocity, unlike priority Off.
             assert!((velocity - 100.0).abs() < 0.5, "{velocity}");
         }
+    }
+
+    #[test]
+    fn the_hold_window_ends_at_80_ms() {
+        let mut order = PressOrder::default();
+        order.press(60, 90, 1_000);
+        assert!(order.within_hold_window(60, 1_000, 48_000.0));
+        assert!(order.within_hold_window(60, 1_000 + 3_839, 48_000.0));
+        assert!(!order.within_hold_window(60, 1_000 + 3_840, 48_000.0));
+        // 80 ms at 44.1 kHz is 3528 frames.
+        assert!(order.within_hold_window(60, 1_000 + 3_527, 44_100.0));
+        assert!(!order.within_hold_window(60, 1_000 + 3_528, 44_100.0));
+    }
+
+    /// Notes gated after `first` sounds over 64, is held `ms` and released.
+    fn after_hold(priority: NotePriority, first: u8, ms: u32, window: bool) -> Vec<u8> {
+        let mut s = mono(true, false);
+        s.note_priority = priority;
+        s.mono_hold_window = window;
+        s.note_on(64, 100);
+        s.note_on(first, 80);
+        for _ in 0..ms * 48 {
+            s.render_frame();
+        }
+        s.note_off(first);
+        s.voices
+            .iter()
+            .filter(|v| v.active && v.gate)
+            .map(|v| v.note)
+            .collect()
+    }
+
+    #[test]
+    fn low_and_high_priority_release_a_key_held_past_the_window() {
+        for (priority, first) in [(NotePriority::Lo, 60), (NotePriority::Hi, 67)] {
+            assert_eq!(after_hold(priority, first, 70, true), [64]);
+            assert!(after_hold(priority, first, 90, true).is_empty());
+            assert_eq!(after_hold(priority, first, 90, false), [64]);
+        }
+        // Priority Off has no window.
+        assert_eq!(after_hold(NotePriority::Off, 67, 500, true), [64]);
+        assert!(SynthLayer::new(48_000.0).mono_hold_window);
     }
 }

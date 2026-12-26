@@ -117,6 +117,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_fw_osc_ctrl = src.synth_fw_osc_ctrl;
             dst.synth_osc_ctrl_env_velocity = src.synth_osc_ctrl_env_velocity;
             dst.synth_mono_return_law = src.synth_mono_return_law;
+            dst.synth_mono_hold_window = src.synth_mono_hold_window;
             dst.synth_layer_law = src.synth_layer_law;
             dst.measured_tick = src.measured_tick;
             dst.synth_sustain_pedal = src.synth_sustain_pedal;

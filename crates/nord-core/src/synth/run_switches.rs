@@ -74,6 +74,7 @@ impl SynthLayer {
         self.fw_cutoff = old.fw_cutoff;
         self.glide_law = old.glide_law;
         self.mono_return_law = old.mono_return_law;
+        self.mono_hold_window = old.mono_hold_window;
         self.arp_firmware_walk = old.arp_firmware_walk;
         self.arp_firmware_gate = old.arp_firmware_gate;
         self.gate_pattern_start = old.gate_pattern_start;

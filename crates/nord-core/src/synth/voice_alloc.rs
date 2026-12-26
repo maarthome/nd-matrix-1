@@ -16,7 +16,8 @@ impl SynthLayer {
         self.held_keys[note_idx] = true;
         self.held_velocities[note_idx] = velocity.clamp(1, 127);
         self.held_gains[note_idx] = gain.clamp(0.0, 1.0);
-        self.press_order.press(note_idx, velocity.clamp(1, 127));
+        self.press_order
+            .press(note_idx, velocity.clamp(1, 127), self.age_frame);
 
         if self.arp_consumes_notes() {
             return;
@@ -346,6 +347,14 @@ impl SynthLayer {
             } else {
                 (0..128usize).rev().find(|&n| self.held_keys[n])
             };
+            // Lo and Hi try that one key only, and only inside the window (`press_order.rs`).
+            let fallback = fallback.filter(|&n| {
+                !self.mono_hold_window
+                    || self.note_priority == NotePriority::Off
+                    || self
+                        .press_order
+                        .within_hold_window(n, self.age_frame, self.sample_rate)
+            });
             if let Some(n) = fallback {
                 if self
                     .voices
