@@ -54,6 +54,9 @@ pub struct SynthSampleSound {
     /// Unison neighbours and width of the sample (`None`: not from an `.nsmp4`); read with
     /// `sample_pitch_fw` (`synth/sample_unison.rs`).
     pub unison: Option<crate::cbin::SampleUnison>,
+    /// Fine tune of the sample in 1/3072 octave ([`crate::cbin::Nsmp4Instrument::fine_tune`]);
+    /// read with `sample_pitch_fw`.
+    pub fine_tune: i32,
 }
 
 impl SynthSampleSound {
@@ -90,6 +93,7 @@ impl SynthSampleSound {
             }],
             style: None,
             unison: None,
+            fine_tune: 0,
         }
     }
 
@@ -100,7 +104,16 @@ impl SynthSampleSound {
             zones,
             style: None,
             unison: None,
+            fine_tune: 0,
         }
+    }
+
+    /// The rate the firmware pitches `zone` by: its stroke rate moved by the sample's fine tune.
+    /// The ARM adds the fine tune to the zone tune it derives from that rate
+    /// (`sinc::pitch_law::zone_tune_q8`), so this is the rate to give `step_join::output_step`.
+    #[must_use]
+    pub fn tuned_rate(&self, zone: &LoadedSynthSample) -> f64 {
+        f64::from(zone.sample_rate) * (f64::from(self.fine_tune) / 3072.0).exp2()
     }
 
     /// Parses and decodes a clean-room `.nsmp4` byte slice into a playable `SynthSampleSound`.
@@ -191,12 +204,20 @@ impl SynthSampleSound {
             zones,
             style: inst.style,
             unison: inst.unison,
+            fine_tune: inst.fine_tune,
         })
     }
 
-    /// Resolves the zone index for a MIDI note and key velocity.
+    /// Resolves the zone index for a MIDI note.
     ///
-    /// Order: the first zone whose key range and velocity range both match; else the first zone
+    /// `velocity` `None` is the firmware's rule (default since D1706a): the last zone in map order
+    /// covering the key, whatever its velocity range. VERIFIED (LLE, three factory samples with
+    /// patched map records, `tools/sample_zone_velocity_check.py`,
+    /// [sample-zone-selection](../../docs/research/sample-zone-selection.md)): velocity 20 and 110
+    /// pick the same zone under overlapping, split and gapped ranges, and of two overlapping
+    /// records the later one wins. ASSUMED: a key no zone covers takes the nearest root (not run).
+    ///
+    /// `Some(velocity)` is `--legacy-sample-zone-select`. Order: the first zone whose key range and velocity range both match; else the first zone
     /// covering the key whatever the velocity (a velocity gap in the map); else the nearest root,
     /// preferring zones whose velocity range matches.
     ///
@@ -208,14 +229,17 @@ impl SynthSampleSound {
     /// the velocity test never chooses between factory zones; it acts on other samples. An
     /// earlier reading of "2 or more ranges" per sample came from records read two bytes early.
     /// The stored `SmpDynamic` word reaches the layer on a program load (`synth/sample_dyn.rs`);
-    /// the zone choice here does not depend on it. ASSUMED: layered samples switch with a hard
-    /// edge on the raw key velocity (no cross-fade, before the velocity curve); the ARM selection
-    /// rule was not traced (audit G01,
-    /// [synth-sample-kernel-rule](../../docs/research/synth-sample-kernel-rule.md)).
-    pub(crate) fn zone_for(&self, note: u8, velocity: u8) -> Option<usize> {
+    /// the zone choice here does not depend on it.
+    pub(crate) fn zone_for(&self, note: u8, velocity: Option<u8>) -> Option<usize> {
         let playable = |z: &LoadedSynthSample| !z.pcm.is_empty();
         let in_key = |z: &LoadedSynthSample| note >= z.key_low && note <= z.key_high;
-        let in_vel = |z: &LoadedSynthSample| velocity >= z.vel_low && velocity <= z.vel_high;
+        if velocity.is_none() {
+            if let Some(pos) = self.zones.iter().rposition(|z| playable(z) && in_key(z)) {
+                return Some(pos);
+            }
+        }
+        let in_vel =
+            |z: &LoadedSynthSample| velocity.is_none_or(|v| v >= z.vel_low && v <= z.vel_high);
         let find = |want: &dyn Fn(&LoadedSynthSample) -> bool| {
             self.zones.iter().position(|z| playable(z) && want(z))
         };
@@ -237,6 +261,15 @@ impl SynthSampleSound {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_fine_tune_moves_the_rate_the_firmware_pitches_by() {
+        let mut s = SynthSampleSound::new_synthetic("t", 60, &[0.0; 4], 35_002.0, None, 0);
+        assert_eq!(s.tuned_rate(&s.zones[0]), 35_002.0);
+        s.fine_tune = 40;
+        let cents = 1200.0 * (s.tuned_rate(&s.zones[0]) / 35_002.0).log2();
+        assert!((cents - 15.625).abs() < 1e-9, "{cents}");
+    }
 
     #[test]
     fn synthetic_sound_clamps_rate_and_validates_loop() {
@@ -269,10 +302,10 @@ mod tests {
             fast_start: None,
         };
         let sound = SynthSampleSound::from_zones("two", vec![zone(48, 0, 59), zone(72, 60, 127)]);
-        assert_eq!(sound.zone_for(40, 100), Some(0));
-        assert_eq!(sound.zone_for(90, 100), Some(1));
+        assert_eq!(sound.zone_for(40, Some(100)), Some(0));
+        assert_eq!(sound.zone_for(90, Some(100)), Some(1));
         assert_eq!(
-            SynthSampleSound::from_zones("none", vec![]).zone_for(60, 100),
+            SynthSampleSound::from_zones("none", vec![]).zone_for(60, Some(100)),
             None
         );
     }
@@ -306,10 +339,10 @@ mod tests {
                 layered_zone(60, 0, 127, 65, 127),
             ],
         );
-        assert_eq!(sound.zone_for(60, 1), Some(0));
-        assert_eq!(sound.zone_for(60, 64), Some(0));
-        assert_eq!(sound.zone_for(60, 65), Some(1));
-        assert_eq!(sound.zone_for(60, 127), Some(1));
+        assert_eq!(sound.zone_for(60, Some(1)), Some(0));
+        assert_eq!(sound.zone_for(60, Some(64)), Some(0));
+        assert_eq!(sound.zone_for(60, Some(65)), Some(1));
+        assert_eq!(sound.zone_for(60, Some(127)), Some(1));
     }
 
     #[test]
@@ -322,7 +355,7 @@ mod tests {
             ],
         );
         assert_eq!(
-            sound.zone_for(60, 60),
+            sound.zone_for(60, Some(60)),
             Some(0),
             "gap keeps the first key zone"
         );
@@ -339,15 +372,35 @@ mod tests {
             ],
         );
         assert_eq!(
-            sound.zone_for(100, 100),
+            sound.zone_for(100, Some(100)),
             Some(1),
             "loud layer despite the farther root"
         );
-        assert_eq!(sound.zone_for(100, 10), Some(0));
+        assert_eq!(sound.zone_for(100, Some(10)), Some(0));
     }
 
     #[test]
     fn sample_timbre_defaults_off() {
         assert_eq!(SampleTimbre::default(), SampleTimbre::Off);
+    }
+
+    #[test]
+    fn the_firmware_rule_takes_the_last_covering_zone_and_ignores_velocity() {
+        let zone = |lo, hi, vel_low, vel_high| LoadedSynthSample {
+            key_low: lo,
+            key_high: hi,
+            vel_low,
+            vel_high,
+            ..SynthSampleSound::new_synthetic("z", 60, &[0.1; 4], 48_000.0, None, 0).zones[0]
+                .clone()
+        };
+        let sound = SynthSampleSound::from_zones(
+            "Overlap",
+            vec![zone(60, 60, 64, 127), zone(58, 62, 1, 63)],
+        );
+        assert_eq!(sound.zone_for(60, None), Some(1));
+        assert_eq!(sound.zone_for(60, Some(100)), Some(0));
+        let gap = SynthSampleSound::from_zones("Gap", vec![zone(0, 127, 100, 127)]);
+        assert_eq!(gap.zone_for(60, None), Some(0));
     }
 }

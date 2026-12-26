@@ -1,0 +1,11 @@
+slug,engines,fx,score,cause,gap_level,gap_colour,gap_tail,gap_width,oracle_level,oracle_colour,oracle_tail,oracle_width,native_level,native_colour,native_tail,native_width
+Bank_C__TapePiano_AT__syn_a.amp,synth,one:amp,1.59,colour,4.0,6.4,-0.3,0.0,-10.3,0.5,0.1,0.0,-6.3,6.8,-0.2,0.0
+Bank_C__TapePiano_AT__syn_a.amp_no_drive,synth,one:amp_no_drive,1.59,colour,3.8,6.4,-0.1,0.0,-14.3,0.5,-0.1,0.0,-10.5,6.8,-0.3,0.0
+Bank_C__TapePiano_AT__syn_a.amp_saw,synth,one:amp_saw,0.31,,0.9,0.1,-0.6,0.0,-1.4,4.8,-2.7,0.0,-0.5,4.8,-3.3,0.0
+Bank_C__TapePiano_AT__syn_a.amp_flat_eq,synth,one:amp_flat_eq,0.03,,-0.0,0.1,-0.0,0.0,4.2,0.1,0.0,0.0,4.2,0.1,-0.0,0.0
+Bank_C__TapePiano_AT__syn_a.amp_flat_eq_no_drive,synth,one:amp_flat_eq_no_drive,0.02,,0.0,0.1,-0.0,0.0,-0.0,0.0,0.0,0.0,0.0,0.1,-0.0,0.0
+Bank_B__Burning_Lead__syn_a.amp_flat_eq,synth,one:amp_flat_eq,0.44,,0.3,0.2,4.4,0.0,0.9,11.0,64.0,0.0,1.1,10.9,68.4,0.0
+Bank_B__Burning_Lead__syn_a.amp_saw,synth,one:amp_saw,0.41,,0.3,0.3,4.1,0.0,3.5,19.1,65.4,0.0,3.8,19.1,69.5,0.0
+Bank_B__Burning_Lead__syn_a.amp,synth,one:amp,0.37,,0.3,0.3,3.7,0.0,1.1,12.8,67.0,0.0,1.4,12.7,70.7,0.0
+Bank_B__Burning_Lead__syn_a.amp_no_drive,synth,one:amp_no_drive,0.04,,0.1,0.2,0.0,0.0,8.7,9.5,0.0,0.0,8.8,9.7,0.0,0.0
+Bank_B__Burning_Lead__syn_a.amp_flat_eq_no_drive,synth,one:amp_flat_eq_no_drive,0.00,,0.0,0.0,0.0,0.0,-0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0

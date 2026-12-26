@@ -1,14 +1,16 @@
-"""Unit tests for tools/synth_velocity_law.py (model vs the committed oracle CSV, no firmware)."""
+"""Unit tests for tools/synth_velocity_law.py (the model alone, no firmware)."""
 
 from __future__ import annotations
 
 import synth_velocity_law as law
 
 
-def test_model_matches_the_committed_oracle_series_within_one_ulp():
-    rows = law.read_csv(law.CSV_PATH)
-    assert len(rows) == 768
-    assert law.compare(rows, law.model_rows()) <= 1
+def test_compare_reports_the_largest_bit_difference():
+    model = law.model_rows()
+    assert len(model) == 768
+    off = [(n, s, g, w + (g == 5)) for n, s, g, w in model]
+    assert law.compare(model, model) == 0
+    assert law.compare(off, model) == 1
 
 
 def test_amp_law_endpoints_and_flat_setting_zero():

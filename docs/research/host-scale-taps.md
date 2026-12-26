@@ -8,7 +8,7 @@ Tags: **EMPIRICAL** (one run per program, key 60 velocity 100, the census inputs
 
 ## 1. Short answer
 
-**No tap became host scale in this session.** The layer level (firmware word `(v / 127)^2`, VERIFIED D87, times the key zone gain) applied to the existing taps does not make any of them host scale: PNO core 2 and SY stay at SD 7 to 11 dB and corr 0.0 to 0.2; only the SMP ring improves a little (SD 4.3 to 4.1 dB, corr 0.4 to 0.5, still under 0.7). So the missing scale is not the layer gain alone. The harness gained an opt-in `--bus-layers` run (SMP layer bus taps, `tools/smp_bus_levels.py`); its census has not been run in full.
+**No tap became host scale in this session.** The layer level (firmware word `(v / 127)^2`, VERIFIED D87, times the key zone gain) applied to the existing taps does not make any of them host scale: PNO core 2 and SY stay at SD 7 to 11 dB and corr 0.0 to 0.2; only the SMP ring improves a little (SD 4.3 to 4.1 dB, corr 0.4 to 0.5, still under 0.7). So the missing scale is not the layer gain alone. The harness gained an opt-in `--bus-layers` run (SMP layer bus taps, `tools/smp_bus_levels.py`); the layer A census is section 5 (2026-12-26): not host scale either.
 
 Gap = tap peak in DAC terms (`x + 6.02 dB`; **exception: the SMP ring peak is compared as read, in ring scale, without the offset**) minus the native peak in the held window 0.0875 to 0.2375 s. "Corr" is the correlation of the tap (law applied) with the native held peak, both in dB. Host scale needs SD < 6 dB **and** corr >= 0.7 (a saturated tap has a small spread and no level).
 
@@ -89,3 +89,50 @@ The conclusion is about the layer level law only. It does not say a host-scale t
 PYTHONPATH=tools python tools/census_level_law.py --chain chain/chain.jsonl --expect expect.jsonl --wav-dir wav
 # inputs as in chain-tap-census.md (Reproduce)
 ```
+
+## 4. The host buffer as the tap (2026-12-26)
+
+The full-sound census reads the LLE host buffer, and for piano-only programs the SMP layer bus (`--smp-bus-tap`). So it repeats the host-scale test on a different oracle from section 2b, over more programs: [census-families-2026-12-26](census-families-2026-12-26.md) data, `tools/lle_census_families.py`. Effects on, held window of the census, gap = native minus oracle. Bounds as in section 1 (SD under 6 dB and correlation of at least 0.7, **ASSUMED**). Sets of fewer than 5 programs are left out. **EMPIRICAL**.
+
+| Oracle | Engines | Programs | Median gap dB | SD dB | Correlation | Within bounds |
+|---|---|---:|---:|---:|---:|---|
+| firmware routing | synth | 115 | 10.5 | 7.9 | 0.53 | no |
+| SMP bus tap | piano | 79 | 1.0 | 3.7 | 0.60 | no |
+| firmware routing | sample | 57 | 8.5 | 3.5 | 0.87 | yes |
+| firmware routing | piano+synth | 44 | 12.0 | 6.4 | 0.88 | no |
+| firmware routing | synth+sample | 23 | 12.4 | 5.5 | 0.64 | no |
+| firmware routing | organ | 23 | 6.1 | 4.4 | 0.86 | yes |
+| firmware routing | piano+sample | 14 | 9.7 | 2.5 | 0.95 | yes |
+| firmware routing | piano+synth+sample | 6 | 8.8 | 4.3 | 0.89 | yes |
+| firmware routing | organ+sample | 6 | 10.1 | 3.9 | 0.84 | yes |
+
+- The spread mixes the tap's scale with native faults, so `no` for synth does not show a tap fault.
+- The piano SD (3.7 dB) is inside the bound; its correlation is not (0.60). The piano programs are near one level, which lowers a correlation (**ASSUMED**).
+- A mixed program with a piano is compared without the piano.
+- This does not run `--bus-layers` and says nothing about the SY or PNO core 2 chain taps, or layer B. Bean `ns4-7d2q` stays open.
+
+## 5. The full layer A bus census (2026-12-26, bean ns4-7d2q)
+
+OS v1.66, `main` at `aae1aef4`, local images and factory backup. Every factory program whose bound piano layer is a sounding layer A: one `sharc-live` bus tap run (`0x9404E`, 6,500 ticks) and one `ns4 render-patch` of the whole program, held window of section 1 on both. Numbers: [data/smp-bus-layer-a-census.csv](data/smp-bus-layer-a-census.csv). Gap = native minus bus in DAC terms (`bus + 6.02 dB`, **ASSUMED**). **EMPIRICAL**, one run each.
+
+| Set | n | Median gap dB | SD dB | 5 % .. 95 % dB | Correlation | Peak gap median / SD dB |
+|---|---:|---:|---:|---|---:|---|
+| All | 150 | -5.14 | 4.39 | -11.5 .. +1.5 | 0.40 | -4.6 / 4.2 |
+| Piano layers only | 83 | -5.30 | 3.52 | -11.5 .. -0.9 | 0.59 | -4.6 / 3.6 |
+| One piano layer, nothing else | 69 | -5.38 | 3.50 | -11.6 .. -0.9 | 0.63 | -4.7 / 3.7 |
+
+- **Not host scale** by the bounds of section 1: the SD is inside (under 6 dB), the correlation is not (0.7). Same verdict as section 4 from the other oracle.
+- Read in ring scale (no 6.02 dB) the piano-only median is +0.7 dB. The pilot of section 2b found -0.3 dB **with** the offset on 12 programs. Which scale is right is not settled, and the change between the two runs is not explained (the native renderer moved in between; not checked).
+- The bus is before the rocker filter ([smp-iir-accelerator](smp-iir-accelerator.md) s3) and before effects. The native side has both, and all layers in the "All" row.
+- Widest piano-only cases below the median (native much quieter than the bus): `Clean Marimba AT` -16.0, `Stereo Wah Clav` -13.1, `Spin Wurly II` -12.0 dB. No cause was looked for.
+- Layer B is still not measured (section 2c).
+
+```bash
+uv run python tools/program_expect.py --programs PROGRAMS --ns4 target/release/ns4 --key 60 --out expect.jsonl
+uv run --with unicorn --with capstone python tools/smp_bus_levels.py --programs PROGRAMS --expect expect.jsonl \
+  --ns4 target/release/ns4 --backup B.ns4b --fw-dir target/fw_unpacked --eeprom eeprom.bin \
+  --live target/release/sharc-live --smp smp.bin --out OUT --workers 4
+```
+
+About 2.3 hours on 4 cores. `eeprom.bin` as in [golden-audio](golden-audio.md), `smp.bin` = `SMP/core1_sram.bin` of the image directory.
+

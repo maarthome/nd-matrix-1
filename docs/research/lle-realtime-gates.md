@@ -155,3 +155,33 @@ All 4 measured tiers (`plain`, `predecode`, `noskip`, `sb`) passed exactness (st
 2. Fix `lle_gates`'s empty `steady_us` (`xinf` -> `n/a`) and either add `[[bin]] name = "lle-gates"` or update `lle-gates-howto.md` to `lle_gates`.
 3. Add a separate PR to lower the remaining 0.56% `interp_step_share` in SHARC Tier 1 so G2 passes cleanly.
 4. Build and benchmark `uop-native` once `arm_for` arms Tier 2.
+
+## Update 2026-12-26: ARM0 rows after the seam (`ns4-lle9`), exactness only
+
+- **Checked:** 2026-12-26, OS v1.66 `bank0_CODE.bin` / `bank0_SRAM.bin`, EEPROM image of 262,144 bytes `0xFF` (blank), shared cloud container (4 cores).
+- **Sources:** `crates/nord-tools/src/bin/lle_gates.rs`; `crates/nord-lle/src/arm_tier.rs`.
+- **Question:** do `predecode` and `sb`, now both with idle skipping, agree on the real image?
+
+`noskip` and `arm_sb_ab.rs` are gone: `sb` runs the engine's own tick (`nord_lle::arm_tier::tick`) in the loop `predecode` runs.
+
+```bash
+lle_gates --only arm --fw target/fw_unpacked --eeprom blank.bin --runs 1 --phase-scale 100 --indicative
+```
+
+| Budget | `plain`, `predecode`, `sb` over 1,900 ticks |
+|---|---|
+| 200,000 | state hash and message digest equal |
+| 300,000 | equal |
+| 456,000 | equal |
+
+**No timing is reported.** The host was 88 to 100 % loaded (limit 10 %), so G2 and the heavy tick have no verdict. Quiet-host numbers are still open.
+
+The G2 ratio now compares both rows over the same ticks (those in which tier 2 builds no trace). Comparing all `predecode` ticks with the build-free `sb` ticks would have favoured `sb`, because with idle skipping the ticks that build traces are the heavy ones.
+
+## Implications
+
+- The 2026-12-20 ARM0 rows (`noskip`, cold `sb`) are not comparable with rows from the current tool.
+
+## Follow-ups
+
+1. Quiet-host run of `lle_gates` on the owner's machine.

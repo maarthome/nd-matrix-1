@@ -16,7 +16,8 @@ impl SynthLayer {
         self.held_keys[note_idx] = true;
         self.held_velocities[note_idx] = velocity.clamp(1, 127);
         self.held_gains[note_idx] = gain.clamp(0.0, 1.0);
-        self.press_order.press(note_idx, velocity.clamp(1, 127));
+        self.press_order
+            .press(note_idx, velocity.clamp(1, 127), self.age_frame);
 
         if self.arp_consumes_notes() {
             return;
@@ -56,9 +57,9 @@ impl SynthLayer {
                 self.sample_zone_velocity(velocity),
             )
         } else {
-            (velocity, velocity)
+            (velocity, None)
         };
-        let zone_velocity = zone_velocity.clamp(1, 127);
+        let zone_velocity = zone_velocity.map(|v| v.clamp(1, 127));
         let vel_norm = f32::from(velocity.clamp(1, 127)) / 127.0;
         let octave = self.sounding_octave();
         let oct = f32::from(octave);
@@ -102,6 +103,7 @@ impl SynthLayer {
         if legato_hit {
             if let Some(i) = mono_idx {
                 let v = &mut self.voices[i];
+                v.key_up = false;
                 v.note = note;
                 v.octave = octave;
                 if self.fw_vibrato_law {
@@ -121,11 +123,11 @@ impl SynthLayer {
         let limit = self.voice_limit();
         let born = self.note_age();
         let idx = mono_idx
-            // Opt-in `firmware_restrike`: the ARM gives every key strike a new voice and the old
-            // one keeps sounding (`docs/research/synth-sustped.md` s5). Arpeggiator steps are not
-            // key strikes (not settled on the ARM, s6), so they keep the default.
+            // The ARM gives every key strike a new voice and the old one keeps sounding
+            // (`docs/research/synth-voice-pool.md`): the pool and `firmware_restrike` do that.
+            // Arpeggiator steps keep the reuse, as which step takes a new voice is not settled.
             .or_else(|| {
-                (!(self.firmware_restrike && !self.arp_consumes_notes()) && !self.fw_voice_pool)
+                (self.arp_consumes_notes() || !(self.firmware_restrike || self.pooled()))
                     .then(|| {
                         self.voices[..limit]
                             .iter()
@@ -135,7 +137,7 @@ impl SynthLayer {
             })
             .or_else(|| self.voices[..limit].iter().position(|v| !v.active))
             .unwrap_or_else(|| {
-                if self.fw_voice_pool {
+                if self.pooled() {
                     return self.pool_victim().map_or(0, |(_, i)| i);
                 }
                 // Steal voice with lowest amp envelope
@@ -185,7 +187,7 @@ impl SynthLayer {
                 fast_atk: self.sample_dynamics.fast_atk(),
                 slot: 0,
             });
-            sample_follow::SampleFollow::new(freq, glide_from, ladder)
+            sample_follow::SampleFollow::new(freq, glide_from, ladder).with_key(key)
         } else {
             Default::default()
         };
@@ -196,7 +198,7 @@ impl SynthLayer {
                     crate::sinc::step_join::output_step(
                         i32::from(key) + semis,
                         i32::from(zone.root_key),
-                        f64::from(zone.sample_rate),
+                        sound.tuned_rate(zone),
                         f64::from(self.sample_rate),
                     )
                 } else {
@@ -269,6 +271,7 @@ impl SynthLayer {
         };
         self.voices[idx] = SynthVoice {
             born,
+            key_up: false,
             active: true,
             gate: true,
             note,
@@ -344,6 +347,14 @@ impl SynthLayer {
             } else {
                 (0..128usize).rev().find(|&n| self.held_keys[n])
             };
+            // Lo and Hi try that one key only, and only inside the window (`press_order.rs`).
+            let fallback = fallback.filter(|&n| {
+                !self.mono_hold_window
+                    || self.note_priority == NotePriority::Off
+                    || self
+                        .press_order
+                        .within_hold_window(n, self.age_frame, self.sample_rate)
+            });
             if let Some(n) = fallback {
                 if self
                     .voices
@@ -378,6 +389,8 @@ mod tests {
     fn the_restrike_switch_gives_each_strike_its_own_voice() {
         for on in [false, true] {
             let mut synth = SynthLayer::new(48_000.0);
+            // the pool gives each strike a voice by itself
+            synth.set_fw_voice_pool(false);
             synth.firmware_restrike = on;
             synth.note_on(60, 100);
             synth.note_off(60);

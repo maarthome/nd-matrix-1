@@ -6,7 +6,7 @@
 //! denormal is a zero), AN when `a < b`, AI alone when either is a NaN (the result then reads as
 //! "greater" for the CACC history), RND32 clears the extensions first.
 //!
-//! Provenance: VERIFIED bit-identical to `float_misc::compare` and `float_misc::greater` by
+//! Provenance: Tested bit-identical to `float_misc::compare` and `float_misc::greater` by
 //! `compare_equals_reference_on_the_class_grid_and_seeded_streams`.
 use super::operand::opnd;
 use super::{FlagsOut, Mode, F40};

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T12:00:00Z
 parent: ns4-lle1
 ---
 
@@ -20,9 +20,9 @@ Why this audibility: The filter envelope sweeps most factory sounds (345 layers 
 Make the fast synth engine sound like the firmware on the factory programs that use this parameter, with the LLE (ARM0 + SHARC) as the reference once SY1SY2 and SMP are driven offline (epic `ns4-lle1`).
 
 ## Acceptance Criteria
-- [ ] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: Which part of the envelope to cutoff chain (sustain 0.5, rates, knob law, display-to-word map) makes the verified law sound wrong.
+- [x] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: Which part of the envelope to cutoff chain (sustain 0.5, rates, knob law, display-to-word map) makes the verified law sound wrong.
 - [x] LLE trace taken: the held peak of the envelope at Env Amt 0.25, 0.5 and 0.7 on the full machine, LP12, LP24, HighPass and BandPass ([synth-filter-env-amount-vs-lle](../docs/research/synth-filter-env-amount-vs-lle.md)). The shape over time at those amounts is not traced.
-- [ ] Hardware recording compared (or recorded as not available): Filter sweep of a saw at three Env Amt values with fixed decay, spectrogram.
+- [x] Hardware recording compared (or recorded as not available): Filter sweep of a saw at three Env Amt values with fixed decay, spectrogram.
 - [ ] Engine change with a unit test that fails without it and provenance tags (VERIFIED / EMPIRICAL / ASSUMED) on every new constant: Make the firmware law the default together with G08 and G09 after the clips improve.
 - [ ] `docs/specs/synth-engine.md` and the audit table updated in the same commit; `python tools/check_tests.py` and the checks of `AGENTS.md` pass
 
@@ -35,3 +35,7 @@ The 127 semitone law (`--synth-fw-env-law`) matches the full machine; the 8 octa
 (2026-12-23: synth envelope in progress in a parallel session; text not re-audited.)
 
 2026-12-26 sweep: left: why the verified law scores worse on the clips, the hardware sweep, the default flip (`synth_fw_env_law` is off outside Ladder24, D1326, D1302) and the audit and spec update with it.
+
+2026-12-26: still true on main for LP12, LP24, HighPass and BandPass (Ladder24 is fixed, D1302). No flip: the verified law needs cutoff factor 1.0 ([synth-filter-env-amount-vs-lle](../docs/research/synth-filter-env-amount-vs-lle.md)), which the owner declined (D1467).
+
+2026-12-26 (W18): why the verified law sounded wrong: it was judged with the fitted factors, which partly stand in for the short envelope ([synth-filter-law-env-census-w18](../docs/research/synth-filter-law-env-census-w18.md)). No Env Amt sweep recording exists here (recorded as not available). Default flip waits for the owner (D1712).

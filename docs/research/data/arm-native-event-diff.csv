@@ -1,2 +1,33 @@
 rank,class,class_programs,program,layer,arm_value,native_value,detail
-1,gate_duty,1,Dual Gates.ns4p,A,0.672,0.500,high fraction of a period
+1,arp_start,20,Bank A/Boxxx,B,0.0,none,one side
+1,arp_start,20,Bank A/Shoreline Whl,A,0.0,none,one side
+1,arp_start,20,Bank A/Boxxx,A,0.0,500.0,first step ms
+1,arp_start,20,Bank B/Unity Whl,B,0.0,250.0,first step ms
+1,arp_start,20,Bank E/24 Frames J3,B,0.0,250.0,first step ms
+1,arp_start,20,Bank F/5th Poly Arp,A,0.0,250.0,first step ms
+1,arp_start,20,Bank F/FM Harpies,C,0.0,250.0,first step ms
+1,arp_start,20,Bank F/Ostinato Whl,A,0.0,250.0,first step ms
+1,arp_start,20,Bank F/Synth Engine,A,158.0,0.0,first step ms
+1,arp_start,20,Bank F/Moving Chords,A,148.0,0.0,first step ms
+1,arp_start,20,Bank F/Unclocked Pad,A,148.0,0.0,first step ms
+1,arp_start,20,Bank C/Gravity Pattern,A,128.0,0.0,first step ms
+1,arp_start,20,Bank A/Horizon Whl,C,0.0,125.0,first step ms
+1,arp_start,20,Bank B/Gradient Whl,A,0.0,125.0,first step ms
+1,arp_start,20,Bank B/Unity Whl,A,0.0,125.0,first step ms
+1,arp_start,20,Bank D/16th Note Bass,A,0.0,125.0,first step ms
+1,arp_start,20,Bank D/Dramatic Opening,A,0.0,125.0,first step ms
+1,arp_start,20,Bank D/Mirror Image Pad,C,116.0,0.0,first step ms
+1,arp_start,20,Bank B/Favorite Video,B,462.0,500.0,first step ms
+1,arp_start,20,Bank C/Superior Sequel,C,208.0,245.9,first step ms
+1,arp_start,20,Bank F/ZigZag Arp J3,A,12.0,49.8,first step ms
+1,arp_start,20,Bank B/FM Cloud Whl,C,46.0,82.9,first step ms
+2,arp_key_step,4,Bank D/Dramatic Opening,A,[60],[84],step at the key press
+2,arp_key_step,4,Bank E/24 Frames J3,A,[84],"[60, 64, 67]",step at the key press
+2,arp_key_step,4,Bank F/Ostinato Whl,A,[60],[67],step at the key press
+2,arp_key_step,4,Bank F/Rudiments,B,[72],[60],step at the key press
+3,key_off,2,Bank C/Crackle n Pd Whl,A,None,700.0,note-off on one side only
+3,key_off,2,Bank E/Americana II,B,700,None,note-off on one side only
+4,note_set,1,Bank E/Americana II,B,[48],"[48, 52, 55]",note-on pitches
+5,voice_retrigger,1,Bank E/Americana II,B,1,2,note-on bursts
+6,step_period,1,Bank F/Moving Chords,A,370.0,277.8,arp step period ms
+7,note_length,1,Bank C/Gravity Pattern,A,165.0,137.4,median note ms

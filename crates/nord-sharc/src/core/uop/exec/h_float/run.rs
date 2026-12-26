@@ -37,7 +37,7 @@ pub(in crate::core) struct Args {
 }
 
 /// `Uop::a` of a dedicated float uop: `n` in bits 0..4, `x` in 4..8, `y` in 8..12 and the 20-bit
-/// parameter `p` above. VERIFIED by `pack_and_unpack_are_inverse`.
+/// parameter `p` above. Tested by `pack_and_unpack_are_inverse`.
 pub(in crate::core) const fn pack(n: u8, x: u8, y: u8, p: u32) -> u32 {
     (n & 15) as u32 | ((x & 15) as u32) << 4 | ((y & 15) as u32) << 8 | (p & 0xF_FFFF) << 12
 }
@@ -55,7 +55,7 @@ pub(in crate::core) const fn unpack(a: u32) -> Args {
 
 /// Whether `FGEN` runs `op` (through `Pe::exec`): the float ALU opcodes the exact kernels do not
 /// cover (`RECIPS`, `RSQRTS`) and the float multiplier-plus-ALU multifunction forms `Pe` decodes.
-/// VERIFIED equal to the interpreter, hidden extension included, by `fgen_ops_equal_interpreter`.
+/// Tested equal to the interpreter, hidden extension included, by `fgen_ops_equal_interpreter`.
 pub(in crate::core) fn fgen_supports(op: ComputeOp) -> bool {
     match op {
         ComputeOp::FloatAlu { op, .. } => matches!(op, 0xC4 | 0xC5),
@@ -65,7 +65,7 @@ pub(in crate::core) fn fgen_supports(op: ComputeOp) -> bool {
 }
 
 /// `Uop::a` of an `FGEN` uop: the 23-bit compute field `ComputeOp::decode` reads, `None` when
-/// [`fgen_supports`] refuses `op`. VERIFIED: `decode(word) == op` by `fgen_word_decodes_back`.
+/// [`fgen_supports`] refuses `op`. Tested: `decode(word) == op` by `fgen_word_decodes_back`.
 pub(in crate::core) fn fgen_word(op: ComputeOp) -> Option<u32> {
     if !fgen_supports(op) {
         return None;
@@ -175,7 +175,7 @@ unsafe fn raised(
 /// a loop end), returns `Ok`: the block ends anyway or the driver still has to run `finish_step`,
 /// and the next entry of the block finds no room. The lowering never emits `UF_FIN` on a uop that
 /// is not the last of its block, because it declines a float instruction in the first delay slot
-/// (`float::FloatFamily`). VERIFIED against the driver: its loop adds the uop's steps on `Jump`
+/// (`float::FloatFamily`). Tested against the driver: its loop adds the uop's steps on `Jump`
 /// and re-dispatches at `ctx.next_pc` (`dispatch.rs`, `block.rs`).
 ///
 /// # Safety

@@ -18,8 +18,8 @@
 //! a valid header when the reader finds it where a block starts, so any alignment works.
 //!
 //! Provenance: the header fields are read from the listing `0x1C1245..0x1C1270` (bit 23, count
-//! at bits 22..19, bit 18, handler selector at bits 17..14, length at bits 13..0), VERIFIED by
-//! reading; the default fill is ASSUMED (a synthetic page, not a recorded SDRAM stream), so the
+//! at bits 22..19, bit 18, handler selector at bits 17..14, length at bits 13..0), EMPIRICAL (listing
+//! reading, no test); the default fill is ASSUMED (a synthetic page, not a recorded SDRAM stream), so the
 //! audio decoded from it is meaningless and only the control flow is tested.
 use crate::exec::Runner;
 use crate::script::REC_BASE;
@@ -28,8 +28,9 @@ use crate::script::REC_STRIDE;
 /// ASSUMED: header word `count - 1 = 14` (bits 22..19), selector 0, length `0x40`; selects the
 /// 15 bit unpack handler (`DM(0x95C7C + 30) = 0x1C12E7`).
 pub const DEFAULT_FILL: u32 = (14 << 19) | 0x40;
-/// Offset of the staging buffer base in a voice record (`DM(rec + 0x2F)`, VERIFIED by the dump of
-/// the record after the prepare state: `0x93FF7`).
+/// Offset of the staging buffer base in a voice record (`DM(rec + 0x2F)`, VERIFIED: the SY image
+/// reads `DM(9, I3)` with `I3 = rec + 0x26` at `0x1C1228`, test
+/// `the_sy_listing_holds_the_staging_buffer_fields` in `stream.rs`).
 pub(crate) const BASE_FIELD: u32 = 0x2F;
 /// Words of the circular staging buffer (`L1 = 0x80` at `0x1C11AF`).
 pub(crate) const BUFFER_WORDS: u32 = 0x80;

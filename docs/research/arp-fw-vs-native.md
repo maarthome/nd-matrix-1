@@ -100,6 +100,17 @@ Video envelope fold (the gate against the 150 ms comb of the Part A clip): incon
 
 Zig zag and Random keep the engine walk (no ARM capture); Poly and Gate modes do not use the walk.
 
+## 8. The `horizon_whl` guard clip and the step law (2026-12-26)
+
+[d22-guard-video-clips](d22-guard-video-clips.md) section 1: `horizon_whl` scores 1.82 with the step law ([D1668](../decisions/D1668-arp-step-law-default.md)) against 1.59 without. Checked against the ARM captures of section 4; the clip was not rendered here (the video is not in this environment).
+
+| Check | Result | Status |
+|---|---|---|
+| `arp_trace` on the program, keys 40, 40 43 47, 60 and 60 64 67 at 100 BPM, law on against `--legacy-synth-arp-step-law` | identical notes, note-on times and gate in all four; 150 ms steps and 100 ms gate as `arp-fw-events-a16.json` | VERIFIED (run) |
+| What the guard plays | `ns4 render-patch` of A:16, arpeggiators of layers A and C on, fed with `events_zksT69_horizon_whl_video_confirmed.json` as key presses: 172 notes **heard** in the video in 30 s, which are the arpeggiator's output | read from `tools/synth_validate.py` and the file |
+
+So the law changes nothing on held keys and acts only when the key set changes, which here happens all the time because the output of an arpeggio is fed back as its input. The clip therefore cannot judge the arpeggiator law, and no fault of the port was found. Not run: an ARM capture with keys added and removed while others stay held. What would make the clip a test: the keys the player held (not known from audio alone), or a render with the arpeggiators off over the heard notes.
+
 ## Implications
 
 - The audible difference of A:16 is not the step time. It is the gate (full step against 2/3), the retrigger of a single held note, and the UpDown octave walk. The first two belong to OQ32 (the 2/3 boot grid); the third is `--arp-fw-walk`.

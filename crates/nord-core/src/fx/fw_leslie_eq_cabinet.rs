@@ -1,23 +1,8 @@
 //! The Leslie cabinet routine (`0x1237F8`, run twice per call) as hand written equations.
 //!
-//! VERIFIED: equal registers (with their tags), pointers, flags and memory to the typed and the
-//! tagged port after every call (`tests_fw_leslie_eq.rs`, `tests_fw_leslie_native.rs`, single
-//! precision and 40 bit). Every sum keeps the order of the routine, so the bits are the same.
-//! The equations are the dataflow of the routine; no listing or firmware bytes (D20).
-//!
-//! The state pointer `st` (`I1`) names a cabinet context. The stages, all on stereo pairs:
-//!
-//! 1. the input block, times `2^-7`, goes into the history ring;
-//! 2. a FIR over the history writes the work block at `st - 18` (even and odd words of the ring
-//!    are two separate sums over the same taps);
-//! 3. the second ring is added to the work block;
-//! 4. per frame: a cascade of second order sections fed from the history ring, then
-//!    `128 (gain * cascade + work)` back to the input block.
-//!
-//! Stages 1 to 3 are here, stage 4 and the final register state in `fw_leslie_eq_cascade.rs`.
-//!
-//! [`Core::cabinet`] runs the equations when the machine is in the configuration they cover and
-//! the typed steps (`fw_leslie_typed_callee.rs`) otherwise.
+//! VERIFIED: registers (with their kinds), pointers, flags and memory as the instruction by
+//! instruction port left them, recorded as fingerprints (`tests_fw_leslie_eq.rs`,
+//! `tests_fw_leslie_native.rs`, single precision and 40 bit).
 //!
 //! Allocation free.
 
@@ -25,7 +10,7 @@ use super::fw_ext40::Fp;
 use super::fw_leslie_core::{dag_next, Core};
 
 /// VERIFIED: the input scale `2^-7`, the word the routine loads at `0x123804`
-/// (`tests_fw_leslie_eq.rs`: equal state to the typed steps).
+/// (`tests_fw_leslie_eq.rs`: the recorded state of the typed steps).
 const INPUT_SCALE: u32 = 0x3c00_0000;
 
 /// A stereo pair `[PEx, PEy]`.
@@ -60,6 +45,27 @@ pub(super) fn add<F: Fp>(a: Pair<F>, b: Pair<F>) -> Pair<F> {
 pub(super) fn sub<F: Fp>(a: Pair<F>, b: Pair<F>) -> Pair<F> {
     [a[0].sub(b[0]), a[1].sub(b[1])]
 }
+
+/// `array::map` written out: the equations are hot and the generic `map` is not always inlined
+/// (it showed up as calls in the profile of the `ns4` binary).
+pub(super) trait Each<T: Copy> {
+    type Out<U>;
+    fn each<U>(self, f: impl FnMut(T) -> U) -> Self::Out<U>;
+}
+
+macro_rules! each {
+    ($($n:literal: $($k:literal)+),+) => {$(
+        impl<T: Copy> Each<T> for [T; $n] {
+            type Out<U> = [U; $n];
+            #[inline(always)]
+            fn each<U>(self, mut f: impl FnMut(T) -> U) -> [U; $n] {
+                [$(f(self[$k])),+]
+            }
+        }
+    )+};
+}
+
+each!(2: 0 1, 4: 0 1 2 3, 5: 0 1 2 3 4);
 
 /// A circular buffer `(B, L)`: `p + step` wrapped as the routine's pointer registers do.
 #[derive(Clone, Copy)]
@@ -104,9 +110,10 @@ pub(super) struct FirEnd {
 impl<F: Fp> Core<F> {
     /// The cabinet routine on the context `I1`, with the signal block at `I0`.
     pub(super) fn cabinet(&mut self) {
+        // the processor always sets the pointers and counts this covers
         match self.cabinet_context() {
             Some(c) => self.cabinet_equations(&c),
-            None => self.typed_callee(),
+            None => debug_assert!(false, "cabinet context"),
         }
     }
 
@@ -210,6 +217,11 @@ impl<F: Fp> Core<F> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_maps_in_order_like_map() {
+        assert_eq!([1, 2, 3, 4, 5].each(|x| x * 2), [2, 4, 6, 8, 10]);
+    }
 
     #[test]
     fn the_boot_contexts_are_covered_and_other_shapes_are_not() {

@@ -48,6 +48,13 @@ pub(super) fn slot_of(above: f32) -> usize {
 pub(super) struct SampleFollow {
     /// Pitch in Hz that `sample_step` stands for; `0` = the step does not move.
     pub ref_hz: f32,
+    /// The key the SY kernel was picked by at note on, layer octave included; `None` without
+    /// `sample_pitch_fw`, where the struck note picks it.
+    ///
+    /// VERIFIED (run, `docs/research/synth-sample-kernel-rule.md` section 13): the ARM stores
+    /// note + Octave Shift + transpose as the voice key and the kernel follows it. A Legato note
+    /// sends the SY nothing new (`sample-pitch-census.md` section 8), so the kernel stays.
+    key: Option<u8>,
     /// Mono / Legato only.
     pub ladder: Option<Ladder>,
     fade: Option<Fade>,
@@ -60,8 +67,8 @@ pub(super) struct Ladder {
     /// Coarse tune in semitones (it picks the slot) and fine tune in cents (it does not).
     pub semis: i32,
     pub cents: f32,
-    /// Velocity the zones are picked with.
-    pub velocity: u8,
+    /// Velocity the zones are picked with (`SynthSampleSound::zone_for`).
+    pub velocity: Option<u8>,
     /// Fast Atk as the note started: each zone is read from its own start.
     pub fast_atk: bool,
     pub slot: usize,
@@ -103,9 +110,24 @@ impl SampleFollow {
         });
         Self {
             ref_hz: target_hz,
+            key: None,
             ladder,
             fade: None,
         }
+    }
+
+    /// The same state for a voice whose SY key is `key`.
+    pub fn with_key(self, key: u8) -> Self {
+        Self {
+            key: Some(key),
+            ..self
+        }
+    }
+
+    /// The key that picks the interpolation kernel of a voice struck as `note` (transpose
+    /// included).
+    pub fn kernel_key(&self, note: u8) -> u8 {
+        self.key.unwrap_or(note)
     }
 
     /// The key whose zone the voice starts on.
@@ -187,7 +209,7 @@ fn switch_zone(
         let step = crate::sinc::step_join::output_step(
             i32::from(ladder.key) + ladder.semis,
             i32::from(zone.root_key),
-            f64::from(zone.sample_rate),
+            sound.tuned_rate(zone),
             f64::from(rate),
         ) * f64::from(ladder.cents / 1200.0).exp2();
         scale = step / v.sample_step;
@@ -324,7 +346,7 @@ mod tests {
             key,
             semis,
             cents: 0.0,
-            velocity: 100,
+            velocity: Some(100),
             fast_atk: false,
             slot: 0,
         }
