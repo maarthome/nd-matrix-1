@@ -75,7 +75,7 @@ The other 23 programs of the bundle have no demo.
 |---|---|---|
 | Spitfire Quintet, 9 rows (6 s) | colour 0.7 to 1.9 dB, width within 0.5 dB | Core and LLE sit about equally far from the demo |
 | Symphobia, 16 rows (6 s) | colour 0.2 to 2.8 dB, 2.25 to 9 kHz -2.3 to +2.7 dB, width within 1.0 dB | Same |
-| Supreme Horns, 24 rows (6 s) | colour 2.0 to 5.2 dB. **Core brighter at 2.25 to 9 kHz (+1.7 to +8.7 dB) and above 9 kHz (+10 to +17 dB).** 225 to 2250 Hz within 2.1 dB, width within 1.4 dB | Above 9 kHz the LLE is closer |
+| Supreme Horns, 24 rows (6 s) | colour 2.0 to 5.2 dB. **Core brighter at 2.25 to 9 kHz (+1.7 to +8.7 dB) and above 9 kHz (+10 to +17 dB).** 225 to 2250 Hz within 2.1 dB, width within 1.4 dB | Above 9 kHz the LLE is closer to the demo on 15 of 24 rows; on the 8 Marcato and Staccato rows and Sweet Soft the core is closer |
 
 Soft horns over the full window (7.5 to 17 s), 2.25 to 9 kHz in dB:
 
@@ -120,7 +120,7 @@ One note (key 60), level of each band relative to the total, in dB, as 2.25 to 4
 | guitar in | -0.8 | -0.8 | +1.9 |
 
 - **Ep 1 width is in neither model.**
-- On the other four rows the LLE is wider than the core by 2.5 to 5.5 dB, and the core is closer to the demo.
+- On the other four rows the LLE is wider than the core by 2.7 to 5.5 dB, and the core is closer to the demo.
 - Ep 1 timbre: core - LLE is +5.5 / +11.3 dB at 2.25 to 9 kHz and -7.0 / -6.2 dB below 225 Hz. The LLE is farther from the demo than the core in both bands.
 - The LLE piano in a mixed program is a stand-in (`--mixed-piano`), so none of these Lo-Fi gaps is fixed from it.
 
