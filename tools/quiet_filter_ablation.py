@@ -3,8 +3,9 @@
 
 For the programs of a `lle_full_census.py` work directory, renders the effects-off program on both
 sides as stored and with the synth filter off on layers A, B and C, and natively with the
-`--synth-fw-cutoff` and `--synth-filter-drive` opt-ins. Levels are the census held level
-(`lle_census_audio.measure`) on the census note timing.
+`--synth-fw-cutoff` and `--synth-filter-drive` opt-ins, `--synth-lfo-unipolar`, `--synth-stage3`,
+the four switches of D1595 and those four with the chip cutoff and envelope laws. Levels are the
+census held level (`lle_census_audio.measure`) on the census note timing.
 
     uv run python tools/lle_full_census.py run --work W --lle-dir DIR --backup BK.ns4b \\
         --only-file names.txt
@@ -35,11 +36,17 @@ CENSUS_MEDIAN_DB = 10.7
 SOUND_BLOCKS, FILTER_ON = (1472, 1856, 2240), 340
 for _n, _sound in enumerate(SOUND_BLOCKS):
     sfc.FIELDS[f"filter_on_{_n}"] = ((48 + 327) * 8 + _sound + FILTER_ON, 1)
+# The four switches of decision D1595 (pull request 1595), opt-in until it merges.
+D1595 = ["--synth-lfo-unipolar", "--synth-stage3", "--synth-filter-drive", "--synth-fw-fm"]
 NATIVE_FLAGS = {
     "stored": [],
     "fw-cutoff+drive": ["--synth-fw-cutoff", "--synth-filter-drive"],
     "fw-cutoff": ["--synth-fw-cutoff"],
     "drive": ["--synth-filter-drive"],
+    "lfo-unipolar": ["--synth-lfo-unipolar"],
+    "stage3": ["--synth-stage3"],
+    "d1595": D1595,
+    "d1595+law+env": [*D1595, "--synth-filter-law", "1.0", "--synth-fw-env-law"],
     "filter-off": [],
 }
 # `render-patch` plays at frame 0; the census note is on at tick 1500 and off at 9500 of 24 kHz.
