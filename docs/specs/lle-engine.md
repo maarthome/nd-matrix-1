@@ -40,7 +40,7 @@ The host buffer is at the **DSP frame rate**, not 48 kHz; resampling is not impl
 
 ## Message routing
 
-`route::classify` (port of `tools/arm_dsp_route.py::Router`). Comm index FX 0, PNO 1, ORG 2, SY 3, SMP 4 (ASSUMED, `arm-param-messages.md` s3).
+`route::classify` (port of `tools/arm_dsp_route.py::Router`). Comm index FX 0, PNO 1, ORG 2, SY 3, SMP 4 (EMPIRICAL: `arm-param-messages.md` s3 and the image block check of [lle-image-checks](../research/lle-image-checks.md) s5; SY rests on the voice mask test, s1).
 
 | Message | Destination |
 |---|---|

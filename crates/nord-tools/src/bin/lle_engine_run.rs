@@ -14,7 +14,7 @@
 //!                [--library-second FILE.npno [--library-entry-second N] [--library-layer-second A|B]]
 //!                [--no-dsp-ready] [--trace-smp-voice] [--irq-tick-step N] [--trace-sy-store ADDR:LEN] [--sy-service-feed] [--boot-gpio-ready] [--boot-budget N]
 //!                [--sample FILE.nsmp4 [--sample-layer a|b|c=FILE]... [--sample-bind-after TICK]]
-//!                [--dsp-message TICK:PATH:COMM:WORD:VALUE]...
+//!                [--dsp-message TICK:PATH:COMM:WORD:VALUE]... [--flow-comm]
 //!                [--fx-reverb off|0..=11] [--fx-routing assumed|firmware] [--smp-bus-tap] [--smp-gates TICK] [--fx-to-rotary] [--legacy-sy-two-isrs]
 //!   --fx-routing  opt-in (D482, D1106): `firmware` wires the tone chips to the FX cores as the images'
 //!            SPORT DMA descriptors do; default `assumed`
@@ -30,6 +30,9 @@
 //!                  so the piano reaches the firmware FX routing (`lle-mixed-program-piano.md`)
 //!   --smp-bus-tap  opt-in: the piano chip is read at its layer bus (unity stand-in, ASSUMED level);
 //!            needs the assumed routing
+//!   --flow-comm  after the boot, count the calls of the DSP link flow control routine by the comm
+//!            object passed, next to the routed messages per comm (run without --boot-log, so that
+//!            every routed message came from this ARM)
 //!   --bend   MIDI pitch bend at TICK, 14 bit (0..=16383, centre 8192)
 //!   DIR      image directory, layout in `nord_lle::load` (arm/, PNO/, ORG/, SY/, SMP/, FX/)
 //!   --ticks  ARM timer ticks to run after the boot (24,000 = 1 s of virtual time), default 2400
@@ -396,6 +399,12 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
     for &c in &a.arm_counts {
         let _ = arm_peek::count_line(&mut e.arm, c, true);
     }
+    if a.flow_comm {
+        e.arm
+            .machine_dbg()
+            .ok_or("--flow-comm: this ARM host has no machine")?
+            .flow_census = Some(Default::default());
+    }
     if a.return_log > 0 {
         if let Some(r) = e.arm.machine_dbg().and_then(|m| m.dsp_return.as_mut()) {
             r.log_cap = a.return_log;
@@ -513,6 +522,11 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
         let words = e.live_words();
         writeln!(out, "live return words (chip, core, DM): {words:x?}")
             .map_err(|x| x.to_string())?;
+    }
+    if a.flow_comm {
+        if let Some(c) = e.arm.machine_dbg().and_then(|m| m.flow_census.as_ref()) {
+            out.push_str(&report::flow_comm_text(c, &e.router.seen));
+        }
     }
     if a.return_log > 0 {
         if let Some(r) = e.arm.machine_dbg().and_then(|m| m.dsp_return.as_ref()) {

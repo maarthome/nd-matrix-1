@@ -142,4 +142,6 @@ Suggested order: A01 (1) first, it is a run and it says how much A03 and A06 mat
 4. ~~Reconcile `arm0-runtime.md` (per 1 ms) with `lle-engine.md` step 1 (per 24 kHz tick)~~ done: both name the two framings (D268).
 5. Renumber the duplicate `OQ34` (done 2026-12-23, `OQ93`).
 
+**2026-12-26, later ([lle-image-checks](lle-image-checks.md) s5, s6):** A12: the comm order of 0, 1, 2 and 4 is EMPIRICAL (image block check, flow control log); the SY words at `0x0400_0000` and above are not explained. A23: census with messages in all eight slots. A24: `router.skipped` 0 after 10 s.
+
 **2026-12-26 ([lle-image-checks](lle-image-checks.md)):** A10: the real Core1 counter law is VERIFIED and opt-in, the default stand-in stays ASSUMED. A13: idle, busy and release clearing states VERIFIED on the SY image. A21: `parse_strokes` run over 38 files. A23: the slots run without the registers they program; the effect on output is not checked. A24: 0 words skipped in a 2 s run, tag EMPIRICAL.
