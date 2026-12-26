@@ -35,4 +35,4 @@ The SMP piano path (done in `ns4-pnoc`). Shipping sample data.
 
 2026-12-26: `SMP_ISRS_PER_PASS` retagged EMPIRICAL (D211); the SY rate is VERIFIED in `sy_rate.rs` since D1213. The other criteria (external port chain model, `STAGING_FILL`) were not worked on.
 
-2026-12-26: criterion 4 met by the second branch: no comparison is made, so it is listed as OQ103 in `docs/OPEN-QUESTIONS.md`. The other open boxes are unchanged.
+2026-12-26: criterion 4 met by the second branch: no comparison is made, so it is listed as OQ104 in `docs/OPEN-QUESTIONS.md`. The other open boxes are unchanged.
