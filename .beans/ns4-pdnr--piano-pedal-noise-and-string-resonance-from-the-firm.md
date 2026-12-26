@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T00:00:00Z
-updated_at: 2026-12-26T21:00:00Z
+updated_at: 2026-12-26T22:15:00Z
 ---
 
 ## Context
@@ -42,3 +42,5 @@ Research note `docs/research/piano-pedal-noise-resonance.md` and OQ91. No code.
 2026-12-26 web recordings ([web-recordings-piano-fx](../docs/research/web-recordings-piano-fx.md)): no recording isolates pedal noise; links in s5.
 
 2026-12-26 forum recordings ([forum-two-grands-reverb-smp](../docs/research/forum-two-grands-reverb-smp.md)): on five clean pedal presses the recording falls 3 dB at 25 to 60 Hz and the default modelled noise rises 22 dB.
+
+2026-12-26 library demos ([library-demos-harpsichord-pedal](../docs/research/library-demos-harpsichord-pedal.md)): 57 grand and upright demos hold no usable pedal event (one unattributable low thud); no page mentions pedal noise.
