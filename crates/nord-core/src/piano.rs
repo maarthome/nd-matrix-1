@@ -916,7 +916,8 @@ pub struct PianoLayer {
     /// envelope path (`piano/slew_voice.rs::key_up_decay_tau_s`, `docs/research/piano-release-voice.md`):
     /// amplitude `F15` (1.0, 0.922 at velocity 127) in the units of the note amplitude `level`,
     /// instead of `0.30 * level`, and time constant 0.2426 s instead of 1.15 s. No effect with
-    /// `firmware_slew` (that path already plays the record). Default `false` (D22).
+    /// `firmware_slew` (that path already plays the record). Default `false` (D1760: the level does not
+    /// follow the faded note, so a held note swells back at key-up).
     pub firmware_key_up: bool,
     /// The SMP's hold decay `F+7` on a held `.npno` voice of the firmware level law, before its
     /// loop region (inside it `F+6` replaces it). Default `true`: VERIFIED SMP law; EMPIRICAL
@@ -1078,7 +1079,7 @@ impl PianoLayer {
             resonance_tables_tried: false,
             strike_gain: [1.0; 128],
             shaped_tables_tried: false,
-            firmware_key_up: true,
+            firmware_key_up: false,
             firmware_hold_decay: true,
             firmware_stream_edges: true,
             firmware_unison: false,
