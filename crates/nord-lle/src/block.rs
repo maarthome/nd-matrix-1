@@ -113,6 +113,23 @@ mod tests {
     }
 
     #[test]
+    fn a_block_carries_the_dac_values_of_the_host_frames() {
+        let mut e = LleEngine::new(FakeArm::default(), vec![], vec![], Precision::Exact).unwrap();
+        e.bus.host.left.resize(512, -0.2);
+        e.bus.host.right.resize(512, 0.7);
+        e.prepare_block();
+        let mut rs = Resampler::new(48_000).unwrap();
+        let (mut l, mut r) = ([0.0f32; 256], [0.0f32; 256]);
+        let b = e.process_block(&mut rs, &mut l, &mut r);
+        assert_eq!((b.frames, b.ticks), (256, 0));
+        // past the filter's 96 input frames: constants of the DAC word (doubled, clipped)
+        for (l, r) in l.iter().zip(&r).skip(200) {
+            assert!((l + 0.4).abs() < 1e-4, "{l}");
+            assert!((r - DAC_CLIP).abs() < 1e-4, "{r}");
+        }
+    }
+
+    #[test]
     fn an_engine_without_output_gives_a_silent_block_and_bounded_work() {
         let mut e = LleEngine::new(FakeArm::default(), vec![], vec![], Precision::Exact).unwrap();
         e.prepare_block();

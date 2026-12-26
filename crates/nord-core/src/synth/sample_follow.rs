@@ -67,8 +67,8 @@ pub(super) struct Ladder {
     /// Coarse tune in semitones (it picks the slot) and fine tune in cents (it does not).
     pub semis: i32,
     pub cents: f32,
-    /// Velocity the zones are picked with.
-    pub velocity: u8,
+    /// Velocity the zones are picked with (`SynthSampleSound::zone_for`).
+    pub velocity: Option<u8>,
     /// Fast Atk as the note started: each zone is read from its own start.
     pub fast_atk: bool,
     pub slot: usize,
@@ -346,7 +346,7 @@ mod tests {
             key,
             semis,
             cents: 0.0,
-            velocity: 100,
+            velocity: Some(100),
             fast_atk: false,
             slot: 0,
         }
