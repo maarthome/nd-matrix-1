@@ -40,7 +40,7 @@ Conclusion: the native core cannot differ between A, B and C for the same sample
 |---|---|---|
 | 1 | Level of one real sample on B or C against A (the FX1 gain path may differ per layer; PR 982 measured layer A only) | open |
 | 2 | Voice allocation: native has three independent voice sets; the SY has a shared voice record array (`DM(0x92433)` is voice 0's word) | open: shared-pool stealing when layers B and C play together |
-| 3 | Per-layer FX1 gain and the constant 0.000421 on the B/C bus of three programs | open ([lle-sy-layers-measured](lle-sy-layers-measured.md) follow-up 3) |
+| 3 | Per-layer FX1 gain and the constant 0.000421 on the B/C bus of three programs | constant explained 2026-12-26: a held sample, step 0 in the old delivery ([lle-sy-layers-measured](lle-sy-layers-measured.md) s5); per-layer FX1 gain open |
 | 4 | Sample start, loop and release on B and C | open: the same SY code runs, no layer-specific data seen |
 | 5 | Velocity layers on B and C | open: the zone lookup is layer independent in native |
 | 6 | Boot recall of a program with a B-only sample | open: needs the flash mount ([ffs-mount](ffs-mount.md)) |
@@ -217,7 +217,7 @@ So the 38 ms shift of s6 does not come from the engine loading or rendering the 
 
 So the sample layers on B and C are audible in the LLE with their own samples, and the gap depends on the program, not on the layer letter: Hangar Choir B and Pillow Fight C sit within 1 dB of the census offset, Pillow Fight B is 13.5 dB off with no envelope match, Bell Strings C is 6.9 dB the other way. The causes are not traced. No engine or default changes.
 
-The analog parts of these programs are not in the table. The constant 0.000421 of [lle-sy-layers-measured](lle-sy-layers-measured.md) was seen only on the `NS4_LLE_SY_LAYERS` ports, whose premise s5.5 removes; its source is still not identified.
+The analog parts of these programs are not in the table. The constant 0.000421 of [lle-sy-layers-measured](lle-sy-layers-measured.md) was seen only on the `NS4_LLE_SY_LAYERS` ports, whose premise s5.5 removes. Source found 2026-12-26: a voice in slot 1 or 2 with no pitch entry under the old two-interrupt delivery ([lle-sy-layers-measured](lle-sy-layers-measured.md) s5).
 
 ```bash
 target/release/lle_layer_solo BK.ns4b "Program/Bank F/Glass Pad.ns4p" W --ticks 36000 --event 1500:on:60:100 --event 30000:off:60
