@@ -187,3 +187,26 @@ fn a_firmware_message_is_painted_as_the_footer_toast() {
     assert!(toast.right() <= 1600.0 && toast.bottom() <= 950.0);
     assert!(app.state.program_ui.message.is_none());
 }
+
+#[test]
+fn a_long_program_name_stops_before_the_layer_tag() {
+    let mut app = App::new(1360.0, 900.0);
+    for (title, split, cut) in [
+        ("A very long program name here", true, true),
+        ("A very long program name here", false, true),
+        ("B3 Chords n Solo", true, false),
+    ] {
+        app.state.prog_title = title.into();
+        app.state.split_active = split;
+        app.frame(vec![]);
+        // The tag in the preset pill, not the Split chip of the ribbon below the bar.
+        let tag = app.text(if split { "Split" } else { "Layer" });
+        assert!(tag.bottom() < 40.0, "{tag:?}");
+        let name = app.text(title);
+        assert!(name.right() <= tag.left(), "{title}: {name:?} over {tag:?}");
+        let elided = app.shapes.iter().any(
+            |s| matches!(s, egui::Shape::Text(t) if t.galley.text() == title && t.galley.elided),
+        );
+        assert_eq!(elided, cut, "{title}");
+    }
+}
