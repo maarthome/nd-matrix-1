@@ -114,9 +114,11 @@ About 150 hold (about 110 re-checked, about 40 read). About 17 need `sharc-ref`,
 
 `npno_level/key_up.rs` and section 4's `fw_facts.rs` row: `tools/arm_piano_resonance_voices.py` now ran on all 15 factory grands and uprights. 13 have file byte `0x54B` set and match on 16 of 16 scenarios each; 2 (Bright Grand, EGrand 3) have it clear and the ARM requests no voice. The "ten files" claim holds.
 
-### 6.4 `nord-sharc` not-checked rows (`data/verified-recheck-sharc.csv`, PR 1750)
+### 6.4 `nord-sharc` not-checked rows (`data/verified-recheck-sharc.csv`)
 
-118 rows: 45 held (public ADI documents or image reads, one-off), 8 now read the image in CI-shaped tests, 1 retagged ASSUMED (`FIX` of a NaN), 64 still not checked (55 need CCES or a `sharc-pass` run, 9 are partly covered).
+#1737 retagged all 118 to EMPIRICAL or ASSUMED while this pass ran, so none of them is a false VERIFIED now. PR 1750 adds image checks for 9 rows (DMA channel 0, IIR and FIR accelerator addresses, FIR DMA view tag, bus tap scale) and restores VERIFIED for the address or value only.
+
+A one-off read in this pass against public ADI documents and the images agreed with about 45 more of the rows. It is not a check, so their tags stay as #1737 left them. It is a lead for later work: the ADSP-214xx HRM and programming reference are public and hold the IIR, DMA channel, SPI and SRU register tables.
 
 ## Implications
 
