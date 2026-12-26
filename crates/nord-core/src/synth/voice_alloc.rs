@@ -702,6 +702,12 @@ mod steal_tests {
     }
 
     #[test]
+    fn a_legacy_layer_cuts_the_quietest_voice() {
+        assert!(SynthLayer::new(48_000.0).release_first_steal);
+        assert!(!SynthLayer::legacy(48_000.0).release_first_steal);
+    }
+
+    #[test]
     fn the_legacy_switch_cuts_the_quietest_voice_again() {
         let mut synth = full();
         synth.release_first_steal = false;

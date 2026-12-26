@@ -841,6 +841,7 @@ impl SynthLayer {
             arp_firmware_walk: false,
             arp_range_law: false,
             fw_voice_pool: false,
+            release_first_steal: false,
             knob_words: false,
             arp_accent_law: false,
             arp_firmware_gate: false,
