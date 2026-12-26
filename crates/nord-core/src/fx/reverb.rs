@@ -249,4 +249,29 @@ mod tests {
         }
         assert!(peak <= 4.0);
     }
+
+    #[test]
+    fn the_type_and_colour_values_index_the_arm_name_list() {
+        use super::super::fw_params::fx_verified_words::text;
+        let name = |i: usize| text(&format!("reverb_name_{i}"));
+        for (model, base) in [
+            (ReverbModel::Booth, "Booth"),
+            (ReverbModel::Room, "Room"),
+            (ReverbModel::Stage, "Stage"),
+            (ReverbModel::Hall, "Hall"),
+            (ReverbModel::Cathedral, "Cathedral"),
+        ] {
+            let ty = LayerFxChain::fw_multi_type(model, false).unwrap();
+            assert_eq!(name(ty), base);
+            let varied = LayerFxChain::fw_multi_type(model, true).unwrap();
+            assert!(varied == ty + 1 && name(varied).starts_with(base));
+        }
+        for (colour, label) in [
+            (ReverbColor::Normal, "Normal"),
+            (ReverbColor::Dark, "Dark"),
+            (ReverbColor::Bright, "Bright"),
+        ] {
+            assert_eq!(name(12 + LayerFxChain::fw_multi_color(colour)), label);
+        }
+    }
 }
