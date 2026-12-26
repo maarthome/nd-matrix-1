@@ -122,10 +122,11 @@ For "identical with the file", the ARM computed groups (LP24, EQ mid, Mod 2 dens
 
 | Path (`docs/research/data/`) | Words | Class | Used by |
 |---|---|---|---|
-| `bass-gen-weights.csv` | 935 generator weight words (`w` rows); the 632 `k` rows are write counts per wheel | C: all 935 equal `gen_weight` computed from the v1.66 update file (wheel `note - 12`; held writes 0 for `n = 0`, else `n + 1`) | `organ/b3_bass_gen.rs` (compiled): the opt-in Bass stage and, with the update file, the B3 percussion path (`PercPath`). 632 of the 680 wheel weights removed from `bass-real-keys.csv` are among them |
 | `b3-voice-slots.csv`, `bass-voice-slots.csv`, `bass-voice-perc3.csv` | captured voice record words | D: ARM run output; none of their float-like words (127, 127 and 43 distinct) is in the bytes of v1.66 `bank0_CODE`; **owner review wanted** | `organ/b3_bass_voice.rs` (compiled) |
 
-`bass-gen-weights.csv` is not migrated yet. The `keydown-*.script` logs are the class D row below. Not classified word by word: `keydown-organ-b.csv`, `b3-key-weights.csv`, `keydown-b3-wheels.csv`, the weight tables of `organ/b3_keys.rs`, the generator weights of `b3-fw-chord-delta.csv`.
+**Migrated: B3 Bass generator weights (2026-12-26).** `bass-gen-weights.csv` keeps the write counts per wheel and key only; `organ/b3_bass_gen.rs` computes the 935 words from the tables of the user's file (`gen_weight`). The opt-in Bass stage and the percussion path are built only with that file, so nothing changes without it. Render hashes of the Bass stage, the percussion partial and the B3 stage are equal before and after on OS v1.66 and v1.68.
+
+The `keydown-*.script` logs are the class D row below. Not classified word by word: `keydown-organ-b.csv`, `b3-key-weights.csv`, `keydown-b3-wheels.csv`, the weight tables of `organ/b3_keys.rs`, the generator weights of `b3-fw-chord-delta.csv`.
 
 **History** still holds every removed file, and the tagged releases up to `v0.1.15` were built from trees that contain these tables. No history was rewritten.
 
