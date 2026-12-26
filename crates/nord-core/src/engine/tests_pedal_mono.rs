@@ -162,3 +162,55 @@ fn a_latch_still_counts_as_full_after_the_pedal_leaves_full() {
     ];
     assert_eq!(gated_after(true, NotePriority::Off, &steps), [0_u8; 0]);
 }
+
+/// `tools/arm_voice_mode.py hold`: under a held pedal the Low / High 80 ms window is counted at
+/// the pedal lift, so a key struck 200 ms before it is not returned to.
+#[test]
+fn low_and_high_priority_count_the_hold_window_at_the_pedal_lift() {
+    for switch in [false, true] {
+        for (priority, target, sounding) in [(NotePriority::Lo, 67, 60), (NotePriority::Hi, 60, 67)]
+        {
+            let lift_after = |ms: u32| {
+                let mut e = Stage4Engine::new(48_000.0);
+                e.layer_init(LayerInitTarget::SynthA);
+                e.pedals.sustped[LayerId::SynthA as usize] = true;
+                e.firmware_sustain_hold = switch;
+                e.synth_a.mono = true;
+                e.synth_a.note_priority = priority;
+                let send = |e: &mut Stage4Engine, m: MidiEvent| e.handle_midi(m);
+                let cc = |value| MidiEvent::ControlChange {
+                    channel: 0,
+                    controller: SUSTAIN,
+                    value,
+                };
+                let on = |note| MidiEvent::NoteOn {
+                    channel: 0,
+                    note,
+                    velocity: 90,
+                };
+                send(&mut e, cc(127));
+                send(&mut e, on(target));
+                send(&mut e, on(sounding));
+                send(
+                    &mut e,
+                    MidiEvent::NoteOff {
+                        channel: 0,
+                        note: sounding,
+                        velocity: 0,
+                    },
+                );
+                for _ in 0..ms * 48 {
+                    e.render_frame();
+                }
+                send(&mut e, cc(0));
+                e.synth_a
+                    .active_voices()
+                    .filter(|&(_, _, gate, _)| gate)
+                    .map(|(_, note, _, _)| note)
+                    .collect::<Vec<u8>>()
+            };
+            assert_eq!(lift_after(10), [target], "{switch} {priority:?}");
+            assert!(lift_after(200).is_empty(), "{switch} {priority:?}");
+        }
+    }
+}

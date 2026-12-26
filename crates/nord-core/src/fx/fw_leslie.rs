@@ -1,7 +1,7 @@
 //! The firmware Leslie processor (`0x1256AD`, PNO core 1) as an opt-in rotary.
 //!
-//! [`Leslie`] wraps the generated instruction-level port (`fw_leslie_core.rs`,
-//! `fw_leslie_main_*.rs`, `fw_leslie_callee.rs`): rotor phase accumulators, 65-point rotor tables,
+//! [`Leslie`] wraps the port of the routine written as equations (`fw_leslie_eq_*.rs` on the
+//! machine of `fw_leslie_core.rs`): rotor phase accumulators, 65-point rotor tables,
 //! delay lines and the two cabinet filters, 2 frames per call, run on the boot state of OS v1.66
 //! (`docs/research/fx-leslie.md`). The arithmetic is generic over [`Fp`]: [`FwLeslieE40`]
 //! reproduces the oracle bit for bit, [`FwLeslie`] is the single precision fast path. Allocation
