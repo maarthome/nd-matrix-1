@@ -847,10 +847,14 @@ pub fn arc_knob(
 
 /// `steps` (tenths above the low end of a range) cut to whole tenths, as the panel does.
 ///
-/// VERIFIED: the firmware value formatter `0xC00D9CA4` (v1.66) maps a raw value to tenths with an
-/// integer division from the low end of the display range, then prints `%d.%d`, so it truncates
-/// (`docs/research/forum-three-programs-hardware-vs-models.md` section 4). EMPIRICAL: that these
-/// knobs use this routine (four values read off one panel). The `1e-3` only absorbs `f32` error.
+/// VERIFIED: the firmware value formatter `0xC00D9CA4` (v1.66 `bank0_CODE.bin`) maps a raw value
+/// to tenths with an integer division from the low end of the display range, then prints `%d.%d`,
+/// so it truncates. Check: `python -c "import capstone; d=open('bank0_CODE.bin','rb').read();
+/// [print(hex(i.address), i.mnemonic, i.op_str) for i in capstone.Cs(capstone.CS_ARCH_ARM,
+/// capstone.CS_MODE_ARM).disasm(d[0xD9CA4:0xD9DD4], 0xC00D9CA4)]"`: the `bl 0xC025C4F0` divides
+/// `(raw - in_min) * (out_max - out_min) * 10` by `in_max - in_min` and adds `out_min * 10`.
+/// EMPIRICAL: that these knobs use this routine (four values read off one panel). The `1e-3` only
+/// absorbs `f32` error.
 fn truncate_tenths(steps: f32) -> f32 {
     (steps + 1e-3).floor() / 10.0
 }
