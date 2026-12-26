@@ -360,8 +360,8 @@ impl SynthLayer {
         let step_sec = self.step_seconds();
         if !self.perf.grid_started {
             self.perf.grid_started = true;
-            // VERIFIED (LLE, A:17): position 0 plays at time 0, not at the first boundary
-            // (`docs/research/sequencer-first-position.md`).
+            // EMPIRICAL (LLE, A:17): position 0 plays at time 0, not at the first boundary
+            // (envelope correlation 0.41 to 0.67, `docs/research/sequencer-first-position.md`).
             if self.gate_pattern_start {
                 self.perf.cur_len = self.step_len();
             }

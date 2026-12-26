@@ -167,9 +167,10 @@ impl SynthLayer {
     /// first tick, so position 0 plays (or, with no key, is counted) there and the next boundary
     /// plays position 1. KB Sync restarts the grid itself.
     ///
-    /// VERIFIED (LLE): A:29 layer C, F `Moving Chords` and F `Synth Engine` line up only with
-    /// this (`docs/research/sequencer-first-position.md`). Whether the ARM counts from power-on
-    /// or from the program load is not determined.
+    /// EMPIRICAL (LLE): the envelope correlation of A:29, F `Moving Chords` and F `Synth Engine`
+    /// rises from 0.77, 0.15 and 0.34 to 0.95, 0.79 and 0.67 with this
+    /// (`docs/research/sequencer-first-position.md`). Whether the ARM counts from power-on or
+    /// from the program load is not determined.
     pub(super) fn start_grid(&mut self, inv_fs: f32) {
         if self.perf.grid_started {
             return;
