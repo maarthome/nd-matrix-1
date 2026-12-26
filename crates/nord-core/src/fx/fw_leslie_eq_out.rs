@@ -2,7 +2,8 @@
 //! delay line writes (513 to 528 and 929 to 962), the tap mix (1209 to 1292), the output filters
 //! (1293 to 1412) and the output with the registers the routine leaves (1413 to 1440).
 //!
-//! VERIFIED: equal state to the tagged port after every call (`tests_fw_leslie_native.rs`).
+//! VERIFIED: the recorded state of the tagged port after every call (`tests_fw_leslie_native.rs`,
+//! `tests_fw_leslie_eq.rs`).
 //!
 //! No allocation.
 
