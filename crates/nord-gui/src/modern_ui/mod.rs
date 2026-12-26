@@ -1276,8 +1276,10 @@ mod showback_tests;
 mod tests {
     #[test]
     fn the_morph_pills_show_the_engine_control_pedal() {
-        let mut t = nord_core::engine::Telemetry::default();
-        t.morph = [0.1, 0.8, 0.3];
+        let t = nord_core::engine::Telemetry {
+            morph: [0.1, 0.8, 0.3],
+            ..Default::default()
+        };
         assert_eq!(super::morph_levels(Some(&t), 0.5, 0.6), [0.1, 0.8, 0.3]);
         assert_eq!(super::morph_levels(None, 0.5, 0.6), [0.5, 0.0, 0.6]);
     }
