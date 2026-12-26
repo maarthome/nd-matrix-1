@@ -56,7 +56,7 @@ Large tables (above ~20 KB) first, they have the highest size and the clearest r
 | `crates/nord-core/src/fx/fw_mod2_dense.rs` | 27 KB | dense Mod 2 laws, ARM capture knots | Mod 2 | ARM capture (class D by origin, see below) | knots |
 | `crates/nord-core/src/synth/p_table.rs` | 20 KB | per-wave P table (EMPIRICAL fit, not a dump) | `synth/p_table.rs` | not applicable, fitted to hardware clips | stays (class D) |
 | `crates/nord-core/src/fx/fw_delay_table.rs`, `fw_eq_tables.rs`, `fw_coeffs.rs`, `fx/tables.rs` | 11, 7, 9, 9 KB | delay thresholds, EQ words, biquad sets | FX | FX / ARM images | synthetic |
-| `docs/research/data/synth-filter-tables.csv`, `synth-filter-table-d.csv`, `synth-env-rate-table.csv`, `synth-env-rates-settled.csv`, `synth-sync-table.json`, `synth-knob-laws.csv`, `synth-velocity-law.csv`, `synth-wave-types.csv` | 2 to 93 KB | small DM tables and laws | `synth/fw_*.rs` | core 2 DM or ARM | synthetic |
+| `docs/research/data/synth-filter-tables.csv`, `synth-filter-table-d.csv`, `synth-env-rate-table.csv`, `synth-env-rates-settled.csv`, `synth-sync-table.json`, `synth-wave-types.csv` | 2 to 93 KB | small DM tables and laws | `synth/fw_*.rs` | core 2 DM or ARM | synthetic |
 | `docs/research/data/synth-filter-t3-tables.csv` + `crates/nord-core/src/synth/fw_stage3_tables.rs` | 5 KB + 6 KB | `T0`, `T1`, `T2` words of stage `0x1257B2` (129 each) | `synth/fw_stage3_tables.rs` (generated) | core 2 DM `0xB0A9F`, `0xB0C0D`, `0xB0C8E` | closed-form stand-in |
 | `crates/nord-core/src/synth/fw_filter_tables.rs` | 7 KB | resonance tables A, B, C (129 words each, generated from `synth-filter-tables.csv`) | synth filter | core 2 DM `0xB0D0F`, `0xB0D90`, `0xB1015` | synthetic tables |
 | `crates/nord-core/src/fx/fw_lp24_tables.rs` | 7 KB | Amp LP24 words captured from the ARM (generated from `fx-lp24-words.csv`) | `fx/fw_lp24` | FX core 1 context `0xC1A28` | synthetic tables |
@@ -77,6 +77,8 @@ Eight files filed under class D, or under no class, held words that are firmware
 **Migrated: organ key-down captures.** `keydown-organ-keys.csv` and `keydown-organ-models.csv` hold positions only; no code reads a value from them. `tools/arm_zone_capture.py organ` without `--positions` rebuilds both with values from the user's file ([keydown-zones](keydown-zones.md)). `b3-fw-install-delta.csv` is unchanged (40 ARM install words, class D, as `bass-fw-install-delta.csv`).
 
 **Still tracked, not part of this migration:** `keydown-organ-b.csv` and the `keydown-synth-*`, `keydown-vox-*` captures; `b3-key-weights.csv`, `keydown-b3-wheels.csv` and the `organ/b3_keys.rs` weight tables (the B3 weights as decimals); the generator weight words of `b3-fw-chord-delta.csv`.
+
+**Removed: synth knob and velocity captures (2026-12-26).** `synth-knob-laws.csv` (93 KB of captured ARM words) and `synth-velocity-law.csv` (768 words) had test and tool readers only. The laws in `synth/fw_knob_laws.rs`, `fw_vibrato.rs` and `layer_pan.rs` reproduce every word their tests read bit for bit, so the tests pin an FNV-1a 64 of those words; the velocity law is within 1 ulp of its series, so its test pins the model words and `tools/synth_velocity_law.py oracle` repeats the comparison locally. No render or runtime path changes. The other rows of the knob capture are rebuilt under `target/` by `tools/arm_edit_knobs.py` and `tools/knob_laws.py`.
 
 ## Default sound without the update file (measured 2026-12-22)
 
@@ -100,7 +102,7 @@ Eight files filed under class D, or under no class, held words that are firmware
 | Synth envelope, sync tables | `synth-env-rate-table.csv`, `synth-sync-table.json` (data ships in `.rs` copies) | **Yes** (code) | All strip envelope times; SYNC waves | rates 0 % (ARM computed), sync 100 % |
 | Opt-in only | `fx/fw_coeffs.rs`, `synth/fw_stage3_tables.rs`, t3 and settled-rate CSVs | No | Nothing by default; the opt-in falls back | mixed |
 | Not firmware tables | `organ/firmware_bank.rs` (closed form), `fx/tables.rs` (display values from `ns4decode`) | n/a | Nothing to load. Removing them from the baseline is a reclassification: owner's call | n/a |
-| Tool or test input only | `synth-knob-laws.csv`, `synth-velocity-law.csv`, `fx-mod2-tables.csv`, `fx-type-words.csv` | No | Nothing, but the same words stay in `.rs` files, so deleting the CSV alone removes nothing | mixed |
+| Tool or test input only | `fx-mod2-tables.csv`, `fx-type-words.csv` | No | Nothing, but the same words stay in `.rs` files, so deleting the CSV alone removes nothing | mixed |
 
 **Done 2026-12-22 (no sound change):** `arm-chan-tables.csv`, `arm-param-table.csv`, `oled-strings-vs-firmware.csv` (tool output, rebuild under `target/`) and `synth-fm-tables.csv` (`fm_table` is the ported ARM generator, bit exact with the removed capture). `render_hash` is identical.
 
@@ -120,10 +122,11 @@ For "identical with the file", the ARM computed groups (LP24, EQ mid, Mod 2 dens
 
 | Path (`docs/research/data/`) | Words | Class | Used by |
 |---|---|---|---|
-| `bass-gen-weights.csv` | 935 generator weight words (`w` rows); the 632 `k` rows are write counts per wheel | C: all 935 equal `gen_weight` computed from the v1.66 update file (wheel `note - 12`; held writes 0 for `n = 0`, else `n + 1`) | `organ/b3_bass_gen.rs` (compiled): the opt-in Bass stage and, with the update file, the B3 percussion path (`PercPath`). 632 of the 680 wheel weights removed from `bass-real-keys.csv` are among them |
 | `b3-voice-slots.csv`, `bass-voice-slots.csv`, `bass-voice-perc3.csv` | captured voice record words | D: ARM run output; none of their float-like words (127, 127 and 43 distinct) is in the bytes of v1.66 `bank0_CODE`; **owner review wanted** | `organ/b3_bass_voice.rs` (compiled) |
 
-`bass-gen-weights.csv` is not migrated yet. The `keydown-*.script` logs are the class D row below. Not classified word by word: `keydown-organ-b.csv`, `b3-key-weights.csv`, `keydown-b3-wheels.csv`, the weight tables of `organ/b3_keys.rs`, the generator weights of `b3-fw-chord-delta.csv`.
+**Migrated: B3 Bass generator weights (2026-12-26).** `bass-gen-weights.csv` keeps the write counts per wheel and key only; `organ/b3_bass_gen.rs` computes the 935 words from the tables of the user's file (`gen_weight`). The opt-in Bass stage and the percussion path are built only with that file, so nothing changes without it. Render hashes of the Bass stage, the percussion partial and the B3 stage are equal before and after on OS v1.66 and v1.68.
+
+The `keydown-*.script` logs are the class D row below. Not classified word by word: `keydown-organ-b.csv`, `b3-key-weights.csv`, `keydown-b3-wheels.csv`, the weight tables of `organ/b3_keys.rs`, the generator weights of `b3-fw-chord-delta.csv`.
 
 **History** still holds every removed file, and the tagged releases up to `v0.1.15` were built from trees that contain these tables. No history was rewritten.
 

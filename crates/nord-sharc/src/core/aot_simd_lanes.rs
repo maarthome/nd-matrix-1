@@ -11,7 +11,7 @@
 //! intrinsics need no feature detection; other targets reject every lane (`bad = 3`) and the
 //! caller uses the scalar kernel.
 //!
-//! Provenance: VERIFIED against the scalar kernels and the reference by `aot_simd_sweep.rs`; the
+//! Provenance: Tested against the scalar kernels and the reference by `aot_simd_sweep.rs`; the
 //! rounding constants are those of `aot_fadd.rs` and `aot_round.rs`.
 
 /// Lane results: value per lane, rejected lanes (bit 0 PEx, bit 1 PEy) and zero-form lanes.

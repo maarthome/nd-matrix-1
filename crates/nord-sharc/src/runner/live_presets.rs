@@ -33,6 +33,8 @@ pub struct Preset {
 /// (`C2IDLE`), `0x3108C00C` = `RCU0_CRSTAT` 4 (`CR2`); `0x28AC0380` is Core 2's `DM(0xB00E0)` seen
 /// through the SHARC1 L1 window `0x28800000` (CCES `address_translation.h`; VERIFIED alias, the
 /// value 1 stands in for the peer's store, ASSUMED).
+/// Entry, poll loop, mailbox and gates are checked on the images by `runner::listing_checks` and
+/// `every_preset_boots_its_real_image_and_finishes_its_passes` (`NS4_LLE_DIR`).
 pub fn pno_preset() -> Preset {
     Preset {
         entry: 0x12_1007,
@@ -300,6 +302,46 @@ mod tests {
             irq: None,
         };
         assert_ne!(run_pass(&mut c, &cfg).end, PassEnd::Idle);
+    }
+
+    /// Boots every preset on its real image (`NS4_LLE_DIR`, never committed) and runs passes: a
+    /// wrong entry, poll loop, mailbox or gate word keeps the core from coming back.
+    #[test]
+    fn every_preset_boots_its_real_image_and_finishes_its_passes() {
+        use super::super::pass_sched::{Engine, PassJob};
+        let Ok(dir) = std::env::var("NS4_LLE_DIR") else {
+            eprintln!("SKIPPED: NS4_LLE_DIR not set (firmware images)");
+            return;
+        };
+        for (name, file) in [
+            ("pno", "PNO/core1_sram.bin"),
+            ("org", "ORG/core2_sram.bin"),
+            ("org", "PNO/core2_sram.bin"),
+            ("fx1", "FX/core1_sram.bin"),
+            ("fx2", "FX/core2_sram.bin"),
+            ("sy", "SY/core1_sram.bin"),
+            ("smp", "SMP/core1_sram.bin"),
+        ] {
+            let Ok(data) = std::fs::read(std::path::Path::new(&dir).join(file)) else {
+                eprintln!("SKIPPED: {dir}/{file} missing");
+                continue;
+            };
+            let p = preset_named(name).unwrap();
+            // the peripheral models `nord_lle::load::periph_for` attaches
+            let periph = PeriphOpts {
+                epdma: matches!(name, "pno" | "org"),
+                epchain: p.smp,
+                sharc_plus: !p.sy,
+                ..PeriphOpts::default()
+            };
+            let core = boot_core(&data, &p, &periph).unwrap_or_else(|e| panic!("{file}: {e}"));
+            let mut job = PassJob::from_preset(name, core, &p, vec![], Engine::Interp);
+            let mut next = 0;
+            for pass in 0..8 {
+                job.before_pass(pass, &mut next).unwrap();
+                assert!(job.run_pass().1, "{name} on {file}: pass {pass}");
+            }
+        }
     }
 
     #[test]

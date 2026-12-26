@@ -152,9 +152,12 @@ impl Core {
     }
 
     /// Type 19a: `Id = MODIFY(Is, <data32>)` (circular, always) or `Id = BITREV(Is, <data32>)`
-    /// (add, then reverse all 32 bits). Fields as printed by ADI's disassembler (VERIFIED on the
-    /// firmware word `1600 0000 0028` = `i0 = modify(i0, 0x28)`): G bit 38, source 34..32,
-    /// destination `(37..35) XOR (34..32)`, bit 39 selects BITREV.
+    /// (add, then reverse all 32 bits). Fields: G bit 38, source 34..32, destination
+    /// `(37..35) XOR (34..32)`, bit 39 selects BITREV.
+    ///
+    /// ASSUMED: the destination XOR (the scheme of Type 7a). The firmware word cited before,
+    /// `1600 0000 0028` = `i0 = modify(i0, 0x28)` as ADI prints it, has source = destination = 0
+    /// and cannot tell XOR from OR. A listing of a word with two different registers would confirm it.
     pub(super) fn exec_modify_imm(&mut self, d: &Decoded) {
         let w = d.w;
         let bank = Self::dag_bank(bits(w, 38, 38));

@@ -25,7 +25,7 @@
 //! not allow. The second slot is the last uop of the group and is taken. Float computes in the
 //! first slot of a delayed branch are rare.
 //!
-//! Provenance: VERIFIED by `lower_takes_exactly_the_float_instructions_of_the_census` (every
+//! Provenance: Tested by `lower_takes_exactly_the_float_instructions_of_the_census` (every
 //! float instruction of the committed census is taken, nothing else is) and by the differential
 //! tests of `exec/h_float` (the uop is equal to the interpreter step).
 use super::builder::BlockBuilder;

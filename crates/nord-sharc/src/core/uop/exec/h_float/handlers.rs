@@ -14,7 +14,7 @@ use crate::core::uop::exec::h_float::fgen_supports;
 use crate::core::uop::exec::pe::{add2, avg2, mul2};
 use crate::core::uop::types::{Exit, Uop, UopCtx, UF_SIMD};
 
-/// The bail exit: nothing was written. VERIFIED: `Exit::Slow as u32` is the code the dispatch loop
+/// The bail exit: nothing was written. Tested: `Exit::Slow as u32` is the code the dispatch loop
 /// reads back with `Exit::from_u32` (`types.rs`, the `Exit` discriminants are `repr(u32)`), checked
 /// by `a_bad_operand_makes_the_handler_bail_with_the_core_untouched`, max err 0.
 const SLOW: u32 = Exit::Slow as u32;
@@ -142,7 +142,7 @@ pub(super) unsafe extern "C" fn absneg(ctx: *mut UopCtx, u: *const Uop) -> u32 {
 }
 
 /// Whether `op` is a float-to-integer, integer-to-float, round or scale opcode `FCONV` runs.
-/// VERIFIED: the opcode numbers of `Core::float_alu`, by `conversion_opcodes_match_the_kernels`.
+/// Same as: the opcode numbers of `Core::float_alu`, by `conversion_opcodes_match_the_kernels`.
 pub(in crate::core) const fn conv_opcode(op: u32) -> bool {
     matches!(op, 0xA5 | 0xBD | 0xC9 | 0xCA | 0xCD | 0xD9 | 0xDA | 0xDD)
 }

@@ -11,7 +11,7 @@ use super::scenario::Step;
 use crate::core::uop::verify::gen::Rng;
 use crate::core::Core;
 
-/// Universal register codes of the system registers written here. VERIFIED: PRM register codes as
+/// Universal register codes of the system registers written here. Same as: PRM register codes as
 /// the timer tests of `core/timer.rs` use them (`0x6F` TCOUNT, `0x6E` TPERIOD, `0x74` MODE2) and the
 /// vector tests (`0x7A` IRPTL, `0x7B` IMASK).
 const TPERIOD: u8 = 0x6E;
