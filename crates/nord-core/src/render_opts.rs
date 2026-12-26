@@ -1769,6 +1769,10 @@ impl FirmwareOptions {
                 },
             )
             .is_some();
+        // naming both spellings: the opt-out wins
+        if has("--legacy-synth-stage-unison") {
+            o.synth_stage_unison = false;
+        }
         o.synth_unison_sync |= has("--synth-unison-sync");
         o.synth_layer_pan |= has("--synth-layer-pan");
         if o.synth_stage_unison {

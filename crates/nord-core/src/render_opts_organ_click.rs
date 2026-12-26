@@ -337,6 +337,9 @@ mod tests {
         assert!(off.legacy_synth_stage_unison);
         assert!(off.summary().contains("legacy-synth-stage-unison"));
         assert!(FirmwareOptions::legacy_all().legacy_synth_stage_unison);
+        let both = parse(&["--synth-stage-unison", "--legacy-synth-stage-unison"]);
+        assert!(!both.synth_stage_unison, "the opt-out wins");
+        assert!(parse(&["--legacy-all", "--synth-stage-unison"]).synth_stage_unison);
         // the opt-out keeps the file from switching it on
         assert!(!off.with_organ_tables_of(Some("os.zip")).synth_stage_unison);
     }
