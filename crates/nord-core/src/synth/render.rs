@@ -766,9 +766,11 @@ impl SynthLayer {
                     });
                     if let Some((sound, z_idx)) = sample_sound.zip(v.sample_zone_idx) {
                         if let Some(zone) = sound.zones.get(z_idx) {
-                            let kernel_key = self
-                                .sample_kernel_by_key
-                                .then(|| crate::sinc::key_rule::kernel_for_key(v.note));
+                            let kernel_key = self.sample_kernel_by_key.then(|| {
+                                crate::sinc::key_rule::kernel_for_key(
+                                    v.sample_follow.kernel_key(v.note),
+                                )
+                            });
                             let step = v.sample_step * f64::from(pitch_mod) * follow;
                             let plan = v
                                 .sample_unison
@@ -1051,7 +1053,8 @@ impl SynthLayer {
                 v.velocity
             };
             let amp_vel = if self.firmware_velocity {
-                let setting = (self.amp_velocity.clamp(0.0, 1.0) * 3.0).round() as u8;
+                let setting =
+                    crate::exact_round::round(self.amp_velocity.clamp(0.0, 1.0) * 3.0) as u8;
                 super::fw_velocity::amp_gain(setting, super::fw_velocity::key_byte(v.velocity))
             } else {
                 (1.0 - self.amp_velocity.clamp(0.0, 1.0))

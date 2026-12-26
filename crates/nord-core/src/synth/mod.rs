@@ -112,6 +112,8 @@ mod sound_init;
 mod strip_map;
 mod strip_path;
 #[cfg(test)]
+mod tests_capture_digest;
+#[cfg(test)]
 mod tests_fixed_osc_ctrl;
 #[cfg(test)]
 mod tests_fw_osc_ctrl;
@@ -273,6 +275,8 @@ mod tests_osc_lfo;
 mod tests_osc_pre_filter;
 #[cfg(test)]
 mod tests_pattern_edit;
+#[cfg(test)]
+mod tests_pattern_start;
 #[cfg(test)]
 mod tests_pattern_tie;
 #[cfg(test)]
@@ -494,7 +498,7 @@ pub struct SynthLayer {
     pub fw_lfo_gen: bool,
     /// VERIFIED: a program with LFO Master Clock sync runs its stored division, `floor(17 raw / 128)`
     /// (`docs/research/synth-lfo-law.md` s3, all 128 values). On by default (D1558);
-    /// `--legacy-synth-lfo-clock` runs the stored free rate instead. Needs no `fw_lfo_gen`.
+    /// Opt-in (`--synth-lfo-clock`); off, the stored free rate runs. Needs no `fw_lfo_gen`.
     pub lfo_program_clock: bool,
     /// Master Clock division `0..=16` of the loaded program's LFO, `None` when it runs free. Read
     /// with `lfo_program_clock` or `fw_lfo_gen`.
@@ -738,8 +742,9 @@ pub struct SynthLayer {
     /// The firmware walk builds its pool with the ARM's RANGE law (`arp_pool::counted_pool`)
     /// instead of the interpolated span. On since D1314a (`--legacy-synth-arp-range-law`).
     pub arp_range_law: bool,
-    /// Opt-in `--synth-arp-step-law`: the ARM's step selector for Arp and Poly, and its step count
-    /// with KB Sync off (`arp_step_law.rs`, `docs/research/arp-step-law.md`).
+    /// The ARM's step selector for Arp and Poly, and its step count with KB Sync off
+    /// (`arp_step_law.rs`, `docs/research/arp-step-law.md`). On by default since D1668;
+    /// `--legacy-synth-arp-step-law` turns it off.
     pub arp_step_law: bool,
     /// Program direction (`0` Up, `1` Down, `2` Up/Down, `3` Random), which Poly also walks
     /// under `arp_step_law`.
@@ -756,6 +761,9 @@ pub struct SynthLayer {
     /// ARM never writes the pattern object flag after its constructor, so 2/3 is the firmware
     /// state (`docs/research/arp-gate-flag-trace.md`); no hardware clip (OQ32).
     pub arp_firmware_gate: bool,
+    /// The first grid point of a Gate pattern, one step before the first counted boundary, takes
+    /// pattern position 0 (`perf.rs`). On by default; `--legacy-gate-pattern-start` turns it off.
+    pub gate_pattern_start: bool,
     pub arp_rate_bpm: f32,
     arp_step: usize,
     arp_sample_counter: f32,
@@ -778,7 +786,8 @@ pub struct SynthLayer {
     /// [`SYNTH_POOL_VOICES`] slots, of which [`Self::voice_limit`] are used (heap: see
     /// `uni_stages`).
     voices: Vec<SynthVoice>,
-    /// Opt-in `--synth-fw-voice-pool`, set with [`Self::set_fw_voice_pool`].
+    /// The ARM's shared voice pool, on by default (`--legacy-synth-voice-pool` turns it off).
+    /// Set with [`Self::set_fw_voice_pool`].
     pub(crate) fw_voice_pool: bool,
     /// Audio frame of the next sample, set by the engine each chunk (`voice_pool.rs`).
     pub(crate) age_frame: u64,
@@ -833,9 +842,11 @@ impl SynthLayer {
             firmware_velocity: false,
             arp_firmware_walk: false,
             arp_range_law: false,
+            fw_voice_pool: false,
             knob_words: false,
             arp_accent_law: false,
             arp_firmware_gate: false,
+            gate_pattern_start: false,
             glide_law: false,
             osc_ctrl_fixed: false,
             fw_osc_ctrl: false,
@@ -894,7 +905,7 @@ impl SynthLayer {
             fw_lfo_law: true,
             fw_lfo_unipolar: false,
             fw_lfo_gen: false,
-            lfo_program_clock: true,
+            lfo_program_clock: false,
             lfo_clock_bin: None,
             fw_filter_drive: false,
             fw_ladder_law: true,
@@ -1000,13 +1011,14 @@ impl SynthLayer {
             arp_octave_range: 1,
             arp_firmware_walk: true,
             arp_range_law: true,
-            arp_step_law: false,
+            arp_step_law: true,
             arp_direction: 0,
             arp_law_rng: Default::default(),
             arp_accent_law: true,
             arp_range_raw: 0,
             arp_range_morphed: None,
             arp_firmware_gate: true,
+            gate_pattern_start: true,
             arp_rate_bpm: 120.0,
             arp_step: 0,
             arp_sample_counter: 0.0,
@@ -1023,7 +1035,7 @@ impl SynthLayer {
             sinc_kernels: sample_osc::shared_sinc_kernels(),
 
             voices: vec![SynthVoice::default(); SYNTH_POOL_VOICES],
-            fw_voice_pool: false,
+            fw_voice_pool: true,
             age_frame: 0,
             age_in_render: false,
             uni_stages: vec![Default::default(); SYNTH_POOL_VOICES],
@@ -1062,7 +1074,7 @@ mod tests {
     #[test]
     fn new_layer_has_all_voices_idle() {
         let s = SynthLayer::new(48_000.0);
-        assert_eq!(s.voice_limit(), MAX_SYNTH_VOICES);
+        assert_eq!(s.voice_limit(), SYNTH_POOL_VOICES);
         assert!(s.voices.iter().all(|v| !v.active));
         assert_eq!(FM_RATIOS.len(), 16);
     }

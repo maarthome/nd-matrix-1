@@ -254,7 +254,6 @@ mod tests {
         s.lfo_rate_hz = 5.0;
         s.lfo_clock_bin = Some(8);
         s.perf.master_bpm = 90.0;
-        s.lfo_program_clock = false;
         assert_eq!(s.lfo_hz(), 5.0);
         s.fw_lfo_gen = true;
         assert!(close(s.lfo_hz(), 1.5), "one cycle per beat: {}", s.lfo_hz());
@@ -352,7 +351,7 @@ mod tests {
         let cycles = |program_clock: bool| {
             let fs = 48_000.0;
             let mut s = SynthLayer::new(fs);
-            assert!(s.lfo_program_clock && !s.fw_lfo_gen);
+            assert!(!s.lfo_program_clock && !s.fw_lfo_gen);
             s.lfo_program_clock = program_clock;
             s.perf.master_bpm = 120.0;
             s.lfo_rate_hz = 4.8;

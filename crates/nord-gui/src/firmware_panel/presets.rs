@@ -53,6 +53,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.b3_bass_leak = src.b3_bass_leak;
             dst.percussion_b3_only = src.percussion_b3_only;
             dst.b3_percussion_soft_dry = src.b3_percussion_soft_dry;
+            dst.leslie_rotor_period = src.leslie_rotor_period;
             dst.b3_processor = src.b3_processor;
             dst.b3_voice_alloc = src.b3_voice_alloc;
             dst.b3_percussion_gain = src.b3_percussion_gain;
@@ -95,6 +96,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_velocity_fw = src.synth_velocity_fw;
             dst.synth_glide_law = src.synth_glide_law;
             dst.synth_arp_accent_law = src.synth_arp_accent_law;
+            dst.synth_gate_pattern_start = src.synth_gate_pattern_start;
             dst.synth_fixed_osc_ctrl = src.synth_fixed_osc_ctrl;
             dst.synth_fw_resonance = src.synth_fw_resonance;
             dst.synth_res_smooth = src.synth_res_smooth;
@@ -121,12 +123,16 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.firmware_morph = src.firmware_morph;
             dst.arp_firmware = src.arp_firmware;
             dst.arp_firmware_gate = src.arp_firmware_gate;
+            dst.synth_arp_step_law = src.synth_arp_step_law;
             dst.synth_knob_words = src.synth_knob_words;
             dst.synth_arp_range_law = src.synth_arp_range_law;
+            dst.synth_fw_voice_pool = src.synth_fw_voice_pool;
             dst.synth_unison_weights = src.synth_unison_weights;
             dst.synth_settled_rates = src.synth_settled_rates;
             dst.synth_lfo_clock = src.synth_lfo_clock;
             dst.synth_vibrato_law = src.synth_vibrato_law;
+            dst.synth_stage_unison = src.synth_stage_unison;
+            dst.legacy_synth_stage_unison = src.legacy_synth_stage_unison;
         }
         Engine::Fx => {
             dst.fx = src.fx;
@@ -203,6 +209,7 @@ mod tests {
             // engine-wide settings: only the whole presets change them
             o.firmware_routing = whole.firmware_routing;
             o.program_transpose = whole.program_transpose;
+            o.tap_tempo = whole.tap_tempo;
             o.control_laws = whole.control_laws;
             o.output_limiter = whole.output_limiter;
             o.master_volume_smooth = whole.master_volume_smooth;
@@ -237,6 +244,7 @@ mod tests {
         assert!(c.vox_key_queue == Some(false) && firmware().vox_key_queue.is_none());
         assert!(!c.synth_glide_law && firmware().synth_glide_law);
         assert!(!c.synth_arp_accent_law && firmware().synth_arp_accent_law);
+        assert!(!c.synth_fw_voice_pool && firmware().synth_fw_voice_pool);
         assert!(!c.synth_fixed_osc_ctrl && firmware().synth_fixed_osc_ctrl);
         // D281: the verified piano layer level law is a default flip too.
         assert!(!c.piano_layer_law && firmware().piano_layer_law);

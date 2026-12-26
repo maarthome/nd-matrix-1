@@ -25,7 +25,7 @@ The panel LEDs must show what the engine does (morphed levels, real Aux flags, r
 | `active_mask` | `scene.is_layer_active` | layer ON LEDs; a layer that is off shows no ladder |
 | `aux_mask` | `aux_kb.is_aux_layer` | Aux KB LEDs (`aux_flag_from_telemetry`) |
 | `layer_held[7]`, `held_notes[4]` | `note_hold_counts` (all channels) | per-layer activity, held-key bitmap |
-| `morph[3]` | `morph_controllers` (wheel, pedal, aftertouch) | Morph LEDs / meters |
+| `morph[3]` | `morph_controllers` (wheel, pedal, aftertouch) | Morph LEDs / meters and the modern view Morph ribbon pills |
 | `split_enabled`, `split_zone_gain[4]` | `split_router` (`note_gain` at one probe note per zone) | L / M / H split LEDs |
 | `midi_in_count` | incremented by `handle_midi` | MIDI LED blink |
 | `midi_out_count`, `midi_out_dropped`, `midi_out_pending`, `extern_mask` | Extern `MidiOutQueue` (`pushed`, `dropped`, `len`), `extern_out.layers[i].enabled` | EXTERN LED blink, overflow counters |

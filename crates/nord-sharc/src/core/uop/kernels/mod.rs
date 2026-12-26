@@ -19,13 +19,13 @@
 //! rounding and saturation need MODE1, so it is an input here). The `*2` forms take the PEx
 //! operand in lane 0 and the PEy operand in lane 1 and equal two scalar calls.
 //!
-//! Provenance: VERIFIED bit-identical (value, every flag of [`FlagsOut`]) to the `float::*`,
+//! Provenance: Tested bit-identical (value, every flag of [`FlagsOut`]) to the `float::*`,
 //! `float_misc::*` and `float_conv::*` reference by the class grids and seeded streams in the
 //! `tests` module of each kernel file (
 //! `add_and_sub_equal_reference_on_the_class_grid_and_seeded_streams`,
 //! `mul_equals_reference_on_the_class_grid_and_seeded_streams`, the `avg`, `select`, `compare`
 //! and `convert` tests of the same shape, and the paired forms of add, subtract, multiply and
-//! average), and VERIFIED against the interpreter and `Pe::exec` including the hidden
+//! average), and tested against the interpreter and `Pe::exec` including the hidden
 //! extension tag and low byte by `exec/pe/diff.rs`. The reference kernels are VERIFIED against
 //! the CCES simulator (`float.rs`). Input values are clean 40-bit values (`Core::f40`).
 pub mod add;

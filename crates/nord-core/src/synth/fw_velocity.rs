@@ -5,15 +5,17 @@
 //! pass with `sharc-org`, `tools/synth_velocity_law.py`, `docs/research/synth-velocity.md`):
 //!
 //! * Amp: `kAmpEnvVel` (setting `0..=3`) sends the pair `a = strip 0 word 53`, `b = strip 6 word 53`
-//!   (`docs/research/data/synth-knob-laws.csv`); the slot word `DM(0xC10B4)` is
+//!   (`kAmpEnvVel`, `tools/arm_edit_knobs.py`); the slot word `DM(0xC10B4)` is
 //!   `bits(V) = bits(a) + ((bits(a + b) - bits(a)) * G >> 7)`, i.e. a geometric blend from `a`
 //!   (`-6 s` dB, `s` the setting) at `g = 0` to `a + b` (`+2 s` dB) at the top, `G = g` and `G = 128` for
 //!   `g = 127`. Setting 0 is 1.0 for every velocity.
 //! * Filter envelope: with `kFltEnvVel` on the peak of the filter envelope is scaled by
 //!   `F = G / 128` (`DM(0xC2723)`), off it is 1.0.
 //!
-//! VERIFIED: every `V` and `F` word equals the oracle series of 768 rows within 1 float ulp (test
-//! `law_matches_the_oracle_series`, `python tools/synth_velocity_law.py --check`).
+//! VERIFIED: every `V` and `F` word equals the oracle series of 768 rows within 1 float ulp
+//! (`python tools/synth_velocity_law.py oracle` with the local ORG image reports the largest
+//! difference; the series is not tracked, D128). The test `law_words_are_unchanged` pins the
+//! model words that were compared.
 //!
 //! VERIFIED (real program recall, `tools/synth_velocity_apply.py`, synth-velocity section 8): `V`
 //! is a linear gain on the voice after the filter (core 2 output words equal `V` times the output
@@ -49,7 +51,9 @@ pub fn amp_gain(setting: u8, g: u8) -> f32 {
 /// ARM key byte `g` of a normalised velocity (`0..=1`, rounded to the MIDI velocity).
 #[inline]
 pub fn key_byte(velocity: f32) -> u8 {
-    super::key_velocity::key_velocity_g((velocity.clamp(0.0, 1.0) * 127.0).round() as u8)
+    super::key_velocity::key_velocity_g(
+        crate::exact_round::round(velocity.clamp(0.0, 1.0) * 127.0) as u8
+    )
 }
 
 /// Filter-envelope velocity factor `F = G / 128`.
@@ -62,39 +66,13 @@ pub fn filter_factor(g: u8) -> f32 {
 mod tests {
     use super::*;
 
-    const CSV: &str = include_str!("../../../../docs/research/data/synth-velocity-law.csv");
-
-    fn rows() -> Vec<(String, usize, u8, u32)> {
-        CSV.lines()
-            .skip(1)
-            .map(|l| {
-                let c: Vec<&str> = l.trim().split(',').collect();
-                let word = u32::from_str_radix(c[3].trim_start_matches("0x"), 16).unwrap();
-                (
-                    c[0].to_string(),
-                    c[1].parse().unwrap(),
-                    c[2].parse().unwrap(),
-                    word,
-                )
-            })
-            .collect()
-    }
-
     #[test]
-    fn law_matches_the_oracle_series() {
-        let rows = rows();
-        assert_eq!(rows.len(), 768);
-        for (law, setting, g, word) in rows {
-            let got = match law.as_str() {
-                "amp" => amp_gain(setting as u8, g).to_bits(),
-                _ if setting == 0 => 1.0f32.to_bits(),
-                _ => filter_factor(g).to_bits(),
-            };
-            assert!(
-                got.abs_diff(word) <= 1,
-                "{law} {setting} g{g}: {got:#x} vs {word:#x}"
-            );
-        }
+    fn law_words_are_unchanged() {
+        use super::super::tests_capture_digest::digest;
+        let amp = (0..4u8).flat_map(|s| (0..128u8).map(move |g| amp_gain(s, g).to_bits()));
+        let off = (0..128u8).map(|_| 1.0f32.to_bits());
+        let on = (0..128u8).map(|g| filter_factor(g).to_bits());
+        assert_eq!(digest(amp.chain(off).chain(on)), 0x2706_3C33_479B_3A93);
     }
 
     #[test]

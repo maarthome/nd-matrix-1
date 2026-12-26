@@ -372,7 +372,7 @@ impl<F: Fp> Core<F> {
     /// The processor: its generated parts in order.
     fn run_main(&mut self) {
         if self.native {
-            self.typed_a();
+            self.rotor();
             self.typed_b();
             self.typed_c();
             self.typed_d();

@@ -34,11 +34,13 @@ The **ARM timer tick** (24 kHz, 41.67 us, D130) is the master clock. One `LleEng
 
 Messages posted in step 2 are delivered before the node's next pass (`before_pass`). A node that runs every pass sees a message within that tick's pass; an FX node (`every = 2`) can wait for its next pass, up to two ticks. A message's pass number is the node's own pass counter, not a wall clock.
 
+Delivery time (D1673, [arm-dsp-wire](../research/arm-dsp-wire.md)): VERIFIED that the DSP stores a FX, PNO or ORG word by link port DMA with no interrupt and no SHARC instruction, and that the ARM does not gate those writes. ASSUMED: board logic, link port and DMA time are zero (no source holds them), and the flow control that can hold back SY and SMP writes is not modelled (it returns 1).
+
 The host buffer is at the **DSP frame rate**, not 48 kHz; resampling is not implemented.
 
 ## Message routing
 
-`route::classify` (port of `tools/arm_dsp_route.py::Router`). Comm index FX 0, PNO 1, ORG 2, SY 3, SMP 4 (ASSUMED, `arm-param-messages.md` s3).
+`route::classify` (port of `tools/arm_dsp_route.py::Router`). Comm index FX 0, PNO 1, ORG 2, SY 3, SMP 4 (EMPIRICAL: `arm-param-messages.md` s3 and the image block check of [lle-image-checks](../research/lle-image-checks.md) s5; SY rests on the voice mask test, s1).
 
 | Message | Destination |
 |---|---|
@@ -103,6 +105,8 @@ A native tier without its feature is refused (`EngineTiers::check`, `LleEngine::
 **API.** `LleEngine::new_tiered(arm, TieredChips, routes, precision, tiers)`, or `new` + `attach_handles` + `set_tiers`; `set_tiers` between ticks switches ARM0 at once and each SHARC node at its next pass (a boundary the clock fixes). `tier_chips::build_tiered_chips(images, tier)` is `load::build_chips` with `TierNode` wrappers: a `Box<dyn BusNode>` hides the pass engine and the audio bus files are not this crate's, so the wrapper owns the `CoreNode` and implements `BusNode` by delegation. `lle_engine_run` builds them only when a SHARC tier or `--telemetry` is asked for.
 
 **ARM0 and the seam.** `Machine::run` does not call the tiers yet (W4-SEAM), so `Arm0` owns the `SbState` and `arm_tier::tick` repeats `run_idle_skip` line for line with one change (the slice runner). The probes and `inject_irq` run on the interpreter and pop `Mem::stale_code` without telling the state, so the cache is flushed after each (`SbState::flush_all`): exact, and costs rebuilding hot traces; the seam's placeholder protocol replaces it. `set_tier` starts from an empty cache (baseline ticks pop stale pages unseen). The tier hotness is `SbConfig::default().hot` (24), ASSUMED, speed only.
+
+**FX hand-over.** Core2 waits for Core1's pass counter. Default: the `FxPeer` stand-in (ASSUMED). `NS4_LLE_FX_PEER=core1` presents the law of the real Core1, `8 - pass % 8` (VERIFIED, [lle-image-checks](../research/lle-image-checks.md) s2), so Core2 rebases every eighth pass.
 
 **SHARC nodes.** `TierNode::sync` runs at the start of a node's pass: `disable_uop`, then `arm_discovering` for `Uop` / `Native`; the counters of a disarmed period are banked, so the report sums them. SY and SMP (`SyNode`, `SyModel::pass`) have no uop pass loop: they stay on the interpreter and report `effective = Interp` whatever was asked.
 
@@ -204,7 +208,11 @@ Contract: the exact render (ARM0 + SHARC emulation, baseline tiers, single-threa
 
 ## Stubs and limits
 
-Not real time; a warmed-up step over a scripted ARM does not allocate at the measured message rate (section Allocations), ARM0 and the opt-in routes are not covered; panel key map, OLED/LED, live-chip return layers, Fast precision, 48 kHz resampling, SY `epchain`, program-store wiring: not done. Default audio wiring (all tone chips into FX1, FX1 into FX2, FX1 and FX2 to host) is ASSUMED; No run with it has shown FX2 output (a program change under it was not measured). With `--fx-routing firmware`, FX2 stays silent until a program change follows a note (`--pc TICK:PROGRAM`), which makes the ARM send it effect words; the next note then plays through it (FX2 output peak 0.1986 on Smooth Lead, [lle-fx-routing](../research/lle-fx-routing.md) s7, EMPIRICAL). Its output pointer is the DMA view `0x0A0B00C8`, which is FX core 1 `DM(0xB00C8)`; that wiring carries the words there (timing ASSUMED). FX1 outputs exact zero until a volume event writes `DM(0xB6518)` (`load::master_volume_message`).
+Not real time; a warmed-up step over a scripted ARM does not allocate at the measured message rate (section Allocations), ARM0 and the opt-in routes are not covered; panel key map, OLED/LED, live-chip return layers, Fast precision, SY `epchain`, program-store wiring: not done. Default audio wiring (all tone chips into FX1, FX1 into FX2, FX1 and FX2 to host) is ASSUMED; No run with it has shown FX2 output (a program change under it was not measured). With `--fx-routing firmware`, FX2 stays silent until a program change follows a note (`--pc TICK:PROGRAM`), which makes the ARM send it effect words; the next note then plays through it (FX2 output peak 0.1986 on Smooth Lead, [lle-fx-routing](../research/lle-fx-routing.md) s7, EMPIRICAL). Its output pointer is the DMA view `0x0A0B00C8`, which is FX core 1 `DM(0xB00C8)`; that wiring carries the words there (timing ASSUMED). FX1 outputs exact zero until a volume event writes `DM(0xB6518)` (`load::master_volume_message`).
+
+## Port topology read from the images
+
+[dsp-port-topology](../research/dsp-port-topology.md) lists every SPORT DMA ring of the five chips (`dsp_port_table`). VERIFIED there: two halves per ring, one enabled SEC source per chip (FX, PNO 94; ORG 90), no gain in any descriptor. Still ASSUMED: the far end of each wire, one tick per hop, the phase between chips.
 
 ## Threaded audio bus (`runner/threaded_bus/`)
 
@@ -390,3 +398,19 @@ It is refused together with core aliases and strip transmits. `BusNode::detach_i
 | Unity tap | `NS4_LLE_SYNTH_TAP` together with the routing is refused |
 | Replays | Skipped in `--matrix`: the routing is a pass hook that the bus replays do not run |
 | Pins | The firmware fingerprint takes `fw_routing` only when on, so default pins are unchanged |
+
+## Block output at the host rate (`block.rs`, `resample.rs`)
+
+`LleEngine::process_block(resampler, left, right)` steps the engine until the block is full and returns `Block { frames, ticks }`; the rest of a short block is silence. Call `prepare_block` once before it. It consumes the host buffer, so `host()` and `digest()` then cover only frames not yet read. A faulted engine, or one with no route to the host, gives silence after at most `8 n + 4096` ticks for `n` frames. It takes no lock and does no I/O.
+
+| Step | Behaviour | Tag |
+|---|---|---|
+| DAC word | `dac_sample(x) = clip(2 x, 0.999)` as a fraction of `2^31`; NaN and infinity give 0 | VERIFIED ([piano-receiver-scale](../research/piano-receiver-scale.md) s1); test pins `0x40000000`, `0xCCCCCCC0`, `0x7FDF3B80` |
+| Rate | exact rational `1,388,875 / (32 * out)` input frames per output frame, no drift; 8 kHz to 384 kHz | frame rate as `audio_clock` |
+| Filter | Kaiser (beta 8.96) windowed sinc, 96 taps (more when down-converting), 512 phases with linear interpolation, cutoff `0.469 m`, `m = min(43,402.34, out)` | ASSUMED design choice |
+| Error bound | flat within 0.01 dB to `0.437 m` (19 kHz at 48 kHz); images and aliases of that band at least 80 dB down; a tone above `0.5 m` at least 80 dB down | EMPIRICAL (`resample.rs` tests at 22.05 to 192 kHz) |
+| Delay | `taps / 2` input frames, 1.1 ms when up-converting | |
+
+The master level word `DM(0xB6518)` and the analog stage (dBu per DAC fraction) are not covered here (bean `ns4-lla8`).
+
+Allocations: `tests/engine_no_alloc.rs` covers a warmed-up `process_block` over the scripted ARM. With the real `Arm0` it is **not** allocation free, and the engine is 30x to 60x slower than real time ([lle-live-backend](../research/lle-live-backend.md)), so it belongs on a worker thread, never in an audio callback.

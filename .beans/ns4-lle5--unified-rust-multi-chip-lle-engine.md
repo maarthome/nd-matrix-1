@@ -47,3 +47,9 @@ The summary above is stale on two points: the outputs are no longer all silent, 
 
 2026-12-26 sweep: ticked the synthetic test box: `crates/nord-lle/tests/engine_no_alloc.rs` (`a_warmed_up_step_does_not_allocate`) and `src/engine_tests.rs` (`the_dsp_chain_runs_through_the_bus_with_one_pass_of_latency_per_hop`, `the_same_inputs_give_the_same_bytes_and_other_inputs_do_not`) pass today. It covers `LleEngine::step` with a scripted ARM, not ARM0.
 2026-12-26 sweep: left: full unified engine (return path partial, SMP refill tested synthetically only, [lle-engine](../docs/specs/lle-engine.md)) and real-time safe `process_block()` (none exists).
+
+## 2026-12-26: block output (W13)
+
+- `LleEngine::process_block` and `Resampler` (48 kHz and other host rates). Allocation free over the scripted ARM (`tests/engine_no_alloc.rs`).
+- Criterion 2 stays unticked: with the real `Arm0` a 5,120 frame run makes about 5,100 allocator calls, the traced ones in `nord-arm` `cpu/predecode::build_page` ([lle-live-backend](../docs/research/lle-live-backend.md)). Fix belongs to W12 (`nord-arm`).
+

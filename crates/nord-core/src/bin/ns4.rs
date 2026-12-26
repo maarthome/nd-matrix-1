@@ -9,7 +9,7 @@ use std::env;
 use std::fs;
 
 const SAMPLE_RATE: f32 = 48_000.0;
-const RENDER_USAGE: &str = "usage: ns4 render-patch <file.ns4p | entry-in-backup> [--backup <file.ns4b> [--program-file <edited.ns4p>]] [--wav <out.wav>] [--note N | --notes 60,64,67 | --events <notes.json> [--confirmed-only]] [--velocity V] [--frames F] [--hold F] [--sustain] [--cc ctrl:val@frame] [--tone-source default|legacy|firmware|vox|b3wheels] [--filter-engine zdf|firmware (no effect under the default strip chain)] [--synth-chain legacy|strip] [--b3-tail on|off (default on)] [--organ-key-click on|off (default on)] [--b3-wheel-law on|off (needs the OS update file; default on with it)] [--b3-key-weights on|off (needs the OS update file; default on with it)] [--b3-percussion-weights on|off (needs the OS update file; default on with it)] [--b3-percussion-gain on|off (default on)] [--b3-percussion-envelope on|off (default on)] [--firmware-master-stage] [--firmware-master-compressor] [--vox-vibrato-program on|off (default on)] [--vox-key-queue on|off] [--farfisa-processor on|off (needs the OS update file)] [--amp-path engine|firmware] [--rotary-drive engine|unity|scaled] [--firmware-fx] [--firmware-reverb] [--firmware-fx-ports all|parity|delay-laws,delay-time,reverb-mix,reverb,compressor,mod1,mod2,eq] [--legacy-fx-ports] [--legacy-fx-rate] [--legacy-compressor-row] [--legacy-lp24] [--legacy-synth-fw-env-law-ladder] [--legacy-delay-fb-filter] [--legacy-delay-ping-pong] [--legacy-pump-clock-law] [--legacy-delay-swing] [--legacy-eq-comp-rate] [--legacy-mod1-rate-morph] [--legacy-eq-word-laws] [--legacy-spring-color] [--legacy-clean-drive] [--legacy-program-transpose] [--legacy-volume-law] [--legacy-synth-unison-weights] [--legacy-synth-settled-rates] [--legacy-synth-knob-words] [--legacy-synth-arp-range-law] [--legacy-synth-lfo-clock] [--legacy-reverb] [--mod1-unit-calls] [--legacy-mod2] [--legacy-piano-level] [--salamander-pedal-noise] [--firmware-piano-dyn-comp] [--firmware-routing] [--measured-laws] [--firmware-all|--legacy-all] [--engine hle|lle] [--precision exact|fast]...";
+const RENDER_USAGE: &str = "usage: ns4 render-patch <file.ns4p | entry-in-backup> [--backup <file.ns4b> [--program-file <edited.ns4p>]] [--wav <out.wav>] [--note N | --notes 60,64,67 | --events <notes.json> [--confirmed-only]] [--velocity V] [--frames F] [--hold F] [--sustain] [--cc ctrl:val@frame] [--tone-source default|legacy|firmware|vox|b3wheels] [--filter-engine zdf|firmware (no effect under the default strip chain)] [--synth-chain legacy|strip] [--b3-tail on|off (default on)] [--organ-key-click on|off (default on)] [--b3-wheel-law on|off (needs the OS update file; default on with it)] [--b3-key-weights on|off (needs the OS update file; default on with it)] [--b3-percussion-weights on|off (needs the OS update file; default on with it)] [--b3-percussion-gain on|off (default on)] [--b3-percussion-envelope on|off (default on)] [--firmware-master-stage] [--firmware-master-compressor] [--vox-vibrato-program on|off (default on)] [--vox-key-queue on|off] [--farfisa-processor on|off (needs the OS update file)] [--amp-path engine|firmware] [--rotary-drive engine|unity|scaled] [--firmware-fx] [--firmware-reverb] [--firmware-fx-ports all|parity|delay-laws,delay-time,reverb-mix,reverb,compressor,mod1,mod2,eq] [--legacy-fx-ports] [--legacy-fx-rate] [--legacy-compressor-row] [--legacy-lp24] [--legacy-synth-fw-env-law-ladder] [--legacy-delay-fb-filter] [--legacy-delay-ping-pong] [--legacy-pump-clock-law] [--legacy-delay-swing] [--legacy-eq-comp-rate] [--legacy-mod1-rate-morph] [--legacy-eq-word-laws] [--legacy-spring-color] [--legacy-clean-drive] [--legacy-program-transpose] [--legacy-volume-law] [--legacy-synth-unison-weights] [--legacy-synth-settled-rates] [--legacy-synth-knob-words] [--legacy-synth-arp-range-law] [--synth-lfo-clock] [--legacy-reverb] [--mod1-unit-calls] [--legacy-mod2] [--legacy-piano-level] [--salamander-pedal-noise] [--firmware-piano-dyn-comp] [--firmware-routing] [--measured-laws] [--firmware-all|--legacy-all] [--engine hle|lle] [--precision exact|fast]...";
 
 fn run_cli(args: &[String]) -> Result<String, String> {
     let cmd = args.get(1).map(String::as_str).unwrap_or("info");
@@ -196,7 +196,7 @@ fn run_cli(args: &[String]) -> Result<String, String> {
         "convert" => {
             let input = args
                 .get(2)
-                .ok_or_else(|| "usage: ns4 convert <input> [--to-json [out.json] | --to-ns4p [out.ns4p]]".to_string())?;
+                .ok_or_else(|| "usage: ns4 convert <input> [--to-json [out.json] | --to-ns4p [out.ns4p] [--template orig.ns4p]]".to_string())?;
             let mode = args.get(3).map(String::as_str).unwrap_or("--to-json");
             match mode {
                 "--to-json" => {
@@ -216,9 +216,24 @@ fn run_cli(args: &[String]) -> Result<String, String> {
                     let json_str = fs::read_to_string(input)
                         .map_err(|e| format!("failed to read {input}: {e}"))?;
                     let prog = ProgramDecoded::from_json(&json_str).map_err(|e| e.to_string())?;
-                    let cbin = prog.to_cbin_file(0, 0).map_err(|e| e.to_string())?;
+                    let template = match args.iter().position(|a| a == "--template") {
+                        Some(i) => {
+                            let path = args.get(i + 1).ok_or("--template needs a .ns4p path")?;
+                            let bytes = fs::read(path)
+                                .map_err(|e| format!("failed to read {path}: {e}"))?;
+                            Some(CbinFile::parse(&bytes).map_err(|e| e.to_string())?)
+                        }
+                        None => None,
+                    };
+                    let cbin = prog
+                        .import_cbin_file(template.as_ref())
+                        .map_err(|e| e.to_string())?;
                     let raw = cbin.to_bytes();
-                    let out_path = args.get(4).cloned().unwrap_or_else(|| "output.ns4p".to_string());
+                    let out_path = args
+                        .get(4)
+                        .filter(|a| !a.starts_with("--"))
+                        .cloned()
+                        .unwrap_or_else(|| "output.ns4p".to_string());
                     fs::write(&out_path, &raw)
                         .map_err(|e| format!("failed to write {out_path}: {e}"))?;
                     Ok(format!("Converted {input} -> {out_path} ({} bytes)", raw.len()))
@@ -512,7 +527,7 @@ mod tests {
             "[--legacy-synth-settled-rates]",
             "[--legacy-synth-knob-words]",
             "[--legacy-synth-arp-range-law]",
-            "[--legacy-synth-lfo-clock]",
+            "[--synth-lfo-clock]",
             "[--salamander-pedal-noise]",
         ] {
             assert!(RENDER_USAGE.contains(flag), "{flag}");

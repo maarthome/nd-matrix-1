@@ -34,8 +34,8 @@ const FLIPS: [Flip; 7] = [
         field: |o| &mut o.synth_arp_range_law,
     },
     Flip {
-        name: "synth-lfo-clock",
-        field: |o| &mut o.synth_lfo_clock,
+        name: "synth-voice-pool",
+        field: |o| &mut o.synth_fw_voice_pool,
     },
     // D1598a: the ARM's dry gain of Soft percussion.
     Flip {
@@ -102,7 +102,7 @@ mod tests {
                     && s.settled_rates
                     && s.knob_words
                     && s.arp_range_law
-                    && s.lfo_program_clock
+                    && s.fw_voice_pool
             );
         }
     }

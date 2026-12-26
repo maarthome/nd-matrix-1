@@ -22,7 +22,7 @@
 
 ## Findings
 
-### A:17: program LFO clock sync (fixed)
+### A:17: program LFO clock sync (opt-in fix)
 
 Both synth layers sync their filter LFO to the Master Clock. The default render ignored it. Envelope periods, 800 to 5000 Hz: video 0.500 / 0.250 / 1.000 s; core before 0.625 / 0.210 / 1.040 s; core after 0.500 / 1.000 / 2.000 s. Only the 0.5 s period clearly agrees with the video. The low band (100 to 400 Hz) is weakly periodic everywhere and was not used.
 
@@ -84,7 +84,7 @@ Largest regressions with all six: D Super Org Punch (level -1.9 to +7.0 dB), F F
 
 ## Implications
 
-- LFO sync is on by default in this change (`--legacy-synth-lfo-clock` turns it off).
+- LFO sync is opt-in in this change (`--synth-lfo-clock`); the "after" and "on top of the LFO fix" figures above were measured with it on.
 - The other switches change the sound of many factory programs; a default flip needs the owner (D22).
 - All six together are the closest to the LLE on this set; the CPU cost of the six was not measured here.
 
