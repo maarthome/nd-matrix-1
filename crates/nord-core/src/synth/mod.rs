@@ -274,6 +274,8 @@ mod tests_osc_pre_filter;
 #[cfg(test)]
 mod tests_pattern_edit;
 #[cfg(test)]
+mod tests_pattern_start;
+#[cfg(test)]
 mod tests_pattern_tie;
 #[cfg(test)]
 mod tests_perf;
@@ -734,8 +736,9 @@ pub struct SynthLayer {
     /// The firmware walk builds its pool with the ARM's RANGE law (`arp_pool::counted_pool`)
     /// instead of the interpolated span. On since D1314a (`--legacy-synth-arp-range-law`).
     pub arp_range_law: bool,
-    /// Opt-in `--synth-arp-step-law`: the ARM's step selector for Arp and Poly, and its step count
-    /// with KB Sync off (`arp_step_law.rs`, `docs/research/arp-step-law.md`).
+    /// The ARM's step selector for Arp and Poly, and its step count with KB Sync off
+    /// (`arp_step_law.rs`, `docs/research/arp-step-law.md`). On by default since D1668;
+    /// `--legacy-synth-arp-step-law` turns it off.
     pub arp_step_law: bool,
     /// Program direction (`0` Up, `1` Down, `2` Up/Down, `3` Random), which Poly also walks
     /// under `arp_step_law`.
@@ -752,6 +755,9 @@ pub struct SynthLayer {
     /// ARM never writes the pattern object flag after its constructor, so 2/3 is the firmware
     /// state (`docs/research/arp-gate-flag-trace.md`); no hardware clip (OQ32).
     pub arp_firmware_gate: bool,
+    /// The first grid point of a Gate pattern, one step before the first counted boundary, takes
+    /// pattern position 0 (`perf.rs`). On by default; `--legacy-gate-pattern-start` turns it off.
+    pub gate_pattern_start: bool,
     pub arp_rate_bpm: f32,
     arp_step: usize,
     arp_sample_counter: f32,
@@ -833,6 +839,7 @@ impl SynthLayer {
             knob_words: false,
             arp_accent_law: false,
             arp_firmware_gate: false,
+            gate_pattern_start: false,
             glide_law: false,
             osc_ctrl_fixed: false,
             fw_osc_ctrl: false,
@@ -996,13 +1003,14 @@ impl SynthLayer {
             arp_octave_range: 1,
             arp_firmware_walk: true,
             arp_range_law: true,
-            arp_step_law: false,
+            arp_step_law: true,
             arp_direction: 0,
             arp_law_rng: Default::default(),
             arp_accent_law: true,
             arp_range_raw: 0,
             arp_range_morphed: None,
             arp_firmware_gate: true,
+            gate_pattern_start: true,
             arp_rate_bpm: 120.0,
             arp_step: 0,
             arp_sample_counter: 0.0,

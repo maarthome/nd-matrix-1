@@ -97,6 +97,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_velocity_fw = src.synth_velocity_fw;
             dst.synth_glide_law = src.synth_glide_law;
             dst.synth_arp_accent_law = src.synth_arp_accent_law;
+            dst.synth_gate_pattern_start = src.synth_gate_pattern_start;
             dst.synth_fixed_osc_ctrl = src.synth_fixed_osc_ctrl;
             dst.synth_fw_resonance = src.synth_fw_resonance;
             dst.synth_res_smooth = src.synth_res_smooth;
@@ -123,6 +124,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.firmware_morph = src.firmware_morph;
             dst.arp_firmware = src.arp_firmware;
             dst.arp_firmware_gate = src.arp_firmware_gate;
+            dst.synth_arp_step_law = src.synth_arp_step_law;
             dst.synth_knob_words = src.synth_knob_words;
             dst.synth_arp_range_law = src.synth_arp_range_law;
             dst.synth_fw_voice_pool = src.synth_fw_voice_pool;
@@ -205,6 +207,7 @@ mod tests {
             // engine-wide settings: only the whole presets change them
             o.firmware_routing = whole.firmware_routing;
             o.program_transpose = whole.program_transpose;
+            o.tap_tempo = whole.tap_tempo;
             o.control_laws = whole.control_laws;
             o.output_limiter = whole.output_limiter;
             o.master_volume_smooth = whole.master_volume_smooth;

@@ -10,7 +10,7 @@ This document tracks deliberate trade-offs, structural compromises, temporary wo
 | ID | Component | Severity | Description | Target Phase / Milestone | Status |
 |---|---|---|---|---|---|
 | **TD-01** | `crates/nord-gui` | Medium | Standalone GUI uses `eframe`/`egui` 0.31 rather than embedded `nih_plug_egui` vector UI inside `crates/nord-plugin` | Phase 6.1 (`crates/nord-plugin` editor) | Open |
-| **TD-02** | `crates/nord-gui` | Medium | Single default MIDI input port bound on startup; no hotplug menu | Phase 6.1 (Settings Dialog) | Open |
+| **TD-02** | `crates/nord-gui` | Medium | Single default MIDI input port bound on startup; no hotplug menu | Phase 6.1 (Settings Dialog) | Resolved |
 | **TD-03** | `crates/nord-core::piano` | Low | Synthetic multi-sample fallback when no user `.npno` or SFZ bank is loaded | Phase 4 (`ns4-pno4`) | Resolved (SFZ + `.npno` loader in core & `nord-gui`) |
 | **TD-04** | `crates/nord-core::organ` | Low | Pipe1 / Pipe2 use the firmware 92-wheel bank by default; B3, Vox, Farfisa and B3 Bass stay on the `Legacy` gear-ratio sine. B3 has the opt-in `ToneWheelSource::B3Wheels` (generator `0x121BBE`: bit-exact pitch ladder, wheel tables, captured per-wheel amplitudes and per-key footage weights); the processor tail is an 83-point amplitude response (phase and transients missing; C4 E4 G4 chord 10 of 13 lines within 1 dB, OQ16). Vox has the opt-in `ToneWheelSource::Vox` (`0x12272D` + `0x1229B3`, spec 3.1.7; captured four-footage key map; image start phases, sine bank rows 84..95 ported and instant weights; three oracle chords within 0.34 dB on every line; key-down timeline replaces the click (crest 16.1 dB), drawbars wired; the video check still fails (mid +7.8 dB, RMS -13.7 dB, presence -7.3, brilliance -9.5 dB), so it stays opt-in, OQ17, [organ-vox-click](research/organ-vox-click.md), [organ-vox-start-state](research/organ-vox-start-state.md)); Farfisa has the opt-in `ToneWheelSource::FarfisaWheels` (generator `0x122A71`, spec 3.1.8; ring within 4.0e-5 / 104.5 dB of the oracle), its processor `0x122B85` is not ported (its inputs are now known, the oracle chords are in `docs/research/data/organ-proc-oracle-lines.csv`); B3 Bass sounds in the oracle (processor `0x122296`) but is not ported. Contact bounce is still a bandpass noise burst | Phase 7b.3 (`ns4-trkb`, [D21](decisions/D021-organ-model-to-dsp-path-map.md)) | Partly resolved |
 | **TD-05** | `crates/nord-core::engine` | Low | Boxed heap allocations for delay buffers and layers occur during `Stage4Engine::new()`; stack-footprint budgets enforced by `engine/tests_footprint.rs` | Maintenance | Accepted (Zero RT allocs) |
@@ -31,10 +31,10 @@ This document tracks deliberate trade-offs, structural compromises, temporary wo
 | **TD-23** | `crates/nord-gui/src/main.rs` (1 029 lines), `crates/nord-plugin/src/editor/draw.rs` (731), `crates/nord-plugin/src/lib.rs` (507), `loader.rs` (421), `crates/nord-core/src/cbin/backup.rs` (about 665, of which about 200 are the in-file tests with the synthetic zip builder) | Low | Five plugin / app / core files are over the 400-line rule | next change that touches them | Open |
 | **TD-24** | `crates/nord-tools/src/bin/fast_vs_exact.rs` (554 lines) | Low | Over the 400-line rule ([code-structure](../.agents/rules/code-structure.md)); about 150 lines are unit tests, the rest is the comparison, the report text and the argument parser in one binary | `ns4-lle3` (split with the next change to this tool) | Open |
 | **TD-25** | `crates/nord-tools/src/bin/lle_engine_run.rs` (453 lines, was 476; tests and the tier options moved to `lle_engine_run/`), `crates/nord-lle/src/engine_tests.rs` (441) | Low | Two `ns4-lle5` files are over the 400-line rule ([code-structure](../.agents/rules/code-structure.md)); the excess is the CLI report and the engine's fake-chip and real-core tests | next change to the LLE engine or its CLI | Open |
-| **TD-26** | `crates/nord-lle` (`tier_chips.rs`, `node.rs`) | Low | The tier-capable chips copy the 10 lines of `nord_sharc::runner::lle_system::wrap_node` (a `Box<dyn BusNode>` hides the pass engine), and `TierNode`'s `Body::Other(Box<dyn BusNode>)` is not `Send` | when `load.rs` is free (`lle4-audio`) and before a threaded bus needs `BusNode + Send` | Open |
+| **TD-26** | `crates/nord-lle` (`tier_chips.rs`, `node.rs`) | Low | The tier-capable chips copy the 10 lines of `nord_sharc::runner::lle_system::wrap_node` (a `Box<dyn BusNode>` hides the pass engine), and `TierNode`'s `Body::Other(Box<dyn BusNode>)` is not `Send` | when `load.rs` is free (`lle4-audio`) and before a threaded bus needs `BusNode + Send` | Resolved |
 | **TD-35** | `crates/nord-gui/src/panel` (`bay_effects/`, `bay_master/`, `bay_synth/`) | Low | Uncompiled classic-panel directories, deleted with `StateEcho` and the `SynthUi` SOLO flag | done | Closed |
 | **TD-37** | `crates/nord-gui/src/panel` (`ui_state/` and others) | Low | Compiled code that only the classic panel drove: no production caller since it was removed | next GUI cleanup | Open |
-| **TD-38** | `crates/nord-plugin/tests` (allocation counters) | Low | FX worker threads are not counted by the per-thread counting allocators | next plugin test work | Open |
+| **TD-38** | `crates/nord-plugin/tests` (allocation counters) | Low | FX worker threads are not counted by the per-thread counting allocators | next plugin test work | Resolved |
 
 ---
 
@@ -49,7 +49,7 @@ This document tracks deliberate trade-offs, structural compromises, temporary wo
 - **Context:** `audio.rs` auto-selects the system default CPAL output device and the first available MIDIR input port.
 - **Debt:** Users with multiple MIDI controllers (e.g. secondary keyboard or pedalboard) or dedicated ASIO/CoreAudio interfaces cannot switch devices from a GUI settings menu.
 - **Remediation Plan:** Introduce a modal settings dialogue or menu bar to list available CPAL audio devices, buffer sizes, and MIDIR input ports.
-- **Update:** the standalone settings now list output devices, MIDI input ports and buffer sizes ([gui-audio](specs/gui-audio.md)).
+- **Resolved 2026-12-26:** the standalone settings list output devices, MIDI input ports (re-read on hot plug, `audio/midi_ports.rs`) and buffer sizes ([gui-audio](specs/gui-audio.md)).
 
 ### TD-03: Piano Engine SFZ Multi-Sample Loader
 - **Context:** The Piano engine (`crates/nord-core/src/piano.rs`) provides 120-voice polyphonic velocity tracking, touch curves, and undamped sympathetic resonance, but uses deterministic in-memory wavetable synthesis.
@@ -162,8 +162,7 @@ This document tracks deliberate trade-offs, structural compromises, temporary wo
 
 - **Description:** `prog.global.transpose` is decoded but `Stage4Engine::apply_program` does not apply it to incoming notes.
 - **Impact:** Factory programs with a stored transpose sound at the wrong pitch.
-- **Remediation Plan:** Apply the transpose in the note path, verify against the firmware transpose handling, and add a unit test.
-- **Status:** Open.
+- **Resolved 2026-12-26 (checked):** `FirmwareOptions::program_transpose` is on by default; `--legacy-program-transpose` opts out.
 
 ### TD-18: Firmware Mod 2 Allocates Lazily and Costs More Than the Engine Mod 2
 - **Description:** Since D163 the firmware Mod 2 (`FirmwareFx::DEFAULT.mod2`) runs for every program that carries the raw `kFx2Type` / `kFx2RateClkDiv` words. The stage boxes (`FwMod2Stage`, `FwLawStage`, `FwVibeStage`, several KB each) used to be created with `Box::new` inside `process_frame` the first time a type was used and again, with a free, on every type change; the stage latency is fixed at 4 frames (83 us at 48 kHz) and the cost is 0.05 to 0.17 ms per active chain and 128 frame block (TD-14, D163).
@@ -229,15 +228,14 @@ This document tracks deliberate trade-offs, structural compromises, temporary wo
 
 ### TD-26: Tier-capable chips duplicate `wrap_node` and are not `Send`
 
-- **What:** `tier_chips::wrap_tiered` repeats `wrap_node` (`PassJob::from_preset`, the FX and tone taps) because `wrap_node` returns a `Box<dyn BusNode>` that hides `job.engine`, and `load::build_chips` has a twin `build_tiered_chips` because `load.rs` belongs to another change. `TierNode::Body::Other` wraps a `Box<dyn BusNode>` (the SY and SMP node) without a `Send` bound, so a bus that moves nodes to threads cannot take it.
-- **Plan:** give `wrap_node` an engine argument it already has and a tier-capable wrapper in `nord-sharc` (or fold `build_tiered_chips` into `load.rs` with one `build_chips(images, tier)`), and make the SY and SMP body `Box<dyn BusNode + Send>` once `wrap_node` returns one.
-- **Risk:** none for behaviour; a second place to change when the preset wiring changes.
+- **What:** `tier_chips::wrap_tiered` repeated `wrap_node` because a `Box<dyn BusNode>` hides the pass engine, `build_tiered_chips` was a twin of `load::build_chips`, and `TierNode`'s non-pass body was not `Send`.
+- **Resolved 2026-12-26:** `lle_system::wrap_parts` returns the node before it is boxed (`WrappedNode::{Pass, Other}`), and `wrap_node` and `wrap_tiered` both use it; both chip builders boot through `load::boot_chips`; the SY and SMP node is `Box<dyn BusNode + Send>`.
 
 ---
 
 ### TD-38: Plugin allocation tests do not count the FX workers
-- With the pool on by default (D1164), plugin tests that call `initialize` run some FX jobs on workers. Their counting allocators are armed per thread, so an allocation there goes uncounted.
-- **Fix:** count on the workers too, or run the counting tests on one core.
+- With the pool on by default (D1164), plugin tests that call `initialize` run some FX jobs on workers. Their counting allocators were armed per thread, so an allocation there went uncounted.
+- **Resolved 2026-12-26:** the plugin allocation tests share `tests/support/alloc_count.rs`, which also counts every thread for which `nord_core::fx_pool::is_fx_worker` is true; `tests/alloc_workers.rs` shows that an allocation on a worker is counted. No allocation turned up.
 
 ## 3. Maintenance Policy
 
