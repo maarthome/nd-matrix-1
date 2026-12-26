@@ -58,6 +58,8 @@ pub struct Args {
     pub synth_tap: bool,
     /// `--arm-count ADDR`, repeatable: call counters at ARM function entries.
     pub arm_counts: Vec<u32>,
+    /// `--flow-comm`: census of the comm object passed to the flow control routine.
+    pub flow_comm: bool,
     /// `--return-log N`: records the first N DSP-to-ARM SPI reads (`DspReturn::log`).
     pub return_log: usize,
     /// `--arm-peek ADDR[>OFF...][:COUNT]`, repeatable (`arm_peek.rs`).
@@ -113,6 +115,7 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
         live_return: false,
         synth_tap: false,
         arm_counts: Vec::new(),
+        flow_comm: false,
         return_log: 0,
         arm_peeks: Vec::new(),
         input: InputMode::default(),
@@ -167,6 +170,7 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
             "--trace-sy-store" => a.sy_stores.push(super::sy_trace::parse(&val()?)?),
             "--arm-peek" => a.arm_peeks.push(super::arm_peek::parse(&val()?)?),
             "--synth-tap" => a.synth_tap = true,
+            "--flow-comm" => a.flow_comm = true,
             "--master-clock" => a.master_clock = true,
             "--sy-voice-free" => a.sy_voice_free = true,
             "--live-return" => a.live_return = true,

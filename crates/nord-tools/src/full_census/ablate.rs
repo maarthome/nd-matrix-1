@@ -1,13 +1,15 @@
-//! Ablated copies of a program file: one synth sub-system or the organ rotary off, so both sides of the full-sound
+//! Ablated copies of a program file: one synth sub-system, the organ rotary or the reverb off, so both sides of the
+//! full-sound
 //! census render the same program without it. The part of a gap that leaves with the sub-system
 //! belongs to it. Offline tooling only.
 
-use super::synth_on;
+use super::{blocks, synth_on};
 use nord_core::cbin::{CbinFile, MorphDeltas, ProgramDecoded, SynthLayerDecoded};
 
 /// What [`ablated_program_bytes`] can switch off: a sub-system of every synth layer, or the organ's
-/// rotary (`rotary`, which leaves the organ source and its own processor).
-pub const ABLATIONS: [&str; 4] = ["filter", "unison", "mod", "rotary"];
+/// rotary (`rotary`, which leaves the organ source and its own processor), or the reverb of every
+/// effect block (`reverb`, the other effects stay, so an amp "To Rotary" keeps its Leslie).
+pub const ABLATIONS: [&str; 5] = ["filter", "unison", "mod", "rotary", "reverb"];
 
 fn ablate(layer: &mut SynthLayerDecoded, kind: &str) -> Result<(), String> {
     match kind {
@@ -34,6 +36,10 @@ pub fn ablated_program_bytes(bytes: &[u8], kind: &str) -> Result<Vec<u8>, String
     let mut p: ProgramDecoded = file.decode_program().map_err(|e| e.to_string())?;
     if kind == "rotary" {
         p.organ.rotary_enabled = false;
+    } else if kind == "reverb" {
+        for block in blocks(&mut p) {
+            block.reverb_enabled = false;
+        }
     } else {
         for layer in [
             &mut p.synth.layer_a,
@@ -106,6 +112,19 @@ mod tests {
         let out = CbinFile::parse(&out).unwrap().decode_program().unwrap();
         assert!(!out.organ.rotary_enabled);
         assert_eq!(out.synth.layer_a.unison, 2);
+    }
+
+    #[test]
+    fn the_reverb_ablation_keeps_the_other_effects() {
+        let mut p = ProgramDecoded::default();
+        p.organ.fx.reverb_enabled = true;
+        p.synth.fx_b.reverb_enabled = true;
+        p.synth.fx_b.amp_enabled = true;
+        let src = p.to_cbin_file(1, 2).unwrap().to_bytes();
+        let out = ablated_program_bytes(&src, "reverb").unwrap();
+        let out = CbinFile::parse(&out).unwrap().decode_program().unwrap();
+        assert!(!out.organ.fx.reverb_enabled && !out.synth.fx_b.reverb_enabled);
+        assert!(out.synth.fx_b.amp_enabled);
     }
 
     #[test]

@@ -164,6 +164,12 @@ fn app_log_to(path: &Path, line: &str) {
     }
 }
 
+/// Opens the preset browser on a bank named on the command line. Not while Guided Setup is up:
+/// the two dialogs would stack, and the wizard is the one the user has to answer.
+fn show_opened_backup(modern: &mut nord_gui::modern_ui::ModernUiState) {
+    modern.browser_open = !modern.setup_wizard_open;
+}
+
 /// The panel of the windowed app: its knobs have no physical position, so they show the values
 /// of a loaded program (the hardware's pots stay where they are).
 fn standalone_panel() -> Stage4PanelState {
@@ -298,7 +304,7 @@ impl Stage4App {
                     if report.primary {
                         app.modern.bank_path_input = path.display().to_string();
                     }
-                    app.modern.browser_open = true;
+                    show_opened_backup(&mut app.modern);
                 }
                 Ok(report) => {
                     if report.primary {
@@ -474,6 +480,16 @@ impl eframe::App for Stage4App {
         }
 
         self.library.sync_piano_ui(&mut self.state);
+        if let Some(devices) = self.audio_handle.audio_devices() {
+            // Not in a screenshot run: those render on machines without a sound card.
+            if self.modern_shot_target.is_none()
+                && nord_gui::audio::audio_devices::show_no_output_notice(ctx, &devices.snapshot())
+            {
+                self.modern.settings_open = true;
+                self.modern.settings_tab = nord_gui::modern_ui::state::SettingsTab::Audio;
+            }
+        }
+
         nord_gui::modern_ui::render_modern_ui(
             ctx,
             &mut self.state,
@@ -829,5 +845,14 @@ mod tests {
             parsed.screenshot_modern_overlay.as_deref(),
             Some("settings")
         );
+    }
+
+    #[test]
+    fn a_command_line_bank_does_not_open_the_browser_over_setup() {
+        for (firmware_loaded, browser) in [(false, false), (true, true)] {
+            let mut modern = nord_gui::modern_ui::ModernUiState::new(firmware_loaded);
+            show_opened_backup(&mut modern);
+            assert_eq!(modern.browser_open, browser, "firmware: {firmware_loaded}");
+        }
     }
 }

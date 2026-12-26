@@ -173,6 +173,12 @@ pub fn chain(case: &Case, fw: bool) -> LayerFxChain {
         }
         if case.port == "delay-laws" {
             fx.firmware_fx.delay_time = true;
+            // the rest of the plain delay path the default chain runs
+            let all = FirmwareFx::PARITY;
+            let f = &mut fx.firmware_fx;
+            (f.delay_fb_filter, f.delay_ping_pong) = (all.delay_fb_filter, all.delay_ping_pong);
+            (f.delay_loop_latency, f.delay_swing) = (all.delay_loop_latency, all.delay_swing);
+            (f.delay_fb_unit_rate, f.pump_clock_law) = (all.delay_fb_unit_rate, all.pump_clock_law);
         }
         if case.port == "eq" {
             // The EQ words from the ARM's laws are the default since D1314a.
@@ -299,6 +305,14 @@ mod tests {
                 "{}",
                 case.label
             );
+        }
+    }
+
+    #[test]
+    fn the_delay_model_carries_the_delay_path_of_the_default_chain() {
+        for case in cases().iter().filter(|c| c.port == "delay-laws") {
+            let parity = crate::fx_parity::nulls(case, "noise", 65_536).1;
+            assert!(parity < -200.0, "{}: {parity}", case.label);
         }
     }
 

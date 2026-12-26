@@ -33,3 +33,14 @@ def test_the_cli_writes_the_image_and_reports_it(tmp_path, capsys) -> None:
     assert code == 0
     assert stored_name(out.read_bytes()) == "Piano B"
     assert "Piano B" in capsys.readouterr().out
+
+
+def test_a_blank_base_takes_a_program_without_a_store_session(tmp_path) -> None:
+    base = mpe.blank_base()
+    assert len(base) == len(blank_image())
+    assert base.startswith(mpe.VOLUME_HEADER)
+    (tmp_path / "Organ.ns4p").write_bytes(program(0b001, 0, 0b01))
+    out = tmp_path / "eeprom.bin"
+    assert mpe.main(["-", str(tmp_path / "Organ.ns4p"), str(out)]) == 0
+    record = st.unpack_record(st.unpack_clusters(st.split_image(out.read_bytes())[0]))
+    assert (record["name"], record["size"], record["crc_ok"]) == ("Organ", 860, True)

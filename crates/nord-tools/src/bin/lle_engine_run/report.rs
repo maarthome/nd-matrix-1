@@ -59,6 +59,44 @@ pub fn write_msgs(
     Ok(())
 }
 
+/// One line per comm: flow control calls (with their return addresses) and routed messages by
+/// `(comm, core, path)`.
+pub fn flow_comm_text(
+    flow: &nord_arm::machine::flow::FlowCensus,
+    seen: &std::collections::BTreeMap<(u8, u8, u8), u64>,
+) -> String {
+    let mut comms: std::collections::BTreeSet<u8> = flow.keys().map(|k| k.0).collect();
+    comms.extend(seen.keys().map(|k| k.0));
+    let mut out = String::new();
+    for c in comms {
+        let sites: Vec<_> = flow.iter().filter(|(k, _)| k.0 == c).collect();
+        let calls: u64 = sites.iter().map(|(_, n)| **n).sum();
+        let ones: u64 = sites
+            .iter()
+            .filter(|(k, _)| k.1 == 1)
+            .map(|(_, n)| **n)
+            .sum();
+        let msgs = |path| {
+            seen.iter()
+                .filter(|(k, _)| k.0 == c && k.2 == path)
+                .map(|(_, n)| *n)
+                .sum::<u64>()
+        };
+        let sites: Vec<String> = sites
+            .iter()
+            .map(|((_, r1, lr), n)| format!("{lr:#010x}/{r1}x{n}"))
+            .collect();
+        let _ = writeln!(
+            out,
+            "flow comm {c}: {calls} calls ({ones} with r1=1), {} path 1 messages, {} path 2 messages; returns to {}",
+            msgs(1),
+            msgs(2),
+            sites.join(" ")
+        );
+    }
+    out
+}
+
 /// Marker written next to the routed `NAME.msgs` dumps when the message log hit its cap.
 pub const MSGS_TRUNCATED_MARK: &str = "msgs-TRUNCATED.txt";
 
@@ -207,6 +245,22 @@ mod tests {
 ",
                 ""
             )
+        );
+    }
+
+    #[test]
+    fn flow_text_sets_calls_against_messages_per_comm() {
+        let flow = [
+            ((4u8, 1u32, 0xC000_0010u32), 2u64),
+            ((4, 2, 0xC000_0020), 1),
+        ]
+        .into();
+        let seen = [((4u8, 0u8, 1u8), 3u64), ((1, 2, 2), 5)].into();
+        assert_eq!(
+            flow_comm_text(&flow, &seen),
+            "flow comm 1: 0 calls (0 with r1=1), 0 path 1 messages, 5 path 2 messages; returns to \n\
+             flow comm 4: 3 calls (2 with r1=1), 3 path 1 messages, 0 path 2 messages; returns to \
+             0xc0000010/1x2 0xc0000020/2x1\n"
         );
     }
 }

@@ -27,6 +27,7 @@ mod perc_response_oracle;
 mod plan;
 #[cfg(test)]
 mod probe;
+mod stage_audio_oracle;
 mod swell_oracle;
 pub(in crate::organ) mod tables;
 

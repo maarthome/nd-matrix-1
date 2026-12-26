@@ -166,6 +166,28 @@ def test_late_arp_start_and_silent_side() -> None:
     assert classes(arp(None, []), arp("Up", [])) == set()
 
 
+def test_the_step_at_the_key_press_is_its_own_class() -> None:
+    nat = [(0.0, [84]), (125.0, [79]), (250.0, [76])]
+    arm = [(0.0, [60]), (125.0, [79]), (250.0, [76])]
+    assert classes(arp(None, arm), arp("Down", nat)) == {"arp_key_step"}
+
+
+def test_a_random_direction_has_no_note_sequence() -> None:
+    other = [(t, [n[0] + 1]) for t, n in STEPS]
+    nat = arp("Poly", other)
+    nat["arp"] = {"direction": 3}
+    assert "arp_notes" not in classes(arp(None, STEPS), nat)
+    nat["arp"] = {"direction": 0}
+    assert "arp_notes" in classes(arp(None, STEPS), nat)
+
+
+def test_a_poly_note_kept_from_the_previous_step_counts_as_played() -> None:
+    arm = [(0.0, [60, 64, 67]), (125.0, [64, 67, 72]), (250.0, [67, 72, 76])]
+    nat = [(0.0, [60, 64, 67]), (125.0, [72]), (250.0, [67, 72, 76])]
+    assert "arp_notes" not in classes(arp(None, arm), arp("Poly", nat))
+    assert "arp_notes" in classes(arp(None, arm), arp("Up", nat))
+
+
 def test_arp_step_period_and_note_length() -> None:
     slow = [(0.0, [60]), (150.0, [64]), (300.0, [67])]
     assert "step_period" in classes(arp(None, STEPS), arp("Up", slow))
