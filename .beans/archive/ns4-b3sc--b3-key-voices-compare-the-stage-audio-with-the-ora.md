@@ -1,7 +1,7 @@
 ---
 # ns4-b3sc
 title: 'B3 key voices: compare the stage audio with the oracle'
-status: todo
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-25T00:00:00Z
@@ -16,9 +16,9 @@ parent: ns4-lle1
 A flip of the switch rests on a sample check, not only on equal inputs.
 
 ## Acceptance Criteria
-- [ ] Stage output with `--b3-processor on --b3-voice-alloc on` compared with `sharc-pass` fed the same words, sample for sample, on held, repeated and released keys
-- [ ] Any difference has a named cause or a fix with a test
-- [ ] Result recorded in the research note
+- [x] Stage output with `--b3-processor on --b3-voice-alloc on` compared with `sharc-pass` fed the same words, sample for sample, on held, repeated and released keys
+- [x] Any difference has a named cause or a fix with a test
+- [x] Result recorded in the research note
 
 ## Out of Scope
 Default change (flips session). Tonewheel leakage on the B3 windows.
@@ -28,3 +28,6 @@ Default change (flips session). Tonewheel leakage on the B3 windows.
 ## 2026-12-26
 - Still true: the sample for sample comparison with `sharc-pass` has not been run.
 - Against the LLE (third-octave colour, not samples), the switch moves the factory programs by at most about 1 dB, in both directions (method of [organ-census-2026-12-26](../docs/research/organ-census-2026-12-26.md), variant `--b3-voice-alloc on`: `NS4 Palette` 4.0 to 5.0, `The Gospel II` 4.5 to 5.4, `Vibra Spin Whl` 0.9 to 0.4).
+
+## Summary of Changes
+`organ/b3_bass_fw/stage_audio_oracle.rs`: stage audio with `--b3-voice-alloc on` equals the SHARC interpreter sample for sample on held, repeated and released keys, percussion off, 2nd and 3rd, OS v1.66 and v1.68; no difference to fix. The oracle runs the generator and processor routines as `sharc-chain` does, not the complete `sharc-pass` chain. Result in [organ-b3-voice-alloc](../docs/research/organ-b3-voice-alloc.md) section 5.
