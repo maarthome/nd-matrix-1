@@ -145,8 +145,11 @@ pub(super) fn show(
                     ("LP24", FilterModel::Lp24),
                     ("LP12", FilterModel::Lp12),
                 ] {
-                    if chip_button(ui, lbl, v.filter_model == fm, ACCENT_SYNTH).clicked() {
+                    let picked = v.filter_model == fm && !v.tabs.filter.lp_hp;
+                    if chip_button(ui, lbl, picked, ACCENT_SYNTH).clicked() {
                         v.filter_model = fm;
+                        v.tabs.filter.lp_hp = false;
+                        v.tabs.filter.on = true;
                         audio.send_command(AudioCommand::Synth(SynthEdit::Param(
                             SynthTarget::Layer(sf as u8),
                             SynthParam::FilterModel(fm),
@@ -178,7 +181,11 @@ pub(super) fn show(
             }
             if arc_knob(
                 ui,
-                "Res",
+                if v.tabs.filter.lp_hp {
+                    "Freq HP"
+                } else {
+                    "Res"
+                },
                 &mut v.resonance,
                 0.0,
                 1.0,

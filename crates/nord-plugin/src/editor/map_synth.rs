@@ -223,7 +223,18 @@ pub(super) fn map_synth(e: &SynthEdit, out: &mut Vec<W>) {
         P::FilterEnvDecay(s) => per_layer(out, "syntht_filter_env_decay", s),
         P::FilterEnvRelease(s) => per_layer(out, "syntht_filter_env_release", s),
         P::FilterEnvVelocity(v) => per_layer(out, "syntht_filter_env_velocity", flag(v > 0.0)),
-        P::FilterModel(m) => per_layer(out, "syntht_filter_model", filter_model_index(m) as f32),
+        P::FilterModel(m) => {
+            per_layer(out, "syntht_filter_model", filter_model_index(m) as f32);
+            per_layer(out, "syntht_filter_lp_hp", 1.0);
+            per_layer(out, "syntht_filter_on", 2.0);
+        }
+        P::FilterOn(on) => per_layer(out, "syntht_filter_on", if on { 2.0 } else { 1.0 }),
+        P::FilterLpHp(on) => {
+            per_layer(out, "syntht_filter_lp_hp", if on { 2.0 } else { 1.0 });
+            if on {
+                per_layer(out, "syntht_filter_on", 2.0);
+            }
+        }
         // The remaining synth controls (oscillator shapes, wavetable/FM/sample selectors) have no
         // host parameter.
         _ => {}
@@ -306,6 +317,9 @@ mod tests {
                 W::layer("zone_kb", 7, 3.0),
                 W::layer(AUX_KB_LAYER, 6, 1.0),
                 W::layer("syntht_filter_model", 2, 4.0),
+                // a picked type also leaves LP+HP and the bypass
+                W::layer("syntht_filter_lp_hp", 2, 1.0),
+                W::layer("syntht_filter_on", 2, 2.0),
                 W::layer("syntht_octave", 1, -2.0),
             ]
         );

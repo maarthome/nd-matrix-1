@@ -86,6 +86,12 @@ pub struct SynthToneParams {
     /// Arpeggiator direction: Up, Down, Up/Down, Random.
     #[id = "arp_direction"]
     pub arp_direction: IntParam,
+    /// Filter ON button: 0 follows the program or preset, 1 off, 2 on.
+    #[id = "filter_on"]
+    pub filter_on: IntParam,
+    /// LP+HP filter type, same three positions.
+    #[id = "filter_lp_hp"]
+    pub filter_lp_hp: IntParam,
 }
 
 impl Default for SynthToneParams {
@@ -101,6 +107,19 @@ impl Default for SynthToneParams {
                 },
             )
             .with_unit(" s")
+        };
+        const SWITCH: [&str; 3] = ["Follow", "Off", "On"];
+        let switch = |name| {
+            IntParam::new(name, 0, IntRange::Linear { min: 0, max: 2 })
+                .with_value_to_string(std::sync::Arc::new(|i| {
+                    SWITCH[i.clamp(0, 2) as usize].to_owned()
+                }))
+                .with_string_to_value(std::sync::Arc::new(|text| {
+                    SWITCH
+                        .iter()
+                        .position(|s| s.eq_ignore_ascii_case(text.trim()))
+                        .map(|i| i as i32)
+                }))
         };
         Self {
             octave: IntParam::new("Synth Octave", 0, IntRange::Linear { min: -3, max: 3 }),
@@ -132,6 +151,8 @@ impl Default for SynthToneParams {
             osc_env_velocity: BoolParam::new("Osc Env Velocity", false),
             amp_velocity: IntParam::new("Amp Velocity", 3, IntRange::Linear { min: 0, max: 3 }),
             arp_direction: IntParam::new("Arp Direction", 0, IntRange::Linear { min: 0, max: 3 }),
+            filter_on: switch("Filter On"),
+            filter_lp_hp: switch("Filter LP+HP"),
         }
     }
 }
@@ -192,6 +213,20 @@ impl SynthToneBank {
                 t.amp_velocity = v.clamp(0, 3) as f32 / 3.0;
             });
             g.with(&p.arp_direction, |v| t.arp_direction = v.clamp(0, 3) as u8);
+            // LP+HP after the type above, which leaves it.
+            g.with(&p.filter_lp_hp, |v| {
+                if v > 0 {
+                    t.filter_raw3 = v == 2;
+                    if t.filter_raw3 {
+                        t.filter_model = FilterModel::Lp12;
+                    }
+                }
+            });
+            g.with(&p.filter_on, |v| {
+                if v > 0 {
+                    t.filter_on = v == 2;
+                }
+            });
             g.with(&p.filter_env_velocity, |v| {
                 t.filter_env_vel_amount = if v { 1.0 } else { 0.0 };
             });
@@ -299,6 +334,20 @@ mod tests {
     }
 
     #[test]
+    fn the_filter_switches_write_only_off_follow() {
+        let mut bank = SynthToneBank::default();
+        bank.layers[0].filter_on = int(1, 0, 2);
+        bank.layers[1].filter_lp_hp = int(2, 0, 2);
+        let mut e = Stage4Engine::new(44_100.0);
+        e.synth_c.filter_on = false;
+        bank.sync_gated(&mut e, Gate::OPEN);
+        assert!(!e.synth_a.filter_on);
+        assert!(e.synth_b.filter_raw3);
+        assert_eq!(e.synth_b.filter_model, FilterModel::Lp12);
+        assert!(!e.synth_c.filter_on, "Follow leaves the bypass");
+    }
+
+    #[test]
     fn an_unchanged_filter_type_keeps_the_bypass() {
         let mut e = Stage4Engine::new(44_100.0);
         e.synth_a.filter_on = false;
@@ -322,7 +371,8 @@ mod tests {
             .into_iter()
             .map(|(id, _, _)| id)
             .collect();
-        assert_eq!(ids.len(), 13 * SYNTH_LAYERS);
+        assert_eq!(ids.len(), 15 * SYNTH_LAYERS);
+        assert!(ids.contains(&"filter_lp_hp_3".to_string()));
         assert!(ids.contains(&"arp_direction_1".to_string()));
         assert!(ids.contains(&"amp_velocity_1".to_string()));
         assert!(ids.contains(&"filter_env_release_2".to_string()));

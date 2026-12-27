@@ -220,6 +220,16 @@ fn tone_slots(v: &mut nord_gui::modern_ui::synth_view::SynthView) -> ToneSlots<'
 /// Filter envelope amount, knobs, velocity and KBD TRK of one layer.
 fn sync_synth_filter(idx: &ParamIndex, n: u8, f: &mut SynthFilter) {
     let shown = |name: &str| idx.shown(&format!("{name}_{n}"));
+    for (name, slot) in [
+        ("syntht_filter_on", &mut f.on),
+        ("syntht_filter_lp_hp", &mut f.lp_hp),
+    ] {
+        match shown(name).map(|v| v.round() as i32) {
+            Some(1) => *slot = false,
+            Some(2) => *slot = true,
+            _ => {}
+        }
+    }
     if let Some(v) = shown("synthx_filter_env") {
         f.env_amt = v.clamp(0.0, 1.0);
     }
