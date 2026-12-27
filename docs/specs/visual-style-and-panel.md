@@ -81,6 +81,18 @@ The top panel is laid out horizontally above the 88-key triple-sensor keybed (wi
 
 **Keybed mouse velocity (D84).** A mouse press on the on-screen keybed sends velocity from where the pointer hits the key: `v = 20 + t * 107` (rounded), `t = y / key_length` clamped to 0..1, `y` measured from the top (back) of the key. White key length = keybed height; black key length = `0.62 * height`. Back = 20, front tip = 127 (ASSUMED ends and linear law; `keybed_velocity.rs`). The computer keyboard (default 88, C / V steps) and MIDI In keep their own velocity.
 
+### 3a. Layer SOLO in the Modern UI (manual p.15, p.42)
+
+| Item | Rule |
+|---|---|
+| Control | `SOLO` chip at the left end of the ribbon's performance group, standalone app only (the plugin engine has no parameter for it) |
+| Monitored layer | focused layer of the section whose layer button was pressed last; before any press, the first section whose focused layer is on |
+| Audio | only that layer reaches the mix (`Stage4Engine::set_layer_monitor`, 5 ms fade, `ASSUMED`); the others keep playing, so leaving SOLO brings held notes back |
+| Program | layer ON flags of both scenes are untouched; SOLO is not stored |
+| Leave | `SOLO` again, Escape with no overlay open, or loading a program |
+
+The section `S` chips are another function: they switch the other sections' layers off (manual p.18).
+
 ---
 
 ## 4. Custom Hardware Widget Specifications

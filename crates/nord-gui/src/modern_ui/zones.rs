@@ -47,6 +47,8 @@ impl Section {
 /// Zone sets, Aux KB flags and focus of every layer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LayerKb {
+    /// Section of the last layer selection (SOLO monitors its focused layer).
+    last_section: Option<Section>,
     /// Zone LED set per layer (bit `u` = zone `u + 1`), never empty.
     zones: [u8; 7],
     /// Aux KB flag per layer.
@@ -59,6 +61,7 @@ impl Default for LayerKb {
     /// Every layer on all four zones: the engine default, so an untouched strip sends nothing.
     fn default() -> Self {
         Self {
+            last_section: None,
             zones: [0b1111; 7],
             aux: [false; 7],
             focus: [0; 3],
@@ -119,6 +122,12 @@ impl LayerKb {
     /// the power button under the layer letter (issue #969).
     pub fn select_layer(&mut self, section: Section, layer: usize) {
         self.focus[section.index()] = layer.min(section.layers() - 1);
+        self.last_section = Some(section);
+    }
+
+    /// The section of the last [`Self::select_layer`].
+    pub fn last_section(&self) -> Option<Section> {
+        self.last_section
     }
 
     fn slot(&self, section: Section) -> usize {
