@@ -27,7 +27,8 @@ const FX1_DELAY: usize = 4;
 /// master word `DM(0xB651A)` 0.1866 (VERIFIED, D39), synth layer fader `(v / 127)^2` (VERIFIED,
 /// D343) with v = 107 for the layer A of "Acoustic Guitar", and the synth bus words `0.25 x 3.25`
 /// (VERIFIED, D475), which only reach FX1 with `boot_log.jsonl` (the DSP image holds 1.0).
-/// Measured within 1e-4 relative both ways (`golden-audio.md` s27).
+/// Measured within 1e-4 relative both ways (`golden-audio.md` s27). Checked by
+/// `sy_key_plays_note_60_once_the_sample_stream_is_fed`.
 fn fx1_gain(boot_log: bool) -> f64 {
     let bus = if boot_log { 0.25 * 3.25 } else { 1.0 };
     0.1866 * (107.0_f64 / 127.0).powi(2) * bus
@@ -61,8 +62,8 @@ fn layer(a: &mut Arm0, l: u32) -> (u32, u32) {
 #[test]
 fn a_sample_program_flags_its_layer_but_no_sample_is_ever_bound_and_the_sy_gets_nothing() {
     let Some((code, sram, eeprom)) = images() else {
-        eprintln!(
-            "SKIPPED: NS4_LLE_DIR or arm/eeprom-sample.bin missing, sample layer gate not checked"
+        nord_testskip::skip(
+            "NS4_LLE_DIR or arm/eeprom-sample.bin missing, sample layer gate not checked",
         );
         return;
     };
@@ -103,12 +104,14 @@ fn a_sample_program_flags_its_layer_but_no_sample_is_ever_bound_and_the_sy_gets_
 #[test]
 fn a_bound_sample_fills_the_slot_and_the_note_reaches_the_sy() {
     let Some((code, sram, eeprom)) = images() else {
-        eprintln!("SKIPPED: NS4_LLE_DIR or arm/eeprom-sample.bin missing, sample bind not checked");
+        nord_testskip::skip(
+            "NS4_LLE_DIR or arm/eeprom-sample.bin missing, sample bind not checked",
+        );
         return;
     };
     let dir = std::env::var("NS4_LLE_DIR").unwrap();
     let Ok(sample) = std::fs::read(format!("{dir}/arm/sample.nsmp4")) else {
-        eprintln!("SKIPPED: arm/sample.nsmp4 missing, sample bind not checked");
+        nord_testskip::skip("arm/sample.nsmp4 missing, sample bind not checked");
         return;
     };
     let mut a = Arm0::boot(&code, &sram, Some(&eeprom)).expect("boot");
@@ -140,12 +143,12 @@ const GO: u32 = 0x1C_084C;
 #[test]
 fn the_voice_update_reaches_go_once_time_runs_inside_the_interrupt() {
     let Some((code, sram, eeprom)) = images() else {
-        eprintln!("SKIPPED: NS4_LLE_DIR or arm/eeprom-sample.bin missing, GO not checked");
+        nord_testskip::skip("NS4_LLE_DIR or arm/eeprom-sample.bin missing, GO not checked");
         return;
     };
     let dir = std::env::var("NS4_LLE_DIR").unwrap();
     let Ok(sample) = std::fs::read(format!("{dir}/arm/sample.nsmp4")) else {
-        eprintln!("SKIPPED: arm/sample.nsmp4 missing, GO not checked");
+        nord_testskip::skip("arm/sample.nsmp4 missing, GO not checked");
         return;
     };
     let arm = Arm0::boot(&code, &sram, Some(&eeprom)).expect("boot");
@@ -178,11 +181,11 @@ fn sy_key_is_driven_once_the_sample_is_bound_and_the_stand_ins_run() {
     use nord_lle::golden::scenario::find;
     use nord_lle::tiers::EngineTiers;
     let Some(dir) = dir_from_env() else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set, sy-key audio not checked");
+        nord_testskip::skip("NS4_LLE_DIR not set, sy-key audio not checked");
         return;
     };
     let Ok(w) = FirmwareWorld::open(&dir) else {
-        eprintln!("SKIPPED: firmware world not complete, sy-key audio not checked");
+        nord_testskip::skip("firmware world not complete, sy-key audio not checked");
         return;
     };
     let sc = find("sy-key").unwrap();
@@ -222,11 +225,11 @@ fn sy_key_plays_note_60_once_the_sample_stream_is_fed() {
     use nord_lle::tier_chips::TieredChips;
     use nord_lle::tiers::EngineTiers;
     let Some(dir) = dir_from_env() else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set, pitch not checked");
+        nord_testskip::skip("NS4_LLE_DIR not set, pitch not checked");
         return;
     };
     let Ok(w) = FirmwareWorld::open(&dir) else {
-        eprintln!("SKIPPED: firmware world not complete, pitch not checked");
+        nord_testskip::skip("firmware world not complete, pitch not checked");
         return;
     };
     let sc = find("sy-key").unwrap();

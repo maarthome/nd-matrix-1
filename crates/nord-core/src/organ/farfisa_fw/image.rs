@@ -53,9 +53,10 @@ const DELTA: &str = include_str!("../../../../../docs/research/data/farfisa-fw-i
 /// Layout guard: rows of the v1.66 routine and non zero DM words of the image. Another OS
 /// version that moved the routine fails here instead of running a wrong program.
 ///
-/// VERIFIED: 957 rows and 802 words of the v1.66 and v1.68 update files (the PNO image is byte
-/// identical in v1.60 to v1.68, `docs/research/os-version-agnostic-loading.md` s1); other versions
-/// are guarded by `PNO_IMAGE_FNV` before row decoding.
+/// VERIFIED: 957 rows and 802 words of the v1.66 and v1.68 update files; other versions are
+/// guarded by `PNO_IMAGE_FNV` before row decoding. EMPIRICAL (not repeated): the PNO image is
+/// byte identical in v1.60 to v1.68 (`docs/research/os-version-agnostic-loading.md` s1).
+/// Check: `the_real_update_file_builds_the_verified_image_and_rows`.
 const ROWS: usize = 957;
 const WORDS: usize = 802;
 
@@ -159,11 +160,14 @@ pub(super) mod tests {
 
     /// The image of the user's OS update file named by `NS4_WAVE_TABLES`, or `None` with a note
     /// (tests that need the real routine skip by absence, never `#[ignore]`).
+    #[track_caller]
     pub(in crate::organ) fn real_image() -> Option<Arc<FarfisaImage>> {
         match from_env() {
             Ok(Some(i)) => Some(i),
             Ok(None) => {
-                eprintln!("{WAVE_TABLES_ENV} unset: skipping a test that needs the OS update file");
+                nord_testskip::skip(format_args!(
+                    "{WAVE_TABLES_ENV} unset: needs the OS update file"
+                ));
                 None
             }
             Err(e) => panic!("{e}"),

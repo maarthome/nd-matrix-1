@@ -21,10 +21,11 @@ pub enum SampleInterpolation {
 
 /// Active `SAMPLES` interpolator (TD-08).
 ///
-/// ASSUMED: the hardware reads these kernels in the SY1SY2 resampler (kernel values VERIFIED in
+/// ASSUMED: the hardware reads these kernels in the SY1SY2 resampler (kernel values: see the tags in
 /// `crate::sinc`), but which kernel the ARM selects for a pitch is not decoded
 /// (`SincKernelSet::select`, ASSUMED nearest `fc` to `min(1, 1/ratio)`). Flip to
 /// `SampleInterpolation::Cubic` to restore the previous behaviour; no other code changes.
+/// Kernel values: `model_matches_values_read_from_the_firmware_table`.
 pub const SAMPLE_INTERPOLATION: SampleInterpolation = SampleInterpolation::Sinc;
 
 /// Process-wide kernel set, built on first use (always at `SynthLayer::new`, never in render).
@@ -296,6 +297,7 @@ mod tests {
         s_soft.osc_mode = SynthOscMode::Sample;
         s_soft.sample_timbre = SampleTimbre::Soft;
         s_soft.cutoff_hz = 16_000.0;
+        s_soft.sample_pitch_fw = false; // an exact 2.0 step
         s_soft.load_sample(Some(sound.clone()));
         assert_eq!(s_soft.loaded_sample_name(), Some("TestHarmonicSample"));
         s_soft.note_on(72, 110); // +12 semitones => 2.0x playback speed

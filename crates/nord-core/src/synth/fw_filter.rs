@@ -61,7 +61,9 @@ impl FwFilterType {
     ///
     /// VERIFIED: `kFltType` indexes the ARM stage table (identity, off = 6): 0 `0x1253BD` (Lp12),
     /// 1 `0x12566E` (Lp24), 2 `0x12549D` (Ladder24), 3 `0x1257B2`, 4 `0x125913`, 5 `0x125A50`
-    /// (`synth-knob-words-recall.csv`, `synth-filter-type-link.csv`, tests `tests_knob_select.rs`).
+    /// (`synth-knob-words-recall.csv`, `synth-filter-type-link.csv`, tests
+    /// `filter_type_stages_equal_the_arm_stage_table` and
+    /// `the_filter_stage_selection_equals_the_firmware_on_every_recalled_layer`).
     /// This legacy map plays Ladder24 as Lp4 and raw 3 as Lp2; [`Self::from_model_stages`] and
     /// `SynthLayer::fw_stage3` select the firmware stages for them.
     pub fn from_model(model: FilterModel) -> Self {
@@ -138,10 +140,11 @@ impl TablePos {
 
     /// Position of the panel resonance `0..1`.
     ///
-    /// VERIFIED (settled value, `tools/synth_filter_links.py res`): linear `0 -> index 0 (Q = 0.5)`
-    /// to `1 -> index 127 (Q = 90.5)`, the firmware position being `128 knob / 127` (inputs above
-    /// 1 up to `128 / 127` reach the clip `127.999`). What the hardware does with that position
-    /// (the Q the ear hears) is not captured.
+    /// EMPIRICAL: linear `0 -> index 0 (Q = 0.5)` to `1 -> index 127 (Q = 90.5)`, within one table
+    /// index of the firmware position `128 knob / 127` (`tools/synth_filter_links.py res`, ported
+    /// in [`super::fw_filter_law::resonance_position`]); inputs above 1 up to `128 / 127` reach the
+    /// clip `127.999`. What the hardware does with that position (the Q the ear hears) is not
+    /// captured.
     pub fn from_resonance(resonance: f32) -> Self {
         let r = if resonance.is_finite() {
             resonance.clamp(0.0, 128.0 / FW_TABLE_INDEX_MAX as f32)
@@ -163,7 +166,7 @@ fn interp(table: &[u32; 129], pos: TablePos) -> f32 {
 ///
 /// VERIFIED: the firmware filter maps `R` to `fc = fs atan(R) / pi` (oracle impulse spectra,
 /// `synth-stage-equations.md` section 3.2: peak and -3 dB frequencies equal the model to 4
-/// digits); the guard itself is ASSUMED.
+/// digits, test `cutoff_to_r_places_the_oracle_peak_and_corner`); the guard itself is ASSUMED.
 #[inline]
 pub fn cutoff_to_r(cutoff_hz: f32, sample_rate: f32) -> f32 {
     // The ceiling of a 48 kHz host in Hz: above it a fraction of `sample_rate` would move the
@@ -192,6 +195,8 @@ pub struct FwCoefs {
     pub ladder: LadderCoefs,
     /// Coefficients of the `Stage3` stage (zero for the other kinds).
     pub stage3: Stage3Coefs,
+    /// Two section steps per host sample ([`Self::at_stage_rate`]).
+    pub double: bool,
 }
 
 impl FwCoefs {
@@ -214,10 +219,12 @@ impl FwCoefs {
                 h: 1.0,
                 ladder: LadderCoefs::from_r(r, pos),
                 stage3: Stage3Coefs::default(),
+                double: false,
             };
         }
         if kind == FwFilterType::Stage3 {
-            // VERIFIED stage input: the strip cutoff coefficient `R` is the frame word `-30`.
+            // VERIFIED stage input: the strip cutoff coefficient `R` is the frame word `-30`
+            // (oracle words, test `stage3_coefficients_from_r_equal_the_oracle_words`).
             return Self {
                 cin: 1.0,
                 g: 0.0,
@@ -225,6 +232,7 @@ impl FwCoefs {
                 h: 1.0,
                 ladder: LadderCoefs::default(),
                 stage3: Stage3Coefs::new(r, pos),
+                double: false,
             };
         }
         let table = if kind == FwFilterType::Bp4 {
@@ -249,6 +257,7 @@ impl FwCoefs {
             h: 1.0 - 0.25 * g * g - 0.5 * g * k,
             ladder: LadderCoefs::default(),
             stage3: Stage3Coefs::default(),
+            double: false,
         }
     }
 
@@ -267,9 +276,40 @@ impl FwCoefs {
                 h: 1.0,
                 ladder: LadderCoefs::from_strip_r(r, pos),
                 stage3: Stage3Coefs::default(),
+                double: false,
             };
         }
         Self::new(kind, r, pos)
+    }
+
+    /// `--synth-filter-2f`: the low, high and band pass stages at the chip's synth rate, two
+    /// section steps per host sample with `R = min(tan(pi fc / 2F), 1.99)` (VERIFIED word law,
+    /// `docs/research/synth-knob-words.md`, test `the_stage_rate_r_is_tan_at_2f_clipped_at_1_99`;
+    /// equations `synth-stage-equations.md` s3), so a cutoff
+    /// above the host's Nyquist frequency stays where the chip has it instead of ringing under the
+    /// host ceiling. ASSUMED: the input is held over both steps and the first step is the output;
+    /// that form matches the LLE band pass at top cutoff within 1 dB from 12 to 21 kHz
+    /// (`docs/research/synth-filter-2f.md`).
+    #[inline]
+    pub fn at_stage_rate(
+        kind: FwFilterType,
+        cutoff_hz: f32,
+        resonance: f32,
+        sample_rate: f32,
+    ) -> Self {
+        let fs = 2.0 * sample_rate;
+        let fc = if cutoff_hz.is_finite() {
+            cutoff_hz.clamp(FW_CUTOFF_MIN_HZ, FW_CUTOFF_MAX_FRACTION * fs)
+        } else {
+            FW_CUTOFF_MIN_HZ
+        };
+        let r = (std::f32::consts::PI * fc / fs)
+            .tan()
+            .min(super::fw_cutoff_env::FW_R_CLIP);
+        Self {
+            double: true,
+            ..Self::new(kind, r, TablePos::from_resonance(resonance))
+        }
     }
 
     /// Coefficients for a cutoff in Hz and a resonance `0..1` (see [`TablePos::from_resonance`]).
@@ -280,11 +320,36 @@ impl FwCoefs {
         resonance: f32,
         sample_rate: f32,
     ) -> Self {
+        Self::from_params_with(kind, cutoff_hz, resonance, sample_rate, false)
+    }
+
+    /// [`Self::from_params`] with the D1731 path chosen: `oversample` on
+    /// (`--synth-ladder-oversample`) steps an open ladder twice per sample below 48 kHz.
+    #[inline]
+    pub fn from_params_with(
+        kind: FwFilterType,
+        cutoff_hz: f32,
+        resonance: f32,
+        sample_rate: f32,
+        oversample: bool,
+    ) -> Self {
         let pos = TablePos::from_resonance(resonance);
         let r = cutoff_to_r(cutoff_hz, sample_rate);
         let mut co = Self::new(kind, r, pos);
         if kind == FwFilterType::Ladder {
-            co.ladder = LadderCoefs::at_host_rate(r, pos, sample_rate);
+            // A cutoff above this host's ceiling, below the 48 kHz one, only happens on a host
+            // under 48 kHz: the ladder then runs at twice the rate and keeps the corner and
+            // resonance of a 48 kHz host (D1731). Every other case is one step per sample.
+            let fs = if oversample
+                && cutoff_hz > FW_CUTOFF_MAX_FRACTION * sample_rate
+                && sample_rate < crate::fx::CANON_RATE_HZ
+            {
+                2.0 * sample_rate
+            } else {
+                sample_rate
+            };
+            co.ladder = LadderCoefs::at_host_rate(cutoff_to_r(cutoff_hz, fs), pos, fs);
+            co.ladder.oversample = fs != sample_rate;
         }
         if kind != FwFilterType::Stage3 {
             return co;
@@ -359,6 +424,16 @@ impl FwFilter {
             return self.stage3.process(x, &co.stage3);
         }
         let x = if x.is_finite() { x } else { 0.0 };
+        let y = self.cascade(x, co, kind);
+        if co.double {
+            self.cascade(x, co, kind);
+        }
+        y
+    }
+
+    /// One step of the section cascade.
+    #[inline]
+    fn cascade(&mut self, x: f32, co: &FwCoefs, kind: FwFilterType) -> f32 {
         let y1 = Self::section(&mut self.s[0], co.cin * x, co, kind);
         if kind == FwFilterType::Lp2 {
             return y1;
@@ -379,6 +454,43 @@ mod tests {
         (0..n)
             .map(|i| f.process(if i == 0 { 1.0 } else { 0.0 }, &co, kind))
             .collect()
+    }
+
+    #[test]
+    fn the_stage_rate_r_is_tan_at_2f_clipped_at_1_99() {
+        let fs = 43_402.34;
+        let pos = TablePos::from_resonance(0.0);
+        let r_of = |hz: f32| (std::f32::consts::PI * hz / (2.0 * fs)).tan();
+        for (hz, r) in [(1_000.0, r_of(1_000.0)), (30_600.0, 1.99), (80_000.0, 1.99)] {
+            let got = FwCoefs::at_stage_rate(FwFilterType::Lp4, hz, 0.0, fs);
+            let want = FwCoefs {
+                double: true,
+                ..FwCoefs::new(FwFilterType::Lp4, r, pos)
+            };
+            assert_eq!(got, want, "{hz}");
+        }
+    }
+
+    #[test]
+    fn the_stage_rate_keeps_a_top_cutoff_band_pass_from_ringing() {
+        // Gain at 21 kHz of the impulse response at the census rate, knob 127 (30.5 kHz).
+        let gain = |co: FwCoefs| {
+            let mut f = FwFilter::default();
+            let (mut re, mut im) = (0.0_f64, 0.0_f64);
+            for i in 0..8192 {
+                // small enough that the band state clip at +-1 never acts
+                let y = f.process(if i == 0 { 1e-3 } else { 0.0 }, &co, FwFilterType::Bp4) * 1e3;
+                let w = std::f64::consts::TAU * 21_000.0 * f64::from(i) / 43_402.34;
+                re += f64::from(y) * w.cos();
+                im -= f64::from(y) * w.sin();
+            }
+            10.0 * (re * re + im * im).log10()
+        };
+        let host = FwCoefs::from_params(FwFilterType::Bp4, 30_500.0, 0.0, 43_402.34);
+        let chip = FwCoefs::at_stage_rate(FwFilterType::Bp4, 30_500.0, 0.0, 43_402.34);
+        assert!(chip.double && !host.double);
+        assert!(gain(host) > 30.0, "{}", gain(host));
+        assert!((gain(chip) - 11.0).abs() < 1.0, "{}", gain(chip));
     }
 
     #[test]
@@ -655,5 +767,48 @@ mod tests {
         assert_ne!(f, FwFilter::default());
         f.reset();
         assert_eq!(f, FwFilter::default());
+    }
+    /// Oracle tap `R` of the base cutoff (`synth-cutoff-env-oracle.csv`, knobs up to 114) at the
+    /// stage rate `2 F`: `R = tan(pi fc / 2F)`.
+    #[test]
+    fn cutoff_to_r_equals_the_oracle_coefficient_at_the_stage_rate() {
+        let csv = include_str!("../../../../docs/research/data/synth-cutoff-env-oracle.csv");
+        let mut rows = 0;
+        for line in csv.lines().filter(|l| l.starts_with("base,")) {
+            let f: Vec<&str> = line.split(',').collect();
+            let knob: f32 = f[1].parse().unwrap();
+            let want: f32 = f[4].parse().unwrap();
+            if knob > 114.0 {
+                continue;
+            }
+            let hz = 13.75 * (knob / 12.0).exp2();
+            let got = cutoff_to_r(hz, super::super::fw_cutoff_env::FW_STAGE_RATE_HZ);
+            assert!(
+                (got / want - 1.0).abs() < 0.005,
+                "knob {knob}: {got} {want}"
+            );
+            rows += 1;
+        }
+        assert!(rows >= 17, "{rows}");
+    }
+
+    /// The type 3 kind hands `R` to the stage unchanged (frame word `-30`): its coefficients are
+    /// those of [`Stage3Coefs::new`], whose words `tests_fw_stage3_golden` compares with the model.
+    #[test]
+    fn the_stage3_kind_takes_r_as_the_frame_word() {
+        for r in [0.01f32, 0.3, 1.2] {
+            let pos = TablePos::from_value(91.5);
+            let co = FwCoefs::new(FwFilterType::Stage3, r, pos);
+            assert_eq!(co.stage3, Stage3Coefs::new(r, pos), "{r}");
+        }
+    }
+    /// The limit `L = DM(I5 - 28)` of the band states is the image word `DM(0xC28DE)` of the
+    /// filter common block `I5 = 0xC28FA`.
+    #[test]
+    fn clip_limit_equals_the_image_word() {
+        use crate::dsp_image::synth_words as fw;
+        fw::with_core(fw::ORG_CORE2, |m| {
+            assert_eq!(m.dm(0xC28DE), FW_CLIP_LIMIT.to_bits())
+        });
     }
 }
