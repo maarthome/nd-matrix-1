@@ -411,7 +411,6 @@ crates/nord-core/src/synth/fw_super2.rs :: const FIR_PHASES :: no check named
 crates/nord-core/src/synth/fw_super2.rs :: const SPREAD_OFFSET :: no check named
 crates/nord-core/src/synth/fw_super2.rs :: const SUPER24_TABLE_IDS :: no check named
 crates/nord-core/src/synth/fw_super2.rs :: const SUPER24_VOICES :: no check named
-crates/nord-core/src/synth/fw_super2.rs :: let f = i_sy; :: no check named
 crates/nord-core/src/synth/fw_super2.rs :: let sum = fir_lane(&words, idx % 2, 8 * fir_phase, &t.fir, t :: no check named
 crates/nord-core/src/synth/fw_sync.rs :: const STEPS :: no check named
 crates/nord-core/src/synth/fw_sync1.rs :: const FOUR_THIRDS :: no check named

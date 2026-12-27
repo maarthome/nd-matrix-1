@@ -192,8 +192,8 @@ pub fn super24_sample(st: &mut Super24State, wave: u8, dt: f32, i_sy: f32, ctrl:
 /// tables change what `super_table` returns).
 fn sample_on(t: &Super24Tables, st: &mut Super24State, dt: f32, i_sy: f32, ctrl: f32) -> f32 {
     if !st.second {
-        // VERIFIED (oracle): the stage pitch word `DM(-29, I2)` is the SY increment `note Hz / F`
-        // (`sharc-org` probe of `0xC1F79`: C3, C4, C5 within 4e-9)
+        // EMPIRICAL (one `sharc-org` probe of `0xC1F79`, no test): the stage pitch word
+        // `DM(-29, I2)` is the SY increment `note Hz / F` (C3, C4, C5 within 4e-9)
         let f = i_sy;
         let idx = band_index(f.min(0.5)).min(t.rows.len() / 4 - 1);
         let (offset, count) = (t.rows[4 * idx] as usize, t.rows[4 * idx + 1] as usize);
@@ -421,8 +421,8 @@ mod tests {
 
     #[test]
     fn the_band_follows_the_sy_increment_in_both_paths() {
-        // With the fixed ratios and equal weights the word-fed stage, checked against the stage
-        // model with the pitch word `i_sy`, and the plain stage give the same samples.
+        // Consistency of the port with itself, not a firmware check: with the fixed ratios and
+        // equal weights the word-fed stage and the plain stage give the same samples.
         let mut w = StageWords {
             gain: 1.0,
             ratios: [[1.0; 8]; 2],
