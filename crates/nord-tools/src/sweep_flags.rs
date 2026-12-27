@@ -147,6 +147,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--legacy-synth-fw-env-law-ladder") {
         o.synth_fw_env_law_ladder = false;
     }
+    if has("--synth-ladder-oversample") {
+        o.synth_ladder_oversample = true;
+    }
     if has("--synth-noise-row-oracle") {
         o.synth_noise_row_oracle = true;
     }
