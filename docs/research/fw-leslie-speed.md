@@ -285,3 +285,7 @@ The host was loaded; the same code read 0.60 unpaced and 0.81 paced in another s
 
 - Delete the tagged port, the typed cabinet fallback and the generator; the goldens and recorded state fingerprints then replace the tagged oracle.
 - Profile the equations for the remaining cost (denormal flush, window lookup of single word reads).
+
+## The generated ports removed (2026-12-26)
+
+The tagged port (`fw_leslie_main_*.rs`, `fw_leslie_callee.rs`), the typed cabinet fallback and `tools/fx_leslie_typed_gen.py` are deleted. The tests that compared against them now hold fingerprints recorded from them (whole machine after every call), so the `--check` and typed-against-tagged commands above apply only to the commits of their dates. No change of output or speed is intended; the equations are the only code path as before.
