@@ -1618,7 +1618,7 @@ impl FirmwareOptions {
             o.sample_voice_eq = crate::render_opts_sample_eq::default_sample_voice_eq(
                 has("--legacy-all"),
                 wave_tables_env,
-                || matches!(crate::synth::sample_eq_status(), Ok(true)),
+                || matches!(crate::synth::sample_eq_status_of(wave_tables_env), Ok(true)),
             );
         }
         if let Some(v) = value("--b3-percussion-weights") {
