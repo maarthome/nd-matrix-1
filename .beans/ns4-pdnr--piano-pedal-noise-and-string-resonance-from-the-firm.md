@@ -46,3 +46,4 @@ Research note `docs/research/piano-pedal-noise-resonance.md` and OQ91. No code.
 2026-12-26 (later): string resonance is ported (D1579) and has no DSP side ([piano-string-res](../docs/research/piano-string-res.md) s6). The pedal noise port waits for a `.npdl` file (D1726a); no public source. Blocked on the owner or anyone with an instrument.
 
 2026-12-27: the resonance voices follow the firmware at a held key release (D1907) and at a damper pedal lift (D1924), both inside the opt-in. Left: reuse of quiet voices, whether a sounding voice decays at its rate word, the pedal noise port.
+2026-12-27: resonance voice gain corrected (12 dB, D1935) and compared with the LLE. Left before a default: the walk order and reuse rule.
