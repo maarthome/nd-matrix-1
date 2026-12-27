@@ -78,7 +78,7 @@ ARM runs (`tools/arm_sample_pool.py`) with one factory sample bound by the real 
 | "Hybrid Str Whl" (A and B sample, C analog) | the 17th key cuts (16 keys x 3 layers = 48); every layer's voice, sample or not, also has a voice word on PNO or ORG | VERIFIED (ARM) |
 | "Grand Strings", Unison 1 / 3 | 2 / 3 records a key; the first cut is on key 29 / 19 | VERIFIED (ARM) |
 | "Oo Pad Whl", A analog, B sample with Unison 3, C off | key 19 cuts the oldest sample voice and keeps the older analog one; later keys cut both | VERIFIED (ARM) |
-| A second sample ("Men+Women Mm") | 1 record a key | VERIFIED (ARM) |
+| A second sample ("Men+Women Mm", read whole: 5.8 MB) | 1 record a key, first cut on the 49th | VERIFIED (ARM) |
 
 The ARM keeps three free lists of 48, 48 and 56 entries (`[engine + 0xD0 / 0x2DC / 0x4E8]`, read at `0xC01E75F8`). A sample voice takes one entry of each, a sample record from the third per Unison voice.
 
@@ -89,7 +89,7 @@ LLE (`lle_golden --scenario sy-key`, ARM and SY chip, `NS4_LLE_KEYS`, posts of t
 | "Grand Strings", 58 keys held | key 49 cuts record 0, key 50 record 1, to key 58 record 9; records 0 to 55 then 0, 1 | VERIFIED (LLE) |
 | Unison 3, 32 keys, and "Oo Pad Whl" as above | first cut on key 19 | VERIFIED (LLE) |
 
-Engine: sample layers join the pool (`SAMPLE_POOL_RECORDS = 56`, `synth/voice_pool.rs`, `engine/voice_pool.rs`). Past 48 voices the oldest released, else oldest held, voice of any layer goes; past 56 records only a sample voice goes. ASSUMED: a cut voice stops without a fade; a change of Unison under held notes changes the records they take; Mono and Legato sample layers keep their voice as other layers do; when both limits are passed at once the 48 are applied first.
+Engine: sample layers join the pool (`SAMPLE_POOL_RECORDS = 56`, `synth/voice_pool.rs`, `engine/voice_pool.rs`). Past 48 voices the oldest released, else oldest held, voice of any layer goes; past 56 records only a sample voice goes. A note with no sample or zone takes no voice (D1759). ASSUMED: a cut voice stops without a fade; a change of Unison under held notes changes the records they take; Mono and Legato sample layers keep their voice as other layers do; when both limits are passed at once the 48 are applied first.
 
 ## 2.5 Why one hardware clip scores worse with the pool (2026-12-26)
 

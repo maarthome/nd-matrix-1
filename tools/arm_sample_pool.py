@@ -146,7 +146,7 @@ def boot(ns: argparse.Namespace, program: bytes):  # pragma: no cover - firmware
 
     session, rig = vm.boot(ns.image, ns.sram, ns.eeprom.read_bytes(), program)
     install_release_ack(session.emu)
-    layers = dc.bind_samples(session.emu, pl.read_npno(ns.ns4b, ns.member, 0x400000))
+    layers = dc.bind_samples(session.emu, pl.read_npno(ns.ns4b, ns.member, -1))
     print(f"sample layers bound: {layers}", flush=True)
     dc.run_phase(rig, 40, "bind")
     session.load_state(session.state_bytes())
