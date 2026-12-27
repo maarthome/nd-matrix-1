@@ -2,7 +2,9 @@
 //! Organ (Amber), Piano (Sky), Synth (Violet with 3 sub-tabs), and Effects (Emerald).
 
 mod effects;
+mod effects_units;
 pub(super) mod header;
+pub mod layer_clipboard;
 mod layer_controls;
 mod organ;
 mod piano;
