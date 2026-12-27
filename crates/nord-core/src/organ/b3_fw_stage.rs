@@ -148,12 +148,14 @@ impl OrganLayer {
             None
         };
         let dips = self.percussion_dry_word() < 1.0;
+        let top_fold = self.b3_top_fold_on();
         level
             * self.b3_fw.as_mut().map_or(0.0, |b| {
                 b.set_scanner(scanner);
                 b.set_percussion(on, fast, soft);
                 b.set_percussion_dry(dips);
                 b.set_registration(&drawbars, third);
+                b.set_top_fold(top_fold);
                 b.process(fs)
             })
     }
@@ -297,7 +299,10 @@ mod tests {
     /// (charged envelope). Needs the OS update file.
     #[test]
     fn the_stage_plays_the_percussion_harmonic_from_the_first_key() {
-        let Ok(Some(image)) = from_env() else { return };
+        let Ok(Some(image)) = from_env() else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
+            return;
+        };
         for (third, h, other) in [(false, 2.0, 3.0), (true, 3.0, 2.0)] {
             let off = harmonic_over_8_ft(&image, false, third, h);
             let on = harmonic_over_8_ft(&image, true, third, h);

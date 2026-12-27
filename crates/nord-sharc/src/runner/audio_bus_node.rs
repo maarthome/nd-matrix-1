@@ -4,8 +4,9 @@
 //!
 //! Sources need no input slot (the ORG/PNO lane, the SY/SMP ring half or any DM block is read with
 //! an [`OutTap`]); the FX cores take their frames at `FxCore::input_base` and put the master
-//! words out at `FxCore::out`. Provenance: the FX addresses carry their tags in `fx_run.rs`; that a tone chip's frames land in exactly that block is ASSUMED (the audio DMA
-//! destination was never captured), so the wiring is data of the caller, not hard-coded here.
+//! words out at `FxCore::out`. Provenance: the FX addresses carry their tags in `fx_run.rs`; that a tone chip's frames land in exactly that block is ASSUMED: the images'
+//! receive descriptors give three split blocks from that address on, but not which chip fills which
+//! (`docs/research/dsp-pass-phase.md` s4), so the wiring is data of the caller, not hard-coded here.
 use super::audio_bus::{BusNode, Frame};
 use super::audio_bus_voice::VoiceTap;
 use super::fx_run::{FxCore, OutLoc};
@@ -245,6 +246,17 @@ impl BusNode for CoreNode {
         fx
     }
 
+    fn set_dma_select(&mut self, on: bool) -> bool {
+        if let Some(drive) = self.job.fx.as_mut() {
+            drive.dma_select = on;
+        }
+        // PNO core 1's pointer is `PassJob::ping_pong`; once handed over it stays handed over
+        if on {
+            self.job.ping_pong = None;
+        }
+        true
+    }
+
     fn set_voice_tap(&mut self, on: bool) -> bool {
         self.voice = on.then(VoiceTap::default);
         true
@@ -392,8 +404,8 @@ mod tests {
     }
 
     #[test]
-    fn the_voice_tap_is_off_by_default_and_adds_the_moved_channel_when_on() {
-        use super::super::audio_bus_voice::{VOICE_BASE, VOICE_STRIDE};
+    fn the_voice_tap_is_off_by_default_and_adds_the_voice_bus_when_on() {
+        use super::super::audio_bus_voice::BUS_BASE;
         let mut n = CoreNode::new(
             job("n", 0xB_00E1),
             None,
@@ -406,23 +418,17 @@ mod tests {
         );
         for k in 0..8 {
             let c = n.core_mut().unwrap();
-            c.dm_write(VOICE_BASE + VOICE_STRIDE + k, 2.0f32.to_bits())
-                .unwrap();
+            c.dm_write(BUS_BASE + k, 2.0f32.to_bits()).unwrap();
         }
         assert_eq!(n.run_pass(&[]).unwrap(), vec![[0.0, 0.0], [0.0, 0.0]]);
         assert!(n.set_voice_tap(true));
         for k in 0..8 {
             let c = n.core_mut().unwrap();
-            c.dm_write(VOICE_BASE + VOICE_STRIDE + k, 3.0f32.to_bits())
-                .unwrap();
+            c.dm_write(BUS_BASE + k, 3.0f32.to_bits()).unwrap();
         }
         assert_eq!(n.run_pass(&[]).unwrap(), vec![[3.0, 3.0], [3.0, 3.0]]);
-        assert_eq!(
-            n.run_pass(&[]).unwrap(),
-            vec![[0.0, 0.0], [0.0, 0.0]],
-            "unmoved: idle"
-        );
         assert!(n.set_voice_tap(false));
+        assert_eq!(n.run_pass(&[]).unwrap(), vec![[0.0, 0.0], [0.0, 0.0]]);
     }
 
     #[test]

@@ -228,7 +228,7 @@ mod tests {
     /// (`b3-fw-keys.csv`, checked by `tools/arm_b3_alloc_oracle.py`) are the law's slots.
     #[test]
     fn a_c4_key_down_writes_the_slots_below_its_wheels() {
-        use crate::organ::b3_keys::fold_wheel;
+        use crate::organ::b3_keys::{fold_wheel, TOP_WHEEL};
         use crate::organ::drawbar::DRAWBAR_OFFSETS;
         for (footage, want) in [(0, 12), (1, 31), (2, 24)] {
             let row = format!("60,{footage},1,");
@@ -241,7 +241,7 @@ mod tests {
             assert_eq!(slot, want);
             assert_eq!(
                 slot,
-                fold_wheel(60 - 24 + DRAWBAR_OFFSETS[footage]) - FIRST_WHEEL
+                fold_wheel(60 - 24 + DRAWBAR_OFFSETS[footage], TOP_WHEEL) - FIRST_WHEEL
             );
         }
     }
@@ -420,6 +420,7 @@ mod tests {
     #[test]
     fn the_real_update_file_yields_the_verified_levels() {
         let Some(law) = from_env().expect("the wheel law tables of the OS update file") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let db = |x: f32| 20.0 * x.log10();
