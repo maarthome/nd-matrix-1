@@ -250,8 +250,7 @@ fn the_boot_stores_to_every_real_dsp_port() {
             .map(|&(_, path, comm)| count(path, comm))
             .collect();
         eprintln!("v{v}: messages per real port {counts:?}");
-        assert!(counts.iter().all(|&n| n > 0), "v{v}: {counts:?}");
-        // the SY (comm 3) and SMP (comm 4) boot messages
-        assert_eq!(counts[3..], [290, 24], "v{v}");
+        // boot messages of FX, PNO, ORG, SY and SMP, in comm order: a swapped pair changes the list
+        assert_eq!(counts, [2475, 40956, 37014, 290, 24], "v{v}");
     }
 }
