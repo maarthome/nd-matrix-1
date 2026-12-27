@@ -4,6 +4,9 @@
 //! `gen_corefacts_probe.py vec --plus` on the CCES 2.12.1 ADSP-21571 cycle-accurate simulator
 //! (2026-12-04, interrupts off, `IMASK` 0). Each test replays one group on a SHARC+ `Core` and
 //! compares `IRPTL` (and `STKY` where the source sets it) word for word.
+//!
+//! Check: `software_latches_of_every_irptl_bit_match_the_simulator`,
+//! `the_vector_map_numbers_equal_the_measured_bits`.
 use super::probe_fixture::measured;
 use super::Core;
 
