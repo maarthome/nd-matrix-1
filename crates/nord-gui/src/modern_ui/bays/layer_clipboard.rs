@@ -265,9 +265,19 @@ fn pending_id() -> egui::Id {
     egui::Id::new("ndm1_layer_action")
 }
 
+fn offered_id() -> egui::Id {
+    egui::Id::new("ndm1_layer_menu")
+}
+
 /// The right-click menu of a layer letter. The choice waits for [`run_pending`]: the bay writes its
 /// own copy of the focused layer back at the end of its pass, which would undo a change made now.
+///
+/// Standalone only: the plugin keeps its layers in host parameters, which these engine edits do not
+/// write, so the menu is not offered there (`app_shortcuts`, as for UNDO).
 pub(super) fn layer_menu(letter: &egui::Response, section: Section, layer: usize) {
+    if letter.ctx.data(|d| d.get_temp::<bool>(offered_id())) != Some(true) {
+        return;
+    }
     letter.context_menu(|ui| {
         for (label, action) in [
             ("Copy layer", LayerAction::Copy),
@@ -289,6 +299,7 @@ pub(super) fn run_pending(
     modern: &mut ModernUiState,
     audio: &AudioHandle,
 ) {
+    ctx.data_mut(|d| d.insert_temp(offered_id(), modern.app_shortcuts));
     let pending = ctx.data_mut(|d| {
         let pending = d.get_temp::<(LayerAction, Section, usize)>(pending_id());
         d.remove::<(LayerAction, Section, usize)>(pending_id());
@@ -455,6 +466,9 @@ mod tests {
     #[test]
     fn a_right_click_on_a_layer_letter_offers_the_three_entries() {
         let ctx = egui::Context::default();
+        let (mut state, mut modern, audio) = setup();
+        modern.app_shortcuts = true;
+        run_pending(&ctx, &mut state, &mut modern, &audio);
         let mut at = egui::Pos2::ZERO;
         let mut texts = Vec::new();
         let mut frame = |events: Vec<egui::Event>| {
@@ -497,5 +511,44 @@ mod tests {
         frame(click(paste, egui::PointerButton::Primary));
         let chosen = ctx.data(|d| d.get_temp::<(LayerAction, Section, usize)>(pending_id()));
         assert_eq!(chosen, Some((LayerAction::Paste, Section::Piano, 0)));
+    }
+
+    #[test]
+    fn the_plugin_offers_no_menu() {
+        let ctx = egui::Context::default();
+        let (mut state, mut modern, audio) = setup();
+        modern.app_shortcuts = false;
+        run_pending(&ctx, &mut state, &mut modern, &audio);
+        let mut texts = 0;
+        for secondary in [true, false] {
+            let pos = egui::pos2(12.0, 12.0);
+            let event = |pressed| egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Secondary,
+                pressed,
+                modifiers: Default::default(),
+            };
+            let events = if secondary {
+                vec![egui::Event::PointerMoved(pos), event(true), event(false)]
+            } else {
+                Vec::new()
+            };
+            let input = egui::RawInput {
+                events,
+                ..Default::default()
+            };
+            let out = ctx.run(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    let letter = ui.button("A");
+                    layer_menu(&letter, Section::Piano, 0);
+                });
+            });
+            texts = out
+                .shapes
+                .iter()
+                .filter(|s| matches!(&s.shape, egui::Shape::Text(_)))
+                .count();
+        }
+        assert_eq!(texts, 1, "only the letter itself");
     }
 }

@@ -22,9 +22,8 @@ pub(super) fn layer_controls(
     accent: Color32,
 ) -> bool {
     let focused = kb.focus(section) == layer;
-    let letter = layer_button(ui, label, focused, accent).on_hover_text(format!(
-        "Select layer {label} (right-click: copy, paste, swap)"
-    ));
+    let letter =
+        layer_button(ui, label, focused, accent).on_hover_text(format!("Select layer {label}"));
     layer_menu(&letter, section, layer);
     if letter.clicked() {
         kb.select_layer(section, layer);
