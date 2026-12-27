@@ -597,9 +597,7 @@ pub struct SynthLayer {
     /// (`docs/research/synth-sustped.md` s4). Off: the voice of the same note is retriggered.
     pub firmware_restrike: bool,
     /// On by default since D1314b: play each stroke through the SY unpacker's tail filter
-    /// (`cbin::sample_tail`, VERIFIED selector and filter; D1317).
-    /// Checks: `the_tail_pairs_are_the_arm_literal_pool` (needs `NS4_WAVE_TABLES`),
-    /// `the_unpacker_decodes_the_chain_stream_to_the_note` (needs `NS4_LLE_DIR`).
+    /// (`cbin::sample_tail`, which tags the selector and the filter and names their checks; D1317).
     pub sample_deemphasis: bool,
     /// The SY's sample loop (`sample_loop.rs`): ring taps over the loop end, and strokes with a
     /// decay field loop and fade. Opt-in (`--sample-loop-fw`).

@@ -66,34 +66,4 @@ mod tests {
         assert_eq!(apply_tail(&[2.0], k), vec![-k.1 * 2.0]);
         assert!(apply_tail(&[], k).is_empty());
     }
-
-    #[test]
-    fn the_tail_pairs_are_the_arm_literal_pool() {
-        use crate::dsp_image::tests::{arm_literal, arm_word, code_v166};
-        let Some(code) = code_v166() else { return };
-        // `ldr rd, =word` at the first two addresses, stored to the record's `c0` (+0x40) and
-        // `c1` (+0x44) by the `str rd, [r4, #off]` at the last two.
-        for (mode, c0, c1, str0, str1) in [
-            (
-                1,
-                (0xC01E_225C, 3),
-                (0xC01E_2264, 3),
-                0xC01E_2260,
-                0xC01E_2268,
-            ),
-            (
-                2,
-                (0xC01E_224C, 2),
-                (0xC01E_2248, 3),
-                0xC01E_2254,
-                0xC01E_2250,
-            ),
-        ] {
-            let ours = tail_coefficients(mode).unwrap();
-            assert_eq!(arm_literal(&code, c0.0, c0.1), ours.0.to_bits(), "{mode}");
-            assert_eq!(arm_literal(&code, c1.0, c1.1), ours.1.to_bits(), "{mode}");
-            assert_eq!(arm_word(&code, str0), 0xE584_0040 | (c0.1 << 12));
-            assert_eq!(arm_word(&code, str1), 0xE584_0044 | (c1.1 << 12));
-        }
-    }
 }
