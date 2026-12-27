@@ -343,7 +343,7 @@ pub struct FirmwareFx {
     /// and the ARM table `0xC02BB530` is a tap size multiplier, not T60. Not in `FX_PORT_NAMES`.
     pub reverb_ring_words: bool,
     /// The program reverb (`reverb`) computes in `f32` instead of the DSP's 40-bit registers: the
-    /// same routines, cheaper, and no longer word for word with the DSP (D0000). On by default;
+    /// same routines, cheaper, and no longer word for word with the DSP (D1775). On by default;
     /// `--legacy-reverb-f32`, `--legacy-fx-ports` and `--legacy-all` restore the 40 bits. Not in
     /// `FX_PORT_NAMES`.
     pub reverb_f32: bool,

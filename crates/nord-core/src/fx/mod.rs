@@ -547,6 +547,10 @@ pub struct LayerFxChain {
     /// The firmware multi-tap reverb (`firmware_fx.reverb`, `kRvbType` 2..11), built when first
     /// needed and retyped in place afterwards.
     fw_reverb_multi: Option<reverb_format::MultiReverb>,
+    /// The two reverbs above in the other register format (`FirmwareFx::reverb_f32`), reserved
+    /// with them so that a format change only swaps.
+    fw_reverb_spare: Option<reverb_format::SpringReverb>,
+    fw_reverb_multi_spare: Option<reverb_format::MultiReverb>,
     fw_comp_amount: f32,
     /// `kCmpResponse` last written to the firmware compressor (opt-in `compressor_response`).
     fw_comp_fast: bool,
@@ -742,6 +746,8 @@ impl LayerFxChain {
             fw_lp24: None,
             fw_reverb: None,
             fw_reverb_multi: None,
+            fw_reverb_spare: None,
+            fw_reverb_multi_spare: None,
             fw_comp_amount: 0.0,
             fw_comp_fast: false,
             fw_comp_limiter: false,

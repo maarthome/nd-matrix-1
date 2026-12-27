@@ -6,4 +6,4 @@
 - **Decision:** `FirmwareFx::reverb_f32` is on by default. `--legacy-reverb-f32` restores the 40-bit path; `--legacy-fx-ports` and `--legacy-all` imply it.
 - **Why:** median block time over the factory programs falls by 9 %, programs with p99 over 2.6 ms fall from 19 to 3; the difference stays under -94 dBFS and 0.12 dB of level ([reverb-f32-default](../research/reverb-f32-default.md)).
 - **Alternatives:** keep the 40-bit default (cost). Drop the 40-bit path (it is the only one checked against the DSP).
-- **Impact:** the default is no longer word for word with the DSP. `--legacy-reverb-f32` is, and keeps the golden tests. New file `fx/reverb_format.rs`; `ns4 bench` output hashes change.
+- **Impact:** the default is no longer word for word with the DSP. `--legacy-reverb-f32` is, and keeps the golden tests. New file `fx/reverb_format.rs`; each chain reserves both formats (about 1.2 MB more) so that a change on the audio thread allocates nothing; `ns4 bench` output hashes change.

@@ -132,21 +132,61 @@ impl MultiReverb {
 }
 
 impl LayerFxChain {
-    /// Sets the register format of the program reverb and rebuilds reverbs already allocated in
-    /// the other one. Allocates: call it where options are applied, not on the audio thread.
+    /// Sets the register format of the program reverb. With reserved reverbs
+    /// (`reserve_firmware_stages`) this only swaps and clears them, so it may run on the audio
+    /// thread (`FirmwareOptions::apply_exact`).
     pub(crate) fn set_reverb_format(&mut self, f32_format: bool) {
         self.firmware_fx.reverb_f32 = f32_format;
-        if let Some(r) = &mut self.fw_reverb {
-            if r.is_f32() != f32_format {
-                *r = SpringReverb::new(f32_format, r.rvb_type());
-            }
-        }
-        if let Some(r) = &mut self.fw_reverb_multi {
-            if r.is_f32() != f32_format {
-                if let Some(new) = MultiReverb::new(f32_format, r.rvb_type()) {
-                    *r = new;
+        self.select_reverb_format();
+    }
+
+    /// Makes the reverbs of `firmware_fx.reverb_f32` the running ones. The incoming instance is
+    /// re-initialised in place, so it starts as a new one does. Without a reserved spare (a chain
+    /// that was never reserved) the old instance is dropped and the next frame builds one.
+    pub(super) fn select_reverb_format(&mut self) {
+        let f32_format = self.firmware_fx.reverb_f32;
+        if let Some(active) = &mut self.fw_reverb {
+            if active.is_f32() != f32_format {
+                match &mut self.fw_reverb_spare {
+                    Some(spare) if spare.is_f32() == f32_format => {
+                        spare.set_type(active.rvb_type());
+                        std::mem::swap(active, spare);
+                    }
+                    _ => self.fw_reverb = None,
                 }
             }
+        }
+        if let Some(active) = &mut self.fw_reverb_multi {
+            if active.is_f32() != f32_format {
+                match &mut self.fw_reverb_multi_spare {
+                    Some(spare) if spare.is_f32() == f32_format => {
+                        spare.set_type(active.rvb_type());
+                        std::mem::swap(active, spare);
+                    }
+                    _ => self.fw_reverb_multi = None,
+                }
+            }
+        }
+    }
+
+    /// Allocates both firmware reverbs in both formats once, so that the first block, a type
+    /// change (D480) and a format change (D1775) allocate nothing. Called by
+    /// [`LayerFxChain::reserve_firmware_stages`].
+    pub(super) fn reserve_firmware_reverbs(&mut self) {
+        self.select_reverb_format();
+        let f32_format = self.firmware_fx.reverb_f32;
+        let first = FwReverbMulti::TYPES[0];
+        if self.fw_reverb.is_none() {
+            self.fw_reverb = Some(SpringReverb::new(f32_format, 0));
+        }
+        if self.fw_reverb_multi.is_none() {
+            self.fw_reverb_multi = MultiReverb::new(f32_format, first);
+        }
+        if self.fw_reverb_spare.is_none() {
+            self.fw_reverb_spare = Some(SpringReverb::new(!f32_format, 0));
+        }
+        if self.fw_reverb_multi_spare.is_none() {
+            self.fw_reverb_multi_spare = MultiReverb::new(!f32_format, first);
         }
     }
 }
@@ -180,6 +220,54 @@ mod tests {
         assert_eq!(formats(&c), [Some(false); 2]);
         c.process_frame([0.1; 2]);
         assert_eq!(formats(&c), [Some(false); 2], "no rebuild while rendering");
+    }
+
+    /// The reverb instances themselves (the chain's rate converter keeps its own history).
+    #[test]
+    fn a_swapped_in_reverb_renders_like_a_new_one() {
+        fn run(mut frame: impl FnMut([f32; 2]) -> [f32; 2]) -> Vec<[u32; 2]> {
+            (0..8_000)
+                .map(|n| {
+                    let x = if n < 2_000 {
+                        (n as f32 * 0.07).sin() * 0.4
+                    } else {
+                        0.0
+                    };
+                    frame([x, x]).map(f32::to_bits)
+                })
+                .collect()
+        }
+        for target in [true, false] {
+            let mut c = chain(ReverbModel::Hall, target);
+            c.reverb_color = ReverbColor::Bright;
+            c.reserve_firmware_stages();
+            // both instances run before the change back
+            render(&mut c, 2_000, 4_000);
+            c.set_reverb_format(!target);
+            render(&mut c, 2_000, 4_000);
+            c.set_reverb_format(target);
+
+            let spring = c.fw_reverb.as_mut().expect("reserved");
+            let multi = c.fw_reverb_multi.as_mut().expect("reserved");
+            assert_eq!([spring.is_f32(), multi.is_f32()], [target; 2]);
+            let mut new_spring = SpringReverb::new(target, spring.rvb_type());
+            let mut new_multi = MultiReverb::new(target, multi.rvb_type()).expect("covered");
+            spring.set_color(2);
+            new_spring.set_color(2);
+            multi.set_color(2);
+            new_multi.set_color(2);
+            for r in [&mut *spring, &mut new_spring] {
+                r.set_amount(64.0, true);
+            }
+            for r in [&mut *multi, &mut new_multi] {
+                r.set_ring_words(true);
+                r.set_amount(64.0, true);
+            }
+            let got = run(|x| spring.process_frame(x));
+            assert_eq!(got, run(|x| new_spring.process_frame(x)), "spring {target}");
+            let got = run(|x| multi.process_frame(x));
+            assert_eq!(got, run(|x| new_multi.process_frame(x)), "multi {target}");
+        }
     }
 
     /// Frames of a noise burst and then silence through a chain's reverb stage.

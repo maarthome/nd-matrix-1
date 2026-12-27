@@ -56,7 +56,7 @@ No program's level moves by more than 0.12 dB and the difference stays under -94
 ## Implications
 
 - The default output is no longer word for word with the DSP. `--legacy-reverb-f32` is, and `tests_fw_rvb_golden.rs` and `tests_fw_rvbm_golden.rs` still check that path.
-- Each instance keeps one format; `set_reverb_format` rebuilds reserved reverbs where options are applied, so the audio thread does not allocate.
+- `FirmwareOptions::apply_exact` runs on the audio thread, so every chain reserves both formats and a change only swaps and clears them (`tests/no_alloc_audio_path.rs`). The spare pair adds about 156 KB a chain, 1.2 MB over the eight.
 
 ## Follow-ups
 
