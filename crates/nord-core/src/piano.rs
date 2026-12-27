@@ -878,9 +878,9 @@ pub struct PianoLayer {
     retired_sound: Option<Arc<NpnoSound>>,
     /// `--legacy-sound-change-cut`: a new bank stops every voice.
     ///
-    /// VERIFIED (ARM harness, `tools/arm_program_switch.py`,
+    /// EMPIRICAL (ARM harness, `tools/arm_program_switch.py`,
     /// `docs/research/program-change-voices.md`): a program change writes no word of a sounding
-    /// voice and sends its release at key up.
+    /// voice and sends its release at key up. The tool prints the words; no check compares them.
     pub cut_on_sound_change: bool,
     /// Firmware level law (default `true`): `.npno` sounds with a parsed level model start the
     /// voices the firmware starts, each with the gain `level_q23 / 2^23`
@@ -952,18 +952,20 @@ pub struct PianoLayer {
     /// The caller's gain of each key's last strike (the keyboard zone crossfade), which the
     /// String Res voices of that key take.
     strike_gain: [f32; 128],
+    /// Coefficients of the voice meters at `sample_rate`, worked out once.
+    meter_step: key_up_level::MeterStep,
     /// Key-up sample (note-off stroke) with the firmware level ratio and decay on the engine
     /// envelope path (`piano/slew_voice.rs::key_up_decay_tau_s`, `docs/research/piano-release-voice.md`):
     /// amplitude `F15` (1.0, 0.922 at velocity 127) in the units of the note amplitude `level`,
     /// instead of `0.30 * level`, and time constant 0.2426 s instead of 1.15 s. No effect with
-    /// `firmware_slew` (that path already plays the record). Default `false` (D1760: the level does not
-    /// follow the faded note, so a held note swells back at key-up).
+    /// `firmware_slew` (that path already plays the record). Default `true`: the level follows the
+    /// note's meter as on the hardware (`key_up_level.rs`).
     pub firmware_key_up: bool,
     /// The SMP's hold decay `F+7` on a held `.npno` voice of the firmware level law, before its
-    /// loop region (inside it `F+6` replaces it). Default `true`: VERIFIED SMP law; EMPIRICAL
-    /// envelope within 1.0 dB of the LLE (D1726, `docs/research/piano-hold-decay.md`). The slew path
+    /// loop region (inside it `F+6` replaces it). Default `true`: EMPIRICAL (SMP law
+    /// read on the oracle, `tools/smp_slew_scn.py edges` only writes the scenario; envelope within
+    /// 1.0 dB of the LLE, D1726, `docs/research/piano-hold-decay.md`). The slew path
     /// (`firmware_slew`) has it already. `--legacy-piano-hold-decay` turns it off.
-    /// The SMP law is checked by `tools/smp_slew_scn.py edges`.
     pub firmware_hold_decay: bool,
     /// At the edges of a `.npno` stroke the SMP kernel reads the samples the hardware voice has
     /// there (`stream_edge`): the record's history before the start and the loop start after the
@@ -975,8 +977,8 @@ pub struct PianoLayer {
     /// the ASSUMED 3.5 / 7 / 11.5 cent second read. Default `false` (D22).
     pub firmware_unison: bool,
     /// Notes struck with the damper pedal down take the firmware voice list too (the same
-    /// voices and gains as with the pedal up, `piano/pedal_voices.rs`, VERIFIED by the ARM run
-    /// `tools/arm_piano_pedal.py`) instead of the legacy damper-stroke path. Default `true`
+    /// voices and gains as with the pedal up, `piano/pedal_voices.rs`, EMPIRICAL: one ARM run
+    /// of `tools/arm_piano_pedal.py`, which prints and compares nothing) instead of the legacy damper-stroke path. Default `true`
     /// since D262 (issue #679: the legacy path starts one voice where the firmware starts two,
     /// about 6 dB quieter); the pedal-down key-up record placement stays unmodelled and the
     /// engine's own sustain logic releases the voices.
@@ -993,8 +995,9 @@ pub struct PianoLayer {
     /// voices, `piano/pedal_restrike.rs`, `docs/research/piano-pedal-keyup.md` s3), and the lift
     /// plays one key-up sample per note. Default `true` (D282, owner-approved flip of D263);
     /// `false` (`--legacy-piano-pedal-restrike`) damps the previous instance with its soft release.
-    /// VERIFIED on the ARM run (`tools/arm_piano_keyup.py --scenario d --skip-spin`): the hold word
-    /// on the old pair, both pairs released with the 44 ms word at the lift, one key-up start.
+    /// EMPIRICAL (one ARM run of `tools/arm_piano_keyup.py --scenario d --skip-spin`): the hold word
+    /// on the old pair, both pairs released with the 44 ms word at the lift, one key-up start. The
+    /// tool prints the records; no check compares them with the port.
     pub firmware_pedal_restrike: bool,
     /// Play the Soft / Mid / Bright timbre as the firmware does: a gain per note from the ROM tables of
     /// `kEq` (`piano/timbre_gain.rs`, VERIFIED by the ARM run, `docs/research/piano-timbre-gain.md`)
@@ -1128,8 +1131,9 @@ impl PianoLayer {
             resonance_tables: None,
             resonance_tables_tried: false,
             strike_gain: [1.0; 128],
+            meter_step: key_up_level::MeterStep::new(sample_rate),
             shaped_tables_tried: false,
-            firmware_key_up: false,
+            firmware_key_up: true,
             firmware_hold_decay: true,
             firmware_stream_edges: true,
             firmware_unison: false,
@@ -1431,7 +1435,10 @@ impl PianoLayer {
                 let model = snd.firmware_level.as_ref()?;
                 let soft = self.soft_key_up();
                 let res = self.struck_string_res(note);
-                let law = self.level_x_law();
+                let law = npno_level::XLaw {
+                    meter_db: self.key_up_attenuation_db(note),
+                    ..self.level_x_law()
+                };
                 let (record, q23) =
                     model.key_up_dyn(effective_note, velocity, touch, soft, res, law)?;
                 snd.strokes.get(usize::from(record))?;
@@ -1885,6 +1892,7 @@ impl PianoLayer {
         };
 
         let smp_gain_unit = self.smp_gain_unit();
+        let meter = self.meter_step;
         let mut dec_release_sample: Option<f32> = None;
         let mut dec_record_key_up: Option<f32> = None;
         let mut dec_soft: Option<f32> = None;
@@ -2005,7 +2013,13 @@ impl PianoLayer {
             };
             if !v.is_release_sample {
                 let level = v.amp * v.env;
-                v.meter.push(sig_l * level, sig_r * level, sample_rate);
+                // With the slew, its gain is the voice's whole level (`0.21875 * F15` at hold).
+                let level = if v.slew.is_active() {
+                    slew_l.max(slew_r) / slew_voice::HOLD_GAIN
+                } else {
+                    level
+                };
+                v.meter.push(sig_l * level, sig_r * level, meter);
             }
             let [pan_l, pan_r] = v.firmware_pan.unwrap_or([1.0; 2]);
             sum_l += sig_l * voice_gain * slew_l * pan_l;
