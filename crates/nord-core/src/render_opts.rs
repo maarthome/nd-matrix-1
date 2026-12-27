@@ -608,8 +608,8 @@ pub struct FirmwareOptions {
     /// engine envelope path, opt-in; D226; default from D1594 until issue #1721).
     pub piano_key_up: bool,
     /// `PianoLayer::firmware_hold_decay`, the SMP's hold decay on a held piano voice (default,
-    /// VERIFIED SMP law, D1726; `--legacy-piano-hold-decay` turns it off). The law is checked by
-    /// `tools/smp_slew_scn.py edges`.
+    /// EMPIRICAL SMP law, D1726, see `PianoLayer::firmware_hold_decay`;
+    /// `--legacy-piano-hold-decay` turns it off).
     pub piano_hold_decay: bool,
     /// `--piano-stream-edges`: `PianoLayer::firmware_stream_edges`, the hardware's samples at the
     /// start (four positions early) and loop seam of a `.npno` stroke (on by default since D1314b, see
@@ -721,7 +721,8 @@ pub struct FirmwareOptions {
     /// (default on, VERIFIED: `docs/research/arm-tick-timers.md`, D131);
     /// `--legacy-1khz-tick` restores the 1 ms tick. The arp gate (`--no-arp-gate`, D168) and PUMP
     /// (OQ36) are not part of this switch.
-    /// Checked by `tools/arm_tick_probe.py` (`timers`).
+    /// Checked by `tests::measured_delays_match_the_keydelay_table` (Vox) and
+    /// `tests::the_control_tick_is_the_rate_the_arm_gives_the_timer_set_up` (de-zipper).
     pub measured_tick: bool,
     /// The sustain pedal (CC 64) also holds the three synth layers (`PedalState::sustped`), on by
     /// default since D1314: the firmware default of the SUSTPED bit is on and each program carries
@@ -983,7 +984,7 @@ pub struct FirmwareOptions {
     /// `--sample-kernel key|ratio`: the `SAMPLES` oscillator picks its 12-tap kernel with the
     /// firmware key rule (`sinc::key_rule`; VERIFIED run and key field, D40) instead of the
     /// ASSUMED ratio rule. On by default; `ratio` (and `--legacy-all`) selects the old rule.
-    /// Checked by `tools/arm_sy_kernel_rule.py`.
+    /// Checked by `tests::rule_matches_the_firmware_runs_for_every_key`.
     pub sample_kernel_key: bool,
     /// `--sample-pitch fw|equal`: the `SAMPLES` oscillator takes its zone, step, kernel key,
     /// fine tune, Fast Atk start and glide / vibrato / Legato pitch from the firmware (VERIFIED,
