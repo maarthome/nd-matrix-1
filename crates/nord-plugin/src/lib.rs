@@ -13,6 +13,8 @@ pub mod auto_library;
 pub mod aux_pedal_params;
 mod core_sync;
 pub mod editor;
+#[cfg(test)]
+mod env_rearm_tests;
 pub mod firmware_params;
 pub mod fx_extra_params;
 pub mod fx_params;
