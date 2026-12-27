@@ -99,8 +99,7 @@ pub fn compare(interrupts: &[Interrupt], native: &Native<'_>) -> Report {
                 // the engine's own routine, on a window that starts `CENTER` taps back
                 let window: Vec<f32> = (0..w.len()).map(tap).collect();
                 let phase = at_dsp - at_dsp.floor();
-                let plain =
-                    k.interpolate(&window, CENTER as f64 + phase) * gain / k.cutoff() as f32;
+                let plain = k.interpolate(&window, CENTER as f64 + phase) * gain / k.cutoff();
                 r.peak = r.peak.max(got.abs());
                 r.max_ext40[half] = r.max_ext40[half].max((exact - got).abs());
                 r.max_engine[half] = r.max_engine[half].max((trim(plain) - got).abs());
