@@ -922,6 +922,7 @@ pub struct PianoLayer {
     /// loop region (inside it `F+6` replaces it). Default `true`: VERIFIED SMP law; EMPIRICAL
     /// envelope within 1.0 dB of the LLE (D1726, `docs/research/piano-hold-decay.md`). The slew path
     /// (`firmware_slew`) has it already. `--legacy-piano-hold-decay` turns it off.
+    /// The SMP law is checked by `tools/smp_slew_scn.py edges`.
     pub firmware_hold_decay: bool,
     /// At the edges of a `.npno` stroke the SMP kernel reads the samples the hardware voice has
     /// there (`stream_edge`): the record's history before the start and the loop start after the
