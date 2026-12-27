@@ -147,7 +147,8 @@ pub fn show(ui: &mut egui::Ui, ports: &MidiPorts) {
                 None => ports.select(MidiChoice::Off),
             }
         }
-        if ui.button("Rescan").clicked() {
+        let hover = "Look for MIDI outputs plugged in after the start";
+        if super::midi_ports::rescan_button(ui, hover).clicked() {
             ports.rescan();
         }
     });
