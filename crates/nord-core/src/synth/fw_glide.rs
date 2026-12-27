@@ -23,7 +23,7 @@ const PER_SEMITONE: f64 = 0.03;
 /// VERIFIED (D237): one pass is [`STRIP_PASS_FRAMES`] = 2 frames at 43,402.34 Hz (test
 /// `tests_pass_period::settled_tables_fit_two_frames_per_pass_on_every_knob`: the oracle's settled
 /// envelope coefficients reproduce the firmware's displayed times with 2 frames a pass).
-pub(super) const PASSES_PER_SEC: f64 = SY_FRAME_RATE_HZ as f64 / STRIP_PASS_FRAMES as f64;
+const PASSES_PER_SEC: f64 = SY_FRAME_RATE_HZ as f64 / STRIP_PASS_FRAMES as f64;
 
 /// Glide speed in semitones per second for a knob value `raw` (`0..=127`) and a note that has
 /// `distance` semitones to go. `None` at `raw = 0`: the pitch jumps.

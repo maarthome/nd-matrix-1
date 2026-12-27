@@ -56,6 +56,7 @@ mod layer_init;
 mod live_slots;
 mod midi_dispatch;
 mod midi_menu;
+mod midi_nrpn;
 mod midi_out;
 pub use block::{FxJob, BLOCK_MAX};
 mod mix;

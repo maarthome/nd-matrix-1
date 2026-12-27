@@ -9,13 +9,12 @@ updated_at: 2026-12-27T04:40:00Z
 ---
 
 ## Context
-A run of the full gates and of the `nord-core` library tests with the OS v1.66 image on merged `main` found tests that PRs merged close together had broken. Each PR was correct on its own base.
+A run of the full gates and of the `nord-core` library tests with the local firmware images on merged `main` found tests that PRs merged close together had broken. PR 1854 repaired the failures without firmware while this work was open; what is left needs a local image.
 
 ## Higher Goal
 `main` passes its tests, with and without the local firmware images.
 
 ## Acceptance Criteria
-- [x] The three `nord-core` failures without firmware pass
 - [x] The three `synth::tests_boxxx_default` failures with the firmware image pass
 - [x] The OLED strings test no longer reads a deleted file
 
@@ -23,8 +22,5 @@ A run of the full gates and of the `nord-core` library tests with the OS v1.66 i
 Engine behaviour and defaults.
 
 ## Summary of Changes
-- Run switches test: `synth_ladder_oversample` (D1731) is in the opt-in set.
-- Glide pass test: reads `PASSES_PER_SEC` instead of parsing source text.
-- Amp gain ladder test: Filter Drive off, so velocity does not scale its curve.
 - Boxxx default tests: the comparison layer starts from the current engine defaults, so later defaults (`fw_env_law_ladder`, and with an OS update file stage Unison, wave bank, ladder makeup) no longer fail them.
 - OLED strings test: dropped the check of the deleted panel hint table.
