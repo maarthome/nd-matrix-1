@@ -16,10 +16,10 @@ Every default behaviour is backed by the firmware or says why not.
 
 ## Acceptance Criteria
 - [x] Every tag block in `crates/` in one of three lists, committed as CSV with counts
-- [ ] Rows settled, ordered by audible effect (follow-up work)
 
 ## Out of Scope
 Changing any tag or value.
+Settling the rows, ordered by audible effect (follow-up work).
 
 ## Summary of Changes
 `docs/research/provenance-classes.md` and `docs/research/data/provenance-classes.csv`.

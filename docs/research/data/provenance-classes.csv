@@ -13,7 +13,6 @@ crates/nord-core/src/organ/output_level.rs,31,"Chain,",ASSUMED,firmware_or_lle,3
 crates/nord-core/src/organ/output_level.rs,140,fn organ_chain_bus_gain,ASSUMED,firmware_or_lle,3,y,full scale convention traceable in LLE
 crates/nord-core/src/organ/rotary.rs,1,//!,ASSUMED,firmware_or_lle,3,y,rotor speeds and delays in DSP image
 crates/nord-core/src/organ/scanner.rs,1,//!,ASSUMED,firmware_or_lle,3,y,scanner is in DSP processor
-crates/nord-core/src/piano/downstream.rs,19,const LEGACY_SAMPLE_SCALE,ASSUMED,firmware_or_lle,3,y,piano output scale measurable in LLE
 crates/nord-core/src/piano/fw_laws.rs,8,const RELEASE_TAU_S,ASSUMED,firmware_or_lle,3,y,release times are firmware laws
 crates/nord-core/src/render_opts.rs,981,field synth_knob_laws,EMPIRICAL,firmware_or_lle,3,y,knob index laws from ARM run
 crates/nord-core/src/render_opts.rs,1018,field synth_velocity_fw,ASSUMED+EMPIRICAL,firmware_or_lle,3,y,velocity multiply checkable on DSP oracle
@@ -25,6 +24,7 @@ crates/nord-core/src/synth/p_table.rs,132,const FITTED,EMPIRICAL,firmware_or_lle
 crates/nord-core/src/synth/p_table.rs,247,const SAW,EMPIRICAL,firmware_or_lle,3,y,Saw level and cutoff measurable on LLE
 crates/nord-core/src/synth/p_type.rs,6,fn type_cutoff_scale,EMPIRICAL,firmware_or_lle,3,y,Filter type cutoffs measurable on LLE
 crates/nord-core/src/synth_wavetable.rs,1,//!,ASSUMED,firmware_or_lle,3,y,Hardware waves are in firmware image
+crates/nord-core/src/piano/downstream.rs,19,const LEGACY_SAMPLE_SCALE,ASSUMED,firmware_or_lle,3,n,piano output scale measurable in LLE
 crates/nord-sharc/src/audio_clock.rs,50,const FRAMES_PER_PASS,ASSUMED+EMPIRICAL,firmware_or_lle,3,n,DSP image DMA setup gives frames per pass
 crates/nord-sharc/src/core/memory.rs,17,const MODE1_SSE,ASSUMED,firmware_or_lle,3,n,image runs show SSE bit removes offset
 crates/nord-sharc/src/runner/audio_bus_node.rs,1,//!,ASSUMED,firmware_or_lle,3,n,receive descriptors and runs show wiring
@@ -1056,246 +1056,246 @@ crates/nord-tools/src/reverb_default_check.rs,238,let k = HOST_FS / FW_FS;,EMPIR
 crates/nord-tools/src/smp_stream.rs,14,const HEADER_BYTES,EMPIRICAL,firmware_or_lle,0,n,Stroke header size is in firmware parser
 crates/nord-tools/src/synth_usage/raw_bits.rs,1,//!,EMPIRICAL,firmware_or_lle,0,n,Synth field offsets are firmware format
 crates/nord-tools/src/synth_usage/raw_bits.rs,20,const FIELDS,EMPIRICAL,firmware_or_lle,0,n,Synth field widths are firmware tables
-crates/nord-arm/src/cpu/arm.rs,5,const CP15_CACHE_TYPE,ASSUMED,needs_keyboard,,,real core ID register value from TRM
-crates/nord-arm/src/cpu/mod.rs,59,const CP15_ID,ASSUMED,needs_keyboard,,,real core ID register value from TRM
-crates/nord-arm/src/machine/boot.rs,110,"self.add_hook(self.layout.board_config_query, Hook::BoardCon",ASSUMED,needs_keyboard,,,board configuration value is board hardware
-crates/nord-arm/src/machine/boot.rs,116,"self.add_hook(self.layout.spi_count_check, Hook::ZeroR5);",ASSUMED,needs_keyboard,,,hardware SPI count value unseen on boot
-crates/nord-arm/src/machine/converter_census_tests.rs,14,const PDIR,ASSUMED,needs_keyboard,,,McASP register map from TRM
-crates/nord-arm/src/machine/flash_dev.rs,55,field size_log2,ASSUMED,needs_keyboard,,,real flash part geometry and lanes
-crates/nord-arm/src/machine/flash_dev.rs,59,field lanes,ASSUMED,needs_keyboard,,,real flash part geometry and lanes
-crates/nord-arm/src/machine/flash_dev.rs,83,const ERASED,ASSUMED,needs_keyboard,,,erased flash value is chip behaviour
-crates/nord-arm/src/machine/flash_dev.rs,157,fn decode,ASSUMED,needs_keyboard,,,whether lanes are separate chips is board fact
-crates/nord-arm/src/machine/flash_dev.rs,219,fn cfi_word,ASSUMED,needs_keyboard,,,CFI table values need the real part
-crates/nord-arm/src/machine/hooks.rs,57,"GpioReady,",ASSUMED,needs_keyboard,,,real DSP response timing
-crates/nord-arm/src/machine/hooks.rs,61,"StatusReady,",ASSUMED,needs_keyboard,,,real DSP response timing
-crates/nord-arm/src/machine/irq.rs,12,const RESUMED_TICK_STEP,ASSUMED,needs_keyboard,,,real timer rate within handlers
-crates/nord-arm/src/machine/keybed.rs,34,const SCAN_EVENT,ASSUMED,needs_keyboard,,,PRUSS event source needs datasheet or scope
-crates/nord-arm/src/machine/keybed.rs,39,const EVENTS_PER_TICK,ASSUMED,needs_keyboard,,,PRUSS event source needs datasheet or scope
-crates/nord-arm/src/machine/regs.rs,43,const PDIN_IDLE,ASSUMED,needs_keyboard,,,board pull-up level not measured
-crates/nord-arm/src/machine/regs.rs,56,const MCASP1_XSTAT,ASSUMED,needs_keyboard,,,McASP status behaviour of real chip
-crates/nord-arm/src/machine/sb/exec_alu.rs,1,//!,ASSUMED,needs_keyboard,,,interpreter equivalence to real ARM core unshown
-crates/nord-arm/src/machine/sb/exec_flow/fast.rs,1,//!,ASSUMED,needs_keyboard,,,interpreter equivalence to real ARM core unshown
-crates/nord-arm/src/machine/sb/exec_flow/fast.rs,56,const LONG_MUL,ASSUMED,needs_keyboard,,,interpreter equivalence to real ARM core unshown
-crates/nord-arm/src/machine/sb/exec_flow/fast.rs,60,const CLZ,ASSUMED,needs_keyboard,,,interpreter equivalence to real ARM core unshown
-crates/nord-arm/src/machine/sb/exec_flow/fast.rs,63,const LDM_PC,ASSUMED,needs_keyboard,,,interpreter equivalence to real ARM core unshown
-crates/nord-arm/src/machine/sb/exec_flow/fast.rs,66,const BL,ASSUMED,needs_keyboard,,,interpreter equivalence to real ARM core unshown
-crates/nord-arm/src/machine/sb/exec_flow/psr.rs,1,//!,ASSUMED,needs_keyboard,,,interpreter equivalence to real ARM core unshown
-crates/nord-arm/src/machine/sb/exec_flow/psr.rs,26,const CTRL_MASK,ASSUMED,needs_keyboard,,,interpreter equivalence to real ARM core unshown
-crates/nord-arm/src/machine/sb/flagopt/effect.rs,1,//!,ASSUMED,needs_keyboard,,,flag effects assumed to match hardware
-crates/nord-arm/src/machine/sb/loopshape.rs,108,const EQ,ASSUMED,needs_keyboard,,,ARM architecture condition codes
-crates/nord-arm/src/machine/sb/loopshape.rs,111,const CS,ASSUMED,needs_keyboard,,,ARM architecture condition codes
-crates/nord-arm/src/machine/sb/lower_dp.rs,67,mod opc,ASSUMED,needs_keyboard,,,ARM architecture semantics as interpreter implements
-crates/nord-arm/src/machine/sb/lower_dp.rs,87,const PC_AHEAD,ASSUMED,needs_keyboard,,,ARM architecture semantics as interpreter implements
-crates/nord-arm/src/machine/sb/lower_mem.rs,61,const FLAG_U,ASSUMED,needs_keyboard,,,ARM architecture semantics as interpreter implements
-crates/nord-arm/src/machine/sb/lower_mem.rs,70,const FLAG_P,ASSUMED,needs_keyboard,,,ARM architecture semantics as interpreter implements
-crates/nord-arm/src/machine/sb/lower_mem.rs,81,const FLAG_WB,ASSUMED,needs_keyboard,,,ARM architecture semantics as interpreter implements
-crates/nord-arm/src/machine/sb/lower_mem.rs,92,const FLAG_REG,ASSUMED,needs_keyboard,,,ARM architecture semantics as interpreter implements
-crates/nord-arm/src/machine/sb/lower_mem/literal.rs,47,let base = insn.pc.wrapping_add(if m(118) { 4 } else { 8 });,ASSUMED,needs_keyboard,,,ARM architecture semantics as interpreter implements
-crates/nord-arm/src/machine/system.rs,22,"self.add_hook(self.layout.board_attach, Hook::BoardPresent);",ASSUMED,needs_keyboard,,,board presence is board hardware
-crates/nord-arm/src/machine/uart.rs,13,const LSR,ASSUMED,needs_keyboard,,,UART bits from TRM unread by firmware
-crates/nord-arm/src/machine/uart.rs,21,const LSR_IDLE,ASSUMED,needs_keyboard,,,UART bits from TRM unread by firmware
-crates/nord-core/src/engine/organ_trigger.rs,17,const LOW_TRIGGER_DELAY_SEC,ASSUMED,needs_keyboard,,,key travel delay needs keybed recording
-crates/nord-core/src/engine/pedals.rs,17,const HALF_PEDAL_MIN,ASSUMED,needs_keyboard,,,analog pedal travel threshold needs real pedal
-crates/nord-core/src/fx/fw_leslie_core.rs,122,fn dag_next_signed,EMPIRICAL,needs_keyboard,,,chip signed compare behaviour from simulator
-crates/nord-core/src/fx/fw_pe_ops.rs,1,//!,EMPIRICAL,needs_keyboard,,,ALU flag semantics are chip behaviour
-crates/nord-core/src/fx/fw_pe_ops.rs,239,const RECIPS_SEED,EMPIRICAL,needs_keyboard,,,RECIPS seed table is chip behaviour
-crates/nord-core/src/fx/fw_pump_clock.rs,138,const SYNC_STEPS,EMPIRICAL,needs_keyboard,,,remaining claim matches one hardware clip
-crates/nord-core/src/fx/fw_rvbm.rs,161,fn set_signed_bounds,ASSUMED,needs_keyboard,,,flagged address read undecidable without chip
-crates/nord-core/src/fx/fw_rvbm_ring.rs,13,fn set_ring_words,ASSUMED,needs_keyboard,,,reverb tail needs hardware clip
-crates/nord-core/src/fx/fw_short_float.rs,1,//!,EMPIRICAL,needs_keyboard,,,FPACK format is chip behaviour
-crates/nord-core/src/fx/fw_short_float.rs,9,fn fpack,EMPIRICAL,needs_keyboard,,,FPACK rounding is chip behaviour
-crates/nord-core/src/fx/tests_fw_rvbm_color.rs,118,fn the_firmware_tail_per_type_and_colour_stays_within_three_percent_of_the_measured_values,EMPIRICAL,needs_keyboard,,,hardware reverb tail not measured
-crates/nord-core/src/fx/tests_mod2_hw_delay.rs,1,//!,ASSUMED,needs_keyboard,,,comparison against hardware clip
-crates/nord-core/src/fx/tests_mod2_hw_delay.rs,49,"let ms = copy_delays_ms(30, 64, 3.2);",EMPIRICAL,needs_keyboard,,,rate taken from hardware clip
-crates/nord-core/src/organ/keyclick.rs,1,//!,ASSUMED,needs_keyboard,,,click burst constants need instrument recording
-crates/nord-core/src/piano.rs,2137,if !self.pedal_noise_enabled {,ASSUMED,needs_keyboard,,,pedal noise samples not in firmware
-crates/nord-core/src/piano/key_up_level.rs,1,//!,ASSUMED,needs_keyboard,,,key up cap needs dry recording
-crates/nord-core/src/piano/key_up_level.rs,16,const KEY_UP_RATIO,ASSUMED,needs_keyboard,,,key up ratio needs recording
-crates/nord-core/src/piano/key_up_level.rs,20,const METER_TAU_S,ASSUMED,needs_keyboard,,,meter constant fitted for recording match
-crates/nord-core/src/piano/key_up_level.rs,23,const WINDOW_S,ASSUMED,needs_keyboard,,,sample window of recording based cap
-crates/nord-core/src/piano/key_up_level.rs,25,const SEARCH_S,ASSUMED,needs_keyboard,,,search window of recording based cap
-crates/nord-core/src/piano/pedal_noise/bank.rs,26,const BODY_MODES,ASSUMED,needs_keyboard,,,pedal body modes need recorded instrument
-crates/nord-core/src/piano/pedal_noise/bank.rs,71,"let spread = (spec.hz / 600.0).clamp(0.15, 0.8);",ASSUMED,needs_keyboard,,,noise panning needs recorded instrument
-crates/nord-core/src/piano/pedal_noise/event.rs,23,const MIN_FORCE,ASSUMED,needs_keyboard,,,pedal event response needs recording
-crates/nord-core/src/piano/pedal_noise/event.rs,52,const fn,ASSUMED,needs_keyboard,,,pedal event character needs recording
-crates/nord-core/src/piano/pedal_noise/mod.rs,1,//!,ASSUMED,needs_keyboard,,,pedal noise samples not in firmware
-crates/nord-core/src/piano/pedal_noise/mod.rs,25,const LEVEL,ASSUMED,needs_keyboard,,,pedal noise level needs recording
-crates/nord-core/src/piano/pedal_noise/mod.rs,31,const RUMBLE_LEVEL,ASSUMED,needs_keyboard,,,rumble needs recording
-crates/nord-core/src/piano/pedal_noise/mod.rs,38,const STRING_SEND,ASSUMED,needs_keyboard,,,string send needs recording
-crates/nord-core/src/piano/pedal_noise/mod.rs,41,const RUSTLE_BAND_HZ,ASSUMED,needs_keyboard,,,noise bands need recording
-crates/nord-core/src/piano/pedal_noise/mod.rs,49,const RUSTLE_GAIN,ASSUMED,needs_keyboard,,,noise mix needs recording
-crates/nord-core/src/piano/pedal_noise/mod.rs,283,fn switch_speed,ASSUMED,needs_keyboard,,,switch pedal motion needs real pedal
-crates/nord-core/src/piano/pedal_noise/speed.rs,7,const HALF_SPEED_TRAVEL_S,ASSUMED,needs_keyboard,,,foot speed needs real pedal
-crates/nord-core/src/piano/pedal_noise/speed.rs,11,const REST_UP,ASSUMED,needs_keyboard,,,pot slack needs real pedal
-crates/nord-core/src/piano/pedal_noise/speed.rs,16,const PAUSE_S,ASSUMED,needs_keyboard,,,movement pause needs real pedal
-crates/nord-core/src/piano/pedal_noise/voicing.rs,75,const SALAMANDER_RUMBLE_LEVEL,ASSUMED+EMPIRICAL,needs_keyboard,,,fit needs Nord pedal recording
-crates/nord-core/src/piano/pedal_noise/voicing.rs,85,const SALAMANDER_RUMBLE_COMMON_SHARE,EMPIRICAL,needs_keyboard,,,correlation needs Nord recording
-crates/nord-core/src/piano/pedal_noise/voicing.rs,97,field strings,ASSUMED,needs_keyboard,,,string send needs recording
-crates/nord-core/src/piano/pedal_noise/voicing.rs,113,const SALAMANDER_OTHER_GAIN,ASSUMED,needs_keyboard,,,soft sostenuto noise needs recording
-crates/nord-core/src/render_opts.rs,447,field organ_key_click,ASSUMED,needs_keyboard,,,click burst needs instrument recording
-crates/nord-core/src/render_opts_organ_click.rs,1,//!,ASSUMED,needs_keyboard,,,click burst needs instrument recording
-crates/nord-core/src/sinc/ext40.rs,1,//!,EMPIRICAL,needs_keyboard,,,simulator float rules need real chip
-crates/nord-lle/src/arm.rs,24,const TICK_INSNS,ASSUMED,needs_keyboard,,,Instructions per tick depend on real chip cycles
-crates/nord-lle/src/core_alias.rs,1,//!,ASSUMED,needs_keyboard,,,Cross core delivery timing needs real chip
-crates/nord-lle/src/fw_route/mod.rs,1,//!,ASSUMED,needs_keyboard,,,Board wiring between chips is not in images
-crates/nord-lle/src/fw_route/plan.rs,5,const SOURCES,ASSUMED+EMPIRICAL,needs_keyboard,,,Transmitter to receive block wiring is board level
-crates/nord-lle/src/fw_route/wire.rs,1,//!,ASSUMED,needs_keyboard,,,SPORT wiring and sync need the board
-crates/nord-lle/src/fx_fir.rs,1,//!,ASSUMED,needs_keyboard,,,FIR completion timing needs real chip
-crates/nord-lle/src/irq_delay.rs,12,const AGE_PER_TICK,EMPIRICAL,needs_keyboard,,,Interrupt timing fit needs real chip rate
-crates/nord-lle/src/keybed.rs,22,const UART_CLOCK_HZ,ASSUMED,needs_keyboard,,,UART clock needs scope or boot loader
-crates/nord-lle/src/keybed.rs,26,const UART_BAUD,ASSUMED,needs_keyboard,,,Derived baud depends on board clock
-crates/nord-lle/src/live_return.rs,1,//!,ASSUMED,needs_keyboard,,,Synchronous SPI timing needs real hardware
-crates/nord-lle/src/sample_bind_at.rs,62,const IRQ_TICK_STEP,ASSUMED,needs_keyboard,,,Timer read rate inside interrupt is chip timing
-crates/nord-lle/src/tick_budget.rs,1,//!,ASSUMED,needs_keyboard,,,CPU clock and CPI need real chip
-crates/nord-lle/src/tick_budget.rs,30,const CPU_HZ,ASSUMED,needs_keyboard,,,CPU clock set outside image needs hardware
-crates/nord-lle/src/tick_budget.rs,41,const CYCLES_PER_TICK,ASSUMED,needs_keyboard,,,Cycles per tick depend on real clock
-crates/nord-lle/src/tick_budget.rs,52,const HARDWARE_TICK_INSNS,ASSUMED,needs_keyboard,,,Instruction ceiling depends on real chip
-crates/nord-manager/src/bundle.rs,1,//!,ASSUMED+EMPIRICAL,needs_keyboard,,,Acceptance needs real Sound Manager and keyboard
-crates/nord-panel/src/behaviour/firmware.rs,24,const POLL_STEP_MS,ASSUMED,needs_keyboard,,,Poll cadence needs real chip timing
-crates/nord-panel/src/inventory/photo_counts.rs,24,const RENDER,EMPIRICAL,needs_keyboard,,,Control counts come from product photo
-crates/nord-panel/src/layout/crop.rs,1,//!,EMPIRICAL,needs_keyboard,,,Panel geometry from photos
-crates/nord-panel/src/layout/crop.rs,72,const SYNTH,EMPIRICAL,needs_keyboard,,,Panel geometry from photos
-crates/nord-panel/src/layout/effects.rs,1,//!,ASSUMED+EMPIRICAL,needs_keyboard,,,Panel geometry from photos
-crates/nord-panel/src/layout/estimated.rs,1,//!,ASSUMED+EMPIRICAL,needs_keyboard,,,Small LED positions need better photo
-crates/nord-panel/src/layout/frames.rs,1,//!,ASSUMED,needs_keyboard,,,Printed frames need photos
-crates/nord-panel/src/layout/frames_table.rs,265,boxed(,EMPIRICAL,needs_keyboard,,,Printed frames need photos
-crates/nord-panel/src/layout/keybed.rs,1,//!,ASSUMED+EMPIRICAL,needs_keyboard,,,Keybed and LED geometry from photos
-crates/nord-panel/src/layout/master.rs,1,//!,EMPIRICAL,needs_keyboard,,,Panel geometry from photos
-crates/nord-panel/src/layout/master.rs,15,"=> td(1612.0, 940.0, 32.1, 19.4),",EMPIRICAL,needs_keyboard,,,Panel geometry from photos
-crates/nord-panel/src/layout/master.rs,18,"=> td(1910.0, 1230.0, 19.1, 49.0),",EMPIRICAL,needs_keyboard,,,Panel geometry from photos
-crates/nord-panel/src/layout/mod.rs,1,//!,ASSUMED,needs_keyboard,,,Panel rectangles read from photo
-crates/nord-panel/src/layout/mod.rs,42,const INSTRUMENT_WIDTH_MM,ASSUMED,needs_keyboard,,,Instrument width needs measurement
-crates/nord-panel/src/layout/mod.rs,50,const MM_PER_PX,ASSUMED,needs_keyboard,,,Photo scale needs measurement
-crates/nord-panel/src/layout/mod.rs,125,const SECTION_TOP_MM,EMPIRICAL,needs_keyboard,,,Section edge measured on render
-crates/nord-panel/src/layout/mod.rs,133,const SECTION_BOTTOM_MM,EMPIRICAL,needs_keyboard,,,Section edge measured on render
-crates/nord-panel/src/layout/mod.rs,139,fn section_rect,ASSUMED+EMPIRICAL,needs_keyboard,,,Section frames need photos
-crates/nord-panel/src/layout/organ.rs,1,//!,ASSUMED+EMPIRICAL,needs_keyboard,,,Panel geometry from photos
-crates/nord-panel/src/layout/organ.rs,97,fn vibrato_buttons_keep_a_gap,EMPIRICAL,needs_keyboard,,,Button pitch from photo anchors
-crates/nord-panel/src/layout/piano.rs,1,//!,ASSUMED+EMPIRICAL,needs_keyboard,,,Panel geometry from photos
-crates/nord-panel/src/layout/plate.rs,1,//!,EMPIRICAL,needs_keyboard,,,Plate shape from render
-crates/nord-panel/src/layout/program.rs,1,//!,ASSUMED+EMPIRICAL,needs_keyboard,,,Panel geometry from photos
-crates/nord-panel/src/layout/shared.rs,1,//!,ASSUMED,needs_keyboard,,,Shared control pairs read from printed panel
-crates/nord-panel/src/layout/synth.rs,1,//!,EMPIRICAL,needs_keyboard,,,Panel geometry from photos
-crates/nord-panel/src/layout/topdown.rs,1,//!,EMPIRICAL,needs_keyboard,,,Panel placement from render
-crates/nord-sharc/src/audio_clock.rs,22,const MASTER_CLOCK_HZ,ASSUMED+EMPIRICAL,needs_keyboard,,,board oscillator frequency and split
-crates/nord-sharc/src/audio_clock.rs,36,const FRAME_DIVISOR,ASSUMED,needs_keyboard,,,board oscillator frequency and split
-crates/nord-sharc/src/audio_clock.rs,63,const PASS_PERIOD_NOMINAL_S,ASSUMED,needs_keyboard,,,pass period needs oscillator or measurement
-crates/nord-sharc/src/audio_clock.rs,98,const PLL2148X_PLLD,EMPIRICAL,needs_keyboard,,,PLL bit names from vendor header
-crates/nord-sharc/src/audio_clock.rs,109,const PLL2148X_VCO_MAX_HZ,ASSUMED+EMPIRICAL,needs_keyboard,,,chip grade or CLKIN or header facts
-crates/nord-sharc/src/audio_clock.rs,141,const MASTER_HALF_HZ,ASSUMED,needs_keyboard,,,chip grade or CLKIN or header facts
-crates/nord-sharc/src/audio_clock.rs,160,const CGU_MSEL_2157X,EMPIRICAL,needs_keyboard,,,chip grade or CLKIN or header facts
-crates/nord-sharc/src/audio_clock.rs,171,const CCLK_2157X_HZ,ASSUMED,needs_keyboard,,,chip grade or CLKIN or header facts
-crates/nord-sharc/src/core/arith_loop.rs,1,//!,EMPIRICAL,needs_keyboard,,,SHARC instruction semantics need simulator or silicon
-crates/nord-sharc/src/core/banks.rs,12,const DAG_SETS,EMPIRICAL,needs_keyboard,,,SHARC instruction semantics need simulator or silicon
-crates/nord-sharc/src/core/banks.rs,39,const MODE1_WRITABLE_PLUS,EMPIRICAL,needs_keyboard,,,SHARC instruction semantics need simulator or silicon
-crates/nord-sharc/src/core/bitfifo.rs,1,//!,ASSUMED,needs_keyboard,,,SHARC instruction semantics need simulator or silicon
-crates/nord-sharc/src/core/bitfifo.rs,45,field bff,ASSUMED,needs_keyboard,,,SHARC instruction semantics need simulator or silicon
-crates/nord-sharc/src/core/bitfifo.rs,58,fn deposit,ASSUMED+EMPIRICAL,needs_keyboard,,,SHARC instruction semantics need simulator or silicon
-crates/nord-sharc/src/core/bitfifo.rs,80,fn extract,ASSUMED,needs_keyboard,,,SHARC instruction semantics need simulator or silicon
-crates/nord-sharc/src/core/bitfifo.rs,102,fn set_wrp,ASSUMED,needs_keyboard,,,SHARC instruction semantics need simulator or silicon
-crates/nord-sharc/src/core/branch.rs,156,let held = frame.top_high & 1 != 0;,EMPIRICAL,needs_keyboard,,,SHARC instruction semantics need simulator or silicon
-crates/nord-sharc/src/core/branch_ext.rs,1,//!,ASSUMED+EMPIRICAL,needs_keyboard,,,SHARC instruction semantics need simulator or silicon
-crates/nord-sharc/src/core/cycle_causes.rs,1,//!,EMPIRICAL,needs_keyboard,,,cycle costs need simulator or silicon
-crates/nord-sharc/src/core/cycle_causes.rs,18,"ColdBranch,",ASSUMED,needs_keyboard,,,cycle costs need simulator or silicon
-crates/nord-sharc/src/core/cycle_costs.rs,1,//!,ASSUMED,needs_keyboard,,,cycle costs need simulator or silicon
-crates/nord-sharc/src/core/cycle_costs.rs,35,const BLOCK_SHIFT,ASSUMED,needs_keyboard,,,cycle costs need simulator or silicon
-crates/nord-sharc/src/core/cycle_costs.rs,103,fn lcntr_entry_21489,ASSUMED,needs_keyboard,,,cycle costs need simulator or silicon
-crates/nord-sharc/src/core/dag.rs,25,fn dag_next,EMPIRICAL,needs_keyboard,,,DAG semantics need simulator or silicon
-crates/nord-sharc/src/core/dag.rs,76,fn dag_next_unsigned32,ASSUMED,needs_keyboard,,,DAG semantics need simulator or silicon
-crates/nord-sharc/src/core/dag.rs,155,fn exec_modify_imm,ASSUMED,needs_keyboard,,,DAG semantics need simulator or silicon
-crates/nord-sharc/src/core/dag_modes.rs,1,//!,ASSUMED,needs_keyboard,,,DAG semantics need simulator or silicon
-crates/nord-sharc/src/core/dag_modes.rs,58,fn note_cb_length_zero,ASSUMED+EMPIRICAL,needs_keyboard,,,DAG semantics need simulator or silicon
-crates/nord-sharc/src/core/dag_modes.rs,86,fn modify_to,EMPIRICAL,needs_keyboard,,,DAG semantics need simulator or silicon
-crates/nord-sharc/src/core/dualmove.rs,1,//!,EMPIRICAL,needs_keyboard,,,encoding or float semantics from vendor tools
-crates/nord-sharc/src/core/float.rs,1,//!,ASSUMED+EMPIRICAL,needs_keyboard,,,encoding or float semantics from vendor tools
-crates/nord-sharc/src/core/float_conv.rs,1,//!,EMPIRICAL,needs_keyboard,,,encoding or float semantics from vendor tools
-crates/nord-sharc/src/core/float_misc.rs,1,//!,ASSUMED+EMPIRICAL,needs_keyboard,,,encoding or float semantics from vendor tools
-crates/nord-sharc/src/core/float_misc.rs,203,Class::Norm if x.exp > 125 => Out {,EMPIRICAL,needs_keyboard,,,encoding or float semantics from vendor tools
-crates/nord-sharc/src/core/float_mul.rs,15,const INVALID,EMPIRICAL,needs_keyboard,,,encoding or float semantics from vendor tools
-crates/nord-sharc/src/core/interrupts.rs,1,//!,ASSUMED+EMPIRICAL,needs_keyboard,,,interrupt behaviour from simulator or vendor table
-crates/nord-sharc/src/core/interrupts.rs,70,const STATUS_POP_STALL,ASSUMED,needs_keyboard,,,interrupt behaviour from simulator or vendor table
-crates/nord-sharc/src/core/libdsp_cycles_measured.rs,1,//!,EMPIRICAL,needs_keyboard,,,vendor simulator cycle counts
-crates/nord-sharc/src/core/libdsp_cycles_measured.rs,31,const LIBDSP,EMPIRICAL,needs_keyboard,,,vendor simulator cycle counts
-crates/nord-sharc/src/core/memory.rs,5,const SRAM_WORDS,ASSUMED+EMPIRICAL,needs_keyboard,,,real memory map gap behaviour
-crates/nord-sharc/src/core/memory.rs,61,fn dm_read,ASSUMED,needs_keyboard,,,SHARC core semantics need simulator or silicon
-crates/nord-sharc/src/core/moves.rs,13,fn simd_load_twin,EMPIRICAL,needs_keyboard,,,SHARC core semantics need simulator or silicon
-crates/nord-sharc/src/core/moves.rs,32,let y = match ureg {,EMPIRICAL,needs_keyboard,,,SHARC core semantics need simulator or silicon
-crates/nord-sharc/src/core/moves.rs,70,let partner = if (0x76..=0x79).contains(&ureg) {,ASSUMED,needs_keyboard,,,SHARC core semantics need simulator or silicon
-crates/nord-sharc/src/core/moves.rs,148,let v = self.dm_read(addr.wrapping_add(1)).map_err(bad)?;,EMPIRICAL,needs_keyboard,,,SHARC core semantics need simulator or silicon
-crates/nord-sharc/src/core/moves_types.rs,83,"let (s, r) = (bits(w, 41, 38) as usize, bits(w, 26, 23) as u",EMPIRICAL,needs_keyboard,,,SHARC core semantics need simulator or silicon
-crates/nord-sharc/src/core/moves_types.rs,92,"let dst = bits(w, 29, 23) as u8;",ASSUMED,needs_keyboard,,,SHARC core semantics need simulator or silicon
-crates/nord-sharc/src/core/moves_types.rs,135,"let bank = Self::dag_bank(bits(w, 38, 38));",EMPIRICAL,needs_keyboard,,,SHARC core semantics need simulator or silicon
-crates/nord-sharc/src/core/moves_types.rs,194,fn bit_op,EMPIRICAL,needs_keyboard,,,SHARC core semantics need simulator or silicon
-crates/nord-sharc/src/core/multifunction.rs,139,"self.flags = Self::or_flags(sum_flags, diff_flags);",EMPIRICAL,needs_keyboard,,,SHARC core semantics need simulator or silicon
-crates/nord-sharc/src/core/multiplier.rs,78,0x14 => {,EMPIRICAL,needs_keyboard,,,SHARC core semantics need simulator or silicon
-crates/nord-sharc/src/core/multiplier.rs,136,fn mr_transfer,EMPIRICAL,needs_keyboard,,,SHARC core semantics need simulator or silicon
-crates/nord-sharc/src/core/pcstack.rs,1,//!,ASSUMED+EMPIRICAL,needs_keyboard,,,SHARC core semantics need simulator or silicon
-crates/nord-sharc/src/core/pcstack.rs,20,const RTNADDR,EMPIRICAL,needs_keyboard,,,SHARC core semantics need simulator or silicon
-crates/nord-sharc/src/core/pcstack.rs,27,const LADDR_LCE,EMPIRICAL,needs_keyboard,,,SHARC core semantics need simulator or silicon
-crates/nord-sharc/src/core/pcstack.rs,74,f.start = v & RTNADDR;,EMPIRICAL,needs_keyboard,,,SHARC core semantics need simulator or silicon
-crates/nord-sharc/src/core/pcstack.rs,82,*top = if self.sharc_plus { v } else { v & RTNADDR };,EMPIRICAL,needs_keyboard,,,SHARC core semantics need simulator or silicon
-crates/nord-sharc/src/core/periph/dma.rs,1,//!,ASSUMED+EMPIRICAL,needs_keyboard,,,DMA registers and behaviour from vendor sources
-crates/nord-sharc/src/core/periph/dma.rs,353,fn two_dimensional_addressing,EMPIRICAL,needs_keyboard,,,DMA registers and behaviour from vendor sources
-crates/nord-sharc/src/core/periph/epchain.rs,33,const DMAC0,EMPIRICAL,needs_keyboard,,,register names from hardware manual
-crates/nord-sharc/src/core/periph/epchain.rs,41,const ADDR_MASK,EMPIRICAL,needs_keyboard,,,chain pointer format from hardware manual
-crates/nord-sharc/src/core/periph/epchain.rs,45,const TCB_ALIAS,EMPIRICAL,needs_keyboard,,,chain pointer format from hardware manual
-crates/nord-sharc/src/core/periph/epchain.rs,228,let e = match e >> 24 {,ASSUMED,needs_keyboard,,,unanswered bus read behaviour
-crates/nord-sharc/src/core/periph/fir_accel.rs,24,const CTL1,EMPIRICAL,needs_keyboard,,,register bit names from vendor XML
-crates/nord-sharc/src/core/periph/fir_accel.rs,28,const DMASTAT,EMPIRICAL,needs_keyboard,,,register bit names from vendor XML
-crates/nord-sharc/src/core/periph/fir_accel.rs,30,const CHNPTR,EMPIRICAL,needs_keyboard,,,register bit names from vendor XML
-crates/nord-sharc/src/core/periph/glue.rs,369,"for (k, w) in [11u32, 22, 33].into_iter().enumerate() {",ASSUMED,needs_keyboard,,,descriptor fetch timing
-crates/nord-sharc/src/core/periph/iir_accel.rs,1,//!,ASSUMED+EMPIRICAL,needs_keyboard,,,accelerator semantics need manual or silicon
-crates/nord-sharc/src/core/periph/iir_accel.rs,26,const CTL1,EMPIRICAL,needs_keyboard,,,accelerator semantics need manual or silicon
-crates/nord-sharc/src/core/periph/iir_accel.rs,29,const DMASTAT,EMPIRICAL,needs_keyboard,,,accelerator semantics need manual or silicon
-crates/nord-sharc/src/core/periph/iir_accel.rs,32,const MACSTAT,EMPIRICAL,needs_keyboard,,,accelerator semantics need manual or silicon
-crates/nord-sharc/src/core/periph/iir_accel.rs,35,const CHNPTR,EMPIRICAL,needs_keyboard,,,accelerator semantics need manual or silicon
-crates/nord-sharc/src/core/periph/l2.rs,1,//!,EMPIRICAL,needs_keyboard,,,memory map and peripheral behaviour of silicon
-crates/nord-sharc/src/core/periph/mod.rs,1,//!,ASSUMED,needs_keyboard,,,memory map and peripheral behaviour of silicon
-crates/nord-sharc/src/core/periph/sc57x.rs,14,const TRU_BASE,EMPIRICAL,needs_keyboard,,,SEC and TRU behaviour from vendor sources
-crates/nord-sharc/src/core/periph/sec.rs,1,//!,ASSUMED+EMPIRICAL,needs_keyboard,,,SEC and TRU behaviour from vendor sources
-crates/nord-sharc/src/core/periph/sec.rs,34,const SCTL0,EMPIRICAL,needs_keyboard,,,SEC and TRU behaviour from vendor sources
-crates/nord-sharc/src/core/periph/sec.rs,76,fn take_pending,EMPIRICAL,needs_keyboard,,,SEC and TRU behaviour from vendor sources
-crates/nord-sharc/src/core/periph/sec.rs,116,"self.raise(0, value);",ASSUMED,needs_keyboard,,,SEC and TRU behaviour from vendor sources
-crates/nord-sharc/src/core/periph/spi2.rs,1,//!,ASSUMED+EMPIRICAL,needs_keyboard,,,SPI2 peripheral behaviour unmeasured
-crates/nord-sharc/src/core/periph/spi_boot.rs,30,const SPIHI_VECTOR,EMPIRICAL,needs_keyboard,,,register bits from vendor XML
-crates/nord-sharc/src/core/periph/sru.rs,1,//!,EMPIRICAL,needs_keyboard,,,SRU codes from vendor files
-crates/nord-sharc/src/core/periph/sru.rs,144,"for (name, addr) in [",EMPIRICAL,needs_keyboard,,,SRU codes from vendor files
-crates/nord-sharc/src/core/periph/sru.rs,218,for r in REGS {,EMPIRICAL,needs_keyboard,,,SRU codes from vendor files
-crates/nord-sharc/src/core/periph/sru_replay.rs,1,//!,EMPIRICAL,needs_keyboard,,,SRU codes from vendor files
-crates/nord-sharc/src/core/reg_moves.rs,35,fn move_ureg,ASSUMED,needs_keyboard,,,SHARC move semantics
-crates/nord-sharc/src/core/reg_moves.rs,65,fn apply_move,EMPIRICAL,needs_keyboard,,,SHARC move semantics
-crates/nord-sharc/src/core/reg_moves.rs,107,let v = if self.sharc_plus && stky(dst) && stky(src) {,EMPIRICAL,needs_keyboard,,,SHARC move semantics
-crates/nord-sharc/src/core/shifter/mod.rs,13,fn immediate_to_register_op,EMPIRICAL,needs_keyboard,,,SHARC semantics or encodings from vendor tools
-crates/nord-sharc/src/core/shifter/mod.rs,115,fn exec_shift_move,EMPIRICAL,needs_keyboard,,,SHARC semantics or encodings from vendor tools
-crates/nord-sharc/src/core/shifter_bits.rs,36,fn fpack,EMPIRICAL,needs_keyboard,,,SHARC semantics or encodings from vendor tools
-crates/nord-sharc/src/core/stacks.rs,17,const SSOV,EMPIRICAL,needs_keyboard,,,SHARC semantics or encodings from vendor tools
-crates/nord-sharc/src/core/stacks.rs,40,fn push_return,ASSUMED,needs_keyboard,,,SHARC semantics or encodings from vendor tools
-crates/nord-sharc/src/core/stacks.rs,76,frame.top_high = if self.sharc_plus { 0x80 } else { 0 };,EMPIRICAL,needs_keyboard,,,SHARC semantics or encodings from vendor tools
-crates/nord-sharc/src/core/sysregs.rs,1,//!,EMPIRICAL,needs_keyboard,,,SHARC semantics or encodings from vendor tools
-crates/nord-sharc/src/core/sysregs.rs,29,const MODE2_WRITABLE_PLUS,EMPIRICAL,needs_keyboard,,,SHARC semantics or encodings from vendor tools
-crates/nord-sharc/src/core/sysregs.rs,190,"0 | 1 | 3 => self.pc,",ASSUMED,needs_keyboard,,,SHARC semantics or encodings from vendor tools
-crates/nord-sharc/src/core/sysregs.rs,499,fn system_register_codes_follow_the_archdef_names,EMPIRICAL,needs_keyboard,,,SHARC semantics or encodings from vendor tools
-crates/nord-sharc/src/core/uop/exec/h_fixed/eff.rs,19,const AF,ASSUMED,needs_keyboard,,,AF flag clearing needs simulator probe
-crates/nord-sharc/src/core/uop/exec/h_fixed/mult.rs,1,//!,ASSUMED,needs_keyboard,,,inherited MR selection semantics
-crates/nord-sharc/src/core/vectors.rs,7,const NAMES,EMPIRICAL,needs_keyboard,,,interrupt vector facts from vendor sources
-crates/nord-sharc/src/core/vectors.rs,56,const NAMES_215,EMPIRICAL,needs_keyboard,,,interrupt vector facts from vendor sources
-crates/nord-sharc/src/core/vectors.rs,99,fn pushes_status,ASSUMED+EMPIRICAL,needs_keyboard,,,interrupt vector facts from vendor sources
-crates/nord-sharc/src/core/vectors.rs,139,fn slot,EMPIRICAL,needs_keyboard,,,interrupt vector facts from vendor sources
-crates/nord-sharc/src/runner/audio_bus_node.rs,114,fn halve_output,ASSUMED,needs_keyboard,,,DAC decimation filter needs hardware capture
-crates/nord-sharc/src/runner/live_presets.rs,206,if preset.sy {,EMPIRICAL,needs_keyboard,,,SRU reset values from vendor XML
-crates/nord-sharc/src/runner/live_sy.rs,331,fn with_index_bias,EMPIRICAL,needs_keyboard,,,IDP DMA offset from hardware manual
-crates/nord-sharc/src/runner/msg.rs,1,//!,ASSUMED,needs_keyboard,,,wire and DMA timing of messages
-crates/nord-sharc/src/visa/compute.rs,81,"0x74 => ,",EMPIRICAL,needs_keyboard,,,instruction encodings from vendor disassembler
-crates/nord-sharc/src/visa/compute.rs,93,fn shift_imm_text,EMPIRICAL,needs_keyboard,,,instruction encodings from vendor disassembler
-crates/nord-sharc/src/visa/decode.rs,116,"let swap = bits(w, 43, 43) == 1;",EMPIRICAL,needs_keyboard,,,instruction encodings from vendor disassembler
-crates/nord-sharc/src/visa/decode.rs,157,"let data = signed_field(bits(w, 22, 16), 7);",EMPIRICAL,needs_keyboard,,,instruction encodings from vendor disassembler
-crates/nord-sharc/src/visa/decode.rs,160,"let (space, bank) = if bits(w, 37, 37) == 1 {",EMPIRICAL,needs_keyboard,,,instruction encodings from vendor disassembler
-crates/nord-sharc/src/visa/decode.rs,187,let dm = dual_half(,EMPIRICAL,needs_keyboard,,,instruction encodings from vendor disassembler
-crates/nord-sharc/src/visa/flow_text.rs,1,//!,EMPIRICAL,needs_keyboard,,,instruction encodings from vendor disassembler
-crates/nord-sharc/src/visa/types.rs,11,"T6n,",ASSUMED,needs_keyboard,,,undocumented opcode semantics need vendor or silicon
-crates/nord-tools/src/bin/lle_engine_run/boot.rs,44,field no_dsp_ready,ASSUMED,needs_keyboard,,,DSP ready response timing is chip behaviour
-crates/nord-tools/src/bin/lle_engine_run/boot.rs,181,fn bind_all,ASSUMED,needs_keyboard,,,DSP ready response timing is chip behaviour
-crates/nord-tools/src/bin/lle_engine_run/routing.rs,1,//!,ASSUMED,needs_keyboard,,,Ring pairing and timing need the board
+crates/nord-arm/src/cpu/arm.rs,5,const CP15_CACHE_TYPE,ASSUMED,outside_firmware_lle,,,real core ID register value from TRM
+crates/nord-arm/src/cpu/mod.rs,59,const CP15_ID,ASSUMED,outside_firmware_lle,,,real core ID register value from TRM
+crates/nord-arm/src/machine/boot.rs,110,"self.add_hook(self.layout.board_config_query, Hook::BoardCon",ASSUMED,outside_firmware_lle,,,board configuration value is board hardware
+crates/nord-arm/src/machine/boot.rs,116,"self.add_hook(self.layout.spi_count_check, Hook::ZeroR5);",ASSUMED,outside_firmware_lle,,,hardware SPI count value unseen on boot
+crates/nord-arm/src/machine/converter_census_tests.rs,14,const PDIR,ASSUMED,outside_firmware_lle,,,McASP register map from TRM
+crates/nord-arm/src/machine/flash_dev.rs,55,field size_log2,ASSUMED,outside_firmware_lle,,,real flash part geometry and lanes
+crates/nord-arm/src/machine/flash_dev.rs,59,field lanes,ASSUMED,outside_firmware_lle,,,real flash part geometry and lanes
+crates/nord-arm/src/machine/flash_dev.rs,83,const ERASED,ASSUMED,outside_firmware_lle,,,erased flash value is chip behaviour
+crates/nord-arm/src/machine/flash_dev.rs,157,fn decode,ASSUMED,outside_firmware_lle,,,whether lanes are separate chips is board fact
+crates/nord-arm/src/machine/flash_dev.rs,219,fn cfi_word,ASSUMED,outside_firmware_lle,,,CFI table values need the real part
+crates/nord-arm/src/machine/hooks.rs,57,"GpioReady,",ASSUMED,outside_firmware_lle,,,real DSP response timing
+crates/nord-arm/src/machine/hooks.rs,61,"StatusReady,",ASSUMED,outside_firmware_lle,,,real DSP response timing
+crates/nord-arm/src/machine/irq.rs,12,const RESUMED_TICK_STEP,ASSUMED,outside_firmware_lle,,,real timer rate within handlers
+crates/nord-arm/src/machine/keybed.rs,34,const SCAN_EVENT,ASSUMED,outside_firmware_lle,,,PRUSS event source needs datasheet or scope
+crates/nord-arm/src/machine/keybed.rs,39,const EVENTS_PER_TICK,ASSUMED,outside_firmware_lle,,,PRUSS event source needs datasheet or scope
+crates/nord-arm/src/machine/regs.rs,43,const PDIN_IDLE,ASSUMED,outside_firmware_lle,,,board pull-up level not measured
+crates/nord-arm/src/machine/regs.rs,56,const MCASP1_XSTAT,ASSUMED,outside_firmware_lle,,,McASP status behaviour of real chip
+crates/nord-arm/src/machine/sb/exec_alu.rs,1,//!,ASSUMED,outside_firmware_lle,,,interpreter equivalence to real ARM core unshown
+crates/nord-arm/src/machine/sb/exec_flow/fast.rs,1,//!,ASSUMED,outside_firmware_lle,,,interpreter equivalence to real ARM core unshown
+crates/nord-arm/src/machine/sb/exec_flow/fast.rs,56,const LONG_MUL,ASSUMED,outside_firmware_lle,,,interpreter equivalence to real ARM core unshown
+crates/nord-arm/src/machine/sb/exec_flow/fast.rs,60,const CLZ,ASSUMED,outside_firmware_lle,,,interpreter equivalence to real ARM core unshown
+crates/nord-arm/src/machine/sb/exec_flow/fast.rs,63,const LDM_PC,ASSUMED,outside_firmware_lle,,,interpreter equivalence to real ARM core unshown
+crates/nord-arm/src/machine/sb/exec_flow/fast.rs,66,const BL,ASSUMED,outside_firmware_lle,,,interpreter equivalence to real ARM core unshown
+crates/nord-arm/src/machine/sb/exec_flow/psr.rs,1,//!,ASSUMED,outside_firmware_lle,,,interpreter equivalence to real ARM core unshown
+crates/nord-arm/src/machine/sb/exec_flow/psr.rs,26,const CTRL_MASK,ASSUMED,outside_firmware_lle,,,interpreter equivalence to real ARM core unshown
+crates/nord-arm/src/machine/sb/flagopt/effect.rs,1,//!,ASSUMED,outside_firmware_lle,,,flag effects assumed to match hardware
+crates/nord-arm/src/machine/sb/loopshape.rs,108,const EQ,ASSUMED,outside_firmware_lle,,,ARM architecture condition codes
+crates/nord-arm/src/machine/sb/loopshape.rs,111,const CS,ASSUMED,outside_firmware_lle,,,ARM architecture condition codes
+crates/nord-arm/src/machine/sb/lower_dp.rs,67,mod opc,ASSUMED,outside_firmware_lle,,,ARM architecture semantics as interpreter implements
+crates/nord-arm/src/machine/sb/lower_dp.rs,87,const PC_AHEAD,ASSUMED,outside_firmware_lle,,,ARM architecture semantics as interpreter implements
+crates/nord-arm/src/machine/sb/lower_mem.rs,61,const FLAG_U,ASSUMED,outside_firmware_lle,,,ARM architecture semantics as interpreter implements
+crates/nord-arm/src/machine/sb/lower_mem.rs,70,const FLAG_P,ASSUMED,outside_firmware_lle,,,ARM architecture semantics as interpreter implements
+crates/nord-arm/src/machine/sb/lower_mem.rs,81,const FLAG_WB,ASSUMED,outside_firmware_lle,,,ARM architecture semantics as interpreter implements
+crates/nord-arm/src/machine/sb/lower_mem.rs,92,const FLAG_REG,ASSUMED,outside_firmware_lle,,,ARM architecture semantics as interpreter implements
+crates/nord-arm/src/machine/sb/lower_mem/literal.rs,47,let base = insn.pc.wrapping_add(if m(118) { 4 } else { 8 });,ASSUMED,outside_firmware_lle,,,ARM architecture semantics as interpreter implements
+crates/nord-arm/src/machine/system.rs,22,"self.add_hook(self.layout.board_attach, Hook::BoardPresent);",ASSUMED,outside_firmware_lle,,,board presence is board hardware
+crates/nord-arm/src/machine/uart.rs,13,const LSR,ASSUMED,outside_firmware_lle,,,UART bits from TRM unread by firmware
+crates/nord-arm/src/machine/uart.rs,21,const LSR_IDLE,ASSUMED,outside_firmware_lle,,,UART bits from TRM unread by firmware
+crates/nord-core/src/engine/organ_trigger.rs,17,const LOW_TRIGGER_DELAY_SEC,ASSUMED,outside_firmware_lle,,,key travel delay needs keybed recording
+crates/nord-core/src/engine/pedals.rs,17,const HALF_PEDAL_MIN,ASSUMED,outside_firmware_lle,,,analog pedal travel threshold needs real pedal
+crates/nord-core/src/fx/fw_leslie_core.rs,122,fn dag_next_signed,EMPIRICAL,outside_firmware_lle,,,chip signed compare behaviour from simulator
+crates/nord-core/src/fx/fw_pe_ops.rs,1,//!,EMPIRICAL,outside_firmware_lle,,,ALU flag semantics are chip behaviour
+crates/nord-core/src/fx/fw_pe_ops.rs,239,const RECIPS_SEED,EMPIRICAL,outside_firmware_lle,,,RECIPS seed table is chip behaviour
+crates/nord-core/src/fx/fw_pump_clock.rs,138,const SYNC_STEPS,EMPIRICAL,outside_firmware_lle,,,remaining claim matches one hardware clip
+crates/nord-core/src/fx/fw_rvbm.rs,161,fn set_signed_bounds,ASSUMED,outside_firmware_lle,,,flagged address read undecidable without chip
+crates/nord-core/src/fx/fw_rvbm_ring.rs,13,fn set_ring_words,ASSUMED,outside_firmware_lle,,,reverb tail needs hardware clip
+crates/nord-core/src/fx/fw_short_float.rs,1,//!,EMPIRICAL,outside_firmware_lle,,,FPACK format is chip behaviour
+crates/nord-core/src/fx/fw_short_float.rs,9,fn fpack,EMPIRICAL,outside_firmware_lle,,,FPACK rounding is chip behaviour
+crates/nord-core/src/fx/tests_fw_rvbm_color.rs,118,fn the_firmware_tail_per_type_and_colour_stays_within_three_percent_of_the_measured_values,EMPIRICAL,outside_firmware_lle,,,hardware reverb tail not measured
+crates/nord-core/src/fx/tests_mod2_hw_delay.rs,1,//!,ASSUMED,outside_firmware_lle,,,comparison against hardware clip
+crates/nord-core/src/fx/tests_mod2_hw_delay.rs,49,"let ms = copy_delays_ms(30, 64, 3.2);",EMPIRICAL,outside_firmware_lle,,,rate taken from hardware clip
+crates/nord-core/src/organ/keyclick.rs,1,//!,ASSUMED,outside_firmware_lle,,,click burst constants need instrument recording
+crates/nord-core/src/piano.rs,2137,if !self.pedal_noise_enabled {,ASSUMED,outside_firmware_lle,,,pedal noise samples not in firmware
+crates/nord-core/src/piano/key_up_level.rs,1,//!,ASSUMED,outside_firmware_lle,,,key up cap needs dry recording
+crates/nord-core/src/piano/key_up_level.rs,16,const KEY_UP_RATIO,ASSUMED,outside_firmware_lle,,,key up ratio needs recording
+crates/nord-core/src/piano/key_up_level.rs,20,const METER_TAU_S,ASSUMED,outside_firmware_lle,,,meter constant fitted for recording match
+crates/nord-core/src/piano/key_up_level.rs,23,const WINDOW_S,ASSUMED,outside_firmware_lle,,,sample window of recording based cap
+crates/nord-core/src/piano/key_up_level.rs,25,const SEARCH_S,ASSUMED,outside_firmware_lle,,,search window of recording based cap
+crates/nord-core/src/piano/pedal_noise/bank.rs,26,const BODY_MODES,ASSUMED,outside_firmware_lle,,,pedal body modes need recorded instrument
+crates/nord-core/src/piano/pedal_noise/bank.rs,71,"let spread = (spec.hz / 600.0).clamp(0.15, 0.8);",ASSUMED,outside_firmware_lle,,,noise panning needs recorded instrument
+crates/nord-core/src/piano/pedal_noise/event.rs,23,const MIN_FORCE,ASSUMED,outside_firmware_lle,,,pedal event response needs recording
+crates/nord-core/src/piano/pedal_noise/event.rs,52,const fn,ASSUMED,outside_firmware_lle,,,pedal event character needs recording
+crates/nord-core/src/piano/pedal_noise/mod.rs,1,//!,ASSUMED,outside_firmware_lle,,,pedal noise samples not in firmware
+crates/nord-core/src/piano/pedal_noise/mod.rs,25,const LEVEL,ASSUMED,outside_firmware_lle,,,pedal noise level needs recording
+crates/nord-core/src/piano/pedal_noise/mod.rs,31,const RUMBLE_LEVEL,ASSUMED,outside_firmware_lle,,,rumble needs recording
+crates/nord-core/src/piano/pedal_noise/mod.rs,38,const STRING_SEND,ASSUMED,outside_firmware_lle,,,string send needs recording
+crates/nord-core/src/piano/pedal_noise/mod.rs,41,const RUSTLE_BAND_HZ,ASSUMED,outside_firmware_lle,,,noise bands need recording
+crates/nord-core/src/piano/pedal_noise/mod.rs,49,const RUSTLE_GAIN,ASSUMED,outside_firmware_lle,,,noise mix needs recording
+crates/nord-core/src/piano/pedal_noise/mod.rs,283,fn switch_speed,ASSUMED,outside_firmware_lle,,,switch pedal motion needs real pedal
+crates/nord-core/src/piano/pedal_noise/speed.rs,7,const HALF_SPEED_TRAVEL_S,ASSUMED,outside_firmware_lle,,,foot speed needs real pedal
+crates/nord-core/src/piano/pedal_noise/speed.rs,11,const REST_UP,ASSUMED,outside_firmware_lle,,,pot slack needs real pedal
+crates/nord-core/src/piano/pedal_noise/speed.rs,16,const PAUSE_S,ASSUMED,outside_firmware_lle,,,movement pause needs real pedal
+crates/nord-core/src/piano/pedal_noise/voicing.rs,75,const SALAMANDER_RUMBLE_LEVEL,ASSUMED+EMPIRICAL,outside_firmware_lle,,,fit needs Nord pedal recording
+crates/nord-core/src/piano/pedal_noise/voicing.rs,85,const SALAMANDER_RUMBLE_COMMON_SHARE,EMPIRICAL,outside_firmware_lle,,,correlation needs Nord recording
+crates/nord-core/src/piano/pedal_noise/voicing.rs,97,field strings,ASSUMED,outside_firmware_lle,,,string send needs recording
+crates/nord-core/src/piano/pedal_noise/voicing.rs,113,const SALAMANDER_OTHER_GAIN,ASSUMED,outside_firmware_lle,,,soft sostenuto noise needs recording
+crates/nord-core/src/render_opts.rs,447,field organ_key_click,ASSUMED,outside_firmware_lle,,,click burst needs instrument recording
+crates/nord-core/src/render_opts_organ_click.rs,1,//!,ASSUMED,outside_firmware_lle,,,click burst needs instrument recording
+crates/nord-core/src/sinc/ext40.rs,1,//!,EMPIRICAL,outside_firmware_lle,,,simulator float rules need real chip
+crates/nord-lle/src/arm.rs,24,const TICK_INSNS,ASSUMED,outside_firmware_lle,,,Instructions per tick depend on real chip cycles
+crates/nord-lle/src/core_alias.rs,1,//!,ASSUMED,outside_firmware_lle,,,Cross core delivery timing needs real chip
+crates/nord-lle/src/fw_route/mod.rs,1,//!,ASSUMED,outside_firmware_lle,,,Board wiring between chips is not in images
+crates/nord-lle/src/fw_route/plan.rs,5,const SOURCES,ASSUMED+EMPIRICAL,outside_firmware_lle,,,Transmitter to receive block wiring is board level
+crates/nord-lle/src/fw_route/wire.rs,1,//!,ASSUMED,outside_firmware_lle,,,SPORT wiring and sync need the board
+crates/nord-lle/src/fx_fir.rs,1,//!,ASSUMED,outside_firmware_lle,,,FIR completion timing needs real chip
+crates/nord-lle/src/irq_delay.rs,12,const AGE_PER_TICK,EMPIRICAL,outside_firmware_lle,,,Interrupt timing fit needs real chip rate
+crates/nord-lle/src/keybed.rs,22,const UART_CLOCK_HZ,ASSUMED,outside_firmware_lle,,,UART clock needs scope or boot loader
+crates/nord-lle/src/keybed.rs,26,const UART_BAUD,ASSUMED,outside_firmware_lle,,,Derived baud depends on board clock
+crates/nord-lle/src/live_return.rs,1,//!,ASSUMED,outside_firmware_lle,,,Synchronous SPI timing needs real hardware
+crates/nord-lle/src/sample_bind_at.rs,62,const IRQ_TICK_STEP,ASSUMED,outside_firmware_lle,,,Timer read rate inside interrupt is chip timing
+crates/nord-lle/src/tick_budget.rs,1,//!,ASSUMED,outside_firmware_lle,,,CPU clock and CPI need real chip
+crates/nord-lle/src/tick_budget.rs,30,const CPU_HZ,ASSUMED,outside_firmware_lle,,,CPU clock set outside image needs hardware
+crates/nord-lle/src/tick_budget.rs,41,const CYCLES_PER_TICK,ASSUMED,outside_firmware_lle,,,Cycles per tick depend on real clock
+crates/nord-lle/src/tick_budget.rs,52,const HARDWARE_TICK_INSNS,ASSUMED,outside_firmware_lle,,,Instruction ceiling depends on real chip
+crates/nord-manager/src/bundle.rs,1,//!,ASSUMED+EMPIRICAL,outside_firmware_lle,,,Acceptance needs real Sound Manager and keyboard
+crates/nord-panel/src/behaviour/firmware.rs,24,const POLL_STEP_MS,ASSUMED,outside_firmware_lle,,,Poll cadence needs real chip timing
+crates/nord-panel/src/inventory/photo_counts.rs,24,const RENDER,EMPIRICAL,outside_firmware_lle,,,Control counts come from product photo
+crates/nord-panel/src/layout/crop.rs,1,//!,EMPIRICAL,outside_firmware_lle,,,Panel geometry from photos
+crates/nord-panel/src/layout/crop.rs,72,const SYNTH,EMPIRICAL,outside_firmware_lle,,,Panel geometry from photos
+crates/nord-panel/src/layout/effects.rs,1,//!,ASSUMED+EMPIRICAL,outside_firmware_lle,,,Panel geometry from photos
+crates/nord-panel/src/layout/estimated.rs,1,//!,ASSUMED+EMPIRICAL,outside_firmware_lle,,,Small LED positions need better photo
+crates/nord-panel/src/layout/frames.rs,1,//!,ASSUMED,outside_firmware_lle,,,Printed frames need photos
+crates/nord-panel/src/layout/frames_table.rs,265,boxed(,EMPIRICAL,outside_firmware_lle,,,Printed frames need photos
+crates/nord-panel/src/layout/keybed.rs,1,//!,ASSUMED+EMPIRICAL,outside_firmware_lle,,,Keybed and LED geometry from photos
+crates/nord-panel/src/layout/master.rs,1,//!,EMPIRICAL,outside_firmware_lle,,,Panel geometry from photos
+crates/nord-panel/src/layout/master.rs,15,"=> td(1612.0, 940.0, 32.1, 19.4),",EMPIRICAL,outside_firmware_lle,,,Panel geometry from photos
+crates/nord-panel/src/layout/master.rs,18,"=> td(1910.0, 1230.0, 19.1, 49.0),",EMPIRICAL,outside_firmware_lle,,,Panel geometry from photos
+crates/nord-panel/src/layout/mod.rs,1,//!,ASSUMED,outside_firmware_lle,,,Panel rectangles read from photo
+crates/nord-panel/src/layout/mod.rs,42,const INSTRUMENT_WIDTH_MM,ASSUMED,outside_firmware_lle,,,Instrument width needs measurement
+crates/nord-panel/src/layout/mod.rs,50,const MM_PER_PX,ASSUMED,outside_firmware_lle,,,Photo scale needs measurement
+crates/nord-panel/src/layout/mod.rs,125,const SECTION_TOP_MM,EMPIRICAL,outside_firmware_lle,,,Section edge measured on render
+crates/nord-panel/src/layout/mod.rs,133,const SECTION_BOTTOM_MM,EMPIRICAL,outside_firmware_lle,,,Section edge measured on render
+crates/nord-panel/src/layout/mod.rs,139,fn section_rect,ASSUMED+EMPIRICAL,outside_firmware_lle,,,Section frames need photos
+crates/nord-panel/src/layout/organ.rs,1,//!,ASSUMED+EMPIRICAL,outside_firmware_lle,,,Panel geometry from photos
+crates/nord-panel/src/layout/organ.rs,97,fn vibrato_buttons_keep_a_gap,EMPIRICAL,outside_firmware_lle,,,Button pitch from photo anchors
+crates/nord-panel/src/layout/piano.rs,1,//!,ASSUMED+EMPIRICAL,outside_firmware_lle,,,Panel geometry from photos
+crates/nord-panel/src/layout/plate.rs,1,//!,EMPIRICAL,outside_firmware_lle,,,Plate shape from render
+crates/nord-panel/src/layout/program.rs,1,//!,ASSUMED+EMPIRICAL,outside_firmware_lle,,,Panel geometry from photos
+crates/nord-panel/src/layout/shared.rs,1,//!,ASSUMED,outside_firmware_lle,,,Shared control pairs read from printed panel
+crates/nord-panel/src/layout/synth.rs,1,//!,EMPIRICAL,outside_firmware_lle,,,Panel geometry from photos
+crates/nord-panel/src/layout/topdown.rs,1,//!,EMPIRICAL,outside_firmware_lle,,,Panel placement from render
+crates/nord-sharc/src/audio_clock.rs,22,const MASTER_CLOCK_HZ,ASSUMED+EMPIRICAL,outside_firmware_lle,,,board oscillator frequency and split
+crates/nord-sharc/src/audio_clock.rs,36,const FRAME_DIVISOR,ASSUMED,outside_firmware_lle,,,board oscillator frequency and split
+crates/nord-sharc/src/audio_clock.rs,63,const PASS_PERIOD_NOMINAL_S,ASSUMED,outside_firmware_lle,,,pass period needs oscillator or measurement
+crates/nord-sharc/src/audio_clock.rs,98,const PLL2148X_PLLD,EMPIRICAL,outside_firmware_lle,,,PLL bit names from vendor header
+crates/nord-sharc/src/audio_clock.rs,109,const PLL2148X_VCO_MAX_HZ,ASSUMED+EMPIRICAL,outside_firmware_lle,,,chip grade or CLKIN or header facts
+crates/nord-sharc/src/audio_clock.rs,141,const MASTER_HALF_HZ,ASSUMED,outside_firmware_lle,,,chip grade or CLKIN or header facts
+crates/nord-sharc/src/audio_clock.rs,160,const CGU_MSEL_2157X,EMPIRICAL,outside_firmware_lle,,,chip grade or CLKIN or header facts
+crates/nord-sharc/src/audio_clock.rs,171,const CCLK_2157X_HZ,ASSUMED,outside_firmware_lle,,,chip grade or CLKIN or header facts
+crates/nord-sharc/src/core/arith_loop.rs,1,//!,EMPIRICAL,outside_firmware_lle,,,SHARC instruction semantics need simulator or silicon
+crates/nord-sharc/src/core/banks.rs,12,const DAG_SETS,EMPIRICAL,outside_firmware_lle,,,SHARC instruction semantics need simulator or silicon
+crates/nord-sharc/src/core/banks.rs,39,const MODE1_WRITABLE_PLUS,EMPIRICAL,outside_firmware_lle,,,SHARC instruction semantics need simulator or silicon
+crates/nord-sharc/src/core/bitfifo.rs,1,//!,ASSUMED,outside_firmware_lle,,,SHARC instruction semantics need simulator or silicon
+crates/nord-sharc/src/core/bitfifo.rs,45,field bff,ASSUMED,outside_firmware_lle,,,SHARC instruction semantics need simulator or silicon
+crates/nord-sharc/src/core/bitfifo.rs,58,fn deposit,ASSUMED+EMPIRICAL,outside_firmware_lle,,,SHARC instruction semantics need simulator or silicon
+crates/nord-sharc/src/core/bitfifo.rs,80,fn extract,ASSUMED,outside_firmware_lle,,,SHARC instruction semantics need simulator or silicon
+crates/nord-sharc/src/core/bitfifo.rs,102,fn set_wrp,ASSUMED,outside_firmware_lle,,,SHARC instruction semantics need simulator or silicon
+crates/nord-sharc/src/core/branch.rs,156,let held = frame.top_high & 1 != 0;,EMPIRICAL,outside_firmware_lle,,,SHARC instruction semantics need simulator or silicon
+crates/nord-sharc/src/core/branch_ext.rs,1,//!,ASSUMED+EMPIRICAL,outside_firmware_lle,,,SHARC instruction semantics need simulator or silicon
+crates/nord-sharc/src/core/cycle_causes.rs,1,//!,EMPIRICAL,outside_firmware_lle,,,cycle costs need simulator or silicon
+crates/nord-sharc/src/core/cycle_causes.rs,18,"ColdBranch,",ASSUMED,outside_firmware_lle,,,cycle costs need simulator or silicon
+crates/nord-sharc/src/core/cycle_costs.rs,1,//!,ASSUMED,outside_firmware_lle,,,cycle costs need simulator or silicon
+crates/nord-sharc/src/core/cycle_costs.rs,35,const BLOCK_SHIFT,ASSUMED,outside_firmware_lle,,,cycle costs need simulator or silicon
+crates/nord-sharc/src/core/cycle_costs.rs,103,fn lcntr_entry_21489,ASSUMED,outside_firmware_lle,,,cycle costs need simulator or silicon
+crates/nord-sharc/src/core/dag.rs,25,fn dag_next,EMPIRICAL,outside_firmware_lle,,,DAG semantics need simulator or silicon
+crates/nord-sharc/src/core/dag.rs,76,fn dag_next_unsigned32,ASSUMED,outside_firmware_lle,,,DAG semantics need simulator or silicon
+crates/nord-sharc/src/core/dag.rs,155,fn exec_modify_imm,ASSUMED,outside_firmware_lle,,,DAG semantics need simulator or silicon
+crates/nord-sharc/src/core/dag_modes.rs,1,//!,ASSUMED,outside_firmware_lle,,,DAG semantics need simulator or silicon
+crates/nord-sharc/src/core/dag_modes.rs,58,fn note_cb_length_zero,ASSUMED+EMPIRICAL,outside_firmware_lle,,,DAG semantics need simulator or silicon
+crates/nord-sharc/src/core/dag_modes.rs,86,fn modify_to,EMPIRICAL,outside_firmware_lle,,,DAG semantics need simulator or silicon
+crates/nord-sharc/src/core/dualmove.rs,1,//!,EMPIRICAL,outside_firmware_lle,,,encoding or float semantics from vendor tools
+crates/nord-sharc/src/core/float.rs,1,//!,ASSUMED+EMPIRICAL,outside_firmware_lle,,,encoding or float semantics from vendor tools
+crates/nord-sharc/src/core/float_conv.rs,1,//!,EMPIRICAL,outside_firmware_lle,,,encoding or float semantics from vendor tools
+crates/nord-sharc/src/core/float_misc.rs,1,//!,ASSUMED+EMPIRICAL,outside_firmware_lle,,,encoding or float semantics from vendor tools
+crates/nord-sharc/src/core/float_misc.rs,203,Class::Norm if x.exp > 125 => Out {,EMPIRICAL,outside_firmware_lle,,,encoding or float semantics from vendor tools
+crates/nord-sharc/src/core/float_mul.rs,15,const INVALID,EMPIRICAL,outside_firmware_lle,,,encoding or float semantics from vendor tools
+crates/nord-sharc/src/core/interrupts.rs,1,//!,ASSUMED+EMPIRICAL,outside_firmware_lle,,,interrupt behaviour from simulator or vendor table
+crates/nord-sharc/src/core/interrupts.rs,70,const STATUS_POP_STALL,ASSUMED,outside_firmware_lle,,,interrupt behaviour from simulator or vendor table
+crates/nord-sharc/src/core/libdsp_cycles_measured.rs,1,//!,EMPIRICAL,outside_firmware_lle,,,vendor simulator cycle counts
+crates/nord-sharc/src/core/libdsp_cycles_measured.rs,31,const LIBDSP,EMPIRICAL,outside_firmware_lle,,,vendor simulator cycle counts
+crates/nord-sharc/src/core/memory.rs,5,const SRAM_WORDS,ASSUMED+EMPIRICAL,outside_firmware_lle,,,real memory map gap behaviour
+crates/nord-sharc/src/core/memory.rs,61,fn dm_read,ASSUMED,outside_firmware_lle,,,SHARC core semantics need simulator or silicon
+crates/nord-sharc/src/core/moves.rs,13,fn simd_load_twin,EMPIRICAL,outside_firmware_lle,,,SHARC core semantics need simulator or silicon
+crates/nord-sharc/src/core/moves.rs,32,let y = match ureg {,EMPIRICAL,outside_firmware_lle,,,SHARC core semantics need simulator or silicon
+crates/nord-sharc/src/core/moves.rs,70,let partner = if (0x76..=0x79).contains(&ureg) {,ASSUMED,outside_firmware_lle,,,SHARC core semantics need simulator or silicon
+crates/nord-sharc/src/core/moves.rs,148,let v = self.dm_read(addr.wrapping_add(1)).map_err(bad)?;,EMPIRICAL,outside_firmware_lle,,,SHARC core semantics need simulator or silicon
+crates/nord-sharc/src/core/moves_types.rs,83,"let (s, r) = (bits(w, 41, 38) as usize, bits(w, 26, 23) as u",EMPIRICAL,outside_firmware_lle,,,SHARC core semantics need simulator or silicon
+crates/nord-sharc/src/core/moves_types.rs,92,"let dst = bits(w, 29, 23) as u8;",ASSUMED,outside_firmware_lle,,,SHARC core semantics need simulator or silicon
+crates/nord-sharc/src/core/moves_types.rs,135,"let bank = Self::dag_bank(bits(w, 38, 38));",EMPIRICAL,outside_firmware_lle,,,SHARC core semantics need simulator or silicon
+crates/nord-sharc/src/core/moves_types.rs,194,fn bit_op,EMPIRICAL,outside_firmware_lle,,,SHARC core semantics need simulator or silicon
+crates/nord-sharc/src/core/multifunction.rs,139,"self.flags = Self::or_flags(sum_flags, diff_flags);",EMPIRICAL,outside_firmware_lle,,,SHARC core semantics need simulator or silicon
+crates/nord-sharc/src/core/multiplier.rs,78,0x14 => {,EMPIRICAL,outside_firmware_lle,,,SHARC core semantics need simulator or silicon
+crates/nord-sharc/src/core/multiplier.rs,136,fn mr_transfer,EMPIRICAL,outside_firmware_lle,,,SHARC core semantics need simulator or silicon
+crates/nord-sharc/src/core/pcstack.rs,1,//!,ASSUMED+EMPIRICAL,outside_firmware_lle,,,SHARC core semantics need simulator or silicon
+crates/nord-sharc/src/core/pcstack.rs,20,const RTNADDR,EMPIRICAL,outside_firmware_lle,,,SHARC core semantics need simulator or silicon
+crates/nord-sharc/src/core/pcstack.rs,27,const LADDR_LCE,EMPIRICAL,outside_firmware_lle,,,SHARC core semantics need simulator or silicon
+crates/nord-sharc/src/core/pcstack.rs,74,f.start = v & RTNADDR;,EMPIRICAL,outside_firmware_lle,,,SHARC core semantics need simulator or silicon
+crates/nord-sharc/src/core/pcstack.rs,82,*top = if self.sharc_plus { v } else { v & RTNADDR };,EMPIRICAL,outside_firmware_lle,,,SHARC core semantics need simulator or silicon
+crates/nord-sharc/src/core/periph/dma.rs,1,//!,ASSUMED+EMPIRICAL,outside_firmware_lle,,,DMA registers and behaviour from vendor sources
+crates/nord-sharc/src/core/periph/dma.rs,353,fn two_dimensional_addressing,EMPIRICAL,outside_firmware_lle,,,DMA registers and behaviour from vendor sources
+crates/nord-sharc/src/core/periph/epchain.rs,33,const DMAC0,EMPIRICAL,outside_firmware_lle,,,register names from hardware manual
+crates/nord-sharc/src/core/periph/epchain.rs,41,const ADDR_MASK,EMPIRICAL,outside_firmware_lle,,,chain pointer format from hardware manual
+crates/nord-sharc/src/core/periph/epchain.rs,45,const TCB_ALIAS,EMPIRICAL,outside_firmware_lle,,,chain pointer format from hardware manual
+crates/nord-sharc/src/core/periph/epchain.rs,228,let e = match e >> 24 {,ASSUMED,outside_firmware_lle,,,unanswered bus read behaviour
+crates/nord-sharc/src/core/periph/fir_accel.rs,24,const CTL1,EMPIRICAL,outside_firmware_lle,,,register bit names from vendor XML
+crates/nord-sharc/src/core/periph/fir_accel.rs,28,const DMASTAT,EMPIRICAL,outside_firmware_lle,,,register bit names from vendor XML
+crates/nord-sharc/src/core/periph/fir_accel.rs,30,const CHNPTR,EMPIRICAL,outside_firmware_lle,,,register bit names from vendor XML
+crates/nord-sharc/src/core/periph/glue.rs,369,"for (k, w) in [11u32, 22, 33].into_iter().enumerate() {",ASSUMED,outside_firmware_lle,,,descriptor fetch timing
+crates/nord-sharc/src/core/periph/iir_accel.rs,1,//!,ASSUMED+EMPIRICAL,outside_firmware_lle,,,accelerator semantics need manual or silicon
+crates/nord-sharc/src/core/periph/iir_accel.rs,26,const CTL1,EMPIRICAL,outside_firmware_lle,,,accelerator semantics need manual or silicon
+crates/nord-sharc/src/core/periph/iir_accel.rs,29,const DMASTAT,EMPIRICAL,outside_firmware_lle,,,accelerator semantics need manual or silicon
+crates/nord-sharc/src/core/periph/iir_accel.rs,32,const MACSTAT,EMPIRICAL,outside_firmware_lle,,,accelerator semantics need manual or silicon
+crates/nord-sharc/src/core/periph/iir_accel.rs,35,const CHNPTR,EMPIRICAL,outside_firmware_lle,,,accelerator semantics need manual or silicon
+crates/nord-sharc/src/core/periph/l2.rs,1,//!,EMPIRICAL,outside_firmware_lle,,,memory map and peripheral behaviour of silicon
+crates/nord-sharc/src/core/periph/mod.rs,1,//!,ASSUMED,outside_firmware_lle,,,memory map and peripheral behaviour of silicon
+crates/nord-sharc/src/core/periph/sc57x.rs,14,const TRU_BASE,EMPIRICAL,outside_firmware_lle,,,SEC and TRU behaviour from vendor sources
+crates/nord-sharc/src/core/periph/sec.rs,1,//!,ASSUMED+EMPIRICAL,outside_firmware_lle,,,SEC and TRU behaviour from vendor sources
+crates/nord-sharc/src/core/periph/sec.rs,34,const SCTL0,EMPIRICAL,outside_firmware_lle,,,SEC and TRU behaviour from vendor sources
+crates/nord-sharc/src/core/periph/sec.rs,76,fn take_pending,EMPIRICAL,outside_firmware_lle,,,SEC and TRU behaviour from vendor sources
+crates/nord-sharc/src/core/periph/sec.rs,116,"self.raise(0, value);",ASSUMED,outside_firmware_lle,,,SEC and TRU behaviour from vendor sources
+crates/nord-sharc/src/core/periph/spi2.rs,1,//!,ASSUMED+EMPIRICAL,outside_firmware_lle,,,SPI2 peripheral behaviour unmeasured
+crates/nord-sharc/src/core/periph/spi_boot.rs,30,const SPIHI_VECTOR,EMPIRICAL,outside_firmware_lle,,,register bits from vendor XML
+crates/nord-sharc/src/core/periph/sru.rs,1,//!,EMPIRICAL,outside_firmware_lle,,,SRU codes from vendor files
+crates/nord-sharc/src/core/periph/sru.rs,144,"for (name, addr) in [",EMPIRICAL,outside_firmware_lle,,,SRU codes from vendor files
+crates/nord-sharc/src/core/periph/sru.rs,218,for r in REGS {,EMPIRICAL,outside_firmware_lle,,,SRU codes from vendor files
+crates/nord-sharc/src/core/periph/sru_replay.rs,1,//!,EMPIRICAL,outside_firmware_lle,,,SRU codes from vendor files
+crates/nord-sharc/src/core/reg_moves.rs,35,fn move_ureg,ASSUMED,outside_firmware_lle,,,SHARC move semantics
+crates/nord-sharc/src/core/reg_moves.rs,65,fn apply_move,EMPIRICAL,outside_firmware_lle,,,SHARC move semantics
+crates/nord-sharc/src/core/reg_moves.rs,107,let v = if self.sharc_plus && stky(dst) && stky(src) {,EMPIRICAL,outside_firmware_lle,,,SHARC move semantics
+crates/nord-sharc/src/core/shifter/mod.rs,13,fn immediate_to_register_op,EMPIRICAL,outside_firmware_lle,,,SHARC semantics or encodings from vendor tools
+crates/nord-sharc/src/core/shifter/mod.rs,115,fn exec_shift_move,EMPIRICAL,outside_firmware_lle,,,SHARC semantics or encodings from vendor tools
+crates/nord-sharc/src/core/shifter_bits.rs,36,fn fpack,EMPIRICAL,outside_firmware_lle,,,SHARC semantics or encodings from vendor tools
+crates/nord-sharc/src/core/stacks.rs,17,const SSOV,EMPIRICAL,outside_firmware_lle,,,SHARC semantics or encodings from vendor tools
+crates/nord-sharc/src/core/stacks.rs,40,fn push_return,ASSUMED,outside_firmware_lle,,,SHARC semantics or encodings from vendor tools
+crates/nord-sharc/src/core/stacks.rs,76,frame.top_high = if self.sharc_plus { 0x80 } else { 0 };,EMPIRICAL,outside_firmware_lle,,,SHARC semantics or encodings from vendor tools
+crates/nord-sharc/src/core/sysregs.rs,1,//!,EMPIRICAL,outside_firmware_lle,,,SHARC semantics or encodings from vendor tools
+crates/nord-sharc/src/core/sysregs.rs,29,const MODE2_WRITABLE_PLUS,EMPIRICAL,outside_firmware_lle,,,SHARC semantics or encodings from vendor tools
+crates/nord-sharc/src/core/sysregs.rs,190,"0 | 1 | 3 => self.pc,",ASSUMED,outside_firmware_lle,,,SHARC semantics or encodings from vendor tools
+crates/nord-sharc/src/core/sysregs.rs,499,fn system_register_codes_follow_the_archdef_names,EMPIRICAL,outside_firmware_lle,,,SHARC semantics or encodings from vendor tools
+crates/nord-sharc/src/core/uop/exec/h_fixed/eff.rs,19,const AF,ASSUMED,outside_firmware_lle,,,AF flag clearing needs simulator probe
+crates/nord-sharc/src/core/uop/exec/h_fixed/mult.rs,1,//!,ASSUMED,outside_firmware_lle,,,inherited MR selection semantics
+crates/nord-sharc/src/core/vectors.rs,7,const NAMES,EMPIRICAL,outside_firmware_lle,,,interrupt vector facts from vendor sources
+crates/nord-sharc/src/core/vectors.rs,56,const NAMES_215,EMPIRICAL,outside_firmware_lle,,,interrupt vector facts from vendor sources
+crates/nord-sharc/src/core/vectors.rs,99,fn pushes_status,ASSUMED+EMPIRICAL,outside_firmware_lle,,,interrupt vector facts from vendor sources
+crates/nord-sharc/src/core/vectors.rs,139,fn slot,EMPIRICAL,outside_firmware_lle,,,interrupt vector facts from vendor sources
+crates/nord-sharc/src/runner/audio_bus_node.rs,114,fn halve_output,ASSUMED,outside_firmware_lle,,,DAC decimation filter needs hardware capture
+crates/nord-sharc/src/runner/live_presets.rs,206,if preset.sy {,EMPIRICAL,outside_firmware_lle,,,SRU reset values from vendor XML
+crates/nord-sharc/src/runner/live_sy.rs,331,fn with_index_bias,EMPIRICAL,outside_firmware_lle,,,IDP DMA offset from hardware manual
+crates/nord-sharc/src/runner/msg.rs,1,//!,ASSUMED,outside_firmware_lle,,,wire and DMA timing of messages
+crates/nord-sharc/src/visa/compute.rs,81,"0x74 => ,",EMPIRICAL,outside_firmware_lle,,,instruction encodings from vendor disassembler
+crates/nord-sharc/src/visa/compute.rs,93,fn shift_imm_text,EMPIRICAL,outside_firmware_lle,,,instruction encodings from vendor disassembler
+crates/nord-sharc/src/visa/decode.rs,116,"let swap = bits(w, 43, 43) == 1;",EMPIRICAL,outside_firmware_lle,,,instruction encodings from vendor disassembler
+crates/nord-sharc/src/visa/decode.rs,157,"let data = signed_field(bits(w, 22, 16), 7);",EMPIRICAL,outside_firmware_lle,,,instruction encodings from vendor disassembler
+crates/nord-sharc/src/visa/decode.rs,160,"let (space, bank) = if bits(w, 37, 37) == 1 {",EMPIRICAL,outside_firmware_lle,,,instruction encodings from vendor disassembler
+crates/nord-sharc/src/visa/decode.rs,187,let dm = dual_half(,EMPIRICAL,outside_firmware_lle,,,instruction encodings from vendor disassembler
+crates/nord-sharc/src/visa/flow_text.rs,1,//!,EMPIRICAL,outside_firmware_lle,,,instruction encodings from vendor disassembler
+crates/nord-sharc/src/visa/types.rs,11,"T6n,",ASSUMED,outside_firmware_lle,,,undocumented opcode semantics need vendor or silicon
+crates/nord-tools/src/bin/lle_engine_run/boot.rs,44,field no_dsp_ready,ASSUMED,outside_firmware_lle,,,DSP ready response timing is chip behaviour
+crates/nord-tools/src/bin/lle_engine_run/boot.rs,181,fn bind_all,ASSUMED,outside_firmware_lle,,,DSP ready response timing is chip behaviour
+crates/nord-tools/src/bin/lle_engine_run/routing.rs,1,//!,ASSUMED,outside_firmware_lle,,,Ring pairing and timing need the board
 crates/nord-arm/src/machine/boot.rs,21,const FAKE_SIZE,ASSUMED,our_design,,,harness fake region size
 crates/nord-arm/src/machine/boot.rs,37,const CHUNK,ASSUMED,our_design,,,boot loop chunk granularity
 crates/nord-arm/src/machine/consumer.rs,102,fn queue_ticks_for,ASSUMED,our_design,,,host queue sizing margins
