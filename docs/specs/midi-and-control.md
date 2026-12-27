@@ -286,8 +286,24 @@ For generic controllers: a user binds any control to a physical one. Code: `nord
 | Saved | `midi_map` in `modern_ui.json`, written on exit, restored at start-up. The plugin's writes keep it |
 | Bindable controls | `master_level`, `organ_a/b_level`, `piano_a/b_level`, `synth_a/b/c_level`, `rotary_drive`, `rotary_speed_fast` (`midi_learn/targets.rs`; ids are host parameter ids) |
 
-### 6.2 List in Settings > MIDI (`modern_ui/midi_learn_panel.rs`, standalone)
+### 6.2 List in Settings > MIDI (`modern_ui/midi_learn_panel.rs`, standalone and plugin)
 
 One row per bindable control: Learn (Cancel while waiting), what is bound (channels and programs from 1), Min and Max in percent, Invert, Any channel (off again means channel 1) and Clear; Clear all below. Closing Settings cancels a waiting Learn.
 
-Not yet built: right click on a control, the plugin and its saved state, and the other controls (bean `ns4-mlrn`).
+### 6.3 Plugin (`nord-plugin/src/midi_learn.rs`)
+
+The list is the same, in the editor's Settings > MIDI. The audio thread cannot set a host parameter, so:
+
+| Item | Behaviour |
+|---|---|
+| Where it runs | `process()`, before the native and LLE engines; a taken event reaches neither |
+| Effect | The controller's position is used instead of the parameter from the next block, with the editor open or closed. After a program load it counts as a host move of that parameter |
+| Back to the host | When the parameter moves (automation, a knob), or a program or preset loads |
+| Open editor | Writes the position to the parameter, so the host shows and can record it |
+| Saved | The bindings, with the project (persist key `midi-learn`). Not the standalone's `modern_ui.json` |
+| Learn | The audio thread takes one message and the editor binds it on its next frame |
+| Real time | The table arrives through a bounded queue; positions are atomics |
+
+Limit: a position moved while the editor was closed is not a parameter value, so the project does not save it.
+
+Not yet built: right click on a control and the other controls (bean `ns4-mlrn`).

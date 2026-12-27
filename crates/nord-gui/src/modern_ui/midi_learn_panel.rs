@@ -1,4 +1,4 @@
-//! The MIDI learn list in Settings > MIDI (standalone): one row per bindable control with Learn,
+//! The MIDI learn list in Settings > MIDI (standalone and plugin): one row per bindable control with Learn,
 //! range, invert, channel and Clear. Spec: `midi-and-control.md` section 6.2.
 
 use crate::midi_learn::{targets::TARGETS, LearnHub};

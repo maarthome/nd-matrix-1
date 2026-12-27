@@ -97,6 +97,7 @@ impl Loaded {
             LoadJob::Program(_) | LoadJob::Preset { .. } | LoadJob::Unload
         ) {
             params.shared.forget();
+            params.midi_learn.learned.release();
         }
         match job {
             LoadJob::Program(prog) => {
