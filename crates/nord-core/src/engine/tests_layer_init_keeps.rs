@@ -98,6 +98,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         velocity_curves: true,
         synth_mono_return_law: true,
         synth_filter_drive: true,
+        synth_ladder_oversample: true,
         synth_osc_ctrl_env_velocity: true,
         piano_string_res: true,
         salamander_pedal_noise: true,
