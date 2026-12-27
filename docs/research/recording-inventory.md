@@ -81,6 +81,27 @@ As the beans stood on 2026-12-27.
 
 `ns4-zyx9` and `ns4-strr` are archived.
 
+## 6. Unchecked leads
+
+From a search by the orchestrator session on 2026-12-27: captions only were read, no audio was heard and nothing was downloaded. **This note's author did not open any of them.** Times and contents are as reported.
+
+| YouTube | Time | Reported content | Could serve |
+|---|---|---|---|
+| [NHSKScLaIco](https://www.youtube.com/watch?v=NHSKScLaIco) | 3:47 to 4:49; 3:04 to 3:22 | Pedal noise on and off, pedal hits with no notes; half damping | `ns4-pdnr` |
+| [zxrACk9UaAo](https://www.youtube.com/watch?v=zxrACk9UaAo) | 6:00 to 6:53 | Saw with filter Drive off, 1, 2 | `ns4-96r4` (no Drive 3) |
+| [mPWD8UNqJ5o](https://www.youtube.com/watch?v=mPWD8UNqJ5o) | 28:55 to 31:10; 7:49, 8:35, 9:18 | Likely a dry arpeggio; reverbs, layered | `ns4-hwe8`, `ns4-vkfv` |
+| [8JOw8DusL10](https://www.youtube.com/watch?v=8JOw8DusL10) | 34:17 to 34:44 | B3 percussion on and off | organ |
+| [ehYv0L3j82U](https://www.youtube.com/watch?v=ehYv0L3j82U) | 0:52 to 1:50 | Percussion level | organ |
+| [Ghwf4ygPR4o](https://www.youtube.com/watch?v=Ghwf4ygPR4o) | 16:56 to 17:09 | Synth Unison off and on | `ns4-om1b`, `ns4-dxud` |
+| [k2ptJvVI3T4](https://www.youtube.com/watch?v=k2ptJvVI3T4) | 2:22 to 3:09 | Samples one at a time | `ns4-xndm` |
+| [Svl5F0igVZw](https://www.youtube.com/watch?v=Svl5F0igVZw) | 86 minutes | Factory library demo, may hold long notes | `ns4-zf7l` |
+| [UU6j5o3YfaA](https://www.youtube.com/watch?v=UU6j5o3YfaA) | about 12:08 | Level, no input gain stated | `ns4-lvc1` |
+| [ah-6_ENgfpc](https://www.youtube.com/watch?v=ah-6_ENgfpc) | not given | Reverbs on an Electro 6 (another model) | `ns4-vkfv` |
+
+Forum posts on output level, links only, not opened: [t=14366](https://www.norduserforum.com/viewtopic.php?t=14366), [t=10552](https://www.norduserforum.com/viewtopic.php?t=10552), [p=181604](https://www.norduserforum.com/viewtopic.php?p=181604).
+
+The same search reports nothing public for: absolute level, a piano note of 10 s, a Unison 0 to 3 ladder, Drive 3, every reverb tail alone, and the Vox attack.
+
 ## Implications
 
 - Public files can be fetched again and checked against the CSV.
