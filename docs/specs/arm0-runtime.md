@@ -151,7 +151,7 @@ Counters: `SysBus::poll_hits` (forced reads), `PollBreaker::entry_fires` (per al
 
 ## Keybed (PRU1 scan, audit row A02)
 
-`machine/keybed.rs`, opt-in with `Machine::attach_keybed` before the boot (`lle_engine_run --keybed`). The keybed is read by the firmware's own PRU1 program ([keybed-pru1](../research/keybed-pru1.md)), run in `nord_arm::pru` (shared with `nord_lle::pru`, PRU0). Off, nothing changes.
+`machine/keybed.rs`, opt-in with `Machine::attach_keybed` before the boot (`lle_engine_run --keybed`). The keybed is read by the firmware's own PRU1 program ([keybed-pru1](../research/keybed-pru1.md)), run in `nord_arm::pru` (shared with `nord_lle::pru`, PRU0; [D1893](../decisions/D1893-the-lle-keybed-is-the-firmwares-pru1-scan-and-stays-opt-in.md)). Off, nothing changes.
 
 | Part | Behaviour |
 |---|---|
