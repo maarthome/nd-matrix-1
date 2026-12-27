@@ -1,7 +1,7 @@
 ### D1769. Sample pitch and loop follow the firmware by default
 
 - **Status:** accepted 2026-12-27 (merged after review under the approval below)
-- **Decided by:** repo owner, relayed with the task (translated from Portuguese): "turn on everything that is validated". The numbers below were reviewed before the merge.
+- **Decided by:** repo owner, relayed with the task (translated from Portuguese): "turn on everything that is validated". The owner did not review the numbers below one by one; the merge followed the orchestrator review.
 - **Context:** [audio-remaining](../research/audio-remaining.md) rank 5. `--sample-pitch fw` and `--sample-loop-fw` were opt-in, and the default picked the wrong zone on about a quarter of the sample voices. Each switch mixed verified behaviour with `ASSUMED` parts ([sample-pitch-census](../research/sample-pitch-census.md) section 11).
 - **Decision:** on by default: the zone by the key with the layer octave, the pitch table step, the coarse and fine tune, the sample's fine tune, the kernel key, the Fast Atk start and fade-in, No Dyn keeping the program velocity, vibrato / glide / Legato moving the step, and the sample loop with its decay and seam. Opt-outs: `--sample-pitch equal` or `--legacy-sample-pitch`, `--legacy-sample-loop`, both under `--legacy-all`. Still opt-in, now with their own switches: `--sample-unison-fw` (Unison on neighbouring zones) and `--sample-octave-slots-fw` (Mono / Legato octave zones).
 - **Why:** against the LLE, no voice without Unison moves further away and 890 of 922 move closer (table below). The loop the engine reads is the one in the SY ring. The two parts left out shape the sound through `ASSUMED` choices (OQ80: output side, slot fade, read position; 10 ms linear crossfade).
