@@ -44,4 +44,4 @@ Default sound changes without firmware validation. Panel assignment of drawbar M
 | M21-18 | Chain swell behaviour is opt-in |
 
 ## Summary of Changes
-See the PR.
+PR 1919: drawbar Morph opt-in (D1919), Vox Drawbar Live fix, model drawbar names and Farfisa ladders, ten matrix rows updated.
