@@ -189,7 +189,6 @@ crates/nord-core/src/fx/fw_lp24.rs :: const C24 :: no check named
 crates/nord-core/src/fx/fw_lp24.rs :: const K :: no check named
 crates/nord-core/src/fx/fw_lp24.rs :: const LIMIT :: no check named
 crates/nord-core/src/fx/fw_lp24.rs :: fn mid_counts_of_res :: no check named
-crates/nord-core/src/fx/fw_map.rs :: const CMP_ATTACK :: no check named
 crates/nord-core/src/fx/fw_map.rs :: const CMP_RELEASE :: no check named
 crates/nord-core/src/fx/fw_map.rs :: const TONE_SHELF_GAIN :: no check named
 crates/nord-core/src/fx/fw_map.rs :: fn allpass_dry :: no check named
@@ -440,7 +439,6 @@ crates/nord-core/src/organ/types.rs :: const fn :: no check named
 crates/nord-core/src/organ/types.rs :: enum ToneWheelSource :: no check named
 crates/nord-core/src/organ/vibrato_bank.rs :: const BANK_WHEELS :: no check named
 crates/nord-core/src/organ/vibrato_bank.rs :: const GAINS_DETUNED :: no check named
-crates/nord-core/src/organ/vibrato_bank.rs :: const SMOOTH_KEEP :: no check named
 crates/nord-core/src/organ/vibrato_bank.rs :: fn copy_weights :: no check named
 crates/nord-core/src/organ/vibrato_bank.rs :: fn wheel_hz :: no check named
 crates/nord-core/src/organ/vibrato_link.rs :: Firmware, :: no check named
@@ -459,7 +457,6 @@ crates/nord-core/src/organ/vox_layer.rs :: let shift = i32::from(self.octave_ste
 crates/nord-core/src/organ/vox_output.rs :: const GAIN_STEP :: no check named
 crates/nord-core/src/organ/vox_output.rs :: const GAIN_TARGETS :: no check named
 crates/nord-core/src/organ/vox_source.rs :: //! :: no check named
-crates/nord-core/src/organ/vox_source.rs :: const OUTPUT_LEVEL :: no check named
 crates/nord-core/src/organ/vox_source.rs :: struct VoxSource :: no check named
 crates/nord-core/src/organ/vox_timeline.rs :: field queue_order :: no check named
 crates/nord-core/src/organ/vox_timeline.rs :: fn off_delay :: no check named
@@ -642,7 +639,6 @@ crates/nord-core/src/synth/fw_rare.rs :: const SYNC0_FLAT :: no check named
 crates/nord-core/src/synth/fw_res_smoother.rs :: const REG_SIGNIFICAND_BITS :: no check named
 crates/nord-core/src/synth/fw_res_smoother.rs :: const RES_SMOOTH_GAIN :: no check named
 crates/nord-core/src/synth/fw_res_smoother.rs :: const W28_SCALE :: no check named
-crates/nord-core/src/synth/fw_shape.rs :: const FOUR_THIRDS :: no check named
 crates/nord-core/src/synth/fw_shape34.rs :: const BIAS_K :: no check named
 crates/nord-core/src/synth/fw_shape34.rs :: const C12 :: no check named
 crates/nord-core/src/synth/fw_shape34.rs :: const TWO_OVER_PI :: no check named
@@ -672,7 +668,6 @@ crates/nord-core/src/synth/fw_stages/laws.rs :: const SQUARE_FADE :: no check na
 crates/nord-core/src/synth/fw_stages/mod.rs :: FwStage::ShapeSaw => shape_saw(t, dt, i_sy, ctrl), :: no check named
 crates/nord-core/src/synth/fw_sub.rs :: const SUB_MIX :: no check named
 crates/nord-core/src/synth/fw_super1.rs :: const SUPER1_VOICES :: no check named
-crates/nord-core/src/synth/fw_super2.rs :: const BAND_CLIP :: no check named
 crates/nord-core/src/synth/fw_super2.rs :: const FIR_PHASES :: no check named
 crates/nord-core/src/synth/fw_super2.rs :: const SPREAD_OFFSET :: no check named
 crates/nord-core/src/synth/fw_super2.rs :: const SUPER24_TABLE_IDS :: no check named
@@ -680,7 +675,6 @@ crates/nord-core/src/synth/fw_super2.rs :: const SUPER24_VOICES :: no check name
 crates/nord-core/src/synth/fw_super2.rs :: let f = i_sy; :: no check named
 crates/nord-core/src/synth/fw_super2.rs :: let sum = fir_lane(&words, idx % 2, 8 * fir_phase, &t.fir, t :: no check named
 crates/nord-core/src/synth/fw_sync.rs :: const STEPS :: no check named
-crates/nord-core/src/synth/fw_sync1.rs :: const FOUR_THIRDS :: no check named
 crates/nord-core/src/synth/fw_sync3.rs :: fn edge :: no check named
 crates/nord-core/src/synth/fw_sync6.rs :: fn edge :: no check named
 crates/nord-core/src/synth/fw_sync6.rs :: let c2 = if wave8 { :: no check named
