@@ -16,7 +16,7 @@ Provenance tags can be trusted (`.agents/rules/provenance-in-code.md`).
 
 ## Acceptance Criteria
 - [x] Every tag in scope has a verdict in `docs/research/verified-recheck-synth-organ-piano.md`
-- [ ] The organ, piano and synth PRs are merged
+- [x] The organ, piano and synth PRs are merged
 - [ ] Held spec wording and files that other PRs were changing are applied
 
 ## Out of Scope
