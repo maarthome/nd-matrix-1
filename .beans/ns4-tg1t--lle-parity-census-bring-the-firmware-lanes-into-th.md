@@ -13,7 +13,7 @@ updated_at: 2026-12-26T23:30:00Z
 **Higher Goal**: everything the firmware does that is audible is validated against the LLE and brought into `crates/nord-core`, without a default change that lacks D22 evidence.
 
 **Acceptance Criteria**
-- [x] Each child bean is completed or scrapped with a recorded reason.
+- [ ] Each child bean is completed or scrapped with a recorded reason.
 - [x] `python tools/lle_parity_census.py run --route` plus `collect` shows every lane of the table audible at the LLE host, or names its first missing step.
 - [ ] The census document and `docs/research/data/lle-parity-census.json` are re-dated after the last child lands.
 
@@ -29,4 +29,4 @@ updated_at: 2026-12-26T23:30:00Z
 
 2026-12-26 (close): box 2 met: the rerun with the served stage pools shows 7 of 11 lanes audible at the host and names the first missing step of the other 4; `ns4-xic0` completed. Left: the open children (7hud, d83b, jejc, y6wg, dlyn) and re-dating the 2026-12-20 sections and JSON after the last one lands.
 
-2026-12-26 sweep 2: box 1 met: all 21 child beans are `completed` (this replaces the open child lists above). **Actionable now:** rerun `tools/lle_parity_census.py` (`run`, `collect`) on current `main` and re-date the census note and JSON (box 3).
+2026-12-26 sweep 2: the 21 child beans of the sweep are `completed` (this replaces the open child lists above); box 1 stays open for `ns4-g18t`, added on 2026-12-27. **Actionable now:** rerun `tools/lle_parity_census.py` (`run`, `collect`) on current `main` and re-date the census note and JSON (box 3).
