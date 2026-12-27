@@ -201,7 +201,7 @@ fn level(cab: AmpCabinet, variation: bool, drive: f32, src: fn(f32) -> f32) -> (
 
 fn check() {
     let with_file = loaded_after_a_chain();
-    // measured: 0.0 dB with the file (rounded targets), 3.2 dB worst without it
+    // measured: 0.0 dB with the file (rounded targets), 2.4 dB worst without it
     let tolerance = if with_file { 0.1 } else { 4.0 };
     let mut failed = Vec::new();
     for (cab, variation, two, chords) in TARGETS {
