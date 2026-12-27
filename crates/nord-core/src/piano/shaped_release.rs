@@ -241,6 +241,14 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_reserved_engine_has_looked_for_the_tables() {
+        let mut engine = crate::engine::Stage4Engine::new(48_000.0);
+        engine.reserve_audio_stages();
+        assert!(engine.piano_a.shaped_tables_tried);
+        assert!(engine.piano_b.shaped_tables_tried);
+    }
+
+    #[test]
     fn a_shaped_release_follows_the_recursion() {
         let env = env_after(&mut layer(2, 20), 480);
         assert!(
