@@ -26,5 +26,5 @@ Engine behaviour and defaults.
 - Run switches test: `synth_ladder_oversample` (D1731) is in the opt-in set.
 - Glide pass test: reads `PASSES_PER_SEC` instead of parsing source text.
 - Amp gain ladder test: Filter Drive off, so velocity does not scale its curve.
-- Boxxx default tests: the bare layer sets `fw_env_law_ladder`, an engine default since 2026-12-23.
+- Boxxx default tests: the comparison layer starts from the current engine defaults, so later defaults (`fw_env_law_ladder`, and with an OS update file stage Unison, wave bank, ladder makeup) no longer fail them.
 - OLED strings test: dropped the check of the deleted panel hint table.

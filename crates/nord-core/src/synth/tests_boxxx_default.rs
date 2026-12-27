@@ -54,19 +54,20 @@ fn engine_hash(args: &[&str]) -> u64 {
     render_hash(&mut e.synth_a)
 }
 
-/// A bare Boxxx layer with the later engine default these tests are not about: the firmware filter
-/// envelope law on Ladder24 layers (`fw_env_law_ladder`), which changes the render with firmware
-/// tables loaded.
-fn bare_layer() -> SynthLayer {
-    let mut s = SynthLayer::new(48_000.0);
+/// The Boxxx layer with every current engine default, so each test below changes only the switches
+/// it is about. Later defaults (some load only with a local OS update file) stay the same on both
+/// sides.
+fn default_layer() -> SynthLayer {
+    let mut e = Stage4Engine::new(48_000.0);
+    FirmwareOptions::from_args(&[]).unwrap().apply_to(&mut e);
+    let mut s = e.synth_a.clone();
     configure_boxxx(&mut s);
-    s.fw_env_law_ladder = true;
     s
 }
 
-/// The pre-D363 `--synth-ladder-rate --synth-osc-pre-filter` render, set on the layer directly.
+/// The pre-D363 `--synth-ladder-rate --synth-osc-pre-filter` render, set on the default layer directly.
 fn layer_hash(rate: bool, pre: bool) -> u64 {
-    let mut s = bare_layer();
+    let mut s = default_layer();
     s.fw_ladder_rate = rate;
     s.fw_osc_pre_filter = pre;
     render_hash(&mut s)
@@ -112,7 +113,7 @@ fn the_legacy_flags_restore_the_old_default_render() {
 /// and only the oscillator constant still ahead of the filter.
 #[test]
 fn legacy_ladder_step_wins_over_the_exact_pole_default() {
-    let mut s = bare_layer();
+    let mut s = default_layer();
     s.fw_ladder_rate = false;
     s.fw_ladder_host_rate = false;
     s.fw_osc_pre_filter = true;
