@@ -45,6 +45,7 @@ pub mod control_laws;
 mod extern_arp;
 mod extern_menu;
 mod extern_out;
+mod firmware_cc;
 mod foot_switch;
 mod fw_touch_positions;
 pub mod fw_velocity_curves;
@@ -123,6 +124,8 @@ mod tests_routing;
 mod tests_run_switches_survive;
 #[cfg(test)]
 mod tests_sample_layers;
+#[cfg(test)]
+mod tests_triple_pedal;
 #[cfg(test)]
 mod tests_wah_pedal;
 mod undo;
@@ -286,6 +289,11 @@ pub struct Stage4Engine {
     program_gain: f32,
     /// Master volume gain as applied, smoothed toward the pedal / MIDI Volume value.
     volume_smoother: volume_smooth::VolumeSmoother,
+    /// CC10 stereo balance, `64` = centre (`firmware_cc.rs`).
+    midi_pan: u8,
+    pan_smoother: [volume_smooth::VolumeSmoother; 2],
+    /// Default on (D1836): the controllers of `firmware_cc.rs`; `--legacy-midi-cc` ignores them.
+    pub firmware_midi_cc: bool,
     /// Layer SOLO ([`Self::set_layer_monitor`]).
     layer_monitor: layer_monitor::LayerMonitor,
     /// Synth layer faders follow `(v / 127)^2` like the piano and organ layers. VERIFIED: the synth
@@ -467,6 +475,9 @@ impl Stage4Engine {
             synth_channels: voice_channels::NO_CHANNELS,
             program_gain: 1.0,
             volume_smoother: volume_smooth::VolumeSmoother::new(fs),
+            midi_pan: firmware_cc::PAN_CENTRE,
+            pan_smoother: [volume_smooth::VolumeSmoother::new(fs); 2],
+            firmware_midi_cc: true,
             layer_monitor: layer_monitor::LayerMonitor::new(fs),
             synth_layer_law: true,
             firmware_piano_fx1: true,
