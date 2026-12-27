@@ -31,6 +31,9 @@ impl Resonance {
 impl PianoLayer {
     /// Moves every voice of a struck key to the gain of the held keys it still has: those down
     /// or held by the sostenuto. Under the damper pedal nothing moves until the lift.
+    ///
+    /// ASSUMED: the sostenuto and damper pedal behaviour (no scenario in
+    /// `tools/arm_piano_resonance_voices.py`; a CC64 / CC66 run there would confirm it).
     pub(in crate::piano) fn retarget_struck_resonance(&mut self) {
         if self.damper_pedal_down {
             return;

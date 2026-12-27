@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T00:00:00Z
-updated_at: 2026-12-26T21:00:00Z
+updated_at: 2026-12-27T16:30:00Z
 ---
 
 ## Context
@@ -44,3 +44,5 @@ Research note `docs/research/piano-pedal-noise-resonance.md` and OQ91. No code.
 2026-12-26 forum recordings ([forum-two-grands-reverb-smp](../docs/research/forum-two-grands-reverb-smp.md)): on five clean pedal presses the recording falls 3 dB at 25 to 60 Hz and the default modelled noise rises 22 dB.
 
 2026-12-26 (later): string resonance is ported (D1579) and has no DSP side ([piano-string-res](../docs/research/piano-string-res.md) s6). The pedal noise port waits for a `.npdl` file (D1726a); no public source. Blocked on the owner or anyone with an instrument.
+
+2026-12-27 (D1907, PR #1907): in the opt-in resonance voices a held key's release moves the struck key's voices linearly over 100 ms (VERIFIED, `tools/arm_piano_resonance_voices.py`). The damper and sostenuto lift behaviour and the struck key's release are ASSUMED; left: add those scenarios to the tool. The rebuild at pedal up and the reuse of quiet voices are not ported.
