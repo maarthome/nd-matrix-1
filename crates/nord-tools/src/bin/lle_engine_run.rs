@@ -423,8 +423,9 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
         }
     }
     // the served library makes the ARM claim the SY flash, which needs the feed
-    if a.sy_service_feed || nord_lle::library_flash::path_from_env().is_some() {
-        let sy = e.node_names().iter().position(|n| n == "sy");
+    let flash_served = !a.no_arm && nord_lle::library_flash::path_from_env().is_some();
+    let sy = e.node_names().iter().position(|n| n == "sy");
+    if nord_lle::sy_library::service_feed(a.sy_service_feed, flash_served, sy.is_some())? {
         let set = sy.is_some_and(|i| e.bus.nodes_mut()[i].set_service_feed(true));
         if !set {
             return Err("--sy-service-feed requires an SY image".into());

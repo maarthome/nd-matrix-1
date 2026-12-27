@@ -46,6 +46,16 @@ pub fn attach(chips: &mut [ChipNode], flash: LibraryFlash) -> bool {
     attached
 }
 
+/// Whether to turn the SY service feed on: always when asked (`flag`), and then an SY chip is
+/// required. A served library (`flash_served`, with a running ARM) turns it on by itself only when
+/// there is an SY chip for the ARM to claim.
+pub fn service_feed(flag: bool, flash_served: bool, has_sy: bool) -> Result<bool, &'static str> {
+    if flag && !has_sy {
+        return Err("--sy-service-feed requires an SY image");
+    }
+    Ok(has_sy && (flag || flash_served))
+}
+
 /// [`attach`] with the library of the `.ns4b` at `path`, laid out as the ARM's flash has it.
 pub fn attach_archive(chips: &mut [ChipNode], path: &Path) -> Result<bool, String> {
     Ok(attach(chips, library_flash::from_archive(path)?.sy))
@@ -54,6 +64,9 @@ pub fn attach_archive(chips: &mut [ChipNode], path: &Path) -> Result<bool, Strin
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nord_sharc::core::Core;
+    use nord_sharc::runner::audio_bus_sy::SyNode;
+    use nord_sharc::runner::live_sy::SyModel;
 
     /// Flash words `0x8040..0x8043`.
     #[derive(Debug)]
@@ -65,6 +78,41 @@ mod tests {
                 .into_iter()
                 .find_map(|(a, w)| (a == fa).then_some(w))
         }
+    }
+
+    #[test]
+    fn the_served_library_asks_for_the_feed_only_with_an_sy_chip() {
+        assert_eq!(service_feed(false, true, true), Ok(true));
+        assert_eq!(service_feed(false, true, false), Ok(false));
+        assert_eq!(service_feed(false, false, true), Ok(false));
+        assert_eq!(service_feed(true, false, true), Ok(true));
+        assert!(service_feed(true, true, false).is_err());
+    }
+
+    #[test]
+    fn the_chip_named_sy_gets_the_flash_behind_its_chain() {
+        let node = SyNode::new("sy", Core::new(&[0; 64]), SyModel::new(1), vec![], 1);
+        let mut chips = vec![ChipNode {
+            name: "sy".into(),
+            comm: 3,
+            core: 0,
+            node: Box::new(node),
+        }];
+        let empty = library_flash::from_archive_with(&fixture_archive(), "")
+            .expect("an empty archive")
+            .sy;
+        assert!(attach(&mut chips, empty));
+        let core = chips[0].node.core_mut().expect("a core");
+        assert!(core.epchain().expect("chain on").backing.is_some());
+    }
+
+    /// A `.ns4b` with no entries: a zip end of central directory record.
+    fn fixture_archive() -> std::path::PathBuf {
+        let path = std::env::temp_dir().join(format!("ns4-sy-library-{}.ns4b", std::process::id()));
+        let mut end = b"PK\x05\x06".to_vec();
+        end.resize(22, 0);
+        std::fs::write(&path, end).expect("temp file");
+        path
     }
 
     #[test]
