@@ -253,17 +253,14 @@ crates/nord-core/src/piano/q31_kernel.rs :: const GOLDEN :: no check named
 crates/nord-core/src/piano/q31_kernel.rs :: const HALF_WIDTH :: no check named
 crates/nord-core/src/piano/q31_kernel.rs :: fn interpolate_hw :: no check named
 crates/nord-core/src/piano/ramp_release.rs :: fn ramp_updates :: no check named
-crates/nord-core/src/piano/resonance_voices/level.rs :: const MAX_TERMS :: no check named
 crates/nord-core/src/piano/resonance_voices/level.rs :: const SOFT_ACOUSTIC_DB :: no check named
 crates/nord-core/src/piano/resonance_voices/mod.rs :: const HELD_GAIN :: no check named
 crates/nord-core/src/piano/resonance_voices/mod.rs :: const HELD_POSITION :: no check named
 crates/nord-core/src/piano/resonance_voices/mod.rs :: const HELD_VOICE_KEY :: no check named
 crates/nord-core/src/piano/resonance_voices/mod.rs :: let by_key = 10.0f64.powf((f64::from(key) - 60.0) / 80.0); :: no check named
-crates/nord-core/src/piano/resonance_voices/tables.rs :: const TABLE_AT :: no check named
 crates/nord-core/src/piano/sample_loop.rs :: //! :: no check named
 crates/nord-core/src/piano/sample_loop.rs :: const UPDATES_PER_SECOND :: no check named
 crates/nord-core/src/piano/sample_loop.rs :: fn in_loop :: no check named
-crates/nord-core/src/piano/shaped_release.rs :: const TABLE_AT :: no check named
 crates/nord-core/src/piano/slew_voice.rs :: const RELEASE_SAMPLE_LEVEL :: no check named
 crates/nord-core/src/piano/slew_voice.rs :: const RELEASE_SAMPLE_RATE :: no check named
 crates/nord-core/src/piano/slew_voice.rs :: fn rate_from_word :: no check named
@@ -274,15 +271,10 @@ crates/nord-core/src/piano/smp_voice.rs :: //! :: no check named
 crates/nord-core/src/piano/soft_pedal.rs :: const RESIDUAL_STEPS :: no check named
 crates/nord-core/src/piano/soft_pedal.rs :: const VELOCITY_SHIFT :: no check named
 crates/nord-core/src/piano/soft_stroke.rs :: const RAISED_MAX :: no check named
-crates/nord-core/src/piano/step_q32.rs :: fn step_frac_q32 :: no check named
 crates/nord-core/src/piano/stream_edge.rs :: //! :: no check named
-crates/nord-core/src/piano/stream_edge.rs :: const HISTORY :: no check named
 crates/nord-core/src/piano/stream_edge.rs :: const LEAD :: no check named
 crates/nord-core/src/piano/timbre_filter/mod.rs :: const CLAV_CLASS :: no check named
-crates/nord-core/src/piano/timbre_filter/mod.rs :: const CLAV_MODES :: no check named
 crates/nord-core/src/piano/timbre_filter/table.rs :: const BYTES :: no check named
-crates/nord-core/src/piano/timbre_filter/table.rs :: const MODES :: no check named
-crates/nord-core/src/piano/timbre_filter/table.rs :: const OFFSETS :: no check named
 crates/nord-core/src/piano/timbre_filter/table.rs :: const WORDS :: no check named
 crates/nord-core/src/piano/timbre_gain_tables.rs :: const R8 :: no check named
 crates/nord-core/src/piano/timbre_gain_tables.rs :: const S :: no check named
