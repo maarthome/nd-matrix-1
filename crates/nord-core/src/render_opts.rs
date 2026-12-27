@@ -626,7 +626,7 @@ pub struct FirmwareOptions {
     /// not part of `--firmware-all`, the master-bus position is ASSUMED).
     pub master_compressor: bool,
     /// `--piano-keyup-fw`: `PianoLayer::firmware_key_up` (firmware key-up ratio and decay on the
-    /// engine envelope path, opt-in; D226; default from D1594 until issue #1721).
+    /// engine envelope path, D226; on by default, `--legacy-piano-keyup` turns it off).
     pub piano_key_up: bool,
     /// `PianoLayer::firmware_hold_decay`, the SMP's hold decay on a held piano voice (default,
     /// EMPIRICAL SMP law, D1726, see `PianoLayer::firmware_hold_decay`;
@@ -1131,7 +1131,7 @@ impl Default for FirmwareOptions {
             master_volume_smooth: true,
             midi_cc: true,
             master_compressor: false,
-            piano_key_up: false,
+            piano_key_up: true,
             piano_hold_decay: true,
             piano_stream_edges: true,
             sustain_hold: false,
@@ -1457,7 +1457,7 @@ impl FirmwareOptions {
             master_volume_smooth: true,
             midi_cc: true,
             master_compressor: false,
-            piano_key_up: false,
+            piano_key_up: true,
             piano_hold_decay: true,
             piano_stream_edges: true,
             sustain_hold: false,
@@ -3342,9 +3342,6 @@ impl FirmwareOptions {
         }
         if self.piano_slew {
             parts.push("piano-slew".into());
-        }
-        if self.piano_key_up {
-            parts.push("piano-keyup".into());
         }
         if self.piano_unison {
             parts.push("piano-unison".into());
