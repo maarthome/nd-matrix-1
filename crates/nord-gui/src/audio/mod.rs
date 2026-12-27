@@ -21,6 +21,7 @@ mod handoff;
 mod io;
 pub mod meter;
 pub mod meter_ui;
+pub mod midi_out;
 pub mod midi_ports;
 #[cfg(feature = "app")]
 mod output;

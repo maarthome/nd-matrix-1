@@ -214,6 +214,12 @@ pub fn render_settings_drawer(
                                                         );
                                                     }
                                                 });
+                                                #[cfg(feature = "app")]
+                                                if let Some(ports) = audio.midi_out_ports() {
+                                                    settings_card(ui, "MIDI OUTPUT PORT", None, |ui| {
+                                                        crate::audio::midi_out::show(ui, ports);
+                                                    });
+                                                }
                                                 // Standalone only: the plugin follows the host.
                                                 if audio.midi_ports().is_some() {
                                                     midi_opt_in_card(ui, modern);
