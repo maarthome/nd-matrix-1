@@ -56,7 +56,7 @@ pub use piano_sample::*;
 pub use presets::*;
 pub use sample::*;
 pub use sample_string_release::StringRelease;
-pub use sample_style::SampleStyle;
+pub use sample_style::{SampleEqCurve, SampleStyle};
 pub use sample_tail::{apply_tail, tail_coefficients};
 pub use sample_unison::SampleUnison;
 pub use section_preset::SectionPreset;

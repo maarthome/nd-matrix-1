@@ -301,9 +301,9 @@ pub const VARIANTS: &[Variant] = &[
     ),
     v("measured_laws", "synth", &["--measured-laws"], "EMPIRICAL"),
     v(
-        "sample_pitch_fw",
+        "sample_unison_fw",
         "sample",
-        &["--sample-pitch", "fw"],
+        &["--sample-unison-fw"],
         "ASSUMED",
     ),
     v(

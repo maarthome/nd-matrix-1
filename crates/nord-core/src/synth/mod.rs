@@ -103,6 +103,7 @@ mod render;
 mod render_va;
 mod run_switches;
 mod sample_dyn;
+mod sample_eq;
 mod sample_fade_in;
 mod sample_follow;
 mod sample_loop;
@@ -192,6 +193,7 @@ pub use perf::{
     ClockDivision, GatePattern, PerfState, PATTERN_PRESETS, PATTERN_PRESET_COUNT,
     PATTERN_PRESET_MAX,
 };
+pub use sample_eq::{sample_eq_status, SampleEqTables};
 pub use sample_osc::{SampleInterpolation, SAMPLE_INTERPOLATION};
 pub use strip_map::{
     attack_index, attack_seconds, cutoff_hz_from_word, decay_index, decay_seconds,
@@ -610,9 +612,16 @@ pub struct SynthLayer {
     /// VERIFIED: the voice update stores the played key (`[voice + 8]`) and sends the kernel base
     /// `0x9243B = 0xE4000 + 0xC00 k` for `k = key rule(key)` (`tools/arm_sy_voice.py`).
     pub sample_kernel_by_key: bool,
-    /// `SAMPLES` oscillator only, opt-in (default off): the note-to-step ratio follows the firmware
-    /// exponent tables (`sinc::pitch_law::key_ratio`) instead of exact `2^(n/12)`.
+    /// `SAMPLES` oscillator only: zone, step, kernel key, fine tune, Fast Atk start and glide /
+    /// vibrato / Legato pitch as the firmware (`docs/research/sample-pitch-census.md`). On by
+    /// default since D1769; `--sample-pitch equal` turns it off.
     pub sample_pitch_fw: bool,
+    /// With `sample_pitch_fw`: Unison on the sample's neighbouring zones (`sample_unison.rs`).
+    /// Opt-in (`--sample-unison-fw`).
+    pub sample_unison_fw: bool,
+    /// With `sample_pitch_fw`: Mono / Legato octave slots (`sample_follow.rs`). Opt-in
+    /// (`--sample-octave-slots-fw`).
+    pub sample_slots_fw: bool,
     /// Opt-in: every strike takes a new voice, as the ARM's allocator does
     /// (`docs/research/synth-sustped.md` s4). Off: the voice of the same note is retriggered.
     pub firmware_restrike: bool,
@@ -620,8 +629,11 @@ pub struct SynthLayer {
     /// (`cbin::sample_tail`, which tags the selector and the filter and names their checks; D1317).
     pub sample_deemphasis: bool,
     /// The SY's sample loop (`sample_loop.rs`): ring taps over the loop end, and strokes with a
-    /// decay field loop and fade. Opt-in (`--sample-loop-fw`).
+    /// decay field loop and fade. On by default since D1769; `--legacy-sample-loop` turns it off.
     pub sample_loop_fw: bool,
+    /// Rows of the firmware's per-voice sample EQ ([`Self::set_sample_voice_eq`]); `None` plays
+    /// samples without the band.
+    sample_eq: Option<Arc<SampleEqTables>>,
     /// The String samples' special release of OS v1.30 (`string_release.rs`). Off by default.
     pub sample_string_release: bool,
     strip_cache: Option<(StripKey, StripParams)>,
@@ -923,7 +935,9 @@ impl SynthLayer {
             mono_hold_window: false,
             sample_zone_fw: false,
             sample_deemphasis: false,
+            sample_pitch_fw: false,
             sample_loop_fw: false,
+            sample_eq: None,
             sample_string_release: false,
             fw_fm_voice: false,
             ..Self::new(sample_rate)
@@ -1000,10 +1014,13 @@ impl SynthLayer {
             cutoff_knob: None,
             strip_knobs: None,
             sample_kernel_by_key: true,
-            sample_pitch_fw: false,
+            sample_pitch_fw: true,
+            sample_unison_fw: false,
+            sample_slots_fw: false,
             firmware_restrike: false,
             sample_deemphasis: true,
-            sample_loop_fw: false,
+            sample_loop_fw: true,
+            sample_eq: None,
             sample_string_release: false,
             osc_shape_category: false,
             strip_cache: None,
