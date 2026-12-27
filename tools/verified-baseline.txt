@@ -743,7 +743,6 @@ crates/nord-core/tests/support/stage_b_golden.rs :: //! :: no check named
 crates/nord-core/tests/support/sy_voice_golden.rs :: //! :: no check named
 crates/nord-gui/src/audio/edits/fx/params.rs :: fn set :: no check named
 crates/nord-gui/src/library/piano_catalog.rs :: //! :: no check named
-crates/nord-gui/src/modern_ui/widgets.rs :: fn truncate_tenths :: no check named
 crates/nord-gui/src/panel/bay_program/edited.rs :: //! :: no check named
 crates/nord-gui/src/panel/bay_program/import.rs :: //! :: no check named
 crates/nord-gui/src/panel/bay_program/nav.rs :: const EMPTY_NAME :: no check named
