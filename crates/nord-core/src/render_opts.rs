@@ -569,6 +569,10 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-shaped-release`: `PianoLayer::firmware_shaped_release`, the fall of
     /// shaped-release sounds from the OS update file (opt-in).
     pub piano_shaped_release: bool,
+    /// `PianoLayer::firmware_clav_release`, the firmware release of Clavinet sounds (default
+    /// where `NS4_WAVE_TABLES` names an OS update file, D1862; `--legacy-piano-clav-release`
+    /// turns it off).
+    pub piano_clav_release: bool,
     /// The firmware's String Res resonance voices (`piano/resonance_voices`), `--firmware-piano-resonance-voices`.
     pub piano_resonance_voices: bool,
     /// `--firmware-piano-deemphasis`: `PianoLayer::firmware_deemphasis`, the sound's own filter on
@@ -871,6 +875,9 @@ pub struct FirmwareOptions {
     /// Opt-in `--synth-drive-filter-off` (D1595): `SynthLayer::fw_drive_filter_off`, the Filter
     /// Drive stage on a layer whose filter is off (ASSUMED).
     pub synth_drive_filter_off: bool,
+    /// Opt-in `--synth-filter-2f`: `SynthLayer::fw_filter_2f` (low, high and band pass stages at
+    /// the chip's synth rate, `docs/research/synth-filter-2f.md`).
+    pub synth_filter_2f: bool,
     /// `--synth-osc-stage-rate`: `SynthLayer::fw_osc_stage_rate` (the saw and PURE stages take
     /// the increment per stage sample, `docs/research/synth-osc-stage-rate.md`).
     pub synth_osc_stage_rate: bool,
@@ -1082,6 +1089,7 @@ impl Default for FirmwareOptions {
             piano_release_time: false,
             piano_half_pedal: false,
             piano_shaped_release: false,
+            piano_clav_release: true,
             piano_resonance_voices: false,
             piano_deemphasis: false,
             velocity_curves: false,
@@ -1167,6 +1175,7 @@ impl Default for FirmwareOptions {
             legacy_synth_stage_unison: false,
             synth_unison_sync: false,
             synth_drive_filter_off: false,
+            synth_filter_2f: false,
             synth_osc_stage_rate: false,
             synth_layer_pan: false,
             synth_fw_shape: false,
@@ -1273,6 +1282,7 @@ impl FirmwareOptions {
             legacy_synth_stage_unison: true,
             synth_unison_sync: false,
             synth_drive_filter_off: false,
+            synth_filter_2f: false,
             synth_osc_stage_rate: false,
             synth_layer_pan: false,
             synth_fw_shape: false,
@@ -1329,6 +1339,7 @@ impl FirmwareOptions {
             piano_stream_edges: false,
             piano_dyn_comp_law: false,
             piano_key_up: false,
+            piano_clav_release: false,
             piano_hold_decay: false,
             sample_deemphasis: false,
             sample_pitch_fw: false,
@@ -1390,6 +1401,7 @@ impl FirmwareOptions {
             piano_release_time: false,
             piano_half_pedal: false,
             piano_shaped_release: false,
+            piano_clav_release: true,
             piano_resonance_voices: false,
             piano_deemphasis: false,
             velocity_curves: false,
@@ -1476,6 +1488,7 @@ impl FirmwareOptions {
             legacy_synth_stage_unison: false,
             synth_unison_sync: false,
             synth_drive_filter_off: false,
+            synth_filter_2f: false,
             synth_osc_stage_rate: false,
             synth_layer_pan: false,
             synth_fw_shape: false,
@@ -1618,7 +1631,7 @@ impl FirmwareOptions {
             o.sample_voice_eq = crate::render_opts_sample_eq::default_sample_voice_eq(
                 has("--legacy-all"),
                 wave_tables_env,
-                || matches!(crate::synth::sample_eq_status(), Ok(true)),
+                || matches!(crate::synth::sample_eq_status_of(wave_tables_env), Ok(true)),
             );
         }
         if let Some(v) = value("--b3-percussion-weights") {
@@ -1976,6 +1989,7 @@ impl FirmwareOptions {
         }
         o.synth_unison_sync |= has("--synth-unison-sync");
         o.synth_drive_filter_off |= has("--synth-drive-filter-off");
+        o.synth_filter_2f |= has("--synth-filter-2f");
         o.synth_osc_stage_rate |= has("--synth-osc-stage-rate");
         o.synth_layer_pan |= has("--synth-layer-pan");
         if o.synth_stage_unison {
@@ -2911,10 +2925,13 @@ impl FirmwareOptions {
         engine.synth_c.stage_unison = self.synth_stage_unison;
         engine.synth_a.unison_sync = self.synth_unison_sync;
         engine.synth_a.fw_drive_filter_off = self.synth_drive_filter_off;
+        engine.synth_a.fw_filter_2f = self.synth_filter_2f;
         engine.synth_b.unison_sync = self.synth_unison_sync;
         engine.synth_b.fw_drive_filter_off = self.synth_drive_filter_off;
+        engine.synth_b.fw_filter_2f = self.synth_filter_2f;
         engine.synth_c.unison_sync = self.synth_unison_sync;
         engine.synth_c.fw_drive_filter_off = self.synth_drive_filter_off;
+        engine.synth_c.fw_filter_2f = self.synth_filter_2f;
         engine.synth_a.fw_osc_stage_rate = self.synth_osc_stage_rate;
         engine.synth_b.fw_osc_stage_rate = self.synth_osc_stage_rate;
         engine.synth_c.fw_osc_stage_rate = self.synth_osc_stage_rate;
@@ -3363,6 +3380,9 @@ impl FirmwareOptions {
         if self.synth_drive_filter_off {
             parts.push("drive-filter-off".into());
         }
+        if self.synth_filter_2f {
+            parts.push("filter-2f".into());
+        }
         if self.synth_layer_pan {
             parts.push("layer-pan".into());
         }
@@ -3621,6 +3641,19 @@ mod tests {
 
     fn from_args_no_env(a: &[String]) -> Result<FirmwareOptions, String> {
         FirmwareOptions::from_args_with_env(a, None)
+    }
+
+    #[test]
+    fn the_filter_2f_flag_is_opt_in_and_reaches_the_three_synth_layers() {
+        assert!(!from_args_no_env(&[]).unwrap().synth_filter_2f);
+        assert!(!FirmwareOptions::firmware_all().synth_filter_2f);
+        let o = from_args_no_env(&args(&["--synth-filter-2f"])).unwrap();
+        assert!(o.summary().contains("filter-2f"));
+        let mut e = crate::engine::Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        for s in [&e.synth_a, &e.synth_b, &e.synth_c] {
+            assert!(s.fw_filter_2f);
+        }
     }
 
     #[test]

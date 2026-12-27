@@ -439,6 +439,10 @@ organ_a_enabled|1|1.000000
 organ_a_level|cont|0.800000
 organ_b_enabled|1|0.000000
 organ_b_level|cont|0.000000
+organ_b_perc_enable|1|1.000000
+organ_b_perc_fast|1|1.000000
+organ_b_perc_soft|1|0.000000
+organ_b_perc_third|1|0.000000
 organ_model|4|0.000000
 organ_perc_enable|1|0.000000
 organ_perc_fast|1|1.000000

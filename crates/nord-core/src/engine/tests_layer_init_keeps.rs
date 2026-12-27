@@ -64,6 +64,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         synth_stage_unison: true,
         synth_unison_sync: true,
         synth_drive_filter_off: true,
+        synth_filter_2f: true,
         synth_osc_stage_rate: true,
         synth_layer_pan: true,
         synth_fm_unison: true,
