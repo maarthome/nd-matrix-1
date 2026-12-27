@@ -15,10 +15,10 @@ A- rescaled the contents but never asked for a smaller window, so a window large
 The editor can be made to fit a small screen.
 
 ## Acceptance Criteria
-- [x] Below 100 % the window follows the UI scale, down to 720 x 520 (editor/draw.rs tests).
+- [x] Below 100 % the window follows the UI scale, down to 720 x 520 (editor/window_scale.rs tests).
 
 ## Out of Scope
 Other findings of the same UX pass (docs/research/gui-ux-audit-2.md).
 
 ## Summary of Changes
-follow_ui_scale in draw.rs; plugin-editor doc.
+editor/window_scale.rs, one accessor in the vendored nih_plug_egui, plugin-editor doc.
