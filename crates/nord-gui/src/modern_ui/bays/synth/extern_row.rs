@@ -35,10 +35,9 @@ pub(super) fn show(
     sf: usize,
 ) {
     let layer = &mut state.synth_ui.layers[sf];
-    if chip_button(ui, "Extern", layer.extern_on, ACCENT_SYNTH)
-        .on_hover_text("EXTERN: this layer sends MIDI and makes no sound")
-        .clicked()
-    {
+    let chip = chip_button(ui, "Extern", layer.extern_on, ACCENT_SYNTH)
+        .on_hover_text("EXTERN: this layer sends MIDI and makes no sound");
+    if chip.clicked() {
         layer.extern_on = !layer.extern_on;
         audio.send_command(AudioCommand::Synth(SynthEdit::Extern {
             layer: sf as u8,
@@ -49,6 +48,8 @@ pub(super) fn show(
     if !layer.extern_on {
         return;
     }
+    // Boxes as tall as the chip, and narrow enough that the row does not widen the bay.
+    ui.spacing_mut().interact_size = egui::vec2(30.0, chip.rect.height());
     for (index, caption) in DIALS.iter().enumerate() {
         ui.label(egui::RichText::new(*caption).size(9.0).color(TEXT_MUTED));
         let dial = egui::DragValue::new(&mut layer.extern_vals[index]).range(0..=127);
@@ -109,5 +110,28 @@ mod tests {
             DIALS.iter().all(|d| shown.iter().any(|t| t == d)),
             "{shown:?}"
         );
+    }
+
+    /// The room left beside the sub-tabs in the Synth bay at the default window: a wider row
+    /// pushes the bay's cards out past its header buttons.
+    #[test]
+    fn the_extern_row_fits_beside_the_sub_tabs() {
+        let ctx = egui::Context::default();
+        crate::modern_ui::theme::apply_modern_visuals_mode(&ctx, false);
+        let (audio, _rx) = AudioHandle::new();
+        let mut modern = ModernUiState::new(true);
+        let mut state = Stage4PanelState::default();
+        state.synth_ui.layers[0].extern_on = true;
+        let mut width = 0.0;
+        // fonts are ready from the second frame
+        for _ in 0..2 {
+            let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    let row = ui.horizontal(|ui| show(ui, &mut state, &mut modern, &audio, 0));
+                    width = row.response.rect.width();
+                });
+            });
+        }
+        assert!(width <= 300.0, "{width}");
     }
 }
