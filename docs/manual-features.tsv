@@ -8,7 +8,7 @@ M03-02	3	Resources	Sound Manager: backup, transfer and organise sounds	partial	c
 M03-03	3	Resources	Sample Editor: create custom sample instruments (drag and drop audio, auto mapping, pitch detection, looping, transfer)	missing		No sample editor
 M07-01	7	Features	Six organ models: B3, B3 Bass, Vox, Farfisa, Pipe 1, Pipe 2	tested	crates/nord-core/src/organ/mod.rs#model_default_source_and_all_sources_render_bounded_audio	
 M07-02	7	Features	Physical drawbars with LED graphs	tested	crates/nord-gui/src/modern_ui/bays/organ_tests.rs#the_drawbar_ladders_show_the_preset_and_are_dark_in_drawbar_live	
-M07-03	7	Features	Volume faders with LED graph for each Organ, Piano and Synth layer	tested	crates/nord-gui/src/modern_ui/bays/layer_fader_tests.rs#each_synth_layer_has_a_level_ladder	Organ and Piano ladders: organ_tests.rs, layer_fader_tests.rs
+M07-03	7	Features	Volume faders with LED graph for each Organ, Piano and Synth layer	tested	crates/nord-gui/src/modern_ui/bays/layer_fader.rs#each_synth_layer_has_a_level_ladder	Organ and Piano ladders: organ_tests.rs, layer_fader.rs
 M07-04	7	Features	Piano section has two independent layers	tested	crates/nord-core/src/engine/section_edit.rs#piano_edit_copies_between_piano_layers	
 M07-05	7	Features	Synth section has three independent layers with sample, analog, FM and wave sources	tested	crates/nord-core/src/engine/tests_sample_layers.rs#sample_on_layer_b_and_c_renders_bit_identical_to_layer_a	
 M07-06	7	Features	Dedicated OLED display for the Synth section	partial	crates/nord-gui/src/modern_ui/widgets.rs#synth_scope	A response scope and tabs stand in; no OLED pages or three display dials
