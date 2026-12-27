@@ -207,6 +207,16 @@ pub struct FirmwareFx {
     /// VERIFIED words and rates). Only where that filter runs. Not in `FX_PORT_NAMES`; on in `ALL`
     /// and `PARITY`.
     pub delay_fb_unit_rate: bool,
+    /// On by default since D1725 (`--legacy-reverb-call-rate`, `--legacy-fx-ports` and
+    /// `--legacy-all` turn it off): the reverb of the synth layers runs as often as the firmware
+    /// calls it (`fw_rvb_rate`: the 4-frame routine at `2F`), which halves the tail. Organ and
+    /// piano layers and the GLOBAL reverb are unchanged. Not in
+    /// `FX_PORT_NAMES`; on in `ALL`.
+    pub reverb_call_rate: bool,
+    /// Opt-in (`--fx-reverb-piano-routine`): the piano layers' reverb runs the firmware's 2-frame
+    /// routine. Not in `FX_PORT_NAMES`, not in `ALL`: the routine and its call count are
+    /// verified, but no piano oracle render confirms the sound (`reverb-call-rate.md` s4).
+    pub reverb_piano_routine: bool,
     /// Opt-in: what the firmware routine does to the samples it writes into the delay line
     /// (`fw_delay_line`): the level ratio that makes up for the feedback filter's loss (up to
     /// +3.5 dB) and packed 16-bit float storage. Implies the `delay_fb_filter` all-passes. Not in
@@ -414,6 +424,8 @@ impl FirmwareFx {
         delay_fb_ens: false,
         delay_time_fade: false,
         delay_fb_unit_rate: false,
+        reverb_call_rate: false,
+        reverb_piano_routine: false,
         delay_analog_fw: false,
         delay_ping_pong: false,
         delay_ping_pong_analog: false,
@@ -488,6 +500,8 @@ impl FirmwareFx {
         delay_fb_ens: true,
         delay_time_fade: false,
         delay_fb_unit_rate: true,
+        reverb_call_rate: true,
+        reverb_piano_routine: false,
         delay_analog_fw: false,
         delay_ping_pong: true,
         delay_ping_pong_analog: false,
