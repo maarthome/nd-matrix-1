@@ -619,6 +619,8 @@ pub struct FirmwareOptions {
     pub sustain_hold: bool,
     /// `--firmware-synth-restrike`: `SynthLayer::firmware_restrike` on the three layers (opt-in).
     pub synth_restrike: bool,
+    /// `--pedal-follows-panel`: `TripleState::panel_follows` (ASSUMED, opt-in).
+    pub pedal_follows_panel: bool,
     /// `--piano-unison-fw`: `PianoLayer::firmware_unison` (opt-in, needs the firmware piano
     /// level law; not part of `--firmware-all`).
     pub piano_unison: bool,
@@ -1104,6 +1106,7 @@ impl Default for FirmwareOptions {
             piano_stream_edges: true,
             sustain_hold: false,
             synth_restrike: false,
+            pedal_follows_panel: false,
             piano_unison: false,
             piano_type_gating: false,
             piano_pedal_voices: true,
@@ -1418,6 +1421,7 @@ impl FirmwareOptions {
             piano_stream_edges: true,
             sustain_hold: false,
             synth_restrike: false,
+            pedal_follows_panel: false,
             piano_unison: false,
             piano_type_gating: false,
             piano_pedal_voices: true,
@@ -1851,6 +1855,7 @@ impl FirmwareOptions {
         o.piano_stream_edges |= has("--piano-stream-edges");
         o.sustain_hold |= has("--firmware-sustain-hold");
         o.synth_restrike |= has("--firmware-synth-restrike");
+        o.pedal_follows_panel |= has("--pedal-follows-panel");
         o.piano_type_gating |= has("--piano-type-gating");
         o.piano_pedal_voices |= has("--firmware-piano-pedal-voices");
         if has("--legacy-piano-pedal-voices") {
@@ -2331,6 +2336,7 @@ impl FirmwareOptions {
             engine,
             self.sustain_hold,
             self.synth_restrike,
+            self.pedal_follows_panel,
         );
         engine.piano_a.type_gating = self.piano_type_gating;
         engine.piano_b.type_gating = self.piano_type_gating;
@@ -2539,6 +2545,7 @@ impl FirmwareOptions {
             engine,
             self.sustain_hold,
             self.synth_restrike,
+            self.pedal_follows_panel,
         );
         engine.piano_a.type_gating = self.piano_type_gating;
         engine.piano_b.type_gating = self.piano_type_gating;
@@ -3237,6 +3244,7 @@ impl FirmwareOptions {
         for (on, name) in [
             (self.sustain_hold, "sustain-hold"),
             (self.synth_restrike, "synth-restrike"),
+            (self.pedal_follows_panel, "pedal-follows-panel"),
         ] {
             if on {
                 parts.push(name.into());
