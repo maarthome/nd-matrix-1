@@ -264,6 +264,7 @@ mod tests {
         let mut sound =
             SynthSampleSound::new_synthetic("Styled", 60, &[0.0; 64], 48_000.0, None, 0);
         sound.style = Some(SampleStyle {
+            eq: Default::default(),
             string_release: None,
             amp_velocity,
             release_knob,
