@@ -1,6 +1,7 @@
 //! Synth engine bay (Violet): 3 layers, live scope, Osc & Filter / Env & LFO / Arp & Gate tabs.
 
 mod arp;
+mod arp_menu;
 mod env_lfo;
 mod extern_row;
 mod filter_env;

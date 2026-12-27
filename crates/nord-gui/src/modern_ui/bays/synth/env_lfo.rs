@@ -3,6 +3,7 @@
 use crate::audio::{AudioCommand, AudioHandle, SynthEdit, SynthParam, SynthTarget};
 use crate::modern_ui::bays::sub_panel;
 use crate::modern_ui::state::ModernUiState;
+use crate::modern_ui::synth_arp::DIVISIONS;
 use crate::modern_ui::synth_env::SynthEnv;
 use crate::modern_ui::synth_view::SynthView;
 use crate::modern_ui::theme::{ACCENT_SYNTH, TEXT_MUTED};
@@ -119,6 +120,39 @@ pub(super) fn show(
                     SynthParam::LfoClockSync(v.tabs.lfo_sync),
                 )));
                 modern.dirty = true;
+            }
+            if v.tabs.lfo_sync {
+                let shown = v.tabs.arp.lfo_division;
+                let at = shown.unwrap_or(4).min(9);
+                let step = |up: bool| {
+                    if up {
+                        (at + 1).min(9)
+                    } else {
+                        at.saturating_sub(1)
+                    }
+                };
+                let mut picked = None;
+                if chip_button(ui, "<", false, ACCENT_SYNTH).clicked() {
+                    picked = Some(step(false));
+                }
+                ui.label(shown.map_or("Prog", |d| DIVISIONS[usize::from(d.min(9))]));
+                if chip_button(ui, ">", false, ACCENT_SYNTH).clicked() {
+                    picked = Some(step(true));
+                }
+                if let Some(division) = picked {
+                    v.tabs.arp.lfo_division = Some(division);
+                    // The host sync flag takes the division over a program's own.
+                    for p in [
+                        SynthParam::LfoDivision(division),
+                        SynthParam::LfoClockSync(true),
+                    ] {
+                        audio.send_command(AudioCommand::Synth(SynthEdit::Param(
+                            SynthTarget::Layer(sf as u8),
+                            p,
+                        )));
+                    }
+                    modern.dirty = true;
+                }
             }
         });
         ui.horizontal(|ui| {

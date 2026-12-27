@@ -129,6 +129,11 @@ impl ModernUiState {
             if state.program_performance || state.program_kb_hold {
                 // the Hold chip keeps its own flag
                 self.synth_kb_hold = prog.global.performance.kb_hold;
+                let follows = prog.global.performance.synth_hold_layer;
+                self.synth_arp.hold_exclude = !follows[0];
+                for (view, follows) in self.synth_view.iter_mut().zip(&follows[1..]) {
+                    view.tabs.arp.hold_exclude = !follows;
+                }
             }
         }
     }

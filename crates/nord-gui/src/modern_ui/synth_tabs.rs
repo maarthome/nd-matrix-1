@@ -7,6 +7,7 @@
 
 use super::arp_pattern::ArpPattern;
 use super::state::ModernUiState;
+use super::synth_arp::SynthArp;
 use super::synth_env::SynthEnv;
 use super::synth_filter::SynthFilter;
 use super::synth_voice::SynthVoiceView;
@@ -77,6 +78,7 @@ pub struct SynthTabs {
     pub filter: SynthFilter,
     pub voice: SynthVoiceView,
     pub env: SynthEnv,
+    pub arp: SynthArp,
 }
 
 impl Default for SynthTabs {
@@ -103,6 +105,7 @@ impl Default for SynthTabs {
             filter: SynthFilter::default(),
             voice: SynthVoiceView::default(),
             env: SynthEnv::default(),
+            arp: SynthArp::default(),
         }
     }
 }
@@ -131,6 +134,7 @@ impl SynthTabs {
             filter: m.synth_filter,
             voice: m.synth_voice,
             env: m.synth_env,
+            arp: m.synth_arp,
         }
     }
 
@@ -156,6 +160,7 @@ impl SynthTabs {
         m.synth_filter = self.filter;
         m.synth_voice = self.voice;
         m.synth_env = self.env;
+        m.synth_arp = self.arp;
     }
 
     /// The values a loaded program stores for one layer.
@@ -184,6 +189,7 @@ impl SynthTabs {
             filter: SynthFilter::from_decoded(l),
             voice: SynthVoiceView::from_decoded(l),
             env: SynthEnv::from_decoded(l),
+            arp: SynthArp::from_decoded(l),
         }
     }
 }
