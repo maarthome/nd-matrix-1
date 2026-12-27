@@ -1,7 +1,7 @@
 ### D1826. Sounding voices keep their sound bank through a sound change
 
 - **Status:** proposed 2026-12-27 (accepted when pull request 1826 is merged)
-- **Decided by:** repo owner ("pode ir dando flip no q for validado contra firmware"); the application is the implementing agent's.
+- **Decided by:** repo owner ("you can go on flipping what is validated against firmware" (translated from Portuguese)); the application is the implementing agent's.
 - **Context:** `replace_sound` / `replace_sample` stopped every voice on a program change. The ARM writes no word of a sounding voice and releases it normally at key up ([program-change-voices](../research/program-change-voices.md)); the manual says sustaining notes are maintained.
 - **Decision:** on by default: a voice reads the bank that was loaded when it started, one older bank per layer. `--legacy-sound-change-cut` and `--legacy-all` stop the voices as before.
 - **Why:** VERIFIED on the ARM for the voice words of a synth and a piano plus synth program; which word is which kind of voice is not identified, so the same rule for piano and sample voices also rests on the manual.
