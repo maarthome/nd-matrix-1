@@ -28,7 +28,7 @@ lle_engine_run --dir WORLD --keep-boot-ports --volume 127 --fx-routing firmware 
 
 ## 2. Port
 
-Opt-in `--synth-voice-channels` (`synth/voice_channels.rs`, `engine/voice_channels.rs`), needs the OS update file. Default renders are unchanged.
+Opt-in `--synth-voice-channels` ([D1871](../decisions/D1871-synth-voice-channels-opt-in.md); `synth/voice_channels.rs`, `engine/voice_channels.rs`), needs the OS update file. Default renders are unchanged.
 
 | Point | In the engine | Tag |
 |---|---|---|

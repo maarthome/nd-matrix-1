@@ -22,4 +22,4 @@ parent: ns4-tg1t
 
 ## Summary of Changes
 
-`--synth-voice-channels` (opt-in). Method, numbers and limits: [synth-voice-channels](../docs/research/synth-voice-channels.md).
+`--synth-voice-channels` (opt-in, [D1871](../docs/decisions/D1871-synth-voice-channels-opt-in.md)). Method, numbers and limits: [synth-voice-channels](../docs/research/synth-voice-channels.md).
