@@ -32,7 +32,9 @@ const PORT_END: u32 = PORT1_BASE + 0x10 * COMM_COUNT;
 /// The DSP ports the firmware's own device objects write (the boot objects of `0xC024C284`, not
 /// the harness fake ports): `(address, path, comm)`. VERIFIED: the boot of OS v1.66 and v1.68
 /// stores messages to all five, 290 to the SY port and 24 to the SMP port
-/// (`the_boot_stores_to_every_real_dsp_port`).
+/// (`the_boot_stores_to_every_real_dsp_port`). That comm 0 is FX and comm 1 PNO is checked by
+/// `the_pumps_post_the_stage_rows_of_the_kinds_the_host_hands_out` (`nord-lle`). ASSUMED: the
+/// index of the third path 2 port (no test fails when it is renumbered).
 pub const REAL_PORTS: [(u32, u8, u32); 5] = [
     (0x6200_401C, 2, 0),
     (0x6200_4014, 2, 1),
