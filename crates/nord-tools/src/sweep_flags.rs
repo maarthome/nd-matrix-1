@@ -79,6 +79,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-stage-unison") {
         o.synth_stage_unison = true;
     }
+    if has("--synth-osc-stage-rate") {
+        o.synth_osc_stage_rate = true;
+    }
     if has("--synth-unison-sync") {
         o.synth_unison_sync = true;
     }
