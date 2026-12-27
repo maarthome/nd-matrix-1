@@ -217,7 +217,7 @@ pub struct FirmwareFx {
     /// Check: `the_response_constants_equal_the_committed_csv_rows`,
     /// `the_response_words_are_the_captured_pairs_and_leave_the_right_words`.
     pub compressor_response: bool,
-    /// On by default since PR_NUM (opt-in D365; `--legacy-chorus-ext40`, `--legacy-fx-ports` and
+    /// On by default since D1913 (opt-in D365; `--legacy-chorus-ext40`, `--legacy-fx-ports` and
     /// `--legacy-all` turn it off): the CHOR variation (Mod 2 type 5) runs on 40-bit
     /// extended-precision registers (`fw_chorus5x`), which the firmware has and the f32 port lacks;
     /// null against the live oracle -90 dB (f32) against -150 dB or better

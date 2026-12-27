@@ -256,7 +256,7 @@ mod tests {
         o.fx.mod2_variation_words = true; // D1314b: outside the Mod 2 group, a no-op since D163
         o.fx.mod2_fw_rate = true; // flip batch 2: as above
         o.fx.mod2_unit_words = true;
-        o.fx.chorus_ext40 = true; // DPR_NUM: outside the Mod 2 group, as above
+        o.fx.chorus_ext40 = true; // D1913: outside the Mod 2 group, as above
         o
     }
 

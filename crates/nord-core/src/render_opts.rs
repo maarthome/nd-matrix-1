@@ -2206,7 +2206,7 @@ impl FirmwareOptions {
         o.apply_verified_args(args);
         o.apply_batch2_args(args);
         o.apply_level_args(args);
-        // PR_NUM: the 40 bit CHOR variation is on in the engine default; `--legacy-chorus-ext40`
+        // D1913: the 40 bit CHOR variation is on in the engine default; `--legacy-chorus-ext40`
         // restores the f32 port. The opt-in spelling `--chorus-ext40` stays accepted.
         o.fx.chorus_ext40 |= has("--chorus-ext40");
         if has("--legacy-chorus-ext40") {
@@ -2293,7 +2293,7 @@ impl FirmwareOptions {
             c.firmware_fx.lp24 = self.fx.lp24;
             // On in the engine default (D380): `--legacy-mod-fx-laws` has to switch it off.
             c.firmware_fx.mod_fx_laws = self.fx.mod_fx_laws;
-            // On in the engine default (PR_NUM): `--legacy-chorus-ext40` has to switch it off.
+            // On in the engine default (D1913): `--legacy-chorus-ext40` has to switch it off.
             c.firmware_fx.chorus_ext40 = self.fx.chorus_ext40;
             // On in the engine default (D1792): `--legacy-pump-pedal` has to switch it off.
             c.firmware_fx.pump_ped = self.fx.pump_ped;
