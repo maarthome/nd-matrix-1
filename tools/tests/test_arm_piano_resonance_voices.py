@@ -68,3 +68,13 @@ def test_lifted_strikes_and_their_decay():
     assert again == [(72, [48], []), (48, [72], [72])]
     # The ARM run: 1005 ms of waiting.
     assert abs(rv.decayed(912_838, 0x7FFF8B, 1005) - 840_877) < 2
+
+
+def test_a_struck_key_release_moves_nothing():
+    intervals = {-12: (0, rv.UNITY)}
+    partials = [0] * 11
+    law = (60, intervals, partials, 89, 0)
+    assert rv.release_writes(rv.partial_gains([48], *law), rv.partial_gains([48], *law)) == {}
+    # The pedal and release scenarios only let go keys that are down.
+    for _, held, strike, order in rv.PEDAL_SCENARIOS:
+        assert set(order) <= {*held, strike}
