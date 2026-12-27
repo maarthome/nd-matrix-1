@@ -68,8 +68,9 @@ const LOOP_DECAY_FIELD: usize = 0x38;
 /// end) = start + length, `F-7` (loop length) = the `u32` at `0x28`, `F-9` = `total_frames`
 /// (Astoria Grand strokes 513, 502: `0x27AC9 = 108356 + 54149`, `0xB385 = 54149`, `0x27AE4 =
 /// 162532 = total_frames`; `tools/smp_stream_end.py loop-words`, `docs/research/piano-sample-end.md`
-/// s2). Key-up strokes carry zeros. ASSUMED: the decay law (`d = 2 * -i16`, no pitch scaling;
-/// 370 from `-185` on both strokes, the pitch factor was 1 or absent).
+/// s2). Key-up strokes carry zeros. VERIFIED: the decay law `d = 2 * -i16` within 1 count and the
+/// loop words, on 60 voices of three sounds at ten keys (`tools/arm_piano_loop_words.py`,
+/// `docs/research/piano-hold-decay.md` s3).
 fn parse_loop(rec: &[u8], total_frames: usize) -> Option<(u32, u32, i16)> {
     let start = u32::from_be_bytes(
         rec[LOOP_START_FIELD..LOOP_START_FIELD + 4]
@@ -191,9 +192,9 @@ impl NpnoInstrument {
             for key in 0..MIDI_NOTE_TABLE_SIZE {
                 let off = NPNO_KEY_COUNTS_OFFSET + key * 2;
                 let count = u16::from_be_bytes([bytes[off], bytes[off + 1]]) as usize;
-                for _ in 0..count {
-                    key_for_idx.push(key as u8);
-                }
+                // Only `nstrokes` records are read: 128 counts of 65,535 must not grow this.
+                let count = count.min(nstrokes - key_for_idx.len());
+                key_for_idx.resize(key_for_idx.len() + count, key as u8);
             }
 
             let page_bytes = 1022usize * usize::from(channels);

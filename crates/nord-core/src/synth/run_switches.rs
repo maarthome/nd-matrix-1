@@ -14,6 +14,7 @@ impl SynthLayer {
         self.gain_dezipper = old.gain_dezipper;
         self.strip_key_velocity = old.strip_key_velocity;
         self.saw_model = old.saw_model;
+        self.fw_osc_stage_rate = old.fw_osc_stage_rate;
         self.filter_engine = old.filter_engine;
         self.chain = old.chain;
         self.measured_tick = old.measured_tick;
@@ -21,6 +22,7 @@ impl SynthLayer {
         self.firmware_restrike = old.firmware_restrike;
         self.age_frame = old.age_frame;
         self.set_fw_voice_pool(old.fw_voice_pool);
+        self.sample_silence = old.sample_silence;
         // oscillator stages and their parameter words
         self.strip_stages = old.strip_stages;
         self.fw_shape_waves = old.fw_shape_waves;
