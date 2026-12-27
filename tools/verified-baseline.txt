@@ -1,5 +1,2 @@
 # VERIFIED tags that name no existing check (tools/check_verified.py).
 # This file may only shrink: fix the tag, then delete its line.
-crates/nord-core/src/synth/fw_shape.rs :: const FOUR_THIRDS :: no check named
-crates/nord-core/src/synth/fw_super2.rs :: const BAND_CLIP :: no check named
-crates/nord-core/src/synth/fw_sync1.rs :: const FOUR_THIRDS :: no check named
