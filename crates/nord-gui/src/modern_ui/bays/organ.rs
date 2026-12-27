@@ -8,7 +8,7 @@ use crate::modern_ui::components::Caption;
 use crate::modern_ui::layer_views::OrganView;
 use crate::modern_ui::state::{BrowserScope, ModernUiState};
 use crate::modern_ui::theme::tokens;
-use crate::modern_ui::theme::{ACCENT_FX, ACCENT_ORGAN, TEXT_MUTED};
+use crate::modern_ui::theme::{accent_fx, accent_organ, text_muted};
 use crate::modern_ui::widgets::{chip_button, drawbar_slider, power_button, vertical_fader};
 use crate::modern_ui::zones::Section;
 use crate::panel::Stage4PanelState;
@@ -89,10 +89,10 @@ pub fn render_organ_bay(
 ) {
     let of = modern.kb.focus(Section::Organ);
     let mut ovs = [OrganView::from_state(state), modern.organ_view_b];
-    bay_card(ui, ACCENT_ORGAN, |ui| {
+    bay_card(ui, accent_organ(), |ui| {
         let mut section_on = state.organ_a_active || state.organ_b_active;
         ui.horizontal(|ui| {
-            if power_button(ui, &mut section_on, ACCENT_ORGAN).clicked() {
+            if power_button(ui, &mut section_on, accent_organ()).clicked() {
                 state.organ_a_active = section_on;
                 if !section_on {
                     state.organ_b_active = false;
@@ -104,15 +104,15 @@ pub fn render_organ_bay(
                 egui::RichText::new("ORGAN")
                     .size(10.5)
                     .strong()
-                    .color(ACCENT_ORGAN),
+                    .color(accent_organ()),
             );
             let preset_lbl = format!("{:?} Classic", ovs[of].model);
-            if header::sound_header(ui, "organ", &preset_lbl, ACCENT_ORGAN, |ui| {
-                if chip_button(ui, "FX", state.fx_focus == 0, ACCENT_FX).clicked() {
+            if header::sound_header(ui, "organ", &preset_lbl, accent_organ(), |ui| {
+                if chip_button(ui, "FX", state.fx_focus == 0, accent_fx()).clicked() {
                     crate::modern_ui::fx_modes::leave_modes_and_send(state, audio);
                     state.fx_focus = 0;
                 }
-                if super::init_chip(ui, state, audio, Section::Organ, of, ACCENT_ORGAN) {
+                if super::init_chip(ui, state, audio, Section::Organ, of, accent_organ()) {
                     ovs = [OrganView::default(); 2];
                     after_organ_init(state);
                 }
@@ -122,7 +122,7 @@ pub fn render_organ_bay(
                     && !state.synth_a_active
                     && !state.synth_b_active
                     && !state.synth_c_active;
-                if chip_button(ui, "S", organ_solo, ACCENT_ORGAN)
+                if chip_button(ui, "S", organ_solo, accent_organ())
                     .on_hover_text("Solo Organ section")
                     .clicked()
                 {
@@ -154,7 +154,7 @@ pub fn render_organ_bay(
                                 &mut modern.kb,
                                 Section::Organ,
                                 0,
-                                ACCENT_ORGAN,
+                                accent_organ(),
                             ) {
                                 audio.send_command(AudioCommand::SetLayerActive(
                                     0,
@@ -163,7 +163,8 @@ pub fn render_organ_bay(
                             }
                             let top = ui.cursor().min;
                             let height = organ_leds::FADER.y;
-                            if vertical_fader(ui, &mut state.organ_a_level, ACCENT_ORGAN, height) {
+                            if vertical_fader(ui, &mut state.organ_a_level, accent_organ(), height)
+                            {
                                 audio
                                     .send_command(AudioCommand::SetOrganLevel(state.organ_a_level));
                                 modern.dirty = true;
@@ -179,7 +180,7 @@ pub fn render_organ_bay(
                                 &mut modern.kb,
                                 Section::Organ,
                                 1,
-                                ACCENT_ORGAN,
+                                accent_organ(),
                             ) {
                                 audio.send_command(AudioCommand::SetLayerActive(
                                     1,
@@ -188,7 +189,8 @@ pub fn render_organ_bay(
                             }
                             let top = ui.cursor().min;
                             let height = organ_leds::FADER.y;
-                            if vertical_fader(ui, &mut state.organ_b_level, ACCENT_ORGAN, height) {
+                            if vertical_fader(ui, &mut state.organ_b_level, accent_organ(), height)
+                            {
                                 audio.send_command(AudioCommand::SetOrganBLevel(
                                     state.organ_b_level,
                                 ));
@@ -209,7 +211,7 @@ pub fn render_organ_bay(
                     );
                     let (oct_chg, flags_chg) = zone_and_flags_strip(
                         ui,
-                        ACCENT_ORGAN,
+                        accent_organ(),
                         &mut ovs[of].octave,
                         &mut state.organ_ui.sustped[of],
                         &mut state.organ_ui.pstick[of],
@@ -272,7 +274,7 @@ pub fn render_organ_bay(
                             ];
                             for (name, m, bass) in models {
                                 let act = ovs[of].model == m && ovs[of].b3_bass == bass;
-                                if chip_button(ui, name, act, ACCENT_ORGAN).clicked() {
+                                if chip_button(ui, name, act, accent_organ()).clicked() {
                                     ovs[of].model = m;
                                     ovs[of].b3_bass = bass;
                                     audio.send_command(model_command(of, &ovs[of]));
@@ -290,12 +292,12 @@ pub fn render_organ_bay(
                                 egui::RichText::new("HARMONIC DRAWBARS")
                                     .size(8.5)
                                     .strong()
-                                    .color(TEXT_MUTED),
+                                    .color(text_muted()),
                             );
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
                                 |ui| {
-                                    if chip_button(ui, "Sync", false, ACCENT_ORGAN).clicked() {
+                                    if chip_button(ui, "Sync", false, accent_organ()).clicked() {
                                         audio.send_command(AudioCommand::Organ(
                                             OrganEdit::SyncPreset,
                                         ));
@@ -319,7 +321,7 @@ pub fn render_organ_bay(
                                         ui,
                                         "Live",
                                         state.organ_ui.drawbar_live,
-                                        ACCENT_ORGAN,
+                                        accent_organ(),
                                     )
                                     .clicked()
                                     {
@@ -332,7 +334,7 @@ pub fn render_organ_bay(
                                         ui,
                                         "Preset",
                                         !state.organ_ui.drawbar_live,
-                                        ACCENT_ORGAN,
+                                        accent_organ(),
                                     )
                                     .clicked()
                                     {
@@ -384,7 +386,7 @@ pub fn render_organ_bay(
                         ui.horizontal(|ui| {
                             Caption { text: "VIB/CHOR" }.show(ui);
                             for (layer, lbl) in ["A", "B"].into_iter().enumerate() {
-                                if chip_button(ui, lbl, ovs[layer].scanner_on, ACCENT_ORGAN)
+                                if chip_button(ui, lbl, ovs[layer].scanner_on, accent_organ())
                                     .clicked()
                                 {
                                     ovs[layer].scanner_on = !ovs[layer].scanner_on;
@@ -401,7 +403,7 @@ pub fn render_organ_bay(
                                 ("C3", ScannerMode::C3),
                             ] {
                                 let on = ovs[of].scanner_on && ovs[of].scanner_mode == mode;
-                                if chip_button(ui, lbl, on, ACCENT_ORGAN).clicked() {
+                                if chip_button(ui, lbl, on, accent_organ()).clicked() {
                                     ovs[of].scanner_mode = mode;
                                     ovs[of].scanner_on = true;
                                     audio.send_command(scanner_command(of, &ovs[of]));
@@ -418,13 +420,13 @@ pub fn render_organ_bay(
                                 ("Fast", &mut ovs[of].perc_fast),
                                 ("Soft", &mut ovs[of].perc_soft),
                             ] {
-                                if chip_button(ui, lbl, *on, ACCENT_ORGAN).clicked() {
+                                if chip_button(ui, lbl, *on, accent_organ()).clicked() {
                                     *on = !*on;
                                     p_chg = true;
                                 }
                             }
                             let poly = state.organ_ui.perc_poly;
-                            if chip_button(ui, "Poly", poly, ACCENT_ORGAN).clicked() {
+                            if chip_button(ui, "Poly", poly, accent_organ()).clicked() {
                                 state.organ_ui.perc_poly = !poly;
                                 audio.send_command(AudioCommand::Organ(OrganEdit::PercPoly(!poly)));
                             }

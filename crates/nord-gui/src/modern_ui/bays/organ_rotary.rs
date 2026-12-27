@@ -4,7 +4,7 @@
 use crate::audio::{AudioCommand, AudioHandle, OrganEdit};
 use crate::modern_ui::components::Caption;
 use crate::modern_ui::state::ModernUiState;
-use crate::modern_ui::theme::{tokens, ACCENT_ORGAN};
+use crate::modern_ui::theme::{accent_organ, tokens};
 use crate::modern_ui::widgets::{arc_knob, chip_button, modern_select};
 use crate::panel::Stage4PanelState;
 use egui::Ui;
@@ -25,13 +25,13 @@ fn speed_chips(
     let fast = state.rotary_speed == RotarySpeed::Fast;
     let slow_label = if state.rotary_stop { "Stop" } else { "Slow" };
     let mut edit = None;
-    if chip_button(ui, slow_label, !fast, ACCENT_ORGAN).clicked() {
+    if chip_button(ui, slow_label, !fast, accent_organ()).clicked() {
         edit = Some((false, state.rotary_stop));
     }
-    if chip_button(ui, "Fast", fast, ACCENT_ORGAN).clicked() {
+    if chip_button(ui, "Fast", fast, accent_organ()).clicked() {
         edit = Some((true, state.rotary_stop));
     }
-    if chip_button(ui, "Stop Mode", state.rotary_stop, ACCENT_ORGAN)
+    if chip_button(ui, "Stop Mode", state.rotary_stop, accent_organ())
         .on_hover_text("The slow position stops the rotors")
         .clicked()
     {
@@ -73,7 +73,7 @@ pub(super) fn rotary_row(
                 1.0,
                 0.25,
                 "%",
-                ACCENT_ORGAN,
+                accent_organ(),
                 DRIVE_DIAMETER,
                 morph,
             ) {
@@ -96,7 +96,7 @@ pub(super) fn rotary_row(
                         &mut angle,
                         &options,
                         96.0,
-                        ACCENT_ORGAN,
+                        accent_organ(),
                     ) {
                         state.organ_ui.rotary_stop_angle = angle;
                         organ(audio, OrganEdit::RotaryStopAngle(angle));
@@ -104,7 +104,7 @@ pub(super) fn rotary_row(
                     }
                 });
                 ui.horizontal(|ui| {
-                    if chip_button(ui, "Organ", state.organ_ui.rotary_organ, ACCENT_ORGAN)
+                    if chip_button(ui, "Organ", state.organ_ui.rotary_organ, accent_organ())
                         .on_hover_text("Route the Organ through the rotary speaker")
                         .clicked()
                     {
@@ -112,14 +112,15 @@ pub(super) fn rotary_row(
                         organ(audio, OrganEdit::RotaryOrgan(state.organ_ui.rotary_organ));
                         modern.dirty = true;
                     }
-                    if chip_button(ui, "Close", state.organ_ui.close_mic, ACCENT_ORGAN).clicked() {
+                    if chip_button(ui, "Close", state.organ_ui.close_mic, accent_organ()).clicked()
+                    {
                         state.organ_ui.close_mic = !state.organ_ui.close_mic;
                         organ(audio, OrganEdit::CloseMic(state.organ_ui.close_mic));
                         modern.dirty = true;
                     }
                     let wide = state.organ_ui.rotary_angle_wide;
                     let mic = if wide { "Mic Wide" } else { "Mic Narrow" };
-                    if chip_button(ui, mic, !wide, ACCENT_ORGAN)
+                    if chip_button(ui, mic, !wide, accent_organ())
                         .on_hover_text("Rotary microphone angle")
                         .clicked()
                     {

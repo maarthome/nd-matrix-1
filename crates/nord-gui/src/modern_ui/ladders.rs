@@ -2,8 +2,8 @@
 //!
 //! All of them are painted into space the widgets already leave free, so the bay keeps its height.
 
-use super::theme::{self, ACCENT_ORGAN};
-use egui::{Color32, CornerRadius, Painter, Pos2, Rect, Ui, Vec2};
+use super::theme::{self, accent_organ};
+use egui::{Color32, Painter, Pos2, Rect, Ui, Vec2};
 
 /// LEDs of a drawbar ladder (manual p.21).
 pub const DRAWBAR_LEDS: usize = 8;
@@ -35,11 +35,11 @@ pub fn drawbar_ladder(painter: &Painter, track: Rect, value: u8) {
             Vec2::new(3.0, step - 2.0),
         );
         let fill = if i < usize::from(value) {
-            ACCENT_ORGAN
+            accent_organ()
         } else {
             unlit()
         };
-        painter.rect_filled(led, CornerRadius::same(1), fill);
+        painter.rect_filled(led, crate::modern_ui::theme::corner(1), fill);
     }
 }
 
@@ -55,8 +55,9 @@ pub fn level_ladder(ui: &Ui, fader: Rect, level: f32) {
             ),
             Vec2::new(4.0, step - 1.5),
         );
-        let fill = if i < lit { ACCENT_ORGAN } else { unlit() };
-        ui.painter().rect_filled(led, CornerRadius::same(1), fill);
+        let fill = if i < lit { accent_organ() } else { unlit() };
+        ui.painter()
+            .rect_filled(led, crate::modern_ui::theme::corner(1), fill);
     }
 }
 
@@ -69,7 +70,7 @@ pub fn aux_led(ui: &mut Ui, fader: Rect, name: &str, on: bool) {
             "Layer {name} AUX KB: {}",
             if on { "on" } else { "off" }
         ));
-    let fill = if on { theme::ACCENT_PIANO } else { unlit() };
+    let fill = if on { theme::accent_piano() } else { unlit() };
     ui.painter().circle_filled(centre, 2.8, fill);
 }
 

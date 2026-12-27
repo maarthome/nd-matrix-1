@@ -4,7 +4,7 @@ use crate::audio::{AudioCommand, AudioHandle, SynthEdit, SynthParam, SynthTarget
 use crate::modern_ui::bays::sub_panel;
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::synth_view::SynthView;
-use crate::modern_ui::theme::{ACCENT_SYNTH, TEXT_MUTED};
+use crate::modern_ui::theme::{accent_synth, text_muted};
 use crate::modern_ui::widgets::{arc_knob, chip_button};
 use egui::Ui;
 use nord_core::synth_types::{LfoDestination, LfoShape};
@@ -22,7 +22,7 @@ pub(super) fn show(
             egui::RichText::new("AMP & MOD ENVELOPES")
                 .size(8.5)
                 .strong()
-                .color(TEXT_MUTED),
+                .color(text_muted()),
         );
         ui.horizontal(|ui| {
             if arc_knob(
@@ -33,7 +33,7 @@ pub(super) fn show(
                 1.0,
                 0.05,
                 "%",
-                ACCENT_SYNTH,
+                accent_synth(),
                 25.0,
                 false,
             ) {
@@ -51,7 +51,7 @@ pub(super) fn show(
                 1.0,
                 0.45,
                 "%",
-                ACCENT_SYNTH,
+                accent_synth(),
                 25.0,
                 false,
             ) {
@@ -69,7 +69,7 @@ pub(super) fn show(
                 1.0,
                 0.35,
                 "%",
-                ACCENT_SYNTH,
+                accent_synth(),
                 25.0,
                 false,
             ) {
@@ -87,7 +87,7 @@ pub(super) fn show(
                 1.0,
                 0.08,
                 "%",
-                ACCENT_SYNTH,
+                accent_synth(),
                 25.0,
                 false,
             ) {
@@ -105,7 +105,7 @@ pub(super) fn show(
                 1.0,
                 0.50,
                 "%",
-                ACCENT_SYNTH,
+                accent_synth(),
                 25.0,
                 false,
             ) {
@@ -123,7 +123,7 @@ pub(super) fn show(
                 egui::RichText::new("LFO")
                     .size(8.5)
                     .strong()
-                    .color(TEXT_MUTED),
+                    .color(text_muted()),
             );
             let shapes = [
                 ("Tri", LfoShape::Triangle),
@@ -132,7 +132,7 @@ pub(super) fn show(
                 ("S&H", LfoShape::SampleAndHold),
             ];
             for (i, (lbl, shp)) in shapes.iter().enumerate() {
-                if chip_button(ui, lbl, v.tabs.lfo_shape_idx == i, ACCENT_SYNTH).clicked() {
+                if chip_button(ui, lbl, v.tabs.lfo_shape_idx == i, accent_synth()).clicked() {
                     v.tabs.lfo_shape_idx = i;
                     audio.send_command(AudioCommand::Synth(SynthEdit::Param(
                         SynthTarget::Layer(sf as u8),
@@ -147,7 +147,7 @@ pub(super) fn show(
                 ("Ctrl", LfoDestination::OscCtrl),
             ];
             for (i, (lbl, dst)) in dests.iter().enumerate() {
-                if chip_button(ui, lbl, v.tabs.lfo_dest_idx == i, ACCENT_SYNTH).clicked() {
+                if chip_button(ui, lbl, v.tabs.lfo_dest_idx == i, accent_synth()).clicked() {
                     v.tabs.lfo_dest_idx = i;
                     audio.send_command(AudioCommand::Synth(SynthEdit::Param(
                         SynthTarget::Layer(sf as u8),
@@ -156,7 +156,7 @@ pub(super) fn show(
                     modern.dirty = true;
                 }
             }
-            if chip_button(ui, "Sync", v.tabs.lfo_sync, ACCENT_SYNTH).clicked() {
+            if chip_button(ui, "Sync", v.tabs.lfo_sync, accent_synth()).clicked() {
                 v.tabs.lfo_sync = !v.tabs.lfo_sync;
                 audio.send_command(AudioCommand::Synth(SynthEdit::Param(
                     SynthTarget::Layer(sf as u8),
@@ -174,7 +174,7 @@ pub(super) fn show(
                 1.0,
                 0.42,
                 "%",
-                ACCENT_SYNTH,
+                accent_synth(),
                 24.0,
                 morph,
             ) {
@@ -192,7 +192,7 @@ pub(super) fn show(
                 1.0,
                 0.22,
                 "%",
-                ACCENT_SYNTH,
+                accent_synth(),
                 24.0,
                 morph,
             ) {
@@ -202,7 +202,7 @@ pub(super) fn show(
                 )));
                 modern.dirty = true;
             }
-            if chip_button(ui, "Env->Pitch", v.tabs.mod_to_pitch, ACCENT_SYNTH).clicked() {
+            if chip_button(ui, "Env->Pitch", v.tabs.mod_to_pitch, accent_synth()).clicked() {
                 v.tabs.mod_to_pitch = !v.tabs.mod_to_pitch;
                 audio.send_command(AudioCommand::Synth(SynthEdit::Param(
                     SynthTarget::Layer(sf as u8),

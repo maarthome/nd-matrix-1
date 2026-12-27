@@ -43,9 +43,9 @@ use crate::audio::AudioHandle;
 use crate::library::BackupLibraryState;
 use crate::os_update_panel::OsUpdatePanel;
 use crate::panel::Stage4PanelState;
-use egui::{Color32, CornerRadius, Stroke, Vec2};
+use egui::{Stroke, Vec2};
 use shell::{render_morph_ribbon, render_setup_banner, render_top_bar};
-use theme::{tokens, ACCENT_FX, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH};
+use theme::{accent_fx, accent_organ, accent_piano, accent_synth, tokens};
 use widgets::chip_button;
 
 /// Renders the complete ND Matrix 1 Modern Responsive VST UI.
@@ -62,7 +62,7 @@ pub fn render_modern_ui(
             .ui_scale
             .clamp(shortcuts::SCALE_RANGE.0, shortcuts::SCALE_RANGE.1),
     );
-    if theme::is_light_mode() != modern.light_mode {
+    if theme::light_mode_flag() != modern.light_mode {
         theme::apply_modern_visuals_mode(ctx, modern.light_mode);
     }
 
@@ -88,11 +88,7 @@ pub fn render_modern_ui(
     let bank_ok = library.archive.is_some();
 
     // 1. Top Command Bar
-    let topbar_fill = if modern.light_mode {
-        Color32::from_rgb(248, 250, 252)
-    } else {
-        Color32::from_rgb(19, 23, 34)
-    };
+    let topbar_fill = theme::bg_top_bar();
     egui::TopBottomPanel::top("ndm1_top_bar")
         .frame(
             egui::Frame::NONE
@@ -107,11 +103,7 @@ pub fn render_modern_ui(
     render_setup_banner(ctx, modern, fw_ok, bank_ok);
 
     // 2. Morph, Scene, Live, Split & Transpose Ribbon
-    let ribbon_fill = if modern.light_mode {
-        Color32::from_rgb(241, 245, 249)
-    } else {
-        Color32::from_rgb(17, 21, 32)
-    };
+    let ribbon_fill = theme::bg_ribbon();
     egui::TopBottomPanel::top("ndm1_morph_ribbon")
         .frame(
             egui::Frame::NONE
@@ -124,11 +116,7 @@ pub fn render_modern_ui(
         });
 
     // 4. Collapsible Performance Footer (Wheels / XY Pad + 4-Zone Keybed)
-    let footer_fill = if modern.light_mode {
-        Color32::from_rgb(241, 245, 249)
-    } else {
-        Color32::from_rgb(15, 19, 28)
-    };
+    let footer_fill = theme::bg_footer();
     egui::TopBottomPanel::bottom("ndm1_perf_footer")
         .frame(
             egui::Frame::NONE
@@ -159,10 +147,10 @@ pub fn render_modern_ui(
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
                             for (lbl, tab, col) in [
-                                ("Organ", SectionTab::Organ, ACCENT_ORGAN),
-                                ("Piano", SectionTab::Piano, ACCENT_PIANO),
-                                ("Synth", SectionTab::Synth, ACCENT_SYNTH),
-                                ("Effects", SectionTab::Effects, ACCENT_FX),
+                                ("Organ", SectionTab::Organ, accent_organ()),
+                                ("Piano", SectionTab::Piano, accent_piano()),
+                                ("Synth", SectionTab::Synth, accent_synth()),
+                                ("Effects", SectionTab::Effects, accent_fx()),
                             ] {
                                 if chip_button(ui, lbl, modern.active_section_tab == tab, col)
                                     .clicked()
@@ -295,8 +283,8 @@ pub fn render_modern_ui(
             .show(ctx, |ui| {
                 egui::Frame::NONE
                     .fill(theme::bg_surface())
-                    .stroke(Stroke::new(1.0_f32, ACCENT_FX))
-                    .corner_radius(CornerRadius::same(6))
+                    .stroke(Stroke::new(1.0_f32, accent_fx()))
+                    .corner_radius(crate::modern_ui::theme::corner(6))
                     .inner_margin(egui::Margin::symmetric(12, 6))
                     .show(ui, |ui| {
                         ui.label(

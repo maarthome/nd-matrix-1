@@ -4,7 +4,7 @@
 //!
 //! Every control edits the [`ChainUi`] it is given; `effects.rs` sends what changed.
 
-use crate::modern_ui::theme::{tokens, ACCENT_FX};
+use crate::modern_ui::theme::{accent_fx, tokens};
 use crate::modern_ui::widgets::{arc_knob, arc_knob_shown, chip_button, modern_select};
 use crate::panel::ui_state::fx::{ChainUi, DELAY_FX, MST_LABELS};
 use egui::Ui;
@@ -49,7 +49,7 @@ fn table_knob(
         &mut step,
         (0.0, 127.0, nearest_step(default, table) as f32),
         ("", Some(&shown)),
-        ACCENT_FX,
+        accent_fx(),
         diameter,
         morph,
     );
@@ -113,7 +113,7 @@ pub(super) fn eq_knob(ui: &mut Ui, label: &str, db: &mut f32) -> bool {
         15.0,
         0.0,
         "dB",
-        ACCENT_FX,
+        accent_fx(),
         tokens::KNOB_SMALL,
         false,
     );
@@ -129,10 +129,10 @@ pub(super) fn mod1_shift(ui: &mut Ui, c: &mut ChainUi) {
         clock_select(ui, "modern_mod1_clk", &mut c.mod1_mst);
     }
     if c.mod1_has_ped() {
-        if chip_button(ui, "Ped", c.mod1_ped, ACCENT_FX).clicked() {
+        if chip_button(ui, "Ped", c.mod1_ped, accent_fx()).clicked() {
             c.mod1_ped = !c.mod1_ped;
         }
-    } else if chip_button(ui, "Var 1", c.mod1_variation, ACCENT_FX).clicked() {
+    } else if chip_button(ui, "Var 1", c.mod1_variation, accent_fx()).clicked() {
         c.mod1_variation = !c.mod1_variation;
     }
 }
@@ -144,7 +144,7 @@ fn clock_select(ui: &mut Ui, id: &str, step: &mut usize) {
         *o = (MST_LABELS[i], i);
     }
     opts[0].0 = "Clk";
-    modern_select(ui, id, step, &opts, 52.0, ACCENT_FX);
+    modern_select(ui, id, step, &opts, 52.0, accent_fx());
 }
 
 /// Delay effect and its VARIATION, filter and MST CLK.
@@ -160,9 +160,9 @@ pub(super) fn delay_shift_row(ui: &mut Ui, c: &mut ChainUi) {
             &mut c.delay_fx,
             &opts,
             52.0,
-            ACCENT_FX,
+            accent_fx(),
         );
-        if chip_button(ui, "Var 2", c.delay_fx_variation, ACCENT_FX).clicked() {
+        if chip_button(ui, "Var 2", c.delay_fx_variation, accent_fx()).clicked() {
             c.delay_fx_variation = !c.delay_fx_variation;
         }
         const FILTERS: [(&str, DelayFilterMode); 4] = [
@@ -177,7 +177,7 @@ pub(super) fn delay_shift_row(ui: &mut Ui, c: &mut ChainUi) {
             &mut c.delay_filter,
             &FILTERS,
             44.0,
-            ACCENT_FX,
+            accent_fx(),
         );
         clock_select(ui, "modern_delay_clk", &mut c.mst);
     });
@@ -188,7 +188,7 @@ pub(super) fn tap_button(ui: &mut Ui, c: &mut ChainUi, taps: &mut Vec<f64>) {
     let now = ui.input(|i| i.time);
     // lit while a run is open, so the first press answers
     let open = taps.last().is_some_and(|&t| now - t <= TAP_GAP_S);
-    if chip_button(ui, "Tap", open, ACCENT_FX).clicked() {
+    if chip_button(ui, "Tap", open, accent_fx()).clicked() {
         if let Some(ms) = tap(taps, now) {
             c.tempo_ms = ms;
             c.mst = 0;
@@ -229,12 +229,12 @@ pub(super) fn amp_model_row(ui: &mut Ui, c: &mut ChainUi, organ: bool) {
     ];
     let opts = if organ { &all[..6] } else { &all[..] };
     let mut kind = c.cabinet;
-    if modern_select(ui, "modern_amp", &mut kind, opts, 76.0, ACCENT_FX) {
+    if modern_select(ui, "modern_amp", &mut kind, opts, 76.0, accent_fx()) {
         c.cabinet = kind;
         // picking a model or filter is heard only with the unit on
         c.amp_on |= !matches!(kind, AmpCabinet::Off | AmpCabinet::ToRotary);
     }
-    if chip_button(ui, "Var 3", c.amp_variation, ACCENT_FX).clicked() {
+    if chip_button(ui, "Var 3", c.amp_variation, accent_fx()).clicked() {
         c.amp_variation = !c.amp_variation;
     }
 }

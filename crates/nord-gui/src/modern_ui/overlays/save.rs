@@ -5,10 +5,10 @@ use crate::audio::AudioHandle;
 use crate::library::BackupLibraryState;
 use crate::modern_ui::program_store;
 use crate::modern_ui::state::ModernUiState;
-use crate::modern_ui::theme::{self, ACCENT_PIANO, TEXT_MUTED};
+use crate::modern_ui::theme::{self, accent_piano, text_muted};
 use crate::modern_ui::widgets::{close_icon_button, gradient_primary_button, modern_select};
 use crate::panel::Stage4PanelState;
-use egui::{CornerRadius, Stroke, Vec2};
+use egui::{Stroke, Vec2};
 
 pub fn render_save_modal(
     ctx: &egui::Context,
@@ -56,7 +56,7 @@ pub fn render_save_modal(
                 egui::RichText::new("PRESET NAME")
                     .size(8.5)
                     .strong()
-                    .color(TEXT_MUTED),
+                    .color(text_muted()),
             );
             ui.add(
                 egui::TextEdit::singleline(&mut modern.save_name)
@@ -71,7 +71,7 @@ pub fn render_save_modal(
                         egui::RichText::new("BANK")
                             .size(8.5)
                             .strong()
-                            .color(TEXT_MUTED),
+                            .color(text_muted()),
                     );
                     const BANKS: [&str; 4] = [
                         "User Library",
@@ -91,7 +91,7 @@ pub fn render_save_modal(
                         &mut bank_idx,
                         &opts,
                         192.0,
-                        ACCENT_PIANO,
+                        accent_piano(),
                     ) {
                         modern.save_bank = BANKS[bank_idx].to_string();
                     }
@@ -101,7 +101,7 @@ pub fn render_save_modal(
                         egui::RichText::new("CATEGORY")
                             .size(8.5)
                             .strong()
-                            .color(TEXT_MUTED),
+                            .color(text_muted()),
                     );
                     const CATS: [&str; 6] = [
                         "Split / Layer",
@@ -123,7 +123,7 @@ pub fn render_save_modal(
                         &mut cat_idx,
                         &opts,
                         192.0,
-                        ACCENT_PIANO,
+                        accent_piano(),
                     ) {
                         modern.save_category = CATS[cat_idx].to_string();
                     }
@@ -134,7 +134,7 @@ pub fn render_save_modal(
                 egui::RichText::new("NOTES")
                     .size(8.5)
                     .strong()
-                    .color(TEXT_MUTED),
+                    .color(text_muted()),
             );
             ui.add(
                 egui::TextEdit::multiline(&mut modern.save_notes)
@@ -163,7 +163,7 @@ pub fn render_save_modal(
                         )
                         .fill(theme::bg_surface_2())
                         .stroke(Stroke::new(1.0_f32, theme::border_strong()))
-                        .corner_radius(CornerRadius::same(5)),
+                        .corner_radius(crate::modern_ui::theme::corner(5)),
                     )
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
                     .clicked()
@@ -211,7 +211,7 @@ pub fn render_save_modal(
                                 )
                                 .fill(theme::bg_surface_2())
                                 .stroke(Stroke::new(1.0_f32, theme::border_strong()))
-                                .corner_radius(CornerRadius::same(5)),
+                                .corner_radius(crate::modern_ui::theme::corner(5)),
                             )
                             .on_hover_cursor(egui::CursorIcon::PointingHand)
                             .clicked()

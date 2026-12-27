@@ -101,7 +101,7 @@ pub fn show(
         &mut index,
         &opts,
         180.0,
-        crate::modern_ui::theme::ACCENT_PIANO,
+        crate::modern_ui::theme::accent_piano(),
     ) {
         let choice = index.checked_sub(1).and_then(|i| sizes.get(i).copied());
         devices.set_buffer(choice);

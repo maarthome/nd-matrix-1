@@ -7,13 +7,13 @@ use crate::modern_ui::fx_focus::piano_fx_press;
 use crate::modern_ui::layer_views::PianoView;
 use crate::modern_ui::state::{BrowserScope, ModernUiState, SettingsTab};
 use crate::modern_ui::theme;
-use crate::modern_ui::theme::{ACCENT_FX, ACCENT_PIANO, TEXT_MUTED};
+use crate::modern_ui::theme::{accent_fx, accent_piano, text_muted};
 use crate::modern_ui::widgets::{
     chip_button, gradient_primary_button, music_note_badge, power_button, vertical_fader,
 };
 use crate::modern_ui::zones::Section;
 use crate::panel::Stage4PanelState;
-use egui::{CornerRadius, Stroke, Ui};
+use egui::{Stroke, Ui};
 use nord_core::cbin::piano_preset::timbre_of_raw;
 use nord_core::piano::timbre_filter::{CLAV_BRILLIANT, CLAV_SOFT, CLAV_TREBLE};
 use nord_core::piano::{PianoCategory, PianoTimbre, VelocityTouch};
@@ -34,10 +34,10 @@ pub fn render_piano_bay(
     } else {
         modern.piano_view_b
     };
-    bay_card(ui, ACCENT_PIANO, |ui| {
+    bay_card(ui, accent_piano(), |ui| {
         let mut section_on = state.piano_a_active || state.piano_b_active;
         ui.horizontal(|ui| {
-            if power_button(ui, &mut section_on, ACCENT_PIANO).clicked() {
+            if power_button(ui, &mut section_on, accent_piano()).clicked() {
                 state.piano_a_active = section_on;
                 if !section_on {
                     state.piano_b_active = false;
@@ -49,19 +49,19 @@ pub fn render_piano_bay(
                 egui::RichText::new("PIANO")
                     .size(10.5)
                     .strong()
-                    .color(ACCENT_PIANO),
+                    .color(accent_piano()),
             );
             let pname = state
                 .piano_name(pi)
                 .unwrap_or("No Piano Sample Loaded")
                 .to_owned();
-            if header::sound_header(ui, "piano", &pname, ACCENT_PIANO, |ui| {
-                if chip_button(ui, "FX", state.fx_focus == 1, ACCENT_FX).clicked() {
+            if header::sound_header(ui, "piano", &pname, accent_piano(), |ui| {
+                if chip_button(ui, "FX", state.fx_focus == 1, accent_fx()).clicked() {
                     crate::modern_ui::fx_modes::leave_modes_and_send(state, audio);
                     let b_active = state.piano_b_active;
                     piano_fx_press(&mut state.fx_focus, &mut state.fx_ui.piano_b, b_active);
                 }
-                if super::init_chip(ui, state, audio, Section::Piano, pi, ACCENT_PIANO) {
+                if super::init_chip(ui, state, audio, Section::Piano, pi, accent_piano()) {
                     pv = PianoView::default();
                     // Layer Init also restores the level.
                     if pi == 0 {
@@ -76,7 +76,7 @@ pub fn render_piano_bay(
                     && !state.synth_a_active
                     && !state.synth_b_active
                     && !state.synth_c_active;
-                if chip_button(ui, "S", piano_solo, ACCENT_PIANO)
+                if chip_button(ui, "S", piano_solo, accent_piano())
                     .on_hover_text("Solo Piano section")
                     .clicked()
                 {
@@ -97,7 +97,7 @@ pub fn render_piano_bay(
             // Clear inline empty state matching the HTML mockup's centered card + gradient CTA
             ui.vertical_centered(|ui| {
                 ui.add_space(48.0);
-                music_note_badge(ui, ACCENT_PIANO);
+                music_note_badge(ui, accent_piano());
                 ui.add_space(8.0);
                 ui.label(
                     egui::RichText::new("Piano Library Not Loaded")
@@ -133,7 +133,7 @@ pub fn render_piano_bay(
                                 )
                                 .fill(theme::bg_surface_2())
                                 .stroke(Stroke::new(1.0_f32, theme::border_strong()))
-                                .corner_radius(CornerRadius::same(6)),
+                                .corner_radius(crate::modern_ui::theme::corner(6)),
                             )
                             .on_hover_cursor(egui::CursorIcon::PointingHand)
                             .clicked()
@@ -161,14 +161,14 @@ pub fn render_piano_bay(
                             &mut modern.kb,
                             Section::Piano,
                             0,
-                            ACCENT_PIANO,
+                            accent_piano(),
                         ) {
                             audio.send_command(AudioCommand::SetLayerActive(
                                 2,
                                 state.piano_a_active,
                             ));
                         }
-                        if vertical_fader(ui, &mut state.piano_a_level, ACCENT_PIANO, 142.0) {
+                        if vertical_fader(ui, &mut state.piano_a_level, accent_piano(), 142.0) {
                             audio.send_command(AudioCommand::SetPianoLevel(state.piano_a_level));
                             modern.dirty = true;
                         }
@@ -181,14 +181,14 @@ pub fn render_piano_bay(
                             &mut modern.kb,
                             Section::Piano,
                             1,
-                            ACCENT_PIANO,
+                            accent_piano(),
                         ) {
                             audio.send_command(AudioCommand::SetLayerActive(
                                 3,
                                 state.piano_b_active,
                             ));
                         }
-                        if vertical_fader(ui, &mut state.piano_b_level, ACCENT_PIANO, 142.0) {
+                        if vertical_fader(ui, &mut state.piano_b_level, accent_piano(), 142.0) {
                             audio.send_command(AudioCommand::SetPianoBLevel(state.piano_b_level));
                             modern.dirty = true;
                         }
@@ -200,7 +200,7 @@ pub fn render_piano_bay(
                 let before = (zones, modern.piano_sus, modern.piano_pb, aux);
                 let (oct_chg, flags_chg) = zone_and_flags_strip(
                     ui,
-                    ACCENT_PIANO,
+                    accent_piano(),
                     &mut pv.octave,
                     &mut modern.piano_sus,
                     &mut modern.piano_pb,
@@ -250,7 +250,7 @@ pub fn render_piano_bay(
                         egui::RichText::new("CATEGORY")
                             .size(8.5)
                             .strong()
-                            .color(TEXT_MUTED),
+                            .color(text_muted()),
                     );
                     ui.horizontal_wrapped(|ui| {
                         for (lbl, cat) in [
@@ -261,7 +261,7 @@ pub fn render_piano_bay(
                             ("Digital", PianoCategory::Digital),
                             ("Layer", PianoCategory::Misc),
                         ] {
-                            if chip_button(ui, lbl, pv.category == cat, ACCENT_PIANO).clicked() {
+                            if chip_button(ui, lbl, pv.category == cat, accent_piano()).clicked() {
                                 pv.category = cat;
                                 audio.send_command(AudioCommand::Piano(PianoEdit::LayerCategory {
                                     layer: pi as u8,
@@ -278,15 +278,15 @@ pub fn render_piano_bay(
                         egui::RichText::new("ACOUSTICS")
                             .size(8.5)
                             .strong()
-                            .color(TEXT_MUTED),
+                            .color(text_muted()),
                     );
                     ui.horizontal_wrapped(|ui| {
                         let mut chg = false;
-                        if chip_button(ui, "String Res", pv.string_res, ACCENT_PIANO).clicked() {
+                        if chip_button(ui, "String Res", pv.string_res, accent_piano()).clicked() {
                             pv.string_res = !pv.string_res;
                             chg = true;
                         }
-                        if chip_button(ui, "Soft Rel", pv.soft_release, ACCENT_PIANO).clicked() {
+                        if chip_button(ui, "Soft Rel", pv.soft_release, accent_piano()).clicked() {
                             pv.soft_release = !pv.soft_release;
                             audio.send_command(AudioCommand::Piano(PianoEdit::SoftRelease {
                                 layer: pi as u8,
@@ -294,7 +294,8 @@ pub fn render_piano_bay(
                             }));
                             modern.dirty = true;
                         }
-                        if chip_button(ui, "Pedal Noise", pv.pedal_noise, ACCENT_PIANO).clicked() {
+                        if chip_button(ui, "Pedal Noise", pv.pedal_noise, accent_piano()).clicked()
+                        {
                             pv.pedal_noise = !pv.pedal_noise;
                             chg = true;
                         }
@@ -315,14 +316,14 @@ pub fn render_piano_bay(
                             egui::RichText::new("KB TOUCH")
                                 .size(8.5)
                                 .strong()
-                                .color(TEXT_MUTED),
+                                .color(text_muted()),
                         );
                         for (lbl, t) in [
                             ("Light", VelocityTouch::Light),
                             ("Normal", VelocityTouch::Medium),
                             ("Heavy", VelocityTouch::Heavy),
                         ] {
-                            if chip_button(ui, lbl, pv.touch == t, ACCENT_PIANO).clicked() {
+                            if chip_button(ui, lbl, pv.touch == t, accent_piano()).clicked() {
                                 pv.touch = t;
                                 audio.send_command(AudioCommand::Piano(PianoEdit::LayerTouch {
                                     layer: pi as u8,
@@ -337,11 +338,11 @@ pub fn render_piano_bay(
                             egui::RichText::new("DYN COMP")
                                 .size(8.5)
                                 .strong()
-                                .color(TEXT_MUTED),
+                                .color(text_muted()),
                         );
                         for lvl in 0..=3u8 {
                             let lbl = ["Off", "1", "2", "3"][lvl as usize];
-                            if chip_button(ui, lbl, pv.dyn_comp == lvl, ACCENT_PIANO).clicked() {
+                            if chip_button(ui, lbl, pv.dyn_comp == lvl, accent_piano()).clicked() {
                                 pv.dyn_comp = lvl;
                                 audio.send_command(AudioCommand::Piano(PianoEdit::DynComp {
                                     layer: pi as u8,
@@ -354,11 +355,11 @@ pub fn render_piano_bay(
                             egui::RichText::new("UNI")
                                 .size(8.5)
                                 .strong()
-                                .color(TEXT_MUTED),
+                                .color(text_muted()),
                         );
                         for lvl in 0..=3u8 {
                             let lbl = ["Off", "1", "2", "3"][lvl as usize];
-                            if chip_button(ui, lbl, pv.unison == lvl, ACCENT_PIANO).clicked() {
+                            if chip_button(ui, lbl, pv.unison == lvl, accent_piano()).clicked() {
                                 pv.unison = lvl;
                                 audio.send_command(AudioCommand::Piano(PianoEdit::Unison {
                                     layer: pi as u8,
@@ -375,7 +376,7 @@ pub fn render_piano_bay(
                         egui::RichText::new("TIMBRE VOICING")
                             .size(8.5)
                             .strong()
-                            .color(TEXT_MUTED),
+                            .color(text_muted()),
                     );
                     ui.horizontal_wrapped(|ui| {
                         for (lbl, tim) in [
@@ -386,7 +387,7 @@ pub fn render_piano_bay(
                             ("Dyno 1", PianoTimbre::Dyno1),
                             ("Dyno 2", PianoTimbre::Dyno2),
                         ] {
-                            if chip_button(ui, lbl, pv.timbre == tim, ACCENT_PIANO).clicked() {
+                            if chip_button(ui, lbl, pv.timbre == tim, accent_piano()).clicked() {
                                 pv.timbre = tim;
                                 audio.send_command(AudioCommand::Piano(PianoEdit::LayerTimbre {
                                     layer: pi as u8,
@@ -405,7 +406,7 @@ pub fn render_piano_bay(
                                     egui::RichText::new("CLAV EQ")
                                         .size(8.5)
                                         .strong()
-                                        .color(TEXT_MUTED),
+                                        .color(text_muted()),
                                 );
                                 for (lbl, bit) in [
                                     ("Soft", CLAV_SOFT),
@@ -413,7 +414,7 @@ pub fn render_piano_bay(
                                     ("Brilliant", CLAV_BRILLIANT),
                                 ] {
                                     let bits = pv.rocker_bits();
-                                    if chip_button(ui, lbl, bits & bit != 0, ACCENT_PIANO)
+                                    if chip_button(ui, lbl, bits & bit != 0, accent_piano())
                                         .on_hover_text("Clavinet pick-up EQ rocker")
                                         .clicked()
                                     {

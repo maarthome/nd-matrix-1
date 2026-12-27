@@ -3,7 +3,7 @@
 use super::name_slider;
 use super::{tag, Shown};
 use crate::modern_ui::theme::{self, tokens};
-use egui::{Color32, CornerRadius, Pos2, Rect, Sense, Stroke, Ui, Vec2};
+use egui::{Color32, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 use std::f32::consts::PI;
 
 /// Layer volume fader.
@@ -50,7 +50,7 @@ impl Fader {
         let p = ui.painter();
         p.rect(
             rect,
-            CornerRadius::same(tokens::R_SLOT),
+            crate::modern_ui::theme::corner(tokens::R_SLOT),
             theme::bg_inset(),
             Stroke::new(1.0_f32, theme::border_subtle()),
             egui::StrokeKind::Inside,
@@ -122,19 +122,23 @@ impl Fader {
         );
         p.rect_filled(
             cap.translate(Vec2::new(0.0, 1.2)),
-            CornerRadius::same(tokens::R_CAP),
+            crate::modern_ui::theme::corner(tokens::R_CAP),
             Color32::from_black_alpha(if theme::is_light_mode() { 45 } else { 110 }),
         );
         if theme::is_light_mode() {
             p.rect(
                 cap,
-                CornerRadius::same(tokens::R_CAP),
+                crate::modern_ui::theme::corner(tokens::R_CAP),
                 Color32::WHITE,
                 Stroke::new(1.0_f32, theme::border_strong()),
                 egui::StrokeKind::Inside,
             );
         } else {
-            p.rect_filled(cap, CornerRadius::same(tokens::R_CAP), theme::TEXT_PRIMARY);
+            p.rect_filled(
+                cap,
+                crate::modern_ui::theme::corner(tokens::R_CAP),
+                theme::raw_text(),
+            );
             p.line_segment(
                 [
                     Pos2::new(cap.left() + 1.0, cap.top() + 1.0),

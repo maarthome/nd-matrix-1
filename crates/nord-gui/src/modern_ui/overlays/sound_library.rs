@@ -6,7 +6,7 @@ mod report;
 
 use crate::library::BackupLibraryState;
 use crate::modern_ui::state::{ModernUiState, PickTarget};
-use crate::modern_ui::theme::{self, ACCENT_ORGAN, TEXT_MUTED};
+use crate::modern_ui::theme::{self, accent_organ, text_muted};
 use egui::{RichText, Ui};
 use nord_core::cbin::sound_report::{
     archive_memory, megabytes, meter_text, DuplicateGroup, NameMatch,
@@ -73,7 +73,7 @@ impl SoundLibraryUi {
 }
 
 fn note(ui: &mut Ui, text: impl Into<String>) {
-    ui.label(RichText::new(text).size(10.5).color(TEXT_MUTED));
+    ui.label(RichText::new(text).size(10.5).color(text_muted()));
 }
 
 fn meters(ui: &mut Ui, library: &BackupLibraryState) {
@@ -85,7 +85,7 @@ fn meters(ui: &mut Ui, library: &BackupLibraryState) {
     for meter in [m.piano, m.sample] {
         let over = meter.over() > 0;
         let fill = if over {
-            ACCENT_ORGAN
+            accent_organ()
         } else {
             theme::border_strong()
         };
@@ -198,7 +198,7 @@ fn row_button(ui: &mut Ui, width: f32, label: &str) -> egui::Response {
     let button = egui::Button::new(text)
         .fill(theme::bg_surface_2())
         .stroke(egui::Stroke::new(1.0_f32, theme::border_strong()))
-        .corner_radius(egui::CornerRadius::same(5));
+        .corner_radius(crate::modern_ui::theme::corner(5));
     ui.add_sized([width, 24.0], button)
         .on_hover_cursor(egui::CursorIcon::PointingHand)
 }
