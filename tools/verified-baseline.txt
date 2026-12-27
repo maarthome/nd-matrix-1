@@ -498,7 +498,6 @@ crates/nord-core/src/synth/strip_path.rs :: fn from_knobs :: no check named
 crates/nord-core/src/synth/tests_osc_lfo.rs :: const DSOUNDMAN_LFO_RATES_HZ :: no check named
 crates/nord-core/src/synth/voice_alloc.rs :: fn sounding_octave :: no check named
 crates/nord-core/src/synth/voice_alloc.rs :: state.noise = super::fw_stages::NOISE_SEED + 1 + k as u32; :: no check named
-crates/nord-core/src/synth/voice_pool.rs :: fn pooled :: no check named
 crates/nord-core/src/synth/voice_pool.rs :: type VictimRank :: no check named
 crates/nord-core/src/synth_morph.rs :: //! :: no check named
 crates/nord-core/src/synth_morph.rs :: fn lfo_norm_to_hz :: no check named
@@ -515,11 +514,6 @@ crates/nord-gui/src/panel/bay_program/edited.rs :: //! :: no check named
 crates/nord-gui/src/panel/bay_program/import.rs :: //! :: no check named
 crates/nord-gui/src/panel/bay_program/nav.rs :: const EMPTY_NAME :: no check named
 crates/nord-gui/src/panel/kb_zone.rs :: fn shown :: no check named
-crates/nord-gui/src/panel/organ_layer.rs :: //! :: no check named
-crates/nord-gui/src/panel/param_hint/table.rs :: const DELAY_MS :: no check named
-crates/nord-gui/src/panel/param_hint/table.rs :: const EQ_DB :: no check named
-crates/nord-gui/src/panel/param_hint/table.rs :: const MID_HZ :: no check named
-crates/nord-gui/src/panel/param_hint/table.rs :: const TABLE :: no check named
 crates/nord-gui/src/panel/ui_state/fx/chain.rs :: field reverb_mix :: no check named
 crates/nord-lle/src/boot_pools.rs :: const V166_COUNT_CHECK :: no check named
 crates/nord-lle/src/display.rs :: const FLUSH :: no check named
