@@ -102,6 +102,7 @@ mod render;
 mod render_va;
 mod run_switches;
 mod sample_dyn;
+mod sample_eq;
 mod sample_fade_in;
 mod sample_follow;
 mod sample_loop;
@@ -188,6 +189,7 @@ pub use perf::{
     ClockDivision, GatePattern, PerfState, PATTERN_PRESETS, PATTERN_PRESET_COUNT,
     PATTERN_PRESET_MAX,
 };
+pub use sample_eq::{sample_eq_status, SampleEqTables};
 pub use sample_osc::{SampleInterpolation, SAMPLE_INTERPOLATION};
 pub use strip_map::{
     attack_index, attack_seconds, cutoff_hz_from_word, decay_index, decay_seconds,
@@ -588,6 +590,9 @@ pub struct SynthLayer {
     /// The SY's sample loop (`sample_loop.rs`): ring taps over the loop end, and strokes with a
     /// decay field loop and fade. Opt-in (`--sample-loop-fw`).
     pub sample_loop_fw: bool,
+    /// Rows of the firmware's per-voice sample EQ ([`Self::set_sample_voice_eq`]); `None` plays
+    /// samples without the band.
+    sample_eq: Option<Arc<SampleEqTables>>,
     strip_cache: Option<(StripKey, StripParams)>,
     ctrl_counter: u32,
     pub pulse_width: f32,
@@ -865,6 +870,7 @@ impl SynthLayer {
             sample_zone_fw: false,
             sample_deemphasis: false,
             sample_loop_fw: false,
+            sample_eq: None,
             ..Self::new(sample_rate)
         }
     }
@@ -939,6 +945,7 @@ impl SynthLayer {
             firmware_restrike: false,
             sample_deemphasis: true,
             sample_loop_fw: false,
+            sample_eq: None,
             osc_shape_category: false,
             strip_cache: None,
             ctrl_counter: 0,

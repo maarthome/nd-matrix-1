@@ -854,6 +854,10 @@ impl SynthLayer {
                                 self.sample_loop_fw.then_some(self.sample_rate),
                             );
                             let (sl, sr) = v.sample_fade_in.apply((sl, sr), self.sample_rate);
+                            let (sl, sr) = match &mut v.sample_eq {
+                                Some(eq) => (eq.process(0, sl), sr.map(|r| eq.process(1, r))),
+                                None => (sl, sr),
+                            };
                             let fl = Self::apply_sample_timbre(
                                 self.sample_timbre,
                                 sl,

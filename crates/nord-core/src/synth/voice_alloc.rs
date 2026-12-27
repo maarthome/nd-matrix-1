@@ -51,6 +51,7 @@ impl SynthLayer {
             return;
         }
         // Sample No Dyn: the zone and the level may see different velocities (`sample_dyn.rs`).
+        let key_velocity = velocity;
         let (velocity, zone_velocity) = if self.osc_mode == SynthOscMode::Sample {
             (
                 self.sample_dyn_velocity(velocity),
@@ -317,6 +318,7 @@ impl SynthLayer {
             sample_unison,
             sample_lp_state: 0.0,
             sample_lp_state_right: 0.0,
+            sample_eq: self.sample_voice_eq(i32::from(note) + 12 * i32::from(octave), key_velocity),
             fw_fm,
         };
     }

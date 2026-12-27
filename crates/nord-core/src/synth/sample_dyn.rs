@@ -62,6 +62,12 @@ impl SampleDynamics {
         matches!(self, Self::NoDyn | Self::NoDynFastAtk)
     }
 
+    /// The DSP's No Dyn word is set, which forces the velocity weight of the sample's own `\0sty`
+    /// fields to full. VERIFIED (run, `tools/sample_dyn_check.py`): stored words 1 and 2 only.
+    pub fn no_dyn_word(self) -> bool {
+        matches!(self, Self::NoDyn | Self::FastAtk)
+    }
+
     /// The recorded attack is skipped.
     pub fn fast_atk(self) -> bool {
         matches!(self, Self::FastAtk | Self::NoDynFastAtk)
@@ -149,6 +155,14 @@ mod tests {
             decay_loop: None,
             fast_start: None,
         }
+    }
+
+    #[test]
+    fn the_no_dyn_word_is_set_by_stored_words_1_and_2() {
+        let set: Vec<bool> = (0..4)
+            .map(|v| SampleDynamics::from_stored(v).no_dyn_word())
+            .collect();
+        assert_eq!(set, [false, true, true, false]);
     }
 
     fn layer(dynamics: SampleDynamics) -> SynthLayer {
