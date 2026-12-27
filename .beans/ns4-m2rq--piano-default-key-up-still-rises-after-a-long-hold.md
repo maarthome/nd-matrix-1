@@ -1,7 +1,7 @@
 ---
 # ns4-m2rq
 title: 'Piano: the default key-up still rises after a long hold'
-status: todo
+status: in-progress
 type: bug
 priority: normal
 created_at: 2026-12-26T23:30:00Z
