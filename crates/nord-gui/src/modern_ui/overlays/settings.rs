@@ -368,6 +368,10 @@ pub fn render_settings_drawer(
                                                 render_panel_menu_items(ui, PanelMenu::Output, menu_ui, audio);
                                             }
                                             SettingsTab::Pedal => {
+                                                settings_card(ui, "PEDALS", None, |ui| {
+                                                    let live = audio.telemetry().latest();
+                                                    super::pedal_meter::show(ui, live.get());
+                                                });
                                                 render_panel_menu_items(ui, PanelMenu::Pedal, menu_ui, audio);
                                             }
                                             SettingsTab::AuxKb => {
@@ -690,6 +694,10 @@ fn render_library_tab(
             });
         },
     );
+
+    settings_card(ui, "SOUND MEMORY", None, |ui| {
+        super::sound_library::render(ui, modern, library);
+    });
 
     // Optional manual path entry fallback when picker is disabled
     #[cfg(not(feature = "picker"))]
