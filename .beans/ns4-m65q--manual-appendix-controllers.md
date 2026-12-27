@@ -40,4 +40,4 @@ Synth DSP. MIDI transmit of panel moves (MIDI chapter, the coordinator). CC 10, 
 | Every `partial` M68 row | Panel moves are not transmitted |
 
 ## Summary of Changes
-`engine/appendix_cc/` receives 25 controllers of Appendix II. 26 matrix rows updated.
+`engine/appendix_cc/` receives 25 controllers of Appendix II. 26 matrix rows updated. Decision D1877.
