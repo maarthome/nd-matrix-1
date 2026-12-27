@@ -313,17 +313,25 @@ impl Stage4Engine {
         self.extern_emit(i, |ch| MidiOut::program_change(ch, l.program));
     }
 
+    /// A program-like load (program, section preset, recall, undo / redo) replaced the fader of
+    /// Extern slot `i`: with Send On Load off, records the level as sent, so the poll transmits no
+    /// CC7 for it. A later fader move is sent. Allocation-free.
+    pub(super) fn extern_rebase_volume(&mut self, i: usize) {
+        if !self.extern_out.layers[i].send_on_load {
+            self.extern_out.last_volume[i] = self.extern_volume(i);
+        }
+    }
+
     /// "Send On Load": transmits the Extern layers' bank/program, CC values and volume for layers
     /// with it on. A layer with it off sends nothing, not even the volume the program moved (manual
-    /// p.55, p.64). Called by `apply_program` only (a Preset Library section load does not send).
+    /// p.55, p.64). Called by `apply_program` only (a Preset Library section load sends no bank /
+    /// program or CC values; for its volume see [`Self::extern_rebase_volume`]).
     /// `ASSUMED`: the values are the engine's current Extern settings; a program's own stored
     /// Extern block is not decoded yet (`docs/OPEN-QUESTIONS.md`).
     pub fn extern_send_on_load(&mut self) {
         for i in 0..3 {
             let l = self.extern_out.layers[i];
             if !l.enabled || !l.send_on_load {
-                // the next poll records the loaded level without sending it
-                self.extern_out.last_volume[i] = VOLUME_UNSET;
                 continue;
             }
             self.extern_send_program(i);

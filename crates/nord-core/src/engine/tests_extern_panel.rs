@@ -2,6 +2,8 @@
 //! button, program loads and Gate mode (manual OS v1.6x p.46-47, p.64).
 
 use super::{drain, engine, note, MidiOut};
+use crate::cbin::{SectionPreset, SynthPresetDecoded};
+use crate::engine::{LiveSlots, ProgramState, Stage4Engine, StateMask, UndoOp};
 use crate::morph::LayerId;
 
 const SYNTH_A: usize = LayerId::SynthA as usize;
@@ -83,5 +85,91 @@ fn the_panel_octave_shift_moves_extern_notes_only_when_opted_in() {
             drain(&mut e),
             vec![MidiOut::note_on(12, sent, 90), MidiOut::note_off(12, sent)]
         );
+    }
+}
+
+/// Puts layer A back at `level` after storing whatever a load path needs; returns the load.
+type Load = Box<dyn FnOnce(&mut Stage4Engine)>;
+type Setup = fn(&mut Stage4Engine) -> Load;
+
+fn program_like_loads() -> Vec<(&'static str, Setup)> {
+    fn quiet_state(e: &mut Stage4Engine) -> Box<ProgramState> {
+        let level = e.layer_levels[SYNTH_A].base;
+        e.layer_levels[SYNTH_A].base = 0.25;
+        let state = e.capture_state();
+        e.layer_levels[SYNTH_A].base = level;
+        state
+    }
+    fn quiet_preset() -> SynthPresetDecoded {
+        let mut preset = SynthPresetDecoded::default();
+        preset.layer_a.level = 0.25;
+        preset
+    }
+    fn undoable_fader_move(e: &mut Stage4Engine) {
+        e.begin_undoable(UndoOp::LoadPreset);
+        e.layer_levels[SYNTH_A].base = 0.25;
+    }
+    vec![
+        ("live_recall", |e| {
+            let mut live = LiveSlots::default();
+            let level = e.layer_levels[SYNTH_A].base;
+            e.layer_levels[SYNTH_A].base = 0.25;
+            e.live_auto_store(&mut live, 0);
+            e.layer_levels[SYNTH_A].base = level;
+            Box::new(move |e| assert!(e.live_recall(&live, 0)))
+        }),
+        ("undo", |e| {
+            undoable_fader_move(e);
+            Box::new(|e| assert!(e.undo().is_some()))
+        }),
+        ("redo", |e| {
+            undoable_fader_move(e);
+            e.undo();
+            Box::new(|e| assert!(e.redo().is_some()))
+        }),
+        ("apply_synth_section", |_| {
+            Box::new(|e| e.apply_synth_section(&quiet_preset()))
+        }),
+        ("load_section_preset", |_| {
+            let preset = SectionPreset::Synth(Box::new(quiet_preset()));
+            Box::new(move |e| e.load_section_preset(&preset, None))
+        }),
+        ("apply_state", |e| {
+            let state = quiet_state(e);
+            Box::new(move |e| e.apply_state(state))
+        }),
+        ("swap_state", |e| {
+            let mut state = quiet_state(e);
+            Box::new(move |e| e.swap_state(&mut state, StateMask::ALL))
+        }),
+    ]
+}
+
+#[test]
+fn program_like_loads_send_the_volume_only_with_send_on_load() {
+    for (name, setup) in program_like_loads() {
+        for send_on_load in [false, true] {
+            let mut e = engine();
+            e.extern_out.layers[0].send_on_load = send_on_load;
+            let load = setup(&mut e);
+            e.render_frames(8, |_, _| {});
+            drain(&mut e);
+            let before = e.layer_levels[SYNTH_A].base;
+            load(&mut e);
+            assert_ne!(e.layer_levels[SYNTH_A].base, before, "{name}");
+            e.render_frames(8, |_, _| {});
+            let volumes = drain(&mut e)
+                .iter()
+                .filter(|m| m.status == 0xBC && m.data1 == 7)
+                .count();
+            assert_eq!(volumes, usize::from(send_on_load), "{name} {send_on_load}");
+            e.layer_levels[SYNTH_A].base = 0.5;
+            e.render_frames(8, |_, _| {});
+            assert_eq!(
+                drain(&mut e),
+                vec![MidiOut::control_change(12, 7, 64)],
+                "{name}: a fader move after the load"
+            );
+        }
     }
 }
