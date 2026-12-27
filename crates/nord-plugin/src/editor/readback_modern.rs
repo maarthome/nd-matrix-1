@@ -250,10 +250,20 @@ fn sync_synth_filter(
             f.lp_hp = l.raw.is_some_and(|r| r.filter_type == 3);
         }
     }
+    // Without a program any type but LP12 (the LP+HP model) is a pick. With one, a pick is a type
+    // other than the program's own, LP12 included. The program's own type turns the filter on only
+    // while the host does not drive Filter On: Follow puts the program's bypass back.
     let lp12 = filter_model_index(FilterModel::Lp12);
-    if switch("syntht_filter_model").is_some_and(|m| m != lp12) {
-        f.lp_hp = false;
-        f.on = true;
+    let known = |m: &i32| own.is_some() || *m != lp12;
+    if let Some(m) = switch("syntht_filter_model").filter(known) {
+        let own_model = own.map_or(FilterModel::Lp12, |l| l.filter_model);
+        let picked = m != filter_model_index(own_model);
+        if picked {
+            f.lp_hp = false;
+        }
+        if picked || switch("syntht_filter_on") != Some(0) {
+            f.on = true;
+        }
     }
     for (name, slot) in [
         ("syntht_filter_on", &mut f.on),
@@ -724,5 +734,30 @@ mod modern_sync_tests {
         };
         sync_synth_filter(&idx, 1, &mut f, None);
         assert!(f.on && !f.lp_hp);
+    }
+
+    #[test]
+    fn a_host_picked_lp12_lights_filter_on_over_a_bypassed_program() {
+        let p = Stage4Params::default();
+        let idx = ParamIndex::new(&p);
+        let lp12 = filter_model_index(FilterModel::Lp12);
+        idx.note_written("syntht_filter_model_1", lp12 as f32);
+        idx.note_written("syntht_filter_on_1", 0.0);
+        idx.note_written("syntht_filter_lp_hp_1", 0.0);
+        let own = SynthLayerDecoded {
+            filter_model: FilterModel::Lp24,
+            filter_on: false,
+            ..Default::default()
+        };
+        let mut f = SynthFilter::default();
+        sync_synth_filter(&idx, 1, &mut f, Some(&own));
+        assert!(f.on && !f.lp_hp);
+        // The program's own type leaves its bypass to Follow.
+        idx.note_written(
+            "syntht_filter_model_1",
+            filter_model_index(FilterModel::Lp24) as f32,
+        );
+        sync_synth_filter(&idx, 1, &mut f, Some(&own));
+        assert!(!f.on);
     }
 }
