@@ -1,8 +1,8 @@
 //! `\0sty` chunk of an `.nsmp4`: the per-sample preset a normal sample load writes into the Synth
 //! layer (manual p.29, p.37: "Amp Env and Velocity are set to values defined in the Sample").
 //!
-//! The chunk is 92 bytes (library 4.1) or 108 bytes (4.2, 13 factory samples carry an extension
-//! table). Only the bytes below are decoded; the rest (the 12-byte groups at `+45..+80`, the
+//! The chunk is 92 bytes (library 4.1) or 108 bytes (4.2, 23 factory samples carry an extension
+//! table; the String special release inside it is `sample_string_release.rs`). Only the bytes below are decoded; the rest (the 12-byte groups at `+45..+80`, the
 //! triplets at `+14..+24` and `+82..+88`) is not understood and stays open
 //! ([sample-style-chunk](../../../../docs/research/sample-style-chunk.md) s5).
 //!
@@ -24,6 +24,7 @@
 //! was not traced, so a layer with a single edit is the only error model.
 
 use super::presets::{ENV_ATTACK_MS_TABLE, ENV_DECAY_MS_TABLE, ENV_RELEASE_MS_TABLE};
+use super::sample_string_release::StringRelease;
 use serde::{Deserialize, Serialize};
 
 /// Shortest chunk that holds every decoded byte (`RELEASE + 3`).
@@ -79,6 +80,9 @@ pub struct SampleStyle {
     pub release_knob: u8,
     /// Vibrato rate raw `0..=127` (`2 + 6 * raw / 127` Hz).
     pub vibrato_rate_raw: u8,
+    /// Special release of a String sample (OS v1.30), `None` for every other sample.
+    #[serde(default)]
+    pub string_release: Option<StringRelease>,
 }
 
 impl SampleStyle {
@@ -102,6 +106,7 @@ impl SampleStyle {
             } else {
                 (vib - 1).min(127)
             },
+            string_release: StringRelease::parse(payload),
         })
     }
 
