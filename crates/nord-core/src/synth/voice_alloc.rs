@@ -197,7 +197,7 @@ impl SynthLayer {
         // Glide, legato and vibrato follow the voice (`sample_follow.rs`); Mono and Legato start
         // on the octave slot of the pitch they start from.
         let sample_follow = if self.sample_pitch_fw {
-            let ladder = self.mono.then_some(sample_follow::Ladder {
+            let ladder = (self.mono && self.sample_slots_fw).then_some(sample_follow::Ladder {
                 key,
                 semis,
                 cents,

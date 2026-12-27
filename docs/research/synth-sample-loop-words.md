@@ -6,7 +6,7 @@
 
 ## 1. Short answer
 
-They are the start, the loop start and the loop end of the stroke. The ARM sends a loop for **every** stroke. A stroke with a decay field `d > 0` loops too and fades: from the loop start on, the voice level is multiplied by `1 - d * 2^-23` once per SY control pass, 21,701.17 times a second (answered 2026-12-24, sections "Loop decay" and "The loop seam" below). The default engine loops only the strokes with `d = 0`; `--sample-loop-fw` ports the decay and the seam.
+They are the start, the loop start and the loop end of the stroke. The ARM sends a loop for **every** stroke. A stroke with a decay field `d > 0` loops too and fades: from the loop start on, the voice level is multiplied by `1 - d * 2^-23` once per SY control pass, 21,701.17 times a second (answered 2026-12-24, sections "Loop decay" and "The loop seam" below). The engine loops the decaying strokes too, with the decay and the seam (default since [D1769](../decisions/D1769-firmware-sample-pitch-and-loop-default.md)); `--legacy-sample-loop` loops only the strokes with `d = 0`.
 
 ## 2. The words
 
