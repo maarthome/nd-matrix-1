@@ -449,7 +449,7 @@ mod tests {
         assert!(!e.organ_a.b3_percussion_weights_loaded());
         assert!(!e.organ_b.b3_percussion_weights_loaded());
     }
-    /// D<PR>: unset options take the scanner sections only with a readable file, never under
+    /// D1827: unset options take the scanner sections only with a readable file, never under
     /// `--legacy-all`, and an explicit `off` wins.
     #[test]
     fn the_scanner_sections_default_follows_the_update_file_and_keeps_the_opt_outs() {
