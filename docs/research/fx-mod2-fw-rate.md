@@ -10,7 +10,7 @@ The chain runs at 48 kHz (D329). The Mod 2 stages rescale their delays and LFO i
 
 ## 2. Switch
 
-`FirmwareFx::mod2_fw_rate` (`--fx-mod2-fw-rate`, opt-in, only read with `mod2`) builds the stages for `F` and runs them behind the converter the amp already uses. Every word then runs as the firmware holds it. The stages at `F` are the ones their golden tests compare with the SHARC routines word for word.
+`FirmwareFx::mod2_fw_rate` (only read with `mod2`; opt-in when this note was written, default since D1467, `--legacy-mod2-fw-rate` opts out) builds the stages for `F` and runs them behind the converter the amp already uses. Every word then runs as the firmware holds it. The stages at `F` are the ones their golden tests compare with the SHARC routines word for word.
 
 ## 3. Measured
 
