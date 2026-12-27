@@ -35,12 +35,12 @@ These closed with defaults merged after the census (D1595 among them); the singl
 
 | Open | Score now | Side | State |
 |---|---:|---|---|
-| Unclocked Pad (F) | 6.0 | source (dry +18.7 dB) | sample layer B suspected: the level stays with the filter change |
+| Unclocked Pad (F) | 6.0 | source, filter cutoff law | traced: all of it is layer A; `--synth-fw-cutoff` or `--synth-fw-filter` gives dry +1.8 dB, colour 0.2. Known opt-in, owned by the cutoff work |
 | Silent Upright (F) | 5.1 | source, band pass rate | traced and ported opt-in ([synth-filter-2f](../docs/research/synth-filter-2f.md)); mid band and default open (no D22 clips) |
-| TapePiano AT (C) | 4.3 | source (dry -17.9 dB) | not traced |
-| PineScape Synth (E) | 3.8 | source (dry colour 15.5) | not traced |
-| Favorite Video (B) | 3.6 | source (dry colour 17.8) | not traced |
-| Helium Whl (E) | 3.6 | source (dry +8.2 dB) | not traced |
+| TapePiano AT (C) | 4.3 | source, LP+HP stage at cutoff 0, RES 127 | side shown, cause open (below) |
+| PineScape Synth (E) | 3.8 | source | layers alone: A colour 11.1, B +14.3 dB (quiet), C +8.6 dB; not traced |
+| Favorite Video (B) | 3.6 | source | layer C is the same patch as TapePiano AT (native -17.8 dB); layer A colour 10.7 not traced |
+| Helium Whl (E) | 3.6 | source | layer A alone +7.4 dB (colour 3.4); not traced |
 | Amped Phase Clav (D) | 3.5 | effects (dry matches, tail +35 dB) | not traced |
 | Clean Marimba AT (F) | 3.4 | effects (dry matches) | not traced |
 | Wah EP Ondre J (E) | 3.0 | effects | not traced |
@@ -48,3 +48,22 @@ These closed with defaults merged after the census (D1595 among them); the singl
 | Bubbles Mk I (A) | 3.0 | effects (dry matches) | not traced |
 
 The "Side" of the open rows other than `Silent Upright` rests only on the effects-off render; it is not yet a proof of a mechanism.
+
+## LP+HP stage at cutoff 0 (TapePiano AT, Favorite Video layer C)
+
+White noise, stored filter type 3, cutoff 0, RES 127, filter envelope 0 (main at `987ad01f9`, LLE renders of 2026-12-27).
+
+| Measurement | Result |
+|---|---|
+| LLE, band ratio filtered over `--ablate filter` | flat, -11 to -12 dB from 200 Hz to 21.5 kHz: the stage's direct gain `kc` = 0.2545 |
+| Native, same ratio | notch, -72 dB at 1.6 kHz |
+| Words in the LLE frame (`--probe`, DM `0xC2924` / `0xC2926`, org2 and pno2) | `R` = 0.000497, position word `0x7FFFD240` (127.999): what native passes |
+| Equations of `synth-filter-t3.md` s2 run in float on those words, white noise up to amplitude 1 | the notch, not flat |
+| Native with the layer's resonance set to 0, against the unchanged LLE render | dry level +0.2 dB, colour 2.5 dB (from -17.9 and 17.9) |
+
+So the LLE stage behaves as position 0 although its frame holds 127.999. Manual p.31-32: with LP+HP the RES knob is the high pass cutoff. **Blocker:** a SHARC trace of stage `0x1257B2` in the full emulation at this program, to see which position word and state the running voice uses. Nothing was ported: forcing position 0 would be tuning to the LLE without the mechanism.
+
+## Not looked at yet
+
+Amped Phase Clav, Clean Marimba AT, Wah EP Ondre J, Bubbles Mk I (effects side), Solo n Walk B3 (organ).
+
