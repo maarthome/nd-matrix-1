@@ -126,7 +126,10 @@ pub fn request(
         ticket: store.next,
         preset_id: preset_id.to_string(),
         name,
-        source: library.store_source(),
+        source: StoreSource {
+            solo: state.program_ui.solo,
+            ..library.store_source()
+        },
         loaded: state.loaded_program.clone(),
     });
     audio.send_command(AudioCommand::Program(ProgramEdit::Snapshot {

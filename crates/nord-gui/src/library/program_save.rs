@@ -18,6 +18,9 @@ pub type SoundPicks = [Option<String>; 5];
 pub struct StoreSource {
     pub template: Option<CbinFile>,
     pub picks: SoundPicks,
+    /// SOLO is on: the layer on / off switches stay as the base program has them (manual p.42,
+    /// Solo is not part of a program).
+    pub solo: bool,
 }
 
 /// `true` when both decode to the same program; the name is not part of the file.
@@ -27,6 +30,25 @@ fn same_program(a: &ProgramDecoded, b: &ProgramDecoded) -> bool {
 
 fn stem(entry: &str) -> Option<&str> {
     Path::new(entry).file_stem().and_then(|s| s.to_str())
+}
+
+/// Puts every layer on / off switch of both Layer Scenes back to what `base` stores.
+fn keep_layer_switches(prog: &mut ProgramDecoded, base: &ProgramDecoded) {
+    let (g, b) = (&mut prog.global, &base.global);
+    g.section_enable_i = b.section_enable_i;
+    g.section_enable_ii = b.section_enable_ii;
+    g.scene_1_mask = b.scene_1_mask;
+    g.scene_2_mask = b.scene_2_mask;
+    prog.organ.layer_a_enabled = base.organ.layer_a_enabled;
+    prog.organ.layer_b_enabled = base.organ.layer_b_enabled;
+    prog.organ.enable_ii_mask = base.organ.enable_ii_mask;
+    prog.piano.layer_a.enabled = base.piano.layer_a.enabled;
+    prog.piano.layer_b.enabled = base.piano.layer_b.enabled;
+    prog.piano.enable_ii_mask = base.piano.enable_ii_mask;
+    prog.synth.layer_a.enabled = base.synth.layer_a.enabled;
+    prog.synth.layer_b.enabled = base.synth.layer_b.enabled;
+    prog.synth.layer_c.enabled = base.synth.layer_c.enabled;
+    prog.synth.enable_ii_mask = base.synth.enable_ii_mask;
 }
 
 /// The `.ns4p` of `state`. `loaded` is the program the panel last loaded; the source's template is
@@ -47,7 +69,11 @@ pub fn build_program_file(
         (None, Some(loaded)) => loaded.clone(),
         (None, None) => ProgramDecoded::default(),
     };
+    let base = source.solo.then(|| prog.clone());
     state.export_into(&mut prog);
+    if let Some(base) = &base {
+        keep_layer_switches(&mut prog, base);
+    }
     let [piano_a, piano_b, synth @ ..] = &source.picks;
     for (pick, layer) in [
         (piano_a, &mut prog.piano.layer_a),
@@ -82,7 +108,7 @@ impl BackupLibraryState {
     pub(super) fn note_program_file(&mut self, file: CbinFile) {
         self.store_source = StoreSource {
             template: Some(file),
-            picks: Default::default(),
+            ..Default::default()
         };
     }
 
@@ -163,6 +189,24 @@ mod tests {
         assert_eq!(back.piano.layer_a.name_hash, 0x444e_bb81);
         assert_eq!(back.piano.layer_a.unison, 3);
         assert_eq!(back.global.scene_1_mask, 0b0000_0100);
+    }
+
+    #[test]
+    fn solo_is_not_stored() {
+        let (file, prog, mut engine) = loaded();
+        engine.scene.scene_1_mask = 0b0000_0001;
+        engine.scene.scene_2_mask = 0b0000_0001;
+        engine.piano_a.unison = 2;
+        let source = StoreSource {
+            template: Some(file),
+            solo: true,
+            ..Default::default()
+        };
+        let out = build_program_file(&engine.capture_state(), &source, Some(&prog)).unwrap();
+        let back = out.decode_program().unwrap();
+        assert_eq!(back.global.scene_1_mask, prog.global.scene_1_mask);
+        assert_eq!(back.global.scene_2_mask, prog.global.scene_2_mask);
+        assert_eq!(back.piano.layer_a.unison, 2, "sound edits are stored");
     }
 
     #[test]

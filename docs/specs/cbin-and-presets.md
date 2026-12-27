@@ -423,7 +423,7 @@ Organ chains A and B load from one block: an edit of either is stored (A first).
 
 **Firmware check.** The v1.66 ARM recall of a stored file reads back the values written: [program-store-recall](../research/program-store-recall.md).
 
-**GUI STORE / STORE AS** (Modern UI Save window, standalone). The preset keeps a `.ns4p` in `<config>/programs/`, written from a snapshot of the control thread's engine over the file the program was loaded from (`to_cbin_file_like`, so every unmapped bit and header byte stays), or over a fresh file for a program with no source. Overwrite replaces the preset's file, Save as New makes another one, loading the preset loads the file. The plugin keeps its presets without a file (the DAW project holds the program).
+**GUI STORE / STORE AS** (Modern UI Save window, standalone). The preset keeps a `.ns4p` in `<config>/programs/`, written from a snapshot of the control thread's engine over the file the program was loaded from (`to_cbin_file_like`, so every unmapped bit and header byte stays), or over a fresh file for a program with no source. Overwrite replaces the preset's file, Save as New makes another one, loading the preset loads the file. While SOLO is on, the layer switches of both scenes stay as the base program has them (manual p.42: Solo is not part of a program), so a layer switched during SOLO is not stored either. The plugin keeps its presets without a file (the DAW project holds the program).
 
 ### 5.8 Collapsed raw values: what the bits are (`cbin/synth_raw.rs`, `cbin/piano_preset.rs`, `cbin/organ_preset.rs`, `preset_bits.rs`)
 
