@@ -231,6 +231,39 @@ fn a_ped_pump_ducks_on_the_press_and_not_without_it() {
     assert!(level(&mut e) < 0.25, "the press ducks");
 }
 
+/// Issue: Mod 1 set to Pump with PED on the panel (no program) never heard the pedal.
+#[test]
+fn a_panel_pump_ped_follows_the_pedal_only_with_the_switch() {
+    let run = |flags: &[&str]| {
+        let args: Vec<String> = flags.iter().map(|f| f.to_string()).collect();
+        let mut e = Stage4Engine::new(48_000.0);
+        crate::render_opts::FirmwareOptions::from_args(&args)
+            .unwrap()
+            .apply_to(&mut e);
+        let fx = &mut e.fx_chains[2];
+        fx.mod1_type = crate::fx::Mod1Type::Pump;
+        fx.mod1_ped = true;
+        fx.mod1_amount = 1.0;
+        fx.mod1_rate_hz = 2.0;
+        fx.mod1_ped_pos = 0.0;
+        e.triple_pedal(TripleUnit::Tp2, TriplePedal::Left, 127); // Una Corda: not the pump
+        let fx = &mut e.fx_chains[2];
+        assert_eq!(fx.mod1_ped_pos, 0.0);
+        e.pedals
+            .triple
+            .set_func(TripleUnit::Tp2, TriplePedal::Middle, TripleFunc::Pump);
+        e.triple_pedal(TripleUnit::Tp2, TriplePedal::Middle, 127);
+        (0..4_800)
+            .map(|_| e.fx_chains[2].process_mod1_for_test(0.5, 0.5)[0])
+            .fold(f32::MAX, f32::min)
+    };
+    assert!(
+        run(&[]) > 0.49,
+        "off: the pedal does not reach a panel pump"
+    );
+    assert!(run(&["--fx-pump-ped"]) < 0.25, "the press ducks");
+}
+
 #[test]
 fn cc87_leaves_a_ped_wah_where_it_was_set() {
     let mut e = engine_with(&[], 9);

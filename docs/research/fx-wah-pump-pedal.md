@@ -22,7 +22,7 @@
 | Switch (off by default) | Behaviour |
 |---|---|
 | `--fx-wah-ped-rest` | A program or preset load puts a PED wah at the Rate knob, also after the pedal has moved; the next pedal movement wins |
-| `--fx-pump-ped` | A loaded type 11 is a PED unit: it ducks once per rising edge of the pump pedal, through the engine pump model (duck length from the stored rate) instead of the firmware stage |
+| `--fx-pump-ped` | A loaded type 11 is a PED unit: it ducks once per rising edge of the pump pedal, through the engine pump model (duck length from the stored rate) instead of the firmware stage. A panel Mod 1 Pump with PED takes the same pedal position (ASSUMED, manual p.49, p.60) |
 
 CC 87 is now read with or without the switch; only a PED Pump uses it. Both work whether the switch is set before or after the program load, and a rate edit keeps the Pump PED unit. The switches are not in the census list: they need pedal events.
 

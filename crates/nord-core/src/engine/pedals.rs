@@ -243,11 +243,21 @@ impl Stage4Engine {
         self.route_pump_pedal_chain(idx);
     }
 
-    /// Pump pedal value `0..=1` (CC 87): the position of every Pump PED unit. No Wah moves.
+    /// Pump pedal value `0..=1` (CC 87): the position of every Pump PED unit, a loaded one or one
+    /// set up on the panel (Mod 1 Pump with PED). No Wah moves.
+    ///
+    /// ASSUMED, opt-in with `FirmwareFx::pump_ped`: the manual (OS v1.6x p.49, p.60) gives Pump a
+    /// PED mode driven by a pedal; no ARM run of the panel case (`fx-wah-pump-pedal`).
     pub fn set_pump_pedal(&mut self, norm: f32) {
         self.pedals.triple.set_pump(norm);
         for idx in 0..self.fx_chains.len() {
             self.route_pump_pedal_chain(idx);
+            // Only on a pedal move: a CC11 pass must not overwrite the PED POS of the panel unit.
+            let pump = self.pedals.triple.pump_value();
+            let fx = &mut self.fx_chains[idx];
+            if fx.firmware_fx.pump_ped && fx.mod1_ped && fx.mod1_type == crate::fx::Mod1Type::Pump {
+                fx.mod1_ped_pos = pump;
+            }
         }
     }
 
