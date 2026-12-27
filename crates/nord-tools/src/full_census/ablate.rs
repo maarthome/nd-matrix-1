@@ -10,7 +10,8 @@ use nord_core::cbin::{CbinFile, MorphDeltas, ProgramDecoded, SynthLayerDecoded};
 /// `unison`, `mod`, `noarp`: the arpeggiator, `res0`: the filter resonance), every synth layer but
 /// one (`a`, `b`, `c`), the organ's rotary (`rotary`, which leaves the organ source and its own
 /// processor), or the reverb of every effect block (`reverb`, the other effects stay, so an amp
-/// "To Rotary" keeps its Leslie). A comma list applies several (`a,noarp`).
+/// "To Rotary" keeps its Leslie). A comma list applies several (`a,noarp`), with at most one of
+/// `a`, `b`, `c`: two would mute every synth layer.
 pub const ABLATIONS: [&str; 10] = [
     "filter", "unison", "mod", "rotary", "reverb", "noarp", "res0", "a", "b", "c",
 ];
@@ -43,6 +44,10 @@ fn ablate(layer: &mut SynthLayerDecoded, kind: &str) -> Result<(), String> {
 pub fn ablated_program_bytes(bytes: &[u8], kinds: &str) -> Result<Vec<u8>, String> {
     let file = CbinFile::parse(bytes).map_err(|e| e.to_string())?;
     let mut p: ProgramDecoded = file.decode_program().map_err(|e| e.to_string())?;
+    let solos = kinds.split(',').filter(|k| matches!(*k, "a" | "b" | "c"));
+    if solos.count() > 1 {
+        return Err(format!("more than one solo layer in '{kinds}'"));
+    }
     for kind in kinds.split(',') {
         ablate_program(&mut p, kind)?;
     }
@@ -145,6 +150,7 @@ mod tests {
         assert!(!s.layer_a.enabled && s.layer_b.enabled && !s.layer_c.enabled);
         assert!(!s.layer_b.arp_enabled && s.layer_b.filter_resonance == 0.0);
         assert!(ablated_program_bytes(&src, "b,nope").is_err());
+        assert!(ablated_program_bytes(&src, "a,b").is_err());
     }
 
     #[test]

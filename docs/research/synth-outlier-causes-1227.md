@@ -9,7 +9,10 @@ Every number is **EMPIRICAL**: one deterministic run per program, note 60, effec
 ## 1. Short answer
 
 1. With an OS update file, most of the old outliers are closed on current `main`.
-2. What is left has four causes, and three of them have an existing opt-in switch: the filter cutoff law, the fitted oscillator level rows, and arpeggios with a Random order (not comparable).
+2. What is left, by state:
+   - **Gated by an opt-in switch:** the filter cutoff law and the fitted oscillator level rows (s2).
+   - **Not comparable:** arpeggios with a Random order (s5).
+   - **Open:** the LP+HP residue at maximum resonance on TapePiano AT (s3), the floor between partials on Dance Lead and Scream Lead AT (s4), and the colour of Dramatic Opening, ZigZag Arp J3 and Time Warp Saw, put on arp and LFO start and not rerun here (s2).
 3. No default changes and no new sound path.
 
 ## 2. The 20 programs
@@ -89,10 +92,12 @@ target/release/lle_census_native BK.ns4b A --ticks 14000 --only-file list.txt \
 
 ## Implications
 
-- The bean's quiet programs and colour outliers are fixed on `main` or gated by the OS file, `--synth-fw-cutoff` or `--synth-p oracle-rows`.
-- The two gates that are off by default both wait for hardware evidence, not for more LLE work.
+- Closed or gated (OS file, `--synth-fw-cutoff`, `--synth-p oracle-rows`): most of the bean's programs.
+- Not closed by any gate: TapePiano AT (s3), the rest of the colour of Dance Lead and Scream Lead AT (s4), the arp and LFO start colour of Dramatic Opening, ZigZag Arp J3 and Time Warp Saw (s2), and Unclocked Pad, which cannot be compared (s5).
+- The two switches that are off by default both wait for hardware evidence, not for more LLE work.
 
 ## Follow-ups
 
 - A hardware recording of a low cutoff program (Short Chords or ScissorSplit Whl) would settle the cutoff law.
 - The LP+HP residue at maximum resonance, and the floor between partials, are not traced.
+- The arp and LFO start of s2 need a rerun of the arp and LFO ablation on current `main`.
