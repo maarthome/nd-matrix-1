@@ -32,8 +32,10 @@ import census_tap_gap as tg
 MAX_SD_DB = 6.0
 MIN_CORR = 0.7
 #: Cause 7: native whole-render peak below this (dBFS) is "very quiet" (chain-tap-census s3).
+#: ASSUMED convention of the census.
 QUIET_DB = -35.0
 #: Cause 9: a PNO core 2 window peak above this (dBFS, lane word) is the wavetable word scale.
+#: ASSUMED: it separates the +8 to +15 dBFS group of chain-tap-census s3 from the other programs.
 WAVETABLE_DB = 8.0
 #: A quiet program within this of the median full-sound gap is quiet on the firmware too. ASSUMED:
 #: the level limit of the full-sound census (`native-vs-lle-full-sound.md` s2).
@@ -129,14 +131,17 @@ def record_of(line: dict) -> dict:
 
 def chain_records(chain: list[dict], previous: list[dict]) -> tuple[list[dict], int]:
     """The records of this run, completed with the earlier census for the programs it did not run;
-    and how many of this run's ring taps differ by more than 0.1 dB from the earlier ones."""
+    and how many of this run's ring taps are lost or differ by more than 0.1 dB from the earlier
+    ones."""
     ran = {r["entry"]: r for r in chain}
     old = {line["entry"]: line for line in previous}
     moved = 0
     for entry, rec in ran.items():
         line = old.get(entry)
-        if line and line["tap"] and line["tap"] in tg.taps_of(rec):
-            moved += abs(tg.taps_of(rec)[line["tap"]] - float(line["tap_db"])) > 0.1
+        if line and line["tap"]:
+            taps = tg.taps_of(rec)
+            lost = line["tap"] not in taps
+            moved += lost or abs(taps[line["tap"]] - float(line["tap_db"])) > 0.1
     out = [ran.get(e) or record_of(line) for e, line in old.items()]
     out += [r for e, r in ran.items() if e not in old]
     return out, moved
@@ -153,6 +158,19 @@ def merge_arp(rows: list[dict], arp_rows: list[dict]) -> list[dict]:
     tg.add_residuals(out)
     out.sort(key=tg.rank_key)
     return out
+
+
+def census_slug(entry: str) -> str:
+    """The `slug` column of the full-sound census, as `full_census::slug` of `nord-tools`
+    builds it: `Program/Bank D/Vox Inna-Gadda.ns4p` -> `Bank_D__Vox_Inna_Gadda`."""
+    path = Path(entry)
+    out = ""
+    for c in f"{path.parent.name}__{path.stem}":
+        if c.isascii() and c.isalnum():
+            out += c
+        elif c == "_" or not out.endswith("_"):
+            out += "_"
+    return out.strip("_")
 
 
 def full_gaps(path: Path) -> dict[str, float]:
@@ -199,7 +217,7 @@ def program_rows(rows: list[dict], expect: dict[str, dict], full: dict[str, floa
     out = []
     for r in rows:
         causes = causes_of(r, expect.get(r["entry"], {}))
-        gap = full.get(tg.file_stem(r["entry"]))
+        gap = full.get(census_slug(r["entry"]))
         out.append(
             {
                 "entry": r["entry"],
@@ -243,7 +261,7 @@ def main(argv: list[str] | None = None) -> int:
     ran = tg.load_jsonl(ns.chain)
     chain, moved = chain_records(ran, previous)
     if previous:
-        print(f"ring taps: {len(ran)} programs run, {moved} differ by over 0.1 dB from --previous")
+        print(f"ring taps: {len(ran)} run, {moved} lost or over 0.1 dB from --previous")
     expect = {r["entry"]: r for r in tg.load_jsonl(ns.expect)}
     rows = tg.build(chain, expect, ns.wav_dir)
     if ns.arp_wav_dir:

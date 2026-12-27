@@ -37,5 +37,5 @@ Layer B bus: blocked on ns4-veju (FFS mount does not yet reach a firmware-driven
 
 2026-12-27: full ring-tap census rerun over all 384 programs (0 failed) and a cause per program ([host-scale-taps](../docs/research/host-scale-taps.md) section 6). Criterion 2 is met.
 
-- Criterion 1 stays open: causes 6 (longer arp hold, opt-in) and 7 (verdict per program: 6 quiet on the firmware, 9 native quieter, 1 no oracle) are answered. Left: 1 (PNO 2 window: corr 0.18, needs a live FX unit), 3 (layer bus, section 5: SD in bounds, corr under 0.7), 10 (Unclocked Pad still silent in the chain harness).
+- Criterion 1 stays open: causes 6 (longer arp hold, opt-in) and 7 (verdict per program: 6 quiet on the firmware, 10 native quieter) are answered. Left: 1 (PNO 2 window: corr 0.18, needs a live FX unit), 3 (layer bus, section 5: SD in bounds, corr under 0.7), 10 (Unclocked Pad still silent in the chain harness).
 - Found by the rerun: cause 9 (wavetable programs at +14 dBFS) was an SHARC emulator fault, fixed earlier in `86bfa004a`.

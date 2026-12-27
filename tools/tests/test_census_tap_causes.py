@@ -81,3 +81,15 @@ def test_an_earlier_census_fills_the_programs_that_were_not_run():
     assert tc.tg.taps_of(got[3]) == {}
     same = [{"entry": "a", "census": {"chips": {"PNO2": {"peak": 10 ** (-16.0206 / 20)}}}}]
     assert tc.chain_records(same, old)[1] == 0
+    assert tc.chain_records([{"entry": "a", "census": {"chips": {}}}], old)[1] == 1
+
+
+def test_the_census_slug_joins_hyphens_and_trailing_spaces():
+    assert tc.census_slug("Program/Bank D/Vox Inna-Gadda.ns4p") == "Bank_D__Vox_Inna_Gadda"
+    assert tc.census_slug("Program/Bank D/Dyno Stone Mk I .ns4p") == "Bank_D__Dyno_Stone_Mk_I"
+    assert tc.census_slug("Program/Bank E/B3 & Pno.ns4p") == "Bank_E__B3_Pno"
+    entry = "Program/Bank D/Vox Inna-Gadda.ns4p"
+    line = tc.program_rows(
+        [row(entry=entry, native_peak_db=-40.0)], {}, {"Bank_D__Vox_Inna_Gadda": -4.1}
+    )[0]
+    assert line["quiet"] == "native quieter than the firmware"

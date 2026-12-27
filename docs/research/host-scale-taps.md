@@ -201,10 +201,9 @@ The numbers are those of [chain-tap-census](chain-tap-census.md) s3; a program c
 | Verdict | Programs |
 |---|---|
 | Quiet on the firmware too (6) | Arctic Choir Whl, Heart Strings II, Choral Pad, Calm Before Whl, Vintage OB Pad, Strings and Saws |
-| Native quieter than the firmware (9) | Glow Chords Whl (-33.6 dB), Danceflr Peak MW (-19.7), ZigZag Arp J3 (-17.7), ScissorSplit Whl (-15.5), Time Warp Saw (-13.0), J3 80 Underscore (-9.2), Replica Lead (-5.6), Vox DC5 (-4.1), Vox Im Down (-4.1) |
-| No oracle level (1) | Vox Inna-Gadda |
+| Native quieter than the firmware (10) | Glow Chords Whl (-33.6 dB), Danceflr Peak MW (-19.7), ZigZag Arp J3 (-17.7), ScissorSplit Whl (-15.5), Time Warp Saw (-13.0), J3 80 Underscore (-9.2), Replica Lead (-5.6), Vox DC5 (-4.1), Vox Im Down (-4.1), Vox Inna-Gadda (-4.1) |
 
-No native change here; the nine are level faults for the synth and organ audits.
+No native change here; the ten are level faults for the synth and organ audits.
 
 ### 6.4 Reproduce
 
