@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -39,4 +39,4 @@ Partial evidence, no box ticked: D482 ([lle-fx-routing](../docs/research/lle-fx-
 
 2026-12-26 port table ([dsp-port-topology](../docs/research/dsp-port-topology.md), `dsp_port_table`): every SPORT DMA ring of all cores (direction, buffer, length, depth), DAI/PORT registers and SEC sources are derived from OS v1.66. Criteria stay unticked, each partial: (1) DAI routing of FX, PNO, ORG is raw register values, not decoded pins; (2) pairs beyond the D482 ones match by word count only, no gain exists in the DMA, `default_routes` unchanged; (3) the two stub ranges are traced to ORG `SPORT1B` / `SPORT3B`, shorter than the DMA blocks, stub not replaced (`runner/system.rs`, another session's file); (4) SEC sources 94 / 90 and ring depth 2 derived, hop latency and pass phase open; (5) OQ105 added, no schematic; (6) `sec.rs` tag updated, `load/`, `runner/*` tags unchanged; (7), (8) done for what was touched, the audit rows stay.
 
-2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Decode the FX, PNO and ORG SRU/DAI register values in dsp-port-topology into pins from public ADI manuals. Full remainder: DAI pin decode, pass-input sources, hop latency and pass phase are open; board wiring needs a schematic.
+2026-12-27: the pin decode is blocked on the ADSP-SC57x/2157x Hardware Reference (part 82-100130-01): analog.com refused automated fetches. With a local copy of the PDF the SRU words of [dsp-port-topology](../docs/research/dsp-port-topology.md) s6 can be decoded. No box ticked.

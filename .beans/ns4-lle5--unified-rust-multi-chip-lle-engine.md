@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-23T21:40:00Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-27T00:00:00Z
 parent: ns4-lle1
 blocked_by:
     - ns4-lle2
@@ -53,4 +53,8 @@ The summary above is stale on two points: the outputs are no longer all silent, 
 - `LleEngine::process_block` and `Resampler` (48 kHz and other host rates). Allocation free over the scripted ARM (`tests/engine_no_alloc.rs`).
 - Criterion 2 stays unticked: with the real `Arm0` a 5,120 frame run makes about 5,100 allocator calls, the traced ones in `nord-arm` `cpu/predecode::build_page` ([lle-live-backend](../docs/research/lle-live-backend.md)). Fix belongs to W12 (`nord-arm`).
 
-2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Reuse predecode pages in nord-arm (fastrun.rs calls build_page, which boxes a new page) and extend engine_no_alloc to the real Arm0. Full remainder: Full return path and an allocation-free process_block with the real Arm0 remain.
+## 2026-12-27: predecode page reuse
+
+- `nord-arm` reuses dropped predecode page buffers (`machine/fastrun/code_cache.rs`); `Arm0` reserves 64 spares after the boot. `tests/arm0_no_alloc.rs` covers `process_block` with the real `Arm0` on synthetic code.
+- v1.66, all chips, default tiers: 0 allocator calls over 102,400 frames (about 5,100 per 5,120 before), same digest ([lle-live-backend](../docs/research/lle-live-backend.md) s2).
+- Criterion 2 stays unticked. Known to allocate: the superblock ARM tier (about 9,000 calls per 5,120 frames, the plugin's live engine uses it); more than 64 new ARM code pages after the boot; `Arm0::tick` when it formats and prints a fault warning (that is also I/O). Not measured with real images: native ARM tier, uop DSP tier, opt-in routes (firmware routing, SMP refill, return feeds, logs), DSP threads, new guest memory pages, queues growing past their earlier peak, panel events.

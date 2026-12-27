@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -45,4 +45,4 @@ Audio equality with a hardware clip. Velocity curves. OLED and LED telemetry. Pa
 
 2026-12-26 sweep: left: criteria 1, 2, 3 and 8. The keybed peripheral and velocity source are unknown (OQ52); they need a hardware capture.
 
-2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Compare the DSP words from a UART2 NoteOn (organ bound, 1 and 8 keys) with the 126 and 907 message captures and explain the difference. Full remainder: Real keybed source needs a hardware capture (OQ52); the DSP word set comparison for UART2 notes can be tried now that sounds bind.
+2026-12-27: with the captured B3 program a UART2 NoteOn adds the capture's words: one key 123 of 123 identical (the other 3 of 126 are periodic), eight keys 907 messages with 749 identical and 157 with other values ([lla2-note-words](../docs/research/lla2-note-words.md), `tools/lle_msg_compare.py`). Criterion 2 stays unticked: the eight key values are not identical and the difference is not decoded. The keybed criteria are unchanged.

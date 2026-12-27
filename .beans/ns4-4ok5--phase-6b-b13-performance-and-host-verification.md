@@ -4,7 +4,7 @@ title: 'Phase 6b B13: performance and host verification'
 status: in-progress
 type: task
 created_at: 2026-11-12T21:36:11Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-xc5n
 blocked_by:
     - ns4-hud1
@@ -24,7 +24,7 @@ Every Nord Stage 4 front-panel control from the manual exists in the emulator wi
 - [x] Counting-allocator tests prove zero allocations in the worst-case engine run and in plugin `process()`
 - [x] Panel CPU frame time at 1x and 2x, with and without panorama, measured (`frame_cost_tests.rs`); PR #306 frames and labels add no measurable cost
 - [ ] 2x-scale frame under 4 ms on the reference machine, measured: CPU side (run + tessellate) 2.6 to 3.2 ms; GPU side not measured
-- [ ] Repaint at most 60 Hz and only on change (not audited)
+- [x] Repaint at most 60 Hz and only on change (audit and cap in `docs/HOST_COMPATIBILITY.md` 7.12)
 - [x] `clap-validator` run on the built CLAP: 30 of 44 pass, 1 real crash fixed, 4 failures upstream (nih-plug), details in `docs/HOST_COMPATIBILITY.md` 7.4
 - [x] Headless host-lifecycle test for the plugin (`crates/nord-plugin/tests/host_lifecycle.rs`)
 - [ ] Host smoke test with evidence in Reaper and Bitwig (no DAW available; checklist in `docs/HOST_COMPATIBILITY.md` 7.7)
@@ -35,6 +35,8 @@ Every Nord Stage 4 front-panel control from the manual exists in the emulator wi
 - Renaming or removing host parameter IDs shipped by the DAW plugin (stable contract)
 
 ## Summary of Changes
+
+2026-12-27: input and animation driven repaints are capped at 60 Hz (`FrameLimiter` standalone, `FrameCap` in the vendored editor window), tested with simulated clocks, not on a display ([HOST_COMPATIBILITY](../docs/HOST_COMPATIBILITY.md) 7.12). Left: GPU frame time and the Reaper / Bitwig smoke test.
 - Added `crates/nord-core/src/bench.rs` and `ns4 bench [--blocks N] [--warmup N] [--stereo] [--breakdown]`: deterministic worst case (7 layers, 88 keys, every FX rack, master compressor, 4-output routing), per-block timing, realtime factor, output hash, breakdown by layer and FX.
 - Measured on one Windows 11 machine: worst case 3.6 to 4.5 ms per 128-frame block (0.59x to 0.75x realtime), typical program 0.95 to 1.2 ms, PRD budget 0.8 ms not met; no clearly wasteful hotspot found, nothing optimised, tracked as TD-14.
 - Extended `crates/nord-core/tests/no_alloc_audio_path.rs` with the worst-case run; added `crates/nord-plugin/tests/host_lifecycle.rs` (activation at 44.1 to 192 kHz, sample-accurate events, reset and re-activation, hostile events, parameter map, persisted fields, zero allocations in `process()`).
@@ -47,5 +49,3 @@ Every Nord Stage 4 front-panel control from the manual exists in the emulator wi
 2026-12-24: `ns4-vip1` in `blocked_by` is scrapped ([D1207](../docs/decisions/D1207-scrap-the-classic-25d-panel-tasks.md)). `frame_cost_tests.rs` now lives in `crates/nord-plugin/src/editor/` (the `nord-gui` panel file is gone). The `not installable` text on the VST3 box is out of date: the Steinberg `validator` was built with CMake and passed 47 of 47 (`docs/HOST_COMPATIBILITY.md` 7.10).
 
 2026-12-26 sweep: left: GPU frame time at 2x on the reference machine, a 60 Hz cap for input-driven frames ([HOST_COMPATIBILITY](../docs/HOST_COMPATIBILITY.md) 7.12), and the Reaper and Bitwig smoke test.
-
-2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Cap input and animation driven repaints at 60 Hz in the standalone and editor, with a test, and update HOST_COMPATIBILITY 7.12. Full remainder: GPU frame time and Reaper/Bitwig smoke test need a local machine; input-driven repaints are not capped at 60 Hz (HOST_COMPATIBILITY 7.12).

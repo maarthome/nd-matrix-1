@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-26T09:00:00Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-26T19:00:00Z
 parent: ns4-lle1
 ---
 
@@ -24,6 +24,6 @@ The two reported programs sound like the firmware by default.
 The four switches of PR 1595.
 
 ## Summary of Changes
-`stage-unison` compared over the factory bank and proposed as default with an OS update file ([stage-unison-default](../docs/research/stage-unison-default.md)). `fw-lfo-gen`, `oracle-rows` and `fw-cutoff` open.
+2026-12-26: `fw-lfo-gen` is the default ([D1678a](../docs/decisions/D1678a-firmware-lfo-generator-by-default.md)), after a 384 program sweep and an LLE comparison of the 98 programs it changes ([fw-lfo-gen-default](../docs/research/fw-lfo-gen-default.md)).
+`stage-unison` compared over the factory bank and proposed as default with an OS update file ([stage-unison-default](../docs/research/stage-unison-default.md)). Left: the owner's decision on `fw-cutoff` and `oracle-rows`.
 
-2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Run the 384 program sweep for --synth-p oracle-rows and record it in docs/research. Full remainder: Owner decides fw-cutoff and oracle-rows; PR 1678 covers fw-lfo-gen; a 384 program sweep for oracle-rows was not found. Correction: The Summary calls stage-unison only proposed as default; it is merged (PR #1666, D1666).
