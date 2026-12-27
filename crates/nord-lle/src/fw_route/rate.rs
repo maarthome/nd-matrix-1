@@ -6,8 +6,9 @@
 //! frames of the core are at twice the frame rate. The former harness wiring ran one FX pass per two
 //! tone passes with every FX input reduced 2:1; `NS4_LLE_FX_FW_RATE=0` still selects it.
 //!
-//! * VERIFIED: the call rate ([`docs/research/fx-unit-rates.md`]) and the core passing all 4 frames
-//!   of a voice bus to its 4 output frames (`tools/fx_input_path.py synth`).
+//! * EMPIRICAL: the call rate ([`docs/research/fx-unit-rates.md`]) and the core passing all 4
+//!   frames of a voice bus to its 4 output frames (one run of `tools/fx_input_path.py synth` on the
+//!   v1.66 FX core 1 image: 8 distinct words in, the same ratios out; no test asserts it).
 //! * ASSUMED: the timing between the cores (the newest tone pass, one tick behind) and the 2:1 step
 //!   of the output (`audio_bus_node::halve_output`).
 
