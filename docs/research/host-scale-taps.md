@@ -136,20 +136,37 @@ uv run --with unicorn --with capstone python tools/smp_bus_levels.py --programs 
 
 About 2.3 hours on 4 cores. `eeprom.bin` as in [golden-audio](golden-audio.md), `smp.bin` = `SMP/core1_sram.bin` of the image directory.
 
-## 6. A cause per program (2026-12-26, bean ns4-7d2q)
+## 6. A cause per program (2026-12-27, bean ns4-7d2q)
 
-- **Checked:** 2026-12-26, OS v1.66, native renders and `sharc-live` from `main` @ `be066b4c`.
-- **Sources (local, never committed):** the factory bank and OS images; `tools/program_rank_chain.py`, `ns4 render-patch`, `tools/census_tap_causes.py`. Data (numbers and program names only, D20, D128): [chain-tap-causes.csv](data/chain-tap-causes.csv) (384 rows).
-- **Question:** which census cause applies to each program, and what do the ring taps read against the current native renders?
+- **Checked:** 2026-12-27, OS v1.66, `sharc-live` and native renders from this branch @ `1ca5a25f` (`main` of 2026-12-26 merged).
+- **Sources (local, never committed):** the factory bank and OS images; `tools/program_rank_chain.py`, `ns4 render-patch`, `tools/census_tap_causes.py`. Data (numbers and program names only, D20, D128): [chain-tap-causes.csv](data/chain-tap-causes.csv) (384 rows, with each program's selected tap and level).
+- **Question:** which census cause applies to each program, and what do the ring taps read today?
 
 ### 6.1 What was run
 
 | Part | Coverage |
 |---|---|
+| Ring taps (PNO 1, PNO 2, SMP, SY) | **all 384 programs, fresh output, 0 failed**; the 113 sample programs also with the return path; arp programs held 15,000 ticks |
 | Native renders | all 384; the 31 arp programs a second time with a 30,000 frame hold |
-| Ring taps (PNO 1, PNO 2, SMP, SY) | **39 programs rerun, 0 differ by more than 0.1 dB from the census of 2026-12-23**; the other 345 take that census' values ([chain-tap-census.csv](data/chain-tap-census.csv)) |
 
-The full ring census was not rerun (about 7 hours at two jobs). The layer A bus is section 5; a second, separate run of it in this session gave the same spread and correlation for the piano-only sets.
+The layer A bus is section 5; a second, separate run of it gave the same spread and correlation for the piano-only sets.
+
+Against the census of 2026-12-23 ([chain-tap-census.csv](data/chain-tap-census.csv)), the selected tap of 374 programs reads within 0.1 dB. The other 10 are all PNO 2 taps of wavetable and SUPER programs:
+
+| Program | 2026-12-23 dBFS | now |
+|---|---:|---:|
+| Dance Lead | +14.9 | -5.1 |
+| Gravity Whl | +14.9 | -2.2 |
+| Shiny Synth Keys | +14.9 | +2.4 |
+| Super Org Punch | +14.7 | -5.3 |
+| Scream Lead AT | +14.2 | -13.7 |
+| 70s CP Strings | +13.5 | -5.3 |
+| 90s Organ | +10.1 | -4.1 |
+| Broken Chip | +9.5 | -4.0 |
+| Dreamy Syn Tines | +9.5 | -2.1 |
+| Calling Whl | +8.1 | -3.0 |
+
+A bisect on `Dance Lead` (same images and inputs) puts the change at `86bfa004a`: the SHARC emulator zero-extended short-word loads although the firmware sets `MODE1.SSE`. So the DC and large word scale of [wavetable-window-scale](wavetable-window-scale.md) were an emulator fault. **VERIFIED** for `Dance Lead` (bisect); the same cause for the other nine is **ASSUMED**.
 
 ### 6.2 Ring taps
 
@@ -158,13 +175,13 @@ Gap = tap peak minus native held peak. Bounds as in section 1. **EMPIRICAL**.
 | Tap | n | Median gap dB | SD dB | Corr | Host scale |
 |---|---:|---:|---:|---:|---|
 | PNO core 1 lane (organ) | 25 | 10.2 | 5.4 | 0.75 | yes |
-| PNO core 2 voice window | 160 | 17.0 | 9.3 | 0.19 | no |
+| PNO core 2 voice window | 160 | 16.5 | 8.6 | 0.18 | no |
 | SMP ring | 97 | 2.3 | 3.7 | 0.32 | no |
 | SY ring | 101 | 7.5 | 7.2 | 0.02 | no |
 
 ### 6.3 Causes per program
 
-The numbers are those of [chain-tap-census](chain-tap-census.md) s3; a program can have several. Every one of the 128 flagged programs has at least one. 14 programs have none (ranked by the organ tap, within 6 dB of its median).
+The numbers are those of [chain-tap-census](chain-tap-census.md) s3; a program can have several. Every one of the 119 flagged programs has at least one. 14 programs have none (ranked by the organ tap, within 6 dB of its median).
 
 | # | Cause | Programs | State |
 |---|---|---:|---|
@@ -176,7 +193,7 @@ The numbers are those of [chain-tap-census](chain-tap-census.md) s3; a program c
 | 6 | Arp steps after the native hold | 31 | harness, opt-in: `--arp-wav-dir` with a longer hold. `5th Poly Arp` is no longer silent; 4 arp programs change their held peak by over 0.5 dB |
 | 7 | Native very quiet (under -35 dBFS peak) | 16 | cause per program below |
 | 8 | Organ lane far from the median | 8 | open (native or LLE) |
-| 9 | Wavetable word scale at PNO 2 | 5 | answered ([wavetable-window-scale](wavetable-window-scale.md)) |
+| 9 | Wavetable word scale at PNO 2 | 0 | gone: an emulator fault, fixed (6.1) |
 | 10 | SY ring silent | 1 | `Unclocked Pad`: its voice comes with the first arp step ([sample-sy-slots](sample-sy-slots.md) s4b), inside the census hold, yet this harness stays silent; why is not determined |
 
 **Cause 7.** The effects-off LLE host buffer of the full-sound census ([census-fwroute-2026-12-26.csv](data/census-fwroute-2026-12-26.csv)) is a host-scale reference. Its level gap per program, minus the median of the oracle setup, within 3 dB means the firmware is as quiet (**ASSUMED** limit).
@@ -193,9 +210,10 @@ No native change here; the nine are level faults for the synth and organ audits.
 
 ```bash
 # inputs as in chain-tap-census.md (Reproduce); --native needs only entry, scene_1 and layers.synth_sample
+python tools/program_rank_chain.py ... --smp SMP.bin --expect expect.jsonl --audio-for sample_entries.txt --workers 4
 python tools/census_tap_causes.py --chain chain.jsonl --expect expect.jsonl --wav-dir wav --arp-wav-dir wav_arp \
     --previous docs/research/data/chain-tap-census.csv \
     --full-census docs/research/data/census-fwroute-2026-12-26.csv --csv docs/research/data/chain-tap-causes.csv
 ```
 
-`wav_arp`: `ns4 render-patch ENTRY --frames 48000 --hold 30000` for the programs with an arpeggiator. `chain.jsonl` may hold only the programs rerun.
+`wav_arp`: `ns4 render-patch ENTRY --frames 48000 --hold 30000` for the programs with an arpeggiator. `--previous` only compares the ring taps with the earlier census (and fills programs a partial run left out).
