@@ -9,7 +9,8 @@
 | Command | Result |
 |---|---|
 | `cargo test --release -p nord-core --lib organ::` with `NS4_WAVE_TABLES`, `NS4_OS_UPDATE_166`, `NS4_OS_UPDATE_168` | 640 tests, no image-gated skip |
-| `tools/arm_b3_alloc_oracle.py --golden`; `--drawbars 888888888 ... --seeds 1` (percussion off, seed 1 only) | 1,537 writes, FNV `0xdb790f4c12ac1226`; 10,351 writes equal |
+| `tools/arm_b3_alloc_oracle.py --golden` (percussion off, second, third) | 1,537 / 1,794 / 1,794 writes, FNVs equal the Rust golden |
+| `tools/arm_b3_alloc_oracle.py` random run (percussion off, seed 1 only) | 10,351 writes equal |
 | `tools/arm_bass_alloc_oracle.py --drawbars --seeds 1` | 20,948 writes and 6 drawbar rewrites equal |
 | `tools/arm_b3_wheel_law.py verify`, `keydown` | 0 differing words |
 | `tools/arm_organ_perc.py` | 6 settings; the `0xB44B6..0xB44EB` words equal the constants |
