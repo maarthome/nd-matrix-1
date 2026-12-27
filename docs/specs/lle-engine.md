@@ -62,7 +62,7 @@ The three SPI read routines are answered inside `Machine` (`install_dsp_return`,
 
 ### SY sample chain (default)
 
-The SY reads its samples from its flash through its own external-port chain and unpacks them itself ([sy-chain-sample-file](../research/sy-chain-sample-file.md)).
+The SY reads its samples from its flash through its own external-port chain and unpacks them itself ([sy-chain-sample-file](../research/sy-chain-sample-file.md), [D1870](../decisions/D1870-the-lle-sy-reads-each-programs-samples-by-default.md)).
 
 | Item | Value | Status |
 |---|---|---|
