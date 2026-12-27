@@ -223,6 +223,12 @@ pub fn render_settings_drawer(
                                                 // Standalone only: the plugin follows the host.
                                                 if audio.midi_ports().is_some() {
                                                     midi_opt_in_card(ui, modern);
+                                                    settings_card(ui, "MIDI LEARN", None, |ui| {
+                                                        crate::modern_ui::midi_learn_panel::show(
+                                                            ui,
+                                                            audio.midi_learn(),
+                                                        );
+                                                    });
                                                 }
                                                 render_panel_menu_items(ui, PanelMenu::Midi, menu_ui, audio);
                                             }
