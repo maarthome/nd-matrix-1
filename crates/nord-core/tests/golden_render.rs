@@ -41,7 +41,8 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         // sustain pedal of this segment plays the modelled pedal noise. Then the piano and organ level
         // set (D1486). D1588: the compressor steps at the firmware call rate (engine and fx).
         // D1595 on top of these: the four synth switches.
-        "058d42a3966c3d5cb16f85c8d5520284364b2f9f0559b9dde8bbfda91bbdfcd4",
+        // D1764: the organ firmware words (peak and rms unchanged).
+        "b6fbaa15e1a57e9632122d85bf4664b7b7cac2d180e38e2ad4b69d6cbd1c11b3",
     ),
     (
         "synth",
@@ -60,7 +61,8 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         0.140001,
         // Organ and piano: the recorded hashes were already stale on Linux x86_64 (`main` gives these
         // too); re-recorded with D1595, fingerprints unchanged.
-        "d195fa305a3b31c776ee6315ababeb1772056fab316d900174f2962da0cca3ce",
+        // D1764: the organ firmware words (peak and rms unchanged).
+        "9be92cd3870517c90d368c22343cec3390da2bab839ce382c36076d5cba7e457",
     ),
     (
         "piano",
@@ -83,8 +85,8 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
 ];
 
 /// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64
-/// release for the output limiter, then for D1595 (the four synth switches) and D1769.
-const WHOLE: &str = "a961fef2c21b3e9abc925effce5d51ec958b180020d5b7874cd1074c4d0663ae";
+/// release for the output limiter, then for D1595 (the four synth switches), D1769 and D1764.
+const WHOLE: &str = "dab75e16e0a475d4ad640218e5d8ad764a396ef0ef2758e1bf71fa968faa9796";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {
