@@ -551,8 +551,8 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-extra-mute`: `PianoLayer::firmware_extra_mute` (opt-in, D22; not part of
     /// `--firmware-all`).
     pub piano_extra_mute: bool,
-    /// `--firmware-piano-harpsichord-touch`: `PianoLayer::firmware_harpsichord_touch` (opt-in,
-    /// D22; not part of `--firmware-all`).
+    /// `PianoLayer::firmware_harpsichord_touch` (default, D1757;
+    /// `--legacy-piano-harpsichord-touch` turns it off).
     pub piano_harpsichord_touch: bool,
     /// `--firmware-piano-soft-release`: `PianoLayer::firmware_soft_release`, Soft Release from the
     /// sound's own data (opt-in, D1293; not part of `--firmware-all`).
@@ -1083,7 +1083,7 @@ impl Default for FirmwareOptions {
             piano_dyn_comp: false,
             piano_dyn_comp_law: true,
             piano_extra_mute: false,
-            piano_harpsichord_touch: false,
+            piano_harpsichord_touch: true,
             piano_soft_release: false,
             piano_string_res_gate: false,
             piano_release_time: false,
@@ -1341,6 +1341,7 @@ impl FirmwareOptions {
             piano_key_up: false,
             piano_clav_release: false,
             piano_hold_decay: false,
+            piano_harpsichord_touch: false,
             sample_deemphasis: false,
             sample_pitch_fw: false,
             sample_loop_fw: false,
@@ -1395,7 +1396,7 @@ impl FirmwareOptions {
             piano_dyn_comp: false,
             piano_dyn_comp_law: true,
             piano_extra_mute: false,
-            piano_harpsichord_touch: false,
+            piano_harpsichord_touch: true,
             piano_soft_release: false,
             piano_string_res_gate: false,
             piano_release_time: false,
@@ -3134,9 +3135,6 @@ impl FirmwareOptions {
         }
         if self.piano_extra_mute {
             parts.push("piano-extra-mute".into());
-        }
-        if self.piano_harpsichord_touch {
-            parts.push("piano-harpsichord-touch".into());
         }
         if self.piano_soft_release {
             parts.push("piano-soft-release".into());
