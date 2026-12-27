@@ -218,7 +218,7 @@ pub struct Stage4Engine {
     /// Checked by `tests::pitch_law_matches_every_oracle_row`.
     pub synth_osc_env_morph: bool,
     pub morph_controllers: MorphControllers,
-    /// Opt-in (`--organ-drawbar-morph`, D-pending): play the program's Morph depths on the organ
+    /// Opt-in (`--organ-drawbar-morph`, D1919): play the program's Morph depths on the organ
     /// drawbars (`engine/organ_morph.rs`).
     pub organ_drawbar_morph: bool,
     pub scene: LayerSceneState,
