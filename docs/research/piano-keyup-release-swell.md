@@ -52,6 +52,10 @@ Note 60, velocity 100, 48 kHz: loudest 20 ms in the first 140 ms after the key-u
 
 The previous key-up also jumps after a long hold. The fade scaling takes out what the envelope knows (hold decay `F+7`, loop decay `F+6`). The rest is the sample's own decay as recorded, which the envelope does not carry.
 
+## 4. Where the instrument turns it down: partial trace
+
+The one untraced input of the key-up level is `X` of `F15 = level_q23(rec[0x5E] + 2 X - 2 b)` ([piano-release-level](piano-release-level.md)). At note-off the selector `0xC00A22B0` returns it from its object's field `+0x24`, which the voice method copies (`0xC00A8BD4`) from field `+0x24` of the voice parameter object. It read 5 at strike velocities 20 and 127 (ARM run, Velvet Grand, note 60). What writes that field is not traced. No ARM word seen here depends on the hold time (section 2), and the harness has no SMP or post stage replies, so a readback from a DSP cannot be ruled out. The SMP record handler and the output stages are still open.
+
 ## Reproduce
 
 ```bash
