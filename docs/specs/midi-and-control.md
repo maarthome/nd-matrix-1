@@ -298,8 +298,8 @@ The list is the same, in the editor's Settings > MIDI. The audio thread cannot s
 |---|---|
 | Where it runs | `process()`, before the native and LLE engines; a taken event reaches neither |
 | Effect | The controller's position is used instead of the parameter from the next block, with the editor open or closed. After a program load it counts as a host move of that parameter |
-| Back to the host | When the parameter moves (automation, a knob), or a program or preset loads |
-| Open editor | Writes the position to the parameter, so the host shows and can record it |
+| Back to the host | When the parameter moves (automation, a knob), or a program or preset loads. The editor's own write is not such a move, even when it arrives after a newer position |
+| Open editor | Writes each position to the parameter once, so the host shows and can record it |
 | Saved | The bindings, with the project (persist key `midi-learn`). Not the standalone's `modern_ui.json` |
 | Learn | The audio thread takes one message and the editor binds it on its next frame |
 | Real time | The table arrives through a bounded queue; positions are atomics |

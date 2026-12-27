@@ -13,7 +13,8 @@ use nord_core::midi_learn::MidiMap;
 use nord_gui::midi_learn::targets::{resolve, TARGETS};
 use nord_gui::midi_learn::{AudioLink, LearnHub};
 use serde::{Deserialize, Serialize};
-use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+use std::sync::atomic::Ordering::{Acquire, Relaxed, Release};
+use std::sync::atomic::{AtomicU32, AtomicU64};
 
 use crate::editor::index::ParamIndex;
 use crate::editor::write::ParamWriter;
@@ -29,57 +30,78 @@ fn pack(position: f32, baseline: u32) -> u64 {
 }
 
 /// Controller positions laid over host parameters, one per bindable control.
-pub struct Learned([AtomicU64; TARGETS.len()]);
+pub struct Learned {
+    slots: [AtomicU64; TARGETS.len()],
+    /// The normalized value the editor last wrote to each parameter, [`UNSEEN`] for none. It can
+    /// arrive after the controller has moved on, so it does not count as a host move.
+    written: [AtomicU32; TARGETS.len()],
+}
 
 impl Default for Learned {
     fn default() -> Self {
-        Self(std::array::from_fn(|_| AtomicU64::new(EMPTY)))
+        Self {
+            slots: std::array::from_fn(|_| AtomicU64::new(EMPTY)),
+            written: std::array::from_fn(|_| AtomicU32::new(UNSEEN)),
+        }
     }
 }
 
 impl Learned {
     /// Lays `position` over target `index`; `true` when nothing was there before.
     fn set(&self, index: usize, position: f32) -> bool {
-        let old = self.0[index].load(Relaxed);
-        let baseline = if old == EMPTY { UNSEEN } else { old as u32 };
-        self.0[index].store(pack(position, baseline), Relaxed);
+        let old = self.slots[index].load(Relaxed);
+        let baseline = if old == EMPTY {
+            self.written[index].store(UNSEEN, Relaxed);
+            UNSEEN
+        } else {
+            old as u32
+        };
+        self.slots[index].store(pack(position, baseline), Relaxed);
         old == EMPTY
     }
 
     /// The position over target `index`.
     pub(crate) fn position(&self, index: usize) -> Option<f32> {
-        let slot = self.0[index].load(Relaxed);
+        let slot = self.slots[index].load(Relaxed);
         (slot != EMPTY).then(|| f32::from_bits((slot >> 32) as u32))
     }
 
     /// The position to use instead of the parameter's `normalized` value. A parameter that moved
     /// since the controller did takes over again.
     fn over(&self, index: usize, normalized: f32) -> Option<f32> {
-        let slot = self.0[index].load(Relaxed);
+        let slot = self.slots[index].load(Relaxed);
         if slot == EMPTY {
             return None;
         }
         let position = f32::from_bits((slot >> 32) as u32);
         match slot as u32 {
-            UNSEEN => self.0[index].store(pack(position, normalized.to_bits()), Relaxed),
-            seen if seen != normalized.to_bits() => {
-                self.0[index].store(EMPTY, Relaxed);
+            seen if seen == normalized.to_bits() => {}
+            seen if seen == UNSEEN || self.written[index].load(Acquire) == normalized.to_bits() => {
+                self.slots[index].store(pack(position, normalized.to_bits()), Relaxed)
+            }
+            _ => {
+                self.slots[index].store(EMPTY, Relaxed);
                 return None;
             }
-            _ => {}
         }
         Some(position)
     }
 
+    /// Records that the editor is about to write `normalized` to target `index`; `false` when it
+    /// already did, so a knob moved since keeps its value.
+    fn write_once(&self, index: usize, normalized: f32) -> bool {
+        self.written[index].swap(normalized.to_bits(), Release) != normalized.to_bits()
+    }
+
     pub(crate) fn hash(&self, h: &mut impl std::hash::Hasher) {
-        for slot in &self.0 {
+        for slot in &self.slots {
             h.write_u64(slot.load(Relaxed) >> 32);
         }
     }
 
     /// A program load owns the values again.
     pub(crate) fn release(&self) {
-        for slot in &self.0 {
+        for slot in &self.slots {
             slot.store(EMPTY, Relaxed);
         }
     }
@@ -155,8 +177,8 @@ pub(crate) fn take_event(
     })
 }
 
-/// Writes every position the parameter does not hold yet (open editor, GUI thread): the host
-/// sees the move and records it.
+/// Writes every position the parameter does not hold yet, once (open editor, GUI thread): the
+/// host sees the move and records it.
 pub(crate) fn write_to_host(
     learn: &PluginLearn,
     index: &ParamIndex,
@@ -167,9 +189,14 @@ pub(crate) fn write_to_host(
             continue;
         };
         // SAFETY: the pointers come from the params the editor keeps alive beside the index.
-        let (wanted, current) =
-            unsafe { (ptr.preview_plain(position), ptr.unmodulated_plain_value()) };
-        if wanted != current {
+        let (wanted, current, arrives) = unsafe {
+            let wanted = ptr.preview_plain(position);
+            // What the parameter reads once written: nih-plug snaps through the plain value.
+            let sent = ptr.preview_normalized(wanted);
+            let arrives = ptr.preview_normalized(ptr.preview_plain(sent));
+            (wanted, ptr.unmodulated_plain_value(), arrives)
+        };
+        if wanted != current && learn.learned.write_once(i, arrives) {
             writer.write_id(target.id, wanted);
         }
     }
@@ -275,7 +302,23 @@ mod tests {
         assert!(writes.0.is_empty());
         take_event(&mut link, &params, &cc(1.0));
         write_to_host(&params.midi_learn, &index, &mut writes);
+        write_to_host(&params.midi_learn, &index, &mut writes);
         assert_eq!(writes.0, vec![("rotary_speed_fast".to_string(), 1.0)]);
+    }
+
+    #[test]
+    fn a_late_editor_write_keeps_the_newer_position() {
+        let learned = Learned::default();
+        learned.set(0, 0.25);
+        assert_eq!(learned.over(0, 0.8), Some(0.25));
+        assert!(learned.write_once(0, 0.25));
+        assert!(!learned.write_once(0, 0.25), "a knob moved since keeps it");
+        learned.set(0, 0.5);
+        assert_eq!(learned.over(0, 0.25), Some(0.5), "the editor's write");
+        assert_eq!(learned.over(0, 0.25), Some(0.5));
+        assert_eq!(learned.over(0, 0.8), None, "the host moved");
+        learned.set(0, 0.5);
+        assert!(learned.write_once(0, 0.25), "a new override writes again");
     }
 
     #[test]
