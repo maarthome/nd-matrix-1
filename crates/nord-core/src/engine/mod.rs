@@ -63,6 +63,7 @@ mod organ_modes;
 mod organ_trigger;
 mod output_routing;
 mod pedal_assign;
+mod pedal_panel;
 mod pedals;
 mod preset_capture;
 mod preset_load;

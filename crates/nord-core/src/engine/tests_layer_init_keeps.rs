@@ -89,6 +89,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         synth_glide_law: true,
         synth_fw_voice_pool: true,
         synth_restrike: true,
+        pedal_follows_panel: true,
         sustain_hold: true,
         velocity_curves: true,
         synth_mono_return_law: true,
