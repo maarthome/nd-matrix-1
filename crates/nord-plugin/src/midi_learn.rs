@@ -87,10 +87,18 @@ impl Learned {
         Some(position)
     }
 
-    /// Records that the editor is about to write `normalized` to target `index`; `false` when it
-    /// already did, so a knob moved since keeps its value.
+    /// Records that the editor is about to write `normalized` to target `index`. `false` when it
+    /// already did, so a knob moved since keeps its value, and while the audio thread has not
+    /// taken the last write yet: a second one on the way would make the first look like a host
+    /// move.
     fn write_once(&self, index: usize, normalized: f32) -> bool {
-        self.written[index].swap(normalized.to_bits(), Release) != normalized.to_bits()
+        let sent = normalized.to_bits();
+        let last = self.written[index].load(Relaxed);
+        if last == sent || (last != UNSEEN && self.slots[index].load(Relaxed) as u32 != last) {
+            return false;
+        }
+        self.written[index].store(sent, Release);
+        true
     }
 
     pub(crate) fn hash(&self, h: &mut impl std::hash::Hasher) {
@@ -172,9 +180,15 @@ pub(crate) fn take_event(
         let index = usize::from(target);
         // A loaded program holds its parameters until the host drives them: so does this.
         if params.midi_learn.learned.set(index, position) {
-            params.program_hold.arm_param(TARGETS[index].id);
+            params.program_hold.arm_controller(TARGETS[index].id);
         }
     })
+}
+
+/// A program or preset load owns the values again: drops every controller position.
+pub(crate) fn release(params: &Stage4Params) {
+    params.midi_learn.learned.release();
+    params.program_hold.release_controllers();
 }
 
 /// Writes every position the parameter does not hold yet, once (open editor, GUI thread): the
@@ -319,6 +333,52 @@ mod tests {
         assert_eq!(learned.over(0, 0.8), None, "the host moved");
         learned.set(0, 0.5);
         assert!(learned.write_once(0, 0.25), "a new override writes again");
+    }
+
+    #[test]
+    fn a_second_editor_write_waits_until_the_first_arrived() {
+        let learned = Learned::default();
+        learned.set(0, 0.25);
+        assert_eq!(learned.over(0, 0.8), Some(0.25));
+        assert!(learned.write_once(0, 0.25));
+        learned.set(0, 0.5);
+        assert!(!learned.write_once(0, 0.5), "one write on the way");
+        assert_eq!(learned.over(0, 0.25), Some(0.5), "the first arrives");
+        assert!(learned.write_once(0, 0.5));
+        learned.set(0, 0.75);
+        assert_eq!(learned.over(0, 0.25), Some(0.75), "not there yet");
+        assert_eq!(learned.over(0, 0.5), Some(0.75), "the second arrives");
+    }
+
+    #[test]
+    fn a_controller_position_is_not_saved_as_an_edit() {
+        let (params, mut link, mut engine) = bound("organ_b_level");
+        params.program_hold.hold(Group::PROGRAM);
+        engine.layer_levels[1].base = 0.6;
+        take_event(&mut link, &params, &cc(0.8));
+        params.sync_to_engine(&mut engine);
+        assert_ne!(engine.layer_levels[1].base, 0.6, "the controller drives");
+        let saved = || params.program_hold.moved_handle().moved(false).unwrap();
+        assert!(saved().is_empty(), "{:?}", saved());
+
+        // a reopened project keeps the program's level, not the parameter's own value
+        let fresh = Arc::new(Stage4Params::default());
+        fresh.program_hold.bind(&fresh);
+        fresh.program_hold.moved_handle().restore(Some(&saved()));
+        fresh.program_hold.hold(Group::PROGRAM);
+        fresh.program_hold.arm(Group::PROGRAM);
+        let mut reopened = Stage4Engine::new(48_000.0);
+        reopened.layer_levels[1].base = 0.6;
+        fresh.sync_to_engine(&mut reopened);
+        assert_eq!(reopened.layer_levels[1].base, 0.6);
+
+        // a load that writes another layer keeps no controller level either
+        release(&params);
+        params.program_hold.hold_keeping_levels(Group::PROGRAM, 0b1);
+        assert!(saved().is_empty(), "{:?}", saved());
+        engine.layer_levels[1].base = 0.3;
+        params.sync_to_engine(&mut engine);
+        assert_eq!(engine.layer_levels[1].base, 0.3);
     }
 
     #[test]
