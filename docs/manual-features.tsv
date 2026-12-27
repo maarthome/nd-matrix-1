@@ -42,16 +42,16 @@ M10-05	10	Overview piano	Dynamic Compression raises soft strokes	tested	crates/n
 M10-06	10	Overview program and synth	A program holds settings of all layers and their effects	tested	crates/nord-gui/src/library/program_save.rs#an_unedited_program_is_stored_bit_for_bit	
 M10-07	10	Overview program and synth	Program section: navigate, store, performance features, settings menus, preset banks	partial	crates/nord-gui/src/modern_ui/mod.rs#render_top_bar	Browser, steppers, Save and Settings exist; Live, bank/location Store and Organize are absent
 M10-08	10	Overview program and synth	Super Wave category of multi-oscillator sounds	partial	crates/nord-core/src/synth/fw_super2.rs	No category/waveform selector in the app UI
-M10-09	10	Overview program and synth	FM, digital Waves and analog waveforms with single or dual oscillators and waveshaping	partial	crates/nord-gui/src/modern_ui/bays/synth.rs	Only oscillator mode chips; no waveform, wave or algorithm selection
-M10-10	10	Overview program and synth	Display shows waveform or sample selection and filter/envelope settings	partial	crates/nord-gui/src/modern_ui/bays/synth.rs#sound_title	One title line; no waveform/sample dials
+M10-09	10	Overview program and synth	FM, digital Waves and analog waveforms with single or dual oscillators and waveshaping	partial	crates/nord-gui/src/modern_ui/bays/synth/osc_filter.rs	Only oscillator mode chips; no waveform, wave or algorithm selection
+M10-10	10	Overview program and synth	Display shows waveform or sample selection and filter/envelope settings	partial	crates/nord-gui/src/modern_ui/bays/synth/mod.rs#sound_title	One title line; no waveform/sample dials
 M10-11	10	Overview program and synth	Sample Library sounds play in the Synth section, including user samples	tested	crates/nord-core/src/synth/sample_osc.rs#test_from_nsmp4_bytes_loads_and_renders_stereo_looped_sample	
 M10-12	10	Overview program and synth	Low-pass 12 and 24 dB filters	untested	crates/nord-core/src/synth/filter_gain.rs	cited test checks gain, not the slope
 M10-13	10	Overview program and synth	12 dB high-pass and band-pass filters	untested	crates/nord-core/src/synth/filter_gain.rs	cited test checks gain, not the slope; the manual gives both 12 and 24 dB for the high-pass
 M10-14	10	Overview program and synth	Emulated transistor ladder low-pass filter	tested	crates/nord-core/src/synth/dsp.rs#test_zdf_ladder24_attenuates_high_frequencies	
 M10-15	10	Overview program and synth	Combined low-pass/high-pass filter	partial	crates/nord-core/src/synth/fw_stage3.rs	Opt-in firmware stage only; FilterModel and app UI lack LP+HP
 M10-16	10	Overview program and synth	Arpeggiator with Poly, Gate and Pattern modes across layers	partial	crates/nord-core/src/synth/arp.rs	Engine has all; app UI has no Poly or Gate mode selector
-M10-17	10	Overview program and synth	Dedicated Amp, Filter and Oscillator envelopes	partial	crates/nord-gui/src/modern_ui/bays/synth.rs	UI has Amp and Osc (Mod) envelope; no filter envelope controls
-M10-18	10	Overview program and synth	LFO and unison control	partial	crates/nord-gui/src/modern_ui/bays/synth.rs	LFO present; no synth Unison control in the app UI
+M10-17	10	Overview program and synth	Dedicated Amp, Filter and Oscillator envelopes	partial	crates/nord-gui/src/modern_ui/bays/synth/env_lfo.rs	UI has Amp and Osc (Mod) envelope; no filter envelope controls
+M10-18	10	Overview program and synth	LFO and unison control	partial	crates/nord-gui/src/modern_ui/bays/synth/env_lfo.rs	LFO present; no synth Unison control in the app UI
 M10-19	10	Overview program and synth	Extern can be assigned to keyboard zones and drives external gear over MIDI	tested	crates/nord-core/src/engine/tests_extern.rs#extern_notes_respect_zones_and_range	No Extern mode control in the Synth bay
 M10-20	10	Overview effects	Mod 1 and Mod 2 modulation effects per Piano/Synth layer and for Organ	untested	crates/nord-gui/src/modern_ui/bays/effects.rs	
 M10-21	10	Overview effects	Each effect has a Variation setting	partial	crates/nord-core/src/fx/mod.rs	No Variation control for Mod 1, Mod 2 or Amp in the app UI (PR #1813)
@@ -66,7 +66,7 @@ M11-03	11	Programs	512 programs in 8 banks A-H of 64	partial	crates/nord-gui/src
 M11-04	11	Programs	All programs can be edited and replaced	tested	crates/nord-gui/src/library/program_save.rs#picked_pianos_and_edits_are_stored_and_the_header_kept	Store writes a .ns4p file, not the bank location
 M11-05	11	Programs	Eight Program buttons select programs	partial	crates/nord-gui/src/panel/bay_program/nav.rs	No 1-8 program buttons in the app UI
 M11-06	11	Programs	PAGE 3/4 buttons step program pages of 8 (8 pages per bank)	partial	crates/nord-gui/src/panel/bay_program/nav.rs	No page navigation in the app UI
-M11-07	11	Programs	Turning the Program dial navigates programs	tested	crates/nord-gui/src/modern_ui/mod.rs#program_stepper_wraps_forward_and_backward	Prev/next arrows replace the dial
+M11-07	11	Programs	Turning the Program dial navigates programs	tested	crates/nord-gui/src/modern_ui/shell/program.rs#program_stepper_wraps_forward_and_backward	Prev/next arrows replace the dial
 M11-08	11	Panel controls	Dials without end stops step through parameters	partial	crates/nord-gui/src/modern_ui/mod.rs	No encoders; chips, selects and drag values
 M11-09	11	Panel controls	Knob position may not match the stored value until turned, then the value snaps to the knob	hardware		Software knobs always show the stored value; pot pickup model is in nord-panel
 M11-10	11	Panel controls	Green Morph LED on each knob lights when a morph targets that parameter	partial	crates/nord-gui/src/modern_ui/widgets.rs#arc_knob	Ring highlights all morphable knobs while a source is selected, not the assigned ones
@@ -75,7 +75,7 @@ M11-12	11	Panel controls	Faders show the current layer volume on an LED graph	un
 M12-01	12	Buttons	Selector buttons have LEDs showing the current setting	untested	crates/nord-gui/src/modern_ui/widgets.rs#chip_button	
 M12-02	12	Buttons	Repeated presses of a selector cycle through options	partial	crates/nord-panel/src/behaviour/shift.rs#cycle	App uses direct chips and dropdowns; cycle helper not wired
 M12-03	12	Buttons	ON buttons toggle a function and show an LED	untested	crates/nord-gui/src/modern_ui/widgets.rs#power_button	
-M12-04	12	Buttons	Synth function buttons (red frame) open settings on the Synth display with three dials	partial	crates/nord-gui/src/modern_ui/bays/synth.rs	Sub-tabs instead of function buttons and display dials
+M12-04	12	Buttons	Synth function buttons (red frame) open settings on the Synth display with three dials	partial	crates/nord-gui/src/modern_ui/bays/synth/mod.rs	Sub-tabs instead of function buttons and display dials
 M12-05	12	Shift	Holding Shift gives a control its secondary function	partial	crates/nord-panel/src/behaviour/shift.rs#resolve	No Shift in the app UI; logic only in nord-panel
 M12-06	12	Shift	Shift/Exit leaves a menu	untested	crates/nord-gui/src/modern_ui/shortcuts.rs#handle	Escape closes overlays
 M12-07	12	Shift	Shift/Exit cancels a Store in progress	untested	crates/nord-gui/src/modern_ui/shortcuts.rs#handle	Escape or Cancel closes the Save modal
@@ -171,17 +171,17 @@ M16-01	16	Synthesizer	Three synth layers usable alone or layered	tested	crates/n
 M16-02	16	Synthesizer	Press down a layer button briefly to turn a synth layer off	partial	crates/nord-gui/src/modern_ui/bays/layer_controls.rs#layer_controls	Power button click, no hold
 M16-03	16	Synthesizer	Sound Init (Shift+Waveform) resets the synth layer to defaults	partial	crates/nord-gui/src/audio/edits/synth/mod.rs#sound_init_resets_one_layer_in_place_and_keeps_waveform	Edit not wired to any app control; Init chip does Layer Init instead
 M16-04	16	Synthesizer	Effects of the Synth section can be switched off	untested	crates/nord-gui/src/modern_ui/bays/effects.rs	
-M16-05	16	Synthesizer	MODE selector chooses Analog or Samples	partial	crates/nord-gui/src/modern_ui/bays/synth.rs	Analog, Wavetable, FM, Sample chips; no Extern
+M16-05	16	Synthesizer	MODE selector chooses Analog or Samples	partial	crates/nord-gui/src/modern_ui/bays/synth/osc_filter.rs	Analog, Wavetable, FM, Sample chips; no Extern
 M16-06	16	Synthesizer	Three display dials set TYPE, CAT and WAVE (e.g. Analog, Pure, Sawtooth)	partial	crates/nord-core/src/synth_types.rs	No waveform type/category/wave control in the app UI
 M16-07	16	Synthesizer	OSC CTRL has no effect on a single (Pure) oscillator	partial	crates/nord-core/src/synth/fw_knob_laws.rs#resonance_and_osc_ctrl_words_are_minus_half_plus_knob_over_127	No Osc Ctrl knob in the app UI; no-effect rule for Pure not asserted
 M16-08	16	Synthesizer	Multi category provides multi-saw waves (e.g. two saws an octave apart)	partial	crates/nord-core/src/synth/p_unison.rs	Not selectable in the app UI
-M16-09	16	Synthesizer	OSC CTRL sets detune for Multi waves and the display shows the value	partial	crates/nord-gui/src/modern_ui/bays/synth.rs	A separate Detune knob; no Osc Ctrl control
+M16-09	16	Synthesizer	OSC CTRL sets detune for Multi waves and the display shows the value	partial	crates/nord-gui/src/modern_ui/bays/synth/osc_filter.rs	A separate Detune knob; no Osc Ctrl control
 M16-10	16	Synthesizer	Filter ON button	partial	crates/nord-core/src/synth/tests_envelope.rs#filter_off_bypasses_a_closed_filter	No Filter ON control in the app UI
 M16-11	16	Synthesizer	Filter ENV AMT sets envelope depth on the filter	partial	crates/nord-core/src/synth/tests_envelope.rs#dedicated_filter_envelope_uses_adr_and_velocity	Knob shown is Osc Env; no filter Env Amt
-M16-12	16	Synthesizer	Filter TYPE button and TYPE dial step through filter types	partial	crates/nord-gui/src/modern_ui/bays/synth.rs	Five chips; LP+HP absent
+M16-12	16	Synthesizer	Filter TYPE button and TYPE dial step through filter types	partial	crates/nord-gui/src/modern_ui/bays/synth/osc_filter.rs	Five chips; LP+HP absent
 M16-13	16	Synthesizer	Filter FREQ darkens or brightens the sound according to type	tested	crates/nord-core/src/synth/dsp.rs#test_zdf_ladder24_attenuates_high_frequencies	
 M16-14	16	Samples	CAT dial selects a sample category and SAMPLE dial a sound	untested	crates/nord-gui/src/modern_ui/overlays/browser.rs	Browser categories
-M16-15	16	Samples	AMP ENVELOPE button opens amp envelope controls	partial	crates/nord-gui/src/modern_ui/bays/synth.rs	Env & LFO sub-tab
+M16-15	16	Samples	AMP ENVELOPE button opens amp envelope controls	partial	crates/nord-gui/src/modern_ui/bays/synth/env_lfo.rs	Env & LFO sub-tab
 M16-16	16	Samples	Release control sets the tail length after key release	tested	crates/nord-core/src/synth/fw_adr_chain.rs#golden_release_from_attack_pass_7	
 M16-17	16	Samples	Attack control sets onset time	tested	crates/nord-core/src/synth/tests_fw_adr_law.rs#a_played_note_gets_the_scaled_attack	
 M16-18	16	Samples	Loading a sample turns the filter off and applies the sample amp preset	tested	crates/nord-gui/src/panel/ui_state/synth/sample_preset.rs#a_sample_preset_sets_the_focused_layer_and_queues_it	
@@ -190,7 +190,7 @@ M16-20	16	Samples	Additional samples added with Sound Manager are available	unte
 M16-21	16	Synth display	Waveform and sample selection shows the item's position and the count within its category	missing		No index/count readout found; the Synth bay title prints only mode and waveform name.
 M17-01	17	Arpeggiator	ARP RUN plays held notes one after another	tested	crates/nord-gui/src/modern_ui/showback_tests.rs#run_restores_the_stored_arp_direction_and_marks_the_program_edited	
 M17-02	17	Arpeggiator	RATE knob sets arpeggio speed	partial	crates/nord-core/src/synth/arp_rate.rs	No arp Rate control in the app UI
-M17-03	17	Arpeggiator	MENU button opens arpeggiator settings	untested	crates/nord-gui/src/modern_ui/bays/synth.rs	Arp / Gate sub-tab
+M17-03	17	Arpeggiator	MENU button opens arpeggiator settings	untested	crates/nord-gui/src/modern_ui/bays/synth/arp.rs	Arp / Gate sub-tab
 M17-04	17	Arpeggiator	Direction Up (default, low to high then repeat)	partial	crates/nord-core/src/synth/tests_arp_walk.rs#up_walks_the_pool_and_wraps_like_the_arm_cycle	No direction control in the app UI
 M17-05	17	Arpeggiator	Direction Down, Up/Down and Random	partial	crates/nord-core/src/synth/tests_arp_walk.rs#down_walks_the_pool_from_the_top_root_like_the_arm_cycle	No direction control in the app UI
 M17-06	17	Arpeggiator	Zig Zag: two steps forward, one back	partial	crates/nord-core/src/synth/tests_pattern_edit.rs#zigzag_jumps_two_forward_and_one_back	No control in the app UI
@@ -204,7 +204,7 @@ M17-13	17	Arpeggiator	GATE mode switches the sound on and off rhythmically	parti
 M17-14	17	Master Clock	Shift + Arp RATE locks the arpeggio to Master Clock; MST CLK LED lights	partial	crates/nord-core/src/synth/tests_perf.rs#synced_arp_step_equals_the_clock_subdivision	Mst Clk chip in Arp tab; no rate control to choose subdivision
 M17-15	17	Master Clock	Hold Mst Clk TAP/SET and set the tempo with the Program dial; BPM shown	untested	crates/nord-gui/src/modern_ui/mod.rs#render_top_bar	BPM drag field 30-300
 M17-16	17	Master Clock	Shift/Exit leaves the tempo screen	untested	crates/nord-gui/src/modern_ui/mod.rs#render_top_bar	No separate tempo screen
-M17-17	17	Master Clock	Tap at least four times to set the tempo	tested	crates/nord-gui/src/modern_ui/mod.rs#tap_tempo_sets_the_master_clock_after_four_taps	
+M17-17	17	Master Clock	Tap at least four times to set the tempo	tested	crates/nord-gui/src/modern_ui/shell/program.rs#tap_tempo_sets_the_master_clock_after_four_taps	
 M17-18	17	Master Clock	Foot switch or Triple Pedal left/middle can tap tempo	tested	crates/nord-core/src/engine/pedal_assign.rs#four_taps_set_the_master_clock	
 M17-19	17	Master Clock	RATE selects note subdivision shown on the display (1/4, 1/8, triplets with T)	partial	crates/nord-core/src/synth_params_arp.rs#master_clock_rate_selects_the_subdivision	No subdivision control or readout in the app UI
 M17-20	17	Master Clock	Delay effect can be switched on for the active synth layer	tested	crates/nord-gui/src/audio/edits/fx.rs#every_flag_param_toggles_its_chain	Only Synth A from the app UI
@@ -405,7 +405,7 @@ M26-29	26	Unison	Unison widens mono sources and adds chorus-like shimmer to acou
 M26-30	26	Unison	Three Unison levels 1-3 from subtle to more detuned, plus off	untested	crates/nord-core/src/piano.rs	only level 3 is asserted; default cents ASSUMED; only level 3 is tested
 M27-01	27	Synth overview	Three layers offering analog waveforms, digital waves, FM and samples	tested	crates/nord-gui/src/modern_ui/synth_view.rs#a_view_round_trips_through_the_panel_and_modern_state	
 M27-02	27	Synth overview	Unison and Multi/Super waves use many oscillators without losing polyphony	tested	crates/nord-core/src/synth/p_unison.rs#unison_zero_is_one_oscillator_and_two_or_more_add_the_second	voice pool is shared; extra oscillators are inside the voice
-M27-03	27	Synth overview	Synth display and three dials browse waves/samples and edit envelope, filter and other settings	partial	crates/nord-gui/src/modern_ui/bays/synth.rs	replaced by sub-tabs, knobs and the browser; many settings have no widget
+M27-03	27	Synth overview	Synth display and three dials browse waves/samples and edit envelope, filter and other settings	partial	crates/nord-gui/src/modern_ui/bays/synth/mod.rs	replaced by sub-tabs, knobs and the browser; many settings have no widget
 M27-04	27	Synth overview	Red frames mark buttons whose settings use the display	hardware		
 M27-05	27	Synth overview	In Extern mode the display and dials send program and parameter changes to external gear	partial	crates/nord-core/src/engine/tests_extern.rs	engine only; no Extern controls in the Modern UI
 M27-06	27	Synth On/Level	Section ON button turns the Synth on or off	untested	crates/nord-gui/src/modern_ui/bays/mod.rs	section on restores layer A only; the only test checks that the bay renders
@@ -419,7 +419,7 @@ M27-13	27	Layer buttons and FX focus	A layer is turned off (hardware: hold its b
 M27-14	27	Layer buttons and FX focus	Pressing another layer button moves focus to it	tested	crates/nord-gui/src/modern_ui/bays/layer_controls.rs#the_letter_selects_and_the_power_button_toggles	
 M27-15	27	Layer buttons and FX focus	Focused layer is marked by a blinking LED	partial	crates/nord-gui/src/modern_ui/bays/layer_controls.rs	steady highlight, no blink
 M27-16	27	Layer buttons and FX focus	Pressing a layer button also focuses that layer effects	partial	crates/nord-gui/src/modern_ui/fx_focus.rs#modern_fx_slot	effects Syn tab always edits Synth A; B and C effects not reachable (PR #1813 adds them)
-M27-17	27	Layer buttons and FX focus	FX FOCUS indicator on the Synth section	untested	crates/nord-gui/src/modern_ui/bays/synth.rs	FX chip lights when focus is Synth
+M27-17	27	Layer buttons and FX focus	FX FOCUS indicator on the Synth section	untested	crates/nord-gui/src/modern_ui/bays/synth/mod.rs	FX chip lights when focus is Synth
 M27-18	27	Octave shift and KB zone	Octave shift transposes the selected layer in octaves	tested	crates/nord-gui/src/modern_ui/showback_tests.rs#octave_is_per_synth_layer	
 M27-19	27	Octave shift and KB zone	One octave either way on full keyboard, wider range in smaller zones, always reaching the whole range	partial	crates/nord-gui/src/modern_ui/bays/mod.rs#zone_and_flags_strip	UI allows +/-2 regardless of zone; synth firmware limit is opt-in only (--synth-octave-limit) and not zone based
 M27-20	27	Octave shift and KB zone	KB ZONE assigns a layer to any active zone	tested	crates/nord-gui/src/audio/edits/synth/mod.rs#zone_and_aux_edits_target_one_synth_layer	
@@ -427,7 +427,7 @@ M27-21	27	Octave shift and KB zone	Zone LEDs show the zones of the layer	tested	
 M28-01	28	SUSTPED and PSTICK	SUSTPED makes the Synth follow the sustain pedal	tested	crates/nord-core/src/engine/tests_pedals.rs#sustain_defers_synth_release_only_with_sustped	Sus chip sets all three layers
 M28-02	28	SUSTPED and PSTICK	PSTICK enables the pitch stick for the selected layer	tested	crates/nord-core/src/engine/pstick.rs#synth_bend_scales_with_the_range_and_is_per_layer	Modern PB chip applies to all three layers at once
 M28-03	28	SUSTPED and PSTICK	Holding PSTICK/RNG picks the layer bend range in semitones from a list	partial	crates/nord-gui/src/modern_ui/footer.rs#a_bend_range_chip_sets_the_synth_pitch_stick_range	footer offers only 2, 7, 12; engine has the whole list (1,2,3,4,5,7,10,12,-12,-24)
-M28-04	28	Synth section modes	Three modes: Samples, Analog, Extern	partial	crates/nord-gui/src/modern_ui/bays/synth.rs	chips are Analog, Wavetbl, FM, Sample; no Extern mode in the Modern UI
+M28-04	28	Synth section modes	Three modes: Samples, Analog, Extern	partial	crates/nord-gui/src/modern_ui/bays/synth/osc_filter.rs	chips are Analog, Wavetbl, FM, Sample; no Extern mode in the Modern UI
 M28-05	28	Synth section modes	Shift+Mode enters Extern for MIDI control of external units	partial	crates/nord-core/src/engine/tests_extern.rs#set_layer_extern_switches_audio_for_midi_out_and_back	engine only; no Modern UI control
 M28-06	28	Pitch and fine tune	PITCH/SMP opens an Osc Pitch view for Samples and Analog	partial	crates/nord-gui/src/audio/edits/synth/param.rs	SynthParam::PitchCents exists; no control in the Modern UI
 M28-07	28	Pitch and fine tune	Pitch range -24 to +24 semitones	partial	crates/nord-core/src/synth/voice_alloc.rs#pitch_cents_shift_the_target_frequency	no UI control; loaded programs only
@@ -455,12 +455,12 @@ M28-28	28	Analog / Osc Ctrl	OSC CTRL changes the sound according to the selected
 M28-29	28	Analog / Osc Ctrl	OSC CTRL can be modulated by the Oscillator Envelope	partial	crates/nord-core/src/synth/tests_envelope.rs#oscillator_envelope_modulates_pitch_or_osc_ctrl_only_when_amount_set	Env amount, attack, decay in UI
 M28-30	28	Analog / Osc Ctrl	OSC CTRL can be modulated by the LFO	partial	crates/nord-core/src/synth/tests_fw_osc_ctrl.rs#the_lfo_reaches_the_stages_only_when_on	LFO Ctrl chip; audible only on waves that read it
 M28-31	28	Analog / Osc Ctrl	OSC CTRL is morph controllable	partial	crates/nord-core/src/synth_morph.rs	no morph assignment from the Modern UI (ProgramEdit::MorphDepth has no sender; morph pills only highlight and clear); plugin host params or a loaded program only
-M29-01	29	Waveform selection	Waveform Select shows the Types on the left dial	partial	crates/nord-gui/src/modern_ui/bays/synth.rs	only mode chips; no Type/Category/Waveform selector
+M29-01	29	Waveform selection	Waveform Select shows the Types on the left dial	partial	crates/nord-gui/src/modern_ui/bays/synth/osc_filter.rs	only mode chips; no Type/Category/Waveform selector
 M29-02	29	Waveform selection	Type Analog: single, dual, multi and noise waveforms	partial	crates/nord-core/src/synth/fw_stages/mod.rs#noise_is_zero_mean_and_multi_voices_advance_by_octaves	playable from programs; not selectable in the UI
 M29-03	29	Waveform selection	Type FM-H: harmonic FM algorithms	partial	crates/nord-core/src/synth_params.rs#fm_h_or_fm_i_builds_the_layer_constant_fw_fm_program_opt_in_d305	firmware FM voice opt-in only (--synth-fw-fm); default simplified FM; no UI selector
 M29-04	29	Waveform selection	Type FM-I: same algorithms with inharmonic ratios	partial	crates/nord-core/src/synth_params.rs#fm_h_or_fm_i_builds_the_layer_constant_fw_fm_program_opt_in_d305	opt-in only (--synth-fw-fm); no UI selector
 M29-05	29	Waveform selection	Type Wave: complex digital waveforms	partial	crates/nord-core/src/synth/fw_wave.rs#the_flag_switches_wavetable_layers_to_the_stage	default built-in wavetables; firmware bank needs --synth-wave-bank or OS file; no UI selector
-M29-06	29	Waveform selection	Middle dial picks the category, right dial the waveform	partial	crates/nord-gui/src/modern_ui/bays/synth.rs	no category or waveform selectors (classic panel logic only)
+M29-06	29	Waveform selection	Middle dial picks the category, right dial the waveform	partial	crates/nord-gui/src/modern_ui/bays/synth/osc_filter.rs	no category or waveform selectors (classic panel logic only)
 M29-07	29	Waveform selection	Shift+Waveform dial lists the waveforms or samples of the selection	partial	crates/nord-gui/src/modern_ui/overlays/browser.rs	browser lists samples only; no waveform list
 M29-08	29	Analog Pure	Pure waves ignore OSC CTRL	tested	crates/nord-core/src/synth/tests_fixed_osc_ctrl.rs#a_pure_pulse_keeps_its_width_when_fixed	
 M29-09	29	Analog Pure	Pure waveform Sine	partial	crates/nord-core/src/synth/tests_fw_pure_render.rs#every_ported_wave_reaches_the_render_and_unison_keeps_working	plays when a program stores it; not selectable in the Modern UI
@@ -534,7 +534,7 @@ M31-06	31	FM	FM Inharmonic E (4-op, P:1 pair plus 1:1 pair)	partial	crates/nord-
 M31-07	31	Filter section	Filter is modulated by the Filter Envelope	tested	crates/nord-core/src/synth/tests_envelope.rs#dedicated_filter_envelope_uses_adr_and_velocity	no filter envelope controls in the Modern UI
 M31-08	31	Filter section	Filter is modulated by the LFO	tested	crates/nord-core/src/synth/tests_strip.rs#fw_lfo_law_is_the_default_and_moves_only_the_cutoff_lfo	
 M31-09	31	Filter section	FREQ sets cutoff and RES resonance	tested	crates/nord-core/src/synth/tests_resonance.rs#full_resonance_renders_finite_on_every_filter_type	
-M31-10	31	Filter section	Filter TYPE button plus three display dials set Type, KBD Track and Drive	partial	crates/nord-gui/src/modern_ui/bays/synth.rs	type chips and a Drive knob; no KBD Track control
+M31-10	31	Filter section	Filter TYPE button plus three display dials set Type, KBD Track and Drive	partial	crates/nord-gui/src/modern_ui/bays/synth/osc_filter.rs	type chips and a Drive knob; no KBD Track control
 M31-11	31	Filter section	LP M transistor ladder emulation, 24 dB resonant, keeps more low end	tested	crates/nord-core/src/synth/dsp.rs#test_zdf_ladder24_attenuates_high_frequencies	Ladder chip; low-end retention not asserted
 M31-12	31	Filter section	LP+HP: parallel 12 dB low-pass and high-pass	partial	crates/nord-core/src/synth/tests_strip.rs#stage3_reads_the_chip_cutoff_not_the_fitted_lp12_factor	opt-in only (--synth-stage3); default plays it as LP12; no UI chip
 M31-13	31	Filter section	With LP+HP the FREQ knob is the LP cutoff and RES the HP cutoff	partial	crates/nord-core/src/synth/fw_stage3.rs	opt-in only; default treats RES as resonance
@@ -551,15 +551,15 @@ M32-04	32	Keyboard tracking	1: cutoff follows the note 1:1	partial	crates/nord-c
 M32-05	32	Filter frequency and resonance	FREQ knob is morphable	partial	crates/nord-core/src/morph.rs	no morph assignment from the Modern UI (ProgramEdit::MorphDepth has no sender; morph pills only highlight and clear); plugin host params or a loaded program only
 M32-06	32	Filter frequency and resonance	RES knob is morphable	partial	crates/nord-core/src/synth_morph.rs	no morph assignment from the Modern UI (ProgramEdit::MorphDepth has no sender; morph pills only highlight and clear); plugin host params or a loaded program only
 M32-07	32	Filter frequency and resonance	High resonance self-oscillates with a pitch set by FREQ	partial	crates/nord-core/src/synth/fw_ladder.rs	not asserted by a test; depends on filter model, ladder only in part (ASSUMED)
-M32-08	32	Filter frequency and resonance	In LP+HP the display says FREQ HP for the RES knob	partial	crates/nord-gui/src/modern_ui/bays/synth.rs	no LP+HP chip or relabel
+M32-08	32	Filter frequency and resonance	In LP+HP the display says FREQ HP for the RES knob	partial	crates/nord-gui/src/modern_ui/bays/synth/osc_filter.rs	no LP+HP chip or relabel
 M32-09	32	Filter Env Amt	ENV AMT sets how much the filter envelope moves the cutoff	partial	crates/nord-gui/src/audio/edits/synth/param.rs	SynthParam::FilterEnvAmount; no Modern UI knob (Osc Env knob is the oscillator one)
 M32-10	32	Drive and Group	DRIVE adds distortion in the filter stage	tested	crates/nord-core/src/synth/fw_voice_drive.rs#more_drive_compresses_a_loud_sample_and_lifts_a_quiet_one	firmware drive stage is opt-in (--synth-filter-drive); default is the native drive
-M32-11	32	Drive and Group	Drive steps off, 1, 2, 3 (low, medium, high)	partial	crates/nord-gui/src/modern_ui/bays/synth.rs	continuous percentage knob instead of steps
+M32-11	32	Drive and Group	Drive steps off, 1, 2, 3 (low, medium, high)	partial	crates/nord-gui/src/modern_ui/bays/synth/osc_filter.rs	continuous percentage knob instead of steps
 M32-12	32	Drive and Group	GROUP copies filter settings to all layers and keeps later edits in sync	partial	crates/nord-gui/src/audio/edits/synth/group.rs#filter_group_copies_filter_settings_only	no GROUP control in the Modern UI
 M33-01	33	Envelopes	Three separate envelopes (Oscillator, Filter, Amp) with Attack, Decay, Release	tested	crates/nord-core/src/synth/tests_envelope.rs#dedicated_filter_envelope_uses_adr_and_velocity	
-M33-02	33	Envelopes	Each envelope is opened with its own ENVELOPE button	partial	crates/nord-gui/src/modern_ui/bays/synth.rs	Env tab shows Amp A/D/R and Osc A/D only
-M33-03	33	Envelopes	Envelopes are drawn in the Synth display	partial	crates/nord-gui/src/modern_ui/bays/synth.rs	no envelope graph (scope view only)
-M33-04	33	Envelopes	Three dials set Attack, Decay, Release	partial	crates/nord-gui/src/modern_ui/bays/synth.rs	no Osc Env Release and no filter envelope knobs; knob ranges 0-1 s
+M33-02	33	Envelopes	Each envelope is opened with its own ENVELOPE button	partial	crates/nord-gui/src/modern_ui/bays/synth/env_lfo.rs	Env tab shows Amp A/D/R and Osc A/D only
+M33-03	33	Envelopes	Envelopes are drawn in the Synth display	partial	crates/nord-gui/src/modern_ui/bays/synth/env_lfo.rs	no envelope graph (scope view only)
+M33-04	33	Envelopes	Three dials set Attack, Decay, Release	partial	crates/nord-gui/src/modern_ui/bays/synth/env_lfo.rs	no Osc Env Release and no filter envelope knobs; knob ranges 0-1 s
 M33-05	33	Envelopes	Attack: time to reach maximum, clockwise is longer	tested	crates/nord-core/src/synth/tests_fw_adr_law.rs#soft_keys_attack_slower_and_full_velocity_matches_the_shared_record	
 M33-06	33	Envelopes	Decay: time to fall toward zero while the key is held	tested	crates/nord-core/src/synth/tests_envelope.rs#filter_envelope_decay_follows_the_measured_time_constant	
 M33-07	33	Envelopes	Decay at maximum holds the level (sustain) until release	partial	crates/nord-core/src/cbin/synth_preset.rs#test_synth_filter_env_hold_decay_roundtrips_as_127	programs decode it; Modern Amp D/Mod D send at most 1 s so sustain cannot be set
@@ -586,7 +586,7 @@ M34-06	34	LFO	Destination OSC CTRL (shape etc. modulated)	tested	crates/nord-cor
 M34-07	34	LFO	Destination Pitch (vibrato and larger effects)	tested	crates/nord-core/src/synth/tests_osc_lfo.rs#lfo_pitch_depth_follows_the_firmware_curve_and_stays_finite_at_full_depth	
 M34-08	34	LFO	Destination Filter cutoff	tested	crates/nord-core/src/synth/tests_strip.rs#fw_lfo_law_is_the_default_and_moves_only_the_cutoff_lfo	
 M34-09	34	LFO	LFO off with other settings kept (no destination lit)	partial	crates/nord-core/src/synth/tests_osc_lfo.rs#lfo_saw_down_differs_from_saw_up_and_off_destination_is_inert	shown for loaded programs; Modern chips cannot select Off
-M34-10	34	LFO	LFO WAVEFORM selects the shape	partial	crates/nord-gui/src/modern_ui/bays/synth.rs	four chips Tri, Saw, Sqr, S&H
+M34-10	34	LFO	LFO WAVEFORM selects the shape	partial	crates/nord-gui/src/modern_ui/bays/synth/env_lfo.rs	four chips Tri, Saw, Sqr, S&H
 M34-11	34	LFO	Triangle shape	tested	crates/nord-core/src/synth/tests_osc_lfo.rs#test_lfo_modulation	
 M34-12	34	LFO	Sawtooth 1 (ramp down)	partial	crates/nord-core/src/synth/tests_osc_lfo.rs#lfo_saw_down_differs_from_saw_up_and_off_destination_is_inert	no chip for ramp down in the Modern UI
 M34-13	34	LFO	Sawtooth 2 (ramp up)	tested	crates/nord-core/src/synth/tests_osc_lfo.rs#lfo_saw_down_differs_from_saw_up_and_off_destination_is_inert	
@@ -647,14 +647,14 @@ M36-13	36	KB Hold	KB Hold keeps notes sounding after keys are lifted	tested	crat
 M36-14	36	KB Hold	KB Hold keeps an arpeggio running without keys	tested	crates/nord-core/src/synth/tests_perf.rs#kb_hold_keeps_the_arpeggio_running	
 M36-15	36	KB Hold	KB Hold affects all Synth layers by default	tested	crates/nord-gui/src/audio/edits/synth/mod.rs#all_target_reaches_every_layer	
 M36-16	36	KB Hold	Shift+KB Hold excludes a layer from hold	partial	crates/nord-core/src/synth/tests_perf.rs#kb_hold_exclude_leaves_the_layer_unheld	no exclude control in the Modern UI
-M36-17	36	KB Hold	Hold LED stays lit with the Synth section off	untested	crates/nord-gui/src/modern_ui/bays/synth.rs	chip state independent of section power
+M36-17	36	KB Hold	Hold LED stays lit with the Synth section off	untested	crates/nord-gui/src/modern_ui/bays/synth/mod.rs	chip state independent of section power
 M36-18	36	KB Hold	Held notes persist when the section or layer scene turns the Synth off	tested	crates/nord-core/src/engine/tests_arp_scene.rs#a_layer_the_scene_turns_off_keeps_its_latched_chord_and_takes_no_new_key	
 M37-01	37	KB Sync	KB Sync restarts arp/gate on a new note after all keys were lifted	tested	crates/nord-core/src/synth/tests_perf.rs#kb_sync_restarts_the_arp_on_the_first_new_note_only	KB Sync chip
 M37-02	37	KB Sync	Without KB Sync new notes conform to the running tempo grid	tested	crates/nord-core/src/synth/arp_step_law.rs#kb_sync_off_keeps_the_step_count_over_a_release	
 M37-03	37	KB Sync	With Master Clock on, KB Sync can reset the Master Clock for everything synced to it	tested	crates/nord-core/src/synth/tests_perf.rs#engine_feeds_the_master_tempo_and_applies_kb_sync_clock_reset	see also PR #1817
 M37-04	37	KB Sync	KB Sync is set per layer so only chosen split layers reset the clock	tested	crates/nord-core/src/engine/clock_sync.rs#other_values_and_the_default_never_restart	per-layer flag exists; test shows non-enabled values do not restart; see PR #1817
 M37-05	37	Vibrato	Vibrato modulates oscillator pitch	tested	crates/nord-core/src/synth/fw_vibrato.rs#depth_follows_the_arm_parameter	
-M37-06	37	Vibrato	Five vibrato sources from the Selector button	partial	crates/nord-gui/src/modern_ui/bays/synth.rs	select offers Off, Wheel, AT, Delay; no On or Pedal
+M37-06	37	Vibrato	Five vibrato sources from the Selector button	partial	crates/nord-gui/src/modern_ui/bays/synth/osc_filter.rs	select offers Off, Wheel, AT, Delay; no On or Pedal
 M37-07	37	Vibrato	ON: vibrato from note start	partial	crates/nord-core/src/synth_types.rs	engine mode; not offered in the Modern select and no dedicated test
 M37-08	37	Vibrato	DLY: vibrato fades in after a delay	tested	crates/nord-core/src/synth/tests_osc_lfo.rs#vibrato_delay_keeps_output_identical_until_the_delay_elapses	
 M37-09	37	Vibrato	WHL: mod wheel controls vibrato amount	tested	crates/nord-core/src/engine/vibrato_ctrl.rs#wheel_mode_is_silent_at_rest_and_modulates_with_the_wheel	
@@ -702,7 +702,7 @@ M39-18	39	Morph assign	Destination: Delay dry/wet	tested	crates/nord-core/src/fx
 M39-19	39	Morph assign	Destination: EQ mid / filter frequency	tested	crates/nord-core/src/fx/tests_chain.rs#test_eq_mid_freq_morph_moves_peak	playback only
 M39-20	39	Morph assign	Destination: Amp drive amount	untested	crates/nord-core/src/fx/mod.rs#apply_morph	playback only
 M39-21	39	Morph assign	Destination: Reverb dry/wet	tested	crates/nord-core/src/engine/tests_program.rs#test_fx_morph_loaded_from_program_and_applied_per_frame	playback only
-M39-22	39	Morph assign	Double-tap Morph Assign latches assign mode	partial	crates/nord-gui/src/modern_ui/mod.rs#morph_assign_source	Single click toggles a highlight mode; nothing is assigned
+M39-22	39	Morph assign	Double-tap Morph Assign latches assign mode	partial	crates/nord-gui/src/modern_ui/shell/ribbon.rs#morph_assign_source	Single click toggles a highlight mode; nothing is assigned
 M39-23	39	Morph assign	EXIT leaves morph latch mode	partial	crates/nord-gui/src/modern_ui/shortcuts.rs	Escape closes overlays only; latch ends by clicking the pill again
 M39-24	39	Morph assign	Morphs can be copied from one source to another (MON/COPY)	missing		Engine copy_morph/paste_morph only; no app control
 M39-25	39	Morph indicators	LED faders show morph start/end and the live value of layer levels	partial	crates/nord-gui/src/telemetry.rs#ladder_level	Modern fader shows only the set value; no start/end; PR #1820 adds level ladders
@@ -733,10 +733,10 @@ M39-49	39	Master Clock	Master Clock syncs the Delay	tested	crates/nord-core/src/
 M39-50	39	Master Clock	Master Clock syncs Mod 1 rate	tested	crates/nord-core/src/engine/tests_pump_load.rs#a_synced_pump_program_follows_the_clock_at_the_program_bpm	no app control for Mod 1 sync
 M39-51	39	Master Clock	Different subdivision per synced function	partial	crates/nord-core/src/synth_params_arp.rs	Engine keeps per-function divisions; app has no division choice (no arp rate, delay or Mod 1 sync controls; PR #1813 adds FX ones)
 M39-52	39	Split	With the split off, zone assignments are ignored and every assigned layer spans the whole keyboard	tested	crates/nord-core/src/engine/zone_assign.rs#without_a_split_every_assignment_spans_the_keyboard	
-M40-01	40	Master Clock	Tap TAP/SET at least four times to set the tempo	tested	crates/nord-gui/src/modern_ui/mod.rs#tap_tempo_sets_the_master_clock_after_four_taps	
+M40-01	40	Master Clock	Tap TAP/SET at least four times to set the tempo	tested	crates/nord-gui/src/modern_ui/shell/program.rs#tap_tempo_sets_the_master_clock_after_four_taps	
 M40-02	40	Master Clock	Further taps keep refining the tempo	tested	crates/nord-gui/src/panel/bay_program/clock.rs#a_tempo_is_the_mean_of_the_last_four_intervals	
-M40-03	40	Master Clock	Hold TAP/SET opens the Master Clock tempo/settings page	partial	crates/nord-gui/src/modern_ui/mod.rs#CLOCK_GROUP_W	No page; top-bar BPM field and TAP/PED buttons only
-M40-04	40	Master Clock	Set tempo with the PROGRAM dial	untested	crates/nord-gui/src/modern_ui/mod.rs#MasterBpm	drag the BPM field, 30-300
+M40-03	40	Master Clock	Hold TAP/SET opens the Master Clock tempo/settings page	partial	crates/nord-gui/src/modern_ui/shell/top_bar.rs#CLOCK_GROUP_W	No page; top-bar BPM field and TAP/PED buttons only
+M40-04	40	Master Clock	Set tempo with the PROGRAM dial	untested	crates/nord-gui/src/modern_ui/shell/top_bar/controls.rs#MasterBpm	drag the BPM field, 30-300
 M40-05	40	Master Clock	EXIT leaves the Master Clock page	missing		No page exists
 M40-06	40	Master Clock	Tempo is stored with the program on Store	partial	crates/nord-core/src/engine/program_export.rs#tempo_bpm	Written by the .ns4p store (PR #1830); no test asserts the tempo through the app
 M40-07	40	Master Clock	All synced functions follow tempo changes	tested	crates/nord-core/src/fx/mod1_clock.rs#a_tempo_change_keeps_the_phase	
@@ -774,7 +774,7 @@ M41-03	41	Store As	Insert a blank and delete characters (Ins / Del)	untested	cra
 M41-04	41	Store As	Assign one of the category list to the program (Cat)	partial	crates/nord-gui/src/modern_ui/overlays/save.rs#CATS	Six app-made categories, not the instrument list (name.rs CATEGORIES); not written to the .ns4p
 M41-05	41	Store As	STORE then chooses the location, STORE again confirms	partial	crates/nord-gui/src/modern_ui/overlays/save.rs	No location step
 M41-06	41	Store As	Naming with Nord Sound Manager	hardware		vendor tool
-M41-07	41	Program dial and LIST	PROGRAM dial selects programs and presets	untested	crates/nord-gui/src/modern_ui/mod.rs#step_program	prev/next arrows and browser; no rotary dial
+M41-07	41	Program dial and LIST	PROGRAM dial selects programs and presets	untested	crates/nord-gui/src/modern_ui/shell/program.rs#step_program	prev/next arrows and browser; no rotary dial
 M41-08	41	Program dial and LIST	PROGRAM dial sets menu values and enters name characters	partial	crates/nord-gui/src/modern_ui/overlays/settings.rs#render_panel_menu_items	Menus use drag values and dropdowns; names typed
 M41-09	41	Program dial and LIST	Shift + dial shows a list of all programs or presets	untested	crates/nord-gui/src/modern_ui/overlays/browser.rs#render_preset_browser	browser via Ctrl+K
 M41-10	41	Program dial and LIST	Num mode: programs in bank order; dial and PAGE navigate	tested	crates/nord-gui/src/modern_ui/overlays/browser.rs#slot_search_matches_hardware_and_numeric_codes	browser lists archive order; no PAGE buttons
