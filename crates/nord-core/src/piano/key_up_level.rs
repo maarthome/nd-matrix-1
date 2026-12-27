@@ -2,9 +2,10 @@
 //!
 //! The SMP keeps a level meter of every voice in dB, and at note-off the ARM reads the note's
 //! and turns the key-up record down by it (`npno_level/key_up.rs`). Here every note voice keeps
-//! its own meter: the peak of its output before the zone gain. VERIFIED: that peak follows the
-//! SMP meter of the LLE within 3 dB, with no offset, for Velvet Grand (note 60, velocity 90) at
-//! 0.02, 0.1, 0.5, 1, 2 and 4 s; checked by `tools/lle_piano_meter.py`
+//! its own meter: the peak of its output before the zone gain. EMPIRICAL: that peak follows the
+//! SMP meter of the LLE within 3 dB, with no fitted offset, for one note (Velvet Grand, note 60,
+//! velocity 90) at 0.1, 0.5, 1, 2 and 4 s: the LLE bytes are printed by
+//! `tools/lle_piano_meter.py` and the engine side is the factory test below
 //! (`docs/research/piano-keyup-release-swell.md`).
 //!
 //! Sounds without a key-up record, and `--legacy-piano-keyup`, play the engine key-up, whose
@@ -212,7 +213,7 @@ mod tests {
         piano.set_sound(Some(sound));
         piano.note_on(60, 90);
         let mut frame = 0usize;
-        for (seconds, smp_db) in [(0.1, 14), (0.5, 23), (1.0, 27), (2.0, 35), (4.0, 44)] {
+        for (seconds, smp_db) in [(0.1, 14), (0.5, 22), (1.0, 27), (2.0, 35), (4.0, 44)] {
             while frame < (seconds * 48_000.0) as usize {
                 piano.render_frame();
                 frame += 1;
@@ -230,5 +231,30 @@ mod tests {
                 "{seconds} s: engine {engine_db} dB, SMP {smp_db} dB ({got})"
             );
         }
+    }
+
+    /// With the slew on, the voice's `amp` is not its level: the meter must read the slew gain,
+    /// so a soft strike gets about the same attenuation either way.
+    #[test]
+    fn a_slewed_voice_is_metered_by_its_slew_gain() {
+        let image = crate::piano::npno_level::test_image(60, &[(0, 0, 0), (2, -5, 0)], 0);
+        let mut sound = NpnoSound::new_synthetic("s", 60, &[0.5; 48_000], 48_000.0);
+        sound.firmware_level =
+            crate::piano::npno_level::NpnoLevel::parse(&image).map(std::sync::Arc::new);
+        let sound = std::sync::Arc::new(sound);
+        let attenuation = |slew: bool| {
+            let mut piano = PianoLayer::new(48_000.0);
+            piano.set_sound(Some(sound.clone()));
+            piano.firmware_slew = slew;
+            piano.note_on(60, 20);
+            for _ in 0..4_800 {
+                piano.render_frame();
+            }
+            piano.note_off(60);
+            i32::from(piano.key_up_attenuation_db(60))
+        };
+        let (plain, slewed) = (attenuation(false), attenuation(true));
+        assert!(plain > 9, "a soft strike reads well down: {plain} dB");
+        assert!((slewed - plain).abs() <= 2, "{slewed} against {plain} dB");
     }
 }

@@ -26,8 +26,9 @@ use super::{NpnoLevel, Stroke, XLaw, EXTRA_VOICE_BIAS, POSITION_MAX, TWO_VOICE_C
 /// byte of the note's voice that the ARM reads back from the SMP at note-off (dB, -96..=-1).
 ///
 /// VERIFIED: ARM listing `0xC003A93C..0xC003AA5C` and lookup `0xC00B6B34` (read channel
-/// `0xC0066E64`, SMP `DM 0x92772`), ARM runs with the reply set to 0, -10, -20, -40, -60 and
-/// -96 dB; checked by `tests::the_key_up_level_follows_the_meter_as_the_arm_does`
+/// `0xC0066E64`, SMP `DM 0x92772`); the words of ARM runs with the reply answered
+/// (`tools/arm_piano_keyup.py --meter-db`) are checked by
+/// `tests::key_up_words_at_faded_meter_readings_equal_the_arm`
 /// (`docs/research/piano-keyup-release-swell.md`).
 const KEY_UP_X_PER_DB: i32 = 5;
 /// Position step of the selector's retry loop (VERIFIED: listing `0xC00A2664`).
@@ -73,7 +74,15 @@ impl NpnoLevel {
         let dyn_comp = law.dyn_comp;
         let velocity = velocity.clamp(1, 127);
         let harpsichord = law.harpsichord_shift && self.is_harpsichord();
-        let record = self.key_up_record(note, velocity, touch, string_res, harpsichord, meter_x)?;
+        let record = self.key_up_record(
+            note,
+            velocity,
+            touch,
+            string_res,
+            dyn_comp,
+            harpsichord,
+            meter_x,
+        )?;
         let table = if soft && self.has_soft_release() {
             &self.facts.key_up_soft
         } else {
@@ -89,13 +98,21 @@ impl NpnoLevel {
 }
 
 impl NpnoLevel {
-    /// The key-up stroke record of a note struck at `velocity`.
+    /// The key-up stroke record of a note struck at `velocity`, with `meter_x` the `X` of the
+    /// note's meter.
+    ///
+    /// VERIFIED: listing `0xC00A2544..0xC00A257C` (offset `min(X - below - A, 249) - byte 0x5A`,
+    /// applied when not negative) with `A = X(t) - t` stored at note-on (`0xC00AA6B8..D4`), and
+    /// `tests::key_up_words_at_faded_meter_readings_equal_the_arm`. Library version 5 adds the
+    /// key term to `p` itself; that is not modelled (ASSUMED no factory file needs it).
+    #[allow(clippy::too_many_arguments)]
     fn key_up_record(
         &self,
         note: u8,
         velocity: u8,
         touch: TouchCurve,
         string_res: bool,
+        dyn_comp: u8,
         harpsichord: bool,
         meter_x: i32,
     ) -> Option<&Stroke> {
@@ -106,9 +123,18 @@ impl NpnoLevel {
                 harpsichord_position(meter_x, self.key_sum(note)),
             );
         }
-        let t = u16::from(touch.velocity_position(velocity));
+        let strike = touch.velocity_position(velocity);
+        let t = u16::from(strike);
         let limit = self.key_up_start(note, t, string_res)?;
-        let mut position = limit;
+        // The faded note raises the position: `X` against the key term, the velocity word kept
+        // at note-on and byte `0x33` of the record at the start position.
+        let first = self.pick(note, KEY_UP_LAYER, limit)?;
+        let kept = i32::from(x_from_position_dyn(strike, dyn_comp)) - i32::from(strike);
+        let below = (60 - i32::from(self.key_sum(note))) / 2;
+        let raise =
+            (meter_x - below - kept).min(i32::from(POSITION_MAX)).max(0) - i32::from(first.floor);
+        let mut position = limit + u16::try_from(raise.max(0)).unwrap_or(0);
+        position = position.min(POSITION_MAX);
         let mut record: &Stroke = self.pick(note, KEY_UP_LAYER, position)?;
         while limit > u16::from(record.limit) && position + RETRY_STEP <= POSITION_MAX {
             position += RETRY_STEP;
@@ -678,9 +704,8 @@ mod tests {
         }
     }
 
-    /// VERIFIED: ARM runs with the meter reply faked (Velvet Grand, note 60, velocity 90): the
-    /// level call takes `X` = 5, 50, 100, 200, 300 and 480 for -0 (clamped to 1), -10, -20, -40,
-    /// -60 and -96 dB. Here the same `X` in the level law: each further dB takes 1 dB off.
+    /// The `X` term of the level law on one record: each further dB takes about 1 dB off, and the
+    /// reading is held to 1..=96.
     #[test]
     fn the_key_up_level_follows_the_meter_as_the_arm_does() {
         let image = test_image(60, &[(0, 0, 0), (KEY_UP_LAYER, 10, 0)], 0);
@@ -706,5 +731,109 @@ mod tests {
                 "{db} dB gave {drop}"
             );
         }
+    }
+
+    /// VERIFIED: the key-up level words of the ARM with the note-off meter read answered
+    /// (`tools/arm_piano_keyup.py --meter-db`, OS v1.66, note-off, default program): the record
+    /// and the level both move with the meter. Returns early without the factory backup (D20).
+    #[test]
+    fn key_up_words_at_faded_meter_readings_equal_the_arm() {
+        let path = std::env::var_os("NS4_FACTORY_BACKUP")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| {
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b")
+            });
+        if !path.is_file() {
+            nord_testskip::skip("factory bank not found (.reference/ or NS4_FACTORY_BACKUP)");
+            return;
+        }
+        let archive = Ns4BackupArchive::open(&path).unwrap();
+        let mut file = std::fs::File::open(&path).unwrap();
+        let velvet = "Piano/Grand/Velvet Grand Med 6.1.npno";
+        let upright = "Piano/Upright/Black Upright Med 6.1.npno";
+        // `(sound, note, velocity, F15 at 1, 20, 30, 40 and 60 dB)`.
+        let cases: [(&str, u8, u8, [f32; 5]); 5] = [
+            (
+                velvet,
+                60,
+                90,
+                [
+                    0.999_999_9,
+                    0.127_921_7,
+                    0.051_355_6,
+                    0.018_156_887,
+                    0.001_801_371_6,
+                ],
+            ),
+            (
+                velvet,
+                60,
+                20,
+                [
+                    0.999_999_9,
+                    0.183_010_7,
+                    0.057_644_725,
+                    0.018_156_887,
+                    0.001_801_371_6,
+                ],
+            ),
+            (
+                velvet,
+                60,
+                127,
+                [
+                    0.922_316_2,
+                    0.115_289_45,
+                    0.051_355_6,
+                    0.018_156_887,
+                    0.001_801_371_6,
+                ],
+            ),
+            (
+                velvet,
+                48,
+                90,
+                [
+                    0.999_999_9,
+                    0.127_921_7,
+                    0.050_182_58,
+                    0.017_742_157,
+                    0.001_760_244_4,
+                ],
+            ),
+            (
+                upright,
+                60,
+                90,
+                [
+                    0.840_896_37,
+                    0.102_711_2,
+                    0.039_829_97,
+                    0.012_545_586,
+                    0.001_244_664_2,
+                ],
+            ),
+        ];
+        let mut wrong = Vec::new();
+        for (name, note, velocity, words) in cases {
+            let model = NpnoLevel::parse(&archive.read_entry(&mut file, name).unwrap()).unwrap();
+            for (meter_db, want) in [1u8, 20, 30, 40, 60].into_iter().zip(words) {
+                let law = XLaw {
+                    meter_db,
+                    ..XLaw::default()
+                };
+                let (_, q23) = model
+                    .key_up_dyn(note, velocity, TouchCurve::Medium, false, true, law)
+                    .expect("key-up record");
+                let got = q23 as f32 / 8_388_608.0;
+                if (got - want).abs() > 2e-6 {
+                    wrong.push(format!(
+                        "{note} v{velocity} {meter_db} dB: {got} ARM {want}"
+                    ));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
     }
 }

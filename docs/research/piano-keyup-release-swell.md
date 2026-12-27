@@ -136,6 +136,16 @@ Checked 2026-12-27. This corrects sections 4 and 5: "no firmware path" was wrong
 | Meter | LLE, Velvet Grand held: -14 dB at 0.1 s, -22 at 0.5 s, -27 at 1 s, -35 at 2 s, -44 at 4 s; `0xA0` = free voice | EMPIRICAL (`tools/lle_piano_meter.py`) |
 | Engine | The peak of the engine's own voice (sample times amplitude times envelope) is within 3 dB of those, no offset | EMPIRICAL (test `the_engine_meter_follows_the_smp_meter_on_velvet_grand`) |
 
+`X` also picks the key-up stroke on grands and uprights (selector `0xC00A22B0`, listing). With `b` the per key byte sum, `t` the velocity position and `A = X_dyncomp(t) - t` (stored at note-on, `0xC00AA63C..0xC00AA6D4`): `off = min(X - (60 - b) / 2 - A, 249)`, then `max(0, off) - rec[0x33]`, and a positive result is added to the start position before the retry loop on record byte `0x05`. So a faded note plays a louder stroke at a lower level word. `F15` from `tools/arm_piano_keyup.py --meter-db` (VERIFIED, ARM run with a faked reply; the engine gives the same 25 words, test `key_up_words_at_faded_meter_readings_equal_the_arm`):
+
+| Sound, note, velocity | -1 dB | -20 dB | -30 dB | -40 dB | -60 dB |
+|---|---|---|---|---|---|
+| Velvet Grand Med 6.1, 60, 90 | 1.000 | 0.1279 | 0.0514 | 0.0182 | 0.00180 |
+| Velvet Grand Med 6.1, 60, 20 | 1.000 | 0.1830 | 0.0576 | 0.0182 | 0.00180 |
+| Velvet Grand Med 6.1, 60, 127 | 0.922 | 0.1153 | 0.0514 | 0.0182 | 0.00180 |
+| Velvet Grand Med 6.1, 48, 90 | 1.000 | 0.1279 | 0.0502 | 0.0177 | 0.00176 |
+| Black Upright Med 6.1, 60, 90 | 0.841 | 0.1027 | 0.0398 | 0.0125 | 0.00124 |
+
 Open: the meter's ballistics and which byte of a word belongs to which voice; a flag (`[core + 0x44]`) that reads a table instead below about -43 dB was 0 in every run; interrupt 14 of the ARM was not exercised.
 
 LLE gap: `nord-arm` and the unicorn harnesses answer `0xC0066E64` with 0, so their key-ups stay at the -1 dB level. Release comparisons against them are not valid for the key-up.

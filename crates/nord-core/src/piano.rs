@@ -952,6 +952,8 @@ pub struct PianoLayer {
     /// The caller's gain of each key's last strike (the keyboard zone crossfade), which the
     /// String Res voices of that key take.
     strike_gain: [f32; 128],
+    /// Coefficients of the voice meters at `sample_rate`, worked out once.
+    meter_step: key_up_level::MeterStep,
     /// Key-up sample (note-off stroke) with the firmware level ratio and decay on the engine
     /// envelope path (`piano/slew_voice.rs::key_up_decay_tau_s`, `docs/research/piano-release-voice.md`):
     /// amplitude `F15` (1.0, 0.922 at velocity 127) in the units of the note amplitude `level`,
@@ -1125,6 +1127,7 @@ impl PianoLayer {
             resonance_tables: None,
             resonance_tables_tried: false,
             strike_gain: [1.0; 128],
+            meter_step: key_up_level::MeterStep::new(sample_rate),
             shaped_tables_tried: false,
             firmware_key_up: true,
             firmware_hold_decay: true,
@@ -1876,7 +1879,7 @@ impl PianoLayer {
         };
 
         let smp_gain_unit = self.smp_gain_unit();
-        let meter = key_up_level::MeterStep::new(self.sample_rate);
+        let meter = self.meter_step;
         let mut dec_release_sample: Option<f32> = None;
         let mut dec_record_key_up: Option<f32> = None;
         let mut dec_soft: Option<f32> = None;
