@@ -32,36 +32,42 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "engine",
         480000,
-        0.755850,
-        0.157078,
+        0.783316,
+        0.159091,
+        // D1725: the synth layer's reverb runs as often as the firmware calls it (peak 0.755850 to
+        // 0.756225, rms 0.157078 to 0.156348).
         // D1314a and D1314 (the synth Amp EQ's 4-frame routine; the firmware reverb words are D1330): Linux
         // x86_64 release; not yet re-run on Windows, so `WHOLE` below is stale too. D1424: the
         // sustain pedal of this segment plays the modelled pedal noise. Then the piano and organ level
         // set (D1486). D1588: the compressor steps at the firmware call rate (engine and fx).
-        "359985fb0600e92465ee69137334758ba88944527c371d213a28602d4e04f1f9",
+        // D1595 on top of these: the four synth switches.
+        "b8046751e2a7af21ff1a0f25eef56d31ecf3bf8a8de00d10c75b0b091ca96d39",
     ),
     (
         "synth",
         768000,
-        0.428947,
-        0.138850,
+        0.306639,
+        0.123332,
+        // D1595: the Drive stage runs on the segment's synth layers (also at Drive 0).
         // D1769: firmware sample pitch and loop by default (the sample notes of this segment take
         // the SY pitch table step). Linux x86_64 release.
-        "df4fe66c3d256f8782440ced99c73c00a382443abb4fdbfed71b059231db7d8e",
+        "a3a7d0c2c53550ece5b0ae12a0ee8aba3493d9c62cdc5d19da83157f14e6879a",
     ),
     (
         "organ",
         96000,
         0.543961,
         0.140001,
-        "618c18bb8e8b5b0f835320a23ef16f5dc12f7a45a38d25b01d97cf2f1414d5be",
+        // Organ and piano: the recorded hashes were already stale on Linux x86_64 (`main` gives these
+        // too); re-recorded with D1595, fingerprints unchanged.
+        "d195fa305a3b31c776ee6315ababeb1772056fab316d900174f2962da0cca3ce",
     ),
     (
         "piano",
         96000,
         0.390195,
         0.140492,
-        "def4da300a454632f1ff69d338af0ddaec11adcc4f0d7b667d2a327374bf164e",
+        "2d90fde9b2f49df0f28a5ff2660c388e48ca86b1d175b4893e6a127b0325cdb2",
     ),
     (
         "fx",
@@ -77,8 +83,8 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
 ];
 
 /// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64
-/// release for the output limiter.
-const WHOLE: &str = "621d6bfc4bb003e7e25f95a12777396f34e9a8789ce3301cd42cb0fe7cb21618";
+/// release for the output limiter, then for D1595 (the four synth switches) and D1769.
+const WHOLE: &str = "17ac2254b00fc6deedac8b8052bdd2aa586f8566735231ffb3820da87e0a5552";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {
