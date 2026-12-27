@@ -263,7 +263,7 @@ const RING_SCALE: f32 = 64.0;
 #[test]
 fn the_loop_the_engine_reads_is_the_one_in_the_sy_ring() {
     let Some((dir, sample)) = images() else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or images incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or images incomplete");
         return;
     };
     let sample = patched(&sample, 0, None);
