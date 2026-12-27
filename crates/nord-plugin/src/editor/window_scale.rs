@@ -100,7 +100,11 @@ mod tests {
         assert!(!follow.frame(1.0, &state));
         assert_eq!(state.requested_size(), None, "opening changes no size");
         follow.frame(1.16, &state);
-        assert_eq!(state.requested_size(), None, "larger text stays in the window");
+        assert_eq!(
+            state.requested_size(),
+            None,
+            "larger text stays in the window"
+        );
         follow.frame(0.85, &state);
         assert_eq!(state.requested_size(), Some((1088, 697)));
         resize(&state, (1088, 697));
@@ -149,13 +153,21 @@ mod tests {
         resize(&state, (900, 600));
         follow.dragged();
         follow.frame(1.0, &state);
-        assert_eq!(state.requested_size(), Some((1088, 697)), "the old request only");
+        assert_eq!(
+            state.requested_size(),
+            Some((1088, 697)),
+            "the old request only"
+        );
     }
 
     #[test]
     fn the_scaled_window_stops_at_the_minimum() {
         assert_eq!(scaled_window(((760, 540), 1.0), 0.85), (720, 520));
         assert_eq!(scaled_window(((760, 540), 1.0), 1.0), (760, 540));
-        assert_eq!(scaled_window(((700, 500), 1.0), 0.85), (700, 500), "never grows");
+        assert_eq!(
+            scaled_window(((700, 500), 1.0), 0.85),
+            (700, 500),
+            "never grows"
+        );
     }
 }
