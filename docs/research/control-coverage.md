@@ -22,12 +22,12 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | Piano | 24 | 5 | 3 |
 | Program | 22 | 11 | 23 |
 | Synth | 29 | 26 | 18 |
-| Effects | 30 | 5 | 15 |
+| Effects | 50 | 0 | 0 |
 | Keybed | 0 | 2 | 0 |
 | Menu | 103 | 30 | 0 |
 | Synth dial | 8 | 6 | 31 |
 | Inventory gap | 0 | 0 | 14 |
-| **All** | 246 | 111 | 109 |
+| **All** | 266 | 106 | 94 |
 
 ## Master
 
@@ -283,49 +283,49 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `fx.layer_effects_on` | LAYER EFFECTS ON | full | yes | Bound("ui:fx.layer_effects_on") | Verified, p48 |
 | `fx.focus.organ` | FX FOCUS ORGAN | full | yes | UiOnly("selects which Layer's effects chain the Layer Effects knobs address; no sound parameter of its own") | Verified, p48 |
 | `fx.focus.piano` | FX FOCUS PIANO | full | yes | UiOnly("selects which Layer's effects chain the Layer Effects knobs address; no sound parameter of its own") | Verified, p48 |
-| `fx.focus.synth` | FX FOCUS SYNTH | partial | partly: Always Synth A chain (slot 3); Synth B/C chains cannot be focused | UiOnly("selects which Layer's effects chain the Layer Effects knobs address; no sound parameter of its own") | Verified, p48 |
+| `fx.focus.synth` | FX FOCUS SYNTH | full | yes | UiOnly("selects which Layer's effects chain the Layer Effects knobs address; no sound parameter of its own") | Verified, p48 |
 | `fx.focus.group_piano` | GROUP PIANO (Shift+Piano) | full | yes | Bound("fxy_group_{n}") | Verified, p48 |
 | `fx.focus.group_synth` | GROUP SYNTH (Shift+Synth) | full | yes | Bound("fxy_group_{n}") | Verified, p48 |
 | `mod1.on` | MOD 1 ON | full | yes | Bound("ui:fx.mod1_on") | Verified, p49 |
 | `mod1.selector` | MOD 1 TYPE (6) | full | yes | Bound("mod1_type") | Verified, p49 |
-| `mod1.variation` | VARIATION / PED (Shift+Selector) | missing | no: FxFlag::Mod1Variation / Mod1Ped; host fxy_mod1_var_* | Bound("fxy_mod1_var_{n}") | Verified, p49 |
+| `mod1.variation` | VARIATION / PED (Shift+Selector) | full | yes | Bound("fxy_mod1_var_{n}") | Verified, p49 |
 | `mod1.rate` | MOD 1 RATE | full | yes | Bound("mod1_rate") | Verified, p49 |
-| `mod1.mst_clk` | MOD 1 MST CLK (Shift+turn Rate) | missing | no: FxEdit::Mod1Sync; host fxz_mod1_beats_* | Bound("fxz_mod1_beats_{n}") | Verified, p50 |
+| `mod1.mst_clk` | MOD 1 MST CLK (Shift+turn Rate) | full | yes | Bound("fxz_mod1_beats_{n}") | Verified, p50 |
 | `mod1.amount` | MOD 1 AMOUNT | full | yes | Bound("fxx_mod1_amount_{n}") | Verified, p49 |
 | `mod2.on` | MOD 2 ON | full | yes | Bound("ui:fx.mod2_on") | Verified, p50 |
 | `mod2.selector` | MOD 2 TYPE (6) | full | yes | Bound("mod2_type") | Verified, p50 |
-| `mod2.variation` | VARIATION (Shift+Selector) | missing | no: FxFlag::Mod2Variation; host fxy_mod2_var_* | Bound("fxy_mod2_var_{n}") | Verified, p50 |
+| `mod2.variation` | VARIATION (Shift+Selector) | full | yes | Bound("fxy_mod2_var_{n}") | Verified, p50 |
 | `mod2.rate` | MOD 2 RATE | full | yes | Bound("mod2_rate") | Verified, p50 |
 | `mod2.amount` | MOD 2 AMOUNT | full | yes | Bound("fxx_mod2_amount_{n}") | Verified, p50 |
 | `delay.on` | DELAY ON | full | yes | Bound("delay_on") | Verified, p50 |
-| `delay.global` | GLOBAL (Shift+On) | partial | partly: Only via Glb tab: Delay+Comp+Reverb together, source Organ, off on leaving tab | Bound("fxy_glob_delay_{n}") | Verified, p48 |
-| `delay.tempo` | DELAY TEMPO | missing | no: No time knob; FxFloat::DelayTime, host delay_ms | Bound("delay_ms") | Verified, p50 |
-| `delay.mst_clk` | MST CLK (Shift+Tempo) | missing | no: FxEdit::DelaySync; host delay_sync | Bound("delay_sync") | Verified, p51 |
+| `delay.global` | GLOBAL (Shift+On) | full | yes | Bound("fxy_glob_delay_{n}") | Verified, p48 |
+| `delay.tempo` | DELAY TEMPO | full | yes | Bound("delay_ms") | Verified, p50 |
+| `delay.mst_clk` | MST CLK (Shift+Tempo) | full | yes | Bound("delay_sync") | Verified, p51 |
 | `delay.feedback` | DELAY FEEDBACK | full | yes | Bound("delay_fb") | Verified, p50 |
 | `delay.dry_wet` | DELAY DRY/WET | full | yes | Bound("delay_mix") | Verified, p50 |
-| `delay.effects` | DELAY EFFECTS (6) | missing | no: FxEdit::DelayFx; host delay_fx | Bound("delay_fx") | Verified, p50 |
-| `delay.effects_variation` | DELAY EFFECT VARIATION | missing | no: FxFlag::DelayFxVariation; host fxx_delay_fx_variation_* | Bound("fxx_delay_fx_variation_{n}") | Verified, p51 |
-| `delay.filter` | DELAY FILTER LP/HP/BP | missing | no: FxEdit::DelayFilter; host delay_flt | Bound("delay_flt") | Verified, p51 |
+| `delay.effects` | DELAY EFFECTS (6) | full | yes | Bound("delay_fx") | Verified, p50 |
+| `delay.effects_variation` | DELAY EFFECT VARIATION | full | yes | Bound("fxx_delay_fx_variation_{n}") | Verified, p51 |
+| `delay.filter` | DELAY FILTER LP/HP/BP | full | yes | Bound("delay_flt") | Verified, p51 |
 | `delay.ping_pong` | PING PONG (Shift+Filter) | full | yes | Bound("delay_pp") | Verified, p50 |
-| `delay.tap_set` | TAP/SET | missing | no: Top-bar TAP sets only Master Clock; FxFloat::DelayTime, host delay_ms | Bound("delay_ms") | Verified, p50 |
+| `delay.tap_set` | TAP/SET | full | yes | Bound("delay_ms") | Verified, p50 |
 | `delay.analog` | ANALOG (Shift+Tap/Set) | full | yes | Bound("fxx_delay_analog_{n}") | Verified, p51 |
-| `amp.on` | AMP SIM/EQ ON | partial | partly: No button: turning Low/Mid/High/Drv switches on, cannot switch off; LED shows state | Bound("ui:fx.amp_on") | Verified, p51 |
+| `amp.on` | AMP SIM/EQ ON | full | yes | Bound("ui:fx.amp_on") | Verified, p51 |
 | `amp.drive` | DRIVE | full | yes | Bound("drive") | Verified, p51 |
-| `amp.model` | AMP MODEL (Twin/JC/Small) | missing | no: FxEdit::Cabinet; host cabinet | Bound("cabinet") | Verified, p51 |
-| `amp.variation` | AMP VARIATION (Shift+Selector) | missing | no: FxFlag::AmpVariation; host fxx_amp_variation_* | Bound("fxx_amp_variation_{n}") | Verified, p51 |
+| `amp.model` | AMP MODEL (Twin/JC/Small) | full | yes | Bound("cabinet") | Verified, p51 |
+| `amp.variation` | AMP VARIATION (Shift+Selector) | full | yes | Bound("fxx_amp_variation_{n}") | Verified, p51 |
 | `amp.bass` | EQ BASS | full | yes | Bound("eq_bass") | Verified, p51 |
 | `amp.mid` | EQ MID | full | yes | Bound("eq_mid") | Verified, p51 |
-| `amp.mid_freq` | EQ MID FREQ | missing | no: FxFloat::EqMidFreq; host fxx_eq_mid_freq_* | Bound("fxx_eq_mid_freq_{n}") | Verified, p51 |
+| `amp.mid_freq` | EQ MID FREQ | full | yes | Bound("fxx_eq_mid_freq_{n}") | Verified, p51 |
 | `amp.treble` | EQ TREBLE | full | yes | Bound("eq_treble") | Verified, p51 |
-| `amp.res` | FILTER RES | missing | no: FxFloat::FilterRes; host fxx_filter_res_* | Bound("fxx_filter_res_{n}") | Assumed, p52 |
-| `amp.filter` | FILTER LP24/HP24 | missing | no: FxEdit::Cabinet (LP24/HP24); host fxsel_cabinet_* | Bound("fxsel_cabinet_{n}") | Verified, p52 |
-| `amp.to_rotary` | TO ROTARY | missing | no: FxEdit::Cabinet (ToRotary); host fxsel_cabinet_* | Bound("fxsel_cabinet_{n}") | Verified, p52 |
+| `amp.res` | FILTER RES | full | yes | Bound("fxx_filter_res_{n}") | Assumed, p52 |
+| `amp.filter` | FILTER LP24/HP24 | full | yes | Bound("fxsel_cabinet_{n}") | Verified, p52 |
+| `amp.to_rotary` | TO ROTARY | full | yes | Bound("fxsel_cabinet_{n}") | Verified, p52 |
 | `comp.on` | COMP ON | full | yes | Bound("comp_on") | Verified, p52 |
-| `comp.global` | GLOBAL (Shift+On) | partial | partly: Only via Glb tab (all three units together) | Bound("fxy_glob_comp_{n}") | Verified, p48 |
+| `comp.global` | GLOBAL (Shift+On) | full | yes | Bound("fxy_glob_comp_{n}") | Verified, p48 |
 | `comp.amount` | COMP AMOUNT | full | yes | Bound("comp_amt") | Verified, p52 |
 | `comp.fast` | FAST (Shift+Amount) | full | yes | Bound("comp_fast") | Verified, p52 |
 | `reverb.on` | REVERB ON | full | yes | Bound("ui:fx.reverb_on") | Verified, p52 |
-| `reverb.global` | GLOBAL (Shift+On) | partial | partly: Only via Glb tab (all three units together) | Bound("fxy_glob_rev_{n}") | Verified, p52 |
+| `reverb.global` | GLOBAL (Shift+On) | full | yes | Bound("fxy_glob_rev_{n}") | Verified, p52 |
 | `reverb.type` | REVERB TYPE (6) | full | yes | Bound("rev_model") | Verified, p52 |
 | `reverb.variation` | VARIATION / CHORALE (Shift+Selector) | full | yes | Bound("fxz_rev_var_{n}") | Verified, p52 |
 | `reverb.dry_wet` | REVERB DRY/WET | full | yes | Bound("rev_mix") | Verified, p52 |
