@@ -54,7 +54,7 @@ pub enum SynthParam {
     OscEnvVelocity(bool),
     FilterModel(FilterModel),
     /// Filter bypass (`SynthLayer::filter_on`): the sample preset turns the filter Off (manual
-    /// p.29). The panel has no Off control, so a later cutoff or filter type edit turns it on.
+    /// p.29). A later cutoff or filter type edit turns it on.
     FilterOn(bool),
     /// The LP+HP filter type (manual p.31): FREQ is the low pass cutoff, RES the high pass one.
     /// Switching it on also turns the filter on.

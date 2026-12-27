@@ -177,6 +177,15 @@ pub(super) fn show(
                     SynthTarget::Layer(sf as u8),
                     SynthParam::Cutoff(v.cutoff),
                 )));
+                // The cutoff edit turns the engine filter on; the chip (and the plugin's
+                // Filter On parameter) follow.
+                if !v.tabs.filter.on {
+                    v.tabs.filter.on = true;
+                    audio.send_command(AudioCommand::Synth(SynthEdit::Param(
+                        SynthTarget::Layer(sf as u8),
+                        SynthParam::FilterOn(true),
+                    )));
+                }
                 modern.dirty = true;
             }
             if arc_knob(
