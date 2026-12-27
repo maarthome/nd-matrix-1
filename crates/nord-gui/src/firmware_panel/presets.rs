@@ -76,6 +76,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.piano_octave_limit = src.piano_octave_limit;
             dst.piano_stream_edges = src.piano_stream_edges;
             dst.piano_key_up = src.piano_key_up;
+            dst.piano_hold_decay = src.piano_hold_decay;
             dst.piano_dyn_comp_law = src.piano_dyn_comp_law;
             dst.piano_bus_scale = src.piano_bus_scale;
             dst.piano_touch = src.piano_touch;
@@ -117,6 +118,8 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_fw_osc_ctrl = src.synth_fw_osc_ctrl;
             dst.synth_osc_ctrl_env_velocity = src.synth_osc_ctrl_env_velocity;
             dst.synth_mono_return_law = src.synth_mono_return_law;
+            dst.synth_mono_hold_window = src.synth_mono_hold_window;
+            dst.sample_zone_fw = src.sample_zone_fw;
             dst.synth_layer_law = src.synth_layer_law;
             dst.measured_tick = src.measured_tick;
             dst.synth_sustain_pedal = src.synth_sustain_pedal;
@@ -127,6 +130,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_knob_words = src.synth_knob_words;
             dst.synth_arp_range_law = src.synth_arp_range_law;
             dst.synth_fw_voice_pool = src.synth_fw_voice_pool;
+            dst.synth_sample_silence = src.synth_sample_silence;
             dst.synth_unison_weights = src.synth_unison_weights;
             dst.synth_settled_rates = src.synth_settled_rates;
             dst.synth_lfo_clock = src.synth_lfo_clock;

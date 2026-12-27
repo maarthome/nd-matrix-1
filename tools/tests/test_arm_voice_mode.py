@@ -92,3 +92,11 @@ def test_hold_gaps_bracket_the_return_window():
     back = [2 * ms for ms in vm.HOLD_GAPS_MS]
     assert max(t for t in back if t < 80) == 70
     assert min(t for t in back if t >= 80) == 90
+
+
+def test_the_pedal_hold_cases_wait_around_a_full_pedal():
+    seq = vm.pedal_hold_sequence(67, 60, 10, 200)
+    assert seq[0] == ("sus", 127) and seq[-1] == ("sus", 0)
+    assert [e[1] for e in seq if e[0] == "wait"] == [10, 10, 200]
+    assert [label for label, _, _ in vm.PEDAL_HOLD_CASES] == ["close", "old-target", "late-lift"]
+    assert vm.format_result([(("wait", 200), [])]) == "wait200ms"
