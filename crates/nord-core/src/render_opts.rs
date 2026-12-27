@@ -835,6 +835,9 @@ pub struct FirmwareOptions {
     pub legacy_synth_stage_unison: bool,
     /// `--synth-unison-sync`: `SynthLayer::unison_sync` (analog unison voices start in phase).
     pub synth_unison_sync: bool,
+    /// `--synth-osc-stage-rate`: `SynthLayer::fw_osc_stage_rate` (the saw and PURE stages take
+    /// the increment per stage sample, `docs/research/synth-osc-stage-rate.md`).
+    pub synth_osc_stage_rate: bool,
     /// `--synth-layer-pan`: `SynthLayer::layer_pan_law` (the program's synth layer pan is heard).
     pub synth_layer_pan: bool,
     /// `--synth-fw-shape`: `SynthLayer::fw_shape_waves` (Shape saw stage; Shape triangle does not
@@ -1100,6 +1103,7 @@ impl Default for FirmwareOptions {
             synth_stage_unison: false,
             legacy_synth_stage_unison: false,
             synth_unison_sync: false,
+            synth_osc_stage_rate: false,
             synth_layer_pan: false,
             synth_fw_shape: false,
             synth_fw_rare_waves: false,
@@ -1197,6 +1201,7 @@ impl FirmwareOptions {
             synth_stage_unison: false,
             legacy_synth_stage_unison: true,
             synth_unison_sync: false,
+            synth_osc_stage_rate: false,
             synth_layer_pan: false,
             synth_fw_shape: false,
             synth_fw_rare_waves: false,
@@ -1390,6 +1395,7 @@ impl FirmwareOptions {
             synth_stage_unison: false,
             legacy_synth_stage_unison: false,
             synth_unison_sync: false,
+            synth_osc_stage_rate: false,
             synth_layer_pan: false,
             synth_fw_shape: false,
             synth_fw_rare_waves: false,
@@ -1848,6 +1854,7 @@ impl FirmwareOptions {
             o.synth_stage_unison = false;
         }
         o.synth_unison_sync |= has("--synth-unison-sync");
+        o.synth_osc_stage_rate |= has("--synth-osc-stage-rate");
         o.synth_layer_pan |= has("--synth-layer-pan");
         if o.synth_stage_unison {
             // a named but unusable OS update file is an error, as for the WAVE tables; an unset
@@ -2749,6 +2756,9 @@ impl FirmwareOptions {
         engine.synth_a.unison_sync = self.synth_unison_sync;
         engine.synth_b.unison_sync = self.synth_unison_sync;
         engine.synth_c.unison_sync = self.synth_unison_sync;
+        engine.synth_a.fw_osc_stage_rate = self.synth_osc_stage_rate;
+        engine.synth_b.fw_osc_stage_rate = self.synth_osc_stage_rate;
+        engine.synth_c.fw_osc_stage_rate = self.synth_osc_stage_rate;
         engine.synth_a.layer_pan_law = self.synth_layer_pan;
         engine.synth_b.layer_pan_law = self.synth_layer_pan;
         engine.synth_c.layer_pan_law = self.synth_layer_pan;
@@ -3179,6 +3189,9 @@ impl FirmwareOptions {
         if self.synth_stage_unison {
             parts.push("stage-unison".into());
         }
+        if self.synth_osc_stage_rate {
+            parts.push("osc-stage-rate".into());
+        }
         if self.synth_unison_sync {
             parts.push("unison-sync".into());
         }
@@ -3440,6 +3453,19 @@ mod tests {
 
     fn from_args_no_env(a: &[String]) -> Result<FirmwareOptions, String> {
         FirmwareOptions::from_args_with_env(a, None)
+    }
+
+    #[test]
+    fn the_osc_stage_rate_is_opt_in_and_reaches_every_layer() {
+        assert!(!FirmwareOptions::default().synth_osc_stage_rate);
+        assert!(!FirmwareOptions::firmware_all().synth_osc_stage_rate);
+        let o = from_args_no_env(&args(&["--synth-osc-stage-rate"])).unwrap();
+        assert!(o.synth_osc_stage_rate && o.summary().contains("osc-stage-rate"));
+        let mut e = crate::engine::Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        for l in [&e.synth_a, &e.synth_b, &e.synth_c] {
+            assert!(l.fw_osc_stage_rate);
+        }
     }
 
     #[test]
