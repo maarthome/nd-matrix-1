@@ -40,6 +40,9 @@ pub struct LadderCoefs {
     pub h1: f32,
     /// DC blocker pole term `h2` (negative: the pole is `-h2`).
     pub h2: f32,
+    /// Run the stage twice per host sample, on a host below 48 kHz (D1731). The other words are
+    /// then those of the doubled rate.
+    pub oversample: bool,
 }
 
 #[inline]
@@ -73,6 +76,7 @@ impl LadderCoefs {
             kf: lerp_row(&ROW4, idx, fr) * (q * KF_SCALE),
             h1: H1,
             h2: H2,
+            oversample: false,
         }
     }
 
@@ -195,6 +199,15 @@ impl FwLadder {
     /// Filters one sample. A non-finite input is treated as silence.
     #[inline]
     pub fn process(&mut self, x: f32, co: &LadderCoefs) -> f32 {
+        if co.oversample {
+            // the input held over both steps, the second output kept (ASSUMED converter shape)
+            self.step(x, co);
+        }
+        self.step(x, co)
+    }
+
+    #[inline]
+    fn step(&mut self, x: f32, co: &LadderCoefs) -> f32 {
         let x = if x.is_finite() { x } else { 0.0 };
         let t = shaper(co.kf * self.y);
         let fb = (-co.h1 * self.t + co.h1 * t) - co.h2 * self.fb;

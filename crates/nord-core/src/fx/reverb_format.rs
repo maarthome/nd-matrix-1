@@ -66,6 +66,23 @@ impl SpringReverb {
     pub fn process_frame(&mut self, x: [f32; 2]) -> [f32; 2] {
         either!(self, r => r.process_frame(x))
     }
+
+    /// The synth units' 4-frame routine, with its dry gain for the rate converters.
+    #[inline]
+    pub fn process_block4(&mut self, frames: &mut [[f32; 2]; 4]) {
+        either!(self, r => r.process_block4(frames))
+    }
+
+    #[inline]
+    pub fn dry_gain(&mut self) -> [f32; 2] {
+        either!(self, r => r.dry_gain())
+    }
+
+    /// The piano units' 2-frame routine (`fw_rvb_rate.rs`).
+    #[inline]
+    pub fn process_block2(&mut self, frames: &mut [[f32; 2]; 2]) {
+        either!(self, r => r.process_block2(frames))
+    }
 }
 
 /// The multi-tap reverb (`kRvbType` 2..11).
@@ -128,6 +145,23 @@ impl MultiReverb {
     #[inline]
     pub fn process_frame(&mut self, x: [f32; 2]) -> [f32; 2] {
         either!(self, r => r.process_frame(x))
+    }
+
+    /// The synth units' 4-frame routine, with its dry gain for the rate converters.
+    #[inline]
+    pub fn process_block4(&mut self, frames: &mut [[f32; 2]; 4]) {
+        either!(self, r => r.process_block4(frames))
+    }
+
+    #[inline]
+    pub fn dry_gain(&mut self) -> [f32; 2] {
+        either!(self, r => r.dry_gain())
+    }
+
+    /// The piano units' 2-frame routine (`fw_rvb_rate.rs`).
+    #[inline]
+    pub fn process_block2(&mut self, frames: &mut [[f32; 2]; 2]) {
+        either!(self, r => r.process_block2(frames))
     }
 }
 

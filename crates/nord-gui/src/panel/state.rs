@@ -301,6 +301,9 @@ impl Stage4PanelState {
         self.organ_a_level = prog.organ.layer_a_level;
         self.organ_b_level = prog.organ.layer_b_level;
         self.mirror_organ(&prog.organ);
+        // The stored focus of Layer Scene I; the Modern UI follows its own scene.
+        let focus = prog.layer_focus(false);
+        self.organ_ui.focus_layer = focus[0];
         let split = prog.global.split_enabled;
         // The Split screen and the Modern UI chip start from the program's own points, so SPLIT ON
         // changes only the on state.
@@ -314,7 +317,7 @@ impl Stage4PanelState {
         // Piano section
         self.piano_a_active = (scene_mask & (1 << 2)) != 0;
         self.piano_b_active = (scene_mask & (1 << 3)) != 0;
-        self.mirror_piano(&prog.piano);
+        self.mirror_piano(&prog.piano, focus[1]);
 
         // Synth section
         self.synth_a_active = (scene_mask & (1 << 4)) != 0;
