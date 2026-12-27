@@ -42,6 +42,7 @@ mod fw_delay_fb;
 mod fw_delay_flam;
 pub(crate) use fw_delay_analog::DelayUnit;
 mod drive_fallback;
+mod drive_fallback_eq;
 mod drive_image;
 pub(crate) use fw_rvb_rate::RvbUnit;
 mod fw_call;
@@ -549,6 +550,8 @@ pub struct LayerFxChain {
     fw_clean_drive: Option<fw_clean_drive_stage::FwCleanDriveStage>,
     /// Drive stage tables of the OS update file (`drive_image`); `None`: the engine drive.
     amp_tables: Option<&'static drive_image::DriveImage>,
+    /// Filters of the Amp stand-in that runs without them (`drive_fallback`), built on first use.
+    fallback_eq: Option<drive_fallback_eq::FallbackEq>,
     /// Firmware Amp LP24 / HP24 (`FirmwareFx::lp24`), built on first use.
     fw_lp24: Option<fw_lp24::FwLp24>,
     /// The firmware Spring reverb (`firmware_fx.reverb`), built when first needed.
@@ -753,6 +756,7 @@ impl LayerFxChain {
             fw_eq: None,
             fw_clean_drive: None,
             amp_tables: drive_image::for_new_chain(),
+            fallback_eq: None,
             fw_lp24: None,
             fw_reverb: None,
             fw_reverb_multi: None,

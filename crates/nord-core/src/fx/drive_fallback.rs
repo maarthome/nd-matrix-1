@@ -1,30 +1,43 @@
 //! The Amp drive of a chain with no OS update file (D128, D1371): a `tanh` stage whose
 //! small-signal gain and ceiling follow the level of the firmware drive stage. It stands in for
-//! the stage of the six Amp models (ahead of the biquad cabinet) and for the clean drive. With the
-//! file nothing here runs.
+//! the stage and cabinet of the six Amp models (between the filters of `drive_fallback_eq.rs`,
+//! which replace the engine biquad cabinet) and for the clean drive. With the file nothing here
+//! runs.
 //!
 //! At drive `d` (`0 ..= 1`), with `G = g0 + g1 d` dB and `C = min(c0 - k min(d, 0.75), 0)` dBFS:
 //! `sat = C tanh(G x / C)` and `y = lin + min(20 d, 1) (sat - lin)`, where `lin` is `G x` for an
 //! Amp model and `x` (the dry sample) for the clean drive.
 //!
 //! EMPIRICAL: the four scalars of each [`Law`] are least squares fits of the RMS level in dB
-//! against this emulator's own render **with** the v1.66 file (no hardware clip): 11 drive values
-//! `0.0 ..= 1.0` (10 for the clean drive, without 0), a two tone, a 4 note chord, a struck note and
-//! pink noise, each at -42, -36, -30, -24, -18, -12 and -6 dBFS RMS, 48 kHz, one layer chain, then
-//! rounded. RMS error over those cases: clean drive 0.4 dB; Twin 1.9, Twin II 1.4, JC 2.7,
-//! JC II 3.0, Small 2.4, Small II 3.3 dB. Worst single case: 1 dB clean, 8 dB for an Amp model
-//! (JC at drive 0), which is the biquad cabinet's tone against the firmware FIR and no gain can
-//! remove it. A pure tone under 200 Hz through Small II is up to 19 dB too loud for the same reason.
+//! against this emulator's own render **with** the v1.66 file (no hardware clip), 48 kHz, one layer
+//! chain, then rounded. The six Amp laws are fitted together with their filters (signals in
+//! `drive_fallback_eq.rs`); the clean drive law alone, on a two tone, a chord, a struck note and
+//! pink noise (RMS error 0.4 dB, worst case 1 dB).
+//!
+//! Worst error of the Amp models over 18 sine tones, two bass register chords and drive 0 to 1
+//! at -36 to -6 dBFS RMS, against the with-file render:
+//!
+//! | Amp type | 41 Hz to 1.8 kHz and the chords | 2.6 to 10.5 kHz |
+//! |---|---|---|
+//! | Twin | 3.1 dB | 6.8 dB |
+//! | Twin II | 2.6 dB | 4.3 dB |
+//! | JC | 4.5 dB | 10.8 dB |
+//! | JC II | 3.0 dB | 9.0 dB |
+//! | Small | 3.0 dB | 4.1 dB |
+//! | Small II | 3.6 dB | 8.8 dB |
+//!
+//! The level matches; the tone and the distortion are not the firmware's.
 
+use super::drive_fallback_eq::FallbackEq;
 use super::{fw_amp_types, LayerFxChain};
 
 /// The ceiling stops falling at this drive.
 const KNEE: f32 = 0.75;
-/// The output of [`soft_limit`] is the input below this magnitude (-3.1 dBFS).
-const LIMIT_KNEE: f32 = 0.7;
-/// ASSUMED: its bound (-0.9 dBFS), which leaves room for the overshoot of the filters and rate
-/// converter behind it (0.5 dB seen with a bound of 1.0, checked by `tests/amp_fallback_level.rs`).
-const LIMIT_CEILING: f32 = 0.9;
+/// The output of [`soft_limit`] is the input below this magnitude (-4.4 dBFS).
+const LIMIT_KNEE: f32 = 0.6;
+/// ASSUMED: its bound (-2.5 dBFS), which leaves room for the overshoot of what runs behind it
+/// (2.2 dB seen on a 3.7 kHz tone at -6 dBFS RMS through JC at drive 0).
+const LIMIT_CEILING: f32 = 0.75;
 
 /// `(g0, g1, c0, k)` of one drive law, all in dB (module docs).
 #[derive(Debug, Clone, Copy)]
@@ -32,12 +45,12 @@ struct Law(f32, f32, f32, f32);
 
 /// EMPIRICAL (module docs): Amp types 1 ..= 6 (Twin, Twin II, JC, JC II, Small, Small II).
 const AMP_LAWS: [Law; 6] = [
-    Law(-0.5, 20.0, -4.5, 27.5),
-    Law(1.0, 19.0, -2.0, 26.0),
-    Law(-4.0, 19.0, -13.0, 27.0),
-    Law(-1.0, 6.5, -1.0, 40.5),
-    Law(-3.0, 18.0, -5.5, 26.0),
-    Law(1.5, 16.0, -3.0, 26.5),
+    Law(5.6, 18.6, -0.7, 28.4),
+    Law(0.4, 19.3, -2.5, 27.5),
+    Law(3.8, 17.8, -13.5, 28.6),
+    Law(-0.4, 7.1, -0.7, 42.2),
+    Law(1.1, 18.9, -2.5, 27.9),
+    Law(6.3, 20.2, -1.3, 27.8),
 ];
 /// EMPIRICAL (module docs): the drive of a layer with no Amp model.
 const CLEAN_LAW: Law = Law(-3.0, 22.5, 1.0, 25.5);
@@ -93,10 +106,10 @@ impl FallbackDrive {
     }
 }
 
-/// Keeps the biquad cabinet's output under full scale: unchanged below `LIMIT_KNEE`, then a
+/// Keeps the stand-in's filtered output under full scale: unchanged below `LIMIT_KNEE`, then a
 /// `tanh` knee that never passes `LIMIT_CEILING`.
 #[inline]
-pub(super) fn soft_limit(x: f32) -> f32 {
+fn soft_limit(x: f32) -> f32 {
     let a = x.abs();
     if a <= LIMIT_KNEE {
         return x;
@@ -106,14 +119,35 @@ pub(super) fn soft_limit(x: f32) -> f32 {
 }
 
 impl LayerFxChain {
-    /// The stand-in for the firmware drive stage: the switch is on, the Amp model has one and the
+    /// The Amp type the stand-in plays: the switch is on, the Amp model has a drive stage and the
     /// file is absent.
-    pub(super) fn amp_fallback(&self) -> Option<FallbackDrive> {
+    fn fallback_kind(&self) -> Option<u8> {
         if !self.firmware_fx.amp || self.amp_tables.is_some() {
             return None;
         }
-        let kind = fw_amp_types::type_for(self.amp_cabinet, self.amp_variation)?;
-        FallbackDrive::amp(kind, self.drive_amount)
+        fw_amp_types::type_for(self.amp_cabinet, self.amp_variation)
+    }
+
+    /// Runs the stand-in for the firmware drive stage and cabinet on `(l, r)`; returns whether it
+    /// did (the caller then skips the engine drive and cabinet).
+    pub(super) fn process_amp_fallback(&mut self, l: &mut f32, r: &mut f32) -> bool {
+        let fs = self.sample_rate;
+        let Some(kind) = self.fallback_kind() else {
+            self.fallback_eq = None;
+            return false;
+        };
+        if !self.fallback_eq.is_some_and(|eq| eq.matches(kind, fs)) {
+            self.fallback_eq = FallbackEq::new(kind, fs);
+        }
+        let (Some(st), Some(eq)) = (
+            FallbackDrive::amp(kind, self.drive_amount),
+            self.fallback_eq.as_mut(),
+        ) else {
+            return false;
+        };
+        let pre = eq.pre([*l, *r]);
+        [*l, *r] = eq.post(st.apply(pre)).map(soft_limit);
+        true
     }
 
     /// The stand-in for the clean drive, where it would run but the file is absent.
@@ -170,14 +204,14 @@ mod tests {
     #[test]
     fn the_stand_ins_exist_only_without_the_file() {
         let mut fx = chain(AmpCabinet::Twin, 0.5);
-        assert!(fx.amp_fallback().is_some() && fx.clean_drive_fallback().is_none());
+        assert!(fx.fallback_kind().is_some() && fx.clean_drive_fallback().is_none());
         fx.amp_cabinet = AmpCabinet::Off;
-        assert!(fx.amp_fallback().is_none() && fx.clean_drive_fallback().is_some());
+        assert!(fx.fallback_kind().is_none() && fx.clean_drive_fallback().is_some());
         fx.amp_tables = Some(super::super::drive_image::test_tables());
-        assert!(fx.amp_fallback().is_none() && fx.clean_drive_fallback().is_none());
+        assert!(fx.fallback_kind().is_none() && fx.clean_drive_fallback().is_none());
         fx = chain(AmpCabinet::Twin, 0.5);
         fx.firmware_fx.amp = false;
-        assert!(fx.amp_fallback().is_none());
+        assert!(fx.fallback_kind().is_none());
     }
 
     #[test]
@@ -197,7 +231,7 @@ mod tests {
         }
         assert!(FallbackDrive::amp(0, 0.5).is_none() && FallbackDrive::amp(7, 0.5).is_none());
         assert_eq!(soft_limit(0.5), 0.5);
-        assert_eq!(soft_limit(-0.7), -0.7);
+        assert_eq!(soft_limit(-0.6), -0.6);
     }
 
     #[test]
