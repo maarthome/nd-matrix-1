@@ -2,8 +2,8 @@
 """Run the whole test suite and list every check that did not run for lack of local data.
 
 By default in strict mode (`NS4_REQUIRE_IMAGES=1`): a skip is a failure, so exit code 0 means
-every gated check ran and passed. `--allow-skips` only counts them; on a machine without
-firmware that is the list of checks CI never runs.
+no gated check reported a skip (opt-in checks and `#[ignore]` tests are not run). `--allow-skips`
+only counts them; on a machine without firmware that is the list of checks CI never runs.
 
 It sets none of the data variables (`NS4_WAVE_TABLES`, `NS4_LLE_DIR`, `NS4_FACTORY_BACKUP`, ...):
 export the ones you have first; each reason names what is missing. A test is counted once
