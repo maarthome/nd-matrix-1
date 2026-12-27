@@ -1,7 +1,7 @@
 ### D1371. The Amp drive tables are read from the OS update file; without it a level matched stand-in plays
 
-- **Status:** proposed
-- **Decided by:** pending, the repo owner. Asked (in Portuguese) whether to level the volume without the file before merging #1371, the owner answered to level it first (2026-12-27). The owner has not yet accepted the resulting stand-in.
+- **Status:** accepted
+- **Decided by:** the repo owner, 2026-12-27. After being told that without the OS update file the Amp plays a fitted stand-in (low and mid tones and bass chords within 4.5 dB of the render with the file, high tones up to 10.8 dB off on JC, tone and distortion not the firmware's, nobody has listened), the owner said: "I accept the PR." (translated from Portuguese). Before that, asked whether to level the volume without the file before merging #1371, the owner had answered to level it first (2026-12-27).
 - **Context:** `fx/fw_drive_tables.rs` (class C, D128) held 1,283 words of the PNO image. The firmware Amp is the default for Twin, JC and Small (D22). With the engine `tanh` drive as the fallback, the Amp without a file played up to 28 dB louder RMS than with it and passed full scale.
 - **Decision:** `fx/drive_image.rs` reads the words from the user's file when an FX chain is built. Without a file a stand-in plays: a `tanh` stage with a fitted small-signal gain and ceiling (`fx/drive_fallback.rs`) for the Amp models and the clean drive. For the Amp models one peak runs ahead of it and two high passes, three peaks, a low pass and a soft limit under 0.75 (-2.5 dBFS) behind it (`fx/drive_fallback_eq.rs`), in place of the engine biquad cabinet.
 - **Why:** With the file the render is byte identical and no firmware word stays in these modules. The stand-in keeps the level of each model and drive setting, bass included: the firmware cabinets roll the bass off far more than the engine biquad cabinet (Small II: -53 dB at 41 Hz).
