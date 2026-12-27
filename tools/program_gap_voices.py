@@ -80,7 +80,7 @@ PIANO_RULES = (
         lambda c: not c["loaded"],
     ),
     Rule(
-        "piano.release", A, "Key release of the main voice (every piano layer): engine release time",
+        "piano.release", A, "Key release of the main voice (every piano layer): engine time",
         "docs/decisions/D1912",
         lambda c: True, "piano_release_time, piano_shaped_release",
     ),
