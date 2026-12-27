@@ -292,6 +292,14 @@ impl SynthLayer {
         let string_release_knob = self.string_release_knob();
         self.lane_clock += 1;
         let lane_clock = self.lane_clock;
+        let channel_clock = self.takes_channels();
+        let channel_now = self.age_frame;
+        // With shared channels the lanes run on the clock the three layers have in common.
+        let lane_clock = if channel_clock {
+            channel_now
+        } else {
+            lane_clock
+        };
 
         let host_rate = fw_stages::HostRate::of(self.sample_rate);
         for ((v, uni_stage), rings) in self
@@ -928,6 +936,15 @@ impl SynthLayer {
             let raw_osc_l = raw_osc_l * table_gain;
             let raw_osc_r = raw_osc_r.map(|r| r * table_gain);
             v.phase = wrap_pos(t + dt, 1.0);
+            // A channel's next note goes on from here, whatever layer plays it: on the engine's
+            // frame clock, and with lane 0 following the main oscillator when no Unison lane does.
+            if channel_clock {
+                if uni_count == 0 && v.lane_run.at != channel_now {
+                    v.uni_phase[0] = v.phase;
+                    v.lane_run.inc[0] = dt;
+                }
+                v.lane_run.at = channel_now;
+            }
             v.mod_phase = wrap_pos(v.mod_phase + fm_ratio * dt, 1.0);
             v.op3_phase = wrap_pos(v.op3_phase + fm_sub_ratio * dt, 1.0);
 
