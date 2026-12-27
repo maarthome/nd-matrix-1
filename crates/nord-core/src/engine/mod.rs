@@ -102,11 +102,11 @@ mod tests_firmware_morph;
 #[cfg(test)]
 mod tests_firmware_routing;
 #[cfg(test)]
-mod tests_manual_overview;
-#[cfg(test)]
 mod tests_midix;
 #[cfg(test)]
 mod tests_mod2_default;
+#[cfg(test)]
+mod tests_overview;
 #[cfg(test)]
 mod tests_pedal_mono;
 #[cfg(test)]
