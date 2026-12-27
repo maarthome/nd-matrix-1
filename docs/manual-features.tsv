@@ -238,10 +238,10 @@ M18-20	18	Master Level	Master Level knob sets the overall output volume	untested
 M19-01	19	Model	B3 manual with B3 Bass as split or with one layer played over MIDI	tested	crates/nord-core/src/engine/aux_kb.rs#aux_layer_ignores_keybed_and_follows_aux_channel	
 M19-02	19	Organ presets	Organ presets (with effects) browsed and loaded from the Preset Library Organ button	tested	crates/nord-gui/src/library/preset_load_tests.rs#an_organ_preset_loads_into_the_engine_and_the_panel	
 M19-03	19	Organ presets	User organ sounds can be stored to the Preset Library	partial	crates/nord-gui/src/panel/bay_program/preset_store.rs	App Save makes a whole-program user preset; no organ section preset store
-M19-04	19	Drawbars	LED graphs show the stored drawbar preset after program load	partial	crates/nord-gui/src/modern_ui/bays/organ.rs	Slider positions show it; no LED graphs (PR #1820)
+M19-04	19	Drawbars	LED graphs show the stored drawbar preset after program load	tested	crates/nord-gui/src/modern_ui/bays/organ_tests.rs#the_drawbar_ladders_show_the_preset_and_are_dark_in_drawbar_live	
 M19-05	19	Drawbars	Preset off means Drawbar Live: physical drawbar positions play	tested	crates/nord-core/src/organ/preset_live.rs#live_mode_uses_the_physical_positions	Live uses a separate on-screen bar set
-M19-06	19	Drawbars	Drawbar LEDs are unlit in Drawbar Live	partial	crates/nord-gui/src/modern_ui/bays/organ.rs	No LEDs (PR #1820)
-M19-07	19	Drawbars	Drawbars are morph destinations in Preset mode	missing		Engine has no drawbar morph (stored deltas are decoded only)
+M19-06	19	Drawbars	Drawbar LEDs are unlit in Drawbar Live	tested	crates/nord-gui/src/modern_ui/bays/organ_tests.rs#the_drawbar_ladders_show_the_preset_and_are_dark_in_drawbar_live	
+M19-07	19	Drawbars	Drawbars are morph destinations in Preset mode	partial	crates/nord-core/src/engine/organ_morph.rs#the_wheel_moves_the_drawbar_only_with_the_switch	Program depths play with --organ-drawbar-morph (off by default, law ASSUMED); not assignable on the panel
 M19-08	19	B3 model	Accurate chorus and vibrato scanner model	partial	crates/nord-core/src/organ/scanner.rs#scanner_off_is_transparent_and_chorus_mixes	Default is own ASSUMED model; firmware scanner opt-in (PR #1827)
 M19-09	19	B3 model	Individual contact bounce per harmonic	partial	crates/nord-core/src/organ/b3_bass_alloc.rs	Default path uses one band-pass key click; contact delays only in opt-in stages
 M19-10	19	B3 model	Frequency character of the built-in preamp	tested	crates/nord-core/src/organ/b3_tail.rs#table_matches_the_derived_csv	
@@ -250,7 +250,7 @@ M19-12	19	B3 model	Original tonewheel tuning	tested	crates/nord-core/src/organ/b
 M19-13	19	B3 model	Very fast keyboard response	tested	crates/nord-core/src/engine/organ_trigger.rs#high_is_the_default_and_renders_bit_identically	
 M19-14	19	B3 model	Full polyphony	tested	crates/nord-core/src/organ/b3_weights.rs#chords_add_on_shared_wheels_and_drawbar_levels_scale_by_the_curve	
 M19-15	19	B3 model	Nine drawbars at 16, 5 1/3, 8, 4, 2 2/3, 2, 1 3/5, 1 1/3, 1 ft	tested	crates/nord-core/src/organ/drawbar.rs#every_note_matches_the_firmware_wheel_map	
-M19-16	19	B3 model	Footages are printed below the drawbars	untested	crates/nord-gui/src/modern_ui/bays/organ.rs	
+M19-16	19	B3 model	Footages are printed below the drawbars	tested	crates/nord-gui/src/modern_ui/bays/organ_tests.rs#the_bars_are_named_for_the_model	
 M19-17	19	B3 model	Vibrato V1-V3 and chorus C1-C3	tested	crates/nord-core/src/organ/b3_scanner_tests.rs#each_type_sends_its_depth_taps_and_its_vibrato_or_chorus_sections	
 M19-18	19	B3 model	Vibrato shifts phase; chorus mixes the modulated signal with the dry	tested	crates/nord-core/src/organ/scanner.rs#scanner_off_is_transparent_and_chorus_mixes	
 M19-19	19	B3 model	Vibrato/Chorus selector picks the type	tested	crates/nord-gui/src/modern_ui/bays/organ.rs#scanner_command_carries_mode_off_and_the_c3_default	Six chips
@@ -265,17 +265,17 @@ M20-07	20	Percussion	Percussion only on the B3 model	partial	crates/nord-core/sr
 M20-08	20	Key click	B3 key click from contact bounce	tested	crates/nord-core/src/organ/keyclick.rs#key_click_bandpass_has_energy_and_zero_dc	
 M20-09	20	Key click	Click level is set in the Sound menu	tested	crates/nord-core/src/engine/settings.rs#click_level_high_doubles_the_click_amplitude	
 M20-10	20	Key click	Three tonewheel modes are in the Sound menu	tested	crates/nord-core/src/engine/settings.rs#tonewheel_mode_scales_crosstalk_on_both_organ_layers	
-M20-11	20	Vox	Vox drawbar labels printed above the drawbar LEDs	partial	crates/nord-gui/src/modern_ui/bays/organ.rs	B3 footage labels shown for every model
+M20-11	20	Vox	Vox drawbar labels printed above the drawbar LEDs	partial	crates/nord-gui/src/modern_ui/bays/organ_bars.rs#each_family_has_its_own_names	Names are printed below the bars, not above the LEDs; short names ASSUMED
 M20-12	20	Vox	Seven left drawbars set partial levels	tested	crates/nord-core/src/organ/vox_keys.rs#drawbars_fill_the_slots_of_their_group_with_the_firmware_levels	
 M20-13	20	Vox	Rightmost drawbar mixes filtered soft/dark with unfiltered bright signal	tested	crates/nord-core/src/organ/vox_layer.rs#drawbar_9_is_the_tone_word_and_brightens_the_vox_without_changing_the_footages	
-M20-14	20	Vox	Eighth drawbar has no function (seven levels plus tone mix)	partial	crates/nord-gui/src/modern_ui/bays/organ.rs	UI shows nine active sliders for Vox
+M20-14	20	Vox	Eighth drawbar has no function (seven levels plus tone mix)	tested	crates/nord-gui/src/modern_ui/bays/organ_bars.rs#only_the_eighth_vox_bar_is_unused	
 M20-15	20	Vox	Same pitch intervals on upper and lower manual	tested	crates/nord-core/src/organ/vox_layer.rs#drawbars_add_footages_and_the_attack_is_the_weight_timeline_not_a_click	
 M20-16	20	Vox	Several vibrato/chorus types, switched by the Vibrato ON button	tested	crates/nord-core/src/organ/vox_layer.rs#octave_shift_moves_the_oscillator_and_vibrato_follows_the_scanner_setting	C1-C3 depths are ASSUMED
 M20-17	20	Vox	V3 is modelled on the original	tested	crates/nord-core/src/organ/vox_bank.rs#vibrato_depth_is_the_peak_pitch_deviation	
 M20-18	20	Vox	Vox vibrato type and on/off shared by layers A and B	partial	crates/nord-core/src/engine/organ_modes.rs#vox_and_farf_layers_share_the_vibrato_of_layer_a	Sharing is opt-in and off by default
-M20-19	20	Farfisa	Voice names are printed above the drawbars	partial	crates/nord-gui/src/modern_ui/bays/organ.rs	No Farfisa register labels
+M20-19	20	Farfisa	Voice names are printed above the drawbars	partial	crates/nord-gui/src/modern_ui/bays/organ_bars.rs#each_family_has_its_own_names	Short names below the bars, not above; abbreviations ASSUMED
 M20-20	20	Farfisa	Drawbars act as on/off register switches	partial	crates/nord-core/src/organ/farfisa_tabs.rs#a_tab_is_on_from_position_four	Only in the opt-in Farfisa processor; default treats bars as continuous levels
-M20-21	20	Farfisa	LEDs 5-8 lit for an active voice, LEDs 1-4 for an inactive one	missing		No drawbar LEDs for Farfisa
+M20-21	20	Farfisa	LEDs 5-8 lit for an active voice, LEDs 1-4 for an inactive one	tested	crates/nord-gui/src/modern_ui/bays/organ_bars.rs#farfisa_ladders_show_the_switch_and_live_is_dark	
 M20-22	20	Farfisa	Several vibrato types, activated with the Vibrato ON button	tested	crates/nord-core/src/organ/farfisa_lfo.rs#the_layer_takes_the_lfo_on_a_farfisa_divider_only	Firmware LFO is opt-in
 M21-01	21	Farfisa	Pulling a drawbar more than half out activates the register	partial	crates/nord-core/src/organ/farfisa_tabs.rs#a_tab_is_on_from_position_four	Opt-in processor only
 M21-02	21	Farfisa	Program display shows drawbar settings depending on Prog View mode	partial	crates/nord-gui/src/panel/bay_program/model.rs#ProgView	Each bar shows a number; no Prog View display
@@ -290,7 +290,7 @@ M21-10	21	B3 Bass	B3 Bass has only the 16 ft and 8 ft bass drawbars	partial	crat
 M21-11	21	B3 Bass	Bass used alone, on the left of a split, or from external keyboard/pedals via Aux KB	tested	crates/nord-core/src/engine/aux_kb.rs#aux_notes_bypass_zones_and_apply_the_curve	
 M21-12	21	Preset and Drawbar Live	Preset on (default) uses stored drawbars, percussion and chorus/vibrato on-off	partial	crates/nord-core/src/organ/preset_live.rs#preset_mode_ignores_the_live_positions	Drawbars only; percussion and vibrato have no separate live state
 M21-13	21	Preset and Drawbar Live	Preset off (Drawbar Live) uses the actual drawbar positions	tested	crates/nord-gui/src/modern_ui/bays/organ.rs#drawbar_command_sends_live_positions_only_in_live_mode	
-M21-14	21	Preset and Drawbar Live	All drawbar LEDs unlit in Drawbar Live	partial	crates/nord-gui/src/modern_ui/bays/organ.rs	No drawbar LEDs (PR #1820)
+M21-14	21	Preset and Drawbar Live	All drawbar LEDs unlit in Drawbar Live	tested	crates/nord-gui/src/modern_ui/bays/organ_tests.rs#the_drawbar_ladders_show_the_preset_and_are_dark_in_drawbar_live	
 M21-15	21	Preset and Drawbar Live	SYNC (Shift+Preset) copies the drawbar positions into the preset	tested	crates/nord-gui/src/modern_ui/showback_tests.rs#sync_shows_the_live_drawbars_in_the_preset	Sync chip
 M21-16	21	Preset and Drawbar Live	Press-and-hold PRESET also syncs	partial	crates/nord-gui/src/modern_ui/bays/organ.rs	No hold gesture
 M21-17	21	Swell	Continuous Swell pedal controls organ level	tested	crates/nord-core/src/engine/tests_pedals.rs#swell_scales_the_organ_frames_exactly	
@@ -299,7 +299,7 @@ M21-19	21	Swell	Swell pedal jack assigned in the Pedal menu	tested	crates/nord-g
 M21-20	21	Swell	Swell pedal works for all organ models	tested	crates/nord-core/src/engine/control_laws.rs#other_organ_models_take_the_swell_word	
 M21-21	21	Swell	B3 and B3 Bass never reach silence; other models go to zero	tested	crates/nord-core/src/engine/pedals.rs#swell_floors_b3_but_silences_other_models	
 M22-01	22	Swell	One expression pedal on the Control Pedal jack can serve both Morph and Swell (Pedal menu)	tested	crates/nord-core/src/engine/tests_pedals.rs#swell_function_volume_and_wheel_morph_and_ctrl_swell	
-M22-02	22	Rotary	Rotary speaker settings (detailed in the effects chapter)	untested	crates/nord-gui/src/modern_ui/bays/organ.rs	Slow/Fast/Stop, Close and Drive chips; see effects pages and PR #1820
+M22-02	22	Rotary	Rotary speaker settings (detailed in the effects chapter)	tested	crates/nord-gui/src/modern_ui/bays/organ_tests.rs#stop_mode_stays_on_while_the_speed_changes	Speed and stop controls; the speaker itself is in the effects chapter
 M23-01	23	Piano On/Level	Section ON button turns the Piano section on or off	untested	crates/nord-gui/src/modern_ui/bays/mod.rs	power button calls SetLayerActive for layers 2 and 3; section on restores layer A only; the only test checks that the bay renders
 M23-02	23	Piano On/Level	Per-layer faders set each Piano layer output level	tested	crates/nord-gui/src/audio/edits/piano.rs#level_targets_the_piano_layer_slots_and_clamps	
 M23-03	23	Piano On/Level	Piano level faders are morph destinations	partial	crates/nord-core/src/morph.rs	no morph assignment from the Modern UI (ProgramEdit::MorphDepth has no sender; morph pills only highlight and clear); plugin host params or a loaded program only; faders show no morph state
