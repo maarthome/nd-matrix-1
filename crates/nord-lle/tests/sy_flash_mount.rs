@@ -62,6 +62,11 @@ fn live_blocks_without_a_file_header_are_re_classed_and_the_lookup_misses() {
         assert_eq!(m.read32(rec) & 0xFFFF, b, "record index");
         assert_eq!(m.read32(rec + 4) & 0xFFFF, 0, "class field of block {b}");
     }
+    assert_eq!(
+        m.read32(at(&m, RETIRE)) >> 16,
+        0xE92D,
+        "a function entry (`push`)"
+    );
     let calls = m
         .call_captures
         .get(&at(&m, RETIRE))

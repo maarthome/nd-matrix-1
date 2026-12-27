@@ -80,6 +80,10 @@ fn the_sy_voice_masks_follow_the_state_messages() {
             let got = bits(&mut j, &mut next, &mut pass, 20, k);
             assert_eq!(got, want, "voice {k}, state {second:#x}");
         }
+        assert!(IDLE_STATES
+            .iter()
+            .chain([&go])
+            .all(|s| LEAVE_RELEASE_STATES.contains(s)));
     }
 }
 

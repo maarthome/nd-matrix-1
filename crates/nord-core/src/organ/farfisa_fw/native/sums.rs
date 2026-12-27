@@ -23,11 +23,13 @@ use super::lane::{add, float, mul, F};
 /// `43 + 49 + 49 + 47 = 188` pairs are the `0x178` weight words of the record (research s4.1);
 /// the sums equal the routine's (`farfisa_fw::native::tests`, whole DM window against the
 /// interpreter, research s22; needs the OS update file).
+/// Check: `native_equals_the_interpreter_on_the_oracle_goldens` (needs the OS file).
 pub(super) const PAIRS: [usize; 4] = [43, 49, 49, 47];
 /// First weight word of each sum (in the 376 word record).
 pub(super) const WBASE: [usize; 4] = [0, 86, 184, 282];
 /// First ring word of each sum. Sum 3 starts 4 words in, and in frame 1 as well (VERIFIED: the
 /// window is an absolute address in the routine, so sum 3 of frame 1 reads the ring of frame 0).
+/// Check: `native_equals_the_interpreter_on_the_oracle_goldens` (needs the OS file).
 pub(super) const RBASE: [usize; 4] = [0, 0, 0, 4];
 /// Weight words of a record.
 pub(super) const WORDS: usize = 376;

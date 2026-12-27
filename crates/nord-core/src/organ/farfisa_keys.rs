@@ -17,6 +17,7 @@
 //! (2e-4, `farfisa_wheels.rs`), not bit exact; the lattice flag 0 (default), the bias words held
 //! while any key is down, the hard key-up and the 0.46 s ring-down are ASSUMED. The vibrato is the generator's LFO only with `--farfisa-vibrato on`
 //! ([`super::farfisa_lfo`]); an idle divider and its LFO are frozen.
+//! Check: `chord_lines_follow_the_oracle_goldens`.
 
 use super::b3_bass_stage::cubic;
 use super::farfisa_fw::{from_env, FarfisaFw, FarfisaImage, RING_LEN};
@@ -30,15 +31,16 @@ use super::{OrganLayer, OrganModel, ToneWheelSource};
 /// ASSUMED: the bounds. Keys 24, 97, 98 and 108 write their words in the LLE; that nothing is
 /// written outside `24..=108` is not probed (`lle_engine_run --probe` on keys 23 and 109 would
 /// settle it). Which sums a key writes is in `farfisa_fw` (keys above 96 write two).
-const MIN_KEY: i32 = 24;
+pub(in crate::organ) const MIN_KEY: i32 = 24;
 const MAX_KEY: i32 = 108;
 /// The processor's swell word, and its value with the pedal fully open.
 ///
 /// VERIFIED: the model install image holds `1.5 * swell_word(100)`, bit for bit (the pedal at
 /// boot); the LLE with CC 4 = 127 holds 1.5 (note 60, two factory programs,
 /// `docs/research/organ-farfisa-tab-law.md` section 5).
-pub(super) const SWELL_AT: u32 = 0xC_2C40;
-pub(super) const SWELL_OPEN: f32 = 1.5;
+/// Check: `the_install_image_holds_the_pedal_swell_word`.
+pub(in crate::organ) const SWELL_AT: u32 = 0xC_2C40;
+pub(in crate::organ) const SWELL_OPEN: f32 = 1.5;
 /// ASSUMED: calls to keep running after the last key-up (about 0.46 s) before the stage idles.
 const RING_DOWN_CALLS: u32 = 10_000;
 

@@ -46,6 +46,7 @@ impl SynthLayer {
     ///
     /// VERIFIED (run, unsplit program): the key-down words of stored octaves -6, -3 and -2 are equal
     /// (-24 semitones), as are 2, 3 and 6 (+24), see `docs/research/synth-octave-limit.md`.
+    /// The limit in the engine: `the_firmware_octave_limit_is_opt_in_and_stops_at_two`.
     fn sounding_octave(&self) -> i8 {
         let limit = if self.octave_fw_limit { 2 } else { 3 };
         self.octave_offset.clamp(-limit, limit)
@@ -254,6 +255,7 @@ impl SynthLayer {
                 // Each lane and oscillator runs its own noise generator. VERIFIED (run): lane x
                 // starts at 3 and lane y at 4 (`DM(0xB2EF9 / 0xB2EFA)`); ASSUMED for the second
                 // oscillator (`synth-stage-unison.md`, "Noise stages").
+                // Check: `the_noise_lane_seeds_are_the_image_words`.
                 state.noise = super::fw_stages::NOISE_SEED + 1 + k as u32;
                 state
             });

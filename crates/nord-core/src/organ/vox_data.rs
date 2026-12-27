@@ -41,6 +41,7 @@ const POLY: u32 = 0xE_2CB8;
 /// Bucket pair table: sine `j` adds to bucket `DM(PAIRS + 2 (j >> 1)) + (j & 1)`.
 const PAIRS: u32 = 0x9_5E22;
 /// VERIFIED: rows 84..95 of the block, the number of buckets (`vox_sines::BUCKETS`).
+/// Check: `the_real_update_file_holds_the_verified_words`.
 const BUCKET_COUNT: u32 = 12;
 
 /// The words the Vox bank starts from.

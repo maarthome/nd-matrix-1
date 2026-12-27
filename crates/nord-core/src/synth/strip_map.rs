@@ -11,6 +11,10 @@
 //! | Attack seconds | ADR word, index `-64..64` | `cA(idx)`, linear ramp of `1 / cA` passes | VERIFIED (time to full scale = display, ARM run) |
 //! | Decay / release seconds | ADR word, index | `a(idx)`, `a^n` per pass, tau = `1 / (1 - a)` passes | VERIFIED by index (tau = display / ln 100 at plateau starts); constant 0.18 EMPIRICAL |
 //!
+//! Checks of the two time rows: `rate_tables_reproduce_the_displayed_times`,
+//! `settled_tables_fit_two_frames_per_pass_on_every_knob` and
+//! `pass_rate_matches_the_panel_time_range`.
+//!
 //! A pass is [`STRIP_PASS_FRAMES`] SY frames, VERIFIED by the ARM run of `docs/research/
 //! synth-knob-laws.md` s3: the ARM writes the rate index `knob - 64` and the attack ramp of two
 //! frames per pass equals the displayed time at the first knob of each table plateau (ratio 1.00
@@ -32,7 +36,8 @@ use super::{
 /// EMPIRICAL 0.18 (the classic engine's `ENV_DECAY_TAU_FRACTION`, fitted on the laser-zap filter
 /// clip at display 2.07 s). The firmware law is not a constant fraction: the displayed decay is the
 /// time to fall 40 dB at the first knob of each plateau of the rate table (`tau = display / ln 100
-/// = 0.2171 x display`, VERIFIED, `docs/research/synth-knob-laws.md` s3) and the ratio drifts
+/// = 0.2171 x display`, VERIFIED, `docs/research/synth-knob-laws.md` s3, test
+/// `rate_tables_reproduce_the_displayed_times`) and the ratio drifts
 /// from 0.225 down to 0.169 over the plateau (the rate index repeats while the display keeps
 /// rising), which is why 0.18 fits a mid-plateau clip. Layers that carry their stored knobs use
 /// the exact index (`knob_laws`, default); this constant serves layers built without knobs, where

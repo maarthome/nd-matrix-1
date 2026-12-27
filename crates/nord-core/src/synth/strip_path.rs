@@ -97,7 +97,8 @@ impl StripEnvRecords {
     }
 
     /// Records straight from the stored rate knobs (`fw_knob_laws.rs`: rate index = knob - 64,
-    /// VERIFIED run); decay knob 127 is Hold. No time search, no displayed-time assumption.
+    /// VERIFIED run, tests `knob_records_read_the_index_of_the_strip_word` and
+    /// `rate_knobs_are_the_top_byte_minus_64_for_every_adr_id`); decay knob 127 is Hold. No time search, no displayed-time assumption.
     pub fn from_knobs(k: EnvKnobs, sustain: f32) -> Self {
         Self::from_knobs_with(k, sustain, DEFAULT_TABLES)
     }

@@ -5,17 +5,24 @@
 //! The ratios are the WAVE stage's words ([`WaveWords`], captured from the LLE). At Unison 0 the
 //! words are those of the strip type, so nothing is changed. Compared with the LLE voice record in
 //! `docs/research/fm-wave-lle-compare.md`.
+//!
+//! The word values are checked against the committed LLE capture of the same writer by
+//! `the_words_equal_the_lle_capture_of_every_wave_layer` and
+//! `the_pan_and_level_words_are_the_captured_wave_words`.
 
 use super::FmInputs;
 use crate::synth::fw_wave_words::WaveWords;
 
-/// VERIFIED: the rotation `cos(pi / 8)`, `sin(pi / 8)` of the pan words `0xC168A..0xC1691`.
+/// VERIFIED: the rotation `cos(pi / 8)`, `sin(pi / 8)` of the pan words `0xC168A..0xC1691`, checked by
+/// `the_pan_and_level_words_are_the_captured_wave_words`.
 const COS: f32 = 0.923_879_5;
 const SIN: f32 = 0.382_683_43;
-/// VERIFIED: `P[-16..-9]` of Unison 1 (one group) and of Unison 2 and 3 (two groups).
+/// VERIFIED: `P[-16..-9]` of Unison 1 (one group) and of Unison 2 and 3 (two groups), checked by
+/// `the_pan_and_level_words_are_the_captured_wave_words`.
 const PAIR: [f32; 8] = [COS, COS, SIN, SIN, 0.0, 0.0, 0.0, 0.0];
 const QUAD: [f32; 8] = [COS, COS, SIN, SIN, COS, COS, SIN, SIN];
-/// VERIFIED: `P[16]` of one voice, against which the captured Unison levels scale.
+/// VERIFIED: `P[16]` of one voice, against which the captured Unison levels scale, checked by
+/// `the_pan_and_level_words_are_the_captured_wave_words`.
 const ONE_VOICE_LEVEL: f32 = 0.25;
 
 impl FmInputs {
@@ -90,6 +97,27 @@ mod tests {
                 "unison {unison}"
             );
         }
+    }
+
+    /// `P[-16..-9]` is `own, own_y, cross_y, cross` of each oscillator (`fw_wave_words.rs`, whose
+    /// words are the LLE capture); `P[16]` is the gain.
+    #[test]
+    fn the_pan_and_level_words_are_the_captured_wave_words() {
+        let block = |u: u8| {
+            let w = WaveWords::for_unison(u);
+            let group = |j: usize| [w.own[j], w.own_y[j], w.cross_y[j], w.cross[j]];
+            let mut out = [0.0f32; 8];
+            out[..4].copy_from_slice(&group(0));
+            out[4..].copy_from_slice(&group(1));
+            out.map(f32::to_bits)
+        };
+        assert_eq!(block(1), PAIR.map(f32::to_bits));
+        assert_eq!(block(2), QUAD.map(f32::to_bits));
+        assert_eq!(block(3), QUAD.map(f32::to_bits));
+        assert_eq!(
+            WaveWords::for_unison(0).gain.to_bits(),
+            ONE_VOICE_LEVEL.to_bits()
+        );
     }
     /// `P[index]` of FM strip type 49 under Unison `u` in the ARM capture (base rows with the
     /// `a = u` or `b = u` rows laid over them).

@@ -36,6 +36,8 @@ pub const INC0: f64 = 3_236_192.0;
 /// Phase offset added after every doubling, as an unsigned word (`-0.6667` of a half cycle).
 ///
 /// VERIFIED: the single value of the 8 or 9 offset words of every pair in the stream.
+/// Checks: `tools/organ_farfisa_oracle.py tables` (phase offset error 0),
+/// `golden_rows_match_the_python_model`.
 pub const PHASE_OFFSET: u32 = 0xAAAA_AC11;
 /// Edge offset `OFF` of every row (float word `0xBF2AAAA7`).
 ///

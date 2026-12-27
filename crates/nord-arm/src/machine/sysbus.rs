@@ -17,8 +17,8 @@ use crate::mem::{Mem, HOOK_R, HOOK_W};
 pub const TICK_ADDRESS: u32 = 0x8000_1DC0;
 /// VERIFIED: GPIO block base, data sheet table 3-2 (`tools/check_am17x.py`).
 pub const GPIO_BASE: u32 = 0x01E2_6000;
-/// VERIFIED: stride of one bank-pair register group (`DIR23 - DIR01`, data sheet table 6-8, same
-/// check).
+/// VERIFIED: stride of one bank-pair register group (`DIR23 - DIR01`, data sheet table 6-8
+/// (`tools/check_am17x.py`).
 const GPIO_BANK_STRIDE: u32 = 0x28;
 /// ASSUMED: groups the echo writes (`tools/arm_boot.py`). The part has four (banks 0..7); the
 /// fifth write lands outside the listed registers.

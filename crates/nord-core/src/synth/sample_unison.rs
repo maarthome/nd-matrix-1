@@ -14,6 +14,7 @@ use crate::sinc::SincKernelSet;
 
 /// Detune of the two voices at setting 2 and of the two side voices at setting 3, cents, the
 /// left-heavy voice up. VERIFIED (LLE zone words): `0.571..0.575` and `1.522..1.529`.
+/// Check: `settings_two_and_three_detune_and_a_sample_of_width_zero_does_not`.
 const DETUNE_2_CENTS: f64 = 0.573;
 const DETUNE_3_CENTS: f64 = 1.525;
 
@@ -85,6 +86,7 @@ pub(super) fn plan(sound: &SynthSampleSound, note: UnisonNote) -> Option<UnisonP
     let w = f32::from(width) / 100.0;
     let (strong, weak) = (((1.0 + w) / 2.0).sqrt(), ((1.0 - w) / 2.0).sqrt());
     // VERIFIED (LLE, one sample): the factory sample of width 0 is not detuned either.
+    // Check: `settings_two_and_three_detune_and_a_sample_of_width_zero_does_not`.
     let cents = match (width, level) {
         (0, _) | (_, 1) => 0.0,
         (_, 2) => DETUNE_2_CENTS,
