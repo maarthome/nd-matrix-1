@@ -45,6 +45,7 @@ pub mod control_laws;
 mod extern_arp;
 mod extern_menu;
 mod extern_out;
+mod firmware_cc;
 mod foot_switch;
 mod fw_touch_positions;
 pub mod fw_velocity_curves;
@@ -123,10 +124,13 @@ mod tests_run_switches_survive;
 #[cfg(test)]
 mod tests_sample_layers;
 #[cfg(test)]
+mod tests_triple_pedal;
+#[cfg(test)]
 mod tests_wah_pedal;
 mod undo;
 mod undo_ops;
 mod vibrato_ctrl;
+mod voice_channels;
 mod voice_pool;
 mod volume_smooth;
 mod vox_vibrato;
@@ -279,9 +283,16 @@ pub struct Stage4Engine {
     clock_hold: clock_sync::ClockHold,
     /// Audio frames rendered, the age base of the synth voice pool (`voice_pool.rs`).
     synth_pool_frame: u64,
+    /// The last note of each firmware voice channel (`voice_channels.rs`).
+    synth_channels: voice_channels::Channels,
     program_gain: f32,
     /// Master volume gain as applied, smoothed toward the pedal / MIDI Volume value.
     volume_smoother: volume_smooth::VolumeSmoother,
+    /// CC10 stereo balance, `64` = centre (`firmware_cc.rs`).
+    midi_pan: u8,
+    pan_smoother: [volume_smooth::VolumeSmoother; 2],
+    /// Default on (D1836): the controllers of `firmware_cc.rs`; `--legacy-midi-cc` ignores them.
+    pub firmware_midi_cc: bool,
     /// Synth layer faders follow `(v / 127)^2` like the piano and organ layers. VERIFIED: the synth
     /// layer level handler `0xC011BB48` (ids `0xA4..0xA6`) run in the ARM harness stores
     /// `(v / 127)^2` (`-0.05` at 0) for v = 0..127, checked by `tools/arm_layer_level.py`
@@ -458,8 +469,12 @@ impl Stage4Engine {
             clock_kbd_sync: 0,
             clock_hold: Default::default(),
             synth_pool_frame: 0,
+            synth_channels: voice_channels::NO_CHANNELS,
             program_gain: 1.0,
             volume_smoother: volume_smooth::VolumeSmoother::new(fs),
+            midi_pan: firmware_cc::PAN_CENTRE,
+            pan_smoother: [volume_smooth::VolumeSmoother::new(fs); 2],
+            firmware_midi_cc: true,
             synth_layer_law: true,
             firmware_piano_fx1: true,
             piano_fx1_front: false,

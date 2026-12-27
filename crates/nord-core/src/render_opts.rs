@@ -180,6 +180,12 @@ fn apply_leslie_rotor_period(engine: &mut Stage4Engine, on: bool) {
     }
 }
 
+/// `--legacy-b3-top-fold` turns it off: both organ layers.
+pub fn apply_b3_top_fold(engine: &mut Stage4Engine, on: bool) {
+    engine.organ_a.set_b3_top_fold(on);
+    engine.organ_b.set_b3_top_fold(on);
+}
+
 /// `--b3-percussion-soft-dry`: both organ layers.
 pub fn apply_b3_percussion_soft_dry(engine: &mut Stage4Engine, on: bool) {
     engine.organ_a.set_percussion_soft_dry(on);
@@ -482,6 +488,10 @@ pub struct FirmwareOptions {
     /// (`OrganLayer::set_percussion_soft_dry`). Default since D1598a;
     /// `--legacy-b3-percussion-soft-dry` and `--legacy-all` keep the 0.7 dip.
     pub b3_percussion_soft_dry: bool,
+    /// The top B3 drawbar and percussion partials fold as the ARM folds them
+    /// (`OrganLayer::set_b3_top_fold`, D1883). Default; `--legacy-b3-top-fold` and
+    /// `--legacy-all` keep the fold at wheel 88 and the silent top percussion keys.
+    pub b3_top_fold: bool,
     /// The Leslie rotor updates every 252 ARM ticks (D1616, default on).
     /// `--legacy-leslie-rotor-period` and `--legacy-all` keep 240.
     pub leslie_rotor_period: bool,
@@ -601,6 +611,10 @@ pub struct FirmwareOptions {
     /// (`engine/volume_smooth.rs`, default since D1586; `--legacy-master-volume-step` and
     /// `--legacy-all` apply it as a step).
     pub master_volume_smooth: bool,
+    /// The MIDI controllers the firmware acts on and the manual does not describe
+    /// (`engine/firmware_cc.rs`, default since D1836; `--legacy-midi-cc` and `--legacy-all` ignore
+    /// them).
+    pub midi_cc: bool,
     /// `--firmware-master-compressor`: `MasterBus::set_firmware_compressor_follow` (opt-in, D1081;
     /// not part of `--firmware-all`, the master-bus position is ASSUMED).
     pub master_compressor: bool,
@@ -770,8 +784,8 @@ pub struct FirmwareOptions {
     /// on the strip chain; opt-in, voice ratios and weights ASSUMED).
     pub synth_stages: bool,
     /// `--synth-filter-law <scale>`: `SynthLayer::fw_filter_law` (derived filter laws, opt-in): one
-    /// cutoff factor on the display Hz for every type and the firmware resonance table position
-    /// (`synth::fw_filter_law`; `1.0147` is the `2 F` reading, `0.5074` the `F` reading).
+    /// cutoff factor on the display Hz for every type (`synth::fw_filter_law`; `1.0147` is the `2 F`
+    /// reading, `0.5074` the `F` reading). The resonance table position is `synth_fw_resonance`'s.
     pub synth_filter_law_milli: Option<u16>,
     /// `--synth-super-lp24 <factor>`: `SynthLayer::super_lp24_scale` (opt-in grid of the SUPER wave 0
     /// / LP24 type factor, default 4.4, D113). Stored in thousandths.
@@ -885,6 +899,9 @@ pub struct FirmwareOptions {
     pub synth_osc_stage_rate: bool,
     /// `--synth-layer-pan`: `SynthLayer::layer_pan_law` (the program's synth layer pan is heard).
     pub synth_layer_pan: bool,
+    /// `--synth-voice-channels`: `SynthLayer::voice_channels` (poly Analog layers start on the
+    /// firmware's shared voice channels).
+    pub synth_voice_channels: bool,
     /// `--synth-fw-shape`: `SynthLayer::fw_shape_waves` (Shape saw stage; Shape triangle does not
     /// depend on it).
     pub synth_fw_shape: bool,
@@ -1066,6 +1083,7 @@ impl Default for FirmwareOptions {
             b3_bass_leak: None,
             percussion_b3_only: None,
             b3_percussion_soft_dry: true,
+            b3_top_fold: true,
             leslie_rotor_period: true,
             b3_percussion_gain: Some(true),
             b3_percussion_envelope: Some(true),
@@ -1100,6 +1118,7 @@ impl Default for FirmwareOptions {
             master_stage: false,
             output_limiter: true,
             master_volume_smooth: true,
+            midi_cc: true,
             master_compressor: false,
             piano_key_up: false,
             piano_hold_decay: true,
@@ -1181,6 +1200,7 @@ impl Default for FirmwareOptions {
             synth_filter_2f: false,
             synth_osc_stage_rate: false,
             synth_layer_pan: false,
+            synth_voice_channels: false,
             synth_fw_shape: false,
             synth_fw_rare_waves: false,
             synth_unison_gain_milli: None,
@@ -1268,6 +1288,7 @@ impl FirmwareOptions {
             piano_octave_limit: false,
             synth_arp_range_law: false,
             b3_percussion_soft_dry: false,
+            b3_top_fold: false,
             leslie_rotor_period: false,
             synth_arp_step_law: false,
             synth_arp_late_key: false,
@@ -1288,6 +1309,7 @@ impl FirmwareOptions {
             synth_filter_2f: false,
             synth_osc_stage_rate: false,
             synth_layer_pan: false,
+            synth_voice_channels: false,
             synth_fw_shape: false,
             synth_fw_rare_waves: false,
             synth_unison_gain_milli: None,
@@ -1354,6 +1376,7 @@ impl FirmwareOptions {
             fx: FirmwareFx::LEGACY,
             output_limiter: false,
             master_volume_smooth: false,
+            midi_cc: false,
             ..Self::default()
         }
     }
@@ -1380,6 +1403,7 @@ impl FirmwareOptions {
             b3_bass_leak: None,
             percussion_b3_only: None,
             b3_percussion_soft_dry: true,
+            b3_top_fold: true,
             leslie_rotor_period: true,
             b3_percussion_gain: Some(true),
             b3_percussion_envelope: Some(true),
@@ -1415,6 +1439,7 @@ impl FirmwareOptions {
             // not a firmware behaviour, so --firmware-all keeps it
             output_limiter: true,
             master_volume_smooth: true,
+            midi_cc: true,
             master_compressor: false,
             piano_key_up: false,
             piano_hold_decay: true,
@@ -1496,6 +1521,7 @@ impl FirmwareOptions {
             synth_filter_2f: false,
             synth_osc_stage_rate: false,
             synth_layer_pan: false,
+            synth_voice_channels: false,
             synth_fw_shape: false,
             synth_fw_rare_waves: false,
             synth_unison_gain_milli: None,
@@ -1849,6 +1875,9 @@ impl FirmwareOptions {
         if has("--legacy-master-volume-step") {
             o.master_volume_smooth = false;
         }
+        if has("--legacy-midi-cc") {
+            o.midi_cc = false;
+        }
         o.master_compressor |= has("--firmware-master-compressor");
         o.piano_key_up |= has("--piano-keyup-fw");
         o.piano_unison |= has("--piano-unison-fw");
@@ -1998,6 +2027,7 @@ impl FirmwareOptions {
         o.synth_filter_2f |= has("--synth-filter-2f");
         o.synth_osc_stage_rate |= has("--synth-osc-stage-rate");
         o.synth_layer_pan |= has("--synth-layer-pan");
+        o.synth_voice_channels |= has("--synth-voice-channels");
         if o.synth_stage_unison {
             // a named but unusable OS update file is an error, as for the WAVE tables; an unset
             // variable is not (the voices keep the ASSUMED start phases)
@@ -2322,6 +2352,7 @@ impl FirmwareOptions {
         engine.master_bus.firmware_output = self.master_stage;
         engine.master_bus.limiter = self.output_limiter;
         engine.set_master_volume_smooth(self.master_volume_smooth);
+        engine.firmware_midi_cc = self.midi_cc;
         engine
             .master_bus
             .set_firmware_compressor_follow(self.master_compressor);
@@ -2429,6 +2460,7 @@ impl FirmwareOptions {
         apply_b3_bass_leak(engine, self.b3_bass_leak);
         apply_percussion_b3_only(engine, self.percussion_b3_only);
         apply_b3_percussion_soft_dry(engine, self.b3_percussion_soft_dry);
+        apply_b3_top_fold(engine, self.b3_top_fold);
         apply_leslie_rotor_period(engine, self.leslie_rotor_period);
         apply_b3_bass_processor(engine, self.b3_bass_processor);
         apply_b3_percussion_gain(engine, self.b3_percussion_gain);
@@ -2531,6 +2563,7 @@ impl FirmwareOptions {
         engine.master_bus.firmware_output = self.master_stage;
         engine.master_bus.limiter = self.output_limiter;
         engine.set_master_volume_smooth(self.master_volume_smooth);
+        engine.firmware_midi_cc = self.midi_cc;
         engine
             .master_bus
             .set_firmware_compressor_follow(self.master_compressor);
@@ -2643,6 +2676,7 @@ impl FirmwareOptions {
         apply_b3_bass_leak(engine, Some(self.b3_bass_leak.unwrap_or(false)));
         apply_percussion_b3_only(engine, Some(self.percussion_b3_only.unwrap_or(false)));
         apply_b3_percussion_soft_dry(engine, self.b3_percussion_soft_dry);
+        apply_b3_top_fold(engine, self.b3_top_fold);
         apply_leslie_rotor_period(engine, self.leslie_rotor_period);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
         apply_b3_voice_alloc(engine, Some(self.b3_voice_alloc.unwrap_or(false)));
@@ -2949,8 +2983,11 @@ impl FirmwareOptions {
         engine.synth_b.fw_osc_stage_rate = self.synth_osc_stage_rate;
         engine.synth_c.fw_osc_stage_rate = self.synth_osc_stage_rate;
         engine.synth_a.layer_pan_law = self.synth_layer_pan;
+        engine.synth_a.voice_channels = self.synth_voice_channels;
         engine.synth_b.layer_pan_law = self.synth_layer_pan;
+        engine.synth_b.voice_channels = self.synth_voice_channels;
         engine.synth_c.layer_pan_law = self.synth_layer_pan;
+        engine.synth_c.voice_channels = self.synth_voice_channels;
         engine.synth_a.fw_shape_waves = self.synth_fw_shape;
         engine.synth_b.fw_shape_waves = self.synth_fw_shape;
         engine.synth_c.fw_shape_waves = self.synth_fw_shape;
@@ -3214,6 +3251,9 @@ impl FirmwareOptions {
         if !self.master_volume_smooth {
             parts.push("legacy-master-volume-step".into());
         }
+        if !self.midi_cc {
+            parts.push("legacy-midi-cc".into());
+        }
         if self.master_compressor {
             parts.push("master-compressor".into());
         }
@@ -3393,6 +3433,9 @@ impl FirmwareOptions {
         }
         if self.synth_filter_2f {
             parts.push("filter-2f".into());
+        }
+        if self.synth_voice_channels {
+            parts.push("synth-voice-channels".into());
         }
         if self.synth_layer_pan {
             parts.push("layer-pan".into());
@@ -3699,6 +3742,16 @@ mod tests {
         for l in [&e.synth_a, &e.synth_b, &e.synth_c] {
             assert!(l.fw_osc_stage_rate);
         }
+    }
+
+    #[test]
+    fn the_voice_channels_flag_reaches_the_three_synth_layers() {
+        assert!(!from_args_no_env(&[]).unwrap().synth_voice_channels);
+        let o = from_args_no_env(&args(&["--synth-voice-channels"])).unwrap();
+        assert!(o.synth_voice_channels && o.summary().contains("synth-voice-channels"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.synth_a.voice_channels && e.synth_b.voice_channels && e.synth_c.voice_channels);
     }
 
     #[test]
@@ -4850,6 +4903,7 @@ mod tests {
             b3_bass_leak: None,
             percussion_b3_only: None,
             b3_percussion_soft_dry: false,
+            b3_top_fold: false,
             leslie_rotor_period: false,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
@@ -5032,6 +5086,7 @@ mod tests {
             b3_bass_leak: None,
             percussion_b3_only: None,
             b3_percussion_soft_dry: false,
+            b3_top_fold: false,
             leslie_rotor_period: false,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
@@ -5350,6 +5405,20 @@ mod tests {
         assert!(!e.organ_a.legacy_b3 && !e.organ_b.legacy_b3);
         // D225: the engine default organ is the B3 generator at the firmware level law
         assert_eq!(e.organ_a.effective_tone_source(), ToneWheelSource::B3Wheels);
+    }
+
+    #[test]
+    fn the_midi_controllers_are_on_by_default_and_the_opt_out_reaches_the_engine() {
+        let d = FirmwareOptions::default();
+        assert!(d.midi_cc && FirmwareOptions::firmware_all().midi_cc);
+        assert!(!FirmwareOptions::legacy_all().midi_cc);
+        let o = from_args_no_env(&args(&["--legacy-midi-cc"])).unwrap();
+        assert!(!o.midi_cc && o.summary().contains("legacy-midi-cc"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(!e.firmware_midi_cc);
+        d.apply_to(&mut e);
+        assert!(e.firmware_midi_cc);
     }
 
     #[test]

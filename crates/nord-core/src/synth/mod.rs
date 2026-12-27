@@ -29,6 +29,7 @@ pub mod arp_rate;
 mod arp_step_law;
 mod cut;
 mod dsp;
+mod env_edit;
 pub mod filter_gain;
 mod fm_unison;
 mod fw_adr_chain;
@@ -182,6 +183,8 @@ pub use measured::{
 pub use p_block::{PBlock, PSpec};
 pub use p_lle::lle_level;
 pub use p_stage_words::StageWords;
+#[cfg(test)]
+pub(crate) use p_start_phases::tests::made_up as made_up_start_phases;
 pub(crate) use p_start_phases::{attach as attach_start_phases, load as load_start_phases};
 pub use p_table::{PTable, PTableSpec, PWave, PWAVE_COUNT};
 pub use p_type::{row_type_cutoff_scale, row_type_cutoff_scale_with, type_cutoff_scale};
@@ -203,6 +206,8 @@ pub use strip_map::{
 use strip_path::StripKey;
 pub use strip_path::{StripEnvRecords, StripParams, StripVoice, SynthChain};
 pub use voice::SynthVoice;
+pub(crate) use voice_channels::ChannelStart;
+pub(crate) use voice_pool::NoteAge;
 #[cfg(test)]
 mod tests_arp_walk;
 #[cfg(test)]
@@ -316,6 +321,7 @@ mod tests_super_lp24_a25;
 mod tests_verified_data;
 mod voice;
 mod voice_alloc;
+mod voice_channels;
 mod voice_pool;
 pub use voice_pool::{SAMPLE_POOL_RECORDS, SYNTH_POOL_VOICES};
 pub mod voice_edges;
@@ -451,6 +457,13 @@ pub struct SynthLayer {
     /// Opt-in `--synth-unison-sync`: the unison voices of an ANALOG layer start in phase, as the
     /// oscillator phases do in the firmware at key-down (`docs/research/synth-unison-phase.md`).
     pub unison_sync: bool,
+    /// Poly Analog layers start on the firmware's voice channels, shared across the three layers,
+    /// instead of each layer's own slot (`voice_channels.rs`). Needs the OS update file.
+    pub voice_channels: bool,
+    /// Channel of the next note-on, set by the engine just before it.
+    pub(crate) next_channel: Option<ChannelStart>,
+    /// Slot the last note-on with a channel took, read back by the engine.
+    pub(crate) channel_slot: Option<usize>,
     /// Stored layer pan of the program, -60 (left) to 60 (right).
     pub layer_pan: i8,
     /// Opt-in `--synth-layer-pan`: `layer_pan` is heard (`layer_pan.rs`).
@@ -464,16 +477,16 @@ pub struct SynthLayer {
     /// with the firmware stage models instead of the decoded legacy waveform.
     pub strip_stages: bool,
     /// Strip chain only, opt-in (default `None`): the derived filter laws of [`fw_filter_law`]. `Some(u)`
-    /// replaces the fitted row and type cutoff factors by the one factor `u` on the display Hz and
-    /// maps the resonance through the firmware table position (`--synth-filter-law`).
+    /// replaces the fitted row and type cutoff factors by the one factor `u` on the display Hz
+    /// (`--synth-filter-law`). The resonance table position is `fw_resonance`'s.
     pub fw_filter_law: Option<f32>,
     /// Strip chain only, opt-in (default `None` = [`p_type::SUPER_LP24_TYPE_SCALE`] 4.4): the SUPER
     /// wave 0 / LP24 type factor (`--synth-super-lp24`, grid of D113).
     pub super_lp24_scale: Option<f32>,
     /// Strip chain only, default on since D223 (`--legacy-synth-resonance` turns it off): only the
-    /// firmware resonance table position of [`fw_filter_law::resonance_position`]; implied by
-    /// `fw_filter_law`. VERIFIED against the oracle stage for all 128 knobs (D214).
-    /// Checks: `native_damping_equals_the_oracle_for_all_128_knobs`,
+    /// firmware resonance table position of [`fw_filter_law::resonance_position`]; also
+    /// under `fw_filter_law`, so the opt-out works with the law on. VERIFIED against the oracle
+    /// stage for all 128 knobs (D214). Checks: `native_damping_equals_the_oracle_for_all_128_knobs`,
     /// `position_is_the_settled_oracle_value`.
     pub fw_resonance: bool,
     /// Strip chain with `fw_resonance`, default on since D327 (`--legacy-synth-res-smooth` turns it off): the resonance
@@ -611,6 +624,10 @@ pub struct SynthLayer {
     pub cutoff_knob: Option<u8>,
     /// Raw envelope knobs of the loaded program (set by the decoded-layer import).
     pub strip_knobs: Option<StripKnobs>,
+    /// Envelope times of the loaded program, to tell which were edited since (`env_edit.rs`).
+    loaded_env_secs: Option<[f32; 6]>,
+    /// Last `string_release_knob`, so the per-frame path searches the release table once per edit.
+    release_knob_memo: Option<(string_release::ReleaseKnobKey, u8)>,
     /// `SAMPLES` oscillator only (default on, D40): pick the 12-tap kernel with the firmware key
     /// rule (`sinc::key_rule::kernel_for_key`) instead of the ASSUMED ratio rule.
     /// VERIFIED: the voice update stores the played key (`[voice + 8]`) and sends the kernel base
@@ -976,6 +993,9 @@ impl SynthLayer {
             stage_unison_words: None,
             stage_unison: false,
             unison_sync: false,
+            voice_channels: false,
+            next_channel: None,
+            channel_slot: None,
             layer_pan: 0,
             layer_pan_law: false,
             stage_unison_phases: None,
@@ -1019,6 +1039,8 @@ impl SynthLayer {
             fw_cutoff: false,
             cutoff_knob: None,
             strip_knobs: None,
+            loaded_env_secs: None,
+            release_knob_memo: None,
             sample_kernel_by_key: true,
             sample_pitch_fw: true,
             sample_unison_fw: false,
