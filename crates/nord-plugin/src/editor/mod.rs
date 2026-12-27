@@ -81,6 +81,7 @@ mod vendored_present_plan;
 mod vendored_target_slot;
 #[cfg(test)]
 mod window_state_tests;
+pub mod window_scale;
 pub mod write;
 
 use crate::params::Stage4Params;

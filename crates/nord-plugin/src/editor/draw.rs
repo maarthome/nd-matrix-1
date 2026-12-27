@@ -10,6 +10,7 @@ use super::index::ParamIndex;
 use super::notes::NoteSender;
 use super::readback::sync_panel_from_params;
 use super::sink::{pump, ParamSink};
+use super::window_scale::WindowFollow;
 use super::write::ParamWriter;
 use crate::loader::LoadSender;
 use crossbeam_channel::Receiver;
@@ -62,8 +63,8 @@ pub struct EditorState {
     pub(super) followed: Option<std::path::PathBuf>,
     /// The library's `layout_rev` last written to the project.
     pub(super) recorded_rev: u32,
-    /// UI scale the window size last matched (`follow_ui_scale`); `None` before the first frame.
-    window_scale: Option<f32>,
+    /// Makes the window follow a text size below 100 % (`window_scale.rs`).
+    window: WindowFollow,
     /// Whether the user closed the blurry-window notice (`stretch_notice.rs`).
     pub(super) stretch_dismissed: bool,
     /// Whether `apply_modern_visuals` has been applied to the `egui::Context` yet.
@@ -136,7 +137,7 @@ impl EditorState {
             resized: false,
             followed: None,
             recorded_rev: 0,
-            window_scale: None,
+            window: Default::default(),
             stretch_dismissed: false,
             visuals_initialized: false,
         };
@@ -174,33 +175,6 @@ pub fn resize_target(pointer: Pos2, origin: Pos2, handle: f32, zoom: f32) -> (u3
     let w = ((pointer.x - origin.x + 0.5 * handle) * zoom).max(MIN_WIDTH);
     let h = ((pointer.y - origin.y + 0.5 * handle) * zoom).max(MIN_HEIGHT);
     (w.round() as u32, h.round() as u32)
-}
-
-/// The window for UI scale `to` when it matched scale `from`, or `None` when it stays.
-///
-/// Below 100 % the whole window follows the scale, so `A-` makes a window that does not fit the
-/// screen smaller (issue #1779). From 100 % up it stays: the screen size is not known, and a
-/// larger window could put the controls off it.
-pub fn scaled_window(size: (u32, u32), from: f32, to: f32) -> Option<(u32, u32)> {
-    let (from, to) = (from.min(1.0), to.min(1.0));
-    if (from - to).abs() < 1e-3 {
-        return None;
-    }
-    let side = |v: u32, min: f32| ((v as f32 * to / from).max(min)).round() as u32;
-    Some((side(size.0, MIN_WIDTH), side(size.1, MIN_HEIGHT)))
-}
-
-/// Asks the host for the window of a UI scale changed in the last frame. The size counts as the
-/// user's choice, like a drag of the corner.
-fn follow_ui_scale(st: &mut EditorState, egui_state: &EguiState) {
-    let scale = st.modern.ui_scale;
-    let Some(from) = st.window_scale.replace(scale) else {
-        return;
-    };
-    if let Some(size) = scaled_window(egui_state.size(), from, scale) {
-        egui_state.set_requested_size(size);
-        st.resized = true;
-    }
 }
 
 /// Drag handle in the bottom-right corner, in a foreground layer above the Modern UI.
@@ -277,8 +251,15 @@ pub fn draw_editor<W: ParamWriter>(
         ctx.request_repaint_after(std::time::Duration::from_millis(50));
     }
 
-    follow_ui_scale(st, egui_state);
-    st.resized |= resize_handle(ctx, egui_state, ctx.screen_rect());
+    if st.window.frame(st.modern.ui_scale, egui_state) {
+        // Stored at once: no input may follow before the window closes.
+        st.resized = true;
+        super::prefs::write_changes(st, egui_state);
+    }
+    if resize_handle(ctx, egui_state, ctx.screen_rect()) {
+        st.window.dragged();
+        st.resized = true;
+    }
     super::prefs::save(st, ctx, egui_state);
 
     let mut sink = ParamSink::new(writer, &st.notes).with_loads(&st.loads);
@@ -380,13 +361,6 @@ mod tests {
         assert_eq!(frame(&mut st), None, "larger text stays in the window");
         st.modern.ui_scale = 0.85;
         assert_eq!(frame(&mut st), Some((1088, 697)));
-    }
-
-    #[test]
-    fn a_scaled_window_returns_and_stops_at_the_minimum() {
-        assert_eq!(scaled_window((1088, 697), 0.85, 1.0), Some((1280, 820)));
-        assert_eq!(scaled_window((1280, 820), 1.0, 1.0), None);
-        assert_eq!(scaled_window((760, 540), 1.0, 0.85), Some((720, 520)));
     }
 
     #[test]
