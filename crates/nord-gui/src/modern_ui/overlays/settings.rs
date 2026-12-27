@@ -880,19 +880,22 @@ fn settings_card(
         });
 }
 
-fn setting_row(ui: &mut Ui, label: &str, right: impl FnOnce(&mut Ui)) {
+/// A label on the left and its controls on the right; returns the label's id.
+pub(super) fn setting_row(ui: &mut Ui, label: &str, right: impl FnOnce(&mut Ui)) -> egui::Id {
     ui.allocate_ui_with_layout(
         Vec2::new(ui.available_width(), 26.0),
         egui::Layout::left_to_right(egui::Align::Center),
         |ui| {
-            ui.label(
+            let name = ui.label(
                 egui::RichText::new(label)
                     .size(11.0)
                     .color(theme::text_primary()),
             );
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), right);
+            name.id
         },
-    );
+    )
+    .inner
 }
 
 fn row_divider(ui: &mut Ui) {
