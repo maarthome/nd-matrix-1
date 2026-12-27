@@ -272,6 +272,7 @@ impl SynthLayer {
         self.voices[idx] = SynthVoice {
             born,
             key_up: false,
+            retired: false,
             active: true,
             gate: true,
             note,
