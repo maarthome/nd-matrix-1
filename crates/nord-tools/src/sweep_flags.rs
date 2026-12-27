@@ -213,7 +213,7 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     }
     // D380: the verified Mod 1 / Mod 2 laws are the default in both modes; the opt-out turns them
     // off in both (after `--legacy-fx-ports`, which sets the whole port set). `--mod-fx-laws` stays
-    // accepted. D365: the other two modulation FX paths stay opt-in, on in both modes.
+    // accepted. The other two modulation FX paths of D365 are defaults too (D1314a, D1913).
     o.fx.mod_fx_laws |= has("--mod-fx-laws");
     if has("--legacy-mod-fx-laws") {
         o.fx.mod_fx_laws = false;
@@ -310,8 +310,8 @@ mod tests {
             assert!(!o.fx.mod_fx_laws);
             apply_legacy_flags(&mut o, &args(&["--legacy-chorus-ext40"]));
             assert!(!o.fx.chorus_ext40);
-            // the opt-in spellings stay accepted: they switch the mod FX laws back on and add the
-            // paths that stay opt-in; the rest are on already
+            // the opt-in spellings stay accepted: they switch the mod FX laws and the 40 bit chorus
+            // back on; the rest are on already
             apply_legacy_flags(
                 &mut o,
                 &args(&[

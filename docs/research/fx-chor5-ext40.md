@@ -27,7 +27,7 @@ Rounding rules: `ext40` / `store32` of `tools/fx_biquad_check.py`, which the Pyt
 - `fx::fw_pe40::tests`: f32 words round trip, 32 bit significand and 24 bit store, tie to even, `TRUNC`, `FLOAT` of a 32 bit integer exact, integer ops, swap carries the extension.
 - `fx::fw_mod2::tests::the_ext40_variation_state_equals_the_oracle_and_the_f32_port_does_not`: three oracle words (fails for the f32 port, passes for the 40-bit port).
 - `fx::tests_fw_mod2_chain::chorus_ext40_changes_only_the_variation_and_only_by_rounding`: CHOR 4 bit identical, CHOR 5 differs below `1e-3`, finite.
-- `render_opts::tests::chorus_ext40_parses_summarizes_and_applies_to_fx_chains`.
+- `render_opts::tests::the_40_bit_chorus_is_the_default_and_the_legacy_flag_opts_out`.
 
 ## Implications
 
