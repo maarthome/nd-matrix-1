@@ -32,6 +32,7 @@ mod dsp;
 pub mod filter_gain;
 mod fm_unison;
 mod fw_adr_chain;
+mod env_edit;
 mod fw_adr_law;
 mod fw_coef_memo;
 mod fw_cutoff_env;
@@ -611,6 +612,8 @@ pub struct SynthLayer {
     pub cutoff_knob: Option<u8>,
     /// Raw envelope knobs of the loaded program (set by the decoded-layer import).
     pub strip_knobs: Option<StripKnobs>,
+    /// Envelope times of the loaded program, to tell which were edited since (`env_edit.rs`).
+    loaded_env_secs: Option<[f32; 6]>,
     /// `SAMPLES` oscillator only (default on, D40): pick the 12-tap kernel with the firmware key
     /// rule (`sinc::key_rule::kernel_for_key`) instead of the ASSUMED ratio rule.
     /// VERIFIED: the voice update stores the played key (`[voice + 8]`) and sends the kernel base
@@ -1019,6 +1022,7 @@ impl SynthLayer {
             fw_cutoff: false,
             cutoff_knob: None,
             strip_knobs: None,
+            loaded_env_secs: None,
             sample_kernel_by_key: true,
             sample_pitch_fw: true,
             sample_unison_fw: false,
