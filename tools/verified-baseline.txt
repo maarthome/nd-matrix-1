@@ -581,6 +581,7 @@ crates/nord-core/src/sinc/pitch_law.rs :: let mut t = [0u32; 257]; :: no check n
 crates/nord-core/src/synth/fw_shape.rs :: const FOUR_THIRDS :: no check named
 crates/nord-core/src/synth/fw_super2.rs :: const BAND_CLIP :: no check named
 crates/nord-core/src/synth/fw_sync1.rs :: const FOUR_THIRDS :: no check named
+crates/nord-core/src/synth/voice_pool.rs :: fn pooled :: no check named
 crates/nord-core/src/synth_morph_fields.rs :: 1 => synth.resonance = norm, :: no check named
 crates/nord-core/src/synth_morph_fields.rs :: 5 => synth.osc_env_amount = norm * 2.0 - 1.0, :: no check named
 crates/nord-core/src/synth_morph_fields.rs :: _ => synth.arp_range_morphed = Some((norm.clamp(0.0, 1.0) *  :: no check named
