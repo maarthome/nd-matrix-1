@@ -16,6 +16,7 @@ use super::{OrganLayer, ToneWheelSource};
 /// VERIFIED: the three vibrato depth words the ARM writes to `DM(0xE20E3)` for the Vox vibrato
 /// types, `0xE464 << 8`, `0x1782D << 8`, `0x240B7 << 8` as fractions of `2^31`: 0.70 %, 1.15 %,
 /// 1.76 % peak pitch deviation (`docs/research/organ-post-stage.md` section 3.1).
+/// Check: `the_vox_depth_words_are_literals_of_the_type_handler`.
 pub(super) const VOX_DEPTHS: [f32; 3] = [
     (0xE464u32 << 8) as f32 / 2_147_483_648.0,
     (0x1782Du32 << 8) as f32 / 2_147_483_648.0,
@@ -29,6 +30,7 @@ pub(super) const VOX_DEPTHS: [f32; 3] = [
 /// ASSUMED: C1..C3 use the same three depths. They only arise because the engine carries the six
 /// B3 types (the default takes the B3 type of the program; `--vox-vibrato-program on` takes the
 /// Vox type).
+/// Check of the depth words: `the_vox_depth_words_are_literals_of_the_type_handler`.
 pub(super) fn vox_depth(mode: ScannerMode) -> f32 {
     match mode {
         ScannerMode::Off => 0.0,
@@ -54,6 +56,7 @@ impl OrganLayer {
         self.vox.set_tone(self.drawbars[8]);
         // a key drives the rows `fold(key - 36 + SLOT_OFFSETS[slot])` of the default footage
         // slots with their level and no velocity (`vox_keys`, VERIFIED, keydown-zones.md s5)
+        // Check: `flag_table_matches_the_capture`.
         let shift = i32::from(self.octave_steps()) * 12;
         let levels = vox_keys::levels_from_drawbars(&self.drawbars);
         let mut targets =

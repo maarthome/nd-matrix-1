@@ -38,6 +38,7 @@ const STOP_ANGLE_UNITS: [i8; 6] = [0, 16, -16, 48, -48, 64];
 /// maximal there, `rotary.rs`); positive phase swings to the left. The offsets between positions
 /// are [`STOP_ANGLE_UNITS`] (VERIFIED). ASSUMED: that the hardware's `1: Front Center` is this
 /// model's phase `0` (by its name; the firmware value is 56 in the DSP's own phase frame).
+/// Checks: `rest_angles_are_the_firmware_ones`, `tools/arm_rotor_stop.py`.
 pub const STOP_ANGLE_RAD: [f32; 7] = {
     let mut t = [0.0; 7];
     let mut i = 0;

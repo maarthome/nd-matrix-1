@@ -23,28 +23,34 @@ pub(in crate::organ) use image::tests::{real_image, synthetic_image};
 pub(in crate::organ) use image::{from_env, FarfisaImage};
 
 /// Presets of the processor call (`I0` output stream, `I1` record; VERIFIED as the oracle harness).
+/// Check: `decoded_processor_is_bit_exact_against_the_oracle_golden`.
 const PRESET: (u32, u32) = (0xC_4000, 0xB_474C);
 /// Ring frame 0 / frame 1 and the words per frame (VERIFIED, research s3: `0x62` = 98).
+/// Check: `decoded_processor_is_bit_exact_against_the_oracle_golden`.
 pub(super) const RING: [u32; 2] = [0xC_2B52, 0xC_2BB4];
 pub(super) const RING_LEN: usize = 98;
 /// Key-down weight words of key `n`: `WEIGHT_BASE + n + off` for `off` in `WEIGHT_OFFSETS`.
-/// VERIFIED: the first three from the capture of model 2 (notes 36, 60, 84); the fourth,
-/// `+ 0x135`, the sum of the ninth tab, reads `1/48` while the key is held in the LLE (note 60,
-/// two factory programs, `docs/research/organ-farfisa-tab-law.md` section 5). The record of that
-/// sum ends at key 90.
-const WEIGHT_BASE: u32 = 0x9_5FE4;
-const WEIGHT_OFFSETS: [u32; 4] = [0x00, 0x62, 0xD0, 0x135];
+/// VERIFIED: the first three are where the ARM key-down of model 2 writes; check:
+/// `the_farfisa_key_down_addresses_are_those_of_the_arm_capture`.
+/// EMPIRICAL: the fourth, `+ 0x135`, the sum of the ninth tab, reads `1/48` while the key is held
+/// in the LLE (note 60, two factory programs, `docs/research/organ-farfisa-tab-law.md` section 5);
+/// no committed check reads it. The record of that sum ends at key 90.
+pub(in crate::organ) const WEIGHT_BASE: u32 = 0x9_5FE4;
+pub(in crate::organ) const WEIGHT_OFFSETS: [u32; 4] = [0x00, 0x62, 0xD0, 0x135];
 /// Last key the record of the ninth tab's sum holds.
 ///
-/// VERIFIED: the sum has 47 word pairs from record word 282 (`native/sums.rs`), so its last word
-/// is `DM 0x96173 = WEIGHT_BASE + 90 + 0x135`.
+/// VERIFIED: the sum has 47 word pairs from record word 282 (`native/sums.rs` `PAIRS`, `WBASE`), so
+/// its last word is `DM 0x96173 = WEIGHT_BASE + 90 + 0x135`. That layout equals the image routine
+/// (`native_equals_the_interpreter_on_synthetic_parameters`, `NS4_WAVE_TABLES`).
 const NINTH_TAB_LAST_KEY: u32 = 90;
 const BIAS_WORDS: [u32; 3] = [0xC_2D58, 0xC_2D59, 0xC_2D5C];
 /// Key-down weight `1/48` and bias word (VERIFIED: the words the ARM writes).
+/// Check: `tools/arm_zone_capture.py organ --models 2` (w2 `0x3CAAAA80`, `0xBC1D5580`).
 const KEY_WEIGHT: u32 = 0x3CAA_AA80;
 const BIAS: u32 = 0xBC1D_5580;
 /// Lattice flag word (`dm(i3 - 0x14)`, `i3 = 0xC2C40`): 0 selects the first lattice table, a non
 /// zero value the second (VERIFIED against `sharc-chain`, both branches, research s16).
+/// Check: `second_lattice_table_is_bit_exact_too`.
 #[cfg(test)]
 pub(super) const LATTICE_FLAG: u32 = 0xC_2C2C;
 
@@ -288,5 +294,41 @@ mod tests {
         assert_eq!(m.machine.i[0], 0xC_00EA, "image register");
         assert_eq!(m.step(), [1.0, 0.0]);
         assert_eq!(m.machine.i[0], PRESET.0, "the call presets I0");
+    }
+
+    #[test]
+    fn the_install_image_holds_the_pedal_swell_word() {
+        // Needs the user's OS update file (`NS4_WAVE_TABLES`); skipped with a note without it.
+        let Some(image) = real_image() else { return };
+        use crate::organ::output_level::{swell_word, SWELL_DEFAULT};
+        let fw = FarfisaFw::new(&image);
+        assert_eq!(
+            fw.machine.rd(crate::organ::farfisa_keys::SWELL_AT),
+            (1.5 * swell_word(SWELL_DEFAULT)).to_bits()
+        );
+    }
+
+    #[test]
+    fn key_24_is_the_lowest_key_inside_the_sums() {
+        // Needs the user's OS update file (`NS4_WAVE_TABLES`); skipped with a note without it.
+        let Some(image) = real_image() else { return };
+        let ring = [0.5f32.to_bits(); 2 * RING_LEN];
+        // the output with only the first sum's weight word of `key`, or with none
+        let level = |key: Option<u32>| {
+            let mut fw = FarfisaFw::interpreter(&image);
+            if let Some(key) = key {
+                fw.write(WEIGHT_BASE + key, KEY_WEIGHT);
+            }
+            (0..200)
+                .map(|_| {
+                    fw.set_ring_words(&ring);
+                    fw.step()[0].to_bits()
+                })
+                .collect::<Vec<_>>()
+        };
+        let none = level(None);
+        let lowest = crate::organ::farfisa_keys::MIN_KEY as u32;
+        assert_eq!(level(Some(lowest - 1)), none);
+        assert_ne!(level(Some(lowest)), none);
     }
 }

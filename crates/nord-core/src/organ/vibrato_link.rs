@@ -27,7 +27,8 @@ impl VibratoLevel {
 /// Level for the organ's scanner setting: any vibrato or chorus mode is "vibrato enabled" (1),
 /// `Off` is level 0.
 ///
-/// VERIFIED: the ARM passes the layer's vibrato-enable byte (`Edt_Org_Preset_kVibratoEnable`,
+/// ASSUMED (listing read; only the call sites are repeatable, `tools/organ_tone_source.py
+/// callers`): the ARM passes the layer's vibrato-enable byte (`Edt_Org_Preset_kVibratoEnable`,
 /// `(value == 1)`) to the bank programmer as the level (`0xC01209C4`, `0xC0120C60`,
 /// `docs/research/organ-bleed-click.md` section 5); the type ids never reach the bank.
 /// ASSUMED: the preset decoder's `ScannerMode::Off` versus `V1..C3`
@@ -46,6 +47,7 @@ pub enum VibratoLink {
     /// Firmware behaviour (default): the vibrato-enable level follows `scanner_mode`
     /// ([`level_for_scanner`]; `detuned_copies` forces level 1), the group gains ramp with the
     /// VERIFIED one-pole smoother and the two lanes go to the stereo path.
+    /// Check: `tools/organ_oracle_audio.py verify` (smoother).
     #[default]
     Firmware,
     /// Previous behaviour: `detuned_copies` alone selects the table, the gains apply instantly

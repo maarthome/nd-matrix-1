@@ -39,6 +39,7 @@ pub(super) const LEGACY_TICK_SECONDS: f32 = 0.001;
 /// rest at 47. The firmware itself orders by queue position and note, not by slot: these values
 /// hold for the default drawbars on every fourth note, and `--vox-key-queue on`
 /// (`vox_queue.rs`, D1104) follows the firmware.
+/// Check: `measured_delays_match_the_keydelay_table`.
 pub(super) fn on_delay(slot: usize) -> u32 {
     match slot {
         0..=1 => 3,
@@ -49,6 +50,7 @@ pub(super) fn on_delay(slot: usize) -> u32 {
 
 /// Delay in ticks after key-up before slot `slot` is zeroed (VERIFIED for slots 0, 2, 5, 10:
 /// 37, 7, 7, 1; the other slots follow the same grouping, ASSUMED).
+/// Check: `measured_key_up_follows_the_1_7_37_tick_table`.
 pub(super) fn off_delay(slot: usize) -> u32 {
     match slot {
         0..=1 => 37,
@@ -71,6 +73,7 @@ pub struct VoxTimeline {
     tick_seconds: f32,
     /// Firmware queue order (`vox_queue.rs`, VERIFIED, on by default since D1314); off is the
     /// fixed delay per slot (`--legacy-vox-key-queue`).
+    /// Check: `tools/arm_vox_queue.py verify`.
     queue_order: bool,
 }
 

@@ -56,6 +56,7 @@ const DELTA: &str = include_str!("../../../../../docs/research/data/farfisa-fw-i
 /// VERIFIED: 957 rows and 802 words of the v1.66 and v1.68 update files (the PNO image is byte
 /// identical in v1.60 to v1.68, `docs/research/os-version-agnostic-loading.md` s1); other versions
 /// are guarded by `PNO_IMAGE_FNV` before row decoding.
+/// Check: `the_real_update_file_builds_the_verified_image_and_rows`.
 const ROWS: usize = 957;
 const WORDS: usize = 802;
 

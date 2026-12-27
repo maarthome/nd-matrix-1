@@ -28,6 +28,7 @@ pub const WHEEL_GAIN: [f32; 80] = [
 ];
 
 /// Wheels (`note - 24`) whose [`WHEEL_GAIN`] entry is a captured ARM write (VERIFIED, see there).
+/// Check: `gain_table_matches_the_captured_first_writes`.
 pub const A_CAPTURED_WHEELS: [u8; 44] = [
     12, 16, 19, 21, 23, 24, 25, 28, 31, 32, 33, 35, 36, 37, 40, 43, 44, 45, 47, 48, 49, 52, 55, 56,
     57, 59, 60, 61, 64, 65, 67, 68, 69, 71, 72, 73, 76, 79, 80, 81, 83, 84, 85, 88,
@@ -49,6 +50,7 @@ pub(super) fn fold_wheel(wheel: i32) -> usize {
 }
 
 /// Keys of the capture (VERIFIED): the notes of the [`KEY_W`] rows.
+/// Check: `key_table_matches_the_derived_csv`.
 pub(super) const KEY_NOTES: [u8; 24] = [
     21, 24, 28, 33, 36, 40, 45, 48, 52, 57, 60, 61, 64, 69, 72, 76, 81, 84, 88, 93, 96, 100, 105,
     108,
@@ -131,6 +133,7 @@ pub(super) const fn upper_footage_ratio(j: usize) -> f32 {
 ///
 /// EMPIRICAL between the 24 captured keys (VERIFIED at them); the taper steps of the ARM table are
 /// not resolved by 24 samples, so the interpolation error is not bounded by the capture.
+/// Check: `interpolation_is_exact_at_captured_keys_flat_outside_and_linear_between`.
 #[inline]
 pub(super) fn key_footage_weights(key: i32) -> [f32; 4] {
     ALL_KEYS_W[key.clamp(0, 127) as usize]

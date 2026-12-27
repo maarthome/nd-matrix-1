@@ -22,10 +22,11 @@ use super::b3_bass_tables::AllocTables;
 
 const CSV: &str = include_str!("../../../../docs/research/data/bass-gen-weights.csv");
 /// First wheel note of the table (`DM 0x95122`); words below are zero in the image (VERIFIED).
+/// Check: `the_bass_generator_words_below_note_36_are_zero_in_the_image`.
 const FIRST_NOTE: usize = 36;
 const NOTES: usize = 79; // notes 36..=114
 const FIRST_KEY: usize = 24;
-const KEYS: usize = 85; // keys 24..=108
+const KEYS: usize = 85; // keys 24..=108Check: `the_file_gives_the_captured_words`.
 /// VERIFIED (the same test): wheel of a note in the generator weight routine is `note - 12`.
 const WHEEL_BELOW_NOTE: usize = 12;
 

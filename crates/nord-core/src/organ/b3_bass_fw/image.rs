@@ -93,12 +93,14 @@ const DELTA: &str = include_str!("../../../../../docs/research/data/bass-fw-inst
 ///
 /// VERIFIED: 555 + 898 rows and 6,881 words of the v1.66 update file; other versions are measured
 /// in `docs/research/firmware-derived-data-inventory.md` (ASSUMED to differ where not listed).
+/// Check: `the_real_update_file_builds_the_verified_image_and_rows`.
 const ROWS: (usize, usize) = (555, 898);
 const WORDS: usize = 6_881;
 /// FNV-1a 64 fingerprint of the v1.66 DM image text: the `A` lines read `bank0_CODE` at fixed
 /// byte offsets, so a build of another OS version with the same counts is still rejected.
 ///
 /// VERIFIED: taken from the image equal to the former `bass-fw-image.csv` (a fingerprint, no data).
+/// Check: `the_real_update_file_builds_the_verified_image_and_rows`.
 const IMAGE_FNV: u64 = 0x9aa8_22f7_1830_282f;
 
 /// A built image: DM image text (`R,` and `M,` lines of `Machine::load_image`) and the rows.

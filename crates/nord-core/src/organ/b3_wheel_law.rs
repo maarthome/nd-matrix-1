@@ -38,15 +38,20 @@ pub const SLOTS: usize = 79;
 ///
 /// VERIFIED: a C4 key-down writes slots 12, 24, 31 for the 16', 8' and 5 1/3' bars, the wheels 24,
 /// 36 and 43 of [`super::b3_keys::fold_wheel`] (same tool, `keydown`).
+/// Check: `tools/arm_b3_wheel_law.py verify` / `keydown` (OS v1.66).
 const FIRST_WHEEL: usize = 12;
 /// Source slots below the destination that Vintage 1 still mixes in.
 ///
 /// VERIFIED: `add r1, r2, #0xc` at `0xC00BDAC0`; `tools/arm_b3_wheel_law.py verify` (0 differing
-/// words over random weight vectors).
+/// words over random weight vectors); `the_port_writes_what_the_arm_writes_with_the_leakage_running`.
 pub(super) const VINTAGE1_REACH: usize = 12;
 /// VERIFIED: `asr #0xe` at `0xC00BDB28`, same check.
+/// Checks: `tools/arm_b3_wheel_law.py verify`,
+/// `the_port_writes_what_the_arm_writes_with_the_leakage_running`.
 pub(super) const VINTAGE1_SHIFT: u32 = 14;
 /// VERIFIED: `asr #0xc` at `0xC00BDB88`, same check.
+/// Checks: `tools/arm_b3_wheel_law.py verify`,
+/// `the_port_writes_what_the_arm_writes_with_the_leakage_running`.
 pub(super) const VINTAGE2_SHIFT: u32 = 12;
 
 /// `bank0_CODE` byte offsets of the 79 x 79 matrix (`M[source][destination]`, bytes) and of the

@@ -44,6 +44,7 @@ pub const GAINS_EXACT: [u32; 4] = [0x7F_FFFF, 0, 0x7F_FFFF, 0];
 /// Bank-programming gains of the vibrato-enable-on case (level 1, flag 0).
 ///
 /// VERIFIED: `0x600000, 0x600000, 0x300000, 0x300000`, same run as [`GAINS_EXACT`].
+/// Check: `tools/organ_oracle_audio.py verify` (detuned set).
 pub const GAINS_DETUNED: [u32; 4] = [0x60_0000, 0x60_0000, 0x30_0000, 0x30_0000];
 
 /// Detune of every bank element in cents: `1200 log2(detuned_word / exact_12tet_word)`.
@@ -87,6 +88,7 @@ pub fn clamp_fine_tune(fine_cents: f32) -> f32 {
 ///
 /// VERIFIED ladder: the firmware exact table is 12-TET, copies identical, max deviation from
 /// `2^(w/12)` 0.055 cent (word quantisation of the source); ASSUMED anchor `A4_HZ`, `WHEEL0_MIDI`.
+/// Check: `ladder_is_exact_12_tet_with_a4_anchor`, `detune_table_equals_the_captured_increments`.
 pub fn wheel_hz(w: usize, fine_cents: f32) -> f64 {
     let semis = f64::from(WHEEL0_MIDI + w.min(NUM_TONEWHEELS - 1) as i32 - 69);
     A4_HZ * ((semis * 100.0 + f64::from(clamp_fine_tune(fine_cents))) / 1200.0).exp2()
@@ -108,6 +110,7 @@ pub fn copy_ratio(w: usize, c: usize, detuned: bool) -> f64 {
 /// `docs/research/organ-oracle-audio.md` section 3): weight index 0..=91 each add `x[2 i]` to
 /// lane x and `x[2 i + 1]` to lane y with weight 1.0; the old "91 pairs, the 92nd is a spare"
 /// reading came from a synthetic record whose scalar tail was zero.
+/// Check: `tools/organ_oracle_audio.py verify`.
 pub const BANK_WHEELS: usize = 92;
 
 /// Conversion of an ARM group gain (24-bit integer) to the float the mix stage multiplies by.
@@ -140,6 +143,7 @@ pub fn lane_matrix(gains: [u32; 4]) -> [[f32; 2]; 2] {
 /// `0.75 a + 0.375 b` and `0.375 a + 0.75 b`, so the detuned ensemble is 1.02 dB louder than the
 /// exact one for equal copies; the old normalised `[0.5, 0.5]` hid that). VERIFIED arithmetic
 /// ([`lane_matrix`]); the mono mean is the `Manual` link; the `Firmware` link routes both lanes (`lane_mix.rs`).
+/// Check: `lane_matrix_reproduces_the_oracle_steady_state`.
 pub fn copy_weights(detuned: bool) -> [f32; 2] {
     let g = if detuned { GAINS_DETUNED } else { GAINS_EXACT };
     let m = lane_matrix(g);

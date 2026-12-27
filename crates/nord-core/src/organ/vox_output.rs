@@ -24,9 +24,11 @@ use super::lane_mix::FIRMWARE_FRAME_RATE_HZ;
 /// VERIFIED: fixed output scale of `0x1229B3` (`0x3DB8793E`, `tools/organ_post_ref.py` `K009008`).
 pub const OUTPUT_SCALE: f32 = 0.090_075;
 /// VERIFIED: smoothing step of both output gains per firmware frame (`0x3A83126F`).
-const GAIN_STEP: f64 = 0.001;
+/// Check: `the_vox_gain_step_is_the_immediate_of_the_output_stage`.
+pub(super) const GAIN_STEP: f64 = 0.001;
 /// VERIFIED: gain targets after the ARM install of model 1 (`G + 0 = 1.0`, `G + 1 = 0`,
 /// `docs/research/organ-model-paths.md` section 4).
+/// Checks: `tone_value_zero_is_the_install_state_and_the_table_is_the_arm_literal_pool`, `tools/arm_model_paths.py`.
 const GAIN_TARGETS: [f32; 2] = [1.0, 0.0];
 
 /// VERIFIED: gain targets `(G + 0, G + 1)` the ARM sends for the Vox tone / wave word (drawbar 9,

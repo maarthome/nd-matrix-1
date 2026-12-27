@@ -20,6 +20,7 @@
 //! tables VERIFIED (ARM runs, D466), its voice record jitter, slot reuse, voice records of other
 //! drawbar groups and the `G` resync after a key-up ASSUMED. ASSUMED: the voice clock counts
 //! firmware calls and stands still while the stage idles.
+//! Checks: `single_key_and_chord_lines_follow_the_oracle_goldens`, `a_mixed_registration_equals_the_arm_run`.
 
 use super::b3_bass_alloc::BassAlloc;
 use super::b3_bass_fw::{BassImage, Machine, B3_INSTALL_DELTA};
@@ -36,6 +37,7 @@ use crate::engine::TonewheelMode;
 const MIN_KEY: i32 = 24;
 const MAX_KEY: i32 = 108;
 /// Window 1 / window 2 / generator weight / `G` words (VERIFIED, research s11 / s12).
+/// Check: `single_key_and_chord_lines_follow_the_oracle_goldens`.
 const W1_ADDR: u32 = 0x9_51F1;
 const W2_ADDR: u32 = 0x9_5241;
 const GEN_ADDR: u32 = 0x9_5122;
@@ -44,10 +46,14 @@ const G_ADDR: u32 = 0xB_44C9;
 const GEN_NOTES: std::ops::RangeInclusive<usize> = 36..=114;
 /// Percussion gate `DM 0xB44C2` of the B3 processor: the envelope recharges while it is positive.
 /// VERIFIED: the ARM writes 0 while keys are held and this word after the last key-up (D465).
+/// Checks: `percussion_settings_write_the_block_and_the_keys_drive_the_gate`,
+/// `tools/arm_b3_alloc_oracle.py` (gate words).
 const GATE_ADDR: u32 = 0xB_44C2;
 const GATE_RELEASED: u32 = 0x3400_0000;
 /// Percussion envelope `DM 0xB44B4`; its charge law has a fixed point above 1 and clamps there
 /// (VERIFIED, `b3_bass_fw::perc_env_oracle`).
+/// Checks: `the_envelope_word_follows_the_affine_law_of_the_block`,
+/// `percussion_settings_write_the_block_and_the_keys_drive_the_gate`.
 const ENV_ADDR: u32 = 0xB_44B4;
 /// ASSUMED: calls to keep running after the last key-up (about 0.46 s) before the stage idles.
 const RING_DOWN_CALLS: u32 = 10_000;

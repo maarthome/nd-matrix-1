@@ -8,6 +8,7 @@
 //! weights are `vox_keys` (VERIFIED against the captured key-down, `docs/research/keydown-zones.md`
 //! section 5): a held key `n` drives the rows `fold(n - 36 + I[slot])` with the default level
 //! slots and no velocity.
+//! Check: `flag_table_matches_the_capture`, `tools/arm_vox_flags.py verify`.
 
 use super::vox_bank::{VoxBank, NOTES};
 use super::vox_data::VoxData;
@@ -29,6 +30,7 @@ pub(super) const OUTPUT_LEVEL: f32 = 0.619_89;
 /// The weights are applied the way the firmware writes them: instantly (VERIFIED: the output
 /// stage `0x1229B3` reads `DM(0x95E46 + row)` as it is, no routine smooths it), so a key-down is
 /// a step of the weight on a free-running oscillator.
+/// Check: `tools/organ_post_oracle.py verify` (output stage, bit exact).
 #[derive(Debug, Clone)]
 pub struct VoxSource {
     bank: VoxBank,

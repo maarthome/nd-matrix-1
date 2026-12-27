@@ -29,6 +29,7 @@ pub const WEIGHT_SCALE: f32 = 1.0 / 8_388_608.0;
 /// `wB` of one key at velocity 127 on a drawbar at position 8: `127 * ((127 * 127) >> 4) * 2^-23`.
 ///
 /// VERIFIED: 0.0152607 = `organ-weight-curve.csv` row 8 (`wB_bits` equal to the model).
+/// Checks: `unit_weight_is_the_verified_single_key_value`, `tools/arm_organ_weights.py verify`.
 pub const UNIT_WEIGHT: f32 = 127.0 * 1008.0 * WEIGHT_SCALE;
 
 /// Factor on [`UNIT_WEIGHT`]-based Pipe weights for the velocity term the firmware posts:
@@ -42,15 +43,18 @@ pub const UNIT_WEIGHT: f32 = 127.0 * 1008.0 * WEIGHT_SCALE;
 /// (`docs/research/organ-pipe-b3-chain.md`). The 1008 of [`UNIT_WEIGHT`] came from a harness
 /// that passed velocity 127 to the key-down handler (ASSUMED there, `organ-weights.md` s2). Which
 /// ARM value gives 256 is not traced.
+/// Check of the term in an ARM capture: `the_pipe_bank_words_of_the_arm_capture_carry_the_2032_term`.
 pub const FIRMWARE_KEY_VELOCITY_GAIN: f32 = 2032.0 / 1008.0;
 
 /// Smoothing coefficient `a` the key-down handler sends (`0x3C1DF380`, 0.0096406).
 ///
 /// VERIFIED: ARM run, independent of note and velocity (`docs/research/organ-weights.md` s2).
+/// Check: `the_weight_smoothing_words_are_those_of_the_arm_key_down`.
 pub const A_KEY_DOWN_BITS: u32 = 0x3C1D_F380;
 /// Smoothing coefficient `a` of a full update (`0x3B8BF800`, 0.0042715).
 ///
 /// VERIFIED: ARM run, every wheel (`docs/research/organ-weights.md` section 2).
+/// Check: `the_weight_smoothing_words_are_those_of_the_arm_key_down`.
 pub const A_UPDATE_BITS: u32 = 0x3B8B_F800;
 
 /// Gap below which a wheel weight snaps onto its target (6.5e-5 of one key, -84 dB; the f32 fixed
@@ -72,6 +76,7 @@ pub fn a_update() -> f64 {
 /// at the firmware frame rate.
 ///
 /// VERIFIED: frame rate 43,402.34 Hz (`lane_mix::FIRMWARE_FRAME_RATE_HZ`).
+/// Check: `frame_rate_follows_from_the_arm_fine_tune_word`.
 pub fn keep_for(a: f64, fs: f32) -> f32 {
     (1.0 - a).powf(FIRMWARE_FRAME_RATE_HZ / f64::from(fs.max(1.0))) as f32
 }

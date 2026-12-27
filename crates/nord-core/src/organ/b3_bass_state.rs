@@ -175,10 +175,12 @@ impl BassState {
 
     /// Key-up: the state is replayed without the key.
     ///
-    /// VERIFIED (real MIDI path, notes 60 64 67, key-up of 64, research s12): the window words
-    /// return to the sum of the remaining keys. For `G` the firmware first undoes the step of the
-    /// key, then an idle-burst rebuild leaves it 19 % above the replay (0.0107 against 0.0090 at
-    /// these small steps, 0.01 dB of output scale); the replay is used.
+    /// VERIFIED: a key-up writes the window words of the remaining keys, as the ARM does (check:
+    /// `tools/arm_bass_alloc_oracle.py --drawbars`, every write equal).
+    /// EMPIRICAL (one run on the real MIDI path, notes 60 64 67, key-up of 64, research s12, no
+    /// committed check): for `G` the firmware first undoes the step of the key, then an idle-burst
+    /// rebuild leaves it 19 % above the replay (0.0107 against 0.0090 at these small steps, 0.01 dB
+    /// of output scale); the replay is used.
     pub(super) fn key_up(&mut self, key: u8) {
         let Some(pos) = self.order[..self.len].iter().position(|&k| k == key) else {
             return;
@@ -194,6 +196,7 @@ impl BassState {
     /// 0.5..0.75, a quarter in 0.75..0.875 and so on (law and knots at `b3_fw_keys::phi`), and a
     /// step that crosses a breakpoint is split (key 43 of the ascending Bass run, 0.0203 instead of
     /// 0.0256). Replays of 6 sequences: max error 5e-7.
+    /// Check: `g_matches_the_oracle_words_of_the_replayed_sequences`.
     pub(super) fn g(&self) -> f32 {
         super::b3_fw_keys::phi(self.s)
     }
@@ -249,6 +252,7 @@ impl BassState {
     ///
     /// The two windows add coherently (VERIFIED against the oracle chords: coherent sum max error
     /// 1.45 dB, power sum 3.1 dB).
+    /// Check: `chord_goldens_match_the_oracle_lines_within_1p5_db`.
     #[cfg(test)]
     pub(super) fn line_amplitude(&self, slot: usize, hz: f32, ring_amp: f32) -> f32 {
         let (a, b) = self.weights_on_slot(slot);

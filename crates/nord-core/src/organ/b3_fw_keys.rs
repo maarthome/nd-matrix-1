@@ -44,6 +44,7 @@ const PERC_THIRD: usize = 10;
 ///
 /// VERIFIED: ARM key-down with `kB3PercHarmonic = 1`, keys up to 95
 /// (`docs/research/organ-percussion-path.md`).
+/// Check: `the_b3_table_holds_the_percussion_weights_of_both_harmonics`.
 const THIRD_SHIFT: usize = 7;
 const THIRD_LAST_WORD: usize = 78;
 /// Start of each segment of [`phi`]: `(S, G, slope)`. The slopes go 1, 1/2, 1/4, 1/8, then jump to

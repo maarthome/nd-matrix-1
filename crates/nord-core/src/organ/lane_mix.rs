@@ -36,6 +36,7 @@ pub fn keep_for_rate(fs: f32) -> f32 {
 /// Gains `[g5, g6, g7, g8]` programmed for a vibrato-enable level.
 ///
 /// VERIFIED: level 1 sends [`GAINS_DETUNED`], any other level [`GAINS_EXACT`] (`0xC022D9F0`).
+/// Check: `tools/organ_oracle_audio.py verify` (both gain sets).
 pub fn gains_for(level: VibratoLevel) -> [u32; 4] {
     if level.detuned() {
         GAINS_DETUNED
@@ -94,6 +95,7 @@ impl LaneMixer {
     /// Advances one engine sample and returns the matrix `[[x<-copy0, x<-copy1],
     /// [y<-copy0, y<-copy1]]` scaled by the smoothed level. Post-update values are used, as in
     /// the firmware (VERIFIED: sentinel-word run).
+    /// Check: `tools/organ_oracle_audio.py verify` (both gain sets).
     pub fn step(&mut self) -> [[f32; 2]; 2] {
         if !self.settled {
             let k = self.keep;

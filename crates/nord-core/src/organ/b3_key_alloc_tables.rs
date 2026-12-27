@@ -19,6 +19,7 @@ pub(super) const PERC_SEGMENTS: usize = 15;
 /// gain), OS v1.66, address - `0xC0000000`; the hashes are fingerprints of those bytes, found by
 /// content in v1.68 too (`b3_key_alloc_tests.rs`, golden run with that file). ASSUMED: other OS
 /// versions (a changed table is not found and the record path stays).
+/// Check: `the_arm_tables_are_found_in_both_os_versions`.
 const LOCATE: [(u32, usize, u64); 2] = [
     (
         0x2B_0EE8,

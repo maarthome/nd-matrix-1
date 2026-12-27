@@ -21,13 +21,16 @@
 use super::lane_mix::FIRMWARE_FRAME_RATE_HZ;
 
 /// ARM timer ticks per second (VERIFIED, see the module doc).
+/// Check: `tools/arm_tick_probe.py` (24,000 Hz, period 240, walked every 4th tick).
 pub const TICK_HZ: f64 = 24_000.0;
 /// The period word of the rotor's timer entry (VERIFIED, constructor `0xC01185C0..0xC0118650`).
+/// Check: `tools/arm_tick_probe.py` (24,000 Hz, period 240, walked every 4th tick).
 pub const PERIOD_TICKS: u32 = 240;
 /// Ticks between two looks of the list walker (VERIFIED, `arm-tick-timers.md` s3).
+/// Check: `tools/arm_tick_probe.py` (24,000 Hz, period 240, walked every 4th tick).
 pub const WALK_TICKS: u32 = 4;
-/// Entries of the walked list in the booted firmware (VERIFIED, LLE run,
-/// `docs/research/leslie-rotor-period.md`).
+/// Entries of the walked list in the booted firmware (EMPIRICAL: one LLE memory peek,
+/// `docs/research/leslie-rotor-period.md`, no committed check; the Python harness lists 17).
 pub const LIST_ENTRIES: u32 = 21;
 /// Ticks between two rotor updates: the first look at the entry at or after its due time.
 pub const UPDATE_TICKS: u32 =
@@ -73,6 +76,7 @@ pub const ROTOR: Section = Section {
 /// VERIFIED: stored once by the block's constructor (`0xC0118428`); with it [`speed_words`] gives
 /// the follower words the ARM writes at 0.80, 0.86 and 7.0 Hz
 /// (`docs/research/leslie-program-recall.md`).
+/// Checks: `the_speed_words_are_the_words_the_arm_writes`, `tools/arm_leslie_speeds.py`.
 const FOLLOW_HALF: f64 = 0.287_621_2;
 
 /// The three DSP speed words `[0xB2F25 rotor, 0xB2F26 horn, 0xB2FA1 horn follower]` for speeds in
@@ -80,6 +84,7 @@ const FOLLOW_HALF: f64 = 0.287_621_2;
 ///
 /// VERIFIED (`0xC020D68C`): `int(f32(hz) * 8388607 / 11025) << 8`; the follower is computed from
 /// the horn's integer word, `int(2 * (word * FOLLOW_HALF)) << 8`, not from the horn's Hz.
+/// Checks: `the_speed_words_are_the_words_the_arm_writes`, `tools/arm_leslie_speeds.py`.
 pub fn speed_words(rotor_hz: f64, horn_hz: f64) -> [u32; 3] {
     let int = |hz: f64| (hz as f32 * 8_388_607.0_f32 / 11_025.0_f32) as u32;
     let horn = int(horn_hz);
