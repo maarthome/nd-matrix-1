@@ -536,8 +536,8 @@ M31-08	31	Filter section	Filter is modulated by the LFO	tested	crates/nord-core/
 M31-09	31	Filter section	FREQ sets cutoff and RES resonance	tested	crates/nord-core/src/synth/tests_resonance.rs#full_resonance_renders_finite_on_every_filter_type	
 M31-10	31	Filter section	Filter TYPE button plus three display dials set Type, KBD Track and Drive	partial	crates/nord-gui/src/modern_ui/bays/synth/osc_filter.rs	type chips and a Drive knob; no KBD Track control
 M31-11	31	Filter section	LP M transistor ladder emulation, 24 dB resonant, keeps more low end	tested	crates/nord-core/src/synth/dsp.rs#test_zdf_ladder24_attenuates_high_frequencies	Ladder chip; low-end retention not asserted
-M31-12	31	Filter section	LP+HP: parallel 12 dB low-pass and high-pass	partial	crates/nord-core/src/synth/tests_strip.rs#stage3_reads_the_chip_cutoff_not_the_fitted_lp12_factor	opt-in only (--synth-stage3); default plays it as LP12; no UI chip
-M31-13	31	Filter section	With LP+HP the FREQ knob is the LP cutoff and RES the HP cutoff	partial	crates/nord-core/src/synth/fw_stage3.rs	opt-in only; default treats RES as resonance
+M31-12	31	Filter section	LP+HP: parallel 12 dB low-pass and high-pass	partial	crates/nord-core/src/synth/tests_strip.rs#stage3_reads_the_chip_cutoff_not_the_fitted_lp12_factor	stage is the default since D1595 (--legacy-synth-stage3 plays LP12); no UI chip
+M31-13	31	Filter section	With LP+HP the FREQ knob is the LP cutoff and RES the HP cutoff	partial	crates/nord-core/src/synth/fw_stage3.rs	stage is the default since D1595; no test of the RES role; no UI relabel
 M31-14	31	Filter section	LP12: 12 dB/oct low-pass keeping more harmonics	untested	crates/nord-core/src/synth/fw_filter.rs	chip and engine model; no LP12-specific response test found
 M31-15	31	Filter section	LP24: 24 dB/oct steeper low-pass	untested	crates/nord-core/src/synth/fw_filter.rs	no LP24-specific slope test found
 M31-16	31	Filter section	Resonance on LP filters emphasizes around cutoff and thins the sound	untested	crates/nord-core/src/synth/fw_filter.rs	test covers stability rather than the response; no test of the emphasis itself

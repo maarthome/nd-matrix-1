@@ -25,7 +25,7 @@ All dB figures are native against the LLE, not against hardware, unless said oth
 | 11 | 16, 27 | Real time: B3 Bass and Farfisa stages; LLE as a live engine | d, f | 6; LLE NO-GO | Fast Bass at 0.81 ms paced is accepted (D1489, owner 2026-12-25: no new thread, no added latency). Exact Bass and one core still over; Phase 8 gates |
 | 12 | 4, 5, 11 | Aux KB / Extern velocity curves; mouse velocity | b, e, f | no factory size | `--firmware-velocity-curves`; D084 is `proposed` |
 
-Also open, not sized: the 56 voice pool of sample layers ([synth-voice-pool](synth-voice-pool.md) s2.2); program LFO on the Master Clock (#1558, 7 programs); HighPass / BandPass Drive 2nd harmonic (LLE has 16 to 23 dB more, [synth-filter-drive](synth-filter-drive.md)); delay feedback effects (`ENS`, `VIBE`, `CHOR`, `SPACE` default since D1592, `FLAM` opt-in until OQ92; a hardware note would confirm that the dry note is processed, and the delay's feedback all-pass words per type are not ported, a, e).
+Also open, not sized: the 56 voice pool of sample layers ([synth-voice-pool](synth-voice-pool.md) s2.2); HighPass / BandPass Drive 2nd harmonic (LLE has 16 to 23 dB more, [synth-filter-drive](synth-filter-drive.md)); delay feedback effects (`ENS`, `VIBE`, `CHOR`, `SPACE` default since D1592, `FLAM` opt-in until OQ92; a hardware note would confirm that the dry note is processed, and the delay's feedback all-pass words per type are not ported, a, e).
 
 Not ported outside the audio engine: MIDI and menu gaps (`ns4-m1dv`, in progress). Host parameters for synth, organ and piano (`ns4-4w9l`, `ns4-h7he`) and the Clav rocker in the Modern UI (`ns4-r0ck`) are done.
 
