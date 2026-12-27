@@ -58,6 +58,8 @@ pub mod program_params;
 mod reset_ped_pos_tests;
 #[cfg(test)]
 mod reset_tests;
+#[cfg(test)]
+mod restored_source_tests;
 pub mod saved_sound;
 pub mod settings_params;
 pub mod shared_sounds;
