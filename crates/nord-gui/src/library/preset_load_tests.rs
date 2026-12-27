@@ -144,6 +144,17 @@ fn a_midi_preset_leaves_an_off_section_off_and_is_not_sent_back() {
 }
 
 #[test]
+fn a_failed_midi_load_leaves_no_mark_behind() {
+    let (mut lib, _) = open(true);
+    let (audio, _rx) = AudioHandle::new();
+    let mut panel = Stage4PanelState::default();
+    panel.program_ui.midi_preset = Some((PresetSection::Organ, "gone.ns4o".to_string()));
+    lib.load_preset_entry(PresetSection::Organ, "gone.ns4o", None, &mut panel, &audio);
+    assert!(lib.error_message.is_some());
+    assert_eq!(panel.program_ui.midi_preset, None);
+}
+
+#[test]
 fn a_preset_picked_here_is_announced_with_the_opt_in() {
     let (mut lib, _) = open(true);
     let (audio, rx) = AudioHandle::new();

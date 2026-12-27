@@ -86,6 +86,13 @@ impl BackupLibraryState {
         panel: &mut Stage4PanelState,
         audio: &AudioHandle,
     ) {
+        // A preset asked for over MIDI switches no section on and is not sent back.
+        // Taken before any early return, so a failed load leaves no mark behind.
+        let by_midi = panel
+            .program_ui
+            .midi_preset
+            .take_if(|(s, e)| *s == section && e == entry)
+            .is_some();
         if section == PresetSection::Synth {
             // A single-layer load supersedes only that layer's pending sample.
             match single {
@@ -103,12 +110,6 @@ impl BackupLibraryState {
                 return;
             }
         };
-        // A preset asked for over MIDI switches no section on and is not sent back.
-        let by_midi = panel
-            .program_ui
-            .midi_preset
-            .take_if(|(s, e)| *s == section && e == entry)
-            .is_some();
         let refs = self.resolve_refs(self.bank_of(entry), |a| preset.resolve_sounds(a));
         self.notices.extend(missing_sounds(&preset, single, &refs));
         let applied = if by_midi && !section_on(panel, section) {

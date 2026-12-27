@@ -16,7 +16,7 @@ Chapter 10 (p.54-56) of [manual-audit-2026-12-27](../docs/research/manual-audit-
 Every behaviour of the MIDI chapter works and has a test.
 
 ## Acceptance Criteria
-- [x] Missing: preset Program Change received (M56-20..22, 26) and sent (M56-24, 25), release velocity sent (M56-14)
+- [x] Missing: preset Program Change received (M56-20..22, 26), preset change sent (M56-25), release velocity sent (M56-14)
 - [x] Untested rows have a test (M56-13, 15)
 - [x] Stale rows re-checked against main
 - [ ] Missing: Extern and Aux KB values stored per program (M54-14, M55-06; belongs with the Menus storage work)
@@ -30,7 +30,7 @@ Every behaviour of the MIDI chapter works and has a test.
 The physical instrument; firmware checks of the preset Program Change behaviour.
 
 ## Summary of Changes
-- Opt-in "Preset and Live Program Change" (Settings, MIDI): preset banks MSB 2-4 are loaded and sent, Live slots are sent. A section that is off stays off.
+- Opt-in "Preset and Live Program Change" (Settings, MIDI): preset banks MSB 2-4 are loaded and sent. The Live slot send is wired but no control reaches it (M56-24 stays partial). A section that is off stays off.
 - The keyboard path transmits the release velocity.
 - Tests for keyboard controller transmit, organ velocity, release velocity on MIDI In, Extern channel.
 - Spec: the plugin MIDI learn limit on saved controller positions.
