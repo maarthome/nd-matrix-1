@@ -52,3 +52,13 @@ Default sound changes without a firmware or LLE check; the synth chapter; sample
 - Size letter after the model name; `Misc` chip label; Dyno chips dimmed on non-electric types.
 - The classic panel dial follows a model whose header name differs from its file name.
 - Tests for M23-01, M23-12, M24-04, M24-13, M26-02, M26-21 to M26-24, M26-30.
+
+## Handover
+State: draft PR 1922 (branch `feat/piano-manual-audit`), ready for review. Rows still open are in the table above.
+
+Next steps:
+1. M24-18, M24-20, M24-21: TYPE loads a model of the type and a model stepper in the Piano bay.
+2. M24-12, M25-01, M25-04, M25-10: Piano preset store and a LIST / INFO view, after PR 1880.
+3. The missing-piano flash is not cleared by a preset Undo or by an Init that loads no program.
+
+Commands: `python3 tools/check_manual_features.py`, `cargo test -p nord-gui --lib`, and the list in `AGENTS.md` ("Checks before pushing").
