@@ -149,8 +149,8 @@ impl SportWire {
                 })
                 .collect();
             let mut dma = Sc57x::new(0);
-            for (i, w) in image.chunks_exact(4).enumerate() {
-                let v = u32::from_le_bytes([w[0], w[1], w[2], w[3]]);
+            for (i, w) in image.as_chunks::<4>().0.iter().enumerate() {
+                let v = u32::from_le_bytes(*w);
                 if v != 0 {
                     dma.l2.write32(desc::L2_BASE + 4 * i as u32, v);
                 }
@@ -321,10 +321,15 @@ mod tests {
         0x2800_0000 + core * 0x80_0000 + 4 * word
     }
 
-    /// An L2 image with two half rings, one per entry `(channel, receive, halves)`: a transmit
-    /// half is 4 words of one core, a receive half 2 words split over both cores (2 x 2).
-    /// Returns the image and the `(channel, DSCPTR_NXT, CFG)` register writes.
-    fn chip_l2(rings: &[(u32, bool, [(u32, u32); 2])]) -> (Vec<u8>, Vec<(u32, u32, u32)>) {
+    /// `(channel, receive, halves as (core, word))`.
+    type Ring = (u32, bool, [(u32, u32); 2]);
+    /// `(channel, DSCPTR_NXT, CFG)`.
+    type Write = (u32, u32, u32);
+
+    /// An L2 image with one two half ring per entry: a transmit half is 4 words of one core, a
+    /// receive half 2 words split over both cores (2 x 2). Returns the image and the register
+    /// writes.
+    fn chip_l2(rings: &[Ring]) -> (Vec<u8>, Vec<Write>) {
         let (mut descs, mut regs) = (Vec::new(), Vec::new());
         let mut at = TABLE;
         for &(channel, receive, halves) in rings {
