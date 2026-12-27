@@ -20,3 +20,6 @@ Releases that decay like the instrument's.
 
 ## Out of Scope
 Tuning a level to one clip.
+
+## Summary of Changes
+2026-12-27 (D1847): the engine key-up is capped against the note's measured output. No firmware law found. Still open: programs above the recordings' range, mostly through effects, and the Pedal Noise level at a lift ([piano-keyup-release-swell](../docs/research/piano-keyup-release-swell.md) s6).
