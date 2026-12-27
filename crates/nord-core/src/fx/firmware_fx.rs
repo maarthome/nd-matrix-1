@@ -118,6 +118,9 @@ pub struct FirmwareFx {
     /// Check: `every_scenario_matches_the_oracle_over_24_calls`,
     /// `rust_block_matches_the_oracle_outputs`.
     pub lp24: bool,
+    /// The `lp24` pair of a synth unit runs at `2F` (D1761, `fw_lp24_unit.rs`); off runs it at
+    /// `F` as before. `--legacy-lp24-unit-rate`.
+    pub lp24_unit_rate: bool,
     /// Default since D187: the compressor context carries the firmware's own gain-law words (SLOPE 0.75
     /// / 1.0, REDUCTION_SCALE 1/96, TABLE1 2^-16, LOG_GAIN 6.0, read from the FX image row and not
     /// written by the ARM or the routine) instead of the ASSUMED ones (`fw_params::CMP_SLOPE`).
@@ -432,6 +435,7 @@ impl FirmwareFx {
         eq: false,
         mod2: false,
         lp24: false,
+        lp24_unit_rate: false,
         compressor_row: false,
         compressor_limiter: false,
         mod1_unit_calls: false,
@@ -508,6 +512,7 @@ impl FirmwareFx {
         eq: true,
         mod2: true,
         lp24: true,
+        lp24_unit_rate: true,
         compressor_row: true,
         compressor_limiter: true,
         mod1_unit_calls: false,

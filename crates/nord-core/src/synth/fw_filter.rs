@@ -284,11 +284,36 @@ impl FwCoefs {
         resonance: f32,
         sample_rate: f32,
     ) -> Self {
+        Self::from_params_with(kind, cutoff_hz, resonance, sample_rate, false)
+    }
+
+    /// [`Self::from_params`] with the D1731 path chosen: `oversample` on
+    /// (`--synth-ladder-oversample`) steps an open ladder twice per sample below 48 kHz.
+    #[inline]
+    pub fn from_params_with(
+        kind: FwFilterType,
+        cutoff_hz: f32,
+        resonance: f32,
+        sample_rate: f32,
+        oversample: bool,
+    ) -> Self {
         let pos = TablePos::from_resonance(resonance);
         let r = cutoff_to_r(cutoff_hz, sample_rate);
         let mut co = Self::new(kind, r, pos);
         if kind == FwFilterType::Ladder {
-            co.ladder = LadderCoefs::at_host_rate(r, pos, sample_rate);
+            // A cutoff above this host's ceiling, below the 48 kHz one, only happens on a host
+            // under 48 kHz: the ladder then runs at twice the rate and keeps the corner and
+            // resonance of a 48 kHz host (D1731). Every other case is one step per sample.
+            let fs = if oversample
+                && cutoff_hz > FW_CUTOFF_MAX_FRACTION * sample_rate
+                && sample_rate < crate::fx::CANON_RATE_HZ
+            {
+                2.0 * sample_rate
+            } else {
+                sample_rate
+            };
+            co.ladder = LadderCoefs::at_host_rate(cutoff_to_r(cutoff_hz, fs), pos, fs);
+            co.ladder.oversample = fs != sample_rate;
         }
         if kind != FwFilterType::Stage3 {
             return co;

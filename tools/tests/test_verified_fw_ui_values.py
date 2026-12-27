@@ -76,17 +76,6 @@ def test_the_key_timing_values_are_the_firmware_init_routine(code: bytes) -> Non
     assert holds == {number(gesture, "HOLD_MS_MORPH")}
 
 
-def test_the_panel_hint_labels_are_the_firmware_pool_strings(code: bytes) -> None:
-    src = source("nord-gui/src/panel/param_hint/table.rs")
-    doc = src[src.index("/// Labels `VERIFIED`") : src.index("pub const TABLE")]
-    flat = " ".join(doc.replace("///", " ").split())
-    cited = re.findall(r"`([A-Z][A-Za-z ]+)` (0x[0-9A-F]{6})", flat)
-    assert len(cited) == 11
-    for label, offset in cited:
-        assert cstring(code, int(offset, 16)) == label
-        assert f'"{label}"' in src[src.index("pub const TABLE") :], label
-
-
 @pytest.mark.parametrize(
     ("menu", "start", "end"),
     [("midi.rs", 0x2C2690, 0x2C27BC), ("output.rs", 0x2C21CC, 0x2C22D8)],

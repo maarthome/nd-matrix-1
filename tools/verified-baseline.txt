@@ -3,7 +3,6 @@
 crates/nord-core/src/synth/fw_shape.rs :: const FOUR_THIRDS :: no check named
 crates/nord-core/src/synth/fw_super2.rs :: const BAND_CLIP :: no check named
 crates/nord-core/src/synth/fw_sync1.rs :: const FOUR_THIRDS :: no check named
-crates/nord-core/src/synth/voice_pool.rs :: fn pooled :: no check named
 crates/nord-core/tests/oracle_stage_b.rs :: const KERNEL_TOL :: no check named
 crates/nord-core/tests/oracle_stage_b.rs :: fn pos_word :: no check named
 crates/nord-core/tests/oracle_sy_voice.rs :: const START_POS :: no check named
