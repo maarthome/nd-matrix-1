@@ -6,7 +6,7 @@
 //! bytes at the 31250 baud line rate instead of all at once. Pedals go in as their CC numbers
 //! (`pedal_cc`): CC 64, 66 and 67 are the three pedal events of the firmware's MIDI controller
 //! dispatch (VERIFIED: the compared numbers, and that CC 11 makes the ARM send DSP words,
-//! `tests/fw_values_panel.rs`). EMPIRICAL (`docs/research/pedals-firmware.md` s2, s3, harness runs):
+//! `the_controller_dispatch_compares_the_pedal_numbers_the_input_sends`). EMPIRICAL (`docs/research/pedals-firmware.md` s2, s3, harness runs):
 //! CC 11 writes the control-pedal words and the firmware acts on CC 64 only for the exact values 0, 64 and 127 (s3), so a continuous
 //! pedal depth must be reduced to those before it is sent. The pedal jack path is not observable
 //! (s7). Panel events go to

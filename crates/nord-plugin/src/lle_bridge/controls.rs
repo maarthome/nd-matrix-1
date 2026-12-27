@@ -22,8 +22,9 @@ impl HostControl {
     }
 }
 
-/// `(host parameter id, firmware pot name)`. EMPIRICAL: the pot names and ids (see
-/// [`nord_core::lle_io::panel_pots`]). ASSUMED: that the parameter's normalised value is the pot
+/// `(host parameter id, firmware pot name)`. VERIFIED: the pot names and ids (see
+/// [`nord_core::lle_io::panel_pots`], `tools/arm_panel_controls.py check`;
+/// `every_entry_is_a_host_parameter_with_a_pot`). ASSUMED: that the parameter's normalised value is the pot
 /// travel (`synth_filter_cutoff` and `synth_filter_resonance` use the plugin's own tapers, not
 /// compared with the firmware's); that the organ drawbars are layer A's (the pots edit the
 /// focused layer, and the plugin sends no focus).
