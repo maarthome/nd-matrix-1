@@ -30,6 +30,7 @@ pub mod shared_prefs;
 mod shell;
 pub mod shortcuts;
 pub mod state;
+pub mod synth_filter;
 pub mod synth_tabs;
 pub mod synth_view;
 pub mod theme;

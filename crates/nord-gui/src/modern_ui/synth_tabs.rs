@@ -7,6 +7,7 @@
 
 use super::arp_pattern::ArpPattern;
 use super::state::ModernUiState;
+use super::synth_filter::SynthFilter;
 use nord_core::cbin::SynthLayerDecoded;
 use nord_core::synth_types::{ArpMode, LfoDestination, LfoShape};
 
@@ -71,6 +72,7 @@ pub struct SynthTabs {
     pub arp_pattern: ArpPattern,
     pub vibrato_idx: usize,
     pub priority_idx: usize,
+    pub filter: SynthFilter,
 }
 
 impl Default for SynthTabs {
@@ -94,6 +96,7 @@ impl Default for SynthTabs {
             arp_pattern: ArpPattern::default(),
             vibrato_idx: 0,
             priority_idx: 0,
+            filter: SynthFilter::default(),
         }
     }
 }
@@ -119,6 +122,7 @@ impl SynthTabs {
             arp_pattern: m.arp_pattern,
             vibrato_idx: m.synth_vibrato_idx,
             priority_idx: m.synth_priority_idx,
+            filter: m.synth_filter,
         }
     }
 
@@ -141,6 +145,7 @@ impl SynthTabs {
         m.arp_pattern = self.arp_pattern;
         m.synth_vibrato_idx = self.vibrato_idx;
         m.synth_priority_idx = self.priority_idx;
+        m.synth_filter = self.filter;
     }
 
     /// The values a loaded program stores for one layer.
@@ -166,6 +171,7 @@ impl SynthTabs {
             arp_pattern: ArpPattern::from_decoded(l),
             vibrato_idx: vibrato_idx(l.vibrato_mode),
             priority_idx: usize::from(l.voice_priority.min(2)),
+            filter: SynthFilter::from_decoded(l),
         }
     }
 }
