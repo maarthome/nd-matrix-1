@@ -293,4 +293,11 @@ mod tests {
             assert_eq!(img.imm(0x24864A), INC_CEIL.to_bits());
         });
     }
+    #[test]
+    fn increment_ceiling_equals_the_listing_immediate() {
+        use crate::dsp_image::synth_words as fw;
+        fw::with_core(fw::ORG_CORE2, |m| {
+            assert_eq!(m.imm(0x24_864A), INC_CEIL.to_bits());
+        });
+    }
 }

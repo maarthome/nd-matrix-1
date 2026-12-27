@@ -149,4 +149,24 @@ mod tests {
             assert!((w.own[0] - 0.923_88).abs() < 5e-6 && (w.cross[0] - 0.382_68).abs() < 5e-6);
         }
     }
+    /// The ARM's words of FM strip type 49 (`synth-p-words.csv`, `p_unison.rs`): ratio pairs of
+    /// `UNISON_VOICES`, pan weights `cos` / `sin(pi / 8)`, level against one voice.
+    #[test]
+    fn ratios_weights_and_level_equal_the_arm_capture() {
+        let words = crate::synth::p_unison::stage_unison(49).expect("FM type");
+        for (unison, mix) in words.mix.iter().enumerate().skip(1) {
+            let count = crate::synth_tables::UNISON_VOICE_COUNT[unison];
+            let ratios: Vec<u32> = mix.ratios.iter().flatten().map(|r| r.to_bits()).collect();
+            for v in &crate::synth_tables::UNISON_VOICES[unison][..count] {
+                assert!(ratios.contains(&v.ratio.to_bits()), "unison {unison}");
+            }
+            let (cos, sin) = (0.923_879_5f32, 0.382_683_43f32);
+            assert!((mix.own[0][0] - cos).abs() < 2e-7);
+            assert!((mix.cross[0][0] - sin).abs() < 2e-7);
+            assert!(
+                (super::voice_gain(count) - mix.gain).abs() < 1e-6,
+                "unison {unison}"
+            );
+        }
+    }
 }

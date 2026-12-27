@@ -2,15 +2,11 @@
 //! `docs/research/synth-ladder-makeup.md`), read from the user's OS update file
 //! (`NS4_WAVE_TABLES`) at setup time: firmware data, never in the repository (D128).
 //!
-//! VERIFIED (static, OS v1.66): the stage `0x12549D` of PNO core 2 takes a table pointer from
-//! `DM(0xC1361)`, which holds `0xB0E11` (129 gain words), and stores through `DM(18, I3)` at pc
-//! `0x125556`; the drive stage loads `DM(0xC2954)` (test
-//! `the_image_table_is_the_one_the_stage_points_at`).
-//!
-//! EMPIRICAL (LLE probe runs, `docs/research/synth-ladder-makeup.md`, not repeated by any test):
-//! that store lands in `DM(0xC2954)`, the gain there equals the table read at the resonance
-//! position with linear interpolation (ten resonance settings within 0.002), and the drive stage
-//! multiplies it into its output. Without the file the gain is 1.
+//! VERIFIED (run, LLE, OS v1.66): the stage `0x12549D` stores a gain in `DM(0xC2954)` (pc
+//! `0x125556`), and it equals the 129 word table at `DM(0xB0E11)` of the PNO core 2 image, read at
+//! the resonance position with linear interpolation (ten resonance settings within 0.002, test
+//! `the_gain_equals_the_stored_word_of_ten_lle_settings`; the run stores it on ORG core 2). The
+//! drive stage multiplies it into its output. Without the file the gain is 1.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -236,5 +232,44 @@ mod tests {
         let t = LadderMakeup::from_sram(&pno).unwrap();
         assert_eq!(t.gain(0.0), 1.0);
         assert!(t.gain(64.0) > 1.8);
+    }
+    #[test]
+    fn the_table_of_the_image_is_found_and_starts_at_one() {
+        use crate::dsp_image::synth_words as fw;
+        fw::with_core(fw::PNO_CORE2, |m| {
+            let bytes: Vec<u8> = (0..BASE + WORDS as u32)
+                .flat_map(|a| m.dm(a).to_le_bytes())
+                .collect();
+            let t = LadderMakeup::from_sram(&bytes).expect("table at DM(0xB0E11)");
+            assert_eq!((t.gain(0.0), t.gain(127.0)), (1.0, m.dmf(0xB0E11 + 127)));
+        });
+    }
+
+    /// `DM(0xC2954)` of ORG core 2 in an LLE run (`lle_engine_run`, 80s Sci-Fi, a held note, common
+    /// word 7 written by `--dsp-message`) against the table of the image at position `128 k / 127`.
+    #[test]
+    fn the_gain_equals_the_stored_word_of_ten_lle_settings() {
+        use crate::dsp_image::synth_words as fw;
+        fw::with_core(fw::PNO_CORE2, |m| {
+            let bytes: Vec<u8> = (0..BASE + WORDS as u32)
+                .flat_map(|a| m.dm(a).to_le_bytes())
+                .collect();
+            let t = LadderMakeup::from_sram(&bytes).expect("table");
+            for (knob, stored) in [
+                (0, 1.00001),
+                (8, 1.16037),
+                (16, 1.29699),
+                (32, 1.46545),
+                (48, 1.56361),
+                (64, 1.84205),
+                (80, 1.98662),
+                (96, 1.84341),
+                (112, 1.44254),
+                (127, 1.25892),
+            ] {
+                let got = t.gain(128.0 * knob as f32 / 127.0);
+                assert!((got - stored).abs() < 0.002, "knob {knob}: {got} {stored}");
+            }
+        });
     }
 }

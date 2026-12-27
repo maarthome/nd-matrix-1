@@ -9,6 +9,7 @@
 //!
 //! Checks of the law: `the_slot_reproduces_every_captured_dispatch_row` (ARM rows),
 //! `firmware_sum_clamps_the_total_not_each_source`, `test_morph_parameter_additive_and_clamped`.
+//! Checked by `tests::firmware_weight_reproduces_the_arm_run`.
 
 use crate::cbin::{MorphDeltas, SynthLayerDecoded, LFO_RATE_HZ_TABLE};
 use crate::morph::{MorphControllers, MorphParameter};

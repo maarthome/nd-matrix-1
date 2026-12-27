@@ -142,4 +142,19 @@ mod tests {
             assert_eq!(range.next().unwrap().parse::<i32>(), Ok(max), "{name}");
         }
     }
+
+    #[test]
+    fn the_range_is_the_firmware_edit_range() {
+        const PARAMS: &str = include_str!("../../../../docs/research/arm-edit-params.csv");
+        for name in ["A", "B", "C"] {
+            let name = format!(",Edt_SynCom_kLayerPanSyn{name},");
+            let row = PARAMS.lines().find(|l| l.contains(&name)).unwrap();
+            let cell = |k: usize| row.split(',').nth(k).unwrap().parse::<i8>().unwrap();
+            assert_eq!(
+                (cell(4), cell(5)),
+                (-LAYER_PAN_MAX, LAYER_PAN_MAX),
+                "{name}"
+            );
+        }
+    }
 }
