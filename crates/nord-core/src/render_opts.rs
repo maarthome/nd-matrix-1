@@ -826,6 +826,9 @@ pub struct FirmwareOptions {
     /// `--synth-unison-sync`: `SynthLayer::unison_sync` (analog unison voices start in phase).
     /// Opt-in (D1595): the chip starts in phase only on the first note after a load.
     pub synth_unison_sync: bool,
+    /// Opt-in `--synth-drive-filter-off` (D1595): `SynthLayer::fw_drive_filter_off`, the Filter
+    /// Drive stage on a layer whose filter is off (ASSUMED).
+    pub synth_drive_filter_off: bool,
     /// `--synth-layer-pan`: `SynthLayer::layer_pan_law` (the program's synth layer pan is heard).
     pub synth_layer_pan: bool,
     /// `--synth-fw-shape`: `SynthLayer::fw_shape_waves` (Shape saw stage; Shape triangle does not
@@ -1090,6 +1093,7 @@ impl Default for FirmwareOptions {
             synth_stage_unison: false,
             legacy_synth_stage_unison: false,
             synth_unison_sync: false,
+            synth_drive_filter_off: false,
             synth_layer_pan: false,
             synth_fw_shape: false,
             synth_fw_rare_waves: false,
@@ -1187,6 +1191,7 @@ impl FirmwareOptions {
             synth_stage_unison: false,
             legacy_synth_stage_unison: true,
             synth_unison_sync: false,
+            synth_drive_filter_off: false,
             synth_layer_pan: false,
             synth_fw_shape: false,
             synth_fw_rare_waves: false,
@@ -1375,6 +1380,7 @@ impl FirmwareOptions {
             synth_stage_unison: false,
             legacy_synth_stage_unison: false,
             synth_unison_sync: false,
+            synth_drive_filter_off: false,
             synth_layer_pan: false,
             synth_fw_shape: false,
             synth_fw_rare_waves: false,
@@ -1830,6 +1836,7 @@ impl FirmwareOptions {
             o.synth_stage_unison = false;
         }
         o.synth_unison_sync |= has("--synth-unison-sync");
+        o.synth_drive_filter_off |= has("--synth-drive-filter-off");
         o.synth_layer_pan |= has("--synth-layer-pan");
         if o.synth_stage_unison {
             // a named but unusable OS update file is an error, as for the WAVE tables; an unset
@@ -2721,8 +2728,11 @@ impl FirmwareOptions {
         engine.synth_b.stage_unison = self.synth_stage_unison;
         engine.synth_c.stage_unison = self.synth_stage_unison;
         engine.synth_a.unison_sync = self.synth_unison_sync;
+        engine.synth_a.fw_drive_filter_off = self.synth_drive_filter_off;
         engine.synth_b.unison_sync = self.synth_unison_sync;
+        engine.synth_b.fw_drive_filter_off = self.synth_drive_filter_off;
         engine.synth_c.unison_sync = self.synth_unison_sync;
+        engine.synth_c.fw_drive_filter_off = self.synth_drive_filter_off;
         engine.synth_a.layer_pan_law = self.synth_layer_pan;
         engine.synth_b.layer_pan_law = self.synth_layer_pan;
         engine.synth_c.layer_pan_law = self.synth_layer_pan;
@@ -3150,6 +3160,9 @@ impl FirmwareOptions {
         if self.synth_unison_sync {
             parts.push("unison-sync".into());
         }
+        if self.synth_drive_filter_off {
+            parts.push("drive-filter-off".into());
+        }
         if self.synth_layer_pan {
             parts.push("layer-pan".into());
         }
@@ -3399,6 +3412,20 @@ mod tests {
 
     fn from_args_no_env(a: &[String]) -> Result<FirmwareOptions, String> {
         FirmwareOptions::from_args_with_env(a, None)
+    }
+
+    #[test]
+    fn the_drive_filter_off_flag_is_opt_in_and_reaches_the_three_synth_layers() {
+        assert!(!from_args_no_env(&[]).unwrap().synth_drive_filter_off);
+        let all = from_args_no_env(&args(&["--firmware-all"])).unwrap();
+        assert!(!all.synth_drive_filter_off);
+        let o = from_args_no_env(&args(&["--synth-drive-filter-off"])).unwrap();
+        assert!(o.summary().contains("drive-filter-off"));
+        let mut e = crate::engine::Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        for s in [&e.synth_a, &e.synth_b, &e.synth_c] {
+            assert!(s.fw_drive_filter_off);
+        }
     }
 
     #[test]

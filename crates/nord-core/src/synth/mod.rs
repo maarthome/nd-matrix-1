@@ -502,6 +502,12 @@ pub struct SynthLayer {
     /// On by default (D1595, `--legacy-synth-filter-drive`): the firmware's Filter Drive stage after the filter (strip chain only,
     /// `fw_voice_drive.rs`).
     pub fw_filter_drive: bool,
+    /// Opt-in `--synth-drive-filter-off` (D1595): `fw_filter_drive` also runs on a layer whose
+    /// filter is off, with the curve of its stored filter type. ASSUMED: the chip path of a
+    /// filter-off layer was not traced, and the two factory programs with every synth layer off
+    /// that the stage moves get further from the LLE with it
+    /// (`docs/research/synth-five-default-sweep.md`).
+    pub fw_drive_filter_off: bool,
     /// The Ladder24 output gain table from the OS update file (`fw_ladder_makeup.rs`), used under
     /// `fw_filter_drive`.
     pub ladder_makeup: Option<std::sync::Arc<fw_ladder_makeup::LadderMakeup>>,
@@ -832,6 +838,7 @@ impl SynthLayer {
             fw_lfo_gen: false,
             lfo_clock_bin: None,
             fw_filter_drive: false,
+            fw_drive_filter_off: false,
             fw_ladder_law: false,
             fw_ladder_rate: false,
             fw_ladder_host_rate: true,
@@ -910,6 +917,7 @@ impl SynthLayer {
             fw_lfo_gen: false,
             lfo_clock_bin: None,
             fw_filter_drive: true,
+            fw_drive_filter_off: false,
             fw_ladder_law: true,
             fw_ladder_rate: false,
             fw_ladder_host_rate: true,

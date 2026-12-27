@@ -104,7 +104,7 @@ A later merge brought D1588 (compressor call rate) and the volume ramp of pull r
 ## Implications
 
 - The switches are not level neutral. `--synth-stage3` and `--synth-fw-fm` move the most per program, `--synth-filter-drive` moves the most programs, because the Ladder24 stage runs at Drive 0 too ([synth-filter-drive](synth-filter-drive.md)).
-- The stage also runs on a layer whose filter is off, with the curve of its stored filter type (ASSUMED). 91 programs have such a layer; `--synth-filter-drive` moves 4 of them by more than 0.5 dB (up to +3.8, `Marcus Solo J3`), from any of their layers.
+- The stage ran on a layer whose filter is off, with the curve of its stored filter type (ASSUMED), when these numbers were taken. Since 2026-12-26 that part is opt-in (section 8).
 - The defaults cost about 7 points of one core on the worst case bench.
 
 ## Follow-ups
