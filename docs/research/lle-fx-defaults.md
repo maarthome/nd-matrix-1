@@ -56,6 +56,8 @@ The seven factory programs with a synth Amp Sim, both sides with effects on, fir
 | Vintage Strings | 11.5 / 3.2 | +21.0 / +5.2 |
 | Silent Upright | oracle silent / 6.2 | oracle silent / +25.3 |
 
+The colour gap falls for every program. The level gap does not always: J3 Soul Lead goes from +4.7 to -5.0 dB, and Silent Upright, silent before, reads +25.3 dB. Neither is explained.
+
 `--dsp-threads 4` gives the same WAV as one thread (J3 Soul Lead). The chain finishing before the next pass stays ASSUMED.
 
 ## Implications

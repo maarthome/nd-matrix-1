@@ -36,7 +36,9 @@ pub fn enabled(value: Option<&str>) -> bool {
 /// The fingerprint part of a run with `ENV` set to `value`: none when it is off, so that pins made
 /// with and without the model are not compared with each other.
 pub fn fingerprint_tag(value: Option<&str>) -> Option<&'static [u8]> {
-    value.is_some_and(|v| v != "0").then_some(b"fx fir0 shared")
+    value
+        .is_some_and(|v| !v.trim().is_empty() && enabled(Some(v)))
+        .then_some(b"fx fir0 shared")
 }
 
 /// VERIFIED (core 1 `0x2424AA`): the chain head core 1 writes to `FIR0_CHNPTR`.
@@ -280,7 +282,9 @@ mod tests {
     #[test]
     fn the_tag_marks_only_runs_with_the_model() {
         assert_eq!(fingerprint_tag(None), None);
-        assert_eq!(fingerprint_tag(Some("0")), None);
+        for off in ["0", "false", " Off ", ""] {
+            assert_eq!(fingerprint_tag(Some(off)), None, "{off:?}");
+        }
         assert!(fingerprint_tag(Some("1")).is_some());
     }
 

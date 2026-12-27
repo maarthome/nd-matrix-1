@@ -323,7 +323,8 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
         Some(plan) => Some(e.set_fw_routing(plan)?),
         None => None,
     };
-    if fx_fir_wanted(std::env::var(nord_lle::fx_fir::ENV).ok().as_deref(), &names) {
+    let fir = std::env::var(nord_lle::fx_fir::ENV).ok();
+    if fx_fir_wanted(fir.as_deref().filter(|v| !v.is_empty()), &names) {
         e.set_fx_fir()?;
         let _ = writeln!(
             out,
