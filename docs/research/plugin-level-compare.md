@@ -79,6 +79,28 @@ The native piano and organ are at the firmware level (B3 3 dB under). The native
 - A video can compare programs or layers **within itself**, if its gain did not change.
 - The analog output stage is not in the OS file (OQ86).
 
+## 5. Standalone at master maximum, against a hardware video
+
+The owner tests the standalone and hears it as quiet with the master at maximum (relayed by the coordinating session).
+
+**Output path (code read).** The master knob is a linear gain `0..1` (`SetMasterVolume` clamps to 1.0), default 0.85. Maximum is unity: it cannot boost, and it is only 1.4 dB above the default. After it, the callback writes f32 samples to channels 1 and 2 of the device with no further gain. MIDI CC7 from a controller lowers the level on top of the knob (firmware taper, CC7 = 100 is -5.2 dB). The owner's `config.json`, MIDI input and operating system mixer were not available.
+
+**Measured.** The real `AudioCallback` at 48 kHz, chord C3 G3 E4 C5, against the Muziekbundel Bank A factory demo (YouTube `z0UQuhlwkWI`, from 192 s; local only, numbers only). Programs were read from the keyboard display in the video; 47 were rendered (3 names not matched).
+
+| Signal, median over programs | Peak dBFS | RMS dBFS | LUFS |
+|---|---:|---:|---:|
+| Video segments | -0.2 | -17.7 | -14.7 |
+| App, velocity 64, master max | -14.3 | -30.1 | -26.9 |
+| App, velocity 100, master max | -8.9 | -25.8 | -22.3 |
+| App, velocity 127, master max | -6.8 | -23.7 | -20.0 |
+| App, velocity 100, master default | -10.3 | -27.3 | -23.7 |
+
+The whole demo part of the video is -14.0 LUFS with peaks at full scale.
+
+- As played back, the app is about 5 to 12 LU quieter than this video (velocity 127 to 64). This is what a listener compares.
+- It is **not** evidence of a gain error: the video is mastered to the usual streaming loudness, and its recording gain is unknown.
+- Program to program differences could not be checked: the notes played in the video are not known. With a fixed chord the correlation is 0.18 and the difference has an SD of 3.9 dB, which says nothing either way.
+
 ## Follow-ups
 
 - Find the cause of the 2 programs that still differ in the plugin.
