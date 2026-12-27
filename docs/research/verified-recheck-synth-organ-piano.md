@@ -24,7 +24,7 @@ Line numbers are those of the commit each table was made at (near `0fefef30` or 
 |---|---|---|
 | Organ | `research/verified-recheck-organ` | draft PR #1781 |
 | Piano | `research/verified-recheck-piano` | draft PR #1782 |
-| Synth | `research/verified-recheck-synth` | draft PR |
+| Synth | `research/verified-recheck-synth` | draft PR #1786 |
 | B3 value fix | `fix/b3-fw-fold-and-perc` | pushed, no PR: it edits files that #1558, #1595 and #1726 change |
 
 Held back from the PRs because a PR up to #1726 changes the file: `docs/specs/organ-engine.md`, `docs/specs/piano-engine.md`, `docs/specs/synth-engine.md`, `crates/nord-core/src/synth/voice_pool.rs`. A row marked CHECK FIXED in one of these files is not in a PR; it is on the `-held` branch of its area. PRs opened after the work was done (for example #1745) also touch some edited files.
