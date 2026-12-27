@@ -12,6 +12,9 @@ use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, Ui,
 use nord_core::midi::MidiEvent;
 
 /// Renders the collapsible performance footer (status bar + Expression module + Keybed).
+/// Keys are never shorter than this.
+const MIN_KEYBED_HEIGHT: f32 = 84.0;
+
 pub fn render_footer(
     ui: &mut Ui,
     state: &mut Stage4PanelState,
@@ -100,7 +103,7 @@ pub fn render_footer(
     ui.add_space(4.0);
     ui.horizontal(|ui| {
         // Left: Ergonomic Expression Module (HTML-matched segmented [Wheels|XY Pad] & [±2|±7|±12])
-        egui::Frame::NONE
+        let module = egui::Frame::NONE
             .fill(theme::bg_surface())
             .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
             .corner_radius(CornerRadius::same(6))
@@ -216,13 +219,15 @@ pub fn render_footer(
                     }
                 });
             });
+        let module_bottom = module.response.rect.bottom();
 
         // Right: 4-Zone Split Rail + Interactive Keybed (C2..C6)
         ui.vertical(|ui| {
             let w = ui.available_width().max(200.0);
             render_zone_rail(ui, state, modern, w);
             ui.add_space(3.0);
-            render_keybed(ui, state, audio, w, 84.0);
+            let height = (module_bottom - ui.cursor().top()).max(MIN_KEYBED_HEIGHT);
+            render_keybed(ui, state, audio, w, height);
         });
     });
 }

@@ -20,8 +20,11 @@ impl SectionCard {
         let target_w = (ui.available_width() - 18.0).max(200.0);
         let resp = module_card_frame().show(ui, |ui| {
             ui.set_width(target_w);
-            ui.set_min_height(target_h);
             add_contents(ui);
+            let used = ui.min_rect().height();
+            note_height(ui.ctx(), used);
+            // `set_min_height` counts from the cursor, which is now under the content.
+            ui.expand_to_include_y(ui.min_rect().top() + target_h);
         });
         let r = resp.response.rect;
         let bar = egui::Rect::from_min_max(
@@ -31,6 +34,22 @@ impl SectionCard {
         ui.painter()
             .rect_filled(bar, CornerRadius::same(tokens::R_CAP), accent);
     }
+}
+
+fn tallest_id() -> egui::Id {
+    egui::Id::new("ndm1_tallest_card")
+}
+
+fn note_height(ctx: &egui::Context, used: f32) {
+    ctx.data_mut(|d| {
+        let tallest = d.get_temp_mut_or::<f32>(tallest_id(), 0.0);
+        *tallest = tallest.max(used);
+    });
+}
+
+/// The tallest content of the [`SectionCard`]s shown since the last call, and forgets it.
+pub fn take_tallest_card(ctx: &egui::Context) -> f32 {
+    ctx.data_mut(|d| d.remove_temp::<f32>(tallest_id()).unwrap_or(0.0))
 }
 
 /// The card frame of a section strip.

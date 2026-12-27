@@ -19,7 +19,16 @@ pub const SCOPE_HEIGHT: f32 = 40.0;
 pub const SELECT_HEIGHT: f32 = 24.0;
 pub const FIELD_HEIGHT: f32 = 22.0;
 pub const MORPH_PILL: Vec2 = Vec2::new(104.0, 22.0);
-pub const CHIP_MIN: Vec2 = Vec2::new(22.0, 21.0);
+/// Chips, the header field and the section power button are all this high.
+pub const CHIP_MIN: Vec2 = Vec2::new(22.0, 22.0);
+/// Row height of the top bar and the ribbon: every group is centred on it.
+pub const BAR_HEIGHT: f32 = 24.0;
+/// Height of the preset browser's toolbar controls.
+pub const TOOLBAR_HEIGHT: f32 = 26.0;
+/// Knob diameter in the effect cards, so the labels of one card row share a baseline.
+pub const KNOB_SMALL: f32 = 24.0;
+/// Width of the caption column in front of a row of chips.
+pub const CAPTION_WIDTH: f32 = 70.0;
 pub const LAYER_LETTER: Vec2 = Vec2::new(20.0, 18.0);
 pub const ZONE_BUTTON: Vec2 = Vec2::new(15.0, 16.0);
 pub const FLAG_BUTTON: Vec2 = Vec2::new(20.6, 16.0);

@@ -217,20 +217,29 @@ pub fn render_modern_ui(
                             }
                             EffectiveLayout::Stacked => {
                                 ui.spacing_mut().item_spacing.x = 10.0;
-                                ui.columns(2, |cols| {
-                                    bays::render_organ_bay(&mut cols[0], state, modern, audio);
-                                    bays::render_piano_bay(
-                                        &mut cols[1],
-                                        state,
-                                        modern,
-                                        audio,
-                                        library,
-                                    );
+                                bays::equal_row(ui, 0, row_h, |ui| {
+                                    ui.columns(2, |cols| {
+                                        bays::render_organ_bay(&mut cols[0], state, modern, audio);
+                                        bays::render_piano_bay(
+                                            &mut cols[1],
+                                            state,
+                                            modern,
+                                            audio,
+                                            library,
+                                        );
+                                    });
                                 });
                                 ui.add_space(10.0);
-                                ui.columns(2, |cols| {
-                                    bays::render_synth_bay(&mut cols[0], state, modern, audio);
-                                    bays::render_effects_bay(&mut cols[1], state, modern, audio);
+                                bays::equal_row(ui, 1, row_h, |ui| {
+                                    ui.columns(2, |cols| {
+                                        bays::render_synth_bay(&mut cols[0], state, modern, audio);
+                                        bays::render_effects_bay(
+                                            &mut cols[1],
+                                            state,
+                                            modern,
+                                            audio,
+                                        );
+                                    });
                                 });
                             }
                             EffectiveLayout::Compact => match modern.active_section_tab {

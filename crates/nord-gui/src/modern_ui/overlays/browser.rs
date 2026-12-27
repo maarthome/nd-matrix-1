@@ -6,6 +6,7 @@ use super::paint_backdrop;
 use crate::audio::{AudioCommand, AudioHandle, OrganEdit};
 use crate::library::BackupLibraryState;
 use crate::modern_ui::state::{BrowserScope, ModernUiState, PickTarget};
+use crate::modern_ui::theme::tokens;
 use crate::modern_ui::theme::{
     self, dim_accent, ACCENT_FX, ACCENT_GOLD, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH,
     ACCENT_WARN, TEXT_MUTED,
@@ -162,7 +163,7 @@ pub fn render_preset_browser(
                                 let txt = if active { theme::text_primary() } else { TEXT_MUTED };
                                 if ui
                                     .add_sized(
-                                        [0.0, 20.0],
+                                        [0.0, tokens::TOOLBAR_HEIGHT - 6.0],
                                         egui::Button::new(
                                             egui::RichText::new(lbl)
                                                 .size(10.0)
@@ -189,7 +190,7 @@ pub fn render_preset_browser(
                 ui.add(
                     egui::TextEdit::singleline(&mut modern.browser_query)
                         .hint_text("Search presets, engines, or tags...")
-                        .margin(egui::Margin::symmetric(10, 6))
+                        .margin(egui::Margin::symmetric(10, 5))
                         .desired_width(search_w),
                 );
 
@@ -209,7 +210,7 @@ pub fn render_preset_browser(
                                 })
                                 .size(10.5),
                             )
-                            .min_size(Vec2::new(54.0, 24.0)),
+                            .min_size(Vec2::new(54.0, tokens::TOOLBAR_HEIGHT)),
                         )
                         .on_hover_cursor(egui::CursorIcon::PointingHand)
                         .on_hover_text("Merge another .ns4b bank or sample pack into the catalog")
@@ -220,7 +221,7 @@ pub fn render_preset_browser(
                     if ui
                         .add(
                             egui::Button::new(egui::RichText::new("+ New").size(10.5))
-                                .min_size(Vec2::new(50.0, 24.0)),
+                                .min_size(Vec2::new(50.0, tokens::TOOLBAR_HEIGHT)),
                         )
                         .clicked()
                     {
@@ -250,7 +251,7 @@ pub fn render_preset_browser(
                             )
                             .fill(fav_fill)
                             .stroke(Stroke::new(1.0_f32, fav_border))
-                            .min_size(Vec2::new(72.0, 24.0)),
+                            .min_size(Vec2::new(72.0, tokens::TOOLBAR_HEIGHT)),
                         )
                         .clicked()
                     {

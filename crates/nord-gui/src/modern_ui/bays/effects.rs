@@ -8,6 +8,7 @@ use crate::audio::{AudioHandle, FxEdit};
 use crate::modern_ui::fx_focus::modern_fx_slot;
 use crate::modern_ui::fx_modes;
 use crate::modern_ui::state::ModernUiState;
+use crate::modern_ui::theme::tokens;
 use crate::modern_ui::theme::ACCENT_FX;
 use crate::modern_ui::widgets::{arc_knob, chip_button, led_dot, modern_select, power_button};
 use crate::panel::ui_state::fx::{ChainUi, Tone, Unit, MOD1, MOD2, REVERB};
@@ -61,6 +62,11 @@ fn commit(state: &mut Stage4PanelState, audio: &AudioHandle, slot: u8, new: Chai
     fx_modes::send_edits(state, audio, out);
     true
 }
+
+/// Heights of the second and third card rows, a little over the taller card of each, so the two
+/// frames of a row end together.
+const ROW2_HEIGHT: f32 = 84.0;
+const ROW3_HEIGHT: f32 = 100.0;
 
 pub fn render_effects_bay(
     ui: &mut Ui,
@@ -260,7 +266,7 @@ pub fn render_effects_bay(
                                 2.0,
                                 "Hz",
                                 ACCENT_FX,
-                                24.0,
+                                tokens::KNOB_SMALL,
                                 morph,
                             );
                             arc_knob(
@@ -272,7 +278,7 @@ pub fn render_effects_bay(
                                 0.0,
                                 "ten",
                                 ACCENT_FX,
-                                24.0,
+                                tokens::KNOB_SMALL,
                                 morph,
                             );
                         });
@@ -336,7 +342,7 @@ pub fn render_effects_bay(
                                 2.0,
                                 "Hz",
                                 ACCENT_FX,
-                                24.0,
+                                tokens::KNOB_SMALL,
                                 false,
                             );
                             arc_knob(
@@ -348,7 +354,7 @@ pub fn render_effects_bay(
                                 0.35,
                                 "ten",
                                 ACCENT_FX,
-                                24.0,
+                                tokens::KNOB_SMALL,
                                 morph,
                             );
                         });
@@ -361,7 +367,7 @@ pub fn render_effects_bay(
                 ui.spacing_mut().item_spacing.x = gap;
                 fx_card(
                     ui,
-                    78.0,
+                    ROW2_HEIGHT,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
                             led_dot(ui, c.delay_on, ACCENT_FX);
@@ -386,7 +392,7 @@ pub fn render_effects_bay(
                                 0.35,
                                 "%",
                                 ACCENT_FX,
-                                24.0,
+                                tokens::KNOB_SMALL,
                                 false,
                             );
                             arc_knob(
@@ -398,7 +404,7 @@ pub fn render_effects_bay(
                                 0.25,
                                 "%",
                                 ACCENT_FX,
-                                24.0,
+                                tokens::KNOB_SMALL,
                                 morph,
                             );
                         });
@@ -407,10 +413,10 @@ pub fn render_effects_bay(
 
                 fx_card(
                     ui,
-                    78.0,
+                    ROW2_HEIGHT,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
-                            ui.set_height(20.0);
+                            ui.set_height(tokens::CHIP_MIN.y);
                             led_dot(ui, c.amp_on, ACCENT_FX);
                             ui.label(
                                 egui::RichText::new("AMP / EQ")
@@ -431,11 +437,19 @@ pub fn render_effects_bay(
                                 0.0,
                                 "dB",
                                 ACCENT_FX,
-                                22.0,
+                                tokens::KNOB_SMALL,
                                 false,
                             );
                             turned |= arc_knob(
-                                ui, "Mid", &mut c.mid, -15.0, 15.0, 0.0, "dB", ACCENT_FX, 22.0,
+                                ui,
+                                "Mid",
+                                &mut c.mid,
+                                -15.0,
+                                15.0,
+                                0.0,
+                                "dB",
+                                ACCENT_FX,
+                                tokens::KNOB_SMALL,
                                 false,
                             );
                             turned |= arc_knob(
@@ -447,7 +461,7 @@ pub fn render_effects_bay(
                                 0.0,
                                 "dB",
                                 ACCENT_FX,
-                                22.0,
+                                tokens::KNOB_SMALL,
                                 false,
                             );
                             turned |= arc_knob(
@@ -459,7 +473,7 @@ pub fn render_effects_bay(
                                 0.0,
                                 "%",
                                 ACCENT_FX,
-                                22.0,
+                                tokens::KNOB_SMALL,
                                 morph,
                             );
                             // the bay has no Amp ON button: turning a knob switches the unit on
@@ -474,7 +488,7 @@ pub fn render_effects_bay(
                 ui.spacing_mut().item_spacing.x = gap;
                 fx_card(
                     ui,
-                    90.0,
+                    ROW3_HEIGHT,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
                             led_dot(ui, c.comp_on, ACCENT_FX);
@@ -485,7 +499,8 @@ pub fn render_effects_bay(
                                 c.comp_fast = !c.comp_fast;
                             }
                         });
-                        ui.horizontal(|ui| {
+                        ui.add_space(4.0);
+                        spaced_knob_row(ui, 1, 50.0, |ui| {
                             arc_knob(
                                 ui,
                                 "Amt",
@@ -495,7 +510,7 @@ pub fn render_effects_bay(
                                 0.25,
                                 "%",
                                 ACCENT_FX,
-                                26.0,
+                                tokens::KNOB_SMALL,
                                 false,
                             );
                         });
@@ -504,7 +519,7 @@ pub fn render_effects_bay(
 
                 fx_card(
                     ui,
-                    90.0,
+                    ROW3_HEIGHT,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
                             led_dot(ui, c.reverb_on, ACCENT_FX);
@@ -545,7 +560,7 @@ pub fn render_effects_bay(
                                     0.35,
                                     "ten",
                                     ACCENT_FX,
-                                    26.0,
+                                    tokens::KNOB_SMALL,
                                     morph,
                                 );
                                 let cell_w = ((inner_w - 76.0) / 3.0).clamp(44.0, 96.0);

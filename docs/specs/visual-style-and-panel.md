@@ -476,3 +476,16 @@ The 4-column Preset Browser (`BANKS | CATEGORIES | PRESETS | INSPECTOR`) isolate
 | Gallery | `components/gallery` renders every state headless: nothing paints outside its component, and a text snapshot per component (`UPDATE_SNAPSHOTS=1` to accept a change) |
 
 `widgets.rs` keeps the call signatures the bays use and writes each event back to their state.
+
+### 12.1 Layout rules of the Modern UI
+
+| Rule | Value | Held by |
+|---|---|---|
+| Top bar and ribbon groups share one row | 24 pt, centred | `tests/ux_geometry.rs` |
+| Chips, preset field, section power | 22 pt high | `tests/ux_geometry.rs` |
+| Caption column in front of chip rows | 70 pt | `tests/ux_geometry.rs` |
+| Effect card knobs | 24 pt, one baseline per card row | `tests/ux_geometry.rs` |
+| Bays of one 2x2 row | same height, the taller content | `tests/ux_geometry.rs` |
+| Controls under 24x24 pt | listed; the list only shrinks | `tests/snapshots/small_targets.txt` |
+
+Audit, references and reasons for moves: [ui-polish-audit](../research/ui-polish-audit.md).

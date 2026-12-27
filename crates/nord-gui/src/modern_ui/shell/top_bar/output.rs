@@ -3,6 +3,7 @@
 use crate::audio::{AudioCommand, AudioHandle};
 use crate::modern_ui::meter;
 use crate::modern_ui::shell::program::panic;
+use crate::modern_ui::theme::tokens;
 use crate::modern_ui::theme::{self, ACCENT_FX, ACCENT_ORGAN, ACCENT_WARN};
 use crate::modern_ui::widgets::{self, *};
 use crate::modern_ui::ModernUiState;
@@ -73,7 +74,8 @@ pub(super) fn output_group(
         0.85,
         "%",
         theme::text_primary(),
-        22.0,
+        // the box of an unlabelled knob is 4 wider than the knob: one bar high
+        tokens::BAR_HEIGHT - 4.0,
         false,
     ) {
         audio.send_command(AudioCommand::SetMasterVolume(state.master_volume));

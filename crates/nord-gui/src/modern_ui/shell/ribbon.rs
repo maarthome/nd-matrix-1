@@ -1,6 +1,7 @@
 //! The ribbon under the top bar: morph sources, then Live, Scene, Split and Transpose.
 
 use crate::audio::{AudioCommand, AudioHandle, ProgramEdit};
+use crate::modern_ui::theme::tokens;
 use crate::modern_ui::theme::{self, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_WARN, TEXT_MUTED};
 use crate::modern_ui::widgets::{chip_button, morph_capsule_pill};
 use crate::modern_ui::ModernUiState;
@@ -24,6 +25,7 @@ pub(in crate::modern_ui) fn render_morph_ribbon(
     audio: &AudioHandle,
 ) {
     ui.horizontal_wrapped(|ui| {
+        ui.set_row_height(tokens::BAR_HEIGHT);
         morph_group(ui, state, modern, audio);
 
         // LIVE, Scene, Split and Transpose are laid out from the right edge: on their own row

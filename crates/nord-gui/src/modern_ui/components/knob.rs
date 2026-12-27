@@ -58,6 +58,10 @@ impl Knob<'_> {
             egui::Layout::top_down(egui::Align::Center),
             |ui| {
                 ui.spacing_mut().item_spacing.y = 1.5;
+                // a knob with no text sits in the middle of its box, not at the top
+                if label.is_empty() {
+                    ui.add_space((box_h - diameter) / 2.0);
+                }
                 let (rect, resp) =
                     ui.allocate_exact_size(Vec2::splat(diameter), Sense::click_and_drag());
                 tag(ui, &resp, id);

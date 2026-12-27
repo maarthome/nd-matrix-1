@@ -2,9 +2,10 @@
 
 use super::{bay_card, header, layer_controls, sub_panel, zone_and_flags_strip};
 use crate::audio::{AudioCommand, AudioHandle, OrganEdit};
+use crate::modern_ui::components::Caption;
 use crate::modern_ui::layer_views::OrganView;
 use crate::modern_ui::state::{BrowserScope, ModernUiState};
-use crate::modern_ui::theme::{ACCENT_FX, ACCENT_ORGAN, TEXT_MUTED};
+use crate::modern_ui::theme::{tokens, ACCENT_FX, ACCENT_ORGAN, TEXT_MUTED};
 use crate::modern_ui::widgets::{
     arc_knob, chip_button, drawbar_slider, power_button, vertical_fader,
 };
@@ -248,85 +249,88 @@ pub fn render_organ_bay(
                 ui.vertical(|ui| {
                     // Model & Rotary
                     sub_panel(ui, |ui| {
-                        ui.horizontal_wrapped(|ui| {
-                            ui.label(
-                                egui::RichText::new("MODEL")
-                                    .size(8.5)
-                                    .strong()
-                                    .color(TEXT_MUTED),
-                            );
-                            let models = [
-                                ("B3", OrganModel::B3, false),
-                                ("B3 Bass", OrganModel::B3, true),
-                                ("Vox", OrganModel::Vox, false),
-                                ("Farf", OrganModel::Farfisa, false),
-                                ("Pipe 1", OrganModel::Pipe1, false),
-                                ("Pipe 2", OrganModel::Pipe2, false),
-                            ];
-                            for (name, m, bass) in models {
-                                let act = ovs[of].model == m && ovs[of].b3_bass == bass;
-                                if chip_button(ui, name, act, ACCENT_ORGAN).clicked() {
-                                    ovs[of].model = m;
-                                    ovs[of].b3_bass = bass;
-                                    audio.send_command(model_command(of, &ovs[of]));
-                                    modern.dirty = true;
-                                }
-                            }
-                        });
-                        ui.horizontal(|ui| {
-                            ui.label(
-                                egui::RichText::new("ROTARY")
-                                    .size(8.5)
-                                    .strong()
-                                    .color(TEXT_MUTED),
-                            );
-                            for (lbl, spd, stop) in [
-                                ("Slow", RotarySpeed::Slow, false),
-                                ("Fast", RotarySpeed::Fast, false),
-                                ("Stop", RotarySpeed::Slow, true),
-                            ] {
-                                let act = state.rotary_stop == stop
-                                    && (stop || state.rotary_speed == spd);
-                                if chip_button(ui, lbl, act, ACCENT_ORGAN).clicked() {
-                                    state.rotary_speed = spd;
-                                    state.rotary_stop = stop;
-                                    audio.send_command(AudioCommand::Organ(OrganEdit::Rotary {
-                                        fast: spd == RotarySpeed::Fast,
-                                        stop_mode: stop,
-                                    }));
-                                    modern.dirty = true;
-                                }
-                            }
-                            if chip_button(ui, "Close", state.organ_ui.close_mic, ACCENT_ORGAN)
-                                .clicked()
-                            {
-                                state.organ_ui.close_mic = !state.organ_ui.close_mic;
-                                audio.send_command(AudioCommand::Organ(OrganEdit::CloseMic(
-                                    state.organ_ui.close_mic,
-                                )));
-                            }
-                            ui.with_layout(
-                                egui::Layout::right_to_left(egui::Align::Center),
-                                |ui| {
-                                    if arc_knob(
-                                        ui,
-                                        "Drive",
-                                        &mut state.rotary_drive,
-                                        0.0,
-                                        1.0,
-                                        0.25,
-                                        "%",
-                                        ACCENT_ORGAN,
-                                        24.0,
-                                        morph,
-                                    ) {
-                                        audio.send_command(AudioCommand::SetRotaryDrive(
-                                            state.rotary_drive,
-                                        ));
-                                        modern.dirty = true;
+                        // DRIVE belongs to the rotary speaker: it sits beside the Model and
+                        // Rotary rows, centred on the pair, instead of hanging under them.
+                        ui.horizontal_top(|ui| {
+                            let knob_column = tokens::KNOB_SMALL + 26.0;
+                            ui.vertical(|ui| {
+                                let gap = ui.spacing().item_spacing.x;
+                                ui.set_width(ui.available_width() - knob_column - gap);
+                                ui.horizontal_wrapped(|ui| {
+                                    Caption { text: "MODEL" }.show(ui);
+                                    let models = [
+                                        ("B3", OrganModel::B3, false),
+                                        ("B3 Bass", OrganModel::B3, true),
+                                        ("Vox", OrganModel::Vox, false),
+                                        ("Farf", OrganModel::Farfisa, false),
+                                        ("Pipe 1", OrganModel::Pipe1, false),
+                                        ("Pipe 2", OrganModel::Pipe2, false),
+                                    ];
+                                    for (name, m, bass) in models {
+                                        let act = ovs[of].model == m && ovs[of].b3_bass == bass;
+                                        if chip_button(ui, name, act, ACCENT_ORGAN).clicked() {
+                                            ovs[of].model = m;
+                                            ovs[of].b3_bass = bass;
+                                            audio.send_command(model_command(of, &ovs[of]));
+                                            modern.dirty = true;
+                                        }
                                     }
-                                },
-                            );
+                                });
+                                ui.horizontal(|ui| {
+                                    Caption { text: "ROTARY" }.show(ui);
+                                    for (lbl, spd, stop) in [
+                                        ("Slow", RotarySpeed::Slow, false),
+                                        ("Fast", RotarySpeed::Fast, false),
+                                        ("Stop", RotarySpeed::Slow, true),
+                                    ] {
+                                        let act = state.rotary_stop == stop
+                                            && (stop || state.rotary_speed == spd);
+                                        if chip_button(ui, lbl, act, ACCENT_ORGAN).clicked() {
+                                            state.rotary_speed = spd;
+                                            state.rotary_stop = stop;
+                                            audio.send_command(AudioCommand::Organ(
+                                                OrganEdit::Rotary {
+                                                    fast: spd == RotarySpeed::Fast,
+                                                    stop_mode: stop,
+                                                },
+                                            ));
+                                            modern.dirty = true;
+                                        }
+                                    }
+                                    if chip_button(
+                                        ui,
+                                        "Close",
+                                        state.organ_ui.close_mic,
+                                        ACCENT_ORGAN,
+                                    )
+                                    .clicked()
+                                    {
+                                        state.organ_ui.close_mic = !state.organ_ui.close_mic;
+                                        audio.send_command(AudioCommand::Organ(
+                                            OrganEdit::CloseMic(state.organ_ui.close_mic),
+                                        ));
+                                    }
+                                });
+                            });
+                            ui.vertical(|ui| {
+                                if arc_knob(
+                                    ui,
+                                    "Drive",
+                                    &mut state.rotary_drive,
+                                    0.0,
+                                    1.0,
+                                    0.25,
+                                    "%",
+                                    ACCENT_ORGAN,
+                                    tokens::KNOB_SMALL,
+                                    morph,
+                                ) {
+                                    audio.send_command(AudioCommand::SetRotaryDrive(
+                                        state.rotary_drive,
+                                    ));
+                                    modern.dirty = true;
+                                }
+                            });
                         });
                     });
 
@@ -411,105 +415,52 @@ pub fn render_organ_bay(
                     // Vib/Chorus & Percussion matching HTML: [A B V1 V2 V3 C1 C2 C3] and [On 3rd Fast Soft Poly]
                     sub_panel(ui, |ui| {
                         ui.horizontal(|ui| {
-                            ui.label(
-                                egui::RichText::new("VIB/CHOR")
-                                    .size(9.0)
-                                    .strong()
-                                    .color(TEXT_MUTED),
-                            );
-                            ui.with_layout(
-                                egui::Layout::right_to_left(egui::Align::Center),
-                                |ui| {
-                                    for (lbl, mode) in [
-                                        ("C3", ScannerMode::C3),
-                                        ("C2", ScannerMode::C2),
-                                        ("C1", ScannerMode::C1),
-                                        ("V3", ScannerMode::V3),
-                                        ("V2", ScannerMode::V2),
-                                        ("V1", ScannerMode::V1),
-                                    ] {
-                                        if chip_button(
-                                            ui,
-                                            lbl,
-                                            ovs[of].scanner_on && ovs[of].scanner_mode == mode,
-                                            ACCENT_ORGAN,
-                                        )
-                                        .clicked()
-                                        {
-                                            ovs[of].scanner_mode = mode;
-                                            ovs[of].scanner_on = true;
-                                            audio.send_command(scanner_command(of, &ovs[of]));
-                                            modern.dirty = true;
-                                        }
-                                    }
-                                    if chip_button(ui, "B", ovs[1].scanner_on, ACCENT_ORGAN)
-                                        .clicked()
-                                    {
-                                        ovs[1].scanner_on = !ovs[1].scanner_on;
-                                        audio.send_command(scanner_command(1, &ovs[1]));
-                                        modern.dirty = true;
-                                    }
-                                    if chip_button(ui, "A", ovs[0].scanner_on, ACCENT_ORGAN)
-                                        .clicked()
-                                    {
-                                        ovs[0].scanner_on = !ovs[0].scanner_on;
-                                        audio.send_command(scanner_command(0, &ovs[0]));
-                                        modern.dirty = true;
-                                    }
-                                },
-                            );
+                            Caption { text: "VIB/CHOR" }.show(ui);
+                            for (layer, lbl) in ["A", "B"].into_iter().enumerate() {
+                                if chip_button(ui, lbl, ovs[layer].scanner_on, ACCENT_ORGAN)
+                                    .clicked()
+                                {
+                                    ovs[layer].scanner_on = !ovs[layer].scanner_on;
+                                    audio.send_command(scanner_command(layer, &ovs[layer]));
+                                    modern.dirty = true;
+                                }
+                            }
+                            for (lbl, mode) in [
+                                ("V1", ScannerMode::V1),
+                                ("V2", ScannerMode::V2),
+                                ("V3", ScannerMode::V3),
+                                ("C1", ScannerMode::C1),
+                                ("C2", ScannerMode::C2),
+                                ("C3", ScannerMode::C3),
+                            ] {
+                                let on = ovs[of].scanner_on && ovs[of].scanner_mode == mode;
+                                if chip_button(ui, lbl, on, ACCENT_ORGAN).clicked() {
+                                    ovs[of].scanner_mode = mode;
+                                    ovs[of].scanner_on = true;
+                                    audio.send_command(scanner_command(of, &ovs[of]));
+                                    modern.dirty = true;
+                                }
+                            }
                         });
-                        ui.add_space(3.0);
                         ui.horizontal(|ui| {
                             let mut p_chg = false;
-                            ui.label(
-                                egui::RichText::new("PERCUSSION")
-                                    .size(9.0)
-                                    .strong()
-                                    .color(TEXT_MUTED),
-                            );
-                            ui.with_layout(
-                                egui::Layout::right_to_left(egui::Align::Center),
-                                |ui| {
-                                    if chip_button(
-                                        ui,
-                                        "Poly",
-                                        state.organ_ui.perc_poly,
-                                        ACCENT_ORGAN,
-                                    )
-                                    .clicked()
-                                    {
-                                        state.organ_ui.perc_poly = !state.organ_ui.perc_poly;
-                                        audio.send_command(AudioCommand::Organ(
-                                            OrganEdit::PercPoly(state.organ_ui.perc_poly),
-                                        ));
-                                    }
-                                    if chip_button(ui, "Soft", ovs[of].perc_soft, ACCENT_ORGAN)
-                                        .clicked()
-                                    {
-                                        ovs[of].perc_soft = !ovs[of].perc_soft;
-                                        p_chg = true;
-                                    }
-                                    if chip_button(ui, "Fast", ovs[of].perc_fast, ACCENT_ORGAN)
-                                        .clicked()
-                                    {
-                                        ovs[of].perc_fast = !ovs[of].perc_fast;
-                                        p_chg = true;
-                                    }
-                                    if chip_button(ui, "3rd", ovs[of].perc_third, ACCENT_ORGAN)
-                                        .clicked()
-                                    {
-                                        ovs[of].perc_third = !ovs[of].perc_third;
-                                        p_chg = true;
-                                    }
-                                    if chip_button(ui, "On", ovs[of].perc_on, ACCENT_ORGAN)
-                                        .clicked()
-                                    {
-                                        ovs[of].perc_on = !ovs[of].perc_on;
-                                        p_chg = true;
-                                    }
-                                },
-                            );
+                            Caption { text: "PERCUSSION" }.show(ui);
+                            for (lbl, on) in [
+                                ("On", &mut ovs[of].perc_on),
+                                ("3rd", &mut ovs[of].perc_third),
+                                ("Fast", &mut ovs[of].perc_fast),
+                                ("Soft", &mut ovs[of].perc_soft),
+                            ] {
+                                if chip_button(ui, lbl, *on, ACCENT_ORGAN).clicked() {
+                                    *on = !*on;
+                                    p_chg = true;
+                                }
+                            }
+                            let poly = state.organ_ui.perc_poly;
+                            if chip_button(ui, "Poly", poly, ACCENT_ORGAN).clicked() {
+                                state.organ_ui.perc_poly = !poly;
+                                audio.send_command(AudioCommand::Organ(OrganEdit::PercPoly(!poly)));
+                            }
                             if p_chg {
                                 audio.send_command(AudioCommand::Organ(OrganEdit::Percussion {
                                     layer: of as u8,

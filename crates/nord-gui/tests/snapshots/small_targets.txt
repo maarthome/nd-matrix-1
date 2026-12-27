@@ -1,0 +1,125 @@
+
++
+-
+1 Oct
+2 Oct
+2×2
+3 Oct
+3rd
+4 Oct
+A
+A+
+A-
+Aftertouch
+Ana
+Analog
+Analog · Saw
+Arp / Gate
+Auto
+Aux
+B
+B3
+B3 Bass
+B3 Classic
+BP
+Booth
+Bright
+C
+C1
+C2
+C3
+C4
+CLEAR
+COMP
+Cath
+Chor
+Close
+Ctrl
+Ctrl Pedal
+DELAY
+Dark
+Drawbar 1'
+Drawbar 16'
+Drawbar 1⅓'
+Drawbar 1⅗'
+Drawbar 2'
+Drawbar 2⅔'
+Drawbar 4'
+Drawbar 5⅓'
+Drawbar 8'
+E
+Effects
+Env & LFO
+Env->Pitch
+FM
+FX
+Farf
+Fast
+Flt
+Grp P
+Grp S
+HP
+Hall
+Hold
+I
+II
+Init
+Inline
+KB Sync
+Knob
+LIVE
+LP12
+LP24
+Ladder
+Layer power
+Level
+Live
+Mod Wheel
+Mst Clk
+No Piano Sample Loaded
+On
+Open Quick Setup
+Organ
+Osc
+Osc & Filter
+PB
+PED
+PP
+Piano
+Pipe 1
+Pipe 2
+Poly
+Power
+Preset
+Room
+Run
+S
+S&H
+Sample
+Saw
+Slow
+Soft
+Spring
+Sqr
+Stage
+Stop
+Sus
+Sync
+Synth
+TAP
+Tabs
+Tri
+V1
+V2
+V3
+Vox
+Wavetbl
+Wheels
+XY Pad
+Zone 1
+Zone 2
+Zone 3
+Zone 4
+±12
+±2
+±7
