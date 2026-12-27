@@ -876,11 +876,17 @@ fn percussion_b3_only_flag_parses_describes_and_switches_both_organ_layers() {
 }
 
 #[test]
-fn the_pedal_switches_are_off_by_default_and_reach_every_fx_chain() {
+fn the_pedal_switches_reach_every_fx_chain() {
     let d = FirmwareOptions::default();
-    assert!(!d.fx.wah_ped_rest && !d.fx.pump_ped);
-    let o = FirmwareOptions::from_args(&args(&["--fx-wah-ped-rest", "--fx-pump-ped"])).unwrap();
-    assert!(o.summary().contains("fx-wah-ped-rest") && o.summary().contains("fx-pump-ped"));
+    assert!(!d.fx.wah_ped_rest && d.fx.pump_ped, "D1792");
+    assert!(!FirmwareOptions::legacy_all().fx.pump_ped);
+    let off = FirmwareOptions::from_args(&args(&["--legacy-pump-pedal"])).unwrap();
+    assert!(!off.fx.pump_ped && off.summary().contains("legacy-pump-pedal"));
+    let mut e = Stage4Engine::new(48_000.0);
+    off.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.pump_ped));
+    let o = FirmwareOptions::from_args(&args(&["--fx-wah-ped-rest"])).unwrap();
+    assert!(o.summary().contains("fx-wah-ped-rest"));
     let mut e = Stage4Engine::new(48_000.0);
     o.apply_to(&mut e);
     assert!(e
