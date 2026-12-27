@@ -60,6 +60,10 @@ Nodes are registered by `(comm, core)`; a missing image just leaves its messages
 
 The three SPI read routines are answered inside `Machine` (`install_dsp_return`, installed by `Arm0`): layer 1 the SY idle voice mask, layer 2 the shadow of every word the ARM itself sent (`DspReturn::observe`, fed by `drain_messages_into`), else 0. The live-chip layer is opt-in and one tick late (below). **Not ported:** the initial-image layer, and a synchronous read from inside the ARM hook (the engine runs the ARM first and the DSP afterwards).
 
+### SY sample chain (opt-in)
+
+`lle_engine_run --sample FILE --sy-chain` loads the file, laid out as on flash, as the SY's external memory (`sample_pcm::flash_words`); the SY reads and unpacks it through its own external-port chain, with no PCM feed and no staging fill ([sy-chain-sample-file](../research/sy-chain-sample-file.md)).
+
 ### SY voices the DSP reports idle (opt-in, D1456)
 
 `LleEngine::set_sy_voice_free` (`sy_voice_free.rs`, `lle_engine_run --sy-voice-free`, default off) reads the SY node's idle mask `DM(0x92196..7)` after each tick and marks idle in the ARM return model every voice whose bit went from 0 to 1, whatever ended the voice. Without it a voice the DSP ends itself (a sample that runs out) stays busy for the ARM. The mask address and the frame loop that rebuilds it are VERIFIED (`tools/check_sy_return.py`); using its rising edges is a model choice (ASSUMED): a level copy would free a voice the ARM has just prepared, before the DSP processed the message. Limits: one tick of extra latency; a voice prepared and ended between two reads shows no edge; the release mask is not read, since the ARM polls it inside the tick that sends PREPARE.
@@ -88,6 +92,8 @@ The one-word read routine moves with the OS: `0xC0011B60` (v1.66), `0xC0011BCC` 
 ## Input and telemetry
 
 `LleInput::handle_event`: note, CC, pedal, pitch bend, aftertouch, program change become raw MIDI bytes on ARM UART2 (`ArmHost::midi`). Panel events go to `ArmHost::panel`, which `Arm0` does not model (control id to key-matrix table not ported): counted as `events_unmodelled`. `LleTelemetry::fill_telemetry` fills the frame counter and ARM milliseconds only; OLED and LEDs stay zero (stub, `ns4-lle6`).
+
+**Scripted hold pedals.** A run whose script sets sustain or sostenuto (CC 64, CC 66) runs the booted ARM 20,200 ticks before engine tick 0 (`nord_lle::pedal_settle`), so the firmware's one startup read of the pedal jack cannot clear the scripted pedal ([lle-pedal-jack](../research/lle-pedal-jack.md)). Used by `lle_golden` and `lle_engine_run`. Runs without such a pedal are unchanged. The live path (`LleInput`) does not do it.
 
 ## Tiers (`ns4-lle8`)
 
