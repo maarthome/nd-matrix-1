@@ -11,7 +11,9 @@ use crate::synth::{FilterEngine, PBlock, PSpec, PTableSpec, PWave, SynthChain};
 const SYNTH_FW_FILTER_UNIT_MILLI: u16 = 1015;
 /// The chip's cutoff factor, 1.0: the LLE applies no per-type or per-wave factor
 /// (`docs/research/synth-cutoff-factors-vs-lle.md`, EMPIRICAL run), and the corner unit at `2 F`
-/// is 1.0 (D276, VERIFIED). The default since D1743.
+/// is 1.0 (D276, VERIFIED:
+/// `synth::fw_filter_law::tests::oracle_base_rows_give_the_unit_one_at_two_f`). The default since
+/// D1743.
 const SYNTH_CHIP_FILTER_UNIT_MILLI: u16 = 1000;
 
 /// `--synth-noise-row-oracle`: the white-noise row as `gain/weight2/ratio2/shape/cutoff` in
