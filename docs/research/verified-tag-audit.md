@@ -65,7 +65,7 @@ Local inputs needed for the SY tests: `SY/core1_sram.bin` and `SMP/core1_sram.bi
 
 ## 6. The gate: what it proves
 
-`tools/check_verified.py` runs in CI on every change. 2026-12-26 at `bf2dc0f5`: 1947 tag blocks (comment blocks, so not the 1389 tag lines of section 1, and over all of `crates/`, not only `nord-core`), of which 1148 name no existing check and are listed in `tools/verified-baseline.txt`.
+`tools/check_verified.py` runs in CI on every change. 2026-12-26 at `9cdbb32f`: 1952 tag blocks (comment blocks, so not the 1389 tag lines of section 1, and over all of `crates/`, not only `nord-core`), of which 1148 name no existing check and are listed in `tools/verified-baseline.txt`.
 
 | Question | Answered by the gate |
 |---|---|

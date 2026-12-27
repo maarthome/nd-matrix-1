@@ -43,8 +43,7 @@ pub fn in_loop(pos: f64, loop_start: usize) -> bool {
 
 /// `x = d / 2^24` of the in-loop rate word `F+6 = 1 - x`, `d = 2 * -decay` (VERIFIED law, see
 /// `NpnoStroke::loop_decay`); `0` (no decay) for a non-negative field.
-/// Checked by `tests::wrap_equals_the_oracle_edge_case`, `tests::rate_word_matches_the_oracle`,
-/// `tests::key_up_record_equals_the_oracle_trajectory`.
+/// Checked by `tools/arm_piano_loop_words.py` (the `F+6` count of 60 looped voices, within 1).
 #[inline]
 pub fn rate_x(decay: i16) -> f32 {
     2.0 * f32::from(decay.min(0).unsigned_abs()) / TWO_POW_24
@@ -68,8 +67,8 @@ pub fn frame_factor(x: f32, sample_rate_hz: f32) -> f32 {
 
 /// Frame factor of the hold rate `F+7` of a note-on, from its Q23 rate word
 /// (`npno_level::VoiceLevel::rate_word`). VERIFIED: the word (D1383) and its use by the SMP
-/// (`smp-slew.md` s3); `None` when the word decays nothing.
-/// Checked by `tests::factory_words_match_the_arm_runs`.
+/// (`smp-slew.md` s3); `None` when the word decays nothing. The SMP use is checked by
+/// `tools/smp_slew_scn.py edges` (`F17` is loaded from `F+7` outside the loop region).
 #[inline]
 pub fn hold_factor(rate_word: u32, sample_rate_hz: f32) -> Option<f32> {
     let x = 1.0 - super::slew_voice::rate_from_word(rate_word);
