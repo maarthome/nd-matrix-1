@@ -13,6 +13,8 @@ pub mod auto_library;
 pub mod aux_pedal_params;
 mod core_sync;
 pub mod editor;
+#[cfg(test)]
+mod firmware_defaults_tests;
 pub mod firmware_params;
 pub mod fx_extra_params;
 pub mod fx_params;
@@ -77,6 +79,7 @@ use nih_plug::prelude::*;
 use nord_core::cbin::{CbinError, CbinFile, ProgramDecoded};
 use nord_core::engine::{Stage4Engine, TelemetryCell};
 use nord_core::fx_pool::FxPool;
+use nord_core::render_opts::FirmwareOptions;
 use nord_gui::audio::garbage::{spawn_reaper, Bin};
 use params::Stage4Params;
 use std::sync::Arc;
@@ -183,6 +186,9 @@ fn new_plugin_engine(sample_rate: f32, telemetry: Arc<TelemetryCell>) -> Stage4E
     // the Clavinet release is on by default and reads the same OS update file (D1862)
     engine.piano_a.preload_shaped_release();
     engine.piano_b.preload_shaped_release();
+    // The raw engine is not the shipped default: the standalone and the CLI apply these options,
+    // and routing (D73) is only on through them. No file is read here.
+    FirmwareOptions::default().apply_exact(&mut engine);
     engine
 }
 

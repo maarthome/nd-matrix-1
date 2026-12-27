@@ -225,8 +225,10 @@ fn render_hash(
 /// D1595 (four synth switches on by default) with D1588 moves it from `0x5ea4_bd1b_fe09_b2a9`.
 /// D1725: the synth reverb runs at the firmware call rate, from `0x5ea4_bd1b_fe09_b2a9`.
 /// D1595 (four synth switches on by default) on top of it moves it from `0xcee4_e824_be37_db94`.
+/// The plugin engine now applies `FirmwareOptions::default()` like the standalone (ladder envelope,
+/// ladder rate, oscillator before the filter, firmware routing), from `0xf4d1_3a11_aeee_f4ae`.
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-const GOLDEN_HASH: u64 = 0xf4d1_3a11_aeee_f4ae;
+const GOLDEN_HASH: u64 = 0x2eb8_6fd2_b04f_2414;
 
 /// Hash of the script with the bridge off, rendered here (the path without the bridge).
 fn baseline_hash() -> u64 {

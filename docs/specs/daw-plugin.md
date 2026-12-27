@@ -4,6 +4,10 @@
 
 `nord-plugin` exports CLAP and VST3 wrappers around `Stage4Engine`. Hosts own and restore the NIH-plug parameter state. The plugin synchronizes those values into the engine before processing each audio block.
 
+## Engine defaults
+
+Every engine the plugin builds (`new_plugin_engine`: first, rebuilt on a sample rate change or reset, and the spare) takes `FirmwareOptions::default()`, the set the standalone app and the CLI apply at start. A raw `Stage4Engine` is not that set: it lacks firmware routing (D73), and the synth ladder envelope law, ladder rate and oscillator-before-filter switches. Without it a DAW played a program whose section is on with no stored layer without that section's layer A until a firmware switch was moved. Tests: `firmware_defaults_tests.rs`.
+
 ## Format wrappers and licensing (`ns4-pvb3`)
 
 | Item | Value | Status |
