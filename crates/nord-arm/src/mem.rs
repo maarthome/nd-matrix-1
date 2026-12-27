@@ -6,7 +6,8 @@
 //! what the Python/Unicorn harness does (`ArmEmu._on_unmapped`).
 //!
 //! VERIFIED: the ranges the firmware maps are readable and writable (and ARMv5 has no
-//! execute-never), `machine/mmu_map.rs`, checked by `crates/nord-lle/tests/arm_mmu_map.rs`.
+//! execute-never), `machine/mmu_map.rs`, checked by `crates/nord-lle/tests/arm_mmu_map.rs` test
+//! `the_firmware_maps_what_mmu_map_lists`.
 //! ASSUMED: every other address behaves as RAM. The instrument would fault there; the same test
 //! lists the pages a boot and a key touch outside the map (`docs/research/arm-mmu-map.md`).
 

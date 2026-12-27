@@ -4,7 +4,7 @@ use super::{Bus, Cpu, Fault, CP15_ID};
 
 /// ASSUMED: ARM926EJ-S cache type register as in the TRM example (`0x0D152152`: 16 KB I and D
 /// caches). It cannot affect a run: OS v1.66 has no `MRC` of this register, VERIFIED by
-/// `crates/nord-lle/tests/arm_mmu_map.rs` (`NS4_LLE_DIR`).
+/// `crates/nord-lle/tests/arm_mmu_map.rs` test `the_firmware_maps_what_mmu_map_lists` (`NS4_LLE_DIR`).
 const CP15_CACHE_TYPE: u32 = 0x0D15_2152;
 
 impl Cpu {

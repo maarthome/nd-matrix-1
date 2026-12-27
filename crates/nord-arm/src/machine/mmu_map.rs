@@ -2,7 +2,8 @@
 //! as a check on the harness, which maps any page on first access.
 //!
 //! VERIFIED: the ranges and access bits below = the translation table that OS v1.66 builds at
-//! `0x8000_8000`, checked by `crates/nord-lle/tests/arm_mmu_map.rs` (`NS4_LLE_DIR`). The
+//! `0x8000_8000`, checked by `crates/nord-lle/tests/arm_mmu_map.rs` test
+//! `the_firmware_maps_what_mmu_map_lists` (`NS4_LLE_DIR`). The
 //! descriptor layout is the public ARM926EJ-S TRM (`DDI 0198E` s3.2).
 
 /// Translation table base the firmware writes to CP15 c2.
