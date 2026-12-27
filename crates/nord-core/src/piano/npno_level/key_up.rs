@@ -24,8 +24,10 @@ use super::{NpnoLevel, Stroke, EXTRA_VOICE_BIAS, POSITION_MAX, TWO_VOICE_CLASSES
 
 /// `X` of the note-off level call. VERIFIED as the value in every run (default program settings);
 /// ASSUMED constant: what writes it is not traced.
+/// Checked by `tests::factory_sounds_reproduce_the_arm_key_up_words`.
 const KEY_UP_X: i32 = 5;
 /// Position step of the selector's retry loop (VERIFIED: listing `0xC00A2664`).
+/// Checked by `tests::the_retry_step_is_the_add_of_the_arm_selector`.
 const RETRY_STEP: u16 = 5;
 /// Stroke layer of the key-up samples (`NPNO_STROKE_RELEASE`).
 const KEY_UP_LAYER: u8 = 2;
@@ -490,6 +492,18 @@ mod tests {
             let got = q23 as f32 / 8_388_608.0;
             assert!((got - word).abs() < 1e-6, "{note} {velocity}: {got} {word}");
         }
+    }
+
+    /// `add r1, r1, #5` at `0xC00A2664`. Skips without the v1.66 update file.
+    #[test]
+    fn the_retry_step_is_the_add_of_the_arm_selector() {
+        use crate::dsp_image::test_matrix::{arm_word, with_v166_code};
+        with_v166_code(|code| {
+            assert_eq!(
+                arm_word(code, 0xC00A_2664),
+                0xE281_1000 | u32::from(RETRY_STEP)
+            );
+        });
     }
 
     /// `add r1, r1, #5` and `cmp r1, #0xF9` of the retry loop. Returns early without the v1.66

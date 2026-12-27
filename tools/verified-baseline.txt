@@ -13,68 +13,6 @@ crates/nord-arm/src/machine/regs.rs :: const MDCTL :: no check named
 crates/nord-arm/src/machine/regs.rs :: const PSC1_BASE :: no check named
 crates/nord-arm/src/machine/sysbus.rs :: const GPIO_BANK_STRIDE :: no check named
 crates/nord-arm/src/machine/uart.rs :: const LSR_IDLE :: no check named
-crates/nord-core/src/cbin/backup_store.rs :: struct SlotIndex :: no check named
-crates/nord-core/src/cbin/crc32.rs :: static TABLE :: no check named
-crates/nord-core/src/cbin/fx_preset.rs :: fn delay_filter_type :: no check named
-crates/nord-core/src/cbin/fx_preset.rs :: fn mod2_type :: no check named
-crates/nord-core/src/cbin/fx_preset.rs :: fn reverb_variation :: no check named
-crates/nord-core/src/cbin/kb_zone.rs :: const DEFAULT_CODE :: no check named
-crates/nord-core/src/cbin/piano_sample.rs :: field loop_start :: no check named
-crates/nord-core/src/cbin/presets.rs :: field master_clock_kbd_sync :: no check named
-crates/nord-core/src/cbin/program_file.rs :: let (base, fields) = base.payload_with_fields()?; :: no check named
-crates/nord-core/src/cbin/program_perf.rs :: fn default :: no check named
-crates/nord-core/src/cbin/sample.rs :: field decay_loop :: no check named
-crates/nord-core/src/cbin/sample.rs :: if let Some(count) = payload.get(0x524..0x526) { :: no check named
-crates/nord-core/src/cbin/sample_tail.rs :: fn tail_coefficients :: no check named
-crates/nord-core/src/cbin/section_preset.rs :: //! :: no check named
-crates/nord-core/src/cbin/synth_preset.rs :: field filter_cutoff_knob :: no check named
-crates/nord-core/src/cbin/synth_raw.rs :: field smp_dynamic :: no check named
-crates/nord-core/src/cbin/synth_sustain.rs :: const DEFAULT_ON :: no check named
-crates/nord-core/src/dsp_image/dm_text.rs :: const OS_V168 :: no check named
-crates/nord-core/src/dsp_image/mod.rs :: const PNO :: no check named
-crates/nord-core/src/dsp_image/support.rs :: const PNO_IMAGE_FNV :: no check named
-crates/nord-core/src/dsp_image/test_matrix.rs :: const SUPPORTED_CONTAINERS :: no check named
-crates/nord-core/src/engine/clock_sync.rs :: const RESTART :: no check named
-crates/nord-core/src/engine/clock_sync.rs :: const SOFT :: no check named
-crates/nord-core/src/engine/control_laws.rs :: const TAPER_KNOT_GAIN :: no check named
-crates/nord-core/src/engine/fw_touch_positions.rs :: //! :: no check named
-crates/nord-core/src/engine/fw_touch_positions.rs :: const CURVE_IDS :: no check named
-crates/nord-core/src/engine/fw_touch_positions.rs :: const TABLE_BASE :: no check named
-crates/nord-core/src/engine/fw_velocity_curves.rs :: const CURVES :: no check named
-crates/nord-core/src/engine/fw_velocity_curves.rs :: const CURVE_OFFSETS :: no check named
-crates/nord-core/src/engine/mod.rs :: field synth_osc_env_morph :: no check named
-crates/nord-core/src/engine/preset_load.rs :: //! :: no check named
-crates/nord-core/src/engine/program_export.rs :: fn import_live_file :: no check named
-crates/nord-core/src/engine/program_fx.rs :: fx.reverb_color = match dec.reverb_color { :: no check named
-crates/nord-core/src/engine/program_fx.rs :: let stored = (dec.mod1_enabled && dec.mod1_clock_sync).then( :: no check named
-crates/nord-core/src/engine/pstick.rs :: const PSTICK_MAX_RANGE :: no check named
-crates/nord-core/src/engine/pstick.rs :: const PSTICK_MIN_RANGE :: no check named
-crates/nord-core/src/engine/routing.rs :: field exact_masks :: no check named
-crates/nord-core/src/engine/settings.rs :: enum TonewheelMode :: no check named
-crates/nord-core/src/engine/settings.rs :: fn choice :: no check named
-crates/nord-core/src/engine/volume_smooth.rs :: //! :: no check named
-crates/nord-core/src/engine/volume_smooth.rs :: const POLE :: no check named
-crates/nord-core/src/engine/zone_table.rs :: const FADE_12 :: no check named
-crates/nord-core/src/engine/zone_table.rs :: const FADE_24 :: no check named
-crates/nord-core/src/engine/zone_table.rs :: const FADE_KEYS :: no check named
-crates/nord-core/src/engine/zone_table.rs :: const LOWER :: no check named
-crates/nord-core/src/engine/zone_table.rs :: const LOWEST_KEY :: no check named
-crates/nord-core/src/engine/zone_table.rs :: const SPLIT_NOTES :: no check named
-crates/nord-core/src/firmware/mod.rs :: fn os_version :: no check named
-crates/nord-core/src/level_chain.rs :: const ORGAN_DRY_FX1_GAIN :: no check named
-crates/nord-core/src/level_chain.rs :: const PIANO_POST_DELAY_WORD :: no check named
-crates/nord-core/src/level_chain.rs :: fn lle_lane_to_dac_gain :: no check named
-crates/nord-core/src/level_chain.rs :: fn piano_fx1_bus_gain :: no check named
-crates/nord-core/src/midi_clock/fw.rs :: const BOOT_AVERAGE :: no check named
-crates/nord-core/src/midi_clock/fw.rs :: const MIN_TICKS :: no check named
-crates/nord-core/src/midi_clock/fw.rs :: const NEW :: no check named
-crates/nord-core/src/midi_clock/fw.rs :: const SNAP_AFTER :: no check named
-crates/nord-core/src/midi_clock/fw.rs :: const TICK_HZ :: no check named
-crates/nord-core/src/oled_font/locate.rs :: const BAR_SIGNATURE :: no check named
-crates/nord-core/src/oled_font/mod.rs :: const FONT_COUNT :: no check named
-crates/nord-core/src/oled_font/mod.rs :: const LOAD_BASE :: no check named
-crates/nord-core/src/oled_font/mod.rs :: fn for_each_pixel :: no check named
-crates/nord-core/src/oled_font/mod.rs :: fn text_width :: no check named
 crates/nord-core/src/organ/b3_bass_alloc.rs :: fn set_drawbars :: no check named
 crates/nord-core/src/organ/b3_bass_fw/exec.rs :: const fn :: no check named
 crates/nord-core/src/organ/b3_bass_fw/image.rs :: const IMAGE_FNV :: no check named
@@ -223,105 +161,6 @@ crates/nord-core/src/organ/weight_tests.rs :: const FRAME_RATE :: no check named
 crates/nord-core/src/organ/weights.rs :: const FIRMWARE_KEY_VELOCITY_GAIN :: no check named
 crates/nord-core/src/organ/weights.rs :: const UNIT_WEIGHT :: no check named
 crates/nord-core/src/organ/weights.rs :: fn keep_for :: no check named
-crates/nord-core/src/os_update/mod.rs :: //! :: no check named
-crates/nord-core/src/piano.rs :: field firmware_string_res :: no check named
-crates/nord-core/src/piano.rs :: field firmware_timbre_gain :: no check named
-crates/nord-core/src/piano.rs :: field firmware_touch :: no check named
-crates/nord-core/src/piano.rs :: field smp_ring_scale :: no check named
-crates/nord-core/src/piano.rs :: fn firmware_velocity_gain :: no check named
-crates/nord-core/src/piano/downstream.rs :: //! :: no check named
-crates/nord-core/src/piano/downstream.rs :: const BUS_FULL_SCALE :: no check named
-crates/nord-core/src/piano/downstream.rs :: const FX_DAC_CLIP_WORD :: no check named
-crates/nord-core/src/piano/downstream.rs :: const SMP_RING_PER_BUS_WORD :: no check named
-crates/nord-core/src/piano/ext40.rs :: //! :: no check named
-crates/nord-core/src/piano/ext40.rs :: fn fix_q31 :: no check named
-crates/nord-core/src/piano/extra_voice.rs :: //! :: no check named
-crates/nord-core/src/piano/half_pedal.rs :: const CLAVINET_CLASS :: no check named
-crates/nord-core/src/piano/half_pedal.rs :: const MAX_CODE :: no check named
-crates/nord-core/src/piano/level_q23.rs :: //! :: no check named
-crates/nord-core/src/piano/level_q23.rs :: fn level_q23 :: no check named
-crates/nord-core/src/piano/npno_level.rs :: const TWO_VOICE_CLASSES :: no check named
-crates/nord-core/src/piano/npno_level.rs :: field rate_word :: no check named
-crates/nord-core/src/piano/npno_level/fw_facts.rs :: const RES_LEVEL_DB :: no check named
-crates/nord-core/src/piano/npno_level/fw_facts.rs :: const STRING_RES_FLAG :: no check named
-crates/nord-core/src/piano/npno_level/fw_facts.rs :: fn dyn_comp_eligible :: no check named
-crates/nord-core/src/piano/npno_level/key_up.rs :: const KEY_UP_X :: no check named
-crates/nord-core/src/piano/npno_level/key_up.rs :: const RETRY_STEP :: no check named
-crates/nord-core/src/piano/npno_level/rate_table.rs :: const ENTRIES :: no check named
-crates/nord-core/src/piano/q31_kernel.rs :: SmpQ31Hw, :: no check named
-crates/nord-core/src/piano/q31_kernel.rs :: const GOLDEN :: no check named
-crates/nord-core/src/piano/q31_kernel.rs :: const HALF_WIDTH :: no check named
-crates/nord-core/src/piano/q31_kernel.rs :: fn interpolate_hw :: no check named
-crates/nord-core/src/piano/ramp_release.rs :: fn ramp_updates :: no check named
-crates/nord-core/src/piano/resonance_voices/level.rs :: const SOFT_ACOUSTIC_DB :: no check named
-crates/nord-core/src/piano/resonance_voices/mod.rs :: const HELD_GAIN :: no check named
-crates/nord-core/src/piano/resonance_voices/mod.rs :: const HELD_POSITION :: no check named
-crates/nord-core/src/piano/resonance_voices/mod.rs :: const HELD_VOICE_KEY :: no check named
-crates/nord-core/src/piano/resonance_voices/mod.rs :: let by_key = 10.0f64.powf((f64::from(key) - 60.0) / 80.0); :: no check named
-crates/nord-core/src/piano/sample_loop.rs :: //! :: no check named
-crates/nord-core/src/piano/sample_loop.rs :: const UPDATES_PER_SECOND :: no check named
-crates/nord-core/src/piano/sample_loop.rs :: fn in_loop :: no check named
-crates/nord-core/src/piano/slew_voice.rs :: const RELEASE_SAMPLE_LEVEL :: no check named
-crates/nord-core/src/piano/slew_voice.rs :: const RELEASE_SAMPLE_RATE :: no check named
-crates/nord-core/src/piano/slew_voice.rs :: fn rate_from_word :: no check named
-crates/nord-core/src/piano/slew_voice.rs :: fn set_rate :: no check named
-crates/nord-core/src/piano/smp_page.rs :: //! :: no check named
-crates/nord-core/src/piano/smp_unit.rs :: //! :: no check named
-crates/nord-core/src/piano/smp_voice.rs :: //! :: no check named
-crates/nord-core/src/piano/soft_pedal.rs :: const RESIDUAL_STEPS :: no check named
-crates/nord-core/src/piano/soft_pedal.rs :: const VELOCITY_SHIFT :: no check named
-crates/nord-core/src/piano/soft_stroke.rs :: const RAISED_MAX :: no check named
-crates/nord-core/src/piano/stream_edge.rs :: //! :: no check named
-crates/nord-core/src/piano/stream_edge.rs :: const LEAD :: no check named
-crates/nord-core/src/piano/timbre_filter/mod.rs :: const CLAV_CLASS :: no check named
-crates/nord-core/src/piano/timbre_filter/table.rs :: const BYTES :: no check named
-crates/nord-core/src/piano/timbre_filter/table.rs :: const WORDS :: no check named
-crates/nord-core/src/piano/timbre_gain_tables.rs :: const R8 :: no check named
-crates/nord-core/src/piano/timbre_gain_tables.rs :: const S :: no check named
-crates/nord-core/src/piano/timbre_gain_tables.rs :: const T1 :: no check named
-crates/nord-core/src/piano/timbre_gain_tables.rs :: const T2 :: no check named
-crates/nord-core/src/piano/touch_curve.rs :: const CURVE_ID :: no check named
-crates/nord-core/src/piano/touch_layer.rs :: //! :: no check named
-crates/nord-core/src/piano/velocity_curve.rs :: const T_BY_VELOCITY :: no check named
-crates/nord-core/src/piano/velocity_curve.rs :: fn select_stroke :: no check named
-crates/nord-core/src/render_opts.rs :: field firmware_morph :: no check named
-crates/nord-core/src/render_opts.rs :: field firmware_routing :: no check named
-crates/nord-core/src/render_opts.rs :: field leslie_drive :: no check named
-crates/nord-core/src/render_opts.rs :: field measured_tick :: no check named
-crates/nord-core/src/render_opts.rs :: field organ_octave_limit :: no check named
-crates/nord-core/src/render_opts.rs :: field pedal_cc64 :: no check named
-crates/nord-core/src/render_opts.rs :: field piano_layer_law :: no check named
-crates/nord-core/src/render_opts.rs :: field piano_pedal_restrike :: no check named
-crates/nord-core/src/render_opts.rs :: field piano_pedal_voices :: no check named
-crates/nord-core/src/render_opts.rs :: field piano_soft_pedal :: no check named
-crates/nord-core/src/render_opts.rs :: field piano_timbre_gain :: no check named
-crates/nord-core/src/render_opts.rs :: field piano_touch :: no check named
-crates/nord-core/src/render_opts.rs :: field sample_deemphasis :: no check named
-crates/nord-core/src/render_opts.rs :: field sample_kernel_key :: no check named
-crates/nord-core/src/render_opts.rs :: field sample_pitch_fw :: no check named
-crates/nord-core/src/render_opts.rs :: field synth_fw_resonance :: no check named
-crates/nord-core/src/render_opts.rs :: field synth_knob_laws :: no check named
-crates/nord-core/src/render_opts.rs :: field synth_layer_law :: no check named
-crates/nord-core/src/render_opts.rs :: field synth_pure_waves :: no check named
-crates/nord-core/src/render_opts.rs :: field synth_res_smooth :: no check named
-crates/nord-core/src/render_opts.rs :: field synth_sustain_pedal :: no check named
-crates/nord-core/src/render_opts.rs :: field synth_velocity_fw :: no check named
-crates/nord-core/src/render_opts_piano_ring.rs :: //! :: no check named
-crates/nord-core/src/render_opts_sample_loop.rs :: //! :: no check named
-crates/nord-core/src/sinc.rs :: //! :: no check named
-crates/nord-core/src/sinc.rs :: const CENTER_TAP :: no check named
-crates/nord-core/src/sinc.rs :: const PHASES :: no check named
-crates/nord-core/src/sinc.rs :: fn interpolate :: no check named
-crates/nord-core/src/sinc.rs :: fn split_position :: no check named
-crates/nord-core/src/sinc/ext40.rs :: //! :: no check named
-crates/nord-core/src/sinc/key_rule.rs :: const fn :: no check named
-crates/nord-core/src/sinc/model.rs :: const HALF_WIDTH :: no check named
-crates/nord-core/src/sinc/pitch_law.rs :: const SY_FRAME_RATE_HZ :: no check named
-crates/nord-core/src/sinc/pitch_law.rs :: const UNITY_WORD :: no check named
-crates/nord-core/src/sinc/pitch_law.rs :: fn dsp_step :: no check named
-crates/nord-core/src/sinc/pitch_law.rs :: fn key_ratio :: no check named
-crates/nord-core/src/sinc/pitch_law.rs :: fn zone_word :: no check named
-crates/nord-core/src/sinc/pitch_law.rs :: let mut t = [0u32; 257]; :: no check named
 crates/nord-core/src/synth/arp_pool.rs :: fn range_raw_of_thirds :: no check named
 crates/nord-core/src/synth/arp_rate.rs :: fn step_seconds_at :: no check named
 crates/nord-core/src/synth/arp_step_law.rs :: const RNG_MULTIPLIER :: no check named
@@ -471,10 +310,6 @@ crates/nord-core/src/synth/tests_osc_lfo.rs :: const DSOUNDMAN_LFO_RATES_HZ :: n
 crates/nord-core/src/synth/voice_alloc.rs :: fn sounding_octave :: no check named
 crates/nord-core/src/synth/voice_alloc.rs :: state.noise = super::fw_stages::NOISE_SEED + 1 + k as u32; :: no check named
 crates/nord-core/src/synth/voice_pool.rs :: type VictimRank :: no check named
-crates/nord-core/src/synth_morph.rs :: //! :: no check named
-crates/nord-core/src/synth_morph.rs :: fn lfo_norm_to_hz :: no check named
-crates/nord-core/src/synth_osc_env_word.rs :: fn osc_env_dsp_word :: no check named
-crates/nord-core/src/synth_osc_env_word.rs :: fn osc_env_pitch_semitones :: no check named
 crates/nord-core/tests/oracle_stage_b.rs :: const KERNEL_TOL :: no check named
 crates/nord-core/tests/oracle_stage_b.rs :: fn pos_word :: no check named
 crates/nord-core/tests/oracle_sy_voice.rs :: const START_POS :: no check named

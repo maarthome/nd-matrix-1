@@ -6,6 +6,7 @@
 //! `0..127` (VERIFIED, `docs/research/morph-fw-vs-native.md`), so each slot here is a
 //! [`MorphParameter`] in knob units (`raw / 127`) that is converted back to the engine field
 //! with the inverse of the preset decode (`cbin/synth_preset.rs`).
+//! Checked by `tests::firmware_weight_reproduces_the_arm_run`.
 
 use crate::cbin::{MorphDeltas, SynthLayerDecoded, LFO_RATE_HZ_TABLE};
 use crate::morph::{MorphControllers, MorphParameter};
@@ -105,6 +106,7 @@ pub fn sender_norm(norm: f32) -> f32 {
 /// ASSUMED: the firmware dispatch of the LFO rate id is `VERIFIED` only at integer steps (the table
 /// entries); the geometric interpolation between steps is the cutoff convention, not measured for
 /// the LFO. A static dispatch of a fractional LFO rate through the ORG / SY words would confirm it.
+/// Checked by `tests::lfo_rate_follows_the_table_between_steps` (the interpolation as written).
 pub fn lfo_norm_to_hz(norm: f32) -> f32 {
     let pos = norm.clamp(0.0, 1.0) * 127.0;
     let lo = (pos.floor() as usize).min(127);

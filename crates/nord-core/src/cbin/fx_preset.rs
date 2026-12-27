@@ -179,6 +179,7 @@ impl FxDecoded {
     /// Ensemble Stereo/Mono, Spin Treble/Bass. EMPIRICAL (numeric index, `ns4decode` `FXmod2mode`):
     /// `0/1` PHAS, `2/3` FLANG, `4/5` CHOR, `6/7` VIBE, `8/9` ENS, `10/11` SPIN (odd = variation).
     /// ASSUMED: Ensemble is rendered as Chorus and Spin as Vibe (no dedicated DSP yet).
+    /// Checked by `tests::the_type_orders_follow_the_firmware_strings` (UI strings).
     pub fn mod2_type(&self) -> Mod2Type {
         if !self.mod2_enabled {
             return Mod2Type::Off;
@@ -203,6 +204,7 @@ impl FxDecoded {
     /// Reverb variation flag (`Spring2`, `Booth Predelay`, `Room Predelay`, `Stage/Hall/Cathedral Chorale`).
     ///
     /// VERIFIED (order): UI strings at `0x2cc89c..0x2cc918`; EMPIRICAL (index): `ns4decode`.
+    /// Checked by `tests::the_type_orders_follow_the_firmware_strings` (UI strings).
     pub fn reverb_variation(&self) -> bool {
         (self.reverb_type4() & 1) != 0
     }
@@ -241,6 +243,7 @@ impl FxDecoded {
     /// VERIFIED (order): UI strings `Bypass/Low-pass/High-pass/Band-pass` at `0x2cc7f8..0x2cc818`.
     /// EMPIRICAL (bits 334..=335, `ns4decode` `FX delay filter type`): stored in the two bits that
     /// `delay_ping_pong` and `delay_fb_filter` are decoded from.
+    /// Checked by `tests::the_type_orders_follow_the_firmware_strings` (UI strings).
     pub fn delay_filter_type(&self) -> u8 {
         (u8::from(self.delay_ping_pong) << 1) | u8::from(self.delay_fb_filter)
     }

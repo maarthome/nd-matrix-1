@@ -34,6 +34,7 @@ pub(crate) use table::{apply, attach};
 pub use table::{load, TimbreFilterTable};
 
 /// `.npno` class byte (`+0x44`) of the Clavinet sounds (VERIFIED, `piano-timbre-gain.md` s4).
+/// Checked by `tools/arm_piano_half_pedal.py` (class of the Clavinet D6).
 pub const CLAV_CLASS: u8 = 4;
 /// Firmware timbre mode of each `kEq` value `0..=7` on a class 4 sound.
 ///

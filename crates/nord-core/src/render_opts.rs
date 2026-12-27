@@ -529,6 +529,8 @@ pub struct FirmwareOptions {
     /// Touch from the firmware velocity curves, VERIFIED against the ARM; the program file bits
     /// VERIFIED by recall of every factory program). On by default since D165;
     /// `--legacy-piano-touch` and `--legacy-all` play the Medium curve for every `.npno` note.
+    /// Checked by `tools/arm_touch_curves.py` (`arm-check`),
+    /// `test_committed_recall_equals_the_decoder_census_for_every_factory_program`.
     pub piano_touch: bool,
     /// `--piano-slew-fw`: `PianoLayer::firmware_slew` (SMP voice-gain slew, opt-in; D22). The level
     /// follows the unit of the sample scale in use (`piano/smp_unit.rs`).
@@ -618,26 +620,30 @@ pub struct FirmwareOptions {
     pub piano_type_gating: bool,
     /// `--firmware-piano-pedal-voices` / `--legacy-piano-pedal-voices`:
     /// `PianoLayer::firmware_pedal_voices` (notes struck with the damper pedal down take the
-    /// firmware voice list, VERIFIED by the ARM run; on by default since D262, issue #679;
+    /// firmware voice list, EMPIRICAL by the ARM run; on by default since D262, issue #679;
     /// `--legacy-piano-pedal-voices` and `--legacy-all` play the damper-stroke path).
+    /// Read from ARM runs that print values; no committed check compares them.
     pub piano_pedal_voices: bool,
     /// `--legacy-pedal-cc64`: `Stage4Engine::firmware_cc64`. On by default since D279 (owner
-    /// approved): CC64 acts only on the exact values 0 (up), 64 (half) and 127 (full), VERIFIED by
+    /// approved): CC64 acts only on the exact values 0 (up), 64 (half) and 127 (full), EMPIRICAL by
     /// the ARM run; `--legacy-pedal-cc64` and `--legacy-all` take CC64 as a continuous depth.
+    /// Read from ARM runs that print values; no committed check compares them.
     pub pedal_cc64: bool,
     /// `--firmware-swell-law`, `--firmware-volume-law`, `--firmware-bend-law`:
     /// `Stage4Engine::control_laws` (D495). Volume is the default (`--legacy-volume-law` opts
     /// out); swell and bend are opt-in and not part of `--firmware-all`.
     pub control_laws: ControlLaws,
     /// `--legacy-piano-soft-pedal`: `PianoLayer::firmware_soft_pedal`. On by default since D279:
-    /// the soft pedal strikes the velocity 15 lower with a measured level residual, VERIFIED by
+    /// the soft pedal strikes the velocity 15 lower with a measured level residual, EMPIRICAL by
     /// the ARM run; `--legacy-piano-soft-pedal` and `--legacy-all` keep the flat 0.76 scale.
+    /// Read from ARM runs that print values; no committed check compares them.
     pub piano_soft_pedal: bool,
     /// `--firmware-piano-pedal-restrike` / `--legacy-piano-pedal-restrike`:
     /// `PianoLayer::firmware_pedal_restrike` (a note struck again under the pedal leaves the held
     /// earlier instance ringing and the pedal lift plays one key-up per note; hold word, release
-    /// of both pairs at the lift and the single key-up start VERIFIED by the ARM run; on by
+    /// of both pairs at the lift and the single key-up start EMPIRICAL by the ARM run; on by
     /// default since D282, `--legacy-piano-pedal-restrike` and `--legacy-all` damp the old one).
+    /// Read from ARM runs that print values; no committed check compares them.
     pub piano_pedal_restrike: bool,
     /// `--legacy-vox`: `OrganLayer::legacy_vox`, the opt-out of the D292 default that renders the
     /// Vox model with the firmware note bank (tone word, `0x12272D` / `0x1229B3`) at the firmware
@@ -651,6 +657,7 @@ pub struct FirmwareOptions {
     /// the per-note gain of the firmware ROM tables, VERIFIED by the ARM run; Soft on a grand or
     /// upright also picks a softer stroke, `piano/soft_stroke.rs`; with `NS4_WAVE_TABLES`
     /// also the timbre filter of the mode, `piano/timbre_filter/`; opt-in, D22).
+    /// Checked by `tests::matches_the_arm_oracle_cases`.
     pub piano_timbre_gain: bool,
     /// `--firmware-piano-string-res`: `PianoLayer::firmware_string_res` (String Res picks the
     /// stroke of the extra voice). Opt-in, not part of `--firmware-all`.
@@ -676,6 +683,7 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-layer-law` / `--legacy-piano-layer-law`: the piano layer fader follows
     /// `(v / 127)^2` (VERIFIED end to end on the ARM sender, default since D281; the legacy flag
     /// and `--legacy-all` restore the linear fader).
+    /// Checked by `tools/arm_layer_level.py`.
     pub piano_layer_law: bool,
     /// `--fx-defaults firmware`: every FX chain starts from the ARM `Edt_*` default words
     /// (`LayerFxChain::apply_firmware_defaults`, D101; opt-in, no hardware init-patch clip).
@@ -694,16 +702,19 @@ pub struct FirmwareOptions {
     pub fx_idle_skip: bool,
     /// The synth layer faders follow `(v / 127)^2` (default on, VERIFIED: the handler `0xC011BB48`
     /// run in the ARM harness, D87); `--legacy-synth-layer-law` turns it off.
+    /// Checked by `tools/arm_layer_level.py`.
     pub synth_layer_law: bool,
     /// The Vox key timeline and the synth gain de-zipper run on the measured 24 kHz ARM timer tick
     /// (default on, VERIFIED: `docs/research/arm-tick-timers.md`, D131);
     /// `--legacy-1khz-tick` restores the 1 ms tick. The arp gate (`--no-arp-gate`, D168) and PUMP
     /// (OQ36) are not part of this switch.
+    /// Checked by `tools/arm_tick_probe.py` (`timers`).
     pub measured_tick: bool,
     /// The sustain pedal (CC 64) also holds the three synth layers (`PedalState::sustped`), on by
     /// default since D1314: the firmware default of the SUSTPED bit is on and each program carries
-    /// its own (VERIFIED, `docs/research/synth-sustped.md`, D97); `--legacy-synth-sustain-pedal`
+    /// its own (EMPIRICAL, `docs/research/synth-sustped.md`, D97); `--legacy-synth-sustain-pedal`
     /// keeps them released.
+    /// No committed check reads the firmware default or the stored bits.
     pub synth_sustain_pedal: bool,
     /// `--zone-transposed-key`: `Stage4Engine::zone_transposed_key` (opt-in).
     pub zone_transposed_key: bool,
@@ -720,6 +731,8 @@ pub struct FirmwareOptions {
     /// like the ARM and the Synth Osc Ctrl, resonance, LFO and filter-env morphs play
     /// (`Stage4Engine::firmware_morph`, D159). VERIFIED by ARM run on 245 series; on by default
     /// since D166 (owner approval 2026-11-18); `--legacy-morph` and `--legacy-all` turn it off.
+    /// Checked by `tests::firmware_weight_reproduces_the_arm_run` (the `v / 128` weight; the 245
+    /// series are not re-run).
     pub firmware_morph: bool,
     /// `--legacy-arp`: the firmware arpeggiator walk (Up / Down / Up-Down over the whole octave
     /// pool, a single held key retriggers; `SynthLayer::arp_firmware_walk`; D162, D166). On by
@@ -754,10 +767,12 @@ pub struct FirmwareOptions {
     /// leaves the strip stages at their default (see `from_args`); it is a shortcut, not a separate field.
     /// `SynthLayer::fw_resonance` (the firmware resonance table position only; VERIFIED, D214). On by
     /// default since D223; `--legacy-synth-resonance` and `--legacy-all` turn it off.
+    /// Checked by `tests::a_recalled_resonance_knob_reaches_the_firmware_table_position`.
     pub synth_fw_resonance: bool,
     /// `--synth-res-smooth`: `SynthLayer::fw_res_smooth`, the firmware pass smoother of the resonance
     /// position (VERIFIED against the oracle, D317). Default on since D327 (guard: 17 clip segments identical);
     /// `--legacy-synth-res-smooth` and `--legacy-all` turn it off; needs `synth_fw_resonance`.
+    /// Checked by `tests::native_smoother_equals_the_oracle_step_traces`.
     pub synth_res_smooth: bool,
     /// `SynthLayer::fw_stage3` (raw filter type 3 runs the stage `0x1257B2`, with the chip's cutoff
     /// and resonance words mapped to the host rate). On by default since D1595;
@@ -769,6 +784,8 @@ pub struct FirmwareOptions {
     /// `SynthLayer::fw_pure_waves`: PURE sine, triangle, pulses and SYNC pulses play the firmware
     /// stages (VERIFIED, D1304). On by default (D1319); `--legacy-synth-pure-waves` and
     /// `--legacy-all` turn it off.
+    /// Checked by `tests::pulse_words_match_the_arm_capture`,
+    /// `tests::pulse_matches_the_stage_model_golden_grid`.
     pub synth_pure_waves: bool,
     /// `--synth-fm-unison`: `SynthLayer::fm_unison` (FM sounds play Unison).
     pub synth_fm_unison: bool,
@@ -785,6 +802,7 @@ pub struct FirmwareOptions {
     pub synth_octave_limit: bool,
     /// `--organ-octave-limit`: the organ Octave Shift limited by the layer's key zone
     /// (`Stage4Engine::organ_octave_limit`, VERIFIED `0xC01B0F6C`). On by default since D1314b.
+    /// Checked by `tools/arm_octave_limit.py` (`--check`).
     pub organ_octave_limit: bool,
     /// `--firmware-pipe-velocity`: `OrganLayer::firmware_pipe_velocity` (Pipe weights carry the
     /// posted velocity term, +6.09 dB; meant with `--organ-level chain`). Default since D1486 (`--legacy-pipe-velocity`).
@@ -922,8 +940,9 @@ pub struct FirmwareOptions {
     /// 2026-12-17 on oracle evidence only; `--legacy-synth-osc-env-morph` and `--legacy-all` turn it off).
     pub synth_osc_env_morph: bool,
     /// `--synth-knob-laws` / `--no-synth-knob-laws`: `SynthLayer::knob_laws` (the strip chain takes
-    /// the envelope rate indices straight from the stored knobs, `index = knob - 64`, VERIFIED
+    /// the envelope rate indices straight from the stored knobs, `index = knob - 64`, EMPIRICAL
     /// run; on by default since D57, off in `--legacy-all`).
+    /// No committed check repeats the run.
     pub synth_knob_laws: bool,
     /// `--synth-wave-bank`: `SynthLayer::wave_bank` (WAVE layers play the firmware stage `0x1247B6`
     /// on the strip chain; opt-in: every wave plays the one boot table, OQ22).
@@ -939,23 +958,28 @@ pub struct FirmwareOptions {
     /// `--sample-kernel key|ratio`: the `SAMPLES` oscillator picks its 12-tap kernel with the
     /// firmware key rule (`sinc::key_rule`; VERIFIED run and key field, D40) instead of the
     /// ASSUMED ratio rule. On by default; `ratio` (and `--legacy-all`) selects the old rule.
+    /// Checked by `tools/arm_sy_kernel_rule.py`.
     pub sample_kernel_key: bool,
     /// `--sample-pitch fw|equal`: the `SAMPLES` oscillator step follows the firmware (the voice
     /// cores' `FPACK` pitch entry and the ARM zone word, `sinc::step_join`; VERIFIED entry and
     /// law, root and sample-rate fields ASSUMED). Off by default.
+    /// Checked by `tests::step_join_matches_the_oracle_for_the_nine_notes`.
     pub sample_pitch_fw: bool,
     /// `--sample-deemphasis`: the `SAMPLES` oscillator plays each stroke through the SY unpacker's
     /// 1-pole tail filter (`cbin::sample_tail`, VERIFIED; D1317). On by default since D1314b.
+    /// Checked by `tests::the_pairs_are_the_arm_literal_pool`.
     pub sample_deemphasis: bool,
     /// `--firmware-synth-velocity` / `--legacy-synth-velocity`: `SynthLayer::firmware_velocity` (amp
-    /// and filter-envelope velocity laws of the ORG core 2 pass, VERIFIED against `sharc-org`; file
-    /// bits VERIFIED by the program recall, the multiply inside the voice ASSUMED). On by default
+    /// and filter-envelope velocity laws of the ORG core 2 pass, EMPIRICAL against `sharc-org`; file
+    /// bits EMPIRICAL by the program recall, the multiply inside the voice ASSUMED). On by default
     /// since D142 (owner approval 2026-11-17); `--legacy-synth-velocity` and `--legacy-all` turn it off.
+    /// No committed check compares the engine with `sharc-org`.
     pub synth_velocity_fw: bool,
     /// `--firmware-routing` / `--legacy-routing`: section / layer enables and per-layer KB zones
     /// as the program stores them ([`FirmwareRouting`]). On by default since D73: the zone key
     /// ranges (D22 criterion 2, `zone-key-ranges.md`) and the loader's layer enable rule
     /// (`engine-routing.md` s7) are VERIFIED. `--legacy-routing` and `--legacy-all` turn it off.
+    /// Checked by `tools/arm_zone_map.py`, `tools/arm_program_routing.py`.
     pub firmware_routing: bool,
     /// `--amp-path engine|firmware`: `FirmwareFx::amp` on every chain (`None` = the engine default,
     /// firmware drive stage on; `Some(false)` = engine drive and RBJ cabinet).
@@ -979,6 +1003,7 @@ pub struct FirmwareOptions {
     pub leslie_ring: crate::fx::RingAdvance,
     /// `--leslie-drive boot|program`: `program` writes the program's Leslie drive into the drive
     /// words of the firmware Leslie as the ARM does (VERIFIED words; default `boot` = 0).
+    /// Checked by `tests::the_drive_words_match_the_oracle_for_2000_calls`.
     pub leslie_drive: bool,
     /// `--leslie-bus firmware|engine`: the firmware Leslie on the `TO ROTARY` bus of the Piano and
     /// Synth layers, with the ring, gain and drive options above. Independent of `--leslie`

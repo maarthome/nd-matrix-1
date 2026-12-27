@@ -23,6 +23,8 @@
 //!
 //! Not modelled: the end of a stroke without loop (the voice is freed at `counter >= F-9`, four
 //! positions before the engine's end, under the engine's own tail fade).
+//! Checked by `tests::taps_match_the_bit_exact_voice_model_from_the_first_position` (voice model;
+//! the factory census is not re-run).
 
 use super::q31_kernel::{SmpKernel, TAPS, Y_PER_UNIT};
 use super::{LoadedPianoStroke, SampleInterp};
@@ -31,12 +33,14 @@ use super::{LoadedPianoStroke, SampleInterp};
 /// `h[-4..-1]` at bytes `+0x14` (left) and `+0x1C`
 /// (right); decoding from them matches the 64-frame page overlap bit for bit
 /// (`docs/research/nsmp4-and-npno-cnsp-codec.md`, 190 strokes).
+/// No committed check repeats that comparison.
 pub const HISTORY: usize = 4;
 
-/// VERIFIED (emulated SMP image with the ARM's note-on writes, `piano-stream-edges.md` s4):
+/// EMPIRICAL (emulated SMP image with the ARM's note-on writes, `piano-stream-edges.md` s4):
 /// positions the hardware plays before position 0. The ARM writes no counter word; the SMP clears
 /// counter, phase accumulator and history offset when it takes the start request, and the first
 /// call reads position `-4`.
+/// No committed check repeats that comparison.
 pub const LEAD: usize = 4;
 
 /// Where a voice starts in `stroke`. With `edges` (`--piano-stream-edges`) a stroke with a record

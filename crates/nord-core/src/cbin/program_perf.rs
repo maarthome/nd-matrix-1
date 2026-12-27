@@ -44,6 +44,7 @@ pub struct PerformanceFlags {
 impl Default for PerformanceFlags {
     /// The firmware defaults (`arm-edit-params.csv`, VERIFIED): Synth PSTICK on with range index 1,
     /// Synth layers follow KB Hold, everything else off.
+    /// Checked by `tests::defaults_are_the_firmware_edit_table_defaults`.
     fn default() -> Self {
         Self {
             organ_pstick: false,

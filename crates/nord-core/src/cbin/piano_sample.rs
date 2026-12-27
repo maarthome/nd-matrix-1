@@ -46,6 +46,7 @@ pub struct NpnoStroke {
     pub init_right: [i16; 4],
     /// First frame of the sustain loop (`F-8 - F-7` of the SMP voice record), `None` when the stroke
     /// does not loop (key-up strokes, zero length). VERIFIED: see [`parse_loop`].
+    /// Checked by `tests::factory_loop_words_equal_the_voice_record`.
     pub loop_start: Option<u32>,
     /// One past the last looped frame (`F-8`, the counter that wraps), `None` without a loop.
     pub loop_end: Option<u32>,

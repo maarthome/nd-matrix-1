@@ -78,7 +78,8 @@ pub struct Nsmp4DecodedStroke {
     /// Seamless sustain loop end frame index (`total_frames`), if looped.
     pub loop_end: Option<usize>,
     /// Loop of a stroke whose decay field (`+0x29`) is not zero, as `(start frame, field)`; it
-    /// runs to the last frame. VERIFIED (LLE, `synth-sample-loop-words.md` section 7).
+    /// runs to the last frame. EMPIRICAL (LLE, `synth-sample-loop-words.md` section 7).
+    /// The LLE run is not repeated by a committed check.
     pub decay_loop: Option<(usize, u16)>,
     /// Tail filter selector (`+0x37`, [`super::sample_tail`]); the PCM here is before the tail.
     pub tail_mode: u8,
@@ -341,6 +342,8 @@ fn parse_map_chunk(payload: &[u8]) -> (Vec<u8>, Vec<SampleZone>) {
     // factory samples the count is the number of strokes and the ids are exactly theirs, stroke
     // 0 included, and on the census samples the ARM picks the zones these records give
     // (`docs/research/sample-pitch-census.md`).
+    // Checked by `tests::no_factory_sample_has_velocity_layers` (record count and ids; the ARM zone
+    // pick is not re-run).
     if let Some(count) = payload.get(0x524..0x526) {
         let count = usize::from(u16::from_be_bytes([count[0], count[1]]));
         let records = payload[0x526..].as_chunks::<16>().0.iter().take(count);

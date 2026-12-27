@@ -17,6 +17,7 @@
 //! the container read from the `.exe` (RCDATA 101 at file offset `0x79CB30`) and from the `.dmg`
 //! (offset `0x1CC1000` of the decoded image) is byte-identical to the unpacked `fw_v1.66.bin`,
 //! 4,037,080 B. The USB driver installer (RCDATA 105) has no such header, so the scan skips it.
+//! Checked by `tests::matrix_checks_every_configured_update_file` (`.exe` input).
 
 mod dmg;
 mod zip;

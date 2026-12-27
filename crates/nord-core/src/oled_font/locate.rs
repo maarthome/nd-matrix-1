@@ -9,6 +9,7 @@ use super::{parse_font, u32_at, Font, BAR_FONT, FONT_COUNT, FONT_TABLE, LOAD_BAS
 
 /// VERIFIED (v1.66 and v1.68 images, `docs/research/os-1-68-vs-1-66.md`): the bar font object is
 /// 9 rows tall, covers the characters `0x20..=0x44` and has the mask word `0x1FF`.
+/// Checked by `tests::the_real_update_file_gives_the_fonts_in_any_version`.
 const BAR_SIGNATURE: (u32, u8, u8, u32) = (9, 0x20, 0x44, 0x1FF);
 
 fn in_image(code: &[u8], addr: u32) -> bool {

@@ -15,6 +15,7 @@ use super::container::CbinError;
 pub const LAYER_COUNT: usize = 7;
 
 /// Firmware default of `Edt_*_kKbZone` (VERIFIED: `arm-edit-params.csv`, 234 of 384 factory organ A layers store it).
+/// Checked by `tests::default_codes_are_the_firmware_default`.
 pub const DEFAULT_CODE: u8 = 5;
 
 /// `(program payload byte offset of the section, bit offset of the layer block, bit offset of the field in the block)`.

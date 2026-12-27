@@ -201,6 +201,7 @@ impl NpnoSound {
     /// float `level_q23 / 2^23` of the main voice to the SMP voice record (DM `0x9252A`, VERIFIED
     /// by run for two velocities), and the SMP scales the decoded stroke (`y / 8192`) by it.
     /// `None` when the sound has no model or the note is unmapped.
+    /// Checked by `tests::clavinet_sweep_reproduces_the_firmware_amplitudes`.
     pub fn firmware_velocity_gain(
         &self,
         note: u8,
@@ -876,6 +877,8 @@ pub struct PianoLayer {
     /// verified level difference of the curve. Default `true` since D165 (the file bits are
     /// VERIFIED by recall of every factory program); `false` (`--legacy-piano-touch`): Medium for
     /// every `.npno` note and the ASSUMED power curves for the others.
+    /// Checked by `tools/arm_touch_curves.py` (`arm-check`) and
+    /// `test_committed_recall_equals_the_decoder_census_for_every_factory_program`.
     pub firmware_touch: bool,
     /// Voice gain follows the SMP slew of the real firmware (`piano/slew_voice.rs`,
     /// `docs/research/smp-slew.md`): hold gain `0.21875 * level` with the velocity dependent
@@ -971,6 +974,7 @@ pub struct PianoLayer {
     /// instead of the engine's IIR contour, plus the firmware filter of the mode when an OS update
     /// file is configured (`piano/timbre_filter/`). Default `false` (D22). The firmware's retarget
     /// of the gain of sounding voices is not played.
+    /// Checked by `tests::matches_the_arm_oracle_cases`.
     pub firmware_timbre_gain: bool,
     /// `Edt_Pno_kEq` as the program stores it (`0..=7`): the Clav rocker values 6 and 7 have no
     /// [`PianoTimbre`] of their own. Used while it still decodes to `timbre`.
@@ -981,6 +985,7 @@ pub struct PianoLayer {
     /// extra voice of grands and uprights takes a normal stroke instead of the damper-down one,
     /// and the 12 modal resonators are silent. VERIFIED for the stroke choice (ARM run,
     /// `docs/research/piano-string-res.md`); the String Res Level path is not ported.
+    /// Checked by `tests::string_res_off_matches_the_firmware_levels`.
     pub firmware_string_res: bool,
     /// `--firmware-piano-string-res-gate`: no String Res resonance on a sound whose file byte
     /// `0x54B` is 0 (`piano/gating.rs`, D1373).
@@ -997,9 +1002,10 @@ pub struct PianoLayer {
     /// `false` (OQ20, D22).
     pub receiver_chain_scale: bool,
     /// Scale the sample path by the SMP ring float, `2.0` per `y / 8192`
-    /// (`downstream::SMP_RING_SAMPLE_SCALE`, VERIFIED derivation), so the native level reads like
+    /// (`downstream::SMP_RING_SAMPLE_SCALE`, EMPIRICAL derivation), so the native level reads like
     /// the LLE SMP lane before the FX stage; wins over `receiver_chain_scale`. A measurement mode
     /// for OQ20 (`docs/research/piano-slew-ring-gap.md`). Default `false` (D22).
+    /// No committed check compares it with the LLE.
     pub smp_ring_scale: bool,
     /// Layer level fader follows the firmware law `(v / 127)^2` (handler `0xC011A7A4`, run live
     /// in `tools/arm_layer_level.py`) instead of the linear engine fader. Default `true` since

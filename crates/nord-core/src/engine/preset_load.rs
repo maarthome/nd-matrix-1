@@ -6,6 +6,8 @@
 //!
 //! Real-time rule: these functions copy values into pre-built layers and may allocate (FX chain
 //! set-up); run them on the control thread or at a load boundary, never inside `process_block`.
+//! Checked by `tests::factory_headers_checksums_and_preset_blocks_are_as_documented` (factory
+//! bank).
 
 use super::*;
 use crate::cbin::{
