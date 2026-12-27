@@ -48,3 +48,21 @@ S="--sharc target/release/sharc-fxlive --native target/release/fx_live_native"
 uv run python -I tools/fx_oracle_live.py chor5 --image <FX>/core1_sram.bin --signal noise --seconds 1.0 $S           # -89.48 dB
 uv run python -I tools/fx_oracle_live.py chor5 --image <FX>/core1_sram.bin --signal noise --seconds 1.0 $S --ext40   # -156.68 dB
 ```
+
+## Cost of the 40-bit port (2026-12-27)
+
+- **Sources (local):** `fx/fw_pe40.rs`, `ns4 bench --scenario worst-fw-chorus-var` and `worst-fw-chorus-exact` (the worst case with the variation on all 7 chains), `tools/fx_oracle_live.py`, the OS v1.66 FX image.
+- **Question:** why did the 40-bit port cost so much more than the f32 port, and can that be removed without changing a bit?
+
+**Cause.** Every float operand went through `2f64.powi` and a branch on the sign, and every result through a branchy round. A 40-bit register differs from an f64 only by the exponent bias and the position of the fraction, so both conversions are now bit moves. The `FLOAT ... BY` scale is built the same way.
+
+**Equal bits:** `a_register_converts_as_the_arithmetic_reference` compares both conversions with the previous arithmetic form (every exponent with edge fractions, 300,000 random and tie values); the `ns4 bench` hash of `worst-fw-chorus-exact` is `0x965837e35a367ea7` before and after; the live oracle nulls (noise -156.68 dB, impulse -162.00 dB, burst -149.71 dB) equal the values above.
+
+**Measurements** (release, 4 vCPU Xeon 2.1 GHz cloud VM, shared; 9 interleaved runs, 2,000 blocks of 128 frames, no FX workers; ms per block, median of the runs, lowest run in brackets). EMPIRICAL.
+
+| Scenario (7 chains) | mean before | mean after | p50 before | p50 after |
+|---|---:|---:|---:|---:|
+| `worst-fw-chorus-var` (f32, code not touched) | 3.97 (3.35) | 3.75 (3.29) | 3.47 (3.11) | 3.25 (3.12) |
+| `worst-fw-chorus-exact` | 7.02 (6.55) | **4.11 (3.89)** | 6.36 (6.15) | **3.86 (3.84)** |
+
+Against the f32 port the 40-bit one now costs about 0.6 to 0.7 ms per block with 7 chains (lowest runs), about 0.1 ms per chain, against about 3.1 ms before. The absolute numbers of this scenario are far over 0.8 ms because of the 88 keys on 7 layers (TD-14), not because of this routine.
