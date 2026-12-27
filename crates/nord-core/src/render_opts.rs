@@ -2259,7 +2259,12 @@ impl FirmwareOptions {
         o.apply_verified_args(args);
         o.apply_batch2_args(args);
         o.apply_level_args(args);
+        // D1913: the 40 bit CHOR variation is on in the engine default; `--legacy-chorus-ext40`
+        // restores the f32 port. The opt-in spelling `--chorus-ext40` stays accepted.
         o.fx.chorus_ext40 |= has("--chorus-ext40");
+        if has("--legacy-chorus-ext40") {
+            o.fx.chorus_ext40 = false;
+        }
         if let Some(v) = value("--amp-path") {
             o.amp_path = Some(parse_amp_path(v)?);
         }
@@ -2341,6 +2346,8 @@ impl FirmwareOptions {
             c.firmware_fx.lp24 = self.fx.lp24;
             // On in the engine default (D380): `--legacy-mod-fx-laws` has to switch it off.
             c.firmware_fx.mod_fx_laws = self.fx.mod_fx_laws;
+            // On in the engine default (D1913): `--legacy-chorus-ext40` has to switch it off.
+            c.firmware_fx.chorus_ext40 = self.fx.chorus_ext40;
             // On in the engine default (D1792): `--legacy-pump-pedal` has to switch it off.
             c.firmware_fx.pump_ped = self.fx.pump_ped;
             // On in the engine default (D1208): `--legacy-clean-drive` has to switch it off.
@@ -3645,8 +3652,13 @@ impl FirmwareOptions {
         crate::render_opts_verified::summarize(self, &mut parts);
         crate::render_opts_batch2::summarize(self, &mut parts);
         crate::render_opts_level::summarize(self, &mut parts);
-        if self.fx.chorus_ext40 {
-            parts.push("chorus-ext40".into());
+        if !self.fx.chorus_ext40
+            && FirmwareFx::DEFAULT.chorus_ext40
+            && !parts
+                .iter()
+                .any(|p| p == "legacy-fx-ports" || p == "legacy-mod2")
+        {
+            parts.push("legacy-chorus-ext40".into());
         }
         if let Some(a) = self.amp_path {
             parts.push(format!("amp={}", if a { "firmware" } else { "engine" }));
@@ -5546,18 +5558,21 @@ mod tests {
     }
 
     #[test]
-    fn chorus_ext40_parses_summarizes_and_applies_to_fx_chains() {
+    fn the_40_bit_chorus_is_the_default_and_the_legacy_flag_opts_out() {
         let d = FirmwareOptions::default();
-        assert!(!d.fx.chorus_ext40 && !FirmwareOptions::firmware_all().fx.chorus_ext40);
+        assert!(d.fx.chorus_ext40 && FirmwareOptions::firmware_all().fx.chorus_ext40);
         assert!(!d.summary().contains("chorus-ext40"));
 
-        let o = FirmwareOptions::from_args(&args(&["--chorus-ext40"])).unwrap();
-        assert!(o.fx.chorus_ext40 && o.summary().contains("chorus-ext40"));
+        let o = FirmwareOptions::from_args(&args(&["--legacy-chorus-ext40"])).unwrap();
+        assert!(!o.fx.chorus_ext40 && o.summary().contains("legacy-chorus-ext40"));
+        let kept = FirmwareOptions::from_args(&args(&["--chorus-ext40"])).unwrap();
+        assert!(kept.fx.chorus_ext40);
 
         let mut e = Stage4Engine::new(48_000.0);
-        d.apply_to(&mut e);
-        assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.chorus_ext40));
+        assert!(e.fx_chains.iter().all(|c| c.firmware_fx.chorus_ext40));
         o.apply_to(&mut e);
+        assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.chorus_ext40));
+        d.apply_to(&mut e);
         assert!(e.fx_chains.iter().all(|c| c.firmware_fx.chorus_ext40));
     }
 
