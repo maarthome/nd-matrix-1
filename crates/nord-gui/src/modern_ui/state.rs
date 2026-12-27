@@ -145,6 +145,7 @@ pub enum PickTarget {
     Firmware,
     PrimaryBank,
     MergeBank,
+    SoundFolder,
 }
 
 /// Complete state of the Modern VST UI shell (responsive layout, overlays, onboarding, presets).
@@ -270,6 +271,8 @@ pub struct ModernUiState {
     /// DAW plugin editor: those chords belong to the host (Ctrl+S saves the project) and used to
     /// pop the Save modal or the Preset Browser over the UI.
     pub app_shortcuts: bool,
+    /// SOUND MEMORY of the Library tab.
+    pub sound_library: super::overlays::SoundLibraryUi,
 }
 
 impl ModernUiState {
@@ -357,6 +360,7 @@ impl ModernUiState {
             pending_pick: None,
             persist_paths: true,
             app_shortcuts: true,
+            sound_library: Default::default(),
         }
     }
 
@@ -368,6 +372,7 @@ impl ModernUiState {
         let kind = match target {
             PickTarget::Firmware => PickKind::OsUpdate,
             PickTarget::PrimaryBank | PickTarget::MergeBank => PickKind::BackupOrSound,
+            PickTarget::SoundFolder => PickKind::SoundFolder,
         };
         if let Some(pick) = PendingPick::open(kind) {
             self.pending_pick = Some((target, pick));

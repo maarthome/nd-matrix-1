@@ -204,6 +204,7 @@ const NATIVE_DIALOG: &[&str] = &[
     "Select File...",
     "Select .ns4b...",
     "+ Add / Merge .ns4b...",
+    "Select Folder...",
     "Import",
 ];
 
