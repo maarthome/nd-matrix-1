@@ -15,6 +15,7 @@ impl SynthLayer {
     /// The voice sum of one frame; `render_frame` (`layer_pan.rs`) adds the layer pan.
     pub(super) fn render_voices(&mut self) -> [f32; 2] {
         let inv_fs = 1.0 / self.sample_rate;
+        let string_release_knob = self.string_release_knob_memo();
         let strip = if self.strip_chain() {
             Some(self.strip_params())
         } else {
@@ -289,7 +290,6 @@ impl SynthLayer {
             0.0
         };
 
-        let string_release_knob = self.string_release_knob();
         self.lane_clock += 1;
         let lane_clock = self.lane_clock;
         let channel_clock = self.takes_channels();
