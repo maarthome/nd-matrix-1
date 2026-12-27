@@ -251,6 +251,25 @@ A Preset Library load leaves `pending_preset`, from which `sync_program` also re
 
 A program load now fills every layer the Modern UI shows (`ns4-gavg`): the Synth tabs and knobs of A (flat fields, panel state), B and C (`synth_view`, knobs only while `sync_knobs_on_program_load` is on, like layer A), Organ B (`organ_view_b`) and Piano B (`piano_view_b`); the shared Piano type, timbre and touch of the panel are pointed at layer A. The FX chips mirror the chain `apply_program` mirrors. The 16 arp step chips stay visual: they send only `PatternOn`. Since the GUI audit (`ns4-gua1`) the load also fills Piano A's octave, unison, dyn comp, soft release, String Res and Pedal Noise, the KB Zone sets, Synth SUSTPED, octave and Detune; the layer buttons follow the Layer Scene; a strip click sends only the clicked value. Tests: `modern_ui::showback_tests`. Tests: `modern_ui::program_mirror::tests`, `modern_ui::tests::tap_tempo_sets_the_master_clock_after_four_taps`, `modern_ui::footer::tests::a_bend_range_chip_sets_the_synth_pitch_stick_range`.
 
+### 9b.4 Modern UI Layer Effects (`modern_ui/bays/effects.rs`, `effects_units.rs`)
+
+All 50 Layer Effects entries have a widget. Shift functions are chips and lists in the card headers. Every edit is an `FxEdit` with a host parameter (`nord-plugin` `map_fx.rs`).
+
+| Control | Widget, range and steps | Law source |
+|---|---|---|
+| Mod 1 VAR / PED, MST CLK; Mod 2 VAR | `Var 1` or `Ped` chip (Wah, Pump), `Clk` list (A-Pan, Trem, Wah, Pump), `Var` | manual p.49-50; divisions `DELAY_SYNC_BEATS` |
+| Delay TEMPO | 128 steps, 1500 to 20 ms (up is a higher tempo, so a shorter time) | `EMPIRICAL` display values (`fx/tables.rs`, `DELAY_TIME_MS`); not found as a table in the firmware |
+| Delay MST CLK, effect, variation, filter, PING PONG, ANALOG | lists and chips; filter values are the 4 of `kDlyFbkFilt` (0..3) | [arm-edit-params.csv](../research/arm-edit-params.csv), manual p.50-51 |
+| TAP/SET | mean interval of the last presses (2 to 4), leaves MST CLK; a 2 s pause starts over | manual p.51; the 2 s and the 2 press minimum are `ASSUMED` |
+| Amp ON, model / filter, VAR | `AMP / EQ` chip, list (EQ only, SMALL, JC, TWIN, LP 24, HP 24, TO ROTARY; TO ROTARY not on the Organ), `Var 3` | manual p.51-52 |
+| EQ Bass, Mid, Treble | -15..15 dB in 0.25 dB steps | `kAmpBass` / `Mid` / `Treble` -60..60 ([arm-edit-params.csv](../research/arm-edit-params.csv)), manual p.51 |
+| Mid FREQ (filter cutoff) | 128 steps, 200 Hz to 8 kHz | `kAmpMidFreq` 0..127 (firmware); Hz values `EMPIRICAL` (`EQ_FREQ_HZ`) |
+| Filter RES | replaces Mid while LP 24 or HP 24 is selected | manual p.52 |
+| Delay, Comp, Reverb GLOBAL | `Glob` chip per unit, source is the edited layer | manual p.48 |
+| FX Focus Synth A, B, C | a second press on `Syn` steps to the next Synth layer | `ASSUMED` gesture (hardware has a focus LED per layer) |
+
+Not checked against the LLE in this change: the response of each control was tested on the native engine only (`effects_tests.rs`). The knobs that existed before (rates, amounts, feedback, mix, drive) stay continuous, while the firmware parameters are `0..127`.
+
 ### 9b.5 Modern UI Organ and Rotary (`modern_ui/bays/organ.rs`, `organ_rotary.rs`, `organ_leds.rs`, `modern_ui/ladders.rs`)
 
 All 50 Organ entries and 11 Master entries (with the Rotary box) have a widget.
@@ -336,4 +355,4 @@ The bindings of sections 3 and 10 name a behaviour; they do not show that a user
 | Baseline | `tools/control-baseline.txt` holds every control without a complete binding; `tools/check_controls.py --base` fails when it gains a line |
 | Limit | The test proves the text is in the non-test source, not that the control behaves like the hardware. Each new control still needs its own behaviour test |
 
-Decision: [D1804](../decisions/D1804-control-coverage-ratchet.md). The table of all controls is [research/control-coverage.md](../research/control-coverage.md) (2026-12-27: 466 controls, 277 full, 189 in the baseline; all Organ and Rotary controls full).
+Decision: [D1804](../decisions/D1804-control-coverage-ratchet.md). The table of all controls is [research/control-coverage.md](../research/control-coverage.md) (2026-12-27: 466 controls, 297 full, 169 in the baseline; all Organ, Rotary and Layer Effects controls full).
