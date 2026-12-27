@@ -283,4 +283,4 @@ The bindings of sections 3 and 10 name a behaviour; they do not show that a user
 | Baseline | `tools/control-baseline.txt` holds every control without a complete binding; `tools/check_controls.py --base` fails when it gains a line |
 | Limit | The test proves the text is in the non-test source, not that the control behaves like the hardware. Each new control still needs its own behaviour test |
 
-The table of all controls is [research/control-coverage.md](../research/control-coverage.md) (2026-12-27: 466 controls, 246 full, 220 in the baseline).
+Decision: [D1804](../decisions/D1804-control-coverage-ratchet.md). The table of all controls is [research/control-coverage.md](../research/control-coverage.md) (2026-12-27: 466 controls, 246 full, 220 in the baseline).
