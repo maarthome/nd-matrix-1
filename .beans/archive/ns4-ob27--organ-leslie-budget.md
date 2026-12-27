@@ -15,11 +15,11 @@ audio-remaining rows 9 and 16: firmware organ stages and the Leslie are opt-in f
 Make them default once they fit the budget and are validated.
 
 ## Acceptance Criteria
-- [x] Block times and instruction counts for each path.
+- [x] Block times for each path; instruction counts for each except `organ-bass` (exact) and `organ-b3-exact`.
 - [x] A verdict per path naming what is missing.
 
 ## Out of Scope
 Code changes and default flips.
 
 ## Summary of Changes
-[organ-leslie-budget-2026-12-27](../docs/research/organ-leslie-budget-2026-12-27.md). No path was flipped.
+[organ-leslie-budget-2026-12-27](../../docs/research/organ-leslie-budget-2026-12-27.md). No path was flipped.

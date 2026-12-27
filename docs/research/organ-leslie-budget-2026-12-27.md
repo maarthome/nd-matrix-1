@@ -26,7 +26,7 @@ The one core column is noisy: `typical` reads 1.29 mean there with a lowest p50 
 
 ## 2. Instructions in `process_block`
 
-callgrind, 200 blocks plus warm up, `--toggle-collect='*Stage4Engine*process_block*'`. Deterministic for one binary, unlike the times above.
+callgrind, 200 blocks plus warm up, `--toggle-collect='*Stage4Engine*process_block*'`. Deterministic for one binary, unlike the times above. Not counted: `organ-bass` (exact) and `organ-b3-exact`.
 
 | Scenario | G instructions | against its base |
 |---|---:|---:|
@@ -48,15 +48,22 @@ The scanner is not what puts that scenario over: it is the default since D1827, 
 
 ## 4. Verdicts
 
-No new speed up was found for these paths: the B3, Bass and Farfisa routines and the Leslie are already hand written equations (D296, D299, D302 and the 2026-12-26 work), and the earlier notes list the measured dead ends (SIMD, `target-cpu`, unrolling, a second thread). The top entries of the profiles are the routines themselves. No default changes.
+No new speed up was made for these paths: the B3, Bass and Farfisa routines and the Leslie are already hand written equations (D296, D299, D302 and the 2026-12-26 work), and the earlier notes measured dead ends: SIMD and unrolling on the straight line Bass and Farfisa routines ([organ-farfisa-bass](organ-farfisa-bass.md) s20), `target-cpu=native` on the Bass ([D1489](../decisions/D1489-bass-real-time-uses-the-fx-pool.md)). Two levers remain open:
+
+- Exact Bass: generator and processor on two threads ([organ-farfisa-bass](organ-farfisa-bass.md) s27; D1489 records it as open). Not built; the gain of about 0.25 to 0.3 ms is ASSUMED, and s27 expects it to reach the unpaced case only, with no margin.
+- Leslie: `-Ctarget-cpu=x86-64-v3` read about 10 % off a call on 2026-12-24, before the equations ([fw-leslie-speed](fw-leslie-speed.md)). Not done: releases target the baseline CPU.
+
+The top entries of the profiles are the routines themselves. No default changes.
+
+Costs are differences of the `auto` means of s1. [audio-remaining](audio-remaining.md) row 6 quotes +0.52 ms (B3 processor) and +0.15 ms (Leslie) on another basis: one core, lowest p50 ([organ-row9-status](organ-row9-status.md)).
 
 | Path | Cost over the preset (auto / paced) | State against the firmware or LLE | What is missing for a default |
 |---|---|---|---|
-| Leslie (`--leslie firmware`) | +0.10 / +0.22 ms | port bit exact; drive colour open on 4 to 5 programs ([organ census](organ-census-2026-12-26.md) s4) | CPU on the reference machine (0.771 ms without it, so about 0.03 ms is free); the Leslie drive level |
+| Leslie (`--leslie firmware`) | +0.10 / +0.22 ms | port bit exact; drive colour open on 4 to 5 programs ([organ census](organ-census-2026-12-26.md) s4) | CPU on the reference machine (0.771 ms mean without it on the owner's PC, so about 0.03 ms is free: `main` at `d89ca1f5`, relayed and not re-run, recorded in the 2026-12-24 section of [fw-leslie-speed](fw-leslie-speed.md)); the Leslie drive level |
 | B3 processor, exact | +0.94 ms / not run | bit exact; no better than the scanner sections against the LLE (D1827: 0.87 against 0.31 dB, rotary off; 4.59 against 4.61 as programmed) | CPU, and a measured gain |
 | B3 processor, fast | +0.18 / +0.26 ms | -121.7 dB from exact (D1234) | the same |
-| Bass, fast | +0.04 / +0.19 ms (-0.01 / +0.07 on `organ-bass-off`) | firmware routines; no hardware clip of a Bass program | a default needs the owner (D1489 accepts the pacing only); the drawbar and percussion reach of the stage (D41) |
-| Bass, exact | +0.84 ms / not run | bit exact | CPU (D1489) |
+| Bass, fast | +0.04 / +0.19 ms (-0.01 / +0.07 on `organ-bass-off`) | firmware routines; no hardware clip of a Bass program | a default needs the owner (D1489 accepts the pacing only) |
+| Bass, exact | +0.84 ms / not run | bit exact | CPU (D1489); the two thread pipeline of [organ-farfisa-bass](organ-farfisa-bass.md) s27 is open and unbuilt |
 | Farfisa | +0.10 / +0.18 ms | -1.3 and +0.0 dB level, 1.4 and 2.1 dB colour under `--organ-level chain` ([tab law](organ-farfisa-tab-law.md) s3) | CPU; `chain` moves B3 away from the LLE ([validation](organ-optin-lle-validation.md) s2), so the Farfisa needs its own level switch first |
 
 ## Implications
