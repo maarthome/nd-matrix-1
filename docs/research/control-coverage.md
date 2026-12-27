@@ -21,13 +21,13 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | Organ | 50 | 0 | 0 |
 | Piano | 24 | 5 | 3 |
 | Program | 22 | 11 | 23 |
-| Synth | 36 | 26 | 11 |
+| Synth | 40 | 24 | 9 |
 | Effects | 50 | 0 | 0 |
 | Keybed | 0 | 2 | 0 |
 | Menu | 103 | 30 | 0 |
-| Synth dial | 12 | 6 | 27 |
+| Synth dial | 21 | 1 | 23 |
 | Inventory gap | 0 | 0 | 14 |
-| **All** | 308 | 80 | 78 |
+| **All** | 321 | 73 | 72 |
 
 ## Master
 
@@ -240,9 +240,9 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `synth.osc.ctrl` | OSC CTRL | partial | partly: "Detune" knob writes supersaw_detune only; SynthParam::OscCtrl (pulse width, FM amount) never sent; morph pills only highlight; dragging does not assign a morph | Bound("ui:synth.osc_ctrl") | Verified, p28 |
 | `synth.osc.pitch_smp` | PITCH/SMP | partial | partly: sample selection via browser only; no pitch/fine (SynthParam::PitchCents) or sample options | Bound("ui:synth.page.pitch_smp") | Verified, p28 |
 | `synth.osc.env_to_pitch` | ENV TO PITCH (Shift+Pitch/Smp) | full | yes | Bound("synthx_osc_env_pitch_{n}") | Verified, p33 |
-| `synth.osc.envelope` | OSC ENVELOPE | partial | partly: Mod A / Mod D knobs, capped at 1 s; no Release (SynthParam::OscEnvRelease) | Bound("ui:synth.page.env_osc") | Verified, p33 |
+| `synth.osc.envelope` | OSC ENVELOPE | full | yes: Mod A / D / R | Bound("ui:synth.page.env_osc") | Verified, p33 |
 | `synth.osc.env_amt` | OSC ENV AMT | full | yes | Bound("synthx_osc_env_{n}") | Verified, p33 |
-| `synth.osc.velocity` | OSC VELOCITY (Shift+Envelope) | missing | no: engine SynthParam::OscEnvVelocity | Bound("ui:synth.osc_velocity") | Verified, p33 |
+| `synth.osc.velocity` | OSC VELOCITY (Shift+Envelope) | full | yes: "Mod Vel" chip | Bound("ui:synth.osc_velocity") | Verified, p33 |
 | `synth.filter.type` | FILTER TYPE | partial | partly: five FilterModel chips and KBD TRK; no LP+HP chip, no filter Off (FilterOn) | Bound("ui:synth.page.filter_type") | Verified, p31 |
 | `synth.filter.freq` | FILTER FREQ | full | yes | Bound("synth_filter_cutoff") | Verified, p32 |
 | `synth.filter.res` | FILTER RES | full | yes | Bound("synth_filter_resonance") | Verified, p32 |
@@ -273,8 +273,8 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `synth.arp.group` | ARP GROUP (Shift+Menu) | missing | no: engine SynthEdit::Group{Arp} | Bound("ui:synth.group_arp") | Verified, p36 |
 | `synth.kb_hold` | KB HOLD | full | yes | Bound("synthg_kb_hold") | Verified, p36 |
 | `synth.kb_hold_exclude` | EXCLUDE (Shift+KB Hold) | missing | no: engine SynthParam::KbHoldExclude, host synthg_hold_excl_{n} | Bound("synthg_hold_excl_{n}") | Verified, p36 |
-| `synth.amp.envelope` | AMP ENVELOPE | partial | partly: Amp A/D/R knobs capped at 1 s (engine accepts up to 60 s) | Bound("ui:synth.page.env_amp") | Verified, p33 |
-| `synth.amp.velocity` | AMP VELOCITY (Shift+Envelope) | missing | no: engine SynthParam::AmpVelocity | Bound("ui:synth.amp_velocity") | Verified, p33 |
+| `synth.amp.envelope` | AMP ENVELOPE | full | yes: Amp A / D / R, the 128 instrument times | Bound("ui:synth.page.env_amp") | Verified, p33 |
+| `synth.amp.velocity` | AMP VELOCITY (Shift+Envelope) | full | yes: AMP VEL Off / 1 / 2 / 3 | Bound("ui:synth.amp_velocity") | Verified, p33 |
 
 ## Effects
 
@@ -489,15 +489,15 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `dial:filter_type:0:TYPE` | TYPE | full | yes | synth_dials page filter_type dial 0 | Verified, p28-37, p46-47 |
 | `dial:filter_type:1:KBD TRK` | KBD TRK | full | yes: KBD TRK chips | synth_dials page filter_type dial 1 | Verified, p28-37, p46-47 |
 | `dial:filter_type:2:DRIVE` | DRIVE | full | yes | synth_dials page filter_type dial 2 | Verified, p28-37, p46-47 |
-| `dial:env_osc:0:ATTACK` | ATTACK | partial | partly: capped at 1 s | synth_dials page env_osc dial 0 | Verified, p28-37, p46-47 |
-| `dial:env_osc:1:DECAY` | DECAY | partial | partly: capped at 1 s | synth_dials page env_osc dial 1 | Verified, p28-37, p46-47 |
-| `dial:env_osc:2:RELEASE` | RELEASE | missing | no: engine SynthParam::OscEnvRelease | synth_dials page env_osc dial 2 | Verified, p28-37, p46-47 |
-| `dial:env_filter:0:ATTACK` | ATTACK | missing | no: engine SynthParam::FilterEnvAttack | synth_dials page env_filter dial 0 | Verified, p28-37, p46-47 |
-| `dial:env_filter:1:DECAY` | DECAY | missing | no: engine SynthParam::FilterEnvDecay | synth_dials page env_filter dial 1 | Verified, p28-37, p46-47 |
-| `dial:env_filter:2:RELEASE` | RELEASE | missing | no: engine SynthParam::FilterEnvRelease | synth_dials page env_filter dial 2 | Verified, p28-37, p46-47 |
-| `dial:env_amp:0:ATTACK` | ATTACK | partial | partly: capped at 1 s | synth_dials page env_amp dial 0 | Verified, p28-37, p46-47 |
-| `dial:env_amp:1:DECAY` | DECAY | partial | partly: capped at 1 s | synth_dials page env_amp dial 1 | Verified, p28-37, p46-47 |
-| `dial:env_amp:2:RELEASE` | RELEASE | partial | partly: capped at 1 s | synth_dials page env_amp dial 2 | Verified, p28-37, p46-47 |
+| `dial:env_osc:0:ATTACK` | ATTACK | full | yes: the envelope knob | synth_dials page env_osc dial 0 | Verified, p28-37, p46-47 |
+| `dial:env_osc:1:DECAY` | DECAY | full | yes: the envelope knob | synth_dials page env_osc dial 1 | Verified, p28-37, p46-47 |
+| `dial:env_osc:2:RELEASE` | RELEASE | full | yes: the envelope knob | synth_dials page env_osc dial 2 | Verified, p28-37, p46-47 |
+| `dial:env_filter:0:ATTACK` | ATTACK | full | yes: the envelope knob | synth_dials page env_filter dial 0 | Verified, p28-37, p46-47 |
+| `dial:env_filter:1:DECAY` | DECAY | full | yes: the envelope knob | synth_dials page env_filter dial 1 | Verified, p28-37, p46-47 |
+| `dial:env_filter:2:RELEASE` | RELEASE | full | yes: the envelope knob | synth_dials page env_filter dial 2 | Verified, p28-37, p46-47 |
+| `dial:env_amp:0:ATTACK` | ATTACK | full | yes: the envelope knob | synth_dials page env_amp dial 0 | Verified, p28-37, p46-47 |
+| `dial:env_amp:1:DECAY` | DECAY | full | yes: the envelope knob | synth_dials page env_amp dial 1 | Verified, p28-37, p46-47 |
+| `dial:env_amp:2:RELEASE` | RELEASE | full | yes: the envelope knob | synth_dials page env_amp dial 2 | Verified, p28-37, p46-47 |
 | `dial:lfo_wave:0:WAVE` | WAVE | partial | partly: SawDown not offered | synth_dials page lfo_wave dial 0 | Verified, p28-37, p46-47 |
 | `dial:arp.1:0:PAGE` | PAGE | missing | no: no arp menu pages (UI navigation only) | synth_dials page arp.1 dial 0 | Verified, p28-37, p46-47 |
 | `dial:arp.1:1:DIRECTION` | DIRECTION | missing | no: engine SynthParam::ArpMode/ArpDirection, host synthm_arp_mode_{n} | synth_dials page arp.1 dial 1 | Verified, p28-37, p46-47 |
