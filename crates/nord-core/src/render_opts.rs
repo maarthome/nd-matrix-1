@@ -849,6 +849,9 @@ pub struct FirmwareOptions {
     /// `SynthLayer::sample_zone_fw` (sample zones ignore velocity; the later of two wins). On by
     /// default since D1706a; `--legacy-sample-zone-select` opts out.
     pub sample_zone_fw: bool,
+    /// Sounding piano and sample voices keep their bank through a sound change (D1826). On by
+    /// default; `--legacy-sound-change-cut` stops them as before.
+    pub seamless_sound_change: bool,
     /// `SynthLayer::stage_unison`. On by default since D1666 with a readable OS update file (the
     /// voices' start phases); `--synth-stage-unison` turns it on without one.
     pub synth_stage_unison: bool,
@@ -1142,6 +1145,7 @@ impl Default for FirmwareOptions {
             synth_mono_return_law: true,
             synth_mono_hold_window: true,
             sample_zone_fw: true,
+            seamless_sound_change: true,
             synth_vibrato_law: true,
             synth_stage_unison: false,
             legacy_synth_stage_unison: false,
@@ -1245,6 +1249,7 @@ impl FirmwareOptions {
             synth_mono_return_law: false,
             synth_mono_hold_window: false,
             sample_zone_fw: false,
+            seamless_sound_change: false,
             synth_vibrato_law: false,
             synth_stage_unison: false,
             legacy_synth_stage_unison: true,
@@ -1443,6 +1448,7 @@ impl FirmwareOptions {
             synth_mono_return_law: true,
             synth_mono_hold_window: true,
             sample_zone_fw: true,
+            seamless_sound_change: true,
             synth_vibrato_law: true,
             synth_stage_unison: false,
             legacy_synth_stage_unison: false,
@@ -2830,6 +2836,11 @@ impl FirmwareOptions {
         engine.synth_a.sample_zone_fw = self.sample_zone_fw;
         engine.synth_b.sample_zone_fw = self.sample_zone_fw;
         engine.synth_c.sample_zone_fw = self.sample_zone_fw;
+        engine.synth_a.cut_on_sound_change = !self.seamless_sound_change;
+        engine.synth_b.cut_on_sound_change = !self.seamless_sound_change;
+        engine.synth_c.cut_on_sound_change = !self.seamless_sound_change;
+        engine.piano_a.cut_on_sound_change = !self.seamless_sound_change;
+        engine.piano_b.cut_on_sound_change = !self.seamless_sound_change;
         engine.synth_a.fw_vibrato_law = self.synth_vibrato_law;
         engine.synth_b.fw_vibrato_law = self.synth_vibrato_law;
         engine.synth_c.fw_vibrato_law = self.synth_vibrato_law;
