@@ -792,8 +792,9 @@ pub struct SynthLayer {
     retired_sample: Option<Arc<SynthSampleSound>>,
     /// `--legacy-sound-change-cut`: a new bank stops every voice.
     ///
-    /// VERIFIED (ARM harness, `docs/research/program-change-voices.md`): a program change writes
-    /// no word of a sounding voice and sends its release at key up.
+    /// VERIFIED (ARM harness, `tools/arm_program_switch.py`,
+    /// `docs/research/program-change-voices.md`): a program change writes no word of a sounding
+    /// voice and sends its release at key up.
     pub cut_on_sound_change: bool,
     /// Shared sinc kernels for `SAMPLES` playback, built at construction (TD-08).
     sinc_kernels: Arc<crate::sinc::SincKernelSet>,
