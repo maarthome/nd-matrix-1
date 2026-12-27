@@ -152,6 +152,8 @@ LLE gap: `nord-arm` and the unicorn harnesses answer `0xC0066E64` with 0, so the
 
 ## 8. Before and after (D1912)
 
+**These numbers do not describe the current code.** They were measured before the meter reading also moved the key-up record on grands and uprights (section 7): at -40 dB the Velvet Grand word of section 7 is now 0.0182, against 0.0127 before. The firmware law column, the counts for it and the two statements under the tables about it are stale. They have not been rerun: the sweep harness was not committed, and a rebuilt one did not reproduce the D1847 cap column on `main` at `df621d15` (83 piano-only programs, key let go after 4 s: -0.4 / +0.9 / +6.4 against -0.6 / +1.5 / +11.5 below).
+
 Same method as section 6 (155 programs, Pedal Noise off). Builds: `main` with the D1847 cap, the firmware law (D1912), and no key-up sample at all. 83 piano-only programs, median / 90th percentile / max:
 
 | Case | n | D1847 cap | Firmware law (D1912) | No key-up sample |
@@ -194,7 +196,7 @@ ARM: add `[("on", 90, hold), ("off", 0, 2000)]` to `arm_piano_keyup.SCENARIOS`. 
 ## Implications
 
 - The default key-up is the firmware record at the level of the note's meter (D1912); the cap of D1847 is left for sounds without a record.
-- The key-up level is opt-in again ([D1760](../decisions/D1760-piano-key-up-level-is-opt-in-again.md)).
+- The key-up level is the default again (D1912 replaces [D1760](../decisions/D1760-piano-key-up-level-is-opt-in-again.md)).
 - An LLE bus tap match does not show that the instrument sounds that way.
 
 ## Follow-ups
