@@ -137,6 +137,24 @@ fn startup_slot(slot: Option<String>, program_file: bool, library_open: bool) ->
     }
 }
 
+/// Opens the file of `--program <file>` (or a positional `.ns4p`) the way a dropped file opens,
+/// so its piano and sample sounds load from the open libraries.
+fn open_startup_program(
+    library: &mut BackupLibraryState,
+    path: &Path,
+    panel: &mut Stage4PanelState,
+    audio: &nord_gui::audio::AudioHandle,
+) {
+    match library.open_cbin_file(path, panel, audio) {
+        Ok(opened) => println!("[GUI] Opened {}: {opened:?}", path.display()),
+        Err(e) => {
+            eprintln!("[GUI] Could not open program file: {e}");
+            app_log(&format!("could not open program file: {e}"));
+            library.error_message = Some(e);
+        }
+    }
+}
+
 /// Appends `line` to `app.log` next to the settings file (`%APPDATA%\\ns4` on Windows), the
 /// desktop app's counterpart of the plugin's `plugin.log`: a double-clicked app has no console,
 /// so what it found at start (the saved library, the program it loaded) is readable afterwards.
@@ -282,14 +300,6 @@ impl Stage4App {
         app.firmware.push(&app.audio_handle);
 
         let program_file = cli.initial_program.is_some();
-        if let Some(path) = cli.initial_program {
-            if let Ok(bytes) = std::fs::read(&path) {
-                let stem = path.file_stem().and_then(|s| s.to_str());
-                app.load_program_from_bytes(&bytes, stem);
-            } else {
-                eprintln!("[GUI] Could not read program file: {}", path.display());
-            }
-        }
         let explicit = !cli.initial_backups.is_empty();
         let saved = if app.modern.auto_load_banks || explicit {
             saved_library().or_else(|| {
@@ -333,6 +343,10 @@ impl Stage4App {
                 }
             }
         }
+        // After the libraries: the file's piano and sample names resolve against the open banks.
+        if let Some(path) = cli.initial_program {
+            open_startup_program(&mut app.library, &path, &mut app.state, &app.audio_handle);
+        }
         let restored_last = if !program_file && cli.initial_slot.is_none() && app.library.is_open()
         {
             if let Some(entry) = app.modern.last_program_entry.clone() {
@@ -365,34 +379,6 @@ impl Stage4App {
         }
 
         app
-    }
-
-    fn load_program_from_bytes(&mut self, bytes: &[u8], title_override: Option<&str>) -> bool {
-        let decoded = nord_core::cbin::CbinFile::parse(bytes)
-            .and_then(|cbin| nord_core::cbin::ProgramDecoded::from_cbin_file(&cbin));
-        match decoded {
-            Ok(mut prog) => {
-                if let Some(title) = title_override {
-                    if !title.is_empty() {
-                        prog.name = title.to_string();
-                    }
-                }
-                println!(
-                    "[GUI] Loaded program: {} (category=0x{:02X})",
-                    prog.name, prog.category_id
-                );
-                self.state.apply_program(&prog);
-                // Through `send_command` so the control thread's shadow engine sees it too.
-                let _ = self
-                    .audio_handle
-                    .send_command(nord_gui::audio::AudioCommand::LoadProgram(Box::new(prog)));
-                true
-            }
-            Err(e) => {
-                eprintln!("[GUI] Failed to parse .ns4p program: {e:?}");
-                false
-            }
-        }
     }
 }
 
@@ -869,5 +855,25 @@ mod tests {
             show_opened_backup(&mut modern);
             assert_eq!(modern.browser_open, browser, "firmware: {firmware_loaded}");
         }
+    }
+
+    #[test]
+    fn a_command_line_program_file_is_applied_like_a_dropped_one() {
+        let dir = std::env::temp_dir().join(format!("nd-startup-file-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let path = dir.join("My Song.ns4p");
+        let prog = nord_core::cbin::ProgramDecoded::default();
+        let bytes = prog.to_cbin_file(0, 0).expect("cbin").to_bytes();
+        std::fs::write(&path, bytes).expect("write");
+        let (audio, rx) = nord_gui::audio::AudioHandle::new();
+        let mut panel = standalone_panel();
+        let mut library = BackupLibraryState::new();
+        open_startup_program(&mut library, &path, &mut panel, &audio);
+        assert!(rx.try_iter().any(|c| matches!(
+            c,
+            nord_gui::audio::AudioCommand::LoadProgram(p) if p.name == "My Song"
+        )));
+        assert_eq!(library.error_message, None);
+        std::fs::remove_dir_all(&dir).ok();
     }
 }
