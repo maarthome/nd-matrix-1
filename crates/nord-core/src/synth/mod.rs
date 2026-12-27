@@ -535,6 +535,9 @@ pub struct SynthLayer {
     /// that the stage moves get further from the LLE with it
     /// (`docs/research/synth-five-default-sweep.md`).
     pub fw_drive_filter_off: bool,
+    /// Opt-in `--synth-filter-2f`: the low, high and band pass stages of the strip chain run at the
+    /// chip's synth rate (`FwCoefs::at_stage_rate`, `docs/research/synth-filter-2f.md`).
+    pub fw_filter_2f: bool,
     /// The Ladder24 output gain table from the OS update file (`fw_ladder_makeup.rs`), used under
     /// `fw_filter_drive`.
     pub ladder_makeup: Option<std::sync::Arc<fw_ladder_makeup::LadderMakeup>>,
@@ -909,6 +912,7 @@ impl SynthLayer {
             lfo_clock_bin: None,
             fw_filter_drive: false,
             fw_drive_filter_off: false,
+            fw_filter_2f: false,
             fw_ladder_law: false,
             fw_ladder_rate: false,
             fw_ladder_host_rate: true,
@@ -996,6 +1000,7 @@ impl SynthLayer {
             lfo_clock_bin: None,
             fw_filter_drive: true,
             fw_drive_filter_off: false,
+            fw_filter_2f: false,
             fw_ladder_law: true,
             fw_ladder_rate: false,
             fw_ladder_host_rate: true,
