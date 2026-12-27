@@ -10,9 +10,10 @@ use std::f32::consts::TAU;
 impl OrganLayer {
     /// Whether a key event starts the burst below. Not on an active B3 processor stage: the
     /// stage makes the firmware's own key transient and the firmware has no noise source
-    /// (D1619).
+    /// (D1619). On the other B3 paths the app starts with it off (D0000).
     pub(super) fn synthetic_click_on(&self) -> bool {
-        self.key_click_enabled && !self.b3_fw_active()
+        let b3 = self.model == OrganModel::B3;
+        self.key_click_enabled && !self.b3_fw_active() && (!b3 || self.b3_synthetic_click)
     }
 
     /// Synthesizes palladium contact-bounce key-click impulses through a resonant bandpass filter.
@@ -74,6 +75,19 @@ mod tests {
         }
         assert!(energy > 1e-5, "key-click must produce transient energy");
         assert!((mean / 512.0).abs() < 5e-3, "mean={}", mean / 512.0);
+    }
+
+    #[test]
+    fn the_b3_burst_switches_off_alone_and_other_models_keep_it() {
+        let mut o = OrganLayer::new(48_000.0);
+        assert!(o.synthetic_click_on(), "engine default");
+        o.key_click_enabled = false;
+        assert!(!o.synthetic_click_on());
+        o.key_click_enabled = true;
+        o.b3_synthetic_click = false;
+        assert!(!o.synthetic_click_on(), "B3 burst off");
+        o.model = OrganModel::Vox;
+        assert!(o.synthetic_click_on(), "Vox keeps the burst");
     }
 
     #[test]

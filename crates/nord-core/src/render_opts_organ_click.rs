@@ -93,8 +93,10 @@ pub fn apply_pipe2_wave(engine: &mut Stage4Engine, on: Option<bool>) {
 /// Applies `--organ-key-click` to both organ layers (`None` leaves the engine untouched).
 pub fn apply_organ_key_click(engine: &mut Stage4Engine, on: Option<bool>) {
     if let Some(on) = on {
-        engine.organ_a.key_click_enabled = on;
-        engine.organ_b.key_click_enabled = on;
+        for organ in [&mut engine.organ_a, &mut engine.organ_b] {
+            organ.key_click_enabled = on;
+            organ.b3_synthetic_click = on;
+        }
     }
 }
 
@@ -316,6 +318,26 @@ mod tests {
             l
         };
         assert_ne!(render(None), render(Some(false)));
+    }
+
+    #[test]
+    fn apply_exact_follows_the_b3_burst_start_state_and_the_flag_wins() {
+        let mut e = Stage4Engine::new(48_000.0);
+        let quiet = FirmwareOptions {
+            b3_click_burst: false,
+            ..FirmwareOptions::default()
+        };
+        quiet.apply_exact(&mut e);
+        assert!(e.organ_a.key_click_enabled && e.organ_b.key_click_enabled);
+        assert!(!e.organ_a.b3_synthetic_click && !e.organ_b.b3_synthetic_click);
+        FirmwareOptions {
+            organ_key_click: Some(true),
+            ..quiet
+        }
+        .apply_exact(&mut e);
+        assert!(e.organ_a.b3_synthetic_click && e.organ_b.b3_synthetic_click);
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(e.organ_a.b3_synthetic_click && e.organ_b.b3_synthetic_click);
     }
 
     #[test]

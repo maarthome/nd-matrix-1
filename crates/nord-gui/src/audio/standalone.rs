@@ -31,7 +31,12 @@ pub fn standalone_engine(sample_rate: f32) -> Stage4Engine {
 /// ("leave the engine alone"), but [`standalone_engine`] has them installed (D1158), so it says off.
 pub fn standalone_options(args: &[String]) -> Result<FirmwareOptions, String> {
     let mut options = FirmwareOptions::from_args(args)?;
-    if args.iter().any(|a| a == "--legacy-all") {
+    let legacy_all = args.iter().any(|a| a == "--legacy-all");
+    // The app starts without the synthetic B3 click (D0000): a noise burst the firmware does
+    // not have, well above the key transient of a hardware recording. `--organ-key-click on`
+    // brings it back, `--legacy-all` keeps it.
+    options.b3_click_burst = legacy_all;
+    if legacy_all {
         options.b3_wheel_law.get_or_insert(false);
         options.b3_key_weights.get_or_insert(false);
         options.b3_percussion_weights.get_or_insert(false);
@@ -44,6 +49,19 @@ pub fn standalone_options(args: &[String]) -> Result<FirmwareOptions, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_app_starts_without_the_synthetic_b3_click() {
+        let start = |args: &[&str]| {
+            let args: Vec<String> = args.iter().map(|a| (*a).to_string()).collect();
+            let mut e = standalone_engine(48_000.0);
+            standalone_options(&args).unwrap().apply_exact(&mut e);
+            (e.organ_a.key_click_enabled, e.organ_a.b3_synthetic_click)
+        };
+        assert_eq!(start(&["app"]), (true, false));
+        assert_eq!(start(&["app", "--organ-key-click", "on"]), (true, true));
+        assert_eq!(start(&["app", "--legacy-all"]), (true, true));
+    }
 
     /// The standalone moves firmware switches with `apply_exact`, which reads no file: the synth
     /// cabinets (D1248) must already be in the engine `standalone_engine` returns. Needs the user's

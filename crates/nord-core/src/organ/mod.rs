@@ -292,6 +292,9 @@ pub struct OrganLayer {
     pub legacy_b3: bool,
     /// Key-click transient on key-down / key-up (default on; off for oracle comparisons).
     pub key_click_enabled: bool,
+    /// The synthetic burst on the B3 model (default on). The app starts with it off (D0000):
+    /// the firmware has no noise source there.
+    pub b3_synthetic_click: bool,
     /// Global Sound/System menu settings (defaults are exact no-ops).
     pub globals: OrganGlobals,
     /// Pitch stick bend in cents (manual p.18 PSTICK), set with [`Self::set_bend_cents`]. Default
@@ -462,6 +465,7 @@ impl OrganLayer {
             legacy_vox: false,
             legacy_b3: false,
             key_click_enabled: true,
+            b3_synthetic_click: true,
             globals: OrganGlobals::default(),
             bend_cents: 0.0,
             bend_ratio: 1.0,

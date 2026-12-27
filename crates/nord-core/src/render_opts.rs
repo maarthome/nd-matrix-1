@@ -447,6 +447,9 @@ pub struct FirmwareOptions {
     /// `--organ-key-click on|off` (`None` = the engine default, click on): the ASSUMED contact
     /// bounce burst of `organ/keyclick.rs`, see `render_opts_organ_click`.
     pub organ_key_click: Option<bool>,
+    /// What the B3 model does with the synthetic click burst when `--organ-key-click` is not
+    /// given. True for the engine and the renderers; the app clears it (D0000).
+    pub b3_click_burst: bool,
     /// `--b3-wheel-law on|off` (`None` = off): the firmware tonewheel leakage and Click Level curve
     /// on the `B3Wheels` drawbar weights (`organ/b3_wheel_law.rs`, D500; needs `NS4_WAVE_TABLES`).
     /// [`Self::from_args`] turns it on when that variable names a readable file (D1152).
@@ -1075,6 +1078,7 @@ impl Default for FirmwareOptions {
             synth_chain: Some(SynthChain::FirmwareStrip),
             b3_tail: None,
             organ_key_click: None,
+            b3_click_burst: true,
             b3_wheel_law: None,
             b3_key_weights: None,
             b3_percussion_weights: None,
@@ -1397,6 +1401,7 @@ impl FirmwareOptions {
             synth_chain: Some(SynthChain::FirmwareStrip),
             b3_tail: None,
             organ_key_click: None,
+            b3_click_burst: true,
             b3_wheel_law: None,
             b3_key_weights: None,
             b3_percussion_weights: None,
@@ -2686,10 +2691,11 @@ impl FirmwareOptions {
         // a reserved engine answers from what it holds (audio thread, D1200)
         let stage = (bass || b3) && engine.organ_a.b3_stage_image_available();
         apply_b3_tail(engine, Some(!stage && self.b3_tail.unwrap_or(true)));
-        crate::render_opts_organ_click::apply_organ_key_click(
-            engine,
-            Some(self.organ_key_click.unwrap_or(true)),
-        );
+        // exact apply: with no flag, back to the start state
+        for organ in [&mut engine.organ_a, &mut engine.organ_b] {
+            organ.key_click_enabled = self.organ_key_click.unwrap_or(true);
+            organ.b3_synthetic_click = self.organ_key_click.unwrap_or(self.b3_click_burst);
+        }
         crate::render_opts_organ_click::apply_b3_wheel_law(
             engine,
             Some(self.b3_wheel_law.unwrap_or(false)),
