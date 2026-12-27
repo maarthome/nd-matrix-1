@@ -326,8 +326,9 @@ With `--fx-routing firmware`, the FX cores run at the firmware pass rate. `NS4_L
 | Organ words | first frame of each of 2 passes | both frames of 1 pass |
 | SMP units | 2 of 4 | both units of the ring half |
 | FX core 1 output | 4 frames per 2 ticks | 4 frames per tick at `2 F`, every second one to the host (ASSUMED) |
+| Host step 2:1 | none | unfiltered: content above `F / 2` folds down. `NS4_LLE_OUTPUT_AA=1` (opt-in) low passes first (`runner/output_aa.rs`, ASSUMED filter) |
 
-The run report says `fx cores at the firmware pass rate` when it applies. Code: `fw_route/rate.rs`, `BusNode::set_fx_fw_rate`. The default routing ignores the switch. Evidence: [fx-synth-input-rate](../research/fx-synth-input-rate.md), [lle-fx-defaults](../research/lle-fx-defaults.md).
+The run report says `fx cores at the firmware pass rate` when it applies. Code: `fw_route/rate.rs`, `BusNode::set_fx_fw_rate`. The default routing ignores the switch. Evidence: [fx-synth-input-rate](../research/fx-synth-input-rate.md), [lle-fx-defaults](../research/lle-fx-defaults.md), [lle-output-alias](../research/lle-output-alias.md).
 
 ## Delay memory of the piano and synth FX units
 
