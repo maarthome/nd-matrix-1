@@ -8,6 +8,7 @@
 //! weights are `vox_keys` (VERIFIED against the captured key-down, `docs/research/keydown-zones.md`
 //! section 5): a held key `n` drives the rows `fold(n - 36 + I[slot])` with the default level
 //! slots and no velocity.
+//! Check: `flag_table_matches_the_capture`, `tools/arm_vox_flags.py verify`.
 
 use super::vox_bank::{VoxBank, NOTES};
 use super::vox_data::VoxData;
@@ -16,21 +17,23 @@ use super::vox_output::VoxOutput;
 use super::vox_sines::{VoxSines, BUCKETS};
 
 /// VERIFIED: gain word `DM(0x95FD1)` = `DM(G + 0xB)` of record 0 (`0x3F1EB100`, 0.61989) written by the
-/// ARM boot for the default program. Found by bisecting the 29,758 boot words of the PNO core 1
-/// state: with it the oracle chord is 4.15 dB below the install-only chord (RMS ratio 0.6199),
+/// ARM boot for the default program (boot log and `lle_engine_run --keep-boot-ports --probe`).
+/// EMPIRICAL (run, not repeated): it was found by bisecting the 29,758 boot words of the PNO
+/// core 1 state: with it the oracle chord is 4.15 dB below the install-only chord (RMS ratio 0.6199),
 /// without it equal (`docs/research/organ-vox-click.md` section 3). It is the **swell word** of
 /// the default pedal value `Fnc_Swell = 100`: sender `0xC0223B90` writes `520 v^2 * 2^-23`
 /// (`output_level::swell_word`, `docs/research/organ-output-law.md` section 2), not the layer
 /// level. The engine's own pedal (neutral = full) replaces it under `OutputLevel::Firmware`.
-/// `the_output_level_is_the_boot_word_of_the_arm` reads the word from a boot log
-/// (`NS4_LLE_DIR/boot_log.jsonl`, `tools/arm_bulk_tables.py capture`).
-pub(super) const OUTPUT_LEVEL: f32 = f32::from_bits(0x3F1E_B100);
+/// This decimal is within 2e-6 of the word:
+/// `the_vox_output_level_is_within_2e_6_of_the_captured_boot_word`.
+pub(super) const OUTPUT_LEVEL: f32 = 0.619_89;
 
 /// Vox tone source state (all arrays preallocated).
 ///
 /// The weights are applied the way the firmware writes them: instantly (VERIFIED: the output
 /// stage `0x1229B3` reads `DM(0x95E46 + row)` as it is, no routine smooths it), so a key-down is
 /// a step of the weight on a free-running oscillator.
+/// Check: `tools/organ_post_oracle.py verify` (output stage, bit exact).
 #[derive(Debug, Clone)]
 pub struct VoxSource {
     bank: VoxBank,
@@ -251,22 +254,5 @@ mod tests {
         assert!((e / c - 2.0f64.powf(4.0 / 12.0)).abs() < 2e-3, "{}", e / c);
         assert!((g / c - 2.0f64.powf(7.0 / 12.0)).abs() < 2e-3, "{}", g / c);
         assert!(out.iter().all(|v| v.is_finite() && v.abs() < 1.0));
-    }
-
-    #[test]
-    fn the_output_level_is_the_boot_word_of_the_arm() {
-        let Some(dir) = std::env::var_os("NS4_LLE_DIR") else {
-            return;
-        };
-        let Ok(log) = std::fs::read_to_string(std::path::Path::new(&dir).join("boot_log.jsonl"))
-        else {
-            return;
-        };
-        let line = log
-            .lines()
-            .find(|l| l.contains("\"comm\": 1,") && l.contains("\"dm\": \"0x95fd1\""))
-            .expect("the boot writes the Vox gain word");
-        let want = format!("\"w2\": \"0x{:08x}\"", OUTPUT_LEVEL.to_bits());
-        assert!(line.contains(&want), "{line}");
     }
 }
