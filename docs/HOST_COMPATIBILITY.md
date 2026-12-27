@@ -369,3 +369,18 @@ Found with `pluginval` 1.0.4 on the Linux debug VST3 under `xvfb-run` (Mesa 25.2
 
 CI runs it on every change that bundles the plugin (`bundle` job, Linux): `pluginval` 1.0.4 from the Tracktion release, sha256 pinned, strictness 10, seed 1, default test order, under `xvfb-run`. With `--randomise --repeat 2`, 3 of 3 runs failed `MIDI Mode not restored on setStateInformation` (once per repetition): the test reads the value the host last set, unsnapped, and compares it with the snapped value after restore. Not covered: the Steinberg validator pass inside `pluginval` (needs `--vst3validator`; see 7.10).
 
+### 7.14 Host ABI tests: project state, automation, editor (2026-12-27)
+
+`crates/nord-plugin/tests/`, run by CI `cargo test`. The test is the host: no DAW, and the wrappers are linked into the test binary, not loaded from the bundle.
+
+| Check | VST3 (`host_state_vst3.rs`) | CLAP (`host_state_clap.rs`) |
+|---|---|---|
+| Every writable parameter moved, saved, restored into a fresh instance; a second save is byte identical | passed | passed |
+| Every parameter automated in one `process` call, values read back and saved | passed | passed |
+| A loaded program and Organ preset (`library-state`) survive restore, activate, save, restore | passed | passed |
+| Editor opened and closed 5 times in an X11 parent window (`host_editor.rs`, Linux) | passed | passed |
+| Editor reopens at the size stored in the project | passed | not checked |
+| Host-driven resize | refused (`canResize`), nih-plug does not implement it | refused |
+
+The CLAP rows cover the value round trip that `clap-validator` cannot (7.4). `host_editor.rs` needs an X server: it skips without one, and CI runs it again under `xvfb-run` with `NS4_REQUIRE_DISPLAY=1`. Not covered: AU (needs macOS and `clap-wrapper`), what the editor draws after a reload (issue #1779), hand-picked sound banks, a real DAW.
+
