@@ -116,5 +116,11 @@ fn the_vector_map_numbers_equal_the_measured_bits() {
     ] {
         let bits = word(&format!("vec.{tag}.irptl"));
         assert_ne!(bits & 1 << m.event(e), 0, "{e:?}");
+        // the latch of that vector is the same `IRPTL` bit
+        let slot = m.slot(m.event(e));
+        assert!(
+            matches!(slot, super::vectors::Slot::Irptl(b) if bits & 1 << b != 0),
+            "{e:?}"
+        );
     }
 }

@@ -7,7 +7,7 @@ use super::audio_bus_node::{LAYER_B_INPUT_OFFSET, LAYER_C_INPUT_OFFSET};
 use super::audio_bus_voice::{VOICE_BASE, VOICE_STRIDE};
 use super::live_presets::preset_named;
 use super::{fx_run, live_bus, live_smp, live_sy, pass, periph_run, sy_service_feed, system};
-use crate::core::periph::{epchain, fir_accel, iir_accel, smpflash};
+use crate::core::periph::{epchain, fir_accel, iir_accel, sec, smpflash};
 use crate::core::{IVT_BASE, VECTOR_PARCELS};
 use crate::visa::{listing_line, parcels_le, tile};
 
@@ -134,6 +134,8 @@ fn the_smp_page_routine_uses_the_bank_windows_and_directory_of_the_flash_model()
         expect(&d, latch + 8, &format!("R0 = 0x{:x}", smpflash::BANK1));
         expect(&d, latch + 18, &format!("R0 = 0x{:x}", smpflash::BANK2));
     }
+    // the refill chain's data bank
+    expect(&d, 0x38_1AA4, &format!("R0 = 0x{:x}", smpflash::BANK3));
 }
 
 #[test]
@@ -382,4 +384,35 @@ fn the_pno_image_programs_the_fir_accelerator_at_the_modelled_registers() {
         &format!("R8 = 0x{:x}", fir_accel::DMA_BASE),
     );
     expect(&d, sw(0x12_1161), "USTAT1 = 0x107");
+}
+
+#[test]
+fn each_core1_image_stores_to_one_sec_source_register() {
+    // `SB[n].SCTL` is at `SCTL0 + 8 n`; the block ends with the SEC window
+    let block = sec::BASE + sec::SCTL0;
+    for (file, store, source) in [
+        ("FX/core1_sram.bin", 0x24_5E54, 94),
+        ("PNO/core1_sram.bin", 0x24_66F4, 94),
+        ("ORG/core1_sram.bin", 0x25_1724, 90),
+    ] {
+        let Some(d) = image(file) else {
+            continue;
+        };
+        let want = format!("DM(0x{:x}) = USTAT1", block + 8 * source);
+        expect(&d, store, &want);
+        // every direct store into the block, over the core 1 code region
+        let (insns, _) = tile(&parcels_le(&d[0x24_0000..0x26_0000]));
+        let stores: Vec<String> = insns
+            .iter()
+            .map(|i| listing_line(0x24_0000, i))
+            .filter(|l| {
+                l.split_once("DM(0x")
+                    .and_then(|(_, rest)| rest.split_once(") ="))
+                    .and_then(|(hex, _)| u32::from_str_radix(hex, 16).ok())
+                    .is_some_and(|a| (block..sec::BASE + sec::SIZE).contains(&a))
+            })
+            .collect();
+        assert_eq!(stores.len(), 1, "{file}: {stores:?}");
+        assert!(stores[0].trim_end().ends_with(&want), "{file}: {stores:?}");
+    }
 }
