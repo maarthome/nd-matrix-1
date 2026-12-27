@@ -126,9 +126,9 @@ pub(super) fn drive_knob(ui: &mut Ui, c: &mut ChainUi, morph: bool) -> bool {
 pub(super) const DRIVE_LED_RADIUS: f32 = 2.5;
 
 /// ASSUMED: the manual says the LED shows that the overdrive is active, with no threshold; here
-/// that is the unit on and DRIVE above zero.
+/// that is the section's effects on, the unit on and DRIVE above zero.
 fn drive_led_lit(c: &ChainUi) -> bool {
-    c.all_on && c.amp_on && c.drive > 0.0
+    c.rack_on && c.all_on && c.amp_on && c.drive > 0.0
 }
 
 /// The Amp Sim / EQ frequency knob (MID FREQ, or the cutoff of the LP24 / HP24 filters).
@@ -318,6 +318,9 @@ mod tests {
         assert!(!drive_led_lit(&c), "unit off");
         c.amp_on = true;
         assert!(drive_led_lit(&c));
+        c.rack_on = false;
+        assert!(!drive_led_lit(&c), "section off");
+        c.rack_on = true;
         c.drive = 0.0;
         assert!(!drive_led_lit(&c));
     }

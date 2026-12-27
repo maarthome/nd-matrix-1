@@ -1,8 +1,9 @@
 //! Manual p.48-53 behaviours of the Effects bay (`docs/manual-features.tsv`, rows M48 to M53).
 
 use super::Bay;
+use crate::modern_ui::bays::{render_effects_bay, render_synth_bay};
 use crate::modern_ui::zones::Section;
-use egui::{Event, Modifiers, PointerButton};
+use egui::{Event, Modifiers, PointerButton, Pos2, Rect, Vec2};
 use nord_core::fx::{AmpCabinet, Mod1Type, Mod2Type, ReverbModel};
 
 /// Index of the painted text `label` shown.
@@ -193,4 +194,51 @@ fn the_drive_led_is_painted_only_while_driving() {
     bay.turn("Drv", 0, 20.0);
     assert!(bay.engine.fx_chains[0].drive_amount > 0.0);
     assert_eq!(leds(&mut bay), off + 1);
+    bay.state
+        .fx_ui
+        .chains
+        .iter_mut()
+        .for_each(|c| c.rack_on = false);
+    bay.frame(vec![]);
+    assert_eq!(leds(&mut bay), off, "the section's effects are off");
+}
+
+#[test]
+fn a_click_on_a_layer_letter_moves_the_fx_focus() {
+    let mut bay = Bay::new();
+    let ctx = egui::Context::default();
+    let mut time = 0.0;
+    // the Synth bay beside the Effects bay; returns where the Synth bay painted `B`
+    let mut frame = |bay: &mut Bay, events: Vec<Event>| {
+        time += 0.5;
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1600.0, 900.0))),
+            events,
+            time: Some(time),
+            ..Default::default()
+        };
+        let out = ctx.run(input, |ctx| {
+            egui::SidePanel::left("synth")
+                .exact_width(800.0)
+                .show(ctx, |ui| {
+                    render_synth_bay(ui, &mut bay.state, &mut bay.modern, &bay.audio);
+                });
+            egui::CentralPanel::default().show(ctx, |ui| {
+                render_effects_bay(ui, &mut bay.state, &mut bay.modern, &bay.audio);
+            });
+        });
+        out.shapes.iter().find_map(|s| match &s.shape {
+            egui::Shape::Text(t) if t.galley.text() == "B" => {
+                Some(t.galley.rect.translate(t.pos.to_vec2()).center())
+            }
+            _ => None,
+        })
+    };
+    let at = frame(&mut bay, vec![]).expect("the layer B letter");
+    assert_eq!(bay.state.fx_focus, 0);
+    frame(&mut bay, vec![Event::PointerMoved(at)]);
+    frame(&mut bay, vec![Bay::button(at, true)]);
+    frame(&mut bay, vec![Bay::button(at, false)]);
+    frame(&mut bay, vec![]);
+    assert_eq!((bay.state.fx_focus, bay.state.fx_ui.synth_layer), (2, 1));
 }
