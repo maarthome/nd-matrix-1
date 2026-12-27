@@ -14,6 +14,7 @@ impl SynthLayer {
         self.gain_dezipper = old.gain_dezipper;
         self.strip_key_velocity = old.strip_key_velocity;
         self.saw_model = old.saw_model;
+        self.fw_osc_stage_rate = old.fw_osc_stage_rate;
         self.filter_engine = old.filter_engine;
         self.chain = old.chain;
         self.measured_tick = old.measured_tick;
