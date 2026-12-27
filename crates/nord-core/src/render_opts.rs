@@ -705,6 +705,8 @@ pub struct FirmwareOptions {
     pub piano_fx1: bool,
     /// `--piano-fx1-front` (D1621, default off): the FX1 bus word in front of the insert effects.
     pub piano_fx1_front: bool,
+    /// `--organ-drawbar-morph` (default off): play the program's Morph depths on the organ drawbars.
+    pub organ_drawbar_morph: bool,
     /// `--piano-smp-ring`: `PianoLayer::smp_ring_scale`, the SMP ring float scale (OQ20 measurement
     /// mode, see `render_opts_piano_ring`; opt-in).
     pub piano_smp_ring: bool,
@@ -1150,6 +1152,7 @@ impl Default for FirmwareOptions {
             piano_chain_scale: false,
             piano_fx1: true,
             piano_fx1_front: false,
+            organ_drawbar_morph: false,
             piano_smp_ring: false,
             sample_loop_fw: true,
             sample_string_release: false,
@@ -1292,6 +1295,7 @@ impl FirmwareOptions {
             pipe_velocity: false,
             piano_fx1: false,
             piano_fx1_front: false,
+            organ_drawbar_morph: false,
             organ_level: OutputLevel::ModelDefault,
             b3_chain_swell: false,
             piano_octave_limit: false,
@@ -1474,6 +1478,7 @@ impl FirmwareOptions {
             piano_chain_scale: false,
             piano_fx1: true,
             piano_fx1_front: false,
+            organ_drawbar_morph: false,
             piano_smp_ring: false,
             sample_loop_fw: true,
             sample_string_release: false,
@@ -1962,6 +1967,7 @@ impl FirmwareOptions {
         o.salamander_pedal_noise |= has("--salamander-pedal-noise");
         o.piano_fx1 |= has("--firmware-piano-fx1");
         o.piano_fx1_front |= has("--piano-fx1-front");
+        o.organ_drawbar_morph |= has("--organ-drawbar-morph");
         o.piano_chain_scale |= has("--firmware-piano-chain");
         o.piano_smp_ring |= has("--piano-smp-ring");
         o.sample_loop_fw |= has("--sample-loop-fw");
@@ -2459,6 +2465,7 @@ impl FirmwareOptions {
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
         crate::render_opts_piano_fx1::apply_piano_fx1_front(engine, self.piano_fx1_front);
+        engine.organ_drawbar_morph = self.organ_drawbar_morph;
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
         crate::render_opts_sample_eq::apply_sample_voice_eq(engine, self.sample_voice_eq);
@@ -2672,6 +2679,7 @@ impl FirmwareOptions {
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
         crate::render_opts_piano_fx1::apply_piano_fx1_front(engine, self.piano_fx1_front);
+        engine.organ_drawbar_morph = self.organ_drawbar_morph;
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
         crate::render_opts_sample_eq::apply_sample_voice_eq(engine, self.sample_voice_eq);
@@ -3298,6 +3306,9 @@ impl FirmwareOptions {
         }
         if self.piano_fx1_front {
             parts.push("piano-fx1-front".into());
+        }
+        if self.organ_drawbar_morph {
+            parts.push("organ-drawbar-morph".into());
         }
         if !self.output_limiter {
             parts.push("legacy-output-limiter".into());
