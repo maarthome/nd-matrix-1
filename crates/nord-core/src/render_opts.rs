@@ -713,6 +713,9 @@ pub struct FirmwareOptions {
     /// `--program-performance`: a loaded program applies its pitch stick switches and ranges and
     /// its KB Hold (`Stage4Engine::set_program_performance`). Off by default.
     pub program_performance: bool,
+    /// `--legacy-program-kb-hold` turns it off: a loaded program applies its KB Hold
+    /// (`Stage4Engine::set_program_kb_hold`). On by default.
+    pub program_kb_hold: bool,
     /// `--firmware-morph` / `--legacy-morph`: Wheel / A.T. / Ctrl Ped weigh `v / 128` (full at 127)
     /// like the ARM and the Synth Osc Ctrl, resonance, LFO and filter-env morphs play
     /// (`Stage4Engine::firmware_morph`, D159). VERIFIED by ARM run on 245 series; on by default
@@ -875,8 +878,8 @@ pub struct FirmwareOptions {
     /// `SynthLayer::fw_lfo_unipolar` (the DSP's LFO range). On by default since D1595;
     /// `--legacy-synth-lfo-unipolar` and `--legacy-all` turn it off.
     pub synth_lfo_unipolar: bool,
-    /// `--synth-fw-lfo-gen`: `SynthLayer::fw_lfo_gen` (the firmware's LFO waves, S&H, smoother and
-    /// clock sync).
+    /// `SynthLayer::fw_lfo_gen` (the firmware's LFO waves, S&H, smoother and clock sync). On by
+    /// default since D1678a; `--legacy-synth-fw-lfo-gen` and `--legacy-all` turn it off.
     pub synth_fw_lfo_gen: bool,
     /// `SynthLayer::fw_filter_drive` (the DSP's Drive stage). On by default since D1595;
     /// `--legacy-synth-filter-drive` and `--legacy-all` turn it off.
@@ -1076,6 +1079,7 @@ impl Default for FirmwareOptions {
             zone_transposed_key: false,
             program_fx_global: false,
             program_performance: false,
+            program_kb_hold: true,
             firmware_morph: true,
             arp_firmware: true,
             arp_firmware_gate: true,
@@ -1127,7 +1131,7 @@ impl Default for FirmwareOptions {
             synth_fw_env_law_ladder: true,
             synth_fw_lfo_law: true,
             synth_lfo_unipolar: true,
-            synth_fw_lfo_gen: false,
+            synth_fw_lfo_gen: true,
             synth_filter_drive: true,
             synth_ladder_law: true,
             synth_ladder_rate: true,
@@ -1264,6 +1268,7 @@ impl FirmwareOptions {
             zone_transposed_key: false,
             program_fx_global: false,
             program_performance: false,
+            program_kb_hold: false,
             vox_key_queue: Some(false),
             firmware_morph: false,
             arp_firmware: false,
@@ -1373,6 +1378,7 @@ impl FirmwareOptions {
             zone_transposed_key: false,
             program_fx_global: false,
             program_performance: false,
+            program_kb_hold: true,
             firmware_morph: true,
             arp_firmware: true,
             arp_firmware_gate: true,
@@ -1424,7 +1430,7 @@ impl FirmwareOptions {
             synth_fw_env_law_ladder: true,
             synth_fw_lfo_law: true,
             synth_lfo_unipolar: true,
-            synth_fw_lfo_gen: false,
+            synth_fw_lfo_gen: true,
             synth_filter_drive: true,
             synth_ladder_law: true,
             synth_ladder_rate: true,
@@ -2261,6 +2267,7 @@ impl FirmwareOptions {
         engine.zone_transposed_key = self.zone_transposed_key;
         engine.set_program_fx_global(self.program_fx_global);
         engine.set_program_performance(self.program_performance);
+        engine.set_program_kb_hold(self.program_kb_hold);
         engine.firmware_morph = self.firmware_morph;
         crate::render_opts_arp::apply_arp_firmware(
             engine,
@@ -2466,6 +2473,7 @@ impl FirmwareOptions {
         engine.zone_transposed_key = self.zone_transposed_key;
         engine.set_program_fx_global(self.program_fx_global);
         engine.set_program_performance(self.program_performance);
+        engine.set_program_kb_hold(self.program_kb_hold);
         engine.firmware_morph = self.firmware_morph;
         crate::render_opts_arp::apply_arp_firmware(
             engine,
@@ -3261,9 +3269,6 @@ impl FirmwareOptions {
         }
         if !self.synth_fw_env_law_ladder {
             parts.push("legacy-fw-env-law-ladder".into());
-        }
-        if self.synth_fw_lfo_gen {
-            parts.push("fw-lfo-gen".into());
         }
         if !self.synth_fw_lfo_law {
             parts.push("legacy-lfo-law".into());
@@ -4106,15 +4111,16 @@ mod tests {
     }
 
     #[test]
-    fn synth_fw_lfo_gen_is_opt_in_and_reaches_every_synth_layer() {
-        assert!(!FirmwareOptions::default().synth_fw_lfo_gen);
-        assert!(!FirmwareOptions::firmware_all().synth_fw_lfo_gen);
+    fn synth_fw_lfo_gen_is_the_default_and_reaches_every_synth_layer() {
+        assert!(FirmwareOptions::default().synth_fw_lfo_gen);
+        assert!(FirmwareOptions::firmware_all().synth_fw_lfo_gen);
         assert!(!FirmwareOptions::legacy_all().synth_fw_lfo_gen);
-        let o = FirmwareOptions::from_args(&["--synth-fw-lfo-gen".into()]).unwrap();
-        assert!(o.synth_fw_lfo_gen && o.summary().contains("fw-lfo-gen"));
+        let o = FirmwareOptions::from_args(&["--legacy-synth-fw-lfo-gen".into()]).unwrap();
+        assert!(!o.synth_fw_lfo_gen && o.summary().contains("legacy-synth-fw-lfo-gen"));
         let mut e = Stage4Engine::new(48_000.0);
-        o.apply_to(&mut e);
         assert!(e.synth_a.fw_lfo_gen && e.synth_b.fw_lfo_gen && e.synth_c.fw_lfo_gen);
+        o.apply_to(&mut e);
+        assert!(!e.synth_a.fw_lfo_gen && !e.synth_b.fw_lfo_gen && !e.synth_c.fw_lfo_gen);
     }
 
     #[test]
