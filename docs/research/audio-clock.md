@@ -190,7 +190,7 @@ The reads at `0xC00119A4` that [sample-voice-gate](sample-voice-gate.md) takes f
 
 **ADSP-2148x (SY1SY2, SMP).** The start-up routes connect only `SPI_MISO` of the SPI, as a slave output, and no TWI signal ([sharc-sru-routes](sharc-sru-routes.md) s3.3). VERIFIED for the start-up path.
 
-**Result.** No converter is set up over I2C, SPI or the ARM's audio port by any processor in the paths read. So the converters run on pin straps or reset values, or are driven by GPIO bit-banging, which is not excluded (ARM GPIO and DSP port writes are not decoded signal by signal). **No firmware byte states a converter `MCLK / fs`, so `MASTER_HALF_HZ` and `CLKIN = 22.222 MHz` stay ASSUMED** (D@PR@).
+**Result.** No converter is set up over I2C, SPI or the ARM's audio port by any processor in the paths read. So the converters run on pin straps or reset values, or are driven by GPIO bit-banging, which is not excluded (ARM GPIO and DSP port writes are not decoded signal by signal). **No firmware byte states a converter `MCLK / fs`, so `MASTER_HALF_HZ` and `CLKIN = 22.222 MHz` stay ASSUMED** ([D1888](../decisions/D1888-clkin-and-the-half-master-stay-assumed.md)).
 
 **What the hardware data can and cannot test.** The arpeggiator step (s9, rerun 2026-12-27: +202 ppm, window half spread 200 ppm) and the demo chords (s10, within 2 cent; not rerun, the recordings are not in the repository) both measure the audio frame rate. The frame rate comes from the SPORT clock pins, not from the core PLL, so neither says anything about `CLKIN`. The 512 in `MASTER_HALF_HZ` also has less support than it looks: a 20 slot, 32 bit frame needs a 640 F bit clock (27.778 MHz), which neither 512 F nor 1,024 F divides into.
 

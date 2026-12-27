@@ -23,7 +23,7 @@ No ASSUMED tag is left on a constant the LLE output depends on where firmware or
 - [x] `tools/audio_clock.py` recomputes the firmware-derived inputs from the unpacked images (`python tools/audio_clock.py arm|pll|cgu|chain`)
 - [x] Decision D266 recorded (Context, Decision, Why, Alternatives, Impact, Status)
 - [x] SPI1 users read (OQ45 b): the DSP links and one channel scanner, no converter set-up ([audio-clock](../docs/research/audio-clock.md) s11). 2026-12-23: done and removed from this box: `PLLD = 2`, `INDIV = 0` are VERIFIED (`PLL2148X_PLLD`, [audio-clock](../docs/research/audio-clock.md) s3); the DAI/SRU start-up set-up is decoded with no PCG ([sharc-sru-routes](../docs/research/sharc-sru-routes.md))
-- [ ] **Needs hardware:** the ASSUMED tag of `MASTER_HALF_HZ` / `CLKIN` 22.222 MHz retired (OQ45 a, c). 2026-12-27: kept ASSUMED (D@PR@); it needs a board reading or a measurement (also `ns4-cdes`)
+- [ ] **Needs hardware:** the ASSUMED tag of `MASTER_HALF_HZ` / `CLKIN` 22.222 MHz retired (OQ45 a, c). 2026-12-27: kept ASSUMED (D1888); it needs a board reading or a measurement (also `ns4-cdes`)
 
 ## Out of Scope
 Measuring the oscillator on a board, resampling to the host rate (`ns4-lla8`), changing any engine constant in `nord-core`, the 48 kHz WAV header defaults of the `sharc-*` tools.
@@ -35,4 +35,4 @@ New `crates/nord-sharc/src/audio_clock.rs` (10 tests), `tools/audio_clock.py` (9
 
 2026-12-26 (clock session): OQ45 b narrowed. The ARM configures no converter in the boot (I2C0: EEPROMs only; SPI0: no data words) and its McASP1 is a slave on the 20 slot, 32 bit TDM bus (`converter_census_tests.rs`, [audio-clock](../docs/research/audio-clock.md) s8). The board's audio clock is `F` within 500 ppm from the arp video (`tools/arp_clock.py`, s9). Criterion 7 stays open: a DSP side converter set-up is not excluded and the oscillator is not read, so `CLKIN` stays `ASSUMED`.
 
-2026-12-27: read the SPI1 users (`tools/arm_spi_users.py`, `audio_clock.py bus`, both OS versions). Criterion 7 split: the read is done, the tag stays `ASSUMED` (D@PR@). Left: the oscillator and the converter ratio, which need hardware.
+2026-12-27: read the SPI1 users (`tools/arm_spi_users.py`, `audio_clock.py bus`, both OS versions). Criterion 7 split: the read is done, the tag stays `ASSUMED` (D1888). Left: the oscillator and the converter ratio, which need hardware.
