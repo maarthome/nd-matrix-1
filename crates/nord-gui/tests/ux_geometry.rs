@@ -449,7 +449,16 @@ fn selects_and_chips_of_a_row_look_one_height() {
             ("BYP", "Var 2"),
             ("EQ only", "Var 3"),
         ] {
-            let (hit, chip_rect) = (s.one(select), s.one(chip));
+            let chip_rect = s.one(chip);
+            // other rows have controls of the same name, so take the one nearest the chip's line
+            let hit = s
+                .all(select)
+                .into_iter()
+                .min_by(|a, b| {
+                    let off = |r: &Rect| (r.center().y - chip_rect.center().y).abs();
+                    off(a).total_cmp(&off(b))
+                })
+                .unwrap_or_else(|| panic!("{width}: no control {select}"));
             let face = s
                 .faces
                 .iter()

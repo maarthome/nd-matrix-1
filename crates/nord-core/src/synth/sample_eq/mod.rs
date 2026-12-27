@@ -14,6 +14,7 @@ mod law;
 mod tables;
 mod voice;
 
+pub(crate) use tables::sample_eq_status_of;
 pub use tables::{sample_eq_status, SampleEqTables};
 pub(crate) use voice::VoiceEq;
 

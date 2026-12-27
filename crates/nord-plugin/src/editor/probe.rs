@@ -228,6 +228,10 @@ pub fn probe_commands() -> Vec<C> {
         sp(SynthParam::Octave(1)),
         sp(SynthParam::OscEnvAttack(0.1)),
         sp(SynthParam::OscEnvDecay(0.2)),
+        sp(SynthParam::FilterEnvAttack(0.1)),
+        sp(SynthParam::FilterEnvDecay(0.2)),
+        sp(SynthParam::FilterEnvRelease(0.3)),
+        sp(SynthParam::FilterEnvVelocity(1.0)),
         sp(SynthParam::Detune(0.6)),
         sp(SynthParam::FilterModel(FilterModel::HighPass)),
         C::Organ(OrganEdit::Zone {
@@ -245,6 +249,16 @@ pub fn probe_commands() -> Vec<C> {
             leds: 0b0001,
         }),
         C::Synth(SynthEdit::AuxKb { layer: 2, on: true }),
+        C::Synth(SynthEdit::Extern { layer: 1, on: true }),
+        C::Synth(SynthEdit::ExternCc {
+            layer: 1,
+            slot: 0,
+            value: 9,
+        }),
+        C::Synth(SynthEdit::ExternProgram {
+            layer: 1,
+            program: 3,
+        }),
         C::Synth(SynthEdit::Sustped(true)),
         C::Synth(SynthEdit::Pstick(true)),
         C::Synth(SynthEdit::PstickLayer { layer: 1, on: true }),

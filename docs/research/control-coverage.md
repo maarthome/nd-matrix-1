@@ -21,13 +21,13 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | Organ | 50 | 0 | 0 |
 | Piano | 24 | 5 | 3 |
 | Program | 22 | 11 | 23 |
-| Synth | 29 | 26 | 18 |
+| Synth | 36 | 26 | 11 |
 | Effects | 50 | 0 | 0 |
 | Keybed | 0 | 2 | 0 |
 | Menu | 103 | 30 | 0 |
-| Synth dial | 8 | 6 | 31 |
+| Synth dial | 12 | 6 | 27 |
 | Inventory gap | 0 | 0 | 14 |
-| **All** | 297 | 80 | 89 |
+| **All** | 308 | 80 | 78 |
 
 ## Master
 
@@ -234,7 +234,7 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `synth.dial_info` | INFO (Shift+left dial) | missing | no: no sample info screen in Modern UI (display only, no engine command) | UiOnly("sample info screen") | Verified, p29 |
 | `synth.dial_list` | LIST (Shift+dial) | partial | partly: sound field opens a list of samples/presets; no waveform list | UiOnly("list view of waveforms or samples") | Verified, p29 |
 | `synth.mode` | MODE (Samples/Analog) | full | yes | Bound("synth_osc_mode") | Verified, p28 |
-| `synth.extern` | EXTERN (Shift+Mode) | missing | no: engine supports SynthEdit::Extern{layer,on} -> set_layer_extern, host midix_xon_{n}; Settings Extern tab only configures the menu | Bound("engine:set_layer_extern") | Verified, p46 |
+| `synth.extern` | EXTERN (Shift+Mode) | full | yes | Bound("engine:set_layer_extern") | Verified, p46 |
 | `synth.waveform` | WAVEFORM | missing | no: no waveform selector (name shown only); engine SynthParam::Waveform/PureWave/WavetableIndex/FmRatio/FmWave | Bound("ui:synth.page.waveform") | Verified, p29 |
 | `synth.sound_init` | SOUND INIT (Shift+Waveform) | partial | partly: Init chip is Layer Init (drops sample/waveform), not Sound Init; engine SynthEdit::SoundInit is never sent | Bound("engine:synth_a.sound_init") | Verified, p37 |
 | `synth.osc.ctrl` | OSC CTRL | partial | partly: "Detune" knob writes supersaw_detune only; SynthParam::OscCtrl (pulse width, FM amount) never sent; morph pills only highlight; dragging does not assign a morph | Bound("ui:synth.osc_ctrl") | Verified, p28 |
@@ -243,12 +243,12 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `synth.osc.envelope` | OSC ENVELOPE | partial | partly: Mod A / Mod D knobs, capped at 1 s; no Release (SynthParam::OscEnvRelease) | Bound("ui:synth.page.env_osc") | Verified, p33 |
 | `synth.osc.env_amt` | OSC ENV AMT | full | yes | Bound("synthx_osc_env_{n}") | Verified, p33 |
 | `synth.osc.velocity` | OSC VELOCITY (Shift+Envelope) | missing | no: engine SynthParam::OscEnvVelocity | Bound("ui:synth.osc_velocity") | Verified, p33 |
-| `synth.filter.type` | FILTER TYPE | partial | partly: five FilterModel chips; no KBD TRK (SynthParam::KbTrack, synthx_kb_track_{n}) page; no filter Off (FilterOn) | Bound("ui:synth.page.filter_type") | Verified, p31 |
+| `synth.filter.type` | FILTER TYPE | partial | partly: five FilterModel chips and KBD TRK; no LP+HP chip, no filter Off (FilterOn) | Bound("ui:synth.page.filter_type") | Verified, p31 |
 | `synth.filter.freq` | FILTER FREQ | full | yes | Bound("synth_filter_cutoff") | Verified, p32 |
 | `synth.filter.res` | FILTER RES | full | yes | Bound("synth_filter_resonance") | Verified, p32 |
-| `synth.filter.env_amt` | FILTER ENV AMT | missing | no: engine SynthParam::FilterEnvAmount, host synthx_filter_env_{n}; the "Osc Env" knob is the osc amount | Bound("synthx_filter_env_{n}") | Verified, p32 |
-| `synth.filter.envelope` | FILTER ENVELOPE | missing | no: engine SynthParam::FilterEnvAttack/Decay/Release | Bound("ui:synth.page.env_filter") | Verified, p33 |
-| `synth.filter.velocity` | FILTER VELOCITY (Shift+Envelope) | missing | no: engine SynthParam::FilterEnvVelocity | Bound("ui:synth.filter_velocity") | Verified, p33 |
+| `synth.filter.env_amt` | FILTER ENV AMT | full | yes: "Env Amt" knob below the filter knobs | Bound("synthx_filter_env_{n}") | Verified, p32 |
+| `synth.filter.envelope` | FILTER ENVELOPE | full | yes: F.Env A / D / R knobs, the instrument's 128 times | Bound("ui:synth.page.env_filter") | Verified, p33 |
+| `synth.filter.velocity` | FILTER VELOCITY (Shift+Envelope) | full | yes: "Vel" chip below the filter knobs | Bound("ui:synth.filter_velocity") | Verified, p33 |
 | `synth.filter.group` | FILTER GROUP (Shift+Type) | missing | no: engine SynthEdit::Group{Filter} | Bound("ui:synth.group_filter") | Verified, p32 |
 | `synth.lfo.waveform` | LFO WAVEFORM | partial | partly: 4 of 5 shapes; SawDown not offered | Bound("synthm_lfo_shape_{n}") | Verified, p34 |
 | `synth.lfo.dest` | LFO DESTINATION | partial | partly: Flt/Osc/Ctrl; cannot set Off (LfoDestination::Off) | Bound("synthm_lfo_dest_{n}") | Verified, p34 |
@@ -256,10 +256,10 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `synth.lfo.rate_mst_clk` | LFO MST CLK (Shift+turn) | partial | partly: "Sync" toggle only; no division choice (SynthParam::LfoDivision, synthg_lfo_div) | Bound("synthg_lfo_sync_{n}") | Verified, p34 |
 | `synth.lfo.mod_amt` | LFO MOD AMT | full | yes | Bound("synthm_lfo_amount_{n}") | Verified, p34 |
 | `synth.lfo.group` | LFO GROUP (Shift+Waveform) | missing | no: engine SynthEdit::Group{Lfo} | Bound("ui:synth.group_lfo") | Verified, p35 |
-| `synth.voice.mode` | VOICE MONO/LEGATO | missing | no: engine SynthParam::Voice, host synthx_voice_{n} | Bound("synthx_voice_{n}") | Verified, p34 |
+| `synth.voice.mode` | VOICE MONO/LEGATO | full | yes: Mono and Legato chips | Bound("synthx_voice_{n}") | Verified, p34 |
 | `synth.voice.priority` | LO / HI PRIORITY | full | yes | Bound("synthx_priority_{n}") | Assumed, p34 |
-| `synth.voice.glide` | GLIDE | missing | no: engine SynthParam::Glide, host synthx_glide_{n} | Bound("synthx_glide_{n}") | Verified, p35 |
-| `synth.unison` | UNISON 1/2/3 | missing | no: Synth unison: engine SynthParam::Unison, host synthx_unison_{n} (only Piano has unison chips) | Bound("synthx_unison_{n}") | Verified, p35 |
+| `synth.voice.glide` | GLIDE | full | yes: Glide knob 0..10 | Bound("synthx_glide_{n}") | Verified, p35 |
+| `synth.unison` | UNISON 1/2/3 | full | yes: UNISON 1 / 2 / 3 chips | Bound("synthx_unison_{n}") | Verified, p35 |
 | `synth.vibrato.selector` | VIBRATO ON/DLY/WHL/A.T./PED | partial | partly: Off/Wheel/AT/Delay; ON and PED not offered (VibratoMode::On/Pedal) | Bound("synthm_vib_mode_{n}") | Verified, p37 |
 | `synth.vibrato.menu` | VIBRATO MENU | missing | no: engine SynthParam::VibratoRate/Depth/Delay, host synthm_vib_rate/depth/delay_{n} | Bound("ui:synth.page.vibrato") | Assumed, p37 |
 | `synth.arp.run` | ARP RUN | full | yes | Bound("ui:synth.arp_run") | Verified, p35 |
@@ -487,7 +487,7 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `dial:waveform.sample:1:CAT` | CAT | full | yes | synth_dials page waveform.sample dial 1 | Verified, p28-37, p46-47 |
 | `dial:waveform.sample:2:SAMPLE` | SAMPLE | full | yes | synth_dials page waveform.sample dial 2 | Verified, p28-37, p46-47 |
 | `dial:filter_type:0:TYPE` | TYPE | full | yes | synth_dials page filter_type dial 0 | Verified, p28-37, p46-47 |
-| `dial:filter_type:1:KBD TRK` | KBD TRK | missing | no: engine SynthParam::KbTrack, host synthx_kb_track_{n} | synth_dials page filter_type dial 1 | Verified, p28-37, p46-47 |
+| `dial:filter_type:1:KBD TRK` | KBD TRK | full | yes: KBD TRK chips | synth_dials page filter_type dial 1 | Verified, p28-37, p46-47 |
 | `dial:filter_type:2:DRIVE` | DRIVE | full | yes | synth_dials page filter_type dial 2 | Verified, p28-37, p46-47 |
 | `dial:env_osc:0:ATTACK` | ATTACK | partial | partly: capped at 1 s | synth_dials page env_osc dial 0 | Verified, p28-37, p46-47 |
 | `dial:env_osc:1:DECAY` | DECAY | partial | partly: capped at 1 s | synth_dials page env_osc dial 1 | Verified, p28-37, p46-47 |
@@ -522,9 +522,9 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `dial:pitch_smp.sample:0:PITCH` | PITCH | missing | no: engine SynthParam::PitchCents | synth_dials page pitch_smp.sample dial 0 | Verified, p28-37, p46-47 |
 | `dial:pitch_smp.sample:1:FINE` | FINE | missing | no: engine SynthParam::PitchCents | synth_dials page pitch_smp.sample dial 1 | Verified, p28-37, p46-47 |
 | `dial:pitch_smp.sample:2:SAMPLE OPT` | SAMPLE OPT | missing | no: engine SynthParam::SampleDynamics | synth_dials page pitch_smp.sample dial 2 | Verified, p28-37, p46-47 |
-| `dial:extern:0:CC VAL 1` | CC VAL 1 | missing | no: engine SynthEdit::ExternCc, host midix_cv1_{n} | synth_dials page extern dial 0 | Verified, p28-37, p46-47 |
-| `dial:extern:1:CC VAL 2` | CC VAL 2 | missing | no: engine SynthEdit::ExternCc, host midix_cv2_{n} | synth_dials page extern dial 1 | Verified, p28-37, p46-47 |
-| `dial:extern:2:PROGRAM` | PROGRAM | missing | no: engine SynthEdit::ExternProgram, host midix_prg_{n} | synth_dials page extern dial 2 | Verified, p28-37, p46-47 |
+| `dial:extern:0:CC VAL 1` | CC VAL 1 | full | yes | synth_dials page extern dial 0 | Verified, p28-37, p46-47 |
+| `dial:extern:1:CC VAL 2` | CC VAL 2 | full | yes | synth_dials page extern dial 1 | Verified, p28-37, p46-47 |
+| `dial:extern:2:PROGRAM` | PROGRAM | full | yes | synth_dials page extern dial 2 | Verified, p28-37, p46-47 |
 
 ## Inventory gap
 
