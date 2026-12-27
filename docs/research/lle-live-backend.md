@@ -52,4 +52,5 @@ Method: a temporary counting-allocator test (not committed) on the v1.66 images,
 
 - Preallocate or bound the trace building of the superblock ARM tiers (bean `ns4-lle5`).
 - The worker-thread backend is in the plugin behind the cargo feature `lle` ([lle-io](../specs/lle-io.md)).
+- 2026-12-27: the backend fills the program store from the user's `.ns4b` ([lle-io](../specs/lle-io.md), live program store). The speed table above was not repeated with a stored program; one run of `live_engine::tests` on a loaded container gave 61x.
 - Repeat the speed table on a desktop host with a stored program.
