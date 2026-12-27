@@ -1085,7 +1085,9 @@ impl SynthLayer {
             // no longer shrinks by 12 dB. Envelope, velocity and voice gain stay after the filter.
             // The drive stage takes its input in chip units, so it needs the constant before it,
             // and on the chip the envelope and velocity reach it too (`fw_voice_drive.rs`).
-            let drive = strip.is_some() && self.fw_filter_drive;
+            let drive = strip.is_some()
+                && self.fw_filter_drive
+                && (self.filter_on || self.fw_drive_filter_off);
             let pre_osc = drive || (self.fw_osc_pre_filter && self.filter_on);
             let (pre_gain, env_gain) = if pre_osc {
                 (
