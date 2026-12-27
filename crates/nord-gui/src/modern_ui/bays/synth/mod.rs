@@ -2,6 +2,7 @@
 
 mod arp;
 mod env_lfo;
+mod extern_row;
 mod osc_filter;
 mod strip;
 
@@ -126,6 +127,8 @@ pub fn render_synth_bay(
                                 modern.synth_sub_tab = tab;
                             }
                         }
+                        ui.separator();
+                        extern_row::show(ui, state, modern, audio, sf);
                     });
 
                     let tab = match modern.synth_sub_tab {
@@ -143,6 +146,7 @@ pub fn render_synth_bay(
     } else {
         modern.synth_view[sf - 1] = v;
     }
+    super::layer_clipboard::run_pending(ui.ctx(), state, modern, audio);
 }
 
 #[cfg(test)]
