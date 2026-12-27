@@ -2,8 +2,8 @@
 //! (`--sample-string-release`).
 //!
 //! The special release of OS v1.30 (`synth/string_release.rs`). It changes the release of the
-//! factory String samples that carry the block, so it is opt-in (D-record in
-//! `docs/decisions/`).
+//! factory String samples that carry the block, so it is opt-in
+//! ([D1838](../../../docs/decisions/D1838-string-release-is-opt-in.md)).
 
 use crate::engine::Stage4Engine;
 
