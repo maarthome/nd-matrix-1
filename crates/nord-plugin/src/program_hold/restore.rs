@@ -134,7 +134,7 @@ impl ProgramHold {
         for e in table.iter().filter(|e| mask & e.group.bit() != 0) {
             // Without the names, the whole group, except `Levels` (D328, below), the parameters
             // such a project could not have had ([`added_later`](super::added_later)) and the
-            // envelope times left at their default ([`silent_when_saved`]).
+            // envelope times left at their default (D1910, [`silent_when_saved`]).
             let moved = if exact {
                 e.restore.load(Relaxed)
             } else {
