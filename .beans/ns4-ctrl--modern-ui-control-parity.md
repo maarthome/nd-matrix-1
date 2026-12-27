@@ -19,7 +19,7 @@ engine and is a host parameter where that makes sense.
 ## Acceptance Criteria
 - [x] Table of control, UI, engine, binding and law source
 - [x] Ratchet test with a baseline that only shrinks
-- [ ] Effects controls
+- [x] Effects controls (all 50, 2026-12-27)
 - [ ] Synth controls and OLED dials
 - [ ] Organ and Rotary controls
 - [ ] Piano controls
