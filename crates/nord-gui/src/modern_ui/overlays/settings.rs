@@ -196,6 +196,9 @@ pub fn render_settings_drawer(
                                         ui.set_width(content_w - 36.0);
                                         ui.spacing_mut().item_spacing.y = 12.0;
                                         match modern.settings_tab {
+                                            SettingsTab::Appearance => {
+                                                super::appearance::show(ui, modern, appearance_card);
+                                            }
                                             SettingsTab::Library => render_library_tab(
                                                 ui, modern, library, os_update, fw_ok, bank_ok, now,
                                             ),
@@ -825,6 +828,11 @@ fn midi_opt_in_card(ui: &mut Ui, modern: &mut ModernUiState) {
 }
 
 /// HTML `.sub-panel` settings card with uppercase title + optional right-aligned status pill.
+/// [`settings_card`] with no badge, in the shape `appearance::show` takes.
+fn appearance_card(ui: &mut Ui, title: &str, body: &mut dyn FnMut(&mut Ui)) {
+    settings_card(ui, title, None, |ui| body(ui));
+}
+
 fn settings_card(
     ui: &mut Ui,
     title: &str,

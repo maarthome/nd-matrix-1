@@ -64,9 +64,33 @@ pub fn render_modern_ui(
             .ui_scale
             .clamp(shortcuts::SCALE_RANGE.0, shortcuts::SCALE_RANGE.1),
     );
-    if theme::light_mode_flag() != modern.light_mode {
+    // Closing Settings drops an unsaved style.
+    if !modern.settings_open {
+        modern.styles.draft = None;
+        modern.styles.error = None;
+    }
+    // The style of this frame: the page's draft, the run's flag, else the chosen one. Set every
+    // frame: two plugin editors can share a thread.
+    let style = modern.styles.draft.as_ref().map_or_else(
+        || {
+            let name = modern
+                .ui_style_override
+                .as_deref()
+                .unwrap_or(&modern.ui_style);
+            theme::skin::user::resolve(name, &modern.styles.list)
+        },
+        theme::skin::user::UserStyle::skin,
+    );
+    theme::skin::set_active(style);
+    let applied = egui::Id::new("ndm1_applied_skin");
+    // A context that has never been styled has the shipped look's visuals from the app.
+    let before = ctx.data(|d| d.get_temp::<theme::skin::Skin>(applied));
+    if theme::light_mode_flag() != modern.light_mode
+        || before.unwrap_or(theme::skin::Skin::CURRENT) != style
+    {
         theme::apply_modern_visuals_mode(ctx, modern.light_mode);
     }
+    ctx.data_mut(|d| d.insert_temp(applied, style));
 
     shortcuts::handle(ctx, state, modern, os_update.is_loaded());
     modern.sync_program(state);

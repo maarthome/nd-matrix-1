@@ -4,6 +4,7 @@
 //! 3. 10-Section Settings Sidebar (wired to AudioDevices #739, MidiPorts, OsUpdatePanel, Library)
 //! 4. Auto-Opening First-Run Quick Setup Wizard
 
+mod appearance;
 mod browser;
 mod fw_message;
 mod inspector_layers;

@@ -32,7 +32,8 @@ All designs are original. No third-party font, image or logo is added: type uses
 
 - The studio light mode (sun button) replaces the surfaces and text of the dark styles with the existing light palette; shapes stay those of the style. `aluminium` is light either way.
 - Piano keys keep their colours in every style.
-- The plugin editor has no `--ui-style` flag and shows the default.
+- The plugin editor has no `--ui-style` flag; it shows the style chosen in Settings > Appearance.
+- Contrast is checked for the built-in styles only; a saved style can be hard to read. Picking a built-in style recovers.
 
 ## Implications
 
@@ -40,4 +41,4 @@ The owner picks one style, or parts of several (a `Skin` mixes them freely). Mak
 
 ## Follow-ups
 
-- Apply the pick as `Skin::CURRENT`, or add a Settings entry if the owner wants to switch in the app (and in the plugin).
+- Apply the pick as the default. User presets: Settings > Appearance ([editor](../img/gui/preset-editor.png), [list](../img/gui/preset-page.png), [a saved style](../img/gui/preset-saved.png), [another](../img/gui/preset-daylight.png)).

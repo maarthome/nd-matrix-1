@@ -56,6 +56,7 @@ fn screen(width: f32, set: impl Fn(&mut ModernUiState)) -> Screen {
     let (audio, _rx) = AudioHandle::new();
     let mut modern = ModernUiState::new(true);
     modern.setup_wizard_open = false;
+    modern.ui_style = style.id.to_string();
     set(&mut modern);
     let mut state = Stage4PanelState::default();
     let mut library = BackupLibraryState::new();
@@ -504,7 +505,7 @@ fn the_footer_status_bar_is_on_one_line() {
 fn every_style_keeps_the_geometry() {
     for style in &skin::ALL[1..] {
         println!("style {}", style.id);
-        skin::set_active(style);
+        skin::set_active(**style);
         no_control_covers_another_or_leaves_the_window();
         no_text_is_cut_by_its_container();
         the_bars_and_headers_share_one_centre_line_and_height();
@@ -518,7 +519,7 @@ fn every_style_keeps_the_geometry() {
         the_footer_status_bar_is_on_one_line();
         the_preset_browser_toolbar_is_one_height();
     }
-    skin::set_active(&skin::Skin::CURRENT);
+    skin::set_active(skin::Skin::CURRENT);
 }
 
 fn snapshot_file(name: &str, text: &str) {

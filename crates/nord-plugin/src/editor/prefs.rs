@@ -47,6 +47,7 @@ pub(super) fn restore(st: &mut EditorState, path: PathBuf) {
         persist::apply(&prefs, &mut st.modern);
     }
     merge_saved_banks(st);
+    st.modern.styles.load(&path);
     st.saved = persist::snapshot(&st.modern, None);
     st.prefs_path = Some(path);
 }

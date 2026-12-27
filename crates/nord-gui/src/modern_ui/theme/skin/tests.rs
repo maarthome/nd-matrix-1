@@ -30,7 +30,7 @@ fn styles_are_named_once_and_found_by_id() {
 
 #[test]
 fn the_default_is_the_shipped_look() {
-    assert_eq!(active(), &Skin::CURRENT);
+    assert_eq!(active(), Skin::CURRENT);
 }
 
 /// The options meet WCAG AA for body text; section names are large bold marks (3:1).

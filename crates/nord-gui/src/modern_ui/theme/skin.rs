@@ -11,8 +11,10 @@ use egui::{Color32, Vec2};
 use std::cell::Cell;
 
 mod options;
+pub mod store;
 #[cfg(test)]
 mod tests;
+pub mod user;
 
 /// How a knob is drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -144,16 +146,16 @@ impl Skin {
 pub use options::{ALL, ALUMINIUM, GRAPHITE, MIDNIGHT, WALNUT};
 
 thread_local! {
-    static ACTIVE: Cell<&'static Skin> = const { Cell::new(&Skin::CURRENT) };
+    static ACTIVE: Cell<Skin> = const { Cell::new(Skin::CURRENT) };
 }
 
 /// The style of this thread's UI.
-pub fn active() -> &'static Skin {
+pub fn active() -> Skin {
     ACTIVE.with(Cell::get)
 }
 
-/// Selects the style of this thread's UI. Call before the visuals are applied.
-pub fn set_active(skin: &'static Skin) {
+/// Selects the style of this thread's UI. Apply the visuals after a change.
+pub fn set_active(skin: Skin) {
     ACTIVE.with(|a| a.set(skin));
 }
 

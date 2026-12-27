@@ -158,7 +158,7 @@ mod tests {
     #[test]
     fn every_style_paints_inside_the_knob_box() {
         for style in skin::ALL {
-            skin::set_active(style);
+            skin::set_active(*style);
             let ctx = egui::Context::default();
             let out = ctx.run(Default::default(), |ctx| {
                 egui::CentralPanel::default().show(ctx, |ui| {
@@ -187,6 +187,6 @@ mod tests {
                 assert!(knob.contains_rect(r), "{}: {r:?}", style.id);
             }
         }
-        skin::set_active(&skin::Skin::CURRENT);
+        skin::set_active(skin::Skin::CURRENT);
     }
 }
