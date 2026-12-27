@@ -8,8 +8,9 @@ channel over the stronger one is written. Numbers only, never firmware bytes (D2
 `docs/research/synth-unison-pan-lle.md`.
 
     python tools/synth_unison_pan_lle.py --runner target/release/lle_engine_run \
-        --ns4 target/release/ns4 --lle-dir DIR --template "factory/Program/Bank A/Smooth Lead.ns4p" \
-        --work W --out docs/research/data/synth-unison-pan-lle.csv
+        --ns4 target/release/ns4 --lle-dir DIR --work W \
+        --template "factory/Program/Bank A/Smooth Lead.ns4p" \
+        --out docs/research/data/synth-unison-pan-lle.csv
 """
 
 from __future__ import annotations

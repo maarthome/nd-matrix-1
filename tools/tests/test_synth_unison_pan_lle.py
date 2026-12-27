@@ -27,7 +27,8 @@ def test_partner_ratios_find_each_voice_and_its_strong_channel():
 
 def test_edit_makes_a_dry_unison_patch():
     program = {"synth": {"layer_a": {}, "fx_a": {"reverb_enabled": True, "amp_type": 3}}}
-    out = t.edit(program, t.CASES[-1])
+    wave = next(c for c in t.CASES if c[0] == "wave_0_0")
+    out = t.edit(program, wave)
     assert out["synth"]["layer_a"]["osc_mode"] == "Wavetable"
     assert out["synth"]["layer_a"]["unison"] == 1
     assert out["synth"]["fx_a"] == {"reverb_enabled": False, "amp_type": 3}
