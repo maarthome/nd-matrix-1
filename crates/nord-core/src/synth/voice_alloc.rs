@@ -332,6 +332,7 @@ impl SynthLayer {
             uni_sample_pos,
             loop_heads: Default::default(),
             sample_fade_in: self.sample_fade_in(sample_zone_idx),
+            string_release: self.string_release(note, octave),
             sample_step,
             sample_follow,
             sample_unison,

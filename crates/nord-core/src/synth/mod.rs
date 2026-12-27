@@ -110,6 +110,7 @@ mod sample_osc;
 pub mod sample_preset;
 mod sample_unison;
 mod sound_init;
+mod string_release;
 mod strip_map;
 mod strip_path;
 #[cfg(test)]
@@ -628,6 +629,8 @@ pub struct SynthLayer {
     /// The SY's sample loop (`sample_loop.rs`): ring taps over the loop end, and strokes with a
     /// decay field loop and fade. On by default since D1769; `--legacy-sample-loop` turns it off.
     pub sample_loop_fw: bool,
+    /// The String samples' special release of OS v1.30 (`string_release.rs`). Off by default.
+    pub sample_string_release: bool,
     strip_cache: Option<(StripKey, StripParams)>,
     ctrl_counter: u32,
     pub pulse_width: f32,
@@ -929,6 +932,7 @@ impl SynthLayer {
             sample_deemphasis: false,
             sample_pitch_fw: false,
             sample_loop_fw: false,
+            sample_string_release: false,
             fw_fm_voice: false,
             ..Self::new(sample_rate)
         }
@@ -1010,6 +1014,7 @@ impl SynthLayer {
             firmware_restrike: false,
             sample_deemphasis: true,
             sample_loop_fw: true,
+            sample_string_release: false,
             osc_shape_category: false,
             strip_cache: None,
             ctrl_counter: 0,
