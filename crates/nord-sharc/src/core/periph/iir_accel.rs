@@ -22,8 +22,8 @@
 
 use super::Bus;
 
-/// EMPIRICAL (to upgrade as in the module note; HRM p. A-293; the SMP code writes or polls
-/// it, `smp-iir-accelerator.md` s3): `IIRCTL1`.
+/// `IIRCTL1`. VERIFIED (the address the SMP code programs,
+/// `the_smp_image_programs_the_iir_accelerator_at_the_modelled_registers`, `NS4_LLE_DIR`). EMPIRICAL (the name and bits, HRM p. A-293).
 pub const CTL1: u32 = 0x5200;
 /// EMPIRICAL (to upgrade as in the module note; HRM p. A-293; the SMP code writes or polls
 /// it, `smp-iir-accelerator.md` s3): `IIRDMASTAT`.
@@ -31,8 +31,9 @@ pub const DMASTAT: u32 = 0x5201;
 /// EMPIRICAL (to upgrade as in the module note; HRM p. A-293): `IIRMACSTAT` (reads 0,
 /// exceptions are not modelled).
 pub const MACSTAT: u32 = 0x5202;
-/// EMPIRICAL (to upgrade as in the module note; HRM p. A-293; the SMP code writes or polls
-/// it, `smp-iir-accelerator.md` s3): `CPIIR`.
+/// `CPIIR`. VERIFIED (the address the SMP code writes its chain pointer to,
+/// `the_smp_image_programs_the_iir_accelerator_at_the_modelled_registers`, `NS4_LLE_DIR`).
+/// EMPIRICAL (the name, HRM p. A-293).
 pub const CHNPTR: u32 = 0x521C;
 
 const CTL1_EN: u32 = 1 << 0;

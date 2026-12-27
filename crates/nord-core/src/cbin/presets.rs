@@ -316,6 +316,7 @@ pub struct GlobalProgramDecoded {
     /// `Edt_Com_kMasterClockKbdSync`, the stored value 0..=2 (header bits 43..45); read-only
     /// (`pack` keeps the stored bits). VERIFIED: value 2 restarts the clock on a key
     /// (`docs/research/pump-clock-boot-pools.md`).
+    /// Checked by `tools/arm_master_clock.py` (keyboard sync, 96 cases).
     #[serde(default)]
     pub master_clock_kbd_sync: u8,
     /// KB Hold and pitch stick switches (see [`super::program_perf`]). Filled by
@@ -620,6 +621,13 @@ impl ProgramDecoded {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The engine's table is the one `tools/arm_zone_map.py --check` reads back from the ARM
+    /// (`tools/tests/test_arm_zone_map.py` ties `zone_table` to that model).
+    #[test]
+    fn split_keys_are_the_zone_table() {
+        assert_eq!(SPLIT_NOTE_TABLE, crate::engine::zone_table::SPLIT_NOTES);
+    }
 
     #[test]
     fn the_keyboard_sync_value_is_read_from_bits_43_to_45_alone() {

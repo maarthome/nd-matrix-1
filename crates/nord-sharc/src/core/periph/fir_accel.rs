@@ -21,17 +21,19 @@
 
 use super::Bus;
 
-/// EMPIRICAL (`ADSP-21571-registers.xml`; to upgrade as in the module note): `FIR0_CTL1`
-/// (`EN` @ 0, `CH` @ 1..=5, `DMAEN` @ 8).
+/// `FIR0_CTL1`. VERIFIED (the address PNO Core1 restarts the FIR at,
+/// `the_pno_image_programs_the_fir_accelerator_at_the_modelled_registers`, `NS4_LLE_DIR`). EMPIRICAL (`ADSP-21571-registers.xml`: the name, `EN` @ 0, `CH` @ 1..=5,
+/// `DMAEN` @ 8).
 pub const CTL1: u32 = 0x310C_3000;
 /// EMPIRICAL (`ADSP-21571-registers.xml`; to upgrade as above): `FIR0_DMASTAT` (`ACDONE` @ 6).
 pub const DMASTAT: u32 = 0x310C_3004;
-/// EMPIRICAL (`ADSP-21571-registers.xml`; to upgrade as above): `FIR0_CHNPTR` (chain pointer
-/// to top word of TCB).
+/// `FIR0_CHNPTR` (chain pointer to top word of TCB). VERIFIED (the address PNO Core1 writes the
+/// chain head to, `the_pno_image_programs_the_fir_accelerator_at_the_modelled_registers`). EMPIRICAL (`ADSP-21571-registers.xml`: the name).
 pub const CHNPTR: u32 = 0x310C_3070;
 
-/// EMPIRICAL (PNO core 1 TCBs, read by hand; to upgrade with a test on that image): DMA view
-/// tag of internal L1 DM words (`0x0A00_0000 + dm`).
+/// VERIFIED: DMA view tag of internal L1 DM words (`0x0A00_0000 + dm`), the immediate PNO Core1
+/// subtracts from the TCB pointers
+/// (`the_pno_image_programs_the_fir_accelerator_at_the_modelled_registers`, `NS4_LLE_DIR`, v1.66).
 pub const DMA_BASE: u32 = 0x0A00_0000;
 const DMA_TAG_MASK: u32 = 0xFF00_0000;
 const DMA_WORD_MASK: u32 = 0x00FF_FFFF;

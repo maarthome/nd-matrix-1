@@ -77,8 +77,9 @@ pub fn to_int(a: u64, scale: i32, toward_zero: bool, mode: Mode) -> Out {
         Class::Nan => {
             return Out {
                 v: 0xFFFF_FFFF,
-                // ASSUMED: AI and no AN. Programming reference 2.4 gives the all-ones result for
-                // a NaN but no capture row feeds FIX a NaN; a probe row would confirm the AN bit.
+                // VERIFIED: AI only, no AN; the NaN operand rows of the captures
+                // (`model_matches_every_measured_fixed_point_row`,
+                // `model_matches_every_measured_row_of_the_second_probe_set`).
                 ai: true,
                 ..Out::default()
             };

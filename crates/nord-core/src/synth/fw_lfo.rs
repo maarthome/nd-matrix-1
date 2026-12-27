@@ -8,12 +8,15 @@ use crate::phase_wrap::wrap_pos;
 use std::f32::consts::TAU;
 
 /// VERIFIED: S&H multiplier and increment of the PNO core 1 pass, the noise stage's generator.
+/// Checked by `lfo_and_glide_words_are_the_image_words` (PNO core 1 immediates `0x242432`,
+/// `0x242438`) and `tests::each_layer_draws_first_from_its_image_word`.
 const SH_MULT: u32 = 0x0BB3_8435;
 const SH_INC: u32 = 0x3619_636B;
 /// VERIFIED (image words `DM(0xB0110)`, `DM(0xB0112)`, `DM(0xB0114)`, checked by
 /// `tools/synth_lfo_law.py dsp`): the S&H state of the three layers before their first draw.
 pub const SH_SEEDS: [u32; 3] = [0x1267, 0x1269, 0x126B];
 /// VERIFIED (image word, record word 4 of the ORG core 2 LFO pass): the smoothing coefficient.
+/// Checked by `lfo_and_glide_words_are_the_image_words` (`DM(0xC13AA)` of ORG core 2).
 const SMOOTH_COEF: u32 = 0x3F7D_A3C2;
 /// ASSUMED: the smoother of the ORG core 2 LFO pass runs once per two SY frames. That is the rate
 /// at which the ARM's increment words give the displayed free-running Hz of the PNO core 1
@@ -53,6 +56,7 @@ impl Default for FwLfoState {
 
 /// The wave of a phase `t` in cycles `0..1` and an S&H state, before smoothing. VERIFIED against
 /// the five routines `0x12538C..0x1253BA` of ORG core 2.
+/// Checked by `tests::waves_follow_the_firmware_phases`.
 #[inline]
 fn wave(shape: LfoShape, t: f32, sh: u32) -> f32 {
     match shape {
@@ -139,6 +143,7 @@ impl SynthLayer {
     /// multiplier` mod one cycle (`docs/research/synth-lfo-law.md` s1), so a new division lands
     /// on the clock grid at once. ASSUMED: the layer counts that clock itself from the last clock
     /// start, as the engine shares no clock phase between layers.
+    /// Checked by `tests::a_new_division_lands_on_the_clock_grid`.
     #[inline]
     pub(super) fn advance_lfo_phase(&mut self, hz: f32, inv_fs: f32) {
         if self.fw_lfo_gen {

@@ -4,7 +4,7 @@
 
 use crate::fx::{
     AmpCabinet, DelayFilterMode, DelayUnit, FxMorphSet, LayerFxChain, MasterBus, MasterClock,
-    ReverbColor,
+    ReverbColor, RvbUnit,
 };
 use crate::midi::{cc, MidiEvent};
 use crate::morph::{
@@ -206,6 +206,7 @@ pub struct Stage4Engine {
     /// D206, `--legacy-synth-osc-env-morph` and `--legacy-all` turn it off): play the Osc Env Amount
     /// morph slot of the synth layers (`synth_morph.rs`) and the firmware Env To Pitch law
     /// (`48 word level` semitones; VERIFIED against the ORG core 2 oracle, D217 / D222 / D311, ablation 2026-12-17: no hardware clip). Needs `firmware_morph`.
+    /// Checked by `tests::pitch_law_matches_every_oracle_row`.
     pub synth_osc_env_morph: bool,
     pub morph_controllers: MorphControllers,
     pub scene: LayerSceneState,
@@ -365,6 +366,11 @@ fn boxed_fx_chains(fs: f32) -> Box<[LayerFxChain]> {
                 0 | 1 => DelayUnit::Organ,
                 2 | 3 => DelayUnit::Piano,
                 _ => DelayUnit::Synth,
+            };
+            chain.rvb_unit = match i {
+                0 | 1 => RvbUnit::Unmeasured,
+                2 | 3 => RvbUnit::Piano,
+                _ => RvbUnit::Synth,
             };
             chain
         })
