@@ -192,9 +192,9 @@ impl NpnoInstrument {
             for key in 0..MIDI_NOTE_TABLE_SIZE {
                 let off = NPNO_KEY_COUNTS_OFFSET + key * 2;
                 let count = u16::from_be_bytes([bytes[off], bytes[off + 1]]) as usize;
-                for _ in 0..count {
-                    key_for_idx.push(key as u8);
-                }
+                // Only `nstrokes` records are read: 128 counts of 65,535 must not grow this.
+                let count = count.min(nstrokes - key_for_idx.len());
+                key_for_idx.resize(key_for_idx.len() + count, key as u8);
             }
 
             let page_bytes = 1022usize * usize::from(channels);
