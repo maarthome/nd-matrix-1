@@ -11,7 +11,7 @@
 | #1779 | AU editor shows defaults after reopen; panel too big for 14 inch | Not reproducible here (needs macOS) | Draft #1789 (restored sound), draft #1793 (window size) | Review both. Not covered: firmware status shown as not loaded, Logic clipping on window drag |
 | #1721 | "wuup" on piano key release | Reproduced in #1760 | Draft #1760 | Review |
 | #1237, #1236 | A:36, A:35 unlike hardware | Cause recorded | #1648 (merged), beans `ns4-k7qd`, `ns4-p3gt`; #1595 flips part of it | Owner: remaining switch flips |
-| #940 | A:29 kick, A:17 Dual Gates | Partly explained | Same as above | Sequencer fix after #1568 |
+| #940 | A:29 kick, A:17 Dual Gates | Partly fixed | #1648, #1655 (sequencer position, merged after v0.1.18), bean `ns4-p3gt` | Open: A:29 kick pitch, layer B level, the remaining switch flips |
 | #1222 | Presets not saved with the DAW project | Fixed by #1115 (v0.1.16) | Draft #1812 adds host tests | Reporter retest, after #1789 (see below) |
 | #1217 | Notes skipped at the voice limit | Fixed in v0.1.16; test `a_full_pool_steals_the_oldest_voice_first` passes | bean `ns4-vstl` | Reporter retest, then close |
 | #1204 | Crackle with piano Dyn Comp | Fixed in v0.1.16; test `dyn_comp_gain_has_no_steps` passes | bean `ns4-dcck` | Reporter retest, then close |
@@ -38,7 +38,7 @@ The mapping is from the title alone, so it is **ASSUMED** that a thread is about
 | Thread | Nearest work here | State |
 |---|---|---|
 | [Google sheet for NS4 issues/bugs](https://www.norduserforum.com/viewtopic.php?p=170904) | none | New source: a community bug list for the instrument. A person can open it; worth an export |
-| [Arpeggiator start on note](https://norduserforum.com/viewtopic.php?p=173414) | #1568, #1799, bean `ns4-p3gt` | Covered |
+| [Arpeggiator start on note](https://norduserforum.com/viewtopic.php?p=173414) | #1655 (merged), #1568, #1799 | Covered |
 | [NS3: Arpeggiator "keyboard Sync" with MST CLK](https://www.norduserforum.com/viewtopic.php?p=184644) | draft #1817 | Covered (older model) |
 | [Stage 4 Master Clock Sync issues (with Ableton Live)](https://www.norduserforum.com/viewtopic.php?p=167838) | `specs/master-clock.md` | Not checked |
 | [Nord stage 4 midi Clock](https://norduserforum.com/viewtopic.php?p=166265) | same | Not checked |
