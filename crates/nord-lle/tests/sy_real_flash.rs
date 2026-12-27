@@ -27,7 +27,8 @@ use sy_flash_common::lay_out::lay_out;
 use sy_flash_common::*;
 
 const TICKS: u64 = 2500;
-/// SY bank 3 read window, words per page and per page header (VERIFIED: `sy_bank_pages.rs`).
+/// SY bank 3 read window, words per page and per page header (VERIFIED:
+/// `the_chain_follows_the_arm_page_and_position_words_through_the_page_table`).
 const BANK3: u32 = 0x0C00_0000;
 const PAGE_WORDS: u32 = 0x4000;
 const PAGE_HEADER: u32 = 0x20;

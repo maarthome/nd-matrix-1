@@ -13,7 +13,8 @@ pub const BASE: u16 = ANALOG_BASE;
 /// ASSUMED: id of the mod wheel (a choice of this crate).
 pub const WHEEL: u16 = BASE + 0x100;
 /// VERIFIED: Master Level is the firmware's logical input 0.
-/// Checked by `tests/panel_analog_fw.rs`.
+/// Checked by
+/// `master_level_is_the_square_of_the_seven_bit_sample`.
 pub const MASTER_LEVEL: u16 = BASE;
 /// The sample of channel `n` of group `g` is byte `g * 8 + n`. VERIFIED for group 1, channels 0
 /// (Master Level) and 7 (mod wheel) on OS v1.66 (`tests/panel_analog_fw.rs`) and for the 43 pots

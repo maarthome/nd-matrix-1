@@ -28,8 +28,9 @@ pub const BANK_WORDS: u32 = 0x0100_0000;
 /// `0xF`; it accepts manufacturer `0x89`, `0x01` or `0xC2`, then device byte `0x7E`, `0x4F` or
 /// `0xD7`, and for `0x7E` a family byte at `0xE` of `0x12, 0x13, 0x21, 0x22, 0x23, 0x28` or `0x48`
 /// (listing). Any other family byte selects an unsupported-device class whose init returns 1
-/// ("Sample Flash Error / Init fail", run). VERIFIED (`tests/sy_flash_ffs.rs`): the combination
-/// below passes the probe. ASSUMED: the other accepted values (listing reading) and the real chip's
+/// ("Sample Flash Error / Init fail", run). VERIFIED (`nord-lle` `tests/sy_flash_ffs.rs`,
+/// `the_arm_boots_against_the_flash_and_uploads_both_tables_itself`): the combination below passes
+/// the probe. ASSUMED: the other accepted values (listing reading) and the real chip's
 /// values; `0x01 / 0x7E / 0x22 / 0x01` is the first accepted combination tried, and the driver
 /// then sizes the flash from the CFI table.
 pub const AUTOSELECT: [(u32, u32); 4] = [(0, 0x01), (1, 0x7E), (0xE, 0x22), (0xF, 0x01)];
@@ -155,7 +156,9 @@ impl FlashDevice {
 
     /// Index of the ARM driver's CFI word at window offset `a`, or `None` when `a` is in no chip
     /// lane. The driver maps index `i` of lane `n` to `a = (i & 15) | (n << 4) | ((i & !15) << shift)`
-    /// (`shift` 2 SY, 3 SMP); this is its inverse. VERIFIED (`tests/sy_flash_ffs.rs`): the reads `0x40..0x44` (index
+    /// (`shift` 2 SY, 3 SMP); this is its inverse. VERIFIED
+    /// (`tests/sy_flash_ffs.rs`, `the_arm_boots_against_the_flash_and_uploads_both_tables_itself`):
+    /// the reads `0x40..0x44` (index
     /// `0x10..0x14`), `0x4F` (index `0x1F`), `0x80..0x8B` (index `0x20..0x2B`) and the probe of lane
     /// bases `0x10` apart (SY 4, SMP 8 lanes); that the lanes are chips is ASSUMED.
     pub fn decode(&self, a: u32) -> Option<u32> {
@@ -193,7 +196,8 @@ impl FlashDevice {
             Mode::Autoselect => {
                 self.reads[2] += 1;
                 self.note(3, a, 0);
-                // plain word offsets 0, 1, 0xE, 0xF (VERIFIED: `tests/sy_flash_ffs.rs`, no interleave)
+                // plain word offsets 0, 1, 0xE, 0xF, no interleave (VERIFIED: tests/sy_flash_ffs.rs,
+                // `the_arm_boots_against_the_flash_and_uploads_both_tables_itself`)
                 AUTOSELECT
                     .iter()
                     .find(|(k, _)| *k == a & 0xF)
