@@ -1,5 +1,5 @@
 //! Level of the engine key-up sample, capped against the measured output of the note it ends
-//! (issue #1721, D-number in `docs/decisions/`).
+//! (issue #1721, D1847).
 //!
 //! The engine key-up is `0.30 * level`, whatever the note has faded to, so a held note swelled
 //! back at key-up. Here every note voice keeps the mean square of its own output, and at key-up
