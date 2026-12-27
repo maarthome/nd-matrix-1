@@ -190,6 +190,11 @@ fn level(cab: AmpCabinet, variation: bool, drive: f32, src: fn(f32) -> f32) -> (
     for k in 0..24_000 {
         let x = src(k as f32 / FS);
         let y = fx.process_frame([x, x])[0];
+        // `max` drops a NaN and every comparison with one is false
+        assert!(
+            y.is_finite(),
+            "{cab:?} {variation} drive {drive}: {y} at frame {k}"
+        );
         peak = peak.max(y.abs());
         if k >= 6_000 {
             sum += f64::from(y).powi(2);

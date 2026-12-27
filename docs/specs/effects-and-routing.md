@@ -391,7 +391,7 @@ Switching the rate match off parks the two converters of a chain and switching i
 
 **Drive without the file (D1371).** It replaces the stage and cabinet of the six Amp models (`FirmwareFx::amp`) and the clean drive (`FirmwareFx::clean_drive`, in its place after the Amp EQ). With drive `d` in `0 .. 1`:
 
-`G = g0 + g1 d` (dB), `C = min(c0 - k min(d, 0.75), 0)` (dBFS), `sat = C tanh(G x / C)`, `y = lin + min(20 d, 1) (sat - lin)`
+`G = 10^((g0 + g1 d) / 20)` and `C = 10^(min(c0 - k min(d, 0.75), 0) / 20)` (both linear; `g0`, `g1`, `k` in dB, `c0` in dBFS), `sat = C tanh(G x / C)`, `y = lin + min(20 d, 1) (sat - lin)`
 
 `lin` is `G x` for an Amp model and `x` for the clean drive (dry bit for bit at `d = 0`). An Amp model runs one peak filter ahead of the law and two high passes, three peaks and a low pass behind it (`fx/drive_fallback_eq.rs`; the engine biquad cabinet does not run), then a soft limit: unchanged below 0.6, a `tanh` knee up to 0.75 (**ASSUMED**). `(g0, g1, c0, k)` and the filters are **EMPIRICAL**: least squares against this emulator's render with the v1.66 file (no hardware clip).
 

@@ -4,7 +4,8 @@
 //! which replace the engine biquad cabinet) and for the clean drive. With the file nothing here
 //! runs.
 //!
-//! At drive `d` (`0 ..= 1`), with `G = g0 + g1 d` dB and `C = min(c0 - k min(d, 0.75), 0)` dBFS:
+//! At drive `d` (`0 ..= 1`), with the linear values `G = 10^((g0 + g1 d) / 20)` and
+//! `C = 10^(min(c0 - k min(d, 0.75), 0) / 20)` (`g0`, `g1`, `k` in dB, `c0` in dBFS):
 //! `sat = C tanh(G x / C)` and `y = lin + min(20 d, 1) (sat - lin)`, where `lin` is `G x` for an
 //! Amp model and `x` (the dry sample) for the clean drive.
 //!
