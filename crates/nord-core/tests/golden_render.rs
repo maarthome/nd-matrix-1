@@ -75,12 +75,12 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
 ];
 
 /// `(peak, rms, sha256)` of the `fx` segment without the OS update file (`NS4_WAVE_TABLES` unset,
-/// the CI case): the Amp has no firmware drive tables and takes the engine drive and cabinet
-/// (D128). `GOLDEN` above is the render with the file.
+/// the CI case): the Amp has no firmware drive tables and takes the level matched stand-in and the
+/// biquad cabinet (D1371). `GOLDEN` above is the render with the file.
 const FX_WITHOUT_FILE: (f64, f64, &str) = (
-    1.000000,
-    0.276412,
-    "7796b9194d41cb52761416e6b3eca39ea8370634d0211479a274521a00e12ff1",
+    0.999990,
+    0.220247,
+    "8e63d03d60c85bc810d04fb90e1974b79f2b8b63edd4d552306b43ae3aad2994",
 );
 
 /// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64

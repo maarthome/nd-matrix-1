@@ -41,6 +41,7 @@ mod fw_delay_fade;
 mod fw_delay_fb;
 mod fw_delay_flam;
 pub(crate) use fw_delay_analog::DelayUnit;
+mod drive_fallback;
 mod drive_image;
 mod fw_call;
 mod fw_delay_line;

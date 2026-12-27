@@ -1,6 +1,7 @@
 //! The three tables of the firmware Amp drive stage (`0x1228CF`), read at setup time from the
 //! user's own OS update file (D128). Nothing is stored; without a file there are no firmware drive
-//! stages and the chain keeps its `tanh` drive and biquad cabinet (D22).
+//! stages and the chain runs the level matched stand-in of `drive_fallback.rs` with its biquad
+//! cabinet (D1371).
 //!
 //! | Table | DM (FX core image) | Words | Role (EMPIRICAL, position in the routine) |
 //! |---|---|---|---|

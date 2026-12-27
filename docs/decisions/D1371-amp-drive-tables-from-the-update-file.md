@@ -1,9 +1,10 @@
-### D1371. The Amp drive tables are read from the OS update file; without it the Amp takes the engine drive
+### D1371. The Amp drive tables are read from the OS update file; without it a level matched stand-in plays
 
-- **Status:** proposed 2026-12-23
-- **Decided by:** pending (the repo owner)
-- **Context:** `fx/fw_drive_tables.rs` (class C, D128) held 1,283 words of the PNO image. The firmware Amp is the default for Twin, JC and Small (D22).
-- **Decision:** `fx/drive_image.rs` reads the words from the user's file when an FX chain is built. Without a file the Amp and the clean drive take the engine drive and cabinet.
-- **Why:** With the file the render is byte identical and no firmware word stays in this module. The engine path already exists.
-- **Alternatives:** Stand-in curves (still not identical, and new invented data). Keep the tables until the first-run file step exists (D1161).
-- **Impact:** Without the file the Amp is 6 to 24 dB louder RMS on a two tone signal, and CI no longer runs the Amp oracle comparisons. [effects-and-routing](../specs/effects-and-routing.md), `tools/fw-derived-baseline.txt` shrinks by one.
+- **Status:** accepted 2026-12-27
+- **Decided by:** the repo owner. Asked "No #1371, nivelo o volume sem o arquivo antes de mergear?" (should the level without the file be matched before merging #1371?), the answer was "Nivelar antes" (match it first), 2026-12-27.
+- **Context:** `fx/fw_drive_tables.rs` (class C, D128) held 1,283 words of the PNO image. The firmware Amp is the default for Twin, JC and Small (D22). With the engine `tanh` drive as the fallback, the Amp without a file played up to 28 dB louder RMS than with it and passed full scale.
+- **Decision:** `fx/drive_image.rs` reads the words from the user's file when an FX chain is built. Without a file the Amp drive stage and the clean drive are a `tanh` stage with a fitted small-signal gain and ceiling (`fx/drive_fallback.rs`), followed for the Amp models by the biquad cabinet and a soft limit under 0.9 (-0.9 dBFS).
+- **Why:** With the file the render is byte identical and no firmware word stays in this module. The stand-in keeps the level of each model and drive setting.
+- **How the scalars were obtained:** four per law (gain at drive 0, gain per drive, ceiling at drive 0, ceiling per drive up to drive 0.75), seven laws (six Amp types and the clean drive). Least squares on the RMS level in dB of this emulator's own render with the v1.66 file, then rounded: 11 drive values (10 for the clean drive), a two tone, a chord, a struck note and pink noise at -42 to -6 dBFS RMS. No hardware clip was used and no firmware table or word is committed. EMPIRICAL; errors in the module docs.
+- **Alternatives:** One gain per setting after the engine `tanh` (the difference to the firmware stage changes by up to 14 dB with the input level). Stand-in curves in the shape of the tables (new invented data, still not identical). Keep the tables until the first-run file step exists (D1161).
+- **Impact:** Without the file, RMS error against the render with it is 0.4 dB for the clean drive and 1.4 to 3.3 dB per Amp type over the fitted signals, 8 dB in the worst case; the tone differs (biquad cabinet, not the firmware FIR), and a tone under 200 Hz through Small II is up to 19 dB too loud. CI no longer runs the Amp oracle comparisons; `tests/amp_fallback_level.rs` holds the levels. [effects-and-routing](../specs/effects-and-routing.md), `tools/fw-derived-baseline.txt` shrinks by one.

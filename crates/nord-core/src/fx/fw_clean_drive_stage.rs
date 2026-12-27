@@ -72,16 +72,21 @@ impl FwCleanDriveStage {
 }
 
 impl LayerFxChain {
-    /// Whether the firmware drive replaces the engine drive: the switch is on, the amp is off,
+    /// Whether the firmware drive replaces the engine drive: [`Self::clean_drive_wanted`] and the
+    /// tables of the OS update file are there.
+    pub(super) fn clean_drive_active(&self) -> bool {
+        self.amp_tables.is_some() && self.clean_drive_wanted()
+    }
+
+    /// Whether the chain's settings call for the clean drive: the switch is on, the amp is off,
     /// `LP24` or `HP24` (the amp models run their own stage) and the drive is up. At drive 0 the
     /// routine is the identity, so leaving it out changes only the latency.
     ///
     /// VERIFIED: an organ unit also runs the routine under amp type 7, `To Rotary` (`0x125371`,
     /// ARM harness, `docs/research/fx-clean-drive.md` s1); synth and piano units install the no
     /// drive `0x125142` there.
-    pub(super) fn clean_drive_active(&self) -> bool {
+    pub(super) fn clean_drive_wanted(&self) -> bool {
         self.firmware_fx.clean_drive
-            && self.amp_tables.is_some()
             && self.drive_amount > 0.001
             && match self.amp_cabinet {
                 AmpCabinet::Off | AmpCabinet::LpFilter | AmpCabinet::HpFilter => true,

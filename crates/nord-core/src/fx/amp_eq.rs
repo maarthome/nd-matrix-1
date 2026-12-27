@@ -74,13 +74,24 @@ impl LayerFxChain {
         // voicing below for the amps whose type switch installs drive stage words.
         let fw_amp = self.process_fw_amp(&mut l, &mut r);
 
+        // Without the OS update file: the level matched stand-in for the drive stage (D1371).
+        let fallback = self.amp_fallback();
+        if let Some(st) = fallback {
+            [l, r] = st.apply([l, r]);
+        }
+
         // Soft-clipping tube drive
         let to_rotary_bypass =
             self.firmware_fx.to_rotary_no_drive && self.amp_cabinet == AmpCabinet::ToRotary;
         // Opt-in `clean_drive`: the firmware's own drive for these amp types runs after the EQ
-        // (`process_fw_tone` below).
-        let clean_drive = self.clean_drive_active();
-        if !fw_amp && !to_rotary_bypass && !clean_drive && self.drive_amount > 0.001 {
+        // (`process_fw_tone` below, with or without the file).
+        let clean_drive = self.clean_drive_wanted();
+        if !fw_amp
+            && fallback.is_none()
+            && !to_rotary_bypass
+            && !clean_drive
+            && self.drive_amount > 0.001
+        {
             let drv = 1.0 + 4.0 * self.drive_amount.clamp(0.0, 1.0);
             l = (drv * l).tanh();
             r = (drv * r).tanh();
@@ -145,6 +156,10 @@ impl LayerFxChain {
             }
         } else {
             self.cab_cache = None;
+        }
+        if fallback.is_some() {
+            l = drive_fallback::soft_limit(l);
+            r = drive_fallback::soft_limit(r);
         }
 
         // `LP24` / `HP24`: 24 dB/oct (2 cascaded 2nd-order sections), cutoff = EQ Mid Freq knob,
