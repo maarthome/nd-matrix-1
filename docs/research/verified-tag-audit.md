@@ -105,7 +105,7 @@ About 150 hold (about 110 re-checked, about 40 read). About 17 need `sharc-ref`,
 | Finding | Change |
 |---|---|
 | `lle/block.rs` DAC clip cited `0x1C6E40` (all zero); it is at `0x121321` | address fixed, image-gated test |
-| `cbin/program_switches.rs` cited bits 43..45; the value is 2 bits | 43..44 |
+| `cbin/program_switches.rs` cited only the `presets.rs` test | cites the LLE patch run |
 | `LEAVE_RELEASE_STATES` cited a test that never read it | the test drives it into the image |
 | Extern Bank Select Off and CC number compared the port with itself | ASSUMED; channels now tested against the parameter table |
 | `tools/arm_native_event_diff.py` random direction cited a port constant | EMPIRICAL |
@@ -116,7 +116,7 @@ About 150 hold (about 110 re-checked, about 40 read). About 17 need `sharc-ref`,
 
 ### 6.4 `nord-sharc` not-checked rows (`data/verified-recheck-sharc.csv`)
 
-#1737 retagged all 118 to EMPIRICAL or ASSUMED while this pass ran, so none of them is a false VERIFIED now. PR 1750 adds image checks for 9 rows (DMA channel 0, IIR and FIR accelerator addresses, FIR DMA view tag, bus tap scale) and restores VERIFIED for the address or value only.
+#1737 retagged all 118 to EMPIRICAL or ASSUMED while this pass ran, so none of them is a false VERIFIED now. PR 1750 adds image checks for 8 rows (DMA channel 0, IIR and FIR accelerator addresses, FIR DMA view tag, bus tap scale) and restores VERIFIED for the address or value only.
 
 A one-off read in this pass against public ADI documents and the images agreed with about 45 more of the rows. It is not a check, so their tags stay as #1737 left them. It is a lead for later work: the ADSP-214xx HRM and programming reference are public and hold the IIR, DMA channel, SPI and SRU register tables.
 
