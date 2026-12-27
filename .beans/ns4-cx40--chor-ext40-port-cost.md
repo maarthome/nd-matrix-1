@@ -23,4 +23,4 @@ The exact path can be the default.
 Changing the default (separate change); the f32 ports.
 
 ## Summary of Changes
-Register conversions in `fx/fw_pe40.rs` are bit moves instead of `powi` and branches. New `ns4 bench` scenarios `worst-fw-chorus-var` and `worst-fw-chorus-exact`.
+Register conversions in `fx/fw_pe40.rs` are bit moves instead of `powi` and branches, and the two-lane operations are inlined. New `ns4 bench` scenarios `worst-fw-chorus-var` and `worst-fw-chorus-exact`.

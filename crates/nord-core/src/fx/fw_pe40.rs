@@ -78,9 +78,13 @@ fn pow2(n: i32) -> f64 {
     }
 }
 
+/// Both elements written out: `array::map` is not inlined here and costs more than the arithmetic.
 #[inline(always)]
 fn lift2(a: Q, b: Q, f: impl Fn(f64, f64) -> f64) -> Q {
-    [0, 1].map(|c| encode(f(decode(a[c]), decode(b[c]))))
+    [
+        encode(f(decode(a[0]), decode(b[0]))),
+        encode(f(decode(a[1]), decode(b[1]))),
+    ]
 }
 
 #[inline(always)]
@@ -100,29 +104,33 @@ pub(super) fn fmul(a: Q, b: Q) -> Q {
 
 #[inline(always)]
 pub(super) fn fabs(a: Q) -> Q {
-    a.map(|q| q & !SIGN)
+    [a[0] & !SIGN, a[1] & !SIGN]
 }
 
 /// `Rn = TRUNC Fx`: toward zero to a signed word (in the upper 32 bits).
 #[inline(always)]
 pub(super) fn ftrunc(a: Q) -> Q {
-    a.map(|q| raw(decode(q).trunc().clamp(-2147483648.0, 2147483647.0) as i32 as u32))
+    let trunc = |q| raw(decode(q).trunc().clamp(-2147483648.0, 2147483647.0) as i32 as u32);
+    [trunc(a[0]), trunc(a[1])]
 }
 
 /// `Fn = FLOAT Rx BY Ry`: the signed integer `a` times `2^b` (exact: a 32 bit significand).
 #[inline(always)]
 pub(super) fn ffloat(a: Q, b: Q) -> Q {
-    [0, 1].map(|c| encode(f64::from(word(a[c]) as i32) * pow2(word(b[c]) as i32)))
+    let float = |a, b| encode(f64::from(word(a) as i32) * pow2(word(b) as i32));
+    [float(a[0], b[0]), float(a[1], b[1])]
 }
 
 #[inline(always)]
 pub(super) fn iadd(a: Q, b: Q) -> Q {
-    [0, 1].map(|c| raw(word(a[c]).wrapping_add(word(b[c]))))
+    let add = |a, b| raw(word(a).wrapping_add(word(b)));
+    [add(a[0], b[0]), add(a[1], b[1])]
 }
 
 #[inline(always)]
 pub(super) fn ineg(a: Q) -> Q {
-    a.map(|q| raw(word(q).wrapping_neg()))
+    let neg = |q| raw(word(q).wrapping_neg());
+    [neg(a[0]), neg(a[1])]
 }
 
 #[inline(always)]
@@ -229,7 +237,8 @@ impl<M: Mem> Pe40<M> {
         }
     }
 
-    pub(super) fn apply(&mut self, effs: &[Eff]) {
+    #[inline(always)]
+    pub(super) fn apply<const N: usize>(&mut self, effs: &[Eff; N]) {
         for e in effs {
             match *e {
                 W(n, q) => (self.x[n], self.y[n]) = (q[0], q[1]),
