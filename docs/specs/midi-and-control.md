@@ -52,8 +52,9 @@ Source: manual OS v1.6x p.21-22, p.26-28, p.43-47, p.55-56, p.59-64. Code: `engi
 
 | Extern host parameters (plugin) | Per Extern layer `n` = 1..3: `midix_xon_n` (EXTERN), `midix_xch_n` (channel, 0 = Off), `midix_msb_n` / `midix_lsb_n` (-1 = Off), `midix_prg_n`, `midix_cc1_n` / `midix_cc2_n` (controller numbers), `midix_cv1_n` / `midix_cv2_n` (CC VAL), `midix_sol_n` (Send On Load), `midi_menu_params/extern_layer.rs`. A CC VAL or Program moved while the layer is already Extern is transmitted; switching Extern on, a rebuilt engine or a project load stores the values without sending. A channel change releases the sounding notes on the old channel. Defaults equal `ExternState::default()`. The editor's MIDI page 6, Extern pages 3-7 and 13, EXTERN and the Extern dials write and read these | Manual p.46-47, p.62-64; the send-on-move rule follows the dials, `ASSUMED` for automation |
 | Plugin MIDI output | `MIDI_OUTPUT = MidiConfig::MidiCCs`; `process()` drains the queue after every rendered segment (`midi::send_midi_out`, `midi/out.rs`), stamped with the segment's first sample, so arpeggiator events have segment timing. Sends what the engine queues: Extern layers, keyboard transmit, Program Change | tests `events_encode_back_to_the_engine_bytes`, `test_keys_leave_on_the_midi_output`; no DAW was tried |
+| Standalone MIDI output | Settings, MIDI, "MIDI OUTPUT PORT" (`audio/midi_out.rs`): `Off` until a port is picked, then saved (`midi_output`). The audio callback drains the engine's queue into a bounded channel; a thread writes it to the port. Leaving a port sends CC64, CC66 and CC123 with value 0 on all 16 channels; quitting the app does not | tests `a_block_sends_what_the_engine_queued`, `leaving_a_port_releases_every_channel`; no device was tried |
 
-Not modelled: TP-2 jack detection, a MIDI output port in the standalone app. The Extern menu filters and the MIDI menu are in section 2b.
+Not modelled: TP-2 jack detection. The Extern menu filters and the MIDI menu are in section 2b.
 
 **Program KB Hold** (default since [D1678](../decisions/D1678-program-kb-hold-by-default.md), `Stage4Engine::set_program_kb_hold`, `--legacy-program-kb-hold` turns it off, `engine/program_perf.rs`): a loaded program sets `kb_hold` / `kb_hold_exclude` of each Synth layer (KB Hold on the program, excluded when the layer switch is off). A program without it releases the latched notes.
 
@@ -68,7 +69,7 @@ Source: manual OS v1.6x p.46-47, p.55-56, p.58-64. Code: `engine/midi_menu.rs`, 
 | Local Control (MIDI 1) | `midi_menu.local_control` (default On, **not** a host parameter: reverts to On at start, manual p.57). `handle_keyboard_midi(event)` is the entry for the instrument's own keys (the plugin editor's on-screen keys use it when Local is Off): it always transmits on the Global channel (queue, `pop_midi_out`) and dispatches to the sound engines only with Local On. `handle_midi` stays MIDI In | Manual p.56, p.61; the standalone keybed, mod wheel and pitch stick send `AudioCommand::Keyboard` (`AudioHandle::send_keyboard_midi`), which runs `handle_keyboard_midi`, so Local Off silences them (tests `local_control_off_silences_the_on_screen_keybed`, `keyboard_commands_obey_local_control_but_midi_in_does_not`); external MIDI keeps `AudioCommand::Midi` / `handle_midi` |
 | Sect On (MIDI 3-5) | `midi_menu.sect_on[organ, piano, synth]`: the channel of Layer A addresses every layer of the section (`layer_channel`, used by `route_for`); the B / C own channels are then ignored | Manual p.62 |
 | Type / Ctrl / Dev (MIDI 7) | `MidiMode { Off, Send, Receive, SendReceive }`. Dev = pitch bend, mod wheel, aftertouch, sustain, control / swell / volume pedals (CC1, 11, 64, 4, 7; + CC66 / 67, `ASSUMED`). CC7 Volume is received as the volume pedal (`pedals.volume`, master gain, law dB-linear between 9 knots, `VERIFIED`, D495, default since the owner OK of 2026-12-22; `--legacy-volume-law` restores the linear law; the same law on a Swell pedal in Volume function is `ASSUMED`) and filed under Dev for send and receive (test `volume_cc7_is_received_as_a_dev_cc`): receive gates them on the Global channel, send gates their transmission from `handle_keyboard_midi`. Ctrl = every other CC. Type CC only drops the NRPN registers (CC 99 / 98 / 6 / 38) which are otherwise decoded into `take_nrpn()` (no parameter map yet). The Aux KB channel is not filtered | Group list `VERIFIED` p.62; default Ctrl = Send & Receive (hardware Off) `ASSUMED`, keeps panel CC receive |
-| PC / PC Ext (MIDI 8) | Incoming Program Change on the Global channel queues a `ProgramRequest { bank_msb, bank_lsb, program, bank_selected }` (`take_program_change()`; the host owns the program list). Bank MSB 0 / 1 (Program, Live) obey PC, MSB 2-4 (Synth, Piano, Organ presets) obey PC Ext; Bank Select CC0 / CC32 are tracked when either receives and set `bank_selected`. `send_program_change(msb, lsb, pc)` transmits CC0, CC32, PC on the Global channel when the matching mode sends. **Host wiring (standalone GUI and plugin editor, one path):** `forward_host_requests()` posts the request into the `HostRequests` mailbox in the `TelemetryCell`; `BackupLibraryState::poll_results` takes it and `ProgramUi::apply_program_change` selects the location (`bay_program/host_requests.rs`: MSB 0 = Program bank, flat location `LSB * 128 + program`; no Bank Select = the 128-location block of the current program; MSB 1 = Live slot `program` `0..8`; MSB 2-4 not loaded yet). A program loaded from a library slot sends `AudioCommand::SendProgramChange` (CC0 = 0, CC32 = `index / 128`, PC = `index % 128`) unless a received Program Change selected it (`ProgramUi::quiet_pc`, no echo) | Bank table `VERIFIED` p.56; LSB `0..3` for Program / Synth presets and `0` for the others `VERIFIED` p.57 (the earlier text said `0..7`); the `LSB * 128` layout `ASSUMED` (fits the 512 standalone locations); the standalone GUI has no MIDI output port yet, so the transmitted Program Change reaches the `pop_midi_out` queue only (the plugin sends it on its MIDI output, section 2a) |
+| PC / PC Ext (MIDI 8) | Incoming Program Change on the Global channel queues a `ProgramRequest { bank_msb, bank_lsb, program, bank_selected }` (`take_program_change()`; the host owns the program list). Bank MSB 0 / 1 (Program, Live) obey PC, MSB 2-4 (Synth, Piano, Organ presets) obey PC Ext; Bank Select CC0 / CC32 are tracked when either receives and set `bank_selected`. `send_program_change(msb, lsb, pc)` transmits CC0, CC32, PC on the Global channel when the matching mode sends. **Host wiring (standalone GUI and plugin editor, one path):** `forward_host_requests()` posts the request into the `HostRequests` mailbox in the `TelemetryCell`; `BackupLibraryState::poll_results` takes it and `ProgramUi::apply_program_change` selects the location (`bay_program/host_requests.rs`: MSB 0 = Program bank, flat location `LSB * 128 + program`; no Bank Select = the 128-location block of the current program; MSB 1 = Live slot `program` `0..8`; MSB 2-4 not loaded yet). A program loaded from a library slot sends `AudioCommand::SendProgramChange` (CC0 = 0, CC32 = `index / 128`, PC = `index % 128`) unless a received Program Change selected it (`ProgramUi::quiet_pc`, no echo) | Bank table `VERIFIED` p.56; LSB `0..3` for Program / Synth presets and `0` for the others `VERIFIED` p.57 (the earlier text said `0..7`); the `LSB * 128` layout `ASSUMED` (fits the 512 standalone locations); the standalone sends it on the chosen output port (the plugin sends it on its MIDI output, section 2a) |
 | Transpose MIDI At (MIDI 9) | `In` (default): the transpose shifts keyboard and incoming MIDI notes, the transmitted keyboard notes stay untransposed. `Out`: transmitted notes are shifted, incoming MIDI notes are not. The keyboard sound and the Aux KB channel are always transposed (p.55); Extern layer output keeps its existing transposition | Manual p.62 |
 | Echo Global to Extern Ch (Extern 1) | `extern_menu.echo_global`. Off keeps Global-channel MIDI-In notes from Extern layers; keyboard notes (`handle_keyboard_midi`) always reach them. Engine default On (hardware Off) because the emulator feeds keybed and MIDI In through one path | default `ASSUMED` |
 | Keyboard Velocity (Extern 2) | `extern_menu.velocity[3]`: Soft / Mid / Hard through the Aux curve (`AuxVelocityCurve::map`, exponents `ASSUMED`) on transmitted note velocity. With `--firmware-velocity-curves` (`engine/fw_velocity_curves.rs`, default off, D1307): `T_j[C_k[v]]` from the OS update file for Extern out, and `T_6[C_k[v]]` for the velocity an Aux KB note plays at; a piano sound with a level model takes its velocity position of an Aux note from `r8 = C_k[v]` instead ([system-velocity-curves](../research/system-velocity-curves.md)) | Manual p.63; opt-in law `VERIFIED` on the ARM, no hardware check |
@@ -97,11 +98,11 @@ Source: manual OS v1.6x Appendix II (p.68-70), Bank Select p.57, Dev group p.62.
 | `7` | Volume pedal (Dev group) | `0..127` | `pedals.volume` (master gain) | EMPIRICAL number p.62; gain law `ASSUMED`; a change goes through the one-pole the firmware has on the CC7 gate words, 0.005 per DSP pass, about 9 ms (`VERIFIED`, `engine/volume_smooth.rs`; `--legacy-master-volume-step` steps it) |
 | `8` | Layer Scene | `0..63` Scene I, `64..127` Scene II | `scene.scene_2_active` | EMPIRICAL p.68 |
 | `11` | Control / Expression Pedal (Morph Source 2) | `0..127` | morph | EMPIRICAL p.62 |
-| `13`, `14` | Organ Layer A / B level | `0..127` | not wired | EMPIRICAL number p.68-70 (plain CCs, not NRPN) |
+| `13`, `14` | Organ Layer A / B level | `0..127` | `layer_levels` base of that layer (morph offsets stay) | VERIFIED number and raw value ([midi-cc-firmware](../research/midi-cc-firmware.md)) |
 | `16`..`24` | Organ Drawbars 1-9 (`16'` .. `1'`) | `0..127` (quantized `0..8`) | organ | EMPIRICAL p.68 |
 | `32` | Bank Select LSB: Program (Bank A..D) and Synth presets `0..3`, Live / Piano / Organ presets `0` | `0..3` | tracked, see 2b | EMPIRICAL p.57 (the previous table said `0..7`) |
-| `34`, `63` | Piano Layer A / B level | `0..127` | not wired | EMPIRICAL number p.68-70 |
-| `37`, `39`, `43` | Synth Layer B / C / A level | `0..127` | not wired | EMPIRICAL number p.68-70 |
+| `34`, `63` | Piano Layer A / B level | `0..127` | as above | VERIFIED, as above |
+| `37`, `39`, `43` | Synth Layer B / C / A level | `0..127` | as above | VERIFIED, as above |
 | `59` | Synth Filter Frequency | `0..127` | `synth_cutoff_morph[*].base` of all Synth layers | EMPIRICAL p.69 |
 | `60` | Synth Filter Resonance | `0..127` | `synth_morph[*].resonance.base` and the layers | EMPIRICAL p.69 |
 | `64` | Damper / Sustain Pedal | `0..127` | pedal | EMPIRICAL p.62 |
@@ -114,9 +115,29 @@ Source: manual OS v1.6x Appendix II (p.68-70), Bank Select p.57, Dev group p.62.
 | `120` | All Sound Off | `0` | channel mode, section 3.1 | Standard MIDI |
 | `123` | All Notes Off | `0` | channel mode, section 3.1 | Standard MIDI |
 
-Removed from the table because the manual contradicts them: `25` Organ Model (an NRPN, `2:16`), `40` Piano Model, `59` Filter Type, `100`..`106` layer levels, the old numbers `60` cutoff, `61` resonance, `82` rotary, `85` Scene II, `115` compressor, and the legacy `26`..`31` Organ Vibrato / Percussion, `42` / `44` / `45` Piano, `50` / `51` Synth osc, `71` / `72` Synth amp envelope, `91` / `94` Reverb / Delay numbers (Attack is 68, Release 71, Reverb Amount 113, Delay Dry/Wet 93). Only the Organ / Piano models are NRPN (`2:16`, `2:32-34`); the NRPN parameters are not decoded yet (`docs/OPEN-QUESTIONS.md`).
+Removed from the table because the manual contradicts them: `25` Organ Model (an NRPN, `2:16`), `40` Piano Model, `59` Filter Type, `100`..`106` layer levels, the old numbers `60` cutoff, `61` resonance, `82` rotary, `85` Scene II, `115` compressor, and the legacy `26`..`31` Organ Vibrato / Percussion, `42` / `44` / `45` Piano, `50` / `51` Synth osc, `71` / `72` Synth amp envelope, `91` / `94` Reverb / Delay numbers (Attack is 68, Release 71, Reverb Amount 113, Delay Dry/Wet 93). NRPNs are in section 3.0.
 
 ---
+
+#### 3.0 NRPN (`engine/midi_nrpn.rs`)
+
+Received on the Global channel when Type is CC & NRPN and Ctrl receives. As on the firmware, the value acts once both data bytes (CC6, CC38) have arrived, in either order, and the selection is then used up. A 7-bit value `v` sets `floor(v * n / 128)` of a setting with `n` values; data above 127 is ignored. The focused layer is taken as layer A (`ASSUMED`: the engine has no MIDI focus). VERIFIED (ARM run, [midi-cc-firmware](../research/midi-cc-firmware.md)): numbers, value law and data rules.
+
+| NRPN | Setting |
+|---|---|
+| 2:16 | Organ model (B3, Vox, Farfisa, Pipe 1, Pipe 2, B3 Bass) |
+| 2:18, 21, 22, 23 | Percussion on, third harmonic, fast, soft |
+| 2:40..44 | Piano unison, EQ / timbre, Dyn Comp, KB touch, String Res and Soft Release |
+| 3:16..19 | Synth voice mode, note priority, unison, vibrato mode |
+| 3:32, 33 | Osc envelope velocity, to pitch |
+| 3:48..51, 56, 64 | Filter on, drive, KB track, type, amp velocity, filter envelope velocity |
+| 3:73, 75, 80, 81 | Arp pattern on, zig zag, LFO shape, LFO destination |
+
+The value-to-choice order of each setting follows the program file decoders; only 3:16 was checked on the DSP. A piano or synth switch that the engine gates behind a program load or firmware option keeps that gate. In the plugin the host parameters can replace these settings, as for the level CCs below.
+
+**Plugin:** before a program load the host parameters are written on every block and replace a level set by CC, as they replace drawbar CCs; after a load it stays until the host moves a level.
+
+**Firmware map:** the ARM accepts many more controllers than this table, for example CC 45..58 and 68..81 (Synth parameters); the full measured list is [midi-cc-firmware](../research/midi-cc-firmware.md). The engine does not act on them.
 
 ### 3.1 Channel mode messages (`engine/channel_mode.rs`)
 
@@ -253,7 +274,7 @@ For generic controllers: a user binds any control to a physical one. Code: `nord
 | Program Change | A button: each receipt flips between `min` and `max` (start at `min`, or `max` when inverted). The flip state restarts when the table is rebuilt |
 | Cardinality | One binding per control; one source may drive several. At most 128 (`ASSUMED`) |
 | Precedence | A message that matches a binding is not passed to the engine, so it overrides the firmware CC map (section 3). Bindings of unknown ids, and invalid ones from a hand-edited file, are ignored and the message keeps its firmware meaning |
-| Learn | The first CC (not Bank Select 0 / 32, not 120..127), pitch bend at least 1024 steps off centre, aftertouch at least 32, or Program Change. Thresholds `ASSUMED`. Notes never bind. The learned source carries its channel |
+| Learn | The first CC (not Bank Select 0 / 32, not Data Entry 6 / 38 or the NRPN / RPN selectors 98..101, not 120..127), pitch bend at least 1024 steps off centre, aftertouch at least 32, or Program Change. Thresholds `ASSUMED`. Notes never bind. The learned source carries its channel |
 | Real time | `MidiMap` (editable, saved as JSON) compiles to `BindingTable`, a fixed-size `Copy` value: `apply` neither allocates nor locks |
 
 ### 6.1 Standalone (`nord-gui/src/midi_learn/`)
@@ -265,4 +286,8 @@ For generic controllers: a user binds any control to a physical one. Code: `nord
 | Saved | `midi_map` in `modern_ui.json`, written on exit, restored at start-up. The plugin's writes keep it |
 | Bindable controls | `master_level`, `organ_a/b_level`, `piano_a/b_level`, `synth_a/b/c_level`, `rotary_drive`, `rotary_speed_fast` (`midi_learn/targets.rs`; ids are host parameter ids) |
 
-Not yet built: the plugin and its saved state, the learn / list / clear UI, and the other controls (bean `ns4-mlrn`).
+### 6.2 List in Settings > MIDI (`modern_ui/midi_learn_panel.rs`, standalone)
+
+One row per bindable control: Learn (Cancel while waiting), what is bound (channels and programs from 1), Min and Max in percent, Invert, Any channel (off again means channel 1) and Clear; Clear all below. Closing Settings cancels a waiting Learn.
+
+Not yet built: right click on a control, the plugin and its saved state, and the other controls (bean `ns4-mlrn`).

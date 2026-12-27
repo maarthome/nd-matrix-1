@@ -58,6 +58,7 @@ pub mod probe;
 pub mod readback;
 pub mod readback_menu;
 pub mod readback_modern;
+mod readback_organ;
 #[cfg(test)]
 mod restore_view_tests;
 #[cfg(test)]
@@ -81,6 +82,7 @@ mod vendored_present_plan;
 #[allow(dead_code)]
 #[path = "../../../../vendor/egui-baseview/src/renderer/opengl/target_slot.rs"]
 mod vendored_target_slot;
+pub mod window_scale;
 #[cfg(test)]
 mod window_state_tests;
 pub mod write;

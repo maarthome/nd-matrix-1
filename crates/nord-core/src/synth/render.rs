@@ -289,6 +289,7 @@ impl SynthLayer {
             0.0
         };
 
+        let string_release_knob = self.string_release_knob();
         self.lane_clock += 1;
         let lane_clock = self.lane_clock;
 
@@ -872,6 +873,15 @@ impl SynthLayer {
                                 self.sample_loop_fw.then_some(self.sample_rate),
                             );
                             let (sl, sr) = v.sample_fade_in.apply((sl, sr), self.sample_rate);
+                            let (sl, sr) = match &mut v.sample_eq {
+                                Some(eq) => (eq.process(0, sl), sr.map(|r| eq.process(1, r))),
+                                None => (sl, sr),
+                            };
+                            let (sl, sr) = super::string_release::VoiceStringRelease::apply(
+                                v,
+                                (sl, sr),
+                                string_release_knob,
+                            );
                             let fl = Self::apply_sample_timbre(
                                 self.sample_timbre,
                                 sl,
@@ -1041,7 +1051,18 @@ impl SynthLayer {
                     } else {
                         self.resonance
                     };
-                    if ladder_law && (self.fw_ladder_rate || self.fw_ladder_host_rate) {
+                    let stage_rate = self.fw_filter_2f
+                        && strip.is_some()
+                        && matches!(
+                            fw_kind,
+                            FwFilterType::Lp2
+                                | FwFilterType::Lp4
+                                | FwFilterType::Bp4
+                                | FwFilterType::Hp4
+                        );
+                    if stage_rate {
+                        FwCoefs::at_stage_rate(fw_kind, fc, res, self.sample_rate)
+                    } else if ladder_law && (self.fw_ladder_rate || self.fw_ladder_host_rate) {
                         // Pole of the firmware position (Hz at the stage rate), matched at the host
                         // rate; the default keeps the 48 kHz cutoff of the D276 fit (D337).
                         let scale = if self.fw_ladder_rate {
