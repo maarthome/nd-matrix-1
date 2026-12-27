@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import os
 
+import lle_switches
+
 ENV = "NS4_LLE_TO_ROTARY"
 #: The flag `lle_census_native` writes to the index for such a program.
 LIMIT = "piano_to_rotary"
@@ -21,7 +23,7 @@ OPTION = "--fx-to-rotary"
 
 
 def enabled() -> bool:
-    return os.environ.get(ENV, "").strip().lower() not in ("0", "false", "off")
+    return lle_switches.switched_on(os.environ.get(ENV, ""))
 
 
 def wanted(row: dict) -> bool:
