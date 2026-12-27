@@ -353,6 +353,12 @@ Repaint sources (standalone and editor):
 | Editor change probe | at most one pass per baseview tick |
 | Toast, parameter hint, file picker, library decode | delayed wake-ups of 50 ms or more |
 | Idle | standalone 1 s heartbeat, editor 250 ms |
-| Pointer and key input, egui animations | **not capped by us**: display refresh (standalone vsync) or the 15 ms baseview tick (editor, about 66 Hz) |
+| Pointer and key input, egui animations: standalone | at most 60 Hz: the UI thread sleeps to the next slot (`FrameLimiter`, `nord-gui/src/idle_repaint.rs`) |
+| Pointer and key input, egui animations: editor | at most 60 passes a second on the 15 ms baseview tick (`FrameCap`, `vendor/egui-baseview/src/frame_cap.rs`) |
 
-So "only on change" holds, and "at most 60 Hz" holds for the frames the application asks for but not for input-driven frames.
+So "only on change" and "at most 60 Hz" both hold in code. Checked with simulated clocks, not on a display:
+
+```bash
+cargo test -p nord-gui --lib input_driven_frames_stay_at_60_hz
+cargo test -p nord-plugin --lib editor::idle_repaint_tests
+```
