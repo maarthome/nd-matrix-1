@@ -4,9 +4,17 @@
 //!
 //! Needs local, never committed images (D20, D128): `NS4_LLE_DIR` with
 //! `arm/{bank0_CODE.bin,bank0_SRAM.bin,eeprom-blank.bin}` of OS v1.66, and for some tests
-//! `boot_log.jsonl`, `arm/eeprom-sample.bin` and `arm/sample.nsmp4`. Build the blank EEPROM with
-//! `python tools/make_program_eeprom.py - - <path>`; no other image gives these values. Without
-//! the variable every test prints `SKIPPED`; with it, a missing file fails.
+//! `boot_log.jsonl`, `arm/eeprom-sample.bin` and `arm/sample.nsmp4`. No other images give these
+//! values; build them with:
+//!
+//! ```text
+//! python tools/make_program_eeprom.py - - "$NS4_LLE_DIR/arm/eeprom-blank.bin"
+//! python tools/make_program_eeprom.py - "Acoustic Guitar.ns4p" "$NS4_LLE_DIR/arm/eeprom-sample.bin"
+//! ```
+//!
+//! The program is `Program/Bank A/Acoustic Guitar.ns4p` and `arm/sample.nsmp4` is
+//! `Samp Lib/Accordion_Harm/Carina Accordion 1_PS 4.1.nsmp4`, both of the v1.66 factory bank.
+//! Without the variable every test prints `SKIPPED`; with it, a missing file fails.
 
 mod fw_values_common;
 
@@ -122,10 +130,10 @@ fn the_pump_lists_and_the_fx_units_are_where_the_host_looks() {
             (6, false),
             (4, true),
             (0, true),
-            (7, false),
             (2, true),
-            (8, false),
+            (7, false),
             (5, true),
+            (8, false),
         ] {
             m.bus.messages.clear();
             assert_eq!(apply_unit_types(m, |i| (i == unit).then_some(t)), 1);
