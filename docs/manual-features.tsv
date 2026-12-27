@@ -261,7 +261,7 @@ M20-03	20	Percussion	POLY (Shift+Volume) triggers percussion on every new key	te
 M20-04	20	Percussion	VOLUME SOFT toggles Normal/Soft level	tested	crates/nord-core/src/organ/percussion_fw_gain.rs#soft_dry_takes_the_dip_off_soft_percussion_only	
 M20-05	20	Percussion	DECAY FAST toggles slow/fast decay	tested	crates/nord-gui/src/audio/edits/organ.rs#drawbars_and_percussion_target_one_layer	Edit reaches the layer; decay time itself not asserted here
 M20-06	20	Percussion	HARMONIC THIRD toggles 2nd/3rd harmonic	tested	crates/nord-core/src/organ/b3_fw_stage.rs#the_stage_plays_the_percussion_harmonic_from_the_first_key	Test covers the opt-in stage
-M20-07	20	Percussion	Percussion only on the B3 model	partial	crates/nord-core/src/organ/percussion_fw_gain.rs#set_percussion_b3_only	By default also sounds on B3 Bass and other models; B3-only is opt-in
+M20-07	20	Percussion	Percussion only on the B3 model	tested	crates/nord-core/src/organ/percussion_fw_gain.rs#b3_only_silences_the_partial_on_the_other_models_and_nothing_else	On by default; `--percussion-b3-only off` plays it on every model
 M20-08	20	Key click	B3 key click from contact bounce	tested	crates/nord-core/src/organ/keyclick.rs#key_click_bandpass_has_energy_and_zero_dc	
 M20-09	20	Key click	Click level is set in the Sound menu	tested	crates/nord-core/src/engine/settings.rs#click_level_high_doubles_the_click_amplitude	
 M20-10	20	Key click	Three tonewheel modes are in the Sound menu	tested	crates/nord-core/src/engine/settings.rs#tonewheel_mode_scales_crosstalk_on_both_organ_layers	
