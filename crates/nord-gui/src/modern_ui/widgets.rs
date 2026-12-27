@@ -1068,6 +1068,7 @@ pub fn drawbar_slider(
     footage: &str,
     is_white: bool,
     height: f32,
+    leds: u8,
 ) -> bool {
     let mut changed = false;
     ui.allocate_ui_with_layout(
@@ -1109,6 +1110,7 @@ pub fn drawbar_slider(
                 Stroke::new(1.0_f32, theme::border_subtle()),
                 egui::StrokeKind::Inside,
             );
+            crate::modern_ui::ladders::drawbar_ladder(p, rect, leds);
             let norm = (*value as f32) / 8.0;
             let cap_y = (rect.top() + 6.0 + norm * (rect.height() - 12.0))
                 .clamp(rect.top() + 6.0, rect.bottom() - 6.0);
@@ -1302,7 +1304,7 @@ mod tests {
                     true,
                 );
                 vertical_fader(ui, &mut fader, ACCENT_PIANO, 70.0);
-                drawbar_slider(ui, &mut db, "8'", true, 70.0);
+                drawbar_slider(ui, &mut db, "8'", true, 70.0, 3);
                 synth_scope(ui, 0.6, 0.25, 0.5, "ANALOG");
             });
         });

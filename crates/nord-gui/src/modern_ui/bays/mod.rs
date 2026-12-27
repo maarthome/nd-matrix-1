@@ -5,6 +5,8 @@ mod effects;
 pub(super) mod header;
 mod layer_controls;
 mod organ;
+mod organ_leds;
+mod organ_rotary;
 mod piano;
 mod synth;
 
@@ -357,6 +359,8 @@ pub(super) fn apply_solo(
 
 #[cfg(test)]
 mod effects_tests;
+#[cfg(test)]
+mod organ_tests;
 #[cfg(test)]
 mod solo_tests;
 

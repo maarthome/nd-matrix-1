@@ -3,10 +3,10 @@
 master.level	mod.rs	AudioCommand::SetMasterVolume(state.master_volume)
 master.mod_wheel	footer.rs	render_mod_wheel(ui, state, audio);
 master.pitch_stick	footer.rs	render_pitch_wheel(ui, state, audio, syn_layer);
-rotary.drive	bays/organ.rs	AudioCommand::SetRotaryDrive(
-rotary.speed	bays/organ.rs	("Fast", RotarySpeed::Fast, false),
-rotary.close_mic	bays/organ.rs	OrganEdit::CloseMic(
-rotary.speed_leds	bays/organ.rs	let act = state.rotary_stop == stop
+rotary.drive	bays/organ_rotary.rs	AudioCommand::SetRotaryDrive(
+rotary.speed	bays/organ_rotary.rs	chip_button(ui, "Fast", fast, ACCENT_ORGAN)
+rotary.close_mic	bays/organ_rotary.rs	OrganEdit::CloseMic(
+rotary.speed_leds	bays/organ_rotary.rs	chip_button(ui, slow_label, !fast, ACCENT_ORGAN)
 organ.on	bays/organ.rs	power_button(ui, &mut section_on, ACCENT_ORGAN)
 organ.solo	bays/organ.rs	super::apply_solo(state, audio, Section::Organ);
 organ.fx_focus_led	bays/organ.rs	chip_button(ui, "FX", state.fx_focus == 0, ACCENT_FX)
@@ -30,6 +30,37 @@ organ.vibrato_selector	bays/organ.rs	("V1", ScannerMode::V1),
 organ.vibrato_on.a	bays/organ.rs	chip_button(ui, "A", ovs[0].scanner_on
 organ.vibrato_on.b	bays/organ.rs	chip_button(ui, "B", ovs[1].scanner_on
 organ.perc_poly	bays/organ.rs	OrganEdit::PercPoly(
+rotary.stop_mode	bays/organ_rotary.rs	chip_button(ui, "Stop Mode"
+rotary.stop_angle	bays/organ_rotary.rs	OrganEdit::RotaryStopAngle(angle)
+rotary.angle	bays/organ_rotary.rs	OrganEdit::RotaryAngle {
+rotary.organ	bays/organ_rotary.rs	OrganEdit::RotaryOrgan(
+organ.ladder.a	bays/organ.rs	organ_leds::layer_leds(ui, top, audio, modern, 0, level);
+organ.aux_led.a	bays/organ_leds.rs	aux_led(ui, fader,
+organ.ladder.b	bays/organ.rs	organ_leds::layer_leds(ui, top, audio, modern, 1, level);
+organ.aux_led.b	bays/organ_leds.rs	aux_led(ui, fader,
+organ.sync	bays/organ.rs	OrganEdit::SyncPreset
+organ.drawbar.1	bays/organ.rs	drawbar_slider(ui, bar, foot, *is_w, 58.0, leds)
+organ.drawbar_ladder.1	widgets.rs	ladders::drawbar_ladder(p, rect, leds);
+organ.drawbar.2	bays/organ.rs	drawbar_slider(ui, bar, foot, *is_w, 58.0, leds)
+organ.drawbar_ladder.2	widgets.rs	ladders::drawbar_ladder(p, rect, leds);
+organ.drawbar.3	bays/organ.rs	drawbar_slider(ui, bar, foot, *is_w, 58.0, leds)
+organ.drawbar_ladder.3	widgets.rs	ladders::drawbar_ladder(p, rect, leds);
+organ.drawbar.4	bays/organ.rs	drawbar_slider(ui, bar, foot, *is_w, 58.0, leds)
+organ.drawbar_ladder.4	widgets.rs	ladders::drawbar_ladder(p, rect, leds);
+organ.drawbar.5	bays/organ.rs	drawbar_slider(ui, bar, foot, *is_w, 58.0, leds)
+organ.drawbar_ladder.5	widgets.rs	ladders::drawbar_ladder(p, rect, leds);
+organ.drawbar.6	bays/organ.rs	drawbar_slider(ui, bar, foot, *is_w, 58.0, leds)
+organ.drawbar_ladder.6	widgets.rs	ladders::drawbar_ladder(p, rect, leds);
+organ.drawbar.7	bays/organ.rs	drawbar_slider(ui, bar, foot, *is_w, 58.0, leds)
+organ.drawbar_ladder.7	widgets.rs	ladders::drawbar_ladder(p, rect, leds);
+organ.drawbar.8	bays/organ.rs	drawbar_slider(ui, bar, foot, *is_w, 58.0, leds)
+organ.drawbar_ladder.8	widgets.rs	ladders::drawbar_ladder(p, rect, leds);
+organ.drawbar.9	bays/organ.rs	drawbar_slider(ui, bar, foot, *is_w, 58.0, leds)
+organ.drawbar_ladder.9	widgets.rs	ladders::drawbar_ladder(p, rect, leds);
+organ.perc_on	bays/organ.rs	chip_button(ui, "On", ovs[of].perc_on
+organ.perc_volume	bays/organ.rs	chip_button(ui, "Soft", ovs[of].perc_soft
+organ.perc_decay	bays/organ.rs	chip_button(ui, "Fast", ovs[of].perc_fast
+organ.perc_third	bays/organ.rs	chip_button(ui, "3rd", ovs[of].perc_third
 piano.on	bays/piano.rs	power_button(ui, &mut section_on, ACCENT_PIANO)
 piano.solo	bays/piano.rs	super::apply_solo(state, audio, Section::Piano);
 piano.fx_focus_led	bays/piano.rs	chip_button(ui, "FX", state.fx_focus == 1, ACCENT_FX)

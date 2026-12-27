@@ -58,6 +58,7 @@ pub mod probe;
 pub mod readback;
 pub mod readback_menu;
 pub mod readback_modern;
+mod readback_organ;
 #[cfg(test)]
 mod section_edit_tests;
 pub mod sharing_bake;

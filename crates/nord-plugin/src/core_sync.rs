@@ -180,6 +180,7 @@ impl Stage4Params {
         g.with(&self.organ_perc_soft, |v| a.percussion_soft = v);
         g.with(&self.organ_perc_fast, |v| a.percussion_fast_decay = v);
         g.with(&self.organ_perc_third, |v| a.percussion_third_harmonic = v);
+        self.organ_b_perc.sync_gated(&mut engine.organ_b, g);
 
         for organ in [&mut engine.organ_a, &mut engine.organ_b] {
             g.with(&self.rotary_speed_fast, |v| {

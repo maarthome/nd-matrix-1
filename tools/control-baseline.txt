@@ -1,36 +1,5 @@
 # Controls with no complete Modern UI binding. This list may only shrink
 # (tools/check_controls.py --base). Details: docs/research/control-coverage.md
-rotary.stop_mode
-rotary.stop_angle
-rotary.angle
-rotary.organ
-organ.ladder.a
-organ.aux_led.a
-organ.ladder.b
-organ.aux_led.b
-organ.sync
-organ.drawbar.1
-organ.drawbar_ladder.1
-organ.drawbar.2
-organ.drawbar_ladder.2
-organ.drawbar.3
-organ.drawbar_ladder.3
-organ.drawbar.4
-organ.drawbar_ladder.4
-organ.drawbar.5
-organ.drawbar_ladder.5
-organ.drawbar.6
-organ.drawbar_ladder.6
-organ.drawbar.7
-organ.drawbar_ladder.7
-organ.drawbar.8
-organ.drawbar_ladder.8
-organ.drawbar.9
-organ.drawbar_ladder.9
-organ.perc_on
-organ.perc_volume
-organ.perc_decay
-organ.perc_third
 piano.ladder.a
 piano.aux_led.a
 piano.ladder.b
