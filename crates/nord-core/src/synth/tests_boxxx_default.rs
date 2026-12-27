@@ -60,7 +60,7 @@ fn engine_hash(args: &[&str]) -> u64 {
 fn default_layer() -> SynthLayer {
     let mut e = Stage4Engine::new(48_000.0);
     FirmwareOptions::from_args(&[]).unwrap().apply_to(&mut e);
-    let mut s = e.synth_a.clone();
+    let mut s = SynthLayer::clone(&e.synth_a);
     configure_boxxx(&mut s);
     s
 }
