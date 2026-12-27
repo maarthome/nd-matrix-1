@@ -2,7 +2,9 @@
 """Which edit parameters the firmware writes for each incoming MIDI CC and NRPN (OS v1.66).
 
 Boots the ARM (or restores `--cache`), sends the controller bytes on UART2 (channel 1, the
-default Global channel) and compares every edit value cell of every layer before and after. The
+default Global channel) and compares every edit value cell of every layer before and after. Each
+controller starts from the settled state (restored after any controller that changed a cell or
+sent a DSP message). The
 NRPN probe sends CC99, CC98, CC6 = 0 and CC38 = value, and checks each observed value against
 `scaled`. Findings: `docs/research/midi-cc-firmware.md`.
 
@@ -85,6 +87,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - booted fir
 
     import arm_edit_capture as ec
     import arm_keydown as kd
+    import arm_steady as ast
 
     rig = kd.build_rig(args.code, args.sram, args.cache)
     params = ec.load_params(PARAMS_CSV, ".")
@@ -96,22 +99,38 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - booted fir
             if cell is not None:
                 cells.setdefault(cell, (p.edit_id, p.name))
 
+    settled = ast.snapshot(rig.emu)
+
+    dirty = False
+
+    def reset() -> None:
+        """Back to the settled state, so one controller (focus, enables) cannot hide another."""
+        nonlocal dirty
+        if dirty:
+            ast.restore(rig.emu, settled)
+            rig.emu.install_dsp_ports()
+            dirty = False
+
     def send(data: bytes) -> list[Hit]:
+        nonlocal dirty
         before = {c: rig.emu.read32(c) for c in cells}
         rig.send(data)
-        rig.tick(4)
+        dirty = bool(rig.tick(4)) or dirty
         after = {c: rig.emu.read32(c) for c in cells}
+        dirty = dirty or after != before
         return [Hit(*cells[c], signed(after[c])) for c in cells if after[c] != before[c]]
 
     rows: dict[tuple[str, int], str] = {}
     for cc in range(1, 120):
         if cc in SKIPPED_CCS:
             continue
+        reset()
         for value in CC_VALUES:
             merge(rows, "cc", cc, send(bytes([0xB0, cc, value])))
     checked = mismatched = 0
     for msb in NRPN_MSBS:
         for lsb in range(128):
+            reset()
             for value in NRPN_VALUES:
                 hits = send(nrpn_bytes(msb, lsb, value))
                 merge(rows, "nrpn", msb << 7 | lsb, hits)

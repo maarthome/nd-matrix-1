@@ -116,7 +116,7 @@ impl Stage4Engine {
                         self.extern_forward_device(device, value);
                     }
                     // Layer faders: the raw 0..127 value is the layer level, whatever the focus
-                    // (VERIFIED run, `docs/research/midi-cc-firmware.md`).
+                    // (VERIFIED run, `tools/arm_midi_cc.py`, `docs/research/midi-cc-firmware.md`).
                     cc::ORGAN_LAYER_A_LEVEL => self.set_layer_level_cc(LayerId::OrganA, norm),
                     cc::ORGAN_LAYER_B_LEVEL => self.set_layer_level_cc(LayerId::OrganB, norm),
                     cc::PIANO_LAYER_A_LEVEL => self.set_layer_level_cc(LayerId::PianoA, norm),

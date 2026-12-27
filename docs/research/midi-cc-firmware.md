@@ -11,15 +11,15 @@ uv run --with unicorn python tools/arm_midi_cc.py target/fw_unpacked/bank0_CODE.
 
 ## 1. Method
 
-Each controller is sent on UART2, channel 1, to the settled firmware. Every edit value cell of every layer is read before and after. CC 1..119 are sent with values 100 and 20 (without bank select, data entry, RPN and channel mode numbers). NRPN MSB 0..5, all LSB, values 127, 0, 64, 22, 32 as CC99, CC98, CC6 = 0, CC38 = value.
+Each controller is sent on UART2, channel 1, to the settled firmware. Every edit value cell of every layer is read before and after, each controller from the settled state. CC 1..119 are sent with values 100 and 20 (without bank select, data entry, RPN and channel mode numbers). NRPN MSB 0..5, all LSB, values 127, 0, 64, 22, 32 as CC99, CC98, CC6 = 0, CC38 = value.
 
 ## 2. Result
 
 | Finding | Status |
 |---|---|
-| 69 CC and 44 NRPN numbers write a parameter; the list is `data/midi-cc-firmware.csv` | VERIFIED (run) |
+| 69 CC and 46 NRPN numbers write a parameter; the list is `data/midi-cc-firmware.csv` | VERIFIED (run) |
 | Layer levels: CC 13, 14 (Organ A, B), 34, 63 (Piano A, B), 43, 37, 39 (Synth A, B, C), raw 0..127 | VERIFIED (run), same numbers as the manual |
-| NRPN value: `min + floor(v * (max - min + 1) / 128)` for ranges of at most 128 steps, 220 observations, 0 differ | VERIFIED (run) |
+| NRPN value: `min + floor(v * (max - min + 1) / 128)` for ranges of at most 128 steps, 238 observations, 0 differ | VERIFIED (run) |
 | NRPN 3:4 (sample id) and 3:3 (waveform) take the raw value | VERIFIED (run) |
 | NRPN data is 14 bit: `CC6 * 128 + CC38` (sample id 384 from CC6 = 3) | VERIFIED (run, one case) |
 

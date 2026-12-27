@@ -78,7 +78,7 @@ nrpn,2:23,0x179 Edt_Org_Preset_kB3PercLevel
 nrpn,2:24,0x169 Edt_OrgCom_kVibratoTypeVox
 nrpn,2:25,0x16a Edt_OrgCom_kVibratoTypeFarfisa
 nrpn,2:32,0x152 Edt_Pno_kPosStatus; 0x153 Edt_Pno_kBank
-nrpn,2:33,0x154 Edt_Pno_kEntry
+nrpn,2:33,0x152 Edt_Pno_kPosStatus; 0x154 Edt_Pno_kEntry
 nrpn,2:34,0x155 Edt_Pno_kVariation
 nrpn,2:40,0x15d Edt_Pno_kUnison
 nrpn,2:41,0x15c Edt_Pno_kEq
@@ -87,6 +87,8 @@ nrpn,2:43,0x159 Edt_Pno_kKbdTouch
 nrpn,2:44,0x157 Edt_Pno_kAcoustic
 nrpn,2:64,0x193 Edt_Effects_kFx1Enable
 nrpn,2:65,0x198 Edt_Effects_kFx1Type
+nrpn,2:80,0x19e Edt_Effects_kAmpEnable
+nrpn,2:81,0x1a7 Edt_Effects_kAmpTypeNew
 nrpn,3:0,0xfa Edt_Syn_kMode
 nrpn,3:1,0x125 Edt_Syn_kOscBank
 nrpn,3:2,0x126 Edt_Syn_kOscCat
