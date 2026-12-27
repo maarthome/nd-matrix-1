@@ -67,6 +67,7 @@ mod percussion_poly;
 mod pipe2_wave;
 mod pipe_steps;
 pub use pipe_steps::firmware_status as pipe_steps_status;
+pub use pipe_steps::firmware_status_of as pipe_steps_status_of;
 mod preset_live;
 mod rotary;
 pub mod rotary_cabinet;
@@ -425,7 +426,7 @@ impl OrganLayer {
             zone_octave_limit: NO_ZONE_OCTAVE_LIMIT,
             drawbars: [8, 8, 8, 0, 0, 0, 0, 0, 0],
             percussion_enabled: true,
-            percussion_b3_only: false,
+            percussion_b3_only: true,
             percussion_soft_dry: false,
             legacy_rotor_period: false,
             percussion_third_harmonic: false,

@@ -41,6 +41,9 @@ mod fw_delay_fade;
 mod fw_delay_fb;
 mod fw_delay_flam;
 pub(crate) use fw_delay_analog::DelayUnit;
+mod drive_fallback;
+mod drive_fallback_eq;
+mod drive_image;
 pub(crate) use fw_rvb_rate::RvbUnit;
 mod fw_call;
 mod fw_delay_line;
@@ -51,7 +54,9 @@ pub mod fw_delay_sync;
 mod fw_delay_table;
 pub mod fw_delay_time;
 mod fw_delay_vibe;
-mod fw_drive_tables;
+pub use drive_image::{
+    install_from as install_amp_drive_firmware, loaded as amp_drive_firmware_loaded,
+};
 mod fw_ens;
 mod fw_eq;
 mod fw_eq_stack;
@@ -145,6 +150,7 @@ mod mod2_spin;
 mod modulation;
 mod output_limiter;
 mod reverb;
+mod reverb_format;
 mod reverb_variation;
 mod sharing;
 #[cfg(test)]
@@ -553,15 +559,23 @@ pub struct LayerFxChain {
     fw_eq: Option<fw_eq::FwEqStage>,
     /// The firmware drive of a layer with no amp model (`firmware_fx.clean_drive`).
     fw_clean_drive: Option<fw_clean_drive_stage::FwCleanDriveStage>,
+    /// Drive stage tables of the OS update file (`drive_image`); `None`: the engine drive.
+    amp_tables: Option<&'static drive_image::DriveImage>,
+    /// Filters of the Amp stand-in that runs without them (`drive_fallback`), built on first use.
+    fallback_eq: Option<drive_fallback_eq::FallbackEq>,
     /// Firmware Amp LP24 / HP24 (`FirmwareFx::lp24`), built on first use.
     fw_lp24: Option<fw_lp24::FwLp24>,
     /// Converter to the synth unit's `2F` for the LP24 / HP24 pair (`fw_lp24_unit.rs`).
     fw_lp24_rate: Option<Box<canon_rate::CanonRate>>,
     /// The firmware Spring reverb (`firmware_fx.reverb`), built when first needed.
-    fw_reverb: Option<Box<FwReverb>>,
+    fw_reverb: Option<reverb_format::SpringReverb>,
     /// The firmware multi-tap reverb (`firmware_fx.reverb`, `kRvbType` 2..11), built when first
     /// needed and retyped in place afterwards.
-    fw_reverb_multi: Option<Box<FwReverbMulti>>,
+    fw_reverb_multi: Option<reverb_format::MultiReverb>,
+    /// The two reverbs above in the other register format (`FirmwareFx::reverb_f32`), reserved
+    /// with them so that a format change only swaps.
+    fw_reverb_spare: Option<reverb_format::SpringReverb>,
+    fw_reverb_multi_spare: Option<reverb_format::MultiReverb>,
     /// The unit whose reverb routine this chain runs (`firmware_fx.reverb_call_rate`).
     pub(crate) rvb_unit: fw_rvb_rate::RvbUnit,
     /// The converters of that routine's rate.
@@ -763,10 +777,14 @@ impl LayerFxChain {
             eq_frames: 2,
             fw_eq: None,
             fw_clean_drive: None,
+            amp_tables: drive_image::for_new_chain(),
+            fallback_eq: None,
             fw_lp24: None,
             fw_lp24_rate: None,
             fw_reverb: None,
             fw_reverb_multi: None,
+            fw_reverb_spare: None,
+            fw_reverb_multi_spare: None,
             rvb_unit: fw_rvb_rate::RvbUnit::default(),
             rvb_call_rate: fw_rvb_rate::CallRate::default(),
             fw_comp_amount: 0.0,
