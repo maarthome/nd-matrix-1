@@ -242,6 +242,11 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: uv run python tools/check_verified.py ${BASE:+--base "$BASE"}
 
+      - name: Controls without a Modern UI binding only shrink (ratchet)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: uv run python tools/check_controls.py ${BASE:+--base "$BASE"}
+
       - name: Decision log and bean front matter are well formed (ratchet)
         run: |
           uv run python tools/check_decisions.py

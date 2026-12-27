@@ -21,6 +21,7 @@ pub use sample_dyn::SampleDynamics;
 
 mod arp;
 mod arp_gate;
+mod arp_late_key;
 mod arp_midi;
 mod arp_order;
 mod arp_pool;
@@ -300,7 +301,7 @@ mod tests_super_lp24_a25;
 mod voice;
 mod voice_alloc;
 mod voice_pool;
-pub use voice_pool::SYNTH_POOL_VOICES;
+pub use voice_pool::{SAMPLE_POOL_RECORDS, SYNTH_POOL_VOICES};
 pub mod voice_edges;
 
 #[cfg(test)]
@@ -530,6 +531,9 @@ pub struct SynthLayer {
     /// (the cutoff the D276 clips were fitted at, 48 kHz), so the render does not depend on the
     /// host sample rate. `fw_ladder_rate` replaces the scale by 1.0 (the exact firmware pole).
     pub fw_ladder_host_rate: bool,
+    /// Opt-in (D1731, `--synth-ladder-oversample`): on a host below 48 kHz a Ladder24 open past
+    /// the host's ceiling steps twice per sample.
+    pub fw_ladder_oversample: bool,
     /// Off in `SynthLayer::new`, on from `FirmwareOptions` since D363 (`--legacy-synth-osc-pre-filter`
     /// turns it off; opt-in `--synth-osc-pre-filter`, D340): the oscillator stage constant 0.25
     /// scales the filter input as in the ORG core 2 chain, instead of the filter output. Identical
@@ -756,6 +760,11 @@ pub struct SynthLayer {
     /// (`arp_step_law.rs`, `docs/research/arp-step-law.md`). On by default since D1668;
     /// `--legacy-synth-arp-step-law` turns it off.
     pub arp_step_law: bool,
+    /// The ARM's late first key: within 10 ms after a note-on step the first key of an empty chord
+    /// plays that step (`arp_late_key.rs`, `docs/research/arp-late-key.md`). Needs
+    /// `arp_step_law`. On by default since D1799; `--legacy-synth-arp-late-key` turns it off.
+    pub arp_late_key: bool,
+    arp_note_step: Option<arp_late_key::NoteStep>,
     /// Program direction (`0` Up, `1` Down, `2` Up/Down, `3` Random), which Poly also walks
     /// under `arp_step_law`.
     pub arp_direction: u8,
@@ -853,6 +862,7 @@ impl SynthLayer {
             fw_ladder_law: false,
             fw_ladder_rate: false,
             fw_ladder_host_rate: true,
+            fw_ladder_oversample: false,
             fw_osc_pre_filter: false,
             fw_adr_law: false,
             settled_rates: false,
@@ -864,6 +874,7 @@ impl SynthLayer {
             sample_silence: false,
             knob_words: false,
             arp_accent_law: false,
+            arp_late_key: false,
             arp_firmware_gate: false,
             gate_pattern_start: false,
             glide_law: false,
@@ -934,6 +945,7 @@ impl SynthLayer {
             fw_ladder_law: true,
             fw_ladder_rate: false,
             fw_ladder_host_rate: true,
+            fw_ladder_oversample: false,
             fw_osc_pre_filter: false,
             fw_adr_law: false,
             settled_rates: true,
@@ -1037,6 +1049,8 @@ impl SynthLayer {
             arp_firmware_walk: true,
             arp_range_law: true,
             arp_step_law: true,
+            arp_late_key: true,
+            arp_note_step: None,
             arp_direction: 0,
             arp_law_rng: Default::default(),
             arp_accent_law: true,

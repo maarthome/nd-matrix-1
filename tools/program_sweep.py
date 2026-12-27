@@ -139,7 +139,7 @@ STATUS: dict[str, tuple[str, str, str]] = {
     "synth.unison": (
         A,
         A,
-        "synth-engine: level/count fitted; off on stage waves and FM by default",
+        "synth-engine: level/count fitted; off on stage waves by default",
     ),
     "synth.arp": (A, A, "synth-engine: Up/Down walk firmware; Random, ZigZag, Poly, Gate engine"),
     "fx.mod1": (V, V, "effects-and-routing: firmware stages at the firmware call rate (D1314)"),

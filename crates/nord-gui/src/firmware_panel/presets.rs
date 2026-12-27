@@ -67,6 +67,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.leslie_bus = src.leslie_bus;
             dst.organ_octave_limit = src.organ_octave_limit;
             dst.pipe2_wave = src.pipe2_wave;
+            dst.b3_scanner_only = src.b3_scanner_only;
             dst.pipe_velocity = src.pipe_velocity;
             dst.b3_chain_swell = src.b3_chain_swell;
             dst.measured_tick = src.measured_tick;
@@ -104,6 +105,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_pure_waves = src.synth_pure_waves;
             dst.synth_ladder_law = src.synth_ladder_law;
             dst.synth_ladder_rate = src.synth_ladder_rate;
+            dst.synth_ladder_oversample = src.synth_ladder_oversample;
             dst.synth_osc_pre_filter = src.synth_osc_pre_filter;
             dst.synth_fw_env_law_ladder = src.synth_fw_env_law_ladder;
             dst.synth_fw_lfo_law = src.synth_fw_lfo_law;
@@ -127,6 +129,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.arp_firmware = src.arp_firmware;
             dst.arp_firmware_gate = src.arp_firmware_gate;
             dst.synth_arp_step_law = src.synth_arp_step_law;
+            dst.synth_arp_late_key = src.synth_arp_late_key;
             dst.synth_knob_words = src.synth_knob_words;
             dst.synth_arp_range_law = src.synth_arp_range_law;
             dst.synth_fw_voice_pool = src.synth_fw_voice_pool;

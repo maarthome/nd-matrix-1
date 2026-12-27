@@ -62,6 +62,10 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
         o.synth_arp_range_law = true;
     }
     o.synth_arp_step_law |= has("--synth-arp-step-law");
+    o.synth_arp_late_key |= has("--synth-arp-late-key");
+    if has("--legacy-synth-arp-late-key") {
+        o.synth_arp_late_key = false;
+    }
     if has("--synth-lfo-unipolar") {
         o.synth_lfo_unipolar = true;
     }
@@ -142,6 +146,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     }
     if has("--legacy-synth-fw-env-law-ladder") {
         o.synth_fw_env_law_ladder = false;
+    }
+    if has("--synth-ladder-oversample") {
+        o.synth_ladder_oversample = true;
     }
     if has("--synth-noise-row-oracle") {
         o.synth_noise_row_oracle = true;
@@ -697,6 +704,15 @@ mod tests {
         assert!(!o.synth_octave_limit);
         apply_legacy_flags(&mut o, &["--synth-octave-limit".to_string()]);
         assert!(o.synth_octave_limit);
+    }
+
+    #[test]
+    fn the_late_key_is_the_default_and_the_legacy_flag_turns_it_off() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(o.synth_arp_late_key);
+        apply_legacy_flags(&mut o, &["--legacy-synth-arp-late-key".to_string()]);
+        assert!(!o.synth_arp_late_key);
     }
 
     #[test]
