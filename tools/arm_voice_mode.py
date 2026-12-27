@@ -77,6 +77,26 @@ HOLD_SEQUENCE = [("on", 67, 100), ("on", 60, 80), ("off", 60), ("off", 67)]
 HOLD_GAPS_MS = (10, 35, 45, 200)
 TICKS_PER_MS = 24  # VERIFIED (D130): the 24 kHz timer counter `0x80001DC0`
 
+# The same under a full sustain pedal: `(label, ms after each key down, ms from key-up to lift)`.
+# the last one strikes the target 220 ms before the lift but 20 ms before the key-up.
+PEDAL_HOLD_CASES = (("close", 10, 10), ("old-target", 200, 10), ("late-lift", 10, 200))
+
+
+def pedal_hold_sequence(first: int, second: int, held_ms: int, lift_ms: int) -> list[tuple]:
+    """`first` then `second` under the pedal, `second` released, then the pedal lifted.
+    `("wait", ms)` events let time pass."""
+    return [
+        ("sus", 127),
+        ("on", first, 100),
+        ("wait", held_ms),
+        ("on", second, 80),
+        ("wait", held_ms),
+        ("off", second),
+        ("wait", lift_ms),
+        ("sus", 0),
+    ]
+
+
 # Pedal events are `(sus|sos, value)` beside the keys: CC64 sustain (127 full, 64 half) and CC66.
 PEDAL_CC = {"sus": 64, "sos": 66}
 
@@ -252,9 +272,11 @@ def play(session, rig, sequence, ticks: int = 8, insns: int | None = None):  # p
     result = []
     for event in sequence:
         emu.clear_messages()
-        rig.send(midi(event))
+        waiting = event[0] == "wait"
+        if not waiting:
+            rig.send(midi(event))
         messages = []
-        for _ in range(ticks):
+        for _ in range(gap_ticks(event[1]) if waiting else ticks):
             if insns is None:
                 messages += [m for _, m in rig.tick(1)]
             else:  # one timer interrupt per `insns` instructions, cheap enough for long holds
@@ -273,6 +295,9 @@ def format_result(result) -> str:
     """One line per sequence: `on67@100[...]  off64[...]`."""
     out = []
     for event, words in result:
+        if event[0] == "wait" and not words:
+            out.append(f"wait{event[1]}ms")
+            continue
         head = f"{event[0]}{event[1]}" + (f"@{event[2]}" if len(event) > 2 else "")
         out.append(head + "[" + " ".join(w.text() for w in words) + "]")
     return "  ".join(out)
@@ -348,6 +373,10 @@ def main(argv: list[str] | None = None) -> int:
             for gap in HOLD_GAPS_MS:
                 result = play(session, rig, sequence, gap_ticks(gap), ev.INSNS_PER_TICK)
                 print(f"prio{prio} gap {gap} ms: {format_result(result)}", flush=True)
+            for label, held, lift in PEDAL_HOLD_CASES if prio else ():
+                sequence = pedal_hold_sequence(notes[0], notes[1], held, lift)
+                result = play(session, rig, sequence, insns=ev.INSNS_PER_TICK)
+                print(f"prio{prio} pedal {label}: {format_result(result)}", flush=True)
     else:  # pragma: no cover - firmware
         eeprom, program = ns.eeprom.read_bytes(), ns.program.read_bytes()
         sequences = PEDAL_SEQUENCES if ns.command == "pedal" else SEQUENCES
