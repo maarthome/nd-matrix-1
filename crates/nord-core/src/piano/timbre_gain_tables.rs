@@ -282,4 +282,22 @@ mod tests {
             }
         });
     }
+
+    /// The four tables word for word against the image. Returns early without the v1.66 update
+    /// file.
+    #[test]
+    fn tables_equal_the_image() {
+        let Some(code) = crate::fw_image_v166::code() else {
+            return;
+        };
+        let signed = |a| code.words(a, 11 * 128).into_iter().map(|w| w as i32);
+        assert!(signed(0xC02A_1D94).eq(S));
+        assert!(signed(0xC02A_3394).eq(T1));
+        assert!(signed(0xC02A_4994).eq(T2));
+        for (i, &want) in R8.iter().enumerate() {
+            let at = 0xC02B_3128 + 0x18 + 2 * (i as u32 + 1 + 6 * 128);
+            let b = code.bytes(at, 2);
+            assert_eq!(u16::from_le_bytes([b[0], b[1]]), want, "velocity {}", i + 1);
+        }
+    }
 }

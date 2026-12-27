@@ -11,7 +11,7 @@ const DMA: u32 = 0x3102_2000;
 const SPORT: u32 = 0x3100_2000;
 /// VERIFIED (`nord_sharc::core::periph::sec`): `SCTLn` of SEC0 at `BASE + 0x800 + 8 n`.
 const SCTL: std::ops::Range<u32> = 0x3108_9800..0x3108_A000;
-/// VERIFIED (`docs/research/sharc-chip-identity.md` section 1): DAI0 and PORTA..D windows.
+/// VERIFIED (`docs/research/sharc-chip-identity.md` section 2): DAI0 and PORTA..D windows.
 const PINS: [std::ops::Range<u32>; 2] = [0x3100_4000..0x3100_4200, 0x310C_90C0..0x310C_9318];
 /// VERIFIED (`nord_sharc::core::periph::dma`, `BITP_DMA_CFG_*`).
 const WNR: u32 = 1 << 1;

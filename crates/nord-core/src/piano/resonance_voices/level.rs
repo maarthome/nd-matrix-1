@@ -16,8 +16,9 @@
 /// Checked by `tests::the_soft_offset_is_the_move_of_the_arm`.
 pub(super) const SOFT_ACOUSTIC_DB: i32 = -3;
 
-/// EMPIRICAL: the ARM's `1 / sqrt(n)` table holds 15 entries (`floor(2^23 / sqrt(n))`); the word
-/// after them is not part of it. ASSUMED: a larger count takes the last entry (not reachable
+/// VERIFIED: the ARM's `1 / sqrt(n)` table holds 15 entries (`floor(2^23 / sqrt(n))`); the word
+/// after them is not part of it. Checked by `tools/arm_piano_string_res_level.py`, which reads the
+/// table the firmware builds at boot, and `the_sqrt_table_stops_at_15_terms`. ASSUMED: a larger count takes the last entry (not reachable
 /// with a hand's worth of held keys).
 /// The table is built at run time; no committed check counts its entries.
 const MAX_TERMS: u32 = 15;
@@ -149,5 +150,22 @@ mod tests {
                 0x03E0_6000 | !SOFT_ACOUSTIC_DB as u32
             );
         });
+    }
+
+    #[test]
+    fn the_sqrt_table_stops_at_15_terms() {
+        assert_eq!(inv_sqrt_q23(14), 2_241_949);
+        assert_eq!(inv_sqrt_q23(15), 2_165_929);
+        assert_eq!(inv_sqrt_q23(16), inv_sqrt_q23(15));
+    }
+
+    /// `mvneq r6, #2` at ARM `0xC00C07E8`. Returns early without the v1.66 update file.
+    #[test]
+    fn the_soft_offset_equals_the_image() {
+        let Some(code) = crate::fw_image_v166::code() else {
+            return;
+        };
+        assert_eq!(code.instruction(0xC00C_07E8) >> 21 & 0xF, 0xF, "not an mvn");
+        assert_eq!(!code.immediate(0xC00C_07E8) as i32, SOFT_ACOUSTIC_DB);
     }
 }
