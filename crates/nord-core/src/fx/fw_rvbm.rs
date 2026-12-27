@@ -261,6 +261,11 @@ impl<F: Fp> ReverbMulti<F> {
         }
     }
 
+    /// The core state, for the 2-frame routine (`fw_rvb_rate.rs`).
+    pub(super) fn core_mut(&mut self) -> &mut Core<F> {
+        &mut self.core
+    }
+
     /// One call of the routine `0x120FDB` on 4 frames, in place (no latency beyond the block).
     ///
     /// Silent calls on a delay line that never held a sample are only counted (`fw_rvbm_idle.rs`).

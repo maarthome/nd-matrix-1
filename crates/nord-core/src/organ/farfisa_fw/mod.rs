@@ -36,8 +36,9 @@ const WEIGHT_BASE: u32 = 0x9_5FE4;
 const WEIGHT_OFFSETS: [u32; 4] = [0x00, 0x62, 0xD0, 0x135];
 /// Last key the record of the ninth tab's sum holds.
 ///
-/// VERIFIED: the sum has 47 word pairs from record word 282 (`native/sums.rs`), so its last word
-/// is `DM 0x96173 = WEIGHT_BASE + 90 + 0x135`.
+/// VERIFIED: the sum has 47 word pairs from record word 282 (`native/sums.rs` `PAIRS`, `WBASE`), so
+/// its last word is `DM 0x96173 = WEIGHT_BASE + 90 + 0x135`. That layout equals the image routine
+/// (`native_equals_the_interpreter_on_synthetic_parameters`, `NS4_WAVE_TABLES`).
 const NINTH_TAB_LAST_KEY: u32 = 90;
 const BIAS_WORDS: [u32; 3] = [0xC_2D58, 0xC_2D59, 0xC_2D5C];
 /// Key-down weight `1/48` and bias word (VERIFIED: the words the ARM writes).
