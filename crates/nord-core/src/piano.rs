@@ -1585,7 +1585,7 @@ impl PianoLayer {
                 }
             }
         }
-        self.release_struck_resonance();
+        self.retarget_struck_resonance();
     }
 
     /// Every raw sustain controller value, for the speed of the modelled pedal noise. Changes no
@@ -1656,6 +1656,7 @@ impl PianoLayer {
             for &(note, vel, amp, gain, positions) in &released_notes[..rel_count] {
                 self.spawn_release_sample(note, vel, positions, amp, gain);
             }
+            self.retarget_struck_resonance();
         }
     }
 
@@ -1670,7 +1671,8 @@ impl PianoLayer {
         }
         if down {
             for v in &mut self.voices {
-                if v.active && !v.is_release_sample && !v.releasing {
+                let struck_res = v.resonance.is_some_and(|r| r.is_struck());
+                if v.active && !v.is_release_sample && !v.releasing && !struck_res {
                     v.sostenuto_held = true;
                 }
             }
@@ -1697,6 +1699,7 @@ impl PianoLayer {
             for &(note, vel, amp, gain, positions) in &released_notes[..rel_count] {
                 self.spawn_release_sample(note, vel, positions, amp, gain);
             }
+            self.retarget_struck_resonance();
         }
     }
 
@@ -1987,7 +1990,7 @@ impl PianoLayer {
                 v.stroke_idx.is_some() && bank.as_ref().is_some_and(|s| s.firmware_level.is_some());
             let unit = smp_unit::voice_gain_factor(smp_gain_unit, smp_voice, v.slew.is_active());
             if let Some(r) = v.resonance {
-                v.gain = r.rise(v.gain);
+                v.gain = r.advance(v.gain);
             }
             let voice_gain = v.amp * v.env * v.gain * sample_scale * unit;
             let (slew_l, slew_r) = if v.slew.is_active() {
@@ -2030,12 +2033,15 @@ impl PianoLayer {
                 } else {
                     *dec_release_sample.get_or_insert_with(|| (-inv_fs / 1.15).exp())
                 };
-            } else if let Some(factor) = v
+            } else if let Some(r) = v
                 .resonance
-                .filter(|_| v.releasing)
-                .and_then(|r| r.release_factor(inv_fs))
+                .as_mut()
+                .filter(|r| v.releasing && r.is_struck())
             {
-                v.env *= factor;
+                // A String Res voice of a struck key: a linear fade, then the voice ends.
+                if r.fade_out(v.gain, self.sample_rate) {
+                    v.env = 0.0;
+                }
             } else if v.releasing {
                 // Released under a half pedal: the firmware's own damping while it stays there.
                 let half = if self.firmware_half_pedal && v.stroke_idx.is_some() {
