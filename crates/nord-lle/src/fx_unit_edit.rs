@@ -18,10 +18,10 @@ pub const UNIT_VTABLE: u32 = 0xC02B_AD68;
 const DISPATCH: u32 = 0xC00C_C4F0;
 /// VERIFIED (same file): the store's parent at `+0x14`, the value table pointer at
 /// `parent - 0x9C`, value cells at `[[[[P] + 4 id]]]`.
-/// Checked by `tests/fx_pump_self_start.rs`.
+/// Check: `the_arm_starts_its_pump_and_only_the_empty_pools_keep_the_stages_unwritten`.
 const PARENT: u32 = 0x14;
 /// VERIFIED (`docs/research/fx-contexts.md` s2): the unit index `L` of a unit object.
-/// Checked by `tests/fw_values_arm.rs`.
+/// Check: `the_pump_lists_and_the_fx_units_are_where_the_host_looks`.
 pub const UNIT_INDEX: u32 = 0x10;
 const TABLE: u32 = 0x9C;
 /// Heap window scanned for the units (`fx_install_at::UNIT_SCAN`).

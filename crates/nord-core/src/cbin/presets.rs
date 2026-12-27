@@ -303,7 +303,7 @@ pub struct GlobalProgramDecoded {
     pub scene_2_mask: u8,
     /// Raw `Edt_*_kKbZone` code (4 bits) of the 7 layers in dispatcher order: Organ A, B, Piano A,
     /// B, Synth A, B, C (see [`super::kb_zone`]). Filled by [`ProgramDecoded::from_cbin_file`];
-    /// read-only (`pack` keeps the stored bits).
+    /// written by [`ProgramDecoded::to_cbin_file`] (the section `pack`s keep the stored bits).
     #[serde(default = "super::kb_zone::default_codes")]
     pub kb_zone: [u8; 7],
     /// SUSTPED bit of the Synth layers A, B, C (`Edt_Syn_kSustainEnable`, firmware default on, see
@@ -596,6 +596,7 @@ impl ProgramDecoded {
         payload.extend_from_slice(&self.organ.pack()?);
         payload.extend_from_slice(&self.piano.pack()?);
         payload.extend_from_slice(&self.synth.pack()?);
+        super::kb_zone::write_codes(&mut payload, &self.global.kb_zone)?;
 
         let mut file = CbinFile {
             header: CbinHeader {

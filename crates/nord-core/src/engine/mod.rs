@@ -70,6 +70,7 @@ mod preset_capture;
 mod preset_load;
 mod program;
 mod program_export;
+mod program_export_panel;
 mod program_fx;
 mod program_fx_export;
 mod program_globals;

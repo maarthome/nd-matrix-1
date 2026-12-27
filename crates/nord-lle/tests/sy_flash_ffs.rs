@@ -8,7 +8,8 @@ use nord_arm::machine::idle::IdleStats;
 use nord_arm::machine::{Hook, Machine, Stop};
 
 const INIT_FAIL: u32 = 0xC024_7F50;
-/// SY page table store wrapper's `str`, SMP directory store wrapper's `str` (VERIFIED: message pcs).
+/// SY page table store wrapper's `str`, SMP directory store wrapper's `str` (VERIFIED: message pcs,
+/// `the_arm_boots_against_the_flash_and_uploads_both_tables_itself`).
 const SY_STORE_PC: u32 = 0xC01D_0DA8;
 const SMP_STORE_PC: u32 = 0xC022_42B4;
 const SY_TABLE: u32 = 0xB2000;
@@ -63,6 +64,14 @@ fn the_arm_boots_against_the_flash_and_uploads_both_tables_itself() {
         .filter(|x| x.comm == 3 && (SY_TABLE..SY_TABLE + TABLE_ENTRIES as u32).contains(&x.word1))
         .collect();
     assert_eq!(sy.len(), TABLE_ENTRIES);
+    // the table has no entry past `SY_BLOCKS`: every store of that wrapper is in it
+    let stores = m
+        .bus
+        .messages
+        .iter()
+        .filter(|x| x.pc == SY_STORE_PC)
+        .count();
+    assert_eq!(stores, TABLE_ENTRIES);
     assert!(sy.iter().all(|x| x.pc == SY_STORE_PC));
     assert!(sy
         .iter()

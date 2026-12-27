@@ -9,7 +9,7 @@
 //!    `oq36-pno-fx-transfer.md`),
 //! 3. PNO core 2's organ words go to the FX cores' strip, as in the firmware routing.
 //!
-//! * VERIFIED (descriptors of the images, `tests/rotary_loop.rs`): the FX cores share one
+//! * VERIFIED (descriptors of the images, `the_images_wire_one_fx_bus_of_two_blocks_to_one_pno_block`): the FX cores share one
 //!   transmit ring of 20 word units, core 1 then core 2, and PNO core 1 receives 40 word units.
 //! * ASSUMED (listing reading, no check in the repository): the PNO core 1 rotary input routine adds word `k` and word `k + 20` of
 //!   that block, so the order of the two FX cores does not change the sum.
@@ -24,7 +24,7 @@ use nord_sharc::core::Core;
 use nord_sharc::runner::audio_bus::{BusNode, PassHook, Route};
 use std::path::Path;
 
-/// VERIFIED (`tests/rotary_loop.rs` on the v1.66 images): words of one FX core's bus block.
+/// VERIFIED (`the_images_wire_one_fx_bus_of_two_blocks_to_one_pno_block`, v1.66 images): words of one FX core's bus block.
 const TX_WORDS: u32 = 20;
 /// The receive block of PNO core 1: both FX blocks, one after the other.
 const RX_WORDS: u32 = 2 * TX_WORDS;

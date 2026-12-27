@@ -47,6 +47,7 @@ impl ProgramState {
         self.export_organ(prog);
         self.export_piano(prog);
         self.export_synth(prog);
+        self.export_panel(prog);
     }
 
     fn export_global(&self, prog: &mut ProgramDecoded) {

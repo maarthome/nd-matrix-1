@@ -14,8 +14,9 @@
 //! `DM(0x9409F) = 1` and stalled at pc `0xC0248958` until the clear existed (run).
 //!
 //! The ARM side sends `(halfword address = byte position / 2, count = bytes / 4)`: VERIFIED by
-//! `tests/ffs_mount_smp.rs` (the 16 byte stream head at byte `0x100` of a block sends
-//! `0xB637B = 0x80`, `0xB637C = 4`).
+//! `tests/ffs_mount_smp.rs`
+//! (`a_two_block_smp_file_mounts_once_the_smp_service_and_go_word_are_answered`; the 16 byte
+//! stream head at byte `0x100` of a block sends `0xB637B = 0x80`, `0xB637C = 4`).
 
 /// Mailbox of one chip's read service.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

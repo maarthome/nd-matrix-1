@@ -18,7 +18,8 @@ pub struct Variant {
     /// CLI arguments passed to `FirmwareOptions::from_args` on top of the engine default.
     pub args: &'static [&'static str],
     /// What the repo docs say about the law behind the flag: `VERIFIED`, `EMPIRICAL`,
-    /// `ASSUMED` or `MIXED` (`MIXED`: some words verified, some roles assumed).
+    /// `ASSUMED` or `MIXED` (`MIXED`: some words verified, some roles assumed); the set is checked by
+    /// `tests::evidence_tags_are_the_provenance_vocabulary`.
     pub evidence: &'static str,
 }
 

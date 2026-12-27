@@ -16,9 +16,11 @@ use nord_lle::arm::{Arm0, ArmHost};
 use nord_lle::ffs_image::{lay_out, synthetic_file, SMP};
 
 /// List add `(list, device, entry)` (callers: the directory walk `0xC00BA1F8`). VERIFIED: listing
-/// `0xC00B90F8`, which increments `[list]` and copies the name; run below.
+/// `0xC00B90F8`, which increments `[list]` and copies the name; run by
+/// `a_piano_is_listed_by_its_type_word_or_by_the_npno_extension`.
 const LIST_ADD: u32 = 0xC00B_90F8;
-/// SMP piano layer A gate word. VERIFIED: golden-audio s22.
+/// SMP piano layer A gate word. VERIFIED: golden-audio s22;
+/// `three_piano_select_detents_make_the_firmware_select_and_open_the_smp_gate`.
 const GATE_A: u32 = 0x9403E;
 const ONE: u32 = 0x3F80_0000;
 const TURN_TICK: u32 = 300;
@@ -111,6 +113,11 @@ fn a_piano_is_listed_by_its_type_word_or_by_the_npno_extension() {
         return;
     };
     let list_add = at(&m, LIST_ADD);
+    assert_eq!(
+        m.read32(list_add) >> 16,
+        0xE92D,
+        "a function entry (`push`)"
+    );
     assert_eq!(calls(&m, list_add), 1, "extension alone");
     let list = m.call_captures[&list_add][0][0];
     assert_eq!(m.read32(list), 1, "one list entry");
