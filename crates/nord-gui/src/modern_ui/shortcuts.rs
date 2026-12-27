@@ -7,10 +7,28 @@
 use super::{ModernUiState, Stage4PanelState};
 
 /// Smallest and largest text size (`ModernUiState::ui_scale`).
-/// ASSUMED: UI range chosen by ear for legibility vs. fitting the 2x2 console, no hardware source.
-pub const SCALE_RANGE: (f32, f32) = (0.85, 1.40);
+/// ASSUMED: 85 % stays legible; 300 % is the largest display scale Windows offers for a 4K screen,
+/// which a host that does not scale its plugin windows leaves to the editor (issue #994).
+pub const SCALE_RANGE: (f32, f32) = (0.85, 3.0);
+/// Text sizes up to this one apply whatever the window size. ASSUMED: the former largest size.
+const ALWAYS_APPLIED_SCALE: f32 = 1.40;
+/// The smallest layout in points that keeps every control reachable. ASSUMED: the smallest
+/// window of the standalone app and the plugin's resize handle.
+const MIN_LAYOUT: egui::Vec2 = egui::Vec2::new(720.0, 520.0);
 /// Step of one text-size increase or decrease. ASSUMED: ~8 % feels like one font-size notch.
 pub const SCALE_STEP: f32 = 0.08;
+
+/// The zoom to apply for the text size `ui_scale` in a window of `window` logical pixels. Above
+/// 140 % it stops where the layout would get smaller than [`MIN_LAYOUT`], so `A-` stays on screen;
+/// a larger window lets the chosen size apply.
+pub fn applied_zoom(ui_scale: f32, window: egui::Vec2) -> f32 {
+    let scale = ui_scale.clamp(SCALE_RANGE.0, SCALE_RANGE.1);
+    if scale <= ALWAYS_APPLIED_SCALE {
+        return scale;
+    }
+    let fits = (window.x / MIN_LAYOUT.x).min(window.y / MIN_LAYOUT.y);
+    scale.min(fits).max(ALWAYS_APPLIED_SCALE)
+}
 
 /// Applies this frame's shortcuts to `modern`.
 pub fn handle(
@@ -61,6 +79,22 @@ pub fn handle(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_large_text_size_applies_as_far_as_the_window_allows() {
+        let window = egui::vec2;
+        let at = super::applied_zoom;
+        assert_eq!(at(2.5, window(2000.0, 1400.0)), 2.5);
+        assert_eq!(at(3.0, window(1440.0, 1560.0)), 2.0, "width limits");
+        assert_eq!(at(3.0, window(2160.0, 780.0)), 1.5, "height limits");
+        assert_eq!(
+            at(2.0, window(720.0, 520.0)),
+            1.4,
+            "the former sizes always apply"
+        );
+        assert_eq!(at(1.2, window(720.0, 520.0)), 1.2);
+        assert_eq!(at(9.0, window(9000.0, 9000.0)), 3.0);
+    }
+
     use super::*;
 
     fn press(key: egui::Key, app_shortcuts: bool) -> ModernUiState {

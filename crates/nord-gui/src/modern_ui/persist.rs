@@ -175,7 +175,10 @@ pub fn snapshot(modern: &ModernUiState, audio_device: Option<String>) -> ModernU
     };
     ModernUiPrefs {
         layout: layout_to_str(modern.layout).to_string(),
-        ui_scale: modern.ui_scale.clamp(0.85, 1.40),
+        ui_scale: modern.ui_scale.clamp(
+            super::shortcuts::SCALE_RANGE.0,
+            super::shortcuts::SCALE_RANGE.1,
+        ),
         light_mode: modern.light_mode,
         window_size: sanitize_window_size(modern.window_size),
         window_pos: sanitize_window_pos(modern.window_pos),
@@ -228,7 +231,8 @@ pub fn apply_lists(prefs: &ModernUiPrefs, modern: &mut ModernUiState) {
 /// Applies loaded preferences into `ModernUiState` and returns the saved `AudioDeviceChoice`.
 pub fn apply(prefs: &ModernUiPrefs, modern: &mut ModernUiState) -> AudioDeviceChoice {
     modern.layout = layout_from_str(&prefs.layout);
-    if prefs.ui_scale >= 0.85 && prefs.ui_scale <= 1.40 {
+    let (min, max) = super::shortcuts::SCALE_RANGE;
+    if prefs.ui_scale >= min && prefs.ui_scale <= max {
         modern.ui_scale = prefs.ui_scale;
     }
     modern.light_mode = prefs.light_mode;

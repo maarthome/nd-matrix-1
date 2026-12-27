@@ -211,7 +211,9 @@ pub(super) fn scale_group(ui: &mut Ui, modern: &mut ModernUiState) {
                         .corner_radius(CornerRadius::same(4)),
                     )
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
-                    .on_hover_text("Increase UI & font size")
+                    .on_hover_text(
+                        "Increase UI & font size (above 140%, as far as the window allows)",
+                    )
                     .clicked()
                 {
                     modern.ui_scale = (modern.ui_scale + shortcuts::SCALE_STEP)
