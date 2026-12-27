@@ -2,6 +2,7 @@
 
 mod arp;
 mod env_lfo;
+mod extern_row;
 mod osc_filter;
 mod strip;
 
@@ -126,6 +127,8 @@ pub fn render_synth_bay(
                                 modern.synth_sub_tab = tab;
                             }
                         }
+                        ui.separator();
+                        extern_row::show(ui, state, modern, audio, sf);
                     });
 
                     let tab = match modern.synth_sub_tab {

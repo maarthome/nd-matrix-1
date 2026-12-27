@@ -21,7 +21,7 @@ Any control of the Modern UI can be bound to a physical control, in the standalo
 - [x] Mapping core with tests: sources, ranges, invert, override, learn, allocation-free table
 - [x] Standalone: applied to MIDI input, saved and restored with the settings (first 10 controls)
 - [ ] Every other control is bindable
-- [ ] Plugin: applied in `process()`, saved and restored with the plugin state
+- [x] Plugin: applied in `process()`, saved and restored with the plugin state
 - [x] Modern UI: learn mode, editable list and clear in Settings > MIDI
 - [ ] Modern UI: right click on a control (needs the ids of #1829 passed by the bays)
 
@@ -33,3 +33,4 @@ Any control of the Modern UI can be bound to a physical control, in the standalo
 
 - `crates/nord-core/src/midi_learn/` and spec `midi-and-control.md` section 6.
 - `crates/nord-gui/src/midi_learn/`: standalone runtime, settings field `midi_map`.
+- `crates/nord-plugin/src/midi_learn.rs`: plugin runtime; positions lie over host parameters, the open editor writes them.
