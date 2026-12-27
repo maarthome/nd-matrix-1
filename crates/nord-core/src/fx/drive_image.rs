@@ -136,10 +136,13 @@ pub(super) fn test_tables() -> &'static DriveImage {
 /// The firmware tables, or `None` with a note (tests that compare against the firmware skip by
 /// absence, never `#[ignore]`).
 #[cfg(test)]
+#[track_caller]
 pub(super) fn real_tables() -> Option<&'static DriveImage> {
     load_from_env();
     if get().is_none() {
-        eprintln!("{WAVE_TABLES_ENV} unset: skipping a test that needs the OS update file");
+        nord_testskip::skip(format_args!(
+            "{WAVE_TABLES_ENV} unset: needs the OS update file"
+        ));
     }
     get()
 }

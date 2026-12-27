@@ -156,6 +156,8 @@ mod tests {
                 (tw_pres_delta - (-10.1)).abs() < 1.5,
                 "twin pres delta (eng - fw) {tw_pres_delta:.2} dB"
             );
+        } else {
+            nord_testskip::skip("NS4_WAVE_TABLES unset: the firmware Twin comparison needs it");
         }
 
         // Native rotary drive 0.5 jumps ~+7.7 dB RMS.
