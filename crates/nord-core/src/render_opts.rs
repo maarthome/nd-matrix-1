@@ -889,6 +889,9 @@ pub struct FirmwareOptions {
     pub synth_osc_stage_rate: bool,
     /// `--synth-layer-pan`: `SynthLayer::layer_pan_law` (the program's synth layer pan is heard).
     pub synth_layer_pan: bool,
+    /// `--synth-voice-channels`: `SynthLayer::voice_channels` (poly Analog layers start on the
+    /// firmware's shared voice channels).
+    pub synth_voice_channels: bool,
     /// `--synth-fw-shape`: `SynthLayer::fw_shape_waves` (Shape saw stage; Shape triangle does not
     /// depend on it).
     pub synth_fw_shape: bool,
@@ -1186,6 +1189,7 @@ impl Default for FirmwareOptions {
             synth_filter_2f: false,
             synth_osc_stage_rate: false,
             synth_layer_pan: false,
+            synth_voice_channels: false,
             synth_fw_shape: false,
             synth_fw_rare_waves: false,
             synth_unison_gain_milli: None,
@@ -1293,6 +1297,7 @@ impl FirmwareOptions {
             synth_filter_2f: false,
             synth_osc_stage_rate: false,
             synth_layer_pan: false,
+            synth_voice_channels: false,
             synth_fw_shape: false,
             synth_fw_rare_waves: false,
             synth_unison_gain_milli: None,
@@ -1502,6 +1507,7 @@ impl FirmwareOptions {
             synth_filter_2f: false,
             synth_osc_stage_rate: false,
             synth_layer_pan: false,
+            synth_voice_channels: false,
             synth_fw_shape: false,
             synth_fw_rare_waves: false,
             synth_unison_gain_milli: None,
@@ -2026,6 +2032,7 @@ impl FirmwareOptions {
         o.synth_filter_2f |= has("--synth-filter-2f");
         o.synth_osc_stage_rate |= has("--synth-osc-stage-rate");
         o.synth_layer_pan |= has("--synth-layer-pan");
+        o.synth_voice_channels |= has("--synth-voice-channels");
         if o.synth_stage_unison {
             // a named but unusable OS update file is an error, as for the WAVE tables; an unset
             // variable is not (the voices keep the ASSUMED start phases)
@@ -2979,8 +2986,11 @@ impl FirmwareOptions {
         engine.synth_b.fw_osc_stage_rate = self.synth_osc_stage_rate;
         engine.synth_c.fw_osc_stage_rate = self.synth_osc_stage_rate;
         engine.synth_a.layer_pan_law = self.synth_layer_pan;
+        engine.synth_a.voice_channels = self.synth_voice_channels;
         engine.synth_b.layer_pan_law = self.synth_layer_pan;
+        engine.synth_b.voice_channels = self.synth_voice_channels;
         engine.synth_c.layer_pan_law = self.synth_layer_pan;
+        engine.synth_c.voice_channels = self.synth_voice_channels;
         engine.synth_a.fw_shape_waves = self.synth_fw_shape;
         engine.synth_b.fw_shape_waves = self.synth_fw_shape;
         engine.synth_c.fw_shape_waves = self.synth_fw_shape;
@@ -3430,6 +3440,9 @@ impl FirmwareOptions {
         if self.synth_filter_2f {
             parts.push("filter-2f".into());
         }
+        if self.synth_voice_channels {
+            parts.push("synth-voice-channels".into());
+        }
         if self.synth_layer_pan {
             parts.push("layer-pan".into());
         }
@@ -3735,6 +3748,16 @@ mod tests {
         for l in [&e.synth_a, &e.synth_b, &e.synth_c] {
             assert!(l.fw_osc_stage_rate);
         }
+    }
+
+    #[test]
+    fn the_voice_channels_flag_reaches_the_three_synth_layers() {
+        assert!(!from_args_no_env(&[]).unwrap().synth_voice_channels);
+        let o = from_args_no_env(&args(&["--synth-voice-channels"])).unwrap();
+        assert!(o.synth_voice_channels && o.summary().contains("synth-voice-channels"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.synth_a.voice_channels && e.synth_b.voice_channels && e.synth_c.voice_channels);
     }
 
     #[test]
