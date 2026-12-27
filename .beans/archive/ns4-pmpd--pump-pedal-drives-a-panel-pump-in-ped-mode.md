@@ -1,6 +1,6 @@
 ---
 # ns4-pmpd
-title: Pump pedal drives a panel Mod 1 Pump in PED mode (opt-in)
+title: Pump pedal reaches a PED Pump by default
 status: completed
 type: feature
 priority: normal
@@ -19,14 +19,15 @@ The pedal functions of the manual work from the panel.
 
 ## Acceptance Criteria
 
-- [x] With `--fx-pump-ped`, a pedal press ducks a panel Pump PED
-- [x] Off by default, unchanged
-- [x] Test, spec, research note
+- [x] CC 87 checked on the ARM (`tools/arm_pump_ped.py`)
+- [x] A press restarts a loaded PED Pump's firmware routine and ducks a panel one
+- [x] On by default with `--legacy-pump-pedal`; renders without a press unchanged
+- [x] Tests, spec, research note, decision D1792
 
 ## Out of Scope
 
-Making the switch a default; a firmware trace of the panel case.
+The pedal jacks (no pedal board in the harness).
 
 ## Summary of Changes
 
-`set_pump_pedal` writes the position of panel Pump PED units when `FirmwareFx::pump_ped` is on.
+Restart counter in the firmware PUMP stage, panel units through the engine model, default on.
