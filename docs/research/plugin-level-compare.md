@@ -23,6 +23,7 @@ All values are EMPIRICAL: one run each. Loudness is BS.1770 integrated (`pyloudn
 | plugin minus core, after the fix, core at the plugin's 120 BPM | 30 of 32 bit identical; 2 differ, -0.8 to +1.1 (cause not found) |
 
 - **Cause (VERIFIED by test):** the plugin engine never applied `FirmwareOptions::default()`. Without firmware routing a section that is on with no stored layer lost its layer A (D73). `firmware_defaults_tests.rs` fails without the fix.
+- The comparison above used `FirmwareOptions::default()` in both the core and the plugin, which leaves the file-backed switches off, so it does not show parity with the standalone or the CLI when an OS update file is set. The plugin now takes `FirmwareOptions::from_args` (D1925); the table was not measured again.
 - The plugin writes its tempo parameter (or the host tempo) over the program's tempo. This is by design and changes tempo-synced programs.
 - With no program loaded, plugin and standalone defaults differ by 0.3 dB (organ and synth chord, 44.1 kHz).
 

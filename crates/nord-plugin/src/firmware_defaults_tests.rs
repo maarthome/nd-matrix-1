@@ -59,3 +59,38 @@ fn a_rebuilt_engine_keeps_the_firmware_defaults() {
         standalone().scene.scene_1_mask
     );
 }
+
+/// The switches that are on only with a readable OS update file.
+fn file_backed(engine: &Stage4Engine) -> Vec<bool> {
+    let organs = [&engine.organ_a, &engine.organ_b].map(|o| {
+        [
+            o.b3_wheel_law_loaded(),
+            o.b3_key_weights_loaded(),
+            o.b3_percussion_weights_loaded(),
+            o.pipe2_wave_loaded(),
+            o.pipe_steps_loaded(),
+            o.b3_scanner_only_on(),
+        ]
+    });
+    let synths = [&engine.synth_a, &engine.synth_b, &engine.synth_c]
+        .map(|s| [s.stage_unison, s.sample_voice_eq_loaded()]);
+    organs
+        .into_iter()
+        .flatten()
+        .chain(synths.into_iter().flatten())
+        .collect()
+}
+
+#[test]
+fn the_file_backed_switches_match_the_standalone() {
+    if std::env::var_os("NS4_WAVE_TABLES").is_none() {
+        nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
+        return;
+    }
+    let want = file_backed(&standalone());
+    assert!(want.contains(&true), "the file turned nothing on");
+    let mut plugin = loaded_plugin();
+    assert_eq!(file_backed(&plugin.engine), want, "first engine");
+    plugin.rebuild_engine();
+    assert_eq!(file_backed(&plugin.engine), want, "rebuilt engine");
+}
