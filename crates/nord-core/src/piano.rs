@@ -888,10 +888,13 @@ pub struct PianoLayer {
     /// 10 / 11 / 13, VERIFIED against the ARM): `.npno` sounds with a level model play the
     /// curve of `touch` (stroke layer and level), other sounds scale the Medium response by the
     /// verified level difference of the curve. Default `true` since D165 (the file bits are
-    /// VERIFIED by recall of every factory program); `false` (`--legacy-piano-touch`): Medium for
-    /// every `.npno` note and the ASSUMED power curves for the others.
-    /// Checked by `tools/arm_touch_curves.py` (`arm-check`) and
-    /// `test_committed_recall_equals_the_decoder_census_for_every_factory_program`.
+    /// VERIFIED on 12 factory program recalls; EMPIRICAL for all 384, one recorded batch run);
+    /// `false` (`--legacy-piano-touch`): Medium for every `.npno` note and the ASSUMED power
+    /// curves for the others.
+    /// The curves are checked by `tools/arm_touch_curves.py` (`arm-check`), the recalls by
+    /// `tools/arm_program_touch_bits.py`, and
+    /// `test_committed_recall_equals_the_decoder_census_for_every_factory_program` compares the
+    /// recorded run with the decoder.
     pub firmware_touch: bool,
     /// Voice gain follows the SMP slew of the real firmware (`piano/slew_voice.rs`,
     /// `docs/research/smp-slew.md`): hold gain `0.21875 * level` with the velocity dependent
