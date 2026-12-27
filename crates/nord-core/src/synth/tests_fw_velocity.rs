@@ -62,13 +62,15 @@ fn filter_envelope_depth_follows_the_key_byte_factor() {
     assert!(filter_factor(key_byte(40.0 / 127.0)) < 0.2);
 }
 
-/// `V` multiplies the voice behind the filter (`tools/synth_velocity_apply.py amp`): even a driven
-/// ladder gives the soft note as a scaled copy of the loud one.
+/// `V` multiplies the voice behind the filter (`tools/synth_velocity_apply.py amp`): even a
+/// saturating ladder gives the soft note as a scaled copy of the loud one. The Filter Drive stage is
+/// off here: on the chip the velocity reaches it (`fw_voice_drive.rs`), so its curve is not scaled.
 #[test]
 fn the_amp_gain_scales_the_voice_behind_a_saturating_ladder() {
     let render = |velocity: u8| {
         let mut s = SynthLayer::new(48_000.0);
         s.filter_model = crate::synth_types::FilterModel::Ladder24;
+        s.fw_filter_drive = false;
         s.cutoff_hz = 800.0;
         s.resonance = 0.95;
         s.filter_env_vel_amount = 0.0;

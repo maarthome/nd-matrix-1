@@ -47,14 +47,6 @@ fn vibrato_depth_matches_the_emulated_pitch_peaks() {
 
 #[test]
 fn the_glide_pass_is_two_sy_frames() {
-    let src = include_str!("fw_glide.rs");
-    let line = src
-        .lines()
-        .find(|l| l.starts_with("const PASSES_PER_SEC"))
-        .expect("PASSES_PER_SEC");
-    let expr = line.split(['=', ';']).nth(1).expect("value");
-    let (rate, frames) = expr.split_once('/').expect("rate / frames");
-    let value = |s: &str| s.trim().replace('_', "").parse::<f64>().expect("number");
-    assert_eq!(value(frames), 2.0);
-    assert!((value(rate) - f64::from(SY_FRAME_RATE_HZ)).abs() < 0.01);
+    let frames = f64::from(SY_FRAME_RATE_HZ) / super::fw_glide::PASSES_PER_SEC;
+    assert!((frames - 2.0).abs() < 1e-6, "{frames} frames a pass");
 }
