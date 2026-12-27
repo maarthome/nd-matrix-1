@@ -94,6 +94,8 @@ Not counted as a check: a research note, a `.rs` file name without a test name, 
 
 False statements next to correct values, now corrected: the DAC clip code address (`lle/block.rs`), the FX unit post size for types 6 to 9 (`fx_install_at.rs`, [lle-fx-stage-install](lle-fx-stage-install.md)), the SMP read example (`flash_service.rs`, [ffs-mount](ffs-mount.md)) and the Output menu title range (`nord-panel`).
 
+The gate does not scan `tools/`. [verified-mentions-tools.csv](data/verified-mentions-tools.csv) lists the files there that mention `VERIFIED` (a text search, so it includes prose and the gate's own code); none of them were audited here.
+
 Limits:
 
 - The image tests return early without local images, so CI does not run their comparisons.
