@@ -116,20 +116,20 @@ fn apply_exact_round_trips_farfisa_sample_and_piano_law_switches() {
         farfisa_processor: Some(true),
         piano_layer_law: false,
         sample_kernel_key: false,
-        sample_pitch_fw: true,
+        sample_pitch_fw: false,
         ..Default::default()
     };
     o.apply_exact(&mut e);
     assert!(e.organ_a.farfisa_processor && e.organ_b.farfisa_processor);
     assert!(!e.piano_a.firmware_layer_law && !e.piano_b.firmware_layer_law);
-    assert!(!e.synth_c.sample_kernel_by_key && e.synth_a.sample_pitch_fw);
+    assert!(!e.synth_c.sample_kernel_by_key && !e.synth_a.sample_pitch_fw);
     FirmwareOptions {
         farfisa_processor: Some(false),
         ..Default::default()
     }
     .apply_exact(&mut e);
     assert!(!e.organ_a.farfisa_processor && e.piano_a.firmware_layer_law);
-    assert!(e.synth_c.sample_kernel_by_key && !e.synth_a.sample_pitch_fw);
+    assert!(e.synth_c.sample_kernel_by_key && e.synth_a.sample_pitch_fw);
 }
 
 #[test]
