@@ -53,6 +53,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.b3_bass_leak = src.b3_bass_leak;
             dst.percussion_b3_only = src.percussion_b3_only;
             dst.b3_percussion_soft_dry = src.b3_percussion_soft_dry;
+            dst.b3_top_fold = src.b3_top_fold;
             dst.leslie_rotor_period = src.leslie_rotor_period;
             dst.b3_processor = src.b3_processor;
             dst.b3_voice_alloc = src.b3_voice_alloc;
@@ -123,6 +124,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.sample_loop_fw = src.sample_loop_fw;
             dst.sample_deemphasis = src.sample_deemphasis;
             dst.sample_voice_eq = src.sample_voice_eq;
+            dst.sample_vel_filter = src.sample_vel_filter;
             dst.synth_fw_osc_ctrl = src.synth_fw_osc_ctrl;
             dst.synth_osc_ctrl_env_velocity = src.synth_osc_ctrl_env_velocity;
             dst.synth_mono_return_law = src.synth_mono_return_law;
@@ -235,6 +237,7 @@ mod tests {
             o.control_laws = whole.control_laws;
             o.output_limiter = whole.output_limiter;
             o.master_volume_smooth = whole.master_volume_smooth;
+            o.midi_cc = whole.midi_cc;
             for e in ENGINES {
                 apply_engine(&mut o, e, fw);
             }

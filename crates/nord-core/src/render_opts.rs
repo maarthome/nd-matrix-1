@@ -180,6 +180,12 @@ fn apply_leslie_rotor_period(engine: &mut Stage4Engine, on: bool) {
     }
 }
 
+/// `--legacy-b3-top-fold` turns it off: both organ layers.
+pub fn apply_b3_top_fold(engine: &mut Stage4Engine, on: bool) {
+    engine.organ_a.set_b3_top_fold(on);
+    engine.organ_b.set_b3_top_fold(on);
+}
+
 /// `--b3-percussion-soft-dry`: both organ layers.
 pub fn apply_b3_percussion_soft_dry(engine: &mut Stage4Engine, on: bool) {
     engine.organ_a.set_percussion_soft_dry(on);
@@ -456,6 +462,10 @@ pub struct FirmwareOptions {
     /// `--sample-voice-eq on|off` (on by default with a readable OS update file, `None` = leave
     /// the layers alone): the firmware's per-voice sample EQ (`render_opts_sample_eq.rs`).
     pub sample_voice_eq: Option<bool>,
+    /// `--sample-vel-filter on|off` (on by default with a readable OS update file, `None` = leave
+    /// the layers alone): the firmware's velocity low-pass of samples
+    /// (`render_opts_sample_vel.rs`).
+    pub sample_vel_filter: Option<bool>,
     /// `--vox-vibrato-program on|off` (`None` leaves the engine; on by default, D1314a): a Vox layer takes its vibrato depth from the
     /// program's Vox vibrato type, not the B3 type (`engine/vox_vibrato.rs`, D1089).
     pub vox_vibrato_program: Option<bool>,
@@ -475,13 +485,18 @@ pub struct FirmwareOptions {
     /// `--b3-bass-leak on|off` (`None` = off): the ARM's periodic tonewheel leakage in the Bass
     /// stage, after the global Tonewheel Mode (needs `--b3-bass-processor on`).
     pub b3_bass_leak: Option<bool>,
-    /// `--percussion-b3-only on|off` (`None` = off): no percussion partial on a model other than
-    /// B3, B3 Bass included (`OrganLayer::set_percussion_b3_only`).
+    /// `--percussion-b3-only on|off` (on by default): no percussion partial on a model other than
+    /// B3, B3 Bass included (`OrganLayer::set_percussion_b3_only`). `off` and `--legacy-all`
+    /// restore the partial on every model.
     pub percussion_b3_only: Option<bool>,
     /// No drawbar dip with Soft percussion, as the ARM sends it
     /// (`OrganLayer::set_percussion_soft_dry`). Default since D1598a;
     /// `--legacy-b3-percussion-soft-dry` and `--legacy-all` keep the 0.7 dip.
     pub b3_percussion_soft_dry: bool,
+    /// The top B3 drawbar and percussion partials fold as the ARM folds them
+    /// (`OrganLayer::set_b3_top_fold`, D1883). Default; `--legacy-b3-top-fold` and
+    /// `--legacy-all` keep the fold at wheel 88 and the silent top percussion keys.
+    pub b3_top_fold: bool,
     /// The Leslie rotor updates every 252 ARM ticks (D1616, default on).
     /// `--legacy-leslie-rotor-period` and `--legacy-all` keep 240.
     pub leslie_rotor_period: bool,
@@ -601,6 +616,10 @@ pub struct FirmwareOptions {
     /// (`engine/volume_smooth.rs`, default since D1586; `--legacy-master-volume-step` and
     /// `--legacy-all` apply it as a step).
     pub master_volume_smooth: bool,
+    /// The MIDI controllers the firmware acts on and the manual does not describe
+    /// (`engine/firmware_cc.rs`, default since D1836; `--legacy-midi-cc` and `--legacy-all` ignore
+    /// them).
+    pub midi_cc: bool,
     /// `--firmware-master-compressor`: `MasterBus::set_firmware_compressor_follow` (opt-in, D1081;
     /// not part of `--firmware-all`, the master-bus position is ASSUMED).
     pub master_compressor: bool,
@@ -770,8 +789,8 @@ pub struct FirmwareOptions {
     /// on the strip chain; opt-in, voice ratios and weights ASSUMED).
     pub synth_stages: bool,
     /// `--synth-filter-law <scale>`: `SynthLayer::fw_filter_law` (derived filter laws, opt-in): one
-    /// cutoff factor on the display Hz for every type and the firmware resonance table position
-    /// (`synth::fw_filter_law`; `1.0147` is the `2 F` reading, `0.5074` the `F` reading).
+    /// cutoff factor on the display Hz for every type (`synth::fw_filter_law`; `1.0147` is the `2 F`
+    /// reading, `0.5074` the `F` reading). The resonance table position is `synth_fw_resonance`'s.
     pub synth_filter_law_milli: Option<u16>,
     /// `--synth-super-lp24 <factor>`: `SynthLayer::super_lp24_scale` (opt-in grid of the SUPER wave 0
     /// / LP24 type factor, default 4.4, D113). Stored in thousandths.
@@ -1060,6 +1079,7 @@ impl Default for FirmwareOptions {
             b3_key_weights: None,
             b3_percussion_weights: None,
             sample_voice_eq: None,
+            sample_vel_filter: None,
             pipe_steps: None,
             vox_vibrato_program: Some(true),
             vox_key_queue: None,
@@ -1067,8 +1087,9 @@ impl Default for FirmwareOptions {
             b3_bass_processor: None,
             b3_bass_exact: None,
             b3_bass_leak: None,
-            percussion_b3_only: None,
+            percussion_b3_only: Some(true),
             b3_percussion_soft_dry: true,
+            b3_top_fold: true,
             leslie_rotor_period: true,
             b3_percussion_gain: Some(true),
             b3_percussion_envelope: Some(true),
@@ -1103,6 +1124,7 @@ impl Default for FirmwareOptions {
             master_stage: false,
             output_limiter: true,
             master_volume_smooth: true,
+            midi_cc: true,
             master_compressor: false,
             piano_key_up: false,
             piano_hold_decay: true,
@@ -1272,6 +1294,7 @@ impl FirmwareOptions {
             piano_octave_limit: false,
             synth_arp_range_law: false,
             b3_percussion_soft_dry: false,
+            b3_top_fold: false,
             leslie_rotor_period: false,
             synth_arp_step_law: false,
             synth_arp_late_key: false,
@@ -1329,6 +1352,7 @@ impl FirmwareOptions {
             legacy_vox: true,
             legacy_b3: true,
             vox_vibrato_program: Some(false),
+            percussion_b3_only: Some(false),
             b3_percussion_gain: Some(false),
             b3_percussion_envelope: Some(false),
             piano_layer_law: false,
@@ -1359,6 +1383,7 @@ impl FirmwareOptions {
             fx: FirmwareFx::LEGACY,
             output_limiter: false,
             master_volume_smooth: false,
+            midi_cc: false,
             ..Self::default()
         }
     }
@@ -1376,6 +1401,7 @@ impl FirmwareOptions {
             b3_key_weights: None,
             b3_percussion_weights: None,
             sample_voice_eq: None,
+            sample_vel_filter: None,
             pipe_steps: None,
             vox_vibrato_program: Some(true),
             vox_key_queue: None,
@@ -1383,8 +1409,9 @@ impl FirmwareOptions {
             b3_bass_processor: None,
             b3_bass_exact: None,
             b3_bass_leak: None,
-            percussion_b3_only: None,
+            percussion_b3_only: Some(true),
             b3_percussion_soft_dry: true,
+            b3_top_fold: true,
             leslie_rotor_period: true,
             b3_percussion_gain: Some(true),
             b3_percussion_envelope: Some(true),
@@ -1420,6 +1447,7 @@ impl FirmwareOptions {
             // not a firmware behaviour, so --firmware-all keeps it
             output_limiter: true,
             master_volume_smooth: true,
+            midi_cc: true,
             master_compressor: false,
             piano_key_up: false,
             piano_hold_decay: true,
@@ -1645,6 +1673,28 @@ impl FirmwareOptions {
                 || matches!(crate::synth::sample_eq_status_of(wave_tables_env), Ok(true)),
             );
         }
+        if let Some(v) = value("--sample-vel-filter") {
+            o.sample_vel_filter = Some(parse_on_off("--sample-vel-filter", v)?);
+            if o.sample_vel_filter == Some(true) && !crate::synth::sample_vel_status()? {
+                return Err(
+                    "--sample-vel-filter on needs NS4_WAVE_TABLES (an OS update file)".into(),
+                );
+            }
+        } else if has("--sample-vel-filter") {
+            return Err("--sample-vel-filter needs on or off".into());
+        }
+        if o.sample_vel_filter.is_none() {
+            o.sample_vel_filter = crate::render_opts_sample_vel::default_sample_vel_filter(
+                has("--legacy-all"),
+                wave_tables_env,
+                || {
+                    matches!(
+                        crate::synth::sample_vel_status_of(wave_tables_env),
+                        Ok(true)
+                    )
+                },
+            );
+        }
         if let Some(v) = value("--b3-percussion-weights") {
             o.b3_percussion_weights = Some(parse_on_off("--b3-percussion-weights", v)?);
             if o.b3_percussion_weights == Some(true) && !crate::organ::b3_perc_weights_status()? {
@@ -1854,6 +1904,9 @@ impl FirmwareOptions {
         }
         if has("--legacy-master-volume-step") {
             o.master_volume_smooth = false;
+        }
+        if has("--legacy-midi-cc") {
+            o.midi_cc = false;
         }
         o.master_compressor |= has("--firmware-master-compressor");
         o.piano_key_up |= has("--piano-keyup-fw");
@@ -2329,6 +2382,7 @@ impl FirmwareOptions {
         engine.master_bus.firmware_output = self.master_stage;
         engine.master_bus.limiter = self.output_limiter;
         engine.set_master_volume_smooth(self.master_volume_smooth);
+        engine.firmware_midi_cc = self.midi_cc;
         engine
             .master_bus
             .set_firmware_compressor_follow(self.master_compressor);
@@ -2381,6 +2435,7 @@ impl FirmwareOptions {
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
         crate::render_opts_sample_eq::apply_sample_voice_eq(engine, self.sample_voice_eq);
+        crate::render_opts_sample_vel::apply_sample_vel_filter(engine, self.sample_vel_filter);
         crate::render_opts_string_release::apply_string_release(engine, self.sample_string_release);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
         engine.piano_b.firmware_layer_law = self.piano_layer_law;
@@ -2436,6 +2491,7 @@ impl FirmwareOptions {
         apply_b3_bass_leak(engine, self.b3_bass_leak);
         apply_percussion_b3_only(engine, self.percussion_b3_only);
         apply_b3_percussion_soft_dry(engine, self.b3_percussion_soft_dry);
+        apply_b3_top_fold(engine, self.b3_top_fold);
         apply_leslie_rotor_period(engine, self.leslie_rotor_period);
         apply_b3_bass_processor(engine, self.b3_bass_processor);
         apply_b3_percussion_gain(engine, self.b3_percussion_gain);
@@ -2538,6 +2594,7 @@ impl FirmwareOptions {
         engine.master_bus.firmware_output = self.master_stage;
         engine.master_bus.limiter = self.output_limiter;
         engine.set_master_volume_smooth(self.master_volume_smooth);
+        engine.firmware_midi_cc = self.midi_cc;
         engine
             .master_bus
             .set_firmware_compressor_follow(self.master_compressor);
@@ -2590,6 +2647,7 @@ impl FirmwareOptions {
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
         crate::render_opts_sample_eq::apply_sample_voice_eq(engine, self.sample_voice_eq);
+        crate::render_opts_sample_vel::apply_sample_vel_filter(engine, self.sample_vel_filter);
         crate::render_opts_string_release::apply_string_release(engine, self.sample_string_release);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
         engine.piano_b.firmware_layer_law = self.piano_layer_law;
@@ -2648,8 +2706,9 @@ impl FirmwareOptions {
         );
         apply_b3_bass_exact(engine, self.b3_bass_exact);
         apply_b3_bass_leak(engine, Some(self.b3_bass_leak.unwrap_or(false)));
-        apply_percussion_b3_only(engine, Some(self.percussion_b3_only.unwrap_or(false)));
+        apply_percussion_b3_only(engine, Some(self.percussion_b3_only == Some(true)));
         apply_b3_percussion_soft_dry(engine, self.b3_percussion_soft_dry);
+        apply_b3_top_fold(engine, self.b3_top_fold);
         apply_leslie_rotor_period(engine, self.leslie_rotor_period);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
         apply_b3_voice_alloc(engine, Some(self.b3_voice_alloc.unwrap_or(false)));
@@ -3070,11 +3129,8 @@ impl FirmwareOptions {
         if let Some(b) = self.b3_bass_leak {
             parts.push(format!("b3-bass-leak={}", if b { "on" } else { "off" }));
         }
-        if let Some(b) = self.percussion_b3_only {
-            parts.push(format!(
-                "percussion-b3-only={}",
-                if b { "on" } else { "off" }
-            ));
+        if self.percussion_b3_only == Some(false) {
+            parts.push("percussion-b3-only=off".into());
         }
         if let Some(b) = self.pipe2_wave {
             parts.push(format!("pipe2-wave={}", if b { "on" } else { "off" }));
@@ -3224,6 +3280,9 @@ impl FirmwareOptions {
         if !self.master_volume_smooth {
             parts.push("legacy-master-volume-step".into());
         }
+        if !self.midi_cc {
+            parts.push("legacy-midi-cc".into());
+        }
         if self.master_compressor {
             parts.push("master-compressor".into());
         }
@@ -3310,6 +3369,12 @@ impl FirmwareOptions {
         }
         if let Some(on) = self.sample_voice_eq {
             parts.push(format!("sample-voice-eq={}", if on { "on" } else { "off" }));
+        }
+        if let Some(on) = self.sample_vel_filter {
+            parts.push(format!(
+                "sample-vel-filter={}",
+                if on { "on" } else { "off" }
+            ));
         }
         if self.sample_string_release {
             parts.push("sample-string-release".into());
@@ -4873,6 +4938,7 @@ mod tests {
             b3_bass_leak: None,
             percussion_b3_only: None,
             b3_percussion_soft_dry: false,
+            b3_top_fold: false,
             leslie_rotor_period: false,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
@@ -5055,6 +5121,7 @@ mod tests {
             b3_bass_leak: None,
             percussion_b3_only: None,
             b3_percussion_soft_dry: false,
+            b3_top_fold: false,
             leslie_rotor_period: false,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
@@ -5373,6 +5440,20 @@ mod tests {
         assert!(!e.organ_a.legacy_b3 && !e.organ_b.legacy_b3);
         // D225: the engine default organ is the B3 generator at the firmware level law
         assert_eq!(e.organ_a.effective_tone_source(), ToneWheelSource::B3Wheels);
+    }
+
+    #[test]
+    fn the_midi_controllers_are_on_by_default_and_the_opt_out_reaches_the_engine() {
+        let d = FirmwareOptions::default();
+        assert!(d.midi_cc && FirmwareOptions::firmware_all().midi_cc);
+        assert!(!FirmwareOptions::legacy_all().midi_cc);
+        let o = from_args_no_env(&args(&["--legacy-midi-cc"])).unwrap();
+        assert!(!o.midi_cc && o.summary().contains("legacy-midi-cc"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(!e.firmware_midi_cc);
+        d.apply_to(&mut e);
+        assert!(e.firmware_midi_cc);
     }
 
     #[test]

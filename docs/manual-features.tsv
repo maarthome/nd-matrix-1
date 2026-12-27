@@ -261,7 +261,7 @@ M20-03	20	Percussion	POLY (Shift+Volume) triggers percussion on every new key	te
 M20-04	20	Percussion	VOLUME SOFT toggles Normal/Soft level	tested	crates/nord-core/src/organ/percussion_fw_gain.rs#soft_dry_takes_the_dip_off_soft_percussion_only	
 M20-05	20	Percussion	DECAY FAST toggles slow/fast decay	tested	crates/nord-gui/src/audio/edits/organ.rs#drawbars_and_percussion_target_one_layer	Edit reaches the layer; decay time itself not asserted here
 M20-06	20	Percussion	HARMONIC THIRD toggles 2nd/3rd harmonic	tested	crates/nord-core/src/organ/b3_fw_stage.rs#the_stage_plays_the_percussion_harmonic_from_the_first_key	Test covers the opt-in stage
-M20-07	20	Percussion	Percussion only on the B3 model	partial	crates/nord-core/src/organ/percussion_fw_gain.rs#set_percussion_b3_only	By default also sounds on B3 Bass and other models; B3-only is opt-in
+M20-07	20	Percussion	Percussion only on the B3 model	tested	crates/nord-core/src/organ/percussion_fw_gain.rs#b3_only_silences_the_partial_on_the_other_models_and_nothing_else	On by default; `--percussion-b3-only off` plays it on every model
 M20-08	20	Key click	B3 key click from contact bounce	tested	crates/nord-core/src/organ/keyclick.rs#key_click_bandpass_has_energy_and_zero_dc	
 M20-09	20	Key click	Click level is set in the Sound menu	tested	crates/nord-core/src/engine/settings.rs#click_level_high_doubles_the_click_amplitude	
 M20-10	20	Key click	Three tonewheel modes are in the Sound menu	tested	crates/nord-core/src/engine/settings.rs#tonewheel_mode_scales_crosstalk_on_both_organ_layers	
@@ -1197,14 +1197,14 @@ M60-07	60	Pedal menu - swell pedal	Swell pedal Func Volume: controls volume of a
 M60-08	60	Pedal menu - swell pedal	Swell pedal Func Wheel Morph: mirrors the mod wheel	tested	crates/nord-core/src/engine/tests_pedals.rs#swell_function_volume_and_wheel_morph_and_ctrl_swell	
 M60-09	60	Pedal menu - swell pedal	Swell pedal Gain 1-10	tested	crates/nord-gui/src/audio/edits/settings/pedal.rs#pedal_items_write_the_pedal_state	
 M60-10	60	Pedal menu - sustain pedal	Sustain Type Nord SP-1 (default) / SP-2 / TP-1 / Normally Open / Closed	partial	crates/nord-core/src/engine/pedal_assign.rs#sustain_type_conditions_the_jack_value	engine default is SP-2 until the menu is touched (hardware SP-1); conditions CC64 input
-M60-11	60	Pedal menu - sustain pedal	Display bars show one or three pedals filling as pressed	missing		PR #1798 adds it
+M60-11	60	Pedal menu - sustain pedal	Display bars show one or three pedals filling as pressed	partial	crates/nord-gui/src/modern_ui/overlays/pedal_meter.rs#bars_follow_the_pedal_positions	app Pedal tab; always three bars, also for a single pedal (PR #1798)
 M60-12	60	Pedal menu - sustain pedal	SP-2 and triple pedals support half damping	tested	crates/nord-core/src/engine/tests_pedals.rs#half_pedal_band_slows_piano_release	
 M60-13	60	Pedal menu - sustain pedal	SP-2 and triple pedals support pedal noise	untested	crates/nord-core/src/piano.rs#silence_pedal_noise	noise exists in the engine; not gated by the sustain pedal type
 M60-14	60	Pedal menu - sustain pedal	Triple Pedal 2 jack is unaffected by the Sustain Type setting	tested	crates/nord-core/src/engine/pedal_assign.rs#tp1_is_sustain_only_when_not_selected_or_when_a_tp2_is_attached	
 M60-15	60	Pedal menu - sustain pedal	TP-1 Left and Mid function settings (same list as TP-2 without Control), only when Type is TP-1	partial	crates/nord-gui/src/audio/edits/settings/pedal.rs#triple_pedal_choices_cover_the_whole_list	no TP-1 Left/Mid input in the app (CC66/67 drive the TP-2 functions); rows shown regardless of Type
 M60-16	60	Pedal menu - sustain pedal	Right pedal function: Sustain (default), Sus+Rotor Hold, Sus+Rotor Toggle	untested	crates/nord-core/src/engine/pedals.rs#route_sustain	
 M60-17	60	Pedal menu - triple pedal 2	Left pedal default Una Corda, Middle default Sostenuto	tested	crates/nord-core/src/engine/pedal_assign.rs#defaults_are_una_corda_and_sostenuto_and_leave_cc_behaviour_alone	
-M60-18	60	Pedal menu - triple pedal 2	Left/Middle: Panel Assigned follows Mst Clk tap, Layer Scene II, synth vibrato or PED pump lit on panel	partial	crates/nord-core/src/engine/pedal_assign.rs#panel_assigned_resolves_to_the_lit_panel_function	only Mst Clk tap is set from the panel; PR #1794 follows the other lit functions
+M60-18	60	Pedal menu - triple pedal 2	Left/Middle: Panel Assigned follows Mst Clk tap, Layer Scene II, synth vibrato or PED pump lit on panel	partial	crates/nord-core/src/engine/pedal_panel.rs#vibrato_and_pump_in_ped_mode_are_followed_together	opt-in --pedal-follows-panel (ASSUMED, PR #1794); no Layer Scene II panel switch
 M60-19	60	Pedal menu - triple pedal 2	Left/Middle: Layer Scene Hold and Layer Scene Toggle	tested	crates/nord-core/src/engine/pedal_assign.rs#layer_scene_rotor_and_program_functions_act_on_edges	
 M60-20	60	Pedal menu - triple pedal 2	Left/Middle: Pump	tested	crates/nord-core/src/engine/tests_wah_pedal.rs#a_press_restarts_the_firmware_routine_of_a_loaded_ped_pump	default since D1792
 M60-21	60	Pedal menu - triple pedal 2	Left/Middle: Mst Clk Tap	tested	crates/nord-core/src/engine/pedal_assign.rs#four_taps_set_the_master_clock	
