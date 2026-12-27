@@ -3,34 +3,39 @@
 
 use super::{short_name, BackupLibraryState};
 use crate::panel::Stage4PanelState;
-use nord_core::cbin::ProgramDecoded;
+use nord_core::cbin::{ProgramDecoded, ProgramSoundRefs, SectionPreset};
+
+/// Library entries of Piano A, B and Synth A, B, C.
+pub type SoundKeys = [Option<String>; 5];
+
+fn keys(refs: ProgramSoundRefs) -> SoundKeys {
+    [
+        refs.piano_a,
+        refs.piano_b,
+        refs.synth_a,
+        refs.synth_b,
+        refs.synth_c,
+    ]
+}
 
 impl BackupLibraryState {
-    /// Names the sounds of Piano A, B and Synth A, B, C: the entry picked by hand, else the one
-    /// `program` names. Without an open library nothing is changed.
-    pub fn name_sounds(
-        &self,
-        panel: &mut Stage4PanelState,
-        program: Option<&ProgramDecoded>,
-        picks: &[Option<String>; 5],
-    ) {
+    /// The entries `program` names, as far as the open banks hold them.
+    pub fn program_sound_keys(&self, program: &ProgramDecoded) -> SoundKeys {
+        keys(self.resolve_refs(0, |a| a.resolve_program_sounds(program)))
+    }
+
+    /// The entries `preset` names, in the order of the banks (layer A of the file first).
+    pub fn preset_sound_keys(&self, preset: &SectionPreset) -> SoundKeys {
+        keys(self.resolve_refs(0, |a| preset.resolve_sounds(a)))
+    }
+
+    /// Shows the names of `sounds` on the panel. Without an open library nothing is changed.
+    pub fn name_sounds(&self, panel: &mut Stage4PanelState, sounds: SoundKeys) {
         if !self.is_open() {
             return;
         }
-        let refs = program
-            .map(|p| self.resolve_refs(0, |a| a.resolve_program_sounds(p)))
-            .unwrap_or_default();
-        let named = [
-            refs.piano_a,
-            refs.piano_b,
-            refs.synth_a,
-            refs.synth_b,
-            refs.synth_c,
-        ];
-        let mut names = named
+        let mut names = sounds
             .into_iter()
-            .zip(picks)
-            .map(|(entry, pick)| pick.clone().or(entry))
             .map(|entry| entry.map(|e| short_name(&e).to_string()));
         let mut next = || names.next().flatten();
         panel.loaded_piano_name = next();
@@ -47,7 +52,7 @@ mod tests {
     use nord_core::cbin::nord_name_hash;
 
     #[test]
-    fn the_program_and_the_hand_picks_name_the_sounds() {
+    fn the_entries_of_a_program_are_shown_by_name() {
         let meta = b"<backup file_version=\"1\" backup_format_version=\"1\" product_id=\"46\"/>";
         let zip = build_synthetic_zip_stored(&[
             ("meta.xml", meta),
@@ -59,13 +64,13 @@ mod tests {
         let mut panel = Stage4PanelState::default();
         let mut program = ProgramDecoded::default();
         program.piano.layer_a.name_hash = nord_name_hash("Test Grand");
-        let mut picks: [Option<String>; 5] = Default::default();
-        lib.name_sounds(&mut panel, Some(&program), &picks);
+        lib.name_sounds(&mut panel, lib.program_sound_keys(&program));
         assert_eq!(panel.loaded_piano_name, None, "no library, no names");
 
         lib.open_backup_path(&path).expect("open");
-        picks[1] = Some("Piano/Upright/Picked.npno".into());
-        lib.name_sounds(&mut panel, Some(&program), &picks);
+        let mut sounds = lib.program_sound_keys(&program);
+        sounds[1] = Some("Piano/Upright/Picked.npno".into());
+        lib.name_sounds(&mut panel, sounds);
         let _ = std::fs::remove_file(&path);
         assert_eq!(panel.loaded_piano_name.as_deref(), Some("Test Grand"));
         assert_eq!(panel.loaded_piano_b_name.as_deref(), Some("Picked"));

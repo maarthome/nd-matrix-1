@@ -65,7 +65,8 @@ pub struct EditorState {
     pub(super) recorded_rev: u32,
     /// Restore count, saved sound and library layout the panel was last brought up to
     /// (`library_sync::show_saved_sound`).
-    pub(super) shown_sound: Option<(u32, Option<SavedSound>, u32)>,
+    /// The last flag: the sound names on screen follow the saved sound.
+    pub(super) shown_sound: Option<(u32, Option<SavedSound>, u32, bool)>,
     /// Whether the user closed the blurry-window notice (`stretch_notice.rs`).
     pub(super) stretch_dismissed: bool,
     /// Whether `apply_modern_visuals` has been applied to the `egui::Context` yet.
