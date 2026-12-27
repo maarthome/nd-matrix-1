@@ -37,6 +37,7 @@ pub mod synth_tabs;
 pub mod synth_view;
 pub mod synth_voice;
 pub mod theme;
+mod toast;
 pub mod widgets;
 pub mod zones;
 
@@ -47,7 +48,7 @@ use crate::audio::AudioHandle;
 use crate::library::BackupLibraryState;
 use crate::os_update_panel::OsUpdatePanel;
 use crate::panel::Stage4PanelState;
-use egui::{Color32, CornerRadius, Stroke, Vec2};
+use egui::{Color32, Stroke};
 use shell::{render_morph_ribbon, render_setup_banner, render_top_bar};
 use theme::{ACCENT_FX, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH};
 use widgets::chip_button;
@@ -285,24 +286,7 @@ pub fn render_modern_ui(
         if let Some(left) = modern.toast_remaining(now) {
             ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
         }
-        egui::Area::new(egui::Id::new("ndm1_toast"))
-            .anchor(egui::Align2::RIGHT_BOTTOM, Vec2::new(-16.0, -16.0))
-            .order(egui::Order::Tooltip)
-            .show(ctx, |ui| {
-                egui::Frame::NONE
-                    .fill(theme::bg_surface())
-                    .stroke(Stroke::new(1.0_f32, ACCENT_FX))
-                    .corner_radius(CornerRadius::same(6))
-                    .inner_margin(egui::Margin::symmetric(12, 6))
-                    .show(ui, |ui| {
-                        ui.label(
-                            egui::RichText::new(msg)
-                                .size(10.5)
-                                .strong()
-                                .color(theme::text_primary()),
-                        );
-                    });
-            });
+        toast::show(ctx, msg);
     }
 }
 
@@ -330,7 +314,7 @@ mod tests {
             let raw = egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
                     egui::Pos2::ZERO,
-                    Vec2::new(width, 900.0),
+                    egui::Vec2::new(width, 900.0),
                 )),
                 ..Default::default()
             };
