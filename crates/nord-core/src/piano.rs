@@ -888,7 +888,8 @@ pub struct PianoLayer {
     /// skip it. Default `false` (D22).
     pub firmware_extra_mute: bool,
     /// Harpsichord velocity response: `X >> 2` (`npno_level::XLaw`), the ARM's law for class 7
-    /// (VERIFIED, `docs/research/piano-harpsichord.md`). Default `true` (D1757);
+    /// (VERIFIED: test `harpsichord_words_equal_the_arm`, `docs/research/piano-harpsichord.md`).
+    /// Default `true` (D1757);
     /// `--legacy-piano-harpsichord-touch` turns it off.
     pub firmware_harpsichord_touch: bool,
     /// Soft Release from the sound's own data: key-up level table and release codes, nothing on
