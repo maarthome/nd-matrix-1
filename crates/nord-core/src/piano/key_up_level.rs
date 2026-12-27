@@ -13,10 +13,10 @@
 
 use super::{LoadedPianoStroke, PianoLayer};
 
-/// Loudest key-up window against the note's level at key-up (-6 dB). ASSUMED: chosen so that the
+/// Loudest key-up window against the note's level at key-up (-9 dB). ASSUMED: chosen so that the
 /// note's own release plus the key-up stays at or under the level held just before, which is what
-/// recordings show (about 0 to -4 dB).
-pub(super) const KEY_UP_RATIO: f32 = 0.5;
+/// recordings show (about 0 to -4 dB). -6 dB left more programs above it, mostly through effects.
+pub(super) const KEY_UP_RATIO: f32 = 0.35;
 /// Time constant of the note meter. ASSUMED: longer than a period of the lowest keys' second
 /// partial, short against a piano decay.
 const METER_TAU_S: f32 = 0.030;
