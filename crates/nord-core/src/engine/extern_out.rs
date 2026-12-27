@@ -129,8 +129,6 @@ pub struct ExternLayer {
     pub enabled: bool,
     /// Transmit channel `0..=15` (MIDI menu "Extern Channel", defaults 13/14/15; `None` = Off).
     pub channel: Option<u8>,
-    /// Outgoing note transposition in octaves.
-    pub octave_shift: i8,
     /// The two user controller numbers (Extern menu "CC Number 1/2", `0..=119`, default 2).
     pub cc_numbers: [u8; 2],
     /// Their values (Synth display CC VAL dials).
@@ -150,7 +148,6 @@ impl ExternLayer {
         Self {
             enabled: false,
             channel: Some(channel),
-            octave_shift: 0,
             cc_numbers: [2, 2],
             cc_values: [0, 0],
             bank_msb: None,
@@ -225,10 +222,11 @@ impl Stage4Engine {
         }
     }
 
-    /// Sends a transposed Note On; the sent note is remembered so Note Off always matches it.
+    /// Sends a Note On shifted by the layer's OCTAVE SHIFT (manual p.46); the sent note is
+    /// remembered so Note Off always matches it.
     pub(super) fn extern_note_on(&mut self, i: usize, note: u8, velocity: u8, route: NoteRoute) {
         let velocity = self.extern_velocity(i, velocity, route);
-        let shifted = i16::from(note) + 12 * i16::from(self.extern_out.layers[i].octave_shift);
+        let shifted = i16::from(note) + 12 * i16::from(self.synth_mut(i).octave_offset);
         if !(0..=127).contains(&shifted) {
             return;
         }
@@ -304,13 +302,16 @@ impl Stage4Engine {
     }
 
     /// "Send On Load": transmits the Extern layers' bank/program, CC values and volume for layers
-    /// with it on. Called by `apply_program` only (a Preset Library section load does not send).
+    /// with it on. A layer with it off sends nothing, not even the volume the program moved (manual
+    /// p.55, p.64). Called by `apply_program` only (a Preset Library section load does not send).
     /// `ASSUMED`: the values are the engine's current Extern settings; a program's own stored
     /// Extern block is not decoded yet (`docs/OPEN-QUESTIONS.md`).
     pub fn extern_send_on_load(&mut self) {
         for i in 0..3 {
             let l = self.extern_out.layers[i];
             if !l.enabled || !l.send_on_load {
+                // the next poll records the loaded level without sending it
+                self.extern_out.last_volume[i] = VOLUME_UNSET;
                 continue;
             }
             self.extern_send_program(i);
@@ -333,6 +334,7 @@ impl Stage4Engine {
     }
 
     /// Transmits CC7 when an Extern layer's fader moved (the first poll only records the value).
+    /// Every render pass polls it.
     pub fn extern_sync_volume(&mut self) {
         for i in 0..3 {
             if !self.extern_out.layers[i].enabled {

@@ -513,7 +513,6 @@ impl Stage4Engine {
 
     /// Per-block control work shared by `process_block` and `process_block_multi`.
     pub(super) fn begin_block(&mut self) {
-        self.extern_sync_volume();
         self.apply_fx_sharing();
         self.apply_organ_sharing();
     }

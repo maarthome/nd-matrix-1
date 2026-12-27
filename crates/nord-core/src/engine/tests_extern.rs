@@ -3,6 +3,9 @@
 use super::extern_out::*;
 use super::*;
 
+#[path = "tests_extern_panel.rs"]
+mod panel;
+
 fn engine() -> Stage4Engine {
     let mut e = Stage4Engine::new(48_000.0);
     e.extern_out.layers[0].enabled = true;
@@ -32,9 +35,9 @@ fn note(e: &mut Stage4Engine, on: bool, n: u8) {
 #[test]
 fn extern_layer_emits_transposed_notes_and_is_silent() {
     let mut e = engine();
-    e.extern_out.layers[0].octave_shift = 1;
+    e.synth_a.octave_offset = 1;
     note(&mut e, true, 60);
-    e.extern_out.layers[0].octave_shift = -2;
+    e.synth_a.octave_offset = -2;
     note(&mut e, false, 60);
     let out = drain(&mut e);
     assert_eq!(out[0], MidiOut::note_on(12, 72, 90));
@@ -61,8 +64,8 @@ fn extern_notes_respect_zones_and_range() {
     );
     note(&mut e, true, 72);
     assert_eq!(drain(&mut e).len(), 1);
-    e.extern_out.layers[0].octave_shift = 4;
-    note(&mut e, true, 90);
+    e.synth_a.octave_offset = 3;
+    note(&mut e, true, 100);
     assert!(drain(&mut e).is_empty(), "transposed past 127 is dropped");
 }
 
@@ -173,7 +176,7 @@ fn disabled_extern_or_off_channel_is_quiet() {
 fn extern_note_off_matches_sent_pitch_after_transpose_changes() {
     let mut e = engine();
     e.set_transpose(2);
-    e.extern_out.layers[0].octave_shift = 1;
+    e.synth_a.octave_offset = 1;
     note(&mut e, true, 60);
     e.set_transpose(-3);
     note(&mut e, false, 60);
