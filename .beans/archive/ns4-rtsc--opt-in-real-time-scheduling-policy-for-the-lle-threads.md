@@ -1,11 +1,11 @@
 ---
 # ns4-rtsc
 title: 'Opt-in real-time scheduling policy for the LLE threads'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-11-28T15:00:00Z
-updated_at: 2026-12-26T20:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-lle3
 ---
 
@@ -32,6 +32,8 @@ Linux backend, processor groups above 64 logical processors, SMT detection.
 
 2026-12-23: wired into `pass_sched::run_ticks_with` (opt-in, `NS4_RT_SCHED=1`). Open: the Windows latency measurement (owner's machine).
 
-2026-12-26 sweep: left: the Windows wake-up latency measurement; [windows-rt-scheduling](../docs/research/windows-rt-scheduling.md) still records no number.
+2026-12-26 sweep: left: the Windows wake-up latency measurement; [windows-rt-scheduling](../../docs/research/windows-rt-scheduling.md) still records no number.
 
-2026-12-26: wake-up latency measured on Windows with and without the policy ([pc-bean-items](../docs/research/pc-bean-items.md) s5, EMPIRICAL). Pinned threads landed on SMT siblings.
+2026-12-26: wake-up latency measured on Windows with and without the policy ([pc-bean-items](../../docs/research/pc-bean-items.md) s5, EMPIRICAL). Pinned threads landed on SMT siblings.
+
+2026-12-26 closed: every criterion is ticked; the Windows latency figures are in [pc-bean-items](../../docs/research/pc-bean-items.md) section 5.

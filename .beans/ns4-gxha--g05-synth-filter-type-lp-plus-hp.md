@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-26T12:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-lle1
 ---
 
@@ -35,3 +35,5 @@ Opt-in stage runs the chip cutoff and resonance words at the host rate; checked 
 2026-12-26 sweep: left: `--synth-stage3` is still off by default (`render_opts.rs`), so boxes 4 and 5 are open; the flip needs the owner. No hardware recording exists ([synth-filter-t3](../docs/research/synth-filter-t3.md)).
 
 2026-12-26 (W18): pull request 1595 makes `--synth-stage3` the default, so no second change is made here. On current main it takes Danceflr Peak MW from -20.4 to -3.3 dB of the census median ([synth-quiet-filter-w18](../docs/research/synth-quiet-filter-w18.md)). Boxes 4 and 5 close when 1595 merges.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** PR #1595 merged on 2026-12-27: `--synth-stage3` is the default (D1595), so no engine change is left for box 4. Left: `docs/specs/synth-engine.md` (the raw type 3 paragraph still says opt-in) and the G05 row of the audit (still says off), then tick boxes 4 and 5 (checked at `d6517707`).
