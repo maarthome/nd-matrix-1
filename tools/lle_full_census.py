@@ -44,6 +44,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import lle_switches
 import lle_tiers
 import lle_to_rotary
 import make_program_eeprom as mpe
@@ -283,6 +284,9 @@ def oracle_stamp(lle_dir: Path, exe: Path) -> str:
     files = [exe, *sorted(lle_dir.glob("*/*.bin"))]
     lines = [f"{p.name} {hashlib.sha256(p.read_bytes()).hexdigest()}" for p in files]
     values = {n: os.environ.get(n) or default for n, default in ORACLE_SWITCHES.items()}
+    if not lle_switches.switched_on(values["NS4_LLE_FX_FW_RATE"]):
+        # the PRU0 path runs once per tone pass, so the harness leaves it off at the half rate
+        values["NS4_LLE_PRU_DELAY"] = "0"
     lines += [f"{n}={v}" for n, v in values.items() if v]
     if lle_to_rotary.enabled():
         lines.append(f"{lle_to_rotary.ENV}=1")

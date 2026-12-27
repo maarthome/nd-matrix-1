@@ -75,6 +75,8 @@ impl FirmwareFx {
         self.delay_fb_ens |= other.delay_fb_ens;
         self.delay_time_fade |= other.delay_time_fade;
         self.delay_fb_unit_rate |= other.delay_fb_unit_rate;
+        self.reverb_call_rate |= other.reverb_call_rate;
+        self.reverb_piano_routine |= other.reverb_piano_routine;
         self.delay_analog_fw |= other.delay_analog_fw;
         self.delay_ping_pong |= other.delay_ping_pong;
         self.delay_ping_pong_analog |= other.delay_ping_pong_analog;

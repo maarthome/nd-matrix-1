@@ -10,7 +10,7 @@ Every number is **EMPIRICAL**: one deterministic run each, native against the LL
 
 ### 1.1 The programs that got worse
 
-Gaps are native minus oracle. "Dry" is effects off, which the rate does not change.
+Gaps are native minus oracle. "Dry" is effects off, which the rate does not change. Only these three programs were traced: the other worse programs and the longer tail gaps of [fx-fw-rate-census](fx-fw-rate-census.md) s3 and s4 are **not explained**.
 
 | Program | Dry level gap | Wet level gap, half rate | Wet level gap, firmware rate | Cause |
 |---|---:|---:|---:|---|
@@ -55,6 +55,8 @@ The seven factory programs with a synth Amp Sim, both sides with effects on, fir
 | Vibra Spin Whl | 13.3 / 5.1 | +5.8 / +2.7 |
 | Vintage Strings | 11.5 / 3.2 | +21.0 / +5.2 |
 | Silent Upright | oracle silent / 6.2 | oracle silent / +25.3 |
+
+The colour gap falls for every program. The level gap does not always: J3 Soul Lead goes from +4.7 to -5.0 dB, and Silent Upright, silent before, reads +25.3 dB. Neither is explained.
 
 `--dsp-threads 4` gives the same WAV as one thread (J3 Soul Lead). The chain finishing before the next pass stays ASSUMED.
 
