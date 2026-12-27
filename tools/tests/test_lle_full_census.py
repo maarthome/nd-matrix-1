@@ -151,14 +151,13 @@ def test_a_work_directory_belongs_to_one_oracle(tmp_path):
         fc.claim_work(work, fc.oracle_stamp(tmp_path / "images", exe))
 
 
-def test_the_oracle_stamp_names_the_fx_rate_switch_only_when_set(tmp_path, monkeypatch):
+def test_the_oracle_stamp_names_the_effective_fx_rate(tmp_path, monkeypatch):
     exe = tmp_path / "exe"
     exe.write_bytes(b"x")
     monkeypatch.delenv("NS4_LLE_FX_FW_RATE", raising=False)
-    plain = fc.oracle_stamp(tmp_path, exe)
-    monkeypatch.setenv("NS4_LLE_FX_FW_RATE", "1")
-    assert "NS4_LLE_FX_FW_RATE=1" not in plain
     assert "NS4_LLE_FX_FW_RATE=1" in fc.oracle_stamp(tmp_path, exe).splitlines()
+    monkeypatch.setenv("NS4_LLE_FX_FW_RATE", "0")
+    assert "NS4_LLE_FX_FW_RATE=0" in fc.oracle_stamp(tmp_path, exe).splitlines()
 
 
 def test_a_layer_with_its_own_sample_is_bound_to_that_layer() -> None:
