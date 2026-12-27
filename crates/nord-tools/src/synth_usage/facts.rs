@@ -10,6 +10,7 @@ use nord_core::synth::SynthOscMode;
 
 /// ANALOG categories in the `0x2F +15` field order (VERIFIED: ARM list builder `0xC01ADBC0`,
 /// `docs/research/synth-wave-categories.md`).
+/// Check: `the_analog_categories_are_those_of_the_arm_list_builder`.
 pub const ANALOG_CATEGORIES: [&str; 8] = [
     "PURE",
     "SUB OSC",
@@ -378,5 +379,19 @@ mod tests {
         assert_eq!(value(&f, "lfo.dest"), Some("OscPitch"));
         assert_eq!(value(&f, "lfo.rate_hz"), Some("2..8"));
         assert_eq!(value(&f, "filter.cutoff.morph"), Some("wheel"));
+    }
+
+    #[test]
+    fn the_analog_categories_are_those_of_the_arm_list_builder() {
+        let csv = include_str!("../../../../docs/research/data/synth-wave-categories.csv");
+        let mut names: Vec<String> = Vec::new();
+        for row in csv.lines().filter(|r| r.starts_with("Analog,")) {
+            let f: Vec<&str> = row.split(',').collect();
+            if f[1].parse::<usize>().unwrap() == names.len() {
+                names.push(f[2].to_uppercase());
+            }
+            assert_eq!(names[f[1].parse::<usize>().unwrap()], f[2].to_uppercase());
+        }
+        assert_eq!(names, ANALOG_CATEGORIES);
     }
 }

@@ -382,6 +382,36 @@ mod tests {
         assert_eq!(s.weights_on_slot(48), (0.0, 0.0));
     }
 
+    /// The output scale law on the bit exact Bass processor: the line amplitude of the chord at a
+    /// pinned `G` over that at `G = 0` is `1 - 0.84 G`. Needs the OS update file.
+    #[test]
+    fn output_scale_is_what_the_processor_does_to_the_chord() {
+        use crate::organ::b3_bass_fw::Machine;
+        let Some(image) = real_image() else { return };
+        let rms = |g: f32| {
+            let mut m = Machine::new();
+            m.load_image(&image.csv);
+            m.load_image(include_str!(
+                "../../../../docs/research/data/bass-fw-chord-delta.csv"
+            ));
+            m.set_programs(Some(&image.gen), &image.proc);
+            let out: Vec<f32> = (0..3_000)
+                .flat_map(|_| {
+                    m.wr(0xB_44C9, g.to_bits());
+                    m.step()
+                })
+                .collect();
+            let tail = &out[out.len() / 2..];
+            (tail.iter().map(|v| f64::from(*v).powi(2)).sum::<f64>() / tail.len() as f64).sqrt()
+        };
+        let base = rms(0.0);
+        for g in [0.2_f32, 0.4, 0.6, 0.8, 0.95] {
+            let got = rms(g) / base;
+            let law = f64::from(1.0 - G_SLOPE * g);
+            assert!((got - law).abs() < 0.01, "G {g}: {got} vs {law}");
+        }
+    }
+
     #[test]
     fn output_scale_is_the_swept_oracle_law() {
         let mut s = BassState::new(&KeyTables::synthetic());

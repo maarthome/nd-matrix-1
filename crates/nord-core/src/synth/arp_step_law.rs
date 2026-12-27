@@ -11,11 +11,17 @@
 use super::arp_pool::range_steps;
 use super::*;
 
+#[cfg(test)]
+#[path = "tests_arp_fw_words.rs"]
+mod fw_words;
+
 /// VERIFIED (listing of `0xC01E81DC`): a note above 120 is folded to `108 + (note - 120) % 12`.
+/// Check: `the_fold_of_high_notes_is_the_arm_code_of_the_note_routine` (needs `NS4_WAVE_TABLES`).
 const TOP_NOTE: u16 = 120;
 
 /// VERIFIED (listing, `check`): multiplier, increment and second-word feedback of the Random
-/// generator.
+/// generator. Check: `the_random_generator_constants_are_the_selector_words` (needs
+/// `NS4_WAVE_TABLES`).
 const RNG_MULTIPLIER: u32 = 0x0BB3_8435;
 const RNG_INCREMENT: u32 = 0x3619_636B;
 const RNG_FEEDBACK: u32 = 0x1D87_2B41;
@@ -135,6 +141,7 @@ impl SynthLayer {
                 0
             };
             // VERIFIED (ARM capture, a Mono program): one voice takes the first slot's note.
+            // Check: `a_mono_poly_arp_plays_the_first_slot`.
             let slots = if self.mono { 1 } else { keys };
             for slot in 0..slots.min(MAX_SYNTH_VOICES) {
                 self.trigger_pool_note(slot, window_position(slot, offset, keys), chord);
@@ -189,6 +196,9 @@ impl SynthLayer {
     /// VERIFIED: with a Pattern on, the pattern keeps running and only its note positions count,
     /// not rests or tied-into steps (`fields --again` with `A.gate=0xF0C` and `0x608`,
     /// `docs/research/arp-step-law.md` section 6).
+    /// The port against those runs: `kb_sync_off_keeps_the_step_count_over_a_release` and
+    /// `rests_and_ties_are_not_counted_with_or_without_keys` (`tools/arm_arp_select.py` reruns
+    /// the ARM side and needs a factory program).
     pub(super) fn step_law_free_runs(&mut self, inv_fs: f32) -> bool {
         if !self.arp_step_law || self.perf.kb_sync {
             return false;
