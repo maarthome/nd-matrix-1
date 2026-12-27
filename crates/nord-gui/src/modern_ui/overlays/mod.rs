@@ -8,6 +8,7 @@ mod browser;
 mod fw_message;
 mod inspector_layers;
 mod pedal_meter;
+mod piano_list;
 mod save;
 mod settings;
 mod setup;

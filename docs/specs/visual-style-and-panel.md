@@ -459,3 +459,14 @@ The 4-column Preset Browser (`BANKS | CATEGORIES | PRESETS | INSPECTOR`) isolate
 | Gallery | `components/gallery` renders every state headless: nothing paints outside its component, and a text snapshot per component (`UPDATE_SNAPSHOTS=1` to accept a change) |
 
 `widgets.rs` keeps the call signatures the bays use and writes each event back to their state.
+
+## 13. Modern UI Piano bay and list (manual p.24-26)
+
+| Behaviour | Ours |
+|---|---|
+| Model name | Strip header and inspector show the header name's model and size letter (`White Grand  XL`) |
+| Missing piano | After a program or Piano preset load, the type chip of each missing model flashes on the focused layer until a piano loads there. Half period 0.25 s, ASSUMED |
+| List header | Browser, Piano scope: `GRAND 2/8` (type, index of the current model, models of the type); `UPRIGHT (7)` for another type picked in the category column |
+| Dyno 1 / Dyno 2 | Dimmed unless the type is Electric or the value is already set. The engine still applies a stored value |
+| Sixth type | Labelled `Misc` |
+| TP-1 with a TP-2 attached | Settings > Pedal shows `Sustain Only` for the TP-1 Left and Mid rows (`Telemetry::tp1_sustain_only`) |

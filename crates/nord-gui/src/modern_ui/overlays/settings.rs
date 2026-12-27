@@ -1185,6 +1185,10 @@ fn render_panel_menu_items(
                 let ported = menu != PanelMenu::Organize
                     && (item.kind != ItemKind::Action || item.id == RESET_ALL);
                 setting_row(ui, item.label, |ui| {
+                    let live = audio.telemetry().latest();
+                    if super::pedal_meter::sustain_only(ui, item.id, live.get()) {
+                        return;
+                    }
                     if !ported {
                         ui.add_enabled(
                             false,
@@ -1521,6 +1525,17 @@ mod tests {
         // Memory Protect is the first toggle of System page 1.
         page(&ctx, PanelMenu::System, &mut menu, &audio, Some("ON"));
         assert!(!menu.memory_protect());
+    }
+
+    #[test]
+    fn the_pedal_page_holds_the_triple_pedal_options() {
+        let ctx = egui::Context::default();
+        let (audio, _rx) = AudioHandle::new();
+        let mut menu = MenuUi::default();
+        let texts = page(&ctx, PanelMenu::Pedal, &mut menu, &audio, None);
+        for title in ["SUSTAIN PEDAL (P.3)", "TRIPLE PEDAL FUNCTION (P.4)"] {
+            assert!(texts.iter().any(|t| t == title), "{title}: {texts:?}");
+        }
     }
 
     #[test]
