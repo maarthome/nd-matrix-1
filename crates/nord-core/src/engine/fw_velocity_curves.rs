@@ -22,10 +22,12 @@ use std::sync::Arc;
 
 /// `bank0_CODE` byte offsets of the 9 curves of 128 `i16` (OS v1.66, v1.68), and of the output
 /// tables `T_0..T_6` of 1024 bytes each. VERIFIED: fingerprints below match both images.
+/// Checked by `tests::the_os_file_reproduces_the_arm_velocities`.
 const CURVE_OFFSETS: [usize; 2] = [0x2B_3140, 0x2B_34A8];
 const TABLE_OFFSETS: [usize; 2] = [0x2B_3AB8, 0x2B_3E20];
 /// VERIFIED: the block sizes of the listing (`docs/research/system-velocity-curves.md` s2), checked
 /// by the fingerprints below over exactly these lengths.
+/// Checked by `tests::the_os_file_reproduces_the_arm_velocities`.
 const CURVES: usize = 9;
 const CURVE_BYTES: usize = CURVES * 256;
 const TABLE_LEN: usize = 1024;

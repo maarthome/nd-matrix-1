@@ -7,17 +7,25 @@
 //! stale timestamp and the hold-off the handler has before it starts to average.
 
 /// Ticks per second of the timer the handler reads. VERIFIED: `docs/research/arm-tick-timers.md`.
+/// Checked by `tests::the_interval_range_and_tick_rate_are_the_arm_ones`.
 const TICK_HZ: u64 = 24_000;
 /// Shortest and longest accepted interval in ticks. VERIFIED: the handler's range test.
+/// Checked by `tests::the_interval_range_and_tick_rate_are_the_arm_ones`.
 const MIN_TICKS: u64 = 151;
 const MAX_TICKS: u64 = 2499;
 /// Weight of the new interval and of the old average. VERIFIED: the handler object after boot.
+/// Checked by `tests::the_average_follows_the_arm_run`,
+/// `tests::eight_steady_clocks_snap_the_average`.
 const NEW: f64 = 0.04;
 const OLD: f64 = 0.96;
 /// State after boot: the average (120 BPM) and the three kept intervals. VERIFIED (same object).
+/// Checked by `tests::the_average_follows_the_arm_run`,
+/// `tests::eight_steady_clocks_snap_the_average`.
 const BOOT_AVERAGE: f64 = 500.0;
 const BOOT_RING: [u32; 3] = [0, 150, 2500];
 /// Consecutive steady clocks before the average may jump. VERIFIED (handler).
+/// Checked by `tests::the_average_follows_the_arm_run`,
+/// `tests::eight_steady_clocks_snap_the_average`.
 const SNAP_AFTER: u32 = 8;
 
 /// Beats per minute of an interval of one tick: `TICK_HZ * 60 / 24` clocks.

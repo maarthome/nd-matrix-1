@@ -8,11 +8,14 @@
 //! (`sharc-fxlive --msg 0xC2893=f1.0 --dump 0xC2892:12`, `docs/research/master-stage-clamp.md`
 //! s8). Passes: 21,701 a second (`docs/research/fx-mod-call-rate.md`).
 //! ASSUMED: a Swell pedal in Volume function writes the same gates (as for its law).
+//! Checked by `tests::the_pole_is_the_gate_units_image_word` (the pole; the oracle state runs are
+//! not repeated).
 
 use super::Stage4Engine;
 use crate::organ::FIRMWARE_FRAME_RATE_HZ;
 
 /// VERIFIED: the coefficient of the CC7 gate units, image word `0x3F7EB851`.
+/// Checked by `tests::the_pole_is_the_gate_units_image_word`.
 const POLE: f32 = f32::from_bits(0x3F7E_B851);
 /// ASSUMED: not a firmware value. -120 dB, far under anything audible. The gain takes the target
 /// once it is this close: an `f32` one-pole would stall just short of

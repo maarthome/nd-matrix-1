@@ -126,7 +126,7 @@ impl ModernUiState {
             self.load_focus(prog.layer_focus(self.scene_ii));
             self.focus_other = prog.layer_focus(!self.scene_ii);
             self.mirror_program(&prog, state.sync_knobs_on_program_load);
-            if state.program_performance {
+            if state.program_performance || state.program_kb_hold {
                 // the Hold chip keeps its own flag
                 self.synth_kb_hold = prog.global.performance.kb_hold;
             }
@@ -239,6 +239,11 @@ mod tests {
         prog.global.performance.kb_hold = true;
         let mut state = Stage4PanelState::default();
         let mut modern = ModernUiState::new(true);
+        state.apply_program(&prog);
+        modern.sync_program(&mut state);
+        assert!(modern.synth_kb_hold);
+        state.program_kb_hold = false;
+        modern.synth_kb_hold = false;
         state.apply_program(&prog);
         modern.sync_program(&mut state);
         assert!(!modern.synth_kb_hold);

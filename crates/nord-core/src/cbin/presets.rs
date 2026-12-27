@@ -316,6 +316,7 @@ pub struct GlobalProgramDecoded {
     /// `Edt_Com_kMasterClockKbdSync`, the stored value 0..=2 (header bits 43..45); read-only
     /// (`pack` keeps the stored bits). VERIFIED: value 2 restarts the clock on a key
     /// (`docs/research/pump-clock-boot-pools.md`).
+    /// Checked by `tools/arm_master_clock.py` (keyboard sync, 96 cases).
     #[serde(default)]
     pub master_clock_kbd_sync: u8,
     /// KB Hold and pitch stick switches (see [`super::program_perf`]). Filled by

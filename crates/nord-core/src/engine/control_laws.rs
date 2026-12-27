@@ -46,6 +46,8 @@ const TAPER_KNOT_AT: [u8; 9] = [1, 16, 32, 48, 64, 80, 96, 112, 127];
 /// Linear gain at [`TAPER_KNOT_AT`].
 ///
 /// VERIFIED: as [`TAPER_KNOT_AT`]; max error of the law over `v = 1..=127` is 2e-6 dB.
+/// Checked by `tools/arm_control_laws.py` (`volume`) and
+/// `test_the_rust_taper_knots_are_the_tool_knots`.
 const TAPER_KNOT_GAIN: [f32; 9] = [
     0.002_312_397_6,
     0.021_134_89,
