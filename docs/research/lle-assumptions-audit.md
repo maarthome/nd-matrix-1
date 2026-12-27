@@ -126,6 +126,8 @@ Parent `ns4-lle1`. One bean per group; each carries Context, Higher Goal, Accept
 
 A04 / A09, 2026-12-26: rings, buffers, ring depth and SEC sources of all cores are derived in [dsp-port-topology](dsp-port-topology.md); DAI decode, board wiring (OQ105), hop latency and pass phase stay open, so both rows keep their tags.
 
+A04 / A09, 2026-12-27 ([dsp-pass-phase](dsp-pass-phase.md)): A09 hop latency and pass phase are derived from the listings and ring depth (two periods per hop, three from a tone pass to the DAC); the target tag stays ASSUMED for the one frame clock behind it (OQ105). A04 `default_routes` stays ASSUMED with the difference recorded; the block assignment stays EMPIRICAL (PNO) and ASSUMED (ORG).
+
 Suggested order: A01 (1) first, it is a run and it says how much A03 and A06 matter; then the retag bean `ns4-llab` (one PR, tags only); then A03, A02, A04.
 
 ## Implications
