@@ -3,7 +3,7 @@
 
 Without this the exact engine rendered digital silence: it booted the image directory's own EEPROM
 (not the segment's program), got no sound files, and keys at tick 0 were lost. Evidence:
-`docs/research/lle-silent-programs.md`.
+`docs/research/lle-hw-compare-silence.md`.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import make_program_eeprom as mpe
 
 #: Seconds of engine time before the first note, trimmed from the render. EMPIRICAL (OS v1.66,
 #: A:64 Tiny Transistor): a key at tick 0, 1, 24 or 240 gives an all-zero host buffer, at tick
-#: 1,200 and later it sounds (`docs/research/lle-silent-programs.md`). 0.5 s also passes the
+#: 1,200 and later it sounds (`docs/research/lle-hw-compare-silence.md`). 0.5 s also passes the
 #: piano library bind at ARM tick 900.
 LEAD_S = 0.5
 
@@ -75,7 +75,7 @@ def sound_args(
 
     A piano needs the file twice: ``--library`` binds it on the ARM and ``--npno`` is the sample
     DSP's flash. ``NS4_LLE_IIR_ACCEL=1`` runs the piano's post stage filter; without it the
-    stage is silent (`docs/research/lle-silent-programs.md`).
+    stage is silent (`docs/research/lle-hw-compare-silence.md`).
     """
     sounds = check_sounds(seg)
     flags: list[str] = []
