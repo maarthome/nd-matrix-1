@@ -21,6 +21,7 @@ pub use sample_dyn::SampleDynamics;
 
 mod arp;
 mod arp_gate;
+mod arp_late_key;
 mod arp_midi;
 mod arp_order;
 mod arp_pool;
@@ -756,6 +757,11 @@ pub struct SynthLayer {
     /// (`arp_step_law.rs`, `docs/research/arp-step-law.md`). On by default since D1668;
     /// `--legacy-synth-arp-step-law` turns it off.
     pub arp_step_law: bool,
+    /// The ARM's late first key: within 10 ms after a note-on step the first key of an empty chord
+    /// plays that step (`arp_late_key.rs`, `docs/research/arp-late-key.md`). Needs
+    /// `arp_step_law`. On by default since D1799; `--legacy-synth-arp-late-key` turns it off.
+    pub arp_late_key: bool,
+    arp_note_step: Option<arp_late_key::NoteStep>,
     /// Program direction (`0` Up, `1` Down, `2` Up/Down, `3` Random), which Poly also walks
     /// under `arp_step_law`.
     pub arp_direction: u8,
@@ -863,6 +869,7 @@ impl SynthLayer {
             sample_silence: false,
             knob_words: false,
             arp_accent_law: false,
+            arp_late_key: false,
             arp_firmware_gate: false,
             gate_pattern_start: false,
             glide_law: false,
@@ -1036,6 +1043,8 @@ impl SynthLayer {
             arp_firmware_walk: true,
             arp_range_law: true,
             arp_step_law: true,
+            arp_late_key: true,
+            arp_note_step: None,
             arp_direction: 0,
             arp_law_rng: Default::default(),
             arp_accent_law: true,

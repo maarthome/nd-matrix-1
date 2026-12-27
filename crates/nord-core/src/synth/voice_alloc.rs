@@ -13,6 +13,8 @@ impl SynthLayer {
     pub fn note_on_with_gain(&mut self, note: u8, velocity: u8, gain: f32) {
         let note_idx = (note as usize).min(127);
         self.on_key_down(note_idx);
+        // after `on_key_down`: KB Hold has dropped the latched chord a new key replaces
+        let first_of_chord = !self.held_keys.contains(&true);
         self.held_keys[note_idx] = true;
         self.held_velocities[note_idx] = velocity.clamp(1, 127);
         self.held_gains[note_idx] = gain.clamp(0.0, 1.0);
@@ -20,6 +22,9 @@ impl SynthLayer {
             .press(note_idx, velocity.clamp(1, 127), self.age_frame);
 
         if self.arp_consumes_notes() {
+            if first_of_chord {
+                self.play_late_key(note_idx as u8);
+            }
             return;
         }
 

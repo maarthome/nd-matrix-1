@@ -84,6 +84,7 @@ impl SynthLayer {
         self.arp_accent_law = old.arp_accent_law;
         self.set_arp_range_law(old.arp_range_law);
         self.set_arp_step_law(old.arp_step_law);
+        self.arp_late_key = old.arp_late_key;
         // samples and velocity
         self.sample_kernel_by_key = old.sample_kernel_by_key;
         self.sample_zone_fw = old.sample_zone_fw;
