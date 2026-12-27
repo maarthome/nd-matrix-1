@@ -13,7 +13,9 @@
 //!   produced;
 //! - frames produced in tick `t` reach their destination at the end of tick `t`, so a consumer
 //!   sees them from tick `t + 1` on: one pass of latency per hop, whatever the node order, which
-//!   keeps the result independent of how the nodes are scheduled (sequential here, threads later);
+//!   keeps the result independent of how the nodes are scheduled (sequential here, threads later).
+//!   ASSUMED simplification: the firmware's two half rings give a chip to chip hop two periods
+//!   (`docs/research/dsp-pass-phase.md` s2), a constant delay this bus does not model;
 //! - several routes into one destination add sample by sample, each times its `gain`;
 //! - [`Dest::Host`] appends to the host stereo buffer, which is the system output.
 //!
@@ -88,15 +90,19 @@ pub trait BusNode: Send {
     }
     /// Gives an SY node an external memory image behind its external-port DMA chain: `words` as the
     /// logical sample flash words from `logical_start` on, in pages behind an identity page table
-    /// (`periph::epchain::load_pages`, ASSUMED table), the staging refill stand-in off and no PCM
-    /// feed (the chain delivers the packed stream to the unpacker). `false` when the node is not
-    /// an SY.
+    /// (`periph::epchain::load_pages`, ASSUMED table) and no PCM feed (the chain delivers the
+    /// packed stream to the unpacker). It replaces what was loaded before. `false` when the node
+    /// is not an SY.
     fn set_chain_stream(&mut self, _logical_start: u32, _words: &[u32]) -> bool {
+        false
+    }
+    /// [`BusNode::set_chain_stream`] that keeps what is loaded, for a further file.
+    fn add_chain_stream(&mut self, _logical_start: u32, _words: &[u32]) -> bool {
         false
     }
     /// Loads `words` into the external-port memory of an SY node at word address `base` (the bank 3
     /// window, `0x0C00_0000`, plus a physical page offset), leaving its page table to the ARM, and
-    /// switches the staging refill and PCM feeds off (the chain delivers the data). `false` when
+    /// switches the PCM feeds off (the chain delivers the data). `false` when
     /// the node is not an SY.
     fn load_ext(&mut self, _base: u32, _words: &[u32]) -> bool {
         false
@@ -159,6 +165,12 @@ pub trait BusNode: Send {
     /// output frames, which are at twice the frame rate, reduced to the 2 of the tick. `false` when
     /// the node is not an FX core node.
     fn set_fx_fw_rate(&mut self, _on: bool) -> bool {
+        false
+    }
+    /// Leaves the half-selector word of a core node (the FX ping selector, PNO core 1's ping-pong
+    /// pointer) to the caller, who moves the rings over the SPORT DMA model; `false` when the node
+    /// has no core.
+    fn set_dma_select(&mut self, _on: bool) -> bool {
         false
     }
     /// Writes `words` into the node's `DM` from word `at` on, as a serial receive DMA of another

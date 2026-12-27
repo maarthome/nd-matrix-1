@@ -142,7 +142,7 @@ pub(crate) fn attach(engine: &mut Stage4Engine, env: Option<&str>) {
 }
 
 #[cfg(test)]
-pub(super) mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::synth::{PTable, StageWords, SynthLayer};
 
@@ -160,7 +160,7 @@ pub(super) mod tests {
     }
 
     /// Tables of made-up words, with the lane phases of `lanes_from_sram`'s layout.
-    pub(in crate::synth) fn made_up() -> StartPhases {
+    pub(crate) fn made_up() -> StartPhases {
         let mut m = sram();
         for c in 0..CHANNELS as u32 {
             for i in 0..LANE_WORDS as u32 {

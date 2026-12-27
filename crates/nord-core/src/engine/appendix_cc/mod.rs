@@ -1,6 +1,6 @@
 //! Controllers of manual Appendix II (p.68-70) received on top of `midi_dispatch.rs`: octave
 //! shifts, Synth pans, glide, oscillator, envelopes, LFO rate and amount, and the arpeggiator.
-//! Spec: `docs/specs/midi-and-control.md` section 3.3; default on (`--legacy-appendix-cc`).
+//! Spec: `docs/specs/midi-and-control.md` section 3.3; opt-in (`--firmware-appendix-cc`, D1877).
 //!
 //! VERIFIED (which parameter each number writes): the ARM run of `tools/arm_midi_cc.py` on OS
 //! v1.66, `docs/research/data/midi-cc-firmware.csv`; ranges from
@@ -13,6 +13,7 @@ mod envelope;
 mod tune;
 pub(super) use tune::TuneParts;
 
+use super::firmware_cc::knob;
 use super::*;
 use crate::cbin::synth_arp::SynthArpDecoded;
 use crate::cbin::LFO_RATE_HZ_TABLE;
@@ -47,19 +48,12 @@ const ARP_RANGE: u8 = 76;
 const ARP_RUN: u8 = 77;
 const LFO_RATE: u8 = 79;
 
-/// The parameter value of a 7-bit controller value for a range `min..=max`:
-/// `min + floor(v * (max - min + 1) / 128)`.
-///
-/// ASSUMED for the controllers of this module: the law is measured on CC45 / 46 / 58
-/// (`docs/research/undocumented-midi-cc.md`) and on every NRPN of at most 128 steps
-/// (`docs/research/midi-cc-firmware.md`), not on these numbers one by one. A full 0..127 sweep of
-/// each in the ARM harness would confirm it. Ranges of 128 steps take the raw value.
-fn knob(value: u8, min: i16, max: i16) -> i16 {
-    min + (i16::from(value.min(127)) * (max - min + 1)) / 128
-}
-
 /// An octave shift of the firmware range `-6..=6`, held to what the engine layer plays.
-fn octave(value: u8, reach: i16) -> i8 {
+///
+/// ASSUMED for the controllers of this module: the value law [`knob`] is measured on CC45 / 46 / 58
+/// (`docs/research/undocumented-midi-cc.md`) and on every NRPN of at most 128 steps, not on these
+/// numbers one by one. A full 0..127 sweep of each in the ARM harness would confirm it.
+fn octave(value: u8, reach: i32) -> i8 {
     knob(value, -6, 6).clamp(-reach, reach) as i8
 }
 
@@ -86,8 +80,8 @@ impl Stage4Engine {
                 morph.osc_ctrl.base = norm;
                 set_osc_ctrl(&mut self.synth_a, norm, morph.pulse_base);
             }
-            TUNE_COARSE => self.tune_cc(Some(knob(v, -24, 24)), None),
-            TUNE_FINE => self.tune_cc(None, Some(knob(v, -50, 50))),
+            TUNE_COARSE => self.tune_cc(Some(knob(v, -24, 24) as i16), None),
+            TUNE_FINE => self.tune_cc(None, Some(knob(v, -50, 50) as i16)),
             OSC_ATTACK | OSC_DECAY | OSC_RELEASE | AMP_ATTACK | AMP_DECAY | AMP_RELEASE
             | FILTER_ATTACK | FILTER_DECAY | FILTER_RELEASE => self.envelope_cc(controller, v),
             FILTER_ENV_AMOUNT => {
@@ -165,7 +159,9 @@ mod tests {
     }
 
     pub(super) fn engine() -> Stage4Engine {
-        Stage4Engine::new(48_000.0)
+        let mut e = Stage4Engine::new(48_000.0);
+        e.appendix_midi_cc = true;
+        e
     }
 
     #[test]
@@ -173,7 +169,7 @@ mod tests {
         assert_eq!([0, 64, 127].map(|v| knob(v, -60, 60)), [-60, 0, 60]);
         assert_eq!([0, 64, 127].map(|v| knob(v, -24, 24)), [-24, 0, 24]);
         assert_eq!([0, 63, 64, 127].map(|v| knob(v, 0, 1)), [0, 0, 1, 1]);
-        assert!((0..128).all(|v| knob(v, 0, 127) == i16::from(v)));
+        assert!((0..128).all(|v| knob(v, 0, 127) == i32::from(v)));
     }
 
     #[test]
@@ -246,9 +242,8 @@ mod tests {
     }
 
     #[test]
-    fn the_opt_out_the_ctrl_filter_and_the_channel_block_them() {
-        let mut off = engine();
-        off.appendix_midi_cc = false;
+    fn the_default_the_ctrl_filter_and_the_channel_block_them() {
+        let mut off = Stage4Engine::new(48_000.0);
         let mut send_only = engine();
         send_only.midi_menu.ctrl = MidiMode::Send;
         for e in [&mut off, &mut send_only] {
@@ -265,17 +260,23 @@ mod tests {
     }
 
     #[test]
-    fn they_are_on_by_default_and_the_legacy_flags_reach_the_engine() {
+    fn they_are_off_by_default_and_the_flag_reaches_the_engine() {
         use crate::render_opts::FirmwareOptions;
-        let flag = ["--legacy-appendix-cc".to_string()];
-        let off = FirmwareOptions::from_args(&flag).unwrap();
-        assert!(!off.appendix_cc && off.summary().contains("legacy-appendix-cc"));
-        assert!(!FirmwareOptions::legacy_all().appendix_cc);
-        assert!(FirmwareOptions::firmware_all().appendix_cc);
-        let mut e = engine();
-        off.apply_to(&mut e);
+        for o in [
+            FirmwareOptions::default(),
+            FirmwareOptions::firmware_all(),
+            FirmwareOptions::legacy_all(),
+        ] {
+            assert!(!o.appendix_cc);
+        }
+        let flag = ["--firmware-appendix-cc".to_string()];
+        let on = FirmwareOptions::from_args(&flag).unwrap();
+        assert!(on.appendix_cc && on.summary().contains("firmware-appendix-cc"));
+        let mut e = Stage4Engine::new(48_000.0);
         assert!(!e.appendix_midi_cc);
-        FirmwareOptions::default().apply_exact(&mut e);
+        on.apply_to(&mut e);
         assert!(e.appendix_midi_cc);
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(!e.appendix_midi_cc);
     }
 }
