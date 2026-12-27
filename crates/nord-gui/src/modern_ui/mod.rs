@@ -20,6 +20,7 @@ pub mod layer_ops;
 pub mod layer_views;
 pub mod menu_persist;
 mod meter;
+pub mod midi_learn_panel;
 pub mod overlays;
 pub mod persist;
 pub mod preset_undo;
@@ -68,6 +69,10 @@ pub fn render_modern_ui(
     shortcuts::handle(ctx, state, modern, os_update.is_loaded());
     modern.sync_program(state);
     audio.midi_learn().show(ctx, state);
+    // A Learn left waiting after Settings closed would bind the next stray movement.
+    if !modern.settings_open {
+        audio.midi_learn().cancel();
+    }
     audio.set_midi_options(modern.follow_midi_clock, modern.extern_arp);
     if let Some(bpm) = audio.take_clock_tempo() {
         modern.bpm = bpm;
