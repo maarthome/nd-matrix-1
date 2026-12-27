@@ -10,6 +10,9 @@ use super::{wave_stage_sample, Super24Tables, WaveBankState, WaveWords};
 
 /// VERIFIED: stage samples per SY frame (4 per pass of 2 frames, `docs/research/fm-banks-1-2.md`
 /// s1); the FM stream uses the same rate.
+/// Checked by `a_48_khz_host_reads_the_stage_at_its_own_rate` (the factor 2), with the parts in
+/// `test_phase_advances_by_four_increments_per_pass` (4 per pass, the oracle equal model) and
+/// `settled_tables_fit_two_frames_per_pass_on_every_knob` (2 frames per pass, D237).
 const STAGE_PER_SY: f32 = 2.0;
 /// ASSUMED: bound on the stage samples per host sample (a host rate under about 11 kHz plays
 /// flat), so a degenerate increment cannot stall the audio thread.

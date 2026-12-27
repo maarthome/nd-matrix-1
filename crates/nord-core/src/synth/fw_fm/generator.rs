@@ -33,7 +33,8 @@ const LN2_12: f32 = f32::from_bits(0x3D6C_9820);
 const FADE_TOP: f64 = f64::from_bits(0x3FE6_1E69_6800_0000);
 const FADE_GAIN: f64 = f64::from_bits(0x4001_5C5D_6A14_2504);
 /// VERIFIED (run, firmware table `0xC02F9E88 + 44 t`, offsets `0xEC, 0xF8, 0x10C, 0x110, 0x114`):
-/// per-type words `c18, c1c, c20, c24, c28`.
+/// per-type words `c18, c1c, c20, c24, c28`,
+/// checked against OS v1.66 by `the_type_words_are_the_arm_table`.
 const TYPE_WORDS: [[u32; 5]; TYPES] = [
     [0x0, 0x4150_0000, 0x3F80_0000, 0x3F80_0000, 0x3F80_0000],
     [0x3EC7_AE14, 0x0, 0x3F80_0000, 0x3F80_0000, 0x3F80_0000],
@@ -201,5 +202,23 @@ mod tests {
         }
         assert_eq!(n, 5 * (25 + 61));
         assert!(partial_words(1, 25).is_none() && partial_words(2, 61).is_none());
+    }
+
+    #[test]
+    fn the_type_words_are_the_arm_table() {
+        crate::synth::tests_image::for_each_image(|img| {
+            if img.ver != 166 {
+                return; // the ARM table moved in other versions
+            }
+            for (t, row) in TYPE_WORDS.iter().enumerate() {
+                for (o, want) in [0xEC, 0xF8, 0x10C, 0x110, 0x114].into_iter().zip(row) {
+                    assert_eq!(
+                        img.arm(0xC02F_9E88 + 44 * t as u32 + o),
+                        *want,
+                        "{t} {o:#x}"
+                    );
+                }
+            }
+        });
     }
 }

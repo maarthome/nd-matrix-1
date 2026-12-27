@@ -15,12 +15,19 @@
 //! | `pos` (W) | `semi 2^24` clipped to `+-0x58000000` (`DM(0xC1478)`), `semi = midi - 60` (zero at MIDI 60; the DSP writes `DM(0xC2716) = (midi - 60) 2^24` from the controller word, run) | VERIFIED |
 //! | `x` | `P[-5]` (`DM(I2-5)`, same P-block indexing as `ratio`/`weights`/`gain`); the FM apply never writes it (`data/synth-p-words.csv`) and a fresh LLE boot reads `0`, not `0.2` | ASSUMED, re-examined (D305, see [`X_DEFAULT`]): kept at `0.2` (no reproducible alternative, see the constant's doc) |
 //! | band table | `fm_table_for(type, a4, a8)` of the wave (`generator.rs`, bit exact); `FmVoice::select(bank, category, wave)` | VERIFIED (run, 30 of 30 variants) |
+//!
+//! Checks of the rows: `the_stage_inputs_are_the_captured_p_word_rows`,
+//! `select_writes_the_wave_ratio_into_the_first_arm_word`,
+//! `pitch_term_of_midi_60_matches_the_captured_0_006028`,
+//! `position_word_is_zero_at_midi_60_and_one_semitone_is_2_pow_24` and
+//! `captured_cases_match_within_one_ulp`.
 
 use super::generator::{fm_table_for, partial_words, scale};
 use super::{fm_stage1, fm_stage2, fm_table, FmInputs, FmState, FmTable};
 use crate::synth::p_words::{words_of_type, PWords};
 
-/// VERIFIED: SY frame rate `44,444,000 / 1024` (ARM literal `0x47298A58`, `organ/lane_mix.rs`).
+/// VERIFIED: SY frame rate `44,444,000 / 1024` (ARM literal `0x47298A58`, `organ/lane_mix.rs`), checked by
+/// `the_frame_rate_and_the_position_word_scale_are_in_the_image`.
 pub const F_SY: f64 = 43_402.343_75;
 /// ASSUMED, corrected address (2026-12-20, `docs/research/lle-synth-fm-wavetable-gaps.md` s3.1):
 /// D305 probed `DM(0xC1695)` (`P[-5]`), which is always `0.0` for types 49..53. Disassembly of
@@ -30,9 +37,12 @@ pub const F_SY: f64 = 43_402.343_75;
 /// peak `0.4975`) while `DM(0xC1695) = 0.0`. `X_DEFAULT` stays `0.2` for standalone callers until
 /// the live ARM/DSP writer of `DM(0xC1F91)` is traced (defaults unchanged).
 pub const X_DEFAULT: f32 = 0.2;
-/// VERIFIED (pitch stage listing `0x24C4FC`): one semitone in the position word.
+/// VERIFIED (pitch stage listing `0x24C4FC`): one semitone in the position word: the table index is
+/// the field from bit 23 and one entry is 1/24 octave, checked by
+/// `the_frame_rate_and_the_position_word_scale_are_in_the_image`.
 pub const W_PER_SEMITONE: f64 = 16_777_216.0;
-/// VERIFIED (`docs/research/synth-stage-equations.md` s pitch sum, `DM(0xC1478)`): clip of the pitch sum.
+/// VERIFIED (`docs/research/synth-stage-equations.md` s pitch sum, `DM(0xC1478)`): clip of the pitch sum, checked
+/// by `the_frame_rate_and_the_position_word_scale_are_in_the_image`.
 pub const W_CLIP: i64 = 0x5800_0000;
 /// Lowest ARM word index `P[-257]` of the `DM(I1-29 ..)` block.
 const ARM_FIRST: i32 = -257;
@@ -160,6 +170,7 @@ impl FmVoice {
         // VERIFIED: the strip apply `0xC01CE7D8` writes the wave ratio `Sc` of the table
         // generator to `DM(0xC1599)` = `arm[0]` and changes no other stage word (ARM harness, all
         // 5 x 86 waves, 2 ulp; LLE on four programs; `docs/research/fm-banks-1-2.md` s11).
+        // Checked by `select_writes_the_wave_ratio_into_the_first_arm_word`.
         v.inp.arm[0] = scale(a4, a8);
         Some(v)
     }
@@ -278,5 +289,53 @@ mod tests {
             (0..16).flat_map(|_| v.render4()).collect::<Vec<_>>()
         };
         assert_ne!(run(2), run(9));
+    }
+
+    #[test]
+    fn the_stage_inputs_are_the_captured_p_word_rows() {
+        const CSV: &str = include_str!("../../../../../docs/research/data/synth-p-words.csv");
+        for ty in FIRST_FM_TYPE..=LAST_FM_TYPE {
+            let word = |p: i32| {
+                let (ty, p) = (ty.to_string(), p.to_string());
+                CSV.lines()
+                    .map(|l| l.split(',').collect::<Vec<_>>())
+                    .find(|f| f.len() > 5 && f[..3] == [&ty, "0", "0"] && f[4] == p)
+                    .map_or(0, |f| {
+                        u32::from_str_radix(f[5].trim_start_matches("0x"), 16).unwrap()
+                    })
+            };
+            let inp = inputs_for(ty).expect("captured type");
+            let bits = |i: i32, v: f32| assert_eq!(v.to_bits(), word(i), "type {ty} P[{i}]");
+            for (k, v) in inp.ratio.iter().flatten().enumerate() {
+                bits(-32 + k as i32, *v);
+            }
+            for (k, v) in inp.weights.iter().enumerate() {
+                bits(-16 + k as i32, *v);
+            }
+            for (k, v) in inp.arm.iter().enumerate() {
+                bits(-257 + k as i32, *v);
+            }
+            bits(16, inp.gain[0]);
+            bits(17, inp.gain[1]);
+        }
+    }
+
+    #[test]
+    fn the_frame_rate_and_the_position_word_scale_are_in_the_image() {
+        crate::synth::tests_image::for_each_image(|img| {
+            assert!(img.arm_has((F_SY as f32).to_bits()));
+            assert_eq!(i64::from(img.dm(0xC1478)), W_CLIP);
+            // the index field starts at bit 23 (`len << 6 | pos`)
+            let pos = img.dm(0xC147A) & 0x3F;
+            assert_eq!(pos, 23);
+            let table = img.dm(0xC1476);
+            let entry = |i: u32| f64::from(f32::from_bits(img.dm(table + i)));
+            for i in 0..24 {
+                let step = entry(i + 1) / entry(i);
+                assert!((step - 2f64.powf(1.0 / 24.0)).abs() < 5e-6, "{i}: {step}");
+            }
+            // two entries of 2^23 each make one semitone
+            assert_eq!(W_PER_SEMITONE, f64::from(2u32 << pos));
+        });
     }
 }

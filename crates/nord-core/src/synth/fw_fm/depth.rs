@@ -3,7 +3,8 @@
 //! Knob and LFO follow [`crate::synth::fw_osc_ctrl`] (`docs/research/synth-osc-ctrl-law.md`; the
 //! stage reads `DM(-5, I2)`). VERIFIED (LLE `pno2:0xC1F91`, `docs/research/fm-wave-lle-compare.md`
 //! s3) on top of it: a negative Osc Env Amount reads inverted, `|amount| * (1 - level)`, and with
-//! Osc Env velocity the whole envelope term is scaled by the key byte factor.
+//! Osc Env velocity the whole envelope term is scaled by the key byte factor. Checked against
+//! the LLE readings by `the_law_reproduces_the_lle_readings`.
 
 use crate::synth::fw_osc_ctrl::{ctrl_words, env_term};
 use crate::synth::fw_velocity::{filter_factor, key_byte};

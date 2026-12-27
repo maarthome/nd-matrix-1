@@ -268,6 +268,8 @@ mod tests_fw_wave_level;
 #[cfg(test)]
 mod tests_hw_saw_golden;
 #[cfg(test)]
+mod tests_image;
+#[cfg(test)]
 mod tests_knob_select;
 #[cfg(test)]
 mod tests_osc_lfo;
