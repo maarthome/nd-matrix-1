@@ -29,7 +29,10 @@ pub fn enabled(value: Option<&str>) -> bool {
 /// Whether a value of [`FX_FW_RATE_ENV`] asks for the firmware rate by name, for `lle_golden`,
 /// whose pins keep the half rate unless asked.
 pub fn requested(value: Option<&str>) -> bool {
-    value.is_some() && enabled(value)
+    matches!(
+        value.map(str::trim).map(str::to_ascii_lowercase).as_deref(),
+        Some("1" | "true" | "on")
+    )
 }
 
 /// The words FX receives at the firmware rate: the `newest` transmit half, with the voice buses of
@@ -60,7 +63,9 @@ mod tests {
             assert!(!enabled(Some(off)), "{off:?}");
             assert!(!requested(Some(off)), "{off:?}");
         }
-        assert!(requested(Some("1")) && !requested(None));
+        assert!(requested(Some("1")) && requested(Some(" ON ")) && !requested(None));
+        // an empty or unknown value does not move the golden pins
+        assert!(!requested(Some("")) && !requested(Some("yes")));
     }
 
     #[test]

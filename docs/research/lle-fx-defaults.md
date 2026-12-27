@@ -10,7 +10,7 @@ Every number is **EMPIRICAL**: one deterministic run each, native against the LL
 
 ### 1.1 The programs that got worse
 
-Gaps are native minus oracle. "Dry" is effects off, which the rate does not change.
+Gaps are native minus oracle. "Dry" is effects off, which the rate does not change. Only these three programs were traced: the other worse programs and the longer tail gaps of [fx-fw-rate-census](fx-fw-rate-census.md) s3 and s4 are **not explained**.
 
 | Program | Dry level gap | Wet level gap, half rate | Wet level gap, firmware rate | Cause |
 |---|---:|---:|---:|---|
