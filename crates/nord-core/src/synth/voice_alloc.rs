@@ -119,6 +119,15 @@ impl SynthLayer {
             }
         }
 
+        // Nothing to play: no voice, so nothing of the shared pool is taken or cut. A Mono voice
+        // this note would have taken over ends.
+        if self.starts_no_voice(self.sample_key(note, octave), zone_velocity) {
+            if let Some(i) = mono_idx {
+                self.kill_voice(i);
+            }
+            return;
+        }
+
         // Find existing note voice to re-trigger, or first inactive voice, or steal oldest/quietest
         let limit = self.voice_limit();
         let born = self.note_age();

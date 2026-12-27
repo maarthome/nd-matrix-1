@@ -64,6 +64,20 @@ impl SynthLayer {
         self.fw_voice_pool
     }
 
+    /// A `SAMPLES` note with no sample or no zone, under the pool and `sample_silence`: the
+    /// firmware starts no voice (D1759). ASSUMED: a Mono layer looks its zone up by the played
+    /// key like a Poly one.
+    pub(super) fn starts_no_voice(&self, key: u8, velocity: Option<u8>) -> bool {
+        self.pooled()
+            && self.sample_silence
+            && self.osc_mode == SynthOscMode::Sample
+            && self
+                .sample_sound
+                .as_ref()
+                .and_then(|s| s.zone_for(key, velocity))
+                .is_none()
+    }
+
     /// Sample records one voice of this layer takes, none outside Sample mode. VERIFIED (ARM
     /// harness, `tools/arm_sample_pool.py --unison`; setting 3 also on the LLE): 1 with Unison
     /// off, 2 at settings 1 and 2, 3 at setting 3. ASSUMED: a change of Unison while voices
@@ -135,6 +149,13 @@ mod tests {
         let mut synth = SynthLayer::new(48_000.0);
         synth.set_fw_voice_pool(true);
         synth
+    }
+
+    /// A looped tone, so a `SAMPLES` layer has something to play.
+    fn load_tone(synth: &mut SynthLayer) {
+        let pcm = [0.25; 256];
+        let sound = SynthSampleSound::new_synthetic("t", 60, &pcm, 48_000.0, Some((0, 256)), 0);
+        synth.load_sample(Some(std::sync::Arc::new(sound)));
     }
 
     fn notes(synth: &SynthLayer) -> Vec<u8> {
@@ -235,6 +256,7 @@ mod tests {
     fn a_sample_layer_takes_pool_voices_like_any_other() {
         let mut synth = pooled();
         synth.osc_mode = SynthOscMode::Sample;
+        load_tone(&mut synth);
         assert_eq!(synth.voice_limit(), SYNTH_POOL_VOICES);
         for _ in 0..3 {
             synth.note_on(60, 90);
@@ -246,12 +268,25 @@ mod tests {
     #[test]
     fn only_a_sample_voice_takes_records_and_unison_takes_more() {
         let mut synth = pooled();
+        load_tone(&mut synth);
         synth.note_on(60, 90);
         assert_eq!(synth.sample_records(), 0);
         synth.osc_mode = SynthOscMode::Sample;
         for (unison, records) in [(0, 1), (1, 2), (2, 2), (3, 3)] {
             synth.unison = unison;
             assert_eq!(synth.sample_records(), records, "unison {unison}");
+        }
+    }
+
+    #[test]
+    fn a_sample_note_with_nothing_to_play_takes_no_voice() {
+        for (silence, mono, voices) in [(true, false, 0), (true, true, 0), (false, false, 1)] {
+            let mut synth = pooled();
+            synth.osc_mode = SynthOscMode::Sample;
+            synth.sample_silence = silence;
+            synth.mono = mono;
+            synth.note_on(60, 90);
+            assert_eq!(synth.sounding_voices(), voices, "{silence} {mono}");
         }
     }
 

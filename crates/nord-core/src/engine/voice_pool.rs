@@ -109,6 +109,20 @@ mod tests {
         assert!(!e.pool_needs_single_frames());
     }
 
+    /// A looped tone, so a `SAMPLES` layer has something to play. Ends the layer's voices.
+    fn load_tone(layer: &mut crate::synth::SynthLayer) {
+        let pcm = [0.25; 256];
+        let sound = crate::synth::SynthSampleSound::new_synthetic(
+            "t",
+            60,
+            &pcm,
+            48_000.0,
+            Some((0, 256)),
+            0,
+        );
+        layer.load_sample(Some(std::sync::Arc::new(sound)));
+    }
+
     fn sample_layers(e: &mut Stage4Engine, unison: u8, ids: &[LayerId]) {
         for id in ids {
             let layer = match id {
@@ -118,6 +132,9 @@ mod tests {
             };
             layer.osc_mode = crate::synth::SynthOscMode::Sample;
             layer.unison = unison;
+            if layer.loaded_sample_name().is_none() {
+                load_tone(layer);
+            }
         }
     }
 
@@ -164,6 +181,17 @@ mod tests {
             assert_eq!(sounding(&e)[0], usize::from(keys), "unison {unison}");
             assert!(!notes(&e.synth_a).contains(&24), "unison {unison}");
         }
+    }
+
+    #[test]
+    fn a_sample_note_without_its_sample_cuts_nothing() {
+        let mut e = chord(true, 0);
+        play(&mut e, 24..72, &[LayerId::SynthA]);
+        e.synth_b.osc_mode = crate::synth::SynthOscMode::Sample;
+        play(&mut e, 72..73, &[LayerId::SynthB]);
+        e.render_frame();
+        assert_eq!(sounding(&e), [48, 0, 0]);
+        assert!(notes(&e.synth_a).contains(&24));
     }
 
     #[test]
@@ -230,6 +258,7 @@ mod tests {
     #[test]
     fn a_switch_to_sample_mode_keeps_the_voices_the_records_hold() {
         let mut e = chord(true, 0);
+        load_tone(&mut e.synth_a);
         play(&mut e, 24..72, &[LayerId::SynthA]);
         e.render_frame();
         // as the panel and the plugin write it
