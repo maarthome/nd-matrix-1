@@ -383,6 +383,9 @@ pub struct SynthLayer {
     pub waveform: VaWaveform,
     /// Saw shape of `Saw` / `SuperSaw` (default `Classic`; `Firmware` is the `0x12501F` model).
     pub saw_model: SawModel,
+    /// `--synth-osc-stage-rate`: the strip's saw and PURE stages take the increment per stage
+    /// sample ([`SawModel::FirmwareStage`]). Off: per SY frame (`FirmwareSy`).
+    pub fw_osc_stage_rate: bool,
     /// Smooth the voice gain like the SY DSP (default off, see `gain_dezip.rs`).
     pub gain_dezipper: bool,
     /// Gain targets latch at the measured 24 kHz ARM timer tick (default `true`, D131); `false`
@@ -791,7 +794,8 @@ pub struct SynthLayer {
     /// A `SAMPLES` layer with no sample sounds nothing, as the firmware (D1759). `false` is the
     /// old sawtooth stand-in (`--legacy-synth-sample-silence`).
     ///
-    /// VERIFIED (run): the ARM posts no sample voice when the program's sample is not on flash,
+    /// VERIFIED (run): the ARM posts no sample voice when the program's sample is not on flash, checked by
+    /// `tests::a_layer_b_sample_starts_a_voice_only_when_its_file_is_on_the_flash` in
     /// `crates/nord-lle/tests/sample_voice_fw.rs` (`sample-sy-slots.md` s4b).
     pub sample_silence: bool,
     /// The ARM's shared voice pool, on by default (`--legacy-synth-voice-pool` turns it off).
@@ -878,6 +882,7 @@ impl SynthLayer {
             osc_mode: SynthOscMode::Analog,
             waveform: VaWaveform::Saw,
             saw_model: SawModel::Classic,
+            fw_osc_stage_rate: false,
             gain_dezipper: false,
             measured_tick: true,
             chain: SynthChain::FirmwareStrip,
