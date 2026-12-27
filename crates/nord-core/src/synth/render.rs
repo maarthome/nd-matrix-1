@@ -273,7 +273,9 @@ impl SynthLayer {
         } else {
             self.supersaw_detune
         };
-        let saw_model = if strip.is_some() {
+        let saw_model = if strip.is_some() && self.fw_osc_stage_rate {
+            SawModel::FirmwareStage
+        } else if strip.is_some() {
             SawModel::FirmwareSy
         } else {
             self.saw_model
