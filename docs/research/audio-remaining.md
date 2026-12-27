@@ -166,8 +166,8 @@ The 14 unknown: Dramatic Opening (the synth set takes 14.1 to 3.3; free-running 
 | Program | Cause |
 |---|---|
 | Rotor Clav, Rotor EP | LLE configuration: the post-stage run has no To Rotary. In the like-for-like run they score 1.5 and 1.3 |
-| J3 Super Sawz | LLE: needs `NS4_LLE_PRU_DELAY=1` (then 2.4) |
-| RoomUpright Whl, DistantGrand | LLE, unknown: full-wet delay, silent with the PRU0 path too |
+| J3 Super Sawz | LLE: the PRU0 path was off in this run. It is on by default since D1748 (then 2.4) |
+| RoomUpright Whl, DistantGrand | LLE: full-wet delay of a piano; the piano bus tap configuration has no PRU path. With `--piano-post-stage` they score 1.80 and 1.23 ([lle-fx-defaults](lle-fx-defaults.md) s3) |
 
 ## Implications
 

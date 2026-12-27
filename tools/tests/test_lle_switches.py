@@ -14,3 +14,7 @@ def test_the_census_flags_read_every_opt_out_like_zero():
     for off in ("0", "false", "off"):
         assert cm.flags_of(row, f"NS4_LLE_FX_FIR={off}") == "synth_amp_model", off
     assert cm.flags_of(row, "NS4_LLE_FX_FIR=1") == ""
+    delay = {"engines": ["synth"], "oracle_limits": ["delay_full_wet"]}
+    for off in ("0", "false", "off"):
+        assert cm.flags_of(delay, f"NS4_LLE_PRU_DELAY={off}") == "delay_full_wet", off
+    assert cm.flags_of(delay, "NS4_LLE_PRU_DELAY=1") == ""

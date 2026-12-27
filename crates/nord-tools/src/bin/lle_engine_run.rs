@@ -344,8 +344,9 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
             nord_lle::fx_fir::ENV
         );
     }
+    let pru = std::env::var(nord_lle::pru::ENV).ok();
     if pru_wanted(
-        std::env::var(nord_lle::pru::ENV).ok().as_deref(),
+        pru.as_deref().filter(|v| !v.is_empty()),
         std::env::var(nord_lle::fw_route::rate::FX_FW_RATE_ENV)
             .ok()
             .as_deref(),
