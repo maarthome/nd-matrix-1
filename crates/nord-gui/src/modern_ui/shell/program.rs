@@ -57,6 +57,51 @@ fn next_program_index(current: Option<usize>, len: usize, delta: isize) -> Optio
     Some(idx)
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum StepItem {
+    User(String),
+    Program(String),
+}
+
+fn ordered_step_items(modern: &ModernUiState, library: &BackupLibraryState) -> Vec<StepItem> {
+    modern
+        .user_presets
+        .iter()
+        .map(|up| StepItem::User(up.id.clone()))
+        .chain(
+            library
+                .ordered_program_entries()
+                .into_iter()
+                .map(StepItem::Program),
+        )
+        .collect()
+}
+
+fn current_step_index(
+    items: &[StepItem],
+    state: &Stage4PanelState,
+    modern: &ModernUiState,
+    library: &BackupLibraryState,
+) -> Option<usize> {
+    items
+        .iter()
+        .position(|item| matches!(item, StepItem::User(id) if id == &state.prog_id))
+        .or_else(|| {
+            modern.last_program_entry.as_deref().and_then(|last| {
+                items
+                    .iter()
+                    .position(|item| matches!(item, StepItem::Program(e) if e == last))
+            })
+        })
+        .or_else(|| {
+            items.iter().position(|item| {
+                matches!(item, StepItem::Program(e) if library
+                    .program_slot_label(e)
+                    .is_some_and(|(hw, _)| hw.eq_ignore_ascii_case(&state.prog_id)))
+            })
+        })
+}
+
 pub(super) fn step_program(
     delta: isize,
     state: &mut Stage4PanelState,
@@ -65,39 +110,57 @@ pub(super) fn step_program(
     library: &mut BackupLibraryState,
     now: f64,
 ) {
-    let ordered = library.ordered_program_entries();
+    let items = ordered_step_items(modern, library);
 
-    if ordered.is_empty() {
+    if items.is_empty() {
         modern.browser_open = true;
-        modern.show_toast("Load an .ns4b Sound Bank to step presets", now);
+        modern.show_toast("Load an .ns4b Sound Bank or save a preset to step", now);
         return;
     }
 
-    let cur_idx = modern
-        .last_program_entry
-        .as_deref()
-        .and_then(|last| ordered.iter().position(|e| e == last))
-        .or_else(|| {
-            ordered.iter().position(|e| {
-                library
-                    .program_slot_label(e)
-                    .is_some_and(|(hw, _)| hw.eq_ignore_ascii_case(&state.prog_id))
-            })
-        });
+    let cur_idx = current_step_index(&items, state, modern, library);
 
-    if let Some(next_idx) = next_program_index(cur_idx, ordered.len(), delta) {
-        let entry = ordered[next_idx].clone();
-        library.load_program_entry(&entry, state, audio);
-        if let Some((hw, _)) = library.program_slot_label(&entry) {
-            state.prog_id = hw;
+    if let Some(next_idx) = next_program_index(cur_idx, items.len(), delta) {
+        match &items[next_idx] {
+            StepItem::User(id) => {
+                if let Some(up) = modern.find_user_preset(id).cloned() {
+                    if let Some(path) = &up.file {
+                        if let Err(e) = library.load_stored_program(path, &up.name, state, audio) {
+                            modern.show_toast(e, now);
+                            return;
+                        }
+                    } else {
+                        state.prog_title = up.name.clone();
+                        state.organ_drawbars = up.drawbars;
+                        state.synth_cutoff = up.synth_cutoff;
+                        state.synth_resonance = up.synth_res;
+                        audio.send_command(AudioCommand::SetDrawbars(up.drawbars));
+                        audio.send_command(AudioCommand::SetSynthCutoff(up.synth_cutoff));
+                        audio.send_command(AudioCommand::SetSynthResonance(up.synth_res));
+                    }
+                    state.prog_id = up.id.clone();
+                    modern.browser_selected = Some(up.id);
+                    modern.dirty = false;
+                    modern.show_toast(
+                        format!("Loaded {} · {}", state.prog_id, state.prog_title),
+                        now,
+                    );
+                }
+            }
+            StepItem::Program(entry) => {
+                library.load_program_entry(entry, state, audio);
+                if let Some((hw, _)) = library.program_slot_label(entry) {
+                    state.prog_id = hw;
+                }
+                modern.last_program_entry = Some(entry.clone());
+                modern.browser_selected = Some(entry.clone());
+                modern.dirty = false;
+                modern.show_toast(
+                    format!("Loaded {} · {}", state.prog_id, state.prog_title),
+                    now,
+                );
+            }
         }
-        modern.last_program_entry = Some(entry.clone());
-        modern.browser_selected = Some(entry);
-        modern.dirty = false;
-        modern.show_toast(
-            format!("Loaded {} · {}", state.prog_id, state.prog_title),
-            now,
-        );
     }
 }
 
@@ -113,6 +176,77 @@ mod tests {
         assert_eq!(next_program_index(Some(0), 5, -1), Some(4));
         assert_eq!(next_program_index(Some(4), 5, 1), Some(0));
         assert_eq!(next_program_index(Some(2), 5, 1), Some(3));
+    }
+
+    #[test]
+    fn step_program_cycles_through_user_presets_without_a_backup() {
+        let (audio, rx) = AudioHandle::new();
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        let mut library = BackupLibraryState::new();
+
+        // Save two user presets (inserted at index 0, so list is [U:02, U:01]).
+        modern.save_name = "First".into();
+        let first = modern.save_new_user_preset([8, 0, 0, 0, 0, 0, 0, 0, 0], 0.25, 0.1);
+        modern.save_name = "Second".into();
+        let second = modern.save_new_user_preset([0, 8, 8, 0, 0, 0, 0, 0, 0], 0.75, 0.4);
+        state.prog_id = first.clone();
+        state.prog_title = "First".into();
+        modern.dirty = true;
+
+        // Stepping forward wraps from U:01 (index 1) to U:02 (index 0).
+        step_program(1, &mut state, &mut modern, &audio, &mut library, 1.0);
+        assert!(!modern.browser_open);
+        assert!(!modern.dirty);
+        assert_eq!(state.prog_id, second);
+        assert_eq!(state.prog_title, "Second");
+        assert_eq!(state.organ_drawbars, [0, 8, 8, 0, 0, 0, 0, 0, 0]);
+        assert!((state.synth_cutoff - 0.75).abs() < 1e-6);
+        assert!((state.synth_resonance - 0.4).abs() < 1e-6);
+        assert_eq!(modern.browser_selected.as_deref(), Some(second.as_str()));
+        assert!(rx
+            .try_iter()
+            .any(|c| matches!(c, AudioCommand::SetDrawbars([0, 8, 8, 0, 0, 0, 0, 0, 0]))));
+
+        // Stepping backward wraps from U:02 back to U:01.
+        step_program(-1, &mut state, &mut modern, &audio, &mut library, 2.0);
+        assert_eq!(state.prog_id, first);
+        assert_eq!(state.prog_title, "First");
+        assert_eq!(state.organ_drawbars, [8, 0, 0, 0, 0, 0, 0, 0, 0]);
+        assert!((state.synth_cutoff - 0.25).abs() < 1e-6);
+        assert!((state.synth_resonance - 0.1).abs() < 1e-6);
+    }
+
+    #[test]
+    fn current_step_index_prefers_active_user_preset_over_last_archive_entry() {
+        let mut modern = ModernUiState::new(true);
+        let mut library = BackupLibraryState::new();
+        library.programs = vec!["Program/Bank A/Factory.ns4p".to_string()];
+        modern.last_program_entry = Some("Program/Bank A/Factory.ns4p".to_string());
+        modern.save_name = "Mine".into();
+        let id = modern.save_new_user_preset([8; 9], 0.5, 0.2);
+
+        let items = ordered_step_items(&modern, &library);
+        assert_eq!(
+            items,
+            vec![
+                StepItem::User(id.clone()),
+                StepItem::Program("Program/Bank A/Factory.ns4p".to_string()),
+            ]
+        );
+
+        let mut state = Stage4PanelState::default();
+        state.prog_id = id;
+        assert_eq!(
+            current_step_index(&items, &state, &modern, &library),
+            Some(0)
+        );
+
+        state.prog_id = "A:11".to_string();
+        assert_eq!(
+            current_step_index(&items, &state, &modern, &library),
+            Some(1)
+        );
     }
 
     #[test]
