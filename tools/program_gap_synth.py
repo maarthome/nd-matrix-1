@@ -94,7 +94,7 @@ SYNTH_RULES = (
     ),
     _rule(
         "synth.unison.sample", N, "Unison on a sample layer: copies of one zone", "synth/render.rs",
-        lambda s: s["unison"] > 0 and mode(s, "Sample"), "sample_pitch_fw",
+        lambda s: s["unison"] > 0 and mode(s, "Sample"), "sample_unison_fw",
     ),
     _rule(
         "synth.unison.stage", N, "Unison ignored on stage waves without an OS update file",
@@ -107,27 +107,16 @@ SYNTH_RULES = (
         "docs/research/synth-voice-mode.md", lambda s: s["mono"] and not s["legato"],
     ),
     _rule(
-        "synth.glide.sample", N, "Glide on a sample layer: no effect", "synth/render.rs",
-        lambda s: s["glide"] > 0 and mono_or_legato(s) and mode(s, "Sample"),
-        "sample_pitch_fw",
-    ),
-    _rule(
-        "synth.legato.sample", N, "Legato on a sample layer: pitch not updated",
-        "synth/voice_alloc.rs",
-        lambda s: s["legato"] and mode(s, "Sample"),
-        "sample_pitch_fw",
+        "synth.slots.sample", N, "Mono/Legato on a sample layer: no octave zone change",
+        "synth/sample_follow.rs",
+        lambda s: mono_or_legato(s) and mode(s, "Sample"),
+        "sample_slots_fw",
     ),
     # Samples
-    _rule(
-        "synth.sample.pitch", A, "Sample playback (every sample layer): 12-TET step, assumed loops",
-        "synth/voice_alloc.rs",
-        lambda s: mode(s, "Sample"), "sample_pitch_fw, sample_loop_fw",
-    ),
     _rule(
         "synth.sample.dynamics", A, "Sample No Dyn / Fast Atk: velocity override and fixed skip",
         "synth/sample_dyn.rs",
         lambda s: mode(s, "Sample") and s["raw"]["smp_dynamic"] > 0,
-        "sample_pitch_fw",
     ),
     # Filter and envelopes
     _rule(
@@ -172,11 +161,6 @@ SYNTH_RULES = (
     _rule(
         "synth.lfo.clock", N, "LFO Master Clock sync: ignored on load", "synth_params.rs",
         lambda s: s["lfo_mst_clk"] and lfo(s), "synth_fw_lfo_gen",
-    ),
-    _rule(
-        "synth.vibrato.sample", N, "Vibrato on a sample layer: no effect", "synth/render.rs",
-        lambda s: s["vibrato_mode"] > 0 and s["vibrato_amount"] > 0 and mode(s, "Sample"),
-        "sample_pitch_fw",
     ),
     # Performance and pan
     _rule(
