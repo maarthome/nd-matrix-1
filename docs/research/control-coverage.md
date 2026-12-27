@@ -21,13 +21,13 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | Organ | 50 | 0 | 0 |
 | Piano | 24 | 5 | 3 |
 | Program | 22 | 11 | 23 |
-| Synth | 29 | 26 | 18 |
+| Synth | 30 | 26 | 17 |
 | Effects | 50 | 0 | 0 |
 | Keybed | 0 | 2 | 0 |
 | Menu | 103 | 30 | 0 |
-| Synth dial | 8 | 6 | 31 |
+| Synth dial | 11 | 6 | 28 |
 | Inventory gap | 0 | 0 | 14 |
-| **All** | 297 | 80 | 89 |
+| **All** | 301 | 80 | 85 |
 
 ## Master
 
@@ -234,7 +234,7 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `synth.dial_info` | INFO (Shift+left dial) | missing | no: no sample info screen in Modern UI (display only, no engine command) | UiOnly("sample info screen") | Verified, p29 |
 | `synth.dial_list` | LIST (Shift+dial) | partial | partly: sound field opens a list of samples/presets; no waveform list | UiOnly("list view of waveforms or samples") | Verified, p29 |
 | `synth.mode` | MODE (Samples/Analog) | full | yes | Bound("synth_osc_mode") | Verified, p28 |
-| `synth.extern` | EXTERN (Shift+Mode) | missing | no: engine supports SynthEdit::Extern{layer,on} -> set_layer_extern, host midix_xon_{n}; Settings Extern tab only configures the menu | Bound("engine:set_layer_extern") | Verified, p46 |
+| `synth.extern` | EXTERN (Shift+Mode) | full | yes | Bound("engine:set_layer_extern") | Verified, p46 |
 | `synth.waveform` | WAVEFORM | missing | no: no waveform selector (name shown only); engine SynthParam::Waveform/PureWave/WavetableIndex/FmRatio/FmWave | Bound("ui:synth.page.waveform") | Verified, p29 |
 | `synth.sound_init` | SOUND INIT (Shift+Waveform) | partial | partly: Init chip is Layer Init (drops sample/waveform), not Sound Init; engine SynthEdit::SoundInit is never sent | Bound("engine:synth_a.sound_init") | Verified, p37 |
 | `synth.osc.ctrl` | OSC CTRL | partial | partly: "Detune" knob writes supersaw_detune only; SynthParam::OscCtrl (pulse width, FM amount) never sent; morph pills only highlight; dragging does not assign a morph | Bound("ui:synth.osc_ctrl") | Verified, p28 |
@@ -522,9 +522,9 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `dial:pitch_smp.sample:0:PITCH` | PITCH | missing | no: engine SynthParam::PitchCents | synth_dials page pitch_smp.sample dial 0 | Verified, p28-37, p46-47 |
 | `dial:pitch_smp.sample:1:FINE` | FINE | missing | no: engine SynthParam::PitchCents | synth_dials page pitch_smp.sample dial 1 | Verified, p28-37, p46-47 |
 | `dial:pitch_smp.sample:2:SAMPLE OPT` | SAMPLE OPT | missing | no: engine SynthParam::SampleDynamics | synth_dials page pitch_smp.sample dial 2 | Verified, p28-37, p46-47 |
-| `dial:extern:0:CC VAL 1` | CC VAL 1 | missing | no: engine SynthEdit::ExternCc, host midix_cv1_{n} | synth_dials page extern dial 0 | Verified, p28-37, p46-47 |
-| `dial:extern:1:CC VAL 2` | CC VAL 2 | missing | no: engine SynthEdit::ExternCc, host midix_cv2_{n} | synth_dials page extern dial 1 | Verified, p28-37, p46-47 |
-| `dial:extern:2:PROGRAM` | PROGRAM | missing | no: engine SynthEdit::ExternProgram, host midix_prg_{n} | synth_dials page extern dial 2 | Verified, p28-37, p46-47 |
+| `dial:extern:0:CC VAL 1` | CC VAL 1 | full | yes | synth_dials page extern dial 0 | Verified, p28-37, p46-47 |
+| `dial:extern:1:CC VAL 2` | CC VAL 2 | full | yes | synth_dials page extern dial 1 | Verified, p28-37, p46-47 |
+| `dial:extern:2:PROGRAM` | PROGRAM | full | yes | synth_dials page extern dial 2 | Verified, p28-37, p46-47 |
 
 ## Inventory gap
 

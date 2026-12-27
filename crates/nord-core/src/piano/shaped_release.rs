@@ -241,6 +241,14 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_reserved_engine_has_looked_for_the_tables() {
+        let mut engine = crate::engine::Stage4Engine::new(48_000.0);
+        engine.reserve_audio_stages();
+        assert!(engine.piano_a.shaped_tables_tried);
+        assert!(engine.piano_b.shaped_tables_tried);
+    }
+
+    #[test]
     fn a_shaped_release_follows_the_recursion() {
         let env = env_after(&mut layer(2, 20), 480);
         assert!(
@@ -385,6 +393,7 @@ pub(crate) mod tests {
     #[test]
     fn the_os_file_gives_the_tables() {
         let Ok(path) = std::env::var(WAVE_TABLES_ENV) else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let t = ShapedTables::from_file(path.as_ref()).expect("known OS");
@@ -399,6 +408,7 @@ pub(crate) mod tests {
     #[test]
     fn table_entries_equal_the_arm_words() {
         let Ok(path) = std::env::var(WAVE_TABLES_ENV) else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let t = ShapedTables::from_file(path.as_ref()).expect("known OS");

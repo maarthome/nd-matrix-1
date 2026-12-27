@@ -536,8 +536,8 @@ M31-08	31	Filter section	Filter is modulated by the LFO	tested	crates/nord-core/
 M31-09	31	Filter section	FREQ sets cutoff and RES resonance	tested	crates/nord-core/src/synth/tests_resonance.rs#full_resonance_renders_finite_on_every_filter_type	
 M31-10	31	Filter section	Filter TYPE button plus three display dials set Type, KBD Track and Drive	partial	crates/nord-gui/src/modern_ui/bays/synth/osc_filter.rs	type chips and a Drive knob; no KBD Track control
 M31-11	31	Filter section	LP M transistor ladder emulation, 24 dB resonant, keeps more low end	tested	crates/nord-core/src/synth/dsp.rs#test_zdf_ladder24_attenuates_high_frequencies	Ladder chip; low-end retention not asserted
-M31-12	31	Filter section	LP+HP: parallel 12 dB low-pass and high-pass	partial	crates/nord-core/src/synth/tests_strip.rs#stage3_reads_the_chip_cutoff_not_the_fitted_lp12_factor	opt-in only (--synth-stage3); default plays it as LP12; no UI chip
-M31-13	31	Filter section	With LP+HP the FREQ knob is the LP cutoff and RES the HP cutoff	partial	crates/nord-core/src/synth/fw_stage3.rs	opt-in only; default treats RES as resonance
+M31-12	31	Filter section	LP+HP: parallel 12 dB low-pass and high-pass	partial	crates/nord-core/src/synth/tests_strip.rs#stage3_reads_the_chip_cutoff_not_the_fitted_lp12_factor	stage is the default since D1595 (--legacy-synth-stage3 plays LP12); no UI chip
+M31-13	31	Filter section	With LP+HP the FREQ knob is the LP cutoff and RES the HP cutoff	partial	crates/nord-core/src/synth/fw_stage3.rs	stage is the default since D1595; no test of the RES role; no UI relabel
 M31-14	31	Filter section	LP12: 12 dB/oct low-pass keeping more harmonics	untested	crates/nord-core/src/synth/fw_filter.rs	chip and engine model; no LP12-specific response test found
 M31-15	31	Filter section	LP24: 24 dB/oct steeper low-pass	untested	crates/nord-core/src/synth/fw_filter.rs	no LP24-specific slope test found
 M31-16	31	Filter section	Resonance on LP filters emphasizes around cutoff and thins the sound	untested	crates/nord-core/src/synth/fw_filter.rs	test covers stability rather than the response; no test of the emphasis itself
@@ -967,7 +967,7 @@ M49-15	49	Mod 1	Wah PED without pedal: Rate knob sets the static position	tested
 M49-16	49	Mod 1	Wah PED: Rate can still be morphed	untested	crates/nord-core/src/fx/mod.rs#apply_morph	
 M49-17	49	Mod 1	Pump: quick duck with slower recovery at LFO Rate	tested	crates/nord-core/src/fx/mod1_dynamic.rs#pump_duck_curve_is_continuous_fast_attack_slow_release	
 M49-18	49	Mod 1	Pump synced to Master Clock at a division such as 1/4	tested	crates/nord-core/src/fx/tests_fw_pump_sync.rs#both_pump_types_follow_the_clock_and_a_bpm_change_follows_at_once	no app control
-M49-19	49	Mod 1	Pump PED played manually from a foot pedal	tested	crates/nord-core/src/engine/tests_wah_pedal.rs#a_ped_pump_ducks_on_the_press_and_not_without_it	PED not selectable in app
+M49-19	49	Mod 1	Pump PED played manually from a foot pedal	tested	crates/nord-core/src/engine/tests_wah_pedal.rs#a_press_restarts_the_firmware_routine_of_a_loaded_ped_pump	default since D1792; pedal jack not emulated
 M49-20	49	Mod 1	Pump pedal may be Triple Pedal left/middle or Foot Switch jack (Pedal menu)	tested	crates/nord-core/src/engine/foot_switch.rs#rotor_program_pump_and_vibrato_functions_run	
 M49-21	49	Mod 1	With A-Pan, Trem, LFO-Wah or Pump, turning Rate clockwise (Mst Clk) syncs Mod 1	partial	crates/nord-core/src/fx/mod1_clock.rs#a_synced_tremolo_follows_the_tempo_only_under_the_switch	No app control (PR #1813); program load only
 M49-22	49	Mod 1	Synced Rate shown as clock subdivisions	partial	crates/nord-core/src/fx/mod1_clock.rs	Rate knob shows Hz only
@@ -1206,7 +1206,7 @@ M60-16	60	Pedal menu - sustain pedal	Right pedal function: Sustain (default), Su
 M60-17	60	Pedal menu - triple pedal 2	Left pedal default Una Corda, Middle default Sostenuto	tested	crates/nord-core/src/engine/pedal_assign.rs#defaults_are_una_corda_and_sostenuto_and_leave_cc_behaviour_alone	
 M60-18	60	Pedal menu - triple pedal 2	Left/Middle: Panel Assigned follows Mst Clk tap, Layer Scene II, synth vibrato or PED pump lit on panel	partial	crates/nord-core/src/engine/pedal_assign.rs#panel_assigned_resolves_to_the_lit_panel_function	only Mst Clk tap is set from the panel; PR #1794 follows the other lit functions
 M60-19	60	Pedal menu - triple pedal 2	Left/Middle: Layer Scene Hold and Layer Scene Toggle	tested	crates/nord-core/src/engine/pedal_assign.rs#layer_scene_rotor_and_program_functions_act_on_edges	
-M60-20	60	Pedal menu - triple pedal 2	Left/Middle: Pump	partial	crates/nord-core/src/engine/tests_wah_pedal.rs#a_ped_pump_ducks_on_the_press_and_not_without_it	PED pump ducking needs opt-in switch; PR #1792 makes it default
+M60-20	60	Pedal menu - triple pedal 2	Left/Middle: Pump	tested	crates/nord-core/src/engine/tests_wah_pedal.rs#a_press_restarts_the_firmware_routine_of_a_loaded_ped_pump	default since D1792
 M60-21	60	Pedal menu - triple pedal 2	Left/Middle: Mst Clk Tap	tested	crates/nord-core/src/engine/pedal_assign.rs#four_taps_set_the_master_clock	
 M60-22	60	Pedal menu - triple pedal 2	Left/Middle: Synth Vibrato	tested	crates/nord-core/src/engine/pedal_assign.rs#control_pump_and_vibrato_follow_the_continuous_value	
 M60-23	60	Pedal menu - triple pedal 2	Left/Middle: Program Up / Program Down	tested	crates/nord-gui/src/library/poll.rs#host_requests_move_the_program_area_and_send_the_commands	
@@ -1338,7 +1338,7 @@ M68-48	68	MIDI CC list	CC79 and NRPN 3:80 / 3:81 and CC54 LFO Rate, Waveform, De
 M69-01	69	MIDI CC list	NRPN 3:8 / 3:4 / 3:2 Sample Bright, Category/Sample, Waveform	missing		not received; engine has no dispatch and panel moves are not transmitted
 M69-02	69	MIDI CC list	NRPN 2:64 / 2:65 and CC86 Mod 1 Enable, Type, Rate	missing		not received; engine has no dispatch and panel moves are not transmitted
 M69-03	69	MIDI CC list	CC85 Mod 1 Amount	tested	crates/nord-core/src/engine/tests_cc_map.rs#layer_scene_is_cc8_and_cc85_is_mod1_amount	applies to every layer rather than the FX-focused one
-M69-04	69	MIDI CC list	CC87 Mod 1 Pump Pedal	partial	crates/nord-core/src/engine/tests_wah_pedal.rs#cc87_presses_a_ped_pump_only_with_the_switch	PED pump needs opt-in switch (PR #1792); not transmitted
+M69-04	69	MIDI CC list	CC87 Mod 1 Pump Pedal	partial	crates/nord-core/src/engine/tests_wah_pedal.rs#cc87_counts_one_press_per_rise_to_64	not transmitted
 M69-05	69	MIDI CC list	NRPN 2:72 / 2:73 and CC89 / CC90 Mod 2 Enable, Type, Amount, Rate	missing		not received; engine has no dispatch and panel moves are not transmitted
 M69-06	69	MIDI CC list	NRPN 2:88 and CC93 / CC94 / CC95 Delay Enable, Dry/Wet, Tempo, Feedback	missing		not received; engine has no dispatch and panel moves are not transmitted
 M69-07	69	MIDI CC list	NRPN 2:89 / 2:91 / 2:92 and CC29 Delay Analog, Ping-pong, Filter, Global	missing		not received; engine has no dispatch and panel moves are not transmitted

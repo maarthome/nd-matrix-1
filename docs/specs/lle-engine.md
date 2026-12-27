@@ -60,9 +60,19 @@ Nodes are registered by `(comm, core)`; a missing image just leaves its messages
 
 The three SPI read routines are answered inside `Machine` (`install_dsp_return`, installed by `Arm0`): layer 1 the SY idle voice mask, layer 2 the shadow of every word the ARM itself sent (`DspReturn::observe`, fed by `drain_messages_into`), else 0. The live-chip layer is opt-in and one tick late (below). **Not ported:** the initial-image layer, and a synchronous read from inside the ARM hook (the engine runs the ARM first and the DSP afterwards).
 
-### SY sample chain (opt-in)
+### SY sample chain (default)
 
-`lle_engine_run --sample FILE --sy-chain` loads the file, laid out as on flash, as the SY's external memory (`sample_pcm::flash_words`); the SY reads and unpacks it through its own external-port chain, with no PCM feed and no staging fill ([sy-chain-sample-file](../research/sy-chain-sample-file.md)).
+The SY reads its samples from its flash through its own external-port chain and unpacks them itself ([sy-chain-sample-file](../research/sy-chain-sample-file.md), [D1870](../decisions/D1870-the-lle-sy-reads-each-programs-samples-by-default.md)).
+
+| Item | Value | Status |
+|---|---|---|
+| Files | `lle_engine_run --sample` / `--sample-layer`; without them, the recalled program's SAMPLE layers from the user's library (`NS4_LIBRARY`, `ns4 library set`) by the sample ids in ARM RAM (`sample_resolve`) | id address EMPIRICAL (v1.66) |
+| Flash layout | each file as `sample_pcm::flash_words`, one after another; the ARM's directory holds one pointer per `0x3FE0` word block (`sample_bind`, `sy_flash`) | EMPIRICAL |
+| Read address | bank 3 carries 23 bits, the upper bits come from the bank 2 latch (`core/periph/epchain.rs`) | VERIFIED (listing) |
+| No file loaded | the chain's reads find nothing and the staging buffer stays as it is; there is no filled-in data | |
+| Opt-out | `--sy-pcm-feed`: the decoded stroke of each voice goes into its ring (no Fast Atk start, no loop) | |
+
+The golden `sy-key` scenario uses the same chain (`golden/fw`).
 
 ### SY voices the DSP reports idle (opt-in, D1456)
 
@@ -264,7 +274,7 @@ The benchmark scheduler (`runner/pass_sched`, binary `lle_sharc_bench`) and the 
 |---|---|---|---|---|
 | poll loop (default) | PNO 1 and 2, ORG 1 and 2 | mailbox write or Core1 receive interrupt, run to the poll pc | stored as `DM(word1) = word2` before the pass (`msg::deliver`) | back at the poll pc with the mailbox clear |
 | poll loop + `FxDrive` | FX Core1, FX Core2 | as above, with the peer counter and ping selector written first | as above | as above |
-| interrupt driven, `PassJob::isr = Some(IsrDrive)` (`pass_sched/isr.rs`) | SY1SY2 (`sy`), SMP (`smp`) | `SyModel::pass`: the chip's interrupts per pass (`sy_rate`: SY 1, SMP 2) times FIFO reset interrupt (vector 13, up to the ISR's cap of queued pairs) + staging refill + audio interrupt (vector 17); an SY interrupt renders two stereo frames, an SMP interrupt one | queued in the model (`SyModel::send`), consumed through the command FIFO; no input refresh | every interrupt ran to its `RTI`; the first error stays in the model (`IsrDrive::take_error`) |
+| interrupt driven, `PassJob::isr = Some(IsrDrive)` (`pass_sched/isr.rs`) | SY1SY2 (`sy`), SMP (`smp`) | `SyModel::pass`: the chip's interrupts per pass (`sy_rate`: SY 1, SMP 2) times FIFO reset interrupt (vector 13, up to the ISR's cap of queued pairs) + PCM feeds if any + audio interrupt (vector 17); an SY interrupt renders two stereo frames, an SMP interrupt one | queued in the model (`SyModel::send`), consumed through the command FIFO; no input refresh | every interrupt ran to its `RTI`; the first error stays in the model (`IsrDrive::take_error`) |
 
 `PassJob::from_preset` chooses the job from the preset (`Preset::sy`, `Preset::smp`) and puts an ISR job on the interpreter whatever engine was asked (the uop and AOT passes are poll-loop passes). `IsrStats` (passes, frames, non-zero frames, non-finite words, peak, word-wise FNV-1a digest of every tapped word) is what a run reports for such a core: equal digests on two runs are bit-identical output. VERIFIED: one audio interrupt is one stereo frame (`sy-smp-audio.md` s3) and a pass of PNO core 1 is `audio_clock::FRAMES_PER_PASS` = 2 frames ([audio-clock](../research/audio-clock.md)); `SY_ISRS` is that constant. ASSUMED: SY1SY2 and SMP are run for the same pass period. The engine's own SY and SMP nodes (`SyNode`) are unchanged and run the same `SyModel`.
 
