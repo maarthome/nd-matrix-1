@@ -189,7 +189,8 @@ pub fn render_effects_bay(
             let gap = 8.0_f32;
             let card_w = ((ui.available_width() - gap) * 0.5).max(228.0);
             let inner_w = (card_w - 16.0).max(212.0);
-            let fx_card = |ui: &mut Ui, min_h: f32, body: Box<dyn FnOnce(&mut Ui) + '_>| {
+            // Returns the height of the body alone, without the row's minimum.
+            let fx_card = |ui: &mut Ui, min_h: f32, body: Box<dyn FnOnce(&mut Ui) + '_>| -> f32 {
                 let fill = if crate::modern_ui::theme::is_light_mode() {
                     egui::Color32::from_rgb(241, 245, 249)
                 } else {
@@ -206,18 +207,23 @@ pub fn render_effects_bay(
                     .show(ui, |ui| {
                         ui.vertical(|ui| {
                             ui.set_width(inner_w);
+                            let top = ui.cursor().top();
                             ui.set_min_height(min_h);
                             body(ui);
-                        });
-                    });
+                            ui.cursor().top() - top - ui.spacing().item_spacing.y
+                        })
+                        .inner
+                    })
+                    .inner
             };
 
             // Row 1: Mod 1 & Mod 2
             ui.horizontal_top(|ui| {
                 ui.spacing_mut().item_spacing.x = gap;
-                fx_card(
+                let min_h = units::row_height(ui, 1, 78.0);
+                let left = fx_card(
                     ui,
-                    78.0,
+                    min_h,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
                             led_dot(ui, c.mod1_on, ACCENT_FX);
@@ -292,9 +298,9 @@ pub fn render_effects_bay(
                     }),
                 );
 
-                fx_card(
+                let right = fx_card(
                     ui,
-                    78.0,
+                    min_h,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
                             led_dot(ui, c.mod2_on, ACCENT_FX);
@@ -371,14 +377,16 @@ pub fn render_effects_bay(
                         });
                     }),
                 );
+                units::keep_row_height(ui, 1, left.max(right));
             });
             ui.add_space(6.0);
             // Row 2: Delay & Amp/EQ
             ui.horizontal_top(|ui| {
                 ui.spacing_mut().item_spacing.x = gap;
-                fx_card(
+                let min_h = units::row_height(ui, 2, 78.0);
+                let left = fx_card(
                     ui,
-                    78.0,
+                    min_h,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
                             led_dot(ui, c.delay_on, ACCENT_FX);
@@ -428,9 +436,9 @@ pub fn render_effects_bay(
                     }),
                 );
 
-                fx_card(
+                let right = fx_card(
                     ui,
-                    78.0,
+                    min_h,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
                             ui.set_height(20.0);
@@ -485,14 +493,16 @@ pub fn render_effects_bay(
                         c.amp_on |= turned;
                     }),
                 );
+                units::keep_row_height(ui, 2, left.max(right));
             });
             ui.add_space(6.0);
             // Row 3: Comp (with GR Meter) & Reverb (with 3x2 Room Grid)
             ui.horizontal_top(|ui| {
                 ui.spacing_mut().item_spacing.x = gap;
-                fx_card(
+                let min_h = units::row_height(ui, 3, 90.0);
+                let left = fx_card(
                     ui,
-                    90.0,
+                    min_h,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
                             led_dot(ui, c.comp_on, ACCENT_FX);
@@ -523,9 +533,9 @@ pub fn render_effects_bay(
                     }),
                 );
 
-                fx_card(
+                let right = fx_card(
                     ui,
-                    90.0,
+                    min_h,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
                             led_dot(ui, c.reverb_on, ACCENT_FX);
@@ -650,6 +660,7 @@ pub fn render_effects_bay(
                         );
                     }),
                 );
+                units::keep_row_height(ui, 3, left.max(right));
             });
         });
         state.fx_ui.delay_taps = taps;
@@ -667,6 +678,51 @@ pub fn render_effects_bay(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The bottom edge of each effect card, in painting order.
+    fn card_bottoms(width: f32) -> Vec<f32> {
+        let ctx = egui::Context::default();
+        let (audio, _rx) = AudioHandle::new();
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        let card = egui::Color32::from_rgba_unmultiplied(11, 14, 20, 185);
+        let input = || egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                Vec2::new(width, 900.0),
+            )),
+            ..Default::default()
+        };
+        let mut frame = || {
+            ctx.run(input(), |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    render_effects_bay(ui, &mut state, &mut modern, &audio);
+                });
+            })
+        };
+        frame();
+        frame();
+        frame()
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Rect(r) if r.fill == card => Some(r.rect.bottom()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_two_cards_of_a_row_end_on_one_line() {
+        // Wide: Amp / EQ in one knob row. Narrow: in two, so it is the taller card.
+        for width in [800.0, 500.0] {
+            let bottoms = card_bottoms(width);
+            assert_eq!(bottoms.len(), 6, "{width}");
+            for row in bottoms.chunks(2) {
+                assert!((row[0] - row[1]).abs() < 0.5, "{width}: {bottoms:?}");
+            }
+        }
+    }
 
     #[test]
     fn effects_bay_renders_cleanly() {

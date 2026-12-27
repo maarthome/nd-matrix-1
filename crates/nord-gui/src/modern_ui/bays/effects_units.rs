@@ -230,6 +230,23 @@ pub(super) fn amp_model_row(ui: &mut Ui, c: &mut ChainUi, organ: bool) {
     }
 }
 
+/// The height both cards of Layer Effects row `row` take: the taller body of the last frame,
+/// at least `base`.
+pub(super) fn row_height(ui: &Ui, row: u8, base: f32) -> f32 {
+    let stored = ui.data(|d| d.get_temp::<f32>(egui::Id::new(("fx-row", row))));
+    stored.map_or(base, |h| h.max(base))
+}
+
+/// Records the taller body of a row, and draws again when it changed.
+pub(super) fn keep_row_height(ui: &Ui, row: u8, height: f32) {
+    let id = egui::Id::new(("fx-row", row));
+    let old = ui.data(|d| d.get_temp::<f32>(id));
+    if old.is_none_or(|h| (h - height).abs() > 0.5) {
+        ui.data_mut(|d| d.insert_temp(id, height));
+        ui.ctx().request_repaint();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
