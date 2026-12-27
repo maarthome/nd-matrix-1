@@ -53,6 +53,32 @@ No program's level moves by more than 0.12 dB and the difference stays under -94
 
 `ns4 bench` output hashes change with the default (`worst` `0x91aec87fd5c563b2` to `0xc6953b282ab0d763`, `worst-fw-spin` `0xd65f69afbd166602` to `0x2d1bc21f22031057`, `typical` `0x54600109289f4184` to `0xcf7ed7aa73b64d3c`). Measured without the AVX2 build of #1722.
 
+## D22 guard on the merged tree (2026-12-27)
+
+`main` @ `9a02c50a5` against this branch merged with it. Factory backup and OS update file v1.66, Part A demo video and three lesson clips (local, never committed), Linux x86-64, release build. "Before" on the clips is the branch with `--legacy-reverb-f32`; its 11 Part A renders equal the `main` renders sample for sample. EMPIRICAL (lossy YouTube audio, assumed velocity).
+
+| Check | Before | `f32` |
+|---|---|---|
+| `synth_validate.py`, `strip+st+tbl`, mean score of 17 clips | 3.4312 | 3.4312 |
+| Clips whose score, presence, RMS or brilliance moves (reported precision) | | 0 of 17 |
+| Part A renders that differ in samples | | 9 of 11 (peak difference at most -70 dBFS) |
+
+The six lesson clips are dry `ag_synth` renders, so they cannot hear this switch. The two clips over the D22 bar against `legacy` (`mega_line` presence, `sci_fi_80s` RMS) are the same before and after.
+
+`program_sweep`, all 384 programs, 2 s each, defaults and `--firmware-all --firmware-routing`, with `NS4_WAVE_TABLES`:
+
+| Measure (same in both modes unless split) | `main` | `f32` |
+|---|---|---|
+| Programs with NaN, Inf or silent output | 0 | 0 |
+| Programs with clipped samples, defaults / firmware | 2 / 6 | 2 / 6 |
+| Programs with clamped frames, defaults / firmware | 3 / 9 | 3 / 9 |
+| Largest RMS change of a program | | 0.00006 dB |
+| Largest peak change of a program | | 0.0005 dB |
+
+No program's clip or clamp count changes. 30 of 384 programs give identical statistics in each mode.
+
+`render_hash` (D22 criterion 3): `dab75e16e0a475d4ad640218e5d8ad764a396ef0ef2758e1bf71fa968faa9796` to `4c2f0e8d1a1037d6825132be2312b5142076ae8c79dc749d65e715fadf07caae`. Segments `engine` and `fx` change; `synth`, `organ` and `piano` do not.
+
 ## Implications
 
 - The default output is no longer word for word with the DSP. `--legacy-reverb-f32` is, and `tests_fw_rvb_golden.rs` and `tests_fw_rvbm_golden.rs` still check that path.
