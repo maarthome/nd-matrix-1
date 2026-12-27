@@ -47,4 +47,4 @@ left: tuner recording, the kernel key still uses the struck note (`synth/render.
 
 2026-12-26 forum recordings ([forum-threads-26947-26877-24461-24350-hardware](../docs/research/forum-threads-26947-26877-24461-24350-hardware.md) s6): a held sample cello chord on a real Stage 4 is pitched within 1 cent of the core, default and `--sample-pitch fw` alike (three roots, reverberant, not a tuner at A4). The hardware box stays open for a dry take; default flip stays with the owner.
 
-2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** Tuner comparison of a dry sustained sample at A4; default flip is the owner's.
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** Tuner comparison of a dry sustained sample at A4; the default flip is done (D1769, accepted 2026-12-27).

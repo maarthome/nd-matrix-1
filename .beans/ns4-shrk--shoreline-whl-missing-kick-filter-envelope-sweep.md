@@ -33,4 +33,4 @@ The D210 sustain law and the LP12 / LP24 filters.
 
 2026-12-26: 17 clips with the chip factor and the full envelope law ([pc-bean-items](../docs/research/pc-bean-items.md) s1). The law alone makes `lead_smooth`, `pad_silk` and `horizon_whl` worse; with the chip factor it recovers most of `lead_smooth` and `horizon_whl` and overshoots on `pad_silk`. Root cause still open.
 
-2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Root cause of the LP12 / LP24 clip regressions, which needs the 17 hardware clips; draft PR 1743 flips the law default but states the cause is unknown.
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Root cause of the LP12 / LP24 clip regressions, which needs the 17 hardware clips; draft PR 1743 keeps both laws opt-in and has not confirmed the cause.

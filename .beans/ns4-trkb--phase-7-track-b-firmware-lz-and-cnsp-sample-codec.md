@@ -35,4 +35,4 @@ Enable native, zero-allocation loading of user-supplied `.npno` (Nord Piano Libr
 
 2026-12-26 sweep: left: own criteria are all met, kept open because other open beans name it as parent. Owner: reparent them and close, or keep as the Phase 7b umbrella.
 
-2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Umbrella: waits on its children.** Own boxes all ticked; kept open as parent of 10 open beans (owner: reparent and close, or keep).
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Umbrella: waits on its children.** Own boxes all ticked; kept open as parent of 7 open beans at `d6517707` (owner: reparent and close, or keep).
