@@ -368,7 +368,7 @@ mod tests {
         let (_params, mut st, _rx) = state();
         let ctx = Context::default();
         let egui_state = EguiState::from_size(1280, 820);
-        let mut frame = |st: &mut EditorState| {
+        let frame = |st: &mut EditorState| {
             let _ = ctx.run(Default::default(), |ctx| {
                 draw_editor(ctx, &egui_state, st, Recorder::default());
             });
