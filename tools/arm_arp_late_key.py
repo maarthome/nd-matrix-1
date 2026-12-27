@@ -10,8 +10,9 @@ See `docs/research/arp-late-key.md`.
     uv run --with unicorn python tools/arm_arp_late_key.py CODE SRAM \
         --eeprom target/oled/eeprom.bin --program PROGRAM.ns4p [--only NAME]
 
-v1.66 addresses (`arm_layout.bind` translates them on another OS version). Only numbers are
-printed. The image and the program stay local (D20, D128).
+v1.66 only: `KEY_ADD` and `LATE_SELECT_RETURN` are not in the v1.66 to v1.68 address table, so
+`arm_layout.bind` would not move them (on v1.68 they are `0xC01DCC40` and `0xC01DCDA0`, read from
+the listing). Only numbers are printed. The image and the program stay local (D20, D128).
 """
 
 from __future__ import annotations
