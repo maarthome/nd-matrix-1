@@ -183,6 +183,8 @@ pub use measured::{
 pub use p_block::{PBlock, PSpec};
 pub use p_lle::lle_level;
 pub use p_stage_words::StageWords;
+#[cfg(test)]
+pub(crate) use p_start_phases::tests::made_up as made_up_start_phases;
 pub(crate) use p_start_phases::{attach as attach_start_phases, load as load_start_phases};
 pub use p_table::{PTable, PTableSpec, PWave, PWAVE_COUNT};
 pub use p_type::{row_type_cutoff_scale, row_type_cutoff_scale_with, type_cutoff_scale};
@@ -204,6 +206,8 @@ pub use strip_map::{
 use strip_path::StripKey;
 pub use strip_path::{StripEnvRecords, StripParams, StripVoice, SynthChain};
 pub use voice::SynthVoice;
+pub(crate) use voice_channels::ChannelStart;
+pub(crate) use voice_pool::NoteAge;
 #[cfg(test)]
 mod tests_arp_walk;
 #[cfg(test)]
@@ -317,6 +321,7 @@ mod tests_super_lp24_a25;
 mod tests_verified_data;
 mod voice;
 mod voice_alloc;
+mod voice_channels;
 mod voice_pool;
 pub use voice_pool::{SAMPLE_POOL_RECORDS, SYNTH_POOL_VOICES};
 pub mod voice_edges;
@@ -452,6 +457,13 @@ pub struct SynthLayer {
     /// Opt-in `--synth-unison-sync`: the unison voices of an ANALOG layer start in phase, as the
     /// oscillator phases do in the firmware at key-down (`docs/research/synth-unison-phase.md`).
     pub unison_sync: bool,
+    /// Poly Analog layers start on the firmware's voice channels, shared across the three layers,
+    /// instead of each layer's own slot (`voice_channels.rs`). Needs the OS update file.
+    pub voice_channels: bool,
+    /// Channel of the next note-on, set by the engine just before it.
+    pub(crate) next_channel: Option<ChannelStart>,
+    /// Slot the last note-on with a channel took, read back by the engine.
+    pub(crate) channel_slot: Option<usize>,
     /// Stored layer pan of the program, -60 (left) to 60 (right).
     pub layer_pan: i8,
     /// Opt-in `--synth-layer-pan`: `layer_pan` is heard (`layer_pan.rs`).
@@ -979,6 +991,9 @@ impl SynthLayer {
             stage_unison_words: None,
             stage_unison: false,
             unison_sync: false,
+            voice_channels: false,
+            next_channel: None,
+            channel_slot: None,
             layer_pan: 0,
             layer_pan_law: false,
             stage_unison_phases: None,

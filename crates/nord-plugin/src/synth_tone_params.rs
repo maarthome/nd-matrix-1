@@ -169,7 +169,7 @@ impl SynthToneBank {
                 // the bypass alone: a sample preset switches the filter Off (manual p.29).
                 let model = filter_model_from_index(v);
                 if t.filter_model != model {
-                    t.filter_model = model;
+                    t.select_filter_model(model);
                     t.filter_on = true;
                 }
             });
