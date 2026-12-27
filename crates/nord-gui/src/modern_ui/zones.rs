@@ -55,6 +55,8 @@ pub struct LayerKb {
     aux: [bool; 7],
     /// Focused layer of each section (0 = A).
     focus: [usize; 3],
+    /// Layer button pressed since the Effects bay last looked ([`Self::take_pressed`]).
+    pressed: Option<(Section, usize)>,
 }
 
 impl Default for LayerKb {
@@ -65,6 +67,7 @@ impl Default for LayerKb {
             zones: [0b1111; 7],
             aux: [false; 7],
             focus: [0; 3],
+            pressed: None,
         }
     }
 }
@@ -119,18 +122,27 @@ impl LayerKb {
     }
 
     /// Gives `layer` of `section` the focus. Selecting never changes a layer's ON state: that is
-    /// the power button under the layer letter (issue #969).
+    /// the power button under the layer letter (issue #969). Not a button press: program loads,
+    /// Layer Scene switches and other focus changes use it.
     pub fn select_layer(&mut self, section: Section, layer: usize) {
-        self.set_focus(section, layer);
-        self.last_press = Some((section, self.focus(section)));
-    }
-
-    /// Gives `section` the focus without a button press (program load, Layer Scene switch).
-    pub fn set_focus(&mut self, section: Section, layer: usize) {
         self.focus[section.index()] = layer.min(section.layers() - 1);
     }
 
-    /// Section and layer of the last [`Self::select_layer`].
+    /// A press of a layer button: [`Self::select_layer`], the FX focus follows (manual p.48) and
+    /// SOLO monitors the layer (p.15).
+    pub fn press_layer(&mut self, section: Section, layer: usize) {
+        self.select_layer(section, layer);
+        let press = (section, self.focus(section));
+        self.pressed = Some(press);
+        self.last_press = Some(press);
+    }
+
+    /// The layer button pressed since the last call.
+    pub fn take_pressed(&mut self) -> Option<(Section, usize)> {
+        self.pressed.take()
+    }
+
+    /// Section and layer of the last [`Self::press_layer`] since the program loaded.
     pub fn last_press(&self) -> Option<(Section, usize)> {
         self.last_press
     }

@@ -175,9 +175,9 @@ mod tests {
     #[test]
     fn solo_follows_the_last_pressed_layer_and_a_second_press_leaves() {
         let mut app = App::new(true);
-        app.modern.kb.select_layer(Section::Piano, 1);
+        app.modern.kb.press_layer(Section::Piano, 1);
         assert_eq!(app.click(), [Some(LayerId::PianoB)]);
-        app.modern.kb.select_layer(Section::Synth, 2);
+        app.modern.kb.press_layer(Section::Synth, 2);
         assert_eq!(app.frame(Vec::new()), [Some(LayerId::SynthC)]);
         assert_eq!(app.frame(Vec::new()), [], "sent once");
         assert_eq!(app.click(), [None]);
@@ -217,7 +217,7 @@ mod tests {
     #[test]
     fn a_program_load_is_not_a_layer_press() {
         let mut app = App::new(true);
-        app.modern.kb.select_layer(Section::Organ, 1);
+        app.modern.kb.press_layer(Section::Organ, 1);
         load_piano_program(&mut app);
         assert_eq!(app.click(), [Some(LayerId::PianoA)]);
     }
@@ -229,7 +229,7 @@ mod tests {
             let mut app = App::new(true);
             load_piano_program(&mut app);
             if press {
-                app.modern.kb.select_layer(Section::Piano, 1);
+                app.modern.kb.press_layer(Section::Piano, 1);
             }
             assert_eq!(app.click(), [Some(layer)]);
             app.modern.show_scene(&mut app.state, true);

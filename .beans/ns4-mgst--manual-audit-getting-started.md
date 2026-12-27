@@ -27,9 +27,9 @@ Synth-only rows (M16-*, the arpeggiator rows of p.17): the Synth session. Rows o
 ## Remaining rows
 | Rows | Why they stay |
 |---|---|
-| M14-10, M14-11, M18-09 | FX focus follows the layer button: PR 1891 |
+| M14-11 | No per-layer FX focus indication (PR 1891 delivered M14-10 and M18-09) |
 | M13-04, M13-05, M13-06 | Memory Protect and the System menu: PR 1880 |
-| M12-10 | Escape leaving morph assign: PR 1890; Section Edit is still absent |
+| M12-10 | Section Edit is absent (Escape leaving morph assign came with PR 1890) |
 | M15-21, M15-23, M15-24, M15-22, M18-03, M11-10 | Morph assignment by moving a control is not in the app; a feature of its own |
 | M13-16 to M13-22 | Live Mode is disabled in the Modern UI (OQ66) |
 | M11-03, M11-05, M11-06, M13-08 to M13-12 | Storing into bank locations, Program buttons and pages: a program-store feature of its own |
@@ -47,4 +47,4 @@ Synth-only rows (M16-*, the arpeggiator rows of p.17): the Synth session. Rows o
 ## Summary of Changes
 - `Stage4Engine::set_layer_monitor` (`engine/layer_monitor.rs`) and the `SOLO` chip (`modern_ui/layer_solo.rs`).
 - Tests in `modern_ui/getting_started_tests.rs`, `modern_ui/layer_solo.rs`, `audio/callback.rs`.
-- 22 rows now tested.
+- 24 rows now tested.
