@@ -266,6 +266,10 @@ pub struct Stage4Params {
     #[id = "organ_perc_third"]
     pub organ_perc_third: BoolParam,
 
+    /// Percussion buttons of Organ B (the ids above are Organ A's).
+    #[nested(group = "Organ B Percussion")]
+    pub organ_b_perc: crate::organ_b_perc_params::OrganBPercParams,
+
     #[id = "rotary_speed_fast"]
     pub rotary_speed_fast: BoolParam,
 
@@ -554,6 +558,7 @@ impl Default for Stage4Params {
             organ_perc_soft: BoolParam::new("Percussion Soft", false),
             organ_perc_fast: BoolParam::new("Percussion Fast", true),
             organ_perc_third: BoolParam::new("Percussion 3rd", true),
+            organ_b_perc: Default::default(),
             rotary_speed_fast: BoolParam::new("Rotary Fast", false),
             rotary_drive: FloatParam::new(
                 "Rotary Drive",
