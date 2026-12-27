@@ -92,26 +92,39 @@ fn a_short_ping_pong_gives_different_reflections_left_and_right() {
     assert!(diff > 0.2 * level, "{diff} of {level}");
 }
 
+/// The firmware Analog chain (`delay_analog_fw`, opt-in) filters the repeats; the default engine
+/// model only adds drive.
 #[test]
-fn the_analog_delay_filters_its_repeats_differently() {
-    let run = |analog: bool| {
+fn the_firmware_analog_delay_filters_its_repeats_differently() {
+    // energy of the second repeat of a quiet burst, so the analog saturation plays no part
+    let repeat = |analog: bool, hz: f32| {
         let mut fx = dry_chain();
         fx.delay_enabled = true;
         fx.delay_analog = analog;
+        fx.firmware_fx.delay_analog_fw = true;
         fx.delay_time_ms = 50.0;
         fx.delay_mix = 0.8;
         fx.delay_feedback = 0.7;
         fx.snap_delay_time(120.0);
-        burst(&mut fx, 24_000)
+        let out: Vec<[f32; 2]> = (0..9600)
+            .map(|i| {
+                let x = if i < 960 {
+                    0.02 * (std::f32::consts::TAU * hz * i as f32 / FS).sin()
+                } else {
+                    0.0
+                };
+                fx.process_frame([x, x])
+            })
+            .collect();
+        energy(&out[4800..7200])
     };
-    let (digital, analog) = (run(false), run(true));
-    let late = 9600..24_000;
-    let diff: f32 = late
-        .clone()
-        .map(|i| (digital[i][0] - analog[i][0]).abs())
-        .sum();
-    let level: f32 = late.map(|i| digital[i][0].abs()).sum();
-    assert!(diff > 0.1 * level, "{diff} of {level}");
+    let tilt = |analog| repeat(analog, 6000.0) / repeat(analog, 300.0);
+    assert!(
+        tilt(true) < 0.7 * tilt(false),
+        "{} vs {}",
+        tilt(true),
+        tilt(false)
+    );
 }
 
 #[test]
