@@ -301,6 +301,17 @@ mod tests {
     }
 
     #[test]
+    fn a_text_size_above_140_percent_round_trips() {
+        let mut modern = ModernUiState::new(true);
+        modern.ui_scale = 2.5;
+        let json = serde_json::to_string(&snapshot(&modern, None)).unwrap();
+        let prefs: ModernUiPrefs = serde_json::from_str(&json).unwrap();
+        let mut back = ModernUiState::new(true);
+        apply(&prefs, &mut back);
+        assert_eq!(back.ui_scale, 2.5);
+    }
+
+    #[test]
     fn prefs_round_trip_favorites_presets_layout_and_audio_device() {
         let mut s = ModernUiState::new(true);
         s.layout = LayoutMode::Stacked;

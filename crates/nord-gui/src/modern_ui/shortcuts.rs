@@ -30,6 +30,23 @@ pub fn applied_zoom(ui_scale: f32, window: egui::Vec2) -> f32 {
     scale.min(fits).max(ALWAYS_APPLIED_SCALE)
 }
 
+/// The window in logical pixels, as [`applied_zoom`] takes it.
+pub fn window_size(ctx: &egui::Context) -> egui::Vec2 {
+    ctx.screen_rect().size() * ctx.zoom_factor()
+}
+
+/// The text size after one `A+`. It stops at the largest zoom `window` allows, and keeps a larger
+/// stored size (chosen in a larger window) as it is.
+pub fn step_up(ui_scale: f32, window: egui::Vec2) -> f32 {
+    let cap = applied_zoom(SCALE_RANGE.1, window);
+    (ui_scale + SCALE_STEP).min(cap).max(ui_scale)
+}
+
+/// The text size after one `A-`: one step below the zoom on screen, so every click shows.
+pub fn step_down(ui_scale: f32, window: egui::Vec2) -> f32 {
+    (applied_zoom(ui_scale, window) - SCALE_STEP).max(SCALE_RANGE.0)
+}
+
 /// Applies this frame's shortcuts to `modern`.
 pub fn handle(
     ctx: &egui::Context,
@@ -59,10 +76,10 @@ pub fn handle(
         modern.open_save_modal_for_current(&state.prog_id, &state.prog_title);
     }
     if command && plus {
-        modern.ui_scale = (modern.ui_scale + SCALE_STEP).clamp(SCALE_RANGE.0, SCALE_RANGE.1);
+        modern.ui_scale = step_up(modern.ui_scale, window_size(ctx));
     }
     if command && minus {
-        modern.ui_scale = (modern.ui_scale - SCALE_STEP).clamp(SCALE_RANGE.0, SCALE_RANGE.1);
+        modern.ui_scale = step_down(modern.ui_scale, window_size(ctx));
     }
     if command && zero {
         modern.ui_scale = 1.0;
@@ -96,6 +113,44 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn every_a_minus_shows_and_a_plus_stops_at_the_window_cap() {
+        // 1440 x 1040 allows 200 %.
+        let window = egui::vec2(1440.0, 1040.0);
+        assert!((step_down(3.0, window) - (2.0 - SCALE_STEP)).abs() < 1e-5);
+        assert!((step_up(1.96, window) - 2.0).abs() < 1e-5);
+        assert_eq!(step_up(2.0, window), 2.0, "nothing accumulates");
+        assert_eq!(step_up(3.0, window), 3.0, "a larger stored size stays");
+        assert!((step_down(1.0, window) - 0.92).abs() < 1e-5);
+        assert_eq!(step_down(SCALE_RANGE.0, window), SCALE_RANGE.0);
+    }
+
+    #[test]
+    fn ctrl_minus_steps_from_the_zoom_on_screen() {
+        let ctx = egui::Context::default();
+        let mut modern = ModernUiState::new(true);
+        modern.app_shortcuts = true;
+        modern.ui_scale = 3.0;
+        let state = Stage4PanelState::default();
+        let raw = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(1440.0, 1040.0),
+            )),
+            events: vec![egui::Event::Key {
+                key: egui::Key::Minus,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: egui::Modifiers::COMMAND,
+            }],
+            modifiers: egui::Modifiers::COMMAND,
+            ..Default::default()
+        };
+        let _ = ctx.run(raw, |ctx| handle(ctx, &state, &mut modern, true));
+        assert!((modern.ui_scale - 1.92).abs() < 1e-5, "{}", modern.ui_scale);
+    }
 
     fn press(key: egui::Key, app_shortcuts: bool) -> ModernUiState {
         let mut modern = ModernUiState::new(true);

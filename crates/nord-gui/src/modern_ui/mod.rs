@@ -59,7 +59,7 @@ pub fn render_modern_ui(
     library: &mut BackupLibraryState,
     os_update: &mut OsUpdatePanel,
 ) {
-    let window = ctx.screen_rect().size() * ctx.zoom_factor();
+    let window = shortcuts::window_size(ctx);
     ctx.set_zoom_factor(shortcuts::applied_zoom(modern.ui_scale, window));
     if theme::is_light_mode() != modern.light_mode {
         theme::apply_modern_visuals_mode(ctx, modern.light_mode);
