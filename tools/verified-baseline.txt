@@ -343,12 +343,10 @@ crates/nord-core/src/synth/fw_filter.rs :: return Self { :: no check named
 crates/nord-core/src/synth/fw_filter_law.rs :: const RES_POSITION_CENTRE :: no check named
 crates/nord-core/src/synth/fw_filter_law.rs :: const UNIT_2F :: no check named
 crates/nord-core/src/synth/fw_filter_law.rs :: const UNIT_2F_BASE :: no check named
-crates/nord-core/src/synth/fw_fm/depth.rs :: //! :: no check named
 crates/nord-core/src/synth/fw_fm/generator.rs :: const TYPE_WORDS :: no check named
 crates/nord-core/src/synth/fw_fm/mod.rs :: const CURVE_BASE :: no check named
 crates/nord-core/src/synth/fw_fm/mod.rs :: const INC_CEIL :: no check named
 crates/nord-core/src/synth/fw_fm/phases.rs :: const DRAWS :: no check named
-crates/nord-core/src/synth/fw_fm/phases.rs :: fn note_on :: no check named
 crates/nord-core/src/synth/fw_fm/unison.rs :: //! :: no check named
 crates/nord-core/src/synth/fw_fm/unison.rs :: const COS :: no check named
 crates/nord-core/src/synth/fw_fm/unison.rs :: const ONE_VOICE_LEVEL :: no check named
@@ -356,26 +354,19 @@ crates/nord-core/src/synth/fw_fm/unison.rs :: const PAIR :: no check named
 crates/nord-core/src/synth/fw_fm/voice.rs :: //! :: no check named
 crates/nord-core/src/synth/fw_fm/voice.rs :: const F_SY :: no check named
 crates/nord-core/src/synth/fw_fm/voice.rs :: const W_CLIP :: no check named
-crates/nord-core/src/synth/fw_fm/voice.rs :: const W_PER_SEMITONE :: no check named
-crates/nord-core/src/synth/fw_fm/voice.rs :: v.inp.arm[0] = scale(a4, a8); :: no check named
 crates/nord-core/src/synth/fw_glide.rs :: const BASE :: no check named
-crates/nord-core/src/synth/fw_glide.rs :: const PASSES_PER_SEC :: no check named
 crates/nord-core/src/synth/fw_knob_laws.rs :: const DECAY_DISPLAY_TAU :: no check named
-crates/nord-core/src/synth/fw_knob_words.rs :: //! :: no check named
 crates/nord-core/src/synth/fw_knob_words.rs :: const INDEX_OFFSET :: no check named
 crates/nord-core/src/synth/fw_ladder.rs :: const H1 :: no check named
 crates/nord-core/src/synth/fw_ladder.rs :: const KF_SCALE :: no check named
 crates/nord-core/src/synth/fw_ladder_law.rs :: //! :: no check named
 crates/nord-core/src/synth/fw_ladder_law.rs :: fn knob_of_hz :: no check named
 crates/nord-core/src/synth/fw_ladder_law.rs :: fn ladder_position_of_hz :: no check named
-crates/nord-core/src/synth/fw_ladder_law.rs :: fn pole_hz_of_position :: no check named
-crates/nord-core/src/synth/fw_ladder_makeup.rs :: //! :: no check named
 crates/nord-core/src/synth/fw_lfo.rs :: const SH_MULT :: no check named
 crates/nord-core/src/synth/fw_lfo.rs :: const SMOOTH_COEF :: no check named
 crates/nord-core/src/synth/fw_lfo.rs :: fn advance_lfo_phase :: no check named
 crates/nord-core/src/synth/fw_lfo.rs :: fn wave :: no check named
 crates/nord-core/src/synth/fw_misc.rs :: const PINK_SCALE :: no check named
-crates/nord-core/src/synth/fw_osc_ctrl.rs :: const LFO_OFFSET :: no check named
 crates/nord-core/src/synth/fw_osc_ctrl.rs :: const SPREAD_DEPTH_SCALE :: no check named
 crates/nord-core/src/synth/fw_pure.rs :: const FOUR_THIRDS :: no check named
 crates/nord-core/src/synth/fw_pure.rs :: const SYNC_PULSE_WORDS :: no check named
@@ -413,7 +404,6 @@ crates/nord-core/src/synth/fw_stages/laws.rs :: const NOISE_SEED :: no check nam
 crates/nord-core/src/synth/fw_stages/laws.rs :: const SPREAD_OFFSET :: no check named
 crates/nord-core/src/synth/fw_stages/laws.rs :: const SQUARE_AMP :: no check named
 crates/nord-core/src/synth/fw_stages/laws.rs :: const SQUARE_FADE :: no check named
-crates/nord-core/src/synth/fw_stages/mod.rs :: FwStage::ShapeSaw => shape_saw(t, dt, i_sy, ctrl), :: no check named
 crates/nord-core/src/synth/fw_sub.rs :: const SUB_MIX :: no check named
 crates/nord-core/src/synth/fw_super1.rs :: const SUPER1_VOICES :: no check named
 crates/nord-core/src/synth/fw_super2.rs :: const BAND_CLIP :: no check named
@@ -421,7 +411,6 @@ crates/nord-core/src/synth/fw_super2.rs :: const FIR_PHASES :: no check named
 crates/nord-core/src/synth/fw_super2.rs :: const SPREAD_OFFSET :: no check named
 crates/nord-core/src/synth/fw_super2.rs :: const SUPER24_TABLE_IDS :: no check named
 crates/nord-core/src/synth/fw_super2.rs :: const SUPER24_VOICES :: no check named
-crates/nord-core/src/synth/fw_super2.rs :: let f = i_sy; :: no check named
 crates/nord-core/src/synth/fw_super2.rs :: let sum = fir_lane(&words, idx % 2, 8 * fir_phase, &t.fir, t :: no check named
 crates/nord-core/src/synth/fw_sync.rs :: const STEPS :: no check named
 crates/nord-core/src/synth/fw_sync1.rs :: const FOUR_THIRDS :: no check named
@@ -436,12 +425,9 @@ crates/nord-core/src/synth/fw_vibrato.rs :: const FULL_SOURCE :: no check named
 crates/nord-core/src/synth/fw_vibrato.rs :: fn delay_gain :: no check named
 crates/nord-core/src/synth/fw_vibrato.rs :: fn depth_cents :: no check named
 crates/nord-core/src/synth/fw_vibrato.rs :: fn rate_hz :: no check named
-crates/nord-core/src/synth/fw_voice_drive.rs :: //! :: no check named
-crates/nord-core/src/synth/fw_voice_drive.rs :: const LADDER_WORDS :: no check named
 crates/nord-core/src/synth/fw_voice_drive.rs :: const WORDS :: no check named
 crates/nord-core/src/synth/fw_voice_drive.rs :: fn chip_units :: no check named
 crates/nord-core/src/synth/fw_wave.rs :: const PITCH_CLIP :: no check named
-crates/nord-core/src/synth/fw_wave/rate.rs :: const STAGE_PER_SY :: no check named
 crates/nord-core/src/synth/fw_wave_tables.rs :: const GUARD :: no check named
 crates/nord-core/src/synth/fw_wave_tables.rs :: const TAIL_TRIM :: no check named
 crates/nord-core/src/synth/gain_dezip.rs :: const CONTROL_TICK_HZ :: no check named
@@ -458,18 +444,14 @@ crates/nord-core/src/synth/mod.rs :: field knob_laws :: no check named
 crates/nord-core/src/synth/mod.rs :: field pure_pulse_width :: no check named
 crates/nord-core/src/synth/mod.rs :: field sample_deemphasis :: no check named
 crates/nord-core/src/synth/p_lle.rs :: fn lle :: no check named
-crates/nord-core/src/synth/p_lle.rs :: fn lle_level :: no check named
 crates/nord-core/src/synth/p_stage_words.rs :: field gain :: no check named
 crates/nord-core/src/synth/p_start_phases.rs :: fn lanes_from_sram :: no check named
 crates/nord-core/src/synth/p_table.rs :: const NOISE :: no check named
-crates/nord-core/src/synth/p_type.rs :: fn type_cutoff_scale :: no check named
-crates/nord-core/src/synth/p_words.rs :: const ORACLE_SUPER_ROW :: no check named
 crates/nord-core/src/synth/p_words.rs :: fn verified :: no check named
 crates/nord-core/src/synth/pattern.rs :: fn pan_gains :: no check named
 crates/nord-core/src/synth/perf.rs :: const PLAIN_GATE_EIGHTHS :: no check named
 crates/nord-core/src/synth/perf.rs :: if !(self.arp_step_law && self.arp_consumes_notes()) { :: no check named
 crates/nord-core/src/synth/render.rs :: LfoDestination::OscPitch => { :: no check named
-crates/nord-core/src/synth/render.rs :: const VOICE_OSC_SCALE :: no check named
 crates/nord-core/src/synth/render.rs :: let fw_chain = if self.osc_env_to_pitch { :: no check named
 crates/nord-core/src/synth/render.rs :: let note = if self.fw_cutoff && strip.is_some() { :: no check named
 crates/nord-core/src/synth/render.rs :: v.oenv -= v.oenv * (inv_fs / dec).min(1.0); :: no check named
@@ -479,13 +461,11 @@ crates/nord-core/src/synth/sample_fade_in.rs :: const STEP_PER_PASS :: no check 
 crates/nord-core/src/synth/sample_follow.rs :: field key :: no check named
 crates/nord-core/src/synth/sample_loop.rs :: //! :: no check named
 crates/nord-core/src/synth/sample_loop.rs :: const DECAY_PASS_HZ :: no check named
-crates/nord-core/src/synth/sample_osc.rs :: const SAMPLE_INTERPOLATION :: no check named
 crates/nord-core/src/synth/sample_preset.rs :: fn sample_key :: no check named
 crates/nord-core/src/synth/sample_unison.rs :: const DETUNE_2_CENTS :: no check named
 crates/nord-core/src/synth/sample_unison.rs :: let cents = match (width, level) { :: no check named
 crates/nord-core/src/synth/strip_map.rs :: //! :: no check named
 crates/nord-core/src/synth/strip_map.rs :: const DECAY_TAU_FRACTION :: no check named
-crates/nord-core/src/synth/strip_path.rs :: //! :: no check named
 crates/nord-core/src/synth/strip_path.rs :: fn from_knobs :: no check named
 crates/nord-core/src/synth/tests_osc_lfo.rs :: const DSOUNDMAN_LFO_RATES_HZ :: no check named
 crates/nord-core/src/synth/voice_alloc.rs :: fn sounding_octave :: no check named
