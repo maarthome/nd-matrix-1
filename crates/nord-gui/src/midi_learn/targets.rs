@@ -36,6 +36,53 @@ macro_rules! level {
     };
 }
 
+/// A drawbar position (`0..=8`, pulled out at the top of the source).
+fn stop(position: f32) -> u8 {
+    (position * 8.0).round().clamp(0.0, 8.0) as u8
+}
+
+fn drawbar<const LAYER: u8, const BAR: u8>(position: f32) -> AudioCommand {
+    AudioCommand::SetDrawbar {
+        layer: LAYER,
+        bar: BAR,
+        value: stop(position),
+    }
+}
+
+fn show_drawbar<const LAYER: u8, const BAR: u8>(state: &mut Stage4PanelState, position: f32) {
+    let (bar, value) = (usize::from(BAR), stop(position));
+    // In Drawbar Live the screen shows the physical positions and the preset keeps its own.
+    if state.organ_ui.drawbar_live {
+        state.organ_ui.live_bars[bar] = value;
+    } else if LAYER == 0 {
+        state.organ_drawbars[bar] = value;
+    } else {
+        state.organ_ui.drawbars_b[bar] = value;
+    }
+}
+
+macro_rules! bar {
+    ($id:literal, $name:literal, $layer:literal, $bar:literal) => {
+        Target {
+            id: $id,
+            name: $name,
+            command: drawbar::<$layer, $bar>,
+            show: show_drawbar::<$layer, $bar>,
+        }
+    };
+}
+
+macro_rules! switch {
+    ($id:literal, $name:literal, $layer:literal, $field:ident) => {
+        Target {
+            id: $id,
+            name: $name,
+            command: |v| AudioCommand::SetLayerActive($layer, v >= 0.5),
+            show: |state, v| state.$field = v >= 0.5,
+        }
+    };
+}
+
 /// Every bindable control. The index is the number the compiled table carries.
 pub const TARGETS: &[Target] = &[
     level!(
@@ -93,6 +140,31 @@ pub const TARGETS: &[Target] = &[
         command: |v| AudioCommand::SetRotarySpeed(speed(v)),
         show: |state, v| state.rotary_speed = speed(v),
     },
+    bar!("drawbar_1_16", "Organ A 16'", 0, 0),
+    bar!("drawbar_2_5_1_3", "Organ A 5 1/3'", 0, 1),
+    bar!("drawbar_3_8", "Organ A 8'", 0, 2),
+    bar!("drawbar_4_4", "Organ A 4'", 0, 3),
+    bar!("drawbar_5_2_2_3", "Organ A 2 2/3'", 0, 4),
+    bar!("drawbar_6_2", "Organ A 2'", 0, 5),
+    bar!("drawbar_7_1_3_5", "Organ A 1 3/5'", 0, 6),
+    bar!("drawbar_8_1_1_3", "Organ A 1 1/3'", 0, 7),
+    bar!("drawbar_9_1", "Organ A 1'", 0, 8),
+    bar!("drawbar_b_1_16", "Organ B 16'", 1, 0),
+    bar!("drawbar_b_2_5_1_3", "Organ B 5 1/3'", 1, 1),
+    bar!("drawbar_b_3_8", "Organ B 8'", 1, 2),
+    bar!("drawbar_b_4_4", "Organ B 4'", 1, 3),
+    bar!("drawbar_b_5_2_2_3", "Organ B 2 2/3'", 1, 4),
+    bar!("drawbar_b_6_2", "Organ B 2'", 1, 5),
+    bar!("drawbar_b_7_1_3_5", "Organ B 1 3/5'", 1, 6),
+    bar!("drawbar_b_8_1_1_3", "Organ B 1 1/3'", 1, 7),
+    bar!("drawbar_b_9_1", "Organ B 1'", 1, 8),
+    switch!("organ_a_enabled", "Organ A on", 0, organ_a_active),
+    switch!("organ_b_enabled", "Organ B on", 1, organ_b_active),
+    switch!("piano_a_enabled", "Piano A on", 2, piano_a_active),
+    switch!("piano_b_enabled", "Piano B on", 3, piano_b_active),
+    switch!("synth_a_enabled", "Synth A on", 4, synth_a_active),
+    switch!("synth_b_enabled", "Synth B on", 5, synth_b_active),
+    switch!("synth_c_enabled", "Synth C on", 6, synth_c_active),
 ];
 
 /// The number of control `id`.
@@ -111,6 +183,38 @@ mod tests {
             assert_eq!(resolve(target.id), Some(i as u16), "{}", target.id);
         }
         assert_eq!(resolve("nothing"), None);
+    }
+
+    #[test]
+    fn drawbars_and_layer_switches_send_their_own_control() {
+        let at = |id: &str| &TARGETS[usize::from(resolve(id).unwrap())];
+        assert!(matches!(
+            (at("drawbar_b_8_1_1_3").command)(0.5),
+            AudioCommand::SetDrawbar {
+                layer: 1,
+                bar: 7,
+                value: 4
+            }
+        ));
+        assert!(matches!(
+            (at("synth_c_enabled").command)(1.0),
+            AudioCommand::SetLayerActive(6, true)
+        ));
+        let mut state = Stage4PanelState::default();
+        (at("drawbar_3_8").show)(&mut state, 1.0);
+        (at("drawbar_b_3_8").show)(&mut state, 0.0);
+        (at("organ_b_enabled").show)(&mut state, 1.0);
+        assert_eq!(
+            (state.organ_drawbars[2], state.organ_ui.drawbars_b[2]),
+            (8, 0)
+        );
+        assert!(state.organ_b_active);
+        state.organ_ui.drawbar_live = true;
+        (at("drawbar_3_8").show)(&mut state, 0.0);
+        assert_eq!(
+            (state.organ_drawbars[2], state.organ_ui.live_bars[2]),
+            (8, 0)
+        );
     }
 
     #[test]

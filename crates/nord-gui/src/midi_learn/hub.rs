@@ -11,7 +11,6 @@ use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-#[derive(Default)]
 struct Inner {
     map: MidiMap,
     table: BindingTable,
@@ -23,6 +22,20 @@ struct Inner {
     ui: Option<egui::Context>,
     /// A plugin's audio thread.
     audio: Option<ControlLink>,
+}
+
+// Written out: arrays past 32 entries have no `Default`.
+impl Default for Inner {
+    fn default() -> Self {
+        Self {
+            map: MidiMap::default(),
+            table: BindingTable::default(),
+            learning: None,
+            pending: [None; TARGETS.len()],
+            ui: None,
+            audio: None,
+        }
+    }
 }
 
 impl Inner {
