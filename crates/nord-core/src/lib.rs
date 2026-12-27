@@ -29,6 +29,7 @@ pub mod library_setting;
 pub mod lle_io;
 pub mod midi;
 pub mod midi_clock;
+pub mod midi_learn;
 pub mod morph;
 pub mod oled_font;
 pub mod organ;
