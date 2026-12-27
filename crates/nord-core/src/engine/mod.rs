@@ -29,6 +29,7 @@ pub use output_routing::{
 pub use pedal_assign::{
     PanelFunc, SustainPedalType, TripleFunc, TriplePedal, TripleState, TripleUnit,
 };
+pub use pedal_jack::ControlPedalType;
 pub use pedals::{
     ControlFunc, FootSwitchFunc, PedalSource, PedalState, RightPedal, RotorFunc, SwellFunc,
     B3_SWELL_FLOOR, HALF_PEDAL_MIN,
@@ -63,6 +64,7 @@ mod organ_modes;
 mod organ_trigger;
 mod output_routing;
 mod pedal_assign;
+mod pedal_jack;
 mod pedals;
 mod preset_capture;
 mod preset_load;
