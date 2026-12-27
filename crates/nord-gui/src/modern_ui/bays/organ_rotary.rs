@@ -4,7 +4,7 @@
 use crate::audio::{AudioCommand, AudioHandle, OrganEdit};
 use crate::modern_ui::components::Caption;
 use crate::modern_ui::state::ModernUiState;
-use crate::modern_ui::theme::ACCENT_ORGAN;
+use crate::modern_ui::theme::{tokens, ACCENT_ORGAN};
 use crate::modern_ui::widgets::{arc_knob, chip_button, modern_select};
 use crate::panel::Stage4PanelState;
 use egui::Ui;
@@ -84,6 +84,8 @@ pub(super) fn rotary_row(
                 // the two lines end level with the knob's value readout
                 ui.spacing_mut().item_spacing = egui::vec2(4.0, 4.0);
                 ui.horizontal(|ui| {
+                    // As high as the select, so the chips before it share its centre line.
+                    ui.set_min_height(tokens::SELECT_HEIGHT);
                     speed_chips(ui, state, modern, audio);
                     let mut angle = state.organ_ui.rotary_stop_angle;
                     let options: [(&str, u8); 7] =

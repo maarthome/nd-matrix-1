@@ -16,7 +16,15 @@ pub const FADER_WIDTH: f32 = 20.0;
 pub const DRAWBAR_BOX_WIDTH: f32 = 30.0;
 pub const DRAWBAR_WIDTH: f32 = 20.0;
 pub const SCOPE_HEIGHT: f32 = 40.0;
+/// Hit area of a select, and the height of a row of its open list (WCAG 2.5.8).
 pub const SELECT_HEIGHT: f32 = 24.0;
+/// The painted pill of a select: as high as the chips beside it.
+pub const SELECT_FACE: f32 = 22.0;
+/// Width of a layer strip column: the same in every bay, so the content beside it starts alike.
+pub const STRIP_COLUMN: f32 = 68.0;
+/// Space between two section cards, and between the cards and the window side.
+pub const CARD_GUTTER: f32 = 10.0;
+pub const CARD_MARGIN: i8 = 11;
 pub const FIELD_HEIGHT: f32 = 22.0;
 pub const MORPH_PILL: Vec2 = Vec2::new(104.0, 22.0);
 /// Chips, the header field and the section power button are all this high.
@@ -32,8 +40,8 @@ pub const CAPTION_WIDTH: f32 = 58.0;
 pub const LAYER_LETTER: Vec2 = Vec2::new(20.0, 18.0);
 pub const ZONE_BUTTON: Vec2 = Vec2::new(15.0, 16.0);
 pub const FLAG_BUTTON: Vec2 = Vec2::new(20.6, 16.0);
-pub const STEP_BUTTON: Vec2 = Vec2::new(18.0, 16.0);
-pub const OCTAVE_LABEL: Vec2 = Vec2::new(30.0, 16.0);
+pub const STEP_BUTTON: Vec2 = Vec2::new(18.0, 18.0);
+pub const OCTAVE_LABEL: Vec2 = Vec2::new(30.0, 18.0);
 /// Width of one layer strip row (zones, flags, octave).
 pub const STRIP_WIDTH: f32 = 66.0;
 

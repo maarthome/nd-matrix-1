@@ -45,7 +45,7 @@ use crate::os_update_panel::OsUpdatePanel;
 use crate::panel::Stage4PanelState;
 use egui::{Color32, CornerRadius, Stroke, Vec2};
 use shell::{render_morph_ribbon, render_setup_banner, render_top_bar};
-use theme::{ACCENT_FX, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH};
+use theme::{tokens, ACCENT_FX, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH};
 use widgets::chip_button;
 
 /// Renders the complete ND Matrix 1 Modern Responsive VST UI.
@@ -151,8 +151,8 @@ pub fn render_modern_ui(
             if eff == EffectiveLayout::Compact {
                 egui::Frame::NONE
                     .inner_margin(egui::Margin {
-                        left: 10,
-                        right: 10,
+                        left: tokens::CARD_MARGIN,
+                        right: tokens::CARD_MARGIN,
                         top: 8,
                         bottom: 2,
                     })
@@ -176,7 +176,8 @@ pub fn render_modern_ui(
 
             let avail_h = ui.available_height();
             let row_h = match eff {
-                EffectiveLayout::Stacked => ((avail_h - 30.0) * 0.5 - 14.0).max(274.0),
+                // whole points, so the second row does not start between pixels
+                EffectiveLayout::Stacked => ((avail_h - 30.0) * 0.5 - 14.0).max(274.0).floor(),
                 EffectiveLayout::Inline => (avail_h - 34.0).max(320.0),
                 EffectiveLayout::Compact => (avail_h - 56.0).max(300.0),
             };
@@ -186,7 +187,7 @@ pub fn render_modern_ui(
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
                     egui::Frame::NONE
-                        .inner_margin(egui::Margin::symmetric(10, 8))
+                        .inner_margin(egui::Margin::symmetric(tokens::CARD_MARGIN, 8))
                         .show(ui, |ui| match eff {
                             EffectiveLayout::Inline => {
                                 egui::ScrollArea::horizontal()
@@ -224,7 +225,7 @@ pub fn render_modern_ui(
                                     });
                             }
                             EffectiveLayout::Stacked => {
-                                ui.spacing_mut().item_spacing.x = 10.0;
+                                ui.spacing_mut().item_spacing.x = tokens::CARD_GUTTER;
                                 bays::equal_row(ui, 0, row_h, |ui| {
                                     ui.columns(2, |cols| {
                                         bays::render_organ_bay(&mut cols[0], state, modern, audio);
@@ -237,7 +238,7 @@ pub fn render_modern_ui(
                                         );
                                     });
                                 });
-                                ui.add_space(10.0);
+                                ui.add_space(7.0);
                                 bays::equal_row(ui, 1, row_h, |ui| {
                                     ui.columns(2, |cols| {
                                         bays::render_synth_bay(&mut cols[0], state, modern, audio);

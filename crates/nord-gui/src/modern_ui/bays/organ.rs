@@ -7,6 +7,7 @@ use crate::audio::{AudioCommand, AudioHandle, OrganEdit};
 use crate::modern_ui::components::Caption;
 use crate::modern_ui::layer_views::OrganView;
 use crate::modern_ui::state::{BrowserScope, ModernUiState};
+use crate::modern_ui::theme::tokens;
 use crate::modern_ui::theme::{ACCENT_FX, ACCENT_ORGAN, TEXT_MUTED};
 use crate::modern_ui::widgets::{chip_button, drawbar_slider, power_button, vertical_fader};
 use crate::modern_ui::zones::Section;
@@ -141,7 +142,7 @@ pub fn render_organ_bay(
             ui.horizontal_top(|ui| {
                 // Left Layer Strip
                 ui.vertical(|ui| {
-                    ui.set_width(68.0);
+                    ui.set_width(tokens::STRIP_COLUMN);
                     ui.horizontal(|ui| {
                         ui.add_space(7.0);
                         ui.spacing_mut().item_spacing.x = 12.0;

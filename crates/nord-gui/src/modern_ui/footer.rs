@@ -26,6 +26,8 @@ pub fn render_footer(
     let syn_layer = modern.kb.focus(Section::Synth);
     // Status / Collapse bar
     ui.horizontal(|ui| {
+        // As high as the button at the right end, so the texts share its centre line.
+        ui.set_min_height(22.0);
         let note_txt = match state.mouse_held_note {
             Some(n) => format!("Note MIDI {n}"),
             None => "Ready · Click keys or play MIDI".to_string(),

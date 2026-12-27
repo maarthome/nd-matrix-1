@@ -112,9 +112,9 @@ pub fn render_effects_bay(
                     send_tab(state, audio, fx_modes::TAB_GRP_P);
                 }
                 ui.add_space(4.0);
-                // Exact 132x21 segmented [ Pno | Org | Syn | Glb ] capsule (pixel-matched to Grp P / Grp S height)
+                // Exact 132x22 segmented [ Pno | Org | Syn | Glb ] capsule (pixel-matched to Grp P / Grp S height)
                 let (cap_rect, _) =
-                    ui.allocate_exact_size(Vec2::new(132.0, 21.0), egui::Sense::hover());
+                    ui.allocate_exact_size(Vec2::new(132.0, 22.0), egui::Sense::hover());
                 ui.painter().rect(
                     cap_rect,
                     egui::CornerRadius::same(5),
@@ -189,7 +189,8 @@ pub fn render_effects_bay(
         ui.add_enabled_ui(racks_on, |ui| {
             let gap = 8.0_f32;
             let card_w = ((ui.available_width() - gap) * 0.5).max(228.0);
-            let inner_w = (card_w - 16.0).max(212.0);
+            // the card adds its 8 pt margins and 1 pt border on both sides
+            let inner_w = (card_w - 18.0).max(210.0);
             // Returns the height of the body alone, without the row's minimum.
             let fx_card = |ui: &mut Ui, min_h: f32, body: Box<dyn FnOnce(&mut Ui) + '_>| -> f32 {
                 let fill = if crate::modern_ui::theme::is_light_mode() {

@@ -89,3 +89,22 @@ Control rectangles of `feat/control-coverage` (the base of both, 172 controls) a
 - Issue #1779: make the four bays fit 14 inch screens without scrolling.
 - Give the Effects focus segments accessibility names after #1813.
 - Read the layout chapters of the organ and piano plugin manuals before any larger regrouping.
+
+## 6. Second pass: the pixel grid (2026-12-27)
+
+Source: every control rectangle and painted shape of the screen at 1512x1600 (egui_kittest), and screenshots at scale 1 and 2. Comparisons: [overview](../img/gui/pp-overview.png), [layer strips](../img/gui/pp-layer-strips.png), [selects](../img/gui/pp-selects.png), [card grid](../img/gui/pp-card-grid.png), [footer](../img/gui/pp-footer.png).
+
+| # | Defect | Measured before | Now | Test (`tests/ux_geometry.rs`) |
+|---|---|---|---|---|
+| 22 | Effects cards were 4 pt wider than their column, so the console was wider than the window | Effects card right 1506, Piano 1502, at 1512 | equal | `cards_share_one_margin_and_one_gutter` |
+| 23 | Gutter between bay rows differed from the gutter between columns; the second row started on a half point | 13 pt and 10 pt; top 783.5 | 10 pt both, whole points | same |
+| 24 | Cards sat 1 pt outside the bar content | 10 pt and 11 pt | 11 pt | same |
+| 25 | Banner dismiss button did not end where the top bar ends | 2 pt short | equal | `the_right_ends_of_the_bars_line_up` |
+| 26 | Layer power button off the centre of its letter and fader | 1 pt | centred | `layer_columns_are_centred_and_the_bays_share_a_content_edge` |
+| 27 | Content beside the Organ and Synth layer strips started at different x | 4 pt | equal (`STRIP_COLUMN`) | same |
+| 28 | Octave `+` half a point below `-` | 0.5 pt | equal, both 18x18 | same |
+| 29 | Select pills 24 pt high beside 22 pt chips | 2 pt | painted 22 pt (`SELECT_FACE`), hit area stays 24 pt | `selects_and_chips_of_a_row_look_one_height` |
+| 30 | Rotary stop select 1 pt below its chips | 1 pt | same centre line | same |
+| 31 | `HIDE KEYS` 2 pt below the footer status line | 2 pt | same centre line | `the_footer_status_bar_is_on_one_line` |
+
+Not changed: controls under 24 pt (defect 20), and chip widths that follow their text and so fall on fractions of a point.

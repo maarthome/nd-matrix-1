@@ -55,8 +55,13 @@ impl<T: PartialEq + Copy> Select<'_, T> {
         } else {
             theme::border_strong()
         };
+        // The pill is as high as the chips of its row; the hit area stays 24 pt.
+        let face = rect.shrink2(Vec2::new(
+            0.0,
+            (tokens::SELECT_HEIGHT - tokens::SELECT_FACE) / 2.0,
+        ));
         p.rect(
-            rect,
+            face,
             CornerRadius::same(tokens::R_CONTROL),
             theme::bg_inset(),
             Stroke::new(1.0_f32, border),

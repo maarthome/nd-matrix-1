@@ -36,6 +36,10 @@ struct Screen {
     texts: Vec<(String, Rect, Rect)>,
     /// Section cards: painted rectangles with the card corner radius.
     cards: Vec<Rect>,
+    /// Inset panels and scopes inside the cards.
+    panels: Vec<Rect>,
+    /// Outlined control faces (chip and select pills).
+    faces: Vec<Rect>,
     width: f32,
 }
 
@@ -82,10 +86,17 @@ fn screen(width: f32, set: impl Fn(&mut ModernUiState)) -> Screen {
         .collect();
     let mut texts = Vec::new();
     let mut cards = Vec::new();
+    let mut panels = Vec::new();
+    let mut faces = Vec::new();
     for clipped in &h.output().shapes {
         let mut flat = Vec::new();
         flatten(&clipped.shape, &mut flat);
         for s in flat {
+            if let Shape::Rect(r) = s {
+                if r.corner_radius.nw == 5 && r.stroke.width > 0.0 && r.rect.height() < 30.0 {
+                    faces.push(r.rect)
+                }
+            }
             match s {
                 Shape::Text(t) => texts.push((
                     t.galley.text().to_owned(),
@@ -95,6 +106,13 @@ fn screen(width: f32, set: impl Fn(&mut ModernUiState)) -> Screen {
                 Shape::Rect(r) if r.corner_radius.nw == 9 && r.rect.width() > 300.0 => {
                     cards.push(r.rect)
                 }
+                Shape::Rect(r)
+                    if matches!(r.corner_radius.nw, 5 | 6)
+                        && r.rect.width() > 250.0
+                        && r.rect.height() > 30.0 =>
+                {
+                    panels.push(r.rect)
+                }
                 _ => {}
             }
         }
@@ -103,6 +121,8 @@ fn screen(width: f32, set: impl Fn(&mut ModernUiState)) -> Screen {
         controls,
         texts,
         cards,
+        panels,
+        faces,
         width,
     }
 }
@@ -312,6 +332,146 @@ fn bays_of_one_row_end_at_the_same_height() {
                 (pair[0].top() - pair[1].top()).abs() <= TOLERANCE
                     && (pair[0].bottom() - pair[1].bottom()).abs() <= TOLERANCE,
                 "{width}: {pair:?}"
+            );
+        }
+    }
+}
+
+/// The whole-window pixel grid: cards, bars and strips share their edges and gaps.
+fn same(a: f32, b: f32) -> bool {
+    (a - b).abs() <= 0.05
+}
+
+#[test]
+fn cards_share_one_margin_and_one_gutter() {
+    /// Space between two cards, and between a card and the window side.
+    const GUTTER: f32 = 10.0;
+    const MARGIN: f32 = 11.0;
+    for width in WIDTHS {
+        let s = screen(width, |_| {});
+        let [organ, piano, synth, effects] = s.cards[..] else {
+            panic!("{width}: {:?}", s.cards)
+        };
+        for (left, right) in [(organ, piano), (synth, effects)] {
+            assert!(same(left.left(), MARGIN), "{width}: {left:?}");
+            assert!(same(right.right(), width - MARGIN), "{width}: {right:?}");
+            assert!(
+                same(right.left() - left.right(), GUTTER),
+                "{width}: {left:?} {right:?}"
+            );
+        }
+        assert!(
+            same(synth.top() - organ.bottom(), GUTTER),
+            "{width}: {organ:?} {synth:?}"
+        );
+        for card in &s.cards {
+            for edge in [card.left(), card.top(), card.right(), card.bottom()] {
+                assert!(same(edge, edge.round()), "{width}: {card:?} between points");
+            }
+        }
+    }
+}
+
+#[test]
+fn the_right_ends_of_the_bars_line_up() {
+    for width in WIDTHS {
+        let s = screen(width, |_| {});
+        let edge = s.one("!").right();
+        for label in ["Close", "Open Quick Setup", "CLEAR"] {
+            assert!(s.one(label).right() <= edge + 0.05, "{width}: {label}");
+        }
+        // the banner's dismiss button (the organ rotary also has a `Close` chip)
+        let dismiss = s
+            .all("Close")
+            .into_iter()
+            .map(|r| r.right())
+            .fold(0.0, f32::max);
+        assert!(
+            same(dismiss, edge),
+            "{width}: dismiss {dismiss}, bar {edge}"
+        );
+    }
+}
+
+#[test]
+fn layer_columns_are_centred_and_the_bays_share_a_content_edge() {
+    for width in WIDTHS {
+        let s = screen(width, |_| {});
+        let powers = s.all("Layer power");
+        let faders = s.all("Level");
+        assert_eq!((powers.len(), faders.len()), (5, 5), "{width}");
+        for (power, fader) in powers.iter().zip(&faders) {
+            assert!(
+                same(power.center().x, fader.center().x),
+                "{width}: {power:?} {fader:?}"
+            );
+        }
+        // The content column beside the layer strip starts at one x in the Organ and Synth bays.
+        let [organ, _, synth, _] = s.cards[..] else {
+            panic!("{width}: {:?}", s.cards)
+        };
+        let column = |card: Rect| {
+            s.panels
+                .iter()
+                .filter(|p| card.contains_rect(**p))
+                .map(|p| p.left() - card.left())
+                .fold(f32::MAX, f32::min)
+        };
+        assert!(
+            same(column(organ), column(synth)),
+            "{width}: organ {} synth {}",
+            column(organ),
+            column(synth)
+        );
+        for r in s.all("-").iter().zip(s.all("+")) {
+            if r.0.top() > 100.0 {
+                assert!(
+                    same(r.0.center().y, r.1.center().y),
+                    "{width}: octave {r:?}"
+                );
+            }
+        }
+    }
+}
+
+/// A select's pill is painted as high as the chips of its row and on their centre line (its hit
+/// area stays 24 pt).
+#[test]
+fn selects_and_chips_of_a_row_look_one_height() {
+    for width in WIDTHS {
+        let s = screen(width, |_| {});
+        for (select, chip) in [
+            ("Free", "Slow"),
+            ("Off", "Var 1"),
+            ("Clk", "Var 1"),
+            ("BYP", "Var 2"),
+            ("EQ only", "Var 3"),
+        ] {
+            let (hit, chip_rect) = (s.one(select), s.one(chip));
+            let face = s
+                .faces
+                .iter()
+                .find(|f| same(f.left(), hit.left()) && hit.contains_rect(**f))
+                .unwrap_or_else(|| panic!("{width}: no face of {select} {hit:?}"));
+            assert!(
+                same(face.height(), chip_rect.height())
+                    && same(face.center().y, chip_rect.center().y),
+                "{width}: {select} {face:?} beside {chip} {chip_rect:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_footer_status_bar_is_on_one_line() {
+    for width in WIDTHS {
+        let s = screen(width, |_| {});
+        let status = s.text("Ready · Click keys or play MIDI").center().y;
+        for other in ["Ctrl+K Presets · Ctrl+S Save", "HIDE KEYS"] {
+            let y = s.text(other).center().y;
+            assert!(
+                (y - status).abs() <= 0.5,
+                "{width}: {other} {y}, status {status}"
             );
         }
     }
