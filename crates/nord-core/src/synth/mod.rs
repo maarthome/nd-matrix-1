@@ -111,6 +111,7 @@ mod sample_osc;
 pub mod sample_preset;
 mod sample_unison;
 mod sound_init;
+mod string_release;
 mod strip_map;
 mod strip_path;
 #[cfg(test)]
@@ -626,6 +627,8 @@ pub struct SynthLayer {
     /// Rows of the firmware's per-voice sample EQ ([`Self::set_sample_voice_eq`]); `None` plays
     /// samples without the band.
     sample_eq: Option<Arc<SampleEqTables>>,
+    /// The String samples' special release of OS v1.30 (`string_release.rs`). Off by default.
+    pub sample_string_release: bool,
     strip_cache: Option<(StripKey, StripParams)>,
     ctrl_counter: u32,
     pub pulse_width: f32,
@@ -927,6 +930,7 @@ impl SynthLayer {
             sample_deemphasis: false,
             sample_loop_fw: false,
             sample_eq: None,
+            sample_string_release: false,
             fw_fm_voice: false,
             ..Self::new(sample_rate)
         }
@@ -1007,6 +1011,7 @@ impl SynthLayer {
             sample_deemphasis: true,
             sample_loop_fw: false,
             sample_eq: None,
+            sample_string_release: false,
             osc_shape_category: false,
             strip_cache: None,
             ctrl_counter: 0,
