@@ -31,7 +31,7 @@ Already on by default when `NS4_WAVE_TABLES` names a readable OS update file, so
 | Column | Meaning |
 |---|---|
 | CPU | recorded figure from the named note; then what was added here: render time of the switch minus the default, in points of one core at real time, best of 5, on the 2 programs it changes most (4 notes, 1 s, 48 kHz). "not measured" means it changed no program in the sweep. "< 1 pt" is within timing noise. EMPIRICAL |
-| D22 guard | numbers recorded in the named notes. **The guard was not run for this audit**: the hardware clips are not available in the session |
+| D22 guard | numbers recorded in the named notes. the column holds what the notes recorded before this audit; section 5 has the runs made for it |
 | 384 programs changed | `optin_sweep` over the 384 factory programs (C3 G3 E4 C5, velocity 100, 1 s, note off at 75 %, OS file loaded); programs whose render differs in any bit, and the largest RMS change. No pedal, wheel or controller events are sent, so 0 for a pedal or controller switch is not evidence that it is inert. The `--b3-bass-exact` and `--b3-bass-leak` rows include the Bass stage they need |
 
 Test names and tool paths in the table were checked to exist; they were not re-run for this note.
@@ -179,6 +179,30 @@ Other app settings are not default-off sound opt-ins: paths (OS update file, lib
 
 The standalone app exposes the switches of section 3 as start-up flags only (the same parser as `ns4`); the plugin exposes none of them.
 
+## 5. D22 guard run (2026-12-27)
+
+The hardware media became available after the table above was written. Run on `main` at `df621d15` with #1898 and #1920 merged locally; "main" is that build with both opt-outs, byte identical to plain `main` on the two programs rendered to check it. `tools/synth_validate.py` (17 clips, variant `strip+st+tbl`, lesson clips with `ladder_rate=1 osc_pre_filter=1 env_ladder=1 settled=1`), `tools/emu_vs_hw.py --confirmed-only` (26 segments, default variant only) and `optin_sweep` (384 programs, 1 s), OS v1.66 loaded. Score is the mean absolute band delta against the hardware clip in dB; lower is better. EMPIRICAL. Data: [opt-in-guard-2026-12-27.json](data/opt-in-guard-2026-12-27.json).
+
+| State | 17 clips, mean | 26 segments, mean | 384 programs changed (over 0.5 dB, max dB RMS) | Reading |
+|---|---:|---:|---|---|
+| `main` | 3.435 | 2.732 | | baseline |
+| `--percussion-b3-only` (#1898) | 3.435 | 2.727 | 1 (0, 0.03) | `fx_amp` 4.09 to 3.95; nothing worse |
+| `--pipe-steps` (#1920) | 3.435 | 2.725 | 6 (0, 0.09) | `organ_pipe` 1.27 to 1.08; nothing worse |
+| `--synth-voice-channels` | 3.490 | 2.776 | 62 (21, 2.78) | worse overall, see below |
+| `--fx-delay-loop-latency-units` | 3.436 | 2.732 | 86 (0, 0.06) | flat: `horizon_whl` -0.01, `sci_fi_80s` +0.02, `organ_vox` -0.01 |
+| `--legacy-piano-harpsichord-touch` (the D1757 flip, off) | 3.435 | 2.732 | 3 (1, 3.41) | no clip or segment changes: no signal |
+| `--legacy-pump-pedal` (the D1792 flip, off) | 3.435 | 2.732 | 0 | no signal: the sweep and clips send no pedal |
+
+No sweep state has a new clip, silence, NaN or panic.
+
+Voice channels, per clip and segment (main to on; cause **not traced**):
+
+| Better | Worse |
+|---|---|
+| `pad_silk` 1.86 to 1.29, `super_lp24_believer` 2.67 to 2.48, `pianopad_grand` 1.74 to 1.69, `horizon_whl` 2.39 to 2.35, `super_lp24_horizon` 2.39 to 2.35 | `sine_pluck` 4.02 to 4.66, `super_lp24_oopad` 8.16 to 8.61, `sci_fi_80s` 1.25 to 1.64, `leaky_stabs` 1.19 to 1.51, `sweep_12db` 2.24 to 2.36, `lead_crunch` 0.68 to 0.75, `super_lp24_sidechain` 3.67 to 3.70 |
+
+The f32 program reverb (#1775) was not part of this run.
+
 ## Implications
 
 - Two switches meet the rule. Most of the rest wait on a named `ASSUMED` input, a mapping that was never run, a listening check or the CPU budget, not on the ported routine itself.
@@ -186,7 +210,7 @@ The standalone app exposes the switches of section 3 as start-up flags only (the
 
 ## Follow-ups
 
-1. Run the D22 guard for the two flips where the clips are (`organ_pipe` exercises `--pipe-steps`).
+1. Trace why voice channels moves `sine_pluck`, `super_lp24_oopad`, `sci_fi_80s` and `leaky_stabs` away from the clips.
 2. Check `--fx-delay-loop-latency-units` against the LLE (D1522).
 3. Port the synth zone limits, then flip `--synth-octave-limit`.
 4. Retire or merge the switches that do nothing on the default path.
