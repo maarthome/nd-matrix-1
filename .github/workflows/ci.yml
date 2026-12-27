@@ -8,10 +8,11 @@ on:
   pull_request:
   workflow_dispatch:
 
-# A new push to a PR supersedes its in-flight run. main pushes and v* tags are
-# never cancelled so every main commit and release tag gets a complete result.
+# A new push to a PR supersedes its in-flight run. Pushes to main share one group: the run that
+# has started is never cancelled, and only the newest pending one waits behind it (GitHub cancels
+# the older pending run). v* tags, manual runs and re-runs have their own group each.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && 'main-push' || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -37,7 +38,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      actions: read # a v* tag reads which jobs already passed on main
+      actions: read # main pushes and v* tags read the earlier main runs
     outputs:
       rust: ${{ steps.classify.outputs.rust }}
       bundle: ${{ steps.classify.outputs.bundle }}
@@ -59,7 +60,6 @@ jobs:
           REF: ${{ github.ref }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-          BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
@@ -71,9 +71,8 @@ jobs:
         run: |
           if [ "$EVENT" = "pull_request" ]; then
             python3 tools/ci_changes.py pr "$BASE" "$HEAD" > "$RUNNER_TEMP/changes.out"
-          elif [ "$EVENT" = "push" ] && [ "$REF" = "refs/heads/main" ] \
-            && git cat-file -e "$BEFORE^{commit}" 2> /dev/null; then
-            python3 tools/ci_changes.py main "$BEFORE" "$AFTER" > "$RUNNER_TEMP/changes.out"
+          elif [ "$EVENT" = "push" ] && [ "$REF" = "refs/heads/main" ]; then
+            python3 tools/ci_changes.py main "$REPO" "$AFTER" > "$RUNNER_TEMP/changes.out"
           elif [ "$EVENT" = "push" ] && [[ "$REF" == refs/tags/v* ]]; then
             python3 tools/ci_changes.py tag "$REPO" "$AFTER" > "$RUNNER_TEMP/changes.out"
           else
@@ -212,6 +211,11 @@ jobs:
 
       - name: Firmware-derived files only shrink (ratchet)
         run: uv run python tools/check_fw_derived.py
+
+      - name: VERIFIED tags name a check that exists (ratchet)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: uv run python tools/check_verified.py ${BASE:+--base "$BASE"}
 
       - name: Decision log and bean front matter are well formed (ratchet)
         run: |

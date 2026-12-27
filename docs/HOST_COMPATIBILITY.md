@@ -362,3 +362,8 @@ So "only on change" and "at most 60 Hz" both hold in code. Checked with simulate
 cargo test -p nord-gui --lib input_driven_frames_stay_at_60_hz
 cargo test -p nord-plugin --lib editor::idle_repaint_tests
 ```
+
+### 7.13 Linux editor without an sRGB framebuffer (2026-12-26)
+
+Found with `pluginval` 1.0.4 on the Linux debug VST3 under `xvfb-run` (Mesa 25.2.8 llvmpipe, `glxinfo` lists no sRGB capable framebuffer config): opening the editor failed with `Could not fetch framebuffer config: CreationFailed(InvalidFBConfig)` in baseview, then a second panic in `IPlugView::attached` aborted the host process (exit 134). The vendored `nih_plug_egui` now asks for `srgb: false` on Linux (`vendor/nih_plug_egui/README-VENDORED.md` item 15), and the same run passes strictness 10. Not checked: the editor's look on a Linux desktop. Still open: any other failure to create the GL context still aborts the host (upstream baseview `expect` / `unwrap`), and one shuffled run logged an upstream `BadDrawable` panic in `baseview` `gl/x11.rs` while closing the editor.
+
