@@ -1040,7 +1040,13 @@ impl SynthLayer {
                         };
                         let pole =
                             scale * super::fw_ladder_law::pole_hz_of_position(ladder_position(fc));
-                        v.fw_memo.get(fw_kind, pole, res, self.sample_rate)
+                        v.fw_memo.get_with(
+                            fw_kind,
+                            pole,
+                            res,
+                            self.sample_rate,
+                            self.fw_ladder_oversample,
+                        )
                     } else if ladder_law {
                         // Position of the firmware ramp; the memo keys on Hz and would hide it.
                         FwCoefs::new_strip(
@@ -1049,7 +1055,13 @@ impl SynthLayer {
                             TablePos::from_resonance(res),
                         )
                     } else {
-                        v.fw_memo.get(fw_kind, fc, res, self.sample_rate)
+                        v.fw_memo.get_with(
+                            fw_kind,
+                            fc,
+                            res,
+                            self.sample_rate,
+                            self.fw_ladder_oversample,
+                        )
                     }
                 });
 

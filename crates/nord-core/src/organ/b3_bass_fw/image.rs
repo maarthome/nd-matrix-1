@@ -224,6 +224,12 @@ fn from_setting(value: Option<&str>) -> Result<Option<Arc<BassImage>>, String> {
     CACHE.get(value, BassImage::from_file)
 }
 
+/// [`firmware_status`] for the file `path` names (the `NS4_WAVE_TABLES` text the caller was
+/// given), whatever the process environment holds.
+pub fn firmware_status_of(path: Option<&str>) -> Result<bool, String> {
+    from_setting(path).map(|i| i.is_some())
+}
+
 /// Whether the Bass firmware stage can be built: `Ok(true)` when `NS4_WAVE_TABLES` names an OS
 /// update file that loads, `Ok(false)` when it is unset (the stage stays off and the layer plays
 /// the stage-off model, D22), `Err` with the reason when a file is named but cannot be used.

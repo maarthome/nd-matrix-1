@@ -272,15 +272,17 @@ def has_no_effects(row: dict) -> bool:
     return row.get("fx") == "" and row.get("master_compressor") == 0
 
 
-#: Environment switches that change what the same harness binary renders.
-ORACLE_SWITCHES = ("NS4_LLE_FX_FW_RATE", "NS4_LLE_FX_FIR", "NS4_LLE_PRU_DELAY")
+#: Environment switches that change what the same harness binary renders, with the value the
+#: harness takes when unset (`""`: off, left out of the stamp).
+ORACLE_SWITCHES = {"NS4_LLE_FX_FW_RATE": "1", "NS4_LLE_FX_FIR": "", "NS4_LLE_PRU_DELAY": ""}
 
 
 def oracle_stamp(lle_dir: Path, exe: Path) -> str:
     """Identity of the oracle: the binary, the images it boots, the switches and the SHARC tier."""
     files = [exe, *sorted(lle_dir.glob("*/*.bin"))]
     lines = [f"{p.name} {hashlib.sha256(p.read_bytes()).hexdigest()}" for p in files]
-    lines += [f"{n}={os.environ[n]}" for n in ORACLE_SWITCHES if os.environ.get(n)]
+    values = {n: os.environ.get(n) or default for n, default in ORACLE_SWITCHES.items()}
+    lines += [f"{n}={v}" for n, v in values.items() if v]
     if lle_to_rotary.enabled():
         lines.append(f"{lle_to_rotary.ENV}=1")
     return "\n".join([*lines, " ".join(lle_tiers.flags())])
