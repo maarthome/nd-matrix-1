@@ -18,7 +18,7 @@ Every behaviour of the manual works and has a test (ns4-mnga).
 ## Acceptance Criteria
 - [x] Stale rows cite the tests that now exist (MIDI output, Extern menu and dials, pedal bars)
 - [x] Reset All Settings leaves the settings stored with the program (M57-11)
-- [x] Memory Protect greys out the Save window and browser overwrite in the standalone app, with a tooltip and a dialog that leads to Settings > System (M57-05; D1880 proposed, owner confirms)
+- [x] Memory Protect greys out the Save window and browser overwrite and delete in the standalone app, with a tooltip and a dialog that leads to Settings > System (M57-05; D1880 proposed, owner confirms)
 - [x] The bus card says it is inactive in Global routing mode (M59-08)
 - [x] Tests for the right pedal rotor functions (M60-16) and the Device MIDI switches (M64-01..05)
 - [ ] Settings stored with the program are written to and read from program files (M57-04, M58-02, M58-14, M59-03, M63-01, M63-09): positions not verified (OQ108)

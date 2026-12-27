@@ -96,7 +96,7 @@ M12-21	12	Edit a program	TYPE button switches piano type and the six-way indicat
 M13-01	13	Edit a program	Choose a piano from the list view	untested	crates/nord-gui/src/modern_ui/overlays/browser.rs	
 M13-02	13	Edit a program	Editing marks the program with E next to its number	partial	crates/nord-gui/src/modern_ui/mod.rs#render_top_bar	Shows an asterisk before the name; several controls (e.g. Poly, Close mic, Preset/Live) do not set it
 M13-03	13	Edit a program	Unsaved edits are lost when another program is selected	tested	crates/nord-gui/src/modern_ui/showback_tests.rs#a_program_load_fills_the_strip_and_knob_values	
-M13-04	13	Memory protection	Memory is protected from the factory; storing is blocked until turned off	partial	crates/nord-gui/src/panel/ui_state/menu.rs#memory_protect	Setting exists but nothing checks it on Save
+M13-04	13	Memory protection	Memory is protected from the factory; storing is blocked until turned off	tested	crates/nord-gui/src/modern_ui/overlays/save.rs#memory_protect_stops_the_save_button_and_leads_to_the_switch	standalone app; on by default
 M13-05	13	Memory protection	Shift + SYSTEM opens the System menu; Memory Protect is its first item	untested	crates/nord-gui/src/modern_ui/overlays/settings.rs	Opened from the Settings drawer; no test of the way the menu opens
 M13-06	13	Memory protection	Change the setting with the Program dial and press Exit	untested	crates/nord-gui/src/modern_ui/overlays/settings.rs	Toggle pill in the drawer
 M13-07	13	Memory protection	System settings persist until changed	tested	crates/nord-gui/src/modern_ui/menu_persist.rs#menu_values_and_midi_input_survive_a_restart	
@@ -759,7 +759,7 @@ M40-23	40	Panic	Panic also resets performance parameters	tested	crates/nord-core
 M40-24	40	Store	STORE saves an edited program to a bank location	partial	crates/nord-gui/src/modern_ui/program_store.rs#a_stored_preset_writes_the_whole_program	Save window writes a .ns4p user preset; no bank/page/slot location; plugin keeps no file
 M40-25	40	Store	STORE saves a preset to a preset bank location	partial	crates/nord-core/src/engine/preset_capture.rs#capture_section_preset	No app path to store a section preset (classic model only)
 M40-26	40	Store	Store overwrites the existing data in the selected location	tested	crates/nord-gui/src/library/program_save.rs#a_stored_file_loads_and_becomes_the_next_template	
-M40-27	40	Store	Memory Protect (default on) blocks storing until set Off in System menu	partial	crates/nord-gui/src/modern_ui/overlays/settings.rs#menu_rows_write_the_shared_store_that_gates_store	Toggle exists but the Save window never checks it
+M40-27	40	Store	Memory Protect (default on) blocks storing until set Off in System menu	tested	crates/nord-gui/src/modern_ui/overlays/save.rs#memory_protect_stops_the_save_button_and_leads_to_the_switch	standalone app; on by default
 M40-28	40	Store	Memory Protect does not affect the Live programs	missing		No Live store in app
 M40-29	40	Store	Memory Protect does not affect Nord Sound Manager operations	hardware		vendor tool
 M40-30	40	Store	Store button blinks and display shows program name and location after first press	partial	crates/nord-gui/src/modern_ui/overlays/save.rs	Modal dialog instead; no location shown, no blink

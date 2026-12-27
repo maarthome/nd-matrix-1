@@ -1,4 +1,4 @@
-//! The dialog a blocked STORE opens while Memory Protect is on (manual OS v1.6x p.57). It says
+//! The dialog a blocked STORE or Delete opens while Memory Protect is on (manual OS v1.6x p.57). It says
 //! why and leads to the switch; it never turns the protection off itself.
 
 use crate::modern_ui::state::{ModernUiState, SettingsTab};
@@ -27,8 +27,8 @@ pub(super) fn show(ctx: &egui::Context, modern: &mut ModernUiState) {
         ui.label(egui::RichText::new(TITLE).size(12.5).strong());
         ui.separator();
         ui.label(
-            "Nothing was saved. To store, turn Memory Protect off in Settings, System, \
-             then save again.",
+            "Nothing was changed. To save or delete, turn Memory Protect off in Settings, \
+             System, then try again.",
         );
         ui.add_space(6.0);
         ui.horizontal(|ui| {
