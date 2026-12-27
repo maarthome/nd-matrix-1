@@ -12,6 +12,8 @@
 
 ## Result
 
+All the fix PRs below (#1790, #1792, #1794, #1798) are merged.
+
 `CC67` is the Left pedal, `CC66` the Middle, `CC64` the Right. "Before" is `main` on the date above; the last column names the draft PR that closes a gap.
 
 | Behaviour in the video | Before | Evidence | Change |
