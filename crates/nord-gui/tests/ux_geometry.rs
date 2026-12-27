@@ -11,7 +11,7 @@ use egui_kittest::{kittest::Queryable, Harness};
 use nord_gui::audio::AudioHandle;
 use nord_gui::library::BackupLibraryState;
 use nord_gui::modern_ui::state::{LayoutMode, SectionTab, SynthSubTab};
-use nord_gui::modern_ui::{render_modern_ui, ModernUiState};
+use nord_gui::modern_ui::{apply_modern_visuals, render_modern_ui, ModernUiState};
 use nord_gui::os_update_panel::OsUpdatePanel;
 use nord_gui::panel::Stage4PanelState;
 use std::fmt::Write;
@@ -61,6 +61,8 @@ fn screen(width: f32, set: impl Fn(&mut ModernUiState)) -> Screen {
     let mut h = Harness::builder()
         .with_size(Vec2::new(width, TALL))
         .build(move |ctx| {
+            // the theme the app applies at start: its spacing and type are part of the layout
+            apply_modern_visuals(ctx);
             render_modern_ui(ctx, &mut state, &mut modern, &audio, &mut library, &mut os);
         });
     h.run_steps(4);

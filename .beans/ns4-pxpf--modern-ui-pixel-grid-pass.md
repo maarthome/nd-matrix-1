@@ -26,4 +26,4 @@ The existing UI looks finished and stays that way.
 A redesign, themes (separate PR), hit targets under 24 pt.
 
 ## Summary of Changes
-Ten defects fixed (audit section 6): card margin and gutter, Effects overflow, layer strip centring, select faces, footer status line.
+Thirteen defects fixed (audit section 6): card margin and gutter, Effects and Synth overflow, layer strips, top bar centre line, scene and layer buttons, select faces, footer status line. The geometry harness now applies the app theme.

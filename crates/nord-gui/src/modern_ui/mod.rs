@@ -238,7 +238,7 @@ pub fn render_modern_ui(
                                         );
                                     });
                                 });
-                                ui.add_space(7.0);
+                                ui.add_space(tokens::CARD_GUTTER - ui.spacing().item_spacing.y);
                                 bays::equal_row(ui, 1, row_h, |ui| {
                                     ui.columns(2, |cols| {
                                         bays::render_synth_bay(&mut cols[0], state, modern, audio);

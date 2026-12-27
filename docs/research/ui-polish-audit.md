@@ -92,19 +92,24 @@ Control rectangles of `feat/control-coverage` (the base of both, 172 controls) a
 
 ## 6. Second pass: the pixel grid (2026-12-27)
 
-Source: every control rectangle and painted shape of the screen at 1512x1600 (egui_kittest), and screenshots at scale 1 and 2. Comparisons: [overview](../img/gui/pp-overview.png), [layer strips](../img/gui/pp-layer-strips.png), [selects](../img/gui/pp-selects.png), [card grid](../img/gui/pp-card-grid.png), [footer](../img/gui/pp-footer.png).
+Source: every control rectangle and painted shape of the screen at 1512x1600 (egui_kittest), with the theme the app applies at start, and screenshots at scale 1 and 2. Comparisons: [overview](../img/gui/pp-overview.png), [layer strips](../img/gui/pp-layer-strips.png), [selects](../img/gui/pp-selects.png), [card grid](../img/gui/pp-card-grid.png), [footer](../img/gui/pp-footer.png), [top bar](../img/gui/pp-top-bar.png).
+
+The first pass measured the screen without that theme (default egui spacing and type), so its tests passed on a layout the app never showed. The harness now applies it, and rows 22 to 34 are measured that way.
 
 | # | Defect | Measured before | Now | Test (`tests/ux_geometry.rs`) |
 |---|---|---|---|---|
-| 22 | Effects cards were 4 pt wider than their column, so the console was wider than the window | Effects card right 1506, Piano 1502, at 1512 | equal | `cards_share_one_margin_and_one_gutter` |
-| 23 | Gutter between bay rows differed from the gutter between columns; the second row started on a half point | 13 pt and 10 pt; top 783.5 | 10 pt both, whole points | same |
-| 24 | Cards sat 1 pt outside the bar content | 10 pt and 11 pt | 11 pt | same |
-| 25 | Banner dismiss button did not end where the top bar ends | 2 pt short | equal | `the_right_ends_of_the_bars_line_up` |
-| 26 | Layer power button off the centre of its letter and fader | 1 pt | centred | `layer_columns_are_centred_and_the_bays_share_a_content_edge` |
-| 27 | Content beside the Organ and Synth layer strips started at different x | 4 pt | equal (`STRIP_COLUMN`) | same |
-| 28 | Octave `+` half a point below `-` | 0.5 pt | equal, both 18x18 | same |
-| 29 | Select pills 24 pt high beside 22 pt chips | 2 pt | painted 22 pt (`SELECT_FACE`), hit area stays 24 pt | `selects_and_chips_of_a_row_look_one_height` |
-| 30 | Rotary stop select 1 pt below its chips | 1 pt | same centre line | same |
-| 31 | `HIDE KEYS` 2 pt below the footer status line | 2 pt | same centre line | `the_footer_status_bar_is_on_one_line` |
+| 22 | Effects cards were wider than their column | right edge 1506, Piano 1502 | both 1501 | `cards_share_one_margin_and_one_gutter` |
+| 23 | Synth card overflowed to the left; cards sat on fractions and half points | left 8.88, Organ 10; top 119.5 | 11 and whole points | same |
+| 24 | Gutter between bay rows differed from the gutter between columns | 15 pt and 10 pt | 10 pt both | same |
+| 25 | Layer letters grew past their 20x18 token and sat off the fader column | 22.3x19 | 20x18, centred | `layer_columns_are_centred_and_the_bays_share_a_content_edge` |
+| 26 | Layer power off the centre of its letter and fader | 1 pt | centred | same |
+| 27 | Content beside the Organ and Synth layer strips started at different x | yes | equal (`STRIP_COLUMN`) | same |
+| 28 | Octave `-` and `+` of different sizes | 18.8x19 and 21.5x19, 1 pt apart | both 18x18, one line | same |
+| 29 | Right half of the top bar 1 pt below the left half (framed groups taller than a button) | centres 19 and 20 | one centre line | `the_bars_and_headers_share_one_centre_line_and_height` |
+| 30 | Scene `I`/`II` segments grew past 20x18 | 20.4x19 | 20x18 | same |
+| 31 | Select pills 24 pt high beside 22 pt chips | 2 pt | painted 22 pt (`SELECT_FACE`), hit area stays 24 pt | `selects_and_chips_of_a_row_look_one_height` |
+| 32 | Rotary stop select off the centre line of its chips | 1 pt | same centre line | same |
+| 33 | Banner dismiss button did not end where the top bar ends | 2 pt short | equal | `the_right_ends_of_the_bars_line_up` |
+| 34 | `HIDE KEYS` below the footer status line | 2 pt | same centre line | `the_footer_status_bar_is_on_one_line` |
 
 Not changed: controls under 24 pt (defect 20), and chip widths that follow their text and so fall on fractions of a point.

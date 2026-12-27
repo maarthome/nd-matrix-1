@@ -209,6 +209,8 @@ fn performance_group(
                 egui::Layout::left_to_right(egui::Align::Center),
                 |ui| {
                     ui.spacing_mut().item_spacing.x = 2.0;
+                    // the segments are 20x18; the theme's padding would make them higher
+                    ui.spacing_mut().button_padding = egui::Vec2::ZERO;
                     for (lbl, is_ii) in [("I", false), ("II", true)] {
                         let active = modern.scene_ii == is_ii;
                         let fill = if active {
