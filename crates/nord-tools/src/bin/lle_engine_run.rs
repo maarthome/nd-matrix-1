@@ -8,7 +8,7 @@
 //!                [--npno FILE] [--no-arm] [--wav OUT] [--dump-msgs DIR]
 //!                [--arm-tier baseline|sb|sb-native] [--sharc-tier interp|uop|uop-native]
 //!                [--warmup N] [--telemetry FILE] [--check-baseline] [--dsp-threads N]
-//!                [--tick-budget legacy|hardware|N] [--delivery] [--input-mode instant|paced]
+//!                [--tick-budget legacy|hardware|N] [--delivery] [--input-mode instant|paced] [--keybed]
 //!                [--cc TICK:CONTROLLER:VALUE]... [--bend TICK:VALUE]... [--pc TICK:PROGRAM]... [--boot-log FILE] [--volume 0..127]
 //!                [--library FILE.npno [--library-entry N]] [--library-bind-after TICK] [--library-layer A|B]
 //!                [--library-second FILE.npno [--library-entry-second N] [--library-layer-second A|B]]
@@ -50,6 +50,8 @@
 //!   --telemetry  writes the tier report (ARM tick and SHARC pass p50/p99/max, uop step split) as JSON
 //!   --input-mode  `instant` (default, today's behaviour) queues each MIDI message at once; `paced`
 //!            delivers one byte per 7.68 ticks (`docs/research/keybed-link.md`)
+//!   --keybed  channel 1 notes are struck on the keybed the firmware's PRU1 scans, not sent as
+//!            MIDI (`docs/research/keybed-pru1.md`); not with `--input-mode paced`
 //!   --check-baseline  one more run on the baseline tiers; digest and host buffer must be identical
 //!   --tick-budget  ARM instructions per 24 kHz tick: legacy (200,000, default), hardware (19,000,
 //!            456 MHz / 24 kHz at CPI 1) or a count (`nord_lle::tick_budget`, D268)
@@ -253,6 +255,9 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
                 |m| {
                     if let Some(fx) = a.fx {
                         fx_err = fx.prepare_boot(m, &images).err();
+                    }
+                    if a.boot.keybed {
+                        m.attach_keybed();
                     }
                     if a.boot_gpio_ready {
                         m.add_hook(m.layout.gpio_poll_pc, nord_arm::machine::Hook::GpioReady);
