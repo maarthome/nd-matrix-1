@@ -18,7 +18,8 @@
 //! To upgrade (rows and registers tagged EMPIRICAL): a test against a committed ADI register
 //! file (CCES XML) and, for the layout, a run on the SMP image compared with a capture.
 //!
-//! Opt-in (`Core::enable_iir_accel`, `NS4_LLE_IIR_ACCEL=1`); off by default.
+//! Opt-in in the core (`Core::enable_iir_accel`) and the library (`NS4_LLE_IIR_ACCEL=1`);
+//! `lle_engine_run` turns it on unless `NS4_LLE_IIR_ACCEL=0` (D1768).
 
 use super::Bus;
 
