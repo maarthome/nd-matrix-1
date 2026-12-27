@@ -570,7 +570,7 @@ pub struct FirmwareOptions {
     /// shaped-release sounds from the OS update file (opt-in).
     pub piano_shaped_release: bool,
     /// `PianoLayer::firmware_clav_release`, the firmware release of Clavinet sounds (default
-    /// where `NS4_WAVE_TABLES` names an OS update file, D<PR>; `--legacy-piano-clav-release`
+    /// where `NS4_WAVE_TABLES` names an OS update file, D1862; `--legacy-piano-clav-release`
     /// turns it off).
     pub piano_clav_release: bool,
     /// The firmware's String Res resonance voices (`piano/resonance_voices`), `--firmware-piano-resonance-voices`.

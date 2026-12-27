@@ -1,4 +1,4 @@
-### D<PR>. A released Clavinet takes the firmware's shaped release by default
+### D1862. A released Clavinet takes the firmware's shaped release by default
 
 - **Status:** proposed 2026-12-27 (decided when the pull request is merged).
 - **Decided by:** the owner's rule, "pode ir dando flip no q for validado contra firmware" (flip what is validated against the firmware), applied by the agent of the piano lane. The merge applies it.
