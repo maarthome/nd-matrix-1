@@ -79,6 +79,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.piano_key_up = src.piano_key_up;
             dst.piano_hold_decay = src.piano_hold_decay;
             dst.piano_dyn_comp_law = src.piano_dyn_comp_law;
+            dst.piano_clav_release = src.piano_clav_release;
             dst.piano_bus_scale = src.piano_bus_scale;
             dst.piano_touch = src.piano_touch;
             dst.piano_pedal_voices = src.piano_pedal_voices;
