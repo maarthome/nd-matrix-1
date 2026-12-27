@@ -1,5 +1,5 @@
 //! Test support: synth DSP image words and listing immediates read from the user's v1.66 update
-//! file (`NS4_OS_UPDATE_166`, or `NS4_OS_UPDATES`), so a `VERIFIED` synth constant is compared with
+//! file (`NS4_OS_UPDATE_166`, or `NS4_OS_UPDATES`), so a tagged synth constant is compared with
 //! firmware bytes. Without the file the tests print `skipped: no file` and return early.
 
 use super::{bank0_code, image_of, ldr, test_matrix};
