@@ -53,6 +53,7 @@ fn knob(label: &'static str, value: f32, morph_highlight: bool) -> impl Fn(&mut 
             max: 1.0,
             default: 0.5,
             unit: "%",
+            shown: None,
             accent: ACCENT_SYNTH,
             diameter: 30.0,
             morph_highlight,

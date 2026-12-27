@@ -479,6 +479,7 @@ pub fn render_organ_bay(
     });
     ovs[0].store(state);
     modern.organ_view_b = ovs[1];
+    super::layer_clipboard::run_pending(ui.ctx(), state, modern, audio);
 }
 
 #[cfg(test)]

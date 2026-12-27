@@ -10,6 +10,7 @@
 A
 A+
 A-
+AMP / EQ
 Aftertouch
 Ana
 Analog
@@ -56,6 +57,7 @@ FX
 Farf
 Fast
 Flt
+Glob
 Grp P
 Grp S
 HP
@@ -108,10 +110,15 @@ Sync
 Synth
 TAP
 Tabs
+Tap
 Tri
 V1
 V2
 V3
+Var
+Var 1
+Var 2
+Var 3
 Vox
 Wavetbl
 Wheels
