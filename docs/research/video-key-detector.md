@@ -533,3 +533,18 @@ With the default crop, the path `video_ref.py notes` takes, F1 goes 0.212 (shipp
 - A second labeller (or agy with the s5 protocol, owner's OK needed) for a sample of windows, without the key-back cue.
 - Fit the geometry automatically when the keyboard ends are out of frame.
 - Choose per program class: Transkun for piano, picture proposals for organ and synth.
+
+## Known-MIDI check of the note detector (2026-12-26, bean `ns4-rh3z`)
+
+`python tools/note_check.py --ns4 target/release/ns4` renders 21 known notes (12 single notes and chords, MIDI 36 to 96, 0.6 s each) on a synthetic B3 program with no effects, bank or firmware, transcribes the WAV and scores it (`audio_notes.score_events`: same pitch, onset within 0.2 s). EMPIRICAL.
+
+| Registration | Recall | Precision before the guard | Precision with it | Octave errors with it |
+|---|---|---|---|---|
+| 8' only | 11 of 21 (0.524) | 11 of 94 (0.117) | 11 of 31 (0.355) | 4 |
+| 8', 4', 2' | 19 of 21 (0.905) | 19 of 46 (0.413) | 19 of 24 (0.792) | 1 |
+| 16', 5 1/3', 8' (888) | 1 of 21 (0.048) | 1 of 42 (0.024) | 1 of 26 (0.038) | 18 |
+
+- The guard: a candidate needs a spectral peak of its own at its first or second harmonic. Without it the neighbouring semitones collect the skirt of a strong peak. Recall did not change.
+- With 16' on, the detector reports pitches under the played key, as expected from the sound. It cannot name keys from such a registration.
+- A single-partial tone is detected worse than a tone with octave partials.
+- The result supports the module's own warning: use the output as a note set estimate, not as a transcription. Not measured: piano or synth timbres, effects, hardware recordings.
