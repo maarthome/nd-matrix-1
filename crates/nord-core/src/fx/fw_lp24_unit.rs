@@ -8,7 +8,7 @@
 //! * VERIFIED: synth unit rate `2F`, piano and organ `F`: the ARM delay time method shifts by 7
 //!   or by 6 per unit kind (`tools/fx_delay_unit_rate.py`, `docs/research/fx-unit-rates.md`); the
 //!   oracle's `HP24` on a synth unit matches the native port only with its corner an octave up
-//!   (`docs/research/lle-fx-defaults.md` s1.3).
+//!   (`docs/research/amp-types-789.md` s11).
 //! * ASSUMED: the converter to and from `2F` (the windowed sinc of [`CanonRate`]) is transparent;
 //!   the firmware's own 2:1 step is not identified (D1520).
 
@@ -21,7 +21,8 @@ impl LayerFxChain {
     /// the chains that call Mod 1 on 4 frames. With the FX rate match off (the legacy per host
     /// frame path) no stage is converted.
     fn fw_lp24_synth_unit(&self) -> bool {
-        self.mod1_unit_frames == 4
+        self.firmware_fx.lp24_unit_rate
+            && self.mod1_unit_frames == 4
             && self.fw_rate_match.is_some()
             && CanonRate::fits(self.sample_rate, UNIT_RATE_HZ)
     }
@@ -96,6 +97,7 @@ mod tests {
         fx.eq_filter_res = 5.0; // Mid count 0
         fx.firmware_fx = FirmwareFx {
             lp24: true,
+            lp24_unit_rate: true,
             ..FirmwareFx::OFF
         };
         fx.mod1_unit_frames = unit_frames;
@@ -154,6 +156,17 @@ mod tests {
                 "{hz} Hz: {synth:.2} / {piano:.2}"
             );
         }
+    }
+
+    #[test]
+    fn with_the_switch_off_a_synth_unit_keeps_the_frame_rate() {
+        let at = |frames, on| {
+            let mut fx = chain(AmpCabinet::HpFilter, frames);
+            fx.firmware_fx.lp24_unit_rate = on;
+            gain_db(48_000.0, 600.0, |x| fx.process_frame(x))
+        };
+        assert!((at(4, false) - at(2, true)).abs() < 1e-9);
+        assert!((at(4, true) - at(4, false)).abs() > 6.0);
     }
 
     #[test]
