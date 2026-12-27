@@ -111,9 +111,25 @@ Source: manual OS v1.6x Appendix II (p.68-70), Bank Select p.57, Dev group p.62.
 | `120` | All Sound Off | `0` | channel mode, section 3.1 | Standard MIDI |
 | `123` | All Notes Off | `0` | channel mode, section 3.1 | Standard MIDI |
 
-Removed from the table because the manual contradicts them: `25` Organ Model (an NRPN, `2:16`), `40` Piano Model, `59` Filter Type, `100`..`106` layer levels, the old numbers `60` cutoff, `61` resonance, `82` rotary, `85` Scene II, `115` compressor, and the legacy `26`..`31` Organ Vibrato / Percussion, `42` / `44` / `45` Piano, `50` / `51` Synth osc, `71` / `72` Synth amp envelope, `91` / `94` Reverb / Delay numbers (Attack is 68, Release 71, Reverb Amount 113, Delay Dry/Wet 93). Only the Organ / Piano models are NRPN (`2:16`, `2:32-34`); the NRPN parameters are not decoded yet (`docs/OPEN-QUESTIONS.md`).
+Removed from the table because the manual contradicts them: `25` Organ Model (an NRPN, `2:16`), `40` Piano Model, `59` Filter Type, `100`..`106` layer levels, the old numbers `60` cutoff, `61` resonance, `82` rotary, `85` Scene II, `115` compressor, and the legacy `26`..`31` Organ Vibrato / Percussion, `42` / `44` / `45` Piano, `50` / `51` Synth osc, `71` / `72` Synth amp envelope, `91` / `94` Reverb / Delay numbers (Attack is 68, Release 71, Reverb Amount 113, Delay Dry/Wet 93). NRPNs are in section 3.0.
 
 ---
+
+#### 3.0 NRPN (`engine/midi_nrpn.rs`)
+
+Received on the Global channel when Type is CC & NRPN and Ctrl receives. As on the firmware, the value acts once both data bytes (CC6, CC38) have arrived, in either order, and the selection is then used up. A 7-bit value `v` sets `floor(v * n / 128)` of a setting with `n` values; data above 127 is ignored. The focused layer is taken as layer A (`ASSUMED`: the engine has no MIDI focus). VERIFIED (ARM run, [midi-cc-firmware](../research/midi-cc-firmware.md)): numbers, value law and data rules.
+
+| NRPN | Setting |
+|---|---|
+| 2:16 | Organ model (B3, Vox, Farfisa, Pipe 1, Pipe 2, B3 Bass) |
+| 2:18, 21, 22, 23 | Percussion on, third harmonic, fast, soft |
+| 2:40..44 | Piano unison, EQ / timbre, Dyn Comp, KB touch, String Res and Soft Release |
+| 3:16..19 | Synth voice mode, note priority, unison, vibrato mode |
+| 3:32, 33 | Osc envelope velocity, to pitch |
+| 3:48..51, 56, 64 | Filter on, drive, KB track, type, amp velocity, filter envelope velocity |
+| 3:73, 75, 80, 81 | Arp pattern on, zig zag, LFO shape, LFO destination |
+
+The value-to-choice order of each setting follows the program file decoders; only 3:16 was checked on the DSP. A piano or synth switch that the engine gates behind a program load or firmware option keeps that gate. In the plugin the host parameters can replace these settings, as for the level CCs below.
 
 **Plugin:** before a program load the host parameters are written on every block and replace a level set by CC, as they replace drawbar CCs; after a load it stays until the host moves a level.
 
