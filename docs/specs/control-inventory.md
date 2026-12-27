@@ -212,6 +212,8 @@ The Synth strip now matches Organ and Piano: `synth.on`, `synth.kb_zone_down/up`
 | `synth.aux_led.a/b/c` | `auxkb_synth` | LED click sends `SynthEdit::AuxKb` -> `Stage4Engine::set_layer_aux` (enable-on-switch `ASSUMED`, same as Organ / Piano); the LED shows the engine read-back when telemetry is live | `ASSUMED` |
 | `synth.extern` | `engine:set_layer_extern` | Shift+Mode toggles Extern on the focused layer: `SynthEdit::Extern` -> `Stage4Engine::set_layer_extern` (internal voices released on entry, Extern notes released on exit) and opens the EXTERN page. The page dials are CC VAL 1, CC VAL 2, PROGRAM (manual p.47) and send `ExternCc` / `ExternProgram` -> `extern_set_cc_value` / `extern_set_program` | manual p.46-47 |
 
+The Modern UI has an `Extern` chip at the end of the Synth sub-tab row (`modern_ui/bays/synth/extern_row.rs`); while the focused layer is Extern it shows CC VAL 1, CC VAL 2 and PROGRAM. In the plugin they write `midix_xon_n`, `midix_cv1_n`, `midix_cv2_n` and `midix_prg_n` and follow them back.
+
 The Synth page selectors, VELOCITY and GROUP shifts, ARP RUN, OSC CTRL and the octave buttons were `Unsupported` here and are `Bound("ui:synth.*")` since `ns4-lu50` (section 10).
 
 ### 9b.1 The three Synth OLED dials (`ns4-4w9l`)

@@ -245,6 +245,16 @@ pub fn probe_commands() -> Vec<C> {
             leds: 0b0001,
         }),
         C::Synth(SynthEdit::AuxKb { layer: 2, on: true }),
+        C::Synth(SynthEdit::Extern { layer: 1, on: true }),
+        C::Synth(SynthEdit::ExternCc {
+            layer: 1,
+            slot: 0,
+            value: 9,
+        }),
+        C::Synth(SynthEdit::ExternProgram {
+            layer: 1,
+            program: 3,
+        }),
         C::Synth(SynthEdit::Sustped(true)),
         C::Synth(SynthEdit::Pstick(true)),
         C::Synth(SynthEdit::PstickLayer { layer: 1, on: true }),
