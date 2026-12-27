@@ -173,7 +173,7 @@ impl Stage4Engine {
                     cc::MASTER_COMPRESSOR => {
                         self.master_bus.compressor_amount = norm;
                     }
-                    _ => {}
+                    _ => self.firmware_cc(controller, value),
                 }
             }
             MidiEvent::ChannelAftertouch { pressure, .. } => {

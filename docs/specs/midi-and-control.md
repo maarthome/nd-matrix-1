@@ -115,6 +115,22 @@ Removed from the table because the manual contradicts them: `25` Organ Model (an
 
 ---
 
+### 3.2 Controllers the firmware acts on and the manual does not describe (`engine/firmware_cc.rs`)
+
+Default on (D1900); `--legacy-midi-cc` and `--legacy-all` ignore them. They follow the Global channel and the MIDI menu's Ctrl filter. Evidence: [undocumented-midi-cc](../research/undocumented-midi-cc.md). `param = min + (v * (max - min + 1)) >> 7`.
+
+| CC | Behaviour | Status |
+|---:|---|---|
+| `10` | Balance of output pairs 1-2 and 3-4: left `min(127 - v, 63) / 63`, right `min(v, 64) / 64`, centre 64 = no change; smoothed like CC7 | law `VERIFIED` (ARM); output pairing and smoothing `ASSUMED` |
+| `45` | Synth vibrato rate, `2 + 6 v / 127` Hz | mapping `VERIFIED`; Hz scale is the program decoder's |
+| `46` | Synth vibrato amount `0..50` (amount 0..10) | mapping `VERIFIED`; cents law `EMPIRICAL` |
+| `58` | Synth Osc Envelope amount `-60..60` | `VERIFIED` |
+| `78` | Synth KB Hold, `>= 64` on; off releases latched notes | `VERIFIED` |
+| `106` | Amp drive of every rack | mapping `VERIFIED`; scale `ASSUMED` |
+| `111` | Organ rotary speaker, `>= 64` on | `VERIFIED` |
+
+`CC45`, `46`, `58` and `106` reach every layer; the firmware writes the focused one (`ASSUMED`).
+
 ### 3.1 Channel mode messages (`engine/channel_mode.rs`)
 
 Both act on the channel they arrive on (Global, direct layer or Aux KB), ignore the data byte, do not depend on the Global channel or the MIDI menu receive filters, and do not allocate.

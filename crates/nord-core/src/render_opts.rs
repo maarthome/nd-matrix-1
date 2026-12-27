@@ -592,6 +592,10 @@ pub struct FirmwareOptions {
     /// (`engine/volume_smooth.rs`, default since D1586; `--legacy-master-volume-step` and
     /// `--legacy-all` apply it as a step).
     pub master_volume_smooth: bool,
+    /// The MIDI controllers the firmware acts on and the manual does not describe
+    /// (`engine/firmware_cc.rs`, default since D1900; `--legacy-midi-cc` and `--legacy-all` ignore
+    /// them).
+    pub midi_cc: bool,
     /// `--firmware-master-compressor`: `MasterBus::set_firmware_compressor_follow` (opt-in, D1081;
     /// not part of `--firmware-all`, the master-bus position is ASSUMED).
     pub master_compressor: bool,
@@ -1023,6 +1027,7 @@ impl Default for FirmwareOptions {
             master_stage: false,
             output_limiter: true,
             master_volume_smooth: true,
+            midi_cc: true,
             master_compressor: false,
             piano_key_up: true,
             piano_hold_decay: true,
@@ -1252,6 +1257,7 @@ impl FirmwareOptions {
             fx: FirmwareFx::LEGACY,
             output_limiter: false,
             master_volume_smooth: false,
+            midi_cc: false,
             ..Self::default()
         }
     }
@@ -1311,6 +1317,7 @@ impl FirmwareOptions {
             // not a firmware behaviour, so --firmware-all keeps it
             output_limiter: true,
             master_volume_smooth: true,
+            midi_cc: true,
             master_compressor: false,
             piano_key_up: true,
             piano_hold_decay: true,
@@ -1701,6 +1708,9 @@ impl FirmwareOptions {
         }
         if has("--legacy-master-volume-step") {
             o.master_volume_smooth = false;
+        }
+        if has("--legacy-midi-cc") {
+            o.midi_cc = false;
         }
         o.master_compressor |= has("--firmware-master-compressor");
         o.piano_key_up |= has("--piano-keyup-fw");
@@ -2150,6 +2160,7 @@ impl FirmwareOptions {
         engine.master_bus.firmware_output = self.master_stage;
         engine.master_bus.limiter = self.output_limiter;
         engine.set_master_volume_smooth(self.master_volume_smooth);
+        engine.firmware_midi_cc = self.midi_cc;
         engine
             .master_bus
             .set_firmware_compressor_follow(self.master_compressor);
@@ -2355,6 +2366,7 @@ impl FirmwareOptions {
         engine.master_bus.firmware_output = self.master_stage;
         engine.master_bus.limiter = self.output_limiter;
         engine.set_master_volume_smooth(self.master_volume_smooth);
+        engine.firmware_midi_cc = self.midi_cc;
         engine
             .master_bus
             .set_firmware_compressor_follow(self.master_compressor);
@@ -3005,6 +3017,9 @@ impl FirmwareOptions {
         }
         if !self.master_volume_smooth {
             parts.push("legacy-master-volume-step".into());
+        }
+        if !self.midi_cc {
+            parts.push("legacy-midi-cc".into());
         }
         if self.master_compressor {
             parts.push("master-compressor".into());
@@ -5035,6 +5050,20 @@ mod tests {
         assert!(!e.organ_a.legacy_b3 && !e.organ_b.legacy_b3);
         // D225: the engine default organ is the B3 generator at the firmware level law
         assert_eq!(e.organ_a.effective_tone_source(), ToneWheelSource::B3Wheels);
+    }
+
+    #[test]
+    fn the_midi_controllers_are_on_by_default_and_the_opt_out_reaches_the_engine() {
+        let d = FirmwareOptions::default();
+        assert!(d.midi_cc && FirmwareOptions::firmware_all().midi_cc);
+        assert!(!FirmwareOptions::legacy_all().midi_cc);
+        let o = from_args_no_env(&args(&["--legacy-midi-cc"])).unwrap();
+        assert!(!o.midi_cc && o.summary().contains("legacy-midi-cc"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(!e.firmware_midi_cc);
+        d.apply_to(&mut e);
+        assert!(e.firmware_midi_cc);
     }
 
     #[test]
