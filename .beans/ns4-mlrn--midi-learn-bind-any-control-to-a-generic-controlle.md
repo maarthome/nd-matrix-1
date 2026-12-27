@@ -22,7 +22,8 @@ Any control of the Modern UI can be bound to a physical control, in the standalo
 - [x] Standalone: applied to MIDI input, saved and restored with the settings (first 10 controls)
 - [ ] Every other control is bindable
 - [ ] Plugin: applied in `process()`, saved and restored with the plugin state
-- [ ] Modern UI: right click or learn mode on a control, editable list, clear
+- [x] Modern UI: learn mode, editable list and clear in Settings > MIDI
+- [ ] Modern UI: right click on a control (needs the ids of #1829 passed by the bays)
 
 ## Out of Scope
 
