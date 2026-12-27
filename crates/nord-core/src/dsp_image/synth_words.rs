@@ -1,8 +1,21 @@
 //! Test support: synth DSP image words and listing immediates read from the user's v1.66 update
-//! file (`NS4_OS_UPDATE_166`, or `NS4_OS_UPDATES`), so a tagged synth constant is compared with
-//! firmware bytes. Without the file the tests print `skipped: no file` and return early.
+//! file (`NS4_OS_UPDATE_166`, or `NS4_OS_UPDATES`, else `NS4_WAVE_TABLES` as the other synth image
+//! tests use), so a tagged synth constant is compared with firmware bytes. Without the file the
+//! tests print `skipped: no file` and return early.
 
 use super::{bank0_code, image_of, ldr, test_matrix};
+use std::path::{Path, PathBuf};
+
+/// [`test_matrix::for_each_update`], or the `NS4_WAVE_TABLES` file when no update variable is set.
+fn for_each_synth_update(mut f: impl FnMut(u32, &Path)) {
+    let unset = ["NS4_OS_UPDATE_166", "NS4_OS_UPDATE_168", "NS4_OS_UPDATES"]
+        .iter()
+        .all(|v| std::env::var_os(v).is_none());
+    match std::env::var_os("NS4_WAVE_TABLES").map(PathBuf::from) {
+        Some(p) if unset && p.is_file() => f(test_matrix::verified_container_version(&p), &p),
+        _ => test_matrix::for_each_update(f),
+    }
+}
 
 /// `(download index, core index)` of ORG core 2, the synth voice core the listings cite.
 pub(crate) const ORG_CORE2: (usize, usize) = (2, 1);
@@ -38,7 +51,7 @@ impl Sram {
 
 /// Runs `f` on the unpacked `bank0_CODE` of the v1.66 update file.
 pub(crate) fn with_code(mut f: impl FnMut(&[u8])) {
-    test_matrix::for_each_update(|os, path| {
+    for_each_synth_update(|os, path| {
         if os == 166 {
             f(&bank0_code(path).expect("bank0_code"));
         }
@@ -47,7 +60,7 @@ pub(crate) fn with_code(mut f: impl FnMut(&[u8])) {
 
 /// Runs `f` on the SRAM image of `(download index, core index)` of the v1.66 update file.
 pub(crate) fn with_core(at: (usize, usize), mut f: impl FnMut(&Sram)) {
-    test_matrix::for_each_update(|os, path| {
+    for_each_synth_update(|os, path| {
         if os != 166 {
             return;
         }
