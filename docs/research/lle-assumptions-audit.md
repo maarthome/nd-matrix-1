@@ -117,6 +117,7 @@ Parent `ns4-lle1`. One bean per group; each carries Context, Higher Goal, Accept
 | `ns4-lla4` | A04, A09 | Chip to chip topology, hop latency and mixing | high |
 | `ns4-lla5` | A05 | Clock domains: crystals and tick to pass ratio | normal |
 | `ns4-lla6` | A06 | ARM to DSP message delivery time and order | normal |
+| `ns4-lla7` | A07 | SY1SY2 sample feed (completed 2026-12-27; the items A07 still lists as ASSUMED have no bean) | normal |
 | `ns4-lla8` | A08 | Host edge: DAC word, rate, analog level | normal |
 | `ns4-lla9` | A10, A11, A16, A17 | DSP side handshakes and start-up words | normal |
 | `ns4-llaa` | A14, A15 | SHARC semantics and clock reached by the images | normal |
