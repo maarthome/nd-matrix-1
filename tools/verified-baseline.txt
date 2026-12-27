@@ -712,7 +712,6 @@ crates/nord-core/src/synth/strip_path.rs :: fn from_knobs :: no check named
 crates/nord-core/src/synth/tests_osc_lfo.rs :: const DSOUNDMAN_LFO_RATES_HZ :: no check named
 crates/nord-core/src/synth/voice_alloc.rs :: fn sounding_octave :: no check named
 crates/nord-core/src/synth/voice_alloc.rs :: state.noise = super::fw_stages::NOISE_SEED + 1 + k as u32; :: no check named
-crates/nord-core/src/synth/voice_pool.rs :: fn pooled :: no check named
 crates/nord-core/src/synth/voice_pool.rs :: type VictimRank :: no check named
 crates/nord-core/src/synth_morph.rs :: //! :: no check named
 crates/nord-core/src/synth_morph.rs :: fn lfo_norm_to_hz :: no check named

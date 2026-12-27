@@ -300,7 +300,7 @@ mod tests_super_lp24_a25;
 mod voice;
 mod voice_alloc;
 mod voice_pool;
-pub use voice_pool::SYNTH_POOL_VOICES;
+pub use voice_pool::{SAMPLE_POOL_RECORDS, SYNTH_POOL_VOICES};
 pub mod voice_edges;
 
 #[cfg(test)]
