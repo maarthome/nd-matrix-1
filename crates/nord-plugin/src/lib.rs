@@ -13,6 +13,8 @@ pub mod auto_library;
 pub mod aux_pedal_params;
 mod core_sync;
 pub mod editor;
+#[cfg(test)]
+mod env_rearm_tests;
 pub mod firmware_params;
 pub mod fx_extra_params;
 pub mod fx_params;
@@ -58,6 +60,8 @@ pub mod program_params;
 mod reset_ped_pos_tests;
 #[cfg(test)]
 mod reset_tests;
+#[cfg(test)]
+mod restored_source_tests;
 pub mod saved_sound;
 pub mod settings_params;
 pub mod shared_sounds;
@@ -627,7 +631,7 @@ mod tests {
         assert_eq!(NdMatrix1Plugin::EMAIL, "");
         assert_eq!(env!("CARGO_PKG_AUTHORS"), "ymatrix1");
         assert!(!env!("CARGO_PKG_AUTHORS").contains('@'));
-        // VERIFIED: unchanged from the pre-rename release (D16), checked by this test.
+        // Unchanged from the pre-rename release (D16): a regression pin on our own history.
         assert_eq!(NdMatrix1Plugin::NAME, "ND Matrix 1");
         assert_eq!(
             <NdMatrix1Plugin as ClapPlugin>::CLAP_ID,

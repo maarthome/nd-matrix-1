@@ -30,6 +30,8 @@ pub mod shared_prefs;
 mod shell;
 pub mod shortcuts;
 pub mod state;
+pub mod synth_arp;
+pub mod synth_env;
 pub mod synth_filter;
 pub mod synth_tabs;
 pub mod synth_view;
@@ -74,7 +76,7 @@ pub fn render_modern_ui(
     }
     audio.set_midi_options(modern.follow_midi_clock, modern.extern_arp);
     if let Some(bpm) = audio.take_clock_tempo() {
-        modern.bpm = bpm;
+        modern.follow_external_tempo(bpm, ctx.input(|i| i.time));
     }
 
     let avail_w = ctx.screen_rect().width();
