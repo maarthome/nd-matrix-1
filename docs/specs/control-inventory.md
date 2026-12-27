@@ -1,6 +1,6 @@
 # Hardware Control Inventory Specification
 
-Status: B2 delivered (Phase 6b, `ns4-xc5n`, `ns4-3n0d`) · 275 controls checked against the OS v1.6x manual text (2026-11-13); panel-photo check limited to headline counts
+Status: B2 delivered (Phase 6b, `ns4-xc5n`, `ns4-3n0d`) · 274 controls checked against the OS v1.6x manual text (2026-11-13); physical controls counted on the public render (2026-12-27, section 5.1)
 
 ## 1. Scope
 
@@ -58,7 +58,7 @@ enum Binding {
 
 ## 5. Counts
 
-Source: the manual text (`.reference/Nord Stage 4 User Manual v1.6X-Edition-N.pdf`, ch. 3-9, extracted with `pdftotext -layout`; PDF page = printed page) plus section context. The pins in `inventory/tests.rs` are regression guards for this list; they are not an independent count. Photo check (`foto` at 2000 px, 2026-11-13) confirmed only the headline counts: 2 organ faders + 9 drawbars, 2 piano faders, 3 synth faders, 3 synth OLED dials, 8 Program buttons, 3 Morph Assign buttons, 2 OLEDs. Per-knob and per-LED positions are placed in §7 (layout), with the less certain ones in `ESTIMATED`. Counts of physical positions that only appear in the panel figures (LED counts per ladder, knob rows) are `Assumed`.
+Source: the manual text (`.reference/Nord Stage 4 User Manual v1.6X-Edition-N.pdf`, ch. 3-9, extracted with `pdftotext -layout`; PDF page = printed page) plus section context. The pins in `inventory/tests.rs` are regression guards for this list; they are not an independent count. Physical controls are counted against the public render in §5.1. Per-knob and per-LED positions are placed in §7 (layout), with the less certain ones in `ESTIMATED`.
 
 | Section | Knobs/encoders | Faders/drawbars | Buttons/selectors | LEDs/ladders | Displays, wheel, stick, keys | Total |
 |---|---|---|---|---|---|---|
@@ -76,6 +76,38 @@ By binding: `Bound` 208, `UiOnly` 66, `Unsupported` 0 (from the pins in `invento
 PSTICK range (`ns4-dsjv`): there is no separate range control. The Synth strip's `synth.pstick` entry is the printed `PSTICK/RNG` (manual p.28: hold the button and pick a semitone value) and its host binding `ped_pstick_{n}` pairs with `ped_range_{n}` (`1..=12`, default 2). Only the Synth layers honour the range; Organ and Piano `pstick` entries bend a fixed 2 semitones (p.18, p.23). `master.pitch_stick` stays `UiOnly` (the stick is MIDI pitch bend, no host parameter). The totals above did not change.
 
 Modelling choices: a button with its own LED is one entry; standalone LEDs, LED groups and ladders are separate entries; a Shift function printed under a control is its own entry (`access: Shift`); SOLO is both a Hold gesture on each section ON and a dedicated Program button (p.42).
+
+### 5.1 Count check on the public render
+
+`EMPIRICAL`, counted by eye on 2026-12-27 on `NS4_HA88_TopDown-01_241008.jpg` (nordkeyboards.com product page of the Nord Stage 4, `https://assets.nordkeyboards.com/media/original_images/lyDePXcG/NS4_HA88_TopDown-01_241008.jpg`, 11600 x 3866 px, SHA-256 `7f581c4e9d07fa5a0c183cef8a0040d72e7a4a6165bcb4498fb1725bf6e39006`). The image is not committed. Black keys (36) were also counted by a pixel scan of one row. Pinned in `crates/nord-panel/src/inventory/photo_counts.rs`.
+
+An entry is a function, so the table counts physical controls: inventory = `Direct` entries of that kind. `Shift` and `Hold` entries are legends on a control already counted. "-" means none on either side.
+
+| Section (inventory) | Knobs | Encoders | Buttons: render / inventory | Faders | Drawbars | Level and drawbar ladders | Displays | Wheel, stick, keys |
+|---|---|---|---|---|---|---|---|---|
+| Master & Rotary | 2 | - | 3 / 3 | - | - | - | - | 1 wheel, 1 stick |
+| Organ | - | - | **13 / 14** | 2 | 9 | 11 | - | - |
+| Piano | - | 1 | **11 / 12** | 2 | - | 2 | - | - |
+| Program & Morph (includes the right SHIFT rocker) | - | 1 | 28 / 28 | - | - | - | 1 | - |
+| Synth | 10 | 3 | **24 / 24, one swapped** | 3 | - | 3 | 1 | - |
+| Layer Effects | **14 / 15** | - | **18 / 20** | - | - | - | - | - |
+| Keybed | - | - | - | - | - | - | - | 88 keys (1 entry) |
+
+Knobs, encoders, faders, drawbars, ladders, displays, wheel, stick and keys match except where a row below says otherwise.
+
+| Difference | Finding |
+|---|---|
+| `organ.vibrato_on.a` / `.b` | one VIB/CHORUS ON button for both layers |
+| `piano.soft_release` / `piano.string_res` | one ACOUSTICS button (`PED NOISE` is its Shift function) |
+| `amp.model` / `amp.filter` / `amp.to_rotary` | one selector button; its LEDs read SMALL, JC, TWIN, TO ROTARY, LP FILTER, HP FILTER |
+| `amp.mid` / `amp.res` | one knob, printed `MID RES` |
+| `synth.voice.priority` | `LO` and `HI` are printed with the Shift mark under the VOICE button. The entry is `Direct`; it should be `Shift` on `synth.voice.mode` (follow-up) |
+| **`FILTER ON`** | a rocker button with LED right of the Synth `RES/FREQ HP` knob. **No inventory entry** (follow-up) |
+| `rotary.stop_angle` / `rotary.angle` | two entries for the one printed `ANGLE` legend (both `Shift`, so not in the counts) |
+| Printed secondary legends without an entry | `KEEP EDITS` (Waveform), `PAN` (Synth layer C), `ALL FX OFF` (Organ FX focus), `PAGE NAME` (Store As), `MORPH` (rotary speed) |
+| Level ladder segments | 12 per section fader ladder; [visual-style-and-panel](visual-style-and-panel.md) §4.1 says 11. Drawbar ladders have 8, as documented |
+
+LED entries are not compared: the inventory groups LEDs (one entry for `KB ZONE LEDs (4 green)`, for `MODEL LEDs (6)`, and none for most button LEDs). The check covers the HA88 render only.
 
 ## Gap list
 
