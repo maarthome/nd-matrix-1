@@ -164,6 +164,8 @@ pub struct ModernUiState {
     /// Opt-in MIDI settings, off by default (D1573).
     pub follow_midi_clock: bool,
     pub extern_arp: bool,
+    /// Preset and Live Program Change (manual p.56-57).
+    pub preset_pc: bool,
 
     // Morph / Scene / Live / Transpose
     pub morph_assign_source: Option<u8>,
@@ -302,6 +304,7 @@ impl ModernUiState {
             keybed_collapsed: false,
             follow_midi_clock: false,
             extern_arp: false,
+            preset_pc: false,
             morph_assign_source: None,
             scene_ii: false,
             transpose: 0,

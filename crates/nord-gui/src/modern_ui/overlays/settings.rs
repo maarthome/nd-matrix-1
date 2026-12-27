@@ -816,6 +816,7 @@ fn midi_opt_in_card(ui: &mut Ui, modern: &mut ModernUiState) {
             "Follow an external MIDI clock",
         );
         ui.checkbox(&mut modern.extern_arp, "Arpeggiator drives Extern output");
+        ui.checkbox(&mut modern.preset_pc, "Preset and Live Program Change");
     });
 }
 

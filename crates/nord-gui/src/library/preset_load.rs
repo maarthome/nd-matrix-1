@@ -14,6 +14,32 @@ use nord_core::morph::LayerId;
 use std::fs::File;
 use std::io::BufReader;
 
+/// Any layer of `section` is on in the active Layer Scene.
+fn section_on(panel: &Stage4PanelState, section: PresetSection) -> bool {
+    match section {
+        PresetSection::Organ => panel.organ_a_active || panel.organ_b_active,
+        PresetSection::Piano => panel.piano_a_active || panel.piano_b_active,
+        PresetSection::Synth => {
+            panel.synth_a_active || panel.synth_b_active || panel.synth_c_active
+        }
+    }
+}
+
+/// `preset` with every layer off, so that loading it leaves its section off (manual p.56).
+fn switched_off(preset: &SectionPreset) -> SectionPreset {
+    let mut out = preset.clone();
+    match &mut out {
+        SectionPreset::Organ(o) => (o.layer_a_enabled, o.layer_b_enabled) = (false, false),
+        SectionPreset::Piano(p) => (p.layer_a.enabled, p.layer_b.enabled) = (false, false),
+        SectionPreset::Synth(s) => {
+            s.layer_a.enabled = false;
+            s.layer_b.enabled = false;
+            s.layer_c.enabled = false;
+        }
+    }
+    out
+}
+
 impl BackupLibraryState {
     /// Bytes of an archive entry of the opened backup.
     pub(super) fn read_archive_entry(&self, name: &str) -> Result<Vec<u8>, String> {
@@ -77,14 +103,31 @@ impl BackupLibraryState {
                 return;
             }
         };
+        // A preset asked for over MIDI switches no section on and is not sent back.
+        let by_midi = panel
+            .program_ui
+            .midi_preset
+            .take_if(|(s, e)| *s == section && e == entry)
+            .is_some();
         let refs = self.resolve_refs(self.bank_of(entry), |a| preset.resolve_sounds(a));
         self.notices.extend(missing_sounds(&preset, single, &refs));
-        panel.apply_section_preset(&preset, single);
+        let applied = if by_midi && !section_on(panel, section) {
+            switched_off(&preset)
+        } else {
+            preset.clone()
+        };
+        panel.apply_section_preset(&applied, single);
         audio.send_command(AudioCommand::Program(ProgramEdit::LoadPreset {
-            preset: Box::new(preset.clone()),
+            preset: Box::new(applied),
             single,
         }));
         panel.seal_preset_undo(audio.edit_count());
+        if !by_midi {
+            if let Some(cmd) = panel.program_ui.preset_announcement(section, entry) {
+                audio.send_command(cmd);
+            }
+        }
+        // The sounds of the preset as stored, so switching the section on later finds them.
         self.schedule_preset_sounds(&preset, single, &refs);
         let name = crate::panel::bay_program::catalog::display_name(entry);
         self.error_message = None;
