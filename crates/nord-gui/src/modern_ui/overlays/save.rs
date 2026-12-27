@@ -10,6 +10,25 @@ use crate::modern_ui::widgets::{close_icon_button, gradient_primary_button, mode
 use crate::panel::Stage4PanelState;
 use egui::{CornerRadius, Stroke, Vec2};
 
+/// The primary button of the window; while Memory Protect blocks it, a flat grey disabled one.
+fn store_button(
+    ui: &mut egui::Ui,
+    blocked: bool,
+    label: &str,
+    width: f32,
+    height: f32,
+) -> egui::Response {
+    if !blocked {
+        return gradient_primary_button(ui, label, width, height);
+    }
+    let button = egui::Button::new(egui::RichText::new(label).size(10.5).color(TEXT_MUTED))
+        .fill(theme::bg_surface_2())
+        .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
+        .corner_radius(CornerRadius::same(5))
+        .min_size(Vec2::new(width, height));
+    ui.add_enabled(false, button)
+}
+
 pub fn render_save_modal(
     ctx: &egui::Context,
     state: &mut Stage4PanelState,
@@ -188,7 +207,7 @@ pub fn render_save_modal(
                         } else {
                             format!("Update {target_id}")
                         };
-                        if gradient_primary_button(ui, &save_lbl, 126.0, 26.0).clicked() {
+                        if store_button(ui, protected, &save_lbl, 126.0, 26.0).clicked() {
                             if modern.save_overwrite_sound {
                                 if let Some(name) = modern.overwrite_user_preset(
                                     &target_id,
@@ -238,7 +257,7 @@ pub fn render_save_modal(
                             program_store::request(modern, &id, state, audio, library);
                             open = false;
                         }
-                    } else if gradient_primary_button(ui, "Save as New Preset", 136.0, 26.0)
+                    } else if store_button(ui, protected, "Save as New Preset", 136.0, 26.0)
                         .clicked()
                     {
                         let id = modern.save_new_user_preset(
