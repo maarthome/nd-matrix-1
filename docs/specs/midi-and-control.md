@@ -274,7 +274,7 @@ For generic controllers: a user binds any control to a physical one. Code: `nord
 | Program Change | A button: each receipt flips between `min` and `max` (start at `min`, or `max` when inverted). The flip state restarts when the table is rebuilt |
 | Cardinality | One binding per control; one source may drive several. At most 128 (`ASSUMED`) |
 | Precedence | A message that matches a binding is not passed to the engine, so it overrides the firmware CC map (section 3). Bindings of unknown ids, and invalid ones from a hand-edited file, are ignored and the message keeps its firmware meaning |
-| Learn | The first CC (not Bank Select 0 / 32, not 120..127), pitch bend at least 1024 steps off centre, aftertouch at least 32, or Program Change. Thresholds `ASSUMED`. Notes never bind. The learned source carries its channel |
+| Learn | The first CC (not Bank Select 0 / 32, not Data Entry 6 / 38 or the NRPN / RPN selectors 98..101, not 120..127), pitch bend at least 1024 steps off centre, aftertouch at least 32, or Program Change. Thresholds `ASSUMED`. Notes never bind. The learned source carries its channel |
 | Real time | `MidiMap` (editable, saved as JSON) compiles to `BindingTable`, a fixed-size `Copy` value: `apply` neither allocates nor locks |
 
 ### 6.1 Standalone (`nord-gui/src/midi_learn/`)

@@ -121,6 +121,17 @@ pub fn probe_commands() -> Vec<C> {
             fast: false,
             third: true,
         }),
+        C::Organ(OrganEdit::Drawbars {
+            layer: 1,
+            bars: [8, 7, 6, 5, 4, 3, 2, 1, 0],
+        }),
+        C::Organ(OrganEdit::Percussion {
+            layer: 1,
+            on: true,
+            soft: true,
+            fast: false,
+            third: true,
+        }),
         C::Organ(OrganEdit::PercPoly(true)),
         C::Organ(OrganEdit::DrawbarLive(true)),
         C::Organ(OrganEdit::LiveDrawbars([8, 7, 6, 5, 4, 3, 2, 1, 0])),
