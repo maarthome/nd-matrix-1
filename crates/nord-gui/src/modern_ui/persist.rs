@@ -4,6 +4,7 @@
 use super::menu_persist::{StoredMidiInput, StoredValue};
 use super::state::{LayoutMode, ModernUiState, UserPresetEntry};
 use crate::audio::audio_devices::AudioDeviceChoice;
+use nord_core::midi_learn::MidiMap;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -18,6 +19,8 @@ pub struct StoredPreset {
     drawbars: [u8; 9],
     synth_cutoff: f32,
     synth_res: f32,
+    #[serde(default)]
+    file: Option<PathBuf>,
 }
 
 fn default_ui_scale() -> f32 {
@@ -62,6 +65,9 @@ pub struct ModernUiPrefs {
     /// MIDI input picked in the standalone's settings; `None` is the first port found.
     #[serde(default)]
     pub midi_input: Option<StoredMidiInput>,
+    /// MIDI output port picked in the standalone's settings; `None` is no output.
+    #[serde(default)]
+    pub midi_output: Option<StoredMidiInput>,
     /// Opt-in: an external MIDI clock sets the Master Clock (standalone, D1573).
     #[serde(default)]
     pub follow_midi_clock: bool,
@@ -72,6 +78,9 @@ pub struct ModernUiPrefs {
     /// plugin's settings are host parameters).
     #[serde(default)]
     pub menu: BTreeMap<String, StoredValue>,
+    /// MIDI learn bindings (standalone; a plugin keeps its own with its state).
+    #[serde(default)]
+    pub midi_map: MidiMap,
     pub favorites: Vec<String>,
     pub user_presets: Vec<StoredPreset>,
     pub next_user_seq: u32,
@@ -157,6 +166,7 @@ pub fn snapshot(modern: &ModernUiState, audio_device: Option<String>) -> ModernU
             drawbars: p.drawbars,
             synth_cutoff: p.synth_cutoff,
             synth_res: p.synth_res,
+            file: p.file.clone(),
         })
         .collect();
     let non_empty = |s: &str| {
@@ -183,9 +193,11 @@ pub fn snapshot(modern: &ModernUiState, audio_device: Option<String>) -> ModernU
         audio_buffer_frames: modern.audio_buffer_frames,
         keybed_hidden: modern.keybed_collapsed,
         midi_input: None,
+        midi_output: None,
         follow_midi_clock: modern.follow_midi_clock,
         extern_arp: modern.extern_arp,
         menu: BTreeMap::new(),
+        midi_map: MidiMap::default(),
         favorites,
         user_presets,
         next_user_seq: modern.next_user_seq.max(1),
@@ -207,6 +219,7 @@ pub fn apply_lists(prefs: &ModernUiPrefs, modern: &mut ModernUiState) {
             drawbars: p.drawbars,
             synth_cutoff: p.synth_cutoff,
             synth_res: p.synth_res,
+            file: p.file.clone(),
         })
         .collect();
     modern.next_user_seq = prefs.next_user_seq.max(1);

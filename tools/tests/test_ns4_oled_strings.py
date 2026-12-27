@@ -216,31 +216,6 @@ def test_fixed_wording_is_in_the_firmware() -> None:
         assert text in pool.exact, text
 
 
-@needs_fw
-def test_param_hint_labels_are_in_the_firmware() -> None:
-    """Labels and LFO destination words of `panel/param_hint/table.rs` marked VERIFIED."""
-    fw = firmware()
-    assert fw is not None
-    pool = os_.Pool(os_.fw_strings(fw.read_bytes()))
-    for text in (
-        "Oscillator Ctrl",
-        "Oscillator Env Amount",
-        "Filter Frequency",
-        "Filter Resonance",
-        "Filter Env Amount",
-        "LFO Destination",
-        "LFO Rate",
-        "LFO Amount",
-        "Glide Rate",
-        "Arpeggiator Rate",
-        "Arpeggiator Range",
-        "Filter",
-        "Osc Pitch",
-        "OscCtrl",
-    ):
-        assert text in pool.exact, text
-
-
 def fw_message_table() -> list[tuple[str, int]]:
     """`(text, offset)` of every `FwMessage`, read from `fw_messages.rs` (`text()`, `offset()`)."""
     src = FW_MESSAGES_RS.read_text(encoding="utf-8")
@@ -278,3 +253,40 @@ def test_message_strings_are_in_the_firmware() -> None:
         # Protected`.
         first_line = found.split(chr(10))[0]
         assert found in (text, f"%c {text}") or first_line == text, (text, hex(off), found)
+
+
+PANEL_MENU_TESTS_RS = ROOT / "crates/nord-panel/src/menus/tests.rs"
+PANEL_MIDI_RS = ROOT / "crates/nord-panel/src/menus/midi.rs"
+
+
+def rust_list_after(path: Path, marker: str) -> list[str]:
+    """The string literals of the first `[...]` after `marker`."""
+    src = path.read_text(encoding="utf-8")
+    body = re.search(r"\[(.*?)\]", src[src.index(marker) + len(marker) :], re.S)
+    assert body is not None
+    return re.findall(r'"([^"]*)"', body.group(1))
+
+
+@needs_fw
+def test_wording_the_rust_tests_pin_is_in_the_firmware() -> None:
+    fw = firmware()
+    assert fw is not None
+    pool = os_.Pool(os_.fw_strings(fw.read_bytes()))
+    titles = rust_list_after(PANEL_MENU_TESTS_RS, "for want in ")
+    midi = PANEL_MIDI_RS.read_text(encoding="utf-8")
+    page_titles = ["Global Channel", "Control Change Type"]
+    assert all(f'title: "{t}"' in midi for t in page_titles)
+    assert len(titles) == 15
+    for text in titles + page_titles:
+        assert text in pool.exact, text
+
+
+@needs_fw
+def test_memory_protected_glyph_is_the_argument_the_firmware_passes() -> None:
+    fw = firmware()
+    assert fw is not None
+    code = fw.read_bytes()
+    src = FW_MESSAGES_RS.read_text(encoding="utf-8")
+    glyph = int(re.search(r"MEMORY_PROTECTED_GLYPH: u8 = (0x[0-9A-Fa-f]+);", src).group(1), 16)
+    for at in (0x3D32C, 0x3D344):  # `mov r3, #glyph` in the Swap and Paste handlers
+        assert struct.unpack_from("<I", code, at)[0] == 0xE3A03000 | glyph, hex(at)

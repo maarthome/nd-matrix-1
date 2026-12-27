@@ -21,11 +21,14 @@ use std::sync::Arc;
 /// Number of codes the tables cover.
 pub(crate) const CODES: usize = 50;
 /// `bank0_CODE` byte offset of `A`, followed by `B` (OS v1.66, v1.68). VERIFIED: the fingerprint
-/// below matches both images.
+/// below matches both images (`both_os_images_hold_the_block_at_its_offset`).
 const TABLE_AT: [usize; 2] = [0x2A_E154, 0x2A_E4BC];
 const TABLE_BYTES: usize = 2 * CODES * 4;
 /// FNV-1a 64 of the two tables (a check value, not firmware content).
 const TABLE_FNV: u64 = 0x46b0_9b9d_6a5e_cdce;
+/// VERIFIED: class byte `0x44` of the factory Clavinet (`Clavinet D6`), as read by
+/// `tools/arm_piano_shaped_release.py` runs of it.
+const CLASS_CLAVINET: u8 = 4;
 /// The words are Q23.
 const Q23: f64 = 8_388_608.0;
 
@@ -147,6 +150,27 @@ impl PianoLayer {
             self.shaped_tables = from_env().ok().flatten();
             self.shaped_tables_tried = true;
         }
+    }
+
+    /// Whether the loaded sound takes the shaped release: every shaped sound under
+    /// `firmware_shaped_release`, a Clavinet also under `firmware_clav_release`.
+    pub(super) fn shaped_release_applies(&self) -> bool {
+        self.firmware_shaped_release
+            || (self.firmware_clav_release
+                && self
+                    .sound
+                    .as_ref()
+                    .and_then(|s| s.firmware_level.as_ref())
+                    .is_some_and(|m| m.class() == CLASS_CLAVINET))
+    }
+
+    /// Switches the firmware shaped release of Clavinet sounds. Reads the file as
+    /// [`Self::set_firmware_shaped_release`] does.
+    pub fn set_firmware_clav_release(&mut self, on: bool) {
+        if on {
+            self.preload_shaped_release();
+        }
+        self.firmware_clav_release = on;
     }
 
     /// Switches the firmware shaped release. Without an OS update file the engine keeps its own
@@ -306,6 +330,30 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn by_default_only_a_clavinet_takes_the_shaped_release() {
+        for (class, legacy, want) in [(4u8, false, true), (4, true, false), (15, false, false)] {
+            let mut image = test_image(60, &[(0, 0, 0)], 0);
+            set_facts(&mut image, 0x0464, 0, 2);
+            image[0x44] = class;
+            image[0x238 + 60] = 20;
+            let mut sound = NpnoSound::new_synthetic("s", 60, &[0.2; 96_000], 48_000.0);
+            sound.firmware_level = NpnoLevel::parse(&image).map(Arc::new);
+            let mut piano = PianoLayer::new(48_000.0);
+            piano.set_sound(Some(Arc::new(sound)));
+            piano.shaped_tables = Some(tables());
+            piano.shaped_tables_tried = true;
+            if legacy {
+                piano.set_firmware_clav_release(false);
+            }
+            assert_eq!(piano.shaped_release_applies(), want, "class {class}");
+            // an engine release of 80 ms leaves 0.94 after 240 samples, the table falls further
+            let fell = env_after(&mut piano, 240) > 0.0
+                && piano.voices.iter().any(|v| v.shaped.flatten().is_some());
+            assert_eq!(fell, want, "class {class} legacy {legacy}");
+        }
+    }
+
+    #[test]
     fn a_preload_is_the_only_read() {
         let mut piano = PianoLayer::new(48_000.0);
         piano.preload_shaped_release();
@@ -342,5 +390,35 @@ pub(crate) mod tests {
         let t = ShapedTables::from_file(path.as_ref()).expect("known OS");
         assert!((0..CODES).all(|i| t.a[i] > 1 << 23 && t.b[i] > t.a[i] - (1 << 23)));
         assert!((1..CODES).all(|i| t.b[i] < t.b[i - 1]));
+    }
+
+    /// `F14` and `F12` the ARM wrote at key-up for the per-key codes of EP1, Wurlitzer 1 and
+    /// Clavinet D6 (`tools/arm_piano_shaped_release.py`) are `A[code] / 2^23` and
+    /// `-B[code] / 2^23`: the hash is FNV-1a 64 of `A[code]`, `B[code]` for the codes below (a
+    /// check value, not firmware content). Runs only with an OS update file (`NS4_WAVE_TABLES`).
+    #[test]
+    fn table_entries_equal_the_arm_words() {
+        let Ok(path) = std::env::var(WAVE_TABLES_ENV) else {
+            return;
+        };
+        let t = ShapedTables::from_file(path.as_ref()).expect("known OS");
+        let words: Vec<u8> = [13, 19, 20, 23, 28]
+            .into_iter()
+            .flat_map(|c| [t.a[c], t.b[c]])
+            .flat_map(u32::to_le_bytes)
+            .collect();
+        assert_eq!(fnv1a64(&words), 0x223c_b8b5_69c0_36cf);
+    }
+
+    /// Both OS versions hold the checked bytes at their offset, once. Skips a version whose update
+    /// file is not named.
+    #[test]
+    fn both_os_images_hold_the_block_at_its_offset() {
+        crate::fw_image_v166::assert_block_in_both_versions(
+            TABLE_AT,
+            TABLE_BYTES,
+            TABLE_FNV,
+            fnv1a64,
+        );
     }
 }

@@ -2,6 +2,7 @@
 
 use super::audio_devices::audio_devices;
 use super::buffer::buffer_frames_from_args;
+use super::midi_out::{midi_out_ports, midi_out_queue, run_midi_output};
 use super::midi_ports::{midi_ports, pick_port, MidiChoice, MidiCtl, MidiPortsWorker};
 use super::output::Output;
 use super::priority::boost_current_thread;
@@ -24,6 +25,10 @@ pub fn start_audio_and_midi(
     let (mut handle, rx) = AudioHandle::standalone();
     let (ports, ports_worker) = midi_ports();
     handle.set_midi_ports(ports);
+    let (out_ports, out_worker) = midi_out_ports();
+    handle.set_midi_out_ports(out_ports);
+    let (midi_out, midi_messages) = midi_out_queue();
+    std::thread::spawn(move || run_midi_output(out_worker, midi_messages));
     let (devices, devices_worker) = audio_devices();
     handle.set_audio_devices(devices);
 
@@ -37,7 +42,7 @@ pub fn start_audio_and_midi(
     let buffer = buffer_frames_from_args(&argv).or(saved_buffer);
     let boost = !argv.iter().any(|a| a == "--no-thread-boost");
     std::thread::spawn(move || {
-        Output::new(
+        let mut output = Output::new(
             audio_rx,
             control,
             to_audio,
@@ -46,8 +51,9 @@ pub fn start_audio_and_midi(
             buffer,
             boost,
             devices_worker,
-        )
-        .run();
+        );
+        output.midi_out = Some(midi_out);
+        output.run();
     });
 
     // 2. Spawn MIDI In Listener
@@ -182,6 +188,12 @@ fn handle_midi_input(
 /// Parses raw MIDI bytes and updates the atomic key states and audio engine.
 pub fn handle_midi_bytes(message: &[u8], handle: &AudioHandle, active_keys: &[AtomicBool; 128]) {
     if let Some(event) = MidiEvent::from_bytes(message) {
+        // A user binding (or learn mode) takes the message before the firmware CC map sees it.
+        if handle.midi_learn().on_midi(event, |cmd| {
+            handle.send_command(cmd);
+        }) {
+            return;
+        }
         match event {
             MidiEvent::NoteOn { note, velocity, .. } if (note as usize) < active_keys.len() => {
                 active_keys[note as usize].store(velocity > 0, Ordering::Relaxed);
@@ -235,6 +247,20 @@ mod tests {
             .all(|c| matches!(c, AudioCommand::ClockTempo(_))));
         handle_midi_input(0, &[0x90, 60, 90], &mut clock, &handle, &keys);
         assert!(keys[60].load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn a_bound_cc_drives_its_control_instead_of_the_engine() {
+        let (handle, rx) = AudioHandle::new();
+        let keys: [AtomicBool; 128] = std::array::from_fn(|_| AtomicBool::new(false));
+        handle.midi_learn().learn("piano_a_level");
+        handle_midi_bytes(&[0xB0, 1, 0], &handle, &keys);
+        handle_midi_bytes(&[0xB0, 1, 127], &handle, &keys);
+        let sent: Vec<AudioCommand> = rx.try_iter().collect();
+        assert!(
+            matches!(sent[..], [AudioCommand::SetPianoLevel(v)] if v == 1.0),
+            "{sent:?}"
+        );
     }
 
     #[test]
