@@ -598,6 +598,9 @@ pub struct FirmwareOptions {
     /// `--piano-keyup-fw`: `PianoLayer::firmware_key_up` (firmware key-up ratio and decay on the
     /// engine envelope path, opt-in; D226).
     pub piano_key_up: bool,
+    /// `PianoLayer::firmware_hold_decay`, the SMP's hold decay on a held piano voice (default,
+    /// VERIFIED SMP law, D1726; `--legacy-piano-hold-decay` turns it off).
+    pub piano_hold_decay: bool,
     /// `--piano-stream-edges`: `PianoLayer::firmware_stream_edges`, the hardware's samples at the
     /// start (four positions early) and loop seam of a `.npno` stroke (on by default since D1314b, see
     /// `render_opts_piano_edges`).
@@ -1025,6 +1028,7 @@ impl Default for FirmwareOptions {
             master_volume_smooth: true,
             master_compressor: false,
             piano_key_up: true,
+            piano_hold_decay: true,
             piano_stream_edges: true,
             sustain_hold: false,
             synth_restrike: false,
@@ -1244,6 +1248,7 @@ impl FirmwareOptions {
             piano_stream_edges: false,
             piano_dyn_comp_law: false,
             piano_key_up: false,
+            piano_hold_decay: false,
             sample_deemphasis: false,
             pipe2_wave: Some(false),
             sample_kernel_key: false,
@@ -1312,6 +1317,7 @@ impl FirmwareOptions {
             master_volume_smooth: true,
             master_compressor: false,
             piano_key_up: true,
+            piano_hold_decay: true,
             piano_stream_edges: true,
             sustain_hold: false,
             synth_restrike: false,
@@ -2155,6 +2161,8 @@ impl FirmwareOptions {
             .set_firmware_compressor_follow(self.master_compressor);
         engine.piano_a.firmware_key_up = self.piano_key_up;
         engine.piano_b.firmware_key_up = self.piano_key_up;
+        engine.piano_a.firmware_hold_decay = self.piano_hold_decay;
+        engine.piano_b.firmware_hold_decay = self.piano_hold_decay;
         engine.piano_a.firmware_unison = self.piano_unison;
         engine.piano_b.firmware_unison = self.piano_unison;
         crate::render_opts_piano_edges::apply_piano_stream_edges(engine, self.piano_stream_edges);
@@ -2358,6 +2366,8 @@ impl FirmwareOptions {
             .set_firmware_compressor_follow(self.master_compressor);
         engine.piano_a.firmware_key_up = self.piano_key_up;
         engine.piano_b.firmware_key_up = self.piano_key_up;
+        engine.piano_a.firmware_hold_decay = self.piano_hold_decay;
+        engine.piano_b.firmware_hold_decay = self.piano_hold_decay;
         engine.piano_a.firmware_unison = self.piano_unison;
         engine.piano_b.firmware_unison = self.piano_unison;
         crate::render_opts_piano_edges::apply_piano_stream_edges(engine, self.piano_stream_edges);

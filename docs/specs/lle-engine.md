@@ -38,6 +38,8 @@ Delivery time (D1673, [arm-dsp-wire](../research/arm-dsp-wire.md)): VERIFIED tha
 
 The host buffer is at the **DSP frame rate**, not 48 kHz; resampling is not implemented.
 
+DSP side stand-ins ([lle-image-checks](../research/lle-image-checks.md) s7): on the chip a service routine copies the start address of DMA channel 4 into the FX ping selector (VERIFIED writers), and the harness holds it at the ping value (ASSUMED); `DM(0x3E021)` reads as the opened range count (ASSUMED; EMPIRICAL: 1 or 2 changes no state but cycle statistics); the delay window is plain memory with no latency (ASSUMED), 1 MiB (EMPIRICAL: nothing outside it in a 16 program census).
+
 ## Message routing
 
 `route::classify` (port of `tools/arm_dsp_route.py::Router`). Comm index FX 0, PNO 1, ORG 2, SY 3, SMP 4 (EMPIRICAL: `arm-param-messages.md` s3 and the image block check of [lle-image-checks](../research/lle-image-checks.md) s5; SY rests on the voice mask test, s1).
