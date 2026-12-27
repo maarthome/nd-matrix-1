@@ -147,7 +147,7 @@ M15-01	15	Split	Fresh split is a single Mid point at C4	partial	crates/nord-gui/
 M15-02	15	Split	Hold SPLIT ON/SET to edit split point positions	partial	crates/nord-gui/src/panel/bay_program/split.rs	No split screen in the app UI although the chip tooltip mentions one
 M15-03	15	Split	Each split point has a Note and an xFade row chosen with Program button 1	partial	crates/nord-core/src/engine/split_edit.rs#set_split_drives_the_legacy_points_and_the_firmware_flags	Engine edit only; no app control
 M15-04	15	Split	Low and High split points can be set Off	partial	crates/nord-core/src/engine/routing.rs#inactive_low_point_joins_zones_one_and_two	No app control
-M15-05	15	Split	Green LED above the keyboard marks the split point	partial	crates/nord-gui/src/modern_ui/footer.rs#render_zone_rail	Zone rail shows four equal blocks, not the split keys
+M15-05	15	Split	Green LED above the keyboard marks the split point	tested	crates/nord-gui/src/modern_ui/zone_rail.rs#boundaries_sit_on_the_left_edge_of_the_split_keys	Zone rail boundary on the split key (not a green LED)
 M15-06	15	Split	LMH LEDs above SPLIT show split on and which points are active	partial	crates/nord-gui/src/panel/bay_program/split.rs#chip_label_names_the_active_points	Chip text shows point note names instead
 M15-07	15	Split	Shift+Octave KB ZONE assigns a layer to the upper zone	tested	crates/nord-core/src/engine/zone_assign.rs#a_split_makes_the_assignment_audible_in_both_modes	Zone buttons 1-4 in the strip
 M15-08	15	Split	Zone LEDs show the zones a layer is assigned to (two right or left LEDs)	tested	crates/nord-gui/src/panel/kb_zone.rs#the_mask_lights_its_zones_only_while_split_is_on	
@@ -722,7 +722,7 @@ M39-38	39	Split	Each of the three split points can be set to a key position	part
 M39-39	39	Split	A split point can be deactivated individually	partial	crates/nord-core/src/engine/split_edit.rs#set_split	No app control
 M39-40	39	Split	11 split positions from C2 to C7	partial	crates/nord-core/src/engine/zone_table.rs#split_setting_of_inverts_the_note_table	Engine table only; no app selector
 M39-41	39	Split	Split page: Note and xFade rows toggled by soft button, point picked by soft button, dial edits	partial	crates/nord-gui/src/panel/bay_program/split.rs	No split page in app
-M39-42	39	Split	LEDs above the keyboard always show which split points are active	partial	crates/nord-gui/src/modern_ui/footer.rs#render_zone_rail	Rail shows four equal zones, not the real key positions
+M39-42	39	Split	LEDs above the keyboard always show which split points are active	tested	crates/nord-gui/src/modern_ui/zone_rail.rs#boundaries_sit_on_the_left_edge_of_the_split_keys	Zone rail over the keybed; hidden with the keys
 M39-43	39	Split	xFade off: immediate transition between zones	tested	crates/nord-core/src/engine/zone_table.rs#without_a_split_every_code_spans_the_keybed	hard edge for width 0, zone table tests
 M39-44	39	Split	xFade +/-6: fades 6 semitones each side of the point	tested	crates/nord-core/src/morph.rs#crossfade_half_widths_are_six_and_twelve_semitones	
 M39-45	39	Split	xFade +/-12: fades 12 semitones each side	tested	crates/nord-core/src/morph.rs#crossfade_half_widths_are_six_and_twelve_semitones	
