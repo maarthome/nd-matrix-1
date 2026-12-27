@@ -160,7 +160,7 @@ fn the_pru_delay_path_needs_the_firmware_rate() {
 #[test]
 fn a_scripted_hold_pedal_settles_the_arm_before_tick_0() {
     let Ok(dir) = std::env::var("NS4_LLE_DIR") else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set");
+        nord_testskip::skip("NS4_LLE_DIR not set");
         return;
     };
     let base = ["--dir", &dir, "--ticks", "1", "--runs", "1"];
