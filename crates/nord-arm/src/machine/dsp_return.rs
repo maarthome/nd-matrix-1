@@ -35,7 +35,7 @@ const PREPARE_STATE: u32 = 0x1C07CD;
 /// VERIFIED: the voice state words that leave the release state (go, reset, idle): each clears the
 /// release bit of a prepared voice on the v1.66 SY image (`lle_image_checks`; voice with no bound
 /// sample).
-const LEAVE_RELEASE_STATES: [u32; 3] = [0x1C084C, 0x1C0794, 0x1C07B0];
+pub const LEAVE_RELEASE_STATES: [u32; 3] = [0x1C084C, 0x1C0794, 0x1C07B0];
 /// VERIFIED: SY voice count, the frame loop's `LCNTR` (`0x1C071F`). Check:
 /// `python tools/check_sy_return.py`.
 pub const VOICES: u32 = 56;
