@@ -1,25 +1,25 @@
 ---
 # ns4-hint
-title: 'Hint line amounts and EQ read like the panel'
+title: 'Remove the uncompiled parameter hint line'
 status: completed
 type: bug
 priority: normal
 created_at: 2026-12-26T23:20:00Z
-updated_at: 2026-12-26T23:20:00Z
+updated_at: 2026-12-27T02:30:00Z
 ---
 
 ## Context
-[forum-three-programs-hardware-vs-models](../docs/research/forum-three-programs-hardware-vs-models.md) s4: the knobs of the modern UI were fixed, the hardware panel's OLED hint line still showed percent and rounded dB.
+`panel/param_hint/` was declared by no module after the classic panel was removed, so it was never compiled and its tests never ran. The first version of this task changed its number formats, which changed nothing the user sees.
 
 ## Higher Goal
-Show the values the instrument shows.
+The source and the specs describe only what the app does.
 
 ## Acceptance Criteria
-- [x] Mod 1 / Mod 2 amount and reverb amount read 0.0 to 10.0, cut
-- [x] EQ gains cut to one decimal from the low end
+- [x] `panel/param_hint/` and the test that read its label table are deleted
+- [x] `visual-style-and-panel.md` says the hint line is not implemented
 
 ## Out of Scope
-Other 0..10 knobs: that they use the truncating routine is not shown.
+Building a hint line in the Modern UI. Knob value text there is already cut like the panel (ns4-pv3t).
 
 ## Summary of Changes
-`Fmt::TenCut`, `Fmt::DbCut`.
+Deleted the dead module, its `verified-baseline.txt` lines and the stale spec section.
