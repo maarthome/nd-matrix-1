@@ -12,7 +12,6 @@ use crate::synth::{FilterEngine, PSpec, SawModel};
 /// The opt-ins that neither `firmware_all` nor `legacy_all` switches.
 pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
     FirmwareOptions {
-        synth_ladder_oversample: true,
         piano_fx1_front: true,
         tone_source: Some(ToneWheelSource::Legacy),
         filter_engine: Some(FilterEngine::Firmware),
