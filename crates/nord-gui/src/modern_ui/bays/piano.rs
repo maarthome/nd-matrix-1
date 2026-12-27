@@ -1,9 +1,9 @@
 //! Piano engine bay (Sky): category, timbre, KBD touch, string/pedal resonance, soft release.
 
+use super::layer_fader::layer_fader;
 use super::{bay_card, header, layer_controls, sub_panel, zone_and_flags_strip};
 use crate::audio::{AudioCommand, AudioHandle, PianoEdit};
 use crate::library::BackupLibraryState;
-use super::layer_fader::layer_fader;
 use crate::modern_ui::fx_focus::piano_fx_press;
 use crate::modern_ui::ladders::Lane;
 use crate::modern_ui::layer_views::PianoView;

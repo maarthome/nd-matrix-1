@@ -30,9 +30,7 @@ fn ladder(width: f32, accent: Color32, bay: impl Fn(&mut Ui)) -> (usize, usize) 
     let segments: Vec<bool> = shapes
         .iter()
         .filter_map(|s| match s {
-            Shape::Rect(r)
-                if (r.rect.width() - width).abs() < 0.01 && r.rect.height() < 20.0 =>
-            {
+            Shape::Rect(r) if (r.rect.width() - width).abs() < 0.01 && r.rect.height() < 20.0 => {
                 Some(r.fill == accent)
             }
             _ => None,
