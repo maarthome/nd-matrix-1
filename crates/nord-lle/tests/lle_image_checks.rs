@@ -64,6 +64,8 @@ fn the_sy_voice_masks_follow_the_state_messages() {
         return;
     };
     let [prepare, go] = BUSY_STATES;
+    assert!(IDLE_STATES.iter().all(|s| LEAVE_RELEASE_STATES.contains(s)));
+    assert!(LEAVE_RELEASE_STATES.contains(&go));
     for k in [0, 33, 55] {
         // every state the model treats as leaving the release state: go, reset, idle
         for second in LEAVE_RELEASE_STATES {
@@ -78,10 +80,6 @@ fn the_sy_voice_masks_follow_the_state_messages() {
             let got = bits(&mut j, &mut next, &mut pass, 20, k);
             assert_eq!(got, want, "voice {k}, state {second:#x}");
         }
-        assert!(IDLE_STATES
-            .iter()
-            .chain([&go])
-            .all(|s| LEAVE_RELEASE_STATES.contains(s)));
     }
 }
 
