@@ -28,23 +28,26 @@ Rows that need the physical instrument.
 
 ## Handover (2026-12-27, non-synth chapters)
 
-State: one draft PR per chapter, none merged. Each child bean lists its open rows and why.
+State: every non-synth chapter has had its first PR. Each child bean lists its open rows and why.
 
-| Chapter | PR |
-|---|---|
-| Appendices | #1877 |
-| MIDI | #1879 |
-| Menus | #1880 (D1880 proposed: owner confirms Memory Protect On) |
-| Program | #1890 |
-| Effects | #1891 |
-| Getting started | #1909 |
-| Organ | #1919 |
-| Piano | #1922 |
-| Extern, Introduction, Overview | wrapping up when this was written; see open PRs |
+| Chapter | PR | State when written |
+|---|---|---|
+| Program | #1890 | merged |
+| Effects | #1891 | merged; unmerged minor fixes on branch `fix/manual-effects-gaps` (LAYER FX OFF forgets the amp model or filter; weak citations) |
+| Getting started | #1909 | review pass |
+| Organ | #1919 | review pass |
+| Piano | #1922 | review pass |
+| Extern | #1929 | review pass |
+| Introduction | #1931 | review pass |
+| Overview | #1936 | no verdict yet |
+| Appendices | #1877 | findings addressed, awaiting review |
+| MIDI | #1879 | findings addressed, awaiting review |
+| Menus | #1880 | fixing review findings; owner confirms Memory Protect On |
 
 Next steps:
-- Review the PRs. They overlap in `docs/manual-features.tsv`, `docs/specs/midi-and-control.md`, `modern_ui` and with #1833, so expect conflicts: merge `main` into each and re-run the checks.
+- Review and merge. The open PRs overlap in `docs/manual-features.tsv`, specs and `modern_ui`: merge `main` into each and re-run the checks.
 - Not started: a second pass over CC / NRPN, Store, Live Mode, Split, Num Pad, Prog View, preset browsing, Morph assign, Extern parameters and untested rows.
+- Preset browsing and saving in the standalone (owner report on v0.1.19) was moved to an `agy` dispatcher.
 - Sample Editor rows (M03-03, M65-01 to M65-06) are left out: they need a new tool, for the owner to decide.
 
-Commands: run "Checks before pushing" in `AGENTS.md`. Give each worktree its own `CARGO_TARGET_DIR`; a shared one served stale binaries. Rows left: `python3 tools/check_manual_features.py`.
+Commands: run "Checks before pushing" in `AGENTS.md`. Give each worktree its own `CARGO_TARGET_DIR` and log files; shared ones served stale binaries and mixed logs. Rows left: `python3 tools/check_manual_features.py`.
