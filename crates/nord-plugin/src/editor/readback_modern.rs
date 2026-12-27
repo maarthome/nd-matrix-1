@@ -7,6 +7,7 @@ use super::readback::osc_mode;
 use crate::synth_tone_params::filter_model_from_index;
 use nord_core::synth::{FilterModel, PATTERN_MAX_STEPS};
 use nord_gui::modern_ui::synth_filter::SynthFilter;
+use nord_gui::modern_ui::synth_voice::SynthVoiceView;
 use nord_gui::panel::Stage4PanelState;
 
 /// Host values of the controls only the modern GUI keeps (TRANSP, LAYER SCENE, SPLIT): without
@@ -186,8 +187,10 @@ fn sync_synth_tone(
         }
     }
     sync_synth_filter(idx, 1, &mut modern.synth_filter);
+    sync_synth_voice(idx, 1, &mut modern.synth_voice);
     for (n, view) in (2u8..).zip(&mut modern.synth_view) {
         sync_synth_filter(idx, n, &mut view.tabs.filter);
+        sync_synth_voice(idx, n, &mut view.tabs.voice);
     }
 }
 
@@ -230,6 +233,20 @@ fn sync_synth_filter(idx: &ParamIndex, n: u8, f: &mut SynthFilter) {
         if let Some(sec) = shown(name) {
             f.env_knobs[stage] = SynthFilter::knob_for_secs(stage, sec);
         }
+    }
+}
+
+/// VOICE, GLIDE and UNISON of one layer.
+fn sync_synth_voice(idx: &ParamIndex, n: u8, voice: &mut SynthVoiceView) {
+    let shown = |name: &str| idx.shown(&format!("synthx_{name}_{n}"));
+    if let Some(v) = shown("voice") {
+        voice.mode = v.round().clamp(0.0, 2.0) as u8;
+    }
+    if let Some(v) = shown("unison") {
+        voice.unison = v.round().clamp(0.0, 3.0) as u8;
+    }
+    if let Some(sec) = shown("glide") {
+        voice.glide = SynthVoiceView::glide_knob(sec);
     }
 }
 

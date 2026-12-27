@@ -21,13 +21,13 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | Organ | 50 | 0 | 0 |
 | Piano | 24 | 5 | 3 |
 | Program | 22 | 11 | 23 |
-| Synth | 33 | 26 | 14 |
+| Synth | 36 | 26 | 11 |
 | Effects | 50 | 0 | 0 |
 | Keybed | 0 | 2 | 0 |
 | Menu | 103 | 30 | 0 |
 | Synth dial | 12 | 6 | 27 |
 | Inventory gap | 0 | 0 | 14 |
-| **All** | 305 | 80 | 81 |
+| **All** | 308 | 80 | 78 |
 
 ## Master
 
@@ -256,10 +256,10 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `synth.lfo.rate_mst_clk` | LFO MST CLK (Shift+turn) | partial | partly: "Sync" toggle only; no division choice (SynthParam::LfoDivision, synthg_lfo_div) | Bound("synthg_lfo_sync_{n}") | Verified, p34 |
 | `synth.lfo.mod_amt` | LFO MOD AMT | full | yes | Bound("synthm_lfo_amount_{n}") | Verified, p34 |
 | `synth.lfo.group` | LFO GROUP (Shift+Waveform) | missing | no: engine SynthEdit::Group{Lfo} | Bound("ui:synth.group_lfo") | Verified, p35 |
-| `synth.voice.mode` | VOICE MONO/LEGATO | missing | no: engine SynthParam::Voice, host synthx_voice_{n} | Bound("synthx_voice_{n}") | Verified, p34 |
+| `synth.voice.mode` | VOICE MONO/LEGATO | full | yes: Mono and Legato chips | Bound("synthx_voice_{n}") | Verified, p34 |
 | `synth.voice.priority` | LO / HI PRIORITY | full | yes | Bound("synthx_priority_{n}") | Assumed, p34 |
-| `synth.voice.glide` | GLIDE | missing | no: engine SynthParam::Glide, host synthx_glide_{n} | Bound("synthx_glide_{n}") | Verified, p35 |
-| `synth.unison` | UNISON 1/2/3 | missing | no: Synth unison: engine SynthParam::Unison, host synthx_unison_{n} (only Piano has unison chips) | Bound("synthx_unison_{n}") | Verified, p35 |
+| `synth.voice.glide` | GLIDE | full | yes: Glide knob 0..10 | Bound("synthx_glide_{n}") | Verified, p35 |
+| `synth.unison` | UNISON 1/2/3 | full | yes: UNISON 1 / 2 / 3 chips | Bound("synthx_unison_{n}") | Verified, p35 |
 | `synth.vibrato.selector` | VIBRATO ON/DLY/WHL/A.T./PED | partial | partly: Off/Wheel/AT/Delay; ON and PED not offered (VibratoMode::On/Pedal) | Bound("synthm_vib_mode_{n}") | Verified, p37 |
 | `synth.vibrato.menu` | VIBRATO MENU | missing | no: engine SynthParam::VibratoRate/Depth/Delay, host synthm_vib_rate/depth/delay_{n} | Bound("ui:synth.page.vibrato") | Assumed, p37 |
 | `synth.arp.run` | ARP RUN | full | yes | Bound("ui:synth.arp_run") | Verified, p35 |
