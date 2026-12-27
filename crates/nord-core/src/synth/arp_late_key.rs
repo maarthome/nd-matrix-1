@@ -1,5 +1,5 @@
-//! The arpeggiator's late first key (`SynthLayer::arp_late_key`, opt-in `--synth-arp-late-key`,
-//! only under `arp_step_law`): the first key of an empty chord that arrives within 10 ms after a
+//! The arpeggiator's late first key (`SynthLayer::arp_late_key`, on by default since D1799,
+//! `--legacy-synth-arp-late-key` turns it off; only under `arp_step_law`): the first key of an empty chord that arrives within 10 ms after a
 //! note-on step plays that step at once (`docs/research/arp-late-key.md`).
 //!
 //! Not ported: with KB Sync on the ARM's grid also runs while no key is held. The native grid
@@ -343,8 +343,12 @@ mod tests {
     }
 
     #[test]
-    fn it_is_off_by_default_and_needs_the_step_law() {
-        assert!(!SynthLayer::new(48_000.0).arp_late_key);
+    fn it_is_on_by_default_and_needs_the_step_law() {
+        assert!(SynthLayer::new(48_000.0).arp_late_key);
+        assert!(!SynthLayer::legacy(48_000.0).arp_late_key);
+        let mut default = SynthLayer::new(48_000.0);
+        default.arp_mode = ArpMode::Up;
+        assert!(!late_on_empty_grid(&mut default, &[60], 100).is_empty());
         let mut off = layer(ArpMode::Up, false);
         assert!(late_on_empty_grid(&mut off, &[60], 100).is_empty());
         let mut lawless = layer(ArpMode::Up, true);
@@ -357,17 +361,26 @@ mod tests {
     }
 
     #[test]
-    fn the_flag_reaches_the_three_layers_and_the_summary() {
+    fn the_flags_reach_the_three_layers_and_the_summary() {
         use crate::engine::Stage4Engine;
         use crate::render_opts::FirmwareOptions;
-        for (args, want) in [(&[][..], false), (&["--synth-arp-late-key"][..], true)] {
+        const OFF: &str = "--legacy-synth-arp-late-key";
+        let cases: [(&[&str], bool); 5] = [
+            (&[], true),
+            (&["--firmware-all"], true),
+            (&[OFF], false),
+            (&["--legacy-all"], false),
+            (&["--legacy-all", "--synth-arp-late-key"], true),
+        ];
+        for (args, want) in cases {
             let args: Vec<String> = args.iter().map(|a| (*a).to_string()).collect();
             let opts = FirmwareOptions::from_args_with_env(&args, None).unwrap();
-            assert_eq!(opts.summary().contains("synth-arp-late-key"), want);
+            let named = opts.summary().contains("legacy-synth-arp-late-key");
+            assert_eq!(named, args == [OFF], "{args:?}");
             let mut e = Stage4Engine::new(48_000.0);
             opts.apply_to(&mut e);
             for s in [&e.synth_a, &e.synth_b, &e.synth_c] {
-                assert_eq!(s.arp_late_key, want);
+                assert_eq!(s.arp_late_key, want, "{args:?}");
             }
         }
     }

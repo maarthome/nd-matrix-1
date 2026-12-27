@@ -799,7 +799,8 @@ pub struct FirmwareOptions {
     /// D1668; `--legacy-synth-arp-step-law`, `--legacy-arp` and `--legacy-all` turn it off.
     pub synth_arp_step_law: bool,
     /// `SynthLayer::arp_late_key` (a first key up to 10 ms after an arpeggio step plays it; needs
-    /// the step law). Off by default; `--synth-arp-late-key`.
+    /// the step law). On by default since D1799; `--legacy-synth-arp-late-key` and `--legacy-all`
+    /// turn it off.
     pub synth_arp_late_key: bool,
     /// `SynthLayer::arp_accent_law` (the ARM's accent on the key byte). On by default since D1314;
     /// `--legacy-arp-accent-law` opts out.
@@ -1086,7 +1087,7 @@ impl Default for FirmwareOptions {
             piano_octave_limit: true,
             synth_arp_range_law: true,
             synth_arp_step_law: true,
-            synth_arp_late_key: false,
+            synth_arp_late_key: true,
             synth_arp_accent_law: true,
             synth_gate_pattern_start: true,
             synth_glide_law: true,
@@ -1376,7 +1377,7 @@ impl FirmwareOptions {
             piano_octave_limit: true,
             synth_arp_range_law: true,
             synth_arp_step_law: true,
-            synth_arp_late_key: false,
+            synth_arp_late_key: true,
             synth_arp_accent_law: true,
             synth_gate_pattern_start: true,
             synth_glide_law: true,
@@ -1821,6 +1822,9 @@ impl FirmwareOptions {
         }
         o.synth_arp_step_law |= has("--synth-arp-step-law");
         o.synth_arp_late_key |= has("--synth-arp-late-key");
+        if has("--legacy-synth-arp-late-key") {
+            o.synth_arp_late_key = false;
+        }
         o.synth_fw_voice_pool |= has("--synth-fw-voice-pool");
         o.synth_mono_return_law |= has("--synth-mono-return-law");
         o.synth_vibrato_law |= has("--synth-vibrato-law");
@@ -3171,8 +3175,8 @@ impl FirmwareOptions {
         if !self.synth_arp_step_law && self.arp_firmware {
             parts.push("legacy-synth-arp-step-law".into());
         }
-        if self.synth_arp_late_key {
-            parts.push("synth-arp-late-key".into());
+        if !self.synth_arp_late_key && self.synth_arp_step_law {
+            parts.push("legacy-synth-arp-late-key".into());
         }
         if self.synth_stage_unison {
             parts.push("stage-unison".into());

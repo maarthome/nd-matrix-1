@@ -67,9 +67,21 @@ uv run --with capstone python tools/arm_xref.py dis target/fw_unpacked/bank0_COD
 | The key time on hardware | the window is counted to when the ARM handles the key, after the keybed scan; that delay was not measured |
 | Hardware | none available |
 
+## 4. Default flip over the factory bank
+
+Run 2026-12-27, factory bank v1.66, native engine before and after [D1799](../decisions/D1799-arp-late-first-key-default.md). Numbers only; no comparison with hardware or the LLE.
+
+| Check | Result |
+|---|---|
+| `render_hash` | unchanged, SHA-256 `260f55192bd97c779643b0476c8170ea746257f15267ae14f16ac3a007878c70` |
+| `program_sweep`, 384 programs, both modes | 0 programs with different render statistics (the sweep presses its keys at time 0, before any step, so it cannot reach the late key); panics 0 and NaN / Inf 0 before and after; default mode clipped 8 and 8, firmware mode 12 and 12 |
+| Late press: the 28 programs with an Arp or Poly layer on, keys 48 55 64 72 pressed 5 ms after the fourth step, switch off against on | 25 differ; 3 do not (`Pinky Lead` and `Helium Whl` have KB Sync on; `Calling Whl`, not traced); every sample finite; master bus clamped frames only in `Unclocked Pad`, 111 off and 16 on |
+
+The late press run used a temporary binary that is not committed: `build_engine` of `nord-tools`, `render_timeline`, step length from the first arpeggio layer.
+
 ## Implications
 
-The native engine ports the late key behind `--synth-arp-late-key` (off by default, under the step law; `synth/arp_late_key.rs`). With KB Sync on its grid stands still while no key is held, where the ARM's runs; only the note the restart cuts at once differs.
+The native engine plays the late key by default under the step law (`synth/arp_late_key.rs`, [D1799](../decisions/D1799-arp-late-first-key-default.md); `--legacy-synth-arp-late-key` turns it off). With KB Sync on its grid stands still while no key is held, where the ARM's runs; only the note the restart cuts at once differs.
 
 For pull request 1568 (not changed here):
 
@@ -84,6 +96,6 @@ For pull request 1568 (not changed here):
 
 ## Follow-ups
 
-- Decide the default of `--synth-arp-late-key` (no hardware recording yet).
+- Record a late first key on hardware.
 - Run the Poly step 0 key add.
 - Run the rest-step case.

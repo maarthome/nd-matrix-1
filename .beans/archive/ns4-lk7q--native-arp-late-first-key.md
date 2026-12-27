@@ -17,10 +17,10 @@ The native core behaves like the firmware.
 ## Acceptance Criteria
 - [x] 240 ticks, strict, Up, Down, Up/Down, Random, Poly, Pattern, KB Sync, Master Clock; not Gate
 - [x] A tool check compares the record the Rust test reads with the running ARM
-- [x] Opt-in; the default render is unchanged
+- [x] On by default with a `--legacy-synth-arp-late-key` opt-out; `render_hash` unchanged
 
 ## Out of Scope
-Default flip; the Poly key add during step index 0; running the KB Sync grid while no key is held.
+The Poly key add during step index 0; running the KB Sync grid while no key is held.
 
 ## Summary of Changes
-`synth/arp_late_key.rs` and its record `arp_late_key.csv`, `--synth-arp-late-key`, `tools/arm_arp_late_key.py --check`, spec and research note.
+`synth/arp_late_key.rs` and its record `arp_late_key.csv`, the default flip (D1799, `--legacy-synth-arp-late-key`), `tools/arm_arp_late_key.py --check`, spec and research note.
