@@ -140,6 +140,11 @@ pub fn set_tone_stack(stage: &mut FwToneStack2, treble: f32, bass: f32) {
     stage.set_value(-0x14, map::tone_bass_smoother(bass));
 }
 
+// declared here so the module list in `mod.rs` stays untouched
+#[cfg(test)]
+#[path = "fx_verified_words.rs"]
+pub(in crate::fx) mod fx_verified_words;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -289,5 +294,11 @@ mod tests {
         let at = |a: usize| u32::from_le_bytes(code[a..a + 4].try_into().unwrap());
         assert_eq!(at(0x1_2788), map::CMP_ATTACK[0].to_bits());
         assert_eq!(at(0x1_278C), map::CMP_RELEASE[0].to_bits());
+    }
+
+    #[test]
+    fn the_limiter_threshold_is_the_image_word() {
+        let want = super::fx_verified_words::word("cmp_limiter_threshold");
+        assert_eq!(CMP_LIMITER_THRESHOLD.to_bits(), want);
     }
 }
