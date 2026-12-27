@@ -146,17 +146,20 @@ pub(super) type StripKey = [f32; 17];
 impl SynthLayer {
     fn strip_key(&self) -> StripKey {
         // the stored knobs: the times below already move the key when one is edited
-        let k = self.strip_knobs.filter(|_| self.knob_laws).map_or([-1.0; 7], |k| {
-            let e = |v: EnvKnobs| {
-                [
-                    f32::from(v.attack),
-                    f32::from(v.decay),
-                    f32::from(v.release),
-                ]
-            };
-            let (a, f) = (e(k.amp), e(k.filter));
-            [1.0, a[0], a[1], a[2], f[0], f[1], f[2]]
-        });
+        let k = self
+            .strip_knobs
+            .filter(|_| self.knob_laws)
+            .map_or([-1.0; 7], |k| {
+                let e = |v: EnvKnobs| {
+                    [
+                        f32::from(v.attack),
+                        f32::from(v.decay),
+                        f32::from(v.release),
+                    ]
+                };
+                let (a, f) = (e(k.amp), e(k.filter));
+                [1.0, a[0], a[1], a[2], f[0], f[1], f[2]]
+            });
         [
             self.attack_sec,
             self.decay_sec,
