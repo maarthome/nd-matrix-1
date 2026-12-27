@@ -28,7 +28,8 @@ use super::StageWords;
 /// (`docs/research/synth-osc-ctrl-law.md` s2).
 const LFO_OFFSET: f32 = 1.0;
 
-/// VERIFIED: the ARM's depth word for destination Osc Ctrl is `A / 254` (the same CSV and test).
+/// VERIFIED: the ARM's depth word for destination Osc Ctrl is `A / 254` (`synth-lfo-arm-words.csv`,
+/// `lfo_offset_and_depth_equal_the_arm_words`).
 /// EMPIRICAL (recorded recall of 20 factory programs, no test): the Shape triangle and square
 /// stages get `A / 127` instead, twice as much (`docs/research/synth-osc-ctrl-law.md` s2).
 const SPREAD_DEPTH_SCALE: f32 = 0.5;

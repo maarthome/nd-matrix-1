@@ -18,8 +18,10 @@ use super::npno_level::NpnoLevel;
 /// Velvet Grand and EP1, 6 of 6 notes).
 const MAIN_OFFSET: u8 = 15;
 /// VERIFIED (listing `0xC00B7288..0xC00B728C`, `cmp r3, #0x64`): the last code of the table.
+/// Checked by `tests::the_last_code_is_the_compare_of_the_arm`.
 const MAX_CODE: u8 = 100;
 /// VERIFIED: the class whose half pedal release writes `F16 = 1.0` (Clavinet D6, 3 of 3 runs).
+/// Checked by `tools/arm_piano_half_pedal.py`.
 const CLAVINET_CLASS: u8 = 4;
 
 /// What a half pedal does to one released voice.
@@ -172,6 +174,22 @@ mod tests {
             piano.note_on(60, 100);
             assert_eq!(piano.struck_string_res(60), res, "{switch} {half}");
         }
+    }
+
+    /// `cmp r3, #100` then `movcs r3, #100` at `0xC00B7288`. Skips without the v1.66 update file.
+    #[test]
+    fn the_last_code_is_the_compare_of_the_arm() {
+        use crate::dsp_image::test_matrix::{arm_word, with_v166_code};
+        with_v166_code(|code| {
+            assert_eq!(
+                arm_word(code, 0xC00B_7288),
+                0xE353_0000 | u32::from(MAX_CODE)
+            );
+            assert_eq!(
+                arm_word(code, 0xC00B_728C),
+                0x23A0_3000 | u32::from(MAX_CODE)
+            );
+        });
     }
 
     /// `cmp r3, #0x64` at ARM `0xC00B7288`. Returns early without the v1.66 update file.

@@ -61,6 +61,7 @@ const T_LIGHT: [u8; 127] = [
 ];
 
 /// `curveId` of the three edit values (`u32[0xC02BBF98 + 0x678..]`, VERIFIED by the run above).
+/// Checked by `tests::the_curve_ids_are_the_arm_words`.
 pub const CURVE_ID: [u8; 3] = [10, 11, 13];
 
 /// One of the three Touch curves, named by the firmware edit value `0 / 1 / 2`.
@@ -218,6 +219,18 @@ mod tests {
         assert_eq!(TouchCurve::Medium.x(64), 66);
         assert_eq!(TouchCurve::Light.x(64), 57);
         assert_eq!(TouchCurve::Heavy.x(64), 74);
+    }
+
+    /// `u32[0xC02BBF98 + 0x678 + 4 * value]`. Skips without the v1.66 update file.
+    #[test]
+    fn the_curve_ids_are_the_arm_words() {
+        use crate::dsp_image::test_matrix::{arm_word, with_v166_code};
+        with_v166_code(|code| {
+            for (value, &id) in CURVE_ID.iter().enumerate() {
+                let at = 0xC02B_BF98 + 0x678 + 4 * value as u32;
+                assert_eq!(arm_word(code, at), u32::from(id));
+            }
+        });
     }
 
     /// Curve ids and `T(v) = byte[0xC0532664 + (id << 10) + r8(v)]` for every velocity. Returns

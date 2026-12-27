@@ -47,6 +47,7 @@ impl OrganLayer {
     /// (`tools/arm_organ_perc.py`); only Normal leaves 0.7. EMPIRICAL (run, not repeated): a
     /// program recall with Soft ends the same way
     /// (`docs/research/organ-percussion-soft-dry.md`).
+    /// Check: `tools/arm_organ_perc.py` (Soft ends at `0xB44C0 = 1.0`).
     pub fn set_percussion_soft_dry(&mut self, on: bool) {
         self.percussion_soft_dry = on;
     }

@@ -15,10 +15,14 @@ use super::fw_sine_warps::sine_poly;
 use super::hw_saw::{SAW_A, SAW_B, SAW_C};
 
 /// VERIFIED (listing `0x241BD4`): lower bound `0x358637BD` of the width law.
+/// Checked by `sine_stage_constants_are_the_image_words`.
 const EPS: f32 = f32::from_bits(0x3586_37BD);
 /// VERIFIED (listing `0x241BB6`): `10 s5` is clipped at 1.
+/// Checked by `sine_stage_constants_are_the_image_words`.
 const TEN: f32 = 10.0;
 /// VERIFIED (listing `0x241BEC..0x241C26`): coefficients of `p(s5)`, highest order first.
+/// Checked by `sine_stage_constants_are_the_image_words` and
+/// `tests::core_matches_the_python_model_golden_grid`.
 const POLY: [f32; 4] = [
     f32::from_bits(0x3EFC_9646),
     f32::from_bits(0xBFBB_9043),
@@ -26,8 +30,12 @@ const POLY: [f32; 4] = [
     f32::from_bits(0xBF1A_171A),
 ];
 /// VERIFIED (listing `0x241C2E`): numerator `1 / 2 pi` of the reciprocal `ir`.
+/// Checked by `sine_stage_constants_are_the_image_words` and
+/// `tests::core_matches_the_python_model_golden_grid`.
 const INV_TWO_PI: f32 = f32::from_bits(0x3E22_F981);
 /// VERIFIED (listing `0x241C5A`, `0x241CF8`): `pi` and `2/3` (`0x3F2AAA3B`).
+/// Checked by `sine_stage_constants_are_the_image_words` and
+/// `tests::core_matches_the_python_model_golden_grid`.
 const PI: f32 = f32::from_bits(0x4049_0FD0);
 const TWO_THIRDS: f32 = f32::from_bits(0x3F2A_AA3B);
 /// VERIFIED (dump of `DM(0xC22DA)` after a pass of the oracle, `tools/synth_wave_oracle.py`): the

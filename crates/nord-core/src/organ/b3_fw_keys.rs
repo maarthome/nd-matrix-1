@@ -46,6 +46,7 @@ const PERC_THIRD: usize = 10;
 /// (`docs/research/organ-percussion-path.md`, `b3_key_alloc` golden with the 3rd harmonic).
 /// ASSUMED: this path writes nothing for keys 96 and up; the ARM folds those words down an octave
 /// (see `b3_perc_weights.rs`).
+/// Check: `the_b3_table_holds_the_percussion_weights_of_both_harmonics`.
 const THIRD_SHIFT: usize = 7;
 const THIRD_LAST_WORD: usize = 78;
 /// Start of each segment of [`phi`]: `(S, G, slope)`. The slopes go 1, 1/2, 1/4, 1/8, then jump to

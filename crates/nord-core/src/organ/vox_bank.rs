@@ -34,9 +34,11 @@ pub const RATE_BASE: f64 = 0x62C2E7 as f64;
 pub const LFO_STEP: f64 = 0x0009_05A3 as f64;
 /// VERIFIED: note steepness `coef_k = 128.8 * 2^(-k/12)` (`DM(0x95CC6)`, fit to the image,
 /// max relative error 1.8e-6, `tests::the_rates_and_steepness_are_the_image_words`).
-const COEF_BASE: f64 = 128.8;
+pub(super) const COEF_BASE: f64 = 128.8;
 /// VERIFIED: first and last note oscillator with the negative-half asymmetry (`LCNTR = 8` loop of
 /// pc `0x122853`, notes 12..47).
+/// Checks: `tools/organ_post_oracle.py verify` (note bank, bit exact),
+/// `the_vox_bank_times_the_arm_chain_words_and_boot_swell_is_the_real_firmware_lane`.
 pub const ASYM_NOTES: std::ops::Range<usize> = 12..48;
 const COUNTS: f64 = 4_294_967_296.0;
 /// One cycle of the 32.32 fixed-point phases.
@@ -93,6 +95,7 @@ pub struct VoxBank {
 
 impl VoxBank {
     /// Bank for engine sample rate `fs` (firmware frame rate `FIRMWARE_FRAME_RATE_HZ`, VERIFIED).
+    /// Check: `frame_rate_follows_from_the_arm_fine_tune_word`.
     pub fn new(fs: f32) -> Self {
         let mut rate = [0.0; NOTES];
         let mut coef = [0.0f32; NOTES];

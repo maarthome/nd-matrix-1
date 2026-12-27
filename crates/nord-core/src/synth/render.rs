@@ -101,6 +101,7 @@ impl SynthLayer {
 
         let pitch_mod = match self.lfo_dest {
             // VERIFIED depth curve (firmware table, see `synth_tables.rs`): 0..48 semitones.
+            // Check: `tools/ns4_fw_tables.py`.
             LfoDestination::OscPitch => {
                 2.0f32.powf(lfo_pitch_semitones(self.lfo_amount) * lfo_val / 12.0)
             }
@@ -115,7 +116,8 @@ impl SynthLayer {
         };
 
         let bank = wavetable_bank();
-        let sample_sound = self.sample_sound.as_deref();
+        let current_sample = self.sample_sound.as_deref();
+        let retired_sample = self.retired_sample.as_deref();
         // Opt-in `fw_osc_ctrl` (strip chain): the control words of the ORG core 2 pass.
         let fw_ctrl = strip.is_some() && self.fw_osc_ctrl;
         let ctrl_lfo = if self.lfo_dest == LfoDestination::OscCtrl {
@@ -287,6 +289,7 @@ impl SynthLayer {
             0.0
         };
 
+        let string_release_knob = self.string_release_knob();
         self.lane_clock += 1;
         let lane_clock = self.lane_clock;
 
@@ -360,6 +363,7 @@ impl SynthLayer {
                     // VERIFIED (D1525): on the firmware chain the displayed Decay is the 40 dB time
                     // (tau = Decay / ln 100: per-pass `a` 0.999799 at 1050 ms and 0.999264 at
                     // 288 ms on the full machine), the settled rate table of the other chains.
+                    // Check: `fw_pitch_decay_time_is_the_40_db_time_with_settled_rates`.
                     let fw_chain = if self.osc_env_to_pitch {
                         self.osc_env_fw_pitch
                     } else {
@@ -375,6 +379,7 @@ impl SynthLayer {
                     // threshold `DM(0xC0DEE)` every pass from the image default 0.5 towards 0
                     // (`lle_engine_run --probe`, synth-osc-env-pitch s7); the single core oracle
                     // of D217 kept the image default.
+                    // Check: `fw_pitch_decay_falls_to_the_note_like_the_full_machine`.
                     v.oenv -= v.oenv * (inv_fs / dec).min(1.0);
                 }
             } else {
@@ -532,7 +537,12 @@ impl SynthLayer {
                 None => shape_stage,
             };
 
-            let (raw_osc_l, raw_osc_r) = match self.osc_mode {
+            let osc_mode = if v.retired {
+                SynthOscMode::Sample
+            } else {
+                self.osc_mode
+            };
+            let (raw_osc_l, raw_osc_r) = match osc_mode {
                 SynthOscMode::Analog => {
                     let square_knob = self.strip_shape.unwrap_or(self.supersaw_detune);
                     let unison = self
@@ -757,6 +767,11 @@ impl SynthLayer {
                     }
                 }
                 SynthOscMode::Sample => {
+                    let sample_sound = if v.retired {
+                        retired_sample
+                    } else {
+                        current_sample
+                    };
                     // Glide, legato and vibrato (`sample_pitch_fw`), before the zone is read:
                     // a Mono / Legato voice may move to another one.
                     let follow = sample_sound.map_or(1.0, |sound| {
@@ -858,6 +873,15 @@ impl SynthLayer {
                                 self.sample_loop_fw.then_some(self.sample_rate),
                             );
                             let (sl, sr) = v.sample_fade_in.apply((sl, sr), self.sample_rate);
+                            let (sl, sr) = match &mut v.sample_eq {
+                                Some(eq) => (eq.process(0, sl), sr.map(|r| eq.process(1, r))),
+                                None => (sl, sr),
+                            };
+                            let (sl, sr) = super::string_release::VoiceStringRelease::apply(
+                                v,
+                                (sl, sr),
+                                string_release_knob,
+                            );
                             let fl = Self::apply_sample_timbre(
                                 self.sample_timbre,
                                 sl,
@@ -911,6 +935,8 @@ impl SynthLayer {
                 let frac = f32::from(self.kb_track.min(3)) / 3.0;
                 // `fw_cutoff`: the firmware voice word carries the layer octave (VERIFIED, LLE,
                 // `synth-fw-cutoff-keytrack-lle.csv`), so tracking follows the sounding note.
+                // Checks: `lle_key_tracking_rows_follow_note_plus_layer_octave`,
+                // `fw_cutoff_key_tracking_includes_the_layer_octave`.
                 let note = if self.fw_cutoff && strip.is_some() {
                     f32::from(v.note) + 12.0 * f32::from(v.octave)
                 } else {
@@ -1276,6 +1302,13 @@ mod tests {
             frames.iter().any(|f| f[0].abs() > 0.0),
             "placeholder still sounds"
         );
+    }
+
+    #[test]
+    fn the_voice_scale_is_the_stage_gain_word_of_the_saw_row() {
+        use crate::synth::p_words::{type_of, words_of_type};
+        let saw = words_of_type(type_of(0, 2).unwrap()).unwrap();
+        assert_eq!(saw.gain(), VOICE_OSC_SCALE);
     }
 
     #[test]

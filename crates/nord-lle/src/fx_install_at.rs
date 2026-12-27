@@ -24,14 +24,15 @@ use nord_core::lle_io::PanelEvent;
 /// VERIFIED (run, v1.66 boot, `lle-fx-stage-install.md`): the three pump list objects, each
 /// `{count, pump...}` from `list + 4` (14 pumps in all). Heap addresses of this boot; the pump
 /// vtable check below refuses anything else.
-/// Checked by `tests/fw_values_arm.rs`.
+/// Check: `the_pump_lists_and_the_fx_units_are_where_the_host_looks`.
 pub const PUMP_LISTS: [u32; 3] = [0x9118_BB90, 0x9118_7810, 0x9116_E3B0];
 /// VERIFIED (run): vtable of a pump object.
-/// Checked by `tests/fw_values_arm.rs`.
+/// Check: `the_pump_lists_and_the_fx_units_are_where_the_host_looks`.
 pub const PUMP_VTABLE: u32 = 0xC044_3C84;
 /// VERIFIED (disassembly of `0xC021EEA0`): the pump function `(pump, phase)`; phase 1 runs the
 /// install pass (`0xC021F318` to `0xC021F728`).
-/// Checked by `tests/fw_values_arm.rs`.
+/// Check: `the_pumps_post_the_stage_rows_of_the_kinds_the_host_hands_out`.
+/// Entry word: `the_routines_the_host_calls_or_hooks_are_function_entries`.
 pub const PUMP_FN: u32 = 0xC021_EEA0;
 /// ASSUMED: guest address of the slot objects this host creates (above the firmware heap, which
 /// the scan of `0x9000_0000..0x9200_0000` fills only in part); 64 bytes each.
@@ -49,6 +50,7 @@ const PUMP_BUDGET: u64 = 20_000_000;
 /// way round FX core 1 got `0x123536` and faulted), but no test depends on the value: the posted
 /// messages and `tests/fx_effect.rs` are the same with `0x00`. A check that draws a stage from a
 /// first-container pool would confirm it.
+/// Check: `the_pumps_post_the_stage_rows_of_the_kinds_the_host_hands_out`.
 pub const KIND_CORE1: u32 = 0x23;
 pub const KIND_CORE2: u32 = 0x00;
 /// Stage rows one pool holds (the five effects of a layer, [fx-chain-install] s3).
@@ -59,7 +61,7 @@ const ROWS: u32 = 35;
 /// table `0xC0547668`, address `0x2830BD28 + ...`, i.e. `DM 0xC2F4A ...`, channel object 1 = comm 1).
 /// VERIFIED (row table read from the booted ARM: kinds `0x46..=0x57` hold channel 2, `ip[2]` = 1;
 /// `lle-fx-stage-install.md` round 18).
-/// Checked by `tests/fw_values_arm.rs` (the base; the table itself was read once).
+/// Check: `the_pumps_post_the_stage_rows_of_the_kinds_the_host_hands_out`.
 pub const KIND_PNO1: u32 = 0x46;
 const PNO_ROWS: u32 = 18;
 /// The pump list whose pumps write the PNO chain (their routine pointers are PNO core 1 entries).
@@ -120,13 +122,15 @@ pub fn fill_pools(
 
 /// Vtable of the FX unit objects (12: five amp units per FX core, two PNO units).
 /// VERIFIED (boot probe: `[unit] = 0xC04437D8`, index at `+4`, type at `+8`, pending type `+0x40`).
-/// Checked by `tests/fw_values_arm.rs`.
+/// Check: `the_pump_lists_and_the_fx_units_are_where_the_host_looks`.
 pub const UNIT_VTABLE: u32 = 0xC044_37D8;
 /// The unit commit `0xC0223708 (unit)`: when pending `[unit + 0x40]` differs from `[unit + 8]` it
 /// stores it and calls the type apply `0xC021D064 (unit, type)`, which posts the amp biquads and
 /// routine pointers. VERIFIED (disassembly; `tests/fw_values_arm.rs`: types 0..=5 post 34
 /// words per unit, types 6..=9 fewer).
-const UNIT_COMMIT: u32 = 0xC022_3708;
+/// Check: `the_pump_lists_and_the_fx_units_are_where_the_host_looks`.
+/// Entry word: `the_routines_the_host_calls_or_hooks_are_function_entries`.
+pub const UNIT_COMMIT: u32 = 0xC022_3708;
 /// Heap window scanned for the unit objects.
 const UNIT_SCAN: std::ops::Range<u32> = 0x9100_0000..0x9140_0000;
 
@@ -135,7 +139,7 @@ const UNIT_SCAN: std::ops::Range<u32> = 0x9100_0000..0x9140_0000;
 /// core 1 amps 6, core 2 amps 0), so this is the host doing what the recall would. Unit index `0..=4` =
 /// amp of FX core 1, `5..=9` core 2 (VERIFIED, probe: the posts land in `k1` / `k2`). Returns the
 /// number of units committed.
-/// Checked by `tests/fw_values_arm.rs`.
+/// Check: `the_pump_lists_and_the_fx_units_are_where_the_host_looks`.
 pub fn apply_unit_types(m: &mut Machine, types: impl Fn(u32) -> Option<u32>) -> usize {
     let mut done = 0;
     let mut a = UNIT_SCAN.start;
@@ -159,7 +163,7 @@ pub fn apply_unit_types(m: &mut Machine, types: impl Fn(u32) -> Option<u32>) -> 
 /// organ boot has `0x9116E3B0`, `0x91187810`, `0x9118BB90`). The list with the lowest address is
 /// the PNO chain list [`PNO_LIST`] (ASSUMED: the boot allocates in the same order for every
 /// program; VERIFIED for the organ boot, whose run reproduces the fixed-address hash).
-/// Checked by `tests/fw_values_arm.rs`.
+/// Check: `the_pumps_post_the_stage_rows_of_the_kinds_the_host_hands_out`.
 pub fn find_pump_lists(m: &mut Machine) -> Vec<u32> {
     let is_pump = |m: &mut Machine, p: u32| p != 0 && p & 3 == 0 && m.read32(p) == PUMP_VTABLE;
     let mut out = vec![];

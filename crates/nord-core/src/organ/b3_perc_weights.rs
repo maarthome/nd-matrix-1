@@ -43,6 +43,7 @@ const WINDOW: std::ops::RangeInclusive<i32> = 0..=78;
 /// `bank0_CODE` byte offsets of the table for OS v1.66 and v1.68.
 ///
 /// VERIFIED: located in both images with identical content (fingerprint below).
+/// Check: `the_arm_tables_are_found_in_both_os_versions`.
 const OFFSETS: [usize; 2] = [0x27_BC7C, 0x27_BFE4];
 /// FNV-1a 64 of the block (a check value, not firmware content).
 const TABLE_FNV: u64 = 0x238e_51d0_1963_b74f;
@@ -98,7 +99,7 @@ impl B3PercWeights {
     }
 
     /// Reads the table from an unpacked `bank0_CODE`.
-    fn from_code(code: &[u8]) -> Result<Self, String> {
+    pub(super) fn from_code(code: &[u8]) -> Result<Self, String> {
         let values = table(code)?;
         Ok(Self::new(&values, &AllocTables::read(code)?))
     }

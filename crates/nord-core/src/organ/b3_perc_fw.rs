@@ -17,6 +17,7 @@ pub(super) const FIRST_KEY: i32 = 24;
 /// Ring partial index `n - 24` folded into `0..=78` by octaves (`DM 0xB3300 +` index).
 ///
 /// VERIFIED against `DM 0x95501` of every key 21..=108 in the CSV (21 -> 9, 103 -> 67).
+/// Check: `the_ring_word_of_every_key_matches_the_capture`.
 pub(super) fn perc_ring_index(key: i32) -> i32 {
     let mut i = key - FIRST_KEY;
     while i < 0 {

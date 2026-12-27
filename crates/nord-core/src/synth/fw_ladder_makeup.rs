@@ -211,6 +211,28 @@ mod tests {
         let t = load(Some(&path)).unwrap().unwrap();
         assert!(t.gain(64.0) > 1.0);
     }
+
+    #[test]
+    fn the_image_table_is_the_one_the_stage_points_at() {
+        use crate::synth::tests_fw_image_words::{core2, has_line, listing, PNO_IMAGE};
+        let Some(pno) = core2(PNO_IMAGE) else {
+            return;
+        };
+        // The Ladder24 stage takes the table pointer from `DM(0xC1361)`, stores the gain at its
+        // pc `0x125556` and the drive stage reads `DM(0xC2954)`.
+        assert_eq!(ldr::dm_word(&pno, 0xC1361), BASE);
+        let stage = listing(&pno, 0x24A93A, 0x24AAB8);
+        assert!(has_line(&stage, 0x24A992, "I7 = DM(0xc1361)"), "{stage}");
+        assert!(
+            stage.contains(&format!("{:#x} ", 2 * 0x12_5556)) && stage.contains("DM(18, I3) = R11"),
+            "{stage}"
+        );
+        let drive = listing(&pno, 0x24FA00, 0x24FA66);
+        assert!(has_line(&drive, 0x24FA04, "R8 = DM(0xc2954)"), "{drive}");
+        let t = LadderMakeup::from_sram(&pno).unwrap();
+        assert_eq!(t.gain(0.0), 1.0);
+        assert!(t.gain(64.0) > 1.8);
+    }
     #[test]
     fn the_table_of_the_image_is_found_and_starts_at_one() {
         use crate::dsp_image::synth_words as fw;

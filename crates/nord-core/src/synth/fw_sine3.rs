@@ -16,12 +16,18 @@ use super::fw_sine_warps::sine_poly;
 use super::hw_saw::{SAW_A, SAW_B, SAW_C};
 
 /// VERIFIED (listing `0x246F66`): the width closes as `1 - min(1, 5.5 f)`.
+/// Checked by `sine_stage_constants_are_the_image_words` and
+/// `tests::core_matches_the_python_model_golden_grid`.
 const WIDTH_FADE: f32 = 5.5;
 /// VERIFIED (listing `0x246F80`): `2 / pi` of the sine offset `c`.
+/// Checked by `sine_stage_constants_are_the_image_words` and
+/// `tests::core_matches_the_python_model_golden_grid`.
 const TWO_OVER_PI: f32 = f32::from_bits(0x3F22_F983);
 /// VERIFIED (listing `0x246FE0`): `pi` as loaded here (`0x40490FDB`).
+/// Checked by `sine_stage_constants_are_the_image_words`.
 const PI: f32 = f32::from_bits(0x4049_0FDB);
 /// VERIFIED (listing `0x247136`): `2/3` as loaded (`0x3F2AAA3B`).
+/// Checked by `sine_stage_constants_are_the_image_words`.
 const TWO_THIRDS: f32 = f32::from_bits(0x3F2A_AA3B);
 
 /// One band-limited cube term for the phase `p` (cycles).

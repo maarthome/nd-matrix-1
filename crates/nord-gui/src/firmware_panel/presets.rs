@@ -116,12 +116,17 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_shape_milli = src.synth_shape_milli;
             dst.sample_kernel_key = src.sample_kernel_key;
             dst.sample_pitch_fw = src.sample_pitch_fw;
+            dst.sample_unison_fw = src.sample_unison_fw;
+            dst.sample_slots_fw = src.sample_slots_fw;
+            dst.sample_loop_fw = src.sample_loop_fw;
             dst.sample_deemphasis = src.sample_deemphasis;
+            dst.sample_voice_eq = src.sample_voice_eq;
             dst.synth_fw_osc_ctrl = src.synth_fw_osc_ctrl;
             dst.synth_osc_ctrl_env_velocity = src.synth_osc_ctrl_env_velocity;
             dst.synth_mono_return_law = src.synth_mono_return_law;
             dst.synth_mono_hold_window = src.synth_mono_hold_window;
             dst.sample_zone_fw = src.sample_zone_fw;
+            dst.seamless_sound_change = src.seamless_sound_change;
             dst.synth_layer_law = src.synth_layer_law;
             dst.measured_tick = src.measured_tick;
             dst.synth_sustain_pedal = src.synth_sustain_pedal;
@@ -133,9 +138,12 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_knob_words = src.synth_knob_words;
             dst.synth_arp_range_law = src.synth_arp_range_law;
             dst.synth_fw_voice_pool = src.synth_fw_voice_pool;
+            dst.program_kb_hold = src.program_kb_hold;
+            dst.synth_fw_lfo_gen = src.synth_fw_lfo_gen;
             dst.synth_sample_silence = src.synth_sample_silence;
             dst.synth_unison_weights = src.synth_unison_weights;
             dst.synth_settled_rates = src.synth_settled_rates;
+            dst.synth_lfo_clock = src.synth_lfo_clock;
             dst.synth_vibrato_law = src.synth_vibrato_law;
             dst.synth_fw_fm = src.synth_fw_fm;
             dst.synth_filter_drive = src.synth_filter_drive;
@@ -256,6 +264,7 @@ mod tests {
         assert!(!c.synth_glide_law && firmware().synth_glide_law);
         assert!(!c.synth_arp_accent_law && firmware().synth_arp_accent_law);
         assert!(!c.synth_fw_voice_pool && firmware().synth_fw_voice_pool);
+        assert!(!c.program_kb_hold && firmware().program_kb_hold);
         assert!(!c.synth_fixed_osc_ctrl && firmware().synth_fixed_osc_ctrl);
         // D281: the verified piano layer level law is a default flip too.
         assert!(!c.piano_layer_law && firmware().piano_layer_law);

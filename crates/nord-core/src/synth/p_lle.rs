@@ -25,7 +25,8 @@ use super::{PTable, PWave};
 /// off, one note: within 0.2 dB for PURE (white noise 0.7 dB), SUB OSC, SYNC 2:1 to 2:8, SHAPE
 /// triangle, saw and square, SHAPE SINE and SUPER wave 0; MULTI within 2.7 dB; SYNC sine and SUPER
 /// wave 1 3.3 dB (`docs/research/synth-osc-level-lle.md` s2, re-run 2026-12-26). `GAIN_PER_P16`
-/// itself is the EMPIRICAL saw anchor.
+/// itself is the EMPIRICAL saw
+/// anchor.
 pub fn lle_level(category: u8, wave: u8) -> Option<f32> {
     if StageWords::for_wave(category, wave).is_some() {
         return Some(GAIN_PER_P16);
@@ -37,7 +38,7 @@ impl PTableSpec {
     /// The table of `--synth-p lle`: the rows of [`PTableSpec::verified`] with every cutoff factor
     /// at 1.0, and [`PTable::lle`] set.
     ///
-    /// VERIFIED (LLE, saw, resonance 0): with a factor of 1.0 and no type factor the level a filter
+    /// EMPIRICAL (LLE renders, saw, resonance 0; no check re-runs them): with a factor of 1.0 and no type factor the level a filter
     /// removes is within 0.1 dB of the emulator on LP12 and LP24 at 500 and 2000 Hz, within 0.9 dB
     /// on Ladder24, 1.0 dB on band pass and 1.7 dB on high pass
     /// (`docs/research/synth-osc-level-lle.md` s3).

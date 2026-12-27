@@ -18,8 +18,10 @@ use super::Stage4Engine;
 use crate::midi_clock::{CLOCK_BPM_MAX, CLOCK_BPM_MIN};
 
 /// The stored value `Soft`. VERIFIED (module note).
+/// Checked by `tools/arm_master_clock.py`.
 const SOFT: u8 = 1;
 /// The stored value `Hard`, which restarts the clock. VERIFIED (module note).
+/// Checked by `tools/arm_master_clock.py`.
 const RESTART: u8 = 2;
 /// One beat of the position word (32 beats in 24 bits). VERIFIED: the compare of the ARM `Soft`
 /// branch, `tools/arm_master_clock.py`.

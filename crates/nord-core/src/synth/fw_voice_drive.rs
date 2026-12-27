@@ -25,7 +25,9 @@ use crate::synth_types::FilterModel;
 /// The chip feeds the stage `P[16]` times the oscillator; the native voice feeds it `row_gain`
 /// times `0.25` (`VOICE_OSC_SCALE`), and `lle_level` is `GAIN_PER_P16 * P[16]`.
 ///
-/// VERIFIED (run, LLE, `docs/research/synth-pluck-drive-units.md`): for the pure square the chip
+/// EMPIRICAL (one LLE probe run, `docs/research/synth-pluck-drive-units.md`; no test repeats it,
+/// `a_native_square_reaches_the_stage_at_the_chip_level` checks the arithmetic only): for the pure
+/// square the chip
 /// buffer in front of the stage `DM(0xC1F89)` holds `+-0.175 = P[16]` with the filter open and the
 /// native voice `+-0.070`, a ratio of 2.5. ASSUMED for the FM and WAVE stages (the same relation,
 /// not measured). Anything else (samples, placeholders) has no measured level and keeps the
@@ -53,7 +55,9 @@ pub(super) fn fw_voice_drive_at(x: f32, filter_drive: f32, model: FilterModel, u
 const LADDER_WORDS: [(f32, f32); 4] = [(0.9, 0.46), (1.5, 0.28), (2.5, 0.2), (4.0, 0.16)];
 
 /// VERIFIED: the same words for LP12, LP24, HighPass and BandPass, Drive `1..=3` (the same run with
-/// the filter type changed; ARM table at `0xC02F72A0`, same test). Drive `0` is `(0.5, 2.0)` with the flag word `0`, which makes the DSP
+/// the filter type changed; ARM table at `0xC02F72A0`,
+/// `the_words_equal_the_arm_table_of_the_image`). Drive `0` is `(0.5, 2.0)` with the flag word `0`,
+/// which makes the DSP
 /// read the three-word table `-1, 0, 1` at `DM(0xC08E0)`: an exact bypass.
 const WORDS: [(f32, f32); 3] = [(0.85, 1.0), (1.8, 0.6), (3.0, 0.4)];
 
@@ -337,6 +341,35 @@ mod tests {
         };
         assert_eq!(render(0.28, false), render(1.6, false));
         assert_ne!(render(0.28, true), render(1.6, true));
+    }
+
+    #[test]
+    fn drive_words_equal_the_arm_records() {
+        let Some(arm) = crate::synth::tests_fw_image_words::arm_code() else {
+            return;
+        };
+        // 12 byte records `(flag, gain, level)`: four of the other types, then four of Ladder24.
+        let record = |k: usize| {
+            let at = 0x2F_7290 + 12 * k;
+            let word = |i: usize| u32::from_le_bytes(arm[at + 4 * i..][..4].try_into().unwrap());
+            (word(0), (f32::from_bits(word(1)), f32::from_bits(word(2))))
+        };
+        assert_eq!(record(0), (0, (0.5, 2.0)), "Drive 0 is the flagless bypass");
+        for (k, words) in WORDS.iter().enumerate() {
+            assert_eq!(record(1 + k), (1, *words), "other types, Drive {}", k + 1);
+        }
+        for (k, words) in LADDER_WORDS.iter().enumerate() {
+            assert_eq!(record(4 + k), (1, *words), "Ladder24, Drive {k}");
+        }
+    }
+
+    #[test]
+    fn saturated_drive_steps_are_the_level_word_ratios() {
+        // The -4.3, -7.2, -9.2 dB of `docs/research/synth-filter-drive.md`.
+        for (drive, db) in [(1, -4.3), (2, -7.2), (3, -9.2)] {
+            let got = 20.0 * (LADDER_WORDS[drive].1 / LADDER_WORDS[0].1).log10();
+            assert!((got - db).abs() < 0.05, "Drive {drive}: {got}");
+        }
     }
 
     #[test]

@@ -76,6 +76,7 @@ pub fn arp_raw_from_bpm(bpm: f32) -> u32 {
 ///
 /// `30 / D`: two grid points of `15 / D` s (VERIFIED, [`RECORDS_PER_STEP`] and the table above).
 /// `bpm` is clamped to the dial range `16..=1200`.
+/// Check: `step_length_is_two_grid_points_of_the_replayed_clock`.
 pub fn step_seconds_at(bpm: f32) -> f32 {
     RECORDS_PER_STEP as f32 * 15.0 / bpm.clamp(ARP_MIN_BPM, ARP_MAX_BPM)
 }

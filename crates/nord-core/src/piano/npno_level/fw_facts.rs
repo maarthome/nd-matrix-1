@@ -32,6 +32,8 @@ const B_KEY_UP_SOFT: usize = 0x5CE;
 /// VERIFIED: listing `0xC00BD7D0..0xC00BD7E8` and `0xC00AF100` (the job runs with the layer's
 /// String Res on and this byte, at `sound + 0x641C`, non-zero), D1373. EMPIRICAL: that the byte
 /// sits there and leaves the note-on levels alone is a one-off patched-byte run, not committed.
+/// Checked by `tests::string_res_off_matches_the_firmware_levels`,
+/// `tools/arm_piano_string_res_voices.py`.
 const STRING_RES_FLAG: usize = 0x54B;
 /// The same byte in the loaded sound object, as the ARM addresses it.
 #[cfg(test)]
@@ -42,6 +44,7 @@ const STRING_RES_SOUND_OFFSET: u32 = 0x641C;
 pub(super) const FIRST_UNDAMPED_KEY: usize = 0x439;
 /// Signed dB of the sound's String Res voices of the struck key (grands 0, uprights -6 or -2).
 /// VERIFIED: same source, the ARM gain words of the same ten files.
+/// Checked by `tools/arm_piano_resonance_voices.py`, `tests::velvet_grand_levels_equal_the_arm`.
 pub(super) const RES_LEVEL_DB: usize = 0x5CD;
 /// The row of the sound's section 0 filter (`piano/deemphasis.rs`): 0 none, 1 or 2.
 /// VERIFIED (`tools/arm_piano_deemphasis.py`): the byte equals the word the ARM holds after the
@@ -106,6 +109,7 @@ impl NpnoLevel {
     /// VERIFIED: ARM level words of grand, upright, electric, Clavinet and harpsichord sounds
     /// (`docs/research/piano-dyncomp-soft-release.md` s6). The version gate is EMPIRICAL (all
     /// factory files are version 6).
+    /// Checked by `tests::dyn_comp_levels_equal_the_arm`.
     pub fn dyn_comp_eligible(&self) -> bool {
         self.facts.version == VERSION_V6
     }

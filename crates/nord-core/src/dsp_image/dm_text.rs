@@ -45,6 +45,7 @@ pub struct Shift {
 ///
 /// VERIFIED: `+0x368` for `0x270000..0x2B6000` (51 ranges), `+0x3A0` from `0x2D8644` on (2 ranges:
 /// `0x442E0C`, `0x444187`).
+/// Checked by `tests::the_v168_shifts_find_the_same_bytes`.
 pub const OS_V168: &[Shift] = &[
     Shift {
         from: 0x27_0000,

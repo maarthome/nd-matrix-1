@@ -55,7 +55,9 @@ Source: manual OS v1.6x p.21-22, p.26-28, p.43-47, p.55-56, p.59-64. Code: `engi
 
 Not modelled: TP-2 jack detection, a MIDI output port in the standalone app. The Extern menu filters and the MIDI menu are in section 2b.
 
-**Program performance state** (opt-in `--program-performance`, `Stage4Engine::set_program_performance`, `engine/program_perf.rs`): a loaded program sets the PSTICK switches (organ layers share one), the Synth bend ranges, and `kb_hold` / `kb_hold_exclude` of each Synth layer (KB Hold on the program, excluded when the layer switch is off). PANIC and stored snapshots release KB Hold's latched notes. Setting the switch again keeps panel edits (only off to on applies the loaded program). Under the switch, Undo / Redo and Live recall restore the PSTICK switches and ranges with the program. Off by default. Bits VERIFIED by firmware recall; the engine's KB Hold latching is not compared with the firmware ([program-performance](../research/program-performance.md)).
+**Program KB Hold** (default since [D1678](../decisions/D1678-program-kb-hold-by-default.md), `Stage4Engine::set_program_kb_hold`, `--legacy-program-kb-hold` turns it off, `engine/program_perf.rs`): a loaded program sets `kb_hold` / `kb_hold_exclude` of each Synth layer (KB Hold on the program, excluded when the layer switch is off). A program without it releases the latched notes.
+
+**Program performance state** (opt-in `--program-performance`, `Stage4Engine::set_program_performance`): a loaded program also sets the PSTICK switches (organ layers share one), the Synth bend ranges, and the KB Hold above even under `--legacy-program-kb-hold`. PANIC and stored snapshots release KB Hold's latched notes. Setting the switch again keeps panel edits (only off to on applies the loaded program). Under the switch, Undo / Redo and Live recall restore the PSTICK switches and ranges with the program. Off by default. Bits VERIFIED by firmware recall; KB Hold on an arpeggiator layer and on a sustained mono layer is compared with the ARM ([program-performance](../research/program-performance.md)).
 
 ## 2b. MIDI menu, Extern menu, Output routing, trigger point, SW B (`ns4-zb9o`)
 
@@ -95,11 +97,11 @@ Source: manual OS v1.6x Appendix II (p.68-70), Bank Select p.57, Dev group p.62.
 | `7` | Volume pedal (Dev group) | `0..127` | `pedals.volume` (master gain) | EMPIRICAL number p.62; gain law `ASSUMED`; a change goes through the one-pole the firmware has on the CC7 gate words, 0.005 per DSP pass, about 9 ms (`VERIFIED`, `engine/volume_smooth.rs`; `--legacy-master-volume-step` steps it) |
 | `8` | Layer Scene | `0..63` Scene I, `64..127` Scene II | `scene.scene_2_active` | EMPIRICAL p.68 |
 | `11` | Control / Expression Pedal (Morph Source 2) | `0..127` | morph | EMPIRICAL p.62 |
-| `13`, `14` | Organ Layer A / B level | `0..127` | not wired | EMPIRICAL number p.68-70 (plain CCs, not NRPN) |
+| `13`, `14` | Organ Layer A / B level | `0..127` | `layer_levels` base of that layer (morph offsets stay) | VERIFIED number and raw value ([midi-cc-firmware](../research/midi-cc-firmware.md)) |
 | `16`..`24` | Organ Drawbars 1-9 (`16'` .. `1'`) | `0..127` (quantized `0..8`) | organ | EMPIRICAL p.68 |
 | `32` | Bank Select LSB: Program (Bank A..D) and Synth presets `0..3`, Live / Piano / Organ presets `0` | `0..3` | tracked, see 2b | EMPIRICAL p.57 (the previous table said `0..7`) |
-| `34`, `63` | Piano Layer A / B level | `0..127` | not wired | EMPIRICAL number p.68-70 |
-| `37`, `39`, `43` | Synth Layer B / C / A level | `0..127` | not wired | EMPIRICAL number p.68-70 |
+| `34`, `63` | Piano Layer A / B level | `0..127` | as above | VERIFIED, as above |
+| `37`, `39`, `43` | Synth Layer B / C / A level | `0..127` | as above | VERIFIED, as above |
 | `59` | Synth Filter Frequency | `0..127` | `synth_cutoff_morph[*].base` of all Synth layers | EMPIRICAL p.69 |
 | `60` | Synth Filter Resonance | `0..127` | `synth_morph[*].resonance.base` and the layers | EMPIRICAL p.69 |
 | `64` | Damper / Sustain Pedal | `0..127` | pedal | EMPIRICAL p.62 |
@@ -112,9 +114,29 @@ Source: manual OS v1.6x Appendix II (p.68-70), Bank Select p.57, Dev group p.62.
 | `120` | All Sound Off | `0` | channel mode, section 3.1 | Standard MIDI |
 | `123` | All Notes Off | `0` | channel mode, section 3.1 | Standard MIDI |
 
-Removed from the table because the manual contradicts them: `25` Organ Model (an NRPN, `2:16`), `40` Piano Model, `59` Filter Type, `100`..`106` layer levels, the old numbers `60` cutoff, `61` resonance, `82` rotary, `85` Scene II, `115` compressor, and the legacy `26`..`31` Organ Vibrato / Percussion, `42` / `44` / `45` Piano, `50` / `51` Synth osc, `71` / `72` Synth amp envelope, `91` / `94` Reverb / Delay numbers (Attack is 68, Release 71, Reverb Amount 113, Delay Dry/Wet 93). Only the Organ / Piano models are NRPN (`2:16`, `2:32-34`); the NRPN parameters are not decoded yet (`docs/OPEN-QUESTIONS.md`).
+Removed from the table because the manual contradicts them: `25` Organ Model (an NRPN, `2:16`), `40` Piano Model, `59` Filter Type, `100`..`106` layer levels, the old numbers `60` cutoff, `61` resonance, `82` rotary, `85` Scene II, `115` compressor, and the legacy `26`..`31` Organ Vibrato / Percussion, `42` / `44` / `45` Piano, `50` / `51` Synth osc, `71` / `72` Synth amp envelope, `91` / `94` Reverb / Delay numbers (Attack is 68, Release 71, Reverb Amount 113, Delay Dry/Wet 93). NRPNs are in section 3.0.
 
 ---
+
+#### 3.0 NRPN (`engine/midi_nrpn.rs`)
+
+Received on the Global channel when Type is CC & NRPN and Ctrl receives. As on the firmware, the value acts once both data bytes (CC6, CC38) have arrived, in either order, and the selection is then used up. A 7-bit value `v` sets `floor(v * n / 128)` of a setting with `n` values; data above 127 is ignored. The focused layer is taken as layer A (`ASSUMED`: the engine has no MIDI focus). VERIFIED (ARM run, [midi-cc-firmware](../research/midi-cc-firmware.md)): numbers, value law and data rules.
+
+| NRPN | Setting |
+|---|---|
+| 2:16 | Organ model (B3, Vox, Farfisa, Pipe 1, Pipe 2, B3 Bass) |
+| 2:18, 21, 22, 23 | Percussion on, third harmonic, fast, soft |
+| 2:40..44 | Piano unison, EQ / timbre, Dyn Comp, KB touch, String Res and Soft Release |
+| 3:16..19 | Synth voice mode, note priority, unison, vibrato mode |
+| 3:32, 33 | Osc envelope velocity, to pitch |
+| 3:48..51, 56, 64 | Filter on, drive, KB track, type, amp velocity, filter envelope velocity |
+| 3:73, 75, 80, 81 | Arp pattern on, zig zag, LFO shape, LFO destination |
+
+The value-to-choice order of each setting follows the program file decoders; only 3:16 was checked on the DSP. A piano or synth switch that the engine gates behind a program load or firmware option keeps that gate. In the plugin the host parameters can replace these settings, as for the level CCs below.
+
+**Plugin:** before a program load the host parameters are written on every block and replace a level set by CC, as they replace drawbar CCs; after a load it stays until the host moves a level.
+
+**Firmware map:** the ARM accepts many more controllers than this table, for example CC 45..58 and 68..81 (Synth parameters); the full measured list is [midi-cc-firmware](../research/midi-cc-firmware.md). The engine does not act on them.
 
 ### 3.1 Channel mode messages (`engine/channel_mode.rs`)
 
@@ -254,4 +276,17 @@ For generic controllers: a user binds any control to a physical one. Code: `nord
 | Learn | The first CC (not Bank Select 0 / 32, not 120..127), pitch bend at least 1024 steps off centre, aftertouch at least 32, or Program Change. Thresholds `ASSUMED`. Notes never bind. The learned source carries its channel |
 | Real time | `MidiMap` (editable, saved as JSON) compiles to `BindingTable`, a fixed-size `Copy` value: `apply` neither allocates nor locks |
 
-Not yet wired: the standalone, the plugin, their saved state and the UI (bean `ns4-mlrn`).
+### 6.1 Standalone (`nord-gui/src/midi_learn/`)
+
+| Item | Behaviour |
+|---|---|
+| Where it runs | The MIDI input thread, before the engine. A binding sends the `AudioCommand` the on-screen control sends, so nothing changes on the audio thread |
+| Screen | The UI moves the control on its next frame |
+| Saved | `midi_map` in `modern_ui.json`, written on exit, restored at start-up. The plugin's writes keep it |
+| Bindable controls | `master_level`, `organ_a/b_level`, `piano_a/b_level`, `synth_a/b/c_level`, `rotary_drive`, `rotary_speed_fast` (`midi_learn/targets.rs`; ids are host parameter ids) |
+
+### 6.2 List in Settings > MIDI (`modern_ui/midi_learn_panel.rs`, standalone)
+
+One row per bindable control: Learn (Cancel while waiting), what is bound (channels and programs from 1), Min and Max in percent, Invert, Any channel (off again means channel 1) and Clear; Clear all below. Closing Settings cancels a waiting Learn.
+
+Not yet built: right click on a control, the plugin and its saved state, and the other controls (bean `ns4-mlrn`).

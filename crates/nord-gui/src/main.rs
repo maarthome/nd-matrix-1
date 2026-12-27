@@ -211,6 +211,7 @@ impl Stage4App {
             }
         }
         if let Some(prefs) = prefs {
+            audio_handle.midi_learn().set_map(prefs.midi_map.clone());
             let saved_audio = nord_gui::modern_ui::persist::apply(&prefs, &mut modern);
             if let Some(devs) = audio_handle.audio_devices() {
                 if !matches!(
@@ -228,6 +229,7 @@ impl Stage4App {
         let mut state = Stage4PanelState {
             program_fx_global: cli.firmware.program_fx_global,
             program_performance: cli.firmware.program_performance,
+            program_kb_hold: cli.firmware.program_kb_hold,
             ..standalone_panel()
         };
         state.program_ui.clock.legacy_tap = !cli.firmware.tap_tempo;
@@ -423,6 +425,7 @@ impl eframe::App for Stage4App {
                 let mut prefs = nord_gui::modern_ui::persist::snapshot(&self.modern, audio_dev);
                 prefs.menu =
                     nord_gui::modern_ui::menu_persist::menu_snapshot(&self.state.program_ui.menu);
+                prefs.midi_map = self.audio_handle.midi_learn().map();
                 prefs.midi_input = self.audio_handle.midi_ports().and_then(|p| {
                     nord_gui::modern_ui::menu_persist::stored_midi(&p.snapshot().choice)
                 });

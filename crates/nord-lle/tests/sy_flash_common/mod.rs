@@ -15,10 +15,12 @@ use nord_arm::machine::{Hook, Machine, Stop};
 pub const MAIN_LOOP: u32 = 0xC00A_0248;
 pub const SAMPLE_MANAGER: u32 = 0xC055_D9B0;
 /// File directory lookup `(storage, entry, out)`; returns 0 served, 6 not found. VERIFIED: listing
-/// `0xC0096264..0xC00962A4` (`cmp r8, start + count`, `mov sl, #6`), runs below.
+/// `0xC0096264..0xC00962A4` (`cmp r8, start + count`, `mov sl, #6`), run by
+/// `live_blocks_without_a_file_header_are_re_classed_and_the_lookup_misses`.
 pub const LOOKUP: u32 = 0xC009_6264;
 /// Block re-class: sets `[rec + 2] = [rec + 4] = 0` and programs the flash header word 0.
 /// VERIFIED: listing `0xC0050524..0xC00506FC`, called from the check `0xC0096500` at `0xC0096D80`.
+/// Checked by `live_blocks_without_a_file_header_are_re_classed_and_the_lookup_misses`.
 pub const RETIRE: u32 = 0xC005_0524;
 pub const BLOCK_WORDS: u32 = 0x8000;
 /// First data halfword of a block (the header is 0x40 halfwords = 0x80 bytes, s23 of golden-audio).

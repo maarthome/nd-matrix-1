@@ -26,6 +26,7 @@ pub(super) const BLOCKS: [usize; SYNTH_LAYERS] = [248, 656, 1064];
 
 /// Firmware default of `Edt_Syn_kSustainEnable`. VERIFIED: `arm-edit-params.csv` (min 0, max 1,
 /// default 1).
+/// Checked by `tests::default_is_the_firmware_default_on`.
 pub const DEFAULT_ON: bool = true;
 
 /// Serde default and `Default` value: every Synth layer at the firmware default.
