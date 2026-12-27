@@ -82,12 +82,25 @@ pub(crate) fn from_env() -> Result<Option<Arc<SampleEqTables>>, String> {
 /// Whether the rows can be loaded: `Ok(false)` when `NS4_WAVE_TABLES` is unset, `Err` when it
 /// names a file that cannot be used.
 pub fn sample_eq_status() -> Result<bool, String> {
-    from_env().map(|t| t.is_some())
+    sample_eq_status_of(std::env::var(WAVE_TABLES_ENV).ok().as_deref())
+}
+
+/// [`sample_eq_status`] for the file `path` names instead of the process environment.
+pub(crate) fn sample_eq_status_of(path: Option<&str>) -> Result<bool, String> {
+    CACHE
+        .get(path, SampleEqTables::from_file)
+        .map(|t| t.is_some())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_status_follows_the_path_it_is_given() {
+        assert_eq!(sample_eq_status_of(None), Ok(false));
+        assert!(sample_eq_status_of(Some("no-such-os-update-file")).is_err());
+    }
 
     #[test]
     fn rows_are_stored_set_by_set_and_row_by_row() {
@@ -101,6 +114,7 @@ mod tests {
     #[test]
     fn the_os_file_gives_the_rows_of_the_bank() {
         let Ok(Some(t)) = from_env() else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         for set in 0..SETS {

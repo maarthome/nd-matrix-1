@@ -194,7 +194,7 @@ fn images() -> Option<(PathBuf, Vec<u8>)> {
 #[test]
 fn the_voice_level_decays_by_the_latched_factor_once_per_control_pass() {
     let Some((dir, sample)) = images() else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or images incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or images incomplete");
         return;
     };
     const DECAY: u16 = 1000;
@@ -218,7 +218,7 @@ fn the_voice_level_decays_by_the_latched_factor_once_per_control_pass() {
 #[test]
 fn the_ring_runs_over_the_loop_end_without_a_cross_fade() {
     let Some((dir, sample)) = images() else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or images incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or images incomplete");
         return;
     };
     // no decay, the stroke's own loop
@@ -263,7 +263,7 @@ const RING_SCALE: f32 = 64.0;
 #[test]
 fn the_loop_the_engine_reads_is_the_one_in_the_sy_ring() {
     let Some((dir, sample)) = images() else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or images incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or images incomplete");
         return;
     };
     let sample = patched(&sample, 0, None);

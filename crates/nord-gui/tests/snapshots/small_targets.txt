@@ -52,6 +52,7 @@ E
 Effects
 Env & LFO
 Env->Pitch
+Extern
 FM
 FX
 Farf

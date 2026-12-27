@@ -376,11 +376,13 @@ mod tests {
     fn the_words_equal_the_arm_table_of_the_image() {
         // OS v1.66: records of `(gain, level, 1)` words; runs only with the update file.
         let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let path = std::path::Path::new(&path);
         let (code, os) = crate::dsp_image::bank0_code_and_version(path).unwrap();
         if os != Some(166) {
+            nord_testskip::skip("NS4_WAVE_TABLES does not name the v1.66 update file");
             return;
         }
         let pair = |addr: u32| {
