@@ -9,7 +9,7 @@ updated_at: 2026-12-27T13:30:00Z
 ---
 
 ## Context
-[audio-remaining](../docs/research/audio-remaining.md) listed the 56 voice pool of sample layers as open, citing [synth-voice-pool](../docs/research/synth-voice-pool.md) s2.2. s2.4 of the same note corrected that reading (48 voices, 56 records), and D1689 ported it.
+[audio-remaining](../../docs/research/audio-remaining.md) listed the 56 voice pool of sample layers as open, citing [synth-voice-pool](../../docs/research/synth-voice-pool.md) s2.2. s2.4 of the same note corrected that reading (48 voices, 56 records), and D1689 ported it.
 
 ## Higher Goal
 The open list names only open work.
