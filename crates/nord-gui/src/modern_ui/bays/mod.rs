@@ -172,6 +172,10 @@ mod effects_tests;
 #[cfg(test)]
 mod organ_tests;
 #[cfg(test)]
+mod overview_synth_tests;
+#[cfg(test)]
+mod overview_tests;
+#[cfg(test)]
 mod solo_tests;
 
 #[cfg(test)]

@@ -109,6 +109,8 @@ mod tests_midix;
 #[cfg(test)]
 mod tests_mod2_default;
 #[cfg(test)]
+mod tests_overview;
+#[cfg(test)]
 mod tests_pedal_mono;
 #[cfg(test)]
 mod tests_pedals;
