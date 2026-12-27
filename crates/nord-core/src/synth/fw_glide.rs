@@ -15,9 +15,12 @@ const RATE_AT_KNOB_64: f64 = 0.005_094_088;
 const RATE_RATIO: f64 = 1.035_048_33;
 /// VERIFIED: the distance weight is `0.03` (word `0xE0034`, a constant of the image) and the fixed
 /// part `0.5 - 0.03` (code at pc `0x1209e0`; measured movement in `data/synth-glide-law.csv`).
+/// Checked by `tests::the_law_moves_the_pitch_as_the_dsp_did` and, for the `0.03` word,
+/// `lfo_and_glide_words_are_the_image_words`.
 const BASE: f64 = 0.47;
 const PER_SEMITONE: f64 = 0.03;
 /// VERIFIED (D237): one pass is two frames at 43,402.34 Hz.
+/// Checked by `the_glide_pass_is_two_sy_frames`.
 const PASSES_PER_SEC: f64 = 43_402.343_75 / 2.0;
 
 /// Glide speed in semitones per second for a knob value `raw` (`0..=127`) and a note that has

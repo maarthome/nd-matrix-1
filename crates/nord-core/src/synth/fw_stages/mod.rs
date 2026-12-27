@@ -211,7 +211,8 @@ impl FwStageState {
                 self.noise = noise_step(self.noise);
                 noise_sample(self.noise)
             }
-            // VERIFIED: the word is `s5 = knob / 127` (`docs/research/synth-shape-saw.md` s3).
+            // VERIFIED: the word is `s5 = knob / 127` (`docs/research/synth-shape-saw.md` s3; oracle
+            // run `tools/synth_shape_knob.py`, 128 knob positions).
             FwStage::ShapeSaw => shape_saw(t, dt, i_sy, ctrl),
             // ASSUMED: shape word = Osc Ctrl scaled to the idle 0.5 at 0.5 (the knob scale is open).
             FwStage::ShapeSquare => square_wave(t, dt, i_sy, ctrl),

@@ -48,6 +48,8 @@ pub struct StartPhases([[u32; WORDS]; CHANNELS], Option<Lanes>);
 /// VERIFIED (run, LLE, OS v1.66, `docs/research/synth-lane-phases.md`): the frame of channel `c`
 /// holds its lane phases at `0xC1F81 + 0x36 c`; channel 0 is all zeros and channel `c` is `c`
 /// times channel 1. An image without that shape is refused.
+/// Checked by `lane_phase_frames_start_at_the_cited_word` (image words) and
+/// `tests::lane_phases_need_the_multiple_of_channel_one` (the refusal).
 fn lanes_from_sram(sram: &[u8]) -> Option<Lanes> {
     let lanes: Lanes = std::array::from_fn(|c| {
         std::array::from_fn(|i| ldr::dm_word(sram, LANE_BASE + LANE_STRIDE * c as u32 + i as u32))

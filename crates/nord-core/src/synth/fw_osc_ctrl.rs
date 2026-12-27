@@ -24,11 +24,13 @@ use super::StageWords;
 /// VERIFIED: for the stages that read `s5` the LFO reaches the control word as `wave + 1`: the
 /// recall writes the offset word `DM(0xC13A9) = 1.0` for them and 0 for the Shape triangle and
 /// square stages (`docs/research/synth-osc-ctrl-law.md` s2).
+/// The resulting words are checked by `tests::matches_the_oracle_words`.
 const LFO_OFFSET: f32 = 1.0;
 
 /// VERIFIED: the ARM's depth word for the stages that read `s5` is `A / 254`, half the word of
 /// the Shape triangle and square stages (`A / 127`), from the recall of 20 factory programs
 /// (`docs/research/synth-osc-ctrl-law.md` s2).
+/// The resulting words are checked by `tests::matches_the_oracle_words`.
 const SPREAD_DEPTH_SCALE: f32 = 0.5;
 
 /// Envelope term of both control words for the Osc Env Amount `a` (`Env Amt / 60`, `-1..=1`) and the

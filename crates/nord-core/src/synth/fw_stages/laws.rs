@@ -10,16 +10,25 @@ use super::super::hw_saw::{SAW_A, SAW_B, SAW_C};
 /// VERIFIED: LCG multiplier `DM(0xE08C8)` of the image (`tools/synth_stage_noise.py`).
 const NOISE_MULT: i32 = 0x0BB3_8435;
 /// VERIFIED: LCG increment `DM(0xE08C9)`.
+/// Checked by `sub_noise_and_saw_constants_are_the_image_words` and
+/// `tests::noise_matches_the_python_model_bit_for_bit`.
 const NOISE_INC: i32 = 0x3619_636B;
 /// VERIFIED (ORG core 2 image word `DM(0xB2EF9)`): initial generator state of lane x. The other
 /// synth voice DSPs differ (ORG core 1 holds 1 and 2, PNO core 2 holds 5 and 6); the engine uses
 /// the ORG core 2 seeds for every voice.
+/// Checked by `sub_noise_and_saw_constants_are_the_image_words` and
+/// `tests::noise_matches_the_python_model_bit_for_bit`.
 pub const NOISE_SEED: u32 = 3;
 /// VERIFIED: the Shape Square helper amplitude `R6 = 0x3F333333`.
+/// Checked by `sub_noise_and_saw_constants_are_the_image_words` and
+/// `tests::shape_square_matches_the_python_model_golden_grid`.
 const SQUARE_AMP: f32 = 0.7;
 /// VERIFIED: the Shape Square width closes as `1 - min(1, 5.5 a)` (`0x40B00000`).
+/// Checked by `sub_noise_and_saw_constants_are_the_image_words` and
+/// `tests::shape_square_matches_the_python_model_golden_grid`.
 const SQUARE_FADE: f32 = 5.5;
 /// VERIFIED: spread law `u = 0.35 (t + 2 t^4)`, `t = s5 + 0.06`.
+/// Checked by `sub_noise_and_saw_constants_are_the_image_words`.
 const SPREAD_OFFSET: f32 = 0.06;
 const SPREAD_SCALE: f32 = 0.35;
 /// ASSUMED: the SUPER voice ratios (P block, unknown): a symmetric spread `-1..1` around the pitch.
@@ -27,6 +36,7 @@ pub const SUPER_RATIOS: [f32; 8] = [-1.0, -0.714, -0.429, -0.143, 0.143, 0.429, 
 /// ASSUMED: spread word of SUPER at Osc Ctrl 0..1 is `0.1 ctrl` (the hardware scale is open).
 pub const SUPER_SPREAD_MAX: f32 = 0.1;
 /// VERIFIED (image words `DM(0xC1596..0xC1598)`): the idle MULTI voice multipliers (octaves).
+/// Checked by `sub_noise_and_saw_constants_are_the_image_words`.
 pub const MULTI_OCTAVES: [f32; 3] = [1.0, 2.0, 0.5];
 
 /// One LCG step of the noise generator (32-bit wrap).

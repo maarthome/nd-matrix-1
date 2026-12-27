@@ -8,7 +8,9 @@ use crate::synth_types::FilterModel;
 ///
 /// EMPIRICAL (`docs/research/synth-validation.md` sections 7 and 9; the Hz law of the stages
 /// themselves, `R = tan(pi fc / F)`, is VERIFIED against the oracle, the displayed cutoff to
-/// word map is not, `docs/research/synth-knob-laws.md` s6):
+/// word map is not, `docs/research/synth-knob-laws.md` s6; the Hz law is checked by
+/// `base_coefficient_is_the_tan_of_the_semitone_cutoff`, the factors by
+/// `tests::type_factors_are_the_fitted_values`):
 ///
 /// LP12 1.4 (grid 0.7 to 1.7 on `sweep_12db`, `mega_line`, `sine_pluck`, `lead_crunch`,
 /// `pad_silk`), BP 1.4 (`filter_bank` presence -2.6 to -0.7 dB; 1.0 / 1.8 give score 4.64 /

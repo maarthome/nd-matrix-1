@@ -268,6 +268,8 @@ mod tests_fw_stage_golden8;
 #[cfg(test)]
 mod tests_fw_stage_golden9;
 #[cfg(test)]
+mod tests_fw_stage_image_words;
+#[cfg(test)]
 mod tests_fw_wave_level;
 #[cfg(test)]
 mod tests_hw_saw_golden;
@@ -303,6 +305,8 @@ mod tests_sample_velocity;
 mod tests_strip;
 #[cfg(test)]
 mod tests_super_lp24_a25;
+#[cfg(test)]
+mod tests_verified_data;
 mod voice;
 mod voice_alloc;
 mod voice_pool;

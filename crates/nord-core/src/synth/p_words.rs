@@ -182,6 +182,8 @@ impl PTableSpec {
     /// constant); the MULTI / SUPER stages read the words themselves (`PTable::words`) and their
     /// rows carry `GAIN_PER_P16`. The cutoff factors are the EMPIRICAL ones of
     /// [`PTable::FITTED`] (`docs/research/synth-validation.md` s11).
+    /// Checked by `tests::verified_table_changes_gains_only` and
+    /// `tests::saw_is_one_oscillator_with_the_arm_gain`.
     pub fn verified() -> PTableSpec {
         let mut rows = [None; PWAVE_COUNT];
         for (w, c, v) in ROWS {
@@ -268,6 +270,8 @@ impl PTableSpec {
 /// Whl` and `Horizon Whl`, D140) times `GAIN_PER_P16 * 0.25`. VERIFIED (measurement); the
 /// verified words stage reads `GAIN_PER_P16` = 1.6 (1.8 dB lower, the unison words carry their own
 /// `P[16]`, `docs/research/synth-osc-gain-oracle.md` s3).
+/// Checked against `data/synth-osc-gain-oracle.csv` by
+/// `the_oracle_super_row_is_the_median_of_the_measured_gains`.
 pub const ORACLE_SUPER_ROW: f32 = 1.9;
 
 /// The one factor of `--synth-p coupled`: the three fitted rows are the oracle rows times this
