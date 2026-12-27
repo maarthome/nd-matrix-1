@@ -65,3 +65,17 @@ fn voices_that_play_no_sample_end_and_so_does_everything_under_the_legacy_switch
     s.load_sample(Some(bank(0.1)));
     assert!(!s.voices.iter().any(|v| v.active));
 }
+
+#[test]
+fn a_legato_note_after_a_change_plays_the_new_bank() {
+    let (old, new) = (bank(0.5), bank(0.1));
+    let mut s = layer(&old);
+    s.mono = true;
+    s.legato = true;
+    s.note_on(60, 100);
+    render(&mut s, 256);
+    s.load_sample(Some(new));
+    s.note_on(64, 100);
+    let playing = s.voices.iter().find(|v| v.active && v.note == 64);
+    assert!(playing.is_some_and(|v| v.gate && !v.retired));
+}

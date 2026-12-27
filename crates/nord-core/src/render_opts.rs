@@ -823,7 +823,7 @@ pub struct FirmwareOptions {
     /// `SynthLayer::sample_zone_fw` (sample zones ignore velocity; the later of two wins). On by
     /// default since D1706a; `--legacy-sample-zone-select` opts out.
     pub sample_zone_fw: bool,
-    /// Sounding piano and sample voices keep their bank through a sound change (D-seamless). On by
+    /// Sounding piano and sample voices keep their bank through a sound change (D1826). On by
     /// default; `--legacy-sound-change-cut` stops them as before.
     pub seamless_sound_change: bool,
     /// `SynthLayer::stage_unison`. On by default since D1666 with a readable OS update file (the

@@ -79,7 +79,9 @@ impl SynthLayer {
                     v.gate = false;
                 }
             }
-            legato_hit = self.legato && keep.is_some_and(|i| self.voices[i].gate);
+            // A voice that still reads a replaced bank cannot take the new note.
+            legato_hit =
+                self.legato && keep.is_some_and(|i| self.voices[i].gate && !self.voices[i].retired);
             keep
         } else {
             None
