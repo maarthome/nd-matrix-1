@@ -166,13 +166,13 @@ The Program OLED shows short messages ("toasts") for events. They use the firmwa
 | `Piano not found` | `0x2CA180` | a program load finds an enabled piano layer whose model the opened `.ns4b` lacks, or a piano is requested with no archive open | string `VERIFIED`, trigger `ASSUMED` |
 | `Sample not found` | `0x2CA198` | same for an enabled synth layer in Sample mode | string `VERIFIED`, trigger `ASSUMED` |
 | `Please wait...` | `0x2C75D0` | a piano / sample decode is running (`pending_jobs > 0`); removed when it ends, never hides another message | string `VERIFIED`, trigger `ASSUMED` |
-| `Pasted` / `Swapped` | `0x283758` / `0x283760` | Paste / Swap soft buttons with a filled clipboard | `VERIFIED` |
-| `Nothing to Paste` / `Nothing to Swap with` | `0x28377D` / `0x2837E5` | Paste / Swap soft button with an empty clipboard | `VERIFIED` |
-| `Are you sure?` | `0x2C0E38` | first press of System > Reset all settings (`0x2C0E08`, the string right before it); a second press within 2 s runs it | string `VERIFIED`, pairing with Reset `ASSUMED` (neighbouring strings, caller not traced) |
+| `Pasted` / `Swapped` | `0x283758` / `0x283760` | Paste / Swap with a filled clipboard (firmware soft buttons; Modern UI: the layer letter menu) | string `VERIFIED`, trigger `ASSUMED` |
+| `Nothing to Paste` / `Nothing to Swap with` | `0x28377D` / `0x2837E5` | Paste / Swap with an empty clipboard | string `VERIFIED`, trigger `ASSUMED` |
+| `Are you sure?` | `0x2C0E38` | first press of System > Reset all settings (`0x2C0E08`, the string right before it); a second press within 2 s runs it (Modern UI: the Run button reads `Are you sure?` for 5 s) | string `VERIFIED`, pairing with Reset `ASSUMED` (neighbouring strings, caller not traced) |
 | `Unable to Paste` + `Memory Protected` | `0x283790` (one string with `\n%c Memory Protected`) | pasting a whole program while Memory Protect is on | string `VERIFIED`, use `ASSUMED` |
 | `Memory Protected` | `0x2837A0` (`%c Memory Protected`) | STORE / Organize blocked by Memory Protect | `VERIFIED` |
 
-The Modern UI shows a waiting message as its footer toast (`modern_ui/overlays/fw_message.rs`, test `a_firmware_message_is_painted_as_the_footer_toast`): it takes `program_ui.message` each frame, and a load error of the same frame stays behind it. The toast lifetime (2.4 s) replaces the OLED's. Paste, Swap and `Are you sure?` have no control in the Modern UI that raises them.
+The Modern UI shows a waiting message as its footer toast (`modern_ui/overlays/fw_message.rs`, test `a_firmware_message_is_painted_as_the_footer_toast`): it takes `program_ui.message` each frame, and a load error of the same frame stays behind it. The toast lifetime (2.4 s) replaces the OLED's. In the standalone app (the plugin keeps its layers in host parameters), right-click on a layer letter (A, B, C of a section) offers Copy layer, Paste layer and Swap with copied layer (`modern_ui/bays/layer_clipboard.rs`): Paste puts the layer as copied onto the clicked one, Swap exchanges the copied layer with the clicked one, and a clipboard of another section or a swap with itself counts as empty (`ASSUMED`). The controls of the layer (level, knobs, sound name) move with it. KB zone, Aux KB, SUSTPED and PSTICK stay with the destination: the engine's layer copy does not carry them, and the panel shows what the engine holds (`paste_and_swap_show_the_switches_the_engine_holds`; what the instrument copies is untraced); UNDO right after restores them (standalone). The FX chips are not refreshed.
 
 `%c` in `%c Memory Protected` is the character code `0x89` (`mov r3, #0x89` before the print call at `0xC003D32C` and `0xC003D344`, `VERIFIED` by `python tools/arm_xref.py dis target/fw_unpacked/bank0_CODE.bin 0xC003D2E0 0xC003D360`), a glyph of the panel's OLED font. Its shape is not decoded (a padlock is `ASSUMED` from context); the emulator font has no such glyph, so only `Memory Protected` is drawn.
 
@@ -447,3 +447,15 @@ The 4-column Preset Browser (`BANKS | CATEGORIES | PRESETS | INSPECTOR`) isolate
 - **User presets in bank filters:** a `Bank X` filter also lists (and counts) the user presets saved to that bank.
 - **Delete:** both the inspector button and the row's context menu ask twice; a pending confirmation is dropped when the browser closes.
 - **Favourites:** the top-bar star uses the key of the program's browser row (user preset id, else backup entry). The inspector heading names the program's own bank.
+
+## 12. Modern UI components (`crates/nord-gui/src/modern_ui/components`)
+
+| Rule | Detail |
+|---|---|
+| One module per control or container | `Knob`, `Fader`, `Drawbar`, `Chip`, `PrimaryButton`, `Select`, `PowerButton`, `LayerPower`, `LayerButton`, `LedDot`, icon buttons, `MorphPill`, `SoundField`, `ZoneButtons`, `PedalFlags`, `OctaveStepper`, `Scope`, badges, `SectionCard`, `Panel`, `SpacedRow` |
+| Typed props, events out | `show(ui)` takes state by value and returns `Shown { response, event }` (or an `Option` for multi-button groups). No component writes panel state or talks to the engine |
+| Tokens | Sizes, radii, type sizes and component colours in `theme/tokens.rs` and the `theme` accessors |
+| Control ids | Each control component has an `id: Option<&'static str>` prop (nord-panel inventory id). `components::tag(ui, &response, id)` records it, `components::tag_of(ctx, response.id)` reads it, so a learn menu can attach in one place |
+| Gallery | `components/gallery` renders every state headless: nothing paints outside its component, and a text snapshot per component (`UPDATE_SNAPSHOTS=1` to accept a change) |
+
+`widgets.rs` keeps the call signatures the bays use and writes each event back to their state.

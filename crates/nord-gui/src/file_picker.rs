@@ -73,6 +73,8 @@ pub enum PickKind {
     BackupOrSound,
     /// A Nord Stage 4 OS update (`.zip`, `.exe`, `.dmg`, `.bin`).
     OsUpdate,
+    /// A folder of `.npno` / `.nsmp4` files.
+    SoundFolder,
 }
 
 /// Answer of a pick that may still be open.
@@ -152,6 +154,7 @@ pub fn filter_for(kind: PickKind) -> (&'static str, &'static [&'static str]) {
             BACKUP_AND_SOUND_EXTS,
         ),
         PickKind::OsUpdate => ("Nord OS Update", OS_UPDATE_EXTS),
+        PickKind::SoundFolder => ("Folder", &[]),
     }
 }
 
@@ -164,6 +167,9 @@ fn pick_blocking(kind: PickKind) -> Option<PathBuf> {
             .add_filter(filter_for(kind).0, filter_for(kind).1)
             .add_filter("All Files", &["*"])
             .pick_file(),
+        PickKind::SoundFolder => rfd::FileDialog::new()
+            .set_title("Select a Sound Folder")
+            .pick_folder(),
         PickKind::OsUpdate => rfd::FileDialog::new()
             .set_title("Select Nord Stage 4 OS Update")
             .add_filter("Nord OS Update", OS_UPDATE_EXTS)

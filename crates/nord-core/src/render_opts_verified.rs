@@ -38,7 +38,7 @@ const FX: [Verified; 3] = [
 ];
 
 /// The other switches, ASSUMED spellings as for [`FX`].
-const ENGINE: [Verified; 11] = [
+const ENGINE: [Verified; 13] = [
     Verified {
         opt_out: "--legacy-organ-octave-limit",
         field: |o| &mut o.organ_octave_limit,
@@ -50,6 +50,10 @@ const ENGINE: [Verified; 11] = [
     Verified {
         opt_out: "--legacy-piano-hold-decay",
         field: |o| &mut o.piano_hold_decay,
+    },
+    Verified {
+        opt_out: "--legacy-piano-clav-release",
+        field: |o| &mut o.piano_clav_release,
     },
     Verified {
         opt_out: "--legacy-piano-dyn-comp-law",
@@ -78,6 +82,10 @@ const ENGINE: [Verified; 11] = [
     Verified {
         opt_out: "--legacy-sample-zone-select",
         field: |o| &mut o.sample_zone_fw,
+    },
+    Verified {
+        opt_out: "--legacy-sound-change-cut",
+        field: |o| &mut o.seamless_sound_change,
     },
     Verified {
         opt_out: "--legacy-sample-deemphasis",
@@ -158,7 +166,7 @@ mod tests {
             .collect()
     }
 
-    /// The state of the fourteen switches on an engine, in the order of [`values`].
+    /// The state of the fifteen switches on an engine, in the order of [`values`].
     fn engine_state(e: &Stage4Engine) -> Vec<bool> {
         let fx = |f: fn(&FirmwareFx) -> bool| e.fx_chains.iter().all(|c| f(&c.firmware_fx));
         let synth = |f: fn(&crate::synth::SynthLayer) -> bool| {
@@ -171,6 +179,7 @@ mod tests {
             e.organ_octave_limit,
             e.piano_octave_limit,
             e.piano_a.firmware_hold_decay && e.piano_b.firmware_hold_decay,
+            e.piano_a.firmware_clav_release && e.piano_b.firmware_clav_release,
             e.piano_a.firmware_dyn_comp_law && e.piano_b.firmware_dyn_comp_law,
             e.piano_a.firmware_stream_edges && e.piano_b.firmware_stream_edges,
             synth(|s| s.fw_osc_ctrl),
@@ -178,18 +187,19 @@ mod tests {
             synth(|s| s.mono_return_law),
             synth(|s| s.mono_hold_window),
             synth(|s| s.sample_zone_fw),
+            !e.synth_a.cut_on_sound_change && !e.piano_a.cut_on_sound_change,
             synth(|s| s.sample_deemphasis),
         ]
     }
 
     #[test]
     fn a_new_engine_and_the_default_options_have_every_switch_on() {
-        assert_eq!(engine_state(&Stage4Engine::new(48_000.0)), [true; 14]);
+        assert_eq!(engine_state(&Stage4Engine::new(48_000.0)), [true; 16]);
         for o in [parse(&[]), parse(&["--firmware-all"])] {
-            assert_eq!(values(&o), [true; 14]);
+            assert_eq!(values(&o), [true; 16]);
             let mut e = Stage4Engine::new(48_000.0);
             o.apply_to(&mut e);
-            assert_eq!(engine_state(&e), [true; 14]);
+            assert_eq!(engine_state(&e), [true; 16]);
         }
         assert_eq!(parse(&[]).summary(), "defaults");
     }
@@ -199,7 +209,7 @@ mod tests {
         let flags: Vec<&str> = FX.iter().chain(&ENGINE).map(|v| v.opt_out).collect();
         for (i, flag) in flags.iter().enumerate() {
             let o = parse(&[flag]);
-            let want: Vec<bool> = (0..14).map(|k| k != i).collect();
+            let want: Vec<bool> = (0..16).map(|k| k != i).collect();
             assert_eq!(values(&o), want, "{flag}");
             assert!(o.summary().contains(&flag[2..]), "{}", o.summary());
             assert!(!values(&parse(&["--firmware-all", flag]))[i], "{flag}");
@@ -207,7 +217,7 @@ mod tests {
             o.apply_to(&mut e);
             assert_eq!(engine_state(&e), want, "{flag}");
             parse(&[]).apply_exact(&mut e);
-            assert_eq!(engine_state(&e), [true; 14], "{flag} reverts");
+            assert_eq!(engine_state(&e), [true; 16], "{flag} reverts");
             o.apply_exact(&mut e);
             assert_eq!(engine_state(&e), want, "{flag} exact");
         }
@@ -216,11 +226,11 @@ mod tests {
     #[test]
     fn legacy_all_turns_every_switch_off() {
         let o = parse(&["--legacy-all"]);
-        assert_eq!(values(&o), [false; 14]);
+        assert_eq!(values(&o), [false; 16]);
         assert_eq!(o.pipe2_wave, Some(false));
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
-        assert_eq!(engine_state(&e), [false; 14]);
+        assert_eq!(engine_state(&e), [false; 16]);
     }
 
     #[test]

@@ -17,13 +17,13 @@ Status:
 
 | # | Census id | Programs | Status | Note |
 |---|---|---|---|---|
-| 1 | `fx.reverb.multi_bounds` | 325 | not decidable | what the chip reads past the flagged addresses is not decidable on the simulator ([D1243](../decisions/D1243-reverb-signed-bounds-opt-in.md)); also on hold at the owner's request (D1314b) |
+| 1 | `fx.reverb.multi_bounds` | 325 | checked here | the default matches: under the firmware words the bounds rule is inert (384 factory renders byte identical with the switch); no flip ([fx-rvbmulti-bounds](fx-rvbmulti-bounds.md)) |
 | 2 | `synth.envelope.attack` | 289 | checked here | the default matches; no flip ([synth-amp-env-lle](synth-amp-env-lle.md)) |
 | 3 | `piano.level_slew` | 272 | held | the owner listened on 2026-11-15 and preferred the default |
 | 4 | `piano.release` | 272 | open PR | #1760, piano release session |
 | 5 | `piano.pedal_noise` | 240 | open PR | #1763, fitted to a recording |
 | 6 | `synth.filter.cutoff` | 233 | open PR | #1743 |
-| 7 | `piano.string_res` | 223 | held | law, base or mapping ASSUMED or incomplete |
+| 7 | `piano.string_res` | 223 | held | checked on the LLE: the firmware adds voices only when the pool is quiet, which the opt-in port does not do; the walked list's order is not traced ([piano-resonance-voices](piano-resonance-voices.md) s7) |
 | 8 | `synth.filter.env_amount` | 164 | open PR | #1743 |
 | 9 | `fx.delay.line` | 155 | held | bus scale, dry-note processing or ring ASSUMED |
 | 10 | `synth.sample.pitch` | 119 | open PR | #1769 |
@@ -72,4 +72,4 @@ The manual cross-check gaps and the `ASSUMED` / `EMPIRICAL` tags outside these r
 
 ## Follow-ups
 
-- Next by program count without another owner: row 7 (string resonance, trace the law and mapping on the LLE), then row 16 (mono and legato voice logic against the ARM).
+- Next by program count without another owner: row 7 (trace the order of the walked voice list), then row 16 (mono and legato voice logic against the ARM).

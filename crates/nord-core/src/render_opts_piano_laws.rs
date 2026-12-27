@@ -21,6 +21,7 @@ pub fn apply_piano_laws(engine: &mut Stage4Engine, options: &FirmwareOptions) {
         piano.firmware_half_pedal = options.piano_half_pedal;
         piano.firmware_deemphasis = options.piano_deemphasis;
         piano.set_firmware_shaped_release(options.piano_shaped_release);
+        piano.set_firmware_clav_release(options.piano_clav_release);
         piano.set_firmware_resonance_voices(options.piano_resonance_voices);
     }
 }

@@ -57,6 +57,7 @@ impl SynthLayer {
             return;
         }
         // Sample No Dyn: the zone and the level may see different velocities (`sample_dyn.rs`).
+        let key_velocity = velocity;
         let (velocity, zone_velocity) = if self.osc_mode == SynthOscMode::Sample {
             (
                 self.sample_dyn_velocity(velocity),
@@ -85,7 +86,9 @@ impl SynthLayer {
                     v.gate = false;
                 }
             }
-            legato_hit = self.legato && keep.is_some_and(|i| self.voices[i].gate);
+            // A voice that still reads a replaced bank cannot take the new note.
+            legato_hit =
+                self.legato && keep.is_some_and(|i| self.voices[i].gate && !self.voices[i].retired);
             keep
         } else {
             None
@@ -194,7 +197,7 @@ impl SynthLayer {
         // Glide, legato and vibrato follow the voice (`sample_follow.rs`); Mono and Legato start
         // on the octave slot of the pitch they start from.
         let sample_follow = if self.sample_pitch_fw {
-            let ladder = self.mono.then_some(sample_follow::Ladder {
+            let ladder = (self.mono && self.sample_slots_fw).then_some(sample_follow::Ladder {
                 key,
                 semis,
                 cents,
@@ -288,6 +291,8 @@ impl SynthLayer {
         self.voices[idx] = SynthVoice {
             born,
             key_up: false,
+            retired: false,
+            reads_bank: self.osc_mode == SynthOscMode::Sample && sample_zone_idx.is_some(),
             active: true,
             gate: true,
             note,
@@ -328,11 +333,13 @@ impl SynthLayer {
             uni_sample_pos,
             loop_heads: Default::default(),
             sample_fade_in: self.sample_fade_in(sample_zone_idx),
+            string_release: self.string_release(note, octave),
             sample_step,
             sample_follow,
             sample_unison,
             sample_lp_state: 0.0,
             sample_lp_state_right: 0.0,
+            sample_eq: self.sample_voice_eq(i32::from(note) + 12 * i32::from(octave), key_velocity),
             fw_fm,
         };
     }

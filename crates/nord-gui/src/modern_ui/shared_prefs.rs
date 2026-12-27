@@ -140,7 +140,9 @@ pub fn save_app_prefs(path: &Path, old: &ModernUiPrefs, new: ModernUiPrefs) -> R
         file.window_pos = new.window_pos;
         file.keybed_hidden = new.keybed_hidden;
         file.midi_input = new.midi_input.clone();
+        file.midi_output = new.midi_output.clone();
         file.menu = new.menu.clone();
+        file.midi_map = new.midi_map.clone();
         file.firmware_path = new.firmware_path.clone();
         file.library_path = new.library_path.clone();
         file.last_program_entry = new.last_program_entry.clone();
@@ -186,6 +188,24 @@ mod tests {
         assert_eq!(file.ui_scale, 1.16);
         assert_eq!(file.favorites, vec!["A:14".to_string()]);
         assert_eq!(file.window_size, Some([1440.0, 920.0]));
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn the_app_saves_its_midi_bindings_and_the_plugin_keeps_them() {
+        use nord_core::midi_learn::{Binding, Source};
+        let path = temp("midimap");
+        let old = snapshot(&ModernUiState::new(true), None);
+        let mut app = old.clone();
+        let source = Source::PitchBend { channel: None };
+        app.midi_map
+            .bind(Binding::new(source, "master_level"))
+            .unwrap();
+        save_app_prefs(&path, &old, app.clone()).unwrap();
+        let mut plugin = old.clone();
+        plugin.light_mode = true;
+        store_changes(&path, &old, &plugin).unwrap();
+        assert_eq!(load_from(&path).unwrap().midi_map, app.midi_map);
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 
@@ -286,5 +306,21 @@ mod tests {
         ids.sort_unstable();
         assert_eq!(ids, ["U:01", "U:02"]);
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn the_midi_output_port_survives_the_app_save() {
+        let path = temp("midiout");
+        let app = ModernUiState::new(true);
+        let old = snapshot(&app, None);
+        let mut new = old.clone();
+        new.midi_output = Some(crate::modern_ui::menu_persist::StoredMidiInput::Port(
+            "Synth".into(),
+        ));
+        save_app_prefs(&path, &old, new.clone()).unwrap();
+        let loaded: ModernUiPrefs =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(loaded.midi_output, new.midi_output);
+        let _ = std::fs::remove_file(&path);
     }
 }
