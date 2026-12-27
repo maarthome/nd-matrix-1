@@ -2,6 +2,7 @@
 
 - **Checked:** 2026-12-26
 - **Sources (local, never committed):** OS v1.66 `bank0_CODE` / SRAM in the unicorn harness (listing with capstone), the factory `French Harpsi 1D`, `Ital Harpsich 1B Long` and `Ital Harpsich 1D Lute` `.npno` files, `lle_engine_run` through `tools/lle_full_census.py --piano-post-stage`, `lle_census_native`. The harness probes were scratch scripts.
+- **Update 2026-12-27:** D1760 made the firmware key-up opt-in (`--piano-keyup-fw`), so the selector of s2 and the release figures of s4 apply there and under `--piano-slew-fw`. The default release is the engine's `0.30 * level`. The switch also turns on the firmware Dyn Comp law for harpsichords (ARM level words VERIFIED, `dyn_comp_levels_equal_the_arm`; key-up under Dyn Comp not run).
 - **Question:** the open points of `--firmware-piano-harpsichord-touch` ([piano-sound-level](piano-sound-level.md) follow-ups, D1496): who sets `P[0x44]`, is the key-up level shifted, why is the French Harpsichord correlation 0.73, and how do switch on and off compare with the LLE?
 
 No hardware recording of a Stage 4 harpsichord was compared. "Validated" here means against the firmware and the LLE.
@@ -53,18 +54,18 @@ target/release/lle_census_native BK.ns4b W_off --ticks 14000 --event 1500:on:60:
 
 ## 6. Factory sweep
 
-`program_sweep`, 384 factory programs, 48,000 frames, both sweep modes:
+`program_sweep`, 384 factory programs, 48,000 frames, both sweep modes, against `main` with D1760 (2026-12-27):
 
 | Against `main` | Programs that change | RMS / peak change, dB |
 |---|---:|---|
-| this default | 3 | French Harpsi +0.85 / -0.14, Continuo +0.31 / +0.13, Forlorn Whl 0.00 / 0.00 |
+| this default | 3 | French Harpsi +3.41 / +3.41, Continuo +0.03 / +0.13, Forlorn Whl 0.00 / 0.00 |
 | with `--legacy-piano-harpsichord-touch` | 0 (every render record equal) | |
 
-No non-finite output; the same number of programs clamp (7 default, 14 firmware mode).
+No non-finite output; the same number of programs clamp (2 default, 9 firmware mode). The French Harpsi change includes its release, which under the default engine law follows the shifted note.
 
 ## Implications
 
-- The switch is the default (D1757) and also selects the ARM key-up selector.
+- The switch is the default (D1757); it also enables the firmware Dyn Comp law for harpsichords and, under the opt-in key-up paths, the ARM key-up selector.
 
 ## Follow-ups
 
