@@ -235,8 +235,10 @@ mod tests {
             ]
         );
 
-        let mut state = Stage4PanelState::default();
-        state.prog_id = id;
+        let mut state = Stage4PanelState {
+            prog_id: id,
+            ..Default::default()
+        };
         assert_eq!(
             current_step_index(&items, &state, &modern, &library),
             Some(0)
