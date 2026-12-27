@@ -8,6 +8,7 @@
 //! and adds tap 0 first, the gain multiplies the finished sum, and the store to data memory keeps
 //! the upper 32 bits, which is a truncation to 24 significant bits. The oracle's rules are
 //! EMPIRICAL on the ADI simulator (`docs/research/sharc-float.md`), not on hardware.
+//! Checked by `tests::engine_floors_the_phase_like_the_oracle`.
 
 use super::SincKernel;
 

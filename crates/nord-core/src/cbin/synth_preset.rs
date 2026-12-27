@@ -125,6 +125,7 @@ pub struct SynthLayerDecoded {
     pub knobs: Option<StripKnobs>,
     /// Stored cutoff knob (`0..=127`) of a decoded program, the value the ARM hands its cutoff
     /// sender (VERIFIED, `docs/research/synth-knob-words.md`). `None` for a layer built in code.
+    /// Checked by `tests::decoded_cutoff_and_resonance_knobs_equal_the_arm_recall`.
     pub filter_cutoff_knob: Option<u8>,
     /// Filter envelope depth follows velocity (on/off on the panel).
     pub filter_velocity: bool,

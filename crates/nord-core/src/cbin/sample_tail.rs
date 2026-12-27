@@ -19,6 +19,7 @@ pub const STK_TAIL_OFFSET: usize = 0x37;
 ///
 /// VERIFIED: the bit patterns of the ARM literal pool (module note). ASSUMED: an unknown `mode`
 /// passes through (the ARM compares only 0, 1 and 2; no factory stroke holds another value).
+/// Checked by `tests::the_pairs_are_the_arm_literal_pool`.
 #[must_use]
 pub fn tail_coefficients(mode: u8) -> Option<(f32, f32)> {
     match mode {

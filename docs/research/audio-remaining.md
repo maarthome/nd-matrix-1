@@ -15,7 +15,7 @@ All dB figures are native against the LLE, not against hardware, unless said oth
 | 1 | 10, 13, 18, 22 | Synth switches still opt-in: `--synth-fw-cutoff`, `--synth-unison-sync`, `--synth-drive-filter-off` | b, f, e | Cutoff: 86 programs closer and 26 further on 2026-12-27; unison sync moves nothing with the OS update file (section 5.3) | `fw-fm`, `filter-drive`, `lfo-unipolar` and `stage3` are default since [D1595](../decisions/D1595-five-synth-switches-default.md). Cutoff: [synth-fw-cutoff-clips](synth-fw-cutoff-clips.md) |
 | 2 | 3, 25 | Piano and organ level as the firmware sets them | b, f, e | 185 change; piano and B3 about 7 dB quieter; piano median +7.9 to +0.8 dB. Organ moves further from the hardware clips | Default since D1486 (#1486 merged). Against the 2026-12-27 census the organ opt-outs move 25 programs closer and 5 further, the piano FX1 opt-out 9 closer and 63 further (section 5.3): the LLE supports the piano part and not the organ part. Farfisa +7 to +10 dB (not ported); clips at a known fader |
 | 3 | SUPER | Synth Unison width: `--synth-stage-unison`, `--synth-unison-sync`, `--synth-fw-fm`; SUPER 2..4 wavetables | b | 95 ignore Unison on stage waves; 66 over 10 dB in width; probe median 17 to 0.4 dB | #1452 covers SUPER 2..4 (section 4); factory census with the three switches and CPU cost not run; layer start phases of stacked saws untraced |
-| 4 | 12, 26 | Piano release, key-up, Soft Release, Dyn Comp, Unison, String Res | b, a, c, e | 272 piano; 45 of 79 piano-only over 10 dB in tail; String Res 223; Dyn Comp 71 | Key-up level and Dyn Comp law are default ([piano-release-flips](piano-release-flips.md); 5 effect programs clamp a few samples). Release time, shaped release, Soft Release and Unison stay opt-in (not validated); resonance voices opt-in (A/B open); 2026-12-26: the shaped release takes Clav LFO Wah 6.8 to 0.4 and Amped Phase Clav 3.8 to 0.8 |
+| 4 | 12, 26 | Piano release, key-up, Soft Release, Dyn Comp, Unison, String Res | b, a, c, e | 272 piano; 45 of 79 piano-only over 10 dB in tail; String Res 223; Dyn Comp 71 | Dyn Comp law is default; the key-up level is opt-in again since D1760 ([piano-keyup-release-swell](piano-keyup-release-swell.md), [piano-release-flips](piano-release-flips.md); 5 effect programs clamp a few samples). Release time, shaped release, Soft Release and Unison stay opt-in (not validated); resonance voices opt-in (A/B open); 2026-12-26: the shaped release takes Clav LFO Wah 6.8 to 0.4 and Amped Phase Clav 3.8 to 0.8 |
 | 5 | 2 | Sample pitch, zone and loop: `--sample-pitch fw`, `--sample-loop-fw` | b, f | 119; wrong zone on about 26 % of voices by default; level median 0.09 dB | Flips. Loop decay and seam (#1556) and the release check (#1445) are merged |
 | 6 | 9 | B3 processor, scanner, Leslie | b, d, e | B3 24: level -3.7 to -1.4 dB median, colour 7.4 to 4.6 dB with processor and scanner | Flips; firmware Leslie over the 0.8 ms block; hand written equations for the generated Leslie files; single-note and percussion recordings; percussion step 12 to 14 dB over the LLE |
 | 7 | 7 | Reverb | b, e, f | 325 under the SHARC bounds rule, size not measured | `--fx-reverb-sharc-bounds` (D1243) undecided; tail and wet level need hardware. Firmware reverb, ring words and Spring colour are default |
@@ -34,15 +34,15 @@ Not ported outside the audio engine: MIDI and menu gaps (`ns4-m1dv`, in progress
 | Fault | Effect | State |
 |---|---|---|
 | Piano tap is a unity stand-in before the SMP post stage | Piano release, Wah, comp and amp cannot be judged; four SMP gate words never re-open | `ns4-d83b`; `--smp-gates` / `--piano-post-stage` hold the gates open |
-| FX cores run at half the firmware rate by default | FX comparisons skewed | `NS4_LLE_FX_FW_RATE=1` (D1520); some programs get worse |
-| Synth Amp Sim images; full-wet delay gives no echo | Wrong synth FX outliers | `NS4_LLE_FX_FIR=1` for the Amp images; PRU0 delay is opt-in `NS4_LLE_PRU_DELAY=1` (#1574, `ns4-orcl`). With it J3 Super Sawz sounds (score 2.4); RoomUpright Whl and DistantGrand stay silent (section 5) |
+| Native LP24 / HP24 amp on synth units is an octave low (found by the oracle at the firmware FX rate, now its default; `NS4_LLE_FX_FW_RATE=0` opts out) | HP24 / LP24 synth programs read 7 to 10 dB apart | Native port runs the pair at `F`, synth units run at `2F` ([lle-fx-defaults](lle-fx-defaults.md)); not fixed |
+| Synth Amp Sim images; full-wet delay gives no echo | Wrong synth FX outliers | the Amp images run by default (`NS4_LLE_FX_FIR=0` opts out, [lle-fx-defaults](lle-fx-defaults.md) s2); the PRU0 delay path runs by default (`NS4_LLE_PRU_DELAY=0` opts out, `ns4-orcl`) and J3 Super Sawz sounds (score 2.4); RoomUpright Whl and DistantGrand (piano) stay silent unless run with `--piano-post-stage` (stand-in, opt-in) |
 | 9 to 18 kHz on the firmware routing (was: native synth 26 dB, sample 22 dB under) | Mostly harness, fixed. Saw, pulse and triangle: native takes twice the firmware's increment, opt-in `--synth-osc-stage-rate`. Other waves and the organ not attributed | [synth-osc-stage-rate](synth-osc-stage-rate.md) |
 | One stand-in sample serves all sample layers | Sample rows unreliable | `ns4-jejc` |
 | The synth tap never releases (it reads ahead of the amp envelope, ASSUMED) | Release checks need the firmware routing. The dropped pedal near tick 20,190 is fixed (startup read of the pedal jack) | [lle-pedal-jack](lle-pedal-jack.md) |
-| Vox silent at the host without the opt-in FX route | Organ rows need the opt-in (`--fx-routing firmware`; `NS4_LLE_FW_ROUTING=1` in `lle_golden`) | `ns4-xic0`, [lle-piano-to-rotary](lle-piano-to-rotary.md) s3 |
+| Vox silent in `lle_golden` without `NS4_LLE_FW_ROUTING=1` (`lle_engine_run` takes the firmware routing by default, `--fx-routing assumed` opts out) | Golden organ rows need the opt-in | `ns4-xic0`, [lle-fx-defaults](lle-fx-defaults.md) s4 |
 | Piano and synth in one LLE run needs `--smp-gates` (the ARM settle job closes the post stage gates) | Mixed programs compare only with the stand-in | `ns4-d83b` (the real reopening path) |
-| Piano To Rotary silent without `NS4_LLE_TO_ROTARY=1` | Rotor Clav, Rotor EP need the opt-in; the bus is not in the firmware routing | [lle-piano-to-rotary](lle-piano-to-rotary.md) |
-| SMP ring: 2 of 4 units a pass at the default FX rate (all at `NS4_LLE_FX_FW_RATE=1`; the SY ring drops nothing since D1213); host scale unknown; the three-zone program's 1.7 semitones are most likely a 48 kHz read of a 43,402 Hz WAV | Levels are relative only | OQ89, OQ98, `ns4-7d2q` |
+| Piano To Rotary plays in the census by default (`NS4_LLE_TO_ROTARY=0` opts out); the FX to PNO wire is ASSUMED and the firmware routing has no rotary bus | Rotor Clav, Rotor EP | [lle-fx-defaults](lle-fx-defaults.md) s4, [lle-piano-to-rotary](lle-piano-to-rotary.md) |
+| SMP ring: all units reach FX at the firmware FX rate, the default (2 of 4 a pass with `NS4_LLE_FX_FW_RATE=0`; the SY ring drops nothing since D1213); host scale unknown; the three-zone program's 1.7 semitones are most likely a 48 kHz read of a 43,402 Hz WAV | Levels are relative only | OQ89, OQ98, `ns4-7d2q` |
 | Live LLE: clock domains, inter-chip latency, message timing, DAC edge | Not a real time or absolute reference | `ns4-lla4` to `ns4-lla9` |
 
 ## 3. Needs a hardware recording (e)
@@ -70,6 +70,7 @@ Native core against the LLE over the 384 factory programs, v1.66, MIDI 60 veloci
 |---|---|
 | Code | `main` `3332c278`. [D1595](../decisions/D1595-five-synth-switches-default.md) (four synth switches default) merged after it and is **not** in these numbers; section 5.3 shows what each of the four moves |
 | Oracle | `NS4_LLE_FX_FW_RATE=1`, `NS4_LLE_FX_FIR=1`, `NS4_LLE_TO_ROTARY=1`; `NS4_LLE_PRU_DELAY` off |
+| After this run | `main` made the FX rate, FX FIR, PRU delay and firmware routing LLE defaults ([lle-fx-defaults](lle-fx-defaults.md)) and set the piano key-up level back to opt-in (D1760). Neither is in these numbers; the PRU delay was off here |
 | Like-for-like run | every piano program in the default configuration, as on 2026-12-24 |
 | Main run | the like-for-like run with piano-only programs replaced by a `--piano-post-stage` run (their own level median) |
 | Score | worst of level/3, colour/4, tail/10, width/10 dB after the level offset; 1 or under is inside every limit; "large gap" is 3 or more |
@@ -198,7 +199,7 @@ Level, colour, tail and width are native minus LLE in dB with effects on.
 
 ### 5.6 Not scored: oracle silent
 
-The main run has 5 programs with a silent LLE render and 5 silent on both sides; the like-for-like run 3 and 5. The causes of 2026-12-26 were not traced again (`NS4_LLE_PRU_DELAY`, To Rotary in the post-stage run, full-wet delay).
+The main run has 5 programs with a silent LLE render and 5 silent on both sides; the like-for-like run 3 and 5. The causes were not traced again. On 2026-12-26 they were: no To Rotary in the post-stage run (Rotor Clav, Rotor EP), the PRU delay path being off (J3 Super Sawz) and the full-wet delay of two pianos in the bus tap configuration ([lle-fx-defaults](lle-fx-defaults.md) s3).
 
 ## Implications
 

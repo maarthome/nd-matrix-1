@@ -25,9 +25,11 @@ pub const PSTICK_DEFAULT_RANGE: u8 = 2;
 pub const PSTICK_RANGE_LIST: [i8; 10] = [1, 2, 3, 4, 5, 7, 10, 12, -12, -24];
 /// Smallest selectable range: one semitone.
 /// VERIFIED: first entry of [`PSTICK_RANGE_LIST`].
+/// Checked by `tests::range_list_is_the_firmware_string_list`.
 pub const PSTICK_MIN_RANGE: u8 = 1;
 /// Largest positive selectable range.
 /// VERIFIED: last positive entry of [`PSTICK_RANGE_LIST`] (`12 semi`).
+/// Checked by `tests::range_list_is_the_firmware_string_list`.
 pub const PSTICK_MAX_RANGE: u8 = 12;
 
 impl Stage4Engine {

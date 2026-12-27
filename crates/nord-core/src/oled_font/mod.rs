@@ -14,6 +14,7 @@ pub use install::{font, install_from_env, install_from_path, installed};
 ///
 /// VERIFIED: `bank0_CODE` load base `0xC0000000`, `docs/research/arm-oled-render.md` header; the
 /// pointer fields of the font objects are absolute addresses inside it.
+/// Checked by `tests::the_real_update_file_gives_the_fonts_in_any_version`.
 pub const LOAD_BASE: u32 = 0xC000_0000;
 /// Address of the array of UI font pointers in OS v1.66 (`locate.rs` finds it in others).
 ///
@@ -21,6 +22,7 @@ pub const LOAD_BASE: u32 = 0xC000_0000;
 /// (`python tools/arm_panel.py fonts target/fw_unpacked/bank0_CODE.bin`), 17 of 17 decode.
 pub const FONT_TABLE: u32 = 0xC029_E5AC;
 /// Number of entries of [`FONT_TABLE`] (VERIFIED, same command).
+/// Checked by `tests::the_real_update_file_gives_the_fonts_in_any_version`.
 pub const FONT_COUNT: usize = 17;
 /// Address of the drawbar bar font in OS v1.66 (9 px tall; its characters `0`..`8` are the brown / black
 /// drawbars at heights 1..9, `9`..`A` the white ones; `88AA09009` = `8 8 8 8 0 0 0 0 0`).
@@ -76,6 +78,7 @@ impl Font {
     ///
     /// VERIFIED: sum of the advances minus 1 when the last glyph's final column is empty, equal to
     /// `TEXT_MEASURE` `0xC001B9D0` on all 18 fonts (`arm_panel.py oracle`, "all equal").
+    /// Checked by `tools/arm_panel.py` (`oracle`, all fonts equal).
     pub fn text_width(&self, text: &str) -> usize {
         let chars: Vec<u32> = text
             .chars()
@@ -95,6 +98,7 @@ impl Font {
     /// Calls `lit(x, y)` for every lit pixel of `text` with its top-left at `(x0, y0)`; returns the
     /// x after the text. Same geometry as the firmware blitter `0xC004064C` (VERIFIED, same
     /// command as [`Font::text_width`]).
+    /// Checked by `tools/arm_panel.py` (`oracle`, all fonts equal).
     pub fn for_each_pixel(
         &self,
         text: &str,
