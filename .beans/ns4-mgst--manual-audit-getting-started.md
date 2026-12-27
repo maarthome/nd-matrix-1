@@ -45,5 +45,5 @@ Synth-only rows (M16-*, the arpeggiator rows of p.17): the Synth session. Rows o
 
 ## Summary of Changes
 - `Stage4Engine::set_layer_monitor` (`engine/layer_monitor.rs`) and the `SOLO` chip (`modern_ui/layer_solo.rs`).
-- Tests in `modern_ui/getting_started_tests.rs`, `modern_ui/layer_solo/tests.rs`, `audio/callback.rs`.
+- Tests in `modern_ui/getting_started_tests.rs`, `modern_ui/layer_solo.rs`, `audio/callback.rs`.
 - 25 rows now tested.
