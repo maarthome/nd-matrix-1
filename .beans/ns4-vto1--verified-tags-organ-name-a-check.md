@@ -20,7 +20,7 @@ Every VERIFIED tag is true and testable.
 - [x] Only organ lines leave the baseline
 
 ## Out of Scope
-The three constants PR 1764 changes (`PERC_ON_DRY_GAIN`, `SMOOTH_KEEP`, `OUTPUT_LEVEL`).
+Changing constant values (PR 1764 does that for three decimal copies).
 
 ## Summary of Changes
-173 of 176 entries removed from `tools/verified-baseline.txt`. New tests in `organ/image_word_tests.rs`, `farfisa_fw`, `percussion_fw_env`. Record: [organ-verified-tags](../docs/research/organ-verified-tags.md).
+All 176 organ entries removed from `tools/verified-baseline.txt`. New tests in `organ/image_word_tests.rs`, `farfisa_fw`, `percussion_fw_env`. Record: [organ-verified-tags](../docs/research/organ-verified-tags.md).

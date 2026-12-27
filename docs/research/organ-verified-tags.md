@@ -43,9 +43,17 @@ Not mutated: tags backed only by a tool run, a fingerprint or a whole-table comp
 | `rotor_arm::LIST_ENTRIES` = 21 | EMPIRICAL | one LLE memory peek; the Python harness lists 17 |
 | `vibrato_link::level_for_scanner`, `scanner::pipe_bank_vibrato` | ASSUMED | the argument was read from a listing; only the call sites repeat |
 
-## Left in the baseline
+## Decimal copies
 
-`PERC_ON_DRY_GAIN`, `vibrato_bank::SMOOTH_KEEP` and `vox_source::OUTPUT_LEVEL` are decimal copies one or more ulp from the firmware word. PR 1764 replaces the values and adds their tests.
+No organ line is left in the baseline. Three constants are decimal copies of a firmware word and are tagged with a stated tolerance.
+
+| Constant | Word | Distance |
+|---|---|---|
+| `PERC_ON_DRY_GAIN` 0.7 | `0x3F333332` (ARM edit capture) | 1 ulp |
+| `vibrato_bank::SMOOTH_KEEP` 0.99 | `0x3F7D70A3` (PNO image) | 1 ulp |
+| `vox_source::OUTPUT_LEVEL` 0.61989 | `0x3F1EB100` (boot capture) | 1.7e-6 |
+
+PR 1764 replaces these with the exact words.
 
 ## Not covered
 

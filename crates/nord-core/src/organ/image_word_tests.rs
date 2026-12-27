@@ -246,3 +246,43 @@ fn the_vox_gain_step_is_the_immediate_of_the_output_stage() {
     let immediate = (parcel(0x24_5476) << 16) | parcel(0x24_5478);
     assert_eq!(immediate, (super::vox_output::GAIN_STEP as f32).to_bits());
 }
+
+/// Distance of two floats of one sign, in units of the last place.
+fn ulps(a: f32, bits: u32) -> u32 {
+    a.to_bits().abs_diff(bits)
+}
+
+#[test]
+fn the_dry_gain_is_within_one_ulp_of_the_arm_edit_capture() {
+    let csv = include_str!("../../../../docs/research/data/arm-edit-capture-detail.csv");
+    let row = csv
+        .lines()
+        .find(|l| l.contains("Edt_Org_Preset_kB3PercEnable,1,") && l.contains(",0xb44c0,"))
+        .expect("the capture of percussion on");
+    let word = row.rsplit(',').next().expect("w2").trim_start_matches("0x");
+    let word = u32::from_str_radix(word, 16).expect("hex");
+    assert!(ulps(super::percussion_fw_gain::PERC_ON_DRY_GAIN, word) <= 1);
+}
+
+#[test]
+fn the_smoothing_keep_factor_is_within_one_ulp_of_the_image_words() {
+    let Some(sram) = pno_sram() else { return };
+    for dm in [0x9_59AD, 0x9_59AE] {
+        let word = ldr::dm_word(&sram, dm);
+        assert!(
+            ulps(super::vibrato_bank::SMOOTH_KEEP, word) <= 1,
+            "DM {dm:#x}"
+        );
+    }
+}
+
+#[test]
+fn the_vox_output_level_is_within_2e_6_of_the_captured_boot_word() {
+    let mut machine = super::b3_bass_fw::Machine::new();
+    machine.load_image(B3_INSTALL_DELTA);
+    let word = f32::from_bits(machine.rd(0x9_5FD1));
+    assert!(
+        (super::vox_source::OUTPUT_LEVEL - word).abs() < 2e-6,
+        "{word}"
+    );
+}

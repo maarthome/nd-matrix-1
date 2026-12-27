@@ -295,9 +295,6 @@ crates/nord-core/src/oled_font/mod.rs :: const LOAD_BASE :: no check named
 crates/nord-core/src/oled_font/mod.rs :: const WIDTH :: no check named
 crates/nord-core/src/oled_font/mod.rs :: fn for_each_pixel :: no check named
 crates/nord-core/src/oled_font/mod.rs :: fn text_width :: no check named
-crates/nord-core/src/organ/percussion_fw_gain.rs :: const PERC_ON_DRY_GAIN :: no check named
-crates/nord-core/src/organ/vibrato_bank.rs :: const SMOOTH_KEEP :: no check named
-crates/nord-core/src/organ/vox_source.rs :: const OUTPUT_LEVEL :: no check named
 crates/nord-core/src/os_update/mod.rs :: //! :: no check named
 crates/nord-core/src/piano.rs :: field firmware_string_res :: no check named
 crates/nord-core/src/piano.rs :: field firmware_timbre_gain :: no check named

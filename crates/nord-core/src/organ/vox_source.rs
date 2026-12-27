@@ -23,6 +23,8 @@ use super::vox_sines::{VoxSines, BUCKETS};
 /// the default pedal value `Fnc_Swell = 100`: sender `0xC0223B90` writes `520 v^2 * 2^-23`
 /// (`output_level::swell_word`, `docs/research/organ-output-law.md` section 2), not the layer
 /// level. The engine's own pedal (neutral = full) replaces it under `OutputLevel::Firmware`.
+/// This decimal is within 2e-6 of the word:
+/// `the_vox_output_level_is_within_2e_6_of_the_captured_boot_word`.
 pub(super) const OUTPUT_LEVEL: f32 = 0.619_89;
 
 /// Vox tone source state (all arrays preallocated).

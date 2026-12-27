@@ -11,8 +11,8 @@
 
 use super::{OrganLayer, OrganModel};
 
-/// VERIFIED: `f32::from_bits(0x3F333332)` = 0.7, the `DM 0xB44C0` the ARM sends with Normal
-/// percussion on (`organ/b3_perc_fw.rs::perc_block`, oracle ratio 0.700000 in `perc_oracle.rs`).
+/// VERIFIED (within 1 ulp; `the_dry_gain_is_within_one_ulp_of_the_arm_edit_capture`): 0.7, the word
+/// `0x3F333332` at `DM 0xB44C0` the ARM sends with Normal percussion on (`organ/b3_perc_fw.rs::perc_block`, oracle ratio 0.700000 in `perc_oracle.rs`).
 /// Using it for Soft too is the legacy behaviour (`--legacy-b3-percussion-soft-dry`).
 pub(super) const PERC_ON_DRY_GAIN: f32 = 0.7;
 
