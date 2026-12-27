@@ -103,6 +103,7 @@ mod render;
 mod render_va;
 mod run_switches;
 mod sample_dyn;
+mod sample_eq;
 mod sample_fade_in;
 mod sample_follow;
 mod sample_loop;
@@ -110,6 +111,7 @@ mod sample_osc;
 pub mod sample_preset;
 mod sample_unison;
 mod sound_init;
+mod string_release;
 mod strip_map;
 mod strip_path;
 #[cfg(test)]
@@ -124,6 +126,8 @@ mod tests_fw_rare_golden;
 mod tests_fw_shape_switch;
 #[cfg(test)]
 mod tests_osc_ctrl_env_velocity;
+#[cfg(test)]
+mod tests_sound_change;
 pub use arp_order::{extra_notes, zigzag_index, MAX_RANGE_EXTRA_THIRDS};
 use dsp::unison_pan;
 pub use dsp::{poly_blep, ZdfFilter, FM_RATIOS};
@@ -189,6 +193,7 @@ pub use perf::{
     ClockDivision, GatePattern, PerfState, PATTERN_PRESETS, PATTERN_PRESET_COUNT,
     PATTERN_PRESET_MAX,
 };
+pub use sample_eq::{sample_eq_status, SampleEqTables};
 pub use sample_osc::{SampleInterpolation, SAMPLE_INTERPOLATION};
 pub use strip_map::{
     attack_index, attack_seconds, cutoff_hz_from_word, decay_index, decay_seconds,
@@ -513,8 +518,13 @@ pub struct SynthLayer {
     /// On by default (`--legacy-synth-fw-lfo-gen` turns it off): the firmware's LFO wave phases, S&H generator, one-pole
     /// smoother and the program's Master Clock sync (`fw_lfo.rs`, spec s5.1).
     pub fw_lfo_gen: bool,
+    /// VERIFIED: a program with LFO Master Clock sync runs its stored division, `floor(17 raw / 128)`
+    /// (`docs/research/synth-lfo-law.md` s3, all 128 values). Opt-in
+    /// (`--synth-lfo-clock`, D1558); off, the stored free rate runs. Needs no `fw_lfo_gen`.
+    /// Checked by `a_synced_program_runs_its_division_without_the_generator`.
+    pub lfo_program_clock: bool,
     /// Master Clock division `0..=16` of the loaded program's LFO, `None` when it runs free. Read
-    /// only with `fw_lfo_gen`.
+    /// with `lfo_program_clock` or `fw_lfo_gen`.
     pub lfo_clock_bin: Option<u8>,
     /// On by default (D1595, `--legacy-synth-filter-drive`): the firmware's Filter Drive stage after the filter (strip chain only,
     /// `fw_voice_drive.rs`).
@@ -614,6 +624,11 @@ pub struct SynthLayer {
     /// The SY's sample loop (`sample_loop.rs`): ring taps over the loop end, and strokes with a
     /// decay field loop and fade. Opt-in (`--sample-loop-fw`).
     pub sample_loop_fw: bool,
+    /// Rows of the firmware's per-voice sample EQ ([`Self::set_sample_voice_eq`]); `None` plays
+    /// samples without the band.
+    sample_eq: Option<Arc<SampleEqTables>>,
+    /// The String samples' special release of OS v1.30 (`string_release.rs`). Off by default.
+    pub sample_string_release: bool,
     strip_cache: Option<(StripKey, StripParams)>,
     ctrl_counter: u32,
     pub pulse_width: f32,
@@ -817,6 +832,15 @@ pub struct SynthLayer {
 
     // Pre-decoded multisample instrument (`SAMPLES` mode)
     sample_sound: Option<Arc<SynthSampleSound>>,
+    /// The bank loaded before the last change, while voices still read it. It stays until the
+    /// next change, so the audio thread never drops the last reference.
+    retired_sample: Option<Arc<SynthSampleSound>>,
+    /// `--legacy-sound-change-cut`: a new bank stops every voice.
+    ///
+    /// VERIFIED (ARM harness, `tools/arm_program_switch.py`,
+    /// `docs/research/program-change-voices.md`): a program change writes no word of a sounding
+    /// voice and sends its release at key up.
+    pub cut_on_sound_change: bool,
     /// Shared sinc kernels for `SAMPLES` playback, built at construction (TD-08).
     sinc_kernels: Arc<crate::sinc::SincKernelSet>,
 
@@ -874,6 +898,7 @@ impl SynthLayer {
             fw_lfo_unipolar: false,
             fw_lfo_gen: false,
             lfo_phase: 0.0,
+            lfo_program_clock: false,
             lfo_clock_bin: None,
             fw_filter_drive: false,
             fw_drive_filter_off: false,
@@ -904,6 +929,8 @@ impl SynthLayer {
             sample_zone_fw: false,
             sample_deemphasis: false,
             sample_loop_fw: false,
+            sample_eq: None,
+            sample_string_release: false,
             fw_fm_voice: false,
             ..Self::new(sample_rate)
         }
@@ -957,6 +984,7 @@ impl SynthLayer {
             fw_lfo_law: true,
             fw_lfo_unipolar: true,
             fw_lfo_gen: true,
+            lfo_program_clock: false,
             lfo_clock_bin: None,
             fw_filter_drive: true,
             fw_drive_filter_off: false,
@@ -982,6 +1010,8 @@ impl SynthLayer {
             firmware_restrike: false,
             sample_deemphasis: true,
             sample_loop_fw: false,
+            sample_eq: None,
+            sample_string_release: false,
             osc_shape_category: false,
             strip_cache: None,
             ctrl_counter: 0,
@@ -1089,6 +1119,8 @@ impl SynthLayer {
             perf: PerfState::default(),
 
             sample_sound: None,
+            retired_sample: None,
+            cut_on_sound_change: false,
             sinc_kernels: sample_osc::shared_sinc_kernels(),
 
             voices: vec![SynthVoice::default(); SYNTH_POOL_VOICES],
@@ -1116,10 +1148,30 @@ impl SynthLayer {
         &mut self,
         sound: Option<Arc<SynthSampleSound>>,
     ) -> Option<Arc<SynthSampleSound>> {
-        for v in &mut self.voices {
-            v.active = false;
+        let same = match (&self.sample_sound, &sound) {
+            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+            _ => false,
+        };
+        if same {
+            return std::mem::replace(&mut self.sample_sound, sound);
         }
-        std::mem::replace(&mut self.sample_sound, sound)
+        // Voices that play no sample end, as do those of an even older bank.
+        let keep = !self.cut_on_sound_change;
+        let kept = |v: &SynthVoice| keep && v.active && !v.retired && v.reads_bank;
+        if !self.voices.iter().any(kept) {
+            // a bank already retired keeps its voices
+            for v in &mut self.voices {
+                v.active &= keep && v.retired;
+            }
+            return std::mem::replace(&mut self.sample_sound, sound);
+        }
+        for v in &mut self.voices {
+            let keeps = kept(v);
+            v.active = keeps;
+            v.retired = keeps;
+        }
+        let old = std::mem::replace(&mut self.sample_sound, sound);
+        std::mem::replace(&mut self.retired_sample, old)
     }
 
     /// Returns the name of the currently loaded multisample sound, if any.
