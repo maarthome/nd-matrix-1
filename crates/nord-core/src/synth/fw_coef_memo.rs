@@ -49,7 +49,7 @@ impl FwCoefMemo {
         resonance: f32,
         sample_rate: f32,
     ) -> FwCoefs {
-        self.get_with(kind, cutoff_hz, resonance, sample_rate, true)
+        self.get_with(kind, cutoff_hz, resonance, sample_rate, false)
     }
 
     /// [`FwCoefs::from_params_with`] for these inputs, recomputed only when an input changed.

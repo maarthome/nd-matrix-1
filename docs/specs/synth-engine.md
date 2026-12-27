@@ -146,7 +146,7 @@ Not done: `0x1253BD`, the `kFltType` to stage selection for the other types (res
 
 **Host rate of the Ladder24 (D1600).** Three things were fixed per sample and are now fixed in Hz, equal to the 48 kHz values: the DC blocker of the feedback path (8.3 Hz), the lowest section pole of the table (7.8 Hz), and the cutoff ceiling of `cutoff_to_r` (`0.49 x min(fs, 48000)` = 23,520 Hz, all filter kinds). A 44.1 kHz host keeps its own lower ceiling of 21,609 Hz. 48 kHz is bit identical (`LadderCoefs::at_host_rate`).
 
-**Ladder24 below 48 kHz (D1731).** A cutoff above `0.49 fs` on a host under 48 kHz runs the ladder with the words of `2 fs`, twice per sample (held input, second output), so its corner stays that of a 48 kHz host. ASSUMED converter shape; 48 kHz and above are unchanged. `--legacy-synth-ladder-oversample` and `--legacy-all` restore the single step.
+**Ladder24 below 48 kHz (D1731, opt-in `--synth-ladder-oversample`).** With the switch, a cutoff above `0.49 fs` on a host under 48 kHz runs the ladder with the words of `2 fs`, twice per sample (held input, second output), so its corner stays that of a 48 kHz host. ASSUMED converter shape; 48 kHz and above are unchanged. It is not the default because the response steps at the threshold: measured on a 44.1 kHz host, a cutoff move from 21,600 to 21,620 Hz shifts a tone by up to about 7 dB (D1731).
 
 ### 4.2 Firmware strip chain (`SynthLayer::chain = FirmwareStrip`, default since the D22 flip)
 

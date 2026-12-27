@@ -161,9 +161,9 @@ fn open_ladder_db(co: &crate::synth::fw_filter::FwCoefs, tone: f32, fs: f32) -> 
     10.0 * (sum / n as f64).log10() as f32
 }
 
-/// D1731 opt-out: with the switch off an open ladder has the words of the single step, bit for bit.
+/// D1731: without the switch an open ladder has the words of the single step, bit for bit.
 #[test]
-fn the_oversample_opt_out_keeps_the_single_step_bit_for_bit() {
+fn without_the_oversample_switch_the_single_step_is_bit_for_bit() {
     use crate::synth::fw_coef_memo::FwCoefMemo;
     use crate::synth::fw_filter::{cutoff_to_r, FwFilterType, TablePos};
     use crate::synth::fw_ladder::LadderCoefs;
@@ -178,11 +178,17 @@ fn the_oversample_opt_out_keeps_the_single_step_bit_for_bit() {
     assert!(!off.ladder.oversample);
     // the memo keys on the switch too
     assert!(
-        memo.get(FwFilterType::Ladder, 30_000.0, 0.5, 44_100.0)
+        memo.get_with(FwFilterType::Ladder, 30_000.0, 0.5, 44_100.0, true)
             .ladder
             .oversample
     );
-    assert!(!SynthLayer::legacy(44_100.0).fw_ladder_oversample);
+    assert!(
+        !memo
+            .get(FwFilterType::Ladder, 30_000.0, 0.5, 44_100.0)
+            .ladder
+            .oversample
+    );
+    assert!(!SynthLayer::new(44_100.0).fw_ladder_oversample);
 }
 
 /// D1731: only a cutoff above the host's ceiling and below 48 kHz's runs the ladder twice per
@@ -191,7 +197,7 @@ fn the_oversample_opt_out_keeps_the_single_step_bit_for_bit() {
 fn an_open_ladder_above_the_host_ceiling_runs_at_twice_the_rate() {
     use crate::synth::fw_filter::{cutoff_to_r, FwCoefs, FwFilterType, TablePos};
     use crate::synth::fw_ladder::LadderCoefs;
-    let co = |cut, fs| FwCoefs::from_params(FwFilterType::Ladder, cut, 0.5, fs);
+    let co = |cut, fs| FwCoefs::from_params_with(FwFilterType::Ladder, cut, 0.5, fs, true);
     let open = co(30_000.0, 44_100.0);
     assert!(open.ladder.oversample);
     for (cut, fs) in [

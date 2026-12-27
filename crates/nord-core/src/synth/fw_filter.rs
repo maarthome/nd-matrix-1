@@ -280,11 +280,11 @@ impl FwCoefs {
         resonance: f32,
         sample_rate: f32,
     ) -> Self {
-        Self::from_params_with(kind, cutoff_hz, resonance, sample_rate, true)
+        Self::from_params_with(kind, cutoff_hz, resonance, sample_rate, false)
     }
 
-    /// [`Self::from_params`] with the D1731 path chosen: `oversample` off steps an open ladder
-    /// once per sample at every host rate, as before (`--legacy-synth-ladder-oversample`).
+    /// [`Self::from_params`] with the D1731 path chosen: `oversample` on
+    /// (`--synth-ladder-oversample`) steps an open ladder twice per sample below 48 kHz.
     #[inline]
     pub fn from_params_with(
         kind: FwFilterType,
