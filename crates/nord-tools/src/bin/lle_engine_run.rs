@@ -198,11 +198,7 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
         (build_chips(&images)?, None)
     };
     if let Some(smp) = &sample {
-        if a.sample.chain {
-            sample::chain_sy(&mut chips, smp)?;
-        } else {
-            sample::feed_sy(&mut chips, smp, &layer_samples)?;
-        }
+        a.sample.attach(&mut chips, smp, &layer_samples)?;
     }
     let names: Vec<String> = chips.iter().map(|c| c.name.clone()).collect();
     let _ = writeln!(

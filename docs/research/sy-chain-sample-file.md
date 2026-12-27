@@ -40,7 +40,7 @@ The PCM feed plays zeros past the stroke data (`pcm_feed.rs`) and has no loop, s
 
 ## Implications
 
-- `--sy-chain` is the better oracle for sample notes longer than their stroke: use it for loop and release checks.
+- `--sy-chain` keeps sounding past the end of a stroke, where the PCM feed plays zeros. Whether what it plays there is the right loop is not shown (s2), so it is not yet a reference for loop or release checks.
 
 ## Follow-ups
 

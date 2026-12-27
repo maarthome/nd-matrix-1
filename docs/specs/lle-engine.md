@@ -60,9 +60,11 @@ Nodes are registered by `(comm, core)`; a missing image just leaves its messages
 
 The three SPI read routines are answered inside `Machine` (`install_dsp_return`, installed by `Arm0`): layer 1 the SY idle voice mask, layer 2 the shadow of every word the ARM itself sent (`DspReturn::observe`, fed by `drain_messages_into`), else 0. The live-chip layer is opt-in and one tick late (below). **Not ported:** the initial-image layer, and a synchronous read from inside the ARM hook (the engine runs the ARM first and the DSP afterwards).
 
-### SY voices the DSP reports idle (opt-in, D1456)
+### SY sample chain (opt-in)
 
-**SY sample chain (opt-in).** `lle_engine_run --sample FILE --sy-chain` loads the file, laid out as on flash, as the SY's external memory (`sample_pcm::flash_words`); the SY reads and unpacks it through its own external-port chain, with no PCM feed and no staging fill ([sy-chain-sample-file](../research/sy-chain-sample-file.md)).
+`lle_engine_run --sample FILE --sy-chain` loads the file, laid out as on flash, as the SY's external memory (`sample_pcm::flash_words`); the SY reads and unpacks it through its own external-port chain, with no PCM feed and no staging fill ([sy-chain-sample-file](../research/sy-chain-sample-file.md)).
+
+### SY voices the DSP reports idle (opt-in, D1456)
 
 `LleEngine::set_sy_voice_free` (`sy_voice_free.rs`, `lle_engine_run --sy-voice-free`, default off) reads the SY node's idle mask `DM(0x92196..7)` after each tick and marks idle in the ARM return model every voice whose bit went from 0 to 1, whatever ended the voice. Without it a voice the DSP ends itself (a sample that runs out) stays busy for the ARM. The mask address and the frame loop that rebuilds it are VERIFIED (`tools/check_sy_return.py`); using its rising edges is a model choice (ASSUMED): a level copy would free a voice the ARM has just prepared, before the DSP processed the message. Limits: one tick of extra latency; a voice prepared and ended between two reads shows no edge; the release mask is not read, since the ARM polls it inside the tick that sends PREPARE.
 

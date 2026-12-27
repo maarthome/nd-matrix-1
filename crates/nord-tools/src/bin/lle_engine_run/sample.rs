@@ -88,6 +88,21 @@ impl SampleOpts {
         self.bind_after.unwrap_or(SAMPLE_BIND_TICK)
     }
 
+    /// Gives the `sy` chip `sample`: through its own chain with `--sy-chain`, else as the decoded
+    /// PCM feed.
+    pub fn attach(
+        &self,
+        chips: &mut [nord_lle::engine::ChipNode],
+        sample: &[u8],
+        layers: &[(usize, Vec<u8>)],
+    ) -> Result<(), String> {
+        if self.chain {
+            chain_sy(chips, sample)
+        } else {
+            feed_sy(chips, sample, layers)
+        }
+    }
+
     /// The sample bytes, read now (`None` without `--sample`).
     pub fn read(&self) -> Result<Option<Vec<u8>>, String> {
         if self.file.is_none() && self.bind_after.is_some() {
@@ -178,8 +193,13 @@ fn voice_feeds(fallback: Vec<f32>, zones: Zones) -> Vec<PcmFeed> {
 }
 
 /// `--sy-chain`: lays `sample` out as the `sy` chip's flash for its external-port chain, which
-/// also switches the PCM feed and the staging fill off. `Err` when no chip is named `sy`.
+/// also switches the PCM feed and the staging fill off. `Err` when the file is not an `.nsmp4`
+/// with a stroke, or when no chip is named `sy`.
 pub fn chain_sy(chips: &mut [nord_lle::engine::ChipNode], sample: &[u8]) -> Result<(), String> {
+    let inst = Nsmp4Instrument::parse(sample).map_err(|e| format!("--sy-chain: {e:?}"))?;
+    if inst.strokes.is_empty() {
+        return Err("--sy-chain: the sample has no stroke".into());
+    }
     let words = flash_words(sample);
     let mut fed = false;
     for c in chips.iter_mut().filter(|c| c.name == "sy") {
@@ -262,7 +282,18 @@ mod tests {
         o.file = Some("s".into());
         o.layers.push((1, "t".into()));
         assert!(o.read().unwrap_err().contains("no --sample-layer"));
-        assert!(chain_sy(&mut [], &[]).unwrap_err().contains("SY chip"));
+        let bad = chain_sy(&mut [], b"nope").unwrap_err();
+        assert!(bad.starts_with("--sy-chain: "), "{bad}");
+    }
+
+    #[test]
+    fn the_chain_flag_takes_the_chain_path_and_without_it_the_feed_runs() {
+        let mut o = SampleOpts::default();
+        let feed = o.attach(&mut [], b"nope", &[]).unwrap_err();
+        assert!(!feed.contains("--sy-chain"), "{feed}");
+        assert_eq!(take(&mut o, "--sy-chain", "unused"), Ok(true));
+        let chain = o.attach(&mut [], b"nope", &[]).unwrap_err();
+        assert!(chain.starts_with("--sy-chain: "), "{chain}");
     }
 
     #[test]
