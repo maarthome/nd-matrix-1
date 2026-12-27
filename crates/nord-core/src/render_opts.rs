@@ -673,6 +673,9 @@ pub struct FirmwareOptions {
     pub piano_smp_ring: bool,
     /// `--sample-loop-fw`: `SynthLayer::sample_loop_fw`, see `render_opts_sample_loop` (opt-in).
     pub sample_loop_fw: bool,
+    /// `--sample-string-release`: `SynthLayer::sample_string_release`, see
+    /// `render_opts_string_release` (opt-in).
+    pub sample_string_release: bool,
     /// `--firmware-piano-layer-law` / `--legacy-piano-layer-law`: the piano layer fader follows
     /// `(v / 127)^2` (VERIFIED end to end on the ARM sender, default since D281; the legacy flag
     /// and `--legacy-all` restore the linear fader).
@@ -1049,6 +1052,7 @@ impl Default for FirmwareOptions {
             piano_fx1_front: false,
             piano_smp_ring: false,
             sample_loop_fw: false,
+            sample_string_release: false,
             piano_layer_law: true,
             fx_defaults: false,
             fx_defaults_reset: false,
@@ -1339,6 +1343,7 @@ impl FirmwareOptions {
             piano_fx1_front: false,
             piano_smp_ring: false,
             sample_loop_fw: false,
+            sample_string_release: false,
             piano_layer_law: true,
             fx_defaults: false,
             fx_defaults_reset: false,
@@ -1747,6 +1752,7 @@ impl FirmwareOptions {
         o.piano_chain_scale |= has("--firmware-piano-chain");
         o.piano_smp_ring |= has("--piano-smp-ring");
         o.sample_loop_fw |= has("--sample-loop-fw");
+        o.sample_string_release |= has("--sample-string-release");
         o.piano_layer_law |= has("--firmware-piano-layer-law");
         if has("--legacy-piano-layer-law") {
             o.piano_layer_law = false;
@@ -2207,6 +2213,7 @@ impl FirmwareOptions {
         crate::render_opts_piano_fx1::apply_piano_fx1_front(engine, self.piano_fx1_front);
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
+        crate::render_opts_string_release::apply_string_release(engine, self.sample_string_release);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
         engine.piano_b.firmware_layer_law = self.piano_layer_law;
         engine.synth_layer_law = self.synth_layer_law;
@@ -2412,6 +2419,7 @@ impl FirmwareOptions {
         crate::render_opts_piano_fx1::apply_piano_fx1_front(engine, self.piano_fx1_front);
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
+        crate::render_opts_string_release::apply_string_release(engine, self.sample_string_release);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
         engine.piano_b.firmware_layer_law = self.piano_layer_law;
         engine.synth_layer_law = self.synth_layer_law;
@@ -3095,6 +3103,9 @@ impl FirmwareOptions {
         }
         if self.sample_loop_fw {
             parts.push("sample-loop-fw".into());
+        }
+        if self.sample_string_release {
+            parts.push("sample-string-release".into());
         }
         if !self.piano_layer_law {
             parts.push("legacy-piano-layer-law".into());

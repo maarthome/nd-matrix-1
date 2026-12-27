@@ -67,6 +67,8 @@ pub struct SynthVoice {
     pub(super) loop_heads: [super::sample_loop::LoopHead; 4],
     /// Fast Atk fade-in of the note (`sample_fade_in.rs`).
     pub sample_fade_in: super::sample_fade_in::FadeIn,
+    /// Second release gain of a String sample (`string_release.rs`).
+    pub(super) string_release: super::string_release::VoiceStringRelease,
     pub sample_step: f64,
     /// Pitch following of a `SAMPLES` voice (`sample_follow.rs`).
     pub(super) sample_follow: super::sample_follow::SampleFollow,
@@ -125,6 +127,7 @@ impl Default for SynthVoice {
             uni_sample_pos: [0.0; 4],
             loop_heads: Default::default(),
             sample_fade_in: Default::default(),
+            string_release: Default::default(),
             sample_step: 1.0,
             sample_follow: Default::default(),
             sample_unison: None,

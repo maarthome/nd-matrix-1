@@ -65,7 +65,7 @@ Verdicts:
 
 | Lead | Verdict | Finding | Port |
 |---|---|---|---|
-| v1.30 string release | **FW** how it is enabled; DSP envelope **Open** | `\0sty` byte 95 = 1 (with one of bytes 92..94) turns it on; bytes 96..104 are three per-key curves. The parser (`0xC01D2440`) makes the third curve replace the release; the other two go to a second per-key table (`DM 0xB19C8`, sender `0xC01BBE4C`) read at note-on by PNO core 2 (pc `0x12055A`). Once (parser), static listing (DSP) | Only the release knob is ported. The second stage is not |
+| v1.30 string release | **FW** | `\0sty` byte 95 = 1 (with one of bytes 92..94) turns it on; bytes 96..104 are three per-key curves. The parser (`0xC01D2440`) makes the third curve replace the release; the other two go to a second per-key table (`DM 0xB19C8`, sender `0xC01BBE4C`) read at note-on by PNO core 2 (pc `0x12055A`). Once (parser), static listing (DSP) | Ported, opt-in `--sample-string-release` ([sample-string-release](sample-string-release.md)) |
 | v1.30 "56 voices for Sample Synth" | **Open** | The ARM allocator has lists capped at 48, 48 and 56; which voice class gets the 56 is not shown. The engine's 48 was measured with analog programs ([synth-voice-pool](synth-voice-pool.md)) | None |
 | v1.52 Vox treble | **FW** | the drawbar 9 tone tables first appear in v1.52 and are the same through v1.66 (image comparison, once) | Already ported (`organ/vox_output.rs`) |
 | v1.52 Vox key onset | **FW** | the stagger table first appears in v1.52 | Already ported (`organ/vox_timeline.rs`) |
@@ -90,7 +90,7 @@ Verdicts:
 
 ## Follow-ups
 
-1. Trace the string release envelope on PNO core 2 (note-on `0x12055A`, table `DM 0xB19C8`), then port it.
+1. Done: the string release on PNO core 2 ([sample-string-release](sample-string-release.md)).
 2. Run the sample voice allocator with a bound sample (56 voice list, v1.60 rules).
 3. Port KB Sync `Soft`, the external clock smoothing and the Farfisa key stagger.
 4. Commit checks for the rows marked "once" that get ported.
