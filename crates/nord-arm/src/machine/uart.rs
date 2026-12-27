@@ -19,7 +19,8 @@ const IIR: u32 = 0x08;
 const RBR: u32 = 0x00;
 /// ASSUMED beyond bit 0 of `LSR`: `LSR` `0x60` idle (THRE, TEMT) / `0x61` data ready; `IIR` `0x01`
 /// idle / `0x04` rx data (TI UART TRM). Bit 0 is what the ISR tests (VERIFIED,
-/// `keybed-link.md` F3, `nord-lle` `tests/fw_values_panel.rs`).
+/// `keybed-link.md` F3, `nord-lle` `tests/fw_values_panel.rs`,
+/// `the_uart_set_up_and_its_receive_interrupt_match_the_keybed_model`).
 const LSR_IDLE: u32 = 0x60;
 const LSR_READY: u32 = 0x61;
 const IIR_IDLE: u32 = 0x01;

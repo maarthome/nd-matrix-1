@@ -91,6 +91,7 @@ impl OrganModel {
     ///
     /// VERIFIED: the model to routine map (string pool `0xC02C75F4`, chain step `0xC022F060`,
     /// `docs/research/organ-model-paths.md`). ASSUMED: the value order matches the UI order.
+    /// Check: `tools/arm_model_paths.py` (routine slots of models 0..5).
     pub const fn firmware_value(self) -> u8 {
         match self {
             Self::B3 => 0,
@@ -111,6 +112,7 @@ impl OrganModel {
     /// out with `OrganLayer::legacy_b3`; the generator `0x121BBE` is VERIFIED, its host is the
     /// open item of OPEN-QUESTIONS). The Farfisa tone source is not located, so it keeps the
     /// `Legacy` model (ASSUMED).
+    /// Check: `tools/arm_model_paths.py` (routine slots of models 0..5).
     pub const fn default_tone_source(self) -> ToneWheelSource {
         match self {
             Self::Pipe1 | Self::Pipe2 => ToneWheelSource::Firmware,
@@ -129,6 +131,7 @@ impl OrganModel {
 /// CORRECTION (`docs/research/organ-model-paths.md`, VERIFIED): the 92-wheel bank is installed by
 /// the firmware organ models Pipe1 / Pipe2 only. The earlier attribution to the B3 model is
 /// disproved; the bank algorithm, ladder and weights stay VERIFIED against the SHARC oracle.
+/// Checks: `tools/arm_model_paths.py`, `rust_bank_matches_python_reference_model`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum ToneWheelSource {
     /// Pick the source from the model ([`OrganModel::default_tone_source`]).
@@ -139,6 +142,7 @@ pub enum ToneWheelSource {
     /// Algorithm and ladder VERIFIED; the role is the Pipe organ bank (models Pipe1 / Pipe2).
     /// Forcing it on `B3` is an experiment only (attribution disproved); Vox and Farfisa ignore
     /// it (they use `Legacy`).
+    /// Checks: `tools/arm_model_paths.py`, `rust_bank_matches_python_reference_model`.
     Firmware,
     /// Pre-bank waveform: float phase, Hammond gear ratios, sine plus ad hoc low-wheel harmonics
     /// (ASSUMED).
@@ -153,6 +157,7 @@ pub enum ToneWheelSource {
     /// `legacy_b3` opts out). The per-key weights and per-note amplitudes of the
     /// firmware are not modelled yet (`docs/research/b3-generator.md`). Applies to `B3` only; the
     /// other models fall back to `Legacy`.
+    /// Check: `steps_match_the_oracle_fits`.
     B3Wheels,
     /// Farfisa generator `0x122A71` of PNO core 1: 12 top-octave phase accumulators with an 8 or 9
     /// row octave ladder of soft pulse waves (`farfisa_wheels.rs`, spec section 3.1.8). Opt-in: the

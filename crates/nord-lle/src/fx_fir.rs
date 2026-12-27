@@ -13,7 +13,8 @@
 //! VERIFIED: the values, from the listing of the FX images (`sharc-disasm core1_sram.bin 0x242462
 //! 0x2424c0`, `core2_sram.bin 0x242420 0x242450`) and their static `DM(0xB0D15)` words.
 //! ASSUMED: the chain finishes before the next pass of either core.
-//! Checked by `src/fw_values_dsp_tests.rs`.
+//!
+//! Check: `the_fx_images_hold_the_fir_chain_heads_and_core_2_reads_core_1s_counter`.
 
 use crate::arm::ArmHost;
 use crate::engine::LleEngine;
@@ -43,7 +44,7 @@ pub fn fingerprint_tag(value: Option<&str>) -> Option<&'static [u8]> {
 }
 
 /// VERIFIED (core 1 `0x2424AA`): the chain head core 1 writes to `FIR0_CHNPTR`.
-/// Checked by `src/fw_values_dsp_tests.rs`.
+/// Check: `the_fx_images_hold_the_fir_chain_heads_and_core_2_reads_core_1s_counter`.
 pub(crate) const HEAD_CORE1: u32 = DMA_BASE | 0x0B_08F4;
 /// The same TCB of core 2, in the DMA view core 2 publishes (its static `DM(0xB0D15)`).
 pub(crate) const HEAD_CORE2: u32 = DMA_BASE | 0x2B_08F4;
@@ -51,7 +52,7 @@ pub(crate) const HEAD_CORE2: u32 = DMA_BASE | 0x2B_08F4;
 const LINK: u32 = 0x0B_0D15;
 /// VERIFIED (core 2 `0x2425CC..0x2425EE`): core 2 kicks only while its pass counter minus one equals
 /// the low bits of core 1's, read through the core window at this byte address...
-/// Checked by `src/fw_values_dsp_tests.rs`.
+/// Check: `the_fx_images_hold_the_fir_chain_heads_and_core_2_reads_core_1s_counter`.
 pub(crate) const PEER_COUNT: u32 = 0x282C_0504;
 /// ...which is this DM word of core 1 (`0x282C0000 + 4o` is `DM(0xB0000 + o)`).
 pub(crate) const PASS_COUNT: u32 = 0x0B_0141;

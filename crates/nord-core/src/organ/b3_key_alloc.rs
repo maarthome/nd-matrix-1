@@ -22,6 +22,7 @@ use super::drawbar::FIRMWARE_DRAWBAR_CURVE;
 /// Keys with partials, `24..=108`.
 ///
 /// VERIFIED: wheels and tapers of keys 24..=108 equal the booted ARM item (research s2).
+/// Checks: `the_fixed_script_writes_what_the_arm_writes`, `tools/arm_b3_alloc_oracle.py`.
 const FIRST_KEY: usize = 24;
 const KEY_COUNT: usize = 85;
 /// Words of each window; word 0 is wheel 24.
@@ -29,8 +30,10 @@ const KEY_COUNT: usize = 85;
 /// VERIFIED: the window writes equal the ARM's (`the_fixed_script_writes_what_the_arm_writes`).
 const WORDS: usize = W1_WORDS;
 /// VERIFIED: the range the ARM folds the percussion wheels into, as [`fold`].
+/// Checks: `the_fixed_script_writes_what_the_arm_writes`, `tools/arm_b3_alloc_oracle.py`.
 const FIRST_WHEEL: i32 = 24;
 /// VERIFIED: as [`FIRST_WHEEL`].
+/// Checks: `the_fixed_script_writes_what_the_arm_writes`, `tools/arm_b3_alloc_oracle.py`.
 const TOP_WHEEL: i32 = 102;
 /// Semitones of the 3rd harmonic above the 2nd.
 ///
@@ -42,14 +45,17 @@ const THIRD: i32 = 7;
 /// VERIFIED: percussion levels `[127, 0]` or `[0, 127]` (research s2, `tools/arm_b3_alloc_oracle.py`).
 const PERC_LEVEL: u32 = 127;
 /// VERIFIED (research s3): the percussion item's contact delays come this many ticks later.
-const PERC_DELAY: u32 = 100;
+/// Check: `the_percussion_contact_delay_is_the_immediate_of_the_key_down`.
+pub(super) const PERC_DELAY: u32 = 100;
 /// VERIFIED (research s3): gain above the soft clip of the drawbar item and of the percussion one.
-const CLIPPED: [u32; 2] = [0x7F_C000, 0x75_FE00];
+/// Check: `the_soft_clip_gains_are_literals_of_the_gain_routine`.
+pub(super) const CLIPPED: [u32; 2] = [0x7F_C000, 0x75_FE00];
 /// Percussion gate (`DM 0xB44C2`): 0 from the first key, this word after the last key-up (D465).
 ///
 /// VERIFIED: the gate writes equal the ARM's (`tools/arm_b3_alloc_oracle.py`).
 pub(super) const GATE: u32 = 0xB_44C2;
 /// VERIFIED: as [`GATE`].
+/// Check: `the_fixed_script_writes_what_the_arm_writes`.
 pub(super) const GATE_RELEASED: u32 = 0x3400_0000;
 
 /// A percussion wheel folded by octaves into `24..=102`.

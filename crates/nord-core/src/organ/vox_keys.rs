@@ -19,6 +19,8 @@ pub(super) const SLOT_OFFSETS: [i32; 20] = [
 /// VERIFIED: the level slots read after boot (`keydown-zones.md` section 5, "Level slots in the
 /// default program"); the other 16 slots hold 0. The drawbar to slot mapping is
 /// [`DRAWBAR_SLOTS`].
+/// Checks: `the_default_slots_are_those_of_the_first_four_drawbars`,
+/// `tools/arm_vox_flags.py verify`.
 #[cfg(test)]
 pub(super) const DEFAULT_SLOTS: [usize; 4] = [0, 2, 5, 10];
 
@@ -27,6 +29,7 @@ pub(super) const DEFAULT_SLOTS: [usize; 4] = [0, 2, 5, 10];
 /// VERIFIED: the weight message of a key row with one flagged slot is `0x3E7D70A0` = 0.24749994
 /// (capture of model 1, 24 notes, at the positions of `keydown-organ-keys.csv`); two folded slots
 /// send `0x3EFD70A0` (twice).
+/// Checks: `tools/arm_zone_capture.py organ --models 1`, `tools/arm_vox_flags.py verify`.
 #[cfg(test)]
 pub(super) const SLOT_LEVEL: f32 = 2_076_180.0 / 8_388_608.0;
 
@@ -46,6 +49,7 @@ pub(super) const DRAWBAR_LEVEL_FIXED: [u32; 9] = [
 /// Level slots written by drawbar index 0..8 (`0xC0228E00` jump table, VERIFIED listing,
 /// `docs/research/organ-vox-start-state.md` section 4); index 7 writes none and index 8 is the
 /// tone word, not a level.
+/// Check: `tools/arm_vox_slots.py` (slots of the 9 jump table cases).
 pub(super) const DRAWBAR_SLOTS: [&[usize]; 9] = [
     &[0],
     &[2],
@@ -177,6 +181,12 @@ mod tests {
         let mut u = [0.0f32; ROWS];
         add_key(&mut u, 60, &one);
         assert_eq!(u[84], 0.5);
+    }
+
+    #[test]
+    fn the_default_slots_are_those_of_the_first_four_drawbars() {
+        let slots: Vec<usize> = DRAWBAR_SLOTS[..4].concat();
+        assert_eq!(slots, DEFAULT_SLOTS);
     }
 
     /// The level table at `0xC0443AF4 + 0x278` and the jump table of the setter `0xC0228E00`

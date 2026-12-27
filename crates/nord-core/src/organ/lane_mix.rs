@@ -36,6 +36,7 @@ pub fn keep_for_rate(fs: f32) -> f32 {
 /// Gains `[g5, g6, g7, g8]` programmed for a vibrato-enable level.
 ///
 /// VERIFIED: level 1 sends [`GAINS_DETUNED`], any other level [`GAINS_EXACT`] (`0xC022D9F0`).
+/// Check: `tools/organ_oracle_audio.py verify` (both gain sets).
 pub fn gains_for(level: VibratoLevel) -> [u32; 4] {
     if level.detuned() {
         GAINS_DETUNED

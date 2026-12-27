@@ -33,6 +33,7 @@ pub(super) const UNIT: f32 = 127.0 / 524_288.0;
 ///
 /// VERIFIED: located in both images, content identical (fingerprint below); v1.66 holds a literal
 /// pointer to it at `0xC00227A8`.
+/// Check: `the_arm_tables_are_found_in_both_os_versions`.
 const OFFSETS: [usize; 2] = [0x28_09DC, 0x28_0D44];
 /// FNV-1a 64 of the block (a check value, not firmware content).
 const TABLE_FNV: u64 = 0x99f0_e638_465a_178c;

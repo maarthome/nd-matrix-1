@@ -7,6 +7,7 @@
 //! native default also ignores the velocity, checked here. The piano follows velocity (about
 //! 10 dB between velocity 40 and 127), so an organ that followed it would change the organ minus
 //! piano balance: `docs/research/organ-level-hardware-balance.md` section 5.
+//! Checks: `default_organ_level_ignores_the_velocity_on_every_engine`, `tools/arm_zone_capture.py organ`.
 
 use super::OrganModel;
 use crate::engine::Stage4Engine;

@@ -14,6 +14,7 @@ use super::weights::{targets, wheel_of, WheelWeights};
 /// no check in the tree) that the
 /// MIDI key path of the firmware does not: the B3, Vox and Pipe1 organ words are identical for
 /// velocity 1, 32, 64, 100 and 127 (`docs/research/keydown-zones.md` section 4).
+/// Check of the firmware side: `tools/arm_zone_capture.py organ` (same words at every velocity).
 pub fn velocity_for_gain(gain: f32) -> u8 {
     (gain.clamp(0.0, 1.0) * 127.0).round().clamp(1.0, 127.0) as u8
 }

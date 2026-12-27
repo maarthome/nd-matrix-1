@@ -85,6 +85,7 @@ pub(super) fn alu_flags(op: i32, v: u64) -> (bool, bool) {
 /// VERIFIED: `lt` and `gt` against `sharc-chain` in the B3 processor `0x121E2B` (`if gt r4=r3`,
 /// `if lt f4=f1-f1`): `b3_bass_fw::tests` oracle goldens, `a_loud_b3_chord_is_bit_exact_against_
 /// the_oracle_hash` for `gt` (research s21).
+/// Check: `b3_processor_is_bit_exact_against_the_oracle_golden`.
 pub(super) const fn cond_ok(cond: i32, an: bool, az: bool) -> bool {
     match cond {
         1 => an && !az,

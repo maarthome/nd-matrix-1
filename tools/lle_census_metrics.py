@@ -60,6 +60,9 @@ def flags_of(row: dict, oracle: str = "") -> str:
     if ran_with("NS4_LLE_FX_FIR"):
         # the oracle ran the synth cabinet with all its taps
         limits = [x for x in limits if x != "synth_amp_model"]
+    if ran_with("NS4_LLE_TO_ROTARY") and fc.tapped(row):
+        # the piano bus tap configuration ran the Leslie
+        limits = [x for x in limits if x != "piano_to_rotary"]
     if ran_with("NS4_LLE_PRU_DELAY") and not fc.tapped(row):
         # the delay memory ran (the piano bus tap configuration has no PRU path)
         limits = [x for x in limits if x != "delay_full_wet"]

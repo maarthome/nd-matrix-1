@@ -33,7 +33,7 @@ pub const READ_SITE: u32 = 0xC022_8394;
 pub const REVERB_LEN_READ_SITES: [u32; 2] = [0xC011_738C, 0xC011_7770];
 /// VERIFIED (same listing): the `spi_count_check` address of v1.66, the only image this read
 /// site belongs to.
-/// Checked by `tests/fw_values_arm.rs`.
+/// Check: `the_pool_count_and_reverb_length_sites_call_the_spi_word_read`.
 const V166_COUNT_CHECK: u32 = 0xC022_81F0;
 
 /// Whether `NS4_LLE_BOOT_POOLS` is set to anything but `0`.

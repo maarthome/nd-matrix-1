@@ -45,6 +45,19 @@ fn the_pool_count_and_reverb_length_sites_call_the_spi_word_read() {
 }
 
 #[test]
+fn the_routines_the_host_calls_or_hooks_are_function_entries() {
+    let Some(mut a) = boot() else { return };
+    let m = &mut a.machine;
+    let flush = nord_lle::display::flush_address(m).expect("known OS");
+    for at in [PUMP_FN, nord_lle::fx_install_at::UNIT_COMMIT, flush] {
+        // `push {.., lr}` (`stmdb sp!`): an address one word off is not an entry
+        let word = m.read32(at);
+        assert_eq!(word >> 16, 0xE92D, "{at:#x}: {word:#x}");
+        assert_ne!(word & 1 << 14, 0, "{at:#x} does not save lr");
+    }
+}
+
+#[test]
 fn the_channel_table_names_the_master_clock_words() {
     let Some(mut a) = boot() else { return };
     let m = &mut a.machine;

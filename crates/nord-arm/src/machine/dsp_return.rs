@@ -33,8 +33,8 @@ const RELEASE_MASK: u32 = 0x9219A;
 /// `0x1C07B0` to `0x1C083C`), and the ARM then polls the release bit.
 const PREPARE_STATE: u32 = 0x1C07CD;
 /// VERIFIED: the voice state words that leave the release state (go, reset, idle): each clears the
-/// release bit of a prepared voice on the v1.66 SY image (`lle_image_checks`; voice with no bound
-/// sample).
+/// release bit of a prepared voice on the v1.66 SY image (`nord-lle` `tests/lle_image_checks.rs`,
+/// `the_sy_voice_masks_follow_the_state_messages`; voice with no bound sample).
 pub const LEAVE_RELEASE_STATES: [u32; 3] = [0x1C084C, 0x1C0794, 0x1C07B0];
 /// VERIFIED: SY voice count, the frame loop's `LCNTR` (`0x1C071F`). Check:
 /// `python tools/check_sy_return.py`.
@@ -47,9 +47,10 @@ pub const STATE_BASE: u32 = 0x92414;
 pub const STATE_STRIDE: u32 = 0x38;
 /// VERIFIED: the states that set the idle bit (idle `0x1C07B0` and reset), on the v1.66 SY image:
 /// after PREPARE each of them sets the voice's bit again (`cargo test -p nord-lle --test
-/// lle_image_checks`, voices 0, 33 and 55).
+/// lle_image_checks the_sy_voice_masks_follow_the_state_messages`, voices 0, 33 and 55).
 pub const IDLE_STATES: [u32; 2] = [0x1C07B0, 0x1C0794];
-/// VERIFIED: PREPARE and go leave the idle bit clear (same test).
+/// VERIFIED: PREPARE and go leave the idle bit clear
+/// (`the_sy_voice_masks_follow_the_state_messages`).
 pub const BUSY_STATES: [u32; 2] = [0x1C07CD, 0x1C084C];
 
 /// One read the ARM made (kept only while [`DspReturn::log_cap`] is non-zero).
