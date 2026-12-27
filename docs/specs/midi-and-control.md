@@ -97,11 +97,11 @@ Source: manual OS v1.6x Appendix II (p.68-70), Bank Select p.57, Dev group p.62.
 | `7` | Volume pedal (Dev group) | `0..127` | `pedals.volume` (master gain) | EMPIRICAL number p.62; gain law `ASSUMED`; a change goes through the one-pole the firmware has on the CC7 gate words, 0.005 per DSP pass, about 9 ms (`VERIFIED`, `engine/volume_smooth.rs`; `--legacy-master-volume-step` steps it) |
 | `8` | Layer Scene | `0..63` Scene I, `64..127` Scene II | `scene.scene_2_active` | EMPIRICAL p.68 |
 | `11` | Control / Expression Pedal (Morph Source 2) | `0..127` | morph | EMPIRICAL p.62 |
-| `13`, `14` | Organ Layer A / B level | `0..127` | not wired | EMPIRICAL number p.68-70 (plain CCs, not NRPN) |
+| `13`, `14` | Organ Layer A / B level | `0..127` | `layer_levels` base of that layer (morph offsets stay) | VERIFIED number and raw value ([midi-cc-firmware](../research/midi-cc-firmware.md)) |
 | `16`..`24` | Organ Drawbars 1-9 (`16'` .. `1'`) | `0..127` (quantized `0..8`) | organ | EMPIRICAL p.68 |
 | `32` | Bank Select LSB: Program (Bank A..D) and Synth presets `0..3`, Live / Piano / Organ presets `0` | `0..3` | tracked, see 2b | EMPIRICAL p.57 (the previous table said `0..7`) |
-| `34`, `63` | Piano Layer A / B level | `0..127` | not wired | EMPIRICAL number p.68-70 |
-| `37`, `39`, `43` | Synth Layer B / C / A level | `0..127` | not wired | EMPIRICAL number p.68-70 |
+| `34`, `63` | Piano Layer A / B level | `0..127` | as above | VERIFIED, as above |
+| `37`, `39`, `43` | Synth Layer B / C / A level | `0..127` | as above | VERIFIED, as above |
 | `59` | Synth Filter Frequency | `0..127` | `synth_cutoff_morph[*].base` of all Synth layers | EMPIRICAL p.69 |
 | `60` | Synth Filter Resonance | `0..127` | `synth_morph[*].resonance.base` and the layers | EMPIRICAL p.69 |
 | `64` | Damper / Sustain Pedal | `0..127` | pedal | EMPIRICAL p.62 |
@@ -114,9 +114,29 @@ Source: manual OS v1.6x Appendix II (p.68-70), Bank Select p.57, Dev group p.62.
 | `120` | All Sound Off | `0` | channel mode, section 3.1 | Standard MIDI |
 | `123` | All Notes Off | `0` | channel mode, section 3.1 | Standard MIDI |
 
-Removed from the table because the manual contradicts them: `25` Organ Model (an NRPN, `2:16`), `40` Piano Model, `59` Filter Type, `100`..`106` layer levels, the old numbers `60` cutoff, `61` resonance, `82` rotary, `85` Scene II, `115` compressor, and the legacy `26`..`31` Organ Vibrato / Percussion, `42` / `44` / `45` Piano, `50` / `51` Synth osc, `71` / `72` Synth amp envelope, `91` / `94` Reverb / Delay numbers (Attack is 68, Release 71, Reverb Amount 113, Delay Dry/Wet 93). Only the Organ / Piano models are NRPN (`2:16`, `2:32-34`); the NRPN parameters are not decoded yet (`docs/OPEN-QUESTIONS.md`).
+Removed from the table because the manual contradicts them: `25` Organ Model (an NRPN, `2:16`), `40` Piano Model, `59` Filter Type, `100`..`106` layer levels, the old numbers `60` cutoff, `61` resonance, `82` rotary, `85` Scene II, `115` compressor, and the legacy `26`..`31` Organ Vibrato / Percussion, `42` / `44` / `45` Piano, `50` / `51` Synth osc, `71` / `72` Synth amp envelope, `91` / `94` Reverb / Delay numbers (Attack is 68, Release 71, Reverb Amount 113, Delay Dry/Wet 93). NRPNs are in section 3.0.
 
 ---
+
+#### 3.0 NRPN (`engine/midi_nrpn.rs`)
+
+Received on the Global channel when Type is CC & NRPN and Ctrl receives. As on the firmware, the value acts once both data bytes (CC6, CC38) have arrived, in either order, and the selection is then used up. A 7-bit value `v` sets `floor(v * n / 128)` of a setting with `n` values; data above 127 is ignored. The focused layer is taken as layer A (`ASSUMED`: the engine has no MIDI focus). VERIFIED (ARM run, [midi-cc-firmware](../research/midi-cc-firmware.md)): numbers, value law and data rules.
+
+| NRPN | Setting |
+|---|---|
+| 2:16 | Organ model (B3, Vox, Farfisa, Pipe 1, Pipe 2, B3 Bass) |
+| 2:18, 21, 22, 23 | Percussion on, third harmonic, fast, soft |
+| 2:40..44 | Piano unison, EQ / timbre, Dyn Comp, KB touch, String Res and Soft Release |
+| 3:16..19 | Synth voice mode, note priority, unison, vibrato mode |
+| 3:32, 33 | Osc envelope velocity, to pitch |
+| 3:48..51, 56, 64 | Filter on, drive, KB track, type, amp velocity, filter envelope velocity |
+| 3:73, 75, 80, 81 | Arp pattern on, zig zag, LFO shape, LFO destination |
+
+The value-to-choice order of each setting follows the program file decoders; only 3:16 was checked on the DSP. A piano or synth switch that the engine gates behind a program load or firmware option keeps that gate. In the plugin the host parameters can replace these settings, as for the level CCs below.
+
+**Plugin:** before a program load the host parameters are written on every block and replace a level set by CC, as they replace drawbar CCs; after a load it stays until the host moves a level.
+
+**Firmware map:** the ARM accepts many more controllers than this table, for example CC 45..58 and 68..81 (Synth parameters); the full measured list is [midi-cc-firmware](../research/midi-cc-firmware.md). The engine does not act on them.
 
 ### 3.1 Channel mode messages (`engine/channel_mode.rs`)
 
