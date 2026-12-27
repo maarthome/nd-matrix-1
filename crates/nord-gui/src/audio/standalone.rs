@@ -32,7 +32,7 @@ pub fn standalone_engine(sample_rate: f32) -> Stage4Engine {
 pub fn standalone_options(args: &[String]) -> Result<FirmwareOptions, String> {
     let mut options = FirmwareOptions::from_args(args)?;
     let legacy_all = args.iter().any(|a| a == "--legacy-all");
-    // The app starts without the synthetic B3 click (D0000): a noise burst the firmware does
+    // The app starts without the synthetic B3 click (D1945): a noise burst the firmware does
     // not have, well above the key transient of a hardware recording. `--organ-key-click on`
     // brings it back, `--legacy-all` keeps it.
     options.b3_click_burst = legacy_all;

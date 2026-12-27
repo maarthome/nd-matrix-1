@@ -52,7 +52,7 @@ Re-run on the same day (keys 48, 60, 72 and velocities 20, 127): the same raw fi
 | `0xC00C0444` is virtual slot 0 of a class whose vtable header is at `0xC02B06C8`. Its only reference in `bank0_CODE` is the vtable word `0xC02B06D0` (scan of every `B`, `BL` and literal word) | VERIFIED (static scan) |
 | It takes an operation code: 1 (load), 2, 4; others return at once | VERIFIED (disassembly, local) |
 | The function `0xC00C0A04` creates the objects and appends them to a list at offsets `+0xA4` (count) and `+0xA8` (entries) of the library object | VERIFIED (disassembly, local) |
-| A scan for functions that use immediate offsets `+0xA4` and `+0xA8` between `0xC0090000` and `0xC00D0000` finds only parameter copies, no walker of the list | EMPIRICAL (a walker using a computed offset or a base `lib+0xA4` is not found by this scan) |
+| A scan for functions that use immediate offsets `+0xA4` and `+0xA8` between `0xC0090000` and `0xC00D1945` finds only parameter copies, no walker of the list | EMPIRICAL (a walker using a computed offset or a base `lib+0xA4` is not found by this scan) |
 
 So the earlier result stands ([ffs-mount](ffs-mount.md) s6, s7): the caller of the load op is not found. Without it the firmware's own select takes another stroke (s10.6); the harness bind (`--library`) is what gives the results of section 1.
 

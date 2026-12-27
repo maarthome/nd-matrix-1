@@ -292,7 +292,7 @@ pub struct OrganLayer {
     pub legacy_b3: bool,
     /// Key-click transient on key-down / key-up (default on; off for oracle comparisons).
     pub key_click_enabled: bool,
-    /// The synthetic burst on the B3 model (default on). The app starts with it off (D0000):
+    /// The synthetic burst on the B3 model (default on). The app starts with it off (D1945):
     /// the firmware has no noise source there.
     pub b3_synthetic_click: bool,
     /// Global Sound/System menu settings (defaults are exact no-ops).

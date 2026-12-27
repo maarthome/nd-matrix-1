@@ -10,7 +10,7 @@ use std::f32::consts::TAU;
 impl OrganLayer {
     /// Whether a key event starts the burst below. Not on an active B3 processor stage: the
     /// stage makes the firmware's own key transient and the firmware has no noise source
-    /// (D1619). On the other B3 paths the app starts with it off (D0000).
+    /// (D1619). On the other B3 paths the app starts with it off (D1945).
     pub(super) fn synthetic_click_on(&self) -> bool {
         let b3 = self.model == OrganModel::B3;
         self.key_click_enabled && !self.b3_fw_active() && (!b3 || self.b3_synthetic_click)
