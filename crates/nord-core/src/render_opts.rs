@@ -2163,6 +2163,9 @@ impl FirmwareOptions {
         o.fx.delay_bus_scale |= has("--fx-delay-bus-scale");
         o.fx.wah_ped_rest |= has("--fx-wah-ped-rest");
         o.fx.pump_ped |= has("--fx-pump-ped");
+        if has("--legacy-pump-pedal") {
+            o.fx.pump_ped = false;
+        }
         o.fx.delay_time_fade |= has("--fx-delay-time-fade");
         o.fx.delay_fb_unit_rate |= has("--fx-delay-fb-rate");
         if has(crate::render_opts_synth_cab::FLAG) {
@@ -2273,6 +2276,8 @@ impl FirmwareOptions {
             c.firmware_fx.lp24 = self.fx.lp24;
             // On in the engine default (D380): `--legacy-mod-fx-laws` has to switch it off.
             c.firmware_fx.mod_fx_laws = self.fx.mod_fx_laws;
+            // On in the engine default (D1792): `--legacy-pump-pedal` has to switch it off.
+            c.firmware_fx.pump_ped = self.fx.pump_ped;
             // On in the engine default (D1208): `--legacy-clean-drive` has to switch it off.
             c.firmware_fx.clean_drive = self.fx.clean_drive;
             // On in the engine default (D1152): `--legacy-delay-fb-filter` has to switch it off.
@@ -3517,6 +3522,14 @@ impl FirmwareOptions {
         {
             parts.push("legacy-clean-drive".into());
         }
+        if !self.fx.pump_ped
+            && FirmwareFx::DEFAULT.pump_ped
+            && !parts
+                .iter()
+                .any(|p| p == "legacy-fx-ports" || p == "legacy-mod2")
+        {
+            parts.push("legacy-pump-pedal".into());
+        }
         if self.fx.delay_loop_latency_units {
             parts.push("fx-delay-loop-latency-units".into());
         }
@@ -3527,7 +3540,6 @@ impl FirmwareOptions {
             (self.fx.delay_line, "fx-delay-line"),
             (self.fx.delay_bus_scale, "fx-delay-bus-scale"),
             (self.fx.wah_ped_rest, "fx-wah-ped-rest"),
-            (self.fx.pump_ped, "fx-pump-ped"),
             (self.fx.delay_fb_flam, "fx-delay-fb-flam"),
             (self.fx.delay_time_fade, "fx-delay-time-fade"),
             (self.fx.synth_cab, "fx-synth-cab"),
