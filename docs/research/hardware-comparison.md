@@ -102,6 +102,8 @@ Run 2026-11-28, `main` @ `21f199a2` plus this branch, one run per segment. Colum
 | pad_chord | 5.05 / +2.30 / -0.66 | silent: 421,004 frames, all zero |
 | farfisa_chord | 4.67 / +1.70 / -1.02 | silent: 82,464 frames, all zero |
 
+2026-12-26 re-run: one LLE row is scored (`lead_note`); the other three are still silent ([pc-bean-items](pc-bean-items.md) s7).
+
 LLE-run facts (VERIFIED by the run, `lle.log` of each segment): ARM0 boots from OS v1.66, the seven DSP cores boot, the note-on and note-off go through the UART2 ring, the run ends without a fault, and every node input and output peak is 0.0 with 0 non-finite words (for example the 2.35 s piano run: 56,400 ticks, digest `2d190e5d696622cf`). The ARM ran its factory-EEPROM default program, not the segment's program: the helper does not build an EEPROM image with the recalled program yet, which only matters once the engine makes sound.
 
 Reading of the fast-engine numbers (EMPIRICAL; one clip each, estimated notes, so each is a pointer, not a verdict):
