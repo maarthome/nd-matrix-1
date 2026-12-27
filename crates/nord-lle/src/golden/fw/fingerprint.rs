@@ -125,8 +125,9 @@ impl FirmwareWorld {
             parts.push(b"boot_ports");
         }
         if synth_tap {
-            // a pin made with the synth voice tap (unity-gain stand-in) is another run
-            parts.push(b"synth_tap");
+            // a pin made with the synth voice tap is another run; the tag names the read point
+            // (the strip buses behind the amp; pins of the older record tap do not compare)
+            parts.push(b"synth_tap bus");
         }
         if master_clock {
             // a fed Master Clock position lets an arpeggiator step: another run
