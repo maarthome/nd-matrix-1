@@ -111,5 +111,6 @@ The first pass measured the screen without that theme (default egui spacing and 
 | 32 | Rotary stop select off the centre line of its chips | 1 pt | same centre line | same |
 | 33 | Banner dismiss button did not end where the top bar ends | 2 pt short | equal | `the_right_ends_of_the_bars_line_up` |
 | 34 | `HIDE KEYS` below the footer status line | 2 pt | same centre line | `the_footer_status_bar_is_on_one_line` |
+| 35 | A 1 pt pure white highlight on the dark theme fader cap read as a stray line (reported by the owner, [zoom](../img/gui/pp-fader-cap.png)) | on every layer fader | removed; drawbar caps had none | `the_cap_has_no_line_on_it` (`components/fader.rs`) |
 
 Not changed: controls under 24 pt (defect 20), and chip widths that follow their text and so fall on fractions of a point.
