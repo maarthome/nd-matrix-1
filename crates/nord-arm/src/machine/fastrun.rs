@@ -1,8 +1,9 @@
 //! Predecode cache and the cached run loop (`ns4-lle2` follow-up 1).
 //!
-//! [`CodeCache`] keeps one decoded page ([`crate::cpu::predecode::ArmPage`]) per 4 KiB page of guest code that the
-//! ARM-state loop has executed. A page is decoded as a whole when it is first run, together with
-//! the length of the straight-line run at every word (`Entry::run`). The page is flagged `HOOK_C`
+//! [`CodeCache`] keeps one decoded page ([`crate::cpu::predecode::ArmPage`]) per 4 KiB page of
+//! guest code that the ARM-state loop has executed. A page is decoded as a whole when it is first
+//! run, together with the length of the straight-line run at every word (`Entry::run`). The page
+//! is flagged `HOOK_C`
 //! in [`crate::mem::Mem`]; a store to it (or a code hook added on it) queues the page in
 //! `Mem::stale_code` and the loop drops the decode before it fetches again, so self-modifying code
 //! and late hooks stay exact. A page that has a decode is never hooked (hooking drops it).
