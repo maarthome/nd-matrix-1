@@ -87,6 +87,19 @@ LP12 and LP24 follow the LLE within 1.8 dB in level and 4 dB in the 2nd harmonic
 
 This table is the state of 2026-12-23, before the stage input was fed in chip units. The 2nd harmonic gap is closed (next section).
 
+### Re-check of the HighPass / BandPass gap (2026-12-26)
+
+`main` at `9cdbb32f`. One factory layer patched to PURE square, Unison off, cutoff knob 59, no resonance, envelope or tracking, key 56; h2 - h1 in dB over 80 to 180 ms (EMPIRICAL, one run each). Drive 0 / 1 / 2 / 3.
+
+| Filter | LLE | Native, `main` default | `--synth-filter-drive` | plus `--synth-filter-law 1.0` |
+|---|---|---|---|---|
+| LP12 | -89 / -24 / -18 / -15 | -89 at every step | -89 / -25 / -18 / -15 | -89 / -24 / -18 / -15 |
+| LP24 | -89 / -25 / -18 / -14 | -89 at every step | -89 / -26 / -19 / -15 | -89 / -25 / -18 / -14 |
+| HighPass | -76 / -9 / -5 / -4 | -80 at every step | -80 / -12 / -8 / -6 | -77 / -9 / -5 / -4 |
+| BandPass | -89 / -27 / -21 / -17 | -88 at every step | -88 / -28 / -22 / -18 | -88 / -27 / -21 / -16 |
+
+The 16 to 23 dB gap above came from the first port and is closed by the stage input unit ([synth-pluck-drive-units](synth-pluck-drive-units.md)): nothing is left to port. The default has no Drive harmonics until `--synth-filter-drive` is on by default (pull request 1595).
+
 ## Re-run of the HighPass and BandPass 2nd harmonic (2026-12-27)
 
 `main` `a2d52f47`, v1.66 images, default options (Filter Drive on since D1595). The program is the factory "Smooth Lead" with layer A patched (`tools/lle_level_patch.py`): ANALOG PURE square, OSC CTRL 0, Unison off, poly, cutoff knob 59, resonance 8, KB track off, amp envelope 0 / 127 / 20, no velocity, LFO, vibrato or effects; filter type and Drive changed. Key 56, velocity 100. LLE: `lle_engine_run --fx-routing firmware --master-clock`; native: `lle_census_native`. EMPIRICAL, one run each.
