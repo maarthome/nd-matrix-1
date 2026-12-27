@@ -26,6 +26,7 @@ fn dial_edit(layer: u8, index: usize, value: u8) -> SynthEdit {
     }
 }
 
+/// Adds the chip, and the dials of an Extern layer, to the current row.
 pub(super) fn show(
     ui: &mut Ui,
     state: &mut Stage4PanelState,
@@ -34,31 +35,29 @@ pub(super) fn show(
     sf: usize,
 ) {
     let layer = &mut state.synth_ui.layers[sf];
-    ui.horizontal(|ui| {
-        if chip_button(ui, "Extern", layer.extern_on, ACCENT_SYNTH)
-            .on_hover_text("EXTERN: this layer sends MIDI and makes no sound")
-            .clicked()
-        {
-            layer.extern_on = !layer.extern_on;
-            audio.send_command(AudioCommand::Synth(SynthEdit::Extern {
-                layer: sf as u8,
-                on: layer.extern_on,
-            }));
+    if chip_button(ui, "Extern", layer.extern_on, ACCENT_SYNTH)
+        .on_hover_text("EXTERN: this layer sends MIDI and makes no sound")
+        .clicked()
+    {
+        layer.extern_on = !layer.extern_on;
+        audio.send_command(AudioCommand::Synth(SynthEdit::Extern {
+            layer: sf as u8,
+            on: layer.extern_on,
+        }));
+        modern.dirty = true;
+    }
+    if !layer.extern_on {
+        return;
+    }
+    for (index, caption) in DIALS.iter().enumerate() {
+        ui.label(egui::RichText::new(*caption).size(9.0).color(TEXT_MUTED));
+        let dial = egui::DragValue::new(&mut layer.extern_vals[index]).range(0..=127);
+        if ui.add(dial).changed() {
+            let edit = dial_edit(sf as u8, index, layer.extern_vals[index]);
+            audio.send_command(AudioCommand::Synth(edit));
             modern.dirty = true;
         }
-        if !layer.extern_on {
-            return;
-        }
-        for (index, caption) in DIALS.iter().enumerate() {
-            ui.label(egui::RichText::new(*caption).size(9.0).color(TEXT_MUTED));
-            let dial = egui::DragValue::new(&mut layer.extern_vals[index]).range(0..=127);
-            if ui.add(dial).changed() {
-                let edit = dial_edit(sf as u8, index, layer.extern_vals[index]);
-                audio.send_command(AudioCommand::Synth(edit));
-                modern.dirty = true;
-            }
-        }
-    });
+    }
 }
 
 #[cfg(test)]

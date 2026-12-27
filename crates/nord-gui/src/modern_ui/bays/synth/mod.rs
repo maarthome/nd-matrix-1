@@ -111,7 +111,6 @@ pub fn render_synth_bay(
 
                 // Synth Main Content
                 ui.vertical(|ui| {
-                    extern_row::show(ui, state, modern, audio, sf);
                     let title = sound_title(&v);
                     synth_scope(ui, v.cutoff, v.resonance, v.detune, &title);
 
@@ -128,6 +127,8 @@ pub fn render_synth_bay(
                                 modern.synth_sub_tab = tab;
                             }
                         }
+                        ui.separator();
+                        extern_row::show(ui, state, modern, audio, sf);
                     });
 
                     let tab = match modern.synth_sub_tab {
