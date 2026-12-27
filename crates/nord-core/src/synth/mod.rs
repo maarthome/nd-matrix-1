@@ -502,6 +502,7 @@ pub struct SynthLayer {
     /// VERIFIED: a program with LFO Master Clock sync runs its stored division, `floor(17 raw / 128)`
     /// (`docs/research/synth-lfo-law.md` s3, all 128 values). Opt-in
     /// (`--synth-lfo-clock`, D1558); off, the stored free rate runs. Needs no `fw_lfo_gen`.
+    /// Checked by `a_synced_program_runs_its_division_without_the_generator`.
     pub lfo_program_clock: bool,
     /// Master Clock division `0..=16` of the loaded program's LFO, `None` when it runs free. Read
     /// with `lfo_program_clock` or `fw_lfo_gen`.
