@@ -1,6 +1,7 @@
 """Synth rules of the feature gap census (`program_gaps.py`).
 
-Context: `s` (the layer block), `loaded` (its sample loaded), `sustain` (its SUSTPED bit).
+Context: `s` (the layer block), `loaded` (its sample loaded), `sustain` (its SUSTPED bit),
+`hold` (program KB Hold on this layer), `pstick` (program stick routing or range differs).
 `ref` paths are under `crates/nord-core/src/` or `docs/`.
 """
 
@@ -69,8 +70,9 @@ SYNTH_RULES = (
         lambda s: mode(s, "Wavetable"), "synth_wave_bank",
     ),
     _rule(
-        "synth.osc.fm", N, "FM oscillator: placeholder two-operator voice", "synth/render.rs",
-        lambda s: mode(s, "Fm"), "synth_fw_fm",
+        "synth.osc.fm", A, "FM oscillator: default firmware voice, level and x assumed",
+        "synth/fw_fm/voice.rs",
+        lambda s: mode(s, "Fm"),
     ),
     _rule(
         "synth.osc.shape_saw", N, "SHAPE saw: plays a plain saw", "docs/decisions/D1291",
@@ -80,11 +82,14 @@ SYNTH_RULES = (
         "synth.osc.fallback", N, "SUB OSC 1-2, SYNC 0, SHAPE SINE 6: fallback wave",
         "cbin/synth_osc.rs",
         lambda s: analog(s, 1, 1, 2) or analog(s, 2, 0) or analog(s, 4, 6),
+        "synth_fw_rare_waves",
     ),
     # Osc Ctrl
     # Voices and pitch
     _rule(
-        "synth.unison.level", A, "Unison: assumed voice count and pan", "synth/render.rs",
+        "synth.unison.level", A,
+        "Unison off the stage waves and FM: pan and side from a recording, free phases",
+        "synth_tables.rs",
         lambda s: s["unison"] > 0 and not stage(s) and not mode(s, "Fm") and not mode(s, "Sample"),
     ),
     _rule(
@@ -92,17 +97,14 @@ SYNTH_RULES = (
         lambda s: s["unison"] > 0 and mode(s, "Sample"), "sample_pitch_fw",
     ),
     _rule(
-        "synth.unison.stage", N, "Unison ignored on ported stage waves", "synth/render.rs",
+        "synth.unison.stage", N, "Unison ignored on stage waves without an OS update file",
+        "docs/decisions/D1666",
         lambda s: s["unison"] > 0 and stage(s),
-        "synth_stage_unison",
+        "synth_stage_unison (on with an OS file)",
     ),
     _rule(
-        "synth.unison.fm", N, "Unison ignored on FM", "synth/render.rs",
-        lambda s: s["unison"] > 0 and mode(s, "Fm"), "synth_fm_unison",
-    ),
-    _rule(
-        "synth.mono", A, "Mono/Legato: engine voice logic", "synth/voice_alloc.rs",
-        mono_or_legato,
+        "synth.mono", A, "Plain Mono: envelope restart on an overlapping key not settled",
+        "docs/research/synth-voice-mode.md", lambda s: s["mono"] and not s["legato"],
     ),
     _rule(
         "synth.glide.sample", N, "Glide on a sample layer: no effect", "synth/render.rs",
@@ -119,12 +121,13 @@ SYNTH_RULES = (
     _rule(
         "synth.sample.pitch", A, "Sample playback (every sample layer): 12-TET step, assumed loops",
         "synth/voice_alloc.rs",
-        lambda s: mode(s, "Sample"), "sample_pitch_fw",
+        lambda s: mode(s, "Sample"), "sample_pitch_fw, sample_loop_fw",
     ),
     _rule(
-        "synth.sample.dynamics", A, "Sample No Dyn / Fast Attack: assumed values",
+        "synth.sample.dynamics", A, "Sample No Dyn / Fast Atk: velocity override and fixed skip",
         "synth/sample_dyn.rs",
         lambda s: mode(s, "Sample") and s["raw"]["smp_dynamic"] > 0,
+        "sample_pitch_fw",
     ),
     # Filter and envelopes
     _rule(
@@ -133,12 +136,14 @@ SYNTH_RULES = (
         lambda s: s["filter_on"], "synth_knob_words, synth_fw_cutoff",
     ),
     _rule(
-        "synth.filter.lp_hp", N, "LP+HP filter: plays as LP12", "cbin/synth_raw.rs",
-        lambda s: s["filter_on"] and s["raw"]["filter_type"] == 3, "synth_stage3",
+        "synth.filter.lp_hp", A, "LP+HP filter: modelled stage 0x1257B2, host rate mapping",
+        "synth/fw_stage3.rs",
+        lambda s: s["filter_on"] and s["raw"]["filter_type"] == 3,
     ),
     _rule(
-        "synth.filter.drive", N, "Filter drive: ignored", "docs/decisions/D1271",
-        lambda s: s["filter_on"] and s["filter_drive"] > 0, "synth_filter_drive",
+        "synth.filter.drive", A, "Filter drive: fitted table curves, one sample per table read",
+        "synth/fw_voice_drive.rs",
+        lambda s: s["filter_on"] and s["filter_drive"] > 0,
     ),
     _rule(
         "synth.filter.env_amount", A, "Filter envelope amount (not Ladder24): fitted 8 octave law",
@@ -150,7 +155,7 @@ SYNTH_RULES = (
     ),
     _rule(
         "synth.envelope.attack", A,
-        "Amp envelope (every synth layer): no velocity on the attack, 0.5 s decay floor",
+        "Amp envelope (every synth layer): no velocity on the attack",
         "docs/decisions/D1380",
         lambda s: True, "synth_fw_adr_law",
     ),
@@ -165,11 +170,6 @@ SYNTH_RULES = (
         "synth/render.rs", lfo, "synth_fw_lfo_gen",
     ),
     _rule(
-        "synth.lfo.unipolar", A, "Cutoff LFO: swing centred on the knob, the DSP's is unipolar",
-        "docs/decisions/D1242",
-        lambda s: lfo(s, "FilterCutoff"), "synth_lfo_unipolar",
-    ),
-    _rule(
         "synth.lfo.clock", N, "LFO Master Clock sync: ignored on load", "synth_params.rs",
         lambda s: s["lfo_mst_clk"] and lfo(s), "synth_fw_lfo_gen",
     ),
@@ -178,17 +178,26 @@ SYNTH_RULES = (
         lambda s: s["vibrato_mode"] > 0 and s["vibrato_amount"] > 0 and mode(s, "Sample"),
         "sample_pitch_fw",
     ),
+    # Performance and pan
+    _rule(
+        "synth.layer_pan", N, "Synth layer pan: stored, ignored", "synth/layer_pan.rs",
+        lambda s: s["pan"] != 0, "synth_layer_pan",
+    ),
+    _rule(
+        "synth.filter.drive_off", A, "Filter drive with the filter off: ignored", "synth/render.rs",
+        lambda s: not s["filter_on"] and s["filter_drive"] > 0, "synth_drive_filter_off",
+    ),
+    Rule(
+        "synth.kb_hold", N, "Program KB Hold: ignored", "engine/program_perf.rs",
+        lambda c: bool(c.get("hold")), "program_performance",
+    ),
+    Rule(
+        "synth.pstick", N, "Program pitch stick off or bend range other than 2: ignored",
+        "engine/program_perf.rs", lambda c: bool(c.get("pstick")), "program_performance",
+    ),
     # Arpeggiator
     _rule(
-        "synth.arp.walk", A, "Arp Random, ZigZag, Poly, Gate or KB Sync: engine logic",
-        "synth/arp.rs",
-        lambda s: arp(s)
-        and (
-            s["arp"]["mode"] != 0
-            or s["arp"]["direction"] == 3
-            or s["arp"]["zigzag"]
-            or s["arp"]["kb_sync"]
-        ),
-        "synth_arp_step_law (Arp and Poly only)",
+        "synth.arp.walk", A, "Arp Gate mode: open time from the LLE, ENV/RANGE hardness ignored",
+        "synth/perf.rs", lambda s: arp(s) and s["arp"]["mode"] == 2,
     ),
 )  # fmt: skip
