@@ -204,3 +204,5 @@ fn test_cabinet_variation_switch_redesigns_filters() {
     let b = tone_gain_db(&mut fx, 6000.0);
     assert!(b < a - 2.0, "variation must lower the treble: {a} -> {b}");
 }
+
+mod manual;
