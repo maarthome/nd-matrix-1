@@ -173,6 +173,11 @@ fn escape_and_cancel_abort_a_store() {
     let saved = app.modern.user_presets.len();
     app.escape();
     assert!(!app.modern.save_modal_open);
+    assert_eq!(
+        app.modern.user_presets.len(),
+        saved,
+        "Escape stored nothing"
+    );
     let mut app = App::new(View::Save);
     app.click("Cancel");
     assert!(!app.modern.save_modal_open);
@@ -245,8 +250,9 @@ fn the_delay_button_feedback_and_clock_reach_the_engine() {
     app.click("1/8");
     assert!(app.engine.fx_chains[0].delay_clock_sync);
     assert!(app.engine.fx_chains[0].mod1_sync_beats.is_none());
-    // the TEMPO knob shows the division while it follows the clock
-    app.rect("1/8");
+    // the TEMPO knob shows the division while it follows the clock: the Delay box and the readout
+    app.frame(Vec::new());
+    assert_eq!(app.texts.iter().filter(|(t, _)| t == "1/8").count(), 2);
     app.click("DELAY");
     assert!(!app.engine.fx_chains[0].delay_enabled);
 }
