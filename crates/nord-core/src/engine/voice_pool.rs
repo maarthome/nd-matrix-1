@@ -40,8 +40,9 @@ impl Stage4Engine {
     /// Cuts what the three layers sound beyond the pool, oldest released first. The switch is
     /// engine wide (`render_opts` sets all three layers): with any layer on, every layer's voices
     /// count and can be cut. Past 48 voices any voice goes; past 56 sample records only a Sample
-    /// voice does. VERIFIED (ARM harness, research s2.4): an older analog voice stays when only
-    /// the records run out. Runs at each engine note-on, so later events of the same instant
+    /// voice does. VERIFIED (ARM harness, `tools/arm_sample_pool.py`, research s2.4; test
+    /// `short_records_cut_a_sample_voice_and_keep_the_older_analog_one`): an older analog voice
+    /// stays when only the records run out. Runs at each engine note-on, so later events of the same instant
     /// cannot change the choice, and before each chunk for arpeggiator and direct notes.
     /// Allocation free.
     pub(super) fn limit_synth_pool(&mut self) {
