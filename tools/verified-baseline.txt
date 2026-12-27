@@ -119,7 +119,6 @@ crates/nord-core/src/fx/fw_clean_drive.rs :: const INPUT_BOUND :: no check named
 crates/nord-core/src/fx/fw_clean_drive.rs :: const K :: no check named
 crates/nord-core/src/fx/fw_clean_drive.rs :: const OUTPUT_BOUND :: no check named
 crates/nord-core/src/fx/fw_clean_drive.rs :: const R :: no check named
-crates/nord-core/src/fx/fw_clean_drive_stage.rs :: fn clean_drive_active :: no check named
 crates/nord-core/src/fx/fw_compressor.rs :: mod ctx :: no check named
 crates/nord-core/src/fx/fw_defaults.rs :: const FW_MOD2_RATE_HZ :: no check named
 crates/nord-core/src/fx/fw_delay.rs :: mod ctx :: no check named
@@ -162,7 +161,6 @@ crates/nord-core/src/fx/fw_delay_vibe.rs :: const SHAPE :: no check named
 crates/nord-core/src/fx/fw_delay_vibe.rs :: const STEP :: no check named
 crates/nord-core/src/fx/fw_delay_vibe.rs :: const SYNTH :: no check named
 crates/nord-core/src/fx/fw_delay_vibe.rs :: fn depth :: no check named
-crates/nord-core/src/fx/fw_drive_tables.rs :: //! :: no check named
 crates/nord-core/src/fx/fw_eq.rs :: fn freq_index :: no check named
 crates/nord-core/src/fx/fw_eq_stack.rs :: //! :: no check named
 crates/nord-core/src/fx/fw_eq_words.rs :: fn bass_smoother :: no check named

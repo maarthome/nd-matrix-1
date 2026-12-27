@@ -83,8 +83,9 @@ impl LayerFxChain {
     /// routine is the identity, so leaving it out changes only the latency.
     ///
     /// VERIFIED: an organ unit also runs the routine under amp type 7, `To Rotary` (`0x125371`,
-    /// ARM harness, `docs/research/fx-clean-drive.md` s1); synth and piano units install the no
-    /// drive `0x125142` there.
+    /// ARM harness `tools/fx_clients.py`, `docs/research/fx-clean-drive.md` s1); synth and piano
+    /// units install the no drive `0x125142` there. The port's condition is checked by
+    /// `tests::only_an_organ_unit_drives_under_to_rotary`.
     pub(super) fn clean_drive_wanted(&self) -> bool {
         self.firmware_fx.clean_drive
             && self.drive_amount > 0.001
