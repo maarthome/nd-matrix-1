@@ -40,23 +40,23 @@ organ.ladder.b	bays/organ.rs	organ_leds::layer_leds(ui, top, audio, modern, 1, l
 organ.aux_led.b	bays/organ_leds.rs	aux_led(ui, fader,
 organ.sync	bays/organ.rs	OrganEdit::SyncPreset
 organ.drawbar.1	bays/organ.rs	drawbar_slider(ui, bar, foot, *is_w, 58.0, leds)
-organ.drawbar_ladder.1	widgets.rs	ladders::drawbar_ladder(p, rect, leds);
+organ.drawbar_ladder.1	components/drawbar.rs	ladders::drawbar_ladder(p, rect, leds);
 organ.drawbar.2	bays/organ.rs	drawbar_slider(ui, bar, foot, *is_w, 58.0, leds)
-organ.drawbar_ladder.2	widgets.rs	ladders::drawbar_ladder(p, rect, leds);
+organ.drawbar_ladder.2	components/drawbar.rs	ladders::drawbar_ladder(p, rect, leds);
 organ.drawbar.3	bays/organ.rs	drawbar_slider(ui, bar, foot, *is_w, 58.0, leds)
-organ.drawbar_ladder.3	widgets.rs	ladders::drawbar_ladder(p, rect, leds);
+organ.drawbar_ladder.3	components/drawbar.rs	ladders::drawbar_ladder(p, rect, leds);
 organ.drawbar.4	bays/organ.rs	drawbar_slider(ui, bar, foot, *is_w, 58.0, leds)
-organ.drawbar_ladder.4	widgets.rs	ladders::drawbar_ladder(p, rect, leds);
+organ.drawbar_ladder.4	components/drawbar.rs	ladders::drawbar_ladder(p, rect, leds);
 organ.drawbar.5	bays/organ.rs	drawbar_slider(ui, bar, foot, *is_w, 58.0, leds)
-organ.drawbar_ladder.5	widgets.rs	ladders::drawbar_ladder(p, rect, leds);
+organ.drawbar_ladder.5	components/drawbar.rs	ladders::drawbar_ladder(p, rect, leds);
 organ.drawbar.6	bays/organ.rs	drawbar_slider(ui, bar, foot, *is_w, 58.0, leds)
-organ.drawbar_ladder.6	widgets.rs	ladders::drawbar_ladder(p, rect, leds);
+organ.drawbar_ladder.6	components/drawbar.rs	ladders::drawbar_ladder(p, rect, leds);
 organ.drawbar.7	bays/organ.rs	drawbar_slider(ui, bar, foot, *is_w, 58.0, leds)
-organ.drawbar_ladder.7	widgets.rs	ladders::drawbar_ladder(p, rect, leds);
+organ.drawbar_ladder.7	components/drawbar.rs	ladders::drawbar_ladder(p, rect, leds);
 organ.drawbar.8	bays/organ.rs	drawbar_slider(ui, bar, foot, *is_w, 58.0, leds)
-organ.drawbar_ladder.8	widgets.rs	ladders::drawbar_ladder(p, rect, leds);
+organ.drawbar_ladder.8	components/drawbar.rs	ladders::drawbar_ladder(p, rect, leds);
 organ.drawbar.9	bays/organ.rs	drawbar_slider(ui, bar, foot, *is_w, 58.0, leds)
-organ.drawbar_ladder.9	widgets.rs	ladders::drawbar_ladder(p, rect, leds);
+organ.drawbar_ladder.9	components/drawbar.rs	ladders::drawbar_ladder(p, rect, leds);
 organ.perc_on	bays/organ.rs	chip_button(ui, "On", ovs[of].perc_on
 organ.perc_volume	bays/organ.rs	chip_button(ui, "Soft", ovs[of].perc_soft
 organ.perc_decay	bays/organ.rs	chip_button(ui, "Fast", ovs[of].perc_fast
