@@ -2,10 +2,15 @@
 //! `docs/research/synth-ladder-makeup.md`), read from the user's OS update file
 //! (`NS4_WAVE_TABLES`) at setup time: firmware data, never in the repository (D128).
 //!
-//! VERIFIED (run, LLE, OS v1.66): the stage `0x12549D` stores a gain in `DM(0xC2954)` (pc
-//! `0x125556`), and it equals the 129 word table at `DM(0xB0E11)` of the PNO core 2 image, read at
-//! the resonance position with linear interpolation (ten resonance settings within 0.002). The
-//! drive stage multiplies it into its output. Without the file the gain is 1.
+//! VERIFIED (static, OS v1.66): the stage `0x12549D` of PNO core 2 takes a table pointer from
+//! `DM(0xC1361)`, which holds `0xB0E11` (129 gain words), and stores through `DM(18, I3)` at pc
+//! `0x125556`; the drive stage loads `DM(0xC2954)` (test
+//! `the_image_table_is_the_one_the_stage_points_at`).
+//!
+//! EMPIRICAL (LLE probe runs, `docs/research/synth-ladder-makeup.md`, not repeated by any test):
+//! that store lands in `DM(0xC2954)`, the gain there equals the table read at the resonance
+//! position with linear interpolation (ten resonance settings within 0.002), and the drive stage
+//! multiplies it into its output. Without the file the gain is 1.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -209,5 +214,27 @@ mod tests {
         };
         let t = load(Some(&path)).unwrap().unwrap();
         assert!(t.gain(64.0) > 1.0);
+    }
+
+    #[test]
+    fn the_image_table_is_the_one_the_stage_points_at() {
+        use crate::synth::tests_fw_image_words::{core2, has_line, listing, PNO_IMAGE};
+        let Some(pno) = core2(PNO_IMAGE) else {
+            return;
+        };
+        // The Ladder24 stage takes the table pointer from `DM(0xC1361)`, stores the gain at its
+        // pc `0x125556` and the drive stage reads `DM(0xC2954)`.
+        assert_eq!(ldr::dm_word(&pno, 0xC1361), BASE);
+        let stage = listing(&pno, 0x24A93A, 0x24AAB8);
+        assert!(has_line(&stage, 0x24A992, "I7 = DM(0xc1361)"), "{stage}");
+        assert!(
+            stage.contains(&format!("{:#x} ", 2 * 0x12_5556)) && stage.contains("DM(18, I3) = R11"),
+            "{stage}"
+        );
+        let drive = listing(&pno, 0x24FA00, 0x24FA66);
+        assert!(has_line(&drive, 0x24FA04, "R8 = DM(0xc2954)"), "{drive}");
+        let t = LadderMakeup::from_sram(&pno).unwrap();
+        assert_eq!(t.gain(0.0), 1.0);
+        assert!(t.gain(64.0) > 1.8);
     }
 }

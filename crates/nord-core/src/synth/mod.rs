@@ -205,7 +205,11 @@ mod tests_fw_env_ladder;
 #[cfg(test)]
 mod tests_fw_filter_golden;
 #[cfg(test)]
+mod tests_fw_image_words;
+#[cfg(test)]
 mod tests_fw_velocity;
+#[cfg(test)]
+mod tests_fw_verified_data;
 #[cfg(test)]
 mod tests_pass_period;
 #[cfg(test)]

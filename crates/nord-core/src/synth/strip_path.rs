@@ -4,7 +4,7 @@
 //! chain (`fw_adr_chain.rs`, coefficients from `fw_env_rates.rs`) -> four-pole filter stage
 //! (`fw_filter.rs`, cutoff through the strip word 3 law of `fw_strip_cutoff.rs`) -> gain
 //! de-zipper (`gain_dezip.rs`). Panel values reach the stages through `strip_map.rs` (ASSUMED
-//! mappings); the stages themselves are VERIFIED against the SHARC oracle in their own modules.
+//! mappings); the stages carry their own provenance tags and checks in their modules.
 //!
 //! Spec: `docs/specs/synth-engine.md` section 4.2. No heap use: the records are plain values and
 //! the parameter cache is recomputed only when a panel value changes.
@@ -97,7 +97,8 @@ impl StripEnvRecords {
     }
 
     /// Records straight from the stored rate knobs (`fw_knob_laws.rs`: rate index = knob - 64,
-    /// VERIFIED run); decay knob 127 is Hold. No time search, no displayed-time assumption.
+    /// VERIFIED run, tests `knob_records_read_the_index_of_the_strip_word` and
+    /// `rate_knobs_are_the_top_byte_minus_64_for_every_adr_id`); decay knob 127 is Hold. No time search, no displayed-time assumption.
     pub fn from_knobs(k: EnvKnobs, sustain: f32) -> Self {
         Self::from_knobs_with(k, sustain, DEFAULT_TABLES)
     }

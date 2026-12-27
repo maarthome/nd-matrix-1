@@ -46,7 +46,8 @@ pub const CUTOFF_TOP: [u32; 10] = [
 ];
 /// Display time of a decay / release knob over the exponential time constant: the displayed time
 /// is the time to fall by 40 dB (`ln 100` time constants). VERIFIED against the display table:
-/// `1 / (1 - a) / (F / 2)` over `ENV_DECAY_MS_TABLE` is 0.217 at the first knob of each plateau.
+/// `1 / (1 - a) / (F / 2)` over `ENV_DECAY_MS_TABLE` is 0.217 at the first knob of each plateau
+/// (test `rate_tables_reproduce_the_displayed_times`).
 pub const DECAY_DISPLAY_TAU: f32 = 0.217_147_24;
 
 /// ADR knobs of one envelope (raw 0..=127 values of the stored program).

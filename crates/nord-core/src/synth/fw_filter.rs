@@ -61,7 +61,9 @@ impl FwFilterType {
     ///
     /// VERIFIED: `kFltType` indexes the ARM stage table (identity, off = 6): 0 `0x1253BD` (Lp12),
     /// 1 `0x12566E` (Lp24), 2 `0x12549D` (Ladder24), 3 `0x1257B2`, 4 `0x125913`, 5 `0x125A50`
-    /// (`synth-knob-words-recall.csv`, `synth-filter-type-link.csv`, tests `tests_knob_select.rs`).
+    /// (`synth-knob-words-recall.csv`, `synth-filter-type-link.csv`, tests
+    /// `filter_type_stages_equal_the_arm_stage_table` and
+    /// `the_filter_stage_selection_equals_the_firmware_on_every_recalled_layer`).
     /// This legacy map plays Ladder24 as Lp4 and raw 3 as Lp2; [`Self::from_model_stages`] and
     /// `SynthLayer::fw_stage3` select the firmware stages for them.
     pub fn from_model(model: FilterModel) -> Self {
@@ -163,7 +165,7 @@ fn interp(table: &[u32; 129], pos: TablePos) -> f32 {
 ///
 /// VERIFIED: the firmware filter maps `R` to `fc = fs atan(R) / pi` (oracle impulse spectra,
 /// `synth-stage-equations.md` section 3.2: peak and -3 dB frequencies equal the model to 4
-/// digits); the guard itself is ASSUMED.
+/// digits, test `cutoff_to_r_places_the_oracle_peak_and_corner`); the guard itself is ASSUMED.
 #[inline]
 pub fn cutoff_to_r(cutoff_hz: f32, sample_rate: f32) -> f32 {
     // The ceiling of a 48 kHz host in Hz: above it a fraction of `sample_rate` would move the
@@ -217,7 +219,8 @@ impl FwCoefs {
             };
         }
         if kind == FwFilterType::Stage3 {
-            // VERIFIED stage input: the strip cutoff coefficient `R` is the frame word `-30`.
+            // VERIFIED stage input: the strip cutoff coefficient `R` is the frame word `-30`
+            // (oracle words, test `stage3_coefficients_from_r_equal_the_oracle_words`).
             return Self {
                 cin: 1.0,
                 g: 0.0,
