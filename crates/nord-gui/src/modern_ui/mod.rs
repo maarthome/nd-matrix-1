@@ -81,7 +81,9 @@ pub fn render_modern_ui(
     let avail_w = ctx.screen_rect().width();
     let eff = modern.layout.effective(avail_w);
     let now = ctx.input(|i| i.time);
-    overlays::poll_pending_file_pick(ctx, modern, library, os_update, now);
+    if let Some(path) = overlays::poll_pending_file_pick(ctx, modern, library, os_update, now) {
+        drop::open_loose_file(&path, state, modern, audio, library, now);
+    }
     drop::handle_dropped_files(ctx, state, modern, audio, library, os_update);
     modern.toast_load_errors(&mut library.load_errors, now);
     let fw_ok = os_update.is_loaded();
