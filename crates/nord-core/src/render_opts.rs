@@ -763,8 +763,8 @@ pub struct FirmwareOptions {
     /// on the strip chain; opt-in, voice ratios and weights ASSUMED).
     pub synth_stages: bool,
     /// `--synth-filter-law <scale>`: `SynthLayer::fw_filter_law` (derived filter laws, opt-in): one
-    /// cutoff factor on the display Hz for every type and the firmware resonance table position
-    /// (`synth::fw_filter_law`; `1.0147` is the `2 F` reading, `0.5074` the `F` reading).
+    /// cutoff factor on the display Hz for every type (`synth::fw_filter_law`; `1.0147` is the `2 F`
+    /// reading, `0.5074` the `F` reading). The resonance table position is `synth_fw_resonance`'s.
     pub synth_filter_law_milli: Option<u16>,
     /// `--synth-super-lp24 <factor>`: `SynthLayer::super_lp24_scale` (opt-in grid of the SUPER wave 0
     /// / LP24 type factor, default 4.4, D113). Stored in thousandths.
