@@ -1,6 +1,6 @@
 # Hardware Control Inventory Specification
 
-Status: B2 delivered (Phase 6b, `ns4-xc5n`, `ns4-3n0d`) · 275 controls checked against the OS v1.6x manual text (2026-11-13); panel-photo check limited to headline counts
+Status: B2 delivered (Phase 6b, `ns4-xc5n`, `ns4-3n0d`) · 274 controls checked against the OS v1.6x manual text (2026-11-13); physical controls counted on the public render (2026-12-27, section 5.1)
 
 ## 1. Scope
 
@@ -58,7 +58,7 @@ enum Binding {
 
 ## 5. Counts
 
-Source: the manual text (`.reference/Nord Stage 4 User Manual v1.6X-Edition-N.pdf`, ch. 3-9, extracted with `pdftotext -layout`; PDF page = printed page) plus section context. The pins in `inventory/tests.rs` are regression guards for this list; they are not an independent count. Photo check (`foto` at 2000 px, 2026-11-13) confirmed only the headline counts: 2 organ faders + 9 drawbars, 2 piano faders, 3 synth faders, 3 synth OLED dials, 8 Program buttons, 3 Morph Assign buttons, 2 OLEDs. Per-knob and per-LED positions are placed in §7 (layout), with the less certain ones in `ESTIMATED`. Counts of physical positions that only appear in the panel figures (LED counts per ladder, knob rows) are `Assumed`.
+Source: the manual text (`.reference/Nord Stage 4 User Manual v1.6X-Edition-N.pdf`, ch. 3-9, extracted with `pdftotext -layout`; PDF page = printed page) plus section context. The pins in `inventory/tests.rs` are regression guards for this list; they are not an independent count. Physical controls are counted against the public render in §5.1. Per-knob and per-LED positions are placed in §7 (layout), with the less certain ones in `ESTIMATED`.
 
 | Section | Knobs/encoders | Faders/drawbars | Buttons/selectors | LEDs/ladders | Displays, wheel, stick, keys | Total |
 |---|---|---|---|---|---|---|
@@ -76,6 +76,38 @@ By binding: `Bound` 208, `UiOnly` 66, `Unsupported` 0 (from the pins in `invento
 PSTICK range (`ns4-dsjv`): there is no separate range control. The Synth strip's `synth.pstick` entry is the printed `PSTICK/RNG` (manual p.28: hold the button and pick a semitone value) and its host binding `ped_pstick_{n}` pairs with `ped_range_{n}` (`1..=12`, default 2). Only the Synth layers honour the range; Organ and Piano `pstick` entries bend a fixed 2 semitones (p.18, p.23). `master.pitch_stick` stays `UiOnly` (the stick is MIDI pitch bend, no host parameter). The totals above did not change.
 
 Modelling choices: a button with its own LED is one entry; standalone LEDs, LED groups and ladders are separate entries; a Shift function printed under a control is its own entry (`access: Shift`); SOLO is both a Hold gesture on each section ON and a dedicated Program button (p.42).
+
+### 5.1 Count check on the public render
+
+`EMPIRICAL`, counted by eye on 2026-12-27 on `NS4_HA88_TopDown-01_241008.jpg` (nordkeyboards.com product page of the Nord Stage 4, `https://assets.nordkeyboards.com/media/original_images/lyDePXcG/NS4_HA88_TopDown-01_241008.jpg`, 11600 x 3866 px, SHA-256 `7f581c4e9d07fa5a0c183cef8a0040d72e7a4a6165bcb4498fb1725bf6e39006`). The image is not committed. Black keys (36) were also counted by a pixel scan of one row. Pinned in `crates/nord-panel/src/inventory/photo_counts.rs`.
+
+An entry is a function, so the table counts physical controls: inventory = `Direct` entries of that kind. `Shift` and `Hold` entries are legends on a control already counted. "-" means none on either side.
+
+| Section (inventory) | Knobs | Encoders | Buttons: render / inventory | Faders | Drawbars | Level and drawbar ladders | Displays | Wheel, stick, keys |
+|---|---|---|---|---|---|---|---|---|
+| Master & Rotary | 2 | - | 3 / 3 | - | - | - | - | 1 wheel, 1 stick |
+| Organ | - | - | **13 / 14** | 2 | 9 | 11 | - | - |
+| Piano | - | 1 | **11 / 12** | 2 | - | 2 | - | - |
+| Program & Morph (includes the right SHIFT rocker) | - | 1 | 28 / 28 | - | - | - | 1 | - |
+| Synth | 10 | 3 | **24 / 24, one swapped** | 3 | - | 3 | 1 | - |
+| Layer Effects | **14 / 15** | - | **18 / 20** | - | - | - | - | - |
+| Keybed | - | - | - | - | - | - | - | 88 keys (1 entry) |
+
+Knobs, encoders, faders, drawbars, ladders, displays, wheel, stick and keys match except where a row below says otherwise.
+
+| Difference | Finding |
+|---|---|
+| `organ.vibrato_on.a` / `.b` | one VIB/CHORUS ON button for both layers |
+| `piano.soft_release` / `piano.string_res` | one ACOUSTICS button (`PED NOISE` is its Shift function) |
+| `amp.model` / `amp.filter` / `amp.to_rotary` | one selector button; its LEDs read SMALL, JC, TWIN, TO ROTARY, LP FILTER, HP FILTER |
+| `amp.mid` / `amp.res` | one knob, printed `MID RES` |
+| `synth.voice.priority` | `LO` and `HI` are printed with the Shift mark under the VOICE button. The entry is `Direct`; it should be `Shift` on `synth.voice.mode` (follow-up) |
+| **`FILTER ON`** | a rocker button with LED right of the Synth `RES/FREQ HP` knob. **No inventory entry** (follow-up) |
+| `rotary.stop_angle` / `rotary.angle` | two entries for the one printed `ANGLE` legend (both `Shift`, so not in the counts) |
+| Printed secondary legends without an entry | `KEEP EDITS` (Waveform), `PAN` (Synth layer C), `ALL FX OFF` (Organ FX focus), `PAGE NAME` (Store As), `MORPH` (rotary speed) |
+| Level ladder segments | 12 per section fader ladder; [visual-style-and-panel](visual-style-and-panel.md) §4.1 says 11. Drawbar ladders have 8, as documented |
+
+LED entries are not compared: the inventory groups LEDs (one entry for `KB ZONE LEDs (4 green)`, for `MODEL LEDs (6)`, and none for most button LEDs). The check covers the HA88 render only.
 
 ## Gap list
 
@@ -128,7 +160,7 @@ What would confirm or replace the table: a higher-resolution front photo (at lea
 
 ## 7b. Engine bindings (`engine:<path>`)
 
-A control that has no host parameter but acts on the engine through the panel is `Bound("engine:<path>")`, as in `menus/` (the menu model's own totals, 133 items: 111 bound / 22 `UiOnly` / 0 `Unsupported`, are in `midi-and-control.md` section 5; the inventory counts above are panel controls only and do not change with the menu bindings). `inventory/tests.rs` accepts the id when each dot-separated segment is a public field (`pub seg:`) or method (`pub fn seg(`) in the engine sources it lists (`engine/mod.rs`, `engine/zone_assign.rs`, `morph.rs`, `synth/sound_init.rs`). Used by `synth.sound_init` (`engine:synth_a.sound_init`). Rewired by the Synth / Effects bays: `synth.sound_init`, `reverb.variation` (`fxz_rev_var_{n}`) and the new `mod1.mst_clk` (`fxz_mod1_beats_{n}`, a Shift function of the Mod 1 RATE knob, shared rectangle). The three Synth OLED dials are `Bound("dial:<left|middle|right>")`: one dial maps to many parameters, so the binding is a per-page table (section 9b), checked by `inventory/tests.rs` (`dial:` ids resolve to non-empty columns whose host ids exist).
+A control that has no host parameter but acts on the engine through the panel is `Bound("engine:<path>")`, as in `menus/` (the menu model's own totals, 133 items: 112 bound / 21 `UiOnly` / 0 `Unsupported`, are in `midi-and-control.md` section 5; the inventory counts above are panel controls only and do not change with the menu bindings). `inventory/tests.rs` accepts the id when each dot-separated segment is a public field (`pub seg:`) or method (`pub fn seg(`) in the engine sources it lists (`engine/mod.rs`, `engine/zone_assign.rs`, `morph.rs`, `synth/sound_init.rs`). Used by `synth.sound_init` (`engine:synth_a.sound_init`). Rewired by the Synth / Effects bays: `synth.sound_init`, `reverb.variation` (`fxz_rev_var_{n}`) and the new `mod1.mst_clk` (`fxz_mod1_beats_{n}`, a Shift function of the Mod 1 RATE knob, shared rectangle). The three Synth OLED dials are `Bound("dial:<left|middle|right>")`: one dial maps to many parameters, so the binding is a per-page table (section 9b), checked by `inventory/tests.rs` (`dial:` ids resolve to non-empty columns whose host ids exist).
 
 ## 8. Standalone Program area and keybed (`crates/nord-gui`, B8d / B8g)
 
@@ -273,3 +305,16 @@ Layer Effects (isotropic crop mapping, `layout/effects.rs`): the effects crop (1
 GUI nudges that remain for the Layer Effects (`layout_tweaks.rs`, all at most 1.7 mm): MOD 1 / MOD 2 AMOUNT 1.0 mm left and the selectors 1.0 mm right (the A-PAN / FLANG names touch the AMOUNT numerals `8` `9`), MOD 2 knobs 1.0 mm down (the `4` `6` numerals touch the MOD 2 title), the Amp knob rows 1.65 mm down, TREBLE 0.6 mm left, the model button 0.8 mm up (the VAR legend touched the TREBLE `0`). Other differences from the real panel, beyond positions: the header tab now follows the plate (7c, plate change); the DELAY / COMP / REVERB ON LEDs now sit left of their rockers as printed; the FX FOCUS LED row (`fx.focus.leds`) was dropped in the plate change: one LED is drawn above each focus button; the real MST CLK / VARIATION / ANALOG / GLOBAL entries are small LEDs with a legend (the GUI draws legend text under the base control); COMP has no ACTIVE inventory id (the printed ACTIVE LED). The arrangement matches the real panel: MOD 1 / MOD 2 / AMP SIM/EQ stacked on the left, DELAY above COMP / REVERB on the right, selector LEDs between two columns of names (MOD 1 RM TREM A-PAN | A-WAH WAH PUMP, MOD 2 CHOR FLANG PHAS | VIBE ENS SPIN, AMP SMALL JC TWIN | TO ROTARY LP FILTER HP FILTER, REVERB ROOM BOOTH SPRING | STAGE HALL CATH; DELAY EFFECTS is CHOR VIBE ENS | FLAM SPACE).
 
 Program section (Program frame, boxes): the printed PROGRAM box holds only the eight buttons (x 5130..5738, y 1478..1826 px), not the OLED; MORPH ASSIGN and PRESET LIBRARY are real boxes, SPLIT / MST CLK / TRANSP are title tabs over bare controls (frame pads in `frames_table.rs` reproduce these). OLED measured 498 x 256 px = 59.5 x 30.6 mm at centre (5432, 1262) px. `layout_tweaks.rs` keeps only nudges of at most 4 px (1.7 mm) for the Program area.
+
+## 11. Modern UI coverage ratchet
+
+The bindings of sections 3 and 10 name a behaviour; they do not show that a user can reach it. `crates/nord-gui/tests/control_coverage.rs` checks that separately.
+
+| Item | Rule |
+|---|---|
+| Controls | Inventory entries, menu items (`menu:<id>`), Synth dial cells (`dial:<page>:<dial>:<label>`) and `gap:<id>` lines of `crates/nord-gui/data/inventory_gaps.tsv` |
+| Binding | A line of `crates/nord-gui/data/modern_controls.tsv`: id, file under `modern_ui/`, text at the widget or command site |
+| Baseline | `tools/control-baseline.txt` holds every control without a complete binding; `tools/check_controls.py --base` fails when it gains a line |
+| Limit | The test proves the text is in the non-test source, not that the control behaves like the hardware. Each new control still needs its own behaviour test |
+
+Decision: [D1804](../decisions/D1804-control-coverage-ratchet.md). The table of all controls is [research/control-coverage.md](../research/control-coverage.md) (2026-12-27: 466 controls, 246 full, 220 in the baseline).
