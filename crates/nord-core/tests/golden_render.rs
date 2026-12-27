@@ -32,13 +32,15 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "engine",
         480000,
-        0.755850,
-        0.157078,
+        0.756225,
+        0.156348,
+        // D1725: the synth layer's reverb runs as often as the firmware calls it (peak 0.755850 to
+        // 0.756225, rms 0.157078 to 0.156348).
         // D1314a and D1314 (the synth Amp EQ's 4-frame routine; the firmware reverb words are D1330): Linux
         // x86_64 release; not yet re-run on Windows, so `WHOLE` below is stale too. D1424: the
         // sustain pedal of this segment plays the modelled pedal noise. Then the piano and organ level
         // set (D1486). D1588: the compressor steps at the firmware call rate (engine and fx).
-        "359985fb0600e92465ee69137334758ba88944527c371d213a28602d4e04f1f9",
+        "29ef0af981313fee966dc2e19ef6a2282c6924613702ae9197cc5f7b188ba00c",
     ),
     (
         "synth",
@@ -85,7 +87,7 @@ const FX_WITHOUT_FILE: (f64, f64, &str) = (
 
 /// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64
 /// release for the output limiter.
-const WHOLE: &str = "260f55192bd97c779643b0476c8170ea746257f15267ae14f16ac3a007878c70";
+const WHOLE: &str = "218853158c3c06c9f087f3999f67bbc47d7d31f523cd53f2b03dc62dae9b6332";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {
