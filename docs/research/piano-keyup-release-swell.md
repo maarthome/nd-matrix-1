@@ -123,6 +123,27 @@ Counts over 1,481 program, hold and lift cases:
 - **Pedal Noise** is a separate modelled sound and is left on by programs that set it. At a lift over a faded note it reads far louder than the note: `French Harpsi`, sustain lift after 4 s, -30 dB over -85 dB. It is not part of this change.
 - Not run: the 17 clip guard (D22) renders synth clips only and the clips are local to the owner. No recording was compared again.
 
+## 7. The firmware route: the key-up reads the note's level from the SMP
+
+Checked 2026-12-27. This corrects sections 4 and 5: "no firmware path" was wrong, because every harness stubs the DSP read-back.
+
+| Step | Finding | Status |
+|---|---|---|
+| Read | At note-off the ARM calls `0xC00B6B34`, which reads one word of SMP `DM 0x92772 + voice / 2` through the read-back channel `0xC0066E64` and takes a signed dB byte | VERIFIED (ARM run, listing) |
+| Law | `0xC003A93C..0xC003AA5C`: over the note's voices, `X = -5 * byte`, byte held in `-96..=-1`, smallest `X` (loudest voice) | VERIFIED (listing) |
+| Effect | Reply 0, -10, -20, -40 dB: `F15` = 1.0, 0.406, 0.128, 0.0182 (Velvet Grand Med, note 60, velocity 90) | VERIFIED (ARM run, faked reply) |
+| Source | The SMP loop at byte offset `0x380DEA` of its image converts each voice's level to dB (6 dB per leading bit plus a table) into `DM 0x92772..` | EMPIRICAL (listing, probe) |
+| Meter | LLE, Velvet Grand held: -14 dB at 0.1 s, -22 at 0.5 s, -27 at 1 s, -35 at 2 s, -44 at 4 s; `0xA0` = free voice | EMPIRICAL (`tools/lle_piano_meter.py`) |
+| Engine | The peak of the engine's own voice (sample times amplitude times envelope) is within 3 dB of those, no offset | EMPIRICAL (test `the_engine_meter_follows_the_smp_meter_on_velvet_grand`) |
+
+Open: the meter's ballistics and which byte of a word belongs to which voice; a flag (`[core + 0x44]`) that reads a table instead below about -43 dB was 0 in every run; interrupt 14 of the ARM was not exercised.
+
+LLE gap: `nord-arm` and the unicorn harnesses answer `0xC0066E64` with 0, so their key-ups stay at the -1 dB level. Release comparisons against them are not valid for the key-up.
+
+## 8. Before and after (D1912)
+
+Pending the sweep.
+
 ## Reproduce
 
 ```bash
@@ -133,7 +154,7 @@ ARM: add `[("on", 90, hold), ("off", 0, 2000)]` to `arm_piano_keyup.SCENARIOS`. 
 
 ## Implications
 
-- The default key-up is capped against the note's measured output (D1847, ASSUMED, test `after_a_long_hold_the_key_up_does_not_swell`).
+- The default key-up is the firmware record at the level of the note's meter (D1912); the cap of D1847 is left for sounds without a record.
 - The key-up level is opt-in again ([D1760](../decisions/D1760-piano-key-up-level-is-opt-in-again.md)).
 - An LLE bus tap match does not show that the instrument sounds that way.
 

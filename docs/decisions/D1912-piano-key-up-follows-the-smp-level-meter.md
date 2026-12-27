@@ -1,0 +1,9 @@
+### D1912. The piano key-up is the firmware's again, turned down by the note's level meter
+
+- **Status:** proposed 2026-12-27 (decided when pull request 1912 is merged).
+- **Decided by:** the owner, 2026-12-27: "I accept, but we have to solve it and find it in the firmware." (translated from Portuguese), recorded in [D1847](D1847-piano-key-up-is-capped-against-the-note.md). The port and the default are the agent's; the merge applies them.
+- **Context:** issue 1721. The ARM key-up level law takes an input `X` that read 5 in every run, because every harness answered the DSP read-back channel with 0. At note-off the ARM reads the note's voice meter from the SMP and takes `X = -5 * dB` ([piano-keyup-release-swell](../research/piano-keyup-release-swell.md) s7). The SMP fills those meters, and they fall with the note.
+- **Decision:** `PianoLayer::firmware_key_up` is on by default and in `--firmware-all` again; `--legacy-piano-keyup` turns it off. The attenuation is the loudest released voice of the note, in whole dB from 1 to 96, from the engine's own peak meter (`piano/key_up_level.rs`). It feeds the level word and the harpsichord record. The D1847 cap stays only for the engine key-up: sounds without a key-up record, and under the opt-out.
+- **Why:** the law is read from the ARM and checked with faked replies, and the engine meter follows the SMP's within 3 dB without a fitted offset. It explains why the instrument does not swell.
+- **Alternatives:** keep the D1847 cap for every sound (rejected: an assumed law where the firmware's is known); keep the key-up opt-in until a recording backs it (the owner asked for the firmware law).
+- **Impact:** default releases on `.npno` sounds with a key-up record change again. The LLE and the ARM harnesses still answer the read with 0, so their releases stay too loud and no longer match the engine. Meter ballistics (30 ms) and rounding are ASSUMED. No new recording was compared.
