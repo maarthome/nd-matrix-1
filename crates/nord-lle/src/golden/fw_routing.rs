@@ -7,7 +7,7 @@
 //! core 1 after the firmware's own output stage
 //! (`docs/research/synth-voice-output-stage.md`).
 //!
-//! * `VERIFIED` / `ASSUMED`: those of `crate::fw_route` (addresses from the image descriptors,
+//! * The provenance tags are those of `crate::fw_route` (addresses from the image descriptors,
 //!   pairing and timing assumed; `docs/research/lle-fx-routing.md`).
 //! * The routing is a pass hook, which the bus replays do not run, so a routed world supplies no
 //!   replay nodes and the matrix lists the replay rows as skipped.

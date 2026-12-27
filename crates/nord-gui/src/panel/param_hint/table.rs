@@ -10,13 +10,15 @@
 use super::fmt::Fmt;
 use crate::panel::ui_state::{FREQ_MAX, FREQ_MIN, GLIDE_MAX, LFO_MAX, LFO_MIN};
 
-/// EQ gain range in dB: +-15 dB (VERIFIED from manual p.51, and the engine clamp of
-/// `fx/amp_eq.rs`). The `.ns4p` field (7-bit signed x 0.25 dB, `nord-plugin` `fx_params.rs`) can
+/// EQ gain range in dB: +-15 dB (EMPIRICAL: manual p.51; the engine clamp of `fx/amp_eq.rs`
+/// uses the same figure). The `.ns4p` field (7-bit signed x 0.25 dB, `nord-plugin` `fx_params.rs`) can
 /// store +-16 dB, but the knob stops at 15.
 pub const EQ_DB: (f32, f32) = (-15.0, 15.0);
-/// EQ MID FREQ sweep (VERIFIED from manual p.51: 200 Hz to 8 kHz; the log law is ASSUMED).
+/// EQ MID FREQ sweep (EMPIRICAL: manual p.51, 200 Hz to 8 kHz; the log law is ASSUMED).
 pub const MID_HZ: (f32, f32) = (200.0, 8000.0);
-/// Shortest and longest free delay time (VERIFIED, `FxPreset::delay_time_ms`: 20..1500 ms).
+/// Shortest and longest free delay time. VERIFIED: 20 and 1500 are the end points of the firmware
+/// delay law in ms (`tools/fx_delay_time.py check`, `docs/research/fx-delay-time.md`). The DSP
+/// clamps the time word, so the longest echo is shorter than shown (`fx-delay-tempo.md`).
 pub const DELAY_MS: (f32, f32) = (20.0, 1500.0);
 /// Feedback limit of the delay knob (ASSUMED: the host range 0..0.95 of `FxPreset`).
 pub const FEEDBACK_MAX: f32 = 0.95;
@@ -44,7 +46,8 @@ const fn e(id: &'static str, label: &'static str, fmt: Fmt) -> Entry {
 /// Ctrl` 0x2CD61C, `LFO Destination` 0x2CD654, `LFO Rate` 0x2CD664, `LFO Amount` 0x2CD684,
 /// `Oscillator Env Amount` 0x2CD690, `Filter Env Amount` 0x2CD6B0, `Filter Frequency` 0x2CD640,
 /// `Filter Resonance` 0x2CAE18, `Glide Rate` 0x2CD56C, `Arpeggiator Range` 0x2CD5D8,
-/// `Arpeggiator Rate` 0x2CD5EC. The firmware does not print the remaining labels as such
+/// `Arpeggiator Rate` 0x2CD5EC (checked by `test_the_panel_hint_labels_are_the_firmware_pool_strings`
+/// in `tools/tests/test_verified_fw_ui_values.py`). The firmware does not print the remaining labels as such
 /// (Effects and Master knobs): those are `ASSUMED`, built from the panel silkscreen.
 ///
 /// `LFO Rate 0.08 Hz` and `LFO Amount 7.1` are EMPIRICAL: LFO course video 0:27-0:45

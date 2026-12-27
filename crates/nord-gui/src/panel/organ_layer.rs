@@ -1,7 +1,7 @@
 //! Per-layer Organ panel state: the drawbar ladders, percussion LEDs, model and vibrato LEDs show
 //! the layer in focus, and a program load fills both layers (`mirror_organ`).
 //!
-//! VERIFIED against the demo video (`NEW NORD STAGE 4 - PROGRAMAS PRESETS DEMO (PART A)`,
+//! EMPIRICAL, from the demo video (`NEW NORD STAGE 4 - PROGRAMAS PRESETS DEMO (PART A)`,
 //! tests `a14_*` below): with both Organ layers on, the panel shows layer B (`B3 Chords n Solo`
 //! A:14 at 3:56, `B3 Jazz Split` A:24, `B3 Praise Split` A:34); with only layer A on (`The Gospel
 //! II`, A:77) it shows layer A. So a load focuses the highest enabled layer.

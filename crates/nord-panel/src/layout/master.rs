@@ -12,10 +12,10 @@ use super::Rect;
 pub fn rect(id: &str) -> Option<Rect> {
     Some(match id {
         "master.level" => C.rect(132.0, 172.0, 15.9, 15.9),
-        // VERIFIED (centre, +-1.5 mm): slot of the pitch stick on the HA88 top-down render, bbox
+        // EMPIRICAL (centre, +-1.5 mm): slot of the pitch stick on the HA88 top-down render, bbox
         // 269 x 162 px = 32.1 x 19.4 mm (`data/photo_anchors_wheels.csv`, `layout_overlay.py wheels`).
         "master.pitch_stick" => td(1612.0, 940.0, 32.1, 19.4),
-        // VERIFIED (centre): wheel slot bbox 160 x 410 px = 19.1 x 49.0 mm on the same render.
+        // EMPIRICAL (centre): wheel slot bbox 160 x 410 px = 19.1 x 49.0 mm on the same render.
         "master.mod_wheel" => td(1910.0, 1230.0, 19.1, 49.0),
         "rotary.drive" => C.rect(123.0, 487.0, 15.2, 15.2),
         "rotary.organ" => C.rect(132.0, 684.0, 15.2, 8.3),

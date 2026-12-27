@@ -193,7 +193,7 @@ fn render_hash(
 }
 
 /// Hash of the script through the plugin without any bridge activity.
-/// VERIFIED: recorded by running this test body on `main` before the bridge existed
+/// ASSUMED to be right: a regression pin of our own render, not hardware evidence. Recorded by running this test body on `main` before the bridge existed
 /// (same `render_hash` body in a scratch test binary, printed `0x7fbcedeaa5919a1c`), 2 channels x
 /// 48 blocks x 128 frames at 48 kHz, default scene, OmniSplit.
 /// Float output differs between platforms (libm, FMA), so the recorded value is only checked on

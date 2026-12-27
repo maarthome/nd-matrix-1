@@ -26,7 +26,9 @@ pub use same_input::{fx_with, single_source, transfer, FX_SWITCHES};
 /// VERIFIED: frame rate of the LLE host buffer (`nord_sharc::audio_clock::FRAME_RATE_HZ`,
 /// checked by the test `the_rate_is_the_lle_host_rate`), so both sides share a time axis.
 pub const RATE: f64 = 43_402.343_75;
-/// VERIFIED: ARM timer ticks per second of the LLE run (`lle_engine_run --ticks`).
+/// VERIFIED: ARM timer ticks per second of the LLE run (`lle_engine_run --ticks`); checked by
+/// `tests::the_tick_rate_is_the_lle_timer_rate` (the firmware stores behind it:
+/// `the_firmware_declares_a_24_mhz_auxclk_and_divides_it_by_1000`).
 pub const TICKS_PER_SECOND: f64 = 24_000.0;
 
 /// Host frame of ARM tick `tick`.
@@ -152,7 +154,7 @@ pub fn mute_piano(p: &mut ProgramDecoded) {
 
 /// Reverb type to hand the oracle (`lle_engine_run --fx-reverb`): the first enabled layer with
 /// reverb on, in the order synth, piano, organ. VERIFIED: `FxDecoded::reverb_type4` is the `kRvbType` value `0..=11`
-/// (`docs/research/fx-reverb-names.md`), not the 3-bit model field `reverb_type_raw`. ASSUMED: one
+/// (`docs/research/fx-reverb-names.md`, `tools/fx_reverb_names.py`), not the 3-bit model field `reverb_type_raw`. ASSUMED: one
 /// type stands for the program (the oracle edits all its FX core 1 units at once).
 pub fn oracle_reverb_type(p: &mut ProgramDecoded) -> Option<u8> {
     let mask = sounding_mask(p);
@@ -372,5 +374,10 @@ mod tests {
     fn slug_matches_the_program_census() {
         assert_eq!(slug("Program/Bank A/12dB Sweep.ns4p"), "Bank_A__12dB_Sweep");
         assert_eq!(slug("Program/Bank E/B3 & Pno.ns4p"), "Bank_E__B3_Pno");
+    }
+
+    #[test]
+    fn the_tick_rate_is_the_lle_timer_rate() {
+        assert_eq!(TICKS_PER_SECOND, nord_lle::tick_budget::TIMER_HZ as f64);
     }
 }
