@@ -141,6 +141,16 @@ RELEASE_SCENARIOS = [
     ([48, 36], 60, [36, 48]),
     ([48, 36, 24], 72, [24, 36, 48]),
     ([67], 55, [67]),
+    ([48], 72, [72, 48]),
+    ([48, 36], 60, [60, 36]),
+]
+# (pedal controller, keys held, key struck, keys let go under the pedal before it is lifted).
+# CC64 is the damper, CC66 the sostenuto, pressed after the strike.
+PEDAL_SCENARIOS = [
+    (64, [48, 36], 60, [48]),
+    (64, [48], 72, [48, 72]),
+    (66, [48, 36], 60, [48]),
+    (66, [48], 72, [72, 48]),
 ]
 # The ramp time of every gain the ARM writes at a release.
 RELEASE_MS = 100
@@ -155,6 +165,7 @@ LIFT_SCENARIOS = [
     ([], [(48, True), (60, True), (67, True)], 4000),
     ([48], [(48, False), (72, True)], 400),
     ([48], [(72, True), (48, False), (48, True)], 400),
+    ([48], [(72, True), (67, True), (72, False), (72, True)], 400),
 ]
 # The request word holding the ms a queued strike waited, and the two instructions around the
 # decay of the stroke level (`r4 + 0x38`, rate word at `+0x3C`).
@@ -307,7 +318,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         ok = bool(partial_slots)
         for note in order:
             before = partial_gains(down, *law)
-            down.remove(note)
+            down = [k for k in down if k != note]
             want_moves = release_writes(before, partial_gains(down, *law))
             writes.clear()
             rig.send(kd.note_off(note))
@@ -323,6 +334,45 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         release_failed += not ok
     total = len(RELEASE_SCENARIOS)
     print(f"{total - release_failed}/{total} release scenarios ok")
+    # Releases under the damper or sostenuto pedal: nothing moves until the pedal is lifted.
+    pedal_failed = 0
+    for controller, held, strike, order in PEDAL_SCENARIOS:
+        ast.restore(emu, blob)
+        emu.install_dsp_ports()
+        ast.enable_real_timer(emu)
+        for offset in STRING_RES_FLAGS:
+            emu.uc.mem_write(pl.CORE0 + offset, b"\x01")
+        for note in held:
+            rig.send(kd.note_on(note, 90))
+            rig.tick(150)
+        slots.clear()
+        rig.send(kd.note_on(strike, 100))
+        rig.tick(400)
+        partial_slots = dict(slots)
+        rig.send(bytes([0xB0, controller, 127]))
+        rig.tick(200)
+        writes.clear()
+        for note in order:
+            rig.send(kd.note_off(note))
+            rig.tick(200)
+        early = [s for s, _, _ in writes if s in partial_slots]
+        writes.clear()
+        rig.send(bytes([0xB0, controller, 0]))
+        rig.tick(600)
+        law = (strike, intervals, partials, first_undamped, level_db)
+        left = [k for k in held if k not in order]
+        want_moves = release_writes(partial_gains(held, *law), partial_gains(left, *law))
+        moves = {partial_slots[s]: (g / UNITY, ms) for s, g, ms in writes if s in partial_slots}
+        ok = bool(partial_slots) and not early and sorted(moves) == sorted(want_moves)
+        ok = ok and all(
+            ms == RELEASE_MS and math.isclose(g, want_moves[k], rel_tol=1e-3)
+            for k, (g, ms) in moves.items()
+        )
+        pedal_failed += not ok
+        verdict = "ok" if ok else f"DIFFERS from {want_moves}"
+        print(f"CC{controller} held {held} strike {strike} off {order}: {verdict}, {moves}")
+    total = len(PEDAL_SCENARIOS)
+    print(f"{total - pedal_failed}/{total} pedal release scenarios ok")
     # Strikes under the damper pedal, built at the lift.
     image = ns.image.read_bytes()
     lift_ms = {
@@ -389,16 +439,21 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         want: list[tuple[int, float]] = []
         left: list[tuple[int, float]] = []
         times: list[int] = []
+        groups: list[list[int]] = []
         for strike, at_strike, kept in lifted(events, held):
             others = [k for k in at_strike if k != strike and k < first_undamped]
             law = (strike, intervals, partials, first_undamped, level_db)
             gains = partial_gains(others, *law)
             after = partial_gains([k for k in others if k in kept], *law)
+            groups.append(sorted(gains))
             want += gains.items()
             left += [(key, after.get(key, 0.0)) for key in gains]
             times += [lift_ms[key - strike] for key in gains]
         got = [(key, gain) for key, gain, _, _ in built]
         ok = not early and compare(sorted(want), sorted(got))
+        # The jobs run in the order of the latest strikes.
+        keys = iter(key for key, _ in got)
+        ok &= [sorted(next(keys, -1) for _ in group) for group in groups] == groups
         ok &= compare(sorted(left), sorted(final.values()))
         ok &= [ms for *_, ms in built] == times
         ok &= all(position != HELD_POSITION for _, _, position, _ in built)
@@ -408,7 +463,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         verdict = "ok" if ok else "DIFFERS"
         print(f"held {held} under pedal {events}: {verdict}, {got} left {sorted(final.values())}")
     print(f"{len(LIFT_SCENARIOS) - lift_failed}/{len(LIFT_SCENARIOS)} pedal lift scenarios ok")
-    return 1 if failed or release_failed or lift_failed else 0
+    return 1 if failed or release_failed or pedal_failed or lift_failed else 0
 
 
 if __name__ == "__main__":

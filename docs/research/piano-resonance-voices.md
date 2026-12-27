@@ -130,8 +130,8 @@ Not traced: the order of the walked list, which decides which voice stops it. Wi
 | Each voice whose set of held keys shrinks is moved to the s2 gain of the keys that remain (`sum / sqrt(n)` again); a voice with none left moves to 0 | VERIFIED (run: 11 releases, 11 match within 0.1 %, on Velvet Grand and Felt Upright) |
 | The move takes 100 ms, also for partials whose rise is 200 ms (partial 12) | VERIFIED (run) |
 | The move is linear from the current gain | VERIFIED (listing: `0xC00B5C98` writes a constant step and bounds) |
-| Releasing the struck key writes nothing to these voices | VERIFIED (run) |
-| With the damper pedal down nothing is written until the lift; a sostenuto-held key counts as held | VERIFIED (run) |
+| Releasing the struck key writes nothing to these voices | VERIFIED (run: 2 release scenarios) |
+| With the damper pedal down nothing is written until the lift; a sostenuto-held key counts as held | VERIFIED (run: 4 pedal scenarios, CC64 and CC66) |
 
 Port (`piano/resonance_voices`): `retarget_struck_resonance` runs on a key release, a damper lift and a sostenuto lift. Before, the engine ended a struck key's voice only when all its keys were up, with a 22 ms exponential.
 
@@ -148,13 +148,13 @@ The job is an entry of a deferred queue (`0xC00AF178` adds it, the timer callbac
 | The stroke level is multiplied by `(rate_word / (2^23 + 256))^(1.8375 ms)`, `ms` the time the strike waited (request word `0x88`, code `0xC00A9C34..0xC00A9CC4`) | VERIFIED (run: 105, 1005 and 4005 ms) |
 | With CC64 = 64 the job runs at the strike | EMPIRICAL (one run) |
 
-`tools/arm_piano_resonance_voices.py` runs seven such scenarios. Port: `piano/resonance_voices/lift.rs`; before, a strike under the pedal got no voices, and a half pedal blocked them too.
+`tools/arm_piano_resonance_voices.py` runs eight such scenarios, a restrike among them, and checks the job order. Port: `piano/resonance_voices/lift.rs`; before, a strike under the pedal got no voices, and a half pedal blocked them too.
 
 ASSUMED: a change from full to half pedal runs the queue.
 
 ## 10. Validation against the LLE (2026-12-27)
 
-**Why the chord of section 7 has no C5 voice in the LLE.** `--arm-count` on the chord alone and with the strike: the strike adds one job call (`0xC00AE174`) and one level read (`0xC00AEA3C`), and no voice build (`0xC00AEC18`, `0xC00AEE70`), on Astoria, White Grand, Amber and Felt. The first voice walked is loud, so the job stops (section 7 rule). After one held key the same strike walks 111 voices and builds both. VERIFIED (run).
+**Why the chord of section 7 has no C5 voice in the LLE.** `--arm-count` on the chord alone and with the strike: the strike adds one job call (`0xC00AE174`) and one level read (`0xC00AEA3C`), and no voice build (`0xC00AEC18`, `0xC00AEE70`), on Astoria, White Grand, Amber and Felt. The first voice walked is loud, so the job stops (section 7 rule). After one held key the same strike walks 111 voices and builds both. EMPIRICAL (runs with the s7 command and `--arm-count` of those addresses; no committed test).
 
 What the chord residue is: it is zero (-133 dB) without `--live-return` and repeats exactly between runs, so it is a change to the chord's own voices at the strike. Not traced.
 
@@ -194,6 +194,7 @@ Not compared with the LLE: releases (section 8), the pedal lift (section 9), cho
 2. The reuse of quiet voices (s1) and the walk order (s10). Until then the engine adds voices on chords where the firmware adds none; both are needed before `--firmware-piano-resonance-voices` can be a default.
 3. The release of a held key's own voice: the port uses the key's ordinary release.
 4. A/B by ear or against a recording before any default change.
+5. ~~Add damper lift, sostenuto and struck-key release scenarios to the tool~~ Done (s8).
 
 ## 7. The LLE as oracle (2026-12-27)
 

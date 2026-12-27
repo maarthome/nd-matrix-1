@@ -10,16 +10,16 @@
 //!   firmware's table): the stroke of key `S + partial` at position `T - T/3 + 75`, gain
 //!   `3/16 * level / sqrt(n) * sum(weight * 10^((H - 60) / 80))`, `level` as in `level.rs`.
 //!
-//! When a held key is let go (or a pedal or sostenuto lift frees it), each voice of a struck key
+//! When a held key is let go (or a damper or sostenuto lift frees it), each voice of a struck key
 //! moves to the gain of the keys still held, linearly over 100 ms, and ends at zero.
 //!
 //! VERIFIED (ARM runs, `tools/arm_piano_resonance_voices.py`): keys, positions, gain words, and
-//! the gains and time of the move after a release.
+//! the gains and time of the move after a release, key or pedal.
 //! EMPIRICAL: the rise times (the tables' milliseconds). They matched the ARM's rise argument in
-//! one uncommitted run on Velvet Grand (35 voices); the tool does not compare them. ASSUMED: a held key's own voice ends with its key by the normal
-//! release; a new strike replaces the voice of the same key (a replaced struck key voice fades
-//! over the same 100 ms); only free voice slots are used; the firmware's reuse of quiet voices
-//! by the DSP levels is not ported.
+//! one uncommitted run on Velvet Grand (35 voices); the tool does not compare them. ASSUMED: a
+//! held key's own voice ends with its key by the normal release; a new strike replaces the voice
+//! of the same key (a replaced struck key voice fades over the same 100 ms); only free voice slots
+//! are used; the firmware's reuse of quiet voices by the DSP levels is not ported.
 
 mod level;
 mod lift;
