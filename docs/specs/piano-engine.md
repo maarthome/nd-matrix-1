@@ -275,3 +275,8 @@ Source: [piano-release-voice](../research/piano-release-voice.md). The key-up st
 ## Octave Shift limit by key zone (default, D1314b; `--legacy-piano-octave-limit`)
 
 Default since D1314b. The firmware plays `clamp(stored, -((lower - 9) / 12), (120 - upper) / 12)`, `lower` / `upper` being the keys of the layer's zone: -1..+1 without a split. VERIFIED (`0xC01B0F6C`, class 1, [organ-octave-limit](../research/organ-octave-limit.md) section 5). The stored shift is unchanged.
+
+## Program load from an archive (GUI and plugin editor)
+
+`BackupLibraryState::load_program_entry` decodes the pianos and sample banks of the layers that are on in either Layer Scene. The sound of a layer that is off is noted (`Stage4PanelState::deferred_sounds`) and decoded when the layer is switched on (`library/deferred.rs`). Another program, or a sound picked for the layer, drops the note.
+

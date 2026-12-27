@@ -62,3 +62,20 @@ Local inputs needed for the SY tests: `SY/core1_sram.bin` and `SMP/core1_sram.bi
 
 - A scheduled or manual job on the owner's machine that runs the suite with every image variable set and fails on any `SKIPPED` line.
 - Re-run the lines in the second column of section 2 where they feed default audio.
+
+## 6. The gate: what it proves
+
+`tools/check_verified.py` runs in CI on every change. 2026-12-26 at `9cdbb32f`: 1952 tag blocks (comment blocks, so not the 1389 tag lines of section 1, and over all of `crates/`, not only `nord-core`), of which 1148 name no existing check and are listed in `tools/verified-baseline.txt`.
+
+| Question | Answered by the gate |
+|---|---|
+| Does the tag name a test function or a `tools/` script that exists, or sit on a test? | Yes |
+| Was a cited `tests::name` or `tools/` path renamed or deleted? | Yes |
+| Does the check run in CI? Image-gated tests skip | No |
+| Does the check pass? | No (the test suite does that, when the test runs) |
+| Does the check compare the tagged value with firmware evidence, not with the port's own formula? | No |
+| Is each of several `VERIFIED` claims in one comment block covered? | No: one check covers the block |
+
+A tag can therefore pass the gate and be false. The gate stops a new tag with no check at all and a check that disappears.
+
+Not counted as a check: a research note, a `.rs` file name without a test name, a `cargo` or `ns4` command, a script name without `tools/`. Most baseline lines cite one of the first two.
