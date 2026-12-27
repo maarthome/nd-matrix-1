@@ -24,3 +24,4 @@ Engine behaviour and defaults.
 ## Summary of Changes
 - Boxxx default tests: the comparison layer starts from the current engine defaults, so later defaults (`fw_env_law_ladder`, and with an OS update file stage Unison, wave bank, ladder makeup) no longer fail them.
 - OLED strings test: dropped the check of the deleted panel hint table.
+- Sample voice EQ default: its readability check uses the file path the parser was given, like the other image defaults, so the option parser tests no longer depend on `NS4_WAVE_TABLES`.
