@@ -393,6 +393,7 @@ pub(crate) mod tests {
     #[test]
     fn the_os_file_gives_the_tables() {
         let Ok(path) = std::env::var(WAVE_TABLES_ENV) else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let t = ShapedTables::from_file(path.as_ref()).expect("known OS");
@@ -407,6 +408,7 @@ pub(crate) mod tests {
     #[test]
     fn table_entries_equal_the_arm_words() {
         let Ok(path) = std::env::var(WAVE_TABLES_ENV) else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let t = ShapedTables::from_file(path.as_ref()).expect("known OS");

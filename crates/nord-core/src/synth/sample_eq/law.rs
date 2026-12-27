@@ -208,6 +208,7 @@ mod tests {
     #[test]
     fn the_coefficients_equal_the_words_of_the_running_dsp() {
         let Ok(Some(t)) = super::super::tables::from_env() else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let c = SampleEqCurve {
@@ -237,6 +238,7 @@ mod tests {
     #[test]
     fn a_curve_that_moves_with_the_key_equals_the_dsp_words() {
         let Ok(Some(t)) = super::super::tables::from_env() else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let c = SampleEqCurve {
