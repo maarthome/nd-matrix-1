@@ -235,6 +235,7 @@ mod tests {
             o.control_laws = whole.control_laws;
             o.output_limiter = whole.output_limiter;
             o.master_volume_smooth = whole.master_volume_smooth;
+            o.appendix_cc = whole.appendix_cc;
             for e in ENGINES {
                 apply_engine(&mut o, e, fw);
             }
