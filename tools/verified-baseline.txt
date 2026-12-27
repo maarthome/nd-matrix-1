@@ -1133,8 +1133,6 @@ crates/nord-tools/src/bin/dsp_port_table/sc57x.rs :: const WNR :: no check named
 crates/nord-tools/src/bin/dsp_port_table/sharc2148x.rs :: const SPTRAN :: no check named
 crates/nord-tools/src/bin/fx_native_render.rs :: const RATE :: no check named
 crates/nord-tools/src/bin/leslie_probe.rs :: const SPEEDS :: no check named
-crates/nord-tools/src/bin/lle_engine_run/smp_gates.rs :: const GATE_WORDS :: no check named
-crates/nord-tools/src/bin/lle_engine_run/smp_gates.rs :: const OPEN_BITS :: no check named
 crates/nord-tools/src/bin/piano_layer_dry.rs :: const SMP_RATE :: no check named
 crates/nord-tools/src/bin/sample_style_probe.rs :: const SOUND_BASE :: no check named
 crates/nord-tools/src/bin/synth_env_native.rs :: fn kb_scale :: no check named
