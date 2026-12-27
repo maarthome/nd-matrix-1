@@ -4,8 +4,13 @@
 
 use super::index::ParamIndex;
 use super::readback::osc_mode;
-use crate::synth_tone_params::filter_model_from_index;
+use crate::synth_tone_params::{filter_model_from_index, filter_model_index};
+use nord_core::cbin::SynthLayerDecoded;
 use nord_core::synth::{FilterModel, PATTERN_MAX_STEPS};
+use nord_gui::modern_ui::synth_arp::SynthArp;
+use nord_gui::modern_ui::synth_env::SynthEnv;
+use nord_gui::modern_ui::synth_filter::SynthFilter;
+use nord_gui::modern_ui::synth_voice::SynthVoiceView;
 use nord_gui::panel::Stage4PanelState;
 
 /// Host values of the controls only the modern GUI keeps (TRANSP, LAYER SCENE, SPLIT): without
@@ -19,12 +24,13 @@ pub fn sync_modern_from_params(
     if let Some(v) = idx.shown("prog_transpose") {
         modern.transpose = (v.round() as i32).clamp(-6, 6) as i8;
     }
+    if let Some(v) = idx.shown("outx_trim_1") {
+        modern.output_trim_db = v;
+    }
     if let Some(v) = idx.shown("layer_scene_ii") {
         modern.scene_ii = v >= 0.5;
     }
-    if let Some(v) = idx.shown("split_enabled") {
-        s.split_active = v >= 0.5;
-    }
+    super::readback_split::sync_split(idx, s);
     // Scanner of Organ A: on/off follows the host; the mode follows any non-Off value and is
     // kept across an off/on toggle.
     if let Some(v) = idx.shown("organx_scanner_1") {
@@ -176,13 +182,35 @@ fn sync_synth_tone(
         if let Some(v) = shown("filter_model", n) {
             *model = filter_model_from_index(v.round() as i32);
         }
-        // The Mod A / Mod D knobs span 0..1 s.
         if let Some(v) = shown("osc_env_attack", n) {
-            *attack = v.min(1.0);
+            *attack = v;
         }
         if let Some(v) = shown("osc_env_decay", n) {
-            *decay = v.min(1.0);
+            *decay = v;
         }
+    }
+    let own = s.loaded_program.as_deref();
+    sync_synth_filter(
+        idx,
+        1,
+        &mut modern.synth_filter,
+        own.map(|p| &p.synth.layer_a),
+    );
+    sync_synth_voice(idx, 1, &mut modern.synth_voice);
+    sync_synth_env(idx, 1, &mut modern.synth_env);
+    sync_synth_arp(idx, 1, &mut modern.synth_arp);
+    for (n, view) in (2u8..).zip(&mut modern.synth_view) {
+        let layer = own.map(|p| {
+            if n == 2 {
+                &p.synth.layer_b
+            } else {
+                &p.synth.layer_c
+            }
+        });
+        sync_synth_filter(idx, n, &mut view.tabs.filter, layer);
+        sync_synth_voice(idx, n, &mut view.tabs.voice);
+        sync_synth_env(idx, n, &mut view.tabs.env);
+        sync_synth_arp(idx, n, &mut view.tabs.arp);
     }
 }
 
@@ -202,6 +230,131 @@ fn tone_slots(v: &mut nord_gui::modern_ui::synth_view::SynthView) -> ToneSlots<'
         &mut v.tabs.mod_atk,
         &mut v.tabs.mod_dec,
     )
+}
+
+/// Filter envelope amount, knobs, velocity and KBD TRK of one layer.
+fn sync_synth_filter(
+    idx: &ParamIndex,
+    n: u8,
+    f: &mut SynthFilter,
+    own: Option<&SynthLayerDecoded>,
+) {
+    let shown = |name: &str| idx.shown(&format!("{name}_{n}"));
+    let switch = |name: &str| shown(name).map(|v| v.round() as i32);
+    // As the sync plays it (`synth_tone_params.rs`): Follow is the program's own setting, a type
+    // picked by the host leaves LP+HP and the bypass, and an explicit switch wins over both.
+    if let Some(l) = own {
+        if switch("syntht_filter_on") == Some(0) {
+            f.on = l.filter_on;
+        }
+        if switch("syntht_filter_lp_hp") == Some(0) {
+            f.lp_hp = l.raw.is_some_and(|r| r.filter_type == 3);
+        }
+    }
+    // Without a program any type but LP12 (the LP+HP model) is a pick. With one, a pick is a type
+    // other than the program's own, LP12 included. The program's own type turns the filter on only
+    // while the host does not drive Filter On: Follow puts the program's bypass back.
+    let lp12 = filter_model_index(FilterModel::Lp12);
+    let known = |m: &i32| own.is_some() || *m != lp12;
+    if let Some(m) = switch("syntht_filter_model").filter(known) {
+        let own_model = own.map_or(FilterModel::Lp12, |l| l.filter_model);
+        let picked = m != filter_model_index(own_model);
+        if picked {
+            f.lp_hp = false;
+        }
+        if picked || switch("syntht_filter_on") != Some(0) {
+            f.on = true;
+        }
+    }
+    for (name, slot) in [
+        ("syntht_filter_on", &mut f.on),
+        ("syntht_filter_lp_hp", &mut f.lp_hp),
+    ] {
+        match shown(name).map(|v| v.round() as i32) {
+            Some(1) => *slot = false,
+            Some(2) => *slot = true,
+            _ => {}
+        }
+    }
+    if let Some(v) = shown("synthx_filter_env") {
+        f.env_amt = v.clamp(0.0, 1.0);
+    }
+    if let Some(v) = shown("synthx_kb_track") {
+        f.kb_track = v.round().clamp(0.0, 3.0) as u8;
+    }
+    if let Some(v) = shown("syntht_filter_env_velocity") {
+        f.velocity = v >= 0.5;
+    }
+    let times = [
+        "syntht_filter_env_attack",
+        "syntht_filter_env_decay",
+        "syntht_filter_env_release",
+    ];
+    for (stage, name) in times.into_iter().enumerate() {
+        if let Some(sec) = shown(name) {
+            f.env_knobs[stage] = SynthFilter::knob_for_secs(stage, sec);
+        }
+    }
+}
+
+/// VOICE, GLIDE and UNISON of one layer.
+fn sync_synth_voice(idx: &ParamIndex, n: u8, voice: &mut SynthVoiceView) {
+    let shown = |name: &str| idx.shown(&format!("synthx_{name}_{n}"));
+    if let Some(v) = shown("voice") {
+        voice.mode = v.round().clamp(0.0, 2.0) as u8;
+    }
+    if let Some(v) = shown("unison") {
+        voice.unison = v.round().clamp(0.0, 3.0) as u8;
+    }
+    if let Some(sec) = shown("glide") {
+        voice.glide = SynthVoiceView::glide_knob(sec);
+    }
+}
+
+/// Mod release and velocity settings of one layer.
+fn sync_synth_env(idx: &ParamIndex, n: u8, env: &mut SynthEnv) {
+    let shown = |name: &str| idx.shown(&format!("syntht_{name}_{n}"));
+    if let Some(v) = shown("osc_env_release") {
+        env.mod_rel = v;
+    }
+    if let Some(v) = shown("osc_env_velocity") {
+        env.mod_velocity = v >= 0.5;
+    }
+    if let Some(v) = shown("amp_velocity") {
+        env.amp_velocity = v.round().clamp(0.0, 3.0) as u8;
+    }
+}
+
+/// Arpeggiator menu values and LFO division of one layer.
+fn sync_synth_arp(idx: &ParamIndex, n: u8, arp: &mut SynthArp) {
+    let shown = |name: &str| idx.shown(&format!("{name}_{n}"));
+    if let Some(v) = shown("syntht_arp_direction") {
+        arp.direction = v.round().clamp(0.0, 3.0) as u8;
+    }
+    if let Some(v) = shown("synthp_zigzag") {
+        arp.zigzag = v >= 0.5;
+    }
+    if let Some(v) = shown("synthp_range_frac") {
+        arp.range_extra = v.round().clamp(0.0, 2.0) as u8;
+    }
+    if let Some(v) = shown("synthm_arp_rate") {
+        arp.rate_bpm = v;
+    }
+    if let Some(v) = shown("synthg_arp_div") {
+        arp.division = v.round().clamp(0.0, 9.0) as u8;
+    }
+    if let Some(v) = shown("synthg_gate_env") {
+        arp.gate_env = v;
+    }
+    if let Some(v) = shown("synthg_pat_on") {
+        arp.pattern_on = v >= 0.5;
+    }
+    if let Some(v) = shown("synthg_hold_excl") {
+        arp.hold_exclude = v >= 0.5;
+    }
+    if let Some(v) = shown("synthg_lfo_div") {
+        arp.lfo_division = Some(v.round().clamp(0.0, 9.0) as u8);
+    }
 }
 
 /// Hold, arpeggiator and LFO chips of every Synth layer.
@@ -568,5 +721,44 @@ mod modern_sync_tests {
         sync_modern_from_params(&idx, &mut modern, &mut s);
         assert!(s.organ_ui.sustped[1]);
         assert!(!s.synth_ui.pstick[2]);
+    }
+
+    #[test]
+    fn a_host_picked_type_leaves_lp_hp_in_the_view() {
+        let p = Stage4Params::default();
+        let idx = ParamIndex::new(&p);
+        idx.note_written("syntht_filter_model_1", 4.0);
+        let mut f = SynthFilter {
+            on: false,
+            lp_hp: true,
+            ..SynthFilter::default()
+        };
+        sync_synth_filter(&idx, 1, &mut f, None);
+        assert!(f.on && !f.lp_hp);
+    }
+
+    #[test]
+    fn a_host_picked_lp12_lights_filter_on_over_a_bypassed_program() {
+        let p = Stage4Params::default();
+        let idx = ParamIndex::new(&p);
+        let lp12 = filter_model_index(FilterModel::Lp12);
+        idx.note_written("syntht_filter_model_1", lp12 as f32);
+        idx.note_written("syntht_filter_on_1", 0.0);
+        idx.note_written("syntht_filter_lp_hp_1", 0.0);
+        let own = SynthLayerDecoded {
+            filter_model: FilterModel::Lp24,
+            filter_on: false,
+            ..Default::default()
+        };
+        let mut f = SynthFilter::default();
+        sync_synth_filter(&idx, 1, &mut f, Some(&own));
+        assert!(f.on && !f.lp_hp);
+        // The program's own type leaves its bypass to Follow.
+        idx.note_written(
+            "syntht_filter_model_1",
+            filter_model_index(FilterModel::Lp24) as f32,
+        );
+        sync_synth_filter(&idx, 1, &mut f, Some(&own));
+        assert!(!f.on);
     }
 }

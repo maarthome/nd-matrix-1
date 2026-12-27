@@ -241,3 +241,19 @@ fn a_learned_drawbar_moved_in_preset_mode_is_where_drawbar_live_finds_it() {
     assert_eq!(bay.engine.organ_a.drawbars[2], 2);
     assert_eq!(bay.engine.organ_a.live_drawbars[2], 2);
 }
+
+#[test]
+fn the_bars_are_named_for_the_model() {
+    let mut bay = Bay::new();
+    bay.at("5⅓'");
+    bay.click("Vox");
+    for name in ["II", "III", "IV", "Tone"] {
+        bay.at(name);
+    }
+    bay.click("Farf");
+    for name in ["BS16", "ST16", "OB8", "ST4"] {
+        bay.at(name);
+    }
+    // every Farfisa ladder lights one half
+    assert_eq!(bay.drawbar_leds(), (36, 72));
+}

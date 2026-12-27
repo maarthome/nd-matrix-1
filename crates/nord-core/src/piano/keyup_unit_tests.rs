@@ -68,16 +68,16 @@ fn the_key_up_amplitude_is_the_record_level_word() {
     }
 }
 
-/// Issue #1721: the record level is the same however far the note has faded, so a held note swells
-/// back at key-up, which recordings of the instrument do not do. It is opt-in (`--piano-keyup-fw`);
-/// by default the key-up stays under the note even when the sound has a key-up record.
+/// Without the switch (`--legacy-piano-keyup`) the engine key-up stays under the note even when
+/// the sound has a key-up record.
 #[test]
-fn by_default_the_key_up_stays_below_the_note() {
+fn the_engine_key_up_stays_below_the_note() {
     let (sound, _) = sound_with_key_up_record();
     let sound = Arc::new(sound);
     for velocity in [20u8, 64, 110] {
         let mut piano = PianoLayer::new(48_000.0);
         piano.set_sound(Some(sound.clone()));
+        piano.firmware_key_up = false;
         piano.note_on(60, velocity);
         piano.note_off(60);
         let note = piano
@@ -100,28 +100,108 @@ fn by_default_the_key_up_stays_below_the_note() {
     }
 }
 
-/// Issue #1721: a note held until it has faded must not swell back at key-up. The looped stroke
-/// decays while held (`F+6`), so after 4 s the note is far below its strike.
+/// The default key-up is the record at the level of the note's meter: a note that has faded by
+/// 20 dB gets a key-up about 20 dB lower.
 #[test]
-fn after_a_long_hold_the_key_up_does_not_swell() {
+fn the_record_key_up_follows_the_faded_note() {
     let (mut sound, _) = sound_with_key_up_record();
-    sound.strokes[0].loop_start = Some(100);
-    sound.strokes[0].loop_end = Some(4_700);
-    sound.strokes[0].loop_decay = -500;
+    let tone = |i: usize| (std::f32::consts::TAU * 500.0 * i as f32 / 48_000.0).sin();
+    // 10 dB per second.
+    sound.strokes[0].pcm = (0..48_000 * 5)
+        .map(|i| 0.5 * tone(i) * 10f32.powf(-(i as f32) / (48_000.0 * 2.0)))
+        .collect();
+    let sound = Arc::new(sound);
+    let key_up_after = |frames: usize| {
+        let mut piano = PianoLayer::new(48_000.0);
+        piano.set_sound(Some(sound.clone()));
+        piano.note_on(60, 100);
+        for _ in 0..frames {
+            piano.render_frame();
+        }
+        piano.note_off(60);
+        let up = piano.voices.iter().find(|v| v.is_release_sample);
+        up.map(|v| (v.amp, v.record_key_up)).expect("key-up voice")
+    };
+    let (early, record) = key_up_after(4_800);
+    let (late, _) = key_up_after(48_000 * 2 + 4_800);
+    assert!(record, "the record path is the default");
+    let drop = 20.0 * (late / early).log10();
+    assert!((drop + 20.0).abs() < 2.5, "{drop} dB for 20 dB of fade");
+}
+
+/// How the key is let go in [`release_over_held`].
+#[derive(Debug, Clone, Copy)]
+enum Lift {
+    Key,
+    Sustain,
+    Sostenuto,
+}
+
+/// Plays note 60 for `held_s`, lets it go, and gives the loudest 20 ms of the next 140 ms over
+/// the 20 ms before.
+fn release_over_held(sound: &Arc<NpnoSound>, held_s: usize, lift: Lift, firmware: bool) -> f32 {
     let mut piano = PianoLayer::new(48_000.0);
-    piano.set_sound(Some(Arc::new(sound)));
-    piano.note_on(60, 100);
+    piano.set_sound(Some(sound.clone()));
+    // The modelled pedal noise sounds at a lift by design; this measures the key-up.
+    piano.pedal_noise_enabled = false;
+    piano.firmware_key_up = firmware;
     let rms = |piano: &mut PianoLayer, frames: usize| {
         let sum: f32 = (0..frames).map(|_| piano.render_frame()[0].powi(2)).sum();
         (sum / frames as f32).sqrt()
     };
-    rms(&mut piano, 4 * 48_000);
+    piano.note_on(60, 100);
+    match lift {
+        Lift::Key => {}
+        Lift::Sustain => {
+            piano.set_damper_pedal(true, 127);
+            piano.note_off(60);
+        }
+        Lift::Sostenuto => {
+            piano.set_sostenuto_pedal(true, 127);
+            piano.note_off(60);
+        }
+    }
+    rms(&mut piano, held_s * 48_000 - 960);
     let held = rms(&mut piano, 960);
     assert!(held > 0.0, "the note still sounds");
-    piano.note_off(60);
-    let released = rms(&mut piano, 960);
-    assert!(
-        released < 1.35 * held,
-        "release {released} against held {held}"
-    );
+    match lift {
+        Lift::Key => piano.note_off(60),
+        Lift::Sustain => piano.set_damper_pedal(false, 0),
+        Lift::Sostenuto => piano.set_sostenuto_pedal(false, 0),
+    }
+    assert!(piano.voices.iter().any(|v| v.active && v.is_release_sample));
+    (0..7).map(|_| rms(&mut piano, 960)).fold(0.0f32, f32::max) / held
+}
+
+/// Issue #1721: the key-up must not swell a note back, however it faded: by the loop decay
+/// (`F+6`, in the envelope) or by the recorded decay of the sample itself.
+#[test]
+fn after_a_long_hold_the_key_up_does_not_swell() {
+    // Different tones, so note and key-up add in power, as recorded strings and dampers do.
+    let tone = |hz: f32, i: usize| (std::f32::consts::TAU * hz * i as f32 / 48_000.0).sin();
+    let (mut looped, _) = sound_with_key_up_record();
+    looped.strokes[0].pcm = (0..4_800).map(|i| 0.2 * tone(500.0, i)).collect();
+    looped.strokes[1].pcm = (0..48_000).map(|i| 0.2 * tone(730.0, i)).collect();
+    looped.strokes[0].loop_start = Some(100);
+    looped.strokes[0].loop_end = Some(4_700);
+    looped.strokes[0].loop_decay = -150;
+    let (mut recorded, _) = sound_with_key_up_record();
+    recorded.strokes[0].pcm = (0..48_000 * 17)
+        .map(|i| 0.2 * tone(500.0, i) * (-(i as f32) / (48_000.0 * 3.0)).exp())
+        .collect();
+    recorded.strokes[1].pcm = looped.strokes[1].pcm.clone();
+    for sound in [Arc::new(looped), Arc::new(recorded)] {
+        for held_s in [1, 4, 8, 16] {
+            for lift in [Lift::Key, Lift::Sustain, Lift::Sostenuto] {
+                for firmware in [false, true] {
+                    let rise = release_over_held(&sound, held_s, lift, firmware);
+                    // 1.06 is +0.5 dB: the note's own release still sounds under the key-up.
+                    assert!(
+                        rise <= 1.06,
+                        "{held_s} s {lift:?} {firmware}: release {rise} of held"
+                    );
+                }
+            }
+        }
+    }
 }

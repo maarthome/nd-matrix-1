@@ -5,6 +5,24 @@
 use super::*;
 
 impl SynthLayer {
+    /// Records the filter switches of the program just loaded.
+    pub(crate) fn mark_filter_loaded(&mut self) {
+        self.loaded_filter = Some((self.filter_model, self.filter_on, self.filter_raw3));
+    }
+
+    /// Filter model, ON and LP+HP of the loaded program, for a host switch that goes back to
+    /// following it. `None` for a layer no program was loaded into.
+    pub fn loaded_filter(&self) -> Option<(FilterModel, bool, bool)> {
+        self.loaded_filter
+    }
+
+    /// The panel picks a filter type: it also leaves the LP+HP type of a loaded program, which
+    /// `filter_raw3` selects whatever `filter_model` says.
+    pub fn select_filter_model(&mut self, model: FilterModel) {
+        self.filter_model = model;
+        self.filter_raw3 = false;
+    }
+
     /// Resets all parameters except the oscillator mode, waveform, wavetable and loaded sample.
     /// Sounding notes are dropped. Control thread only (rebuilds the layer).
     ///
@@ -33,6 +51,17 @@ impl SynthLayer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_picked_filter_type_leaves_lp_hp() {
+        let mut s = SynthLayer::new(48_000.0);
+        s.filter_raw3 = true;
+        s.select_filter_model(FilterModel::HighPass);
+        assert_eq!(
+            (s.filter_model, s.filter_raw3),
+            (FilterModel::HighPass, false)
+        );
+    }
 
     #[test]
     fn keeps_the_run_switches_and_the_selected_firmware_wave() {
