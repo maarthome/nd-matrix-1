@@ -12,7 +12,7 @@ Every number is **EMPIRICAL**: one deterministic run each. The LLE is not the in
 |---|---|---|
 | Rhythm (A:29 pattern, A:17 gate one step late) | position 0 was not at time 0 | fixed on `main` (D1655 and the step law) |
 | Layer B level | cutoff law of its BandPass filter | closed by `--synth-fw-cutoff` (opt-in, D1296) |
-| Layer A kick pitch | ring frequency of the native Ladder24 stage is 4 % under the LLE's | open, not fixed |
+| Layer A kick pitch | **candidate, ASSUMED:** the pole reading of the native Ladder24 stage (s4.1); its ring is 4 % under the LLE's | open, not fixed |
 | Layer A kick decay (new) | the native Ladder24 ring dies far slower than the LLE's | open, not fixed |
 
 No code and no default changes.
@@ -64,7 +64,7 @@ The 36 Hz of W14 does not reproduce on this `main`: the default reads 40.1 Hz. T
 | as stored | +7.4 +10.7 +14.7 +19.7 +24.9 |
 | filter off | +0.9 +1.4 +1.9 +2.2 +1.9 |
 
-The amp envelope agrees. The excess needs the filter and grows with time: the native ring at resonance 0.85 dies far slower. `--synth-fw-adr-law`, `--synth-fw-env-law`, `--synth-fw-env-rates`, `--synth-settled-rates` and `--legacy-synth-resonance` move it by under 1 dB. `--legacy-synth-fw-env-law-ladder`, `--synth-fw-filter` and `--legacy-synth-filter-drive` lower it by 3 to 11 dB and leave the slope (still +19 to +22 dB in the last window). **Not identified:** which part of the ladder loop (resonance word, shaper, input drive) differs.
+The amp envelope agrees. The excess needs the filter and grows with time: the native ring at resonance 0.85 dies far slower. `--synth-fw-adr-law`, `--synth-fw-env-law` and `--legacy-synth-resonance` move it by under 1 dB. Settled rates are the default; `--legacy-synth-settled-rates` lowers every window by about 3 dB (+4.3 +7.7 +11.9 +16.7 +21.8), with the same growth. `--legacy-synth-fw-env-law-ladder`, `--synth-fw-filter` and `--legacy-synth-filter-drive` lower it by 3 to 11 dB and leave the slope (still +19 to +22 dB in the last window). **Not identified:** which part of the ladder loop (resonance word, shaper, input drive) differs.
 
 ## 5. Not determined
 
