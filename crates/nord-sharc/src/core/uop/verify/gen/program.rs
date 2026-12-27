@@ -4,7 +4,7 @@ use super::rng::Rng;
 use crate::core::Core;
 
 /// Short-word address where [`core_with_code`] places a program (inside the VISA code window,
-/// the same place the unit-test helper `support::core_with` uses). VERIFIED: equal to
+/// the same place the unit-test helper `support::core_with` uses). Tested: equal to
 /// `support::CODE`, checked by `core_with_code_places_the_program_where_the_test_helper_does`.
 pub const CODE_PC: u32 = 0x12_0000;
 

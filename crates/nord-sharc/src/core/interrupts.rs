@@ -21,7 +21,8 @@
 //! the `IDLE` wake-up (the simulator takes 6 or 7 cycles from the expiry, depending on state not
 //! identified) and the `JUMP (CI)` self-nesting form.
 /// Interrupts of the ADSP-214xx table that push the status stack: `TMZHI`, `IRQ2I`, `IRQ1I`, `IRQ0I`,
-/// `TMZLI` (PRM 4-14). VERIFIED: these are exactly the `INT_IRQ` entries of ADI's vector table (the
+/// `TMZLI` (PRM 4-14). EMPIRICAL (restore VERIFIED by re-running the tool with CCES under a
+/// test): these are exactly the `INT_IRQ` entries of ADI's vector table (the
 /// others execute `PUSH STS` in the vector), `tools/check_cces_vectors.py`.
 pub(super) const PUSHES_STATUS: [u8; 5] = [4, 8, 9, 10, 32];
 
@@ -36,9 +37,11 @@ pub(super) const IRPTEN: u32 = 1 << 12;
 /// VERIFIED: the images hold the reset jump of vector 1 in its second word, `0x120000 + 12 + 3`
 /// (`docs/research/dsp-image-hunt.md` 5.20), and `tools`' scan of the six images shows 32 vectors
 /// of 12 parcels each up to `0x12017F`.
-pub(super) const VECTOR_PARCELS: u32 = 12;
+/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
+pub(crate) const VECTOR_PARCELS: u32 = 12;
 /// Short-word address of the internal vector table. VERIFIED: in all six firmware images the
 /// reset vector (vector 1) at `0x12000C` jumps to the section entry value.
+/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
 pub const IVT_BASE: u32 = 0x12_0000;
 /// Cycles without an instruction between the last instruction that ran before an interrupt that
 /// software latched (a write of `IRPTL`/`LIRPTL`) and the first instruction of its vector.

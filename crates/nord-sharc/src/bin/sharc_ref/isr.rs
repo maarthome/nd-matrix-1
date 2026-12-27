@@ -12,7 +12,8 @@
 //! ```
 //!
 //! Provenance (`docs/research/sy-smp-audio.md` section 2): the FIFO pair format and the read
-//! pointer reset to `0x93046` are VERIFIED from the SY1SY2 listing `0x1C0638..0x1C064B`; the write
+//! pointer reset to `0x93046` are VERIFIED from the SY1SY2 listing (`B0 = 0x93046` at `0x1C0DA0`,
+//! test `nord_sharc::runner::listing_checks`); the write
 //! index `DM(0x2400)` is the IDP DMA index register of the DAI, written here by the harness (ASSUMED: the
 //! channel is not modelled, the harness writes the index itself).
 use crate::exec::Runner;
@@ -30,8 +31,8 @@ pub const FIFO_RESET_VECTOR: u8 = 13;
 /// DMA write index register of the FIFO (an IOP address, read by the ISR as `DM(0x2400)`).
 pub const FIFO_INDEX: u32 = 0x2400;
 /// The ISR adds `R3 = 0x80000` to the index word, so the word holds the write address minus this
-/// offset; one constant for SMP and SY1SY2 (VERIFIED, `docs/research/smp-interrupt-rate.md` s4 and
-/// [`INDEX_BIAS`] of the SMP model).
+/// offset; one constant for SMP and SY1SY2: the value and tag of [`INDEX_BIAS`] of the SMP model
+/// (`docs/research/smp-interrupt-rate.md` s4).
 pub const FIFO_INDEX_BIAS: u32 = INDEX_BIAS;
 
 /// Parses `irq` and `msg`; `None` when `cmd` is not one of them.

@@ -61,3 +61,16 @@ def test_summarize_events_histogram_and_suggestion():
     assert set(s["suggested_notes"]) <= found(ev)
     assert s["register"]["p10"] <= s["register"]["p50"] <= s["register"]["p90"]
     assert an.summarize_events([])["suggested_notes"] == []
+
+
+def test_skirt_of_a_neighbouring_semitone_is_not_a_note():
+    t = np.arange(SR) / SR
+    gated = np.where((t > 0.2) & (t < 0.7), 0.2 * np.sin(2 * np.pi * an.midi_to_hz(55) * t), 0.0)
+    # 32 and 34 came from the window edges of the gate without the local-peak guard.
+    assert found(an.transcribe(gated, SR)) == {54, 55}
+
+
+def test_has_peak_rejects_a_skirt():
+    mag = np.array([0.0, 1.0, 5.0, 9.0, 5.0, 1.0])
+    assert an._has_peak(mag, 2, 4)
+    assert not an._has_peak(mag, 4, 5)

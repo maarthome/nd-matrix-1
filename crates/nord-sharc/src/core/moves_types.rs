@@ -78,7 +78,8 @@ impl Core {
             Kind::T18a => self.bit_op(d)?,
             Kind::T5a | Kind::T5b if d.cond_ok || self.simd() && d.cond_y => {
                 if bits(w, 43, 43) == 1 {
-                    // `Rx <-> Sy` [, compute]: Rx bits 26..23, Sy bits 41..38 (VERIFIED against
+                    // `Rx <-> Sy` [, compute]: Rx bits 26..23, Sy bits 41..38 (EMPIRICAL, no test
+                    // covers this field; restore VERIFIED with a committed swap case in the census; from
                     // ADI elfdump on 1,087 swaps, docs 5.34). In SIMD mode the swap is the same
                     // exchange (the PEy file is the S file).
                     let (s, r) = (bits(w, 41, 38) as usize, bits(w, 26, 23) as usize);
@@ -87,7 +88,9 @@ impl Core {
                 } else {
                     let src = ((bits(w, 42, 38) << 2) | bits(w, 32, 31)) as u8;
                     // the compute and the transfer both read the registers as they were before
-                    // the instruction (VERIFIED, census diff: `F12 = F8 * F7, R8 = R0`)
+                    // the instruction. ASSUMED (PRM parallel-operation rule): no committed
+                    // simulator case has a move whose source the compute writes, so capturing
+                    // after the compute passes every test; such a census case would confirm it.
                     let dst = bits(w, 29, 23) as u8;
                     let cap = self.capture_move(src);
                     self.run_move_compute(d, with_compute)?;
@@ -129,7 +132,8 @@ impl Core {
             Kind::T7a | Kind::T7b if d.cond_ok => {
                 // [IF cond] [compute,] [Id =] MODIFY(Is, M): G bit 38 selects DAG2, the
                 // destination is Is XOR bits 26..24 (stays in the bank), the modify always
-                // honours L/B (circular). VERIFIED against ADI elfdump on 51 samples (docs 5.34).
+                // honours L/B (circular). EMPIRICAL (restore VERIFIED with a committed simulator case
+                // whose two registers differ): ADI elfdump on 51 samples (docs 5.34).
                 let bank = Self::dag_bank(bits(w, 38, 38));
                 let src = bits(w, 32, 30) as usize + bank;
                 let mi = bits(w, 29, 27) as usize + bank;
@@ -186,7 +190,8 @@ impl Core {
 
     /// Type 18a: `BIT SET|CLR|TGL|TST|XOR sreg, <data32>`.
     ///
-    /// VERIFIED (ADSP-21571 simulator, `docs/research/sharc-fx-sim-diff.md`): in SIMD mode SET,
+    /// EMPIRICAL (ADSP-21571 simulator, `docs/research/sharc-fx-sim-diff.md`; restore VERIFIED by
+    /// committing the probe output and replaying it): in SIMD mode SET,
     /// CLR and TGL also apply to the complement register, and TST and XOR give PEy's BTF the
     /// test of the complement (of `sreg` itself when it has none).
     fn bit_op(&mut self, d: &Decoded) -> Result<(), Fault> {

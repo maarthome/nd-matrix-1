@@ -217,7 +217,7 @@ cargo test -p nord-core --lib b3_bass_state
 
 ## 12. B3 Bass: generator weight rule, key-up, and the wired opt-in stage (2026-11-14)
 
-Tools: `tools/organ_bass_gen.py capture` (ARM key-down of keys 24..108, drawbars `888888888`; data [bass-gen-weights.csv](data/bass-gen-weights.csv) = table `T` and writes per wheel and key), `cap` scripts for the real MIDI path (`arm_zone_capture.prepare` + note-on / note-off, local only). Rust: `organ/b3_bass_gen.rs` (rule), `organ/b3_bass_stage.rs` (stage), `organ/gain_fir.rs` (FIR design shared with the Farfisa stage).
+Tools: `tools/organ_bass_gen.py capture` (ARM key-down of keys 24..108, drawbars `888888888`; data [bass-gen-weights.csv](data/bass-gen-weights.csv) = writes per wheel and key; the table `T` is computed from the update file, D128), `cap` scripts for the real MIDI path (`arm_zone_capture.prepare` + note-on / note-off, local only). Rust: `organ/b3_bass_gen.rs` (rule), `organ/b3_bass_stage.rs` (stage), `organ/gain_fir.rs` (FIR design shared with the Farfisa stage).
 
 | Finding | Result | Tag |
 |---|---|---|

@@ -64,7 +64,7 @@ def test_build_profile_instruments_trains_and_merges(tmp_path):
     assert all("CARGO_ENCODED_RUSTFLAGS" not in kw["env"] for _, kw in training)
     assert all(kw["env"]["LLVM_PROFILE_FILE"].endswith("%m.profraw") for _, kw in training)
     assert all(c[0].endswith(".exe") for c, _ in training)
-    assert calls[-1][0][1:] == ["merge", "-o", str(merged), str(out / "raw")]
+    assert calls[-1][0][1:] == ["merge", "--sparse", "-o", str(merged), str(out / "raw")]
     assert all(kw["check"] for _, kw in calls)
 
 

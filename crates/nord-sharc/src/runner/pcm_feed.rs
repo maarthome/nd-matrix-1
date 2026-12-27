@@ -8,12 +8,12 @@
 //! its record (sample and stroke), else the zone pitch word (stroke only).
 //!
 //! Provenance (the numbers are those of `pcm_ring.rs`):
-//! - Ring base `DM(rec + 0x31)`, 128 frames, interleaved left / right words: `VERIFIED`
-//!   (`sy-smp-audio.md` s3).
-//! - Read position `DM(rec + 0x2B) >> 25` is the ring frame index: `VERIFIED` for the initial
+//! - Ring base `DM(rec + 0x31)`, 128 frames, interleaved left / right words: `EMPIRICAL`
+//!   (`sy-smp-audio.md` s3, recorded run and record dump; no test).
+//! - Read position `DM(rec + 0x2B) >> 25` is the ring frame index: `EMPIRICAL` for the initial
 //!   value (frame 125), `EMPIRICAL` that it advances with the resampler read index.
 //! - Keeping 96 frames written ahead: `EMPIRICAL` (D154, `sample-gaps.md`).
-//! - The credit word `rec + 0x10` takes the frames written (listing `0x20A5`): `VERIFIED`; the
+//! - The credit word `rec + 0x10` takes the frames written (listing `0x20A5` reading, no test): `EMPIRICAL`; the
 //!   firmware subtracts 128 per ring pass: `EMPIRICAL` (D154).
 //! - Stream address of a voice, `DM(rec + 0x0A)` blocks of [`BLOCK_WORDS`] plus `DM(rec + 0x0B)`
 //!   words: an address inside the data of the stroke (data start word `\0stk` header `+0x12`,
@@ -31,11 +31,14 @@ pub const RING_FRAMES: i64 = 128;
 /// Default frames kept written ahead of the read position.
 pub const DEFAULT_AHEAD: i64 = 96;
 /// The pair block of voices 0 and 1 (one block per two voices, [`ZONE_STRIDE`] apart); words 8
-/// and 9 are the zone pitch words of its voices. VERIFIED: the words the ARM sends there are those
+/// and 9 are the zone pitch words of its voices. EMPIRICAL (census run, restore VERIFIED with a
+/// test that
+/// repeats it; the address itself is found in the ARM image): the words the ARM sends there are those
 /// of the sample's zones (`sample-pitch-census.md` s1, `tools/sample_pitch_census.py`).
 const ZONE_BLOCK: u32 = 0x9219E;
 const ZONE_STRIDE: u32 = 22;
-/// The word the ARM boot writes to every voice (0.05): no zone yet. VERIFIED (same census).
+/// The word the ARM boot writes to every voice (0.05): no zone yet. EMPIRICAL (same census;
+/// the ARM image holds the word, among 8 uses of 0.05; restore VERIFIED with a census test).
 const UNITY_WORD: u32 = 0x3D4C_CCCD;
 
 /// Record words of the stream address: block and word in the block.

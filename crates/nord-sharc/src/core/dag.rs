@@ -23,7 +23,8 @@ impl Core {
     }
 
     /// Next DAG index after modifying `i` by `m` with circular-buffer length `l` and base `b`, on
-    /// a 214xx core. VERIFIED: ADSP-21489 simulator, `dag_probe.py --target 21489`, 800 of 800
+    /// a 214xx core. EMPIRICAL (restore VERIFIED by re-running the probe with CCES and replaying its
+    /// committed output): ADSP-21489 simulator, `dag_probe.py --target 21489`, 800 of 800
     /// random cases and 595 of 600 boundary cases (the other 5 have `L > 0x8000_0000`).
     ///
     /// The bounds are not cut to 32 bits: `B + L` may exceed `0xFFFF_FFFF`, and a negative step
@@ -152,9 +153,12 @@ impl Core {
     }
 
     /// Type 19a: `Id = MODIFY(Is, <data32>)` (circular, always) or `Id = BITREV(Is, <data32>)`
-    /// (add, then reverse all 32 bits). Fields as printed by ADI's disassembler (VERIFIED on the
-    /// firmware word `1600 0000 0028` = `i0 = modify(i0, 0x28)`): G bit 38, source 34..32,
-    /// destination `(37..35) XOR (34..32)`, bit 39 selects BITREV.
+    /// (add, then reverse all 32 bits). Fields: G bit 38, source 34..32, destination
+    /// `(37..35) XOR (34..32)`, bit 39 selects BITREV.
+    ///
+    /// ASSUMED: the destination XOR (the scheme of Type 7a). The firmware word cited before,
+    /// `1600 0000 0028` = `i0 = modify(i0, 0x28)` as ADI prints it, has source = destination = 0
+    /// and cannot tell XOR from OR. A listing of a word with two different registers would confirm it.
     pub(super) fn exec_modify_imm(&mut self, d: &Decoded) {
         let w = d.w;
         let bank = Self::dag_bank(bits(w, 38, 38));

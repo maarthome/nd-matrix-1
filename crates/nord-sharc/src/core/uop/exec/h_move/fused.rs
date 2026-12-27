@@ -25,7 +25,7 @@
 //! `Slow` having changed nothing and `Core::step` runs the whole instruction. After the compute
 //! has run, nothing can bail.
 //!
-//! VERIFIED: a fused uop equals one `Core::step` (every field `exact_diff` compares, the watch logs
+//! Tested: a fused uop equals one `Core::step` (every field `exact_diff` compares, the watch logs
 //! included) on random full states in scalar and PEy mode, for every compute the families take:
 //! `every_fused_kind_equals_the_interpreter_with_every_compute_family` (3000 cases) and, with a
 //! successor uop so the exception path runs, `an_arithmetic_exception_in_the_compute_hands_over_with_a_jump_to_the_next_uop`

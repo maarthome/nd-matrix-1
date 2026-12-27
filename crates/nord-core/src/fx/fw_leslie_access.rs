@@ -1,9 +1,9 @@
-//! The pair accesses of the typed Leslie port (`fw_leslie_typed_*.rs`), a submodule of the
-//! register machine of `fw_leslie_core.rs`.
+//! The pair accesses of the Leslie equations, a submodule of the register machine of
+//! `fw_leslie_core.rs`.
 //!
-//! The typed steps inline a pair access about 700 times, so what is inlined is only the direct
+//! The equations inline a pair access in many places, so what is inlined is only the direct
 //! table hit; everything else (a pair that one window does not serve, or a machine without a
-//! table) is a cold call. Smaller step code, same words (`docs/research/fw-leslie-speed.md`).
+//! table) is a cold call. Smaller code, same words (`docs/research/fw-leslie-speed.md`).
 //!
 //! No allocation.
 
@@ -20,7 +20,7 @@ impl<F: Fp> Core<F> {
         }
     }
 
-    /// Pair load as words (the typed port): the same words as [`Core::ld`].
+    /// Pair load as words (the equations): the same words as [`Core::ld`].
     #[inline(always)]
     pub(super) fn ld_w(&self, a: u32) -> [u32; 2] {
         if let Some(s) = self.table_pair(a) {
@@ -40,7 +40,7 @@ impl<F: Fp> Core<F> {
         }
     }
 
-    /// Store of a pair of words (the typed port): the same stores as [`Core::wr2`].
+    /// Store of a pair of words (the equations): the same stores as [`Core::wr2`].
     #[inline(always)]
     pub(super) fn wr2_w(&mut self, a: u32, p: [u32; 2]) {
         if let Some(s) = self.table_pair(a) {

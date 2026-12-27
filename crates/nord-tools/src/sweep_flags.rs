@@ -79,6 +79,12 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-stage-unison") {
         o.synth_stage_unison = true;
     }
+    if has("--synth-drive-filter-off") {
+        o.synth_drive_filter_off = true;
+    }
+    if has("--synth-osc-stage-rate") {
+        o.synth_osc_stage_rate = true;
+    }
     if has("--synth-unison-sync") {
         o.synth_unison_sync = true;
     }
@@ -622,6 +628,7 @@ mod tests {
                 o.fx.delay_fb_unit_rate,
                 o.fx.eq_unit_calls,
                 o.fx.reverb_ring_words,
+                o.fx.reverb_call_rate,
                 o.fx.compressor_response,
                 o.synth_glide_law,
                 o.synth_arp_accent_law,
@@ -634,6 +641,7 @@ mod tests {
             "--legacy-delay-fb-rate",
             "--legacy-eq-unit-calls",
             "--legacy-reverb-ring-words",
+            "--legacy-reverb-call-rate",
             "--legacy-compressor-response",
             "--legacy-glide-law",
             "--legacy-arp-accent-law",
@@ -644,9 +652,9 @@ mod tests {
             for (i, flag) in opt_outs.iter().enumerate() {
                 let mut o = mode;
                 apply_legacy_flags(&mut o, &[]);
-                assert_eq!(state(&o), [true; 9]);
+                assert_eq!(state(&o), [true; 10]);
                 apply_legacy_flags(&mut o, &args(&[flag]));
-                let mut want = [true; 9];
+                let mut want = [true; 10];
                 want[i] = false;
                 assert_eq!(state(&o), want, "{flag}");
             }

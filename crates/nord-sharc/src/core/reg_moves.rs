@@ -67,8 +67,9 @@ impl Core {
     /// also copies `Sm` to `Rn` (every data register has an opposite-element twin). VERIFIED
     /// (`simd_sysreg_probe.py`, `docs/research/sharc-fx-sim-diff.md`): a paired system register
     /// (USTAT1/2, USTAT3/4, ASTATx/y, STKYx/y) has its complement as twin, so `ASTATx = ASTATy`
-    /// swaps them; a source that is neither is broadcast; on SHARC+ (not on the 21489) a move within
-    /// the STKY pair leaves the complement with what the named register took.
+    /// swaps them; a source that is neither is broadcast. EMPIRICAL (`simd_sysreg_probe.py`, restore
+    /// VERIFIED with its output replayed): on SHARC+ (not on the 21489) a move within the STKY pair
+    /// leaves the complement with what the named register took.
     #[cfg(test)]
     pub(super) fn apply_move(&mut self, dst: u8, src: u8, cap: &MoveSrc) {
         self.apply_move_if(dst, src, cap, true, true);
@@ -101,7 +102,8 @@ impl Core {
         };
         if let Some(t) = twin {
             // SHARC+ moves within the STKY pair one register after the other: the complement
-            // takes what the named register holds by then (VERIFIED, `simd_sysreg_probe.py`)
+            // takes what the named register holds by then (EMPIRICAL, `simd_sysreg_probe.py`; restore
+            // VERIFIED with its output committed and replayed)
             let v = if self.sharc_plus && stky(dst) && stky(src) {
                 self.read_ureg(dst)
             } else {
@@ -114,18 +116,11 @@ impl Core {
         }
     }
 
-    /// `Rx <-> Sy`: swaps the registers with their extensions (VERIFIED: the extension survives).
-    #[cfg(test)]
-    pub(super) fn swap_rs(&mut self, r: usize, s: usize) {
-        let (er, es) = (self.ext_slot(r as u8), self.ext_slot(0x50 | s as u8));
-        std::mem::swap(&mut self.r[r], &mut self.s[s]);
-        if let (Some(er), Some(es)) = (er, es) {
-            self.put_ext_slot(r as u8, es);
-            self.put_ext_slot(0x50 | s as u8, er);
-        }
-    }
-
-    /// [`Core::swap_each_pe`] with both conditions true (unconditional `Rr <-> Ss`).
+    /// `Rr <-> Ss`: [`Core::swap_each_pe`] with both conditions true.
+    ///
+    /// VERIFIED: the swap keeps the 40-bit extension = `docs/research/sharc-flags/flags_measured.csv`
+    /// (CCES 2.12.1 simulator), rows `swap`, checked by
+    /// `swaps_and_moves_through_the_s_file_keep_the_extension`.
     pub(super) fn swap_regs(&mut self, r: usize, s: usize) {
         let (er, es) = (self.ext_slot(r as u8), self.ext_slot(0x50 | s as u8));
         let (rv, sv) = (self.r[r], self.s[s]);
@@ -186,12 +181,12 @@ mod tests {
             setf(&mut c, 1, 1.0);
             setf(&mut c, 2, f32::from_bits(0x3080_0000)); // 2^-30
             assert!(c.compute(word(0x81, 5, 1, 2))); // F5 = F1 + F2
-            c.swap_rs(5, 2);
-            c.swap_rs(5, 2);
+            c.swap_regs(5, 2);
+            c.swap_regs(5, 2);
             assert!(c.compute(word(0x82, 3, 5, 1)));
             let a = c.r[3];
             c.move_ureg(0x53, 5); // S3 = R5
-            c.swap_rs(6, 3); // R6 <-> S3
+            c.swap_regs(6, 3); // R6 <-> S3
             assert!(c.compute(word(0x82, 3, 6, 1)));
             let b = c.r[3];
             c.move_ureg(0x53, 5);

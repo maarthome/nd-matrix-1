@@ -11,7 +11,7 @@ struct Flip {
 
 /// ASSUMED: the flag spellings are project-defined (no hardware counterpart); the parse and summary
 /// tests below pin them.
-const FLIPS: [Flip; 13] = [
+const FLIPS: [Flip; 14] = [
     // Default by D1169; listed so the summary names the opt-out.
     Flip {
         name: "program-transpose",
@@ -63,6 +63,10 @@ const FLIPS: [Flip; 13] = [
     Flip {
         name: "synth-voice-pool",
         field: |o| &mut o.synth_fw_voice_pool,
+    },
+    Flip {
+        name: "synth-sample-silence",
+        field: |o| &mut o.synth_sample_silence,
     },
     // D1598a: the ARM's dry gain of Soft percussion.
     Flip {
@@ -124,9 +128,16 @@ mod tests {
         new.apply_to(&mut e);
         assert!(e.firmware_program_transpose);
         for s in [&e.synth_a, &e.synth_b, &e.synth_c] {
-            assert!(s.unison_fw_weights && s.settled_rates && s.knob_words && s.arp_range_law);
+            assert!(
+                s.unison_fw_weights
+                    && s.settled_rates
+                    && s.knob_words
+                    && s.arp_range_law
+                    && s.fw_voice_pool
+                    && s.sample_silence
+            );
             assert!(s.fw_fm_voice && s.fw_filter_drive && !s.unison_sync);
-            assert!(s.fw_lfo_unipolar && s.fw_stage3 && !s.fw_cutoff && s.fw_voice_pool);
+            assert!(s.fw_lfo_unipolar && s.fw_stage3 && !s.fw_cutoff);
         }
     }
 

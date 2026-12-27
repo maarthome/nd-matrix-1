@@ -174,6 +174,6 @@ The other rows of the command are smaller for both and the derived words are nev
 
 1. Done (s9). Left: a law for `Bf`, `Cf` over the frequency index, or a full 128 step capture loaded at run time.
 2. The synth unit's rate (the organ's routine and word layout are settled, [organ-amp-copies](organ-amp-copies.md)).
-3. Find the PNO core 2 / ORG stage that reads the two tables built from `0x2f730c` (s5), and the consumer of `0x2ae5b4`.
+3. Done for `0x2f730c`: a per-voice peaking EQ on PNO core 2 ([fx-swept-bank-eq](fx-swept-bank-eq.md)). Left: the consumer of `0x2ae5b4`.
 4. A hardware clip with a boosted mid or treble to score `FirmwareFx::eq`.
 5. Done (s10): the synth words are wired opt-in, derived from the piano words. Left: capture the synth unit at every mid index, and a synth unit oracle run.
