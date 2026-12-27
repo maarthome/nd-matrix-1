@@ -34,7 +34,8 @@ Once a key has been played, the program load writes a different set of DSP addre
 
 ## Implications
 
-- Engine: a new sound bank no longer stops the voices that read the old one (`PianoLayer::replace_sound`, `SynthLayer::replace_sample`); `--legacy-sound-change-cut` restores the cut.
+- Engine: a new sound bank no longer stops the voices that read the old one (`PianoLayer::replace_sound`, `SynthLayer::replace_sample`); `--legacy-sound-change-cut` restores the cut. Synth voices that play no sample still end at a sample change: kept, they would take the new program's oscillator, which the firmware does not do (step at the change on `FM Cloud Whl` 0.735 to 0.862 in `stress_sweep` when they were kept).
+- A layer that the new program turns off is not rendered, so its old voices are not heard. Not changed.
 - **Not ported:** old voices and tails keeping their old **parameters**. `apply_program` still applies the new levels, filters and effects to what is sounding, which is the larger source of jumps at a program change. The firmware's second set points to keeping a second copy of the layers and effects until the old voices end.
 
 ## Follow-ups

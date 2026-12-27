@@ -1091,21 +1091,20 @@ impl SynthLayer {
         if same {
             return std::mem::replace(&mut self.sample_sound, sound);
         }
-        if self.cut_on_sound_change {
+        // Voices that play no sample end, as do those of an even older bank.
+        let keep = !self.cut_on_sound_change;
+        let kept = |v: &SynthVoice| keep && v.active && !v.retired && v.reads_bank;
+        if !self.voices.iter().any(kept) {
+            // a bank already retired keeps its voices
             for v in &mut self.voices {
-                v.active = false;
+                v.active &= keep && v.retired;
             }
-        }
-        let reads_bank = |v: &SynthVoice| v.active && !v.retired && v.sample_zone_idx.is_some();
-        if !self.voices.iter().any(reads_bank) {
             return std::mem::replace(&mut self.sample_sound, sound);
         }
-        // Sounding sample voices keep their bank; voices of an even older one end.
         for v in &mut self.voices {
-            if v.retired {
-                v.active = false;
-            }
-            v.retired = v.active && v.sample_zone_idx.is_some();
+            let keeps = kept(v);
+            v.active = keeps;
+            v.retired = keeps;
         }
         let old = std::mem::replace(&mut self.sample_sound, sound);
         std::mem::replace(&mut self.retired_sample, old)

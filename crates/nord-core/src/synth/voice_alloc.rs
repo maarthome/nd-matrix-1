@@ -273,6 +273,7 @@ impl SynthLayer {
             born,
             key_up: false,
             retired: false,
+            reads_bank: self.osc_mode == SynthOscMode::Sample && sample_zone_idx.is_some(),
             active: true,
             gate: true,
             note,

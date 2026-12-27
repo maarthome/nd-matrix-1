@@ -496,4 +496,4 @@ Resonance pass smoother (D317, default since D327): the resonance table position
 
 ## Sample change under held notes
 
-As for the piano: sounding sample voices keep their multisample (`SynthLayer::replace_sample`) and stay sample voices if the layer turns to another oscillator type; `--legacy-sound-change-cut` restores the cut ([program-change-voices](../research/program-change-voices.md)).
+As for the piano: sounding sample voices keep their multisample (`SynthLayer::replace_sample`) and stay sample voices if the layer turns to another oscillator type, while voices that play no sample still end at a sample change; `--legacy-sound-change-cut` restores the cut ([program-change-voices](../research/program-change-voices.md)).

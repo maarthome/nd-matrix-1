@@ -53,11 +53,14 @@ fn it_stays_a_sample_voice_when_the_layer_turns_analog() {
 }
 
 #[test]
-fn voices_that_read_no_bank_are_untouched_and_the_legacy_switch_cuts() {
+fn voices_that_play_no_sample_end_and_so_does_everything_under_the_legacy_switch() {
     let mut s = SynthLayer::new(48_000.0);
-    s.note_on(60, 100);
     s.load_sample(Some(bank(0.5)));
-    assert!(s.voices.iter().any(|v| v.active && !v.retired));
+    s.note_on(60, 100);
+    s.load_sample(Some(bank(0.3)));
+    assert!(!s.voices.iter().any(|v| v.active), "an analog voice");
+    let mut s = layer(&bank(0.5));
+    s.note_on(60, 100);
     s.cut_on_sound_change = true;
     s.load_sample(Some(bank(0.1)));
     assert!(!s.voices.iter().any(|v| v.active));
