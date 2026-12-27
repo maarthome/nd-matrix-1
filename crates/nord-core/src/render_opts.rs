@@ -453,6 +453,9 @@ pub struct FirmwareOptions {
     /// percussion partial on the `B3Wheels` path (`organ/b3_perc_weights.rs`; needs
     /// `NS4_WAVE_TABLES`).
     pub b3_percussion_weights: Option<bool>,
+    /// `--sample-voice-eq on|off` (on by default with a readable OS update file, `None` = leave
+    /// the layers alone): the firmware's per-voice sample EQ (`render_opts_sample_eq.rs`).
+    pub sample_voice_eq: Option<bool>,
     /// `--vox-vibrato-program on|off` (`None` leaves the engine; on by default, D1314a): a Vox layer takes its vibrato depth from the
     /// program's Vox vibrato type, not the B3 type (`engine/vox_vibrato.rs`, D1089).
     pub vox_vibrato_program: Option<bool>,
@@ -680,6 +683,9 @@ pub struct FirmwareOptions {
     pub piano_smp_ring: bool,
     /// `--sample-loop-fw`: `SynthLayer::sample_loop_fw`, see `render_opts_sample_loop` (opt-in).
     pub sample_loop_fw: bool,
+    /// `--sample-string-release`: `SynthLayer::sample_string_release`, see
+    /// `render_opts_string_release` (opt-in).
+    pub sample_string_release: bool,
     /// `--firmware-piano-layer-law` / `--legacy-piano-layer-law`: the piano layer fader follows
     /// `(v / 127)^2` (VERIFIED end to end on the ARM sender, default since D281; the legacy flag
     /// and `--legacy-all` restore the linear fader).
@@ -849,6 +855,9 @@ pub struct FirmwareOptions {
     /// `SynthLayer::sample_zone_fw` (sample zones ignore velocity; the later of two wins). On by
     /// default since D1706a; `--legacy-sample-zone-select` opts out.
     pub sample_zone_fw: bool,
+    /// Sounding piano and sample voices keep their bank through a sound change (D1826). On by
+    /// default; `--legacy-sound-change-cut` stops them as before.
+    pub seamless_sound_change: bool,
     /// `SynthLayer::stage_unison`. On by default since D1666 with a readable OS update file (the
     /// voices' start phases); `--synth-stage-unison` turns it on without one.
     pub synth_stage_unison: bool,
@@ -899,6 +908,9 @@ pub struct FirmwareOptions {
     /// `SynthLayer::fw_lfo_gen` (the firmware's LFO waves, S&H, smoother and clock sync). On by
     /// default since D1678a; `--legacy-synth-fw-lfo-gen` and `--legacy-all` turn it off.
     pub synth_fw_lfo_gen: bool,
+    /// `--synth-lfo-clock`: `SynthLayer::lfo_program_clock` (a program's synced LFO runs its Master
+    /// Clock division). Default off until the owner decides (D1558, D22).
+    pub synth_lfo_clock: bool,
     /// `SynthLayer::fw_filter_drive` (the DSP's Drive stage). On by default since D1595;
     /// `--legacy-synth-filter-drive` and `--legacy-all` turn it off.
     pub synth_filter_drive: bool,
@@ -1027,6 +1039,7 @@ impl Default for FirmwareOptions {
             b3_wheel_law: None,
             b3_key_weights: None,
             b3_percussion_weights: None,
+            sample_voice_eq: None,
             pipe_steps: None,
             vox_vibrato_program: Some(true),
             vox_key_queue: None,
@@ -1092,6 +1105,7 @@ impl Default for FirmwareOptions {
             piano_fx1_front: false,
             piano_smp_ring: false,
             sample_loop_fw: false,
+            sample_string_release: false,
             piano_layer_law: true,
             fx_defaults: false,
             fx_defaults_reset: false,
@@ -1139,6 +1153,7 @@ impl Default for FirmwareOptions {
             synth_mono_return_law: true,
             synth_mono_hold_window: true,
             sample_zone_fw: true,
+            seamless_sound_change: true,
             synth_vibrato_law: true,
             synth_stage_unison: false,
             legacy_synth_stage_unison: false,
@@ -1157,6 +1172,7 @@ impl Default for FirmwareOptions {
             synth_fw_lfo_law: true,
             synth_lfo_unipolar: true,
             synth_fw_lfo_gen: true,
+            synth_lfo_clock: false,
             synth_filter_drive: true,
             synth_ladder_law: true,
             synth_ladder_rate: true,
@@ -1241,6 +1257,7 @@ impl FirmwareOptions {
             synth_mono_return_law: false,
             synth_mono_hold_window: false,
             sample_zone_fw: false,
+            seamless_sound_change: false,
             synth_vibrato_law: false,
             synth_stage_unison: false,
             legacy_synth_stage_unison: true,
@@ -1259,6 +1276,7 @@ impl FirmwareOptions {
             synth_fw_lfo_law: false,
             synth_lfo_unipolar: false,
             synth_fw_lfo_gen: false,
+            synth_lfo_clock: false,
             synth_filter_drive: false,
             synth_ladder_law: false,
             synth_ladder_rate: false,
@@ -1325,6 +1343,7 @@ impl FirmwareOptions {
             b3_wheel_law: None,
             b3_key_weights: None,
             b3_percussion_weights: None,
+            sample_voice_eq: None,
             pipe_steps: None,
             vox_vibrato_program: Some(true),
             vox_key_queue: None,
@@ -1391,6 +1410,7 @@ impl FirmwareOptions {
             piano_fx1_front: false,
             piano_smp_ring: false,
             sample_loop_fw: false,
+            sample_string_release: false,
             piano_layer_law: true,
             fx_defaults: false,
             fx_defaults_reset: false,
@@ -1438,6 +1458,7 @@ impl FirmwareOptions {
             synth_mono_return_law: true,
             synth_mono_hold_window: true,
             sample_zone_fw: true,
+            seamless_sound_change: true,
             synth_vibrato_law: true,
             synth_stage_unison: false,
             legacy_synth_stage_unison: false,
@@ -1456,6 +1477,7 @@ impl FirmwareOptions {
             synth_fw_lfo_law: true,
             synth_lfo_unipolar: true,
             synth_fw_lfo_gen: true,
+            synth_lfo_clock: false,
             synth_filter_drive: true,
             synth_ladder_law: true,
             synth_ladder_rate: true,
@@ -1566,6 +1588,23 @@ impl FirmwareOptions {
                         Ok(true)
                     )
                 },
+            );
+        }
+        if let Some(v) = value("--sample-voice-eq") {
+            o.sample_voice_eq = Some(parse_on_off("--sample-voice-eq", v)?);
+            if o.sample_voice_eq == Some(true) && !crate::synth::sample_eq_status()? {
+                return Err(
+                    "--sample-voice-eq on needs NS4_WAVE_TABLES (an OS update file)".into(),
+                );
+            }
+        } else if has("--sample-voice-eq") {
+            return Err("--sample-voice-eq needs on or off".into());
+        }
+        if o.sample_voice_eq.is_none() {
+            o.sample_voice_eq = crate::render_opts_sample_eq::default_sample_voice_eq(
+                has("--legacy-all"),
+                wave_tables_env,
+                || matches!(crate::synth::sample_eq_status(), Ok(true)),
             );
         }
         if let Some(v) = value("--b3-percussion-weights") {
@@ -1817,6 +1856,7 @@ impl FirmwareOptions {
         o.piano_chain_scale |= has("--firmware-piano-chain");
         o.piano_smp_ring |= has("--piano-smp-ring");
         o.sample_loop_fw |= has("--sample-loop-fw");
+        o.sample_string_release |= has("--sample-string-release");
         o.piano_layer_law |= has("--firmware-piano-layer-law");
         if has("--legacy-piano-layer-law") {
             o.piano_layer_law = false;
@@ -1938,6 +1978,7 @@ impl FirmwareOptions {
         o.synth_fw_lfo_law |= has("--synth-fw-lfo-law");
         o.synth_lfo_unipolar |= has("--synth-lfo-unipolar");
         o.synth_fw_lfo_gen |= has("--synth-fw-lfo-gen");
+        o.synth_lfo_clock |= has("--synth-lfo-clock");
         o.synth_filter_drive |= has("--synth-filter-drive");
         if has("--synth-filter-drive") {
             // as for the start phases: a named but unusable OS update file is an error for the
@@ -2284,6 +2325,8 @@ impl FirmwareOptions {
         crate::render_opts_piano_fx1::apply_piano_fx1_front(engine, self.piano_fx1_front);
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
+        crate::render_opts_sample_eq::apply_sample_voice_eq(engine, self.sample_voice_eq);
+        crate::render_opts_string_release::apply_string_release(engine, self.sample_string_release);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
         engine.piano_b.firmware_layer_law = self.piano_layer_law;
         engine.synth_layer_law = self.synth_layer_law;
@@ -2490,6 +2533,8 @@ impl FirmwareOptions {
         crate::render_opts_piano_fx1::apply_piano_fx1_front(engine, self.piano_fx1_front);
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
+        crate::render_opts_sample_eq::apply_sample_voice_eq(engine, self.sample_voice_eq);
+        crate::render_opts_string_release::apply_string_release(engine, self.sample_string_release);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
         engine.piano_b.firmware_layer_law = self.piano_layer_law;
         engine.synth_layer_law = self.synth_layer_law;
@@ -2729,6 +2774,9 @@ impl FirmwareOptions {
         engine.synth_a.set_fw_lfo_gen(self.synth_fw_lfo_gen);
         engine.synth_b.set_fw_lfo_gen(self.synth_fw_lfo_gen);
         engine.synth_c.set_fw_lfo_gen(self.synth_fw_lfo_gen);
+        engine.synth_a.lfo_program_clock = self.synth_lfo_clock;
+        engine.synth_b.lfo_program_clock = self.synth_lfo_clock;
+        engine.synth_c.lfo_program_clock = self.synth_lfo_clock;
         engine.synth_c.fw_filter_drive = self.synth_filter_drive;
         engine.synth_a.fw_ladder_law = self.synth_ladder_law;
         engine.synth_b.fw_ladder_law = self.synth_ladder_law;
@@ -2820,6 +2868,11 @@ impl FirmwareOptions {
         engine.synth_a.sample_zone_fw = self.sample_zone_fw;
         engine.synth_b.sample_zone_fw = self.sample_zone_fw;
         engine.synth_c.sample_zone_fw = self.sample_zone_fw;
+        engine.synth_a.cut_on_sound_change = !self.seamless_sound_change;
+        engine.synth_b.cut_on_sound_change = !self.seamless_sound_change;
+        engine.synth_c.cut_on_sound_change = !self.seamless_sound_change;
+        engine.piano_a.cut_on_sound_change = !self.seamless_sound_change;
+        engine.piano_b.cut_on_sound_change = !self.seamless_sound_change;
         engine.synth_a.fw_vibrato_law = self.synth_vibrato_law;
         engine.synth_b.fw_vibrato_law = self.synth_vibrato_law;
         engine.synth_c.fw_vibrato_law = self.synth_vibrato_law;
@@ -3187,6 +3240,12 @@ impl FirmwareOptions {
         if self.sample_loop_fw {
             parts.push("sample-loop-fw".into());
         }
+        if let Some(on) = self.sample_voice_eq {
+            parts.push(format!("sample-voice-eq={}", if on { "on" } else { "off" }));
+        }
+        if self.sample_string_release {
+            parts.push("sample-string-release".into());
+        }
         if !self.piano_layer_law {
             parts.push("legacy-piano-layer-law".into());
         }
@@ -3294,6 +3353,9 @@ impl FirmwareOptions {
         }
         if !self.synth_fw_env_law_ladder {
             parts.push("legacy-fw-env-law-ladder".into());
+        }
+        if self.synth_lfo_clock {
+            parts.push("synth-lfo-clock".into());
         }
         if !self.synth_fw_lfo_law {
             parts.push("legacy-lfo-law".into());
@@ -4133,6 +4195,20 @@ mod tests {
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
         assert!(e.synth_a.fw_shape_waves && e.synth_b.fw_shape_waves && e.synth_c.fw_shape_waves);
+    }
+
+    #[test]
+    fn synth_lfo_clock_is_opt_in_and_reaches_every_synth_layer() {
+        assert!(!FirmwareOptions::default().synth_lfo_clock);
+        assert!(!FirmwareOptions::firmware_all().synth_lfo_clock);
+        assert!(!FirmwareOptions::legacy_all().synth_lfo_clock);
+        let o = FirmwareOptions::from_args(&["--synth-lfo-clock".into()]).unwrap();
+        assert!(o.synth_lfo_clock && o.summary().contains("synth-lfo-clock"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        for s in [&e.synth_a, &e.synth_b, &e.synth_c] {
+            assert!(s.lfo_program_clock);
+        }
     }
 
     #[test]

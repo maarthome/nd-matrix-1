@@ -116,7 +116,8 @@ impl SynthLayer {
         };
 
         let bank = wavetable_bank();
-        let sample_sound = self.sample_sound.as_deref();
+        let current_sample = self.sample_sound.as_deref();
+        let retired_sample = self.retired_sample.as_deref();
         // Opt-in `fw_osc_ctrl` (strip chain): the control words of the ORG core 2 pass.
         let fw_ctrl = strip.is_some() && self.fw_osc_ctrl;
         let ctrl_lfo = if self.lfo_dest == LfoDestination::OscCtrl {
@@ -288,6 +289,7 @@ impl SynthLayer {
             0.0
         };
 
+        let string_release_knob = self.string_release_knob();
         self.lane_clock += 1;
         let lane_clock = self.lane_clock;
 
@@ -535,7 +537,12 @@ impl SynthLayer {
                 None => shape_stage,
             };
 
-            let (raw_osc_l, raw_osc_r) = match self.osc_mode {
+            let osc_mode = if v.retired {
+                SynthOscMode::Sample
+            } else {
+                self.osc_mode
+            };
+            let (raw_osc_l, raw_osc_r) = match osc_mode {
                 SynthOscMode::Analog => {
                     let square_knob = self.strip_shape.unwrap_or(self.supersaw_detune);
                     let unison = self
@@ -760,6 +767,11 @@ impl SynthLayer {
                     }
                 }
                 SynthOscMode::Sample => {
+                    let sample_sound = if v.retired {
+                        retired_sample
+                    } else {
+                        current_sample
+                    };
                     // Glide, legato and vibrato (`sample_pitch_fw`), before the zone is read:
                     // a Mono / Legato voice may move to another one.
                     let follow = sample_sound.map_or(1.0, |sound| {
@@ -861,6 +873,15 @@ impl SynthLayer {
                                 self.sample_loop_fw.then_some(self.sample_rate),
                             );
                             let (sl, sr) = v.sample_fade_in.apply((sl, sr), self.sample_rate);
+                            let (sl, sr) = match &mut v.sample_eq {
+                                Some(eq) => (eq.process(0, sl), sr.map(|r| eq.process(1, r))),
+                                None => (sl, sr),
+                            };
+                            let (sl, sr) = super::string_release::VoiceStringRelease::apply(
+                                v,
+                                (sl, sr),
+                                string_release_knob,
+                            );
                             let fl = Self::apply_sample_timbre(
                                 self.sample_timbre,
                                 sl,

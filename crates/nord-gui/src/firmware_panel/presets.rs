@@ -117,11 +117,13 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.sample_kernel_key = src.sample_kernel_key;
             dst.sample_pitch_fw = src.sample_pitch_fw;
             dst.sample_deemphasis = src.sample_deemphasis;
+            dst.sample_voice_eq = src.sample_voice_eq;
             dst.synth_fw_osc_ctrl = src.synth_fw_osc_ctrl;
             dst.synth_osc_ctrl_env_velocity = src.synth_osc_ctrl_env_velocity;
             dst.synth_mono_return_law = src.synth_mono_return_law;
             dst.synth_mono_hold_window = src.synth_mono_hold_window;
             dst.sample_zone_fw = src.sample_zone_fw;
+            dst.seamless_sound_change = src.seamless_sound_change;
             dst.synth_layer_law = src.synth_layer_law;
             dst.measured_tick = src.measured_tick;
             dst.synth_sustain_pedal = src.synth_sustain_pedal;
@@ -138,6 +140,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_sample_silence = src.synth_sample_silence;
             dst.synth_unison_weights = src.synth_unison_weights;
             dst.synth_settled_rates = src.synth_settled_rates;
+            dst.synth_lfo_clock = src.synth_lfo_clock;
             dst.synth_vibrato_law = src.synth_vibrato_law;
             dst.synth_fw_fm = src.synth_fw_fm;
             dst.synth_filter_drive = src.synth_filter_drive;
