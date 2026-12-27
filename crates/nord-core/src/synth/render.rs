@@ -289,6 +289,7 @@ impl SynthLayer {
             0.0
         };
 
+        let string_release_knob = self.string_release_knob();
         self.lane_clock += 1;
         let lane_clock = self.lane_clock;
 
@@ -872,6 +873,15 @@ impl SynthLayer {
                                 self.sample_loop_fw.then_some(self.sample_rate),
                             );
                             let (sl, sr) = v.sample_fade_in.apply((sl, sr), self.sample_rate);
+                            let (sl, sr) = match &mut v.sample_eq {
+                                Some(eq) => (eq.process(0, sl), sr.map(|r| eq.process(1, r))),
+                                None => (sl, sr),
+                            };
+                            let (sl, sr) = super::string_release::VoiceStringRelease::apply(
+                                v,
+                                (sl, sr),
+                                string_release_knob,
+                            );
                             let fl = Self::apply_sample_timbre(
                                 self.sample_timbre,
                                 sl,
