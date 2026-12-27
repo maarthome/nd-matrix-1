@@ -32,6 +32,7 @@ fn valid_value(name: &str, value: &str) -> Option<bool> {
         n if ON_OFF_FLAGS.contains(&n) => {
             Some(nord_core::render_opts::parse_on_off(n, value).is_ok())
         }
+        "--synth-p" => Some(value == "off" || nord_core::synth::PSpec::parse(value).is_ok()),
         "--notes" => Some(value.split(',').all(|v| midi(v.trim()))),
         "--every" => Some(value.parse::<usize>().is_ok_and(|n| n > 0)),
         n if COUNT_FLAGS.contains(&n) => Some(value.parse::<usize>().is_ok()),
@@ -124,6 +125,15 @@ mod tests {
         ] {
             check(&[flag]).unwrap_or_else(|e| panic!("{e}"));
         }
+    }
+
+    #[test]
+    fn the_p_block_flag_takes_the_values_of_the_engine() {
+        for ok in ["oracle-rows", "verified", "off"] {
+            assert!(check(&["--synth-p", ok]).is_ok(), "{ok}");
+        }
+        assert!(check(&["--synth-p", "no-such-table"]).is_err());
+        assert!(check(&["--synth-p"]).is_err());
     }
 
     #[test]

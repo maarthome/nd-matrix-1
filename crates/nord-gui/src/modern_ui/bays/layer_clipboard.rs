@@ -5,6 +5,9 @@
 //! values per layer, so it copies them beside it and writes them where the engine wrote the layer.
 //! The FX chips are not refreshed: they mirror one chain only.
 //!
+//! The engine's layer copy carries the layer, its effects and its level, not the KB zone, Aux KB,
+//! SUSTPED or PSTICK switches, so those stay with the destination here too.
+//!
 //! ASSUMED (no control flow traced in the firmware): Paste puts the copied layer, as it was when
 //! copied, onto the clicked layer; Swap exchanges the copied layer (as it is now) with the clicked
 //! one; a clipboard from another section, or a swap of a layer with itself, gets the same message
@@ -29,22 +32,16 @@ pub enum LayerAction {
 /// Control values of one layer.
 #[derive(Debug, Clone, PartialEq)]
 enum Controls {
-    Organ {
-        view: OrganView,
-        sustped: bool,
-        pstick: bool,
-    },
+    Organ(OrganView),
     Piano(PianoView),
     Synth(SynthView),
 }
 
-/// Everything the Modern UI shows for one layer.
+/// What the Modern UI shows for one layer and the engine copies with it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LayerUi {
     controls: Controls,
     level: f32,
-    zones: u8,
-    aux: bool,
     /// Piano or sample name, and a sound not yet decoded for a layer that is off.
     name: Option<String>,
     deferred: Option<(String, u64)>,
@@ -93,15 +90,11 @@ fn read(
     layer: usize,
 ) -> LayerUi {
     let controls = match section {
-        Section::Organ => Controls::Organ {
-            view: if layer == 0 {
-                OrganView::from_state(state)
-            } else {
-                modern.organ_view_b
-            },
-            sustped: state.organ_ui.sustped[layer],
-            pstick: state.organ_ui.pstick[layer],
-        },
+        Section::Organ => Controls::Organ(if layer == 0 {
+            OrganView::from_state(state)
+        } else {
+            modern.organ_view_b
+        }),
         Section::Piano => Controls::Piano(if layer == 0 {
             PianoView::from_state(state, modern)
         } else {
@@ -119,12 +112,9 @@ fn read(
         Section::Synth => state.sample_name(layer),
     }
     .map(str::to_owned);
-    let slot = section.first_layer() + layer;
     LayerUi {
         controls,
         level: *level(state, section, layer),
-        zones: modern.kb.zones_of(slot),
-        aux: modern.kb.aux_of(slot),
         name,
         deferred: deferred_slot(section, layer).and_then(|i| state.deferred_sounds[i].clone()),
     }
@@ -139,30 +129,14 @@ fn write(
     ui: &LayerUi,
 ) {
     match ui.controls {
-        Controls::Organ {
-            view,
-            sustped,
-            pstick,
-        } => {
-            if layer == 0 {
-                view.store(state);
-            } else {
-                modern.organ_view_b = view;
-            }
-            state.organ_ui.sustped[layer] = sustped;
-            state.organ_ui.pstick[layer] = pstick;
-        }
+        Controls::Organ(view) if layer == 0 => view.store(state),
+        Controls::Organ(view) => modern.organ_view_b = view,
         Controls::Piano(view) if layer == 0 => view.store(state, modern),
         Controls::Piano(view) => modern.piano_view_b = view,
         Controls::Synth(view) if layer == 0 => view.store(state, modern),
         Controls::Synth(view) => modern.synth_view[layer - 1] = view,
     }
     *level(state, section, layer) = ui.level;
-    let slot = section.first_layer() + layer;
-    let mut zones = [0; 7];
-    zones[slot] = ui.zones;
-    modern.kb.load_zones(zones);
-    modern.kb.load_aux(slot, ui.aux);
     match (section, layer) {
         (Section::Organ, _) => {}
         (Section::Piano, 0) => state.loaded_piano_name = ui.name.clone(),
@@ -314,6 +288,7 @@ pub(super) fn run_pending(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nord_core::engine::Stage4Engine;
 
     fn setup() -> (Stage4PanelState, ModernUiState, AudioHandle) {
         let (audio, rx) = AudioHandle::new();
@@ -327,6 +302,47 @@ mod tests {
 
     fn message(state: &mut Stage4PanelState) -> String {
         state.program_ui.message.take().expect("a message").0
+    }
+
+    /// The panel must not show a zone, Aux KB, SUSTPED or PSTICK the engine did not move.
+    #[test]
+    fn paste_and_swap_show_the_switches_the_engine_holds() {
+        let (mut state, mut modern, audio) = setup();
+        let mut engine = Stage4Engine::new(48_000.0);
+        let ids = [LayerId::OrganA, LayerId::OrganB];
+        engine.set_layer_zone_leds(ids[0], 0b0001);
+        engine.set_layer_zone_leds(ids[1], 0b1100);
+        modern.kb.load_zones([0b0001, 0b1100, 0, 0, 0, 0, 0]);
+        engine.set_layer_aux(ids[0], true);
+        modern.kb.load_aux(0, true);
+        engine.pedals.sustped[..2].copy_from_slice(&[true, false]);
+        engine.pedals.pstick[..2].copy_from_slice(&[true, false]);
+        state.organ_ui.sustped = [true, false];
+        state.organ_ui.pstick = [true, false];
+
+        let item = |id| CopyItem::Layer(id);
+        run(
+            LayerAction::Copy,
+            Section::Organ,
+            0,
+            &mut state,
+            &mut modern,
+            &audio,
+        );
+        ProgramEdit::Copy(item(ids[0])).apply(&mut engine);
+        for (action, edit) in [
+            (LayerAction::Paste, ProgramEdit::Paste(item(ids[1]))),
+            (LayerAction::Swap, ProgramEdit::Swap(ids[0], ids[1])),
+        ] {
+            run(action, Section::Organ, 1, &mut state, &mut modern, &audio);
+            edit.apply(&mut engine);
+            for (i, id) in ids.into_iter().enumerate() {
+                assert_eq!(modern.kb.zones_of(i), engine.layer_zone_leds(id), "{i}");
+                assert_eq!(modern.kb.aux_of(i), engine.aux_kb.layers[i], "{i}");
+                assert_eq!(state.organ_ui.sustped[i], engine.pedals.sustped[i], "{i}");
+                assert_eq!(state.organ_ui.pstick[i], engine.pedals.pstick[i], "{i}");
+            }
+        }
     }
 
     #[test]
@@ -413,7 +429,7 @@ mod tests {
         assert_eq!(modern.synth_view[1].tabs.lfo_rate, 0.7);
         assert_eq!(state.synth_c_level, 0.4);
         assert_eq!(state.sample_name(2), Some("Flute"));
-        assert_eq!(modern.kb.zones_of(6), 0b0011);
+        assert_eq!(modern.kb.zones_of(6), 0b1111, "the zone stays");
 
         modern.undo_layer_views(&mut state, audio.edit_count());
         assert_eq!(read(&mut state, &modern, Section::Synth, 2), old);
@@ -444,7 +460,7 @@ mod tests {
         assert_eq!(message(&mut state), "Swapped");
         assert_eq!(state.organ_drawbars, [2; 9]);
         assert_eq!(modern.organ_view_b.drawbars, [1; 9]);
-        assert_eq!(state.organ_ui.pstick, [false, true]);
+        assert_eq!(state.organ_ui.pstick, [true, false], "PSTICK stays");
         // A later edit owns the Undo slot.
         modern.undo_layer_views(&mut state, audio.edit_count() + 1);
         assert_eq!(state.organ_drawbars, [2; 9]);

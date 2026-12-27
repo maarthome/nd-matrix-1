@@ -233,7 +233,7 @@ pub fn show_selector(ui: &mut egui::Ui, id_salt: &str, devices: &AudioDevices) -
         ui.label(
             egui::RichText::new(&v.status)
                 .size(9.5)
-                .color(egui::Color32::from_rgb(251, 191, 36)),
+                .color(crate::modern_ui::theme::accent_gold()),
         );
     }
     switched_to

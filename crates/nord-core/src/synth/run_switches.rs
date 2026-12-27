@@ -45,6 +45,7 @@ impl SynthLayer {
         self.fm_unison = old.fm_unison;
         self.stage_unison = old.stage_unison;
         self.unison_sync = old.unison_sync;
+        self.voice_channels = old.voice_channels;
         self.layer_pan_law = old.layer_pan_law;
         self.stage_unison_phases
             .clone_from(&old.stage_unison_phases);
@@ -52,6 +53,7 @@ impl SynthLayer {
         self.fw_filter_law = old.fw_filter_law;
         self.fw_filter_drive = old.fw_filter_drive;
         self.fw_drive_filter_off = old.fw_drive_filter_off;
+        self.fw_filter_2f = old.fw_filter_2f;
         self.ladder_makeup.clone_from(&old.ladder_makeup);
         self.super_lp24_scale = old.super_lp24_scale;
         self.fw_resonance = old.fw_resonance;
