@@ -22,10 +22,14 @@ use super::super::touch_curve::TouchCurve;
 use super::super::velocity_curve::x_from_position_dyn;
 use super::{NpnoLevel, Stroke, XLaw, EXTRA_VOICE_BIAS, POSITION_MAX, TWO_VOICE_CLASSES};
 
-/// `X` of the note-off level call. VERIFIED as the value in every run (default program settings);
-/// ASSUMED constant: what writes it is not traced.
-/// Checked by `tests::factory_sounds_reproduce_the_arm_key_up_words`.
-const KEY_UP_X: i32 = 5;
+/// `X` of the note-off level call per dB of the note's attenuation: `X = -5 * m`, `m` the meter
+/// byte of the note's voice that the ARM reads back from the SMP at note-off (dB, -96..=-1).
+///
+/// VERIFIED: ARM listing `0xC003A93C..0xC003AA5C` and lookup `0xC00B6B34` (read channel
+/// `0xC0066E64`, SMP `DM 0x92772`), ARM runs with the reply set to 0, -10, -20, -40, -60 and
+/// -96 dB; checked by `tests::the_key_up_level_follows_the_meter_as_the_arm_does`
+/// (`docs/research/piano-keyup-release-swell.md`).
+const KEY_UP_X_PER_DB: i32 = 5;
 /// Position step of the selector's retry loop (VERIFIED: listing `0xC00A2664`).
 /// Checked by `tests::the_retry_step_is_the_add_of_the_arm_selector`.
 const RETRY_STEP: u16 = 5;
@@ -45,10 +49,10 @@ impl NpnoLevel {
         soft: bool,
         string_res: bool,
     ) -> Option<(u16, u32)> {
-        self.key_up_dyn(note, velocity, touch, soft, string_res, 0)
+        self.key_up_dyn(note, velocity, touch, soft, string_res, 0, 1)
     }
 
-    /// [`Self::key_up`] under an [`XLaw`] (the value `voices_dyn` takes): Dyn Comp `0..=3`, and
+    /// [`Self::key_up`] for a note whose voice reads `attenuation_db` below full scale, under an [`XLaw`] (the value `voices_dyn` takes): Dyn Comp `0..=3`, and
     /// with the harpsichord shift on, a harpsichord's own key-up selector.
     ///
     /// VERIFIED: the key-up attenuation word is `max(0, 5 - (X_dc - X_off) / 2)`, the difference
@@ -63,12 +67,14 @@ impl NpnoLevel {
         soft: bool,
         string_res: bool,
         law: impl Into<XLaw>,
+        attenuation_db: u8,
     ) -> Option<(u16, u32)> {
+        let meter_x = KEY_UP_X_PER_DB * i32::from(attenuation_db.clamp(1, 96));
         let law: XLaw = law.into();
         let dyn_comp = law.dyn_comp;
         let velocity = velocity.clamp(1, 127);
         let harpsichord = law.harpsichord_shift && self.is_harpsichord();
-        let record = self.key_up_record(note, velocity, touch, string_res, harpsichord)?;
+        let record = self.key_up_record(note, velocity, touch, string_res, harpsichord, meter_x)?;
         let table = if soft && self.has_soft_release() {
             &self.facts.key_up_soft
         } else {
@@ -77,7 +83,7 @@ impl NpnoLevel {
         let b = i32::from(table[usize::from(note.min(127))]);
         let strike = touch.velocity_position(velocity);
         let raised = x_from_position_dyn(strike, dyn_comp) - x_from_position_dyn(strike, 0);
-        let x = (KEY_UP_X - i32::from(raised) / 2).max(0);
+        let x = (meter_x - i32::from(raised) / 2).max(0);
         let n = i32::from(record.offset) + 2 * x - 2 * b;
         Some((record.index, level_q23(level_table(), n)))
     }
@@ -92,9 +98,14 @@ impl NpnoLevel {
         touch: TouchCurve,
         string_res: bool,
         harpsichord: bool,
+        meter_x: i32,
     ) -> Option<&Stroke> {
         if harpsichord {
-            return self.pick(note, KEY_UP_LAYER, harpsichord_position(self.key_sum(note)));
+            return self.pick(
+                note,
+                KEY_UP_LAYER,
+                harpsichord_position(meter_x, self.key_sum(note)),
+            );
         }
         let t = u16::from(touch.velocity_position(velocity));
         let limit = self.key_up_start(note, t, string_res)?;
@@ -136,9 +147,9 @@ impl NpnoLevel {
 /// OS v1.66), with no retry loop; position and record of 21 note-off runs on the three factory
 /// harpsichords (`harpsichord_key_up_words_equal_the_arm`,
 /// `docs/research/piano-harpsichord.md`).
-fn harpsichord_position(key_sum: i16) -> u16 {
+fn harpsichord_position(x: i32, key_sum: i16) -> u16 {
     let below = (60 - i32::from(key_sum)) / 2;
-    (KEY_UP_X - below).clamp(0, i32::from(POSITION_MAX)) as u16
+    (x - below).clamp(0, i32::from(POSITION_MAX)) as u16
 }
 
 #[cfg(test)]
@@ -282,7 +293,7 @@ mod tests {
             for (velocity, row) in VELOCITIES.into_iter().zip(words) {
                 for (dc, want) in (0u8..).zip(row) {
                     let (_, got) = m
-                        .key_up_dyn(60, velocity, TouchCurve::Medium, false, true, dc)
+                        .key_up_dyn(60, velocity, TouchCurve::Medium, false, true, dc, 1)
                         .unwrap();
                     assert!(
                         got.abs_diff(want) <= 2,
@@ -295,10 +306,10 @@ mod tests {
 
     #[test]
     fn harpsichord_position_is_the_key_up_x_less_half_of_sixty_minus_the_key_sum() {
-        assert_eq!(harpsichord_position(-55), 0);
-        assert_eq!(harpsichord_position(60), 5);
-        assert_eq!(harpsichord_position(61), 5);
-        assert_eq!(harpsichord_position(80), 15);
+        assert_eq!(harpsichord_position(5, -55), 0);
+        assert_eq!(harpsichord_position(5, 60), 5);
+        assert_eq!(harpsichord_position(5, 61), 5);
+        assert_eq!(harpsichord_position(5, 80), 15);
     }
 
     /// VERIFIED: record and level word of ARM note-off runs on the three factory harpsichords,
@@ -360,7 +371,7 @@ mod tests {
                     ..XLaw::default()
                 };
                 let (got_record, got) = m
-                    .key_up_dyn(key, velocity, TouchCurve::Medium, false, true, law)
+                    .key_up_dyn(key, velocity, TouchCurve::Medium, false, true, law, 1)
                     .unwrap();
                 assert!(
                     got_record == record && got.abs_diff(word) <= 4,
@@ -665,6 +676,32 @@ mod tests {
                     .unwrap();
                 assert_eq!(got, want, "{name} {velocity}");
             }
+        }
+    }
+
+    /// VERIFIED: ARM runs with the meter reply faked (Velvet Grand, note 60, velocity 90): the
+    /// level call takes `X` = 5, 50, 100, 200, 300 and 480 for -0 (clamped to 1), -10, -20, -40,
+    /// -60 and -96 dB. Here the same `X` in the level law: each further dB takes 1 dB off.
+    #[test]
+    fn the_key_up_level_follows_the_meter_as_the_arm_does() {
+        let image = test_image(60, &[(0, 0, 0), (KEY_UP_LAYER, 10, 0)], 0);
+        let m = NpnoLevel::parse(&image).expect("level model");
+        let word = |db| {
+            m.key_up_dyn(60, 90, TouchCurve::Medium, false, false, 0, db)
+                .expect("key-up record")
+                .1
+        };
+        assert_eq!(word(0), word(1), "the meter is read as at least 1 dB down");
+        assert_eq!(word(200), word(96), "and at most 96");
+        for db in [10u8, 20, 40, 60] {
+            let want = level_q23(level_table(), 10 + 10 * i32::from(db));
+            assert_eq!(word(db), want, "{db} dB");
+            let drop = 20.0 * (word(db) as f32 / word(1) as f32).log10();
+            let dry = -f32::from(db - 1);
+            assert!(
+                (drop - dry).abs() < 0.1 * f32::from(db),
+                "{db} dB gave {drop}"
+            );
         }
     }
 }
