@@ -201,12 +201,18 @@ mod tests {
         let listed = zones(synths["s"].as_deref().expect("loaded"));
         assert_eq!(listed.len(), 1);
         assert_eq!(listed[0]["word"], v["fw"][0]["voices"][0]["word"]);
+        // Both sides run the firmware pitch (the default); they differ only by the two opt-ins,
+        // which a note without Unison or Mono does not touch.
         assert!(
-            (step("default", 0) - 1.0).abs() < 1e-6,
+            (step("default", 0) - 1.0).abs() < 3e-3,
             "root key at the SY rate"
         );
-        assert!((step("default", 1) - 2.0).abs() < 1e-6, "one octave up");
-        assert!((step("fw", 0) - 1.0).abs() < 3e-3 && step("fw", 0) != step("default", 0));
+        assert!((step("default", 1) - 2.0).abs() < 6e-3, "one octave up");
+        assert!(
+            step("default", 0) != 1.0,
+            "the pitch table's step, not 2^(n/12)"
+        );
+        assert_eq!(v["default"], v["fw"]);
         assert_eq!(v["fw"][1]["octave"], 1);
         assert_eq!(
             v["default"][0]["voices"][0]["word"],

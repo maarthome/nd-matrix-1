@@ -578,7 +578,7 @@ pub struct SynthLayer {
     pub sample_kernel_by_key: bool,
     /// `SAMPLES` oscillator only: zone, step, kernel key, fine tune, Fast Atk start and glide /
     /// vibrato / Legato pitch as the firmware (`docs/research/sample-pitch-census.md`). On by
-    /// default since D1771; `--sample-pitch equal` turns it off.
+    /// default since D1769; `--sample-pitch equal` turns it off.
     pub sample_pitch_fw: bool,
     /// With `sample_pitch_fw`: Unison on the sample's neighbouring zones (`sample_unison.rs`).
     /// Opt-in (`--sample-unison-fw`).
@@ -593,7 +593,7 @@ pub struct SynthLayer {
     /// (`cbin::sample_tail`, VERIFIED selector and filter; D1317).
     pub sample_deemphasis: bool,
     /// The SY's sample loop (`sample_loop.rs`): ring taps over the loop end, and strokes with a
-    /// decay field loop and fade. On by default since D1771; `--legacy-sample-loop` turns it off.
+    /// decay field loop and fade. On by default since D1769; `--legacy-sample-loop` turns it off.
     pub sample_loop_fw: bool,
     strip_cache: Option<(StripKey, StripParams)>,
     ctrl_counter: u32,

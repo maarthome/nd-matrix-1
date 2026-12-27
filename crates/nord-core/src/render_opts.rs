@@ -667,7 +667,7 @@ pub struct FirmwareOptions {
     /// `--piano-smp-ring`: `PianoLayer::smp_ring_scale`, the SMP ring float scale (OQ20 measurement
     /// mode, see `render_opts_piano_ring`; opt-in).
     pub piano_smp_ring: bool,
-    /// `SynthLayer::sample_loop_fw`, see `render_opts_sample_loop` (default since D1771;
+    /// `SynthLayer::sample_loop_fw`, see `render_opts_sample_loop` (default since D1769;
     /// `--legacy-sample-loop` and `--legacy-all` turn it off).
     pub sample_loop_fw: bool,
     /// `--firmware-piano-layer-law` / `--legacy-piano-layer-law`: the piano layer fader follows
@@ -915,7 +915,7 @@ pub struct FirmwareOptions {
     pub sample_kernel_key: bool,
     /// `--sample-pitch fw|equal`: the `SAMPLES` oscillator takes its zone, step, kernel key,
     /// fine tune, Fast Atk start and glide / vibrato / Legato pitch from the firmware (VERIFIED,
-    /// `docs/research/sample-pitch-census.md`). Default since D1771; `equal`,
+    /// `docs/research/sample-pitch-census.md`). Default since D1769; `equal`,
     /// `--legacy-sample-pitch` and `--legacy-all` restore equal temperament.
     pub sample_pitch_fw: bool,
     /// `--sample-unison-fw`: `SynthLayer::sample_unison_fw`, Unison on the sample's neighbouring

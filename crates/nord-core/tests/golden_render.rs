@@ -45,7 +45,7 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         768000,
         0.428947,
         0.138850,
-        // D1771: firmware sample pitch and loop by default (the sample notes of this segment take
+        // D1769: firmware sample pitch and loop by default (the sample notes of this segment take
         // the SY pitch table step). Linux x86_64 release.
         "df4fe66c3d256f8782440ced99c73c00a382443abb4fdbfed71b059231db7d8e",
     ),

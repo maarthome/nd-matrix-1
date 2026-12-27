@@ -2,7 +2,7 @@
 //!
 //! The SY's loop (`synth/sample_loop.rs`): the interpolation taps wrap over the loop end and a
 //! stroke with a decay field loops and fades. VERIFIED against the LLE
-//! (`docs/research/synth-sample-loop-words.md`); on by default since D1771.
+//! (`docs/research/synth-sample-loop-words.md`); on by default since D1769.
 
 use crate::engine::Stage4Engine;
 
