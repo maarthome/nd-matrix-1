@@ -769,7 +769,6 @@ crates/nord-gui/src/panel/bay_program/edited.rs :: //! :: no check named
 crates/nord-gui/src/panel/bay_program/import.rs :: //! :: no check named
 crates/nord-gui/src/panel/bay_program/nav.rs :: const EMPTY_NAME :: no check named
 crates/nord-gui/src/panel/kb_zone.rs :: fn shown :: no check named
-crates/nord-gui/src/panel/organ_layer.rs :: //! :: no check named
 crates/nord-gui/src/panel/param_hint/table.rs :: const DELAY_MS :: no check named
 crates/nord-gui/src/panel/param_hint/table.rs :: const EQ_DB :: no check named
 crates/nord-gui/src/panel/param_hint/table.rs :: const MID_HZ :: no check named
