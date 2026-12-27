@@ -1,7 +1,7 @@
 ### D1847. The engine key-up is capped against the note's measured output
 
-- **Status:** proposed 2026-12-27 (decided when pull request 1847 is merged).
-- **Decided by:** the owner, 2026-12-27, as relayed by the orchestrating session: "You can merge 1760 but we have to really solve it" (translated from Portuguese). The law and its constant are the agent's; the merge applies them.
+- **Status:** accepted 2026-12-27.
+- **Decided by:** the owner, 2026-12-27: "I accept, but we have to solve it and find it in the firmware." (translated from Portuguese). The owner had been told that the 0.35 ratio is an ASSUMED law, that no firmware route was found, that the LLE swells too, that 27 programs are still out of range and that the D22 guard was not run. The acceptance does not change the tag: the law stays ASSUMED and the firmware search stays open in bean `ns4-m2rq`. The law and its constant are the agent's.
 - **Context:** issue 1721. [D1760](D1760-piano-key-up-level-is-opt-in-again.md) scaled the key-up by the note's envelope, which misses the sample's own decay, so long holds still swelled. No firmware path that turns the key-up down was found: the ARM writes the same key-up words after any hold, sends nothing to the piano voices during a hold, and the LLE swells ([piano-keyup-release-swell](../research/piano-keyup-release-swell.md) s2, s4).
 - **Decision:** each note voice keeps the mean square of its own output. At key-up the release sample's loudest 20 ms is held to 0.35 (-9 dB) of the released voices' level (`piano/key_up_level.rs`, ASSUMED). The old `0.30 * level` stays the upper limit. This replaces the envelope scaling of D1760. The firmware key-up (`--piano-keyup-fw`) is unchanged.
 - **Why:** the recordings show about 0 to -4 dB at release whatever the hold, and only the voice's output carries every way a note fades.
