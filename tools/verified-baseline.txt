@@ -362,7 +362,6 @@ crates/nord-core/src/organ/drawbar.rs :: fn foldback_tonewheel :: no check named
 crates/nord-core/src/organ/farfisa_fw/image.rs :: const ROWS :: no check named
 crates/nord-core/src/organ/farfisa_fw/mod.rs :: const KEY_WEIGHT :: no check named
 crates/nord-core/src/organ/farfisa_fw/mod.rs :: const LATTICE_FLAG :: no check named
-crates/nord-core/src/organ/farfisa_fw/mod.rs :: const NINTH_TAB_LAST_KEY :: no check named
 crates/nord-core/src/organ/farfisa_fw/mod.rs :: const PRESET :: no check named
 crates/nord-core/src/organ/farfisa_fw/mod.rs :: const RING :: no check named
 crates/nord-core/src/organ/farfisa_fw/mod.rs :: const WEIGHT_BASE :: no check named
@@ -775,7 +774,6 @@ crates/nord-gui/src/panel/param_hint/table.rs :: const EQ_DB :: no check named
 crates/nord-gui/src/panel/param_hint/table.rs :: const MID_HZ :: no check named
 crates/nord-gui/src/panel/param_hint/table.rs :: const TABLE :: no check named
 crates/nord-gui/src/panel/ui_state/fx/chain.rs :: field reverb_mix :: no check named
-crates/nord-lle/src/block.rs :: const DAC_CLIP :: no check named
 crates/nord-lle/src/boot_pools.rs :: const V166_COUNT_CHECK :: no check named
 crates/nord-lle/src/core_alias.rs :: const DEFAULT_BASE :: no check named
 crates/nord-lle/src/display.rs :: const FLUSH :: no check named
