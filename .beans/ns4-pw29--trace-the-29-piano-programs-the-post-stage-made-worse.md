@@ -10,7 +10,7 @@ parent: ns4-tg1t
 ---
 
 ## Context
-D1768 plays the LLE piano through the SMP post stage by default. In the 384 program census, 68 piano programs improved and 29 got worse by more than 0.25 in score ([lle-piano-post-stage](../docs/research/lle-piano-post-stage.md) s4). Five were rendered again with the former stand-in; 24 were not looked at.
+D1768 plays the LLE piano through the SMP post stage by default. In the 384 program census, 68 piano programs improved and 29 got worse by more than 0.25 in score ([lle-piano-post-stage](../docs/research/lle-piano-post-stage.md) s4). Five were rendered again with the former stand-in; 24 were not looked at. The two runs use different `fw` level medians (10.1 and 8.8 dB, s4), so check first how much of each delta is the rescoring.
 
 ## Higher Goal
 The owner's rule, 2026-12-27: "if it improves the sound based on data we can turn it on, whatever gets worse must have its cause traced" (translated from Portuguese).
