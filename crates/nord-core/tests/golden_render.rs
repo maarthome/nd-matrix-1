@@ -86,6 +86,15 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     ),
 ];
 
+/// `(peak, rms, sha256)` of the `fx` segment without the OS update file (`NS4_WAVE_TABLES` unset,
+/// the CI case): the Amp has no firmware drive tables and takes the level matched stand-in with its
+/// filters (D1371). `GOLDEN` above is the render with the file.
+const FX_WITHOUT_FILE: (f64, f64, &str) = (
+    0.999990,
+    0.210223,
+    "1d79c137242bf77c668f58f0315155c20a04411be952563671749be5bfb30877",
+);
+
 /// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64
 /// release for the output limiter, then for D1595 (the four synth switches), D1769, D1764 and D1775.
 const WHOLE: &str = "4c2f0e8d1a1037d6825132be2312b5142076ae8c79dc749d65e715fadf07caae";
@@ -138,6 +147,12 @@ fn every_engine_segment_matches_its_golden_fingerprint() {
             continue; // re-baseline mode: print only
         }
         whole.extend_from_slice(bytes);
+        let without_file = !nord_core::fx::amp_drive_firmware_loaded();
+        let (gpeak, grms, ghash) = if gname == "fx" && without_file {
+            FX_WITHOUT_FILE
+        } else {
+            (gpeak, grms, ghash)
+        };
         assert_eq!(*name, gname);
         assert_eq!(bytes.len(), glen, "{name}: length");
         assert!(near(peak, gpeak), "{name}: peak {peak} vs {gpeak}");
@@ -153,7 +168,8 @@ fn every_engine_segment_matches_its_golden_fingerprint() {
         println!("GOLDEN whole {}", sha256_hex(&whole));
         return;
     }
-    if exact {
+    // `WHOLE` is the render with the file
+    if exact && nord_core::fx::amp_drive_firmware_loaded() {
         assert_eq!(sha256_hex(&whole), WHOLE, "whole render_hash");
     }
 }
