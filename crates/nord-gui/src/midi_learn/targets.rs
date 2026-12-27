@@ -59,10 +59,13 @@ fn show_drawbar<const LAYER: u8, const BAR: u8>(
     position: f32,
 ) {
     let (bar, value) = (usize::from(BAR), stop(position));
-    // In Drawbar Live the screen shows the physical positions and the preset keeps its own.
+    // The physical position follows in both modes, as the engine's does: Live must not show, and
+    // write back, a stale one. The preset keeps its own in Drawbar Live.
+    state.organ_ui.live_bars[bar] = value;
     if state.organ_ui.drawbar_live {
-        state.organ_ui.live_bars[bar] = value;
-    } else if LAYER == 0 {
+        return;
+    }
+    if LAYER == 0 {
         state.organ_drawbars[bar] = value;
     } else {
         // The bay draws layer B from the Modern UI's own view of it.
