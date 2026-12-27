@@ -72,7 +72,6 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         synth_fw_env_law: true,
         synth_lfo_unipolar: true,
         synth_lfo_clock: true,
-        synth_ladder_oversample: true,
         synth_vibrato_law: true,
         synth_fw_lfo_gen: true,
         synth_fw_adr_law: true,
