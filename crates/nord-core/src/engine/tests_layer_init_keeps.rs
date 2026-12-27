@@ -47,6 +47,8 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         sample_pitch_fw: true,
         sample_deemphasis: true,
         sample_loop_fw: true,
+        sample_voice_eq: Some(true),
+        sample_string_release: true,
         program_fx_global: true,
         program_performance: true,
         zone_transposed_key: true,
