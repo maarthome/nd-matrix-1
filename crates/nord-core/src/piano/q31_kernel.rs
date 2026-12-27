@@ -35,6 +35,7 @@ pub const Q_BITS: u32 = 23;
 /// and by `test_closed_form_golden_words` (words and checksums), max err 0 LSB.
 const HAMMING_A: f64 = 0.54;
 /// VERIFIED: see [`HAMMING_A`].
+/// Checked by `tools/ns4_smp_kernel_fit.py` and `tests::test_closed_form_golden_words`.
 const HALF_WIDTH: f64 = 3.0;
 
 /// Sample interpolation used by the piano sampler voices.
@@ -47,6 +48,7 @@ pub enum SampleInterp {
     /// Hardware parity: the SMP kernel with the DSP's integer MAC (`SmpKernel::interpolate_hw`,
     /// VERIFIED 1,200 of 1,200 frames against the oracle) for integer `.npno` PCM; float WAV / SFZ
     /// strokes use the `f32` path of [`Self::SmpQ31`].
+    /// Checked by `tests::test_synthetic_pages_reproduce_the_oracle_bus_capture`.
     #[default]
     SmpQ31Hw,
 }
@@ -205,6 +207,7 @@ impl SmpKernel {
     /// VERIFIED: equals the oracle's `R2 = MRF (SSFR)` of the SMP voice loop in 1,200 of 1,200
     /// frames (`smp_voice_ref`, `docs/research/smp-voice.md`); the f32 path differs from it by up
     /// to half a `y` unit (0.5/8192, SNR about 66 dB on a piano stroke).
+    /// Checked by `tests::test_synthetic_pages_reproduce_the_oracle_bus_capture`.
     #[inline]
     pub fn interpolate_hw(&self, pcm: &[f32], pos: f64) -> Option<f32> {
         let (n, phase) = Self::locate(pcm.len(), pos)?;
@@ -300,6 +303,7 @@ mod tests {
     }
 
     /// Golden Q31 words of the SMP image (VERIFIED, same values as `tools/tests`).
+    /// Checked by `tools/ns4_smp_kernel_fit.py` (the closed form, 0 mismatches).
     const GOLDEN: [(usize, usize, i32); 10] = [
         (2, 0, 0x7FFF_FF00),
         (2, 128, 0x4C6E_1C00),

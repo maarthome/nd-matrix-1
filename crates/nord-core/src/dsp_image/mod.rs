@@ -46,6 +46,7 @@ const WINDOW: usize = 2;
 /// VERIFIED for index 1: the Farfisa routine `0x122B85` decodes from it and runs bit exact against
 /// `sharc-chain` (`farfisa_fw::tests`); the names of the other indices stay ASSUMED
 /// (`docs/research/dsp-image-hunt.md` 5.12 and 5.13).
+/// Checked by `tests::decoded_processor_is_bit_exact_against_the_oracle_golden`.
 pub const PNO: usize = 1;
 
 fn text_like(head: &[u8]) -> bool {

@@ -37,6 +37,7 @@ pub fn cents_table() -> &'static [u32; TABLE_LEN] {
 /// VERIFIED (emulator run of `0xC00B7B68` and the goldens below): the Q32 step word the ARM writes
 /// for `cents` of detune relative to the recorded pitch. Positive cents are clamped to unity
 /// (ASSUMED: the ARM never produces them, so their behaviour is not observed).
+/// Checked by `tests::step_words_match_the_goldens`.
 pub fn step_frac_q32(table: &[u32; TABLE_LEN], cents: i32) -> u32 {
     let n = cents.saturating_neg().max(0) as u32;
     let octaves = n / CENTS_PER_OCTAVE as u32;

@@ -17,6 +17,7 @@ pub const SOFT_ACOUSTIC_MODE: u8 = 0x19;
 pub const SOFT_ACOUSTIC_WORD: u8 = 40;
 
 /// VERIFIED: `cmp lr, #0xC8` / `movge lr, #0xC8` (ARM `0xC00AA794..0xC00AA79C`).
+/// Checked by `tests::the_raised_position_limit_is_the_compare_of_the_arm`.
 const RAISED_MAX: u16 = 200;
 
 /// The position `T` raised by the mode word: `min(200, T + max(0, word - T / 2))`, unchanged for
@@ -151,5 +152,21 @@ mod tests {
                 assert_eq!(got, want, "velocity {velocity} {law:?}");
             }
         }
+    }
+
+    /// `cmp lr, #200` and `movge lr, #200` at `0xC00AA794`. Skips without the v1.66 update file.
+    #[test]
+    fn the_raised_position_limit_is_the_compare_of_the_arm() {
+        use crate::dsp_image::test_matrix::{arm_word, with_v166_code};
+        with_v166_code(|code| {
+            assert_eq!(
+                arm_word(code, 0xC00A_A794),
+                0xE35E_0000 | u32::from(RAISED_MAX)
+            );
+            assert_eq!(
+                arm_word(code, 0xC00A_A79C),
+                0xA3A0_E000 | u32::from(RAISED_MAX)
+            );
+        });
     }
 }

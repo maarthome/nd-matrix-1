@@ -20,6 +20,7 @@
 //! | -17 | predictor pointer | `I9`, four coefficients, oldest history first |
 //! | 0 / 1 | gain L / R | Q31 `SSF` multipliers |
 //! | 4 | last interpolated value | store after the shift |
+//! Checked by `tests::test_synthetic_pages_reproduce_the_oracle_bus_capture`.
 
 use super::q31_kernel::SmpKernel;
 

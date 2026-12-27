@@ -10,6 +10,8 @@
 //! `level_q23(n)` in 17 of 17 velocity runs; how velocity reaches `X` and the stroke offset
 //! `S.i16[0x5E]` is in [`super::velocity_level`]. This module only provides the table and the index
 //! to amplitude map.
+//! Checked by `tests::the_table_is_the_arm_table_word_for_word`,
+//! `tests::clavinet_sweep_reproduces_the_firmware_amplitudes`.
 
 use std::sync::OnceLock;
 
@@ -38,6 +40,8 @@ pub fn level_table() -> &'static [u32; TABLE_LEN] {
 /// Clavinet D6 velocity runs at key 60, test `velocity_level::tests`; listing of `0xC00A1D5C`
 /// agrees): the Q23 amplitude for an attenuation `index`. Negative indices clamp to 0 (the ARM applies `max(0, ..)`), the index is
 /// reduced by 60 per octave, and the result saturates to [`Q23_MAX`].
+/// Checked by `tests::the_table_is_the_arm_table_word_for_word`,
+/// `tests::clavinet_sweep_reproduces_the_firmware_amplitudes`.
 pub fn level_q23(table: &[u32; TABLE_LEN], index: i32) -> u32 {
     let n = index.max(0) as u32;
     let octaves = n / STEPS_PER_OCTAVE;
@@ -113,5 +117,17 @@ mod tests {
             let exact = 8_388_608.0 * (-(n as f64) / 60.0).exp2();
             assert!((f64::from(word) - exact).abs() <= 0.5, "entry {n}");
         }
+    }
+
+    /// The 61 words `0xC02A1A08`; word 0 of the image is `0x7FFFFF`, the saturated unity. Skips without the v1.66 update file.
+    #[test]
+    fn the_table_is_the_arm_table_word_for_word() {
+        use crate::dsp_image::test_matrix::{arm_word, with_v166_code};
+        with_v166_code(|code| {
+            for (n, &ours) in level_table().iter().enumerate() {
+                let theirs = arm_word(code, 0xC02A_1A08 + 4 * n as u32);
+                assert_eq!(theirs, ours.min(Q23_MAX), "n {n}");
+            }
+        });
     }
 }

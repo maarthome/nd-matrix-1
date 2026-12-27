@@ -22,6 +22,7 @@ use std::sync::Arc;
 pub(crate) const CODES: usize = 50;
 /// `bank0_CODE` byte offset of `A`, followed by `B` (OS v1.66, v1.68). VERIFIED: the fingerprint
 /// below matches both images.
+/// Checked by `tests::the_os_file_gives_the_tables`.
 const TABLE_AT: [usize; 2] = [0x2A_E154, 0x2A_E4BC];
 const TABLE_BYTES: usize = 2 * CODES * 4;
 /// FNV-1a 64 of the two tables (a check value, not firmware content).

@@ -13,11 +13,13 @@
 
 /// VERIFIED: the offset of the Soft timbre on a grand or upright, dB (`0xC00C07E0..0xC00C0800`,
 /// timbre mode `0x19`).
+/// Checked by `tests::the_soft_offset_is_the_move_of_the_arm`.
 pub(super) const SOFT_ACOUSTIC_DB: i32 = -3;
 
-/// VERIFIED: the ARM's `1 / sqrt(n)` table holds 15 entries (`floor(2^23 / sqrt(n))`); the word
+/// EMPIRICAL: the ARM's `1 / sqrt(n)` table holds 15 entries (`floor(2^23 / sqrt(n))`); the word
 /// after them is not part of it. ASSUMED: a larger count takes the last entry (not reachable
 /// with a hand's worth of held keys).
+/// The table is built at run time; no committed check counts its entries.
 const MAX_TERMS: u32 = 15;
 
 /// The largest gain word the routine returns.
@@ -134,5 +136,18 @@ mod tests {
             }
         }
         assert_eq!(struck_gain_q23(0, 0, 1 << 23), 0);
+    }
+
+    /// `cmp r1, #0x19`, `mvneq r6, #2` (-3) at `0xC00C07E0`. Skips without the v1.66 update file.
+    #[test]
+    fn the_soft_offset_is_the_move_of_the_arm() {
+        use crate::dsp_image::test_matrix::{arm_word, with_v166_code};
+        with_v166_code(|code| {
+            assert_eq!(arm_word(code, 0xC00C_07E0), 0xE351_0019);
+            assert_eq!(
+                arm_word(code, 0xC00C_07E8),
+                0x03E0_6000 | !SOFT_ACOUSTIC_DB as u32
+            );
+        });
     }
 }

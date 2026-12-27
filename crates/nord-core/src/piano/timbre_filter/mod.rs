@@ -34,10 +34,12 @@ pub(crate) use table::{apply, attach};
 pub use table::{load, TimbreFilterTable};
 
 /// `.npno` class byte (`+0x44`) of the Clavinet sounds (VERIFIED, `piano-timbre-gain.md` s4).
+/// Checked by `tools/arm_piano_half_pedal.py` (class of the Clavinet D6).
 pub const CLAV_CLASS: u8 = 4;
 /// Firmware timbre mode of each `kEq` value `0..=7` on a class 4 sound.
 ///
-/// VERIFIED: the control flow of the handler `0xC011EC2C` / `0xC00B281C`, read from the code.
+/// EMPIRICAL: the control flow of the handler `0xC011EC2C` / `0xC00B281C`, read from the code.
+/// No committed check runs the handler.
 pub const CLAV_MODES: [u8; 8] = [0x0, 0x1, 0x4, 0x5, 0x8, 0x9, 0xC, 0xF];
 /// The Clav TIMBRE rocker of each `kEq` bit: a value is the sum of the rockers that are down, so
 /// `0` is none and `1..=7` are the seven combinations (manual p.26). Index [`CLAV_MODES`] with it.

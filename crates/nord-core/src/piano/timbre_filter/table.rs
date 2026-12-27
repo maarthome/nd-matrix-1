@@ -10,19 +10,27 @@ use crate::engine::Stage4Engine;
 /// Filter rows of the table: modes `0..=0x1A`.
 ///
 /// VERIFIED: `0x1A` is the highest timbre mode the handler selects (`piano-timbre-gain.md` s2, s7.1).
+/// Checked by `tests::the_os_table_has_the_recorded_response`, `tools/arm_piano_timbre.py`
+/// (`filter`).
 pub(super) const MODES: usize = 0x1B;
 /// VERIFIED: sections `1..=11` of the DSP block come from the row (`piano-timbre-gain.md` s7.1,
 /// `tools/arm_piano_timbre.py filter`: 0 words differ).
 pub(super) const SECTIONS: usize = 11;
 /// VERIFIED: coefficient words of one section in the row (same check as [`SECTIONS`]).
+/// Checked by `tests::the_os_table_has_the_recorded_response`, `tools/arm_piano_timbre.py`
+/// (`filter`).
 const WORDS: usize = 5;
 /// VERIFIED: 55 words per mode (`tools/arm_piano_timbre.py filter`).
 const ROW_BYTES: usize = SECTIONS * WORDS * 4;
 /// VERIFIED: size of the whole table, derived from [`MODES`] and [`ROW_BYTES`].
+/// Checked by `tests::the_os_table_has_the_recorded_response`, `tools/arm_piano_timbre.py`
+/// (`filter`).
 pub(super) const BYTES: usize = MODES * ROW_BYTES;
 /// `bank0_CODE` byte offsets of the table for OS v1.66 and v1.68.
 ///
 /// VERIFIED: located in both images, content identical (fingerprint below).
+/// Checked by `tests::the_os_table_has_the_recorded_response`, `tools/arm_piano_timbre.py`
+/// (`filter`).
 pub(super) const OFFSETS: [usize; 2] = [0x2A_E850, 0x2A_EBB8];
 /// FNV-1a 64 of the 27 rows (a check value, not firmware content).
 ///

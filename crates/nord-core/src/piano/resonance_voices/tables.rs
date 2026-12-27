@@ -19,6 +19,7 @@ const PARTIAL_BYTES: usize = 16;
 const BLOCK_BYTES: usize = INTERVALS * INTERVAL_BYTES + PARTIALS * PARTIAL_BYTES;
 /// `bank0_CODE` byte offset of the block in OS v1.66 and v1.68. VERIFIED: the check value below
 /// matches each image at its offset and nowhere else.
+/// Checked by `tests::the_os_image_holds_the_tables`.
 const TABLE_AT: [usize; 2] = [0x2A_7438, 0x2A_77A0];
 /// FNV-1a 64 of the block (a check value, not firmware content).
 const BLOCK_FNV: u64 = 0x3dd5_d7a9_f75d_6e26;
