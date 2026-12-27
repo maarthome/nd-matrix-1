@@ -11,6 +11,7 @@ mod pedal_meter;
 mod save;
 mod settings;
 mod setup;
+pub(crate) mod sound_library;
 
 pub(crate) use browser::current_fav_key;
 pub use browser::render_preset_browser;
@@ -18,6 +19,7 @@ use fw_message::show_program_message;
 pub use save::render_save_modal;
 pub use settings::render_settings_drawer;
 pub use setup::render_setup_wizard;
+pub use sound_library::SoundLibraryUi;
 
 use crate::file_picker::PickPoll;
 use crate::library::BackupLibraryState;
@@ -121,6 +123,10 @@ pub(crate) fn poll_pending_file_pick(
                     return;
                 }
                 match target {
+                    PickTarget::SoundFolder => {
+                        modern.sound_library.folder_input = path.display().to_string();
+                        modern.sound_library.scan(library);
+                    }
                     PickTarget::Firmware => {
                         apply_firmware_path(&path.display().to_string(), modern, os_update, now);
                     }

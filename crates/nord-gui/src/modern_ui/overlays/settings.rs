@@ -695,6 +695,10 @@ fn render_library_tab(
         },
     );
 
+    settings_card(ui, "SOUND MEMORY", None, |ui| {
+        super::sound_library::render(ui, modern, library);
+    });
+
     // Optional manual path entry fallback when picker is disabled
     #[cfg(not(feature = "picker"))]
     {
