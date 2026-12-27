@@ -190,16 +190,35 @@ impl SynthToneBank {
             g.with(&p.osc_env_attack, |v| t.osc_env_attack_sec = v);
             g.with(&p.osc_env_decay, |v| t.osc_env_decay_sec = v);
             g.with(&p.detune, |v| t.supersaw_detune = v);
-            g.with(&p.filter_model, |v| {
-                // Picking a type turns the filter on, as on the panel. An unchanged type leaves
-                // the bypass alone: a sample preset switches the filter Off (manual p.29).
-                let model = filter_model_from_index(v);
+            let switch = |p: &IntParam| g.open(p).then(|| p.modulated_plain_value());
+            let (lp_hp, on) = (switch(&p.filter_lp_hp), switch(&p.filter_on));
+            let model_open = g.open(&p.filter_model);
+            let v = p.filter_model.modulated_plain_value();
+            let model = filter_model_from_index(v);
+            // A switch put back to Follow returns to the program's setting, unless the host picked
+            // another type since. A rebuilt engine gets the same from the program load.
+            if let Some((own_model, own_on, own_lp_hp)) = t.loaded_filter() {
+                let picked = model_open && model != own_model;
+                if on == Some(0) {
+                    t.filter_on = own_on || picked;
+                }
+                if lp_hp == Some(0) {
+                    t.filter_raw3 = own_lp_hp && !picked;
+                    if !picked {
+                        t.filter_model = own_model;
+                    }
+                }
+            }
+            // Picking a type turns the filter on, as on the panel. An unchanged type leaves the
+            // bypass alone: a sample preset switches the filter Off (manual p.29).
+            if model_open {
                 let moved = p.seen_filter_model.swap(v, Relaxed) != v;
-                if moved || t.filter_model != model {
+                // LP+HP On holds the model at LP12: only a new pick takes it back.
+                if moved || (lp_hp != Some(2) && t.filter_model != model) {
                     t.select_filter_model(model);
                     t.filter_on = true;
                 }
-            });
+            }
             // A moved time gives the layer its own filter envelope, as the panel edit does.
             for (param, slot) in [
                 (&p.filter_env_attack, &mut t.filter_env_attack_sec),
@@ -351,6 +370,51 @@ mod tests {
         assert!(e.synth_b.filter_raw3);
         assert_eq!(e.synth_b.filter_model, FilterModel::Lp12);
         assert!(!e.synth_c.filter_on, "Follow leaves the bypass");
+    }
+
+    /// Synth A as a program load leaves it: filter off.
+    fn bypassed_program(e: &mut Stage4Engine) {
+        let dec = nord_core::cbin::SynthLayerDecoded {
+            filter_on: false,
+            filter_model: FilterModel::Lp24,
+            ..Default::default()
+        };
+        let mut cutoff = nord_core::morph::MorphParameter::new(0.0);
+        nord_core::synth_params::apply_decoded_layer(&mut e.synth_a, &mut cutoff, &dec);
+    }
+
+    #[test]
+    fn lp_hp_on_does_not_reclaim_the_bypass_every_block() {
+        let mut bank = SynthToneBank::default();
+        bank.layers[0].filter_model = int(4, 0, 4);
+        bank.layers[0].filter_lp_hp = int(2, 0, 2);
+        let mut e = Stage4Engine::new(44_100.0);
+        bank.sync_gated(&mut e, Gate::OPEN);
+        e.synth_a.filter_on = false;
+        bank.sync_gated(&mut e, Gate::OPEN);
+        assert!(!e.synth_a.filter_on);
+        assert!(e.synth_a.filter_raw3);
+    }
+
+    #[test]
+    fn follow_returns_the_switches_to_the_program() {
+        let mut bank = SynthToneBank::default();
+        bank.layers[0].filter_model = int(1, 0, 4);
+        bank.layers[0].seen_filter_model = AtomicI32::new(1);
+        bank.layers[0].filter_on = int(2, 0, 2);
+        bank.layers[0].filter_lp_hp = int(2, 0, 2);
+        let mut e = Stage4Engine::new(44_100.0);
+        bypassed_program(&mut e);
+        bank.sync_gated(&mut e, Gate::OPEN);
+        assert!(e.synth_a.filter_on && e.synth_a.filter_raw3);
+        bank.layers[0].filter_on = int(0, 0, 2);
+        bank.layers[0].filter_lp_hp = int(0, 0, 2);
+        bank.sync_gated(&mut e, Gate::OPEN);
+        let a = &e.synth_a;
+        assert_eq!(
+            (a.filter_on, a.filter_raw3, a.filter_model),
+            (false, false, FilterModel::Lp24)
+        );
     }
 
     #[test]

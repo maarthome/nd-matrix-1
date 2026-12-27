@@ -4,7 +4,8 @@
 
 use super::index::ParamIndex;
 use super::readback::osc_mode;
-use crate::synth_tone_params::filter_model_from_index;
+use crate::synth_tone_params::{filter_model_from_index, filter_model_index};
+use nord_core::cbin::SynthLayerDecoded;
 use nord_core::synth::{FilterModel, PATTERN_MAX_STEPS};
 use nord_gui::modern_ui::synth_arp::SynthArp;
 use nord_gui::modern_ui::synth_env::SynthEnv;
@@ -187,12 +188,25 @@ fn sync_synth_tone(
             *decay = v;
         }
     }
-    sync_synth_filter(idx, 1, &mut modern.synth_filter);
+    let own = s.loaded_program.as_deref();
+    sync_synth_filter(
+        idx,
+        1,
+        &mut modern.synth_filter,
+        own.map(|p| &p.synth.layer_a),
+    );
     sync_synth_voice(idx, 1, &mut modern.synth_voice);
     sync_synth_env(idx, 1, &mut modern.synth_env);
     sync_synth_arp(idx, 1, &mut modern.synth_arp);
     for (n, view) in (2u8..).zip(&mut modern.synth_view) {
-        sync_synth_filter(idx, n, &mut view.tabs.filter);
+        let layer = own.map(|p| {
+            if n == 2 {
+                &p.synth.layer_b
+            } else {
+                &p.synth.layer_c
+            }
+        });
+        sync_synth_filter(idx, n, &mut view.tabs.filter, layer);
         sync_synth_voice(idx, n, &mut view.tabs.voice);
         sync_synth_env(idx, n, &mut view.tabs.env);
         sync_synth_arp(idx, n, &mut view.tabs.arp);
@@ -218,8 +232,29 @@ fn tone_slots(v: &mut nord_gui::modern_ui::synth_view::SynthView) -> ToneSlots<'
 }
 
 /// Filter envelope amount, knobs, velocity and KBD TRK of one layer.
-fn sync_synth_filter(idx: &ParamIndex, n: u8, f: &mut SynthFilter) {
+fn sync_synth_filter(
+    idx: &ParamIndex,
+    n: u8,
+    f: &mut SynthFilter,
+    own: Option<&SynthLayerDecoded>,
+) {
     let shown = |name: &str| idx.shown(&format!("{name}_{n}"));
+    let switch = |name: &str| shown(name).map(|v| v.round() as i32);
+    // As the sync plays it (`synth_tone_params.rs`): Follow is the program's own setting, a type
+    // picked by the host leaves LP+HP and the bypass, and an explicit switch wins over both.
+    if let Some(l) = own {
+        if switch("syntht_filter_on") == Some(0) {
+            f.on = l.filter_on;
+        }
+        if switch("syntht_filter_lp_hp") == Some(0) {
+            f.lp_hp = l.raw.is_some_and(|r| r.filter_type == 3);
+        }
+    }
+    let lp12 = filter_model_index(FilterModel::Lp12);
+    if switch("syntht_filter_model").is_some_and(|m| m != lp12) {
+        f.lp_hp = false;
+        f.on = true;
+    }
     for (name, slot) in [
         ("syntht_filter_on", &mut f.on),
         ("syntht_filter_lp_hp", &mut f.lp_hp),
@@ -675,5 +710,19 @@ mod modern_sync_tests {
         sync_modern_from_params(&idx, &mut modern, &mut s);
         assert!(s.organ_ui.sustped[1]);
         assert!(!s.synth_ui.pstick[2]);
+    }
+
+    #[test]
+    fn a_host_picked_type_leaves_lp_hp_in_the_view() {
+        let p = Stage4Params::default();
+        let idx = ParamIndex::new(&p);
+        idx.note_written("syntht_filter_model_1", 4.0);
+        let mut f = SynthFilter {
+            on: false,
+            lp_hp: true,
+            ..SynthFilter::default()
+        };
+        sync_synth_filter(&idx, 1, &mut f, None);
+        assert!(f.on && !f.lp_hp);
     }
 }

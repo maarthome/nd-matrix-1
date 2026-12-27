@@ -232,6 +232,10 @@ pub(super) fn map_synth(e: &SynthEdit, out: &mut Vec<W>) {
         P::FilterLpHp(on) => {
             per_layer(out, "syntht_filter_lp_hp", if on { 2.0 } else { 1.0 });
             if on {
+                // the engine plays the type as LP12; the host model has to say so too, or
+                // switching LP+HP off returns to the type picked before
+                let lp12 = filter_model_index(nord_core::synth::FilterModel::Lp12) as f32;
+                per_layer(out, "syntht_filter_model", lp12);
                 per_layer(out, "syntht_filter_on", 2.0);
             }
         }
@@ -385,5 +389,19 @@ mod tests {
             &mut none,
         );
         assert!(none.is_empty());
+    }
+
+    #[test]
+    fn switching_lp_hp_on_writes_the_lp12_model() {
+        let writes = |on| {
+            let mut out = Vec::new();
+            let edit = SynthEdit::Param(SynthTarget::Layer(1), SynthParam::FilterLpHp(on));
+            map_synth(&edit, &mut out);
+            out
+        };
+        assert!(writes(true).contains(&W::layer("syntht_filter_model", 2, 0.0)));
+        assert!(!writes(false)
+            .iter()
+            .any(|w| w.family == "syntht_filter_model"));
     }
 }
