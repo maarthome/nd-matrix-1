@@ -489,7 +489,7 @@ pub struct FirmwareOptions {
     /// `--legacy-b3-percussion-soft-dry` and `--legacy-all` keep the 0.7 dip.
     pub b3_percussion_soft_dry: bool,
     /// The top B3 drawbar and percussion partials fold as the ARM folds them
-    /// (`OrganLayer::set_b3_top_fold`, D0000). Default; `--legacy-b3-top-fold` and
+    /// (`OrganLayer::set_b3_top_fold`, D1883). Default; `--legacy-b3-top-fold` and
     /// `--legacy-all` keep the fold at wheel 88 and the silent top percussion keys.
     pub b3_top_fold: bool,
     /// The Leslie rotor updates every 252 ARM ticks (D1616, default on).

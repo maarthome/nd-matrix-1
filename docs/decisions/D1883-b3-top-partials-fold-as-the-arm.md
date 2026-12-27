@@ -1,4 +1,4 @@
-### D0000. The top B3 partials fold as the ARM folds them
+### D1883. The top B3 partials fold as the ARM folds them
 
 - **Status:** accepted 2026-12-26
 - **Decided by:** the repo owner's standing instruction to fix a value the firmware proves wrong, under the default-change rule, relayed by the coordinating session.

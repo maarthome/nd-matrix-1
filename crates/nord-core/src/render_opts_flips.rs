@@ -73,7 +73,7 @@ const FLIPS: [Flip; 15] = [
         name: "b3-percussion-soft-dry",
         field: |o| &mut o.b3_percussion_soft_dry,
     },
-    // D0000: the ARM's fold of the top partials.
+    // D1883: the ARM's fold of the top partials.
     Flip {
         name: "b3-top-fold",
         field: |o| &mut o.b3_top_fold,
