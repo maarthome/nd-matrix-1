@@ -27,6 +27,11 @@ Each item is checked against `main` first; it gets its own bean, a fix, or a rea
 - [ ] Stale OLED test path (PR 1855)
 - [ ] Ctrl Pedal indicator fix left after PR 1427, and the OQ38 sweep rate (PR 1645)
 - [ ] Trace why the A:29 kick keeps ringing (LLE synth session)
+- [ ] Record in docs/research/sample-deemphasis.md: sample Unison explains most of the Stereo AnaStr II gap (5.0 to 3.2 dB with `--sample-pitch fw`); Dynamic Trumpet is already under the limit (PR 1317 session, measurement not committed, rerun before quoting)
+- [ ] HighPass fundamental in a pluck attack still differs from the LLE with Drive off (PR 1899)
+- [ ] NRPN gaps: vibrato type/enable/delay, piano and oscillator selection, effects, arp mode and direction (PRs 1856/1863; outside ns4-m1dv)
+- [ ] Owner decisions to add to ns4-ownq: f32 reverb default (#1775), harpsichord shift default, controller profiles (#1877), Master Level, fw-cutoff and oracle rows, B3 one-block delay, sample fine tune default, #1511
+- [ ] Check branch fix/b3-fw-fold-and-perc against merged #1883
 
 ## Out of Scope
 
