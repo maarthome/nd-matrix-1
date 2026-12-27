@@ -18,7 +18,7 @@ The emulator reacts to a controller the way the instrument does.
 - [x] Inventory with evidence in `docs/research/undocumented-midi-cc.md`
 - [x] CC 10, 45, 46, 58, 78, 106, 111 ported, with `--legacy-midi-cc`
 - [ ] Trace CC 84, 91, 105, 114, poly pressure and SysEx
-- [ ] Sweep panel button combinations and the DSP images
+- [ ] Sweep power-on keys, other chords and the DSP images
 
 ## Out of Scope
 Controllers Appendix II lists that the engine does not wire yet; factory test mode.

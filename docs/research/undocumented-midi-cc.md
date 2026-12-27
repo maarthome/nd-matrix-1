@@ -55,7 +55,7 @@ CC106: each of the values 0..3 sets the parameter again, so the scale is finer t
 | Developer settings | Parameter names ending `_DEV` (fixed piano key and velocity, piano play mode, seamless mode, sample cycle count, synth preset store) | unknown | no menu row found in the strings; not ported |
 | Pedal, sustain, soft pedal value laws; MIDI volume taper; tap tempo rule; key gesture timings | [pedals-firmware](pedals-firmware.md), [arm-control-laws](arm-control-laws.md), [master-clock-tap](master-clock-tap.md), [firmware-gesture-timings](firmware-gesture-timings.md) | yes | already covered by earlier work |
 
-Not done: a sweep of the panel button combinations (holds, chords, power-on keys) and a pass over the DSP images for features with no panel control. The strings table of the menus showed no menu item of audible effect that the manual lacks, but that was read by eye.
+Every key alone and with Shift was swept earlier and showed nothing outside the manual's menus and functions ([arm-oled-render](arm-oled-render.md) s12; 42 keys are silent there and could not be judged). Not done: other chords and power-on keys, and a pass over the DSP images for features with no panel control. The strings table of the menus showed no menu item of audible effect that the manual lacks, but that was read by eye.
 
 ## Implications
 
@@ -66,4 +66,4 @@ Not done: a sweep of the panel button combinations (holds, chords, power-on keys
 
 - Wire the controllers the manual lists and the engine ignores.
 - Trace CC84, CC91, CC105, CC114, poly pressure and SysEx.
-- Button combination sweep with `tools/arm_screens.py`.
+- Power-on key and two-key chord sweep with `tools/arm_screens.py`.
