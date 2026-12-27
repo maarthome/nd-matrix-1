@@ -7,7 +7,10 @@
 //! `docs/research/piano-resonance-voices.md` s9.
 //!
 //! VERIFIED (ARM runs, `tools/arm_piano_resonance_voices.py`): which voices are built, their
-//! gains, rise times and decay. CC64 = 64 does not hold the job back (one run).
+//! gains, rise times and decay.
+//! EMPIRICAL: CC64 = 64 does not hold the job back (one uncommitted run).
+//! ASSUMED: a sound or program change under the pedal keeps the queued strikes, which build from
+//! the sound loaded at the lift.
 
 use super::super::PianoLayer;
 
