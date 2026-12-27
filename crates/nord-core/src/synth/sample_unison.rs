@@ -54,7 +54,7 @@ pub(super) struct UnisonNote {
     pub key: u8,
     /// Key the pitch counts from (coarse tune included).
     pub pitch_key: i32,
-    pub velocity: u8,
+    pub velocity: Option<u8>,
     /// Unison setting, 1 to 3.
     pub level: u8,
     pub rate: f32,
@@ -229,7 +229,7 @@ mod tests {
         let note = |level| UnisonNote {
             key: 60,
             pitch_key: 60,
-            velocity: 100,
+            velocity: Some(100),
             level,
             rate: 48_000.0,
         };
