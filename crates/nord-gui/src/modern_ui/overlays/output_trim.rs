@@ -21,19 +21,24 @@ fn send(db: f32, audio: &AudioHandle) {
     })));
 }
 
-/// The slider and its reset. Sends only what the user changed.
+/// The value box and its reset. Sends only what the user changed.
 pub(super) fn controls(ui: &mut Ui, modern: &mut ModernUiState, audio: &AudioHandle) {
     let before = modern.output_trim_db;
     ui.horizontal(|ui| {
+        let name = ui.label("Trim (drag)");
         ui.add(
-            egui::Slider::new(
-                &mut modern.output_trim_db,
-                -OUTPUT_TRIM_DB_RANGE..=OUTPUT_TRIM_DB_RANGE,
-            )
-            .step_by(0.5)
-            .custom_formatter(|v, _| format!("{v:+.1} dB")),
-        );
-        if ui.button("Reset").clicked() {
+            egui::DragValue::new(&mut modern.output_trim_db)
+                .range(-OUTPUT_TRIM_DB_RANGE..=OUTPUT_TRIM_DB_RANGE)
+                .speed(0.1)
+                .custom_formatter(|v, _| format!("{v:+.1} dB")),
+        )
+        .labelled_by(name.id);
+        // Nothing to reset at the default.
+        let changed = modern.output_trim_db != 0.0;
+        if ui
+            .add_enabled(changed, egui::Button::new("Reset"))
+            .clicked()
+        {
             modern.output_trim_db = 0.0;
         }
     });
