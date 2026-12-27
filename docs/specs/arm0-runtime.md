@@ -18,6 +18,7 @@ Native Rust ARM926EJ-S (ARMv5TE) interpreter that boots the user's OS v1.66 or v
 | `machine/poll.rs` | `PollBreaker`: `PollMode::PerAddress` (default) forces a value only for the words of the boot-only allow-list `ALLOW`; `PollMode::Legacy` is the old global rule (more than 40 reads of one word by one pc cycle `POLL_VALUES`). Census of every device-window read per `(word, pc)`, counters `unlisted_waits`, `entry_fires`. |
 | `machine/regs.rs` | Stateless status models (PSC module state, `CFGCHIP2` PHY clock good, I2C0 `ICPDIN`, USB0 reset bit, SPI1 `SPIBUF`), pure functions of the memory the firmware wrote. |
 | `machine/regnames.rs` | Block, register name and kind (`Config`, `Status`, `Board`) of the 90 device words the census reads; names checked by `tools/check_am17x.py`. |
+| `machine/mmu_map.rs` | The address map the firmware's translation table grants (`FIRMWARE_MAP`, `walk`), VERIFIED on OS v1.66 ([arm-mmu-map](../research/arm-mmu-map.md)); the harness does not enforce it. |
 | `machine/{panel,i2c,uart}.rs` | Front panel on CS2, four 64 KB I2C EEPROMs (program memory), UART2 16550 MIDI input. |
 | `machine/grouper.rs` | `Grouper`/`Message`: incremental grouping of port stores into ARM to DSP messages, state kept in the bus so a message split across a drain keeps its first words. |
 | `machine/system.rs` | `boot_system`, `send_midi`, `drain_messages(_into)` (completed messages since the last call). |
