@@ -209,7 +209,7 @@ The main run has 5 programs with a silent LLE render and 5 silent on both sides;
 
 ## Follow-ups
 
-1. Trace the unknown gaps of section 5.4 to a firmware path, one program at a time (per-layer LLE renders with `tools/lle_layer_solo.py`).
+1. Trace the unknown gaps of section 5.4 to a firmware path, one program at a time (per-layer LLE renders, `tools/lle_layer_probe.py` and `tools/lle_census_tap.py`).
 2. Re-run the census with D1595 and the later `main` defaults (the LLE renders can be reused).
 3. Decide the switches of section 5.3 that move more programs closer than further: each needs its provenance checked against the firmware first.
 4. Keep this table current in the same PR that changes an item.
