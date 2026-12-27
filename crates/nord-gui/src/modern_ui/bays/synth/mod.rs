@@ -6,6 +6,7 @@ mod extern_row;
 mod filter_env;
 mod osc_filter;
 mod strip;
+mod time_knob;
 mod voice_row;
 
 use super::{bay_card, header};
