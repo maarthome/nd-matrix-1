@@ -27,8 +27,8 @@ organ.model	bays/organ.rs	("B3 Bass", OrganModel::B3, true),
 organ.model_leds	bays/organ.rs	let act = ovs[of].model == m && ovs[of].b3_bass == bass;
 organ.preset	bays/organ.rs	OrganEdit::DrawbarLive(false)
 organ.vibrato_selector	bays/organ.rs	("V1", ScannerMode::V1),
-organ.vibrato_on.a	bays/organ.rs	chip_button(ui, "A", ovs[0].scanner_on
-organ.vibrato_on.b	bays/organ.rs	chip_button(ui, "B", ovs[1].scanner_on
+organ.vibrato_on.a	bays/organ.rs	chip_button(ui, lbl, ovs[layer].scanner_on
+organ.vibrato_on.b	bays/organ.rs	chip_button(ui, lbl, ovs[layer].scanner_on
 organ.perc_poly	bays/organ.rs	OrganEdit::PercPoly(
 piano.on	bays/piano.rs	power_button(ui, &mut section_on, ACCENT_PIANO)
 piano.solo	bays/piano.rs	super::apply_solo(state, audio, Section::Piano);
@@ -125,7 +125,7 @@ delay.ping_pong	bays/effects.rs	if chip_button(ui, "PP", c.ping_pong, ACCENT_FX)
 delay.analog	bays/effects.rs	if chip_button(ui, "Ana", c.analog, ACCENT_FX).clicked() {
 amp.drive	bays/effects.rs	&mut c.drive,
 amp.bass	bays/effects.rs	&mut c.bass,
-amp.mid	bays/effects.rs	&mut c.mid, -15.0, 15.0
+amp.mid	bays/effects.rs	&mut c.mid,
 amp.treble	bays/effects.rs	&mut c.treble,
 comp.on	bays/effects.rs	if chip_button(ui, "COMP", c.comp_on, ACCENT_FX).clicked() {
 comp.amount	bays/effects.rs	&mut c.comp_amount,
