@@ -1426,16 +1426,12 @@ impl PianoLayer {
                 let model = snd.firmware_level.as_ref()?;
                 let soft = self.soft_key_up();
                 let res = self.struck_string_res(note);
-                let law = self.level_x_law();
-                let (record, q23) = model.key_up_dyn(
-                    effective_note,
-                    velocity,
-                    touch,
-                    soft,
-                    res,
-                    law,
-                    self.key_up_attenuation_db(note),
-                )?;
+                let law = npno_level::XLaw {
+                    meter_db: self.key_up_attenuation_db(note),
+                    ..self.level_x_law()
+                };
+                let (record, q23) =
+                    model.key_up_dyn(effective_note, velocity, touch, soft, res, law)?;
                 snd.strokes.get(usize::from(record))?;
                 Some((usize::from(record), q23 as f32 / extra_voice::Q23_ONE))
             })

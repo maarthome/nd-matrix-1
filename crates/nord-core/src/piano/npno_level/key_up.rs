@@ -49,7 +49,7 @@ impl NpnoLevel {
         soft: bool,
         string_res: bool,
     ) -> Option<(u16, u32)> {
-        self.key_up_dyn(note, velocity, touch, soft, string_res, 0, 1)
+        self.key_up_dyn(note, velocity, touch, soft, string_res, 0)
     }
 
     /// [`Self::key_up`] for a note whose voice reads `attenuation_db` below full scale, under an [`XLaw`] (the value `voices_dyn` takes): Dyn Comp `0..=3`, and
@@ -67,10 +67,9 @@ impl NpnoLevel {
         soft: bool,
         string_res: bool,
         law: impl Into<XLaw>,
-        attenuation_db: u8,
     ) -> Option<(u16, u32)> {
-        let meter_x = KEY_UP_X_PER_DB * i32::from(attenuation_db.clamp(1, 96));
         let law: XLaw = law.into();
+        let meter_x = KEY_UP_X_PER_DB * i32::from(law.meter_db.clamp(1, 96));
         let dyn_comp = law.dyn_comp;
         let velocity = velocity.clamp(1, 127);
         let harpsichord = law.harpsichord_shift && self.is_harpsichord();
@@ -293,7 +292,7 @@ mod tests {
             for (velocity, row) in VELOCITIES.into_iter().zip(words) {
                 for (dc, want) in (0u8..).zip(row) {
                     let (_, got) = m
-                        .key_up_dyn(60, velocity, TouchCurve::Medium, false, true, dc, 1)
+                        .key_up_dyn(60, velocity, TouchCurve::Medium, false, true, dc)
                         .unwrap();
                     assert!(
                         got.abs_diff(want) <= 2,
@@ -371,7 +370,7 @@ mod tests {
                     ..XLaw::default()
                 };
                 let (got_record, got) = m
-                    .key_up_dyn(key, velocity, TouchCurve::Medium, false, true, law, 1)
+                    .key_up_dyn(key, velocity, TouchCurve::Medium, false, true, law)
                     .unwrap();
                 assert!(
                     got_record == record && got.abs_diff(word) <= 4,
@@ -687,7 +686,11 @@ mod tests {
         let image = test_image(60, &[(0, 0, 0), (KEY_UP_LAYER, 10, 0)], 0);
         let m = NpnoLevel::parse(&image).expect("level model");
         let word = |db| {
-            m.key_up_dyn(60, 90, TouchCurve::Medium, false, false, 0, db)
+            let law = XLaw {
+                meter_db: db,
+                ..XLaw::default()
+            };
+            m.key_up_dyn(60, 90, TouchCurve::Medium, false, false, law)
                 .expect("key-up record")
                 .1
         };
