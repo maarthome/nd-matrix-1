@@ -8,14 +8,14 @@
 //!                [--npno FILE] [--no-arm] [--wav OUT] [--dump-msgs DIR]
 //!                [--arm-tier baseline|sb|sb-native] [--sharc-tier interp|uop|uop-native]
 //!                [--warmup N] [--telemetry FILE] [--check-baseline] [--dsp-threads N]
-//!                [--tick-budget legacy|hardware|N] [--delivery] [--input-mode instant|paced]
+//!                [--tick-budget legacy|hardware|N] [--delivery] [--input-mode instant|paced] [--keybed]
 //!                [--cc TICK:CONTROLLER:VALUE]... [--bend TICK:VALUE]... [--pc TICK:PROGRAM]... [--boot-log FILE] [--volume 0..127]
 //!                [--library FILE.npno [--library-entry N]] [--library-bind-after TICK] [--library-layer A|B]
 //!                [--library-second FILE.npno [--library-entry-second N] [--library-layer-second A|B]]
 //!                [--no-dsp-ready] [--trace-smp-voice] [--irq-tick-step N] [--trace-sy-store ADDR:LEN] [--sy-service-feed] [--boot-gpio-ready] [--boot-budget N]
-//!                [--sample FILE.nsmp4 [--sy-chain] [--sample-layer a|b|c=FILE]... [--sample-bind-after TICK]]
+//!                [--sample FILE.nsmp4 [--sy-pcm-feed] [--sample-layer a|b|c=FILE]... [--sample-bind-after TICK]]
 //!                [--dsp-message TICK:PATH:COMM:WORD:VALUE]... [--flow-comm]
-//!                [--fx-reverb off|0..=11] [--fx-routing assumed|firmware] [--smp-bus-tap] [--smp-gates TICK] [--fx-to-rotary] [--legacy-sy-two-isrs]
+//!                [--fx-reverb off|0..=11] [--fx-routing assumed|firmware] [--smp-bus-tap] [--fx-to-rotary] [--legacy-sy-two-isrs]
 //!   --fx-routing  `firmware` (D482, D1106) wires the tone chips to the FX cores as the images'
 //!            SPORT DMA descriptors do. It is the default when the images carry every chip of that
 //!            plan and no option needs the assumed routes (`--smp-bus-tap`, `--fx-to-rotary`,
@@ -28,8 +28,9 @@
 //!            selects that program reverb (v1.66 images; `off` is the dry reference)
 //!   --fx-to-rotary opt-in: the FX cores' To Rotary bus runs through the Leslie on PNO core 1 and
 //!                back (`nord_lle::rotary_loop`); needs PNO, `--fx-reverb` and the assumed routing
-//!   --smp-gates TICK  opt-in stand-in: writes 1.0 to the four SMP post stage gate words at TICK,
-//!                  so the piano reaches the firmware FX routing (`lle-mixed-program-piano.md`)
+//!   The sample DSP's IIR accelerator (the piano rocker filters) runs by default, so the piano
+//!            reaches the SMP ring through the post stage as the firmware leaves it, gates closed
+//!            (`docs/research/smp-gate-job.md`); `NS4_LLE_IIR_ACCEL=0` opts out
 //!   --smp-bus-tap  opt-in: the piano chip is read at its layer bus (unity stand-in, ASSUMED level);
 //!            needs the assumed routing
 //!   --flow-comm  after the boot, count the calls of the DSP link flow control routine by the comm
@@ -49,6 +50,8 @@
 //!   --telemetry  writes the tier report (ARM tick and SHARC pass p50/p99/max, uop step split) as JSON
 //!   --input-mode  `instant` (default, today's behaviour) queues each MIDI message at once; `paced`
 //!            delivers one byte per 7.68 ticks (`docs/research/keybed-link.md`)
+//!   --keybed  channel 1 notes are struck on the keybed the firmware's PRU1 scans, not sent as
+//!            MIDI (`docs/research/keybed-pru1.md`); not with `--input-mode paced`
 //!   --check-baseline  one more run on the baseline tiers; digest and host buffer must be identical
 //!   --tick-budget  ARM instructions per 24 kHz tick: legacy (200,000, default), hardware (19,000,
 //!            456 MHz / 24 kHz at CPI 1) or a count (`nord_lle::tick_budget`, D268)
@@ -88,11 +91,13 @@
 //!            event (`boot.rs`); without them every program renders digital silence
 //!   --keep-boot-ports  opt-in (`NS4_LLE_BOOT_PORTS=1|true|yes`): capture real EMIFA DSP port
 //!            writes during `Arm0` boot recall without `--boot-log` (cannot combine with `--boot-log`)
-//!   --sample  binds one `.nsmp4` to every SAMPLE layer (A, B, C) of the recalled program and
-//!            feeds the SY rings with its strokes (`sample.rs`, the golden `sy-key` stand-in)
-//!   --sy-chain  with --sample: the SY reads the file from its flash through its external-port
-//!            chain and unpacks it itself (no PCM feed, no staging fill;
-//!            `docs/research/sy-chain-sample-file.md`)
+//!   --sample  binds one `.nsmp4` to every SAMPLE layer (A, B, C) of the recalled program
+//!            (`sample.rs`, the golden `sy-key` stand-in)
+//!   Without --sample, a program with SAMPLE layers takes their files from the user's sound
+//!            library (`NS4_LIBRARY`, `ns4 library set`), by the sample ids the booted ARM holds.
+//!   The SY reads the files from its flash through its external-port chain and unpacks them
+//!            itself (`docs/research/sy-chain-sample-file.md`)
+//!   --sy-pcm-feed  opt-out: the decoded stroke of each voice goes straight into its ring
 //!   --sample-layer  with --sample, the `.nsmp4` of one synth layer, repeatable
 //!   --sample-sty  with --sample, also sends the sample's `sty` DSP tables to ORG and PNO
 //!   a fault in any run exits non-zero; data bytes (note, velocity) must be 0..=127
@@ -199,17 +204,13 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
     let t = Instant::now();
     // tier-capable chips only when a SHARC tier or the timing is asked for: the default run
     // builds exactly the chips it always did
-    let sample = a.sample.read()?;
-    let layer_samples = a.sample.read_layers()?;
+    let mut bound = a.sample.read()?;
     let (mut chips, handles) = if tiers.sharc != SharcTier::Interp || a.tier.telemetry.is_some() {
         let t = build_tiered_chips(&images, tiers.sharc)?;
         (t.chips, Some(t.handles))
     } else {
         (build_chips(&images)?, None)
     };
-    if let Some(smp) = &sample {
-        a.sample.attach(&mut chips, smp, &layer_samples)?;
-    }
     let names: Vec<String> = chips.iter().map(|c| c.name.clone()).collect();
     let _ = writeln!(
         out,
@@ -255,6 +256,9 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
                     if let Some(fx) = a.fx {
                         fx_err = fx.prepare_boot(m, &images).err();
                     }
+                    if a.boot.keybed {
+                        m.attach_keybed();
+                    }
                     if a.boot_gpio_ready {
                         m.add_hook(m.layout.gpio_poll_pc, nord_arm::machine::Hook::GpioReady);
                     }
@@ -291,12 +295,27 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
                 arm.boot_insns,
                 arm.tick_insns
             );
-            let host: Box<dyn ArmHost> = match (&sample, a.input) {
-                (Some(smp), mode) => {
-                    let mut bound =
-                        BindAtArm::new(arm, smp.clone(), a.sample.tick()).with_irq_delay();
-                    for (layer, file) in layer_samples {
-                        bound = bound.with_layer_sample(layer, file);
+            if bound.is_none() {
+                let has_sy = names.iter().any(|n| n == "sy");
+                let (found, notes) = a.sample.for_program(
+                    &mut arm.machine,
+                    sample::user_library().as_deref(),
+                    has_sy,
+                )?;
+                for note in notes {
+                    let _ = writeln!(out, "{note}");
+                }
+                bound = found;
+            }
+            let host: Box<dyn ArmHost> = match (&bound, a.input) {
+                (Some(files), mode) => {
+                    let mut bound = match &files.default {
+                        Some(f) => BindAtArm::new(arm, f.clone(), a.sample.tick()),
+                        None => BindAtArm::layers_only(arm, a.sample.tick()),
+                    }
+                    .with_irq_delay();
+                    for (layer, file) in &files.layers {
+                        bound = bound.with_layer_sample(*layer, file.clone());
                     }
                     if a.sample.sty {
                         bound = bound.with_sty();
@@ -327,6 +346,9 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
         ),
         (_, true) => Box::new(FakeArm::default()),
     };
+    if let Some(files) = &bound {
+        a.sample.attach(&mut chips, files)?;
+    }
     let arm: Box<dyn ArmHost> = if a.dsp_messages.is_empty() {
         arm
     } else {
@@ -714,6 +736,7 @@ fn run(args: &[String]) -> Result<String, String> {
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    nord_lle::load::default_iir_accel_on();
     match run(&args) {
         Ok(t) => print!("{t}"),
         Err(e) => {

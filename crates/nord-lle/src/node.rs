@@ -213,6 +213,13 @@ impl BusNode for TierNode {
         }
     }
 
+    fn add_chain_stream(&mut self, base: u32, words: &[u32]) -> bool {
+        match &mut self.body {
+            Body::Pass(n) => n.add_chain_stream(base, words),
+            Body::Other(n) => n.add_chain_stream(base, words),
+        }
+    }
+
     fn load_ext(&mut self, base: u32, words: &[u32]) -> bool {
         match &mut self.body {
             Body::Pass(n) => n.load_ext(base, words),
@@ -280,6 +287,13 @@ impl BusNode for TierNode {
         match &mut self.body {
             Body::Pass(n) => n.set_fx_fw_rate(on),
             Body::Other(n) => n.set_fx_fw_rate(on),
+        }
+    }
+
+    fn set_dma_select(&mut self, on: bool) -> bool {
+        match &mut self.body {
+            Body::Pass(n) => n.set_dma_select(on),
+            Body::Other(n) => n.set_dma_select(on),
         }
     }
 
@@ -446,6 +460,8 @@ mod tests {
         assert_eq!(fx.every(), 2);
         assert!(fx.set_fx_fw_rate(true));
         assert_eq!(fx.every(), 1);
+        // the DMA wire (`fw_route::wire`) asks the wrapped node too
+        assert!(fx.set_dma_select(true));
     }
 
     #[test]
