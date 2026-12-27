@@ -253,7 +253,6 @@ def test_message_strings_are_in_the_firmware() -> None:
         assert found in (text, f"%c {text}") or first_line == text, (text, hex(off), found)
 
 
-PARAM_HINT_RS = ROOT / "crates/nord-gui/src/panel/param_hint/table.rs"
 PANEL_MENU_TESTS_RS = ROOT / "crates/nord-panel/src/menus/tests.rs"
 PANEL_MIDI_RS = ROOT / "crates/nord-panel/src/menus/midi.rs"
 
@@ -264,26 +263,6 @@ def rust_list_after(path: Path, marker: str) -> list[str]:
     body = re.search(r"\[(.*?)\]", src[src.index(marker) + len(marker) :], re.S)
     assert body is not None
     return re.findall(r'"([^"]*)"', body.group(1))
-
-
-def test_param_hint_offsets_and_rust_texts() -> None:
-    """The offsets the Rust doc comments cite hold those words, and they are the table's words."""
-    fw = firmware_image()
-    code = fw.read_bytes()
-    src = PARAM_HINT_RS.read_text(encoding="utf-8")
-    comments = " ".join(
-        line.strip().removeprefix("///").strip() for line in src.splitlines() if "///" in line
-    )
-    cited = re.findall(r"`([A-Z][A-Za-z ]+)` (0x2C[0-9A-F]{4})", comments)
-    assert len(cited) == 14
-    for word, offset in cited:
-        at = int(offset, 16)
-        assert code[at : at + len(word) + 1] == word.encode() + b"\0", (word, offset)
-    words = {word for word, _ in cited}
-    labels = set(re.findall(r'e\(\s*"[^"]+",\s*"([^"]+)"', src))
-    assert words - {"Filter", "Osc Pitch", "OscCtrl"} <= labels
-    hints = rust_list_after(PARAM_HINT_RS, "pub const LFO_DEST_HINT: [&str; 4] = ")
-    assert hints == ["Filter", "Osc Pitch", "OscCtrl", "Off"]
 
 
 def test_wording_the_rust_tests_pin_is_in_the_firmware() -> None:

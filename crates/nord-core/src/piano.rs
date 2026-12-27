@@ -888,10 +888,13 @@ pub struct PianoLayer {
     /// 10 / 11 / 13, VERIFIED against the ARM): `.npno` sounds with a level model play the
     /// curve of `touch` (stroke layer and level), other sounds scale the Medium response by the
     /// verified level difference of the curve. Default `true` since D165 (the file bits are
-    /// VERIFIED by recall of every factory program); `false` (`--legacy-piano-touch`): Medium for
-    /// every `.npno` note and the ASSUMED power curves for the others.
-    /// Checked by `tools/arm_touch_curves.py` (`arm-check`) and
-    /// `test_committed_recall_equals_the_decoder_census_for_every_factory_program`.
+    /// VERIFIED on 12 factory program recalls; EMPIRICAL for all 384, one recorded batch run);
+    /// `false` (`--legacy-piano-touch`): Medium for every `.npno` note and the ASSUMED power
+    /// curves for the others.
+    /// The curves are checked by `tools/arm_touch_curves.py` (`arm-check`), the recalls by
+    /// `tools/arm_program_touch_bits.py`, and
+    /// `test_committed_recall_equals_the_decoder_census_for_every_factory_program` compares the
+    /// recorded run with the decoder.
     pub firmware_touch: bool,
     /// Voice gain follows the SMP slew of the real firmware (`piano/slew_voice.rs`,
     /// `docs/research/smp-slew.md`): hold gain `0.21875 * level` with the velocity dependent
@@ -925,6 +928,11 @@ pub struct PianoLayer {
     pub firmware_half_pedal: bool,
     /// Shaped-release sounds fall as the firmware drives them (`shaped_release.rs`).
     pub firmware_shaped_release: bool,
+    /// The shaped release on Clavinet sounds (class 4) alone: the firmware silences a released
+    /// Clavinet within about 10 ms (VERIFIED words, `tools/arm_piano_shaped_release.py`;
+    /// EMPIRICAL: LLE envelope within 0.6 dB). Needs the user's OS update file. Default `true`
+    /// (D1862); `--legacy-piano-clav-release` turns it off.
+    pub firmware_clav_release: bool,
     /// The sound's own section 0 filter (`deemphasis.rs`).
     pub firmware_deemphasis: bool,
     deemphasis: deemphasis::Deemphasis,
@@ -1103,6 +1111,7 @@ impl PianoLayer {
             firmware_release_time: false,
             firmware_half_pedal: false,
             firmware_shaped_release: false,
+            firmware_clav_release: true,
             firmware_deemphasis: false,
             deemphasis: deemphasis::Deemphasis::default(),
             shaped_tables: None,
@@ -1875,7 +1884,7 @@ impl PianoLayer {
         let shaped = self
             .shaped_tables
             .as_deref()
-            .filter(|_| self.firmware_shaped_release);
+            .filter(|_| self.shaped_release_applies());
         let sample_rate = self.sample_rate;
         for v in &mut self.voices {
             if !v.active {

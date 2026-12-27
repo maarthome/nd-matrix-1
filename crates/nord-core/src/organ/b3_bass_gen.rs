@@ -27,7 +27,7 @@ const CSV: &str = include_str!("../../../../docs/research/data/bass-gen-weights.
 const FIRST_NOTE: usize = 36;
 const NOTES: usize = 79; // notes 36..=114
 const FIRST_KEY: usize = 24;
-const KEYS: usize = 85; // keys 24..=108Check: `the_file_gives_the_captured_words`.
+const KEYS: usize = 85; // keys 24..=108. Check: `the_file_gives_the_captured_words`.
 /// VERIFIED (the same test): wheel of a note in the generator weight routine is `note - 12`.
 const WHEEL_BELOW_NOTE: usize = 12;
 
