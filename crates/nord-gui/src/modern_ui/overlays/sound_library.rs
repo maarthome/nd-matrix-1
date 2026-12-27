@@ -187,6 +187,22 @@ fn show_report(ui: &mut Ui, r: &SoundReport) {
     }
 }
 
+/// Widths of the folder row's buttons, those of the Library tab's other path rows.
+const PICK_W: f32 = 110.0;
+const SCAN_W: f32 = 76.0;
+
+fn row_button(ui: &mut Ui, width: f32, label: &str) -> egui::Response {
+    let text = egui::RichText::new(label)
+        .size(10.0)
+        .color(theme::text_primary());
+    let button = egui::Button::new(text)
+        .fill(theme::bg_surface_2())
+        .stroke(egui::Stroke::new(1.0_f32, theme::border_strong()))
+        .corner_radius(egui::CornerRadius::same(5));
+    ui.add_sized([width, 24.0], button)
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
 /// The body of the SOUND MEMORY card.
 pub(crate) fn render(ui: &mut Ui, modern: &mut ModernUiState, library: &BackupLibraryState) {
     let scanning = modern.sound_library.poll();
@@ -198,23 +214,34 @@ pub(crate) fn render(ui: &mut Ui, modern: &mut ModernUiState, library: &BackupLi
     ui.add_space(6.0);
     let pick_busy = modern.is_file_pick_open();
     ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 6.0;
+        // As the sound bank row above: the buttons, two gaps and the field's 2 x 8 px margin.
+        let picker_w = if cfg!(feature = "picker") {
+            PICK_W + 6.0
+        } else {
+            0.0
+        };
+        let field_w = (ui.available_width() - picker_w - SCAN_W - 22.0).max(120.0);
         ui.add(
             egui::TextEdit::singleline(&mut modern.sound_library.folder_input)
                 .hint_text("Folder of .npno / .nsmp4 files")
-                .desired_width(260.0),
+                .margin(egui::Margin::symmetric(8, 5))
+                .desired_width(field_w),
         );
         #[cfg(feature = "picker")]
         if ui
-            .add_enabled(!pick_busy, egui::Button::new("Select Folder..."))
+            .add_enabled_ui(!pick_busy, |ui| row_button(ui, PICK_W, "Select Folder..."))
+            .inner
             .clicked()
         {
             modern.start_file_pick(PickTarget::SoundFolder);
         }
         #[cfg(not(feature = "picker"))]
-        let _ = (pick_busy, PickTarget::SoundFolder);
+        let _ = (pick_busy, PickTarget::SoundFolder, PICK_W);
         let label = if scanning { "Scanning..." } else { "Scan" };
         if ui
-            .add_enabled(!scanning, egui::Button::new(label))
+            .add_enabled_ui(!scanning, |ui| row_button(ui, SCAN_W, label))
+            .inner
             .on_hover_text("Lists the folder and looks for repeated sounds and programs")
             .clicked()
         {
@@ -286,5 +313,37 @@ mod tests {
         assert!(texts(&mut modern, &library)
             .iter()
             .any(|t| t.starts_with("Error:")));
+    }
+
+    #[test]
+    fn the_folder_field_and_its_buttons_are_one_height() {
+        let mut modern = ModernUiState::new(true);
+        let library = BackupLibraryState::new();
+        let ctx = egui::Context::default();
+        let out = ctx.run(egui::RawInput::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| render(ui, &mut modern, &library));
+        });
+        let scan = out
+            .shapes
+            .iter()
+            .find_map(|s| match &s.shape {
+                egui::Shape::Text(t) if t.galley.text() == "Scan" => Some(t.visual_bounding_rect()),
+                _ => None,
+            })
+            .expect("the Scan button");
+        let row: Vec<egui::Rect> = out
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Rect(r) if r.rect.y_range().contains(scan.center().y) => Some(r.rect),
+                _ => None,
+            })
+            .filter(|r| r.height() < 40.0)
+            .collect();
+        assert!(row.len() >= 2, "{row:?}");
+        for r in &row {
+            assert!((r.height() - row[0].height()).abs() < 1.5, "{row:?}");
+            assert!((r.center().y - row[0].center().y).abs() < 1.0, "{row:?}");
+        }
     }
 }
