@@ -48,7 +48,7 @@ The scanner is not what puts that scenario over: it is the default since D1827, 
 
 ## 4. Verdicts
 
-No new speed up was made for these paths: the B3, Bass and Farfisa routines and the Leslie are already hand written equations (D296, D299, D302 and the 2026-12-26 work), and the earlier notes measured dead ends: SIMD and unrolling on the straight line Bass and Farfisa routines ([organ-farfisa-bass](organ-farfisa-bass.md) s20), `target-cpu=native` on the Bass ([D1489](../decisions/D1489-bass-real-time-uses-the-fx-pool.md)). Two levers remain open:
+No new speed up was made for these paths: the B3, Bass and Farfisa routines and the Leslie are already hand written equations (D296, D299, D302 and the 2026-12-26 work), and the earlier notes found dead ends: unrolling (measured) and SIMD (estimated, not built) on the straight line Bass and Farfisa routines ([organ-farfisa-bass](organ-farfisa-bass.md) s20), `target-cpu=native` on the Bass ([D1489](../decisions/D1489-bass-real-time-uses-the-fx-pool.md)). Two levers remain open:
 
 - Exact Bass: generator and processor on two threads ([organ-farfisa-bass](organ-farfisa-bass.md) s27; D1489 records it as open). Not built; the gain of about 0.25 to 0.3 ms is ASSUMED, and s27 expects it to reach the unpaced case only, with no margin.
 - Leslie: `-Ctarget-cpu=x86-64-v3` read about 10 % off a call on 2026-12-24, before the equations ([fw-leslie-speed](fw-leslie-speed.md)). Not done: releases target the baseline CPU.
