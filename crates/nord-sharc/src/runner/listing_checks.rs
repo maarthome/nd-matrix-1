@@ -64,6 +64,10 @@ fn the_sy_image_holds_the_fifo_ring_service_loop_and_page_constants() {
         sw(sy_service_feed::CHECKSUM_TEST),
         &format!("R0 = DM(0x{:x})", sy_service_feed::CHECKSUM_GO),
     );
+    // the loop's exit on the stop word, and the checksum job's call
+    expect(&d, 0x38_10E2, "R0 = DM(0x93df6)");
+    expect(&d, 0x38_10EA, "IF EQ JUMP 0x1c08d2");
+    expect(&d, 0x38_1198, "IF NE CALL 0x1c09a9");
     expect(
         &d,
         sw(0x1C_0C46),
@@ -163,6 +167,32 @@ fn the_fx_images_hold_the_peer_hand_over_and_the_layer_sums() {
 }
 
 #[test]
+fn the_fx_core2_hand_over_waits_for_the_peer_count() {
+    let Some(d) = image("FX/core2_sram.bin") else {
+        return;
+    };
+    let mask = format!("R2 = 0x{:x}", fx_run::CORE1_PERIOD - 1);
+    for (at, text) in [
+        (0x24_25C8, mask.as_str()),
+        (0x24_25D2, "R1 = R1 - 1"),
+        (0x24_25DA, "R3 = R0 AND R2"),
+        (0x24_25DE, "COMP(R1, R3)"),
+        // back to the read of the peer counter
+        (0x24_25E0, "IF NE JUMP 0x1212ea"),
+        (0x24_25EC, "R0 = R0 AND R2"),
+        // skips the pointer rebase
+        (0x24_25EE, "IF NE JUMP 0x121338"),
+    ] {
+        expect(&d, at, text);
+    }
+    expect(
+        &d,
+        0x24_25E6,
+        &format!("DM(0x{:x}) = R0", fx_run::SELF_COUNTER),
+    );
+}
+
+#[test]
 fn the_tone_images_hold_the_output_pointer_and_voice_record_words() {
     let (Some(pno), Some(org)) = (image("PNO/core1_sram.bin"), image("ORG/core1_sram.bin")) else {
         return;
@@ -176,10 +206,16 @@ fn the_tone_images_hold_the_output_pointer_and_voice_record_words() {
         has(&pno, &format!("DM(0x{:x})", system::PNO_PING_PONG.0))
             || has(&pno, &format!("DM(0x{:x}) = R0", system::PNO_PING_PONG.0))
     );
-    assert!(
-        has(&pno, &format!("R0 = DM(0x{:x})", periph_run::OUT_POINTERS))
-            || has(&pno, &format!("DM(0x{:x}) = R0", periph_run::OUT_POINTERS))
-    );
+    // the start-up stores the six set pointers in consecutive words
+    for (k, at) in [
+        0x24_21FA, 0x24_2206, 0x24_2214, 0x24_2220, 0x24_222E, 0x24_223A,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let word = periph_run::OUT_POINTERS + k as u32;
+        expect(&pno, at, &format!("DM(0x{word:x}) = R0"));
+    }
     let record = VOICE_BASE + 13;
     expect(&org, 0x24_F53E, &format!("I2 = 0x{record:x}"));
     expect(
