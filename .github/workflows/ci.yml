@@ -213,6 +213,11 @@ jobs:
       - name: Firmware-derived files only shrink (ratchet)
         run: uv run python tools/check_fw_derived.py
 
+      - name: VERIFIED tags name a check that exists (ratchet)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: uv run python tools/check_verified.py ${BASE:+--base "$BASE"}
+
       - name: Decision log and bean front matter are well formed (ratchet)
         run: |
           uv run python tools/check_decisions.py
