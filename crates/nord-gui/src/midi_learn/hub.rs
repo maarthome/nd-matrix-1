@@ -53,6 +53,13 @@ impl LearnHub {
         inner.recompile();
     }
 
+    /// Changes the bindings in place, so a binding learned meanwhile is not lost.
+    pub fn edit(&self, change: impl FnOnce(&mut MidiMap)) {
+        let mut inner = self.lock();
+        change(&mut inner.map);
+        inner.recompile();
+    }
+
     /// Binds the next controller movement to control `id`; `false` when it cannot be bound.
     pub fn learn(&self, id: &str) -> bool {
         let target = resolve(id).map(|i| TARGETS[usize::from(i)].id);

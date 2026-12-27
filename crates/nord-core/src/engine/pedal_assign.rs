@@ -198,6 +198,21 @@ impl PedalState {
 }
 
 impl Stage4Engine {
+    /// `Telemetry::pedals`: Left, Middle (either unit) and the Global sustain input.
+    pub(super) fn pedal_positions(&self) -> [u8; 3] {
+        let down = |p: usize| {
+            let on = self.pedals.triple.down.iter().any(|unit| unit[p]);
+            u8::from(on) * u8::MAX
+        };
+        let global = PedalSource::Global as usize;
+        let right = if self.pedals.sustain_half_cc[global] {
+            128
+        } else {
+            (u16::from(self.pedals.sustain[global]) * 255 / 127) as u8
+        };
+        [down(0), down(1), right]
+    }
+
     /// Triple pedal input `0..=127` for the Left or Middle pedal of `unit`, acting on its function.
     /// Switch-like functions act on the press edge (`>= 64`); Una Corda, Sostenuto, Pump, Synth
     /// Vibrato and Control follow the continuous value.
@@ -469,6 +484,20 @@ mod tests {
     fn a_tempo_tap_keeps_the_delay_cross_fade() {
         let (jump, faded) = (tap_step(false), tap_step(true));
         assert!(faded < 0.5 * jump, "faded {faded} against jump {jump}");
+    }
+
+    #[test]
+    fn the_telemetry_shows_the_pedals() {
+        let mut e = engine();
+        assert_eq!(e.telemetry().pedals, [0, 0, 0]);
+        e.triple_pedal(TripleUnit::Tp2, TriplePedal::Left, 127);
+        e.set_sustain_cc(PedalSource::Global, 64);
+        assert_eq!(e.telemetry().pedals, [255, 0, 128]);
+        e.set_sustain_cc(PedalSource::Global, 127);
+        e.triple_pedal(TripleUnit::Tp2, TriplePedal::Middle, 127);
+        assert_eq!(e.telemetry().pedals, [255, 255, 255]);
+        let t = e.telemetry();
+        assert_eq!(crate::engine::Telemetry::from_words(&t.to_words()), t);
     }
 
     #[test]
