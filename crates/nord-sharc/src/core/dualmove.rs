@@ -30,10 +30,11 @@ impl Core {
         let pm_captured = self.capture(pm_reg);
         if let Some(cop) = op.compute {
             // no condition field in this type: bits 37..33 are data, so run on both elements
-            // VERIFIED (census diff, 340 cases): a multiplier-plus-ALU compute in this form leaves
+            // VERIFIED (census diff, 340 cases;
+            // `model_matches_the_simulator_on_every_census_regression_case`): a multiplier-plus-ALU compute in this form leaves
             // MN, MV, MU, MI (ASTAT bits 6..9) and the sticky bits MOS..MIS (STKY 6..9) as they
             // were; a multiplier-only compute updates them as usual. VERIFIED on the ADSP-21571
-            // simulator (`plus_census_cases.txt`, about 218 cases of 38 shapes): SHARC+ updates
+            // simulator (`the_sharc_plus_census_differences_are_closed`): SHARC+ updates
             // them like the multiplier-only form, so nothing is restored there
             let keep = (self.sys.astat_extra, self.sys.stky);
             self.on_each_pe(d, true, true, |core| core.exec_compute_op(cop))?;
