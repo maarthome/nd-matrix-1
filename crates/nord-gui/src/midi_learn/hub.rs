@@ -4,6 +4,7 @@
 use super::link::{link, AudioLink, ControlLink};
 use super::targets::{resolve, TARGETS};
 use crate::audio::AudioCommand;
+use crate::modern_ui::ModernUiState;
 use crate::panel::Stage4PanelState;
 use nord_core::midi::MidiEvent;
 use nord_core::midi_learn::{capture, Binding, BindingTable, MidiMap};
@@ -158,7 +159,12 @@ impl LearnHub {
     }
 
     /// Moves the on-screen controls to where the controller put them. Once per UI frame.
-    pub fn show(&self, ui: &egui::Context, state: &mut Stage4PanelState) {
+    pub fn show(
+        &self,
+        ui: &egui::Context,
+        state: &mut Stage4PanelState,
+        modern: &mut ModernUiState,
+    ) {
         let mut inner = self.lock();
         // A plugin's editor window gets a new context every time it opens.
         inner.ui = Some(ui.clone());
@@ -175,7 +181,7 @@ impl LearnHub {
         }
         for (target, pending) in TARGETS.iter().zip(&mut inner.pending) {
             if let Some(position) = pending.take() {
-                (target.show)(state, position);
+                (target.show)(state, modern, position);
             }
         }
     }
@@ -218,7 +224,11 @@ mod tests {
         assert!(taken);
         assert!(matches!(sent[..], [AudioCommand::SetOrganLevel(v)] if v == 1.0));
         let mut state = Stage4PanelState::default();
-        hub.show(&egui::Context::default(), &mut state);
+        hub.show(
+            &egui::Context::default(),
+            &mut state,
+            &mut ModernUiState::new(true),
+        );
         assert_eq!(state.organ_a_level, 1.0);
     }
 
@@ -229,7 +239,11 @@ mod tests {
         assert!(hub.is_connected());
         hub.learn("synth_a_level");
         assert!(audio.on_midi(control(5), |_, _| {}));
-        hub.show(&egui::Context::default(), &mut Stage4PanelState::default());
+        hub.show(
+            &egui::Context::default(),
+            &mut Stage4PanelState::default(),
+            &mut ModernUiState::new(true),
+        );
         assert_eq!(hub.learning(), None);
         let mut sets = Vec::new();
         assert!(audio.on_midi(control(127), |t, v| sets.push((t, v))));

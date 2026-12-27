@@ -29,8 +29,8 @@ pub enum AudioCommand {
     /// `Stage4Engine::handle_keyboard_midi`, so Local Control Off only transmits it.
     Keyboard(MidiEvent),
     SetMasterVolume(f32),
-    /// One drawbar (`0..=8`) of organ layer `0` (A) or `1` (B), as its hardware CC moves it: the
-    /// physical position always, the stored preset unless the layer is in Drawbar Live.
+    /// One drawbar (`0..=8`) of organ layer `0` (A) or `1` (B): the physical position, which
+    /// both layers share, and that layer's stored preset unless it is in Drawbar Live.
     SetDrawbar {
         layer: u8,
         bar: u8,

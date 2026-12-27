@@ -25,17 +25,20 @@ pub fn apply_audio_command(cmd: AudioCommand, engine: &mut Stage4Engine, master_
         AudioCommand::SetMasterVolume(v) => *master_vol = v.clamp(0.0, 1.0),
         AudioCommand::SetDrawbars(d) => engine.organ_a.drawbars = d,
         AudioCommand::SetDrawbar { layer, bar, value } => {
+            let (bar, value) = (usize::from(bar), value.min(8));
+            if bar >= engine.organ_a.drawbars.len() {
+                return;
+            }
+            // The physical drawbars are one set for both layers, as `OrganEdit::LiveDrawbars`.
+            engine.organ_a.live_drawbars[bar] = value;
+            engine.organ_b.live_drawbars[bar] = value;
             let organ = if layer == 0 {
                 &mut engine.organ_a
             } else {
                 &mut engine.organ_b
             };
-            let (bar, value) = (usize::from(bar), value.min(8));
-            if let Some(live) = organ.live_drawbars.get_mut(bar) {
-                *live = value;
-                if !organ.drawbar_live {
-                    organ.drawbars[bar] = value;
-                }
+            if !organ.drawbar_live {
+                organ.drawbars[bar] = value;
             }
         }
         AudioCommand::SetOrganModel(m) => {
@@ -361,6 +364,8 @@ mod tests {
         assert_eq!(engine.organ_b.drawbars[3], 5);
         engine.organ_b.drawbar_live = true;
         set(&mut engine, 2);
+        // The physical drawbars are one set: both layers play the position.
+        assert_eq!(engine.organ_a.live_drawbars[3], 2);
         assert_eq!(
             (engine.organ_b.live_drawbars[3], engine.organ_b.drawbars[3]),
             (2, 5)

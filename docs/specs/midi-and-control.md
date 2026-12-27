@@ -286,11 +286,11 @@ For generic controllers: a user binds any control to a physical one. Code: `nord
 | Screen | The UI moves the control on its next frame |
 | Saved | `midi_map` in `modern_ui.json`, written on exit, restored at start-up. The plugin's writes keep it |
 | Bindable controls | `master_level`, `organ_a/b_level`, `piano_a/b_level`, `synth_a/b/c_level`, `rotary_drive`, `rotary_speed_fast`, the drawbars of Organ A and B (`drawbar_*`, `drawbar_b_*`), and the seven layer switches (`*_enabled`). List: `midi_learn/targets.rs`; ids are host parameter ids |
-| Drawbars and switches | A drawbar is `round(position * 8)`, fully out at the source's high end; like its hardware CC it moves the physical position, and the stored preset unless the layer is in Drawbar Live. A layer is on from position 0.5 |
+| Drawbars and switches | A drawbar is `round(position * 8)`, fully out at the source's high end; it moves the physical position, which both layers share, and its own layer's stored preset unless that layer is in Drawbar Live. A layer is on from position 0.5 |
 
 ### 6.2 List in Settings > MIDI (`modern_ui/midi_learn_panel.rs`, standalone and plugin)
 
-One row per bindable control: Learn (Cancel while waiting), what is bound (channels and programs from 1), Min and Max in percent, Invert, Any channel (off again means channel 1) and Clear; Clear all below. Closing Settings cancels a waiting Learn.
+One row per bindable control, under the headings Levels, Rotary, Organ A drawbars, Organ B drawbars and Layers: Learn (Cancel while waiting), what is bound (channels and programs from 1), Min and Max in percent, Invert, Any channel (off again means channel 1) and Clear; Clear all below. Closing Settings cancels a waiting Learn.
 
 ### 6.3 Plugin (`nord-plugin/src/midi_learn.rs`)
 
