@@ -2,6 +2,7 @@
 
 mod arp;
 mod env_lfo;
+mod extern_row;
 mod osc_filter;
 mod strip;
 
@@ -110,6 +111,7 @@ pub fn render_synth_bay(
 
                 // Synth Main Content
                 ui.vertical(|ui| {
+                    extern_row::show(ui, state, modern, audio, sf);
                     let title = sound_title(&v);
                     synth_scope(ui, v.cutoff, v.resonance, v.detune, &title);
 

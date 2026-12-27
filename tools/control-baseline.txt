@@ -86,7 +86,6 @@ synth.dial.middle
 synth.dial.right
 synth.dial_info
 synth.dial_list
-synth.extern
 synth.waveform
 synth.sound_init
 synth.osc.ctrl
@@ -203,9 +202,6 @@ dial:pitch_smp.analog:1:FINE
 dial:pitch_smp.sample:0:PITCH
 dial:pitch_smp.sample:1:FINE
 dial:pitch_smp.sample:2:SAMPLE OPT
-dial:extern:0:CC VAL 1
-dial:extern:1:CC VAL 2
-dial:extern:2:PROGRAM
 gap:synth.filter.on
 gap:mst_clk.kb_sync
 gap:mst_clk.tempo_page
