@@ -6,4 +6,4 @@
 - **Decision:** LLE accuracy work that helps the core or the app has priority. The LLE is not required to run in real time; the core is what plays live.
 - **Why:** the core ships to users; the LLE is its oracle.
 - **Alternatives:** pursuing the real-time LLE backend now; stopping LLE work.
-- **Impact:** `ns4-lle3`, `ns4-lle6` and `ns4-lle7` wait. Nothing is removed. Piano post stage, synth tap release and sample feed are worked first.
+- **Impact:** `ns4-lle3`, `ns4-lle6` and `ns4-lle7` wait. Nothing is removed. The orchestrating session, not the owner, chose the order within that priority: piano post stage, synth tap release and sample feed first.
