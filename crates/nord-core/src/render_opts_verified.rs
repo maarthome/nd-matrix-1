@@ -48,10 +48,6 @@ const ENGINE: [Verified; 13] = [
         field: |o| &mut o.piano_octave_limit,
     },
     Verified {
-        opt_out: "--legacy-piano-keyup",
-        field: |o| &mut o.piano_key_up,
-    },
-    Verified {
         opt_out: "--legacy-piano-hold-decay",
         field: |o| &mut o.piano_hold_decay,
     },
@@ -86,6 +82,10 @@ const ENGINE: [Verified; 13] = [
     Verified {
         opt_out: "--legacy-sample-zone-select",
         field: |o| &mut o.sample_zone_fw,
+    },
+    Verified {
+        opt_out: "--legacy-sound-change-cut",
+        field: |o| &mut o.seamless_sound_change,
     },
     Verified {
         opt_out: "--legacy-sample-deemphasis",
@@ -178,7 +178,6 @@ mod tests {
             fx(|f| f.mod1_clock),
             e.organ_octave_limit,
             e.piano_octave_limit,
-            e.piano_a.firmware_key_up && e.piano_b.firmware_key_up,
             e.piano_a.firmware_hold_decay && e.piano_b.firmware_hold_decay,
             e.piano_a.firmware_harpsichord_touch && e.piano_b.firmware_harpsichord_touch,
             e.piano_a.firmware_dyn_comp_law && e.piano_b.firmware_dyn_comp_law,
@@ -188,6 +187,7 @@ mod tests {
             synth(|s| s.mono_return_law),
             synth(|s| s.mono_hold_window),
             synth(|s| s.sample_zone_fw),
+            !e.synth_a.cut_on_sound_change && !e.piano_a.cut_on_sound_change,
             synth(|s| s.sample_deemphasis),
         ]
     }
