@@ -6,6 +6,9 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
+    # A draft runs no job (D-draft below): `ready_for_review` starts the run when it leaves draft,
+    # and `converted_to_draft` cancels one in flight through the concurrency group.
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   workflow_dispatch:
 
 # A new push to a PR supersedes its in-flight run. Pushes to main share one group: the run that
@@ -34,6 +37,8 @@ jobs:
   # branch protection today; `ci-result` below is the one check to require if that changes.
   changes:
     name: Which jobs does this change need?
+    # Every other job needs this one, so skipping it on a draft skips them all.
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -329,7 +334,7 @@ jobs:
 
   dco:
     name: DCO sign-off on PR commits
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -346,7 +351,8 @@ jobs:
   # must not stay blocked on a check that never reported.
   ci-result:
     name: CI result
-    if: always()
+    # Not on a draft either: with every job skipped it would report a green that checked nothing.
+    if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
     needs: [changes, rust, bundle, python, licenses, third-party-notices, dco]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
