@@ -206,6 +206,7 @@ impl BackupLibraryState {
                         for e in panel.synth_ui.take_edits() {
                             audio.send_command(AudioCommand::Synth(e));
                         }
+                        panel.synth_sample_bypass[layer_idx.min(2)] = true;
                         if layer_idx == 0 {
                             // The modern UI reads layer A from the older panel fields (cutoff,
                             // envelope), which only the physical bay re-exports: mirror them.
@@ -590,6 +591,7 @@ mod tests {
         sound.style = Some(nord_core::cbin::SampleStyle {
             eq: Default::default(),
             string_release: None,
+            vel_filter: Default::default(),
             amp_velocity: 1,
             release_knob: 23,
             vibrato_rate_raw: 43,

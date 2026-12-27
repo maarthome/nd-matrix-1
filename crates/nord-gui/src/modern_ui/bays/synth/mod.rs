@@ -1,11 +1,13 @@
 //! Synth engine bay (Violet): 3 layers, live scope, Osc & Filter / Env & LFO / Arp & Gate tabs.
 
 mod arp;
+mod arp_menu;
 mod env_lfo;
 mod extern_row;
 mod filter_env;
 mod osc_filter;
 mod strip;
+mod time_knob;
 mod voice_row;
 
 use super::{bay_card, header};
@@ -212,3 +214,6 @@ mod testing {
         assert!(!paints(super::env_lfo::show).is_empty());
     }
 }
+
+#[cfg(test)]
+mod filter_tests;

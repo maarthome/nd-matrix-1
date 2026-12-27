@@ -166,9 +166,16 @@ pub struct ModernUiState {
     pub extern_arp: bool,
     /// Preset and Live Program Change (manual p.56-57).
     pub preset_pc: bool,
+    /// Trim of outputs 1-2 in dB (`overlays/output_trim.rs`); 0 leaves the output as it was.
+    /// The plugin keeps it in `outx_trim_1..2`, the standalone for the session.
+    pub output_trim_db: f32,
 
     // Morph / Scene / Live / Transpose
     pub morph_assign_source: Option<u8>,
+    /// The morph source last copied from a pill's menu (`shell/morph_clipboard.rs`).
+    pub morph_clip: Option<nord_core::morph::MorphSource>,
+    /// UI time of the last tempo taken from an external MIDI clock (`external_clock`).
+    pub ext_clock_at: Option<f64>,
     pub scene_ii: bool,
     /// Layer ON mask of the active scene as last seen (`track_scene`); `None` after a load.
     pub scene_seen: Option<u8>,
@@ -225,6 +232,10 @@ pub struct ModernUiState {
     pub synth_filter: super::synth_filter::SynthFilter,
     /// Layer A voice mode, glide and unison.
     pub synth_voice: super::synth_voice::SynthVoiceView,
+    /// Layer A Mod release and velocity settings.
+    pub synth_env: super::synth_env::SynthEnv,
+    /// Layer A arpeggiator menu values and LFO division.
+    pub synth_arp: super::synth_arp::SynthArp,
 
     // Live menu item values for all 8 hardware Settings menus
 
@@ -309,7 +320,10 @@ impl ModernUiState {
             follow_midi_clock: false,
             extern_arp: false,
             preset_pc: false,
+            output_trim_db: 0.0,
             morph_assign_source: None,
+            morph_clip: None,
+            ext_clock_at: None,
             scene_ii: false,
             transpose: 0,
             bpm: 120.0,
@@ -350,6 +364,8 @@ impl ModernUiState {
             synth_priority_idx: 0,
             synth_filter: Default::default(),
             synth_voice: Default::default(),
+            synth_env: Default::default(),
+            synth_arp: Default::default(),
             browser_open: false,
             browser_scope: BrowserScope::All,
             browser_query: String::new(),
