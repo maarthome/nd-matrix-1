@@ -182,6 +182,7 @@ Over 1,481 program, hold and lift cases of all 155:
 - The firmware law is louder than the cap on many faded notes, mostly through effects. It is not tuned down to the range.
 - Without the meters (v0.1.18, sections 1 and 2) the same release rose 9 dB and more in the median after 4 s.
 - Measured 2026-12-27 on `main` at 064c7b090 (with pull request 1907), with the key-up record moved by `X` (section 7).
+- Render settings: 48 kHz, blocks of 64, note 60, velocity 100, the engine set up as the plugin sets up a fresh one. A lift is measured after 1, 4, 8 and 16 s. The harness is a scratch program and is not committed; an independently rebuilt one did not reproduce the D1847 cap column.
 
 ## Reproduce
 
@@ -194,7 +195,7 @@ ARM: add `[("on", 90, hold), ("off", 0, 2000)]` to `arm_piano_keyup.SCENARIOS`. 
 ## Implications
 
 - The default key-up is the firmware record at the level of the note's meter (D1912); the cap of D1847 is left for sounds without a record.
-- The key-up level is opt-in again ([D1760](../decisions/D1760-piano-key-up-level-is-opt-in-again.md)).
+- The key-up level is the default again (D1912 replaces [D1760](../decisions/D1760-piano-key-up-level-is-opt-in-again.md)).
 - An LLE bus tap match does not show that the instrument sounds that way.
 
 ## Follow-ups
