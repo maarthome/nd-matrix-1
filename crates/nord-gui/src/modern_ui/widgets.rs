@@ -731,6 +731,35 @@ pub fn arc_knob(
     diameter: f32,
     morph_highlight: bool,
 ) -> bool {
+    arc_knob_shown(
+        ui,
+        label,
+        value,
+        (min, max, default),
+        (unit, None),
+        accent,
+        diameter,
+        morph_highlight,
+    )
+}
+
+/// [`arc_knob`] with the readout given by the caller (`shown`), for knobs whose position is a
+/// step of a table and not the value it stands for.
+#[allow(clippy::too_many_arguments)]
+pub fn arc_knob_shown(
+    ui: &mut Ui,
+    label: &str,
+    value: &mut f32,
+    (min, max, default): (f32, f32, f32),
+    (unit, shown): (&str, Option<&str>),
+    accent: Color32,
+    diameter: f32,
+    morph_highlight: bool,
+) -> bool {
+    let text = |v: f32| match shown {
+        Some(s) => s.to_string(),
+        None => format_knob_value(v, min, max, unit),
+    };
     let mut changed = false;
     let box_w = if label.is_empty() {
         diameter + 4.0
@@ -758,12 +787,12 @@ pub fn arc_knob(
             let tip = if label.is_empty() {
                 format!(
                     "Master Level: {}\nDrag vertically · Double-click to reset",
-                    format_knob_value(*value, min, max, unit)
+                    text(*value)
                 )
             } else {
                 format!(
                     "{label}: {}\nDrag vertically · Double-click to reset",
-                    format_knob_value(*value, min, max, unit)
+                    text(*value)
                 )
             };
             let resp = resp
@@ -867,7 +896,7 @@ pub fn arc_knob(
                         .strong()
                         .color(theme::text_secondary()),
                 );
-                let val_str = format_knob_value(*value, min, max, unit);
+                let val_str = text(*value);
                 ui.label(
                     egui::RichText::new(val_str)
                         .size(9.0)
