@@ -12,7 +12,7 @@ python tools/recording_inventory.py files LIST.tsv                      # set, p
 python tools/recording_inventory.py verify docs/research/data/recording-inventory-files.csv DIR
 ```
 
-**Not covered:** the owner's shared Drive folder was not listed for this note. Files that exist only there, or on the owner's computer, are not hashed here.
+**The owner's shared folder** was listed and downloaded for s3 with the owner's approval (2026-12-27). Files that exist only on the owner's computer are not hashed here.
 
 A checksum here is of the file the vendor or publisher served on 2026-12-26 or 27. It does not prove that an earlier note measured the same bytes, except where that note recorded its own checksum.
 
@@ -32,29 +32,39 @@ A set lists every demo file of its pages that was fetched, which can be more tha
 
 The links CSV lists each video with the notes that cite it. **None is hashed here:** YouTube refuses downloads from the cloud container. Copies that earlier sessions analysed sat in git-ignored `.reference/` directories on the owner's computer; [ref-video-z0uqu](ref-video-z0uqu.md) records sizes for one of them. Some ids are search leads that no note measured.
 
-## 3. Files supplied by the owner from a user forum
+## 3. The owner's shared folder
 
-| Material | Source | Bytes | SHA-256 | Note |
-|---|---|---:|---|---|
-| `A_Thousand_Miles.mp3` | forum thread t=24443 | 472,576 | `a8d348ce9783930ee2ee3dbfe6992039803817dd750392e158c0c6486f51bd22` | [forum-two-grands-reverb-smp](forum-two-grands-reverb-smp.md) |
-| `A_Thousand_Miles.ns4p` | forum thread t=24443 | 868 | `0286df34ec1400fcdb9236f43ae945b8dadc0dcdb8db2ddd0d8826d08df4948a` | same |
-| `Man_in_the_mirror.wav` | forum thread t=27487 | 6,525,230 | `ec0d12fe3a7babd013257778b0070930fe8f3d72e6879e795e147d5ffd14ccef` | same |
-| `Man_mirror.ns4p` | forum thread t=27487 | 868 | `d9d0e7a15e6eed76a68398ec12fb23ba5a160f043bddd0ad61944dd85f837ecc` | same |
-| `IMG_0158.mov`, `Clav_Key_Off.mp3` | forum threads t=24421 and t=5278 | recorded in [recording-sources-pedal-harpsichord](recording-sources-pedal-harpsichord.md) | recorded there | same |
-| Programs and recordings of threads 26947, 26877, 24461, 24350 | forum | not hashed here | | [forum-threads-26947-26877-24461-24350-hardware](forum-threads-26947-26877-24461-24350-hardware.md) |
-| Unison and filter pairs | forum threads 26468, 26465 and others named in the note | not hashed here | | [forum-synth-pairs-law-hall-unison](forum-synth-pairs-law-hall-unison.md) |
-| Organ preset and MP3 | forum thread t=23897 | not hashed here | | [organ-forum-b3-c2-hardware](organ-forum-b3-c2-hardware.md) |
-| "Solid ground", "Too young", "Hungry like the wolf", "wanna dance" | links in [forum-posts](forum-posts.md) | not hashed here | | the notes named there |
+[82 files with size and SHA-256](data/recording-inventory-owner.csv): 36 organ presets, 18 programs, 20 mp3, 2 WAV, 3 videos, 2 audio tracks and 1 subtitle file. Download notes, a manifest and a base64 copy of one audio track are not listed. The `page` column is the forum thread of each file, taken from the folder's own download notes. Forum pages were not opened by an agent (the forum's robots rules).
 
-Forum pages were not opened by an agent (the forum's robots rules).
+```text
+python tools/recording_inventory.py verify docs/research/data/recording-inventory-owner.csv DIR
+```
+
+| Check | Result |
+|---|---|
+| Checksums already recorded in notes (`A_Thousand_Miles`, `Man_mirror`, `French4.mp3`, `Clav_Key_Off.mp3`) | Match |
+| `French4.mp3` against the vendor's public file | Same bytes |
+| `B3 Allman.ns4o` at the folder's top level | Same bytes as the copy of thread 23897 |
+| Triple Pedal 2 videos, audio and subtitles | No link recorded (a YouTube video, per the files) |
+| `IMG_0158.mov` ([recording-sources-pedal-harpsichord](recording-sources-pedal-harpsichord.md)) | Not in the folder |
+
+Which note used which thread:
+
+| Threads | Note |
+|---|---|
+| 24443, 27487 | [forum-two-grands-reverb-smp](forum-two-grands-reverb-smp.md) |
+| 26947, 26877, 24461, 24350 | [forum-threads-26947-26877-24461-24350-hardware](forum-threads-26947-26877-24461-24350-hardware.md) |
+| 26465, 26468 | [forum-synth-pairs-law-hall-unison](forum-synth-pairs-law-hall-unison.md) |
+| 23897 | [organ-forum-b3-c2-hardware](organ-forum-b3-c2-hardware.md) |
+| 5278 | [recording-sources-pedal-harpsichord](recording-sources-pedal-harpsichord.md) |
+| 23729, 23867, 24266, 26030, 26120, 26752 | No note names these files |
 
 ## 4. Source not recorded
 
-The note gives no public link for these. Only the owner can say where they came from.
+The note gives no public link for these, and no file of these names is in the shared folder. Only the owner can say where they came from. (The `Piano-Strings` and `Fix You` files of [hw-clips-piano-strings-organ](hw-clips-piano-strings-organ.md) have the names of files in threads 24350 and 26877; the note records no checksum to compare.)
 
 | Material | Note |
 |---|---|
-| `Piano-Strings` and `Fix You` programs and mp3 | [hw-clips-piano-strings-organ](hw-clips-piano-strings-organ.md) |
 | `Somebody told Ld`, `Ohne dich` programs and mp3 | [forum-lead-pad-hardware-vs-models](forum-lead-pad-hardware-vs-models.md) |
 | `Resonance` and `Hey Brother` programs and mp3 | [forum-resonance-hey-brother-hardware](forum-resonance-hey-brother-hardware.md) |
 | Three programs and four mp3 | [forum-three-programs-hardware-vs-models](forum-three-programs-hardware-vs-models.md) |
@@ -109,5 +119,5 @@ The same search reports nothing public for: absolute level, a piano note of 10 s
 
 ## Follow-ups
 
-1. List the owner's Drive folder and match its files by SHA-256 to this inventory, once the owner approves that in the session that does it.
-2. The owner fills in the sources of section 4.
+1. Analyse the recordings of the threads no note names (23729, 23867, 24266, 26030, 26120) and the organ presets of 26752.
+2. The owner fills in the sources of section 4 and the Triple Pedal video link.
