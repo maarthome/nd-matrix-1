@@ -54,8 +54,11 @@ pub enum SynthParam {
     OscEnvVelocity(bool),
     FilterModel(FilterModel),
     /// Filter bypass (`SynthLayer::filter_on`): the sample preset turns the filter Off (manual
-    /// p.29). The panel has no Off control, so a later cutoff or filter type edit turns it on.
+    /// p.29). A later cutoff or filter type edit turns it on.
     FilterOn(bool),
+    /// The LP+HP filter type (manual p.31): FREQ is the low pass cutoff, RES the high pass one.
+    /// Switching it on also turns the filter on.
+    FilterLpHp(bool),
     KbTrack(u8),
     FilterDrive(f32),
     Cutoff(f32),
@@ -142,10 +145,18 @@ impl SynthParam {
             P::OscEnvToPitch(b) => l.osc_env_to_pitch = b,
             P::OscEnvVelocity(b) => l.osc_env_velocity = b,
             P::FilterModel(m) => {
-                l.filter_model = m;
+                l.select_filter_model(m);
                 l.filter_on = true;
             }
             P::FilterOn(on) => l.filter_on = on,
+            P::FilterLpHp(on) => {
+                if on {
+                    // the model STORE and the non-strip path read for this type
+                    l.filter_model = FilterModel::Lp12;
+                    l.filter_on = true;
+                }
+                l.filter_raw3 = on;
+            }
             P::KbTrack(k) => l.kb_track = k.min(3),
             P::FilterDrive(d) => l.filter_drive = d.clamp(0.0, 1.0),
             P::Cutoff(hz) => {
@@ -405,6 +416,25 @@ mod tests {
         assert_eq!(l.cutoff_hz, 0.49 * 48_000.0);
         SynthParam::Cutoff(-5.0).apply(&mut l);
         assert_eq!(l.cutoff_hz, 10.0);
+    }
+
+    #[test]
+    fn a_picked_filter_type_leaves_the_lp_hp_stage_of_a_program() {
+        let mut l = fresh();
+        l.filter_raw3 = true;
+        SynthParam::FilterModel(FilterModel::Lp12).apply(&mut l);
+        assert!(!l.filter_raw3);
+    }
+
+    #[test]
+    fn the_lp_hp_edit_selects_the_stage_and_turns_the_filter_on() {
+        let mut l = fresh();
+        l.filter_on = false;
+        SynthParam::FilterLpHp(true).apply(&mut l);
+        assert!(l.filter_raw3 && l.filter_on);
+        assert_eq!(l.filter_model, FilterModel::Lp12);
+        SynthParam::FilterLpHp(false).apply(&mut l);
+        assert!(!l.filter_raw3 && l.filter_on);
     }
 
     #[test]

@@ -8,14 +8,14 @@
 //!                [--npno FILE] [--no-arm] [--wav OUT] [--dump-msgs DIR]
 //!                [--arm-tier baseline|sb|sb-native] [--sharc-tier interp|uop|uop-native]
 //!                [--warmup N] [--telemetry FILE] [--check-baseline] [--dsp-threads N]
-//!                [--tick-budget legacy|hardware|N] [--delivery] [--input-mode instant|paced]
+//!                [--tick-budget legacy|hardware|N] [--delivery] [--input-mode instant|paced] [--keybed]
 //!                [--cc TICK:CONTROLLER:VALUE]... [--bend TICK:VALUE]... [--pc TICK:PROGRAM]... [--boot-log FILE] [--volume 0..127]
 //!                [--library FILE.npno [--library-entry N]] [--library-bind-after TICK] [--library-layer A|B]
 //!                [--library-second FILE.npno [--library-entry-second N] [--library-layer-second A|B]]
 //!                [--no-dsp-ready] [--trace-smp-voice] [--irq-tick-step N] [--trace-sy-store ADDR:LEN] [--sy-service-feed] [--boot-gpio-ready] [--boot-budget N]
 //!                [--sample FILE.nsmp4 [--sy-pcm-feed] [--sample-layer a|b|c=FILE]... [--sample-bind-after TICK]]
 //!                [--dsp-message TICK:PATH:COMM:WORD:VALUE]... [--flow-comm]
-//!                [--fx-reverb off|0..=11] [--fx-routing assumed|firmware] [--smp-bus-tap] [--smp-gates TICK] [--fx-to-rotary] [--legacy-sy-two-isrs]
+//!                [--fx-reverb off|0..=11] [--fx-routing assumed|firmware] [--smp-bus-tap] [--fx-to-rotary] [--legacy-sy-two-isrs]
 //!   --fx-routing  `firmware` (D482, D1106) wires the tone chips to the FX cores as the images'
 //!            SPORT DMA descriptors do. It is the default when the images carry every chip of that
 //!            plan and no option needs the assumed routes (`--smp-bus-tap`, `--fx-to-rotary`,
@@ -28,8 +28,9 @@
 //!            selects that program reverb (v1.66 images; `off` is the dry reference)
 //!   --fx-to-rotary opt-in: the FX cores' To Rotary bus runs through the Leslie on PNO core 1 and
 //!                back (`nord_lle::rotary_loop`); needs PNO, `--fx-reverb` and the assumed routing
-//!   --smp-gates TICK  opt-in stand-in: writes 1.0 to the four SMP post stage gate words at TICK,
-//!                  so the piano reaches the firmware FX routing (`lle-mixed-program-piano.md`)
+//!   The sample DSP's IIR accelerator (the piano rocker filters) runs by default, so the piano
+//!            reaches the SMP ring through the post stage as the firmware leaves it, gates closed
+//!            (`docs/research/smp-gate-job.md`); `NS4_LLE_IIR_ACCEL=0` opts out
 //!   --smp-bus-tap  opt-in: the piano chip is read at its layer bus (unity stand-in, ASSUMED level);
 //!            needs the assumed routing
 //!   --flow-comm  after the boot, count the calls of the DSP link flow control routine by the comm
@@ -49,6 +50,8 @@
 //!   --telemetry  writes the tier report (ARM tick and SHARC pass p50/p99/max, uop step split) as JSON
 //!   --input-mode  `instant` (default, today's behaviour) queues each MIDI message at once; `paced`
 //!            delivers one byte per 7.68 ticks (`docs/research/keybed-link.md`)
+//!   --keybed  channel 1 notes are struck on the keybed the firmware's PRU1 scans, not sent as
+//!            MIDI (`docs/research/keybed-pru1.md`); not with `--input-mode paced`
 //!   --check-baseline  one more run on the baseline tiers; digest and host buffer must be identical
 //!   --tick-budget  ARM instructions per 24 kHz tick: legacy (200,000, default), hardware (19,000,
 //!            456 MHz / 24 kHz at CPI 1) or a count (`nord_lle::tick_budget`, D268)
@@ -253,6 +256,9 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
                     if let Some(fx) = a.fx {
                         fx_err = fx.prepare_boot(m, &images).err();
                     }
+                    if a.boot.keybed {
+                        m.attach_keybed();
+                    }
                     if a.boot_gpio_ready {
                         m.add_hook(m.layout.gpio_poll_pc, nord_arm::machine::Hook::GpioReady);
                     }
@@ -289,7 +295,8 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
                 arm.boot_insns,
                 arm.tick_insns
             );
-            if bound.is_none() {
+            // with the library served as flash the firmware names its own samples
+            if bound.is_none() && flash.is_none() {
                 let has_sy = names.iter().any(|n| n == "sy");
                 let (found, notes) = a.sample.for_program(
                     &mut arm.machine,
@@ -342,6 +349,10 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
     };
     if let Some(files) = &bound {
         a.sample.attach(&mut chips, files)?;
+    }
+    // the SY's chain reads the same flash (`docs/research/sy-library-flash.md`)
+    if let Some(p) = nord_lle::library_flash::path_from_env().filter(|_| !a.no_arm) {
+        nord_lle::sy_library::attach_archive(&mut chips, &p)?;
     }
     let arm: Box<dyn ArmHost> = if a.dsp_messages.is_empty() {
         arm
@@ -411,8 +422,10 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
             return Err("--smp-bus-tap requires an SMP image".into());
         }
     }
-    if a.sy_service_feed {
-        let sy = e.node_names().iter().position(|n| n == "sy");
+    // the served library makes the ARM claim the SY flash, which needs the feed
+    let flash_served = !a.no_arm && nord_lle::library_flash::path_from_env().is_some();
+    let sy = e.node_names().iter().position(|n| n == "sy");
+    if nord_lle::sy_library::service_feed(a.sy_service_feed, flash_served, sy.is_some())? {
         let set = sy.is_some_and(|i| e.bus.nodes_mut()[i].set_service_feed(true));
         if !set {
             return Err("--sy-service-feed requires an SY image".into());
@@ -730,6 +743,7 @@ fn run(args: &[String]) -> Result<String, String> {
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    nord_lle::load::default_iir_accel_on();
     match run(&args) {
         Ok(t) => print!("{t}"),
         Err(e) => {
