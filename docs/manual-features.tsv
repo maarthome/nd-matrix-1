@@ -685,8 +685,8 @@ M39-01	39	Morph assign	Several parameters and later additions can be assigned to
 M39-02	39	Morph assign	Destination: Organ Layer level	tested	crates/nord-core/src/engine/tests_program.rs#test_7_layer_engine_render_morph_and_scene_ii	playback; assignment in app missing
 M39-03	39	Morph assign	Destination: Organ drawbars	missing		Stored depths decoded but not played (morph-and-zones.md s4)
 M39-04	39	Morph assign	Destination: Rotary speed	missing		Not decoded as morph nor played
-M39-05	39	Morph assign	Destination: Piano Layer level	untested	crates/nord-core/src/engine/mix.rs#layer_levels	playback only
-M39-06	39	Morph assign	Destination: Synth Layer level	untested	crates/nord-core/src/engine/block.rs#layer_levels	playback only
+M39-05	39	Morph assign	Destination: Piano Layer level	tested	crates/nord-core/src/engine/tests_program.rs#piano_and_synth_layer_levels_are_heard_through_their_morph	playback only
+M39-06	39	Morph assign	Destination: Synth Layer level	tested	crates/nord-core/src/engine/tests_program.rs#piano_and_synth_layer_levels_are_heard_through_their_morph	playback only
 M39-07	39	Morph assign	Destination: Synth LFO rate	tested	crates/nord-core/src/synth_morph.rs#lfo_rate_follows_the_table_between_steps	playback only
 M39-08	39	Morph assign	Destination: Synth Osc Ctrl	tested	crates/nord-core/src/synth_morph.rs#lfo_amount_and_osc_ctrl_follow_the_sum	playback only
 M39-09	39	Morph assign	Destination: Synth LFO amount	tested	crates/nord-core/src/synth_morph.rs#lfo_amount_and_osc_ctrl_follow_the_sum	playback only
@@ -694,20 +694,20 @@ M39-10	39	Morph assign	Destination: Synth filter frequency	tested	crates/nord-co
 M39-11	39	Morph assign	Destination: Synth filter resonance	tested	crates/nord-core/src/synth_morph.rs#resonance_maps_to_the_decoded_scale	playback only
 M39-12	39	Morph assign	Destination: Arp/Gate rate	missing		No arp rate morph slot (only arp range)
 M39-13	39	Morph assign	Destination: Mod 1 rate	tested	crates/nord-core/src/fx/mod1_rate_morph.rs#the_firmware_stages_play_the_morphed_rate	playback only
-M39-14	39	Morph assign	Destination: Mod 1 amount	untested	crates/nord-core/src/fx/mod.rs#apply_morph	playback only
-M39-15	39	Morph assign	Destination: Mod 2 amount	untested	crates/nord-core/src/fx/mod.rs#apply_morph	playback only
+M39-14	39	Morph assign	Destination: Mod 1 amount	tested	crates/nord-core/src/fx/tests_chain.rs#morphed_amounts_feedback_and_drive_follow_their_sources	playback only
+M39-15	39	Morph assign	Destination: Mod 2 amount	tested	crates/nord-core/src/fx/tests_chain.rs#morphed_amounts_feedback_and_drive_follow_their_sources	playback only
 M39-16	39	Morph assign	Destination: Delay tempo	tested	crates/nord-core/src/fx/tests_fw_delay_morph.rs#engine_time_follows_the_morph_only_with_the_firmware_switch	playback only
-M39-17	39	Morph assign	Destination: Delay feedback	untested	crates/nord-core/src/fx/mod.rs#apply_morph	playback only
+M39-17	39	Morph assign	Destination: Delay feedback	tested	crates/nord-core/src/fx/tests_chain.rs#morphed_amounts_feedback_and_drive_follow_their_sources	playback only
 M39-18	39	Morph assign	Destination: Delay dry/wet	tested	crates/nord-core/src/fx/tests_chain.rs#test_apply_morph_drives_only_assigned_params	playback only
 M39-19	39	Morph assign	Destination: EQ mid / filter frequency	tested	crates/nord-core/src/fx/tests_chain.rs#test_eq_mid_freq_morph_moves_peak	playback only
-M39-20	39	Morph assign	Destination: Amp drive amount	untested	crates/nord-core/src/fx/mod.rs#apply_morph	playback only
+M39-20	39	Morph assign	Destination: Amp drive amount	tested	crates/nord-core/src/fx/tests_chain.rs#morphed_amounts_feedback_and_drive_follow_their_sources	playback only
 M39-21	39	Morph assign	Destination: Reverb dry/wet	tested	crates/nord-core/src/engine/tests_program.rs#test_fx_morph_loaded_from_program_and_applied_per_frame	playback only
 M39-22	39	Morph assign	Double-tap Morph Assign latches assign mode	partial	crates/nord-gui/src/modern_ui/shell/ribbon.rs#morph_assign_source	Single click toggles a highlight mode; nothing is assigned
-M39-23	39	Morph assign	EXIT leaves morph latch mode	partial	crates/nord-gui/src/modern_ui/shortcuts.rs	Escape closes overlays only; latch ends by clicking the pill again
-M39-24	39	Morph assign	Morphs can be copied from one source to another (MON/COPY)	missing		Engine copy_morph/paste_morph only; no app control
-M39-25	39	Morph indicators	LED faders show morph start/end and the live value of layer levels	partial	crates/nord-gui/src/telemetry.rs#ladder_level	Modern fader shows only the set value; no start/end; PR #1820 adds level ladders
+M39-23	39	Morph assign	EXIT leaves morph latch mode	tested	crates/nord-gui/src/modern_ui/shortcuts.rs#escape_closes_an_overlay_first_and_then_leaves_morph_assign	Escape; with an overlay open it closes the overlay first
+M39-24	39	Morph assign	Morphs can be copied from one source to another (MON/COPY)	tested	crates/nord-gui/src/modern_ui/shell/morph_clipboard.rs#copy_then_paste_moves_the_depths_to_the_other_source	right-click a morph pill (standalone)
+M39-25	39	Morph indicators	LED faders show morph start/end and the live value of layer levels	partial	crates/nord-gui/src/telemetry.rs#ladder_level	Organ level ladders show the live morphed level; Piano and Synth faders show the set value; no start/end
 M39-26	39	Morph indicators	Green morph LED lit on every parameter that has a morph assigned	partial	crates/nord-gui/src/modern_ui/widgets.rs#morph_highlight	Ring marks all morphable knobs while a source is selected, not the assigned ones
-M39-27	39	Morph indicators	Drawbar LEDs follow a morph being performed	partial	crates/nord-gui/src/telemetry.rs#drawbar	Drawbar morph not played; no drawbar LEDs (PR #1820 adds them)
+M39-27	39	Morph indicators	Drawbar LEDs follow a morph being performed	partial	crates/nord-gui/src/telemetry.rs#drawbar	Organ drawbar LED ladders exist; drawbar morph is not played
 M39-28	39	Morph indicators	Morphs not applicable in Drawbar Live mode	missing		No drawbar morph at all; drawbar_morph_applicable unused by playback
 M39-29	39	Clearing a morph	Shift + Morph Assign clears all morphs of that source on all layers	tested	crates/nord-core/src/engine/morph_clip.rs#clear_morph_zeroes_one_source_and_undoes	app: select pill then CLEAR chip
 M39-30	39	Clearing a morph	Clear one assignment by closing the gap while holding Assign	missing		No per-control assignment in app
@@ -741,7 +741,7 @@ M40-05	40	Master Clock	EXIT leaves the Master Clock page	missing		No page exists
 M40-06	40	Master Clock	Tempo is stored with the program on Store	partial	crates/nord-core/src/engine/program_export.rs#tempo_bpm	Written by the .ns4p store (PR #1830); no test asserts the tempo through the app
 M40-07	40	Master Clock	All synced functions follow tempo changes	tested	crates/nord-core/src/fx/mod1_clock.rs#a_tempo_change_keeps_the_phase	
 M40-08	40	External sync	Incoming MIDI clock on DIN or USB takes over the Master Clock automatically	partial	crates/nord-gui/src/audio/handle.rs#an_external_clock_tempo_reaches_the_engine_and_the_pill_once	Opt-in checkbox (off by default), standalone only
-M40-09	40	External sync	Clock page shows 'external' and the incoming BPM when locked	missing		BPM field updates; no external indicator
+M40-09	40	External sync	Clock page shows 'external' and the incoming BPM when locked	tested	crates/nord-gui/src/modern_ui/shell/top_bar/controls.rs#the_pill_is_labelled_ext_while_following	no clock page: the top bar reads EXT beside the incoming BPM (standalone, follow setting on)
 M40-10	40	Keyboard sync	KBS option selectable on the clock page (KBS soft button)	partial	crates/nord-gui/src/panel/bay_program/model.rs#KbsMode	Enum only; no app control; value comes from the loaded program
 M40-11	40	Keyboard sync	KBS Off: playing does not reset the clock	tested	crates/nord-core/src/engine/clock_sync.rs#other_values_and_the_default_never_restart	
 M40-12	40	Keyboard sync	KBS On: clock resets when keys are played after all were lifted	partial	crates/nord-core/src/engine/clock_sync.rs#key_restarts_clock	Tested but restart is opt-in (--pump-clock-kbd-restart) and only the PUMP word; PR #1817 adds arpeggiators
@@ -764,7 +764,7 @@ M40-28	40	Store	Memory Protect does not affect the Live programs	missing		No Liv
 M40-29	40	Store	Memory Protect does not affect Nord Sound Manager operations	hardware		vendor tool
 M40-30	40	Store	Store button blinks and display shows program name and location after first press	partial	crates/nord-gui/src/modern_ui/overlays/save.rs	Modal dialog instead; no location shown, no blink
 M40-31	40	Store	Choose the store location with dial or PAGE/BANK	partial	crates/nord-gui/src/modern_ui/overlays/save.rs	Only a four-entry bank label list; no location
-M40-32	40	Store	Cancel a store with Shift/Exit	untested	crates/nord-gui/src/modern_ui/overlays/save.rs#render_save_modal	Cancel button, close icon, Escape
+M40-32	40	Store	Cancel a store with Shift/Exit	tested	crates/nord-gui/src/modern_ui/shortcuts.rs#escape_closes_an_overlay_first_and_then_leaves_morph_assign	Escape, Cancel button or close icon
 M40-33	40	Store	Press STORE again to confirm	untested	crates/nord-gui/src/modern_ui/overlays/save.rs#gradient_primary_button	Save button in the modal
 M40-34	40	Store	Store to a Live location by pressing LIVE MODE after STORE	partial	crates/nord-gui/src/panel/bay_program/store.rs#put_live	Classic model only; no app control
 M40-35	40	Store	Audition the program at the target location by playing while storing	partial	crates/nord-gui/src/modern_ui/overlays/save.rs	No target location selection or audition
@@ -794,7 +794,7 @@ M41-23	41	Preset Library	Preset banks load complete Organ/Piano/Synth sounds wit
 M41-24	41	Preset Library	User sounds can be stored to the Preset banks	partial	crates/nord-gui/src/library/preset_export.rs#user_put	No app control to store a section preset
 M41-25	41	Preset Library	Load a preset for a whole section (may hold several layers)	tested	crates/nord-core/src/engine/preset_load.rs#synth_preset_sets_every_layer_and_the_active_scene_only	app: header preset field -> browser
 M41-26	41	Preset Library	Load a preset into a single layer keeping the others	partial	crates/nord-gui/src/library/preset_load_tests.rs#a_single_layer_load_goes_to_the_chosen_layer	Browser always loads the whole section (single = None)
-M41-27	41	Preset Library	Organ presets always load the whole Organ section	untested	crates/nord-core/src/engine/preset_load.rs#load_section_preset	
+M41-27	41	Preset Library	Organ presets always load the whole Organ section	tested	crates/nord-core/src/engine/preset_load.rs#an_organ_preset_ignores_the_single_layer_and_loads_the_whole_section	
 M41-28	41	Preset Library	ORGAN/PIANO/SYNTH Preset Library buttons open that section	untested	crates/nord-gui/src/modern_ui/bays/header.rs#sound_header	click the preset field of the bay
 M41-29	41	Preset Library	Focused preset marked 'E' (not yet loaded) on entering	missing		No not-loaded marker
 M41-30	41	Preset Library	Turning the dial loads the focused preset and removes the E	untested	crates/nord-gui/src/modern_ui/overlays/browser.rs#load_preset_entry	a click in the list loads it
@@ -802,7 +802,7 @@ M41-31	41	Store As	Releasing the ABC soft button advances the name cursor to the
 M42-01	42	Preset browsing	PAGE/BANK jump between preset banks	partial	crates/nord-gui/src/modern_ui/overlays/browser.rs#build_bank_filters	Filter rows only
 M42-02	42	Preset browsing	Num and Cat sort modes; selected category shown	partial	crates/nord-gui/src/modern_ui/overlays/browser.rs#build_cat_filters	Category filter by name heuristics; no Num/Cat toggle
 M42-03	42	Preset browsing	PAGE switches categories; hold Cat picks from a list	partial	crates/nord-gui/src/modern_ui/overlays/browser.rs#col_heading	Click selection only
-M42-04	42	Preset browsing	Shift/Exit or the Preset Library button leaves the preset view	untested	crates/nord-gui/src/modern_ui/overlays/browser.rs#browser_open	Escape or close
+M42-04	42	Preset browsing	Shift/Exit or the Preset Library button leaves the preset view	tested	crates/nord-gui/src/modern_ui/shortcuts.rs#escape_closes_an_overlay_first_and_then_leaves_morph_assign	Escape or close
 M42-05	42	Preset browsing	Cancel reverts to the sound from before entering the library	missing		Only UNDO of the last load
 M42-06	42	Preset browsing	Shift + Preset Library (Single Layer) loads into the focused layer	partial	crates/nord-core/src/engine/preset_load.rs#load_section_preset	Engine supports single; app never passes a layer
 M42-07	42	Preset browsing	Single layer view: nothing loads until the dial is turned	partial	crates/nord-gui/src/modern_ui/overlays/browser.rs#load_preset_entry	No single-layer view
@@ -849,30 +849,30 @@ M43-08	43	Layer Init	Layer Init Synth A/B/C: default waveform and parameters, FX
 M43-09	43	Layer Init	Synth init leaves grouped parameters/effects per layer	partial	crates/nord-core/src/engine/layer_init.rs#layer_init	Group mode not cleared
 M43-10	43	Layer Scene	LAYER SCENE II switches between Scene I and II	tested	crates/nord-gui/src/modern_ui/showback_tests.rs#layer_buttons_follow_the_layer_scene	
 M43-11	43	Layer Scene	Each scene has its own layer/section on-off set	tested	crates/nord-core/src/morph.rs#test_layer_scene_toggle	
-M43-12	43	Layer Scene	Layer content is identical in both scenes; only on/off differs	untested	crates/nord-core/src/morph.rs#LayerSceneState	
+M43-12	43	Layer Scene	Layer content is identical in both scenes; only on/off differs	tested	crates/nord-core/src/engine/tests_program.rs#a_layer_scene_switches_layers_without_touching_their_content	
 M43-13	43	Layer Scene	Switching scenes is instant and keeps sounding notes	tested	crates/nord-core/src/engine/tests_arp_scene.rs#a_layer_the_scene_turns_off_keeps_its_latched_chord_and_takes_no_new_key	
 M43-14	43	Layer Scene	Loading a section preset turns that section off in the other scene	tested	crates/nord-core/src/engine/preset_load.rs#organ_preset_sets_model_drawbars_level_and_scene	
 M43-15	43	Layer Scene	Single layer preset load leaves the other scene state unchanged	partial	crates/nord-core/src/engine/preset_load.rs#set_preset_scene	Engine only; app cannot do a single layer load
 M43-16	43	Monitor / Copy / Paste	Hold MON/COPY and turn a knob to see the value without changing it	missing		No monitor mode
-M43-17	43	Monitor / Copy / Paste	Copy a layer (MON/COPY + layer button)	partial	crates/nord-core/src/engine/clipboard.rs#layer_copy_paste_within_section_and_undo	No app control (PR #1788 adds right-click)
+M43-17	43	Monitor / Copy / Paste	Copy a layer (MON/COPY + layer button)	tested	crates/nord-gui/src/modern_ui/bays/layer_clipboard.rs#paste_shows_the_copied_values_and_undo_brings_the_old_ones_back	right-click a layer letter (standalone)
 M43-18	43	Monitor / Copy / Paste	Copy a single effect unit (MON/COPY + effect ON)	partial	crates/nord-core/src/engine/clipboard.rs#copy_fx	Engine copies the whole chain, not one unit; no app control
-M43-19	43	Monitor / Copy / Paste	Copy a morph (MON/COPY + assign button)	partial	crates/nord-core/src/engine/clipboard.rs#copy_morph	No app control
+M43-19	43	Monitor / Copy / Paste	Copy a morph (MON/COPY + assign button)	tested	crates/nord-gui/src/modern_ui/shell/morph_clipboard.rs#a_right_click_offers_both_entries_in_the_app_and_nothing_in_the_plugin	right-click a morph pill (standalone)
 M43-20	43	Monitor / Copy / Paste	Copy a program or Live program (MON/COPY + program button)	partial	crates/nord-core/src/engine/clipboard.rs#copy_program	No app control
-M43-21	43	Monitor / Copy / Paste	PASTE (Shift+Mon/Copy) + target button pastes	partial	crates/nord-core/src/engine/clipboard.rs#fx_morph_and_program_copy_paste	No app control (PR #1788 layers only)
-M43-22	43	Monitor / Copy / Paste	Layers, effects and morphs paste within the same or another program	partial	crates/nord-core/src/engine/clipboard.rs#paste_layer	Clipboard survives program changes; no app control
-M43-23	43	Monitor / Copy / Paste	Paste onto a layer in the same program can Swap instead, toggled by soft button or repeated press	partial	crates/nord-core/src/engine/clipboard.rs#swap_exchanges_two_layers_and_refuses_cross_section	No app control (PR #1788)
+M43-21	43	Monitor / Copy / Paste	PASTE (Shift+Mon/Copy) + target button pastes	partial	crates/nord-gui/src/modern_ui/bays/layer_clipboard.rs#run	Layers and morphs paste from their right-click menus (standalone); effect units and programs have no app control
+M43-22	43	Monitor / Copy / Paste	Layers, effects and morphs paste within the same or another program	partial	crates/nord-core/src/engine/clipboard.rs#paste_layer	Layers and morphs only in the app; no effect or program paste
+M43-23	43	Monitor / Copy / Paste	Paste onto a layer in the same program can Swap instead, toggled by soft button or repeated press	tested	crates/nord-gui/src/modern_ui/bays/layer_clipboard.rs#swap_exchanges_the_copied_layer_with_the_clicked_one	Swap entry of the layer menu (standalone)
 M43-24	43	Aux KB	Aux KB lets an external MIDI keyboard play chosen layers, per program	tested	crates/nord-core/src/engine/aux_kb.rs#aux_layer_ignores_keybed_and_follows_aux_channel	per-program storage missing, see p44
 M44-01	44	Aux KB settings	Aux KB Enable on page 1 of the Aux KB menu	tested	crates/nord-core/src/engine/aux_kb.rs#disabled_aux_kb_does_nothing	app: Settings Aux KB tab
 M44-02	44	Aux KB settings	Page 2 assigns layers per section to Aux KB	tested	crates/nord-core/src/engine/aux_kb.rs#aux_layer_ignores_keybed_and_follows_aux_channel	app menu and Aux chips
 M44-03	44	Aux KB settings	Aux KB assignment saved per program	missing		Not decoded or stored in program files
-M44-04	44	Aux KB settings	Aux KB LED under each fader marks Aux layers	partial	crates/nord-gui/src/modern_ui/bays/mod.rs#zone_and_flags_strip	One Aux chip for the focused layer only (PR #1820 adds LEDs)
+M44-04	44	Aux KB settings	Aux KB LED under each fader marks Aux layers	partial	crates/nord-gui/src/modern_ui/ladders.rs#aux_led	Organ A/B have their LEDs; Piano and Synth show only the Aux chip of the focused layer
 M44-05	44	Aux KB settings	Aux KB MIDI channel set in the MIDI menu	tested	crates/nord-core/src/engine/aux_kb.rs#channel_helpers_convert_panel_numbers	
 M44-06	44	Aux KB settings	Pitch stick and sustain affect each engine according to panel settings	tested	crates/nord-core/src/engine/tests_pedals.rs#pitch_stick_bends_synth_by_range_and_aux_always	
 M44-07	44	Aux KB settings	With SUSTPED/PSTICK off, Aux layers respond only to incoming MIDI on the Aux channel	tested	crates/nord-core/src/engine/tests_pedals.rs#aux_sustain_holds_aux_layers_without_sustped	
 M44-08	44	Aux KB settings	Swell pedal on the instrument also affects an externally played organ	untested	crates/nord-core/src/engine/pedals.rs#apply_organ_swell	
 M44-09	44	Shift / Exit	Shift + button or knob reaches the printed secondary function	partial	crates/nord-panel/src/behaviour/shift.rs	No Shift layer in Modern UI; some functions have direct chips
 M44-10	44	Shift / Exit	Two identical Shift buttons	hardware		physical buttons
-M44-11	44	Shift / Exit	Shift doubles as Exit for menus and cancels Store	untested	crates/nord-gui/src/modern_ui/shortcuts.rs	Escape / close buttons
+M44-11	44	Shift / Exit	Shift doubles as Exit for menus and cancels Store	tested	crates/nord-gui/src/modern_ui/shortcuts.rs#escape_closes_an_overlay_first_and_then_leaves_morph_assign	Escape / close buttons; no Shift key
 M44-12	44	Shift / Exit	Holding a button for a while triggers its Shift function	partial	crates/nord-panel/src/behaviour/shift.rs	Gesture model not used by the Modern UI
 M44-13	44	Live Mode	Eight Live program locations	partial	crates/nord-core/src/engine/live_slots.rs#copy_paste_swap_and_bounds	LIVE chip disabled; reachable only by a received MIDI Program Change
 M44-14	44	Live Mode	Edits to a Live program are stored automatically on leaving	partial	crates/nord-gui/src/panel/bay_program/nav.rs#leave_live	Only via Program Change path; not on arbitrary edits
