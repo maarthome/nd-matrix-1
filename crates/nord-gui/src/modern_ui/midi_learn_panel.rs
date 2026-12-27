@@ -5,6 +5,15 @@ use crate::midi_learn::{targets::TARGETS, LearnHub};
 use crate::modern_ui::theme;
 use nord_core::midi_learn::{Binding, Source};
 
+/// Width of the name column, so that every Learn button starts at the same x.
+const NAME_WIDTH: f32 = 100.0;
+/// Height of a row: names, buttons and fields share one centre line.
+const ROW_HEIGHT: f32 = 22.0;
+/// Width of the Learn or Cancel button.
+const BUTTON_WIDTH: f32 = 56.0;
+/// Width of the column naming the source, so that every Clear button starts at the same x.
+const SOURCE_WIDTH: f32 = 130.0;
+
 /// One user action of a row.
 #[derive(Debug, Clone, PartialEq)]
 enum Action {
@@ -95,12 +104,32 @@ fn edit_row(ui: &mut egui::Ui, mut binding: Binding) -> Option<Binding> {
     changed.then_some(binding)
 }
 
-/// Draws the list and applies what the user did.
+/// A label in a column of fixed width, on the row's centre line.
+fn column(ui: &mut egui::Ui, width: f32, text: egui::RichText) {
+    ui.allocate_ui_with_layout(
+        egui::vec2(width, ROW_HEIGHT),
+        egui::Layout::left_to_right(egui::Align::Center),
+        |ui| {
+            ui.set_min_width(width);
+            ui.label(text);
+        },
+    );
+}
+
+/// Learn and Cancel share one width, so what follows them does not move.
+fn learn_button(ui: &mut egui::Ui, label: &str) -> bool {
+    let button = egui::Button::new(label).min_size(egui::vec2(BUTTON_WIDTH, ROW_HEIGHT));
+    ui.add(button).clicked()
+}
+
+/// Draws the list and applies what the user did. A bound control takes a second line for its
+/// range, invert and channel, so the columns stay aligned whatever the source is called.
 pub fn show(ui: &mut egui::Ui, hub: &LearnHub) {
     let map = hub.map();
     let learning = hub.learning();
     let mut actions = Vec::new();
     ui.spacing_mut().item_spacing.x = 8.0;
+    ui.spacing_mut().interact_size.y = ROW_HEIGHT;
     ui.label(
         egui::RichText::new("Press Learn, then move a knob, fader, stick or button.")
             .size(11.0)
@@ -108,29 +137,32 @@ pub fn show(ui: &mut egui::Ui, hub: &LearnHub) {
     );
     for target in TARGETS {
         let binding = map.get(target.id);
-        ui.horizontal_wrapped(|ui| {
-            ui.add_sized(
-                [100.0, 18.0],
-                egui::Label::new(egui::RichText::new(target.name).size(11.0)),
-            );
+        ui.horizontal(|ui| {
+            column(ui, NAME_WIDTH, egui::RichText::new(target.name).size(11.0));
             if learning == Some(target.id) {
-                if ui.button("Cancel").clicked() {
+                if learn_button(ui, "Cancel") {
                     actions.push(Action::Cancel);
                 }
                 ui.label("Move a control...");
-            } else if ui.button("Learn").clicked() {
+            } else if learn_button(ui, "Learn") {
                 actions.push(Action::Learn(target.id));
             }
             if let Some(binding) = binding {
-                ui.label(egui::RichText::new(describe(binding.source)).strong());
-                if let Some(edited) = edit_row(ui, binding.clone()) {
-                    actions.push(Action::Set(edited));
-                }
+                let source = egui::RichText::new(describe(binding.source)).strong();
+                column(ui, SOURCE_WIDTH, source);
                 if ui.button("Clear").clicked() {
                     actions.push(Action::Clear(target.id));
                 }
             }
         });
+        if let Some(binding) = binding {
+            ui.horizontal(|ui| {
+                ui.add_space(NAME_WIDTH + ui.spacing().item_spacing.x);
+                if let Some(edited) = edit_row(ui, binding.clone()) {
+                    actions.push(Action::Set(edited));
+                }
+            });
+        }
     }
     if !map.bindings().is_empty() && ui.button("Clear all").clicked() {
         actions.push(Action::ClearAll);
