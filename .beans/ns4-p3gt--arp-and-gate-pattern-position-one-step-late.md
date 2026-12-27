@@ -5,7 +5,7 @@ status: in-progress
 type: bug
 priority: high
 created_at: 2026-12-26T09:00:00Z
-updated_at: 2026-12-26T09:00:00Z
+updated_at: 2026-12-26T19:00:00Z
 parent: ns4-lle1
 ---
 
@@ -26,3 +26,5 @@ Making `--synth-arp-step-law` the default.
 
 ## Summary of Changes
 Time 0 is a grid point for Gate patterns (default, `--legacy-gate-pattern-start`) and, under the step law, for Arp / Poly patterns. [sequencer-first-position](../docs/research/sequencer-first-position.md). Open: A:29 kick pitch and layer B level.
+
+2026-12-26 check: the position fix is on `main` (`synth/arp.rs`, `synth/perf.rs`, [sequencer-first-position](../docs/research/sequencer-first-position.md)). Still open: power-on against program load (the harness cannot tell them apart) and the named causes of the A:29 kick pitch and layer B level. Not investigated further in PR 1706.

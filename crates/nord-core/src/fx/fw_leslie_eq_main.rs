@@ -6,7 +6,7 @@
 //! Pointer and modifier registers are updated where the steps update them; the data registers are
 //! set once, at the end, to what the steps leave. Values that the firmware passes through memory
 //! go through memory here too (the 40 bit path keeps more bits in a register than in a word).
-//! VERIFIED: equal state to the tagged port after every call (`tests_fw_leslie_native.rs`,
+//! VERIFIED: the recorded state of the tagged port after every call (`tests_fw_leslie_native.rs`,
 //! `tests_fw_leslie_eq.rs`).
 //!
 //! No allocation.
