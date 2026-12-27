@@ -383,6 +383,9 @@ pub struct SynthLayer {
     pub waveform: VaWaveform,
     /// Saw shape of `Saw` / `SuperSaw` (default `Classic`; `Firmware` is the `0x12501F` model).
     pub saw_model: SawModel,
+    /// `--synth-osc-stage-rate`: the strip's saw and PURE stages take the increment per stage
+    /// sample ([`SawModel::FirmwareStage`]). Off: per SY frame (`FirmwareSy`).
+    pub fw_osc_stage_rate: bool,
     /// Smooth the voice gain like the SY DSP (default off, see `gain_dezip.rs`).
     pub gain_dezipper: bool,
     /// Gain targets latch at the measured 24 kHz ARM timer tick (default `true`, D131); `false`
@@ -672,6 +675,12 @@ pub struct SynthLayer {
     /// On by default since D1314b: priority Off returns to the previously pressed key
     /// (`press_order.rs`).
     pub mono_return_law: bool,
+    /// On by default since D1706: priority Low and High return only to a key pressed less than
+    /// 80 ms before the release (`press_order.rs`).
+    pub mono_hold_window: bool,
+    /// On by default since D1706a: a sample note takes the last zone covering its key, whatever
+    /// the velocity (`SynthSampleSound::zone_for`).
+    pub sample_zone_fw: bool,
     pub note_priority: NotePriority,
     /// Fine + coarse tuning in cents.
     pub pitch_cents: f32,
@@ -782,6 +791,13 @@ pub struct SynthLayer {
     /// [`SYNTH_POOL_VOICES`] slots, of which [`Self::voice_limit`] are used (heap: see
     /// `uni_stages`).
     voices: Vec<SynthVoice>,
+    /// A `SAMPLES` layer with no sample sounds nothing, as the firmware (D1759). `false` is the
+    /// old sawtooth stand-in (`--legacy-synth-sample-silence`).
+    ///
+    /// VERIFIED (run): the ARM posts no sample voice when the program's sample is not on flash, checked by
+    /// `tests::a_layer_b_sample_starts_a_voice_only_when_its_file_is_on_the_flash` in
+    /// `crates/nord-lle/tests/sample_voice_fw.rs` (`sample-sy-slots.md` s4b).
+    pub sample_silence: bool,
     /// The ARM's shared voice pool, on by default (`--legacy-synth-voice-pool` turns it off).
     /// Set with [`Self::set_fw_voice_pool`].
     pub(crate) fw_voice_pool: bool,
@@ -838,6 +854,7 @@ impl SynthLayer {
             arp_firmware_walk: false,
             arp_range_law: false,
             fw_voice_pool: false,
+            sample_silence: false,
             knob_words: false,
             arp_accent_law: false,
             arp_firmware_gate: false,
@@ -847,6 +864,8 @@ impl SynthLayer {
             fw_osc_ctrl: false,
             osc_ctrl_env_fw_velocity: false,
             mono_return_law: false,
+            mono_hold_window: false,
+            sample_zone_fw: false,
             sample_deemphasis: false,
             sample_loop_fw: false,
             ..Self::new(sample_rate)
@@ -863,6 +882,7 @@ impl SynthLayer {
             osc_mode: SynthOscMode::Analog,
             waveform: VaWaveform::Saw,
             saw_model: SawModel::Classic,
+            fw_osc_stage_rate: false,
             gain_dezipper: false,
             measured_tick: true,
             chain: SynthChain::FirmwareStrip,
@@ -969,6 +989,8 @@ impl SynthLayer {
             glide_sec: 0.0,
             glide_law: true,
             mono_return_law: true,
+            mono_hold_window: true,
+            sample_zone_fw: true,
             note_priority: NotePriority::Off,
             pitch_cents: 0.0,
             amp_velocity: 1.0,
@@ -1030,6 +1052,7 @@ impl SynthLayer {
 
             voices: vec![SynthVoice::default(); SYNTH_POOL_VOICES],
             fw_voice_pool: true,
+            sample_silence: true,
             age_frame: 0,
             age_in_render: false,
             uni_stages: vec![Default::default(); SYNTH_POOL_VOICES],

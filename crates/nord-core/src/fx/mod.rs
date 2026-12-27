@@ -41,6 +41,7 @@ mod fw_delay_fade;
 mod fw_delay_fb;
 mod fw_delay_flam;
 pub(crate) use fw_delay_analog::DelayUnit;
+pub(crate) use fw_rvb_rate::RvbUnit;
 mod fw_call;
 mod fw_delay_line;
 mod fw_delay_loop;
@@ -62,7 +63,6 @@ mod fw_flang;
 pub mod fw_leslie;
 mod fw_leslie_access;
 mod fw_leslie_cab;
-mod fw_leslie_callee;
 mod fw_leslie_core;
 mod fw_leslie_data_a;
 mod fw_leslie_data_b;
@@ -73,16 +73,10 @@ mod fw_leslie_eq_main;
 mod fw_leslie_eq_out;
 mod fw_leslie_eq_rotor;
 mod fw_leslie_eq_taps;
-mod fw_leslie_main_a;
-mod fw_leslie_main_b;
-mod fw_leslie_main_c;
-mod fw_leslie_main_d;
-mod fw_leslie_main_e;
 mod fw_leslie_ops;
 mod fw_leslie_pages;
 mod fw_leslie_ring;
 pub mod fw_leslie_tail;
-mod fw_leslie_typed_callee;
 mod fw_live;
 mod fw_lp24;
 mod fw_lp24_tables;
@@ -114,6 +108,7 @@ pub(crate) use fw_pump_clock::sync_beats as pump_sync_beats;
 mod fw_reverb;
 mod fw_rm;
 mod fw_rvb_core;
+mod fw_rvb_rate;
 #[cfg(test)]
 mod fw_rvb_steps;
 mod fw_rvb_words;
@@ -267,6 +262,8 @@ mod tests_fw_rvbm_long;
 #[cfg(test)]
 mod tests_fw_rvbm_long_data;
 #[cfg(test)]
+mod tests_fw_rvbm_piano;
+#[cfg(test)]
 mod tests_fw_rvbm_ring;
 #[cfg(test)]
 mod tests_fw_rvbm_signed;
@@ -353,10 +350,15 @@ const FDN_SIZE: usize = 4;
 /// Fixed FDN circular buffer capacity (8192 samples ≈ 170 ms at 48 kHz; zero runtime allocs).
 const FDN_BUF_LEN: usize = 8192;
 
-/// Base prime sample delay lengths for the 4 FDN delay lines (calibrated for Room @ 48 kHz).
+/// Base prime sample delay lengths for the 4 FDN delay lines (Room @ 48 kHz).
+///
+/// ASSUMED: tuned by hand, no firmware or recording source. Used only by the engine FDN
+/// (`--legacy-reverb`, D410); the firmware routines replace it by default.
 const FDN_DELAYS: [usize; FDN_SIZE] = [1399, 1747, 2113, 2551];
 
 /// Prime stereo input-diffuser allpass lengths (`[L0, L1, R0, R1]`) to eliminate metallic slapback.
+///
+/// ASSUMED: chosen by hand, engine FDN only, like [`FDN_DELAYS`].
 const REV_AP_DELAYS: [usize; FDN_SIZE] = [149, 331, 179, 389];
 
 /// Reads a linearly interpolated delayed sample from a circular buffer.
@@ -548,6 +550,10 @@ pub struct LayerFxChain {
     /// The firmware multi-tap reverb (`firmware_fx.reverb`, `kRvbType` 2..11), built when first
     /// needed and retyped in place afterwards.
     fw_reverb_multi: Option<Box<FwReverbMulti>>,
+    /// The unit whose reverb routine this chain runs (`firmware_fx.reverb_call_rate`).
+    pub(crate) rvb_unit: fw_rvb_rate::RvbUnit,
+    /// The converters of that routine's rate.
+    rvb_call_rate: fw_rvb_rate::CallRate,
     fw_comp_amount: f32,
     /// `kCmpResponse` last written to the firmware compressor (opt-in `compressor_response`).
     fw_comp_fast: bool,
@@ -743,6 +749,8 @@ impl LayerFxChain {
             fw_lp24: None,
             fw_reverb: None,
             fw_reverb_multi: None,
+            rvb_unit: fw_rvb_rate::RvbUnit::default(),
+            rvb_call_rate: fw_rvb_rate::CallRate::default(),
             fw_comp_amount: 0.0,
             fw_comp_fast: false,
             fw_comp_limiter: false,

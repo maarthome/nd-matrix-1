@@ -34,6 +34,9 @@ from wav_stats import read_wav
 # EMPIRICAL: median native minus LLE level of the dry factory programs on each oracle setup
 # (`docs/research/native-vs-lle-full-sound.md` s2). The absolute scale of the LLE is unknown, so a
 # part is at parity when its gap equals the offset of its setup. Note 60, one run per program.
+# ASSUMED since D1768: a piano played through the post stage runs on the firmware routing and takes
+# the `synth` offset; the `piano` one was measured on the bus tap, and no residual of the post
+# stage setup has been measured.
 OFFSET_DB = {"synth": 10.55, "piano": 8.5}
 TICKS_PER_S = 24_000.0
 #: ASSUMED: the held window starts 30 ms after note on, as in `lle_census_metrics`.

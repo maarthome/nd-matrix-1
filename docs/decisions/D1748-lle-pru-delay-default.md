@@ -1,7 +1,7 @@
 ### D1748. The LLE runs the PRU0 delay path by default
 
-- **Status:** proposed
-- **Decided by:** task of the orchestrating session (make firmware-backed LLE paths default, with an opt-out); the orchestrator reviews.
+- **Status:** accepted
+- **Decided by:** the owner. Their words: "pode ir dando flip no q for validado contra firmware" (flip what is validated against the firmware). Applied here to the LLE oracle only, with an opt-out.
 - **Context:** without the PRU0 path a full-wet delay gives no echo and the program is silent ([lle-fx-defaults](../research/lle-fx-defaults.md) s3).
 - **Decision:** `lle_engine_run` runs the path with the firmware FX routing at the firmware pass rate, a booted ARM and both FX cores. `NS4_LLE_PRU_DELAY=0` opts out. Elsewhere the default stays off without an error.
 - **Why:** the program and records are the firmware's own, read at run time; block sizes, ring and frame layout are VERIFIED ([lle-pru-delay](../research/lle-pru-delay.md)).

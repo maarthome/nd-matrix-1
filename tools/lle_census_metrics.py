@@ -26,6 +26,7 @@ from pathlib import Path
 
 import lle_census_audio as au
 import lle_full_census as fc
+import lle_switches
 
 GAPS = ("level", "colour", "colour9", "low", "mid", "high", "air", "tail", "width")
 ABSOLUTE = ("level", "tail", "width")
@@ -42,7 +43,7 @@ LIMITS = {"level": 3.0, "colour": 4.0, "tail": 10.0, "width": 10.0}
 def ran_with(oracle: str, name: str) -> bool:
     """Whether the `oracle.stamp` text `oracle` records the switch `name` as on."""
     lines = [x for x in oracle.splitlines() if x.startswith(f"{name}=")]
-    return bool(lines) and lines[0] != f"{name}=0"
+    return bool(lines) and lle_switches.switched_on(lines[0].split("=", 1)[1])
 
 
 def on_bus_tap(row: dict, oracle: str) -> bool:

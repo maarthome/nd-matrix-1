@@ -119,7 +119,12 @@ pub fn default_iir_accel_on() {
 
 /// Whether the accelerator runs: the env value when set, else the process default.
 fn iir_accel_wanted(env: Option<&str>, default_on: bool) -> bool {
-    env.map_or(default_on, |v| opt_in_value(Some(v)))
+    match env.map(|v| v.trim().to_ascii_lowercase()) {
+        // a default-on process is switched off by the opt-out values only, as the other defaults
+        Some(v) if default_on => !matches!(v.as_str(), "0" | "false" | "off"),
+        Some(v) => opt_in_value(Some(&v)),
+        None => default_on,
+    }
 }
 
 /// Whether an env var string enables an opt-in LLE feature (default off).
@@ -294,7 +299,11 @@ mod tests {
     fn the_accelerator_follows_the_env_over_the_process_default() {
         assert!(!iir_accel_wanted(None, false));
         assert!(iir_accel_wanted(None, true));
-        assert!(!iir_accel_wanted(Some("0"), true), "0 opts out");
+        for off in ["0", "false", " Off "] {
+            assert!(!iir_accel_wanted(Some(off), true), "{off:?} opts out");
+        }
+        assert!(iir_accel_wanted(Some(""), true) && iir_accel_wanted(Some("True"), true));
+        assert!(!iir_accel_wanted(Some(""), false));
         assert!(iir_accel_wanted(Some("1"), false));
     }
 

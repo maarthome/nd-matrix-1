@@ -168,6 +168,27 @@ def test_the_oracle_stamp_names_the_effective_fx_rate(tmp_path, monkeypatch):
     assert "NS4_LLE_FX_FW_RATE=0" in fc.oracle_stamp(tmp_path, exe).splitlines()
 
 
+def test_the_oracle_stamp_names_the_fir_as_on_by_default(tmp_path, monkeypatch):
+    exe = tmp_path / "exe"
+    exe.write_bytes(b"x")
+    monkeypatch.delenv("NS4_LLE_FX_FIR", raising=False)
+    assert "NS4_LLE_FX_FIR=1" in fc.oracle_stamp(tmp_path, exe).splitlines()
+    monkeypatch.setenv("NS4_LLE_FX_FIR", "off")
+    assert "NS4_LLE_FX_FIR=off" in fc.oracle_stamp(tmp_path, exe).splitlines()
+
+
+def test_the_oracle_stamp_drops_the_pru_path_at_the_half_rate(tmp_path, monkeypatch):
+    exe = tmp_path / "exe"
+    exe.write_bytes(b"x")
+    monkeypatch.delenv("NS4_LLE_PRU_DELAY", raising=False)
+    monkeypatch.delenv("NS4_LLE_FX_FW_RATE", raising=False)
+    assert "NS4_LLE_PRU_DELAY=1" in fc.oracle_stamp(tmp_path, exe).splitlines()
+    for off in ("0", "false", "off"):
+        monkeypatch.setenv("NS4_LLE_FX_FW_RATE", off)
+        stamp = fc.oracle_stamp(tmp_path, exe)
+        assert "NS4_LLE_PRU_DELAY=0" in stamp.splitlines(), off
+
+
 def test_a_layer_with_its_own_sample_is_bound_to_that_layer() -> None:
     r = row(["sample"], sample="a.nsmp4", layer_samples={"c": "c.nsmp4", "b": "b.nsmp4"})
     args = fc.oracle_config(r, "wet")

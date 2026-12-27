@@ -12,8 +12,9 @@
 //! No Dyn word, 0 and 3 clear it, and it forces the velocity weight of the sample's own `\0sty`
 //! fields to full; the program's amp and filter velocity do not change
 //! ([sample-style-chunk](../../../../docs/research/sample-style-chunk.md)). The engine has no model
-//! of those sample fields. ASSUMED: the zone choice under No Dyn (no sample with two velocity
-//! layers was measured), and which panel label each stored word has (OQ78).
+//! of those sample fields. No velocity reaches the zone choice by default (D1706a); the No Dyn
+//! zone velocity below acts only under `--legacy-sample-zone-select`. ASSUMED: which panel label
+//! each stored word has (OQ78).
 
 use super::{LoadedSynthSample, SynthLayer};
 
@@ -84,8 +85,12 @@ impl SynthLayer {
         }
     }
 
-    /// Velocity a sample note picks its zone by after the dynamics option.
-    pub(super) fn sample_zone_velocity(&self, velocity: u8) -> u8 {
+    /// Velocity a sample note picks its zone by after the dynamics option; `None` under
+    /// `sample_zone_fw`, where no velocity reaches the choice (`SynthSampleSound::zone_for`).
+    pub(super) fn sample_zone_velocity(&self, velocity: u8) -> Option<u8> {
+        if self.sample_zone_fw {
+            return None;
+        }
         // The stored word 3 leaves the No Dyn word clear (VERIFIED, run), so with the firmware's
         // rule it picks like Natural (ASSUMED: no zone choice was measured).
         let fixed = match self.sample_dynamics {
@@ -93,11 +98,7 @@ impl SynthLayer {
             SampleDynamics::NoDynFastAtk => !self.sample_pitch_fw,
             _ => false,
         };
-        if fixed {
-            NO_DYN_VELOCITY
-        } else {
-            velocity
-        }
+        Some(if fixed { NO_DYN_VELOCITY } else { velocity })
     }
 
     /// Start position (zone samples) of a new sample voice after the dynamics option.
@@ -156,6 +157,8 @@ mod tests {
         s.osc_mode = SynthOscMode::Sample;
         s.load_sample(Some(Arc::new(sound)));
         s.sample_dynamics = dynamics;
+        // the velocity layers these tests tell the options apart by
+        s.sample_zone_fw = false;
         s
     }
 
