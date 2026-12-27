@@ -21,6 +21,7 @@ impl SynthLayer {
         self.firmware_restrike = old.firmware_restrike;
         self.age_frame = old.age_frame;
         self.set_fw_voice_pool(old.fw_voice_pool);
+        self.sample_silence = old.sample_silence;
         // oscillator stages and their parameter words
         self.strip_stages = old.strip_stages;
         self.fw_shape_waves = old.fw_shape_waves;
