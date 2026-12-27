@@ -180,6 +180,10 @@ pub struct Stage4Params {
     #[persist = "library-state"]
     pub library_state: std::sync::Arc<crate::library_state::LibraryPersist>,
 
+    /// MIDI learn bindings, saved with the project (not a host parameter).
+    #[persist = "midi-learn"]
+    pub midi_learn: std::sync::Arc<crate::midi_learn::PluginLearn>,
+
     /// Editor window size, persisted with the plugin state (not a host parameter).
     #[persist = "editor-state"]
     pub editor_state: std::sync::Arc<nih_plug_egui::EguiState>,
@@ -447,6 +451,7 @@ impl Default for Stage4Params {
             layer_fx_extra: crate::fx_extra_params::LayerFxExtraBank::default(),
             layer_fx_sharing: crate::fx_sharing_params::LayerFxSharingBank::default(),
             firmware: crate::firmware_params::FirmwareFlagParams::default(),
+            midi_learn: Default::default(),
             library_state: {
                 let hold_moved = hold.moved_handle();
                 let (hold, overrides) = (hold.armed_handle(), overrides.armed_handle());

@@ -34,6 +34,7 @@ mod loaded_presets;
 pub mod loader;
 pub mod menu_extra_params;
 pub mod midi;
+pub mod midi_learn;
 pub mod midi_menu_params;
 pub mod morph_assign;
 pub mod organ_b_perc_params;
@@ -114,6 +115,8 @@ pub struct NdMatrix1Plugin {
     pub lle: lle_bridge::LleBridge,
     /// Output level of the last block, written by `process()` and read by the editor's meter.
     pub meter: Arc<nord_gui::audio::AudioMeter>,
+    /// MIDI learn's audio thread side (`midi_learn.rs`).
+    learn_link: nord_gui::midi_learn::AudioLink,
     /// The engine `reset()` swaps in (`spare_engine.rs`, D442); `None` until `initialize`.
     spare: Option<spare_engine::SpareEngine>,
     /// Set by `process()`: the engine holds voices, tails or filter state a reset must clear.
@@ -133,6 +136,7 @@ impl Default for NdMatrix1Plugin {
         // The params sit at their final address inside the `Arc`: build the hold table now.
         let params = Arc::new(Stage4Params::default());
         params.program_hold.bind(&params);
+        let learn_link = params.midi_learn.hub.connect();
         // Every queued load is remembered for the project (TD-21).
         let load_tx = load_tx.recording(params.library_state.clone());
         let telemetry = Arc::new(TelemetryCell::default());
@@ -154,6 +158,7 @@ impl Default for NdMatrix1Plugin {
             library_source: auto_library::LibrarySource::Saved,
             lle: lle_bridge::LleBridge::off(),
             meter: Arc::default(),
+            learn_link,
             spare: None,
             engine_dirty: false,
             activated: false,
@@ -397,8 +402,11 @@ impl Plugin for NdMatrix1Plugin {
             // Dispatch all events at the current sample offset
             while let Some(event) = next_event {
                 if event.timing() as usize <= sample_idx {
-                    self.lle.forward_host_event(&event);
-                    midi::route_plugin_event(&mut self.engine, &self.params, mode, event);
+                    // A user binding (or Learn) takes the message before either engine.
+                    if !midi_learn::take_event(&mut self.learn_link, &self.params, &event) {
+                        self.lle.forward_host_event(&event);
+                        midi::route_plugin_event(&mut self.engine, &self.params, mode, event);
+                    }
                     next_event = context.next_event();
                 } else {
                     break;

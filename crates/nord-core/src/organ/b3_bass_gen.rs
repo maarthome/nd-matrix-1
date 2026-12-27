@@ -188,6 +188,7 @@ mod tests {
     #[test]
     fn the_file_gives_the_captured_words() {
         let Some(image) = super::super::b3_bass_fw::from_env().expect("usable file") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let bytes: Vec<u8> = GenWeights::new(&image.alloc)

@@ -551,8 +551,8 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-extra-mute`: `PianoLayer::firmware_extra_mute` (opt-in, D22; not part of
     /// `--firmware-all`).
     pub piano_extra_mute: bool,
-    /// `--firmware-piano-harpsichord-touch`: `PianoLayer::firmware_harpsichord_touch` (opt-in,
-    /// D22; not part of `--firmware-all`).
+    /// `PianoLayer::firmware_harpsichord_touch` (default, D1757;
+    /// `--legacy-piano-harpsichord-touch` turns it off).
     pub piano_harpsichord_touch: bool,
     /// `--firmware-piano-soft-release`: `PianoLayer::firmware_soft_release`, Soft Release from the
     /// sound's own data (opt-in, D1293; not part of `--firmware-all`).
@@ -619,6 +619,8 @@ pub struct FirmwareOptions {
     pub sustain_hold: bool,
     /// `--firmware-synth-restrike`: `SynthLayer::firmware_restrike` on the three layers (opt-in).
     pub synth_restrike: bool,
+    /// `--pedal-follows-panel`: `TripleState::panel_follows` (ASSUMED, opt-in).
+    pub pedal_follows_panel: bool,
     /// `--piano-unison-fw`: `PianoLayer::firmware_unison` (opt-in, needs the firmware piano
     /// level law; not part of `--firmware-all`).
     pub piano_unison: bool,
@@ -883,6 +885,9 @@ pub struct FirmwareOptions {
     pub synth_osc_stage_rate: bool,
     /// `--synth-layer-pan`: `SynthLayer::layer_pan_law` (the program's synth layer pan is heard).
     pub synth_layer_pan: bool,
+    /// `--synth-voice-channels`: `SynthLayer::voice_channels` (poly Analog layers start on the
+    /// firmware's shared voice channels).
+    pub synth_voice_channels: bool,
     /// `--synth-fw-shape`: `SynthLayer::fw_shape_waves` (Shape saw stage; Shape triangle does not
     /// depend on it).
     pub synth_fw_shape: bool,
@@ -1083,7 +1088,7 @@ impl Default for FirmwareOptions {
             piano_dyn_comp: false,
             piano_dyn_comp_law: true,
             piano_extra_mute: false,
-            piano_harpsichord_touch: false,
+            piano_harpsichord_touch: true,
             piano_soft_release: false,
             piano_string_res_gate: false,
             piano_release_time: false,
@@ -1104,6 +1109,7 @@ impl Default for FirmwareOptions {
             piano_stream_edges: true,
             sustain_hold: false,
             synth_restrike: false,
+            pedal_follows_panel: false,
             piano_unison: false,
             piano_type_gating: false,
             piano_pedal_voices: true,
@@ -1178,6 +1184,7 @@ impl Default for FirmwareOptions {
             synth_filter_2f: false,
             synth_osc_stage_rate: false,
             synth_layer_pan: false,
+            synth_voice_channels: false,
             synth_fw_shape: false,
             synth_fw_rare_waves: false,
             synth_unison_gain_milli: None,
@@ -1285,6 +1292,7 @@ impl FirmwareOptions {
             synth_filter_2f: false,
             synth_osc_stage_rate: false,
             synth_layer_pan: false,
+            synth_voice_channels: false,
             synth_fw_shape: false,
             synth_fw_rare_waves: false,
             synth_unison_gain_milli: None,
@@ -1341,6 +1349,7 @@ impl FirmwareOptions {
             piano_key_up: false,
             piano_clav_release: false,
             piano_hold_decay: false,
+            piano_harpsichord_touch: false,
             sample_deemphasis: false,
             sample_pitch_fw: false,
             sample_loop_fw: false,
@@ -1395,7 +1404,7 @@ impl FirmwareOptions {
             piano_dyn_comp: false,
             piano_dyn_comp_law: true,
             piano_extra_mute: false,
-            piano_harpsichord_touch: false,
+            piano_harpsichord_touch: true,
             piano_soft_release: false,
             piano_string_res_gate: false,
             piano_release_time: false,
@@ -1417,6 +1426,7 @@ impl FirmwareOptions {
             piano_stream_edges: true,
             sustain_hold: false,
             synth_restrike: false,
+            pedal_follows_panel: false,
             piano_unison: false,
             piano_type_gating: false,
             piano_pedal_voices: true,
@@ -1491,6 +1501,7 @@ impl FirmwareOptions {
             synth_filter_2f: false,
             synth_osc_stage_rate: false,
             synth_layer_pan: false,
+            synth_voice_channels: false,
             synth_fw_shape: false,
             synth_fw_rare_waves: false,
             synth_unison_gain_milli: None,
@@ -1850,6 +1861,7 @@ impl FirmwareOptions {
         o.piano_stream_edges |= has("--piano-stream-edges");
         o.sustain_hold |= has("--firmware-sustain-hold");
         o.synth_restrike |= has("--firmware-synth-restrike");
+        o.pedal_follows_panel |= has("--pedal-follows-panel");
         o.piano_type_gating |= has("--piano-type-gating");
         o.piano_pedal_voices |= has("--firmware-piano-pedal-voices");
         if has("--legacy-piano-pedal-voices") {
@@ -1992,6 +2004,7 @@ impl FirmwareOptions {
         o.synth_filter_2f |= has("--synth-filter-2f");
         o.synth_osc_stage_rate |= has("--synth-osc-stage-rate");
         o.synth_layer_pan |= has("--synth-layer-pan");
+        o.synth_voice_channels |= has("--synth-voice-channels");
         if o.synth_stage_unison {
             // a named but unusable OS update file is an error, as for the WAVE tables; an unset
             // variable is not (the voices keep the ASSUMED start phases)
@@ -2162,6 +2175,9 @@ impl FirmwareOptions {
         o.fx.delay_bus_scale |= has("--fx-delay-bus-scale");
         o.fx.wah_ped_rest |= has("--fx-wah-ped-rest");
         o.fx.pump_ped |= has("--fx-pump-ped");
+        if has("--legacy-pump-pedal") {
+            o.fx.pump_ped = false;
+        }
         o.fx.delay_time_fade |= has("--fx-delay-time-fade");
         o.fx.delay_fb_unit_rate |= has("--fx-delay-fb-rate");
         if has(crate::render_opts_synth_cab::FLAG) {
@@ -2275,6 +2291,8 @@ impl FirmwareOptions {
             c.firmware_fx.lp24 = self.fx.lp24;
             // On in the engine default (D380): `--legacy-mod-fx-laws` has to switch it off.
             c.firmware_fx.mod_fx_laws = self.fx.mod_fx_laws;
+            // On in the engine default (D1792): `--legacy-pump-pedal` has to switch it off.
+            c.firmware_fx.pump_ped = self.fx.pump_ped;
             // On in the engine default (D1208): `--legacy-clean-drive` has to switch it off.
             c.firmware_fx.clean_drive = self.fx.clean_drive;
             // On in the engine default (D1152): `--legacy-delay-fb-filter` has to switch it off.
@@ -2328,6 +2346,7 @@ impl FirmwareOptions {
             engine,
             self.sustain_hold,
             self.synth_restrike,
+            self.pedal_follows_panel,
         );
         engine.piano_a.type_gating = self.piano_type_gating;
         engine.piano_b.type_gating = self.piano_type_gating;
@@ -2537,6 +2556,7 @@ impl FirmwareOptions {
             engine,
             self.sustain_hold,
             self.synth_restrike,
+            self.pedal_follows_panel,
         );
         engine.piano_a.type_gating = self.piano_type_gating;
         engine.piano_b.type_gating = self.piano_type_gating;
@@ -2940,8 +2960,11 @@ impl FirmwareOptions {
         engine.synth_b.fw_osc_stage_rate = self.synth_osc_stage_rate;
         engine.synth_c.fw_osc_stage_rate = self.synth_osc_stage_rate;
         engine.synth_a.layer_pan_law = self.synth_layer_pan;
+        engine.synth_a.voice_channels = self.synth_voice_channels;
         engine.synth_b.layer_pan_law = self.synth_layer_pan;
+        engine.synth_b.voice_channels = self.synth_voice_channels;
         engine.synth_c.layer_pan_law = self.synth_layer_pan;
+        engine.synth_c.voice_channels = self.synth_voice_channels;
         engine.synth_a.fw_shape_waves = self.synth_fw_shape;
         engine.synth_b.fw_shape_waves = self.synth_fw_shape;
         engine.synth_c.fw_shape_waves = self.synth_fw_shape;
@@ -3139,9 +3162,6 @@ impl FirmwareOptions {
         if self.piano_extra_mute {
             parts.push("piano-extra-mute".into());
         }
-        if self.piano_harpsichord_touch {
-            parts.push("piano-harpsichord-touch".into());
-        }
         if self.piano_soft_release {
             parts.push("piano-soft-release".into());
         }
@@ -3238,6 +3258,7 @@ impl FirmwareOptions {
         for (on, name) in [
             (self.sustain_hold, "sustain-hold"),
             (self.synth_restrike, "synth-restrike"),
+            (self.pedal_follows_panel, "pedal-follows-panel"),
         ] {
             if on {
                 parts.push(name.into());
@@ -3387,6 +3408,9 @@ impl FirmwareOptions {
         if self.synth_filter_2f {
             parts.push("filter-2f".into());
         }
+        if self.synth_voice_channels {
+            parts.push("synth-voice-channels".into());
+        }
         if self.synth_layer_pan {
             parts.push("layer-pan".into());
         }
@@ -3523,6 +3547,14 @@ impl FirmwareOptions {
         {
             parts.push("legacy-clean-drive".into());
         }
+        if !self.fx.pump_ped
+            && FirmwareFx::DEFAULT.pump_ped
+            && !parts
+                .iter()
+                .any(|p| p == "legacy-fx-ports" || p == "legacy-mod2")
+        {
+            parts.push("legacy-pump-pedal".into());
+        }
         if self.fx.delay_loop_latency_units {
             parts.push("fx-delay-loop-latency-units".into());
         }
@@ -3533,7 +3565,6 @@ impl FirmwareOptions {
             (self.fx.delay_line, "fx-delay-line"),
             (self.fx.delay_bus_scale, "fx-delay-bus-scale"),
             (self.fx.wah_ped_rest, "fx-wah-ped-rest"),
-            (self.fx.pump_ped, "fx-pump-ped"),
             (self.fx.delay_fb_flam, "fx-delay-fb-flam"),
             (self.fx.delay_time_fade, "fx-delay-time-fade"),
             (self.fx.synth_cab, "fx-synth-cab"),
@@ -3685,6 +3716,16 @@ mod tests {
         for l in [&e.synth_a, &e.synth_b, &e.synth_c] {
             assert!(l.fw_osc_stage_rate);
         }
+    }
+
+    #[test]
+    fn the_voice_channels_flag_reaches_the_three_synth_layers() {
+        assert!(!from_args_no_env(&[]).unwrap().synth_voice_channels);
+        let o = from_args_no_env(&args(&["--synth-voice-channels"])).unwrap();
+        assert!(o.synth_voice_channels && o.summary().contains("synth-voice-channels"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.synth_a.voice_channels && e.synth_b.voice_channels && e.synth_c.voice_channels);
     }
 
     #[test]
