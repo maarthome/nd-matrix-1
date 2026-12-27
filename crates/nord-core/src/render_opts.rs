@@ -809,6 +809,9 @@ pub struct FirmwareOptions {
     /// `SynthLayer::set_fw_voice_pool`: the ARM's shared 48 voice pool and steal order. On by
     /// default since D1599; `--legacy-synth-voice-pool` opts out.
     pub synth_fw_voice_pool: bool,
+    /// `SynthLayer::sample_silence`: a `SAMPLES` layer without its sample is silent. On by
+    /// default since D1759; `--legacy-synth-sample-silence` opts out.
+    pub synth_sample_silence: bool,
     /// `--synth-vibrato-law`: `SynthLayer::fw_vibrato_law` (the firmware's depth, delay and rate).
     pub synth_vibrato_law: bool,
     /// `SynthLayer::mono_return_law` (Mono returns to the last key). On by default since D1314b.
@@ -1083,6 +1086,7 @@ impl Default for FirmwareOptions {
             synth_gate_pattern_start: true,
             synth_glide_law: true,
             synth_fw_voice_pool: true,
+            synth_sample_silence: true,
             synth_mono_return_law: true,
             synth_mono_hold_window: true,
             sample_zone_fw: true,
@@ -1179,6 +1183,7 @@ impl FirmwareOptions {
             synth_gate_pattern_start: false,
             synth_glide_law: false,
             synth_fw_voice_pool: false,
+            synth_sample_silence: false,
             synth_mono_return_law: false,
             synth_mono_hold_window: false,
             sample_zone_fw: false,
@@ -1369,6 +1374,7 @@ impl FirmwareOptions {
             synth_gate_pattern_start: true,
             synth_glide_law: true,
             synth_fw_voice_pool: true,
+            synth_sample_silence: true,
             synth_mono_return_law: true,
             synth_mono_hold_window: true,
             sample_zone_fw: true,
@@ -2709,6 +2715,9 @@ impl FirmwareOptions {
         engine.synth_a.set_fw_voice_pool(self.synth_fw_voice_pool);
         engine.synth_b.set_fw_voice_pool(self.synth_fw_voice_pool);
         engine.synth_c.set_fw_voice_pool(self.synth_fw_voice_pool);
+        engine.synth_a.sample_silence = self.synth_sample_silence;
+        engine.synth_b.sample_silence = self.synth_sample_silence;
+        engine.synth_c.sample_silence = self.synth_sample_silence;
         engine.synth_a.mono_return_law = self.synth_mono_return_law;
         engine.synth_b.mono_return_law = self.synth_mono_return_law;
         engine.synth_c.mono_return_law = self.synth_mono_return_law;
