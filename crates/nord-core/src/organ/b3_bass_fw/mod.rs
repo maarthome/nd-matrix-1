@@ -48,6 +48,7 @@ pub(super) type Row = [i32; 8];
 /// `0xC0000`, cabinet and scanner words `0xC2B00`; the Farfisa processor adds `0xC27E0..0xC2E00` and
 /// `0xC4000`, research s13 / s16). A flat window is one bounds check per access; anything outside
 /// reads 0 and is dropped.
+/// Check: `b3_processor_is_bit_exact_against_the_oracle_golden`, `decoded_chain_is_bit_exact_against_the_oracle_golden`.
 pub(super) const DM_BASE: u32 = 0x9_5000;
 pub(super) const DM_LEN: usize = 0x3_0000;
 
@@ -57,6 +58,7 @@ pub(super) const OUT_BASE: u32 = 0xC_00EA;
 ///
 /// VERIFIED for the processor: the oracle goldens fail when it moves. EMPIRICAL for the generator:
 /// the harness sets it, and no output of the goldens depends on it.
+/// Check: `decoded_chain_is_bit_exact_against_the_oracle_golden`.
 pub(super) const GEN_PRESET: (u32, u32) = (0xC_00F2, 0xB_52C7);
 pub(super) const PROC_PRESET: (u32, u32) = (0xC_00EA, 0xB_472C);
 

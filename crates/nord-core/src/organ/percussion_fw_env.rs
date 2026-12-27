@@ -13,18 +13,25 @@ use super::{OrganLayer, OrganModel};
 /// VERIFIED: IEEE bits of `(a, b)` for no key held (`DM 0xB44B6`, `0xB44BA`), of a held key slow
 /// and fast (`B44B8`, `B44BC`); the ARM words of `b3_perc_fw::perc_block`, roles checked by
 /// `organ::b3_bass_fw::perc_env_oracle` (the law reproduces `DM 0xB44B4` over 50,000 frames within 6e-4, firmware float rounding).
+/// Checks: `the_constants_are_the_words_of_the_arm_block`, `tools/arm_organ_perc.py`.
 pub(super) const CHARGE: (u32, u32) = (0x3F7F_C654, 0x3A69_4800);
 /// VERIFIED: see [`CHARGE`].
+/// Checks: `the_constants_are_the_words_of_the_arm_block`, `tools/arm_organ_perc.py`.
 pub(super) const DECAY_SLOW: (u32, u32) = (0x3F7F_FF58, 0xB7C0_0000);
 /// VERIFIED: see [`CHARGE`].
+/// Checks: `the_constants_are_the_words_of_the_arm_block`, `tools/arm_organ_perc.py`.
 pub(super) const DECAY_FAST: (u32, u32) = (0x3F7F_FC10, 0xB866_8000);
 /// VERIFIED: `DM 0xB44BE` words of normal/soft x slow/fast (`b3_perc_fw::perc_block`).
+/// Checks: `the_constants_are_the_words_of_the_arm_block`, `tools/arm_organ_perc.py`.
 const LEVEL_NORMAL: u32 = 0x3EB2_3278;
 /// VERIFIED: see [`LEVEL_NORMAL`].
+/// Checks: `the_constants_are_the_words_of_the_arm_block`, `tools/arm_organ_perc.py`.
 const LEVEL_FAST: u32 = 0x3F01_3162;
 /// VERIFIED: see [`LEVEL_NORMAL`].
+/// Checks: `the_constants_are_the_words_of_the_arm_block`, `tools/arm_organ_perc.py`.
 const LEVEL_SOFT: u32 = 0x3DA4_52F0;
 /// VERIFIED: see [`LEVEL_NORMAL`].
+/// Checks: `the_constants_are_the_words_of_the_arm_block`, `tools/arm_organ_perc.py`.
 const LEVEL_FAST_SOFT: u32 = 0x3DEE_4510;
 /// VERIFIED: the processor output with `DM 0xB44EB = 1` (soft) over `0`, flat over five pitches
 /// (1.447 to 1.460), `perc_env_oracle::b44eb_is_a_flat_gain_of_1_447`.
@@ -256,6 +263,24 @@ mod tests {
         o.percussion_poly = false;
         o.model = OrganModel::Vox;
         assert!(!o.percussion_fw_env_active());
+    }
+
+    #[test]
+    fn the_constants_are_the_words_of_the_arm_block() {
+        use crate::organ::b3_perc_fw::perc_block;
+        for (fast, soft, level) in [
+            (false, false, LEVEL_NORMAL),
+            (true, false, LEVEL_FAST),
+            (false, true, LEVEL_SOFT),
+            (true, true, LEVEL_FAST_SOFT),
+        ] {
+            let block = perc_block(true, fast, soft);
+            let word = |w| block.iter().find(|x| x.0 == w).unwrap().1;
+            let decay = if fast { DECAY_FAST } else { DECAY_SLOW };
+            assert_eq!((word(0xB44B6), word(0xB44BA)), CHARGE);
+            assert_eq!((word(0xB44B8), word(0xB44BC)), decay);
+            assert_eq!(word(0xB44BE), level);
+        }
     }
 
     /// The constants equal the words of [`perc_block`], which are the ARM's

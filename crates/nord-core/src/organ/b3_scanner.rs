@@ -19,6 +19,7 @@ use crate::dsp_image::resolve_hashed;
 ///
 /// VERIFIED: the literals of `0xC00CA950`; the block is in the v1.68 image at `+0x368`. The hash is
 /// a fingerprint, not data.
+/// Check: `the_arm_tables_are_found_in_both_os_versions`.
 const LOCATE: (u32, usize, u64) = (0x2B_0538, 0x12C, 0xDE55_5502_4ECE_B2F9);
 /// DM words of record slot 0: parameter block, its dry gain and tap words.
 ///
@@ -40,12 +41,14 @@ const ENABLE_ON: u32 = 0x3F7F_FFFE;
 ///
 /// VERIFIED: the literal of `0xC00CA950` (the B3 Bass object passes `0x800000` instead); vibrato
 /// types pass 0.
+/// Check: `the_scanner_types_are_bit_exact_against_the_oracle_golden`.
 const CHORUS_DRY_Q23: u32 = 0x59_9999;
 
 /// Words one type sends: 9 tap indices, the dry gain and 5 coefficients of each of 4 sections.
 ///
 /// VERIFIED: the words of `0xC00CA950` (`docs/research/organ-scanner-firmware.md`), checked by the
 /// oracle hashes of `b3_scanner_tests.rs`.
+/// Checks: `the_scanner_types_are_bit_exact_against_the_oracle_golden`, `tools/organ_b3_scanner.py arm`.
 pub(super) const TYPE_WORDS: usize = 30;
 
 /// The routine's tables, raw.
@@ -108,6 +111,7 @@ impl ScannerTables {
     }
 
     /// `(DM address, bits)` of type `0..=5` (VERIFIED against the routine; larger values are 5).
+    /// Check: `the_scanner_types_are_bit_exact_against_the_oracle_golden`.
     pub(super) fn words(&self, kind: u8) -> [(u32, u32); TYPE_WORDS] {
         let kind = usize::from(kind.min(5));
         let chorus = kind % 2 == 1;
