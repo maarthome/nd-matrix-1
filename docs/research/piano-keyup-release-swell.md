@@ -37,16 +37,20 @@ Programs: Astoria Grand, Felt Upright, Velvet Grand. After 4 s the key-up is as 
 
 So the port follows the firmware voice path. The instrument does not sound like that in three sets of recordings ([walkthrough-video-hardware-check](walkthrough-video-hardware-check.md), [ep-classics-demos](ep-classics-demos.md), [web-recordings-piano-fx](web-recordings-piano-fx.md)). What lowers the key-up on the instrument is not traced; the post stage did not change the relation at the hold tried here or in [ep-classics-demos](ep-classics-demos.md).
 
-## 3. What is left after the fix
+## 3. All factory piano programs, before and after
 
-`main` at `9cdbb32f` (after D1726), nine programs, note 60, velocity 100: loudest 20 ms after the key-up over the 50 ms before it. EMPIRICAL.
+Note 60, velocity 100, 48 kHz: loudest 20 ms in the first 140 ms after the key-up over the 50 ms before it, in dB (median / 90th percentile / max). `main` at `9cdbb32f` (after D1726). Programs silent at the key-up are left out. EMPIRICAL.
 
-| Hold | Default (old law) | `--piano-keyup-fw` |
-|---|---|---|
-| 1 s | +0 to +9 dB, median +2 | +7 to +25 dB, median +16 |
-| 4 s | +8 to +28 dB, median +20 | +19 to +45 dB, median +37 |
+| Programs | Hold | `main` (firmware key-up) | Previous key-up | Previous key-up times the fade (D1760) |
+|---|---|---|---|---|
+| 83 piano-only | 1 s | +15 / +25 / +39 | +2 / +8 / +14 | +1 / +6 / +12 |
+| 81 | 4 s | +32 / +43 / +58 | +16 / +26 / +32 | +9 / +15 / +22 |
+| 75 | 8 s | +49 / +61 / +64 | +33 / +45 / +52 | +9 / +16 / +22 |
+| 155 with a piano | 1 s | +14 / +23 / +39 | +1 / +7 / +14 | +0 / +5 / +12 |
+| 153 | 4 s | +26 / +42 / +58 | +9 / +24 / +32 | +3 / +14 / +22 |
+| 146 | 8 s | +42 / +60 / +64 | +24 / +43 / +52 | +3 / +15 / +22 |
 
-The old law's level does not follow the note's fade either. D1726 (hold decay on held notes, after v0.1.18) makes that fade faster, so a long held note rises more at key-up than in v0.1.17.
+The previous key-up also jumps after a long hold. The fade scaling takes out what the envelope knows (hold decay `F+7`, loop decay `F+6`). The rest is the sample's own decay as recorded, which the envelope does not carry.
 
 ## Reproduce
 
@@ -58,6 +62,7 @@ ARM: add `[("on", 90, hold), ("off", 0, 2000)]` to `arm_piano_keyup.SCENARIOS`. 
 
 ## Implications
 
+- The default key-up also follows the note's fade (ASSUMED, test `after_a_long_hold_the_key_up_does_not_swell`).
 - The key-up level is opt-in again ([D1760](../decisions/D1760-piano-key-up-level-is-opt-in-again.md)).
 - An LLE bus tap match does not show that the instrument sounds that way.
 
@@ -65,4 +70,4 @@ ARM: add `[("on", 90, hold), ("off", 0, 2000)]` to `arm_piano_keyup.SCENARIOS`. 
 
 1. Find what attenuates the key-up on the instrument (SMP record or a later stage).
 2. A dry recording of one note held long and let go.
-3. The default key-up after a long hold still rises (section 3, bean `ns4-m2rq`).
+3. A rise remains after long holds (section 3, bean `ns4-m2rq`).

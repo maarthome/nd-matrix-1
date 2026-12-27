@@ -99,3 +99,29 @@ fn by_default_the_key_up_stays_below_the_note() {
         );
     }
 }
+
+/// Issue #1721: a note held until it has faded must not swell back at key-up. The looped stroke
+/// decays while held (`F+6`), so after 4 s the note is far below its strike.
+#[test]
+fn after_a_long_hold_the_key_up_does_not_swell() {
+    let (mut sound, _) = sound_with_key_up_record();
+    sound.strokes[0].loop_start = Some(100);
+    sound.strokes[0].loop_end = Some(4_700);
+    sound.strokes[0].loop_decay = -500;
+    let mut piano = PianoLayer::new(48_000.0);
+    piano.set_sound(Some(Arc::new(sound)));
+    piano.note_on(60, 100);
+    let rms = |piano: &mut PianoLayer, frames: usize| {
+        let sum: f32 = (0..frames).map(|_| piano.render_frame()[0].powi(2)).sum();
+        (sum / frames as f32).sqrt()
+    };
+    rms(&mut piano, 4 * 48_000);
+    let held = rms(&mut piano, 960);
+    assert!(held > 0.0, "the note still sounds");
+    piano.note_off(60);
+    let released = rms(&mut piano, 960);
+    assert!(
+        released < 1.35 * held,
+        "release {released} against held {held}"
+    );
+}

@@ -1340,6 +1340,16 @@ impl PianoLayer {
             .map_or(now, |v| v.sounding_key)
     }
 
+    /// The envelope of the latest voice of `note` that is being released (1.0 without one).
+    fn released_env(&self, note: u8) -> f32 {
+        self.voices
+            .iter()
+            .filter(|v| v.active && v.releasing && !v.is_release_sample && !v.extra)
+            .filter(|v| v.note == note)
+            .max_by_key(|v| v.serial)
+            .map_or(1.0, |v| v.env)
+    }
+
     fn spawn_release_sample(
         &mut self,
         note: u8,
@@ -1405,8 +1415,12 @@ impl PianoLayer {
         let record_level = firmware
             .filter(|_| self.firmware_key_up && !slewed && amp > 1e-6)
             .map(|(_, level)| level);
-        // The record level is absolute: not limited by the note's amplitude.
-        let rel_scale = record_level.map_or(rel_scale, |level| level / amp);
+        // The engine key-up is a fraction of the note, so it takes the fade the note has had while
+        // held (`env`: hold and loop decay). ASSUMED (issue #1721, D1760): no firmware word does
+        // this; a recording of a long held note would confirm it. The record level is absolute:
+        // not limited by the note's amplitude.
+        let rel_scale =
+            record_level.map_or_else(|| rel_scale * self.released_env(note), |level| level / amp);
         let (rel_scale, rel_slew) = if slewed {
             (
                 1.0,

@@ -9,7 +9,7 @@ updated_at: 2026-12-26T23:30:00Z
 ---
 
 ## Context
-Left over from issue 1721. The default key-up is `0.30 * level`, whatever the note has faded to. Since D1726 held notes fade faster: after a 4 s hold the release is 8 to 28 dB over the level before it ([piano-keyup-release-swell](../docs/research/piano-keyup-release-swell.md) s3).
+Left over from issue 1721. The default key-up is `0.30 * level` times the note's envelope (D1760). The sample's own decay is not in the envelope, so long holds still rise: median +9 dB after 8 s on 83 piano-only programs ([piano-keyup-release-swell](../docs/research/piano-keyup-release-swell.md) s3).
 
 ## Higher Goal
 Releases that decay like the instrument's.
