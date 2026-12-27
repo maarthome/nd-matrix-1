@@ -1,6 +1,6 @@
 //! MIDI controllers the firmware acts on and the v1.6X manual does not describe (or describes with
 //! other numbers). Spec: `docs/specs/midi-and-control.md` section 3.2; evidence:
-//! `docs/research/undocumented-midi-cc.md`; decision: D1900 (`--legacy-midi-cc` turns it off).
+//! `docs/research/undocumented-midi-cc.md`; decision: D1836 (`--legacy-midi-cc` turns it off).
 //!
 //! VERIFIED (controller to parameter and value law): the ARM harness run of
 //! `tools/arm_midi_cc.py` on OS v1.66, checked by the test

@@ -593,7 +593,7 @@ pub struct FirmwareOptions {
     /// `--legacy-all` apply it as a step).
     pub master_volume_smooth: bool,
     /// The MIDI controllers the firmware acts on and the manual does not describe
-    /// (`engine/firmware_cc.rs`, default since D1900; `--legacy-midi-cc` and `--legacy-all` ignore
+    /// (`engine/firmware_cc.rs`, default since D1836; `--legacy-midi-cc` and `--legacy-all` ignore
     /// them).
     pub midi_cc: bool,
     /// `--firmware-master-compressor`: `MasterBus::set_firmware_compressor_follow` (opt-in, D1081;

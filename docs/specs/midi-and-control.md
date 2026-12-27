@@ -117,7 +117,7 @@ Removed from the table because the manual contradicts them: `25` Organ Model (an
 
 ### 3.2 Controllers the firmware acts on and the manual does not describe (`engine/firmware_cc.rs`)
 
-Default on (D1900); `--legacy-midi-cc` and `--legacy-all` ignore them. They follow the Global channel and the MIDI menu's Ctrl filter. Evidence: [undocumented-midi-cc](../research/undocumented-midi-cc.md). `param = min + (v * (max - min + 1)) >> 7`.
+Default on (D1836); `--legacy-midi-cc` and `--legacy-all` ignore them. They follow the Global channel and the MIDI menu's Ctrl filter. Evidence: [undocumented-midi-cc](../research/undocumented-midi-cc.md). `param = min + (v * (max - min + 1)) >> 7`.
 
 | CC | Behaviour | Status |
 |---:|---|---|
