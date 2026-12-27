@@ -6,6 +6,7 @@ mod effects_units;
 pub(super) mod header;
 pub mod layer_clipboard;
 mod layer_controls;
+mod layer_fader;
 mod organ;
 mod organ_leds;
 mod organ_rotary;
