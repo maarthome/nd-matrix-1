@@ -25,9 +25,9 @@ fn any_on(
 ///
 /// - `piano_to_rotary`: a piano layer goes To Rotary and the program has no other engine.
 /// - `delay_full_wet`: a layer's delay is fully wet.
-/// - `synth_amp_model`: a synth unit runs an Amp Sim (modes 1..=6). Without `NS4_LLE_FX_FIR=1`
+/// - `synth_amp_model`: a synth unit runs an Amp Sim (modes 1..=6). With `NS4_LLE_FX_FIR=0`
 ///   the oracle leaves the older half of the synth cabinet's taps out (`lle_census_metrics.py`
-///   drops the flag when the oracle ran with it).
+///   drops the flag when the oracle ran with the FIR, its default).
 pub fn oracle_limits(p: &mut ProgramDecoded, mask: u8) -> Vec<&'static str> {
     let b: [&FxDecoded; 6] = blocks(p).map(|f| &*f);
     let piano_only = mask & !0b1100 == 0;
