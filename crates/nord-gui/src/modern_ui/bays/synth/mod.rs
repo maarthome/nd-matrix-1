@@ -3,6 +3,7 @@
 mod arp;
 mod env_lfo;
 mod extern_row;
+mod filter_env;
 mod osc_filter;
 mod strip;
 
@@ -137,6 +138,9 @@ pub fn render_synth_bay(
                         SynthSubTab::ArpGate => arp::show,
                     };
                     tab(ui, modern, audio, &mut v, sf, morph);
+                    if modern.synth_sub_tab == SynthSubTab::OscFilter {
+                        filter_env::show(ui, modern, audio, &mut v, sf, morph);
+                    }
                 });
             });
         });

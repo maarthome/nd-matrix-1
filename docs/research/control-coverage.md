@@ -21,13 +21,13 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | Organ | 50 | 0 | 0 |
 | Piano | 24 | 5 | 3 |
 | Program | 22 | 11 | 23 |
-| Synth | 30 | 26 | 17 |
+| Synth | 33 | 26 | 14 |
 | Effects | 50 | 0 | 0 |
 | Keybed | 0 | 2 | 0 |
 | Menu | 103 | 30 | 0 |
-| Synth dial | 11 | 6 | 28 |
+| Synth dial | 12 | 6 | 27 |
 | Inventory gap | 0 | 0 | 14 |
-| **All** | 301 | 80 | 85 |
+| **All** | 305 | 80 | 81 |
 
 ## Master
 
@@ -243,12 +243,12 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `synth.osc.envelope` | OSC ENVELOPE | partial | partly: Mod A / Mod D knobs, capped at 1 s; no Release (SynthParam::OscEnvRelease) | Bound("ui:synth.page.env_osc") | Verified, p33 |
 | `synth.osc.env_amt` | OSC ENV AMT | full | yes | Bound("synthx_osc_env_{n}") | Verified, p33 |
 | `synth.osc.velocity` | OSC VELOCITY (Shift+Envelope) | missing | no: engine SynthParam::OscEnvVelocity | Bound("ui:synth.osc_velocity") | Verified, p33 |
-| `synth.filter.type` | FILTER TYPE | partial | partly: five FilterModel chips; no KBD TRK (SynthParam::KbTrack, synthx_kb_track_{n}) page; no filter Off (FilterOn) | Bound("ui:synth.page.filter_type") | Verified, p31 |
+| `synth.filter.type` | FILTER TYPE | partial | partly: five FilterModel chips and KBD TRK; no LP+HP chip, no filter Off (FilterOn) | Bound("ui:synth.page.filter_type") | Verified, p31 |
 | `synth.filter.freq` | FILTER FREQ | full | yes | Bound("synth_filter_cutoff") | Verified, p32 |
 | `synth.filter.res` | FILTER RES | full | yes | Bound("synth_filter_resonance") | Verified, p32 |
-| `synth.filter.env_amt` | FILTER ENV AMT | missing | no: engine SynthParam::FilterEnvAmount, host synthx_filter_env_{n}; the "Osc Env" knob is the osc amount | Bound("synthx_filter_env_{n}") | Verified, p32 |
-| `synth.filter.envelope` | FILTER ENVELOPE | missing | no: engine SynthParam::FilterEnvAttack/Decay/Release | Bound("ui:synth.page.env_filter") | Verified, p33 |
-| `synth.filter.velocity` | FILTER VELOCITY (Shift+Envelope) | missing | no: engine SynthParam::FilterEnvVelocity | Bound("ui:synth.filter_velocity") | Verified, p33 |
+| `synth.filter.env_amt` | FILTER ENV AMT | full | yes: "Env Amt" knob below the filter knobs | Bound("synthx_filter_env_{n}") | Verified, p32 |
+| `synth.filter.envelope` | FILTER ENVELOPE | full | yes: F.Env A / D / R knobs, the instrument's 128 times | Bound("ui:synth.page.env_filter") | Verified, p33 |
+| `synth.filter.velocity` | FILTER VELOCITY (Shift+Envelope) | full | yes: "Vel" chip below the filter knobs | Bound("ui:synth.filter_velocity") | Verified, p33 |
 | `synth.filter.group` | FILTER GROUP (Shift+Type) | missing | no: engine SynthEdit::Group{Filter} | Bound("ui:synth.group_filter") | Verified, p32 |
 | `synth.lfo.waveform` | LFO WAVEFORM | partial | partly: 4 of 5 shapes; SawDown not offered | Bound("synthm_lfo_shape_{n}") | Verified, p34 |
 | `synth.lfo.dest` | LFO DESTINATION | partial | partly: Flt/Osc/Ctrl; cannot set Off (LfoDestination::Off) | Bound("synthm_lfo_dest_{n}") | Verified, p34 |
@@ -487,7 +487,7 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `dial:waveform.sample:1:CAT` | CAT | full | yes | synth_dials page waveform.sample dial 1 | Verified, p28-37, p46-47 |
 | `dial:waveform.sample:2:SAMPLE` | SAMPLE | full | yes | synth_dials page waveform.sample dial 2 | Verified, p28-37, p46-47 |
 | `dial:filter_type:0:TYPE` | TYPE | full | yes | synth_dials page filter_type dial 0 | Verified, p28-37, p46-47 |
-| `dial:filter_type:1:KBD TRK` | KBD TRK | missing | no: engine SynthParam::KbTrack, host synthx_kb_track_{n} | synth_dials page filter_type dial 1 | Verified, p28-37, p46-47 |
+| `dial:filter_type:1:KBD TRK` | KBD TRK | full | yes: KBD TRK chips | synth_dials page filter_type dial 1 | Verified, p28-37, p46-47 |
 | `dial:filter_type:2:DRIVE` | DRIVE | full | yes | synth_dials page filter_type dial 2 | Verified, p28-37, p46-47 |
 | `dial:env_osc:0:ATTACK` | ATTACK | partial | partly: capped at 1 s | synth_dials page env_osc dial 0 | Verified, p28-37, p46-47 |
 | `dial:env_osc:1:DECAY` | DECAY | partial | partly: capped at 1 s | synth_dials page env_osc dial 1 | Verified, p28-37, p46-47 |
