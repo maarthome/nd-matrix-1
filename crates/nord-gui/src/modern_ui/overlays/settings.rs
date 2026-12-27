@@ -353,6 +353,7 @@ pub fn render_settings_drawer(
                                                 render_panel_menu_items(ui, PanelMenu::Output, menu_ui, audio);
                                             }
                                             SettingsTab::Pedal => {
+                                                super::pedal_meter::show(ui, audio.telemetry().latest().get());
                                                 render_panel_menu_items(ui, PanelMenu::Pedal, menu_ui, audio);
                                             }
                                             SettingsTab::AuxKb => {
