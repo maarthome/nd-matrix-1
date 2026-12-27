@@ -262,4 +262,8 @@ For generic controllers: a user binds any control to a physical one. Code: `nord
 | Saved | `midi_map` in `modern_ui.json`, written on exit, restored at start-up. The plugin's writes keep it |
 | Bindable controls | `master_level`, `organ_a/b_level`, `piano_a/b_level`, `synth_a/b/c_level`, `rotary_drive`, `rotary_speed_fast` (`midi_learn/targets.rs`; ids are host parameter ids) |
 
-Not yet built: the plugin and its saved state, the learn / list / clear UI, and the other controls (bean `ns4-mlrn`).
+### 6.2 List in Settings > MIDI (`modern_ui/midi_learn_panel.rs`, standalone)
+
+One row per bindable control: Learn (Cancel while waiting), what is bound (channels and programs from 1), Min and Max in percent, Invert, Any channel (off again means channel 1) and Clear; Clear all below. Closing Settings cancels a waiting Learn.
+
+Not yet built: right click on a control, the plugin and its saved state, and the other controls (bean `ns4-mlrn`).
