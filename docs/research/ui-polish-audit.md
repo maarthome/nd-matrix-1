@@ -70,6 +70,15 @@ No control changes section and the order inside every row is unchanged.
 
 No duplicate is clearly unjustified, so none was removed.
 
+## 5. Do the open control PRs move existing controls?
+
+Control rectangles of `feat/control-coverage` (the base of both, 172 controls) against each branch, at 1280, 1512 and 1920 wide, 1600 high. Offsets in points at 1512.
+
+| Branch | Moved or resized | What |
+|---|---|---|
+| `feat/controls-effects` (#1813) | 19 | Fdbk +65 x, +27 y and Delay Mix +33 x, +27 y (a second Delay header row and a Tempo knob); Low -12, Mid -25, High -38, Drv +14 x, all +4 y and 2 smaller; Comp and Reverb rows +25 y (13 controls). 16 controls added, none removed |
+| `feat/controls-organ` (#1820) | 3 | Slow, Fast, Close move 13.5 down (Fast -6 x, Close +150 x); "Stop" is replaced by "Stop Mode"; 4 added. The ROTARY caption no longer shares a centre line with its chips |
+
 ## Implications
 
 - Sizes of bars, chips, small knobs and the caption column are tokens (`theme/tokens.rs`); `tests/ux_geometry.rs` fails when they drift.
