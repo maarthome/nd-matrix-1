@@ -19,8 +19,8 @@ parent: ns4-tg1t
 - [x] RoomUpright Whl and DistantGrand sound without a stand-in
 - [x] Findings recorded with provenance tags (`docs/research/lle-piano-post-stage.md`)
 
-**Out of Scope**: 384 program census, `lle_golden` and library defaults, a rotary bus in the firmware routing, OQ95.
+**Out of Scope**: `lle_golden` and library defaults, a rotary bus in the firmware routing, OQ95.
 
 ## Summary of Changes
 
-The sample DSP's IIR accelerator runs by default in `lle_engine_run` (`NS4_LLE_IIR_ACCEL=0` opts out). Census `--mixed-piano` and `--piano-post-stage` are replaced by the opt-out `--piano-bus-tap`. To Rotary programs stay on the layer bus tap.
+The sample DSP's IIR accelerator runs by default in `lle_engine_run` (`NS4_LLE_IIR_ACCEL=0` opts out). Census `--mixed-piano` and `--piano-post-stage` are replaced by the opt-out `--piano-bus-tap`. To Rotary programs stay on the layer bus tap. The 384 program census was rerun ([lle-piano-post-stage](../docs/research/lle-piano-post-stage.md) s4).

@@ -48,7 +48,36 @@ Note 60 velocity 100 from tick 1,500 to 9,500, 14,000 ticks, effects on, firmwar
 - The same list through `tools/lle_full_census.py run` with no switch set renders all ten byte for byte as the accelerator column. It adds `Simple Tune` (piano layer B only: held -36.7 dBFS, score 1.23) and `Rotor Clav` (To Rotary, on the layer bus tap: -28.2 dBFS, score 1.50).
 - `Clav LFO Wah Whl` shows native minus LLE tail +67.6 dB on this path, the figure of the 2026-12-26 census ([audio-remaining](audio-remaining.md) s5.3), so the release gap there was not an artefact of the stand-in.
 
-Not measured: two piano layers in one program, a Dyn Comp verdict, the 384 program census, OS v1.68, hardware.
+Not measured in this section: two piano layers in one program, a Dyn Comp verdict, OS v1.68, hardware.
+
+## 4. All 384 factory programs
+
+`tools/lle_full_census.py run` with no switch set, code at `920242d5` (this branch before the later merges of `main`), 764 oracle runs, none failed. Before is the "after" run of [lle-fx-defaults](lle-fx-defaults.md) s5 ([data](data/lle-fx-defaults-census.csv)): the same stack without this change. After: [lle-piano-post-stage-census.csv](data/lle-piano-post-stage-census.csv) (names and numbers only). EMPIRICAL. Score 1 or under is inside every limit.
+
+| Group | | Scored | 1 or under | 1 to 3 | 3 to 6 | 6 or more | Median | Silent in the LLE only |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| All | before | 377 | 93 | 212 | 62 | 10 | 1.65 | 2 |
+| | after | 384 | 133 | 191 | 51 | 9 | 1.34 | 0 |
+| Piano only | before | 81 | 31 | 44 | 5 | 1 | 1.17 | 2 |
+| | after | 83 | 51 | 28 | 3 | 1 | 0.83 | 0 |
+| Piano and another engine | before | 67 | 15 | 35 | 16 | 1 | 1.77 | 0 |
+| | after | 72 | 34 | 34 | 3 | 1 | 1.10 | 0 |
+
+- **Control:** the 229 programs without a piano have the same level, colour, tail and width gaps as before. Their scores move only because the `fw` level median went from 10.1 to 8.8 dB; rescored at 10.1 they give 47 at 1 or under and median 1.77.
+- **Mixed programs are not like for like:** before, both sides were compared without the piano; now with it.
+- Median absolute colour gap: piano only 3.4 to 2.7 dB, mixed 5.3 to 3.3 dB. Tail: 1.7 to 1.2 and 2.0 to 1.7 dB.
+- Level is relative to a median per configuration (`piano` 6.5, `fw` 8.8 dB; the two To Rotary programs are `tap`).
+
+29 piano programs are worse by more than 0.25 and 68 are better. Five of the worst were rendered again with the former stand-in:
+
+| Program | Score before, after | Finding |
+|---|---|---|
+| Big Felt Pad Whl | 2.68, 8.57 | The piano is nearly silent in the LLE with the stand-in too (held -62.0 dBFS both). Newly compared. **Not explained** |
+| Piano Soft Orch | 1.32, 3.88 | Same level with the stand-in (within 0.2 dB). Newly compared |
+| Piano Room, Fan Club Piano | 1.07, 2.10 and 1.03, 1.97 | Same level with the stand-in (within 0.2 dB). The former run read the layer bus |
+| Classic Wah Clav | 1.77, 4.10 | The rocker filter now applies (2.1 dB up, colour gap 3.9 to 16.4 dB). Native `--firmware-piano-timbre` does not close it (16.5 dB). The LLE's ARM plays the generic row for this Clavinet (OQ95); that this is the cause is ASSUMED |
+
+The other 24 were not looked at.
 
 ## Reproduce
 
@@ -67,7 +96,7 @@ NS4_LLE_DIR=DIR cargo test --release -p nord-lle --test smp_gate_job -- --nocapt
 
 ## Follow-ups
 
-- Rerun the 384 program census on this path.
+- Explain `Big Felt Pad Whl` and the 24 other worse piano programs that were not looked at.
 - Settle OQ95 (row and load length): it now affects the default oracle.
 - A rotary bus in the firmware routing, so To Rotary programs leave the tap.
 - Layer B (`0xB2035`, gate `0x94042`), and `lle_golden`'s default.
