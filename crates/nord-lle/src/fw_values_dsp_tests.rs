@@ -192,7 +192,7 @@ fn the_booted_arm_sets_up_the_pru_the_model_stands_for() {
     let (Some(code), Some(sram)) = (read("arm/bank0_CODE.bin"), read("arm/bank0_SRAM.bin")) else {
         return;
     };
-    let ee = read("arm/eeprom-blank.bin").expect("present");
+    let ee = read("arm/eeprom.bin").expect("present");
     let mut a = Arm0::boot(&code, &sram, Some(&ee)).expect("boot");
     for _ in 0..100 {
         a.tick().expect("tick");
