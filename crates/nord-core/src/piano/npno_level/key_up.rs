@@ -200,8 +200,11 @@ mod tests {
     }
 
     /// VERIFIED: key-up words of ARM note-off runs on note 60 under Dyn Comp Off, 1, 2 and 3
-    /// (8 velocities each), Black Upright and Velvet Grand. One point (Black Upright, velocity 90,
-    /// Dyn Comp 3) read 7,648,083 in the first run and 6,892,838, the value here, when repeated.
+    /// (8 velocities each), Black Upright and Velvet Grand (v1.66, reproduced 2026-12-26 with
+    /// `tools/arm_piano_dyn_comp_levels.py --velocities 1,20,40,64,90,100,115,127`). Black Upright
+    /// velocity 90 sits on a boundary: after the lower strikes, Dyn Comp Off read 7,826,848 (the
+    /// velocity 89 word), and struck alone or in three other orders it reads 7,053,950, the value
+    /// here. Dyn Comp 3 once read 7,648,083 the same way.
     #[test]
     fn key_up_under_dyn_comp_equals_the_arm() {
         let Some((archive, mut file)) = factory_bank() else {

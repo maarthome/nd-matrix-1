@@ -1,11 +1,11 @@
 //! `Edt_Com_kMasterClockKbdSync`: the firmware restarts the Master Clock position word on a key.
 //!
-//! VERIFIED (LLE, `tools/lle_pump_clock.py`, `docs/research/pump-clock-boot-pools.md`): with the
+//! EMPIRICAL (LLE, `tools/lle_pump_clock.py`, `docs/research/pump-clock-boot-pools.md`): with the
 //! stored value 2 the ARM zeroes the idle PNO position word and moves the live pointer to it on the
 //! first key after all keys were released; a key pressed while another is held does not, and the
 //! values 0 and 1 did not restart on a key at the start of a run. A released key that the sustain pedal holds (CC64 64 or 127
 //! until 0) counts as held, so does a key that sostenuto captured; a pedal that holds nothing does
-//! not block the restart (VERIFIED, ARM runs, `docs/research/pump-clock-boot-pools.md` s4).
+//! not block the restart (EMPIRICAL, ARM runs, `docs/research/pump-clock-boot-pools.md` s4).
 //! ASSUMED: the layer's SUSTPED does not matter, and a key that no layer receives does not count.
 //! The switch stays opt-in for these two.
 //!

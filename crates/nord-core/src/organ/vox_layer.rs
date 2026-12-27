@@ -265,13 +265,14 @@ mod tests {
     const LLE_LANE_RMS_DB: f64 = -29.34;
 
     #[test]
-    fn the_vox_bank_times_the_arm_chain_words_and_boot_swell_is_the_real_firmware_lane() {
+    fn the_vox_bank_times_the_arm_chain_words_is_the_real_firmware_lane() {
         // the LLE lane is the chord of the image start phases
         if super::super::vox_data::real_data().is_none() {
             return;
         }
         // lane = bank * 1.6 * 1.3; `Legacy` is the bank times the baked swell word, so the
-        // lane is `Legacy` plus the two chain words less that word
+        // lane is `Legacy` plus the two chain words less that word. The word cancels here:
+        // `swell_word_is_the_boot_word_at_the_default_pedal` pins it, not this test.
         let words_db = 20.0
             * f64::from(
                 crate::organ::output_level::ORGAN_CHAIN_GAIN_WORD

@@ -47,11 +47,13 @@ pub const FIRMWARE_KEY_VELOCITY_GAIN: f32 = 2032.0 / 1008.0;
 
 /// Smoothing coefficient `a` the key-down handler sends (`0x3C1DF380`, 0.0096406).
 ///
-/// VERIFIED: ARM run, independent of note and velocity (`docs/research/organ-weights.md` s2).
+/// VERIFIED: ARM run, independent of note and velocity (`docs/research/organ-weights.md` s2);
+/// `tests::the_smoothing_coefficients_are_the_arm_words` compares with a committed capture.
 pub const A_KEY_DOWN_BITS: u32 = 0x3C1D_F380;
 /// Smoothing coefficient `a` of a full update (`0x3B8BF800`, 0.0042715).
 ///
-/// VERIFIED: ARM run, every wheel (`docs/research/organ-weights.md` section 2).
+/// VERIFIED: ARM run, every wheel (`docs/research/organ-weights.md` section 2);
+/// `tests::the_smoothing_coefficients_are_the_arm_words` compares with a committed capture.
 pub const A_UPDATE_BITS: u32 = 0x3B8B_F800;
 
 /// Gap below which a wheel weight snaps onto its target (6.5e-5 of one key, -84 dB; the f32 fixed
@@ -305,11 +307,20 @@ mod tests {
         assert_eq!(w.current()[3], 0.0);
     }
 
-    /// The words the ARM sends (`tools/arm_organ_weights.py script`, note 60: `a` of the four
-    /// keyed wheels, then of all 92 in the update).
+    /// The `a` words of the committed ARM capture `data/keydown-pipe-c4e4g4.script`
+    /// (`tools/arm_zone_capture.py`): the C4 E4 G4 key-down sends the key-down word 27 times (9
+    /// wheels a key), the two releases send the update word for 27 and 92 wheels.
     #[test]
     fn the_smoothing_coefficients_are_the_arm_words() {
-        assert_eq!(A_KEY_DOWN_BITS, 0x3C1D_F380);
-        assert_eq!(A_UPDATE_BITS, 0x3B8B_F800);
+        let script = include_str!("../../../../docs/research/data/keydown-pipe-c4e4g4.script");
+        let count = |bits: u32| {
+            let word = format!("0x{bits:08x}");
+            script
+                .lines()
+                .filter(|l| l.split_whitespace().nth(2) == Some(word.as_str()))
+                .count()
+        };
+        assert_eq!(count(A_KEY_DOWN_BITS), 27);
+        assert_eq!(count(A_UPDATE_BITS), 27 + 92);
     }
 }
