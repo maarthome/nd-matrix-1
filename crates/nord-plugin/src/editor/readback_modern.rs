@@ -24,9 +24,7 @@ pub fn sync_modern_from_params(
     if let Some(v) = idx.shown("layer_scene_ii") {
         modern.scene_ii = v >= 0.5;
     }
-    if let Some(v) = idx.shown("split_enabled") {
-        s.split_active = v >= 0.5;
-    }
+    super::readback_split::sync_split(idx, s);
     // Scanner of Organ A: on/off follows the host; the mode follows any non-Off value and is
     // kept across an off/on toggle.
     if let Some(v) = idx.shown("organx_scanner_1") {
