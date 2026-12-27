@@ -453,6 +453,9 @@ pub struct FirmwareOptions {
     /// percussion partial on the `B3Wheels` path (`organ/b3_perc_weights.rs`; needs
     /// `NS4_WAVE_TABLES`).
     pub b3_percussion_weights: Option<bool>,
+    /// `--sample-voice-eq on|off` (on by default with a readable OS update file, `None` = leave
+    /// the layers alone): the firmware's per-voice sample EQ (`render_opts_sample_eq.rs`).
+    pub sample_voice_eq: Option<bool>,
     /// `--vox-vibrato-program on|off` (`None` leaves the engine; on by default, D1314a): a Vox layer takes its vibrato depth from the
     /// program's Vox vibrato type, not the B3 type (`engine/vox_vibrato.rs`, D1089).
     pub vox_vibrato_program: Option<bool>,
@@ -1036,6 +1039,7 @@ impl Default for FirmwareOptions {
             b3_wheel_law: None,
             b3_key_weights: None,
             b3_percussion_weights: None,
+            sample_voice_eq: None,
             pipe_steps: None,
             vox_vibrato_program: Some(true),
             vox_key_queue: None,
@@ -1339,6 +1343,7 @@ impl FirmwareOptions {
             b3_wheel_law: None,
             b3_key_weights: None,
             b3_percussion_weights: None,
+            sample_voice_eq: None,
             pipe_steps: None,
             vox_vibrato_program: Some(true),
             vox_key_queue: None,
@@ -1583,6 +1588,23 @@ impl FirmwareOptions {
                         Ok(true)
                     )
                 },
+            );
+        }
+        if let Some(v) = value("--sample-voice-eq") {
+            o.sample_voice_eq = Some(parse_on_off("--sample-voice-eq", v)?);
+            if o.sample_voice_eq == Some(true) && !crate::synth::sample_eq_status()? {
+                return Err(
+                    "--sample-voice-eq on needs NS4_WAVE_TABLES (an OS update file)".into(),
+                );
+            }
+        } else if has("--sample-voice-eq") {
+            return Err("--sample-voice-eq needs on or off".into());
+        }
+        if o.sample_voice_eq.is_none() {
+            o.sample_voice_eq = crate::render_opts_sample_eq::default_sample_voice_eq(
+                has("--legacy-all"),
+                wave_tables_env,
+                || matches!(crate::synth::sample_eq_status(), Ok(true)),
             );
         }
         if let Some(v) = value("--b3-percussion-weights") {
@@ -2303,6 +2325,7 @@ impl FirmwareOptions {
         crate::render_opts_piano_fx1::apply_piano_fx1_front(engine, self.piano_fx1_front);
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
+        crate::render_opts_sample_eq::apply_sample_voice_eq(engine, self.sample_voice_eq);
         crate::render_opts_string_release::apply_string_release(engine, self.sample_string_release);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
         engine.piano_b.firmware_layer_law = self.piano_layer_law;
@@ -2510,6 +2533,7 @@ impl FirmwareOptions {
         crate::render_opts_piano_fx1::apply_piano_fx1_front(engine, self.piano_fx1_front);
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
+        crate::render_opts_sample_eq::apply_sample_voice_eq(engine, self.sample_voice_eq);
         crate::render_opts_string_release::apply_string_release(engine, self.sample_string_release);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
         engine.piano_b.firmware_layer_law = self.piano_layer_law;
@@ -3215,6 +3239,9 @@ impl FirmwareOptions {
         }
         if self.sample_loop_fw {
             parts.push("sample-loop-fw".into());
+        }
+        if let Some(on) = self.sample_voice_eq {
+            parts.push(format!("sample-voice-eq={}", if on { "on" } else { "off" }));
         }
         if self.sample_string_release {
             parts.push("sample-string-release".into());

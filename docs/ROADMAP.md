@@ -89,6 +89,7 @@ The ticks below mean the model exists and is tested. Which parts match the firmw
 - [x] 64 band-limited mipmapped single-cycle Wavetables (`WAVETABLE` mode) with spectral formant shaping
 - [x] 2/3-Operator harmonic & inharmonic `FM` router with feedback and envelope modulation
 - [x] `SAMPLES` mode SFZ/WAV sample player with loop crossfade and `Soft`/`Bright` timbre damping
+- [x] Firmware per-voice peaking EQ of `.nsmp4` samples (`synth/sample_eq/`, default with an OS update file)
 - [x] Polyphonic voice allocator across `Synth A/B/C` (the firmware's 48 shared voices by default, D1599; sample layers included, with 56 sample records on top)
 - [x] Tempo-synced `LFO` (Triangle, Saw, Square, Sample & Hold -> `FILTER`, `OSC PITCH`, `OSC CTRL`) and `ARPEGGIATOR / GATE` (`Up`, `Down`, `UpDown`, `Random`, `Poly`, 1-4 octaves)
 - [x] Part A clip `Leaky Stabs II` (A:46, SHAPE saw + white noise) added to the synth validation set; the PURE noise row takes the verified saw gain (D83); the synth layer level law is settled by D87

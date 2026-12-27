@@ -94,6 +94,7 @@ impl SynthLayer {
         self.sample_pitch_fw = old.sample_pitch_fw;
         self.sample_deemphasis = old.sample_deemphasis;
         self.sample_loop_fw = old.sample_loop_fw;
+        self.keep_sample_voice_eq(old);
         self.sample_string_release = old.sample_string_release;
         self.firmware_velocity = old.firmware_velocity;
     }
