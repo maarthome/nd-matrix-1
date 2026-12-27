@@ -201,6 +201,11 @@ pub fn build_chips(images: &Images) -> Result<Vec<ChipNode>, String> {
 /// `fx2`, **`fx1` and `fx2` both to the host**. Without both FX cores the sources go straight to
 /// the host.
 ///
+/// The images wire this differently (`docs/research/dsp-pass-phase.md` s4): three split blocks,
+/// no `fx1 -> fx2` ring, the DAC on FX core 1 alone and two periods per hop. These routes carry
+/// stereo frames and cannot express that; they stay as the library default because tests pin their
+/// digests, and `crate::fw_route` follows the descriptors.
+///
 /// ASSUMED: SMP enters FX1 through its own SPORT3B port ([`SMP_FX_PORT`]) while PNO/ORG use the 2D
 /// input blocks, as `piano-receiver-scale.md` s1 describes the firmware's receive code; the
 /// topology is not measured, and it applies to every program. ASSUMED: which tone chip

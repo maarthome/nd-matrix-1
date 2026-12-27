@@ -230,7 +230,7 @@ Not real time; a warmed-up step does not allocate at the measured message rate o
 
 ## Port topology read from the images
 
-[dsp-port-topology](../research/dsp-port-topology.md) lists every SPORT DMA ring of the five chips (`dsp_port_table`). VERIFIED there: two halves per ring, one enabled SEC source per chip (FX, PNO 94; ORG 90), no gain in any descriptor. Still ASSUMED: the far end of each wire, one tick per hop, the phase between chips.
+[dsp-port-topology](../research/dsp-port-topology.md) lists every SPORT DMA ring of the five chips (`dsp_port_table`). VERIFIED there: two halves per ring, one enabled SEC source per chip (FX, PNO 94; ORG 90), no gain in any descriptor. Still ASSUMED: the far end of each wire. [dsp-pass-phase](../research/dsp-pass-phase.md): every strip core uses the ring half sampled one pass earlier (VERIFIED order, listing tests), so a chip to chip hop costs two periods on the hardware if all rings switch together (ASSUMED); the bus and the firmware routing keep one tick, a constant delay shorter.
 
 ## Threaded audio bus (`runner/threaded_bus/`)
 
