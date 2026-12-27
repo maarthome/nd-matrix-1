@@ -284,7 +284,8 @@ impl FwCoefs {
 
     /// `--synth-filter-2f`: the low, high and band pass stages at the chip's synth rate, two
     /// section steps per host sample with `R = min(tan(pi fc / 2F), 1.99)` (VERIFIED word law,
-    /// `docs/research/synth-knob-words.md`; equations `synth-stage-equations.md` s3), so a cutoff
+    /// `docs/research/synth-knob-words.md`, test `the_stage_rate_r_is_tan_at_2f_clipped_at_1_99`;
+    /// equations `synth-stage-equations.md` s3), so a cutoff
     /// above the host's Nyquist frequency stays where the chip has it instead of ringing under the
     /// host ceiling. ASSUMED: the input is held over both steps and the first step is the output;
     /// that form matches the LLE band pass at top cutoff within 1 dB from 12 to 21 kHz
@@ -453,6 +454,21 @@ mod tests {
         (0..n)
             .map(|i| f.process(if i == 0 { 1.0 } else { 0.0 }, &co, kind))
             .collect()
+    }
+
+    #[test]
+    fn the_stage_rate_r_is_tan_at_2f_clipped_at_1_99() {
+        let fs = 43_402.34;
+        let pos = TablePos::from_resonance(0.0);
+        let r_of = |hz: f32| (std::f32::consts::PI * hz / (2.0 * fs)).tan();
+        for (hz, r) in [(1_000.0, r_of(1_000.0)), (30_600.0, 1.99), (80_000.0, 1.99)] {
+            let got = FwCoefs::at_stage_rate(FwFilterType::Lp4, hz, 0.0, fs);
+            let want = FwCoefs {
+                double: true,
+                ..FwCoefs::new(FwFilterType::Lp4, r, pos)
+            };
+            assert_eq!(got, want, "{hz}");
+        }
     }
 
     #[test]
