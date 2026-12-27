@@ -5,6 +5,7 @@
 //! core 1's and the second half FX core 2's. One FX ring half holds two units.
 //!
 //! * VERIFIED (FX descriptors, [`rx_slots`]): the addresses, the width and the alternation.
+//!   Checked by `tests/fw_route_descriptors.rs`.
 //! * EMPIRICAL (firmware run, `lle-fx-routing.md` section 6): words 0..1 carry piano layer A and
 //!   words 2..3 layer B.
 //! * At the firmware FX rate ([`super::rate`]) a pass has two units, so both are delivered.

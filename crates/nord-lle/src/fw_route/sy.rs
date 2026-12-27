@@ -7,7 +7,9 @@
 //!
 //! * VERIFIED (SY memory, checked at start-up by [`check_tx`]): six transmit channels, 40 words
 //!   each, at slices `0..6` of the frame at `DM(0x932CA)` and of its ping-pong twin.
+//!   Checked by `src/fw_values_dsp_tests.rs`.
 //! * VERIFIED (descriptors of the images, [`rx_rings`]): one 80 word receive ring per synth core.
+//!   Checked by `tests/fw_route_descriptors.rs`.
 //! * EMPIRICAL (firmware run, `lle-fx-routing.md` section 5.2): voice `v` of core `c` is at frame
 //!   word `80 c + 2 v`, with `c` = 0, 1, 2 for `pno2`, `org1`, `org2`.
 //! * ASSUMED: the timing. The frame the SY model last wrote is delivered to both ring halves before

@@ -402,4 +402,18 @@ mod tests {
         let got: Vec<String> = names.into_iter().map(|n| n.1).collect();
         assert_eq!(got, ANALOG_CATEGORIES);
     }
+
+    #[test]
+    fn the_analog_categories_are_those_of_the_arm_list_builder() {
+        let csv = include_str!("../../../../docs/research/data/synth-wave-categories.csv");
+        let mut names: Vec<String> = Vec::new();
+        for row in csv.lines().filter(|r| r.starts_with("Analog,")) {
+            let f: Vec<&str> = row.split(',').collect();
+            if f[1].parse::<usize>().unwrap() == names.len() {
+                names.push(f[2].to_uppercase());
+            }
+            assert_eq!(names[f[1].parse::<usize>().unwrap()], f[2].to_uppercase());
+        }
+        assert_eq!(names, ANALOG_CATEGORIES);
+    }
 }

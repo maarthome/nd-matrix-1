@@ -205,7 +205,11 @@ mod tests_fw_env_ladder;
 #[cfg(test)]
 mod tests_fw_filter_golden;
 #[cfg(test)]
+mod tests_fw_image_words;
+#[cfg(test)]
 mod tests_fw_velocity;
+#[cfg(test)]
+mod tests_fw_verified_data;
 #[cfg(test)]
 mod tests_pass_period;
 #[cfg(test)]
@@ -264,9 +268,13 @@ mod tests_fw_stage_golden8;
 #[cfg(test)]
 mod tests_fw_stage_golden9;
 #[cfg(test)]
+mod tests_fw_stage_image_words;
+#[cfg(test)]
 mod tests_fw_wave_level;
 #[cfg(test)]
 mod tests_hw_saw_golden;
+#[cfg(test)]
+mod tests_image;
 #[cfg(test)]
 mod tests_knob_select;
 #[cfg(test)]
@@ -297,6 +305,8 @@ mod tests_sample_velocity;
 mod tests_strip;
 #[cfg(test)]
 mod tests_super_lp24_a25;
+#[cfg(test)]
+mod tests_verified_data;
 mod voice;
 mod voice_alloc;
 mod voice_pool;
@@ -383,6 +393,9 @@ pub struct SynthLayer {
     pub waveform: VaWaveform,
     /// Saw shape of `Saw` / `SuperSaw` (default `Classic`; `Firmware` is the `0x12501F` model).
     pub saw_model: SawModel,
+    /// `--synth-osc-stage-rate`: the strip's saw and PURE stages take the increment per stage
+    /// sample ([`SawModel::FirmwareStage`]). Off: per SY frame (`FirmwareSy`).
+    pub fw_osc_stage_rate: bool,
     /// Smooth the voice gain like the SY DSP (default off, see `gain_dezip.rs`).
     pub gain_dezipper: bool,
     /// Gain targets latch at the measured 24 kHz ARM timer tick (default `true`, D131); `false`
@@ -453,10 +466,13 @@ pub struct SynthLayer {
     /// Strip chain only, default on since D223 (`--legacy-synth-resonance` turns it off): only the
     /// firmware resonance table position of [`fw_filter_law::resonance_position`]; implied by
     /// `fw_filter_law`. VERIFIED against the oracle stage for all 128 knobs (D214).
+    /// Checks: `native_damping_equals_the_oracle_for_all_128_knobs`,
+    /// `position_is_the_settled_oracle_value`.
     pub fw_resonance: bool,
     /// Strip chain with `fw_resonance`, default on since D327 (`--legacy-synth-res-smooth` turns it off): the resonance
     /// table position follows the firmware pass smoother `w9 <- 0.995 w9 + 0.005 w`
     /// ([`fw_res_smoother`], VERIFIED against the oracle) instead of stepping with the knob.
+    /// Check: `native_smoother_equals_the_oracle_step_traces`.
     pub fw_res_smooth: bool,
     res_smoother: fw_res_smoother::ResonanceSmoother,
     /// Decoded: the raw `kFltType` of the layer is 3 ("LP+HP"), the stage `0x1257B2`.
@@ -560,6 +576,7 @@ pub struct SynthLayer {
     /// Strip chain only, on by default since D57: the envelope rate indices come straight from the
     /// stored knobs (`strip_knobs`, `fw_knob_laws.rs`: index = knob - 64, VERIFIED run) instead of
     /// the ASSUMED displayed-time search of `strip_map.rs`. Layers without knobs keep the search.
+    /// Check: `rate_knobs_are_the_top_byte_minus_64_for_every_adr_id`.
     pub knob_laws: bool,
     /// Default since D1314a (D490, `--legacy-synth-knob-words`): the static cutoff goes through the firmware word
     /// (`fw_knob_words.rs`) instead of the display-Hz strip inverse. Needs the strip chain.
@@ -583,7 +600,7 @@ pub struct SynthLayer {
     /// (`docs/research/synth-sustped.md` s4). Off: the voice of the same note is retriggered.
     pub firmware_restrike: bool,
     /// On by default since D1314b: play each stroke through the SY unpacker's tail filter
-    /// (`cbin::sample_tail`, VERIFIED selector and filter; D1317).
+    /// (`cbin::sample_tail`, which tags the selector and the filter and names their checks; D1317).
     pub sample_deemphasis: bool,
     /// The SY's sample loop (`sample_loop.rs`): ring taps over the loop end, and strokes with a
     /// decay field loop and fade. Opt-in (`--sample-loop-fw`).
@@ -594,6 +611,8 @@ pub struct SynthLayer {
     /// Table duty of a loaded PURE pulse wave (square, pulse 33, pulse 10), `None` for any other
     /// sound. An explicit panel width edit clears it; Osc Ctrl knob and morph writes do not.
     /// VERIFIED: the ARM writes the width word per wave type (`synth-p-words.csv`, types 3..5).
+    /// Checks: `pulse_words_match_the_arm_capture`,
+    /// `pulse_widths_are_a_half_a_third_and_a_tenth`.
     pub pure_pulse_width: Option<f32>,
     /// WAVE and PURE pulse sounds ignore Osc Ctrl, as the DSP stages do (OQ67). On by default
     /// since D1314; `--legacy-fixed-osc-ctrl` turns it off.
@@ -602,6 +621,8 @@ pub struct SynthLayer {
     pub pure_wave: Option<PureWave>,
     /// Strip chain: PURE sine, triangle, pulses and SYNC pulses play the firmware stages
     /// (`fw_pure.rs`, VERIFIED; on in `new` and `FirmwareOptions::default()`, off in `legacy`, D1319).
+    /// Checks: `sine_and_triangle_match_the_stage_model_golden_grid`,
+    /// `pulse_matches_the_stage_model_golden_grid`, `sync_pulses_match_the_stage_model_golden_grid`.
     pub fw_pure_waves: bool,
     /// Strip chain only, on by default since D1314b: Osc Ctrl follows the knob, the LFO and the
     /// oscillator envelope as the ORG core 2 pass builds it (`fw_osc_ctrl.rs`). Implies
@@ -879,6 +900,7 @@ impl SynthLayer {
             osc_mode: SynthOscMode::Analog,
             waveform: VaWaveform::Saw,
             saw_model: SawModel::Classic,
+            fw_osc_stage_rate: false,
             gain_dezipper: false,
             measured_tick: true,
             chain: SynthChain::FirmwareStrip,

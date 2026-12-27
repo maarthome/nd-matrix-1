@@ -1,9 +1,9 @@
 //! Master level, wheels and the Rotary Speaker box (photo crop x 67..415).
 //!
-//! VERIFIED (level knob, Rotary drive / buttons / LEDs): centres in `data/photo_anchors_master.csv`
+//! EMPIRICAL (level knob, Rotary drive / buttons / LEDs): centres in `data/photo_anchors_master.csv`
 //! (organ crop, red strip, isotropic mapping of [`super::crop`]), checked by
 //! [`tests::centres_match_the_photo_anchor_csv`] and `python tools/layout_overlay.py master`.
-//! VERIFIED (centre +-1.5 mm): `master.pitch_stick` and `master.mod_wheel`, from the straight-on HA88 top-down render (`super::topdown`).
+//! EMPIRICAL (centre +-1.5 mm): `master.pitch_stick` and `master.mod_wheel`, from the straight-on HA88 top-down render (`super::topdown`).
 
 use super::crop::ORGAN as C;
 use super::topdown::td;

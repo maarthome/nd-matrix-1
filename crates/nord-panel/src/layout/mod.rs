@@ -125,7 +125,7 @@ pub fn panel_rect() -> Rect {
 /// Top edge (mm) of the layer sections (Organ, Piano, Program, Synth, Effects): the red -> plate
 /// colour step of the header tab, 26 mm of printed connector strip above it.
 ///
-/// VERIFIED: HA88 straight-on render row 691 px, `(691 - 482) * 0.1195 = 25.0 mm`; the five
+/// EMPIRICAL: HA88 straight-on render row 691 px, `(691 - 482) * 0.1195 = 25.0 mm`; the five
 /// columns probed (Organ tab, Piano, Program, Effects tab) agree within 1 mm (blue-over-red mask,
 /// `python tools/layout_overlay.py` section dump); test `layer_sections_span_the_render_plate`.
 pub const SECTION_TOP_MM: f32 = 25.0;

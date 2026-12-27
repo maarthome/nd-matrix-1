@@ -14,6 +14,7 @@
 //! * VERIFIED (descriptors of the images): buffer addresses, word order, the split over the two FX
 //!   cores. VERIFIED (`oq36-pno-fx-transfer.md`): PNO core 1 writes into PNO core 2's buffers
 //!   through the `0x0A2xxxxx` window, delivered here right after the PNO core 1 pass.
+//!   Checked by `tests/fw_route_descriptors.rs`, `src/fw_values_dsp_tests.rs` (the window writes).
 //! * ASSUMED: the pairing of transmitter and receive block ([`plan::SOURCES`]); the timing (the
 //!   transmit half that last changed, copied before the FX pass, so a tone chip that ran twice
 //!   since keeps only its newer half); FX core 2's output reaching FX core 1 one pass later.

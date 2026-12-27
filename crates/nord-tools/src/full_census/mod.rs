@@ -23,7 +23,7 @@ pub use organ_only::{
 };
 pub use same_input::{fx_with, single_source, transfer, FX_SWITCHES};
 
-/// VERIFIED: frame rate of the LLE host buffer (`nord_sharc::audio_clock::FRAME_RATE_HZ`,
+/// ASSUMED: frame rate of the LLE host buffer (`nord_sharc::audio_clock::FRAME_RATE_HZ`,
 /// checked by the test `the_rate_is_the_lle_host_rate`), so both sides share a time axis.
 pub const RATE: f64 = 43_402.343_75;
 /// VERIFIED: ARM timer ticks per second of the LLE run (`lle_engine_run --ticks`); checked by
@@ -136,7 +136,7 @@ pub fn engines(p: &ProgramDecoded) -> Vec<&'static str> {
 }
 
 /// Piano bit of `section_enable_i` / `_ii` (organ is `0b100`, synth `0b001`).
-/// VERIFIED: `nord_core::engine::routing::default_layer_a`, checked by
+/// ASSUMED: `nord_core::engine::routing::default_layer_a`, checked by
 /// `engines_and_a_muted_piano`.
 const PIANO_SECTION: u8 = 0b010;
 

@@ -56,6 +56,8 @@ mod farfisa_wheels;
 mod firmware_bank;
 mod firmware_parts;
 mod globals;
+#[cfg(test)]
+mod image_word_tests;
 mod keyclick;
 mod lane_mix;
 pub(crate) mod output_level;
@@ -262,6 +264,7 @@ pub struct OrganLayer {
     /// Organ Vibrato-Enable level 1: the firmware bank runs the detuned table
     /// (`DETUNE_CENTS`, +-1.9 cent rms ensemble copies) instead of the exact 12-TET one. VERIFIED
     /// table selection, default off.
+    /// Check of the two tables: `detune_table_equals_the_captured_increments`.
     pub detuned_copies: bool,
     /// Whether the bank table and lane gains follow `scanner_mode` with the firmware smoother and
     /// stereo lanes (`Firmware`, default) or only `detuned_copies` with instant mono mixing

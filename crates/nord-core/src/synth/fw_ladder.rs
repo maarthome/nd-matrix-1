@@ -19,10 +19,12 @@ use super::fw_ladder_tables::{ROW0, ROW1, ROW2, ROW4, SHAPER};
 use crate::fx::CANON_RATE_HZ;
 
 /// VERIFIED: image words `DM(0xC28F6 / 0xC28F4 / 0xC28F8)` (`h0 = -h1`, `h1`, `h2` of the DC blocker),
-/// the operands of the listing `0x24A98C..0x24A9C0`, checked by the oracle (words equal).
+/// the operands of the listing `0x24A98C..0x24A9C0`, checked by the oracle (words equal) and
+/// against the image by `ladder_words_and_rows_equal_the_org_image`.
 const H1: f32 = 0.999_457_4;
 const H2: f32 = -0.998_914_84;
-/// VERIFIED: `DM(0xC28DA) = 0.25`, the scale of the resonance in `kf`.
+/// VERIFIED: `DM(0xC28DA) = 0.25`, the scale of the resonance in `kf` (test
+/// `ladder_words_and_rows_equal_the_org_image`).
 const KF_SCALE: f32 = 0.25;
 
 /// Coefficients of one call (the words `-18, -16, -14, -12` of the frame).
@@ -366,5 +368,22 @@ mod tests {
             );
             assert!((old - native).abs() > 1.0, "{cut}: control {old} {native}");
         }
+    }
+    #[test]
+    fn rows_and_shaper_equal_the_image_words() {
+        use crate::dsp_image::synth_words as fw;
+        use crate::synth::fw_ladder_tables::{ROW0, ROW1, ROW2, ROW4, SHAPER};
+        fw::with_core(fw::ORG_CORE2, |m| {
+            for (base, row) in [(0, ROW0), (129, ROW1), (258, ROW2), (516, ROW4)] {
+                for (i, w) in row.iter().enumerate() {
+                    assert_eq!(m.dm(0xC08E3 + base + i as u32), *w, "row +{base} word {i}");
+                }
+            }
+            for (i, w) in SHAPER.iter().enumerate() {
+                assert_eq!(m.dm(0xC02DE - 512 + i as u32), *w, "shaper {i}");
+            }
+            assert_eq!(m.dm(0xC28F4), H1.to_bits());
+            assert_eq!(m.dm(0xC28DA), KF_SCALE.to_bits());
+        });
     }
 }
