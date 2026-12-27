@@ -83,6 +83,7 @@ fn drawbar(value: u8, is_white: bool) -> impl Fn(&mut Ui) {
             footage: "8'",
             is_white,
             height: 70.0,
+            leds: 0,
             id: None,
         }
         .show(ui);

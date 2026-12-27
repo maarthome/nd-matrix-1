@@ -76,6 +76,7 @@ Ladder
 Layer power
 Level
 Live
+Mic Wide
 Mod Wheel
 Mst Clk
 No Piano Sample Loaded
@@ -104,7 +105,7 @@ Soft
 Spring
 Sqr
 Stage
-Stop
+Stop Mode
 Sus
 Sync
 Synth

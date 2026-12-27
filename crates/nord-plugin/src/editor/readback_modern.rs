@@ -37,6 +37,7 @@ pub fn sync_modern_from_params(
     sync_synth_layer_modes(idx, modern, s);
     sync_synth_layer_knobs(idx, modern);
     sync_organ_chips(idx, modern, s);
+    super::readback_organ::sync_organ_from_params(idx, modern, s);
     sync_strip_chips(idx, modern, s);
     sync_synth_chips(idx, modern);
     sync_extern(idx, s);

@@ -278,6 +278,14 @@ fn organ_captions_and_chips_form_columns() {
             );
             assert!(text.right() < chip_rect.left(), "{width}: {caption}");
         }
+        // The Rotary chips are two lines in the chip column; a third line would push the Synth
+        // bay out of the plugin window.
+        s.row(&["Slow", "Fast", "Stop Mode"], None);
+        s.row(&["Organ", "Mic Wide"], None);
+        assert!(
+            (s.one("Organ").left() - column).abs() <= TOLERANCE,
+            "{width}"
+        );
         // Drive sits beside the two rows it belongs to, centred on the pair.
         let (drive, model, rotary) = (s.one("Drive"), s.one("B3"), s.one("Slow"));
         assert!(drive.center().y >= model.top() && drive.center().y <= rotary.bottom());

@@ -206,12 +206,14 @@ pub fn drawbar_slider(
     footage: &str,
     is_white: bool,
     height: f32,
+    leds: u8,
 ) -> bool {
     let edited = c::Drawbar {
         value: *value,
         footage,
         is_white,
         height,
+        leds,
         id: None,
     }
     .show(ui)
@@ -268,7 +270,7 @@ mod tests {
                     true,
                 );
                 vertical_fader(ui, &mut fader, ACCENT_PIANO, 70.0);
-                drawbar_slider(ui, &mut db, "8'", true, 70.0);
+                drawbar_slider(ui, &mut db, "8'", true, 70.0, 3);
                 synth_scope(ui, 0.6, 0.25, 0.5, "ANALOG");
             });
         });

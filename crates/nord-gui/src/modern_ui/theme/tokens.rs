@@ -28,7 +28,7 @@ pub const TOOLBAR_HEIGHT: f32 = 26.0;
 /// Knob diameter in the effect cards, so the labels of one card row share a baseline.
 pub const KNOB_SMALL: f32 = 24.0;
 /// Width of the caption column in front of a row of chips.
-pub const CAPTION_WIDTH: f32 = 70.0;
+pub const CAPTION_WIDTH: f32 = 58.0;
 pub const LAYER_LETTER: Vec2 = Vec2::new(20.0, 18.0);
 pub const ZONE_BUTTON: Vec2 = Vec2::new(15.0, 16.0);
 pub const FLAG_BUTTON: Vec2 = Vec2::new(20.6, 16.0);
