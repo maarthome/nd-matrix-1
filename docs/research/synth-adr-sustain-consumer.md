@@ -23,7 +23,7 @@ The floor is VERIFIED on the chain output. It was never VERIFIED as an audible g
 | Oracle | Result |
 |---|---|
 | ORG core 2 (`sharc-sys`) | the amp chain `DM(F-20)` follows the records. The output stage that would read it is not installed ([synth-e2e-oracle-vs-native](synth-e2e-oracle-vs-native.md) s3) |
-| LLE, `--synth-tap` | the ARM sends the program's envelope words (attack `0xF9000000`, decay `0xEA000000` / `0xFD194500` at `0xE001A..B`). The tapped audio is flat within 0.3 dB from 20 ms to 2 s for decay 288 ms and 1.2 s, and from the first block for a 600 ms attack. The tap is before the amp envelope |
+| LLE, `--synth-tap` | the ARM sends the program's envelope words (attack `0xF9000000`, decay `0xEA000000` / `0xFD000000` at `0xE001A..B`). The tapped audio is flat within 0.3 dB from 20 ms to 2 s for decay 288 ms and 1.2 s, and from the first block for a 600 ms attack. The tap is before the amp envelope |
 | LLE, main output | silent: the synth is not routed to it |
 
 So no local oracle observes the amp gain. Neither keeping nor removing the floor can be verified against one.

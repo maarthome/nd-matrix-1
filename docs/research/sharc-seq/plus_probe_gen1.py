@@ -59,7 +59,7 @@ for cond,cn in ((0,'eq'),(31,'true')):
                 ov={'astat':(0x1<<0)|(rnd.getrandbits(32)&~0x4)} if cond==0 else {}
                 add('shift','if %s %s data=%03X'%(cn,on,d),shw(cond,op,d),mode,ov)
 add('shift','orig eq lshift 0x100','02000F80000C',0x010000,{'astat':0x761C8CE1,'r12':0x0000FFFF})
-add('shift','orig eq fext','02000ED1945C',0x010000,{'astat':0x761C8CE1,'r12':0x0982C001})
+add('shift','orig eq fext','02000ED0000C',0x010000,{'astat':0x761C8CE1,'r12':0x0982C001})
 # G7 LW to system registers
 names7={0x76:'astatx',0x77:'astaty',0x78:'stkyx',0x79:'stkyy'}
 for u in (0x76,0x77,0x78,0x79):

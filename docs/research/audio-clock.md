@@ -88,7 +88,7 @@ CCLK of an ADSP-2157x is `CLKIN * 20`. If those chips share the 22.222 MHz input
 ## 6. ARM side
 
 - **24 MHz** (`0x016E3600`) is the only clock integer in the ARM image: three pool words (v1.68 `0xC0050370`, `0xC00698F4`, `0xC029EE84`), the timer divisor of the 24 kHz tick ([arm-tick-timers](arm-tick-timers.md), D130). The board's 24 MHz input stays ASSUMED.
-- The ARM image holds the AM1705 peripheral literals of its board support code (PLL0 `0x01C11000` at `0xC0067170` and `0xC006D20C`, PSC0, PSC1, SYSCFG0, SPI0, SPI1, I2C0, GPIO, UART1, UART2); `bank1` holds PLL0 and the 24 MHz constant too. A scan for McASP (`0x01D19450`) finds no base literal. SPI1 is the DSP link ([arm-dsp-protocol](arm-dsp-protocol.md)) and a channel scanner (section 11). The converter routes through the ARM's other buses and its own audio port are section 8. The converters' `MCLK / fs` ratio (the 512 above) stays ASSUMED.
+- The ARM image holds the AM1705 peripheral literals of its board support code (PLL0 `0x01C11000` at `0xC0067170` and `0xC006D20C`, PSC0, PSC1, SYSCFG0, SPI0, SPI1, I2C0, GPIO, UART1, UART2); `bank1` holds PLL0 and the 24 MHz constant too. A scan for McASP (`0x01D00000`) finds no base literal. SPI1 is the DSP link ([arm-dsp-protocol](arm-dsp-protocol.md)) and a channel scanner (section 11). The converter routes through the ARM's other buses and its own audio port are section 8. The converters' `MCLK / fs` ratio (the 512 above) stays ASSUMED.
 - **The ARM does not hold `MASTER` as a number**: it holds `F` and `F / 2`, `2 F` only. `44.444 MHz` is the reading `F * 1024`.
 
 ## 7. Comparison and consumers
