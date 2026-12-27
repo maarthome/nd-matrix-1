@@ -1,10 +1,14 @@
 //! Synth engine bay (Violet): 3 layers, live scope, Osc & Filter / Env & LFO / Arp & Gate tabs.
 
 mod arp;
+mod arp_menu;
 mod env_lfo;
 mod extern_row;
+mod filter_env;
 mod osc_filter;
 mod strip;
+mod time_knob;
+mod voice_row;
 
 use super::{bay_card, header};
 use crate::audio::{AudioCommand, AudioHandle, SynthEdit, SynthParam, SynthTarget};
@@ -137,6 +141,10 @@ pub fn render_synth_bay(
                         SynthSubTab::ArpGate => arp::show,
                     };
                     tab(ui, modern, audio, &mut v, sf, morph);
+                    if modern.synth_sub_tab == SynthSubTab::OscFilter {
+                        filter_env::show(ui, modern, audio, &mut v, sf, morph);
+                        voice_row::show(ui, modern, audio, &mut v, sf);
+                    }
                 });
             });
         });
