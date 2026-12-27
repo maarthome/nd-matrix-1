@@ -260,6 +260,7 @@ mod tests {
         let (mut cb, tx) = callback(2);
         let (out, messages) = super::super::midi_out::midi_out_queue();
         cb = cb.with_midi_out(Some(out));
+        cb.engine.extern_out.panel_octave = true;
         let extern_on = SynthEdit::Extern { layer: 0, on: true };
         let octave = SynthEdit::Param(SynthTarget::Layer(0), SynthParam::Octave(1));
         for edit in [extern_on, octave] {

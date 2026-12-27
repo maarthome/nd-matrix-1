@@ -635,6 +635,8 @@ pub struct FirmwareOptions {
     pub synth_restrike: bool,
     /// `--pedal-follows-panel`: `TripleState::panel_follows` (ASSUMED, opt-in).
     pub pedal_follows_panel: bool,
+    /// `--extern-octave-shift`: `ExternState::panel_octave` (ASSUMED, opt-in, D1929).
+    pub extern_octave: bool,
     /// `--piano-unison-fw`: `PianoLayer::firmware_unison` (opt-in, needs the firmware piano
     /// level law; not part of `--firmware-all`).
     pub piano_unison: bool,
@@ -1126,6 +1128,7 @@ impl Default for FirmwareOptions {
             sustain_hold: false,
             synth_restrike: false,
             pedal_follows_panel: false,
+            extern_octave: false,
             piano_unison: false,
             piano_type_gating: false,
             piano_pedal_voices: true,
@@ -1447,6 +1450,7 @@ impl FirmwareOptions {
             sustain_hold: false,
             synth_restrike: false,
             pedal_follows_panel: false,
+            extern_octave: false,
             piano_unison: false,
             piano_type_gating: false,
             piano_pedal_voices: true,
@@ -1885,6 +1889,7 @@ impl FirmwareOptions {
         o.sustain_hold |= has("--firmware-sustain-hold");
         o.synth_restrike |= has("--firmware-synth-restrike");
         o.pedal_follows_panel |= has("--pedal-follows-panel");
+        o.extern_octave |= has("--extern-octave-shift");
         o.piano_type_gating |= has("--piano-type-gating");
         o.piano_pedal_voices |= has("--firmware-piano-pedal-voices");
         if has("--legacy-piano-pedal-voices") {
@@ -2369,6 +2374,7 @@ impl FirmwareOptions {
             self.synth_restrike,
             self.pedal_follows_panel,
         );
+        engine.extern_out.panel_octave = self.extern_octave;
         engine.piano_a.type_gating = self.piano_type_gating;
         engine.piano_b.type_gating = self.piano_type_gating;
         engine.piano_a.firmware_pedal_voices = self.piano_pedal_voices;
@@ -2580,6 +2586,7 @@ impl FirmwareOptions {
             self.synth_restrike,
             self.pedal_follows_panel,
         );
+        engine.extern_out.panel_octave = self.extern_octave;
         engine.piano_a.type_gating = self.piano_type_gating;
         engine.piano_b.type_gating = self.piano_type_gating;
         engine.piano_a.firmware_pedal_voices = self.piano_pedal_voices;
@@ -3285,6 +3292,7 @@ impl FirmwareOptions {
             (self.sustain_hold, "sustain-hold"),
             (self.synth_restrike, "synth-restrike"),
             (self.pedal_follows_panel, "pedal-follows-panel"),
+            (self.extern_octave, "extern-octave-shift"),
         ] {
             if on {
                 parts.push(name.into());

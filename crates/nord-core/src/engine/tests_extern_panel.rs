@@ -63,3 +63,25 @@ fn gate_mode_does_not_change_what_an_extern_layer_sends() {
         vec![MidiOut::note_on(12, 60, 90), MidiOut::note_off(12, 60)]
     );
 }
+
+#[test]
+fn the_panel_octave_shift_moves_extern_notes_only_when_opted_in() {
+    let parse = |args: &[&str]| {
+        let args: Vec<String> = args.iter().map(|a| a.to_string()).collect();
+        crate::render_opts::FirmwareOptions::from_args(&args).unwrap()
+    };
+    let on = parse(&["--extern-octave-shift"]);
+    assert!(on.summary().contains("extern-octave-shift"));
+    for (options, sent) in [(parse(&[]), 60), (on, 72)] {
+        let mut e = engine();
+        options.apply_exact(&mut e);
+        e.synth_a.octave_offset = 1;
+        note(&mut e, true, 60);
+        e.synth_a.octave_offset = -1;
+        note(&mut e, false, 60);
+        assert_eq!(
+            drain(&mut e),
+            vec![MidiOut::note_on(12, sent, 90), MidiOut::note_off(12, sent)]
+        );
+    }
+}
