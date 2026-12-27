@@ -11,6 +11,9 @@ use super::spi_boot::{self, SpiBoot};
 use super::{AccessLog, Bus};
 use crate::core::Core;
 
+/// First normal-word address above the internal memory spaces (SRAM words and short words).
+const EXTERNAL_BASE: u32 = 0x20_0000;
+
 /// [`Bus`] onto the data memory of a core (SRAM, device store).
 struct CoreBus<'a>(&'a mut Core);
 
@@ -54,6 +57,22 @@ impl Core {
                 self.raise_interrupt(v);
             }
         }
+    }
+
+    /// Feeds words to the LP1 link port, the receive side of the ARM's parameter writes (no-op
+    /// without [`Core::enable_sc57x`]).
+    pub fn sc57x_feed_lp1(&mut self, words: &[u32]) {
+        let Some(mut p) = self.periph.take() else {
+            return;
+        };
+        if let Some(s) = p.sc57x.as_mut() {
+            s.lp1.rx.extend(words.iter().copied());
+            s.run_dma(&mut CoreBus(self));
+            for v in s.take_irqs() {
+                self.raise_interrupt(v);
+            }
+        }
+        self.periph = Some(p);
     }
 
     /// Feeds ARM-master words to SPI2 (no-op without [`Core::enable_sc57x`]).
@@ -210,7 +229,8 @@ impl Core {
     }
 
     /// Whether a model or the census looks at `addr`: the system range, plus the IOP window when
-    /// the range-transfer model or the census is on.
+    /// the range-transfer model or the census is on, plus every address above the internal memory
+    /// (the delay window among them) when the census is on.
     #[inline]
     pub(in crate::core) fn periph_claims(&self, addr: u32) -> bool {
         Self::periph_range(addr)
@@ -222,6 +242,7 @@ impl Core {
                         || p.epchain.is_some()
                         || p.iir_accel.is_some()
                 }))
+            || (addr >= EXTERNAL_BASE && self.periph.as_ref().is_some_and(|p| p.log.is_some()))
     }
 
     /// Register read through the models (`None` = not modelled or scripted by `--dev`).
@@ -396,6 +417,47 @@ mod tests {
         }
         assert_eq!(c.dm_read(0x2000_7004), Ok(6));
         assert_eq!(c.dm_read(0x3108_945C), Ok(79));
+    }
+
+    #[test]
+    fn the_census_records_the_delay_window_without_changing_it() {
+        let mut c = Core::new(&[]);
+        c.enable_access_log();
+        c.dm_write(0x0800_4000, 7).unwrap();
+        assert_eq!(c.dm_read(0x0800_4000), Ok(7));
+        let log = c.access_log().unwrap();
+        let (addr, a) = log.entries().next().unwrap();
+        assert_eq!((addr, a.reads, a.writes), (0x0800_4000, 1, 1));
+    }
+
+    #[test]
+    fn a_link_port_frame_is_stored_by_dma_and_raises_nothing() {
+        let mut c = Core::new(&[]);
+        c.sc57x_feed_lp1(&[1]); // no model: nothing happens
+        c.enable_sc57x(0);
+        // one-word ring as the images build it: descriptors {next, ADDRSTART}; the first word is
+        // stored into the third descriptor's ADDRSTART, so the third word goes where it points
+        let l2 = [
+            0x2000_4198,
+            0x2000_41A4,
+            0x2000_41A0,
+            0x2000_41A8,
+            0x2000_4190,
+            0x2000_41A8,
+        ];
+        for (k, w) in l2.into_iter().enumerate() {
+            c.dm_write(0x2000_4190 + 4 * k as u32, w).unwrap();
+        }
+        for (a, v) in [
+            (0x30FF_F080, 0x2000_4190),
+            (0x30FF_F08C, 1),
+            (0x30FF_F088, 0x1_4223),
+        ] {
+            c.dm_write(a, v).unwrap();
+        }
+        c.sc57x_feed_lp1(&[0x2000_7000, 0, 42]);
+        assert_eq!(c.dm_read(0x2000_7000), Ok(42));
+        assert_eq!(c.irq.irptl & 1 << 15, 0, "no P4I");
     }
 
     #[test]

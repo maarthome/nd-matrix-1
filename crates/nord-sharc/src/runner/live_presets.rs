@@ -31,8 +31,12 @@ pub struct Preset {
 /// `ADSP_21571.h` in `docs/research/dsp-boot-gate-registers.md`: `0x3108D008` = `CGU0_STAT` 5
 /// (`PLLEN | PLOCK`, the value the firmware compares with), `0x3108C06C` = `RCU0_MSG` `0x400`
 /// (`C2IDLE`), `0x3108C00C` = `RCU0_CRSTAT` 4 (`CR2`); `0x28AC0380` is Core 2's `DM(0xB00E0)` seen
-/// through the SHARC1 L1 window `0x28800000` (CCES `address_translation.h`; VERIFIED alias, the
-/// value 1 stands in for the peer's store, ASSUMED).
+/// through the SHARC1 L1 window `0x28800000`. The gate address and value are VERIFIED by the run
+/// test below; the gate names and the alias meaning are EMPIRICAL (read from CCES `ADSP_21571.h`
+/// and `address_translation.h`; restore VERIFIED by comparing the headers under a test). The value
+/// 1 stands in for the peer's store, ASSUMED.
+/// Entry, poll loop, mailbox and gates are checked on the images by `runner::listing_checks` and
+/// `every_preset_boots_its_real_image_and_finishes_its_passes` (`NS4_LLE_DIR`).
 pub fn pno_preset() -> Preset {
     Preset {
         entry: 0x12_1007,
@@ -55,12 +59,16 @@ pub fn pno_preset() -> Preset {
 }
 
 /// The organ-program start-up, shared with `sharc-sys` (its defaults are built from this value, so
-/// the two cannot drift). VERIFIED: ORG core 2 runs 16,575 idle passes under it (`org-system-run.md`,
-/// `synth-e2e-oracle-vs-native.md`): entry `0x125C88`, poll loop `0x125DDF`, mailbox `0xB00E2`,
-/// boot 100,000 instructions, gates `0x282C0380 = 1` and `0x3108D008 = 5`. EMPIRICAL: PNO core 2
-/// has the same loader entry `0x125C88` and idles every pass under it (`pno-jit-arm-profile.md`
-/// s5, `arm-dsp-live-link-synth.md`: 2,441 of 2,441 passes); that it is the same program is
-/// inferred from the entry and the block sizes (`dsp-image-hunt.md` s5.17).
+/// the two cannot drift). VERIFIED: entry `0x125C88`
+/// (`every_reset_vector_jumps_to_the_preset_entry`), poll loop `0x125DDF` and mailbox `0xB00E2`
+/// (`every_poll_loop_reads_its_mailbox_and_jumps_back`), gate `0x282C0380 = 1` (removing it fails
+/// `every_preset_boots_its_real_image_and_finishes_its_passes`). ASSUMED: the boot length of
+/// 100,000 instructions (5,000 passes the same test). EMPIRICAL (recorded runs, to upgrade: a test
+/// that repeats them): the gate `0x3108D008 = 5` (removing it fails no test) and the 16,575 idle
+/// passes (`org-system-run.md`, `synth-e2e-oracle-vs-native.md`). EMPIRICAL: PNO core 2 has the
+/// same loader entry `0x125C88` and idles every pass under it (`pno-jit-arm-profile.md` s5,
+/// `arm-dsp-live-link-synth.md`: 2,441 of 2,441 passes); that it is the same program is inferred
+/// from the entry and the block sizes (`dsp-image-hunt.md` s5.17).
 pub fn org_preset() -> Preset {
     Preset {
         entry: 0x12_5C88,
@@ -78,14 +86,15 @@ pub fn org_preset() -> Preset {
 }
 
 /// ORG core 1: the organ program of [`org_preset`] under the Core1 board gates (those of
-/// [`pno_preset`]), with its own mailbox and poll loop. VERIFIED: `docs/research/org-dsp-map.md`
-/// s2 (`sharc-org core1_sram.bin --flag 1=1 --boot 3000000 --trigger 0xB00E1 --idle-pc 0x125DF3`,
-/// 4,264 to 4,265 steps per pass, back in the poll loop) and the firmware-gated test
-/// `org1_preset_returns_to_its_poll_loop_on_a_real_image` (20 of 20 passes idle, 4,265 steps,
-/// recorded in `docs/research/lle4-live-audio.md`).
+/// [`pno_preset`]), with its own mailbox and poll loop. VERIFIED: the firmware-gated test
+/// `org1_preset_returns_to_its_poll_loop_on_a_real_image` (20 of 20 passes idle, 4,200 to 4,400
+/// steps). EMPIRICAL (recorded runs): 4,264 to 4,265 steps per pass (`docs/research/org-dsp-map.md`
+/// s2, `docs/research/lle4-live-audio.md`; restore VERIFIED by asserting the exact count).
 /// Under [`org_preset`] this core never returns to a poll loop: it spins on the Core1 gate word
-/// `DM(0x3108C06C)` (732,904 reads in 2,000,000 steps) because that gate is missing there. VERIFIED
-/// (`docs/research/dsp-boot-gate-registers.md`): that word is `RCU0_MSG` and the tested bit is 10,
+/// `DM(0x3108C06C)` (732,904 reads in 2,000,000 steps) because that gate is missing there. That the core
+/// needs the gate is VERIFIED (`org1_preset_returns_to_its_poll_loop_on_a_real_image`). EMPIRICAL
+/// (`docs/research/dsp-boot-gate-registers.md`, CCES header; restore VERIFIED by comparing the
+/// header under a test): that word is `RCU0_MSG` and the tested bit is 10,
 /// `C2IDLE`, which Core 2 raises on the real chip when its start-up is done.
 /// EMPIRICAL: a pass is started through the mailbox like Core2; `--irq 15:1` (the P4I receive
 /// interrupt of Core1) runs 4,276 steps and is also idle, the difference is the interrupt
@@ -112,8 +121,11 @@ pub fn org1_preset() -> Preset {
 }
 
 /// The SY1SY2 start-up of the `sharc-ref` scenarios (`sy_isr_refill.scn`): `warmup 0x1c0b2d
-/// 100000 flag12=1`. VERIFIED: the image reaches its idle loop and runs 400 audio interrupts
-/// under it (`sy-smp-audio.md` s2); it has no poll loop, so `idle_pc` and `trigger` are unused.
+/// 100000 flag12=1`. VERIFIED: the image boots and finishes its passes under it
+/// (`every_preset_boots_its_real_image_and_finishes_its_passes`, entry in
+/// `every_reset_vector_jumps_to_the_preset_entry`). EMPIRICAL: 400 audio interrupts
+/// (`sy-smp-audio.md` s2, recorded run; to upgrade: a test that runs them); it has no poll loop, so
+/// `idle_pc` and `trigger` are unused.
 pub fn sy_preset() -> Preset {
     Preset {
         entry: 0x1C_0B2D,
@@ -131,8 +143,11 @@ pub fn sy_preset() -> Preset {
 }
 
 /// The SMP start-up of the `smp_voice_ref` scenarios (`warmup 0x1c11e0 100000 flag12=1`,
-/// `poke 0x5201 0x40`, `fifo 0x92196`), VERIFIED against the oracle runs of `smp-voice.md` s5.
-/// ASSUMED: the ARM-driven image needs nothing more than the scenarios gave it.
+/// `poke 0x5201 0x40`, `fifo 0x92196`). VERIFIED: entry
+/// (`every_reset_vector_jumps_to_the_preset_entry`) and status word (a zero fails
+/// `every_preset_boots_its_real_image_and_finishes_its_passes`). EMPIRICAL: agreement with the
+/// oracle runs of `smp-voice.md` s5 (to upgrade: a test that repeats them). ASSUMED: the ARM-driven
+/// image needs nothing more than the scenarios gave it.
 pub fn smp_preset() -> Preset {
     Preset {
         entry: super::live_smp::ENTRY,
@@ -143,8 +158,8 @@ pub fn smp_preset() -> Preset {
 }
 
 /// Preset of one FX core from its descriptor (entry, poll loop, mailbox, gates, FLAG1, receive
-/// interrupt), the values `sharc-fxlive` boots with (`fx-oracle-live.md` s2, VERIFIED from the
-/// listings). The boot length is the `sharc-fxlive` default; ASSUMED enough for both cores.
+/// interrupt), the values `sharc-fxlive` boots with (`fx-oracle-live.md` s2; tags per field in
+/// [`FxCore`]). The boot length is the `sharc-fxlive` default; ASSUMED enough for both cores.
 fn fx_preset(fx: FxCore) -> Preset {
     Preset {
         entry: fx.entry,
@@ -188,7 +203,8 @@ pub fn preset_named(name: &str) -> Option<Preset> {
 /// Boots `data` with `preset` (peripheral models attached first, as `sharc-sys` does).
 pub fn boot_core(data: &[u8], preset: &Preset, periph: &PeriphOpts) -> Result<Core, String> {
     let mut core = Core::new(data);
-    // ADSP-2148x: the SRU registers start at their hardware reset routing (VERIFIED: `docs/research/sharc-sru-model.md` s4).
+    // ADSP-2148x: the SRU registers start at their hardware reset routing (EMPIRICAL: from the CCES
+    // XML, `docs/research/sharc-sru-model.md` s4; to upgrade: regenerate with CCES).
     // Seeded before `attach`, so a census does not count it as firmware writes.
     if preset.sy {
         core.seed_sru_reset();
@@ -262,11 +278,11 @@ mod tests {
     fn org1_preset_returns_to_its_poll_loop_on_a_real_image() {
         use super::super::pass::{run_pass, PassConfig, PassEnd};
         let Ok(dir) = std::env::var("NS4_LLE_DIR") else {
-            eprintln!("SKIPPED: NS4_LLE_DIR not set (ORG core 1 image)");
+            nord_testskip::skip("NS4_LLE_DIR not set (ORG core 1 image)");
             return;
         };
         let Ok(data) = std::fs::read(std::path::Path::new(&dir).join("ORG/core1_sram.bin")) else {
-            eprintln!("SKIPPED: {dir}/ORG/core1_sram.bin missing");
+            nord_testskip::skip(format_args!("{dir}/ORG/core1_sram.bin missing"));
             return;
         };
         let p = org1_preset();
@@ -300,6 +316,46 @@ mod tests {
             irq: None,
         };
         assert_ne!(run_pass(&mut c, &cfg).end, PassEnd::Idle);
+    }
+
+    /// Boots every preset on its real image (`NS4_LLE_DIR`, never committed) and runs passes: a
+    /// wrong entry, poll loop, mailbox or gate word keeps the core from coming back.
+    #[test]
+    fn every_preset_boots_its_real_image_and_finishes_its_passes() {
+        use super::super::pass_sched::{Engine, PassJob};
+        let Ok(dir) = std::env::var("NS4_LLE_DIR") else {
+            nord_testskip::skip("NS4_LLE_DIR not set (firmware images)");
+            return;
+        };
+        for (name, file) in [
+            ("pno", "PNO/core1_sram.bin"),
+            ("org", "ORG/core2_sram.bin"),
+            ("org", "PNO/core2_sram.bin"),
+            ("fx1", "FX/core1_sram.bin"),
+            ("fx2", "FX/core2_sram.bin"),
+            ("sy", "SY/core1_sram.bin"),
+            ("smp", "SMP/core1_sram.bin"),
+        ] {
+            let Ok(data) = std::fs::read(std::path::Path::new(&dir).join(file)) else {
+                nord_testskip::skip(format_args!("{dir}/{file} missing"));
+                continue;
+            };
+            let p = preset_named(name).unwrap();
+            // the peripheral models `nord_lle::load::periph_for` attaches
+            let periph = PeriphOpts {
+                epdma: matches!(name, "pno" | "org"),
+                epchain: p.smp,
+                sharc_plus: !p.sy,
+                ..PeriphOpts::default()
+            };
+            let core = boot_core(&data, &p, &periph).unwrap_or_else(|e| panic!("{file}: {e}"));
+            let mut job = PassJob::from_preset(name, core, &p, vec![], Engine::Interp);
+            let mut next = 0;
+            for pass in 0..8 {
+                job.before_pass(pass, &mut next).unwrap();
+                assert!(job.run_pass().1, "{name} on {file}: pass {pass}");
+            }
+        }
     }
 
     #[test]

@@ -30,6 +30,8 @@ pub enum PianoEdit {
     LayerCategory { layer: u8, category: PianoCategory },
     /// TIMBRE of one layer (host `pianox_timbre_{n}` override).
     LayerTimbre { layer: u8, timbre: PianoTimbre },
+    /// Clav pick-up EQ rocker of one layer (`PianoLayer::set_timbre_rocker`).
+    LayerRocker { layer: u8, rocker: u8 },
     /// KB TOUCH of one layer (host `pianox_touch_{n}` override).
     LayerTouch { layer: u8, touch: VelocityTouch },
     /// STRING RES, applied to both layers.
@@ -119,6 +121,9 @@ impl PianoEdit {
             }
             Self::LayerCategory { layer, category } => layer_mut(engine, layer).category = category,
             Self::LayerTimbre { layer, timbre } => layer_mut(engine, layer).set_timbre(timbre),
+            Self::LayerRocker { layer, rocker } => {
+                layer_mut(engine, layer).set_timbre_rocker(rocker)
+            }
             Self::LayerTouch { layer, touch } => layer_mut(engine, layer).touch = touch,
             Self::StringRes(on) => {
                 engine.piano_a.string_resonance_enabled = on;
@@ -167,6 +172,18 @@ mod tests {
 
     fn eng() -> Stage4Engine {
         Stage4Engine::new(48_000.0)
+    }
+
+    #[test]
+    fn the_clav_rocker_targets_one_layer() {
+        let mut e = Stage4Engine::new(48_000.0);
+        PianoEdit::LayerRocker {
+            layer: 1,
+            rocker: 5,
+        }
+        .apply(&mut e);
+        assert_eq!(e.piano_b.timbre_rocker, Some(5));
+        assert_eq!(e.piano_a.timbre_rocker, None);
     }
 
     #[test]

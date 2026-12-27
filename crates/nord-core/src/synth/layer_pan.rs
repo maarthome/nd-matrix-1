@@ -4,7 +4,7 @@
 use super::SynthLayer;
 
 /// Ends of the firmware pan range. VERIFIED: the range of `Edt_SynCom_kLayerPanSynA..C`
-/// (`docs/research/data/arm-edit-params.csv`).
+/// (`docs/research/arm-edit-params.csv`). Check: `the_pan_range_is_that_of_the_edit_table`.
 pub const LAYER_PAN_MAX: i8 = 60;
 
 /// The pan position of the stored 7-bit field: two's complement, held to the panel range.
@@ -12,6 +12,9 @@ pub const LAYER_PAN_MAX: i8 = 60;
 /// VERIFIED (run): raw 4 / 32 / 96 / 124 move the LLE output by +4 / +32 / -32 / -4 steps of the
 /// gain table (`docs/research/synth-layer-pan.md`). Values beyond +-60 are not written by the
 /// instrument (ASSUMED: held to the range).
+/// Checks: `the_stored_field_is_signed` (field to position) and
+/// `the_gains_equal_the_captured_arm_words` (position to gain); the LLE output itself is rerun by
+/// `tools/synth_layer_pan_probe.py`.
 pub fn layer_pan_position(raw: u8) -> i8 {
     let signed = if raw & 0x40 != 0 {
         i16::from(raw & 0x7F) - 128
@@ -31,7 +34,7 @@ pub fn layer_pan_raw(position: i8) -> u8 {
 ///
 /// VERIFIED: `(1 - x)(1 + x / 3)` and `(1 + x)(1 - x / 3)` with `x = position / 60` give the two
 /// ARM gain words `DM(0xC1390 / 0xC1391)` at every position
-/// (`docs/research/data/synth-knob-laws.csv`, test `the_gains_equal_the_captured_arm_words`).
+/// (`tools/arm_edit_knobs.py`, `kLayerPanSynA`; test `the_gains_equal_the_captured_arm_words`).
 #[inline]
 pub fn layer_pan_gains(position: i8) -> (f32, f32) {
     let x = f32::from(position) / f32::from(LAYER_PAN_MAX);
@@ -55,8 +58,6 @@ impl SynthLayer {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    const CSV: &str = include_str!("../../../../docs/research/data/synth-knob-laws.csv");
 
     #[test]
     fn the_stored_field_is_signed() {
@@ -94,23 +95,22 @@ mod tests {
 
     #[test]
     fn the_gains_equal_the_captured_arm_words() {
-        for (address, lane) in [("0xc1390", 0), ("0xc1391", 1)] {
-            let row = CSV
-                .lines()
-                .find(|l| l.contains("kLayerPanSynA") && l.split(',').nth(3) == Some(address))
-                .expect("row");
-            let quoted: Vec<&str> = row.split('"').collect();
-            let positions = quoted[1].split(',').map(|v| v.parse::<i8>().unwrap());
-            let words = row.rsplit(',').next().unwrap().split_whitespace();
-            let mut seen = 0;
-            for (p, w) in positions.zip(words) {
-                let want = f32::from_bits(u32::from_str_radix(&w[2..], 16).unwrap());
-                let got = layer_pan_gains(p);
-                let got = if lane == 0 { got.0 } else { got.1 };
-                assert!((got - want).abs() < 1e-5, "{address} at {p}: {got} {want}");
-                seen += 1;
-            }
-            assert_eq!(seen, 120);
+        use super::super::tests_capture_digest::digest;
+        // The ARM words are the f64 laws rounded once, at every position but 0 (not captured).
+        let positions = || (-LAYER_PAN_MAX..=LAYER_PAN_MAX).filter(|p| *p != 0);
+        let arm = |p: i8, lane: usize| {
+            let x = f64::from(p) / f64::from(LAYER_PAN_MAX);
+            let gains = [(1.0 - x) * (1.0 + x / 3.0), (1.0 + x) * (1.0 - x / 3.0)];
+            gains[lane] as f32
+        };
+        let words = (0..2).flat_map(|lane| positions().map(move |p| arm(p, lane).to_bits()));
+        assert_eq!(digest(words), 0x1984_29B8_1055_822D);
+        for p in positions() {
+            let (l, r) = layer_pan_gains(p);
+            assert!(
+                (l - arm(p, 0)).abs() < 1e-5 && (r - arm(p, 1)).abs() < 1e-5,
+                "{p}"
+            );
         }
     }
 
@@ -129,5 +129,32 @@ mod tests {
         assert!(render(true, 60).iter().all(|f| f[0] == 0.0));
         assert!(render(true, -60).iter().all(|f| f[1] == 0.0));
         assert!(render(true, 60).iter().any(|f| f[1] != 0.0));
+    }
+
+    #[test]
+    fn the_pan_range_is_that_of_the_edit_table() {
+        let csv = include_str!("../../../../docs/research/arm-edit-params.csv");
+        for name in ["SynA", "SynB", "SynC"].map(|l| format!("Edt_SynCom_kLayerPan{l}")) {
+            let row = csv.lines().find(|r| r.split(',').nth(3) == Some(&name));
+            let mut range = row.expect("row").split(',').skip(4);
+            let max = i32::from(LAYER_PAN_MAX);
+            assert_eq!(range.next().unwrap().parse::<i32>(), Ok(-max), "{name}");
+            assert_eq!(range.next().unwrap().parse::<i32>(), Ok(max), "{name}");
+        }
+    }
+
+    #[test]
+    fn the_range_is_the_firmware_edit_range() {
+        const PARAMS: &str = include_str!("../../../../docs/research/arm-edit-params.csv");
+        for name in ["A", "B", "C"] {
+            let name = format!(",Edt_SynCom_kLayerPanSyn{name},");
+            let row = PARAMS.lines().find(|l| l.contains(&name)).unwrap();
+            let cell = |k: usize| row.split(',').nth(k).unwrap().parse::<i8>().unwrap();
+            assert_eq!(
+                (cell(4), cell(5)),
+                (-LAYER_PAN_MAX, LAYER_PAN_MAX),
+                "{name}"
+            );
+        }
     }
 }

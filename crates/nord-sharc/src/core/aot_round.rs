@@ -8,7 +8,7 @@
 //! with `q` the kept bits, `rem` the discarded bits, `half = 2^(sh-1)` and `t = sticky | (q & 1)`,
 //! `rem > half || (rem == half && t)` equals `(rem + half - 1 + t) >> sh == 1`.
 //!
-//! Provenance: ASSUMED equal to `float::round_pack` by construction; VERIFIED bit-identical by the
+//! Provenance: ASSUMED equal to `float::round_pack` by construction; Tested bit-identical by the
 //! equivalence sweeps in `aot_fast.rs` and `aot_fast_sweep.rs`, which compare every `Out` field.
 use super::float::{self, overflow_value, Mode, Out};
 

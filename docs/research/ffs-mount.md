@@ -13,9 +13,10 @@ Tags follow `.agents/rules/provenance-in-code.md`.
 | Device object (`[dev + 0x10]` block bytes, `+0x14` data bytes) | `0x10000`, `0xFF80` | `0x20000`, `0x1FF00` | VERIFIED (boot dump; `find_devices` signature scan finds both SMP devices) |
 | Scan stride (flash halfwords per block) | `0x8000` | `0x10000` | VERIFIED (s21, test) |
 | Header halfwords before data | `0x40` | `0x80` | VERIFIED (data at halfword `0x80` read back by the length word, test `ffs_mount_smp`) |
+| Stream head in front of the file | 12 bytes (length, two words) | **16 bytes** (length, three words), s10 | VERIFIED |
 | Block header | halfword 0 `h0` = file id, halfword 1 `h1` = sequence, byte swapped in the array (`id << 8`) | same | VERIFIED (`sy_flash_mount.rs`, `ffs_mount_smp.rs`) |
 | Blocks of one file | keys `(id, 0..n-1)`, first block `h1 = 0`; the ARM sorts by `h0 << 16 or h1` | same | VERIFIED |
-| Stream | length (u32 LE), two zero words, file bytes; big endian halfwords from the data start of each block; group size `(len + 7 + 4 + data) / data` must equal the block count | same | VERIFIED |
+| Stream | length (u32 LE), zero words (two SY, three SMP, s10), file bytes; big endian halfwords from the data start of each block; group size `(len + 7 + 4 + data) / data` must equal the block count | same | VERIFIED |
 | Directory | none separate: the file lookup `0xC0096264` is a lower-bound search over the sorted block records (`[dir + 0x2C]` vector, `[dir + 0x10 .. + 0x14]` range) comparing `h0`; `[dir + 0x14]` counts live files' blocks | same | VERIFIED (listing `0xC00507A4`, tests) |
 | Checksum layer `0xC0097B04` | a plain **byte sum** over sector reads, not a CRC; the file's check never compares a stored sum in the mount path (a zero or modelled job result is accepted) | same | VERIFIED (listing; mount passes with the job unmodelled) |
 | Sound library volumes | the sample manager (`0xC055D9B0`) sits on the SY device | volume 0 and volume 1 managers (vtable `0xC02B06D0`) sit on the 8080 and the 112 block SMP devices | VERIFIED (object dump: manager `+8` = device) |
@@ -27,7 +28,7 @@ The one block SMP file mounted at once (its header read comes back zero and a ze
 
 | Fact | Result | Tag |
 |---|---|---|
-| ARM request | a read at byte position `p` for 12 bytes sends `DM(0xB637B) = p / 2` and `DM(0xB637C) = 3` (words); no claim word | VERIFIED (test log: position `0xFC` gives `0x7E`, `3`) |
+| ARM request | a read of `n` bytes at byte position `p` sends `DM(0xB637B) = p / 2` and `DM(0xB637C) = n / 4` (words); no claim word. The SMP stream head is 16 bytes (s10; this row first said 12) | VERIFIED (test `a_two_block_smp_file_mounts_...`: position `0x100` gives `0x80`, `4`) |
 | DSP handler | SMP image offset `0x9BEE`: reads `0xB637B`, `0xB637C`, clears the count first (`DM(0xB637C) = M0`), stages at `R7 = 0x96000`; dispatched by `IF NE CALL 0x1C0F9B` on a non-zero count | VERIFIED (listing) |
 | Checksum job | the ARM writes `DM(0x9409F) = 1` (pc `0xC02488C4` path, same code as the SY's `0xB6510`) and polls it; the SMP clears it at `0x9D9C`, list at `DM(0x940A0)`. Without the clear the boot stalls at pc `0xC0248958` | VERIFIED (listing, run) |
 | Fix | `flash_service.rs` holds the mailbox per chip (SY, SMP) and `DspReturn` serves and clears accordingly; unit tests in both files | VERIFIED (tests) |
@@ -67,6 +68,8 @@ Tests: `crates/nord-lle/tests/ffs_library_list.rs` (real `Arm0`, `eeprom-piano.b
 
 A MIDI program change (`C0 05`, tick 700, after the turn) makes the select run 3 times instead of once and the SMP get 38 messages instead of about 17, and the load op is still not called (probe, not kept as a test). The load body `0xC00BA99C` has one caller, the op dispatcher `0xC00C0444` itself, which only a virtual call reaches.
 
+**Corrected in s10:** the list add takes the piano type word at `0xA4` or the `.npno` extension, and the 148 MB file mounts.
+
 Next: find the caller of the load op (virtual dispatch, no direct `BL`; try a key/enter event after the turn and a program recall of a piano program, bean `ns4-veju`).
 
 ## 5. Version tolerance
@@ -82,7 +85,7 @@ Local oracle, v1.66, `bank0_CODE.bin` scanned as ARM code from `0xC0000000`.
 | Static scan for slot 0 virtual calls (`ldr rx,[ry]; ldr rm,[rx]; blx rm`, adjacent) | 292 sites; all hooked with `CaptureCall`, 2,500 ticks after the +3 turn | VERIFIED (throwaway probe, not kept) |
 | Triggers after the turn | MIDI note on 60 (tick 700), note on + off, program change `C0 05`, a panel `Key` (not modelled by `Arm0`, so inert) | VERIFIED |
 | Receivers seen at those sites | 100+ vtables, **none** is the manager vtable `0xC02B06D0`; `0xC00C0444` and `0xC00BA99C` never run | VERIFIED |
-| Name match | the program stores the piano name "Astoria Grand" in `eeprom-piano.bin`; files named `Astoria Grand.npno` and `Astoria Grand Stw O Lrg.npno` give list 1, select 1, load 0, same as `Synth Piano.npno` | VERIFIED (test `naming_the_file_after_...`) |
+| Name match | the stored record in `eeprom-piano.bin` is named "Astoria Grand" (that the program names its piano this way is ASSUMED); files named `Astoria Grand.npno` and `Astoria Grand Stw O Lrg.npno` give list 1, select 1, load 0, same as `Synth Piano.npno` | VERIFIED (test `naming_the_file_after_...`) |
 | Manager creation | vtable object at `0xC02B06C8` (`0xC02B06D0` is the vptr, slot 0 = `0xC00C0444`); built in `0xC00C0A04` (called once, from `0xC0249C04`), which stores each manager in the library object at `[lib + 0xA8 + 4 i]`, count `[lib + 0xA4]` | VERIFIED (listing) |
 
 Eliminated: a name mismatch, a MIDI note or program change after the select, and every adjacent-pattern slot 0 virtual call site in the image. Open: the caller reads a manager out of `[lib + 0xA8 ..]` and calls slot 0 in a compiler-scheduled sequence the adjacent scan misses, or a deferred job posts it. Next step: a data read watch on `[lib + 0xA8]` (`Hook` is pc-only today), then the readers of that word give the caller. The whole 148 MB `.npno` mount was not retried.
@@ -111,18 +114,97 @@ Local oracle, v1.66. Tests: `crates/nord-lle/tests/ffs_piano_valid.rs` (syntheti
 | Fact | Result | Tag |
 |---|---|---|
 | Validator | `0xC00B92E4` (after the extension check) reads 0x16 bytes with `0xC0094EA0(dev, id, [dev + 0x6C] + 0xC, buf, 0x16)`, compares the first word with `CNSP` (literal `0xC00BA1E4`), then the big endian version halfword at buf + 4 (accepted sets `0x423..0x42F`, `0x430`, `0x440`, `0x450`, and `0x464` for this OS, branches `0xC00B9C9C`, `0xC00B9DBC`), then 2 bytes at `[dev + 0x6C] + 0x22` and 2 at `+ 0x628` | VERIFIED (listing, Count-hook visit set) |
-| Read shift | with `CNSP` at `DEVICE_HEADER` (0xB0) the word read is the one after `CNSP` (`0xECCD6404` for the real head), so state 3; four zero bytes in front of the body give `CNSP` and a valid state. The cause (read service or the stream head) is not isolated | EMPIRICAL (`ffs_image::SMP_BODY_SHIFT`, test `a_random_body_is_broken_...` against `a_piano_with_the_version_halfwords_...`) |
+| Read shift (**explained in s10: the SMP stream head is 16 bytes**) | with `CNSP` at `DEVICE_HEADER` (0xB0) the word read is the one after `CNSP` (`0xECCD6404` for the real head), so state 3; four zero bytes in front of the body give `CNSP` and a valid state. The cause (read service or the stream head) is not isolated | EMPIRICAL (`ffs_image::SMP_BODY_SHIFT`, test `a_random_body_is_broken_...` against `a_piano_with_the_version_halfwords_...`) |
 | Version words | the real head has `0x0464` at body offsets 4, `0x16`, `0x61C` and the real 0x700 byte head is state 0 (head 0x400: state 1 "Unsupported version", head 0x700 and more: 0). A synthetic body with only those three halfwords set (`ffs_image::piano_file`, zeros elsewhere) is state 0; with only offset 4 it is state 1 | VERIFIED (runs; vendor bytes read locally, none committed) |
 | Select with state 0 | after the +3 turn the select tail-calls `0xC00A3988(core, 0, slot, arg)` (listing `0xC00AAC38`) once: it loops over 128 zone rows (`0xC00A3A5C`), does four record searches `0xC00507A4` for file id 1 and calls `0xC00B0308` once. **The load op `0xC00C0444` is still not called and not needed to get here** | VERIFIED (test) |
 | Note after the select | MIDI note on 60 at tick 700 now makes the SMP receive voice start words at ticks 701 and 702 (29 words after the note tick in the 1,500 tick run, e.g. `DM(0x92856) = 1.0`, `0x92858 = 0x3F7AB576`, `0x9252E = 0x72`); with the broken file, none. First SMP output is not rendered (no audio check in this section) | VERIFIED (test, run) |
 | Pairs | no `DM(0x9240A..)` pair reaches the SMP in 1,500 or 3,500 ticks with the synthetic body (sample tables empty), the real 100,000 byte head, or head 8 MB | VERIFIED (run) |
-| Whole file | a 40 MB head gives list count 0 (no entry), 8 MB gives one: a limit between 8 and 40 MB (not found; the 148 MB file did not mount in s4 for the same reason) | VERIFIED (probe, not kept) |
+| Whole file (**fixed in s10**) | a 40 MB head gives list count 0 (no entry), 8 MB gives one: a limit between 8 and 40 MB (not found; the 148 MB file did not mount in s4 for the same reason) | VERIFIED (probe, not kept) |
 | Event observer | the router `0xC00CCE3C` (called from `0xC00C93D4`) hands every event to `[core + 0x5000 + 0x6C8 + 4 i]` slot `+0x1C` at `0xC00CCF90`, `0xC00CCFB8`, `0xC00CCFD8`. Types `[ev + 4]` seen at `0xC00CCFD8` over the boot, the turn and a note: **{2, 3, 4, 5} only** (boot 48 / 70 / 17 / 31, after the boot 17 / 4 / 0 / 0 for 2 / 3 / 4 / 5); `0xC00CCFB8` is never reached; the type `0xB` the observers of vtable `0xC02B0750` count never arrives | VERIFIED (test `the_event_router_delivers_only_...`) |
 
 **What this closes.** The "firmware trigger of the load op" hunt of s6 and s7 chased a call that this path does not need: the firmware's own select + validator are enough to start a piano activation and a note, with a file that passes the validator. No synthetic event is needed, so the opt-in event delivery experiment has nothing to deliver (the event types are logged, nothing is missing at the router). **What stays open:** the pairs. `0xC00A3988` runs over empty sample tables (our body), so the zone rows give nothing to stream; the Python harness path (`sound_bind::bind_library`, load op 1 then select) does produce them with the real file. Whether the load op is the firmware's own way to fill those tables (some other trigger) or a harness artifact is not decided. Next: run the same turn and note with the real tables (a file whose directory the validator and the activation accept at full size, which needs the size limit), and diff the SMP words against the bind path of golden-audio s17.
 
+## 9. A program recall runs the select on its own (2026-12-26, bean ns4-c3lg)
+
+Test: `crates/nord-lle/tests/ffs_recall_select.rs` (real `Arm0`, `eeprom-piano.bin`, synthetic file of s8, no `bind_library`). OS v1.66, `main` at `5a650d32`.
+
+| What the boot sees | Select calls `0xC00AAA58` | Tag |
+|---|---|---|
+| Piano listed, MIDI Program Change to another program (`C0 05`, tick 300) | yes, every one returns to `0xC011FDFC` (the program layer loop `0xC011FDF8`); the activation `0xC00A3988` follows and `[core + 4]` is non-zero | VERIFIED (test) |
+| Piano listed, no Program Change (the boot recall) | none | VERIFIED (test) |
+| Piano listed, Program Change to the program already loaded (`C0 00`) | none | VERIFIED (test) |
+| Empty flash, `C0 05` | none | VERIFIED (test) |
+
+So the recall event that reaches the select is a program change that runs the program layer loop, and the input it needs is a listed piano. The load op `0xC00C0444` is not needed (s8). Not determined: why the boot recall skips the select although the list is walked at boot, and everything OQ49 lists beyond the trigger (the pairs, the size limit, the storage medium).
+
+A select also opens the layer's post stage gate, which the ARM closes again about 45 ms later ([smp-gate-job](smp-gate-job.md)).
+
+## 10. SMP stream head, block 256, OS v1.68 and volume 1 (2026-12-26, beans ns4-7ssr, ns4-wy05, ns4-veju)
+
+Local images of OS v1.66 and v1.68. Tests: `ffs_mount_smp.rs`, `ffs_library_list.rs`, `ffs_piano_valid.rs`; `tests/ffs_addr` translates the v1.66 addresses (`tools/fw_addr_map.py`). s1 to s9 are v1.66 and were run with the old 12 byte SMP head unless a row is corrected above.
+
+### 10.1 Two faults of our builder
+
+| Fault | Evidence | Effect before the fix | Tag |
+|---|---|---|---|
+| The SMP stream head is **16** bytes, not 12 | at boot the ARM reads 16 bytes at the block's data start (byte `0x100`), then `0xB0` bytes at `0x110`; `file_read(off)` returns the byte laid at file offset `off + 4` with a 12 byte head; the block count check moves to a second block exactly past `data - 16` bytes, and one block too many re-classes the file. The SY reads its header from data start `+ 12` | names lost 4 characters, the type word was read from the wrong place, every real piano was "Piano is broken"; `SMP_BODY_SHIFT` (s8) hid it for the validator only | VERIFIED |
+| `header` wrote the sequence as `seq << 8` | a byte swap only below 256 | a file of more than 256 SMP blocks (about 33 MB) was lost as a whole: the "8 to 40 MB" limit of s8 | VERIFIED (test `a_file_of_more_than_256_blocks_mounts`) |
+
+What the third SMP head word holds is not known; zero is accepted. `library_flash` (opt-in `NS4_LLE_FLASH_IMAGE`) used the same head and is fixed with it.
+
+### 10.2 What changes
+
+| Item | Result | Tag |
+|---|---|---|
+| Whole factory piano (148,862,328 byte `.npno`, 1,000 blocks and more) | mounts, "Piano is ok" | VERIFIED (local, test) |
+| List add condition | the header's type word at `0xA4` is the piano word **or** the name ends in `.npno` | VERIFIED |
+| `CNSP` and random bytes | state 4 "Unsupported version" (not 3) | VERIFIED |
+| Factory library served as flash, boot to the main loop (100 ticks) | file reads 6,001 to 29,774, words served 353,685 to 1,040,461, sample loader calls 103 and load op 0 unchanged | EMPIRICAL (one run each) |
+
+### 10.3 OS v1.68
+
+The SMP DSP image is byte identical to v1.66 (SHA-256, all five images are), so `0xB637B`, `0x96000` and `0x9409F` need no new listing. The three ARM signatures of s5 are each found once, at `0xC00962B8`, `0xC00507EC` and `0xC005056C`. The mount, list, validator, select and recall tests of this note pass on both versions.
+
+### 10.4 Second SMP region (volume 1)
+
+| Item | Result | Tag |
+|---|---|---|
+| Base | flash word `0x3F200000` (block `0x3F20` in SMP stride), same stride and head | VERIFIED |
+| Length | 112 blocks: the last one mounts; the block before the base and the one after the end belong to no table | VERIFIED |
+| A one and a two block file | counted and served on the second table only | VERIFIED |
+| Descriptor id word | `id << 16 \| 1` (first table: `id << 16`) | VERIFIED (value); the meaning of the low half ASSUMED to be the volume |
+| Piano list | the same list, sound id `0x4001` for file 1 (first table: `1`) | VERIFIED |
+
+### 10.5 The firmware's own select against the harness bind (OQ49)
+
+Same ARM image, `eeprom-piano.bin`, factory Astoria Grand, note 60 velocity 100 (v1.66). Note: the run needs `Hook::StatusReady` at `status_poll_pc`, or the note handler waits on the voice status forever.
+
+| Item | Firmware select (FFS, +3 turn) | Harness bind (`bind_library`, load op 1) | Tag |
+|---|---|---|---|
+| SMP words in the 100 ticks after the note | 65 | 114 | EMPIRICAL (one run) |
+| Voices started | 1 (step word `0x0A50F400`) | 2 (step word `0xCC5D4800`) | EMPIRICAL |
+| File reads at or after the select | none | 512 (all by the load) | EMPIRICAL |
+| `DM(0x9240A..)` pairs | none | none | VERIFIED (firmware side, test) |
+
+With an empty synthetic piano the same note starts no voice, so the firmware path does use what the boot read from the file. It is **not** equivalent to the load op's result. Not determined: which of the two is right for the instrument, and the SMP audio of the firmware path (not rendered).
+
+### 10.6 Why the two voices differ: the select alone picks another stroke (2026-12-26, bean ns4-veju)
+
+Same setup as 10.5 (factory Astoria Grand, note 60 velocity 100, v1.66). The stroke descriptor is `rec[-11..-9]`: directory index, page, frame count ([smp-page-refill](smp-page-refill.md)). The page law is `page = (file offset + 148) / (1022 x channels)`.
+
+| Item | Firmware select alone | Harness bind (`smp-key`) | Tag |
+|---|---|---|---|
+| Stroke (frames) | 2 (212,914) | 513 (162,532), 502 for the second voice | VERIFIED (firmware side: test `a_whole_real_piano_mounts_...`; bind side: the run's SMP post list) |
+| Page word | 548, twice stroke 2's stereo page 274 (so mono units) | 40574, the stereo page | VERIFIED |
+| Directory index | 0 (the file's block in the mounted flash) | 28271 (the harness's placeholder) | EMPIRICAL |
+
+So the select without the load op does not have the sound's stroke map or channel count: its voice is not the note's sample. The load op (or whatever fills the same tables on the instrument) has to run for a correct piano voice, and the firmware path of s10.5 is not an alternative to the bind. ASSUMED from the two rows above; which firmware event runs the load op is still not found.
+
+The gate that closes 906 ticks after the select is the filter engaging ([smp-gate-job](smp-gate-job.md) s7). The audio of the firmware-select voice is still not rendered: the page check of the engine refuses the mono page word.
+
 ## Implications
 
+- Any piano mount result of s4 to s9 that depends on what was read from the SMP file should be read with s10.
 - A piano file that passes the firmware's validator is now a library function (`ffs_image::piano_file`, s8): select, activation and a note's voice start run in the LLE without the harness bind.
 - A mountable file image is now a library function with synthetic content, so mount experiments no longer need a vendor `.nsmp4` or `.npno`.
 - The SY needs nothing more; the SMP needed its own mailbox model, now present.
@@ -131,5 +213,6 @@ Local oracle, v1.66. Tests: `crates/nord-lle/tests/ffs_piano_valid.rs` (syntheti
 ## Follow-ups
 
 1. Done in s4 (walk decoded, list non-empty, select reached by +3 detents). Open: a body the select accepts, the pairs, the held note, and whether the gate `1.0` holds in a golden run.
-2. Check the SMP mailbox addresses and the staged halfword order against v1.68 and a real read (OQ49, OQ22).
-3. Second SMP region (112 blocks, flash base `0x3F200000`): lay out and test the volume 1 manager.
+2. Done for v1.68 (s10.3). Open: the staged halfword order against a real read (OQ49, OQ22).
+3. Done (s10.4).
+4. Find what runs the load op, or what else fills the stroke map and channel count (s10.6). Rendering the firmware-select voice as it is would play another stroke.

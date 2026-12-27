@@ -32,7 +32,20 @@ const B_KEY_UP_SOFT: usize = 0x5CE;
 /// VERIFIED: listing `0xC00BD7D0..0xC00BD7E8` and `0xC00AF100` (the job runs with the layer's
 /// String Res on and this byte, at `sound + 0x641C`, non-zero), D1373. EMPIRICAL: that the byte
 /// sits there and leaves the note-on levels alone is a one-off patched-byte run, not committed.
+/// Checked by `tests::string_res_off_matches_the_firmware_levels`,
+/// `tools/arm_piano_string_res_voices.py`.
 const STRING_RES_FLAG: usize = 0x54B;
+/// The same byte in the loaded sound object, as the ARM addresses it.
+#[cfg(test)]
+const STRING_RES_SOUND_OFFSET: u32 = 0x641C;
+/// The first key of the sound without a damper, and with it the end of the String Res voices.
+/// VERIFIED (`tools/arm_piano_resonance_voices.py`): the byte is the ARM's upper key plus one on
+/// ten factory grands and uprights (`docs/research/piano-resonance-voices.md` s3).
+pub(super) const FIRST_UNDAMPED_KEY: usize = 0x439;
+/// Signed dB of the sound's String Res voices of the struck key (grands 0, uprights -6 or -2).
+/// VERIFIED: same source, the ARM gain words of the same ten files.
+/// Checked by `tools/arm_piano_resonance_voices.py`, `tests::velvet_grand_levels_equal_the_arm`.
+pub(super) const RES_LEVEL_DB: usize = 0x5CD;
 /// The row of the sound's section 0 filter (`piano/deemphasis.rs`): 0 none, 1 or 2.
 /// VERIFIED (`tools/arm_piano_deemphasis.py`): the byte equals the word the ARM holds after the
 /// select on all 38 factory files, and follows a patched byte.
@@ -52,6 +65,8 @@ pub(super) struct FwFacts {
     version: u16,
     soft_data: bool,
     string_res: bool,
+    first_undamped: u8,
+    res_level_db: i8,
     release_type: u8,
     deemphasis: u8,
     key_codes: [u8; 128],
@@ -72,6 +87,8 @@ impl FwFacts {
             release_type: *bytes.get(RELEASE_TYPE)?,
             deemphasis: *bytes.get(DEEMPHASIS_ROW)?,
             string_res: *bytes.get(STRING_RES_FLAG)? != 0,
+            first_undamped: *bytes.get(FIRST_UNDAMPED_KEY)?,
+            res_level_db: *bytes.get(RES_LEVEL_DB)? as i8,
             key_codes,
             key_up_soft,
         })
@@ -87,9 +104,19 @@ fn tau_of_code(code: u8) -> f32 {
 }
 
 impl NpnoLevel {
-    /// The firmware applies Dyn Comp to version 6 libraries other than harpsichords.
+    /// The firmware applies Dyn Comp to version 6 libraries.
+    ///
+    /// VERIFIED: ARM level words of grand, upright, electric, Clavinet and harpsichord sounds
+    /// (`docs/research/piano-dyncomp-soft-release.md` s6). The version gate is EMPIRICAL (all
+    /// factory files are version 6).
+    /// Checked by `tests::dyn_comp_levels_equal_the_arm`.
     pub fn dyn_comp_eligible(&self) -> bool {
-        self.facts.version == VERSION_V6 && self.class != CLASS_HARPSICHORD
+        self.facts.version == VERSION_V6
+    }
+
+    /// `true` for a harpsichord (class 7), whose words also take the `X >> 2` shift.
+    pub(crate) fn is_harpsichord(&self) -> bool {
+        self.class == CLASS_HARPSICHORD
     }
 
     /// The file carries Soft Release data.
@@ -100,6 +127,16 @@ impl NpnoLevel {
     /// The firmware runs its String Res job for this sound (file byte `0x54B`).
     pub fn has_string_res(&self) -> bool {
         self.facts.string_res
+    }
+
+    /// The first key without a damper (file byte `0x439`).
+    pub(crate) fn first_undamped_key(&self) -> u8 {
+        self.facts.first_undamped
+    }
+
+    /// Level of the struck key's String Res voices in dB (file byte `0x5CD`).
+    pub(crate) fn res_level_db(&self) -> i8 {
+        self.facts.res_level_db
     }
 
     /// Release time constant of `note` on stroke `record` with Soft Release on, or `None` when
@@ -213,6 +250,15 @@ pub(crate) fn set_facts(image: &mut [u8], version: u16, soft_flag: u8, release_t
 }
 
 #[cfg(test)]
+/// Sets the String Res bytes of a [`super::test_image`] and maps every key to its root 60.
+pub(crate) fn set_res_facts(image: &mut [u8], first_undamped: u8, level_db: i8) {
+    image[super::KEYMAP..super::KEYMAP + 128].fill(60);
+    image[STRING_RES_FLAG] = 1;
+    image[FIRST_UNDAMPED_KEY] = first_undamped;
+    image[RES_LEVEL_DB] = level_db as u8;
+}
+
+#[cfg(test)]
 mod tests {
     use super::super::{test_image, RECORDS};
     use super::*;
@@ -233,7 +279,8 @@ mod tests {
             "clavinet"
         );
         assert!(!model(0x0450, 0, 0, [46, 46], 5).dyn_comp_eligible(), "v5");
-        assert!(!model(0x0464, 0, 0, [46, 46], 7).dyn_comp_eligible());
+        assert!(model(0x0464, 0, 0, [46, 46], 7).dyn_comp_eligible());
+        assert!(model(0x0464, 0, 0, [46, 46], 7).is_harpsichord());
     }
 
     #[test]
@@ -306,5 +353,73 @@ mod tests {
             .soft_release_tau_s(0, 60, 0.080)
             .unwrap();
         assert!((tau - 0.160).abs() < 1e-6, "{tau}");
+    }
+
+    /// `F16` release times the ARM wrote with the stroke codes of Velvet Grand patched
+    /// (`tools/arm_piano_release_time.py`), in ms.
+    #[test]
+    fn release_law_is_within_2_2_percent_of_the_arm_words() {
+        for (code, arm_ms) in [
+            (13, 0.9856),
+            (16, 1.392),
+            (30, 6.977),
+            (33, 9.855),
+            (46, 44.018),
+            (49, 62.183),
+            (55, 124.07),
+            (58, 175.2),
+            (70, 696.47),
+            (73, 983.57),
+            (77, 1558.65),
+            (80, 2196.29),
+            (83, 3092.4),
+            (100, 21475.03),
+        ] {
+            let got = f64::from(tau_of_code(code)) * 1000.0;
+            assert!((got / arm_ms - 1.0).abs() < 0.0222, "code {code}: {got}");
+        }
+    }
+
+    /// The String Res bytes of factory sounds: flag (`0x54B`), first undamped key (`0x439`) and
+    /// level (`0x5CD`), as the ARM runs of `tools/arm_piano_resonance_voices.py` behave on them
+    /// (no voices on Bright Grand and EGrand, whose flag is 0). Returns early without the factory
+    /// backup (D20).
+    #[test]
+    fn factory_string_res_bytes_equal_the_arm_behaviour() {
+        let Some((archive, mut file)) = crate::fw_image_v166::factory_bank() else {
+            return;
+        };
+        for (name, on, first, db) in [
+            ("Grand/Velvet Grand Med 6.1", true, 89, 0),
+            ("Grand/Silver Grand Med 6.1", true, 91, 0),
+            ("Grand/Bright Grand Sml 6.1", false, 90, 0),
+            ("Grand/EGrand 3 Sml 6.1", false, 92, -8),
+            ("Upright/Felt Upright Lrg 6.2", true, 92, -2),
+            ("Upright/Black Upright Med 6.1", true, 92, -6),
+        ] {
+            let member = format!("Piano/{name}.npno");
+            let m = NpnoLevel::parse(&archive.read_entry(&mut file, &member).unwrap()).unwrap();
+            assert_eq!(m.has_string_res(), on, "{name}");
+            assert_eq!(m.first_undamped_key(), first, "{name}");
+            assert_eq!(m.res_level_db(), db, "{name}");
+        }
+    }
+
+    /// `add #0x6000`, `ldrb [r3, #0x41C]`, `cmp #0`, `beq` at ARM `0xC00BD7DC..0xC00BD7E8` and the
+    /// same byte at `0xC00AF100`. Returns early without the v1.66 update file.
+    #[test]
+    fn the_job_is_skipped_on_a_zero_byte_in_the_image() {
+        let Some(code) = crate::fw_image_v166::code() else {
+            return;
+        };
+        let base = code.immediate(0xC00B_D7DC);
+        for load in [0xC00B_D7E0, 0xC00A_F100] {
+            let offset = code.instruction(load) & 0xFFF;
+            assert_eq!(base + offset, STRING_RES_SOUND_OFFSET, "{load:#x}");
+        }
+        for (compare, branch) in [(0xC00B_D7E4, 0xC00B_D7E8), (0xC00A_F104, 0xC00A_F108)] {
+            assert_eq!(code.immediate(compare), 0);
+            assert_eq!(code.instruction(branch) >> 24, 0x0A, "not beq");
+        }
     }
 }

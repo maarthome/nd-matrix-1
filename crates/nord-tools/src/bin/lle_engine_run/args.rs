@@ -11,6 +11,8 @@ use std::path::PathBuf;
 
 #[path = "events.rs"]
 mod events;
+#[path = "smp_gates.rs"]
+mod smp_gates;
 
 pub struct Args {
     pub dir: PathBuf,
@@ -56,6 +58,8 @@ pub struct Args {
     pub synth_tap: bool,
     /// `--arm-count ADDR`, repeatable: call counters at ARM function entries.
     pub arm_counts: Vec<u32>,
+    /// `--flow-comm`: census of the comm object passed to the flow control routine.
+    pub flow_comm: bool,
     /// `--return-log N`: records the first N DSP-to-ARM SPI reads (`DspReturn::log`).
     pub return_log: usize,
     /// `--arm-peek ADDR[>OFF...][:COUNT]`, repeatable (`arm_peek.rs`).
@@ -64,12 +68,15 @@ pub struct Args {
     /// `--fx-reverb off|0..=11`: opt-in effect install (`nord_lle::fx_effect`, D455), default
     /// none.
     pub fx: Option<FxEffect>,
-    /// `--fx-routing firmware`: opt-in wiring from the images' DMA descriptors
-    /// (`nord_lle::fw_route`, D482), default the assumed `default_routes`.
-    pub fw_routing: bool,
+    /// `--fx-routing`: `firmware` (wiring from the images' DMA descriptors, `nord_lle::fw_route`),
+    /// `assumed` (`default_routes`) or not given (`routing.rs` picks).
+    pub fx_routing: Option<bool>,
     /// `--smp-bus-tap`: reads the piano chip at its layer bus (`golden::fw::SMP_BUS_TAP`, a unity
     /// stand-in) instead of its post stage ring, which stays silent in this engine; default off.
     pub smp_bus_tap: bool,
+    /// `--fx-to-rotary`: the To Rotary bus of the FX cores runs through the Leslie on PNO core 1
+    /// and back (`nord_lle::rotary_loop`). Assumed routing only.
+    pub to_rotary: bool,
     /// `--legacy-sy-two-isrs`: the SY runs two interrupts per pass without the voice cores' pitch
     /// link, as before D1213 (`nord_sharc::runner::sy_rate`). Default off.
     pub legacy_sy_two_isrs: bool,
@@ -108,12 +115,14 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
         live_return: false,
         synth_tap: false,
         arm_counts: Vec::new(),
+        flow_comm: false,
         return_log: 0,
         arm_peeks: Vec::new(),
         input: InputMode::default(),
         fx: None,
-        fw_routing: false,
+        fx_routing: None,
         smp_bus_tap: false,
+        to_rotary: false,
         legacy_sy_two_isrs: false,
     };
     let mut it = args.iter();
@@ -126,6 +135,7 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
             "--note-on" | "--note-off" | "--cc" | "--pc" => a.events.push(parse_event(k, &val()?)?),
             "--bend" => a.events.push(parse_bend(&val()?)?),
             "--dsp-message" => a.dsp_messages.push(parse_dsp_message(&val()?)?),
+            "--smp-gates" => a.dsp_messages.extend(smp_gates::parse(&val()?)?),
             "--npno" => a.npno = Some(val()?.into()),
             "--no-arm" => a.no_arm = true,
             "--wav" => a.wav = Some(val()?),
@@ -134,8 +144,8 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
                 a.fx = Some(FxEffect::parse(&val()?).map_err(|e| format!("--fx-reverb {e}"))?)
             }
             "--fx-routing" => match val()?.as_str() {
-                "firmware" => a.fw_routing = true,
-                "assumed" => a.fw_routing = false,
+                "firmware" => a.fx_routing = Some(true),
+                "assumed" => a.fx_routing = Some(false),
                 v => return Err(format!("--fx-routing {v:?}: expected firmware or assumed")),
             },
             "--tick-budget" => a.budget = Some(val()?.parse()?),
@@ -148,6 +158,7 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
             }
             "--sy-service-feed" => a.sy_service_feed = true,
             "--smp-bus-tap" => a.smp_bus_tap = true,
+            "--fx-to-rotary" => a.to_rotary = true,
             "--boot-budget" => {
                 a.boot_budget = Some(val()?.parse().map_err(|e| format!("--boot-budget: {e}"))?)
             }
@@ -159,6 +170,7 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
             "--trace-sy-store" => a.sy_stores.push(super::sy_trace::parse(&val()?)?),
             "--arm-peek" => a.arm_peeks.push(super::arm_peek::parse(&val()?)?),
             "--synth-tap" => a.synth_tap = true,
+            "--flow-comm" => a.flow_comm = true,
             "--master-clock" => a.master_clock = true,
             "--sy-voice-free" => a.sy_voice_free = true,
             "--live-return" => a.live_return = true,
@@ -199,7 +211,16 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
     if a.fx.is_some() && a.no_arm {
         return Err("--fx-reverb needs the ARM".into());
     }
-    if a.smp_bus_tap && a.fw_routing {
+    if a.to_rotary && a.fx.is_none() {
+        return Err(
+            "--fx-to-rotary needs --fx-reverb: without the served pools no Leslie is installed"
+                .into(),
+        );
+    }
+    if a.to_rotary && a.fx_routing == Some(true) {
+        return Err("--fx-to-rotary needs --fx-routing assumed: both own the pass hook".into());
+    }
+    if a.smp_bus_tap && a.fx_routing == Some(true) {
         return Err("--smp-bus-tap needs --fx-routing assumed: the firmware wiring takes the SMP transmit units, not the node output".into());
     }
     a.tier.check()?;
@@ -211,6 +232,18 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn to_rotary_needs_the_served_pools_and_the_assumed_routing() {
+        let v = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let ok = ["--dir", "d", "--fx-reverb", "off", "--fx-to-rotary"];
+        assert!(parse(&v(&ok)).unwrap().to_rotary);
+        assert!(!parse(&v(&["--dir", "d"])).unwrap().to_rotary);
+        let err = parse(&v(&["--dir", "d", "--fx-to-rotary"])).err().unwrap();
+        assert!(err.contains("--fx-reverb"), "{err}");
+        let fw = [&ok[..], &["--fx-routing", "firmware"]].concat();
+        assert!(parse(&v(&fw)).err().unwrap().contains("pass hook"));
+    }
 
     #[test]
     fn boot_options_conflict_with_no_arm() {
@@ -265,11 +298,13 @@ mod tests {
     }
 
     #[test]
-    fn the_firmware_routing_is_off_unless_asked() {
+    fn the_routing_is_left_to_the_run_unless_named() {
         let v = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
-        assert!(!parse(&v(&["--dir", "d"])).unwrap().fw_routing);
-        let on = parse(&v(&["--dir", "d", "--fx-routing", "firmware"])).unwrap();
-        assert!(on.fw_routing);
+        assert_eq!(parse(&v(&["--dir", "d"])).unwrap().fx_routing, None);
+        for (name, want) in [("firmware", true), ("assumed", false)] {
+            let a = parse(&v(&["--dir", "d", "--fx-routing", name])).unwrap();
+            assert_eq!(a.fx_routing, Some(want), "{name}");
+        }
         assert!(parse(&v(&["--dir", "d", "--fx-routing", "x"])).is_err());
     }
 

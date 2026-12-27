@@ -8,9 +8,10 @@
 use super::*;
 
 /// Default bend range of every layer.
-/// VERIFIED: "bent 2 semitones up and down" = manual p.18 (Organ) and p.23 (Piano), checked by
-/// `organ_and_piano_ignore_the_range_setting`; the Synth default is VERIFIED to match: the firmware
-/// default index 1 of [`PSTICK_RANGE_LIST`] is `2 semi`.
+/// VERIFIED (Piano): the ARM bends a piano voice by 2 semitones (`tools/arm_control_laws.py bend`,
+/// `floor((value - 8192) * 200 / 8192)` cents). VERIFIED (Synth): the firmware default index 1 of
+/// [`PSTICK_RANGE_LIST`] is `2 semi` (`arm-edit-params.csv`). EMPIRICAL (Organ): "2 semitones up
+/// and down", manual p.18; no organ bend was run on the firmware.
 pub const PSTICK_DEFAULT_RANGE: u8 = 2;
 /// VERIFIED: the Pitch Stick Range choices in menu order, `Edt_Syn_kPitchStickRange` `0..=9`
 /// (default index 1 = `2 semi`, matching the manual's "2 semitones"): the display strings
@@ -24,9 +25,11 @@ pub const PSTICK_DEFAULT_RANGE: u8 = 2;
 pub const PSTICK_RANGE_LIST: [i8; 10] = [1, 2, 3, 4, 5, 7, 10, 12, -12, -24];
 /// Smallest selectable range: one semitone.
 /// VERIFIED: first entry of [`PSTICK_RANGE_LIST`].
+/// Checked by `tests::range_list_is_the_firmware_string_list`.
 pub const PSTICK_MIN_RANGE: u8 = 1;
 /// Largest positive selectable range.
 /// VERIFIED: last positive entry of [`PSTICK_RANGE_LIST`] (`12 semi`).
+/// Checked by `tests::range_list_is_the_firmware_string_list`.
 pub const PSTICK_MAX_RANGE: u8 = 12;
 
 impl Stage4Engine {
@@ -90,6 +93,16 @@ mod tests {
             PSTICK_RANGE_LIST[1] as u8, PSTICK_DEFAULT_RANGE,
             "default index 1"
         );
+        let row: Vec<&str> = include_str!("../../../../docs/research/arm-edit-params.csv")
+            .lines()
+            .map(|l| l.split(',').collect::<Vec<_>>())
+            .find(|c| c.len() > 6 && c[3] == "Edt_Syn_kPitchStickRange")
+            .expect("row");
+        let default_index: usize = row[6].parse().unwrap();
+        assert_eq!(
+            PSTICK_RANGE_LIST[default_index] as u8, PSTICK_DEFAULT_RANGE,
+            "firmware edit table default"
+        );
         let positive: Vec<i8> = PSTICK_RANGE_LIST
             .iter()
             .copied()
@@ -98,6 +111,33 @@ mod tests {
         assert_eq!(positive.first().copied(), Some(PSTICK_MIN_RANGE as i8));
         assert_eq!(positive.last().copied(), Some(PSTICK_MAX_RANGE as i8));
         assert!(positive.windows(2).all(|w| w[0] < w[1]), "ascending");
+    }
+
+    /// The `N semi` choice strings in front of the `Pitch Stick Range` label of the OS update
+    /// file (`NS4_WAVE_TABLES`; skips without it), as `tools/ns4_fw_choices.py` reads them.
+    #[test]
+    fn range_list_is_the_firmware_string_list() {
+        let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
+            nord_testskip::skip(
+                "NS4_WAVE_TABLES unset: skipping a test that needs the OS update file",
+            );
+            return;
+        };
+        let code = crate::dsp_image::bank0_code(std::path::Path::new(path.trim())).unwrap();
+        let label = b"Pitch Stick Range\0";
+        let at = code.windows(label.len()).position(|w| w == label).unwrap();
+        let choices: Vec<i8> = code[at - 0x90..at]
+            .split(|&b| b == 0)
+            .filter_map(|s| s.strip_suffix(b" semi"))
+            .filter_map(|s| {
+                let start = s
+                    .iter()
+                    .rposition(|b| !(b.is_ascii_digit() || *b == b'-'))
+                    .map_or(0, |i| i + 1);
+                std::str::from_utf8(&s[start..]).ok()?.parse().ok()
+            })
+            .collect();
+        assert_eq!(choices, PSTICK_RANGE_LIST);
     }
 
     #[test]

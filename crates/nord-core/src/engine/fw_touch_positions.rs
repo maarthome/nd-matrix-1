@@ -6,12 +6,15 @@
 //! settings. With `r8 = C_k[v]` of the Aux setting this is the exact position; the engine's
 //! `T(v)` tables hold it for the global curve only. The tables are read at setup from the
 //! user's OS update file (D128); nothing of them is stored here.
+//! Checked by `tests::the_os_file_gives_the_engine_tables_on_the_global_curve`.
 
 /// `bank0_CODE` byte offset of the table of `curveId` 0 (OS v1.66, v1.68). VERIFIED: the three
 /// fingerprints below match both images.
+/// Checked by `tests::the_os_file_gives_the_engine_tables_on_the_global_curve`.
 const TABLE_BASE: [usize; 2] = [0x53_2664, 0x53_2A04];
 const TABLE_LEN: usize = 1024;
 /// `curveId` of Touch edit values 0, 1, 2 (`piano/touch_curve.rs`, VERIFIED there).
+/// Checked by `tests::the_os_file_gives_the_engine_tables_on_the_global_curve`.
 const CURVE_IDS: [usize; 3] = [10, 11, 13];
 /// FNV-1a 64 of the three tables (check values, not firmware content). VERIFIED: both OS images,
 /// `tests::the_os_file_gives_the_engine_tables_on_the_global_curve` under `NS4_WAVE_TABLES`.
@@ -80,6 +83,7 @@ mod tests {
     #[test]
     fn the_os_file_gives_the_engine_tables_on_the_global_curve() {
         let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let curves = super::super::fw_velocity_curves::VelocityCurves::from_file(path.as_ref())

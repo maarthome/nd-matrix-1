@@ -666,6 +666,16 @@ pub fn render_preset_browser(
             }
             if let Some(idx) = load_user_idx {
                 if let Some(up) = modern.user_presets.get(idx).cloned() {
+                    if let Some(path) = &up.file {
+                        match library.load_stored_program(path, &up.name, state, audio) {
+                            Ok(()) => {
+                                state.prog_id = up.id;
+                                modern.dirty = false;
+                                modern.show_toast(format!("Loaded {}", up.name), now);
+                            }
+                            Err(e) => modern.show_toast(e, now),
+                        }
+                    } else {
                     state.prog_id = up.id;
                     state.prog_title = up.name.clone();
                     state.organ_drawbars = up.drawbars;
@@ -676,6 +686,7 @@ pub fn render_preset_browser(
                     audio.send_command(AudioCommand::SetSynthResonance(up.synth_res));
                     modern.dirty = false;
                     modern.show_toast(format!("Loaded {}", up.name), now);
+                    }
                 }
             }
             if let Some(entry) = load_program {
@@ -1610,6 +1621,7 @@ fn filter_row(ui: &mut Ui, label: &str, count: Option<usize>, active: bool) -> b
     let w = ui.available_width();
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 24.0), egui::Sense::click());
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+    crate::modern_ui::widgets::name_button(ui, &resp, label, Some(active));
     let p = ui.painter();
     let fill = if active {
         dim_accent(ACCENT_PIANO, 38)
@@ -1673,6 +1685,7 @@ fn preset_row(
             let w = ui.available_width().max(120.0);
             let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 24.0), egui::Sense::click());
             let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+            crate::modern_ui::widgets::name_button(ui, &resp, title, Some(selected));
             let p = ui.painter();
             let fill = if selected {
                 dim_accent(ACCENT_PIANO, 34)
@@ -1810,6 +1823,7 @@ mod tests {
                 drawbars: [8, 8, 8, 0, 0, 0, 0, 0, 0],
                 synth_cutoff: 0.5,
                 synth_res: 0.2,
+                file: None,
             });
 
         let mut library = BackupLibraryState::new();

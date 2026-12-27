@@ -30,32 +30,34 @@ const SINK_ROUTED: [(&str, &str); 6] = [
 ];
 
 /// Commands the modern GUI sends that have no host parameter, and why.
-const UI_ONLY: [(&str, &str); 13] = [
+const UI_ONLY: [(&str, &str); 12] = [
+    (
+        "Program::Copy",
+        "layer menu, offered in the standalone app only (`bays/layer_clipboard.rs`)",
+    ),
+    (
+        "Program::Paste",
+        "layer menu, offered in the standalone app only",
+    ),
+    (
+        "Program::Swap",
+        "layer menu, offered in the standalone app only",
+    ),
+    (
+        "Program::Snapshot",
+        "STORE to file is only asked with a control thread (standalone); the DAW project holds the plugin's program",
+    ),
     (
         "Program::LayerInit",
         "Layer Init resets engine state (Init chip of the strips); no host parameter",
     ),
     (
-        "Organ::Zone",
-        "KB ZONE is engine-only (`map_area`): no per-layer host parameter",
-    ),
-    (
-        "Organ::AuxKb",
-        "Aux KB assignment is engine-only (`map_area`)",
-    ),
-    (
         "Organ::SyncPreset",
-        "SYNC is a momentary trigger with no writable host value",
+        "SYNC has no writable host value; the bay writes both layers' drawbar parameters with it",
     ),
-    ("Piano::Zone", "KB ZONE is engine-only (`map_area`)"),
     (
-        "Piano::AuxKb",
-        "Aux KB assignment is engine-only (`map_area`)",
-    ),
-    ("Synth::Zone", "KB ZONE is engine-only (`map_synth`)"),
-    (
-        "Synth::AuxKb",
-        "Aux KB assignment is engine-only (`map_synth`)",
+        "Piano::LayerRocker",
+        "No host parameter holds the Clav rocker value (D1573); the chips are dimmed",
     ),
     (
         "Program::Panic",
@@ -74,17 +76,6 @@ const UI_ONLY: [(&str, &str); 13] = [
         "Program::MasterBpm",
         "the tempo is the host transport (`Stage4Params::sync_to_engine`)",
     ),
-];
-
-/// `SynthParam`s the modern GUI sends that have no host parameter yet (the synth bank has no
-/// `synthx_octave`, `synthx_osc_env_attack`, `synthx_osc_env_decay`, per-layer detune or filter
-/// model; the last two were the legacy `SetSynthDetune` / `SetSynthFilterModel`, layer A only).
-const SYNTH_PARAM_UI_ONLY: [&str; 5] = [
-    "Octave",
-    "OscEnvAttack",
-    "OscEnvDecay",
-    "Detune",
-    "FilterModel",
 ];
 
 const NESTED: [(&str, &str); 5] = [
@@ -215,9 +206,6 @@ fn every_synth_param_of_the_modern_gui_is_probed_and_mapped() {
     assert!(!names.is_empty());
     let mut bad = Vec::new();
     for n in names {
-        if SYNTH_PARAM_UI_ONLY.contains(&n.as_str()) {
-            continue;
-        }
         let hit = probe_commands().into_iter().find(|c| {
             let d = format!("{c:?}");
             d.starts_with("Synth(Param(")

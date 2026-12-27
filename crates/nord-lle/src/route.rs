@@ -1,13 +1,16 @@
 //! ARM message to chip/core routing (port of `tools/arm_dsp_route.py::Router`).
 //!
-//! The comm index is the download order FX 0, PNO 1, ORG 2, SY 3, SMP 4. EMPIRICAL: of the
+//! The comm index is the download order FX 0, PNO 1, ORG 2, SY 3, SMP 4. EMPIRICAL: every routed
+//! word of comm 0, 1 and 2 lies inside its own image and the SMP stroke descriptors go out on comm 4
+//! (`lle-image-checks.md` s5, `tools/lle_msg_words.py`). Of the
 //! non-zero words the ARM boot log sends to comm 0 / 1 / 2, the ones equal to the initial DM word
 //! of the local images are 224 for the FX image (comm 0 core 1), 158 for the PNO core 1 image
 //! (comm 1 core 1), 54 for the organ-type images (comm 1 core 2, comm 2) and 0 for every other
 //! image (`lle-fx-stage-install.md` round 30); `arm-param-messages.md` s3 gives the order. Path 2 messages (FX, PNO, ORG) carry a system byte address:
 //! `0x28000000 + 4 w` for core 1, `0x28800000 + 4 w` for core 2 (`tools/arm_emu.py::Message`);
 //! stores into the L2 window below (`0x20000000..0x28000000`, wavetables of the synth stages,
-//! VERIFIED `synth-stage-models-12.md` s1) are forwarded to core 2 of the same chip as data word
+//! VERIFIED `synth-stage-models-12.md` s1 and
+//! `src/fw_values_dsp_tests.rs`) are forwarded to core 2 of the same chip as data word
 //! `byte >> 2`. Path 1 messages (SY, SMP) carry a DM word address and go to core 0.
 
 use nord_arm::machine::system::Message;
@@ -17,9 +20,10 @@ use std::collections::BTreeMap;
 pub const CHIP_NAMES: [&str; 5] = ["FX", "PNO", "ORG", "SY", "SMP"];
 /// Data words in one core window (`0x28000000 + 4 w`, `w < 2^20`).
 ///
-/// ASSUMED: the address map is VERIFIED (`arm-dsp-live-link.md`), but the `2^20` limit is copied
-/// from `tools/arm_dsp_route.py` and no firmware or test fixes it. Confirm by checking that no
-/// ARM write in a long run is counted as skipped for a word at or above it (`Dest::Skipped`).
+/// EMPIRICAL: the address map is VERIFIED (`arm-dsp-live-link.md`,
+/// `tests/fw_values_arm.rs`); the `2^20` limit is copied
+/// from `tools/arm_dsp_route.py`. Six factory programs of 48,000 ticks or less on v1.66 counted 0
+/// skipped words (`docs/research/lle-image-checks.md` s5). A sweep of the whole bank was not run.
 pub const DM_WORDS: u32 = 0x10_0000;
 const SYS_BASE: u32 = 0x2800_0000;
 const CORE2_BASE: u32 = 0x2880_0000;

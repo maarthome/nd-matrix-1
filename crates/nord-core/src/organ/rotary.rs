@@ -1,7 +1,7 @@
 //! Model 122 rotary speaker: tube drive, 800 Hz crossover, Doppler delays and cabinet reflections.
 //!
 //! Spec: `docs/specs/organ-engine.md` section 4. Crossover and balance steps are VERIFIED
-//! (`types.rs`); rotor speeds, excursions and reflections are ASSUMED.
+//! (`types.rs`, `the_rotary_crossover_and_balance_steps_are_in_the_arm_image`); rotor speeds, excursions and reflections are ASSUMED.
 
 use super::rotor_choices::{horn_section, rotor_section};
 use super::rotor_stop::{clamp_stop_angle, ease_phase, STOP_ANGLE_RAD};
@@ -69,6 +69,7 @@ impl OrganLayer {
         };
         if let Some(l) = self.leslie_fw.as_mut() {
             l.set_drive(drive);
+            l.set_close_mic(self.rotary_close_mic);
             l.set_speed_words(words.map(|w| (f64::from(w) * k).round() as u32));
             let y = l.process(x, 0.0);
             return [y[0] * gain, y[1] * gain];
@@ -100,8 +101,9 @@ impl OrganLayer {
         } else {
             self.rotary_speed
         };
-        // VERIFIED ARM speeds and linear ramp, one update every 10 ms (`rotor_arm`); the System
+        // VERIFIED ARM speeds and linear ramp, one update every 10.5 ms (`rotor_arm`); the System
         // menu Low / Normal / High choices pick other sections (`rotor_choices`).
+        // Checks: `the_speed_words_are_the_words_the_arm_writes`, `tools/arm_leslie_speeds.py`.
         let g = &self.globals;
         let horn = horn_section(g.horn_speed_choice, g.horn_acc_choice);
         let rotor = rotor_section(g.rotor_speed_choice, g.rotor_acc_choice);
@@ -110,7 +112,12 @@ impl OrganLayer {
             RotarySpeed::Slow => (horn.slow_hz(), rotor.slow_hz()),
             RotarySpeed::Fast => (horn.fast_hz(), rotor.fast_hz()),
         };
-        for _ in 0..self.rotor_clock.advance(inv_fs) {
+        let period = if self.legacy_rotor_period {
+            super::rotor_arm::LEGACY_UPDATE_S
+        } else {
+            super::rotor_arm::UPDATE_S
+        };
+        for _ in 0..self.rotor_clock.advance(inv_fs, period) {
             self.horn_rate_hz = horn.step(self.horn_rate_hz, target_horn, 1.0);
             self.drum_rate_hz = rotor.step(self.drum_rate_hz, target_drum, 1.0);
         }

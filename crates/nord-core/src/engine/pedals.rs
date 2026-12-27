@@ -8,8 +8,11 @@ use super::*;
 use crate::organ::OrganModel;
 
 /// Sustain pedal "down" threshold (`CC64 >= 64`), the MIDI convention the engine already used.
-const SUSTAIN_DOWN: u8 = 64;
-/// The CC64 value of the half pedal position in the firmware law (VERIFIED, s3 of pedals-firmware).
+pub(super) const SUSTAIN_DOWN: u8 = 64;
+/// A pump pedal position from which it is down: CC 87 = 64 of 127. VERIFIED: the ARM's press
+/// threshold (`tools/arm_pump_ped.py`).
+const PUMP_PRESS: f32 = 64.0 / 127.0;
+/// The CC64 value of the half pedal position in the firmware law (EMPIRICAL, s3 of pedals-firmware).
 const HALF_CC: u8 = 64;
 /// Half-pedal band lower edge as a pedal depth. ASSUMED: dampers start lifting at 20 % travel.
 /// The ARM harness cannot settle it (analog pedal jack); the MIDI path is separate (D279, D495).
@@ -89,6 +92,8 @@ pub struct PedalState {
     /// Pedal gain `1.0..=10.0` (Pedal menu "GAIN").
     pub swell_gain: f32,
     pub control_gain: f32,
+    /// Control Pedal Type (Pedal menu page 1 "TYPE"), see `pedal_jack.rs`.
+    pub control_type: super::pedal_jack::ControlPedalType,
     /// A Control Pedal value has arrived (`FirmwareFx::wah_ped_rest`).
     pub(super) control_seen: bool,
     /// Per-layer SUSTPED. Defaults keep the prior behaviour: only the pianos follow the pedal.
@@ -111,7 +116,7 @@ pub struct PedalState {
     pub(super) bend: [f32; 2],
     pub(super) held: [u128; 7],
     /// The half position (CC64 = 64) of each source under the firmware law (`set_sustain_cc`).
-    sustain_half_cc: [bool; 2],
+    pub(super) sustain_half_cc: [bool; 2],
     /// Notes each layer holds for the sostenuto pedal (`sustain_hold.rs`).
     pub(super) sost_captured: [u128; 7],
     /// Inputs (bit per [`SostInput`](super::sustain_hold::SostInput)) whose press was Sostenuto.
@@ -138,6 +143,7 @@ impl Default for PedalState {
             foot_switch_b: super::foot_switch::FootSwitchB::default(),
             swell_gain: 1.0,
             control_gain: 1.0,
+            control_type: Default::default(),
             control_seen: false,
             sustped: [false, false, true, true, true, true, true],
             pstick: [false, false, false, false, true, true, true],
@@ -196,6 +202,7 @@ impl Stage4Engine {
 
     /// Control pedal input (`CC11`): the Morph source, and Swell too for "Ctrl + Swell".
     pub fn set_control_pedal(&mut self, norm: f32) {
+        let norm = self.pedals.control_type.condition(norm);
         let v = scaled(norm, self.pedals.control_gain);
         self.morph_controllers.control_pedal = v;
         self.pedals.control_seen = true;
@@ -209,38 +216,62 @@ impl Stage4Engine {
     /// read by the engine wah and as the rate word of the firmware WAH). Event driven: a later
     /// edit of the PED POS control wins until the pedal moves again.
     ///
-    /// ASSUMED: the PED variation follows the Control Pedal (manual p.49 says "pedal"; the
-    /// Control Pedal is the continuous pedal that also drives the Morph, VERIFIED `Fnc_MIDIExpr`
-    /// = CC 11 in `docs/research/morph-fw-vs-native.md`). Confirm with an ARM run of CC 11 on a
-    /// type 9 program that reads the `c[-16]` position word of the WAH stage.
+    /// VERIFIED (ARM, OS v1.66, `tools/arm_wah_ped.py`): CC 11 writes the WAH rate word and
+    /// position of every unit, CC 4 writes neither. The engine scales by `/127`, the ARM position
+    /// word by `/128`.
     pub fn route_wah_pedal(&mut self) {
+        let seen = self.pedals.control_seen;
         for idx in 0..self.fx_chains.len() {
-            self.route_wah_pedal_chain(idx);
+            self.put_ped_wah(idx, !seen);
         }
     }
 
-    /// [`Self::route_wah_pedal`] for one chain: a preset or program load puts only the chains it
-    /// loaded at the pedal position, so a PED POS set by hand on another chain stays.
+    /// The position a preset or program load gives one chain it loaded, so a PED POS set by hand
+    /// on another chain stays. With `FirmwareFx::wah_ped_rest` it is the Rate knob, also after
+    /// the pedal has moved: the ARM sends the knob on a type select and a rate edit after CC 11
+    /// (VERIFIED, `tools/arm_wah_ped.py`); that a program load does the same is ASSUMED (no load
+    /// was run). Without the switch it is the Control Pedal value.
     pub fn route_wah_pedal_chain(&mut self, idx: usize) {
+        self.put_ped_wah(idx, true);
+    }
+
+    /// Puts chain `idx`, if it is a PED wah, at the Rate knob (`rest`, only with the switch) or at
+    /// the Control Pedal.
+    fn put_ped_wah(&mut self, idx: usize, rest: bool) {
         let pos = self.morph_controllers.control_pedal.clamp(0.0, 1.0);
-        let seen = self.pedals.control_seen;
         let fx = &mut self.fx_chains[idx];
         if fx.mod1_ped && fx.mod1_type == crate::fx::Mod1Type::Wah {
-            if seen || !fx.firmware_fx.wah_ped_rest {
+            if !(rest && fx.firmware_fx.wah_ped_rest) {
                 fx.mod1_ped_pos = pos;
             } else if let Some(rate) = fx.mod1_rate_raw {
-                // with the switch a pedal that never moved leaves the Rate knob position
                 fx.mod1_ped_pos = f32::from(rate) / 127.0;
             }
         }
         self.route_pump_pedal_chain(idx);
     }
 
-    /// Pump pedal value `0..=1` (CC 87): the position of every Pump PED unit. No Wah moves.
+    /// Pump pedal value `0..=1` (CC 87): the position of every Pump PED unit, a loaded one or one
+    /// set up on the panel (Mod 1 Pump with PED). No Wah moves.
+    ///
+    /// With `FirmwareFx::pump_ped` (default, D1792) each press counts: VERIFIED, on the ARM a CC 87
+    /// value of 64 or more after one below increments the restart counter once
+    /// (`tools/arm_pump_ped.py`).
     pub fn set_pump_pedal(&mut self, norm: f32) {
+        let was_down = self.pedals.triple.pump_value() >= PUMP_PRESS;
         self.pedals.triple.set_pump(norm);
+        if !was_down && self.pedals.triple.pump_value() >= PUMP_PRESS {
+            for fx in self.fx_chains.iter_mut() {
+                fx.pump_restarts = fx.pump_restarts.wrapping_add(1);
+            }
+        }
         for idx in 0..self.fx_chains.len() {
             self.route_pump_pedal_chain(idx);
+            // Only on a pedal move: a CC11 pass must not overwrite the PED POS of the panel unit.
+            let pump = self.pedals.triple.pump_value();
+            let fx = &mut self.fx_chains[idx];
+            if fx.firmware_fx.pump_ped && fx.mod1_ped && fx.mod1_type == crate::fx::Mod1Type::Pump {
+                fx.mod1_ped_pos = pump;
+            }
         }
     }
 
@@ -256,7 +287,7 @@ impl Stage4Engine {
     /// A CC64 message on the Global or Aux KB channel. With `firmware_cc64` (default, D279) the
     /// firmware law applies: only the exact values 0 (up), 64 (half) and 127 (full) change the
     /// pedal, every other value is ignored from up and from down; 64 is the half position (not
-    /// down, slow release). VERIFIED: `docs/research/pedals-firmware.md` s3, ARM run of the
+    /// down, slow release). EMPIRICAL: `docs/research/pedals-firmware.md` s3, ARM run of the
     /// values 1, 40, 63, 64, 65, 100, 126, 127. Without it the value is the continuous depth.
     pub fn set_sustain_cc(&mut self, source: PedalSource, value: u8) {
         self.observe_pedal_travel(source, value);
@@ -326,6 +357,7 @@ impl Stage4Engine {
                 }
             }
         }
+        self.clock_sustain_moved();
         self.apply_sustain();
     }
 
@@ -470,11 +502,15 @@ impl Stage4Engine {
 
     fn apply_sustain(&mut self) {
         for layer in LayerId::ALL {
-            self.drop_sostenuto_without_sustped(layer);
+            let latched = self.drop_sostenuto_without_sustped(layer);
             let value = self.layer_sustain_value(layer);
             let down = value >= SUSTAIN_DOWN;
             if let Some(i) = self.extern_index(layer) {
                 self.extern_forward_sustain(i, value);
+                // An Extern arpeggio is held here, so the lift releases it here too.
+                if self.extern_arp(i) && !self.sustain_holds(layer) {
+                    self.release_held(layer);
+                }
                 continue;
             }
             let was_full = std::mem::replace(&mut self.pedals.full_down[layer as usize], down);
@@ -491,7 +527,7 @@ impl Stage4Engine {
                     piano.set_damper_pedal(down, value);
                     piano.damper_half = half;
                 }
-                _ if !self.sustain_holds(layer) => self.release_lifted(layer, was_full),
+                _ if !self.sustain_holds(layer) => self.release_lifted(layer, was_full || latched),
                 _ => {}
             }
         }
@@ -529,14 +565,26 @@ impl Stage4Engine {
         if self.cancel_pending_organ(layer, note) {
             return;
         }
-        if let Some(i) = self.extern_index(layer) {
-            self.extern_note_off(i, note);
-            return;
-        }
+        let arp = match self.extern_index(layer) {
+            Some(i) if !self.extern_arp(i) => {
+                self.extern_key_off(i, note);
+                return;
+            }
+            found => found,
+        };
+        // An Extern arpeggio is held by the pedals like an internal one.
         let holds =
             !matches!(layer, LayerId::PianoA | LayerId::PianoB) && self.holds_release(layer, note);
         if holds {
             self.pedals.held[layer as usize] |= 1u128 << note.min(127);
+            match layer {
+                LayerId::SynthA => self.synth_a.mark_key_up(note),
+                LayerId::SynthB => self.synth_b.mark_key_up(note),
+                LayerId::SynthC => self.synth_c.mark_key_up(note),
+                _ => {}
+            }
+        } else if let Some(i) = arp {
+            self.extern_key_off(i, note);
         } else {
             self.layer_note_off(layer, note);
         }

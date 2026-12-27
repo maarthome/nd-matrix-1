@@ -53,6 +53,31 @@ So the drive difference is the **level of the organ signal entering the processo
 
 This corrects the reading of [leslie-program-recall](leslie-program-recall.md) section 2 that a program recall leaves the drive words at their boot value.
 
+## 4. The level entering the processor, `B3 Shade` (2026-12-26)
+
+- **Checked:** 2026-12-26. **Sources (local, never committed):** factory bank v1.66, OS v1.66 update file, chip images built as in [a52-end-to-end](a52-end-to-end.md) section 2, `lle_engine_run --probe pno1:0xB2F1C:1`, `lle_census_native --organ-only --b3-processor on --b3-scanner on --leslie firmware` with a local print of the same word. Numbers only.
+- **Question:** section 3 measured the cabinet input. What enters the processor itself, before the drive stage?
+
+The routine keeps a peak follower of its mixed input, `max(|x0|, |x1|, previous * k)`, at `DM 0xB2F1C`; the port keeps the same word. Value at tick 9,000, note on at tick 1,500, velocity 100, effects off:
+
+| Note | LLE | Native | LLE over native |
+|---|---:|---:|---:|
+| 36 | 0.1586 | 0.0559 | 9.1 dB |
+| 48 | 0.1185 | 0.0479 | 7.9 dB |
+| 55 | 0.1318 | 0.0502 | 8.4 dB |
+| 60 | 0.1399 | 0.0540 | 8.3 dB |
+| 72 | 0.1065 | 0.0398 | 8.6 dB |
+| 84 | 0.1352 | 0.0416 | 10.2 dB |
+
+| Finding | Status |
+|---|---|
+| Native is 7.9 to 10.2 dB under the LLE at the processor input on every note | EMPIRICAL (run, one program) |
+| The second source the routine mixes in (the buffers behind `DM 0xB00E5`) is silent in the LLE, so the organ lane is the only input | EMPIRICAL (run, note 60) |
+| Both layers are low: below the split one native unit sounds, above it the other | EMPIRICAL (run) |
+| Native runs one processor per organ layer; the LLE runs one for the organ lane. With a saturating drive stage the two differ whenever both layers sound | structural, not measured |
+
+The cause is the level of the organ signal the organ code hands to `process_leslie_firmware` (`organ/rotary.rs`), outside this package (`fx/`). No scale is added: one program does not give a law, and section 3 found the cabinet input ratio differs per program.
+
 ## Implications
 
 - No default changes. `render_hash` is unaffected: `--leslie firmware` stays opt-in and the tail needs `NS4_LESLIE_TAIL`.
@@ -62,6 +87,7 @@ This corrects the reading of [leslie-program-recall](leslie-program-recall.md) s
 
 1. Find the organ bus level law at the Leslie input (per program ratio in the CSV), then re-test `--leslie-drive program`.
 2. Align the rotor phase.
+3. In `organ/`: find the level law of the organ lane into the processor (section 4), and whether both layers should share one processor.
 
 ## Reproduce
 

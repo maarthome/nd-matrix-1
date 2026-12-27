@@ -6,12 +6,13 @@
 //!
 //! | Preset | Node | Frames per pass | Runs |
 //! |---|---|---|---|
-//! | `org`, `pno` | [`CoreNode`], output pointer set 2 pair 0 (`OutTap::Lane`, VERIFIED `pno-full-pass.md` s1) | 2 out | every tick |
+//! | `org`, `pno` | [`CoreNode`], output pointer set 2 pair 0 (`OutTap::Lane`, EMPIRICAL `pno-full-pass.md` s1) | 2 out | every tick |
 //! | `sy`, `smp` | [`SyNode`] (audio interrupts per pass: `sy_rate`) | 2 out | every tick |
 //! | `fx1`, `fx2` | [`CoreNode`], input at `FxCore::input_base`, master words out | 4 in, 4 out | every 2nd tick |
 //!
 //! The tick is the 2-frame period of the tone chips and the FX pass takes 4 frames, so an FX core
-//! runs every second tick. VERIFIED: 4 frames per FX pass (`fx_run.rs`) and 2 frames per tone pass
+//! runs every second tick. EMPIRICAL (recorded runs; to upgrade: a test that repeats them):
+//! 4 frames per FX pass (`fx_run.rs`) and 2 frames per tone pass
 //! (`pno-full-pass.md` s1). ASSUMED: which tone chip feeds which FX input and that Core1 feeds
 //! Core2: the routes are the caller's (`A>B[:GAIN]`, `B` = `host`), nothing is wired by default.
 use super::audio_bus::{AudioBus, BusNode, Dest, PortRoute, Route};
@@ -108,7 +109,40 @@ pub fn node_model(smp: bool, replay: bool) -> SyModel {
     }
 }
 
-/// The bus node of a booted `core` run under `preset` (see the module table).
+/// A wrapped node before it is boxed: a mailbox pass node keeps its pass engine reachable (a
+/// `Box<dyn BusNode>` hides it, and a caller that switches engines needs it).
+pub enum WrappedNode {
+    Pass(Box<CoreNode>),
+    /// An SY or SMP node, which has no pass engine to switch.
+    Other(Box<dyn BusNode + Send>),
+}
+
+/// The node of a booted `core` run under `preset` (see the module table).
+pub fn wrap_parts(
+    name: &str,
+    core: Core,
+    preset: &Preset,
+    msgs: Vec<Msg>,
+    engine: Engine,
+) -> Result<WrappedNode, String> {
+    if preset.sy {
+        let model = node_model(preset.smp, !msgs.is_empty());
+        let node = SyNode::new(name, core, model, msgs, 1);
+        return Ok(WrappedNode::Other(Box::new(node)));
+    }
+    let job = PassJob::from_preset(name, core, preset, msgs, engine);
+    Ok(WrappedNode::Pass(Box::new(match preset.fx {
+        Some(fx) => CoreNode::new(
+            job,
+            Some((fx.input_base, FX_FRAMES)),
+            OutTap::of_fx(&fx),
+            FX_EVERY,
+        ),
+        None => CoreNode::new(job, None, tone_tap(), 1),
+    })))
+}
+
+/// [`wrap_parts`], boxed for the bus.
 pub fn wrap_node(
     name: &str,
     core: Core,
@@ -116,24 +150,15 @@ pub fn wrap_node(
     msgs: Vec<Msg>,
     engine: Engine,
 ) -> Result<Box<dyn BusNode>, String> {
-    if preset.sy {
-        let model = node_model(preset.smp, !msgs.is_empty());
-        return Ok(Box::new(SyNode::new(name, core, model, msgs, 1)));
-    }
-    let job = PassJob::from_preset(name, core, preset, msgs, engine);
-    Ok(match preset.fx {
-        Some(fx) => Box::new(CoreNode::new(
-            job,
-            Some((fx.input_base, FX_FRAMES)),
-            OutTap::of_fx(&fx),
-            FX_EVERY,
-        )),
-        None => Box::new(CoreNode::new(job, None, tone_tap(), 1)),
+    Ok(match wrap_parts(name, core, preset, msgs, engine)? {
+        WrappedNode::Pass(n) => n,
+        WrappedNode::Other(n) => n,
     })
 }
 
 /// The output tap of a tone chip (org, pno, sy, smp presets): lane set 2 pair 0, `DM(0xB015B)`
-/// (VERIFIED, `pno-full-pass.md` s1). The first version tapped set 0 and read silence; this shared
+/// (EMPIRICAL, `pno-full-pass.md` s1; to upgrade: a test that repeats the
+/// `sharc-pass` run). The first version tapped set 0 and read silence; this shared
 /// path also serves `lle_sharc_bus`.
 pub fn tone_tap() -> OutTap {
     OutTap::Lane { set: 2, pair: 0 }

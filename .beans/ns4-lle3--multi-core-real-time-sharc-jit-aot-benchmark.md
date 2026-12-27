@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-23T21:40:00Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-lle1
 ---
 
@@ -17,7 +17,7 @@ Establish a hard go/no-go real-time CPU budget for running all SHARC cores concu
 
 ## Acceptance Criteria
 - [x] Prototype **Whole-Pass AOT** (`sharc-aot` → `rustc -O`) with native lowering for `DirectMem`/`DagMem`, `SIMD`, `Move(Other/RegSwap)`, `ShiftImm`, and `Multifunction`, verified 1:1 against the interpreter on a real pass (absorbing PR #466 `D118` milestones)
-- [ ] (partial: PNO c1/c2 and ORG c2 measured; ORG c1, FX, SY1SY2, SMP blocked on presets/ISR job, see research note) Run a 300-pass warmed-up multi-core benchmark across `PNO`, `ORG`, `FX`, `SY1SY2`, and `SMP` on the lock-free 1-thread-per-core `MultiCoreScheduler` (PR #461 `ns4-spj2`, spin-barrier pass sync)
+- [x] Run a 300-pass warmed-up multi-core benchmark across `PNO`, `ORG`, `FX`, `SY1SY2`, and `SMP` on the lock-free 1-thread-per-core `MultiCoreScheduler` (PR #461 `ns4-spj2`, spin-barrier pass sync) (run and exact 2026-12-26; its times are not usable, see the next box)
 - [ ] (partial: exact and fast-f32 measured on PNO c1/c2 and ORG c2; best per core: PNO Core1 x1.3 to x1.5 on the interpreter; slowest ORG Core2 x3.5 with AOT, PNO Core2 x6.5 to x6.7 on the interpreter; the first prototype was 8.0x) Measure per-core pass latency (target `< 46.08 us/pass` or within 128/256/512-frame 48 kHz buffers), p99 jitter, and total CPU usage in both exact-40-bit and fast-`f32` modes
 - [x] Record measurements, risks (compile time, dynamic SRAM code invalidation, computed jumps), and go/no-go verdict in `docs/research/`
 - [x] Unit tests verifying Whole-Pass AOT lowering and the multi-core benchmark harness on synthetic SHARC programs
@@ -51,3 +51,9 @@ Full ARM0 integration (`ns4-lle5`); SPORT audio routing (`ns4-lle4`).
 
 ## 2026-12-23
 Criterion 2: presets and ISR jobs now exist for all eight cores, each measured one at a time ([sharc-lle-realtime](../docs/research/sharc-lle-realtime.md), interpreter, loaded host; PNO Core1 slowest at x14.6). A simultaneous multi-core run of all of them is still missing. The latest gate run stays NO-GO ([lle-realtime-gates](../docs/research/lle-realtime-gates.md), 2026-12-20).
+
+2026-12-26 sweep: left: a simultaneous multi-core run of all cores (boxes 2 and 3 stay partial); real time not reached.
+
+2026-12-26: all eight cores ran together, loaded, 300 passes under `uop-checked` with no difference ([sharc-lle-realtime](../docs/research/sharc-lle-realtime.md), "All eight cores together"). Not measured: per-core latency, p99 jitter and CPU use of that run (4 vCPUs for 8 threads), so criterion 3 stays partial and the bean stays in progress. Needs a quiet host with 8 or more physical cores.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Per-core latency, p99 and CPU use need a quiet host with 8 or more physical cores.

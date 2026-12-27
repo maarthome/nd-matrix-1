@@ -40,6 +40,7 @@ pub struct ProgramRouting {
     /// Scene I / II masks as the firmware routing uses them (bit `i` = layer `i`): the decoded
     /// masks, except that an enabled section with no layer on plays layer A ([`default_layer_a`],
     /// VERIFIED OQ25). Zero means silent (no section enabled).
+    /// Checked by `tools/arm_program_routing.py`.
     pub exact_masks: [u8; 2],
     /// Scene I / II masks of the legacy path (with the default-mask fallbacks).
     pub legacy_masks: [u8; 2],
@@ -118,9 +119,10 @@ pub const fn zone_leds(code: u8) -> u8 {
 /// the case from the row of the active-point mask, so points that are off join the zones next to
 /// them (the layer's real key range, as in [`ProgramRouting::zone_range`]).
 ///
-/// VERIFIED against the demo video (`B3 Chords n Solo`, A:14, 3:56, and `B3 Praise Split`, A:34):
-/// with only the middle point active, code 6 lights zones 3-4 and code 0 lights zones 1-2, which
-/// is what the case table gives; test `split_state_joins_the_zones_next_to_an_inactive_point`.
+/// VERIFIED (case table): [`zone_table::CASE_TABLE`], `tools/arm_zone_map.py --check`. EMPIRICAL
+/// (LEDs): the demo video (`B3 Chords n Solo`, A:14, 3:56, and `B3 Praise Split`, A:34) shows,
+/// with only the middle point active, code 6 on zones 3-4 and code 0 on zones 1-2, as the table
+/// gives; test `split_state_joins_the_zones_next_to_an_inactive_point`.
 pub const fn zone_leds_for(code: u8, active: [bool; 3]) -> u8 {
     let mask = active[0] as usize | (active[1] as usize) << 1 | (active[2] as usize) << 2;
     let code = if code > 11 { 11 } else { code as usize };

@@ -18,10 +18,12 @@
 //! the static words are the image row of the synth unit L0 (dump of OS v1.66); the laws are the
 //! closed forms of `docs/research/data/fx-param-fits.csv` (11 samples each, VERIFIED at the
 //! samples, EMPIRICAL between them). The words are those of the organ and piano units (VERIFIED
-//! equal, `tools/fx_mod2_unit_port.py`); synth layers have their own behind
-//! `FirmwareFx::mod2_unit_words` (default off, `docs/research/fx-mod2-unit-port.md`).
-//! VERIFIED: what the ARM writes to a synth unit is the piano word at twice the frame rate
-//! (`tools/fx_mod2_unit_words.py`, `docs/research/fx-mod2-unit-words.md`).
+//! equal but for the second channel output gain of the organ's `SPIN`,
+//! `tools/fx_mod2_unit_port.py words`); synth layers have their own behind
+//! `FirmwareFx::mod2_unit_words` (on by default since D1467, `docs/research/fx-mod2-unit-port.md`).
+//! VERIFIED: every word the ARM writes to a synth unit is the piano's, its double, or the same
+//! filter at twice the frame rate (`tools/fx_mod2_unit_words.py`,
+//! `docs/research/fx-mod2-unit-words.md`).
 
 use super::fw_call::CallFrames;
 use super::fw_chorus::{ChorusKind, FwChorus, CTX_I1, CTX_N, RING_BASE, RING_N};
@@ -57,7 +59,7 @@ const MIX_MAX: f32 = f32::from_bits(0x3F34_FDF4);
 /// Longest delay the 256 frame ring holds (a pair of taps and the interpolation need a margin).
 const MAX_DELAY_FRAMES: f64 = 250.0;
 /// The same for the synth unit, whose delays reach 480 frames: the routine's `L6 = 0x200` words
-/// hold 512 frames per channel (VERIFIED: the routine; the margin of 12 frames is ASSUMED).
+/// hold 512 frames per channel (EMPIRICAL: read from the routine; the margin of 12 frames is ASSUMED).
 const MAX_SYNTH_DELAY_FRAMES: f64 = 500.0;
 
 /// Mod 2 chorus firmware stage plus the 4-frame buffers.
@@ -211,6 +213,8 @@ impl FwMod2Stage {
             ChorusKind::Soft => {
                 // VERIFIED series words: rate `12800 + 4096 v`; mix ramps and delay ramps are
                 // EMPIRICAL between the 11 captured amounts (knee at 63.5).
+                //
+                // Check: `the_closed_forms_follow_the_arm_words_at_every_dense_value`.
                 self.core
                     .set_word(-0x20, scaled(f64::from(12_800 + 4096 * rate)));
                 let ramp = ((vf - 63.5) / 63.5).clamp(0.0, 1.0);
@@ -403,6 +407,10 @@ mod tests {
                 // `settle` copies targets to the smoothed words, so compare the target words.
                 let e = rel(st.core.word(off), word, float);
                 assert!(e < 5e-5, "type {ty} {kind} c[{off}] v {v}: {e}");
+                if kind == "Amt" && (off == -3 || off == -2) {
+                    let diff = f32::from_bits(st.core.word(off)) - f32::from_bits(word);
+                    assert!(diff.abs() <= 1.5e-7, "mix c[{off}] v {v}: {diff}");
+                }
                 worst = worst.max(e);
             }
         }
@@ -450,5 +458,11 @@ mod tests {
             f[2] & 0xFF == 0,
             "the f32 fraction has no low bits: the 8 extension bits are lost"
         );
+    }
+    #[test]
+    fn the_smoothing_pole_is_the_image_row_word() {
+        let csv = include_str!("../../../../docs/research/data/fx-mod2-rows.csv");
+        let row = csv.lines().find(|l| l.starts_with("phas0,25,")).unwrap();
+        assert_eq!(row, format!("phas0,25,0x{K:08x}"));
     }
 }

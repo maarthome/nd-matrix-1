@@ -98,7 +98,7 @@ STATUS: dict[str, tuple[str, str, str]] = {
     "piano.extra_voice=played": (
         V,
         V,
-        "piano-extra-voices: classes 1,2,3,5,6 extra voice rule and gain VERIFIED, played by default since D23 (muted only under --piano-slew-fw, where the SMP mutes it)",
+        "piano-extra-voices: classes 1,2,3,5,6 extra voice rule and gain VERIFIED, muted by default since D1486 through the receiver chain (played with --legacy-piano-fx1)",
     ),
     "piano.class=unchecked": (
         A,
@@ -107,7 +107,7 @@ STATUS: dict[str, tuple[str, str, str]] = {
     ),
     "synth.osc=Analog": (A, A, "synth-engine: per wave, see the synth.analog rows"),
     "synth.osc=Wavetable": (N, N, "synth-engine: synthetic table bank; firmware stage opt-in"),
-    "synth.osc=Fm": (N, N, "synth-engine: placeholder voice; firmware port opt-in"),
+    "synth.osc=Fm": (A, A, "synth-engine: firmware FM voice by default, level and x ASSUMED"),
     "synth.osc=Sample": (A, A, "synth-engine: kernels VERIFIED, 12-TET step and zones ASSUMED"),
     "synth.sample=missing": (N, N, "no .nsmp4 resolved or loadable"),
     **{
@@ -139,13 +139,17 @@ STATUS: dict[str, tuple[str, str, str]] = {
     "synth.unison": (
         A,
         A,
-        "synth-engine: level/count fitted; off on stage waves and FM by default",
+        "synth-engine: level/count fitted; off on stage waves by default",
     ),
     "synth.arp": (A, A, "synth-engine: Up/Down walk firmware; Random, ZigZag, Poly, Gate engine"),
-    "fx.mod1": (A, A, "effects-and-routing: firmware stages; A-Pan/Tremolo at half rate (D1215)"),
-    "fx.mod2": (A, A, "effects-and-routing: firmware stages at half LFO rate (D1215)"),
-    "fx.mod2=ENS": (A, A, "effects-and-routing: firmware stage at half LFO rate (D1215)"),
-    "fx.mod2=SPIN": (A, A, "effects-and-routing: firmware stage at half LFO rate (D1215)"),
+    "fx.mod1": (V, V, "effects-and-routing: firmware stages at the firmware call rate (D1314)"),
+    "fx.mod2": (V, V, "effects-and-routing: firmware stages, frame rate and unit words (D1467)"),
+    "fx.mod2=ENS": (V, V, "effects-and-routing: firmware stage, frame rate (D1467)"),
+    "fx.mod2=SPIN": (
+        A,
+        A,
+        "effects-and-routing: firmware stage; organ unit gain not ported (D1305)",
+    ),
     "fx.amp": (
         V,
         V,

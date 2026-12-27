@@ -6,6 +6,10 @@
 //! `0..127` (VERIFIED, `docs/research/morph-fw-vs-native.md`), so each slot here is a
 //! [`MorphParameter`] in knob units (`raw / 127`) that is converted back to the engine field
 //! with the inverse of the preset decode (`cbin/synth_preset.rs`).
+//!
+//! Checks of the law: `the_slot_reproduces_every_captured_dispatch_row` (ARM rows),
+//! `firmware_sum_clamps_the_total_not_each_source`, `test_morph_parameter_additive_and_clamped`.
+//! Checked by `tests::firmware_weight_reproduces_the_arm_run`.
 
 use crate::cbin::{MorphDeltas, SynthLayerDecoded, LFO_RATE_HZ_TABLE};
 use crate::morph::{MorphControllers, MorphParameter};
@@ -87,7 +91,7 @@ fn active(p: &MorphParameter) -> bool {
 /// `(x - 53) << 24` from 54.5 (`54.4375 -> 0x02700000`, `54.5 -> 0x01800000`); the Horizon Whl
 /// wheel run sends the same words (`0x01800000` at 54.5, `0xF3800000` at 40.5), reproduced by
 /// `tools/morph_law_report.py` (`sender_knob`, test
-/// `cutoff_rows_reproduce_the_measured_horizon_words`). The DSP-side reading of the fractional
+/// `engine::tests_firmware_morph::firmware_cutoff_sender_drops_a_step_at_half_a_knob`). The DSP-side reading of the fractional
 /// word (geometric interpolation of the table) is `ASSUMED`.
 pub fn sender_norm(norm: f32) -> f32 {
     let knob = norm.clamp(0.0, 1.0) * 127.0;
@@ -105,6 +109,8 @@ pub fn sender_norm(norm: f32) -> f32 {
 /// ASSUMED: the firmware dispatch of the LFO rate id is `VERIFIED` only at integer steps (the table
 /// entries); the geometric interpolation between steps is the cutoff convention, not measured for
 /// the LFO. A static dispatch of a fractional LFO rate through the ORG / SY words would confirm it.
+/// Checks: the table entries by `tools/ns4_fw_tables.py`, the integer steps of this function by
+/// `lfo_rate_follows_the_table_between_steps`.
 pub fn lfo_norm_to_hz(norm: f32) -> f32 {
     let pos = norm.clamp(0.0, 1.0) * 127.0;
     let lo = (pos.floor() as usize).min(127);

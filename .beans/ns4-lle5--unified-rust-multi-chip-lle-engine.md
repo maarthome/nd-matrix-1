@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-23T21:40:00Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-27T00:00:00Z
 parent: ns4-lle1
 blocked_by:
     - ns4-lle2
@@ -22,7 +22,7 @@ A single Rust `LleEngine` loads the user's OS update file and `.ns4b` backup at 
 - [ ] Create a unified Rust `LleEngine` combining ARM0 (`ns4-lle2`), all 5 SHARC DSP images (`ORG`, `PNO`, `FX`, `SY1SY2`, `SMP`), live ARM↔DSP mailbox & return path (`ns4-nds8`), and `SMP` CNSP page refill (`ns4-pnoc`)
 - [ ] Enforce real-time audio invariants: pre-allocate all SRAM/SDRAM/ring buffers at init; zero heap allocations, locks, or disk I/O inside `process_block()`
 - [x] Add a CLI render smoke test (`ns4 render-lle` or `nord-tools` binary) that boots a user-supplied OS image and renders stereo audio end-to-end
-- [ ] Unit tests with synthetic in-memory fixtures verifying lockstep scheduling and zero-allocation audio rendering
+- [x] Unit tests with synthetic in-memory fixtures verifying lockstep scheduling and zero-allocation audio rendering
 
 ## Out of Scope
 GUI/plugin UI wiring (`ns4-lle6`, `ns4-lle7`).
@@ -44,3 +44,17 @@ The summary above is stale on two points: the outputs are no longer all silent, 
 ## 2026-12-24: live layer of the DSP return (opt-in)
 
 - `--live-return` / `set_live_return` (D1493): words the ARM reads and never wrote come from the cores, one tick late. The one-word read hook now follows the OS version (`--master-clock` did nothing on v1.68). Open: release mask timing, note-on peeks not observed.
+
+2026-12-26 sweep: ticked the synthetic test box: `crates/nord-lle/tests/engine_no_alloc.rs` (`a_warmed_up_step_does_not_allocate`) and `src/engine_tests.rs` (`the_dsp_chain_runs_through_the_bus_with_one_pass_of_latency_per_hop`, `the_same_inputs_give_the_same_bytes_and_other_inputs_do_not`) pass today. It covers `LleEngine::step` with a scripted ARM, not ARM0.
+2026-12-26 sweep: left: full unified engine (return path partial, SMP refill tested synthetically only, [lle-engine](../docs/specs/lle-engine.md)) and real-time safe `process_block()` (none exists).
+
+## 2026-12-26: block output (W13)
+
+- `LleEngine::process_block` and `Resampler` (48 kHz and other host rates). Allocation free over the scripted ARM (`tests/engine_no_alloc.rs`).
+- Criterion 2 stays unticked: with the real `Arm0` a 5,120 frame run makes about 5,100 allocator calls, the traced ones in `nord-arm` `cpu/predecode::build_page` ([lle-live-backend](../docs/research/lle-live-backend.md)). Fix belongs to W12 (`nord-arm`).
+
+## 2026-12-27: predecode page reuse
+
+- `nord-arm` reuses dropped predecode page buffers (`machine/fastrun/code_cache.rs`); `Arm0` reserves 64 spares after the boot. `tests/arm0_no_alloc.rs` covers `process_block` with the real `Arm0` on synthetic code.
+- v1.66, all chips, default tiers: 0 allocator calls over 102,400 frames (about 5,100 per 5,120 before), same digest ([lle-live-backend](../docs/research/lle-live-backend.md) s2).
+- Criterion 2 stays unticked. Known to allocate: the superblock ARM tier (about 9,000 calls per 5,120 frames, the plugin's live engine uses it); more than 64 new ARM code pages after the boot; `Arm0::tick` when it formats and prints a fault warning (that is also I/O). Not measured with real images: native ARM tier, uop DSP tier, opt-in routes (firmware routing, SMP refill, return feeds, logs), DSP threads, new guest memory pages, queues growing past their earlier peak, panel events.

@@ -96,7 +96,7 @@ One pass is 2 audio frames at `F = 43,402.34375 Hz` (44,444,000 / 1024) = **46.0
 | Part | State in this run |
 |---|---|
 | ARM side | Unicorn with stubbed peripherals, 1 ms tick = 200,000 instructions (ASSUMED), real firmware code |
-| ARM to DSP link | messages applied as `DM(word) = value` before the named pass; SPI/DMA latency, the 3-word frame and ordering against the pass are not modelled; message-to-pass mapping `floor(tick * 21.70)` is ASSUMED |
+| ARM to DSP link | messages applied as `DM(word) = value` before the named pass; wire and DMA latency and ordering against the pass are not modelled (the frame goes in by link port DMA with no interrupt, [arm-dsp-wire](arm-dsp-wire.md)); message-to-pass mapping `floor(tick * 21.70)` is ASSUMED |
 | Audio DMA | stub: the 32 input words are re-stored each pass; no samples are delivered |
 | External-port DMA | not modelled. `DM(0x3E021)` is read at pass 15 as a loop count; run with `--pre 0x3E021=1` (ASSUMED value, no hardware reading). `0x3E002/3`, `0x3E010..12` are written by the same code (store sites `0x12714B`, `0x127150`, `0x127155`) |
 | Interrupts | none; the pass is started by the mailbox write (`DM(0xB00E2)`), not by P4I |

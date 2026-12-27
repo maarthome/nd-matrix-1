@@ -73,6 +73,8 @@ pub fn apply_audio_command(cmd: AudioCommand, engine: &mut Stage4Engine, master_
             engine.piano_a.set_timbre(t);
             engine.piano_b.set_timbre(t);
         }
+        AudioCommand::ClockTempo(bpm) => engine.set_clock_tempo(bpm),
+        AudioCommand::ExternArp(on) => engine.set_extern_arp(on),
         AudioCommand::SetPianoTouch(tc) => {
             engine.piano_a.touch = tc;
             engine.piano_b.touch = tc;
@@ -375,6 +377,7 @@ mod tests {
             zones: vec![],
             style: None,
             unison: None,
+            fine_tune: 0,
         });
         apply_audio_command(
             AudioCommand::LoadSynthSample {

@@ -9,8 +9,11 @@ use egui::{pos2, vec2, Pos2, Rect, Rgba, ViewportCommand};
 use keyboard_types::Modifiers;
 use raw_window_handle::HasRawWindowHandle;
 
+use crate::frame_cap::FrameCap;
 use crate::pass_gate::{ChangeProbe, PassGate};
 use crate::repaint_filter::{RepaintFilter, Surface};
+#[cfg(feature = "opengl")]
+use crate::renderer::Prepared;
 use crate::{renderer::Renderer, GraphicsConfig};
 
 pub struct Queue<'a> {
@@ -106,6 +109,7 @@ where
     bg_color: Rgba,
     close_requested: bool,
     repaint_after: Option<Instant>,
+    frame_cap: FrameCap,
     repaint_filter: RepaintFilter,
     pass_gate: PassGate,
 }
@@ -120,6 +124,7 @@ where
         window: &mut baseview::Window<'_>,
         open_settings: OpenSettings,
         graphics_config: GraphicsConfig,
+        #[cfg(feature = "opengl")] prepared: Prepared,
         mut build: B,
         update: U,
         mut state: State,
@@ -128,7 +133,13 @@ where
         B: FnMut(&egui::Context, &mut Queue, &mut State),
         B: 'static + Send,
     {
-        let renderer = Renderer::new(window, graphics_config).unwrap_or_else(|err| {
+        let renderer = Renderer::new(
+            window,
+            graphics_config,
+            #[cfg(feature = "opengl")]
+            prepared,
+        )
+        .unwrap_or_else(|err| {
             // TODO: better error log and not panicking, but that's gonna require baseview changes
             log::error!("oops! the gpu backend couldn't initialize! \n {err}");
             panic!("gpu backend failed to initialize: \n {err}")
@@ -210,6 +221,7 @@ where
             bg_color,
             close_requested,
             repaint_after: Some(start_time),
+            frame_cap: FrameCap::default(),
             repaint_filter: RepaintFilter::default(),
             pass_gate: PassGate::default(),
         }
@@ -227,7 +239,7 @@ where
     pub fn open_parented<P, B>(
         parent: &P,
         #[allow(unused_mut)] mut settings: WindowOpenOptions,
-        graphics_config: GraphicsConfig,
+        #[allow(unused_mut)] mut graphics_config: GraphicsConfig,
         state: State,
         build: B,
         update: U,
@@ -238,7 +250,12 @@ where
         B: 'static + Send,
     {
         #[cfg(feature = "opengl")]
-        if settings.gl_config.is_none() {
+        let prepared = Prepared::new(&mut graphics_config);
+        #[cfg(feature = "opengl")]
+        if prepared.copies() {
+            // The renderer brings its own context; the window must stay free of a GL pixel format.
+            settings.gl_config = None;
+        } else if settings.gl_config.is_none() {
             settings.gl_config = Some(Default::default());
         }
 
@@ -248,7 +265,16 @@ where
             parent,
             settings,
             move |window: &mut baseview::Window<'_>| -> EguiWindow<State, U> {
-                EguiWindow::new(window, open_settings, graphics_config, build, update, state)
+                EguiWindow::new(
+                    window,
+                    open_settings,
+                    graphics_config,
+                    #[cfg(feature = "opengl")]
+                    prepared,
+                    build,
+                    update,
+                    state,
+                )
             },
         )
     }
@@ -281,7 +307,16 @@ where
         Window::open_blocking(
             settings,
             move |window: &mut baseview::Window<'_>| -> EguiWindow<State, U> {
-                EguiWindow::new(window, open_settings, graphics_config, build, update, state)
+                EguiWindow::new(
+                    window,
+                    open_settings,
+                    graphics_config,
+                    #[cfg(feature = "opengl")]
+                    Prepared::default(),
+                    build,
+                    update,
+                    state,
+                )
             },
         )
     }
@@ -325,6 +360,12 @@ where
         }
         self.last_zoom = zoom;
 
+        // At most 60 passes a second; input and probe state wait for the next tick.
+        let tick = Instant::now();
+        if !self.frame_cap.ready(tick) {
+            return;
+        }
+
         // With a probe installed the pass itself is skipped while nothing can have changed
         // (D463); the input collected so far stays queued.
         let probe = ChangeProbe::of(&self.egui_ctx);
@@ -338,6 +379,7 @@ where
             }
         }
 
+        self.frame_cap.passed(tick);
         self.egui_ctx.begin_pass(self.egui_input.take());
 
         //let mut repaint_requested = false;

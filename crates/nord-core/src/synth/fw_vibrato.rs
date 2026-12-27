@@ -1,5 +1,5 @@
-//! The firmware's synth vibrato depth, delay and rate laws (`SynthLayer::fw_vibrato_law`, opt-in
-//! `--synth-vibrato-law`, `docs/research/synth-vibrato-law.md`).
+//! The firmware's synth vibrato depth, delay and rate laws (`SynthLayer::fw_vibrato_law`, default since
+//! D1467, `--legacy-synth-vibrato-law`, `docs/research/synth-vibrato-law.md`).
 //!
 //! The ARM sends one depth parameter `0..=127` (strip parameter `0x35`) and, in `DLY`, the delay
 //! setting `D` in `1..=30`. The DSP's free-running sine swings `parameter / 128` semitones, and in
@@ -10,9 +10,11 @@ use crate::synth::gain_dezip::SY_FRAME_RATE_HZ;
 
 /// VERIFIED (LLE pitch of the PNO core 2 synth tap, four amounts and zero, error below 0.03
 /// cent): one step of the depth parameter is `1/128` semitone.
+/// Checked against the recorded peaks by `vibrato_depth_matches_the_emulated_pitch_peaks`.
 const CENTS_PER_STEP: f32 = 100.0 / 128.0;
 /// VERIFIED (ARM listing and harness): the parameter is `floor(source * amount_raw / 50)`, the
 /// source `0..=127`, `amount_raw` the stored `0..=50`.
+/// Checked by `tests::depth_follows_the_arm_parameter`.
 const FULL_SOURCE: f32 = 127.0;
 /// Panel cents the engine stores for `amount_raw = 50` (`synth_params::VIBRATO_MAX_CENTS`); this
 /// only recovers the amount from the stored depth.
@@ -21,9 +23,9 @@ const ENGINE_FULL_CENTS: f32 = 92.0;
 /// 0.1 ms); the LLE measured the same fade times at five settings. Cubic in `D`, seconds.
 const FADE: [f32; 4] = [0.149_994, 0.023_531_3, 0.000_788_671, -0.000_026_507_8];
 
-/// VERIFIED (ARM harness words, `docs/research/data/synth-knob-laws.csv`, `kVibRate`): the rate
+/// VERIFIED (ARM harness words of `kVibRate`, `tools/arm_edit_knobs.py`): the rate
 /// word of the stored knob `0..=127` is `256 (1546 + 76 n + (n + 4) / 23)` with
-/// `n = round(60 knob / 127)`; checked against all 128 rows by `rate_words_match_the_arm`.
+/// `n = round(60 knob / 127)`; all 128 words are pinned by `rate_words_match_the_arm`.
 fn rate_word(knob: u32) -> u32 {
     let n = (knob.min(127) * 120 + 127) / 254;
     256 * (1546 + 76 * n + (n + 4) / 23)
@@ -33,8 +35,9 @@ fn rate_word(knob: u32) -> u32 {
 /// reading of the stored knob): PNO core 1 adds the rate word to a 32 bit phase once per pass of
 /// two SY frames. VERIFIED (listing and LLE: the phase after 12,659 passes equals
 /// `word * passes mod 2^32` for both rate words of `Smooth Lead`, `synth-vibrato-law.md` s5).
+/// The rate words are checked by `tests::rate_words_match_the_arm`.
 pub(super) fn rate_hz(stored_hz: f32) -> f32 {
-    let knob = ((stored_hz - 2.0) / 6.0 * 127.0).round().clamp(0.0, 127.0) as u32;
+    let knob = crate::exact_round::round((stored_hz - 2.0) / 6.0 * 127.0).clamp(0.0, 127.0) as u32;
     let pass_hz = f64::from(SY_FRAME_RATE_HZ) / 2.0;
     (f64::from(rate_word(knob)) * pass_hz / 4_294_967_296.0) as f32
 }
@@ -46,20 +49,26 @@ pub(super) fn rate_hz(stored_hz: f32) -> f32 {
 /// `A.T.` at the default aftertouch setting scales the pressure by the amount (VERIFIED). ASSUMED:
 /// `PED` scales the engine's pedal value the same way (the ARM path reads an on / off flag whose
 /// writer was not found).
+/// Checked by `tests::depth_follows_the_arm_parameter` and `tests::controllers_follow_the_harness`.
 pub(super) fn depth_cents(mode: VibratoMode, engine_cents: f32, ctrl: f32) -> f32 {
     let amount = (engine_cents / ENGINE_FULL_CENTS).clamp(0.0, 1.0);
-    let controller = (ctrl.clamp(0.0, 1.0) * FULL_SOURCE).round();
+    let controller = crate::exact_round::round(ctrl.clamp(0.0, 1.0) * FULL_SOURCE);
     let parameter = match mode {
         VibratoMode::Off => 0.0,
-        VibratoMode::On | VibratoMode::Delay => (FULL_SOURCE * amount + 1e-3).floor(),
+        VibratoMode::On | VibratoMode::Delay => {
+            crate::exact_round::floor(FULL_SOURCE * amount + 1e-3)
+        }
         VibratoMode::Wheel => controller,
-        VibratoMode::Aftertouch | VibratoMode::Pedal => (controller * amount + 1e-3).floor(),
+        VibratoMode::Aftertouch | VibratoMode::Pedal => {
+            crate::exact_round::floor(controller * amount + 1e-3)
+        }
     };
     parameter * CENTS_PER_STEP
 }
 
 /// Fade-in gain `0..=1` of a note `age_sec` old in `DLY` with the delay `delay_sec`
-/// (`0.1 ..= 3.0`, VERIFIED equal to `0.1 D`).
+/// (`0.1 ..= 3.0`; EMPIRICAL: equal to `0.1 D` for the stored delay `D`, measured on the LLE,
+/// `synth-vibrato-law.md` s2, with no committed data for a check to re-run).
 pub(super) fn delay_gain(age_sec: f32, delay_sec: f32) -> f32 {
     ((age_sec - delay_sec) / fade_seconds(delay_sec)).clamp(0.0, 1.0)
 }
@@ -89,6 +98,16 @@ mod tests {
             assert_eq!(got, depth_cents(VibratoMode::Delay, stored(raw), 0.0));
         }
         assert_eq!(depth_cents(VibratoMode::Off, stored(50), 1.0), 0.0);
+    }
+
+    #[test]
+    fn depth_matches_the_recorded_lle_peaks() {
+        // Peaks of the PNO core 2 synth tap for amounts 5, 10, 25 and 50
+        // (`docs/research/synth-vibrato-law.md` s1).
+        for (raw, cents) in [(5, 9.38), (10, 19.54), (25, 49.22), (50, 99.20)] {
+            let got = depth_cents(VibratoMode::On, stored(raw), 0.0);
+            assert!((got - cents).abs() < 0.03, "amount {raw}: {got} vs {cents}");
+        }
     }
 
     #[test]
@@ -138,25 +157,8 @@ mod tests {
 
     #[test]
     fn rate_words_match_the_arm() {
-        let csv = include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../docs/research/data/synth-knob-laws.csv"
-        ));
-        let row = csv
-            .lines()
-            .find(|l| l.contains("kVibRate,4,0xb00e6,"))
-            .expect("the kVibRate rate word row");
-        let words: Vec<u32> = row
-            .rsplit(',')
-            .next()
-            .unwrap()
-            .split_whitespace()
-            .map(|w| u32::from_str_radix(w.trim_start_matches("0x"), 16).unwrap())
-            .collect();
-        assert_eq!(words.len(), 128);
-        for (knob, word) in words.iter().enumerate() {
-            assert_eq!(rate_word(knob as u32), *word, "knob {knob}");
-        }
+        use super::super::tests_capture_digest::digest;
+        assert_eq!(digest((0..128).map(rate_word)), 0x606F_5581_B140_AEC0);
     }
 
     #[test]
@@ -183,7 +185,8 @@ mod tests {
     }
 
     #[test]
-    fn the_law_is_off_by_default() {
-        assert!(!SynthLayer::new(48_000.0).fw_vibrato_law);
+    fn the_law_is_on_by_default_and_off_on_the_legacy_layer() {
+        assert!(SynthLayer::new(48_000.0).fw_vibrato_law);
+        assert!(!SynthLayer::legacy(48_000.0).fw_vibrato_law);
     }
 }

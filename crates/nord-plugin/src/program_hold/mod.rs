@@ -29,7 +29,7 @@ mod group;
 mod levels;
 mod restore;
 pub use gate::{Driven, Gate};
-pub use group::{group_of, level_bit, Group};
+pub use group::{added_later, group_of, level_bit, Group};
 pub use group::{level_layer_bit, LEVEL_COMPRESSOR, LEVEL_LAYERS, LEVEL_MASTER};
 pub use restore::{MasterRef, MovedHandle};
 
@@ -41,9 +41,13 @@ struct Entry {
     key: usize,
     /// The host drives this parameter although its group is held.
     moved: AtomicBool,
+    /// A bound MIDI controller drives it (`midi_learn.rs`). Not saved with the project.
+    controller: AtomicBool,
     /// A restored project had it moved.
     restore: AtomicBool,
     group: Group,
+    /// See [`added_later`].
+    added_later: bool,
     /// Bit in `moved_levels` for a `Levels` parameter, else 0 (D328).
     level: u32,
     /// Normalized value (bits) at the last load of its group.
@@ -67,6 +71,10 @@ pub struct ProgramHold {
     /// (for the project state), but the sync writes only these, so one moved knob leaves the
     /// program's other levels alone (D328).
     moved_levels: AtomicU32,
+    /// Held groups and `Levels` bits a bound controller drives. Kept apart from `armed` and
+    /// `moved_levels`, which the project saves.
+    controller_armed: AtomicU32,
+    controller_levels: AtomicU32,
     /// Master level (plain, bits) each engine level already carries, for the ratio of a master
     /// move.
     master_seen: [AtomicU32; restore::LAYERS],
@@ -93,9 +101,11 @@ impl ProgramHold {
                     ptr,
                     key: gate::key(ptr),
                     moved: AtomicBool::new(false),
+                    controller: AtomicBool::new(false),
                     restore: AtomicBool::new(false),
                     group,
                     level: level_bit(&id),
+                    added_later: added_later(&id),
                     // SAFETY: `ptr` was just taken from `params`, which is alive and borrowed.
                     baseline: AtomicU32::new(
                         unsafe { ptr.unmodulated_normalized_value() }.to_bits(),
@@ -178,13 +188,13 @@ impl ProgramHold {
         let bit = group.bit();
         self.bypass.load(Relaxed)
             || self.held.load(Relaxed) & bit == 0
-            || self.armed.load(Relaxed) & bit != 0
+            || (self.armed.load(Relaxed) | self.controller_armed.load(Relaxed)) & bit != 0
     }
 
     /// Groups the block sync writes right now (bit per [`Group`]), after taking in the host moves.
     pub fn running(&self) -> u32 {
         self.observe();
-        !self.held.load(Relaxed) | self.armed.load(Relaxed)
+        !self.held.load(Relaxed) | self.armed.load(Relaxed) | self.controller_armed.load(Relaxed)
     }
 
     /// The program owns `group` right now (held and not armed): the panel shows the program's

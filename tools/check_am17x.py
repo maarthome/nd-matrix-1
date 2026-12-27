@@ -102,6 +102,7 @@ ROWS: tuple[Row, ...] = (
     _reg("I2C ICPDIN", "ICPDIN", I2C, "I2C_PDIN", 0x01C2_2000),
     _reg("UART IIR", "IIR", UART, "IIR", 0x01D0_D000, inst=2),
     _reg("UART LSR", "LSR", UART, "LSR", 0x01D0_D000, inst=2),
+    _reg("I2C0 ICPDIN address in the register models", "ICPDIN", REGS, "I2C0_PDIN", 0),
     _bit("CFGCHIP2 USB0PHYCLKGD is bit 17", r"\n\s+17\s+USB0PHYCLKGD\b", 1 << 17, REGS,
          "PHYCLKGD"),
     _bit("USB0 CTRLR RESET is bit 0", r"\n\s+0\s+RESET\s+Soft reset", 1, REGS, "USB0_RESET"),
@@ -192,6 +193,13 @@ ROWS += tuple(
 )
 
 
+def read_consts(root: Path, file: str) -> dict[str, int]:
+    """The constants of `file`; the register models also build addresses from `i2c.rs` names."""
+    if file != REGS:
+        return source_consts(root / file)
+    return rust_consts("".join((root / f).read_text(encoding="utf-8") for f in (I2C, REGS)))
+
+
 def check(row: Row, text: str, consts: dict[str, int]) -> str | None:
     """`None` when the manual and the source agree, else what differs."""
     found = re.search(row.pattern, text)
@@ -209,6 +217,42 @@ def check(row: Row, text: str, consts: dict[str, int]) -> str | None:
     if have is None:
         return f"{row.const} not found in {row.file}"
     return None if have == manual else f"manual {manual:#x}, source {have:#x}"
+
+
+NAMES = "crates/nord-arm/src/machine/regnames.rs"
+# names the data sheet gives as a range: (name prefix, first address, last address, its line)
+BLOCKS = (
+    ("PSC0 MDSTAT", 0x01C1_0800, 0x01C1_083C, r"MDSTAT0-MDSTAT15"),
+    ("PSC0 MDCTL", 0x01C1_0A00, 0x01C1_0A3C, r"MDCTL0-MDCTL15"),
+    ("PRUSS Data RAM1", 0x01C3_2000, 0x01C3_21FF, r"0x01C3 2000 - 0x01C3 21FF\s+Data RAM 1"),
+    ("EMIFA CS2", 0x6000_0000, 0x61FF_FFFF, r"0x6000 0000\s+0x61FF FFFF.*\(CS2\)"),
+    ("EMIFA CS3", 0x6200_0000, 0x63FF_FFFF, r"0x6200 0000\s+0x63FF FFFF.*\(CS3\)"),
+)
+# listed by the family TRM only, as an offset in the GPIO register table
+TRM_ONLY = {"GPIO DIR8": r"\bB0h\s+DIR8\b"}
+
+
+def device_words(source: str) -> list[tuple[int, str]]:
+    """`(address, name)` of every entry of the `DEVICE_WORDS` table."""
+    pairs = re.findall(r'\(0x([0-9A-F]{4})_([0-9A-F]{4}), "([^"]+)", \w+\)', source)
+    return [(int(hi + lo, 16), name) for hi, lo, name in pairs]
+
+
+def check_word(address: int, name: str, ds: str, trm: str) -> str | None:
+    """`None` when the manuals give `address` the register `name`, else what is missing."""
+    if name in TRM_ONLY:
+        return None if re.search(TRM_ONLY[name], trm) else "not in the TRM"
+    for prefix, lo, hi, line in BLOCKS:
+        if name.startswith(prefix):
+            if not lo <= address <= hi:
+                return "outside its block"
+            return None if re.search(line, ds) else "block not in the data sheet"
+    printed = f"0x{address >> 16:04X} {address & 0xFFFF:04X}"
+    register = re.escape(name.split()[-1])
+    for row in ds.splitlines():
+        if printed in row and re.search(rf"\b{register}\b", row):
+            return None
+    return f"no data sheet line with {printed} and {name.split()[-1]}"
 
 
 def pdf_text(path: Path) -> str:
@@ -231,13 +275,20 @@ def main(argv: list[str] | None = None) -> int:
             print(f"note: {name} sha256 {got} differs from the revision read for the audit")
         text[name] = pdf_text(a.dir / name)
     sources = {r.file for r in ROWS if r.file}
-    consts = {f: source_consts(ROOT / f) for f in sources}
+    consts = {f: read_consts(ROOT, f) for f in sources}
     bad = 0
     for row in ROWS:
         why = check(row, text[row.doc], consts.get(row.file, {}))
         bad += why is not None
         print(f"{'FAIL' if why else 'ok  '} {row.name}" + (f": {why}" if why else ""))
     print(f"{len(ROWS) - bad}/{len(ROWS)} rows agree")
+    words = device_words((ROOT / NAMES).read_text(encoding="utf-8"))
+    checked = ((name, check_word(at, name, text[DS], text[TRM])) for at, name in words)
+    wrong = [(name, why) for name, why in checked if why]
+    for name, why in wrong:
+        print(f"FAIL {name}: {why}")
+    print(f"{len(words) - len(wrong)}/{len(words)} device word names agree")
+    bad += len(wrong) + (not words)
     return 1 if bad else 0
 
 

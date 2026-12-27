@@ -6,10 +6,11 @@
 //! `GlobalSettings::default()` render bit-identically (`tests::defaults_render_bit_identically`).
 //! The setter is idempotent and allocation free, so a host may call it every block.
 //!
-//! Provenance of the numeric choices: the manual names the entries and their choices (`VERIFIED`
-//! text on p.57-58) but never the resulting gains, speeds or ramp times. Those factors are
-//! `ASSUMED`; the dB ranges and defaults are `VERIFIED` against the manual text. The four Rotary
-//! speed and acceleration choices are `VERIFIED` against the firmware (`organ::rotor_choices`).
+//! Provenance of the numeric choices: the manual names the entries and their choices (`EMPIRICAL`:
+//! text on p.57-58, not compared with firmware) but never the resulting gains, speeds or ramp
+//! times. Those factors are `ASSUMED`; the dB ranges and defaults are `EMPIRICAL` (manual text).
+//! The four Rotary speed and acceleration choices are `VERIFIED` against the firmware
+//! (`organ::rotor_choices`).
 
 use super::*;
 use crate::organ::OrganGlobals;
@@ -33,6 +34,7 @@ pub enum Level3 {
 impl Level3 {
     /// Firmware menu choice `0..=2` (Low, Normal, High): the index into the VERIFIED speed and
     /// acceleration tables of `organ::rotor_choices` (`docs/research/leslie-settings.md`).
+    /// Checked by `tests::tables_equal_the_committed_csv`.
     pub fn choice(self) -> usize {
         match self {
             Level3::Low => 0,
@@ -45,6 +47,7 @@ impl Level3 {
 /// B3 Organ Tonewheel Mode (manual p.58: level of tonewheel crosstalk and cable leakage).
 /// VERIFIED: the firmware leakage per mode is a wheel matrix, not one scale
 /// (`organ/b3_wheel_law.rs`).
+/// Checked by `tests::vintage_modes_leak_with_their_shift_and_reach`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TonewheelMode {
     Clean,

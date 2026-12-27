@@ -15,17 +15,18 @@ use super::container::CbinError;
 pub const SYNTH_LAYERS: usize = 3;
 
 /// Block offset of the SUSTPED bit inside a Synth layer block.
-/// VERIFIED (order and width): `tools/ns4_fw_order_check.py` (`Edt_Syn_kSustainEnable`, 71, 1).
+/// EMPIRICAL (order and width): `tools/ns4_fw_order_check.py` (`Edt_Syn_kSustainEnable`, 71, 1).
 /// EMPIRICAL (position): 381 / 383 / 383 of the 384 factory programs store 1 there, the firmware
 /// default, `tools/synth_sustped.py`.
-const SUSTAIN_BIT: usize = 71;
+pub(super) const SUSTAIN_BIT: usize = 71;
 
 /// `(payload byte offset of the synth section, bit offset of each layer block)`.
-const SECTION: usize = 327;
-const BLOCKS: [usize; SYNTH_LAYERS] = [248, 656, 1064];
+pub(super) const SECTION: usize = 327;
+pub(super) const BLOCKS: [usize; SYNTH_LAYERS] = [248, 656, 1064];
 
 /// Firmware default of `Edt_Syn_kSustainEnable`. VERIFIED: `arm-edit-params.csv` (min 0, max 1,
 /// default 1).
+/// Checked by `tests::default_is_the_firmware_default_on`.
 pub const DEFAULT_ON: bool = true;
 
 /// Serde default and `Default` value: every Synth layer at the firmware default.
@@ -59,6 +60,16 @@ mod tests {
     #[test]
     fn default_is_the_firmware_default_on() {
         assert_eq!(default_flags(), [true; 3]);
+        let csv = include_str!("../../../../docs/research/arm-edit-params.csv");
+        let default = |name: &str| -> u8 {
+            csv.lines()
+                .map(|l| l.split(',').collect::<Vec<_>>())
+                .find(|c| c.len() > 6 && c[3] == name)
+                .unwrap_or_else(|| panic!("{name}"))[6]
+                .parse()
+                .unwrap()
+        };
+        assert_eq!(default("Edt_Syn_kSustainEnable"), u8::from(DEFAULT_ON));
     }
 
     #[test]

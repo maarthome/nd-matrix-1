@@ -44,6 +44,8 @@ fn layer(sound: Arc<SynthSampleSound>, level: u8, fw: bool) -> SynthLayer {
     s.osc_mode = SynthOscMode::Sample;
     s.unison = level;
     s.sample_pitch_fw = fw;
+    s.sample_unison_fw = fw;
+    s.sample_slots_fw = fw;
     s.load_sample(Some(sound));
     s
 }
@@ -52,7 +54,7 @@ fn roots(sound: &SynthSampleSound, level: u8, key: u8) -> Vec<(u8, f32, f32)> {
     let note = UnisonNote {
         key,
         pitch_key: i32::from(key),
-        velocity: 100,
+        velocity: Some(100),
         level,
         rate: RATE,
     };
@@ -90,7 +92,7 @@ fn settings_two_and_three_detune_and_a_sample_of_width_zero_does_not() {
         let note = UnisonNote {
             key: 60,
             pitch_key: 60,
-            velocity: 100,
+            velocity: Some(100),
             level,
             rate: RATE,
         };
@@ -280,4 +282,13 @@ fn unison_turned_off_does_not_come_back_in_the_fade() {
         (a[0] - b[0]).abs() < 1e-4 && (a[1] - b[1]).abs() < 1e-4,
         "{a:?} {b:?}"
     );
+}
+
+/// The firmware pitch alone (the default) keeps the copies: the neighbour zones are opt-in.
+#[test]
+fn the_firmware_pitch_without_the_unison_switch_plays_no_plan() {
+    let mut s = layer(sound([70; 3], true), 3, true);
+    s.sample_unison_fw = false;
+    s.note_on(60, 100);
+    assert!(s.voices[0].sample_unison.is_none());
 }

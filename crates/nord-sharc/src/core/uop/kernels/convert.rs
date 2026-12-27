@@ -15,7 +15,7 @@
 //! without), `FIX` of a magnitude below one latches AU, a denormal is a zero, RND32 clears the
 //! extension first.
 //!
-//! Provenance: VERIFIED bit-identical to `float_conv::{from_int, to_int, rnd, scalb}` (value and
+//! Provenance: Tested bit-identical to `float_conv::{from_int, to_int, rnd, scalb}` (value and
 //! every flag) by `convert_equals_reference_on_the_class_grid_and_seeded_streams`.
 use super::operand::{opnd, INF_MAG};
 use super::{finish, FlagsOut, Mode, F40};
@@ -24,21 +24,21 @@ use crate::core::aot_round::round_norm;
 use crate::core::float::{overflow_value, ALL_ONES};
 
 /// Mantissa field of a register float, bits 30..0 (the hidden bit is not stored).
-/// VERIFIED: `float.rs` layout, checked by the convert tests.
+/// Same as: `float.rs` layout, checked by the convert tests.
 const FRAC_MASK: u64 = 0x7FFF_FFFF;
 /// The implicit leading bit of the 32-bit significand.
-/// VERIFIED: `float::unpack` (`1 << 31 | frac`), checked by the convert tests.
+/// Same as: `float::unpack` (`1 << 31 | frac`), checked by the convert tests.
 const HIDDEN: u64 = 1 << 31;
 /// Bias of the exponent field.
-/// VERIFIED: `float::unpack` (`exp = field - 127`), checked by the convert tests.
+/// Same as: `float::unpack` (`exp = field - 127`), checked by the convert tests.
 const BIAS: i64 = 127;
 /// Shifts of a 32-bit significand at or above this give the same quotient (0), remainder and
 /// halfway point comparison.
-/// VERIFIED: equality with the `u128` reference for every scale from -400 to 400 on the grid.
+/// Tested: equality with the `u128` reference for every scale from -400 to 400 on the grid.
 const SHIFT_CAP: i64 = 33;
 
 /// The NaN result of `FIX`: all ones, AI only.
-/// VERIFIED: `float_conv::to_int` (simulator: AI only, no AN), checked by the convert tests.
+/// Same as: `float_conv::to_int` (simulator: AI only, no AN), checked by the convert tests.
 fn nan_int(st: &mut FlagsOut) -> F40 {
     *st = FlagsOut {
         ai: true,
@@ -136,7 +136,8 @@ pub fn ffix(a: F40, scale: i32, toward_zero: bool, mode: Mode, st: &mut FlagsOut
         az: v == 0,
         an: v >> 31 == 1,
         // a non-zero input whose scaled magnitude is below one latches AUS (VERIFIED, 2156 rows
-        // of `float_measured.rs`, as in the reference)
+        // of `float_measured.rs`,
+        // `model_matches_every_measured_row_of_the_second_probe_set`, as in the reference)
         au: e < 0,
         ..FlagsOut::default()
     };

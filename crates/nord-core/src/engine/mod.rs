@@ -4,7 +4,7 @@
 
 use crate::fx::{
     AmpCabinet, DelayFilterMode, DelayUnit, FxMorphSet, LayerFxChain, MasterBus, MasterClock,
-    ReverbColor,
+    ReverbColor, RvbUnit,
 };
 use crate::midi::{cc, MidiEvent};
 use crate::morph::{
@@ -29,6 +29,7 @@ pub use output_routing::{
 pub use pedal_assign::{
     PanelFunc, SustainPedalType, TripleFunc, TriplePedal, TripleState, TripleUnit,
 };
+pub use pedal_jack::ControlPedalType;
 pub use pedals::{
     ControlFunc, FootSwitchFunc, PedalSource, PedalState, RightPedal, RotorFunc, SwellFunc,
     B3_SWELL_FLOOR, HALF_PEDAL_MIN,
@@ -41,6 +42,7 @@ mod channel_mode;
 mod clipboard;
 mod clock_sync;
 pub mod control_laws;
+mod extern_arp;
 mod extern_menu;
 mod extern_out;
 mod foot_switch;
@@ -54,6 +56,7 @@ mod layer_init;
 mod live_slots;
 mod midi_dispatch;
 mod midi_menu;
+mod midi_nrpn;
 mod midi_out;
 pub use block::{FxJob, BLOCK_MAX};
 mod mix;
@@ -62,11 +65,14 @@ mod organ_modes;
 mod organ_trigger;
 mod output_routing;
 mod pedal_assign;
+mod pedal_jack;
+mod pedal_panel;
 mod pedals;
 mod preset_capture;
 mod preset_load;
 mod program;
 mod program_export;
+mod program_export_panel;
 mod program_fx;
 mod program_fx_export;
 mod program_globals;
@@ -81,6 +87,7 @@ mod snapshot;
 mod sound_init;
 mod split_edit;
 mod sustain_hold;
+pub mod tap_tempo;
 mod telemetry;
 mod telemetry_cell;
 #[cfg(test)]
@@ -121,6 +128,7 @@ mod undo;
 mod undo_ops;
 mod vibrato_ctrl;
 mod voice_pool;
+mod volume_smooth;
 mod vox_vibrato;
 mod zone_assign;
 pub mod zone_octave;
@@ -203,6 +211,7 @@ pub struct Stage4Engine {
     /// D206, `--legacy-synth-osc-env-morph` and `--legacy-all` turn it off): play the Osc Env Amount
     /// morph slot of the synth layers (`synth_morph.rs`) and the firmware Env To Pitch law
     /// (`48 word level` semitones; VERIFIED against the ORG core 2 oracle, D217 / D222 / D311, ablation 2026-12-17: no hardware clip). Needs `firmware_morph`.
+    /// Checked by `tests::pitch_law_matches_every_oracle_row`.
     pub synth_osc_env_morph: bool,
     pub morph_controllers: MorphControllers,
     pub scene: LayerSceneState,
@@ -266,17 +275,24 @@ pub struct Stage4Engine {
     program_level_db: f32,
     /// The program's `MasterClockKbdSync` (`clock_sync`).
     clock_kbd_sync: u8,
+    /// Released keys the pedals hold, for the Master Clock restart (`clock_sync`).
+    clock_hold: clock_sync::ClockHold,
     /// Audio frames rendered, the age base of the synth voice pool (`voice_pool.rs`).
     synth_pool_frame: u64,
     program_gain: f32,
+    /// Master volume gain as applied, smoothed toward the pedal / MIDI Volume value.
+    volume_smoother: volume_smooth::VolumeSmoother,
     /// Synth layer faders follow `(v / 127)^2` like the piano and organ layers. VERIFIED: the synth
     /// layer level handler `0xC011BB48` (ids `0xA4..0xA6`) run in the ARM harness stores
     /// `(v / 127)^2` (`-0.05` at 0) for v = 0..127, checked by `tools/arm_layer_level.py`
     /// (D87, `docs/research/synth-layer-level-law.md`).
     pub synth_layer_law: bool,
-    /// Opt-in (`--firmware-piano-fx1`): a piano layer on the receiver chain also takes the FX core
-    /// 1 bus words of its SMP pair (`level_chain::piano_fx1_bus_gain`). Default `false` (D22).
+    /// Default since D1486 (`--legacy-piano-fx1`): a piano layer on the receiver chain also takes the FX core
+    /// 1 bus words of its SMP pair (`level_chain::piano_fx1_bus_gain`).
     pub firmware_piano_fx1: bool,
+    /// `--piano-fx1-front` (D1621, default off): the FX1 bus word on the input of a piano layer's
+    /// rack instead of behind it.
+    pub piano_fx1_front: bool,
     /// The firmware Leslie of Organ A, Organ B and the `TO ROTARY` bus while it is switched off,
     /// or built ahead of time, so
     /// switching it on in the audio thread allocates nothing (D483). Engine owned, so program
@@ -297,6 +313,9 @@ pub struct Stage4Engine {
     /// Opt-in (`--program-performance`): a loaded program sets the pitch stick routing and Synth
     /// ranges and the Synth KB Hold (`cbin::program_perf`). Set with `set_program_performance`.
     pub program_performance: bool,
+    /// A loaded program applies its KB Hold (on by default, D1678). Set with
+    /// `set_program_kb_hold`.
+    pub program_kb_hold: bool,
     /// Copy/Paste buffer; survives program changes. Control thread only.
     pub clipboard: Option<Clip>,
     /// Single-level Undo snapshot. Control thread only.
@@ -319,6 +338,26 @@ fn heap<T>(make: impl FnOnce() -> T) -> Box<T> {
     Box::new(make())
 }
 
+/// An organ layer as the engine builds it: the chain level law and its two operands. A bare
+/// [`OrganLayer`] keeps the model default.
+#[inline(never)]
+fn engine_organ(fs: f32) -> OrganLayer {
+    let mut organ = OrganLayer::new(fs);
+    organ.output_level = crate::organ::OutputLevel::Chain;
+    organ.firmware_pipe_velocity = true;
+    organ.firmware_b3_chain_swell = true;
+    organ.set_percussion_soft_dry(true);
+    organ
+}
+
+/// A piano layer as the engine builds it: behind the receiver chain the FX1 bus word belongs to.
+#[inline(never)]
+fn engine_piano(fs: f32) -> PianoLayer {
+    let mut piano = PianoLayer::new(fs);
+    piano.receiver_chain_scale = true;
+    piano
+}
+
 /// Seven layer FX chains on the heap, one slice element at a time (a slice clones element by
 /// element, where a `Box<[LayerFxChain; 7]>` would copy 40 KB through the stack, TD-05).
 fn boxed_fx_chains(fs: f32) -> Box<[LayerFxChain]> {
@@ -335,6 +374,11 @@ fn boxed_fx_chains(fs: f32) -> Box<[LayerFxChain]> {
                 0 | 1 => DelayUnit::Organ,
                 2 | 3 => DelayUnit::Piano,
                 _ => DelayUnit::Synth,
+            };
+            chain.rvb_unit = match i {
+                0 | 1 => RvbUnit::Unmeasured,
+                2 | 3 => RvbUnit::Piano,
+                _ => RvbUnit::Synth,
             };
             chain
         })
@@ -355,13 +399,13 @@ impl Stage4Engine {
         let fs = sample_rate.max(8000.0);
         Self {
             sample_rate: fs,
-            organ_a: heap(|| OrganLayer::new(fs)),
-            organ_b: heap(|| OrganLayer::new(fs)),
+            organ_a: heap(|| engine_organ(fs)),
+            organ_b: heap(|| engine_organ(fs)),
             organ_shared_vibrato: false,
             vox_vibrato: Default::default(),
-            piano_a: heap(|| PianoLayer::new(fs)),
+            piano_a: heap(|| engine_piano(fs)),
             piano_b: heap(|| {
-                let mut piano = PianoLayer::new(fs);
+                let mut piano = engine_piano(fs);
                 piano.set_pedal_noise_seed(crate::piano::pedal_noise::SECOND_LAYER_SEED);
                 piano
             }),
@@ -412,16 +456,20 @@ impl Stage4Engine {
             held_transpose: Box::new([[0; 128]; 16]),
             program_level_db: 0.0,
             clock_kbd_sync: 0,
+            clock_hold: Default::default(),
             synth_pool_frame: 0,
             program_gain: 1.0,
+            volume_smoother: volume_smooth::VolumeSmoother::new(fs),
             synth_layer_law: true,
-            firmware_piano_fx1: false,
+            firmware_piano_fx1: true,
+            piano_fx1_front: false,
             leslie_parked: [None, None, None],
             organ_octave_limit: true,
             piano_octave_limit: true,
             synth_sustain_program: true,
             program_fx_global: false,
             program_performance: false,
+            program_kb_hold: true,
             clipboard: None,
             undo: undo::UndoSlot::default(),
             undo_hint: UndoHint::default(),

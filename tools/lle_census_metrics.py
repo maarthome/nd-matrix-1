@@ -26,6 +26,7 @@ from pathlib import Path
 
 import lle_census_audio as au
 import lle_full_census as fc
+import lle_switches
 
 GAPS = ("level", "colour", "colour9", "low", "mid", "high", "air", "tail", "width")
 ABSOLUTE = ("level", "tail", "width")
@@ -39,20 +40,43 @@ FIELDS = (
 LIMITS = {"level": 3.0, "colour": 4.0, "tail": 10.0, "width": 10.0}
 
 
-def flags_of(row: dict) -> str:
+def flags_of(row: dict, oracle: str = "") -> str:
+    """Flags of an index row; `oracle` is the `oracle.stamp` of the work directory."""
     keys = ("sample_stand_in", "sample_octave", "piano_one_of_two")
     flags = [k for k in keys if row.get(k)]
-    if "piano" in row["engines"] and not fc.piano_only(row):
+    if fc.firmware_piano(row):
+        flags.append("smp_gates_stand_in")
+    elif "piano" in row["engines"] and not fc.piano_only(row):
         flags.append("piano_not_compared")
     if row.get("transpose"):
         flags.append("transpose")
     # settings the oracle cannot render (`oracle_limits` of `lle_census_native`)
-    flags += row.get("oracle_limits", [])
+    limits = row.get("oracle_limits", [])
+
+    def ran_with(name: str) -> bool:
+        lines = [x for x in oracle.splitlines() if x.startswith(f"{name}=")]
+        return bool(lines) and lle_switches.switched_on(lines[0].split("=", 1)[1])
+
+    if ran_with("NS4_LLE_FX_FIR"):
+        # the oracle ran the synth cabinet with all its taps
+        limits = [x for x in limits if x != "synth_amp_model"]
+    if ran_with("NS4_LLE_TO_ROTARY") and fc.tapped(row):
+        # the piano bus tap configuration ran the Leslie
+        limits = [x for x in limits if x != "piano_to_rotary"]
+    if ran_with("NS4_LLE_PRU_DELAY") and not fc.tapped(row):
+        # the delay memory ran (the piano bus tap configuration has no PRU path)
+        limits = [x for x in limits if x != "delay_full_wet"]
+    flags += limits
     return " ".join(flags)
 
 
 def fmt(v: float) -> str:
     return f"{v:.1f}"
+
+
+def oracle_stamp(work: Path) -> str:
+    mark = work / "oracle.stamp"
+    return mark.read_text() if mark.exists() else ""
 
 
 def measure_row(work: Path, row: dict) -> dict:
@@ -61,9 +85,9 @@ def measure_row(work: Path, row: dict) -> dict:
     out.update(
         slug=row["slug"],
         engines="+".join(row["engines"]),
-        config="piano" if fc.piano_only(row) else "fw",
+        config="piano" if fc.tapped(row) else "fw",
         fx=row.get("fx", ""),
-        flags=flags_of(row),
+        flags=flags_of(row, oracle_stamp(work)),
     )
     variants = ("wet", "dry")
     oracle, native = {}, {}

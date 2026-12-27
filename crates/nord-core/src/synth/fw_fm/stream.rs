@@ -6,7 +6,7 @@
 //! voice); the 361-word table and the P / ARM words are the layer-constant [`FmProgram`], passed
 //! in by reference on every call instead of duplicated per voice.
 //!
-//! VERIFIED: at `host_rate == STAGE_RATE` the linear interpolation fraction is always `0.0`, so
+//! Property of this code (no firmware claim): at `host_rate == STAGE_RATE` the fraction is `0.0`, so
 //! [`FmVoiceStream::next_sample`] reproduces [`fm_stage1`] / [`fm_stage2`] sample for sample (test
 //! `at_the_native_rate_the_stream_reproduces_the_stage_exactly`). EMPIRICAL / ASSUMED at any other
 //! rate: the firmware never resamples this stage (it drives the DSP's own fixed-rate DAC), so
@@ -299,6 +299,8 @@ mod tests {
         s.fw_fm_voice = true;
         s.fm_note_phases = true;
         s.fw_fm_program = crate::synth::FmProgram::select(1, 0, 8);
+        // the second note takes the same slot: one voice a key
+        s.set_fw_voice_pool(false);
         let offset = s.fw_fm_program.as_ref().unwrap().note_phases(0).offset;
         let first_pass = |s: &SynthLayer| s.voices[0].fw_fm.unwrap().state.acc[0];
         s.note_on(60, 100);

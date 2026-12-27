@@ -115,6 +115,15 @@ impl Stage4Engine {
                         };
                         self.extern_forward_device(device, value);
                     }
+                    // Layer faders: the raw 0..127 value is the layer level, whatever the focus
+                    // (VERIFIED run, `tools/arm_midi_cc.py`, `docs/research/midi-cc-firmware.md`).
+                    cc::ORGAN_LAYER_A_LEVEL => self.set_layer_level_cc(LayerId::OrganA, norm),
+                    cc::ORGAN_LAYER_B_LEVEL => self.set_layer_level_cc(LayerId::OrganB, norm),
+                    cc::PIANO_LAYER_A_LEVEL => self.set_layer_level_cc(LayerId::PianoA, norm),
+                    cc::PIANO_LAYER_B_LEVEL => self.set_layer_level_cc(LayerId::PianoB, norm),
+                    cc::SYNTH_LAYER_A_LEVEL => self.set_layer_level_cc(LayerId::SynthA, norm),
+                    cc::SYNTH_LAYER_B_LEVEL => self.set_layer_level_cc(LayerId::SynthB, norm),
+                    cc::SYNTH_LAYER_C_LEVEL => self.set_layer_level_cc(LayerId::SynthC, norm),
                     cc::DRAWBAR_1_16..=cc::DRAWBAR_9_1 => {
                         let idx = (controller - cc::DRAWBAR_1_16) as usize;
                         let step = ((norm * 8.0).round() as u8).min(8);
@@ -198,9 +207,19 @@ impl Stage4Engine {
         }
     }
 
+    /// A level CC moves the fader; morph offsets on the level stay.
+    fn set_layer_level_cc(&mut self, layer: LayerId, norm: f32) {
+        self.layer_levels[layer as usize].base = norm;
+    }
+
     /// One key release of `(channel, note)` on every layer that took the key down.
     pub(super) fn handle_note_off(&mut self, channel: u8, note: u8) {
         let channel_idx = usize::from(channel);
+        let counts = &self.note_hold_counts[channel_idx][usize::from(note)];
+        let was_held = counts.iter().any(|&held| held > 0);
+        if was_held {
+            self.clock_key_released();
+        }
         for layer in LayerId::ALL {
             let count = &mut self.note_hold_counts[channel_idx][usize::from(note)][layer as usize];
             if *count == 0 {
@@ -215,6 +234,9 @@ impl Stage4Engine {
                 let sounding = self.sounding_note(channel_idx, note);
                 self.release_or_hold(layer, sounding);
             }
+        }
+        if was_held {
+            self.clock_hold_ended();
         }
     }
 
@@ -231,7 +253,7 @@ impl Stage4Engine {
         if let Some(i) = self.extern_index(layer) {
             // Crossfade gain scales the transmitted velocity; exactly 1.0 outside crossfades.
             let v = (f32::from(velocity) * gain).round().clamp(1.0, 127.0) as u8;
-            self.extern_note_on(i, note, v, route);
+            self.extern_key_on(i, note, v, route);
             return;
         }
         let positions = self.aux_positions(velocity, route);

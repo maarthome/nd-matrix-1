@@ -1,6 +1,6 @@
 //! One program split into its layers, in the work directory layout of the full-sound census, so
 //! `lle_engine_run` (through `tools/lle_layer_parity.py`) and the native core render the same
-//! parts: the whole program, each synth layer alone and the piano alone.
+//! parts: the whole program, the organ, each synth layer and the piano alone.
 //!
 //! Usage: `cargo run --release -p nord-tools --bin lle_layer_solo -- <backup.ns4b> <entry>
 //! <out dir> --ticks N --event TICK:on:NOTE:VEL ... [engine option flags]`
@@ -23,7 +23,10 @@ use std::path::{Path, PathBuf};
 
 /// Bits 4 to 6 of a scene mask are the synth layers A to C (`full_census::sounding_mask`).
 const SYNTH_SCENE_BITS: [u8; 3] = [1 << 4, 1 << 5, 1 << 6];
-/// Synth bit of `section_enable_i` / `_ii` (organ is `0b100`, piano `0b010`). VERIFIED:
+/// Organ bit of `section_enable_i` / `_ii` and the organ bits of a scene mask.
+const ORGAN_SECTION: u8 = 0b100;
+const ORGAN_SCENE_BITS: u8 = 0b11;
+/// Synth bit of `section_enable_i` / `_ii` (organ is `0b100`, piano `0b010`). ASSUMED:
 /// `nord_core::engine::routing::default_layer_a`, checked by `a_part_sounds_only_its_layer`.
 const SYNTH_SECTION: u8 = 0b001;
 
@@ -34,10 +37,12 @@ enum Part {
     /// Synth layer 0, 1 or 2 (A, B, C) alone.
     Synth(usize),
     Piano,
+    Organ,
 }
 
-const PARTS: [(Part, &str); 5] = [
+const PARTS: [(Part, &str); 6] = [
     (Part::All, "all"),
+    (Part::Organ, "organ"),
     (Part::Synth(0), "syn_a"),
     (Part::Synth(1), "syn_b"),
     (Part::Synth(2), "syn_c"),
@@ -64,15 +69,44 @@ fn mute_synth(p: &mut ProgramDecoded, keep: Option<usize>) {
     }
 }
 
-/// Leaves only `part` of `p` sounding. The organ is left as it is.
+fn mute_organ(p: &mut ProgramDecoded) {
+    p.organ.layer_a_enabled = false;
+    p.organ.layer_b_enabled = false;
+    p.global.scene_1_mask &= !ORGAN_SCENE_BITS;
+    p.global.scene_2_mask &= !ORGAN_SCENE_BITS;
+    // an enabled section with no layer bit still plays layer A
+    p.global.section_enable_i &= !ORGAN_SECTION;
+    p.global.section_enable_ii &= !ORGAN_SECTION;
+}
+
+/// Whether `part` sounds in a program with this scene mask: a part that does not is skipped, since
+/// muting the others could leave an enabled section playing a default layer.
+fn sounds(mask: u8, part: Part) -> bool {
+    match part {
+        Part::All => mask != 0,
+        Part::Organ => mask & ORGAN_SCENE_BITS != 0,
+        Part::Synth(i) => mask & SYNTH_SCENE_BITS[i] != 0,
+        Part::Piano => mask & 0b1100 != 0,
+    }
+}
+
+/// Leaves only `part` of `p` sounding.
 fn solo(p: &mut ProgramDecoded, part: Part) {
     match part {
         Part::All => {}
         Part::Synth(i) => {
             mute_piano(p);
+            mute_organ(p);
             mute_synth(p, Some(i));
         }
-        Part::Piano => mute_synth(p, None),
+        Part::Piano => {
+            mute_organ(p);
+            mute_synth(p, None);
+        }
+        Part::Organ => {
+            mute_piano(p);
+            mute_synth(p, None);
+        }
     }
 }
 
@@ -97,6 +131,27 @@ fn decode(bytes: &[u8]) -> Result<ProgramDecoded, String> {
 
 fn write(path: &Path, bytes: &[u8]) -> Result<(), String> {
     std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// Writes backup entry `name` to `out/sounds` once and returns its path.
+fn extract(
+    archive: &Ns4BackupArchive,
+    file: &mut File,
+    out: &Path,
+    name: Option<&str>,
+) -> Result<Option<String>, String> {
+    let Some(e) = name else {
+        return Ok(None);
+    };
+    let ext = Path::new(e).extension().and_then(|x| x.to_str());
+    let path = out
+        .join("sounds")
+        .join(format!("{}.{}", slug(e), ext.unwrap_or("bin")));
+    if !path.exists() {
+        let data = archive.read_entry(file, e).map_err(|e| e.to_string())?;
+        write(&path, &data)?;
+    }
+    Ok(Some(path.display().to_string()))
 }
 
 fn run(args: &[String]) -> Result<usize, String> {
@@ -129,7 +184,11 @@ fn run(args: &[String]) -> Result<usize, String> {
 
     let mut rows = String::new();
     let mut count = 0;
+    let mask = sounding_mask(&whole);
     for (part, tag) in PARTS {
+        if !sounds(mask, part) {
+            continue;
+        }
         let name = format!("{}__{tag}", slug(entry));
         let program = out.join("progs").join(format!("{name}.ns4p"));
         let dry_program = out.join("progs").join(format!("{name}.dry.ns4p"));
@@ -165,22 +224,13 @@ fn run(args: &[String]) -> Result<usize, String> {
             }
         }
         let sounds = oracle_sounds(&prog, &refs);
-        let piano = match &sounds.piano {
-            Some(e) => {
-                let ext = Path::new(e).extension().and_then(|x| x.to_str());
-                let path = out
-                    .join("sounds")
-                    .join(format!("{}.{}", slug(e), ext.unwrap_or("bin")));
-                if !path.exists() {
-                    let data = archive
-                        .read_entry(&mut file, e)
-                        .map_err(|e| e.to_string())?;
-                    write(&path, &data)?;
-                }
-                Some(path.display().to_string())
-            }
-            None => None,
-        };
+        let mut sound = |e: &Option<String>| extract(&archive, &mut file, &out, e.as_deref());
+        let piano = sound(&sounds.piano)?;
+        let sample = sound(&sounds.sample)?;
+        let mut layer_samples = serde_json::Map::new();
+        for (layer, name) in &sounds.layer_samples {
+            layer_samples.insert(layer.to_string(), json!(sound(&Some(name.clone()))?));
+        }
         let row = json!({
             "entry": entry,
             "slug": name,
@@ -191,7 +241,8 @@ fn run(args: &[String]) -> Result<usize, String> {
             "master_compressor": prog.global.master_compressor,
             "fx": fx_summary(&mut prog),
             "reverb_type": oracle_reverb_type(&mut prog),
-            "sample": null,
+            "sample": sample,
+            "layer_samples": layer_samples,
             "piano": piano,
             "piano_layer": sounds.piano_layer.to_string(),
         });
@@ -243,6 +294,20 @@ mod tests {
         let mut p = program();
         solo(&mut p, Part::All);
         assert_eq!(sounding_mask(&p), 0b111_0100);
+    }
+
+    #[test]
+    fn the_organ_is_a_part_and_a_silent_part_is_skipped() {
+        let mut p = program();
+        p.organ.layer_a_enabled = true;
+        p.global.section_enable_i |= ORGAN_SECTION;
+        p.global.scene_1_mask |= 0b01;
+        let mask = sounding_mask(&p);
+        assert!(sounds(mask, Part::Organ) && sounds(mask, Part::Piano));
+        solo(&mut p, Part::Organ);
+        assert_eq!(sounding_mask(&p), 0b01);
+        assert!(!sounds(sounding_mask(&p), Part::Synth(0)));
+        assert!(!sounds(sounding_mask(&program()), Part::Organ));
     }
 
     #[test]

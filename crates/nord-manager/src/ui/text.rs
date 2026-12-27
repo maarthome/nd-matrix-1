@@ -4,6 +4,7 @@ use crate::bundle::BundleReport;
 use crate::plan::SlotId;
 use crate::save::SaveSummary;
 use crate::slot_label;
+use nord_core::cbin::SoundFolder;
 use std::path::Path;
 
 /// Extensions the manager opens: the backup and every Nord bundle (same list as the emulator,
@@ -87,6 +88,24 @@ pub(super) fn export_message(r: &BundleReport, dst: &Path) -> String {
     msg
 }
 
+pub(super) use nord_core::cbin::sound_report::megabytes;
+
+/// One line about a listed sound folder.
+pub(super) fn scan_message(f: &SoundFolder) -> String {
+    let mut msg = format!(
+        "Sound folder {}: {}.",
+        f.root.display(),
+        count(f.sounds.len(), "sound file", "sound files")
+    );
+    if f.skipped > 0 {
+        msg.push_str(&format!(
+            " {} could not be used.",
+            count(f.skipped, "file or folder", "files or folders")
+        ));
+    }
+    msg
+}
+
 /// Text of a slot button: label and name.
 pub(super) fn slot_text(slot: SlotId, name: Option<&str>) -> String {
     let name = name.unwrap_or("—");
@@ -117,6 +136,19 @@ pub(super) fn sounds_tooltip(sounds: &[String], missing: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sizes_and_folder_scans_are_worded() {
+        let f = SoundFolder {
+            root: "s".into(),
+            skipped: 1,
+            ..Default::default()
+        };
+        assert_eq!(
+            scan_message(&f),
+            "Sound folder s: 0 sound files. 1 file or folder could not be used."
+        );
+    }
 
     #[test]
     fn backups_and_bundles_open_and_other_files_do_not() {

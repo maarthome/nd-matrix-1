@@ -39,17 +39,12 @@ def test_csv_round_trips() -> None:
     assert back[1] == counts
 
 
-def test_committed_table_reproduces_arm_chord_words() -> None:
+def test_positions_form_holds_no_value_rows() -> None:
+    lines = bg.csv_lines({79: [0x3F000000]}, {60: Counter({79: 1})}, positions=True)
+    assert lines == ["kind,a,b,value", "k,60,79,1"]
+
+
+def test_committed_csv_holds_positions_only() -> None:
     table, counts = bg.parse_csv(CSV.read_text())
-    got = {n: bg.f32(b) for n, b in bg.replay([60, 64, 67], table, counts).items()}
-    # ARM words after the key-down of 60, 64, 67 (real firmware, `cap2.py` replay of 297 writes)
-    assert abs(got[79] - 0.24357) < 5e-6
-    assert abs(got[88] - 0.43671) < 5e-6
-    assert abs(got[91] - 0.5252) < 5e-5
-    assert abs(got[67] - 0.27843) < 5e-6
-    # the first write of a wheel is its amplitude A
-    assert abs(bg.f32(table[60][0]) - 0.29402) < 5e-6
-    # more keys never raise a wheel weight
-    for note, row in table.items():
-        vals = [bg.f32(b) for b in row]
-        assert vals == sorted(vals, reverse=True), note
+    assert table == {}
+    assert len(counts) == 85

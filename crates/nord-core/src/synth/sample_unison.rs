@@ -2,7 +2,8 @@
 //! one recording but voices on the neighbouring zones, spread by the sample's own width.
 //!
 //! VERIFIED (LLE, `tools/sample_unison_check.py`,
-//! [synth-sample-unison](../../../../docs/research/synth-sample-unison.md)). A sample without the
+//! [synth-sample-unison](../../../../docs/research/synth-sample-unison.md)) on the samples named
+//! there; a re-run with a width 0 sample found other zones under held Legato (not traced). A sample without the
 //! fields (not from an `.nsmp4`) keeps the copies of `render.rs`.
 
 use super::sample_loop::{HeadAt, LoopHead};
@@ -13,6 +14,7 @@ use crate::sinc::SincKernelSet;
 
 /// Detune of the two voices at setting 2 and of the two side voices at setting 3, cents, the
 /// left-heavy voice up. VERIFIED (LLE zone words): `0.571..0.575` and `1.522..1.529`.
+/// Check: `settings_two_and_three_detune_and_a_sample_of_width_zero_does_not`.
 const DETUNE_2_CENTS: f64 = 0.573;
 const DETUNE_3_CENTS: f64 = 1.525;
 
@@ -54,7 +56,7 @@ pub(super) struct UnisonNote {
     pub key: u8,
     /// Key the pitch counts from (coarse tune included).
     pub pitch_key: i32,
-    pub velocity: u8,
+    pub velocity: Option<u8>,
     /// Unison setting, 1 to 3.
     pub level: u8,
     pub rate: f32,
@@ -84,6 +86,7 @@ pub(super) fn plan(sound: &SynthSampleSound, note: UnisonNote) -> Option<UnisonP
     let w = f32::from(width) / 100.0;
     let (strong, weak) = (((1.0 + w) / 2.0).sqrt(), ((1.0 - w) / 2.0).sqrt());
     // VERIFIED (LLE, one sample): the factory sample of width 0 is not detuned either.
+    // Check: `settings_two_and_three_detune_and_a_sample_of_width_zero_does_not`.
     let cents = match (width, level) {
         (0, _) | (_, 1) => 0.0,
         (_, 2) => DETUNE_2_CENTS,
@@ -93,7 +96,7 @@ pub(super) fn plan(sound: &SynthSampleSound, note: UnisonNote) -> Option<UnisonP
         output_step(
             note.pitch_key,
             i32::from(zone.root_key),
-            f64::from(zone.sample_rate),
+            sound.tuned_rate(zone),
             f64::from(note.rate),
         )
     };
@@ -143,7 +146,7 @@ impl SynthLayer {
         let found = self
             .sample_sound
             .as_ref()
-            .filter(|_| self.sample_pitch_fw)
+            .filter(|_| self.sample_pitch_fw && self.sample_unison_fw)
             .and_then(|sound| plan(sound, note).map(|p| (sound, p)));
         let Some((sound, found)) = found else {
             return (None, positions);
@@ -229,7 +232,7 @@ mod tests {
         let note = |level| UnisonNote {
             key: 60,
             pitch_key: 60,
-            velocity: 100,
+            velocity: Some(100),
             level,
             rate: 48_000.0,
         };

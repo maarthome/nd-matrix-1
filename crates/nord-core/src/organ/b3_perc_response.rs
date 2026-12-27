@@ -10,6 +10,7 @@
 //! after the drawbar item.
 
 use super::b3_bass_gen::GenWeights;
+use super::b3_bass_tables::AllocTables;
 use super::b3_keys::{fold_wheel, WHEEL_GAIN};
 use super::b3_perc_weights::B3PercWeights;
 use super::b3_tail::tail_gain;
@@ -20,6 +21,7 @@ use super::OrganLayer;
 /// weight and ring word (dry gain 1, gain word `G = 0`, percussion block normal slow with a full
 /// envelope), measured on the bit exact processor `0x121E2B`
 /// (`b3_bass_fw::perc_response_oracle`, OS v1.66, max error 2e-3 re-run).
+/// Check: `the_committed_response_table_matches_the_processor`.
 const RESPONSE_CSV: &str = include_str!("../../../../docs/research/data/b3-perc-response.csv");
 /// Ring words the percussion weights reach.
 const WORDS: usize = 79;
@@ -41,7 +43,7 @@ pub(super) struct PercPath {
 }
 
 impl PercPath {
-    pub(super) fn new() -> Self {
+    pub(super) fn new(tables: &AllocTables) -> Self {
         let mut gain = [0.0f32; WORDS];
         for line in RESPONSE_CSV.lines().skip(1) {
             if let Some((k, r)) = line.split_once(',') {
@@ -52,7 +54,7 @@ impl PercPath {
                 }
             }
         }
-        let ring = GenWeights::new();
+        let ring = GenWeights::new(tables);
         let mut untailed = [0.0f32; WORDS];
         for k in 0..WORDS {
             gain[k] *= ring.repeat_ratio(36 + k);
@@ -73,6 +75,7 @@ impl PercPath {
 impl OrganLayer {
     /// Sum of the firmware partials of the held keys over the wheel bus, envelope and level words
     /// included. It does not take the dry dip (VERIFIED, D465).
+    /// Check: `b44be_scales_the_partial_linearly_and_b44c0_does_not_touch_it`.
     pub(super) fn sum_b3_perc_partial(
         &self,
         table: &B3PercWeights,
@@ -102,6 +105,10 @@ impl OrganLayer {
 mod tests {
     use super::*;
 
+    fn path() -> PercPath {
+        PercPath::new(&AllocTables::synthetic())
+    }
+
     #[test]
     fn the_response_table_has_one_row_per_ring_word() {
         let rows: Vec<usize> = RESPONSE_CSV
@@ -114,9 +121,11 @@ mod tests {
 
     #[test]
     fn the_gain_follows_the_ring_word_of_the_key_and_harmonic() {
-        let p = PercPath::new();
+        let p = path();
         // key 60 = ring word 36: response 4.265 times the repeat ratio of note 72
-        let want = 4.265_41 * (0.294_5 / 0.370_4);
+        let ratio = GenWeights::new(&AllocTables::synthetic()).repeat_ratio(72);
+        assert!(ratio < 1.0);
+        let want = 4.265_41 * ratio;
         assert!((p.gain(60, false, true) / want - 1.0).abs() < 2e-3);
         // the 3rd harmonic of a key is the ring word of the key a fifth up
         assert_eq!(p.gain(60, true, true), p.gain(67, false, true));
@@ -128,7 +137,7 @@ mod tests {
 
     #[test]
     fn without_the_tail_the_partial_takes_the_tail_gain_of_its_wheel() {
-        let p = PercPath::new();
+        let p = path();
         // key 60, 2nd harmonic: note 72, 523.25 Hz
         let ratio = p.gain(60, false, false) / p.gain(60, false, true);
         assert!((ratio - tail_gain(523.251_1)).abs() < 1e-4, "{ratio}");
@@ -144,7 +153,7 @@ mod tests {
             o.percussion_fast_decay = fast;
             o.percussion_soft = soft;
             o.drawbars = [0; 9];
-            let table = B3PercWeights::new(&[100; 256]);
+            let table = B3PercWeights::new(&[100; 256], &AllocTables::synthetic());
             o.b3_weights
                 .set_perc_weights(Some(std::sync::Arc::new(table)));
             o.note_on(60);
@@ -158,7 +167,7 @@ mod tests {
         };
         let (got, bus_gain) = partial(false, false);
         let weight = 100.0 * 127.0 / 524_288.0;
-        let want = bus_gain * weight * PercPath::new().gain(60, false, true) * WHEEL_GAIN[36];
+        let want = bus_gain * weight * path().gain(60, false, true) * WHEEL_GAIN[36];
         assert!((got / want - 1.0).abs() < 1e-5, "{got} {want}");
         for ((fast, soft), ratio) in [
             ((true, false), 1.45),

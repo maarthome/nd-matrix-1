@@ -32,9 +32,9 @@ impl Core {
         }
     }
 
-    /// `Ureg = Ureg` transfer. VERIFIED on the simulator (`docs/research/sharc-round/`,
-    /// `sharc-flags/`): a move between data registers, R or S, keeps the 40-bit extension; any other
-    /// destination drops it.
+    /// `Ureg = Ureg` transfer. VERIFIED on the simulator (`docs/research/sharc-flags/`,
+    /// `tests::swaps_and_moves_through_the_s_file_keep_the_extension`): a move between data
+    /// registers, R or S, keeps the 40-bit extension. ASSUMED: any other destination drops it.
     #[cfg(test)]
     pub(super) fn move_ureg(&mut self, dst: u8, src: u8) {
         let cap = self.capture_move(src);
@@ -51,6 +51,7 @@ impl Core {
             5 => (self.r[n], self.ext_slot(src & 15)),
             // VERIFIED (`simd_sysreg_probe.py`, ADSP-21571; STKY also `corefacts_measured.rs` rows
             // `stky.*`): a paired system register brings its complement, whichever is named
+            // (`simd_measured::model_runs_the_simd_probe_like_the_simulator`)
             _ => (self.read_ureg(sreg_complement(src).unwrap_or(src)), None),
         };
         MoveSrc {
@@ -63,19 +64,22 @@ impl Core {
 
     /// Writes a captured transfer to `dst`. In SIMD mode the PEy side moves too:
     ///
-    /// VERIFIED (`simd_measured.rs`, census diff): `Rn = Rm` also copies `Sm` to `Sn` and `Sn = Rm`
+    /// VERIFIED (`simd_measured::model_runs_the_simd_probe_like_the_simulator`, census diff):
+    /// `Rn = Rm` also copies `Sm` to `Sn` and `Sn = Rm`
     /// also copies `Sm` to `Rn` (every data register has an opposite-element twin). VERIFIED
     /// (`simd_sysreg_probe.py`, `docs/research/sharc-fx-sim-diff.md`): a paired system register
     /// (USTAT1/2, USTAT3/4, ASTATx/y, STKYx/y) has its complement as twin, so `ASTATx = ASTATy`
-    /// swaps them; a source that is neither is broadcast; on SHARC+ (not on the 21489) a move within
-    /// the STKY pair leaves the complement with what the named register took.
+    /// swaps them; a source that is neither is broadcast. EMPIRICAL (`simd_sysreg_probe.py`, upgrade
+    /// needs  its output replayed): on SHARC+ (not on the 21489) a move within the STKY pair
+    /// leaves the complement with what the named register took.
     #[cfg(test)]
     pub(super) fn apply_move(&mut self, dst: u8, src: u8, cap: &MoveSrc) {
         self.apply_move_if(dst, src, cap, true, true);
     }
 
     /// [`Core::apply_move`] with a condition per element (VERIFIED, census diff: in SIMD mode
-    /// `IF cc Sn = Rm` follows PEy's condition and `IF cc Rn = Rm` PEx's).
+    /// `IF cc Sn = Rm` follows PEy's condition and `IF cc Rn = Rm` PEx's;
+    /// `census_regress::model_matches_the_simulator_on_every_census_regression_case`).
     pub(super) fn apply_move_if(
         &mut self,
         dst: u8,
@@ -101,7 +105,8 @@ impl Core {
         };
         if let Some(t) = twin {
             // SHARC+ moves within the STKY pair one register after the other: the complement
-            // takes what the named register holds by then (VERIFIED, `simd_sysreg_probe.py`)
+            // takes what the named register holds by then (EMPIRICAL, `simd_sysreg_probe.py`; upgrade
+            // needs  its output committed and replayed)
             let v = if self.sharc_plus && stky(dst) && stky(src) {
                 self.read_ureg(dst)
             } else {
@@ -114,18 +119,11 @@ impl Core {
         }
     }
 
-    /// `Rx <-> Sy`: swaps the registers with their extensions (VERIFIED: the extension survives).
-    #[cfg(test)]
-    pub(super) fn swap_rs(&mut self, r: usize, s: usize) {
-        let (er, es) = (self.ext_slot(r as u8), self.ext_slot(0x50 | s as u8));
-        std::mem::swap(&mut self.r[r], &mut self.s[s]);
-        if let (Some(er), Some(es)) = (er, es) {
-            self.put_ext_slot(r as u8, es);
-            self.put_ext_slot(0x50 | s as u8, er);
-        }
-    }
-
-    /// [`Core::swap_each_pe`] with both conditions true (unconditional `Rr <-> Ss`).
+    /// `Rr <-> Ss`: [`Core::swap_each_pe`] with both conditions true.
+    ///
+    /// VERIFIED: the swap keeps the 40-bit extension = `docs/research/sharc-flags/flags_measured.csv`
+    /// (CCES 2.12.1 simulator), rows `swap`, checked by
+    /// `swaps_and_moves_through_the_s_file_keep_the_extension`.
     pub(super) fn swap_regs(&mut self, r: usize, s: usize) {
         let (er, es) = (self.ext_slot(r as u8), self.ext_slot(0x50 | s as u8));
         let (rv, sv) = (self.r[r], self.s[s]);
@@ -143,7 +141,8 @@ impl Core {
     /// to `Rx` follows PEx's condition and the write to `Sy` follows PEy's (in scalar mode only
     /// PEx's exists, so the swap is whole or skipped). There is no PEy-side duplicate swap.
     /// VERIFIED: ADSP-21489 simulator, `census_extra_cases.txt` (`IF cc R14 <-> S3` triple
-    /// operation, all 32 conditions, 6 states incl. SIMD), census `IF EQ R2 <-> S0`.
+    /// operation, all 32 conditions, 6 states incl. SIMD), census `IF EQ R2 <-> S0`
+    /// (`census_regress::model_matches_the_simulator_on_the_closed_census_diffs`).
     pub(super) fn swap_each_pe(&mut self, d: &super::exec::Decoded, r: usize, s: usize) {
         let (er, es) = (self.ext_slot(r as u8), self.ext_slot(0x50 | s as u8));
         let (rv, sv) = (self.r[r], self.s[s]);
@@ -186,12 +185,12 @@ mod tests {
             setf(&mut c, 1, 1.0);
             setf(&mut c, 2, f32::from_bits(0x3080_0000)); // 2^-30
             assert!(c.compute(word(0x81, 5, 1, 2))); // F5 = F1 + F2
-            c.swap_rs(5, 2);
-            c.swap_rs(5, 2);
+            c.swap_regs(5, 2);
+            c.swap_regs(5, 2);
             assert!(c.compute(word(0x82, 3, 5, 1)));
             let a = c.r[3];
             c.move_ureg(0x53, 5); // S3 = R5
-            c.swap_rs(6, 3); // R6 <-> S3
+            c.swap_regs(6, 3); // R6 <-> S3
             assert!(c.compute(word(0x82, 3, 6, 1)));
             let b = c.r[3];
             c.move_ureg(0x53, 5);

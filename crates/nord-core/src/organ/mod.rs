@@ -36,6 +36,7 @@ mod b3_perc_fw;
 mod b3_perc_response;
 mod b3_perc_weights;
 mod b3_scanner;
+mod b3_scanner_model;
 mod b3_tail;
 mod b3_voice_pool;
 mod b3_weights;
@@ -50,10 +51,13 @@ mod farfisa_keys;
 mod farfisa_keys_tests;
 mod farfisa_lfo;
 mod farfisa_proc_gain;
+mod farfisa_tabs;
 mod farfisa_wheels;
 mod firmware_bank;
 mod firmware_parts;
 mod globals;
+#[cfg(test)]
+mod image_word_tests;
 mod keyclick;
 mod lane_mix;
 pub(crate) mod output_level;
@@ -118,6 +122,7 @@ mod vox_golden;
 mod weight_tests;
 
 pub use b3_bass_fw::firmware_status as b3_bass_firmware_status;
+pub use b3_bass_fw::firmware_status_of as b3_bass_firmware_status_of;
 pub use b3_key_taper::firmware_status as b3_key_weights_status;
 pub use b3_key_taper::firmware_status_of as b3_key_weights_status_of;
 pub use b3_keys::{A_CAPTURED_WHEELS as B3_A_CAPTURED_WHEELS, WHEEL_GAIN as B3_WHEEL_GAIN};
@@ -189,11 +194,11 @@ pub struct OrganLayer {
     /// with `set_farfisa_processor`):
     /// applies to `OrganModel::Farfisa` with `ToneWheelSource::FarfisaWheels` only.
     pub farfisa_processor: bool,
-    /// Opt-in (`--firmware-pipe-velocity`): Pipe weights carry the velocity term the firmware
-    /// posts ([`weights::FIRMWARE_KEY_VELOCITY_GAIN`]). Default `false` (D22).
+    /// Default since D1486 (`--legacy-pipe-velocity`): Pipe weights carry the velocity term the firmware
+    /// posts ([`weights::FIRMWARE_KEY_VELOCITY_GAIN`]). The engine turns it on; a bare layer is off.
     pub firmware_pipe_velocity: bool,
-    /// Opt-in (`--firmware-b3-chain-swell`): B3 under the chain law without the boot Swell word
-    /// its captured tables carry (`output_level.rs`). Default `false` (D22).
+    /// Default since D1486 (`--legacy-b3-chain-swell`): B3 under the chain law without the boot Swell word
+    /// its captured tables carry (`output_level.rs`). The engine turns it on; a bare layer is off.
     pub firmware_b3_chain_swell: bool,
     /// Keyboard octave transposition (`-2..=+2`).
     pub octave_shift: i8,
@@ -208,6 +213,10 @@ pub struct OrganLayer {
     pub percussion_soft: bool,
     /// `set_percussion_b3_only` (`percussion_fw_gain.rs`).
     percussion_b3_only: bool,
+    /// `set_percussion_soft_dry` (`percussion_fw_gain.rs`).
+    percussion_soft_dry: bool,
+    /// `--legacy-leslie-rotor-period`: update the rotor every 240 ticks instead of 252 (D1616).
+    pub legacy_rotor_period: bool,
     /// POLY percussion (manual p.20, Shift+Volume): every new key stroke gets its own percussion
     /// attack regardless of held keys. Default `false` = single-trigger (unchanged behaviour).
     pub percussion_poly: bool,
@@ -256,6 +265,7 @@ pub struct OrganLayer {
     /// Organ Vibrato-Enable level 1: the firmware bank runs the detuned table
     /// (`DETUNE_CENTS`, +-1.9 cent rms ensemble copies) instead of the exact 12-TET one. VERIFIED
     /// table selection, default off.
+    /// Check of the two tables: `detune_table_equals_the_captured_increments`.
     pub detuned_copies: bool,
     /// Whether the bank table and lane gains follow `scanner_mode` with the firmware smoother and
     /// stereo lanes (`Firmware`, default) or only `detuned_copies` with instant mono mixing
@@ -324,6 +334,9 @@ pub struct OrganLayer {
     b3_fw_processor: bool,
     /// Firmware scanner per program type in the B3 stage (`set_b3_scanner`).
     b3_scanner: bool,
+    /// Firmware scanner on the default B3 sum (`set_b3_scanner_only`, `b3_scanner_model.rs`).
+    b3_scanner_only: bool,
+    b3_scan: Option<Box<b3_scanner_model::B3ScanModel>>,
     /// Fast f64 routines in the B3 stage (`set_b3_processor_fast`).
     b3_fw_fast: bool,
     /// The ARM's key routines in the B3 stage (`set_b3_voice_alloc`).
@@ -374,9 +387,15 @@ impl OrganLayer {
         std::mem::swap(&mut self.leslie_fw, &mut other.leslie_fw);
         std::mem::swap(&mut self.leslie_gain, &mut other.leslie_gain);
         std::mem::swap(&mut self.leslie_fw_drive, &mut other.leslie_fw_drive);
+        std::mem::swap(
+            &mut self.legacy_rotor_period,
+            &mut other.legacy_rotor_period,
+        );
         std::mem::swap(&mut self.b3_fw_fast, &mut other.b3_fw_fast);
         std::mem::swap(&mut self.b3_voice_alloc, &mut other.b3_voice_alloc);
         std::mem::swap(&mut self.b3_scanner, &mut other.b3_scanner);
+        std::mem::swap(&mut self.b3_scanner_only, &mut other.b3_scanner_only);
+        std::mem::swap(&mut self.b3_scan, &mut other.b3_scan);
         std::mem::swap(&mut self.farfisa_vibrato, &mut other.farfisa_vibrato);
         std::mem::swap(&mut self.pipe_vibrato, &mut other.pipe_vibrato);
         // a stage handed over from the parts has not seen the choice yet
@@ -407,6 +426,8 @@ impl OrganLayer {
             drawbars: [8, 8, 8, 0, 0, 0, 0, 0, 0],
             percussion_enabled: true,
             percussion_b3_only: false,
+            percussion_soft_dry: false,
+            legacy_rotor_period: false,
             percussion_third_harmonic: false,
             percussion_fast_decay: true,
             percussion_soft: false,
@@ -472,6 +493,8 @@ impl OrganLayer {
             b3_fw_fast: false,
             b3_voice_alloc: false,
             b3_scanner: false,
+            b3_scanner_only: false,
+            b3_scan: None,
             b3_fw: None,
             parts: Default::default(),
             lane_mixer: LaneMixer::new(sample_rate),
@@ -580,7 +603,7 @@ impl OrganLayer {
                 OrganModel::Farfisa => 0.18,
                 OrganModel::Pipe1 | OrganModel::Pipe2 => 0.25,
             };
-            if self.key_click_enabled {
+            if self.synthetic_click_on() {
                 self.click_env = click_scale * self.note_gains[idx].max(0.25);
             }
         }
@@ -608,7 +631,7 @@ impl OrganLayer {
                 OrganModel::Farfisa => 0.06,
                 OrganModel::Pipe1 | OrganModel::Pipe2 => 0.05,
             };
-            if self.key_click_enabled {
+            if self.synthetic_click_on() {
                 self.click_env = self.click_env.max(click_scale);
             }
         }

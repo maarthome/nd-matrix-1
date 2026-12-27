@@ -1,6 +1,6 @@
 # Hardware Control Inventory Specification
 
-Status: B2 delivered (Phase 6b, `ns4-xc5n`, `ns4-3n0d`) · 275 controls checked against the OS v1.6x manual text (2026-11-13); panel-photo check limited to headline counts
+Status: B2 delivered (Phase 6b, `ns4-xc5n`, `ns4-3n0d`) · 274 controls checked against the OS v1.6x manual text (2026-11-13); physical controls counted on the public render (2026-12-27, section 5.1)
 
 ## 1. Scope
 
@@ -50,7 +50,7 @@ enum Binding {
 | Unique ids | Lowercase ASCII, no duplicates | implemented |
 | Provenance | Every entry has page 11-53, a label and a source; `Assumed` entries state why | implemented |
 | Bindings | Every binding is non-empty; every `Bound` id appears as a quoted literal in the `nord-plugin` sources, or as `<prefix>_<name>[_{n}]` where `<prefix>` is a nested `id_prefix` in `params.rs` and `<name>` a literal `#[id]` (per-layer ids such as `pianox_unison_{n}`), or is `engine:<path>` whose dot-separated fields are `pub` fields of `nord-core` (`engine:split_router.layer_zone_masks`), or is `ui:<area>.<name>` with `<area>` in `program`, `synth`, `fx`; every `Unsupported` bean exists in `.beans/`; the set of remaining `Unsupported` controls is pinned (`the_unsupported_set_is_pinned`) | implemented |
-| GUI proof of `ui:` | `nord-gui` `panel/ui_state/synth/binding_tests.rs` presses the Synth `ui:` controls on the `SynthUi` model, applies the commands to a real `Stage4Engine` and asserts its state. The painted-button proofs for Program and Layer Effects were removed with the classic panel (6556cf61), so those `ui:` ids have no proof now | partial (`ns4-lu50`) |
+| GUI proof of `ui:` | None. The classic-panel input models and their tests were removed (TD-37). A `ui:` id names the panel function of the control; the Modern UI implements it only where `modern_ui/` draws it | open (`ns4-lu50`) |
 | Counts | Per-section, per-kind, per-binding, `Assumed` and `morphable` totals pinned (§5) | implemented |
 | Layout completeness | Every inventory id has a layout rect (`layout/tests.rs`) | implemented |
 | Geometry | Rects have positive size; each lies inside its section rect and the panel; section rects do not overlap; two rects overlap only when both share a base (`layout::SHARED`) | implemented |
@@ -58,7 +58,7 @@ enum Binding {
 
 ## 5. Counts
 
-Source: the manual text (`.reference/Nord Stage 4 User Manual v1.6X-Edition-N.pdf`, ch. 3-9, extracted with `pdftotext -layout`; PDF page = printed page) plus section context. The pins in `inventory/tests.rs` are regression guards for this list; they are not an independent count. Photo check (`foto` at 2000 px, 2026-11-13) confirmed only the headline counts: 2 organ faders + 9 drawbars, 2 piano faders, 3 synth faders, 3 synth OLED dials, 8 Program buttons, 3 Morph Assign buttons, 2 OLEDs. Per-knob and per-LED positions are placed in §7 (layout), with the less certain ones in `ESTIMATED`. Counts of physical positions that only appear in the panel figures (LED counts per ladder, knob rows) are `Assumed`.
+Source: the manual text (`.reference/Nord Stage 4 User Manual v1.6X-Edition-N.pdf`, ch. 3-9, extracted with `pdftotext -layout`; PDF page = printed page) plus section context. The pins in `inventory/tests.rs` are regression guards for this list; they are not an independent count. Physical controls are counted against the public render in §5.1. Per-knob and per-LED positions are placed in §7 (layout), with the less certain ones in `ESTIMATED`.
 
 | Section | Knobs/encoders | Faders/drawbars | Buttons/selectors | LEDs/ladders | Displays, wheel, stick, keys | Total |
 |---|---|---|---|---|---|---|
@@ -76,6 +76,38 @@ By binding: `Bound` 208, `UiOnly` 66, `Unsupported` 0 (from the pins in `invento
 PSTICK range (`ns4-dsjv`): there is no separate range control. The Synth strip's `synth.pstick` entry is the printed `PSTICK/RNG` (manual p.28: hold the button and pick a semitone value) and its host binding `ped_pstick_{n}` pairs with `ped_range_{n}` (`1..=12`, default 2). Only the Synth layers honour the range; Organ and Piano `pstick` entries bend a fixed 2 semitones (p.18, p.23). `master.pitch_stick` stays `UiOnly` (the stick is MIDI pitch bend, no host parameter). The totals above did not change.
 
 Modelling choices: a button with its own LED is one entry; standalone LEDs, LED groups and ladders are separate entries; a Shift function printed under a control is its own entry (`access: Shift`); SOLO is both a Hold gesture on each section ON and a dedicated Program button (p.42).
+
+### 5.1 Count check on the public render
+
+`EMPIRICAL`, counted by eye on 2026-12-27 on `NS4_HA88_TopDown-01_241008.jpg` (nordkeyboards.com product page of the Nord Stage 4, `https://assets.nordkeyboards.com/media/original_images/lyDePXcG/NS4_HA88_TopDown-01_241008.jpg`, 11600 x 3866 px, SHA-256 `7f581c4e9d07fa5a0c183cef8a0040d72e7a4a6165bcb4498fb1725bf6e39006`). The image is not committed. Black keys (36) were also counted by a pixel scan of one row. Pinned in `crates/nord-panel/src/inventory/photo_counts.rs`.
+
+An entry is a function, so the table counts physical controls: inventory = `Direct` entries of that kind. `Shift` and `Hold` entries are legends on a control already counted. "-" means none on either side.
+
+| Section (inventory) | Knobs | Encoders | Buttons: render / inventory | Faders | Drawbars | Level and drawbar ladders | Displays | Wheel, stick, keys |
+|---|---|---|---|---|---|---|---|---|
+| Master & Rotary | 2 | - | 3 / 3 | - | - | - | - | 1 wheel, 1 stick |
+| Organ | - | - | **13 / 14** | 2 | 9 | 11 | - | - |
+| Piano | - | 1 | **11 / 12** | 2 | - | 2 | - | - |
+| Program & Morph (includes the right SHIFT rocker) | - | 1 | 28 / 28 | - | - | - | 1 | - |
+| Synth | 10 | 3 | **24 / 24, one swapped** | 3 | - | 3 | 1 | - |
+| Layer Effects | **14 / 15** | - | **18 / 20** | - | - | - | - | - |
+| Keybed | - | - | - | - | - | - | - | 88 keys (1 entry) |
+
+Knobs, encoders, faders, drawbars, ladders, displays, wheel, stick and keys match except where a row below says otherwise.
+
+| Difference | Finding |
+|---|---|
+| `organ.vibrato_on.a` / `.b` | one VIB/CHORUS ON button for both layers |
+| `piano.soft_release` / `piano.string_res` | one ACOUSTICS button (`PED NOISE` is its Shift function) |
+| `amp.model` / `amp.filter` / `amp.to_rotary` | one selector button; its LEDs read SMALL, JC, TWIN, TO ROTARY, LP FILTER, HP FILTER |
+| `amp.mid` / `amp.res` | one knob, printed `MID RES` |
+| `synth.voice.priority` | `LO` and `HI` are printed with the Shift mark under the VOICE button. The entry is `Direct`; it should be `Shift` on `synth.voice.mode` (follow-up) |
+| **`FILTER ON`** | a rocker button with LED right of the Synth `RES/FREQ HP` knob. **No inventory entry** (follow-up) |
+| `rotary.stop_angle` / `rotary.angle` | two entries for the one printed `ANGLE` legend (both `Shift`, so not in the counts) |
+| Printed secondary legends without an entry | `KEEP EDITS` (Waveform), `PAN` (Synth layer C), `ALL FX OFF` (Organ FX focus), `PAGE NAME` (Store As), `MORPH` (rotary speed) |
+| Level ladder segments | 12 per section fader ladder; [visual-style-and-panel](visual-style-and-panel.md) §4.1 says 11. Drawbar ladders have 8, as documented |
+
+LED entries are not compared: the inventory groups LEDs (one entry for `KB ZONE LEDs (4 green)`, for `MODEL LEDs (6)`, and none for most button LEDs). The check covers the HA88 render only.
 
 ## Gap list
 
@@ -105,17 +137,19 @@ Answered: trademark and art, parity scope, keybed variant, per-layer IDs and Pha
 
 `layout::rect_for(id) -> Option<Rect>` gives every control a rectangle in panel millimetres; `layout::section_rect(Section)` gives the section frames and `layout::panel_rect()` the whole instrument. `Rect {x, y, w, h}` is toolkit-free (no egui). Origin: top-left of the instrument body, x right, y down. Control area `y = 0 .. 179 mm` (`PANEL_HEIGHT_MM`), keybed below it; instrument width 1290 mm. The five layer sections (Organ, Piano, Program, Synth, Effects) span `y = 25.0 .. 162.3 mm` (`SECTION_TOP_MM`, `SECTION_BOTTOM_MM`; the 25 mm above are the printed connector strip, the 17 mm below the red lip); Master has no plate and keeps the full control height. `layout::plate_of(Section)` gives the header geometry (rim and tab, section 7c).
 
+Placements read from renders and photo crops are measurements, so they are `EMPIRICAL`, not `VERIFIED` (verified-tag re-check, [data](../research/data/verified-recheck-core.csv)).
+
 | Item | Value | Status |
 |---|---|---|
 | Source | one 2000 px product photo (`foto`, 2026-11-13), body x 67..1932 px, y 81..571 px | `ASSUMED` |
 | Scale | 1290 mm / 1865 px = **0.6917 mm per photo px** (single scale, straight-on render) | `ASSUMED`: body width taken from the product data, confirm by measurement |
 | Tables | authored in photo pixels, converted by `layout::px`; one file per section (`master`, `organ`, `piano`, `program`, `synth`, `effects`, `keybed`) | `ASSUMED`, accuracy about +-3 px (+-2 mm) |
 | Shared rects | 81 ids (all 76 Shift/Hold functions plus 5 direct ones) use the rect of the control they hang off (`layout::SHARED`, e.g. `organ.sync` -> `organ.preset`) | `ASSUMED` from printed labels |
-| Verified (Master, Organ, Piano; isotropic) | Master level, Rotary box, all 37 own Organ ids and all 23 own Piano ids (plus the 9 Piano ids and Organ ids that share a rect) placed from the organ and piano crops (`.reference/crops/NS4-Panel-{organ,piano}...png`, centres in `crates/nord-panel/data/photo_anchors_{master,organ,piano}.csv`) with ONE mm/px on both axes: each crop is registered onto the straight-on HA88 render (`layout/crop.rs`, section 7c), so the sections start at the render's section top (y 25.0 mm) instead of being stretched onto the 179 mm panel height. `tools/layout_overlay.py organ` / `piano` / `master`, centre error as drawn (with `layout_tweaks`): Organ 43 anchors mean 0.24 mm, max 1.86 mm (vibrato ON halves, GUI nudge); Piano 32 anchors mean 0.19 mm, max 1.65 mm; Master 6 anchors mean 0.28 mm, max 1.65 mm (Rotary DRIVE, GUI nudge); before (affine, same anchors against the render): Organ mean 8.1 mm / max 23.0 mm (30 of 43 over 2 mm), Piano mean 10.1 / 23.2 (21 of 23), Master mean 9.6 / 19.1 (5 of 6). The anchors are centres read by eye from the crops (about 0.5 mm); sizes keep the old reads except faders, level ladders, drawbar slots and ladders (heights from the crops); the `organ.aux_led.a/b` pair no longer sits 5.4 mm low | `VERIFIED` (centres, +-1.5 mm absolute y) |
-| Verified (Program, keybed, wheels) | 33 Program ids (centres, `data/photo_anchors_program.csv`), `keybed.keys`, `keybed.split_leds`, `master.pitch_stick`, `master.mod_wheel` placed from the straight-on HA88 top-down render (`.reference/NS4_HA88_TopDown-01_241008.jpg`, section 7c); `tools/layout_overlay.py program` / `keybed` / `wheels`: centre error as drawn (with `layout_tweaks`) mean 0.72 mm, max 1.66 mm (Program, before: mean 2.58, max 5.67), 0.07 mm (keybed), 0.05 mm (wheels); sizes of the Program buttons keep the old reads, OLED, wheel slots and key area are measured | `VERIFIED` (centres, +-1.5 mm absolute y) |
-| Verified (Synth) | 51 rect-owning Synth ids (all except the 22 shared Shift/Hold ids, which inherit their base rect) placed from `.reference/crops/NS4-Panel-synth...png` (anchors in `crates/nord-panel/data/photo_anchors_synth.csv`, read by eye, +-3 crop px = +-0.4 mm), mapped **isotropically** (0.1302 mm/px on both axes, crop top = panel y 25.0 mm, `crop::SYNTH`); `python tools/layout_overlay.py synth` (isotropic registration, no anchors needed): 51 anchors, mean offset 0.18 mm, max 1.65 mm as drawn (GUI nudges, plate change: origin 25.0 mm), 50 ids by construction exact (`synth::centres_match_the_photo_anchors`); before (old table vs the same crop, stretched mapping): mean 7.45 mm, max 24.9 mm, 41 of 51 over 2 mm. Sizes keep the old reads | `VERIFIED` (centres) |
-| Verified (Effects) | the 33 own Layer Effects rects (`fx.focus.leds` was dropped in the plate change: one LED is drawn above each focus button) and the 18 ids that share one (`mod1/2.variation`, `mod1.mst_clk`, `delay.global/mst_clk/effects_variation/ping_pong/analog`, `amp.variation/res/filter/to_rotary`, `comp.global/fast`, `reverb.global/variation`, `fx.focus.group_*`) placed from `.reference/crops/NS4-Panel-effects...png` mapped **isotropically** (0.11743 mm/px, crop origin at panel (922.55, 22.85) mm, registered onto the HA88 top-down render, see 7c) with the anchors in `photo_anchors_effects.csv`; `tools/layout_overlay.py effects`: 34 anchors (33 checked, `program.shift.right` included), centre error as drawn (with `layout_tweaks`) mean 0.49 mm, max 1.82 mm (before: mean 6.10 mm, max 13.66 mm, 27 of 34 over 2 mm); layout rects alone: 0 mm by construction. Sizes keep the older hero-photo reads (rockers 8.8 mm wide). Printed boxes (`fx.frame.*`) follow the members; their pads are `ASSUMED` (up to 2 mm looser than the printed borders so the 7.5 px legends fit) | `VERIFIED` (centres, +-1.5 mm absolute y) |
-| Verified (Piano details) | `piano.string_res` / `piano.ped_noise` / `piano.soft_release` share one ACOUSTICS button on the real panel (LEDs SOFT REL, STRING RES, PED NOISE); the rect is that button (verified) and the GUI draws STRING RES on it and the extra SOFT REL button just above it, in the space of the printed LED rows | `VERIFIED` (centres), GUI arrangement `ASSUMED` |
+| Placed, EMPIRICAL (Master, Organ, Piano; isotropic) | Master level, Rotary box, all 37 own Organ ids and all 23 own Piano ids (plus the 9 Piano ids and Organ ids that share a rect) placed from the organ and piano crops (`.reference/crops/NS4-Panel-{organ,piano}...png`, centres in `crates/nord-panel/data/photo_anchors_{master,organ,piano}.csv`) with ONE mm/px on both axes: each crop is registered onto the straight-on HA88 render (`layout/crop.rs`, section 7c), so the sections start at the render's section top (y 25.0 mm) instead of being stretched onto the 179 mm panel height. `tools/layout_overlay.py organ` / `piano` / `master`, centre error as drawn (with `layout_tweaks`): Organ 43 anchors mean 0.24 mm, max 1.86 mm (vibrato ON halves, GUI nudge); Piano 32 anchors mean 0.19 mm, max 1.65 mm; Master 6 anchors mean 0.28 mm, max 1.65 mm (Rotary DRIVE, GUI nudge); before (affine, same anchors against the render): Organ mean 8.1 mm / max 23.0 mm (30 of 43 over 2 mm), Piano mean 10.1 / 23.2 (21 of 23), Master mean 9.6 / 19.1 (5 of 6). The anchors are centres read by eye from the crops (about 0.5 mm); sizes keep the old reads except faders, level ladders, drawbar slots and ladders (heights from the crops); the `organ.aux_led.a/b` pair no longer sits 5.4 mm low | `EMPIRICAL` (centres, +-1.5 mm absolute y) |
+| Placed, EMPIRICAL (Program, keybed, wheels) | 33 Program ids (centres, `data/photo_anchors_program.csv`), `keybed.keys`, `keybed.split_leds`, `master.pitch_stick`, `master.mod_wheel` placed from the straight-on HA88 top-down render (`.reference/NS4_HA88_TopDown-01_241008.jpg`, section 7c); `tools/layout_overlay.py program` / `keybed` / `wheels`: centre error as drawn (with `layout_tweaks`) mean 0.72 mm, max 1.66 mm (Program, before: mean 2.58, max 5.67), 0.07 mm (keybed), 0.05 mm (wheels); sizes of the Program buttons keep the old reads, OLED, wheel slots and key area are measured | `EMPIRICAL` (centres, +-1.5 mm absolute y) |
+| Placed, EMPIRICAL (Synth) | 51 rect-owning Synth ids (all except the 22 shared Shift/Hold ids, which inherit their base rect) placed from `.reference/crops/NS4-Panel-synth...png` (anchors in `crates/nord-panel/data/photo_anchors_synth.csv`, read by eye, +-3 crop px = +-0.4 mm), mapped **isotropically** (0.1302 mm/px on both axes, crop top = panel y 25.0 mm, `crop::SYNTH`); `python tools/layout_overlay.py synth` (isotropic registration, no anchors needed): 51 anchors, mean offset 0.18 mm, max 1.65 mm as drawn (GUI nudges, plate change: origin 25.0 mm), 50 ids by construction exact (`synth::centres_match_the_photo_anchors`); before (old table vs the same crop, stretched mapping): mean 7.45 mm, max 24.9 mm, 41 of 51 over 2 mm. Sizes keep the old reads | `EMPIRICAL` (centres) |
+| Placed, EMPIRICAL (Effects) | the 33 own Layer Effects rects (`fx.focus.leds` was dropped in the plate change: one LED is drawn above each focus button) and the 18 ids that share one (`mod1/2.variation`, `mod1.mst_clk`, `delay.global/mst_clk/effects_variation/ping_pong/analog`, `amp.variation/res/filter/to_rotary`, `comp.global/fast`, `reverb.global/variation`, `fx.focus.group_*`) placed from `.reference/crops/NS4-Panel-effects...png` mapped **isotropically** (0.11743 mm/px, crop origin at panel (922.55, 22.85) mm, registered onto the HA88 top-down render, see 7c) with the anchors in `photo_anchors_effects.csv`; `tools/layout_overlay.py effects`: 34 anchors (33 checked, `program.shift.right` included), centre error as drawn (with `layout_tweaks`) mean 0.49 mm, max 1.82 mm (before: mean 6.10 mm, max 13.66 mm, 27 of 34 over 2 mm); layout rects alone: 0 mm by construction. Sizes keep the older hero-photo reads (rockers 8.8 mm wide). Printed boxes (`fx.frame.*`) follow the members; their pads are `ASSUMED` (up to 2 mm looser than the printed borders so the 7.5 px legends fit) | `EMPIRICAL` (centres, +-1.5 mm absolute y) |
+| Placed, EMPIRICAL (Piano details) | `piano.string_res` / `piano.ped_noise` / `piano.soft_release` share one ACOUSTICS button on the real panel (LEDs SOFT REL, STRING RES, PED NOISE); the rect is that button (verified) and the GUI draws STRING RES on it and the extra SOFT REL button just above it, in the space of the printed LED rows | `EMPIRICAL` (centres), GUI arrangement `ASSUMED` |
 | Estimated | **13** ids listed in `layout::ESTIMATED`: layer/zone/focus LEDs a few pixels wide, halves of one button (`organ.vibrato_on.a/b`), and unclear function mapping (`amp.res`, `amp.filter`, `amp.to_rotary`, `synth.voice.priority`, `synth.filter.res`, `synth.dial_list`) | `ASSUMED` |
 
 Conventions: a drawbar rect is its slot (4.3 mm wide, 45.8 mm tall) and its LED ladder the 10.2 mm column to its right (centre 76 crop px = 9.0 mm right of the slot); the three `keybed.split_leds` are one strip along the top of the keys; `program.shift.right` (the SHIFT rocker next to Layer Effects) is the only rect that lies outside its inventory section (listed in `OUTSIDE_OWN_SECTION` in the tests).
@@ -126,7 +160,7 @@ What would confirm or replace the table: a higher-resolution front photo (at lea
 
 ## 7b. Engine bindings (`engine:<path>`)
 
-A control that has no host parameter but acts on the engine through the panel is `Bound("engine:<path>")`, as in `menus/` (the menu model's own totals, 133 items: 111 bound / 22 `UiOnly` / 0 `Unsupported`, are in `midi-and-control.md` section 5; the inventory counts above are panel controls only and do not change with the menu bindings). `inventory/tests.rs` accepts the id when each dot-separated segment is a public field (`pub seg:`) or method (`pub fn seg(`) in the engine sources it lists (`engine/mod.rs`, `engine/zone_assign.rs`, `morph.rs`, `synth/sound_init.rs`). Used by `synth.sound_init` (`engine:synth_a.sound_init`). Rewired by the Synth / Effects bays: `synth.sound_init`, `reverb.variation` (`fxz_rev_var_{n}`) and the new `mod1.mst_clk` (`fxz_mod1_beats_{n}`, a Shift function of the Mod 1 RATE knob, shared rectangle). The three Synth OLED dials are `Bound("dial:<left|middle|right>")`: one dial maps to many parameters, so the binding is a per-page table (section 9b), checked by `inventory/tests.rs` (`dial:` ids resolve to non-empty columns whose host ids exist).
+A control that has no host parameter but acts on the engine through the panel is `Bound("engine:<path>")`, as in `menus/` (the menu model's own totals, 133 items: 112 bound / 21 `UiOnly` / 0 `Unsupported`, are in `midi-and-control.md` section 5; the inventory counts above are panel controls only and do not change with the menu bindings). `inventory/tests.rs` accepts the id when each dot-separated segment is a public field (`pub seg:`) or method (`pub fn seg(`) in the engine sources it lists (`engine/mod.rs`, `engine/zone_assign.rs`, `morph.rs`, `synth/sound_init.rs`). Used by `synth.sound_init` (`engine:synth_a.sound_init`). Rewired by the Synth / Effects bays: `synth.sound_init`, `reverb.variation` (`fxz_rev_var_{n}`) and the new `mod1.mst_clk` (`fxz_mod1_beats_{n}`, a Shift function of the Mod 1 RATE knob, shared rectangle). The three Synth OLED dials are `Bound("dial:<left|middle|right>")`: one dial maps to many parameters, so the binding is a per-page table (section 9b), checked by `inventory/tests.rs` (`dial:` ids resolve to non-empty columns whose host ids exist).
 
 ## 8. Standalone Program area and keybed (`crates/nord-gui`, B8d / B8g)
 
@@ -143,7 +177,7 @@ A control that has no host parameter but acts on the engine through the panel is
 | Live Mode | every slot switch stores the slot (bays do not report edits yet) | `ASSUMED` |
 | Menus | Shift+Program 1..8 open the 8 menu screens of `nord_panel::menus` (UiOnly entries: the items are bound in the model, see `midi-and-control.md` section 5.1); PAGE steps pages, Program 1-4 are soft buttons (3 items + More on pages with more than four), the dial edits the focused item, Shift/Exit leaves | flow per manual p.44, p.57-64 |
 | Memory Protect | System page 1, default On; blocks STORE to a bank location, Live programs exempt (Sound Manager is not in the GUI) | `VERIFIED` (manual p.57) |
-| Pedal Tap | Shift+Mst Clk toggles PEDAL TAP: `ProgramEdit::PedalTap` sets the engine's panel-assigned pedal function to Master Clock tap (`triple.panel_assigned = MstClkTap`, back to Layer Scene II when off). A Left / Middle pedal set to Panel Assigned in the Pedal menu then taps the tempo (`tap_tempo`, interval window `ASSUMED`, `pedal_assign.rs`); MIDI CC66 / CC67 reach it through the standalone MIDI input | manual p.40, p.60; proof `audio/edits/program.rs` `pedal_tap_makes_a_panel_assigned_pedal_tap_the_master_clock` |
+| Pedal Tap | Shift+Mst Clk toggles PEDAL TAP: `ProgramEdit::PedalTap` sets the engine's panel-assigned pedal function to Master Clock tap (`triple.panel_assigned = MstClkTap`, back to Layer Scene II when off). A Left / Middle pedal set to Panel Assigned in the Pedal menu then taps the tempo (`tap_tempo`, four taps, [midi-and-control](midi-and-control.md)); MIDI CC66 / CC67 reach it through the standalone MIDI input | manual p.40, p.60; proof `audio/edits/program.rs` `pedal_tap_makes_a_panel_assigned_pedal_tap_the_master_clock` |
 | Dimmed | SOLO (needs the Layer buttons of the other bays; UiOnly in the inventory) | follow-up `ns4-ymci` |
 
 Allocating engine operations run on the audio thread today: TD-12 in [TECH_DEBT](../TECH_DEBT.md).
@@ -165,7 +199,7 @@ Since poly percussion, Drawbar Live, Aux KB, pedals and system settings landed i
 | `rotary.stop_angle` | `organy_stop_angle_{n}` | Shift + STOP MODE opens the ANGLE popup (`panel/rotor_angle.rs`: `Free`, `1: Front Center` .. `6: Back Center`); a pick sends `OrganEdit::RotaryStopAngle(0..=6)` -> `rotary_stop_angle` on both layers (manual p.53, course video ORG 10:08-10:22) | list text `VERIFIED` for 5 of 7 entries, rest phases `ASSUMED` |
 | `rotary.angle` | `organy_mic_angle_{n}` | Last row of the ANGLE popup: `OrganEdit::RotaryAngle`, wide 120 deg (engine default), narrow 60 deg. The manual does not describe a mic separation control, so this entry is `Assumed` | both degrees `ASSUMED` |
 
-`piano.select_dial` is `UiOnly` (`nord-panel/src/inventory/piano.rs`): it walks the models of the TYPE in the loaded piano library, which is GUI state with no host parameter. The classic bays that drew and dimmed these controls were removed. `panel/piano_models.rs` (`model_step`) keeps the dial logic, but no Modern UI widget calls it; piano models are picked in the browser.
+`piano.select_dial` is `UiOnly` (`nord-panel/src/inventory/piano.rs`): it walks the models of the TYPE in the loaded piano library, which is GUI state with no host parameter (the piano model has none on purpose). The classic bays that drew and dimmed these controls were removed. `panel/piano_models.rs` (`model_step`) keeps the dial logic, but no Modern UI widget calls it; piano models are picked in the browser.
 
 ## 9b. Synth strip and Extern rewire (`ns4-4w9l`)
 
@@ -177,6 +211,8 @@ The Synth strip now matches Organ and Piano: `synth.on`, `synth.kb_zone_down/up`
 | `synth.kb_zone_down/up`, `synth.zone_leds` | `engine:split_router.layer_zone_masks` | Shift + OCTAVE steps the focused layer through the shared 5 positions of `panel/kb_zone.rs` and sends `SynthEdit::Zone` -> `Stage4Engine::set_layer_zone_leds`; the LEDs show the position (before: one LED per position 0..3, no engine edit) | stepping order `ASSUMED` |
 | `synth.aux_led.a/b/c` | `auxkb_synth` | LED click sends `SynthEdit::AuxKb` -> `Stage4Engine::set_layer_aux` (enable-on-switch `ASSUMED`, same as Organ / Piano); the LED shows the engine read-back when telemetry is live | `ASSUMED` |
 | `synth.extern` | `engine:set_layer_extern` | Shift+Mode toggles Extern on the focused layer: `SynthEdit::Extern` -> `Stage4Engine::set_layer_extern` (internal voices released on entry, Extern notes released on exit) and opens the EXTERN page. The page dials are CC VAL 1, CC VAL 2, PROGRAM (manual p.47) and send `ExternCc` / `ExternProgram` -> `extern_set_cc_value` / `extern_set_program` | manual p.46-47 |
+
+The Modern UI has an `Extern` chip at the end of the Synth sub-tab row (`modern_ui/bays/synth/extern_row.rs`); while the focused layer is Extern it shows CC VAL 1, CC VAL 2 and PROGRAM. In the plugin they write `midix_xon_n`, `midix_cv1_n`, `midix_cv2_n` and `midix_prg_n` and follow them back.
 
 The Synth page selectors, VELOCITY and GROUP shifts, ARP RUN, OSC CTRL and the octave buttons were `Unsupported` here and are `Bound("ui:synth.*")` since `ns4-lu50` (section 10).
 
@@ -190,9 +226,9 @@ The Synth page selectors, VELOCITY and GROUP shifts, ARP RUN, OSC CTRL and the o
 | `Ui(reason)` | navigation or browsing that the dial does itself (ARP page number, pattern step cursor, sample list browse); no layer edit | 10 |
 | `Gap(reason)` | engine cannot honour it | 0 (SAMPLE OPT, `pitch_smp.sample` right dial, reaches the engine as `SampleDynamics`, ASSUMED rules) |
 
-Tests: `synth_dials.rs` checks every named edit exists in the audio edit enums (`audio/edits/synth/{param,pattern,mod}.rs`) and the inventory test checks every `host` id in `nord-plugin`; the GUI test `ui_state/synth/dials_table_tests.rs` turns every dial of every page (`SynthPage::dial_key(mode)`), compares the edit it emits with the cell (`Edit` cells emit one of the listed variants, `Ui` and `Gap` cells emit no audio edit) and checks the labels and the gap flag against `dial_defs`. Provenance: page and dial names `VERIFIED` against the manual (p.28-37, p.46-47); the table is the behaviour (the test proves it).
+Tests: `synth_dials.rs` checks every named edit exists in the audio edit enums (`audio/edits/synth/{param,pattern,mod}.rs`) and the inventory test checks every `host` id in `nord-plugin`. The GUI model that turned these dials was removed with TD-37, so no test runs the table against a panel. Provenance: page and dial names `VERIFIED` against the manual (p.28-37, p.46-47); the table records the hardware behaviour.
 
-What stays unsupported on the dials: only the SAMPLE OPT dial (one `Gap` cell, same as the dimmed dial on the display). The right dial's `Bound` tag therefore covers 15 of its 16 page cells; the entry is not marked `Unsupported` because the dimming of that single dial is already drawn per page by `dial_defs`.
+What stays unsupported on the dials: only the SAMPLE OPT dial (one `Gap` cell, same as the dimmed dial on the display). The right dial's `Bound` tag therefore covers 15 of its 16 page cells; the entry is not marked `Unsupported`.
 
 ### 9b.2 Modern UI zone strip (`modern_ui/zones.rs`)
 
@@ -200,7 +236,7 @@ The Modern UI strips of Organ, Piano and Synth edit the **focused layer**, like 
 
 Follow-up in the same section: SOLO (`modern_ui/layer_ops.rs`) switches every layer of the other sections off (not only layer A), and the chip lights when only the section is on. The chip latches and sends `SetLayerActive` for all 7 layers, so the other sections are muted in the engine (`modern_ui/bays/solo_tests.rs`). An **Init** chip on each strip sends `ProgramEdit::LayerInit` for the focused layer (Organ: both layers, the engine has no single-layer Organ init). The Synth bay sends its edits with `SynthTarget::Layer(focus)` and shows the focused layer's values (`modern_ui/synth_view.rs`: layer A is the panel state plus the flat tab fields of `ModernUiState`, B and C keep their own copy). The Env, LFO, Arp, vibrato and priority tab values (`synth_tabs.rs`), Detune (`SynthParam::Detune`) and the filter model (`SynthParam::FilterModel`) are per layer too (`ns4-gavg`); both used to be layer A only through `SetSynthDetune` / `SetSynthFilterModel`. The Organ bay edits and shows the focused layer's drawbars, percussion (`OrganEdit::Percussion`), VIB/CHORUS (the A and B chips are the two layers' ON flags), and octave; the Piano bay does so for octave, soft release, dyn comp, unison and (since `ns4-gavg`) type, timbre and touch (`modern_ui/layer_views.rs`, layer B keeps its own copy). The Organ MODEL selector (with B3 Bass) edits the focused layer through `OrganEdit::LayerModel`; the Piano type, timbre and touch through `PianoEdit::LayerCategory` / `LayerTimbre` / `LayerTouch`. Drawbar Live sends `OrganEdit::LiveDrawbars` (the physical positions, `organ_ui.live_bars`, shared by both layers like the hardware's one set of drawbars) while the Live chip is on; Preset sends the focused layer's `Drawbars`. Piano presets and Synth samples picked in the browser or dropped as files load into the focused layer (`layer_ops::sync_load_targets`, issue #969). Still layer A only or shared in the Modern UI: the Syn FX tab (the Synth A chain; FX racks are out of scope here), SUSTPED / PSTICK, and the Piano string resonance and pedal noise (the engine commands apply to both layers or to layer A).
 
-Host mapping (`nord-plugin`): `LayerModel` writes the per-layer override `organy_model_{n}` (-1 follows `organ_model`) and `organx_b3_bass_{n}`; the global `OrganEdit::Model` now also writes both overrides so the global pick still wins. `PianoEdit::Layer*` write the new `pianox_type_{n}`, `pianox_timbre_{n}`, `pianox_touch_{n}` overrides (-1 follows the global `piano_category` / `piano_timbre` / `piano_touch`, `piano_params.rs`, 16 ids with the `pianox_neutral_{n}` switch for TIMBRE Neutral, D1187), and the global edits write both. Per-layer Detune and filter model have no host parameter (engine only, `SYNTH_PARAM_UI_ONLY` in `modern_coverage_tests.rs`). Tests: `OrganEdit::LayerModel`, `PianoEdit::Layer*`, `SynthParam::Detune` unit tests, `piano_params::tests`, `map_area` mapping tests.
+Host mapping (`nord-plugin`): `LayerModel` writes the per-layer override `organy_model_{n}` (-1 follows `organ_model`) and `organx_b3_bass_{n}`; the global `OrganEdit::Model` now also writes both overrides so the global pick still wins. `PianoEdit::Layer*` write the new `pianox_type_{n}`, `pianox_timbre_{n}`, `pianox_touch_{n}` overrides (-1 follows the global `piano_category` / `piano_timbre` / `piano_touch`, `piano_params.rs`, 16 ids with the `pianox_neutral_{n}` switch for TIMBRE Neutral, D1187), and the global edits write both. Per-layer Synth octave, Mod envelope attack / decay, Detune and filter model write `syntht_*_{n}`, KB ZONE writes `zone_kb_{n}` and the Aux KB LEDs write the `auxkb_*` masks ([daw-plugin](daw-plugin.md)). Tests: `OrganEdit::LayerModel`, `PianoEdit::Layer*`, `SynthParam::Detune` unit tests, `piano_params::tests`, `map_area` mapping tests.
 
 ### 9b.3 Modern UI controls that sent nothing (`ns4-q0cp`)
 
@@ -217,41 +253,74 @@ A Preset Library load leaves `pending_preset`, from which `sync_program` also re
 
 A program load now fills every layer the Modern UI shows (`ns4-gavg`): the Synth tabs and knobs of A (flat fields, panel state), B and C (`synth_view`, knobs only while `sync_knobs_on_program_load` is on, like layer A), Organ B (`organ_view_b`) and Piano B (`piano_view_b`); the shared Piano type, timbre and touch of the panel are pointed at layer A. The FX chips mirror the chain `apply_program` mirrors. The 16 arp step chips stay visual: they send only `PatternOn`. Since the GUI audit (`ns4-gua1`) the load also fills Piano A's octave, unison, dyn comp, soft release, String Res and Pedal Noise, the KB Zone sets, Synth SUSTPED, octave and Detune; the layer buttons follow the Layer Scene; a strip click sends only the clicked value. Tests: `modern_ui::showback_tests`. Tests: `modern_ui::program_mirror::tests`, `modern_ui::tests::tap_tempo_sets_the_master_clock_after_four_taps`, `modern_ui::footer::tests::a_bend_range_chip_sets_the_synth_pitch_stick_range`.
 
+### 9b.4 Modern UI Layer Effects (`modern_ui/bays/effects.rs`, `effects_units.rs`)
+
+All 50 Layer Effects entries have a widget. Shift functions are chips and lists in the card headers. Every edit is an `FxEdit` with a host parameter (`nord-plugin` `map_fx.rs`).
+
+| Control | Widget, range and steps | Law source |
+|---|---|---|
+| Mod 1 VAR / PED, MST CLK; Mod 2 VAR | `Var 1` or `Ped` chip (Wah, Pump), `Clk` list (A-Pan, Trem, Wah, Pump), `Var` | manual p.49-50; divisions `DELAY_SYNC_BEATS` |
+| Delay TEMPO | 128 steps, 1500 to 20 ms (up is a higher tempo, so a shorter time) | `EMPIRICAL` display values (`fx/tables.rs`, `DELAY_TIME_MS`); not found as a table in the firmware |
+| Delay MST CLK, effect, variation, filter, PING PONG, ANALOG | lists and chips; filter values are the 4 of `kDlyFbkFilt` (0..3) | [arm-edit-params.csv](../research/arm-edit-params.csv), manual p.50-51 |
+| TAP/SET | mean interval of the last presses (2 to 4), leaves MST CLK; a 2 s pause starts over | manual p.51; the 2 s and the 2 press minimum are `ASSUMED` |
+| Amp ON, model / filter, VAR | `AMP / EQ` chip, list (EQ only, SMALL, JC, TWIN, LP 24, HP 24, TO ROTARY; TO ROTARY not on the Organ), `Var 3` | manual p.51-52 |
+| EQ Bass, Mid, Treble | -15..15 dB in 0.25 dB steps | `kAmpBass` / `Mid` / `Treble` -60..60 ([arm-edit-params.csv](../research/arm-edit-params.csv)), manual p.51 |
+| Mid FREQ (filter cutoff) | 128 steps, 200 Hz to 8 kHz | `kAmpMidFreq` 0..127 (firmware); Hz values `EMPIRICAL` (`EQ_FREQ_HZ`) |
+| Filter RES | replaces Mid while LP 24 or HP 24 is selected | manual p.52 |
+| Delay, Comp, Reverb GLOBAL | `Glob` chip per unit, source is the edited layer | manual p.48 |
+| FX Focus Synth A, B, C | a second press on `Syn` steps to the next Synth layer | `ASSUMED` gesture (hardware has a focus LED per layer) |
+
+Not checked against the LLE in this change: the response of each control was tested on the native engine only (`effects_tests.rs`). The knobs that existed before (rates, amounts, feedback, mix, drive) stay continuous, while the firmware parameters are `0..127`.
+
+### 9b.5 Modern UI Organ and Rotary (`modern_ui/bays/organ.rs`, `organ_rotary.rs`, `organ_leds.rs`, `modern_ui/ladders.rs`)
+
+All 50 Organ entries and 11 Master entries (with the Rotary box) have a widget.
+
+| Control | Widget, range and steps | Law source |
+|---|---|---|
+| Rotary speed, STOP MODE | `Slow` / `Fast` chips and a `Stop Mode` chip that stays on across speed changes; the slow chip reads `Stop` while it is on | manual p.53 |
+| Stop ANGLE | list `Free`, `1: Front Center` .. `6: Back Center`, always selectable (hardware: Shift + STOP MODE) | firmware `kLeslieStopPreset` and names ([organ-rotor-stop](../research/organ-rotor-stop.md)); value 7 (`All`) is not modelled |
+| Mic ANGLE | `Mic Wide` / `Mic Narrow` chip | `ASSUMED` (120 and 60 degrees; the manual has no such control) |
+| ORGAN (route to rotary) | `Organ` chip, both layers | manual p.53 |
+| Drawbar LEDs | 8 LEDs left of each drawbar, top to bottom; value of the focused layer's preset as the engine plays it (telemetry, Morph included); dark in Drawbar Live | manual p.21 |
+| Level LEDs | ladder right of each fader, level after fader and Morph (telemetry), dark while the layer is off | manual p.18; 11 segments and the step law `ceil(level * 11)` are `ASSUMED` |
+| AUX KB LEDs | one per layer above its level ladder; the `Aux` chip switches the focused layer | manual p.45 |
+| SYNC | `Sync` chip; also sends both layers' `Drawbars`, so the plugin records it in `drawbar_*` / `drawbar_b_*` | manual p.21 |
+
+Plugin: layer B preset edits write `drawbar_b_*`, layer B percussion writes the new `organ_b_perc_*` ([daw-plugin](daw-plugin.md)); the editor reads both back, with the rotary ORGAN, stop angle and mic angle (`editor/readback_organ.rs`).
+
+Not checked against the LLE or firmware in this change: behaviour was tested on the native engine only (`bays/organ_tests.rs`). The Organ faders, drawbars and rotary controls have no Morph assign from their widgets.
+
 ## 10. Classification of the former `Unsupported` controls (`ns4-lu50`)
 
 After the Organ, Piano, Synth-strip, dial and Effects rewires, 65 controls were still `Unsupported`. Each was decided one by one against the code: does a behaviour exist, does it need a host parameter, or is it missing? Totals now: `Bound` 208, `UiOnly` 66, `Unsupported` 0 (275 controls).
 
 | Class | Controls | Binding | Proof |
 |---|---|---|---|
-| a. Behaviour exists, panel-only | Program: PROGRAM DIAL, PROGRAM 1-8 (8), NUM PAD, STORE, STORE AS, LIVE MODE, UNDO, LAYER INIT, MON/COPY, PASTE, MORPH ASSIGN WHEEL / A.T. / CTRLPED, CLEAR MORPH, SET KEY, PEDAL TAP, PANIC, PRESET LIBRARY ORGAN / PIANO / SYNTH, SINGLE LAYER PIANO / SYNTH (29) | `ui:program.*` | `bay_program/binding_tests.rs` |
-| a. | Synth: WAVEFORM, PITCH/SMP, OSC / FILTER / AMP ENVELOPE, FILTER TYPE, VIBRATO MENU, ARP MENU (8 page selectors: the page decides which parameters the three dials edit, per the dial table of 9b.1), OSC / FILTER / AMP VELOCITY, FILTER / LFO / ARP GROUP, ARP RUN, OSC CTRL, OCTAVE SHIFT +/- (18) | `ui:synth.*` | `ui_state/synth/binding_tests.rs` |
-| a. | Effects: LAYER EFFECTS ON, MOD 1 ON, MOD 2 ON, AMP SIM/EQ ON, REVERB ON (5): no ON flag exists in the engine, the panel sends `Off` types and neutral values (`ui_state/fx/chain.rs`) | `ui:fx.*` | none (classic bay removed) |
-| a. host id | DELAY TAP/SET (writes the delay time), AMP FILTER LP24/HP24 (a `CabinetSel` value, as TO ROTARY) | `delay_ms`, `fxsel_cabinet_{n}` | none (classic bay removed) |
-| b. UiOnly | PAGE -/+ and BANK -/+ (move the browse cursor, no program changes until a Program button picks a slot), PROG VIEW (cycles the OLED view), PRESET NAME (name display latch), FX FOCUS ORGAN / PIANO / SYNTH (select the addressed chain) (9) | `UiOnly(reason)` | `binding_tests.rs` `page_bank_view_and_name_are_pure_display_state` |
+| a. Behaviour exists, panel-only | Program: PROGRAM DIAL, PROGRAM 1-8 (8), NUM PAD, STORE, STORE AS, LIVE MODE, UNDO, LAYER INIT, MON/COPY, PASTE, MORPH ASSIGN WHEEL / A.T. / CTRLPED, CLEAR MORPH, SET KEY, PEDAL TAP, PANIC, PRESET LIBRARY ORGAN / PIANO / SYNTH, SINGLE LAYER PIANO / SYNTH (29) | `ui:program.*` | none since TD-37 |
+| a. | Synth: WAVEFORM, PITCH/SMP, OSC / FILTER / AMP ENVELOPE, FILTER TYPE, VIBRATO MENU, ARP MENU (8 page selectors: the page decides which parameters the three dials edit, per the dial table of 9b.1), OSC / FILTER / AMP VELOCITY, FILTER / LFO / ARP GROUP, ARP RUN, OSC CTRL, OCTAVE SHIFT +/- (18) | `ui:synth.*` | none since TD-37 |
+| a. | Effects: LAYER EFFECTS ON, MOD 1 ON, MOD 2 ON, AMP SIM/EQ ON, REVERB ON (5): no ON flag exists in the engine, the panel sends `Off` types and neutral values (`ui_state/fx/chain.rs`) | `ui:fx.*` | none since TD-37 |
+| a. host id | DELAY TAP/SET (writes the delay time), AMP FILTER LP24/HP24 (a `CabinetSel` value, as TO ROTARY) | `delay_ms`, `fxsel_cabinet_{n}` | none since TD-37 |
+| b. UiOnly | PAGE -/+ and BANK -/+ (move the browse cursor, no program changes until a Program button picks a slot), PROG VIEW (cycles the OLED view), PRESET NAME (name display latch), FX FOCUS ORGAN / PIANO / SYNTH (select the addressed chain) (9) | `UiOnly(reason)` | none since TD-37 |
 | c. implemented now | PEDAL TAP (Shift+Mst Clk): engine function existed (`TripleFunc::MstClkTap`, `PanelFunc`), the panel control did not reach it. Manual p.40 states the behaviour exactly | `ui:program.pedal_tap` | `audio/edits/program.rs` `pedal_tap_makes_a_panel_assigned_pedal_tap_the_master_clock` |
-| d. implemented now (`ns4-fqym`) | SECTION EDIT (1): held or sticky (double tap), manual p.43: an edit reaches every Layer of the Section. The panel reads `ProgramUi::section_edit_active()` once per frame in each bay and fans the edit out (section 10a) | `ui:program.section_edit` | `bay_program/binding_tests.rs` `section_edit` (latch), `panel/section_edit_tests.rs` (every layer of Organ, Piano, Synth and Effects in a real engine, plus the latch-off negative per bay) |
+| d. historical (`ns4-fqym`) | SECTION EDIT (1): held or sticky (double tap), manual p.43: an edit reaches every Layer of the Section. Built for the classic panel; no Modern UI control sets the latch, the plugin editor only copies it into the Synth and Effects state, and the Organ, Piano and Synth fan-out was removed (section 10a) | `ui:program.section_edit` | none since TD-37 for the latch; `section_edit_tests.rs` covers the FX host-write fan-out and explicitly submitted Organ and Piano edits |
 
 Honest limits of the `Bound` count:
 
-- A `ui:` binding says the panel performs the function and a test proves it reaches the engine or the program loader; it does not say a host parameter exists. The plugin editor draws them as `Passive`.
-- The eight Synth page selectors change the OLED page only; the effect on sound happens through the dials, which the dial table and `dials_table_tests.rs` prove. The binding test checks that every page has at least one dial that emits an engine edit.
-- Program loading (PROGRAM DIAL, Program buttons, NUM PAD) is a `LoadRequest` the app serves from the open `.ns4b`; without a backup the display shows `<empty>`. The Preset Library for Piano and Synth needs an open backup too (`Support::Partial` in `bay_program/controls.rs`); the Organ models need none.
-- STORE writes the in-memory user library, not the backup file.
-- PEDAL TAP: that the panel-assigned pedal function becomes Master Clock tap while the button is on, and returns to Layer Scene II when off, is `ASSUMED` (the manual describes the effect, not the internal state); the tap interval window is `ASSUMED` as before.
+- A `ui:` binding names the panel function; it says neither that a host parameter exists nor that a test proves the control. The plugin editor draws them as `Passive`.
+- The classic-panel models that ran most class a controls (`SynthUi` buttons, knobs and dials, the Program bay STORE, menu, Organize, Preset Library and Morph Assign flows) had no caller after the classic panel was removed and were deleted (TD-37). Git history before that change holds them.
+- The `Bound` / `UiOnly` / `Unsupported` totals are unchanged: the inventory in code was not edited.
 
 ## 10a. SECTION EDIT fan-out (`ns4-fqym`)
 
-Manual p.43: "While SECTION EDIT is pressed, edits done to a parameter are performed on all Layers of that Section"; a double tap makes it sticky, a tap or Shift/Exit leaves. The panel does the fan-out, not the engine: the commands it sends already name each layer, so the standalone queue, the control thread and the plugin editor (same panel code, host writes per layer) need no change. The engine helpers `Stage4Engine::section_edit_*` stay as the tested copy primitives.
+Manual p.43: "While SECTION EDIT is pressed, edits done to a parameter are performed on all Layers of that Section"; a double tap makes it sticky, a tap or Shift/Exit leaves.
 
-| Bay | Where | Reaches |
-|---|---|---|
-| Organ | `organ_strip.rs`, `bay_organ.rs` loop over `Stage4PanelState::edit_layers(focus, 2)` | OCTAVE SHIFT, KB ZONE, SUSTPED / PSTICK, the two level faders, VIB/CHORUS type and ON (A and B) |
-| Piano | `piano_logic.rs`, same helper | level faders, OCTAVE SHIFT, KB ZONE, SOFT RELEASE, UNISON, DYN COMP |
-| Synth | `SynthUi::section_edit` folded into `SynthUi::grouped`, so every `SynthUi::edit` (all knobs, dials and buttons that carry a `Scope`) writes `SynthTarget::All`; `ui_state/synth/section.rs` for the waveform selection and KB ZONE | every per-layer parameter, the oscillator selection (type, category, index, FM algorithm, OSC CTRL; each layer keeps its own Sample / Synth mode), KB ZONE (manual p.37, "all Synth Layers at once"), the three faders |
-| Effects | `FxUi::section_edits`, called by `FxUi::after_edit` | the edited unit (Mod 1, Mod 2, Amp, Comp, Delay or Reverb, with the LAYER EFFECTS ON gate that scales it) copied to the other chains of the section, UI mirror and engine; Organ has one shared chain; with GROUP on the whole chain is already shared, so nothing is added |
-
-Not fanned out (left per layer): the Layer buttons and ON (layer and scene enable), Aux KB LEDs (a routing flag of one layer, not a parameter), SOUND INIT and LAYER INIT (their own functions), EXTERN and its dials, sample and piano-model loads (`LoadSynthSample`, Piano model dial), and Morph Assign (a control moved while a Morph button is held assigns a morph and is not an edit). Controls that are already section-wide (organ drawbars, model, percussion, rotary; Piano type / timbre / touch; SUSTPED / PSTICK of Piano and Synth; KB HOLD; the Synth PSTICK range) need nothing. `ASSUMED`: faders count as "parameters" (the bean lists faders); a hardware check of a Section Edit fader move would confirm. Plugin editor: `nord-plugin/src/editor/section_edit_tests.rs` (the editor draws the same panel, so it writes each layer's host parameter).
-
+| Part | State |
+|---|---|
+| Latch | No Modern UI control sets it. `ProgramUi::section_edit_active()` is read by the plugin editor and is false unless a test sets it |
+| Effects | `FxUi::section_edits`, called by `FxUi::after_edit`, copies the edited unit to the other chains of the section |
+| Organ, Piano, Synth | The classic-panel fan-out was removed (TD-37) |
+| Engine | `Stage4Engine::section_edit_*` stay as the tested copy primitives |
 
 ## 7c. Photo validation (`tools/layout_overlay.py`)
 
@@ -269,10 +338,23 @@ Straight-on top-down render (Program, keybed, wheels; `layout/topdown.rs`): `NS4
 
 Keybed (HA88): 52 white + 36 black keys counted (88); white keys x 667..10938 px = 31.9 .. 1259.1 mm (1227.4 mm, pitch 23.63 mm), y 2005..3235 px = 182.0 .. 329.1 mm; black keys 36, top face 80 px = 9.6 mm wide, 0.65 of the key length (the GUI draws them 0.64 of a white-key pitch, wider than the 0.41 measured top face; kept, `ASSUMED`). **The split LEDs are 11 fixed LEDs** on the red rim at y 1864 px = 165 mm (x 2422, 3017, 3813, 4408, 5201, ~5790, 6595, 7189, 7985, 8582, 9378 px = white keys B1 E2 B2 E3 B3 E4 B4 E5 B5 E6 B6), not three on the keys; `keybed.split_leds` is that row and the GUI lights the LED nearest each active split point (`nearest_split_led`); no letters are printed beside them. Compact (73): only the perspective close-up `NS4_73_TopDown-Close.jpg` exists; the panel sections and the LED row look the same, the key count is 44 white + 29 black and the body narrower (not measurable from that view, `ASSUMED`).
 
-Pitch stick and mod wheel (VERIFIED, HA88 top-down): pitch-stick slot bbox 269 x 162 px = 32.1 x 19.4 mm, centre (1612, 940) px = (144.8, 54.7) mm, long axis tilted -12 deg (right end higher), slot about 30.5 x 13 mm, wooden paddle 24 x 9.6 mm; mod-wheel slot bbox 160 x 410 px = 19.1 x 49.0 mm, centre (1910, 1230) px = (180.5, 89.4) mm, long axis tilted 14 deg (bottom end right), slot about 48 x 11 mm. The GUI (`widgets/wheels.rs`) draws both tilted at these sizes.
+Pitch stick and mod wheel (EMPIRICAL, HA88 top-down): pitch-stick slot bbox 269 x 162 px = 32.1 x 19.4 mm, centre (1612, 940) px = (144.8, 54.7) mm, long axis tilted -12 deg (right end higher), slot about 30.5 x 13 mm, wooden paddle 24 x 9.6 mm; mod-wheel slot bbox 160 x 410 px = 19.1 x 49.0 mm, centre (1910, 1230) px = (180.5, 89.4) mm, long axis tilted 14 deg (bottom end right), slot about 48 x 11 mm. The GUI (`widgets/wheels.rs`) draws both tilted at these sizes.
 
 Layer Effects (isotropic crop mapping, `layout/effects.rs`): the effects crop (1799 x 1192 px) shows the section header and the controls but neither the connector strip above nor the lip below, so it is NOT stretched onto `section_rect`. It was registered onto the top-down render by FFT cross-correlation (normalised peak 0.76 at 1.0175 crop px per render px, offset (17.5, 10.0) crop px from render px (8138, 683)): 0.119488 / 1.0175 = **0.11743 mm per crop px on both axes**, crop (0, 0) at panel (922.55, 22.85) mm (so the header top, crop y 12, lies at 24.3 mm; the brief's 26.0 mm is the section top of the Organ/Piano passes, the 1.7 mm difference is inside the render's +-1.5 mm y uncertainty). Cross-check: the old hero-photo rects of the knobs near the section top (DELAY TEMPO / FEEDBACK) were within 1.2 mm of the crop centres, while the lower rows (AMP SIM/EQ, COMP, REVERB) sat 7 .. 14 mm too low, as predicted by the 1.29x stretch. Frame pads reproduce the printed boxes (MOD 1 / MOD 2 / AMP SIM/EQ x 200..1000, DELAY / COMP / REVERB right of x 1003 in crop px) except 1 .. 2 mm: the GUI's 7.5 px minimum font and tick numerals are larger than the print, so the MOD 2 and AMP SIM/EQ boxes start 2 .. 3 mm lower than printed and the right-hand boxes end 1 .. 2 mm above, which keeps their titles (printed on the shared border) clear of the box above.
 
 GUI nudges that remain for the Layer Effects (`layout_tweaks.rs`, all at most 1.7 mm): MOD 1 / MOD 2 AMOUNT 1.0 mm left and the selectors 1.0 mm right (the A-PAN / FLANG names touch the AMOUNT numerals `8` `9`), MOD 2 knobs 1.0 mm down (the `4` `6` numerals touch the MOD 2 title), the Amp knob rows 1.65 mm down, TREBLE 0.6 mm left, the model button 0.8 mm up (the VAR legend touched the TREBLE `0`). Other differences from the real panel, beyond positions: the header tab now follows the plate (7c, plate change); the DELAY / COMP / REVERB ON LEDs now sit left of their rockers as printed; the FX FOCUS LED row (`fx.focus.leds`) was dropped in the plate change: one LED is drawn above each focus button; the real MST CLK / VARIATION / ANALOG / GLOBAL entries are small LEDs with a legend (the GUI draws legend text under the base control); COMP has no ACTIVE inventory id (the printed ACTIVE LED). The arrangement matches the real panel: MOD 1 / MOD 2 / AMP SIM/EQ stacked on the left, DELAY above COMP / REVERB on the right, selector LEDs between two columns of names (MOD 1 RM TREM A-PAN | A-WAH WAH PUMP, MOD 2 CHOR FLANG PHAS | VIBE ENS SPIN, AMP SMALL JC TWIN | TO ROTARY LP FILTER HP FILTER, REVERB ROOM BOOTH SPRING | STAGE HALL CATH; DELAY EFFECTS is CHOR VIBE ENS | FLAM SPACE).
 
 Program section (Program frame, boxes): the printed PROGRAM box holds only the eight buttons (x 5130..5738, y 1478..1826 px), not the OLED; MORPH ASSIGN and PRESET LIBRARY are real boxes, SPLIT / MST CLK / TRANSP are title tabs over bare controls (frame pads in `frames_table.rs` reproduce these). OLED measured 498 x 256 px = 59.5 x 30.6 mm at centre (5432, 1262) px. `layout_tweaks.rs` keeps only nudges of at most 4 px (1.7 mm) for the Program area.
+
+## 11. Modern UI coverage ratchet
+
+The bindings of sections 3 and 10 name a behaviour; they do not show that a user can reach it. `crates/nord-gui/tests/control_coverage.rs` checks that separately.
+
+| Item | Rule |
+|---|---|
+| Controls | Inventory entries, menu items (`menu:<id>`), Synth dial cells (`dial:<page>:<dial>:<label>`) and `gap:<id>` lines of `crates/nord-gui/data/inventory_gaps.tsv` |
+| Binding | A line of `crates/nord-gui/data/modern_controls.tsv`: id, file under `modern_ui/`, text at the widget or command site |
+| Baseline | `tools/control-baseline.txt` holds every control without a complete binding; `tools/check_controls.py --base` fails when it gains a line |
+| Limit | The test proves the text is in the non-test source, not that the control behaves like the hardware. Each new control still needs its own behaviour test |
+
+Decision: [D1804](../decisions/D1804-control-coverage-ratchet.md). The table of all controls is [research/control-coverage.md](../research/control-coverage.md) (2026-12-27: 466 controls, 301 full, 165 in the baseline; all Organ, Rotary and Layer Effects controls full).

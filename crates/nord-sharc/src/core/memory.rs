@@ -5,7 +5,8 @@ use super::{Core, IOP_WORDS, SRAM_BYTES};
 /// Normal-word addresses backed by the flat SRAM image: the part of the four L1 blocks above the
 /// instruction store at `0x80000`.
 ///
-/// VERIFIED: the range lies inside the 32-bit L1 views of `ADSP-21489-memory.xml`
+/// EMPIRICAL (restore VERIFIED by re-running the tools with CCES under a test): the range lies
+/// inside the 32-bit L1 views of `ADSP-21489-memory.xml`
 /// (`0x80000..0xFFFFF`) and contains the four populated normal-word blocks of the ADSP-21571
 /// (`0x90000..0x97FFF`, `0xB0000..0xB7FFF`, `0xC0000..0xC3FFF`, `0xE0000..0xE3FFF` in
 /// `ADSP-21571-memory.xml`), checked by `tools/check_cces_archdef.py` and
@@ -24,7 +25,8 @@ pub(super) const MODE1_SSE: u32 = 1 << 14;
 /// Short-word (16-bit) data addresses backed by the flat SRAM image: a data access in this range
 /// moves one 16-bit word (extended by [`MODE1_SSE`] on reads, low half on writes) at byte
 /// `2 * addr`.
-/// VERIFIED: the SY1SY2/SMP boot kernel reads the received word `DM(0x92003)` as the shorts
+/// EMPIRICAL (kernel listing reading; restore VERIFIED with a test on the SY image): the
+/// SY1SY2/SMP boot kernel reads the received word `DM(0x92003)` as the shorts
 /// `DM(0x124006)` and `DM(0x124007)` (`tools/adi_dis.py --isa`, ISA words `0x8C0ED`, `0x8C0F0`).
 pub(super) const SHORT_WORDS: std::ops::Range<u32> = 0x10_0000..0x20_0000;
 
@@ -177,7 +179,8 @@ impl Core {
             2 => self.m[n] = v,
             3 => self.l[n] = v,
             // VERIFIED (census diff on the ADI simulator): loading Bx also loads Ix with the same
-            // value; the SMP voice loop `0x1C07D8` relies on it (`B1 = DM(..)` then `R12 = DM(I1, M4)`).
+            // value (`tests::model_matches_the_simulator_on_every_census_regression_case`); the SMP voice loop
+            // `0x1C07D8` relies on it (`B1 = DM(..)` then `R12 = DM(I1, M4)`).
             4 => {
                 self.b[n] = v;
                 self.i[n] = v;

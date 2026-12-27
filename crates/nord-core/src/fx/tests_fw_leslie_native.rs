@@ -1,15 +1,17 @@
-//! The typed Leslie port against the tagged port: equal state after every call.
+//! Recorded state fingerprints of the Leslie processor, and its direct address table.
 //!
-//! VERIFIED: two machines, one with `native = false` (the tagged chunks), one with the typed
-//! chunks, run on the same input rows and speed words; every register (with its tag), pointer,
-//! flag and memory word is equal after each call. The tagged port is the oracle-checked one
-//! (`tests_fw_leslie_golden`).
+//! VERIFIED: every expected value was recorded from the tagged instruction by instruction port
+//! (checked against the oracle, `tests_fw_leslie_golden`) before that port was removed: the same
+//! inputs, folded over the whole machine after every call (every register with its kind,
+//! pointer, flag and memory word) and every output word.
+//!
+//! Check: `every_ring_and_drive_word_stays_as_recorded`, `close_mic_states_stay_as_recorded`.
 
 use super::fw_ext40::{Fp, E40};
 use super::fw_leslie_core::{Core, V};
 use super::fw_leslie_ring::RingAdvance;
 
-fn rows(n: usize, seed: u32) -> Vec<[f32; 4]> {
+pub(super) fn rows(n: usize, seed: u32) -> Vec<[f32; 4]> {
     let mut s = seed;
     let mut next = move || {
         s = s.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
@@ -18,68 +20,114 @@ fn rows(n: usize, seed: u32) -> Vec<[f32; 4]> {
     (0..n).map(|_| [next(), next(), next(), next()]).collect()
 }
 
-fn state<F: Fp>(c: &Core<F>) -> String {
-    format!(
-        "{:?}{:?}{:?}{:?}{:?}{:?}{:?}{:?}{:?}",
-        c.rg, c.i, c.m, c.l, c.b, c.an, c.az, c.tf, c.mem
-    )
+/// FNV-1a over 64 bit words.
+pub(super) fn fold(h: u64, w: u64) -> u64 {
+    (h ^ w).wrapping_mul(0x0000_0100_0000_01b3)
 }
 
-fn same_state<F: Fp>(calls: usize, seed: u32, speed: [u32; 3]) {
-    same_state_with::<F>(calls, seed, speed, RingAdvance::ADVANCE, 0);
+pub(super) const SEED: u64 = 0xcbf2_9ce4_8422_2325;
+
+/// The whole machine state folded into `h`.
+pub(super) fn state<F: Fp>(mut h: u64, c: &Core<F>) -> u64 {
+    for v in c.rg.iter().flatten() {
+        h = match *v {
+            V::W(w) => fold(h, u64::from(w)),
+            V::F(f) => fold(fold(h, 1), f.to_f64().to_bits()),
+        };
+    }
+    for &w in c.i.iter().chain(&c.m).chain(&c.l).chain(&c.b) {
+        h = fold(h, u64::from(w));
+    }
+    for &f in c.an.iter().chain(&c.az).chain(&c.tf) {
+        h = fold(h, u64::from(f));
+    }
+    for &w in &c.mem {
+        h = fold(h, u64::from(w));
+    }
+    h
 }
 
-fn same_state_with<F: Fp>(calls: usize, seed: u32, speed: [u32; 3], ring: RingAdvance, drive: u32) {
-    let mut gen = Core::<F>::new();
-    let mut nat = Core::<F>::new();
-    gen.native = false;
-    nat.native = true;
-    assert!(
-        Core::<F>::new().native,
-        "the constructor enables the typed port"
-    );
-    for c in [&mut gen, &mut nat] {
-        c.set_speed_words(speed);
+/// `calls` calls of a machine set up by `set`, folded.
+fn run<F: Fp>(calls: usize, seed: u32, set: impl Fn(&mut Core<F>)) -> u64 {
+    let mut c = Core::<F>::new();
+    set(&mut c);
+    let mut h = SEED;
+    for row in rows(calls, seed) {
+        for x in c.call(row) {
+            h = fold(h, u64::from(x.to_bits()));
+        }
+        h = state(h, &c);
+    }
+    h
+}
+
+fn speeds<F: Fp>(words: [u32; 3], ring: RingAdvance, drive: u32) -> impl Fn(&mut Core<F>) {
+    move |c| {
+        c.set_speed_words(words);
         c.set_ring(ring);
         if drive != 0 {
             c.set_drive_words(drive);
         }
     }
-    for (k, row) in rows(calls, seed).into_iter().enumerate() {
-        let a = gen.call(row);
-        let b = nat.call(row);
-        assert_eq!(
-            a.map(f32::to_bits),
-            b.map(f32::to_bits),
-            "output of call {k}"
-        );
-        assert!(state(&gen) == state(&nat), "state after call {k}");
-    }
 }
 
 #[test]
-fn the_native_chunks_keep_the_state_of_the_generated_port_single_precision() {
-    same_state::<f32>(600, 1, [0x22b00, 0x26000, 0x15d00]);
-    same_state::<f32>(300, 2, [0x130500 * 3, 0x14CE00, 0x0b3a00]);
+fn single_precision_states_stay_as_recorded() {
+    let a = ring_free::<f32>([0x22b00, 0x26000, 0x15d00]);
+    let b = ring_free::<f32>([0x130500 * 3, 0x14CE00, 0x0b3a00]);
+    assert_eq!(
+        [run(600, 1, a), run(300, 2, b)],
+        [0x8332_8b4c_62e0_d44c, 0x50c9_cae3_33e2_ef69]
+    );
+}
+
+fn ring_free<F: Fp>(words: [u32; 3]) -> impl Fn(&mut Core<F>) {
+    speeds(words, RingAdvance::ADVANCE, 0)
 }
 
 #[test]
-fn the_native_chunks_keep_the_state_for_every_ring_and_drive_word() {
-    for ring in [RingAdvance::PASS_RESET8, RingAdvance::FROZEN] {
-        same_state_with::<f32>(
+fn every_ring_and_drive_word_stays_as_recorded() {
+    let fast = [0x22b00 * 12, 0x26000 * 12, 0x15d00 * 12];
+    let got = [
+        run(
             200,
             4,
-            [0x22b00 * 12, 0x26000 * 12, 0x15d00 * 12],
-            ring,
-            0x3F00_0000,
-        );
-    }
-    same_state_with::<f32>(200, 5, [0, 0, 0], RingAdvance::ADVANCE, 0x3F80_0000);
+            speeds::<f32>(fast, RingAdvance::PASS_RESET8, 0x3F00_0000),
+        ),
+        run(
+            200,
+            4,
+            speeds::<f32>(fast, RingAdvance::FROZEN, 0x3F00_0000),
+        ),
+        run(
+            200,
+            5,
+            speeds::<f32>([0; 3], RingAdvance::ADVANCE, 0x3F80_0000),
+        ),
+    ];
+    assert_eq!(
+        got,
+        [
+            0x3537_07a2_9be2_5354,
+            0x8ae9_4f2d_ec76_1d86,
+            0x4b05_8b39_f27f_97c6
+        ]
+    );
 }
 
 #[test]
-fn the_native_chunks_keep_the_state_of_the_generated_port_40_bit() {
-    same_state::<E40>(300, 3, [0x22b00 * 7, 0x26000 * 5, 0x15d00 * 9]);
+fn close_mic_states_stay_as_recorded() {
+    let got = run::<f32>(300, 6, |c| {
+        c.set_ring(RingAdvance::ADVANCE);
+        c.set_mic_words(1.0f32.to_bits());
+    });
+    assert_eq!(got, 0xdfb4_fce2_728c_71bc);
+}
+
+#[test]
+fn forty_bit_states_stay_as_recorded() {
+    let set = ring_free::<E40>([0x22b00 * 7, 0x26000 * 5, 0x15d00 * 9]);
+    assert_eq!(run(300, 3, set), 0x18e4_813a_6a5b_927b);
 }
 
 #[test]

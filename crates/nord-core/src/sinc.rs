@@ -24,6 +24,7 @@
 //! piano path of the hardware (SMP image) uses a different 6-tap x 256-phase Q31 kernel
 //! (`docs/research/pno-dsp-map.md` section 7, `piano/q31_kernel.rs`), so this module is the synth
 //! oscillator path only.
+//! Checked by `tests::the_model_is_the_whole_firmware_table`.
 
 pub mod ext40;
 pub mod key_rule;
@@ -36,8 +37,10 @@ pub use model::kernel_value;
 /// Number of taps per phase. VERIFIED: layout of the firmware table (`tools/ns4_synth_kernels.py`).
 pub const TAPS: usize = 12;
 /// Sub-sample phases per kernel. VERIFIED: layout of the firmware table.
+/// Checked by `tests::the_model_is_the_whole_firmware_table`.
 pub const PHASES: usize = 256;
 /// Tap whose distance to the output position is `0` at phase `0`. VERIFIED: the table peaks at tap 5.
+/// Checked by `tests::the_model_is_the_whole_firmware_table`.
 pub const CENTER_TAP: usize = 5;
 /// Cutoffs `fc` of the six kernels (argument scale of `sinc`, `1.0` = Nyquist).
 ///
@@ -101,11 +104,13 @@ impl SincKernel {
     /// VERIFIED: the hardware floors to the 8 phase bits (position bits 24..17) and ignores the
     /// bits below, `docs/research/oracle-vs-engine.md` section 3; rounding to nearest instead costs
     /// 3.4e-3 abs error (SNR 41 to 45 dB) on a 0.3-sample start. Negative positions clamp to 0.
+    /// Checked by `tests::engine_floors_the_phase_like_the_oracle`.
     fn split_position(pos: f64) -> (usize, usize) {
         let pos = pos.max(0.0);
-        let base = pos.floor();
-        let phase = (((pos - base) * PHASES as f64).floor() as usize).min(PHASES - 1);
-        (base as usize, phase)
+        // `pos >= 0` here, so the truncating casts are `floor` without the library call
+        let base = pos as usize;
+        let phase = (((pos - base as f64) * PHASES as f64) as usize).min(PHASES - 1);
+        (base, phase)
     }
 
     /// Source sample for tap `tap` of the window at `idx`; indices outside `pcm` repeat the edge.
@@ -132,14 +137,29 @@ impl SincKernel {
     /// (see the module documentation). Indices outside `pcm` repeat the edge sample (ASSUMED; the
     /// hardware reads a circular ring). Plain sequential f32 accumulation, within 1 ulp of the
     /// hardware (`tests/oracle_stage_b.rs`). Allocation-free.
+    /// Checked by `tests::engine_floors_the_phase_like_the_oracle`.
     pub fn interpolate(&self, pcm: &[f32], pos: f64) -> f32 {
         let Some(last) = pcm.len().checked_sub(1) else {
             return 0.0;
         };
         let (idx, phase) = Self::split_position(pos);
+        let weights = self.weights(phase);
         let mut acc = 0.0_f32;
-        for (tap, w) in self.weights(phase).iter().enumerate() {
-            acc += w * Self::source(pcm, last, idx, tap);
+        let window = idx
+            .checked_sub(CENTER_TAP)
+            .and_then(|first| pcm.get(first..)?.get(..weights.len()));
+        match window {
+            // the whole window lies inside the recording: no index clamp per tap
+            Some(window) => {
+                for (w, x) in weights.iter().zip(window) {
+                    acc += w * x;
+                }
+            }
+            None => {
+                for (tap, w) in weights.iter().enumerate() {
+                    acc += w * Self::source(pcm, last, idx, tap);
+                }
+            }
         }
         acc * self.fc as f32
     }
@@ -202,7 +222,7 @@ mod tests {
 
     #[test]
     fn tap_sum_is_one_over_cutoff_for_every_phase() {
-        // VERIFIED in firmware to 1e-4 (0.90899..0.90907 for kernel 0, 1/fc = 0.90909).
+        // EMPIRICAL in firmware to 1e-4 (0.90899..0.90907 for kernel 0, 1/fc = 0.90909).
         for (i, fc) in CUTOFFS.iter().enumerate() {
             let kernel = SincKernel::hardware(i);
             for phase in 0..PHASES {
@@ -256,6 +276,23 @@ mod tests {
         assert_eq!(kernel.interpolate(&pcm, 20.3), at_phase(76));
         assert_ne!(kernel.interpolate(&pcm, 20.3), at_phase(77));
         assert_eq!(kernel.interpolate(&pcm, 20.0 + 76.99 / 256.0), at_phase(76));
+    }
+
+    /// The in-range window path against the per-tap clamp, bit for bit, over both edges.
+    #[test]
+    fn interpolate_equals_the_clamped_read_at_every_position() {
+        let pcm: Vec<f32> = (0..40).map(|i| (i as f32 * 1.7).sin() * 0.9).collect();
+        let kernel = SincKernel::new(0.96);
+        let last = pcm.len() - 1;
+        for step in -40..500 {
+            let pos = f64::from(step) * 0.1001;
+            let want = kernel.interpolate_by(pos, |i| pcm[(i.max(0) as usize).min(last)]);
+            assert_eq!(
+                kernel.interpolate(&pcm, pos).to_bits(),
+                want.to_bits(),
+                "{pos}"
+            );
+        }
     }
 
     #[test]

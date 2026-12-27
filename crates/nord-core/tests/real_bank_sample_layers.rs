@@ -6,7 +6,9 @@
 //! test returns early, so CI stays green. `NS4_SAMPLE_LAYERS_ALL=1` widens it to every program of
 //! the bank (run it with `--release`).
 
-use nord_core::cbin::{CbinFile, Ns4BackupArchive, ProgramDecoded};
+use nord_core::cbin::{
+    parse_nsmp_chunks, CbinFile, Ns4BackupArchive, Nsmp4Instrument, ProgramDecoded,
+};
 use nord_core::engine::Stage4Engine;
 use nord_core::midi::MidiEvent;
 use nord_core::synth::SynthOscMode;
@@ -91,7 +93,7 @@ fn render(prog: &ProgramDecoded, slot: usize, sample: &[u8]) -> Vec<[f32; 2]> {
 #[test]
 fn a_factory_sample_layer_sounds_the_same_on_a_b_and_c() {
     let Some(path) = backup_path() else {
-        eprintln!("skipped: factory backup not found in .reference/ or NS4_FACTORY_BACKUP");
+        nord_testskip::skip("factory backup not found in .reference/ or NS4_FACTORY_BACKUP");
         return;
     };
     let archive = Ns4BackupArchive::open(&path).expect("open backup");
@@ -137,4 +139,50 @@ fn a_factory_sample_layer_sounds_the_same_on_a_b_and_c() {
         names.len()
     );
     assert!(audible > 0, "nothing sounded");
+}
+
+/// Data check behind the tag of `zone_for` (`synth_sample.rs`): no factory sample has velocity
+/// layers, so every map record reaches velocity 127 from 0 or 1 and no two records share a key.
+#[test]
+fn no_factory_sample_has_velocity_layers() {
+    let Some(path) = backup_path() else {
+        nord_testskip::skip("factory backup not found in .reference/ or NS4_FACTORY_BACKUP");
+        return;
+    };
+    let archive = Ns4BackupArchive::open(&path).expect("open backup");
+    let mut file = BufReader::new(std::fs::File::open(&path).unwrap());
+    let samples = archive.entries_with_ext(".nsmp4");
+    for entry in &samples {
+        let bytes = archive
+            .read_entry(&mut file, &entry.name)
+            .expect("sample entry");
+        let inst = Nsmp4Instrument::parse(&bytes).expect("parse");
+        let zones = inst.zones;
+        assert!(!zones.is_empty(), "{}", entry.name);
+        // the map's record count and ids are exactly the file's strokes (`cbin/sample.rs`)
+        let mut records: Vec<u32> = zones.iter().map(|z| z.stroke_id).collect();
+        let mut strokes: Vec<u32> = inst.strokes.iter().map(|s| s.stroke_id).collect();
+        records.sort_unstable();
+        strokes.sort_unstable();
+        assert_eq!(records, strokes, "{}", entry.name);
+        let map = parse_nsmp_chunks(&bytes)
+            .expect("chunks")
+            .into_iter()
+            .find(|c| &c.tag == b"\0map")
+            .expect("map chunk");
+        let count = u16::from_be_bytes([map.payload[0x524], map.payload[0x525]]);
+        assert_eq!(usize::from(count), strokes.len(), "{}", entry.name);
+        for (i, z) in zones.iter().enumerate() {
+            assert!(z.vel_low <= 1 && z.vel_high == 127, "{}: {i}", entry.name);
+            assert!(
+                zones[i + 1..]
+                    .iter()
+                    .all(|o| o.key_low > z.key_high || o.key_high < z.key_low),
+                "{}: two records share a key",
+                entry.name
+            );
+        }
+    }
+    eprintln!("{} factory samples checked", samples.len());
+    assert!(!samples.is_empty());
 }

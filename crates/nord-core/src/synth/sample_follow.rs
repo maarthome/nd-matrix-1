@@ -6,7 +6,7 @@
 //! load four zones an octave apart at note on and play the one nearest the sounding pitch.
 
 use super::sample_dyn::start_in;
-use super::sample_loop::HeadAt;
+use super::sample_loop::{HeadAt, LoopHead};
 use super::sample_unison::{self, UnisonNote, UnisonPlan};
 use super::voice::SynthVoice;
 use super::{SynthLayer, SynthSampleSound};
@@ -48,6 +48,15 @@ pub(super) fn slot_of(above: f32) -> usize {
 pub(super) struct SampleFollow {
     /// Pitch in Hz that `sample_step` stands for; `0` = the step does not move.
     pub ref_hz: f32,
+    /// The key the SY kernel was picked by at note on, layer octave included; `None` without
+    /// `sample_pitch_fw`, where the struck note picks it.
+    ///
+    /// VERIFIED (run, `docs/research/synth-sample-kernel-rule.md` section 13): the ARM stores
+    /// note + Octave Shift + transpose as the voice key and the kernel follows it. A Legato note
+    /// sends the SY nothing new (`sample-pitch-census.md` section 8), so the kernel stays.
+    /// Checks: `the_kernel_follows_the_layer_octave_only_with_the_firmware_law`,
+    /// `a_legato_note_keeps_the_kernel_of_the_first_note`.
+    key: Option<u8>,
     /// Mono / Legato only.
     pub ladder: Option<Ladder>,
     fade: Option<Fade>,
@@ -60,8 +69,8 @@ pub(super) struct Ladder {
     /// Coarse tune in semitones (it picks the slot) and fine tune in cents (it does not).
     pub semis: i32,
     pub cents: f32,
-    /// Velocity the zones are picked with.
-    pub velocity: u8,
+    /// Velocity the zones are picked with (`SynthSampleSound::zone_for`).
+    pub velocity: Option<u8>,
     /// Fast Atk as the note started: each zone is read from its own start.
     pub fast_atk: bool,
     pub slot: usize,
@@ -74,6 +83,8 @@ struct Fade {
     step: f64,
     left: u32,
     len: u32,
+    /// The loop state of the heads it leaves.
+    heads: [LoopHead; 4],
     /// The Unison voices and read positions the fade leaves, when the voice plays them.
     unison: Option<(UnisonPlan, [f64; 4])>,
 }
@@ -101,9 +112,24 @@ impl SampleFollow {
         });
         Self {
             ref_hz: target_hz,
+            key: None,
             ladder,
             fade: None,
         }
+    }
+
+    /// The same state for a voice whose SY key is `key`.
+    pub fn with_key(self, key: u8) -> Self {
+        Self {
+            key: Some(key),
+            ..self
+        }
+    }
+
+    /// The key that picks the interpolation kernel of a voice struck as `note` (transpose
+    /// included).
+    pub fn kernel_key(&self, note: u8) -> u8 {
+        self.key.unwrap_or(note)
     }
 
     /// The key whose zone the voice starts on.
@@ -174,6 +200,7 @@ fn switch_zone(
             step: v.sample_step,
             left: len,
             len,
+            heads: v.loop_heads,
             unison: playing.map(|(plan, _)| (plan, v.uni_sample_pos)),
         });
     }
@@ -184,7 +211,7 @@ fn switch_zone(
         let step = crate::sinc::step_join::output_step(
             i32::from(ladder.key) + ladder.semis,
             i32::from(zone.root_key),
-            f64::from(zone.sample_rate),
+            sound.tuned_rate(zone),
             f64::from(rate),
         ) * f64::from(ladder.cents / 1200.0).exp2();
         scale = step / v.sample_step;
@@ -207,6 +234,19 @@ fn switch_zone(
     if let Some((_, new)) = next {
         v.sample_unison = Some(new);
     }
+    // Every head that changed zone takes that zone's loop state.
+    for k in 0..v.loop_heads.len() {
+        let own = playing.and_then(|(a, b)| Some((*a.voices().get(k)?, *b.voices().get(k)?)));
+        let (from, to) = own.map_or((old, new), |(a, b)| (a.zone, b.zone));
+        if from != to {
+            let pos = if k == 0 && own.is_none() {
+                v.sample_pos
+            } else {
+                v.uni_sample_pos[k]
+            };
+            v.loop_heads[k].enter(&sound.zones[to], pos);
+        }
+    }
 }
 
 /// Mixes the zone a voice has just left into its output `new`, until the fade ends. `factor` is the
@@ -224,8 +264,6 @@ pub(super) fn fade_out_old(
     deemphasis: bool,
     loop_rate: Option<f32>,
 ) -> (f32, Option<f32>) {
-    // The voice level and ring of the sounding heads; the fading ones do not advance them.
-    let mut heads = v.loop_heads;
     let Some(mut fade) = v.sample_follow.fade else {
         return new;
     };
@@ -241,7 +279,7 @@ pub(super) fn fade_out_old(
             gain,
             kernel,
             deemphasis,
-            loop_rate.map(|rate| (&mut heads, rate)),
+            loop_rate.map(|rate| (&mut fade.heads, rate)),
         );
         alive = playing;
         (l, Some(r))
@@ -256,7 +294,7 @@ pub(super) fn fade_out_old(
                 kernel,
                 deemphasis,
                 loop_rate.map(|rate| HeadAt {
-                    head: &mut heads[0],
+                    head: &mut fade.heads[0],
                     rate,
                 }),
             )
@@ -310,7 +348,7 @@ mod tests {
             key,
             semis,
             cents: 0.0,
-            velocity: 100,
+            velocity: Some(100),
             fast_atk: false,
             slot: 0,
         }
@@ -354,6 +392,7 @@ mod tests {
             step: 1.0,
             left: 480,
             len: 480,
+            heads: Default::default(),
             unison: None,
         });
         let out: Vec<f32> = (0..481)

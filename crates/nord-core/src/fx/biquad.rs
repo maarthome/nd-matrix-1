@@ -5,9 +5,9 @@ pub const FW_Q_STEPS: usize = 128;
 
 /// Firmware log-scale resonance: `Q(idx) = 0.1 * 100^(idx / 127)` (`0.1 .. 10.0`).
 ///
-/// VERIFIED: all 128 `f32` entries at `0x2f970c` of OS v1.66 `bank0_CODE.bin`, max rel. error `6.4e-8`.
-/// Check: Python `struct.unpack('<128f')` vs formula (see `docs/research/sharc-dsp-and-preset-hash-teardown.md`);
-/// unit test `test_firmware_q_table_endpoints_and_monotonic` pins endpoints only.
+/// VERIFIED: the entries at `0x2f970c` of OS v1.66 `bank0_CODE.bin`, max rel. error `6.4e-8`
+/// (all 128 compared on 2026-12-26). Check: `biquad::tests::firmware_q_follows_the_sampled_entries_of_the_arm_table`
+/// against 8 entries in `fx-verified-words.csv` (`tools/fx_verified_words.py`).
 #[inline]
 pub fn firmware_q(idx: usize) -> f32 {
     let i = idx.min(FW_Q_STEPS - 1) as f64;
@@ -135,7 +135,8 @@ impl Biquad {
 /// `ext40_reference_matches_the_firmware_golden_vectors`, 0 differing words. The design values are
 /// `b0 = b2 = 0.292893`, `b1 = 0.585786`, `a1 = 0`, `a2 = 0.171573` (`docs/research/fx-dsp-map.md`
 /// section 6); `b2` differs from `b0` by 7 ulp in the image, kept as found. The set at `0x9437F`
-/// is the same filter. Used by `fw_rvb_wrap` (the reverb half-rate wrapper); the master bus has no 4-biquad IIR.
+/// is the same filter. Used by `fw_rvb_wrap` (the reverb half-rate wrapper); the master bus has its own
+/// four sections, a different table (`fw_coeffs::MASTER_IIR_WORDS`).
 pub(super) const FW_BUTTERWORTH_FS4_WORDS: [u32; 5] =
     [0x3E95_F619, 0x3F15_F619, 0x3E95_F612, 0, 0x3E2F_B0D5];
 
@@ -247,6 +248,15 @@ mod tests {
                     "{kind:?} {fc} {db}"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn firmware_q_follows_the_sampled_entries_of_the_arm_table() {
+        for i in [0, 1, 2, 32, 64, 96, 126, 127] {
+            let name = format!("q_{i}");
+            let want = f32::from_bits(super::super::fw_params::fx_verified_words::word(&name));
+            assert!((firmware_q(i) / want - 1.0).abs() < 2e-7, "{i}");
         }
     }
 }

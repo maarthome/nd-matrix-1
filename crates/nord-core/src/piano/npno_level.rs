@@ -39,6 +39,8 @@ mod string_res_tests;
 
 #[cfg(test)]
 pub(crate) use fw_facts::set_facts;
+#[cfg(test)]
+pub(crate) use fw_facts::set_res_facts;
 
 const KEYMAP: usize = 0xB8;
 const B1: usize = 0x138;
@@ -51,7 +53,7 @@ const LIMIT_FIELD: usize = 0x05;
 const COUNTS: usize = 0x648;
 const RECORDS: usize = 0x75E;
 const RECORD_LEN: usize = 0x76;
-const LEVEL_FIELD: usize = 0x34;
+const LEVEL_FIELD: usize = super::velocity_curve::RECORD_LEVEL_OFFSET;
 const THRESHOLD_FIELD: usize = 0x74;
 const POSITION_MAX: u16 = 249;
 const CLASS_BYTE: usize = 0x44;
@@ -60,6 +62,7 @@ const FLOOR_FIELD: usize = 0x33;
 /// EMPIRICAL: ARM runs, not committed (`piano-dyncomp-soft-release.md` s3).
 const RELEASE_CODES_FIELD: usize = 0x72;
 /// Class bytes whose notes start the extra first voice (VERIFIED by run, see the module note).
+/// Checked by `tools/arm_piano_half_pedal.py`, `tools/arm_piano_string_res_voices.py`.
 pub const TWO_VOICE_CLASSES: [u8; 5] = [1, 2, 3, 5, 6];
 /// Position bias of the extra voice when the root has no layer-1 strokes.
 pub const EXTRA_VOICE_BIAS: u16 = 20;
@@ -110,6 +113,7 @@ pub struct VoiceLevel {
     pub record: u16,
     pub amplitude_q23: u32,
     /// Hold-decay rate word of this note, `F17` in Q23 (`rate_table.rs`, VERIFIED, D1383).
+    /// Checked by `tests::factory_words_match_the_arm_runs`.
     pub rate_word: u32,
 }
 
@@ -155,7 +159,9 @@ impl NpnoLevel {
         let mut list = Vec::new();
         for root in roots {
             let count = usize::from(be16(bytes, COUNTS + 2 * (3 + usize::from(root)))?);
-            let mut strokes = Vec::with_capacity(count);
+            // `count` is an untrusted word: the records left in the file bound the reservation.
+            let held = bytes.len().saturating_sub(RECORDS) / RECORD_LEN;
+            let mut strokes = Vec::with_capacity(count.min(held));
             for index in next..next + count {
                 if index >= total {
                     return None;
@@ -269,6 +275,17 @@ impl NpnoLevel {
                 .root_of(note)
                 .map_or(0, |root| rate_table::word(&stroke.rates, root, note)),
         }
+    }
+
+    /// Record and Q23 amplitude of a String Res voice of `note`: the normal (layer 0) stroke of
+    /// velocity position `position`, with `x` used as the velocity attenuation word directly.
+    ///
+    /// VERIFIED: the start levels of the ARM run (`piano/resonance_voices`,
+    /// `velvet_grand_levels_equal_the_arm`).
+    pub(crate) fn resonance_stroke(&self, note: u8, position: u16, x: i16) -> Option<(u16, u32)> {
+        let stroke = self.pick(note, 0, position)?;
+        let q23 = amplitude_q23(stroke.offset, x, self.key_sum(note));
+        Some((stroke.index, q23))
     }
 
     /// `rec[0x5E]` of the stroke of `note` on `layer` selected at velocity position `position`.

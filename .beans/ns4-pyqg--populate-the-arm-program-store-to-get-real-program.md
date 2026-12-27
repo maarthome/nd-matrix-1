@@ -4,7 +4,7 @@ title: Populate the ARM program store to get real program names on the OLED
 status: in-progress
 type: task
 created_at: 2026-11-14T14:50:24Z
-updated_at: 2026-11-14T14:50:24Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-xc5n
 ---
 
@@ -39,3 +39,10 @@ Committing EEPROM images or firmware data.
 
 `crates/nord-lle/src/program_store.rs`: the record body is the `.ns4p` bytes `0x2C..` under the same CRC-32, so one backup program can replace the record of a local template image. The directory entry (more than one program, other locations) is still not decoded.
 
+2026-12-26 sweep: left: the directory entry for more than one program (`crates/nord-lle/src/program_store.rs` says not decoded). The other two parts of that box are met: Undo is key id 21 and the encoders edit values ([arm-oled-render](../docs/research/arm-oled-render.md) s16, s17).
+
+2026-12-26 (later): several programs work without a directory: `program_store::with_programs` lays up to 73 records with file ids from 1 and the boot shows them from `A:11` on. A Store writes no location; where the instrument keeps it is not found ([arm-oled-render](../docs/research/arm-oled-render.md) s13). The box stays open on that part.
+
+2026-12-26 (LLE session): writing bank and location into stream `+36` of a record does not move it off `A:11` ([arm-oled-render](../docs/research/arm-oled-render.md) s13). The location store is still not found. Next lead: schedule the firmware's storage task (only its flush step runs here) and look for what it writes after a Store to another slot.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Schedule the firmware storage task in the LLE and record what it writes after a Store to another slot (OS update and factory bank). Full remainder: Directory entry or location store for more than one program is not decoded.

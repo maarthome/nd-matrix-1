@@ -11,6 +11,7 @@ use super::b3_bass_fw::{self, BassImage};
 use super::b3_bass_stage::B3BassStage;
 use super::b3_key_taper::{self, B3KeyTaper};
 use super::b3_perc_weights::{self, B3PercWeights};
+use super::b3_scanner_model::B3ScanModel;
 use super::b3_wheel_law::{self, B3WheelLaw};
 use super::b3_wheels::B3Wheels;
 use super::farfisa_fw::{self, FarfisaImage};
@@ -33,6 +34,7 @@ pub(super) struct FirmwareParts {
     pub(super) farfisa: Option<Box<FarfisaKeys>>,
     pub(super) b3_bass: Option<Box<B3BassStage>>,
     pub(super) b3_fw: Option<Box<B3BassStage>>,
+    pub(super) b3_scan: Option<Box<B3ScanModel>>,
 }
 
 /// Parts belong to the engine, not to a program: a snapshot or clipboard copy of a layer carries
@@ -90,6 +92,7 @@ impl FirmwareParts {
         self.farfisa = farfisa.map(|i| Box::new(FarfisaKeys::new(i)));
         self.b3_bass = bass.map(|i| Box::new(B3BassStage::new(i)));
         self.b3_fw = bass.map(|i| Box::new(B3BassStage::new_b3(i)));
+        self.b3_scan = bass.and_then(B3ScanModel::new).map(Box::new);
     }
 }
 
@@ -200,6 +203,17 @@ mod tests {
         o.parts.build_stages(Some(&synthetic_image()), None);
         o.parts.reserved = true;
         o
+    }
+
+    #[test]
+    fn a_replaced_reserved_layer_keeps_its_scanner_model() {
+        let mut live = reserved();
+        live.b3_scan = Some(Box::new(B3ScanModel::synthetic()));
+        live.b3_scanner_only = true;
+        let mut fresh = OrganLayer::new(48_000.0);
+        fresh.swap_engine_owned(&mut live);
+        assert!(fresh.b3_scanner_only_on() && fresh.b3_scan.is_some());
+        assert!(fresh.parts.b3_scan.is_none());
     }
 
     #[test]

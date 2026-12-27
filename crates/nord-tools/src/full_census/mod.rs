@@ -7,12 +7,14 @@ use nord_core::engine::{FirmwareRouting, Stage4Engine};
 use nord_core::synth::SynthOscMode;
 
 mod ablate;
+mod amp_vary;
 mod dry;
 mod events;
 mod oracle_limits;
 mod organ_only;
 mod same_input;
 pub use ablate::{ablated_program_bytes, synth_summary, ABLATIONS};
+pub use amp_vary::{amp_variant_bytes, saw_layer_a_bytes, AMP_VARIANTS};
 pub use dry::{dry_program_bytes, only_effects_bytes, EFFECT_KINDS};
 pub use events::parse_event;
 pub use oracle_limits::oracle_limits;
@@ -21,10 +23,12 @@ pub use organ_only::{
 };
 pub use same_input::{fx_with, single_source, transfer, FX_SWITCHES};
 
-/// VERIFIED: frame rate of the LLE host buffer (`nord_sharc::audio_clock::FRAME_RATE_HZ`,
+/// ASSUMED: frame rate of the LLE host buffer (`nord_sharc::audio_clock::FRAME_RATE_HZ`,
 /// checked by the test `the_rate_is_the_lle_host_rate`), so both sides share a time axis.
 pub const RATE: f64 = 43_402.343_75;
-/// VERIFIED: ARM timer ticks per second of the LLE run (`lle_engine_run --ticks`).
+/// VERIFIED: ARM timer ticks per second of the LLE run (`lle_engine_run --ticks`); checked by
+/// `tests::the_tick_rate_is_the_lle_timer_rate` (the firmware stores behind it:
+/// `the_firmware_declares_a_24_mhz_auxclk_and_divides_it_by_1000`).
 pub const TICKS_PER_SECOND: f64 = 24_000.0;
 
 /// Host frame of ARM tick `tick`.
@@ -132,7 +136,7 @@ pub fn engines(p: &ProgramDecoded) -> Vec<&'static str> {
 }
 
 /// Piano bit of `section_enable_i` / `_ii` (organ is `0b100`, synth `0b001`).
-/// VERIFIED: `nord_core::engine::routing::default_layer_a`, checked by
+/// ASSUMED: `nord_core::engine::routing::default_layer_a`, checked by
 /// `engines_and_a_muted_piano`.
 const PIANO_SECTION: u8 = 0b010;
 
@@ -150,7 +154,7 @@ pub fn mute_piano(p: &mut ProgramDecoded) {
 
 /// Reverb type to hand the oracle (`lle_engine_run --fx-reverb`): the first enabled layer with
 /// reverb on, in the order synth, piano, organ. VERIFIED: `FxDecoded::reverb_type4` is the `kRvbType` value `0..=11`
-/// (`docs/research/fx-reverb-names.md`), not the 3-bit model field `reverb_type_raw`. ASSUMED: one
+/// (`docs/research/fx-reverb-names.md`, `tools/fx_reverb_names.py`), not the 3-bit model field `reverb_type_raw`. ASSUMED: one
 /// type stands for the program (the oracle edits all its FX core 1 units at once).
 pub fn oracle_reverb_type(p: &mut ProgramDecoded) -> Option<u8> {
     let mask = sounding_mask(p);
@@ -161,17 +165,15 @@ pub fn oracle_reverb_type(p: &mut ProgramDecoded) -> Option<u8> {
         .map(|i| all[i].reverb_type4())
 }
 
-/// The sounds the oracle binds for a program: one sample and one piano (its harness takes one of
-/// each), and whether the program asks for more than that.
+/// The sounds the oracle binds for a program: a sample per synth layer and one piano (its
+/// harness takes one), and whether the program asks for more than that.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct OracleSounds {
+    /// The sample of the first sounding SAMPLE layer, which the other layers take by default.
     pub sample: Option<String>,
-    /// Another enabled SAMPLE layer uses a different multisample than `sample`.
-    pub sample_stand_in: bool,
-    /// A sounding SAMPLE layer has a non-zero octave. EMPIRICAL: the oracle's bound pitch entry
-    /// does not follow it (`docs/research/native-vs-lle-full-sound.md` s3), so such a program is
-    /// not comparable.
-    pub sample_octave: bool,
+    /// `(layer a, b or c, sample)` of the sounding SAMPLE layers with another multisample
+    /// (`lle_engine_run --sample-layer`).
+    pub layer_samples: Vec<(char, String)>,
     pub piano: Option<String>,
     /// Piano layer of `piano`: `A` or `B`.
     pub piano_layer: char,
@@ -182,23 +184,28 @@ pub struct OracleSounds {
 /// [`OracleSounds`] of a program whose references are `refs`.
 pub fn oracle_sounds(p: &ProgramDecoded, refs: &ProgramSoundRefs) -> OracleSounds {
     let mask = sounding_mask(p);
-    let synth = [&refs.synth_a, &refs.synth_b, &refs.synth_c];
-    let samples: Vec<&String> = synth_on(p, synth, mask)
-        .into_iter()
-        .filter(|(mode, _)| *mode == SynthOscMode::Sample)
-        .filter_map(|(_, r)| r.as_ref())
+    let layers = [
+        ('a', &p.synth.layer_a, &refs.synth_a),
+        ('b', &p.synth.layer_b, &refs.synth_b),
+        ('c', &p.synth.layer_c, &refs.synth_c),
+    ];
+    let samples: Vec<(char, &String)> = (3..)
+        .zip(layers)
+        .filter(|(i, (_, l, _))| layer_on(mask, *i) && l.osc_mode == SynthOscMode::Sample)
+        .filter_map(|(_, (name, _, r))| Some((name, r.as_ref()?)))
         .collect();
-    let sample_octave = [&p.synth.layer_a, &p.synth.layer_b, &p.synth.layer_c]
-        .into_iter()
-        .enumerate()
-        .any(|(i, l)| layer_on(mask, 3 + i) && l.osc_mode == SynthOscMode::Sample && l.octave != 0);
+    let first = samples.first().map(|s| s.1);
+    let layer_samples = samples
+        .iter()
+        .filter(|s| Some(s.1) != first)
+        .map(|(name, r)| (*name, (*r).clone()))
+        .collect();
     let (on_a, on_b) = (layer_on(mask, 1), layer_on(mask, 2));
     let a = on_a.then(|| refs.piano_a.clone()).flatten();
     let b = on_b.then(|| refs.piano_b.clone()).flatten();
     OracleSounds {
-        sample: samples.first().map(|s| s.to_string()),
-        sample_stand_in: samples.iter().any(|s| Some(s) != samples.first()),
-        sample_octave,
+        sample: first.cloned(),
+        layer_samples,
         piano_layer: if a.is_none() && b.is_some() { 'B' } else { 'A' },
         piano_one_of_two: on_a && on_b,
         piano: a.or(b),
@@ -313,7 +320,7 @@ mod tests {
     }
 
     #[test]
-    fn oracle_sounds_takes_the_first_sample_and_one_piano() {
+    fn oracle_sounds_takes_a_sample_per_layer_and_one_piano() {
         let mut p = program();
         p.synth.layer_a.osc_mode = SynthOscMode::Sample;
         p.synth.layer_b.enabled = true;
@@ -328,15 +335,16 @@ mod tests {
         };
         let s = oracle_sounds(&p, &refs);
         assert_eq!(s.sample.as_deref(), Some("x.nsmp4"));
-        assert!(s.sample_stand_in);
+        assert_eq!(s.layer_samples, [('b', "y.nsmp4".to_string())]);
         assert_eq!((s.piano.as_deref(), s.piano_layer), (Some("b.npno"), 'B'));
         assert!(!s.piano_one_of_two);
-        assert!(!s.sample_octave);
-        p.synth.layer_c.octave = -1; // not sounding
-        p.synth.layer_b.octave = -1;
-        assert!(oracle_sounds(&p, &refs).sample_octave);
-        p.synth.layer_b.octave = 0;
-        assert!(!oracle_sounds(&p, &refs).sample_octave);
+        // a layer C that is off takes no sample, and one with the default's sample none of its own
+        let both_x = ProgramSoundRefs {
+            synth_b: Some("x.nsmp4".into()),
+            synth_c: Some("z.nsmp4".into()),
+            ..refs.clone()
+        };
+        assert!(oracle_sounds(&p, &both_x).layer_samples.is_empty());
         p.global.scene_1_mask |= 1 << 2;
         let s = oracle_sounds(&p, &refs);
         assert_eq!((s.piano.as_deref(), s.piano_layer), (Some("a.npno"), 'A'));
@@ -366,5 +374,10 @@ mod tests {
     fn slug_matches_the_program_census() {
         assert_eq!(slug("Program/Bank A/12dB Sweep.ns4p"), "Bank_A__12dB_Sweep");
         assert_eq!(slug("Program/Bank E/B3 & Pno.ns4p"), "Bank_E__B3_Pno");
+    }
+
+    #[test]
+    fn the_tick_rate_is_the_lle_timer_rate() {
+        assert_eq!(TICKS_PER_SECOND, nord_lle::tick_budget::TIMER_HZ as f64);
     }
 }

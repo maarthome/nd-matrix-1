@@ -15,7 +15,7 @@ use std::sync::OnceLock;
 /// Aux KB synth choice index (`---`, `A--`, `-B-`, `--C`, `AB-`, `A-C`, `-BC`, `ABC`, manual p.58)
 /// to the host layer bitmask (bit 0 = A, 1 = B, 2 = C).
 ///
-/// VERIFIED: equals the table the engine edit uses (`audio/edits/settings/global.rs`), checked
+/// EMPIRICAL: equals the table the engine edit uses (`audio/edits/settings/global.rs`), checked
 /// by `map_settings::tests::aux_synth_mask_matches_the_engine_edit`.
 pub const AUX_SYNTH_MASK: [u8; 8] = [0, 0b001, 0b010, 0b100, 0b011, 0b101, 0b110, 0b111];
 
@@ -133,6 +133,7 @@ pub const ROWS: &[Row] = &[
     l("output.5.synth_b_bus", "outx_bus", 6),
     l("output.5.synth_c_out", "outx_global", 7),
     l("output.5.synth_c_bus", "outx_bus", 7),
+    d("pedal.1.ctrl_type", "pedx_ctrl_type"),
     d("pedal.1.ctrl_func", "ped_ctrl_func"),
     d("pedal.1.ctrl_gain", "ped_ctrl_gain"),
     d("pedal.2.swell_func", "ped_swell_func"),
@@ -181,6 +182,27 @@ pub const ROWS: &[Row] = &[
     l("extern.12.volume_pedal_a", "midix_vol", 1),
     l("extern.12.volume_pedal_b", "midix_vol", 2),
     l("extern.12.volume_pedal_c", "midix_vol", 3),
+    l("midi.6.extern_a", "midix_xch", 1),
+    l("midi.6.extern_b", "midix_xch", 2),
+    l("midi.6.extern_c", "midix_xch", 3),
+    l("extern.3.bank_msb_a", "midix_msb", 1),
+    l("extern.3.bank_msb_b", "midix_msb", 2),
+    l("extern.3.bank_msb_c", "midix_msb", 3),
+    l("extern.4.bank_lsb_a", "midix_lsb", 1),
+    l("extern.4.bank_lsb_b", "midix_lsb", 2),
+    l("extern.4.bank_lsb_c", "midix_lsb", 3),
+    l("extern.5.program_a", "midix_prg", 1),
+    l("extern.5.program_b", "midix_prg", 2),
+    l("extern.5.program_c", "midix_prg", 3),
+    l("extern.6.cc1_a", "midix_cc1", 1),
+    l("extern.6.cc1_b", "midix_cc1", 2),
+    l("extern.6.cc1_c", "midix_cc1", 3),
+    l("extern.7.cc2_a", "midix_cc2", 1),
+    l("extern.7.cc2_b", "midix_cc2", 2),
+    l("extern.7.cc2_c", "midix_cc2", 3),
+    l("extern.13.send_on_load_a", "midix_sol", 1),
+    l("extern.13.send_on_load_b", "midix_sol", 2),
+    l("extern.13.send_on_load_c", "midix_sol", 3),
 ];
 
 /// A table row with its menu item resolved once (the model builds its pages on every lookup).

@@ -25,6 +25,8 @@
 //! * Provenance: the rate is VERIFIED (`dsp-frame-rate.md`); the kernel shape (length, window,
 //!   cut-off) is ASSUMED (chosen for passband flatness, checked by the tests below: gain within
 //!   0.05 dB to 16 kHz and 0.3 dB for a per-frame one-pole against its analytic response).
+//!
+//! Check: `the_sample_rate_is_the_samples_per_millisecond_of_the_capture` (the frame rate).
 
 use std::sync::Arc;
 
@@ -52,7 +54,7 @@ struct Tables {
     up: Vec<f32>,
 }
 
-pub(super) fn blackman(x: f64) -> f64 {
+pub(crate) fn blackman(x: f64) -> f64 {
     if x.abs() >= 1.0 {
         0.0
     } else {
@@ -60,7 +62,7 @@ pub(super) fn blackman(x: f64) -> f64 {
     }
 }
 
-pub(super) fn sinc(x: f64) -> f64 {
+pub(crate) fn sinc(x: f64) -> f64 {
     if x.abs() < 1e-12 {
         1.0
     } else {
@@ -137,21 +139,10 @@ fn live_after(live: usize, frame: [f32; 2]) -> usize {
     }
 }
 
-/// Interpolated row of a `(PHASES + 1)`-row table at fractional phase `frac`.
-#[inline]
-pub(super) fn row(table: &[f32], width: usize, frac: f64, i: usize) -> f32 {
-    let x = frac * PHASES as f64;
-    let p = (x as usize).min(PHASES - 1);
-    let w = (x - p as f64) as f32;
-    let a = table[p * width + i];
-    let b = table[(p + 1) * width + i];
-    a + (b - a) * w
-}
-
 /// The two rows of `table` around fractional phase `frac` and the weight of the second one:
-/// `lo[i] + (hi[i] - lo[i]) * w` is [`row`] at tap `i`.
+/// tap `i` of the interpolated row is `lo[i] + (hi[i] - lo[i]) * w`.
 #[inline(always)]
-fn rows(table: &[f32], width: usize, frac: f64) -> (&[f32], &[f32], f32) {
+pub(super) fn rows(table: &[f32], width: usize, frac: f64) -> (&[f32], &[f32], f32) {
     let x = frac * PHASES as f64;
     let p = (x as usize).min(PHASES - 1);
     let w = (x - p as f64) as f32;
@@ -259,7 +250,7 @@ impl RateMatch {
         // host to stage: frame k is centred on host position c = k * ratio
         loop {
             let c = *n_y as f64 * t.ratio;
-            let base = c.floor() as u64;
+            let base = c as u64;
             if base + hd as u64 >= *n_in {
                 break;
             }
@@ -282,7 +273,7 @@ impl RateMatch {
         }
         // stage to host: output n sits at stage position u = n / ratio
         let u = *n_out as f64 / t.ratio;
-        let q0 = u.floor() as u64;
+        let q0 = u as u64;
         if q0 + ZC as u64 >= *n_y {
             return [0.0; 2];
         }

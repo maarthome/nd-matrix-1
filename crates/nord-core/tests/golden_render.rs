@@ -32,49 +32,59 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "engine",
         480000,
-        0.735941,
-        0.162465,
+        0.783316,
+        0.159091,
+        // D1725: the synth layer's reverb runs as often as the firmware calls it (peak 0.755850 to
+        // 0.756225, rms 0.157078 to 0.156348).
         // D1314a and D1314 (the synth Amp EQ's 4-frame routine; the firmware reverb words are D1330): Linux
         // x86_64 release; not yet re-run on Windows, so `WHOLE` below is stale too. D1424: the
-        // sustain pedal of this segment plays the modelled pedal noise.
-        "a9f56c76b3692235c203596714c97ecb1f0a4e8903ee5c31ec289322c0ea4300",
+        // sustain pedal of this segment plays the modelled pedal noise. Then the piano and organ level
+        // set (D1486). D1588: the compressor steps at the firmware call rate (engine and fx).
+        // D1595 on top of these: the four synth switches.
+        "058d42a3966c3d5cb16f85c8d5520284364b2f9f0559b9dde8bbfda91bbdfcd4",
     ),
     (
         "synth",
         768000,
-        0.435102,
-        0.142186,
-        "509b000848ddb5a79b13c0647f836da0cc0ffa63176fc5ca2508ac3ae9642f60",
+        0.306639,
+        0.123332,
+        // D1595: the Drive stage runs on the segment's synth layers (also at Drive 0).
+        // D1769: firmware sample pitch and loop by default (the sample notes of this segment take
+        // the SY pitch table step). Linux x86_64 release.
+        "a3a7d0c2c53550ece5b0ae12a0ee8aba3493d9c62cdc5d19da83157f14e6879a",
     ),
     (
         "organ",
         96000,
         0.543961,
         0.140001,
-        "618c18bb8e8b5b0f835320a23ef16f5dc12f7a45a38d25b01d97cf2f1414d5be",
+        // Organ and piano: the recorded hashes were already stale on Linux x86_64 (`main` gives these
+        // too); re-recorded with D1595, fingerprints unchanged.
+        "d195fa305a3b31c776ee6315ababeb1772056fab316d900174f2962da0cca3ce",
     ),
     (
         "piano",
         96000,
         0.390195,
         0.140492,
-        "def4da300a454632f1ff69d338af0ddaec11adcc4f0d7b667d2a327374bf164e",
+        "2d90fde9b2f49df0f28a5ff2660c388e48ca86b1d175b4893e6a127b0325cdb2",
     ),
     (
         "fx",
         800000,
-        0.995147,
-        0.194625,
+        0.997823,
+        0.202510,
+        // D1592: the firmware delay feedback effects (rms 0.201054 to 0.202510, FLAM opt-in).
         // D1314, D1330 and D1314b (compressor Fast words, firmware reverb words, the compressor's
         // 0 dBFS second detector, which this sweep reaches): Linux x86_64 release. The output
         // limiter (on by default) acts in this sweep, the only segment that goes over full scale.
-        "7ce43d41500870711969043026e67c7dd67f1d6c9ebf0a7d02e58cc8c7e707d1",
+        "1d143191be21e0114492ea858d8e064823745f009e102b641fd35f787495674d",
     ),
 ];
 
 /// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64
-/// release for the output limiter.
-const WHOLE: &str = "76cd0407350e6934046d117ba627a6dddbad84a31d5c5b15a1fc2a0267ea2b45";
+/// release for the output limiter, then for D1595 (the four synth switches) and D1769.
+const WHOLE: &str = "a961fef2c21b3e9abc925effce5d51ec958b180020d5b7874cd1074c4d0663ae";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {

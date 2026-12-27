@@ -6,6 +6,8 @@
 //!
 //! Real-time rule: these functions copy values into pre-built layers and may allocate (FX chain
 //! set-up); run them on the control thread or at a load boundary, never inside `process_block`.
+//! Checked by `tests::factory_headers_checksums_and_preset_blocks_are_as_documented` (factory
+//! bank).
 
 use super::*;
 use crate::cbin::{
@@ -38,7 +40,7 @@ impl Stage4Engine {
         self.organ_a.octave_shift = org.layer_a_octave.clamp(-2, 2);
         self.organ_b.octave_shift = org.layer_b_octave.clamp(-2, 2);
         // Each layer has its own percussion set (the panel shows the focused layer's LEDs).
-        // VERIFIED against the demo video (`B3 Chords n Solo`, A:14, 3:56): the panel with layer B
+        // EMPIRICAL: the demo video (`B3 Chords n Solo`, A:14, 3:56): the panel with layer B
         // focused lights ON and 3RD only = the stored layer B flags (A: off, soft, fast, 3rd).
         for (organ, vib_on, perc) in [
             (
@@ -70,7 +72,7 @@ impl Stage4Engine {
             organ.rotary_enabled = org.rotary_enabled;
             organ.rotary_speed = org.rotary_speed;
             // preset unit 0..10 (`(v / 127) * 10`) to the engine unit 0..1 = the firmware `v / 127`
-            // (VERIFIED, docs/research/fx-type-map.md section 9); `rotary.rs` takes the fraction.
+            // (EMPIRICAL, docs/research/fx-type-map.md section 9); `rotary.rs` takes the fraction.
             organ.rotary_drive = (org.rotary_drive / 10.0).clamp(0.0, 1.0);
         }
         self.load_vox_vibrato(org);

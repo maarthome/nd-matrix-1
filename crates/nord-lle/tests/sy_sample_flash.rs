@@ -1,6 +1,9 @@
 //! A real `.nsmp4` laid out as SY flash blocks and mounted by the firmware's own boot, with no
 //! library hooks (`docs/research/sy-pitch-ffs-route.md`, follow-up 2). Needs the local images and
 //! `arm/sample.nsmp4` in `NS4_LLE_DIR` (never committed, D20); prints `SKIPPED` without them.
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 
 mod sy_flash_common;
 
@@ -24,17 +27,17 @@ fn a_laid_out_sample_is_mounted_by_the_boot_and_known_to_the_sample_manager() {
     // proves nothing about the file read; the boot's own read of the file is the 64 word service
     // reads over every block (checksum job).
     let Ok(dir) = std::env::var("NS4_LLE_DIR") else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set");
+        nord_testskip::skip("NS4_LLE_DIR not set");
         return;
     };
     let Ok(sample) = std::fs::read(format!("{dir}/arm/sample.nsmp4")) else {
-        eprintln!("SKIPPED: arm/sample.nsmp4 missing");
+        nord_testskip::skip("arm/sample.nsmp4 missing");
         return;
     };
     let image = sample_device_image(&sample, "Sample");
     let mut blocks = 0;
     let Some(mut m) = boot_with(|d| blocks = lay_out(d, 3, SAMPLE_ID, &image)) else {
-        eprintln!("SKIPPED: boot images incomplete");
+        nord_testskip::skip("boot images incomplete");
         return;
     };
     let (device, directory) = dir_of(&mut m);
@@ -42,7 +45,7 @@ fn a_laid_out_sample_is_mounted_by_the_boot_and_known_to_the_sample_manager() {
         (m.read32(directory + 0x10), m.read32(directory + 0x14)),
         (0, blocks)
     );
-    let (r, stop) = m.call_preserving(LOOKUP, &[device, SAMPLE_ID, OUT], 50_000_000);
+    let (r, stop) = m.call_preserving(at(&m, LOOKUP), &[device, SAMPLE_ID, OUT], 50_000_000);
     assert!(matches!(stop, Stop::Until), "{stop:?}");
     assert_eq!(r, 0);
     let desc: Vec<u32> = (0..5).map(|i| m.read32(OUT + 4 * i)).collect();
@@ -50,7 +53,7 @@ fn a_laid_out_sample_is_mounted_by_the_boot_and_known_to_the_sample_manager() {
         (desc[0], desc[1], desc[4]),
         (SAMPLE_ID << 16, image.len() as u32, blocks)
     );
-    let manager = m.read32(SAMPLE_MANAGER);
+    let manager = m.read32(at(&m, SAMPLE_MANAGER));
     let list = m.read32(manager + 4);
     let (begin, end) = (m.read32(list + 8), m.read32(list + 0xC));
     assert_eq!((end - begin) / 4, 1, "one pool object");
@@ -91,12 +94,14 @@ fn play(a: &mut Arm0) -> Vec<SyWord> {
 fn the_flash_route_sends_the_sy_the_same_voice_words_as_the_library_stand_in() {
     // VERIFIED (this test, run): a SAMPLE program recalled against the sample laid out in flash (no
     // hook; the slot binder gets the pool object the boot created) and the same program against
-    // the library stand-in (`bind_samples`) send the SY the same 17 DM writes after note 60,
+    // the library stand-in (`bind_samples`) send the SY the same 23 DM writes after note 60,
     // among them the pitch pairs `DM(0x9240A..0x9240F)` = `0xC, 0x2C60, 0xD, 0xB40, 0xD, 0xBE0`.
     // So the stand-in values equal what the firmware computes from the real file; the writer of the
     // SY pitch entry `e` (`DM(0x9354A + index)`) is still not among these words.
+    // The count was 17 until ARM0 let a handler stuck on the frozen tick word finish (f65928da,
+    // 2026-12-24); most likely the older runs cut that handler off (inferred, not traced).
     let Ok(dir) = std::env::var("NS4_LLE_DIR") else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set");
+        nord_testskip::skip("NS4_LLE_DIR not set");
         return;
     };
     let rd = |f: &str| std::fs::read(format!("{dir}/arm/{f}")).ok();
@@ -106,7 +111,7 @@ fn the_flash_route_sends_the_sy_the_same_voice_words_as_the_library_stand_in() {
         rd("eeprom-sample.bin"),
         rd("sample.nsmp4"),
     ) else {
-        eprintln!("SKIPPED: images or arm/sample.nsmp4 missing");
+        nord_testskip::skip("images or arm/sample.nsmp4 missing");
         return;
     };
     let image = sample_device_image(&sample, "Sample");
@@ -140,7 +145,7 @@ fn the_flash_route_sends_the_sy_the_same_voice_words_as_the_library_stand_in() {
     bind_samples(&mut standin.machine, &sample).expect("bind");
     let hooked = play(&mut standin);
 
-    assert_eq!(real.len(), 17);
+    assert_eq!(real.len(), 23);
     assert!(real.contains(&(0x9240A, 0xC)) && real.contains(&(0x9240B, 0x2C60)));
     assert_eq!(real, hooked);
 }

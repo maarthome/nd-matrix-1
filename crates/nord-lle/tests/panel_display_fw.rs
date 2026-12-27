@@ -1,6 +1,9 @@
 //! Panel buttons, OLED mirror and program store on the user's own firmware images. Returns early
 //! when `target/fw_unpacked` (or `NS4_FW_DIR`) is absent. Frames are firmware output: they are
 //! written only when `NS4_OLED_OUT` names a local directory (keep it under `target/`).
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 
 use nord_core::cbin::{Ns4BackupArchive, SlotIndex};
 use nord_core::lle_io::telemetry::OLED_BYTES;
@@ -11,13 +14,28 @@ use std::path::PathBuf;
 
 type Frames = [[u8; OLED_BYTES]; 2];
 
+#[track_caller]
 fn images() -> Option<(Vec<u8>, Vec<u8>)> {
     let dir = std::env::var("NS4_FW_DIR").map_or_else(
         |_| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/fw_unpacked"),
         PathBuf::from,
     );
     let read = |n: &str| std::fs::read(dir.join(n)).ok();
-    Some((read("bank0_CODE.bin")?, read("bank0_SRAM.bin")?))
+    let images = read("bank0_CODE.bin").zip(read("bank0_SRAM.bin"));
+    if images.is_none() {
+        nord_testskip::skip("needs bank0_CODE.bin and bank0_SRAM.bin (NS4_FW_DIR)");
+    }
+    images
+}
+
+fn factory_backup() -> PathBuf {
+    std::env::var("NS4_FACTORY_BACKUP").map_or_else(
+        |_| {
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../../.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b")
+        },
+        PathBuf::from,
+    )
 }
 
 fn run(arm: &mut Arm0, ticks: u32) {
@@ -92,20 +110,19 @@ fn the_firmware_draws_the_home_screen_and_buttons_change_it() {
 
 #[test]
 fn a_stored_program_name_reaches_the_home_screen() {
-    let (Some((code, sram)), Ok(template)) = (images(), std::env::var("NS4_STORE_TEMPLATE")) else {
+    let Some((code, sram)) = images() else {
+        return;
+    };
+    let Ok(template) = std::env::var("NS4_STORE_TEMPLATE") else {
+        nord_testskip::skip("NS4_STORE_TEMPLATE unset");
         return;
     };
     let template = std::fs::read(template).expect("template");
     let stored = frames(&boot(&code, &sram, Some(&template)));
     dump("template", &stored);
-    let backup = std::env::var("NS4_FACTORY_BACKUP").map_or_else(
-        |_| {
-            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("../../.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b")
-        },
-        PathBuf::from,
-    );
+    let backup = factory_backup();
     if !backup.exists() {
+        nord_testskip::skip("factory bank not found (.reference/ or NS4_FACTORY_BACKUP)");
         return;
     }
     let archive = Ns4BackupArchive::open(&backup).unwrap();
@@ -124,5 +141,47 @@ fn a_stored_program_name_reaches_the_home_screen() {
         assert_ne!(name_line(&new), name_line(&other), "{name}");
         assert_eq!(outside_name_line(&new), outside_name_line(&other), "{name}");
         assert_ne!(name_line(&new), name_line(&stored), "{name}");
+    }
+}
+
+#[test]
+fn several_stored_programs_are_found_in_record_order() {
+    // VERIFIED (this test, run, OS v1.66; local template only): records with file ids 1 to 73 come
+    // up as slots 0 to 72. After a MIDI Program Change the name line equals the one of a store
+    // that holds only that name.
+    let Some((code, sram)) = images() else {
+        return;
+    };
+    let Ok(template) = std::env::var("NS4_STORE_TEMPLATE") else {
+        nord_testskip::skip("NS4_STORE_TEMPLATE unset");
+        return;
+    };
+    let template = std::fs::read(template).expect("template");
+    let backup = factory_backup();
+    if !backup.exists() {
+        nord_testskip::skip("factory bank not found (.reference/ or NS4_FACTORY_BACKUP)");
+        return;
+    }
+    let archive = Ns4BackupArchive::open(&backup).unwrap();
+    let slots = SlotIndex::read_file(&backup).unwrap();
+    let entry = slots.program_at(0, 0).expect("program");
+    let bytes = archive.read_entry_from_file(&backup, entry).unwrap();
+    let names: Vec<String> = (0..program_store::MAX_PROGRAMS)
+        .map(|k| format!("Slot number {k}"))
+        .collect();
+    let programs: Vec<(&str, &[u8])> = names
+        .iter()
+        .map(|n| (n.as_str(), bytes.as_slice()))
+        .collect();
+    let image = program_store::with_programs(&template, &programs).unwrap();
+    for k in [1usize, 2, 9, 72] {
+        let mut arm = boot(&code, &sram, Some(&image));
+        arm.midi(&[0xC0, k as u8]);
+        run(&mut arm, 1500);
+        let one = program_store::with_program(&template, &names[k], &bytes).unwrap();
+        let alone = frames(&boot(&code, &sram, Some(&one)));
+        dump(&format!("slot_{k}"), &frames(&arm));
+        dump(&format!("alone_{k}"), &alone);
+        assert_eq!(name_line(&frames(&arm)), name_line(&alone), "slot {k}");
     }
 }

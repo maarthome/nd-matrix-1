@@ -173,6 +173,19 @@ pub fn apply_percussion_b3_only(engine: &mut Stage4Engine, on: Option<bool>) {
     }
 }
 
+/// `leslie_rotor_period`: both organ layers and the `TO ROTARY` bus.
+fn apply_leslie_rotor_period(engine: &mut Stage4Engine, on: bool) {
+    for (organ, _) in engine.leslie_units() {
+        organ.legacy_rotor_period = !on;
+    }
+}
+
+/// `--b3-percussion-soft-dry`: both organ layers.
+pub fn apply_b3_percussion_soft_dry(engine: &mut Stage4Engine, on: bool) {
+    engine.organ_a.set_percussion_soft_dry(on);
+    engine.organ_b.set_percussion_soft_dry(on);
+}
+
 /// Chooses the fast B3 routines (`Some(true)`) or the exact default (`Some(false)`) on both organ
 /// layers; `None` leaves the engine untouched.
 pub fn apply_b3_processor_fast(engine: &mut Stage4Engine, fast: Option<bool>) {
@@ -206,6 +219,14 @@ pub fn apply_b3_scanner(engine: &mut Stage4Engine, on: Option<bool>) {
     if let Some(on) = on {
         engine.organ_a.set_b3_scanner(on);
         engine.organ_b.set_b3_scanner(on);
+    }
+}
+
+/// `--b3-scanner-only` on both organ layers.
+pub fn apply_b3_scanner_only(engine: &mut Stage4Engine, on: Option<bool>) {
+    if let Some(on) = on {
+        engine.organ_a.set_b3_scanner_only(on);
+        engine.organ_b.set_b3_scanner_only(on);
     }
 }
 
@@ -432,6 +453,9 @@ pub struct FirmwareOptions {
     /// percussion partial on the `B3Wheels` path (`organ/b3_perc_weights.rs`; needs
     /// `NS4_WAVE_TABLES`).
     pub b3_percussion_weights: Option<bool>,
+    /// `--sample-voice-eq on|off` (on by default with a readable OS update file, `None` = leave
+    /// the layers alone): the firmware's per-voice sample EQ (`render_opts_sample_eq.rs`).
+    pub sample_voice_eq: Option<bool>,
     /// `--vox-vibrato-program on|off` (`None` leaves the engine; on by default, D1314a): a Vox layer takes its vibrato depth from the
     /// program's Vox vibrato type, not the B3 type (`engine/vox_vibrato.rs`, D1089).
     pub vox_vibrato_program: Option<bool>,
@@ -454,6 +478,13 @@ pub struct FirmwareOptions {
     /// `--percussion-b3-only on|off` (`None` = off): no percussion partial on a model other than
     /// B3, B3 Bass included (`OrganLayer::set_percussion_b3_only`).
     pub percussion_b3_only: Option<bool>,
+    /// No drawbar dip with Soft percussion, as the ARM sends it
+    /// (`OrganLayer::set_percussion_soft_dry`). Default since D1598a;
+    /// `--legacy-b3-percussion-soft-dry` and `--legacy-all` keep the 0.7 dip.
+    pub b3_percussion_soft_dry: bool,
+    /// The Leslie rotor updates every 252 ARM ticks (D1616, default on).
+    /// `--legacy-leslie-rotor-period` and `--legacy-all` keep 240.
+    pub leslie_rotor_period: bool,
     /// `--pipe-steps on|off` (`None` = off): a Pipe layer steps its bank with the ARM increment
     /// words and Fine Tune table (`organ/pipe_steps.rs`; needs `NS4_WAVE_TABLES`).
     pub pipe_steps: Option<bool>,
@@ -480,6 +511,8 @@ pub struct FirmwareOptions {
     /// `--b3-scanner on|off` (`None` = off): the B3 stage runs the firmware vibrato / chorus
     /// scanner for the program's type instead of the native model (needs `--b3-processor on`).
     pub b3_scanner: Option<bool>,
+    /// `--b3-scanner-only`: the firmware scanner on the default B3 sum (needs the OS update file).
+    pub b3_scanner_only: Option<bool>,
     /// `--farfisa-vibrato on|off` (`None` = off): the Farfisa generator's own LFO, rate and depth
     /// by the program's type, instead of the scanner model (needs `--tone-source farfisawheels`;
     /// `organ/farfisa_lfo.rs`).
@@ -499,21 +532,27 @@ pub struct FirmwareOptions {
     /// Touch from the firmware velocity curves, VERIFIED against the ARM; the program file bits
     /// VERIFIED by recall of every factory program). On by default since D165;
     /// `--legacy-piano-touch` and `--legacy-all` play the Medium curve for every `.npno` note.
+    /// Checked by `tools/arm_touch_curves.py` (`arm-check`),
+    /// `test_committed_recall_equals_the_decoder_census_for_every_factory_program`.
     pub piano_touch: bool,
     /// `--piano-slew-fw`: `PianoLayer::firmware_slew` (SMP voice-gain slew, opt-in; D22). The level
     /// follows the unit of the sample scale in use (`piano/smp_unit.rs`).
     pub piano_slew: bool,
     /// `--firmware-piano-dyn-comp`: `PianoLayer::firmware_dyn_comp` (opt-in, D450; not part of
-    /// `--firmware-all`, the evidence is the LLE only).
+    /// `--firmware-all`). Despite its name this is **not** what the firmware does: it turns Dyn
+    /// Comp off, as the LLE did. D450's premise was a harness error
+    /// (`docs/research/piano-dyncomp-soft-release.md` section 1); the ARM's law is
+    /// `piano_dyn_comp_law`.
     pub piano_dyn_comp: bool,
-    /// `--firmware-piano-dyn-comp-law`: `PianoLayer::firmware_dyn_comp_law`, Dyn Comp as the ARM
+    /// On by default since D1594 (`--legacy-piano-dyn-comp-law`):
+    /// `PianoLayer::firmware_dyn_comp_law`, Dyn Comp as the ARM
     /// computes it (opt-in, D1293; not part of `--firmware-all`).
     pub piano_dyn_comp_law: bool,
     /// `--firmware-piano-extra-mute`: `PianoLayer::firmware_extra_mute` (opt-in, D22; not part of
     /// `--firmware-all`).
     pub piano_extra_mute: bool,
-    /// `--firmware-piano-harpsichord-touch`: `PianoLayer::firmware_harpsichord_touch` (opt-in,
-    /// D22; not part of `--firmware-all`).
+    /// `PianoLayer::firmware_harpsichord_touch` (default, D1757;
+    /// `--legacy-piano-harpsichord-touch` turns it off).
     pub piano_harpsichord_touch: bool,
     /// `--firmware-piano-soft-release`: `PianoLayer::firmware_soft_release`, Soft Release from the
     /// sound's own data (opt-in, D1293; not part of `--firmware-all`).
@@ -530,6 +569,12 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-shaped-release`: `PianoLayer::firmware_shaped_release`, the fall of
     /// shaped-release sounds from the OS update file (opt-in).
     pub piano_shaped_release: bool,
+    /// `PianoLayer::firmware_clav_release`, the firmware release of Clavinet sounds (default
+    /// where `NS4_WAVE_TABLES` names an OS update file, D1862; `--legacy-piano-clav-release`
+    /// turns it off).
+    pub piano_clav_release: bool,
+    /// The firmware's String Res resonance voices (`piano/resonance_voices`), `--firmware-piano-resonance-voices`.
+    pub piano_resonance_voices: bool,
     /// `--firmware-piano-deemphasis`: `PianoLayer::firmware_deemphasis`, the sound's own filter on
     /// the sample DSP (opt-in).
     pub piano_deemphasis: bool,
@@ -541,6 +586,10 @@ pub struct FirmwareOptions {
     /// `--legacy-program-transpose` opts out;
     /// not part of `--firmware-all`).
     pub program_transpose: bool,
+    /// Master Clock tap tempo by the firmware's rule (D1617, default on): four taps, the mean of
+    /// the last four intervals, at most 240 BPM. `--legacy-tap-tempo` and `--legacy-all` restore
+    /// the older rule. Live input only: no render changes.
+    pub tap_tempo: bool,
     /// `--firmware-master-stage`: `MasterBus::firmware_output` (opt-in, D1081; not part of
     /// `--firmware-all`).
     pub master_stage: bool,
@@ -548,12 +597,20 @@ pub struct FirmwareOptions {
     /// the hardware; `--legacy-output-limiter` and `--legacy-all` restore the hard clamp). It never
     /// runs under [`Self::master_stage`].
     pub output_limiter: bool,
+    /// The master volume moves through the one-pole of the firmware master stage
+    /// (`engine/volume_smooth.rs`, default since D1586; `--legacy-master-volume-step` and
+    /// `--legacy-all` apply it as a step).
+    pub master_volume_smooth: bool,
     /// `--firmware-master-compressor`: `MasterBus::set_firmware_compressor_follow` (opt-in, D1081;
     /// not part of `--firmware-all`, the master-bus position is ASSUMED).
     pub master_compressor: bool,
     /// `--piano-keyup-fw`: `PianoLayer::firmware_key_up` (firmware key-up ratio and decay on the
-    /// engine envelope path, opt-in; D226).
+    /// engine envelope path, opt-in; D226; default from D1594 until issue #1721).
     pub piano_key_up: bool,
+    /// `PianoLayer::firmware_hold_decay`, the SMP's hold decay on a held piano voice (default,
+    /// VERIFIED SMP law, D1726; `--legacy-piano-hold-decay` turns it off). The law is checked by
+    /// `tools/smp_slew_scn.py edges`.
+    pub piano_hold_decay: bool,
     /// `--piano-stream-edges`: `PianoLayer::firmware_stream_edges`, the hardware's samples at the
     /// start (four positions early) and loop seam of a `.npno` stroke (on by default since D1314b, see
     /// `render_opts_piano_edges`).
@@ -562,6 +619,8 @@ pub struct FirmwareOptions {
     pub sustain_hold: bool,
     /// `--firmware-synth-restrike`: `SynthLayer::firmware_restrike` on the three layers (opt-in).
     pub synth_restrike: bool,
+    /// `--pedal-follows-panel`: `TripleState::panel_follows` (ASSUMED, opt-in).
+    pub pedal_follows_panel: bool,
     /// `--piano-unison-fw`: `PianoLayer::firmware_unison` (opt-in, needs the firmware piano
     /// level law; not part of `--firmware-all`).
     pub piano_unison: bool,
@@ -570,26 +629,30 @@ pub struct FirmwareOptions {
     pub piano_type_gating: bool,
     /// `--firmware-piano-pedal-voices` / `--legacy-piano-pedal-voices`:
     /// `PianoLayer::firmware_pedal_voices` (notes struck with the damper pedal down take the
-    /// firmware voice list, VERIFIED by the ARM run; on by default since D262, issue #679;
+    /// firmware voice list, EMPIRICAL by the ARM run; on by default since D262, issue #679;
     /// `--legacy-piano-pedal-voices` and `--legacy-all` play the damper-stroke path).
+    /// Read from ARM runs that print values; no committed check compares them.
     pub piano_pedal_voices: bool,
     /// `--legacy-pedal-cc64`: `Stage4Engine::firmware_cc64`. On by default since D279 (owner
-    /// approved): CC64 acts only on the exact values 0 (up), 64 (half) and 127 (full), VERIFIED by
+    /// approved): CC64 acts only on the exact values 0 (up), 64 (half) and 127 (full), EMPIRICAL by
     /// the ARM run; `--legacy-pedal-cc64` and `--legacy-all` take CC64 as a continuous depth.
+    /// Read from ARM runs that print values; no committed check compares them.
     pub pedal_cc64: bool,
     /// `--firmware-swell-law`, `--firmware-volume-law`, `--firmware-bend-law`:
     /// `Stage4Engine::control_laws` (D495). Volume is the default (`--legacy-volume-law` opts
     /// out); swell and bend are opt-in and not part of `--firmware-all`.
     pub control_laws: ControlLaws,
     /// `--legacy-piano-soft-pedal`: `PianoLayer::firmware_soft_pedal`. On by default since D279:
-    /// the soft pedal strikes the velocity 15 lower with a measured level residual, VERIFIED by
+    /// the soft pedal strikes the velocity 15 lower with a measured level residual, EMPIRICAL by
     /// the ARM run; `--legacy-piano-soft-pedal` and `--legacy-all` keep the flat 0.76 scale.
+    /// Read from ARM runs that print values; no committed check compares them.
     pub piano_soft_pedal: bool,
     /// `--firmware-piano-pedal-restrike` / `--legacy-piano-pedal-restrike`:
     /// `PianoLayer::firmware_pedal_restrike` (a note struck again under the pedal leaves the held
     /// earlier instance ringing and the pedal lift plays one key-up per note; hold word, release
-    /// of both pairs at the lift and the single key-up start VERIFIED by the ARM run; on by
+    /// of both pairs at the lift and the single key-up start EMPIRICAL by the ARM run; on by
     /// default since D282, `--legacy-piano-pedal-restrike` and `--legacy-all` damp the old one).
+    /// Read from ARM runs that print values; no committed check compares them.
     pub piano_pedal_restrike: bool,
     /// `--legacy-vox`: `OrganLayer::legacy_vox`, the opt-out of the D292 default that renders the
     /// Vox model with the firmware note bank (tone word, `0x12272D` / `0x1229B3`) at the firmware
@@ -603,6 +666,7 @@ pub struct FirmwareOptions {
     /// the per-note gain of the firmware ROM tables, VERIFIED by the ARM run; Soft on a grand or
     /// upright also picks a softer stroke, `piano/soft_stroke.rs`; with `NS4_WAVE_TABLES`
     /// also the timbre filter of the mode, `piano/timbre_filter/`; opt-in, D22).
+    /// Checked by `tests::matches_the_arm_oracle_cases`.
     pub piano_timbre_gain: bool,
     /// `--firmware-piano-string-res`: `PianoLayer::firmware_string_res` (String Res picks the
     /// stroke of the extra voice). Opt-in, not part of `--firmware-all`.
@@ -616,16 +680,23 @@ pub struct FirmwareOptions {
     /// ASSUMED).
     pub piano_chain_scale: bool,
     /// `--firmware-piano-fx1`: the piano layers take the FX core 1 bus words `1.14 x 2.5` behind
-    /// the receiver chain, which it turns on (`render_opts_piano_fx1`; opt-in).
+    /// the receiver chain, which it turns on (`render_opts_piano_fx1`; default since D1486).
     pub piano_fx1: bool,
+    /// `--piano-fx1-front` (D1621, default off): the FX1 bus word in front of the insert effects.
+    pub piano_fx1_front: bool,
     /// `--piano-smp-ring`: `PianoLayer::smp_ring_scale`, the SMP ring float scale (OQ20 measurement
     /// mode, see `render_opts_piano_ring`; opt-in).
     pub piano_smp_ring: bool,
-    /// `--sample-loop-fw`: `SynthLayer::sample_loop_fw`, see `render_opts_sample_loop` (opt-in).
+    /// `SynthLayer::sample_loop_fw`, see `render_opts_sample_loop` (default since D1769;
+    /// `--legacy-sample-loop` and `--legacy-all` turn it off).
     pub sample_loop_fw: bool,
+    /// `--sample-string-release`: `SynthLayer::sample_string_release`, see
+    /// `render_opts_string_release` (opt-in).
+    pub sample_string_release: bool,
     /// `--firmware-piano-layer-law` / `--legacy-piano-layer-law`: the piano layer fader follows
     /// `(v / 127)^2` (VERIFIED end to end on the ARM sender, default since D281; the legacy flag
     /// and `--legacy-all` restore the linear fader).
+    /// Checked by `tools/arm_layer_level.py`.
     pub piano_layer_law: bool,
     /// `--fx-defaults firmware`: every FX chain starts from the ARM `Edt_*` default words
     /// (`LayerFxChain::apply_firmware_defaults`, D101; opt-in, no hardware init-patch clip).
@@ -644,16 +715,19 @@ pub struct FirmwareOptions {
     pub fx_idle_skip: bool,
     /// The synth layer faders follow `(v / 127)^2` (default on, VERIFIED: the handler `0xC011BB48`
     /// run in the ARM harness, D87); `--legacy-synth-layer-law` turns it off.
+    /// Checked by `tools/arm_layer_level.py`.
     pub synth_layer_law: bool,
     /// The Vox key timeline and the synth gain de-zipper run on the measured 24 kHz ARM timer tick
     /// (default on, VERIFIED: `docs/research/arm-tick-timers.md`, D131);
     /// `--legacy-1khz-tick` restores the 1 ms tick. The arp gate (`--no-arp-gate`, D168) and PUMP
     /// (OQ36) are not part of this switch.
+    /// Checked by `tools/arm_tick_probe.py` (`timers`).
     pub measured_tick: bool,
     /// The sustain pedal (CC 64) also holds the three synth layers (`PedalState::sustped`), on by
     /// default since D1314: the firmware default of the SUSTPED bit is on and each program carries
-    /// its own (VERIFIED, `docs/research/synth-sustped.md`, D97); `--legacy-synth-sustain-pedal`
+    /// its own (EMPIRICAL, `docs/research/synth-sustped.md`, D97); `--legacy-synth-sustain-pedal`
     /// keeps them released.
+    /// No committed check reads the firmware default or the stored bits.
     pub synth_sustain_pedal: bool,
     /// `--zone-transposed-key`: `Stage4Engine::zone_transposed_key` (opt-in).
     pub zone_transposed_key: bool,
@@ -663,10 +737,15 @@ pub struct FirmwareOptions {
     /// `--program-performance`: a loaded program applies its pitch stick switches and ranges and
     /// its KB Hold (`Stage4Engine::set_program_performance`). Off by default.
     pub program_performance: bool,
+    /// `--legacy-program-kb-hold` turns it off: a loaded program applies its KB Hold
+    /// (`Stage4Engine::set_program_kb_hold`). On by default.
+    pub program_kb_hold: bool,
     /// `--firmware-morph` / `--legacy-morph`: Wheel / A.T. / Ctrl Ped weigh `v / 128` (full at 127)
     /// like the ARM and the Synth Osc Ctrl, resonance, LFO and filter-env morphs play
     /// (`Stage4Engine::firmware_morph`, D159). VERIFIED by ARM run on 245 series; on by default
     /// since D166 (owner approval 2026-11-18); `--legacy-morph` and `--legacy-all` turn it off.
+    /// Checked by `tests::firmware_weight_reproduces_the_arm_run` (the `v / 128` weight; the 245
+    /// series are not re-run).
     pub firmware_morph: bool,
     /// `--legacy-arp`: the firmware arpeggiator walk (Up / Down / Up-Down over the whole octave
     /// pool, a single held key retriggers; `SynthLayer::arp_firmware_walk`; D162, D166). On by
@@ -701,13 +780,16 @@ pub struct FirmwareOptions {
     /// leaves the strip stages at their default (see `from_args`); it is a shortcut, not a separate field.
     /// `SynthLayer::fw_resonance` (the firmware resonance table position only; VERIFIED, D214). On by
     /// default since D223; `--legacy-synth-resonance` and `--legacy-all` turn it off.
+    /// Checked by `tests::a_recalled_resonance_knob_reaches_the_firmware_table_position`.
     pub synth_fw_resonance: bool,
     /// `--synth-res-smooth`: `SynthLayer::fw_res_smooth`, the firmware pass smoother of the resonance
     /// position (VERIFIED against the oracle, D317). Default on since D327 (guard: 17 clip segments identical);
     /// `--legacy-synth-res-smooth` and `--legacy-all` turn it off; needs `synth_fw_resonance`.
+    /// Checked by `tests::native_smoother_equals_the_oracle_step_traces`.
     pub synth_res_smooth: bool,
-    /// `--synth-stage3`: `SynthLayer::fw_stage3` (raw filter type 3 runs the stage `0x1257B2`, with
-    /// the chip's cutoff and resonance words mapped to the host rate).
+    /// `SynthLayer::fw_stage3` (raw filter type 3 runs the stage `0x1257B2`, with the chip's cutoff
+    /// and resonance words mapped to the host rate). On by default since D1595;
+    /// `--legacy-synth-stage3` and `--legacy-all` turn it off.
     pub synth_stage3: bool,
     /// `SynthLayer::knob_words` (cutoff through the firmware word, D490), on by default (D1314a;
     /// `--legacy-synth-knob-words`).
@@ -715,6 +797,8 @@ pub struct FirmwareOptions {
     /// `SynthLayer::fw_pure_waves`: PURE sine, triangle, pulses and SYNC pulses play the firmware
     /// stages (VERIFIED, D1304). On by default (D1319); `--legacy-synth-pure-waves` and
     /// `--legacy-all` turn it off.
+    /// Checked by `tests::pulse_words_match_the_arm_capture`,
+    /// `tests::pulse_matches_the_stage_model_golden_grid`.
     pub synth_pure_waves: bool,
     /// `--synth-fm-unison`: `SynthLayer::fm_unison` (FM sounds play Unison).
     pub synth_fm_unison: bool,
@@ -731,12 +815,14 @@ pub struct FirmwareOptions {
     pub synth_octave_limit: bool,
     /// `--organ-octave-limit`: the organ Octave Shift limited by the layer's key zone
     /// (`Stage4Engine::organ_octave_limit`, VERIFIED `0xC01B0F6C`). On by default since D1314b.
+    /// Checked by `tools/arm_octave_limit.py` (`--check`).
     pub organ_octave_limit: bool,
     /// `--firmware-pipe-velocity`: `OrganLayer::firmware_pipe_velocity` (Pipe weights carry the
-    /// posted velocity term, +6.09 dB; meant with `--organ-level chain`). Off by default (D22).
+    /// posted velocity term, +6.09 dB; meant with `--organ-level chain`). Default since D1486 (`--legacy-pipe-velocity`).
     pub pipe_velocity: bool,
     /// `--firmware-b3-chain-swell`: `OrganLayer::firmware_b3_chain_swell` (B3 under
-    /// `--organ-level chain` without the boot Swell word, +3.92 dB). Off by default (D22).
+    /// `--organ-level chain` without the boot Swell word, +3.92 dB). Default since D1486
+    /// (`--legacy-b3-chain-swell`).
     pub b3_chain_swell: bool,
     /// `--piano-octave-limit`: the same firmware limit on the Piano Octave Shift
     /// (`Stage4Engine::piano_octave_limit`). On by default since D1314b.
@@ -744,24 +830,59 @@ pub struct FirmwareOptions {
     /// `SynthLayer::arp_range_law` (the ARM's arpeggiator RANGE pool), on by default (D1314a;
     /// `--legacy-synth-arp-range-law`).
     pub synth_arp_range_law: bool,
-    /// `--synth-arp-step-law`: `SynthLayer::arp_step_law` (the ARM's Arp / Poly step selector).
+    /// `SynthLayer::arp_step_law` (the ARM's Arp / Poly step selector). On by default since
+    /// D1668; `--legacy-synth-arp-step-law`, `--legacy-arp` and `--legacy-all` turn it off.
     pub synth_arp_step_law: bool,
+    /// `SynthLayer::arp_late_key` (a first key up to 10 ms after an arpeggio step plays it; needs
+    /// the step law). On by default since D1799; `--legacy-synth-arp-late-key` and `--legacy-all`
+    /// turn it off.
+    pub synth_arp_late_key: bool,
     /// `SynthLayer::arp_accent_law` (the ARM's accent on the key byte). On by default since D1314;
     /// `--legacy-arp-accent-law` opts out.
     pub synth_arp_accent_law: bool,
+    /// `SynthLayer::gate_pattern_start`: a Gate pattern takes position 0 at time 0. On by default
+    /// since D1655; `--legacy-gate-pattern-start` opts out.
+    pub synth_gate_pattern_start: bool,
     /// `SynthLayer::glide_law` (the DSP's glide speed). On by default since D1314;
     /// `--legacy-glide-law` opts out.
     pub synth_glide_law: bool,
-    /// `--synth-fw-voice-pool`: the ARM's shared 48 voice pool and steal order.
+    /// `SynthLayer::set_fw_voice_pool`: the ARM's shared 48 voice pool and steal order. On by
+    /// default since D1599; `--legacy-synth-voice-pool` opts out.
     pub synth_fw_voice_pool: bool,
+    /// `SynthLayer::sample_silence`: a `SAMPLES` layer without its sample is silent. On by
+    /// default since D1759; `--legacy-synth-sample-silence` opts out.
+    pub synth_sample_silence: bool,
     /// `--synth-vibrato-law`: `SynthLayer::fw_vibrato_law` (the firmware's depth, delay and rate).
     pub synth_vibrato_law: bool,
     /// `SynthLayer::mono_return_law` (Mono returns to the last key). On by default since D1314b.
     pub synth_mono_return_law: bool,
-    /// `--synth-stage-unison`: `SynthLayer::stage_unison`.
+    /// `SynthLayer::mono_hold_window` (Mono Low / High return only within 80 ms). On by default
+    /// since D1706; `--legacy-synth-mono-hold-window` opts out.
+    pub synth_mono_hold_window: bool,
+    /// `SynthLayer::sample_zone_fw` (sample zones ignore velocity; the later of two wins). On by
+    /// default since D1706a; `--legacy-sample-zone-select` opts out.
+    pub sample_zone_fw: bool,
+    /// Sounding piano and sample voices keep their bank through a sound change (D1826). On by
+    /// default; `--legacy-sound-change-cut` stops them as before.
+    pub seamless_sound_change: bool,
+    /// `SynthLayer::stage_unison`. On by default since D1666 with a readable OS update file (the
+    /// voices' start phases); `--synth-stage-unison` turns it on without one.
     pub synth_stage_unison: bool,
+    /// `--legacy-synth-stage-unison` / `--legacy-all`: the file does not switch
+    /// `synth_stage_unison` on.
+    pub legacy_synth_stage_unison: bool,
     /// `--synth-unison-sync`: `SynthLayer::unison_sync` (analog unison voices start in phase).
+    /// Opt-in (D1595): the chip starts in phase only on the first note after a load.
     pub synth_unison_sync: bool,
+    /// Opt-in `--synth-drive-filter-off` (D1595): `SynthLayer::fw_drive_filter_off`, the Filter
+    /// Drive stage on a layer whose filter is off (ASSUMED).
+    pub synth_drive_filter_off: bool,
+    /// Opt-in `--synth-filter-2f`: `SynthLayer::fw_filter_2f` (low, high and band pass stages at
+    /// the chip's synth rate, `docs/research/synth-filter-2f.md`).
+    pub synth_filter_2f: bool,
+    /// `--synth-osc-stage-rate`: `SynthLayer::fw_osc_stage_rate` (the saw and PURE stages take
+    /// the increment per stage sample, `docs/research/synth-osc-stage-rate.md`).
+    pub synth_osc_stage_rate: bool,
     /// `--synth-layer-pan`: `SynthLayer::layer_pan_law` (the program's synth layer pan is heard).
     pub synth_layer_pan: bool,
     /// `--synth-fw-shape`: `SynthLayer::fw_shape_waves` (Shape saw stage; Shape triangle does not
@@ -791,12 +912,17 @@ pub struct FirmwareOptions {
     /// Default on since D326: `SynthLayer::fw_lfo_law` (cutoff LFO in semitones, `128 amount lfo`).
     /// `--legacy-synth-lfo-law` and `--legacy-all` turn it off; `--synth-fw-lfo-law` stays accepted.
     pub synth_fw_lfo_law: bool,
-    /// `--synth-lfo-unipolar`: `SynthLayer::fw_lfo_unipolar` (the DSP's LFO range).
+    /// `SynthLayer::fw_lfo_unipolar` (the DSP's LFO range). On by default since D1595;
+    /// `--legacy-synth-lfo-unipolar` and `--legacy-all` turn it off.
     pub synth_lfo_unipolar: bool,
-    /// `--synth-fw-lfo-gen`: `SynthLayer::fw_lfo_gen` (the firmware's LFO waves, S&H, smoother and
-    /// clock sync).
+    /// `SynthLayer::fw_lfo_gen` (the firmware's LFO waves, S&H, smoother and clock sync). On by
+    /// default since D1678a; `--legacy-synth-fw-lfo-gen` and `--legacy-all` turn it off.
     pub synth_fw_lfo_gen: bool,
-    /// `--synth-filter-drive`: `SynthLayer::fw_filter_drive` (the DSP's Drive stage).
+    /// `--synth-lfo-clock`: `SynthLayer::lfo_program_clock` (a program's synced LFO runs its Master
+    /// Clock division). Default off until the owner decides (D1558, D22).
+    pub synth_lfo_clock: bool,
+    /// `SynthLayer::fw_filter_drive` (the DSP's Drive stage). On by default since D1595;
+    /// `--legacy-synth-filter-drive` and `--legacy-all` turn it off.
     pub synth_filter_drive: bool,
     /// `--synth-ladder-law`: `SynthLayer::fw_ladder_law` (Ladder24 stage at the firmware cutoff
     /// position, type factor 1.0, D276). Strip chain only.
@@ -810,6 +936,10 @@ pub struct FirmwareOptions {
     /// cutoff depends on the host rate). Default off (rate independent). The flag also turns
     /// `synth_ladder_rate` off: the exact pole of D363 does not read `fw_ladder_host_rate`.
     pub synth_legacy_ladder_step: bool,
+    /// Opt-in `--synth-ladder-oversample` (D1731): `SynthLayer::fw_ladder_oversample`, an open
+    /// Ladder24 steps twice per sample on a host below 48 kHz. Off: the response steps by up to
+    /// about 7 dB where the cutoff crosses the host's ceiling.
+    pub synth_ladder_oversample: bool,
     /// `SynthLayer::fw_osc_pre_filter` (the 0.25 oscillator constant at the filter input, as the
     /// firmware chain; opt-in D340). Default on since D363 (owner approval 2026-12-21).
     /// `--legacy-synth-osc-pre-filter` and `--legacy-all` turn it off; `--synth-osc-pre-filter`
@@ -832,16 +962,17 @@ pub struct FirmwareOptions {
     /// 2026-12-17 on oracle evidence only; `--legacy-synth-osc-env-morph` and `--legacy-all` turn it off).
     pub synth_osc_env_morph: bool,
     /// `--synth-knob-laws` / `--no-synth-knob-laws`: `SynthLayer::knob_laws` (the strip chain takes
-    /// the envelope rate indices straight from the stored knobs, `index = knob - 64`, VERIFIED
+    /// the envelope rate indices straight from the stored knobs, `index = knob - 64`, EMPIRICAL
     /// run; on by default since D57, off in `--legacy-all`).
+    /// No committed check repeats the run.
     pub synth_knob_laws: bool,
     /// `--synth-wave-bank`: `SynthLayer::wave_bank` (WAVE layers play the firmware stage `0x1247B6`
     /// on the strip chain; opt-in: every wave plays the one boot table, OQ22).
     pub synth_wave_bank: bool,
-    /// `--synth-fw-fm`: `SynthLayer::fw_fm_voice` (`Fm` layers play `fw_fm::FmVoice`, the firmware
-    /// stages `0x124269` / `0x12453F`, instead of the ASSUMED phase-modulation placeholder; opt-in,
-    /// D305: level and `x` (`DM(I2-5)`, re-examined but still `X_DEFAULT = 0.2`, see
-    /// `fw_fm/voice.rs`) are not validated against a hardware or LLE clip).
+    /// `SynthLayer::fw_fm_voice` (`Fm` layers play `fw_fm::FmVoice`, the firmware stages
+    /// `0x124269` / `0x12453F`, instead of the ASSUMED phase-modulation placeholder). On by default
+    /// since D1595 (opt-in D305); `--legacy-synth-fw-fm` and `--legacy-all` turn it off. ASSUMED:
+    /// level and `x` (`DM(I2-5)`, `X_DEFAULT = 0.2`, see `fw_fm/voice.rs`).
     pub synth_fw_fm: bool,
     /// `--synth-fm-phases`: `SynthLayer::fm_note_phases`, the DSP's note-on operator phases of
     /// the firmware FM voice (opt-in, needs `--synth-fw-fm`).
@@ -849,23 +980,35 @@ pub struct FirmwareOptions {
     /// `--sample-kernel key|ratio`: the `SAMPLES` oscillator picks its 12-tap kernel with the
     /// firmware key rule (`sinc::key_rule`; VERIFIED run and key field, D40) instead of the
     /// ASSUMED ratio rule. On by default; `ratio` (and `--legacy-all`) selects the old rule.
+    /// Checked by `tools/arm_sy_kernel_rule.py`.
     pub sample_kernel_key: bool,
-    /// `--sample-pitch fw|equal`: the `SAMPLES` oscillator step follows the firmware (the voice
-    /// cores' `FPACK` pitch entry and the ARM zone word, `sinc::step_join`; VERIFIED entry and
-    /// law, root and sample-rate fields ASSUMED). Off by default.
+    /// `--sample-pitch fw|equal`: the `SAMPLES` oscillator takes its zone, step, kernel key,
+    /// fine tune, Fast Atk start and glide / vibrato / Legato pitch from the firmware (VERIFIED,
+    /// `docs/research/sample-pitch-census.md`). Default since D1769; `equal`,
+    /// `--legacy-sample-pitch` and `--legacy-all` restore equal temperament.
+    /// Checked by `tests::step_join_matches_the_oracle_for_the_nine_notes`.
     pub sample_pitch_fw: bool,
+    /// `--sample-unison-fw`: `SynthLayer::sample_unison_fw`, Unison on the sample's neighbouring
+    /// zones. Opt-in: the output side and the slot change are ASSUMED. Needs `sample_pitch_fw`.
+    pub sample_unison_fw: bool,
+    /// `--sample-octave-slots-fw`: `SynthLayer::sample_slots_fw`, Mono / Legato sample voices move
+    /// between four octave zones. Opt-in: the crossfade is ASSUMED. Needs `sample_pitch_fw`.
+    pub sample_slots_fw: bool,
     /// `--sample-deemphasis`: the `SAMPLES` oscillator plays each stroke through the SY unpacker's
     /// 1-pole tail filter (`cbin::sample_tail`, VERIFIED; D1317). On by default since D1314b.
+    /// Checked by `tests::the_pairs_are_the_arm_literal_pool`.
     pub sample_deemphasis: bool,
     /// `--firmware-synth-velocity` / `--legacy-synth-velocity`: `SynthLayer::firmware_velocity` (amp
-    /// and filter-envelope velocity laws of the ORG core 2 pass, VERIFIED against `sharc-org`; file
-    /// bits VERIFIED by the program recall, the multiply inside the voice ASSUMED). On by default
+    /// and filter-envelope velocity laws of the ORG core 2 pass, EMPIRICAL against `sharc-org`; file
+    /// bits EMPIRICAL by the program recall, the multiply inside the voice ASSUMED). On by default
     /// since D142 (owner approval 2026-11-17); `--legacy-synth-velocity` and `--legacy-all` turn it off.
+    /// No committed check compares the engine with `sharc-org`.
     pub synth_velocity_fw: bool,
     /// `--firmware-routing` / `--legacy-routing`: section / layer enables and per-layer KB zones
     /// as the program stores them ([`FirmwareRouting`]). On by default since D73: the zone key
     /// ranges (D22 criterion 2, `zone-key-ranges.md`) and the loader's layer enable rule
     /// (`engine-routing.md` s7) are VERIFIED. `--legacy-routing` and `--legacy-all` turn it off.
+    /// Checked by `tools/arm_zone_map.py`, `tools/arm_program_routing.py`.
     pub firmware_routing: bool,
     /// `--amp-path engine|firmware`: `FirmwareFx::amp` on every chain (`None` = the engine default,
     /// firmware drive stage on; `Some(false)` = engine drive and RBJ cabinet).
@@ -889,6 +1032,7 @@ pub struct FirmwareOptions {
     pub leslie_ring: crate::fx::RingAdvance,
     /// `--leslie-drive boot|program`: `program` writes the program's Leslie drive into the drive
     /// words of the firmware Leslie as the ARM does (VERIFIED words; default `boot` = 0).
+    /// Checked by `tests::the_drive_words_match_the_oracle_for_2000_calls`.
     pub leslie_drive: bool,
     /// `--leslie-bus firmware|engine`: the firmware Leslie on the `TO ROTARY` bus of the Piano and
     /// Synth layers, with the ring, gain and drive options above. Independent of `--leslie`
@@ -912,6 +1056,7 @@ impl Default for FirmwareOptions {
             b3_wheel_law: None,
             b3_key_weights: None,
             b3_percussion_weights: None,
+            sample_voice_eq: None,
             pipe_steps: None,
             vox_vibrato_program: Some(true),
             vox_key_queue: None,
@@ -920,6 +1065,8 @@ impl Default for FirmwareOptions {
             b3_bass_exact: None,
             b3_bass_leak: None,
             percussion_b3_only: None,
+            b3_percussion_soft_dry: true,
+            leslie_rotor_period: true,
             b3_percussion_gain: Some(true),
             b3_percussion_envelope: Some(true),
             b3_processor: None,
@@ -927,6 +1074,7 @@ impl Default for FirmwareOptions {
             b3_voice_alloc: None,
             pipe2_wave: None,
             b3_scanner: None,
+            b3_scanner_only: None,
             farfisa_vibrato: None,
             pipe_vibrato: None,
             fx: FirmwareFx::DEFAULT,
@@ -935,24 +1083,30 @@ impl Default for FirmwareOptions {
             piano_touch: true,
             piano_slew: false,
             piano_dyn_comp: false,
-            piano_dyn_comp_law: false,
+            piano_dyn_comp_law: true,
             piano_extra_mute: false,
-            piano_harpsichord_touch: false,
+            piano_harpsichord_touch: true,
             piano_soft_release: false,
             piano_string_res_gate: false,
             piano_release_time: false,
             piano_half_pedal: false,
             piano_shaped_release: false,
+            piano_clav_release: true,
+            piano_resonance_voices: false,
             piano_deemphasis: false,
             velocity_curves: false,
             program_transpose: true,
+            tap_tempo: true,
             master_stage: false,
             output_limiter: true,
+            master_volume_smooth: true,
             master_compressor: false,
             piano_key_up: false,
+            piano_hold_decay: true,
             piano_stream_edges: true,
             sustain_hold: false,
             synth_restrike: false,
+            pedal_follows_panel: false,
             piano_unison: false,
             piano_type_gating: false,
             piano_pedal_voices: true,
@@ -966,9 +1120,11 @@ impl Default for FirmwareOptions {
             piano_string_res: false,
             salamander_pedal_noise: false,
             piano_chain_scale: false,
-            piano_fx1: false,
+            piano_fx1: true,
+            piano_fx1_front: false,
             piano_smp_ring: false,
-            sample_loop_fw: false,
+            sample_loop_fw: true,
+            sample_string_release: false,
             piano_layer_law: true,
             fx_defaults: false,
             fx_defaults_reset: false,
@@ -981,6 +1137,7 @@ impl Default for FirmwareOptions {
             zone_transposed_key: false,
             program_fx_global: false,
             program_performance: false,
+            program_kb_hold: true,
             firmware_morph: true,
             arp_firmware: true,
             arp_firmware_gate: true,
@@ -993,7 +1150,7 @@ impl Default for FirmwareOptions {
             synth_fw_resonance: true,
             synth_res_smooth: true,
             synth_pure_waves: true,
-            synth_stage3: false,
+            synth_stage3: true,
             synth_knob_words: true,
             synth_fm_unison: false,
             synth_fixed_osc_ctrl: true,
@@ -1001,18 +1158,28 @@ impl Default for FirmwareOptions {
             synth_osc_ctrl_env_velocity: true,
             synth_octave_limit: false,
             organ_octave_limit: true,
-            pipe_velocity: false,
-            b3_chain_swell: false,
+            pipe_velocity: true,
+            b3_chain_swell: true,
             piano_octave_limit: true,
             synth_arp_range_law: true,
-            synth_arp_step_law: false,
+            synth_arp_step_law: true,
+            synth_arp_late_key: true,
             synth_arp_accent_law: true,
+            synth_gate_pattern_start: true,
             synth_glide_law: true,
-            synth_fw_voice_pool: false,
+            synth_fw_voice_pool: true,
+            synth_sample_silence: true,
             synth_mono_return_law: true,
-            synth_vibrato_law: false,
+            synth_mono_hold_window: true,
+            sample_zone_fw: true,
+            seamless_sound_change: true,
+            synth_vibrato_law: true,
             synth_stage_unison: false,
+            legacy_synth_stage_unison: false,
             synth_unison_sync: false,
+            synth_drive_filter_off: false,
+            synth_filter_2f: false,
+            synth_osc_stage_rate: false,
             synth_layer_pan: false,
             synth_fw_shape: false,
             synth_fw_rare_waves: false,
@@ -1023,12 +1190,14 @@ impl Default for FirmwareOptions {
             synth_fw_env_law: false,
             synth_fw_env_law_ladder: true,
             synth_fw_lfo_law: true,
-            synth_lfo_unipolar: false,
-            synth_fw_lfo_gen: false,
-            synth_filter_drive: false,
+            synth_lfo_unipolar: true,
+            synth_fw_lfo_gen: true,
+            synth_lfo_clock: false,
+            synth_filter_drive: true,
             synth_ladder_law: true,
             synth_ladder_rate: true,
             synth_legacy_ladder_step: false,
+            synth_ladder_oversample: false,
             synth_osc_pre_filter: true,
             synth_fw_adr_law: false,
             synth_noise_row_oracle: false,
@@ -1036,17 +1205,19 @@ impl Default for FirmwareOptions {
             synth_osc_env_morph: true,
             synth_knob_laws: true,
             synth_wave_bank: false,
-            synth_fw_fm: false,
+            synth_fw_fm: true,
             synth_fm_phases: false,
             sample_kernel_key: true,
-            sample_pitch_fw: false,
+            sample_pitch_fw: true,
+            sample_unison_fw: false,
+            sample_slots_fw: false,
             sample_deemphasis: true,
             synth_velocity_fw: true,
             firmware_routing: true,
             amp_path: None,
             legacy_pump: false,
             rotary_drive: RotaryDrive::Engine,
-            organ_level: OutputLevel::ModelDefault,
+            organ_level: OutputLevel::Chain,
             leslie_firmware: false,
             leslie_gain_mdb: 0,
             leslie_ring: crate::fx::RingAdvance::ADVANCE,
@@ -1081,6 +1252,7 @@ impl FirmwareOptions {
             synth_res_smooth: false,
             synth_pure_waves: false,
             synth_stage3: false,
+            synth_fw_fm: false,
             synth_knob_words: false,
             synth_fm_unison: false,
             synth_fixed_osc_ctrl: false,
@@ -1089,17 +1261,32 @@ impl FirmwareOptions {
             synth_octave_limit: false,
             organ_octave_limit: false,
             pipe_velocity: false,
+            piano_fx1: false,
+            piano_fx1_front: false,
+            organ_level: OutputLevel::ModelDefault,
             b3_chain_swell: false,
             piano_octave_limit: false,
             synth_arp_range_law: false,
+            b3_percussion_soft_dry: false,
+            leslie_rotor_period: false,
             synth_arp_step_law: false,
+            synth_arp_late_key: false,
             synth_arp_accent_law: false,
+            synth_gate_pattern_start: false,
             synth_glide_law: false,
             synth_fw_voice_pool: false,
+            synth_sample_silence: false,
             synth_mono_return_law: false,
+            synth_mono_hold_window: false,
+            sample_zone_fw: false,
+            seamless_sound_change: false,
             synth_vibrato_law: false,
             synth_stage_unison: false,
+            legacy_synth_stage_unison: true,
             synth_unison_sync: false,
+            synth_drive_filter_off: false,
+            synth_filter_2f: false,
+            synth_osc_stage_rate: false,
             synth_layer_pan: false,
             synth_fw_shape: false,
             synth_fw_rare_waves: false,
@@ -1112,10 +1299,12 @@ impl FirmwareOptions {
             synth_fw_lfo_law: false,
             synth_lfo_unipolar: false,
             synth_fw_lfo_gen: false,
+            synth_lfo_clock: false,
             synth_filter_drive: false,
             synth_ladder_law: false,
             synth_ladder_rate: false,
             synth_legacy_ladder_step: false,
+            synth_ladder_oversample: false,
             synth_osc_pre_filter: false,
             synth_fw_adr_law: false,
             synth_noise_row_oracle: false,
@@ -1129,6 +1318,7 @@ impl FirmwareOptions {
             pedal_cc64: false,
             control_laws: ControlLaws::OFF,
             program_transpose: false,
+            tap_tempo: false,
             piano_soft_pedal: false,
             piano_pedal_restrike: false,
             legacy_vox: true,
@@ -1144,17 +1334,26 @@ impl FirmwareOptions {
             zone_transposed_key: false,
             program_fx_global: false,
             program_performance: false,
+            program_kb_hold: false,
             vox_key_queue: Some(false),
             firmware_morph: false,
             arp_firmware: false,
             arp_firmware_gate: false,
             piano_stream_edges: false,
+            piano_dyn_comp_law: false,
+            piano_key_up: false,
+            piano_clav_release: false,
+            piano_hold_decay: false,
+            piano_harpsichord_touch: false,
             sample_deemphasis: false,
+            sample_pitch_fw: false,
+            sample_loop_fw: false,
             pipe2_wave: Some(false),
             sample_kernel_key: false,
             firmware_routing: false,
             fx: FirmwareFx::LEGACY,
             output_limiter: false,
+            master_volume_smooth: false,
             ..Self::default()
         }
     }
@@ -1171,6 +1370,7 @@ impl FirmwareOptions {
             b3_wheel_law: None,
             b3_key_weights: None,
             b3_percussion_weights: None,
+            sample_voice_eq: None,
             pipe_steps: None,
             vox_vibrato_program: Some(true),
             vox_key_queue: None,
@@ -1179,6 +1379,8 @@ impl FirmwareOptions {
             b3_bass_exact: None,
             b3_bass_leak: None,
             percussion_b3_only: None,
+            b3_percussion_soft_dry: true,
+            leslie_rotor_period: true,
             b3_percussion_gain: Some(true),
             b3_percussion_envelope: Some(true),
             b3_processor: None,
@@ -1186,6 +1388,7 @@ impl FirmwareOptions {
             b3_voice_alloc: None,
             pipe2_wave: None,
             b3_scanner: None,
+            b3_scanner_only: None,
             farfisa_vibrato: None,
             pipe_vibrato: None,
             fx: FirmwareFx::ALL,
@@ -1194,25 +1397,31 @@ impl FirmwareOptions {
             piano_touch: true,
             piano_slew: false,
             piano_dyn_comp: false,
-            piano_dyn_comp_law: false,
+            piano_dyn_comp_law: true,
             piano_extra_mute: false,
-            piano_harpsichord_touch: false,
+            piano_harpsichord_touch: true,
             piano_soft_release: false,
             piano_string_res_gate: false,
             piano_release_time: false,
             piano_half_pedal: false,
             piano_shaped_release: false,
+            piano_clav_release: true,
+            piano_resonance_voices: false,
             piano_deemphasis: false,
             velocity_curves: false,
             program_transpose: true,
+            tap_tempo: true,
             master_stage: false,
             // not a firmware behaviour, so --firmware-all keeps it
             output_limiter: true,
+            master_volume_smooth: true,
             master_compressor: false,
             piano_key_up: false,
+            piano_hold_decay: true,
             piano_stream_edges: true,
             sustain_hold: false,
             synth_restrike: false,
+            pedal_follows_panel: false,
             piano_unison: false,
             piano_type_gating: false,
             piano_pedal_voices: true,
@@ -1226,9 +1435,11 @@ impl FirmwareOptions {
             piano_string_res: false,
             salamander_pedal_noise: false,
             piano_chain_scale: false,
-            piano_fx1: false,
+            piano_fx1: true,
+            piano_fx1_front: false,
             piano_smp_ring: false,
-            sample_loop_fw: false,
+            sample_loop_fw: true,
+            sample_string_release: false,
             piano_layer_law: true,
             fx_defaults: false,
             fx_defaults_reset: false,
@@ -1241,6 +1452,7 @@ impl FirmwareOptions {
             zone_transposed_key: false,
             program_fx_global: false,
             program_performance: false,
+            program_kb_hold: true,
             firmware_morph: true,
             arp_firmware: true,
             arp_firmware_gate: true,
@@ -1253,7 +1465,7 @@ impl FirmwareOptions {
             synth_fw_resonance: true,
             synth_res_smooth: true,
             synth_pure_waves: true,
-            synth_stage3: false,
+            synth_stage3: true,
             synth_knob_words: true,
             synth_fm_unison: false,
             synth_fixed_osc_ctrl: true,
@@ -1261,18 +1473,28 @@ impl FirmwareOptions {
             synth_osc_ctrl_env_velocity: true,
             synth_octave_limit: false,
             organ_octave_limit: true,
-            pipe_velocity: false,
-            b3_chain_swell: false,
+            pipe_velocity: true,
+            b3_chain_swell: true,
             piano_octave_limit: true,
             synth_arp_range_law: true,
-            synth_arp_step_law: false,
+            synth_arp_step_law: true,
+            synth_arp_late_key: true,
             synth_arp_accent_law: true,
+            synth_gate_pattern_start: true,
             synth_glide_law: true,
-            synth_fw_voice_pool: false,
+            synth_fw_voice_pool: true,
+            synth_sample_silence: true,
             synth_mono_return_law: true,
-            synth_vibrato_law: false,
+            synth_mono_hold_window: true,
+            sample_zone_fw: true,
+            seamless_sound_change: true,
+            synth_vibrato_law: true,
             synth_stage_unison: false,
+            legacy_synth_stage_unison: false,
             synth_unison_sync: false,
+            synth_drive_filter_off: false,
+            synth_filter_2f: false,
+            synth_osc_stage_rate: false,
             synth_layer_pan: false,
             synth_fw_shape: false,
             synth_fw_rare_waves: false,
@@ -1283,12 +1505,14 @@ impl FirmwareOptions {
             synth_fw_env_law: false,
             synth_fw_env_law_ladder: true,
             synth_fw_lfo_law: true,
-            synth_lfo_unipolar: false,
-            synth_fw_lfo_gen: false,
-            synth_filter_drive: false,
+            synth_lfo_unipolar: true,
+            synth_fw_lfo_gen: true,
+            synth_lfo_clock: false,
+            synth_filter_drive: true,
             synth_ladder_law: true,
             synth_ladder_rate: true,
             synth_legacy_ladder_step: false,
+            synth_ladder_oversample: false,
             synth_osc_pre_filter: true,
             synth_fw_adr_law: false,
             synth_noise_row_oracle: false,
@@ -1296,17 +1520,19 @@ impl FirmwareOptions {
             synth_osc_env_morph: true,
             synth_knob_laws: true,
             synth_wave_bank: false,
-            synth_fw_fm: false,
+            synth_fw_fm: true,
             synth_fm_phases: false,
             sample_kernel_key: true,
-            sample_pitch_fw: false,
+            sample_pitch_fw: true,
+            sample_unison_fw: false,
+            sample_slots_fw: false,
             sample_deemphasis: true,
             synth_velocity_fw: true,
             firmware_routing: true,
             amp_path: None,
             legacy_pump: false,
             rotary_drive: RotaryDrive::Engine,
-            organ_level: OutputLevel::ModelDefault,
+            organ_level: OutputLevel::Chain,
             leslie_firmware: false,
             leslie_gain_mdb: 0,
             leslie_ring: crate::fx::RingAdvance::ADVANCE,
@@ -1396,6 +1622,23 @@ impl FirmwareOptions {
                 },
             );
         }
+        if let Some(v) = value("--sample-voice-eq") {
+            o.sample_voice_eq = Some(parse_on_off("--sample-voice-eq", v)?);
+            if o.sample_voice_eq == Some(true) && !crate::synth::sample_eq_status()? {
+                return Err(
+                    "--sample-voice-eq on needs NS4_WAVE_TABLES (an OS update file)".into(),
+                );
+            }
+        } else if has("--sample-voice-eq") {
+            return Err("--sample-voice-eq needs on or off".into());
+        }
+        if o.sample_voice_eq.is_none() {
+            o.sample_voice_eq = crate::render_opts_sample_eq::default_sample_voice_eq(
+                has("--legacy-all"),
+                wave_tables_env,
+                || matches!(crate::synth::sample_eq_status_of(wave_tables_env), Ok(true)),
+            );
+        }
         if let Some(v) = value("--b3-percussion-weights") {
             o.b3_percussion_weights = Some(parse_on_off("--b3-percussion-weights", v)?);
             if o.b3_percussion_weights == Some(true) && !crate::organ::b3_perc_weights_status()? {
@@ -1475,6 +1718,10 @@ impl FirmwareOptions {
         if let Some(v) = value("--b3-bass-leak") {
             o.b3_bass_leak = Some(parse_on_off("--b3-bass-leak", v)?);
         }
+        // the spelling of D1578a, from before the default: `off` is the legacy opt-out
+        if let Some(v) = value("--b3-percussion-soft-dry") {
+            o.b3_percussion_soft_dry = parse_on_off("--b3-percussion-soft-dry", v)?;
+        }
         if let Some(v) = value("--percussion-b3-only") {
             o.percussion_b3_only = Some(parse_on_off("--percussion-b3-only", v)?);
         }
@@ -1483,6 +1730,27 @@ impl FirmwareOptions {
             if o.pipe2_wave == Some(true) && !crate::organ::pipe2_wave_status()? {
                 return Err("--pipe2-wave on needs NS4_WAVE_TABLES (the OS update file)".into());
             }
+        }
+        if let Some(v) = value("--b3-scanner-only") {
+            o.b3_scanner_only = Some(parse_on_off("--b3-scanner-only", v)?);
+            if o.b3_scanner_only == Some(true) {
+                // a named but unusable OS update file is an error; an unset variable is not
+                crate::organ::b3_bass_firmware_status()?;
+            }
+        }
+        // D1827: the scanner sections are the default wherever `NS4_WAVE_TABLES` names a readable
+        // file; `--b3-scanner-only off` and `--legacy-all` keep the native scanner.
+        if o.b3_scanner_only.is_none() {
+            o.b3_scanner_only = crate::render_opts_organ_click::default_with_image(
+                has("--legacy-all"),
+                wave_tables_env,
+                || {
+                    matches!(
+                        crate::organ::b3_bass_firmware_status_of(wave_tables_env),
+                        Ok(true)
+                    )
+                },
+            );
         }
         if let Some(v) = value("--b3-scanner") {
             o.b3_scanner = Some(parse_on_off("--b3-scanner", v)?);
@@ -1544,6 +1812,9 @@ impl FirmwareOptions {
         if has("--legacy-program-transpose") {
             o.program_transpose = false;
         }
+        if has("--legacy-tap-tempo") {
+            o.tap_tempo = false;
+        }
         o.piano_dyn_comp |= has("--firmware-piano-dyn-comp");
         o.piano_dyn_comp_law |= has("--firmware-piano-dyn-comp-law");
         o.piano_extra_mute |= has("--firmware-piano-extra-mute");
@@ -1558,6 +1829,10 @@ impl FirmwareOptions {
             // as for the velocity curves: an unusable named file is an error
             crate::piano::shaped_release::shaped_release_status()?;
         }
+        if has("--firmware-piano-resonance-voices") {
+            o.piano_resonance_voices = true;
+            crate::piano::resonance_voices::resonance_voices_status()?;
+        }
         if has("--firmware-velocity-curves") {
             o.velocity_curves = true;
             // a named but unusable OS update file is an error; an unset variable is not (the
@@ -1565,8 +1840,14 @@ impl FirmwareOptions {
             crate::engine::fw_velocity_curves::velocity_curves_status()?;
         }
         o.master_stage |= has("--firmware-master-stage");
+        if has("--legacy-leslie-rotor-period") {
+            o.leslie_rotor_period = false;
+        }
         if has("--legacy-output-limiter") {
             o.output_limiter = false;
+        }
+        if has("--legacy-master-volume-step") {
+            o.master_volume_smooth = false;
         }
         o.master_compressor |= has("--firmware-master-compressor");
         o.piano_key_up |= has("--piano-keyup-fw");
@@ -1574,6 +1855,7 @@ impl FirmwareOptions {
         o.piano_stream_edges |= has("--piano-stream-edges");
         o.sustain_hold |= has("--firmware-sustain-hold");
         o.synth_restrike |= has("--firmware-synth-restrike");
+        o.pedal_follows_panel |= has("--pedal-follows-panel");
         o.piano_type_gating |= has("--piano-type-gating");
         o.piano_pedal_voices |= has("--firmware-piano-pedal-voices");
         if has("--legacy-piano-pedal-voices") {
@@ -1603,9 +1885,14 @@ impl FirmwareOptions {
         o.piano_string_res |= has("--firmware-piano-string-res");
         o.salamander_pedal_noise |= has("--salamander-pedal-noise");
         o.piano_fx1 |= has("--firmware-piano-fx1");
-        o.piano_chain_scale |= has("--firmware-piano-chain") || o.piano_fx1;
+        o.piano_fx1_front |= has("--piano-fx1-front");
+        o.piano_chain_scale |= has("--firmware-piano-chain");
         o.piano_smp_ring |= has("--piano-smp-ring");
         o.sample_loop_fw |= has("--sample-loop-fw");
+        if has("--legacy-sample-loop") {
+            o.sample_loop_fw = false;
+        }
+        o.sample_string_release |= has("--sample-string-release");
         o.piano_layer_law |= has("--firmware-piano-layer-law");
         if has("--legacy-piano-layer-law") {
             o.piano_layer_law = false;
@@ -1675,12 +1962,41 @@ impl FirmwareOptions {
         o.pipe_velocity |= has("--firmware-pipe-velocity");
         o.b3_chain_swell |= has("--firmware-b3-chain-swell");
         o.synth_arp_range_law |= has("--synth-arp-range-law");
+        if has("--legacy-synth-arp-step-law") || has("--legacy-arp") {
+            o.synth_arp_step_law = false;
+        }
         o.synth_arp_step_law |= has("--synth-arp-step-law");
+        o.synth_arp_late_key |= has("--synth-arp-late-key");
+        if has("--legacy-synth-arp-late-key") {
+            o.synth_arp_late_key = false;
+        }
         o.synth_fw_voice_pool |= has("--synth-fw-voice-pool");
         o.synth_mono_return_law |= has("--synth-mono-return-law");
         o.synth_vibrato_law |= has("--synth-vibrato-law");
-        o.synth_stage_unison |= has("--synth-stage-unison");
+        if has("--legacy-synth-stage-unison") {
+            o.synth_stage_unison = false;
+            o.legacy_synth_stage_unison = true;
+        }
+        o.synth_stage_unison |= has("--synth-stage-unison")
+            || crate::render_opts_organ_click::default_with_image(
+                o.legacy_synth_stage_unison,
+                wave_tables_env,
+                || {
+                    matches!(
+                        crate::synth::load_start_phases(wave_tables_env),
+                        Ok(Some(_))
+                    )
+                },
+            )
+            .is_some();
+        // naming both spellings: the opt-out wins
+        if has("--legacy-synth-stage-unison") {
+            o.synth_stage_unison = false;
+        }
         o.synth_unison_sync |= has("--synth-unison-sync");
+        o.synth_drive_filter_off |= has("--synth-drive-filter-off");
+        o.synth_filter_2f |= has("--synth-filter-2f");
+        o.synth_osc_stage_rate |= has("--synth-osc-stage-rate");
         o.synth_layer_pan |= has("--synth-layer-pan");
         if o.synth_stage_unison {
             // a named but unusable OS update file is an error, as for the WAVE tables; an unset
@@ -1690,6 +2006,7 @@ impl FirmwareOptions {
         o.synth_fw_shape |= has("--synth-fw-shape");
         o.synth_fw_rare_waves |= has("--synth-fw-rare-waves");
         o.synth_unison_weights |= has("--synth-unison-weights");
+        o.synth_ladder_oversample |= has("--synth-ladder-oversample");
         o.synth_fw_env_law |= has("--synth-fw-env-law");
         o.synth_fw_env_law_ladder |= has("--synth-fw-env-law-ladder");
         if has("--legacy-synth-fw-env-law-ladder") {
@@ -1698,10 +2015,12 @@ impl FirmwareOptions {
         o.synth_fw_lfo_law |= has("--synth-fw-lfo-law");
         o.synth_lfo_unipolar |= has("--synth-lfo-unipolar");
         o.synth_fw_lfo_gen |= has("--synth-fw-lfo-gen");
+        o.synth_lfo_clock |= has("--synth-lfo-clock");
         o.synth_filter_drive |= has("--synth-filter-drive");
-        if o.synth_filter_drive {
-            // as for the start phases: a named but unusable OS update file is an error, an unset
-            // variable is not (the Ladder24 gain stays 1)
+        if has("--synth-filter-drive") {
+            // as for the start phases: a named but unusable OS update file is an error for the
+            // explicit flag, an unset variable is not. The default (D1595) does not fail the parse:
+            // without a usable table the Ladder24 gain stays 1
             crate::synth::load_ladder_makeup(wave_tables_env)?;
         }
         if has("--legacy-synth-lfo-law") || has("--no-synth-fw-lfo-law") {
@@ -1807,9 +2126,14 @@ impl FirmwareOptions {
         if let Some(v) = value("--sample-kernel") {
             o.sample_kernel_key = parse_sample_kernel(v)?;
         }
+        if has("--legacy-sample-pitch") {
+            o.sample_pitch_fw = false;
+        }
         if let Some(v) = value("--sample-pitch") {
             o.sample_pitch_fw = parse_sample_pitch(v)?;
         }
+        o.sample_unison_fw |= has("--sample-unison-fw");
+        o.sample_slots_fw |= has("--sample-octave-slots-fw");
         o.sample_deemphasis |= has("--sample-deemphasis");
         o.firmware_routing |= has("--firmware-routing");
         if has("--legacy-routing") {
@@ -1830,7 +2154,6 @@ impl FirmwareOptions {
         }
         o.fx.mod1_unit_calls |= has("--mod1-unit-calls");
         o.fx.eq_synth_words |= has("--eq-synth-words");
-        o.fx.compressor_call_rate |= has("--fx-compressor-call-rate");
         o.fx.compressor_first |= has("--fx-compressor-first");
         // D380: the verified Mod 1 / Mod 2 laws are on in the engine default; `--legacy-mod-fx-laws`
         // restores the pre-D314 coefficients. The opt-in spelling `--mod-fx-laws` stays accepted.
@@ -1839,15 +2162,15 @@ impl FirmwareOptions {
             o.fx.mod_fx_laws = false;
         }
         o.fx.pump_clock_kbd_restart |= has("--pump-clock-kbd-restart");
+        o.fx.delay_fb_flam |= has("--fx-delay-fb-flam");
         o.fx.compressor_limiter |= has("--fx-compressor-limiter");
         o.fx.delay_line |= has("--fx-delay-line");
         o.fx.delay_bus_scale |= has("--fx-delay-bus-scale");
         o.fx.wah_ped_rest |= has("--fx-wah-ped-rest");
         o.fx.pump_ped |= has("--fx-pump-ped");
-        o.fx.delay_fb_space |= has("--fx-delay-fb-space");
-        o.fx.delay_fb_vibe |= has("--fx-delay-fb-vibe");
-        o.fx.delay_fb_flam |= has("--fx-delay-fb-flam");
-        o.fx.delay_fb_ens |= has("--fx-delay-fb-ens");
+        if has("--legacy-pump-pedal") {
+            o.fx.pump_ped = false;
+        }
         o.fx.delay_time_fade |= has("--fx-delay-time-fade");
         o.fx.delay_fb_unit_rate |= has("--fx-delay-fb-rate");
         if has(crate::render_opts_synth_cab::FLAG) {
@@ -1868,13 +2191,14 @@ impl FirmwareOptions {
         o.fx.mod2_fw_rate |= has("--fx-mod2-fw-rate");
         o.fx.mod2_variation_words |= has("--fx-mod2-variation-words");
         o.fx.mod2_unit_words |= has("--fx-mod2-unit-words");
-        o.fx.delay_fb_chorus |= has("--fx-delay-fb-chorus");
         o.fx.reverb_sharc_bounds |= has("--fx-reverb-sharc-bounds");
         o.apply_fx_flip_args(args);
         o.apply_flip_args(args);
         o.apply_ported_args(args);
         o.apply_reverb_words_args(args);
         o.apply_verified_args(args);
+        o.apply_batch2_args(args);
+        o.apply_level_args(args);
         o.fx.chorus_ext40 |= has("--chorus-ext40");
         if let Some(v) = value("--amp-path") {
             o.amp_path = Some(parse_amp_path(v)?);
@@ -1948,6 +2272,8 @@ impl FirmwareOptions {
             crate::render_opts_ported::write(&self.fx, &mut c.firmware_fx);
             // On in the engine default (D1314b): before `apply_mod1_clock` reads them.
             crate::render_opts_verified::write(&self.fx, &mut c.firmware_fx);
+            // On in the engine default (flip batch 2): the opt-outs have to switch them off.
+            crate::render_opts_batch2::write(&self.fx, &mut c.firmware_fx);
             c.apply_mod1_clock();
             // On in the engine default (D187): `--legacy-compressor-row` has to switch it off.
             c.firmware_fx.compressor_row = self.fx.compressor_row;
@@ -1955,6 +2281,8 @@ impl FirmwareOptions {
             c.firmware_fx.lp24 = self.fx.lp24;
             // On in the engine default (D380): `--legacy-mod-fx-laws` has to switch it off.
             c.firmware_fx.mod_fx_laws = self.fx.mod_fx_laws;
+            // On in the engine default (D1792): `--legacy-pump-pedal` has to switch it off.
+            c.firmware_fx.pump_ped = self.fx.pump_ped;
             // On in the engine default (D1208): `--legacy-clean-drive` has to switch it off.
             c.firmware_fx.clean_drive = self.fx.clean_drive;
             // On in the engine default (D1152): `--legacy-delay-fb-filter` has to switch it off.
@@ -1982,6 +2310,7 @@ impl FirmwareOptions {
         engine.piano_a.firmware_bus_scale = self.piano_bus_scale;
         engine.piano_b.firmware_bus_scale = self.piano_bus_scale;
         engine.firmware_program_transpose = self.program_transpose;
+        engine.pedals.triple.tap.legacy = !self.tap_tempo;
         engine.piano_a.firmware_touch = self.piano_touch;
         engine.piano_b.firmware_touch = self.piano_touch;
         engine.piano_a.firmware_slew = self.piano_slew;
@@ -1992,11 +2321,14 @@ impl FirmwareOptions {
         engine.set_firmware_velocity_curves(self.velocity_curves);
         engine.master_bus.firmware_output = self.master_stage;
         engine.master_bus.limiter = self.output_limiter;
+        engine.set_master_volume_smooth(self.master_volume_smooth);
         engine
             .master_bus
             .set_firmware_compressor_follow(self.master_compressor);
         engine.piano_a.firmware_key_up = self.piano_key_up;
         engine.piano_b.firmware_key_up = self.piano_key_up;
+        engine.piano_a.firmware_hold_decay = self.piano_hold_decay;
+        engine.piano_b.firmware_hold_decay = self.piano_hold_decay;
         engine.piano_a.firmware_unison = self.piano_unison;
         engine.piano_b.firmware_unison = self.piano_unison;
         crate::render_opts_piano_edges::apply_piano_stream_edges(engine, self.piano_stream_edges);
@@ -2004,6 +2336,7 @@ impl FirmwareOptions {
             engine,
             self.sustain_hold,
             self.synth_restrike,
+            self.pedal_follows_panel,
         );
         engine.piano_a.type_gating = self.piano_type_gating;
         engine.piano_b.type_gating = self.piano_type_gating;
@@ -2037,8 +2370,11 @@ impl FirmwareOptions {
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
+        crate::render_opts_piano_fx1::apply_piano_fx1_front(engine, self.piano_fx1_front);
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
+        crate::render_opts_sample_eq::apply_sample_voice_eq(engine, self.sample_voice_eq);
+        crate::render_opts_string_release::apply_string_release(engine, self.sample_string_release);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
         engine.piano_b.firmware_layer_law = self.piano_layer_law;
         engine.synth_layer_law = self.synth_layer_law;
@@ -2047,6 +2383,7 @@ impl FirmwareOptions {
         engine.zone_transposed_key = self.zone_transposed_key;
         engine.set_program_fx_global(self.program_fx_global);
         engine.set_program_performance(self.program_performance);
+        engine.set_program_kb_hold(self.program_kb_hold);
         engine.firmware_morph = self.firmware_morph;
         crate::render_opts_arp::apply_arp_firmware(
             engine,
@@ -2091,12 +2428,15 @@ impl FirmwareOptions {
         apply_b3_bass_exact(engine, self.b3_bass_exact);
         apply_b3_bass_leak(engine, self.b3_bass_leak);
         apply_percussion_b3_only(engine, self.percussion_b3_only);
+        apply_b3_percussion_soft_dry(engine, self.b3_percussion_soft_dry);
+        apply_leslie_rotor_period(engine, self.leslie_rotor_period);
         apply_b3_bass_processor(engine, self.b3_bass_processor);
         apply_b3_percussion_gain(engine, self.b3_percussion_gain);
         apply_b3_percussion_envelope(engine, self.b3_percussion_envelope);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
         apply_b3_voice_alloc(engine, self.b3_voice_alloc);
         apply_b3_scanner(engine, self.b3_scanner);
+        apply_b3_scanner_only(engine, self.b3_scanner_only);
         apply_farfisa_vibrato(engine, self.farfisa_vibrato);
         apply_pipe_vibrato(engine, self.pipe_vibrato);
         crate::render_opts_organ_click::apply_pipe2_wave(engine, self.pipe2_wave);
@@ -2152,6 +2492,7 @@ impl FirmwareOptions {
     pub fn apply_exact(&self, engine: &mut Stage4Engine) {
         let tone = self.tone_source.unwrap_or(ToneWheelSource::ModelDefault);
         let filter = self.filter_engine.unwrap_or(FilterEngine::Zdf);
+        engine.pedals.triple.tap.legacy = !self.tap_tempo;
         let chain = self.synth_chain.unwrap_or(SynthChain::FirmwareStrip);
         engine.organ_a.tonewheel_source = tone;
         engine.organ_b.tonewheel_source = tone;
@@ -2189,11 +2530,14 @@ impl FirmwareOptions {
         engine.set_firmware_velocity_curves(self.velocity_curves);
         engine.master_bus.firmware_output = self.master_stage;
         engine.master_bus.limiter = self.output_limiter;
+        engine.set_master_volume_smooth(self.master_volume_smooth);
         engine
             .master_bus
             .set_firmware_compressor_follow(self.master_compressor);
         engine.piano_a.firmware_key_up = self.piano_key_up;
         engine.piano_b.firmware_key_up = self.piano_key_up;
+        engine.piano_a.firmware_hold_decay = self.piano_hold_decay;
+        engine.piano_b.firmware_hold_decay = self.piano_hold_decay;
         engine.piano_a.firmware_unison = self.piano_unison;
         engine.piano_b.firmware_unison = self.piano_unison;
         crate::render_opts_piano_edges::apply_piano_stream_edges(engine, self.piano_stream_edges);
@@ -2201,6 +2545,7 @@ impl FirmwareOptions {
             engine,
             self.sustain_hold,
             self.synth_restrike,
+            self.pedal_follows_panel,
         );
         engine.piano_a.type_gating = self.piano_type_gating;
         engine.piano_b.type_gating = self.piano_type_gating;
@@ -2234,8 +2579,11 @@ impl FirmwareOptions {
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
+        crate::render_opts_piano_fx1::apply_piano_fx1_front(engine, self.piano_fx1_front);
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
+        crate::render_opts_sample_eq::apply_sample_voice_eq(engine, self.sample_voice_eq);
+        crate::render_opts_string_release::apply_string_release(engine, self.sample_string_release);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
         engine.piano_b.firmware_layer_law = self.piano_layer_law;
         engine.synth_layer_law = self.synth_layer_law;
@@ -2244,6 +2592,7 @@ impl FirmwareOptions {
         engine.zone_transposed_key = self.zone_transposed_key;
         engine.set_program_fx_global(self.program_fx_global);
         engine.set_program_performance(self.program_performance);
+        engine.set_program_kb_hold(self.program_kb_hold);
         engine.firmware_morph = self.firmware_morph;
         crate::render_opts_arp::apply_arp_firmware(
             engine,
@@ -2293,9 +2642,12 @@ impl FirmwareOptions {
         apply_b3_bass_exact(engine, self.b3_bass_exact);
         apply_b3_bass_leak(engine, Some(self.b3_bass_leak.unwrap_or(false)));
         apply_percussion_b3_only(engine, Some(self.percussion_b3_only.unwrap_or(false)));
+        apply_b3_percussion_soft_dry(engine, self.b3_percussion_soft_dry);
+        apply_leslie_rotor_period(engine, self.leslie_rotor_period);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
         apply_b3_voice_alloc(engine, Some(self.b3_voice_alloc.unwrap_or(false)));
         apply_b3_scanner(engine, Some(self.b3_scanner.unwrap_or(false)));
+        apply_b3_scanner_only(engine, Some(self.b3_scanner_only.unwrap_or(false)));
         apply_farfisa_vibrato(engine, Some(self.farfisa_vibrato.unwrap_or(false)));
         apply_pipe_vibrato(engine, Some(self.pipe_vibrato.unwrap_or(false)));
         crate::render_opts_organ_click::apply_pipe2_wave(
@@ -2418,6 +2770,14 @@ impl FirmwareOptions {
         engine.synth_a.sample_pitch_fw = self.sample_pitch_fw;
         engine.synth_b.sample_pitch_fw = self.sample_pitch_fw;
         engine.synth_c.sample_pitch_fw = self.sample_pitch_fw;
+        for s in [
+            &mut engine.synth_a,
+            &mut engine.synth_b,
+            &mut engine.synth_c,
+        ] {
+            s.sample_unison_fw = self.sample_unison_fw;
+            s.sample_slots_fw = self.sample_slots_fw;
+        }
         engine.synth_a.sample_deemphasis = self.sample_deemphasis;
         engine.synth_b.sample_deemphasis = self.sample_deemphasis;
         engine.synth_c.sample_deemphasis = self.sample_deemphasis;
@@ -2471,6 +2831,9 @@ impl FirmwareOptions {
         engine.synth_a.set_fw_lfo_gen(self.synth_fw_lfo_gen);
         engine.synth_b.set_fw_lfo_gen(self.synth_fw_lfo_gen);
         engine.synth_c.set_fw_lfo_gen(self.synth_fw_lfo_gen);
+        engine.synth_a.lfo_program_clock = self.synth_lfo_clock;
+        engine.synth_b.lfo_program_clock = self.synth_lfo_clock;
+        engine.synth_c.lfo_program_clock = self.synth_lfo_clock;
         engine.synth_c.fw_filter_drive = self.synth_filter_drive;
         engine.synth_a.fw_ladder_law = self.synth_ladder_law;
         engine.synth_b.fw_ladder_law = self.synth_ladder_law;
@@ -2478,6 +2841,9 @@ impl FirmwareOptions {
         engine.synth_a.fw_ladder_rate = self.synth_ladder_rate;
         engine.synth_b.fw_ladder_rate = self.synth_ladder_rate;
         engine.synth_c.fw_ladder_rate = self.synth_ladder_rate;
+        engine.synth_a.fw_ladder_oversample = self.synth_ladder_oversample;
+        engine.synth_b.fw_ladder_oversample = self.synth_ladder_oversample;
+        engine.synth_c.fw_ladder_oversample = self.synth_ladder_oversample;
         engine.synth_a.fw_ladder_host_rate = !self.synth_legacy_ladder_step;
         engine.synth_b.fw_ladder_host_rate = !self.synth_legacy_ladder_step;
         engine.synth_c.fw_ladder_host_rate = !self.synth_legacy_ladder_step;
@@ -2532,18 +2898,38 @@ impl FirmwareOptions {
         engine.synth_a.set_arp_step_law(self.synth_arp_step_law);
         engine.synth_b.set_arp_step_law(self.synth_arp_step_law);
         engine.synth_c.set_arp_step_law(self.synth_arp_step_law);
+        engine.synth_a.arp_late_key = self.synth_arp_late_key;
+        engine.synth_b.arp_late_key = self.synth_arp_late_key;
+        engine.synth_c.arp_late_key = self.synth_arp_late_key;
         engine.synth_a.arp_accent_law = self.synth_arp_accent_law;
         engine.synth_b.arp_accent_law = self.synth_arp_accent_law;
         engine.synth_c.arp_accent_law = self.synth_arp_accent_law;
+        engine.synth_a.gate_pattern_start = self.synth_gate_pattern_start;
+        engine.synth_b.gate_pattern_start = self.synth_gate_pattern_start;
+        engine.synth_c.gate_pattern_start = self.synth_gate_pattern_start;
         engine.synth_a.glide_law = self.synth_glide_law;
         engine.synth_b.glide_law = self.synth_glide_law;
         engine.synth_c.glide_law = self.synth_glide_law;
         engine.synth_a.set_fw_voice_pool(self.synth_fw_voice_pool);
         engine.synth_b.set_fw_voice_pool(self.synth_fw_voice_pool);
         engine.synth_c.set_fw_voice_pool(self.synth_fw_voice_pool);
+        engine.synth_a.sample_silence = self.synth_sample_silence;
+        engine.synth_b.sample_silence = self.synth_sample_silence;
+        engine.synth_c.sample_silence = self.synth_sample_silence;
         engine.synth_a.mono_return_law = self.synth_mono_return_law;
         engine.synth_b.mono_return_law = self.synth_mono_return_law;
         engine.synth_c.mono_return_law = self.synth_mono_return_law;
+        engine.synth_a.mono_hold_window = self.synth_mono_hold_window;
+        engine.synth_b.mono_hold_window = self.synth_mono_hold_window;
+        engine.synth_c.mono_hold_window = self.synth_mono_hold_window;
+        engine.synth_a.sample_zone_fw = self.sample_zone_fw;
+        engine.synth_b.sample_zone_fw = self.sample_zone_fw;
+        engine.synth_c.sample_zone_fw = self.sample_zone_fw;
+        engine.synth_a.cut_on_sound_change = !self.seamless_sound_change;
+        engine.synth_b.cut_on_sound_change = !self.seamless_sound_change;
+        engine.synth_c.cut_on_sound_change = !self.seamless_sound_change;
+        engine.piano_a.cut_on_sound_change = !self.seamless_sound_change;
+        engine.piano_b.cut_on_sound_change = !self.seamless_sound_change;
         engine.synth_a.fw_vibrato_law = self.synth_vibrato_law;
         engine.synth_b.fw_vibrato_law = self.synth_vibrato_law;
         engine.synth_c.fw_vibrato_law = self.synth_vibrato_law;
@@ -2551,8 +2937,17 @@ impl FirmwareOptions {
         engine.synth_b.stage_unison = self.synth_stage_unison;
         engine.synth_c.stage_unison = self.synth_stage_unison;
         engine.synth_a.unison_sync = self.synth_unison_sync;
+        engine.synth_a.fw_drive_filter_off = self.synth_drive_filter_off;
+        engine.synth_a.fw_filter_2f = self.synth_filter_2f;
         engine.synth_b.unison_sync = self.synth_unison_sync;
+        engine.synth_b.fw_drive_filter_off = self.synth_drive_filter_off;
+        engine.synth_b.fw_filter_2f = self.synth_filter_2f;
         engine.synth_c.unison_sync = self.synth_unison_sync;
+        engine.synth_c.fw_drive_filter_off = self.synth_drive_filter_off;
+        engine.synth_c.fw_filter_2f = self.synth_filter_2f;
+        engine.synth_a.fw_osc_stage_rate = self.synth_osc_stage_rate;
+        engine.synth_b.fw_osc_stage_rate = self.synth_osc_stage_rate;
+        engine.synth_c.fw_osc_stage_rate = self.synth_osc_stage_rate;
         engine.synth_a.layer_pan_law = self.synth_layer_pan;
         engine.synth_b.layer_pan_law = self.synth_layer_pan;
         engine.synth_c.layer_pan_law = self.synth_layer_pan;
@@ -2677,6 +3072,9 @@ impl FirmwareOptions {
         if let Some(b) = self.b3_scanner {
             parts.push(format!("b3-scanner={}", if b { "on" } else { "off" }));
         }
+        if let Some(b) = self.b3_scanner_only {
+            parts.push(format!("b3-scanner-only={}", if b { "on" } else { "off" }));
+        }
         if let Some(b) = self.b3_voice_alloc {
             parts.push(format!("b3-voice-alloc={}", if b { "on" } else { "off" }));
         }
@@ -2747,14 +3145,8 @@ impl FirmwareOptions {
         if self.piano_dyn_comp {
             parts.push("piano-dyn-comp".into());
         }
-        if self.piano_dyn_comp_law {
-            parts.push("piano-dyn-comp-law".into());
-        }
         if self.piano_extra_mute {
             parts.push("piano-extra-mute".into());
-        }
-        if self.piano_harpsichord_touch {
-            parts.push("piano-harpsichord-touch".into());
         }
         if self.piano_soft_release {
             parts.push("piano-soft-release".into());
@@ -2782,6 +3174,17 @@ impl FirmwareOptions {
                 "piano-shaped-release (no OS file: engine release)".into()
             });
         }
+        if self.piano_resonance_voices {
+            let loaded = matches!(
+                crate::piano::resonance_voices::resonance_voices_status(),
+                Ok(true)
+            );
+            parts.push(if loaded {
+                "piano-resonance-voices".into()
+            } else {
+                "piano-resonance-voices (no OS file: engine resonators)".into()
+            });
+        }
         if self.velocity_curves {
             let loaded = matches!(
                 crate::engine::fw_velocity_curves::velocity_curves_status(),
@@ -2796,8 +3199,20 @@ impl FirmwareOptions {
         if self.master_stage {
             parts.push("master-stage".into());
         }
+        if !self.leslie_rotor_period {
+            parts.push("legacy-leslie-rotor-period".into());
+        }
+        if self.piano_fx1_front {
+            parts.push("piano-fx1-front".into());
+        }
         if !self.output_limiter {
             parts.push("legacy-output-limiter".into());
+        }
+        if !self.tap_tempo {
+            parts.push("legacy-tap-tempo".into());
+        }
+        if !self.master_volume_smooth {
+            parts.push("legacy-master-volume-step".into());
         }
         if self.master_compressor {
             parts.push("master-compressor".into());
@@ -2829,6 +3244,7 @@ impl FirmwareOptions {
         for (on, name) in [
             (self.sustain_hold, "sustain-hold"),
             (self.synth_restrike, "synth-restrike"),
+            (self.pedal_follows_panel, "pedal-follows-panel"),
         ] {
             if on {
                 parts.push(name.into());
@@ -2876,14 +3292,17 @@ impl FirmwareOptions {
         if self.piano_chain_scale {
             parts.push("piano-chain".into());
         }
-        if self.piano_fx1 {
-            parts.push("piano-fx1".into());
-        }
         if self.piano_smp_ring {
             parts.push("piano-smp-ring".into());
         }
-        if self.sample_loop_fw {
-            parts.push("sample-loop-fw".into());
+        if !self.sample_loop_fw {
+            parts.push("legacy-sample-loop".into());
+        }
+        if let Some(on) = self.sample_voice_eq {
+            parts.push(format!("sample-voice-eq={}", if on { "on" } else { "off" }));
+        }
+        if self.sample_string_release {
+            parts.push("sample-string-release".into());
         }
         if !self.piano_layer_law {
             parts.push("legacy-piano-layer-law".into());
@@ -2945,17 +3364,8 @@ impl FirmwareOptions {
         if !self.synth_pure_waves {
             parts.push("legacy-pure-waves".into());
         }
-        if self.synth_stage3 {
-            parts.push("stage3".into());
-        }
         if self.synth_fm_unison {
             parts.push("fm-unison".into());
-        }
-        if self.pipe_velocity {
-            parts.push("pipe-velocity".into());
-        }
-        if self.b3_chain_swell {
-            parts.push("b3-chain-swell".into());
         }
         if self.synth_octave_limit {
             parts.push("octave-limit".into());
@@ -2963,29 +3373,38 @@ impl FirmwareOptions {
         if self.synth_fw_cutoff {
             parts.push("fw-cutoff".into());
         }
-        if self.synth_arp_step_law {
-            parts.push("arp-step-law".into());
+        if !self.synth_arp_step_law && self.arp_firmware {
+            parts.push("legacy-synth-arp-step-law".into());
+        }
+        if !self.synth_arp_late_key && self.synth_arp_step_law {
+            parts.push("legacy-synth-arp-late-key".into());
         }
         if self.synth_stage_unison {
             parts.push("stage-unison".into());
         }
+        if self.synth_osc_stage_rate {
+            parts.push("osc-stage-rate".into());
+        }
         if self.synth_unison_sync {
             parts.push("unison-sync".into());
+        }
+        if self.synth_drive_filter_off {
+            parts.push("drive-filter-off".into());
+        }
+        if self.synth_filter_2f {
+            parts.push("filter-2f".into());
         }
         if self.synth_layer_pan {
             parts.push("layer-pan".into());
         }
+        if self.legacy_synth_stage_unison {
+            parts.push("legacy-synth-stage-unison".into());
+        }
         if self.synth_fw_shape {
             parts.push("fw-shape".into());
         }
-        if self.synth_fw_voice_pool {
-            parts.push("fw-voice-pool".into());
-        }
         if self.synth_fw_rare_waves {
             parts.push("fw-rare-waves".into());
-        }
-        if self.synth_vibrato_law {
-            parts.push("vibrato-law".into());
         }
         if self.synth_filter_gain {
             parts.push("filter-gain".into());
@@ -2996,14 +3415,8 @@ impl FirmwareOptions {
         if !self.synth_fw_env_law_ladder {
             parts.push("legacy-fw-env-law-ladder".into());
         }
-        if self.synth_lfo_unipolar {
-            parts.push("lfo-unipolar".into());
-        }
-        if self.synth_fw_lfo_gen {
-            parts.push("fw-lfo-gen".into());
-        }
-        if self.synth_filter_drive {
-            parts.push("filter-drive".into());
+        if self.synth_lfo_clock {
+            parts.push("synth-lfo-clock".into());
         }
         if !self.synth_fw_lfo_law {
             parts.push("legacy-lfo-law".into());
@@ -3013,6 +3426,9 @@ impl FirmwareOptions {
         }
         if !self.synth_ladder_rate {
             parts.push("legacy-ladder-rate".into());
+        }
+        if self.synth_ladder_oversample {
+            parts.push("ladder-oversample".into());
         }
         if self.synth_legacy_ladder_step {
             parts.push("legacy-ladder-step".into());
@@ -3044,9 +3460,6 @@ impl FirmwareOptions {
         if self.synth_wave_bank {
             parts.push("wave-bank".into());
         }
-        if self.synth_fw_fm {
-            parts.push("fw-fm".into());
-        }
         if self.synth_fm_phases {
             parts.push("fm-phases".into());
         }
@@ -3072,8 +3485,14 @@ impl FirmwareOptions {
         if !self.sample_kernel_key {
             parts.push("sample-kernel=ratio".into());
         }
-        if self.sample_pitch_fw {
-            parts.push("sample-pitch=fw".into());
+        if !self.sample_pitch_fw {
+            parts.push("sample-pitch=equal".into());
+        }
+        if self.sample_unison_fw {
+            parts.push("sample-unison-fw".into());
+        }
+        if self.sample_slots_fw {
+            parts.push("sample-octave-slots-fw".into());
         }
         if self.legacy_pump {
             parts.push("legacy-pump".into());
@@ -3111,8 +3530,13 @@ impl FirmwareOptions {
         {
             parts.push("legacy-clean-drive".into());
         }
-        if self.fx.delay_loop_latency {
-            parts.push("fx-delay-loop-latency".into());
+        if !self.fx.pump_ped
+            && FirmwareFx::DEFAULT.pump_ped
+            && !parts
+                .iter()
+                .any(|p| p == "legacy-fx-ports" || p == "legacy-mod2")
+        {
+            parts.push("legacy-pump-pedal".into());
         }
         if self.fx.delay_loop_latency_units {
             parts.push("fx-delay-loop-latency-units".into());
@@ -3124,20 +3548,12 @@ impl FirmwareOptions {
             (self.fx.delay_line, "fx-delay-line"),
             (self.fx.delay_bus_scale, "fx-delay-bus-scale"),
             (self.fx.wah_ped_rest, "fx-wah-ped-rest"),
-            (self.fx.pump_ped, "fx-pump-ped"),
-            (self.fx.delay_fb_space, "fx-delay-fb-space"),
-            (self.fx.delay_fb_vibe, "fx-delay-fb-vibe"),
             (self.fx.delay_fb_flam, "fx-delay-fb-flam"),
-            (self.fx.delay_fb_ens, "fx-delay-fb-ens"),
             (self.fx.delay_time_fade, "fx-delay-time-fade"),
             (self.fx.synth_cab, "fx-synth-cab"),
             (self.fx.delay_analog_fw, "fx-delay-analog"),
             (self.fx.to_rotary_no_drive, "fx-to-rotary-bypass"),
             (self.fx.eq_synth_words, "eq-synth-words"),
-            (self.fx.compressor_call_rate, "fx-compressor-call-rate"),
-            (self.fx.mod2_fw_rate, "fx-mod2-fw-rate"),
-            (self.fx.mod2_unit_words, "fx-mod2-unit-words"),
-            (self.fx.delay_fb_chorus, "fx-delay-fb-chorus"),
             (self.fx.reverb_sharc_bounds, "fx-reverb-sharc-bounds"),
         ] {
             if on {
@@ -3149,6 +3565,8 @@ impl FirmwareOptions {
         crate::render_opts_ported::summarize(self, &mut parts);
         crate::render_opts_reverb::summarize(&self.fx, &mut parts);
         crate::render_opts_verified::summarize(self, &mut parts);
+        crate::render_opts_batch2::summarize(self, &mut parts);
+        crate::render_opts_level::summarize(self, &mut parts);
         if self.fx.chorus_ext40 {
             parts.push("chorus-ext40".into());
         }
@@ -3157,9 +3575,6 @@ impl FirmwareOptions {
         }
         if self.rotary_drive != RotaryDrive::Engine {
             parts.push(format!("rotary={:?}", self.rotary_drive));
-        }
-        if self.organ_level != OutputLevel::ModelDefault {
-            parts.push(format!("organ-level={:?}", self.organ_level));
         }
         if parts.is_empty() {
             "defaults".into()
@@ -3244,6 +3659,46 @@ mod tests {
 
     fn from_args_no_env(a: &[String]) -> Result<FirmwareOptions, String> {
         FirmwareOptions::from_args_with_env(a, None)
+    }
+
+    #[test]
+    fn the_filter_2f_flag_is_opt_in_and_reaches_the_three_synth_layers() {
+        assert!(!from_args_no_env(&[]).unwrap().synth_filter_2f);
+        assert!(!FirmwareOptions::firmware_all().synth_filter_2f);
+        let o = from_args_no_env(&args(&["--synth-filter-2f"])).unwrap();
+        assert!(o.summary().contains("filter-2f"));
+        let mut e = crate::engine::Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        for s in [&e.synth_a, &e.synth_b, &e.synth_c] {
+            assert!(s.fw_filter_2f);
+        }
+    }
+
+    #[test]
+    fn the_drive_filter_off_flag_is_opt_in_and_reaches_the_three_synth_layers() {
+        assert!(!from_args_no_env(&[]).unwrap().synth_drive_filter_off);
+        let all = from_args_no_env(&args(&["--firmware-all"])).unwrap();
+        assert!(!all.synth_drive_filter_off);
+        let o = from_args_no_env(&args(&["--synth-drive-filter-off"])).unwrap();
+        assert!(o.summary().contains("drive-filter-off"));
+        let mut e = crate::engine::Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        for s in [&e.synth_a, &e.synth_b, &e.synth_c] {
+            assert!(s.fw_drive_filter_off);
+        }
+    }
+
+    #[test]
+    fn the_osc_stage_rate_is_opt_in_and_reaches_every_layer() {
+        assert!(!FirmwareOptions::default().synth_osc_stage_rate);
+        assert!(!FirmwareOptions::firmware_all().synth_osc_stage_rate);
+        let o = from_args_no_env(&args(&["--synth-osc-stage-rate"])).unwrap();
+        assert!(o.synth_osc_stage_rate && o.summary().contains("osc-stage-rate"));
+        let mut e = crate::engine::Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        for l in [&e.synth_a, &e.synth_b, &e.synth_c] {
+            assert!(l.fw_osc_stage_rate);
+        }
     }
 
     #[test]
@@ -3418,7 +3873,12 @@ mod tests {
         let mut e = Stage4Engine::new(48_000.0);
         chain.apply_to(&mut e);
         assert!(e.piano_a.receiver_chain_scale && e.piano_b.receiver_chain_scale);
+        // the FX1 bus word of the default brings the receiver chain with it
         FirmwareOptions::default().apply_exact(&mut e);
+        assert!(e.piano_a.receiver_chain_scale);
+        from_args_no_env(&args(&["--legacy-piano-fx1"]))
+            .unwrap()
+            .apply_exact(&mut e);
         assert!(!e.piano_a.receiver_chain_scale);
         assert!(
             o.piano_layer_law,
@@ -3648,6 +4108,19 @@ mod tests {
     }
 
     #[test]
+    fn the_firmware_tap_tempo_is_the_default_and_legacy_opts_out() {
+        assert!(FirmwareOptions::default().tap_tempo);
+        assert!(!FirmwareOptions::legacy_all().tap_tempo);
+        let off = from_args_no_env(&args(&["--legacy-tap-tempo"])).unwrap();
+        assert!(!off.tap_tempo && off.summary().contains("legacy-tap-tempo"));
+        let mut e = Stage4Engine::new(48_000.0);
+        off.apply_to(&mut e);
+        assert!(e.pedals.triple.tap.legacy);
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(!e.pedals.triple.tap.legacy);
+    }
+
+    #[test]
     fn piano_touch_is_the_default_and_legacy_opts_out() {
         assert!(FirmwareOptions::default().piano_touch);
         assert!(FirmwareOptions::firmware_all().piano_touch);
@@ -3728,17 +4201,42 @@ mod tests {
     }
 
     #[test]
-    fn sample_pitch_flag_selects_the_firmware_exponent_law_on_every_layer() {
-        assert!(!FirmwareOptions::default().sample_pitch_fw);
-        let o = FirmwareOptions::from_args(&["--sample-pitch".into(), "fw".into()]).unwrap();
-        assert!(o.sample_pitch_fw && o.summary().contains("sample-pitch=fw"));
+    fn firmware_sample_pitch_is_the_default_and_the_assumed_parts_stay_opt_in() {
+        let on = |e: &Stage4Engine, f: fn(&crate::synth::SynthLayer) -> bool| {
+            [f(&e.synth_a), f(&e.synth_b), f(&e.synth_c)]
+        };
+        let d = FirmwareOptions::default();
+        assert!(d.sample_pitch_fw && !d.sample_unison_fw && !d.sample_slots_fw);
+        let all = FirmwareOptions::firmware_all();
+        assert!(all.sample_pitch_fw && all.sample_loop_fw);
+        assert!(!all.sample_unison_fw && !all.sample_slots_fw);
         let mut e = Stage4Engine::new(48_000.0);
+        assert_eq!(on(&e, |s| s.sample_pitch_fw), [true; 3], "engine default");
+        assert_eq!(on(&e, |s| s.sample_unison_fw), [false; 3]);
+        assert_eq!(on(&e, |s| s.sample_slots_fw), [false; 3]);
+        for args in [
+            &["--sample-pitch", "equal"][..],
+            &["--legacy-sample-pitch"],
+            &["--legacy-all"],
+        ] {
+            let args: Vec<String> = args.iter().map(|s| s.to_string()).collect();
+            let o = FirmwareOptions::from_args(&args).unwrap();
+            assert!(!o.sample_pitch_fw, "{args:?}");
+            assert!(o.summary().contains("sample-pitch=equal"), "{args:?}");
+            o.apply_to(&mut e);
+            assert_eq!(on(&e, |s| s.sample_pitch_fw), [false; 3], "{args:?}");
+            FirmwareOptions::default().apply_exact(&mut e);
+            assert_eq!(on(&e, |s| s.sample_pitch_fw), [true; 3]);
+        }
+        let args = ["--sample-unison-fw", "--sample-octave-slots-fw"].map(String::from);
+        let o = FirmwareOptions::from_args(&args).unwrap();
+        assert!(o.summary().contains("sample-unison-fw"));
+        assert!(o.summary().contains("sample-octave-slots-fw"));
         o.apply_to(&mut e);
-        assert!(
-            e.synth_a.sample_pitch_fw && e.synth_b.sample_pitch_fw && e.synth_c.sample_pitch_fw
-        );
-        let r = FirmwareOptions::from_args(&["--sample-pitch".into(), "equal".into()]).unwrap();
-        assert!(!r.sample_pitch_fw);
+        assert_eq!(on(&e, |s| s.sample_unison_fw), [true; 3]);
+        assert_eq!(on(&e, |s| s.sample_slots_fw), [true; 3]);
+        let back = ["--legacy-all", "--sample-pitch", "fw"].map(String::from);
+        assert!(FirmwareOptions::from_args(&back).unwrap().sample_pitch_fw);
         assert!(parse_sample_pitch("bogus").is_err());
     }
 
@@ -3812,15 +4310,30 @@ mod tests {
     }
 
     #[test]
-    fn synth_fw_lfo_gen_is_opt_in_and_reaches_every_synth_layer() {
-        assert!(!FirmwareOptions::default().synth_fw_lfo_gen);
-        assert!(!FirmwareOptions::firmware_all().synth_fw_lfo_gen);
-        assert!(!FirmwareOptions::legacy_all().synth_fw_lfo_gen);
-        let o = FirmwareOptions::from_args(&["--synth-fw-lfo-gen".into()]).unwrap();
-        assert!(o.synth_fw_lfo_gen && o.summary().contains("fw-lfo-gen"));
+    fn synth_lfo_clock_is_opt_in_and_reaches_every_synth_layer() {
+        assert!(!FirmwareOptions::default().synth_lfo_clock);
+        assert!(!FirmwareOptions::firmware_all().synth_lfo_clock);
+        assert!(!FirmwareOptions::legacy_all().synth_lfo_clock);
+        let o = FirmwareOptions::from_args(&["--synth-lfo-clock".into()]).unwrap();
+        assert!(o.synth_lfo_clock && o.summary().contains("synth-lfo-clock"));
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
+        for s in [&e.synth_a, &e.synth_b, &e.synth_c] {
+            assert!(s.lfo_program_clock);
+        }
+    }
+
+    #[test]
+    fn synth_fw_lfo_gen_is_the_default_and_reaches_every_synth_layer() {
+        assert!(FirmwareOptions::default().synth_fw_lfo_gen);
+        assert!(FirmwareOptions::firmware_all().synth_fw_lfo_gen);
+        assert!(!FirmwareOptions::legacy_all().synth_fw_lfo_gen);
+        let o = FirmwareOptions::from_args(&["--legacy-synth-fw-lfo-gen".into()]).unwrap();
+        assert!(!o.synth_fw_lfo_gen && o.summary().contains("legacy-synth-fw-lfo-gen"));
+        let mut e = Stage4Engine::new(48_000.0);
         assert!(e.synth_a.fw_lfo_gen && e.synth_b.fw_lfo_gen && e.synth_c.fw_lfo_gen);
+        o.apply_to(&mut e);
+        assert!(!e.synth_a.fw_lfo_gen && !e.synth_b.fw_lfo_gen && !e.synth_c.fw_lfo_gen);
     }
 
     #[test]
@@ -3835,20 +4348,21 @@ mod tests {
     }
 
     #[test]
-    fn synth_fw_fm_is_opt_in_and_reaches_every_synth_layer() {
-        assert!(!FirmwareOptions::default().synth_fw_fm);
-        assert!(!FirmwareOptions::firmware_all().synth_fw_fm);
+    fn synth_fw_fm_is_on_by_default_and_has_a_legacy_opt_out() {
+        assert!(FirmwareOptions::default().synth_fw_fm);
+        assert!(FirmwareOptions::firmware_all().synth_fw_fm);
         assert!(!FirmwareOptions::legacy_all().synth_fw_fm);
-        assert!(!FirmwareOptions::default().summary().contains("fw-fm"));
-        let o = FirmwareOptions::from_args(&["--synth-fw-fm".into()]).unwrap();
-        assert!(o.synth_fw_fm && o.summary().contains("fw-fm"));
         let mut e = Stage4Engine::new(48_000.0);
-        assert!(!e.synth_a.fw_fm_voice);
-        o.apply_to(&mut e);
+        assert!(e.synth_a.fw_fm_voice);
+        for flag in ["--legacy-synth-fw-fm", "--no-synth-fw-fm", "--legacy-all"] {
+            let off = FirmwareOptions::from_args(&[flag.into()]).unwrap();
+            assert!(!off.synth_fw_fm, "{flag}");
+            off.apply_to(&mut e);
+            assert!(!e.synth_a.fw_fm_voice && !e.synth_b.fw_fm_voice && !e.synth_c.fw_fm_voice);
+        }
+        let on = FirmwareOptions::from_args(&["--synth-fw-fm".into()]).unwrap();
+        on.apply_to(&mut e);
         assert!(e.synth_a.fw_fm_voice && e.synth_b.fw_fm_voice && e.synth_c.fw_fm_voice);
-        let off = FirmwareOptions::from_args(&["--synth-fw-fm".into(), "--no-synth-fw-fm".into()])
-            .unwrap();
-        assert!(!off.synth_fw_fm);
     }
 
     #[test]
@@ -3938,9 +4452,11 @@ mod tests {
     }
 
     #[test]
-    fn stage3_and_unison_gain_are_opt_in_and_reach_the_layers() {
+    fn stage3_has_a_legacy_opt_out_and_unison_gain_is_opt_in() {
         let d = FirmwareOptions::default();
-        assert!(!d.synth_stage3 && d.synth_unison_gain_milli.is_none());
+        assert!(d.synth_stage3 && d.synth_unison_gain_milli.is_none());
+        let no3 = FirmwareOptions::from_args(&["--legacy-synth-stage3".into()]).unwrap();
+        assert!(!no3.synth_stage3 && no3.summary().contains("legacy-synth-stage3"));
         assert!(d.synth_knob_words && FirmwareOptions::firmware_all().synth_knob_words);
         let off = FirmwareOptions::from_args(&["--legacy-synth-knob-words".into()]).unwrap();
         assert!(!off.synth_knob_words);
@@ -3959,10 +4475,12 @@ mod tests {
         ])
         .unwrap();
         let s = o.summary();
-        assert!(s.contains("stage3") && s.contains("synth-unison-gain=1.414"));
+        assert!(s.contains("synth-unison-gain=1.414") && !s.contains("stage3"));
         assert!(!s.contains("unison-weights"), "the default");
         let mut e = Stage4Engine::new(48_000.0);
-        assert!(!e.synth_a.fw_stage3 && e.synth_a.unison_gain == 1.0);
+        assert!(e.synth_a.fw_stage3 && e.synth_a.unison_gain == 1.0);
+        no3.apply_to(&mut e);
+        assert!(!e.synth_a.fw_stage3 && !e.synth_c.fw_stage3);
         o.apply_to(&mut e);
         assert!(e.synth_a.fw_stage3 && e.synth_c.fw_stage3);
         assert!(e.synth_a.unison_fw_weights && e.synth_c.unison_fw_weights);
@@ -4117,15 +4635,11 @@ mod tests {
     #[test]
     fn synth_oracle_preset_is_opt_in_and_bundles_the_coupled_rows_and_unison_weights() {
         let d = FirmwareOptions::default();
-        assert!(d.synth_unison_weights && !d.synth_stage3 && !d.synth_fw_env_law);
+        assert!(d.synth_unison_weights && !d.synth_fw_env_law);
         assert_ne!(d.synth_p, Some(PSpec::Coupled));
         let o = FirmwareOptions::from_args(&["--synth-oracle".into()]).unwrap();
         assert_eq!(o.synth_p, Some(PSpec::Coupled));
         assert!(o.synth_unison_weights);
-        assert!(
-            !o.synth_stage3,
-            "stage3 scores worse on the one raw type 3 clip"
-        );
         assert!(o.summary().contains("Coupled"));
         // individual flags override the preset
         let p = FirmwareOptions::from_args(&[
@@ -4335,6 +4849,8 @@ mod tests {
             b3_bass_exact: None,
             b3_bass_leak: None,
             percussion_b3_only: None,
+            b3_percussion_soft_dry: false,
+            leslie_rotor_period: false,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
             b3_processor: None,
@@ -4342,6 +4858,7 @@ mod tests {
             b3_voice_alloc: None,
             pipe2_wave: None,
             b3_scanner: None,
+            b3_scanner_only: None,
             farfisa_vibrato: None,
             pipe_vibrato: None,
             ..FirmwareOptions::firmware_all()
@@ -4427,17 +4944,14 @@ mod tests {
         assert_eq!(o.organ_level, OutputLevel::Firmware);
         let c = FirmwareOptions::from_args(&args(&["--organ-level", "chain"])).unwrap();
         assert_eq!(c.organ_level, OutputLevel::Chain);
-        assert_eq!(
-            FirmwareOptions::default().organ_level,
-            OutputLevel::ModelDefault
-        );
+        assert_eq!(FirmwareOptions::default().organ_level, OutputLevel::Chain);
         assert!(FirmwareOptions::from_args(&args(&["--organ-level", "x"])).is_err());
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
         assert_eq!(e.organ_b.output_level, OutputLevel::Firmware);
         assert!(o.summary().contains("organ-level=Firmware"));
         FirmwareOptions::default().apply_exact(&mut e);
-        assert_eq!(e.organ_a.output_level, OutputLevel::ModelDefault);
+        assert_eq!(e.organ_a.output_level, OutputLevel::Chain);
     }
 
     #[test]
@@ -4517,6 +5031,8 @@ mod tests {
             b3_bass_exact: None,
             b3_bass_leak: None,
             percussion_b3_only: None,
+            b3_percussion_soft_dry: false,
+            leslie_rotor_period: false,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
             b3_processor: None,
@@ -4524,6 +5040,7 @@ mod tests {
             b3_voice_alloc: None,
             pipe2_wave: None,
             b3_scanner: None,
+            b3_scanner_only: None,
             farfisa_vibrato: None,
             pipe_vibrato: None,
             ..Default::default()
@@ -4544,6 +5061,19 @@ mod tests {
         let cont: Vec<f32> = (0..2_000).map(|_| e.organ_a.render_frame()[0]).collect();
         assert_eq!(first, again[..2_000]);
         assert_eq!(cont, again[2_000..]);
+    }
+
+    #[test]
+    fn the_252_tick_rotor_is_the_default_and_legacy_opts_out() {
+        assert!(FirmwareOptions::default().leslie_rotor_period);
+        assert!(!FirmwareOptions::legacy_all().leslie_rotor_period);
+        let off = from_args_no_env(&args(&["--legacy-leslie-rotor-period"])).unwrap();
+        assert!(off.summary().contains("legacy-leslie-rotor-period"));
+        let mut e = Stage4Engine::new(48_000.0);
+        off.apply_to(&mut e);
+        assert!(e.leslie_units().iter().all(|(o, _)| o.legacy_rotor_period));
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(e.leslie_units().iter().all(|(o, _)| !o.legacy_rotor_period));
     }
 
     #[test]
@@ -4823,6 +5353,21 @@ mod tests {
     }
 
     #[test]
+    fn the_master_volume_smoother_is_on_by_default_and_the_opt_out_reaches_the_engine() {
+        let d = FirmwareOptions::default();
+        assert!(d.master_volume_smooth && FirmwareOptions::firmware_all().master_volume_smooth);
+        assert!(!FirmwareOptions::legacy_all().master_volume_smooth);
+        let o = from_args_no_env(&args(&["--legacy-master-volume-step"])).unwrap();
+        assert!(!o.master_volume_smooth);
+        assert!(o.summary().contains("legacy-master-volume-step"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(!e.master_volume_smooth());
+        d.apply_to(&mut e);
+        assert!(e.master_volume_smooth());
+    }
+
+    #[test]
     fn compressor_response_is_on_by_default_and_the_opt_out_parses() {
         let d = FirmwareOptions::default();
         assert!(d.fx.compressor_response && FirmwareOptions::firmware_all().fx.compressor_response);
@@ -4872,7 +5417,7 @@ mod tests {
         assert!(!d.fx.delay_loop_latency_units);
         let args = ["--fx-delay-loop-latency-units".to_string()];
         let o = FirmwareOptions::from_args(&args).unwrap();
-        assert!(o.fx.delay_loop_latency_units && !o.fx.delay_loop_latency);
+        assert!(o.fx.delay_loop_latency_units && o.fx.delay_loop_latency);
         assert!(o.summary().contains("delay-loop-latency-units"));
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
@@ -4885,12 +5430,15 @@ mod tests {
     #[test]
     fn delay_loop_latency_parses_summarizes_and_applies_to_fx_chains() {
         let d = FirmwareOptions::default();
-        assert!(!d.fx.delay_loop_latency && !d.summary().contains("delay-loop-latency"));
-        let o = FirmwareOptions::from_args(&args(&["--fx-delay-loop-latency"])).unwrap();
-        assert!(o.fx.delay_loop_latency && o.summary().contains("delay-loop-latency"));
+        assert!(d.fx.delay_loop_latency && !d.summary().contains("delay-loop-latency"));
+        let o = FirmwareOptions::from_args(&args(&["--legacy-delay-loop-latency"])).unwrap();
+        assert!(!o.fx.delay_loop_latency && o.summary().contains("legacy-delay-loop-latency"));
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
-        assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_loop_latency));
+        assert!(e
+            .fx_chains
+            .iter()
+            .all(|c| !c.firmware_fx.delay_loop_latency));
     }
 
     #[test]
@@ -4967,6 +5515,21 @@ mod tests {
         let mut engine = Stage4Engine::new(48_000.0);
         on.apply_to(&mut engine);
         assert!(engine.piano_a.firmware_unison && engine.piano_b.firmware_unison);
+    }
+
+    #[test]
+    fn the_ladder_oversample_is_opt_in_and_reaches_every_layer() {
+        assert!(!FirmwareOptions::default().synth_ladder_oversample);
+        assert!(!FirmwareOptions::firmware_all().synth_ladder_oversample);
+        assert!(!FirmwareOptions::legacy_all().synth_ladder_oversample);
+        let on = FirmwareOptions::from_args(&["--synth-ladder-oversample".into()]).unwrap();
+        assert!(on.synth_ladder_oversample);
+        assert!(on.summary().contains("ladder-oversample"));
+        let mut e = Stage4Engine::new(44_100.0);
+        assert!(!e.synth_a.fw_ladder_oversample);
+        on.apply_to(&mut e);
+        assert!(e.synth_a.fw_ladder_oversample && e.synth_b.fw_ladder_oversample);
+        assert!(e.synth_c.fw_ladder_oversample);
     }
 }
 

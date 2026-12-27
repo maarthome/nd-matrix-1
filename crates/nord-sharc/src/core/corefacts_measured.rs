@@ -1,9 +1,11 @@
 //! The core probe of `docs/research/sharc-seq/` (`gen_core_probe.py`) against the simulator.
 //!
 //! VERIFIED: `corefacts_measured.txt` is the output of `core.asm` on the CCES 2.12.1 ADSP-21489
-//! simulator: ASTAT after 19 single instructions with `AF` preset to 1, and `TCOUNT` after
-//! starting and stopping the core timer with 0 to 6 and 0 to 4 NOPs in between. The test runs
-//! the same machine code on a `Core`; `corefacts_names.json` names each output word.
+//! simulator (generator `gen_corefacts_probe.py`): single core facts such as STKY moves, the
+//! `SRCU` register files and stack overflow. The test runs the same machine code on a `Core`;
+//! `corefacts_names.json` names each output word.
+//!
+//! Check: `model_matches_the_simulator_except_the_documented_divergences`.
 use super::probe_fixture::{measured, Fixture};
 use super::Core;
 
@@ -131,6 +133,8 @@ fn sharc_plus_pc_stack_overflow_matches_the_21571_simulator() {
     kept.reverse();
     assert_eq!(kept, pops[..30].to_vec(), "the first 30 pushes are kept");
     assert_eq!(pops[30], 0x7FFF_FFFF, "empty PCSTK on SHARC+");
+    c.truncate_returns(0);
+    assert_eq!(c.read_ureg(0x64), pops[30], "the model's empty PCSTK");
 }
 
 /// ADSP-21571 simulator, `gen_corefacts_probe.py ovf6 --plus`: `PUSH PCSTK` to 29, 30, 31 and 32

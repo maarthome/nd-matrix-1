@@ -1,4 +1,4 @@
-# What reaches the FX cores: routing from the SPORT DMA descriptors (D482, D1106, opt-in)
+# What reaches the FX cores: routing from the SPORT DMA descriptors (D482, D1106, D1751)
 
 - **Checked:** 2026-12-22, OS v1.66, base `main` at `37940c5` plus PR #1035 (D455), bean `ns4-lle4`.
 - **Sources (local, never committed):** the DSP images (`{PNO,ORG,FX}/core1_l2.bin` and SRAM), the factory bank (`.npno`, `.nsmp4` entries), ARM0 images with per-program EEPROM. Listing and descriptor readings cited from [lle-fx-stage-install](lle-fx-stage-install.md) rounds 30 and 41, [oq36-pno-fx-transfer](oq36-pno-fx-transfer.md).
@@ -116,7 +116,7 @@ cargo run --release -p nord-tools --bin lle_engine_run -- --dir DIR --ticks 6000
 cargo test --release -p nord-lle --lib fw_route
 ```
 
-**Default unchanged:** with `--fx-routing assumed` (the default), these total digests were equal for binaries built from `4a78d2f` and from the change (part and node digests too; EMPIRICAL, local images):
+**Assumed wiring unchanged:** with `--fx-routing assumed` (the default when this was measured; D1751 made `firmware` the `lle_engine_run` default), these total digests were equal for binaries built from `4a78d2f` and from the change (part and node digests too; EMPIRICAL, local images):
 
 | Program | Digest, before and after | Host peak / RMS |
 |---|---|---|
@@ -244,11 +244,27 @@ For scale, the unity gain tap of `lle_golden` gave a rank correlation of 0.11 ov
 
 The stage that multiplies the voice by its amp gain is the Filter Drive stage, and it runs on every pass ([synth-voice-output-stage](synth-voice-output-stage.md)).
 
-Not settled: the LLE synth levels were not compared with hardware, and where native and LLE disagree it is not known which side is wrong. `lle_golden` has no firmware routing, so it keeps the tap (`NS4_LLE_SYNTH_TAP`, D390).
+Not settled: the LLE synth levels were not compared with hardware, and where native and LLE disagree it is not known which side is wrong. `lle_golden` takes the routing as an opt-in (section 11); the census still uses the tap (`NS4_LLE_SYNTH_TAP`, D390).
+
+## 11. The golden harness takes the same routing (D1529)
+
+Checked 2026-12-24, v1.66 images, program `12dB Sweep`, note 60 velocity 100, on at tick 1500, off at tick 7500, 12,000 ticks.
+
+| Run | Host output |
+|---|---|
+| `lle_golden --scenario pno-key`, routing off | silent (`default_routes` delivers no voice) |
+| The same with `NS4_LLE_FW_ROUTING=1` | driven, peak 0.063085, 21,700 frames |
+| `lle_engine_run --fx-routing firmware --volume 127 --keep-boot-ports` | the same 21,700 frames, byte for byte |
+
+`--matrix` at 4,000 ticks with the routing on: every engine tier row equals the reference (`sb` and `uop` tiers; the native tiers need their build features and were not run). The `pno2` stream is silent in a routed run, because its strip leaves through its transmit buffer and not through its bus frames; read the synth on `fx1` or `host`.
+
+```bash
+NS4_LLE_FW_ROUTING=1 target/release/lle_golden --dir <dir with boot_log.jsonl> --scenario pno-key --ticks 12000 --pins <file> --wav <out> --write
+```
 
 ## Implications
 
-- Default off: the engine and its default digests are unchanged. `firmware` now carries organ, synth, sample and piano audio to FX core 1. It is not a complete oracle: FX core 2 runs only after a program change (s7), `--fx-reverb` does not reach the organ (its reverb is the program's, on PNO core 1, s8), and the SMP timing delivers only two of the four units of a pass (s6). The SY frames are no longer dropped (s5).
+- The library default and its digests are unchanged; `lle_engine_run` takes `firmware` by default since D1751. `firmware` now carries organ, synth, sample and piano audio to FX core 1. It is not a complete oracle: FX core 2 runs only after a program change (s7), `--fx-reverb` does not reach the organ (its reverb is the program's, on PNO core 1, s8), and the SMP timing delivers only two of the four units of a pass (s6). The SY frames are no longer dropped (s5).
 - Levels and spectra of the firmware route were not compared with a hardware reference (native comparison: section 10 and [native-vs-lle-full-sound](native-vs-lle-full-sound.md)). A native against LLE effect comparison should use gated programs (synth, sample) first.
 
 ## Follow-ups

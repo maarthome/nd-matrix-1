@@ -35,6 +35,7 @@ pub const Q_BITS: u32 = 23;
 /// and by `test_closed_form_golden_words` (words and checksums), max err 0 LSB.
 const HAMMING_A: f64 = 0.54;
 /// VERIFIED: see [`HAMMING_A`].
+/// Checked by `tools/ns4_smp_kernel_fit.py` and `tests::test_closed_form_golden_words`.
 const HALF_WIDTH: f64 = 3.0;
 
 /// Sample interpolation used by the piano sampler voices.
@@ -45,8 +46,10 @@ pub enum SampleInterp {
     /// The 6-tap, 256-phase SMP kernel with the phase truncated to 1/256, `f32` arithmetic.
     SmpQ31,
     /// Hardware parity: the SMP kernel with the DSP's integer MAC (`SmpKernel::interpolate_hw`,
-    /// VERIFIED 1,200 of 1,200 frames against the oracle) for integer `.npno` PCM; float WAV / SFZ
+    /// VERIFIED against the oracle except on exact rounding ties, see [`SmpKernel::mac_q31`])
+    /// for integer `.npno` PCM; float WAV / SFZ
     /// strokes use the `f32` path of [`Self::SmpQ31`].
+    /// Checked by `tests::test_synthetic_pages_reproduce_the_oracle_bus_capture`.
     #[default]
     SmpQ31Hw,
 }
@@ -54,10 +57,42 @@ pub enum SampleInterp {
 /// The SMP kernel in integer (hardware) and `f32` (render) form.
 #[derive(Debug, Clone)]
 pub struct SmpKernel {
-    /// `[tap][phase]` Q31 words exactly as stored in the SMP image.
-    words: [[i32; PHASES]; TAPS],
+    /// `[phase][tap]` Q31 words. The SMP image stores them `[tap][phase]`; here the six words one
+    /// output sample reads are adjacent.
+    words: [[i32; TAPS]; PHASES],
     /// `[phase][tap]` weights as `f32` (`word / 2^31`; exact, 23 significant bits).
     weights: [[f32; TAPS]; PHASES],
+}
+
+/// From `2^23` on every finite `f32` is an integer.
+const INTEGRAL: f32 = 8_388_608.0;
+
+/// `(x * Y_PER_UNIT).round() as i32` (half away from zero, saturating, NaN to 0) of the six taps,
+/// in a form the compiler turns into vector instructions: the usual case, every value below
+/// `2^23`, needs no saturation.
+#[inline(always)]
+fn round_taps(window: [f32; TAPS]) -> [i32; TAPS] {
+    // eight lanes so that two 4-wide vectors cover the six taps
+    let mut v = [0f32; 8];
+    for (v, x) in v.iter_mut().zip(window) {
+        *v = x * Y_PER_UNIT;
+    }
+    let mut y = [0i32; 8];
+    if v.iter().fold(true, |ok, v| ok & (v.abs() < INTEGRAL)) {
+        for (y, &v) in y.iter_mut().zip(&v) {
+            // SAFETY: `|v| < 2^23`, so it is finite and its truncation fits an `i32`.
+            let t = unsafe { v.to_int_unchecked::<i32>() };
+            // exact (Sterbenz)
+            let d = v - t as f32;
+            *y = t + i32::from(d >= 0.5) - i32::from(d <= -0.5);
+        }
+    } else {
+        for (y, &v) in y.iter_mut().zip(&v) {
+            *y = crate::exact_round::round(v) as i32;
+        }
+    }
+    let [a, b, c, d, e, f, _, _] = y;
+    [a, b, c, d, e, f]
 }
 
 fn sinc(d: f64) -> f64 {
@@ -71,7 +106,7 @@ fn sinc(d: f64) -> f64 {
 impl SmpKernel {
     /// Builds the table from its closed form (allocation-free; call once at construction).
     pub fn build() -> Self {
-        let mut words = [[0i32; PHASES]; TAPS];
+        let mut words = [[0i32; TAPS]; PHASES];
         let mut weights = [[0f32; TAPS]; PHASES];
         for p in 0..PHASES {
             let mut u = [0f64; TAPS];
@@ -83,7 +118,7 @@ impl SmpKernel {
             for (t, &ut) in u.iter().enumerate() {
                 let q23 = (((ut + fix) * f64::from(1u32 << Q_BITS)).round() as i64)
                     .min((1i64 << Q_BITS) - 1);
-                words[t][p] = (q23 << 8) as i32;
+                words[p][t] = (q23 << 8) as i32;
                 weights[p][t] = (q23 as f32) / (1u32 << Q_BITS) as f32;
             }
         }
@@ -98,7 +133,7 @@ impl SmpKernel {
 
     /// Q31 word of the SMP image at `[tap][phase]` (`DM(0xE3400 + 256 tap + phase)`).
     pub fn word(&self, tap: usize, phase: usize) -> i32 {
-        self.words[tap][phase]
+        self.words[phase][tap]
     }
 
     /// The 6 `f32` weights of one phase, oldest sample first.
@@ -124,14 +159,39 @@ impl SmpKernel {
 
     /// Integer model of the six `MRF += R0*R1 (SSF)` steps and `R2 = MRF (SSFR)`: fractional
     /// multiply (`a * w * 2`), result is the upper 32 bits, rounded to nearest.
-    /// ASSUMED: ties round up (the rounding mode of MODE1 is not read from the image).
+    /// ASSUMED: ties round up. The `sharc-ref` oracle rounds them to even: Velvet Grand stroke 1,
+    /// step 0.5, 1,200 frames (`smp_voice_ref --compare`) differs by one `y` unit on 1 of 2,400
+    /// values, a tie. Not changed here, it would alter the default output.
+    ///
+    /// The 80-bit `MRF` is not needed here: the magnitudes of one phase's words sum to less than
+    /// `1.5 * 2^31` (`test_i64_holds_every_mac`), so with 32-bit samples the sum stays below
+    /// `1.5 * 2^62` and `i64` is exact.
+    #[inline]
     pub fn mac_q31(&self, taps: &[i32; TAPS], phase: usize) -> i32 {
-        let acc: i128 = taps
+        let acc = taps
             .iter()
-            .enumerate()
-            .map(|(t, &x)| i128::from(x) * i128::from(self.words[t][phase]))
-            .sum();
-        ((acc + (1 << 30)) >> 31) as i32
+            .zip(&self.words[phase])
+            .fold(1i64 << 30, |acc, (&x, &w)| {
+                acc + i64::from(x) * i64::from(w)
+            });
+        (acc >> 31) as i32
+    }
+
+    /// The six samples read at integer position `n < pcm.len()`, oldest first; positions beyond
+    /// either end repeat the edge sample.
+    #[inline(always)]
+    fn window(pcm: &[f32], n: usize) -> [f32; TAPS] {
+        let inside = n
+            .checked_sub(2)
+            .and_then(|first| pcm.get(first..)?.first_chunk::<TAPS>());
+        match inside {
+            // no index clamp per tap
+            Some(window) => *window,
+            None => {
+                let last = pcm.len() - 1;
+                std::array::from_fn(|t| pcm[(n + t).saturating_sub(2).min(last)])
+            }
+        }
     }
 
     /// Interpolated value of `pcm` at fractional index `pos`, or `None` outside the stream
@@ -141,28 +201,21 @@ impl SmpKernel {
     #[inline]
     pub fn interpolate(&self, pcm: &[f32], pos: f64) -> Option<f32> {
         let (n, phase) = Self::locate(pcm.len(), pos)?;
-        let last = pcm.len() - 1;
-        let mut taps = [0f32; TAPS];
-        for (t, v) in taps.iter_mut().enumerate() {
-            *v = pcm[(n + t).saturating_sub(2).min(last)];
-        }
-        Some(self.mac_f32(&taps, phase))
+        Some(self.mac_f32(&Self::window(pcm, n), phase))
     }
 
     /// Like [`Self::interpolate`] but with the DSP's integer arithmetic for integer-valued PCM
     /// (`pcm = y / 8192`, as the CNSP decoders produce): the taps are `y`, the sum is
     /// [`Self::mac_q31`] (rounded to a whole `y`), so the result is a multiple of `1/8192`.
-    /// VERIFIED: equals the oracle's `R2 = MRF (SSFR)` of the SMP voice loop in 1,200 of 1,200
-    /// frames (`smp_voice_ref`, `docs/research/smp-voice.md`); the f32 path differs from it by up
+    /// VERIFIED: equals the oracle's `R2 = MRF (SSFR)` of the SMP voice loop except on exact ties
+    /// ([`Self::mac_q31`]): 1,788 of 1,788 compared frames per channel on Bright Grand stroke 2
+    /// (`smp_voice_ref`, `docs/research/smp-voice.md`). The f32 path differs from it by up
     /// to half a `y` unit (0.5/8192, SNR about 66 dB on a piano stroke).
+    /// Checked by `tests::test_synthetic_pages_reproduce_the_oracle_bus_capture`.
     #[inline]
     pub fn interpolate_hw(&self, pcm: &[f32], pos: f64) -> Option<f32> {
         let (n, phase) = Self::locate(pcm.len(), pos)?;
-        let last = pcm.len() - 1;
-        let mut taps = [0i32; TAPS];
-        for (t, v) in taps.iter_mut().enumerate() {
-            *v = (pcm[(n + t).saturating_sub(2).min(last)] * Y_PER_UNIT).round() as i32;
-        }
+        let taps = round_taps(Self::window(pcm, n));
         Some(self.mac_q31(&taps, phase) as f32 / Y_PER_UNIT)
     }
 
@@ -185,7 +238,76 @@ mod tests {
         SmpKernel::shared()
     }
 
+    #[test]
+    fn test_round_taps_equals_round_then_cast() {
+        let check = |w: [f32; TAPS]| {
+            let want = w.map(|x| (x * Y_PER_UNIT).round() as i32);
+            assert_eq!(round_taps(w), want, "{w:?}");
+        };
+        // every exponent and sign, mantissas at both ends and around the halves, one odd lane
+        for top in 0..512u32 {
+            for mantissa in [
+                0, 1, 2, 0x20_0000, 0x3F_FFFF, 0x40_0000, 0x40_0001, 0x7F_FFFF,
+            ] {
+                let v = f32::from_bits((top << 23) | mantissa);
+                check([v; TAPS]);
+                check([1.0, -0.5, v, 0.25, 0.0, -1.0]);
+                check([v / Y_PER_UNIT; TAPS]);
+            }
+        }
+        let mut s = 0x9E37_79B9u32;
+        let mut next = || {
+            s ^= s << 13;
+            s ^= s >> 17;
+            s ^= s << 5;
+            s
+        };
+        for _ in 0..300_000 {
+            check(std::array::from_fn(|_| f32::from_bits(next())));
+            // quarters of a `y` unit: exact halves of both signs
+            check(std::array::from_fn(|_| {
+                (next() as i32 % 4_000_000) as f32 * 0.25 / Y_PER_UNIT
+            }));
+        }
+    }
+
+    #[test]
+    fn test_i64_holds_every_mac() {
+        let k = kernel();
+        for p in 0..PHASES {
+            let sum: i64 = (0..TAPS).map(|t| i64::from(k.word(t, p)).abs()).sum();
+            assert!(sum < 3 << 30, "phase {p}: {sum}");
+            // the extreme inputs of each sign against the 128-bit sum
+            for sign in [1i64, -1] {
+                let taps: [i32; TAPS] = std::array::from_fn(|t| {
+                    if sign * i64::from(k.word(t, p)) < 0 {
+                        i32::MIN
+                    } else {
+                        i32::MAX
+                    }
+                });
+                let wide: i128 = (0..TAPS)
+                    .map(|t| i128::from(taps[t]) * i128::from(k.word(t, p)))
+                    .sum();
+                assert_eq!(k.mac_q31(&taps, p), ((wide + (1 << 30)) >> 31) as i32);
+            }
+        }
+    }
+
+    #[test]
+    fn test_window_repeats_the_edge_samples() {
+        for len in 1..10usize {
+            let pcm: Vec<f32> = (0..len).map(|i| i as f32 + 1.0).collect();
+            for n in 0..len {
+                let want: [f32; TAPS] =
+                    std::array::from_fn(|t| pcm[(n + t).saturating_sub(2).min(len - 1)]);
+                assert_eq!(SmpKernel::window(&pcm, n), want, "len {len} n {n}");
+            }
+        }
+    }
+
     /// Golden Q31 words of the SMP image (VERIFIED, same values as `tools/tests`).
+    /// Checked by `tools/ns4_smp_kernel_fit.py` (the closed form, 0 mismatches).
     const GOLDEN: [(usize, usize, i32); 10] = [
         (2, 0, 0x7FFF_FF00),
         (2, 128, 0x4C6E_1C00),

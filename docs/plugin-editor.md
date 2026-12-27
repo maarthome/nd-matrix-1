@@ -24,6 +24,8 @@ cargo build --release -p nord-plugin --no-default-features
 
 The system packages are those in `.github/actions/linux-deps/action.yml`. Cross-compiled and linked for `aarch64-unknown-linux-gnu`; not yet run on a Pi.
 
+The build's version is shown in the plugin editor and the standalone under the gear, Settings > System > About (`branding::VERSION_LINE`, issue #1779).
+
 ## Smoke test (Reaper, Bitwig)
 
 1. Rescan plugins; add "Nord Stage 4" to an instrument track. Expect: no crash, the editor opens and shows the graphite-navy panel with the keybed.
@@ -81,4 +83,10 @@ Writes take a lock (`modern_ui.lock`), and favorites and user presets merge entr
 
 ### Modern UI editor text size (bean ns4-u1rh)
 
-The Modern UI editor sets the text size through egui's zoom factor (`ModernUiState::ui_scale`, 85 to 140 %, `A-`/`A+` pills and the Settings drawer). The vendored `egui-baseview` now honours that factor: screen rect, pointer and scroll conversion divide by it and the renderer tessellates with `FullOutput::pixels_per_point` (upstream kept the native scale, so text kept its size and blurred). The corner resize handle converts zoomed points back to window pixels (`resize_target(.., zoom)`). The size is stored in the `ui_scale` field of `modern_ui.json` (see the preferences section below). `Ctrl+S`, `Ctrl+K`, `Ctrl+Plus`, `Ctrl+Minus` and `Ctrl+0` are not handled in the plugin editor (`ModernUiState::app_shortcuts = false`): the DAW owns them, and Ctrl+S used to open the Save modal over the editor. Tests: `editor/draw.rs`, `editor/prefs.rs`, `modern_ui/shortcuts.rs`, `modern_ui/shared_prefs.rs`, `vendor/egui-baseview/src/window.rs`. Not checked in a DAW host.
+The Modern UI editor sets the text size through egui's zoom factor (`ModernUiState::ui_scale`, 85 to 140 %, `A-`/`A+` pills and the Settings drawer). The vendored `egui-baseview` now honours that factor: screen rect, pointer and scroll conversion divide by it and the renderer tessellates with `FullOutput::pixels_per_point` (upstream kept the native scale, so text kept its size and blurred). The corner resize handle converts zoomed points back to window pixels (`resize_target(.., zoom)`). The size is stored in the `ui_scale` field of `modern_ui.json` (see the preferences section below). `Ctrl+S`, `Ctrl+K`, `Ctrl+Plus`, `Ctrl+Minus` and `Ctrl+0` are not handled in the plugin editor (`ModernUiState::app_shortcuts = false`): the DAW owns them, and Ctrl+S used to open the Save modal over the editor. Below 100 % the window follows the scale (`editor/window_scale.rs`): `A-` asks the host for a proportionally smaller window, at least 720 x 520, and `A+` gives it back, never larger than the window was before it shrank; from 100 % up the window stays and only the contents grow (issue #1779). A stored size below 100 % also shrinks a window still at the default 1280 x 820 when the editor opens. A host that refuses the request keeps its window and is not asked for a larger one. The new size is stored once it is on screen. Tests: `editor/draw.rs`, `editor/prefs.rs`, `modern_ui/shortcuts.rs`, `modern_ui/shared_prefs.rs`, `vendor/egui-baseview/src/window.rs`. Not checked in a DAW host.
+
+### Checking the window scale by hand (Live 12, issue #994)
+
+1. On a display at 150 % or more, open the plugin with "Auto-Scale Plug-In Window" on: normal size, blurry, notice at the top.
+2. Turn it off for the plugin, remove it and add it again: same size on screen, sharp.
+3. Repeat both steps: the size does not change.

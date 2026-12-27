@@ -1,6 +1,6 @@
 //! Sample statistics of `lle-gates`: per-run figures, min-max bands over runs, and the noise rule.
 //!
-//! The rule is the repository's A/B protocol (`arm_sb_ab.rs`, `docs/research/arm0-jit-design.md`
+//! The rule is the repository's A/B protocol (`docs/specs/arm0-superblocks.md`, `docs/research/arm0-jit-design.md`
 //! section 12): engines are compared by the median of their per-run medians, the band of an engine
 //! is the min-max of that figure over its runs, and two engines are "within noise" when their
 //! medians differ by less than the larger of the two bands.

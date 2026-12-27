@@ -18,6 +18,7 @@
 //! | processor | weighted state sum, two biquads, limiter, output | [`proc_out`] |
 //! | B3 processor | ring head, footage sum mix | [`b3_head`] |
 //! | B3 processor | second ring dot, biquad, percussion shaper, filter | [`b3_mid`] |
+//! | scanner only | the LFO rows and the scanner sections for one input | [`scanner_only`] |
 //! | B3 processor | call order; reuses the lattice, delay and output sections above | [`b3_proc`] |
 //!
 //! The B3 only sections are written once over [`lane::Lane`] (exact float or `f64`).
@@ -41,6 +42,7 @@ mod proc_dot;
 mod proc_lat;
 mod proc_out;
 mod scan;
+mod scanner_only;
 mod tail;
 #[cfg(test)]
 mod tests;
@@ -52,6 +54,7 @@ mod tests_pin;
 use super::{Machine, Row};
 use lane::{Exact, Fast, Lane};
 use ops::R;
+pub(in crate::organ) use scanner_only::ScanPtr;
 
 /// Fingerprints (FNV-1a over the little endian words) of the decoded generator and processor
 /// rows the equations were derived from.
@@ -61,6 +64,7 @@ use ops::R;
 pub(super) const GEN_FP: u64 = 0xadad_5119_d971_0a40;
 pub(super) const PROC_FP: u64 = 0x466e_db10_1536_318f;
 /// VERIFIED: the same for the B3 processor rows (1118 rows).
+/// Check: `the_fingerprints_match_the_v166_image`.
 pub(super) const B3_FP: u64 = 0x237b_7b30_9a5d_c1ba;
 
 /// FNV-1a over the words of decoded rows.

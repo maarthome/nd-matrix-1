@@ -3,6 +3,21 @@
 #: Chips whose own WAV is compared against the native render, by scenario (the lane before FX).
 LANE_CHIP = {"pno-key": "pno1", "smp-key": "smp", "sy-key": "sy"}
 
+#: The `plain` config: the golden path with the firmware's own FX wiring, stage pools and clocks.
+#: VERIFIED (switches of `crates/nord-lle`): `lle-fx-routing.md` (routing), `golden-audio.md`
+#: (Master Clock for arpeggiator programs, `lle-parity-census.md` rerun of 2026-12-26).
+FW_ENV = {
+    # the DSP's stage pool sizes, so the ARM's own pump installs the program's FX stages with no
+    # host call (`lle-fx-pump-start.md`, VERIFIED, `tests/fx_pump_self_start.rs`)
+    "NS4_LLE_BOOT_POOLS": "1",
+    "NS4_LLE_FW_ROUTING": "1",
+    "NS4_LLE_FX_FW_RATE": "1",
+    "NS4_LLE_FX_FIR": "1",
+    "NS4_LLE_MASTER_CLOCK": "1",
+    # the PNO core 1 FIR0 accelerator the Leslie runs on (`b3-leslie-fir-accel.md`, VERIFIED)
+    "NS4_LLE_FIR_ACCEL": "1",
+}
+
 #: Opt-in stand-ins for the organ lanes (`organ-level-per-engine.md` Reproduce, `lle-amp-stage.md`).
 ROUTE_ENV = {
     "NS4_LLE_FIR_ACCEL": "1",
@@ -10,6 +25,19 @@ ROUTE_ENV = {
     "NS4_LLE_STRIP_TX": "pno2:c0000:fx1:2",
     "NS4_LLE_FX_INSTALL": "1000,25",
 }
+
+
+def config_env(tag: str, base: dict[str, str], golden_routing: bool = False) -> dict[str, str]:
+    """Environment of one census config. The switches of the other config are removed from
+    `base`: the harness refuses the firmware routing together with the core alias stand-in.
+    `golden_routing` leaves `plain` on the golden defaults (the census of 2026-12-20)."""
+    env = {k: v for k, v in base.items() if k not in FW_ENV and k not in ROUTE_ENV}
+    if tag == "route":
+        env.update(ROUTE_ENV)
+    elif not golden_routing:
+        env.update(FW_ENV)
+    return env
+
 
 #: One factory program per lane. `f0` is the 16' (organ) or the key's fundamental, Hz.
 #:

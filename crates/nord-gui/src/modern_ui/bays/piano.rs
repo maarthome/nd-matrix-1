@@ -15,6 +15,8 @@ use crate::modern_ui::widgets::{
 use crate::modern_ui::zones::Section;
 use crate::panel::Stage4PanelState;
 use egui::{CornerRadius, Stroke, Ui};
+use nord_core::cbin::piano_preset::timbre_of_raw;
+use nord_core::piano::timbre_filter::{CLAV_BRILLIANT, CLAV_SOFT, CLAV_TREBLE};
 use nord_core::piano::{PianoCategory, PianoTimbre, VelocityTouch};
 
 pub fn render_piano_bay(
@@ -395,6 +397,41 @@ pub fn render_piano_bay(
                             }
                         }
                     });
+                    // Clavinet pick-up EQ: three rocker switches (manual p.26).
+                    // Dimmed in the plugin, which has no host parameter for it (D1573).
+                    if pv.category == PianoCategory::Clav {
+                        ui.add_enabled_ui(audio.control().is_some(), |ui| {
+                            ui.horizontal_wrapped(|ui| {
+                                ui.label(
+                                    egui::RichText::new("CLAV EQ")
+                                        .size(8.5)
+                                        .strong()
+                                        .color(TEXT_MUTED),
+                                );
+                                for (lbl, bit) in [
+                                    ("Soft", CLAV_SOFT),
+                                    ("Treble", CLAV_TREBLE),
+                                    ("Brilliant", CLAV_BRILLIANT),
+                                ] {
+                                    let bits = pv.rocker_bits();
+                                    if chip_button(ui, lbl, bits & bit != 0, ACCENT_PIANO)
+                                        .on_hover_text("Clavinet pick-up EQ rocker")
+                                        .clicked()
+                                    {
+                                        pv.rocker = bits ^ bit;
+                                        pv.timbre = timbre_of_raw(pv.rocker);
+                                        audio.send_command(AudioCommand::Piano(
+                                            PianoEdit::LayerRocker {
+                                                layer: pi as u8,
+                                                rocker: pv.rocker,
+                                            },
+                                        ));
+                                        modern.dirty = true;
+                                    }
+                                }
+                            });
+                        });
+                    }
                 });
             });
         });
@@ -404,6 +441,7 @@ pub fn render_piano_bay(
     } else {
         modern.piano_view_b = pv;
     }
+    super::layer_clipboard::run_pending(ui.ctx(), state, modern, audio);
 }
 
 #[cfg(test)]

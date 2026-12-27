@@ -18,7 +18,8 @@ pub struct Variant {
     /// CLI arguments passed to `FirmwareOptions::from_args` on top of the engine default.
     pub args: &'static [&'static str],
     /// What the repo docs say about the law behind the flag: `VERIFIED`, `EMPIRICAL`,
-    /// `ASSUMED` or `MIXED` (`MIXED`: some words verified, some roles assumed).
+    /// `ASSUMED` or `MIXED` (`MIXED`: some words verified, some roles assumed); the set is checked by
+    /// `tests::evidence_tags_are_the_provenance_vocabulary`.
     pub evidence: &'static str,
 }
 
@@ -138,7 +139,7 @@ pub const VARIANTS: &[Variant] = &[
         "piano_harpsichord_touch",
         "piano",
         &["--firmware-piano-harpsichord-touch"],
-        "MIXED",
+        "VERIFIED",
     ),
     v(
         "piano_soft_release",
@@ -174,6 +175,12 @@ pub const VARIANTS: &[Variant] = &[
         "piano_string_res_gate",
         "piano",
         &["--firmware-piano-string-res-gate"],
+        "MIXED",
+    ),
+    v(
+        "piano_resonance_voices",
+        "piano",
+        &["--firmware-piano-resonance-voices"],
         "MIXED",
     ),
     v("piano_unison", "piano", &["--piano-unison-fw"], "MIXED"),
@@ -234,7 +241,13 @@ pub const VARIANTS: &[Variant] = &[
         &["--synth-filter-gain"],
         "MIXED",
     ),
-    v("synth_stage3", "synth", &["--synth-stage3"], "VERIFIED"),
+    // On by default since D1595, so the variant is the ablation.
+    v(
+        "synth_stage3",
+        "synth",
+        &["--legacy-synth-stage3"],
+        "VERIFIED",
+    ),
     v("synth_p_lle", "synth", &["--synth-p", "lle"], "MIXED"),
     v(
         "synth_fw_rare_waves",
@@ -266,7 +279,8 @@ pub const VARIANTS: &[Variant] = &[
         &["--synth-settled-rates"],
         "MIXED",
     ),
-    v("synth_fw_fm", "synth", &["--synth-fw-fm"], "ASSUMED"),
+    // On by default since D1595, so the variant is the ablation.
+    v("synth_fw_fm", "synth", &["--legacy-synth-fw-fm"], "ASSUMED"),
     v(
         "synth_sustain_pedal",
         "synth",
@@ -287,9 +301,9 @@ pub const VARIANTS: &[Variant] = &[
     ),
     v("measured_laws", "synth", &["--measured-laws"], "EMPIRICAL"),
     v(
-        "sample_pitch_fw",
+        "sample_unison_fw",
         "sample",
-        &["--sample-pitch", "fw"],
+        &["--sample-unison-fw"],
         "ASSUMED",
     ),
     v(
@@ -411,11 +425,21 @@ mod tests {
                     | "synth_unison_weights"
                     | "synth_settled_rates"
                     | "fx_pump_clock_law"
+                    // flip batch 2
+                    | "fx_delay_loop_latency"
                     // D1314
                     | "synth_sustain_pedal"
                     // D1314b
                     | "piano_stream_edges"
+                    // piano release batch
+                    | "piano_dyn_comp_law"
+                    | "piano_harpsichord_touch"
                     | "fx_compressor_limiter"
+                    // piano and organ level set
+                    | "pipe_velocity"
+                    | "b3_chain_swell"
+                    | "organ_level_chain"
+                    | "piano_chain_fx1"
             ) {
                 assert_eq!(format!("{o:?}"), base, "{} is the default", var.id);
                 continue;

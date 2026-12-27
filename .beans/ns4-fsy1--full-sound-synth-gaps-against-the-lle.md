@@ -1,11 +1,11 @@
 ---
 # ns4-fsy1
 title: 'Synth: largest full-sound gaps against the LLE (level, colour, unison width)'
-status: todo
+status: in-progress
 type: task
 priority: high
 created_at: 2026-12-22T12:00:00Z
-updated_at: 2026-12-25T00:00:00Z
+updated_at: 2026-12-26T22:00:00Z
 parent: ns4-lle1
 ---
 
@@ -46,4 +46,14 @@ None yet.
 
 2026-12-24: the worst synth-only programs of the new census are mostly closed by six off-by-default switches; defaults unchanged ([synth-census-1224-causes](../docs/research/synth-census-1224-causes.md)).
 
+2026-12-25: the programs that get worse with the six switches are mostly SUPER wavetables (#1452) or the fitted oscillator level rows ([synth-census-1224-regressions](../docs/research/synth-census-1224-regressions.md)).
+
 2026-12-25: on synthetic probes, the Unison width gap comes from stage waves ignoring Unison, the spread start phases of the other ANALOG waves and FM ignoring Unison; existing opt-in switches remove it ([synth-unison-width](../docs/research/synth-unison-width.md)). Not rerun on the factory programs; `--synth-fm-unison` is still too wide.
+
+2026-12-25 audit: causes partly named; census re-run open (#1567).
+
+2026-12-26 sweep: left: named causes for all quiet and colour outliers and the `tools/lle_full_census.py` rerun on the touched programs showing the gap closing.
+
+2026-12-26 (W17): the LFO phase at note-on follows the firmware by default ([D1678a](../docs/decisions/D1678a-firmware-lfo-generator-by-default.md)); the arpeggiator step law became the default on `main` (#1668). Oscillator level rows with the filter off: not changed. The LLE-backed rows move the engine towards the LLE (level median 3.42 to 2.69 dB on 98 programs, [fw-lfo-gen-default](../docs/research/fw-lfo-gen-default.md) s4) but made hardware clips worse, so they wait for the owner. HighPass / BandPass drive harmonic: another session. 9 to 18 kHz: not attributed. Signature bank rank 1 (Env To Pitch half depth) was already fixed by D1525.
+
+2026-12-26: one cause of the colour gap above 9 kHz: saw, PURE pulse and PURE triangle take twice the firmware's increment natively; opt-in `--synth-osc-stage-rate` ([synth-osc-stage-rate](../docs/research/synth-osc-stage-rate.md)).

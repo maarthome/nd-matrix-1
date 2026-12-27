@@ -210,7 +210,98 @@ Feeding every voice also changes SAMPLE programs without an octave shift (layers
 
 Over the 71, 28 programs improve by more than 1 dB and 1 is worse by more (`24 Frames J3`, 11.0 to 12.9 dB, not attributed).
 
-Not right yet: the harness binds **one** sample per program (flag `sample_stand_in`, 32 of the 39), the ring does not loop, and the largest gaps left (`Cute Orchestra` 18.9, `Soul Bass Split` 18.2, `Vista Layer` 17.7 dB) are not attributed.
+Not right then: the harness bound **one** sample per program (32 of the 39; fixed, section 11), the ring does not loop, and the largest gaps left (`Cute Orchestra` 18.9, `Soul Bass Split` 18.2, `Vista Layer` 17.7 dB) are not attributed.
+
+## 11. Each layer plays its own sample (2026-12-25)
+
+62 of the 113 SAMPLE programs need more than one multisample. `lle_engine_run --sample-layer a|b|c=FILE` now binds one per synth layer, and `lle_census_native` / `lle_full_census.py` pass them.
+
+| Fact (OS v1.66) | Status |
+|---|---|
+| The ARM's per-layer synth object table `0xC05B028C` holds synth layers A, B, C at entries 0, 2, 4 (a file bound at 1 changes no voice) | EMPIRICAL (`Soul Bass Split`) |
+| Each distinct file is its own library entry (ids 1 on); the firmware's own loader and slot binder put it in the layer | EMPIRICAL |
+| A voice's stream address, `DM(rec + 0x0A) x 0x4000 + DM(rec + 0x0B)`, lies in the data of the stroke it plays: `\0stk` header word `+0x12`, plus `0x4000` per library entry before the file | EMPIRICAL (table below) |
+
+The ring feed (`PcmFeed`) takes the stroke the address lies in. Two files can cover one address, so a stroke of the voice's zone word (within 50 cents) comes first, then one the address is less than `0x1000` words into. When no stroke covers the address, the last choice stands while the zone word holds; else it takes the nearest zone word. That fallback can name another file than the layer's own (none of the 635 voices below needed it).
+
+| Check: notes 36, 60, 84 of the 113 programs, each voice's choice | Voices |
+|---|---:|
+| Found by address | 635 of 635 |
+| Zone word within 3 cents of the voice's | 619 |
+| Start under `0x1000` words into the stroke | 532 |
+
+The other 16: 5 the 15.6 cent rows of section 5, 10 Unison or tune detunes of 10 to 16 cents, and one that an earlier ordering (window before zone word) put an octave off (`Soul Str Layer`, key 36; fixed, test `the_stream_address_picks_the_sample_and_stroke_over_the_zone_word`). That ordering changes no other choice in this set.
+
+**Against the native core**, effects off, note 60, both harnesses on one tree (data [lle-layer-samples.csv](data/lle-layer-samples.csv), EMPIRICAL):
+
+| Programs | Compared | Colour gap, median, before to after | Better / worse by over 1 dB |
+|---|---:|---|---|
+| Several samples | 61 | 6.35 to 3.39 dB | 37 / 1 |
+| One sample | 49 | 2.38 to 2.38 dB | 0 / 0 |
+
+The worse one is `Breath Pad` (6.6 to 7.6 dB), not attributed.
+
+**The attack of one-sample programs changes too.** Before the zone word arrives the old feed wrote the note 60 stroke into voice 0's ring, up to 96 frames ahead, so another key started with the wrong recording. The address is there from the first write. On `Acoustic Guitar` key 36 the renders differ over the first 2,000 frames and by -77 dB after.
+
+Not right yet: the ring does not loop; Scene II layers and Fast Atk's start offset are not covered.
+
+## 11. Can `--sample-pitch fw` and `--sample-loop-fw` become the default? (2026-12-26)
+
+Not yet. The census of section 1 was run again on `main` after #1556, #1572 and #1467: 603 runs, 0 errors, every count of section 2 unchanged (`fw`, no Unison: 904 of 917 within 0.02 cents, 916 on the same zone, 13 over 1 cent; Unison: 105 and 93 of 128; 36 native voices with no LLE voice, 84 facing a word of no zone). The default stays wrong on the zone for 240 of 917 plain voices (26 %). The rule used here is that a flip needs no `ASSUMED` or `EMPIRICAL` part.
+
+| Switch | Still missing |
+|---|---|
+| `--sample-pitch fw` | 13 plain voices over 1 cent and the 15.6 cent zone words not explained; 36 voices of 9 programs not measured (section 5); Unison: the output side, slot fade and a Unison change on a held note `ASSUMED` ([synth-sample-unison](synth-sample-unison.md)); the zone crossfade and where the new zone continues `ASSUMED` (section 8); the hardware segments of D1158 not measured again |
+| `--sample-loop-fw` | the level moves per output sample and a head stops below -120 dB, `ASSUMED`; the loop state of a new zone, `ASSUMED`; the rendered audio not compared sample by sample with the LLE; no 384 program sweep |
+
+A zone switch with both switches on used to keep the old zone's wrapped flag, so a new zone still before its loop start read loop content through the interpolation taps. It now takes the new zone's loop state (`LoopHead::enter`, test `a_zone_switch_starts_the_loop_state_of_the_new_zone`), and the fading zone keeps the state it had.
+
+## 12. Kernel by the shifted key, and the sample's fine tune (2026-12-26, bean `ns4-xndm`)
+
+The census of section 1 now also reads each voice's kernel word `DM(0x9243B + 0x38 v)` (kernel `k` at `0xE3400 + 0xC00 k`).
+
+**Kernel.** The native engine picked the kernel by the struck note. The ARM picks it by the voice key, which carries Octave Shift and transpose ([synth-sample-kernel-rule](synth-sample-kernel-rule.md) section 13). With `sample_pitch_fw` the engine now takes the key with the layer octave, fixed at note on, so a Legato note keeps it (section 8: nothing new goes to the SY). VERIFIED (run).
+
+**Fine tune.** The 15.6 cent words of section 5 are the sample's own fine tune: `\0map` bytes `3..6`, signed, in units of 1/3072 octave (1/256 semitone), positive = sharper. The ARM adds it to the zone tune of every zone.
+
+| Check (OS v1.66) | Result | Tag |
+|---|---|---|
+| Patched values -200, -40, -25, 0, 7, 40, 200 in one sample, keys 36, 60, 84 | the zone word moves by that many units, within 0.05 | VERIFIED (run) |
+| Factory samples that set it | 4 of 195: Eminent 310 strings +40 (+15.6 cents), VP-330 strings -40, J-celeste +7, Glockenspiel -25 | VERIFIED (data) |
+| Width of the field | bytes above 3 were not patched | ASSUMED |
+
+**Census, same 603 LLE runs, native side rebuilt:**
+
+| `--sample-pitch fw` | Compared | Within 0.02 cents | Same zone | Over 1 cent | Same kernel |
+|---|---:|---:|---:|---:|---:|
+| no Unison, before | 917 | 904 | 916 | 13 | 681 (struck key) |
+| no Unison, now | 922 | **909** | **921** | 13 | **921** |
+| Unison, before | 128 | 105 | 93 | 8 | 91 (struck key) |
+| Unison, now | 135 | 110 | 98 | 10 | 125 |
+
+No word without Unison is left that belongs to no zone (was 5). The 13 voices over 1 cent are the mod wheel patch (12) and the Mono solo patch (1) of section 5; the one kernel miss is that solo voice. The 10 Unison kernel misses pair a neighbour voice with a layer an octave away (the two carry no shared id), EMPIRICAL. 36 native voices still have no LLE voice.
+
+## 13. 384 program sweep of the two switches (2026-12-26)
+
+`optin_sweep` over the factory backup, notes 48, 55, 64, 72, velocity 100.
+
+```bash
+printf 'pitch_fw: --sample-pitch fw\nloop_fw: --sample-loop-fw\nboth: --sample-pitch fw --sample-loop-fw\n' > target/variants.txt
+cargo run --release -p nord-tools --bin optin_sweep -- ".reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b" target/variants.txt
+```
+
+| Against the default | Render | Programs that change | Largest RMS change | Over 1 / 3 dB | NaN, Inf, new clip, new silence |
+|---|---|---:|---:|---|---|
+| `--sample-pitch fw` | 2 s | 110 | 5.18 dB | 20 / 5 | 0 |
+| `--sample-loop-fw` | 2 s | 39 | 0.03 dB | 0 / 0 | 0 |
+| `--sample-loop-fw` | 10 s (`--frames 480000`) | 108 | 0.19 dB | 0 / 0 | 0 |
+| both | 2 s | 110 | 5.18 dB | 20 / 5 | 0 |
+
+`--sample-loop-fw` leaves a residual above -20 dB in 8 programs at 10 s (largest -13.5 dB). It is not compared with the LLE sample by sample, so this says the switch is safe to render, not that the audio is right.
+
+The two changes of section 12, `--sample-pitch fw` on `main` against this tree, 2 s: 37 of 384 renders change, largest RMS change 0.52 dB (1 over 0.1 dB), no new NaN, Inf, clip or silence.
+
+The default render of this tree equals that of `main` on 384 of 384 programs (audio hash, 2 s).
 
 ## Implications
 
@@ -220,6 +311,26 @@ Not right yet: the harness binds **one** sample per program (flag `sample_stand_
 
 ## Follow-ups
 
-- A sample ring that loops, and one sample per layer: the harness still binds one stand-in (section 10).
+- A sample ring that loops (section 11).
+- The sample by sample comparison of `--sample-loop-fw` renders with the LLE, and the 36 voices of section 5 that the LLE does not sound.
 - Scene II sample layers and other velocities.
 - The oscillator envelope to pitch on a sample layer.
+
+## 14. The default flip (2026-12-27, D1769)
+
+[D1769](../decisions/D1769-firmware-sample-pitch-and-loop-default.md) splits `sample_pitch_fw`. The verified parts and the loop are the default; Unison on neighbouring zones (`--sample-unison-fw`) and the Mono / Legato octave slots (`--sample-octave-slots-fw`) stay opt-in. Sections 9, 11 and 13 describe the switches before this split, when `--sample-pitch fw` carried all of them.
+
+| Part | Rests on | Default |
+|---|---|---|
+| Zone by the key with the layer octave; table step; coarse and fine tune; kernel key | LLE census and patched programs, VERIFIED; the split of exactly +-50 cents ASSUMED, no factory program has it | yes |
+| Sample fine tune | patched values on the LLE, VERIFIED; field width ASSUMED, the 4 factory values fit | yes |
+| Fast Atk start and fade-in; No Dyn velocity | run, VERIFIED | yes |
+| Vibrato, glide, Legato move the step | LLE, one program, VERIFIED | yes |
+| Loop words, seam, decay law and rate | LLE, VERIFIED; level stepped per output sample and the -120 dB stop ASSUMED, both inaudible | yes |
+| Unison neighbours, width, detune | LLE VERIFIED; output side, slot fade and read position ASSUMED (OQ80) | no |
+| Mono / Legato octave slots | slot rule VERIFIED; crossfade shape and position after a change ASSUMED | no |
+
+The census of section 1, same LLE runs, old default against new default: without Unison 890 voices closer, 32 unchanged, 0 further; with Unison 103 closer, 14 unchanged, 18 further (all on LLE neighbour zones the default does not play; the list is in the decision).
+
+**Loop against the SY ring** (new, `cargo test --release -p nord-lle --test sy_sample_loop` with the images of section 10, `arm/sample.nsmp4` and `arm/eeprom-sample.bin` of the factory program "Acoustic Guitar"): the filtered stroke the engine reads, looped `[loop start, loop end)`, equals the SY ring times 64 within 1.2e-7 before the loop end and 1.7e-8 over the three turns after it (110,738 frames). VERIFIED for one stroke. The 1/64 scale is EMPIRICAL.
+

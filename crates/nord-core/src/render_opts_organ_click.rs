@@ -13,7 +13,8 @@
 use crate::engine::Stage4Engine;
 
 impl Stage4Engine {
-    /// Installs the organ tables that are on by default with a readable OS update file (the wheel
+    /// Installs the tables that are on by default with a readable OS update file (the synth stage
+    /// Unison, D1666, the wheel
     /// law, D1152, the key taper, D1158, the percussion key weights, D1314a, and the
     /// `Pipe2` wave, D1314b). A real-time host calls this while it builds the
     /// engine: the first firmware options then find the tables loaded, so the audio thread reads
@@ -31,14 +32,20 @@ impl Stage4Engine {
         if matches!(crate::organ::pipe2_wave_status(), Ok(true)) {
             apply_pipe2_wave(self, Some(true));
         }
+        let env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV).ok();
+        if matches!(crate::synth::load_start_phases(env.as_deref()), Ok(Some(_))) {
+            crate::synth::attach_start_phases(self, env.as_deref());
+            for layer in [&mut self.synth_a, &mut self.synth_b, &mut self.synth_c] {
+                layer.stage_unison = true;
+            }
+        }
     }
 }
 
 impl crate::render_opts::FirmwareOptions {
     /// Sets the file backed organ tables that are on by default with a readable OS update file
-    /// (the wheel law, the key taper, the percussion key weights and the `Pipe2` wave) where the
-    /// options leave them
-    /// unset, as `from_args` does. For presets built from [`Self::firmware_all`], which
+    /// (the wheel law, the key taper, the percussion key weights, the `Pipe2` wave and the B3
+    /// scanner sections) where the options leave them unset, as `from_args` does. For presets built from [`Self::firmware_all`], which
     /// `apply_exact` would otherwise turn off. Setup-time call: it reads the file.
     pub fn with_default_organ_tables(self) -> Self {
         self.with_organ_tables_of(std::env::var("NS4_WAVE_TABLES").ok().as_deref())
@@ -60,6 +67,14 @@ impl crate::render_opts::FirmwareOptions {
         self.pipe2_wave = self
             .pipe2_wave
             .or_else(|| on(crate::organ::pipe2_wave_status_of));
+        // D1666: the synth stage Unison follows the same rule
+        self.synth_stage_unison |= default_with_image(self.legacy_synth_stage_unison, env, || {
+            matches!(crate::synth::load_start_phases(env), Ok(Some(_)))
+        })
+        .is_some();
+        self.b3_scanner_only = self
+            .b3_scanner_only
+            .or_else(|| on(crate::organ::b3_bass_firmware_status_of));
         self
     }
 }
@@ -228,6 +243,7 @@ mod tests {
     fn a_readable_update_file_turns_the_wheel_law_on_by_default() {
         // Needs the OS update file, like the other file-gated tests here.
         let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let parse = |a: &[&str]| FirmwareOptions::from_args_with_env(&args(a), Some(&path));
@@ -316,6 +332,22 @@ mod tests {
     }
 
     #[test]
+    fn stage_unison_needs_a_readable_update_file_or_the_opt_in() {
+        let parse = |a: &[&str]| FirmwareOptions::from_args_with_env(&args(a), None).unwrap();
+        assert!(!parse(&[]).synth_stage_unison, "no file: unchanged");
+        assert!(parse(&["--synth-stage-unison"]).synth_stage_unison);
+        let off = parse(&["--legacy-synth-stage-unison"]);
+        assert!(off.legacy_synth_stage_unison);
+        assert!(off.summary().contains("legacy-synth-stage-unison"));
+        assert!(FirmwareOptions::legacy_all().legacy_synth_stage_unison);
+        let both = parse(&["--synth-stage-unison", "--legacy-synth-stage-unison"]);
+        assert!(!both.synth_stage_unison, "the opt-out wins");
+        assert!(parse(&["--legacy-all", "--synth-stage-unison"]).synth_stage_unison);
+        // the opt-out keeps the file from switching it on
+        assert!(!off.with_organ_tables_of(Some("os.zip")).synth_stage_unison);
+    }
+
+    #[test]
     fn the_key_taper_defaults_on_only_with_a_readable_update_file() {
         assert_eq!(
             default_with_image(false, Some("os.zip"), || true),
@@ -335,6 +367,7 @@ mod tests {
     fn a_readable_update_file_turns_the_key_taper_on_by_default() {
         // Needs the OS update file, like the other file-gated tests here.
         let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let parse = |a: &[&str]| FirmwareOptions::from_args_with_env(&args(a), Some(&path));
@@ -379,6 +412,7 @@ mod tests {
     #[test]
     fn on_changes_the_percussion_render_and_off_restores_it() {
         if std::env::var_os("NS4_WAVE_TABLES").is_none() {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         }
         let on = FirmwareOptions::from_args(&args(&["--b3-percussion-weights", "on"])).unwrap();
@@ -417,5 +451,35 @@ mod tests {
         apply_b3_percussion_weights(&mut e, Some(false));
         assert!(!e.organ_a.b3_percussion_weights_loaded());
         assert!(!e.organ_b.b3_percussion_weights_loaded());
+    }
+    /// D1827: unset options take the scanner sections only with a readable file, never under
+    /// `--legacy-all`, and an explicit `off` wins.
+    #[test]
+    fn the_scanner_sections_default_follows_the_update_file_and_keeps_the_opt_outs() {
+        let parse = |a: &[&str], env: Option<&str>| {
+            FirmwareOptions::from_args_with_env(&args(a), env).unwrap()
+        };
+        assert_eq!(parse(&[], None).b3_scanner_only, None);
+        let Ok(file) = std::env::var("NS4_WAVE_TABLES") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
+            return;
+        };
+        let env = Some(file.as_str());
+        assert_eq!(parse(&[], env).b3_scanner_only, Some(true));
+        assert_eq!(parse(&["--legacy-all"], env).b3_scanner_only, None);
+        let off = parse(&["--b3-scanner-only", "off"], env);
+        assert_eq!(off.b3_scanner_only, Some(false));
+        assert_eq!(
+            FirmwareOptions::default()
+                .with_organ_tables_of(env)
+                .b3_scanner_only,
+            Some(true)
+        );
+        let mut e = Stage4Engine::new(48_000.0);
+        e.reserve_audio_stages();
+        parse(&[], env).apply_exact(&mut e);
+        assert!(e.organ_a.b3_scanner_only_on() && e.organ_b.b3_scanner_only_on());
+        off.apply_exact(&mut e);
+        assert!(!e.organ_a.b3_scanner_only_on());
     }
 }

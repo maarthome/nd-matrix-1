@@ -26,7 +26,7 @@ use crate::core::uop::verify::gen::Rng;
 const CASES: u64 = 30;
 
 /// Vectors an interrupt may be scheduled on: IRPTL bits 4 to 16 (`vectors.rs`), the first of
-/// which (`TMZHI`) also pushes the status stack. VERIFIED: PRM Table A-12 as `vectors::slot`.
+/// which (`TMZHI`) also pushes the status stack. Same as: PRM Table A-12 as `vectors::slot`.
 pub(super) const VECTORS: [u8; 13] = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
 
 /// A service routine of 1 to 3 fast instructions ending in `RTI` (16 or 48 bits).

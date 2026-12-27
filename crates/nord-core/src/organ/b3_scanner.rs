@@ -9,6 +9,7 @@
 //! here from the user's own OS update file (D128). The stage without this option keeps the
 //! crossfade shut and the layer runs the native scanner model ([`super::scanner`]).
 
+use super::b3_bass_fw::Machine;
 use super::b3_bass_stage::B3BassStage;
 use super::{OrganLayer, ScannerMode};
 use crate::dsp_image::resolve_hashed;
@@ -18,6 +19,7 @@ use crate::dsp_image::resolve_hashed;
 ///
 /// VERIFIED: the literals of `0xC00CA950`; the block is in the v1.68 image at `+0x368`. The hash is
 /// a fingerprint, not data.
+/// Check: `the_arm_tables_are_found_in_both_os_versions`.
 const LOCATE: (u32, usize, u64) = (0x2B_0538, 0x12C, 0xDE55_5502_4ECE_B2F9);
 /// DM words of record slot 0: parameter block, its dry gain and tap words.
 ///
@@ -27,21 +29,26 @@ const BLOCK: u32 = 0xB_45CE;
 const DRY_GAIN: u32 = BLOCK + 0x0C;
 const TAPS: u32 = BLOCK + 0x10;
 /// Vibrato on / off and the mute the ARM holds while it reprograms the block: the crossfade is
-/// their product, smoothed by the processor (VERIFIED listing).
+/// their product, smoothed by the processor (VERIFIED,
+/// `stage_tests::the_crossfade_is_the_product_of_the_switch_and_mute_words`).
 const ENABLE: u32 = 0xB_44AE;
 const UNMUTE: u32 = 0xB_44B0;
-/// VERIFIED: `0x7FFFFF` through `0xC001FF18` (`b3-vibrato-tail.md` section 4).
+/// VERIFIED: the ARM's vibrato handler sends `0x7FFFFF` to `0xB44AE` through the int sender
+/// `0xC001FF18` (literals at `0xC0120F6C` / `0xC0120FB8`, v1.66, read by
+/// `stage_tests::the_switch_word_is_the_handlers_literal`).
 const ENABLE_ON: u32 = 0x3F7F_FFFE;
 /// Dry gain of a chorus type, Q23.
 ///
 /// VERIFIED: the literal of `0xC00CA950` (the B3 Bass object passes `0x800000` instead); vibrato
 /// types pass 0.
+/// Check: `the_scanner_types_are_bit_exact_against_the_oracle_golden`.
 const CHORUS_DRY_Q23: u32 = 0x59_9999;
 
 /// Words one type sends: 9 tap indices, the dry gain and 5 coefficients of each of 4 sections.
 ///
 /// VERIFIED: the words of `0xC00CA950` (`docs/research/organ-scanner-firmware.md`), checked by the
 /// oracle hashes of `b3_scanner_tests.rs`.
+/// Checks: `the_scanner_types_are_bit_exact_against_the_oracle_golden`, `tools/organ_b3_scanner.py arm`.
 pub(super) const TYPE_WORDS: usize = 30;
 
 /// The routine's tables, raw.
@@ -104,6 +111,7 @@ impl ScannerTables {
     }
 
     /// `(DM address, bits)` of type `0..=5` (VERIFIED against the routine; larger values are 5).
+    /// Check: `the_scanner_types_are_bit_exact_against_the_oracle_golden`.
     pub(super) fn words(&self, kind: u8) -> [(u32, u32); TYPE_WORDS] {
         let kind = usize::from(kind.min(5));
         let chorus = kind % 2 == 1;
@@ -127,7 +135,8 @@ impl ScannerTables {
 
 /// The type id of the program's scanner setting (`None`: off).
 ///
-/// VERIFIED: the ARM's order `0..5` is V1, C1, V2, C2, V3, C3, as the preset decoder reads it.
+/// VERIFIED: the ARM's order `0..5` is V1, C1, V2, C2, V3, C3, as the preset decoder reads it
+/// (`stage_tests::the_program_modes_pick_the_words_of_their_name_from_the_os_file`).
 pub(super) fn type_of(mode: ScannerMode) -> Option<u8> {
     match mode {
         ScannerMode::Off => None,
@@ -151,18 +160,23 @@ impl B3BassStage {
             return;
         }
         self.scanner = kind;
-        let words = kind.map(|k| self.scanner_tables.words(k));
-        let machine = self.machine_mut();
-        match words {
-            Some(words) => {
-                for (address, bits) in words {
-                    machine.wr(address, bits);
-                }
-                machine.wr(UNMUTE, 1.0f32.to_bits());
-                machine.wr(ENABLE, ENABLE_ON);
+        let tables = self.scanner_tables.clone();
+        write_words(self.machine_mut(), &tables, kind);
+    }
+}
+
+/// Writes the words and the switch of type `kind` into the machine, or shuts the crossfade
+/// (`None`). No allocation.
+pub(super) fn write_words(machine: &mut Machine, tables: &ScannerTables, kind: Option<u8>) {
+    match kind.map(|k| tables.words(k)) {
+        Some(words) => {
+            for (address, bits) in words {
+                machine.wr(address, bits);
             }
-            None => machine.wr(ENABLE, 0),
+            machine.wr(UNMUTE, 1.0f32.to_bits());
+            machine.wr(ENABLE, ENABLE_ON);
         }
+        None => machine.wr(ENABLE, 0),
     }
 }
 
@@ -178,9 +192,10 @@ impl OrganLayer {
         self.b3_scanner
     }
 
-    /// `true` when the stage's scanner stands in for the native one.
+    /// `true` when a firmware scanner (the stage's or the scanner-only model's) stands in for the
+    /// native one.
     pub(super) fn b3_scanner_replaces(&self) -> bool {
-        self.b3_scanner && self.b3_fw_active()
+        (self.b3_scanner && self.b3_fw_active()) || self.b3_scan_type().is_some()
     }
 }
 

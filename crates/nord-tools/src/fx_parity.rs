@@ -54,7 +54,10 @@ pub fn aligned_null_db(a: &[f32], b: &[f32]) -> f64 {
 
 /// Frames of the compressor's block: `fw_compressor` measures one peak per 4 stereo frames and
 /// steps the gain per block, so it is not shift invariant for shifts that are not multiples of 4.
-/// VERIFIED: `fw_compressor.rs` module doc (oracle `sharc-fx`, 2,100 scenarios).
+/// VERIFIED: `fw_compressor.rs` module doc (oracle `sharc-fx`, 2,100 scenarios,
+/// `tools/fx_routine_models.py`; golden vector `matches_the_oracle_golden_vector_over_six_blocks`).
+/// This copy of the block length is checked against the model by
+/// `the_compressor_model_commutes_with_a_delay_of_one_block_only`.
 const COMP_BLOCK: usize = 4;
 
 /// Best [`aligned_null_db`] of `y` against the model of `case`, rendered from `x` delayed by 0 to
@@ -85,7 +88,15 @@ fn model_null_db(case: &Case, x: &[f32], parity: &[f32], search_phase: bool) -> 
 pub fn nulls(case: &Case, stim: &str, n: usize) -> (f64, f64) {
     let (x, _) = stimulus(stim, n);
     let engine = render(&mut chain(case, false), &x);
-    let parity = render(&mut chain_with(case, FirmwareFx::PARITY), &x);
+    // The model runs every stage once per chain frame, so the rate switches of flip batch 2
+    // (their own converters and call rates) are left out of the compared chain.
+    let ports = FirmwareFx {
+        mod2_fw_rate: false,
+        mod2_unit_words: false,
+        compressor_call_rate: false,
+        ..FirmwareFx::PARITY
+    };
+    let parity = render(&mut chain_with(case, ports), &x);
     // The engine path has no extra upstream latency, so it is compared on the original input phase:
     // a phase search there could hide a real engine mismatch. Only PARITY searches.
     (
@@ -170,6 +181,25 @@ mod tests {
         assert!(model_null_db(&c, &x, &y, true) < -120.0);
         // -71 dB with the second detector at 0 dBFS (D1314b), -48 dB with it at the threshold.
         assert!(model_null_db(&c, &x, &y, false) > -90.0);
+    }
+
+    /// `COMP_BLOCK` is the block of the compressor model: the model commutes with a delay of that
+    /// many frames and of no smaller one.
+    #[test]
+    fn the_compressor_model_commutes_with_a_delay_of_one_block_only() {
+        let c = case("comp", "amt64-slow");
+        let (x, _) = stimulus("noise", 8192);
+        let y = render(&mut chain(&c, true), &x);
+        let late = |v: &[f32], k: usize| {
+            let mut d = vec![0.0f32; k];
+            d.extend_from_slice(&v[..v.len() - k]);
+            d
+        };
+        let null = |k| null_db(&render(&mut chain(&c, true), &late(&x, k)), &late(&y, k));
+        for k in 1..COMP_BLOCK {
+            assert!(null(k) > -90.0, "delay {k}: {:.1} dB", null(k));
+        }
+        assert!(null(COMP_BLOCK) < -120.0, "{:.1} dB", null(COMP_BLOCK));
     }
 
     /// D163: the default chain runs the firmware Mod 2, so it nulls against the oracle-checked port

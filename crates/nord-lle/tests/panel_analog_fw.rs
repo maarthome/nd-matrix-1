@@ -16,11 +16,16 @@ fn root(p: &str) -> PathBuf {
         .join(p)
 }
 
+#[track_caller]
 fn images() -> Option<(Vec<u8>, Vec<u8>)> {
     let dir =
         std::env::var("NS4_FW_DIR").map_or_else(|_| root("target/fw_unpacked"), PathBuf::from);
     let read = |n: &str| std::fs::read(dir.join(n)).ok();
-    Some((read("bank0_CODE.bin")?, read("bank0_SRAM.bin")?))
+    let images = read("bank0_CODE.bin").zip(read("bank0_SRAM.bin"));
+    if images.is_none() {
+        nord_testskip::skip("needs bank0_CODE.bin and bank0_SRAM.bin (NS4_FW_DIR)");
+    }
+    images
 }
 
 fn run(arm: &mut Arm0, ticks: u32) -> Words {
@@ -53,6 +58,10 @@ fn master_level_is_the_square_of_the_seven_bit_sample() {
         let sent = run(&mut arm, 100)[&word];
         let v = f32::from(raw >> 1) / 127.0;
         assert!((f32::from_bits(sent) - v * v).abs() < 1e-6, "raw {raw}");
+        // the boot-log stand-in sends the same message, bit for bit
+        let stand_in = nord_lle::load::master_volume_message(raw >> 1);
+        assert_eq!((stand_in.path, stand_in.comm, stand_in.word1), word);
+        assert_eq!(stand_in.word2, sent, "raw {raw}");
     }
 }
 
@@ -92,13 +101,22 @@ fn a_one_step_sweep_sends_the_current_sample_at_least_every_third_step() {
 }
 
 /// Template and factory backup of the store, when both are there.
+#[track_caller]
 fn store() -> Option<(Vec<u8>, PathBuf)> {
-    let template = std::fs::read(std::env::var("NS4_STORE_TEMPLATE").ok()?).expect("template");
+    let Ok(template) = std::env::var("NS4_STORE_TEMPLATE") else {
+        nord_testskip::skip("NS4_STORE_TEMPLATE unset");
+        return None;
+    };
+    let template = std::fs::read(template).expect("template");
     let backup = std::env::var("NS4_FACTORY_BACKUP").map_or_else(
         |_| root(".reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b"),
         PathBuf::from,
     );
-    backup.exists().then_some((template, backup))
+    if !backup.exists() {
+        nord_testskip::skip("factory bank not found (.reference/ or NS4_FACTORY_BACKUP)");
+        return None;
+    }
+    Some((template, backup))
 }
 
 fn boot_program(code: &[u8], sram: &[u8], image: &[u8]) -> Arm0 {

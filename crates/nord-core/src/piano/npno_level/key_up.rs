@@ -2,7 +2,8 @@
 //! note-off.
 //!
 //! VERIFIED (D1107): ARM runs of OS v1.66 (`tools/arm_piano_keyup.py --scenario plain --velocity v`),
-//! 70 of 70 `F15` words on five factory sounds; routine `0xC00A1E00` (level) and the selector
+//! the `F15` words of note 60 on five factory sounds at velocities 100, 105, 110, 116, 117 and 127
+//! (`key_up_words_by_velocity_equal_the_arm`); routine `0xC00A1E00` (level) and the selector
 //! `0xC00A22B0`. `docs/research/piano-release-level.md`.
 //!
 //! 1. `p` is stored per voice at note-on: `max(selection position, record byte 0x05)`. The key-up
@@ -18,12 +19,15 @@
 
 use super::super::level_q23::{level_q23, level_table};
 use super::super::touch_curve::TouchCurve;
-use super::{NpnoLevel, Stroke, EXTRA_VOICE_BIAS, POSITION_MAX, TWO_VOICE_CLASSES};
+use super::super::velocity_curve::x_from_position_dyn;
+use super::{NpnoLevel, Stroke, XLaw, EXTRA_VOICE_BIAS, POSITION_MAX, TWO_VOICE_CLASSES};
 
 /// `X` of the note-off level call. VERIFIED as the value in every run (default program settings);
 /// ASSUMED constant: what writes it is not traced.
+/// Checked by `tests::factory_sounds_reproduce_the_arm_key_up_words`.
 const KEY_UP_X: i32 = 5;
 /// Position step of the selector's retry loop (VERIFIED: listing `0xC00A2664`).
+/// Checked by `tests::the_retry_step_is_the_add_of_the_arm_selector`.
 const RETRY_STEP: u16 = 5;
 /// Stroke layer of the key-up samples (`NPNO_STROKE_RELEASE`).
 const KEY_UP_LAYER: u8 = 2;
@@ -41,7 +45,57 @@ impl NpnoLevel {
         soft: bool,
         string_res: bool,
     ) -> Option<(u16, u32)> {
+        self.key_up_dyn(note, velocity, touch, soft, string_res, 0)
+    }
+
+    /// [`Self::key_up`] under an [`XLaw`] (the value `voices_dyn` takes): Dyn Comp `0..=3`, and
+    /// with the harpsichord shift on, a harpsichord's own key-up selector.
+    ///
+    /// VERIFIED: the key-up attenuation word is `max(0, 5 - (X_dc - X_off) / 2)`, the difference
+    /// truncated toward zero, `X` the word of the strike position (listing
+    /// `0xC00AA63C..0xC00AA6CC`), checked against ARM note-off runs
+    /// (`key_up_under_dyn_comp_equals_the_arm`).
+    pub(crate) fn key_up_dyn(
+        &self,
+        note: u8,
+        velocity: u8,
+        touch: TouchCurve,
+        soft: bool,
+        string_res: bool,
+        law: impl Into<XLaw>,
+    ) -> Option<(u16, u32)> {
+        let law: XLaw = law.into();
+        let dyn_comp = law.dyn_comp;
         let velocity = velocity.clamp(1, 127);
+        let harpsichord = law.harpsichord_shift && self.is_harpsichord();
+        let record = self.key_up_record(note, velocity, touch, string_res, harpsichord)?;
+        let table = if soft && self.has_soft_release() {
+            &self.facts.key_up_soft
+        } else {
+            &self.key_up_bytes
+        };
+        let b = i32::from(table[usize::from(note.min(127))]);
+        let strike = touch.velocity_position(velocity);
+        let raised = x_from_position_dyn(strike, dyn_comp) - x_from_position_dyn(strike, 0);
+        let x = (KEY_UP_X - i32::from(raised) / 2).max(0);
+        let n = i32::from(record.offset) + 2 * x - 2 * b;
+        Some((record.index, level_q23(level_table(), n)))
+    }
+}
+
+impl NpnoLevel {
+    /// The key-up stroke record of a note struck at `velocity`.
+    fn key_up_record(
+        &self,
+        note: u8,
+        velocity: u8,
+        touch: TouchCurve,
+        string_res: bool,
+        harpsichord: bool,
+    ) -> Option<&Stroke> {
+        if harpsichord {
+            return self.pick(note, KEY_UP_LAYER, harpsichord_position(self.key_sum(note)));
+        }
         let t = u16::from(touch.velocity_position(velocity));
         let limit = self.key_up_start(note, t, string_res)?;
         let mut position = limit;
@@ -50,18 +104,9 @@ impl NpnoLevel {
             position += RETRY_STEP;
             record = self.pick(note, KEY_UP_LAYER, position)?;
         }
-        let table = if soft && self.has_soft_release() {
-            &self.facts.key_up_soft
-        } else {
-            &self.key_up_bytes
-        };
-        let b = i32::from(table[usize::from(note.min(127))]);
-        let n = i32::from(record.offset) + 2 * KEY_UP_X - 2 * b;
-        Some((record.index, level_q23(level_table(), n)))
+        Some(record)
     }
-}
 
-impl NpnoLevel {
     /// The position `p` of the key-up selector for a note struck at velocity position `t`.
     ///
     /// VERIFIED: listing `0xC00A2130..0xC00A218C` (the stored value) and ARM runs from a fresh
@@ -82,6 +127,18 @@ impl NpnoLevel {
         };
         Some(position.max(u16::from(voice.limit)))
     }
+}
+
+/// Key-up selector position of a harpsichord: `X - (60 - b1 - b2 - b3) / 2` (the division
+/// toward zero) held in `0..=249`. It does not depend on the strike.
+///
+/// VERIFIED: the selector takes its own branch when `P[0x44] != 0` (ARM `0xC00A2330..0xC00A2350`,
+/// OS v1.66), with no retry loop; position and record of 21 note-off runs on the three factory
+/// harpsichords (`harpsichord_key_up_words_equal_the_arm`,
+/// `docs/research/piano-harpsichord.md`).
+fn harpsichord_position(key_sum: i16) -> u16 {
+    let below = (60 - i32::from(key_sum)) / 2;
+    (KEY_UP_X - below).clamp(0, i32::from(POSITION_MAX)) as u16
 }
 
 #[cfg(test)]
@@ -162,6 +219,7 @@ mod tests {
     }
 
     /// The factory bank in `.reference/` or `NS4_FACTORY_BACKUP`, when present (D20).
+    #[track_caller]
     fn factory_bank() -> Option<(Ns4BackupArchive, std::fs::File)> {
         let path = std::env::var_os("NS4_FACTORY_BACKUP")
             .map(std::path::PathBuf::from)
@@ -170,11 +228,146 @@ mod tests {
                     .join("../../.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b")
             });
         if !path.is_file() {
+            nord_testskip::skip("factory bank not found (.reference/ or NS4_FACTORY_BACKUP)");
             return None;
         }
         let archive = Ns4BackupArchive::open(&path).unwrap();
         let file = std::fs::File::open(&path).unwrap();
         Some((archive, file))
+    }
+
+    /// VERIFIED: key-up words of ARM note-off runs on note 60 under Dyn Comp Off, 1, 2 and 3
+    /// (8 velocities each), Black Upright and Velvet Grand (v1.66, reproduced 2026-12-26 with
+    /// `tools/arm_piano_dyn_comp_levels.py --velocities 1,20,40,64,90,100,115,127`). Black Upright
+    /// velocity 90 sits on a boundary: after the lower strikes, Dyn Comp Off read 7,826,848 (the
+    /// velocity 89 word), and struck alone or in three other orders it reads 7,053,950, the value
+    /// here. Dyn Comp 3 once read 7,648,083 the same way.
+    #[test]
+    fn key_up_under_dyn_comp_equals_the_arm() {
+        let Some((archive, mut file)) = factory_bank() else {
+            return;
+        };
+        const VELOCITIES: [u8; 8] = [1, 20, 40, 64, 90, 100, 115, 127];
+        let cases: [(&str, [[u32; 4]; 8]); 2] = [
+            (
+                "Piano/Upright/Black Upright Med 6.1.npno",
+                [
+                    [8_388_607, 7_218_829, 5_345_895, 4_051_430], // velocity 1
+                    [8_388_607, 7_736_949, 6_284_355, 5_104_483], // velocity 20
+                    [8_388_607, 8_292_257, 7_218_829, 6_140_820], // velocity 40
+                    [8_388_607, 8_388_607, 8_292_257, 7_560_237], // velocity 64
+                    [7_053_950, 7_053_950, 6_892_838, 6_892_838], // velocity 90
+                    [7_053_950, 7_053_950, 7_218_829, 7_218_829], // velocity 100
+                    [6_284_355, 6_581_568, 6_892_838, 7_053_950], // velocity 115
+                    [5_729_588, 6_000_564, 6_431_245, 6_431_245], // velocity 127
+                ],
+            ),
+            (
+                "Piano/Grand/Velvet Grand Med 6.1.npno",
+                [
+                    [8_388_607, 8_388_607, 7_736_949, 5_863_511], // velocity 1
+                    [8_388_607, 8_388_607, 8_388_607, 7_387_561], // velocity 20
+                    [8_388_607, 8_388_607, 8_388_607, 8_388_607], // velocity 40
+                    [8_388_607, 8_388_607, 8_388_607, 8_388_607], // velocity 64
+                    [8_388_607, 8_388_607, 8_388_607, 8_388_607], // velocity 90
+                    [8_388_607, 8_388_607, 8_388_607, 8_388_607], // velocity 100
+                    [8_388_607, 8_388_607, 8_388_607, 8_388_607], // velocity 115
+                    [7_736_949, 8_102_861, 8_388_607, 8_388_607], // velocity 127
+                ],
+            ),
+        ];
+        for (name, words) in cases {
+            let bytes = archive.read_entry(&mut file, name).unwrap();
+            let m = NpnoLevel::parse(&bytes).unwrap();
+            for (velocity, row) in VELOCITIES.into_iter().zip(words) {
+                for (dc, want) in (0u8..).zip(row) {
+                    let (_, got) = m
+                        .key_up_dyn(60, velocity, TouchCurve::Medium, false, true, dc)
+                        .unwrap();
+                    assert!(
+                        got.abs_diff(want) <= 2,
+                        "{name} velocity {velocity} dyn comp {dc}: {got} != {want}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn harpsichord_position_is_the_key_up_x_less_half_of_sixty_minus_the_key_sum() {
+        assert_eq!(harpsichord_position(-55), 0);
+        assert_eq!(harpsichord_position(60), 5);
+        assert_eq!(harpsichord_position(61), 5);
+        assert_eq!(harpsichord_position(80), 15);
+    }
+
+    /// VERIFIED: record and level word of ARM note-off runs on the three factory harpsichords,
+    /// `(key, velocity, record, F15)`. The level is not shifted by the harpsichord `X >> 2`
+    /// (`X = 5`), and the record does not follow the velocity. Returns early without the bank.
+    #[test]
+    fn harpsichord_key_up_words_equal_the_arm() {
+        let Some((archive, mut file)) = factory_bank() else {
+            return;
+        };
+        const AT: [(u8, u8); 7] = [
+            (36, 100),
+            (48, 30),
+            (60, 1),
+            (60, 127),
+            (67, 64),
+            (72, 100),
+            (84, 90),
+        ];
+        const A: u32 = 5_863_511;
+        const B: u32 = 6_581_568;
+        let cases: [(&str, [(u16, u32); 7]); 3] = [
+            (
+                "French Harpsi 1D",
+                [
+                    (19, A),
+                    (35, A),
+                    (56, A),
+                    (56, A),
+                    (69, A),
+                    (73, A),
+                    (92, A),
+                ],
+            ),
+            (
+                "Ital Harpsich 1B Long",
+                [
+                    (7, B),
+                    (21, B),
+                    (33, B),
+                    (33, B),
+                    (39, B),
+                    (45, B),
+                    (57, 6_284_355),
+                ],
+            ),
+            (
+                "Ital Harpsich 1D Lute",
+                [(7, B), (19, B), (31, B), (31, B), (37, B), (43, B), (55, B)],
+            ),
+        ];
+        for (name, words) in cases {
+            let path = format!("Piano/Clavinet/{name}  6.1.npno");
+            let bytes = archive.read_entry(&mut file, &path).unwrap();
+            let m = NpnoLevel::parse(&bytes).unwrap();
+            for ((key, velocity), (record, word)) in AT.into_iter().zip(words) {
+                let law = XLaw {
+                    harpsichord_shift: true,
+                    ..XLaw::default()
+                };
+                let (got_record, got) = m
+                    .key_up_dyn(key, velocity, TouchCurve::Medium, false, true, law)
+                    .unwrap();
+                assert!(
+                    got_record == record && got.abs_diff(word) <= 4,
+                    "{name} {key} {velocity}: ({got_record}, {got}) != ({record}, {word})"
+                );
+            }
+        }
     }
 
     /// Key-up records and words of the D1107 runs (two sounds with a damper-down voice).
@@ -260,7 +453,7 @@ mod tests {
             let word = |soft| m.key_up(60, 90, TouchCurve::Medium, soft, true).unwrap().1;
             assert_eq!((word(false), word(true)), (FULL, soft), "{name}");
         }
-        assert!(!load("Piano/Clavinet/French Harpsi 1D  6.1.npno").dyn_comp_eligible());
+        assert!(load("Piano/Clavinet/French Harpsi 1D  6.1.npno").is_harpsichord());
     }
 
     /// Key-up record and `F15` of note 60 from fresh-boot ARM runs
@@ -389,6 +582,7 @@ mod tests {
                     .join("../../.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b")
             });
         if !path.is_file() {
+            nord_testskip::skip("factory bank not found (.reference/ or NS4_FACTORY_BACKUP)");
             return;
         }
         let archive = Ns4BackupArchive::open(&path).unwrap();
@@ -409,6 +603,68 @@ mod tests {
                 .unwrap();
             let got = q23 as f32 / 8_388_608.0;
             assert!((got - word).abs() < 1e-6, "{note} {velocity}: {got} {word}");
+        }
+    }
+
+    /// `add r1, r1, #5` at `0xC00A2664`. Skips without the v1.66 update file.
+    #[test]
+    fn the_retry_step_is_the_add_of_the_arm_selector() {
+        use crate::dsp_image::test_matrix::{arm_word, with_v166_code};
+        with_v166_code(|code| {
+            assert_eq!(
+                arm_word(code, 0xC00A_2664),
+                0xE281_1000 | u32::from(RETRY_STEP)
+            );
+        });
+    }
+
+    /// `add r1, r1, #5` and `cmp r1, #0xF9` of the retry loop. Returns early without the v1.66
+    /// update file.
+    #[test]
+    fn retry_step_and_limit_equal_the_image() {
+        let Some(code) = crate::fw_image_v166::code() else {
+            return;
+        };
+        assert_eq!(code.immediate(0xC00A_2664), u32::from(RETRY_STEP));
+        assert_eq!(code.immediate(0xC00A_2670), u32::from(POSITION_MAX));
+    }
+
+    /// `F15` (Q23) the ARM writes at note-off of note 60 at velocities 100, 105, 110, 116, 117 and
+    /// 127, each from a fresh boot (`tools/arm_piano_keyup.py --scenario plain`). Returns early
+    /// without the factory bank (D20).
+    #[test]
+    fn key_up_words_by_velocity_equal_the_arm() {
+        let Some((archive, mut file)) = factory_bank() else {
+            return;
+        };
+        const FULL: u32 = 8_388_607;
+        const VELOCITIES: [u8; 6] = [100, 105, 110, 116, 117, 127];
+        for (name, words) in [
+            (
+                "Grand/Velvet Grand Med 6.1",
+                [FULL, FULL, FULL, FULL, 7_736_949, 7_736_949],
+            ),
+            (
+                "Grand/Astoria Grand Lrg 6.1",
+                [FULL, FULL, 7_826_848, 7_826_848, 7_826_848, 7_826_848],
+            ),
+            (
+                "Upright/Black Upright Med 6.1",
+                [
+                    7_053_950, 6_284_355, 6_284_355, 5_729_588, 5_729_588, 5_729_588,
+                ],
+            ),
+            ("Electric/Wurlitzer 1  6.3", [FULL; 6]),
+            ("Upright/Felt Upright Lrg 6.2", [FULL; 6]),
+        ] {
+            let member = format!("Piano/{name}.npno");
+            let m = NpnoLevel::parse(&archive.read_entry(&mut file, &member).unwrap()).unwrap();
+            for (velocity, want) in VELOCITIES.into_iter().zip(words) {
+                let (_, got) = m
+                    .key_up(60, velocity, TouchCurve::Medium, false, true)
+                    .unwrap();
+                assert_eq!(got, want, "{name} {velocity}");
+            }
         }
     }
 }

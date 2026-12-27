@@ -114,11 +114,13 @@ impl OrganLayer {
             self.percussion_soft,
         );
         let third = on && self.percussion_third_harmonic;
+        let dips = self.percussion_dry_word() < 1.0;
         if let Some(b) = self.b3_fw.as_mut() {
             if down {
                 // the ARM's key-down takes the voice levels of this moment
                 if b.arm_keys() {
                     b.set_percussion(on, fast, soft);
+                    b.set_percussion_dry(dips);
                     b.set_registration(&drawbars, third);
                 }
                 b.note_on(note, note as i32 + oct);
@@ -145,10 +147,12 @@ impl OrganLayer {
         } else {
             None
         };
+        let dips = self.percussion_dry_word() < 1.0;
         level
             * self.b3_fw.as_mut().map_or(0.0, |b| {
                 b.set_scanner(scanner);
                 b.set_percussion(on, fast, soft);
+                b.set_percussion_dry(dips);
                 b.set_registration(&drawbars, third);
                 b.process(fs)
             })
@@ -218,6 +222,23 @@ mod tests {
     }
 
     /// The words the settings and the keys put in the coefficient block of the machine.
+    /// The processor stage is the firmware's key transient: the native noise burst (no
+    /// counterpart in the firmware) stays off while the stage is active, and returns without it.
+    #[test]
+    fn the_active_stage_adds_no_synthetic_key_click() {
+        let mut o = OrganLayer::new(48_000.0);
+        o.tonewheel_source = ToneWheelSource::B3Wheels;
+        o.set_b3_processor_with(true, Some(&synthetic_image()));
+        assert!(o.b3_fw_active() && o.key_click_enabled);
+        o.note_on(60);
+        assert_eq!(o.click_env, 0.0, "key-down");
+        o.note_off(60);
+        assert_eq!(o.click_env, 0.0, "key-up");
+        o.set_b3_processor_with(false, None);
+        o.note_on(60);
+        assert!(o.click_env > 0.0, "the default path keeps its click");
+    }
+
     #[test]
     fn percussion_settings_write_the_block_and_the_keys_drive_the_gate() {
         let mut b = B3BassStage::new_b3(&synthetic_image());
@@ -276,7 +297,10 @@ mod tests {
     /// (charged envelope). Needs the OS update file.
     #[test]
     fn the_stage_plays_the_percussion_harmonic_from_the_first_key() {
-        let Ok(Some(image)) = from_env() else { return };
+        let Ok(Some(image)) = from_env() else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
+            return;
+        };
         for (third, h, other) in [(false, 2.0, 3.0), (true, 3.0, 2.0)] {
             let off = harmonic_over_8_ft(&image, false, third, h);
             let on = harmonic_over_8_ft(&image, true, third, h);

@@ -3,61 +3,22 @@
 //! keeps sample offsets and counts overflow instead of blocking. Own test binary: it installs a
 //! counting `#[global_allocator]` (armed per thread, only around `process()`).
 
+#[path = "support/alloc_count.rs"]
+mod alloc_count;
+
 use nih_plug::prelude::*;
 use nord_core::engine_select::LleAvailability;
 use nord_core::lle_io::TelemetrySnapshot;
 use nord_plugin::lle_bridge::fake::FakeBackend;
 use nord_plugin::lle_bridge::{drain_stamped, BridgeState, LleBridge};
 use nord_plugin::NdMatrix1Plugin;
-use std::alloc::{GlobalAlloc, Layout, System};
-use std::cell::Cell;
 use std::collections::VecDeque;
 use std::mem::MaybeUninit;
 
-thread_local! {
-    static ARMED: Cell<bool> = const { Cell::new(false) };
-    static EVENTS: Cell<usize> = const { Cell::new(0) };
-}
-
-struct Counting;
-
-fn note_event() {
-    let _ = ARMED.try_with(|armed| {
-        if armed.get() {
-            let _ = EVENTS.try_with(|n| n.set(n.get() + 1));
-        }
-    });
-}
-
-// SAFETY: forwards unchanged arguments to `System`; counting touches only const thread-locals.
-unsafe impl GlobalAlloc for Counting {
-    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        note_event();
-        unsafe { System.alloc(layout) }
-    }
-    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
-        note_event();
-        unsafe { System.alloc_zeroed(layout) }
-    }
-    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
-        note_event();
-        unsafe { System.realloc(ptr, layout, new_size) }
-    }
-    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
-        note_event();
-        unsafe { System.dealloc(ptr, layout) }
-    }
-}
-
-#[global_allocator]
-static ALLOC: Counting = Counting;
-
 fn count_allocator_calls(f: impl FnOnce()) -> usize {
-    EVENTS.with(|n| n.set(0));
-    ARMED.with(|a| a.set(true));
+    alloc_count::start();
     f();
-    ARMED.with(|a| a.set(false));
-    EVENTS.with(Cell::get)
+    alloc_count::stop()
 }
 
 struct Init;
@@ -232,7 +193,7 @@ fn render_hash(
 }
 
 /// Hash of the script through the plugin without any bridge activity.
-/// VERIFIED: recorded by running this test body on `main` before the bridge existed
+/// ASSUMED to be right: a regression pin of our own render, not hardware evidence. Recorded by running this test body on `main` before the bridge existed
 /// (same `render_hash` body in a scratch test binary, printed `0x7fbcedeaa5919a1c`), 2 channels x
 /// 48 blocks x 128 frames at 48 kHz, default scene, OmniSplit.
 /// Float output differs between platforms (libm, FMA), so the recorded value is only checked on
@@ -259,8 +220,13 @@ fn render_hash(
 /// its unit's 4-frame routine and the firmware reverb words (D1330).
 /// D1424 (2026-12-24): the modelled piano pedal noise replaces the filtered-noise thump and the
 /// script moves the sustain pedal, so the Linux value moved from `0xf92b_1c46_a2b3_42bd`.
+/// The piano and organ level set (D1486) moves it from `0x3716_230c_3e7b_569f`.
+/// D1588: the layer compressor steps at the firmware call rate, from `0x6c6b_d355_dbaa_1578`.
+/// D1595 (four synth switches on by default) with D1588 moves it from `0x5ea4_bd1b_fe09_b2a9`.
+/// D1725: the synth reverb runs at the firmware call rate, from `0x5ea4_bd1b_fe09_b2a9`.
+/// D1595 (four synth switches on by default) on top of it moves it from `0xcee4_e824_be37_db94`.
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-const GOLDEN_HASH: u64 = 0x3716_230c_3e7b_569f;
+const GOLDEN_HASH: u64 = 0xf4d1_3a11_aeee_f4ae;
 
 /// Hash of the script with the bridge off, rendered here (the path without the bridge).
 fn baseline_hash() -> u64 {

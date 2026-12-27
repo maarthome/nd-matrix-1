@@ -11,7 +11,7 @@ use crate::synth::{ArpMode, ClockDivision, SynthLayer};
 
 /// Number of Master Clock subdivisions the Rate dial selects (`1/2` .. `1/32`, with triplets).
 ///
-/// VERIFIED: the ARM has nine Master Clock grids (`docs/research/data/arp-grid-steps.csv`) and
+/// EMPIRICAL: the ARM has nine Master Clock grids (`docs/research/data/arp-grid-steps.csv`) and
 /// picks entry `floor(9 * raw / 128)` (raw 90 and 96 give entry 6, `arp-fw-vs-native.md` s2, one
 /// program; the formula over the other raws is EMPIRICAL, `ns4decode.interpretArpRate`).
 const CLOCK_DIVISIONS: usize = 9;
@@ -433,6 +433,7 @@ mod tests {
             true,
         );
         let mut s = applied(&dec);
+        s.set_arp_step_law(false); // the range law switch alone
         s.set_arp_range_law(true);
         assert_eq!((s.arp_octave_range, s.perf.range_extra_thirds), (3, 0));
         assert_eq!(s.panel_range_raw(), 64.0);
@@ -451,6 +452,7 @@ mod tests {
             true,
         );
         let mut s = SynthLayer::new(48_000.0);
+        s.set_arp_step_law(false); // the walk without the step law
         s.arp_range_law = true;
         let cutoff = crate::morph::MorphParameter::new(0.0);
         crate::synth_params::apply_decoded_layer(&mut s, &mut cutoff.clone(), &dec);

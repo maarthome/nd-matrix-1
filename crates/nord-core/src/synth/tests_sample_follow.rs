@@ -29,6 +29,9 @@ fn layer(fw: bool) -> SynthLayer {
     let mut s = SynthLayer::new(SR);
     s.osc_mode = SynthOscMode::Sample;
     s.sample_pitch_fw = fw;
+    // the opt-in octave slots and neighbour Unison, which most tests here are about
+    s.sample_slots_fw = true;
+    s.sample_unison_fw = true;
     s.load_sample(Some(octaves()));
     s
 }
@@ -112,6 +115,7 @@ fn a_mono_glide_starts_on_the_old_pitch_and_crosses_to_the_new_zone() {
 fn vibrato_moves_the_step_of_a_sample_voice() {
     let mut s = layer(true);
     s.vibrato_mode = VibratoMode::On;
+    s.fw_vibrato_law = false; // the depth in cents as stored
     s.vibrato_depth_cents = 50.0;
     s.vibrato_rate_hz = 5.0;
     s.note_on(60, 100);
@@ -152,6 +156,7 @@ fn unison_copies_move_to_the_new_slot_with_the_voice() {
 fn without_the_switch_the_step_and_zone_stay_those_of_the_first_note() {
     let mut s = legato(false);
     s.vibrato_mode = VibratoMode::On;
+    s.fw_vibrato_law = false; // the depth in cents as stored
     s.vibrato_depth_cents = 50.0;
     s.note_on(48, 100);
     let first = playing(&mut s);
@@ -162,4 +167,101 @@ fn without_the_switch_the_step_and_zone_stay_those_of_the_first_note() {
         assert_eq!(zone, first.0);
         assert!((step - first.1).abs() < 1e-9, "{step}");
     }
+}
+
+/// [`octaves`] with a sustain loop per zone, the second starting later than the first.
+fn looped_octaves() -> Arc<SynthSampleSound> {
+    let mut sound = (*octaves()).clone();
+    for (zone, (ls, le)) in sound.zones.iter_mut().zip([
+        (1_000, 2_000),
+        (5_000, 6_000),
+        (5_000, 6_000),
+        (5_000, 6_000),
+    ]) {
+        zone.loop_start = Some(ls);
+        zone.loop_end = Some(le);
+    }
+    Arc::new(sound)
+}
+
+#[test]
+fn a_zone_switch_starts_the_loop_state_of_the_new_zone() {
+    let mut s = legato(true);
+    s.sample_loop_fw = true;
+    s.load_sample(Some(looped_octaves()));
+    s.note_on(48, 100);
+    render(&mut s, 3_000);
+    assert_ne!(s.voices[0].loop_heads[0], Default::default(), "it wrapped");
+    s.note_on(60, 100);
+    s.render_frame();
+    let v = &s.voices[0];
+    assert_eq!(v.sample_zone_idx, Some(1));
+    assert!(v.sample_pos < 5_000.0, "{}", v.sample_pos);
+    // below its own loop start the new zone has not wrapped: the taps read the recording
+    assert_eq!(v.loop_heads[0], Default::default());
+}
+
+#[test]
+fn the_kernel_follows_the_layer_octave_only_with_the_firmware_law() {
+    for (fw, octave, kernel) in [(true, 0, 2), (true, 1, 3), (true, -2, 0), (false, 1, 2)] {
+        let mut s = layer(fw);
+        s.octave_offset = octave;
+        s.note_on(60, 100);
+        assert_eq!(
+            s.sample_voice_steps()[0].kernel,
+            kernel,
+            "fw {fw}, octave {octave}"
+        );
+    }
+}
+
+#[test]
+fn the_shifted_kernel_reaches_the_rendered_samples() {
+    let play = |by_key: bool| {
+        let mut s = layer(true);
+        s.sample_kernel_by_key = by_key;
+        s.octave_offset = 2;
+        s.note_on(60, 100);
+        (0..256).map(|_| s.render_frame()[0]).collect::<Vec<_>>()
+    };
+    // Key 84 takes kernel 4; the ratio rule of `by_key == false` does not.
+    assert_ne!(play(true), play(false));
+}
+
+#[test]
+fn a_legato_note_keeps_the_kernel_of_the_first_note() {
+    let mut s = legato(true);
+    s.note_on(48, 100);
+    s.note_on(72, 100);
+    assert_eq!(s.sample_voice_steps()[0].kernel, 1);
+}
+
+#[test]
+fn the_fine_tune_of_the_sample_raises_the_step_only_with_the_firmware_law() {
+    for (fw, factor) in [(true, (40.0f64 / 3072.0).exp2()), (false, 1.0)] {
+        let step = |fine_tune: i32| {
+            let mut sound = (*octaves()).clone();
+            sound.fine_tune = fine_tune;
+            let mut s = layer(fw);
+            s.load_sample(Some(Arc::new(sound)));
+            s.note_on(60, 100);
+            playing(&mut s).1
+        };
+        let got = step(40) / step(0);
+        assert!((got - factor).abs() < 5e-4, "fw {fw}: {got}");
+    }
+}
+
+/// The default (no `--sample-octave-slots-fw`) keeps a Legato voice on its zone and moves its pitch.
+#[test]
+fn without_the_slots_switch_a_legato_note_keeps_its_zone_and_moves_the_step() {
+    let mut s = legato(true);
+    s.sample_slots_fw = false;
+    s.note_on(48, 100);
+    render(&mut s, 100);
+    let (zone, pos) = (s.voices[0].sample_zone_idx, s.voices[0].sample_pos);
+    s.note_on(60, 100);
+    render(&mut s, 2_000);
+    assert_eq!(s.voices[0].sample_zone_idx, zone, "no slot change");
+    assert!(s.voices[0].sample_pos - pos > 1.5 * 2_000.0 * s.voices[0].sample_step);
 }

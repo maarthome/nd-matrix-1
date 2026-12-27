@@ -160,6 +160,9 @@ pub struct Stage4Params {
     #[nested(id_prefix = "menx", group = "Menu Extras")]
     pub menu_extra: crate::menu_extra_params::MenuExtraParams,
 
+    /// Memory of the fields a pedal or CC also moves (`performed.rs`); not a parameter.
+    pub(crate) shared: crate::performed::SharedControls,
+
     /// Firmware-law switches (`fwx_*`, D169).
     #[nested(group = "Firmware")]
     pub firmware: crate::firmware_params::FirmwareFlagParams,
@@ -177,12 +180,24 @@ pub struct Stage4Params {
     #[persist = "library-state"]
     pub library_state: std::sync::Arc<crate::library_state::LibraryPersist>,
 
+    /// MIDI learn bindings, saved with the project (not a host parameter).
+    #[persist = "midi-learn"]
+    pub midi_learn: std::sync::Arc<crate::midi_learn::PluginLearn>,
+
     /// Editor window size, persisted with the plugin state (not a host parameter).
     #[persist = "editor-state"]
     pub editor_state: std::sync::Arc<nih_plug_egui::EguiState>,
     /// Per-layer Mod 1 Master Clock division and Reverb VARIATION.
     #[nested(id_prefix = "fxz", group = "Layer FX Variation")]
     pub layer_fx_variation: crate::fx_variation_params::LayerFxVariationBank,
+
+    /// Per-layer Synth octave, osc envelope, detune and filter model.
+    #[nested(id_prefix = "syntht", group = "Synth Tone")]
+    pub synth_tone: crate::synth_tone_params::SynthToneBank,
+
+    /// KB ZONE of the seven layers.
+    #[nested(id_prefix = "zone", group = "KB Zones")]
+    pub zones: crate::zone_params::ZoneBank,
 
     // ==========================================
     // Organ Section
@@ -254,6 +269,10 @@ pub struct Stage4Params {
 
     #[id = "organ_perc_third"]
     pub organ_perc_third: BoolParam,
+
+    /// Percussion buttons of Organ B (the ids above are Organ A's).
+    #[nested(group = "Organ B Percussion")]
+    pub organ_b_perc: crate::organ_b_perc_params::OrganBPercParams,
 
     #[id = "rotary_speed_fast"]
     pub rotary_speed_fast: BoolParam,
@@ -422,6 +441,7 @@ impl Default for Stage4Params {
             midi_menu: crate::midi_menu_params::MidiMenuParams::default(),
             output: crate::output_params::OutputParams::default(),
             menu_extra: crate::menu_extra_params::MenuExtraParams::default(),
+            shared: Default::default(),
             synth_gate: crate::synth_gate_params::SynthGateBank::default(),
             synth_pattern: crate::synth_pattern_params::SynthPatternBank::default(),
             organ_layers: crate::organ_params::OrganLayerBank::default(),
@@ -431,6 +451,7 @@ impl Default for Stage4Params {
             layer_fx_extra: crate::fx_extra_params::LayerFxExtraBank::default(),
             layer_fx_sharing: crate::fx_sharing_params::LayerFxSharingBank::default(),
             firmware: crate::firmware_params::FirmwareFlagParams::default(),
+            midi_learn: Default::default(),
             library_state: {
                 let hold_moved = hold.moved_handle();
                 let (hold, overrides) = (hold.armed_handle(), overrides.armed_handle());
@@ -442,6 +463,8 @@ impl Default for Stage4Params {
             program_hold: hold,
             editor_state: crate::editor::default_editor_state(),
             layer_fx_variation: crate::fx_variation_params::LayerFxVariationBank::default(),
+            synth_tone: crate::synth_tone_params::SynthToneBank::default(),
+            zones: crate::zone_params::ZoneBank::default(),
             aftertouch: FloatParam::new(
                 "Aftertouch",
                 0.0,
@@ -540,6 +563,7 @@ impl Default for Stage4Params {
             organ_perc_soft: BoolParam::new("Percussion Soft", false),
             organ_perc_fast: BoolParam::new("Percussion Fast", true),
             organ_perc_third: BoolParam::new("Percussion 3rd", true),
+            organ_b_perc: Default::default(),
             rotary_speed_fast: BoolParam::new("Rotary Fast", false),
             rotary_drive: FloatParam::new(
                 "Rotary Drive",
@@ -686,6 +710,7 @@ impl Stage4Params {
 
         if run(G::Layers) {
             self.sync_layers_and_splits(engine, gate);
+            self.zones.sync_gated(engine, gate);
         }
         if run(G::Firmware) {
             self.firmware.sync_gated(engine, gate);
@@ -709,6 +734,7 @@ impl Stage4Params {
         }
         if run(G::SynthLayers) {
             self.synth_layers.sync_gated(engine, gate);
+            self.synth_tone.sync_gated(engine, gate);
         }
         if run(G::ProgramArea) {
             self.program.sync_gated(engine, gate);
@@ -758,9 +784,17 @@ impl Stage4Params {
             self.layer_fx_variation.sync_gated(engine, gate);
         }
         // Morph controllers
-        engine.morph_controllers.mod_wheel = self.mod_wheel.value();
-        engine.morph_controllers.control_pedal = self.control_pedal.value();
-        engine.morph_controllers.aftertouch = self.aftertouch.value();
+        let morph = &mut engine.morph_controllers;
+        let shared = &self.shared;
+        shared
+            .mod_wheel
+            .write_f32(self.mod_wheel.value(), &mut morph.mod_wheel);
+        shared
+            .control_pedal
+            .write_f32(self.control_pedal.value(), &mut morph.control_pedal);
+        shared
+            .aftertouch
+            .write_f32(self.aftertouch.value(), &mut morph.aftertouch);
 
         if run(G::Levels) {
             self.sync_levels(engine);

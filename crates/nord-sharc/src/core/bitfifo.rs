@@ -3,7 +3,7 @@
 //! section 3 "Bit Stream Manipulation Instructions", section 11 pages 11-86 to 11-91).
 //!
 //! The FIFO is MSB aligned: bit 63 is the oldest bit, the write pointer `wrp` counts the valid
-//! bits (0 = empty, 64 = full). `BITDEP` ORs a right justified field in below the valid bits,
+//! bits (0 = empty, 64 = full). `BITDEP` writes a right justified field in below the valid bits,
 //! `BITEXT` takes the top bits and shifts the register left. Each processing element has its own
 //! FIFO (it lives in [`super::Flags`], which the PEx/PEy swap already exchanges).
 //!
@@ -11,7 +11,9 @@
 //! forms are shifter opcodes `0x50` (`Rn = BITEXT Ry`), `0x58` (with `(NU)`), `0x70`
 //! (`Rn = BFFWRP`), `0x74` (`BITDEP Rx BY Ry`) and `0x7C` (`BFFWRP = Ry`); the shift-immediate
 //! forms (opcode `0x02`, `SHIFTOP` 20, 22, 29, 31) pass `DATA12` where the register forms read
-//! `Ry`. The length is `Ry[5:0]` (`DATA12[5:0]`) and the `BFFWRP` value `Ry[6:0]`.
+//! `Ry`. The length is `Ry[5:0]` (`DATA12[5:0]`) and the `BFFWRP` value `Ry[6:0]`. Checks:
+//! `compute_adi::every_adi_compute_is_decoded_and_executed` (register forms) and
+//! `bitfifo::tests::immediate_words_match_the_adi_disassembly` (immediate forms).
 //!
 //! Cases the manual leaves undefined (a length above 32, more bits than the FIFO holds or
 //! has room for) set `SV` and are modelled as ASSUMED: see each method. Unreached by the five
@@ -20,7 +22,8 @@
 //! (`docs/research/sharc-assumed-forms.md`, OQ37).
 use super::Core;
 
-/// Shifter opcode of `Rn = BITEXT Ry` (VERIFIED, `docs/research/sharc-bitfifo.md`).
+/// Shifter opcode of `Rn = BITEXT Ry` (VERIFIED against ADI `elfdump`,
+/// `docs/research/sharc-bitfifo.md`; `compute_adi::every_adi_compute_is_decoded_and_executed`).
 pub(super) const BITEXT: u64 = 0x50;
 /// Shifter opcode of `Rn = BITEXT Ry (NU)`.
 pub(super) const BITEXT_NU: u64 = 0x58;
@@ -52,9 +55,13 @@ impl BitFifo {
         self.wrp >= MAX_LEN
     }
 
-    /// `BITDEP`: appends the low `len` bits of `x`; returns `SV`. VERIFIED semantics: the manual
-    /// equation `BFF |= FDEP x BY (64 - (wrp + len)) : len`, `wrp += len`. ASSUMED for the
-    /// undefined cases: `len > 32` or a FIFO without room for `len` more bits sets `SV` and
+    /// `BITDEP`: appends the low `len` bits of `x`; returns `SV`. EMPIRICAL semantics (to upgrade:
+    /// commit a simulator capture of deposits): the manual
+    /// equation `BFF |= FDEP x BY (64 - (wrp + len)) : len`, `wrp += len`, for a register that is
+    /// zero below the pointer. EMPIRICAL: what a lowered pointer left there does not reach the
+    /// appended field. The SY unpacker does `BFFWRP = 0` and deposits over old bits at every
+    /// sample loop; with an OR its decode turns to noise from the second loop block
+    /// (`crates/nord-lle/tests/sy_sample_loop.rs`). ASSUMED for the undefined cases: `len > 32` or a FIFO without room for `len` more bits sets `SV` and
     /// leaves the FIFO unchanged.
     pub fn deposit(&mut self, x: u32, len: u32) -> bool {
         if len > MAX_LEN || self.wrp + len > FULL {
@@ -62,7 +69,9 @@ impl BitFifo {
         }
         if len > 0 {
             let field = u64::from(x) & ((1u64 << len) - 1);
-            self.bff |= field << (FULL - self.wrp - len);
+            // the valid bits; what is below them is replaced
+            let valid = u64::MAX.checked_shl(FULL - self.wrp).unwrap_or(0);
+            self.bff = (self.bff & valid) | (field << (FULL - self.wrp - len));
             self.wrp += len;
         }
         false
@@ -151,6 +160,17 @@ mod tests {
         assert_eq!(f.bff >> 49, (0b101 << 12) | 0b1100_0011_0101);
         assert_eq!(f.bff << 15, 0, "nothing below the valid bits");
         assert!(!f.sf());
+    }
+
+    #[test]
+    fn deposit_replaces_what_a_lowered_pointer_left_behind() {
+        let mut f = BitFifo::default();
+        assert!(!f.deposit(u32::MAX, 32));
+        assert!(!f.set_wrp(0), "the contents stay");
+        assert_eq!(f.bff, u64::from(u32::MAX) << 32);
+        assert!(!f.deposit(0x0D, 7));
+        assert_eq!((f.bff, f.wrp), (0x0D << 57, 7));
+        assert_eq!(f.extract(7, true), (0x0D, false));
     }
 
     #[test]

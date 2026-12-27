@@ -6,6 +6,8 @@
 mod board;
 pub mod boot;
 pub mod consumer;
+#[cfg(test)]
+mod converter_census_tests;
 pub mod dsp_live;
 pub mod dsp_return;
 mod fastrun;
@@ -14,6 +16,7 @@ mod firmware_evidence_tests;
 pub mod flash_backing;
 pub mod flash_dev;
 pub mod flash_service;
+pub mod flow;
 pub mod grouper;
 mod hooks;
 pub mod i2c;
@@ -23,12 +26,14 @@ pub mod layout;
 pub mod library;
 pub mod metrics;
 pub mod micro;
+pub mod mmu_map;
 pub mod paced;
 pub mod panel;
 pub mod poll;
 pub mod pool_dm;
 mod probe;
 pub mod producer;
+pub mod regnames;
 pub mod regs;
 pub mod regtrace;
 mod runstats;
@@ -98,6 +103,8 @@ pub struct Machine {
     /// `Hook::Count` entries: `pc -> (calls, r0..r3 of the last call)`.
     pub hit_counts: std::collections::BTreeMap<u32, (u64, [u32; 4])>,
     pub stub_hits: std::collections::BTreeMap<u32, u64>,
+    /// Opt-in (`flow.rs`, default `None`): calls of the flow control routine by `(comm, lr)`.
+    pub flow_census: Option<flow::FlowCensus>,
     /// Bounded r0..r3 samples at addresses hooked with `Hook::Capture`.
     pub return_captures: std::collections::BTreeMap<u32, Vec<[u32; 4]>>,
     /// Bounded `(r0, r1, r2, lr)` samples at addresses hooked with `Hook::CaptureCall`.
@@ -170,6 +177,7 @@ impl Machine {
             library: None,
             hit_counts: Default::default(),
             stub_hits: Default::default(),
+            flow_census: None,
             pool_dm: None,
             return_captures: Default::default(),
             call_captures: Default::default(),
@@ -290,6 +298,7 @@ impl Machine {
             }
             self.bus.pc = pc;
             self.stats.plain_steps += 1;
+            self.stats.thumb_steps += u64::from(self.cpu.thumb);
             if let Err(f) = self.cpu.step(&mut self.bus) {
                 // a pending interrupt wakes a WFI, masked or not (ARM926 TRM)
                 if f == Fault::Wfi && step_only {

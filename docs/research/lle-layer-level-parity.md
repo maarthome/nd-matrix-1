@@ -75,6 +75,8 @@ target/release/lle_engine_run --dir Dp --runs 1 --ticks 8000 --keep-boot-ports -
 
 The ten runs of one note take about 6 minutes on 4 cores.
 
+Update 2026-12-25: with `--smp-gates` the piano shares the synth run ([lle-mixed-program-piano](lle-mixed-program-piano.md)).
+
 ## Implications
 
 - No level change follows: the absolute scale is unknown and the piano tap is a stand-in. No default is changed.

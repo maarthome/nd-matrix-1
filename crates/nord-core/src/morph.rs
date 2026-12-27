@@ -144,10 +144,10 @@ pub enum CrossfadeWidth {
 impl CrossfadeWidth {
     /// Half width in semitones each side of the split point.
     ///
-    /// VERIFIED: manual p.40 gives the crossfade settings as plus-minus 6 and plus-minus 12
-    /// semitones; the firmware path maps the same settings to 6 and 12 keys
-    /// (`zone_table::FADE_KEYS`, `engine/routing.rs`), checked by
-    /// `crossfade_half_widths_are_six_and_twelve_semitones`.
+    /// VERIFIED: the firmware maps the two settings to half widths of 6 and 12 keys
+    /// (`zone_table::FADE_KEYS`, ARM data read back by `tools/arm_zone_map.py --check`); manual p.40
+    /// gives plus-minus 6 and 12 semitones. `crossfade_half_widths_are_six_and_twelve_semitones`
+    /// only pins our literals.
     pub const fn half_semitones(self) -> f32 {
         match self {
             Self::Off => 0.0,
@@ -293,6 +293,35 @@ mod tests {
         assert_eq!(firmware_weight(1.0), 1.0);
         assert_eq!(firmware_weight(-0.5), 0.0);
         assert_eq!(firmware_weight(2.0), 1.0);
+    }
+
+    /// The ARM's own values: piano layer A level under a +127 wheel depth and a +64 aftertouch
+    /// depth (`tools/morph_test_program.py` `DEPTHS`), rows of the committed run.
+    #[test]
+    fn firmware_weight_reproduces_the_arm_run() {
+        let csv = include_str!("../../../docs/research/data/morph-fw-law.csv");
+        let mut checked = 0;
+        for line in csv
+            .lines()
+            .filter(|l| l.contains(",0x91050fe0,2,piano,0xb7,"))
+        {
+            let (scenario, value) = (line.split(',').next(), line.rsplit(',').next());
+            let Some((source, v)) = scenario.and_then(|s| s.split_once(':')) else {
+                continue;
+            };
+            let depth = match source {
+                "wheel" => 127.0,
+                "at" => 64.0,
+                _ => continue,
+            };
+            let v: f32 = v.parse().unwrap();
+            let arm: f32 = value.unwrap().parse().unwrap();
+            // the cell is Q16.16 printed with four decimals
+            let ours = depth * firmware_weight(v / 127.0);
+            assert!((ours - arm).abs() < 1e-3, "{source} {v}: {ours} vs {arm}");
+            checked += 1;
+        }
+        assert!(checked >= 30, "only {checked} rows");
     }
 
     #[test]

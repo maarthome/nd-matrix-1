@@ -10,7 +10,7 @@ Every number is **EMPIRICAL**: one deterministic run, core against the LLE, no h
 
 1. All 13 rows reproduce on `main` to the digit.
 2. No program needs a new port. Each gap is covered by an existing opt-in, an open pull request, or a fault of the oracle.
-3. All six silent rows are oracle limits or an amp setting under the silence floor.
+3. All six silent rows are oracle limits. Two causes found later (s4, s3) correct the first version of this note.
 
 ## 2. Worst programs
 
@@ -21,10 +21,10 @@ Every number is **EMPIRICAL**: one deterministic run, core against the LLE, no h
 | TapePiano AT (C) | 9.40 / 8.60 | 4.30 / 4.38 | raw filter type 3 (LP+HP) plays as LP12 | `--synth-stage3` (D177, opt-in) |
 | Wooden Queen (F) | 7.72 / 7.25 | 3.50 / 0.97 | pitch envelope stops at half level, the note sounds an octave up; then FX at half rate | open PR #1525, then the firmware-rate oracle |
 | Clav LFO Wah Whl (B) | 6.76 / 6.76 | 2.48 / 2.48 | native 80 ms release against the firmware's shaped fall (tail +67.6 to 0.0 dB) | `--firmware-piano-shaped-release` (opt-in). The rest is Wah behind the piano tap (oracle limit) |
-| OD Rock Bass (F) | 6.25 / 4.80 | none | effects off the two agree (colour 0.2 dB); comp and reverb add the same level to 0.1 dB; Amp is s4 | oracle (s4) |
+| OD Rock Bass (F) | 6.25 / 4.80 | none | effects off the two agree (colour 0.2 dB); comp and reverb add the same level to 0.1 dB; Amp is s4 | the FX FIR in the oracle (s4) |
 | Tines Layer (A) | 5.78 / 5.55 | 0.63 / 0.57 | FM and filtered layers of the default engine | `--synth-fw-fm --synth-wave-tables` (opt-in) |
-| Vintage Strings (F) | 5.70 / 4.80 | none | comp adds +4.7 dB on both sides; Amp is s4; one stand-in sample serves three layers | oracle (s4) |
-| Jazz Guitar II (A) | 5.62 / 4.03 | 5.53 / 3.95 | effects off the two agree (colour 0.2 dB); the oracle's delay is stereo, native mono; Amp is s4 | `--fx-delay-fb-chorus` (opt-in) gives the width (oracle 2.6 dB, native 1.7, delay alone); the rest is s4 |
+| Vintage Strings (F) | 5.70 / 4.80 | none | comp adds +4.7 dB on both sides; Amp is s4; one stand-in sample serves three layers | the FX FIR in the oracle (s4) |
+| Jazz Guitar II (A) | 5.62 / 4.03 | 5.53 / 3.95 | effects off the two agree (colour 0.2 dB); the oracle's delay is stereo, native mono; Amp is s4 | `--fx-delay-fb-chorus` (opt-in) gives the width (oracle 2.6 dB, native 1.7, delay alone); the rest is the oracle's FIR (s4) |
 
 No default changes: each switch above lacks a hardware recording (D22).
 
@@ -37,17 +37,43 @@ Each was rendered with one effect kind at a time.
 | Rotor Clav, Rotor EP (D) | Amp | amp mode 7, To Rotary | the piano oracle configuration loads no rotary |
 | DistantGrand (F), RoomUpright Whl (E) | Delay | mix 127, 20 ms | the dry path is muted by the mix law and no echo comes out (also over 2 s on DistantGrand) |
 | J3 Super Sawz (E) | Delay | mix 127, 20 ms | the same on the firmware routing |
-| Silent Upright (F) | Amp / EQ | Small II, bass, mid and treble -15 dB | the synth layer lands at -91 dBFS, under the -90 floor; native is -53, 27 dB over it after the census offset. Not attributed beyond the Amp block |
+| Silent Upright (F) | Amp / EQ | Small II, bass, mid and treble -15 dB | without the FX FIR the layer lands at -91 dBFS, under the -90 floor. With it, the program sounds (s4) |
 
-Why the oracle returns no echo is open.
+**Why there is no echo.** On the instrument the ARM's PRU0 co-processor reads the delay taps of piano and synth units from SDRAM and hands them to the DSP ([fx-delay-pru](fx-delay-pru.md)). The LLE does not emulate the PRU. **ASSUMED** to be the whole cause: in J3 Super Sawz the unit's mix words arrive (send 1.0, dry 0.000244) and no echo leaves, and all three programs delay a piano or synth layer. `NS4_LLE_PRU_DELAY=1` now emulates that path on the firmware routing: J3 Super Sawz echoes, and so do DistantGrand and RoomUpright Whl with the piano on the firmware routing ([lle-pru-delay](lle-pru-delay.md)).
 
-## 4. The oracle's Amp on a synth layer
+## 4. The oracle's Amp on a synth layer (resolved 2026-12-25)
 
-With only Amp on, the oracle's output of OD Rock Bass and Jazz Guitar II (note at 262 Hz) holds lines at `n x 2712.6 Hz` plus and minus 262 Hz (`2712.6 = F / 16`), the first pair 1 and 3 dB under the note. At the census's half FX rate the lines sit around multiples of `F / 32`. The effects-off renders have none. Vintage Strings shows the same third-octave pattern.
+The first reading of this note (a fault of the block scheduling) was wrong. The synth cabinet `0x122B1D` computes its lags 64 to 129 on the FX chip's FIR0 accelerator, kicked every eighth pass ([fx-synth-cabinet](fx-synth-cabinet.md) s2, s7). That model is the opt-in `NS4_LLE_FX_FIR=1`, which only `lle_golden` read; `lle_engine_run`, and so the census, ran without it. Eight passes are 16 host frames, hence the lines at `n x F / 16`.
 
-- A time-invariant cabinet and a drive cannot produce these lines from a 262 Hz note, so this is taken as a fault of the harness's block scheduling (**ASSUMED**: the faulty step is not found).
-- `NS4_LLE_FIR_ACCEL` off gives the same samples.
-- Amp modes 1 to 6 on a synth layer are therefore not judged by this oracle. An EQ-only Amp block (Wooden Queen) matches to 0.1 dB in level.
+`lle_engine_run` now reads the variable too. With `NS4_LLE_FX_FW_RATE=1` and `NS4_LLE_FX_FIR=1`, Jazz Guitar II's amp-only render has no lines at those frequencies and sits within 1.2 dB of native in every third octave from 250 Hz to 4 kHz (1.8 dB at 200 Hz, 2.2 dB at 5 kHz).
+
+| Program | Census oracle | Both switches | Both switches, native `--fx-synth-cab` |
+|---|---:|---:|---:|
+| Vintage Strings | 5.70 | 1.07 | 1.27 |
+| OD Rock Bass | 6.25 | 2.67 | 2.00 |
+| Jazz Guitar II | 5.62 | 3.90 | 2.08 (1.90 with `--fx-delay-fb-chorus` too) |
+| Silent Upright | silent | 4.87 | 6.87 |
+
+- Vintage Strings' Amp no longer separates the two: score 1.07 is under one limit but for 7 percent.
+- Silent Upright now sounds. Native is 14.6 dB over it after the census offset, and 8.9 dB with effects off, so the gap is in the synth source and not attributed here.
+- Every other row of s2 scores the same with and without the FIR.
+- `--fx-synth-cab` helps the level of two programs and hurts two, so it stays opt-in.
+
+### Every synth Amp or EQ block (2026-12-25)
+
+The 176 census rows with an Amp or EQ block on a synth layer, each rendered wet with the FIR off and on (`NS4_LLE_FX_FW_RATE=1` both times, main merged into the branch of #1566). 7 carry an Amp Sim (modes 1 to 6, the `synth_amp_model` rows). Exactly those 7 renders change; the other 169 are byte-identical. EMPIRICAL.
+
+| Program | FIR off: score, colour dB, level dB | FIR on |
+|---|---:|---:|
+| J3 Soul Lead | 7.28, 29.1, -5.2 | 4.97, 6.6, -14.9 |
+| Vintage Strings | 4.80, 9.7, +14.4 | 1.07, 4.3, -2.1 |
+| OD Rock Bass | 4.80, 19.2, -2.3 | 2.67, 2.9, -8.0 |
+| Texas Nights J3 | 4.08, 16.3, +8.0 | 2.29, 2.5, -5.6 |
+| Jazz Guitar II | 4.03, 16.1, -10.2 | 3.90, 4.8, -11.7 |
+| Vibra-Spin Whl | 3.45, 13.8, -3.2 | 2.07, 6.4, -6.2 |
+| Silent Upright | silent | 4.87, 6.1, +14.6 |
+
+With the FIR on, the `uop` and `interp` SHARC tiers give identical WAVs (Jazz Guitar II, Amp only).
 
 ## 5. Census flags
 
@@ -57,15 +83,16 @@ With only Amp on, the oracle's output of OD Rock Bass and Jazz Guitar II (note a
 |---|---|
 | `piano_to_rotary` | a piano-only program sends a piano layer To Rotary |
 | `delay_full_wet` | a compared layer's delay mix is at the top |
-| `synth_amp_model` | a sounding synth layer runs an Amp Sim (modes 1 to 6) |
+| `synth_amp_model` | a sounding synth layer runs an Amp Sim (modes 1 to 6); dropped when the oracle ran with `NS4_LLE_FX_FIR=1` |
 
 ## Implications
 
 - Ranking by score mixes engine gaps with oracle faults. Read `flags` before picking a row.
-- A census meant to judge effects should run with `NS4_LLE_FX_FW_RATE=1`.
+- A census meant to judge effects should run with `NS4_LLE_FX_FW_RATE=1 NS4_LLE_FX_FIR=1`.
 - The FM, LP+HP and shaped-release switches each remove a large gap on these programs. A default flip is the owner's decision.
 
 ## Follow-ups
 
-- Find the oracle step behind s4 and s3's missing echo (bean `ns4-orcl`).
+- Make the firmware routing the census default for piano programs, so that the PRU path reaches them there.
+- Re-run the full census with both switches: every synth program with an Amp Sim moves.
 - A hardware clip for each switch of s2.

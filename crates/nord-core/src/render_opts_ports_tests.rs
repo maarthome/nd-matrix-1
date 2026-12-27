@@ -116,20 +116,20 @@ fn apply_exact_round_trips_farfisa_sample_and_piano_law_switches() {
         farfisa_processor: Some(true),
         piano_layer_law: false,
         sample_kernel_key: false,
-        sample_pitch_fw: true,
+        sample_pitch_fw: false,
         ..Default::default()
     };
     o.apply_exact(&mut e);
     assert!(e.organ_a.farfisa_processor && e.organ_b.farfisa_processor);
     assert!(!e.piano_a.firmware_layer_law && !e.piano_b.firmware_layer_law);
-    assert!(!e.synth_c.sample_kernel_by_key && e.synth_a.sample_pitch_fw);
+    assert!(!e.synth_c.sample_kernel_by_key && !e.synth_a.sample_pitch_fw);
     FirmwareOptions {
         farfisa_processor: Some(false),
         ..Default::default()
     }
     .apply_exact(&mut e);
     assert!(!e.organ_a.farfisa_processor && e.piano_a.firmware_layer_law);
-    assert!(e.synth_c.sample_kernel_by_key && !e.synth_a.sample_pitch_fw);
+    assert!(e.synth_c.sample_kernel_by_key && e.synth_a.sample_pitch_fw);
 }
 
 #[test]
@@ -496,16 +496,18 @@ fn eq_synth_words_is_off_by_default_and_reaches_every_fx_chain() {
 }
 
 #[test]
-fn compressor_call_rate_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.compressor_call_rate);
-    let o = FirmwareOptions::from_args(&args(&["--fx-compressor-call-rate"])).unwrap();
-    assert!(o.fx.compressor_call_rate && o.summary().contains("fx-compressor-call-rate"));
+fn compressor_call_rate_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.compressor_call_rate);
+    assert!(!FirmwareOptions::legacy_all().fx.compressor_call_rate);
+    let o = FirmwareOptions::from_args(&args(&["--legacy-compressor-call-rate"])).unwrap();
+    assert!(!o.fx.compressor_call_rate);
+    assert!(o.summary().contains("legacy-compressor-call-rate"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
     o.apply_to(&mut e);
     assert!(e
         .fx_chains
         .iter()
-        .all(|c| c.firmware_fx.compressor_call_rate));
+        .all(|c| !c.firmware_fx.compressor_call_rate));
 }
 
 #[test]
@@ -544,25 +546,27 @@ fn delay_line_is_off_by_default_and_reaches_every_fx_chain() {
 }
 
 #[test]
-fn delay_fb_space_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.delay_fb_space);
-    assert!(!FirmwareOptions::firmware_all().fx.delay_fb_space);
-    let o = FirmwareOptions::from_args(&args(&["--fx-delay-fb-space"])).unwrap();
-    assert!(o.fx.delay_fb_space && o.summary().contains("fx-delay-fb-space"));
+fn delay_fb_space_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.delay_fb_space);
+    assert!(!FirmwareOptions::legacy_all().fx.delay_fb_space);
+    let o = FirmwareOptions::from_args(&args(&["--legacy-delay-fb-space"])).unwrap();
+    assert!(!o.fx.delay_fb_space);
+    assert!(o.summary().contains("legacy-delay-fb-space"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
     o.apply_to(&mut e);
-    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_fb_space));
+    assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.delay_fb_space));
 }
 
 #[test]
-fn delay_fb_vibe_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.delay_fb_vibe);
-    assert!(!FirmwareOptions::firmware_all().fx.delay_fb_vibe);
-    let o = FirmwareOptions::from_args(&args(&["--fx-delay-fb-vibe"])).unwrap();
-    assert!(o.fx.delay_fb_vibe && o.summary().contains("fx-delay-fb-vibe"));
+fn delay_fb_vibe_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.delay_fb_vibe);
+    assert!(!FirmwareOptions::legacy_all().fx.delay_fb_vibe);
+    let o = FirmwareOptions::from_args(&args(&["--legacy-delay-fb-vibe"])).unwrap();
+    assert!(!o.fx.delay_fb_vibe);
+    assert!(o.summary().contains("legacy-delay-fb-vibe"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
     o.apply_to(&mut e);
-    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_fb_vibe));
+    assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.delay_fb_vibe));
 }
 
 #[test]
@@ -577,14 +581,15 @@ fn delay_fb_flam_is_off_by_default_and_reaches_every_fx_chain() {
 }
 
 #[test]
-fn delay_fb_ens_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.delay_fb_ens);
-    assert!(!FirmwareOptions::firmware_all().fx.delay_fb_ens);
-    let o = FirmwareOptions::from_args(&args(&["--fx-delay-fb-ens"])).unwrap();
-    assert!(o.fx.delay_fb_ens && o.summary().contains("fx-delay-fb-ens"));
+fn delay_fb_ens_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.delay_fb_ens);
+    assert!(!FirmwareOptions::legacy_all().fx.delay_fb_ens);
+    let o = FirmwareOptions::from_args(&args(&["--legacy-delay-fb-ens"])).unwrap();
+    assert!(!o.fx.delay_fb_ens);
+    assert!(o.summary().contains("legacy-delay-fb-ens"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
     o.apply_to(&mut e);
-    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_fb_ens));
+    assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.delay_fb_ens));
 }
 
 #[test]
@@ -647,15 +652,14 @@ fn mod1_clock_is_on_by_default_and_the_legacy_flag_reaches_every_fx_chain() {
 }
 
 #[test]
-fn delay_fb_chorus_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.delay_fb_chorus);
-    assert!(!FirmwareOptions::firmware_all().fx.delay_fb_chorus);
-    let o = FirmwareOptions::from_args(&args(&["--fx-delay-fb-chorus"])).unwrap();
-    assert!(o.fx.delay_fb_chorus && o.summary().contains("fx-delay-fb-chorus"));
+fn delay_fb_chorus_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.delay_fb_chorus);
+    assert!(!FirmwareOptions::legacy_all().fx.delay_fb_chorus);
+    let o = FirmwareOptions::from_args(&args(&["--legacy-delay-fb-chorus"])).unwrap();
+    assert!(!o.fx.delay_fb_chorus);
+    assert!(o.summary().contains("legacy-delay-fb-chorus"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
     o.apply_to(&mut e);
-    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_fb_chorus));
-    FirmwareOptions::default().apply_exact(&mut e);
     assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.delay_fb_chorus));
 }
 
@@ -718,27 +722,31 @@ fn mod2_variation_words_is_on_by_default_and_the_legacy_flag_reaches_every_fx_ch
 }
 
 #[test]
-fn mod2_unit_words_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.mod2_unit_words);
-    assert!(!FirmwareOptions::firmware_all().fx.mod2_unit_words);
-    let o = FirmwareOptions::from_args(&args(&["--fx-mod2-unit-words"])).unwrap();
-    assert!(o.fx.mod2_unit_words && o.summary().contains("fx-mod2-unit-words"));
+fn mod2_unit_words_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.mod2_unit_words);
+    assert!(FirmwareOptions::firmware_all().fx.mod2_unit_words);
+    let o = FirmwareOptions::from_args(&args(&["--legacy-mod2-unit-words"])).unwrap();
+    assert!(!o.fx.mod2_unit_words && o.summary().contains("legacy-mod2-unit-words"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.mod2_unit_words));
     o.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.mod2_unit_words));
+    FirmwareOptions::default().apply_exact(&mut e);
     assert!(e.fx_chains.iter().all(|c| c.firmware_fx.mod2_unit_words));
 }
 
 #[test]
-fn mod2_fw_rate_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.mod2_fw_rate);
-    assert!(!FirmwareOptions::firmware_all().fx.mod2_fw_rate);
-    let o = FirmwareOptions::from_args(&args(&["--fx-mod2-fw-rate"])).unwrap();
-    assert!(o.fx.mod2_fw_rate && o.summary().contains("fx-mod2-fw-rate"));
+fn mod2_fw_rate_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.mod2_fw_rate);
+    assert!(FirmwareOptions::firmware_all().fx.mod2_fw_rate);
+    let o = FirmwareOptions::from_args(&args(&["--legacy-mod2-fw-rate"])).unwrap();
+    assert!(!o.fx.mod2_fw_rate && o.summary().contains("legacy-mod2-fw-rate"));
     let mut e = Stage4Engine::new(48_000.0);
-    o.apply_to(&mut e);
     assert!(e.fx_chains.iter().all(|c| c.firmware_fx.mod2_fw_rate));
-    FirmwareOptions::default().apply_exact(&mut e);
+    o.apply_to(&mut e);
     assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.mod2_fw_rate));
+    FirmwareOptions::default().apply_exact(&mut e);
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.mod2_fw_rate));
 }
 
 #[test]
@@ -868,11 +876,17 @@ fn percussion_b3_only_flag_parses_describes_and_switches_both_organ_layers() {
 }
 
 #[test]
-fn the_pedal_switches_are_off_by_default_and_reach_every_fx_chain() {
+fn the_pedal_switches_reach_every_fx_chain() {
     let d = FirmwareOptions::default();
-    assert!(!d.fx.wah_ped_rest && !d.fx.pump_ped);
-    let o = FirmwareOptions::from_args(&args(&["--fx-wah-ped-rest", "--fx-pump-ped"])).unwrap();
-    assert!(o.summary().contains("fx-wah-ped-rest") && o.summary().contains("fx-pump-ped"));
+    assert!(!d.fx.wah_ped_rest && d.fx.pump_ped, "D1792");
+    assert!(!FirmwareOptions::legacy_all().fx.pump_ped);
+    let off = FirmwareOptions::from_args(&args(&["--legacy-pump-pedal"])).unwrap();
+    assert!(!off.fx.pump_ped && off.summary().contains("legacy-pump-pedal"));
+    let mut e = Stage4Engine::new(48_000.0);
+    off.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.pump_ped));
+    let o = FirmwareOptions::from_args(&args(&["--fx-wah-ped-rest"])).unwrap();
+    assert!(o.summary().contains("fx-wah-ped-rest"));
     let mut e = Stage4Engine::new(48_000.0);
     o.apply_to(&mut e);
     assert!(e

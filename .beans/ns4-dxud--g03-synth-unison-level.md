@@ -1,11 +1,11 @@
 ---
 # ns4-dxud
 title: 'Synth audit G03: Unison level 3 to 6 dB low on the VA and WAVE paths'
-status: todo
+status: in-progress
 type: task
 priority: low
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-lle1
 ---
 
@@ -20,7 +20,7 @@ Why this audibility: Native unison is 3 to 6 dB low per channel on the VA and WA
 Make the fast synth engine sound like the firmware on the factory programs that use this parameter, with the LLE (ARM0 + SHARC) as the reference once SY1SY2 and SMP are driven offline (epic `ns4-lle1`).
 
 ## Acceptance Criteria
-- [ ] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: Phase-averaged oracle level for the unison lane mix.
+- [x] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: Phase-averaged oracle level for the unison lane mix.
 - [x] LLE trace taken (or recorded as not needed): ORG trace with the weights words on a PURE saw.
 - [ ] Hardware recording compared (or recorded as not available): Unison 0..3 level on a saw, one note.
 - [ ] Engine change with a unit test that fails without it and provenance tags (VERIFIED / EMPIRICAL / ASSUMED) on every new constant: Flip `synth_unison_weights` after the row refit.
@@ -39,3 +39,13 @@ None yet: audit entry only. Related: `docs/research/synth-unison-level.md`.
 2026-12-24: with `--synth-unison-weights` the native Unison 1 and 3 levels of PURE square and saw are within 0.2 dB of the LLE; nothing further to port for the level on these waves. The default flip is the open item.
 
 2026-12-24: the `None yet: audit entry only` line above is out of date; see the dated notes below it.
+
+2026-12-25 audit: level port is default (D1314a); hardware box open.
+
+2026-12-26 sweep: left: a phase-averaged oracle level and a hardware recording. `synth_unison_weights` is on by default (D1314a), but the row refit named in box 4 has no record and the audit row for G03 still says the switch is off.
+
+2026-12-26 (W15): phase-averaged level is 0.000 dB against Unison 0 on every single-oscillator stage type ([w15-synth-probes](../docs/research/w15-synth-probes.md) s3). Left: hardware recording, the row refit record and the audit row.
+
+2026-12-26 web hunt: no public Unison 0 against N pair on one note was found ([synth-recordings-web-hunt](../docs/research/synth-recordings-web-hunt.md)). Left: hardware recording, the row refit record and the audit row; video leads are listed for the owner.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Measure the SHAPE triangle, MULTI and SUPER rows against the LLE with the D1314a unison level on, and record whether a refit is still needed. Full remainder: Hardware recording of Unison 0 to 3, plus the row refit that box 4 names and has no record.

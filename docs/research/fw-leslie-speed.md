@@ -177,3 +177,115 @@ The absolute times move between sessions on this host. An earlier session of the
 ### Follow-ups
 
 - Measure `organ-leslie` on the owner's machine with a release build.
+
+## The cabinet routine as hand written equations (2026-12-26)
+
+- **Checked:** 2026-12-26.
+- **Sources (local):** `crates/nord-core/src/fx/fw_leslie_eq_cabinet.rs`, `fw_leslie_eq_cascade.rs`, `tests_fw_leslie_eq.rs`; `ns4 bench`; `valgrind --tool=callgrind`; scratch timers, not committed. Numbers only. Measured on `main` at `9c81d5ae`; rebased afterwards without a new measurement.
+- **Question:** do hand written equations (bean `ns4-swb2`) bring the firmware Leslie within the block budget?
+
+### What was done
+
+The cabinet routine `0x1237F8` (111 static steps, run twice per call, with its loops) is written as four stages: input to the history ring, FIR, second ring, section cascade with output gain. `Core::cabinet` runs them for the firmware's shape (one block, linear `I0`, `I1`, `I2`, `I8`, `I9`), and the typed steps otherwise. The main body (1,440 steps) is still generated, so no generated file was removed.
+
+Registers with their tags, pointers, flags and every memory word equal the typed steps, single precision and 40 bit, for both boot contexts and four other tap and section counts. The goldens and the typed-against-tagged tests pass. The step count test now runs the tagged port, since the equations log no steps.
+
+### Results
+
+| Measure | Before | After | Status |
+|---|---|---|---|
+| Cabinet routine alone, one run, release | 791 ns | 327 ns (2.4x) | EMPIRICAL (best of 50) |
+| `FwLeslie::process_block`, one call, release | 3.52, 3.61, 3.61 us | 3.43, 2.86, 2.86 us | EMPIRICAL (best of 60, three interleaved runs) |
+| Instructions in `Core<f32>`, release, 120 blocks | 358 M | 344 M (-4 %) | callgrind |
+| Instructions in `Core<f32>`, PGO, 120 blocks | 368 M | 344 M (-7 %) | callgrind |
+
+Engine, mean ms per block, 4 vCPU cloud VM, median of 7 interleaved runs, EMPIRICAL:
+
+| Scenario | release before / after | PGO before / after |
+|---|---|---|
+| `--gui --layers 3 --paced`, Leslie on | 0.783 / 0.838 | 0.804 / 0.756 |
+| `--gui --layers 3 --paced`, Leslie off (code not touched) | 0.657 / 0.778 | 0.618 / 0.629 |
+| `organ-leslie`, workers auto, unpaced | 0.616 / 0.606 | 0.616 / 0.586 |
+| `organ-leslie`, workers auto, paced | 0.776 / 0.772 | 0.765 / 0.745 |
+| `organ-leslie`, no workers, unpaced | 1.042 / 1.028 | 1.027 / 0.978 |
+
+Output hashes are equal before and after in every run (release and PGO).
+
+The "Leslie off" row moves by 0.12 ms with no code change on that path: the engine numbers cannot resolve a gain of this size on this VM. The call timer can: about 0.6 to 0.75 us per call, i.e. 0.04 to 0.05 ms per 128 frame block (derived).
+
+### What did not help
+
+Switching the denormal flush off, or the direct table check of the pair accesses, did not change a call of the typed port (scratch ablations, wrong output, timing only). The D300 estimate of 3 to 5x was made against the tagged port and does not hold against the typed port for the whole call.
+
+### Budget
+
+**Not met.** On the owner's PC the last report was 1.299 ms with the Leslie and 0.771 ms without (`main` at `d89ca1f5`, before this and #1561, relayed by the coordinating session): 0.50 ms over, and only 0.03 ms of headroom for the Leslie even before it is added. No speed up of the Leslie alone closes that unless it becomes almost free.
+
+### Follow-ups
+
+- The main body (1,440 steps) as equations, then delete the generated files (`ns4-swb2`). Gain not measured.
+- Measure `bench --gui --layers 3 --paced --leslie firmware` on the owner's machine.
+
+## The rotor section as hand written equations (2026-12-26)
+
+- **Checked:** 2026-12-26.
+- **Sources (local):** `crates/nord-core/src/fx/fw_leslie_eq_rotor.rs`, `tests_fw_leslie_eq.rs`, `tests_fw_leslie_native.rs`; `ns4 bench --scenario organ-leslie`; `valgrind --tool=callgrind`; a scratch timer of `FwLeslie::process_block` (3,000 calls, best of 60), not committed. Numbers only.
+- **Question:** what does the next section of the main body (`ns4-swb2`) give?
+
+### What was done
+
+The first 300 steps (`0x1256AD..=0x12592C`: rotor phases, rotor table lookups, depth smoothing, cross fades, the speed counter delay) are equations. `fw_leslie_typed_a.rs` is deleted and `tools/fx_leslie_typed_gen.py` skips that part. Registers with their tags, pointers, flags and memory equal the tagged port after every call, single precision and 40 bit, also with random limit, gate, phase and coefficient words (both clamp branches). The oracle goldens pass.
+
+### Results
+
+4 vCPU cloud VM, shared, release, EMPIRICAL.
+
+| Measure | Before | After |
+|---|---|---|
+| `FwLeslie::process_block`, one call, median of 7 interleaved runs | 5.93 us | 5.50 us (-7 %, one outlier of 8.8 us left in the median) |
+| Instructions of the timer process, callgrind | 10.05 G | 9.72 G (-3 %) |
+| Output hash, timer and `organ-leslie` | equal | equal |
+
+`ns4 bench --scenario organ-leslie` (mean ms per block, 7 interleaved runs, median): workers auto 0.884 before, 0.944 after; no workers 1.220 before, 1.224 after. The spread between runs (0.72 to 2.05 ms) is far above the expected gain of about 0.03 ms per 128 frame block (derived), so the bench cannot show it.
+
+### Budget
+
+**Not met.** 1,140 main body steps (`typed_b..e`) and the tagged port are still generated.
+
+## The rest of the main body as equations (2026-12-26)
+
+- **Checked:** 2026-12-26.
+- **Sources (local):** `crates/nord-core/src/fx/fw_leslie_eq_{main,taps,out}.rs`, `tests_fw_leslie_eq.rs`, `tests_fw_leslie_native.rs`; `ns4 bench --scenario organ-leslie`; a scratch timer of `FwLeslie::process_block` (3,000 calls, best of 60), not committed. Numbers only.
+- **Question:** what does the whole routine as equations give (`ns4-swb2`, `ns4-lspf`)?
+
+### What was done
+
+Steps 301 to 1440 are equations: input mix and peak follower, input biquad, drive ramps and the two shaper passes, the two cabinet calls, its biquad, four rotor A taps with their filter banks, two delay line writes, four rotor B taps with three shelves, the mix, the output filters and the output. `fw_leslie_typed_b..e.rs` are deleted. Only the data registers the routine leaves are set, once, at the end. State equals the tagged port after every call, single precision and 40 bit, also with every float word of memory replaced at random and input 25 times the normal level. The oracle goldens pass.
+
+`array::map` was not always inlined in the `ns4` binary; the equations use a written out `Each::each` instead.
+
+### Results
+
+4 vCPU cloud VM, shared, release, EMPIRICAL. Before is `origin/main` (the rotor section already equations). Output hashes equal.
+
+| Measure | Before | After |
+|---|---|---|
+| `FwLeslie::process_block`, one call, median of 7 interleaved runs | 5.64 us | **3.40 us** (-40 %) |
+| `organ-leslie`, no workers, mean ms per block, median of 9 | 1.263 | 1.116 |
+| `organ-leslie`, workers auto, unpaced | 0.81 | 0.75 |
+| `organ-leslie`, workers auto, paced | 1.15 | 1.09 |
+
+The host was loaded; the same code read 0.60 unpaced and 0.81 paced in another session of the day.
+
+### Budget
+
+**Not met.** Paced, `organ-leslie` is still above 0.8 ms on this host. The `typical` preset without the Leslie is itself about 0.78 ms paced here (section of 2026-12-24), so this host cannot show the preset criterion; it needs the owner's machine (`ns4 bench --gui --layers 3 --paced --leslie firmware`).
+
+### Follow-ups
+
+- Delete the tagged port, the typed cabinet fallback and the generator; the goldens and recorded state fingerprints then replace the tagged oracle.
+- Profile the equations for the remaining cost (denormal flush, window lookup of single word reads).
+
+## The generated ports removed (2026-12-26)
+
+The tagged port (`fw_leslie_main_*.rs`, `fw_leslie_callee.rs`), the typed cabinet fallback and `tools/fx_leslie_typed_gen.py` are deleted. The tests that compared against them now hold fingerprints recorded from them (whole machine after every call), so the `--check` and typed-against-tagged commands above apply only to the commits of their dates. No change of output or speed is intended; the equations are the only code path as before.

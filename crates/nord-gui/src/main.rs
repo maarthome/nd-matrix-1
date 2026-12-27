@@ -107,6 +107,7 @@ struct Stage4App {
     /// Wakes the UI when MIDI keys, the output level or MIDI input change (D462). `None` only if
     /// the thread could not start; the app then keeps the fixed frame timer.
     watcher: Option<nord_gui::idle_repaint::Watcher>,
+    frame_limiter: nord_gui::idle_repaint::FrameLimiter,
 }
 
 /// The backups the app opens at start: the `--backup` files win (several merge, D239), else the
@@ -164,6 +165,12 @@ fn app_log_to(path: &Path, line: &str) {
     }
 }
 
+/// Opens the preset browser on a bank named on the command line. Not while Guided Setup is up:
+/// the two dialogs would stack, and the wizard is the one the user has to answer.
+fn show_opened_backup(modern: &mut nord_gui::modern_ui::ModernUiState) {
+    modern.browser_open = !modern.setup_wizard_open;
+}
+
 /// The panel of the windowed app: its knobs have no physical position, so they show the values
 /// of a loaded program (the hardware's pots stay where they are).
 fn standalone_panel() -> Stage4PanelState {
@@ -203,7 +210,13 @@ impl Stage4App {
                 ports.select(nord_gui::modern_ui::menu_persist::midi_choice(choice));
             }
         }
+        if let Some(choice) = prefs.as_ref().and_then(|p| p.midi_output.as_ref()) {
+            if let Some(ports) = audio_handle.midi_out_ports() {
+                ports.select(nord_gui::modern_ui::menu_persist::midi_choice(choice));
+            }
+        }
         if let Some(prefs) = prefs {
+            audio_handle.midi_learn().set_map(prefs.midi_map.clone());
             let saved_audio = nord_gui::modern_ui::persist::apply(&prefs, &mut modern);
             if let Some(devs) = audio_handle.audio_devices() {
                 if !matches!(
@@ -221,8 +234,10 @@ impl Stage4App {
         let mut state = Stage4PanelState {
             program_fx_global: cli.firmware.program_fx_global,
             program_performance: cli.firmware.program_performance,
+            program_kb_hold: cli.firmware.program_kb_hold,
             ..standalone_panel()
         };
+        state.program_ui.clock.legacy_tap = !cli.firmware.tap_tempo;
         nord_gui::modern_ui::menu_persist::restore_menu(
             &saved_menu,
             &mut state.program_ui.menu,
@@ -261,6 +276,7 @@ impl Stage4App {
             os_update,
             modern,
             watcher,
+            frame_limiter: Default::default(),
             prefs_at_start,
         };
         app.firmware.push(&app.audio_handle);
@@ -297,7 +313,7 @@ impl Stage4App {
                     if report.primary {
                         app.modern.bank_path_input = path.display().to_string();
                     }
-                    app.modern.browser_open = true;
+                    show_opened_backup(&mut app.modern);
                 }
                 Ok(report) => {
                     if report.primary {
@@ -414,7 +430,11 @@ impl eframe::App for Stage4App {
                 let mut prefs = nord_gui::modern_ui::persist::snapshot(&self.modern, audio_dev);
                 prefs.menu =
                     nord_gui::modern_ui::menu_persist::menu_snapshot(&self.state.program_ui.menu);
+                prefs.midi_map = self.audio_handle.midi_learn().map();
                 prefs.midi_input = self.audio_handle.midi_ports().and_then(|p| {
+                    nord_gui::modern_ui::menu_persist::stored_midi(&p.snapshot().choice)
+                });
+                prefs.midi_output = self.audio_handle.midi_out_ports().and_then(|p| {
                     nord_gui::modern_ui::menu_persist::stored_midi(&p.snapshot().choice)
                 });
                 let _ = nord_gui::modern_ui::shared_prefs::save_app_prefs(
@@ -428,6 +448,8 @@ impl eframe::App for Stage4App {
     }
 
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        // At most 60 frames a second, also under input and animation (`ns4-4ok5`).
+        std::thread::sleep(self.frame_limiter.delay(std::time::Instant::now()));
         self.frame_count += 1;
         // Track live window size & position for Issue #767 persistence on close
         if self.modern_shot_target.is_none() {
@@ -473,6 +495,16 @@ impl eframe::App for Stage4App {
         }
 
         self.library.sync_piano_ui(&mut self.state);
+        if let Some(devices) = self.audio_handle.audio_devices() {
+            // Not in a screenshot run: those render on machines without a sound card.
+            if self.modern_shot_target.is_none()
+                && nord_gui::audio::audio_devices::show_no_output_notice(ctx, &devices.snapshot())
+            {
+                self.modern.settings_open = true;
+                self.modern.settings_tab = nord_gui::modern_ui::state::SettingsTab::Audio;
+            }
+        }
+
         nord_gui::modern_ui::render_modern_ui(
             ctx,
             &mut self.state,
@@ -828,5 +860,14 @@ mod tests {
             parsed.screenshot_modern_overlay.as_deref(),
             Some("settings")
         );
+    }
+
+    #[test]
+    fn a_command_line_bank_does_not_open_the_browser_over_setup() {
+        for (firmware_loaded, browser) in [(false, false), (true, true)] {
+            let mut modern = nord_gui::modern_ui::ModernUiState::new(firmware_loaded);
+            show_opened_backup(&mut modern);
+            assert_eq!(modern.browser_open, browser, "firmware: {firmware_loaded}");
+        }
     }
 }

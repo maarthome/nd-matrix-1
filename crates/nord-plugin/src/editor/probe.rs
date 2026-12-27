@@ -15,6 +15,7 @@ use nord_core::midi::{cc, MidiEvent};
 use nord_core::morph::CrossfadeWidth;
 use nord_core::organ::{OrganModel, RotarySpeed, ScannerMode};
 use nord_core::piano::{PianoCategory, PianoTimbre, VelocityTouch};
+use nord_core::synth::FilterModel;
 use nord_core::synth::{PatternPan, SynthOscMode};
 use nord_core::synth_types::{ArpMode, LfoDestination, LfoShape, NotePriority, VibratoMode};
 use nord_gui::audio::{
@@ -120,6 +121,17 @@ pub fn probe_commands() -> Vec<C> {
             fast: false,
             third: true,
         }),
+        C::Organ(OrganEdit::Drawbars {
+            layer: 1,
+            bars: [8, 7, 6, 5, 4, 3, 2, 1, 0],
+        }),
+        C::Organ(OrganEdit::Percussion {
+            layer: 1,
+            on: true,
+            soft: true,
+            fast: false,
+            third: true,
+        }),
         C::Organ(OrganEdit::PercPoly(true)),
         C::Organ(OrganEdit::DrawbarLive(true)),
         C::Organ(OrganEdit::LiveDrawbars([8, 7, 6, 5, 4, 3, 2, 1, 0])),
@@ -213,6 +225,36 @@ pub fn probe_commands() -> Vec<C> {
             step: 4,
             pan: PatternPan::Left,
         })),
+        sp(SynthParam::Octave(1)),
+        sp(SynthParam::OscEnvAttack(0.1)),
+        sp(SynthParam::OscEnvDecay(0.2)),
+        sp(SynthParam::Detune(0.6)),
+        sp(SynthParam::FilterModel(FilterModel::HighPass)),
+        C::Organ(OrganEdit::Zone {
+            layer: 1,
+            leds: 0b0011,
+        }),
+        C::Organ(OrganEdit::AuxKb { layer: 0, on: true }),
+        C::Piano(PianoEdit::Zone {
+            layer: 1,
+            leds: 0b1100,
+        }),
+        C::Piano(PianoEdit::AuxKb { layer: 1, on: true }),
+        C::Synth(SynthEdit::Zone {
+            layer: 2,
+            leds: 0b0001,
+        }),
+        C::Synth(SynthEdit::AuxKb { layer: 2, on: true }),
+        C::Synth(SynthEdit::Extern { layer: 1, on: true }),
+        C::Synth(SynthEdit::ExternCc {
+            layer: 1,
+            slot: 0,
+            value: 9,
+        }),
+        C::Synth(SynthEdit::ExternProgram {
+            layer: 1,
+            program: 3,
+        }),
         C::Synth(SynthEdit::Sustped(true)),
         C::Synth(SynthEdit::Pstick(true)),
         C::Synth(SynthEdit::PstickLayer { layer: 1, on: true }),
@@ -360,6 +402,7 @@ pub fn mapped_families() -> BTreeSet<&'static str> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::map_area::AUX_KB_LAYER;
     use super::*;
     use crate::editor::index::ParamIndex;
     use crate::params::Stage4Params;
@@ -409,7 +452,8 @@ mod tests {
         for cmd in probe_commands() {
             let mut out = Vec::new();
             assert!(map_command(&cmd, &mut out), "{cmd:?} not understood");
-            for w in out {
+            // The Aux KB placeholder is resolved by the sink (`sink::route_aux_kb`).
+            for w in out.iter().filter(|w| w.family != AUX_KB_LAYER) {
                 assert!(
                     idx.contains(&w.host_id()),
                     "{cmd:?} writes unknown param {}",
@@ -429,7 +473,7 @@ mod tests {
         for cmd in probe_commands() {
             let mut out = Vec::new();
             map_command(&cmd, &mut out);
-            for w in out {
+            for w in out.into_iter().filter(|w| w.family != AUX_KB_LAYER) {
                 let ptr = idx.ptr(&w.host_id()).unwrap();
                 // SAFETY: `params` outlives `ptr` within this test.
                 let back = unsafe { ptr.preview_plain(ptr.preview_normalized(w.plain)) };

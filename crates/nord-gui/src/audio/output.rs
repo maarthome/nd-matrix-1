@@ -16,7 +16,7 @@ use super::meter::AudioMeter;
 use super::{standalone_engine, AudioCommand};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use crossbeam_channel::{Receiver, Sender};
-use nord_core::engine::TelemetryCell;
+use nord_core::engine::{MidiOut, TelemetryCell};
 use std::sync::Arc;
 
 struct Active {
@@ -35,6 +35,8 @@ pub(super) struct Output {
     pub boost: bool,
     pub bin: Bin,
     pub worker: AudioDevicesWorker,
+    /// Every callback sends the engine's outgoing MIDI here.
+    pub midi_out: Option<Sender<MidiOut>>,
     choice: AudioDeviceChoice,
     buffer: BufferView,
     active: Option<Active>,
@@ -63,6 +65,7 @@ impl Output {
             boost,
             bin: super::garbage::spawn_reaper(),
             worker,
+            midi_out: None,
             choice: AudioDeviceChoice::SystemDefault,
             buffer: BufferView {
                 requested: buffer_frames,
@@ -303,10 +306,14 @@ impl Output {
         if let Some((opts, _)) = restore {
             opts.apply_exact(&mut engine);
         }
+        if let Some(link) = &self.control {
+            engine.set_extern_arp(link.extern_arp());
+        }
         Box::new(
             AudioCallback::new(engine, self.rx.clone(), channels, Arc::clone(&self.meter))
                 .with_thread_boost(self.boost)
                 .with_restore(restore)
+                .with_midi_out(self.midi_out.clone())
                 .with_garbage(self.bin.clone()),
         )
     }
@@ -345,6 +352,28 @@ mod tests {
         assert!(control.is_active());
         out.publish(vec![], None, String::new());
         assert_eq!(devices.snapshot().buffer.requested, Some(256));
+    }
+
+    #[test]
+    fn an_engine_rebuilt_for_another_rate_keeps_the_extern_arp_setting() {
+        let (tx, rx) = crossbeam_channel::bounded(4);
+        let (_devices, worker) = audio_devices();
+        let control = Arc::new(ControlLink::new());
+        let out = Output::new(
+            rx.clone(),
+            Some(Arc::clone(&control)),
+            tx.clone(),
+            Arc::new(TelemetryCell::default()),
+            Arc::new(AudioMeter::default()),
+            None,
+            false,
+            worker,
+        );
+        assert!(!out.new_callback(48_000, 2).engine_mut().extern_out.arp());
+        assert!(control.send(crate::audio::AudioCommand::ExternArp(true), &tx));
+        // the old stream took the command: nothing is left for the new engine
+        assert_eq!(rx.try_iter().count(), 1);
+        assert!(out.new_callback(44_100, 2).engine_mut().extern_out.arp());
     }
 
     #[test]

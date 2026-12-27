@@ -30,38 +30,6 @@ impl LayerFxChain {
         }
     }
 
-    /// Runs the firmware LP24 / HP24 pair on `(l, r)` when `firmware_fx.lp24` is on and the amp is
-    /// one of them; returns whether it did (the caller then skips the engine biquads).
-    fn process_fw_lp24(&mut self, l: &mut f32, r: &mut f32) -> bool {
-        let mode = match self.amp_cabinet {
-            AmpCabinet::LpFilter => fw_lp24::Lp24Mode::Low,
-            AmpCabinet::HpFilter => fw_lp24::Lp24Mode::High,
-            _ => {
-                self.fw_lp24 = None;
-                return false;
-            }
-        };
-        if !self.firmware_fx.lp24 {
-            self.fw_lp24 = None;
-            return false;
-        }
-        let freq = fw_eq::freq_index(self.eq_mid_freq_hz, self.eq_mid_freq_index);
-        let mid = fw_lp24::mid_counts_of_res(self.eq_filter_res);
-        match &mut self.fw_lp24 {
-            Some(st) if st.mode() == mode => st.set(freq, mid, false),
-            slot => *slot = Some(fw_lp24::FwLp24::new(mode, freq, mid)),
-        }
-        if let Some(st) = &mut self.fw_lp24 {
-            // The routine has no rate word: its cutoff word is a per-frame coefficient, so the stage
-            // must run once per DSP frame at `F` like the drive stage (D314, rate scale).
-            [*l, *r] = match &mut self.fw_rate_match {
-                Some(rm) => rm.process_frame([*l, *r], |f| st.process_frame(f)),
-                None => st.process_frame([*l, *r]),
-            };
-        }
-        true
-    }
-
     pub(super) fn process_amp_eq_comp(&mut self, mut l: f32, mut r: f32, inv_fs: f32) -> [f32; 2] {
         // Opt-in `compressor_first` (D214): the firmware gain computer runs ahead of the amp, so its
         // block-rate gain steps meet the amp / LP24 low-pass instead of the output.
@@ -87,7 +55,7 @@ impl LayerFxChain {
         }
 
         // Cabinet voicing: 2nd-order Butterworth HP + LP, a peaking mid band and a treble shelf.
-        // Direction VERIFIED by the vendor manual (v1.6X p.51): Twin and JC boost the treble range
+        // Direction EMPIRICAL (vendor manual v1.6X p.51, not compared with firmware): Twin and JC boost the treble range
         // (especially non-variation); Twin variation = less treble boost and a different mid; JC variation
         // = reduced treble and a different mid; Small = Wurlitzer 200A internal speaker, variation = an even
         // smaller amp/speaker. ASSUMED: every Hz and dB value below (no firmware source; one-clip checks only,
@@ -148,8 +116,9 @@ impl LayerFxChain {
         }
 
         // `LP24` / `HP24`: 24 dB/oct (2 cascaded 2nd-order sections), cutoff = EQ Mid Freq knob,
-        // resonance = Mid knob. VERIFIED: names `LP24`/`HP24` (0x2cc6cc). ASSUMED: Butterworth-4 section Q
-        // (0.5412 / 1.3066) with resonance scaling the second section's Q; real topology unknown.
+        // resonance = Mid knob. EMPIRICAL: names `LP24`/`HP24` read by hand from the image (0x2cc6cc), no
+        // check reads them. ASSUMED: Butterworth-4 section Q (0.5412 / 1.3066) with resonance
+        // scaling the second section's Q; real topology unknown.
         if self.process_fw_lp24(&mut l, &mut r) {
             // handled by the firmware pair (opt-in `FirmwareFx::lp24`)
         } else if matches!(
@@ -355,5 +324,42 @@ mod tests {
             tone_gain_db(&mut twin, 3000.0),
             tone_gain_db(&mut twin_fw, 3000.0)
         );
+    }
+
+    /// Gain in dB of the default chain (firmware drive stage and cabinet) at drive 0.
+    fn amp_gain_db(cab: AmpCabinet, variation: bool, hz: f32) -> f64 {
+        let mut fx = LayerFxChain::new(48_000.0);
+        fx.reverb_model = ReverbModel::Off;
+        fx.amp_cabinet = cab;
+        fx.amp_variation = variation;
+        fx.drive_amount = 0.0;
+        fx.comp_enabled = false;
+        assert!(fx.firmware_fx.amp, "the firmware amp is the default");
+        let (mut sum, mut n) = (0.0f64, 0.0f64);
+        for k in 0..24_000 {
+            let x = 0.02 * (std::f32::consts::TAU * hz * k as f32 / 48_000.0).sin();
+            let y = fx.process_frame([x, x])[0];
+            if k > 12_000 {
+                sum += f64::from(y).powi(2);
+                n += 1.0;
+            }
+        }
+        10.0 * (sum / n / (0.02f64.powi(2) / 2.0)).log10()
+    }
+
+    /// Manual v1.6X p.51: Twin and JC boost the treble, the non-variation most; the variations
+    /// reduce it; Small is a small internal speaker, the variation smaller still. The firmware
+    /// cabinets do this (`docs/research/fx-cabinet-direction.md`).
+    #[test]
+    fn the_firmware_cabinets_follow_the_manual_direction() {
+        for cab in [AmpCabinet::Twin, AmpCabinet::Jc] {
+            let lift = |var, hz| amp_gain_db(cab, var, hz) - amp_gain_db(cab, var, 500.0);
+            assert!(lift(false, 4000.0) > 10.0, "{cab:?}");
+            assert!(lift(false, 8000.0) - lift(true, 8000.0) > 6.0, "{cab:?}");
+        }
+        let low = |var| {
+            amp_gain_db(AmpCabinet::Small, var, 100.0) - amp_gain_db(AmpCabinet::Small, var, 1000.0)
+        };
+        assert!(low(false) < -6.0 && low(true) < low(false) - 10.0);
     }
 }

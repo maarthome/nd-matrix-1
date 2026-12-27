@@ -1,5 +1,5 @@
 //! Unison on the firmware stage waves (opt-in `--synth-stage-unison`, OQ22,
-//! `docs/research/synth-stage-unison.md`).
+//! `docs/research/synth-stage-unison.md`). The lane phases across notes are in `lane_phases.rs`.
 //!
 //! The ARM writes Unison into the oscillator P block as two pending words: `a` (the weights of the
 //! two output lanes, and the gain) and `b` (the detune of the lanes and of a second oscillator).
@@ -289,7 +289,7 @@ mod tests {
             (5, 0, FwStage::Multi),
             (6, 0, FwStage::Super),
             (6, 1, FwStage::Super1),
-            (6, 2, FwStage::Super24),
+            (6, 2, FwStage::Super24(2)),
         ] {
             let render = |flag, unison| {
                 let mut s = SynthLayer::new(48_000.0);
@@ -322,7 +322,7 @@ mod tests {
     #[test]
     fn multi_and_super_without_p_words_ignore_the_unison_knob() {
         use crate::synth::{FwStage, SynthChain, SynthLayer, SynthOscMode};
-        for (category, wave, stage) in [(5, 0, FwStage::Multi), (6, 2, FwStage::Super24)] {
+        for (category, wave, stage) in [(5, 0, FwStage::Multi), (6, 2, FwStage::Super24(2))] {
             let render = |unison| {
                 let mut s = SynthLayer::new(48_000.0);
                 s.chain = SynthChain::FirmwareStrip;
@@ -337,5 +337,22 @@ mod tests {
             };
             assert_eq!(render(0), render(3), "{stage:?}");
         }
+    }
+
+    #[test]
+    fn the_noise_lane_seeds_are_the_image_words() {
+        use crate::dsp_image::{self, ldr, tests::code_v166};
+        use crate::synth::{fw_stages::NOISE_SEED, SynthLayer};
+        let mut s = SynthLayer::new(48_000.0);
+        s.stage_unison = true;
+        s.note_on(60, 100);
+        let lanes = [s.voices[0].stage.noise, s.uni_stages[0][0].noise];
+        assert_eq!(lanes, [3, 4]);
+        assert_eq!(lanes[0], NOISE_SEED);
+        let Some(code) = code_v166() else { return };
+        // ORG, core 2: `DM(0xB2EF9 / 0xB2EFA)`
+        let org = dsp_image::image_of(&code, 2).unwrap();
+        let sram = ldr::core_sram(org, 1).unwrap();
+        assert_eq!([0xB2EF9, 0xB2EFA].map(|a| ldr::dm_word(&sram, a)), lanes);
     }
 }

@@ -4,7 +4,7 @@ title: 'Tools: UP2 reference oracle (NCW decoder, WAV catalog, NKI script/zone p
 status: in-progress
 type: task
 created_at: 2026-11-14T21:09:02Z
-updated_at: 2026-11-14T21:09:02Z
+updated_at: 2026-12-26T23:30:00Z
 ---
 
 ## Context
@@ -32,3 +32,9 @@ Decrypting `.nkx` or protected libraries; redistributing samples or derived thir
 - Added `tools/ncw.py`, `tools/up2_oracle.py`, `tools/nki_lz.py`, `tools/ksp_ui_map.py`, `tools/nki_zones.py` with tests (31 new tests).
 - Documented the NCW layout and the `.nki` LZ stream (two extensions beyond the `ni-file` notes: 8192 far-offset escape, `0xFF` length continuation), the UI control map and zone validation numbers.
 - Remaining criteria stay open for a follow-up bean.
+
+2026-12-26 sweep: left: group envelopes, filters, effect chain values and IR references are not parsed; ns4-ckiq (open) has no criterion that lists them.
+
+2026-12-26: the existing parsers ran on four local `.nki` files: two parse (181 groups each), the two Stage Pianos files fail in `nki_lz.py`; envelope, filter and effect values are still not decoded ([pc-bean-items](../docs/research/pc-bean-items.md) s6).
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Group envelope, filter, effect and IR records need the owner's private .nki files.

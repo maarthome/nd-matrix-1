@@ -4,9 +4,12 @@
 //! every exponent gap, and the overflow and flush edges. All four TRUNC x RND32 modes, every
 //! `Out` field compared (flags, sticky-exception inputs and value).
 //!
-//! Provenance: VERIFIED bit-identical to `float::add` / `float::mul` on every case below (the
+//! Provenance: Tested bit-identical to `float::add` / `float::mul` on every case below (the
 //! tests are the check); the reference kernels are VERIFIED against the CCES simulator, see
 //! `float.rs`.
+//!
+//! Reference kernel checks: `model_matches_every_measured_round_row`,
+//! `model_matches_every_measured_flag_row`.
 use super::aot_fast::{fast_add, fast_mul};
 use super::float::{self, Mode, Out};
 

@@ -12,8 +12,9 @@
 //! No Dyn word, 0 and 3 clear it, and it forces the velocity weight of the sample's own `\0sty`
 //! fields to full; the program's amp and filter velocity do not change
 //! ([sample-style-chunk](../../../../docs/research/sample-style-chunk.md)). The engine has no model
-//! of those sample fields. ASSUMED: the zone choice under No Dyn (no sample with two velocity
-//! layers was measured), and which panel label each stored word has (OQ78).
+//! of those sample fields. No velocity reaches the zone choice by default (D1706a); the No Dyn
+//! zone velocity below acts only under `--legacy-sample-zone-select`. ASSUMED: which panel label
+//! each stored word has (OQ78).
 
 use super::{LoadedSynthSample, SynthLayer};
 
@@ -61,6 +62,12 @@ impl SampleDynamics {
         matches!(self, Self::NoDyn | Self::NoDynFastAtk)
     }
 
+    /// The DSP's No Dyn word is set, which forces the velocity weight of the sample's own `\0sty`
+    /// fields to full. VERIFIED (run, `tools/sample_dyn_check.py`): stored words 1 and 2 only.
+    pub fn no_dyn_word(self) -> bool {
+        matches!(self, Self::NoDyn | Self::FastAtk)
+    }
+
     /// The recorded attack is skipped.
     pub fn fast_atk(self) -> bool {
         matches!(self, Self::FastAtk | Self::NoDynFastAtk)
@@ -84,20 +91,21 @@ impl SynthLayer {
         }
     }
 
-    /// Velocity a sample note picks its zone by after the dynamics option.
-    pub(super) fn sample_zone_velocity(&self, velocity: u8) -> u8 {
+    /// Velocity a sample note picks its zone by after the dynamics option; `None` under
+    /// `sample_zone_fw`, where no velocity reaches the choice (`SynthSampleSound::zone_for`).
+    pub(super) fn sample_zone_velocity(&self, velocity: u8) -> Option<u8> {
+        if self.sample_zone_fw {
+            return None;
+        }
         // The stored word 3 leaves the No Dyn word clear (VERIFIED, run), so with the firmware's
         // rule it picks like Natural (ASSUMED: no zone choice was measured).
+        // Check: `with_the_firmware_pitch_no_dyn_keeps_the_program_velocity`.
         let fixed = match self.sample_dynamics {
             SampleDynamics::NoDyn => true,
             SampleDynamics::NoDynFastAtk => !self.sample_pitch_fw,
             _ => false,
         };
-        if fixed {
-            NO_DYN_VELOCITY
-        } else {
-            velocity
-        }
+        Some(if fixed { NO_DYN_VELOCITY } else { velocity })
     }
 
     /// Start position (zone samples) of a new sample voice after the dynamics option.
@@ -113,6 +121,7 @@ pub(super) fn start_in(zone: &LoadedSynthSample, fast_atk: bool, fw: bool) -> f6
         return 0.0;
     }
     // The firmware's start is the stroke's own (VERIFIED, `synth-sample-loop-words.md`).
+    // Check: `with_the_firmware_pitch_fast_attack_starts_where_the_stroke_says`.
     if let Some(frame) = zone.fast_start.filter(|_| fw) {
         return frame as f64;
     }
@@ -150,12 +159,23 @@ mod tests {
         }
     }
 
+    #[test]
+    fn the_no_dyn_word_is_set_by_stored_words_1_and_2() {
+        let set: Vec<bool> = (0..4)
+            .map(|v| SampleDynamics::from_stored(v).no_dyn_word())
+            .collect();
+        assert_eq!(set, [false, true, true, false]);
+    }
+
     fn layer(dynamics: SampleDynamics) -> SynthLayer {
         let sound = SynthSampleSound::from_zones("L", vec![zone(0.1, 1, 64), zone(0.4, 65, 127)]);
         let mut s = SynthLayer::new(48_000.0);
         s.osc_mode = SynthOscMode::Sample;
         s.load_sample(Some(Arc::new(sound)));
         s.sample_dynamics = dynamics;
+        // the velocity layers these tests tell the options apart by, under the legacy pitch
+        s.sample_zone_fw = false;
+        s.sample_pitch_fw = false;
         s
     }
 
@@ -241,7 +261,12 @@ mod tests {
         z.fast_start = Some(30_000);
         let mut s = SynthLayer::new(48_000.0);
         s.sample_dynamics = SampleDynamics::FastAtk;
-        assert_eq!(s.sample_dyn_start(&z), 1920.0, "the default keeps its skip");
+        s.sample_pitch_fw = false;
+        assert_eq!(
+            s.sample_dyn_start(&z),
+            1920.0,
+            "the legacy law keeps its skip"
+        );
         s.sample_pitch_fw = true;
         assert_eq!(s.sample_dyn_start(&z), 30_000.0);
         s.sample_dynamics = SampleDynamics::Natural;

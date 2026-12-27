@@ -10,7 +10,8 @@
 //! * entry 1 equals `2^23 + s`, `s` the `i16` at byte `0x3C`, on all 14,461 factory normal and
 //!   damper strokes; the other entries are within 1 of `-s * 2^((1 - k) / 12)` rounded, not
 //!   always equal to it;
-//! * check: `tools/arm_smp_slew_init.py rates` and `tests::factory_words_match_the_arm_runs`.
+//! * check: `tools/arm_smp_slew_init.py rates`, `tests::factory_words_match_the_arm_runs` and,
+//!   for the two laws over all strokes, `tests::every_factory_stroke_follows_the_word_law`.
 //!
 //! The clamp at entry 13 is read from the listing; no factory note that far below its root
 //! sounds (ASSUMED reachable only by a transposed keyboard).
@@ -20,6 +21,7 @@
 const TABLE: usize = 0x36;
 /// Entries of the table. VERIFIED: the loader's loop count (`cmp r5, #0xE`) and the reader's
 /// clamp at 13 (`0xC00A90D4`), listing of OS v1.66.
+/// Checked by `tests::the_entry_count_is_the_clamp_of_the_arm_reader`.
 pub(super) const ENTRIES: usize = 14;
 
 /// The table of one stroke record (at least `0x6E` bytes).
@@ -92,6 +94,7 @@ mod tests {
                     .join("../../.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b")
             });
         if !path.is_file() {
+            nord_testskip::skip("factory bank not found (.reference/ or NS4_FACTORY_BACKUP)");
             return;
         }
         let archive = crate::cbin::Ns4BackupArchive::open(&path).unwrap();
@@ -114,5 +117,79 @@ mod tests {
                 assert_eq!(2 * (0x80_0000 - main.rate_word), d, "{name} {note}");
             }
         }
+    }
+
+    /// The word law over every normal and damper stroke of the factory bank: entry 1 is
+    /// `2^23 + s` (`s` the `i16` at byte `0x3C`), the others are within 1 of the rounded
+    /// semitone scaling of `s`. Returns early without the bank (D20).
+    #[test]
+    fn every_factory_stroke_follows_the_word_law() {
+        let path = std::env::var_os("NS4_FACTORY_BACKUP")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| {
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b")
+            });
+        if !path.is_file() {
+            nord_testskip::skip("factory bank not found (.reference/ or NS4_FACTORY_BACKUP)");
+            return;
+        }
+        let archive = crate::cbin::Ns4BackupArchive::open(&path).unwrap();
+        let mut file = std::fs::File::open(&path).unwrap();
+        let mut strokes = 0;
+        for (idx, entry) in archive.entries().iter().enumerate() {
+            if !entry.name.ends_with(".npno") {
+                continue;
+            }
+            // count at 0x64C, records of 118 bytes from 0x75E
+            let head = archive
+                .read_entry_prefix_by_index(&mut file, idx, 0x64E)
+                .unwrap();
+            let count = usize::from(u16::from_be_bytes([head[0x64C], head[0x64D]]));
+            let image = archive
+                .read_entry_prefix_by_index(&mut file, idx, 0x75E + 118 * count)
+                .unwrap();
+            for record in image[0x75E..].as_chunks::<118>().0 {
+                if record[4] & 3 > 1 {
+                    continue;
+                }
+                strokes += 1;
+                let table = parse(record);
+                let s = i16::from_be_bytes([record[0x3C], record[0x3D]]);
+                let base = 0x80_0000_i64;
+                assert_eq!(i64::from(table[1]), base + i64::from(s), "{}", entry.name);
+                for (k, &word) in table.iter().enumerate() {
+                    let scaled = -f64::from(s) * 2f64.powf((1.0 - k as f64) / 12.0);
+                    let off = base - i64::from(word) - scaled.round() as i64;
+                    assert!(off.abs() <= 1, "{} entry {k}: {off}", entry.name);
+                }
+            }
+        }
+        assert_eq!(strokes, 14_461);
+    }
+
+    /// The reader `0xC00A90D4` clamps the index to 13. Skips without the v1.66 update file.
+    #[test]
+    fn the_entry_count_is_the_clamp_of_the_arm_reader() {
+        use crate::dsp_image::test_matrix::{arm_word, with_v166_code};
+        with_v166_code(|code| {
+            let last = ENTRIES as u32 - 1;
+            assert_eq!(arm_word(code, 0xC00A_90D4), 0xE351_0000 | last);
+            assert_eq!(arm_word(code, 0xC00A_90D8), 0xA3A0_1000 | last);
+        });
+    }
+
+    /// The loader reads bytes `(r5 + 0xC) * 4 + 6` of the record (`0xC00AB244`, `0xC00AB24C`)
+    /// for `r5` up to 14 (`0xC00AB284`); the reader clamps at 13 (`0xC00A90D4`). Returns early
+    /// without the v1.66 update file.
+    #[test]
+    fn table_offset_and_length_equal_the_image() {
+        let Some(code) = crate::fw_image_v166::code() else {
+            return;
+        };
+        let first = code.immediate(0xC00A_B244) * 4 + (code.instruction(0xC00A_B24C) & 0xFFF);
+        assert_eq!(first as usize, TABLE);
+        assert_eq!(code.immediate(0xC00A_B284) as usize, ENTRIES);
+        assert_eq!(code.immediate(0xC00A_90D4) as usize, ENTRIES - 1);
     }
 }

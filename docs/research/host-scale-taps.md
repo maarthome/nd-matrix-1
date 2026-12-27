@@ -8,7 +8,7 @@ Tags: **EMPIRICAL** (one run per program, key 60 velocity 100, the census inputs
 
 ## 1. Short answer
 
-**No tap became host scale in this session.** The layer level (firmware word `(v / 127)^2`, VERIFIED D87, times the key zone gain) applied to the existing taps does not make any of them host scale: PNO core 2 and SY stay at SD 7 to 11 dB and corr 0.0 to 0.2; only the SMP ring improves a little (SD 4.3 to 4.1 dB, corr 0.4 to 0.5, still under 0.7). So the missing scale is not the layer gain alone. The harness gained an opt-in `--bus-layers` run (SMP layer bus taps, `tools/smp_bus_levels.py`); its census has not been run in full.
+**No tap became host scale in this session.** The layer level (firmware word `(v / 127)^2`, VERIFIED D87, times the key zone gain) applied to the existing taps does not make any of them host scale: PNO core 2 and SY stay at SD 7 to 11 dB and corr 0.0 to 0.2; only the SMP ring improves a little (SD 4.3 to 4.1 dB, corr 0.4 to 0.5, still under 0.7). So the missing scale is not the layer gain alone. The harness gained an opt-in `--bus-layers` run (SMP layer bus taps, `tools/smp_bus_levels.py`); the layer A census is section 5 (2026-12-26): not host scale either.
 
 Gap = tap peak in DAC terms (`x + 6.02 dB`; **exception: the SMP ring peak is compared as read, in ring scale, without the offset**) minus the native peak in the held window 0.0875 to 0.2375 s. "Corr" is the correlation of the tap (law applied) with the native held peak, both in dB. Host scale needs SD < 6 dB **and** corr >= 0.7 (a saturated tap has a small spread and no level).
 
@@ -52,7 +52,7 @@ Pilot: 12 piano programs with layer A (7 single layer, 5 two layer), run with 3,
 
 Reading (EMPIRICAL, n = 12, levels 0.88 to 1.0 in most): the layer A bus is no tighter than the ring and is not improved by the program level (the 12 are near full level, so this is weak evidence for the law); its median offset to the native render is about 6 dB, which the DAC convention (`+6.02 dB`) takes to -0.3 dB. So the SMP bus is plausibly the host word of layer A before the FX; the SD of 2.8 dB is under 6 dB, but 12 programs cannot give a correlation or a verdict. **Layer B: not measurable.** The bus `0x9405A` is silent on all 5 two-layer programs: `arm_piano_bind.active_layer` binds one piano layer (the first enabled), so layer B of an A+B program never plays. `piano_layers` therefore runs only the bound layer (A, else B). The two-layer bind probe exists (section 2c: both layers bind and send descriptors), but the single-image flash blocks a layer B measurement.
 
-Next: run `--bus-layers` over the 152 layer A programs (about 6 min per program with the census run, 8 workers, about 2 h) and read the spread and correlation. `census_tap_gap.py` does not read `rec["bus"]` yet (it reads the ring taps only): the bus levels sit in `chain.jsonl` under `bus` and need a reader before the verdict can be tabulated. Then layer B for (d) after `ns4-veju`.
+Run since (section 5). Then planned: run `--bus-layers` over the 152 layer A programs (about 6 min per program with the census run, 8 workers, about 2 h) and read the spread and correlation. `census_tap_gap.py` does not read `rec["bus"]` yet (it reads the ring taps only): the bus levels sit in `chain.jsonl` under `bus` and need a reader before the verdict can be tabulated. Then layer B for (d) after `ns4-veju`.
 
 ## 2c. Two-layer bind probe (opt-in `--piano-bind-b`, 2026-12-07)
 
@@ -89,3 +89,130 @@ The conclusion is about the layer level law only. It does not say a host-scale t
 PYTHONPATH=tools python tools/census_level_law.py --chain chain/chain.jsonl --expect expect.jsonl --wav-dir wav
 # inputs as in chain-tap-census.md (Reproduce)
 ```
+
+## 4. The host buffer as the tap (2026-12-26)
+
+The full-sound census reads the LLE host buffer, and for piano-only programs the SMP layer bus (`--smp-bus-tap`). So it repeats the host-scale test on a different oracle from section 2b, over more programs: [census-families-2026-12-26](census-families-2026-12-26.md) data, `tools/lle_census_families.py`. Effects on, held window of the census, gap = native minus oracle. Bounds as in section 1 (SD under 6 dB and correlation of at least 0.7, **ASSUMED**). Sets of fewer than 5 programs are left out. **EMPIRICAL**.
+
+| Oracle | Engines | Programs | Median gap dB | SD dB | Correlation | Within bounds |
+|---|---|---:|---:|---:|---:|---|
+| firmware routing | synth | 115 | 10.5 | 7.9 | 0.53 | no |
+| SMP bus tap | piano | 79 | 1.0 | 3.7 | 0.60 | no |
+| firmware routing | sample | 57 | 8.5 | 3.5 | 0.87 | yes |
+| firmware routing | piano+synth | 44 | 12.0 | 6.4 | 0.88 | no |
+| firmware routing | synth+sample | 23 | 12.4 | 5.5 | 0.64 | no |
+| firmware routing | organ | 23 | 6.1 | 4.4 | 0.86 | yes |
+| firmware routing | piano+sample | 14 | 9.7 | 2.5 | 0.95 | yes |
+| firmware routing | piano+synth+sample | 6 | 8.8 | 4.3 | 0.89 | yes |
+| firmware routing | organ+sample | 6 | 10.1 | 3.9 | 0.84 | yes |
+
+- The spread mixes the tap's scale with native faults, so `no` for synth does not show a tap fault.
+- The piano SD (3.7 dB) is inside the bound; its correlation is not (0.60). The piano programs are near one level, which lowers a correlation (**ASSUMED**).
+- A mixed program with a piano is compared without the piano.
+- This does not run `--bus-layers` and says nothing about the SY or PNO core 2 chain taps, or layer B. Bean `ns4-7d2q` stays open.
+
+## 5. The full layer A bus census (2026-12-26, bean ns4-7d2q)
+
+OS v1.66, `main` at `aae1aef4`, local images and factory backup. Every factory program whose bound piano layer is a sounding layer A: one `sharc-live` bus tap run (`0x9404E`, 6,500 ticks) and one `ns4 render-patch` of the whole program, held window of section 1 on both. Numbers: [data/smp-bus-layer-a-census.csv](data/smp-bus-layer-a-census.csv). Gap = native minus bus in DAC terms (`bus + 6.02 dB`, **ASSUMED**). **EMPIRICAL**, one run each.
+
+| Set | n | Median gap dB | SD dB | 5 % .. 95 % dB | Correlation | Peak gap median / SD dB |
+|---|---:|---:|---:|---|---:|---|
+| All | 150 | -5.14 | 4.39 | -11.5 .. +1.5 | 0.40 | -4.6 / 4.2 |
+| Piano layers only | 83 | -5.30 | 3.52 | -11.5 .. -0.9 | 0.59 | -4.6 / 3.6 |
+| One piano layer, nothing else | 69 | -5.38 | 3.50 | -11.6 .. -0.9 | 0.63 | -4.7 / 3.7 |
+
+- **Not host scale** by the bounds of section 1: the SD is inside (under 6 dB), the correlation is not (0.7). Same verdict as section 4 from the other oracle.
+- Read in ring scale (no 6.02 dB) the piano-only median is +0.7 dB. The pilot of section 2b found -0.3 dB **with** the offset on 12 programs. Which scale is right is not settled, and the change between the two runs is not explained (the native renderer moved in between; not checked).
+- The bus is before the rocker filter ([smp-iir-accelerator](smp-iir-accelerator.md) s3) and before effects. The native side has both, and all layers in the "All" row.
+- Widest piano-only cases below the median (native much quieter than the bus): `Clean Marimba AT` -16.0, `Stereo Wah Clav` -13.1, `Spin Wurly II` -12.0 dB. No cause was looked for.
+- Layer B is still not measured (section 2c).
+
+```bash
+uv run python tools/program_expect.py --programs PROGRAMS --ns4 target/release/ns4 --key 60 --out expect.jsonl
+uv run --with unicorn --with capstone python tools/smp_bus_levels.py --programs PROGRAMS --expect expect.jsonl \
+  --ns4 target/release/ns4 --backup B.ns4b --fw-dir target/fw_unpacked --eeprom eeprom.bin \
+  --live target/release/sharc-live --smp smp.bin --out OUT --workers 4
+```
+
+About 2.3 hours on 4 cores. `eeprom.bin` as in [golden-audio](golden-audio.md), `smp.bin` = `SMP/core1_sram.bin` of the image directory.
+
+## 6. A cause per program (2026-12-27, bean ns4-7d2q)
+
+- **Checked:** 2026-12-27, OS v1.66, `sharc-live` and native renders from this branch @ `1ca5a25f` (`main` of 2026-12-26 merged).
+- **Sources (local, never committed):** the factory bank and OS images; `tools/program_rank_chain.py`, `ns4 render-patch`, `tools/census_tap_causes.py`. Data (numbers and program names only, D20, D128): [chain-tap-causes.csv](data/chain-tap-causes.csv) (384 rows, with each program's selected tap and level).
+- **Question:** which census cause applies to each program, and what do the ring taps read today?
+
+### 6.1 What was run
+
+| Part | Coverage |
+|---|---|
+| Ring taps (PNO 1, PNO 2, SMP, SY) | **all 384 programs, fresh output, 0 failed**; the 113 sample programs also with the return path; arp programs held 15,000 ticks |
+| Native renders | all 384; the 31 arp programs a second time with a 30,000 frame hold |
+
+The layer A bus is section 5; a second, separate run of it gave the same spread and correlation for the piano-only sets.
+
+Against the census of 2026-12-23 ([chain-tap-census.csv](data/chain-tap-census.csv)), the selected tap of 374 programs reads within 0.1 dB. The other 10 are all PNO 2 taps of wavetable and SUPER programs:
+
+| Program | 2026-12-23 dBFS | now |
+|---|---:|---:|
+| Dance Lead | +14.9 | -5.1 |
+| Gravity Whl | +14.9 | -2.2 |
+| Shiny Synth Keys | +14.9 | +2.4 |
+| Super Org Punch | +14.7 | -5.3 |
+| Scream Lead AT | +14.2 | -13.7 |
+| 70s CP Strings | +13.5 | -5.3 |
+| 90s Organ | +10.1 | -4.1 |
+| Broken Chip | +9.5 | -4.0 |
+| Dreamy Syn Tines | +9.5 | -2.1 |
+| Calling Whl | +8.1 | -3.0 |
+
+A bisect on `Dance Lead` (same images and inputs) puts the change at `86bfa004a`: the SHARC emulator zero-extended short-word loads although the firmware sets `MODE1.SSE`. So the DC and large word scale of [wavetable-window-scale](wavetable-window-scale.md) were an emulator fault. **VERIFIED** for `Dance Lead` (bisect); the same cause for the other nine is **ASSUMED**.
+
+### 6.2 Ring taps
+
+Gap = tap peak minus native held peak. Bounds as in section 1. **EMPIRICAL**.
+
+| Tap | n | Median gap dB | SD dB | Corr | Host scale |
+|---|---:|---:|---:|---:|---|
+| PNO core 1 lane (organ) | 25 | 10.2 | 5.4 | 0.75 | yes |
+| PNO core 2 voice window | 160 | 16.5 | 8.6 | 0.18 | no |
+| SMP ring | 97 | 2.3 | 3.7 | 0.32 | no |
+| SY ring | 101 | 7.5 | 7.2 | 0.02 | no |
+
+### 6.3 Causes per program
+
+The numbers are those of [chain-tap-census](chain-tap-census.md) s3; a program can have several. Every one of the 119 flagged programs has at least one. 14 programs have none (ranked by the organ tap, within 6 dB of its median).
+
+| # | Cause | Programs | State |
+|---|---|---:|---|
+| 1 | PNO 2 window is the voice record | 160 | open: needs a live FX unit behind PNO core 2 |
+| 2 | SY ring carries the stand-in sample | 101 | open in the chain harness |
+| 3 | SMP ring is layer A before the chain | 97 | bus tap measured (section 5): spread in bounds, correlation not |
+| 4 | Piano ranked by another engine's tap | 55 | the bus gives the piano its own level; no shared bus |
+| 5 | Two piano layers | 34 | answered: no layer B difference ([piano-layer-b-bus](piano-layer-b-bus.md)) |
+| 6 | Arp steps after the native hold | 31 | harness, opt-in: `--arp-wav-dir` with a longer hold. `5th Poly Arp` is no longer silent; 4 arp programs change their held peak by over 0.5 dB |
+| 7 | Native very quiet (under -35 dBFS peak) | 16 | cause per program below |
+| 8 | Organ lane far from the median | 8 | open (native or LLE) |
+| 9 | Wavetable word scale at PNO 2 | 0 | gone: an emulator fault, fixed (6.1) |
+| 10 | SY ring silent | 1 | `Unclocked Pad`: its voice comes with the first arp step ([sample-sy-slots](sample-sy-slots.md) s4b), inside the census hold, yet this harness stays silent; why is not determined |
+
+**Cause 7.** The effects-off LLE host buffer of the full-sound census ([census-fwroute-2026-12-26.csv](data/census-fwroute-2026-12-26.csv)) is a host-scale reference. Its level gap per program, minus the median of the oracle setup, within 3 dB means the firmware is as quiet (**ASSUMED** limit).
+
+| Verdict | Programs |
+|---|---|
+| Quiet on the firmware too (6) | Arctic Choir Whl, Heart Strings II, Choral Pad, Calm Before Whl, Vintage OB Pad, Strings and Saws |
+| Native quieter than the firmware (10) | Glow Chords Whl (-33.6 dB), Danceflr Peak MW (-19.7), ZigZag Arp J3 (-17.7), ScissorSplit Whl (-15.5), Time Warp Saw (-13.0), J3 80 Underscore (-9.2), Replica Lead (-5.6), Vox DC5 (-4.1), Vox Im Down (-4.1), Vox Inna-Gadda (-4.1) |
+
+No native change here; the ten are level faults for the synth and organ audits.
+
+### 6.4 Reproduce
+
+```bash
+# inputs as in chain-tap-census.md (Reproduce); --native needs only entry, scene_1 and layers.synth_sample
+python tools/program_rank_chain.py ... --smp SMP.bin --expect expect.jsonl --audio-for sample_entries.txt --workers 4
+python tools/census_tap_causes.py --chain chain.jsonl --expect expect.jsonl --wav-dir wav --arp-wav-dir wav_arp \
+    --previous docs/research/data/chain-tap-census.csv \
+    --full-census docs/research/data/census-fwroute-2026-12-26.csv --csv docs/research/data/chain-tap-causes.csv
+```
+
+`wav_arp`: `ns4 render-patch ENTRY --frames 48000 --hold 30000` for the programs with an arpeggiator. `--previous` only compares the ring taps with the earlier census (and fills programs a partial run left out).

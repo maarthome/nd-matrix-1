@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T00:00:00Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-26T21:00:00Z
 ---
 
 ## Context
@@ -20,8 +20,9 @@ Port what the firmware does, as default-off switches checked against it.
 
 - [x] Say whether pedal noise is recorded in the `.npno` files
 - [x] Read how the firmware stores both menu levels
-- [ ] Obtain the pedal noise companion files and find the pedal event caller
-- [ ] Establish what plays string resonance
+- [x] Find the pedal event caller
+- [ ] Obtain the pedal noise companion files
+- [x] Establish what plays string resonance
 - [ ] Port each as a default-off switch
 
 ## Out of Scope
@@ -33,3 +34,13 @@ Changing the current defaults.
 Research note `docs/research/piano-pedal-noise-resonance.md` and OQ91. No code.
 
 2026-12-24: string resonance is partly covered by `ns4-strr`: it found what String Res changes in the voices and added `--firmware-piano-string-res` (default off). The `Piano String Res Level` port and the DSP-side check stay open there.
+
+2026-12-26 sweep: left: the `.npdl` pedal files and the caller of `0xC00BAAB4` (OQ91), and a pedal noise port. String resonance is extra sample voices from ARM job `0xC00AE174` ([piano-resonance-voices](../docs/research/piano-resonance-voices.md)), ported default off (D1579, PR #1579); the DSP-side check is tracked in `ns4-strr`.
+
+2026-12-26 (later): the caller of `0xC00BAAB4` is the event type `0x28` branch of `0xC00C8740`, fed by the sustain handler `0xC00D468C` from `CC64` codes ([piano-pedal-noise-resonance](../docs/research/piano-pedal-noise-resonance.md) s3). Left: the `.npdl` files and the port.
+
+2026-12-26 web recordings ([web-recordings-piano-fx](../docs/research/web-recordings-piano-fx.md)): no recording isolates pedal noise; links in s5.
+
+2026-12-26 forum recordings ([forum-two-grands-reverb-smp](../docs/research/forum-two-grands-reverb-smp.md)): on five clean pedal presses the recording falls 3 dB at 25 to 60 Hz and the default modelled noise rises 22 dB.
+
+2026-12-26 (later): string resonance is ported (D1579) and has no DSP side ([piano-string-res](../docs/research/piano-string-res.md) s6). The pedal noise port waits for a `.npdl` file (D1726a); no public source. Blocked on the owner or anyone with an instrument.

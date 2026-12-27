@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T15:00:00Z
-updated_at: 2026-11-28T19:30:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-lle1
 ---
 
@@ -23,7 +23,7 @@ Decide with numbers taken the same way every time whether the exact SHARC uop en
 - [x] Exit codes: 1 gate FAIL (or `--strict`), 3 failure or inexact, 4 refused; no panics lose the report
 - [x] Gates use min..max disjointness; counts evaluated by `tools/uop_gates.py` with its status kept
 - [ ] Real numbers taken on the owner's machine (not in the cloud) and recorded in the design notes
-- [ ] Seam landed: `sb` with idle skipping, `noskip` retired; `arm_sb_ab.rs` retired
+- [x] Seam landed: `sb` with idle skipping, `noskip` retired; `arm_sb_ab.rs` retired
 
 ## Out of Scope
 G1 (exactness suites), K0 and the ARM G0 counters (`arm-sb-bench`), K4, native ARM tier, per-CPU load, CPU pinning from inside the tool.
@@ -32,3 +32,11 @@ G1 (exactness suites), K0 and the ARM G0 counters (`arm-sb-bench`), K4, native A
 Tool and how-to added in PR #706; see the how-to for the protocol and the exit codes.
 
 - 2026-12-20 real-firmware run (`docs/research/lle-realtime-gates.md`, commit `4366ff9f`): ran `lle_gates` (note: binary target is `lle_gates`, underscore, not `lle-gates`) on `AMD Ryzen 9 5900XT` (16c/32t) with 3 measured rounds per engine/tier. Host was 48–100% loaded, so wall-clock verdicts are INDICATIVE only (quiet-host run still open). Exactness-first check verified: caught ORG Core2 `org-system-load-core2.script` leaving steady state within 16 warm-up passes (`EXACTNESS FAILED`, exit 3, timings withheld). Structural G2/K3 gates ran via `tools/uop_gates.py`. Found two tool defects: bin name mismatch (`lle_gates` vs `lle-gates`) and empty `steady_us` reporting `xinf` on cold `--phase-scale 10` ARM0 runs.
+
+2026-12-26 sweep: left: a quiet-host run on the owner's machine (the 2026-12-20 one is INDICATIVE, host 48 to 100 % loaded) and the seam (`noskip` and `arm_sb_ab.rs` are still in `nord-tools`).
+
+2026-12-26: seam closed in `nord-tools`: `sb` runs `nord_lle::arm_tier::tick` (idle skipping), `noskip`, `arm_sb.rs` and `arm_sb_ab.rs` removed, G2 compares `sb` with `predecode` over the same build-free ticks, and a run with no such tick gives `n/a` (was `xinf`). The `Machine::run` seam of `arm0-superblocks.md` s6 (W4-SEAM) is still not built and is not needed by this tool. Exact on v1.66 at all three budgets; no timing (host loaded). Left: the quiet-host run on the owner's machine ([lle-realtime-gates](../docs/research/lle-realtime-gates.md)).
+
+2026-12-26: indicative run on the owner's machine, recorded in [pc-bean-items](../docs/research/pc-bean-items.md) s2. 40 quiet-host attempts were refused for load, so the quiet-host numbers stay open.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Quiet-host timing run on the owner's machine.

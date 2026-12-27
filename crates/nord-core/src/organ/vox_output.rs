@@ -24,9 +24,11 @@ use super::lane_mix::FIRMWARE_FRAME_RATE_HZ;
 /// VERIFIED: fixed output scale of `0x1229B3` (`0x3DB8793E`, `tools/organ_post_ref.py` `K009008`).
 pub const OUTPUT_SCALE: f32 = 0.090_075;
 /// VERIFIED: smoothing step of both output gains per firmware frame (`0x3A83126F`).
-const GAIN_STEP: f64 = 0.001;
+/// Check: `the_vox_gain_step_is_the_immediate_of_the_output_stage`.
+pub(super) const GAIN_STEP: f64 = 0.001;
 /// VERIFIED: gain targets after the ARM install of model 1 (`G + 0 = 1.0`, `G + 1 = 0`,
 /// `docs/research/organ-model-paths.md` section 4).
+/// Checks: `tone_value_zero_is_the_install_state_and_the_table_is_the_arm_literal_pool`, `tools/arm_model_paths.py`.
 const GAIN_TARGETS: [f32; 2] = [1.0, 0.0];
 
 /// VERIFIED: gain targets `(G + 0, G + 1)` the ARM sends for the Vox tone / wave word (drawbar 9,
@@ -51,13 +53,30 @@ pub const TONE_TARGETS: [[f32; 2]; 9] = [
 /// by `VoxSource` (`OUTPUT_LEVEL`), so this module stays comparable to the golden model.
 const GAIN_WORD: f32 = 1.0;
 
-/// VERIFIED (image parameter block, `sharc-chain --dump 0xE2CC0:64`): section coefficients
-/// `(a0, a1, b0, b1)` per firmware frame. Section 1 is a DC-blocking high-pass
-/// (`y = 0.9944 (x - x') + 0.9891 y'`), sections 2 and 3 low-passes with DC gain 0.957.
+/// VERIFIED (bit exact): section coefficients `(a0, a1, b0, b1)` per firmware frame, the image
+/// words `DM 0xE2CC4..`, `0xE2CE4..`, `0xE2D04..` of PNO core 1
+/// (`tests::the_sections_are_the_image_words`, needs `NS4_WAVE_TABLES`). Section 1 is a
+/// DC-blocking high-pass (`y = 0.9945 (x - x') + 0.9891 y'`), sections 2 and 3 low-passes with DC
+/// gain 0.957.
 pub const SECTIONS: [[f32; 4]; 3] = [
-    [0.9891, -0.9944, 0.9944, 0.0],
-    [0.9514, 0.0305, 0.0161, 0.0],
-    [0.8348, 0.1035, 0.0546, 0.0],
+    [
+        f32::from_bits(0x3F7D_32E3),
+        f32::from_bits(0xBF7E_9971),
+        f32::from_bits(0x3F7E_9971),
+        0.0,
+    ],
+    [
+        f32::from_bits(0x3F73_8EF6),
+        f32::from_bits(0x3CFA_1E00),
+        f32::from_bits(0x3C83_A400),
+        0.0,
+    ],
+    [
+        f32::from_bits(0x3F55_B9D2),
+        f32::from_bits(0x3DD4_1EF6),
+        f32::from_bits(0x3D5F_4903),
+        0.0,
+    ],
 ];
 
 /// One section in direct form: `y = bx x + bz x' + a y'`.
@@ -242,8 +261,8 @@ mod tests {
             let (m, want) = (gain_at(fw, hz), analytic_gain(hz));
             assert!((m / want - 1.0).abs() < 0.02, "{hz} Hz: {m} vs {want}");
         }
-        assert!((analytic_gain(150.0) - 0.7456).abs() < 1e-3);
-        assert!((analytic_gain(10.0) - 0.1208).abs() < 1e-3);
+        assert!((analytic_gain(150.0) - 0.7452).abs() < 1e-3);
+        assert!((analytic_gain(10.0) - 0.1197).abs() < 1e-3);
         assert!((analytic_gain(1000.0) - 0.23).abs() < 0.02);
     }
 
@@ -257,6 +276,28 @@ mod tests {
             // 43 kHz warp above
             let tol = if hz > 8000.0 { 0.35 } else { 0.06 };
             assert!((a / b - 1.0).abs() < tol, "{hz} Hz: {a} vs {b}");
+        }
+    }
+
+    #[test]
+    fn the_sections_are_the_image_words() {
+        use crate::dsp_image::{self, ldr};
+        let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
+            return;
+        };
+        let (code, _) = dsp_image::bank0_code_and_version(path.as_ref()).unwrap();
+        let pno = dsp_image::image_of(&code, dsp_image::PNO).unwrap();
+        let sram = ldr::core_sram(pno, 0).unwrap();
+        for (base, coef) in [0xE_2CC4, 0xE_2CE4, 0xE_2D04].into_iter().zip(SECTIONS) {
+            for (i, c) in (0..).zip(coef) {
+                assert_eq!(
+                    ldr::dm_word(&sram, base + i),
+                    c.to_bits(),
+                    "DM {:#x}",
+                    base + i
+                );
+            }
         }
     }
 
@@ -359,5 +400,40 @@ mod tests {
         }
         assert!(o.is_idle());
         assert_eq!(o.process(0.0), 0.0);
+    }
+
+    /// The nine cases at `0xC0228E58`: `r1` and `r3` of the first three instructions (`ldr` from
+    /// the literal pool or `mov` of a rotated immediate).
+    #[test]
+    fn the_tone_targets_are_the_arm_code() {
+        use super::super::vox_data::{arm_code_v166, code_word};
+        let Some(code) = arm_code_v166() else { return };
+        for (v, want) in TONE_TARGETS.iter().enumerate() {
+            let case = code_word(&code, 0x22_8E58 + 4 * v) as usize - 0xC000_0000;
+            let mut regs = [0u32; 16];
+            for at in (case..case + 12).step_by(4) {
+                let w = code_word(&code, at);
+                let rd = (w >> 12 & 0xF) as usize;
+                regs[rd] = if w & 0x0FFF_0000 == 0x059F_0000 {
+                    code_word(&code, at + 8 + (w & 0xFFF) as usize)
+                } else {
+                    assert_eq!(w & 0x0FFF_0000, 0x03A0_0000, "value {v}");
+                    (w & 0xFF).rotate_right(2 * (w >> 8 & 0xF))
+                };
+            }
+            let got = [regs[1] as f32 / 8_388_608.0, f32::from_bits(regs[3])];
+            assert_eq!(got.map(f32::to_bits), want.map(f32::to_bits), "value {v}");
+        }
+    }
+
+    /// The literals of the output stage `0x1229B3` (`0x122A71` ends it): the output scale and the
+    /// gain smoothing step, as 32 bit immediates of its instructions.
+    #[test]
+    fn the_scale_and_step_are_literals_of_the_routine() {
+        use super::super::vox_data::{image_pno_sram, immediate_in};
+        let Some(sram) = image_pno_sram() else { return };
+        let routine = 0x12_29B3..0x12_2A71;
+        assert!(immediate_in(&sram, routine.clone(), OUTPUT_SCALE.to_bits()));
+        assert!(immediate_in(&sram, routine, (GAIN_STEP as f32).to_bits()));
     }
 }

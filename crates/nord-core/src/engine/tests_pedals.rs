@@ -171,6 +171,24 @@ fn a_restruck_note_keeps_both_voices_until_the_second_key_is_released() {
     assert_eq!(gated(&e), 0, "the second key-up releases both");
 }
 
+/// Arpeggiator steps are not key strikes: the switch leaves them on the voice of their note.
+#[test]
+fn the_restrike_switch_leaves_arpeggiator_steps_on_their_voice() {
+    let voices = |restrike: bool| {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.synth_a.firmware_restrike = restrike;
+        e.synth_a.arp_mode = crate::synth::ArpMode::Up;
+        e.synth_a.note_on(60, 100);
+        let mut most = 0;
+        for _ in 0..96_000 {
+            e.synth_a.render_frame();
+            most = most.max(e.synth_a.active_voices().count());
+        }
+        most
+    };
+    assert_eq!(voices(true), voices(false));
+}
+
 #[test]
 fn half_pedal_band_slows_piano_release() {
     // the continuous depth reading of the legacy path (`--legacy-pedal-cc64`)
@@ -187,6 +205,24 @@ fn half_pedal_band_slows_piano_release() {
 #[test]
 fn pstick_defaults_follow_the_firmware() {
     let mut e = Stage4Engine::new(48_000.0);
+    let csv = include_str!("../../../../docs/research/arm-edit-params.csv");
+    let default = |name: &str| {
+        let row = csv
+            .lines()
+            .map(|l| l.split(',').collect::<Vec<_>>())
+            .find(|c| c.len() > 6 && c[3] == name)
+            .unwrap_or_else(|| panic!("{name}"));
+        row[6] == "1"
+    };
+    let (organ, piano, synth) = (
+        default("Edt_OrgCom_kOrgPStickEnable"),
+        default("Edt_Pno_kPStickEnable"),
+        default("Edt_Syn_kPStickEnable"),
+    );
+    assert_eq!(
+        e.pedals.pstick,
+        [organ, organ, piano, piano, synth, synth, synth]
+    );
     assert_eq!(
         e.pedals.pstick,
         [false, false, false, false, true, true, true]

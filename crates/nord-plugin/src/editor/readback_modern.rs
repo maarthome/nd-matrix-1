@@ -4,7 +4,8 @@
 
 use super::index::ParamIndex;
 use super::readback::osc_mode;
-use nord_core::synth::PATTERN_MAX_STEPS;
+use crate::synth_tone_params::filter_model_from_index;
+use nord_core::synth::{FilterModel, PATTERN_MAX_STEPS};
 use nord_gui::panel::Stage4PanelState;
 
 /// Host values of the controls only the modern GUI keeps (TRANSP, LAYER SCENE, SPLIT): without
@@ -36,8 +37,12 @@ pub fn sync_modern_from_params(
     sync_synth_layer_modes(idx, modern, s);
     sync_synth_layer_knobs(idx, modern);
     sync_organ_chips(idx, modern, s);
+    super::readback_organ::sync_organ_from_params(idx, modern, s);
     sync_strip_chips(idx, modern, s);
     sync_synth_chips(idx, modern);
+    sync_extern(idx, s);
+    sync_zones_and_aux(idx, modern);
+    sync_synth_tone(idx, modern, s);
     if let Some(v) = idx.shown("master_bpm") {
         modern.bpm = v;
     }
@@ -119,6 +124,86 @@ fn sync_strip_chips(
     }
 }
 
+/// KB ZONE LEDs and Aux KB flags of the seven layers.
+fn sync_zones_and_aux(idx: &ParamIndex, modern: &mut nord_gui::modern_ui::ModernUiState) {
+    // An empty set is skipped by `load_zones`: a layer a program owns keeps the program's.
+    modern.kb.load_zones(std::array::from_fn(|i| {
+        idx.shown(&format!("zone_kb_{}", i + 1))
+            .map_or(0, |v| v.round() as u8)
+    }));
+    let enabled = idx.shown("auxkb_enable").map(|v| v >= 0.5);
+    let areas = [("auxkb_organ", 2), ("auxkb_piano", 2), ("auxkb_synth", 3)];
+    let mut slot = 0;
+    for (id, layers) in areas {
+        if let (Some(on), Some(mask)) = (enabled, idx.shown(id)) {
+            for bit in 0..layers {
+                modern
+                    .kb
+                    .load_aux(slot + bit, on && mask.round() as u8 & (1 << bit) != 0);
+            }
+        }
+        slot += layers;
+    }
+}
+
+/// Octave, detune, filter model and Mod envelope knobs of the three Synth layers.
+fn sync_synth_tone(
+    idx: &ParamIndex,
+    modern: &mut nord_gui::modern_ui::ModernUiState,
+    s: &mut Stage4PanelState,
+) {
+    let shown = |name: &str, n: u8| idx.shown(&format!("syntht_{name}_{n}"));
+    // Layer A lives in the panel state and the Modern UI's tab fields.
+    let [b, c] = &mut modern.synth_view;
+    let layers = [
+        (
+            &mut s.synth_octave,
+            &mut s.synth_detune,
+            &mut s.synth_filter_model,
+            &mut modern.mod_atk,
+            &mut modern.mod_dec,
+        ),
+        tone_slots(b),
+        tone_slots(c),
+    ];
+    for (n, (octave, detune, model, attack, decay)) in (1u8..).zip(layers) {
+        if let Some(v) = shown("octave", n) {
+            *octave = v.round() as i8;
+        }
+        if let Some(v) = shown("detune", n) {
+            *detune = v;
+        }
+        if let Some(v) = shown("filter_model", n) {
+            *model = filter_model_from_index(v.round() as i32);
+        }
+        // The Mod A / Mod D knobs span 0..1 s.
+        if let Some(v) = shown("osc_env_attack", n) {
+            *attack = v.min(1.0);
+        }
+        if let Some(v) = shown("osc_env_decay", n) {
+            *decay = v.min(1.0);
+        }
+    }
+}
+
+type ToneSlots<'a> = (
+    &'a mut i8,
+    &'a mut f32,
+    &'a mut FilterModel,
+    &'a mut f32,
+    &'a mut f32,
+);
+
+fn tone_slots(v: &mut nord_gui::modern_ui::synth_view::SynthView) -> ToneSlots<'_> {
+    (
+        &mut v.octave,
+        &mut v.detune,
+        &mut v.filter_model,
+        &mut v.tabs.mod_atk,
+        &mut v.tabs.mod_dec,
+    )
+}
+
 /// Hold, arpeggiator and LFO chips of every Synth layer.
 fn sync_synth_chips(idx: &ParamIndex, modern: &mut nord_gui::modern_ui::ModernUiState) {
     flag_from(idx, "synthg_kb_hold", &mut modern.synth_kb_hold);
@@ -153,6 +238,20 @@ fn sync_synth_chips(idx: &ParamIndex, modern: &mut nord_gui::modern_ui::ModernUi
         }
         if let Some(v) = idx.shown(&id("synthm_lfo_dest")) {
             *dest = v.round() as usize;
+        }
+    }
+}
+
+/// EXTERN and the Extern dials (CC VAL 1, CC VAL 2, PROGRAM) of every Synth layer.
+fn sync_extern(idx: &ParamIndex, s: &mut Stage4PanelState) {
+    for (n, layer) in (1u8..).zip(&mut s.synth_ui.layers) {
+        if let Some(v) = idx.shown_of("midix_xon", Some(n)) {
+            layer.extern_on = v >= 0.5;
+        }
+        for (slot, family) in ["midix_cv1", "midix_cv2", "midix_prg"].iter().enumerate() {
+            if let Some(v) = idx.shown_of(family, Some(n)) {
+                layer.extern_vals[slot] = v.round().clamp(0.0, 127.0) as u8;
+            }
         }
     }
 }
@@ -412,6 +511,30 @@ mod modern_sync_tests {
         let mut s = Stage4PanelState::default();
         sync_modern_from_params(&idx, &mut modern, &mut s);
         assert_eq!(s.organ_ui.live_bars[2], 2);
+    }
+
+    #[test]
+    fn zones_aux_and_synth_tone_follow_the_host() {
+        let mut p = Stage4Params::default();
+        let int = |v, min, max| IntParam::new("t", v, IntRange::Linear { min, max });
+        p.zones.layers[5].zones = int(0b0011, 1, 15);
+        p.aux_kb.enable = nih_plug::prelude::BoolParam::new("e", true);
+        p.aux_kb.synth = int(0b010, 0, 7);
+        p.synth_tone.layers[0].octave = int(1, -3, 3);
+        p.synth_tone.layers[1].filter_model = int(4, 0, 4);
+        let p = std::sync::Arc::new(p);
+        let idx = ParamIndex::new(&*p);
+        let mut modern = nord_gui::modern_ui::ModernUiState::new(true);
+        let mut s = Stage4PanelState::default();
+        sync_modern_from_params(&idx, &mut modern, &mut s);
+        assert_eq!(modern.kb.zones_of(5), 0b0011);
+        assert_eq!(modern.kb.zones_of(4), 0b1111);
+        assert!(modern.kb.aux_of(5) && !modern.kb.aux_of(4));
+        assert_eq!(s.synth_octave, 1);
+        assert_eq!(
+            modern.synth_view[0].filter_model,
+            nord_core::synth::FilterModel::HighPass
+        );
     }
 
     #[test]

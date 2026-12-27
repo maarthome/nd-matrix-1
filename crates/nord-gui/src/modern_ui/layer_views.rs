@@ -7,6 +7,7 @@
 
 use super::state::ModernUiState;
 use crate::panel::Stage4PanelState;
+use nord_core::cbin::piano_preset::timbre_bits;
 use nord_core::cbin::{OrganPresetDecoded, PianoLayerDecoded};
 use nord_core::organ::{OrganModel, ScannerMode};
 use nord_core::piano::{PianoCategory, PianoTimbre, VelocityTouch};
@@ -107,6 +108,8 @@ pub struct PianoView {
     /// PIANO SELECT type, TIMBRE and KB TOUCH of the layer.
     pub category: PianoCategory,
     pub timbre: PianoTimbre,
+    /// Clav pick-up EQ rocker (bit 0 Soft, 1 Treble, 2 Brilliant), see [`Self::rocker_bits`].
+    pub rocker: u8,
     pub touch: VelocityTouch,
 }
 
@@ -122,8 +125,15 @@ impl PianoView {
             pedal_noise: s.pedal_noise,
             category: s.piano_cat,
             timbre: s.piano_timbre,
+            rocker: s.piano_ui.clav_timbre,
             touch: s.piano_touch,
         }
+    }
+
+    /// The rocker value the engine plays and an export writes: the kept one while it agrees with
+    /// the TIMBRE choice, else the canonical value of that choice.
+    pub fn rocker_bits(&self) -> u8 {
+        timbre_bits(self.timbre, Some(self.rocker)) as u8
     }
 
     /// Layer B or A of a loaded Piano block.
@@ -137,6 +147,7 @@ impl PianoView {
             pedal_noise: d.pedal_noise,
             category: d.category,
             timbre: d.timbre,
+            rocker: timbre_bits(d.timbre, d.timbre_raw) as u8,
             touch: d.touch,
         }
     }
@@ -151,6 +162,7 @@ impl PianoView {
         s.pedal_noise = self.pedal_noise;
         s.piano_cat = self.category;
         s.piano_timbre = self.timbre;
+        s.piano_ui.clav_timbre = self.rocker;
         s.piano_touch = self.touch;
     }
 }
@@ -169,6 +181,7 @@ impl Default for PianoView {
             pedal_noise: true,
             category: s.piano_cat,
             timbre: s.piano_timbre,
+            rocker: s.piano_ui.clav_timbre,
             touch: s.piano_touch,
         }
     }
@@ -177,6 +190,23 @@ impl Default for PianoView {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_loaded_clav_rocker_reaches_the_panel_state() {
+        let mut d = nord_core::cbin::ProgramDecoded::default().piano.layer_a;
+        d.timbre_raw = Some(6);
+        d.timbre = nord_core::cbin::piano_preset::timbre_of_raw(6);
+        let view = PianoView::from_decoded(&d);
+        assert_eq!(view.rocker_bits(), 6);
+        let mut s = Stage4PanelState::default();
+        let mut m = ModernUiState::new(true);
+        view.store(&mut s, &mut m);
+        assert_eq!(PianoView::from_state(&s, &m).rocker_bits(), 6);
+        // another TIMBRE choice replaces the rocker value
+        let mut changed = view;
+        changed.timbre = PianoTimbre::Soft;
+        assert_eq!(changed.rocker_bits(), 1);
+    }
 
     #[test]
     fn organ_view_round_trips_through_the_panel_state() {

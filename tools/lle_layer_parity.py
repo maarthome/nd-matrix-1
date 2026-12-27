@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Level parity of one program, layer by layer, between the native core and the LLE.
 
-`lle_layer_solo` writes the whole program, each synth layer alone and the piano alone, with the
+`lle_layer_solo` writes the whole program, the organ, each synth layer and the piano alone, with the
 native renders, in the work layout of `lle_full_census.py`. This tool runs the LLE on every part
-with the census configuration (synth: firmware routing and the Master Clock feed; piano: assumed
-routing and the SMP bus tap) and prints the levels of both sides.
+with the census configuration (firmware routing and the Master Clock feed; the piano on the assumed
+routing and the SMP bus tap, or with `run --mixed-piano` on the firmware routing too) and prints
+the levels of both sides.
 
     cargo build --release -p nord-tools --bin lle_layer_solo --bin lle_engine_run
     target/release/lle_layer_solo BK.ns4b "Program/Bank A/Boxxx.ns4p" W --ticks 72000 \
@@ -46,7 +47,7 @@ MAX_LAG = 13
 
 def setup_of(row: dict) -> str:
     """The oracle setup a part runs on (`lle_full_census.oracle_config`)."""
-    return "piano" if census.piano_only(row) else "synth"
+    return "piano" if census.tapped(row) else "synth"
 
 
 def db(rms: float) -> float:
@@ -140,7 +141,12 @@ def report(work: Path, on: int, off: int) -> dict:
                 work / "native" / f"{row['slug']}.{native}.wav", lle, setup, on, off
             )
     for variant in ["wet", "dry"]:
-        layers = [v for k, v in out["parts"].items() if k.startswith("syn_") and variant in k]
+        # every solo part on the firmware routing; a tapped piano is another run setup
+        layers = [
+            out["parts"][f"{tag}.{variant}"]
+            for tag, row in rows.items()
+            if tag != "all" and setup_of(row) == "synth"
+        ]
         if "all" in rows and layers:
             # how far the synth layers together are from the sum of the layers alone
             out[f"additivity.{variant}"] = {
@@ -148,7 +154,7 @@ def report(work: Path, on: int, off: int) -> dict:
                 - power_sum([v[f"{side}_db"] for v in layers])
                 for side in ["native", "lle"]
             }
-    if "all" in rows and "piano" in rows:
+    if "all" in rows and "piano" in rows and census.tapped(rows["piano"]):
         for variant in ["wet", "dry"]:
             synth, rate = load(census.paths(work, rows["all"]["slug"], variant)[0])
             piano, _ = load(census.paths(work, rows["piano"]["slug"], variant)[0])
@@ -169,7 +175,10 @@ def cmd_run(ns: argparse.Namespace) -> int:
     census.TICKS = ns.ticks
     script = [f"{ns.on}:on:{ns.note}:{ns.velocity}", f"{ns.off}:off:{ns.note}"]
     exe = (ns.bin / "lle_engine_run").resolve()
-    census.claim_work(work, census.oracle_stamp(ns.lle_dir, exe) + f"\n{ns.ticks} {script}")
+    stamp = census.oracle_stamp(ns.lle_dir, exe) + f"\n{ns.ticks} {script}"
+    census.claim_work(work, stamp + " mixed-piano" if ns.mixed_piano else stamp)
+    if ns.mixed_piano:
+        census.mark_mixed_piano(work, every_piano=True)
     jobs = [(row, v) for row in census.load_index(work) for v in ["wet", "dry"]]
     jobs = [(row, v) for row, v in jobs if not census.done(work, row["slug"], v)]
     with ThreadPoolExecutor(ns.jobs) as pool:
@@ -204,6 +213,7 @@ def parser() -> argparse.ArgumentParser:
             p.add_argument("--note", type=int, default=43)
             p.add_argument("--velocity", type=int, default=100)
             p.add_argument("--jobs", type=int, default=4)
+            p.add_argument("--mixed-piano", action="store_true")
     return ap
 
 

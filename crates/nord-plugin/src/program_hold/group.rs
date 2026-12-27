@@ -109,6 +109,8 @@ pub fn group_of(id: &str) -> Option<Group> {
         "synthm" => Group::SynthMod,
         "synthg" => Group::SynthGate,
         "synthp" => Group::SynthPattern,
+        "syntht" => Group::SynthLayers,
+        "zone" => Group::Layers,
         "ped" => Group::Pedals,
         "pedx" => Group::PedalAssign,
         "sys" => Group::System,
@@ -124,6 +126,14 @@ pub fn group_of(id: &str) -> Option<Group> {
         "prog" => Group::ProgramArea,
         _ => return None,
     })
+}
+
+/// Parameters that joined an existing group after projects could save it armed. Such a project
+/// without the moved names (before TD-21) arms its whole group; these stay with the program, or
+/// their untouched defaults would replace its values. All 32 group bits are taken, so a new
+/// parameter cannot get a group of its own.
+pub fn added_later(id: &str) -> bool {
+    id.starts_with("syntht_") || id.starts_with("zone_") || id.starts_with("organ_b_perc_")
 }
 
 /// Bit of a `Levels` parameter in the per-parameter moved mask (D328): master level, master

@@ -12,11 +12,6 @@ use super::*;
 
 /// Pedal-down threshold shared with the sustain pedal (`value >= 64`).
 const DOWN: u8 = 64;
-/// Shortest and longest tap interval that sets a tempo, in seconds. ASSUMED: 0.2 s = 300 BPM and
-/// 2.0 s = 30 BPM, the Master Clock range of the engine (`MasterClock::advance` clamps to it);
-/// a hardware tap-tempo window would confirm it.
-const TAP_MIN_SEC: f32 = 0.2;
-const TAP_MAX_SEC: f32 = 2.0;
 
 /// Which unit a pedal event comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -95,6 +90,8 @@ pub struct TripleState {
     funcs: [[TripleFunc; 2]; 2],
     /// Target of `PanelAssigned`.
     pub panel_assigned: PanelFunc,
+    /// ASSUMED, opt-in: "Panel Assigned" drives every lit panel function (`pedal_panel.rs`).
+    pub panel_follows: bool,
     /// Sustain jack pedal type.
     pub sustain_type: SustainPedalType,
     /// A TP-2 is attached: the Left and Middle pedals of a TP-1 are then "Sustain Only" (p.26).
@@ -102,7 +99,8 @@ pub struct TripleState {
     down: [[bool; 2]; 2],
     pump: f32,
     program_step: i8,
-    tap_age: u32,
+    /// Taps of the `MstClkTap` function.
+    pub tap: super::tap_tempo::TapTempo,
 }
 
 impl Default for TripleState {
@@ -110,12 +108,13 @@ impl Default for TripleState {
         Self {
             funcs: [[TripleFunc::UnaCorda, TripleFunc::Sostenuto]; 2],
             panel_assigned: PanelFunc::default(),
+            panel_follows: false,
             sustain_type: SustainPedalType::default(),
             tp2_attached: false,
             down: [[false; 2]; 2],
             pump: 0.0,
             program_step: 0,
-            tap_age: u32::MAX,
+            tap: Default::default(),
         }
     }
 }
@@ -136,11 +135,11 @@ impl TripleState {
 
     /// Advances the tap-tempo clock by one sample (called once per rendered frame).
     pub(super) fn tick(&mut self) {
-        self.tap_age = self.tap_age.saturating_add(1);
+        self.tap.tick();
     }
 
     pub(super) fn resolve(&self, func: TripleFunc) -> TripleFunc {
-        if func != TripleFunc::PanelAssigned {
+        if func != TripleFunc::PanelAssigned || self.panel_follows {
             return func;
         }
         match self.panel_assigned {
@@ -199,6 +198,21 @@ impl PedalState {
 }
 
 impl Stage4Engine {
+    /// `Telemetry::pedals`: Left, Middle (either unit) and the Global sustain input.
+    pub(super) fn pedal_positions(&self) -> [u8; 3] {
+        let down = |p: usize| {
+            let on = self.pedals.triple.down.iter().any(|unit| unit[p]);
+            u8::from(on) * u8::MAX
+        };
+        let global = PedalSource::Global as usize;
+        let right = if self.pedals.sustain_half_cc[global] {
+            128
+        } else {
+            (u16::from(self.pedals.sustain[global]) * 255 / 127) as u8
+        };
+        [down(0), down(1), right]
+    }
+
     /// Triple pedal input `0..=127` for the Left or Middle pedal of `unit`, acting on its function.
     /// Switch-like functions act on the press edge (`>= 64`); Una Corda, Sostenuto, Pump, Synth
     /// Vibrato and Control follow the continuous value.
@@ -250,6 +264,8 @@ impl Stage4Engine {
             }
             TripleFunc::RotorHold if pressed || released => self.rotor_hold(down),
             TripleFunc::RotorToggle if pressed => self.rotor_toggle(),
+            // only unresolved with `panel_follows`
+            TripleFunc::PanelAssigned => self.apply_panel_funcs(value, pressed, released),
             TripleFunc::Pump => self.set_pump_pedal(norm),
             TripleFunc::MstClkTap if pressed => self.tap_tempo(),
             TripleFunc::SynthVibrato => {
@@ -274,18 +290,15 @@ impl Stage4Engine {
         }
     }
 
-    /// Master Clock tap: two taps `0.2..=2.0` s apart set the tempo to `60 / interval` BPM and
-    /// retune the synced delay times; a longer gap starts a new tap sequence. Allocation free.
+    /// Master Clock tap (rule in [`super::tap_tempo`]): sets the tempo and retunes the synced
+    /// delay times. Allocation free.
     pub fn tap_tempo(&mut self) {
-        let age = self.pedals.triple.tap_age;
-        self.pedals.triple.tap_age = 0;
-        let interval = age as f32 / self.sample_rate;
-        if !(TAP_MIN_SEC..=TAP_MAX_SEC).contains(&interval) {
+        let Some(bpm) = self.pedals.triple.tap.tap(self.sample_rate) else {
             return;
-        }
-        self.master_clock.bpm = (60.0 / interval).clamp(30.0, 300.0);
+        };
+        self.master_clock.bpm = bpm;
         for fx in self.fx_chains.iter_mut() {
-            fx.retune_delay_time(self.master_clock.bpm);
+            fx.retune_delay_time(bpm);
         }
     }
 }
@@ -427,6 +440,12 @@ mod tests {
     }
 
     /// Largest sample to sample step around a tap that halves the tempo of a synced delay.
+    fn wait(e: &mut Stage4Engine, samples: u32) {
+        for _ in 0..samples {
+            e.pedals.triple.tick();
+        }
+    }
+
     fn tap_step(fade: bool) -> f32 {
         let mut e = Stage4Engine::new(48_000.0);
         e.master_clock.bpm = 240.0;
@@ -437,11 +456,17 @@ mod tests {
         fx.delay_mix = 1.0;
         fx.delay_feedback = 0.0;
         fx.snap_delay_time(240.0);
+        // three taps before the render: the fourth, at 48 000, gives the tempo
+        e.tap_tempo();
+        for _ in 0..2 {
+            wait(&mut e, 24_000);
+            e.tap_tempo();
+        }
         let out: Vec<f32> = (0..72_000)
             .map(|n| {
                 if n == 48_000 {
                     // half a second since the last tap: 120 BPM
-                    e.pedals.triple.tap_age = 24_000;
+                    wait(&mut e, 24_000);
                     e.tap_tempo();
                 }
                 let x = 0.3 * (n as f32 * 0.0137).sin();
@@ -462,35 +487,31 @@ mod tests {
     }
 
     #[test]
-    fn tap_tempo_sets_bpm_from_the_interval_and_rejects_long_gaps() {
-        let mut e = Stage4Engine::new(48_000.0);
-        e.tap_tempo(); // first tap only starts a sequence
-        assert_eq!(e.master_clock.bpm, 120.0);
-        for _ in 0..24_000 {
-            e.pedals.triple.tick();
-        }
-        e.tap_tempo(); // 0.5 s -> 120 BPM
-        assert!((e.master_clock.bpm - 120.0).abs() < 1e-3);
-        for _ in 0..36_000 {
-            e.pedals.triple.tick();
-        }
-        e.tap_tempo(); // 0.75 s -> 80 BPM
-        assert!((e.master_clock.bpm - 80.0).abs() < 1e-3);
-        for _ in 0..200_000 {
-            e.pedals.triple.tick();
-        }
-        e.tap_tempo(); // > 2 s: ignored
-        assert!((e.master_clock.bpm - 80.0).abs() < 1e-3);
+    fn the_telemetry_shows_the_pedals() {
+        let mut e = engine();
+        assert_eq!(e.telemetry().pedals, [0, 0, 0]);
+        e.triple_pedal(TripleUnit::Tp2, TriplePedal::Left, 127);
+        e.set_sustain_cc(PedalSource::Global, 64);
+        assert_eq!(e.telemetry().pedals, [255, 0, 128]);
+        e.set_sustain_cc(PedalSource::Global, 127);
+        e.triple_pedal(TripleUnit::Tp2, TriplePedal::Middle, 127);
+        assert_eq!(e.telemetry().pedals, [255, 255, 255]);
+        let t = e.telemetry();
+        assert_eq!(crate::engine::Telemetry::from_words(&t.to_words()), t);
     }
 
     #[test]
-    fn render_frame_advances_the_tap_clock() {
+    fn four_taps_set_the_master_clock() {
         let mut e = Stage4Engine::new(48_000.0);
+        e.master_clock.bpm = 90.0;
         e.tap_tempo();
-        for _ in 0..24_000 {
-            e.render_frame();
+        for n in 0..3 {
+            for _ in 0..24_000 {
+                e.render_frame(); // advances the tap clock
+            }
+            assert_eq!(e.master_clock.bpm, 90.0, "after {} taps", n + 1);
+            e.tap_tempo();
         }
-        e.tap_tempo();
         assert!((e.master_clock.bpm - 120.0).abs() < 1e-3);
     }
 

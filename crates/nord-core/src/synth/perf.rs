@@ -29,6 +29,7 @@ pub(super) fn accent_law_velocity(velocity: u8) -> u8 {
 /// Plain gate (Pattern off): the `E` code (4 eighths) on every step.
 /// VERIFIED: with the firmware gate (default, D168) `E` lasts 2/3 of the step, measured on 53 ARM
 /// layers (`docs/research/arp-gate-flag-trace.md`). ASSUMED (legacy gate only): 50 % duty.
+/// Check: `firmware_gate_mode_is_open_two_thirds_of_a_step` (Gate mode, Pattern off).
 const PLAIN_GATE_EIGHTHS: u8 = 4;
 
 /// Time constant of the firmware gate smoother, seconds; ENV does not change it.
@@ -144,6 +145,8 @@ pub struct PerfState {
     /// Set when a KB Sync reset should also reset the Master Clock; the engine consumes it.
     pub clock_reset_pending: bool,
     pub(super) gate_counter: f32,
+    /// The arpeggio / gate grid has passed its first point (time 0).
+    pub(super) grid_started: bool,
     pub(super) gate_step: usize,
     pub(super) gate_level: f32,
     pub(super) cur_len: u8,
@@ -189,6 +192,7 @@ impl Default for PerfState {
             range_extra_thirds: 0,
             clock_reset_pending: false,
             gate_counter: 0.0,
+            grid_started: false,
             gate_step: 0,
             gate_level: 1.0,
             cur_len: PLAIN_GATE_EIGHTHS,
@@ -205,13 +209,25 @@ impl Default for PerfState {
 
 impl SynthLayer {
     /// True when the arpeggiator (not the Gate) consumes incoming notes.
-    pub(super) fn arp_consumes_notes(&self) -> bool {
+    pub(crate) fn arp_consumes_notes(&self) -> bool {
         !matches!(self.arp_mode, ArpMode::Off | ArpMode::Gate)
     }
 
     /// The arpeggio can start voices: it takes the notes and has some.
     pub(crate) fn arp_can_step(&self) -> bool {
         self.arp_consumes_notes() && self.held_keys.contains(&true)
+    }
+
+    /// The most voices one arpeggio step of this layer can start: a chord in Poly, else one.
+    pub(crate) fn arp_step_voices(&self) -> usize {
+        if !self.arp_can_step() {
+            return 0;
+        }
+        if self.arp_mode != ArpMode::Poly {
+            return 1;
+        }
+        let held = self.held_keys.iter().filter(|&&k| k).count();
+        held.min(MAX_SYNTH_VOICES)
     }
 
     /// An arpeggio step is already due at the Master Clock tempo `master_bpm`.
@@ -243,7 +259,7 @@ impl SynthLayer {
     }
 
     /// Effective LFO rate: free `lfo_rate_hz`, or one cycle per `lfo_division` of the Master Clock
-    /// (the host control). With `fw_lfo_gen` a synced program runs its own division.
+    /// (the host control). A synced program runs its own division ([`Self::program_lfo_division`]).
     pub(super) fn lfo_hz(&self) -> f32 {
         let bpm = self.perf.master_bpm.clamp(30.0, 300.0);
         if self.perf.lfo_clock_sync {
@@ -255,9 +271,10 @@ impl SynthLayer {
         }
     }
 
-    /// The loaded program's synced LFO division, when the firmware LFO is on.
+    /// The loaded program's synced LFO division, when `lfo_program_clock` or `fw_lfo_gen` is on.
     pub(super) fn program_lfo_division(&self) -> Option<u8> {
-        self.lfo_clock_bin.filter(|_| self.fw_lfo_gen)
+        self.lfo_clock_bin
+            .filter(|_| self.lfo_program_clock || self.fw_lfo_gen)
     }
 
     pub(super) fn lfo_is_synced(&self) -> bool {
@@ -343,6 +360,14 @@ impl SynthLayer {
     /// Advances the rhythmic gate and its smoothed level (`ArpMode::Gate`).
     pub(super) fn tick_gate(&mut self, inv_fs: f32) {
         let step_sec = self.step_seconds();
+        if !self.perf.grid_started {
+            self.perf.grid_started = true;
+            // EMPIRICAL (LLE, A:17): position 0 plays at time 0, not at the first boundary
+            // (envelope correlation 0.41 to 0.67, `docs/research/sequencer-first-position.md`).
+            if self.gate_pattern_start {
+                self.perf.cur_len = self.step_len();
+            }
+        }
         self.perf.gate_counter += inv_fs;
         if self.perf.gate_counter >= step_sec {
             self.perf.gate_counter -= step_sec;
@@ -439,8 +464,30 @@ impl SynthLayer {
 
     /// KB Sync: restart the arpeggio / gate (first step fires at once) and the synced LFO.
     fn sync_reset(&mut self) {
+        self.restart_step_grid();
+        if self.lfo_is_synced() {
+            self.reset_lfo_clock();
+        }
+        self.perf.clock_reset_pending = self.perf.arp_clock_sync || self.lfo_is_synced();
+    }
+
+    /// The Master Clock keyboard sync restarted the position: an arpeggiator or Gate that runs
+    /// from it takes its first step at once. LFOs are left alone.
+    ///
+    /// VERIFIED (ARM, `tools/arm_master_restart.py`, `docs/research/master-clock-fw.md`): the
+    /// restart reaches the three arpeggiator pattern players and the position word only.
+    pub(crate) fn master_clock_restarted(&mut self) {
+        if self.perf.arp_clock_sync && self.arp_mode != ArpMode::Off {
+            self.restart_step_grid();
+        }
+    }
+
+    /// The arpeggiator and Gate back at step 0, which the next frame plays.
+    fn restart_step_grid(&mut self) {
         self.arp_sample_counter = self.step_seconds();
         self.arp_step = 0;
+        // The reset point is a grid point of its own: nothing is left to take at time 0.
+        self.perf.grid_started = true;
         self.perf.gate_counter = 0.0;
         self.perf.gate_step = 0;
         self.perf.tie_out = false;
@@ -449,13 +496,10 @@ impl SynthLayer {
         // when it fires, so under the step law reading it here too would start the pattern at its
         // second step (VERIFIED: the ARM restarts at the first one, `arp-step-law.md` section 6).
         // Without the law the old read stays.
+        // Check: `kb_sync_restarts_the_pattern_at_its_first_step`.
         if !(self.arp_step_law && self.arp_consumes_notes()) {
             self.perf.cur_len = self.step_len();
         }
-        if self.lfo_is_synced() {
-            self.reset_lfo_clock();
-        }
-        self.perf.clock_reset_pending = self.perf.arp_clock_sync || self.lfo_is_synced();
     }
 
     /// Takes the pending Master Clock reset request (called by the engine).

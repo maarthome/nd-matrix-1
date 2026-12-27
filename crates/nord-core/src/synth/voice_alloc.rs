@@ -13,12 +13,18 @@ impl SynthLayer {
     pub fn note_on_with_gain(&mut self, note: u8, velocity: u8, gain: f32) {
         let note_idx = (note as usize).min(127);
         self.on_key_down(note_idx);
+        // after `on_key_down`: KB Hold has dropped the latched chord a new key replaces
+        let first_of_chord = !self.held_keys.contains(&true);
         self.held_keys[note_idx] = true;
         self.held_velocities[note_idx] = velocity.clamp(1, 127);
         self.held_gains[note_idx] = gain.clamp(0.0, 1.0);
-        self.press_order.press(note_idx, velocity.clamp(1, 127));
+        self.press_order
+            .press(note_idx, velocity.clamp(1, 127), self.age_frame);
 
         if self.arp_consumes_notes() {
+            if first_of_chord {
+                self.play_late_key(note_idx as u8);
+            }
             return;
         }
 
@@ -40,22 +46,27 @@ impl SynthLayer {
     ///
     /// VERIFIED (run, unsplit program): the key-down words of stored octaves -6, -3 and -2 are equal
     /// (-24 semitones), as are 2, 3 and 6 (+24), see `docs/research/synth-octave-limit.md`.
+    /// The limit in the engine: `the_firmware_octave_limit_is_opt_in_and_stops_at_two`.
     fn sounding_octave(&self) -> i8 {
         let limit = if self.octave_fw_limit { 2 } else { 3 };
         self.octave_offset.clamp(-limit, limit)
     }
 
     pub(super) fn trigger_voice(&mut self, note: u8, velocity: u8, gain: f32) {
+        if self.record_arp_on(note, velocity) {
+            return;
+        }
         // Sample No Dyn: the zone and the level may see different velocities (`sample_dyn.rs`).
+        let key_velocity = velocity;
         let (velocity, zone_velocity) = if self.osc_mode == SynthOscMode::Sample {
             (
                 self.sample_dyn_velocity(velocity),
                 self.sample_zone_velocity(velocity),
             )
         } else {
-            (velocity, velocity)
+            (velocity, None)
         };
-        let zone_velocity = zone_velocity.clamp(1, 127);
+        let zone_velocity = zone_velocity.map(|v| v.clamp(1, 127));
         let vel_norm = f32::from(velocity.clamp(1, 127)) / 127.0;
         let octave = self.sounding_octave();
         let oct = f32::from(octave);
@@ -75,7 +86,9 @@ impl SynthLayer {
                     v.gate = false;
                 }
             }
-            legato_hit = self.legato && keep.is_some_and(|i| self.voices[i].gate);
+            // A voice that still reads a replaced bank cannot take the new note.
+            legato_hit =
+                self.legato && keep.is_some_and(|i| self.voices[i].gate && !self.voices[i].retired);
             keep
         } else {
             None
@@ -99,6 +112,7 @@ impl SynthLayer {
         if legato_hit {
             if let Some(i) = mono_idx {
                 let v = &mut self.voices[i];
+                v.key_up = false;
                 v.note = note;
                 v.octave = octave;
                 if self.fw_vibrato_law {
@@ -114,14 +128,24 @@ impl SynthLayer {
             }
         }
 
+        // Nothing to play: no voice, so nothing of the shared pool is taken or cut. A Mono voice
+        // this note would have taken over ends.
+        if self.starts_no_voice(self.sample_key(note, octave), zone_velocity) {
+            if let Some(i) = mono_idx {
+                self.kill_voice(i);
+            }
+            return;
+        }
+
         // Find existing note voice to re-trigger, or first inactive voice, or steal oldest/quietest
         let limit = self.voice_limit();
         let born = self.note_age();
         let idx = mono_idx
-            // Opt-in `firmware_restrike`: the ARM gives every strike a new voice and the old one
-            // keeps sounding (`docs/research/synth-sustped.md` s5).
+            // The ARM gives every key strike a new voice and the old one keeps sounding
+            // (`docs/research/synth-voice-pool.md`): the pool and `firmware_restrike` do that.
+            // Arpeggiator steps keep the reuse, as which step takes a new voice is not settled.
             .or_else(|| {
-                (!self.firmware_restrike && !self.fw_voice_pool)
+                (self.arp_consumes_notes() || !(self.firmware_restrike || self.pooled()))
                     .then(|| {
                         self.voices[..limit]
                             .iter()
@@ -131,7 +155,7 @@ impl SynthLayer {
             })
             .or_else(|| self.voices[..limit].iter().position(|v| !v.active))
             .unwrap_or_else(|| {
-                if self.fw_voice_pool {
+                if self.pooled() {
                     return self.pool_victim().map_or(0, |(_, i)| i);
                 }
                 // Steal voice with lowest amp envelope
@@ -173,7 +197,7 @@ impl SynthLayer {
         // Glide, legato and vibrato follow the voice (`sample_follow.rs`); Mono and Legato start
         // on the octave slot of the pitch they start from.
         let sample_follow = if self.sample_pitch_fw {
-            let ladder = self.mono.then_some(sample_follow::Ladder {
+            let ladder = (self.mono && self.sample_slots_fw).then_some(sample_follow::Ladder {
                 key,
                 semis,
                 cents,
@@ -181,7 +205,7 @@ impl SynthLayer {
                 fast_atk: self.sample_dynamics.fast_atk(),
                 slot: 0,
             });
-            sample_follow::SampleFollow::new(freq, glide_from, ladder)
+            sample_follow::SampleFollow::new(freq, glide_from, ladder).with_key(key)
         } else {
             Default::default()
         };
@@ -192,7 +216,7 @@ impl SynthLayer {
                     crate::sinc::step_join::output_step(
                         i32::from(key) + semis,
                         i32::from(zone.root_key),
-                        f64::from(zone.sample_rate),
+                        sound.tuned_rate(zone),
                         f64::from(self.sample_rate),
                     )
                 } else {
@@ -234,21 +258,41 @@ impl SynthLayer {
                 // Each lane and oscillator runs its own noise generator. VERIFIED (run): lane x
                 // starts at 3 and lane y at 4 (`DM(0xB2EF9 / 0xB2EFA)`); ASSUMED for the second
                 // oscillator (`synth-stage-unison.md`, "Noise stages").
+                // Check: `the_noise_lane_seeds_are_the_image_words`.
                 state.noise = super::fw_stages::NOISE_SEED + 1 + k as u32;
                 state
             });
         }
         // EMPIRICAL: LLE PURE square and saw unison notes start coherent
         // (`synth-unison-phase.md`, `tools/synth_unison_phase.py`). The single-oscillator stage
-        // lanes of `--synth-stage-unison` read the same phases: ASSUMED for them. MULTI and SUPER
+        // lanes of `--synth-stage-unison` read the same phases without the OS update file (ASSUMED);
+        // with it `lane_phases.rs` replaces them. MULTI and SUPER
         // keep their channel tables. ANALOG only: the other modes were not measured.
-        let uni_phase = if self.unison_sync && self.osc_mode == SynthOscMode::Analog {
+        // EMPIRICAL: the FM Unison copies (`--synth-fm-unison`) match the LLE width only when they
+        // start in phase (`synth-fm-unison.md`, "Start phases").
+        let fm_copies = self.osc_mode == SynthOscMode::Fm && self.fm_unison;
+        let analog_sync = self.unison_sync && self.osc_mode == SynthOscMode::Analog;
+        let uni_phase = if analog_sync || fm_copies {
             [0.0; 4]
         } else {
             UNISON_START_PHASES
         };
+        self.stage_rings[idx] = Default::default();
+        // With the OS update file the stage lanes keep the channel's phases instead
+        // (`lane_phases.rs`), whatever `unison_sync` says.
+        let mut lane_run = self.voices[idx].lane_run;
+        let uni_phase = match self.lane_start(idx) {
+            Some(phases) => {
+                lane_run.at = self.lane_clock;
+                phases
+            }
+            None => uni_phase,
+        };
         self.voices[idx] = SynthVoice {
             born,
+            key_up: false,
+            retired: false,
+            reads_bank: self.osc_mode == SynthOscMode::Sample && sample_zone_idx.is_some(),
             active: true,
             gate: true,
             note,
@@ -267,6 +311,7 @@ impl SynthLayer {
             oenv_attack_done: false,
             age_sec: 0.0,
             uni_phase,
+            lane_run,
             uni_supersaw: [SUPERSAW_PHASE_INITS; 4],
             phase: 0.0,
             mod_phase: 0.0,
@@ -287,11 +332,14 @@ impl SynthLayer {
             sample_pos: sample_start,
             uni_sample_pos,
             loop_heads: Default::default(),
+            sample_fade_in: self.sample_fade_in(sample_zone_idx),
+            string_release: self.string_release(note, octave),
             sample_step,
             sample_follow,
             sample_unison,
             sample_lp_state: 0.0,
             sample_lp_state_right: 0.0,
+            sample_eq: self.sample_voice_eq(i32::from(note) + 12 * i32::from(octave), key_velocity),
             fw_fm,
         };
     }
@@ -322,6 +370,14 @@ impl SynthLayer {
             } else {
                 (0..128usize).rev().find(|&n| self.held_keys[n])
             };
+            // Lo and Hi try that one key only, and only inside the window (`press_order.rs`).
+            let fallback = fallback.filter(|&n| {
+                !self.mono_hold_window
+                    || self.note_priority == NotePriority::Off
+                    || self
+                        .press_order
+                        .within_hold_window(n, self.age_frame, self.sample_rate)
+            });
             if let Some(n) = fallback {
                 if self
                     .voices
@@ -356,6 +412,8 @@ mod tests {
     fn the_restrike_switch_gives_each_strike_its_own_voice() {
         for on in [false, true] {
             let mut synth = SynthLayer::new(48_000.0);
+            // the pool gives each strike a voice by itself
+            synth.set_fw_voice_pool(false);
             synth.firmware_restrike = on;
             synth.note_on(60, 100);
             synth.note_off(60);
@@ -420,6 +478,8 @@ mod tests {
         let f0 = 1760.0f32; // MIDI 93
         for level in 1..=3u8 {
             let mut s = SynthLayer::new(rate);
+            // the Drive stage (default on) would mix the partials measured here
+            s.fw_filter_drive = false;
             s.osc_mode = SynthOscMode::Analog;
             s.waveform = VaWaveform::Sine;
             s.filter_on = false;

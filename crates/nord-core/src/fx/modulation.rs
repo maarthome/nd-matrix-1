@@ -116,6 +116,9 @@ impl LayerFxChain {
                 st.set_exact_laws(self.firmware_fx.mod_fx_laws);
                 st.set_exact_clock(self.firmware_fx.pump_clock_law);
                 st.set_clock_word(self.pump_clock_word);
+                if self.firmware_fx.pump_ped {
+                    st.set_restart_counter(self.pump_restarts);
+                }
                 st.set_clock_period(clock_period);
                 st.set_rate_fraction(frac);
                 st.set_params(rate, amount);
@@ -133,6 +136,9 @@ impl LayerFxChain {
                     st.set_exact_laws(self.firmware_fx.mod_fx_laws);
                     st.set_exact_clock(self.firmware_fx.pump_clock_law);
                     st.set_clock_word(self.pump_clock_word);
+                    if self.firmware_fx.pump_ped {
+                        st.set_restart_counter(self.pump_restarts);
+                    }
                     st.set_clock_period(clock_period);
                     st.set_rate_fraction(frac);
                     st.set_params(rate, amount);
@@ -194,10 +200,16 @@ impl LayerFxChain {
         })
     }
 
-    /// Whether this chain is a Pump PED (`kFx1Type` 11) that the pump pedal drives
-    /// ([`super::FirmwareFx::pump_ped`]). The engine names types 10 and 11 `Tremolo`.
+    /// Whether the engine pump model stands in for a loaded Pump PED (`kFx1Type` 11): the pedal
+    /// drives it ([`super::FirmwareFx::pump_ped`]) and the firmware routine, which takes the press
+    /// as a restart counter, is not running. The engine names types 10 and 11 `Tremolo`.
     pub(crate) fn pedal_pump(&self) -> bool {
-        self.firmware_fx.pump_ped && self.pump_ped_unit && self.mod1_type == Mod1Type::Tremolo
+        let firmware =
+            self.firmware_fx.pump && self.mod1_type_raw == Some(11) && self.mod1_rate_raw.is_some();
+        self.firmware_fx.pump_ped
+            && self.pump_ped_unit
+            && self.mod1_type == Mod1Type::Tremolo
+            && !firmware
     }
 
     #[cfg(test)]
@@ -398,6 +410,7 @@ impl LayerFxChain {
         if self.mod1_unit_frames == 4 && fw_mod2_unit::supports(fs) && self.fw_mod2_rate.is_none() {
             self.fw_mod2_rate = Some(Box::new(fw_mod2_unit::converter(fs)));
         }
+        self.reserve_fw_lp24_rate();
         if self.fw_mod2.is_none() {
             self.fw_mod2 = Some(Box::new(fw_mod2::FwMod2Stage::new(false, 0, 0, fs)));
         }
@@ -576,6 +589,26 @@ mod tests {
             .skip(100)
             .all(|f| (f[1] - 0.8 * f[0]).abs() < 1e-4);
         assert!(ok, "variation flanger is not mono");
+    }
+
+    /// Largest departure of the right channel from 0.8 x the left (`run` feeds `[x, 0.8 x]`).
+    fn lr_split(out: &[[f32; 2]]) -> f32 {
+        out.iter()
+            .skip(100)
+            .fold(0.0, |m, f| m.max((f[1] - 0.8 * f[0]).abs()))
+    }
+
+    #[test]
+    fn mono_vibe_variation_gives_identical_lfo_in_both_channels() {
+        let split = |variation| {
+            lr_split(&run(|fx| {
+                fx.mod2_type = Mod2Type::Vibe;
+                fx.mod2_variation = variation;
+            }))
+        };
+        assert!(split(true) < 1e-4, "variation vibe is not mono");
+        // the plain type has its two LFOs in quadrature, so the check can tell them apart
+        assert!(split(false) > 0.05);
     }
 
     #[test]

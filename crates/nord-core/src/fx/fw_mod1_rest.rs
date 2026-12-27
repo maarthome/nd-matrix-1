@@ -13,6 +13,11 @@
 //! ([`super::fw_mod1_data`]), then the words the type switch writes, then the 11 samples of the
 //! `kFx1Amt` / `kFx1RateClkDiv` laws (VERIFIED at the samples, EMPIRICAL between them). Self
 //! pointers of the row are relocated to the context of the port.
+//!
+//! Check: `test_the_committed_rows_and_rust_are_current`,
+//! `rm_and_awah_exact_laws_match_arm_between_knots`,
+//! `matches_the_oracle_golden_vector_over_six_blocks`, and the RM / PUMP routine goldens
+//! (`tests_mod1_golden.rs`).
 
 use super::fw_chorus::CTX_I1;
 use super::fw_mod1_data as d;
@@ -23,6 +28,8 @@ use super::fw_pump_clock::{multiplier, ClockWord, CLOCK_ADDRESS, CLOCK_WORD};
 
 /// PUMP position pointer `c[-29]` and phase multiplier `c[-28]` (rewritten by the ARM under MST CLK).
 const PUMP_POINTER: i32 = -29;
+/// `c[-0x15]`, the restart counter of the PUMP routine (`fx-mod-types` s7).
+const PUMP_RESTART: i32 = -21;
 const PUMP_MULTIPLIER: i32 = -28;
 
 /// One wired type: routine, instance row (and its `I1`), type words, laws, phase words.
@@ -298,6 +305,15 @@ impl FwMod1Rest {
         }
     }
 
+    /// The pump pedal press count in `c[-0x15]` of a PED Pump (type 11): the routine restarts its
+    /// phase when it changes. VERIFIED: the ARM writes it once per press
+    /// (`tools/arm_pump_ped.py`); other types keep their word.
+    pub(super) fn set_restart_counter(&mut self, presses: u32) {
+        if self.ty == 11 {
+            self.st.ctx[index(PUMP_RESTART)] = presses;
+        }
+    }
+
     /// Enables or disables the firmware clock word law (`FirmwareFx::pump_clock_law`).
     pub(super) fn set_exact_clock(&mut self, on: bool) {
         self.exact_clock = on;
@@ -344,6 +360,8 @@ impl FwMod1Rest {
         // they have 44 knots (`fw_mod1_dense`, VERIFIED at the knots, D100). With
         // `exact_laws` (`FirmwareFx::mod_fx_laws`), RM uses the 128-entry ARM table and
         // A-WAH uses `(v / 256)^2` (VERIFIED at all 0..=127 values).
+        //
+        // Check: `rm_and_awah_exact_laws_match_arm_between_knots`.
         if is_rate && self.exact_laws && matches!(self.ty, 4 | 5) && law.off == -32 {
             RM_RATE_128[v.min(127) as usize] as i32 as f32
         } else if is_rate && self.exact_laws && matches!(self.ty, 6 | 7) && law.off == -20 {

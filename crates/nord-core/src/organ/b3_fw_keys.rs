@@ -9,8 +9,8 @@
 //! window 2 (`DM 0x95241 + k`) of the percussion item. The increments themselves, and the step `S`
 //! of the gain word, come from the user's OS update file ([`KeyTables`], D128). The state of a set
 //! of held keys is their sum in press order, each footage
-//! scaled by the drawbar level gain over the level 8 gain (ASSUMED linear, checked by
-//! `drawbar_levels_scale_the_footage_increments`).
+//! scaled by the drawbar level gain over the level 8 gain (ASSUMED linear for B3: no test
+//! compares a mixed B3 registration of this path with an ARM run).
 //!
 //! The Bass tables of the tests (model 5) use the same code on the positions of `bass-fw-keys.csv`
 //! with the Bass law of [`KeyTables::bass_drawbar`], where the linear law is
@@ -43,7 +43,10 @@ const PERC_THIRD: usize = 10;
 /// Words of window 2 the 3rd harmonic sits above the 2nd, and the last word it writes.
 ///
 /// VERIFIED: ARM key-down with `kB3PercHarmonic = 1`, keys up to 95
-/// (`docs/research/organ-percussion-path.md`).
+/// (`docs/research/organ-percussion-path.md`, `b3_key_alloc` golden with the 3rd harmonic).
+/// ASSUMED: this path writes nothing for keys 96 and up; the ARM folds those words down an octave
+/// (see `b3_perc_weights.rs`).
+/// Check: `the_b3_table_holds_the_percussion_weights_of_both_harmonics`.
 const THIRD_SHIFT: usize = 7;
 const THIRD_LAST_WORD: usize = 78;
 /// Start of each segment of [`phi`]: `(S, G, slope)`. The slopes go 1, 1/2, 1/4, 1/8, then jump to
@@ -295,7 +298,9 @@ mod tests {
         assert!(second > 0.0 && third > 0.0);
         assert_eq!(row.w2, vec![(36u8, second)]);
         assert_eq!(row.w2_third, vec![(43u8, third)]);
-        // keys 96 and up write no 3rd harmonic word
+        // the last key with its own word; the ARM folds the words of keys 96 and up down an
+        // octave, which this table does not do (see `THIRD_LAST_WORD`)
+        assert_eq!(b.rows[95 - FIRST_KEY].w2_third[0].0, 78);
         assert!(b.rows[96 - FIRST_KEY].w2_third.is_empty());
     }
 

@@ -2,7 +2,11 @@
 //! block header writer and the directory lookup of the sample manager.
 #![allow(dead_code)]
 
+#[path = "../ffs_addr/mod.rs"]
+pub mod ffs_addr;
 pub mod lay_out;
+
+pub use ffs_addr::at;
 
 use nord_arm::machine::flash_dev::FlashDevice;
 use nord_arm::machine::idle::IdleStats;
@@ -11,10 +15,12 @@ use nord_arm::machine::{Hook, Machine, Stop};
 pub const MAIN_LOOP: u32 = 0xC00A_0248;
 pub const SAMPLE_MANAGER: u32 = 0xC055_D9B0;
 /// File directory lookup `(storage, entry, out)`; returns 0 served, 6 not found. VERIFIED: listing
-/// `0xC0096264..0xC00962A4` (`cmp r8, start + count`, `mov sl, #6`), runs below.
+/// `0xC0096264..0xC00962A4` (`cmp r8, start + count`, `mov sl, #6`), run by
+/// `live_blocks_without_a_file_header_are_re_classed_and_the_lookup_misses`.
 pub const LOOKUP: u32 = 0xC009_6264;
 /// Block re-class: sets `[rec + 2] = [rec + 4] = 0` and programs the flash header word 0.
 /// VERIFIED: listing `0xC0050524..0xC00506FC`, called from the check `0xC0096500` at `0xC0096D80`.
+/// Checked by `live_blocks_without_a_file_header_are_re_classed_and_the_lookup_misses`.
 pub const RETIRE: u32 = 0xC005_0524;
 pub const BLOCK_WORDS: u32 = 0x8000;
 /// First data halfword of a block (the header is 0x40 halfwords = 0x80 bytes, s23 of golden-audio).
@@ -34,11 +40,22 @@ pub fn boot_both(
     setup: impl FnOnce(&mut FlashDevice),
     smp_setup: impl FnOnce(&mut FlashDevice),
 ) -> Option<Machine> {
+    boot_hooked(setup, smp_setup, &[])
+}
+
+/// [`boot_both`] with more call captures (v1.66 addresses, see [`at`]).
+pub fn boot_hooked(
+    setup: impl FnOnce(&mut FlashDevice),
+    smp_setup: impl FnOnce(&mut FlashDevice),
+    captures: &[u32],
+) -> Option<Machine> {
     let dir = std::env::var("NS4_LLE_DIR").ok()?;
+    // `None` means an input file is missing (the test skips). A boot that fails or stalls with
+    // the files present is a failure, never a skip.
     let rd = |f: &str| std::fs::read(format!("{dir}/arm/{f}")).ok();
     let mut m = Machine::new();
     m.prepare_system(&rd("bank0_CODE.bin")?, &rd("bank0_SRAM.bin")?)
-        .ok()?;
+        .expect("init array");
     m.bus.i2c.as_mut()?.load_image(&rd("eeprom-sample.bin")?);
     m.bus.capture_real_ports();
     m.install_dsp_return();
@@ -50,15 +67,18 @@ pub fn boot_both(
     smp_setup(&mut smp);
     r.attach_flash(4, smp);
     m.add_hook(m.layout.gpio_poll_pc, Hook::GpioReady);
-    m.add_hook(RETIRE, Hook::CaptureCall);
+    m.add_hook(at(&m, RETIRE), Hook::CaptureCall);
     for pc in [
         m.layout.sound_loader,
         m.layout.sound_select,
-        0xC01D_710C,
+        at(&m, 0xC01D_710C),
         m.layout.dir_lookup,
         m.layout.file_read,
     ] {
         m.add_hook(pc, Hook::CaptureCall);
+    }
+    for &pc in captures {
+        m.add_hook(at(&m, pc), Hook::CaptureCall);
     }
     let (_, _, stop) = m.boot_system(1_500_000_000, &mut IdleStats::default());
     if !matches!(stop, Stop::StopPc) {
@@ -66,7 +86,7 @@ pub fn boot_both(
         if std::env::var("FFS_KEEP").is_ok() {
             return Some(m);
         }
-        return None;
+        panic!("the boot did not reach the main loop: {stop:?}");
     }
     assert_eq!(m.cpu.pc(), m.layout.main_loop);
     Some(m)
@@ -79,7 +99,7 @@ pub fn header(d: &mut FlashDevice, b: u32, id: u32, seq: u32) {
 }
 
 pub fn dir_of(m: &mut Machine) -> (u32, u32) {
-    let manager = m.read32(SAMPLE_MANAGER);
+    let manager = m.read32(at(m, SAMPLE_MANAGER));
     let device = m.read32(manager);
     (device, m.read32(device + 0x60))
 }

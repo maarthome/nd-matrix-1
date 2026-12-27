@@ -1,5 +1,5 @@
-//! The extra frames of the firmware delay's feedback loop, opt-in with
-//! `FirmwareFx::delay_loop_latency` (piano unit) and `delay_loop_latency_units` (synth, organ).
+//! The extra frames of the firmware delay's feedback loop: `FirmwareFx::delay_loop_latency`
+//! (piano unit, default since D1467) and `delay_loop_latency_units` (synth, organ; opt-in).
 //!
 //! VERIFIED (port [`super::FwDelay`] of `0x1206B0`, held to the `sharc-fx` oracle): the routine
 //! makes its sends from the taps of the **previous** call (`c[0x1D..0x20]`), and filters and writes
@@ -13,6 +13,8 @@
 use super::fw_delay_analog::DelayUnit;
 
 /// Frames of the unit's rate the loop is longer than the first echo: one block. VERIFIED (above).
+///
+/// Check: `the_extra_length_is_the_captured_number_of_blocks`.
 const LOOP_FRAMES: f64 = 2.0;
 /// History kept, in host frames: enough for two piano unit frames at 384 kHz (17.7).
 const LEN: usize = 24;
@@ -196,5 +198,11 @@ mod tests {
         c.delay_enabled = false;
         c.process_delay(0.0, 0.0, 120.0, 1.0 / 48_000.0);
         assert_eq!(c.fw_delay_loop, FwDelayLoop::default());
+    }
+
+    #[test]
+    fn the_extra_length_is_the_captured_number_of_blocks() {
+        let blocks = super::super::fw_params::fx_verified_words::int("delay_loop_blocks");
+        assert_eq!(LOOP_FRAMES, 2.0 * blocks as f64);
     }
 }

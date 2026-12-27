@@ -1,6 +1,9 @@
 //! A file laid out as SY flash blocks, looked up by the firmware's own directory lookup
 //! `0xC0096264` with no library hooks (`docs/research/sy-pitch-ffs-route.md`, ninth hunt of the SY
 //! pitch entry). Needs the local images (`NS4_LLE_DIR`); prints `SKIPPED` without them.
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 
 mod sy_flash_common;
 
@@ -44,7 +47,7 @@ fn live_blocks_without_a_file_header_are_re_classed_and_the_lookup_misses() {
     // `0x29` (3 each; `FlashDevice` ignores them, so the array keeps the old word). The firmware
     // lookup of id 5 returns 6 (not found).
     let Some(mut m) = boot_with(three_blocks_without_a_file_header) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     let (device, dir) = dir_of(&mut m);
@@ -59,12 +62,20 @@ fn live_blocks_without_a_file_header_are_re_classed_and_the_lookup_misses() {
         assert_eq!(m.read32(rec) & 0xFFFF, b, "record index");
         assert_eq!(m.read32(rec + 4) & 0xFFFF, 0, "class field of block {b}");
     }
-    let calls = m.call_captures.get(&RETIRE).expect("re-class called");
+    assert_eq!(
+        m.read32(at(&m, RETIRE)) >> 16,
+        0xE92D,
+        "a function entry (`push`)"
+    );
+    let calls = m
+        .call_captures
+        .get(&at(&m, RETIRE))
+        .expect("re-class called");
     assert_eq!(calls.len(), 1);
-    assert_eq!(calls[0][3], 0xC009_6D84);
+    assert_eq!(calls[0][3], at(&m, 0xC009_6D84));
     let hist = &m.dsp_return.as_ref().unwrap().flash[&3].cmd_hist;
     assert_eq!((hist.get(&0x25), hist.get(&0x29)), (Some(&3), Some(&3)));
-    let (r, stop) = m.call_preserving(LOOKUP, &[device, FILE_ID, OUT], 50_000_000);
+    let (r, stop) = m.call_preserving(at(&m, LOOKUP), &[device, FILE_ID, OUT], 50_000_000);
     assert!(matches!(stop, Stop::Until), "{stop:?}");
     assert_eq!(r, 6, "lookup of id 5 over the three live blocks");
 }
@@ -80,13 +91,16 @@ fn a_block_with_h1_zero_and_a_zero_file_header_passes_the_check_and_the_lookup_s
     // with a descriptor whose first word is `id << 16`. A two block file (length `0x10000`) is
     // the next test.
     let Some(mut m) = boot_with(one_block_with_a_file_header) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     let (device, dir) = dir_of(&mut m);
-    assert!(!m.call_captures.contains_key(&RETIRE), "no re-class");
+    assert!(
+        !m.call_captures.contains_key(&at(&m, RETIRE)),
+        "no re-class"
+    );
     assert_eq!((m.read32(dir + 0x10), m.read32(dir + 0x14)), (0, 1));
-    let (r, stop) = m.call_preserving(LOOKUP, &[device, FILE_ID, OUT], 50_000_000);
+    let (r, stop) = m.call_preserving(at(&m, LOOKUP), &[device, FILE_ID, OUT], 50_000_000);
     assert!(matches!(stop, Stop::Until), "{stop:?}");
     assert_eq!(r, 0, "lookup of id 5");
     assert_eq!(m.read32(OUT), FILE_ID << 16);
@@ -102,16 +116,16 @@ fn a_two_block_file_boots_once_the_checksum_go_word_is_answered_and_the_lookup_s
     // in word 1 of the descriptor and the block count 2 in word 4. The job's result is not modelled
     // and the ARM does not re-class the blocks.
     let Some(mut m) = boot_with(two_blocks) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     let (device, dir) = dir_of(&mut m);
     let d = m.dsp_return.as_ref().unwrap();
     assert_eq!(d.cks_jobs, 1);
     assert!(d.served > 0, "the read service was used");
-    assert!(!m.call_captures.contains_key(&RETIRE));
+    assert!(!m.call_captures.contains_key(&at(&m, RETIRE)));
     assert_eq!((m.read32(dir + 0x10), m.read32(dir + 0x14)), (0, 2));
-    let (r, stop) = m.call_preserving(LOOKUP, &[device, FILE_ID, OUT], 50_000_000);
+    let (r, stop) = m.call_preserving(at(&m, LOOKUP), &[device, FILE_ID, OUT], 50_000_000);
     assert!(matches!(stop, Stop::Until), "{stop:?}");
     assert_eq!(r, 0);
     let desc: Vec<u32> = (0..5).map(|i| m.read32(OUT + 4 * i)).collect();

@@ -23,11 +23,17 @@ impl PianoLayer {
         self.firmware_release_time = old.firmware_release_time;
         self.firmware_half_pedal = old.firmware_half_pedal;
         self.firmware_deemphasis = old.firmware_deemphasis;
+        self.firmware_resonance_voices = old.firmware_resonance_voices;
+        self.resonance_tables = old.resonance_tables.clone();
+        self.resonance_tables_tried = old.resonance_tables_tried;
         self.firmware_shaped_release = old.firmware_shaped_release;
+        self.firmware_clav_release = old.firmware_clav_release;
         self.shaped_tables = old.shaped_tables.clone();
         self.shaped_tables_tried = old.shaped_tables_tried;
         self.firmware_key_up = old.firmware_key_up;
+        self.firmware_hold_decay = old.firmware_hold_decay;
         self.firmware_stream_edges = old.firmware_stream_edges;
+        self.cut_on_sound_change = old.cut_on_sound_change;
         self.firmware_unison = old.firmware_unison;
         self.firmware_pedal_voices = old.firmware_pedal_voices;
         self.firmware_soft_pedal = old.firmware_soft_pedal;

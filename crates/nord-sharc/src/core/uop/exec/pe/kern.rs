@@ -11,7 +11,7 @@
 //! is written (so `Fn = Fn + Fm` is fine), the compare shifts CACC before its flags are applied,
 //! and `FIX`/`TRUNC` write an integer (extension dropped) while every other result is a float.
 //!
-//! Provenance: VERIFIED equal to the interpreter and to `Pe::exec` (value, hidden tag and low
+//! Provenance: Tested equal to the interpreter and to `Pe::exec` (value, hidden tag and low
 //! byte, flags, ASTAT, STKY, latched interrupts) by `kernel_ops_equal_interpreter_and_pe_exec`
 //! in `diff.rs`.
 use super::elem::{elems, Elem};
@@ -29,7 +29,7 @@ use crate::core::Core;
 /// `0x81` add, `0x82` subtract, `0x89` average, `0x8A` compare, `0xA1` pass, `0xA2` negate,
 /// `0xB0` abs, `0xA5` round, `0xBD` scale, `0xC9`/`0xD9` fix, `0xCD`/`0xDD` truncate, `0xCA`/`0xDA`
 /// float and `0xE0..=0xE3` copysign, min, max, clip.
-/// VERIFIED: the opcode numbers are those of `Core::float_alu` (`float_ops.rs`), checked by
+/// Same as: the opcode numbers are those of `Core::float_alu` (`float_ops.rs`), checked by
 /// `kernel_ops_equal_interpreter_and_pe_exec`, which runs every one of them.
 pub(in crate::core) fn kernels_support(op: ComputeOp) -> bool {
     match op {

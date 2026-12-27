@@ -113,8 +113,12 @@ pub struct SampleVoiceStep {
     pub root_key: u8,
     /// Native rate of that zone's stroke, Hz.
     pub rate_hz: f32,
+    /// That rate moved by the sample's fine tune ([`SynthSampleSound::tuned_rate`]).
+    pub tuned_rate_hz: f64,
     /// Source frames per output frame at note on, before bend, glide and vibrato.
     pub step: f64,
+    /// Interpolation kernel `0..=5` of the voice with the key rule (`sinc/key_rule.rs`).
+    pub kernel: usize,
 }
 
 impl SynthLayer {
@@ -124,6 +128,8 @@ impl SynthLayer {
     ///
     /// VERIFIED (LLE census, `docs/research/sample-pitch-census.md`): the zone word the ARM sends
     /// is that of the key with the layer octave. ASSUMED: the clamp to `0..=127`.
+    /// Checks: `the_layer_octave_picks_the_zone_only_with_the_firmware_law` (zone) and
+    /// `firmware_law_takes_the_entry_of_the_key_with_the_octave` (same key, pitch).
     pub(super) fn sample_key(&self, note: u8, octave: i8) -> u8 {
         if self.sample_pitch_fw {
             (i16::from(note) + 12 * i16::from(octave)).clamp(0, 127) as u8
@@ -166,7 +172,11 @@ impl SynthLayer {
                     zone,
                     root_key: z.root_key,
                     rate_hz: z.sample_rate,
+                    tuned_rate_hz: sound.tuned_rate(z),
                     step: v.sample_step,
+                    kernel: crate::sinc::key_rule::kernel_for_key(
+                        v.sample_follow.kernel_key(v.note),
+                    ),
                 })
             })
             .collect()
@@ -203,6 +213,7 @@ mod tests {
         let mut s = SynthLayer::new(48_000.0);
         s.osc_mode = SynthOscMode::Sample;
         assert!(s.sample_voice_steps().is_empty(), "no sound, no voice");
+        s.sample_pitch_fw = false; // an exact 1.0 step
         s.load_sample(Some(sound));
         assert!(s.sample_voice_steps().is_empty(), "no note yet");
         s.note_on(72, 100);
@@ -253,6 +264,8 @@ mod tests {
         let mut sound =
             SynthSampleSound::new_synthetic("Styled", 60, &[0.0; 64], 48_000.0, None, 0);
         sound.style = Some(SampleStyle {
+            eq: Default::default(),
+            string_release: None,
             amp_velocity,
             release_knob,
             vibrato_rate_raw,

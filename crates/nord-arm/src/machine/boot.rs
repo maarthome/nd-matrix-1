@@ -13,7 +13,8 @@ use super::{Hook, Machine, Stop, LOW_MEMORY, SENTINEL, STACK_TOP};
 /// container (v1.66 and v1.68, `ns4 inspect <container> --verify`), the EMIFB SDRAM base of data
 /// sheet table 3-2 (`tools/check_am17x.py`).
 pub const LOAD_BASE: u32 = 0xC000_0000;
-/// VERIFIED: `target_address` of the SRAM segment, the on-chip RAM base; same checks as `LOAD_BASE`.
+/// VERIFIED: `target_address` of the SRAM segment, the on-chip RAM base; same checks as `LOAD_BASE`
+/// (`tools/check_am17x.py`).
 pub const SRAM_BASE: u32 = 0x8000_0000;
 /// ASSUMED: 16 MB mapped over the code image (`tools/arm_emu.py`).
 const RAM_SIZE: u32 = 0x0100_0000;
@@ -79,7 +80,8 @@ impl Machine {
         }
         self.write32(self.layout.port_object_ptr, FAKE_BASE);
         // ASSUMED: the DSP link flow control always passes. 31,851 hits; returning 0 moves nothing
-        // in the lane (audit s5.4).
+        // in the lane (audit s5.4). Only SY and SMP writes (path 1) and SPI reads call it
+        // (`docs/research/arm-dsp-wire.md` s3); on hardware it waits when 256 messages are in flight.
         self.add_hook(self.layout.flow_control, Hook::Return(1));
     }
 
@@ -276,6 +278,7 @@ mod tests {
             ("NS4_ARM_CODE_168", Layout::V168),
         ] {
             let Some(code) = std::env::var_os(var).and_then(|p| std::fs::read(p).ok()) else {
+                nord_testskip::skip(format_args!("{var} unset or unreadable"));
                 continue;
             };
             let mut m = Machine::new();

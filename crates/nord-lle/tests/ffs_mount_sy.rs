@@ -1,6 +1,9 @@
 //! A synthetic sample file (no vendor bytes) laid out as SY blocks with `ffs_image` is mounted by
 //! the ARM's boot and enters the sample manager pool (`docs/research/ffs-mount.md`). Needs the local
 //! images (`NS4_LLE_DIR`); prints `SKIPPED` without them.
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 
 mod sy_flash_common;
 
@@ -19,12 +22,12 @@ fn a_synthetic_sample_is_mounted_and_known_to_the_sample_manager() {
     let image = sample_device_image(&synthetic_file(150_000, 9), "Synth Sample");
     let mut blocks = 0;
     let Some(mut m) = boot_with(|d| blocks = lay_out(d, SY, 3, SAMPLE_ID, &image)) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     let (device, dir) = dir_of(&mut m);
     assert_eq!((m.read32(dir + 0x10), m.read32(dir + 0x14)), (0, blocks));
-    let (r, stop) = m.call_preserving(LOOKUP, &[device, SAMPLE_ID, OUT], 50_000_000);
+    let (r, stop) = m.call_preserving(at(&m, LOOKUP), &[device, SAMPLE_ID, OUT], 50_000_000);
     assert!(matches!(stop, Stop::Until), "{stop:?}");
     assert_eq!(r, 0);
     let desc: Vec<u32> = (0..5).map(|i| m.read32(OUT + 4 * i)).collect();
@@ -32,7 +35,7 @@ fn a_synthetic_sample_is_mounted_and_known_to_the_sample_manager() {
         (desc[0], desc[1], desc[4]),
         (SAMPLE_ID << 16, image.len() as u32, blocks)
     );
-    let manager = m.read32(SAMPLE_MANAGER);
+    let manager = m.read32(at(&m, SAMPLE_MANAGER));
     let list = m.read32(manager + 4);
     let (begin, end) = (m.read32(list + 8), m.read32(list + 0xC));
     assert_eq!((end - begin) / 4, 1, "one pool object");

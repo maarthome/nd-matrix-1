@@ -9,7 +9,7 @@
 //! pool the app and the plugin use by default on Windows and Linux (D1164, D1201).
 
 use crate::engine::Stage4Engine;
-use crate::organ::{OrganModel, ToneWheelSource};
+use crate::organ::{OrganModel, ScannerMode, ToneWheelSource};
 
 /// The typical engine with Organ A on the Bass (`bass`) or Farfisa stage; `exact` picks the bit
 /// identical Bass routines (the hashes of D294 and D296 belong to them), else the fast f64 ones.
@@ -56,6 +56,36 @@ pub fn organ_b3_fw_engine(sample_rate: f32, fast: bool) -> Stage4Engine {
     e
 }
 
+/// The B3 of [`organ_b3_vibrato_engine`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum B3Path {
+    /// The default drawbar sum and the native scanner.
+    Default,
+    /// The default drawbar sum and the firmware scanner alone (`--b3-scanner-only on`).
+    ScanOnly,
+    /// `--b3-processor on --b3-scanner on`, bit identical routines.
+    Exact,
+}
+
+/// The typical engine with Organ A on a B3 with vibrato C3 on `path`.
+pub fn organ_b3_vibrato_engine(sample_rate: f32, path: B3Path) -> Stage4Engine {
+    let mut e = Stage4Engine::new(sample_rate);
+    let o = &mut e.organ_a;
+    o.model = OrganModel::B3;
+    o.tonewheel_source = ToneWheelSource::B3Wheels;
+    o.scanner_mode = ScannerMode::C3;
+    match path {
+        B3Path::Default => {}
+        B3Path::ScanOnly => o.set_b3_scanner_only(true),
+        B3Path::Exact => {
+            o.set_b3_processor(true);
+            o.set_b3_scanner(true);
+        }
+    }
+    press_chord(&mut e);
+    e
+}
+
 /// The same 10 note chord as `typical_engine`.
 fn press_chord(e: &mut Stage4Engine) {
     for note in 55..65 {
@@ -96,7 +126,9 @@ mod tests {
             };
             if !matches!(status, Ok(true)) {
                 // the stages need the user's OS update file (`NS4_WAVE_TABLES`, D128)
-                eprintln!("no OS update file: skipping the firmware stage workload (bass {bass})");
+                nord_testskip::skip(format_args!(
+                    "no OS update file: skipping the firmware stage workload (bass {bass})"
+                ));
                 continue;
             }
             let r = run_engine(cfg(), organ_fw_engine(48_000.0, bass, true));
@@ -150,7 +182,7 @@ mod tests {
     #[test]
     fn the_bass_stage_renders_the_same_on_workers_and_at_any_block_size() {
         if !matches!(crate::organ::b3_bass_firmware_status(), Ok(true)) {
-            eprintln!("no OS update file: skipping the Bass worker comparison");
+            nord_testskip::skip("no OS update file: skipping the Bass worker comparison");
             return;
         }
         let _flush = crate::flush_denormals::FlushDenormals::enable();
@@ -177,7 +209,7 @@ mod tests {
     #[test]
     fn the_b3_processor_workload_runs_its_stage() {
         if !matches!(crate::organ::b3_bass_firmware_status(), Ok(true)) {
-            eprintln!("no OS update file: skipping the B3 processor workload");
+            nord_testskip::skip("no OS update file: skipping the B3 processor workload");
             return;
         }
         let e = organ_b3_fw_engine(48_000.0, false);
@@ -188,6 +220,20 @@ mod tests {
         // the fast routines round differently, so the stage output is not bit identical
         let fast = run_engine(cfg(), organ_b3_fw_engine(48_000.0, true));
         assert!(fast.all_finite && fast.peak > 0.0 && fast.hash != r.hash);
+    }
+
+    #[test]
+    fn the_three_vibrato_workloads_differ_with_the_update_file() {
+        if !matches!(crate::organ::b3_bass_firmware_status(), Ok(true)) {
+            nord_testskip::skip("no OS update file: skipping the B3 vibrato workloads");
+            return;
+        }
+        let hashes = [B3Path::Default, B3Path::ScanOnly, B3Path::Exact].map(|path| {
+            let r = run_engine(cfg(), organ_b3_vibrato_engine(48_000.0, path));
+            assert!(r.all_finite && r.peak > 0.0, "{path:?}");
+            r.hash
+        });
+        assert!(hashes[0] != hashes[1] && hashes[1] != hashes[2]);
     }
 
     #[test]

@@ -2,6 +2,7 @@
 
 use super::audio_devices::audio_devices;
 use super::buffer::buffer_frames_from_args;
+use super::midi_out::{midi_out_ports, midi_out_queue, run_midi_output};
 use super::midi_ports::{midi_ports, pick_port, MidiChoice, MidiCtl, MidiPortsWorker};
 use super::output::Output;
 use super::priority::boost_current_thread;
@@ -11,6 +12,7 @@ use super::AudioHandle;
 use midir::{Ignore, MidiInput, MidiInputConnection};
 use nord_core::fx_pool::FxPool;
 use nord_core::midi::MidiEvent;
+use nord_core::midi_clock::{MidiClockFollower, TIMING_CLOCK};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -23,6 +25,10 @@ pub fn start_audio_and_midi(
     let (mut handle, rx) = AudioHandle::standalone();
     let (ports, ports_worker) = midi_ports();
     handle.set_midi_ports(ports);
+    let (out_ports, out_worker) = midi_out_ports();
+    handle.set_midi_out_ports(out_ports);
+    let (midi_out, midi_messages) = midi_out_queue();
+    std::thread::spawn(move || run_midi_output(out_worker, midi_messages));
     let (devices, devices_worker) = audio_devices();
     handle.set_audio_devices(devices);
 
@@ -36,7 +42,7 @@ pub fn start_audio_and_midi(
     let buffer = buffer_frames_from_args(&argv).or(saved_buffer);
     let boost = !argv.iter().any(|a| a == "--no-thread-boost");
     std::thread::spawn(move || {
-        Output::new(
+        let mut output = Output::new(
             audio_rx,
             control,
             to_audio,
@@ -45,8 +51,9 @@ pub fn start_audio_and_midi(
             buffer,
             boost,
             devices_worker,
-        )
-        .run();
+        );
+        output.midi_out = Some(midi_out);
+        output.run();
     });
 
     // 2. Spawn MIDI In Listener
@@ -118,10 +125,11 @@ fn refresh_midi(
         Some(i) => {
             println!("[MIDI] Connecting to port: {}", names[i]);
             let (h, k) = (handle.clone(), Arc::clone(active_keys));
+            let mut clock = MidiClockFollower::from_env();
             match midi_in.connect(
                 &ports[i],
                 "nd-matrix-1-input",
-                move |_stamp, message, _| handle_midi_bytes(message, &h, &k),
+                move |stamp, message, _| handle_midi_input(stamp, message, &mut clock, &h, &k),
                 (),
             ) {
                 Ok(c) => {
@@ -159,9 +167,33 @@ fn release_stuck_notes(handle: &AudioHandle, active_keys: &[AtomicBool; 128]) {
     }
 }
 
+/// One message of the input port, `stamp` in microseconds: MIDI clock sets the tempo, the rest
+/// goes to [`handle_midi_bytes`].
+fn handle_midi_input(
+    stamp: u64,
+    message: &[u8],
+    clock: &mut MidiClockFollower,
+    handle: &AudioHandle,
+    active_keys: &[AtomicBool; 128],
+) {
+    if message.first() == Some(&TIMING_CLOCK) {
+        if let Some(bpm) = clock.tick(stamp) {
+            handle.send_clock_tempo(bpm);
+        }
+    } else {
+        handle_midi_bytes(message, handle, active_keys);
+    }
+}
+
 /// Parses raw MIDI bytes and updates the atomic key states and audio engine.
 pub fn handle_midi_bytes(message: &[u8], handle: &AudioHandle, active_keys: &[AtomicBool; 128]) {
     if let Some(event) = MidiEvent::from_bytes(message) {
+        // A user binding (or learn mode) takes the message before the firmware CC map sees it.
+        if handle.midi_learn().on_midi(event, |cmd| {
+            handle.send_command(cmd);
+        }) {
+            return;
+        }
         match event {
             MidiEvent::NoteOn { note, velocity, .. } if (note as usize) < active_keys.len() => {
                 active_keys[note as usize].store(velocity > 0, Ordering::Relaxed);
@@ -197,6 +229,39 @@ pub(super) fn fx_pool(boost: bool) -> Option<Arc<FxPool>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn midi_clock_sets_the_tempo_and_notes_still_pass() {
+        let (handle, rx) = AudioHandle::new();
+        let keys = std::array::from_fn(|_| AtomicBool::new(false));
+        let mut clock = MidiClockFollower::default();
+        handle.set_midi_options(true, false);
+        // 120 BPM: 24 clocks per half second
+        for i in 0..25u64 {
+            handle_midi_input(i * 500_000 / 24, &[0xF8], &mut clock, &handle, &keys);
+        }
+        let tempo = handle.take_clock_tempo().unwrap();
+        assert!((tempo - 120.0).abs() < 0.05, "{tempo}");
+        assert!(rx
+            .try_iter()
+            .all(|c| matches!(c, AudioCommand::ClockTempo(_))));
+        handle_midi_input(0, &[0x90, 60, 90], &mut clock, &handle, &keys);
+        assert!(keys[60].load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn a_bound_cc_drives_its_control_instead_of_the_engine() {
+        let (handle, rx) = AudioHandle::new();
+        let keys: [AtomicBool; 128] = std::array::from_fn(|_| AtomicBool::new(false));
+        handle.midi_learn().learn("piano_a_level");
+        handle_midi_bytes(&[0xB0, 1, 0], &handle, &keys);
+        handle_midi_bytes(&[0xB0, 1, 127], &handle, &keys);
+        let sent: Vec<AudioCommand> = rx.try_iter().collect();
+        assert!(
+            matches!(sent[..], [AudioCommand::SetPianoLevel(v)] if v == 1.0),
+            "{sent:?}"
+        );
+    }
 
     #[test]
     fn test_handle_midi_bytes_note_on_off() {

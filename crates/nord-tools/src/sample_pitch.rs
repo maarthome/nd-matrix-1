@@ -61,7 +61,7 @@ pub fn zones(sound: &SynthSampleSound) -> Vec<Value> {
     let mut seen = Vec::new();
     let mut out = Vec::new();
     for z in &sound.zones {
-        let word = zone_word(i32::from(z.root_key), f64::from(z.sample_rate)).to_bits();
+        let word = zone_word(i32::from(z.root_key), sound.tuned_rate(z)).to_bits();
         if !seen.contains(&word) {
             seen.push(word);
             out.push(json!({ "word": word, "root": z.root_key, "rate": z.sample_rate }));
@@ -77,13 +77,14 @@ fn voices(layer: &SynthLayer, engine_rate: f64) -> Vec<Value> {
         .sample_voice_steps()
         .into_iter()
         .map(|v| {
-            let word = zone_word(i32::from(v.root_key), f64::from(v.rate_hz));
+            let word = zone_word(i32::from(v.root_key), v.tuned_rate_hz);
             json!({
                 "zone": v.zone,
                 "root": v.root_key,
                 "rate": v.rate_hz,
                 "word": word.to_bits(),
                 "step43": v.step * engine_rate / SY_FRAME_RATE_HZ,
+                "kernel": v.kernel,
             })
         })
         .collect()
@@ -109,8 +110,8 @@ fn layers_of(engine: &Stage4Engine, bound: &ProgramSoundRefs, rate: f64) -> Vec<
         .collect()
 }
 
-/// Both engines' sample voices for one key: `default` (equal temperament) and `fw`
-/// (`sample_pitch_fw`), each a list of layers.
+/// Both engines' sample voices for one key: `default` (the default options) and `fw` (the default
+/// plus the opt-in `--sample-unison-fw` and `--sample-octave-slots-fw`), each a list of layers.
 pub fn case(
     p: &ProgramDecoded,
     bound: &ProgramSoundRefs,
@@ -120,7 +121,8 @@ pub fn case(
 ) -> Value {
     let run = |fw: bool| {
         let opts = FirmwareOptions {
-            sample_pitch_fw: fw,
+            sample_unison_fw: fw,
+            sample_slots_fw: fw,
             ..FirmwareOptions::default()
         };
         let mut engine = build_engine(p, bound, &PianoCache::new(), synths, &opts);
@@ -199,12 +201,18 @@ mod tests {
         let listed = zones(synths["s"].as_deref().expect("loaded"));
         assert_eq!(listed.len(), 1);
         assert_eq!(listed[0]["word"], v["fw"][0]["voices"][0]["word"]);
+        // Both sides run the firmware pitch (the default); they differ only by the two opt-ins,
+        // which a note without Unison or Mono does not touch.
         assert!(
-            (step("default", 0) - 1.0).abs() < 1e-6,
+            (step("default", 0) - 1.0).abs() < 3e-3,
             "root key at the SY rate"
         );
-        assert!((step("default", 1) - 2.0).abs() < 1e-6, "one octave up");
-        assert!((step("fw", 0) - 1.0).abs() < 3e-3 && step("fw", 0) != step("default", 0));
+        assert!((step("default", 1) - 2.0).abs() < 6e-3, "one octave up");
+        assert!(
+            step("default", 0) != 1.0,
+            "the pitch table's step, not 2^(n/12)"
+        );
+        assert_eq!(v["default"], v["fw"]);
         assert_eq!(v["fw"][1]["octave"], 1);
         assert_eq!(
             v["default"][0]["voices"][0]["word"],

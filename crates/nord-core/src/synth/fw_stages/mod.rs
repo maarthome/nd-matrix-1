@@ -13,7 +13,7 @@ use super::fw_misc::{fm_core, fm_ratio, lowpass_sample, pink_sample, PINK_ROWS};
 use super::fw_rare::{shape_sine6_core, sub1_core, sub2_core, sync0_core};
 use super::fw_shape34::{shape3_core, shape4_core};
 use super::fw_sine3::shape_sine3_core;
-use super::fw_sine_hp::{shape_sine_hp_core, OutputHighPass};
+use super::fw_sine_hp::{shape_sine_hp_core, OutputHighPass, HP_COEF};
 use super::fw_sine_warps::{shape_sine_fold, shape_sine_gain, shape_sine_res, shape_sine_wave};
 use super::fw_sub::sub_core;
 use super::fw_super1::super1_sample;
@@ -26,8 +26,10 @@ use super::fw_wave::WaveBankState;
 use super::gain_dezip::SY_FRAME_RATE_HZ;
 use crate::phase_wrap::wrap_pos;
 
+mod host_rate;
 mod laws;
 mod words;
+pub(in crate::synth) use host_rate::{prepare as prepare_host_rate, HostRate, HostRing};
 pub(in crate::synth) use laws::fade;
 pub(in crate::synth) use laws::square_wave_mod;
 pub use laws::{noise_sample, noise_step, saw_diff, spread_u, NOISE_SEED};
@@ -48,7 +50,8 @@ pub enum FwStage {
     /// SUPER wave 1 (stage `0x121E9D`, seven detuned band-limited squares).
     Super1,
     /// SUPER waves 2..4 (stage `0x124985`, four detuned voices on a band-limited wavetable).
-    Super24,
+    /// SUPER waves 2..4; the field is the wave, which picks the table (`fw_super2::super_table`).
+    Super24(u8),
     /// MULTI, all six waves (stage `0x121C54`, three octave saws).
     Multi,
     /// SHAPE wave 3 (stage `0x120F55`, a cosine bump with two band-limiting cubes).
@@ -135,7 +138,7 @@ impl FwStage {
             (6, 1) => Some(Self::Super1),
             (6, 2..=4) => {
                 prepare(); // parse the tables here, not in the audio thread
-                Some(Self::Super24)
+                Some(Self::Super24(wave))
             }
             (5, _) => Some(Self::Multi),
             (4, 0) => Some(Self::ShapeSine),
@@ -171,6 +174,8 @@ pub struct FwStageState {
     /// WAVE bank (stage `0x1247B6`) phases, hold and biquad states; stepped by
     /// `fw_wave::wave_bank_sample`, not by [`FwStageState::sample`].
     pub wb: WaveBankState,
+    /// Output high pass coefficient at the host rate (`host_rate.rs`).
+    hp_coef: f32,
 }
 
 impl Default for FwStageState {
@@ -185,11 +190,17 @@ impl Default for FwStageState {
             lp: 0.0,
             s24: Super24State::default(),
             wb: WaveBankState::default(),
+            hp_coef: HP_COEF,
         }
     }
 }
 
 impl FwStageState {
+    #[inline]
+    fn high_pass(&mut self, x: f32) -> f32 {
+        self.hp.process_with(x, self.hp_coef)
+    }
+
     /// One sample of `stage` at the base phase `t`, render increment `dt`, pitch `freq_hz`,
     /// shape / Osc Ctrl value `ctrl` in `0..=1`.
     #[inline]
@@ -200,7 +211,8 @@ impl FwStageState {
                 self.noise = noise_step(self.noise);
                 noise_sample(self.noise)
             }
-            // VERIFIED: the word is `s5 = knob / 127` (`docs/research/synth-shape-saw.md` s3).
+            // VERIFIED: the word is `s5 = knob / 127` (`tools/synth_shape_knob.py`, 128 knobs on the
+            // ORG oracle, `docs/research/synth-shape-saw.md` s3).
             FwStage::ShapeSaw => shape_saw(t, dt, i_sy, ctrl),
             // ASSUMED: shape word = Osc Ctrl scaled to the idle 0.5 at 0.5 (the knob scale is open).
             FwStage::ShapeSquare => square_wave(t, dt, i_sy, ctrl),
@@ -222,16 +234,16 @@ impl FwStageState {
             FwStage::ShapeSineGain => shape_sine_gain(t, i_sy, ctrl),
             FwStage::ShapeSineRes => shape_sine_res(t, i_sy, ctrl),
             FwStage::Sync2 => sync2_core(t, i_sy, ctrl),
-            FwStage::Sync3 => self.hp.process(sync3_core(t, i_sy, ctrl)),
-            FwStage::Sync3Pulse(word) => self.hp.process(sync3_pulse(t, i_sy, ctrl, word)),
-            FwStage::Sync1 => self.hp.process(sync1_core(t, i_sy, ctrl)),
+            FwStage::Sync3 => self.high_pass(sync3_core(t, i_sy, ctrl)),
+            FwStage::Sync3Pulse(word) => self.high_pass(sync3_pulse(t, i_sy, ctrl, word)),
+            FwStage::Sync1 => self.high_pass(sync1_core(t, i_sy, ctrl)),
             FwStage::Sync6 => sync6_core(t, i_sy, ctrl),
             FwStage::Sync7 => sync7_core(t, i_sy, ctrl),
             FwStage::Sync8 => sync8_core(t, i_sy, ctrl),
             FwStage::ShapeSine3 => shape_sine3_core(t, i_sy, ctrl),
             FwStage::Shape3 => shape3_core(t, i_sy, ctrl),
             FwStage::Shape4 => shape4_core(t, dt, i_sy, ctrl),
-            FwStage::ShapeSineHp => self.hp.process(shape_sine_hp_core(t, i_sy, ctrl)),
+            FwStage::ShapeSineHp => self.high_pass(shape_sine_hp_core(t, i_sy, ctrl)),
             FwStage::SubOsc => {
                 // the firmware phase advances at half the pitch increment (saw at `2 u`)
                 let y = sub_core(self.phases[0], dt, i_sy, ctrl);
@@ -252,16 +264,17 @@ impl FwStageState {
             FwStage::ShapeSine6 => shape_sine6_core(t, i_sy, ctrl),
             FwStage::MiscPink => {
                 let x = pink_sample(&mut self.pink, &mut self.counter, &mut self.noise);
+                // runs at 48 kHz off that rate: the 48 kHz coefficient
                 self.hp.process(x)
             }
             FwStage::MiscLowpass => lowpass_sample(&mut self.lp, &mut self.noise),
             FwStage::MiscFm => {
                 let y = fm_core(t, self.phases[0], i_sy, ctrl);
                 self.phases[0] = wrap_pos(self.phases[0] + dt * fm_ratio(i_sy, ctrl), 1.0);
-                self.hp.process(y)
+                self.high_pass(y)
             }
             FwStage::Super1 => super1_sample(&mut self.phases, dt, i_sy, ctrl),
-            FwStage::Super24 => super24_sample(&mut self.s24, dt, i_sy, ctrl),
+            FwStage::Super24(wave) => super24_sample(&mut self.s24, wave, dt, i_sy, ctrl),
             FwStage::Multi => {
                 let mut sum = 0.0;
                 for (ph, c) in self.phases.iter_mut().zip(MULTI_OCTAVES) {
@@ -290,8 +303,8 @@ mod tests {
         );
         assert_eq!(FwStage::from_category_wave(6, 0), Some(FwStage::Super));
         assert_eq!(FwStage::from_category_wave(6, 1), Some(FwStage::Super1));
-        assert_eq!(FwStage::from_category_wave(6, 2), Some(FwStage::Super24));
-        assert_eq!(FwStage::from_category_wave(6, 4), Some(FwStage::Super24));
+        assert_eq!(FwStage::from_category_wave(6, 2), Some(FwStage::Super24(2)));
+        assert_eq!(FwStage::from_category_wave(6, 4), Some(FwStage::Super24(4)));
         assert_eq!(FwStage::from_category_wave(6, 5), None);
         assert_eq!(FwStage::from_category_wave(5, 4), Some(FwStage::Multi));
         assert_eq!(FwStage::from_category_wave(4, 0), Some(FwStage::ShapeSine));
@@ -346,7 +359,7 @@ mod tests {
             FwStage::ShapeSquare,
             FwStage::Super,
             FwStage::Super1,
-            FwStage::Super24,
+            FwStage::Super24(2),
             FwStage::Sync2,
             FwStage::Sync3,
             FwStage::Sync1,
@@ -395,5 +408,20 @@ mod tests {
         m.sample(FwStage::Multi, 0.0, 0.01, 220.0, 0.0);
         assert!((m.phases[1] - 2.0 * m.phases[0]).abs() < 1e-7);
         assert!((m.phases[2] - 0.5 * m.phases[0]).abs() < 1e-7);
+    }
+
+    #[test]
+    fn the_shape_saw_word_is_the_osc_ctrl_value() {
+        // `s5 = knob / 127` (`tools/synth_shape_knob.py`), and `ctrl` is `knob / 127`: the stage
+        // takes it unscaled.
+        for knob in [0u8, 20, 64, 100, 127] {
+            let ctrl = f32::from(knob) / 127.0;
+            for k in 0..64 {
+                let (t, dt, hz) = (k as f32 / 64.0, 0.005, 220.0);
+                let got = FwStageState::default().sample(FwStage::ShapeSaw, t, dt, hz, ctrl);
+                let want = shape_saw(t, dt, hz / SY_FRAME_RATE_HZ, ctrl);
+                assert_eq!(got.to_bits(), want.to_bits(), "knob {knob}, {t}");
+            }
+        }
     }
 }

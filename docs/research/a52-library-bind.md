@@ -43,7 +43,7 @@ Not found. The select is not triggered in the current boot path, and the firmwar
 
 **What r0 = 0 means is not known.** The stub convention of the served library is `0 = served, 1 = no such entry` (`machine/library.rs` header, EMPIRICAL from the Python `LibraryStub`). By that convention 0 may mean "found", so the boot's own 16 lookups and 18 reads may have succeeded on storage that holds no sound entries, or the sound volume is simply not what they scan. The earlier statements "returns nothing" and "scans no usable sound entries" are withdrawn: the capture shows the value, not its meaning. The pool still holds 120 unloaded ids, the loader dispatch, select and binder have 0 calls, and `[core+4]` and `[core+8]` stay 0.
 
-**Storage medium: ASSUMED.** That the factory piano files sit in mainboard Flash and are uploaded over USB is **ASSUMED** for the Nord Stage 4. The only local source, `.reference/785351857-Nord-Stage-Service-Manual-v1-1.pdf`, is the service manual of the original Nord Stage (five DSPs, BootPROM U6, OS v1.x to v2.16), not the Stage 4; OQ52 records that no Stage 4 service manual is available. Its Flash circuits U27-U34 and its USB upload description therefore do not establish the Stage 4's storage. The firmware does contain a FAT-like cluster-chain reader (static reading, not verified here).
+**Storage medium: ASSUMED** (superseded 2026-12-27: parallel NOR behind the sample DSPs, [storage-medium](storage-medium.md)). That the factory piano files sit in mainboard Flash and are uploaded over USB is **ASSUMED** for the Nord Stage 4. The only local source, `.reference/785351857-Nord-Stage-Service-Manual-v1-1.pdf`, is the service manual of the original Nord Stage (five DSPs, BootPROM U6, OS v1.x to v2.16), not the Stage 4; OQ52 records that no Stage 4 service manual is available. Its Flash circuits U27-U34 and its USB upload description therefore do not establish the Stage 4's storage. The firmware does contain a FAT-like cluster-chain reader (static reading, not verified here).
 
 **Missing input (stated as the open question, not a conclusion):** what the boot's storage object `0x901CD960` is, what lookup and read return for the sound volume, and which event enters the select callers. The local factory `.ns4b` is a backup container, not an image of the runtime storage.
 
@@ -123,6 +123,27 @@ SMP refill is `descriptors 1, placed 1, rec11 28271` in all four rows, so the de
 **Partial render after the gate write (not a score; ASSUMED, not reproduced here).** The review of the earlier PR #768 reported that in a 108,000-tick run with the gate write only the first note produced a descriptor and sound, and that against the fast WAV (resampled with `tools.hw_compare_core.resample_to`) `audio_compare` gave lag -722 frames, RMS difference -18.0 dB and verdict FAIL. No command in this repository reproduces those three numbers, so they carry no weight here; they would become EMPIRICAL with a recorded 108,000-tick run and its `audio_compare` output. Only Piano A is bound; A:52 also uses White Grand XL (layer B). The bean `ns4-z0mb` criterion stays unticked: no full-patch score exists.
 
 **Not claimed.** The gate write through `--dsp-message` is a diagnostic intervention, not firmware behaviour. Why only the first key creates a descriptor is open. The SPORT3B route and frame slot order are ASSUMED (see [lle-engine](../specs/lle-engine.md)). Programs other than A:52 were not run.
+
+## 7. Why the A:52 note was silent: it came after the gate closed (2026-12-26)
+
+The configurations A and B of section 6 bind at tick 0 or 900 and play at tick 4,800. A select opens the layer's gate and the ARM job closes it about 1,080 ticks later ([smp-gate-job](smp-gate-job.md)), so both notes met a closed gate. With the note inside the open window the note is audible with **no** gate write (EMPIRICAL, one run per row, `main` at `5a650d32`; A:52 `Stereo Wah Clav` EEPROM, Clavinet D6 as layer A, assumed routing, note 60 velocity 100, note off 1,000 ticks later, probe `smp:0xB2000:40`):
+
+| Bind tick | Note tick | SMP ring peak | Host peak |
+|---:|---:|---:|---:|
+| 0 | 4,800 | 0.000000 | 0.000000 |
+| 900 | 4,800 | 0.000000 | 0.000000 |
+| 900 | 1,000 | 0.094942 | 0.081207 |
+| 0 | 500 (after the boot job closed the gate at about tick 418) | 0.005234 | 0.001068 |
+
+Section 6 measured an SMP peak of 0.094947 for the same note with the six word gate write. So the sample read, the decode and the voice are not the cause of the silence. What lets a later note through on the instrument stays open (OQ50).
+
+```bash
+lle_engine_run --dir A52 --ticks 2500 --runs 1 --volume 127 --keep-boot-ports \
+  --note-on 1000:60:100 --note-off 2000:60 --library clavinet_d6.npno --npno clavinet_d6.npno \
+  --library-bind-after 900 --probe smp:0xB2000:40
+```
+
+`A52` is the census image directory with the A:52 program stored by `tools/make_program_eeprom.py`; the files come from the local factory bank (D20).
 
 ## Implications
 

@@ -5,8 +5,15 @@ use super::*;
 /// Individual polyphonic synth voice.
 #[derive(Debug, Clone, Copy)]
 pub struct SynthVoice {
+    /// A sample voice whose bank was replaced: it reads `SynthLayer::retired_sample` and stays a
+    /// sample voice whatever the layer now plays.
+    pub(super) retired: bool,
+    /// The voice started on a sample layer, so it plays the multisample.
+    pub(super) reads_bank: bool,
     /// Age of this voice's note-on (`voice_pool.rs`).
     pub(super) born: voice_pool::NoteAge,
+    /// The key is up and only a pedal keeps the gate open (`voice_pool.rs`).
+    pub(super) key_up: bool,
     pub active: bool,
     pub gate: bool,
     pub note: u8,
@@ -41,6 +48,8 @@ pub struct SynthVoice {
     pub age_sec: f32,
     /// Unison detuned oscillator phases (low, high).
     pub uni_phase: [f32; 4],
+    /// Increments and time of the stage lanes, kept across notes (`lane_phases.rs`).
+    pub(super) lane_run: super::lane_phases::LaneRun,
     pub uni_supersaw: [[f32; SUPERSAW_VOICES]; 4],
     pub supersaw_phases: [f32; SUPERSAW_VOICES],
     /// Firmware stage oscillator state (`fw_stages.rs`, strip chain with `strip_stages`).
@@ -61,6 +70,10 @@ pub struct SynthVoice {
     pub uni_sample_pos: [f64; 4],
     /// Loop state of each read head (`sample_loop.rs`); the first is also the dry head's.
     pub(super) loop_heads: [super::sample_loop::LoopHead; 4],
+    /// Fast Atk fade-in of the note (`sample_fade_in.rs`).
+    pub sample_fade_in: super::sample_fade_in::FadeIn,
+    /// Second release gain of a String sample (`string_release.rs`).
+    pub(super) string_release: super::string_release::VoiceStringRelease,
     pub sample_step: f64,
     /// Pitch following of a `SAMPLES` voice (`sample_follow.rs`).
     pub(super) sample_follow: super::sample_follow::SampleFollow,
@@ -68,6 +81,8 @@ pub struct SynthVoice {
     pub(super) sample_unison: Option<super::sample_unison::UnisonPlan>,
     pub sample_lp_state: f32,
     pub sample_lp_state_right: f32,
+    /// The sample's peaking band (`sample_eq`), set at note-on.
+    pub(super) sample_eq: Option<super::sample_eq::VoiceEq>,
     /// `Fm` oscillator, opt-in `fw_fm_voice`: the firmware voice and its resampler
     /// (`fw_fm::FmVoiceStream`). `None` outside that path, or when the layer's `(bank, category,
     /// wave)` do not name a captured FM type.
@@ -77,7 +92,10 @@ pub struct SynthVoice {
 impl Default for SynthVoice {
     fn default() -> Self {
         Self {
+            retired: false,
+            reads_bank: false,
             born: (0, 0),
+            key_up: false,
             active: false,
             gate: false,
             note: 0,
@@ -102,6 +120,7 @@ impl Default for SynthVoice {
             oenv_attack_done: false,
             age_sec: 0.0,
             uni_phase: UNISON_START_PHASES,
+            lane_run: Default::default(),
             uni_supersaw: [SUPERSAW_PHASE_INITS; 4],
             supersaw_phases: SUPERSAW_PHASE_INITS,
             stage: FwStageState::default(),
@@ -116,11 +135,14 @@ impl Default for SynthVoice {
             sample_pos: 0.0,
             uni_sample_pos: [0.0; 4],
             loop_heads: Default::default(),
+            sample_fade_in: Default::default(),
+            string_release: Default::default(),
             sample_step: 1.0,
             sample_follow: Default::default(),
             sample_unison: None,
             sample_lp_state: 0.0,
             sample_lp_state_right: 0.0,
+            sample_eq: None,
             fw_fm: None,
         }
     }

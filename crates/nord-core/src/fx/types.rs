@@ -1,6 +1,7 @@
 //! FX enums, `MasterClock` and the per-chain morph set.
 
 use super::*;
+use crate::midi_clock::{CLOCK_BPM_MAX, CLOCK_BPM_MIN};
 use crate::phase_wrap::wrap_pos;
 
 /// Modulation Slot 1 modes (`Mod 1`).
@@ -33,7 +34,7 @@ pub enum Mod2Type {
 
 /// Amp simulation modes (`Amp Sim / EQ`).
 ///
-/// VERIFIED (names/order): UI strings at `0x2cc6cc` in OS v1.66 `bank0_CODE.bin` read
+/// EMPIRICAL (names/order, read by hand, no Rust value holds them): UI strings at `0x2cc6cc` in OS v1.66 `bank0_CODE.bin` read
 /// `Twin Type I/II`, `JC Type I/II`, `Small Speaker`, `Very Small Speaker`, `To Rotary`, `LP24`, `HP24`.
 /// EMPIRICAL (numeric index 0..9 = off, Twin, Twin II, JC, JC II, Small, Small II, To Rotary, LP, HP):
 /// third-party `ns4decode` (MIT, Randy 2024) `ns4names.AmpEQmode`, cross-checked on factory programs.
@@ -61,12 +62,13 @@ pub enum DelayFilterMode {
 
 /// Delay feedback effect (`Delay Feedback Effect`): `Off` = Bypass.
 ///
-/// VERIFIED (names, order): UI strings `Ensemble Deep`, `Vibe`, `Flam 20 ms`, `Flam 40 ms`,
+/// EMPIRICAL (names, order, read by hand, no Rust value holds them): UI strings `Ensemble Deep`, `Vibe`, `Flam 20 ms`, `Flam 40 ms`,
 /// `Space 50 Wet`, `Space 100 Wet` at `0x2cc790..0x2cc7e0` of OS v1.66 `bank0_CODE.bin`.
-/// VERIFIED (behaviour, vendor manual v1.6X pp. 50-51): ENS/VIBE/CHOR are the Mod 2 counterparts;
-/// FLAM = ping-pong with offset L/R channels (variation: 40 ms instead of 20 ms); SPACE = reverb-like
-/// diffusion, 50 % mixed (variation: 100 % wet). The DSP behind them is not in the firmware image, so all
-/// numeric parameters below are ASSUMED.
+/// EMPIRICAL (behaviour, vendor manual v1.6X pp. 50-51, not checked against firmware here):
+/// ENS/VIBE/CHOR are the Mod 2 counterparts; FLAM = ping-pong with offset L/R channels (variation: 40 ms instead of
+/// 20 ms); SPACE = reverb-like diffusion, 50 % mixed (variation: 100 % wet). The firmware stages are
+/// ported separately (`fw_delay_ens`, `fw_delay_vibe`, `fw_delay_chorus`, `fw_delay_flam`,
+/// `fw_delay_space`, all opt-in); the numbers of the engine's own approximation are ASSUMED.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum DelayFeedbackFx {
     #[default]
@@ -128,11 +130,24 @@ pub enum ReverbColor {
     Chorale,
 }
 
+/// The tempo the clock and the synced delay run at: 30..=300 BPM, or the range of the firmware
+/// clock estimator when `wide`.
+pub(crate) fn clamp_tempo(bpm: f32, wide: bool) -> f32 {
+    if wide {
+        bpm.clamp(CLOCK_BPM_MIN, CLOCK_BPM_MAX)
+    } else {
+        bpm.clamp(30.0, 300.0)
+    }
+}
+
 /// Global Master Clock (`BPM` and normalized beat phase).
 #[derive(Debug, Clone, Copy)]
 pub struct MasterClock {
     pub bpm: f32,
     pub beat_phase: f32,
+    /// Set by `Stage4Engine::set_clock_tempo` once a tempo outside 30..=300 arrives from the
+    /// firmware clock estimator; the range is then [`CLOCK_BPM_MIN`]..=[`CLOCK_BPM_MAX`].
+    pub wide_range: bool,
 }
 
 impl Default for MasterClock {
@@ -140,13 +155,14 @@ impl Default for MasterClock {
         Self {
             bpm: 120.0,
             beat_phase: 0.0,
+            wide_range: false,
         }
     }
 }
 
 impl MasterClock {
     pub fn advance(&mut self, sample_rate: f32) {
-        let beats_per_sec = self.bpm.clamp(30.0, 300.0) / 60.0;
+        let beats_per_sec = clamp_tempo(self.bpm, self.wide_range) / 60.0;
         self.beat_phase = wrap_pos(self.beat_phase + beats_per_sec / sample_rate, 1.0);
     }
 }

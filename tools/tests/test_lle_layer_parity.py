@@ -77,3 +77,19 @@ def test_report_compares_each_part_and_the_mix(tmp_path):
     assert abs(got["additivity.wet"]["lle_db"]) < 1e-4
     # the mix of the two LLE parts is louder than either native file alone
     assert got["together.wet"]["residual_db"] < 0
+
+
+def test_a_firmware_routed_piano_part_counts_in_the_sum_and_is_not_mixed_again(tmp_path):
+    rows = []
+    for tag, engines in [("all", ["piano", "synth"]), ("syn_a", ["synth"]), ("piano", ["piano"])]:
+        slug = f"X__{tag}"
+        rows.append({"slug": slug, "engines": engines, "mixed_piano": "piano" in engines})
+        x = 0.1 * np.sin(np.arange(8000) * 0.2)
+        for variant in ["wet", "dry"]:
+            write_wav(tmp_path / "lle" / f"{slug}.{variant}.wav", x)
+            write_wav(tmp_path / "native" / f"{slug}.{variant}.wav", x)
+    (tmp_path / "index.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    got = p.report(tmp_path, 0, 24000)
+    assert "together.wet" not in got
+    # two solo parts of equal level: their power sum is 3 dB over the one file given as "all"
+    assert abs(got["additivity.dry"]["lle_db"] + 3.0103) < 1e-3

@@ -5,9 +5,11 @@
 //! `engine = "lle"` of the Settings tab, same precedence as `engine_select::requested`) and an
 //! LLE engine exists, the bridge forwards host MIDI and panel / parameter edits into a wait-free
 //! SPSC ring of [`Stamped`] events and lets the engine side publish OLED / LED telemetry back
-//! through a seqlock the editor reads without locking. Without an engine (every build today:
-//! `LleBackend::probe` is a stub) the bridge reports [`LLE_UNAVAILABLE`] and forwards nothing, so
-//! the normal engine keeps running unchanged. Spec: `docs/specs/lle-io.md`.
+//! through a seqlock the editor reads without locking. Without an engine (a build without the
+//! cargo feature `lle`, or no image directory) the bridge reports [`LLE_UNAVAILABLE`] and forwards
+//! nothing, so the normal engine keeps running unchanged. With one, [`live`] runs it on a worker
+//! thread and [`LleBridge::render_audio`] replaces the plugin's output. Spec:
+//! `docs/specs/lle-io.md`.
 //!
 //! Real-time rule: [`LleBridge::forward_host_event`], [`LleBridge::scan_params`] and
 //! [`LleBridge::end_block`] never allocate, lock or block; a full ring is counted
@@ -16,10 +18,15 @@
 
 mod controls;
 pub mod fake;
+pub mod live;
+#[cfg(feature = "lle")]
+pub mod live_engine;
+pub mod live_store;
 pub mod stamped;
 
 use crate::midi::to_core_midi_event;
 use crate::params::Stage4Params;
+pub use live_store::StoreSource;
 use nih_plug::prelude::{NoteEvent, ParamPtr, Params};
 use nord_core::engine_select::{self, EngineKind, LleAvailability, LleBackend};
 use nord_core::lle_io::ring::channel;
@@ -71,6 +78,8 @@ pub struct LleBridge {
     /// Engine ends waiting for [`Self::take_engine_ends`] or [`Self::attach_backend`].
     ends: Option<StampedEnds>,
     pump: Option<Pump>,
+    /// The worker-thread engine, when one was started.
+    live: Option<live::LiveBackend>,
     /// Keeps the params alive for as long as `watched` points into them.
     bound: Option<Arc<Stage4Params>>,
     watched: Vec<ParamPtr>,
@@ -93,6 +102,7 @@ impl LleBridge {
             reader: None,
             ends: None,
             pump: None,
+            live: None,
             bound: None,
             watched: Vec::new(),
             controls: Vec::new(),
@@ -131,7 +141,71 @@ impl LleBridge {
             .and_then(|p| nord_core::user_config::load(&p).ok())
             .and_then(|c| c.engine);
         let env = std::env::var(engine_select::ENGINE_ENV).ok();
-        Self::from_settings(env.as_deref(), saved.as_deref())
+        #[cfg(feature = "lle")]
+        let probe = live_engine::probe;
+        #[cfg(not(feature = "lle"))]
+        let probe = LleBackend::probe;
+        Self::from_settings_with(env.as_deref(), saved.as_deref(), probe)
+    }
+
+    /// Starts the real engine on its worker thread when the bridge is active (nothing in a build
+    /// without the feature `lle`), with `store`'s backup program in its program store.
+    /// Allocates and spawns: call it from `initialize`.
+    pub fn start_engine(&mut self, host_rate: f32, store: Option<StoreSource>) {
+        #[cfg(feature = "lle")]
+        {
+            let dir = std::env::var(live_engine::DIR_ENV).ok();
+            if let Some(dir) = live_engine::image_dir(dir.as_deref()) {
+                let rate = host_rate.round() as u32;
+                self.start_live(rate, move || live_engine::build(&dir, rate, store.as_ref()));
+            }
+        }
+        #[cfg(not(feature = "lle"))]
+        let _ = (host_rate, store);
+    }
+
+    /// Runs the engine `build` makes on a worker thread. `false` unless the bridge is active and
+    /// its ends are still here.
+    pub fn start_live<E: live::BlockEngine>(
+        &mut self,
+        rate: u32,
+        build: impl FnOnce() -> Result<E, String> + Send + 'static,
+    ) -> bool {
+        let Some(ends) = self.ends.take() else {
+            return false;
+        };
+        match live::LiveBackend::start(rate, build, ends) {
+            Ok(b) => self.live = Some(b),
+            Err(e) => nih_plug::nih_log!("{e}"),
+        }
+        self.live.is_some()
+    }
+
+    /// Counters of the running engine.
+    pub fn live_stats(&self) -> Option<live::LiveStats> {
+        self.live.as_ref().map(live::LiveBackend::stats)
+    }
+
+    /// Replaces the block in `channels` with the live engine's frames and returns `true`; mono
+    /// gets the mean of the two. Without a live engine, or after it failed, `channels` is left as
+    /// it is. Real-time safe.
+    pub fn render_audio(&mut self, channels: &mut [&mut [f32]]) -> bool {
+        let Some(live) = self.live.as_mut() else {
+            return false;
+        };
+        if live.state() == live::LiveState::Failed {
+            return false;
+        }
+        match channels {
+            [left, right, rest @ ..] => {
+                let n = left.len().min(right.len());
+                live.read(n, |i, l, r| (left[i], right[i]) = (l, r));
+                rest.iter_mut().for_each(|c| c.fill(0.0));
+            }
+            [mono] => live.read(mono.len(), |i, l, r| mono[i] = 0.5 * (l + r)),
+            [] => {}
+        }
+        true
     }
 
     /// An active bridge with `capacity` ring slots; allocates here, once. The engine ends are

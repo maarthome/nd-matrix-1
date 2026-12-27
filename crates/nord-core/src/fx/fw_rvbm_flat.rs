@@ -8,24 +8,34 @@
 //!
 //! The words the routine stores are identical to the generated port, so the core, the idle skip
 //! and the next call see the same memory (tests below, and the oracle goldens). Scratch registers
-//! and address registers that nothing reads are not written; the core only takes `R12`, `R14`,
-//! `I1` and `M9` from its caller.
+//! and address registers that nothing reads are not written; the core (`fw_rvbm_core_flat.rs`)
+//! takes frames 0 and 2, `I1` and `M9` from its caller.
 //!
 //! VERIFIED: `tests` compare every memory word with the generated port; the oracle checks are
 //! `tests_fw_rvbm_golden.rs`.
+//!
+//! Check: `the_flat_wrapper_leaves_every_word_of_the_generated_port`.
 
 use super::fw_ext40::Fp;
-use super::fw_leslie_core::{Core, V};
+use super::fw_leslie_core::Core;
+#[cfg(target_arch = "x86_64")]
+use super::fw_rvb_core::wide_available;
 use super::fw_rvbm_words::CTX;
 
 /// VERIFIED: first PM word of the two coefficient banks, `[b0, b1, b2, a1, a2]` each, as the
 /// `I9` loads of the generated port (`fw_rvbm_steps_wrap.rs`); checked by the tests below.
+///
+/// Check: `the_flat_wrapper_leaves_every_word_of_the_generated_port`.
 const BANK: [u32; 2] = [0x9437A, 0x9437F];
 /// VERIFIED: offset from `CTX` of the four stereo frames between the stages (same source and
 /// check).
+///
+/// Check: `the_flat_wrapper_leaves_every_word_of_the_generated_port`.
 const WORK: usize = 10;
 /// VERIFIED: offsets from `CTX` of the states `[s1 L, s1 R, s2 L, s2 R]` of the three stages of
 /// each bank (same source and check).
+///
+/// Check: `the_flat_wrapper_leaves_every_word_of_the_generated_port`.
 const STATE: [[usize; 3]; 2] = [[18, 22, 26], [30, 34, 38]];
 
 /// Four stereo frames as data words.
@@ -70,7 +80,12 @@ fn pair(mem: &[u32], at: usize) -> [u32; 2] {
 
 #[inline(always)]
 fn frames(mem: &[u32], at: usize) -> Words {
-    [0, 2, 4, 6].map(|k| pair(mem, at + k))
+    [
+        pair(mem, at),
+        pair(mem, at + 2),
+        pair(mem, at + 4),
+        pair(mem, at + 6),
+    ]
 }
 
 #[inline(always)]
@@ -98,9 +113,26 @@ fn bank<F: Fp>(
     x
 }
 
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,bmi1,bmi2,lzcnt")]
+unsafe fn wrapper_wide<F: Fp>(core: &mut Core<F>) {
+    core.rvbm_wrapper_portable();
+}
+
 impl<F: Fp> Core<F> {
     /// One call on the four frames at `I0`, in place, with the context at `I1`.
     pub(super) fn rvbm_wrapper_flat(&mut self) {
+        #[cfg(target_arch = "x86_64")]
+        if wide_available() {
+            // SAFETY: the CPU reports every feature `wrapper_wide` is compiled for.
+            return unsafe { wrapper_wide(self) };
+        }
+        self.rvbm_wrapper_portable();
+    }
+
+    /// The body of [`Self::rvbm_wrapper_flat`], inlined into each build.
+    #[inline(always)]
+    fn rvbm_wrapper_portable(&mut self) {
         // Looked up once: the context row and the frame buffer are each one window.
         let input = at(self, self.i[0]);
         let ctx = at(self, CTX - 32) + 32;
@@ -111,21 +143,43 @@ impl<F: Fp> Core<F> {
         let x = bank::<F>(&mut self.mem, coef[0], ctx, STATE[0], dry);
         put(&mut self.mem, work, &x);
         // The core takes the filtered frames 0 and 2 and returns one output pair per half.
-        self.rg[12] = [V::W(x[0][0]), V::W(x[0][1])];
-        self.rg[14] = [V::W(x[2][0]), V::W(x[2][1])];
-        self.rvbm_core();
-        let [a, b] = [12, 14].map(|r| [self.rg[r][0].wd(), self.rg[r][1].wd()]);
+        let [a, b] = self
+            .rvbm_core_flat(x[0], x[2])
+            .map(|y| [y[0].to_word(), y[1].to_word()]);
         let wet = bank::<F>(&mut self.mem, coef[1], ctx, STATE[1], [a, a, b, b]);
         put(&mut self.mem, work, &wet);
 
         // Mix: dry frames times `c[-28]` plus the wet frames, then `c[42]` left, `c[43]` right.
         let dry_gain: [F; 2] = [F::from_word(self.mem[ctx - 28]); 2];
         let out_gain: [F; 2] = load([self.mem[ctx + 42], self.mem[ctx + 43]]);
-        let out: Words = [0, 1, 2, 3].map(|k| {
-            let (d, w) = (load::<F>(dry[k]), load::<F>(wet[k]));
-            F::mul2(F::add2(F::mul2(d, dry_gain), w), out_gain).map(F::to_word)
-        });
+        let mut out: Words = [[0; 2]; 4];
+        for (out, (d, w)) in out.iter_mut().zip(dry.iter().zip(&wet)) {
+            let (d, w) = (load::<F>(*d), load::<F>(*w));
+            let y = F::mul2(F::add2(F::mul2(d, dry_gain), w), out_gain);
+            *out = [y[0].to_word(), y[1].to_word()];
+        }
         put(&mut self.mem, input, &out);
+    }
+
+    /// The 2-frame routine `0x1211C1` on the frames, in place: the same core call on frames 0
+    /// and 1 (no filter banks), the same mix.
+    ///
+    /// VERIFIED: the listing of `docs/research/reverb-stage-gain.md` s4 and the oracle goldens of
+    /// `tests_fw_rvbm_piano.rs`, checked by `the_piano_routine_reproduces_the_oracle_fingerprints`.
+    pub(in crate::fx) fn rvbm_piano(&mut self, f: &mut [[f32; 2]; 2]) {
+        let ctx = at(self, CTX - 32) + 32;
+        let dry = [f[0].map(f32::to_bits), f[1].map(f32::to_bits)];
+        self.i[1] = CTX;
+        let wet = self.rvbm_core_flat(dry[0], dry[1]);
+        let dry_gain: [F; 2] = [F::from_word(self.mem[ctx - 28]); 2];
+        let out_gain: [F; 2] = load([self.mem[ctx + 42], self.mem[ctx + 43]]);
+        for (out, (d, w)) in f.iter_mut().zip(dry.iter().zip(&wet)) {
+            let y = F::mul2(F::add2(F::mul2(load::<F>(*d), dry_gain), *w), out_gain);
+            *out = [
+                f32::from_bits(y[0].to_word()),
+                f32::from_bits(y[1].to_word()),
+            ];
+        }
     }
 }
 
@@ -283,5 +337,38 @@ mod tests {
     fn the_flat_wrapper_leaves_every_word_of_the_generated_port() {
         same_as_generated::<super::super::fw_ext40::E40>(600);
         same_as_generated::<f32>(200);
+    }
+
+    #[test]
+    fn the_portable_build_gives_the_dispatched_bits() {
+        use super::super::fw_ext40::E40;
+        for rvb_type in ReverbMulti::<E40>::TYPES {
+            let Some(mut wide) = ReverbMulti::<E40>::new(rvb_type) else {
+                continue;
+            };
+            wide.set_amount_words(0.8, 0.5, true);
+            wide.never_skip();
+            let mut portable = wide.clone();
+            let mut seed = 0x0BAD_5EED;
+            for call in 0..2_000 {
+                let x = input(call, &mut seed);
+                let mut a = x;
+                wide.process_block4(&mut a);
+                let c = &mut portable.core;
+                for (k, v) in x.iter().flatten().enumerate() {
+                    c.wr(IN + k as u32, v.to_bits());
+                }
+                (c.i[0], c.i[1]) = (IN, CTX);
+                c.rvbm_wrapper_portable();
+                for (k, v) in a.iter().flatten().enumerate() {
+                    assert_eq!(
+                        v.to_bits(),
+                        c.rd(IN + k as u32),
+                        "type {rvb_type} call {call}"
+                    );
+                }
+            }
+            assert!(image(&wide) == image(&portable), "type {rvb_type}");
+        }
     }
 }

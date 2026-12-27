@@ -5,25 +5,50 @@
 //!
 //! * VERIFIED (state block, `tools/arm_leslie_speeds.py`): horn slow 0.80 Hz, fast 7.0 Hz, rotor
 //!   slow 0.73 Hz, fast 6.4 Hz, in the ARM's own unit (it assumes a 44.1 kHz DSP frame rate).
-//! * VERIFIED (run of the update, 700 calls from the settled snapshot): the speed moves linearly,
+//! * VERIFIED (run: the `lle_engine_run --dump-msgs` speed words after a CC 108 switch hold 105
+//!   horn and 568 rotor values from slow to fast, 227.9 DSP passes apart): the speed moves linearly,
 //!   per update `+0.06` (horn) / `+0.01` (rotor) Hz up and `-0.06` / `-0.0218` Hz down, so slow to
 //!   fast takes 104 updates for the horn and 567 for the rotor.
 //! * VERIFIED (code, `0xC01185C0..0xC0118650`): the update is a periodic timer entry with the
-//!   period word `0xF0` = 240 ticks, due `now + 240` again after every call; the tick counter
-//!   `0x80001DC0` runs at 24,000 per second (the arp clock law of `synth-arp-patterns.md` s8.2,
-//!   the `0xC005019C(24000)` timer setup divides the 24 MHz count clock by it), so one update is
-//!   **10 ms** and the ramps are 6.0 and 1.0 Hz/s up (horn 1.04 s, rotor 5.67 s slow to fast).
+//!   period word `0xF0` = 240 ticks of a counter that runs at 24,000 per second (the arp clock law
+//!   of `synth-arp-patterns.md` s8.2; `tests::the_follower_and_period_are_the_constructor_literals`,
+//!   `tests::the_tick_rate_is_the_one_the_firmware_sets_up`).
+//! * VERIFIED (code `0x8000030C`, LLE run, `docs/research/leslie-rotor-period.md`): the list
+//!   walker looks at one entry every 4 ticks and re-arms it `due = now + 240`. With the 21 entries
+//!   of the booted list an entry is seen every 84 ticks, so the update runs every 252 ticks =
+//!   **10.5 ms** and the ramps are 5.9 and 0.94 Hz/s up (horn 1.09 s, rotor 5.95 s slow to fast).
 //! * The DSP words are `int(hz * 8388607 / 11025) << 8` at a call rate of `fs / 2`, so the speed
 //!   the rotors really turn at is the ARM's value times `F / 44,100` (`F` = 43,402.34 Hz).
 
 use super::lane_mix::FIRMWARE_FRAME_RATE_HZ;
 
-/// ARM timer ticks per second (VERIFIED, see the module doc).
+/// ARM timer ticks per second.
+///
+/// VERIFIED: the rate the firmware asks of its timer
+/// (`tests::the_tick_rate_is_the_one_the_firmware_sets_up`; `arm_tick_probe.py timers` reads
+/// `PRD34 = 1000`). ASSUMED: the 24 MHz input clock, so the length of a tick in seconds.
 pub const TICK_HZ: f64 = 24_000.0;
-/// Ticks between two rotor updates (VERIFIED, constructor `0xC01185C0..0xC0118650`).
-pub const UPDATE_TICKS: f64 = 240.0;
+/// The period word of the rotor's timer entry (VERIFIED, constructor `0xC01185C0..0xC0118650`).
+/// Check: `tools/arm_tick_probe.py` (24,000 Hz, period 240, walked every 4th tick).
+pub const PERIOD_TICKS: u32 = 240;
+/// Ticks between two looks of the list walker (VERIFIED, run: `tools/arm_tick_probe.py wheel`,
+/// 128 of 512 slots, every 4th; `lle_engine_run` speed words then come every 252 ticks).
+pub const WALK_TICKS: u32 = 4;
+/// Entries of the walked list in the booted firmware.
+///
+/// EMPIRICAL (LLE memory peeks, no committed check): `lle_engine_run --arm-peek '0xC0583110>0:232'`
+/// reads 21 with the factory program `B3 Chords n Solo` and 20 with `Farfisa II`, so the count
+/// depends on what the program starts (`docs/research/leslie-rotor-period.md`); the Python harness
+/// lists 17.
+pub const LIST_ENTRIES: u32 = 21;
+/// Ticks between two rotor updates: the first look at the entry at or after its due time.
+pub const UPDATE_TICKS: u32 =
+    PERIOD_TICKS.div_ceil(WALK_TICKS * LIST_ENTRIES) * (WALK_TICKS * LIST_ENTRIES);
 /// Seconds between two rotor updates.
-pub const UPDATE_S: f32 = (UPDATE_TICKS / TICK_HZ) as f32;
+pub const UPDATE_S: f32 = (UPDATE_TICKS as f64 / TICK_HZ) as f32;
+/// The nominal period the port used before D1616 (`--legacy-leslie-rotor-period`): the period
+/// word alone, without the list walk.
+pub const LEGACY_UPDATE_S: f32 = (PERIOD_TICKS as f64 / TICK_HZ) as f32;
 /// The frame rate the ARM assumes when it converts Hz into the DSP phase words.
 pub const ARM_NOMINAL_FS: f64 = 44_100.0;
 
@@ -60,6 +85,7 @@ pub const ROTOR: Section = Section {
 /// VERIFIED: stored once by the block's constructor (`0xC0118428`); with it [`speed_words`] gives
 /// the follower words the ARM writes at 0.80, 0.86 and 7.0 Hz
 /// (`docs/research/leslie-program-recall.md`).
+/// Checks: `the_speed_words_are_the_words_the_arm_writes`, `tools/arm_leslie_speeds.py`.
 const FOLLOW_HALF: f64 = 0.287_621_2;
 
 /// The three DSP speed words `[0xB2F25 rotor, 0xB2F26 horn, 0xB2FA1 horn follower]` for speeds in
@@ -67,6 +93,7 @@ const FOLLOW_HALF: f64 = 0.287_621_2;
 ///
 /// VERIFIED (`0xC020D68C`): `int(f32(hz) * 8388607 / 11025) << 8`; the follower is computed from
 /// the horn's integer word, `int(2 * (word * FOLLOW_HALF)) << 8`, not from the horn's Hz.
+/// Checks: `the_speed_words_are_the_words_the_arm_writes`, `tools/arm_leslie_speeds.py`.
 pub fn speed_words(rotor_hz: f64, horn_hz: f64) -> [u32; 3] {
     let int = |hz: f64| (hz as f32 * 8_388_607.0_f32 / 11_025.0_f32) as u32;
     let horn = int(horn_hz);
@@ -102,7 +129,7 @@ impl Section {
     }
 }
 
-/// Fixed 10 ms update clock: calls `f` once for every ARM update that falls into `dt` seconds.
+/// Fixed update clock: counts the ARM updates of `period` seconds that fall into `dt` seconds.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct UpdateClock {
     acc: f32,
@@ -111,11 +138,11 @@ pub struct UpdateClock {
 impl UpdateClock {
     /// Adds `dt` seconds; returns the number of updates due (0 or more).
     #[inline]
-    pub fn advance(&mut self, dt: f32) -> u32 {
+    pub fn advance(&mut self, dt: f32, period: f32) -> u32 {
         self.acc += dt;
         let mut n = 0;
-        while self.acc >= UPDATE_S {
-            self.acc -= UPDATE_S;
+        while self.acc >= period {
+            self.acc -= period;
             n += 1;
         }
         n
@@ -136,9 +163,9 @@ mod tests {
     }
 
     #[test]
-    fn the_update_is_10_ms_from_240_ticks_at_24_khz() {
-        assert!((UPDATE_S - 0.01).abs() < 1e-9);
-        assert!((TICK_HZ * f64::from(UPDATE_S) - 240.0).abs() < 1e-3);
+    fn the_update_is_10_5_ms_from_252_ticks_at_24_khz() {
+        assert!((UPDATE_S - 0.0105).abs() < 1e-9);
+        assert!((TICK_HZ * f64::from(UPDATE_S) - 252.0).abs() < 1e-3);
     }
 
     #[test]
@@ -150,7 +177,8 @@ mod tests {
         assert_eq!(updates_to(HORN, hs, hf), 104);
         assert_eq!(updates_to(ROTOR, rs, rf), 567);
         let secs = |n: u32| n as f32 * UPDATE_S;
-        assert!((secs(104) - 1.04).abs() < 1e-6 && (secs(567) - 5.67).abs() < 1e-5);
+        assert_eq!(UPDATE_TICKS, 252);
+        assert!((secs(104) - 1.092).abs() < 1e-6 && (secs(567) - 5.9535).abs() < 1e-5);
     }
 
     #[test]
@@ -183,7 +211,42 @@ mod tests {
     #[test]
     fn the_clock_counts_whole_updates() {
         let mut c = UpdateClock::default();
-        let n: u32 = (0..48_000).map(|_| c.advance(1.0 / 48_000.0)).sum();
+        let n: u32 = (0..48_000)
+            .map(|_| c.advance(1.0 / 48_000.0, UPDATE_S))
+            .sum();
+        assert!((95..=96).contains(&n), "{n}");
+        let mut c = UpdateClock::default();
+        let old = |_| c.advance(1.0 / 48_000.0, LEGACY_UPDATE_S);
+        let n: u32 = (0..48_000).map(old).sum();
         assert!((99..=100).contains(&n), "{n}");
+    }
+
+    /// The constructor of the rotor state block (`0xC01185C0..0xC0118650`): its follower
+    /// literal (a double) and the period it adds to the current time (`adds r2, r2, #240`).
+    #[test]
+    fn the_follower_and_period_are_the_constructor_literals() {
+        use super::super::vox_data::{arm_code_v166, code_word};
+        let Some(code) = arm_code_v166() else { return };
+        let (lo, hi) = (code_word(&code, 0x11_8320), code_word(&code, 0x11_8324));
+        let half = f64::from_bits(u64::from(hi) << 32 | u64::from(lo));
+        assert_eq!(half.to_bits(), FOLLOW_HALF.to_bits());
+        let adds = code_word(&code, 0x11_8604);
+        assert_eq!(adds & 0xFFFF_F000, 0xE292_2000, "adds r2, r2, #imm");
+        let period = (adds & 0xFF).rotate_right(2 * (adds >> 8 & 0xF));
+        assert_eq!(period, PERIOD_TICKS);
+    }
+
+    /// The tick rate is the argument of the timer set-up call `0xC005019C` at `0xC00699C0`.
+    #[test]
+    fn the_tick_rate_is_the_one_the_firmware_sets_up() {
+        use super::super::vox_data::{arm_code_v166, code_word};
+        let Some(code) = arm_code_v166() else { return };
+        let ldr = code_word(&code, 0x6_99B4);
+        assert_eq!(ldr & 0xFFFF_F000, 0xE59F_2000, "ldr r2, [pc, #imm]");
+        let at = 0x6_99B4 + 8 + (ldr & 0xFFF) as usize;
+        assert_eq!(f64::from(code_word(&code, at)), TICK_HZ);
+        let call = code_word(&code, 0x6_99C0);
+        let target = 0x6_99C0 + 8 + i64::from(((call << 8) as i32) >> 6);
+        assert_eq!((call >> 24, target), (0xEB, 0x5_019C));
     }
 }

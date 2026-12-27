@@ -1,6 +1,8 @@
 //! ADI libdsp routines: documented cycle counts, the CCES simulator and the model (bean `ns4-vhdf`).
 //!
-//! VERIFIED: `LIBDSP` pins, for seven libdsp routines built from the CCES 2.12.1 sources
+//! EMPIRICAL (the simulator columns are typed literals; to verify: commit the
+//! `sim_run.py` output and compare it in a test): `LIBDSP` pins, for seven libdsp routines built
+//! from the CCES 2.12.1 sources
 //! (`docs/research/sharc-seq/libdsp_cycles/`), the `EMUCLK` difference around one call on the
 //! CCES ADSP-21489 simulator (pass 1 cold, pass 2 warm, `sim_run.py`, output of the same `.dxe`),
 //! next to the figure ADI prints in the routine's own header (`SHARC/lib/src/libdsp_src/*.asm`,
@@ -26,7 +28,8 @@ struct Row {
     model_costed: u32,
 }
 
-/// VERIFIED: sim columns = `sim_run.py libdsp_cycles.dxe --count 14` on CCES 2.12.1 (ADSP-21489
+/// EMPIRICAL (see the module note for how to verify): sim columns = `sim_run.py libdsp_cycles.dxe
+/// --count 14` on CCES 2.12.1 (ADSP-21489
 /// simulator), `model` = this module's fixture run, `documented` = ADI header, as above. N = 100
 /// samples, `firf` 16 taps, `biquad` 2 sections, `cfft` 64 points.
 const LIBDSP: [Row; 7] = [
@@ -188,7 +191,7 @@ fn the_model_counts_fewer_cycles_than_the_simulator_on_every_routine() {
 #[test]
 fn the_model_reproduces_its_pinned_counts_when_the_local_fixture_exists() {
     let Some(words) = model_words() else {
-        eprintln!("libdsp fixture not present, skipped");
+        nord_testskip::skip("libdsp fixture not present, skipped");
         return;
     };
     assert_eq!(words.len(), 2 * LIBDSP.len());
@@ -223,7 +226,7 @@ fn the_costed_model_is_at_least_as_close_to_the_simulator_on_every_routine() {
 #[test]
 fn the_costed_model_reproduces_its_pinned_counts_when_the_local_fixture_exists() {
     let Some(words) = model_words_with(true) else {
-        eprintln!("libdsp fixture not present, skipped");
+        nord_testskip::skip("libdsp fixture not present, skipped");
         return;
     };
     for (i, r) in LIBDSP.iter().enumerate() {
