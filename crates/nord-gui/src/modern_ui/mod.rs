@@ -480,27 +480,33 @@ fn render_top_bar(
                     ACCENT_PIANO
                 },
             );
-            p.text(
-                egui::Pos2::new(id_rect.right() + 7.0, pill_rect.center().y),
-                egui::Align2::LEFT_CENTER,
+            // Split / Layer tag beside the chevron; the name is cut off before it. A wider pill
+            // would wrap the top bar in the plugin editor at its default width.
+            let tag = if state.split_active { "Split" } else { "Layer" };
+            let tag_w = 34.0;
+            let tag_rect = egui::Rect::from_min_size(
+                egui::Pos2::new(pill_rect.right() - 18.0 - tag_w, pill_rect.top() + 4.0),
+                Vec2::new(tag_w, 16.0),
+            );
+            let name_left = id_rect.right() + 7.0;
+            let mut name = egui::text::LayoutJob::simple_singleline(
                 format!("{dirty_prefix}{}", state.prog_title),
                 egui::FontId::proportional(11.0),
                 theme::text_primary(),
             );
-            // Subtle "Split / Layer" tag pill on right inside preset pill (matches HTML)
-            let tag_rect = egui::Rect::from_min_size(
-                egui::Pos2::new(pill_rect.right() - 80.0, pill_rect.top() + 4.0),
-                Vec2::new(60.0, 16.0),
+            name.wrap =
+                egui::text::TextWrapping::truncate_at_width(tag_rect.left() - 4.0 - name_left);
+            let name = p.layout_job(name);
+            p.galley(
+                egui::Pos2::new(name_left, pill_rect.center().y - name.size().y / 2.0),
+                name,
+                theme::text_primary(),
             );
             p.rect_filled(tag_rect, CornerRadius::same(8), theme::bg_surface_2());
             p.text(
                 tag_rect.center(),
                 egui::Align2::CENTER_CENTER,
-                if state.split_active {
-                    "Split / Layer"
-                } else {
-                    "Layer"
-                },
+                tag,
                 egui::FontId::proportional(8.5),
                 TEXT_MUTED,
             );
