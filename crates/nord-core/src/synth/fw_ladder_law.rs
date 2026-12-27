@@ -11,8 +11,8 @@
 //! The default engine feeds the ladder with the pole-matching `LadderCoefs::from_r` (host Hz =
 //! pole, ASSUMED) and multiplies the cutoff by the fitted type factor 0.8 (`p_type.rs`). This law
 //! replaces both: the Hz cutoff of the panel goes to the knob (`13.75 * 2^(knob / 12)`, VERIFIED
-//! within 0.6 % in `R`, `fw_cutoff_env.rs`), the knob to the ramp position, and the type factor is
-//! 1.0. Evidence and clip rescore: `docs/research/synth-filter-open-facts.md`.
+//! within 0.6 % in `R`, `base_coefficient_is_the_tan_of_the_semitone_cutoff`), the knob to the
+//! ramp position, and the type factor is 1.0. Evidence and clip rescore: `docs/research/synth-filter-open-facts.md`.
 
 use super::fw_cutoff_env::{fw_stage_r_of_knob, FW_CUTOFF_KNOB0_HZ, FW_STAGE_RATE_HZ};
 use super::fw_ladder_tables::ROW2;
@@ -22,7 +22,8 @@ pub const LADDER_KNOB_MAX: f32 = 117.0;
 
 /// Panel cutoff knob (semitones above 13.75 Hz) of a cutoff in Hz, clamped to `0..=117`.
 ///
-/// VERIFIED: inverse of `fw_cutoff_hz_of_knob` (17 oracle base knobs, `R` within 0.6 %).
+/// VERIFIED: inverse of `fw_cutoff_hz_of_knob` (oracle base knobs, test
+/// `ladder_knob_and_position_invert_the_oracle_coefficients`).
 #[inline]
 pub fn knob_of_hz(hz: f32) -> f32 {
     if !hz.is_finite() || hz <= FW_CUTOFF_KNOB0_HZ {
@@ -34,7 +35,7 @@ pub fn knob_of_hz(hz: f32) -> f32 {
 /// Cutoff position (`DM(-30)`, float `0..1`) the pass writes for a ladder layer at `hz`.
 ///
 /// VERIFIED (D207, 4 knobs on the 80s Sci-Fi ladder, `R` 0.186, 0.424, 0.591, 0.742 = the ramp at
-/// index `knob - 52`).
+/// index `knob - 52`; test `ladder_knob_and_position_invert_the_oracle_coefficients`).
 #[inline]
 pub fn ladder_position_of_hz(hz: f32) -> f32 {
     fw_stage_r_of_knob(knob_of_hz(hz), true)
