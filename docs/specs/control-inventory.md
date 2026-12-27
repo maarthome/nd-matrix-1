@@ -305,3 +305,16 @@ Layer Effects (isotropic crop mapping, `layout/effects.rs`): the effects crop (1
 GUI nudges that remain for the Layer Effects (`layout_tweaks.rs`, all at most 1.7 mm): MOD 1 / MOD 2 AMOUNT 1.0 mm left and the selectors 1.0 mm right (the A-PAN / FLANG names touch the AMOUNT numerals `8` `9`), MOD 2 knobs 1.0 mm down (the `4` `6` numerals touch the MOD 2 title), the Amp knob rows 1.65 mm down, TREBLE 0.6 mm left, the model button 0.8 mm up (the VAR legend touched the TREBLE `0`). Other differences from the real panel, beyond positions: the header tab now follows the plate (7c, plate change); the DELAY / COMP / REVERB ON LEDs now sit left of their rockers as printed; the FX FOCUS LED row (`fx.focus.leds`) was dropped in the plate change: one LED is drawn above each focus button; the real MST CLK / VARIATION / ANALOG / GLOBAL entries are small LEDs with a legend (the GUI draws legend text under the base control); COMP has no ACTIVE inventory id (the printed ACTIVE LED). The arrangement matches the real panel: MOD 1 / MOD 2 / AMP SIM/EQ stacked on the left, DELAY above COMP / REVERB on the right, selector LEDs between two columns of names (MOD 1 RM TREM A-PAN | A-WAH WAH PUMP, MOD 2 CHOR FLANG PHAS | VIBE ENS SPIN, AMP SMALL JC TWIN | TO ROTARY LP FILTER HP FILTER, REVERB ROOM BOOTH SPRING | STAGE HALL CATH; DELAY EFFECTS is CHOR VIBE ENS | FLAM SPACE).
 
 Program section (Program frame, boxes): the printed PROGRAM box holds only the eight buttons (x 5130..5738, y 1478..1826 px), not the OLED; MORPH ASSIGN and PRESET LIBRARY are real boxes, SPLIT / MST CLK / TRANSP are title tabs over bare controls (frame pads in `frames_table.rs` reproduce these). OLED measured 498 x 256 px = 59.5 x 30.6 mm at centre (5432, 1262) px. `layout_tweaks.rs` keeps only nudges of at most 4 px (1.7 mm) for the Program area.
+
+## 11. Modern UI coverage ratchet
+
+The bindings of sections 3 and 10 name a behaviour; they do not show that a user can reach it. `crates/nord-gui/tests/control_coverage.rs` checks that separately.
+
+| Item | Rule |
+|---|---|
+| Controls | Inventory entries, menu items (`menu:<id>`), Synth dial cells (`dial:<page>:<dial>:<label>`) and `gap:<id>` lines of `crates/nord-gui/data/inventory_gaps.tsv` |
+| Binding | A line of `crates/nord-gui/data/modern_controls.tsv`: id, file under `modern_ui/`, text at the widget or command site |
+| Baseline | `tools/control-baseline.txt` holds every control without a complete binding; `tools/check_controls.py --base` fails when it gains a line |
+| Limit | The test proves the text is in the non-test source, not that the control behaves like the hardware. Each new control still needs its own behaviour test |
+
+Decision: [D1804](../decisions/D1804-control-coverage-ratchet.md). The table of all controls is [research/control-coverage.md](../research/control-coverage.md) (2026-12-27: 466 controls, 246 full, 220 in the baseline).
