@@ -1,6 +1,7 @@
 //! The delay memory of the piano and synth FX units, which the ARM's PRU0 moves
-//! (`NS4_LLE_PRU_DELAY=1`, off by default; `docs/research/fx-delay-pru.md`,
-//! `docs/research/lle-pru-delay.md`).
+//! (`docs/research/fx-delay-pru.md`, `docs/research/lle-pru-delay.md`). `lle_engine_run` runs it
+//! by default with the firmware FX routing at the firmware pass rate and a booted ARM;
+//! `NS4_LLE_PRU_DELAY=0` opts out.
 //!
 //! Once per DSP frame (43,402 Hz, two frames a tone pass) the instrument moves two blocks over a
 //! serial port:
@@ -30,12 +31,15 @@ use crate::engine::LleEngine;
 use nord_sharc::core::Core;
 use ring::Ring;
 
-/// Environment switch (anything but `0`).
+/// Environment switch of the path.
 pub const ENV: &str = "NS4_LLE_PRU_DELAY";
 
-/// Whether a value of [`ENV`] turns the path on.
+/// Whether a value of [`ENV`] leaves the path on: on unless it is `0`, `false` or `off`.
 pub fn enabled(value: Option<&str>) -> bool {
-    value.is_some_and(|v| v != "0")
+    !matches!(
+        value.map(str::trim).map(str::to_ascii_lowercase).as_deref(),
+        Some("0" | "false" | "off")
+    )
 }
 
 /// VERIFIED (AM1808 map): PRU0 data and instruction RAM as the ARM writes them.
@@ -308,8 +312,8 @@ mod tests;
 #[cfg(test)]
 mod switch {
     #[test]
-    fn the_switch_is_off_without_a_value() {
-        assert!(!super::enabled(None) && !super::enabled(Some("0")));
-        assert!(super::enabled(Some("1")));
+    fn the_path_is_on_unless_opted_out() {
+        assert!(super::enabled(None) && super::enabled(Some("1")));
+        assert!(!super::enabled(Some("0")) && !super::enabled(Some(" Off ")));
     }
 }

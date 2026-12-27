@@ -151,12 +151,17 @@ fn the_fx_fir_is_on_by_default_when_both_fx_cores_are_loaded() {
 }
 
 #[test]
-fn the_pru_delay_path_needs_the_firmware_rate() {
-    assert_eq!(pru_wanted(None, None, false), Ok(false));
-    assert_eq!(pru_wanted(Some("1"), Some("1"), true), Ok(true));
-    assert_eq!(pru_wanted(Some("1"), None, true), Ok(true));
-    assert!(pru_wanted(Some("1"), Some("0"), true).is_err());
-    assert!(pru_wanted(Some("1"), Some("1"), false).is_err());
+fn the_pru_delay_path_is_the_default_where_it_can_run() {
+    assert_eq!(pru_wanted(None, None, true, true), Ok(true));
+    // the default stays off where the path cannot run, without an error
+    assert_eq!(pru_wanted(None, None, false, true), Ok(false));
+    assert_eq!(pru_wanted(None, Some("0"), true, true), Ok(false));
+    assert_eq!(pru_wanted(None, None, true, false), Ok(false));
+    assert_eq!(pru_wanted(Some("0"), None, true, true), Ok(false));
+    // by name it is refused without the routing and rate
+    assert_eq!(pru_wanted(Some("1"), None, true, false), Ok(true));
+    assert!(pru_wanted(Some("1"), Some("0"), true, true).is_err());
+    assert!(pru_wanted(Some("1"), None, false, true).is_err());
 }
 
 /// The binary runs the pedal settle for a `--cc` hold pedal and for nothing else. Needs the local

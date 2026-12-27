@@ -7,9 +7,10 @@ use nord_core::cbin::{FxDecoded, ProgramDecoded};
 /// EMPIRICAL: `Amp` mode "To Rotary" (`amp_type_new & 15`). The piano oracle configuration loads
 /// no rotary, and `Rotor Clav` and `Rotor EP` are silent there with only this block on.
 const TO_ROTARY: u8 = 7;
-/// EMPIRICAL: a `Delay` mix at the top mutes the dry signal (`(2 - v / 64)^2`) and the oracle
-/// renders no echo (`J3 Super Sawz`, `DistantGrand`, `RoomUpright Whl`): PRU0, which moves the
-/// delay memory of piano and synth units (`fx-delay-pru.md`), is not emulated (ASSUMED cause).
+/// EMPIRICAL: a `Delay` mix at the top mutes the dry signal (`(2 - v / 64)^2`), so the oracle
+/// renders no echo where PRU0, which moves the delay memory of piano and synth units
+/// (`fx-delay-pru.md`), does not run: the piano bus tap configuration, or `NS4_LLE_PRU_DELAY=0`
+/// (`lle_census_metrics.py` drops the flag where the path ran).
 const FULL_WET: f32 = 126.5 / 127.0;
 
 fn any_on(

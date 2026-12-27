@@ -145,18 +145,30 @@ struct Outcome {
     ran: tiers::Ran,
 }
 
-/// Whether `NS4_LLE_PRU_DELAY` (value `env`) asks for the PRU0 delay path. The PRU runs once per
-/// tone pass, so the FX cores must too: firmware routing at the firmware pass rate.
-fn pru_wanted(env: Option<&str>, rate: Option<&str>, fw_routing: bool) -> Result<bool, String> {
-    let on = nord_lle::pru::enabled(env);
-    if on && !(fw_routing && nord_lle::fw_route::rate::enabled(rate)) {
+/// Whether the run gets the PRU0 delay path (`NS4_LLE_PRU_DELAY`, value `env`). The PRU runs once
+/// per tone pass, so the FX cores must too: firmware routing at the firmware pass rate. There it is
+/// on by default when the run `can` feed it (a booted ARM and both FX cores); `0` opts out. By
+/// name it is refused without the routing and rate.
+fn pru_wanted(
+    env: Option<&str>,
+    rate: Option<&str>,
+    fw_routing: bool,
+    can: bool,
+) -> Result<bool, String> {
+    let paced = fw_routing && nord_lle::fw_route::rate::enabled(rate);
+    if !nord_lle::pru::enabled(env) {
+        return Ok(false);
+    }
+    if env.is_none() {
+        return Ok(paced && can);
+    }
+    if !paced {
         return Err(format!(
-            "{} needs --fx-routing firmware and {}=1",
-            nord_lle::pru::ENV,
-            nord_lle::fw_route::rate::FX_FW_RATE_ENV
+            "{} needs --fx-routing firmware at the firmware FX pass rate",
+            nord_lle::pru::ENV
         ));
     }
-    Ok(on)
+    Ok(true)
 }
 
 /// Whether the run gets the FX chip's FIR0: by default when both FX cores are loaded
@@ -332,12 +344,14 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
             nord_lle::fx_fir::ENV
         );
     }
+    let pru = std::env::var(nord_lle::pru::ENV).ok();
     if pru_wanted(
-        std::env::var(nord_lle::pru::ENV).ok().as_deref(),
+        pru.as_deref().filter(|v| !v.is_empty()),
         std::env::var(nord_lle::fw_route::rate::FX_FW_RATE_ENV)
             .ok()
             .as_deref(),
         a.fw_routing,
+        !a.no_arm && ["fx1", "fx2"].iter().all(|n| names.iter().any(|x| x == n)),
     )? {
         e.set_pru_delay()?;
         let _ = writeln!(out, "PRU0 delay memory path ({})", nord_lle::pru::ENV);

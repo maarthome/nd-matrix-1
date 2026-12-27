@@ -35,7 +35,7 @@ Not ported outside the audio engine: host parameters for synth, organ and piano 
 |---|---|---|
 | Piano tap is a unity stand-in before the SMP post stage | Piano release, Wah, comp and amp cannot be judged; four SMP gate words never re-open | `ns4-d83b`; `--smp-gates` / `--piano-post-stage` hold the gates open |
 | Native LP24 / HP24 amp on synth units is an octave low (found by the oracle at the firmware FX rate, now its default; `NS4_LLE_FX_FW_RATE=0` opts out) | HP24 / LP24 synth programs read 7 to 10 dB apart | Native port runs the pair at `F`, synth units run at `2F` ([lle-fx-defaults](lle-fx-defaults.md)); not fixed |
-| Synth Amp Sim images; full-wet delay gives no echo | Wrong synth FX outliers | the Amp images run by default (`NS4_LLE_FX_FIR=0` opts out, [lle-fx-defaults](lle-fx-defaults.md) s2); PRU0 delay is opt-in `NS4_LLE_PRU_DELAY=1` (#1574, `ns4-orcl`). With it J3 Super Sawz sounds (score 2.4); RoomUpright Whl and DistantGrand stay silent (section 5) |
+| Synth Amp Sim images; full-wet delay gives no echo | Wrong synth FX outliers | the Amp images run by default (`NS4_LLE_FX_FIR=0` opts out, [lle-fx-defaults](lle-fx-defaults.md) s2); the PRU0 delay path runs by default (`NS4_LLE_PRU_DELAY=0` opts out, `ns4-orcl`) and J3 Super Sawz sounds (score 2.4); RoomUpright Whl and DistantGrand (piano) stay silent unless run with `--piano-post-stage` (stand-in, opt-in) |
 | 9 to 18 kHz on the firmware routing (was: native synth 26 dB, sample 22 dB under) | Mostly harness, fixed. Saw, pulse and triangle: native takes twice the firmware's increment, opt-in `--synth-osc-stage-rate`. Other waves and the organ not attributed | [synth-osc-stage-rate](synth-osc-stage-rate.md) |
 | One stand-in sample serves all sample layers | Sample rows unreliable | `ns4-jejc` |
 | The synth tap never releases (it reads ahead of the amp envelope, ASSUMED) | Release checks need the firmware routing. The dropped pedal near tick 20,190 is fixed (startup read of the pedal jack) | [lle-pedal-jack](lle-pedal-jack.md) |
@@ -166,8 +166,8 @@ The 14 unknown: Dramatic Opening (the synth set takes 14.1 to 3.3; free-running 
 | Program | Cause |
 |---|---|
 | Rotor Clav, Rotor EP | LLE configuration: the post-stage run has no To Rotary. In the like-for-like run they score 1.5 and 1.3 |
-| J3 Super Sawz | LLE: needs `NS4_LLE_PRU_DELAY=1` (then 2.4) |
-| RoomUpright Whl, DistantGrand | LLE, unknown: full-wet delay, silent with the PRU0 path too |
+| J3 Super Sawz | LLE: the PRU0 path was off in this run. It is on by default since D1748 (then 2.4) |
+| RoomUpright Whl, DistantGrand | LLE: full-wet delay of a piano; the piano bus tap configuration has no PRU path. With `--piano-post-stage` they score 1.80 and 1.23 ([lle-fx-defaults](lle-fx-defaults.md) s3) |
 
 ## Implications
 
