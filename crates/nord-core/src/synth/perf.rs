@@ -29,7 +29,7 @@ pub(super) fn accent_law_velocity(velocity: u8) -> u8 {
 /// Plain gate (Pattern off): the `E` code (4 eighths) on every step.
 /// VERIFIED: with the firmware gate (default, D168) `E` lasts 2/3 of the step, measured on 53 ARM
 /// layers (`docs/research/arp-gate-flag-trace.md`). ASSUMED (legacy gate only): 50 % duty.
-/// Check: `plain_arpeggio_gate_lasts_two_thirds_of_a_step_with_the_firmware_gate`.
+/// Check: `firmware_gate_mode_is_open_two_thirds_of_a_step` (Gate mode, Pattern off).
 const PLAIN_GATE_EIGHTHS: u8 = 4;
 
 /// Time constant of the firmware gate smoother, seconds; ENV does not change it.
