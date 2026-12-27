@@ -368,8 +368,6 @@ mod tests {
         h
     }
 
-    /// The dry gain word of the B3 install state the ARM leaves (`b3-fw-install-delta.csv` over
-    /// the DM image of the OS update file) is the constant. Needs that file.
     /// Key 106 on the 5 1/3' drawbar: the ARM keeps wheel 89, the earlier rule took 77.
     #[test]
     fn the_top_fold_switch_moves_the_top_partials_an_octave() {
@@ -392,6 +390,8 @@ mod tests {
         assert!(old[77] > 0.0 && old[89] == 0.0);
     }
 
+    /// The dry gain word of the B3 install state the ARM leaves (`b3-fw-install-delta.csv` over
+    /// the DM image of the OS update file) is the constant. Needs that file.
     #[test]
     fn the_dry_gain_is_the_installed_word() {
         use crate::organ::b3_bass_fw::{real_image, Machine, B3_INSTALL_DELTA};

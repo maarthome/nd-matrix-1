@@ -1,7 +1,7 @@
 ### D1883. The top B3 partials fold as the ARM folds them
 
-- **Status:** accepted 2026-12-26
-- **Decided by:** the repo owner's standing instruction to fix a value the firmware proves wrong, under the default-change rule, relayed by the coordinating session.
+- **Status:** accepted 2026-12-27
+- **Decided by:** the repo owner, who approved this pull request on 2026-12-27: "I approve 1883" (translated from Portuguese).
 - **Context:** the re-check of the B3 `VERIFIED` tags found two rules the firmware contradicts (OS v1.66). (1) `fold_wheel` folded a partial down once it passed wheel 88, a bound read from 24 captured keys with four footages. The ARM key-down keeps its window words in slots 0..78, wheels 12..90: `b3-fw-keys.csv` holds them for keys 24..108 and nine footages, and the port that uses those positions writes what the ARM writes, byte for byte. (2) The percussion table gave no weight to a key whose window word `key - 24 [+ 7]` fell outside 0..78. The ARM writes one for every key 21..108 and both harmonics, at that index folded by octaves, with the key's own weight (`tools/arm_organ_perc.py --settle 300`; the earlier capture looked only at the unfolded word).
 - **Decision:** fold at wheel 90, and fold the percussion word into the window, on the weight path, the percussion partial and the 3rd harmonic of the processor stage. On by default. `--legacy-b3-top-fold` and `--legacy-all` restore the old rules (`OrganLayer::set_b3_top_fold`).
 - **Why:** the firmware is the reference. Tests: `b3_keys::tests::fold_matches_the_arm_positions_of_every_key_and_footage` (765 pairs, the old bound misses 28), `b3_perc_weights::tests::every_key_writes_the_word_the_arm_writes` and `every_key_sends_the_weight_the_arm_sends` (176 words; the old rule is silent on 22).
