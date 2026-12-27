@@ -123,6 +123,8 @@ mod tests_run_switches_survive;
 #[cfg(test)]
 mod tests_sample_layers;
 #[cfg(test)]
+mod tests_triple_pedal;
+#[cfg(test)]
 mod tests_wah_pedal;
 mod undo;
 mod undo_ops;
