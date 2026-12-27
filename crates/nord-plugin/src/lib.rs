@@ -14,6 +14,8 @@ pub mod aux_pedal_params;
 mod core_sync;
 pub mod editor;
 #[cfg(test)]
+mod env_rearm_tests;
+#[cfg(test)]
 mod firmware_defaults_tests;
 pub mod firmware_params;
 pub mod fx_extra_params;
@@ -60,6 +62,8 @@ pub mod program_params;
 mod reset_ped_pos_tests;
 #[cfg(test)]
 mod reset_tests;
+#[cfg(test)]
+mod restored_source_tests;
 pub mod saved_sound;
 pub mod settings_params;
 pub mod shared_sounds;
