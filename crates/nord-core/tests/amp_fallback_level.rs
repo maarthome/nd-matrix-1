@@ -60,7 +60,8 @@ const TARGETS: [Row; 7] = [
 /// Drives of the low and mid register case.
 const LOW_DRIVES: [f32; 4] = [0.0, 0.2, 0.7, 1.0];
 /// Its signals: single tones at 0.2 (-17 dBFS RMS) and a bass register chord.
-const LOW_SIGNALS: [(&str, fn(f32) -> f32); 7] = [
+type Signal = (&'static str, fn(f32) -> f32);
+const LOW_SIGNALS: [Signal; 7] = [
     ("55 Hz", |t| 0.2 * (TAU * 55.0 * t).sin()),
     ("82 Hz", |t| 0.2 * (TAU * 82.4 * t).sin()),
     ("110 Hz", |t| 0.2 * (TAU * 110.0 * t).sin()),
@@ -224,7 +225,7 @@ fn check() {
 
 fn check_low() {
     let with_file = loaded_after_a_chain();
-    // measured: LOW_MEASURED
+    // measured: 0.0 dB with the file (rounded targets), 3.6 dB worst without it
     let tolerance = if with_file { 0.1 } else { 6.0 };
     let print = std::env::var_os("NS4_LEVEL_PRINT").is_some();
     let mut failed = Vec::new();
