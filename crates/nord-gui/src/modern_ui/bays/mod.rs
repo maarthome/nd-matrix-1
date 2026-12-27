@@ -3,6 +3,7 @@
 
 mod effects;
 pub(super) mod header;
+pub mod layer_clipboard;
 mod layer_controls;
 mod organ;
 mod piano;

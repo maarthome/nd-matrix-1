@@ -13,6 +13,7 @@ use crate::modern_ui::theme::{
 use crate::modern_ui::widgets::{close_icon_button, modern_select};
 use crate::os_update_panel::OsUpdatePanel;
 use crate::panel::ui_state::MenuUi;
+use crate::panel::FwMessage;
 use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 use nord_panel::menus::{self as panel_menus, ItemKind, Menu as PanelMenu, Value as MenuValue};
 
@@ -1298,7 +1299,13 @@ fn confirm_button(ui: &mut Ui, id: &'static str) -> bool {
     let armed = ui
         .data(|d| d.get_temp::<f64>(key))
         .is_some_and(|t| now - t < 5.0);
-    let label = if armed { "Confirm?" } else { "Run" };
+    // Reset all settings asks with the firmware's words (`fw_messages.rs`).
+    let ask = if id == RESET_ALL {
+        FwMessage::AreYouSure.text()
+    } else {
+        "Confirm?"
+    };
+    let label = if armed { ask } else { "Run" };
     if !action_button(ui, label).clicked() {
         return false;
     }
@@ -1424,7 +1431,13 @@ mod tests {
         assert!(rx.try_recv().is_err(), "the first press only arms");
         let item = panel_menus::find_item("system.2.transpose").unwrap();
         assert_eq!(menu.value(&item), MenuValue::Int(5));
-        page(&ctx, PanelMenu::System, &mut menu, &audio, Some("Confirm?"));
+        page(
+            &ctx,
+            PanelMenu::System,
+            &mut menu,
+            &audio,
+            Some("Are you sure?"),
+        );
         assert_eq!(menu.value(&item), MenuValue::Int(0));
         assert!(rx.try_iter().any(|c| matches!(
             c,

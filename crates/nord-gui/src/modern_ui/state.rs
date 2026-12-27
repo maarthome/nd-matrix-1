@@ -188,6 +188,9 @@ pub struct ModernUiState {
     /// The B / C views before the last preset, for an Undo of it (`preset_undo.rs`).
     pub views_before_preset: Option<super::preset_undo::ViewsBefore>,
     pub piano_view_b: super::layer_views::PianoView,
+    /// The copied layer, and the layers before the last Paste or Swap (`layer_clipboard`).
+    pub layer_clip: Option<super::bays::layer_clipboard::LayerClipboard>,
+    pub layer_undo: Option<super::bays::layer_clipboard::LayerUndo>,
 
     // Synth Env / LFO / Arp extras
     /// Layer A's pattern; B and C keep theirs in `synth_view`.
@@ -307,6 +310,8 @@ impl ModernUiState {
             organ_view_b: super::layer_views::OrganView::default(),
             views_before_preset: None,
             piano_view_b: super::layer_views::PianoView::default(),
+            layer_clip: None,
+            layer_undo: None,
             arp_pattern: Default::default(),
             arp_run: false,
             arp_mode: nord_core::synth_types::ArpMode::Up,

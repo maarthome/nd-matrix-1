@@ -804,6 +804,7 @@ pub fn render_synth_bay(
     } else {
         modern.synth_view[sf - 1] = v;
     }
+    super::layer_clipboard::run_pending(ui.ctx(), state, modern, audio);
 }
 
 #[cfg(test)]
