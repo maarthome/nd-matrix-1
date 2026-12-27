@@ -453,6 +453,9 @@ pub struct FirmwareOptions {
     /// percussion partial on the `B3Wheels` path (`organ/b3_perc_weights.rs`; needs
     /// `NS4_WAVE_TABLES`).
     pub b3_percussion_weights: Option<bool>,
+    /// `--sample-voice-eq on|off` (on by default with a readable OS update file, `None` = leave
+    /// the layers alone): the firmware's per-voice sample EQ (`render_opts_sample_eq.rs`).
+    pub sample_voice_eq: Option<bool>,
     /// `--vox-vibrato-program on|off` (`None` leaves the engine; on by default, D1314a): a Vox layer takes its vibrato depth from the
     /// program's Vox vibrato type, not the B3 type (`engine/vox_vibrato.rs`, D1089).
     pub vox_vibrato_program: Option<bool>,
@@ -678,7 +681,8 @@ pub struct FirmwareOptions {
     /// `--piano-smp-ring`: `PianoLayer::smp_ring_scale`, the SMP ring float scale (OQ20 measurement
     /// mode, see `render_opts_piano_ring`; opt-in).
     pub piano_smp_ring: bool,
-    /// `--sample-loop-fw`: `SynthLayer::sample_loop_fw`, see `render_opts_sample_loop` (opt-in).
+    /// `SynthLayer::sample_loop_fw`, see `render_opts_sample_loop` (default since D1769;
+    /// `--legacy-sample-loop` and `--legacy-all` turn it off).
     pub sample_loop_fw: bool,
     /// `--sample-string-release`: `SynthLayer::sample_string_release`, see
     /// `render_opts_string_release` (opt-in).
@@ -969,11 +973,18 @@ pub struct FirmwareOptions {
     /// ASSUMED ratio rule. On by default; `ratio` (and `--legacy-all`) selects the old rule.
     /// Checked by `tools/arm_sy_kernel_rule.py`.
     pub sample_kernel_key: bool,
-    /// `--sample-pitch fw|equal`: the `SAMPLES` oscillator step follows the firmware (the voice
-    /// cores' `FPACK` pitch entry and the ARM zone word, `sinc::step_join`; VERIFIED entry and
-    /// law, root and sample-rate fields ASSUMED). Off by default.
+    /// `--sample-pitch fw|equal`: the `SAMPLES` oscillator takes its zone, step, kernel key,
+    /// fine tune, Fast Atk start and glide / vibrato / Legato pitch from the firmware (VERIFIED,
+    /// `docs/research/sample-pitch-census.md`). Default since D1769; `equal`,
+    /// `--legacy-sample-pitch` and `--legacy-all` restore equal temperament.
     /// Checked by `tests::step_join_matches_the_oracle_for_the_nine_notes`.
     pub sample_pitch_fw: bool,
+    /// `--sample-unison-fw`: `SynthLayer::sample_unison_fw`, Unison on the sample's neighbouring
+    /// zones. Opt-in: the output side and the slot change are ASSUMED. Needs `sample_pitch_fw`.
+    pub sample_unison_fw: bool,
+    /// `--sample-octave-slots-fw`: `SynthLayer::sample_slots_fw`, Mono / Legato sample voices move
+    /// between four octave zones. Opt-in: the crossfade is ASSUMED. Needs `sample_pitch_fw`.
+    pub sample_slots_fw: bool,
     /// `--sample-deemphasis`: the `SAMPLES` oscillator plays each stroke through the SY unpacker's
     /// 1-pole tail filter (`cbin::sample_tail`, VERIFIED; D1317). On by default since D1314b.
     /// Checked by `tests::the_pairs_are_the_arm_literal_pool`.
@@ -1036,6 +1047,7 @@ impl Default for FirmwareOptions {
             b3_wheel_law: None,
             b3_key_weights: None,
             b3_percussion_weights: None,
+            sample_voice_eq: None,
             pipe_steps: None,
             vox_vibrato_program: Some(true),
             vox_key_queue: None,
@@ -1100,7 +1112,7 @@ impl Default for FirmwareOptions {
             piano_fx1: true,
             piano_fx1_front: false,
             piano_smp_ring: false,
-            sample_loop_fw: false,
+            sample_loop_fw: true,
             sample_string_release: false,
             piano_layer_law: true,
             fx_defaults: false,
@@ -1184,7 +1196,9 @@ impl Default for FirmwareOptions {
             synth_fw_fm: true,
             synth_fm_phases: false,
             sample_kernel_key: true,
-            sample_pitch_fw: false,
+            sample_pitch_fw: true,
+            sample_unison_fw: false,
+            sample_slots_fw: false,
             sample_deemphasis: true,
             synth_velocity_fw: true,
             firmware_routing: true,
@@ -1317,6 +1331,8 @@ impl FirmwareOptions {
             piano_key_up: false,
             piano_hold_decay: false,
             sample_deemphasis: false,
+            sample_pitch_fw: false,
+            sample_loop_fw: false,
             pipe2_wave: Some(false),
             sample_kernel_key: false,
             firmware_routing: false,
@@ -1339,6 +1355,7 @@ impl FirmwareOptions {
             b3_wheel_law: None,
             b3_key_weights: None,
             b3_percussion_weights: None,
+            sample_voice_eq: None,
             pipe_steps: None,
             vox_vibrato_program: Some(true),
             vox_key_queue: None,
@@ -1404,7 +1421,7 @@ impl FirmwareOptions {
             piano_fx1: true,
             piano_fx1_front: false,
             piano_smp_ring: false,
-            sample_loop_fw: false,
+            sample_loop_fw: true,
             sample_string_release: false,
             piano_layer_law: true,
             fx_defaults: false,
@@ -1488,7 +1505,9 @@ impl FirmwareOptions {
             synth_fw_fm: true,
             synth_fm_phases: false,
             sample_kernel_key: true,
-            sample_pitch_fw: false,
+            sample_pitch_fw: true,
+            sample_unison_fw: false,
+            sample_slots_fw: false,
             sample_deemphasis: true,
             synth_velocity_fw: true,
             firmware_routing: true,
@@ -1583,6 +1602,23 @@ impl FirmwareOptions {
                         Ok(true)
                     )
                 },
+            );
+        }
+        if let Some(v) = value("--sample-voice-eq") {
+            o.sample_voice_eq = Some(parse_on_off("--sample-voice-eq", v)?);
+            if o.sample_voice_eq == Some(true) && !crate::synth::sample_eq_status()? {
+                return Err(
+                    "--sample-voice-eq on needs NS4_WAVE_TABLES (an OS update file)".into(),
+                );
+            }
+        } else if has("--sample-voice-eq") {
+            return Err("--sample-voice-eq needs on or off".into());
+        }
+        if o.sample_voice_eq.is_none() {
+            o.sample_voice_eq = crate::render_opts_sample_eq::default_sample_voice_eq(
+                has("--legacy-all"),
+                wave_tables_env,
+                || matches!(crate::synth::sample_eq_status(), Ok(true)),
             );
         }
         if let Some(v) = value("--b3-percussion-weights") {
@@ -1834,6 +1870,9 @@ impl FirmwareOptions {
         o.piano_chain_scale |= has("--firmware-piano-chain");
         o.piano_smp_ring |= has("--piano-smp-ring");
         o.sample_loop_fw |= has("--sample-loop-fw");
+        if has("--legacy-sample-loop") {
+            o.sample_loop_fw = false;
+        }
         o.sample_string_release |= has("--sample-string-release");
         o.piano_layer_law |= has("--firmware-piano-layer-law");
         if has("--legacy-piano-layer-law") {
@@ -2067,9 +2106,14 @@ impl FirmwareOptions {
         if let Some(v) = value("--sample-kernel") {
             o.sample_kernel_key = parse_sample_kernel(v)?;
         }
+        if has("--legacy-sample-pitch") {
+            o.sample_pitch_fw = false;
+        }
         if let Some(v) = value("--sample-pitch") {
             o.sample_pitch_fw = parse_sample_pitch(v)?;
         }
+        o.sample_unison_fw |= has("--sample-unison-fw");
+        o.sample_slots_fw |= has("--sample-octave-slots-fw");
         o.sample_deemphasis |= has("--sample-deemphasis");
         o.firmware_routing |= has("--firmware-routing");
         if has("--legacy-routing") {
@@ -2303,6 +2347,7 @@ impl FirmwareOptions {
         crate::render_opts_piano_fx1::apply_piano_fx1_front(engine, self.piano_fx1_front);
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
+        crate::render_opts_sample_eq::apply_sample_voice_eq(engine, self.sample_voice_eq);
         crate::render_opts_string_release::apply_string_release(engine, self.sample_string_release);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
         engine.piano_b.firmware_layer_law = self.piano_layer_law;
@@ -2510,6 +2555,7 @@ impl FirmwareOptions {
         crate::render_opts_piano_fx1::apply_piano_fx1_front(engine, self.piano_fx1_front);
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
+        crate::render_opts_sample_eq::apply_sample_voice_eq(engine, self.sample_voice_eq);
         crate::render_opts_string_release::apply_string_release(engine, self.sample_string_release);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
         engine.piano_b.firmware_layer_law = self.piano_layer_law;
@@ -2697,6 +2743,14 @@ impl FirmwareOptions {
         engine.synth_a.sample_pitch_fw = self.sample_pitch_fw;
         engine.synth_b.sample_pitch_fw = self.sample_pitch_fw;
         engine.synth_c.sample_pitch_fw = self.sample_pitch_fw;
+        for s in [
+            &mut engine.synth_a,
+            &mut engine.synth_b,
+            &mut engine.synth_c,
+        ] {
+            s.sample_unison_fw = self.sample_unison_fw;
+            s.sample_slots_fw = self.sample_slots_fw;
+        }
         engine.synth_a.sample_deemphasis = self.sample_deemphasis;
         engine.synth_b.sample_deemphasis = self.sample_deemphasis;
         engine.synth_c.sample_deemphasis = self.sample_deemphasis;
@@ -3213,8 +3267,11 @@ impl FirmwareOptions {
         if self.piano_smp_ring {
             parts.push("piano-smp-ring".into());
         }
-        if self.sample_loop_fw {
-            parts.push("sample-loop-fw".into());
+        if !self.sample_loop_fw {
+            parts.push("legacy-sample-loop".into());
+        }
+        if let Some(on) = self.sample_voice_eq {
+            parts.push(format!("sample-voice-eq={}", if on { "on" } else { "off" }));
         }
         if self.sample_string_release {
             parts.push("sample-string-release".into());
@@ -3397,8 +3454,14 @@ impl FirmwareOptions {
         if !self.sample_kernel_key {
             parts.push("sample-kernel=ratio".into());
         }
-        if self.sample_pitch_fw {
-            parts.push("sample-pitch=fw".into());
+        if !self.sample_pitch_fw {
+            parts.push("sample-pitch=equal".into());
+        }
+        if self.sample_unison_fw {
+            parts.push("sample-unison-fw".into());
+        }
+        if self.sample_slots_fw {
+            parts.push("sample-octave-slots-fw".into());
         }
         if self.legacy_pump {
             parts.push("legacy-pump".into());
@@ -4087,17 +4150,42 @@ mod tests {
     }
 
     #[test]
-    fn sample_pitch_flag_selects_the_firmware_exponent_law_on_every_layer() {
-        assert!(!FirmwareOptions::default().sample_pitch_fw);
-        let o = FirmwareOptions::from_args(&["--sample-pitch".into(), "fw".into()]).unwrap();
-        assert!(o.sample_pitch_fw && o.summary().contains("sample-pitch=fw"));
+    fn firmware_sample_pitch_is_the_default_and_the_assumed_parts_stay_opt_in() {
+        let on = |e: &Stage4Engine, f: fn(&crate::synth::SynthLayer) -> bool| {
+            [f(&e.synth_a), f(&e.synth_b), f(&e.synth_c)]
+        };
+        let d = FirmwareOptions::default();
+        assert!(d.sample_pitch_fw && !d.sample_unison_fw && !d.sample_slots_fw);
+        let all = FirmwareOptions::firmware_all();
+        assert!(all.sample_pitch_fw && all.sample_loop_fw);
+        assert!(!all.sample_unison_fw && !all.sample_slots_fw);
         let mut e = Stage4Engine::new(48_000.0);
+        assert_eq!(on(&e, |s| s.sample_pitch_fw), [true; 3], "engine default");
+        assert_eq!(on(&e, |s| s.sample_unison_fw), [false; 3]);
+        assert_eq!(on(&e, |s| s.sample_slots_fw), [false; 3]);
+        for args in [
+            &["--sample-pitch", "equal"][..],
+            &["--legacy-sample-pitch"],
+            &["--legacy-all"],
+        ] {
+            let args: Vec<String> = args.iter().map(|s| s.to_string()).collect();
+            let o = FirmwareOptions::from_args(&args).unwrap();
+            assert!(!o.sample_pitch_fw, "{args:?}");
+            assert!(o.summary().contains("sample-pitch=equal"), "{args:?}");
+            o.apply_to(&mut e);
+            assert_eq!(on(&e, |s| s.sample_pitch_fw), [false; 3], "{args:?}");
+            FirmwareOptions::default().apply_exact(&mut e);
+            assert_eq!(on(&e, |s| s.sample_pitch_fw), [true; 3]);
+        }
+        let args = ["--sample-unison-fw", "--sample-octave-slots-fw"].map(String::from);
+        let o = FirmwareOptions::from_args(&args).unwrap();
+        assert!(o.summary().contains("sample-unison-fw"));
+        assert!(o.summary().contains("sample-octave-slots-fw"));
         o.apply_to(&mut e);
-        assert!(
-            e.synth_a.sample_pitch_fw && e.synth_b.sample_pitch_fw && e.synth_c.sample_pitch_fw
-        );
-        let r = FirmwareOptions::from_args(&["--sample-pitch".into(), "equal".into()]).unwrap();
-        assert!(!r.sample_pitch_fw);
+        assert_eq!(on(&e, |s| s.sample_unison_fw), [true; 3]);
+        assert_eq!(on(&e, |s| s.sample_slots_fw), [true; 3]);
+        let back = ["--legacy-all", "--sample-pitch", "fw"].map(String::from);
+        assert!(FirmwareOptions::from_args(&back).unwrap().sample_pitch_fw);
         assert!(parse_sample_pitch("bogus").is_err());
     }
 

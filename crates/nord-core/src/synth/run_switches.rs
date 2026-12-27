@@ -92,8 +92,11 @@ impl SynthLayer {
         self.sample_zone_fw = old.sample_zone_fw;
         self.cut_on_sound_change = old.cut_on_sound_change;
         self.sample_pitch_fw = old.sample_pitch_fw;
+        self.sample_unison_fw = old.sample_unison_fw;
+        self.sample_slots_fw = old.sample_slots_fw;
         self.sample_deemphasis = old.sample_deemphasis;
         self.sample_loop_fw = old.sample_loop_fw;
+        self.keep_sample_voice_eq(old);
         self.sample_string_release = old.sample_string_release;
         self.firmware_velocity = old.firmware_velocity;
     }
@@ -107,16 +110,19 @@ mod tests {
     fn switches_move_over_and_the_sound_does_not() {
         let mut old = SynthLayer::new(48_000.0);
         old.fw_ladder_rate = true;
-        old.sample_pitch_fw = true;
+        old.sample_pitch_fw = false;
+        old.sample_unison_fw = true;
+        old.sample_slots_fw = true;
         old.sample_deemphasis = true;
-        old.sample_loop_fw = true;
+        old.sample_loop_fw = false;
         old.sample_string_release = true;
         old.cutoff_hz = 777.0;
         let mut fresh = SynthLayer::new(48_000.0);
         let cutoff = fresh.cutoff_hz;
         fresh.keep_run_switches(&old);
-        assert!(fresh.fw_ladder_rate && fresh.sample_pitch_fw && fresh.sample_deemphasis);
-        assert!(fresh.sample_loop_fw && fresh.sample_string_release);
+        assert!(fresh.fw_ladder_rate && !fresh.sample_pitch_fw && fresh.sample_deemphasis);
+        assert!(!fresh.sample_loop_fw && fresh.sample_unison_fw && fresh.sample_slots_fw);
+        assert!(fresh.sample_string_release);
         assert_eq!(fresh.cutoff_hz, cutoff);
     }
 }
