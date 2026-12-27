@@ -14,8 +14,9 @@ See `docs/research/arp-late-key.md`.
 (`crates/nord-core/src/synth/arp_late_key.csv`): the window the listener stores, its strict edge,
 the outcome per setup, and what the late step plays. It exits 1 on a difference.
 
-v1.66 addresses (`arm_layout.bind` translates them on another OS version). Only numbers are
-printed. The image and the program stay local (D20, D128).
+v1.66 only: `KEY_ADD` and `LATE_SELECT_RETURN` are not in the v1.66 to v1.68 address table, so
+`arm_layout.bind` would not move them (on v1.68 they are `0xC01DCC40` and `0xC01DCDA0`, read from
+the listing). Only numbers are printed. The image and the program stay local (D20, D128).
 """
 
 from __future__ import annotations

@@ -15,7 +15,7 @@ Yes. It is explicit ARM code.
 | Selector call of that path | returns to `0xC01DCE64` | `0xC01DCDA0` | the selector of [arp-step-law](arp-step-law.md), on the step the listener last stored | VERIFIED (listing) |
 
 - **Unit:** ticks of the 24 kHz counter `0x80001DC0`. `0xF0` = 240 ticks = **10.000 ms**, whatever the step length or tempo.
-- **Edge:** the comparison is strict. A key handled 239 ticks after the step plays it, one handled at 240 does not.
+- **Edge:** the comparison is strict. A key handled 239 ticks after the step plays it, one handled at 240 does not (VERIFIED from the listing only; the runs bracket the edge between 230 and 266 ticks).
 - **Start of the window:** the note-on step, not the grid in the abstract. A step that gives no note-on event (a pattern rest) does not move the deadline.
 - v1.68 has the same instructions: the listener block (59 instructions), the key-add routine up to the selector call (109, four differing only in data addresses) and the branch before it show the same constant and fields.
 
