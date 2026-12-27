@@ -37,19 +37,25 @@ pub(super) fn show(
     };
     let f = &mut v.tabs.filter;
     sub_panel(ui, |ui| {
-        ui.horizontal_wrapped(|ui| {
+        let caption = |ui: &mut Ui, text: &str| {
             ui.label(
-                egui::RichText::new("KBD TRK")
+                egui::RichText::new(text)
                     .size(9.0)
                     .strong()
                     .color(TEXT_MUTED),
             );
+        };
+        ui.horizontal_wrapped(|ui| {
+            caption(ui, "KBD TRK");
             for (k, label) in (0u8..).zip(KBD_TRACK) {
                 if chip_button(ui, label, f.kb_track == k, ACCENT_SYNTH).clicked() {
                     f.kb_track = k;
                     send(modern, SynthParam::KbTrack(k));
                 }
             }
+            // its own switch, not a fifth tracking amount
+            ui.separator();
+            caption(ui, "F.ENV");
             if chip_button(ui, "Vel", f.velocity, ACCENT_SYNTH)
                 .on_hover_text("Velocity scales the filter envelope")
                 .clicked()
@@ -109,5 +115,15 @@ mod tests {
         ] {
             assert!(text.iter().any(|t| t == label), "{label}: {text:?}");
         }
+    }
+
+    /// Unmarked, the velocity switch reads as a fifth KBD TRK option.
+    #[test]
+    fn velocity_has_its_own_caption_after_the_keyboard_tracking_chips() {
+        let text = paints(show);
+        let at = |label: &str| text.iter().position(|t| t == label);
+        let (last, caption, vel) = (at("1:1"), at("F.ENV"), at("Vel"));
+        assert!(caption.is_some(), "{text:?}");
+        assert!(last < caption && caption < vel, "{text:?}");
     }
 }
