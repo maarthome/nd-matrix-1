@@ -500,8 +500,10 @@ pub struct FirmwareOptions {
     /// The Leslie rotor updates every 252 ARM ticks (D1616, default on).
     /// `--legacy-leslie-rotor-period` and `--legacy-all` keep 240.
     pub leslie_rotor_period: bool,
-    /// `--pipe-steps on|off` (`None` = off): a Pipe layer steps its bank with the ARM increment
-    /// words and Fine Tune table (`organ/pipe_steps.rs`; needs `NS4_WAVE_TABLES`).
+    /// `--pipe-steps on|off` (on by default with a readable OS update file, `None` = leave the
+    /// layer alone): a Pipe layer steps its bank with the ARM increment words and Fine Tune table
+    /// (`organ/pipe_steps.rs`; needs `NS4_WAVE_TABLES`). `--legacy-pipe-steps` and
+    /// `--legacy-all` keep the 12-TET ladder.
     pub pipe_steps: Option<bool>,
     /// `--b3-percussion-gain on|off` (on by default, D1314a): the firmware percussion dry gain 0.7 (`DM
     /// 0xB44C0`, D289) instead of the legacy Normal-only 0.708 dip.
@@ -1379,6 +1381,7 @@ impl FirmwareOptions {
             sample_pitch_fw: false,
             sample_loop_fw: false,
             pipe2_wave: Some(false),
+            pipe_steps: Some(false),
             sample_kernel_key: false,
             firmware_routing: false,
             fx: FirmwareFx::LEGACY,
@@ -1639,6 +1642,19 @@ impl FirmwareOptions {
                 || {
                     matches!(
                         crate::organ::b3_key_weights_status_of(wave_tables_env),
+                        Ok(true)
+                    )
+                },
+            );
+        }
+        // The Pipe wheel steps follow the same rule; `--legacy-pipe-steps` is applied later.
+        if o.pipe_steps.is_none() {
+            o.pipe_steps = crate::render_opts_organ_click::default_with_image(
+                has("--legacy-all"),
+                wave_tables_env,
+                || {
+                    matches!(
+                        crate::organ::pipe_steps_status_of(wave_tables_env),
                         Ok(true)
                     )
                 },
