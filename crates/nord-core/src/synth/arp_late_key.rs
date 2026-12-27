@@ -20,7 +20,9 @@ pub(super) const WINDOW_FILE: &str = include_str!("arp_late_key.csv");
 /// (`tools/arm_arp_late_key.py --check`; strict: 239 ticks plays, 240 does not).
 const WINDOW_TICKS: u64 = 240;
 
-/// VERIFIED (D130): rate of the ARM counter `0x80001DC0` the window is counted in.
+/// VERIFIED (D130): rate of the ARM counter `0x80001DC0` the window is counted in; the record's
+/// window is 10 ms at this rate (`tools/arm_arp_late_key.py`, test
+/// `the_modes_and_the_window_match_the_arm_record`).
 const TICK_HZ: u64 = 24_000;
 
 /// The last note-on step: its selector step number and the audio frame it fired on.
@@ -44,7 +46,7 @@ impl SynthLayer {
     /// The step count does not move. Gate mode never gets here (`arp_consumes_notes`).
     ///
     /// VERIFIED (run): the step goes out without the pattern's accent and in the centre, also
-    /// when the step carries both (`--check`).
+    /// when the step carries both (`tools/arm_arp_late_key.py --check`).
     pub(super) fn play_late_key(&mut self, note: u8) {
         if !(self.arp_late_key && self.arp_step_law) {
             return;

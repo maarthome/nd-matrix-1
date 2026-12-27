@@ -40,9 +40,9 @@ For Up and Poly the run read the deadline at exactly 10.0 ms after the step, `[o
 | Fact | Evidence | Status |
 |---|---|---|
 | The step the listener last stored; the step count does not move | listing (`[obj + 0x40]` is the selector's step) | VERIFIED (listing) |
-| No pattern accent and pan centre, on a step that has both (the grid step sends accent `0x38`, pan 1) | `--check`, `pattern-colour`: the note record at `0xC01DD29C` against `0xC01E8458` | VERIFIED (run) |
+| No pattern accent and pan centre, on a step that has both (the run requires the grid step's own note to carry both) | `--check`, `pattern-colour`: the note record at `0xC01DD29C` against `0xC01E8458` | VERIFIED (run) |
 | A chord pressed in one burst plays one note late, also in Poly | `--check`, `up-chord` and `poly` | VERIFIED (run) |
-| KB Sync on: the late note is released in the same millisecond and the restart plays step 0 under 1 ms later | `--check`, `kb-sync` | VERIFIED (run) |
+| KB Sync on: the late note is released within 1 ms by the restart | `--check`, `kb-sync` | VERIFIED (run) |
 | Deadline 240 ticks after the step; strict | `--check`: the values at the store `0xC0123AC4`; the deadline forced 1 and 0 ticks ahead at the compare `0xC01DCE34` | VERIFIED (run) |
 
 `--check` compares these and the modes of section 2 with `crates/nord-core/src/synth/arp_late_key.csv`, which the native test reads too. It exits 1 on a difference.

@@ -242,11 +242,13 @@ def run_setup(  # pragma: no cover - needs firmware
             }
         )
         print(" ".join(f"{k}={v}" for k, v in rows[-1].items()), flush=True)
+        if name == COLOUR:
+            next_step()  # held over a grid step: the pattern's own note, for comparison
         for key in keys:
             rig.send(kd.note_off(key))
         run(24 * 200)
-    if name == COLOUR and max(step_colours, default=(0, 0)) == (0, 0):
-        raise RuntimeError("the pattern of the colour probe plays neither accent nor pan")
+    if name == COLOUR and not any(accent and pan for accent, pan in step_colours):
+        raise RuntimeError("the grid step of the colour probe lacks its accent or its pan")
     return rows
 
 
