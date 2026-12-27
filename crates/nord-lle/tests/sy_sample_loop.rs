@@ -257,8 +257,9 @@ fn the_ring_runs_over_the_loop_end_without_a_cross_fade() {
 /// The ring holds a stroke at 1/64 of the engine's full scale. EMPIRICAL (this test, one stroke).
 const RING_SCALE: f32 = 64.0;
 
-/// What the engine reads with `--sample-loop-fw` on (the default since D1769): the stroke after its
-/// tail filter, `[loop start, loop end)` again and again. It must be what the SY ring holds.
+/// The data the engine loops over (the default since D1769) is the data in the SY ring: the stroke
+/// after its tail filter, `[loop start, loop end)` again and again. The indexing is redone here and
+/// the engine does not run, so this checks the decoded sound and its loop points, not the reader.
 #[test]
 fn the_loop_the_engine_reads_is_the_one_in_the_sy_ring() {
     let Some((dir, sample)) = images() else {

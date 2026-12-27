@@ -37,5 +37,8 @@ mod tests {
         assert!(e.synth_a.sample_loop_fw && e.synth_c.sample_loop_fw);
         let kept = ["--sample-loop-fw".to_string()];
         assert!(FirmwareOptions::from_args(&kept).unwrap().sample_loop_fw);
+        // the opt-out wins over the older opt-in spelling
+        let both = ["--sample-loop-fw", "--legacy-sample-loop"].map(String::from);
+        assert!(!FirmwareOptions::from_args(&both).unwrap().sample_loop_fw);
     }
 }

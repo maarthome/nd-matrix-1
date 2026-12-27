@@ -1754,10 +1754,10 @@ impl FirmwareOptions {
         o.piano_fx1_front |= has("--piano-fx1-front");
         o.piano_chain_scale |= has("--firmware-piano-chain");
         o.piano_smp_ring |= has("--piano-smp-ring");
+        o.sample_loop_fw |= has("--sample-loop-fw");
         if has("--legacy-sample-loop") {
             o.sample_loop_fw = false;
         }
-        o.sample_loop_fw |= has("--sample-loop-fw");
         o.piano_layer_law |= has("--firmware-piano-layer-law");
         if has("--legacy-piano-layer-law") {
             o.piano_layer_law = false;

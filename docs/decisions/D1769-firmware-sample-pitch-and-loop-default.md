@@ -1,6 +1,6 @@
 ### D1769. Sample pitch and loop follow the firmware by default
 
-- **Status:** proposed (accepted when pull request 1769 is merged)
+- **Status:** accepted 2026-12-27 (merged after review under the approval below)
 - **Decided by:** repo owner: "pode ligar tudo q estiver validado" (turn on everything that is validated), relayed with the task; the owner reviews the numbers below before merging.
 - **Context:** [audio-remaining](../research/audio-remaining.md) rank 5. `--sample-pitch fw` and `--sample-loop-fw` were opt-in, and the default picked the wrong zone on about a quarter of the sample voices. Each switch mixed verified behaviour with `ASSUMED` parts ([sample-pitch-census](../research/sample-pitch-census.md) section 11).
 - **Decision:** on by default: the zone by the key with the layer octave, the pitch table step, the coarse and fine tune, the sample's fine tune, the kernel key, the Fast Atk start and fade-in, No Dyn keeping the program velocity, vibrato / glide / Legato moving the step, and the sample loop with its decay and seam. Opt-outs: `--sample-pitch equal` or `--legacy-sample-pitch`, `--legacy-sample-loop`, both under `--legacy-all`. Still opt-in, now with their own switches: `--sample-unison-fw` (Unison on neighbouring zones) and `--sample-octave-slots-fw` (Mono / Legato octave zones).
