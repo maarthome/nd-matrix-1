@@ -305,3 +305,6 @@ synth.filter.env_amt	bays/synth/filter_env.rs	send(modern, SynthParam::FilterEnv
 synth.filter.envelope	bays/synth/filter_env.rs	("F.Env A", SynthParam::FilterEnvAttack),
 synth.filter.velocity	bays/synth/filter_env.rs	send(modern, SynthParam::FilterEnvVelocity(amount));
 dial:filter_type:1:KBD TRK	bays/synth/filter_env.rs	send(modern, SynthParam::KbTrack(k));
+synth.voice.mode	bays/synth/voice_row.rs	send(modern, SynthParam::Voice(voice.mode));
+synth.voice.glide	bays/synth/voice_row.rs	send(modern, SynthParam::Glide(glide_secs(voice.glide)));
+synth.unison	bays/synth/voice_row.rs	send(modern, SynthParam::Unison(voice.unison));

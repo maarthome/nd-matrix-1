@@ -67,9 +67,6 @@ synth.lfo.waveform
 synth.lfo.dest
 synth.lfo.rate_mst_clk
 synth.lfo.group
-synth.voice.mode
-synth.voice.glide
-synth.unison
 synth.vibrato.selector
 synth.vibrato.menu
 synth.arp.mode

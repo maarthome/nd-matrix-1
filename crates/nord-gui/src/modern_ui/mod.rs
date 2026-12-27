@@ -33,6 +33,7 @@ pub mod state;
 pub mod synth_filter;
 pub mod synth_tabs;
 pub mod synth_view;
+pub mod synth_voice;
 pub mod theme;
 pub mod widgets;
 pub mod zones;
