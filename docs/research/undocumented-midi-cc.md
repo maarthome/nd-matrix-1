@@ -1,12 +1,14 @@
 # Behaviour the firmware has and the manual does not describe: inventory and the MIDI controllers
 
 - **Checked:** 2026-12-27
-- **Sources (local, never committed):** OS v1.66 ARM images (`target/fw_unpacked/`), the ARM harness (`tools/arm_keydown.py` rig) driven by `tools/arm_midi_cc.py`; strings of `bank0_CODE` and `bank1_CODE`; the Nord Stage 4 User Manual v1.6X Edition N (`.reference/`, Appendix II p.68-70 and the MIDI, menu and pedal chapters).
+- **Sources (local, never committed):** OS v1.66 ARM images (`target/fw_unpacked/`), the ARM harness (`tools/arm_keydown.py` rig) driven by `tools/arm_midi_cc_laws.py`; strings of `bank0_CODE` and `bank1_CODE`; the Nord Stage 4 User Manual v1.6X Edition N (`.reference/`, Appendix II p.68-70 and the MIDI, menu and pedal chapters).
 - **Question:** what does the firmware do that the manual does not say, and which of it changes what a player hears or does?
 
 ## 1. MIDI controllers (swept: CC 0..127)
 
-`arm_midi_cc.py map` sends every controller (values 100 and 0) and records the panel parameters the value store is set to. 87 controllers set a parameter. Most match Appendix II. The differences:
+[midi-cc-firmware](midi-cc-firmware.md) measured the same CC numbers independently, with NRPN, and agrees on the mappings both see. This note adds CC10, 106 and 111, which write no value cell that sweep reads, and the CC value laws.
+
+`arm_midi_cc_laws.py map` sends every controller (values 100 and 0) and records the panel parameters the value store is set to. 87 controllers set a parameter. Most match Appendix II. The differences:
 
 | CC | Firmware | Manual | Engine before | Now |
 |---:|---|---|---|---|
@@ -22,7 +24,7 @@
 | 91, 105 | Piano / Synth "effects section mode" | not listed | ignored | open: meaning not traced |
 | 114 | Posts a pedal event, subtype 3 ([pedals-firmware](pedals-firmware.md) s2) | not listed | ignored | open: no effect seen |
 
-Controllers the manual lists and the engine does not wire yet (envelopes, levels, pans, scene and section switches, delay, EQ and more) are documented behaviour and are not part of this note.
+Controllers the manual lists and the engine does not wire yet (envelopes, levels, pans, scene and section switches, delay, EQ and more) are documented behaviour and are not part of this note ([midi-cc-firmware](midi-cc-firmware.md) has the full list).
 
 ### 1.1 Value laws (VERIFIED, ARM run)
 
@@ -30,9 +32,9 @@ One law covers the knobs measured: `param = min + (v * (max - min + 1)) >> 7`.
 
 | Check | Result | Command |
 |---|---|---|
-| CC45 (`0..127`), CC46 (`0..50`), CC58 (`-60..60`), all 128 values | 0 values off | `arm_midi_cc.py laws` |
+| CC45 (`0..127`), CC46 (`0..50`), CC58 (`-60..60`), all 128 values | 0 values off | `arm_midi_cc_laws.py laws` |
 | CC78, CC111 | switch at `>= 64` | value store calls only on a crossing |
-| CC10, all 128 values | left `min(127 - v, 63) / 63`, right `min(v, 64) / 64` of the centre word; max error 8.9e-8 | `arm_midi_cc.py pan` |
+| CC10, all 128 values | left `min(127 - v, 63) / 63`, right `min(v, 64) / 64` of the centre word; max error 8.9e-8 | `arm_midi_cc_laws.py pan` |
 
 CC10 writes 14 words: FX core 1 `0xC2781/2`, `0xC2790/1` and core 2 `0xC26E1/2`, `0xC26F0/1` (centre 1.14), core 2 `0xC26FF..0xC2700`, `0xC270E/F`, `0xC271D/E` (centre 0.25). The lower address of a pair is the left side.
 

@@ -45,6 +45,7 @@ pub mod params;
 pub mod pedal_assign_params;
 #[cfg(test)]
 mod per_layer_params_tests;
+mod performed;
 pub mod piano_extra_params;
 pub mod piano_params;
 mod plugin_ids;
@@ -188,6 +189,7 @@ impl NdMatrix1Plugin {
     /// Puts what was loaded and the host parameters into an engine that has never rendered.
     fn prepare_fresh_engine(&mut self) {
         self.engine_dirty = false;
+        self.params.shared.forget();
         // Settings no program stores (and every parameter, before a load) reach the fresh engine
         // first; the loaded sound and the host's edits go on top.
         let (params, engine) = (&self.params, &mut self.engine);

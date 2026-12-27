@@ -3,7 +3,7 @@
 //! `docs/research/undocumented-midi-cc.md`; decision: D1836 (`--legacy-midi-cc` turns it off).
 //!
 //! VERIFIED (controller to parameter and value law): the ARM harness run of
-//! `tools/arm_midi_cc.py` on OS v1.66, checked by the test
+//! `tools/arm_midi_cc_laws.py` on OS v1.66, checked by the test
 //! `the_value_laws_are_the_measured_firmware_laws`.
 //! ASSUMED: the firmware writes a synth controller to the focused layer only. The engine has no
 //! focus state, so every Synth layer takes it, as `CC59` / `CC60` do. The same for the FX-focused
@@ -33,7 +33,7 @@ pub(super) const PAN_CENTRE: u8 = 64;
 /// The firmware's knob law: `min + (value * (max - min + 1)) >> 7`.
 ///
 /// VERIFIED: all 128 values of CC45 (`0..=127`), CC46 (`0..=50`) and CC58 (`-60..=60`) read back
-/// from the ARM value cells, and the `>= 64` switch of CC78 / CC111, `tools/arm_midi_cc.py`.
+/// from the ARM value cells, and the `>= 64` switch of CC78 / CC111, `tools/arm_midi_cc_laws.py`.
 fn knob(value: u8, min: i32, max: i32) -> i32 {
     min + ((i32::from(value.min(127)) * (max - min + 1)) >> 7)
 }
@@ -42,7 +42,7 @@ fn knob(value: u8, min: i32, max: i32) -> i32 {
 ///
 /// VERIFIED: the 14 FX core output gain words the ARM writes follow `min(127 - v, 63) / 63` (left)
 /// and `min(v, 64) / 64` (right) of their centre value for every `v`, to float rounding
-/// (`tools/arm_midi_cc.py pan`), checked by the test `the_balance_law_is_linear_around_64`.
+/// (`tools/arm_midi_cc_laws.py pan`), checked by the test `the_balance_law_is_linear_around_64`.
 pub(super) fn balance(value: u8) -> [f32; 2] {
     let v = value.min(127);
     [
