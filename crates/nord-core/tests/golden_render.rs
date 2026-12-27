@@ -32,28 +32,32 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "engine",
         480000,
-        0.755850,
-        0.157078,
+        0.783316,
+        0.159091,
+        // D1725: the synth layer's reverb runs as often as the firmware calls it (peak 0.755850 to
+        // 0.756225, rms 0.157078 to 0.156348).
         // D1314a and D1314 (the synth Amp EQ's 4-frame routine; the firmware reverb words are D1330): Linux
         // x86_64 release; not yet re-run on Windows. D1424: the
         // sustain pedal of this segment plays the modelled pedal noise. Then the piano and organ level
         // set (D1486). D1588: the compressor steps at the firmware call rate (engine and fx).
-        "359985fb0600e92465ee69137334758ba88944527c371d213a28602d4e04f1f9",
+        // D1595 on top of these: the four synth switches.
+        "b8046751e2a7af21ff1a0f25eef56d31ecf3bf8a8de00d10c75b0b091ca96d39",
     ),
     (
         "synth",
         768000,
-        0.435102,
-        0.142186,
-        // synth, organ and piano: Linux x86_64 release. The earlier pins were Windows recordings
-        // (ddecbe2a5, piano 063252c29); Linux builds of those commits already gave other bytes.
-        "833d60980d07597bf6ecd7e141bdec52874406ac52734621436ee30f27345e7d",
+        0.306639,
+        0.124615,
+        // D1595: the Drive stage runs on the segment's synth layers (also at Drive 0).
+        "35df35f97a0ddbb80ecb984874ab915699c3212c8cb138dbe2fc7e2bfcc0b115",
     ),
     (
         "organ",
         96000,
         0.543961,
         0.140001,
+        // Organ and piano: the recorded hashes were already stale on Linux x86_64 (`main` gives these
+        // too); re-recorded with D1595, fingerprints unchanged.
         "d195fa305a3b31c776ee6315ababeb1772056fab316d900174f2962da0cca3ce",
     ),
     (
@@ -77,8 +81,8 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
 ];
 
 /// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64
-/// release for the output limiter.
-const WHOLE: &str = "260f55192bd97c779643b0476c8170ea746257f15267ae14f16ac3a007878c70";
+/// release for the output limiter, then for D1595 (the four synth switches) on top of it.
+const WHOLE: &str = "c6b27ff064c0070f89dd05c480a03263d033d2914a83d500b2f28af293686cf5";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {
