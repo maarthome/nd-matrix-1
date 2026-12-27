@@ -89,7 +89,9 @@ pub(crate) const LINE_POINTER: [u32; 2] = [0x000C_0451, 0x000C_03D4];
 /// Checked by `src/fw_values_dsp_tests.rs`.
 pub(crate) const LINE_BUFFERS: [u32; 2] = [0x000C_0180, 0x000B_0000];
 pub(crate) const SECOND_LINE: u32 = 0x14;
-/// VERIFIED (`fw_values_dsp_tests`, v1.66 boot): the flag halfword of the ten unit records.
+/// VERIFIED (`tests::the_booted_arm_sets_up_the_pru_the_model_stands_for`, v1.66 boot): the flag
+/// halfword of the ten
+/// unit records.
 #[cfg(test)]
 pub(crate) const UNIT_FLAGS: [u32; 10] = [128, 130, 132, 6, 7, 136, 138, 140, 14, 15];
 

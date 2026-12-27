@@ -2,11 +2,8 @@
 # This file may only shrink: fix the tag, then delete its line.
 crates/nord-arm/src/machine/boot.rs :: const SRAM_BASE :: no check named
 crates/nord-arm/src/machine/dsp_return.rs :: const BUSY_STATES :: no check named
-crates/nord-arm/src/machine/dsp_return.rs :: const CKS_GO :: no check named
 crates/nord-arm/src/machine/dsp_return.rs :: const IDLE_STATES :: no check named
 crates/nord-arm/src/machine/dsp_return.rs :: const LEAVE_RELEASE_STATES :: no check named
-crates/nord-arm/src/machine/dsp_return.rs :: const SVC_CLAIM :: no check named
-crates/nord-arm/src/machine/dsp_return.rs :: fn install_dsp_word_read :: no check named
 crates/nord-arm/src/machine/flash_dev.rs :: AUTOSELECT :: no check named
 crates/nord-arm/src/machine/flash_dev.rs :: const AUTOSELECT :: no check named
 crates/nord-arm/src/machine/flash_dev.rs :: fn decode :: no check named
@@ -14,24 +11,8 @@ crates/nord-arm/src/machine/flash_service.rs :: //! :: no check named
 crates/nord-arm/src/machine/i2c.rs :: const I2C_PDIN :: no check named
 crates/nord-arm/src/machine/regs.rs :: const MDCTL :: no check named
 crates/nord-arm/src/machine/regs.rs :: const PSC1_BASE :: no check named
-crates/nord-arm/src/machine/sb/exec_alu.rs :: //! :: no check named
-crates/nord-arm/src/machine/sb/exec_flow/psr.rs :: //! :: no check named
-crates/nord-arm/src/machine/sb/exec_flow/psr.rs :: const CTRL_MASK :: no check named
-crates/nord-arm/src/machine/sb/exec_mem.rs :: const F_P :: no check named
-crates/nord-arm/src/machine/sb/exec_mem.rs :: const F_REG :: no check named
-crates/nord-arm/src/machine/sb/exec_mem.rs :: const F_WB :: no check named
-crates/nord-arm/src/machine/sb/native/abi.rs :: //! :: no check named
-crates/nord-arm/src/machine/sb/native/abi.rs :: const MASK_STORE :: no check named
-crates/nord-arm/src/machine/sb/native/lower_dp/arith.rs :: //! :: no check named
-crates/nord-arm/src/machine/sb/native/lower_dp/shift.rs :: //! :: no check named
-crates/nord-arm/src/machine/sb/native/lower_dp/special.rs :: //! :: no check named
-crates/nord-arm/src/machine/sb/native/lower_dp/sweeps.rs :: //! :: no check named
-crates/nord-arm/src/machine/sb/native/mod.rs :: const NATIVE_TARGET_PROVEN :: no check named
-crates/nord-arm/src/machine/sb/native/spike.rs :: const DONE :: no check named
 crates/nord-arm/src/machine/sysbus.rs :: const GPIO_BANK_STRIDE :: no check named
-crates/nord-arm/src/machine/sysbus.rs :: const REAL_PORTS :: no check named
 crates/nord-arm/src/machine/uart.rs :: const LSR_IDLE :: no check named
-crates/nord-arm/src/mem/raw.rs :: //! :: no check named
 crates/nord-core/src/cbin/backup_store.rs :: struct SlotIndex :: no check named
 crates/nord-core/src/cbin/crc32.rs :: static TABLE :: no check named
 crates/nord-core/src/cbin/fx_preset.rs :: fn delay_filter_type :: no check named
@@ -777,7 +758,6 @@ crates/nord-gui/src/panel/param_hint/table.rs :: const TABLE :: no check named
 crates/nord-gui/src/panel/ui_state/fx/chain.rs :: field reverb_mix :: no check named
 crates/nord-lle/src/block.rs :: const DAC_CLIP :: no check named
 crates/nord-lle/src/boot_pools.rs :: const V166_COUNT_CHECK :: no check named
-crates/nord-lle/src/core_alias.rs :: const DEFAULT_BASE :: no check named
 crates/nord-lle/src/display.rs :: const FLUSH :: no check named
 crates/nord-lle/src/display.rs :: const WIDTH_AT :: no check named
 crates/nord-lle/src/ffs_image.rs :: //! :: no check named
@@ -842,7 +822,6 @@ crates/nord-lle/src/pru/mod.rs :: const TAP_BUFFERS :: no check named
 crates/nord-lle/src/return_feed.rs :: const MASTER_CLOCK_WORDS :: no check named
 crates/nord-lle/src/return_feed.rs :: const PNO_COMM :: no check named
 crates/nord-lle/src/rotary_loop.rs :: //! :: no check named
-crates/nord-lle/src/rotary_loop.rs :: const STRIP_PTR :: no check named
 crates/nord-lle/src/rotary_loop.rs :: const TX_WORDS :: no check named
 crates/nord-lle/src/sample_pcm.rs :: const RING_SCALE :: no check named
 crates/nord-lle/src/sample_pcm.rs :: fn stroke_tail :: no check named
@@ -858,7 +837,6 @@ crates/nord-lle/src/sy_pitch.rs :: const RINGS :: no check named
 crates/nord-lle/src/sy_pitch.rs :: const TABLE :: no check named
 crates/nord-lle/src/sy_pitch.rs :: const TX_BUFFERS :: no check named
 crates/nord-lle/src/sy_pitch.rs :: const TX_BUFFER_PTR :: no check named
-crates/nord-lle/tests/default_digest.rs :: const PINNED :: no check named
 crates/nord-lle/tests/ffs_library_list.rs :: const GATE_A :: no check named
 crates/nord-lle/tests/ffs_library_list.rs :: const LIST_ADD :: no check named
 crates/nord-lle/tests/fx_pump_self_start.rs :: const AMP_ENABLE :: no check named
