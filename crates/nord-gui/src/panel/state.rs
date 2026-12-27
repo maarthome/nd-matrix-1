@@ -51,6 +51,9 @@ pub struct Stage4PanelState {
     pub loaded_piano_name: Option<String>,
     /// Sound of Piano B (`loaded_piano_name` is Piano A).
     pub loaded_piano_b_name: Option<String>,
+    /// Program sounds of layers that were off at the load (Piano A, B, Synth A, B, C): archive
+    /// entry and the load ticket it was noted at. The library decodes one when its layer goes on.
+    pub deferred_sounds: [Option<(String, u64)>; 5],
 
     // Program / Morph Section (Bay 4)
     pub prog_id: String,
@@ -169,6 +172,7 @@ impl Default for Stage4PanelState {
             piano_octave: 0,
             loaded_piano_name: None,
             loaded_piano_b_name: None,
+            deferred_sounds: Default::default(),
 
             prog_id: "A:11".to_string(),
             prog_title: crate::branding::DEFAULT_PROGRAM_TITLE.to_string(),
@@ -242,6 +246,7 @@ impl Stage4PanelState {
         self.synth_sample_picks = [false; 2]; // the program's oscillator modes win
         self.loaded_program = Some(Box::new(prog.clone()));
         self.pending_preset = None;
+        self.deferred_sounds = Default::default(); // they belong to the program being replaced
         if !prog.name.is_empty() {
             self.prog_title = prog.name.clone();
         }
@@ -296,6 +301,9 @@ impl Stage4PanelState {
         self.organ_a_level = prog.organ.layer_a_level;
         self.organ_b_level = prog.organ.layer_b_level;
         self.mirror_organ(&prog.organ);
+        // The stored focus of Layer Scene I; the Modern UI follows its own scene.
+        let focus = prog.layer_focus(false);
+        self.organ_ui.focus_layer = focus[0];
         let split = prog.global.split_enabled;
         // The Split screen and the Modern UI chip start from the program's own points, so SPLIT ON
         // changes only the on state.
@@ -309,7 +317,7 @@ impl Stage4PanelState {
         // Piano section
         self.piano_a_active = (scene_mask & (1 << 2)) != 0;
         self.piano_b_active = (scene_mask & (1 << 3)) != 0;
-        self.mirror_piano(&prog.piano);
+        self.mirror_piano(&prog.piano, focus[1]);
 
         // Synth section
         self.synth_a_active = (scene_mask & (1 << 4)) != 0;

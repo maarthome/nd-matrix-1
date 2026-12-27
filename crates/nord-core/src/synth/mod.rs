@@ -21,6 +21,7 @@ pub use sample_dyn::SampleDynamics;
 
 mod arp;
 mod arp_gate;
+mod arp_late_key;
 mod arp_midi;
 mod arp_order;
 mod arp_pool;
@@ -300,7 +301,7 @@ mod tests_super_lp24_a25;
 mod voice;
 mod voice_alloc;
 mod voice_pool;
-pub use voice_pool::SYNTH_POOL_VOICES;
+pub use voice_pool::{SAMPLE_POOL_RECORDS, SYNTH_POOL_VOICES};
 pub mod voice_edges;
 
 #[cfg(test)]
@@ -383,6 +384,9 @@ pub struct SynthLayer {
     pub waveform: VaWaveform,
     /// Saw shape of `Saw` / `SuperSaw` (default `Classic`; `Firmware` is the `0x12501F` model).
     pub saw_model: SawModel,
+    /// `--synth-osc-stage-rate`: the strip's saw and PURE stages take the increment per stage
+    /// sample ([`SawModel::FirmwareStage`]). Off: per SY frame (`FirmwareSy`).
+    pub fw_osc_stage_rate: bool,
     /// Smooth the voice gain like the SY DSP (default off, see `gain_dezip.rs`).
     pub gain_dezipper: bool,
     /// Gain targets latch at the measured 24 kHz ARM timer tick (default `true`, D131); `false`
@@ -490,7 +494,7 @@ pub struct SynthLayer {
     /// moves the cutoff by `128 lfo_amount lfo` semitones (oracle law, D207) instead of
     /// `1 + 0.8 lfo_amount lfo` on the Hz cutoff; the filter envelope keeps its own law. Strip chain only.
     pub fw_lfo_law: bool,
-    /// Opt-in `--synth-lfo-unipolar`: under the firmware LFO law the cutoff LFO only opens the
+    /// On by default (D1595, `--legacy-synth-lfo-unipolar`): under the firmware LFO law the cutoff LFO only opens the
     /// filter, as the DSP's LFO word does (`fw_lfo_output.rs`).
     pub fw_lfo_unipolar: bool,
     /// Opt-in `--synth-fw-lfo-gen`: the firmware's LFO wave phases, S&H generator, one-pole
@@ -499,9 +503,15 @@ pub struct SynthLayer {
     /// Master Clock division `0..=16` of the loaded program's LFO, `None` when it runs free. Read
     /// only with `fw_lfo_gen`.
     pub lfo_clock_bin: Option<u8>,
-    /// Opt-in: the firmware's Filter Drive stage after the filter (strip chain only,
+    /// On by default (D1595, `--legacy-synth-filter-drive`): the firmware's Filter Drive stage after the filter (strip chain only,
     /// `fw_voice_drive.rs`).
     pub fw_filter_drive: bool,
+    /// Opt-in `--synth-drive-filter-off` (D1595): `fw_filter_drive` also runs on a layer whose
+    /// filter is off, with the curve of its stored filter type. ASSUMED: the chip path of a
+    /// filter-off layer was not traced, and the two factory programs with every synth layer off
+    /// that the stage moves get further from the LLE with it
+    /// (`docs/research/synth-five-default-sweep.md`).
+    pub fw_drive_filter_off: bool,
     /// The Ladder24 output gain table from the OS update file (`fw_ladder_makeup.rs`), used under
     /// `fw_filter_drive`.
     pub ladder_makeup: Option<std::sync::Arc<fw_ladder_makeup::LadderMakeup>>,
@@ -521,6 +531,9 @@ pub struct SynthLayer {
     /// (the cutoff the D276 clips were fitted at, 48 kHz), so the render does not depend on the
     /// host sample rate. `fw_ladder_rate` replaces the scale by 1.0 (the exact firmware pole).
     pub fw_ladder_host_rate: bool,
+    /// Opt-in (D1731, `--synth-ladder-oversample`): on a host below 48 kHz a Ladder24 open past
+    /// the host's ceiling steps twice per sample.
+    pub fw_ladder_oversample: bool,
     /// Off in `SynthLayer::new`, on from `FirmwareOptions` since D363 (`--legacy-synth-osc-pre-filter`
     /// turns it off; opt-in `--synth-osc-pre-filter`, D340): the oscillator stage constant 0.25
     /// scales the filter input as in the ORG core 2 chain, instead of the filter output. Identical
@@ -535,18 +548,17 @@ pub struct SynthLayer {
     /// Default since D1314a (D237, `--legacy-synth-settled-rates`): the strip chain reads the settled rate
     /// tables (`fw_env_settled.rs`) without the rest of `fw_adr_law`.
     pub settled_rates: bool,
-    /// Strip chain only, opt-in (default off, `--synth-stage3`): a `filter_raw3` layer runs the
+    /// Strip chain only, on by default (D1595, `--legacy-synth-stage3`): a `filter_raw3` layer runs the
     /// modelled stage `0x1257B2` (`fw_stage3.rs`) instead of the `Lp12` stand-in.
     pub fw_stage3: bool,
     /// Strip chain only, opt-in (default off): `Wavetable` layers play the firmware WAVE bank stage
     /// `0x1247B6` (`fw_wave.rs`, 320 of 320 oracle words) instead of the 64-table placeholder. Every
     /// wave plays the one boot table until the per-wave loader is decoded (OQ22).
     pub wave_bank: bool,
-    /// `Fm` oscillator only, opt-in (default off, `--synth-fw-fm`, D305): the layer plays
+    /// `Fm` oscillator only, on by default (D1595, `--legacy-synth-fw-fm`; opt-in D305): the layer plays
     /// `fw_fm::FmProgram` / `FmVoiceStream` (the firmware stages `0x124269` / `0x12453F`,
     /// `synth/fw_fm/`) instead of the ASSUMED two-operator phase-modulation placeholder. Not
-    /// validated against a hardware or LLE clip yet (`docs/research/fm-banks-1-2.md` s9); every
-    /// default render is unchanged.
+    /// validated against a hardware or LLE clip (`docs/research/fm-banks-1-2.md` s9).
     pub fw_fm_voice: bool,
     /// `Fm` oscillator only: the layer-constant program (`FmVoice::select`'s `(bank, category,
     /// wave)` resolved to its P / ARM words and band table), built once by the decoded-layer import
@@ -748,6 +760,11 @@ pub struct SynthLayer {
     /// (`arp_step_law.rs`, `docs/research/arp-step-law.md`). On by default since D1668;
     /// `--legacy-synth-arp-step-law` turns it off.
     pub arp_step_law: bool,
+    /// The ARM's late first key: within 10 ms after a note-on step the first key of an empty chord
+    /// plays that step (`arp_late_key.rs`, `docs/research/arp-late-key.md`). Needs
+    /// `arp_step_law`. On by default since D1799; `--legacy-synth-arp-late-key` turns it off.
+    pub arp_late_key: bool,
+    arp_note_step: Option<arp_late_key::NoteStep>,
     /// Program direction (`0` Up, `1` Down, `2` Up/Down, `3` Random), which Poly also walks
     /// under `arp_step_law`.
     pub arp_direction: u8,
@@ -788,6 +805,13 @@ pub struct SynthLayer {
     /// [`SYNTH_POOL_VOICES`] slots, of which [`Self::voice_limit`] are used (heap: see
     /// `uni_stages`).
     voices: Vec<SynthVoice>,
+    /// A `SAMPLES` layer with no sample sounds nothing, as the firmware (D1759). `false` is the
+    /// old sawtooth stand-in (`--legacy-synth-sample-silence`).
+    ///
+    /// VERIFIED (run): the ARM posts no sample voice when the program's sample is not on flash, checked by
+    /// `tests::a_layer_b_sample_starts_a_voice_only_when_its_file_is_on_the_flash` in
+    /// `crates/nord-lle/tests/sample_voice_fw.rs` (`sample-sy-slots.md` s4b).
+    pub sample_silence: bool,
     /// The ARM's shared voice pool, on by default (`--legacy-synth-voice-pool` turns it off).
     /// Set with [`Self::set_fw_voice_pool`].
     pub(crate) fw_voice_pool: bool,
@@ -833,9 +857,11 @@ impl SynthLayer {
             fw_lfo_gen: false,
             lfo_clock_bin: None,
             fw_filter_drive: false,
+            fw_drive_filter_off: false,
             fw_ladder_law: false,
             fw_ladder_rate: false,
             fw_ladder_host_rate: true,
+            fw_ladder_oversample: false,
             fw_osc_pre_filter: false,
             fw_adr_law: false,
             settled_rates: false,
@@ -844,8 +870,10 @@ impl SynthLayer {
             arp_firmware_walk: false,
             arp_range_law: false,
             fw_voice_pool: false,
+            sample_silence: false,
             knob_words: false,
             arp_accent_law: false,
+            arp_late_key: false,
             arp_firmware_gate: false,
             gate_pattern_start: false,
             glide_law: false,
@@ -857,6 +885,7 @@ impl SynthLayer {
             sample_zone_fw: false,
             sample_deemphasis: false,
             sample_loop_fw: false,
+            fw_fm_voice: false,
             ..Self::new(sample_rate)
         }
     }
@@ -871,6 +900,7 @@ impl SynthLayer {
             osc_mode: SynthOscMode::Analog,
             waveform: VaWaveform::Saw,
             saw_model: SawModel::Classic,
+            fw_osc_stage_rate: false,
             gain_dezipper: false,
             measured_tick: true,
             chain: SynthChain::FirmwareStrip,
@@ -906,19 +936,21 @@ impl SynthLayer {
             fw_env_law: false,
             fw_env_law_ladder: false,
             fw_lfo_law: true,
-            fw_lfo_unipolar: false,
+            fw_lfo_unipolar: true,
             fw_lfo_gen: false,
             lfo_clock_bin: None,
-            fw_filter_drive: false,
+            fw_filter_drive: true,
+            fw_drive_filter_off: false,
             fw_ladder_law: true,
             fw_ladder_rate: false,
             fw_ladder_host_rate: true,
+            fw_ladder_oversample: false,
             fw_osc_pre_filter: false,
             fw_adr_law: false,
             settled_rates: true,
-            fw_stage3: false,
+            fw_stage3: true,
             wave_bank: false,
-            fw_fm_voice: false,
+            fw_fm_voice: true,
             fw_fm_program: None,
             fm_note_phases: false,
             knob_laws: true,
@@ -1016,6 +1048,8 @@ impl SynthLayer {
             arp_firmware_walk: true,
             arp_range_law: true,
             arp_step_law: true,
+            arp_late_key: true,
+            arp_note_step: None,
             arp_direction: 0,
             arp_law_rng: Default::default(),
             arp_accent_law: true,
@@ -1040,6 +1074,7 @@ impl SynthLayer {
 
             voices: vec![SynthVoice::default(); SYNTH_POOL_VOICES],
             fw_voice_pool: true,
+            sample_silence: true,
             age_frame: 0,
             age_in_render: false,
             uni_stages: vec![Default::default(); SYNTH_POOL_VOICES],

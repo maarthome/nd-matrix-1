@@ -4,7 +4,7 @@
 
 use crate::fx::{
     AmpCabinet, DelayFilterMode, DelayUnit, FxMorphSet, LayerFxChain, MasterBus, MasterClock,
-    ReverbColor,
+    ReverbColor, RvbUnit,
 };
 use crate::midi::{cc, MidiEvent};
 use crate::morph::{
@@ -29,6 +29,7 @@ pub use output_routing::{
 pub use pedal_assign::{
     PanelFunc, SustainPedalType, TripleFunc, TriplePedal, TripleState, TripleUnit,
 };
+pub use pedal_jack::ControlPedalType;
 pub use pedals::{
     ControlFunc, FootSwitchFunc, PedalSource, PedalState, RightPedal, RotorFunc, SwellFunc,
     B3_SWELL_FLOOR, HALF_PEDAL_MIN,
@@ -63,6 +64,7 @@ mod organ_modes;
 mod organ_trigger;
 mod output_routing;
 mod pedal_assign;
+mod pedal_jack;
 mod pedals;
 mod preset_capture;
 mod preset_load;
@@ -365,6 +367,11 @@ fn boxed_fx_chains(fs: f32) -> Box<[LayerFxChain]> {
                 0 | 1 => DelayUnit::Organ,
                 2 | 3 => DelayUnit::Piano,
                 _ => DelayUnit::Synth,
+            };
+            chain.rvb_unit = match i {
+                0 | 1 => RvbUnit::Unmeasured,
+                2 | 3 => RvbUnit::Piano,
+                _ => RvbUnit::Synth,
             };
             chain
         })
