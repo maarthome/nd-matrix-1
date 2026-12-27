@@ -36,6 +36,7 @@ pub mod section_preset;
 pub mod sound_duplicates;
 pub mod sound_folder;
 pub mod sound_memory;
+pub mod sound_report;
 pub mod stored_archive;
 pub mod synth_arp;
 pub mod synth_osc;

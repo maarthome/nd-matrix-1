@@ -145,6 +145,31 @@ pub fn arc_knob(
     diameter: f32,
     morph_highlight: bool,
 ) -> bool {
+    arc_knob_shown(
+        ui,
+        label,
+        value,
+        (min, max, default),
+        (unit, None),
+        accent,
+        diameter,
+        morph_highlight,
+    )
+}
+
+/// [`arc_knob`] with the readout given by the caller (`shown`), for knobs whose position is a
+/// step of a table and not the value it stands for.
+#[allow(clippy::too_many_arguments)]
+pub fn arc_knob_shown(
+    ui: &mut Ui,
+    label: &str,
+    value: &mut f32,
+    (min, max, default): (f32, f32, f32),
+    (unit, shown): (&str, Option<&str>),
+    accent: Color32,
+    diameter: f32,
+    morph_highlight: bool,
+) -> bool {
     let edited = c::Knob {
         label,
         value: *value,
@@ -155,6 +180,7 @@ pub fn arc_knob(
         accent,
         diameter,
         morph_highlight,
+        shown,
         id: None,
     }
     .show(ui)
