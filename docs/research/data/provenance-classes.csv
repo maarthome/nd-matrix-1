@@ -269,6 +269,7 @@ crates/nord-core/src/organ/vox_layer.rs,26,fn vox_depth,ASSUMED,firmware_or_lle,
 crates/nord-core/src/piano.rs,869,field damper_half,ASSUMED,firmware_or_lle,1,y,half pedal damping runs in firmware
 crates/nord-core/src/piano.rs,890,field firmware_touch,ASSUMED+EMPIRICAL,firmware_or_lle,1,y,touch curves already from ARM
 crates/nord-core/src/piano.rs,937,field firmware_clav_release,EMPIRICAL,firmware_or_lle,1,y,Clav release from firmware words
+crates/nord-core/src/piano.rs,1025,field receiver_chain_scale,ASSUMED,firmware_or_lle,1,y,receiver scale traceable in LLE
 crates/nord-core/src/piano.rs,1470,let record_level = firmware,ASSUMED,firmware_or_lle,1,y,key up record gain from ARM
 crates/nord-core/src/piano/downstream.rs,156,fn receiver_path_sample_scale,ASSUMED,firmware_or_lle,1,y,receiver path traceable in LLE
 crates/nord-core/src/piano/fw_laws.rs,39,&& self.level_model().is_some_and(|m| {,EMPIRICAL,firmware_or_lle,1,y,law gate checkable by ARM run
@@ -494,7 +495,6 @@ crates/nord-core/src/organ/rotor_stop.rs,35,const STOP_ANGLE_RAD,ASSUMED,firmwar
 crates/nord-core/src/organ/weights.rs,35,const FIRMWARE_KEY_VELOCITY_GAIN,ASSUMED+EMPIRICAL,firmware_or_lle,1,n,velocity term traceable in ARM
 crates/nord-core/src/piano.rs,908,field firmware_dyn_comp,EMPIRICAL,firmware_or_lle,1,n,dyn comp behavior from LLE
 crates/nord-core/src/piano.rs,1022,field firmware_bus_scale,ASSUMED,firmware_or_lle,1,n,receiver convention traceable in LLE
-crates/nord-core/src/piano.rs,1025,field receiver_chain_scale,ASSUMED,firmware_or_lle,1,n,receiver scale traceable in LLE
 crates/nord-core/src/piano.rs,1031,field smp_ring_scale,EMPIRICAL,firmware_or_lle,1,n,ring scale comparable with LLE
 crates/nord-core/src/piano/deemphasis.rs,1,//!,ASSUMED,firmware_or_lle,1,n,deemphasis stage runnable in LLE
 crates/nord-core/src/piano/downstream.rs,10,const BUS_FULL_SCALE,ASSUMED,firmware_or_lle,1,n,bus receiver scale traceable in LLE
