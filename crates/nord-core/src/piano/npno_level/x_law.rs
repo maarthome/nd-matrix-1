@@ -33,7 +33,8 @@ impl XLaw {
     /// OS v1.66), and that byte reads 1 for the harpsichords and 0 for classes 4, 5, 15 and 16
     /// (ARM run). `X >> 2` equals the harpsichord word at 14 of 14 velocities 1..118
     /// (`docs/research/piano-sound-level.md` s3); test `harpsichord_words_equal_the_arm`.
-    /// ASSUMED: the loader sets the byte from the class byte 7 (the only class seen with it).
+    /// VERIFIED: the loader stores `class == 7` in that byte (`0xC00A3EE4..0xC00A3EFC`,
+    /// `docs/research/piano-harpsichord.md` s1).
     pub(super) fn x(self, class: u8, t: u8) -> i16 {
         let x = x_from_position_dyn(t, self.dyn_comp);
         if self.harpsichord_shift && class == CLASS_HARPSICHORD {

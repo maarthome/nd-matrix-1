@@ -35,7 +35,7 @@ import lle_full_census as fc
 SWITCHES: dict[str, list[str]] = {
     name: [f"--{name}"]
     for name in (
-        "synth-knob-words synth-fm-unison synth-fixed-osc-ctrl "
+        "synth-filter-2f synth-knob-words synth-fm-unison synth-fixed-osc-ctrl "
         "synth-osc-ctrl-env-velocity synth-octave-limit synth-arp-range-law "
         "synth-arp-accent-law synth-glide-law synth-fw-voice-pool synth-stage-unison "
         "synth-unison-weights "

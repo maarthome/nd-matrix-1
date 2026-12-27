@@ -70,8 +70,9 @@ pub const VOICES: u32 = 56;
 /// VERIFIED: `python tools/check_sy_return.py`.
 pub const STATE_WORD: u32 = REC_BASE + 0x14;
 /// Stage A states the ARM sends (`sy-smp-audio.md` s3). VERIFIED: each is a word of the ARM image
-/// (`python tools/check_sy_return.py`), and `the_sy_voice_masks_follow_the_state_messages` sends
-/// them to the SY image.
+/// (`python tools/check_sy_return.py`, which also requires them to equal
+/// `nord_arm::machine::dsp_return::{IDLE_STATES, BUSY_STATES}`, the copy that
+/// `the_sy_voice_masks_follow_the_state_messages` sends to the SY image).
 pub const STATE_IDLE: u32 = 0x1C_07B0;
 pub const STATE_RESET: u32 = 0x1C_0794;
 pub const STATE_PREPARE: u32 = 0x1C_07CD;

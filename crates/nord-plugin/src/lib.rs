@@ -36,6 +36,7 @@ pub mod menu_extra_params;
 pub mod midi;
 pub mod midi_menu_params;
 pub mod morph_assign;
+pub mod organ_b_perc_params;
 pub mod organ_extra_params;
 pub mod organ_live_params;
 pub mod organ_params;
@@ -174,6 +175,9 @@ fn new_plugin_engine(sample_rate: f32, telemetry: Arc<TelemetryCell>) -> Stage4E
     engine.reserve_audio_stages();
     // and the file backed organ tables the CLI and standalone have by default (D1314a)
     engine.preload_default_organ_tables();
+    // the Clavinet release is on by default and reads the same OS update file (D1862)
+    engine.piano_a.preload_shaped_release();
+    engine.piano_b.preload_shaped_release();
     engine
 }
 
