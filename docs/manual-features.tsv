@@ -935,7 +935,7 @@ M48-03	48	Effects overview	Six instances of every effect per program	tested	crat
 M48-04	48	Effects overview	One Rotary Speaker per program; speed and drive common to all routed layers	tested	crates/nord-core/src/engine/tests_sharing.rs#rotary_speed_of_the_organ_section_controls_the_routed_layer	
 M48-05	48	Effects overview	Any layer can be routed to the Rotary Speaker	tested	crates/nord-gui/src/modern_ui/bays/effects_tests/manual.rs#one_amp_selector_holds_one_model_filter_or_to_rotary	app: TO ROTARY in the Amp list, Organ chip in the Rotary row
 M48-06	48	Effects overview	Layer Effects ON turns all effects on/off	tested	crates/nord-gui/src/modern_ui/fx_modes.rs#power_button_bypasses_every_rack_whatever_the_tab	
-M48-07	48	FX Focus	FX focus follows the layer button pressed in Organ/Piano/Synth	tested	crates/nord-gui/src/modern_ui/bays/effects_tests/manual.rs#a_pressed_layer_button_moves_the_fx_focus	D{PR}: Glb and Grp tabs stay
+M48-07	48	FX Focus	FX focus follows the layer button pressed in Organ/Piano/Synth	tested	crates/nord-gui/src/modern_ui/bays/effects_tests/manual.rs#a_pressed_layer_button_moves_the_fx_focus	D1891: Glb and Grp tabs stay
 M48-08	48	FX Focus	ORGAN/PIANO/SYNTH FX focus buttons select the section to edit	tested	crates/nord-gui/src/modern_ui/fx_focus.rs#tabs_address_the_slot_of_their_section	
 M48-09	48	FX Focus	Focus reaches every layer of a section	tested	crates/nord-gui/src/modern_ui/bays/effects_tests.rs#a_second_press_on_syn_steps_to_the_next_synth_layer	app: Syn pressed again steps A, B, C
 M48-10	48	FX Focus	Yellow FX FOCUS LED by each section ON button and in the FX section	partial	crates/nord-gui/src/modern_ui/bays/piano.rs#piano_fx_press	FX chip and focus tab lit in the accent colour; no separate yellow LED

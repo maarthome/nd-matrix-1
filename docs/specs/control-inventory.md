@@ -271,7 +271,7 @@ All 50 Layer Effects entries have a widget. Shift functions are chips and lists 
 | Delay, Comp, Reverb GLOBAL | `Glob` chip per unit, source is the edited layer | manual p.48 |
 | DRIVE LED | a dot on the `Drv` knob while the unit is on and DRIVE is above zero | manual p.51; the condition is `ASSUMED` |
 | FX focus follows the layer buttons | a layer letter in the Organ, Piano or Synth bay selects that section's tab and layer. On `Glb`, `Grp P`, `Grp S` the tab stays and only the layer is remembered | manual p.48 |
-| LAYER FX OFF | Shift + click on the `Org` focus segment: every unit of every layer off, TO ROTARY removed, GROUP and GLOBAL ended (as `Stage4Engine::all_fx_off`); knob settings stay. Not an engine undo step | manual p.48 (panel legend) |
+| LAYER FX OFF | Shift + click on the `Org` focus segment: every unit of every layer off, TO ROTARY removed, GROUP and GLOBAL ended (as `Stage4Engine::all_fx_off`); knob settings stay. Not an engine undo step | manual p.48 (panel legend), D1891 |
 | FX Focus Synth A, B, C | a second press on `Syn` steps to the next Synth layer | `ASSUMED` gesture (hardware has a focus LED per layer) |
 
 Not checked against the LLE in this change: the response of each control was tested on the native engine only (`effects_tests.rs`). The knobs that existed before (rates, amounts, feedback, mix, drive) stay continuous, while the firmware parameters are `0..127`.

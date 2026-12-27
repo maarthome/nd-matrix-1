@@ -47,10 +47,10 @@ fn the_default_wah_sweeps_at_its_rate_and_amount_is_the_dry_wet_balance() {
     let rms = |s: &[f32]| (s.iter().map(|v| v * v).sum::<f32>() / s.len() as f32).sqrt();
     let (dry, wet) = (out(0.0), out(1.0));
     // no sweep at amount 0: every 50 ms has the level of the input
-    for w in dry[4800..].chunks_exact(2400) {
+    for w in dry[4800..].chunks(2400) {
         assert!((rms(w) - 0.2 / 2f32.sqrt()).abs() < 0.01, "{}", rms(w));
     }
-    let levels: Vec<f32> = wet[4800..].chunks_exact(2400).map(rms).collect();
+    let levels: Vec<f32> = wet[4800..].chunks(2400).map(rms).collect();
     let max = levels.iter().copied().fold(0.0, f32::max);
     let min = levels.iter().copied().fold(f32::MAX, f32::min);
     assert!(max > 2.0 * min, "the filter sweeps: {min}..{max}");
