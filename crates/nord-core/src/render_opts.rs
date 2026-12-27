@@ -682,6 +682,9 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-fx1`: the piano layers take the FX core 1 bus words `1.14 x 2.5` behind
     /// the receiver chain, which it turns on (`render_opts_piano_fx1`; default since D1486).
     pub piano_fx1: bool,
+    /// The Appendix II controllers of `engine/appendix_cc.rs` are received (default on;
+    /// `--legacy-appendix-cc` and `--legacy-all` ignore them).
+    pub appendix_cc: bool,
     /// `--piano-fx1-front` (D1621, default off): the FX1 bus word in front of the insert effects.
     pub piano_fx1_front: bool,
     /// `--piano-smp-ring`: `PianoLayer::smp_ring_scale`, the SMP ring float scale (OQ20 measurement
@@ -1121,6 +1124,7 @@ impl Default for FirmwareOptions {
             salamander_pedal_noise: false,
             piano_chain_scale: false,
             piano_fx1: true,
+            appendix_cc: true,
             piano_fx1_front: false,
             piano_smp_ring: false,
             sample_loop_fw: true,
@@ -1262,6 +1266,7 @@ impl FirmwareOptions {
             organ_octave_limit: false,
             pipe_velocity: false,
             piano_fx1: false,
+            appendix_cc: false,
             piano_fx1_front: false,
             organ_level: OutputLevel::ModelDefault,
             b3_chain_swell: false,
@@ -1436,6 +1441,7 @@ impl FirmwareOptions {
             salamander_pedal_noise: false,
             piano_chain_scale: false,
             piano_fx1: true,
+            appendix_cc: true,
             piano_fx1_front: false,
             piano_smp_ring: false,
             sample_loop_fw: true,
@@ -1885,6 +1891,9 @@ impl FirmwareOptions {
         o.piano_string_res |= has("--firmware-piano-string-res");
         o.salamander_pedal_noise |= has("--salamander-pedal-noise");
         o.piano_fx1 |= has("--firmware-piano-fx1");
+        if has("--legacy-appendix-cc") {
+            o.appendix_cc = false;
+        }
         o.piano_fx1_front |= has("--piano-fx1-front");
         o.piano_chain_scale |= has("--firmware-piano-chain");
         o.piano_smp_ring |= has("--piano-smp-ring");
@@ -2370,6 +2379,7 @@ impl FirmwareOptions {
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
+        engine.appendix_midi_cc = self.appendix_cc;
         crate::render_opts_piano_fx1::apply_piano_fx1_front(engine, self.piano_fx1_front);
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
@@ -2579,6 +2589,7 @@ impl FirmwareOptions {
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
+        engine.appendix_midi_cc = self.appendix_cc;
         crate::render_opts_piano_fx1::apply_piano_fx1_front(engine, self.piano_fx1_front);
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
@@ -3201,6 +3212,9 @@ impl FirmwareOptions {
         }
         if !self.leslie_rotor_period {
             parts.push("legacy-leslie-rotor-period".into());
+        }
+        if !self.appendix_cc {
+            parts.push("legacy-appendix-cc".into());
         }
         if self.piano_fx1_front {
             parts.push("piano-fx1-front".into());

@@ -36,6 +36,7 @@ pub use pedals::{
 };
 pub use pstick::{PSTICK_DEFAULT_RANGE, PSTICK_MAX_RANGE, PSTICK_MIN_RANGE, PSTICK_RANGE_LIST};
 
+mod appendix_cc;
 mod aux_kb;
 mod block;
 mod channel_mode;
@@ -307,6 +308,11 @@ pub struct Stage4Engine {
     /// the firmware default (on) when no program is loaded. On by default since D1314;
     /// `--legacy-synth-sustain-pedal` keeps them released.
     pub synth_sustain_program: bool,
+    /// On by default (`--legacy-appendix-cc` turns it off): the Appendix II controllers of
+    /// [`appendix_cc`].
+    pub appendix_midi_cc: bool,
+    /// Coarse and fine tune as the controllers set them (`appendix_cc/tune.rs`).
+    appendix_tune: appendix_cc::TuneParts,
     /// Opt-in (`--program-fx-global`): a loaded program sets [`Stage4Engine::fx_sharing`] from its
     /// GLOBAL effect flags (`cbin::program_flags`). Set with `set_program_fx_global`.
     pub program_fx_global: bool,
@@ -467,6 +473,8 @@ impl Stage4Engine {
             organ_octave_limit: true,
             piano_octave_limit: true,
             synth_sustain_program: true,
+            appendix_midi_cc: true,
+            appendix_tune: Default::default(),
             program_fx_global: false,
             program_performance: false,
             program_kb_hold: true,
