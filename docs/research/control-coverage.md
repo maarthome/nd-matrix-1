@@ -17,8 +17,8 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 
 | Section | full | partial | missing |
 |---|---|---|---|
-| Master | 7 | 1 | 3 |
-| Organ | 23 | 25 | 2 |
+| Master | 11 | 0 | 0 |
+| Organ | 50 | 0 | 0 |
 | Piano | 24 | 5 | 3 |
 | Program | 22 | 11 | 23 |
 | Synth | 29 | 26 | 18 |
@@ -27,7 +27,7 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | Menu | 103 | 30 | 0 |
 | Synth dial | 8 | 6 | 31 |
 | Inventory gap | 0 | 0 | 14 |
-| **All** | 266 | 106 | 94 |
+| **All** | 297 | 80 | 89 |
 
 ## Master
 
@@ -38,10 +38,10 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `master.pitch_stick` | PITCH STICK | full | yes | UiOnly("MIDI pitch bend through the keyboard path (Local Control gate), no host parameter; range: Synth PSTICK/RNG list, Organ and Piano fixed at 2 semitones") | Verified, p18 |
 | `rotary.drive` | ROTARY DRIVE | full | yes | Bound("rotary_drive") | Verified, p53 |
 | `rotary.speed` | SLOW/STOP - FAST | full | yes | Bound("rotary_speed_fast") | Verified, p53 |
-| `rotary.stop_mode` | STOP MODE | partial | partly: Only a Stop chip (slow + stop mode). Clicking Slow or Fast sends stop_mode=false, so STOP MODE cannot stay on while toggling speed. | Bound("organx_stop_mode") | Verified, p53 |
-| `rotary.stop_angle` | ANGLE (rotor stop position) | missing | no: No Modern UI element. Engine supports it: OrganEdit::RotaryStopAngle, rotary_stop_angle, host organy_stop_angle_{n}. | Bound("organy_stop_angle_{n}") | Verified, p53 |
-| `rotary.angle` | ANGLE (mic separation) | missing | no: No Modern UI element. Engine supports it: OrganEdit::RotaryAngle, rotary_mic_angle_deg, host organy_mic_angle_{n}. | Bound("organy_mic_angle_{n}") | Assumed, p53 |
-| `rotary.organ` | ORGAN (route to rotary) | missing | no: No rotary routing button. Engine supports it: OrganEdit::RotaryOrgan, host organy_rotary_on_{n}. | Bound("organy_rotary_on_{n}") | Verified, p53 |
+| `rotary.stop_mode` | STOP MODE | full | yes | Bound("organx_stop_mode") | Verified, p53 |
+| `rotary.stop_angle` | ANGLE (rotor stop position) | full | yes | Bound("organy_stop_angle_{n}") | Verified, p53 |
+| `rotary.angle` | ANGLE (mic separation) | full | yes | Bound("organy_mic_angle_{n}") | Assumed, p53 |
+| `rotary.organ` | ORGAN (route to rotary) | full | yes | Bound("organy_rotary_on_{n}") | Verified, p53 |
 | `rotary.close_mic` | CLOSE MIC | full | yes | Bound("organx_close_mic") | Verified, p53 |
 | `rotary.speed_leds` | SLOW / FAST LEDs | full | yes | UiOnly("derived from the speed state") | Assumed, p53 |
 
@@ -55,13 +55,13 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `organ.layer.a` | LAYER | full | yes | Bound("organ_a_enabled") | Verified, p18 |
 | `organ.focus_led.a` | LAYER FOCUS | full | yes | UiOnly("blinking LED shows the focused layer") | Verified, p18 |
 | `organ.fader.a` | LEVEL | full | yes | Bound("organ_a_level") | Verified, p18 |
-| `organ.ladder.a` | LEVEL LEDs | missing | no: No LED ladder; fader fill shows the set value only, not the morphed level. Engine publishes Telemetry::layer_level, unused by Modern UI. | UiOnly("shows the morphed level (telemetry, B10)") | Assumed, p18 |
-| `organ.aux_led.a` | AUX KB | partial | partly: Single Aux chip (interactive) shows only the focused layer; no per-layer A/B LEDs. Telemetry::aux_mask unused. | Bound("auxkb_organ") | Verified, p45 |
+| `organ.ladder.a` | LEVEL LEDs | full | yes | UiOnly("shows the morphed level (telemetry, B10)") | Assumed, p18 |
+| `organ.aux_led.a` | AUX KB | full | yes | Bound("auxkb_organ") | Verified, p45 |
 | `organ.layer.b` | LAYER | full | yes | Bound("organ_b_enabled") | Verified, p18 |
 | `organ.focus_led.b` | LAYER FOCUS | full | yes | UiOnly("blinking LED shows the focused layer") | Verified, p18 |
 | `organ.fader.b` | LEVEL | full | yes | Bound("organ_b_level") | Verified, p18 |
-| `organ.ladder.b` | LEVEL LEDs | missing | no: No LED ladder; fader fill shows the set value only, not the morphed level. Engine publishes Telemetry::layer_level, unused by Modern UI. | UiOnly("shows the morphed level (telemetry, B10)") | Assumed, p18 |
-| `organ.aux_led.b` | AUX KB | partial | partly: Single Aux chip (interactive) shows only the focused layer; no per-layer A/B LEDs. Telemetry::aux_mask unused. | Bound("auxkb_organ") | Verified, p45 |
+| `organ.ladder.b` | LEVEL LEDs | full | yes | UiOnly("shows the morphed level (telemetry, B10)") | Assumed, p18 |
+| `organ.aux_led.b` | AUX KB | full | yes | Bound("auxkb_organ") | Verified, p45 |
 | `organ.octave_down` | OCTAVE SHIFT - | full | yes | Bound("organx_octave_{n}") | Verified, p18 |
 | `organ.octave_up` | OCTAVE SHIFT + | full | yes | Bound("organx_octave_{n}") | Verified, p18 |
 | `organ.kb_zone_down` | KB ZONE - | full | yes | Bound("engine:split_router.layer_zone_masks") | Verified, p18 |
@@ -72,32 +72,32 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `organ.model` | ORGAN MODEL | full | yes | Bound("organ_model") | Verified, p18 |
 | `organ.model_leds` | MODEL LEDs (6) | full | yes | UiOnly("six models: B3, B3 Bass, Vox, Farf, Pipe 1, Pipe 2") | Verified, p18 |
 | `organ.preset` | PRESET | full | yes | Bound("organz_drawbar_live_{n}") | Verified, p21 |
-| `organ.sync` | SYNC | partial | partly: Sync chip works in standalone; plugin map_organ writes nothing for SyncPreset (organz_sync_{n} not writable), so only the UI copy changes. | Bound("organz_sync_{n}") | Verified, p21 |
-| `organ.drawbar.1` | DRAWBAR | partial | partly: Live positions and layer A preset work; in plugin a layer B preset edit writes no parameter (engine unchanged). Standalone OK. No morph assign. | Bound("drawbar_1_16") | Verified, p19 |
-| `organ.drawbar_ladder.1` | DRAWBAR LEDs (1-8) | partial | partly: Only continuous fill bar plus number; no 8 LEDs, stays lit in Drawbar Live (hardware unlit). | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
-| `organ.drawbar.2` | DRAWBAR | partial | partly: Live positions and layer A preset work; in plugin a layer B preset edit writes no parameter (engine unchanged). Standalone OK. No morph assign. | Bound("drawbar_2_5_1_3") | Verified, p19 |
-| `organ.drawbar_ladder.2` | DRAWBAR LEDs (1-8) | partial | partly: Only continuous fill bar plus number; no 8 LEDs, stays lit in Drawbar Live (hardware unlit). | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
-| `organ.drawbar.3` | DRAWBAR | partial | partly: Live positions and layer A preset work; in plugin a layer B preset edit writes no parameter (engine unchanged). Standalone OK. No morph assign. | Bound("drawbar_3_8") | Verified, p19 |
-| `organ.drawbar_ladder.3` | DRAWBAR LEDs (1-8) | partial | partly: Only continuous fill bar plus number; no 8 LEDs, stays lit in Drawbar Live (hardware unlit). | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
-| `organ.drawbar.4` | DRAWBAR | partial | partly: Live positions and layer A preset work; in plugin a layer B preset edit writes no parameter (engine unchanged). Standalone OK. No morph assign. | Bound("drawbar_4_4") | Verified, p19 |
-| `organ.drawbar_ladder.4` | DRAWBAR LEDs (1-8) | partial | partly: Only continuous fill bar plus number; no 8 LEDs, stays lit in Drawbar Live (hardware unlit). | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
-| `organ.drawbar.5` | DRAWBAR | partial | partly: Live positions and layer A preset work; in plugin a layer B preset edit writes no parameter (engine unchanged). Standalone OK. No morph assign. | Bound("drawbar_5_2_2_3") | Verified, p19 |
-| `organ.drawbar_ladder.5` | DRAWBAR LEDs (1-8) | partial | partly: Only continuous fill bar plus number; no 8 LEDs, stays lit in Drawbar Live (hardware unlit). | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
-| `organ.drawbar.6` | DRAWBAR | partial | partly: Live positions and layer A preset work; in plugin a layer B preset edit writes no parameter (engine unchanged). Standalone OK. No morph assign. | Bound("drawbar_6_2") | Verified, p19 |
-| `organ.drawbar_ladder.6` | DRAWBAR LEDs (1-8) | partial | partly: Only continuous fill bar plus number; no 8 LEDs, stays lit in Drawbar Live (hardware unlit). | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
-| `organ.drawbar.7` | DRAWBAR | partial | partly: Live positions and layer A preset work; in plugin a layer B preset edit writes no parameter (engine unchanged). Standalone OK. No morph assign. | Bound("drawbar_7_1_3_5") | Verified, p19 |
-| `organ.drawbar_ladder.7` | DRAWBAR LEDs (1-8) | partial | partly: Only continuous fill bar plus number; no 8 LEDs, stays lit in Drawbar Live (hardware unlit). | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
-| `organ.drawbar.8` | DRAWBAR | partial | partly: Live positions and layer A preset work; in plugin a layer B preset edit writes no parameter (engine unchanged). Standalone OK. No morph assign. | Bound("drawbar_8_1_1_3") | Verified, p19 |
-| `organ.drawbar_ladder.8` | DRAWBAR LEDs (1-8) | partial | partly: Only continuous fill bar plus number; no 8 LEDs, stays lit in Drawbar Live (hardware unlit). | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
-| `organ.drawbar.9` | DRAWBAR | partial | partly: Live positions and layer A preset work; in plugin a layer B preset edit writes no parameter (engine unchanged). Standalone OK. No morph assign. | Bound("drawbar_9_1") | Verified, p19 |
-| `organ.drawbar_ladder.9` | DRAWBAR LEDs (1-8) | partial | partly: Only continuous fill bar plus number; no 8 LEDs, stays lit in Drawbar Live (hardware unlit). | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
+| `organ.sync` | SYNC | full | yes | Bound("organz_sync_{n}") | Verified, p21 |
+| `organ.drawbar.1` | DRAWBAR | full | yes | Bound("drawbar_1_16") | Verified, p19 |
+| `organ.drawbar_ladder.1` | DRAWBAR LEDs (1-8) | full | yes | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
+| `organ.drawbar.2` | DRAWBAR | full | yes | Bound("drawbar_2_5_1_3") | Verified, p19 |
+| `organ.drawbar_ladder.2` | DRAWBAR LEDs (1-8) | full | yes | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
+| `organ.drawbar.3` | DRAWBAR | full | yes | Bound("drawbar_3_8") | Verified, p19 |
+| `organ.drawbar_ladder.3` | DRAWBAR LEDs (1-8) | full | yes | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
+| `organ.drawbar.4` | DRAWBAR | full | yes | Bound("drawbar_4_4") | Verified, p19 |
+| `organ.drawbar_ladder.4` | DRAWBAR LEDs (1-8) | full | yes | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
+| `organ.drawbar.5` | DRAWBAR | full | yes | Bound("drawbar_5_2_2_3") | Verified, p19 |
+| `organ.drawbar_ladder.5` | DRAWBAR LEDs (1-8) | full | yes | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
+| `organ.drawbar.6` | DRAWBAR | full | yes | Bound("drawbar_6_2") | Verified, p19 |
+| `organ.drawbar_ladder.6` | DRAWBAR LEDs (1-8) | full | yes | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
+| `organ.drawbar.7` | DRAWBAR | full | yes | Bound("drawbar_7_1_3_5") | Verified, p19 |
+| `organ.drawbar_ladder.7` | DRAWBAR LEDs (1-8) | full | yes | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
+| `organ.drawbar.8` | DRAWBAR | full | yes | Bound("drawbar_8_1_1_3") | Verified, p19 |
+| `organ.drawbar_ladder.8` | DRAWBAR LEDs (1-8) | full | yes | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
+| `organ.drawbar.9` | DRAWBAR | full | yes | Bound("drawbar_9_1") | Verified, p19 |
+| `organ.drawbar_ladder.9` | DRAWBAR LEDs (1-8) | full | yes | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
 | `organ.vibrato_selector` | VIB/CHORUS V1-C3 | full | yes | Bound("organx_scanner_{n}") | Verified, p19 |
 | `organ.vibrato_on.a` | VIB/CHORUS ON A | full | yes | Bound("organx_scanner_{n}") | Verified, p19 |
 | `organ.vibrato_on.b` | VIB/CHORUS ON B | full | yes | Bound("organx_scanner_{n}") | Verified, p19 |
-| `organ.perc_on` | PERCUSSION ON | partial | partly: Layer A works; in plugin layer B percussion edit writes no parameter (engine unchanged). Standalone OK. | Bound("organ_perc_enable") | Verified, p20 |
-| `organ.perc_volume` | VOLUME SOFT | partial | partly: Layer A works; in plugin layer B percussion edit writes no parameter (engine unchanged). Standalone OK. | Bound("organ_perc_soft") | Verified, p20 |
-| `organ.perc_decay` | DECAY FAST | partial | partly: Layer A works; in plugin layer B percussion edit writes no parameter (engine unchanged). Standalone OK. | Bound("organ_perc_fast") | Verified, p20 |
-| `organ.perc_third` | HARMONIC THIRD | partial | partly: Layer A works; in plugin layer B percussion edit writes no parameter (engine unchanged). Standalone OK. | Bound("organ_perc_third") | Verified, p20 |
+| `organ.perc_on` | PERCUSSION ON | full | yes | Bound("organ_perc_enable") | Verified, p20 |
+| `organ.perc_volume` | VOLUME SOFT | full | yes | Bound("organ_perc_soft") | Verified, p20 |
+| `organ.perc_decay` | DECAY FAST | full | yes | Bound("organ_perc_fast") | Verified, p20 |
+| `organ.perc_third` | HARMONIC THIRD | full | yes | Bound("organ_perc_third") | Verified, p20 |
 | `organ.perc_poly` | POLY (Shift+Volume) | full | yes | Bound("organz_poly_perc_{n}") | Verified, p20 |
 
 ## Piano
