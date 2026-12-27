@@ -135,13 +135,6 @@ impl Fader {
             );
         } else {
             p.rect_filled(cap, CornerRadius::same(tokens::R_CAP), theme::TEXT_PRIMARY);
-            p.line_segment(
-                [
-                    Pos2::new(cap.left() + 1.0, cap.top() + 1.0),
-                    Pos2::new(cap.right() - 1.0, cap.top() + 1.0),
-                ],
-                Stroke::new(1.0_f32, Color32::WHITE),
-            );
         }
         tag(ui, &resp, id);
         Shown {
@@ -155,6 +148,27 @@ impl Fader {
 mod tests {
     use super::*;
     use crate::modern_ui::components::support::drag;
+
+    /// The cap is one flat piece: a white highlight line on it read as a stray mark.
+    #[test]
+    fn the_cap_has_no_line_on_it() {
+        let ctx = egui::Context::default();
+        let out = ctx.run(Default::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                Fader {
+                    value: 0.5,
+                    accent: Color32::WHITE,
+                    height: 100.0,
+                    id: None,
+                }
+                .show(ui);
+            });
+        });
+        assert!(!out
+            .shapes
+            .iter()
+            .any(|s| matches!(s.shape, egui::Shape::LineSegment { .. })));
+    }
 
     #[test]
     fn dragging_to_the_bottom_closes_the_fader() {
