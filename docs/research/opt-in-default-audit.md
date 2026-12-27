@@ -41,7 +41,7 @@ The rest of this note describes `a2d52f47`. These changes on `main` came later; 
 | Column | Meaning |
 |---|---|
 | CPU | recorded figure from the named note; then what was added here: render time of the switch minus the default, in points of one core at real time, best of 5, on the 2 programs it changes most (4 notes, 1 s, 48 kHz). "not measured" means it changed no program in the sweep. "< 1 pt" is within timing noise. EMPIRICAL |
-| D22 guard | numbers recorded in the named notes. the column holds what the notes recorded before this audit; section 5 has the runs made for it |
+| D22 guard | numbers recorded in the named notes. The column holds what the notes recorded before this audit; section 5 has the runs made for it |
 | 384 programs changed | `optin_sweep` over the 384 factory programs (C3 G3 E4 C5, velocity 100, 1 s, note off at 75 %, OS file loaded); programs whose render differs in any bit, and the largest RMS change. No pedal, wheel or controller events are sent, so 0 for a pedal or controller switch is not evidence that it is inert. The `--b3-bass-exact` and `--b3-bass-leak` rows include the Bass stage they need |
 
 Test names and tool paths in the table were checked to exist; they were not re-run for this note.
