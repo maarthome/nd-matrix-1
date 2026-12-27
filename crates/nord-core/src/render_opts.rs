@@ -475,8 +475,9 @@ pub struct FirmwareOptions {
     /// `--b3-bass-leak on|off` (`None` = off): the ARM's periodic tonewheel leakage in the Bass
     /// stage, after the global Tonewheel Mode (needs `--b3-bass-processor on`).
     pub b3_bass_leak: Option<bool>,
-    /// `--percussion-b3-only on|off` (`None` = off): no percussion partial on a model other than
-    /// B3, B3 Bass included (`OrganLayer::set_percussion_b3_only`).
+    /// `--percussion-b3-only on|off` (on by default): no percussion partial on a model other than
+    /// B3, B3 Bass included (`OrganLayer::set_percussion_b3_only`). `off` and `--legacy-all`
+    /// restore the partial on every model.
     pub percussion_b3_only: Option<bool>,
     /// No drawbar dip with Soft percussion, as the ARM sends it
     /// (`OrganLayer::set_percussion_soft_dry`). Default since D1598a;
@@ -1067,7 +1068,7 @@ impl Default for FirmwareOptions {
             b3_bass_processor: None,
             b3_bass_exact: None,
             b3_bass_leak: None,
-            percussion_b3_only: None,
+            percussion_b3_only: Some(true),
             b3_percussion_soft_dry: true,
             leslie_rotor_period: true,
             b3_percussion_gain: Some(true),
@@ -1329,6 +1330,7 @@ impl FirmwareOptions {
             legacy_vox: true,
             legacy_b3: true,
             vox_vibrato_program: Some(false),
+            percussion_b3_only: Some(false),
             b3_percussion_gain: Some(false),
             b3_percussion_envelope: Some(false),
             piano_layer_law: false,
@@ -1383,7 +1385,7 @@ impl FirmwareOptions {
             b3_bass_processor: None,
             b3_bass_exact: None,
             b3_bass_leak: None,
-            percussion_b3_only: None,
+            percussion_b3_only: Some(true),
             b3_percussion_soft_dry: true,
             leslie_rotor_period: true,
             b3_percussion_gain: Some(true),
@@ -2648,7 +2650,7 @@ impl FirmwareOptions {
         );
         apply_b3_bass_exact(engine, self.b3_bass_exact);
         apply_b3_bass_leak(engine, Some(self.b3_bass_leak.unwrap_or(false)));
-        apply_percussion_b3_only(engine, Some(self.percussion_b3_only.unwrap_or(false)));
+        apply_percussion_b3_only(engine, Some(self.percussion_b3_only == Some(true)));
         apply_b3_percussion_soft_dry(engine, self.b3_percussion_soft_dry);
         apply_leslie_rotor_period(engine, self.leslie_rotor_period);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
@@ -3070,11 +3072,8 @@ impl FirmwareOptions {
         if let Some(b) = self.b3_bass_leak {
             parts.push(format!("b3-bass-leak={}", if b { "on" } else { "off" }));
         }
-        if let Some(b) = self.percussion_b3_only {
-            parts.push(format!(
-                "percussion-b3-only={}",
-                if b { "on" } else { "off" }
-            ));
+        if self.percussion_b3_only == Some(false) {
+            parts.push("percussion-b3-only=off".into());
         }
         if let Some(b) = self.pipe2_wave {
             parts.push(format!("pipe2-wave={}", if b { "on" } else { "off" }));
