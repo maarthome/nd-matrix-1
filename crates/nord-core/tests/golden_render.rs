@@ -8,7 +8,7 @@
 //!   recorded values. A real behaviour change moves them; platform `libm` last-bit differences
 //!   (the CI runs Linux, Windows and macOS) do not.
 //! * SHA-256 (exact; set `NS4_GOLDEN_EXACT=1` and run with `--release`): the byte-for-byte
-//!   golden. Recorded on Windows x86_64 in a release build; a debug build gives other FX bits
+//!   golden. Recorded on Linux x86_64 in a release build; a debug build gives other FX bits
 //!   (segment `fx`), so the exact check belongs to release only. Other operating systems are not
 //!   verified (platform `libm`), hence opt-in.
 //!
@@ -35,7 +35,7 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         0.755850,
         0.157078,
         // D1314a and D1314 (the synth Amp EQ's 4-frame routine; the firmware reverb words are D1330): Linux
-        // x86_64 release; not yet re-run on Windows, so `WHOLE` below is stale too. D1424: the
+        // x86_64 release; not yet re-run on Windows. D1424: the
         // sustain pedal of this segment plays the modelled pedal noise. Then the piano and organ level
         // set (D1486). D1588: the compressor steps at the firmware call rate (engine and fx).
         "359985fb0600e92465ee69137334758ba88944527c371d213a28602d4e04f1f9",
@@ -45,21 +45,23 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         768000,
         0.435102,
         0.142186,
-        "509b000848ddb5a79b13c0647f836da0cc0ffa63176fc5ca2508ac3ae9642f60",
+        // synth, organ and piano: Linux x86_64 release. The earlier pins were Windows recordings
+        // (ddecbe2a5, piano 063252c29); Linux builds of those commits already gave other bytes.
+        "833d60980d07597bf6ecd7e141bdec52874406ac52734621436ee30f27345e7d",
     ),
     (
         "organ",
         96000,
         0.543961,
         0.140001,
-        "618c18bb8e8b5b0f835320a23ef16f5dc12f7a45a38d25b01d97cf2f1414d5be",
+        "d195fa305a3b31c776ee6315ababeb1772056fab316d900174f2962da0cca3ce",
     ),
     (
         "piano",
         96000,
         0.390195,
         0.140492,
-        "def4da300a454632f1ff69d338af0ddaec11adcc4f0d7b667d2a327374bf164e",
+        "2d90fde9b2f49df0f28a5ff2660c388e48ca86b1d175b4893e6a127b0325cdb2",
     ),
     (
         "fx",
