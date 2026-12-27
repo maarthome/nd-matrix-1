@@ -896,6 +896,9 @@ synthp_zigzag_3|1|0.000000
 syntht_amp_velocity_1|3|1.000000
 syntht_amp_velocity_2|3|1.000000
 syntht_amp_velocity_3|3|1.000000
+syntht_arp_direction_1|3|0.000000
+syntht_arp_direction_2|3|0.000000
+syntht_arp_direction_3|3|0.000000
 syntht_detune_1|cont|0.300000
 syntht_detune_2|cont|0.300000
 syntht_detune_3|cont|0.300000

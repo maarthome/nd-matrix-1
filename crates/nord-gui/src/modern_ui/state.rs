@@ -225,6 +225,8 @@ pub struct ModernUiState {
     pub synth_voice: super::synth_voice::SynthVoiceView,
     /// Layer A Mod release and velocity settings.
     pub synth_env: super::synth_env::SynthEnv,
+    /// Layer A arpeggiator menu values and LFO division.
+    pub synth_arp: super::synth_arp::SynthArp,
 
     // Live menu item values for all 8 hardware Settings menus
 
@@ -350,6 +352,7 @@ impl ModernUiState {
             synth_filter: Default::default(),
             synth_voice: Default::default(),
             synth_env: Default::default(),
+            synth_arp: Default::default(),
             browser_open: false,
             browser_scope: BrowserScope::All,
             browser_query: String::new(),
