@@ -25,6 +25,19 @@ VERIFIED: the firmware half widths are 6 and 12 keys (`zone_table::FADE_KEYS`, `
 
 SPLIT ON/SET and the Low / Mid / High points reach the engine through one call, `Stage4Engine::set_split(on, enabled, notes, crossfade)` (`engine/split_edit.rs`). It writes the legacy router points (`enabled = on && enabled[i]`) and `ProgramRouting::split_active`, which the firmware zone router reads under `FirmwareRouting::On` (section 6); the key of a point (nearest of the 11 positions) and its width come from the same `split_router.splits`. The 11 positions are `zone_table::SPLIT_NOTES` = 36, 41, 48, 53, 60, 65, 72, 77, 84, 89, 96 (VERIFIED, `tools/arm_zone_map.py --check`); the panel Split screen (`bay_program/split.rs::POSITIONS`) uses the same table. The Modern UI Split chip toggles only SPLIT ON and sends the panel's current notes, flags and crossfades; loading a program seeds the panel Split screen from the program (`SplitUi::seed`), so these are the program's own points. The legacy router ramps linearly across the window; the firmware router uses the firmware fade curves (section 6). Note names of the intermediate positions (F2, F3, ...) are ASSUMED; only the keys are VERIFIED. Restoring snapshot zones and resetting them in Layer Init All are ASSUMED (manual p.43 does not say).
 
+**Zone rail (Modern UI footer, `modern_ui/zone_rail.rs`).** Manual p.39: the instrument shows the active split points by LEDs above the keys.
+
+| Item | Rule |
+|---|---|
+| Blocks | Active split points + 1, numbered `Z1..` left to right. A block stands for the KB ZONE LEDs that its points do not separate (only Mid active: `Z1` = LEDs 1-2, `Z2` = LEDs 3-4) |
+| Split key | First key of the zone above it (`zone_table`: the upper bound of a point is its key - 1; the legacy router does the same for a hard split) |
+| Boundary | Left edge of the split key on the on-screen keybed (C2..C6, geometry shared in `modern_ui/keybed_geometry.rs`), at the position the firmware routing plays (`zone_table::split_index`) |
+| Layer membership | The layer's LED set through its `kKbZone` code and the firmware case table (`zone_leds_for`) |
+| Point outside the keybed | At or below C2, or above C6: no boundary; the key name is written at that end of the rail (`‹ C2`, `F6 ›`) |
+| Crossfade | A cross from the fade half width below the split key to the same above it |
+
+Tests: `modern_ui::zone_rail::tests`.
+
 For a layer active below $k_{\text{split}}$ with crossfade half-width $W > 0$:
 
 $$

@@ -50,6 +50,10 @@ pub struct SynthFilter {
     pub velocity: bool,
     /// KBD TRK `0..=3`: off, 1/3, 2/3, 1.
     pub kb_track: u8,
+    /// Filter ON button.
+    pub on: bool,
+    /// The LP+HP type, which the five type chips do not name.
+    pub lp_hp: bool,
 }
 
 impl Default for SynthFilter {
@@ -60,6 +64,8 @@ impl Default for SynthFilter {
             env_knobs: [knob_for(0, 5.0), knob_for(1, 300.0), knob_for(2, 250.0)],
             velocity: false,
             kb_track: 0,
+            on: true,
+            lp_hp: false,
         }
     }
 }
@@ -97,6 +103,8 @@ impl SynthFilter {
             env_knobs,
             velocity: l.filter_velocity,
             kb_track: l.kb_track.min(3),
+            on: l.filter_on,
+            lp_hp: l.raw.is_some_and(|r| r.filter_type == 3),
         }
     }
 }
@@ -113,6 +121,7 @@ mod tests {
         assert_eq!(d.env_amt, l.filter_env_amount);
         assert_eq!(d.kb_track, l.kb_track);
         assert_eq!(d.velocity, l.filter_env_vel_amount > 0.0);
+        assert_eq!((d.on, d.lp_hp), (l.filter_on, l.filter_raw3));
         let secs = [
             l.filter_env_attack_sec,
             l.filter_env_decay_sec,
@@ -164,6 +173,20 @@ mod tests {
         f.env_knobs[0] = 102;
         f.follow_secs(0, secs);
         assert_eq!(f.env_knobs[0], 102);
+    }
+
+    #[test]
+    fn a_program_shows_the_filter_switch_and_lp_hp() {
+        let l = SynthLayerDecoded {
+            filter_on: false,
+            raw: Some(nord_core::cbin::synth_raw::SynthLayerRaw {
+                filter_type: 3,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let f = SynthFilter::from_decoded(&l);
+        assert!(!f.on && f.lp_hp);
     }
 
     #[test]
