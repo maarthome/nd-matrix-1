@@ -37,7 +37,7 @@ Estimated audible effect of the firmware or LLE rows:
 |---:|---|---:|---:|
 | 3 | many programs | 25 | 12 |
 | 2 | few programs or subtle | 142 | 42 |
-| 1 | opt-in paths or rare | 110 | 428 |
+| 1 | opt-in paths or rare | 111 | 427 |
 | 0 | none | 134 | 164 |
 
 ## How it was sorted, and what that is worth

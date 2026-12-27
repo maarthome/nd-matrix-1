@@ -270,6 +270,7 @@ crates/nord-core/src/piano.rs,869,field damper_half,ASSUMED,firmware_or_lle,1,y,
 crates/nord-core/src/piano.rs,890,field firmware_touch,ASSUMED+EMPIRICAL,firmware_or_lle,1,y,touch curves already from ARM
 crates/nord-core/src/piano.rs,937,field firmware_clav_release,EMPIRICAL,firmware_or_lle,1,y,Clav release from firmware words
 crates/nord-core/src/piano.rs,1470,let record_level = firmware,ASSUMED,firmware_or_lle,1,y,key up record gain from ARM
+crates/nord-core/src/piano/downstream.rs,156,fn receiver_path_sample_scale,ASSUMED,firmware_or_lle,1,y,receiver path traceable in LLE
 crates/nord-core/src/piano/fw_laws.rs,39,&& self.level_model().is_some_and(|m| {,EMPIRICAL,firmware_or_lle,1,y,law gate checkable by ARM run
 crates/nord-core/src/piano/npno_level/fw_facts.rs,1,//!,EMPIRICAL,firmware_or_lle,1,y,loader offsets traceable in ARM
 crates/nord-core/src/piano/npno_level/fw_facts.rs,21,const RELEASE_TYPE,EMPIRICAL,firmware_or_lle,1,y,release type from ARM runs
@@ -500,7 +501,6 @@ crates/nord-core/src/piano/downstream.rs,10,const BUS_FULL_SCALE,ASSUMED,firmwar
 crates/nord-core/src/piano/downstream.rs,26,const FIRMWARE_SAMPLE_SCALE,ASSUMED,firmware_or_lle,1,n,bus scale traceable in LLE
 crates/nord-core/src/piano/downstream.rs,88,const SMP_RING_PER_BUS_WORD,EMPIRICAL,firmware_or_lle,1,n,SMP ring conversion checkable on oracle
 crates/nord-core/src/piano/downstream.rs,115,fn master_level_word,ASSUMED,firmware_or_lle,1,n,startup volume event traceable in LLE
-crates/nord-core/src/piano/downstream.rs,156,fn receiver_path_sample_scale,ASSUMED,firmware_or_lle,1,n,receiver path traceable in LLE
 crates/nord-core/src/piano/gating.rs,1,//!,EMPIRICAL,firmware_or_lle,1,n,type gating testable in ARM
 crates/nord-core/src/piano/npno_level.rs,61,const RELEASE_CODES_FIELD,EMPIRICAL,firmware_or_lle,1,n,release code fields from ARM
 crates/nord-core/src/piano/npno_level/fw_facts.rs,18,const SOFT_FLAG,EMPIRICAL,firmware_or_lle,1,n,soft flag from ARM runs
