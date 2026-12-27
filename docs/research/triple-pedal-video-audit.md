@@ -28,8 +28,8 @@
 | Panel Assigned: Layer Scene II pedal | implemented, tested | `panel_assigned_resolves_to_the_lit_panel_function` | none |
 | Panel Assigned: follows Synth Vibrato PED or Pump PED lit on the panel | missing (one fixed target) | | #1794, opt-in `--pedal-follows-panel` (ASSUMED) |
 | Layer Scene II Hold and Toggle | implemented; Toggle from a pedal was untested | `layer_scene_toggle_and_rotor_hold_from_the_midi_pedals` | test added; plugin fix #1790 |
-| Pump by pedal, loaded program | opt-in `--fx-pump-ped`, tested | `engine/tests_wah_pedal.rs` | none |
-| Pump by pedal, Pump with PED chosen on the panel | missing | | #1792, same switch |
+| Pump by pedal, loaded program | opt-in `--fx-pump-ped`, engine model | `engine/tests_wah_pedal.rs`; ARM: `tools/arm_pump_ped.py` | #1792, default on (D1792), firmware routine |
+| Pump by pedal, Pump with PED chosen on the panel | missing | same | #1792, default on (D1792), engine duck shape |
 | Tap tempo (MstClk Tap, PEDAL TAP) | implemented, tested. In the plugin the host transport tempo replaces it | `program_steps_and_tap_tempo_from_the_midi_pedals` | none |
 | Synth Vibrato pedal (PED mode) | implemented, not heard by any test | `the_synth_vibrato_pedal_is_heard_in_ped_mode` (analog layer; samples not rendered) | test added |
 | Program Up / Down | implemented, tested. In the plugin it acts only while the editor is open | `library/poll.rs` tests | none |
@@ -42,9 +42,10 @@
 
 - The engine already had the whole pedal menu. The real gaps were in reaching it: the plugin's block sync, two panel cases and the menu diagram.
 - Nothing above was compared with hardware. The ARM harness has no pedal board ([pedals-firmware](pedals-firmware.md) s7), so jack behaviour stays ASSUMED.
+- Default or opt-in (the owner's rule: default only when checked against the firmware or LLE): the CC 87 pump press was checked on the ARM, so it is on by default. The Panel Assigned follow rests on the manual only, so it stays opt-in.
 
 ## Follow-ups
 
-- Owner: should `--fx-pump-ped` and `--pedal-follows-panel` become defaults?
+- `--pedal-follows-panel`: a firmware check needs the pedal jack events in the harness.
 - Plugin: Program Up / Down with the editor closed; pedal tap against the host tempo.
 - Seen outside the video: since OS v1.30 Una Corda and Sostenuto are sent on the Extern channel (update history); the engine forwards only `CC64`.
