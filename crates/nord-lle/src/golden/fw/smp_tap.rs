@@ -53,7 +53,8 @@ fn pick(no_tap: bool, by_hand: Option<BusTap>, iir: bool) -> Option<BusTap> {
 /// when the accelerator runs (`NS4_LLE_IIR_ACCEL`): the post stage ring is then read as the
 /// firmware fills it. Without the accelerator, the voice bus stand-in.
 ///
-/// VERIFIED (local images, `docs/research/smp-gate-job.md` s7): a post stage gate crossfades the
+/// EMPIRICAL (runs on local images, `docs/research/smp-gate-job.md` s7; no test or tool repeats
+/// the comparison): a post stage gate crossfades the
 /// layer between the accelerator's input (1.0) and its output (0.0), so without the accelerator a
 /// closed gate reads a buffer nothing fills. With it, the ring equals `SMP_FILTER_TAP` to a
 /// residual of -114 dB at gain 1.0000 (`Classic Wah Clav`).
