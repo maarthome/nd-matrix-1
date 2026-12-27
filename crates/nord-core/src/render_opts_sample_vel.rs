@@ -3,8 +3,8 @@
 //!
 //! On by default when `NS4_WAVE_TABLES` names an OS update file the table can be read from, like
 //! the sample EQ (D1843); `--sample-vel-filter off` and `--legacy-all` keep samples as before.
-//! VERIFIED: the coefficient words equal the running DSP's (`synth::sample_vel` test
-//! `the_positions_equal_the_running_dsp`).
+//! VERIFIED: the coefficient words equal the running DSP's (`synth::sample_vel::tables` test
+//! `the_os_file_gives_the_words_of_the_running_dsp`, needs the OS update file).
 
 use crate::engine::Stage4Engine;
 
