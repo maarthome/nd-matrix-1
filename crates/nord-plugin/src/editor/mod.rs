@@ -82,6 +82,7 @@ mod vendored_present_plan;
 #[allow(dead_code)]
 #[path = "../../../../vendor/egui-baseview/src/renderer/opengl/target_slot.rs"]
 mod vendored_target_slot;
+pub mod window_scale;
 #[cfg(test)]
 mod window_state_tests;
 pub mod write;
