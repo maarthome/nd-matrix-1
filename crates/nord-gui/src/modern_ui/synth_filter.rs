@@ -65,12 +65,17 @@ impl Default for SynthFilter {
 }
 
 impl SynthFilter {
+    /// The knob of `stage` (0 attack, 1 decay, 2 release) nearest to `secs`.
+    pub fn knob_for_secs(stage: usize, secs: f32) -> u8 {
+        knob_for(stage.min(2), secs * 1000.0)
+    }
+
     /// Moves the knob of `stage` (0 attack, 1 decay, 2 release) to the step nearest `secs`, for a
     /// host readback. The tables repeat some times, so a knob that already shows that time stays:
     /// going back to the first step of the pair would stop a slow drag there.
     pub fn follow_secs(&mut self, stage: usize, secs: f32) {
         let stage = stage.min(2);
-        let nearest = knob_for(stage, secs * 1000.0);
+        let nearest = Self::knob_for_secs(stage, secs);
         let knob = &mut self.env_knobs[stage];
         if TABLES[stage][usize::from(nearest)] != TABLES[stage][usize::from((*knob).min(127))] {
             *knob = nearest;

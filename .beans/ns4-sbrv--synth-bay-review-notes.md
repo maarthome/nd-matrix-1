@@ -25,3 +25,5 @@ Layout changes, the range of the host parameters, the classic panel pot.
 
 ## Summary of Changes
 `bays/synth/filter_env.rs` (separator and caption), `synth_filter.rs` (`follow_secs`), `synth_voice.rs` and `bays/synth/voice_row.rs` (glide above the scale).
+
+After merging `main`: `bays/synth/time_knob.rs` had the same stuck upward drag on repeated times; it now steps past them (`a_slow_drag_up_crosses_a_repeated_time`).
