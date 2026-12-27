@@ -62,6 +62,7 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
         o.synth_arp_range_law = true;
     }
     o.synth_arp_step_law |= has("--synth-arp-step-law");
+    o.synth_arp_late_key |= has("--synth-arp-late-key");
     if has("--synth-lfo-unipolar") {
         o.synth_lfo_unipolar = true;
     }

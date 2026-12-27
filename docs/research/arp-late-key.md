@@ -35,7 +35,21 @@ Keys pressed at set times after a note-on step; "played" means the late selector
 
 For Up and Poly the run read the deadline at exactly 10.0 ms after the step, `[obj + 0x28]` = 1 in Poly, `[obj + 0x30]` = 1; in Gate `[obj + 0x30]` = 0.
 
+### What the late step plays
+
+| Fact | Evidence | Status |
+|---|---|---|
+| The step the listener last stored; the step count does not move | listing (`[obj + 0x40]` is the selector's step) | VERIFIED (listing) |
+| No pattern accent and pan centre, on a step that has both (the grid step sends accent `0x38`, pan 1) | `--check`, `pattern-colour`: the note record at `0xC01DD29C` against `0xC01E8458` | VERIFIED (run) |
+| A chord pressed in one burst plays one note late, also in Poly | `--check`, `up-chord` and `poly` | VERIFIED (run) |
+| KB Sync on: the late note is released in the same millisecond and the restart plays step 0 under 1 ms later | `--check`, `kb-sync` | VERIFIED (run) |
+| Deadline 240 ticks after the step; strict | `--check`: the values at the store `0xC0123AC4`; the deadline forced 1 and 0 ticks ahead at the compare `0xC01DCE34` | VERIFIED (run) |
+
+`--check` compares these and the modes of section 2 with `crates/nord-core/src/synth/arp_late_key.csv`, which the native test reads too. It exits 1 on a difference.
+
 ```bash
+uv run --with unicorn python tools/arm_arp_late_key.py target/fw_unpacked/bank0_CODE.bin \
+  target/fw_unpacked/bank0_SRAM.bin --eeprom target/oled/eeprom.bin --program SmoothLead.ns4p --check
 uv run --with unicorn --with capstone python tools/arm_arp_late_key.py target/fw_unpacked/bank0_CODE.bin \
   target/fw_unpacked/bank0_SRAM.bin --eeprom target/oled/eeprom.bin --program SmoothLead.ns4p
 uv run --with capstone python tools/arm_xref.py dis target/fw_unpacked/bank0_CODE.bin 0xC0123A18 0xC0123B04
@@ -47,12 +61,15 @@ uv run --with capstone python tools/arm_xref.py dis target/fw_unpacked/bank0_COD
 | Item | State |
 |---|---|
 | A rest step followed by a key within 10 ms | read from the listing only (no store without a note-on event); not run |
-| Which voice sounds first when a chord arrives within one burst | the path needs an empty chord, so only the first key added takes it (listing); the sound was not compared |
-| KB Sync on, outside the window | the tool only says whether the late path ran; the restart plays by another route |
+| Poly, a key added to a chord while step index 0 sounds | the key-add routine calls the selector again there (`0xC01DCFE4`, flag `[obj + 0x850]`, listing only); not run, not ported |
+| KB Hold, a new chord replacing a latched one | not run; the engine empties the chord first, so the late path applies (ASSUMED) |
+| Accent and pan on v1.68 | run on v1.66 only |
 | The key time on hardware | the window is counted to when the ARM handles the key, after the keybed scan; that delay was not measured |
 | Hardware | none available |
 
 ## Implications
+
+The native engine ports the late key behind `--synth-arp-late-key` (off by default, under the step law; `synth/arp_late_key.rs`). With KB Sync on its grid stands still while no key is held, where the ARM's runs; only the note the restart cuts at once differs.
 
 For pull request 1568 (not changed here):
 
@@ -67,5 +84,6 @@ For pull request 1568 (not changed here):
 
 ## Follow-ups
 
-- Widen the port to Poly and Pattern once pull request 1568 is merged or replaced.
+- Decide the default of `--synth-arp-late-key` (no hardware recording yet).
+- Run the Poly step 0 key add.
 - Run the rest-step case.
