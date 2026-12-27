@@ -1,6 +1,9 @@
 //! A piano file the firmware's own validator accepts: the select proceeds, a note reaches the SMP
 //! (`docs/research/ffs-mount.md` s8, bean ns4-veju, OQ49). Needs the local images (`NS4_LLE_DIR`
 //! with `arm/bank0_CODE.bin`, `bank0_SRAM.bin`, `eeprom-piano.bin`); prints `SKIPPED` without them.
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 
 mod ffs_addr;
 
@@ -59,7 +62,7 @@ fn run(img: &[u8], note: bool, ticks: u32) -> Option<Run> {
             m.add_hook(at(m, pc), Hook::CaptureEvent);
         }
     })
-    .ok()?;
+    .expect("boot with the images present");
     let (mut out, mut smp) = (Vec::new(), Vec::new());
     for t in 0..ticks {
         if t == TURN_TICK {
@@ -103,7 +106,7 @@ macro_rules! run_or_skip {
         match run($img, $note, $ticks) {
             Some(r) => r,
             None => {
-                eprintln!("SKIPPED: NS4_LLE_DIR or eeprom-piano.bin missing");
+                nord_testskip::skip("NS4_LLE_DIR or eeprom-piano.bin missing");
                 return;
             }
         }
@@ -177,10 +180,11 @@ fn a_whole_real_piano_mounts_and_a_note_starts_one_voice_without_the_load_op() {
     // word `DM(0x92529)`. The load op is not called and no `0x9240A..` pair arrives. This voice is
     // NOT shown to be the one the harness bind starts (ffs-mount s10).
     let Ok(dir) = std::env::var("NS4_LLE_DIR") else {
+        nord_testskip::skip("NS4_LLE_DIR unset");
         return;
     };
     let Ok(npno) = std::fs::read(format!("{dir}/arm/piano.npno")) else {
-        eprintln!("SKIPPED: arm/piano.npno missing");
+        nord_testskip::skip("arm/piano.npno missing");
         return;
     };
     let mut r = run_or_skip!(&device_image(&npno, "Real Piano.npno"), true, 1000);

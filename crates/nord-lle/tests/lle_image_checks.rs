@@ -3,7 +3,7 @@
 //! files. Each test prints `skipped` and passes without its data.
 
 use nord_arm::machine::dsp_return::{
-    BUSY_STATES, IDLE_MASK, IDLE_STATES, STATE_BASE, STATE_STRIDE,
+    BUSY_STATES, IDLE_MASK, IDLE_STATES, LEAVE_RELEASE_STATES, STATE_BASE, STATE_STRIDE,
 };
 use nord_lle::load::{periph_for, SLOTS};
 use nord_lle::smp_refill::{parse_strokes, stroke_page};
@@ -24,19 +24,21 @@ const SYSTEM: std::ops::Range<u32> = 0x2000_0000..0x3200_0000;
 /// SY release mask (`dsp_return.rs` keeps it private).
 const RELEASE_MASK: u32 = 0x9219A;
 
+#[track_caller]
 fn dir(var: &str) -> Option<PathBuf> {
     let d = std::env::var_os(var).map(PathBuf::from);
     if d.is_none() {
-        eprintln!("skipped: {var} is not set (local files, never in git)");
+        nord_testskip::skip(format_args!("{var} is not set (local files, never in git)"));
     }
     d
 }
 
+#[track_caller]
 fn image(file: &str) -> Option<Vec<u8>> {
     let path = dir("NS4_LLE_DIR")?.join(file);
     let data = std::fs::read(&path).ok();
     if data.is_none() {
-        eprintln!("skipped: {} is not readable", path.display());
+        nord_testskip::skip(format_args!("{} is not readable", path.display()));
     }
     data
 }
@@ -64,8 +66,11 @@ fn the_sy_voice_masks_follow_the_state_messages() {
         return;
     };
     let [prepare, go] = BUSY_STATES;
+    assert!(IDLE_STATES.iter().all(|s| LEAVE_RELEASE_STATES.contains(s)));
+    assert!(LEAVE_RELEASE_STATES.contains(&go));
     for k in [0, 33, 55] {
-        for second in IDLE_STATES.into_iter().chain([go]) {
+        // every state the model treats as leaving the release state: go, reset, idle
+        for second in LEAVE_RELEASE_STATES {
             let word1 = STATE_BASE + STATE_STRIDE * k;
             let msg = |pass, word2| Msg { pass, word1, word2 };
             let mut j = job(&data, "sy", vec![msg(2, prepare), msg(20, second)]);
@@ -77,6 +82,10 @@ fn the_sy_voice_masks_follow_the_state_messages() {
             let got = bits(&mut j, &mut next, &mut pass, 20, k);
             assert_eq!(got, want, "voice {k}, state {second:#x}");
         }
+        assert!(IDLE_STATES
+            .iter()
+            .chain([&go])
+            .all(|s| LEAVE_RELEASE_STATES.contains(s)));
     }
 }
 
@@ -144,7 +153,7 @@ fn every_slot_runs_under_the_access_census() {
     let msgs = std::env::var_os("NS4_LLE_MSGS").map(PathBuf::from);
     for (_, _, chip, file, preset, name) in SLOTS {
         let Ok(data) = std::fs::read(root.join(chip).join(file)) else {
-            eprintln!("skipped: {name}");
+            nord_testskip::skip(format_args!("{name}"));
             continue;
         };
         let p = preset_named(preset).unwrap();

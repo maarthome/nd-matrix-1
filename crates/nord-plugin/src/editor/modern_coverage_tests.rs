@@ -30,14 +30,30 @@ const SINK_ROUTED: [(&str, &str); 6] = [
 ];
 
 /// Commands the modern GUI sends that have no host parameter, and why.
-const UI_ONLY: [(&str, &str); 8] = [
+const UI_ONLY: [(&str, &str); 12] = [
+    (
+        "Program::Copy",
+        "layer menu, offered in the standalone app only (`bays/layer_clipboard.rs`)",
+    ),
+    (
+        "Program::Paste",
+        "layer menu, offered in the standalone app only",
+    ),
+    (
+        "Program::Swap",
+        "layer menu, offered in the standalone app only",
+    ),
+    (
+        "Program::Snapshot",
+        "STORE to file is only asked with a control thread (standalone); the DAW project holds the plugin's program",
+    ),
     (
         "Program::LayerInit",
         "Layer Init resets engine state (Init chip of the strips); no host parameter",
     ),
     (
         "Organ::SyncPreset",
-        "SYNC is a momentary trigger with no writable host value",
+        "SYNC has no writable host value; the bay writes both layers' drawbar parameters with it",
     ),
     (
         "Piano::LayerRocker",

@@ -115,6 +115,15 @@ impl Stage4Engine {
                         };
                         self.extern_forward_device(device, value);
                     }
+                    // Layer faders: the raw 0..127 value is the layer level, whatever the focus
+                    // (VERIFIED run, `tools/arm_midi_cc.py`, `docs/research/midi-cc-firmware.md`).
+                    cc::ORGAN_LAYER_A_LEVEL => self.set_layer_level_cc(LayerId::OrganA, norm),
+                    cc::ORGAN_LAYER_B_LEVEL => self.set_layer_level_cc(LayerId::OrganB, norm),
+                    cc::PIANO_LAYER_A_LEVEL => self.set_layer_level_cc(LayerId::PianoA, norm),
+                    cc::PIANO_LAYER_B_LEVEL => self.set_layer_level_cc(LayerId::PianoB, norm),
+                    cc::SYNTH_LAYER_A_LEVEL => self.set_layer_level_cc(LayerId::SynthA, norm),
+                    cc::SYNTH_LAYER_B_LEVEL => self.set_layer_level_cc(LayerId::SynthB, norm),
+                    cc::SYNTH_LAYER_C_LEVEL => self.set_layer_level_cc(LayerId::SynthC, norm),
                     cc::DRAWBAR_1_16..=cc::DRAWBAR_9_1 => {
                         let idx = (controller - cc::DRAWBAR_1_16) as usize;
                         let step = ((norm * 8.0).round() as u8).min(8);
@@ -198,6 +207,11 @@ impl Stage4Engine {
         }
     }
 
+    /// A level CC moves the fader; morph offsets on the level stay.
+    fn set_layer_level_cc(&mut self, layer: LayerId, norm: f32) {
+        self.layer_levels[layer as usize].base = norm;
+    }
+
     /// One key release of `(channel, note)` on every layer that took the key down.
     pub(super) fn handle_note_off(&mut self, channel: u8, note: u8) {
         let channel_idx = usize::from(channel);
@@ -264,9 +278,9 @@ impl Stage4Engine {
             LayerId::OrganB => self.organ_b.note_on_with_gain(note, gain),
             LayerId::PianoA => self.piano_a.note_on_with_gain(note, velocity, gain),
             LayerId::PianoB => self.piano_b.note_on_with_gain(note, velocity, gain),
-            LayerId::SynthA => self.synth_a.note_on_with_gain(note, velocity, gain),
-            LayerId::SynthB => self.synth_b.note_on_with_gain(note, velocity, gain),
-            LayerId::SynthC => self.synth_c.note_on_with_gain(note, velocity, gain),
+            LayerId::SynthA => self.synth_note_on(0, note, velocity, gain),
+            LayerId::SynthB => self.synth_note_on(1, note, velocity, gain),
+            LayerId::SynthC => self.synth_note_on(2, note, velocity, gain),
         }
         if matches!(layer, LayerId::SynthA | LayerId::SynthB | LayerId::SynthC) {
             self.limit_synth_pool();

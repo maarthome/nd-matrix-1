@@ -13,11 +13,13 @@
 //!                [--library FILE.npno [--library-entry N]] [--library-bind-after TICK] [--library-layer A|B]
 //!                [--library-second FILE.npno [--library-entry-second N] [--library-layer-second A|B]]
 //!                [--no-dsp-ready] [--trace-smp-voice] [--irq-tick-step N] [--trace-sy-store ADDR:LEN] [--sy-service-feed] [--boot-gpio-ready] [--boot-budget N]
-//!                [--sample FILE.nsmp4 [--sample-layer a|b|c=FILE]... [--sample-bind-after TICK]]
+//!                [--sample FILE.nsmp4 [--sy-pcm-feed] [--sample-layer a|b|c=FILE]... [--sample-bind-after TICK]]
 //!                [--dsp-message TICK:PATH:COMM:WORD:VALUE]... [--flow-comm]
 //!                [--fx-reverb off|0..=11] [--fx-routing assumed|firmware] [--smp-bus-tap] [--smp-gates TICK] [--fx-to-rotary] [--legacy-sy-two-isrs]
-//!   --fx-routing  opt-in (D482, D1106): `firmware` wires the tone chips to the FX cores as the images'
-//!            SPORT DMA descriptors do; default `assumed`
+//!   --fx-routing  `firmware` (D482, D1106) wires the tone chips to the FX cores as the images'
+//!            SPORT DMA descriptors do. It is the default when the images carry every chip of that
+//!            plan and no option needs the assumed routes (`--smp-bus-tap`, `--fx-to-rotary`,
+//!            `--synth-tap`, `--no-arm`); `assumed` opts out
 //!   --legacy-sy-two-isrs  the SY runs two interrupts per pass without the voice cores' pitch link,
 //!            as before D1213 (also `NS4_LLE_LEGACY_SY_TWO_ISRS=1`). By default it runs one, and
 //!            with the three synth voice cores loaded they write its pitch table
@@ -86,8 +88,13 @@
 //!            event (`boot.rs`); without them every program renders digital silence
 //!   --keep-boot-ports  opt-in (`NS4_LLE_BOOT_PORTS=1|true|yes`): capture real EMIFA DSP port
 //!            writes during `Arm0` boot recall without `--boot-log` (cannot combine with `--boot-log`)
-//!   --sample  binds one `.nsmp4` to every SAMPLE layer (A, B, C) of the recalled program and
-//!            feeds the SY rings with its strokes (`sample.rs`, the golden `sy-key` stand-in)
+//!   --sample  binds one `.nsmp4` to every SAMPLE layer (A, B, C) of the recalled program
+//!            (`sample.rs`, the golden `sy-key` stand-in)
+//!   Without --sample, a program with SAMPLE layers takes their files from the user's sound
+//!            library (`NS4_LIBRARY`, `ns4 library set`), by the sample ids the booted ARM holds.
+//!   The SY reads the files from its flash through its external-port chain and unpacks them
+//!            itself (`docs/research/sy-chain-sample-file.md`)
+//!   --sy-pcm-feed  opt-out: the decoded stroke of each voice goes straight into its ring
 //!   --sample-layer  with --sample, the `.nsmp4` of one synth layer, repeatable
 //!   --sample-sty  with --sample, also sends the sample's `sty` DSP tables to ORG and PNO
 //!   a fault in any run exits non-zero; data bytes (note, velocity) must be 0..=127
@@ -121,6 +128,8 @@ mod digests;
 mod dm_probe;
 #[path = "lle_engine_run/report.rs"]
 mod report;
+#[path = "lle_engine_run/routing.rs"]
+mod routing;
 #[path = "lle_engine_run/rwatch.rs"]
 mod rwatch;
 #[path = "lle_engine_run/sample.rs"]
@@ -142,31 +151,37 @@ struct Outcome {
     ran: tiers::Ran,
 }
 
-/// Whether `NS4_LLE_PRU_DELAY` (value `env`) asks for the PRU0 delay path. The PRU runs once per
-/// tone pass, so the FX cores must too: firmware routing at the firmware pass rate.
-fn pru_wanted(env: Option<&str>, rate: Option<&str>, fw_routing: bool) -> Result<bool, String> {
-    let on = nord_lle::pru::enabled(env);
-    if on && !(fw_routing && nord_lle::fw_route::rate::enabled(rate)) {
+/// Whether the run gets the PRU0 delay path (`NS4_LLE_PRU_DELAY`, value `env`). The PRU runs once
+/// per tone pass, so the FX cores must too: firmware routing at the firmware pass rate. There it is
+/// on by default when the run `can` feed it (a booted ARM and both FX cores); `0` opts out. By
+/// name it is refused without the routing and rate.
+fn pru_wanted(
+    env: Option<&str>,
+    rate: Option<&str>,
+    fw_routing: bool,
+    can: bool,
+) -> Result<bool, String> {
+    let paced = fw_routing && nord_lle::fw_route::rate::enabled(rate);
+    if !nord_lle::pru::enabled(env) {
+        return Ok(false);
+    }
+    if env.is_none() {
+        return Ok(paced && can);
+    }
+    if !paced {
         return Err(format!(
-            "{} needs --fx-routing firmware and {}=1",
-            nord_lle::pru::ENV,
-            nord_lle::fw_route::rate::FX_FW_RATE_ENV
+            "{} needs --fx-routing firmware at the firmware FX pass rate",
+            nord_lle::pru::ENV
         ));
     }
-    Ok(on)
+    Ok(true)
 }
 
-/// Whether `NS4_LLE_FX_FIR` (value `env`) asks for the FX chip's FIR0, as in `lle_golden`. The
-/// threaded bus runs no device hook, so more than one DSP thread is refused.
-fn fx_fir_wanted(env: Option<&str>, threads: usize) -> Result<bool, String> {
-    let on = nord_lle::fx_fir::fingerprint_tag(env).is_some();
-    if on && threads > 1 {
-        return Err(format!(
-            "{} needs --dsp-threads 1: the threaded bus runs no device hook",
-            nord_lle::fx_fir::ENV
-        ));
-    }
-    Ok(on)
+/// Whether the run gets the FX chip's FIR0: by default when both FX cores are loaded
+/// (`NS4_LLE_FX_FIR=0` opts out), and on request by name, which then needs both.
+fn fx_fir_wanted(env: Option<&str>, names: &[String]) -> bool {
+    let both = ["fx1", "fx2"].iter().all(|n| names.iter().any(|x| x == n));
+    nord_lle::fx_fir::enabled(env) && (env.is_some() || both)
 }
 
 fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result<Outcome, String> {
@@ -186,25 +201,31 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
     let t = Instant::now();
     // tier-capable chips only when a SHARC tier or the timing is asked for: the default run
     // builds exactly the chips it always did
-    let sample = a.sample.read()?;
-    let layer_samples = a.sample.read_layers()?;
+    let mut bound = a.sample.read()?;
     let (mut chips, handles) = if tiers.sharc != SharcTier::Interp || a.tier.telemetry.is_some() {
         let t = build_tiered_chips(&images, tiers.sharc)?;
         (t.chips, Some(t.handles))
     } else {
         (build_chips(&images)?, None)
     };
-    if let Some(smp) = &sample {
-        sample::feed_sy(&mut chips, smp, &layer_samples)?;
-    }
     let names: Vec<String> = chips.iter().map(|c| c.name.clone()).collect();
     let _ = writeln!(
         out,
         "DSP booted in {:.2}s: {names:?}",
         t.elapsed().as_secs_f64()
     );
-    let (routes, fw_plan) = if a.fw_routing {
-        let plan = nord_lle::fw_route::plan_for(&a.dir, &images)?;
+    let asked = routing::Asked {
+        firmware: a.fx_routing,
+        assumed_only: a.no_arm || a.smp_bus_tap || a.to_rotary || a.synth_tap,
+    };
+    let (fw_plan, note) = routing::choose(asked, &names, || {
+        nord_lle::fw_route::plan_for(&a.dir, &images)
+    })?;
+    if let Some(note) = note {
+        let _ = writeln!(out, "{note}");
+    }
+    let fw_routing = fw_plan.is_some();
+    let (routes, fw_plan) = if let Some(plan) = fw_plan {
         (nord_lle::fw_route::routes(&names)?, Some(plan))
     } else if a.to_rotary {
         let routes = nord_lle::rotary_loop::routes(&names, default_routes(&chips));
@@ -268,12 +289,27 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
                 arm.boot_insns,
                 arm.tick_insns
             );
-            let host: Box<dyn ArmHost> = match (&sample, a.input) {
-                (Some(smp), mode) => {
-                    let mut bound =
-                        BindAtArm::new(arm, smp.clone(), a.sample.tick()).with_irq_delay();
-                    for (layer, file) in layer_samples {
-                        bound = bound.with_layer_sample(layer, file);
+            if bound.is_none() {
+                let has_sy = names.iter().any(|n| n == "sy");
+                let (found, notes) = a.sample.for_program(
+                    &mut arm.machine,
+                    sample::user_library().as_deref(),
+                    has_sy,
+                )?;
+                for note in notes {
+                    let _ = writeln!(out, "{note}");
+                }
+                bound = found;
+            }
+            let host: Box<dyn ArmHost> = match (&bound, a.input) {
+                (Some(files), mode) => {
+                    let mut bound = match &files.default {
+                        Some(f) => BindAtArm::new(arm, f.clone(), a.sample.tick()),
+                        None => BindAtArm::layers_only(arm, a.sample.tick()),
+                    }
+                    .with_irq_delay();
+                    for (layer, file) in &files.layers {
+                        bound = bound.with_layer_sample(*layer, file.clone());
                     }
                     if a.sample.sty {
                         bound = bound.with_sty();
@@ -304,6 +340,9 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
         ),
         (_, true) => Box::new(FakeArm::default()),
     };
+    if let Some(files) = &bound {
+        a.sample.attach(&mut chips, files)?;
+    }
     let arm: Box<dyn ArmHost> = if a.dsp_messages.is_empty() {
         arm
     } else {
@@ -326,10 +365,8 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
         Some(plan) => Some(e.set_fw_routing(plan)?),
         None => None,
     };
-    if fx_fir_wanted(
-        std::env::var(nord_lle::fx_fir::ENV).ok().as_deref(),
-        threads,
-    )? {
+    let fir = std::env::var(nord_lle::fx_fir::ENV).ok();
+    if fx_fir_wanted(fir.as_deref().filter(|v| !v.is_empty()), &names) {
         e.set_fx_fir()?;
         let _ = writeln!(
             out,
@@ -337,12 +374,14 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
             nord_lle::fx_fir::ENV
         );
     }
+    let pru = std::env::var(nord_lle::pru::ENV).ok();
     if pru_wanted(
-        std::env::var(nord_lle::pru::ENV).ok().as_deref(),
+        pru.as_deref().filter(|v| !v.is_empty()),
         std::env::var(nord_lle::fw_route::rate::FX_FW_RATE_ENV)
             .ok()
             .as_deref(),
-        a.fw_routing,
+        fw_routing,
+        !a.no_arm && ["fx1", "fx2"].iter().all(|n| names.iter().any(|x| x == n)),
     )? {
         e.set_pru_delay()?;
         let _ = writeln!(out, "PRU0 delay memory path ({})", nord_lle::pru::ENV);

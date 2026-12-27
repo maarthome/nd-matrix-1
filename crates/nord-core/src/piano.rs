@@ -78,6 +78,8 @@ mod soft_pedal;
 #[cfg(test)]
 mod soft_release_pedal_tests;
 mod soft_stroke;
+#[cfg(test)]
+mod sound_change_tests;
 pub mod stream_edge;
 #[cfg(test)]
 mod stream_edge_tests;
@@ -201,6 +203,7 @@ impl NpnoSound {
     /// float `level_q23 / 2^23` of the main voice to the SMP voice record (DM `0x9252A`, VERIFIED
     /// by run for two velocities), and the SMP scales the decoded stroke (`y / 8192`) by it.
     /// `None` when the sound has no model or the note is unmapped.
+    /// Checked by `tests::clavinet_sweep_reproduces_the_firmware_amplitudes`.
     pub fn firmware_velocity_gain(
         &self,
         note: u8,
@@ -216,6 +219,16 @@ impl NpnoSound {
     /// Creates a playable `NpnoSound` from parsed `NpnoInstrument` and raw file bytes.
     pub fn from_npno_bytes(bytes: &[u8]) -> Result<Self, String> {
         let inst = NpnoInstrument::parse(bytes)?;
+        // Stroke records are untrusted: many pointing at the same pages would decode the file over
+        // and over. EMPIRICAL: on the 38 factory pianos the strokes' page bytes are at most 0.999
+        // of the file; ASSUMED: the factor 2 of margin.
+        let paged: u64 = inst.strokes.iter().map(|s| s.data_size as u64).sum();
+        if paged > 2 * bytes.len() as u64 {
+            return Err(format!(
+                "npno strokes claim {paged} page bytes in a {} byte file",
+                bytes.len()
+            ));
+        }
         let mut strokes = Vec::with_capacity(inst.strokes.len());
         let mut meta = Vec::with_capacity(inst.strokes.len());
         for s in &inst.strokes {
@@ -723,6 +736,8 @@ fn is_absolute_sample_path(p: &str) -> bool {
 
 #[derive(Debug, Clone, Copy, Default)]
 struct PianoVoice {
+    /// The voice reads `PianoLayer::retired_sound`, the bank that was loaded when it started.
+    retired: bool,
     active: bool,
     sustained: bool,
     sostenuto_held: bool,
@@ -855,6 +870,15 @@ pub struct PianoLayer {
     pub sostenuto_pedal_down: bool,
     pub soft_pedal_down: bool,
     pub sound: Option<Arc<NpnoSound>>,
+    /// The bank loaded before the last change, while voices still read it. It stays until the
+    /// next change, so the audio thread never drops the last reference.
+    retired_sound: Option<Arc<NpnoSound>>,
+    /// `--legacy-sound-change-cut`: a new bank stops every voice.
+    ///
+    /// VERIFIED (ARM harness, `tools/arm_program_switch.py`,
+    /// `docs/research/program-change-voices.md`): a program change writes no word of a sounding
+    /// voice and sends its release at key up.
+    pub cut_on_sound_change: bool,
     /// Firmware level law (default `true`): `.npno` sounds with a parsed level model start the
     /// voices the firmware starts, each with the gain `level_q23 / 2^23`
     /// (`piano/extra_voice.rs`). SFZ/WAV and synthetic sounds have no model and always use the
@@ -864,8 +888,13 @@ pub struct PianoLayer {
     /// 10 / 11 / 13, VERIFIED against the ARM): `.npno` sounds with a level model play the
     /// curve of `touch` (stroke layer and level), other sounds scale the Medium response by the
     /// verified level difference of the curve. Default `true` since D165 (the file bits are
-    /// VERIFIED by recall of every factory program); `false` (`--legacy-piano-touch`): Medium for
-    /// every `.npno` note and the ASSUMED power curves for the others.
+    /// VERIFIED on 12 factory program recalls; EMPIRICAL for all 384, one recorded batch run);
+    /// `false` (`--legacy-piano-touch`): Medium for every `.npno` note and the ASSUMED power
+    /// curves for the others.
+    /// The curves are checked by `tools/arm_touch_curves.py` (`arm-check`), the recalls by
+    /// `tools/arm_program_touch_bits.py`, and
+    /// `test_committed_recall_equals_the_decoder_census_for_every_factory_program` compares the
+    /// recorded run with the decoder.
     pub firmware_touch: bool,
     /// Voice gain follows the SMP slew of the real firmware (`piano/slew_voice.rs`,
     /// `docs/research/smp-slew.md`): hold gain `0.21875 * level` with the velocity dependent
@@ -887,7 +916,10 @@ pub struct PianoLayer {
     /// ramp as 0, so the SMP mutes it (`smp-slew.md` s6). The slew and SMP-unit paths already
     /// skip it. Default `false` (D22).
     pub firmware_extra_mute: bool,
-    /// Harpsichord velocity response: `X >> 2` (`npno_level::XLaw`). Default `false` (D22).
+    /// Harpsichord velocity response: `X >> 2` (`npno_level::XLaw`), the ARM's law for class 7
+    /// (VERIFIED: test `harpsichord_words_equal_the_arm`, `docs/research/piano-harpsichord.md`).
+    /// Default `true` (D1757);
+    /// `--legacy-piano-harpsichord-touch` turns it off.
     pub firmware_harpsichord_touch: bool,
     /// Soft Release from the sound's own data: key-up level table and release codes, nothing on
     /// sounds without them (`piano/fw_laws.rs`). Default `false` (D22, D1293).
@@ -899,6 +931,11 @@ pub struct PianoLayer {
     pub firmware_half_pedal: bool,
     /// Shaped-release sounds fall as the firmware drives them (`shaped_release.rs`).
     pub firmware_shaped_release: bool,
+    /// The shaped release on Clavinet sounds (class 4) alone: the firmware silences a released
+    /// Clavinet within about 10 ms (VERIFIED words, `tools/arm_piano_shaped_release.py`;
+    /// EMPIRICAL: LLE envelope within 0.6 dB). Needs the user's OS update file. Default `true`
+    /// (D1862); `--legacy-piano-clav-release` turns it off.
+    pub firmware_clav_release: bool,
     /// The sound's own section 0 filter (`deemphasis.rs`).
     pub firmware_deemphasis: bool,
     deemphasis: deemphasis::Deemphasis,
@@ -916,7 +953,8 @@ pub struct PianoLayer {
     /// envelope path (`piano/slew_voice.rs::key_up_decay_tau_s`, `docs/research/piano-release-voice.md`):
     /// amplitude `F15` (1.0, 0.922 at velocity 127) in the units of the note amplitude `level`,
     /// instead of `0.30 * level`, and time constant 0.2426 s instead of 1.15 s. No effect with
-    /// `firmware_slew` (that path already plays the record). Default `false` (D22).
+    /// `firmware_slew` (that path already plays the record). Default `false` (D1760: the level does not
+    /// follow the faded note, so a held note swells back at key-up).
     pub firmware_key_up: bool,
     /// The SMP's hold decay `F+7` on a held `.npno` voice of the firmware level law, before its
     /// loop region (inside it `F+6` replaces it). Default `true`: VERIFIED SMP law; EMPIRICAL
@@ -960,6 +998,7 @@ pub struct PianoLayer {
     /// instead of the engine's IIR contour, plus the firmware filter of the mode when an OS update
     /// file is configured (`piano/timbre_filter/`). Default `false` (D22). The firmware's retarget
     /// of the gain of sounding voices is not played.
+    /// Checked by `tests::matches_the_arm_oracle_cases`.
     pub firmware_timbre_gain: bool,
     /// `Edt_Pno_kEq` as the program stores it (`0..=7`): the Clav rocker values 6 and 7 have no
     /// [`PianoTimbre`] of their own. Used while it still decodes to `timbre`.
@@ -970,6 +1009,7 @@ pub struct PianoLayer {
     /// extra voice of grands and uprights takes a normal stroke instead of the damper-down one,
     /// and the 12 modal resonators are silent. VERIFIED for the stroke choice (ARM run,
     /// `docs/research/piano-string-res.md`); the String Res Level path is not ported.
+    /// Checked by `tests::string_res_off_matches_the_firmware_levels`.
     pub firmware_string_res: bool,
     /// `--firmware-piano-string-res-gate`: no String Res resonance on a sound whose file byte
     /// `0x54B` is 0 (`piano/gating.rs`, D1373).
@@ -986,9 +1026,10 @@ pub struct PianoLayer {
     /// `false` (OQ20, D22).
     pub receiver_chain_scale: bool,
     /// Scale the sample path by the SMP ring float, `2.0` per `y / 8192`
-    /// (`downstream::SMP_RING_SAMPLE_SCALE`, VERIFIED derivation), so the native level reads like
+    /// (`downstream::SMP_RING_SAMPLE_SCALE`, EMPIRICAL derivation), so the native level reads like
     /// the LLE SMP lane before the FX stage; wins over `receiver_chain_scale`. A measurement mode
     /// for OQ20 (`docs/research/piano-slew-ring-gap.md`). Default `false` (D22).
+    /// No committed check compares it with the LLE.
     pub smp_ring_scale: bool,
     /// Layer level fader follows the firmware law `(v / 127)^2` (handler `0xC011A7A4`, run live
     /// in `tools/arm_layer_level.py`) instead of the linear engine fader. Default `true` since
@@ -1060,17 +1101,20 @@ impl PianoLayer {
             sostenuto_pedal_down: false,
             soft_pedal_down: false,
             sound,
+            retired_sound: None,
+            cut_on_sound_change: false,
             firmware_velocity_level: true,
             firmware_touch: true,
             firmware_slew: false,
             firmware_dyn_comp: false,
             firmware_dyn_comp_law: true,
             firmware_extra_mute: false,
-            firmware_harpsichord_touch: false,
+            firmware_harpsichord_touch: true,
             firmware_soft_release: false,
             firmware_release_time: false,
             firmware_half_pedal: false,
             firmware_shaped_release: false,
+            firmware_clav_release: true,
             firmware_deemphasis: false,
             deemphasis: deemphasis::Deemphasis::default(),
             shaped_tables: None,
@@ -1079,7 +1123,7 @@ impl PianoLayer {
             resonance_tables_tried: false,
             strike_gain: [1.0; 128],
             shaped_tables_tried: false,
-            firmware_key_up: true,
+            firmware_key_up: false,
             firmware_hold_decay: true,
             firmware_stream_edges: true,
             firmware_unison: false,
@@ -1118,10 +1162,30 @@ impl PianoLayer {
     /// [`Self::set_sound`] that returns the previous sound, so the caller (the audio thread) can
     /// hand it to another thread instead of freeing a large sample bank itself.
     pub fn replace_sound(&mut self, sound: Option<Arc<NpnoSound>>) -> Option<Arc<NpnoSound>> {
-        for v in &mut self.voices {
-            v.active = false;
+        let same = match (&self.sound, &sound) {
+            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+            _ => false,
+        };
+        if same {
+            return std::mem::replace(&mut self.sound, sound);
         }
-        std::mem::replace(&mut self.sound, sound)
+        if self.cut_on_sound_change || !self.voices.iter().any(|v| v.active && !v.retired) {
+            if self.cut_on_sound_change {
+                for v in &mut self.voices {
+                    v.active = false;
+                }
+            }
+            return std::mem::replace(&mut self.sound, sound);
+        }
+        // Sounding voices keep their bank; voices of an even older one end.
+        for v in &mut self.voices {
+            if v.retired {
+                v.active = false;
+            }
+            v.retired = v.active;
+        }
+        let old = std::mem::replace(&mut self.sound, sound);
+        std::mem::replace(&mut self.retired_sound, old)
     }
 
     pub fn note_on(&mut self, note: u8, velocity: u8) {
@@ -1284,6 +1348,7 @@ impl PianoLayer {
         let start = self.start_position(stroke_idx, start_frame);
         let idx = self.allocate_voice_slot(None);
         self.voices[idx] = PianoVoice {
+            retired: false,
             active: true,
             sustained: false,
             sostenuto_held: false,
@@ -1340,6 +1405,16 @@ impl PianoLayer {
             .map_or(now, |v| v.sounding_key)
     }
 
+    /// The envelope of the latest voice of `note` that is being released (1.0 without one).
+    fn released_env(&self, note: u8) -> f32 {
+        self.voices
+            .iter()
+            .filter(|v| v.active && v.releasing && !v.is_release_sample && !v.extra)
+            .filter(|v| v.note == note)
+            .max_by_key(|v| v.serial)
+            .map_or(1.0, |v| v.env)
+    }
+
     fn spawn_release_sample(
         &mut self,
         note: u8,
@@ -1357,7 +1432,7 @@ impl PianoLayer {
                 let model = snd.firmware_level.as_ref()?;
                 let soft = self.soft_key_up();
                 let res = self.struck_string_res(note);
-                let law = self.level_dyn_comp();
+                let law = self.level_x_law();
                 let (record, q23) =
                     model.key_up_dyn(effective_note, velocity, touch, soft, res, law)?;
                 snd.strokes.get(usize::from(record))?;
@@ -1405,8 +1480,12 @@ impl PianoLayer {
         let record_level = firmware
             .filter(|_| self.firmware_key_up && !slewed && amp > 1e-6)
             .map(|(_, level)| level);
-        // The record level is absolute: not limited by the note's amplitude.
-        let rel_scale = record_level.map_or(rel_scale, |level| level / amp);
+        // The engine key-up is a fraction of the note, so it takes the fade the note has had while
+        // held (`env`: hold and loop decay). ASSUMED (issue #1721, D1760): no firmware word does
+        // this; a recording of a long held note would confirm it. The record level is absolute:
+        // not limited by the note's amplitude.
+        let rel_scale =
+            record_level.map_or_else(|| rel_scale * self.released_env(note), |level| level / amp);
         let (rel_scale, rel_slew) = if slewed {
             (
                 1.0,
@@ -1423,6 +1502,7 @@ impl PianoLayer {
         };
         let rel_start = self.start_position(Some(rel_idx), rel_start);
         self.voices[slot] = PianoVoice {
+            retired: false,
             active: true,
             sustained: false,
             sostenuto_held: false,
@@ -1476,14 +1556,30 @@ impl PianoLayer {
                     v.soft_release = soft_release || self.damper_half;
                     v.half_pedal_mark = self.damper_half && !soft_release;
                     if !v.extra {
-                        release_trigger =
-                            Some((v.last_velocity, v.struck_positions, v.amp, v.gain));
+                        release_trigger = Some((
+                            v.last_velocity,
+                            v.struck_positions,
+                            v.amp,
+                            v.gain,
+                            v.retired,
+                        ));
                     }
                 }
             }
         }
-        if let Some((vel, positions, amp, gain)) = release_trigger {
+        if let Some((vel, positions, amp, gain, retired)) = release_trigger {
+            // A retired voice's release sample comes from the bank it played.
+            if retired {
+                std::mem::swap(&mut self.sound, &mut self.retired_sound);
+            }
+            let serial = self.voice_serial;
             self.spawn_release_sample(note, vel, positions, amp, gain);
+            if retired {
+                std::mem::swap(&mut self.sound, &mut self.retired_sound);
+                for v in &mut self.voices {
+                    v.retired |= v.active && v.serial > serial;
+                }
+            }
         }
         self.release_struck_resonance();
     }
@@ -1791,13 +1887,18 @@ impl PianoLayer {
         let shaped = self
             .shaped_tables
             .as_deref()
-            .filter(|_| self.firmware_shaped_release);
+            .filter(|_| self.shaped_release_applies());
         let sample_rate = self.sample_rate;
         for v in &mut self.voices {
             if !v.active {
                 continue;
             }
-            let (sig_l, sig_r) = if let (Some(snd), Some(s_idx)) = (&self.sound, v.stroke_idx) {
+            let bank = if v.retired {
+                &self.retired_sound
+            } else {
+                &self.sound
+            };
+            let (sig_l, sig_r) = if let (Some(snd), Some(s_idx)) = (bank, v.stroke_idx) {
                 if let Some(stroke) = snd.strokes.get(s_idx) {
                     if let Some((ml, mr)) = Self::sample_stroke_stereo_at(
                         stroke,
@@ -1856,7 +1957,7 @@ impl PianoLayer {
             };
 
             // In the sustain loop the firmware slew rate is the steeper `F+6` (issue #640).
-            let loop_x = match (&self.sound, v.stroke_idx) {
+            let loop_x = match (bank, v.stroke_idx) {
                 (Some(snd), Some(i)) if !v.is_release_sample => {
                     sample_loop::voice_rate_x(snd.strokes.get(i), v.sample_pos)
                 }
@@ -1877,11 +1978,8 @@ impl PianoLayer {
                 )
             };
             // Exactly 1.0 by default; see `piano/smp_unit.rs`.
-            let smp_voice = v.stroke_idx.is_some()
-                && self
-                    .sound
-                    .as_ref()
-                    .is_some_and(|s| s.firmware_level.is_some());
+            let smp_voice =
+                v.stroke_idx.is_some() && bank.as_ref().is_some_and(|s| s.firmware_level.is_some());
             let unit = smp_unit::voice_gain_factor(smp_gain_unit, smp_voice, v.slew.is_active());
             if let Some(r) = v.resonance {
                 v.gain = r.rise(v.gain);
@@ -1927,7 +2025,7 @@ impl PianoLayer {
                 // Released under a half pedal: the firmware's own damping while it stays there.
                 let half = if self.firmware_half_pedal && v.stroke_idx.is_some() {
                     let (key, under) = (v.sounding_key, self.damper_half);
-                    let sound = self.sound.as_ref();
+                    let sound = bank.as_ref();
                     let decay = *v.half_decay.get_or_insert_with(|| {
                         let model = sound?.firmware_level.as_ref().filter(|_| under)?;
                         Some(match half_pedal::damping(model, key) {
@@ -1952,7 +2050,7 @@ impl PianoLayer {
                     Some(tables) if !self.damper_half && v.stroke_idx.is_some() => {
                         let key = v.sounding_key;
                         *v.shaped.get_or_insert_with(|| {
-                            let model = self.sound.as_ref()?.firmware_level.as_ref()?;
+                            let model = bank.as_ref()?.firmware_level.as_ref()?;
                             shaped_release::fall_of(tables, model, key, sample_rate)
                         })
                     }
@@ -1978,7 +2076,7 @@ impl PianoLayer {
                         if let Some((_, dec)) = v.own_release_dec.filter(|(had, _)| *had == want) {
                             return dec;
                         }
-                        let dec = self.sound.as_ref().and_then(|sound| {
+                        let dec = bank.as_ref().and_then(|sound| {
                             let model = sound.firmware_level.as_ref()?;
                             let tau = fw_laws::release_tau(model, i, key, soft, time_law)?;
                             Some((-inv_fs / tau).exp())
@@ -1992,7 +2090,7 @@ impl PianoLayer {
                     let ramp = if ramps {
                         let (env, rate) = (v.env, self.sample_rate);
                         *v.ramp_step.get_or_insert_with(|| {
-                            let model = self.sound.as_ref()?.firmware_level.as_ref()?;
+                            let model = bank.as_ref()?.firmware_level.as_ref()?;
                             let seconds = model.ramp_release_s(key)?;
                             Some(ramp_release::step_per_sample(env, seconds, rate))
                         })

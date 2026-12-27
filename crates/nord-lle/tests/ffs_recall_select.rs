@@ -53,7 +53,7 @@ fn run(listed: bool, program: Option<u8>) -> Option<Run> {
             m.add_hook(at(m, pc), Hook::CaptureCall);
         }
     })
-    .ok()?;
+    .expect("boot with the images present");
     let mut msgs = Vec::new();
     for t in 0..END_TICK {
         if let Some(p) = program.filter(|_| t == PC_TICK) {
@@ -86,7 +86,7 @@ macro_rules! run_or_skip {
         match run($listed, $program) {
             Some(r) => r,
             None => {
-                eprintln!("SKIPPED: NS4_LLE_DIR or eeprom-piano.bin missing");
+                nord_testskip::skip("NS4_LLE_DIR or eeprom-piano.bin missing");
                 return;
             }
         }

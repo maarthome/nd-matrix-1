@@ -4,7 +4,7 @@
 
 use crate::fx::{
     AmpCabinet, DelayFilterMode, DelayUnit, FxMorphSet, LayerFxChain, MasterBus, MasterClock,
-    ReverbColor,
+    ReverbColor, RvbUnit,
 };
 use crate::midi::{cc, MidiEvent};
 use crate::morph::{
@@ -29,6 +29,7 @@ pub use output_routing::{
 pub use pedal_assign::{
     PanelFunc, SustainPedalType, TripleFunc, TriplePedal, TripleState, TripleUnit,
 };
+pub use pedal_jack::ControlPedalType;
 pub use pedals::{
     ControlFunc, FootSwitchFunc, PedalSource, PedalState, RightPedal, RotorFunc, SwellFunc,
     B3_SWELL_FLOOR, HALF_PEDAL_MIN,
@@ -55,6 +56,7 @@ mod layer_init;
 mod live_slots;
 mod midi_dispatch;
 mod midi_menu;
+mod midi_nrpn;
 mod midi_out;
 pub use block::{FxJob, BLOCK_MAX};
 mod mix;
@@ -63,11 +65,14 @@ mod organ_modes;
 mod organ_trigger;
 mod output_routing;
 mod pedal_assign;
+mod pedal_jack;
+mod pedal_panel;
 mod pedals;
 mod preset_capture;
 mod preset_load;
 mod program;
 mod program_export;
+mod program_export_panel;
 mod program_fx;
 mod program_fx_export;
 mod program_globals;
@@ -122,6 +127,7 @@ mod tests_wah_pedal;
 mod undo;
 mod undo_ops;
 mod vibrato_ctrl;
+mod voice_channels;
 mod voice_pool;
 mod volume_smooth;
 mod vox_vibrato;
@@ -206,6 +212,7 @@ pub struct Stage4Engine {
     /// D206, `--legacy-synth-osc-env-morph` and `--legacy-all` turn it off): play the Osc Env Amount
     /// morph slot of the synth layers (`synth_morph.rs`) and the firmware Env To Pitch law
     /// (`48 word level` semitones; VERIFIED against the ORG core 2 oracle, D217 / D222 / D311, ablation 2026-12-17: no hardware clip). Needs `firmware_morph`.
+    /// Checked by `tests::pitch_law_matches_every_oracle_row`.
     pub synth_osc_env_morph: bool,
     pub morph_controllers: MorphControllers,
     pub scene: LayerSceneState,
@@ -273,6 +280,8 @@ pub struct Stage4Engine {
     clock_hold: clock_sync::ClockHold,
     /// Audio frames rendered, the age base of the synth voice pool (`voice_pool.rs`).
     synth_pool_frame: u64,
+    /// The last note of each firmware voice channel (`voice_channels.rs`).
+    synth_channels: voice_channels::Channels,
     program_gain: f32,
     /// Master volume gain as applied, smoothed toward the pedal / MIDI Volume value.
     volume_smoother: volume_smooth::VolumeSmoother,
@@ -307,6 +316,9 @@ pub struct Stage4Engine {
     /// Opt-in (`--program-performance`): a loaded program sets the pitch stick routing and Synth
     /// ranges and the Synth KB Hold (`cbin::program_perf`). Set with `set_program_performance`.
     pub program_performance: bool,
+    /// A loaded program applies its KB Hold (on by default, D1678). Set with
+    /// `set_program_kb_hold`.
+    pub program_kb_hold: bool,
     /// Copy/Paste buffer; survives program changes. Control thread only.
     pub clipboard: Option<Clip>,
     /// Single-level Undo snapshot. Control thread only.
@@ -365,6 +377,11 @@ fn boxed_fx_chains(fs: f32) -> Box<[LayerFxChain]> {
                 0 | 1 => DelayUnit::Organ,
                 2 | 3 => DelayUnit::Piano,
                 _ => DelayUnit::Synth,
+            };
+            chain.rvb_unit = match i {
+                0 | 1 => RvbUnit::Unmeasured,
+                2 | 3 => RvbUnit::Piano,
+                _ => RvbUnit::Synth,
             };
             chain
         })
@@ -444,6 +461,7 @@ impl Stage4Engine {
             clock_kbd_sync: 0,
             clock_hold: Default::default(),
             synth_pool_frame: 0,
+            synth_channels: voice_channels::NO_CHANNELS,
             program_gain: 1.0,
             volume_smoother: volume_smooth::VolumeSmoother::new(fs),
             synth_layer_law: true,
@@ -455,6 +473,7 @@ impl Stage4Engine {
             synth_sustain_program: true,
             program_fx_global: false,
             program_performance: false,
+            program_kb_hold: true,
             clipboard: None,
             undo: undo::UndoSlot::default(),
             undo_hint: UndoHint::default(),

@@ -11,6 +11,7 @@ members = [
     "crates/nord-panel",
     "crates/nord-manager",
     "crates/xtask",
+    "crates/nord-testskip",
 ]
 
 [workspace.package]

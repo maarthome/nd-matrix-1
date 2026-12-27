@@ -8,16 +8,17 @@ use nord_arm::machine::idle::IdleStats;
 use nord_arm::machine::{Hook, Machine, Stop};
 
 const INIT_FAIL: u32 = 0xC024_7F50;
-/// SY page table store wrapper's `str`, SMP directory store wrapper's `str` (VERIFIED: message pcs).
+/// SY page table store wrapper's `str`, SMP directory store wrapper's `str` (VERIFIED: message pcs,
+/// `the_arm_boots_against_the_flash_and_uploads_both_tables_itself`).
 const SY_STORE_PC: u32 = 0xC01D_0DA8;
 const SMP_STORE_PC: u32 = 0xC022_42B4;
 const SY_TABLE: u32 = 0xB2000;
 const SMP_TABLE: u32 = 0xB237B;
 const SVC_WORDS: std::ops::Range<u32> = 0xB6000..0xB6002;
 /// Entries the ARM uploads: one per 0x4000-word page of the SY (8192), one per SMP erase block.
-const TABLE_ENTRIES: usize = 8192;
+const TABLE_ENTRIES: usize = nord_lle::library_flash::SY_BLOCKS as usize;
 /// First SMP entries are `0x80 + 0x10000 * k`; entry 8080 jumps to the second flash region.
-const SMP_LINEAR: usize = 8080;
+const SMP_LINEAR: usize = nord_lle::library_flash::SMP_BLOCKS as usize;
 
 fn boot() -> Option<Machine> {
     boot_with(|_| {})
@@ -49,7 +50,7 @@ fn boot_with(setup: impl FnOnce(&mut FlashDevice)) -> Option<Machine> {
 #[test]
 fn the_arm_boots_against_the_flash_and_uploads_both_tables_itself() {
     let Some(m) = boot() else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     assert!(
@@ -63,6 +64,14 @@ fn the_arm_boots_against_the_flash_and_uploads_both_tables_itself() {
         .filter(|x| x.comm == 3 && (SY_TABLE..SY_TABLE + TABLE_ENTRIES as u32).contains(&x.word1))
         .collect();
     assert_eq!(sy.len(), TABLE_ENTRIES);
+    // the table has no entry past `SY_BLOCKS`: every store of that wrapper is in it
+    let stores = m
+        .bus
+        .messages
+        .iter()
+        .filter(|x| x.pc == SY_STORE_PC)
+        .count();
+    assert_eq!(stores, TABLE_ENTRIES);
     assert!(sy.iter().all(|x| x.pc == SY_STORE_PC));
     assert!(sy
         .iter()
@@ -104,7 +113,7 @@ fn the_arm_boots_against_the_flash_and_uploads_both_tables_itself() {
 #[test]
 fn the_driver_only_uses_reset_query_and_autoselect_commands_and_scans_block_headers() {
     let Some(m) = boot() else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     let dsp = m.dsp_return.as_ref().unwrap();
@@ -127,18 +136,20 @@ fn the_driver_only_uses_reset_query_and_autoselect_commands_and_scans_block_head
 #[test]
 fn the_block_scan_reads_words_0_and_1_then_word_0x40_of_8188_of_the_8192_blocks_of_0x8000_words() {
     let Some(m) = boot() else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     let reads = &m.dsp_return.as_ref().unwrap().flash[&3].array_reads;
     // pass 1: two halfwords per block, in flash word order over 8192 blocks (0x8000 words each)
-    let pass1: Vec<u32> = (0..8192u32)
+    let pass1: Vec<u32> = (0..TABLE_ENTRIES as u32)
         .flat_map(|b| [b * 0x8000, b * 0x8000 + 1])
         .collect();
-    assert_eq!(&reads[..2 * 8192], &pass1[..]);
+    assert_eq!(&reads[..2 * TABLE_ENTRIES], &pass1[..]);
     // pass 2: word 0x40 of blocks 0..8188 (the last four blocks are not read)
-    let pass2: Vec<u32> = (0..8188u32).map(|b| b * 0x8000 + 0x40).collect();
-    assert_eq!(&reads[2 * 8192..], &pass2[..]);
+    let pass2: Vec<u32> = (0..TABLE_ENTRIES as u32 - 4)
+        .map(|b| b * 0x8000 + 0x40)
+        .collect();
+    assert_eq!(&reads[2 * TABLE_ENTRIES..], &pass2[..]);
 }
 
 /// Headers `(h0, h1)` of blocks (0x8000 words each) written into an erased SY flash.
@@ -165,7 +176,7 @@ fn sy_table(m: &Machine) -> Vec<u32> {
 #[test]
 fn the_uploaded_page_table_is_the_block_order_sorted_by_the_header_key() {
     if std::env::var("NS4_LLE_DIR").is_err() {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set");
+        nord_testskip::skip("NS4_LLE_DIR not set");
         return;
     }
     // key = h0 << 16 | h1, ascending; entry k = (k-th block in key order) * 0x4000 (VERIFIED by run)

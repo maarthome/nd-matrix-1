@@ -4,9 +4,11 @@
 //! [`SyModel`] (D153), each of which taps one stereo frame (the SMP post-stage ring, or the SY
 //! frame buffer, `live_sy.rs`). The node feeds ARM messages into the model's FIFO queue before the
 //! pass and returns the tapped frames. Provenance: the model and its taps are those of
-//! `sharc-live` (start-up VERIFIED by `every_preset_boots_...`; EMPIRICAL: agreement with the oracle
-//! runs of `sy-smp-audio.md`, restore VERIFIED with a test that repeats them); the number of interrupts
-//! per bus tick is set per chip in `sy_rate.rs` (SY VERIFIED, SMP EMPIRICAL, D211).
+//! `sharc-live` (start-up VERIFIED by
+//! `every_preset_boots_its_real_image_and_finishes_its_passes`; EMPIRICAL: agreement with the
+//! oracle runs of `sy-smp-audio.md`, to upgrade: a test that repeats them); the number of
+//! interrupts per bus tick is set per chip in `sy_rate.rs` (SY VERIFIED by
+//! `the_packed_slice_holds_the_frame_halfway_to_the_next_interrupt`, SMP EMPIRICAL, D211).
 use super::audio_bus::{BusNode, Frame};
 use super::live_sy::SyModel;
 use super::msg::Msg;
@@ -70,8 +72,17 @@ impl BusNode for SyNode {
     }
 
     fn set_chain_stream(&mut self, logical_start: u32, words: &[u32]) -> bool {
-        use crate::core::periph::epchain::{PAGE_STRIDE, PAGE_TABLE, PAGE_TABLE_LEN};
+        // a fresh external memory: what was loaded before is gone
         self.core.enable_epchain();
+        self.add_chain_stream(logical_start, words)
+    }
+
+    fn add_chain_stream(&mut self, logical_start: u32, words: &[u32]) -> bool {
+        use crate::core::periph::epchain::{PAGE_STRIDE, PAGE_TABLE, PAGE_TABLE_LEN};
+        // `enable_epchain` starts a fresh model: switch it on once, later files add to it
+        if self.core.epchain().is_none() {
+            self.core.enable_epchain();
+        }
         if let Some(ep) = self.core.epchain() {
             ep.load_pages(0x0C00_0000, logical_start, words);
         }
@@ -79,7 +90,6 @@ impl BusNode for SyNode {
         for p in 0..PAGE_TABLE_LEN {
             let _ = self.core.dm_write(PAGE_TABLE + p, p * PAGE_STRIDE);
         }
-        self.model.staging_refill = false;
         self.model.pcm_feeds.clear();
         true
     }
@@ -92,7 +102,6 @@ impl BusNode for SyNode {
         if let Some(ep) = self.core.epchain() {
             ep.load_words(base, words);
         }
-        self.model.staging_refill = false;
         self.model.pcm_feeds.clear();
         true
     }
@@ -288,13 +297,12 @@ mod tests {
     }
 
     #[test]
-    fn a_chain_stream_loads_the_image_and_switches_the_stand_ins_off() {
+    fn a_chain_stream_loads_the_image_and_switches_the_pcm_feed_off() {
         let mut n = SyNode::new("sy", core_with_rti_vectors(), SyModel::new(1), vec![], 1);
         n.model.pcm_feeds = vec![super::super::pcm_feed::PcmFeed::new(0, vec![0.5; 4])];
-        assert!(n.model.staging_refill, "the synthetic fill is the default");
         // logical word 0x3FE0 + 5 is page 1, position 5: base 0x4000 + header 0x20 + 5
         assert!(n.set_chain_stream(0x3FE0 + 5, &[7, 8, 9]));
-        assert!(!n.model.staging_refill && n.model.pcm_feeds.is_empty());
+        assert!(n.model.pcm_feeds.is_empty());
         let ep = n.core.epchain().expect("chain model on");
         assert_eq!(
             [0, 1, 2].map(|k| ep.read_ext(0x0C00_0000 + 0x4000 + 0x20 + 5 + k)),
@@ -302,6 +310,15 @@ mod tests {
         );
         // the identity page table the ISR adds to the position
         assert_eq!(n.core.dm_read(0xB2000 + 12).unwrap(), 12 * 0x4000);
+        // a further file keeps the first
+        assert!(n.add_chain_stream(3 * 0x3FE0, &[10]));
+        let ep = n.core.epchain().expect("chain model on");
+        assert_eq!(ep.read_ext(0x0C00_0000 + 0x4000 + 0x20 + 5), Some(7));
+        assert_eq!(ep.read_ext(0x0C00_0000 + 3 * 0x4000 + 0x20), Some(10));
+        // a new image replaces them
+        assert!(n.set_chain_stream(0, &[11]));
+        let ep = n.core.epchain().expect("chain model on");
+        assert_eq!(ep.read_ext(0x0C00_0000 + 3 * 0x4000 + 0x20), None);
     }
 
     #[test]
@@ -314,7 +331,7 @@ mod tests {
             n.load_ext(0x0C00_0000 + 0x10000 + 0x20, &[7]),
             "a second load keeps the first"
         );
-        assert!(!n.model.staging_refill && n.model.pcm_feeds.is_empty());
+        assert!(n.model.pcm_feeds.is_empty());
         let ep = n.core.epchain().expect("chain model on");
         assert_eq!(
             [0, 1, 2].map(|k| ep.read_ext(0x0C00_0000 + 0xC020 + k)),

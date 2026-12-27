@@ -51,6 +51,8 @@ About 980 of 1389 lines have re-run firmware evidence. About 370 rest on a passi
 
 A test that needs a firmware image returns early and passes. With the images present, two real problems showed that CI cannot see: two `fw_super2` goldens failed when `NS4_WAVE_TABLES` was set (table leak between tests), and the two SY tests above fail.
 
+2026-12-26: every such return now goes through `nord_testskip::skip` (Python `tools/testskip.py`), which prints `SKIPPED: <test> (<file>:<line>): <reason>`. `tools/run_gated_tests.py` lists them; `NS4_REQUIRE_IMAGES=1` (its default) fails them. Without any firmware or bank data, **511 tests** (490 Rust, 21 Python) have at least one check that does not run, which is what CI sees. Not counted: 20 Python tests skipped for a missing package, tool or opt-in; ARM JIT tests on a host without native code; a gate that does not use the helper (found by a probe of env and path lookups per test on 2026-12-26, so a later one can slip in; a test forbids ad hoc skip prints, not silent returns).
+
 Local inputs needed for the SY tests: `SY/core1_sram.bin` and `SMP/core1_sram.bin` from `tools/ns4_dsp_raw.py` (not `ns4_dsp_ldr.py`), `arm/sample.nsmp4` (`Carina Accordion 1_PS 4.1`) and `arm/eeprom-sample.bin` (`arm_screens.py boot`, `arm_store.py store`, `make_program_eeprom.py` with "Acoustic Guitar").
 
 ## 6. Second pass: every image variable set (2026-12-26)
@@ -146,3 +148,25 @@ A one-off read in this pass against public ADI documents and the images agreed w
 A tag can therefore pass the gate and be false. The gate stops a new tag with no check at all and a check that disappears.
 
 Not counted as a check: a research note, a `.rs` file name without a test name, a `cargo` or `ns4` command, a script name without `tools/`. Most baseline lines cite one of the first two.
+
+## 7. Baseline entries outside `nord-core` and `nord-sharc` (2026-12-27)
+
+184 baseline lines in `nord-arm`, `nord-lle`, `nord-gui`, `nord-manager`, `nord-panel`, `nord-plugin` and `nord-tools`, run with the v1.66 images and factory bank. Tests and wording for `nord-lle` and `nord-arm` build on PRs 1734 and 1755.
+
+| Outcome | Lines |
+|---|---|
+| Names an existing check | 71 |
+| Names a new or strengthened test | 72 |
+| Retagged `EMPIRICAL` or `ASSUMED` | 38 |
+| Comment only pointed at another tag or was a legend (reworded) | 3 |
+| Tagged value wrong | 0 |
+
+False statements next to correct values, now corrected: the DAC clip code address (`lle/block.rs`), the FX unit post size for types 6 to 9 (`fx_install_at.rs`, [lle-fx-stage-install](lle-fx-stage-install.md)), the SMP read example (`flash_service.rs`, [ffs-mount](ffs-mount.md)) and the Output menu title range (`nord-panel`).
+
+The gate does not scan `tools/`. [verified-mentions-tools.csv](data/verified-mentions-tools.csv) lists the files there that mention `VERIFIED` (a text search, so it includes prose and the gate's own code); none of them were audited here.
+
+Limits:
+
+- The image tests return early without local images, so CI does not run their comparisons.
+- Mutation checks were not repeated for every line; some ported tests rest on the mutation column of PR 1734.
+- A retag to `EMPIRICAL` or `ASSUMED` means no check was found here, not that the value is wrong.

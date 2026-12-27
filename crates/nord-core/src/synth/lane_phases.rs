@@ -4,6 +4,9 @@
 //! VERIFIED (run, LLE, OS v1.66): the lane phases belong to the voice channel. A channel starts
 //! from the words of the DSP image (read from the user's OS update file, `p_start_phases.rs`),
 //! runs on after the release, and a later note on it does not restart them.
+//! Checks: the image words by `the_update_file_has_a_table_per_channel` (needs `NS4_WAVE_TABLES`);
+//! the port of the run-on by `a_slot_starts_from_its_words_and_runs_on_after_the_note`. The LLE
+//! runs themselves are recorded in the research note.
 //!
 //! ASSUMED: engine voice slot `c` of every layer is channel `c`, and an idle channel runs on at
 //! the increments of its last frame.
@@ -20,7 +23,7 @@ pub(super) struct LaneRun {
 }
 
 /// `phase` moved on by `frames` frames of `inc` cycles each.
-fn run_on(phase: f32, inc: f32, frames: u64) -> f32 {
+pub(super) fn run_on(phase: f32, inc: f32, frames: u64) -> f32 {
     // the product in `f64`: an `f32` loses the fraction after a few seconds of idle
     let p = (f64::from(phase) + f64::from(inc) * frames as f64).fract() as f32;
     // `fract` of a value just under 1 can round up to 1.0 in `f32`

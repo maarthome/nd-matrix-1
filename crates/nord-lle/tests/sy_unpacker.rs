@@ -2,6 +2,9 @@
 //! (`docs/research/golden-audio.md` s20): the ring `DM(0xC0000 ..)` equals `ring_pcm` frame for
 //! frame for the first chunks, when the first block header sits where the SY's read pointer starts
 //! (`CHAIN_BLOCK_OFFSET`). Needs the local images (`NS4_LLE_DIR`); prints `SKIPPED` without them.
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 
 use nord_core::lle_io::LleInput;
 use nord_lle::engine::{LleEngine, Precision};
@@ -29,14 +32,8 @@ fn run(chunks: usize, aligned: bool) -> Option<(Vec<f32>, u32, u32)> {
     let w = FirmwareWorld::open(&dir).ok()?;
     let sc = find("sy-key").unwrap();
     let sample = std::fs::read(dir.join("arm/sample.nsmp4")).ok()?;
-    let pcm = ring_pcm(
-        &sample,
-        60,
-        100,
-        f32::from_bits(0x3f12_8f5c),
-        f32::from_bits(0xbeda_e148),
-    )
-    .expect("pcm");
+    let (c0, c1) = nord_core::cbin::tail_coefficients(2).expect("pair");
+    let pcm = ring_pcm(&sample, 60, 100, c0, c1).expect("pcm");
     let mut built = w.build_chain_stream(sc).expect("build");
     if !aligned {
         let words = stream_words(&sample, 60, 100).expect("stream");
@@ -92,7 +89,7 @@ fn the_unpacker_decodes_the_chain_stream_to_the_note() {
     // to 100 chunks = 3,207 frames gave max err 9.3e-10): with the first block header at the
     // read pointer the ring equals `ring_pcm` (the decoded stroke through the tail 1-pole).
     let Some((errs, ..)) = run(CHUNKS, true) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or images incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or images incomplete");
         return;
     };
     assert_eq!(errs.len(), CHUNKS);
@@ -106,7 +103,7 @@ fn the_read_pointer_starts_seven_words_into_the_first_slot() {
     // VERIFIED: the ARM word `DM(0x92413)` is `CHAIN_BLOCK_OFFSET`, `pc 0x1C07D6` adds it to the
     // buffer base `0x93FF7`, and the pointer is `0x93FFE` when the unpacker first runs.
     let Some((_, off, _)) = run(1, true) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or images incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or images incomplete");
         return;
     };
     assert_eq!(off, CHAIN_BLOCK_OFFSET);
@@ -117,7 +114,7 @@ fn the_stream_at_the_bare_start_word_is_not_decoded() {
     // Negative control (the s18 state): the same chain with the stream at the ARM's start word
     // lets the pointer land 7 words inside block 1; the first chunk is garbage 1e-3 high.
     let Some((errs, ..)) = run(1, false) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or images incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or images incomplete");
         return;
     };
     assert!(errs[0] > 1e-4, "first chunk error {:e}", errs[0]);

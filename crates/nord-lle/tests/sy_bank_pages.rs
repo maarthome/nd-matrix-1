@@ -2,6 +2,9 @@
 //! at `0x1C0C2D..0x1C0C70` turns them into `off = DM(0xB2000 + page) + position + 0x20`, pages are
 //! `0x3FE0` data words long (`docs/research/golden-audio.md` s19). Needs the local images
 //! (`NS4_LLE_DIR`); prints `SKIPPED` without them.
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 
 use nord_core::cbin::sample::parse_nsmp_chunks;
 use nord_core::lle_io::LleInput;
@@ -15,7 +18,8 @@ use nord_lle::tiers::EngineTiers;
 
 const TICKS: u64 = 9000;
 /// Data words per page and the page header the ISR skips (`r1 == 0x3FE0` test at `0x1C0C54`, the
-/// `+ 0x20` at `0x1C0C4E`): VERIFIED by the listing and by the jump below.
+/// `+ 0x20` at `0x1C0C4E`): VERIFIED by the listing and by
+/// `the_chain_follows_the_arm_page_and_position_words_through_the_page_table`.
 const PAGE_DATA: u32 = 0x3FE0;
 const PAGE_HEADER: u32 = 0x20;
 const TABLE: u32 = 0xB2000;
@@ -25,15 +29,15 @@ const PAGE_STRIDE: u32 = 0x4000;
 #[test]
 fn the_chain_follows_the_arm_page_and_position_words_through_the_page_table() {
     let Some(dir) = dir_from_env() else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set");
+        nord_testskip::skip("NS4_LLE_DIR not set");
         return;
     };
     let Ok(w) = FirmwareWorld::open(&dir) else {
-        eprintln!("SKIPPED: firmware world not complete");
+        nord_testskip::skip("firmware world not complete");
         return;
     };
     let Ok(sample) = std::fs::read(dir.join("arm/sample.nsmp4")) else {
-        eprintln!("SKIPPED: no sample.nsmp4");
+        nord_testskip::skip("no sample.nsmp4");
         return;
     };
     let sc = find("sy-key").unwrap();

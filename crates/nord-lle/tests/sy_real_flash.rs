@@ -2,6 +2,9 @@
 //! blocks, its page table is the one the ARM uploads itself, no `with_pitch_entry` stand-in
 //! (`docs/research/sy-pitch-ffs-route.md`, follow-up 3). Needs the local images and
 //! `arm/sample.nsmp4` in `NS4_LLE_DIR`; prints `SKIPPED` without them.
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 
 mod sy_flash_common;
 
@@ -24,7 +27,8 @@ use sy_flash_common::lay_out::lay_out;
 use sy_flash_common::*;
 
 const TICKS: u64 = 2500;
-/// SY bank 3 read window, words per page and per page header (VERIFIED: `sy_bank_pages.rs`).
+/// SY bank 3 read window, words per page and per page header (VERIFIED:
+/// `the_chain_follows_the_arm_page_and_position_words_through_the_page_table`).
 const BANK3: u32 = 0x0C00_0000;
 const PAGE_WORDS: u32 = 0x4000;
 const PAGE_HEADER: u32 = 0x20;
@@ -224,7 +228,7 @@ fn the_flash_pages_hold_the_stand_ins_stream_word_for_word_at_the_arms_start_wor
     // `CHAIN_STREAM_START + CHAIN_BLOCK_OFFSET` on, with zeros before; so the flat word index the
     // ARM names (page 12, position `0x2C60`) is the right place in the real flash, no shift.
     let Some(i) = inputs() else {
-        eprintln!("SKIPPED: images or arm/sample.nsmp4 missing");
+        nord_testskip::skip("images or arm/sample.nsmp4 missing");
         return;
     };
     let image = sample_device_image(&i.sample, "Sample");
@@ -246,7 +250,7 @@ fn with_the_flash_as_the_sys_external_memory_the_stand_in_arm_plays_as_before() 
     // pages (identity table) give a run with no error and the same output peak as the plain golden.
     // Control for the next test: the flash content and packing are not what breaks it.
     let Some(i) = inputs() else {
-        eprintln!("SKIPPED: images or arm/sample.nsmp4 missing");
+        nord_testskip::skip("images or arm/sample.nsmp4 missing");
         return;
     };
     let (flash, _) = run(&i, false);
@@ -263,7 +267,7 @@ fn the_sy_on_the_real_flash_and_the_arms_own_page_table_still_has_nobody_writing
     // builder over zeros (`0x1C0C8D`), the 160 words of `e` end as they began (the SY's own list
     // nodes from its init) and the step word stays 0.
     let Some(i) = inputs() else {
-        eprintln!("SKIPPED: images or arm/sample.nsmp4 missing");
+        nord_testskip::skip("images or arm/sample.nsmp4 missing");
         return;
     };
     let (real, _) = run(&i, true);

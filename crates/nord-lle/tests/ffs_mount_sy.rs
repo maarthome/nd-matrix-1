@@ -1,6 +1,9 @@
 //! A synthetic sample file (no vendor bytes) laid out as SY blocks with `ffs_image` is mounted by
 //! the ARM's boot and enters the sample manager pool (`docs/research/ffs-mount.md`). Needs the local
 //! images (`NS4_LLE_DIR`); prints `SKIPPED` without them.
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 
 mod sy_flash_common;
 
@@ -19,7 +22,7 @@ fn a_synthetic_sample_is_mounted_and_known_to_the_sample_manager() {
     let image = sample_device_image(&synthetic_file(150_000, 9), "Synth Sample");
     let mut blocks = 0;
     let Some(mut m) = boot_with(|d| blocks = lay_out(d, SY, 3, SAMPLE_ID, &image)) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     let (device, dir) = dir_of(&mut m);

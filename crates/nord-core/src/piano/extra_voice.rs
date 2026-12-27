@@ -7,6 +7,7 @@
 //! The voices are ordinary [`PianoVoice`](super::PianoVoice) slots, pre-allocated in the layer;
 //! nothing here allocates. Release treats them as one note (`extra` voices do not trigger a
 //! second release sample).
+//! Checked by `tests::clavinet_sweep_reproduces_the_firmware_amplitudes`.
 
 use super::npno_level::VoiceLevel;
 use super::sample_loop;
@@ -444,9 +445,11 @@ mod tests {
     #[test]
     fn record_index_equals_stroke_index_on_real_files() {
         let Ok(dir) = std::env::var("NS4_NPNO_DIR") else {
+            nord_testskip::skip("NS4_NPNO_DIR unset");
             return;
         };
         let Ok(entries) = std::fs::read_dir(dir) else {
+            nord_testskip::skip("NS4_NPNO_DIR unreadable");
             return;
         };
         for entry in entries.flatten() {
