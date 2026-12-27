@@ -60,6 +60,10 @@ Nodes are registered by `(comm, core)`; a missing image just leaves its messages
 
 The three SPI read routines are answered inside `Machine` (`install_dsp_return`, installed by `Arm0`): layer 1 the SY idle voice mask, layer 2 the shadow of every word the ARM itself sent (`DspReturn::observe`, fed by `drain_messages_into`), else 0. The live-chip layer is opt-in and one tick late (below). **Not ported:** the initial-image layer, and a synchronous read from inside the ARM hook (the engine runs the ARM first and the DSP afterwards).
 
+### SY sample chain from the library flash (opt-in)
+
+With `NS4_LLE_FLASH_IMAGE` the chain's reads are answered by the flash the ARM reads (`EpChain::backing`, `nord_lle::sy_library`), no sample is bound and the SY service feed is on. The voices equal the harness bind's bit for bit on six programs ([sy-library-flash](../research/sy-library-flash.md), [D1911](../decisions/D1911-the-sy-chain-reads-the-arm-library-flash.md)). Leave the SMP image out of such a run.
+
 ### SY sample chain (default)
 
 The SY reads its samples from its flash through its own external-port chain and unpacks them itself ([sy-chain-sample-file](../research/sy-chain-sample-file.md), [D1870](../decisions/D1870-the-lle-sy-reads-each-programs-samples-by-default.md)). Its frame words are compared with the native decoder and resampler by `nord_lle::sy_frames` and the command `sy_frame_compare` ([sy-frames-native](../research/sy-frames-native.md), [D1885](../decisions/D1885-sy-frames-compared-at-the-chips-positions.md)).
@@ -326,8 +330,9 @@ With `--fx-routing firmware`, the FX cores run at the firmware pass rate. `NS4_L
 | Organ words | first frame of each of 2 passes | both frames of 1 pass |
 | SMP units | 2 of 4 | both units of the ring half |
 | FX core 1 output | 4 frames per 2 ticks | 4 frames per tick at `2 F`, every second one to the host (ASSUMED) |
+| Host step 2:1 | none | unfiltered: content above `F / 2` folds down. `NS4_LLE_OUTPUT_AA=1` (opt-in) low passes first (`runner/output_aa.rs`, ASSUMED filter) |
 
-The run report says `fx cores at the firmware pass rate` when it applies. Code: `fw_route/rate.rs`, `BusNode::set_fx_fw_rate`. The default routing ignores the switch. Evidence: [fx-synth-input-rate](../research/fx-synth-input-rate.md), [lle-fx-defaults](../research/lle-fx-defaults.md).
+The run report says `fx cores at the firmware pass rate` when it applies. Code: `fw_route/rate.rs`, `BusNode::set_fx_fw_rate`. The default routing ignores the switch. Evidence: [fx-synth-input-rate](../research/fx-synth-input-rate.md), [lle-fx-defaults](../research/lle-fx-defaults.md), [lle-output-alias](../research/lle-output-alias.md).
 
 ## Delay memory of the piano and synth FX units
 
@@ -404,6 +409,8 @@ The lane tap sits before the layer level: a lane gap is not a gain error, and th
 | Host | FX core 1 only | |
 
 **Piano (default, [lle-piano-post-stage](../research/lle-piano-post-stage.md), D1768).** A post stage gate (`0x9403E`, `0x94042`, `0x94046`, `0x9404A`) crossfades a layer between the IIR accelerator's input (1.0) and output (0.0); the ARM closes it about 45 ms after a sound change, and closed is the playing state. `lle_engine_run` therefore runs the accelerator by default (`load::default_iir_accel_on`; `NS4_LLE_IIR_ACCEL=0` opts out, `the_accelerator_follows_the_env_over_the_process_default`) and the piano reaches the SMP ring and the firmware routing with no tap and no gate write. `lle_full_census.py` plays every piano this way; `--piano-bus-tap` reads it at the layer bus instead, and To Rotary programs always do. The coefficient load length of the model is ASSUMED (OQ95).
+
+**DMA wire (opt-in, `ns4-sp0r`).** `NS4_LLE_SPORT_WIRE=1` moves the strips over the SPORT DMA model instead of the pass copy (`fw_route::wire`, `LleEngine::set_fw_routing_with`), programmed from the booted chips' registers, and drives the six half-selector words. It needs PNO core 1, ORG core 1, FX core 1 and the firmware FX pass rate. The output is the copy's, 4 frames later ([dsp-pass-phase](../research/dsp-pass-phase.md) s6). Passes then run single threaded.
 
 It is refused together with core aliases and strip transmits. `BusNode::detach_input` stops a core node writing into its input block, so the `NS4_LLE_SY_LAYERS` layer ports are not delivered either; a transmit half that does not match its receive block word for word, half per FX core, is refused, as are another transmitter count, unit shape or block spacing and a missing tone chip; an FX core 2 output pointer outside the 260-word strip is not copied; `port_frames` keeps its auxiliary ports fed. Findings and limits (FX core 2 is used only after a program change that follows a note, `--pc TICK:PROGRAM`; the organ reverb is the program's, on PNO core 1, and `--fx-reverb` does not reach it): [lle-fx-routing](../research/lle-fx-routing.md).
 

@@ -462,6 +462,10 @@ pub struct FirmwareOptions {
     /// `--sample-voice-eq on|off` (on by default with a readable OS update file, `None` = leave
     /// the layers alone): the firmware's per-voice sample EQ (`render_opts_sample_eq.rs`).
     pub sample_voice_eq: Option<bool>,
+    /// `--sample-vel-filter on|off` (on by default with a readable OS update file, `None` = leave
+    /// the layers alone): the firmware's velocity low-pass of samples
+    /// (`render_opts_sample_vel.rs`).
+    pub sample_vel_filter: Option<bool>,
     /// `--vox-vibrato-program on|off` (`None` leaves the engine; on by default, D1314a): a Vox layer takes its vibrato depth from the
     /// program's Vox vibrato type, not the B3 type (`engine/vox_vibrato.rs`, D1089).
     pub vox_vibrato_program: Option<bool>,
@@ -481,8 +485,9 @@ pub struct FirmwareOptions {
     /// `--b3-bass-leak on|off` (`None` = off): the ARM's periodic tonewheel leakage in the Bass
     /// stage, after the global Tonewheel Mode (needs `--b3-bass-processor on`).
     pub b3_bass_leak: Option<bool>,
-    /// `--percussion-b3-only on|off` (`None` = off): no percussion partial on a model other than
-    /// B3, B3 Bass included (`OrganLayer::set_percussion_b3_only`).
+    /// `--percussion-b3-only on|off` (on by default): no percussion partial on a model other than
+    /// B3, B3 Bass included (`OrganLayer::set_percussion_b3_only`). `off` and `--legacy-all`
+    /// restore the partial on every model.
     pub percussion_b3_only: Option<bool>,
     /// No drawbar dip with Soft percussion, as the ARM sends it
     /// (`OrganLayer::set_percussion_soft_dry`). Default since D1598a;
@@ -611,6 +616,10 @@ pub struct FirmwareOptions {
     /// (`engine/volume_smooth.rs`, default since D1586; `--legacy-master-volume-step` and
     /// `--legacy-all` apply it as a step).
     pub master_volume_smooth: bool,
+    /// The MIDI controllers the firmware acts on and the manual does not describe
+    /// (`engine/firmware_cc.rs`, default since D1836; `--legacy-midi-cc` and `--legacy-all` ignore
+    /// them).
+    pub midi_cc: bool,
     /// `--firmware-master-compressor`: `MasterBus::set_firmware_compressor_follow` (opt-in, D1081;
     /// not part of `--firmware-all`, the master-bus position is ASSUMED).
     pub master_compressor: bool,
@@ -1070,6 +1079,7 @@ impl Default for FirmwareOptions {
             b3_key_weights: None,
             b3_percussion_weights: None,
             sample_voice_eq: None,
+            sample_vel_filter: None,
             pipe_steps: None,
             vox_vibrato_program: Some(true),
             vox_key_queue: None,
@@ -1077,7 +1087,7 @@ impl Default for FirmwareOptions {
             b3_bass_processor: None,
             b3_bass_exact: None,
             b3_bass_leak: None,
-            percussion_b3_only: None,
+            percussion_b3_only: Some(true),
             b3_percussion_soft_dry: true,
             b3_top_fold: true,
             leslie_rotor_period: true,
@@ -1114,6 +1124,7 @@ impl Default for FirmwareOptions {
             master_stage: false,
             output_limiter: true,
             master_volume_smooth: true,
+            midi_cc: true,
             master_compressor: false,
             piano_key_up: false,
             piano_hold_decay: true,
@@ -1341,6 +1352,7 @@ impl FirmwareOptions {
             legacy_vox: true,
             legacy_b3: true,
             vox_vibrato_program: Some(false),
+            percussion_b3_only: Some(false),
             b3_percussion_gain: Some(false),
             b3_percussion_envelope: Some(false),
             piano_layer_law: false,
@@ -1371,6 +1383,7 @@ impl FirmwareOptions {
             fx: FirmwareFx::LEGACY,
             output_limiter: false,
             master_volume_smooth: false,
+            midi_cc: false,
             ..Self::default()
         }
     }
@@ -1388,6 +1401,7 @@ impl FirmwareOptions {
             b3_key_weights: None,
             b3_percussion_weights: None,
             sample_voice_eq: None,
+            sample_vel_filter: None,
             pipe_steps: None,
             vox_vibrato_program: Some(true),
             vox_key_queue: None,
@@ -1395,7 +1409,7 @@ impl FirmwareOptions {
             b3_bass_processor: None,
             b3_bass_exact: None,
             b3_bass_leak: None,
-            percussion_b3_only: None,
+            percussion_b3_only: Some(true),
             b3_percussion_soft_dry: true,
             b3_top_fold: true,
             leslie_rotor_period: true,
@@ -1433,6 +1447,7 @@ impl FirmwareOptions {
             // not a firmware behaviour, so --firmware-all keeps it
             output_limiter: true,
             master_volume_smooth: true,
+            midi_cc: true,
             master_compressor: false,
             piano_key_up: false,
             piano_hold_decay: true,
@@ -1658,6 +1673,28 @@ impl FirmwareOptions {
                 || matches!(crate::synth::sample_eq_status_of(wave_tables_env), Ok(true)),
             );
         }
+        if let Some(v) = value("--sample-vel-filter") {
+            o.sample_vel_filter = Some(parse_on_off("--sample-vel-filter", v)?);
+            if o.sample_vel_filter == Some(true) && !crate::synth::sample_vel_status()? {
+                return Err(
+                    "--sample-vel-filter on needs NS4_WAVE_TABLES (an OS update file)".into(),
+                );
+            }
+        } else if has("--sample-vel-filter") {
+            return Err("--sample-vel-filter needs on or off".into());
+        }
+        if o.sample_vel_filter.is_none() {
+            o.sample_vel_filter = crate::render_opts_sample_vel::default_sample_vel_filter(
+                has("--legacy-all"),
+                wave_tables_env,
+                || {
+                    matches!(
+                        crate::synth::sample_vel_status_of(wave_tables_env),
+                        Ok(true)
+                    )
+                },
+            );
+        }
         if let Some(v) = value("--b3-percussion-weights") {
             o.b3_percussion_weights = Some(parse_on_off("--b3-percussion-weights", v)?);
             if o.b3_percussion_weights == Some(true) && !crate::organ::b3_perc_weights_status()? {
@@ -1867,6 +1904,9 @@ impl FirmwareOptions {
         }
         if has("--legacy-master-volume-step") {
             o.master_volume_smooth = false;
+        }
+        if has("--legacy-midi-cc") {
+            o.midi_cc = false;
         }
         o.master_compressor |= has("--firmware-master-compressor");
         o.piano_key_up |= has("--piano-keyup-fw");
@@ -2219,7 +2259,12 @@ impl FirmwareOptions {
         o.apply_verified_args(args);
         o.apply_batch2_args(args);
         o.apply_level_args(args);
+        // D1913: the 40 bit CHOR variation is on in the engine default; `--legacy-chorus-ext40`
+        // restores the f32 port. The opt-in spelling `--chorus-ext40` stays accepted.
         o.fx.chorus_ext40 |= has("--chorus-ext40");
+        if has("--legacy-chorus-ext40") {
+            o.fx.chorus_ext40 = false;
+        }
         if let Some(v) = value("--amp-path") {
             o.amp_path = Some(parse_amp_path(v)?);
         }
@@ -2301,6 +2346,8 @@ impl FirmwareOptions {
             c.firmware_fx.lp24 = self.fx.lp24;
             // On in the engine default (D380): `--legacy-mod-fx-laws` has to switch it off.
             c.firmware_fx.mod_fx_laws = self.fx.mod_fx_laws;
+            // On in the engine default (D1913): `--legacy-chorus-ext40` has to switch it off.
+            c.firmware_fx.chorus_ext40 = self.fx.chorus_ext40;
             // On in the engine default (D1792): `--legacy-pump-pedal` has to switch it off.
             c.firmware_fx.pump_ped = self.fx.pump_ped;
             // On in the engine default (D1208): `--legacy-clean-drive` has to switch it off.
@@ -2342,6 +2389,7 @@ impl FirmwareOptions {
         engine.master_bus.firmware_output = self.master_stage;
         engine.master_bus.limiter = self.output_limiter;
         engine.set_master_volume_smooth(self.master_volume_smooth);
+        engine.firmware_midi_cc = self.midi_cc;
         engine
             .master_bus
             .set_firmware_compressor_follow(self.master_compressor);
@@ -2394,6 +2442,7 @@ impl FirmwareOptions {
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
         crate::render_opts_sample_eq::apply_sample_voice_eq(engine, self.sample_voice_eq);
+        crate::render_opts_sample_vel::apply_sample_vel_filter(engine, self.sample_vel_filter);
         crate::render_opts_string_release::apply_string_release(engine, self.sample_string_release);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
         engine.piano_b.firmware_layer_law = self.piano_layer_law;
@@ -2552,6 +2601,7 @@ impl FirmwareOptions {
         engine.master_bus.firmware_output = self.master_stage;
         engine.master_bus.limiter = self.output_limiter;
         engine.set_master_volume_smooth(self.master_volume_smooth);
+        engine.firmware_midi_cc = self.midi_cc;
         engine
             .master_bus
             .set_firmware_compressor_follow(self.master_compressor);
@@ -2604,6 +2654,7 @@ impl FirmwareOptions {
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
         crate::render_opts_sample_eq::apply_sample_voice_eq(engine, self.sample_voice_eq);
+        crate::render_opts_sample_vel::apply_sample_vel_filter(engine, self.sample_vel_filter);
         crate::render_opts_string_release::apply_string_release(engine, self.sample_string_release);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
         engine.piano_b.firmware_layer_law = self.piano_layer_law;
@@ -2662,7 +2713,7 @@ impl FirmwareOptions {
         );
         apply_b3_bass_exact(engine, self.b3_bass_exact);
         apply_b3_bass_leak(engine, Some(self.b3_bass_leak.unwrap_or(false)));
-        apply_percussion_b3_only(engine, Some(self.percussion_b3_only.unwrap_or(false)));
+        apply_percussion_b3_only(engine, Some(self.percussion_b3_only == Some(true)));
         apply_b3_percussion_soft_dry(engine, self.b3_percussion_soft_dry);
         apply_b3_top_fold(engine, self.b3_top_fold);
         apply_leslie_rotor_period(engine, self.leslie_rotor_period);
@@ -3085,11 +3136,8 @@ impl FirmwareOptions {
         if let Some(b) = self.b3_bass_leak {
             parts.push(format!("b3-bass-leak={}", if b { "on" } else { "off" }));
         }
-        if let Some(b) = self.percussion_b3_only {
-            parts.push(format!(
-                "percussion-b3-only={}",
-                if b { "on" } else { "off" }
-            ));
+        if self.percussion_b3_only == Some(false) {
+            parts.push("percussion-b3-only=off".into());
         }
         if let Some(b) = self.pipe2_wave {
             parts.push(format!("pipe2-wave={}", if b { "on" } else { "off" }));
@@ -3239,6 +3287,9 @@ impl FirmwareOptions {
         if !self.master_volume_smooth {
             parts.push("legacy-master-volume-step".into());
         }
+        if !self.midi_cc {
+            parts.push("legacy-midi-cc".into());
+        }
         if self.master_compressor {
             parts.push("master-compressor".into());
         }
@@ -3325,6 +3376,12 @@ impl FirmwareOptions {
         }
         if let Some(on) = self.sample_voice_eq {
             parts.push(format!("sample-voice-eq={}", if on { "on" } else { "off" }));
+        }
+        if let Some(on) = self.sample_vel_filter {
+            parts.push(format!(
+                "sample-vel-filter={}",
+                if on { "on" } else { "off" }
+            ));
         }
         if self.sample_string_release {
             parts.push("sample-string-release".into());
@@ -3595,8 +3652,13 @@ impl FirmwareOptions {
         crate::render_opts_verified::summarize(self, &mut parts);
         crate::render_opts_batch2::summarize(self, &mut parts);
         crate::render_opts_level::summarize(self, &mut parts);
-        if self.fx.chorus_ext40 {
-            parts.push("chorus-ext40".into());
+        if !self.fx.chorus_ext40
+            && FirmwareFx::DEFAULT.chorus_ext40
+            && !parts
+                .iter()
+                .any(|p| p == "legacy-fx-ports" || p == "legacy-mod2")
+        {
+            parts.push("legacy-chorus-ext40".into());
         }
         if let Some(a) = self.amp_path {
             parts.push(format!("amp={}", if a { "firmware" } else { "engine" }));
@@ -5393,6 +5455,20 @@ mod tests {
     }
 
     #[test]
+    fn the_midi_controllers_are_on_by_default_and_the_opt_out_reaches_the_engine() {
+        let d = FirmwareOptions::default();
+        assert!(d.midi_cc && FirmwareOptions::firmware_all().midi_cc);
+        assert!(!FirmwareOptions::legacy_all().midi_cc);
+        let o = from_args_no_env(&args(&["--legacy-midi-cc"])).unwrap();
+        assert!(!o.midi_cc && o.summary().contains("legacy-midi-cc"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(!e.firmware_midi_cc);
+        d.apply_to(&mut e);
+        assert!(e.firmware_midi_cc);
+    }
+
+    #[test]
     fn the_master_volume_smoother_is_on_by_default_and_the_opt_out_reaches_the_engine() {
         let d = FirmwareOptions::default();
         assert!(d.master_volume_smooth && FirmwareOptions::firmware_all().master_volume_smooth);
@@ -5482,18 +5558,21 @@ mod tests {
     }
 
     #[test]
-    fn chorus_ext40_parses_summarizes_and_applies_to_fx_chains() {
+    fn the_40_bit_chorus_is_the_default_and_the_legacy_flag_opts_out() {
         let d = FirmwareOptions::default();
-        assert!(!d.fx.chorus_ext40 && !FirmwareOptions::firmware_all().fx.chorus_ext40);
+        assert!(d.fx.chorus_ext40 && FirmwareOptions::firmware_all().fx.chorus_ext40);
         assert!(!d.summary().contains("chorus-ext40"));
 
-        let o = FirmwareOptions::from_args(&args(&["--chorus-ext40"])).unwrap();
-        assert!(o.fx.chorus_ext40 && o.summary().contains("chorus-ext40"));
+        let o = FirmwareOptions::from_args(&args(&["--legacy-chorus-ext40"])).unwrap();
+        assert!(!o.fx.chorus_ext40 && o.summary().contains("legacy-chorus-ext40"));
+        let kept = FirmwareOptions::from_args(&args(&["--chorus-ext40"])).unwrap();
+        assert!(kept.fx.chorus_ext40);
 
         let mut e = Stage4Engine::new(48_000.0);
-        d.apply_to(&mut e);
-        assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.chorus_ext40));
+        assert!(e.fx_chains.iter().all(|c| c.firmware_fx.chorus_ext40));
         o.apply_to(&mut e);
+        assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.chorus_ext40));
+        d.apply_to(&mut e);
         assert!(e.fx_chains.iter().all(|c| c.firmware_fx.chorus_ext40));
     }
 
