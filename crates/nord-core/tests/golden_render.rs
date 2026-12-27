@@ -8,7 +8,7 @@
 //!   recorded values. A real behaviour change moves them; platform `libm` last-bit differences
 //!   (the CI runs Linux, Windows and macOS) do not.
 //! * SHA-256 (exact; set `NS4_GOLDEN_EXACT=1` and run with `--release`): the byte-for-byte
-//!   golden. Recorded on Windows x86_64 in a release build; a debug build gives other FX bits
+//!   golden. Recorded on Linux x86_64 in a release build; a debug build gives other FX bits
 //!   (segment `fx`), so the exact check belongs to release only. Other operating systems are not
 //!   verified (platform `libm`), hence opt-in.
 //!
@@ -37,7 +37,7 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         // D1725: the synth layer's reverb runs as often as the firmware calls it (peak 0.755850 to
         // 0.756225, rms 0.157078 to 0.156348).
         // D1314a and D1314 (the synth Amp EQ's 4-frame routine; the firmware reverb words are D1330): Linux
-        // x86_64 release; not yet re-run on Windows, so `WHOLE` below is stale too. D1424: the
+        // x86_64 release; not yet re-run on Windows. D1424: the
         // sustain pedal of this segment plays the modelled pedal noise. Then the piano and organ level
         // set (D1486). D1588: the compressor steps at the firmware call rate (engine and fx).
         // D1595 on top of these: the four synth switches.
