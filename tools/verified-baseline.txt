@@ -104,11 +104,8 @@ crates/nord-core/src/fx/firmware_fx.rs :: field delay_loop_latency :: no check n
 crates/nord-core/src/fx/firmware_fx.rs :: field delay_loop_latency_units :: no check named
 crates/nord-core/src/fx/firmware_fx.rs :: field delay_ping_pong :: no check named
 crates/nord-core/src/fx/firmware_fx.rs :: field lp24 :: no check named
-crates/nord-core/src/fx/firmware_fx.rs :: field mod1_rate_morph :: no check named
 crates/nord-core/src/fx/firmware_fx.rs :: field mod_call_rate :: no check named
-crates/nord-core/src/fx/firmware_fx.rs :: field pump_clock_kbd_restart :: no check named
 crates/nord-core/src/fx/firmware_fx.rs :: field reverb_ring_words :: no check named
-crates/nord-core/src/fx/firmware_fx.rs :: field synth_cab :: no check named
 crates/nord-core/src/fx/firmware_fx.rs :: field to_rotary_no_drive :: no check named
 crates/nord-core/src/fx/firmware_fx.rs :: struct FirmwareFx :: no check named
 crates/nord-core/src/fx/fw_allpass.rs :: mod ctx :: no check named
@@ -126,10 +123,7 @@ crates/nord-core/src/fx/fw_delay.rs :: mod ctx :: no check named
 crates/nord-core/src/fx/fw_delay_analog.rs :: const INPUT_SCALE :: no check named
 crates/nord-core/src/fx/fw_delay_analog.rs :: const TIME_POLE :: no check named
 crates/nord-core/src/fx/fw_delay_analog.rs :: const fn :: no check named
-crates/nord-core/src/fx/fw_delay_chorus.rs :: const RATE :: no check named
 crates/nord-core/src/fx/fw_delay_ens.rs :: const AMOUNT_AT_ZERO :: no check named
-crates/nord-core/src/fx/fw_delay_ens.rs :: const RATE :: no check named
-crates/nord-core/src/fx/fw_delay_ens.rs :: fn set_words :: no check named
 crates/nord-core/src/fx/fw_delay_fade.rs :: const CALLS_PER_SECOND :: no check named
 crates/nord-core/src/fx/fw_delay_fade.rs :: const FULL :: no check named
 crates/nord-core/src/fx/fw_delay_fade.rs :: const ORGAN_STEP :: no check named
@@ -145,12 +139,9 @@ crates/nord-core/src/fx/fw_delay_loop.rs :: const LOOP_FRAMES :: no check named
 crates/nord-core/src/fx/fw_delay_space.rs :: const DELAYS :: no check named
 crates/nord-core/src/fx/fw_delay_space.rs :: const G :: no check named
 crates/nord-core/src/fx/fw_delay_space.rs :: const MIX :: no check named
-crates/nord-core/src/fx/fw_delay_sync.rs :: //! :: no check named
 crates/nord-core/src/fx/fw_delay_sync.rs :: const DIVISION :: no check named
 crates/nord-core/src/fx/fw_delay_sync.rs :: const RATIO_BITS :: no check named
 crates/nord-core/src/fx/fw_delay_sync.rs :: fn swing_beats :: no check named
-crates/nord-core/src/fx/fw_delay_sync.rs :: fn sync_ms :: no check named
-crates/nord-core/src/fx/fw_delay_time.rs :: const ECHO_LATENCY :: no check named
 crates/nord-core/src/fx/fw_delay_time.rs :: const FW_SAMPLE_RATE :: no check named
 crates/nord-core/src/fx/fw_delay_time.rs :: const MAX_SAMPLES :: no check named
 crates/nord-core/src/fx/fw_delay_time.rs :: const SAMPLES_PER_INDEX :: no check named
@@ -161,9 +152,7 @@ crates/nord-core/src/fx/fw_delay_vibe.rs :: const OFFSET :: no check named
 crates/nord-core/src/fx/fw_delay_vibe.rs :: const SHAPE :: no check named
 crates/nord-core/src/fx/fw_delay_vibe.rs :: const STEP :: no check named
 crates/nord-core/src/fx/fw_delay_vibe.rs :: const SYNTH :: no check named
-crates/nord-core/src/fx/fw_delay_vibe.rs :: fn depth :: no check named
 crates/nord-core/src/fx/fw_drive_tables.rs :: //! :: no check named
-crates/nord-core/src/fx/fw_eq.rs :: fn freq_index :: no check named
 crates/nord-core/src/fx/fw_eq_stack.rs :: //! :: no check named
 crates/nord-core/src/fx/fw_eq_words.rs :: fn bass_smoother :: no check named
 crates/nord-core/src/fx/fw_eq_words.rs :: fn shelf_pole :: no check named
@@ -188,7 +177,6 @@ crates/nord-core/src/fx/fw_leslie_tail.rs :: const TAPS :: no check named
 crates/nord-core/src/fx/fw_lp24.rs :: const C24 :: no check named
 crates/nord-core/src/fx/fw_lp24.rs :: const K :: no check named
 crates/nord-core/src/fx/fw_lp24.rs :: const LIMIT :: no check named
-crates/nord-core/src/fx/fw_lp24.rs :: fn mid_counts_of_res :: no check named
 crates/nord-core/src/fx/fw_map.rs :: const CMP_ATTACK :: no check named
 crates/nord-core/src/fx/fw_map.rs :: const CMP_RELEASE :: no check named
 crates/nord-core/src/fx/fw_map.rs :: const TONE_SHELF_GAIN :: no check named
@@ -209,7 +197,6 @@ crates/nord-core/src/fx/fw_mod1.rs :: const POLY :: no check named
 crates/nord-core/src/fx/fw_mod1.rs :: fn depth_word :: no check named
 crates/nord-core/src/fx/fw_mod1_rest.rs :: //! :: no check named
 crates/nord-core/src/fx/fw_mod1_rest.rs :: if is_rate && self.exact_laws && matches!(self.ty, 4 | 5) && :: no check named
-crates/nord-core/src/fx/fw_mod2.rs :: const MAX_SYNTH_DELAY_FRAMES :: no check named
 crates/nord-core/src/fx/fw_mod2.rs :: self.core :: no check named
 crates/nord-core/src/fx/fw_mod2_law_stage.rs :: let swing = f32::from_bits(self.st.ctx[index(-16)]); :: no check named
 crates/nord-core/src/fx/fw_mod2_law_stage.rs :: self.st.ctx[index(j.off)] = eval_joint(j, rate, amount).to_b :: no check named
@@ -248,15 +235,12 @@ crates/nord-core/src/fx/fw_rvbm_flat.rs :: const WORK :: no check named
 crates/nord-core/src/fx/fw_rvbm_idle.rs :: //! :: no check named
 crates/nord-core/src/fx/fw_rvbm_ring.rs :: fn set_ring_words :: no check named
 crates/nord-core/src/fx/fw_rvbm_words.rs :: const RING_WORDS :: no check named
-crates/nord-core/src/fx/fw_short_float.rs :: fn fpack :: no check named
 crates/nord-core/src/fx/fw_synth_cab_data.rs :: const LOAD_BASE :: no check named
 crates/nord-core/src/fx/fw_vibe_stage.rs :: //! :: no check named
 crates/nord-core/src/fx/fw_vibe_stage.rs :: const IMAGE :: no check named
 crates/nord-core/src/fx/fw_vibe_stage.rs :: fn depth_word :: no check named
 crates/nord-core/src/fx/fw_vibe_stage.rs :: fn rate_word :: no check named
 crates/nord-core/src/fx/master.rs :: const FIRMWARE_CLIP :: no check named
-crates/nord-core/src/fx/master.rs :: field firmware_amount :: no check named
-crates/nord-core/src/fx/master.rs :: field firmware_output :: no check named
 crates/nord-core/src/fx/master.rs :: fn set_fw_compressor :: no check named
 crates/nord-core/src/fx/mod.rs :: field amp_variation :: no check named
 crates/nord-core/src/fx/mod.rs :: field fw_reverb_predelay :: no check named
@@ -265,9 +249,6 @@ crates/nord-core/src/fx/mod.rs :: field reverb_mix :: no check named
 crates/nord-core/src/fx/mod.rs :: fn restart_pump_clock :: no check named
 crates/nord-core/src/fx/mod.rs :: let default_delay_ms = 250.0; :: no check named
 crates/nord-core/src/fx/mod.rs :: self.delay_rate_raw = Some((m.delay_rate.evaluate(ctrl) * 16 :: no check named
-crates/nord-core/src/fx/mod1_rate.rs :: //! :: no check named
-crates/nord-core/src/fx/mod1_rate.rs :: const RING_MOD_CARRIER_RANGE_HZ :: no check named
-crates/nord-core/src/fx/mod1_rate_morph.rs :: //! :: no check named
 crates/nord-core/src/fx/reverb.rs :: fn fw_multi_color :: no check named
 crates/nord-core/src/fx/reverb_variation.rs :: const FW_BOOTH_PREDELAY_SEC :: no check named
 crates/nord-core/src/fx/reverb_variation.rs :: const FW_ROOM_PREDELAY_SEC :: no check named
@@ -277,8 +258,6 @@ crates/nord-core/src/fx/tests_fw_leslie_data.rs :: const FNV :: no check named
 crates/nord-core/src/fx/tests_fw_leslie_eq.rs :: //! :: no check named
 crates/nord-core/src/fx/tests_fw_leslie_native.rs :: //! :: no check named
 crates/nord-core/src/fx/tests_fw_lp24_sweep.rs :: const TOLERANCE_DB :: no check named
-crates/nord-core/src/fx/types.rs :: enum AmpCabinet :: no check named
-crates/nord-core/src/fx/types.rs :: enum DelayFeedbackFx :: no check named
 crates/nord-core/src/level_chain.rs :: const ORGAN_DRY_FX1_GAIN :: no check named
 crates/nord-core/src/level_chain.rs :: const PIANO_POST_DELAY_WORD :: no check named
 crates/nord-core/src/level_chain.rs :: fn lle_lane_to_dac_gain :: no check named
