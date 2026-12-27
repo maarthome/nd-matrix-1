@@ -96,6 +96,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-stage-unison") {
         o.synth_stage_unison = true;
     }
+    if has("--synth-filter-2f") {
+        o.synth_filter_2f = true;
+    }
     if has("--synth-drive-filter-off") {
         o.synth_drive_filter_off = true;
     }
