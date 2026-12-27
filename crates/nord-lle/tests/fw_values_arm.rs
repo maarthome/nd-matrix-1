@@ -122,6 +122,10 @@ fn the_pump_lists_and_the_fx_units_are_where_the_host_looks() {
             (6, false),
             (4, true),
             (0, true),
+            (7, false),
+            (2, true),
+            (8, false),
+            (5, true),
         ] {
             m.bus.messages.clear();
             assert_eq!(apply_unit_types(m, |i| (i == unit).then_some(t)), 1);
