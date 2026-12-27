@@ -1041,6 +1041,9 @@ pub struct PianoLayer {
     pub sample_interp: SampleInterp,
     kernel: &'static SmpKernel,
     voices: [PianoVoice; MAX_PIANO_VOICES],
+    /// Frames rendered, for how long a queued resonance strike has waited.
+    frames: u64,
+    lift_queue: Box<resonance_voices::LiftQueue>,
     voice_serial: u64,
     resonators: [ModalResonator; NUM_SYMPATHETIC_STRINGS],
     undamped_keys: [bool; 128],
@@ -1145,6 +1148,8 @@ impl PianoLayer {
             kernel: SmpKernel::shared(),
             voices: [PianoVoice::default(); MAX_PIANO_VOICES],
             voice_serial: 0,
+            frames: 0,
+            lift_queue: Default::default(),
             resonators,
             undamped_keys: [false; 128],
             timbre_lp: 0.0,
@@ -1542,6 +1547,9 @@ impl PianoLayer {
     pub fn note_off(&mut self, note: u8) {
         let note_idx = (note as usize).min(127);
         self.undamped_keys[note_idx] = false;
+        if self.damper_pedal_down {
+            self.lift_queue.release(note);
+        }
         let mut release_trigger = None;
         let soft_release = self.effective_soft_release();
         for v in &mut self.voices {
@@ -1652,7 +1660,7 @@ impl PianoLayer {
             for &(note, vel, amp, gain, positions) in &released_notes[..rel_count] {
                 self.spawn_release_sample(note, vel, positions, amp, gain);
             }
-            self.retarget_struck_resonance();
+            self.build_lifted_resonance();
         }
     }
 
@@ -1864,6 +1872,7 @@ impl PianoLayer {
     }
 
     pub fn render_frame(&mut self) -> [f32; 2] {
+        self.frames += 1;
         let inv_fs = 1.0 / self.sample_rate;
         let bend = self.bend_ratio;
         let bend32 = bend as f32;

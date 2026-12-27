@@ -32,13 +32,19 @@ impl PianoLayer {
     /// Moves every voice of a struck key to the gain of the held keys it still has: those down
     /// or held by the sostenuto. Under the damper pedal nothing moves until the lift.
     pub(in crate::piano) fn retarget_struck_resonance(&mut self) {
-        if self.damper_pedal_down {
-            return;
+        if !self.damper_pedal_down {
+            self.retarget_struck_resonance_without(0, 0);
         }
+    }
+
+    /// [`Self::retarget_struck_resonance`] for the voices started after serial `since`, counting
+    /// the keys in `gone` as let go even when down again (releases replayed at a pedal lift).
+    pub(in crate::piano) fn retarget_struck_resonance_without(&mut self, gone: u128, since: u64) {
         let mut held = 0u128;
         for (n, &down) in self.undamped_keys.iter().enumerate() {
             held |= u128::from(down) << n;
         }
+        held &= !gone;
         for v in &self.voices {
             if v.active && v.sostenuto_held && v.resonance.is_none() {
                 held |= 1 << v.note.min(127);
@@ -56,7 +62,7 @@ impl PianoLayer {
             let Some(r) = v.resonance.as_mut().filter(|r| r.is_struck()) else {
                 continue;
             };
-            if !v.active || v.releasing || r.keys & !held == 0 {
+            if !v.active || v.releasing || v.serial <= since || r.keys & !held == 0 {
                 continue;
             }
             r.keys &= held;

@@ -146,6 +146,47 @@ RELEASE_SCENARIOS = [
 RELEASE_MS = 100
 
 
+# (keys held before the pedal, notes under it as `(key, down)`, ms waited before the lift).
+LIFT_SCENARIOS = [
+    ([48], [(72, True)], 400),
+    ([], [(48, True), (72, True), (48, False)], 400),
+    ([48], [(72, True), (72, False)], 1000),
+    ([48], [(72, True), (67, True)], 400),
+    ([], [(48, True), (60, True), (67, True)], 4000),
+    ([48], [(48, False), (72, True)], 400),
+    ([48], [(72, True), (48, False), (48, True)], 400),
+]
+# The request word holding the ms a queued strike waited, and the two instructions around the
+# decay of the stroke level (`r4 + 0x38`, rate word at `+0x3C`).
+REQUEST_WAITED, DECAY_IN, DECAY_OUT = 0x88, 0xC00A9C48, 0xC00A9CC8
+# Return address of the gain write that builds a voice of the struck key.
+BUILD_RETURN = 0xC00AEE74
+# Decay steps per millisecond and what the rate word is divided by.
+STEPS_PER_MS, RATE_UNITY = 1.8375, (1 << 23) + 256
+
+
+def decayed(level: int, rate_word: int, ms: int) -> float:
+    """The stroke level of a strike that waited `ms` for the pedal lift."""
+    return level * (rate_word / RATE_UNITY) ** (ms * STEPS_PER_MS)
+
+
+def lifted(events: list[tuple[int, bool]], held: list[int]) -> list[tuple[int, list, list]]:
+    """`(struck key, keys held at the strike, those of them kept until the lift)`, one entry per
+    key struck under the pedal, in order of their latest strike. A key let go after the strike
+    is not kept, even when it is pressed again."""
+    down, strikes = list(held), []
+    for key, on in events:
+        if on:
+            strikes = [s for s in strikes if s[0] != key] + [(key, list(down), list(down))]
+            down.append(key)
+        else:
+            down.remove(key)
+            for *_, kept in strikes:
+                if key in kept:
+                    kept.remove(key)
+    return strikes
+
+
 def level_word(text: str) -> int:
     """A 32-bit word written in hex or decimal."""
     value = int(text, 0)
@@ -272,7 +313,92 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         release_failed += not ok
     total = len(RELEASE_SCENARIOS)
     print(f"{total - release_failed}/{total} release scenarios ok")
-    return 1 if failed or release_failed else 0
+    # Strikes under the damper pedal, built at the lift.
+    image = ns.image.read_bytes()
+    lift_ms = {
+        struct.unpack_from("<i", image, PARTIALS_AT + 16 * i)[0]: struct.unpack_from(
+            "<I", image, PARTIALS_AT + 16 * i + 12
+        )[0]
+        for i in range(PARTIALS)
+    }
+    built: list[tuple[int, float, int, int]] = []
+    final: dict[int, tuple[int, float]] = {}
+    decays: list[tuple[int, int, int, int]] = []
+    pending = [0, 0]
+
+    def on_lifted_gain(*_) -> None:  # noqa: ANN002
+        slot, gain, ms = emu.read32(emu.reg(0)), emu.reg(1) / UNITY, emu.reg(2)
+        if emu.reg(14) == BUILD_RETURN:
+            key, position, partial = request
+            built.append((key + partial, gain, position, ms))
+            final[slot] = (key + partial, gain)
+        elif slot in final:
+            final[slot] = (final[slot][0], gain)
+
+    def on_decay_in(*_) -> None:  # noqa: ANN002
+        r4 = emu.reg(4)
+        pending[:] = [emu.read32(r4 + 0x38), emu.read32(r4 + 0x3C)]
+
+    def on_decay_out(*_) -> None:  # noqa: ANN002
+        if pending[0]:
+            decays.append((*pending, emu.read32(emu.reg(4) + 0x38), waited[0]))
+            pending[0] = 0
+
+    waited = [0]
+
+    def on_waited(*_) -> None:  # noqa: ANN002
+        waited[0] = emu.read32(emu.reg(0) + REQUEST_WAITED)
+
+    emu.uc.hook_add(UC_HOOK_CODE, on_lifted_gain, begin=SET_GAIN, end=SET_GAIN)
+    emu.uc.hook_add(UC_HOOK_CODE, on_waited, begin=REQUEST, end=REQUEST)
+    emu.uc.hook_add(UC_HOOK_CODE, on_decay_in, begin=DECAY_IN, end=DECAY_IN)
+    emu.uc.hook_add(UC_HOOK_CODE, on_decay_out, begin=DECAY_OUT, end=DECAY_OUT)
+    lift_failed = 0
+    for held, events, wait in LIFT_SCENARIOS:
+        ast.restore(emu, blob)
+        emu.install_dsp_ports()
+        ast.enable_real_timer(emu)
+        for offset in STRING_RES_FLAGS:
+            emu.uc.mem_write(pl.CORE0 + offset, b"\x01")
+        for note in held:
+            rig.send(kd.note_on(note, 90))
+            rig.tick(150)
+        rig.send(bytes([0xB0, 64, 127]))
+        rig.tick(100)
+        built.clear()
+        for key, on in events:
+            rig.send(kd.note_on(key, 100) if on else kd.note_off(key))
+            rig.tick(150)
+        early = list(built)
+        rig.tick(wait)
+        built.clear()
+        final.clear()
+        decays.clear()
+        rig.send(bytes([0xB0, 64, 0]))
+        rig.tick(600)
+        want: list[tuple[int, float]] = []
+        left: list[tuple[int, float]] = []
+        times: list[int] = []
+        for strike, at_strike, kept in lifted(events, held):
+            others = [k for k in at_strike if k != strike and k < first_undamped]
+            law = (strike, intervals, partials, first_undamped, level_db)
+            gains = partial_gains(others, *law)
+            after = partial_gains([k for k in others if k in kept], *law)
+            want += gains.items()
+            left += [(key, after.get(key, 0.0)) for key in gains]
+            times += [lift_ms[key - strike] for key in gains]
+        got = [(key, gain) for key, gain, _, _ in built]
+        ok = not early and compare(sorted(want), sorted(got))
+        ok &= compare(sorted(left), sorted(final.values()))
+        ok &= [ms for *_, ms in built] == times
+        ok &= all(position != HELD_POSITION for _, _, position, _ in built)
+        ok &= bool(decays) == bool(got)
+        ok &= all(abs(decayed(a, rate, ms) - b) <= 2 for a, rate, b, ms in decays)
+        lift_failed += not ok
+        verdict = "ok" if ok else "DIFFERS"
+        print(f"held {held} under pedal {events}: {verdict}, {got} left {sorted(final.values())}")
+    print(f"{len(LIFT_SCENARIOS) - lift_failed}/{len(LIFT_SCENARIOS)} pedal lift scenarios ok")
+    return 1 if failed or release_failed or lift_failed else 0
 
 
 if __name__ == "__main__":
