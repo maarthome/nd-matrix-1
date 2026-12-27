@@ -66,6 +66,8 @@ pub struct SynthToneParams {
     /// Last `filter_model` value the sync wrote; not a parameter and not saved. A program of the
     /// LP+HP type loads with `FilterModel::Lp12`, so only the change shows a host picked LP12.
     seen_filter_model: AtomicI32,
+    /// Last `filter_on` value the sync saw, to tell a return to Follow from a resting one.
+    seen_filter_on: AtomicI32,
     /// Filter envelope attack in seconds, same range as the Osc Env times.
     #[id = "filter_env_attack"]
     pub filter_env_attack: FloatParam,
@@ -131,6 +133,7 @@ impl Default for SynthToneParams {
             osc_env_decay: seconds("Osc Env Decay", 0.3),
             detune: FloatParam::new("Detune", 0.3, FloatRange::Linear { min: 0.0, max: 1.0 }),
             seen_filter_model: AtomicI32::new(filter_model_index(FilterModel::Ladder24)),
+            seen_filter_on: AtomicI32::new(0),
             filter_model: IntParam::new(
                 "Filter Model",
                 filter_model_index(FilterModel::Ladder24),
@@ -195,12 +198,19 @@ impl SynthToneBank {
             let model_open = g.open(&p.filter_model);
             let v = p.filter_model.modulated_plain_value();
             let model = filter_model_from_index(v);
+            let returned = on.is_some_and(|v| p.seen_filter_on.swap(v, Relaxed) != v);
             // A switch put back to Follow returns to the program's setting, unless the host picked
             // another type since. A rebuilt engine gets the same from the program load.
             if let Some((own_model, own_on, own_lp_hp)) = t.loaded_filter() {
                 let picked = model_open && model != own_model;
+                // With a picked type, turn the filter on only on the return, or on an engine
+                // that LP+HP has not reached yet (a rebuilt one): a later bypass stays.
                 if on == Some(0) {
-                    t.filter_on = own_on || picked;
+                    if !picked {
+                        t.filter_on = own_on;
+                    } else if returned || (lp_hp == Some(2) && !t.filter_raw3) {
+                        t.filter_on = true;
+                    }
                 }
                 if lp_hp == Some(0) {
                     t.filter_raw3 = own_lp_hp && !picked;
@@ -464,5 +474,95 @@ mod tests {
         assert!(ids.contains(&"filter_env_release_2".to_string()));
         assert!(ids.contains(&"octave_1".to_string()));
         assert!(ids.contains(&"filter_model_3".to_string()));
+    }
+
+    /// Synth Filter On and LP+HP driven by the host over a held program, the type held or armed.
+    fn held(armed: &[&str]) -> Box<crate::params::Stage4Params> {
+        let p = Box::new(crate::params::Stage4Params::default());
+        p.program_hold.bind(&p);
+        p.program_hold.hold(u32::MAX);
+        for id in armed {
+            p.program_hold.arm_param(id);
+        }
+        p
+    }
+
+    fn loaded(on: bool) -> Stage4Engine {
+        let mut e = Stage4Engine::new(44_100.0);
+        let dec = nord_core::cbin::SynthLayerDecoded {
+            filter_on: on,
+            filter_model: FilterModel::Lp24,
+            ..Default::default()
+        };
+        let mut cutoff = nord_core::morph::MorphParameter::new(0.0);
+        nord_core::synth_params::apply_decoded_layer(&mut e.synth_a, &mut cutoff, &dec);
+        e
+    }
+
+    fn switches(e: &Stage4Engine) -> (bool, bool, FilterModel) {
+        let a = &e.synth_a;
+        (a.filter_on, a.filter_raw3, a.filter_model)
+    }
+
+    fn sync(p: &crate::params::Stage4Params, e: &mut Stage4Engine) {
+        p.synth_tone.sync_gated(e, Gate::new(&p.program_hold));
+    }
+
+    #[test]
+    fn a_reset_after_follow_matches_the_live_engine_with_the_type_held() {
+        for (id, other) in [("syntht_filter_on_1", 1), ("syntht_filter_lp_hp_1", 2)] {
+            let mut p = held(&[id]);
+            let set = |p: &mut crate::params::Stage4Params, v| {
+                if id == "syntht_filter_on_1" {
+                    p.synth_tone.layers[0].filter_on = int(v, 0, 2);
+                } else {
+                    p.synth_tone.layers[0].filter_lp_hp = int(v, 0, 2);
+                }
+            };
+            let mut live = loaded(true);
+            set(&mut p, other);
+            sync(&p, &mut live);
+            assert_ne!(switches(&live), switches(&loaded(true)), "{id}");
+            set(&mut p, 0);
+            sync(&p, &mut live);
+            let mut fresh = loaded(true);
+            sync(&p, &mut fresh);
+            assert_eq!(switches(&live), switches(&fresh), "{id}");
+            assert_eq!(switches(&live), (true, false, FilterModel::Lp24), "{id}");
+        }
+    }
+
+    #[test]
+    fn a_bypass_survives_a_picked_type_with_follow_and_lp_hp() {
+        let mut p = held(&[
+            "syntht_filter_on_1",
+            "syntht_filter_lp_hp_1",
+            "syntht_filter_model_1",
+        ]);
+        p.synth_tone.layers[0].filter_model = int(4, 0, 4);
+        p.synth_tone.layers[0].filter_lp_hp = int(2, 0, 2);
+        let mut e = loaded(false);
+        sync(&p, &mut e);
+        assert!(e.synth_a.filter_on, "the pick turns it on");
+        let mut fresh = loaded(false);
+        sync(&p, &mut fresh);
+        assert_eq!(switches(&fresh), switches(&e));
+        e.synth_a.filter_on = false;
+        sync(&p, &mut e);
+        assert_eq!(switches(&e), (false, true, FilterModel::Lp12));
+    }
+
+    #[test]
+    fn lp_hp_off_again_leaves_the_lp12_the_editor_wrote() {
+        let mut p = held(&["syntht_filter_lp_hp_1", "syntht_filter_model_1"]);
+        let lp24 = filter_model_index(FilterModel::Lp24);
+        let lp12 = filter_model_index(FilterModel::Lp12);
+        let mut e = loaded(true);
+        for (model, lp_hp) in [(lp24, 0), (lp12, 2), (lp12, 1)] {
+            p.synth_tone.layers[0].filter_model = int(model, 0, 4);
+            p.synth_tone.layers[0].filter_lp_hp = int(lp_hp, 0, 2);
+            sync(&p, &mut e);
+        }
+        assert_eq!(switches(&e), (true, false, FilterModel::Lp12));
     }
 }
