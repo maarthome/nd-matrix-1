@@ -26,6 +26,9 @@ const TABLE_AT: [usize; 2] = [0x2A_E154, 0x2A_E4BC];
 const TABLE_BYTES: usize = 2 * CODES * 4;
 /// FNV-1a 64 of the two tables (a check value, not firmware content).
 const TABLE_FNV: u64 = 0x46b0_9b9d_6a5e_cdce;
+/// VERIFIED: class byte `0x44` of the factory Clavinet (`Clavinet D6`), as read by
+/// `tools/arm_piano_shaped_release.py` runs of it.
+const CLASS_CLAVINET: u8 = 4;
 /// The words are Q23.
 const Q23: f64 = 8_388_608.0;
 
@@ -147,6 +150,27 @@ impl PianoLayer {
             self.shaped_tables = from_env().ok().flatten();
             self.shaped_tables_tried = true;
         }
+    }
+
+    /// Whether the loaded sound takes the shaped release: every shaped sound under
+    /// `firmware_shaped_release`, a Clavinet also under `firmware_clav_release`.
+    pub(super) fn shaped_release_applies(&self) -> bool {
+        self.firmware_shaped_release
+            || (self.firmware_clav_release
+                && self
+                    .sound
+                    .as_ref()
+                    .and_then(|s| s.firmware_level.as_ref())
+                    .is_some_and(|m| m.class() == CLASS_CLAVINET))
+    }
+
+    /// Switches the firmware shaped release of Clavinet sounds. Reads the file as
+    /// [`Self::set_firmware_shaped_release`] does.
+    pub fn set_firmware_clav_release(&mut self, on: bool) {
+        if on {
+            self.preload_shaped_release();
+        }
+        self.firmware_clav_release = on;
     }
 
     /// Switches the firmware shaped release. Without an OS update file the engine keeps its own
@@ -303,6 +327,30 @@ pub(crate) mod tests {
         run(&mut on);
         let want = f64::from(before) * expected(480);
         assert!((f64::from(env(&on)) - want).abs() < 2e-3, "{}", env(&on));
+    }
+
+    #[test]
+    fn by_default_only_a_clavinet_takes_the_shaped_release() {
+        for (class, legacy, want) in [(4u8, false, true), (4, true, false), (15, false, false)] {
+            let mut image = test_image(60, &[(0, 0, 0)], 0);
+            set_facts(&mut image, 0x0464, 0, 2);
+            image[0x44] = class;
+            image[0x238 + 60] = 20;
+            let mut sound = NpnoSound::new_synthetic("s", 60, &[0.2; 96_000], 48_000.0);
+            sound.firmware_level = NpnoLevel::parse(&image).map(Arc::new);
+            let mut piano = PianoLayer::new(48_000.0);
+            piano.set_sound(Some(Arc::new(sound)));
+            piano.shaped_tables = Some(tables());
+            piano.shaped_tables_tried = true;
+            if legacy {
+                piano.set_firmware_clav_release(false);
+            }
+            assert_eq!(piano.shaped_release_applies(), want, "class {class}");
+            // an engine release of 80 ms leaves 0.94 after 240 samples, the table falls further
+            let fell = env_after(&mut piano, 240) > 0.0
+                && piano.voices.iter().any(|v| v.shaped.flatten().is_some());
+            assert_eq!(fell, want, "class {class} legacy {legacy}");
+        }
     }
 
     #[test]

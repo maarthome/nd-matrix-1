@@ -569,6 +569,10 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-shaped-release`: `PianoLayer::firmware_shaped_release`, the fall of
     /// shaped-release sounds from the OS update file (opt-in).
     pub piano_shaped_release: bool,
+    /// `PianoLayer::firmware_clav_release`, the firmware release of Clavinet sounds (default
+    /// where `NS4_WAVE_TABLES` names an OS update file, D1862; `--legacy-piano-clav-release`
+    /// turns it off).
+    pub piano_clav_release: bool,
     /// The firmware's String Res resonance voices (`piano/resonance_voices`), `--firmware-piano-resonance-voices`.
     pub piano_resonance_voices: bool,
     /// `--firmware-piano-deemphasis`: `PianoLayer::firmware_deemphasis`, the sound's own filter on
@@ -1082,6 +1086,7 @@ impl Default for FirmwareOptions {
             piano_release_time: false,
             piano_half_pedal: false,
             piano_shaped_release: false,
+            piano_clav_release: true,
             piano_resonance_voices: false,
             piano_deemphasis: false,
             velocity_curves: false,
@@ -1329,6 +1334,7 @@ impl FirmwareOptions {
             piano_stream_edges: false,
             piano_dyn_comp_law: false,
             piano_key_up: false,
+            piano_clav_release: false,
             piano_hold_decay: false,
             sample_deemphasis: false,
             sample_pitch_fw: false,
@@ -1390,6 +1396,7 @@ impl FirmwareOptions {
             piano_release_time: false,
             piano_half_pedal: false,
             piano_shaped_release: false,
+            piano_clav_release: true,
             piano_resonance_voices: false,
             piano_deemphasis: false,
             velocity_curves: false,
