@@ -152,36 +152,36 @@ LLE gap: `nord-arm` and the unicorn harnesses answer `0xC0066E64` with 0, so the
 
 ## 8. Before and after (D1912)
 
-Same method as section 6 (155 programs, Pedal Noise off). Builds: `main` with the D1847 cap, the firmware law (D1912), and no key-up sample at all. 83 piano-only programs, median / 90th percentile / max:
+Same method as section 6 (155 programs, Pedal Noise off), all three builds on the same `main`. Builds: `main` with the D1847 cap, the firmware law (D1912), and no key-up sample at all. 83 piano-only programs, median / 90th percentile / max:
 
 | Case | n | D1847 cap | Firmware law (D1912) | No key-up sample |
 |---|---|---|---|---|
-| Key 1 s | 83 | -0.9 / +1.0 / +5.3 | -0.8 / +1.5 / +5.3 | -1.1 / -0.1 / +3.6 |
-| Key 4 s | 81 | -0.6 / +1.5 / +11.5 | -0.7 / +3.1 / +10.0 | -0.8 / +0.7 / +6.3 |
-| Key 8 s | 77 | -0.8 / +1.3 / +7.3 | -0.8 / +2.6 / +7.2 | -1.0 / -0.0 / +7.6 |
-| Key 16 s | 4 | -0.9 / +4.5 / +6.6 | -1.0 / +4.6 / +6.6 | -0.8 / +4.5 / +6.7 |
-| Sustain lift 1 s | 83 | -0.7 / +1.7 / +3.6 | -0.7 / +1.5 / +4.4 | -1.0 / +0.5 / +3.4 |
-| Sustain lift 4 s | 82 | -0.6 / +1.0 / +7.6 | -0.5 / +1.6 / +7.9 | -0.9 / +0.6 / +6.7 |
-| Sustain lift 8 s | 75 | -0.6 / +1.1 / +9.8 | -0.7 / +1.7 / +10.4 | -0.9 / +0.5 / +6.5 |
-| Sustain lift 16 s | 4 | +0.4 / +4.9 / +6.5 | -0.9 / +4.5 / +6.6 | -0.2 / +4.7 / +6.7 |
-| Sostenuto lift 1 s | 83 | -0.9 / +1.1 / +6.2 | -0.9 / +1.3 / +6.6 | -1.2 / +0.3 / +4.6 |
-| Sostenuto lift 4 s | 81 | -0.5 / +1.4 / +7.5 | -0.3 / +2.8 / +7.4 | -0.8 / +1.0 / +4.7 |
-| Sostenuto lift 8 s | 75 | -0.9 / +2.5 / +6.6 | -0.8 / +3.4 / +6.7 | -1.0 / +1.3 / +6.9 |
-| Sostenuto lift 16 s | 4 | -0.8 / +0.2 / +0.4 | -0.6 / +0.1 / +0.3 | -0.8 / -0.0 / +0.2 |
+| Key 1 s | 83 | -0.9 / +1.1 / +5.3 | -0.8 / +1.4 / +3.6 | -1.1 / -0.1 / +3.6 |
+| Key 4 s | 81 | -0.6 / +1.5 / +11.5 | -0.2 / +1.6 / +8.0 | -0.8 / +0.8 / +6.3 |
+| Key 8 s | 76 | -0.8 / +1.2 / +7.3 | -0.6 / +2.0 / +7.5 | -1.0 / -0.2 / +7.6 |
+| Key 16 s | 4 | -0.9 / +4.5 / +6.7 | -0.5 / +4.9 / +6.7 | -0.8 / +4.5 / +6.7 |
+| Sustain lift 1 s | 83 | -0.7 / +1.5 / +3.7 | -0.9 / +1.3 / +4.4 | -1.0 / +0.5 / +3.4 |
+| Sustain lift 4 s | 82 | -0.6 / +0.7 / +7.6 | -0.4 / +1.1 / +8.5 | -0.9 / +0.4 / +6.7 |
+| Sustain lift 8 s | 76 | -0.6 / +1.2 / +9.8 | -0.4 / +2.3 / +9.7 | -0.9 / +0.5 / +6.6 |
+| Sustain lift 16 s | 4 | +0.4 / +4.9 / +6.5 | +2.0 / +5.6 / +6.7 | -0.2 / +4.7 / +6.7 |
+| Sostenuto lift 1 s | 83 | -0.9 / +1.0 / +6.2 | -1.0 / +1.1 / +4.6 | -1.1 / +0.1 / +4.6 |
+| Sostenuto lift 4 s | 81 | -0.5 / +1.4 / +6.7 | -0.2 / +1.4 / +4.8 | -0.8 / +0.9 / +4.7 |
+| Sostenuto lift 8 s | 75 | -0.9 / +2.5 / +6.6 | -0.7 / +2.8 / +6.8 | -1.0 / +1.3 / +6.9 |
+| Sostenuto lift 16 s | 4 | -0.8 / +0.2 / +0.4 | -0.6 / +0.6 / +0.8 | -0.8 / -0.0 / +0.2 |
 
 Over 1,481 program, hold and lift cases of all 155:
 
 | Rise above | D1847 cap: cases where the key-up adds over 1 dB (programs) | Firmware law |
 |---|---|---|
-| 0 dB | 119 (46) | 247 (72) |
-| 1 dB | 65 (27) | 154 (57) |
-| 3 dB | 27 (13) | 57 (28) |
-| 6 dB | 10 (5) | 19 (10) |
+| 0 dB | 112 (45) | 267 (80) |
+| 1 dB | 59 (24) | 165 (68) |
+| 3 dB | 26 (13) | 37 (22) |
+| 6 dB | 8 (5) | 12 (7) |
 
-- The medians stay with the no-key-up build for every hold and lift: no swell with hold time.
-- The firmware law is louder than the cap on the worst programs, mostly faded notes through effects. It is not tuned down to the range.
+- The medians are within 0.6 dB of the no-key-up build, except the 16 s sustain lift (4 programs, 2.2 dB above it). No swell that grows from 1 to 8 s.
+- The firmware law is louder than the cap on many faded notes, mostly through effects. It is not tuned down to the range.
 - Without the meters (v0.1.18, sections 1 and 2) the same release rose 9 dB and more in the median after 4 s.
-
+- Measured 2026-12-27 on `main` at 064c7b090 (with pull request 1907), with the key-up record moved by `X` (section 7).
 
 ## Reproduce
 
