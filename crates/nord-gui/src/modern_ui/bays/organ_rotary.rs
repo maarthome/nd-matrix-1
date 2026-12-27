@@ -48,6 +48,9 @@ fn speed_chips(
     }
 }
 
+/// Diameter of the Drive knob; its box (`diameter + 30`) sets the height of the row.
+const DRIVE_DIAMETER: f32 = 24.0;
+
 /// Draws the row.
 pub(super) fn rotary_row(
     ui: &mut Ui,
@@ -57,6 +60,8 @@ pub(super) fn rotary_row(
 ) {
     let morph = modern.morph_assign_source.is_some();
     ui.horizontal(|ui| {
+        // The knob is the tallest item; without this the label sits at the top of the row.
+        ui.set_min_height(DRIVE_DIAMETER + 24.0);
         ui.label(
             egui::RichText::new("ROTARY")
                 .size(8.5)
@@ -73,7 +78,7 @@ pub(super) fn rotary_row(
                 0.25,
                 "%",
                 ACCENT_ORGAN,
-                24.0,
+                DRIVE_DIAMETER,
                 morph,
             ) {
                 audio.send_command(AudioCommand::SetRotaryDrive(state.rotary_drive));
