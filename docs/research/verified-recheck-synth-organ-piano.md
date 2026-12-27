@@ -47,7 +47,7 @@ Held back from the PRs because a PR up to #1726 changes the file: `docs/specs/or
 | `WHEEL_GAIN` (`EMPIRICAL` there) differs from the ARM on wheels 86, 87, 89: 0.5926/0.6566, 0.6336/0.6988, 0.6747/0.5463 (ours/ARM). With the fold fix wheel 89 becomes audible | `organ/b3_keys.rs` |
 | `SmpKernel::mac_q31` rounds ties up, the oracle to even (1 of 2400 values on a Velvet Grand stroke). The oracle is our implementation, so it is not firmware proof | `piano/q31_kernel.rs` |
 | Farfisa key weights drop as more keys are held in the LLE (1/48, 1/56, 1/64, 1/72); the stage keeps 1/48 | organ |
-| Changing the value fails no test: RNG multiplier and KB Sync branch; `SMOOTH_COEF`, `CLOCK_MULTIPLIERS`, `LOAD_PHASE_CYCLES`; `ACCENT_KEY_G`; tail coefficients | `synth/arp_step_law.rs`, `fw_lfo.rs`, `perf.rs`, `mod.rs` |
+| Changing the value fails no test: RNG multiplier and KB Sync branch; `SMOOTH_COEF`, `CLOCK_MULTIPLIERS`, `LOAD_PHASE_CYCLES`; `ACCENT_KEY_G` (the tail coefficients are caught only by the DC gain test) | `synth/arp_step_law.rs`, `fw_lfo.rs`, `perf.rs`, `mod.rs` |
 | "Noise seeds start at 3 and 4" is true of one of three cores probed | `synth/voice_alloc.rs` |
 | The Touch recall claim covers 12 rerun programs, not all 384 | `piano.rs` |
 | `b3_keys.rs` and `b3_source_tests.rs` still say "VERIFIED negative" for velocity; the same claim elsewhere is now `EMPIRICAL` | organ |
@@ -254,7 +254,7 @@ Held back from the PRs because a PR up to #1726 changes the file: `docs/specs/or
 3. unit_word_for_knob differs from the ARM word by up to 8 ulp at 5 knobs (origin/main documents the rounding in its test).
 4. Excluded files without a failing test: listed above.
 5. Tests voice_alloc.rs was only mutated temporarily; no excluded file is changed on the branch.
-6. tools/check_verified.py does not exist on origin/main.
+6. `tools/check_verified.py` was not on `origin/main` when this pass ran; it is since #1729.
 
 ## Table: Synth, part B
 
@@ -440,7 +440,7 @@ No row is NOT CHECKED. Limits of what was run:
 7. mod.rs:584: only a DC-gain property test catches a changed tail word; the ARM literal pool at 0xC01E23B8..C4 matches.
 8. synth-stage-unison.md gives the SY increment at C4 as 0.0060203; the oracle reads 0.00602791.
 9. Vibrato LLE peaks re-run: 9.38/19.54/49.22/99.20 cents (recorded 9.39/19.55/49.23/99.24).
-10. The baseline failure named in the brief passed here (full lib: 3947 passed, 0 failed).
+10. The full `nord-core` library run passed here (3947 passed, 0 failed).
 11. origin/main moved during the work. `git merge-tree` reports no conflict, but main now drops the knob-law and velocity-law CSVs (D128) in favour of digests in fw_vibrato.rs, layer_pan.rs and others, and changes sample zone velocity. The merged tree was not built or tested; rows that cite those CSVs describe this branch.
 
 ## Table: Organ, B3 files
