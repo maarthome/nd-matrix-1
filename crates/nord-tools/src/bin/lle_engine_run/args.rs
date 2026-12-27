@@ -196,6 +196,9 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
             }
         }
     }
+    if a.boot.keybed && a.input == InputMode::Paced {
+        return Err("--keybed takes whole note messages: not with --input-mode paced".into());
+    }
     if a.dir.as_os_str().is_empty() || a.runs == 0 {
         return Err("usage: lle_engine_run --dir DIR [--ticks N] [--runs N] [--note-on T:N:V]... [--note-off T:N]... [--npno FILE] [--no-arm] [--wav OUT]".into());
     }
