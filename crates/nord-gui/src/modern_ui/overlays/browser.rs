@@ -2,6 +2,7 @@
 //! Banks | Categories | Presets (with cyan ID badges, vector stars & engine dots) | Inspector.
 
 use super::inspector_layers;
+use super::memory_protect;
 use super::paint_backdrop;
 use crate::audio::{AudioCommand, AudioHandle, OrganEdit};
 use crate::library::BackupLibraryState;
@@ -69,6 +70,17 @@ const ORGAN_MODELS: [(&str, &str, OrganModel, bool, &str); 6] = [
         "Pipe",
     ),
 ];
+
+/// The context menu's overwrite entry: grey, with the reason on hover, while Memory Protect
+/// blocks it (a click still opens the dialog).
+fn overwrite_item(ui: &mut Ui, blocked: bool) -> egui::Response {
+    const LABEL: &str = "Overwrite with Current";
+    if !blocked {
+        return ui.button(LABEL);
+    }
+    ui.button(egui::RichText::new(LABEL).color(TEXT_MUTED))
+        .on_hover_text(program_store::PROTECTED)
+}
 
 /// Renders the 4-column In-Window Preset Browser matching the HTML mockup.
 pub fn render_preset_browser(
@@ -280,6 +292,7 @@ pub fn render_preset_browser(
             let mut select_key: Option<String> = None;
             let mut edit_user_id: Option<String> = None;
             let mut overwrite_user_id: Option<String> = None;
+            let protected = program_store::blocked(state, audio);
             let mut delete_user_id: Option<String> = None;
 
             let body_h = (win_h - 106.0).max(200.0);
@@ -387,7 +400,7 @@ pub fn render_preset_browser(
                                                 edit_user_id = Some(uid.clone());
                                                 ui.close_menu();
                                             }
-                                            if ui.button("Overwrite with Current").clicked() {
+                                            if overwrite_item(ui, protected).clicked() {
                                                 overwrite_user_id = Some(uid.clone());
                                                 ui.close_menu();
                                             }
@@ -635,9 +648,9 @@ pub fn render_preset_browser(
                 modern.open_save_modal_for_target(&id, &state.prog_title, state.prog_id == id);
                 keep_open = false;
             }
-            if overwrite_user_id.is_some() && program_store::blocked(state, audio) {
+            if overwrite_user_id.is_some() && protected {
                 overwrite_user_id = None;
-                modern.show_toast(program_store::PROTECTED.to_string(), now);
+                memory_protect::request(ctx);
             }
             if let Some(id) = overwrite_user_id {
                 if let Some(name) = modern.overwrite_user_preset_sound(

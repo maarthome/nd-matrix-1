@@ -7,6 +7,7 @@
 mod browser;
 mod fw_message;
 mod inspector_layers;
+mod memory_protect;
 mod pedal_meter;
 mod save;
 mod settings;
