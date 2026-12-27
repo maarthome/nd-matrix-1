@@ -61,6 +61,13 @@ impl ProgramDecoded {
             fields.extend(written.into_iter().map(|(at, width)| (start + at, width)));
             payload.extend(block);
         }
+        // The zone codes sit inside the layer blocks; `to_cbin_file` writes them after the packs.
+        let (payload, zones) = record_fields(|| {
+            let mut out = payload.clone();
+            super::kb_zone::write_codes(&mut out, &self.global.kb_zone)?;
+            Ok(out)
+        })?;
+        fields.extend(zones);
         Ok((payload, fields))
     }
 
