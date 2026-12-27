@@ -1,6 +1,6 @@
 # Inventory id <TAB> file under src/modern_ui <TAB> text at the widget or command site.
 # Checked by tests/control_coverage.rs. Add a line when a control gets a Modern UI binding.
-master.level	mod.rs	AudioCommand::SetMasterVolume(state.master_volume)
+master.level	shell/top_bar/output.rs	AudioCommand::SetMasterVolume(state.master_volume)
 master.mod_wheel	footer.rs	render_mod_wheel(ui, state, audio);
 master.pitch_stick	footer.rs	render_pitch_wheel(ui, state, audio, syn_layer);
 rotary.drive	bays/organ.rs	AudioCommand::SetRotaryDrive(
@@ -54,9 +54,9 @@ piano.kb_touch	bays/piano.rs	PianoEdit::LayerTouch {
 piano.dyn_comp	bays/piano.rs	PianoEdit::DynComp {
 piano.timbre	bays/piano.rs	PianoEdit::LayerTimbre {
 piano.unison	bays/piano.rs	PianoEdit::Unison {
-program.oled	mod.rs	format!("{dirty_prefix}{}", state.prog_title),
-program.dial	mod.rs	step_program(1, state, modern, audio, library, now);
-program.list	mod.rs	modern.browser_open = !modern.browser_open;
+program.oled	shell/top_bar.rs	format!("{dirty_prefix}{}", state.prog_title),
+program.dial	shell/top_bar.rs	step_program(1, state, modern, audio, library, now);
+program.list	shell/top_bar.rs	modern.browser_open = !modern.browser_open;
 program.menu.system	overlays/settings.rs	render_panel_menu_items(ui, PanelMenu::System, menu_ui, audio)
 program.menu.sound	overlays/settings.rs	render_panel_menu_items(ui, PanelMenu::Sound, menu_ui, audio)
 program.menu.aux_kb	overlays/settings.rs	render_panel_menu_items(ui, PanelMenu::AuxKb, menu_ui, audio)
@@ -66,45 +66,45 @@ program.menu.midi	overlays/settings.rs	render_panel_menu_items(ui, PanelMenu::Mi
 program.menu.extern	overlays/settings.rs	render_panel_menu_items(ui, PanelMenu::Extern, menu_ui, audio)
 program.solo	bays/piano.rs	super::apply_solo(state, audio, Section::Piano);
 program.layer_init	bays/layer_controls.rs	ProgramEdit::LayerInit(layer_ops::init_target(section, focus))
-program.layer_scene_ii	mod.rs	ProgramEdit::LayerScene2(is_ii),
-morph.clear	mod.rs	audio.send_command(AudioCommand::Program(ProgramEdit::ClearMorph(src)));
-split.leds	mod.rs	let label = state.program_ui.split.chip_label();
-mst_clk.tap_set	mod.rs	0 => tap_tempo(state, modern, audio, now),
-mst_clk.pedal_tap	mod.rs	ProgramEdit::PedalTap(modern.pedal_tap),
-transp.on_set	mod.rs	"Transpose up 1 semitone"
-transp.panic	mod.rs	.on_hover_text("All Notes Off (MIDI Panic)")
+program.layer_scene_ii	shell/ribbon.rs	ProgramEdit::LayerScene2(
+morph.clear	shell/ribbon.rs	audio.send_command(AudioCommand::Program(ProgramEdit::ClearMorph(src)));
+split.leds	shell/ribbon.rs	let label = state.program_ui.split.chip_label();
+mst_clk.tap_set	shell/top_bar/controls.rs	0 => tap_tempo(state, modern, audio, now),
+mst_clk.pedal_tap	shell/top_bar/controls.rs	ProgramEdit::PedalTap(
+transp.on_set	shell/ribbon.rs	"Transpose up 1 semitone"
+transp.panic	shell/top_bar/output.rs	.on_hover_text("All Notes Off (MIDI Panic)")
 preset_library.organ	bays/organ.rs	modern.browser_scope = BrowserScope::Organ;
 preset_library.piano	bays/piano.rs	modern.browser_scope = BrowserScope::Piano;
-preset_library.synth	bays/synth.rs	modern.browser_scope = BrowserScope::Synth;
-synth.on	bays/synth.rs	if power_button(ui, &mut section_on, ACCENT_SYNTH).clicked() {
-synth.solo	bays/synth.rs	super::apply_solo(state, audio, Section::Synth);
-synth.fx_focus_led	bays/synth.rs	chip_button(ui, "FX", state.fx_focus == 2, ACCENT_FX)
-synth.layer.a	bays/synth.rs	("A", &mut state.synth_a_active, &mut state.synth_a_level)
+preset_library.synth	bays/synth/mod.rs	modern.browser_scope = BrowserScope::Synth;
+synth.on	bays/synth/mod.rs	if power_button(ui, &mut section_on, ACCENT_SYNTH).clicked() {
+synth.solo	bays/synth/mod.rs	super::apply_solo(state, audio, Section::Synth);
+synth.fx_focus_led	bays/synth/mod.rs	chip_button(ui, "FX", state.fx_focus == 2, ACCENT_FX)
+synth.layer.a	bays/synth/strip.rs	("A", &mut state.synth_a_active, &mut state.synth_a_level)
 synth.focus_led.a	bays/layer_controls.rs	let focused = kb.focus(section) == layer;
-synth.fader.a	bays/synth.rs	0 => AudioCommand::SetSynthLevel(*lvl),
-synth.layer.b	bays/synth.rs	("B", &mut state.synth_b_active, &mut state.synth_b_level)
+synth.fader.a	bays/synth/strip.rs	0 => AudioCommand::SetSynthLevel(*lvl),
+synth.layer.b	bays/synth/strip.rs	("B", &mut state.synth_b_active, &mut state.synth_b_level)
 synth.focus_led.b	bays/layer_controls.rs	let focused = kb.focus(section) == layer;
-synth.fader.b	bays/synth.rs	1 => AudioCommand::SetSynthBLevel(*lvl),
-synth.layer.c	bays/synth.rs	("C", &mut state.synth_c_active, &mut state.synth_c_level)
+synth.fader.b	bays/synth/strip.rs	1 => AudioCommand::SetSynthBLevel(*lvl),
+synth.layer.c	bays/synth/strip.rs	("C", &mut state.synth_c_active, &mut state.synth_c_level)
 synth.focus_led.c	bays/layer_controls.rs	let focused = kb.focus(section) == layer;
-synth.fader.c	bays/synth.rs	_ => AudioCommand::SetSynthCLevel(*lvl),
-synth.octave_down	bays/mod.rs	*octave = (*octave - 1).clamp(-2, 2);
-synth.octave_up	bays/mod.rs	*octave = (*octave + 1).clamp(-2, 2);
+synth.fader.c	bays/synth/strip.rs	_ => AudioCommand::SetSynthCLevel(*lvl),
+synth.octave_down	bays/mod.rs	let step = OctaveStepper {
+synth.octave_up	bays/mod.rs	let step = OctaveStepper {
 synth.kb_zone_down	bays/mod.rs	*zones = super::zones::toggle_zone(*zones, z);
 synth.kb_zone_up	bays/mod.rs	*zones = super::zones::toggle_zone(*zones, z);
 synth.zone_leds	bays/mod.rs	crate::panel::kb_zone::shown(crate::panel::kb_zone::lits_of(*zones), split_on)
-synth.sustped	bays/synth.rs	SynthEdit::Sustped(
-synth.mode	bays/synth.rs	("Wavetbl", SynthOscMode::Wavetable),
-synth.osc.env_to_pitch	bays/synth.rs	SynthParam::OscEnvToPitch(v.tabs.mod_to_pitch),
-synth.osc.env_amt	bays/synth.rs	SynthParam::OscEnvAmount(v.tabs.osc_env_amt),
-synth.filter.freq	bays/synth.rs	SynthParam::Cutoff(v.cutoff),
-synth.filter.res	bays/synth.rs	SynthParam::Resonance(v.resonance),
-synth.lfo.rate	bays/synth.rs	SynthParam::LfoRate(0.1 + v.tabs.lfo_rate * 19.9),
-synth.lfo.mod_amt	bays/synth.rs	SynthParam::LfoAmount(v.tabs.lfo_amt),
-synth.voice.priority	bays/synth.rs	"modern_synth_prio",
-synth.arp.run	bays/synth.rs	SynthParam::ArpMode(mode),
-synth.arp.kb_sync	bays/synth.rs	SynthParam::KbSync(v.tabs.arp_kb_sync),
-synth.kb_hold	bays/synth.rs	SynthParam::KbHold(modern.synth_kb_hold),
+synth.sustped	bays/synth/strip.rs	SynthEdit::Sustped(
+synth.mode	bays/synth/osc_filter.rs	("Wavetbl", SynthOscMode::Wavetable),
+synth.osc.env_to_pitch	bays/synth/env_lfo.rs	SynthParam::OscEnvToPitch(v.tabs.mod_to_pitch),
+synth.osc.env_amt	bays/synth/osc_filter.rs	SynthParam::OscEnvAmount(v.tabs.osc_env_amt),
+synth.filter.freq	bays/synth/osc_filter.rs	SynthParam::Cutoff(v.cutoff),
+synth.filter.res	bays/synth/osc_filter.rs	SynthParam::Resonance(v.resonance),
+synth.lfo.rate	bays/synth/env_lfo.rs	SynthParam::LfoRate(0.1 + v.tabs.lfo_rate * 19.9),
+synth.lfo.mod_amt	bays/synth/env_lfo.rs	SynthParam::LfoAmount(v.tabs.lfo_amt),
+synth.voice.priority	bays/synth/osc_filter.rs	"modern_synth_prio",
+synth.arp.run	bays/synth/arp.rs	SynthParam::ArpMode(mode),
+synth.arp.kb_sync	bays/synth/arp.rs	SynthParam::KbSync(v.tabs.arp_kb_sync),
+synth.kb_hold	bays/synth/mod.rs	SynthParam::KbHold(modern.synth_kb_hold),
 fx.layer_effects_on	bays/effects.rs	if power_button(ui, &mut rack_on, ACCENT_FX)
 fx.focus.organ	bays/effects.rs	[(1, "Pno"), (0, "Org"), (2, "Syn"), (3, "Glb")]
 fx.focus.piano	bays/piano.rs	piano_fx_press(&mut state.fx_focus, &mut state.fx_ui.piano_b, b_active);
@@ -258,11 +258,11 @@ menu:extern.12.volume_pedal_c	overlays/settings.rs	render_panel_menu_items(ui, P
 menu:extern.13.send_on_load_a	overlays/settings.rs	render_panel_menu_items(ui, PanelMenu::Extern, menu_ui, audio)
 menu:extern.13.send_on_load_b	overlays/settings.rs	render_panel_menu_items(ui, PanelMenu::Extern, menu_ui, audio)
 menu:extern.13.send_on_load_c	overlays/settings.rs	render_panel_menu_items(ui, PanelMenu::Extern, menu_ui, audio)
-dial:waveform.analog:0:TYPE	bays/synth.rs	("Wavetbl", SynthOscMode::Wavetable),
+dial:waveform.analog:0:TYPE	bays/synth/osc_filter.rs	("Wavetbl", SynthOscMode::Wavetable),
 dial:waveform.sample:1:CAT	overlays/browser.rs	load_sample = Some(entry.clone());
 dial:waveform.sample:2:SAMPLE	overlays/browser.rs	load_sample = Some(entry.clone());
-dial:filter_type:0:TYPE	bays/synth.rs	("Ladder", FilterModel::Ladder24),
-dial:filter_type:2:DRIVE	bays/synth.rs	SynthParam::FilterDrive(v.drive),
-dial:arp.2:1:PRESET	bays/synth.rs	edits = pattern.turn_preset(1);
-dial:arp.3:1:POSITION	bays/synth.rs	edits = pattern.cycle_step(i);
-dial:arp.3:2:GATE	bays/synth.rs	edits = pattern.cycle_step(i);
+dial:filter_type:0:TYPE	bays/synth/osc_filter.rs	("Ladder", FilterModel::Ladder24),
+dial:filter_type:2:DRIVE	bays/synth/osc_filter.rs	SynthParam::FilterDrive(v.drive),
+dial:arp.2:1:PRESET	bays/synth/arp.rs	edits = pattern.turn_preset(1);
+dial:arp.3:1:POSITION	bays/synth/arp.rs	edits = pattern.cycle_step(i);
+dial:arp.3:2:GATE	bays/synth/arp.rs	edits = pattern.cycle_step(i);
