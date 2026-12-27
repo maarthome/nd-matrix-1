@@ -9,6 +9,11 @@
 /// Our product name, used for the window class, default program title and chassis wordmark.
 pub const PRODUCT_NAME: &str = "ND Matrix 1";
 
+/// Name and version of this build, shown in Settings > System (standalone and plugin editor).
+/// VERIFIED: the version is the workspace's `Cargo.toml` one, checked by
+/// `modern_ui::overlays::settings::tests::the_system_tab_shows_the_version`.
+pub const VERSION_LINE: &str = concat!("ND Matrix 1 version ", env!("CARGO_PKG_VERSION"));
+
 /// Program title shown before any program is loaded.
 pub const DEFAULT_PROGRAM_TITLE: &str = PRODUCT_NAME;
 
@@ -57,7 +62,7 @@ mod tests {
         let main = include_str!("main.rs");
         assert!(main.contains("branding::PRODUCT_NAME"));
         assert!(!main.contains("\"Nord Stage 4\","));
-        let modern = include_str!("modern_ui/mod.rs");
+        let modern = include_str!("modern_ui/shell/top_bar.rs");
         assert!(modern.contains("ND MATRIX 1"));
     }
 
