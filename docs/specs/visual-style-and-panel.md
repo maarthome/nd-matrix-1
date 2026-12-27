@@ -86,10 +86,11 @@ The top panel is laid out horizontally above the 88-key triple-sensor keybed (wi
 | Item | Rule |
 |---|---|
 | Control | `SOLO` chip at the left end of the ribbon's performance group, standalone app only (the plugin engine has no parameter for it) |
-| Monitored layer | focused layer of the section whose layer button was pressed last; before any press, the first section whose focused layer is on |
+| Monitored layer | the layer whose button was pressed last since the program loaded; a program load or Layer Scene switch moves the focus but is not a press. Without a press, the focused layer of the first section that has it on, kept while SOLO is on |
 | Audio | only that layer reaches the mix (`Stage4Engine::set_layer_monitor`, 5 ms fade, `ASSUMED`); the others keep playing, so leaving SOLO brings held notes back |
 | Program | layer ON flags of both scenes are untouched; SOLO is not stored |
 | Leave | `SOLO` again, Escape with no overlay open, or loading a program |
+| Audio device change | an engine rebuilt for another sample rate takes the monitor over |
 
 The section `S` chips are another function: they switch the other sections' layers off (manual p.18).
 

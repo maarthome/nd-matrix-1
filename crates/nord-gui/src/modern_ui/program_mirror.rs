@@ -123,6 +123,7 @@ impl ModernUiState {
                 state.scene_other = shown;
             }
             self.scene_seen = Some(layer_mask(state));
+            self.kb.forget_press();
             self.load_focus(prog.layer_focus(self.scene_ii));
             self.focus_other = prog.layer_focus(!self.scene_ii);
             self.mirror_program(&prog, state.sync_knobs_on_program_load);
@@ -163,7 +164,7 @@ impl ModernUiState {
     /// Gives each section the focus a program stores.
     fn load_focus(&mut self, focus: [usize; 3]) {
         for (section, layer) in SECTIONS.into_iter().zip(focus) {
-            self.kb.select_layer(section, layer);
+            self.kb.set_focus(section, layer);
         }
     }
 

@@ -41,9 +41,10 @@ Synth-only rows (M16-*, the arpeggiator rows of p.17): the Synth session. Rows o
 | M12-20, M12-21, M14-18, M14-24, M14-25 | Preset Browser behaviour; `browser.rs` is changed by PRs 1833 and 1880 |
 | M12-01, M12-14, M13-01, M13-02, M13-09, M14-19, M17-15, M17-16, M18-06 | Not reached in this PR (M13-02: several controls do not set the edited mark) |
 | M16-*, M17-02 to M17-14, M17-19 | Synth-only: the Synth session |
+| M12-03, M14-22, M15-12 | Partial: the cited test does not cover the whole row (see its note) |
 | M17-24, M17-25 | No single test drives the four synced functions, or effect sync per section |
 
 ## Summary of Changes
 - `Stage4Engine::set_layer_monitor` (`engine/layer_monitor.rs`) and the `SOLO` chip (`modern_ui/layer_solo.rs`).
 - Tests in `modern_ui/getting_started_tests.rs`, `modern_ui/layer_solo.rs`, `audio/callback.rs`.
-- 25 rows now tested.
+- 22 rows now tested.

@@ -47,8 +47,8 @@ impl Section {
 /// Zone sets, Aux KB flags and focus of every layer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LayerKb {
-    /// Section of the last layer selection (SOLO monitors its focused layer).
-    last_section: Option<Section>,
+    /// Layer button pressed last since the program loaded (SOLO monitors it).
+    last_press: Option<(Section, usize)>,
     /// Zone LED set per layer (bit `u` = zone `u + 1`), never empty.
     zones: [u8; 7],
     /// Aux KB flag per layer.
@@ -61,7 +61,7 @@ impl Default for LayerKb {
     /// Every layer on all four zones: the engine default, so an untouched strip sends nothing.
     fn default() -> Self {
         Self {
-            last_section: None,
+            last_press: None,
             zones: [0b1111; 7],
             aux: [false; 7],
             focus: [0; 3],
@@ -121,13 +121,23 @@ impl LayerKb {
     /// Gives `layer` of `section` the focus. Selecting never changes a layer's ON state: that is
     /// the power button under the layer letter (issue #969).
     pub fn select_layer(&mut self, section: Section, layer: usize) {
-        self.focus[section.index()] = layer.min(section.layers() - 1);
-        self.last_section = Some(section);
+        self.set_focus(section, layer);
+        self.last_press = Some((section, self.focus(section)));
     }
 
-    /// The section of the last [`Self::select_layer`].
-    pub fn last_section(&self) -> Option<Section> {
-        self.last_section
+    /// Gives `section` the focus without a button press (program load, Layer Scene switch).
+    pub fn set_focus(&mut self, section: Section, layer: usize) {
+        self.focus[section.index()] = layer.min(section.layers() - 1);
+    }
+
+    /// Section and layer of the last [`Self::select_layer`].
+    pub fn last_press(&self) -> Option<(Section, usize)> {
+        self.last_press
+    }
+
+    /// Forgets the last press (a loaded program).
+    pub fn forget_press(&mut self) {
+        self.last_press = None;
     }
 
     fn slot(&self, section: Section) -> usize {

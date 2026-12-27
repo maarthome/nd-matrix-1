@@ -74,7 +74,7 @@ M11-11	11	Panel controls	Hold MONITOR and turn a knob to view the stored value w
 M11-12	11	Panel controls	Faders show the current layer volume on an LED graph	partial	crates/nord-gui/src/modern_ui/bays/organ_tests.rs#the_level_ladders_follow_the_fader_and_a_switched_off_layer_is_dark	LED graphs on the Organ layers only; Piano and Synth faders have none
 M12-01	12	Buttons	Selector buttons have LEDs showing the current setting	untested	crates/nord-gui/src/modern_ui/widgets.rs#chip_button	
 M12-02	12	Buttons	Repeated presses of a selector cycle through options	partial	crates/nord-panel/src/behaviour/shift.rs#cycle	App uses direct chips and dropdowns; cycle helper not wired
-M12-03	12	Buttons	ON buttons toggle a function and show an LED	tested	crates/nord-gui/src/modern_ui/bays/organ_tests.rs#each_layer_has_its_own_aux_led	
+M12-03	12	Buttons	ON buttons toggle a function and show an LED	partial	crates/nord-gui/src/modern_ui/bays/organ_tests.rs#each_layer_has_its_own_aux_led	No test reads the lit state of an ON button
 M12-04	12	Buttons	Synth function buttons (red frame) open settings on the Synth display with three dials	partial	crates/nord-gui/src/modern_ui/bays/synth/mod.rs	Sub-tabs instead of function buttons and display dials
 M12-05	12	Shift	Holding Shift gives a control its secondary function	partial	crates/nord-panel/src/behaviour/shift.rs#resolve	No Shift in the app UI; logic only in nord-panel
 M12-06	12	Shift	Shift/Exit leaves a menu	tested	crates/nord-gui/src/modern_ui/getting_started_tests.rs#escape_leaves_the_settings_menu_and_the_preset_list	Escape closes the overlays
@@ -138,7 +138,7 @@ M14-18	14	Load a preset	Preset Library SYNTH button turns the section on and ope
 M14-19	14	Load a preset	Dial through presets while faders set layer levels	untested	crates/nord-gui/src/modern_ui/overlays/browser.rs	Click in browser loads
 M14-20	14	Load a preset	Cat soft button browses presets by category; Page buttons switch categories	tested	crates/nord-gui/src/modern_ui/overlays/browser.rs#synth_scope_shows_only_synth_items_and_synth_categories	Category column replaces soft button and pages
 M14-21	14	Load a preset	Holding Cat gives a list of categories	tested	crates/nord-gui/src/modern_ui/overlays/browser.rs#synth_scope_shows_only_synth_items_and_synth_categories	Category column is always a list
-M14-22	14	Load a preset	Preset Library button again or Shift/Exit confirms and closes browsing	tested	crates/nord-gui/src/modern_ui/getting_started_tests.rs#escape_leaves_the_settings_menu_and_the_preset_list	Escape or close button
+M14-22	14	Load a preset	Preset Library button again or Shift/Exit confirms and closes browsing	partial	crates/nord-gui/src/modern_ui/getting_started_tests.rs#escape_leaves_the_settings_menu_and_the_preset_list	Escape is tested; the Preset Library button a second time is not
 M14-23	14	Load a preset	Panel parameters stay editable after loading a preset	tested	crates/nord-gui/src/modern_ui/program_mirror.rs#a_section_preset_refreshes_the_b_and_c_views	
 M14-24	14	Load a preset	Shift + Preset Library button opens Single Layer load for one layer	partial	crates/nord-gui/src/library/preset_load.rs#load_preset_entry	Engine and library support it; the app browser always loads the whole section
 M14-25	14	Load a preset	Single Layer load keeps the other layers of the section intact	partial	crates/nord-gui/src/library/preset_load_tests.rs#a_single_layer_load_goes_to_the_chosen_layer	Not reachable from the app browser
@@ -154,7 +154,7 @@ M15-08	15	Split	Zone LEDs show the zones a layer is assigned to (two right or le
 M15-09	15	Split	Octave Shift moves a zoned layer to another range	tested	crates/nord-core/src/engine/zone_octave.rs#a_piano_note_above_the_split_sounds_one_octave_down_from_the_stored_two	
 M15-10	15	Split	Double-tap Section Edit to set KB Zone for all Synth layers at once	partial	crates/nord-core/src/engine/section_edit.rs#synth_edit_reaches_all_synth_layers_only	No Section Edit in the app UI
 M15-11	15	Split	Three split points give four zones with free layer assignment	tested	crates/nord-core/src/engine/routing.rs#zone_codes_map_to_led_sets_of_the_firmware_table	Points cannot be edited in the app UI
-M15-12	15	Organ layer and solo	Turn on the Organ section and adjust its sound	tested	crates/nord-gui/src/modern_ui/getting_started_tests.rs#the_organ_on_button_turns_the_whole_section_off_and_on	
+M15-12	15	Organ layer and solo	Turn on the Organ section and adjust its sound	partial	crates/nord-gui/src/modern_ui/getting_started_tests.rs#the_organ_on_button_turns_the_whole_section_off_and_on	The section ON button is tested; adjusting the sound is not in the cited test
 M15-13	15	Organ layer and solo	SOLO button in the Program area monitors one layer (focused by its layer button)	tested	crates/nord-gui/src/modern_ui/layer_solo.rs#solo_follows_the_last_pressed_layer_and_a_second_press_leaves	SOLO chip of the ribbon, standalone app only
 M15-14	15	Organ layer and solo	Solo is left by pressing SOLO again or Shift/Exit	tested	crates/nord-gui/src/modern_ui/layer_solo.rs#escape_leaves_solo_after_the_overlays	SOLO again or Escape
 M15-15	15	Layer Scene II	Two independent sets of layer/section on-off per program	tested	crates/nord-gui/src/modern_ui/showback_tests.rs#layer_buttons_follow_the_layer_scene	

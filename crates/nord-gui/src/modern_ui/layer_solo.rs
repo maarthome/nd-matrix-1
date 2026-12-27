@@ -12,8 +12,9 @@ use crate::modern_ui::ModernUiState;
 use crate::panel::Stage4PanelState;
 use nord_core::morph::LayerId;
 
-/// The layer SOLO monitors: the focused layer of the section whose layer button was pressed
-/// last. Before any press it is the first section whose focused layer is on, else Organ.
+/// The layer SOLO monitors: the one whose layer button was pressed last. Without a press since
+/// the program loaded it is the focused layer of the first section that has it on (else Organ),
+/// and SOLO keeps that layer while it stays on.
 fn target(kb: &LayerKb, state: &Stage4PanelState) -> LayerId {
     let on = [
         state.organ_a_active,
@@ -25,13 +26,16 @@ fn target(kb: &LayerKb, state: &Stage4PanelState) -> LayerId {
         state.synth_c_active,
     ];
     let slot = |s: Section| s.first_layer() + kb.focus(s);
-    let section = kb.last_section().unwrap_or_else(|| {
-        [Section::Organ, Section::Piano, Section::Synth]
+    if let Some((section, layer)) = kb.last_press() {
+        return LayerId::ALL[section.first_layer() + layer];
+    }
+    state.program_ui.layer_solo_sent.unwrap_or_else(|| {
+        let section = [Section::Organ, Section::Piano, Section::Synth]
             .into_iter()
             .find(|&s| on[slot(s)])
-            .unwrap_or(Section::Organ)
-    });
-    LayerId::ALL[slot(section)]
+            .unwrap_or(Section::Organ);
+        LayerId::ALL[slot(section)]
+    })
 }
 
 fn name(layer: LayerId) -> &'static str {
@@ -197,6 +201,40 @@ mod tests {
         app.state
             .apply_program(&nord_core::cbin::ProgramDecoded::default());
         assert_eq!(app.frame(Vec::new()), [None]);
+    }
+
+    /// Loads a program with only Piano A on, as the app does: apply, then mirror.
+    fn load_piano_program(app: &mut App) {
+        let mut prog = nord_core::cbin::ProgramDecoded::default();
+        prog.piano.layer_a.enabled = true;
+        app.state.apply_program(&prog);
+        app.modern.sync_program(&mut app.state);
+        app.state.organ_a_active = false;
+        app.state.piano_a_active = true;
+        app.state.synth_a_active = false;
+    }
+
+    #[test]
+    fn a_program_load_is_not_a_layer_press() {
+        let mut app = App::new(true);
+        app.modern.kb.select_layer(Section::Organ, 1);
+        load_piano_program(&mut app);
+        assert_eq!(app.click(), [Some(LayerId::PianoA)]);
+    }
+
+    #[test]
+    fn a_scene_switch_keeps_the_monitored_layer() {
+        // with a press, and before any press
+        for (press, layer) in [(true, LayerId::PianoB), (false, LayerId::PianoA)] {
+            let mut app = App::new(true);
+            load_piano_program(&mut app);
+            if press {
+                app.modern.kb.select_layer(Section::Piano, 1);
+            }
+            assert_eq!(app.click(), [Some(layer)]);
+            app.modern.show_scene(&mut app.state, true);
+            assert_eq!(app.frame(Vec::new()), [], "press: {press}");
+        }
     }
 
     #[test]
