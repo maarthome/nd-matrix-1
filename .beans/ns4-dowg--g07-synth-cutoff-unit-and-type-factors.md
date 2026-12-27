@@ -23,7 +23,7 @@ Make the fast synth engine sound like the firmware on the factory programs that 
 - [x] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: The stage-rate unit (`UNIT_2F` is ASSUMED, `fw_filter_law.rs:43`) and whether the per-type factors are an artefact of the envelope-to-cutoff path (the settled tables alone score worse, [synth-validation](../docs/research/synth-validation.md) s7).
 - [x] LLE trace taken (or recorded as not needed): SY filter chain trace of a sounding voice per filter type at fixed knob values (corner and gain per type), once SY1SY2 is driven.
 - [x] Hardware recording compared (or recorded as not available): White noise (or a flat sample) through each filter type at 3 cutoff knobs: corner frequency and slope ([synth-hardware-sweep-plan](../docs/research/synth-hardware-sweep-plan.md)).
-- [x] Engine change with a unit test that fails without it and provenance tags (VERIFIED / EMPIRICAL / ASSUMED) on every new constant: Replace the fitted factors by the firmware law behind `--synth-fw-filter`, then flip the default after the hold-out clips.
+- [ ] Engine change with a unit test that fails without it and provenance tags (VERIFIED / EMPIRICAL / ASSUMED) on every new constant: Replace the fitted factors by the firmware law behind `--synth-fw-filter`, then flip the default after the hold-out clips.
 - [ ] `docs/specs/synth-engine.md` and the audit table updated in the same commit; `python tools/check_tests.py` and the checks of `AGENTS.md` pass
 
 ## Out of Scope
@@ -44,4 +44,4 @@ None yet: audit entry only. Related: `ns4-jfym`, `docs/research/synth-filter-typ
 
 2026-12-26 forum recordings ([forum-threads-26947-26877-24461-24350-hardware](../docs/research/forum-threads-26947-26877-24461-24350-hardware.md) s3): two isolated Ladder24 sounds of a real Stage 4 (233 Hz and 1 kHz) match the default core within 1.4 to 4.6 dB rms over the harmonics, velocity fitted per note. Not a white noise sweep, no default change. Left: unchanged.
 
-2026-12-26 (D1743): the cutoff factor 1.0 and the envelope law are on by default in pull request 1743 (draft, not merged), on the owner's word relayed by the orchestrating session ([synth-filter-law-default-sweep](../docs/research/synth-filter-law-default-sweep.md)).
+2026-12-27 (D1743): both laws stay opt-in. The clip loss is explained, not proven, by velocity, mod wheel and aftertouch the harness assumes ([synth-filter-clip-gap](../docs/research/synth-filter-clip-gap.md)).

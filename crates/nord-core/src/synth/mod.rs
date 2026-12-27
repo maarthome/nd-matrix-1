@@ -446,17 +446,16 @@ pub struct SynthLayer {
     /// Strip chain only, opt-in (default off): play `strip_stage` (noise, Shape Square, SUPER, MULTI)
     /// with the firmware stage models instead of the decoded legacy waveform.
     pub strip_stages: bool,
-    /// Strip chain only, `Some(1.0)` by default (D1743, `--legacy-synth-filter-law` gives `None`): the
-    /// derived filter laws of [`fw_filter_law`]. `Some(u)`
-    /// replaces the fitted row and type cutoff factors by the one factor `u` on the display Hz and
-    /// maps the resonance through the firmware table position (`--synth-filter-law`).
+    /// Strip chain only, opt-in (default `None`): the derived filter laws of [`fw_filter_law`]. `Some(u)`
+    /// replaces the fitted row and type cutoff factors by the one factor `u` on the display Hz
+    /// (`--synth-filter-law`). The resonance table position is `fw_resonance`'s.
     pub fw_filter_law: Option<f32>,
     /// Strip chain only, opt-in (default `None` = [`p_type::SUPER_LP24_TYPE_SCALE`] 4.4): the SUPER
     /// wave 0 / LP24 type factor (`--synth-super-lp24`, grid of D113).
     pub super_lp24_scale: Option<f32>,
     /// Strip chain only, default on since D223 (`--legacy-synth-resonance` turns it off): only the
-    /// firmware resonance table position of [`fw_filter_law::resonance_position`]; implied by
-    /// `fw_filter_law`. VERIFIED against the oracle stage for all 128 knobs (D214).
+    /// firmware resonance table position of [`fw_filter_law::resonance_position`]; also
+    /// under `fw_filter_law`, so the opt-out works with the law on. VERIFIED against the oracle stage for all 128 knobs (D214).
     pub fw_resonance: bool,
     /// Strip chain with `fw_resonance`, default on since D327 (`--legacy-synth-res-smooth` turns it off): the resonance
     /// table position follows the firmware pass smoother `w9 <- 0.995 w9 + 0.005 w`
@@ -479,10 +478,10 @@ pub struct SynthLayer {
     /// Opt-in (default off, `--synth-filter-gain`): the filter output is scaled by the oracle gain
     /// of its type ([`filter_gain::filter_gain`], D195).
     pub filter_type_gain: bool,
-    /// On by default (D1743, `--legacy-synth-fw-env-law`): the filter envelope reaches the cutoff
+    /// Opt-in (default off, `--synth-fw-env-law`): the filter envelope and the LFO reach the cutoff
     /// in the semitone domain (`fw_cutoff_env.rs`, oracle composition, D200 / D207): `2^(amount *
-    /// 127 / 12 * level)` instead of `2^(amount * 8 * level)`. The LFO term has its own switch,
-    /// `fw_lfo_law`. Strip chain only.
+    /// 127 / 12 * level)` instead of `2^(amount * 8 * level)`, and `2^(128 lfo_amount lfo / 12)`
+    /// instead of `1 + 0.8 lfo_amount lfo` on the Hz cutoff. Strip chain only.
     pub fw_env_law: bool,
     /// Off in `SynthLayer::new`, on from `FirmwareOptions` (`--legacy-synth-fw-env-law-ladder`
     /// turns it off): the envelope law of `fw_env_law` on
@@ -906,7 +905,7 @@ impl SynthLayer {
             ladder_makeup: None,
             strip_stage: None,
             strip_stages: true,
-            fw_filter_law: Some(1.0),
+            fw_filter_law: None,
             super_lp24_scale: None,
             fw_resonance: true,
             fw_res_smooth: true,
@@ -916,7 +915,7 @@ impl SynthLayer {
             unison_fw_weights: true,
             fm_unison: false,
             filter_type_gain: false,
-            fw_env_law: true,
+            fw_env_law: false,
             fw_env_law_ladder: false,
             fw_lfo_law: true,
             fw_lfo_unipolar: false,

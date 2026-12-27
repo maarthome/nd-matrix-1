@@ -1,5 +1,5 @@
 //! Flags and controller messages of `program_sweep` (D166): `--legacy-arp`, `--legacy-morph`,
-//! `--arp-fw-gate`, `--legacy-fx-rate` (D180), `--legacy-lp24` (D325), `--legacy-clean-drive` (D1208), `--legacy-synth-resonance` (D223), `--no-synth-ladder-law` (D276), `--legacy-synth-ladder-rate` / `--legacy-synth-osc-pre-filter` (D363), `--legacy-mod-fx-laws` (D380), `--pump-clock-law` / `--chorus-ext40` (D365), `--fx-compressor-response` (D362), `--fx-delay-ping-pong` (D486), `--legacy-delay-fb-filter` (D1152), `--legacy-reverb-ring-words` (D1330), `--legacy-synth-fw-env-law-ladder`, `--legacy-synth-fw-env-law` / `--legacy-synth-filter-law` (D1743), `--fx-mod1-rate-morph`, the D1314 opt-outs (`render_opts_ported.rs`) and the D1314b ones (`render_opts_verified.rs`), and the Mod Wheel / Control Pedal / aftertouch values sent before the notes.
+//! `--arp-fw-gate`, `--legacy-fx-rate` (D180), `--legacy-lp24` (D325), `--legacy-clean-drive` (D1208), `--legacy-synth-resonance` (D223), `--no-synth-ladder-law` (D276), `--legacy-synth-ladder-rate` / `--legacy-synth-osc-pre-filter` (D363), `--legacy-mod-fx-laws` (D380), `--pump-clock-law` / `--chorus-ext40` (D365), `--fx-compressor-response` (D362), `--fx-delay-ping-pong` (D486), `--legacy-delay-fb-filter` (D1152), `--legacy-reverb-ring-words` (D1330), `--legacy-synth-fw-env-law-ladder`, `--fx-mod1-rate-morph`, the D1314 opt-outs (`render_opts_ported.rs`) and the D1314b ones (`render_opts_verified.rs`), and the Mod Wheel / Control Pedal / aftertouch values sent before the notes.
 
 use nord_core::midi::MidiEvent;
 use nord_core::render::TimedEvent;
@@ -137,16 +137,8 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-fw-env-law-ladder") {
         o.synth_fw_env_law_ladder = true;
     }
-    if has("--legacy-synth-fw-env-law") {
-        o.synth_fw_env_law = false;
-    }
-    // as `from_args`: the older opt-out puts every layer back on the 8 octave sweep
     if has("--legacy-synth-fw-env-law-ladder") {
         o.synth_fw_env_law_ladder = false;
-        o.synth_fw_env_law = false;
-    }
-    if has("--legacy-synth-filter-law") {
-        o.synth_filter_law_milli = None;
     }
     if has("--synth-noise-row-oracle") {
         o.synth_noise_row_oracle = true;

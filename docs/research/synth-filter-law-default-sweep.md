@@ -1,8 +1,9 @@
-# Cutoff factor 1.0 and the 127 semitone envelope on by default: factory sweep
+# Cutoff factor 1.0 and the 127 semitone envelope on by default: what a flip would move
 
 - **Checked:** 2026-12-26, OS v1.66, release builds, Linux x86_64, `NS4_WAVE_TABLES` unset.
 - **Sources (local, never committed):** factory backup v1.66, `program_sweep` of `main` at `3332c278` (before) and of pull request 1743 (after), the chip images and `lle_engine_run`. Data (numbers and program names only, D20, D128): [synth-filter-law-default-sweep.csv](data/synth-filter-law-default-sweep.csv), [synth-law-default-census.csv](data/synth-law-default-census.csv).
-- **Question:** what do the two switches of [D1743](../decisions/D1743-chip-cutoff-factor-and-envelope-depth-default.md) move on the factory programs, do the opt-outs restore `main`, and are they closer to the LLE? All numbers are EMPIRICAL (one deterministic run).
+- **State:** not the default ([D1743](../decisions/D1743-filter-law-and-env-law-wait-for-the-clip-inputs.md)). "After" is commit `f488219c3`; the census CSV calls the pair `base_*` and the variants `synth-d1740-*`.
+- **Question:** what would the two switches move on the factory programs, do the opt-outs restore `main`, and are they closer to the LLE? All numbers are EMPIRICAL (one deterministic run).
 
 ## 1. Health, 384 programs, default mode
 
@@ -43,19 +44,13 @@ The sums are over the programs each variant changes. With the pair, 46 programs 
 
 ## Implications
 
-- The pair is closer to the LLE and worse on the 17 clips (4.611 against 3.948, [pc-bean-items](pc-bean-items.md) s1). D1743 is proposed until the owner merges it.
+- The pair is closer to the LLE and worse on the 17 clips ([synth-filter-clip-gap](synth-filter-clip-gap.md)). It stays opt-in (D1743).
 
 ## Follow-ups
 
 - Mirror Image Pad gets further from the LLE; not traced.
 - Trace Unclocked Pad's level against the LLE.
-- Find why six LP12 / LP24 clips prefer the fitted factors.
 
 ## Reproduce
 
-```bash
-cargo build --release -p nord-tools --bin program_sweep --bin lle_census_native
-target/release/program_sweep BK            # per branch; --skip / --limit 24 to stay in memory
-uv run python tools/synth_filter_variants.py --work W --backup BK \
-    --out docs/research/data/synth-law-default-census.csv
-```
+Check out `f488219c3`, where the pair is the default, and `main` at `3332c278` for "before"; run `program_sweep BK` on each (`--skip` / `--limit 24` to stay in memory).

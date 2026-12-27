@@ -4,9 +4,9 @@ import lle_census_variants as cv
 import synth_filter_variants as s
 
 
-def test_the_variants_are_the_two_opt_outs_and_their_pair():
-    assert sorted(map(len, s.VARIANTS.values())) == [1, 1, 2]
-    assert s.VARIANTS["synth-d1740-before"] == [s.LAW, s.ENV]
+def test_the_variants_are_the_two_laws_and_their_pair():
+    assert s.VARIANTS["synth-filter-law-and-env"] == s.LAW + s.ENV
+    assert len(s.VARIANTS) == 3
     assert all(cv.engines_of(name) == {"synth", "sample"} for name in s.VARIANTS)
 
 

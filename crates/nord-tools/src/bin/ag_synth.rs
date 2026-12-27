@@ -9,7 +9,7 @@
 //! `fenv_atk`/`fenv_dec`/`fenv_rel` (seconds, displayed values), `detune` (panel 0..10),
 //! `unison` (0..3), `oenv_amt` (-1..1), `oenv_dec` (s), `to_pitch` (0|1), `vib`
 //! (off|on|delay|wheel|aftertouch), `vib_rate` (Hz), `vib_amt` (panel 0..10), `vib_delay` (s),
-//! `vib_ctrl` (0..1), `lfo` (tri|saw|sawdown|square|sh), `lfo_dest` (filter|pitch|ctrl), `lfo_rate` (Hz), `lfo_amt` (panel 0..10), `chain` (legacy|strip), `cat`/`wave` (ANALOG stage), `stages` (0|1), `p` (fitted|table|g,w2,r2,shape,cutoff), `engine` (zdf|firmware), `fw_lfo` (0|1), `fw_env` (0|1, default 1), `filter_law` (0|1, default 1), `env_ladder` (0|1, the envelope law on Ladder24 only), `measured` (0|1), `amp_dec` (s, 45 = hold).
+//! `vib_ctrl` (0..1), `lfo` (tri|saw|sawdown|square|sh), `lfo_dest` (filter|pitch|ctrl), `lfo_rate` (Hz), `lfo_amt` (panel 0..10), `chain` (legacy|strip), `cat`/`wave` (ANALOG stage), `stages` (0|1), `p` (fitted|table|g,w2,r2,shape,cutoff), `engine` (zdf|firmware), `fw_lfo` (0|1), `fw_env` (0|1), `env_ladder` (0|1, the envelope law on Ladder24 only), `measured` (0|1), `amp_dec` (s, 45 = hold).
 
 use nord_core::synth::{
     FilterEngine, FilterModel, FwStage, LfoDestination, LfoShape, PSpec, PWave, SynthChain,
@@ -101,11 +101,9 @@ fn configure(kv: &HashMap<String, String>) -> SynthLayer {
         s.osc_shape_category = cat == 3;
     }
     s.strip_stages = num(kv, "stages", 0.0) > 0.5;
-    // D326: `fw_lfo=0` plays the legacy cutoff LFO law (default 1); `fw_env=0` the 8 octave filter
-    // envelope and `filter_law=0` the fitted cutoff factors (both default 1, D1743)
+    // D326: `fw_lfo=0` plays the legacy cutoff LFO law (default 1); D207 opt-in `fw_env=1` the whole law
     s.fw_lfo_law = num(kv, "fw_lfo", 1.0) > 0.5;
-    s.fw_env_law = num(kv, "fw_env", 1.0) > 0.5;
-    s.fw_filter_law = (num(kv, "filter_law", 1.0) > 0.5).then_some(1.0);
+    s.fw_env_law = num(kv, "fw_env", 0.0) > 0.5;
     // Default off here (like `ladder_rate`); the D22 guard passes `env_ladder=1` for the new default.
     s.fw_env_law_ladder = num(kv, "env_ladder", 0.0) > 0.5;
     // `fw_cutoff=1` is `--synth-fw-cutoff`, `settled=1` is `--synth-settled-rates`
@@ -193,17 +191,6 @@ mod tests {
             .iter()
             .map(|(k, v)| (k.to_string(), v.to_string()))
             .collect()
-    }
-
-    #[test]
-    fn the_filter_law_and_envelope_law_are_on_and_each_key_turns_one_off() {
-        let both = |pairs: &[(&str, &str)]| {
-            let s = configure(&kv(pairs));
-            (s.fw_env_law, s.fw_filter_law)
-        };
-        assert_eq!(both(&[]), (true, Some(1.0)));
-        assert_eq!(both(&[("fw_env", "0")]), (false, Some(1.0)));
-        assert_eq!(both(&[("filter_law", "0")]), (true, None));
     }
 
     #[test]

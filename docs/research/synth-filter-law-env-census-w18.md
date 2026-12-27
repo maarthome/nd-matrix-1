@@ -40,7 +40,7 @@ The largest losses of `law + env` against D1595 are Mirror Image Pad (1.4), Rich
 
 ## Implications
 
-- No default changes in that pull request; the pair became the default later ([synth-filter-law-default-sweep](synth-filter-law-default-sweep.md), [D1712](../decisions/D1712-filter-law-and-env-law-stay-opt-in.md)).
+- No default changes ([synth-filter-clip-gap](synth-filter-clip-gap.md), [D1712](../decisions/D1712-filter-law-and-env-law-stay-opt-in.md)).
 
 ## Follow-ups
 

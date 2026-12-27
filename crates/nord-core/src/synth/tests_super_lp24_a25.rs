@@ -9,7 +9,6 @@ use super::*;
 fn a25_layer(super_lp24: Option<f32>) -> SynthLayer {
     let mut s = SynthLayer::new(48_000.0);
     s.chain = SynthChain::FirmwareStrip;
-    s.fw_filter_law = None; // the fitted factors are the opt-out path (D1743)
     s.waveform = VaWaveform::SuperSaw;
     s.p_table = Some(PTableSpec::BUILTIN.table());
     s.p_wave = PWave::Super;
