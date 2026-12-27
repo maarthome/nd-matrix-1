@@ -235,3 +235,22 @@ Storing a new preset and loading presets into the engine are section 5.4.
 | Export | Export backup writes each stored preset as a file at its location (`library/preset_export.rs`, `PresetPut`); other entries stay byte-identical (`library/export_presets_tests.rs`) | hardware acceptance open (OQ31) |
 
 Not built: "Cancel" reverting to the previous sound, and sorting by Cat. The Synth sound and the effect chains of a stored preset follow the panel ([cbin-and-presets](cbin-and-presets.md) section 5.7; the fields left with the base are in OQ30).
+
+---
+
+## 6. MIDI learn (user bindings)
+
+For generic controllers: a user binds any control to a physical one. Code: `nord_core::midi_learn`. No firmware equivalent: everything here is a design of this project.
+
+| Item | Behaviour |
+|---|---|
+| Sources | CC (not 120..127), pitch bend, channel aftertouch, one Program Change number. Each on one channel or any |
+| Target | A control id string (the host parameter id); the core does not interpret it |
+| Range and invert | Position `p` is `0..1` (bend centre exactly 0.5); inverted `p' = 1 - p`; value `= min + p' * (max - min)` |
+| Program Change | A button: each receipt flips between `min` and `max` (start at `min`, or `max` when inverted). The flip state restarts when the table is rebuilt |
+| Cardinality | One binding per control; one source may drive several. At most 128 (`ASSUMED`) |
+| Precedence | A message that matches a binding is not passed to the engine, so it overrides the firmware CC map (section 3). Bindings of unknown ids, and invalid ones from a hand-edited file, are ignored and the message keeps its firmware meaning |
+| Learn | The first CC (not Bank Select 0 / 32, not 120..127), pitch bend at least 1024 steps off centre, aftertouch at least 32, or Program Change. Thresholds `ASSUMED`. Notes never bind. The learned source carries its channel |
+| Real time | `MidiMap` (editable, saved as JSON) compiles to `BindingTable`, a fixed-size `Copy` value: `apply` neither allocates nor locks |
+
+Not yet wired: the standalone, the plugin, their saved state and the UI (bean `ns4-mlrn`).
