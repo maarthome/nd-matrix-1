@@ -44,7 +44,8 @@ pub const ROTARY_CROSSOVER_HZ: f32 = 800.0;
 
 /// Rotary Bass/Horn balance menu steps (`70/30 .. 30/70`).
 ///
-/// VERIFIED: the five menu names at `0xC02C20D8` of the v1.66 ARM code (same test).
+/// VERIFIED: the five menu names at `0xC02C20D8` of the v1.66 ARM code
+/// (`tests::the_crossover_and_balance_steps_are_the_arm_literals`).
 pub const ROTARY_BASS_HORN_BALANCES: [(f32, f32); 5] = [
     (0.70, 0.30),
     (0.60, 0.40),

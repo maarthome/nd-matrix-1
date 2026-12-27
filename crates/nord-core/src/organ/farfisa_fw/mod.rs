@@ -36,7 +36,7 @@ const WEIGHT_BASE: u32 = 0x9_5FE4;
 const WEIGHT_OFFSETS: [u32; 4] = [0x00, 0x62, 0xD0, 0x135];
 /// Last keys the ARM writes a third and a fourth word for.
 ///
-/// VERIFIED (run): `lle_engine_run --probe` on the factory program `Farfisa II`, one key held:
+/// VERIFIED (run, `tests::the_last_keys_are_one_word_short_of_their_records`): `lle_engine_run --probe` on the factory program `Farfisa II`, one key held:
 /// key 96 writes `+ 0xD0` and 97 does not; key 89 writes `+ 0x135` and 90 does not
 /// (`docs/research/organ-farfisa-tab-law.md` section 5). Each is one word short of the end of
 /// its sum's record (`native::sums`).
