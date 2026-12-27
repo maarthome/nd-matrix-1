@@ -52,7 +52,7 @@ fn roots(sound: &SynthSampleSound, level: u8, key: u8) -> Vec<(u8, f32, f32)> {
     let note = UnisonNote {
         key,
         pitch_key: i32::from(key),
-        velocity: 100,
+        velocity: Some(100),
         level,
         rate: RATE,
     };
@@ -90,7 +90,7 @@ fn settings_two_and_three_detune_and_a_sample_of_width_zero_does_not() {
         let note = UnisonNote {
             key: 60,
             pitch_key: 60,
-            velocity: 100,
+            velocity: Some(100),
             level,
             rate: RATE,
         };
