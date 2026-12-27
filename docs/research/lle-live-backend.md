@@ -37,4 +37,5 @@ The stack of the first calls is `Machine::run_cached` -> `decode_page` -> `cpu/p
 
 - Reuse predecode pages in `nord-arm` (bean `ns4-lle5`, package W12).
 - The worker-thread backend is in the plugin behind the cargo feature `lle` ([lle-io](../specs/lle-io.md)).
+- 2026-12-27: the backend fills the program store from the user's `.ns4b` ([lle-io](../specs/lle-io.md), live program store). The speed table above was not repeated with a stored program; one run of `live_engine::tests` on a loaded container gave 61x.
 - Repeat the speed table on a desktop host with a stored program.

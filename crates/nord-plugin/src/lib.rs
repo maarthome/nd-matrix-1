@@ -283,6 +283,9 @@ impl Plugin for NdMatrix1Plugin {
         // The saved sound library: the wanted program is decoded off-thread, queued, and
         // applied before the first block (the host may render at once).
         let library = self.resolve_library();
+        // The same library and program for the opt-in LLE engine's program store.
+        let lle_store =
+            lle_bridge::StoreSource::new(library.clone(), self.params.library_program.value());
         if let Some(sound) = self.params.library_state.take_restored_sound() {
             self.restore_saved_sound(library, &sound);
         } else if self.start_library(library) {
@@ -313,7 +316,7 @@ impl Plugin for NdMatrix1Plugin {
         // Opt-in LLE live I/O (`NS4_ENGINE=lle` or the saved engine setting); off otherwise.
         self.lle = lle_bridge::LleBridge::from_process_settings();
         self.lle.bind_params(&self.params);
-        self.lle.start_engine(self.sample_rate);
+        self.lle.start_engine(self.sample_rate, lle_store);
         if let Some(text) = self.lle.status_text() {
             nih_log!("{text}");
         }
