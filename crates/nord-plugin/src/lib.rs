@@ -36,6 +36,7 @@ pub mod menu_extra_params;
 pub mod midi;
 pub mod midi_menu_params;
 pub mod morph_assign;
+pub mod organ_b_perc_params;
 pub mod organ_extra_params;
 pub mod organ_live_params;
 pub mod organ_params;

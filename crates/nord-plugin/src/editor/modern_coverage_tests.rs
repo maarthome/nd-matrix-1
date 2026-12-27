@@ -53,7 +53,7 @@ const UI_ONLY: [(&str, &str); 12] = [
     ),
     (
         "Organ::SyncPreset",
-        "SYNC is a momentary trigger with no writable host value",
+        "SYNC has no writable host value; the bay writes both layers' drawbar parameters with it",
     ),
     (
         "Piano::LayerRocker",
