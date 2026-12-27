@@ -152,6 +152,14 @@ pub fn render_save_modal(
                 );
             }
             ui.separator();
+            let protected = program_store::blocked(state, audio);
+            if protected {
+                ui.label(
+                    egui::RichText::new(program_store::PROTECTED)
+                        .size(10.0)
+                        .color(ACCENT_PIANO),
+                );
+            }
             ui.horizontal(|ui| {
                 if ui
                     .add_sized(
@@ -171,6 +179,9 @@ pub fn render_save_modal(
                     open = false;
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if protected {
+                        ui.disable();
+                    }
                     if let Some(target_id) = modern.save_target_id.clone() {
                         let save_lbl = if modern.save_overwrite_sound {
                             format!("Overwrite {target_id}")
@@ -267,5 +278,73 @@ mod tests {
         let _ = ctx.run(egui::RawInput::default(), |ctx| {
             render_save_modal(ctx, &mut state, &mut modern, &audio, &library);
         });
+    }
+
+    /// Draws the window, then clicks the centre of the text `label`; returns the painted texts.
+    fn click(
+        label: &str,
+        state: &mut Stage4PanelState,
+        modern: &mut ModernUiState,
+        audio: &AudioHandle,
+    ) -> Vec<String> {
+        let ctx = egui::Context::default();
+        let library = BackupLibraryState::new();
+        let mut texts: Vec<(String, egui::Pos2)> = Vec::new();
+        let mut pos = egui::Pos2::ZERO;
+        for frame in 0..6 {
+            let button = |pressed| egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: Default::default(),
+            };
+            let events = match frame {
+                3 => vec![egui::Event::PointerMoved(pos), button(true)],
+                4 => vec![button(false)],
+                _ => vec![],
+            };
+            let raw = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    Vec2::new(900.0, 700.0),
+                )),
+                events,
+                ..Default::default()
+            };
+            let out = ctx.run(raw, |ctx| {
+                render_save_modal(ctx, state, modern, audio, &library);
+            });
+            if frame == 2 {
+                texts = out
+                    .shapes
+                    .iter()
+                    .filter_map(|s| match &s.shape {
+                        egui::Shape::Text(t) => Some((
+                            t.galley.text().to_string(),
+                            t.galley.rect.center() + t.pos.to_vec2(),
+                        )),
+                        _ => None,
+                    })
+                    .collect();
+                pos = texts.iter().find(|(s, _)| s == label).expect(label).1;
+            }
+        }
+        texts.into_iter().map(|(s, _)| s).collect()
+    }
+
+    #[test]
+    fn memory_protect_stops_the_save_button() {
+        let (audio, _rx) = AudioHandle::standalone();
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        modern.save_modal_open = true;
+        let before = modern.user_presets.len();
+        let texts = click("Save as New Preset", &mut state, &mut modern, &audio);
+        assert!(texts.iter().any(|t| t == program_store::PROTECTED));
+        assert_eq!(modern.user_presets.len(), before);
+        assert!(modern.save_modal_open);
+        state.program_ui.menu.set_memory_protect(false);
+        click("Save as New Preset", &mut state, &mut modern, &audio);
+        assert_eq!(modern.user_presets.len(), before + 1);
     }
 }

@@ -5,6 +5,7 @@ use super::inspector_layers;
 use super::paint_backdrop;
 use crate::audio::{AudioCommand, AudioHandle, OrganEdit};
 use crate::library::BackupLibraryState;
+use crate::modern_ui::program_store;
 use crate::modern_ui::state::{BrowserScope, ModernUiState, PickTarget};
 use crate::modern_ui::theme::{
     self, dim_accent, ACCENT_FX, ACCENT_GOLD, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH,
@@ -633,6 +634,10 @@ pub fn render_preset_browser(
             if let Some(id) = edit_user_id {
                 modern.open_save_modal_for_target(&id, &state.prog_title, state.prog_id == id);
                 keep_open = false;
+            }
+            if overwrite_user_id.is_some() && program_store::blocked(state, audio) {
+                overwrite_user_id = None;
+                modern.show_toast(program_store::PROTECTED.to_string(), now);
             }
             if let Some(id) = overwrite_user_id {
                 if let Some(name) = modern.overwrite_user_preset_sound(
