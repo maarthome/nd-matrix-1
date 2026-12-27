@@ -105,15 +105,30 @@ python tools/library_demo_events.py press ped_salam.wav chd_salam.wav  # press=-
 
 The `_salam` renders add `--salamander-pedal-noise`.
 
-## Not measured here
+## 5. Owner-supplied files (measured 2026-12-27)
 
-| Material (supplied by the owner) | Would add |
-|---|---|
-| Forum thread 26947: two recordings with isolated sounds, program with Pedal Noise and String Resonance on (as reported) | Pedal press and release level with a matching program |
-| A Stage 2 Italian Harpsichord and Clavinet key-off clip (thread 5278, as reported) | Key-off shape on an older model |
-| A second copy of `French4.mp3` | Whether it is the file of s1 (not compared) |
+Downloaded from the owner's shared folder with the owner's approval. Forum threads: [t=26947](https://www.norduserforum.com/viewtopic.php?t=26947), [t=5278](https://www.norduserforum.com/viewtopic.php?t=5278) (not opened by an agent).
 
-The download was not approved in this session.
+| File | Bytes | SHA-256 |
+|---|---:|---|
+| `jesus_NS4.mp3` | 2,561,044 | `03b6fa821a1fddabba14049d4d4bfa503dcce4787a29b582d9522c0e1d7643eb` |
+| `i_cant_dance_NS4.mp3` | 1,214,170 | `4a84094d64e76a8ba7fbeba565f1801fd2fa84fb0435d2c9cf04bc3239d90080` |
+| `thats_all_NS4.mp3` | 1,668,701 | `ca19140a1e9e7273ed8f9903614afb128294b549a842e920fae28cf396edf148` |
+| `Clav_Key_Off.mp3` | 728,361 | `ff9f0b80b42f0749dfd8544946fc2dc24ffebdc1126d3595cdc7c4052473857a` |
+
+**Thread 26947, pedal events.** `library_demo_events.py scan` on the three files finds no quiet-floor transient. Inside the gaps between the isolated sounds (10 ms windows, edges trimmed) the level stays at the floor:
+
+| File | Gaps looked at | Median, dB under the loud level | Loudest window |
+|---|---:|---:|---:|
+| `jesus_NS4` | 6 | -80 to -76 | -69 |
+| `i_cant_dance_NS4` | 3 | -72 to -70 | -60 |
+| `thats_all_NS4` | 1 | -77 | -72 |
+
+- The post reports Pedal Noise on for `Jesus`. **Whether a pedal was moved in any gap is not known**, so this neither confirms nor limits the hardware pedal level.
+
+**`Clav_Key_Off.mp3`** (Nord Stage 2, Italian Harpsichord key-off layered with a Clavinet, 36.3 s): dense playing with no isolated release before 31 s, then a regular ticking pattern whose source cannot be told. It gives no key-off level to compare. Not used.
+
+**`French4.mp3`** in the shared folder has the same SHA-256 as the vendor file of s1.
 
 ## Implications
 
