@@ -2331,6 +2331,9 @@ impl FirmwareOptions {
     /// used before this struct existed).
     pub fn apply_to(&self, engine: &mut Stage4Engine) {
         apply_firmware_options(engine, self.tone_source, self.filter_engine, false);
+        // On in the engine default: `--legacy-reverb-f32` has to switch it off, on the shared
+        // reverb too.
+        engine.set_reverb_format(self.fx.reverb_f32);
         for c in engine.fx_chains.iter_mut() {
             c.firmware_fx.merge_on(&self.fx);
             // On in the engine default (D1314): the opt-outs have to switch them off.
@@ -2586,6 +2589,7 @@ impl FirmwareOptions {
             // after a program load: take its Mod 1 clock division, or drop it
             c.apply_mod1_clock();
         }
+        engine.set_reverb_format(fx.reverb_f32);
         engine.piano_a.firmware_velocity_level = self.piano_firmware_level;
         engine.piano_b.firmware_velocity_level = self.piano_firmware_level;
         engine.piano_a.firmware_bus_scale = self.piano_bus_scale;
