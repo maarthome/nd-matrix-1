@@ -5,6 +5,11 @@ use super::*;
 /// Individual polyphonic synth voice.
 #[derive(Debug, Clone, Copy)]
 pub struct SynthVoice {
+    /// A sample voice whose bank was replaced: it reads `SynthLayer::retired_sample` and stays a
+    /// sample voice whatever the layer now plays.
+    pub(super) retired: bool,
+    /// The voice started on a sample layer, so it plays the multisample.
+    pub(super) reads_bank: bool,
     /// Age of this voice's note-on (`voice_pool.rs`).
     pub(super) born: voice_pool::NoteAge,
     /// The key is up and only a pedal keeps the gate open (`voice_pool.rs`).
@@ -67,6 +72,8 @@ pub struct SynthVoice {
     pub(super) loop_heads: [super::sample_loop::LoopHead; 4],
     /// Fast Atk fade-in of the note (`sample_fade_in.rs`).
     pub sample_fade_in: super::sample_fade_in::FadeIn,
+    /// Second release gain of a String sample (`string_release.rs`).
+    pub(super) string_release: super::string_release::VoiceStringRelease,
     pub sample_step: f64,
     /// Pitch following of a `SAMPLES` voice (`sample_follow.rs`).
     pub(super) sample_follow: super::sample_follow::SampleFollow,
@@ -83,6 +90,8 @@ pub struct SynthVoice {
 impl Default for SynthVoice {
     fn default() -> Self {
         Self {
+            retired: false,
+            reads_bank: false,
             born: (0, 0),
             key_up: false,
             active: false,
@@ -125,6 +134,7 @@ impl Default for SynthVoice {
             uni_sample_pos: [0.0; 4],
             loop_heads: Default::default(),
             sample_fade_in: Default::default(),
+            string_release: Default::default(),
             sample_step: 1.0,
             sample_follow: Default::default(),
             sample_unison: None,

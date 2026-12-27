@@ -23,6 +23,7 @@ pub mod overlays;
 pub mod persist;
 pub mod preset_undo;
 mod program_mirror;
+mod program_store;
 pub mod shared_prefs;
 mod shell;
 pub mod shortcuts;
@@ -65,6 +66,7 @@ pub fn render_modern_ui(
 
     shortcuts::handle(ctx, state, modern, os_update.is_loaded());
     modern.sync_program(state);
+    audio.midi_learn().show(ctx, state);
     audio.set_midi_options(modern.follow_midi_clock, modern.extern_arp);
     if let Some(bpm) = audio.take_clock_tempo() {
         modern.bpm = bpm;
@@ -262,7 +264,7 @@ pub fn render_modern_ui(
 
     // 5. In-Window Overlays
     overlays::render_preset_browser(ctx, state, modern, audio, library);
-    overlays::render_save_modal(ctx, state, modern);
+    overlays::render_save_modal(ctx, state, modern, audio, library);
     overlays::render_settings_drawer(
         ctx,
         modern,
