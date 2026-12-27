@@ -425,7 +425,6 @@ crates/nord-core/src/synth/fw_vibrato.rs :: const FULL_SOURCE :: no check named
 crates/nord-core/src/synth/fw_vibrato.rs :: fn delay_gain :: no check named
 crates/nord-core/src/synth/fw_vibrato.rs :: fn depth_cents :: no check named
 crates/nord-core/src/synth/fw_vibrato.rs :: fn rate_hz :: no check named
-crates/nord-core/src/synth/fw_voice_drive.rs :: //! :: no check named
 crates/nord-core/src/synth/fw_voice_drive.rs :: const WORDS :: no check named
 crates/nord-core/src/synth/fw_voice_drive.rs :: fn chip_units :: no check named
 crates/nord-core/src/synth/fw_wave.rs :: const PITCH_CLIP :: no check named
@@ -445,7 +444,6 @@ crates/nord-core/src/synth/mod.rs :: field knob_laws :: no check named
 crates/nord-core/src/synth/mod.rs :: field pure_pulse_width :: no check named
 crates/nord-core/src/synth/mod.rs :: field sample_deemphasis :: no check named
 crates/nord-core/src/synth/p_lle.rs :: fn lle :: no check named
-crates/nord-core/src/synth/p_lle.rs :: fn lle_level :: no check named
 crates/nord-core/src/synth/p_stage_words.rs :: field gain :: no check named
 crates/nord-core/src/synth/p_start_phases.rs :: fn lanes_from_sram :: no check named
 crates/nord-core/src/synth/p_table.rs :: const NOISE :: no check named

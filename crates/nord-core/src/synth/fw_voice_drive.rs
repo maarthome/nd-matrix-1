@@ -8,7 +8,8 @@
 //! (pc `0x120C20..0x120C67`). The chip oversamples around the table; this port applies the curve
 //! once per sample.
 //!
-//! VERIFIED (run, LLE audio, `docs/research/synth-filter-drive.md`, Ladder24, re-run 2026-12-26):
+//! EMPIRICAL (LLE audio, `docs/research/synth-filter-drive.md`, Ladder24, re-run 2026-12-26; no
+//! test repeats it):
 //! the amp envelope and the key velocity act on the signal before the stage and the layer level
 //! after it. `Scream Lead AT`, effects off: Drive 3 over Drive 0 is +2.9 dB held and +3.8 dB once
 //! the note has decayed (the small signal ratio `4.0 * 0.16 / (0.9 * 0.46)` with the second word as
