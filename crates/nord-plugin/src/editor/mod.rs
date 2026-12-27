@@ -59,6 +59,8 @@ pub mod readback;
 pub mod readback_menu;
 pub mod readback_modern;
 #[cfg(test)]
+mod restore_view_tests;
+#[cfg(test)]
 mod section_edit_tests;
 pub mod sharing_bake;
 pub mod sink;
@@ -141,6 +143,7 @@ pub fn create_with_meter(
                 ctx: setter.raw_context,
                 index: &index,
             };
+            library_sync::show_saved_sound(&mut st.0, &st.1);
             draw_editor(ctx, &size_state, &mut st.0, writer);
             library_sync::sync(&mut st.0, &st.1, setter);
         },

@@ -4,6 +4,7 @@
 
 use super::draw::EditorState;
 use crate::params::Stage4Params;
+use crate::saved_sound::{SavedPreset, SavedProgram};
 use nih_plug::prelude::*;
 use nord_gui::library::BackupLibraryState;
 
@@ -37,6 +38,53 @@ pub(super) fn record_banks(library: &mut BackupLibraryState, params: &Stage4Para
             }
         }
     });
+}
+
+/// Shows the sound this instance plays when something other than the panel loaded it: a project
+/// the host restored (the editor exists before that) or a program loaded from the host's
+/// `Program` parameter while the window was shut. Call before the frame is drawn.
+///
+/// Only the panel is written: no parameter and no load, so the restored edits stay.
+pub(super) fn show_saved_sound(st: &mut EditorState, params: &Stage4Params) {
+    follow(st, params);
+    let now = (
+        params.library_state.restores(),
+        params.library_state.sound(),
+        st.library.layout_rev(),
+    );
+    if st.shown_sound.as_ref() == Some(&now) {
+        return;
+    }
+    let restored = st.shown_sound.as_ref().map(|s| s.0) != Some(now.0);
+    let first = st.shown_sound.is_none();
+    st.shown_sound = Some(now.clone());
+    let Some(sound) = now.1 else {
+        return;
+    };
+    let program = sound.program.as_ref().and_then(SavedProgram::decode);
+    // The panel's own loads are on screen already; applying them again would drop the edits since.
+    let on_screen = st
+        .panel
+        .loaded_program
+        .as_deref()
+        .and_then(SavedProgram::of);
+    let news = program.is_some() && on_screen != sound.program;
+    if news || restored {
+        if let Some(prog) = &program {
+            st.panel.apply_program(prog);
+        }
+    }
+    if news || restored || first {
+        for (preset, single) in sound.presets.iter().filter_map(SavedPreset::decode) {
+            st.panel.apply_section_preset(&preset, single);
+        }
+    }
+    let shown = program
+        .as_ref()
+        .or(st.panel.loaded_program.as_deref())
+        .cloned();
+    st.library
+        .name_sounds(&mut st.panel, shown.as_ref(), &sound.banks);
 }
 
 /// Opens the project's library once it is known: the host restores the project after the editor
