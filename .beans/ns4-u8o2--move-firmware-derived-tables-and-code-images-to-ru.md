@@ -29,6 +29,7 @@ Repository holds only our own work; firmware data is read from the user OS updat
 - [x] `crates/nord-core/src/organ/vox_image.rs` (migrated: 169 of 169 words equal on the v1.66 file, `organ/vox_data.rs`)
 - [x] `docs/research/data/bass-fw-image.csv` (migrated 2026-11-24: 6,881 of 6,881 DM words and 12 of 12 registers equal; 4,732 words are the install delta `bass-fw-install-delta.csv`, 2,834 of them as `A` offsets into the user's file, 1,898 inline: class D, owner review wanted)
 - [x] `docs/research/data/farfisa-fw-image.csv` (migrated 2026-11-23: 802 of 802 DM words equal; 48 install words stay as `farfisa-fw-install-delta.csv`, class D, owner review wanted)
+- [x] `docs/research/data/bass-gen-weights.csv` words (not in the baseline; computed from the update file, render hashes equal on v1.66 and v1.68, 2026-12-26)
 - [ ] `crates/nord-core/src/engine/zone_table.rs`
 - [ ] `crates/nord-core/src/fx/fw_coeffs.rs`
 - [ ] `crates/nord-core/src/fx/fw_delay_table.rs`

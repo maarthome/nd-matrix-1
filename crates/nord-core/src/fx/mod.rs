@@ -65,28 +65,20 @@ mod fw_flang;
 pub mod fw_leslie;
 mod fw_leslie_access;
 mod fw_leslie_cab;
-mod fw_leslie_callee;
 mod fw_leslie_core;
 mod fw_leslie_data_a;
 mod fw_leslie_data_b;
 mod fw_leslie_data_c;
 mod fw_leslie_eq_cabinet;
 mod fw_leslie_eq_cascade;
+mod fw_leslie_eq_main;
+mod fw_leslie_eq_out;
 mod fw_leslie_eq_rotor;
-mod fw_leslie_main_a;
-mod fw_leslie_main_b;
-mod fw_leslie_main_c;
-mod fw_leslie_main_d;
-mod fw_leslie_main_e;
+mod fw_leslie_eq_taps;
 mod fw_leslie_ops;
 mod fw_leslie_pages;
 mod fw_leslie_ring;
 pub mod fw_leslie_tail;
-mod fw_leslie_typed_b;
-mod fw_leslie_typed_c;
-mod fw_leslie_typed_callee;
-mod fw_leslie_typed_d;
-mod fw_leslie_typed_e;
 mod fw_live;
 mod fw_lp24;
 mod fw_lp24_tables;
@@ -357,10 +349,15 @@ const FDN_SIZE: usize = 4;
 /// Fixed FDN circular buffer capacity (8192 samples ≈ 170 ms at 48 kHz; zero runtime allocs).
 const FDN_BUF_LEN: usize = 8192;
 
-/// Base prime sample delay lengths for the 4 FDN delay lines (calibrated for Room @ 48 kHz).
+/// Base prime sample delay lengths for the 4 FDN delay lines (Room @ 48 kHz).
+///
+/// ASSUMED: tuned by hand, no firmware or recording source. Used only by the engine FDN
+/// (`--legacy-reverb`, D410); the firmware routines replace it by default.
 const FDN_DELAYS: [usize; FDN_SIZE] = [1399, 1747, 2113, 2551];
 
 /// Prime stereo input-diffuser allpass lengths (`[L0, L1, R0, R1]`) to eliminate metallic slapback.
+///
+/// ASSUMED: chosen by hand, engine FDN only, like [`FDN_DELAYS`].
 const REV_AP_DELAYS: [usize; FDN_SIZE] = [149, 331, 179, 389];
 
 /// Reads a linearly interpolated delayed sample from a circular buffer.
