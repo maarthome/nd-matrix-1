@@ -71,7 +71,7 @@ SYNTH_RULES = (
     _rule(
         "synth.osc.fm", A, "FM oscillator: firmware voice, level and x assumed",
         "synth/fw_fm/voice.rs",
-        lambda s: mode(s, "Fm"), "synth_fw_fm",
+        lambda s: mode(s, "Fm"),
     ),
     _rule(
         "synth.osc.shape_saw", N, "SHAPE saw: plays a plain saw", "docs/decisions/D1291",
@@ -96,10 +96,6 @@ SYNTH_RULES = (
         "synth.unison.stage", N, "Unison ignored on ported stage waves", "synth/render.rs",
         lambda s: s["unison"] > 0 and stage(s),
         "synth_stage_unison",
-    ),
-    _rule(
-        "synth.unison.fm", N, "Unison ignored on FM", "synth/render.rs",
-        lambda s: s["unison"] > 0 and mode(s, "Fm"), "synth_fm_unison",
     ),
     _rule(
         "synth.mono", A, "Mono/Legato: engine voice logic", "synth/voice_alloc.rs",
@@ -136,12 +132,12 @@ SYNTH_RULES = (
     _rule(
         "synth.filter.lp_hp", A, "LP+HP filter: modelled stage 0x1257B2, host rate mapping",
         "synth/fw_stage3.rs",
-        lambda s: s["filter_on"] and s["raw"]["filter_type"] == 3, "synth_stage3",
+        lambda s: s["filter_on"] and s["raw"]["filter_type"] == 3,
     ),
     _rule(
         "synth.filter.drive", A, "Filter drive: fitted table curves, one sample per table read",
         "synth/fw_voice_drive.rs",
-        lambda s: s["filter_on"] and s["filter_drive"] > 0, "synth_filter_drive",
+        lambda s: s["filter_on"] and s["filter_drive"] > 0,
     ),
     _rule(
         "synth.filter.env_amount", A, "Filter envelope amount (not Ladder24): fitted 8 octave law",

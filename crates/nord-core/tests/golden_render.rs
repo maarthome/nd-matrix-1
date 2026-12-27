@@ -32,14 +32,16 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "engine",
         480000,
-        0.780646,
-        0.159968,
+        0.783316,
+        0.159091,
+        // D1725: the synth layer's reverb runs as often as the firmware calls it (peak 0.755850 to
+        // 0.756225, rms 0.157078 to 0.156348).
         // D1314a and D1314 (the synth Amp EQ's 4-frame routine; the firmware reverb words are D1330): Linux
         // x86_64 release; not yet re-run on Windows, so `WHOLE` below is stale too. D1424: the
         // sustain pedal of this segment plays the modelled pedal noise. Then the piano and organ level
         // set (D1486). D1588: the compressor steps at the firmware call rate (engine and fx).
-        // D1595 with D1588 (the synth switches and the compressor call rate together).
-        "78784314736ad4fe19fdc9cb58f3dfd241429b6299a9a6f09d6cb9416daaeb60",
+        // D1595 on top of these: the four synth switches.
+        "b8046751e2a7af21ff1a0f25eef56d31ecf3bf8a8de00d10c75b0b091ca96d39",
     ),
     (
         "synth",
@@ -79,8 +81,8 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
 ];
 
 /// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64
-/// release for D1595 with D1592.
-const WHOLE: &str = "9d9839543e79c873b171a64b75570e38f7bdf233f05eb97162040b7bcf3200e4";
+/// release for the output limiter, then for D1595 (the four synth switches) on top of it.
+const WHOLE: &str = "c6b27ff064c0070f89dd05c480a03263d033d2914a83d500b2f28af293686cf5";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {
