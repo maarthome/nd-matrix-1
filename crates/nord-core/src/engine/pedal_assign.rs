@@ -90,6 +90,8 @@ pub struct TripleState {
     funcs: [[TripleFunc; 2]; 2],
     /// Target of `PanelAssigned`.
     pub panel_assigned: PanelFunc,
+    /// ASSUMED, opt-in: "Panel Assigned" drives every lit panel function (`pedal_panel.rs`).
+    pub panel_follows: bool,
     /// Sustain jack pedal type.
     pub sustain_type: SustainPedalType,
     /// A TP-2 is attached: the Left and Middle pedals of a TP-1 are then "Sustain Only" (p.26).
@@ -106,6 +108,7 @@ impl Default for TripleState {
         Self {
             funcs: [[TripleFunc::UnaCorda, TripleFunc::Sostenuto]; 2],
             panel_assigned: PanelFunc::default(),
+            panel_follows: false,
             sustain_type: SustainPedalType::default(),
             tp2_attached: false,
             down: [[false; 2]; 2],
@@ -136,7 +139,7 @@ impl TripleState {
     }
 
     pub(super) fn resolve(&self, func: TripleFunc) -> TripleFunc {
-        if func != TripleFunc::PanelAssigned {
+        if func != TripleFunc::PanelAssigned || self.panel_follows {
             return func;
         }
         match self.panel_assigned {
@@ -261,6 +264,8 @@ impl Stage4Engine {
             }
             TripleFunc::RotorHold if pressed || released => self.rotor_hold(down),
             TripleFunc::RotorToggle if pressed => self.rotor_toggle(),
+            // only unresolved with `panel_follows`
+            TripleFunc::PanelAssigned => self.apply_panel_funcs(value, pressed, released),
             TripleFunc::Pump => self.set_pump_pedal(norm),
             TripleFunc::MstClkTap if pressed => self.tap_tempo(),
             TripleFunc::SynthVibrato => {

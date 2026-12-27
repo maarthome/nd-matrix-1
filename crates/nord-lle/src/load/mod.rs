@@ -112,7 +112,7 @@ static IIR_ACCEL_DEFAULT: AtomicBool = AtomicBool::new(false);
 /// Makes the IIR accelerator the default of this process (`lle_engine_run`). The SMP post stage
 /// plays the accelerator's output whenever its gate is closed, the normal state while a key sounds,
 /// so without the model the piano never reaches the SMP ring
-/// (`docs/research/smp-gate-job.md` s7 and s8).
+/// (`docs/research/smp-gate-job.md` s7, `docs/research/lle-piano-post-stage.md` s2).
 pub fn default_iir_accel_on() {
     IIR_ACCEL_DEFAULT.store(true, Ordering::Relaxed);
 }

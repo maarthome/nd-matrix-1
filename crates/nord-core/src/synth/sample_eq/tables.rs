@@ -114,6 +114,7 @@ mod tests {
     #[test]
     fn the_os_file_gives_the_rows_of_the_bank() {
         let Ok(Some(t)) = from_env() else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         for set in 0..SETS {

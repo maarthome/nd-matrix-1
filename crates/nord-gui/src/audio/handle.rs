@@ -101,6 +101,11 @@ impl AudioHandle {
         self.midi_out_ports.as_ref()
     }
 
+    /// Shares bindings owned elsewhere (the plugin keeps them with its state).
+    pub fn set_midi_learn(&mut self, hub: LearnHub) {
+        self.midi_learn = hub;
+    }
+
     /// Attaches the MIDI input port list (the standalone start-up does this once).
     pub fn set_midi_ports(&mut self, ports: MidiPorts) {
         self.midi_ports = Some(ports);

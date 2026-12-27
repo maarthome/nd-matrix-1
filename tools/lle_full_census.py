@@ -20,7 +20,7 @@ Oracle configuration per program (`oracle_config`, always with `ORACLE_ENV` for 
 - every program: the firmware routing (`--fx-routing firmware`), chips PNO, ORG and FX, plus SY
   for a sample layer. A program with a piano also boots chip SMP and binds its piano: it plays
   through the SMP post stage, where `lle_engine_run` runs the sample DSP's IIR accelerator
-  (`docs/research/smp-gate-job.md` s8).
+  (`docs/research/lle-piano-post-stage.md` s2).
 - a piano-only "To Rotary" program: the assumed routing with the piano chip read at its layer bus
   (`--smp-bus-tap`, a unity stand-in), chips SMP, FX and PNO with the Leslie, because the firmware
   routing has no rotary bus (`lle_to_rotary.py`; `NS4_LLE_TO_ROTARY=0` opts out).

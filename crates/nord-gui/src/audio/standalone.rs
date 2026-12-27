@@ -50,6 +50,7 @@ mod tests {
     #[test]
     fn the_synth_cabinet_switch_changes_the_standalone_sound() {
         if std::env::var("NS4_WAVE_TABLES").is_err() {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         }
         let render = |args: &[&str]| {
