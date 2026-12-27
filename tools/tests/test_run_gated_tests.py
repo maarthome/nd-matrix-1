@@ -80,6 +80,9 @@ def test_no_test_prints_its_own_skip_line() -> None:
         # Not about local data: the ARM JIT tests assert their fallback on a host without it.
         if rel.startswith("crates/nord-arm/src/machine/sb/"):
             continue
+        # A host limit (no X server), not missing data: strict mode must not require it.
+        if rel == "crates/nord-plugin/tests/support/x11_parent.rs":
+            continue
         if own.search(path.read_text(encoding="utf-8", errors="replace")):
             found.append(rel)
     assert found == []

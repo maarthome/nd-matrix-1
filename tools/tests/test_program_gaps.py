@@ -57,6 +57,7 @@ def synth(**kw):
         "legato": False,
         "glide": 0.0,
         "raw": {"smp_dynamic": 0, "filter_type": 0},
+        "pan": 0.0,
         "filter_on": False,
         "filter_drive": 0.0,
         "filter_env_amount": 0.0,
@@ -168,7 +169,7 @@ def test_silent_layers_are_not_counted():
 def test_organ_rules_use_the_layer_flags():
     rec = record("organ_b", organ={"percussion_on": True, "vibrato_on_b": True})
     found = keys(rec)
-    assert "organ.vox.key_order" in found and "organ.percussion.other_model" not in found
+    assert "organ.key_click" in found and "organ.percussion.other_model" not in found
     rec = record("organ_a", organ={"percussion_on": True, "drawbars_a_morph": [MOVED] * 9})
     assert "organ.drawbar_morph" in keys(rec)
 
@@ -208,6 +209,7 @@ def test_fx_rules_follow_the_block_of_a_sounding_layer():
     assert {
         "fx.delay.line",
         "fx.delay.analog",
+        "fx.delay.ping_pong",
         "fx.amp.to_rotary",
     } <= found
     assert "fx.delay.line" not in keys(record("piano_a", synth_fx=block))
@@ -229,15 +231,12 @@ def test_borrowed_fx_rows_count_synth_blocks_only():
     assert not borrowed & keys(record("organ_a", organ={"fx": block}))
 
 
-def test_labels_and_opt_ins_match_what_main_ships():
-    rules = {rule.key: rule for area in pg.AREAS.values() for rule in area}
-    assert rules["synth.arp.walk"].optin.startswith("synth_arp_step_law")
-
-
-def test_arp_kb_sync_is_engine_logic():
-    arp = {"mode": 0, "direction": 0, "zigzag": False, "kb_sync": True, "range": 0}
-    s = synth(arp_enabled=True, arp=arp)
-    assert "synth.arp.walk" in keys(record("synth_a", synth_a=s))
+def test_arp_gate_mode_is_the_only_arp_row_left():
+    # The step law (default since D1668) covers Random, ZigZag, Poly and KB Sync.
+    for mode, kb_sync, expected in ((0, True, False), (1, False, False), (2, False, True)):
+        arp = {"mode": mode, "direction": 3, "zigzag": True, "kb_sync": kb_sync, "range": 0}
+        s = synth(arp_enabled=True, arp=arp)
+        assert ("synth.arp.walk" in keys(record("synth_a", synth_a=s))) is expected
 
 
 def test_analyze_ranks_by_programs_then_uses():
@@ -253,8 +252,8 @@ def test_analyze_ranks_by_programs_then_uses():
     assert rows["synth.osc.fm"]["programs"] == 1
     counts = [(r["programs"], r["uses"]) for r in out["rules"]]
     assert counts == sorted(counts, key=lambda x: (-x[0], -x[1]))
-    assert out["with_gap"] == 3 and out["with_unmodelled"] == 1
-    assert out["areas"]["synth"] == {"programs_using": 2, "with_gap": 2, "with_unmodelled": 1}
+    assert out["with_gap"] == 3 and out["with_unmodelled"] == 0
+    assert out["areas"]["synth"] == {"programs_using": 2, "with_gap": 2, "with_unmodelled": 0}
 
 
 def test_main_writes_counts_and_no_program_names(tmp_path):
@@ -294,6 +293,8 @@ def test_no_rule_names_a_switch_that_is_on_by_default():
     # Flipped with D1314*, D1319, D1467, D1592 and D1594.
     on = {
         "compressor_response",
+        "reverb_ring_words",
+        "synth_arp_step_law",
         "delay_fb_chorus",
         "delay_fb_ens",
         "delay_fb_space",
@@ -309,7 +310,6 @@ def test_no_rule_names_a_switch_that_is_on_by_default():
         "mod2_unit_words",
         "mod2_variation_words",
         "mod_call_rate",
-        "piano_key_up",
         "piano_stream_edges",
         "pump_clock_law",
         "settled_rates",
@@ -323,9 +323,41 @@ def test_no_rule_names_a_switch_that_is_on_by_default():
         "synth_pure_waves",
         "synth_sustain_pedal",
         "synth_unison_weights",
+        "vox_key_queue",
         "synth_vibrato_law",
         "vox_vibrato_program",
     }
     for area in pg.AREAS.values():
         for rule in area:
             assert not on & set(rule.optin.replace(",", " ").split()), rule.key
+
+
+def test_performance_switches_are_read_per_layer():
+    rec = record("organ_a", "piano_a", "synth_a")
+    assert not {"organ.pstick", "piano.pstick", "synth.pstick", "synth.kb_hold"} & keys(rec)
+    rec["program"]["global"] |= {
+        "performance": {
+            "organ_pstick": True,
+            "piano_pstick": [True, False],
+            "synth_pstick": [True, True, True],
+            "synth_range_index": [1, 1, 1],
+            "kb_hold": True,
+            "synth_hold_layer": [False, True, True],
+        },
+        "global_fx": {"compressor": False, "delay": True, "reverb": False},
+    }
+    found = keys(rec)
+    assert {"organ.pstick", "piano.pstick", "fx.global_flags"} <= found
+    assert not {"synth.pstick", "synth.kb_hold"} & found
+    rec["program"]["global"]["performance"]["synth_hold_layer"][0] = True
+    rec["program"]["global"]["performance"]["synth_range_index"][0] = 4
+    assert {"synth.pstick", "synth.kb_hold"} <= keys(rec)
+
+
+def test_pan_drive_and_extra_voice_rules():
+    s = synth(pan=-4.0, filter_drive=3.0)
+    assert {"synth.layer_pan", "synth.filter.drive_off"} <= keys(record("synth_a", synth_a=s))
+    rec = record("piano_a", piano_a=piano(category="Electric", string_res=True))
+    assert {"piano.extra_voice", "piano.type_gating"} <= keys(rec)
+    rec["sounds"]["piano_a_class"] = 7
+    assert "piano.harpsichord_touch" in keys(rec) and "piano.extra_voice" not in keys(rec)
