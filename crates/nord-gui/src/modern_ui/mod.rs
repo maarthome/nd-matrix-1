@@ -279,6 +279,7 @@ pub fn render_modern_ui(
         library,
         os_update,
     );
+    load_requested_live_slots(ctx, state, modern, library);
     overlays::render_setup_wizard(ctx, modern, audio, library, os_update);
 
     // 6. Floating Toast Notification
@@ -309,6 +310,24 @@ pub fn render_modern_ui(
     }
 }
 
+/// Loads the backup's `.ns4l` entries into the eight Live slots when Settings asked for it
+/// (standalone and plugin share this screen).
+fn load_requested_live_slots(
+    ctx: &egui::Context,
+    state: &mut Stage4PanelState,
+    modern: &mut ModernUiState,
+    library: &mut BackupLibraryState,
+) {
+    if !std::mem::take(&mut modern.live_slots_requested) {
+        return;
+    }
+    let now = ctx.input(|i| i.time);
+    match library.import_live_slots(&mut state.program_ui.library) {
+        Ok(message) => modern.show_toast(message, now),
+        Err(error) => modern.show_toast(format!("Error: {error}"), now),
+    }
+}
+
 #[cfg(test)]
 mod shell_tests;
 
@@ -318,6 +337,21 @@ mod showback_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_live_slot_request_is_taken_once_and_reports_the_result() {
+        let ctx = egui::Context::default();
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        let mut library = BackupLibraryState::new();
+        modern.live_slots_requested = true;
+        load_requested_live_slots(&ctx, &mut state, &mut modern, &mut library);
+        assert!(!modern.live_slots_requested);
+        assert_eq!(
+            modern.active_toast(0.0),
+            Some("Error: Open a .ns4b backup first")
+        );
+    }
 
     #[test]
     fn full_modern_ui_renders_across_all_responsive_widths() {

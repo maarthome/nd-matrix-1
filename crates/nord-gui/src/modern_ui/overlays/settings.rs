@@ -692,6 +692,14 @@ fn render_library_tab(
                         .color(theme::text_secondary()),
                 );
             }
+            if bank_ok {
+                row_divider(ui);
+                setting_row(ui, "Load Live slots from the backup", |ui| {
+                    if confirm_button(ui, "library.load_live_slots") {
+                        modern.live_slots_requested = true;
+                    }
+                });
+            }
             row_divider(ui);
             setting_row(ui, "Auto-load saved banks on startup", |ui| {
                 if status_toggle_pill(ui, modern.auto_load_banks) {
