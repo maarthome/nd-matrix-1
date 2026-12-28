@@ -49,15 +49,16 @@ not that every value in it was checked.
 |---|---|---|---|
 | 2026-11-15 | 1,015 (15 %) | 5,677 (83 %) | 119 (2 %) |
 | 2026-12-23 | 2,627 (39 %) | 4,074 (60 %) | 52 (1 %) |
+| 2026-12-28 | 5,670 (76 %) | 1,770 (24 %) | 0 (0 %) |
 
-The last row was measured before the default flips of 2026-12-23 and later, and between the two rows the method counted slightly different uses and rated a few features differently. It will be updated when the classification table is brought up to date. The split also depends on judgement calls: on the 2026-12-23 data the Verified share reads from 28 to 46 percent, depending on how the compressor and delay, and some of the reverbs, are rated.
+The jump in the last row comes mostly from bringing the classification table up to date: the same renders rated with the previous table give 45 percent. It was measured with the Nord OS v1.68 update file loaded; without it the same table reads 70 percent. It also depends on judgement calls: the same data reads from 46 to 87 percent ([other readings](docs/research/program-coverage.md)).
 
 ```mermaid
 xychart-beta
     title "Verified share of program paths"
-    x-axis ["11-15", "12-23"]
+    x-axis ["11-15", "12-23", "12-28"]
     y-axis "%" 0 --> 100
-    bar [15, 39]
+    bar [15, 39, 76]
 ```
 
 ### Labels in the engine code over time
@@ -79,6 +80,8 @@ so it moves less than the table above: new code brings new labels of every kind.
 | 2026-12-24 | 1,288 (63 %) | 232 (11 %) | 531 (26 %) |
 | 2026-12-25 | 1,356 (63 %) | 233 (11 %) | 561 (26 %) |
 | 2026-12-28 | 1,363 (56 %) | 438 (18 %) | 651 (27 %) |
+
+After 12-25, VERIFIED labels without a check that exercises the value were relabelled (D1729), mostly to Empirical. That, together with new code, is why the Verified share of the labels fell.
 
 ```mermaid
 xychart-beta

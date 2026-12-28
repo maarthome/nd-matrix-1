@@ -253,6 +253,22 @@ STATUS: dict[str, tuple[str, str, str]] = {
 }
 
 
+# Judgement calls: rows a reasonable reader rates differently. They feed `readings`.
+STRICT_ASSUMED = (
+    "synth.osc=Fm",
+    "synth.osc=Sample",
+    "synth.sample.kernel=",
+    "synth.analog=PURE",
+    "synth.mono",
+    "organ.percussion",
+    "organ.model=Pipe",
+    "fx.delay_fb",
+    "fx.eq",
+    "fx.mod2=ENS",
+)
+LENIENT_VERIFIED = ("organ.vibrato", "synth.envelopes", "synth.unison=")
+
+
 def status(path: str) -> tuple[str, str, str]:
     """Classification of `path`; unknown paths are reported as assumed with a marker basis."""
     return STATUS.get(path, (A, A, "no classification recorded"))
@@ -526,6 +542,38 @@ def status_totals(rows: list[dict]) -> dict[str, dict[str, int]]:
     return {k: dict(v) for k, v in out.items()}
 
 
+def readings(rows: list[dict]) -> list[dict]:
+    """Default-configuration totals of the table and of the other readings of it."""
+
+    def count(rate=lambda path, s: s, skip=lambda path: False) -> dict[str, int]:
+        total = dict.fromkeys((V, A, N), 0)
+        for r in rows:
+            if not skip(r["path"]):
+                total[rate(r["path"], r["default"])] += r["uses"]
+        return total
+
+    def strict(path: str, s: str) -> str:
+        flam = path == "fx.delay_fb=FLAM"
+        return A if s == V and path.startswith(STRICT_ASSUMED) and not flam else s
+
+    def lenient(path: str, s: str) -> str:
+        return V if path.startswith(LENIENT_VERIFIED) else s
+
+    def no_file(path: str, s: str) -> str:
+        return {"synth.osc=Wavetable": N, "fx.amp": A}.get(path, s)
+
+    def extra_kernel(path: str) -> bool:
+        return path.startswith("synth.sample.kernel=") and not path.endswith("=2")
+
+    return [
+        {"reading": "Table as above", **count()},
+        {"reading": "Judgement-call rows rated assumed (`STRICT_ASSUMED`)", **count(strict)},
+        {"reading": "Judgement-call rows rated verified (`LENIENT_VERIFIED`)", **count(lenient)},
+        {"reading": "Without an OS update file (WAVE unmodelled, amp stand-in)", **count(no_file)},
+        {"reading": "Sample kernel counted once per layer", **count(skip=extra_kernel)},
+    ]
+
+
 def analyze(records: list[dict]) -> dict:
     """Everything the document and the data file report."""
     agg = aggregate(records)
@@ -536,6 +584,7 @@ def analyze(records: list[dict]) -> dict:
         "paths": agg,
         "classification": table,
         "status_totals": status_totals(table),
+        "readings": readings(table),
         "renders": rows,
         "outliers": outliers(rows),
         "level_delta_db": level_summary(rows),
@@ -748,6 +797,17 @@ def markdown(result: dict, meta: dict) -> str:
         "Use-weighted: a path used by two layers counts twice. A `verified` row means the algorithm is firmware-verified, not that "
         "its parameters or the panel mapping are.",
         "",
+        "Other readings of the same data (default configuration):",
+        "",
+        "| Reading | Verified | Assumed | Unmodelled |",
+        "|---|---|---|---|",
+    ]
+    for r in result["readings"]:
+        tot = sum(r[s] for s in (V, A, N))
+        cells = " | ".join(f"{r[s]:,} ({_pct(r[s], tot)})" for s in (V, A, N))
+        lines.append(f"| {r['reading']} | {cells} |")
+    lines += [
+        "",
         "## 8. Render health",
         "",
     ]
@@ -798,7 +858,8 @@ def markdown(result: dict, meta: dict) -> str:
         "Data: [data/program-sweep.json](data/program-sweep.json). Reproduce: "
         "`cargo build --release -p nord-tools --bin program_sweep` then "
         '`uv run python tools/program_sweep.py --ns4b ".reference/<backup>.ns4b"`. '
-        "Set `NS4_WAVE_TABLES` to an OS update file to measure the table-fed paths.",
+        "Set `NS4_WAVE_TABLES` to an OS update file to measure the table-fed paths "
+        "(the dated runs name theirs in section 9).",
         "",
     ]
     return "\n".join(lines)
@@ -825,6 +886,16 @@ def load_jsonl(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
 
 
+def run_chunked(ns4b: Path, extra: list[str], chunk: int) -> list[dict]:
+    """One process per `chunk` programs: each keeps the decoded sounds it loaded in memory."""
+    out: list[dict] = []
+    while True:
+        got = run_sweep_bin(ns4b, [*extra, "--skip", str(len(out)), "--limit", str(chunk)])
+        out += got
+        if len(got) < chunk:
+            return out
+
+
 def run_sweep_bin(ns4b: Path, extra: list[str]) -> list[dict]:
     """Runs the release binary on `ns4b` and parses its output."""
     exe = SWEEP_BIN.with_suffix(".exe") if sys.platform == "win32" else SWEEP_BIN
@@ -844,6 +915,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--jsonl", type=Path, help="reuse the example output instead of rendering")
     ap.add_argument("--frames", type=int, default=96000, help="frames per render (hold = 3/4)")
     ap.add_argument(
+        "--chunk", type=int, default=16, help="programs per process, 0 = all in one (memory)"
+    )
+    ap.add_argument(
         "--checked",
         default=datetime.date.today().isoformat(),
         help="date written as Checked (default: today)",
@@ -854,7 +928,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.jsonl:
         records = load_jsonl(args.jsonl)
     elif args.ns4b:
-        records = run_sweep_bin(args.ns4b, ["--frames", str(args.frames)])
+        extra = ["--frames", str(args.frames)]
+        if args.chunk > 0:
+            records = run_chunked(args.ns4b, extra, args.chunk)
+        else:
+            records = run_sweep_bin(args.ns4b, extra)
     else:
         ap.error("give --ns4b or --jsonl")
     result = analyze(records)
