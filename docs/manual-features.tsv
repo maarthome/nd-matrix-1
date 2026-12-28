@@ -735,7 +735,7 @@ M39-51	39	Master Clock	Different subdivision per synced function	partial	crates/
 M39-52	39	Split	With the split off, zone assignments are ignored and every assigned layer spans the whole keyboard	tested	crates/nord-core/src/engine/zone_assign.rs#without_a_split_every_assignment_spans_the_keyboard	
 M40-01	40	Master Clock	Tap TAP/SET at least four times to set the tempo	tested	crates/nord-gui/src/modern_ui/shell/program.rs#tap_tempo_sets_the_master_clock_after_four_taps	
 M40-02	40	Master Clock	Further taps keep refining the tempo	tested	crates/nord-gui/src/panel/bay_program/clock.rs#a_tempo_is_the_mean_of_the_last_four_intervals	
-M40-03	40	Master Clock	Hold TAP/SET opens the Master Clock tempo/settings page	partial	crates/nord-gui/src/modern_ui/shell/top_bar.rs#CLOCK_GROUP_W	No page; top-bar BPM field and TAP/PED buttons only
+M40-03	40	Master Clock	Hold TAP/SET opens the Master Clock tempo/settings page	partial	crates/nord-gui/src/modern_ui/shell/top_bar/controls.rs#clock_group	No page; top-bar BPM field and TAP/PED buttons only
 M40-04	40	Master Clock	Set tempo with the PROGRAM dial	untested	crates/nord-gui/src/modern_ui/shell/top_bar/controls.rs#MasterBpm	drag the BPM field, 30-300
 M40-05	40	Master Clock	EXIT leaves the Master Clock page	missing		No page exists
 M40-06	40	Master Clock	Tempo is stored with the program on Store	partial	crates/nord-core/src/engine/program_export.rs#tempo_bpm	Written by the .ns4p store (PR #1830); no test asserts the tempo through the app

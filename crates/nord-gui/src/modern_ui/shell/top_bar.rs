@@ -39,7 +39,7 @@ pub(in crate::modern_ui) fn render_top_bar(
     ui.spacing_mut().item_spacing = Vec2::new(5.0, 6.0);
     if width >= ONE_ROW_W {
         ui.horizontal(|ui| {
-            program_group(ui, state, modern, audio, library, now, Some(PILL_W), true);
+            program_group(ui, state, modern, audio, library, now, None);
             controls::clock_group(ui, state, modern, audio, now);
             controls::layout_group(ui, modern);
             controls::scale_group(ui, modern);
@@ -51,7 +51,7 @@ pub(in crate::modern_ui) fn render_top_bar(
     }
     ui.horizontal(|ui| {
         let brand_text = width >= BRAND_TEXT_W;
-        program_group(ui, state, modern, audio, library, now, None, brand_text);
+        program_group(ui, state, modern, audio, library, now, Some(brand_text));
     });
     ui.horizontal(|ui| {
         controls::clock_group(ui, state, modern, audio, now);
@@ -77,12 +77,12 @@ fn program_group(
     audio: &AudioHandle,
     library: &mut BackupLibraryState,
     now: f64,
-    pill_w: Option<f32>,
-    brand_text: bool,
+    // `None` on the single row; on two rows, whether the brand's words fit.
+    two_rows: Option<bool>,
 ) {
     // Brand: Black M1 + ND MATRIX 1 (optically centered to 26px bar height)
     m1_badge(ui, 26.0);
-    if brand_text {
+    if two_rows.unwrap_or(true) {
         let (brand_rect, _) = ui.allocate_exact_size(Vec2::new(84.0, 26.0), egui::Sense::hover());
         let p = ui.painter();
         let cy = brand_rect.center().y;
@@ -271,15 +271,15 @@ fn program_group(
             modern.browser_open = !modern.browser_open;
         }
     };
-    match pill_w {
-        Some(width) => {
-            pill(ui, width, state, modern);
+    match two_rows {
+        None => {
+            pill(ui, PILL_W, state, modern);
             for at in 0..5 {
                 after(ui, at, state, modern);
             }
         }
         // Laid out from the right edge, so that the field takes exactly what is left.
-        None => {
+        Some(_) => {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 for at in (0..5).rev() {
                     after(ui, at, state, modern);
