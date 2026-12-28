@@ -65,7 +65,7 @@ mod tests {
     #[test]
     fn every_style_trims_a_card() {
         for style in skin::ALL {
-            skin::set_active(style);
+            skin::set_active(*style);
             let ctx = egui::Context::default();
             let out = ctx.run(Default::default(), |ctx| {
                 egui::CentralPanel::default().show(ctx, |ui| {
@@ -75,6 +75,6 @@ mod tests {
             });
             assert!(!out.shapes.is_empty(), "{}", style.id);
         }
-        skin::set_active(&skin::Skin::CURRENT);
+        skin::set_active(skin::Skin::CURRENT);
     }
 }

@@ -24,8 +24,8 @@ pub fn studio_light() -> bool {
 }
 
 /// The palette of the active style.
-pub fn colors() -> &'static skin::Palette {
-    &skin::active().colors
+pub fn colors() -> skin::Palette {
+    skin::active().colors
 }
 
 /// `light` in the light mode, else the style's `pick`.
@@ -33,7 +33,7 @@ fn mode(light: u32, pick: fn(&skin::Palette) -> Color32) -> Color32 {
     if studio_light() {
         Color32::from_rgb((light >> 16) as u8, (light >> 8) as u8, light as u8)
     } else {
-        pick(colors())
+        pick(&colors())
     }
 }
 

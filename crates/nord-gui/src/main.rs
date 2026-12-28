@@ -221,6 +221,10 @@ impl Stage4App {
                 ports.select(nord_gui::modern_ui::menu_persist::midi_choice(choice));
             }
         }
+        modern.ui_style_override.clone_from(&cli.ui_style);
+        if let Some(path) = nord_gui::modern_ui::persist::default_prefs_path() {
+            modern.styles.load(&path);
+        }
         if let Some(prefs) = prefs {
             audio_handle.midi_learn().set_map(prefs.midi_map.clone());
             let saved_audio = nord_gui::modern_ui::persist::apply(&prefs, &mut modern);
@@ -262,7 +266,10 @@ impl Stage4App {
         if let Some(overlay) = cli.screenshot_modern_overlay.as_deref() {
             modern.setup_wizard_open = overlay == "setup";
             modern.browser_open = overlay == "browser";
-            modern.settings_open = overlay == "settings";
+            modern.settings_open = overlay == "settings" || overlay == "appearance";
+            if overlay == "appearance" {
+                modern.settings_tab = nord_gui::modern_ui::state::SettingsTab::Appearance;
+            }
             modern.save_modal_open = overlay == "save";
             if overlay == "none" {
                 modern.setup_wizard_open = false;
@@ -607,19 +614,15 @@ wrote {}",
     let cli = parse_cli_args(argv);
     if let Some(id) = cli.ui_style.as_deref() {
         use nord_gui::modern_ui::theme::skin;
-        match skin::Skin::by_id(id) {
-            Some(style) => skin::set_active(style),
-            None => {
-                let ids: Vec<_> = skin::ALL.iter().map(|s| s.id).collect();
-                eprintln!(
-                    "nd-matrix-1: unknown --ui-style {id}; one of {}",
-                    ids.join(", ")
-                );
-                std::process::exit(2);
-            }
+        if skin::Skin::by_id(id).is_none() {
+            let ids: Vec<_> = skin::ALL.iter().map(|s| s.id).collect();
+            eprintln!(
+                "nd-matrix-1: unknown --ui-style {id}; one of {}",
+                ids.join(", ")
+            );
+            std::process::exit(2);
         }
     }
-
     let is_shot = cli.screenshot_modern.is_some();
     let saved_prefs = (!is_shot)
         .then(nord_gui::modern_ui::persist::default_prefs_path)

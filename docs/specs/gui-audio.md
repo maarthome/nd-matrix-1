@@ -160,4 +160,18 @@ The panel says the built-in engine (HLE) is the default and is built to play in 
 
 ## Visual style
 
-`modern_ui/theme/skin.rs` holds the design tokens of one style (palette, knob, LED and card finish, radius factor, button padding, label face). The active style is per UI thread; `current` is the default. `nd-matrix-1 --ui-style <current|graphite|aluminium|midnight|walnut>` selects one for that run and is not saved; an unknown name exits with code 2. A `--screenshot` run ignores pointer events. Options: [ui-style-options](../research/ui-style-options.md). Tests: `theme/skin/tests.rs`, `every_style_keeps_the_geometry`.
+`modern_ui/theme/skin.rs` holds the design tokens of one style (palette, knob, LED and card finish, radius factor, button padding, label face). The active style is per UI thread; `current` is the default. `nd-matrix-1 --ui-style <current|graphite|aluminium|midnight|walnut>` selects one for that run and is not saved; an unknown name exits with code 2.
+
+Settings > Appearance picks a built-in or saved style and edits one (eight colours, knob, light and panel finish, rounding, label face) with a live preview; closing Settings drops an unsaved edit. The chosen name is the `ui_style` field of `modern_ui.json`, shared by the app and the plugin editor. Saved styles are in `ui_styles.json` beside it:
+
+| Field | Value |
+|---|---|
+| `version` | 1 |
+| `styles[].name` | 1 to 32 characters, not a built-in name, unique |
+| `styles[].base` | built-in id; unknown reads as `current` |
+| `styles[].colors` | `chassis`, `surface`, `surface_2`, `text`, `organ`, `piano`, `synth`, `fx` as `#rrggbb` |
+| `styles[].knob` / `led` / `card` | `arc|flat|glow|ticks`, `dot|square|jewel`, `accent-bar|hairline|shadow|bevel|double-frame` |
+| `styles[].rounding` | 0 to 2.5 |
+| `styles[].mono_labels` | boolean |
+
+A wrong field falls back to the base, a wrong entry is skipped, and a missing name resolves to `current`. A file that is not a style file (or is over 256 KiB) gives no saved styles and is kept as `ui_styles.json.bad` at the next save. At most 32 styles. A plugin editor already open sees styles saved elsewhere after it is reopened. A `--screenshot` run ignores pointer events. Options: [ui-style-options](../research/ui-style-options.md). Tests: `theme/skin/tests.rs`, `every_style_keeps_the_geometry`.
