@@ -1277,7 +1277,7 @@ M66-04	66	Connections	Default audio goes to outputs 1-2	tested	crates/nord-core/
 M66-05	66	Connections	Monitor In mixed to headphones and outputs 1-2	hardware		
 M66-06	66	Connections	Master Level does not affect Monitor In	hardware		
 M66-07	66	Connections	5-pin MIDI In receives from external devices	tested	crates/nord-gui/src/audio/io.rs#test_handle_midi_bytes_note_on_off	via the selected OS MIDI port
-M66-08	66	Connections	5-pin MIDI Out sends to external devices	missing		no MIDI output port
+M66-08	66	Connections	5-pin MIDI Out sends to external devices	tested	crates/nord-gui/src/audio/midi_out.rs#extern_notes_reach_the_queue	standalone: chosen OS port, Off by default; plugin: host MIDI out
 M66-09	66	Connections	USB for MIDI, OS updates and Sound Manager/Editor	hardware		
 M66-10	66	Connections	USB MIDI and DIN MIDI active simultaneously	partial	crates/nord-gui/src/audio/midi_ports.rs#pick_port_follows_the_choice	standalone listens to one chosen input port at a time
 M66-11	66	Connections	Triple Pedal jack takes only Nord TP-2	hardware		
@@ -1287,7 +1287,7 @@ M66-14	66	Connections	Organ Swell jack: swell, global volume or wheel morph	test
 M67-01	67	Connections	Foot Switch jack for one or two button momentary pedal	hardware		
 M67-02	67	Connections	Rotor Pedal jack: hold or toggle of slow/fast rotor	hardware		
 M67-03	67	Connections	Half Moon Switch on Compact model	hardware		
-M68-01	68	MIDI CC list	NRPN package CC99, CC98, CC6, CC38 carries colon-numbered parameters (MSB 0 unless stated)	partial	crates/nord-core/src/engine/tests_midix.rs#nrpn_registers_need_cc_and_nrpn_type_and_ctrl_receive	registers decoded only; no parameter map, none transmitted
+M68-01	68	MIDI CC list	NRPN package CC99, CC98, CC6, CC38 carries colon-numbered parameters (MSB 0 unless stated)	partial	crates/nord-core/src/engine/tests_midix.rs#nrpn_registers_need_cc_and_nrpn_type_and_ctrl_receive	received NRPNs with an engine setting act (midi_nrpn.rs); not all of the appendix, none transmitted
 M68-02	68	MIDI CC list	CC0 / CC32 Bank Select	tested	crates/nord-core/src/engine/tests_midix.rs#program_change_uses_pc_for_program_banks_and_pc_ext_for_presets	
 M68-03	68	MIDI CC list	CC7 Volume (Global)	tested	crates/nord-core/src/engine/tests_cc_map.rs#volume_cc7_is_received_as_a_dev_cc	
 M68-04	68	MIDI CC list	CC64 Sustain Pedal	tested	crates/nord-core/src/engine/tests_pedals.rs#cc64_acts_only_on_the_exact_firmware_values_from_up	
@@ -1297,44 +1297,44 @@ M68-07	68	MIDI CC list	CC11 Ctrl Pedal (Expression)	tested	crates/nord-core/src/
 M68-08	68	MIDI CC list	CC8 Layer Scene	tested	crates/nord-core/src/engine/tests_cc_map.rs#layer_scene_is_cc8_and_cc85_is_mod1_amount	
 M68-09	68	MIDI CC list	CC31 Section FX Focus	missing		not received; engine has no dispatch and panel moves are not transmitted
 M68-10	68	MIDI CC list	CC118 Section Edit	missing		not received; engine has no dispatch and panel moves are not transmitted
-M68-11	68	MIDI CC list	CC13 / CC14 Organ A / B Level	missing		constants only, not dispatched
-M68-12	68	MIDI CC list	CC34 / CC63 Piano A / B Level	missing		constants only, not dispatched
-M68-13	68	MIDI CC list	CC43 / CC37 / CC39 Synth A / B / C Level	missing		constants only, not dispatched
+M68-11	68	MIDI CC list	CC13 / CC14 Organ A / B Level	partial	crates/nord-core/src/engine/tests_cc_map.rs#layer_level_ccs_move_their_own_fader_only	received; panel moves are not transmitted
+M68-12	68	MIDI CC list	CC34 / CC63 Piano A / B Level	partial	crates/nord-core/src/engine/tests_cc_map.rs#layer_level_ccs_move_their_own_fader_only	received; panel moves are not transmitted
+M68-13	68	MIDI CC list	CC43 / CC37 / CC39 Synth A / B / C Level	partial	crates/nord-core/src/engine/tests_cc_map.rs#layer_level_ccs_move_their_own_fader_only	received; panel moves are not transmitted
 M68-14	68	MIDI CC list	CC9 / CC2 Organ Section Enable Scene I / II	missing		not received; engine has no dispatch and panel moves are not transmitted
 M68-15	68	MIDI CC list	CC80 / CC81 Organ Layers Enable Scene I / II	missing		not received; engine has no dispatch and panel moves are not transmitted
 M68-16	68	MIDI CC list	CC82 / CC83 Organ Layers Focus Scene I / II	missing		CC82 received and ignored, CC83 not handled; no focus state
-M68-17	68	MIDI CC list	CC12 Organ Octave Shift	missing		not received; engine has no dispatch and panel moves are not transmitted
-M68-18	68	MIDI CC list	NRPN 2:16 Organ Model	missing		not received; engine has no dispatch and panel moves are not transmitted
+M68-17	68	MIDI CC list	CC12 Organ Octave Shift	partial	crates/nord-core/src/engine/appendix_cc/mod.rs#octave_controllers_move_their_section_within_the_engine_reach	opt-in (--firmware-appendix-cc): received on layer A, held to -2..2; panel moves are not transmitted
+M68-18	68	MIDI CC list	NRPN 2:16 Organ Model	partial	crates/nord-core/src/engine/midi_nrpn.rs#organ_piano_and_synth_numbers_reach_layer_a	received on layer A; panel moves are not transmitted
 M68-19	68	MIDI CC list	CC16-24 Organ Preset / Drawbars 1-9	partial	crates/nord-core/src/engine/organ_modes.rs#drawbar_cc_tracks_the_physical_bars_and_edits_the_preset_only_when_not_live	drives Organ layer A only; not transmitted
-M68-20	68	MIDI CC list	NRPN 2:18 / 2:21 / 2:22 / 2:23 Organ Percussion enable, harmonic, speed, level	missing		not received; engine has no dispatch and panel moves are not transmitted
+M68-20	68	MIDI CC list	NRPN 2:18 / 2:21 / 2:22 / 2:23 Organ Percussion enable, harmonic, speed, level	partial	crates/nord-core/src/engine/midi_nrpn.rs#organ_piano_and_synth_numbers_reach_layer_a	received on layer A; panel moves are not transmitted
 M68-21	68	MIDI CC list	NRPN 2:19 / 2:20 Organ Vibrato type and enable	missing		not received; engine has no dispatch and panel moves are not transmitted
 M68-22	68	MIDI CC list	CC33 / CC3 Piano Section Enable Scene I / II	missing		not received; engine has no dispatch and panel moves are not transmitted
 M68-23	68	MIDI CC list	CC72 / CC88 Piano Layers Enable Scene I / II	missing		not received; engine has no dispatch and panel moves are not transmitted
 M68-24	68	MIDI CC list	CC109 / CC112 Piano Layers Focus Scene I / II	missing		not received; engine has no dispatch and panel moves are not transmitted
-M68-25	68	MIDI CC list	CC35 Piano Octave Shift	missing		not received; engine has no dispatch and panel moves are not transmitted
+M68-25	68	MIDI CC list	CC35 Piano Octave Shift	partial	crates/nord-core/src/engine/appendix_cc/mod.rs#octave_controllers_move_their_section_within_the_engine_reach	opt-in (--firmware-appendix-cc): received on layer A, held to -2..2; panel moves are not transmitted
 M68-26	68	MIDI CC list	NRPN 2:32-34 Piano Type / Model / Variation	missing		not received; engine has no dispatch and panel moves are not transmitted
-M68-27	68	MIDI CC list	NRPN 2:40-44 Piano Unison, Timbre, Dyn Comp, KB Touch, Acoustics	missing		not received; engine has no dispatch and panel moves are not transmitted
-M68-28	68	MIDI CC list	CC40 / CC41 / CC36 Synth A / B / C Pan	missing		not received; engine has no dispatch and panel moves are not transmitted
+M68-27	68	MIDI CC list	NRPN 2:40-44 Piano Unison, Timbre, Dyn Comp, KB Touch, Acoustics	partial	crates/nord-core/src/engine/midi_nrpn.rs#organ_piano_and_synth_numbers_reach_layer_a	received on layer A; panel moves are not transmitted
+M68-28	68	MIDI CC list	CC40 / CC41 / CC36 Synth A / B / C Pan	partial	crates/nord-core/src/engine/appendix_cc/mod.rs#pans_name_their_layer_and_glide_follows_the_program_law	opt-in: received under --firmware-appendix-cc, heard under --synth-layer-pan; panel moves are not transmitted
 M68-29	68	MIDI CC list	CC42 / CC5 Synth Section Enable Scene I / II	missing		not received; engine has no dispatch and panel moves are not transmitted
 M68-30	68	MIDI CC list	CC61 / CC75 Synth Layers Enable Scene I / II	missing		not received; engine has no dispatch and panel moves are not transmitted
 M68-31	68	MIDI CC list	CC115 / CC119 Synth Layers Focus Scene I / II	missing		CC115 received and ignored, CC119 not handled; no focus state
-M68-32	68	MIDI CC list	CC44 Synth Octave Shift	missing		not received; engine has no dispatch and panel moves are not transmitted
-M68-33	68	MIDI CC list	CC48 Synth Glide Rate	missing		not received; engine has no dispatch and panel moves are not transmitted
-M68-34	68	MIDI CC list	NRPN 3:16 / 3:17 / 3:18 Synth Voice Mode, Priority, Unison	missing		not received; engine has no dispatch and panel moves are not transmitted
-M68-35	68	MIDI CC list	NRPN 3:19 / 3:20 Synth Vibrato Mode and Delay Time	missing		not received; engine has no dispatch and panel moves are not transmitted
-M68-36	68	MIDI CC list	CC45 / CC46 Synth Vibrato Amount and Rate	missing		not received; engine has no dispatch and panel moves are not transmitted
+M68-32	68	MIDI CC list	CC44 Synth Octave Shift	partial	crates/nord-core/src/engine/appendix_cc/mod.rs#octave_controllers_move_their_section_within_the_engine_reach	opt-in (--firmware-appendix-cc): received on layer A, held to -3..3; panel moves are not transmitted
+M68-33	68	MIDI CC list	CC48 Synth Glide Rate	partial	crates/nord-core/src/engine/appendix_cc/mod.rs#pans_name_their_layer_and_glide_follows_the_program_law	opt-in (--firmware-appendix-cc): received on layer A; panel moves are not transmitted
+M68-34	68	MIDI CC list	NRPN 3:16 / 3:17 / 3:18 Synth Voice Mode, Priority, Unison	partial	crates/nord-core/src/engine/midi_nrpn.rs#organ_piano_and_synth_numbers_reach_layer_a	received on layer A; panel moves are not transmitted
+M68-35	68	MIDI CC list	NRPN 3:19 / 3:20 Synth Vibrato Mode and Delay Time	partial	crates/nord-core/src/engine/midi_nrpn.rs#organ_piano_and_synth_numbers_reach_layer_a	3:19 received on layer A; 3:20 delay time is not; panel moves are not transmitted
+M68-36	68	MIDI CC list	CC45 / CC46 Synth Vibrato Amount and Rate	partial	crates/nord-core/src/engine/firmware_cc.rs#synth_controllers_reach_every_synth_layer	CC45 rate and CC46 amount received (the firmware swaps the two, D1836); panel moves are not transmitted
 M68-37	68	MIDI CC list	CC15 Synth Vibrato Pedal	missing		only via a pedal assigned to Synth Vibrato, not as CC15
-M68-38	68	MIDI CC list	CC52 / CC53 / CC57 Synth Osc Envelope Attack, Decay, Release	missing		not received; engine has no dispatch and panel moves are not transmitted
-M68-39	68	MIDI CC list	CC56 / CC55 / CC47 Synth Osc Ctrl, Pitch Coarse, Pitch Fine	missing		not received; engine has no dispatch and panel moves are not transmitted
-M68-40	68	MIDI CC list	NRPN 3:33 / 3:32 Osc Envelope to Pitch and Velocity	missing		not received; engine has no dispatch and panel moves are not transmitted
+M68-38	68	MIDI CC list	CC52 / CC53 / CC57 Synth Osc Envelope Attack, Decay, Release	partial	crates/nord-core/src/engine/appendix_cc/envelope.rs#envelopes_move_the_times_and_the_stored_knobs	opt-in (--firmware-appendix-cc): received on layer A; panel moves are not transmitted
+M68-39	68	MIDI CC list	CC56 / CC55 / CC47 Synth Osc Ctrl, Pitch Coarse, Pitch Fine	partial	crates/nord-core/src/engine/appendix_cc/tune.rs#coarse_and_fine_tune_keep_each_other	opt-in (--firmware-appendix-cc): CC56 / CC55 / CC47 received on layer A; panel moves are not transmitted
+M68-40	68	MIDI CC list	NRPN 3:33 / 3:32 Osc Envelope to Pitch and Velocity	partial	crates/nord-core/src/engine/midi_nrpn.rs#organ_piano_and_synth_numbers_reach_layer_a	received on layer A; panel moves are not transmitted
 M68-41	68	MIDI CC list	CC59 Synth Filter Frequency	tested	crates/nord-core/src/engine/tests_cc_map.rs#filter_freq_is_cc59_and_resonance_cc60	applies to all three synth layers (assumed)
 M68-42	68	MIDI CC list	CC60 Synth Filter Resonance	tested	crates/nord-core/src/engine/tests_cc_map.rs#filter_freq_is_cc59_and_resonance_cc60	applies to all three synth layers (assumed)
-M68-43	68	MIDI CC list	NRPN 3:49 / 3:50 / 3:51 and CC25 Filter Drive, KBD Track, Type, Group	missing		not received; engine has no dispatch and panel moves are not transmitted
-M68-44	68	MIDI CC list	CC49 / CC50 / CC51 / CC73 and NRPN 3:64 Filter Envelope A, D, R, Amount, Velocity	missing		not received; engine has no dispatch and panel moves are not transmitted
-M68-45	68	MIDI CC list	CC68 / CC69 / CC71 and NRPN 3:56 Amp Envelope A, D, R, Velocity	missing		not received; engine has no dispatch and panel moves are not transmitted
-M68-46	68	MIDI CC list	NRPN 3:72 / 3:74 / 3:75 / 3:73 Arp mode, direction, zigzag, pattern on	missing		not received; engine has no dispatch and panel moves are not transmitted
-M68-47	68	MIDI CC list	CC74 / CC76 / CC77 Arp/Gate Rate, Range, Run	missing		not received; engine has no dispatch and panel moves are not transmitted
-M68-48	68	MIDI CC list	CC79 and NRPN 3:80 / 3:81 and CC54 LFO Rate, Waveform, Destination, Amount	missing		not received; engine has no dispatch and panel moves are not transmitted
+M68-43	68	MIDI CC list	NRPN 3:49 / 3:50 / 3:51 and CC25 Filter Drive, KBD Track, Type, Group	partial	crates/nord-core/src/engine/midi_nrpn.rs#organ_piano_and_synth_numbers_reach_layer_a	3:49 to 3:51 received on layer A; CC25 Group is not; panel moves are not transmitted
+M68-44	68	MIDI CC list	CC49 / CC50 / CC51 / CC73 and NRPN 3:64 Filter Envelope A, D, R, Amount, Velocity	partial	crates/nord-core/src/engine/appendix_cc/envelope.rs#envelopes_move_the_times_and_the_stored_knobs	CC49 to CC51, CC73 and NRPN 3:64 received on layer A (the CCs only under --firmware-appendix-cc); panel moves are not transmitted
+M68-45	68	MIDI CC list	CC68 / CC69 / CC71 and NRPN 3:56 Amp Envelope A, D, R, Velocity	partial	crates/nord-core/src/engine/appendix_cc/envelope.rs#envelopes_move_the_times_and_the_stored_knobs	CC68, CC69, CC71 and NRPN 3:56 received on layer A (the CCs only under --firmware-appendix-cc); panel moves are not transmitted
+M68-46	68	MIDI CC list	NRPN 3:72 / 3:74 / 3:75 / 3:73 Arp mode, direction, zigzag, pattern on	partial	crates/nord-core/src/engine/midi_nrpn.rs#organ_piano_and_synth_numbers_reach_layer_a	3:73 and 3:75 received on layer A; 3:72 mode and 3:74 direction are not; panel moves are not transmitted
+M68-47	68	MIDI CC list	CC74 / CC76 / CC77 Arp/Gate Rate, Range, Run	partial	crates/nord-core/src/engine/appendix_cc/mod.rs#arpeggiator_run_rate_and_range	opt-in (--firmware-appendix-cc): received on layer A; panel moves are not transmitted
+M68-48	68	MIDI CC list	CC79 and NRPN 3:80 / 3:81 and CC54 LFO Rate, Waveform, Destination, Amount	partial	crates/nord-core/src/engine/appendix_cc/mod.rs#amounts_and_rates_move_the_field_and_the_morph_base	CC79, CC54 and NRPN 3:80 / 3:81 received on layer A (the CCs only under --firmware-appendix-cc); panel moves are not transmitted
 M69-01	69	MIDI CC list	NRPN 3:8 / 3:4 / 3:2 Sample Bright, Category/Sample, Waveform	missing		not received; engine has no dispatch and panel moves are not transmitted
 M69-02	69	MIDI CC list	NRPN 2:64 / 2:65 and CC86 Mod 1 Enable, Type, Rate	missing		not received; engine has no dispatch and panel moves are not transmitted
 M69-03	69	MIDI CC list	CC85 Mod 1 Amount	tested	crates/nord-core/src/engine/tests_cc_map.rs#layer_scene_is_cc8_and_cc85_is_mod1_amount	applies to every layer rather than the FX-focused one
