@@ -118,7 +118,7 @@ clap-wrapper --clap target/release/libnord_plugin.dylib --output ~/Library/Audio
 
 ## 7. What Was Verified (B13, 2026-11-14)
 
-No DAW was available. Everything below ran headlessly on one Windows 11 development machine (x86-64, release builds, `rustc 1.91` for the workspace, `1.95` for `clap-validator`). The numbers come from that machine only; timing varies by 10 to 20 percent between runs, so ranges are given. **No Reaper, Bitwig or other DAW check was run**; the host rows in section 3 stay "not host-tested".
+No DAW was available. Everything below ran headlessly on one Windows 11 development machine (x86-64, release builds, `rustc 1.91` for the workspace, `1.95` for `clap-validator`). The numbers come from that machine only; timing varies by 10 to 20 percent between runs, so ranges are given. **No Reaper, Bitwig or other DAW check was run** at that time; later host checks are dated in their own subsections.
 
 ### 7.1 Audio performance (`ns4 bench`)
 
@@ -230,14 +230,14 @@ Drives the `Plugin` trait the way nih-plug's wrappers do (initialize, process pe
 
 | Item | Why |
 |---|---|
-| Any DAW (Reaper, Bitwig, Live, Cubase, Studio One, Logic) | No host available; section 3 stays "not host-tested". FL Studio: only the top bar and program load, see 7.9. SoundCraft: only the library program and a bounce, see 7.11 |
-| VST3 | Validated headlessly with the Steinberg `validator` (7.10). Loaded by hand only in FL Studio (7.9) and SoundCraft (7.11) |
+| DAWs (Reaper, Bitwig, Live, Cubase, Studio One, Logic) | Only REAPER on Linux was run, for the checks dated 2026-12-28 from 7.8 onward; the others need a host. FL Studio: only the top bar and program load, see 7.9. SoundCraft: only the library program and a bounce, see 7.11 |
+| VST3 | Validated headlessly with the Steinberg `validator` (7.10). Loaded by hand in FL Studio (7.9) and SoundCraft (7.11), and by script in REAPER on Linux (from 7.8 onward) |
 | Standalone wrapper (`nd-matrix-1-standalone`) | Needs an audio device; not run |
 | AUv2 | Needs macOS and `clap-wrapper` |
 | Automation lanes, project save/load, editor open/close, HiDPI, window resize in a host | Need a host |
 | Multitimbral routing across 7 tracks, transport sync with a moving playhead | Need a host (the tempo is read from the transport in `process`; unit test only) |
 | 2x GPU frame time | Needs a GPU run (CPU side and the repaint audit: 7.12) |
-| Linux and macOS builds of the plugin in a host | CI bundles CLAP and VST3 (`.github/workflows/ci.yml`, job `bundle`); not host-tested |
+| Linux and macOS builds of the plugin in a host | CI bundles CLAP and VST3 (`.github/workflows/ci.yml`, job `bundle`); in a host, only REAPER on Linux (from 7.8 onward) |
 
 ### 7.7 Manual smoke-test checklist (Reaper, Bitwig)
 

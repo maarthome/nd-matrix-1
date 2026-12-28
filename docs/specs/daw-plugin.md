@@ -31,7 +31,7 @@ Every engine the plugin builds (`new_plugin_engine`: first, rebuilt on a sample 
 - Outputs 3-4 of `OutputRouting` (Output menu `outx_*`) are written to the aux port. Defaults route everything to 1-2, so the aux port is exact zeros until a source, bus or single-output choice targets 3 or 4 (the aux buffer is overwritten every block, never left stale). A source routed to 3-4 leaves the main port.
 - If the host supplies no aux buffer (layout 1, the aux port deactivated, or fewer than 2 aux channels) only outputs 1-2 are rendered and a source routed to 3-4 is not heard, as before. A one-channel main buffer gets the mono fold-down of outputs 1-2.
 - Host parameter ids are unchanged (`param-ids.snapshot` is untouched). Allocation free: no `Vec`, no lock; test `two_bus_process_never_touches_the_heap` (counting allocator, 88 keys, everything routed to 3-4) plus the unit tests in `audio_out.rs`.
-- Port names contain no manufacturer name. Not verified in any DAW: see [HOST_COMPATIBILITY](../HOST_COMPATIBILITY.md) 7.8.
+- Port names contain no manufacturer name. REAPER 7.86 on Linux shows the four outputs, the aux pair as `Aux 3-4`; other DAWs are not verified: see [HOST_COMPATIBILITY](../HOST_COMPATIBILITY.md) 7.8.
 
 `process()` renders through `Stage4Engine::render_frames`. One worker pool per host process runs the FX racks (`NS4_FX_WORKERS`; on by default on Windows and Linux) ([fx-worker-pool](fx-worker-pool.md), "Plugin hosts").
 
