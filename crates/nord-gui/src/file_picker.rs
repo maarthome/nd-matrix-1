@@ -232,6 +232,37 @@ fn pick_blocking(_kind: PickKind) -> Option<PathBuf> {
 mod tests {
     use super::*;
 
+    /// A library is more than a `.ns4b`, so no message asks for one by that name.
+    #[test]
+    fn no_message_calls_the_sound_library_a_bank_or_a_backup() {
+        const OLD: [&str; 5] = [
+            "Sound Bank to ",
+            "Sound Bank & ",
+            ".ns4b Bank...",
+            "ns4b archive first",
+            "ns4b backup ",
+        ];
+        fn scan(dir: &std::path::Path, found: &mut Vec<String>) {
+            for entry in std::fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    scan(&path, found);
+                } else if !path.ends_with("file_picker.rs") {
+                    let text = std::fs::read_to_string(&path).unwrap();
+                    for old in OLD.iter().filter(|o| text.contains(*o)) {
+                        found.push(format!("{}: {old}", path.display()));
+                    }
+                }
+            }
+        }
+        let mut found = Vec::new();
+        scan(
+            &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
+            &mut found,
+        );
+        assert!(found.is_empty(), "{found:#?}");
+    }
+
     #[test]
     fn the_help_texts_name_every_format_the_picker_offers() {
         for help in [select_sounds_help(), add_sounds_help()] {

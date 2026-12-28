@@ -1,7 +1,7 @@
 //! The list of loaded libraries, a block of its own inside the sound library card.
 
 use crate::modern_ui::components::{module_card_frame, RemoveButton, RoleTag};
-use crate::modern_ui::theme::{self, accent_fx, accent_piano, text_muted};
+use crate::modern_ui::theme::{self, accent_fx, accent_piano, tokens};
 use egui::{Align, Layout, Ui, Vec2};
 use std::path::PathBuf;
 
@@ -13,7 +13,7 @@ pub(super) fn show(ui: &mut Ui, banks: &[PathBuf], summary: Option<&str>) -> Opt
         ui.spacing_mut().item_spacing.y = 6.0;
         ui.label(
             egui::RichText::new(format!("Loaded libraries ({})", banks.len()))
-                .size(11.0)
+                .size(tokens::F_TITLE)
                 .strong()
                 .color(theme::text_secondary()),
         );
@@ -28,14 +28,14 @@ pub(super) fn show(ui: &mut Ui, banks: &[PathBuf], summary: Option<&str>) -> Opt
                 ("Merged", accent_piano())
             };
             ui.allocate_ui_with_layout(
-                Vec2::new(ui.available_width(), 24.0),
+                Vec2::new(ui.available_width(), tokens::BUTTON_HEIGHT),
                 Layout::left_to_right(Align::Center),
                 |ui| {
                     ui.spacing_mut().item_spacing.x = 8.0;
                     RoleTag { text: role, accent }.show(ui);
                     ui.label(
                         egui::RichText::new(fname)
-                            .size(10.5)
+                            .size(tokens::F_BODY)
                             .color(theme::text_primary()),
                     );
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -49,7 +49,11 @@ pub(super) fn show(ui: &mut Ui, banks: &[PathBuf], summary: Option<&str>) -> Opt
             );
         }
         if let Some(summary) = summary {
-            ui.label(egui::RichText::new(summary).size(10.0).color(text_muted()));
+            ui.label(
+                egui::RichText::new(summary)
+                    .size(tokens::F_LABEL)
+                    .color(theme::text_secondary()),
+            );
         }
     });
     remove

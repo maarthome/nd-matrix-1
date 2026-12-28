@@ -11,6 +11,11 @@ use crate::os_update_panel::OsUpdatePanel;
 use egui::{Stroke, Ui, Vec2};
 use std::path::Path;
 
+/// Width of the wizard's path fields.
+const PATH_FIELD_W: f32 = 226.0;
+/// Hint of the library field. It has to fit the field: a test measures it.
+const LIBRARY_HINT: &str = "Paste or drop a sound library...";
+
 pub fn render_setup_wizard(
     ctx: &egui::Context,
     modern: &mut ModernUiState,
@@ -114,7 +119,7 @@ pub fn render_setup_wizard(
                             .margin(egui::Margin::symmetric(10, 4))
                             .min_size(Vec2::new(0.0, tokens::BUTTON_HEIGHT))
                             .vertical_align(egui::Align::Center)
-                            .desired_width(226.0),
+                            .desired_width(PATH_FIELD_W),
                     );
                     let mut load_fw =
                         fw_edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
@@ -184,11 +189,11 @@ pub fn render_setup_wizard(
                     ui.spacing_mut().item_spacing.x = 6.0;
                     let bank_edit = ui.add(
                         egui::TextEdit::singleline(&mut modern.bank_path_input)
-                            .hint_text("Paste a library path, or drop a sound file...")
+                            .hint_text(LIBRARY_HINT)
                             .margin(egui::Margin::symmetric(10, 4))
                             .min_size(Vec2::new(0.0, tokens::BUTTON_HEIGHT))
                             .vertical_align(egui::Align::Center)
-                            .desired_width(226.0),
+                            .desired_width(PATH_FIELD_W),
                     );
                     let mut load_bank =
                         bank_edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
@@ -380,6 +385,27 @@ fn step_card(ui: &mut Ui, num: &str, done: bool, body: impl FnOnce(&mut Ui)) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_library_hint_fits_its_field() {
+        let ctx = egui::Context::default();
+        let mut width = 0.0;
+        let _ = ctx.run(Default::default(), |ctx| {
+            crate::modern_ui::apply_modern_visuals(ctx);
+        });
+        let _ = ctx.run(Default::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                let font = egui::TextStyle::Body.resolve(ui.style());
+                let galley =
+                    ui.painter()
+                        .layout_no_wrap(LIBRARY_HINT.into(), font, egui::Color32::WHITE);
+                width = galley.size().x;
+            });
+        });
+        // the field's own horizontal margin
+        let room = PATH_FIELD_W - 2.0 * 10.0;
+        assert!(width <= room, "{width} > {room}");
+    }
 
     #[test]
     fn the_audio_step_is_not_done_while_the_output_reports_an_error() {
