@@ -11,6 +11,7 @@ use egui_kittest::{kittest::Queryable, Harness};
 use nord_gui::audio::AudioHandle;
 use nord_gui::library::BackupLibraryState;
 use nord_gui::modern_ui::state::{LayoutMode, SectionTab, SynthSubTab};
+use nord_gui::modern_ui::theme::tokens;
 use nord_gui::modern_ui::{apply_modern_visuals, render_modern_ui, ModernUiState};
 use nord_gui::os_update_panel::OsUpdatePanel;
 use nord_gui::panel::Stage4PanelState;
@@ -566,7 +567,7 @@ fn the_preset_browser_toolbar_is_one_height() {
                 .find(|r| (r.center().y - line).abs() <= TOLERANCE)
                 .unwrap_or_else(|| panic!("{width}: {label} is off the toolbar line"));
             assert!(
-                (r.height() - 26.0).abs() <= TOLERANCE,
+                (r.height() - tokens::TOOLBAR_HEIGHT).abs() <= TOLERANCE,
                 "{width}: {label} {r:?}"
             );
         }

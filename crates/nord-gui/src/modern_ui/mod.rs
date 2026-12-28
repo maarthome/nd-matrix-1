@@ -26,6 +26,7 @@ pub mod persist;
 pub mod preset_undo;
 mod program_mirror;
 mod program_store;
+pub mod screens;
 pub mod shared_prefs;
 mod shell;
 pub mod shortcuts;

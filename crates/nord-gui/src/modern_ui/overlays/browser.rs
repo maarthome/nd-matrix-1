@@ -5,6 +5,7 @@ use super::inspector_layers;
 use super::paint_backdrop;
 use crate::audio::{AudioCommand, AudioHandle, OrganEdit};
 use crate::library::BackupLibraryState;
+use crate::modern_ui::components::{segment, text_field};
 use crate::modern_ui::state::{BrowserScope, ModernUiState, PickTarget};
 use crate::modern_ui::theme::tokens;
 use crate::modern_ui::theme::{
@@ -137,7 +138,7 @@ pub fn render_preset_browser(
                 .inner_margin(egui::Margin::symmetric(12, 9))
                 .show(ui, |ui| {
                     ui.allocate_ui_with_layout(
-                        Vec2::new(win_w - 24.0, 26.0),
+                        Vec2::new(win_w - 24.0, tokens::TOOLBAR_HEIGHT),
                         egui::Layout::left_to_right(egui::Align::Center),
                         |ui| {
                 egui::Frame::NONE
@@ -161,10 +162,10 @@ pub fn render_preset_browser(
                                     Color32::TRANSPARENT
                                 };
                                 let txt = if active { theme::text_primary() } else { TEXT_MUTED };
-                                if ui
-                                    .add_sized(
-                                        [0.0, tokens::TOOLBAR_HEIGHT - 6.0],
-                                        egui::Button::new(
+                                let tab = segment(
+                                    ui,
+                                    0.0,
+                                    egui::Button::new(
                                             egui::RichText::new(lbl)
                                                 .size(10.0)
                                                 .strong()
@@ -173,11 +174,9 @@ pub fn render_preset_browser(
                                         .fill(fill)
                                         .stroke(Stroke::NONE)
                                         .corner_radius(CornerRadius::same(4)),
-                                    )
-                                    .on_hover_cursor(egui::CursorIcon::PointingHand)
-                                    .clicked()
-                                    && modern.browser_scope != sc
-                                {
+                                )
+                                .on_hover_cursor(egui::CursorIcon::PointingHand);
+                                if tab.clicked() && modern.browser_scope != sc {
                                     modern.browser_scope = sc;
                                     bank_idx = 0;
                                     selected_cat = None;
@@ -187,12 +186,11 @@ pub fn render_preset_browser(
                     });
 
                 let search_w = (ui.available_width() - 274.0).max(160.0);
-                ui.add(
+                ui.add(text_field(
                     egui::TextEdit::singleline(&mut modern.browser_query)
                         .hint_text("Search presets, engines, or tags...")
-                        .margin(egui::Margin::symmetric(10, 5))
                         .desired_width(search_w),
-                );
+                ));
 
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if close_icon_button(ui).clicked() {
@@ -495,7 +493,7 @@ pub fn render_preset_browser(
                                                             .color(Color32::from_rgb(9, 11, 16)),
                                                     )
                                                     .fill(ACCENT_PIANO)
-                                                    .min_size(Vec2::new(130.0, 26.0)),
+                                                    .min_size(Vec2::new(130.0, tokens::BUTTON_HEIGHT)),
                                                 )
                                                 .clicked()
                                             {
@@ -564,7 +562,7 @@ pub fn render_preset_browser(
                         ui.add_space(12.0);
                         if ui
                             .add_sized(
-                                [ui.available_width(), 26.0],
+                                [ui.available_width(), tokens::BUTTON_HEIGHT],
                                 egui::Button::new("Duplicate as User Preset"),
                             )
                             .clicked()
@@ -581,7 +579,7 @@ pub fn render_preset_browser(
                             ui.horizontal(|ui| {
                                 ui.spacing_mut().item_spacing.x = 6.0;
                                 if ui
-                                    .add_sized([btn_w, 26.0], egui::Button::new("Edit / Overwrite"))
+                                    .add_sized([btn_w, tokens::BUTTON_HEIGHT], egui::Button::new("Edit / Overwrite"))
                                     .on_hover_cursor(egui::CursorIcon::PointingHand)
                                     .clicked()
                                 {
@@ -593,7 +591,7 @@ pub fn render_preset_browser(
                                 let del_label = if confirming { "Confirm?" } else { "Delete" };
                                 if ui
                                     .add_sized(
-                                        [btn_w, 26.0],
+                                        [btn_w, tokens::BUTTON_HEIGHT],
                                         egui::Button::new(
                                             egui::RichText::new(del_label)
                                                 .size(10.5)
@@ -759,7 +757,7 @@ pub fn render_preset_browser(
                                 |ui| {
                                     if ui
                                         .add_sized(
-                                            [102.0, 26.0],
+                                            [102.0, tokens::BUTTON_HEIGHT],
                                             egui::Button::new(
                                                 egui::RichText::new("Load & Close")
                                                     .size(11.0)

@@ -7,6 +7,7 @@ use super::theme::{
 };
 use super::zones::Section;
 use crate::audio::{AudioCommand, AudioHandle, SynthEdit};
+use crate::modern_ui::components::segment;
 use crate::panel::Stage4PanelState;
 use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 use nord_core::midi::MidiEvent;
@@ -138,10 +139,7 @@ pub fn render_footer(
                                         } else {
                                             TEXT_MUTED
                                         };
-                                        if ui
-                                            .add_sized(
-                                                [46.0, 18.0],
-                                                egui::Button::new(
+                                        if segment(ui, 46.0, egui::Button::new(
                                                     egui::RichText::new(lbl)
                                                         .size(9.5)
                                                         .strong()
@@ -181,10 +179,7 @@ pub fn render_footer(
                                             } else {
                                                 TEXT_MUTED
                                             };
-                                            if ui
-                                                .add_sized(
-                                                    [26.0, 18.0],
-                                                    egui::Button::new(
+                                            if segment(ui, 26.0, egui::Button::new(
                                                         egui::RichText::new(format!("±{st}"))
                                                             .size(9.0)
                                                             .strong()

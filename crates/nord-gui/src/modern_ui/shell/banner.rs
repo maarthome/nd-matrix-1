@@ -1,6 +1,6 @@
 //! "Setup Needed" banner under the top bar.
 
-use crate::modern_ui::theme::{self, ACCENT_ORGAN, ACCENT_PIANO};
+use crate::modern_ui::theme::{self, tokens, ACCENT_ORGAN, ACCENT_PIANO};
 use crate::modern_ui::widgets::close_icon_button;
 use crate::modern_ui::ModernUiState;
 use egui::{Color32, CornerRadius, Stroke, Vec2};
@@ -82,7 +82,7 @@ pub(in crate::modern_ui) fn render_setup_banner(
                         }
                         if ui
                             .add_sized(
-                                [118.0, 22.0],
+                                [118.0, tokens::BUTTON_HEIGHT],
                                 egui::Button::new(
                                     egui::RichText::new("Open Quick Setup")
                                         .size(10.5)

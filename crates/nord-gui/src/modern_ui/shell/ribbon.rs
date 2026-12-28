@@ -1,6 +1,7 @@
 //! The ribbon under the top bar: morph sources, then Live, Scene, Split and Transpose.
 
 use crate::audio::{AudioCommand, AudioHandle, ProgramEdit};
+use crate::modern_ui::components::segment;
 use crate::modern_ui::theme::tokens;
 use crate::modern_ui::theme::{self, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_WARN, TEXT_MUTED};
 use crate::modern_ui::widgets::{chip_button, morph_capsule_pill};
@@ -223,18 +224,18 @@ fn performance_group(
                         } else {
                             TEXT_MUTED
                         };
-                        if ui
-                            .add_sized(
-                                [20.0, 18.0],
-                                egui::Button::new(
-                                    egui::RichText::new(lbl).size(10.0).strong().color(txt),
-                                )
-                                .fill(fill)
-                                .stroke(Stroke::NONE)
-                                .corner_radius(CornerRadius::same(4)),
+                        if segment(
+                            ui,
+                            20.0,
+                            egui::Button::new(
+                                egui::RichText::new(lbl).size(10.0).strong().color(txt),
                             )
-                            .on_hover_text(format!("Layer Scene {lbl}"))
-                            .clicked()
+                            .fill(fill)
+                            .stroke(Stroke::NONE)
+                            .corner_radius(CornerRadius::same(4)),
+                        )
+                        .on_hover_text(format!("Layer Scene {lbl}"))
+                        .clicked()
                         {
                             modern.show_scene(state, is_ii);
                             audio.send_command(AudioCommand::Program(ProgramEdit::LayerScene2(

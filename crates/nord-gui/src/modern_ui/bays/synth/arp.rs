@@ -3,6 +3,7 @@
 use crate::audio::{AudioCommand, AudioHandle, SynthEdit, SynthParam, SynthTarget};
 use crate::modern_ui::arp_pattern::ArpPattern;
 use crate::modern_ui::bays::sub_panel;
+use crate::modern_ui::components::{classify, Class};
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::synth_view::SynthView;
 use crate::modern_ui::theme::{dim_accent, ACCENT_SYNTH, BG_INSET, BORDER_SUBTLE, TEXT_MUTED};
@@ -123,7 +124,9 @@ fn pattern_rows(ui: &mut Ui, pattern: &mut ArpPattern, layer: usize, audio: &Aud
                 .stroke(Stroke::new(1.0_f32, stroke))
                 .corner_radius(CornerRadius::same(3))
                 .min_size(egui::vec2(14.0, 22.0));
-            if ui.add_enabled(in_len, cell).clicked() {
+            let cell = ui.add_enabled(in_len, cell);
+            classify(ui, &cell, Class::Chip);
+            if cell.clicked() {
                 edits = pattern.cycle_step(i);
             }
         }

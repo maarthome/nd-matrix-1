@@ -1,6 +1,6 @@
 //! The small controls under a layer column: KB zones, pedal and routing flags, octave.
 
-use super::{name_button, tag};
+use super::{classify, name_button, tag, Class};
 use crate::modern_ui::theme::{self, dim_accent, tokens, TEXT_MUTED};
 use egui::{Color32, CornerRadius, Stroke, Ui};
 
@@ -34,6 +34,7 @@ impl ZoneButtons {
                         ui.allocate_exact_size(tokens::ZONE_BUTTON, egui::Sense::click());
                     let zone = format!("Zone {}", z + 1);
                     name_button(ui, &resp, &zone, Some(on));
+                    classify(ui, &resp, Class::Mini);
                     tag(ui, &resp, id);
                     let resp = resp
                         .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -93,6 +94,7 @@ impl PedalFlags {
                     let (rect, resp) =
                         ui.allocate_exact_size(tokens::FLAG_BUTTON, egui::Sense::click());
                     name_button(ui, &resp, lbl, Some(active));
+                    classify(ui, &resp, Class::Mini);
                     tag(ui, &resp, id);
                     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
                     let fill = if active {
@@ -166,6 +168,7 @@ impl OctaveStepper {
                         )
                         .on_hover_cursor(egui::CursorIcon::PointingHand);
                     tag(ui, &resp, id);
+                    classify(ui, &resp, Class::Segment);
                     resp.clicked()
                 };
                 if step(ui, "-") {

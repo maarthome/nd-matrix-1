@@ -59,12 +59,29 @@ pub enum SectionTab {
     Effects,
 }
 
+impl SectionTab {
+    pub const ALL: [SectionTab; 4] = [
+        SectionTab::Organ,
+        SectionTab::Piano,
+        SectionTab::Synth,
+        SectionTab::Effects,
+    ];
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SynthSubTab {
     #[default]
     OscFilter,
     EnvLfo,
     ArpGate,
+}
+
+impl SynthSubTab {
+    pub const ALL: [SynthSubTab; 3] = [
+        SynthSubTab::OscFilter,
+        SynthSubTab::EnvLfo,
+        SynthSubTab::ArpGate,
+    ];
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -81,6 +98,15 @@ pub enum BrowserScope {
     Organ,
     Piano,
     Synth,
+}
+
+impl BrowserScope {
+    pub const ALL: [BrowserScope; 4] = [
+        BrowserScope::All,
+        BrowserScope::Organ,
+        BrowserScope::Piano,
+        BrowserScope::Synth,
+    ];
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

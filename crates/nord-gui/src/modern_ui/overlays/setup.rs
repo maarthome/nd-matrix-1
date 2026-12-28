@@ -3,7 +3,9 @@
 use super::{apply_firmware_path, apply_primary_bank_path, paint_backdrop};
 use crate::audio::{audio_devices, AudioHandle};
 use crate::library::BackupLibraryState;
+use crate::modern_ui::components::text_field;
 use crate::modern_ui::state::{ModernUiState, PickTarget};
+use crate::modern_ui::theme::tokens;
 use crate::modern_ui::theme::{self, dim_accent, ACCENT_FX, ACCENT_PIANO, TEXT_MUTED};
 use crate::modern_ui::widgets::{close_icon_button, gradient_primary_button, m1_badge};
 use crate::os_update_panel::OsUpdatePanel;
@@ -108,10 +110,10 @@ pub fn render_setup_wizard(
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 6.0;
                     let fw_edit = ui.add(
-                        egui::TextEdit::singleline(&mut modern.firmware_path_input)
+                        text_field(egui::TextEdit::singleline(&mut modern.firmware_path_input)
                             .hint_text("Paste path or drop OS updater file...")
-                            .margin(egui::Margin::symmetric(10, 6))
-                            .desired_width(226.0),
+
+                            .desired_width(240.0)),
                     );
                     let mut load_fw =
                         fw_edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
@@ -137,7 +139,7 @@ pub fn render_setup_wizard(
                         } else {
                             "Select File..."
                         };
-                        if gradient_primary_button(ui, lbl, 102.0, 26.0).clicked() {
+                        if gradient_primary_button(ui, lbl, 102.0, tokens::BUTTON_HEIGHT).clicked() {
                             modern.start_file_pick(PickTarget::Firmware);
                         }
                     });
@@ -180,10 +182,10 @@ pub fn render_setup_wizard(
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 6.0;
                     let bank_edit = ui.add(
-                        egui::TextEdit::singleline(&mut modern.bank_path_input)
+                        text_field(egui::TextEdit::singleline(&mut modern.bank_path_input)
                             .hint_text("Paste path or drop .ns4b Sound Bank...")
-                            .margin(egui::Margin::symmetric(10, 6))
-                            .desired_width(226.0),
+
+                            .desired_width(240.0)),
                     );
                     let mut load_bank =
                         bank_edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
@@ -215,7 +217,7 @@ pub fn render_setup_wizard(
                                 .size(10.5)
                                 .color(theme::text_primary()),
                             )
-                            .min_size(Vec2::new(102.0, 26.0))
+                            .min_size(Vec2::new(102.0, tokens::BUTTON_HEIGHT))
                             .fill(theme::bg_surface_2())
                             .stroke(Stroke::new(1.0_f32, theme::border_strong()))
                             .corner_radius(CornerRadius::same(5)),
@@ -266,7 +268,9 @@ pub fn render_setup_wizard(
                                 .size(10.5)
                                 .color(TEXT_MUTED),
                         )
-                        .frame(false),
+                        .fill(egui::Color32::TRANSPARENT)
+                        .stroke(Stroke::NONE)
+                        .min_size(Vec2::new(0.0, tokens::BUTTON_HEIGHT)),
                     )
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
                     .clicked()
@@ -275,7 +279,7 @@ pub fn render_setup_wizard(
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.add_enabled_ui(fw_ok, |ui| {
-                        if gradient_primary_button(ui, "Start Playing", 120.0, 28.0).clicked() {
+                        if gradient_primary_button(ui, "Start Playing", 120.0, tokens::BUTTON_HEIGHT).clicked() {
                             open = false;
                         }
                     });
@@ -287,7 +291,7 @@ pub fn render_setup_wizard(
 
 fn secondary_setup_btn(ui: &mut Ui, label: &str, width: f32) -> egui::Response {
     ui.add_sized(
-        [width, 26.0],
+        [width, tokens::BUTTON_HEIGHT],
         egui::Button::new(
             egui::RichText::new(label)
                 .size(10.5)

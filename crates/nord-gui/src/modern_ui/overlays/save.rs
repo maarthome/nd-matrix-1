@@ -3,8 +3,10 @@
 use super::paint_backdrop;
 use crate::audio::AudioHandle;
 use crate::library::BackupLibraryState;
+use crate::modern_ui::components::text_field;
 use crate::modern_ui::program_store;
 use crate::modern_ui::state::ModernUiState;
+use crate::modern_ui::theme::tokens;
 use crate::modern_ui::theme::{self, ACCENT_PIANO, TEXT_MUTED};
 use crate::modern_ui::widgets::{close_icon_button, gradient_primary_button, modern_select};
 use crate::panel::Stage4PanelState;
@@ -59,10 +61,10 @@ pub fn render_save_modal(
                     .color(TEXT_MUTED),
             );
             ui.add(
-                egui::TextEdit::singleline(&mut modern.save_name)
+                text_field(egui::TextEdit::singleline(&mut modern.save_name)
                     .hint_text("e.g. Velvet Grand & Analog Pad")
-                    .margin(egui::Margin::symmetric(10, 6))
-                    .desired_width(f32::INFINITY),
+
+                    .desired_width(f32::INFINITY)),
             );
             ui.add_space(4.0);
             ui.horizontal(|ui| {
@@ -155,7 +157,7 @@ pub fn render_save_modal(
             ui.horizontal(|ui| {
                 if ui
                     .add_sized(
-                        [76.0, 26.0],
+                        [76.0, tokens::BUTTON_HEIGHT],
                         egui::Button::new(
                             egui::RichText::new("Cancel")
                                 .size(10.5)
@@ -177,7 +179,7 @@ pub fn render_save_modal(
                         } else {
                             format!("Update {target_id}")
                         };
-                        if gradient_primary_button(ui, &save_lbl, 126.0, 26.0).clicked() {
+                        if gradient_primary_button(ui, &save_lbl, 126.0, tokens::BUTTON_HEIGHT).clicked() {
                             if modern.save_overwrite_sound {
                                 if let Some(name) = modern.overwrite_user_preset(
                                     &target_id,
@@ -203,7 +205,7 @@ pub fn render_save_modal(
                         }
                         if ui
                             .add_sized(
-                                [96.0, 26.0],
+                                [96.0, tokens::BUTTON_HEIGHT],
                                 egui::Button::new(
                                     egui::RichText::new("Save as New")
                                         .size(10.5)
@@ -227,7 +229,7 @@ pub fn render_save_modal(
                             program_store::request(modern, &id, state, audio, library);
                             open = false;
                         }
-                    } else if gradient_primary_button(ui, "Save as New Preset", 136.0, 26.0)
+                    } else if gradient_primary_button(ui, "Save as New Preset", 136.0, tokens::BUTTON_HEIGHT)
                         .clicked()
                     {
                         let id = modern.save_new_user_preset(
