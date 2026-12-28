@@ -522,6 +522,7 @@ A Unison partner voice is louder in one channel. The weaker channel over the str
 | Case | Ratio | Tag |
 |---|---|---|
 | Analog (not SUPER or MULTI) and Wavetable, firmware weights (default) | `tan(pi / 8) = 0.41421` | VERIFIED ([synth-unison-pan-lle](../research/synth-unison-pan-lle.md)) |
-| SUPER and MULTI, Samples, FM copies, `--legacy-synth-unison-weights` | `0.43` | EMPIRICAL (hardware video) |
+| `SuperSaw` without a firmware wave stage (legacy switches), Samples, FM copies, `--legacy-synth-unison-weights` | `0.43` | EMPIRICAL (hardware video) |
+| SUPER and MULTI on their firmware wave stage (default with the OS update file) | no partner voices, the Unison lane words | VERIFIED words ([synth-stage-unison](../research/synth-stage-unison.md)) |
 
 The pan is constant power, so the two gains of a voice on the firmware path are `cos(pi / 8)` and `sin(pi / 8)`.

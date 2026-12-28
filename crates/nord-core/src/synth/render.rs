@@ -1269,9 +1269,10 @@ impl SynthLayer {
 }
 
 /// Weak over strong channel of a Unison partner voice. `fw_weights` is true on the firmware
-/// weights path (Analog and Wavetable). Analog SUPER and MULTI (`SuperSaw`) read equal channels on
-/// the full machine, not this pan, and keep the older ratio (`synth-unison-pan-lle.md`). The
-/// waveform means that only in Analog mode: a Wavetable layer may still carry it after a live
+/// weights path (Analog and Wavetable). Analog SUPER and MULTI (`SuperSaw`) have no partner voices
+/// on the machine: their firmware wave stage mixes the lanes and never reaches this pan
+/// (`synth-stage-unison.md`). Where no stage plays them they keep the older ratio. The waveform
+/// means SUPER or MULTI only in Analog mode: a Wavetable layer may still carry it after a live
 /// switch from SUPER.
 fn unison_weak_gain(fw_weights: bool, mode: SynthOscMode, waveform: VaWaveform) -> f32 {
     let super_or_multi = mode == SynthOscMode::Analog && waveform == VaWaveform::SuperSaw;
@@ -1329,8 +1330,8 @@ mod tests {
         (l.min(r) / l.max(r), l > r)
     }
 
-    /// SUPER and MULTI (both `SuperSaw` in Analog mode) keep 0.43; every other Analog waveform and
-    /// every Wavetable layer takes the firmware ratio, also with `SuperSaw` left on it.
+    /// The VA stand-in of SUPER and MULTI (`SuperSaw` in Analog mode) keeps 0.43; every
+    /// other Analog waveform and every Wavetable layer takes the firmware ratio, also with `SuperSaw` left on it.
     #[test]
     fn super_and_multi_keep_the_old_pan_and_wavetable_takes_the_firmware_one() {
         use crate::synth_tables::UNISON_FW_WEAK_CHANNEL_GAIN as FW;

@@ -21,7 +21,7 @@ Default behaviour follows the firmware where it can be read.
 - [ ] D22 clip guard (the clips are on the owner's computer)
 
 ## Out of Scope
-Unison on SUPER and MULTI, Samples and the FM copies.
+Unison on SUPER and MULTI (already ported: stage Unison, D1666), Samples and the FM copies.
 
 ## Summary of Changes
 `UNISON_FW_WEAK_CHANNEL_GAIN` on the firmware-weights path; `tools/synth_unison_pan_lle.py`; `docs/research/synth-unison-pan-lle.md`.
