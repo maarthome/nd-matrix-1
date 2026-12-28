@@ -67,6 +67,7 @@ mod organ_modes;
 mod organ_morph;
 mod organ_trigger;
 mod output_routing;
+mod panel_store;
 mod pedal_assign;
 mod pedal_jack;
 mod pedal_panel;
@@ -336,6 +337,8 @@ pub struct Stage4Engine {
     /// Opt-in (`--program-fx-global`): a loaded program sets [`Stage4Engine::fx_sharing`] from its
     /// GLOBAL effect flags (`cbin::program_flags`). Set with `set_program_fx_global`.
     pub program_fx_global: bool,
+    /// The loaded program's panel settings, for STORE (`panel_store.rs`).
+    panel_baseline: panel_store::PanelBaseline,
     /// Opt-in (`--program-performance`): a loaded program sets the pitch stick routing and Synth
     /// ranges and the Synth KB Hold (`cbin::program_perf`). Set with `set_program_performance`.
     pub program_performance: bool,
@@ -505,6 +508,7 @@ impl Stage4Engine {
             appendix_midi_cc: false,
             appendix_tune: Default::default(),
             program_fx_global: false,
+            panel_baseline: Default::default(),
             program_performance: false,
             program_kb_hold: true,
             program_extern: true,

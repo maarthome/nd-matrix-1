@@ -201,6 +201,7 @@ impl Stage4Engine {
         self.apply_program_globals();
         self.apply_program_performance();
         self.install_scene_masks();
+        self.note_panel_load(prog);
     }
 
     fn install_scene_masks(&mut self) {

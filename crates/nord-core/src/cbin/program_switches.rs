@@ -22,7 +22,7 @@ const KBD_SYNC_BIT: usize = 43;
 
 /// Writes `width` bits at `at` unless they already decode to `value` under `limit` (a stored
 /// value past the list, which the reader clamps, is kept).
-fn put(
+pub(super) fn put(
     payload: &mut [u8],
     at: usize,
     width: usize,
@@ -39,12 +39,38 @@ fn put(
     w.write_bits(value.min(limit), width)
 }
 
+type Put = fn(&mut [u8], usize, usize, u32, u32) -> Result<(), CbinError>;
+
+/// [`put`] without the check: always writes.
+pub(super) fn put_always(
+    payload: &mut [u8],
+    at: usize,
+    width: usize,
+    value: u32,
+    limit: u32,
+) -> Result<(), CbinError> {
+    let mut w = BitWriter::new(payload);
+    w.set_bit_pos(at)?;
+    w.write_bits(value.min(limit), width)
+}
+
 impl ProgramDecoded {
     /// Writes the stored switches of `self` into `file` and refreshes the checksum when a bit
     /// changes.
     pub fn write_stored_switches(&self, file: &mut CbinFile) -> Result<(), CbinError> {
         let mut payload = file.payload.clone();
-        let p = payload.as_mut_slice();
+        self.put_stored_switches(&mut payload, put)?;
+        if payload != file.payload {
+            file.payload = payload;
+            file.refresh_checksum();
+        }
+        Ok(())
+    }
+
+    /// Writes the switches into an 820-byte program payload with `put`: [`put`] leaves a field
+    /// that already decodes to the value, [`put_always`] writes it (the encoder, whose writes are
+    /// recorded as fields).
+    pub(super) fn put_stored_switches(&self, p: &mut [u8], put: Put) -> Result<(), CbinError> {
         let g = &self.global;
         let on = |p: &mut [u8], byte: usize, bit: usize, v: bool| {
             put(p, byte * 8 + bit, 1, u32::from(v), 1)
@@ -103,10 +129,6 @@ impl ProgramDecoded {
                     write_deltas(&mut w, layer.cc_value_morph[i], 7, 127)?;
                 }
             }
-        }
-        if payload != file.payload {
-            file.payload = payload;
-            file.refresh_checksum();
         }
         Ok(())
     }

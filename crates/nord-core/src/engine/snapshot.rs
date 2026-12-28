@@ -32,6 +32,9 @@ pub struct ProgramState {
     pub(super) extern_velocity: [AuxVelocityCurve; 3],
     pub(super) extern_devices: [ExternDevices; 3],
     pub(super) aux_kb: AuxKb,
+    /// Synth SUSTPED of layers A, B, C.
+    pub(super) sustain: [bool; 3],
+    pub(super) panel_baseline: super::panel_store::PanelBaseline,
     pub(super) split_active: [bool; 3],
     pub(super) transpose: i8,
     pub(super) stored_transpose: i8,
@@ -149,6 +152,8 @@ impl Stage4Engine {
             extern_velocity: self.extern_menu.velocity,
             extern_devices: self.extern_menu.devices,
             aux_kb: self.aux_kb,
+            sustain: std::array::from_fn(|i| self.pedals.sustped[4 + i]),
+            panel_baseline: self.panel_baseline,
             split_active: self.routing.split_active,
             transpose: self.transpose,
             stored_transpose: self.stored_transpose,
@@ -224,6 +229,20 @@ impl Stage4Engine {
             self.pedals.pstick = s.pstick;
             self.pedals.pstick_range = s.pstick_range;
             self.refresh_pedal_routing();
+        }
+        if self.synth_sustain_program {
+            self.pedals.sustped[4..7].copy_from_slice(&s.sustain);
+            self.release_unsustained_synth_notes();
+        }
+        // What a run switch keeps from the panel is not a change of the restored program.
+        self.panel_baseline = s.panel_baseline;
+        if !self.synth_sustain_program {
+            self.panel_baseline.shown.sustain = std::array::from_fn(|i| self.pedals.sustped[4 + i]);
+        }
+        if !self.program_performance {
+            self.panel_baseline.shown.pstick = self.pedals.pstick;
+            self.panel_baseline.shown.synth_range =
+                std::array::from_fn(|i| self.pedals.pstick_range[4 + i]);
         }
         self.master_clock.bpm = s.tempo_bpm;
         self.clock_kbd_sync = s.clock_kbd_sync;
