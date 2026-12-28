@@ -6,6 +6,7 @@ mod output;
 use super::program::step_program;
 use crate::audio::{AudioCommand, AudioHandle, ProgramEdit};
 use crate::library::BackupLibraryState;
+use crate::modern_ui::theme::tokens;
 use crate::modern_ui::theme::{self, ACCENT_PIANO, TEXT_MUTED};
 use crate::modern_ui::widgets::*;
 use crate::modern_ui::{overlays, ModernUiState};
@@ -32,6 +33,7 @@ pub(in crate::modern_ui) fn render_top_bar(
     let right_edge = ui.max_rect().right();
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = Vec2::new(5.0, 6.0);
+        ui.set_row_height(tokens::BAR_HEIGHT);
         program_group(ui, state, modern, audio, library, now);
 
         // Frames do not wrap on their own: start a new row when the next group would not fit.

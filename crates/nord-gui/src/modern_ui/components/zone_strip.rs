@@ -152,6 +152,8 @@ impl OctaveStepper {
             egui::Layout::left_to_right(egui::Align::Center),
             |ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
+                // no padding: `-` and `+` are one size whatever their glyph
+                ui.spacing_mut().button_padding = egui::Vec2::ZERO;
                 let step = |ui: &mut Ui, text: &str| {
                     let resp = ui
                         .add_sized(

@@ -2,6 +2,7 @@
 
 use crate::audio::{AudioCommand, AudioHandle, ProgramEdit};
 use crate::modern_ui::shell::program::tap_tempo;
+use crate::modern_ui::theme::tokens;
 use crate::modern_ui::theme::{self, ACCENT_PIANO, TEXT_MUTED};
 use crate::modern_ui::{shortcuts, LayoutMode, ModernUiState};
 use crate::panel::Stage4PanelState;
@@ -29,6 +30,9 @@ impl ModernUiState {
     }
 }
 
+/// Content height of a framed bar group: with the 1 pt border it is as high as a bar button.
+const GROUP_CONTENT: f32 = tokens::BAR_HEIGHT - 2.0;
+
 pub(super) fn clock_group(
     ui: &mut Ui,
     state: &mut Stage4PanelState,
@@ -41,11 +45,12 @@ pub(super) fn clock_group(
         .fill(theme::bg_inset())
         .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
         .corner_radius(CornerRadius::same(6))
-        .inner_margin(egui::Margin::symmetric(6, 2))
+        .inner_margin(egui::Margin::symmetric(6, 0))
         .show(ui, |ui| {
-            ui.set_height(20.0);
+            ui.set_height(GROUP_CONTENT);
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
+                ui.spacing_mut().button_padding.y = 0.0;
                 // Same place and width as "CLK", so the bar does not move (manual p.40).
                 if modern.external_clock(now) {
                     ui.label(
@@ -136,11 +141,12 @@ pub(super) fn layout_group(ui: &mut Ui, modern: &mut ModernUiState) {
         .fill(theme::bg_inset())
         .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
         .corner_radius(CornerRadius::same(6))
-        .inner_margin(egui::Margin::same(2))
+        .inner_margin(egui::Margin::symmetric(2, 0))
         .show(ui, |ui| {
-            ui.set_height(20.0);
+            ui.set_height(GROUP_CONTENT);
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 2.0;
+                ui.spacing_mut().button_padding.y = 0.0;
                 for (lbl, mode, tip) in [
                     (
                         "Auto",
@@ -202,10 +208,11 @@ pub(super) fn scale_group(ui: &mut Ui, modern: &mut ModernUiState) {
         .fill(theme::bg_inset())
         .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
         .corner_radius(CornerRadius::same(6))
-        .inner_margin(egui::Margin::symmetric(4, 2))
+        .inner_margin(egui::Margin::symmetric(4, 0))
         .show(ui, |ui| {
-            ui.set_height(20.0);
+            ui.set_height(GROUP_CONTENT);
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                ui.spacing_mut().button_padding.y = 0.0;
                 ui.spacing_mut().item_spacing.x = 3.0;
                 if ui
                     .add_sized(

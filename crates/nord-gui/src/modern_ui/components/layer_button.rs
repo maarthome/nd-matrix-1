@@ -38,6 +38,8 @@ impl LayerButton<'_> {
         } else {
             TEXT_MUTED
         };
+        // no padding: with the theme's the button grows past its token and off its column
+        let padding = std::mem::take(&mut ui.spacing_mut().button_padding);
         let resp = ui
             .add_sized(
                 tokens::LAYER_LETTER,
@@ -52,6 +54,7 @@ impl LayerButton<'_> {
                 .corner_radius(CornerRadius::same(tokens::R_SLOT)),
             )
             .on_hover_cursor(egui::CursorIcon::PointingHand);
+        ui.spacing_mut().button_padding = padding;
         tag(ui, &resp, id);
         Shown::clicked(resp)
     }

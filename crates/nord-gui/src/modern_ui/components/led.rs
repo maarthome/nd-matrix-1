@@ -1,7 +1,7 @@
 //! Status LED dot.
 
 use crate::modern_ui::theme::dim_accent;
-use crate::modern_ui::theme::tokens;
+use crate::modern_ui::theme::{self, tokens};
 use egui::{Color32, Sense, Ui, Vec2};
 
 /// Status LED of an effect or morph card header.
@@ -16,7 +16,15 @@ impl LedDot {
         let LedDot { on, accent } = self;
         let (rect, _) = ui.allocate_exact_size(Vec2::splat(tokens::LED_BOX), Sense::hover());
         let c = rect.center();
-        let fill = if on { accent } else { tokens::LED_OFF };
+        let fill = if on {
+            accent
+        } else {
+            if theme::is_light_mode() {
+                theme::border_strong()
+            } else {
+                tokens::LED_OFF
+            }
+        };
         if on {
             ui.painter().circle_filled(c, 4.0, dim_accent(accent, 55));
         }

@@ -25,7 +25,7 @@ pub(in crate::modern_ui) fn render_setup_banner(
             egui::Frame::NONE
                 .fill(banner_fill)
                 .stroke(Stroke::new(1.0_f32, Color32::from_rgb(165, 108, 22)))
-                .inner_margin(egui::Margin::symmetric(12, 5)),
+                .inner_margin(egui::Margin::symmetric(10, 5)),
         )
         .show(ctx, |ui| {
             ui.allocate_ui_with_layout(

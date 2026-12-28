@@ -27,8 +27,8 @@ organ.model	bays/organ.rs	("B3 Bass", OrganModel::B3, true),
 organ.model_leds	bays/organ.rs	let act = ovs[of].model == m && ovs[of].b3_bass == bass;
 organ.preset	bays/organ.rs	OrganEdit::DrawbarLive(false)
 organ.vibrato_selector	bays/organ.rs	("V1", ScannerMode::V1),
-organ.vibrato_on.a	bays/organ.rs	chip_button(ui, "A", ovs[0].scanner_on
-organ.vibrato_on.b	bays/organ.rs	chip_button(ui, "B", ovs[1].scanner_on
+organ.vibrato_on.a	bays/organ.rs	chip_button(ui, lbl, ovs[layer].scanner_on
+organ.vibrato_on.b	bays/organ.rs	chip_button(ui, lbl, ovs[layer].scanner_on
 organ.perc_poly	bays/organ.rs	OrganEdit::PercPoly(
 rotary.stop_mode	bays/organ_rotary.rs	chip_button(ui, "Stop Mode"
 rotary.stop_angle	bays/organ_rotary.rs	OrganEdit::RotaryStopAngle(angle)
@@ -57,10 +57,10 @@ organ.drawbar.8	bays/organ.rs	drawbar_slider(ui, bar, foot, *is_w, 58.0, leds)
 organ.drawbar_ladder.8	components/drawbar.rs	ladders::drawbar_ladder(p, rect, leds);
 organ.drawbar.9	bays/organ.rs	drawbar_slider(ui, bar, foot, *is_w, 58.0, leds)
 organ.drawbar_ladder.9	components/drawbar.rs	ladders::drawbar_ladder(p, rect, leds);
-organ.perc_on	bays/organ.rs	chip_button(ui, "On", ovs[of].perc_on
-organ.perc_volume	bays/organ.rs	chip_button(ui, "Soft", ovs[of].perc_soft
-organ.perc_decay	bays/organ.rs	chip_button(ui, "Fast", ovs[of].perc_fast
-organ.perc_third	bays/organ.rs	chip_button(ui, "3rd", ovs[of].perc_third
+organ.perc_on	bays/organ.rs	("On", &mut ovs[of].perc_on)
+organ.perc_volume	bays/organ.rs	("Soft", &mut ovs[of].perc_soft)
+organ.perc_decay	bays/organ.rs	("Fast", &mut ovs[of].perc_fast)
+organ.perc_third	bays/organ.rs	("3rd", &mut ovs[of].perc_third)
 piano.on	bays/piano.rs	power_button(ui, &mut section_on, ACCENT_PIANO)
 piano.solo	bays/piano.rs	super::apply_solo(state, audio, Section::Piano);
 piano.fx_focus_led	bays/piano.rs	chip_button(ui, "FX", state.fx_focus == 1, ACCENT_FX)
@@ -173,7 +173,7 @@ amp.bass	bays/effects.rs	units::eq_knob(ui, "Low", &mut c.bass)
 amp.mid	bays/effects.rs	units::eq_knob(ui, "Mid", &mut c.mid)
 amp.mid_freq	bays/effects.rs	units::freq_knob(ui, c, morph)
 amp.treble	bays/effects.rs	units::eq_knob(ui, "High", &mut c.treble)
-amp.res	bays/effects.rs	ui, "Res", &mut c.res
+amp.res	bays/effects.rs	&mut c.res,
 amp.filter	bays/effects_units.rs	("LP 24", AmpCabinet::LpFilter)
 amp.to_rotary	bays/effects_units.rs	("TO ROTARY", AmpCabinet::ToRotary)
 comp.on	bays/effects.rs	if chip_button(ui, "COMP", c.comp_on, ACCENT_FX).clicked() {

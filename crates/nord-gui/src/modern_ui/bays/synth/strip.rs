@@ -6,6 +6,7 @@ use crate::modern_ui::bays::{layer_controls, zone_and_flags_strip};
 use crate::modern_ui::ladders::Lane;
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::synth_view::SynthView;
+use crate::modern_ui::theme::tokens;
 use crate::modern_ui::theme::ACCENT_SYNTH;
 use crate::modern_ui::zones::Section;
 use crate::panel::Stage4PanelState;
@@ -21,7 +22,7 @@ pub(super) fn show(
 ) {
     // Left Layer Strip (A/B/C)
     ui.vertical(|ui| {
-        ui.set_width(72.0);
+        ui.set_width(tokens::STRIP_COLUMN);
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 3.0;
             for (idx, (lbl, act, lvl)) in [

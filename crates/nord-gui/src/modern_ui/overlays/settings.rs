@@ -60,6 +60,7 @@ pub fn render_settings_drawer(
                 .inner_margin(egui::Margin::same(0)),
         )
         .show(ctx, |ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
             // 1. Header Bar
             egui::Frame::NONE
                 .fill(theme::bg_header())
@@ -76,7 +77,7 @@ pub fn render_settings_drawer(
                         egui::Layout::left_to_right(egui::Align::Center),
                         |ui| {
                             ui.label(
-                                egui::RichText::new("ND Matrix 1 — Settings & Engine Menus")
+                                egui::RichText::new("ND Matrix 1 Settings & Engine Menus")
                                     .size(12.5)
                                     .strong()
                                     .color(theme::text_primary()),

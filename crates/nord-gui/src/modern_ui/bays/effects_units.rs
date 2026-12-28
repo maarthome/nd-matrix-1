@@ -4,7 +4,7 @@
 //!
 //! Every control edits the [`ChainUi`] it is given; `effects.rs` sends what changed.
 
-use crate::modern_ui::theme::ACCENT_FX;
+use crate::modern_ui::theme::{tokens, ACCENT_FX};
 use crate::modern_ui::widgets::{arc_knob, arc_knob_shown, chip_button, modern_select};
 use crate::panel::ui_state::fx::{ChainUi, DELAY_FX, MST_LABELS};
 use egui::Ui;
@@ -77,7 +77,7 @@ pub(super) fn tempo_knob(ui: &mut Ui, c: &mut ChainUi, morph: bool) {
                 format!("{ms:.0}ms")
             }
         },
-        24.0,
+        tokens::KNOB_SMALL,
         morph,
     );
 }
@@ -93,7 +93,7 @@ pub(super) fn mod1_rate_knob(ui: &mut Ui, c: &mut ChainUi, morph: bool) {
         (0.1, 10.0, 2.0),
         ("Hz", shown),
         ACCENT_FX,
-        24.0,
+        tokens::KNOB_SMALL,
         morph,
     );
 }
@@ -111,7 +111,7 @@ pub(super) fn drive_knob(ui: &mut Ui, c: &mut ChainUi, morph: bool) -> bool {
             0.0,
             "%",
             ACCENT_FX,
-            20.0,
+            tokens::KNOB_SMALL,
             morph,
         )
     });
@@ -146,7 +146,7 @@ pub(super) fn freq_knob(ui: &mut Ui, c: &mut ChainUi, morph: bool) -> bool {
                 format!("{hz:.0}Hz")
             }
         },
-        20.0,
+        tokens::KNOB_SMALL,
         morph,
     )
 }
@@ -155,7 +155,16 @@ pub(super) fn freq_knob(ui: &mut Ui, c: &mut ChainUi, morph: bool) -> bool {
 /// (`-60..=60`, `docs/research/arm-edit-params.csv`).
 pub(super) fn eq_knob(ui: &mut Ui, label: &str, db: &mut f32) -> bool {
     let turned = arc_knob(
-        ui, label, db, -15.0, 15.0, 0.0, "dB", ACCENT_FX, 20.0, false,
+        ui,
+        label,
+        db,
+        -15.0,
+        15.0,
+        0.0,
+        "dB",
+        ACCENT_FX,
+        tokens::KNOB_SMALL,
+        false,
     );
     if turned {
         *db = (*db * 4.0).round() / 4.0;
