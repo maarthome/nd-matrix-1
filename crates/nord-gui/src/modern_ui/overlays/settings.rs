@@ -1023,12 +1023,11 @@ fn status_toggle_pill(ui: &mut Ui, on: bool) -> bool {
     resp.clicked()
 }
 
-/// Sleek custom horizontal UI Scale slider (`0.85..=1.40`, 5% steps).
+/// Sleek custom horizontal UI Scale slider (`shortcuts::SCALE_RANGE`, 5% steps).
 /// Stages the drag value while dragging and commits on release/click so rescaling the window
 /// never shifts the slider underneath the cursor mid-drag.
 fn modern_scale_slider(ui: &mut Ui, scale: &mut f32) {
-    let min_v = 0.85_f32;
-    let max_v = 1.40_f32;
+    let (min_v, max_v) = crate::modern_ui::shortcuts::SCALE_RANGE;
     let drag_id = egui::Id::new("ndm1_ui_scale_drag_preview");
     let staged: Option<f32> = ui.ctx().data(|d| d.get_temp::<f32>(drag_id));
     let display_v = staged.unwrap_or(*scale).clamp(min_v, max_v);
@@ -1037,7 +1036,9 @@ fn modern_scale_slider(ui: &mut Ui, scale: &mut f32) {
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(144.0, 22.0), Sense::click_and_drag());
     let resp = resp
         .on_hover_cursor(egui::CursorIcon::PointingHand)
-        .on_hover_text("Drag or click to set UI scale (applies on release)");
+        .on_hover_text(
+            "Drag or click to set UI scale (applies on release). Sizes above 140% apply as far as the window allows",
+        );
 
     let compute_val = |pos_x: f32| -> f32 {
         let pad = 7.0;
