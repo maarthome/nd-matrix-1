@@ -63,7 +63,6 @@ pub fn render_modern_ui(
     library: &mut BackupLibraryState,
     os_update: &mut OsUpdatePanel,
 ) {
-    overlays::show_loaded_firmware(modern, os_update);
     ctx.set_zoom_factor(
         modern
             .ui_scale

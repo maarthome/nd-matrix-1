@@ -32,17 +32,14 @@ use egui::Color32;
 use std::path::Path;
 use std::time::Duration;
 
-/// Fills the empty firmware path field with the file in effect (issue #1779). The field is restored
-/// from `modern_ui.json`, but the file can come from the shared firmware setting
-/// (`ns4 firmware set`, another host) or `NS4_WAVE_TABLES`, which that file does not hold.
-///
-/// Not while a dialog with the field is open: it would refill a field the user just cleared.
-pub(crate) fn show_loaded_firmware(modern: &mut ModernUiState, os_update: &OsUpdatePanel) {
-    if modern.settings_open || modern.setup_wizard_open || !modern.firmware_path_input.is_empty() {
-        return;
-    }
-    if let Some(path) = os_update.path() {
-        modern.firmware_path_input = path.display().to_string();
+/// The hint of an empty firmware path field: the file in effect (issue #1779), else how to give
+/// one. The field is restored from `modern_ui.json`, but the file can come from the shared firmware
+/// setting (`ns4 firmware set`, another host) or `NS4_WAVE_TABLES`, which that file does not hold.
+/// A hint, not the field's value, so it is never saved as the user's choice.
+pub(crate) fn firmware_hint(os_update: &OsUpdatePanel) -> String {
+    match os_update.path() {
+        Some(path) => path.display().to_string(),
+        None => "Paste path or drop OS updater file...".into(),
     }
 }
 
@@ -356,17 +353,13 @@ mod tests {
     }
 
     #[test]
-    fn the_empty_firmware_field_shows_the_file_in_effect() {
+    fn the_firmware_hint_names_the_file_in_effect_and_nothing_is_saved() {
         let os = OsUpdatePanel::new(None, Some("/opt/NordOS.exe"));
-        let mut modern = ModernUiState::new(true);
-        modern.settings_open = true;
-        show_loaded_firmware(&mut modern, &os);
-        assert_eq!(modern.firmware_path_input, "", "left alone while editable");
-        modern.settings_open = false;
-        show_loaded_firmware(&mut modern, &os);
-        assert_eq!(modern.firmware_path_input, "/opt/NordOS.exe");
-        modern.firmware_path_input = "/typed".into();
-        show_loaded_firmware(&mut modern, &os);
-        assert_eq!(modern.firmware_path_input, "/typed", "never overwritten");
+        assert_eq!(firmware_hint(&os), "/opt/NordOS.exe");
+        let none = OsUpdatePanel::new(None, None);
+        assert!(firmware_hint(&none).starts_with("Paste path"));
+        let modern = ModernUiState::new(true);
+        let saved = crate::modern_ui::persist::snapshot(&modern, None);
+        assert_eq!(saved.firmware_path, None);
     }
 }
