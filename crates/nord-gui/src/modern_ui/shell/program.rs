@@ -118,50 +118,69 @@ pub(super) fn step_program(
         return;
     }
 
-    let cur_idx = current_step_index(&items, state, modern, library);
-
-    if let Some(next_idx) = next_program_index(cur_idx, items.len(), delta) {
-        match &items[next_idx] {
-            StepItem::User(id) => {
-                if let Some(up) = modern.find_user_preset(id).cloned() {
-                    if let Some(path) = &up.file {
-                        if let Err(e) = library.load_stored_program(path, &up.name, state, audio) {
-                            modern.show_toast(e, now);
-                            return;
-                        }
-                    } else {
-                        state.prog_title = up.name.clone();
-                        state.organ_drawbars = up.drawbars;
-                        state.synth_cutoff = up.synth_cutoff;
-                        state.synth_resonance = up.synth_res;
-                        audio.send_command(AudioCommand::SetDrawbars(up.drawbars));
-                        audio.send_command(AudioCommand::SetSynthCutoff(up.synth_cutoff));
-                        audio.send_command(AudioCommand::SetSynthResonance(up.synth_res));
-                    }
-                    state.prog_id = up.id.clone();
-                    modern.browser_selected = Some(up.id);
-                    modern.dirty = false;
-                    modern.show_toast(
-                        format!("Loaded {} · {}", state.prog_id, state.prog_title),
-                        now,
-                    );
-                }
-            }
-            StepItem::Program(entry) => {
-                library.load_program_entry(entry, state, audio);
-                if let Some((hw, _)) = library.program_slot_label(entry) {
-                    state.prog_id = hw;
-                }
-                modern.last_program_entry = Some(entry.clone());
-                modern.browser_selected = Some(entry.clone());
-                modern.dirty = false;
-                modern.show_toast(
-                    format!("Loaded {} · {}", state.prog_id, state.prog_title),
-                    now,
-                );
-            }
+    // A preset whose file cannot be read is skipped with a toast, so one broken entry does not
+    // block the arrow: the stepper moves on in the same direction, at most once round the list.
+    let mut cur = current_step_index(&items, state, modern, library);
+    for _ in 0..items.len() {
+        let Some(next_idx) = next_program_index(cur, items.len(), delta) else {
+            return;
+        };
+        cur = Some(next_idx);
+        match load_step_item(&items[next_idx], state, modern, library, audio, now) {
+            Ok(()) => return,
+            Err(e) => modern.show_toast(e, now),
         }
     }
+}
+
+/// Loads one stepper item and makes it the current program. `Err` leaves the panel unchanged.
+fn load_step_item(
+    item: &StepItem,
+    state: &mut Stage4PanelState,
+    modern: &mut ModernUiState,
+    library: &mut BackupLibraryState,
+    audio: &AudioHandle,
+    now: f64,
+) -> Result<(), String> {
+    match item {
+        StepItem::User(id) => {
+            let Some(up) = modern.find_user_preset(id).cloned() else {
+                return Ok(());
+            };
+            if let Some(path) = &up.file {
+                library.load_stored_program(path, &up.name, state, audio)?;
+            } else {
+                state.prog_title = up.name.clone();
+                state.organ_drawbars = up.drawbars;
+                state.synth_cutoff = up.synth_cutoff;
+                state.synth_resonance = up.synth_res;
+                audio.send_command(AudioCommand::SetDrawbars(up.drawbars));
+                audio.send_command(AudioCommand::SetSynthCutoff(up.synth_cutoff));
+                audio.send_command(AudioCommand::SetSynthResonance(up.synth_res));
+            }
+            state.prog_id = up.id.clone();
+            modern.browser_selected = Some(up.id);
+            modern.dirty = false;
+            modern.show_toast(
+                format!("Loaded {} · {}", state.prog_id, state.prog_title),
+                now,
+            );
+        }
+        StepItem::Program(entry) => {
+            library.load_program_entry(entry, state, audio);
+            if let Some((hw, _)) = library.program_slot_label(entry) {
+                state.prog_id = hw;
+            }
+            modern.last_program_entry = Some(entry.clone());
+            modern.browser_selected = Some(entry.clone());
+            modern.dirty = false;
+            modern.show_toast(
+                format!("Loaded {} · {}", state.prog_id, state.prog_title),
+                now,
+            );
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -249,6 +268,30 @@ mod tests {
             current_step_index(&items, &state, &modern, &library),
             Some(1)
         );
+    }
+
+    #[test]
+    fn step_program_skips_a_user_preset_whose_file_cannot_be_read() {
+        let (audio, _rx) = AudioHandle::new();
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        let mut library = BackupLibraryState::new();
+
+        // List is [U:03, U:02, U:01]; the middle one points at a file that does not exist.
+        modern.save_name = "One".into();
+        let first = modern.save_new_user_preset([8, 0, 0, 0, 0, 0, 0, 0, 0], 0.1, 0.1);
+        modern.save_name = "Two".into();
+        modern.save_new_user_preset([0, 8, 0, 0, 0, 0, 0, 0, 0], 0.2, 0.2);
+        modern.save_name = "Three".into();
+        let third = modern.save_new_user_preset([0, 0, 8, 0, 0, 0, 0, 0, 0], 0.3, 0.3);
+        modern.user_presets[1].file = Some(std::path::PathBuf::from("/nonexistent/x.ns4p"));
+        state.prog_id = third.clone();
+        state.prog_title = "Three".into();
+
+        // Next from U:03 must step over the broken U:02 and land on U:01, not stay on U:03.
+        step_program(1, &mut state, &mut modern, &audio, &mut library, 1.0);
+        assert_eq!(state.prog_id, first);
+        assert_eq!(state.prog_title, "One");
     }
 
     #[test]
