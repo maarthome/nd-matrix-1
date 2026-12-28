@@ -59,7 +59,7 @@ FX_RULES = (
         "fx.amp.cabinet", A, "Amp cabinet on synth layers: the organ unit's response",
         "docs/decisions/D1248",
         lambda c: c["kind"] == "synth" and _amp(c["f"], 1, 2, 3, 4, 5, 6),
-        "synth_cab",
+        "synth_cab (on with an OS file)",
     ),
     Rule(
         "fx.amp.to_rotary", A, "To Rotary on piano/synth: engine rotary and drive",

@@ -63,7 +63,7 @@ mod tests {
             e.synth_a.note_on(60, 100);
             (0..4096).map(|_| e.render_frame()).collect::<Vec<_>>()
         };
-        assert_ne!(render(&[]), render(&["--fx-synth-cab"]));
+        assert_ne!(render(&["--legacy-synth-cab"]), render(&[]));
     }
 
     #[test]

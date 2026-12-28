@@ -88,11 +88,11 @@ pub struct FirmwareFx {
     pub reverb: bool,
     /// Firmware Amp drive stage with the `kAmpTypeNew` words (Twin, JC, Small families).
     pub amp: bool,
-    /// Opt-in: the synth layers run the synth units' own amp cabinet (routine `0x122B1D` at twice
+    /// Default (`--legacy-synth-cab` turns it off): the synth layers run the synth units' own amp cabinet (routine `0x122B1D` at twice
     /// the DSP frame rate, [`super::fw_synth_cab`]) instead of the organ and piano one; about 6 dB
     /// louder. The words come from the user's OS update file (`NS4_WAVE_TABLES`, D128); without it
     /// the switch changes nothing. Only read with `amp`. EMPIRICAL: recorded oracle run
-    /// (`docs/research/fx-synth-cabinet.md`). Not in `FX_PORT_NAMES`, not in `ALL`.
+    /// (`docs/research/fx-synth-cabinet.md`). Not in `FX_PORT_NAMES`; in `ALL`.
     pub synth_cab: bool,
     /// Firmware A-PAN (Fx1 types 0, 1) and TREM (types 2, 3) with the `kFx1Amt` /
     /// `kFx1RateClkDiv` words.
@@ -573,7 +573,7 @@ impl FirmwareFx {
         reverb_sharc_bounds: false,
         reverb_ring_words: true,
         reverb_f32: true,
-        synth_cab: false,
+        synth_cab: true,
     };
 }
 
