@@ -14,12 +14,12 @@ It counts text patterns: it does not see a literal passed through a local `const
 
 ## 3. Gap list (2026-12-28, `main`)
 
-47 files: 132 `widget`, 47 `colour`, 422 `size` (measured with the UI stack merged).
+47 files: 132 `widget`, 47 `colour`, 427 `size` (measured with the UI stack and #1975 merged).
 
 | Area | Files | widget | colour | size |
 |---|---|---|---|---|
-| Dialogs (browser, save, setup, Memory Protect) | 4 | 40 | 0 | 105 |
-| Settings | 3 | 27 | 3 | 89 |
+| Dialogs (browser, save, setup, Memory Protect) | 4 | 40 | 0 | 108 |
+| Settings | 3 | 27 | 3 | 91 |
 | Top bar, banner, ribbon | 6 | 18 | 3 | 68 |
 | Footer and keybed | 2 | 5 | 31 | 56 |
 | Other `modern_ui` (organ bay, shared parts, the rest) | 12 | 19 | 3 | 31 |
@@ -27,6 +27,8 @@ It counts text patterns: it does not see a literal passed through a local `const
 | Piano bay | 1 | 1 | 0 | 19 |
 | Synth bay | 8 | 2 | 0 | 19 |
 | Outside `modern_ui` (update, OS file, pickers, plugin editor) | 9 | 18 | 4 | 13 |
+
+The check counts by spelling. `set_width`, `desired_width`, `Vec2::splat`, widgets imported by name and files named like tests are not counted. With `--base`, a new file may take counts (a split or rename) while no category total rises.
 
 Components still missing:
 

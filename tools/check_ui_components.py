@@ -10,8 +10,10 @@ per file, what still bypasses them:
 - `size`: a literal font size, radius, stroke, gap, margin or size.
 
 `tools/ui-components-baseline.txt` lists every remaining count. A file over its count fails, and so
-does a file under it until the baseline is lowered (`--write`). With `--base <sha>` no line of the
-baseline may be new or higher than at that commit. The work ends when the baseline is empty.
+does a file under it until the baseline is lowered (`--write`). With `--base <sha>` the baseline may
+not grow since that commit: no file that was there may gain, and no category total may rise. A new
+file may take counts, so a long file can be split or renamed. The work ends when the baseline is
+empty.
 
 Usage: python tools/check_ui_components.py [--base <sha>] [--write]
 """
@@ -118,6 +120,21 @@ def grown(old: dict[tuple[str, str], int], new: dict[tuple[str, str], int]) -> l
     ]
 
 
+def raised_since(
+    old: dict[tuple[str, str], int], new: dict[tuple[str, str], int], new_files: set[str]
+) -> list[str]:
+    """What grew: lines of files that were there before, and category totals."""
+    kept = {k: n for k, n in new.items() if k[0] not in new_files}
+
+    def totals(found: dict[tuple[str, str], int]) -> dict[tuple[str, str], int]:
+        out: dict[tuple[str, str], int] = {}
+        for (_, category), n in found.items():
+            out[("all files", category)] = out.get(("all files", category), 0) + n
+        return out
+
+    return grown(old, kept) + grown(totals(old), totals(new))
+
+
 def show(root: Path, sha: str, rel: str) -> str | None:
     """`rel` at `sha`, or None when that commit has no such file."""
     subprocess.run(["git", "cat-file", "-e", f"{sha}^{{commit}}"], cwd=root, check=True)
@@ -140,7 +157,10 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     over = grown(listed, found)
     under = grown(found, listed)
     old = show(root, args.base, BASELINE_REL) if args.base else None
-    raised = grown(parse(old), listed) if old is not None else []
+    raised = []
+    if old is not None:
+        new_files = {p for p, _ in listed if show(root, args.base, p) is None}
+        raised = raised_since(parse(old), listed, new_files)
     for title, lines in (
         ("New UI outside the components (use modern_ui/components and the tokens)", over),
         ("The baseline is too high (run with --write)", under),

@@ -1,5 +1,6 @@
 """Tests of `tools/check_ui_components.py`."""
 
+import subprocess
 from pathlib import Path
 
 import check_ui_components as ui
@@ -67,3 +68,44 @@ def test_a_baseline_line_may_not_grow() -> None:
         "a.rs: size 0 -> 1",
         "a.rs: widget 2 -> 3",
     ]
+
+
+def git(root: Path, *args: str) -> str:
+    who = ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
+    return subprocess.run(
+        ["git", *who, *args], cwd=root, check=True, capture_output=True, encoding="utf-8"
+    ).stdout.strip()
+
+
+def test_splitting_a_file_passes_against_the_base_but_new_ui_does_not(tmp_path: Path) -> None:
+    root = tree(tmp_path)
+    assert ui.main(["--write"], root) == 0
+    git(root, "init", "-q")
+    git(root, "add", "-A")
+    git(root, "commit", "-qm", "base")
+    base = git(root, "rev-parse", "HEAD")
+    page = root / "crates/nord-gui/src/modern_ui/page.rs"
+    part = root / "crates/nord-gui/src/modern_ui/part.rs"
+
+    # one button moves into a new file
+    page.write_text(SOURCE.replace('ui.button("y");', ""))
+    part.write_text('fn f(ui: &mut Ui) { ui.button("y"); }')
+    assert ui.main(["--write", "--base", base], root) == 0
+
+    # the new file may not bring more than the old one gave up
+    part.write_text('fn f(ui: &mut Ui) { ui.button("y"); ui.button("w"); }')
+    assert ui.main(["--write", "--base", base], root) == 1
+
+    # a file that was there may not grow, even when another shrinks
+    other = root / "crates/nord-gui/src/modern_ui/other.rs"
+    other.write_text(SOURCE)
+    git(root, "add", "-A")
+    part.unlink()
+    page.write_text(SOURCE)
+    assert ui.main(["--write"], root) == 0
+    git(root, "add", "-A")
+    git(root, "commit", "-qm", "two files")
+    base = git(root, "rev-parse", "HEAD")
+    page.write_text(SOURCE.replace('ui.button("y");', 'ui.button("y");\n ui.button("w");'))
+    other.write_text(SOURCE.replace('ui.button("y");', ""))
+    assert ui.main(["--write", "--base", base], root) == 1
