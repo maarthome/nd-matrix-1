@@ -133,6 +133,9 @@ mod tests {
         refs.synth.name_hash = [u32::MAX, 0, 0x1234_5678];
         refs.synth.layer_count = [3, 0, 1];
         p.global.preset_refs = Some(refs);
+        p.global.audio_bus = Some(super::super::audio_routing::ProgramBuses([
+            1, 2, 3, 1, 2, 3, 4,
+        ]));
         p
     }
 
@@ -153,6 +156,7 @@ mod tests {
         assert_eq!(got.performance, p.global.performance);
         assert_eq!(got.layer_focus, p.global.layer_focus);
         assert_eq!(got.preset_refs, p.global.preset_refs);
+        assert_eq!(got.audio_bus, p.global.audio_bus);
     }
 
     #[test]
@@ -160,6 +164,7 @@ mod tests {
         let template = edited().import_cbin_file(None).unwrap();
         let mut p = back(&template);
         p.global.preset_refs = None;
+        p.global.audio_bus = None;
         let out = p.import_cbin_file(Some(&template)).unwrap();
         assert_eq!(out.to_bytes(), template.to_bytes());
     }

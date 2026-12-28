@@ -25,7 +25,7 @@ How to read the counts:
 | 7 | Synth filter cutoff, envelope amount | 233, 164 | `ns4-dowg`, `ns4-o000` |
 | 8 | Piano reverb routine, insert level | 159, 108 | `ns4-fg03` |
 | 9 | Delay line, Analog, ping pong, FLAM | 155, 49, 17, 11 | `ns4-fg20` |
-| 10 | Output routing bus per layer (values unchecked) | 126 | `ns4-fg11` |
+| 10 | ~~Output routing bus per layer~~ Read and applied in Per Program mode | 0 | `ns4-fg11` (done) |
 | 11 | Sample pitch, loops | 119 | `ns4-xndm` |
 | 12 | ~~Synth LFO shapes, clock sync~~ Default since [D1678a](../decisions/D1678a-firmware-lfo-generator-by-default.md) | 0 | `ns4-fg16` (done) |
 | 13 | Unison on stage waves (without an OS update file) | 95 | `ns4-om1b` |
@@ -59,7 +59,7 @@ Not counted in programs: preset references (`ns4-fg12`), `Settings.ns4t` (`ns4-f
 | `.ns4t` | Whole file (`Edt_Sys_*` globals). Only the kind is parsed. `ns4_inspect.py` decodes it with the FX layout | a, c | `cbin/container.rs`, `tools/ns4_inspect.py` | 1 file |
 | `.ns4p`, `.ns4l` | Organ SUSTPED, layer block bit +16 (A at organ 160, B at 408) `*`; engine default is off | a | `cbin/organ_preset.rs`, `engine/pedals.rs` | 11 sounding (18 stored) |
 | `.ns4p`, `.ns4o` | Leslie mic distance (organ bit 119), stop preset (115..118), rotor and horn angle (99..112), stop mode (122) and current speed (123..129) `*`. The engine uses the obsolete speed at 81..82 | a | `cbin/organ_preset.rs` | 4, 3, 9, 9 |
-| `.ns4p` | Audio routing bus per program, global 294..311 `*` | a | `cbin/presets.rs` | 126 differ from the commonest value |
+| `.ns4p` | Audio routing bus per program, global 294..311: decoded, applied in Per Program mode and stored ([program-recall-fields](program-recall-fields.md)) | read | `cbin/audio_routing.rs` | 126 differ from the commonest value |
 | `.ns4p` | Preset position, name hash and layer count, global 50..281: decoded ([program-preset-refs](program-preset-refs.md)), no screen shows them | c | `cbin/preset_refs.rs` | SynA 175, SynB 116, SynC 84, PnoA 65, Org 32, PnoB 27 |
 | `.ns4p`, `.ns4y` | Extern layer settings, synth layer +88..133 `*` | a | `docs/specs/synth-engine.md` | 0 |
 | `.ns4p` | Aux KB enable and curve (global 291..293), FX enable (315), pedal tap (316), pedal Layer Scene (317), Layer Scene (290) `*` | a | not read | 0 |
