@@ -118,7 +118,7 @@ clap-wrapper --clap target/release/libnord_plugin.dylib --output ~/Library/Audio
 
 ## 7. What Was Verified (B13, 2026-11-14)
 
-No DAW was available. Everything below ran headlessly on one Windows 11 development machine (x86-64, release builds, `rustc 1.91` for the workspace, `1.95` for `clap-validator`). The numbers come from that machine only; timing varies by 10 to 20 percent between runs, so ranges are given. **No Reaper, Bitwig or other DAW check was run**; the host rows in section 3 stay "not host-tested".
+No DAW was available. Everything below ran headlessly on one Windows 11 development machine (x86-64, release builds, `rustc 1.91` for the workspace, `1.95` for `clap-validator`). The numbers come from that machine only; timing varies by 10 to 20 percent between runs, so ranges are given. **No Reaper, Bitwig or other DAW check was run** at that time; later host checks are dated in their own subsections.
 
 ### 7.1 Audio performance (`ns4 bench`)
 
@@ -230,14 +230,14 @@ Drives the `Plugin` trait the way nih-plug's wrappers do (initialize, process pe
 
 | Item | Why |
 |---|---|
-| Any DAW (Reaper, Bitwig, Live, Cubase, Studio One, Logic) | No host available; section 3 stays "not host-tested". FL Studio: only the top bar and program load, see 7.9. SoundCraft: only the library program and a bounce, see 7.11 |
-| VST3 | Validated headlessly with the Steinberg `validator` (7.10). Loaded by hand only in FL Studio (7.9) and SoundCraft (7.11) |
+| DAWs (Reaper, Bitwig, Live, Cubase, Studio One, Logic) | Only REAPER on Linux was run, for the checks dated 2026-12-28 from 7.8 onward; the others need a host. FL Studio: only the top bar and program load, see 7.9. SoundCraft: only the library program and a bounce, see 7.11 |
+| VST3 | Validated headlessly with the Steinberg `validator` (7.10). Loaded by hand in FL Studio (7.9) and SoundCraft (7.11), and by script in REAPER on Linux (from 7.8 onward) |
 | Standalone wrapper (`nd-matrix-1-standalone`) | Needs an audio device; not run |
 | AUv2 | Needs macOS and `clap-wrapper` |
-| Automation lanes, project save/load, editor open/close, HiDPI, window resize in a host | Need a host |
+| Panel following automation, editor size and layer scene after reopening, HiDPI, window resize | Need a host. Automation lanes kept, project save/load and editor open/close: REAPER on Linux only (7.15) |
 | Multitimbral routing across 7 tracks, transport sync with a moving playhead | Need a host (the tempo is read from the transport in `process`; unit test only) |
 | 2x GPU frame time | Needs a GPU run (CPU side and the repaint audit: 7.12) |
-| Linux and macOS builds of the plugin in a host | CI bundles CLAP and VST3 (`.github/workflows/ci.yml`, job `bundle`); not host-tested |
+| Linux and macOS builds of the plugin in a host | CI bundles CLAP and VST3 (`.github/workflows/ci.yml`, job `bundle`); in a host, only REAPER on Linux (from 7.8 onward) |
 
 ### 7.7 Manual smoke-test checklist (Reaper, Bitwig)
 
@@ -292,7 +292,7 @@ The VST3 wrapper moved from the GPLv3 `vst3-sys` to the MIT or Apache-2.0 `vst3`
 | `clap-validator` 0.4.1 on `nord-plugin.clap` | 44 run, 32 passed, 4 failed (the same upstream nih-plug failures as 7.4: `state-invalid-random`, `state-reproducibility-basic`, `-binary`, `-buffered`), 8 skipped; the CLAP wrapper is unchanged by the switch |
 | `python tools/check_licenses.py` | 500 third-party crates, no copyleft; `cargo tree -p nord-plugin -i vst3-sys` finds nothing |
 
-Not verified: any VST3 host, editor open and resize through the new `IPlugView`, host automation.
+Not verified on 2026-11-23: any VST3 host, editor open and resize through the new `IPlugView`, host automation. Later host checks: 7.9, 7.11, 7.15.
 
 Automated since 2026-12-23 (`cargo test -p nord-plugin --test vst3_abi`, runs with the CI tests wherever the `vst3` feature builds). It loads the wrapper through its COM ABI without a host context:
 
@@ -408,4 +408,4 @@ Current build with a JACK dummy device:
 | Duplicated track has the same values, then changes on its own | passed | passed |
 | Plugin removed during playback with the editor open, host still running | passed | passed |
 
-Not covered: resize with the corner handle, DPI changes, automation playback moving the panel knobs, editor size and layer scene after reopening, Windows, macOS and other hosts.
+Not covered: MIDI notes from a host and stuck notes on transport stop, resize with the corner handle, DPI changes, automation playback moving the panel knobs, editor size and layer scene after reopening, Windows, macOS and other hosts.
