@@ -36,6 +36,7 @@ pub use pedals::{
 };
 pub use pstick::{PSTICK_DEFAULT_RANGE, PSTICK_MAX_RANGE, PSTICK_MIN_RANGE, PSTICK_RANGE_LIST};
 
+mod appendix_cc;
 mod aux_kb;
 mod block;
 mod channel_mode;
@@ -63,6 +64,7 @@ pub use block::{FxJob, BLOCK_MAX};
 mod mix;
 mod morph_clip;
 mod organ_modes;
+mod organ_morph;
 mod organ_trigger;
 mod output_routing;
 mod pedal_assign;
@@ -102,9 +104,13 @@ mod tests_firmware_morph;
 #[cfg(test)]
 mod tests_firmware_routing;
 #[cfg(test)]
+mod tests_manual_intro;
+#[cfg(test)]
 mod tests_midix;
 #[cfg(test)]
 mod tests_mod2_default;
+#[cfg(test)]
+mod tests_overview;
 #[cfg(test)]
 mod tests_pedal_mono;
 #[cfg(test)]
@@ -218,6 +224,9 @@ pub struct Stage4Engine {
     /// Checked by `tests::pitch_law_matches_every_oracle_row`.
     pub synth_osc_env_morph: bool,
     pub morph_controllers: MorphControllers,
+    /// Opt-in (`--organ-drawbar-morph`, D1919): play the program's Morph depths on the organ
+    /// drawbars (`engine/organ_morph.rs`).
+    pub organ_drawbar_morph: bool,
     pub scene: LayerSceneState,
     pub split_router: KeybedSplitRouter,
     /// Opt-in firmware layer routing mode (default `Off`) and the routing facts of the applied program.
@@ -318,6 +327,11 @@ pub struct Stage4Engine {
     /// the firmware default (on) when no program is loaded. On by default since D1314;
     /// `--legacy-synth-sustain-pedal` keeps them released.
     pub synth_sustain_program: bool,
+    /// Opt-in (`--firmware-appendix-cc`, D1877): the Appendix II controllers of
+    /// [`appendix_cc`].
+    pub appendix_midi_cc: bool,
+    /// Coarse and fine tune as the controllers set them (`appendix_cc/tune.rs`).
+    appendix_tune: appendix_cc::TuneParts,
     /// Opt-in (`--program-fx-global`): a loaded program sets [`Stage4Engine::fx_sharing`] from its
     /// GLOBAL effect flags (`cbin::program_flags`). Set with `set_program_fx_global`.
     pub program_fx_global: bool,
@@ -435,6 +449,7 @@ impl Stage4Engine {
             firmware_morph: true,
             synth_osc_env_morph: true,
             morph_controllers: MorphControllers::default(),
+            organ_drawbar_morph: false,
             scene: LayerSceneState::default(),
             split_router: KeybedSplitRouter::default(),
             firmware_routing: FirmwareRouting::default(),
@@ -482,6 +497,8 @@ impl Stage4Engine {
             organ_octave_limit: true,
             piano_octave_limit: true,
             synth_sustain_program: true,
+            appendix_midi_cc: false,
+            appendix_tune: Default::default(),
             program_fx_global: false,
             program_performance: false,
             program_kb_hold: true,
@@ -522,7 +539,6 @@ impl Stage4Engine {
 
     /// Per-block control work shared by `process_block` and `process_block_multi`.
     pub(super) fn begin_block(&mut self) {
-        self.extern_sync_volume();
         self.apply_fx_sharing();
         self.apply_organ_sharing();
     }
