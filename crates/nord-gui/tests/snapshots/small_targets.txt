@@ -114,6 +114,7 @@ Room
 Run
 S
 S&H
+SOLO
 Sample
 Saw
 Slow
