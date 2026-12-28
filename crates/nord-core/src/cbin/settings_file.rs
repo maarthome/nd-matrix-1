@@ -4,9 +4,8 @@
 //!
 //! The payload is block tag `0x42` and then the fields of the firmware's `Buffer_kSysCom` list,
 //! packed with the stored widths of `arm-edit-params.csv` from bit 8. VERIFIED: the factory
-//! settings file holds the firmware default in every field of a nonzero default but the rotor pedal
-//! type and the program view, checked by `python tools/ns4_settings.py --check <backup>.ns4b`
-//! (`docs/research/settings-file.md`).
+//! settings file holds the firmware default in 27 of its 29 fields with a nonzero default, checked
+//! by `python tools/ns4_settings.py --check <backup>.ns4b` (`docs/research/settings-file.md`).
 //!
 //! Spec: `docs/specs/cbin-and-presets.md` (Settings).
 

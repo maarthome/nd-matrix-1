@@ -154,11 +154,49 @@ mod tests {
         for (id, value) in menu_edits(&file()) {
             assert!(SettingsEdit { id, value }.apply(&mut e), "{id}");
         }
-        assert_eq!(e.global_settings(), GlobalSettings::default().with_file(&file()));
+        assert_eq!(
+            e.global_settings(),
+            GlobalSettings::default().with_file(&file())
+        );
         assert_eq!(
             e.output_routing,
             nord_core::engine::OutputRouting::default().with_file(&file())
         );
+    }
+
+    #[test]
+    fn the_settings_entry_of_an_open_backup_is_applied() {
+        use crate::library::support::build_synthetic_zip_stored;
+        let mut payload = vec![0u8; 76];
+        payload[0] = 0x42;
+        let file = CbinFile {
+            header: nord_core::cbin::CbinHeader {
+                format_version: 1,
+                kind: nord_core::cbin::CbinKind::Settings,
+                bank_index: 0,
+                location_index: 0,
+                category_id: 0,
+                schema_id: 0x6C,
+                schema_le: 0x6C,
+                checksum: 0,
+                reserved: [0; 18],
+            },
+            payload,
+        };
+        let zip =
+            build_synthetic_zip_stored(&[("Settings/Bank 1/Settings.ns4t", &file.to_bytes())]);
+        let path = std::env::temp_dir().join(format!("ns4t-{}.ns4b", std::process::id()));
+        std::fs::write(&path, zip).unwrap();
+        let (audio, rx) = AudioHandle::new();
+        let mut menu = MenuUi::default();
+        let mut state = BackupLibraryState::new();
+        state.load_archive(&path).unwrap();
+        assert_eq!(
+            state.import_backup_settings(&mut menu, &audio),
+            Ok(APPLIED.to_string())
+        );
+        assert_eq!(rx.try_iter().count(), 23);
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]

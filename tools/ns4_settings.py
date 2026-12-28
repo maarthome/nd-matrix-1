@@ -23,8 +23,9 @@ from typing import NamedTuple
 HEADER = 48
 PARAMS = Path(__file__).resolve().parent.parent / "docs/research/arm-edit-params.csv"
 
-# VERIFIED (run, `python tools/ns4_fw_order_check.py` reads the same table): the stored fields of
-# `Buffer_kSysCom` in bitstream order, `Edt_Sys_k` dropped. Checked by `tools/ns4_settings.py`.
+# VERIFIED: the stored fields of `Buffer_kSysCom` in bitstream order, `Edt_Sys_k` dropped; the
+# factory file holds the firmware defaults at the resulting positions, checked by
+# `python tools/ns4_settings.py --check <backup>.ns4b`.
 FIELDS = (
     "LiveMode LivePos_obsolete NumPadEnable FxFollowEnable MemProtect TransposeGlobal FineTune "
     "AudioRoutingDstBusMain AudioRoutingDstBusSubI AudioRoutingDstBusSubII "

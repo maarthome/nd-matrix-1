@@ -412,7 +412,10 @@ mod tests {
             bus_outputs: [0, 1, 4, 5],
             global_out: [0, 8, 0, 7, 0, 7, 7],
         };
-        assert_eq!(OutputRouting::default().with_file(&file), OutputRouting::default());
+        assert_eq!(
+            OutputRouting::default().with_file(&file),
+            OutputRouting::default()
+        );
     }
 
     #[test]

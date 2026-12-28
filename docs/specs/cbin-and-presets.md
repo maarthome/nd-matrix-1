@@ -64,7 +64,7 @@ The GUI opens every extension above like a `.ns4b` (`nord-gui/src/file_picker.rs
 |---|---|
 | `ns4p`, `ns4l` | Becomes the running program, named after the file. A `.ns4l` does not go into a Live slot. |
 | `ns4o`, `ns4n`, `ns4y` | Loads into its whole section (undoable); the other sections stay. |
-| `ns4t` | Validated (size, schema), nothing applied: no field is decoded (bean `ns4-fg13`). The app says that all system, pedal and MIDI settings are ignored. |
+| `ns4t` | The system, sound and output settings are applied (below); the app says that pedal and MIDI settings are not loaded. |
 
 Piano and sample names resolve against the open banks; a missing one raises `Piano not found` / `Sample not found`, as for a backup entry. A file that does not parse changes nothing and is reported by name. Tests: `library/loose_file_tests.rs`, `modern_ui/drop.rs`, `modern_ui/overlays/mod.rs`, `file_picker.rs`.
 
@@ -133,6 +133,23 @@ Empirical comparison between `Organ Preset/Bank 1/B3 Basic.ns4o` and `Live/Bank 
    - Matches the 147-byte structure of `.ns4n`: two `0x0B` Piano Layer sub-blocks (bits `104..199` and `200..295`), Level A/B `7b` morphs, and 2× `0x36` Piano FX blocks (bytes `37..92` and `92..147`).
 4. **Synth Section (`0x177..0x363`, 493 bytes, tag `0x1E`):**
    - Matches the 493-byte structure of `.ns4y`: Level/Pan A/B/C, three `0x32` Synth Layer blocks (bits `248`, `656`, `1064`, stride `408` bits), three `0x2F` Synth Sound blocks (bits `1472`, `1856`, `2240`, stride `384` bits), and 3× `0x36` Synth FX blocks (bytes `328..383`, `383..438`, `438..493`).
+
+### 4.0 Settings (`.ns4t`)
+
+Payload (76 B): block tag `0x42`, then the `Edt_Sys_*` fields of `Buffer_kSysCom` from bit 8 to 249, with the stored widths of the edit table ([settings-file](../research/settings-file.md)). A raw value above a field's maximum is negative (two's complement). `tools/ns4_settings.py` prints every field.
+
+| Bits | Field | Applied |
+|---|---|---|
+| 15 (4b), 19 (8b) | Global Transpose, Fine Tune | yes |
+| 27, 30, 33, 36 (3b) | Bus outputs Main, Sub I..III | yes |
+| 156, 160 (4b) | Pedal Noise, String Res level (dB) | yes |
+| 164 (2b), 191 (1b) | Tonewheel Mode, Click Level | yes |
+| 176..184 (2b each) | Horn speed, horn acc, rotor speed, rotor acc | yes |
+| 185 (3b) | Rotary Bass/Horn balance | yes (choice order ASSUMED) |
+| 208 (1b), 209 + 4i | Output Routing Mode, Global output of the seven sources | yes |
+| 39..155, 237..249 and others | MIDI, pedals, panel preferences | no |
+
+The app applies them through the menu items (`nord-gui/src/library/settings_file.rs`): opening a `.ns4t`, or Settings, Library & Firmware, "Load global settings from the backup". `GlobalSettings::with_file` and `OutputRouting::with_file` are the same mapping for other hosts.
 
 ### 4.1 Hardware Bitstream & Morph Encoding (OS v1.66)
 
