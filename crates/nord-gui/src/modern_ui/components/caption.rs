@@ -1,6 +1,6 @@
 //! The caption in front of a row of chips.
 
-use crate::modern_ui::theme::{tokens, TEXT_MUTED};
+use crate::modern_ui::theme::{text_muted, tokens};
 use egui::{Align, Layout, Ui, Vec2};
 
 /// A caption in a column of [`tokens::CAPTION_WIDTH`], one chip high, so that the chips of the
@@ -18,8 +18,9 @@ impl Caption<'_> {
             ui.label(
                 egui::RichText::new(self.text)
                     .size(tokens::F_SMALL)
+                    .family(crate::modern_ui::theme::skin::active().label_family())
                     .strong()
-                    .color(TEXT_MUTED),
+                    .color(text_muted()),
             );
         });
     }

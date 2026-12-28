@@ -157,3 +157,7 @@ The Engine block of Settings & Diagnostics > OS & Wave Tables (`nord-gui/src/eng
 The panel says the built-in engine (HLE) is the default and is built to play in real time (ASSUMED), and that LLE is exact but may not run in real time on every machine (EMPIRICAL, D249). If LLE is chosen but cannot run, HLE keeps running and the notice says why; the app never switches silently. There is no hot switch (the engine is built once at start), so a change applies at the next start. `OsUpdatePanel::with_args` passes the command line (standalone only); `OsUpdatePanel::new`, used by the plugin, passes none. Checked: unit tests on Linux (precedence, bad flag values, running unchanged after a later probe, fallback reasons, config keys kept, dialog text). Not checked: visual layout on Windows and macOS.
 
 `ns4 firmware set|clear` keeps the saved engine key. An unknown engine value is reported and HLE runs. Status: seam implemented and unit-tested; LLE itself and real-time stability in DAW hosts are not.
+
+## Visual style
+
+`modern_ui/theme/skin.rs` holds the design tokens of one style (palette, knob, LED and card finish, radius factor, button padding, label face). The active style is per UI thread; `current` is the default. `nd-matrix-1 --ui-style <current|graphite|aluminium|midnight|walnut>` selects one for that run and is not saved; an unknown name exits with code 2. A `--screenshot` run ignores pointer events. Options: [ui-style-options](../research/ui-style-options.md). Tests: `theme/skin/tests.rs`, `every_style_keeps_the_geometry`.

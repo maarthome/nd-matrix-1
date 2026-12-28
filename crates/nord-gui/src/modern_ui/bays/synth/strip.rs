@@ -6,8 +6,8 @@ use crate::modern_ui::bays::{layer_controls, zone_and_flags_strip};
 use crate::modern_ui::ladders::Lane;
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::synth_view::SynthView;
+use crate::modern_ui::theme::accent_synth;
 use crate::modern_ui::theme::tokens;
-use crate::modern_ui::theme::ACCENT_SYNTH;
 use crate::modern_ui::zones::Section;
 use crate::panel::Stage4PanelState;
 use egui::Ui;
@@ -41,11 +41,11 @@ pub(super) fn show(
                         &mut modern.kb,
                         Section::Synth,
                         idx,
-                        ACCENT_SYNTH,
+                        accent_synth(),
                     ) {
                         audio.send_command(AudioCommand::SetLayerActive(4 + idx, *act));
                     }
-                    let lane = (ACCENT_SYNTH, Lane::NARROW);
+                    let lane = (accent_synth(), Lane::NARROW);
                     if layer_fader(ui, audio, 4 + idx, *act, lvl, lane) {
                         let cmd = match idx {
                             0 => AudioCommand::SetSynthLevel(*lvl),
@@ -65,7 +65,7 @@ pub(super) fn show(
         let before = (zones, modern.synth_sus, state.synth_ui.pstick[layer], aux);
         let (oct_chg, flags_chg) = zone_and_flags_strip(
             ui,
-            ACCENT_SYNTH,
+            accent_synth(),
             &mut v.octave,
             &mut modern.synth_sus,
             &mut state.synth_ui.pstick[layer],

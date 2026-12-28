@@ -3,11 +3,11 @@
 use crate::audio::{AudioCommand, AudioHandle, ProgramEdit};
 use crate::modern_ui::shell::morph_clipboard;
 use crate::modern_ui::theme::tokens;
-use crate::modern_ui::theme::{self, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_WARN, TEXT_MUTED};
+use crate::modern_ui::theme::{self, accent_organ, accent_piano, accent_warn, text_muted};
 use crate::modern_ui::widgets::{chip_button, morph_capsule_pill};
 use crate::modern_ui::ModernUiState;
 use crate::panel::Stage4PanelState;
-use egui::{Color32, CornerRadius, Stroke, Ui, Vec2};
+use egui::{Color32, Stroke, Ui, Vec2};
 use nord_core::morph::MorphSource;
 
 /// Width of the ribbon's right-hand group (SOLO to Transpose), a little over its painted size.
@@ -60,7 +60,7 @@ fn morph_group(
         egui::RichText::new("MORPH")
             .size(8.5)
             .strong()
-            .color(TEXT_MUTED),
+            .color(text_muted()),
     );
     let levels = morph_levels(
         audio.telemetry().latest().get(),
@@ -84,7 +84,7 @@ fn morph_group(
             state.morph_ctrl_active = modern.morph_assign_source == Some(2);
         }
     }
-    if chip_button(ui, "CLEAR", false, ACCENT_WARN)
+    if chip_button(ui, "CLEAR", false, accent_warn())
         .on_hover_text("Clear morph assignments")
         .clicked()
     {
@@ -110,7 +110,7 @@ fn performance_group(
     egui::Frame::NONE
         .fill(theme::bg_inset())
         .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
-        .corner_radius(CornerRadius::same(6))
+        .corner_radius(crate::modern_ui::theme::corner(6))
         .inner_margin(egui::Margin::symmetric(4, 2))
         .show(ui, |ui| {
             ui.allocate_ui_with_layout(
@@ -180,14 +180,14 @@ fn performance_group(
         egui::RichText::new("TRANSP")
             .size(9.0)
             .strong()
-            .color(TEXT_MUTED),
+            .color(text_muted()),
     );
 
     // Split
     // Toggles SPLIT ON only: the split points of the program (notes, flags, crossfades) are
     // the panel's `program_ui.split` and go out unchanged.
     let label = state.program_ui.split.chip_label();
-    if chip_button(ui, &label, state.split_active, ACCENT_PIANO)
+    if chip_button(ui, &label, state.split_active, accent_piano())
         .on_hover_text("Toggle the keyboard split (points are set on the Split screen)")
         .clicked()
     {
@@ -199,14 +199,14 @@ fn performance_group(
         egui::RichText::new("SPLIT")
             .size(9.0)
             .strong()
-            .color(TEXT_MUTED),
+            .color(text_muted()),
     );
 
     // Segmented Scene [ I | II ] capsule matching HTML (left-to-right order)
     egui::Frame::NONE
         .fill(theme::bg_inset())
         .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
-        .corner_radius(CornerRadius::same(6))
+        .corner_radius(crate::modern_ui::theme::corner(6))
         .inner_margin(egui::Margin::same(2))
         .show(ui, |ui| {
             ui.allocate_ui_with_layout(
@@ -226,7 +226,7 @@ fn performance_group(
                         let txt = if active {
                             theme::text_primary()
                         } else {
-                            TEXT_MUTED
+                            text_muted()
                         };
                         if ui
                             .add_sized(
@@ -236,7 +236,7 @@ fn performance_group(
                                 )
                                 .fill(fill)
                                 .stroke(Stroke::NONE)
-                                .corner_radius(CornerRadius::same(4)),
+                                .corner_radius(crate::modern_ui::theme::corner(4)),
                             )
                             .on_hover_text(format!("Layer Scene {lbl}"))
                             .clicked()
@@ -254,13 +254,13 @@ fn performance_group(
         egui::RichText::new("SCENE")
             .size(9.0)
             .strong()
-            .color(TEXT_MUTED),
+            .color(text_muted()),
     );
 
     // Live Mode (manual p.13, p.44) is driven by the Program bay of the classic panel
     // (slots live in the user library); the Modern UI has no path to it yet (OQ66).
     ui.add_enabled_ui(false, |ui| {
-        chip_button(ui, "LIVE", false, ACCENT_ORGAN)
+        chip_button(ui, "LIVE", false, accent_organ())
             .on_disabled_hover_text("Live Mode is not available in the Modern UI yet (OQ66)");
     });
 

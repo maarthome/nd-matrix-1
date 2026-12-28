@@ -83,10 +83,9 @@ pub const METER_TRACK_LIGHT: Color32 = Color32::from_rgb(203, 213, 225);
 pub const SCOPE_LINE_DARK: Color32 = Color32::from_rgb(192, 132, 252);
 pub const SCOPE_LINE_LIGHT: Color32 = Color32::from_rgb(124, 58, 237);
 
-/// Fill of an inset panel inside a card, dark theme (`from_rgba_unmultiplied`).
-pub fn panel_fill_dark() -> Color32 {
-    Color32::from_rgba_unmultiplied(11, 14, 20, 185)
-}
+/// Fill of an inset panel inside a card, dark theme (`from_rgba_unmultiplied` of 11, 14, 20,
+/// 185).
+pub const PANEL_FILL_DARK: Color32 = Color32::from_rgba_premultiplied(8, 10, 16, 185);
 
 #[cfg(test)]
 mod tests {

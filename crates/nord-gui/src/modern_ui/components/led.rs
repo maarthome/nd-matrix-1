@@ -1,6 +1,7 @@
 //! Status LED dot.
 
 use crate::modern_ui::theme::dim_accent;
+use crate::modern_ui::theme::skin::LedFinish;
 use crate::modern_ui::theme::{self, tokens};
 use egui::{Color32, Sense, Ui, Vec2};
 
@@ -19,16 +20,36 @@ impl LedDot {
         let fill = if on {
             accent
         } else {
-            if theme::is_light_mode() {
+            if theme::studio_light() {
                 theme::border_strong()
             } else {
-                tokens::LED_OFF
+                theme::colors().led_off
             }
         };
-        if on {
-            ui.painter().circle_filled(c, 4.0, dim_accent(accent, 55));
+        let p = ui.painter();
+        match theme::skin::active().led {
+            LedFinish::Dot => {
+                if on {
+                    p.circle_filled(c, 4.0, dim_accent(accent, 55));
+                }
+                p.circle_filled(c, 2.7, fill);
+            }
+            LedFinish::Square => {
+                let dot = egui::Rect::from_center_size(c, Vec2::splat(5.0));
+                p.rect_filled(dot, 0.0, fill);
+            }
+            LedFinish::Jewel => {
+                p.circle(
+                    c,
+                    3.5,
+                    fill,
+                    egui::Stroke::new(1.0_f32, theme::border_strong()),
+                );
+                if on {
+                    p.circle_filled(c - Vec2::splat(1.0), 0.9, Color32::from_white_alpha(170));
+                }
+            }
         }
-        ui.painter().circle_filled(c, 2.7, fill);
     }
 }
 

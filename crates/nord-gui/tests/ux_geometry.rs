@@ -11,6 +11,7 @@ use egui_kittest::{kittest::Queryable, Harness};
 use nord_gui::audio::AudioHandle;
 use nord_gui::library::BackupLibraryState;
 use nord_gui::modern_ui::state::{LayoutMode, SectionTab, SynthSubTab};
+use nord_gui::modern_ui::theme::{bg_surface, skin};
 use nord_gui::modern_ui::{apply_modern_visuals, render_modern_ui, ModernUiState};
 use nord_gui::os_update_panel::OsUpdatePanel;
 use nord_gui::panel::Stage4PanelState;
@@ -51,6 +52,7 @@ fn flatten<'a>(shape: &'a Shape, out: &mut Vec<&'a Shape>) {
 }
 
 fn screen(width: f32, set: impl Fn(&mut ModernUiState)) -> Screen {
+    let style = skin::active();
     let (audio, _rx) = AudioHandle::new();
     let mut modern = ModernUiState::new(true);
     modern.setup_wizard_open = false;
@@ -95,7 +97,10 @@ fn screen(width: f32, set: impl Fn(&mut ModernUiState)) -> Screen {
         flatten(&clipped.shape, &mut flat);
         for s in flat {
             if let Shape::Rect(r) = s {
-                if r.corner_radius.nw == 5 && r.stroke.width > 0.0 && r.rect.height() < 30.0 {
+                if r.corner_radius.nw == style.radius(5)
+                    && r.stroke.width > 0.0
+                    && r.rect.height() < 30.0
+                {
                     faces.push(r.rect)
                 }
             }
@@ -105,11 +110,16 @@ fn screen(width: f32, set: impl Fn(&mut ModernUiState)) -> Screen {
                     t.galley.rect.translate(t.pos.to_vec2()),
                     clipped.clip_rect,
                 )),
-                Shape::Rect(r) if r.corner_radius.nw == 9 && r.rect.width() > 300.0 => {
+                Shape::Rect(r)
+                    if r.fill == bg_surface()
+                        && r.corner_radius.nw == style.radius(9)
+                        && r.rect.width() > 300.0 =>
+                {
                     cards.push(r.rect)
                 }
                 Shape::Rect(r)
-                    if matches!(r.corner_radius.nw, 5 | 6)
+                    if r.fill != bg_surface()
+                        && [style.radius(5), style.radius(6)].contains(&r.corner_radius.nw)
                         && r.rect.width() > 250.0
                         && r.rect.height() > 30.0 =>
                 {
@@ -486,6 +496,29 @@ fn the_footer_status_bar_is_on_one_line() {
             );
         }
     }
+}
+
+/// Every optional style keeps the layout sound: nothing covered or cut, the card grid and the
+/// centre lines of the bars and rows hold.
+#[test]
+fn every_style_keeps_the_geometry() {
+    for style in &skin::ALL[1..] {
+        println!("style {}", style.id);
+        skin::set_active(style);
+        no_control_covers_another_or_leaves_the_window();
+        no_text_is_cut_by_its_container();
+        the_bars_and_headers_share_one_centre_line_and_height();
+        organ_captions_and_chips_form_columns();
+        effect_knobs_of_one_card_row_line_up();
+        bays_of_one_row_end_at_the_same_height();
+        cards_share_one_margin_and_one_gutter();
+        the_right_ends_of_the_bars_line_up();
+        layer_columns_are_centred_and_the_bays_share_a_content_edge();
+        selects_and_chips_of_a_row_look_one_height();
+        the_footer_status_bar_is_on_one_line();
+        the_preset_browser_toolbar_is_one_height();
+    }
+    skin::set_active(&skin::Skin::CURRENT);
 }
 
 fn snapshot_file(name: &str, text: &str) {
