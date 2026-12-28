@@ -185,6 +185,8 @@ pub struct ModernUiState {
     pub bpm: f32,
     /// `Stage4PanelState::program_seq` last mirrored by `program_mirror.rs`.
     pub seen_program_seq: u32,
+    /// The engine's Per Program buses as last shown (`follow_engine_buses`).
+    pub seen_buses: Option<[u8; 7]>,
     pub pedal_tap: bool,
 
     // Per-section strip state (zones, sustain, pitch stick, aux kb) + Piano/FX/Synth extras
@@ -328,6 +330,7 @@ impl ModernUiState {
             transpose: 0,
             bpm: 120.0,
             seen_program_seq: 0,
+            seen_buses: None,
             pedal_tap: false,
             piano_sus: true,
             piano_pb: false,

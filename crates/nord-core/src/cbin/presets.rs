@@ -492,6 +492,12 @@ impl GlobalProgramDecoded {
 
         if let Some(buses) = self.audio_bus {
             for ((bit, width), value) in super::audio_routing::FIELDS.into_iter().zip(buses.0) {
+                // a value from JSON can be wider than its field, which would truncate it
+                if value >> width != 0 {
+                    return Err(CbinError::BitstreamError(format!(
+                        "output bus {value} does not fit {width} bits"
+                    )));
+                }
                 w.set_bit_pos(bit)?;
                 w.write_bits(u32::from(value), width)?;
             }

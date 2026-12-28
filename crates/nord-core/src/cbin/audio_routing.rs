@@ -82,6 +82,13 @@ mod tests {
     }
 
     #[test]
+    fn a_bus_wider_than_its_field_does_not_encode() {
+        let mut p = crate::cbin::ProgramDecoded::default();
+        p.global.audio_bus = Some(ProgramBuses([9, 5, 0, 4, 0, 4, 4]));
+        assert!(p.to_cbin_file(0, 0).is_err());
+    }
+
+    #[test]
     fn defaults_are_the_firmware_edit_table_defaults() {
         let csv = include_str!("../../../../docs/research/arm-edit-params.csv");
         let names = ["Org", "Leslie", "PnoA", "PnoB", "SynA", "SynB", "SynC"];

@@ -749,7 +749,7 @@ impl Stage4Params {
             self.midi_menu.sync_to_engine(engine);
         }
         if run(G::Output) {
-            self.output.sync_to_engine(engine);
+            self.output.sync_gated(engine, gate);
         }
         if run(G::MenuExtras) {
             self.menu_extra.sync_to_engine(engine);

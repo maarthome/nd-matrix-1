@@ -28,6 +28,18 @@ use nord_core::synth::SynthOscMode;
 use nord_panel::menus::Value;
 
 impl ModernUiState {
+    /// Keeps the Output menu on the engine's buses when they change without a program load: a
+    /// Live or stored recall, Undo, Redo or Paste. `buses` is the control thread's view (`None` in
+    /// the plugin, whose menu reads the host parameters).
+    pub fn follow_engine_buses(&mut self, state: &mut Stage4PanelState, buses: Option<[u8; 7]>) {
+        let Some(buses) = buses else {
+            return;
+        };
+        if self.seen_buses.replace(buses) != Some(buses) {
+            show_buses(&mut state.program_ui.menu, buses);
+        }
+    }
+
     /// Mirrors the program stored by `Stage4PanelState::apply_program` once per load, then the
     /// Synth B / C sample picks (`synth_sample_picks`).
     ///
@@ -229,10 +241,14 @@ const BUS_ITEMS: [&str; 7] = [
 /// Shows the program's buses in the Output menu (manual p.59). The Rotary's two special stored
 /// values are the menu's one Auto, as in the engine.
 fn mirror_buses(menu: &mut MenuUi, prog: &ProgramDecoded) {
-    let Some(buses) = prog.global.audio_bus else {
-        return;
-    };
-    for (i, (id, value)) in BUS_ITEMS.into_iter().zip(buses.0).enumerate() {
+    if let Some(buses) = prog.global.audio_bus {
+        show_buses(menu, buses.0);
+    }
+}
+
+/// Shows `buses`, in `ProgramBuses` order, in the Output menu.
+fn show_buses(menu: &mut MenuUi, buses: [u8; 7]) {
+    for (i, (id, value)) in BUS_ITEMS.into_iter().zip(buses).enumerate() {
         let value = usize::from(value);
         // the Rotary is the second source
         let value = if i == 1 { value.min(4) } else { value };
@@ -291,6 +307,21 @@ mod tests {
             .collect();
         assert_eq!(shown, [1, 4, 2, 0, 3, 4, 4].map(Value::Index));
         assert!(!state.program_ui.menu.chosen("output.3.organ_bus"));
+    }
+
+    #[test]
+    fn the_output_menu_follows_a_bus_change_without_a_load() {
+        let item = nord_panel::menus::find_item("output.3.organ_bus").unwrap();
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        modern.follow_engine_buses(&mut state, Some([2, 4, 0, 4, 0, 4, 4]));
+        assert_eq!(state.program_ui.menu.value(&item), Value::Index(2));
+        // unchanged engine buses leave a later menu value alone
+        state.program_ui.menu.set(item.id, Value::Index(3));
+        modern.follow_engine_buses(&mut state, Some([2, 4, 0, 4, 0, 4, 4]));
+        assert_eq!(state.program_ui.menu.value(&item), Value::Index(3));
+        modern.follow_engine_buses(&mut state, None);
+        assert_eq!(state.program_ui.menu.value(&item), Value::Index(3));
     }
 
     #[test]

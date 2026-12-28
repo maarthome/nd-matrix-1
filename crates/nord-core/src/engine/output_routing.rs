@@ -424,6 +424,24 @@ mod tests {
         assert_eq!(e.output_routing.bus, [1, 4, 2, 0, 1, 4, 4]);
     }
 
+    /// Recall, Undo, Redo and Paste reach the audio engine through `swap_state`.
+    #[test]
+    fn a_swap_of_the_program_exchanges_the_buses() {
+        use super::handoff::StateMask;
+        let mut e = Stage4Engine::new(44_100.0);
+        e.output_routing.bus = [1, 4, 2, 0, 3, 4, 4];
+        let mut state = e.capture_state();
+        e.output_routing.bus = [0; 7];
+        e.swap_state(&mut state, StateMask::ALL);
+        assert_eq!(e.output_routing.bus, [1, 4, 2, 0, 3, 4, 4]);
+        // swapping back restores what the engine had
+        e.swap_state(&mut state, StateMask::ALL);
+        assert_eq!(e.output_routing.bus, [0; 7]);
+        // a layer paste leaves them alone
+        e.swap_state(&mut state, StateMask::layer(LayerId::PianoA));
+        assert_eq!(e.output_routing.bus, [0; 7]);
+    }
+
     #[test]
     fn trim_scales_only_its_output() {
         let mut e = Stage4Engine::new(44_100.0);
