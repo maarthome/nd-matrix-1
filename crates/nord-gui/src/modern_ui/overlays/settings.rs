@@ -1,7 +1,7 @@
 //! In-window 10-Section Settings Sidebar (Audio Output #739, MIDI, Firmware/Library, 8 Menus).
 
 use super::setup::paste_into_input;
-use super::{apply_firmware_path, apply_primary_bank_path, paint_backdrop};
+use super::{apply_firmware_path, apply_primary_bank_path, firmware_hint, paint_backdrop};
 use crate::audio::{
     audio_devices, buffer_ui, midi_ports, AudioCommand, AudioHandle, ProgramEdit, SettingsEdit,
 };
@@ -451,7 +451,7 @@ fn render_library_tab(
         let (fw_path_submitted, fw_paste_err) = path_input_row(
             ui,
             &mut modern.firmware_path_input,
-            "Paste path or drop OS updater file...",
+            &firmware_hint(os_update),
             "Load",
         );
         if let Some(msg) = fw_paste_err {
@@ -1023,12 +1023,11 @@ fn status_toggle_pill(ui: &mut Ui, on: bool) -> bool {
     resp.clicked()
 }
 
-/// Sleek custom horizontal UI Scale slider (`0.85..=1.40`, 5% steps).
+/// Sleek custom horizontal UI Scale slider (`shortcuts::SCALE_RANGE`, 5% steps).
 /// Stages the drag value while dragging and commits on release/click so rescaling the window
 /// never shifts the slider underneath the cursor mid-drag.
 fn modern_scale_slider(ui: &mut Ui, scale: &mut f32) {
-    let min_v = 0.85_f32;
-    let max_v = 1.40_f32;
+    let (min_v, max_v) = crate::modern_ui::shortcuts::SCALE_RANGE;
     let drag_id = egui::Id::new("ndm1_ui_scale_drag_preview");
     let staged: Option<f32> = ui.ctx().data(|d| d.get_temp::<f32>(drag_id));
     let display_v = staged.unwrap_or(*scale).clamp(min_v, max_v);
@@ -1037,7 +1036,9 @@ fn modern_scale_slider(ui: &mut Ui, scale: &mut f32) {
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(144.0, 22.0), Sense::click_and_drag());
     let resp = resp
         .on_hover_cursor(egui::CursorIcon::PointingHand)
-        .on_hover_text("Drag or click to set UI scale (applies on release)");
+        .on_hover_text(
+            "Drag or click to set UI scale (applies on release). Sizes above 140% apply as far as the window allows",
+        );
 
     let compute_val = |pos_x: f32| -> f32 {
         let pad = 7.0;
@@ -1192,6 +1193,10 @@ fn render_panel_menu_items(
                 let ported = menu != PanelMenu::Organize
                     && (item.kind != ItemKind::Action || item.id == RESET_ALL);
                 setting_row(ui, item.label, |ui| {
+                    let live = audio.telemetry().latest();
+                    if super::pedal_meter::sustain_only(ui, item.id, live.get()) {
+                        return;
+                    }
                     if !ported {
                         ui.add_enabled(
                             false,
@@ -1541,6 +1546,17 @@ mod tests {
         // Memory Protect is the first toggle of System page 1.
         page(&ctx, PanelMenu::System, &mut menu, &audio, Some("ON"));
         assert!(!menu.memory_protect());
+    }
+
+    #[test]
+    fn the_pedal_page_holds_the_triple_pedal_options() {
+        let ctx = egui::Context::default();
+        let (audio, _rx) = AudioHandle::new();
+        let mut menu = MenuUi::default();
+        let texts = page(&ctx, PanelMenu::Pedal, &mut menu, &audio, None);
+        for title in ["SUSTAIN PEDAL (P.3)", "TRIPLE PEDAL FUNCTION (P.4)"] {
+            assert!(texts.iter().any(|t| t == title), "{title}: {texts:?}");
+        }
     }
 
     #[test]
