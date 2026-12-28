@@ -50,8 +50,10 @@ Research note `docs/research/piano-pedal-noise-resonance.md` and OQ91. No code.
 2026-12-27 (D1907, PR #1907): in the opt-in resonance voices a held key's release moves the struck key's voices over 100 ms (gains and time VERIFIED, `tools/arm_piano_resonance_voices.py`); the move is linear (disassembly at `0xC00B5C98`, [piano-resonance-voices](../docs/research/piano-resonance-voices.md) s8; the tool does not check the shape). The damper and sostenuto lift behaviour and the struck key's release are ASSUMED; left: add those scenarios to the tool. The rebuild at pedal up and the reuse of quiet voices are not ported.
 
 2026-12-27 (D1924, PR #1924): the voices of strikes under the damper pedal build at the lift. The tool now also checks the damper and sostenuto lifts and the struck key's release, so those parts of the D1907 note above are VERIFIED. Left: reuse of quiet voices, whether a sounding voice decays at its rate word, the pedal noise port.
+
+2026-12-27 (D1935): resonance voice gain corrected (12 dB) and compared with the LLE. Left before a default: the walk order and reuse rule.
 2026-12-27: fixed the pedal lift pre-decay word from D1924 (stroke record 0x2E halved, not the table rate); the factory test had skipped locally.
 
 ## Triage 2026-12-28
 
-Checked against main `7398e4a6`: still open. Left: No .npdl file and no firmware pedal noise port (only string resonance is ported); #1763 open.
+Checked against main `6706b85e`: still open. Left: No .npdl file and no firmware pedal noise port (only string resonance is ported); walk order and reuse rule of the resonance voices; #1763 open.

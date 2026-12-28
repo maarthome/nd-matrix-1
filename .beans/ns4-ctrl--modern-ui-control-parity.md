@@ -35,4 +35,4 @@ Rear panel jacks, vendor art, the 14 inch layout (#1779).
 
 ## Triage 2026-12-28
 
-Checked against main `7398e4a6`: still open. Left: control-baseline.txt still has 128 entries (Synth, Piano, Program/Split/Morph, menus, gaps); #1833 open.
+Checked against main `6706b85e`: still open. Left: control-baseline.txt still has 128 entries (Synth, Piano, Program/Split/Morph, menus, gaps); #1833 (alignment) is merged.

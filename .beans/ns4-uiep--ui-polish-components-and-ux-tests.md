@@ -20,7 +20,7 @@ The existing UI looks finished and stays that way.
 - [x] Component gallery with snapshot tests (#1829, components/gallery/snapshots)
 - [ ] Geometry, walkthrough and image snapshot tests in CI
 - [ ] Alignment and position fixes, with before and after screenshots shown to the owner before merge
-- [ ] Duplicated sections and controls listed; moves only where they make sense
+- [x] Duplicated sections and controls listed; moves only where they make sense (#1833, docs/research/ui-polish-audit.md)
 
 ## Out of Scope
 A redesign. Copying art from other plugins.
@@ -29,4 +29,4 @@ A redesign. Copying art from other plugins.
 
 ## Triage 2026-12-28
 
-Checked against main `7398e4a6`: still open. Left: Theme tokens (literal sizes remain), geometry and image snapshot tests in CI, alignment fixes with owner screenshots, duplicates list (#1833 open).
+Checked against main `6706b85e`: still open. Left: Theme tokens (literal sizes remain); image snapshot tests (#1833 uses text snapshots instead, no decision records that); owner confirmation of the before and after crops of #1833.

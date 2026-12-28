@@ -41,4 +41,4 @@ Owner actions (signing secrets, listening decisions, manual DAW and MIDI checks)
 
 ## Triage 2026-12-28
 
-Checked against main `7398e4a6`: still open. Left: Most items open. b3 branch: #1883 says it landed the fix (branch still 2 commits ahead by SHA, contents not diffed). Census rerun (#1950) unmerged.
+Checked against main `6706b85e`: still open. Left: Most items open. b3 branch: #1883 says it landed the fix (branch still 2 commits ahead by SHA, contents not diffed). The census rerun (#1950) is merged.

@@ -44,4 +44,4 @@ Opt-in `--synth-filter-drive` ([synth-filter-drive](../docs/research/synth-filte
 
 ## Triage 2026-12-28
 
-Checked against main `7398e4a6`: still open. Left: Drive 0 vs 3 hardware recording, or owner accepts "not available". #1958 (draft) only tests the curves.
+Checked against main `6706b85e`: still open. Left: Drive 0 vs 3 hardware recording, or owner accepts "not available". #1958 (merged) only checks the curves.

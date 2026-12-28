@@ -54,4 +54,4 @@ Commands: run "Checks before pushing" in `AGENTS.md`. Give each worktree its own
 
 ## Triage 2026-12-28
 
-Checked against main `7398e4a6`: still open. Left: All nine manual child beans open; #1909 and #1922 unmerged.
+Checked against main `6706b85e`: still open. Left: Eleven child beans open (m65q, mfxg, mgmd, mgst, mint, mn11, movw, orgn, pg7m, pn5a, xtrn). #1909 and #1922 are merged.

@@ -39,4 +39,4 @@ Linux scale detection, host-driven resizing.
 
 ## Triage 2026-12-28
 
-Checked against main `7398e4a6`: still open. Left: Retest in Ableton Live and Sandyne on Windows (issue 994 open; #1923 unmerged).
+Checked against main `6706b85e`: still open. Left: Retest in Ableton Live and Sandyne on Windows (issue 994 open; #1923 is merged).

@@ -31,6 +31,8 @@ updated_at: 2026-12-28T18:00:00Z
 
 2026-12-26 sweep 2: the 21 child beans of the sweep are `completed` (this replaces the open child lists above); box 1 stays open for `ns4-g18t`, added on 2026-12-27. Box 3 (re-date the census note and JSON after the last child lands) also waits for `ns4-g18t`; then rerun `tools/lle_parity_census.py` (`run`, `collect`).
 
+2026-12-27 rerun (`main` @ `df9a4ac2`): both censuses rerun and re-dated ([audio-remaining](../docs/research/audio-remaining.md) s6, [lle-parity-census](../docs/research/lle-parity-census.md), `lle-parity-census.json`): 107 of 384 inside the threshold, 37 large gaps. Box 3 stays unticked only because `ns4-pw29`, opened the same day, has not landed; rerun again after it if it changes a render.
+
 ## Triage 2026-12-28
 
-Checked against main `7398e4a6`: still open. Left: Children g18t and pw29, then re-date the census note and JSON (#1950 open).
+Checked against main `6706b85e`: still open. Left: child ns4-pw29 (ns4-g18t is completed, the census rerun #1950 is merged), then rerun the census if pw29 changes a render.

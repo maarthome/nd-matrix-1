@@ -33,4 +33,4 @@ Anything a session can settle from firmware, LLE or recordings at hand.
 
 ## Triage 2026-12-28
 
-Checked against main `7398e4a6`: still open. Left: osc-stage-rate default, D1761 confirmation, Apple account and secrets, .npdl file, recordings, legal and naming, CrossCore runs. v0.1.20 is still a draft release with no assets.
+Checked against main `6706b85e`: still open. Left: osc-stage-rate default, D1761 confirmation, Apple account and secrets, .npdl file, recordings, legal and naming, CrossCore runs. v0.1.20 is published with 19 assets.
