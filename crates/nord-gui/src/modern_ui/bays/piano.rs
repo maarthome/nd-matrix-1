@@ -1,15 +1,17 @@
 //! Piano engine bay (Sky): category, timbre, KBD touch, string/pedal resonance, soft release.
 
+use super::layer_fader::layer_fader;
 use super::{bay_card, header, layer_controls, sub_panel, zone_and_flags_strip};
 use crate::audio::{AudioCommand, AudioHandle, PianoEdit};
 use crate::library::BackupLibraryState;
 use crate::modern_ui::fx_focus::piano_fx_press;
+use crate::modern_ui::ladders::Lane;
 use crate::modern_ui::layer_views::PianoView;
 use crate::modern_ui::state::{BrowserScope, ModernUiState, SettingsTab};
 use crate::modern_ui::theme;
 use crate::modern_ui::theme::{ACCENT_FX, ACCENT_PIANO, TEXT_MUTED};
 use crate::modern_ui::widgets::{
-    chip_button, gradient_primary_button, music_note_badge, power_button, vertical_fader,
+    chip_button, gradient_primary_button, music_note_badge, power_button,
 };
 use crate::modern_ui::zones::Section;
 use crate::panel::Stage4PanelState;
@@ -168,7 +170,9 @@ pub fn render_piano_bay(
                                 state.piano_a_active,
                             ));
                         }
-                        if vertical_fader(ui, &mut state.piano_a_level, ACCENT_PIANO, 142.0) {
+                        let lane = (ACCENT_PIANO, Lane::WIDE);
+                        let level = &mut state.piano_a_level;
+                        if layer_fader(ui, audio, 2, state.piano_a_active, level, lane) {
                             audio.send_command(AudioCommand::SetPianoLevel(state.piano_a_level));
                             modern.dirty = true;
                         }
@@ -188,7 +192,9 @@ pub fn render_piano_bay(
                                 state.piano_b_active,
                             ));
                         }
-                        if vertical_fader(ui, &mut state.piano_b_level, ACCENT_PIANO, 142.0) {
+                        let lane = (ACCENT_PIANO, Lane::WIDE);
+                        let level = &mut state.piano_b_level;
+                        if layer_fader(ui, audio, 3, state.piano_b_active, level, lane) {
                             audio.send_command(AudioCommand::SetPianoBLevel(state.piano_b_level));
                             modern.dirty = true;
                         }
