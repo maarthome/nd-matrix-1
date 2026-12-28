@@ -502,3 +502,19 @@ Audit, references and reasons for moves: [ui-polish-audit](../research/ui-polish
 | Dyno 1 / Dyno 2 | Dimmed unless the type is Electric or the value is already set. The engine still applies a stored value |
 | Sixth type | Labelled `Misc` |
 | TP-1 with a TP-2 attached | Settings > Pedal shows `Sustain Only` for the TP-1 Left and Mid rows (`Telemetry::tp1_sustain_only`) |
+
+## 14. Modern UI top bar (`modern_ui/shell/top_bar.rs`)
+
+The bar never wraps item by item. Widths are content widths in points, so a larger text size narrows them (`EMPIRICAL`: the painted groups).
+
+| Width | Layout |
+|---|---|
+| 1210 and more (the plugin's default 1280 window) | One row |
+| less | Two rows that both end at the right edge: brand, preset (the field takes what is left), New, Save, Undo; then tempo, layout, text size, volume, meter, Setup and icons |
+| less than 690 | The layout switch moves into a `More` menu |
+| less than 570 | The brand is its badge alone |
+| less than 540 | The level meter is left out |
+
+Held by `tests/top_bar_layout.rs`.
+
+The whole bar, both rows when wrapped, has its own tone: each style's `top_bar` colour (`ASSUMED`, the light mode uses `LIGHT_TOP_BAR`), a step apart from the ribbon below it (contrast ratio 1.12 to 1.6). Text on it is at least 4.5:1, muted text at least 3:1 (`theme/skin/tests.rs`).
