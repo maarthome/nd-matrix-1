@@ -279,7 +279,7 @@ pub fn render_modern_ui(
         library,
         os_update,
     );
-    load_requested_live_slots(ctx, state, modern, library);
+    load_requested_live_slots(ctx, state, modern, audio, library);
     overlays::render_setup_wizard(ctx, modern, audio, library, os_update);
 
     // 6. Floating Toast Notification
@@ -316,6 +316,7 @@ fn load_requested_live_slots(
     ctx: &egui::Context,
     state: &mut Stage4PanelState,
     modern: &mut ModernUiState,
+    audio: &AudioHandle,
     library: &mut BackupLibraryState,
 ) {
     if !std::mem::take(&mut modern.live_slots_requested) {
@@ -323,7 +324,12 @@ fn load_requested_live_slots(
     }
     let now = ctx.input(|i| i.time);
     match library.import_live_slots(&mut state.program_ui.library) {
-        Ok(message) => modern.show_toast(message, now),
+        Ok((message, filled)) => {
+            for command in state.program_ui.live_slots_replaced(&filled) {
+                audio.send_command(command);
+            }
+            modern.show_toast(message, now);
+        }
         Err(error) => modern.show_toast(format!("Error: {error}"), now),
     }
 }
@@ -338,15 +344,61 @@ mod showback_tests;
 mod tests {
     use super::*;
 
+    /// Through the render function, as the app runs it.
     #[test]
-    fn a_live_slot_request_is_taken_once_and_reports_the_result() {
+    fn a_requested_load_fills_the_slots_and_recalls_the_active_one() {
+        use crate::audio::{AudioCommand, ProgramEdit};
+        use crate::library::support::build_synthetic_zip_stored;
+        use nord_core::cbin::ProgramDecoded;
+
+        let mut program = ProgramDecoded::default();
+        program.global.tempo_bpm = 93.0;
+        let bytes = program.to_live_cbin_file(2).unwrap().to_bytes();
+        let zip = build_synthetic_zip_stored(&[("Live/Bank 1/Live 2.ns4l", &bytes)]);
+        let path = std::env::temp_dir().join(format!("ns4-live-{}.ns4b", std::process::id()));
+        std::fs::write(&path, zip).unwrap();
+
         let ctx = egui::Context::default();
+        let (audio, rx) = AudioHandle::new();
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        modern.persist_paths = false;
+        let mut library = BackupLibraryState::new();
+        library.open_backup_path(&path).unwrap();
+        let mut os_update = OsUpdatePanel::new(None, None);
+        state.program_ui.live.select(3);
+        modern.live_slots_requested = true;
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            render_modern_ui(
+                ctx,
+                &mut state,
+                &mut modern,
+                &audio,
+                &mut library,
+                &mut os_update,
+            );
+        });
+        assert!(!modern.live_slots_requested);
+        assert!(state.program_ui.library.live(2).is_some());
+        let recalled = rx.try_iter().find_map(|c| match c {
+            AudioCommand::Program(ProgramEdit::Recall(state)) => Some(state),
+            _ => None,
+        });
+        let mut probe = nord_core::engine::Stage4Engine::new(48_000.0);
+        probe.apply_state(recalled.expect("the active slot is recalled"));
+        assert_eq!(probe.master_clock.bpm, 93.0);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn a_request_without_a_backup_reports_the_error() {
+        let ctx = egui::Context::default();
+        let (audio, _rx) = AudioHandle::new();
         let mut state = Stage4PanelState::default();
         let mut modern = ModernUiState::new(true);
         let mut library = BackupLibraryState::new();
         modern.live_slots_requested = true;
-        load_requested_live_slots(&ctx, &mut state, &mut modern, &mut library);
-        assert!(!modern.live_slots_requested);
+        load_requested_live_slots(&ctx, &mut state, &mut modern, &audio, &mut library);
         assert_eq!(
             modern.active_toast(0.0),
             Some("Error: Open a .ns4b backup first")
