@@ -160,8 +160,9 @@ fn read(h: &Harness<'_>, screen: Screen, light: bool, view: View, page: usize) -
                     shapes.push((rect, clipped.clip_rect));
                     // a line scrolled half out of its pane is read on another page
                     let clip = clipped.clip_rect;
+                    // the same half point the cut-text rule allows, so the two agree
                     let whole_line =
-                        rect.top() >= clip.top() - 0.75 && rect.bottom() <= clip.bottom() + 0.75;
+                        rect.top() >= clip.top() - 0.5 && rect.bottom() <= clip.bottom() + 0.5;
                     if whole_line || !covering && clip.intersects(rect) {
                         texts.push(Text {
                             text: t.galley.text().to_owned(),
