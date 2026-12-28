@@ -14,22 +14,19 @@ It counts text patterns: it does not see a literal passed through a local `const
 
 ## 3. Gap list (2026-12-28, `main`)
 
-46 files: 129 `widget`, 64 `colour`, 510 `size`.
+47 files: 132 `widget`, 47 `colour`, 422 `size` (measured with the UI stack merged).
 
 | Area | Files | widget | colour | size |
 |---|---|---|---|---|
-| Dialogs (browser, save, setup, Memory Protect) | 5 | 41 | 3 | 120 |
-| Settings | 4 | 26 | 3 | 115 |
-| Footer and keybed | 2 | 5 | 33 | 74 |
-| Top bar, banner, ribbon | 6 | 18 | 6 | 85 |
-| Other `modern_ui` | 5 | 15 | 8 | 26 |
-| Outside `modern_ui` (update, OS file, pickers) | 8 | 17 | 7 | 15 |
-| Effects bay | 2 | 2 | 4 | 26 |
-| Synth bay | 8 | 2 | 0 | 20 |
-| Piano bay | 1 | 1 | 0 | 20 |
-| Organ bay | 3 | 0 | 0 | 9 |
-| Shared bay parts | 1 | 1 | 0 | 0 |
-| Plugin editor | 1 | 1 | 0 | 0 |
+| Dialogs (browser, save, setup, Memory Protect) | 4 | 40 | 0 | 105 |
+| Settings | 3 | 27 | 3 | 89 |
+| Top bar, banner, ribbon | 6 | 18 | 3 | 68 |
+| Footer and keybed | 2 | 5 | 31 | 56 |
+| Other `modern_ui` (organ bay, shared parts, the rest) | 12 | 19 | 3 | 31 |
+| Effects bay | 2 | 2 | 3 | 22 |
+| Piano bay | 1 | 1 | 0 | 19 |
+| Synth bay | 8 | 2 | 0 | 19 |
+| Outside `modern_ui` (update, OS file, pickers, plugin editor) | 9 | 18 | 4 | 13 |
 
 Components still missing:
 
@@ -60,7 +57,7 @@ One pull request per area, each lowering the baseline and reporting the new coun
 | 7 | The bays |
 | 8 | Outside `modern_ui` and the plugin editor; empty baseline |
 
-Steps 2 onward are planned to start after the UI stack (#1833, #1906, #1916, #1926) merges: it already moves many of these literals into tokens and theme accessors, and migrating on `main` first would conflict in most files. The baseline is measured again then, and only goes down.
+The UI stack (#1833, #1906, #1916, #1926) is merged, so steps 2 onward can start. The count only goes down from here.
 
 `nord-manager` (the separate library manager app) is not counted.
 
