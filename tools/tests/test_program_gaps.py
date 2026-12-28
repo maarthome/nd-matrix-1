@@ -298,7 +298,8 @@ def test_no_delay_feedback_type_is_listed_any_more():
     # ENS / VIBE / CHOR / SPACE (D1592) and FLAM run the firmware stage by default.
     for raw in (3, 5, 7, 9, 11):
         block = fx(delay_enabled=True, delay_fb_fx_type=raw)
-        assert not any(k.startswith("fx.delay.fb_") for k in keys(record("synth_a", synth_fx=block)))
+        found = keys(record("synth_a", synth_fx=block))
+        assert not any(k.startswith("fx.delay.fb_") for k in found)
 
 
 def test_no_rule_names_a_switch_that_is_on_by_default():
