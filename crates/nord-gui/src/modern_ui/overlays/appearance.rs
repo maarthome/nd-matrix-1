@@ -10,6 +10,17 @@ use egui::Ui;
 
 const CAPTION_W: f32 = 84.0;
 const SWATCH_LABEL_W: f32 = 72.0;
+/// Space between two controls of a row, and between two rows. ASSUMED: layout choice by eye.
+const GAP: f32 = 6.0;
+/// Space between a colour swatch and its name; the next swatch is farther (`SWATCH_LABEL_W`
+/// and `PAIR_GAP`), so a name reads with the swatch before it. ASSUMED: by eye.
+const NAME_GAP: f32 = 4.0;
+const PAIR_GAP: f32 = 12.0;
+
+/// The Settings pane stacks its columns without spacing, and its cards inherit that.
+fn space_out(ui: &mut Ui) {
+    ui.spacing_mut().item_spacing = egui::vec2(GAP, GAP);
+}
 
 /// How the Settings drawer draws a titled card.
 pub(super) type Card = fn(&mut Ui, &str, &mut dyn FnMut(&mut Ui));
@@ -102,6 +113,7 @@ fn delete_style(modern: &mut ModernUiState, name: &str) {
 /// The page: the style list, then the editor.
 pub(super) fn show(ui: &mut Ui, modern: &mut ModernUiState, card: Card) {
     card(ui, "STYLE", &mut |ui| {
+        space_out(ui);
         let now = chosen(modern).to_string();
         let mut picked = None;
         ui.horizontal_wrapped(|ui| {
@@ -133,6 +145,7 @@ pub(super) fn show(ui: &mut Ui, modern: &mut ModernUiState, card: Card) {
     });
 
     card(ui, "CUSTOMISE", &mut |ui| {
+        space_out(ui);
         if modern.styles.draft.is_none() {
             let saved = modern.styles.list.iter().any(|s| s.name == chosen(modern));
             ui.horizontal(|ui| {
@@ -164,16 +177,19 @@ fn editor(ui: &mut Ui, modern: &mut ModernUiState) {
     for (row, keys) in COLOR_KEYS.chunks(4).enumerate() {
         ui.horizontal(|ui| {
             caption(ui, if row == 0 { "Colours" } else { "" });
+            ui.spacing_mut().item_spacing.x = NAME_GAP;
             for &(key, label) in keys {
                 let mut color = draft.color(key);
                 if ui.color_edit_button_srgba(&mut color).changed() {
                     draft.colors.insert(key.to_string(), color.to_opaque());
                 }
-                ui.add_sized(
-                    [SWATCH_LABEL_W, 18.0],
-                    egui::Label::new(egui::RichText::new(label).size(10.0))
-                        .halign(egui::Align::Min),
-                );
+                // left to right, so the name starts at its swatch and the cell keeps its width
+                let name_side = egui::Layout::left_to_right(egui::Align::Center);
+                ui.allocate_ui_with_layout(egui::vec2(SWATCH_LABEL_W, 18.0), name_side, |ui| {
+                    ui.set_min_width(SWATCH_LABEL_W);
+                    ui.label(egui::RichText::new(label).size(10.0));
+                });
+                ui.add_space(PAIR_GAP);
             }
         });
     }
