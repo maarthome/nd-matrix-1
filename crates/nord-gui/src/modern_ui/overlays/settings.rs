@@ -528,7 +528,7 @@ fn render_library_tab(
             ui,
             &mut modern.bank_path_input,
             "Paste a library path, or drop a sound file...",
-            "Load Bank",
+            "Load Library",
         );
         if let Some(msg) = bank_paste_err {
             modern.show_toast(msg, now);
