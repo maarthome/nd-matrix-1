@@ -27,7 +27,7 @@ pub(super) fn layer_controls(
         layer_button(ui, label, focused, accent).on_hover_text(format!("Select layer {label}"));
     layer_menu(&letter, section, layer);
     if letter.clicked() {
-        kb.select_layer(section, layer);
+        kb.press_layer(section, layer);
     }
     // Centred under the letter, which the fader below is as wide as.
     ui.horizontal(|ui| {

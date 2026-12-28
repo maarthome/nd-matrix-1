@@ -606,3 +606,26 @@ fn the_preset_browser_toolbar_is_one_height() {
         }
     }
 }
+
+/// The widths below the others: the window goes down to 720.
+#[test]
+fn no_control_covers_another_in_a_narrow_window() {
+    let mut found = std::collections::BTreeSet::new();
+    for width in [720.0, 900.0, 1080.0] {
+        for layout in [LayoutMode::Auto, LayoutMode::Stacked] {
+            let s = screen(width, |m| m.layout = layout);
+            for (i, a) in s.controls.iter().enumerate() {
+                for b in &s.controls[i + 1..] {
+                    let both = a.rect.shrink(TOLERANCE).intersect(b.rect.shrink(TOLERANCE));
+                    if both.is_positive() {
+                        found.insert(format!(
+                            "{width} {layout:?}: {:?} {:?} covers {:?} {:?}",
+                            a.label, a.rect, b.label, b.rect
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    assert!(found.is_empty(), "{found:#?}");
+}

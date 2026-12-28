@@ -89,7 +89,7 @@ Every custom UI widget in `crates/nord-gui` / `crates/nord-plugin` must render t
 
 ### 4.1 Layer Volume Fader + 11-Segment Green LED Ladder (`LayerFaderWidget`)
 - **Physical Fader:** Vertical slot track with a sculpted matte-grey rectangular fader cap (`#8C9196` with top/bottom bevel highlights).
-- **11-Segment Green LED Bar (`#5CE62E`):** Positioned immediately to the right of each fader track. Shows the effective layer level (including active **Morphing** offsets in real time!) so the player sees both the physical fader position and the morphed level simultaneously.
+- **11-Segment Green LED Bar (`#5CE62E`):** Positioned immediately to the right of each fader track. Shows the effective layer level (including active **Morphing** offsets in real time!) so the player sees both the physical fader position and the morphed level simultaneously. The Modern UI paints it on all seven layer faders (manual p.7) in the section accent, unlit while the layer is off; the Synth ladders are thinner (2 px) because their faders stand 3 px apart (`modern_ui/ladders.rs` `Lane`, `bays/layer_fader.rs`).
 - **Layer Activation Button (`A`, `B`, `C`):** Above each grey rectangular button sits a pill label (`ON/OFF ▼`) with a circular green ring LED (`#5CE62E` when active in the current Scene, dim when off, blinking when edited in FX Focus).
 - **Zone Indicator (`◄ KB ZONE ►`):** 4 circular green LEDs at the bottom of each section's mixer strip showing which of the 4 split zones the selected layer spans.
 
@@ -173,6 +173,8 @@ The Program OLED shows short messages ("toasts") for events. They use the firmwa
 | `Memory Protected` | `0x2837A0` (`%c Memory Protected`) | STORE / Organize blocked by Memory Protect | `VERIFIED` |
 
 The Modern UI shows a waiting message as its footer toast (`modern_ui/overlays/fw_message.rs`, test `a_firmware_message_is_painted_as_the_footer_toast`): it takes `program_ui.message` each frame, and a load error of the same frame stays behind it. The toast lifetime (2.4 s) replaces the OLED's. In the standalone app (the plugin keeps its layers in host parameters), right-click on a layer letter (A, B, C of a section) offers Copy layer, Paste layer and Swap with copied layer (`modern_ui/bays/layer_clipboard.rs`): Paste puts the layer as copied onto the clicked one, Swap exchanges the copied layer with the clicked one, and a clipboard of another section or a swap with itself counts as empty (`ASSUMED`). The controls of the layer (level, knobs, sound name) move with it. KB zone, Aux KB, SUSTPED and PSTICK stay with the destination: the engine's layer copy does not carry them, and the panel shows what the engine holds (`paste_and_swap_show_the_switches_the_engine_holds`; what the instrument copies is untraced); UNDO right after restores them (standalone). The FX chips are not refreshed.
+
+Morph Copy and Paste (manual p.43-44, standalone app only): right-click a morph source pill for Copy morph and Paste morph (`modern_ui/shell/morph_clipboard.rs`, test `copy_then_paste_moves_the_depths_to_the_other_source`). Paste applies every copied depth to the clicked source; UNDO reverts it. The engine has one clipboard, so copying a layer forgets the copied morph and the reverse, and a Paste with nothing to take shows `Nothing to Paste`. Escape leaves morph assign (the manual's EXIT, p.39) when no overlay is open; with one open it closes the overlay first (`escape_closes_an_overlay_first_and_then_leaves_morph_assign`).
 
 `%c` in `%c Memory Protected` is the character code `0x89` (`mov r3, #0x89` before the print call at `0xC003D32C` and `0xC003D344`, `VERIFIED` by `python tools/arm_xref.py dis target/fw_unpacked/bank0_CODE.bin 0xC003D2E0 0xC003D360`), a glyph of the panel's OLED font. Its shape is not decoded (a padlock is `ASSUMED` from context); the emulator font has no such glyph, so only `Memory Protected` is drawn.
 
@@ -466,7 +468,9 @@ The 4-column Preset Browser (`BANKS | CATEGORIES | PRESETS | INSPECTOR`) isolate
 |---|---|---|
 | Top bar and ribbon groups share one row | 24 pt, centred | `tests/ux_geometry.rs` |
 | Chips, preset field, section power | 22 pt high | `tests/ux_geometry.rs` |
-| Caption column in front of chip rows | 70 pt | `tests/ux_geometry.rs` |
+| Caption column in front of chip rows | 58 pt (`CAPTION_WIDTH`) | `tests/ux_geometry.rs` |
+| Select: hit area, painted pill | 24 pt, 22 pt (`SELECT_HEIGHT`, `SELECT_FACE`) | `tests/ux_geometry.rs` |
+| Layer strip column; card gutter; card margin | 68, 10, 11 pt (`ASSUMED`) | `tests/ux_geometry.rs` |
 | Effect card knobs | 24 pt, one baseline per card row | `tests/ux_geometry.rs` |
 | Bays of one 2x2 row | same height, the taller content | `tests/ux_geometry.rs` |
 | Controls under 24x24 pt | listed; the list only shrinks | `tests/snapshots/small_targets.txt` |
