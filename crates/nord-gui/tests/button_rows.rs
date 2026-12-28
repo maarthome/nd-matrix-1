@@ -78,7 +78,14 @@ fn setup_rows_are_one_height() {
     check(
         "setup",
         found,
-        &["Paste", "Load", "path field", "Start Playing"],
+        &[
+            "Paste",
+            "Load",
+            "path field",
+            "Start Playing",
+            "Select File...",
+            "Select .ns4b...",
+        ],
     );
 }
 
@@ -88,5 +95,17 @@ fn library_and_firmware_rows_are_one_height() {
     modern.setup_wizard_open = false;
     modern.settings_open = true;
     modern.settings_tab = SettingsTab::Library;
-    check("library", heights(modern), &["Paste", "Load", "path field"]);
+    check(
+        "library",
+        heights(modern),
+        &[
+            "Paste",
+            "Load",
+            "path field",
+            "Select File...",
+            "Select .ns4b...",
+            "Select Folder...",
+            "Scan",
+        ],
+    );
 }
