@@ -99,6 +99,7 @@ impl Stage4Engine {
 
 #[cfg(test)]
 mod tests {
+    use super::super::handoff::StateMask;
     use super::*;
     use crate::cbin::ProgramDecoded;
 
@@ -143,6 +144,24 @@ mod tests {
         e.apply_state(state);
         assert!(e.extern_out.layers[1].enabled && e.aux_kb.enabled);
         assert_eq!(e.extern_out.layers[1].program, 42);
+    }
+
+    /// Recall, Undo, Redo and Paste reach the audio engine through `swap_state`.
+    #[test]
+    fn a_swap_of_the_program_exchanges_extern_and_aux_kb() {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.set_layer_extern(1, true);
+        e.extern_out.layers[1].program = 42;
+        e.aux_kb.enabled = true;
+        let mut state = e.capture_state();
+        e.set_layer_extern(1, false);
+        e.extern_out.layers[1].program = 0;
+        e.aux_kb.enabled = false;
+        e.swap_state(&mut state, StateMask::ALL);
+        assert!(e.extern_out.layers[1].enabled && e.aux_kb.enabled);
+        assert_eq!(e.extern_out.layers[1].program, 42);
+        e.swap_state(&mut state, StateMask::ALL);
+        assert!(!e.extern_out.layers[1].enabled && !e.aux_kb.enabled);
     }
 
     #[test]

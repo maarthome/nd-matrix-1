@@ -162,10 +162,34 @@ impl Stage4Engine {
         })
     }
 
+    /// Exchanges the Extern settings and the Aux KB switch and curve with `s`: moves only, so
+    /// `swap_state` may call it in the audio callback. The Extern channel (a MIDI menu setting)
+    /// and the Aux channel and layers (programs do not decode them) stay.
+    pub(super) fn swap_program_extern(&mut self, s: &mut ProgramState) {
+        for i in 0..3 {
+            let live = self.extern_out.layers[i];
+            let stored = s.extern_layers[i];
+            // releases the sounding notes of a layer that changes mode
+            if live.enabled != stored.enabled {
+                self.set_layer_extern(i, stored.enabled);
+            }
+            self.extern_out.layers[i] = ExternLayer {
+                channel: live.channel,
+                ..stored
+            };
+            s.extern_layers[i] = live;
+        }
+        std::mem::swap(&mut self.extern_menu.velocity, &mut s.extern_velocity);
+        std::mem::swap(&mut self.extern_menu.devices, &mut s.extern_devices);
+        std::mem::swap(&mut self.aux_kb.enabled, &mut s.aux_kb.enabled);
+        std::mem::swap(&mut self.aux_kb.curve, &mut s.aux_kb.curve);
+    }
+
     /// Replaces the panel state with `state` (moves the layers in; no clone). Held notes keep
     /// their hold counts, so later note-offs stay balanced.
     pub fn apply_state(&mut self, state: Box<ProgramState>) {
         let mut s = *state;
+        self.swap_program_extern(&mut s);
         // Run options are not program state: the stored layers take over the current ones.
         s.organ_a.exchange_run_switches(&mut self.organ_a);
         s.organ_b.exchange_run_switches(&mut self.organ_b);
@@ -202,19 +226,6 @@ impl Stage4Engine {
         self.split_router = s.split_router;
         self.routing.kb_zone = s.kb_zone;
         self.output_routing.bus = s.program_bus;
-        for (i, stored) in s.extern_layers.into_iter().enumerate() {
-            if self.extern_out.layers[i].enabled != stored.enabled {
-                self.set_layer_extern(i, stored.enabled);
-            }
-            // The channel is a MIDI menu setting, not part of the program.
-            let channel = self.extern_out.layers[i].channel;
-            self.extern_out.layers[i] = ExternLayer { channel, ..stored };
-        }
-        self.extern_menu.velocity = s.extern_velocity;
-        self.extern_menu.devices = s.extern_devices;
-        // The Aux channel and layers are kept: programs do not decode them.
-        self.aux_kb.enabled = s.aux_kb.enabled;
-        self.aux_kb.curve = s.aux_kb.curve;
         self.routing.split_active = s.split_active;
         self.set_transpose(s.transpose);
         self.stored_transpose = s.stored_transpose;
