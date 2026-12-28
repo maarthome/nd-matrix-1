@@ -79,6 +79,8 @@ The top panel is laid out horizontally above the 88-key triple-sensor keybed (wi
 └──────────┴────────────────────┴───────────────────┴────────────────────┴─────────────────────────┴───────────────────────┘
 ```
 
+**Keybed range.** The footer keybed shows the 88 keys (A0..C8). A window too narrow for white keys of 18 pt (`ASSUMED`; 88 keys need 936 pt of keybed) shows as many as fit, centred on middle C. The arrows at both ends move the view by an octave over MIDI 0..127 (not saved). An arrow lights and names the farthest note sounding beyond its end. The zone rail uses the same view (`modern_ui/keybed_geometry.rs`, `keybed_scroll.rs`).
+
 **Keybed mouse velocity (D84).** A mouse press on the on-screen keybed sends velocity from where the pointer hits the key: `v = 20 + t * 107` (rounded), `t = y / key_length` clamped to 0..1, `y` measured from the top (back) of the key. White key length = keybed height; black key length = `0.62 * height`. Back = 20, front tip = 127 (ASSUMED ends and linear law; `keybed_velocity.rs`). The computer keyboard (default 88, C / V steps) and MIDI In keep their own velocity.
 
 ### 3a. Layer SOLO in the Modern UI (manual p.15, p.42)

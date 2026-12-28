@@ -38,6 +38,8 @@ pub enum Class {
     NavRow,
     /// The painted ON/OFF pill.
     Switch,
+    /// An octave arrow beside the keybed: as tall as the keys, so no fixed height.
+    KeySide,
 }
 
 fn classes_id() -> Id {
