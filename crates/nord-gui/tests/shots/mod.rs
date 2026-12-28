@@ -184,7 +184,7 @@ fn read(h: &Harness<'_>, screen: Screen, light: bool, view: View, page: usize) -
         Screen::Setup => Some("modern_setup_wizard"),
         Screen::Browser(_) => Some("modern_preset_browser"),
         Screen::Save => Some("modern_save_modal"),
-        Screen::Settings(_) => Some("modern_settings_drawer"),
+        Screen::Settings(_) | Screen::StyleEditor => Some("modern_settings_drawer"),
         Screen::MemoryProtect => Some("modern_memory_protect_dialog"),
         Screen::Drop => Some("none"),
         _ => None,
@@ -205,6 +205,7 @@ fn read(h: &Harness<'_>, screen: Screen, light: bool, view: View, page: usize) -
                     | Role::Slider
                     | Role::SpinButton
                     | Role::CheckBox
+                    | Role::ColorWell
                     | Role::RadioButton
                     | Role::TextInput
                     | Role::MultilineTextInput

@@ -38,6 +38,7 @@ fn name(c: &Control) -> String {
         Role::SpinButton => "number field",
         Role::TextInput | Role::MultilineTextInput => "text field",
         Role::CheckBox => "checkbox",
+        Role::ColorWell => "colour swatch",
         _ => "button",
     };
     if c.label.is_empty() || matches!(c.role, Role::SpinButton) {
@@ -68,6 +69,7 @@ fn class_height(c: &Control) -> Option<(&'static str, f32)> {
         (Some(Class::Mini), _) => Some(("mini toggle", tokens::ZONE_BUTTON.y)),
         (Some(Class::NavRow), _) => Some(("sidebar row", tokens::NAV_ROW_HEIGHT)),
         (Some(Class::Switch), _) => Some(("switch", tokens::SWITCH_HEIGHT)),
+        (None, Role::ColorWell) => Some(("colour swatch", tokens::CHIP_MIN.y)),
         (None, Role::ComboBox) => Some(("drop-down", tokens::SELECT_FACE)),
         (None, Role::TextInput) => Some(("text field", tokens::TEXT_FIELD_HEIGHT)),
         (None, Role::SpinButton) if c.worded => Some(("number field", tokens::TEXT_FIELD_HEIGHT)),

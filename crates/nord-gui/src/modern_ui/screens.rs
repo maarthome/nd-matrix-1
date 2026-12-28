@@ -8,6 +8,7 @@
 use super::state::{
     BrowserScope, LayoutMode, ModernUiState, SectionTab, SettingsTab, SynthSubTab, UserPresetEntry,
 };
+use super::theme::skin::{user::UserStyle, Skin};
 
 /// `egui` ids of the panels, windows and floating areas, each with a screen that shows it. The
 /// id of a window is the one given to `.id(..)`.
@@ -43,6 +44,8 @@ pub enum Screen {
     /// The dialog a blocked save or delete opens; [`Screen::request`] raises it.
     MemoryProtect,
     Settings(SettingsTab),
+    /// Settings > Appearance with a saved style open in the editor.
+    StyleEditor,
 }
 
 impl Screen {
@@ -54,6 +57,7 @@ impl Screen {
         all.extend(BrowserScope::ALL.map(Screen::Browser));
         all.extend([Screen::Save, Screen::MemoryProtect]);
         all.extend(SettingsTab::ALL.map(Screen::Settings));
+        all.push(Screen::StyleEditor);
         all
     }
 
@@ -75,6 +79,7 @@ impl Screen {
             Screen::Save => "save".into(),
             Screen::MemoryProtect => "memory protect".into(),
             Screen::Settings(t) => format!("settings {t:?}"),
+            Screen::StyleEditor => "style editor".into(),
         }
     }
 
@@ -87,6 +92,7 @@ impl Screen {
                 | Screen::Save
                 | Screen::MemoryProtect
                 | Screen::Settings(_)
+                | Screen::StyleEditor
         )
     }
 
@@ -131,6 +137,16 @@ impl Screen {
             Screen::Save => modern.save_modal_open = true,
             Screen::Settings(tab) => {
                 modern.settings_tab = tab;
+                modern.settings_open = true;
+            }
+            Screen::StyleEditor => {
+                let mut style = UserStyle::from_base(&Skin::CURRENT);
+                style.name = "My style".into();
+                modern.ui_style.clone_from(&style.name);
+                modern.styles.name_input.clone_from(&style.name);
+                modern.styles.list = vec![style.clone()];
+                modern.styles.draft = Some(style);
+                modern.settings_tab = SettingsTab::Appearance;
                 modern.settings_open = true;
             }
         }

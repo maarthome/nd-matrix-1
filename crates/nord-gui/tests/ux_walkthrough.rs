@@ -12,7 +12,7 @@ use egui_kittest::{kittest::Queryable, Harness};
 use nord_gui::audio::{AudioCommand, AudioHandle};
 use nord_gui::library::BackupLibraryState;
 use nord_gui::modern_ui::screens::Screen;
-use nord_gui::modern_ui::state::{BrowserScope, SynthSubTab};
+use nord_gui::modern_ui::state::{BrowserScope, SettingsTab, SynthSubTab};
 use nord_gui::modern_ui::{render_modern_ui, ModernUiState};
 use nord_gui::os_update_panel::OsUpdatePanel;
 use nord_gui::panel::Stage4PanelState;
@@ -216,6 +216,11 @@ const QUIET: &[&str] = &[
     "settings System: Reset",
     "settings Appearance: Current",
     "synth arp: -",
+    // The finishes and label font the draft already has.
+    "style editor: Arc",
+    "style editor: Dot",
+    "style editor: Accent bar",
+    "style editor: Plain",
 ];
 
 /// One unnamed control is quiet too: the selected segment of the Effects source switch
@@ -251,7 +256,12 @@ fn every_control_of_every_screen_answers() {
                 continue;
             }
             // Settings tab buttons: the selected one stays as it is.
-            if matches!(screen, Screen::Settings(t) if t.label() == c.label) {
+            let tab = match screen {
+                Screen::Settings(t) => Some(t),
+                Screen::StyleEditor => Some(SettingsTab::Appearance),
+                _ => None,
+            };
+            if tab.is_some_and(|t| t.label() == c.label) {
                 continue;
             }
             // A knob at the top of its range only moves down.
