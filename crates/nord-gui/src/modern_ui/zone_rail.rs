@@ -231,7 +231,7 @@ pub(super) fn render_zone_rail(
 
 #[cfg(test)]
 mod tests {
-    use super::super::keybed_geometry::C2_TO_C6;
+    use super::super::keybed_geometry::{C2_TO_C6, MIN_WHITE_W};
     use super::*;
     use nord_core::morph::CrossfadeWidth;
 
@@ -411,7 +411,7 @@ mod tests {
             })
         };
         // C4 is the 24th white key of 52, ten points each; an octave up it is seven keys left.
-        assert_eq!(at(KeyView::fit(52.0 * 14.0, 0)), Some(230.0));
-        assert_eq!(at(KeyView::fit(52.0 * 14.0, 1)), Some(160.0));
+        assert_eq!(at(KeyView::fit(52.0 * MIN_WHITE_W, 0)), Some(230.0));
+        assert_eq!(at(KeyView::fit(52.0 * MIN_WHITE_W, 1)), Some(160.0));
     }
 }

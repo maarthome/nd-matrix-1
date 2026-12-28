@@ -12,8 +12,9 @@ const A0_WHITE: usize = 12;
 const WHITES_88: usize = 52;
 /// White keys below C4.
 const C4_WHITE: usize = 35;
-/// Narrowest white key before the view shows fewer keys. ASSUMED: still hittable with a mouse.
-pub(super) const MIN_WHITE_W: f32 = 14.0;
+/// Narrowest white key before the view shows fewer keys. ASSUMED: the black keys are then 11 pt,
+/// still easy to hit with a mouse; 88 keys still fit the plugin's default 1280 window.
+pub(super) const MIN_WHITE_W: f32 = 18.0;
 /// ASSUMED: black key width as a part of the white key pitch.
 const BLACK_WIDTH: f32 = 0.60;
 
@@ -34,12 +35,29 @@ impl KeyView {
     /// or as many keys as fit, centred on middle C.
     pub(super) fn fit(width: f32, shift: i8) -> Self {
         let whites = ((width / MIN_WHITE_W) as usize).clamp(7, WHITES_88);
-        let home = C4_WHITE
-            .saturating_sub(whites / 2)
-            .clamp(A0_WHITE, A0_WHITE + WHITES_88 - whites);
-        let moved = home as i32 + 7 * i32::from(shift);
+        let moved = Self::home(whites) as i32 + 7 * i32::from(shift);
         let first = moved.clamp(0, (WHITES_TOTAL - whites) as i32) as usize;
         Self { first, whites }
+    }
+
+    /// The first white key of an unmoved view of `whites` keys.
+    fn home(whites: usize) -> usize {
+        C4_WHITE
+            .saturating_sub(whites / 2)
+            .clamp(A0_WHITE, A0_WHITE + WHITES_88 - whites)
+    }
+
+    /// The octave shift one step down (`-1`) or up (`1`) from what is on screen. A stored shift
+    /// can be far past an end after the window grew, so the step starts from the view itself
+    /// and always moves it.
+    pub(super) fn stepped(self, step: i8) -> i8 {
+        let off = self.first as i32 - Self::home(self.whites) as i32;
+        let shift = if step < 0 {
+            -(-off).div_euclid(7) - 1
+        } else {
+            off.div_euclid(7) + 1
+        };
+        shift as i8
     }
 
     /// Lowest key on screen.
@@ -160,5 +178,29 @@ mod tests {
         }
         let (home, up) = (KeyView::fit(1200.0, 0), KeyView::fit(1200.0, 1));
         assert_eq!(up.low(), home.low() + 12, "one octave");
+    }
+
+    #[test]
+    fn every_width_keeps_the_keys_usable_and_an_arrow_step_always_moves() {
+        for width in [
+            200.0, 300.0, 440.0, 620.0, 800.0, 935.0, 936.0, 1230.0, 2400.0,
+        ] {
+            let view = KeyView::fit(width, 0);
+            assert!(
+                width / view.whites as f32 >= MIN_WHITE_W - 0.01,
+                "{width}: {view:?}"
+            );
+            assert_eq!(view.whites == 52, width >= 936.0, "{width}: {view:?}");
+        }
+        // scrolled to the top of a narrow window, then widened: one click already moves
+        for shift in [-12, -5, 0, 5, 12] {
+            for width in [440.0, 800.0, 1230.0] {
+                let view = KeyView::fit(width, shift);
+                for step in [-1, 1] {
+                    let next = KeyView::fit(width, view.stepped(step));
+                    assert_eq!(next != view, view.can_move(step), "{width} {shift} {step}");
+                }
+            }
+        }
     }
 }

@@ -263,7 +263,7 @@ fn side_arrow(
         |n: u8| state.midi_active_keys[usize::from(n)] || state.computer_kb.is_sounding(n);
     let off = beyond(sounding, view.low(), view.high(), step);
     if arrow(ui, step, height, view.can_move(step), off).clicked() && view.can_move(step) {
-        modern.keybed_shift = modern.keybed_shift.saturating_add(step);
+        modern.keybed_shift = view.stepped(step);
     }
 }
 
@@ -1049,5 +1049,22 @@ mod tests {
                 .any(|e| matches!(e, MidiEvent::NoteOn { note: 21, .. })),
             "{midi:?}"
         );
+    }
+
+    /// Window widths in points: a larger text size narrows them (1512 / 1.4 = 1080).
+    #[test]
+    fn narrower_windows_show_fewer_keys() {
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        let mut shown = |width: f32| {
+            let (out, _) = played(&mut state, &mut modern, width, None);
+            (1..=8)
+                .filter(|o| text_at(&out, &format!("C{o}")).is_some())
+                .count()
+        };
+        let counts = [1920.0, 1512.0, 1280.0, 1080.0, 900.0, 720.0, 514.0].map(&mut shown);
+        assert_eq!(counts[..3], [8, 8, 8], "88 keys, C1..C8: {counts:?}");
+        assert!(counts.windows(2).all(|w| w[1] <= w[0]), "{counts:?}");
+        assert!(counts[4] < 8 && counts[6] >= 1, "{counts:?}");
     }
 }
