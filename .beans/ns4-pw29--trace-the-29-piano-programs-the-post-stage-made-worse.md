@@ -19,7 +19,7 @@ The owner's rule, 2026-12-27: "if it improves the sound based on data we can tur
 One cause trace per program, with the command and numbers that show it (score before to after, from the two census CSV files).
 
 - [ ] `Bank_E__Big_Felt_Pad_Whl` (piano+synth): 2.68 to 8.57, largest gap now: level — newly compared, silent in LLE both ways (-62.0 dBFS, s4); still unexplained
-- [x] `Bank_C__Piano_Soft_Orch` (piano+sample): 1.32 to 3.88, largest gap now: colour — newly compared; same level w/ stand-in (s4)
+- [x] `Bank_C__Piano_Soft_Orch` (piano+sample): 1.32 to 3.88, largest gap now: colour — newly compared; colour-driven (`wet_colour` 5.3 to 15.5, `dry_colour` 5.3 to 19.4, `fx_colour` 4.8; same level w/ stand-in, s4)
 - [x] `Bank_A__Classic_Wah_Clav` (piano): 1.77 to 4.10, largest gap now: tail — rocker filter applies (OQ95, s4)
 - [ ] `Bank_C__Vintage_Pan_Mk_I` (piano): 0.38 to 1.45, largest gap now: colour — CSV: `dry_dc` +4.5 dB; needs live stand-in
 - [x] `Bank_B__Piano_Room` (piano): 1.07 to 2.10, largest gap now: level — former run read layer bus; same w/ stand-in (s4)
@@ -34,7 +34,7 @@ One cause trace per program, with the command and numbers that show it (score be
 - [x] `Bank_C__Bounce_Clav` (piano+synth): 1.77 to 2.30, largest gap now: width — CSV: `wet_level` 6.1 to 1.9; width improved -17.7 to -9.4
 - [ ] `Bank_B__Koln_Grand` (piano): 0.20 to 0.72, largest gap now: none — CSV: `dry_dl` +6.1, `dry_dc` +0.6; needs live stand-in
 - [x] `Bank_E__Singing_Upright` (piano+synth): 0.62 to 1.13, largest gap now: level — CSV: `wet_level` 12.0 to 5.4 (below `fw` median 8.8)
-- [x] `Bank_D__Pno_Brass_Punch` (piano+synth): 0.95 to 1.43, largest gap now: colour — CSV: `wet_level` 13.0 to 6.0; now colour-dominated
+- [ ] `Bank_D__Pno_Brass_Punch` (piano+synth): 0.95 to 1.43, largest gap now: colour — CSV: colour-driven (`wet_colour` 3.6 to 5.7, `dry_colour` 3.4 to 7.4; `wet_level` 13.0 to 6.0 improved the level term); needs live stand-in
 - [ ] `Bank_F__Chamber_Upright` (piano): 0.75 to 1.23, largest gap now: level — CSV: `dry_dl` +6.3, `dry_dc` +0.6; needs live stand-in
 - [ ] `Bank_F__Long_EP_Ondre_J` (piano): 0.97 to 1.43, largest gap now: colour — CSV: `dry_dc` +4.5 dB; needs live stand-in
 - [x] `Bank_C__Chord_N_Melody` (piano+synth): 0.48 to 0.93, largest gap now: width — CSV: pure rescoring artifact (0.0 dB change on all metrics)
@@ -52,4 +52,4 @@ One cause trace per program, with the command and numbers that show it (score be
 Tuning a side to the other without a traced cause.
 
 ## Summary of Changes
-Added [lle-piano-post-stage-29](../docs/research/lle-piano-post-stage-29.md) decomposing all 29 score deltas into median rescoring vs real metric change from the two committed census CSVs (`fw` 10.1 to 8.8, `piano` 0.9 to 6.5; 0 mismatches on the score formula across 384 rows). 14 programs are checked off from CSV decomposition or existing s4 stand-in rerenders; 14 still need a live LLE stand-in rerender (plus `Big_Felt_Pad_Whl`'s near-silence in the LLE). No `NS4_LLE_DIR` or `.reference/` was present in this worktree.
+Added [lle-piano-post-stage-29](../docs/research/lle-piano-post-stage-29.md) decomposing all 29 score deltas into median rescoring vs real metric change from the two committed census CSVs (`fw` 10.1 to 8.8, `piano` 0.8 to 6.5; 0 mismatches above 0.03 across 384 rows). 13 programs are ticked/explained (3 rescoring, 6 mixed `fw` level-term shifts, 4 explained s4 stand-in rerenders); 16 remain open (1 `Big_Felt_Pad_Whl` unexplained near-silence + 15 needing live LLE stand-in rerenders, including `Pno_Brass_Punch` whose rise is colour-driven). No `NS4_LLE_DIR` or `.reference/` was present in this worktree.
