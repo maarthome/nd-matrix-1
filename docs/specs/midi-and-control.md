@@ -327,11 +327,12 @@ For generic controllers: a user binds any control to a physical one. Code: `nord
 | Where it runs | The MIDI input thread, before the engine. A binding sends the `AudioCommand` the on-screen control sends, so nothing changes on the audio thread |
 | Screen | The UI moves the control on its next frame |
 | Saved | `midi_map` in `modern_ui.json`, written on exit, restored at start-up. The plugin's writes keep it |
-| Bindable controls | `master_level`, `organ_a/b_level`, `piano_a/b_level`, `synth_a/b/c_level`, `rotary_drive`, `rotary_speed_fast` (`midi_learn/targets.rs`; ids are host parameter ids) |
+| Bindable controls | `master_level`, `organ_a/b_level`, `piano_a/b_level`, `synth_a/b/c_level`, `rotary_drive`, `rotary_speed_fast`, the drawbars of Organ A and B (`drawbar_*`, `drawbar_b_*`), and the seven layer switches (`*_enabled`). List: `midi_learn/targets.rs`; ids are host parameter ids |
+| Drawbars and switches | A drawbar is `round(position * 8)`, fully out at the source's high end; it moves the physical position, which both layers share, and its own layer's stored preset unless that layer is in Drawbar Live. In the standalone the screen's live positions follow in both modes. A layer is on from position 0.5 |
 
 ### 6.2 List in Settings > MIDI (`modern_ui/midi_learn_panel.rs`, standalone and plugin)
 
-One row per bindable control: Learn (Cancel while waiting), what is bound (channels and programs from 1), Min and Max in percent, Invert, Any channel (off again means channel 1) and Clear; Clear all below. Closing Settings cancels a waiting Learn.
+One row per bindable control, under the headings Levels, Rotary, Organ A drawbars, Organ B drawbars and Layers: Learn (Cancel while waiting), what is bound (channels and programs from 1), Min and Max in percent, Invert, Any channel (off again means channel 1) and Clear; Clear all below. Closing Settings cancels a waiting Learn.
 
 ### 6.3 Plugin (`nord-plugin/src/midi_learn.rs`)
 
@@ -347,6 +348,6 @@ The list is the same, in the editor's Settings > MIDI. The audio thread cannot s
 | Learn | The audio thread takes one message and the editor binds it on its next frame |
 | Real time | The table arrives through a bounded queue; positions are atomics |
 
-Limit: a controller position is not saved with the project only if the editor never wrote it. An open editor writes every position it holds, including one moved while it was closed; with no editor open since the move, the position stays in memory only.
+Limits: a controller position is not saved with the project only if the editor never wrote it. An open editor writes every position it holds, including one moved while it was closed; with no editor open since the move, the position stays in memory only. A bound drawbar moves the stored preset only, so in Drawbar Live the plugin does not sound it.
 
 Not yet built: right click on a control and the other controls (bean `ns4-mlrn`).
