@@ -1,7 +1,7 @@
 //! In-window 10-Section Settings Sidebar (Audio Output #739, MIDI, Firmware/Library, 8 Menus).
 
 use super::setup::paste_into_input;
-use super::{apply_firmware_path, apply_primary_bank_path, paint_backdrop};
+use super::{apply_firmware_path, apply_primary_bank_path, firmware_hint, paint_backdrop};
 use crate::audio::{
     audio_devices, buffer_ui, midi_ports, AudioCommand, AudioHandle, ProgramEdit, SettingsEdit,
 };
@@ -458,7 +458,7 @@ fn render_library_tab(
         let (fw_path_submitted, fw_paste_err) = path_input_row(
             ui,
             &mut modern.firmware_path_input,
-            "Paste path or drop OS updater file...",
+            &firmware_hint(os_update),
             "Load",
         );
         if let Some(msg) = fw_paste_err {

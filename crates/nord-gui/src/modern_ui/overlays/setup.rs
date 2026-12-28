@@ -1,6 +1,6 @@
 //! Auto-opening First-Run Quick Setup Wizard overlay (Firmware, Sound Bank, Audio/MIDI).
 
-use super::{apply_firmware_path, apply_primary_bank_path, paint_backdrop};
+use super::{apply_firmware_path, apply_primary_bank_path, firmware_hint, paint_backdrop};
 use crate::audio::{audio_devices, AudioHandle};
 use crate::library::BackupLibraryState;
 use crate::modern_ui::components::text_field;
@@ -113,8 +113,7 @@ pub fn render_setup_wizard(
                     ui.spacing_mut().item_spacing.x = 6.0;
                     let fw_edit = ui.add(
                         text_field(egui::TextEdit::singleline(&mut modern.firmware_path_input)
-                            .hint_text("Paste path or drop OS updater file...")
-
+                            .hint_text(firmware_hint(os_update))
                             .desired_width(240.0)),
                     );
                     let mut load_fw =
