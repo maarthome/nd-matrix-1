@@ -14,6 +14,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
+mod startup_files;
+
 #[derive(Debug, Default, PartialEq)]
 struct CliArgs {
     screenshot_modern: Option<PathBuf>,
@@ -134,24 +136,6 @@ fn startup_slot(slot: Option<String>, program_file: bool, library_open: bool) ->
         None
     } else {
         Some("A:11".to_string())
-    }
-}
-
-/// Opens the file of `--program <file>` (or a positional `.ns4p`) the way a dropped file opens,
-/// so its piano and sample sounds load from the open libraries.
-fn open_startup_program(
-    library: &mut BackupLibraryState,
-    path: &Path,
-    panel: &mut Stage4PanelState,
-    audio: &nord_gui::audio::AudioHandle,
-) {
-    match library.open_cbin_file(path, panel, audio) {
-        Ok(opened) => println!("[GUI] Opened {}: {opened:?}", path.display()),
-        Err(e) => {
-            eprintln!("[GUI] Could not open program file: {e}");
-            app_log(&format!("could not open program file: {e}"));
-            library.error_message = Some(e);
-        }
     }
 }
 
@@ -314,39 +298,19 @@ impl Stage4App {
         } else {
             Vec::new()
         };
-        for path in startup_backups(cli.initial_backups, saved)
+        let backups = startup_backups(cli.initial_backups, saved)
             .into_iter()
             .chain(extra_saved)
-        {
-            match app.library.add_backup_path(&path) {
-                Ok(report) if explicit => {
-                    if report.primary {
-                        app.modern.bank_path_input = path.display().to_string();
-                    }
-                    show_opened_backup(&mut app.modern);
-                }
-                Ok(report) => {
-                    if report.primary {
-                        app.modern.bank_path_input = path.display().to_string();
-                    }
-                    println!("[GUI] Opened/merged library: {}", path.display());
-                    app_log(&format!(
-                        "opened library {} ({} programs)",
-                        path.display(),
-                        app.library.programs.len()
-                    ));
-                }
-                Err(e) => {
-                    eprintln!("[GUI] Could not open backup '{}': {e}", path.display());
-                    app_log(&format!("could not open library {}: {e}", path.display()));
-                    app.library.error_message = Some(e);
-                }
-            }
-        }
-        // After the libraries: the file's piano and sample names resolve against the open banks.
-        if let Some(path) = cli.initial_program {
-            open_startup_program(&mut app.library, &path, &mut app.state, &app.audio_handle);
-        }
+            .collect();
+        startup_files::open_startup_files(
+            &mut app.library,
+            &mut app.modern,
+            &mut app.state,
+            &app.audio_handle,
+            backups,
+            explicit,
+            cli.initial_program,
+        );
         let restored_last = if !program_file && cli.initial_slot.is_none() && app.library.is_open()
         {
             if let Some(entry) = app.modern.last_program_entry.clone() {
@@ -855,25 +819,5 @@ mod tests {
             show_opened_backup(&mut modern);
             assert_eq!(modern.browser_open, browser, "firmware: {firmware_loaded}");
         }
-    }
-
-    #[test]
-    fn a_command_line_program_file_is_applied_like_a_dropped_one() {
-        let dir = std::env::temp_dir().join(format!("nd-startup-file-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).expect("temp dir");
-        let path = dir.join("My Song.ns4p");
-        let prog = nord_core::cbin::ProgramDecoded::default();
-        let bytes = prog.to_cbin_file(0, 0).expect("cbin").to_bytes();
-        std::fs::write(&path, bytes).expect("write");
-        let (audio, rx) = nord_gui::audio::AudioHandle::new();
-        let mut panel = standalone_panel();
-        let mut library = BackupLibraryState::new();
-        open_startup_program(&mut library, &path, &mut panel, &audio);
-        assert!(rx.try_iter().any(|c| matches!(
-            c,
-            nord_gui::audio::AudioCommand::LoadProgram(p) if p.name == "My Song"
-        )));
-        assert_eq!(library.error_message, None);
-        std::fs::remove_dir_all(&dir).ok();
     }
 }
