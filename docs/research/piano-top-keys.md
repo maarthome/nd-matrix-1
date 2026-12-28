@@ -12,7 +12,7 @@
 | A note-off of such a key writes no release to the note's own voice records (Royal Grand 3D keys 90, 91, 96; Velvet Grand 89, 90, 95); the keys below are released | VERIFIED (`tools/arm_piano_top_keys.py`) |
 | LLE, key 96 let go after 0.25 s: level 150 ms later -7.5 dB (White Grand), -4.7 dB (Astoria); the engine before this change -25.4 and -22.3 dB, after it -7.4 and -4.7 dB; key 84 is unchanged | EMPIRICAL (LLE) |
 
-The engine damped every key, so the top of the piano sounded stopped. Port: `piano/top_keys.rs`, on by default, `--legacy-piano-top-dampers` restores the old sound ([spec](../specs/piano-engine.md)).
+The engine damped every key, so the top of the piano sounded stopped. Port: `piano/top_keys.rs`, on by default, `--legacy-piano-top-dampers` restores the old sound (D1998, [spec](../specs/piano-engine.md)).
 
 ## 2. String Res on against off
 
