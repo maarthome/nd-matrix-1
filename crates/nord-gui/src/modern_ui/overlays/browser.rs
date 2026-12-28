@@ -2377,7 +2377,8 @@ mod tests {
         assert!(g.has(memory_protect::TITLE), "{:?}", g.texts);
         assert!(!g.has("Confirm?"));
         assert!(g.modern.find_user_preset("U:01").is_some());
-        g.click("Close", egui::PointerButton::Primary);
+        memory_protect::dismiss(&g.ctx); // its X has no painted text to click
+        g.frame(vec![]);
         g.state.program_ui.menu.set_memory_protect(false);
         g.click("My Custom Pad", egui::PointerButton::Secondary);
         g.click("Delete Preset", egui::PointerButton::Primary);
@@ -2395,7 +2396,8 @@ mod tests {
         assert!(g.has(memory_protect::TITLE), "{:?}", g.texts);
         assert!(!g.has("Confirm?"));
         assert!(g.modern.find_user_preset("U:01").is_some());
-        g.click("Close", egui::PointerButton::Primary);
+        memory_protect::dismiss(&g.ctx); // its X has no painted text to click
+        g.frame(vec![]);
         g.state.program_ui.menu.set_memory_protect(false);
         g.click("Delete", egui::PointerButton::Primary);
         g.click("Confirm?", egui::PointerButton::Primary);
