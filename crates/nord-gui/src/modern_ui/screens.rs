@@ -130,6 +130,11 @@ mod tests {
     fn sources(dir: &Path, out: &mut Vec<String>) {
         for entry in std::fs::read_dir(dir).unwrap() {
             let path = entry.unwrap().path();
+            // test modules in their own files draw panels of their own
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            if name.ends_with("_tests") || name.ends_with("_tests.rs") {
+                continue;
+            }
             if path.is_dir() {
                 sources(&path, out);
             } else if path.extension().is_some_and(|e| e == "rs") {

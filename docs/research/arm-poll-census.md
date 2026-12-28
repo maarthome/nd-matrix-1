@@ -76,8 +76,8 @@ Key events: `key1 on/off`, `key8 on/off` send 3 messages each in both modes, so 
 
 ## 5. Implications
 
-- The old rotation is no longer in the path after the boot. The allow-list is five boot-only words with their reasons (`poll.rs`, `ALLOW`); `After boot: forced reads 0` is the exit condition of `arm-poll-census` (exit code 1 otherwise).
-- A word is honest when a model or plain memory answers it; the five boot words remain `ASSUMED` values (b).
+- The old rotation is no longer in the path after the boot. The allow-list was five boot-only words with their reasons on 2026-11-28 and is four since section 8 (`poll.rs`, `ALLOW`); `After boot: forced reads 0` is the exit condition of `arm-poll-census` (exit code 1 otherwise).
+- A word is honest when a model or plain memory answers it; the boot words still on the list remain `ASSUMED` values (b).
 - The 192 changed FX words are the only content change. They were junk bits from a made-up SPI read; the honest model reads 0, the same answer the SPI transfer stub (`Hook::SpiTransfer`) gives.
 
 ## 6. Follow-ups
@@ -105,3 +105,19 @@ The census reads **90 words, the same set on v1.66 and v1.68**. Each now has a b
 Limits: two values only, so a word that shows no difference can still matter for another value; only the words read after the boot (UART2, SPI1, GPIO `IN_DATA01` / `IN_DATA45`, CS2, CS3 `+0x4004`) can differ in the main-loop runs; the phases do not load a `.ns4p`, use USB or use flash.
 
 GPIO `IN_DATA45` has no model: it reads plain memory (0). All ones stops a phase, so the firmware acts on a pin of banks 4 or 5 after the boot. Which board signal it is stays open (OQ51).
+
+## 8. McASP1 `XSTAT` has a model (2026-12-27)
+
+- **Sources (local, never committed):** OS v1.66 and v1.68, an erased EEPROM; TRM SPRUH94D table 25-41.
+
+The boot writes `0xFFFF` to `XSTAT` and `RSTAT` (write 1 to clear), releases the transmit state machine and spins while `XSTAT.XDATA` is set (`0xC004EF04`, v1.68 `0xC004EF4C`). Plain memory gave the written ones back, so only the breaker ended the loop. The TRM: `XDATA` is set when the serializers leave reset and clears once `XBUF` is written (the DMA does that). `regs.rs` now answers 0 (flags clear, buffer filled; the value is `ASSUMED`, no McASP or DMA is modelled).
+
+| v1.66 and v1.68, `arm-poll-census` | before | after |
+|---|---:|---:|
+| `XSTAT` reads (forced) | 48 (8) | 1 (0) |
+| Forced reads in all | 91,504 | 91,496 |
+| Boot, virtual instructions | 515,822,543 (v1.68 515,822,541) | equal |
+| Digest of all 15,311 messages | `e44e1f37eff5b7f6` (v1.68 `622f0ce951d6e342`) | equal |
+
+The digest of each phase matched before and after too. No difference to explain. The allow-list is now four words.
+

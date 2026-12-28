@@ -39,6 +39,15 @@ impl ModernUiState {
             self.keep_views(state);
             self.mirror_preset(state, &preset, single);
         }
+        // A sample preset switches the filter Off (manual p.29).
+        for (layer, off) in state.synth_sample_bypass.iter_mut().enumerate() {
+            if std::mem::take(off) {
+                match layer {
+                    0 => self.synth_filter.on = false,
+                    n => self.synth_view[n - 1].tabs.filter.on = false,
+                }
+            }
+        }
         // Last: a sample picked since the load switched its layer to Sample mode.
         for (view, picked) in self
             .synth_view
@@ -129,6 +138,11 @@ impl ModernUiState {
             if state.program_performance || state.program_kb_hold {
                 // the Hold chip keeps its own flag
                 self.synth_kb_hold = prog.global.performance.kb_hold;
+                let follows = prog.global.performance.synth_hold_layer;
+                self.synth_arp.hold_exclude = !follows[0];
+                for (view, follows) in self.synth_view.iter_mut().zip(&follows[1..]) {
+                    view.tabs.arp.hold_exclude = !follows;
+                }
             }
         }
     }
@@ -414,10 +428,8 @@ mod tests {
         assert!((m.lfo_amt - 0.6).abs() < 1e-6);
         assert!(m.lfo_sync && m.mod_to_pitch && m.arp_run && m.arp_kb_sync && !m.arp_mst_clk);
         assert!((m.osc_env_amt + 0.4).abs() < 1e-6);
-        assert!(
-            (m.mod_atk - 0.25).abs() < 1e-6 && m.mod_dec == 1.0,
-            "decay clamps to 1"
-        );
+        assert!((m.mod_atk - 0.25).abs() < 1e-6);
+        assert_eq!(m.mod_dec, 2.5, "the stored time, past 1 s");
         assert_eq!(m.arp_range_oct, 4);
         assert_eq!((m.synth_vibrato_idx, m.synth_priority_idx), (2, 2));
     }
@@ -489,5 +501,19 @@ mod tests {
         s.apply_program(&program());
         m.sync_program(&mut s);
         assert_eq!(m.bpm, 93.0, "a new load is");
+    }
+
+    #[test]
+    fn a_sample_preset_turns_the_filter_chip_of_its_layer_off() {
+        let mut m = ModernUiState::new(false);
+        let mut state = Stage4PanelState {
+            synth_sample_bypass: [true, false, true],
+            ..Default::default()
+        };
+        m.sync_program(&mut state);
+        assert!(!m.synth_filter.on);
+        assert!(m.synth_view[0].tabs.filter.on);
+        assert!(!m.synth_view[1].tabs.filter.on);
+        assert_eq!(state.synth_sample_bypass, [false; 3]);
     }
 }

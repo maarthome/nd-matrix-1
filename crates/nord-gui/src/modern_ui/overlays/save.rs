@@ -1,6 +1,6 @@
 //! In-window Save / Create Preset modal overlay.
 
-use super::paint_backdrop;
+use super::{memory_protect, paint_backdrop};
 use crate::audio::AudioHandle;
 use crate::library::BackupLibraryState;
 use crate::modern_ui::components::text_field;
@@ -12,6 +12,27 @@ use crate::modern_ui::widgets::{close_icon_button, gradient_primary_button, mode
 use crate::panel::Stage4PanelState;
 use egui::{CornerRadius, Stroke, Vec2};
 
+/// The primary button of the window, `true` when it should store. While Memory Protect blocks
+/// it, it is flat grey, says why on hover and opens the dialog instead.
+fn store_button(ui: &mut egui::Ui, blocked: bool, label: &str, width: f32, height: f32) -> bool {
+    if !blocked {
+        return gradient_primary_button(ui, label, width, height).clicked();
+    }
+    let button = egui::Button::new(egui::RichText::new(label).size(10.5).color(TEXT_MUTED))
+        .fill(theme::bg_surface_2())
+        .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
+        .corner_radius(CornerRadius::same(5))
+        .min_size(Vec2::new(width, height));
+    let response = ui
+        .add(button)
+        .on_hover_text(program_store::PROTECTED)
+        .on_hover_cursor(egui::CursorIcon::NotAllowed);
+    if response.clicked() {
+        memory_protect::request(ui.ctx());
+    }
+    false
+}
+
 pub fn render_save_modal(
     ctx: &egui::Context,
     state: &mut Stage4PanelState,
@@ -22,6 +43,7 @@ pub fn render_save_modal(
     // Runs every frame, open or not, before the footer toast is painted.
     super::show_program_message(state, modern, ctx.input(|i| i.time));
     program_store::poll(modern, ctx.input(|i| i.time));
+    memory_protect::show(ctx, modern);
     if !modern.save_modal_open {
         return;
     }
@@ -154,6 +176,14 @@ pub fn render_save_modal(
                 );
             }
             ui.separator();
+            let protected = program_store::blocked(state, audio);
+            if protected {
+                ui.label(
+                    egui::RichText::new(program_store::PROTECTED)
+                        .size(10.0)
+                        .color(ACCENT_PIANO),
+                );
+            }
             ui.horizontal(|ui| {
                 if ui
                     .add_sized(
@@ -179,7 +209,7 @@ pub fn render_save_modal(
                         } else {
                             format!("Update {target_id}")
                         };
-                        if gradient_primary_button(ui, &save_lbl, 126.0, tokens::BUTTON_HEIGHT).clicked() {
+                        if store_button(ui, protected, &save_lbl, 126.0, tokens::BUTTON_HEIGHT) {
                             if modern.save_overwrite_sound {
                                 if let Some(name) = modern.overwrite_user_preset(
                                     &target_id,
@@ -203,7 +233,10 @@ pub fn render_save_modal(
                                 open = false;
                             }
                         }
-                        if ui
+                        let save_new = if protected {
+                            store_button(ui, true, "Save as New", 96.0, tokens::BUTTON_HEIGHT)
+                        } else {
+                            ui
                             .add_sized(
                                 [96.0, tokens::BUTTON_HEIGHT],
                                 egui::Button::new(
@@ -216,8 +249,9 @@ pub fn render_save_modal(
                                 .corner_radius(CornerRadius::same(5)),
                             )
                             .on_hover_cursor(egui::CursorIcon::PointingHand)
-                            .clicked()
-                        {
+                                .clicked()
+                        };
+                        if save_new {
                             let id = modern.save_new_user_preset(
                                 state.organ_drawbars,
                                 state.synth_cutoff,
@@ -229,8 +263,7 @@ pub fn render_save_modal(
                             program_store::request(modern, &id, state, audio, library);
                             open = false;
                         }
-                    } else if gradient_primary_button(ui, "Save as New Preset", 136.0, tokens::BUTTON_HEIGHT)
-                        .clicked()
+                    } else if store_button(ui, protected, "Save as New Preset", 136.0, tokens::BUTTON_HEIGHT)
                     {
                         let id = modern.save_new_user_preset(
                             state.organ_drawbars,
@@ -253,6 +286,7 @@ pub fn render_save_modal(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::modern_ui::state::SettingsTab;
 
     #[test]
     fn save_modal_renders_cleanly() {
@@ -269,5 +303,92 @@ mod tests {
         let _ = ctx.run(egui::RawInput::default(), |ctx| {
             render_save_modal(ctx, &mut state, &mut modern, &audio, &library);
         });
+    }
+
+    /// Draws the window, then clicks the centre of the text `label`; returns the texts painted
+    /// after the click.
+    fn click(
+        ctx: &egui::Context,
+        label: &str,
+        state: &mut Stage4PanelState,
+        modern: &mut ModernUiState,
+        audio: &AudioHandle,
+    ) -> Vec<String> {
+        let library = BackupLibraryState::new();
+        let mut texts: Vec<(String, egui::Pos2)> = Vec::new();
+        let mut pos = egui::Pos2::ZERO;
+        for frame in 0..8 {
+            let button = |pressed| egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: Default::default(),
+            };
+            let events = match frame {
+                3 => vec![egui::Event::PointerMoved(pos), button(true)],
+                4 => vec![button(false)],
+                _ => vec![],
+            };
+            let raw = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    Vec2::new(900.0, 700.0),
+                )),
+                events,
+                ..Default::default()
+            };
+            let out = ctx.run(raw, |ctx| {
+                render_save_modal(ctx, state, modern, audio, &library);
+            });
+            texts = out
+                .shapes
+                .iter()
+                .filter_map(|s| match &s.shape {
+                    egui::Shape::Text(t) => Some((
+                        t.galley.text().to_string(),
+                        t.galley.rect.center() + t.pos.to_vec2(),
+                    )),
+                    _ => None,
+                })
+                .collect();
+            if frame == 2 {
+                pos = texts.iter().find(|(s, _)| s == label).expect(label).1;
+            }
+        }
+        texts.into_iter().map(|(s, _)| s).collect()
+    }
+
+    #[test]
+    fn memory_protect_stops_the_save_button_and_leads_to_the_switch() {
+        let ctx = egui::Context::default();
+        let (audio, _rx) = AudioHandle::standalone();
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        modern.save_modal_open = true;
+        let before = modern.user_presets.len();
+        let texts = click(&ctx, "Save as New Preset", &mut state, &mut modern, &audio);
+        assert!(
+            texts.iter().any(|t| t == memory_protect::TITLE),
+            "{texts:?}"
+        );
+        assert_eq!(modern.user_presets.len(), before);
+        assert!(modern.save_modal_open);
+        click(
+            &ctx,
+            memory_protect::OPEN_SETTINGS,
+            &mut state,
+            &mut modern,
+            &audio,
+        );
+        assert!(modern.settings_open && !modern.save_modal_open);
+        assert_eq!(modern.settings_tab, SettingsTab::System);
+        assert!(
+            state.program_ui.menu.memory_protect(),
+            "never switched off for the user"
+        );
+        state.program_ui.menu.set_memory_protect(false);
+        modern.save_modal_open = true;
+        click(&ctx, "Save as New Preset", &mut state, &mut modern, &audio);
+        assert_eq!(modern.user_presets.len(), before + 1);
     }
 }

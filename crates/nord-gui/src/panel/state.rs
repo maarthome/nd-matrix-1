@@ -123,6 +123,8 @@ pub struct Stage4PanelState {
     pub program_kb_hold: bool,
     /// Synth B and C got a user-picked sample that the Modern UI view has not adopted yet.
     pub synth_sample_picks: [bool; 2],
+    /// Layers whose sample preset just switched the filter off, for the Modern UI chip.
+    pub synth_sample_bypass: [bool; 3],
     /// The Preset Library load (preset, single layer) the Modern UI has not mirrored yet.
     pub pending_preset: Option<(
         nord_core::cbin::SectionPreset,
@@ -221,6 +223,7 @@ impl Default for Stage4PanelState {
             leds: Default::default(),
             program_seq: 0,
             synth_sample_picks: [false; 2],
+            synth_sample_bypass: [false; 3],
             pending_preset: None,
             loaded_program: None,
         }
@@ -253,6 +256,7 @@ impl Stage4PanelState {
         self.program_seq = self.program_seq.wrapping_add(1);
         self.program_ui.solo = false; // a loaded program ends SOLO
         self.synth_sample_picks = [false; 2]; // the program's oscillator modes win
+        self.synth_sample_bypass = [false; 3];
         self.loaded_program = Some(Box::new(prog.clone()));
         self.pending_preset = None;
         self.deferred_sounds = Default::default(); // they belong to the program being replaced
@@ -393,9 +397,9 @@ impl Stage4PanelState {
             self.synth_cutoff = prog.synth.layer_a.filter_cutoff_hz.clamp(40.0, 15000.0);
             self.synth_resonance = prog.synth.layer_a.filter_resonance.clamp(0.0, 1.0);
             self.synth_drive = prog.synth.layer_a.filter_drive.clamp(0.0, 1.0);
-            self.synth_attack = (prog.synth.layer_a.env_attack_ms / 1000.0).clamp(0.001, 2.0);
-            self.synth_decay = (prog.synth.layer_a.env_decay_ms / 1000.0).clamp(0.01, 4.0);
-            self.synth_release = (prog.synth.layer_a.env_release_ms / 1000.0).clamp(0.01, 4.0);
+            self.synth_attack = (prog.synth.layer_a.env_attack_ms / 1000.0).clamp(0.0005, 60.0);
+            self.synth_decay = (prog.synth.layer_a.env_decay_ms / 1000.0).clamp(0.0005, 60.0);
+            self.synth_release = (prog.synth.layer_a.env_release_ms / 1000.0).clamp(0.0005, 60.0);
         }
     }
 }
