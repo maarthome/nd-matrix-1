@@ -185,6 +185,7 @@ fn read(h: &Harness<'_>, screen: Screen, light: bool, view: View, page: usize) -
         Screen::Browser(_) => Some("modern_preset_browser"),
         Screen::Save => Some("modern_save_modal"),
         Screen::Settings(_) => Some("modern_settings_drawer"),
+        Screen::MemoryProtect => Some("modern_memory_protect_dialog"),
         Screen::Drop => Some("none"),
         _ => None,
     }
@@ -225,10 +226,14 @@ fn read(h: &Harness<'_>, screen: Screen, light: bool, view: View, page: usize) -
                 rect.expand(0.75).contains(s.center()) && s.width() <= rect.width() + 12.0
             };
             let boxed = !matches!(role, Role::Slider | Role::CheckBox | Role::TextInput);
+            // a frameless control paints no box of its own, only its words or its icon
+            let framed = shapes.iter().filter(inside).any(|s| own(&s));
             let pane = shapes
                 .iter()
                 .filter(inside)
-                .filter(|s| !boxed || !covering || own(s) || role == Role::MultilineTextInput)
+                .filter(|s| {
+                    !boxed || !covering || !framed || own(s) || role == Role::MultilineTextInput
+                })
                 .map(|(_, clip)| *clip)
                 .min_by(|a, b| a.area().total_cmp(&b.area()))?;
             let cut = rect.top() < pane.top() - 0.75 || rect.bottom() > pane.bottom() + 0.75;
@@ -310,6 +315,7 @@ fn shoot(screen: Screen, light: bool, view: View) -> Vec<Shot> {
     if screen == Screen::Drop {
         h.input_mut().hovered_files = vec![egui::HoveredFile::default()];
     }
+    screen.request(&h.ctx);
     h.run_steps(4);
     let mut pages = vec![read(&h, screen, light, view, 0)];
     while screen.is_dialog() && pages.len() < 12 {

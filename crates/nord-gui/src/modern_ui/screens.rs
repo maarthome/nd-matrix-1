@@ -22,6 +22,7 @@ pub const SURFACES: &[(&str, &str)] = &[
     ("modern_save_modal", "save"),
     ("modern_settings_drawer", "settings Library"),
     ("modern_setup_wizard", "setup"),
+    ("modern_memory_protect_dialog", "memory protect"),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,6 +40,8 @@ pub enum Screen {
     /// The preset browser with one user preset selected, so its inspector shows.
     Browser(BrowserScope),
     Save,
+    /// The dialog a blocked save or delete opens; [`Screen::request`] raises it.
+    MemoryProtect,
     Settings(SettingsTab),
 }
 
@@ -49,7 +52,7 @@ impl Screen {
         all.extend(SynthSubTab::ALL.map(Screen::Synth));
         all.extend([Screen::Toast, Screen::Drop, Screen::Setup]);
         all.extend(BrowserScope::ALL.map(Screen::Browser));
-        all.push(Screen::Save);
+        all.extend([Screen::Save, Screen::MemoryProtect]);
         all.extend(SettingsTab::ALL.map(Screen::Settings));
         all
     }
@@ -70,6 +73,7 @@ impl Screen {
             Screen::Browser(BrowserScope::All) => "browser".into(),
             Screen::Browser(s) => format!("browser {s:?}"),
             Screen::Save => "save".into(),
+            Screen::MemoryProtect => "memory protect".into(),
             Screen::Settings(t) => format!("settings {t:?}"),
         }
     }
@@ -78,8 +82,19 @@ impl Screen {
     pub fn is_dialog(self) -> bool {
         matches!(
             self,
-            Screen::Setup | Screen::Browser(_) | Screen::Save | Screen::Settings(_)
+            Screen::Setup
+                | Screen::Browser(_)
+                | Screen::Save
+                | Screen::MemoryProtect
+                | Screen::Settings(_)
         )
+    }
+
+    /// What a screen needs besides the state: a dialog that `egui` memory holds open.
+    pub fn request(self, ctx: &egui::Context) {
+        if self == Screen::MemoryProtect {
+            super::overlays::memory_protect::request(ctx);
+        }
     }
 
     /// Puts `modern` on this screen. The setup banner and wizard are closed unless the screen
@@ -88,7 +103,7 @@ impl Screen {
         modern.setup_wizard_open = false;
         modern.setup_banner_dismissed = self != Screen::Banner;
         match self {
-            Screen::Main | Screen::Banner | Screen::Drop => {}
+            Screen::Main | Screen::Banner | Screen::Drop | Screen::MemoryProtect => {}
             Screen::Section(tab) => {
                 modern.layout = LayoutMode::Compact;
                 modern.active_section_tab = tab;
@@ -182,7 +197,12 @@ mod tests {
                     if arg.trim() == "egui::Id::new(id" {
                         continue;
                     }
-                    let id = arg.split('"').nth(1).unwrap_or_default();
+                    // an id kept in a `const ID` of the same file
+                    let id = match arg.trim() {
+                        "egui::Id::new(ID" => code.split("const ID: &str = ").nth(1),
+                        _ => Some(arg),
+                    };
+                    let id = id.and_then(|a| a.split('"').nth(1)).unwrap_or_default();
                     assert!(
                         SURFACES.iter().any(|s| s.0 == id),
                         "{kind} surface not on a screen: {arg}"

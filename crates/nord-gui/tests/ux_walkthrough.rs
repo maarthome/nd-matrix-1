@@ -80,6 +80,7 @@ fn harness(screen: Screen) -> Harness<'static, App> {
         },
         app,
     );
+    screen.request(&h.ctx);
     h.run_steps(3);
     h
 }

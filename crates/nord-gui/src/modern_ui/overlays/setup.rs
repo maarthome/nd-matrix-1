@@ -263,6 +263,8 @@ pub fn render_setup_wizard(
 
             ui.separator();
             ui.horizontal(|ui| {
+                // no frame: only a point of padding, so its words start at the cards' left edge
+                ui.spacing_mut().button_padding.x = 1.0;
                 if ui
                     .add(
                         egui::Button::new(
