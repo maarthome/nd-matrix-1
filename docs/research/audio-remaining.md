@@ -1,7 +1,7 @@
 # Audio parity: what is still open (consolidated list)
 
-- **Checked:** 2026-12-27 (section 5, the rows that cite it and the completed app items; the rest 2026-12-25 and 2026-12-26)
-- **Sources:** [data/census-2026-12-27.csv](data/census-2026-12-27.csv), [data/census-2026-12-27-gaps.csv](data/census-2026-12-27-gaps.csv), [data/census-2026-12-27-switches.csv](data/census-2026-12-27-switches.csv) (section 5), [data/census-2026-12-27b.csv](data/census-2026-12-27b.csv) (section 6, `df9a4ac2`); `main` at `3332c278` for the census, and the open PRs named below; code under `crates/`; `.beans/`; [data/census-2026-12-24.csv](data/census-2026-12-24.csv) (run at `d89ca1f5`, before some later merges), [synth-census-1224-causes](synth-census-1224-causes.md), [census-worst-programs-1224](census-worst-programs-1224.md), [feature-gap-census](feature-gap-census.md), [synth-unison-width](synth-unison-width.md). Section 5 was built and rendered for this pass; the other sections were not re-measured.
+- **Checked:** 2026-12-27 (section 6 on `df9a4ac2`; section 5, the rows that cite it and the completed app items; the rest 2026-12-25 and 2026-12-26)
+- **Sources:** [data/census-2026-12-27.csv](data/census-2026-12-27.csv), [data/census-2026-12-27-gaps.csv](data/census-2026-12-27-gaps.csv), [data/census-2026-12-27-switches.csv](data/census-2026-12-27-switches.csv) (section 5), [data/census-2026-12-27b.csv](data/census-2026-12-27b.csv) (section 6, `df9a4ac2`); `main` at `3332c278` for the census of section 5, `df9a4ac2` for section 6, and the open PRs named below; code under `crates/`; `.beans/`; [data/census-2026-12-24.csv](data/census-2026-12-24.csv) (run at `d89ca1f5`, before some later merges), [synth-census-1224-causes](synth-census-1224-causes.md), [census-worst-programs-1224](census-worst-programs-1224.md), [feature-gap-census](feature-gap-census.md), [synth-unison-width](synth-unison-width.md). Section 5 was built and rendered for this pass; the other sections were not re-measured.
 - **Question:** what is still left to port, and what is wrong or missing in the LLE?
 
 **Cat:** **a** not ported, **b** ported but opt-in, **c** LLE / oracle fault, **d** real-time cost, **e** needs a hardware recording, **f** needs the owner.
@@ -218,11 +218,13 @@ Section 5 predates D1595 and D1768 (the LLE piano through the post stage, so one
 | Tail over 10 dB | 16 | 18 | 86 |
 | Width over 10 dB | 44 | 46 | 29 |
 
-The columns are not one to one: the piano oracle and the native core both changed. Tail over 10 dB grew: 43 of the 86 are piano-only programs (of 83), and 77 of the 86 have the native tail shorter. The cause was not traced here; `ns4-pw29` owns the post stage regressions and D1760 made the piano key-up level opt-in again after section 5.
+The columns are not one to one: the piano oracle and the native core both changed.
+
+**Tail regression (not traced, bean `ns4-tlrg`).** Tail over 10 dB grew from 16 to 86 programs, and from 34 to 129 with effects off. It is on the native side: over the 70 programs scored in both runs that are newly over 10 dB, the median native tail column moves from 1.15 to -10.1 dB while the oracle's moves from 0.95 to 1.9 dB; 68 of the 70 have a piano. D1760 (piano key-up level opt-in again) is a candidate and is not tested. D1912 changed the piano key-up after `df9a4ac2`.
 
 ### 6.1 The 37 large gaps
 
-Every opt-in switch was rendered over the large gaps (`tools/lle_census_variants.py`, restricted to them, with the OS update file): [census-2026-12-27b-switches.csv](data/census-2026-12-27b-switches.csv). One more closes with `NS4_LLE_OUTPUT_AA=1`: `Favorite Video` (B), 3.6 to 2.5 ([lle-output-alias](lle-output-alias.md)). The other 36 are sorted in bean `ns4-g18t`: 31 close with a ported switch, the OS update file or a diagnostic P table, 5 do not. Closing a census gap is not hardware evidence.
+One of the 37 closes with `NS4_LLE_OUTPUT_AA=1` ([lle-output-alias](lle-output-alias.md)): `Favorite Video` (B), 3.60 to 2.48. All 37 were rendered again with it ([census-2026-12-27b-aa.csv](data/census-2026-12-27b-aa.csv), scored against the level medians of the full run; no other score moves by 0.05). Every opt-in switch was then rendered over the other 36 (`tools/lle_census_variants.py`, restricted to them, with the OS update file): [census-2026-12-27b-switches.csv](data/census-2026-12-27b-switches.csv). Closing a census gap is not hardware evidence. Per program causes belong to bean `ns4-g18t`.
 
 ## Implications
 
@@ -232,7 +234,7 @@ Every opt-in switch was rendered over the large gaps (`tools/lle_census_variants
 
 ## Follow-ups
 
-1. The five large gaps of section 6 with no switch: next steps in bean `ns4-g18t`.
+1. Sort the 36 gaps of section 6.1 by cause (bean `ns4-g18t`).
 2. Trace the tail regression of section 6 (piano-only programs first).
 3. Decide the switches of section 5.3 that move more programs closer than further: each needs its provenance checked against the firmware first.
 4. Keep this table current in the same PR that changes an item.
