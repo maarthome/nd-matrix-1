@@ -387,6 +387,20 @@ mod tests {
         assert!(out.checksum_ok());
     }
 
+    /// Recall, Undo, Redo and Paste reach the audio engine through `swap_state`.
+    #[test]
+    fn a_swap_of_the_program_keeps_the_baseline() {
+        let template = file(&program());
+        let mut e = Stage4Engine::new(48_000.0);
+        e.apply_program(&ProgramDecoded::from_cbin_file(&template).unwrap());
+        let mut state = e.capture_state();
+        e.apply_program(&ProgramDecoded::default());
+        e.swap_state(&mut state, super::super::handoff::StateMask::ALL);
+        assert_eq!(e.pedals.sustped[4..7], [false, true, false]);
+        let (out, _) = stored(&e, &template);
+        assert_eq!(out.to_bytes(), template.to_bytes());
+    }
+
     #[test]
     fn a_captured_state_keeps_the_baseline() {
         let template = file(&program());
