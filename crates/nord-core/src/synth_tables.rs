@@ -45,7 +45,7 @@ pub const UNISON_WEAK_CHANNEL_GAIN: f32 = 0.43;
 
 /// The same ratio as the firmware mixes it, `tan(pi / 8) = sin(pi / 8) / cos(pi / 8)`, used by
 /// the Analog (except SUPER and MULTI) and Wavetable unison with the firmware weights
-/// (`synth/render.rs`, D1938). [`UNISON_WEAK_CHANNEL_GAIN`] stays for Samples, SUPER / MULTI and
+/// (`synth/render.rs`, D1948). [`UNISON_WEAK_CHANNEL_GAIN`] stays for Samples, SUPER / MULTI and
 /// `--legacy-synth-unison-weights`.
 ///
 /// VERIFIED: the ARM writes the lane weights 0.92388 / 0.38268

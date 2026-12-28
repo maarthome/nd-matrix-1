@@ -191,13 +191,7 @@ impl SynthLayer {
         } else {
             0.0
         };
-        // SUPER and MULTI read equal channels on the full machine, not this pan: they keep the
-        // older ratio (`synth-unison-pan-lle.md`).
-        let weak = if fw_weights && self.waveform != VaWaveform::SuperSaw {
-            crate::synth_tables::UNISON_FW_WEAK_CHANNEL_GAIN
-        } else {
-            UNISON_WEAK_CHANNEL_GAIN
-        };
+        let weak = unison_weak_gain(fw_weights, self.osc_mode, self.waveform);
         let pan_norm = 1.0 / (1.0 + weak * weak).sqrt();
 
         // ASSUMED (strip chain only): the ANALOG SHAPE category is built from the saw helper
@@ -1274,18 +1268,38 @@ impl SynthLayer {
     }
 }
 
+/// Weak over strong channel of a Unison partner voice. `fw_weights` is true on the firmware
+/// weights path (Analog and Wavetable). Analog SUPER and MULTI (`SuperSaw`) read equal channels on
+/// the full machine, not this pan, and keep the older ratio (`synth-unison-pan-lle.md`). The
+/// waveform means that only in Analog mode: a Wavetable layer may still carry it after a live
+/// switch from SUPER.
+fn unison_weak_gain(fw_weights: bool, mode: SynthOscMode, waveform: VaWaveform) -> f32 {
+    let super_or_multi = mode == SynthOscMode::Analog && waveform == VaWaveform::SuperSaw;
+    if fw_weights && !super_or_multi {
+        crate::synth_tables::UNISON_FW_WEAK_CHANNEL_GAIN
+    } else {
+        UNISON_WEAK_CHANNEL_GAIN
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     /// Weak over strong channel of the Unison 1 voice `cents` from harmonic `h` of `note`, and
     /// whether the left channel is the strong one.
-    fn unison_pan_of(waveform: VaWaveform, note: u8, h: f64, cents: f64) -> (f64, bool) {
+    fn unison_pan_of(
+        mode: SynthOscMode,
+        waveform: VaWaveform,
+        note: u8,
+        h: f64,
+        cents: f64,
+    ) -> (f64, bool) {
         let rate = 48_000.0f32;
         let mut s = SynthLayer::new(rate);
         s.fw_filter_drive = false;
         s.unison_fw_weights = true;
-        s.osc_mode = SynthOscMode::Analog;
+        s.osc_mode = mode;
         s.waveform = waveform;
         s.filter_on = false;
         s.attack_sec = 0.0005;
@@ -1315,6 +1329,35 @@ mod tests {
         (l.min(r) / l.max(r), l > r)
     }
 
+    /// SUPER and MULTI (both `SuperSaw` in Analog mode) keep 0.43; every other Analog waveform and
+    /// every Wavetable layer takes the firmware ratio, also with `SuperSaw` left on it.
+    #[test]
+    fn super_and_multi_keep_the_old_pan_and_wavetable_takes_the_firmware_one() {
+        use crate::synth_tables::UNISON_FW_WEAK_CHANNEL_GAIN as FW;
+        let analog = |w| unison_weak_gain(true, SynthOscMode::Analog, w);
+        assert_eq!(analog(VaWaveform::SuperSaw), UNISON_WEAK_CHANNEL_GAIN);
+        for w in [VaWaveform::Saw, VaWaveform::Sine, VaWaveform::Pulse] {
+            assert_eq!(analog(w), FW);
+        }
+        for w in [VaWaveform::Saw, VaWaveform::SuperSaw] {
+            assert_eq!(unison_weak_gain(true, SynthOscMode::Wavetable, w), FW);
+            assert_eq!(
+                unison_weak_gain(false, SynthOscMode::Wavetable, w),
+                UNISON_WEAK_CHANNEL_GAIN
+            );
+        }
+    }
+
+    /// A Wavetable layer that still carries `SuperSaw` after a live switch renders the firmware
+    /// ratio.
+    #[test]
+    fn a_live_switch_from_super_to_wavetable_pans_as_the_firmware() {
+        let mode = SynthOscMode::Wavetable;
+        let (ratio, _) = unison_pan_of(mode, VaWaveform::SuperSaw, 96, 1.0, -2.0);
+        let fw = f64::from(crate::synth_tables::UNISON_FW_WEAK_CHANNEL_GAIN);
+        assert!((ratio - fw).abs() < 0.001, "{ratio}");
+    }
+
     /// The engine's Unison 1 voices against the stereo output of a full-machine run of the same
     /// oscillator (`tools/synth_unison_pan_lle.py`): channel ratio and strong channel.
     #[test]
@@ -1330,7 +1373,7 @@ mod tests {
             };
             let h: f64 = f[1].parse().unwrap();
             let cents = if f[2] == "below" { -2.0 } else { 2.0 };
-            let (ratio, left) = unison_pan_of(waveform, note, h, cents);
+            let (ratio, left) = unison_pan_of(SynthOscMode::Analog, waveform, note, h, cents);
             let machine: f64 = f[4].parse().unwrap();
             assert!((ratio - machine).abs() < 0.001, "{line}: {ratio}");
             assert_eq!(left, f[3] == "left", "{line}: strong channel");
