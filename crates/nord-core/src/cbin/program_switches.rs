@@ -8,8 +8,11 @@
 
 use super::bitstream::{BitReader, BitWriter};
 use super::container::{CbinError, CbinFile};
-use super::presets::ProgramDecoded;
-use super::{kb_zone, layer_focus, preset_refs, program_perf as perf, synth_sustain as sustain};
+use super::presets::{write_deltas, ProgramDecoded};
+use super::{
+    kb_zone, layer_focus, preset_refs, program_extern, program_perf as perf,
+    synth_sustain as sustain,
+};
 
 /// Bit position of `Edt_Com_kMasterClockKbdSync` in the payload.
 /// VERIFIED: the two value bits, 43..45 half open (body byte 5 bits 4..3). Patching them in a `.ns4p` changes
@@ -86,6 +89,21 @@ impl ProgramDecoded {
             let range = u32::from(f.synth_range_index[i]);
             put(p, perf::SYNTH * 8 + block + perf::BLOCK_RANGE, 4, range, 9)?;
         }
+        if let Some(layers) = &g.extern_layers {
+            for (layer, block) in layers.iter().zip(perf::SYNTH_BLOCKS) {
+                let at = perf::SYNTH * 8 + block;
+                for ((bit, width), value) in program_extern::FIELDS.into_iter().zip(layer.values())
+                {
+                    put(p, at + bit, width, u32::from(value), (1 << width) - 1)?;
+                }
+                for (i, bit) in program_extern::CC_VALUE_BITS.into_iter().enumerate() {
+                    put(p, at + bit, 7, u32::from(layer.cc_value[i]), 127)?;
+                    let mut w = BitWriter::new(p);
+                    w.set_bit_pos(at + bit + 7)?;
+                    write_deltas(&mut w, layer.cc_value_morph[i], 7, 127)?;
+                }
+            }
+        }
         if payload != file.payload {
             file.payload = payload;
             file.refresh_checksum();
@@ -133,6 +151,21 @@ mod tests {
         refs.synth.name_hash = [u32::MAX, 0, 0x1234_5678];
         refs.synth.layer_count = [3, 0, 1];
         p.global.preset_refs = Some(refs);
+        let mut ext = [program_extern::ExternProgram::default(); 3];
+        ext[2].enabled = true;
+        ext[2].cc_number = [12, 120];
+        ext[2].bank_msb = 128;
+        ext[2].cc_value = [1, 127];
+        ext[2].cc_value_morph[1].ctrl_pedal = -1.0;
+        p.global.extern_layers = Some(ext);
+        p.global.panel = Some(super::super::program_panel::PanelProgram {
+            layer_scene_ii: true,
+            aux_kb_curve: 2,
+            aux_kb_enabled: true,
+            fx_enabled: false,
+            pedal_tap: true,
+            pedal_layer_scene: true,
+        });
         p.global.audio_bus = Some(super::super::audio_routing::ProgramBuses([
             1, 2, 3, 1, 2, 3, 4,
         ]));
@@ -157,6 +190,8 @@ mod tests {
         assert_eq!(got.layer_focus, p.global.layer_focus);
         assert_eq!(got.preset_refs, p.global.preset_refs);
         assert_eq!(got.audio_bus, p.global.audio_bus);
+        assert_eq!(got.extern_layers, p.global.extern_layers);
+        assert_eq!(got.panel, p.global.panel);
     }
 
     #[test]
@@ -165,6 +200,8 @@ mod tests {
         let mut p = back(&template);
         p.global.preset_refs = None;
         p.global.audio_bus = None;
+        p.global.extern_layers = None;
+        p.global.panel = None;
         let out = p.import_cbin_file(Some(&template)).unwrap();
         assert_eq!(out.to_bytes(), template.to_bytes());
     }

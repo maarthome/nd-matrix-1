@@ -28,6 +28,10 @@ pub struct ProgramState {
     pub(super) kb_zone: [u8; 7],
     /// Per Program output bus of each source (`OutputRouting::bus`).
     pub(super) program_bus: [u8; 7],
+    pub(super) extern_layers: [ExternLayer; 3],
+    pub(super) extern_velocity: [AuxVelocityCurve; 3],
+    pub(super) extern_devices: [ExternDevices; 3],
+    pub(super) aux_kb: AuxKb,
     pub(super) split_active: [bool; 3],
     pub(super) transpose: i8,
     pub(super) stored_transpose: i8,
@@ -141,6 +145,10 @@ impl Stage4Engine {
             split_router: self.split_router,
             kb_zone: self.routing.kb_zone,
             program_bus: self.output_routing.bus,
+            extern_layers: self.extern_out.layers,
+            extern_velocity: self.extern_menu.velocity,
+            extern_devices: self.extern_menu.devices,
+            aux_kb: self.aux_kb,
             split_active: self.routing.split_active,
             transpose: self.transpose,
             stored_transpose: self.stored_transpose,
@@ -194,6 +202,19 @@ impl Stage4Engine {
         self.split_router = s.split_router;
         self.routing.kb_zone = s.kb_zone;
         self.output_routing.bus = s.program_bus;
+        for (i, stored) in s.extern_layers.into_iter().enumerate() {
+            if self.extern_out.layers[i].enabled != stored.enabled {
+                self.set_layer_extern(i, stored.enabled);
+            }
+            // The channel is a MIDI menu setting, not part of the program.
+            let channel = self.extern_out.layers[i].channel;
+            self.extern_out.layers[i] = ExternLayer { channel, ..stored };
+        }
+        self.extern_menu.velocity = s.extern_velocity;
+        self.extern_menu.devices = s.extern_devices;
+        // The Aux channel and layers are kept: programs do not decode them.
+        self.aux_kb.enabled = s.aux_kb.enabled;
+        self.aux_kb.curve = s.aux_kb.curve;
         self.routing.split_active = s.split_active;
         self.set_transpose(s.transpose);
         self.stored_transpose = s.stored_transpose;

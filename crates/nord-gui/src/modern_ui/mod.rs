@@ -26,6 +26,7 @@ pub mod overlays;
 pub mod persist;
 pub mod preset_undo;
 mod program_mirror;
+mod program_mirror_panel;
 mod program_store;
 pub mod shared_prefs;
 mod shell;
