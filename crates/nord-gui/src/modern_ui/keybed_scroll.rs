@@ -1,9 +1,9 @@
 //! The octave arrows at both ends of the footer keybed. An arrow also says when a note sounds
 //! beyond its end of the view.
 
-use super::theme::{self, ACCENT_PIANO};
+use super::theme::{self, accent_piano};
 use crate::panel::bay_program::split::note_name;
-use egui::{Align2, Color32, CornerRadius, FontId, Response, Sense, Stroke, Ui, Vec2};
+use egui::{Align2, Color32, FontId, Response, Sense, Stroke, Ui, Vec2};
 
 /// Width of an arrow (WCAG 2.5.8 target).
 pub(super) const ARROW_W: f32 = 24.0;
@@ -35,7 +35,7 @@ pub(super) fn arrow(
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, name));
     let p = ui.painter();
     let fill = match off {
-        Some(_) => ACCENT_PIANO,
+        Some(_) => accent_piano(),
         None if resp.hovered() && enabled => theme::bg_surface_3(),
         None => theme::bg_surface_2(),
     };
@@ -46,7 +46,7 @@ pub(super) fn arrow(
     };
     p.rect(
         rect,
-        CornerRadius::same(5),
+        theme::corner(5),
         fill,
         Stroke::new(1.0_f32, theme::border_subtle()),
         egui::StrokeKind::Inside,

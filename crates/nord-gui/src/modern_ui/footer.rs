@@ -4,13 +4,16 @@
 use super::keybed_geometry::{is_black_note, KeyGeometry, KeyView};
 use super::keybed_scroll::{arrow, beyond, ARROW_W};
 use super::state::{ExprMode, ModernUiState};
-use super::theme::{self, dim_accent, ACCENT_MORPH, ACCENT_PIANO, ACCENT_SYNTH, TEXT_MUTED};
+use super::theme::{self, accent_morph, accent_piano, accent_synth, dim_accent, text_muted};
 use super::zone_rail::render_zone_rail;
 use super::zones::Section;
 use crate::audio::{AudioCommand, AudioHandle, SynthEdit};
 use crate::panel::Stage4PanelState;
 use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 use nord_core::midi::MidiEvent;
+
+/// Keys are never shorter than this. ASSUMED: the height the keybed always had; layout choice.
+const MIN_KEYBED_HEIGHT: f32 = 84.0;
 
 /// Renders the collapsible performance footer (status bar + Expression module + Keybed).
 pub fn render_footer(
@@ -24,6 +27,8 @@ pub fn render_footer(
     let syn_layer = modern.kb.focus(Section::Synth);
     // Status / Collapse bar
     ui.horizontal(|ui| {
+        // As high as the button at the right end, so the texts share its centre line.
+        ui.set_min_height(22.0);
         let note_txt = match state.mouse_held_note {
             Some(n) => format!("Note MIDI {n}"),
             None => "Ready · Click keys or play MIDI".to_string(),
@@ -32,14 +37,14 @@ pub fn render_footer(
             egui::RichText::new(note_txt)
                 .size(9.5)
                 .monospace()
-                .color(ACCENT_PIANO),
+                .color(accent_piano()),
         );
         // The zones are on the rail above the keys. A plugin editor leaves the chords to its host.
         if modern.app_shortcuts {
             ui.label(
                 egui::RichText::new("Ctrl+K Presets · Ctrl+S Save")
                     .size(9.0)
-                    .color(TEXT_MUTED),
+                    .color(text_muted()),
             );
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -59,7 +64,7 @@ pub fn render_footer(
                 };
                 p.rect(
                     hk_rect,
-                    CornerRadius::same(5),
+                    crate::modern_ui::theme::corner(5),
                     bg,
                     Stroke::new(1.0_f32, theme::border_subtle()),
                     egui::StrokeKind::Inside,
@@ -86,7 +91,7 @@ pub fn render_footer(
                         Pos2::new(cx + 3.0, cy - 1.5),
                     ]
                 };
-                p.add(egui::Shape::convex_polygon(tri, TEXT_MUTED, Stroke::NONE));
+                p.add(egui::Shape::convex_polygon(tri, text_muted(), Stroke::NONE));
             }
             if hk_resp.clicked() {
                 modern.keybed_collapsed = !modern.keybed_collapsed;
@@ -101,10 +106,10 @@ pub fn render_footer(
     ui.add_space(4.0);
     ui.horizontal(|ui| {
         // Left: Ergonomic Expression Module (HTML-matched segmented [Wheels|XY Pad] & [±2|±7|±12])
-        egui::Frame::NONE
+        let module = egui::Frame::NONE
             .fill(theme::bg_surface())
             .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
-            .corner_radius(CornerRadius::same(6))
+            .corner_radius(crate::modern_ui::theme::corner(6))
             .inner_margin(egui::Margin::symmetric(8, 6))
             .show(ui, |ui| {
                 ui.vertical(|ui| {
@@ -115,7 +120,7 @@ pub fn render_footer(
                         egui::Frame::NONE
                             .fill(theme::bg_inset())
                             .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
-                            .corner_radius(CornerRadius::same(6))
+                            .corner_radius(crate::modern_ui::theme::corner(6))
                             .inner_margin(egui::Margin::same(2))
                             .show(ui, |ui| {
                                 ui.horizontal(|ui| {
@@ -132,7 +137,7 @@ pub fn render_footer(
                                         let txt = if active {
                                             theme::text_primary()
                                         } else {
-                                            TEXT_MUTED
+                                            text_muted()
                                         };
                                         if ui
                                             .add_sized(
@@ -145,7 +150,7 @@ pub fn render_footer(
                                                 )
                                                 .fill(fill)
                                                 .stroke(Stroke::NONE)
-                                                .corner_radius(CornerRadius::same(4)),
+                                                .corner_radius(crate::modern_ui::theme::corner(4)),
                                             )
                                             .on_hover_cursor(egui::CursorIcon::PointingHand)
                                             .clicked()
@@ -160,7 +165,7 @@ pub fn render_footer(
                             egui::Frame::NONE
                                 .fill(theme::bg_inset())
                                 .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
-                                .corner_radius(CornerRadius::same(6))
+                                .corner_radius(crate::modern_ui::theme::corner(6))
                                 .inner_margin(egui::Margin::same(2))
                                 .show(ui, |ui| {
                                     ui.horizontal(|ui| {
@@ -175,7 +180,7 @@ pub fn render_footer(
                                             let txt = if active {
                                                 theme::text_primary()
                                             } else {
-                                                TEXT_MUTED
+                                                text_muted()
                                             };
                                             if ui
                                                 .add_sized(
@@ -188,7 +193,7 @@ pub fn render_footer(
                                                     )
                                                     .fill(fill)
                                                     .stroke(Stroke::NONE)
-                                                    .corner_radius(CornerRadius::same(4)),
+                                                    .corner_radius(crate::modern_ui::theme::corner(4)),
                                                 )
                                                 .on_hover_text("Pitch Stick range of the Synth layers (PSTICK RNG, manual p.28); Organ and Piano bend 2 semitones")
                                                 .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -217,9 +222,10 @@ pub fn render_footer(
                     }
                 });
             });
+        let module_bottom = module.response.rect.bottom();
 
         // Right: Split zone rail + Interactive Keybed (A0..C8, or what fits) between its arrows
-        ui.vertical(|ui| render_keys(ui, state, modern, audio));
+        ui.vertical(|ui| render_keys(ui, state, modern, audio, module_bottom));
     });
 }
 
@@ -232,8 +238,8 @@ fn render_keys(
     state: &mut Stage4PanelState,
     modern: &mut ModernUiState,
     audio: &AudioHandle,
+    module_bottom: f32,
 ) {
-    const HEIGHT: f32 = 84.0;
     let inset = ARROW_W + ARROW_GAP;
     let w = (ui.available_width() - 2.0 * inset).max(200.0);
     let view = KeyView::fit(w, modern.keybed_shift);
@@ -243,10 +249,12 @@ fn render_keys(
         render_zone_rail(ui, state, modern, w, view);
     });
     ui.add_space(3.0);
+    // The keys end where the expression module does.
+    let height = (module_bottom - ui.cursor().top()).max(MIN_KEYBED_HEIGHT);
     ui.horizontal(|ui| {
-        side_arrow(ui, state, modern, view, -1, HEIGHT);
-        render_keybed(ui, state, audio, w, HEIGHT, view);
-        side_arrow(ui, state, modern, view, 1, HEIGHT);
+        side_arrow(ui, state, modern, view, -1, height);
+        render_keybed(ui, state, audio, w, height, view);
+        side_arrow(ui, state, modern, view, 1, height);
     });
 }
 
@@ -366,7 +374,7 @@ fn render_pitch_wheel(
             let p = ui.painter();
             p.rect(
                 rect,
-                CornerRadius::same(5),
+                crate::modern_ui::theme::corner(5),
                 theme::bg_inset(),
                 Stroke::new(1.0_f32, theme::border_strong()),
                 egui::StrokeKind::Inside,
@@ -384,12 +392,20 @@ fn render_pitch_wheel(
                 Pos2::new(rect.left() + 3.0, y.min(rect.center().y)),
                 Pos2::new(rect.right() - 3.0, y.max(rect.center().y)),
             );
-            p.rect_filled(fill, CornerRadius::same(2), dim_accent(ACCENT_PIANO, 120));
+            p.rect_filled(
+                fill,
+                crate::modern_ui::theme::corner(2),
+                dim_accent(accent_piano(), 120),
+            );
             let thumb = Rect::from_center_size(
                 Pos2::new(rect.center().x, y),
                 Vec2::new(rect.width() - 6.0, 10.0),
             );
-            p.rect_filled(thumb, CornerRadius::same(3), theme::text_primary());
+            p.rect_filled(
+                thumb,
+                crate::modern_ui::theme::corner(3),
+                theme::text_primary(),
+            );
             ui.label(
                 egui::RichText::new(format!(
                     "P {:+.1}",
@@ -421,7 +437,7 @@ fn render_mod_wheel(ui: &mut Ui, state: &mut Stage4PanelState, audio: &AudioHand
             let p = ui.painter();
             p.rect(
                 rect,
-                CornerRadius::same(5),
+                crate::modern_ui::theme::corner(5),
                 theme::bg_inset(),
                 Stroke::new(1.0_f32, theme::border_strong()),
                 egui::StrokeKind::Inside,
@@ -432,13 +448,21 @@ fn render_mod_wheel(ui: &mut Ui, state: &mut Stage4PanelState, audio: &AudioHand
                 Pos2::new(rect.left() + 3.0, rect.bottom() - 2.0 - fill_h),
                 Pos2::new(rect.right() - 3.0, rect.bottom() - 2.0),
             );
-            p.rect_filled(fill, CornerRadius::same(2), dim_accent(ACCENT_MORPH, 125));
+            p.rect_filled(
+                fill,
+                crate::modern_ui::theme::corner(2),
+                dim_accent(accent_morph(), 125),
+            );
             let y = rect.bottom() - 6.0 - state.mod_wheel * (rect.height() - 12.0);
             let thumb = Rect::from_center_size(
                 Pos2::new(rect.center().x, y),
                 Vec2::new(rect.width() - 6.0, 10.0),
             );
-            p.rect_filled(thumb, CornerRadius::same(3), theme::text_primary());
+            p.rect_filled(
+                thumb,
+                crate::modern_ui::theme::corner(3),
+                theme::text_primary(),
+            );
             ui.label(
                 egui::RichText::new(format!("M {}%", (state.mod_wheel * 100.0).round() as u32))
                     .size(8.5)
@@ -476,7 +500,7 @@ fn render_at_wheel(ui: &mut Ui, modern: &mut ModernUiState, audio: &AudioHandle)
             let p = ui.painter();
             p.rect(
                 rect,
-                CornerRadius::same(5),
+                crate::modern_ui::theme::corner(5),
                 theme::bg_inset(),
                 Stroke::new(1.0_f32, theme::border_strong()),
                 egui::StrokeKind::Inside,
@@ -487,13 +511,21 @@ fn render_at_wheel(ui: &mut Ui, modern: &mut ModernUiState, audio: &AudioHandle)
                 Pos2::new(rect.left() + 3.0, rect.bottom() - 2.0 - fill_h),
                 Pos2::new(rect.right() - 3.0, rect.bottom() - 2.0),
             );
-            p.rect_filled(fill, CornerRadius::same(2), dim_accent(ACCENT_SYNTH, 125));
+            p.rect_filled(
+                fill,
+                crate::modern_ui::theme::corner(2),
+                dim_accent(accent_synth(), 125),
+            );
             let y = rect.bottom() - 6.0 - modern.aftertouch * (rect.height() - 12.0);
             let thumb = Rect::from_center_size(
                 Pos2::new(rect.center().x, y),
                 Vec2::new(rect.width() - 6.0, 10.0),
             );
-            p.rect_filled(thumb, CornerRadius::same(3), theme::text_primary());
+            p.rect_filled(
+                thumb,
+                crate::modern_ui::theme::corner(3),
+                theme::text_primary(),
+            );
             ui.label(
                 egui::RichText::new(format!(
                     "AT {}%",
@@ -530,7 +562,7 @@ fn render_xy_pad(ui: &mut Ui, state: &mut Stage4PanelState, audio: &AudioHandle,
     let p = ui.painter();
     p.rect(
         rect,
-        CornerRadius::same(5),
+        crate::modern_ui::theme::corner(5),
         theme::bg_inset(),
         Stroke::new(1.0_f32, theme::border_strong()),
         egui::StrokeKind::Inside,
@@ -554,7 +586,7 @@ fn render_xy_pad(ui: &mut Ui, state: &mut Stage4PanelState, audio: &AudioHandle,
     p.circle(
         Pos2::new(px, py),
         6.5,
-        ACCENT_MORPH,
+        accent_morph(),
         Stroke::new(1.5_f32, theme::text_primary()),
     );
     p.text(
@@ -562,7 +594,7 @@ fn render_xy_pad(ui: &mut Ui, state: &mut Stage4PanelState, audio: &AudioHandle,
         Align2::LEFT_TOP,
         format!("MOD {}%", (state.mod_wheel * 100.0).round() as u32),
         FontId::monospace(8.0),
-        TEXT_MUTED,
+        text_muted(),
     );
     p.text(
         rect.right_bottom() + Vec2::new(-5.0, -3.0),
@@ -572,7 +604,7 @@ fn render_xy_pad(ui: &mut Ui, state: &mut Stage4PanelState, audio: &AudioHandle,
             state.synth_ui.pstick_range[syn_layer.min(2)]
         ),
         FontId::monospace(8.0),
-        TEXT_MUTED,
+        text_muted(),
     );
 }
 
@@ -640,12 +672,12 @@ fn render_keybed(
     }
 
     let p = ui.painter();
-    let tray_bg = if theme::is_light_mode() {
+    let tray_bg = if theme::studio_light() {
         Color32::from_rgb(148, 163, 184)
     } else {
-        Color32::from_rgb(7, 9, 14)
+        theme::colors().tray
     };
-    p.rect_filled(rect, CornerRadius::same(5), tray_bg);
+    p.rect_filled(rect, crate::modern_ui::theme::corner(5), tray_bg);
 
     // Helper for smooth vertical gradient quad inside a rect
     let paint_vgrad = |r: Rect, top_c: Color32, bot_c: Color32| {
@@ -753,7 +785,7 @@ fn render_keybed(
             sw: 0,
             se: 0,
         },
-        Color32::from_rgb(159, 18, 57),
+        theme::colors().felt,
     );
 
     // Black keys on top (realistic ebony casing, drop shadow, raised glossy top face & sloped front bevel)
@@ -844,7 +876,7 @@ fn render_keybed(
     // Crisp outer tray frame
     p.rect_stroke(
         rect,
-        CornerRadius::same(5),
+        crate::modern_ui::theme::corner(5),
         Stroke::new(1.0_f32, theme::border_subtle()),
         egui::StrokeKind::Inside,
     );
