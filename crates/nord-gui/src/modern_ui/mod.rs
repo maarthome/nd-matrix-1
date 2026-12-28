@@ -15,6 +15,7 @@ pub mod drop;
 pub mod footer;
 pub mod fx_focus;
 pub mod fx_modes;
+mod keybed_geometry;
 mod ladders;
 pub mod layer_ops;
 pub mod layer_views;
@@ -30,12 +31,15 @@ pub mod shared_prefs;
 mod shell;
 pub mod shortcuts;
 pub mod state;
+pub mod synth_arp;
+pub mod synth_env;
 pub mod synth_filter;
 pub mod synth_tabs;
 pub mod synth_view;
 pub mod synth_voice;
 pub mod theme;
 pub mod widgets;
+mod zone_rail;
 pub mod zones;
 
 pub use state::{EffectiveLayout, LayoutMode, ModernUiState, SectionTab};
@@ -70,14 +74,15 @@ pub fn render_modern_ui(
 
     shortcuts::handle(ctx, state, modern, os_update.is_loaded());
     modern.sync_program(state);
-    audio.midi_learn().show(ctx, state);
+    audio.midi_learn().show(ctx, state, modern);
     // A Learn left waiting after Settings closed would bind the next stray movement.
     if !modern.settings_open {
         audio.midi_learn().cancel();
     }
     audio.set_midi_options(modern.follow_midi_clock, modern.extern_arp);
+    state.program_ui.preset_pc = modern.preset_pc;
     if let Some(bpm) = audio.take_clock_tempo() {
-        modern.bpm = bpm;
+        modern.follow_external_tempo(bpm, ctx.input(|i| i.time));
     }
 
     let avail_w = ctx.screen_rect().width();

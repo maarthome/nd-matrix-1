@@ -6,7 +6,9 @@
 //! (`synth::install_wave_tables`, a `OnceLock`). The plugin reads the same saved path on a worker
 //! thread when an instance activates or the settings dialog closes, then installs the parsed
 //! tables; the engine reads them lock-free through `wave_table(id)`. The WAVE stage itself is the
-//! opt-in `synth_wave_bank` option of the Firmware & DSP tab (`LoadJob::Firmware`).
+//! `synth_wave_bank` option: on in a new engine when `NS4_WAVE_TABLES` names the file
+//! (`FirmwareOptions::from_args`, D1925), otherwise opt-in through the Firmware & DSP tab
+//! (`LoadJob::Firmware`).
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -61,22 +63,25 @@ pub fn install_saved_in_background() -> bool {
     spawned.is_ok()
 }
 
-/// Reads the Vox bank words of the saved update file, on the calling thread (not the audio
-/// thread), for the organ layers built afterwards. Nothing saved: nothing to do.
-pub fn install_saved_vox() {
+/// Reads the Vox bank words and the Amp drive tables of the saved update file, on the calling
+/// thread (not the audio thread), for the engine built afterwards. Nothing saved: nothing to do.
+pub fn install_saved_engine_tables() {
     let env = std::env::var(WAVE_TABLES_ENV).ok();
     let config = nord_core::user_config::default_config_path();
     if let Some(path) = saved_path(env.as_deref(), config.as_deref()) {
         install_vox_from(&path);
+        if let Err(e) = nord_core::fx::install_amp_drive_firmware(&path) {
+            eprintln!("nd matrix 1: Amp drive plays without the Nord OS update file ({e})");
+        }
     }
 }
 
-/// [`install_saved_vox`] on a worker thread, for a file chosen in the settings dialog:
+/// [`install_saved_engine_tables`] on a worker thread, for a file chosen in the settings dialog:
 /// layers built afterwards use it. The first installed file stays.
 pub fn install_saved_vox_in_background() {
     let spawned = std::thread::Builder::new()
         .name("ns4-vox-words".into())
-        .spawn(install_saved_vox);
+        .spawn(install_saved_engine_tables);
     if let Err(e) = spawned {
         eprintln!("nd matrix 1: Vox words not read ({e})");
     }

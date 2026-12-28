@@ -61,7 +61,7 @@ pub(super) fn rotary_row(
 ) {
     let morph = modern.morph_assign_source.is_some();
     // Two lines beside the caption: they fit the height of the Drive knob, and no label (a long
-    // stop angle, "Mic Narrow") can wrap a third line that would push the lower bays down.
+    // stop angle, "Mic Narrow") wraps in a usual window, which would push the lower bays down.
     ui.horizontal_top(|ui| {
         Caption { text: "ROTARY" }.show(ui);
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
@@ -83,7 +83,8 @@ pub(super) fn rotary_row(
             ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
                 // the two lines end level with the knob's value readout
                 ui.spacing_mut().item_spacing = egui::vec2(4.0, 4.0);
-                ui.horizontal(|ui| {
+                // Wrapped: in a narrow window the select goes to the next line, not under Drive.
+                ui.horizontal_wrapped(|ui| {
                     // As high as the select, so the chips before it share its centre line.
                     ui.set_min_height(tokens::SELECT_HEIGHT);
                     speed_chips(ui, state, modern, audio);
@@ -103,7 +104,7 @@ pub(super) fn rotary_row(
                         modern.dirty = true;
                     }
                 });
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     if chip_button(ui, "Organ", state.organ_ui.rotary_organ, accent_organ())
                         .on_hover_text("Route the Organ through the rotary speaker")
                         .clicked()
