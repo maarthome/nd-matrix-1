@@ -21,7 +21,7 @@ The **Nord Stage 4 DAW Plugin** (`nord-plugin`) brings the 3-engine, 7-layer Nor
 
 | DAW / Host | Formats Supported | Multitimbral Routing (Channels 1–7) | Transport Tempo Sync | Automation & State Recall |
 |---|---|---|---|---|
-| **Reaper** | CLAP, VST3 | Intended; host routing not verified | Transport tempo is read in processing | Not host-tested |
+| **Reaper** | CLAP, VST3 | Intended; host routing not verified | Transport tempo is read in processing | Saved state, automation lanes and editor open checked in REAPER 7.86 on Linux (7.15); not on Windows or macOS |
 | **Bitwig Studio** | CLAP, VST3 | Intended; host routing not verified | Transport tempo is read in processing | Not host-tested |
 | **Ableton Live** | VST3 | Intended; host routing not verified | Transport tempo is read in processing | Not host-tested |
 | **Apple Logic Pro / MainStage** | AUv2 via external wrapper | Not verified | Not verified | Not host-tested |
@@ -384,3 +384,28 @@ CI runs it on every change that bundles the plugin (`bundle` job, Linux): `plugi
 
 The CLAP rows cover the value round trip that `clap-validator` cannot (7.4). `host_editor.rs` needs an X server: it skips without one, and CI runs it again under `xvfb-run` with `NS4_REQUIRE_DISPLAY=1`. Not covered: AU (needs macOS and `clap-wrapper`), what the editor draws after a reload (issue #1779), hand-picked sound banks, a real DAW.
 
+### 7.15 REAPER on Linux: old-binding project, editor, teardown (`ns4-pvb3`, 2026-12-28)
+
+REAPER 7.86 (evaluation) on Linux x86_64 under `xvfb-run`, driven by ReaScript, release bundles. "Current" is `main` at `7398e4a6`.
+
+No published release carries the GPL binding: `v0.1.4`, the first one, already contains the switch. The "old" build here is therefore `v0.1.4` with nih-plug set back to `robbert-vdh` `de421011` (`cargo tree -i vst3-sys` finds `vst3-sys` 0.1.0). It was built locally and not distributed.
+
+Project made with the old build: every plugin parameter moved, automation on `Master Level` and on one `Source Output`, and a send from channels 3-4. REAPER was closed and the project reopened with the current build.
+
+| Check | CLAP | VST3 |
+|---|---|---|
+| Plugin found by the old project, not offline | yes | yes |
+| Parameters of the old project (matched by ID) missing or changed | 0 of 818 | 0 of 2898 |
+| Automation envelopes and points, send, 4 outputs | unchanged | unchanged |
+
+The counts include the parameters REAPER adds and, for VST3, the MIDI CC parameters.
+
+Current build with a JACK dummy device:
+
+| Check | CLAP | VST3 |
+|---|---|---|
+| Editor opened and closed 10 times | passed | passed |
+| Duplicated track has the same values, then changes on its own | passed | passed |
+| Plugin removed during playback with the editor open, host still running | passed | passed |
+
+Not covered: resize with the corner handle, DPI changes, automation playback moving the panel knobs, editor size and layer scene after reopening, Windows, macOS and other hosts.
