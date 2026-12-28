@@ -888,6 +888,9 @@ pub struct FirmwareOptions {
     /// `SynthLayer::mono_hold_window` (Mono Low / High return only within 80 ms). On by default
     /// since D1706; `--legacy-synth-mono-hold-window` opts out.
     pub synth_mono_hold_window: bool,
+    /// `SynthLayer::mono_restart` (Mono / Legato retriggers keep the envelope level; plain Mono
+    /// restarts on an overlapping key). On by default; `--legacy-synth-mono-restart` opts out.
+    pub synth_mono_restart: bool,
     /// `SynthLayer::sample_zone_fw` (sample zones ignore velocity; the later of two wins). On by
     /// default since D1706a; `--legacy-sample-zone-select` opts out.
     pub sample_zone_fw: bool,
@@ -1209,6 +1212,7 @@ impl Default for FirmwareOptions {
             synth_sample_silence: true,
             synth_mono_return_law: true,
             synth_mono_hold_window: true,
+            synth_mono_restart: true,
             sample_zone_fw: true,
             seamless_sound_change: true,
             synth_vibrato_law: true,
@@ -1319,6 +1323,7 @@ impl FirmwareOptions {
             synth_sample_silence: false,
             synth_mono_return_law: false,
             synth_mono_hold_window: false,
+            synth_mono_restart: false,
             sample_zone_fw: false,
             seamless_sound_change: false,
             synth_vibrato_law: false,
@@ -1537,6 +1542,7 @@ impl FirmwareOptions {
             synth_sample_silence: true,
             synth_mono_return_law: true,
             synth_mono_hold_window: true,
+            synth_mono_restart: true,
             sample_zone_fw: true,
             seamless_sound_change: true,
             synth_vibrato_law: true,
@@ -3039,6 +3045,9 @@ impl FirmwareOptions {
         engine.synth_a.mono_hold_window = self.synth_mono_hold_window;
         engine.synth_b.mono_hold_window = self.synth_mono_hold_window;
         engine.synth_c.mono_hold_window = self.synth_mono_hold_window;
+        engine.synth_a.mono_restart = self.synth_mono_restart;
+        engine.synth_b.mono_restart = self.synth_mono_restart;
+        engine.synth_c.mono_restart = self.synth_mono_restart;
         engine.synth_a.sample_zone_fw = self.sample_zone_fw;
         engine.synth_b.sample_zone_fw = self.sample_zone_fw;
         engine.synth_c.sample_zone_fw = self.sample_zone_fw;

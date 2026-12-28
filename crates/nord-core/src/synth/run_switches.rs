@@ -47,6 +47,7 @@ impl SynthLayer {
         self.unison_sync = old.unison_sync;
         self.voice_channels = old.voice_channels;
         self.layer_pan_law = old.layer_pan_law;
+        self.mono_restart = old.mono_restart;
         self.stage_unison_phases
             .clone_from(&old.stage_unison_phases);
         // filter
