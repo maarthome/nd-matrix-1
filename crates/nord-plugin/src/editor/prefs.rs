@@ -152,6 +152,27 @@ mod tests {
     }
 
     #[test]
+    fn a_reopened_editor_gets_the_chosen_style_and_the_saved_ones() {
+        use nord_gui::modern_ui::theme::skin::{store, user::UserStyle, Skin};
+        let path = temp("style");
+        let mut mine = UserStyle::from_base(&Skin::CURRENT);
+        mine.name = "Mine".into();
+        store::save(&store::path_beside(&path), &mine).unwrap();
+        let size = EguiState::from_size(DEFAULT_SIZE.0, DEFAULT_SIZE.1);
+        let mut first = state();
+        restore(&mut first, path.clone());
+        first.modern.ui_style = "Mine".into();
+        write_changes(&mut first, &size);
+
+        let mut second = state();
+        restore(&mut second, path.clone());
+        assert_eq!(second.modern.ui_style, "Mine");
+        let names: Vec<_> = second.modern.styles.list.iter().map(|s| &s.name).collect();
+        assert_eq!(names, ["Mine"]);
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
     fn a_resized_window_is_the_size_of_the_next_instance() {
         let path = temp("resize");
         let mut st = state();
