@@ -705,6 +705,9 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-fx1`: the piano layers take the FX core 1 bus words `1.14 x 2.5` behind
     /// the receiver chain, which it turns on (`render_opts_piano_fx1`; default since D1486).
     pub piano_fx1: bool,
+    /// `--firmware-appendix-cc`: the Appendix II controllers of `engine/appendix_cc/` are received
+    /// (opt-in, D1877; not part of `--firmware-all`, the value law is ASSUMED).
+    pub appendix_cc: bool,
     /// `--piano-fx1-front` (D1621, default off): the FX1 bus word in front of the insert effects.
     pub piano_fx1_front: bool,
     /// `--organ-drawbar-morph` (default off): play the program's Morph depths on the organ drawbars.
@@ -1154,6 +1157,7 @@ impl Default for FirmwareOptions {
             salamander_pedal_noise: false,
             piano_chain_scale: false,
             piano_fx1: true,
+            appendix_cc: false,
             piano_fx1_front: false,
             organ_drawbar_morph: false,
             piano_smp_ring: false,
@@ -1481,6 +1485,7 @@ impl FirmwareOptions {
             salamander_pedal_noise: false,
             piano_chain_scale: false,
             piano_fx1: true,
+            appendix_cc: false,
             piano_fx1_front: false,
             organ_drawbar_morph: false,
             piano_smp_ring: false,
@@ -1971,6 +1976,7 @@ impl FirmwareOptions {
         o.piano_string_res |= has("--firmware-piano-string-res");
         o.salamander_pedal_noise |= has("--salamander-pedal-noise");
         o.piano_fx1 |= has("--firmware-piano-fx1");
+        o.appendix_cc |= has("--firmware-appendix-cc");
         o.piano_fx1_front |= has("--piano-fx1-front");
         o.organ_drawbar_morph |= has("--organ-drawbar-morph");
         o.piano_chain_scale |= has("--firmware-piano-chain");
@@ -2470,6 +2476,7 @@ impl FirmwareOptions {
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
+        engine.appendix_midi_cc = self.appendix_cc;
         crate::render_opts_piano_fx1::apply_piano_fx1_front(engine, self.piano_fx1_front);
         engine.organ_drawbar_morph = self.organ_drawbar_morph;
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
@@ -2685,6 +2692,7 @@ impl FirmwareOptions {
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
+        engine.appendix_midi_cc = self.appendix_cc;
         crate::render_opts_piano_fx1::apply_piano_fx1_front(engine, self.piano_fx1_front);
         engine.organ_drawbar_morph = self.organ_drawbar_morph;
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
@@ -3310,6 +3318,9 @@ impl FirmwareOptions {
         }
         if !self.leslie_rotor_period {
             parts.push("legacy-leslie-rotor-period".into());
+        }
+        if self.appendix_cc {
+            parts.push("firmware-appendix-cc".into());
         }
         if self.piano_fx1_front {
             parts.push("piano-fx1-front".into());
