@@ -1,7 +1,7 @@
 # Audio parity: what is still open (consolidated list)
 
-- **Checked:** 2026-12-27 (section 5, the rows that cite it and the completed app items; the rest 2026-12-25 and 2026-12-26)
-- **Sources:** [data/census-2026-12-27.csv](data/census-2026-12-27.csv), [data/census-2026-12-27-gaps.csv](data/census-2026-12-27-gaps.csv), [data/census-2026-12-27-switches.csv](data/census-2026-12-27-switches.csv) (section 5); `main` at `3332c278` for the census, and the open PRs named below; code under `crates/`; `.beans/`; [data/census-2026-12-24.csv](data/census-2026-12-24.csv) (run at `d89ca1f5`, before some later merges), [synth-census-1224-causes](synth-census-1224-causes.md), [census-worst-programs-1224](census-worst-programs-1224.md), [feature-gap-census](feature-gap-census.md), [synth-unison-width](synth-unison-width.md). Section 5 was built and rendered for this pass; the other sections were not re-measured.
+- **Checked:** 2026-12-27 (section 6 on `df9a4ac2`; section 5, the rows that cite it and the completed app items; the rest 2026-12-25 and 2026-12-26)
+- **Sources:** [data/census-2026-12-27.csv](data/census-2026-12-27.csv), [data/census-2026-12-27-gaps.csv](data/census-2026-12-27-gaps.csv), [data/census-2026-12-27-switches.csv](data/census-2026-12-27-switches.csv) (section 5), [data/census-2026-12-27b.csv](data/census-2026-12-27b.csv) (section 6, `df9a4ac2`); `main` at `3332c278` for the census of section 5, `df9a4ac2` for section 6, and the open PRs named below; code under `crates/`; `.beans/`; [data/census-2026-12-24.csv](data/census-2026-12-24.csv) (run at `d89ca1f5`, before some later merges), [synth-census-1224-causes](synth-census-1224-causes.md), [census-worst-programs-1224](census-worst-programs-1224.md), [feature-gap-census](feature-gap-census.md), [synth-unison-width](synth-unison-width.md). Section 5 was built and rendered for this pass; the other sections were not re-measured.
 - **Question:** what is still left to port, and what is wrong or missing in the LLE?
 
 **Cat:** **a** not ported, **b** ported but opt-in, **c** LLE / oracle fault, **d** real-time cost, **e** needs a hardware recording, **f** needs the owner.
@@ -201,15 +201,40 @@ Level, colour, tail and width are native minus LLE in dB with effects on.
 
 The main run has 5 programs with a silent LLE render and 5 silent on both sides; the like-for-like run 3 and 5. The causes were not traced again. On 2026-12-26 they were: no To Rotary in the post-stage run (Rotor Clav, Rotor EP), the PRU delay path being off (J3 Super Sawz) and the full-wet delay of two pianos in the bus tap configuration ([lle-fx-defaults](lle-fx-defaults.md) s3).
 
+## 6. Census rerun of 2026-12-27 on `df9a4ac2`
+
+Section 5 predates D1595 and D1768 (the LLE piano through the post stage, so one run replaces the "like-for-like" and "main" pair). Same tools, note and score as section 5; per program [census-2026-12-27b.csv](data/census-2026-12-27b.csv). Oracle: `lle_engine_run` defaults (`NS4_LLE_FX_FW_RATE`, `FX_FIR`, `PRU_DELAY`, `IIR_ACCEL`, `TO_ROTARY`), `NS4_LLE_OUTPUT_AA` unset.
+
+| | 12-27 main (5.1) | 12-27 like-for-like (5.1) | `df9a4ac2` |
+|---|---:|---:|---:|
+| Scored | 374 | 376 | 384 |
+| Inside the threshold (score 1 or under) | 114 | 89 | 107 |
+| 1 to 3 | 191 | 215 | 240 |
+| 3 to 6 | 60 | 63 | 33 |
+| 6 or more | 9 | 9 | 4 |
+| Median score | 1.57 | 1.65 | 1.33 |
+| Level over 3 dB (effects on) | 176 | 191 | 165 |
+| Colour over 4 dB | 194 | 215 | 149 |
+| Tail over 10 dB | 16 | 18 | 86 |
+| Width over 10 dB | 44 | 46 | 29 |
+
+The columns are not one to one: the piano oracle and the native core both changed.
+
+**Tail regression (not traced, bean `ns4-tlrg`).** Tail over 10 dB grew from 16 to 86 programs, and from 34 to 129 with effects off. It is on the native side: over the 70 programs scored in both runs that are newly over 10 dB, the median native tail column moves from 1.15 to -10.1 dB while the oracle's moves from 0.95 to 1.9 dB; 68 of the 70 have a piano. D1760 (piano key-up level opt-in again) is a candidate and is not tested. D1912 changed the piano key-up after `df9a4ac2`.
+
+### 6.1 The 37 large gaps
+
+One of the 37 closes with `NS4_LLE_OUTPUT_AA=1` ([lle-output-alias](lle-output-alias.md)): `Favorite Video` (B), 3.60 to 2.48. All 37 were rendered again with it ([census-2026-12-27b-aa.csv](data/census-2026-12-27b-aa.csv), scored against the level medians of the full run; no other score moves by 0.05). Every opt-in switch was then rendered over the other 36 (`tools/lle_census_variants.py`, restricted to them, with the OS update file): [census-2026-12-27b-switches.csv](data/census-2026-12-27b-switches.csv). Closing a census gap is not hardware evidence. Per program causes belong to bean `ns4-g18t`.
+
 ## Implications
 
-- The audio is not done: 89 of 376 like-for-like comparisons are inside the threshold (51 of 373 on 2026-12-24) and 72 are large gaps (88).
-- Most large gaps close with something already ported. `--synth-fw-cutoff` is the largest one still opt-in.
+- The audio is not done: on `df9a4ac2` 107 of 384 comparisons are inside the threshold and 37 are large gaps (section 6).
+- Most large gaps close with something already ported. `--synth-fw-cutoff` was the largest one still opt-in in section 5.3.
 - The organ level of D1486 moves away from the LLE. It was set from the firmware and checked against clips, so it needs a hardware recording at a known fader, not a constant fitted to the census.
 
 ## Follow-ups
 
-1. Trace the unknown gaps of section 5.4 to a firmware path, one program at a time (per-layer LLE renders, `tools/lle_layer_probe.py` and `tools/lle_census_tap.py`).
-2. Re-run the census with D1595 and the later `main` defaults (the LLE renders can be reused).
+1. Sort the 36 gaps of section 6.1 by cause (bean `ns4-g18t`).
+2. Trace the tail regression of section 6 (piano-only programs first).
 3. Decide the switches of section 5.3 that move more programs closer than further: each needs its provenance checked against the firmware first.
 4. Keep this table current in the same PR that changes an item.
