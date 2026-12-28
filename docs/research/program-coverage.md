@@ -274,14 +274,16 @@ Uses count a path once per layer or enabled FX unit that needs it; one layer or 
 
 Use-weighted: a path used by two layers counts twice. A `verified` row means the algorithm is firmware-verified, not that its parameters or the panel mapping are.
 
-Other readings of the same data (default configuration):
+**The totals cover only the paths this sweep tracks, so 0 unmodelled does not mean that nothing is missing.** By default the engine ignores, for example, the program's GLOBAL effect flags, the synth layer pan and the pitch stick settings; [feature-gap-census](feature-gap-census.md) lists the programs that use such features.
+
+Other readings of the same data (default configuration), re-rated from the same renders (no run was made without the OS update file):
 
 | Reading | Verified | Assumed | Unmodelled |
 |---|---|---|---|
 | Table as above | 5,670 (76%) | 1,770 (24%) | 0 (0%) |
 | Judgement-call rows rated assumed (`STRICT_ASSUMED`) | 3,425 (46%) | 4,015 (54%) | 0 (0%) |
 | Judgement-call rows rated verified (`LENIENT_VERIFIED`) | 6,494 (87%) | 946 (13%) | 0 (0%) |
-| Without an OS update file (WAVE unmodelled, amp stand-in) | 5,176 (70%) | 2,250 (30%) | 14 (0%) |
+| Estimate without an OS update file (WAVE unmodelled, amp stand-in) | 5,176 (70%) | 2,250 (30%) | 14 (0%) |
 | Sample kernel counted once per layer | 4,595 (72%) | 1,770 (28%) | 0 (0%) |
 
 ## 8. Render health
@@ -319,7 +321,7 @@ Counts: panic 0, non-finite 0, silent 0, clipping 0, level jump 17.
 
 ## 9. Implications
 
-2026-12-28: measured again on main (`9374a3f7`) with the OS v1.68 update file in `NS4_WAVE_TABLES` and the v1.66 factory backup, after the classification table was reviewed row by row against the defaults in `render_opts*.rs` and the decisions up to D1968. The per-feature ranking of what is still assumed or unmodelled is in [feature-gap-census](feature-gap-census.md) (not regenerated here). The text below the totals describes the 2026-11-14 run.
+2026-12-28: measured again on main (`9374a3f7`) with the OS v1.68 update file in `NS4_WAVE_TABLES` and the v1.66 factory backup, after the classification table was reviewed row by row against the defaults in `render_opts*.rs` and the decisions up to D1968. The per-feature ranking of what is still assumed or unmodelled is in [feature-gap-census](feature-gap-census.md) (not regenerated here; its 2026-12-27 run lists 202 of 384 programs with an unmodelled feature, among them GLOBAL effect flags in 45 and synth layer pan in 35, and some rows may be out of date). The text below the totals describes the 2026-11-14 run.
 
 **Path-use totals** (default / `--firmware-all`):
 

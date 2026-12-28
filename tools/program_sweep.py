@@ -569,7 +569,10 @@ def readings(rows: list[dict]) -> list[dict]:
         {"reading": "Table as above", **count()},
         {"reading": "Judgement-call rows rated assumed (`STRICT_ASSUMED`)", **count(strict)},
         {"reading": "Judgement-call rows rated verified (`LENIENT_VERIFIED`)", **count(lenient)},
-        {"reading": "Without an OS update file (WAVE unmodelled, amp stand-in)", **count(no_file)},
+        {
+            "reading": "Estimate without an OS update file (WAVE unmodelled, amp stand-in)",
+            **count(no_file),
+        },
         {"reading": "Sample kernel counted once per layer", **count(skip=extra_kernel)},
     ]
 
@@ -797,7 +800,13 @@ def markdown(result: dict, meta: dict) -> str:
         "Use-weighted: a path used by two layers counts twice. A `verified` row means the algorithm is firmware-verified, not that "
         "its parameters or the panel mapping are.",
         "",
-        "Other readings of the same data (default configuration):",
+        "**The totals cover only the paths this sweep tracks, so 0 unmodelled does not mean that "
+        "nothing is missing.** By default the engine ignores, for example, the program's GLOBAL "
+        "effect flags, the synth layer pan and the pitch stick settings; "
+        "[feature-gap-census](feature-gap-census.md) lists the programs that use such features.",
+        "",
+        "Other readings of the same data (default configuration), re-rated from the same renders "
+        "(no run was made without the OS update file):",
         "",
         "| Reading | Verified | Assumed | Unmodelled |",
         "|---|---|---|---|",
