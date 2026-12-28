@@ -35,6 +35,8 @@
 29 colour crates/nord-gui/src/modern_ui/footer.rs
 51 size crates/nord-gui/src/modern_ui/footer.rs
 5 widget crates/nord-gui/src/modern_ui/footer.rs
+1 colour crates/nord-gui/src/modern_ui/keybed_scroll.rs
+4 size crates/nord-gui/src/modern_ui/keybed_scroll.rs
 1 size crates/nord-gui/src/modern_ui/ladders.rs
 5 size crates/nord-gui/src/modern_ui/midi_learn_panel.rs
 6 widget crates/nord-gui/src/modern_ui/midi_learn_panel.rs
