@@ -42,6 +42,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         piano_deemphasis: true,
         piano_key_up: true,
         piano_stream_edges: true,
+        piano_top_undamped: true,
         piano_unison: true,
         piano_type_gating: true,
         piano_timbre_gain: true,

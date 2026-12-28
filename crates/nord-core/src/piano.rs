@@ -42,6 +42,7 @@ pub mod smp_voice;
 pub mod step_q32;
 pub mod timbre_filter;
 pub mod timbre_gain;
+mod top_keys;
 pub mod touch_curve;
 pub mod velocity_curve;
 pub mod velocity_level;
@@ -967,6 +968,9 @@ pub struct PianoLayer {
     /// 1.0 dB of the LLE, D1726, `docs/research/piano-hold-decay.md`). The slew path
     /// (`firmware_slew`) has it already. `--legacy-piano-hold-decay` turns it off.
     pub firmware_hold_decay: bool,
+    /// Keys from the sound's byte `0x439` up have no damper (`top_keys.rs`). On by default;
+    /// `--legacy-piano-top-dampers` damps them as the other keys.
+    pub firmware_top_undamped: bool,
     /// At the edges of a `.npno` stroke the SMP kernel reads the samples the hardware voice has
     /// there (`stream_edge`): the record's history before the start and the loop start after the
     /// loop end, instead of repeating the edge sample and reading past the loop. A voice of such a
@@ -1135,6 +1139,7 @@ impl PianoLayer {
             shaped_tables_tried: false,
             firmware_key_up: true,
             firmware_hold_decay: true,
+            firmware_top_undamped: true,
             firmware_stream_edges: true,
             firmware_unison: false,
             firmware_pedal_voices: true,
@@ -1557,7 +1562,12 @@ impl PianoLayer {
         }
         let mut release_trigger = None;
         let soft_release = self.effective_soft_release();
+        let tops = self.undamped_bounds();
         for v in &mut self.voices {
+            // A key without a damper rings on: nothing to release, hold or follow with a sound.
+            if top_keys::has_no_damper(tops, v.retired, v.sounding_key) && v.resonance.is_none() {
+                continue;
+            }
             let struck_res = v.resonance.is_some_and(|r| r.is_struck());
             if v.active && !v.is_release_sample && v.note == note && !struck_res {
                 if self.damper_pedal_down {
@@ -1678,10 +1688,12 @@ impl PianoLayer {
         if self.pedal_noise_enabled {
             self.pedal_model.sostenuto(velocity);
         }
+        let tops = self.undamped_bounds();
         if down {
             for v in &mut self.voices {
                 let struck_res = v.resonance.is_some_and(|r| r.is_struck());
-                if v.active && !v.is_release_sample && !v.releasing && !struck_res {
+                let top = top_keys::has_no_damper(tops, v.retired, v.sounding_key);
+                if v.active && !v.is_release_sample && !v.releasing && !struck_res && !top {
                     v.sostenuto_held = true;
                 }
             }
