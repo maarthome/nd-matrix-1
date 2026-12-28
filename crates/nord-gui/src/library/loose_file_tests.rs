@@ -180,14 +180,16 @@ fn settings_bytes() -> Vec<u8> {
 }
 
 #[test]
-fn a_settings_file_applies_nothing_and_says_so() {
-    let (got, _panel, sent) = open(
+fn a_settings_file_sets_the_menus_and_sends_them() {
+    let (got, panel, sent) = open(
         &mut BackupLibraryState::new(),
         "Settings.ns4t",
         &settings_bytes(),
     );
-    assert_eq!(got, Ok(Opened::SettingsIgnored));
-    assert!(sent.is_empty());
+    assert_eq!(got, Ok(Opened::Settings));
+    // every system, sound and output item of the file is sent as a menu edit
+    assert_eq!(sent.len(), 23);
+    assert!(panel.program_ui.menu.chosen("system.2.transpose"));
 }
 
 #[test]
