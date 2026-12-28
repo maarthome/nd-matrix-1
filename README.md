@@ -78,13 +78,14 @@ so it moves less than the table above: new code brings new labels of every kind.
 | 2026-12-22 | 1,020 (61 %) | 207 (12 %) | 440 (26 %) |
 | 2026-12-24 | 1,288 (63 %) | 232 (11 %) | 531 (26 %) |
 | 2026-12-25 | 1,356 (63 %) | 233 (11 %) | 561 (26 %) |
+| 2026-12-28 | 1,363 (56 %) | 438 (18 %) | 651 (27 %) |
 
 ```mermaid
 xychart-beta
     title "Verified share of the labels"
-    x-axis ["11-15", "11-22", "11-29", "12-06", "12-16", "12-22", "12-24", "12-25"]
+    x-axis ["11-15", "11-22", "11-29", "12-06", "12-16", "12-22", "12-24", "12-25", "12-28"]
     y-axis "%" 0 --> 100
-    line [57, 58, 59, 59, 60, 61, 63, 63]
+    line [57, 58, 59, 59, 60, 61, 63, 63, 56]
 ```
 
 Update with `python tools/fidelity_status.py snapshot --date YYYY-MM-DD`, then `python tools/fidelity_status.py render`.

@@ -133,7 +133,7 @@ def test_sample_layers_list_the_reachable_kernels_of_the_key_rule():
     ]
     assert not [p for p in ps._synth_paths(s, True, True) if "kernel=" in p]
     for k in range(6):
-        assert ps.status(f"synth.sample.kernel={k}")[0] == "assumed"
+        assert ps.status(f"synth.sample.kernel={k}")[0] == "verified"
 
 
 def test_b3_bass_flag_replaces_the_b3_model_path():
@@ -220,10 +220,20 @@ def test_aggregate_counts_programs_and_uses():
 
 def test_classification_covers_every_status_key_reference():
     assert ps.status("organ.model=Pipe1")[0] == ps.V
-    assert ps.status("synth.osc=Fm")[0] == ps.A
+    assert ps.status("synth.osc=Fm")[0] == ps.V
     assert ps.status("unknown.path")[2] == "no classification recorded"
     for default, firmware, basis in ps.STATUS.values():
         assert {default, firmware} <= {ps.V, ps.A, ps.N} and basis
+
+
+def test_every_emitted_synth_switch_path_is_classified():
+    """The sweep emits `synth.unison=N` and `synth.lfo_dest=X`, so each value needs its row."""
+    keys = [f"synth.unison={n}" for n in (1, 2, 3)]
+    keys += [f"synth.lfo_dest={d}" for d in ("FilterCutoff", "OscPitch", "OscCtrl")]
+    keys += ["synth.mono", "piano.string_res", "fx.delay_fb=FLAM"]
+    assert all(k in ps.STATUS for k in keys)
+    assert ps.status("synth.unison=2")[0] == ps.A
+    assert "synth.lfo_dest=Off" not in ps.STATUS
 
 
 def test_outliers_detect_each_kind():
