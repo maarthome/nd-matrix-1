@@ -1,5 +1,7 @@
 //! In-window 10-Section Settings Sidebar (Audio Output #739, MIDI, Firmware/Library, 8 Menus).
 
+mod loaded_banks;
+
 use super::setup::paste_into_input;
 use super::{apply_firmware_path, apply_primary_bank_path, firmware_hint, paint_backdrop};
 use crate::audio::{
@@ -575,94 +577,8 @@ fn render_library_tab(
             );
         });
         if !open_banks.is_empty() {
-            row_divider(ui);
-            let mut remove_idx: Option<usize> = None;
-            for (idx, path) in open_banks.iter().enumerate() {
-                let fname = path
-                    .file_name()
-                    .and_then(|s| s.to_str())
-                    .unwrap_or("bank.ns4b");
-                let (role, accent) = if idx == 0 {
-                    ("Primary", accent_fx())
-                } else {
-                    ("Merged", accent_piano())
-                };
-                ui.allocate_ui_with_layout(
-                    Vec2::new(ui.available_width(), 24.0),
-                    egui::Layout::left_to_right(egui::Align::Center),
-                    |ui| {
-                        ui.spacing_mut().item_spacing.x = 8.0;
-                        let (badge_rect, _) =
-                            ui.allocate_exact_size(Vec2::new(50.0, 18.0), Sense::hover());
-                        let bp = ui.painter();
-                        bp.rect(
-                            badge_rect,
-                            crate::modern_ui::theme::corner(5),
-                            dim_accent(accent, 28),
-                            Stroke::new(1.0_f32, dim_accent(accent, 145)),
-                            egui::StrokeKind::Inside,
-                        );
-                        bp.text(
-                            badge_rect.center(),
-                            Align2::CENTER_CENTER,
-                            role,
-                            FontId::proportional(9.5),
-                            accent,
-                        );
-                        ui.label(
-                            egui::RichText::new(fname)
-                                .size(10.5)
-                                .color(theme::text_primary()),
-                        );
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            let (rm_rect, rm_resp) =
-                                ui.allocate_exact_size(Vec2::new(22.0, 22.0), Sense::click());
-                            let rm_resp = rm_resp
-                                .on_hover_cursor(egui::CursorIcon::PointingHand)
-                                .on_hover_text(format!("Remove {fname}"));
-                            let rp = ui.painter();
-                            let warn = crate::modern_ui::theme::accent_warn();
-                            let fill = if rm_resp.hovered() {
-                                dim_accent(warn, 38)
-                            } else {
-                                theme::bg_surface_2()
-                            };
-                            let border = if rm_resp.hovered() {
-                                warn
-                            } else {
-                                theme::border_subtle()
-                            };
-                            let ink = if rm_resp.hovered() {
-                                warn
-                            } else {
-                                text_muted()
-                            };
-                            rp.rect(
-                                rm_rect,
-                                crate::modern_ui::theme::corner(5),
-                                fill,
-                                Stroke::new(1.0_f32, border),
-                                egui::StrokeKind::Inside,
-                            );
-                            let c = rm_rect.center();
-                            let d = 3.8;
-                            let st = Stroke::new(1.5_f32, ink);
-                            rp.line_segment(
-                                [Pos2::new(c.x - d, c.y - d), Pos2::new(c.x + d, c.y + d)],
-                                st,
-                            );
-                            rp.line_segment(
-                                [Pos2::new(c.x + d, c.y - d), Pos2::new(c.x - d, c.y + d)],
-                                st,
-                            );
-                            if rm_resp.clicked() {
-                                remove_idx = Some(idx);
-                            }
-                        });
-                    },
-                );
-            }
-            if let Some(idx) = remove_idx {
+            let summary = library.manifest_summary.as_deref();
+            if let Some(idx) = loaded_banks::show(ui, &open_banks, summary) {
                 if let Err(e) = library.remove_bank_at(idx) {
                     modern.show_toast(format!("Error: {e}"), now);
                 } else {
@@ -684,13 +600,6 @@ fn render_library_tab(
                     modern.show_toast("Removed bank from catalog", now);
                 }
             }
-        }
-        if let Some(summary) = library.manifest_summary.as_deref() {
-            ui.label(
-                egui::RichText::new(summary)
-                    .size(10.0)
-                    .color(theme::text_secondary()),
-            );
         }
         row_divider(ui);
         setting_row(ui, "Auto-load saved banks on startup", |ui| {
