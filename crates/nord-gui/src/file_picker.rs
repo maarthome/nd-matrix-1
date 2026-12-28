@@ -54,6 +54,32 @@ pub const BACKUP_AND_SOUND_EXTS: &[&str] = &[
     "nsmp4",
 ];
 
+fn dotted(exts: &[&str]) -> String {
+    exts.iter()
+        .map(|e| format!(".{e}"))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Hover text of the button that picks the sound library: what each kind of file does.
+pub fn select_sounds_help() -> String {
+    format!(
+        "A library replaces the open one:\n{}\nA single file is opened, not added:\n{}",
+        dotted(LIBRARY_EXTS),
+        dotted(LOOSE_EXTS)
+    )
+}
+
+/// Hover text of the buttons that add to the open library.
+pub fn add_sounds_help() -> String {
+    format!(
+        "A library is merged into the open one (duplicates removed, clashing names renamed):\n{}\n\
+         A single file is opened, not merged:\n{}",
+        dotted(LIBRARY_EXTS),
+        dotted(LOOSE_EXTS)
+    )
+}
+
 /// `true` when `ext` (without the dot, any case) names a file opened as a sound library.
 pub fn is_library_ext(ext: &str) -> bool {
     LIBRARY_EXTS.iter().any(|e| e.eq_ignore_ascii_case(ext))
@@ -205,6 +231,19 @@ fn pick_blocking(_kind: PickKind) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_help_texts_name_every_format_the_picker_offers() {
+        for help in [select_sounds_help(), add_sounds_help()] {
+            let words: Vec<&str> = help.split_whitespace().collect();
+            for ext in BACKUP_AND_SOUND_EXTS {
+                assert!(
+                    words.contains(&format!(".{ext}").as_str()),
+                    ".{ext}: {help}"
+                );
+            }
+        }
+    }
     use std::time::{Duration, Instant};
 
     #[test]

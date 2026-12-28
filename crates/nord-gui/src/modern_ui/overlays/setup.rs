@@ -68,7 +68,7 @@ pub fn render_setup_wizard(
                     ui.vertical_centered(|ui| {
                         ui.label(
                             egui::RichText::new(
-                                "Drop your Firmware updater (.exe/.dmg/.bin) or .ns4b Bank anywhere on this window",
+                                "Drop your Firmware updater (.exe/.dmg/.bin) or a sound library anywhere on this window",
                             )
                             .size(10.5)
                             .strong()
@@ -163,9 +163,9 @@ pub fn render_setup_wizard(
             step_card(ui, "2", bank_ok, |ui| {
                 ui.label(
                     egui::RichText::new(if bank_ok {
-                        "2. Sound Bank (.ns4b)  [Loaded]"
+                        "2. Sound Library  [Loaded]"
                     } else {
-                        "2. Load Sound Bank (.ns4b)  [Recommended]"
+                        "2. Load Sound Library  [Recommended]"
                     })
                     .size(11.0)
                     .strong(),
@@ -181,7 +181,7 @@ pub fn render_setup_wizard(
                     ui.spacing_mut().item_spacing.x = 6.0;
                     let bank_edit = ui.add(
                         egui::TextEdit::singleline(&mut modern.bank_path_input)
-                            .hint_text("Paste path or drop .ns4b Sound Bank...")
+                            .hint_text("Paste a library path, or drop a sound file...")
                             .margin(egui::Margin::symmetric(10, 6))
                             .desired_width(226.0),
                     );
@@ -210,7 +210,7 @@ pub fn render_setup_wizard(
                                 egui::RichText::new(if pick_busy {
                                     "Opening..."
                                 } else {
-                                    "Select .ns4b..."
+                                    "Select Sounds..."
                                 })
                                 .size(10.5)
                                 .color(theme::text_primary()),
@@ -221,6 +221,7 @@ pub fn render_setup_wizard(
                             .corner_radius(CornerRadius::same(5)),
                         )
                         .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .on_hover_text(crate::file_picker::select_sounds_help())
                         .clicked()
                     {
                         modern.start_file_pick(PickTarget::PrimaryBank);
