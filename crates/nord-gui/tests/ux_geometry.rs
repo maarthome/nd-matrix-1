@@ -10,8 +10,10 @@ use egui::{Rect, Shape, Vec2};
 use egui_kittest::{kittest::Queryable, Harness};
 use nord_gui::audio::AudioHandle;
 use nord_gui::library::BackupLibraryState;
-use nord_gui::modern_ui::state::{LayoutMode, SectionTab, SynthSubTab};
+use nord_gui::modern_ui::state::{LayoutMode, SectionTab, SettingsTab, SynthSubTab};
+use nord_gui::modern_ui::theme::skin::user::UserStyle;
 use nord_gui::modern_ui::theme::tokens;
+use nord_gui::modern_ui::theme::{bg_surface, skin};
 use nord_gui::modern_ui::{apply_modern_visuals, render_modern_ui, ModernUiState};
 use nord_gui::os_update_panel::OsUpdatePanel;
 use nord_gui::panel::Stage4PanelState;
@@ -52,9 +54,11 @@ fn flatten<'a>(shape: &'a Shape, out: &mut Vec<&'a Shape>) {
 }
 
 fn screen(width: f32, set: impl Fn(&mut ModernUiState)) -> Screen {
+    let style = skin::active();
     let (audio, _rx) = AudioHandle::new();
     let mut modern = ModernUiState::new(true);
     modern.setup_wizard_open = false;
+    modern.ui_style = style.id.to_string();
     set(&mut modern);
     let mut state = Stage4PanelState::default();
     let mut library = BackupLibraryState::new();
@@ -73,7 +77,7 @@ fn screen(width: f32, set: impl Fn(&mut ModernUiState)) -> Screen {
         .filter(|n| {
             matches!(
                 n.role(),
-                Role::Button | Role::ComboBox | Role::Slider | Role::SpinButton
+                Role::Button | Role::ComboBox | Role::Slider | Role::SpinButton | Role::ColorWell
             )
         })
         .filter_map(|n| {
@@ -96,7 +100,10 @@ fn screen(width: f32, set: impl Fn(&mut ModernUiState)) -> Screen {
         flatten(&clipped.shape, &mut flat);
         for s in flat {
             if let Shape::Rect(r) = s {
-                if r.corner_radius.nw == 5 && r.stroke.width > 0.0 && r.rect.height() < 30.0 {
+                if r.corner_radius.nw == style.radius(5)
+                    && r.stroke.width > 0.0
+                    && r.rect.height() < 30.0
+                {
                     faces.push(r.rect)
                 }
             }
@@ -106,11 +113,16 @@ fn screen(width: f32, set: impl Fn(&mut ModernUiState)) -> Screen {
                     t.galley.rect.translate(t.pos.to_vec2()),
                     clipped.clip_rect,
                 )),
-                Shape::Rect(r) if r.corner_radius.nw == 9 && r.rect.width() > 300.0 => {
+                Shape::Rect(r)
+                    if r.fill == bg_surface()
+                        && r.corner_radius.nw == style.radius(9)
+                        && r.rect.width() > 300.0 =>
+                {
                     cards.push(r.rect)
                 }
                 Shape::Rect(r)
-                    if matches!(r.corner_radius.nw, 5 | 6)
+                    if r.fill != bg_surface()
+                        && [style.radius(5), style.radius(6)].contains(&r.corner_radius.nw)
                         && r.rect.width() > 250.0
                         && r.rect.height() > 30.0 =>
                 {
@@ -489,6 +501,29 @@ fn the_footer_status_bar_is_on_one_line() {
     }
 }
 
+/// Every optional style keeps the layout sound: nothing covered or cut, the card grid and the
+/// centre lines of the bars and rows hold.
+#[test]
+fn every_style_keeps_the_geometry() {
+    for style in &skin::ALL[1..] {
+        println!("style {}", style.id);
+        skin::set_active(**style);
+        no_control_covers_another_or_leaves_the_window();
+        no_text_is_cut_by_its_container();
+        the_bars_and_headers_share_one_centre_line_and_height();
+        organ_captions_and_chips_form_columns();
+        effect_knobs_of_one_card_row_line_up();
+        bays_of_one_row_end_at_the_same_height();
+        cards_share_one_margin_and_one_gutter();
+        the_right_ends_of_the_bars_line_up();
+        layer_columns_are_centred_and_the_bays_share_a_content_edge();
+        selects_and_chips_of_a_row_look_one_height();
+        the_footer_status_bar_is_on_one_line();
+        the_preset_browser_toolbar_is_one_height();
+    }
+    skin::set_active(skin::Skin::CURRENT);
+}
+
 fn snapshot_file(name: &str, text: &str) {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/snapshots")
@@ -595,4 +630,91 @@ fn no_control_covers_another_in_a_narrow_window() {
         }
     }
     assert!(found.is_empty(), "{found:#?}");
+}
+
+/// Settings > Appearance with the style editor open: the controls of its cards, and its texts.
+fn style_editor() -> (Vec<Control>, Vec<(String, Rect)>) {
+    let s = screen(1280.0, |m| {
+        m.settings_open = true;
+        m.settings_tab = SettingsTab::Appearance;
+        m.styles.draft = Some(UserStyle::from_base(&skin::Skin::CURRENT));
+    });
+    // the main screen is behind the drawer: its controls are not the page's
+    let behind = screen(1280.0, |_| {});
+    let left = s.text("STYLE").left() - 4.0;
+    let top = s.text("STYLE").top();
+    let inside = s
+        .controls
+        .iter()
+        .filter(|c| c.rect.left() >= left && c.rect.top() >= top)
+        .filter(|c| {
+            !behind
+                .controls
+                .iter()
+                .any(|b| b.label == c.label && b.rect == c.rect)
+        })
+        .cloned()
+        .collect();
+    let texts = s.texts.iter().map(|t| (t.0.clone(), t.1)).collect();
+    (inside, texts)
+}
+
+/// The owner's screenshot: the chips and buttons of the style page touched each other.
+#[test]
+fn the_style_editor_keeps_its_controls_apart() {
+    let (controls, _) = style_editor();
+    for label in ["Graphite", "Plain", "Monospace", "Save", "Cancel"] {
+        assert!(controls.iter().any(|c| c.label == label), "{label}");
+    }
+    let mut pairs = 0;
+    for (i, a) in controls.iter().enumerate() {
+        for b in &controls[i + 1..] {
+            if a.rect.y_range().intersects(b.rect.y_range()) {
+                pairs += 1;
+                let gap = (b.rect.left() - a.rect.right()).max(a.rect.left() - b.rect.right());
+                assert!(gap >= 4.0, "{gap}: {a:?} and {b:?}");
+            }
+        }
+    }
+    assert!(pairs > 10, "the rows were read: {pairs}");
+}
+
+/// A colour's name belongs to the swatch before it: it sits closer to that one than to the next.
+#[test]
+fn each_colour_name_sits_with_its_own_swatch() {
+    let (controls, texts) = style_editor();
+    let word = |w: &str| texts.iter().rfind(|t| t.0 == w).expect(w).1;
+    let mut checked = 0;
+    for (_, label) in nord_gui::modern_ui::theme::skin::user::COLOR_KEYS {
+        // Only the two colour rows: some of these words are also on the screen behind the
+        // drawer, or caption a row below.
+        let top = word("Colours").top() - 4.0;
+        let bottom = word("Knobs").top();
+        let text = texts
+            .iter()
+            .find(|t| t.0 == label && t.1.top() >= top && t.1.bottom() <= bottom)
+            .expect(label)
+            .1;
+        let row = controls
+            .iter()
+            .filter(|c| c.rect.y_range().contains(text.center().y));
+        let before = row
+            .clone()
+            .filter(|c| c.rect.right() <= text.left())
+            .map(|c| text.left() - c.rect.right())
+            .fold(f32::MAX, f32::min);
+        let after = row
+            .filter(|c| c.rect.left() >= text.right())
+            .map(|c| c.rect.left() - text.right())
+            .fold(f32::MAX, f32::min);
+        assert!(before <= 8.0, "{label}: {before} after its swatch");
+        if after < f32::MAX {
+            checked += 1;
+            assert!(
+                after >= 2.0 * before.max(4.0),
+                "{label}: {after} to the next, {before}"
+            );
+        }
+    }
+    assert!(checked >= 6, "{checked}");
 }

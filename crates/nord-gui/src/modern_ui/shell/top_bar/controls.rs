@@ -5,10 +5,10 @@ use crate::modern_ui::components::segment;
 use crate::modern_ui::components::{classify, Class};
 use crate::modern_ui::shell::program::tap_tempo;
 use crate::modern_ui::theme::tokens;
-use crate::modern_ui::theme::{self, ACCENT_PIANO, TEXT_MUTED};
+use crate::modern_ui::theme::{self, accent_piano, text_muted};
 use crate::modern_ui::{shortcuts, LayoutMode, ModernUiState};
 use crate::panel::Stage4PanelState;
-use egui::{Color32, CornerRadius, Stroke, Ui};
+use egui::{Color32, Stroke, Ui};
 use std::time::Duration;
 
 /// How long after its last tempo the external clock still counts as running.
@@ -46,7 +46,7 @@ pub(super) fn clock_group(
     egui::Frame::NONE
         .fill(theme::bg_inset())
         .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
-        .corner_radius(CornerRadius::same(6))
+        .corner_radius(crate::modern_ui::theme::corner(6))
         .inner_margin(egui::Margin::symmetric(6, 0))
         .show(ui, |ui| {
             ui.set_height(GROUP_CONTENT);
@@ -59,7 +59,7 @@ pub(super) fn clock_group(
                         egui::RichText::new("EXT")
                             .size(9.0)
                             .strong()
-                            .color(ACCENT_PIANO),
+                            .color(accent_piano()),
                     )
                     .on_hover_text("Following an external MIDI clock");
                     ui.ctx()
@@ -69,7 +69,7 @@ pub(super) fn clock_group(
                         egui::RichText::new("CLK")
                             .size(9.0)
                             .strong()
-                            .color(TEXT_MUTED),
+                            .color(text_muted()),
                     );
                 }
                 let bpm = ui
@@ -94,12 +94,12 @@ pub(super) fn clock_group(
                     ("PED", modern.pedal_tap, "Use Pedal for Tap Tempo", 2u8),
                 ] {
                     let fill = if active {
-                        theme::dim_accent(ACCENT_PIANO, 44)
+                        theme::dim_accent(accent_piano(), 44)
                     } else {
                         theme::bg_surface_2()
                     };
                     let stroke = if active {
-                        ACCENT_PIANO
+                        accent_piano()
                     } else {
                         theme::border_subtle()
                     };
@@ -114,7 +114,7 @@ pub(super) fn clock_group(
                         egui::Button::new(egui::RichText::new(lbl).size(9.5).strong().color(txt))
                             .fill(fill)
                             .stroke(Stroke::new(1.0_f32, stroke))
-                            .corner_radius(CornerRadius::same(4)),
+                            .corner_radius(crate::modern_ui::theme::corner(4)),
                     )
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
                     .on_hover_text(tip)
@@ -140,7 +140,7 @@ pub(super) fn layout_group(ui: &mut Ui, modern: &mut ModernUiState) {
     egui::Frame::NONE
         .fill(theme::bg_inset())
         .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
-        .corner_radius(CornerRadius::same(6))
+        .corner_radius(crate::modern_ui::theme::corner(6))
         .inner_margin(egui::Margin::symmetric(2, 0))
         .show(ui, |ui| {
             ui.set_height(GROUP_CONTENT);
@@ -178,7 +178,7 @@ pub(super) fn layout_group(ui: &mut Ui, modern: &mut ModernUiState) {
                     let txt = if active {
                         theme::text_primary()
                     } else {
-                        TEXT_MUTED
+                        text_muted()
                     };
                     if segment(
                         ui,
@@ -186,7 +186,7 @@ pub(super) fn layout_group(ui: &mut Ui, modern: &mut ModernUiState) {
                         egui::Button::new(egui::RichText::new(lbl).size(9.5).strong().color(txt))
                             .fill(fill)
                             .stroke(Stroke::NONE)
-                            .corner_radius(CornerRadius::same(4)),
+                            .corner_radius(crate::modern_ui::theme::corner(4)),
                     )
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
                     .on_hover_text(tip)
@@ -205,7 +205,7 @@ pub(super) fn scale_group(ui: &mut Ui, modern: &mut ModernUiState) {
     egui::Frame::NONE
         .fill(theme::bg_inset())
         .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
-        .corner_radius(CornerRadius::same(6))
+        .corner_radius(crate::modern_ui::theme::corner(6))
         .inner_margin(egui::Margin::symmetric(4, 0))
         .show(ui, |ui| {
             ui.set_height(GROUP_CONTENT);
@@ -223,7 +223,7 @@ pub(super) fn scale_group(ui: &mut Ui, modern: &mut ModernUiState) {
                     )
                     .fill(Color32::TRANSPARENT)
                     .stroke(Stroke::NONE)
-                    .corner_radius(CornerRadius::same(4)),
+                    .corner_radius(crate::modern_ui::theme::corner(4)),
                 )
                 .on_hover_cursor(egui::CursorIcon::PointingHand)
                 .on_hover_text("Decrease UI & font size")
@@ -249,7 +249,7 @@ pub(super) fn scale_group(ui: &mut Ui, modern: &mut ModernUiState) {
                     )
                     .fill(Color32::TRANSPARENT)
                     .stroke(Stroke::NONE)
-                    .corner_radius(CornerRadius::same(4)),
+                    .corner_radius(crate::modern_ui::theme::corner(4)),
                 )
                 .on_hover_cursor(egui::CursorIcon::PointingHand)
                 .on_hover_text("Increase UI & font size (above 140%, as far as the window allows)")
