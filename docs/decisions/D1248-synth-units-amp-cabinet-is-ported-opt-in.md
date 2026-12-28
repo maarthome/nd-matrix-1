@@ -2,6 +2,7 @@
 
 - **Status:** proposed 2026-12-23 (decided when the PR is merged)
 - **Decided by:** the owner asked for the port behind an opt-in switch with default audio bit identical; the merge decides.
+- **Update 2026-12-28:** the default is replaced by [D1985](D1985-synth-amp-cabinet-default.md).
 - **Context:** The synth FX units install cabinet routine `0x122B1D` at `2F` with their own words. Synth layers ran the organ unit's measured cabinet (ASSUMED). The routine is a 130 lag FIR plus a delayed cascade of twelve biquads, verified against `sharc-fx`, and at the same frequency about 6 dB louder ([fx-synth-cabinet](../research/fx-synth-cabinet.md)).
 - **Decision:** `--fx-synth-cab` (`FirmwareFx::synth_cab`, off, not in `ALL`) gives the synth chains this cabinet. Its words are read from the user's OS update file by content hash. The `2F` response is band limited and decimated once into the existing 400 tap convolver. The level is ported as the words say. Without a readable file the flag is an error.
 - **Why:** D22: a 6 dB change on synth layers needs guard numbers and approval. D128: the words are firmware data. The convolver at `F` adds no work on the audio path and matches the `2F` response within 0.12 dB up to 12 kHz.
