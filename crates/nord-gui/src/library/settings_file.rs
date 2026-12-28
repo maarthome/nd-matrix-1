@@ -190,7 +190,7 @@ mod tests {
         let (audio, rx) = AudioHandle::new();
         let mut menu = MenuUi::default();
         let mut state = BackupLibraryState::new();
-        state.load_archive(&path).unwrap();
+        state.open_backup_path(&path).unwrap();
         assert_eq!(
             state.import_backup_settings(&mut menu, &audio),
             Ok(APPLIED.to_string())
