@@ -53,7 +53,9 @@ pub fn render_setup_wizard(
                     );
                 });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if fw_ok && close_icon_button(ui).clicked() {
+                    // The one close control of a dialog; "Skip for now" below leaves
+                    // the same way, so it needs no firmware either.
+                    if close_icon_button(ui).clicked() {
                         open = false;
                     }
                 });

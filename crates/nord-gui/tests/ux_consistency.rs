@@ -259,3 +259,38 @@ fn the_shots_reach_every_screen_both_themes_and_every_view() {
     // a settings tab taller than its dialog is read page by page
     assert!(shots.iter().any(|s| s.page > 0), "nothing was scrolled");
 }
+
+/// Every dialog is dismissed by one control, the X at its top right. A second "Close" at the
+/// bottom does not belong; Cancel and confirm pairs are not dismiss buttons and may stay.
+#[test]
+fn every_dialog_closes_with_one_x_at_its_top_right() {
+    for shot in shots::all() {
+        if !shot.screen.is_dialog() || shot.page > 0 {
+            continue;
+        }
+        let close: Vec<_> = shot
+            .controls
+            .iter()
+            .filter(|c| c.role == Role::Button && c.label == "Close")
+            .collect();
+        assert_eq!(close.len(), 1, "{}: one Close control", shot.at());
+        let x = close[0].rect;
+        for c in &shot.controls {
+            assert!(
+                c.rect.center().y >= x.center().y - 2.0,
+                "{}: {} sits above the X",
+                shot.at(),
+                name(c)
+            );
+            if (c.rect.center().y - x.center().y).abs() < x.height() / 2.0 {
+                assert!(
+                    c.rect.right() <= x.right() + TOLERANCE,
+                    "{}: {} is right of the X",
+                    shot.at(),
+                    name(c)
+                );
+            }
+        }
+        assert!(!close[0].worded, "{}: an icon, not a word", shot.at());
+    }
+}
