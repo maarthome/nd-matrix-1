@@ -6,11 +6,12 @@ mod output;
 use super::program::step_program;
 use crate::audio::{AudioCommand, AudioHandle, ProgramEdit};
 use crate::library::BackupLibraryState;
-use crate::modern_ui::theme::{self, ACCENT_PIANO, TEXT_MUTED};
+use crate::modern_ui::theme::tokens;
+use crate::modern_ui::theme::{self, accent_piano, text_muted};
 use crate::modern_ui::widgets::*;
 use crate::modern_ui::{overlays, ModernUiState};
 use crate::panel::Stage4PanelState;
-use egui::{Color32, CornerRadius, Stroke, Ui, Vec2};
+use egui::{Color32, Stroke, Ui, Vec2};
 
 /// Content width from which everything fits on one row. EMPIRICAL: the painted groups at UI
 /// scale 1.0 (points do not change with the scale), with a few points of margin.
@@ -39,6 +40,7 @@ pub(in crate::modern_ui) fn render_top_bar(
     ui.spacing_mut().item_spacing = Vec2::new(5.0, 6.0);
     if width >= ONE_ROW_W {
         ui.horizontal(|ui| {
+            ui.set_height(tokens::BAR_HEIGHT);
             program_group(ui, state, modern, audio, library, now, None);
             controls::clock_group(ui, state, modern, audio, now);
             controls::layout_group(ui, modern);
@@ -50,10 +52,12 @@ pub(in crate::modern_ui) fn render_top_bar(
         return;
     }
     ui.horizontal(|ui| {
+        ui.set_height(tokens::BAR_HEIGHT);
         let brand_text = width >= BRAND_TEXT_W;
         program_group(ui, state, modern, audio, library, now, Some(brand_text));
     });
     ui.horizontal(|ui| {
+        ui.set_height(tokens::BAR_HEIGHT);
         controls::clock_group(ui, state, modern, audio, now);
         if width >= LAYOUT_IN_ROW_W {
             controls::layout_group(ui, modern);
@@ -98,7 +102,7 @@ fn program_group(
             egui::Align2::LEFT_CENTER,
             "STUDIO ENGINE",
             egui::FontId::proportional(8.2),
-            TEXT_MUTED,
+            theme::text_secondary(),
         );
     }
     ui.separator();
@@ -196,13 +200,13 @@ fn program_group(
         {
             let p = ui.painter();
             let border = if pill_resp.hovered() {
-                ACCENT_PIANO
+                accent_piano()
             } else {
                 theme::border_strong()
             };
             p.rect(
                 pill_rect,
-                CornerRadius::same(5),
+                crate::modern_ui::theme::corner(5),
                 theme::bg_inset(),
                 Stroke::new(1.0_f32, border),
                 egui::StrokeKind::Inside,
@@ -213,8 +217,8 @@ fn program_group(
             );
             p.rect_filled(
                 id_rect,
-                CornerRadius::same(3),
-                theme::dim_accent(ACCENT_PIANO, 32),
+                crate::modern_ui::theme::corner(3),
+                theme::dim_accent(accent_piano(), 32),
             );
             p.text(
                 id_rect.center(),
@@ -224,7 +228,7 @@ fn program_group(
                 if modern.light_mode {
                     Color32::from_rgb(2, 132, 199)
                 } else {
-                    ACCENT_PIANO
+                    accent_piano()
                 },
             );
             // Split / Layer tag beside the chevron; the name is cut off before it.
@@ -248,13 +252,17 @@ fn program_group(
                 name,
                 theme::text_primary(),
             );
-            p.rect_filled(tag_rect, CornerRadius::same(8), theme::bg_surface_2());
+            p.rect_filled(
+                tag_rect,
+                crate::modern_ui::theme::corner(8),
+                theme::bg_surface_2(),
+            );
             p.text(
                 tag_rect.center(),
                 egui::Align2::CENTER_CENTER,
                 tag,
                 egui::FontId::proportional(8.5),
-                TEXT_MUTED,
+                text_muted(),
             );
             let cx = pill_rect.right() - 10.0;
             let cy = pill_rect.center().y;
@@ -264,7 +272,7 @@ fn program_group(
                     egui::Pos2::new(cx, cy + 1.7),
                     egui::Pos2::new(cx + 3.0, cy - 1.3),
                 ],
-                Stroke::new(1.3_f32, TEXT_MUTED),
+                Stroke::new(1.3_f32, text_muted()),
             ));
         }
         if pill_resp.clicked() {
