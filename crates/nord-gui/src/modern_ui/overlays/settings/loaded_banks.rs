@@ -1,6 +1,6 @@
 //! The list of loaded libraries, a block of its own inside the sound library card.
 
-use crate::modern_ui::components::{Panel, RemoveButton, RoleTag};
+use crate::modern_ui::components::{module_card_frame, RemoveButton, RoleTag};
 use crate::modern_ui::theme::{self, accent_fx, accent_piano, text_muted};
 use egui::{Align, Layout, Ui, Vec2};
 use std::path::PathBuf;
@@ -8,7 +8,8 @@ use std::path::PathBuf;
 /// The loaded libraries under their own heading, in a framed list. The first one is the primary.
 pub(super) fn show(ui: &mut Ui, banks: &[PathBuf], summary: Option<&str>) -> Option<usize> {
     let mut remove = None;
-    Panel.show(ui, |ui| {
+    module_card_frame().show(ui, |ui| {
+        ui.set_min_width(ui.available_width());
         ui.spacing_mut().item_spacing.y = 6.0;
         ui.label(
             egui::RichText::new(format!("Loaded libraries ({})", banks.len()))
