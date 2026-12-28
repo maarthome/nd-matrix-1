@@ -154,8 +154,9 @@ fn dyno_timbres_are_offered_for_electric_pianos_only() {
 /// The chip of the missing piano's type flashes: its label colour follows the lit state.
 #[test]
 fn the_type_chip_of_a_missing_piano_flashes() {
-    let colour_at = |time: f64, missing: Option<PianoCategory>| {
+    let colour_at = |time: f64, missing: Option<PianoCategory>, on: bool| {
         let mut bay = Bay::new();
+        bay.state.piano_a_active = on;
         bay.library.piano_missing = [missing, None];
         let input = |time| egui::RawInput {
             time: Some(time),
@@ -184,6 +185,8 @@ fn the_type_chip_of_a_missing_piano_flashes() {
         text.expect("Upright chip")
     };
     let upright = Some(PianoCategory::Upright);
-    assert_ne!(colour_at(0.1, upright), colour_at(0.1, None));
-    assert_eq!(colour_at(0.3, upright), colour_at(0.3, None));
+    assert_ne!(colour_at(0.1, upright, true), colour_at(0.1, None, true));
+    assert_eq!(colour_at(0.3, upright, true), colour_at(0.3, None, true));
+    // a switched-off layer does not flash
+    assert_eq!(colour_at(0.1, upright, false), colour_at(0.1, None, false));
 }

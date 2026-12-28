@@ -6,8 +6,9 @@ use nord_core::cbin::{PianoLayerDecoded, ProgramSoundRefs, SectionPreset};
 use nord_core::morph::LayerId;
 use nord_core::piano::PianoCategory;
 
+/// Kept for a switched-off layer too: the bay flashes it once the layer is on.
 fn missing(layer: &PianoLayerDecoded, entry: &Option<String>) -> Option<PianoCategory> {
-    (layer.enabled && entry.is_none()).then_some(layer.category)
+    entry.is_none().then_some(layer.category)
 }
 
 impl BackupLibraryState {
@@ -18,7 +19,17 @@ impl BackupLibraryState {
         b: &PianoLayerDecoded,
         refs: &ProgramSoundRefs,
     ) {
-        self.piano_missing = [missing(a, &refs.piano_a), missing(b, &refs.piano_b)];
+        self.set_missing_piano(false, missing(a, &refs.piano_a));
+        self.set_missing_piano(true, missing(b, &refs.piano_b));
+    }
+
+    /// A missing model has no decode of its own to supersede an earlier one still running, which
+    /// would clear the warning and play the older sound: its ticket is retired here.
+    fn set_missing_piano(&mut self, slot_b: bool, missing: Option<PianoCategory>) {
+        if missing.is_some() {
+            self.next_piano_ticket(slot_b);
+        }
+        self.piano_missing[usize::from(slot_b)] = missing;
     }
 
     /// A Piano preset load touches the layers it loads: one with `single` (layer A of the file,
@@ -34,8 +45,7 @@ impl BackupLibraryState {
         };
         match single {
             Some(id) => {
-                self.piano_missing[usize::from(id == LayerId::PianoB)] =
-                    missing(&p.layer_a, &refs.piano_a);
+                self.set_missing_piano(id == LayerId::PianoB, missing(&p.layer_a, &refs.piano_a));
             }
             None => self.note_program_pianos(&p.layer_a, &p.layer_b, refs),
         }
@@ -56,7 +66,7 @@ mod tests {
     }
 
     #[test]
-    fn only_enabled_layers_without_an_entry_are_missing() {
+    fn layers_without_an_entry_are_missing_whether_on_or_off() {
         let mut lib = BackupLibraryState::new();
         let refs = ProgramSoundRefs {
             piano_b: Some("Piano/Upright/u.npno".into()),
@@ -67,7 +77,31 @@ mod tests {
         lib.note_program_pianos(&a, &b, &refs);
         assert_eq!(lib.piano_missing, [Some(PianoCategory::Clav), None]);
         lib.note_program_pianos(&layer(false, PianoCategory::Clav), &b, &refs);
-        assert_eq!(lib.piano_missing, [None, None]);
+        assert_eq!(lib.piano_missing, [Some(PianoCategory::Clav), None]);
+    }
+
+    #[test]
+    fn a_missing_model_retires_the_decode_still_running_for_its_layer_only() {
+        use crate::audio::AudioHandle;
+        use crate::panel::Stage4PanelState;
+        let mut lib = BackupLibraryState::new();
+        let sound = nord_core::piano::NpnoSound::new_synthetic("Older", 60, &[0.1], 48_000.0);
+        lib.cache_piano_for_test("Piano/Grand/Older.npno", std::sync::Arc::new(sound));
+        let mut panel = Stage4PanelState::default();
+        let (audio, _rx) = AudioHandle::new();
+        // the older load is queued and not yet polled
+        lib.request_piano_entry("Piano/Grand/Older.npno");
+        let b = lib.piano_ticket[1];
+        let mut preset = SectionPreset::init(PresetSection::Piano);
+        let SectionPreset::Piano(p) = &mut preset else {
+            panic!("a Piano preset");
+        };
+        p.layer_a = layer(false, PianoCategory::Digital);
+        lib.note_preset_pianos(&preset, Some(LayerId::PianoA), &ProgramSoundRefs::default());
+        assert_eq!(lib.piano_ticket[1], b, "the other layer keeps its load");
+        lib.poll_results(&mut panel, &audio);
+        assert_eq!(panel.piano_name(0), None);
+        assert_eq!(lib.piano_missing, [Some(PianoCategory::Digital), None]);
     }
 
     #[test]

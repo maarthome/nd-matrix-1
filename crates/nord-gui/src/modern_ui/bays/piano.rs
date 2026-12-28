@@ -267,7 +267,8 @@ pub fn render_piano_bay(
                             ("Digital", PianoCategory::Digital),
                             ("Misc", PianoCategory::Misc),
                         ] {
-                            let missing = library.piano_missing[pi];
+                            let on = [state.piano_a_active, state.piano_b_active][pi];
+                            let missing = library.piano_missing[pi].filter(|_| on);
                             let lit = piano_missing::type_led(ui, missing, cat, pv.category);
                             if chip_button(ui, lbl, lit, ACCENT_PIANO).clicked() {
                                 pv.category = cat;
