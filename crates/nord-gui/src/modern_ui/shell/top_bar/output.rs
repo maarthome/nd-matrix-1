@@ -17,6 +17,7 @@ pub(super) fn output_group(
     audio: &AudioHandle,
     all_ready: bool,
     now: f64,
+    with_meter: bool,
 ) {
     if ui
         .add(
@@ -63,7 +64,9 @@ pub(super) fn output_group(
     {
         modern.setup_wizard_open = true;
     }
-    meter_bars(ui, audio);
+    if with_meter {
+        meter_bars(ui, audio);
+    }
     if arc_knob(
         ui,
         "",
@@ -199,7 +202,8 @@ mod tests {
         let mut state = Stage4PanelState::default();
         let mut modern = ModernUiState::new(true);
         for (ready, label) in [(true, "Ready"), (false, "Setup")] {
-            let seen = texts(|ui| output_group(ui, &mut state, &mut modern, &audio, ready, 0.0));
+            let seen =
+                texts(|ui| output_group(ui, &mut state, &mut modern, &audio, ready, 0.0, true));
             assert!(seen.iter().any(|t| t == label), "{label}");
         }
     }
