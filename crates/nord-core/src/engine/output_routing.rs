@@ -397,6 +397,7 @@ mod tests {
     #[test]
     fn a_settings_file_at_the_firmware_defaults_is_the_default_routing() {
         let file = crate::cbin::SettingsDecoded {
+            organ_trigger_low: false,
             transpose: 0,
             fine_tune_cents: 0,
             piano_pedal_noise_db: 0,

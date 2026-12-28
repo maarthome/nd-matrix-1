@@ -14,12 +14,21 @@ use serde::{Deserialize, Serialize};
 use super::bitstream::BitReader;
 use super::container::{CbinError, CbinFile, CbinKind};
 
-/// Payload length of a `.ns4t`.
+/// Payload length of a `.ns4t`. VERIFIED: the factory settings file is 124 bytes, 48 of header,
+/// checked by `tests::other_layouts_are_refused` and `python tools/ns4_settings.py`.
 const PAYLOAD_LEN: usize = 76;
+/// First payload byte. EMPIRICAL: the factory settings file (one sample), read by
+/// `python tools/ns4_settings.py`.
+const BLOCK_TAG: u8 = 0x42;
+/// Header schema of the layout read here. EMPIRICAL: the factory settings file, checked by
+/// `python tools/preset_check.py <backup>.ns4b`.
+const SCHEMA: u16 = 0x6C;
 
 /// The decoded settings, stored values (the menu choice indices; levels in their own units).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SettingsDecoded {
+    /// B3 Organ Keyboard Trig Point: `false` High, `true` Low.
+    pub organ_trigger_low: bool,
     /// Global Transpose in semitones, `-6..=6`.
     pub transpose: i8,
     /// Fine Tune in cents, `-50..=50`.
@@ -59,6 +68,13 @@ impl SettingsDecoded {
                 min: PAYLOAD_LEN,
             });
         }
+        // another layout of the same size would be applied as garbage
+        if file.header.schema_id != SCHEMA || file.payload[0] != BLOCK_TAG {
+            return Err(CbinError::BitstreamError(format!(
+                "unknown settings layout (schema {:#06x}, tag {:#04x})",
+                file.header.schema_id, file.payload[0]
+            )));
+        }
         let mut r = BitReader::new(&file.payload);
         let mut bits = |at: usize, width: usize| -> Result<u8, CbinError> {
             r.set_bit_pos(at)?;
@@ -80,7 +96,11 @@ impl SettingsDecoded {
         for (i, out) in global_out.iter_mut().enumerate() {
             *out = bits(209 + 4 * i, 4)?;
         }
+        // The bit offsets here and above are those of the layout in the module docs (VERIFIED
+        // there, `python tools/ns4_settings.py --check`).
         Ok(Self {
+            // EMPIRICAL: the firmware default is 1 and the manual's default (p.58) is High.
+            organ_trigger_low: bits(168, 1)? == 0,
             transpose,
             fine_tune_cents,
             piano_pedal_noise_db: signed(bits(156, 4)?, 4, 6),
@@ -132,6 +152,7 @@ mod tests {
     #[test]
     fn each_field_is_read_from_its_own_bits() {
         let got = SettingsDecoded::from_cbin_file(&file(&[
+            (168, 1, 0),  // Low
             (15, 4, 10),  // -6
             (19, 8, 206), // -50
             (27, 3, 1),
@@ -153,6 +174,7 @@ mod tests {
         assert_eq!(
             got,
             SettingsDecoded {
+                organ_trigger_low: true,
                 transpose: -6,
                 fine_tune_cents: -50,
                 piano_pedal_noise_db: 6,
@@ -169,6 +191,17 @@ mod tests {
                 global_out: [1, 0, 0, 0, 0, 0, 7],
             }
         );
+    }
+
+    #[test]
+    fn other_layouts_are_refused() {
+        assert_eq!(file(&[]).payload.len() + 48, 124);
+        let mut f = file(&[]);
+        f.header.schema_id = 0x6D;
+        assert!(SettingsDecoded::from_cbin_file(&f).is_err());
+        let mut f = file(&[]);
+        f.payload[0] = 0;
+        assert!(SettingsDecoded::from_cbin_file(&f).is_err());
     }
 
     #[test]

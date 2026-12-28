@@ -43,6 +43,10 @@ fn menu_edits(s: &SettingsDecoded) -> Vec<(&'static str, Value)> {
         ),
         ("sound.2.piano_pedal_noise", level(s.piano_pedal_noise_db)),
         ("sound.3.piano_string_res", level(s.piano_string_res_db)),
+        (
+            "sound.4.organ_trigger_point",
+            index(u8::from(s.organ_trigger_low), 1),
+        ),
         ("sound.5.b3_tonewheel_mode", index(s.tonewheel_mode, 2)),
         (
             "sound.6.b3_click_level",
@@ -74,14 +78,26 @@ fn menu_edits(s: &SettingsDecoded) -> Vec<(&'static str, Value)> {
     out
 }
 
-/// Sets the menus from `s` and sends each value on.
-pub(super) fn apply_settings(menu: &mut MenuUi, audio: &AudioHandle, s: &SettingsDecoded) {
+/// Sets the menus from `s` and sends each value on; an error when a value could not be sent.
+pub(super) fn apply_settings(
+    menu: &mut MenuUi,
+    audio: &AudioHandle,
+    s: &SettingsDecoded,
+) -> Result<(), String> {
+    let mut lost = 0;
     for (id, value) in menu_edits(s) {
         menu.set(id, value);
-        audio.send_command(AudioCommand::Program(ProgramEdit::Settings(SettingsEdit {
+        let sent = audio.send_command(AudioCommand::Program(ProgramEdit::Settings(SettingsEdit {
             id,
             value,
         })));
+        lost += usize::from(!sent);
+    }
+    match lost {
+        0 => Ok(()),
+        n => Err(format!(
+            "{n} settings did not reach the engine (queue full); load the file again"
+        )),
     }
 }
 
@@ -114,7 +130,7 @@ impl BackupLibraryState {
         menu: &mut MenuUi,
         audio: &AudioHandle,
     ) -> Result<String, String> {
-        apply_settings(menu, audio, &self.backup_settings()?);
+        apply_settings(menu, audio, &self.backup_settings()?)?;
         Ok(APPLIED.to_string())
     }
 }
@@ -130,6 +146,7 @@ mod tests {
 
     fn file() -> SettingsDecoded {
         SettingsDecoded {
+            organ_trigger_low: true,
             transpose: -3,
             fine_tune_cents: 12,
             piano_pedal_noise_db: 2,
@@ -154,6 +171,7 @@ mod tests {
         for (id, value) in menu_edits(&file()) {
             assert!(SettingsEdit { id, value }.apply(&mut e), "{id}");
         }
+        assert_eq!(e.organ_trigger.point, nord_core::engine::TriggerPoint::Low);
         assert_eq!(
             e.global_settings(),
             GlobalSettings::default().with_file(&file())
@@ -195,8 +213,16 @@ mod tests {
             state.import_backup_settings(&mut menu, &audio),
             Ok(APPLIED.to_string())
         );
-        assert_eq!(rx.try_iter().count(), 23);
+        assert_eq!(rx.try_iter().count(), 24);
         let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn a_full_queue_is_reported() {
+        let (audio, _rx) = AudioHandle::with_capacity(3);
+        let mut menu = MenuUi::default();
+        let err = apply_settings(&mut menu, &audio, &file()).unwrap_err();
+        assert!(err.starts_with("21 settings"), "{err}");
     }
 
     #[test]

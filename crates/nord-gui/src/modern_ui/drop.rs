@@ -238,6 +238,7 @@ mod tests {
         bytes[20..24].copy_from_slice(&0x6Cu32.to_le_bytes());
         bytes[46..48].copy_from_slice(&0x6Cu16.to_be_bytes());
         bytes.resize(124, 0);
+        bytes[48] = 0x42;
         let settings = temp_path("Settings.ns4t");
         std::fs::write(&settings, bytes).unwrap();
 
@@ -277,7 +278,7 @@ mod tests {
             toast.contains("pedal and MIDI settings are not loaded"),
             "{toast}"
         );
-        assert_eq!(rx.try_iter().count(), 23, "one menu edit per setting");
+        assert_eq!(rx.try_iter().count(), 24, "one menu edit per setting");
 
         let _ = std::fs::remove_file(&preset);
         let _ = std::fs::remove_file(&settings);

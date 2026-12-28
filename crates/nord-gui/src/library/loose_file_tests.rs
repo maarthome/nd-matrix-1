@@ -174,7 +174,11 @@ fn settings_bytes() -> Vec<u8> {
             checksum: 0,
             reserved: [0; 18],
         },
-        payload: vec![0; 76],
+        payload: {
+            let mut payload = vec![0; 76];
+            payload[0] = 0x42;
+            payload
+        },
     }
     .to_bytes()
 }
@@ -188,7 +192,7 @@ fn a_settings_file_sets_the_menus_and_sends_them() {
     );
     assert_eq!(got, Ok(Opened::Settings));
     // every system, sound and output item of the file is sent as a menu edit
-    assert_eq!(sent.len(), 23);
+    assert_eq!(sent.len(), 24);
     assert!(panel.program_ui.menu.chosen("system.2.transpose"));
 }
 

@@ -21,6 +21,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 HEADER = 48
+# `cbin/settings_file.rs`: payload length, block tag and header schema of the layout read here.
+PAYLOAD_LEN, BLOCK_TAG, SCHEMA = 76, 0x42, 0x6C
 PARAMS = Path(__file__).resolve().parent.parent / "docs/research/arm-edit-params.csv"
 
 # VERIFIED: the stored fields of `Buffer_kSysCom` in bitstream order, `Edt_Sys_k` dropped; the
@@ -85,9 +87,18 @@ def read_file(path: Path) -> bytes:
     """The `.ns4t` payload of a settings file, or of the one in a backup."""
     if path.suffix.lower() == ".ns4b":
         with zipfile.ZipFile(path) as z:
-            name = next(n for n in z.namelist() if n.endswith(".ns4t"))
-            return z.read(name)[HEADER:]
-    return path.read_bytes()[HEADER:]
+            name = next((n for n in z.namelist() if n.endswith(".ns4t")), None)
+            if name is None:
+                raise ValueError("the backup holds no settings file")
+            data = z.read(name)
+    else:
+        data = path.read_bytes()
+    if len(data) != HEADER + PAYLOAD_LEN or data[:4] != b"CBIN" or data[8:12] != b"ns4t":
+        raise ValueError("not a .ns4t settings file")
+    schema = int.from_bytes(data[HEADER - 2 : HEADER], "big")
+    if schema != SCHEMA or data[HEADER] != BLOCK_TAG:
+        raise ValueError(f"unknown settings layout (schema {schema:#06x}, tag {data[HEADER]:#04x})")
+    return data[HEADER:]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -95,7 +106,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("file", type=Path)
     p.add_argument("--check", action="store_true", help="list the fields off their default")
     args = p.parse_args(argv)
-    values = decode(read_file(args.file), params())
+    try:
+        values = decode(read_file(args.file), params())
+    except (ValueError, zipfile.BadZipFile) as e:
+        print(f"{args.file}: {e}", file=sys.stderr)
+        return 1
     if not args.check:
         for v in values:
             print(f"{v.bit:4} {v.width}  {v.name} = {v.value}")

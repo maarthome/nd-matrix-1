@@ -144,12 +144,13 @@ Payload (76 B): block tag `0x42`, then the `Edt_Sys_*` fields of `Buffer_kSysCom
 | 27, 30, 33, 36 (3b) | Bus outputs Main, Sub I..III | yes |
 | 156, 160 (4b) | Pedal Noise, String Res level (dB) | yes |
 | 164 (2b), 191 (1b) | Tonewheel Mode, Click Level | yes |
+| 168 (1b) | Organ Keyboard Trig Point (`0` Low, `1` High; EMPIRICAL) | yes |
 | 176..184 (2b each) | Horn speed, horn acc, rotor speed, rotor acc | yes |
 | 185 (3b) | Rotary Bass/Horn balance | yes (choice order ASSUMED) |
 | 208 (1b), 209 + 4i | Output Routing Mode, Global output of the seven sources | yes |
 | 39..155, 237..249 and others | MIDI, pedals, panel preferences | no |
 
-The app applies them through the menu items (`nord-gui/src/library/settings_file.rs`): opening a `.ns4t`, or Settings, Library & Firmware, "Load global settings from the backup". `GlobalSettings::with_file` and `OutputRouting::with_file` are the same mapping for other hosts.
+A file with another schema than `0x6C`, another tag or another size is refused. The app applies them through the menu items (`nord-gui/src/library/settings_file.rs`): opening a `.ns4t`, or Settings, Library & Firmware, "Load global settings from the backup". `GlobalSettings::with_file` and `OutputRouting::with_file` are the same mapping for other hosts.
 
 ### 4.1 Hardware Bitstream & Morph Encoding (OS v1.66)
 

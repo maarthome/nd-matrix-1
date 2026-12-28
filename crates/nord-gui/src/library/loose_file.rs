@@ -67,7 +67,8 @@ impl BackupLibraryState {
             }
             CbinKind::Settings => {
                 let settings = SettingsDecoded::from_cbin_file(&file).map_err(|e| fail(&e))?;
-                apply_settings(&mut panel.program_ui.menu, audio, &settings);
+                apply_settings(&mut panel.program_ui.menu, audio, &settings)
+                    .map_err(|e| fail(&e))?;
                 Ok(Opened::Settings)
             }
             CbinKind::PianoSample | CbinKind::SampleLibrary => Err(fail(
