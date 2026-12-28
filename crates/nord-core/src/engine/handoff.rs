@@ -150,6 +150,8 @@ impl Stage4Engine {
         if mask.contains(StateMask::SCENE) {
             swap(&mut self.scene, &mut s.scene);
             swap(&mut self.split_router, &mut s.split_router);
+            swap(&mut self.routing.kb_zone, &mut s.kb_zone);
+            swap(&mut self.routing.split_active, &mut s.split_active);
         }
         if mask.contains(StateMask::PROGRAM) {
             let transpose = self.transpose;

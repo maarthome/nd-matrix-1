@@ -337,4 +337,20 @@ mod tests {
             .collect();
         assert!(tail.iter().rev().take(512).all(|x| x.abs() < 1e-3));
     }
+
+    #[test]
+    fn swap_state_moves_the_keyboard_zones_with_the_scene() {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.routing.kb_zone = [0, 6, 1, 2, 3, 4, 5];
+        e.routing.split_active = [true, false, true];
+        let mut stored = e.capture_state();
+        e.routing.kb_zone = [5; 7];
+        e.routing.split_active = [false; 3];
+        e.swap_state(&mut stored, StateMask::SCENE);
+        assert_eq!(e.routing.kb_zone, [0, 6, 1, 2, 3, 4, 5]);
+        assert_eq!(e.routing.split_active, [true, false, true]);
+        e.swap_state(&mut stored, StateMask::SCENE);
+        assert_eq!(e.routing.kb_zone, [5; 7], "undo");
+        assert_eq!(e.routing.split_active, [false; 3], "undo");
+    }
 }
