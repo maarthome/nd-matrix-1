@@ -131,6 +131,16 @@ impl Stage4Engine {
         }
     }
 
+    /// A loaded program starts without GROUP / GLOBAL sharing, unless `program_fx_global` has
+    /// just set its stored GLOBAL flags. The reset belongs to the load, so STORE does not read it
+    /// as a panel change. Allocation free.
+    pub fn clear_program_fx_sharing(&mut self) {
+        if !self.program_fx_global {
+            self.fx_sharing = FxSharing::default();
+            self.panel_baseline.shown.global = [false; 3];
+        }
+    }
+
     /// Records a finished program load. Allocation free.
     pub(super) fn note_panel_load(&mut self, prog: &ProgramDecoded) {
         let g = &prog.global;
@@ -411,5 +421,28 @@ mod tests {
         e.apply_state(state);
         let (out, _) = stored(&e, &template);
         assert_eq!(out.to_bytes(), template.to_bytes());
+    }
+
+    #[test]
+    fn a_store_without_a_load_keeps_the_base_bits() {
+        let template = file(&program());
+        let e = Stage4Engine::new(48_000.0);
+        let (_, got) = stored(&e, &template);
+        let want = program().global;
+        assert_eq!(got.global.synth_sustain, want.synth_sustain);
+        assert_eq!(got.global.performance, want.performance);
+        assert_eq!(got.global.global_fx, want.global_fx);
+        assert_eq!(got.global.panel, want.panel);
+        assert_eq!(got.global.extern_layers, want.extern_layers);
+    }
+
+    #[test]
+    fn clearing_the_sharing_after_a_load_keeps_the_stored_flags() {
+        let template = file(&program());
+        let mut e = Stage4Engine::new(48_000.0);
+        e.apply_program(&ProgramDecoded::from_cbin_file(&template).unwrap());
+        e.clear_program_fx_sharing();
+        let (_, got) = stored(&e, &template);
+        assert!(got.global.global_fx.delay);
     }
 }

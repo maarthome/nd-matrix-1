@@ -433,7 +433,7 @@ impl Stage4Engine {
         // not real-time safe, allocating the boxed layers below).
         crate::synth::prepare_fm();
         let fs = sample_rate.max(8000.0);
-        Self {
+        let mut engine = Self {
             sample_rate: fs,
             organ_a: heap(|| engine_organ(fs)),
             organ_b: heap(|| engine_organ(fs)),
@@ -523,7 +523,10 @@ impl Stage4Engine {
             retire_overflow: 0,
             midi_in_count: 0,
             telemetry_out: TelemetrySink::default(),
-        }
+        };
+        // A STORE before any load compares the panel with how it started.
+        engine.panel_baseline.shown = engine.panel_values();
+        engine
     }
 
     /// The organ layers and the `TO ROTARY` bus (in that order), each with the slot that parks its
