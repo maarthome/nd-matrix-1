@@ -64,6 +64,12 @@ fn menu_values(prog: &ProgramDecoded) -> Vec<(String, Value)> {
 
 /// Shows `prog`'s menu values and the Extern chip and dials of each Synth layer.
 pub(super) fn mirror_stored_menus(state: &mut Stage4PanelState, prog: &ProgramDecoded) {
+    let mut prog = prog.clone();
+    if !state.program_extern {
+        prog.global.extern_layers = None;
+        prog.global.panel = None;
+    }
+    let prog = &prog;
     let values = menu_values(prog);
     let items = all_items();
     for (id, value) in values {

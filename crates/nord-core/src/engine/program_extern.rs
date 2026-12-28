@@ -36,12 +36,33 @@ pub(super) fn bank(stored: u8) -> Option<u8> {
 }
 
 impl Stage4Engine {
+    /// Switches the program Extern and Aux KB settings on or off. Hosts apply their options
+    /// after a load, so turning it off also switches off the Extern layers and the Aux KB the
+    /// loaded program switched on. Turning it on affects the next load. Allocation free.
+    pub fn set_program_extern(&mut self, on: bool) {
+        if !std::mem::replace(&mut self.program_extern, on) || on {
+            return;
+        }
+        for (i, enabled) in std::mem::take(&mut self.program_switched_on.0)
+            .into_iter()
+            .enumerate()
+        {
+            if enabled {
+                self.set_layer_extern(i, false);
+            }
+        }
+        if std::mem::take(&mut self.program_switched_on.1) {
+            self.aux_kb.enabled = false;
+        }
+    }
+
     /// The loaded program's Extern layers; `None` leaves them.
     pub(super) fn apply_program_extern(&mut self, stored: Option<[ExternProgram; 3]>) {
-        let Some(stored) = stored else {
+        let Some(stored) = stored.filter(|_| self.program_extern) else {
             return;
         };
         for (i, p) in stored.into_iter().enumerate() {
+            self.program_switched_on.0[i] = p.enabled;
             if self.extern_out.layers[i].enabled != p.enabled {
                 self.set_layer_extern(i, p.enabled);
             }
@@ -68,7 +89,8 @@ impl Stage4Engine {
     /// The loaded program's Aux KB switch and curve; `None` leaves them. The layers the Aux KB
     /// plays are not decoded.
     pub(super) fn apply_program_panel(&mut self, stored: Option<PanelProgram>) {
-        if let Some(p) = stored {
+        if let Some(p) = stored.filter(|_| self.program_extern) {
+            self.program_switched_on.1 = p.aux_kb_enabled;
             self.aux_kb.enabled = p.aux_kb_enabled;
             self.aux_kb.curve = curve(p.aux_kb_curve);
         }
@@ -121,6 +143,22 @@ mod tests {
         e.apply_state(state);
         assert!(e.extern_out.layers[1].enabled && e.aux_kb.enabled);
         assert_eq!(e.extern_out.layers[1].program, 42);
+    }
+
+    #[test]
+    fn the_legacy_switch_keeps_the_panel_settings_before_or_after_a_load() {
+        let mut prog = ProgramDecoded::default();
+        prog.global.extern_layers.as_mut().unwrap()[0].enabled = true;
+        prog.global.panel.as_mut().unwrap().aux_kb_enabled = true;
+        let mut e = Stage4Engine::new(48_000.0);
+        e.set_program_extern(false);
+        e.apply_program(&prog);
+        assert!(!e.extern_out.layers[0].enabled && !e.aux_kb.enabled);
+        // a host that applies its options after the load
+        let mut e = Stage4Engine::new(48_000.0);
+        e.apply_program(&prog);
+        e.set_program_extern(false);
+        assert!(!e.extern_out.layers[0].enabled && !e.aux_kb.enabled);
     }
 
     #[test]
