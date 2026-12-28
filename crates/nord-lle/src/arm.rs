@@ -360,13 +360,18 @@ impl ArmHost for Arm0 {
         )?;
         // The program was recalled before the sound existed: hand the firmware the Timbre and
         // Dyn Comp settings again now that it does (`piano_redeliver`).
-        crate::piano_redeliver::redeliver(&mut self.machine, layer, r.bound)?;
+        let again = crate::piano_redeliver::redeliver(&mut self.machine, layer, r.bound)?;
         Ok(format!(
-            "load status {}, select returns {:#x}, [core+4] = {:#010x}{}",
+            "load status {}, select returns {:#x}, [core+4] = {:#010x}{}{}",
             r.load_status,
             r.select_result,
             r.bound,
-            if r.bound == 0 { " (NOT bound)" } else { "" }
+            if r.bound == 0 { " (NOT bound)" } else { "" },
+            if r.bound != 0 && !again {
+                ", Timbre and Dyn Comp NOT redelivered"
+            } else {
+                ""
+            }
         ))
     }
     fn tick(&mut self) -> Result<(), String> {

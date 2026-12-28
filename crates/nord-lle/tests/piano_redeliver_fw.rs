@@ -8,7 +8,7 @@ use nord_lle::piano_redeliver::{
     piano_store, redeliver, value_cell, DIRECTORY, DIR_BEGIN, DIR_END, EDIT_DYN_COMP, EDIT_KEQ,
     REGISTRY_GLOBAL,
 };
-use nord_lle::sound_bind::{bind_library, PianoLayer};
+use nord_lle::sound_bind::{bind_library, bind_library_for_layer, PianoLayer};
 
 /// The layer's settings object `[core + 0x390]` and its stored Timbre mode (`tools/arm_piano_timbre.py`).
 const SETTINGS: u32 = 0x390;
@@ -70,4 +70,20 @@ fn the_firmware_picks_the_electric_family_for_a_bound_electric_piano() {
         m.read32(directory + DIR_END),
     );
     assert_eq!(after, before, "the directory is put back");
+
+    // Layer B: the second piano client and its own core, with Mid.
+    let second =
+        bind_library_for_layer(&mut m, &npno, 1, 0, PianoLayer::B, 0, true).expect("bind layer B");
+    assert_ne!(second.bound, 0, "the sound binds on layer B");
+    let store_b = piano_store(&mut m, 1).expect("piano layer B");
+    let keq_b = value_cell(&mut m, store_b, EDIT_KEQ).expect("kEq cell");
+    m.write32(keq_b, 2); // Mid
+    assert_eq!(redeliver(&mut m, PianoLayer::B, second.bound), Ok(true));
+    let settings_b = m.read32(second.core + SETTINGS);
+    assert_eq!(
+        m.read32(settings_b + STORED_MODE),
+        0x14,
+        "Electric Mid on B"
+    );
+    assert_eq!(m.read32(settings + STORED_MODE), 0x13, "A is left alone");
 }

@@ -28,7 +28,11 @@ pub const DISPATCHER_GLOBAL: u32 = 0xC055_B160;
 /// at `layer + 0x56C0..0x56E8`, a store's setter at `[vtable + 0x20]`.
 /// Checked by `the_firmware_picks_the_electric_family_for_a_bound_electric_piano`.
 const CLIENT_OFFSET: u32 = 0x8788;
+/// VERIFIED (same file): the store pointers of a layer object.
+/// Checked by `the_firmware_picks_the_electric_family_for_a_bound_electric_piano`.
 const STORE_SCAN: core::ops::Range<u32> = 0x56C0..0x56E8;
+/// VERIFIED (same file): the two store classes, by their setter.
+/// Checked by `the_firmware_picks_the_electric_family_for_a_bound_electric_piano`.
 const STORE_SETTERS: [u32; 2] = [0xC00D_051C, 0xC011_AED0];
 /// VERIFIED (same file): vtable of a piano layer object. Checked by `the_firmware_picks_the_electric_family_for_a_bound_electric_piano`.
 pub const PIANO_LAYER_VTABLE: u32 = 0xC027_ACA0;
@@ -39,17 +43,25 @@ const DISPATCH: u32 = 0xC00C_C4F0;
 /// at `+0x848`; the directory's sorted 16-byte entries `(type, id, _, uid)` run from `+0xC` to
 /// `+0x10` (binary search `0xC006A7B0`). Checked by `the_firmware_picks_the_electric_family_for_a_bound_electric_piano`.
 pub const REGISTRY_GLOBAL: u32 = 0xC057_4428;
+/// VERIFIED (disassembly of `0xC0244520`): the registry's directory object.
+/// Checked by `the_firmware_picks_the_electric_family_for_a_bound_electric_piano`.
 pub const DIRECTORY: u32 = 0x848;
+/// VERIFIED (binary search `0xC006A7B0`): first entry of the directory.
+/// Checked by `the_firmware_picks_the_electric_family_for_a_bound_electric_piano`.
 pub const DIR_BEGIN: u32 = 0xC;
+/// VERIFIED (same search): end of the entries. Checked by `the_firmware_picks_the_electric_family_for_a_bound_electric_piano`.
 pub const DIR_END: u32 = 0x10;
 /// VERIFIED (disassembly of `0xC0244520`): the unique id of a loaded sound.
 /// Checked by `the_firmware_picks_the_electric_family_for_a_bound_electric_piano`.
 pub const SOUND_UID: u32 = 0x6420;
-/// Edit ids of the piano section (`docs/research/arm-edit-params.csv`): the program's piano type
-/// and id, the two words of the directory key, and `Edt_Pno_kEq`.
+/// VERIFIED (`docs/research/arm-edit-params.csv`): the program's piano type, the first word of the
+/// directory key. Checked by `the_firmware_picks_the_electric_family_for_a_bound_electric_piano`.
 pub const EDIT_PIANO_TYPE: u32 = 0x153;
+/// VERIFIED (same file): the program's piano id, the second word of the key. Checked by `the_firmware_picks_the_electric_family_for_a_bound_electric_piano`.
 pub const EDIT_PIANO_ID: u32 = 0x154;
+/// VERIFIED (same file): `Edt_Pno_kEq`, the Timbre. Checked by `the_firmware_picks_the_electric_family_for_a_bound_electric_piano`.
 pub const EDIT_KEQ: u32 = 0x15C;
+/// VERIFIED (same file): `Edt_Pno_kDynComp`. Checked by `the_firmware_picks_the_electric_family_for_a_bound_electric_piano`.
 pub const EDIT_DYN_COMP: u32 = 0x15E;
 /// Scratch page of this module (value word, then the lent entry). ASSUMED free: above the
 /// firmware's RAM, next to the pages the other stand-ins use.
@@ -174,8 +186,10 @@ pub fn redeliver(m: &mut Machine, layer: PianoLayer, sound: u32) -> Result<bool,
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::arm::{Arm0, ArmHost};
 
-    const HEAP: u32 = 0x9000_0000;
+    /// Above the synthetic bind machine's manager, buffers and stack.
+    const HEAP: u32 = 0x9010_0000;
     const G: u32 = HEAP + 0x100;
     const LAYER: u32 = HEAP + 0x1000;
     const STORE: u32 = HEAP + 0x8000;
@@ -190,6 +204,12 @@ mod tests {
         let mut m = Machine::new();
         m.layout = Layout::V166;
         m.bus.mem.map(HEAP, 0x1_0000);
+        lay_out(&mut m);
+        m
+    }
+
+    /// The dispatcher, one piano layer, the empty directory and the recording dispatch.
+    fn lay_out(m: &mut Machine) {
         for base in [DISPATCHER_GLOBAL, REGISTRY_GLOBAL, DISPATCH, 0xC027_0000] {
             m.bus.mem.map(base & !0xFFF, 0x1000);
         }
@@ -245,7 +265,6 @@ mod tests {
         for (i, word) in code.into_iter().enumerate() {
             m.write32(DISPATCH + 4 * i as u32, word);
         }
-        m
     }
 
     #[test]
@@ -258,6 +277,35 @@ mod tests {
         assert_eq!(m.read32(SEEN + 0x18), 3 << 16, "Dyn Comp in Q16.16");
         assert_eq!(m.read32(DIR + DIR_BEGIN), 0x1111);
         assert_eq!(m.read32(DIR + DIR_END), 0x1111);
+    }
+
+    #[test]
+    fn binding_a_piano_on_the_arm_host_redelivers_its_settings() {
+        let mut m = crate::sound_bind::synthetic_machine();
+        lay_out(&mut m);
+        // select(core, ..): [core+4] = SOUND; return 0
+        let select = m.layout.sound_select;
+        let code = [0xE59F_1008, 0xE580_1004, 0xE3A0_0000, 0xE1A0_F00E, SOUND];
+        for (i, word) in code.into_iter().enumerate() {
+            m.write32(select + 4 * i as u32, word);
+        }
+        let mut arm = Arm0::from_booted(m, 0);
+        let mut npno = vec![0u8; 0x60];
+        npno[0x2C..0x30].copy_from_slice(b"CNSP");
+        let report = arm
+            .bind_piano(&npno, 1, PianoLayer::A, 0, false)
+            .expect("bind");
+        assert!(!report.contains("NOT redelivered"), "{report}");
+        let m = &mut arm.machine;
+        assert_eq!(m.read32(SEEN + 4), 77, "the lent entry");
+        assert_eq!(m.read32(SEEN + 0x10), 1, "kEq");
+        assert_eq!(m.read32(SEEN + 0x18), 3 << 16, "Dyn Comp");
+
+        // No layer B client: the skip is said.
+        let report = arm
+            .bind_piano(&npno, 1, PianoLayer::B, 0, false)
+            .expect("bind");
+        assert!(report.contains("NOT redelivered"), "{report}");
     }
 
     #[test]
