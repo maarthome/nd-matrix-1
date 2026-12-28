@@ -6,7 +6,7 @@ type: task
 priority: high
 parent: ns4-mnga
 created_at: 2026-12-27T12:00:00Z
-updated_at: 2026-12-27T12:00:00Z
+updated_at: 2026-12-28T18:00:00Z
 ---
 
 ## Context
@@ -34,3 +34,7 @@ The physical instrument; firmware checks of the preset Program Change behaviour.
 - The keyboard path transmits the release velocity.
 - Tests for keyboard controller transmit, organ velocity, release velocity on MIDI In, Extern channel.
 - Spec: the plugin MIDI learn limit on saved controller positions.
+
+## Triage 2026-12-28
+
+Checked against main `7398e4a6`: still open. Left: Per program Extern and Aux KB (M54-14, M55-06), panel CC/NRPN send and receive, clock and Echo defaults, on screen Live control, Extern release velocity. Rows M55-13 and M54-10 look stale.

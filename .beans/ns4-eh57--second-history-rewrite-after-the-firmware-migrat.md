@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-11-23T16:00:00Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-28T18:00:00Z
 parent: ns4-9wq1
 blocked_by:
     - ns4-u8o2
@@ -29,3 +29,7 @@ Forks and third-party clones.
 2026-12-26 sweep: left: all criteria. Blocked by `ns4-u8o2`: `tools/fw-derived-baseline.txt` still lists paths.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner.** Waits on ns4-u8o2, then owner approval of the force push.
+
+## Triage 2026-12-28
+
+Checked against main `7398e4a6`: still open. Left: After u8o2: dry run, owner approved force push, LEGAL.md update.

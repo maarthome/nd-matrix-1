@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-27T15:00:00Z
+updated_at: 2026-12-28T18:00:00Z
 parent: ns4-lle1
 ---
 
@@ -66,3 +66,6 @@ New device models the census does not call for. The keybed link (`ns4-lla2`). Ti
 
 2026-12-27: McASP1 `XSTAT` answered by a model (`regs.rs`) in place of the breaker, message digests unchanged on v1.66 and v1.68 ([arm-poll-census](../docs/research/arm-poll-census.md) s8). Criterion 2 stays open for McASP1 `PDIN` (an external clock), GPIO `IN_DATA23` / `IN_DATA45` (board signals) and the PRU1 words `+0x10` (the PRU1 program answers it with the keybed attached, `ns4-lla2`) and `+0xA8` (needs the ADC). Criterion 5 still waits for the owner.
 
+## Triage 2026-12-28
+
+Checked against main `7398e4a6`: still open. Left: McASP1 PDIN, GPIO IN_DATA23/45 and PRU1 words unmodelled (OQ51); owner call on the boot tags (D461).

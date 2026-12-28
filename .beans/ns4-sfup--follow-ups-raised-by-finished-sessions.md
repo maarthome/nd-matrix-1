@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-27T18:30:00Z
-updated_at: 2026-12-27T18:30:00Z
+updated_at: 2026-12-28T18:00:00Z
 ---
 
 ## Context
@@ -38,3 +38,7 @@ Each item is checked against `main` first; it gets its own bean, a fix, or a rea
 Owner actions (signing secrets, listening decisions, manual DAW and MIDI checks).
 
 ## Summary of Changes
+
+## Triage 2026-12-28
+
+Checked against main `7398e4a6`: still open. Left: Most items open. b3 branch: #1883 says it landed the fix (branch still 2 commits ahead by SHA, contents not diffed). Census rerun (#1950) unmerged.

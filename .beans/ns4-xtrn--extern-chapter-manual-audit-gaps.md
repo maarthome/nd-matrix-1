@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T12:00:00Z
-updated_at: 2026-12-27T12:00:00Z
+updated_at: 2026-12-28T18:00:00Z
 parent: ns4-mnga
 ---
 
@@ -42,3 +42,7 @@ Per program Extern storage (bit positions unverified, left open by PR 1880). Syn
 - `engine/extern_out.rs`: opt-in `panel_octave` makes notes follow the layer's octave shift; a load without Send On Load records the new level without sending.
 - Tests for the chip click, the standalone callback path, Gate mode and a powered off layer.
 - Matrix and spec updated.
+
+## Triage 2026-12-28
+
+Checked against main `7398e4a6`: still open. Left: M46-05/06/10/11/14, M47-04/10/13 partial; M46-15 missing.

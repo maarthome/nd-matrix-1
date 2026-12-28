@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-27T17:10:00Z
-updated_at: 2026-12-27T17:10:00Z
+updated_at: 2026-12-28T18:00:00Z
 ---
 
 ## Context
@@ -20,3 +20,7 @@ A controller or DAW moves the same things as on the instrument.
 
 ## Out of Scope
 Controllers that Appendix II of the manual lists and the engine does not wire yet; factory test mode.
+
+## Triage 2026-12-28
+
+Checked against main `7398e4a6`: still open. Left: CC84/91/105/114, poly pressure, SysEx and the chord and DSP image sweep.

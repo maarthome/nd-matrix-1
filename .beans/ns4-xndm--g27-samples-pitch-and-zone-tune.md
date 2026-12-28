@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-28T18:00:00Z
 parent: ns4-lle1
 ---
 
@@ -48,3 +48,7 @@ left: tuner recording, the kernel key still uses the struck note (`synth/render.
 2026-12-26 forum recordings ([forum-threads-26947-26877-24461-24350-hardware](../docs/research/forum-threads-26947-26877-24461-24350-hardware.md) s6): a held sample cello chord on a real Stage 4 is pitched within 1 cent of the core, default and `--sample-pitch fw` alike (three roots, reverberant, not a tuner at A4). The hardware box stays open for a dry take; default flip stays with the owner.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** Tuner comparison of a dry sustained sample at A4; the default flip is done (D1769, accepted 2026-12-27).
+
+## Triage 2026-12-28
+
+Checked against main `7398e4a6`: still open. Left: Tuner check of a dry sustained sample at A4; audit G27 rows still say sample pitch is off (stale, D1769).

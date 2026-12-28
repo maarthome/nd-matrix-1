@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-27T06:00:00Z
-updated_at: 2026-12-27T07:00:00Z
+updated_at: 2026-12-28T18:00:00Z
 parent: ns4-tg1t
 ---
 
@@ -68,3 +68,7 @@ So the LLE stage behaves as position 0 although its frame holds 127.999. Manual 
 Amped Phase Clav, Clean Marimba AT, Wah EP Ondre J, Bubbles Mk I (effects side), Solo n Walk B3 (organ).
 
 Still to run: the factory census with `NS4_LLE_OUTPUT_AA=1` ([lle-output-alias](../docs/research/lle-output-alias.md)).
+
+## Triage 2026-12-28
+
+Checked against main `7398e4a6`: still open. Left: #1951 (causes) is an unmerged draft; side and proof or fix per gap; LP+HP cutoff 0 SHARC trace.

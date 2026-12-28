@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-23T16:00:00Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-28T18:00:00Z
 parent: ns4-9wq1
 ---
 
@@ -30,3 +30,7 @@ Forks and third-party clones (cannot be cleaned).
 2026-12-26 sweep: left: GitHub Support purge request, clone re-sync, completion date in `docs/LEGAL.md`. Owner to drop or reword the Releases box, since the three tags are gone.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner.** GitHub Support purge request, local clone re-sync, completion date in LEGAL.md; the Releases box cannot be met as written. Correction: Context says v0.1.0 to v0.1.2 were moved on origin; the REST tags and releases lists now start at v0.1.4 (up to v0.1.18).
+
+## Triage 2026-12-28
+
+Checked against main `7398e4a6`: still open. Left: GitHub Support purge of old PR refs, clone re-sync, completion date; reword or drop the Releases box.

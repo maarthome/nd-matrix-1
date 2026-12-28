@@ -4,7 +4,7 @@ title: 'Perf: audio block cost toward the PRD budget (TD-14)'
 status: in-progress
 type: task
 created_at: 2026-11-14T20:14:18Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-28T18:00:00Z
 parent: ns4-xc5n
 ---
 
@@ -58,3 +58,7 @@ No box ticked. Measured all 384 factory programs against `main` of 12-23 and mad
 No box ticked. Profiled current `main`; two bit identical changes (#1703 piano kernel, #1722 AVX2 reverb kernels), gains of 0 to 3 % of a block. Left: synth, `piano.rs`, `fx/mod.rs` and organ hot spots, held by open pull requests ([program-block-cost](../docs/research/program-block-cost.md) section 6). The 0.8 ms figure still needs bit-changing options.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Profile and optimise the piano render_frame hot spot bit identically (program-block-cost s6), checking open PRs for overlap first. Full remainder: 1.6 / 2.6 ms needs a re-measure on the original machine and 0.8 ms needs bit changing options the owner must approve; some bit identical hot spots remain. Correction: The W23 note says the hot spots are held by open PRs; #1444, #1706, #1717 and #1723 are merged.
+
+## Triage 2026-12-28
+
+Checked against main `7398e4a6`: still open. Left: Re-measure worst case on the original machine; the 0.8 ms target needs bit changing options (TD-14).

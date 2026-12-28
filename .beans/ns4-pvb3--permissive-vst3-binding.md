@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-23T13:00:00Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-28T18:00:00Z
 parent: ns4-9wq1
 ---
 
@@ -37,3 +37,7 @@ Pinned nih-plug PR #263 head `95034d5` (fork `davemollen/nih-plug`), removing `v
 2026-12-26 sweep: left: the owner's manual VST3 host checklist ([HOST_COMPATIBILITY](../docs/HOST_COMPATIBILITY.md) 7.10); the FL Studio and SoundCraft checks (7.9, 7.11) do not cover it.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner.** Owner runs the manual VST3 host checklist (HOST_COMPATIBILITY 7.10).
+
+## Triage 2026-12-28
+
+Checked against main `7398e4a6`: still open. Left: Owner's manual VST3 host checklist (only headless tests recorded).

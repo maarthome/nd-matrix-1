@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T00:00:00Z
-updated_at: 2026-12-27T00:00:00Z
+updated_at: 2026-12-28T18:00:00Z
 ---
 
 ## Context
@@ -25,3 +25,7 @@ MIDI controllers (PR 1836), pedal menu types (PR 1844).
 
 ## Summary of Changes
 `docs/research/undocumented-panel-functions.md`, `tools/arm_pan_mode.py`.
+
+## Triage 2026-12-28
+
+Checked against main `7398e4a6`: still open. Left: Messages not compared one by one; no pan control in UI or host. CC 40/41/36 are received opt-in (#1877).

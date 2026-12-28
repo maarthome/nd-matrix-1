@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-26T23:30:00Z
-updated_at: 2026-12-27T01:30:00Z
+updated_at: 2026-12-28T18:00:00Z
 ---
 
 **Context**: no tool ran all factory programs under busy, seeded MIDI at several host rates and block sizes.
@@ -25,3 +25,7 @@ updated_at: 2026-12-27T01:30:00Z
 `stress_sweep` (`crates/nord-tools/src/stress/`), `tools/stress_report.py`, [stress-sweep](../docs/research/stress-sweep.md). No crash, NaN, block size dependence, stuck note or audio path allocation in 384 programs.
 
 Left: the program change cuts and clicks (stress-sweep s2.1) needs a design decision before a fix, so no bug PR was opened for it.
+
+## Triage 2026-12-28
+
+Checked against main `7398e4a6`: still open. Left: Program change clicks have no fix; 96 kHz block time unmeasured on a desktop CPU.
