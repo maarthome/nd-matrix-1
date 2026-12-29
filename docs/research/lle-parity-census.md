@@ -275,3 +275,7 @@ target/release/fx_parity_null > W/fxnull.csv
 uv run python tools/lle_parity_census.py collect --work W --out W/lanes.json --fx-csv W/fxnull.csv --checked 2026-12-27 --base 'main @ df9a4ac2'
 # then copy checked, base, note, lanes and fx_null into docs/research/data/lle-parity-census.json
 ```
+
+## Synth rerun of 2026-12-29
+
+[census-synth-2026-12-29](census-synth-2026-12-29.md): the synth-only programs in full sound. Median score 1.52 (2.16 on 2026-12-26), 29 of 115 at 1 or under (10). The largest cause left is the fitted default cutoff path.
