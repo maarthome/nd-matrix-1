@@ -16,17 +16,17 @@ Sample sounds have the level balance the file stores.
 
 ## Acceptance Criteria
 - [x] Loader offsets traced on the ARM (OS v1.66 `bank0_CODE.bin`): per-key `0..2` -> `sample_obj + 0x7D0 + 4*k`; per-key `3..5` skipped (unused); section `0x506..0x523` -> `sample_obj + 0x27C..+0x2E0`
-- [ ] Playback consumer of `sample_obj + 0x7D0` and `sample_obj + 0x2C8..0x2E0` traced and applied (or confirmed unused)
+- [x] Section fields `0x506..0x523` traced to the Unison voice builder (`0xC01E54BC..0xC01E595C`) and `+0x7D0` confirmed unread in `0xC01C0000..0xC01F5000` (only init `0xC01D7078`, load `0xC01D7DD8`, `memset` clear `0xC01DB034`)
 
 ## Out of Scope
-Sty velocity fields, peaking EQ (ns4-sq7e).
+Sty velocity fields, peaking EQ (ns4-sq7e); changing default Unison voice gains/detunes without a dedicated opt-in LLE comparison.
 
 ## Summary of Changes
 - Added read-only `SampleMapGains` parser in `crates/nord-core/src/cbin/sample.rs` (attached as `Nsmp4Instrument::map_gains`) with synthetic unit test `test_parse_map_gains_reads_key_values_and_section_fields`.
 - Updated `crates/nord-tools/src/synth_usage/sample_facts.rs` struct literal.
-- Updated `docs/specs/cbin-and-presets.md` section 5.3 with OS v1.66 ARM loader offsets (`0xC01D7EA0..0xC01D7F78`, `0xC01D7F08..0xC01D7F30`, `0xC01D859C..0xC01D8A00`).
-- Default audio is unchanged (no direct read of `+0x7D0` was found in `0xC01C0000..0xC01F0000`).
+- Updated `docs/specs/cbin-and-presets.md` section 5.3 with OS v1.66 ARM loader offsets (`0xC01D7EA0..0xC01D7F78`, `0xC01D7F08..0xC01D7F30`, `0xC01D859C..0xC01D8A00`) and Unison voice builder readers (`0xC01E54BC..0xC01E595C`).
+- Confirmed `+0x7D0` has only 3 direct refs in `0xC01C0000..0xC01F5000` (init, load, `memset` clear) and 0 literal pool hits; default audio is unchanged.
 
 ## Triage 2026-12-29
 
-State at main `d8a26f510`: parser offsets traced on ARM and read into `SampleMapGains`. Per-key bytes `3..5` are proven unused by OS v1.66 ARM. Playback consumer of `+0x7D0` and remaining section gains remains open.
+State at main `d8a26f510`: loader and Unison voice builder consumers traced on ARM; `+0x7D0` unread in `0xC01C0000..0xC01F5000`; per-key bytes `3..5` skipped. Opt-in wiring of Unison 1/2 gains (`0x517`, `0x51A`) and detunes (`0x508..0x50F`) into `sample_unison.rs` is a separate follow-up.

@@ -126,15 +126,17 @@ pub struct SampleMapGains {
     pub header_q20: u32,
     /// Per-key signed 24-bit BE values at `6 + 10 * k + 0..3` (unity `0x100000`).
     /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D7EA0..0xC01D7F78` -> `sample_obj + 0x7D0 + 4 * k`).
-    /// Audio effect: ASSUMED (no direct read of `+0x7D0` found in `0xC01C0000..0xC01F0000`).
+    /// Only 3 direct refs exist in `0xC01C0000..0xC01F5000` (init `0xC01D7078`, load `0xC01D7DD8`,
+    /// `memset` clear `0xC01DB034`) and 0 literal pool hits; no read found in sample playback.
     pub key_gains_q20: [i32; 128],
-    /// Byte at `0x506`, clamped to `0` or `1` -> `sample_obj + 0x27C`.
+    /// Byte at `0x506`, clamped to `0` or `1` -> `sample_obj + 0x27C` (Unison mode at `0xC01E54E8`).
     /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D85C8..0xC01D85DC`).
     pub section_flag_506: u8,
-    /// Signed byte at `0x507` -> `sample_obj + 0x2A0`.
+    /// Signed byte at `0x507` -> `sample_obj + 0x2A0` (threshold key checked at `0xC01E55CC` when `0x523 != 0`).
     /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D8604..0xC01D8610`).
     pub section_507: i8,
-    /// Four `u16 BE` words at `0x508..0x510` -> `sample_obj + 0x2A2, 0x2A4, 0x2A6, 0x28E`.
+    /// Four `u16 BE` words at `0x508..0x510` -> `sample_obj + 0x2A2, 0x2A4, 0x2A6, 0x28E`
+    /// (Unison 1/2/3 detune words read at `0xC01E5534`, `0xC01E5554`, `0xC01E58DC`, `0xC01E5934`).
     /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D8614..0xC01D8648`).
     pub section_508: [u16; 4],
     /// Three signed bytes at `0x513..0x516` -> `sample_obj + 0x2C0..0x2C2`.
@@ -143,11 +145,12 @@ pub struct SampleMapGains {
     /// Signed byte at `0x516` -> `sample_obj + 0x290`.
     /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D8880..0xC01D8888`).
     pub section_516: i8,
-    /// Four `u24 BE` Q20 gains at `0x517..0x523` -> `f64` at `sample_obj + 0x2C8, 0x2D0, 0x2D8, 0x2E0`.
+    /// Four `u24 BE` Q20 gains at `0x517..0x523` -> `f64` at `sample_obj + 0x2C8, 0x2D0, 0x2D8, 0x2E0`
+    /// (Unison 1/2/3 voice gains read at `0xC01E5528`, `0xC01E5928`, `0xC01E58D0`).
     /// `section_gains_q20[2]` (`0x51D`) is the Unison setting-3 centre gain (`sample_unison.rs`).
     /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D888C..0xC01D89D0`).
     pub section_gains_q20: [u32; 4],
-    /// Byte at `0x523` -> `sample_obj + 0x288`.
+    /// Byte at `0x523` -> `sample_obj + 0x288` (enables the `0x507` threshold check at `0xC01E54BC`).
     /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D89F8..0xC01D8A00`).
     pub section_523: u8,
 }
