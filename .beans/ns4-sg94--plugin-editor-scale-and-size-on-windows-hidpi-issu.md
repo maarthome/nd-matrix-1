@@ -4,7 +4,7 @@ title: Plugin editor scale and size on Windows HiDPI (issue 994)
 status: in-progress
 type: bug
 created_at: 2026-12-22T00:00:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -37,6 +37,6 @@ Linux scale detection, host-driven resizing.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Check on Windows in Ableton Live (auto-scale on and off) and Sandyne.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `6706b85e`: still open. Left: Retest in Ableton Live and Sandyne on Windows (issue 994 open; #1923 is merged).
+State at main `48c07c6b`: blocked: owner. Windows check in Ableton Live and Sandyne (issue 994).

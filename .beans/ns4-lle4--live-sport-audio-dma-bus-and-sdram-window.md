@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-23T21:40:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -88,6 +88,6 @@ Still open: the `ns4-36hw` peripheral gaps (D373 added opt-in core-alias window 
 
 2026-12-27 (later): the level offset is mostly the unit of the LLE host WAV (6.02 dB); the piano is 0.4 to 0.7 dB under native at keys 48 to 84 ([lle-piano-pitch-level](../docs/research/lle-piano-pitch-level.md) s1.1). With the factory library served as flash the load op still does not run (s2.1), and the SMP interrupt stalls on that boot. The piano box stays open on the firmware load.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: SMP piano from the firmware loaded library (OQ49); 36hw gaps.
+State at main `48c07c6b`: partial. 36hw gaps and SMP piano from the firmware loaded library (OQ49).

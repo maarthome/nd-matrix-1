@@ -4,7 +4,7 @@ title: 'Phase 6b B2: control inventory data from manual ch. 3-9'
 status: in-progress
 type: task
 created_at: 2026-11-12T21:36:07Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-xc5n
 blocked_by:
     - ns4-7ky2
@@ -40,6 +40,6 @@ Every Nord Stage 4 front-panel control from the manual exists in the emulator wi
 
 2026-12-26 sweep: left: a recorded per-section and per-kind count check against the panel photo. The layout places most ids from photo crops ([control-inventory](../docs/specs/control-inventory.md) s7, 13 ids still `ESTIMATED`), but s5 still says only the headline counts were checked.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: FILTER ON has no inventory entry; LED counts not compared.
+State at main `48c07c6b`: partial. FILTER ON inventory entry and LED comparison.

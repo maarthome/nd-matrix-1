@@ -5,7 +5,7 @@ status: in-progress
 type: bug
 priority: high
 created_at: 2026-12-26T09:00:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -33,6 +33,6 @@ Time 0 is a grid point for Gate patterns (default, `--legacy-gate-pattern-start`
 
 2026-12-27 ([boxxx-kick-layer-b](../docs/research/boxxx-kick-layer-b.md)): layer B level is the BandPass cutoff law (closed by `--synth-fw-cutoff`). The kick reads 40.1 Hz native against 41.7 Hz in the LLE: ring frequency of the Ladder24 stage (pole reading ASSUMED). New: the native ladder ring also dies far slower (+7 to +25 dB over 250 ms), filter off agrees. Rhythm still matches (correlation 0.94 for A:29, 0.89 for A:17). No default changed. Left: power-on against program load, and the ladder loop itself.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Power on vs program load order; cause of the Ladder24 ring and of the A:29 layer A kick pitch.
+State at main `48c07c6b`: partial. Power on vs program load order; Ladder24 ring decay and pitch.

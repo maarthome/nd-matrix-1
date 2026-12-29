@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T17:00:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-mnga
 ---
 
@@ -42,6 +42,6 @@ Remaining rows:
 | `M10-17` | Mod envelope Release: PR #1887 |
 | `M10-26` | No widget assigns a morph depth: Program chapter |
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: M09-03/07, M10-04, M10-07 to 10, M10-26 partial. Re-verify M10-15/16/17, which look done on main (#1887, #1895, #1903).
+State at main `48c07c6b`: partial. M09 and M10 rows partial; M10-15/16/17 look stale.

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-23T21:40:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -58,6 +58,6 @@ Criterion 2: presets and ISR jobs now exist for all eight cores, each measured o
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Per-core latency, p99 and CPU use need a quiet host with 8 or more physical cores.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Per core latency, p99 and CPU on a quiet host with 8 or more physical cores.
+State at main `48c07c6b`: blocked: hardware or recording. Per core latency and CPU on a quiet host with 8 or more cores.

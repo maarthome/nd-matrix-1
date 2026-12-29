@@ -4,7 +4,7 @@ title: 'Tools: UP2 reference oracle (NCW decoder, WAV catalog, NKI script/zone p
 status: in-progress
 type: task
 created_at: 2026-11-14T21:09:02Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -39,6 +39,6 @@ Decrypting `.nkx` or protected libraries; redistributing samples or derived thir
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Group envelope, filter, effect and IR records need the owner's private .nki files.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Group envelopes, filters, effect values and IR references not parsed.
+State at main `48c07c6b`: blocked: owner. NKI envelopes, filters, effects and IR references need the private .nki files.

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-21T00:00:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -39,6 +39,6 @@ New `crates/nord-core/src/level_chain.rs` (10 tests), `engine/tests_level_chain.
 
 2026-12-26 forum recordings ([forum-threads-26947-26877-24461-24350-hardware](../docs/research/forum-threads-26947-26877-24461-24350-hardware.md) s3.4, s4): relative level only. Jesus layers agree within about 3 dB; in "I can't dance" the Wurlitzer is about 8 dB weaker against the synth in the core (candidate, velocity fitted). Organ against piano could not be measured. Left: unchanged.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: LLE drawbar balance and other organ residuals, key click (owner listening), hardware clips at a known fader (OQ86).
+State at main `48c07c6b`: blocked: hardware or recording. Hardware clips at a known fader (OQ86); organ residuals against the LLE.

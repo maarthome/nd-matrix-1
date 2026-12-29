@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -44,6 +44,6 @@ Changing HLE engines. Queue sizing of the real-time producer (`consumer.rs:90`).
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner.** Owner accepts or rejects D268 (default tick budget).
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Owner decision on D268 (tick budget still Legacy).
+State at main `48c07c6b`: blocked: owner. Default tick budget (D268 proposed).

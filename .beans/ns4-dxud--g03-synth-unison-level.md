@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: low
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -50,6 +50,6 @@ None yet: audit entry only. Related: `docs/research/synth-unison-level.md`.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Measure the SHAPE triangle, MULTI and SUPER rows against the LLE with the D1314a unison level on, and record whether a refit is still needed. Full remainder: Hardware recording of Unison 0 to 3, plus the row refit that box 4 names and has no record.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Hardware recording; record the SHAPE triangle / MULTI / SUPER refit; synth-engine.md does not say the weights are default.
+State at main `48c07c6b`: partial. Record the SHAPE triangle, MULTI and SUPER row refit; hardware box.

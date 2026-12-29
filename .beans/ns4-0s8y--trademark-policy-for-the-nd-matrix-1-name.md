@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: low
 created_at: 2026-11-23T16:00:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-9wq1
 ---
 
@@ -30,6 +30,6 @@ Drafted `TRADEMARKS.md` (forks rename, descriptive use fine, vendor names descri
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner.** Owner decides whether to register the name.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Owner decides on name registration (TRADEMARKS.md is in).
+State at main `48c07c6b`: blocked: owner. Decide on name registration.

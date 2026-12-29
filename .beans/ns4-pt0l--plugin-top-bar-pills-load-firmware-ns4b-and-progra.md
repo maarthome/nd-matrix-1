@@ -4,7 +4,7 @@ title: 'Plugin: top bar pills load firmware, .ns4b and programs'
 status: in-progress
 type: task
 created_at: 2026-11-22T10:00:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-xc5n
 ---
 
@@ -36,6 +36,6 @@ New `loader.rs`, `program_hold.rs`, `core_sync.rs`, `wave_tables.rs` in `crates/
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Load check by hand in Reaper and Bitwig.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Load check in Reaper and Bitwig.
+State at main `48c07c6b`: blocked: owner. Load check by hand in Reaper and Bitwig.

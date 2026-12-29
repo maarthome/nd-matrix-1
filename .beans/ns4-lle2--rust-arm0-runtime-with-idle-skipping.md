@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-23T21:40:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -53,6 +53,6 @@ Wiring live GUI controls (`ns4-lle6`); multi-chip SHARC audio routing (`ns4-lle4
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner.** Every tick under 1 ms is not met; needs a quiet host, or the owner closes the bean and keeps the gate in ns4-arm-sb G3.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Heavy tick gate (every tick under 1 ms) not met, or the owner closes it and keeps the gate in arm-sb G3.
+State at main `48c07c6b`: blocked: owner. Heavy tick under 1 ms not met: owner may move the gate to arm-sb G3.

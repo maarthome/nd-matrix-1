@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -46,6 +46,6 @@ None yet: audit entry only. Related: `ns4-jc3j`, `docs/research/synth-unison-lev
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** Unison 0 to 3 recording on Super Saw and a SHAPE wave; public hunts found none, so the owner could close the box under its 'recorded as not available' clause.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Unison 0 to 3 hardware recording, or owner accepts "not available".
+State at main `48c07c6b`: blocked: hardware or recording. Unison 0 to 3 recording, or the owner accepts "not available".

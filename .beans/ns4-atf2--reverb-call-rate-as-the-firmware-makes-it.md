@@ -4,7 +4,7 @@ title: 'Run the firmware reverb at the firmware call rate'
 status: in-progress
 type: bug
 created_at: 2026-12-26T18:00:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -26,6 +26,6 @@ Reverb pre-delay and tail as the firmware plays them (OQ21b).
 
 See [reverb-call-rate](../docs/research/reverb-call-rate.md) and D1725. Left: a piano oracle (`ns4-fsp1`), then judge the piano routine.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: First echo not measured; piano routine not judged and still opt-in (ns4-fsp1 is archived, so that blocker may be gone).
+State at main `48c07c6b`: partial. First echo not measured; piano routine still opt-in (ns4-fsp1 no longer blocks).

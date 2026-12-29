@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -49,6 +49,6 @@ left: tuner recording, the kernel key still uses the struck note (`synth/render.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** Tuner comparison of a dry sustained sample at A4; the default flip is done (D1769, accepted 2026-12-27).
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Tuner check of a dry sustained sample at A4; audit G27 rows still say sample pitch is off (stale, D1769).
+State at main `48c07c6b`: blocked: hardware or recording. Tuner check of a dry sample, or the owner accepts "not available".

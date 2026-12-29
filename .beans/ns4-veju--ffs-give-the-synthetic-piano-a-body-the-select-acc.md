@@ -4,7 +4,7 @@ title: 'FFS: give the synthetic piano a body the select accepts, find the pairs 
 status: in-progress
 type: task
 created_at: 2026-12-07T21:23:49Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 **Context**
@@ -36,6 +36,6 @@ Second pass (ffs-mount.md s7): opt-in `SysBus::watch_reads`; managers are never 
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Using a factory piano mounted in the FFS image, find what runs load op 0xC00C0444 or fills the stroke map and channel count (ffs-mount s10.6). Full remainder: First SMP audio and (page, position) pairs of the firmware path, and what runs the load op.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: First SMP audio from the firmware select path; caller of load op 0xC00C0444 unknown.
+State at main `48c07c6b`: partial. First SMP audio from the firmware select path; caller of load op 0xC00C0444.

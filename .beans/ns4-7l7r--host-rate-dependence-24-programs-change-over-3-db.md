@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-18T22:05:12Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-4qrk
 ---
 
@@ -34,6 +34,6 @@ parent: ns4-4qrk
 
 2026-12-26 (D1731): the opt-in `--synth-ladder-oversample` brings the last 44.1 kHz program inside (ScissorSplit Whl -1.20 dB); it stays off because the response steps at the threshold. The 44.1 kHz re-run covered the 165 programs with a synth part; only synth filter code changed.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: One program (ScissorSplit Whl, 44.1 kHz) still over 3 dB by default.
+State at main `48c07c6b`: open PR #1995. ScissorSplit Whl at 44.1 kHz stays over 3 dB by default; #1995 does not close that box.

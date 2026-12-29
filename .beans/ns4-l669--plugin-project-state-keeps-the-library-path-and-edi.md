@@ -4,7 +4,7 @@ title: 'Plugin: the host project keeps the library path and the edits over the p
 status: in-progress
 type: task
 created_at: 2026-11-28T14:00:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -32,6 +32,6 @@ A host project is self-contained: it reopens with its library, program and edits
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Retest in Logic Pro 11 / AUv2 on macOS.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Logic Pro 11 AUv2 retest of state and firmware path after the reporter's 12-17 comment.
+State at main `48c07c6b`: partial. Reporter confirmed v0.1.19 in Logic on 12-27; the named version and restored edits are not confirmed.

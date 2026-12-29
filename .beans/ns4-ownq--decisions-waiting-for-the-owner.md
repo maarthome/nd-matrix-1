@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-27T03:30:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -31,6 +31,6 @@ Anything a session can settle from firmware, LLE or recordings at hand.
 
 ## Summary of Changes
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `6706b85e`: still open. Left: osc-stage-rate default, D1761 confirmation, Apple account and secrets, .npdl file, recordings, legal and naming, CrossCore runs. v0.1.20 is published with 19 assets.
+State at main `48c07c6b`: blocked: owner. osc-stage-rate, D1761, Apple account, .npdl file, recordings, legal and naming, CrossCore runs.

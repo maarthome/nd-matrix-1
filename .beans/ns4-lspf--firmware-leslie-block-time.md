@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-24T00:00:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -33,6 +33,6 @@ Cold memory fallbacks of the typed port out of line, float-register flush, `ns4 
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Profile the organ-leslie preset on current main and cut the largest remaining cost with bit-identical output. Full remainder: The 0.8 ms per 128 frame preset budget is not met.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: 0.8 ms preset budget (organ Leslie 0.82 ms auto, 1.16 ms paced).
+State at main `48c07c6b`: partial. 0.8 ms preset budget not met.

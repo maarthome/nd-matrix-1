@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T19:30:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -37,6 +37,6 @@ New `crates/nord-sharc/src/audio_clock.rs` (10 tests), `tools/audio_clock.py` (9
 
 2026-12-27: read the SPI1 users (`tools/arm_spi_users.py`, `audio_clock.py bus`, both OS versions). Criterion 7 split: the read is done, the tag stays `ASSUMED` (D1888). Left: the oscillator and the converter ratio, which need hardware.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Oscillator and MCLK/fs need hardware (D1888, OQ45).
+State at main `48c07c6b`: blocked: hardware or recording. Oscillator and MCLK/fs (D1888, OQ45).

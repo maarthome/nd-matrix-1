@@ -4,7 +4,7 @@ title: 'Phase 6b B13: performance and host verification'
 status: in-progress
 type: task
 created_at: 2026-11-12T21:36:11Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-xc5n
 blocked_by:
     - ns4-hud1
@@ -50,6 +50,6 @@ Every Nord Stage 4 front-panel control from the manual exists in the emulator wi
 
 2026-12-26 sweep: left: GPU frame time at 2x on the reference machine, a 60 Hz cap for input-driven frames ([HOST_COMPATIBILITY](../docs/HOST_COMPATIBILITY.md) 7.12), and the Reaper and Bitwig smoke test.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: GPU frame time at 2x on the reference machine; Reaper and Bitwig smoke test (hud1).
+State at main `48c07c6b`: blocked: hardware or recording. GPU frame time at 2x on the reference machine; Reaper and Bitwig smoke test.

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T12:00:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-mnga
 ---
 
@@ -63,6 +63,6 @@ Close the manual audit gaps (epic `ns4-mnga`).
 | M38-01, M38-04, M44-03, M45-11 | Program file storage of settings: with chapter 11 and bean `ns4-fg14` |
 | M45-01 to M45-07 | Organize mode: library operations exist, the app has no screen for them |
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Split page, Store locations, Live, Organize, morph assign rows. M40-27 is now tested.
+State at main `48c07c6b`: partial. M38 to M45 rows: morph assign, Split page, Store locations, Live, Organize.

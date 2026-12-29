@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -55,6 +55,6 @@ Audio equality with a hardware clip. Velocity curves. OLED and LED telemetry. Pa
 - Criterion 3: kept, with the difference measured ([keybed-pru1](../docs/research/keybed-pru1.md) s6).
 - Open: OQ52 (real key timings, 96 kHz scan event, release law, 88 keys).
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: 8 key word difference not decoded; OQ52 hardware items.
+State at main `48c07c6b`: partial. Eight key DSP words differ from the capture; OQ52.

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-23T21:40:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 blocked_by:
     - ns4-lle6
@@ -41,6 +41,6 @@ Added `nord_core::engine_status` (lenient read of env and saved value, effective
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner.** D2/D119 decision (D246 proposed) and DAW stability check; the backend is also far from real time. Correction: 'LleBackend::probe is still a stub' is true only for nord-core; the plugin has a real backend behind feature lle (lle_bridge/live_engine.rs).
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: DAW stability check and the owner's D2/D119 decision (D246 proposed).
+State at main `48c07c6b`: blocked: owner. D2 and D119 decision (D246 proposed); real time stability not verified.

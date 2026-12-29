@@ -4,7 +4,7 @@ title: 'GUI: LED and panel state must match the real unit for the same program (
 status: in-progress
 type: task
 created_at: 2026-11-15T05:53:23Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -40,6 +40,6 @@ LED spacing, rotary layout, model LED order (branch `fix/led-spacing-rotary-orde
 
 2026-12-26 sweep: left: Piano TIMBRE Off against SOFT, UNISON / DYN COMP lit points, SUSTPED / PSTICK per layer and the stored focus bits are still listed as open in [visual-style-and-panel](../docs/specs/visual-style-and-panel.md) 4.2a. Owner: rescope to the Modern UI.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: TIMBRE Off vs SOFT, UNISON and DYN COMP LEDs, per layer SUSTPED and PSTICK (spec 4.2a).
+State at main `48c07c6b`: partial. TIMBRE Off vs SOFT, UNISON and DYN COMP LEDs, per layer SUSTPED and PSTICK.

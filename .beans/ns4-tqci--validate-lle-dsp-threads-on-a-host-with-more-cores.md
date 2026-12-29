@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-24T11:55:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -31,6 +31,6 @@ Real time. Splitting the PNO core 1 window dependency.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Timing matrix and verdict need a dedicated, unloaded host with 8 or more physical cores (cloud container has 4).
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Timing matrix on a dedicated host; verdict in the spec and D1469.
+State at main `48c07c6b`: blocked: owner. Timing matrix on a quiet host with 8 or more cores.

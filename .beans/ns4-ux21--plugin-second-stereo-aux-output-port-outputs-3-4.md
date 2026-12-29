@@ -4,7 +4,7 @@ title: 'Plugin: second stereo aux output port (outputs 3-4)'
 status: in-progress
 type: task
 created_at: 2026-11-14T20:47:51Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-xc5n
 ---
 
@@ -37,6 +37,6 @@ Use the engine's Output menu in a DAW: send a source to a second stereo track, a
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Layout selection, aux routing and outputs 3-4 audio checked in a DAW.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: DAW check of the layout and outputs 3-4.
+State at main `48c07c6b`: open PR #1970. REAPER check of the aux output recorded.

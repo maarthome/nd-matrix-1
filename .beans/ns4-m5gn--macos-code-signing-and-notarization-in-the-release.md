@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T00:00:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -31,6 +31,6 @@ Windows Authenticode; updater signature verification (TD-36); tags or releases.
 
 `tools/macos_sign.py`, hooks in `tools/release_installers.py`, steps in `release.yml`, `docs/RELEASING.md`.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Owner sets the signing secrets and verifies a dry run on a Mac; v0.1.19 is unsigned.
+State at main `48c07c6b`: blocked: owner. Apple secrets and a verified dry run on a Mac.

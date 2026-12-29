@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: high
 created_at: 2026-12-27T03:30:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -27,6 +27,6 @@ A redesign. Copying art from other plugins.
 
 ## Summary of Changes
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `6706b85e`: still open. Left: Theme tokens (literal sizes remain); image snapshot tests (#1833 uses text snapshots instead, no decision records that); owner confirmation of the before and after crops of #1833.
+State at main `48c07c6b`: partial. Theme tokens, image snapshots, owner sign off (#1973 and #1954 cover parts).

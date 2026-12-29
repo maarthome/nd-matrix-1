@@ -4,7 +4,7 @@ title: 'ARM0: defer an interrupt injected while IRQs are masked'
 status: in-progress
 type: task
 created_at: 2026-12-24T05:05:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -32,6 +32,6 @@ Left open: the default (owner's call), then re-deriving the pins and making `irq
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner.** Box 3 waits for the owner to flip deferral on (D1549, still proposed).
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Owner flips the deferral on (D1549 proposed).
+State at main `48c07c6b`: blocked: owner. Turn interrupt deferral on (D1549 proposed).

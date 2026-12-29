@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: low
 created_at: 2026-12-18T22:05:14Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-4qrk
 ---
 
@@ -31,6 +31,6 @@ No code defect: 78 and 67 programs are a deliberate level change; both flags fai
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Needs the 16-clip guard re-run with the local Part A video (then flip or retire) or a new hardware clip.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: A hardware clip that separates the two flags, or retire them.
+State at main `48c07c6b`: blocked: hardware or recording. A clip that separates the two flags, or retire them.

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-23T21:40:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 blocked_by:
     - ns4-lle2
@@ -59,6 +59,6 @@ The summary above is stale on two points: the outputs are no longer all silent, 
 - v1.66, all chips, default tiers: 0 allocator calls over 102,400 frames (about 5,100 per 5,120 before), same digest ([lle-live-backend](../docs/research/lle-live-backend.md) s2).
 - Criterion 2 stays unticked. Known to allocate: the superblock ARM tier (about 9,000 calls per 5,120 frames, the plugin's live engine uses it); more than 64 new ARM code pages after the boot; `Arm0::tick` when it formats and prints a fault warning (that is also I/O). Not measured with real images: native ARM tier, uop DSP tier, opt-in routes (firmware routing, SMP refill, return feeds, logs), DSP threads, new guest memory pages, queues growing past their earlier peak, panel events.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Full return path and real SMP refill; allocation free process_block in all tiers.
+State at main `48c07c6b`: partial. Full return path, SMP refill, allocation free process_block in every tier.

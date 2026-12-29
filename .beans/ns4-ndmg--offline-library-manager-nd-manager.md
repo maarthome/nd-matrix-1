@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-03T03:05:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 
@@ -36,6 +36,6 @@ New crate `crates/nord-manager` (`library.rs`, `plan.rs`, `save.rs`, `bundle.rs`
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** Restore a saved backup on the keyboard (ns4-ktpw).
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Children ktpw and 3l0e.
+State at main `48c07c6b`: blocked: hardware or recording. Keyboard restore (ktpw) and 3l0e.

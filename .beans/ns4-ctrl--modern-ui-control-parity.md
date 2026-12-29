@@ -4,7 +4,7 @@ title: Every hardware control in the Modern UI
 status: in-progress
 type: epic
 created_at: 2026-12-27T02:00:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-xc5n
 ---
 
@@ -33,6 +33,6 @@ Rear panel jacks, vendor art, the 14 inch layout (#1779).
 
 ## Summary of Changes
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `6706b85e`: still open. Left: control-baseline.txt still has 128 entries (Synth, Piano, Program/Split/Morph, menus, gaps); #1833 (alignment) is merged.
+State at main `48c07c6b`: partial. control-baseline.txt still has 128 entries.

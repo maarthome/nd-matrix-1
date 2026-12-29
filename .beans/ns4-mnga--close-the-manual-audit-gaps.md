@@ -5,7 +5,7 @@ status: todo
 type: epic
 priority: high
 created_at: 2026-12-27T03:30:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -52,6 +52,6 @@ Next steps:
 
 Commands: run "Checks before pushing" in `AGENTS.md`. Give each worktree its own `CARGO_TARGET_DIR` and log files; shared ones served stale binaries and mixed logs. Rows left: `python3 tools/check_manual_features.py`.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `6706b85e`: still open. Left: Eleven child beans open (m65q, mfxg, mgmd, mgst, mint, mn11, movw, orgn, pg7m, pn5a, xtrn). #1909 and #1922 are merged.
+State at main `48c07c6b`: partial. Epic: all 11 manual children open.

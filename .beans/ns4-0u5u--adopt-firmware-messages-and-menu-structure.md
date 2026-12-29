@@ -4,7 +4,7 @@ title: Adopt firmware messages and menu structure
 status: in-progress
 type: task
 created_at: 2026-11-14T04:01:14Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-xc5n
 ---
 
@@ -42,6 +42,6 @@ Still open in this bean: the Output / MIDI menu page structure (third criterion)
 
 2026-12-27 (post-merge review of #1788): Paste and Swap showed the source's KB zone, Aux KB, SUSTPED and PSTICK on the destination while the engine kept the destination's. The panel now leaves them alone; moving them with the layer would be an engine change (`engine/clipboard.rs`).
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Criterion 3: per source Output/MIDI items with Global or Per Program were not adopted and no decision records that.
+State at main `48c07c6b`: partial. Criterion 3: per source Global and Per Program items, explained in the midi spec, no decision file.

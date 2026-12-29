@@ -4,7 +4,7 @@ title: Arp gate lengths on the firmware slot grid (E = 2/3 step, plain arp stacc
 status: in-progress
 type: task
 created_at: 2026-11-15T01:17:10Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-xc5n
 ---
 
@@ -42,6 +42,6 @@ Step length and rate table (done in ns4-rwhu); Master Clock sync.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** Needs a hardware clip of an arp note against its step.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Hardware clip of an arp note against its step (OQ32).
+State at main `48c07c6b`: blocked: hardware or recording. Hardware clip of an arp note (OQ32).

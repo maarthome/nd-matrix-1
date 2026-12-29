@@ -25,6 +25,6 @@ Probes P4c and P6b, research note update, D372.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** Peek-port fetch timing needs silicon; the simulator could not measure it.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Peek port fetch timing (silicon or ARM trace).
+State at main `48c07c6b`: blocked: hardware or recording. Peek port fetch timing.

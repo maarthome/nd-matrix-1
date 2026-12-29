@@ -4,7 +4,7 @@ title: Validate the default flips against the LLE
 status: in-progress
 type: task
 created_at: 2026-12-24T17:00:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -29,6 +29,6 @@ Changing a constant or a default.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner.** Owner decides on the Osc Ctrl pair and settled rates; the PR 1511 pitch defect needs that forum program file.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Owner decision on the Osc Ctrl pair and settled rates; #1511 pitch report needs that program file.
+State at main `48c07c6b`: blocked: owner. Osc Ctrl pair and settled rates (#1949 covers only the rates); #1511 needs the program file.

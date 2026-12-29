@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T00:30:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -25,6 +25,6 @@ Tags outside the three folders.
 ## Summary of Changes
 Research note with one row per tag; draft PRs per area.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Some held wording from the verified-recheck branches is not applied (synth-engine.md, organ-engine.md, synth/voice_pool.rs).
+State at main `48c07c6b`: partial. Held wording from the verified-recheck branches not applied.

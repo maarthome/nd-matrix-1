@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -46,6 +46,6 @@ None yet: audit entry only. Related: `ns4-jfym`, `docs/research/synth-filter-typ
 
 2026-12-27 (D1743): both laws stay opt-in. The clip loss is explained, not proven, by velocity, mod wheel and aftertouch the harness assumes ([synth-filter-clip-gap](../docs/research/synth-filter-clip-gap.md)).
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Replace the fitted factors and flip the default (D1712, D1743 keep opt-in), then spec and audit.
+State at main `48c07c6b`: blocked: owner. Flip of the fitted cutoff factors is held (D1712, D1743).

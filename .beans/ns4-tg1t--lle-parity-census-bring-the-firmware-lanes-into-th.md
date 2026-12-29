@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: high
 created_at: 2026-12-20T13:35:06Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 **Context**: [docs/research/lle-parity-census.md](docs/research/lle-parity-census.md) (2026-12-20) measures, per engine lane and FX slot, whether the LLE (the firmware's ARM and SHARC images, `crates/nord-lle`) produces audio for a held key, whether the native core is compared with it, and by how many dB and which bands they differ. Of 11 lanes run, 6 sound at the LLE host (organ B3, Vox only with the opt-in stand-ins, Farfisa, Pipe, piano on the SMP bus tap stand-in, sample layer A), 5 do not (3 synth programs, 2 sample B/C programs).
@@ -33,6 +33,6 @@ updated_at: 2026-12-28T18:00:00Z
 
 2026-12-27 rerun (`main` @ `df9a4ac2`): both censuses rerun and re-dated ([audio-remaining](../docs/research/audio-remaining.md) s6, [lle-parity-census](../docs/research/lle-parity-census.md), `lle-parity-census.json`): 107 of 384 inside the threshold, 37 large gaps. Box 3 stays unticked only because `ns4-pw29`, opened the same day, has not landed; rerun again after it if it changes a render.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `6706b85e`: still open. Left: child ns4-pw29 (ns4-g18t is completed, the census rerun #1950 is merged), then rerun the census if pw29 changes a render.
+State at main `48c07c6b`: partial. Epic: pw29 and tlrg open, then rerun the census.

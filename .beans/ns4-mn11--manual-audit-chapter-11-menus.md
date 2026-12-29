@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T12:00:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-mnga
 ---
 
@@ -58,6 +58,6 @@ Device USB communication (M64-13), MIDI chapter p.54-56, synth chapter, hardware
 - "BUSES INACTIVE" on the bus card in Global mode.
 - Matrix rows of pages 57-64 refreshed; OQ108 added.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Program file storage of settings (M57-04, M58-02/14, M59-03, OQ108) and other listed rows.
+State at main `48c07c6b`: open PR #1974. #1974, #1967, #1978 cover program file storage; Program Levels offset and other rows remain.

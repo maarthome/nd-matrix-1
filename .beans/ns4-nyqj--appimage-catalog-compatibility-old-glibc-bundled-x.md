@@ -4,7 +4,7 @@ title: 'AppImage catalog compatibility: old glibc, bundled xkbcommon, catalog fi
 status: in-progress
 type: task
 created_at: 2026-11-24T23:30:12Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-9wq1
 ---
 
@@ -36,6 +36,6 @@ See D248 in `docs/DECISIONS.md`: `tools/release_bundle_libs.py` (new), `tools/re
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner.** Owner comments /retest on appimage.github.io PR 12432.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Owner comments /retest on appimage.github.io PR 12432 (not checked from here).
+State at main `48c07c6b`: blocked: owner. Comment /retest on appimage.github.io PR 12432.

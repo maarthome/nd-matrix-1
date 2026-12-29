@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-19T12:00:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -42,6 +42,6 @@ Split / routing, Synth / FX work and the Modern UI layer focus (other sessions).
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Wire the Modern UI LIVE chip and eight slots to the existing LiveSlots model per manual p.13 and p.44 (item 10). Full remainder: Items 9 and 10 (Modern UI Cancel/Store audition and Live Mode) and the hardware parts of 11. Correction: 'Open PR #1427 changes modern_ui' is false: #1427 was closed unmerged on 2026-12-26.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Items 9 and 10 (LIVE chip disabled, OQ66) and 11 (KBS Off/On and tempo range, OQ65).
+State at main `48c07c6b`: partial. LIVE chip (OQ66), KBS Off/On and tempo range (OQ65).

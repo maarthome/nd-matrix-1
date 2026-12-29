@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-27T18:30:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -39,6 +39,6 @@ Owner actions (signing secrets, listening decisions, manual DAW and MIDI checks)
 
 ## Summary of Changes
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `6706b85e`: still open. Left: Most items open. b3 branch: #1883 says it landed the fix (branch still 2 commits ahead by SHA, contents not diffed). The census rerun (#1950) is merged.
+State at main `48c07c6b`: partial. No item ticked.

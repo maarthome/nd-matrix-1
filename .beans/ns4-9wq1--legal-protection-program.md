@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: normal
 created_at: 2026-11-23T16:00:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -61,6 +61,6 @@ In progress.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Umbrella: waits on its children.** Waits on nyqj, vt4r, 6fbu, u8o2, eh57, pvb3 and the deferred 4qmh, 0s8y, ns2j.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Open children: 0s8y, 4qmh, 6fbu, eh57, ns2j, nyqj, pvb3, vt4r; also u8o2.
+State at main `48c07c6b`: partial. Epic: 0s8y, 4qmh, 6fbu, eh57, ns2j, nyqj, pvb3, vt4r, u8o2 open.

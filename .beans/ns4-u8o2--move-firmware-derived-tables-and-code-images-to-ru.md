@@ -4,7 +4,7 @@ title: Move firmware-derived tables and code images to runtime loading
 status: in-progress
 type: task
 created_at: 2026-11-17T04:06:20Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-trkb
 ---
 
@@ -74,6 +74,6 @@ History rewrite (owner decision). The ratchet itself (bean `ns4-r4tq`, done).
 - Amp drive tables: `fx/drive_image.rs` reads them from the update file; byte identical with it, a level matched stand-in without it (D1371, accepted by the owner on 2026-12-27).
 - 2026-12-26, test-only captures: removed `synth-knob-laws.csv` and `synth-velocity-law.csv`; tests pin an FNV-1a 64 of the words (bit exact laws) or of the model words (velocity, 1 ulp check stays in the oracle tool). `render_hash` unchanged.
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: fw-derived-baseline.txt still lists firmware tables and CSVs, plus synth/fw_wave_tables.rs and arm-bulk-tables.json not named above; migrations and no-image fallback.
+State at main `48c07c6b`: partial. Firmware derived tables still in the baseline; no-image fallback.

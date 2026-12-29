@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-18T22:05:13Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-4qrk
 ---
 
@@ -35,6 +35,6 @@ parent: ns4-4qrk
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** Receiver scale from SMP stream to DAC needs a hardware reference (ns4-i0c8).
 
-## Triage 2026-12-28
+## Triage 2026-12-29
 
-Checked against main `7398e4a6`: still open. Left: Receiver scale (box 1). Check whether the +6.02 dB of #1918 is in the +6.9 dB census median.
+State at main `48c07c6b`: blocked: hardware or recording. SMP to DAC receiver scale; check whether the census median includes the #1918 host unit.
