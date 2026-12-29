@@ -35,7 +35,7 @@ cargo run --release -p nord-tools --bin dsp_port_table -- DIR
 
 ## 3. Which buffers pair across chips
 
-The descriptors name memory, not the far end of a wire. The pairs below match by word count per half; only the first three rows have independent support.
+The descriptors name memory, not the far end of a wire. Every row below now has firmware support; only the PCB nets and which ORG strip core lands on FX `SPORT1A` vs `1B` stay in OQ105.
 
 | Transmitter (words per half) | Receiver (words per half) | Tag |
 |---|---|---|
@@ -44,7 +44,7 @@ The descriptors name memory, not the far end of a wire. The pairs below match by
 | SMP `SPORT0A` 20 | FX `SPORT3B`, 40 words over both cores (two SMP blocks, 1 data pin) | EMPIRICAL (s6 of the same note) |
 | PNO `SPORT0A` 40 and ORG `SPORT0A` 16 + 24 (`DM(0xB0050)` / `0xC0050`) | SY1SY2 `SPORT3A` (32 + 8 = 40) and `SPORT3B` (16 + 24 = 40) (1 data pin each) | VERIFIED split and pitch-word producer ([sy-pitch-sport3](sy-pitch-sport3.md)); corrects an earlier word-count-only guess that paired these with FX `SPORT0B` |
 | FX `SPORT2B` 20 + 20 (`DM(0xC01A8)` / `0xB0028`, 1 data pin `PB11`) | PNO `SPORT2A` core 1 `DM(0xB0078)` 40 (To Rotary, 1 data pin `PB15`) | EMPIRICAL ([lle-piano-to-rotary](lle-piano-to-rotary.md), pc `0x12593A` adds `k` and `k+20`) |
-| PNO `SPORT1A` (core 2 `DM(0xB00C8)` x 2 / `0xC00C8` x 2, 20 + 20 = 40, 1 data pin `PB03`) | ORG `SPORT3B` (core 1 `DM(0xB00C8)` 20, core 2 `DM(0xB00C8)` 20, 1 data pin `PB11`) | VERIFIED producer/consumer match (`PNO1` `0x2421ec..0x242206` writes `0x0A2B00C8` / `+0x12` via `DM(0xB0159)`/`DM(0xB015A)`; `PNO2`, `ORG1` and `ORG2` run the identical `DM(0xB2EF8)` reader; corrects the earlier word-count guess pairing `FX SPORT2B` with `ORG SPORT3B`) |
+| PNO `SPORT1A` (core 2 `DM(0xB00C8)` x 2 / `0xC00C8` x 2, 20 + 20 = 40, 1 data pin `PB03`) | ORG `SPORT3B` (core 1 `DM(0xB00C8)` 20, core 2 `DM(0xB00C8)` 20, 1 data pin `PB11`) | EMPIRICAL producer/consumer match (`PNO1` `0x2421ec..0x242206` writes `0x0A2B00C8` / `+0x12` via `DM(0xB0159)`/`DM(0xB015A)`; `PNO2`, `ORG1` and `ORG2` run the identical `DM(0xB2EF8)` reader; board net stays ASSUMED, OQ105; corrects the earlier word-count guess pairing `FX SPORT2B` with `ORG SPORT3B`) |
 | FX `SPORT3A` TX (`DM(0xC0180)` / `0xB0000`, 8 + 12 = 20 per slot, 1 data pin `PB04`) | ARM EDMA / PRU0 delay memory rings (`0xC1C00000`, `0xC1E00000`) | VERIFIED ([lle-pru-delay](lle-pru-delay.md) s1: PRU0 delay lines out, two 20-word slots per pass) |
 | ARM EDMA / PRU0 delay taps (38 words) | FX `SPORT0B` RX (`DM(0xC0270)` / `0xC0298`, 19 + 21 = 40 per slot, 2 data pins `PB05`/`PB03`) | VERIFIED ([lle-pru-delay](lle-pru-delay.md) s1: PRU0 delay taps in; core 1's 19 words match exactly) |
 
@@ -61,41 +61,23 @@ FX core 1 to core 2 needs no SPORT: the FX receive rings write core 2's memory d
 | `DM(0xB0078)`, 20 words | `SPORT1B` receive, core 2, pong `DM(0xC0078)` (the SY frame) | 80 words per half |
 | `DM(0xB00C8)`, 12 words | `SPORT3B` receive, core 2, pong `DM(0xC00C8)` | 20 words per half |
 
-Both ranges of the stub are therefore shorter than the DMA blocks and cover only the ping half (VERIFIED). The stub changes no value, so no error bound follows from this note; feeding those words is still open.
+Both ranges of the stub are therefore shorter than the DMA blocks and cover only the ping half (VERIFIED). The stub changes no value, so no error bound follows from this note. In the LLE engine, `0xB0078` is fed by `fw_route::sy` and `0xB00C8` is fed opt-in by `NS4_LLE_PNO_TO_ORG=1` below.
 
-**Bound on `ORG SPORT3B` (`DM(0xB00C8)`) with a layer sent To Rotary (2026-12-29, EMPIRICAL).** `Rotor Clav` (Bank D, `Clavinet D6  6.1.npno`, 8,000 ticks, note 60 vel 100 at 2,000, off at 5,000, `--fx-routing assumed --fx-to-rotary --fx-reverb 3 --keep-boot-ports --volume 127`, `NS4_LLE_IIR_ACCEL=1`): `fx1:0xc01a8+20` peaked at `0.748113` (`fx2:0xc01a8` stayed `0`). A temporary counterfactual forwarding `fx1`/`fx2` `0xC01A8`/`0xB0028` into `org1`/`org2` `0xB00C8`/`0xC00C8` produced:
+**What `ORG` reads from `DM(0xB00C8)` (2026-12-29, EMPIRICAL reading of `sharc-disasm` on `ORG/core1_sram.bin` and `ORG/core2_sram.bin`).** Both cores load `I2`/`I1` from `DM(0xB2EF8)` (`0xB00C8`/`0xC00C8`) in two places (core 2 `0x24e5fc`, `0x24e86e`; core 1 `0x24e632`, `0x24e8a4`):
 
-| Signal | Baseline (`org1/2:0xb00c8` = 0) | Forwarded (`org1:0xb00c8` peak `0.748113`) |
-|---|---|---|
-| `host` digest | `cc6f4601d11b2c8d` | `cc6f4601d11b2c8d` (identical) |
-| `host` peak / rms | `0.049129 / 0.008659` | `0.049129 / 0.008659` |
-| `org1` out / `0xB0000` TX | `0.000000 / 0.000000` | `0.000000 / 0.000000` |
-| `pno1` / `pno2` / `fx1` / `fx2` digests | unchanged | unchanged |
-| `org1` DM digest | `6ccb010758ab9e6a` | `50e51ea6d885c5e4` (buffer sits in hashed range) |
-
-So for a piano To Rotary layer with no active synth layer on `ORG`, the missing `ORG SPORT3B` feed has zero effect on audio.
-
-**Bound with active `ORG` synth voices (2026-12-29, EMPIRICAL).** `12dB Sweep` (Bank A, 36-note chord notes 36..71 at tick 2,000, 6,000 ticks, `--fx-routing firmware --fx-reverb off --keep-boot-ports --volume 127`, no SY/SMP), comparing baseline (`0`) against a temporary hook writing `0x3F400000` (`0.75f`, matching the `Rotor Clav` `fx1:0xc01a8` peak) into `org1`/`org2` `DM(0xB00C8)`/`0xC00C8`:
-
-| Signal | Baseline (`0`) | Injected (`0.75f`) | Delta |
-|---|---:|---:|---:|
-| `org1` block 0 peak to FX1 | `1.254096` | `0.725343` | -4.76 dB |
-| `org2` block 1 peak to FX1 | `1.842534` | `1.090712` | -4.55 dB |
-| `pno2` block 2 peak to FX1 | `2.041452` | `2.041452` | 0.00 dB |
-| `host` peak | `0.272603` | `0.210541` | -2.24 dB |
-| `host` rms | `0.060208` | `0.042921` | -2.94 dB |
-| `host` digest | `38af5c53adcdf661` | `a3009c2aac11fa25` | changed |
-
-So `DM(0xB00C8)` is **live** when `ORG` voices are active: the missing `ORG SPORT3B` feed matters for a program that combines a To Rotary layer with active `ORG` synth voices.
-
-**What `ORG` reads from `DM(0xB00C8)` (2026-12-29, VERIFIED from `sharc-disasm` on `ORG/core1_sram.bin` and `ORG/core2_sram.bin`).** Both cores load `I2`/`I1` from `DM(0xB2EF8)` (`0xB00C8`/`0xC00C8`) in two places (core 2 `0x24e5fc`, `0x24e86e`; core 1 `0x24e632`, `0x24e8a4`):
-
-- **Words `0..11`**: passed in pairs (`DM(0, I2)` -> `R10`, `DM(6, I2)` -> `R11`, etc.) to the module list at `0xC13A6` (`CALL (M8, I8)`), with `R15 = -31` and `R14 = 29`.
+- **Words `0..11`**: synth LFO phases and second per-LFO inputs (`org-dsp-map.md:53-54`, `synth-lfo-law.md` s1), passed in pairs (`DM(0, I2)` -> `R10`, `DM(6, I2)` -> `R11`, etc.) to the module list at `0xC13A6` (`CALL (M8, I8)`), with `R15 = -31` and `R14 = 29`.
 - **Words `12..17`**: copied to `DM(0xC1E32, 0xC1E3C, 0xC1E46, 0xC1E50, 0xC1E5A, 0xC1E64)` (stride `0x0A`) and converted as **`Q1.30` fixed-point** (`FLOAT ... BY -30`) before `ABS(F) -> F*(F + offset)`.
 
-**Format mismatch resolved (2026-12-29, VERIFIED).** `FX SPORT2B` (`DM(0xC01A8)`) carries **IEEE-754 `f32`** To Rotary audio in words `0..1` (`3d7be401 3d450ce4` on `Rotor Clav`, verified by `PNO1` `pc 0x12593A` in [lle-piano-to-rotary](lle-piano-to-rotary.md)) and zeros in words `2..19`, whereas `ORG SPORT3B` words `12..17` are read as `Q1.30` fixed-point. Disassembly of `PNO/core1_sram.bin` (`0x2421ec..0x242206`) and `PNO/core2_sram.bin` (`0x24bc5a..0x24bc8c`, `0x24e606`, `0x24e878`) resolves the sender: `PNO core 1` computes `DM(0xB0159) = 0x0A200000 + DM(0xB00E5) + 0x50` (`0x0A2B00C8` / `0x0A2C00C8`, PNO core 2's `0xB00C8` / `0xC00C8`) and `DM(0xB015A) = +0x12` (the last 2 words). **`PNO SPORT1A`** transmits that 20-word block twice (`core 2 DM(0xB00C8) 20; core 2 DM(0xB00C8) 20`) to **`ORG SPORT3B`** (`core 1` and `core 2` `DM(0xB00C8)` 20 each), so all three synth voice cores (`PNO2`, `ORG1`, `ORG2`) receive the same 20-word block at `DM(0xB2EF8)`.
+**Why `FX SPORT2B` is not the sender (2026-12-29, EMPIRICAL).** `FX SPORT2B` (`DM(0xC01A8)`) carries **IEEE-754 `f32`** To Rotary audio in words `0..1` (`3d7be401 3d450ce4` on `Rotor Clav`, `PNO1` `pc 0x12593A` in [lle-piano-to-rotary](lle-piano-to-rotary.md)) and zeros in words `2..19`, whereas `ORG SPORT3B` words `12..17` are read as `Q1.30` fixed-point. Disassembly of `PNO/core1_sram.bin` (`0x2421ec..0x242206`) and `PNO/core2_sram.bin` (`0x24bc5a..0x24bc8c`, `0x24e606`, `0x24e878`) resolves the sender: `PNO core 1` computes `DM(0xB0159) = 0x0A200000 + DM(0xB00E5) + 0x50` (`0x0A2B00C8` / `0x0A2C00C8`, PNO core 2's `0xB00C8` / `0xC00C8`) and `DM(0xB015A) = +0x12` (the last 2 words). **`PNO SPORT1A`** transmits that 20-word block twice (`core 2 DM(0xB00C8) 20; core 2 DM(0xB00C8) 20`) to **`ORG SPORT3B`** (`core 1` and `core 2` `DM(0xB00C8)` 20 each), so all three synth voice cores (`PNO2`, `ORG1`, `ORG2`) receive the same 20-word block at `DM(0xB2EF8)`. **To Rotary plays no part in `ORG SPORT3B`:** the missing feed affects any program with active `ORG` synth voices.
 
-**Opt-in engine path (`NS4_LLE_PNO_TO_ORG=1`, default off).** `nord_lle::fw_route` forwards `PNO core 2 DM(0xB00C8)` / `0xC00C8` (20 words each) to both `ORG core 1` and `ORG core 2` right after `PNO core 1`'s window writes. On `12dB Sweep` (36-note chord, 6,000 ticks, `--fx-routing firmware --fx-reverb off --keep-boot-ports --volume 127`, no SY/SMP):
+```bash
+target/release/sharc-disasm DIR/PNO/core1_sram.bin 0x2421ec 0x242240
+target/release/sharc-disasm DIR/PNO/core2_sram.bin 0x24e5d0 0x24e680
+target/release/sharc-disasm DIR/ORG/core2_sram.bin 0x24e5fc 0x24e660
+target/release/sharc-disasm DIR/ORG/core2_sram.bin 0x24e868 0x24e920
+```
+
+**Opt-in engine path (`NS4_LLE_PNO_TO_ORG=1`, default off).** `nord_lle::fw_route` forwards `PNO core 2 DM(0xB00C8)` / `0xC00C8` (20 words each) to both `ORG core 1` and `ORG core 2` right after `PNO core 1`'s window writes. On `12dB Sweep` (36-note chord, 6,000 ticks, `--fx-routing firmware --fx-reverb off --keep-boot-ports --volume 127`, no SY/SMP, no To Rotary):
 
 | Signal | Off (baseline) | `NS4_LLE_PNO_TO_ORG=1` | Delta |
 |---|---:|---:|---:|
@@ -107,7 +89,7 @@ So `DM(0xB00C8)` is **live** when `ORG` voices are active: the missing `ORG SPOR
 | `host` rms | `0.060208` | `0.057136` | -0.45 dB |
 | `host` digest | `38af5c53adcdf661` | `f873289f9d569d4a` | changed |
 
-`pno1`, `pno2`, and `fx2` digests stay unchanged. Default stays off so no default sound or digest changes.
+`pno1`, `pno2`, and `fx2` digests stay unchanged. Default stays off so no default sound or digest changes. (An earlier synthetic `0.75f` injection into `org1`/`org2` `DM(0xB00C8)` was run under the rejected `FX SPORT2B` hypothesis and is superseded by the table above.)
 
 ## 5. Not settled
 
@@ -220,7 +202,7 @@ DAI and DPI routing (fields that name a pin):
 
 ## 6.1 Decoded DAI0/SRU and PCG0 routing (2157x core 1 images)
 
-VERIFIED against `sruSC573.h` (group widths A=5, B=6, C=5, D=7, E=5, F=6, G=5) and `sys/ADSP_21571.h` from CrossCore Embedded Studio 2.12.1. Zero uncovered non-zero bits across all three chips. Fields with code 0 are omitted (`DAI0_PB01_O` for clocks, default inactive for others).
+EMPIRICAL decode (no script committed in the repo): each register word in section 6 was masked using the field shifts and group widths from `sruSC573.h` (A=5, B=6, C=5, D=7, E=5, F=6, G=5) and register addresses/bitfields from `sys/ADSP_21571.h` in CrossCore Embedded Studio 2.12.1. Zero uncovered non-zero bits across all three chips. Fields with code 0 are omitted (`DAI0_PB01_O` for clocks, default inactive for others).
 
 ### FX core 1
 

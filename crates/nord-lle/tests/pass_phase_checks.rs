@@ -146,13 +146,27 @@ fn pno_core_1_writes_two_distinct_frames_per_pass() {
         let r = run_pass(&mut core, &cfg);
         assert_eq!(r.end, PassEnd::Idle, "pass {p}");
         let ptr = core.dm_read(0xB_015B).expect("set 2 pointer");
+        let next_ptr = core.dm_read(0xB_015C).expect("set 3 pointer");
         assert!(ptr >= 0x0A20_0000, "unexpected window ptr {ptr:#x}");
+        // Three stereo pairs per set: a 4-frame pass would widen this stride past 12 words.
+        assert_eq!(
+            next_ptr.wrapping_sub(ptr),
+            3 * 2 * FRAMES_PER_PASS,
+            "pass {p}: set 2 stride ({ptr:#x} -> {next_ptr:#x})"
+        );
         let mut words = [0u32; 4];
+        let mut hits = [0u32; 4];
         for (a, v) in core.take_window_writes() {
             if let Some(off) = a.checked_sub(ptr).filter(|&o| o < 2 * FRAMES_PER_PASS) {
                 words[off as usize] = v;
+                hits[off as usize] += 1;
             }
         }
+        assert_eq!(
+            hits,
+            [1, 1, 1, 1],
+            "pass {p}: pair 0 words must each be written exactly once"
+        );
         let f0 = (words[0], words[1]);
         let f1 = (words[2], words[3]);
         if f0 != (0, 0) && f1 != (0, 0) {

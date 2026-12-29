@@ -71,10 +71,11 @@ pub(crate) const WINDOW: std::ops::Range<u32> = 0x0A20_0000..0x0A30_0000;
 /// Opt-in environment switch that forwards `PNO SPORT1A` (`PNO core 2 DM(0xB00C8)` / `0xC00C8`,
 /// 20 words per half) to `ORG SPORT3B` (`ORG core 1` and `2 DM(0xB00C8)` / `0xC00C8`). Default off.
 ///
-/// VERIFIED (`docs/research/dsp-port-topology.md` s3, s4): `PNO core 1` writes `0x0A2B00C8` /
-/// `+0x12` via `DM(0xB0159)`/`DM(0xB015A)` (`0x2421ec..0x242206`), and `PNO2`, `ORG1` and `ORG2`
-/// run the identical `DM(0xB2EF8)` reader.
-/// Check: `forward_pno_ctrl_copies_both_halves_to_both_org_cores`.
+/// EMPIRICAL (`docs/research/dsp-port-topology.md` s3, s4, v1.66 listing reading): `PNO core 1`
+/// writes `0x0A2B00C8` / `+0x12` via `DM(0xB0159)`/`DM(0xB015A)` (`0x2421ec..0x242206`), and
+/// `PNO2`, `ORG1` and `ORG2` run the identical `DM(0xB2EF8)` reader. ASSUMED: the physical board
+/// net between `PNO SPORT1A` and `ORG SPORT3B` (no schematic, OQ105). The forwarding helper is
+/// unit-tested by `forward_pno_ctrl_copies_both_halves_to_both_org_cores`.
 pub const PNO_TO_ORG_ENV: &str = "NS4_LLE_PNO_TO_ORG";
 const PNO_CTRL_HALVES: [u32; 2] = [0xB_00C8, 0xC_00C8];
 const PNO_CTRL_WORDS: u32 = 20;
