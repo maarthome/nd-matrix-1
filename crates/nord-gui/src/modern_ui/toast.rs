@@ -1,8 +1,8 @@
 //! The floating toast in the bottom right corner.
 
-use egui::{CornerRadius, Stroke, Vec2};
+use egui::{Stroke, Vec2};
 
-use crate::modern_ui::theme::{self, ACCENT_FX};
+use crate::modern_ui::theme::{self, accent_fx};
 
 /// Widest the toast's text grows before it wraps, in points.
 /// ASSUMED: room for an error with a file name on one or two lines.
@@ -19,8 +19,8 @@ pub(super) fn show(ctx: &egui::Context, msg: String) {
             ui.set_max_width(MAX_WIDTH.min(ctx.screen_rect().width() - 64.0));
             egui::Frame::NONE
                 .fill(theme::bg_surface())
-                .stroke(Stroke::new(1.0_f32, ACCENT_FX))
-                .corner_radius(CornerRadius::same(6))
+                .stroke(Stroke::new(1.0_f32, accent_fx()))
+                .corner_radius(theme::corner(6))
                 .inner_margin(egui::Margin::symmetric(12, 6))
                 .show(ui, |ui| {
                     ui.label(
@@ -39,8 +39,8 @@ mod tests {
 
     const SCREEN: egui::Vec2 = egui::vec2(900.0, 600.0);
 
-    /// Rows and right edge of the toast text in the last of `frames` frames.
-    fn draw(ctx: &egui::Context, msg: &str, frames: usize) -> (usize, f32) {
+    /// Rows, right edge and width of the toast text in the last of `frames` frames.
+    fn draw(ctx: &egui::Context, msg: &str, frames: usize) -> (usize, f32, f32) {
         let mut last = None;
         for _ in 0..frames {
             let input = egui::RawInput {
@@ -50,7 +50,8 @@ mod tests {
             let out = ctx.run(input, |ctx| show(ctx, msg.to_owned()));
             last = out.shapes.iter().find_map(|s| match &s.shape {
                 egui::Shape::Text(t) if t.galley.text() == msg => {
-                    Some((t.galley.rows.len(), t.pos.x + t.galley.size().x))
+                    let width = t.galley.size().x;
+                    Some((t.galley.rows.len(), t.pos.x + width, width))
                 }
                 _ => None,
             });
@@ -62,7 +63,7 @@ mod tests {
     fn a_longer_message_after_a_short_one_stays_on_one_line() {
         let ctx = egui::Context::default();
         assert_eq!(draw(&ctx, "Pasted", 3).0, 1);
-        let (rows, right) = draw(&ctx, "Please wait...", 3);
+        let (rows, right, _) = draw(&ctx, "Please wait...", 3);
         assert_eq!(rows, 1);
         assert!(right <= SCREEN.x - 16.0, "inside the screen: {right}");
     }
@@ -71,8 +72,9 @@ mod tests {
     fn a_very_long_message_wraps_inside_the_screen() {
         let ctx = egui::Context::default();
         let long = "Error: could not load the file ".repeat(12);
-        let (rows, right) = draw(&ctx, &long, 3);
+        let (rows, right, width) = draw(&ctx, &long, 3);
         assert!(rows > 1);
+        assert!(width <= MAX_WIDTH, "under the cap: {width}");
         assert!(right <= SCREEN.x - 16.0, "inside the screen: {right}");
     }
 }
