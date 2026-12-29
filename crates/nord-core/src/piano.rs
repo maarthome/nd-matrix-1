@@ -42,7 +42,7 @@ pub mod smp_voice;
 pub mod step_q32;
 pub mod timbre_filter;
 pub mod timbre_gain;
-pub(crate) mod top_keys;
+pub mod top_keys;
 pub mod touch_curve;
 pub mod velocity_curve;
 pub mod velocity_level;

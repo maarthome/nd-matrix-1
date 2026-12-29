@@ -38,10 +38,35 @@ impl PianoLayer {
     /// Releases every note ringing without a damper whose key is not held (PANIC, All Notes Off,
     /// snapshots: each sends the note-offs first). A key still down stays. No allocation.
     pub(crate) fn damp_top_keys(&mut self) {
+        self.damp_top_keys_where(|_| true);
+    }
+
+    /// Releases every key, for All Notes Off (`sound_off` false) or All Sound Off sent straight to
+    /// the layer. All Notes Off leaves a note a pedal holds; All Sound Off damps it too.
+    pub fn release_all_keys(&mut self, sound_off: bool) {
+        for note in 0..128u8 {
+            self.note_off(note);
+        }
+        if sound_off || !(self.damper_pedal_down || self.sostenuto_pedal_down) {
+            self.damp_top_keys();
+        }
+    }
+
+    /// Damps `note` if it rings without a damper and its key is not held: a host Choke, after the
+    /// key release.
+    pub fn damp_top_key(&mut self, note: u8) {
+        self.damp_top_keys_where(|n| n == note);
+    }
+
+    fn damp_top_keys_where(&mut self, wanted: impl Fn(u8) -> bool) {
         let bounds = self.undamped_bounds();
         for v in &mut self.voices {
             let held = self.undamped_keys[usize::from(v.note.min(127))];
-            if v.active && !held && has_no_damper(bounds, v.retired, v.sounding_key) {
+            if v.active
+                && wanted(v.note)
+                && !held
+                && has_no_damper(bounds, v.retired, v.sounding_key)
+            {
                 v.releasing = true;
                 v.sustained = false;
                 v.sostenuto_held = false;
@@ -56,10 +81,22 @@ pub(super) fn has_no_damper(bounds: [Option<u8>; 2], retired: bool, key: u8) -> 
     bounds[usize::from(retired)].is_some_and(|first| key >= first)
 }
 
-#[cfg(test)]
+/// A loop-free synthetic sound whose first undamped key is 90.
+#[cfg(any(test, feature = "test-support"))]
+pub fn synthetic_top_sound() -> std::sync::Arc<NpnoSound> {
+    use super::npno_level::{set_res_facts, test_image, NpnoLevel};
+    use std::sync::Arc;
+    let mut image = test_image(60, &[(0, 0, 0)], 0);
+    set_res_facts(&mut image, 90, 0);
+    let mut sound = NpnoSound::new_synthetic("t", 60, &[0.2; 192_000], 48_000.0);
+    sound.firmware_level = NpnoLevel::parse(&image).map(Arc::new);
+    Arc::new(sound)
+}
+
+#[cfg(any(test, feature = "test-support"))]
 impl PianoLayer {
-    /// Voices of `note` sounding and not being released, for the engine tests.
-    pub(crate) fn ringing_voices(&self, note: u8) -> usize {
+    /// Voices of `note` sounding and not being released, for tests.
+    pub fn ringing_voices(&self, note: u8) -> usize {
         self.voices
             .iter()
             .filter(|v| v.active && !v.is_release_sample && v.note == note && !v.releasing)
@@ -69,18 +106,8 @@ impl PianoLayer {
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use super::super::npno_level::{set_res_facts, test_image, NpnoLevel};
+    pub(crate) use super::synthetic_top_sound as top_sound;
     use super::*;
-    use std::sync::Arc;
-
-    /// A loop-free synthetic sound whose first undamped key is 90.
-    pub(crate) fn top_sound() -> Arc<NpnoSound> {
-        let mut image = test_image(60, &[(0, 0, 0)], 0);
-        set_res_facts(&mut image, 90, 0);
-        let mut sound = NpnoSound::new_synthetic("t", 60, &[0.2; 192_000], 48_000.0);
-        sound.firmware_level = NpnoLevel::parse(&image).map(Arc::new);
-        Arc::new(sound)
-    }
 
     fn layer() -> PianoLayer {
         let mut layer = PianoLayer::new(48_000.0);
@@ -136,6 +163,36 @@ pub(crate) mod tests {
             p.damp_top_keys();
             assert!(!rings(&p, 96));
         }
+    }
+
+    #[test]
+    fn all_keys_off_damps_the_top_notes_and_under_a_pedal_only_for_sound_off() {
+        for (pedal_down, sound_off, rings_on) in [
+            (false, false, false),
+            (true, false, true),
+            (true, true, false),
+        ] {
+            let mut p = layer();
+            p.set_damper_pedal(pedal_down, if pedal_down { 127 } else { 0 });
+            p.note_on(96, 100);
+            p.release_all_keys(sound_off);
+            assert_eq!(
+                p.ringing_voices(96) > 0,
+                rings_on,
+                "{pedal_down} {sound_off}"
+            );
+        }
+    }
+
+    #[test]
+    fn damping_one_top_key_leaves_the_others() {
+        let mut p = layer();
+        for note in [96, 97] {
+            p.note_on(note, 100);
+            p.note_off(note);
+        }
+        p.damp_top_key(96);
+        assert!(!rings(&p, 96) && rings(&p, 97));
     }
 
     #[test]
