@@ -639,6 +639,10 @@ pub struct FirmwareOptions {
     /// start (four positions early) and loop seam of a `.npno` stroke (on by default since D1314b, see
     /// `render_opts_piano_edges`).
     pub piano_stream_edges: bool,
+    /// `PianoLayer::firmware_top_undamped`: the keys without a damper ring on after release
+    /// (`piano/top_keys.rs`). On by default; `--legacy-piano-top-dampers` and `--legacy-all`
+    /// damp them.
+    pub piano_top_undamped: bool,
     /// `--firmware-sustain-hold`: `Stage4Engine::firmware_sustain_hold` (opt-in).
     pub sustain_hold: bool,
     /// `--firmware-synth-restrike`: `SynthLayer::firmware_restrike` on the three layers (opt-in).
@@ -1146,6 +1150,7 @@ impl Default for FirmwareOptions {
             piano_key_up: true,
             piano_hold_decay: true,
             piano_stream_edges: true,
+            piano_top_undamped: true,
             sustain_hold: false,
             synth_restrike: false,
             pedal_follows_panel: false,
@@ -1393,6 +1398,7 @@ impl FirmwareOptions {
             arp_firmware: false,
             arp_firmware_gate: false,
             piano_stream_edges: false,
+            piano_top_undamped: false,
             piano_dyn_comp_law: false,
             piano_key_up: false,
             piano_clav_release: false,
@@ -1478,6 +1484,7 @@ impl FirmwareOptions {
             piano_key_up: true,
             piano_hold_decay: true,
             piano_stream_edges: true,
+            piano_top_undamped: true,
             sustain_hold: false,
             synth_restrike: false,
             pedal_follows_panel: false,
@@ -2452,6 +2459,8 @@ impl FirmwareOptions {
         engine.piano_a.firmware_unison = self.piano_unison;
         engine.piano_b.firmware_unison = self.piano_unison;
         crate::render_opts_piano_edges::apply_piano_stream_edges(engine, self.piano_stream_edges);
+        engine.piano_a.firmware_top_undamped = self.piano_top_undamped;
+        engine.piano_b.firmware_top_undamped = self.piano_top_undamped;
         crate::render_opts_pedal_hold::apply_pedal_hold(
             engine,
             self.sustain_hold,
@@ -2670,6 +2679,8 @@ impl FirmwareOptions {
         engine.piano_a.firmware_unison = self.piano_unison;
         engine.piano_b.firmware_unison = self.piano_unison;
         crate::render_opts_piano_edges::apply_piano_stream_edges(engine, self.piano_stream_edges);
+        engine.piano_a.firmware_top_undamped = self.piano_top_undamped;
+        engine.piano_b.firmware_top_undamped = self.piano_top_undamped;
         crate::render_opts_pedal_hold::apply_pedal_hold(
             engine,
             self.sustain_hold,
