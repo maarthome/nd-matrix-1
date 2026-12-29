@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+import subprocess
+import wave
+import zipfile
+from pathlib import Path
+
 import numpy as np
 import piano_deemphasis_lle as pdl
+import pytest
 
 SAMPLE_STDOUT = (
     "  wwatch smp:0xb2073+5: 1 store sites\n"
@@ -53,5 +59,131 @@ def test_cli_parser_accepts_probe_and_compare() -> None:
         ["compare", "--backup", "b", "--lle-dir", "l", "--bin-dir", "t", "--work", "w"]
     )
     assert ns.cmd == "compare"
-    assert ns.off_flag == "--legacy-piano-deemphasis"
-    assert ns.on_flag == ""
+    assert ns.off_flag == ""
+    assert ns.on_flag == "--firmware-piano-deemphasis"
+
+
+def _write_wav(path: Path, freq: float = 440.0, sr: int = 48000, n: int = 24000) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    t = np.arange(n) / sr
+    pcm = (np.clip(0.2 * np.sin(2 * np.pi * freq * t), -1.0, 1.0) * 32767).astype("<i2")
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(pcm.tobytes())
+
+
+def test_compare_cache_invalidates_on_flags_and_binary_change(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    backup = tmp_path / "bk.ns4b"
+    with zipfile.ZipFile(backup, "w") as bk:
+        for _, prog, npno, row in pdl.DEFAULT_CASES:
+            bk.writestr(prog, b"\x00" * 64)
+            data = bytearray(0xC0)
+            data[0xB5] = row
+            bk.writestr(npno, bytes(data))
+
+    lle_dir = tmp_path / "lle"
+    for chip in ("PNO", "ORG", "FX", "SMP"):
+        (lle_dir / chip).mkdir(parents=True)
+    (lle_dir / "arm").mkdir(parents=True)
+    (lle_dir / "arm" / "bank0_CODE.bin").write_bytes(b"code")
+    (lle_dir / "arm" / "eeprom.bin").write_bytes(b"eeprom")
+    monkeypatch.setattr(pdl.mpe, "make_image", lambda eeprom, prog, slug: eeprom)
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    lle_exe = bin_dir / "lle_engine_run"
+    nat_exe = bin_dir / "lle_census_native"
+    lle_exe.write_bytes(b"lle-v1")
+    nat_exe.write_bytes(b"nat-v1")
+    work = tmp_path / "work"
+
+    calls: list[list[str]] = []
+
+    def fake_run(cmd: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        calls.append(cmd)
+        if cmd[0] == str(lle_exe):
+            out = Path(cmd[cmd.index("--wav") + 1])
+            _write_wav(out, 440.0)
+        else:
+            out_dir = Path(cmd[2])
+            for _, prog, _, _ in pdl.DEFAULT_CASES:
+                if prog.endswith("Classic Wah Clav.ns4p"):
+                    continue
+                bank, name = prog.split("/")[1], prog.split("/")[2][:-5]
+                stem = f"{bank}__{name}".replace(" ", "_")
+                _write_wav(out_dir / f"{stem}_dry.wav", 440.0)
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(pdl.subprocess, "run", fake_run)
+
+    ap = pdl.build_parser()
+    base = [
+        "compare",
+        "--backup",
+        str(backup),
+        "--lle-dir",
+        str(lle_dir),
+        "--bin-dir",
+        str(bin_dir),
+        "--work",
+        str(work),
+        "--velocities",
+        "80",
+        "--jobs",
+        "1",
+    ]
+
+    # First run: 5 LLE + 2 native = 7 calls.
+    assert pdl.cmd_compare(ap.parse_args(base)) == 0
+    assert len(calls) == 7
+
+    # Same flags and same binaries: all cached, 0 new calls.
+    calls.clear()
+    assert pdl.cmd_compare(ap.parse_args(base)) == 0
+    assert len(calls) == 0
+
+    # Changing --on-flag re-renders only native "on" (1 call).
+    calls.clear()
+    assert (
+        pdl.cmd_compare(
+            ap.parse_args(
+                [*base, "--on-flag", "--firmware-piano-timbre --firmware-piano-deemphasis"]
+            )
+        )
+        == 0
+    )
+    assert len(calls) == 1
+    assert calls[0][0] == str(nat_exe)
+    assert "--firmware-piano-timbre" in calls[0]
+
+    # Rebuilding the native binary re-renders native "off" and "on" (2 calls).
+    calls.clear()
+    nat_exe.write_bytes(b"nat-v2")
+    assert (
+        pdl.cmd_compare(
+            ap.parse_args(
+                [*base, "--on-flag", "--firmware-piano-timbre --firmware-piano-deemphasis"]
+            )
+        )
+        == 0
+    )
+    assert len(calls) == 2
+    assert all(c[0] == str(nat_exe) for c in calls)
+
+    # Rebuilding the LLE binary re-renders all 5 LLE jobs.
+    calls.clear()
+    lle_exe.write_bytes(b"lle-v2")
+    assert (
+        pdl.cmd_compare(
+            ap.parse_args(
+                [*base, "--on-flag", "--firmware-piano-timbre --firmware-piano-deemphasis"]
+            )
+        )
+        == 0
+    )
+    assert len(calls) == 5
+    assert all(c[0] == str(lle_exe) for c in calls)

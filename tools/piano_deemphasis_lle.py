@@ -10,7 +10,7 @@ renders with and without de-emphasis against the LLE across several sounds and v
         --backup "<backup>.ns4b" --lle-dir DIR --bin-dir target/release --work W
     uv run python tools/piano_deemphasis_lle.py compare \\
         --backup "<backup>.ns4b" --lle-dir DIR --bin-dir target/release --work W \\
-        --out result.csv [--off-flag --legacy-piano-deemphasis] [--on-flag ""]
+        --out result.csv [--off-flag ""] [--on-flag --firmware-piano-deemphasis]
 
 Keep `--work` outside the repository (it holds extracted programs, sounds, and WAVs).
 Only derived numbers are written to `--out`.
@@ -20,6 +20,8 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
+import json
 import re
 import shutil
 import subprocess
@@ -180,6 +182,37 @@ def _exe(bin_dir: Path, stem: str) -> Path:
     return cand if cand.exists() else bin_dir / stem
 
 
+def file_sha256(path: Path) -> str:
+    """Returns the hex SHA-256 digest of `path`."""
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def render_cache_key(binary_sha256: str, **params: object) -> str:
+    """Builds a deterministic cache key from a binary digest and render parameters."""
+    payload = json.dumps({"binary_sha256": binary_sha256, **params}, sort_keys=True)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def read_cache_key(meta_path: Path) -> str | None:
+    """Reads the stored cache key from `meta_path`, or None if missing/invalid."""
+    try:
+        data = json.loads(meta_path.read_text(encoding="utf-8"))
+        key = data.get("key")
+        return key if isinstance(key, str) else None
+    except (OSError, json.JSONDecodeError, AttributeError):
+        return None
+
+
+def write_cache_key(meta_path: Path, key: str) -> None:
+    """Writes `key` into the JSON sidecar file at `meta_path`."""
+    meta_path.parent.mkdir(parents=True, exist_ok=True)
+    meta_path.write_text(json.dumps({"key": key}, sort_keys=True) + "\n", encoding="utf-8")
+
+
 def _prepare_world(
     work: Path, lle_dir: Path, backup: zipfile.ZipFile, slug: str, prog: str, npno: str
 ) -> tuple[Path, bytes]:
@@ -284,17 +317,28 @@ def cmd_compare(ns: argparse.Namespace) -> int:
             for slug, prog, npno, _ in cases
         }
 
+    lle_sha = file_sha256(lle_exe)
+    nat_sha = file_sha256(nat_exe)
+
     def run_lle(job: tuple[str, int]) -> tuple[str, int, int]:
         slug, vel = job
         out_wav = ns.work / f"lle_{slug}_v{vel}.wav"
-        if out_wav.exists():
+        meta = ns.work / f"lle_{slug}_v{vel}.meta.json"
+        key = render_cache_key(
+            lle_sha, slug=slug, ticks=ticks, on_tick=on_tick, off_tick=off_tick, vel=vel
+        )
+        if out_wav.exists() and read_cache_key(meta) == key:
             return slug, vel, 0
+        out_wav.unlink(missing_ok=True)
+        meta.unlink(missing_ok=True)
         cmd = [
             *_lle_base_cmd(lle_exe, worlds[slug], ticks, on_tick, off_tick, vel),
             "--wav",
             str(out_wav),
         ]
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+        if res.returncode == 0:
+            write_cache_key(meta, key)
         return slug, vel, res.returncode
 
     jobs = [(slug, vel) for slug, _, _, _ in cases for vel in vels]
@@ -305,14 +349,29 @@ def cmd_compare(ns: argparse.Namespace) -> int:
                 return 1
             print(f"LLE {slug} v{vel}: ok", flush=True)
 
+    only_text = "\n".join(prog for _, prog, _, _ in cases) + "\n"
     only_f = ns.work / "only.txt"
-    only_f.write_text("\n".join(prog for _, prog, _, _ in cases) + "\n", encoding="utf-8")
+    only_f.write_text(only_text, encoding="utf-8")
     off_flags = ns.off_flag.split() if ns.off_flag else []
     on_flags = ns.on_flag.split() if ns.on_flag else []
     for vel in vels:
         for mode, extra in (("off", off_flags), ("on", on_flags)):
             nw = ns.work / f"nat_{mode}_v{vel}"
-            if not list(nw.rglob("*dry.wav")):
+            meta = ns.work / f"nat_{mode}_v{vel}.meta.json"
+            key = render_cache_key(
+                nat_sha,
+                mode=mode,
+                flags=extra,
+                ticks=ticks,
+                on_tick=on_tick,
+                off_tick=off_tick,
+                vel=vel,
+                only=only_text,
+            )
+            if not (list(nw.rglob("*dry.wav")) and read_cache_key(meta) == key):
+                if nw.exists():
+                    shutil.rmtree(nw)
+                meta.unlink(missing_ok=True)
                 cmd = [
                     str(nat_exe),
                     str(ns.backup),
@@ -333,6 +392,7 @@ def cmd_compare(ns: argparse.Namespace) -> int:
                 if res.returncode != 0:
                     print(f"NAT {mode} v{vel} FAILED: {res.stderr[-300:]}", file=sys.stderr)
                     return 1
+                write_cache_key(meta, key)
             print(f"NAT {mode} v{vel}: ok", flush=True)
 
     rows_out: list[dict[str, object]] = []
@@ -409,8 +469,8 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "compare":
             sp.add_argument("--velocities", default=",".join(map(str, DEFAULT_VELOCITIES)))
             sp.add_argument("--jobs", type=int, default=4)
-            sp.add_argument("--off-flag", default="--legacy-piano-deemphasis")
-            sp.add_argument("--on-flag", default="")
+            sp.add_argument("--off-flag", default="")
+            sp.add_argument("--on-flag", default="--firmware-piano-deemphasis")
             sp.add_argument("--out", type=Path)
     return ap
 

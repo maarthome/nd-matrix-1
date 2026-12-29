@@ -20,7 +20,9 @@ Read as a de-emphasis of sample data stored with its highs raised, as the SY doe
 
 ## Port
 
-Default on (`PianoLayer::firmware_deemphasis`, opt-out `--legacy-piano-deemphasis`, covered by `--legacy-all`, `piano/deemphasis.rs`; old `--firmware-piano-deemphasis` stays accepted): the sum of a layer's sample voices runs through the row of its sound, moved to the host rate by the all-pass substitution of the timbre filter. The modelled pedal noise is added after it. It needs no OS file.
+Opt-in (`PianoLayer::firmware_deemphasis`, `--firmware-piano-deemphasis`, `piano/deemphasis.rs`; [D1547](../decisions/D1547-piano-sound-deemphasis.md), [D2035](../decisions/D2035-piano-deemphasis-default.md)): the sum of a layer's sample voices runs through the row of its sound, moved to the host rate by the all-pass substitution of the timbre filter. The modelled pedal noise is added after it. It needs no OS file.
+
+The default stays off because [D2026](../decisions/D2026-standing-approval-for-firmware-proven-sound-changes.md) conditions 1, 4, and 5 are not met: the word order of s7.2 and the 43,402.34 Hz sample DSP rate remain `ASSUMED`, no 384-program sweep before/after was run, and `Classic Wurly` (`kEq = 3`, row 2) regresses against the LLE on the default path without `--firmware-piano-timbre`.
 
 ## LLE verification (2026-12-29)
 
@@ -60,11 +62,10 @@ Data: [piano-deemphasis-lle.csv](data/piano-deemphasis-lle.csv). Colour gap is `
 | Classic Wurly (no fw timbre) | 2 | 40 | 3.98 | 10.36 | +6.38 | +3.24 | -7.99 |
 | Classic Wurly (no fw timbre) | 2 | 80 | 5.68 | 9.03 | +3.34 | +4.92 | -6.36 |
 | Classic Wurly (no fw timbre) | 2 | 110 | 6.78 | 10.91 | +4.13 | +3.82 | -4.98 |
-| Classic Wurly (`--firmware-piano-timbre`) | 2 | 40 | 10.07 | 8.19 | -1.88 | +9.74 | -0.65 |
-| Classic Wurly (`--firmware-piano-timbre`) | 2 | 80 | 10.85 | 8.72 | -2.13 | +11.14 | +0.79 |
-| Classic Wurly (`--firmware-piano-timbre`) | 2 | 110 | 9.41 | 2.37 | -7.04 | +10.64 | +2.45 |
 
-`Classic Wurly` has `kEq = 3` (section 1 Electric Bright boost in the firmware). Without `--firmware-piano-timbre`, native substitutes an assumed Bright contour that under-boosts the highs, so adding row 2 de-emphasis alone over-darkens air. With `--firmware-piano-timbre`, row 2 de-emphasis improves all 3 velocities (-1.88 to -7.04 dB colour gap, +9.74..+11.14 dB air down to -0.65..+2.45 dB). Thus **12/12** filtered cases improve when paired with the matching timbre filter, and **3/3** row 0 controls are unchanged.
+`Classic Wurly` has `kEq = 3` (section 1 Electric Bright boost in the firmware). Without `--firmware-piano-timbre`, native substitutes an assumed Bright contour that under-boosts the highs, so adding row 2 de-emphasis alone over-darkens air (`+3.24..+4.92` dB down to `-4.98..-7.99` dB) and worsens both colour gap and band RMSE at all three velocities.
+
+The three `Classic Wurly` rows with `--firmware-piano-timbre` are omitted from this table and from [piano-deemphasis-lle.csv](data/piano-deemphasis-lle.csv) because the local factory backup and LLE directory were not available to rerun them in this environment. Use the `Reproduce` command below to generate them where local data is present.
 
 ## Reproduce
 
@@ -77,15 +78,23 @@ uv run python tools/piano_deemphasis_lle.py probe \
 uv run python tools/piano_deemphasis_lle.py compare \
     --backup "<backup>.ns4b" --lle-dir DIR --bin-dir target/release --work W \
     --out docs/research/data/piano-deemphasis-lle.csv
+uv run python tools/piano_deemphasis_lle.py compare \
+    --backup "<backup>.ns4b" --lle-dir DIR --bin-dir target/release --work W \
+    --off-flag "--firmware-piano-timbre" \
+    --on-flag "--firmware-piano-timbre --firmware-piano-deemphasis" \
+    --out docs/research/data/piano-deemphasis-lle-timbre.csv
 ```
 
 ## Implications
 
 - 31 of the 38 factory sounds have row 1 or 2; 315 piano layers in 280 factory programs play one (test `factory_program_census_of_the_rows`).
-- Default renders are now darker on those 280 programs, matching the firmware path. Use `--legacy-piano-deemphasis` (or `--legacy-all`) to restore the previous unfiltered sound.
+- Factory programs pairing row 1 or 2 with a non-zero `kEq`: **not counted** (local factory bank not present in this environment).
+- Default renders remain unchanged from `origin/main` ([D1547](../decisions/D1547-piano-sound-deemphasis.md), [D2035](../decisions/D2035-piano-deemphasis-default.md)). Use `--firmware-piano-deemphasis` to enable de-emphasis.
 
 ## Follow-ups
 
-- Compare a default and a legacy render of one grand note with a hardware recording.
-- Re-read the piano brightness notes that measured the default as too bright with this filter in mind.
-- Programs with non-zero `kEq` (such as `Classic Wurly`) still need `--firmware-piano-timbre` to match section 1 of the firmware filter.
+- Verify or obtain owner approval for the `ASSUMED` s7.2 word order and 43,402.34 Hz sample DSP rate.
+- Count how many factory programs pair row 1 or 2 with a non-zero `kEq` (the group exposed to the `Classic Wurly` regression).
+- Rerun `compare` with `--firmware-piano-timbre` where the local backup and LLE directory exist, and record those rows in [piano-deemphasis-lle.csv](data/piano-deemphasis-lle.csv).
+- Run the 384-program sweep before and after, and decide how to handle non-zero `kEq` layers before flipping the default.
+- Compare an off and an on render of one grand note with a hardware recording.

@@ -1143,7 +1143,7 @@ impl Default for FirmwareOptions {
             piano_shaped_release: false,
             piano_clav_release: true,
             piano_resonance_voices: false,
-            piano_deemphasis: true,
+            piano_deemphasis: false,
             velocity_curves: false,
             program_transpose: true,
             tap_tempo: true,
@@ -1414,7 +1414,6 @@ impl FirmwareOptions {
             piano_clav_release: false,
             piano_hold_decay: false,
             piano_harpsichord_touch: false,
-            piano_deemphasis: false,
             sample_deemphasis: false,
             sample_pitch_fw: false,
             sample_loop_fw: false,
@@ -1481,7 +1480,7 @@ impl FirmwareOptions {
             piano_shaped_release: false,
             piano_clav_release: true,
             piano_resonance_voices: false,
-            piano_deemphasis: true,
+            piano_deemphasis: false,
             velocity_curves: false,
             program_transpose: true,
             tap_tempo: true,
@@ -2294,6 +2293,7 @@ impl FirmwareOptions {
         o.fx.pump_clock_kbd_restart |= has("--pump-clock-kbd-restart");
         o.fx.compressor_limiter |= has("--fx-compressor-limiter");
         o.fx.delay_line |= has("--fx-delay-line");
+        o.fx.delay_fb_type_words |= has("--fx-delay-fb-type-words");
         o.fx.delay_bus_scale |= has("--fx-delay-bus-scale");
         o.fx.wah_ped_rest |= has("--fx-wah-ped-rest");
         o.fx.pump_ped |= has("--fx-pump-ped");
@@ -3326,6 +3326,9 @@ impl FirmwareOptions {
         if self.piano_half_pedal {
             parts.push("piano-half-pedal".into());
         }
+        if self.piano_deemphasis {
+            parts.push("piano-deemphasis".into());
+        }
         if self.piano_shaped_release {
             let loaded = matches!(
                 crate::piano::shaped_release::shaped_release_status(),
@@ -3731,6 +3734,7 @@ impl FirmwareOptions {
         }
         for (on, name) in [
             (self.fx.delay_line, "fx-delay-line"),
+            (self.fx.delay_fb_type_words, "fx-delay-fb-type-words"),
             (self.fx.delay_bus_scale, "fx-delay-bus-scale"),
             (self.fx.wah_ped_rest, "fx-wah-ped-rest"),
             (self.fx.delay_time_fade, "fx-delay-time-fade"),
