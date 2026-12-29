@@ -33,12 +33,23 @@ fn every_b3_control_is_heard() {
             ("Vibrato C3", |e| e.organ_a.scanner_mode = ScannerMode::C3),
             ("Rotary on", |e| e.organ_a.rotary_enabled = true),
             ("Octave Shift", |e| e.organ_a.octave_shift = 1),
+            ("Swell pedal", |e| control(e, cc::ORGAN_SWELL, 40)),
+            ("Layer fader", |e| control(e, cc::ORGAN_LAYER_A_LEVEL, 60)),
+        ],
+    );
+}
+
+/// Pipe 2 is not compared with Pipe 1: its wave comes from the OS update file, and without one it
+/// plays the wave of Pipe 1 (`organ/pipe2_wave.rs`).
+#[test]
+fn the_organ_models_differ() {
+    assert_all_differ(
+        organ,
+        one_note,
+        &[
             ("Model Vox", |e| e.organ_a.model = OrganModel::Vox),
             ("Model Farf", |e| e.organ_a.model = OrganModel::Farfisa),
             ("Model Pipe 1", |e| e.organ_a.model = OrganModel::Pipe1),
-            ("Model Pipe 2", |e| e.organ_a.model = OrganModel::Pipe2),
-            ("Swell pedal", |e| control(e, cc::ORGAN_SWELL, 40)),
-            ("Layer fader", |e| control(e, cc::ORGAN_LAYER_A_LEVEL, 60)),
         ],
     );
 }

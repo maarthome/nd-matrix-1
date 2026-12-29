@@ -203,6 +203,34 @@ pub fn assert_each_is_heard(
     assert!(unheard.is_empty(), "not heard: {unheard:?}");
 }
 
+/// Like [`assert_each_is_heard`] for the alternatives of one selector: every one is also heard
+/// apart from every other, so that two settings that sound alike fail.
+pub fn assert_all_differ(
+    setup: impl Fn() -> Stage4Engine,
+    play: impl Fn(&mut Stage4Engine) -> Audio,
+    changes: &[Change],
+) {
+    assert_each_is_heard(&setup, &play, changes);
+    let renders: Vec<(&str, Audio)> = changes
+        .iter()
+        .map(|(name, change)| {
+            let mut e = setup();
+            change(&mut e);
+            (*name, play(&mut e))
+        })
+        .collect();
+    let mut alike = Vec::new();
+    for (i, (a, first)) in renders.iter().enumerate() {
+        for (b, second) in &renders[i + 1..] {
+            let db = difference_db(first, second);
+            if db.is_nan() || db < AUDIBLE_DB {
+                alike.push(format!("{a} and {b} ({db:.1} dB)"));
+            }
+        }
+    }
+    assert!(alike.is_empty(), "sound alike: {alike:?}");
+}
+
 /// Holds middle C for one second and lets it go for half a second.
 pub fn one_note(e: &mut Stage4Engine) -> Audio {
     press(e, 60, 90);

@@ -1,8 +1,7 @@
 //! Keys release or ring as they should: alone, under the pedals, with the arpeggiator and across a
 //! program change (`docs/research/test-coverage-2026-12-29.md`, weak area 1, bean `ns4-t7wf`).
 //!
-//! Not here: a program change that moves held keys onto or off a running arpeggiator
-//! (bean `ns4-stv2`), and the undamped top keys of an acoustic piano (bean `ns4-v4ea`).
+//! Not here: the undamped top keys of an acoustic piano (bean `ns4-v4ea`).
 
 #[path = "support/player.rs"]
 mod player;
@@ -178,6 +177,46 @@ fn a_key_released_after_a_program_change_goes_silent() {
             }
         }
     }
+}
+
+/// Held keys carried onto, off or between running arpeggiators by a program change.
+#[test]
+fn keys_carried_onto_or_off_an_arpeggiator_go_silent() {
+    for (from, to) in [(false, true), (true, false), (true, true)] {
+        for cut in [false, true] {
+            for pedal in [false, true] {
+                let mut e = rig(LayerId::SynthA);
+                e.synth_a.cut_on_sound_change = cut;
+                if from {
+                    e.synth_a.arp_mode = ArpMode::Up;
+                }
+                sustain(&mut e, pedal);
+                let held = chord(&mut e);
+                let mut next = program(LayerId::SynthA, true);
+                next.synth.layer_a.arp_enabled = to;
+                e.apply_program(&next);
+                assert_eq!(e.synth_a.arp_mode != ArpMode::Off, to);
+                render(&mut e, 0.2);
+                lift(&mut e);
+                render(&mut e, 0.2);
+                sustain(&mut e, false);
+                let what = format!("arp {from} to {to}, cut {cut}, pedal {pedal}");
+                assert_silent(&mut e, held, &what);
+            }
+        }
+    }
+}
+
+#[test]
+fn kb_hold_keeps_the_arpeggiator_running_until_it_is_switched_off() {
+    let mut e = rig(LayerId::SynthA);
+    e.synth_a.arp_mode = ArpMode::Up;
+    e.synth_a.perf.kb_hold = true;
+    let held = chord(&mut e);
+    lift(&mut e);
+    assert_rings(&mut e, held, "KB Hold on");
+    e.synth_a.perf.kb_hold = false;
+    assert_silent(&mut e, held, "KB Hold off");
 }
 
 #[test]

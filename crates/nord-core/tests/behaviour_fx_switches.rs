@@ -28,8 +28,8 @@ fn phrase(e: &mut Stage4Engine) -> Audio {
 }
 
 #[test]
-fn every_modulation_effect_is_heard() {
-    assert_each_is_heard(
+fn the_mod_1_types_differ() {
+    assert_all_differ(
         || rig(LayerId::PianoA),
         phrase,
         &[
@@ -39,6 +39,16 @@ fn every_modulation_effect_is_heard() {
             ("Wah", |e| chain(e).mod1_type = Mod1Type::Wah),
             ("Auto Wah", |e| chain(e).mod1_type = Mod1Type::AutoWah),
             ("Pump", |e| chain(e).mod1_type = Mod1Type::Pump),
+        ],
+    );
+}
+
+#[test]
+fn the_mod_2_types_differ() {
+    assert_all_differ(
+        || rig(LayerId::PianoA),
+        phrase,
+        &[
             ("Chorus", |e| chain(e).mod2_type = Mod2Type::Chorus),
             ("Flanger", |e| chain(e).mod2_type = Mod2Type::Flanger),
             ("Phaser", |e| chain(e).mod2_type = Mod2Type::Phaser),
@@ -50,16 +60,11 @@ fn every_modulation_effect_is_heard() {
 }
 
 #[test]
-fn every_amp_eq_dynamics_delay_and_reverb_control_is_heard() {
+fn every_eq_drive_dynamics_and_delay_control_is_heard() {
     assert_each_is_heard(
         || rig(LayerId::PianoA),
         phrase,
         &[
-            ("Amp Small", |e| chain(e).amp_cabinet = AmpCabinet::Small),
-            ("Amp JC", |e| chain(e).amp_cabinet = AmpCabinet::Jc),
-            ("Amp Twin", |e| chain(e).amp_cabinet = AmpCabinet::Twin),
-            ("LP filter", |e| chain(e).amp_cabinet = AmpCabinet::LpFilter),
-            ("HP filter", |e| chain(e).amp_cabinet = AmpCabinet::HpFilter),
             ("Drive", |e| chain(e).drive_amount = 0.8),
             ("EQ bass", |e| chain(e).eq_bass_db = 12.0),
             ("EQ mid", |e| chain(e).eq_mid_db = 12.0),
@@ -69,6 +74,34 @@ fn every_amp_eq_dynamics_delay_and_reverb_control_is_heard() {
                 chain(e).comp_amount = 1.0;
             }),
             ("Delay", |e| chain(e).delay_enabled = true),
+            ("Master compressor", |e| {
+                control(e, cc::MASTER_COMPRESSOR, 127)
+            }),
+        ],
+    );
+}
+
+#[test]
+fn the_amp_and_filter_types_differ() {
+    assert_all_differ(
+        || rig(LayerId::PianoA),
+        phrase,
+        &[
+            ("Amp Small", |e| chain(e).amp_cabinet = AmpCabinet::Small),
+            ("Amp JC", |e| chain(e).amp_cabinet = AmpCabinet::Jc),
+            ("Amp Twin", |e| chain(e).amp_cabinet = AmpCabinet::Twin),
+            ("LP filter", |e| chain(e).amp_cabinet = AmpCabinet::LpFilter),
+            ("HP filter", |e| chain(e).amp_cabinet = AmpCabinet::HpFilter),
+        ],
+    );
+}
+
+#[test]
+fn the_reverb_types_differ() {
+    assert_all_differ(
+        || rig(LayerId::PianoA),
+        phrase,
+        &[
             ("Booth", |e| chain(e).reverb_model = ReverbModel::Booth),
             ("Room", |e| chain(e).reverb_model = ReverbModel::Room),
             ("Stage", |e| chain(e).reverb_model = ReverbModel::Stage),
@@ -76,9 +109,6 @@ fn every_amp_eq_dynamics_delay_and_reverb_control_is_heard() {
             ("Hall", |e| chain(e).reverb_model = ReverbModel::Hall),
             ("Cathedral", |e| {
                 chain(e).reverb_model = ReverbModel::Cathedral
-            }),
-            ("Master compressor", |e| {
-                control(e, cc::MASTER_COMPRESSOR, 127)
             }),
         ],
     );

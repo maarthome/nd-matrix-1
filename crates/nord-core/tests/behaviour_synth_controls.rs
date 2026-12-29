@@ -30,15 +30,6 @@ fn every_synth_control_is_heard() {
             ("Cutoff down", |e| e.synth_a.cutoff_hz = 300.0),
             ("Cutoff up", |e| e.synth_a.cutoff_hz = 8_000.0),
             ("Resonance", |e| control(e, cc::SYNTH_FILTER_RESONANCE, 110)),
-            ("Filter off", |e| e.synth_a.filter_on = false),
-            ("Filter HP", |e| {
-                e.synth_a.filter_model = FilterModel::HighPass
-            }),
-            ("Filter BP", |e| {
-                e.synth_a.filter_model = FilterModel::BandPass
-            }),
-            ("Waveform Pulse", |e| e.synth_a.waveform = VaWaveform::Pulse),
-            ("Waveform Sine", |e| e.synth_a.waveform = VaWaveform::Sine),
             ("Unison", |e| e.synth_a.unison = 2),
             ("Vibrato", |e| {
                 e.synth_a.vibrato_mode = VibratoMode::On;
@@ -51,6 +42,35 @@ fn every_synth_control_is_heard() {
             ("Amp attack", |e| e.synth_a.attack_sec = 0.8),
             ("Octave", |e| e.synth_a.octave_offset = 1),
             ("Layer fader", |e| control(e, cc::SYNTH_LAYER_A_LEVEL, 60)),
+        ],
+    );
+}
+
+#[test]
+fn the_waveforms_differ() {
+    assert_all_differ(
+        synth,
+        one_note,
+        &[
+            ("Waveform Pulse", |e| e.synth_a.waveform = VaWaveform::Pulse),
+            ("Waveform Sine", |e| e.synth_a.waveform = VaWaveform::Sine),
+        ],
+    );
+}
+
+#[test]
+fn the_filter_types_differ() {
+    assert_all_differ(
+        synth,
+        one_note,
+        &[
+            ("Filter off", |e| e.synth_a.filter_on = false),
+            ("Filter HP", |e| {
+                e.synth_a.filter_model = FilterModel::HighPass
+            }),
+            ("Filter BP", |e| {
+                e.synth_a.filter_model = FilterModel::BandPass
+            }),
         ],
     );
 }
