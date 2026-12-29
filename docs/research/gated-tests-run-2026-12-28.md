@@ -36,6 +36,8 @@ Both were verified and unpacked with `ns4 inspect <container> --verify --unpack 
 
 ## 3. Environment Variables Set
 
+Paths are written here relative to the repository root. `cargo test` runs each test from its crate directory, so a relative value would not resolve: export absolute paths. The exact strings exported on the run host were not recorded.
+
 - `NS4_REQUIRE_IMAGES=1`
 - `NS4_FACTORY_BACKUP=.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b`
 - `NS4_WAVE_TABLES=.reference/unpacked/v1.66/Update Nord Stage 4 OS v1.66.exe`
@@ -58,7 +60,9 @@ Duration: `43m24s` (debug build + full workspace + pytest).
 
 Note: `pytest` itself reported `15 failed, 5412 passed, 29 skipped in 650.16s` because `NS4_REQUIRE_IMAGES=1` turns the 1 data-gated skip (`test_fx_mod2_tools::test_the_generated_model_is_current_when_the_listing_is_available`) into a failure; `run_gated_tests.py` reclassifies it as a data skip and adds the 1 Rust failure (`modern_ui::components::gallery::every_component_matches_its_snapshot`) for `Failures: 15`.
 
-Every test gated on `NS4_FACTORY_BACKUP`, `NS4_WAVE_TABLES`, `NS4_OS_UPDATE_166`, `NS4_OS_UPDATE_168`, `NS4_ARM_CODE_166`, `NS4_ARM_SRAM_166`, `NS4_ARM_CODE_168`, and `NS4_ARM_SRAM_168` ran with zero failures.
+No test that ran to completion on the variables of section 3 failed. That is not the same as every test gated on them having run. In strict mode a skip panics, so the rest of that test never executed. `an_os_update_gives_the_unpacked_images` stopped at the unset `NS4_ARM_UPDATE_166`, so its v168 case was never tried, and at least one test that reads the factory backup did not run either (`NS4_LLE_DIR (with arm/eeprom.bin) or NS4_FACTORY_BACKUP not set` in section 5).
+
+`#[ignore]` tests are not run by `run_gated_tests.py` and are in none of these counts (10 `#[ignore]` attributes under `crates/` at `e0c1faaf9`, all in `nord-sharc`: benchmarks and firmware differential checks).
 
 ### Non-skip Failures (15)
 
@@ -83,6 +87,10 @@ None are firmware-gated failures; no tests were skipped/ignored or modified:
 ## 5. Skip Reasons
 
 ### Rust data-gated skips: 163 test(s)
+
+143 of them are `NS4_LLE_DIR` reasons (including the 3 `images or arm/sample.nsmp4 missing`).
+
+Some look fillable from the files downloaded in section 1; none was tried: `NS4_ARM_UPDATE_166` / `_168` (the update `.exe` already used for `NS4_OS_UPDATE_*`), `NORD_UOP_FW` and `NORD_SHARC_ORG_IMAGE` (unpacked core images), `NS4_PRU0` (`tools/pru_delay.py extract`), and the image part of `NS4_LLE_DIR` (its EEPROM and sample files are not in the download).
 
 | Count | Skip reason |
 |---:|---|
@@ -161,7 +169,7 @@ No tag was upgraded or modified. Spot-audited `VERIFIED` blocks in `crates/nord-
 
 | File | Tag line | Cited test | Why flagged |
 |---|---:|---|---|
-| `crates/nord-core/src/engine/firmware_cc.rs` | 41 | `the_balance_law_is_linear_around_64` | Checks only 5 points of `balance()` against the same linear formula around 64; does not read ARM/FX output gain words. |
+| `crates/nord-core/src/engine/firmware_cc.rs` | 41 | `the_balance_law_is_linear_around_64` | The test checks only 5 points of `balance()` against the same linear formula around 64 and reads no ARM/FX output gain words. The tag also cites `tools/arm_midi_cc_laws.py pan` (line 45), which reads them; that script was not run here. |
 | `crates/nord-core/src/fx/fw_delay_space.rs` | 28 | `the_first_type_keeps_the_dry_signal_and_the_variation_is_all_wet` | Checks `MIX` against `0.707 * (G^4 + 1.0)` and `G^4` (design formula). Note: sibling test `the_words_are_the_ones_the_arm_writes` *does* check `fx_verified_words::value(...)`. |
 | `crates/nord-core/src/fx/fw_delay_vibe.rs` | 23 | `the_call_rate_is_one_call_per_block_of_the_boot_count` | Checks `CALL_RATE = 0.5 * UNIT_RATE` formula only (not a firmware image read). |
 | `crates/nord-core/src/fx/tables.rs` | 25 | `eq_gain_step_constants_differ_by_a_third_of_a_percent` | Compares the two local constants against each other; sibling test `the_ladder_step_is_the_mean_step_of_the_image_ladder` checks `fx_verified_words`. |
