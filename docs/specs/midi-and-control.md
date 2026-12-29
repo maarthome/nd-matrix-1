@@ -169,7 +169,7 @@ Default on (D1836); `--legacy-midi-cc` and `--legacy-all` ignore them. They foll
 | `106` | Amp drive of every rack | mapping `VERIFIED`; scale `ASSUMED` |
 | `111` | Organ rotary speaker, `>= 64` on | `VERIFIED` |
 
-Polyphonic key pressure (`0xA0`) acts as channel aftertouch of the same value, whatever the key ([midi-cc-open-controllers](../research/midi-cc-open-controllers.md), `VERIFIED`). It follows the Global channel and the Dev filter, and the same switches ignore it. MIDI learn does not take it as a source, and an aftertouch binding does not replace it. `handle_keyboard_midi` does not transmit it (`ASSUMED`).
+Polyphonic key pressure (`0xA0`) acts as channel aftertouch of the same value, whatever the key ([midi-cc-open-controllers](../research/midi-cc-open-controllers.md), `VERIFIED`). It follows the Global channel and the Dev filter, and the same switches ignore it (D2004). MIDI learn does not take it as a source, and an aftertouch binding does not replace it. `handle_keyboard_midi` does not transmit it (`ASSUMED`).
 
 `CC45`, `46`, `58` and `106` reach every layer; the firmware writes the focused one (`ASSUMED`). The plugin note above applies here too (`ASSUMED`, not tested in a host).
 
