@@ -320,3 +320,23 @@ fn a_change_of_slot_fades_over_the_ramp_of_the_sy() {
     // 215 SY frames are 4.95 ms: 237 output frames at 48 kHz, the last one ends the fade.
     assert_eq!(frames, 236);
 }
+
+#[test]
+fn a_new_note_on_a_used_voice_starts_its_slots_clean() {
+    let mut s = legato(true);
+    let play = |s: &mut SynthLayer| {
+        s.note_on(48, 100);
+        render(s, 1000);
+        s.note_on(60, 100);
+        render(s, 1);
+        let v = &s.voices[0];
+        v.sample_pos - v.sample_step
+    };
+    let first = play(&mut s);
+    s.note_off(60);
+    s.note_off(48);
+    render(&mut s, 200_000);
+    assert!(!s.voices[0].active, "voice freed");
+    let second = play(&mut s);
+    near(second, first);
+}

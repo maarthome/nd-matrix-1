@@ -36,6 +36,7 @@ The two slots ramp to their own zones' gains, so their sum stays constant only w
 |---|---|
 | A silent slot's start includes the Fast Atk offset | not traced |
 | A slot left goes on at one source frame per frame from where its ramp ends | the check reads the step word of slots before their first turn |
+| Two slots that play the same zone still crossfade, from the one position to the other | a slot is its own SY voice, but the five samples have a zone per octave |
 | Unison voices ramp and idle like plain ones | the run with a change of slot had Unison off |
 | A non-looped zone read past its end ends the voice, as before | the chip's voice stays allocated |
 
