@@ -64,8 +64,8 @@ The `piano` median jumped by **+5.7 dB** because the post stage plays roughly 6 
 
 - **Pure / mostly rescoring (3):** `Chord_N_Melody` (0.0 dB change on every metric), `Wah_EP_Ondre_J` (actually improved -0.38 at the old `piano` median 0.8 because `wet_level` moved -8.3 to -4.6 dB), `Silver_Rush` (+0.28 rescore vs +0.12 real).
 - **Mixed `fw` where adding the piano moved `wet_level` closer to 0 dB but further below the `fw` median (6):** `Pearl_Str_Fl_Whl` (`12.1` to `4.8`, `real` `+1.12`), `Bounce_Clav` (`6.1` to `1.9`, `real` `+0.96`; width improved `-17.7` to `-9.4`), `Singing_Upright` (`12.0` to `5.4`, `real` `+0.95`), `Grand_Strings` (`8.7` to `6.0`, `real` `+0.89`), `Vibra_Band` (`10.9` to `4.6`, `real` `+0.86`), `Velvet_Strings` (`11.9` to `6.0`, `real` `+0.79`). Because `level_rel` is measured against the `fw` median, their `real` deltas at `med_b = 10.1` are all positive (`+0.79` to `+1.12`), while the median drop from `10.1` to `8.8` actually reduced each score (`rescore` `-0.43` to `-0.44`).
-- **Checked with stand-in in [lle-piano-post-stage](lle-piano-post-stage.md) s4 and explained (4):** `Piano_Soft_Orch` (newly compared; the `+2.56` rise is driven by **dry colour**, `wet_colour` `5.3` to `15.5`, `dry_colour` `5.3` to `19.4`, `fx_colour` `4.8`, with after-run dry band gaps `dry_low -20.7`, `dry_mid -17.1`, `dry_high -22.2`; s4 only checked that the level stayed within 0.2 dB with the stand-in), `Piano_Room` and `Fan_Club_Piano` (former run read layer bus), `Classic_Wah_Clav` (rocker filter applies, OQ95).
-- **Checked with stand-in in [lle-piano-post-stage](lle-piano-post-stage.md) s4, still unexplained (1):** `Big_Felt_Pad_Whl` (silent in LLE both ways, `-62.0` dBFS).
+- **Checked with stand-in in [lle-piano-post-stage](lle-piano-post-stage.md) s4 and explained (3):** `Piano_Room` and `Fan_Club_Piano` (former run read layer bus), `Classic_Wah_Clav` (rocker filter applies, OQ95).
+- **Checked with stand-in in [lle-piano-post-stage](lle-piano-post-stage.md) s4, still unexplained (2):** `Big_Felt_Pad_Whl` (silent in LLE both ways, `-62.0` dBFS) and `Piano_Soft_Orch` (newly compared; the `+2.56` rise is driven by **dry colour**, `wet_colour` `5.3` to `15.5`, `dry_colour` `5.3` to `19.4`, `fx_colour` `4.8`, with after-run dry band gaps `dry_low -20.7`, `dry_mid -17.1`, `dry_high -22.2`; s4 only checked that the level stayed within 0.2 dB with the stand-in; the driving metric is named, the cause is not traced, see [census-gap-causes](census-gap-causes.md)).
 - **Mixed `fw` colour-driven, not yet re-rendered (1):** `Pno_Brass_Punch` (`wet_level` `13.0` to `6.0`, level term `0.97` to `0.93` slightly better; the `+0.48` rise is driven by `wet_colour` `3.6` to `5.7`, `dry_colour` `3.4` to `7.4`).
 - **Mixed `fw` newly compared, not yet re-rendered (2):** `Rising_Sun`, `J3_Open_Sky`.
 - **Piano-only colour shift, `dry_dc` +2.6 to +4.5 dB, not yet re-rendered (5):** `Vintage_Pan_Mk_I`, `Studio_Keys_1`, `Velvet_Bop`, `Waits_Upright`, `Long_EP_Ondre_J`. Consistent with the rocker filter entering the path (ASSUMED until live stand-in rerenders confirm).
@@ -91,9 +91,9 @@ for s in slugs:
 
 ## Implications
 
-- **13** of the 29 programs are explained: median rescoring (3), mixed `fw` whose `wet_level` moved closer to 0 dB but further below both `fw` medians (6), and explained stand-in rerenders already in [lle-piano-post-stage](lle-piano-post-stage.md) s4 (4).
-- **16** of the 29 programs remain open: `Big_Felt_Pad_Whl` (1, silent in LLE both ways, still unexplained) plus **15** not yet re-rendered with a live LLE stand-in (`Pno_Brass_Punch`, 2 mixed `fw`, 5 piano-only colour, and 7 piano-only level). `13 + 16 = 29`.
+- **12** of the 29 programs are explained: median rescoring (3), mixed `fw` whose `wet_level` moved closer to 0 dB but further below both `fw` medians (6), and explained stand-in rerenders already in [lle-piano-post-stage](lle-piano-post-stage.md) s4 (3).
+- **17** of the 29 programs remain open: `Big_Felt_Pad_Whl` (silent in LLE both ways) and `Piano_Soft_Orch` (colour), both still unexplained, plus **15** not yet re-rendered with a live LLE stand-in (`Pno_Brass_Punch`, 2 mixed `fw`, 5 piano-only colour, and 7 piano-only level). `12 + 17 = 29`.
 
 ## Follow-ups
 
-- On a machine with `NS4_LLE_DIR` and the factory backup, re-render the 14 unconfirmed programs with `--smp-gates` / `NS4_LLE_IIR_ACCEL=0` and trace why `Big_Felt_Pad_Whl` is -62.0 dBFS in the LLE.
+- On a machine with `NS4_LLE_DIR` and the factory backup, re-render the 15 unconfirmed programs with `--smp-gates` / `NS4_LLE_IIR_ACCEL=0` and trace why `Big_Felt_Pad_Whl` is -62.0 dBFS in the LLE and why `Piano_Soft_Orch` changes colour.

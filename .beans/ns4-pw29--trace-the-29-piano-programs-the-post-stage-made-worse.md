@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: high
 created_at: 2026-12-27T15:30:00Z
-updated_at: 2026-12-27T15:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-tg1t
 ---
 
@@ -19,7 +19,7 @@ The owner's rule, 2026-12-27: "if it improves the sound based on data we can tur
 One cause trace per program, with the command and numbers that show it (score before to after, from the two census CSV files).
 
 - [ ] `Bank_E__Big_Felt_Pad_Whl` (piano+synth): 2.68 to 8.57, largest gap now: level — newly compared, silent in LLE both ways (-62.0 dBFS, s4); still unexplained
-- [x] `Bank_C__Piano_Soft_Orch` (piano+sample): 1.32 to 3.88, largest gap now: colour — newly compared; colour-driven (`wet_colour` 5.3 to 15.5, `dry_colour` 5.3 to 19.4, `fx_colour` 4.8; same level w/ stand-in, s4)
+- [ ] `Bank_C__Piano_Soft_Orch` (piano+sample): 1.32 to 3.88, largest gap now: colour — newly compared; colour-driven (`wet_colour` 5.3 to 15.5, `dry_colour` 5.3 to 19.4, `fx_colour` 4.8; same level w/ stand-in, s4); only the driving metric is named, cause not traced ([census-gap-causes](../docs/research/census-gap-causes.md))
 - [x] `Bank_A__Classic_Wah_Clav` (piano): 1.77 to 4.10, largest gap now: tail — rocker filter applies (OQ95, s4)
 - [ ] `Bank_C__Vintage_Pan_Mk_I` (piano): 0.38 to 1.45, largest gap now: colour — CSV: `dry_dc` +4.5 dB; needs live stand-in
 - [x] `Bank_B__Piano_Room` (piano): 1.07 to 2.10, largest gap now: level — former run read layer bus; same w/ stand-in (s4)
@@ -52,4 +52,8 @@ One cause trace per program, with the command and numbers that show it (score be
 Tuning a side to the other without a traced cause.
 
 ## Summary of Changes
-Added [lle-piano-post-stage-29](../docs/research/lle-piano-post-stage-29.md) decomposing all 29 score deltas into median rescoring vs real metric change from the two committed census CSVs (`fw` 10.1 to 8.8, `piano` 0.8 to 6.5; 0 mismatches above 0.03 across 384 rows). 13 programs are ticked/explained (3 rescoring, 6 mixed `fw` level-term shifts, 4 explained s4 stand-in rerenders); 16 remain open (1 `Big_Felt_Pad_Whl` unexplained near-silence + 15 needing live LLE stand-in rerenders, including `Pno_Brass_Punch` whose rise is colour-driven). No `NS4_LLE_DIR` or `.reference/` was present in this worktree.
+Added [lle-piano-post-stage-29](../docs/research/lle-piano-post-stage-29.md) decomposing all 29 score deltas into median rescoring vs real metric change from the two committed census CSVs (`fw` 10.1 to 8.8, `piano` 0.8 to 6.5; 0 mismatches above 0.03 across 384 rows). 12 programs are ticked/explained (3 rescoring, 6 mixed `fw` level-term shifts, 3 explained s4 stand-in rerenders); 17 remain open (`Big_Felt_Pad_Whl` near-silence and `Piano_Soft_Orch` colour, both unexplained, + 15 needing live LLE stand-in rerenders, including `Pno_Brass_Punch` whose rise is colour-driven). No `NS4_LLE_DIR` or `.reference/` was present in this worktree.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: open PR #1963. 13 of 29 explained; 16 need live LLE renders. Review of the same day reopened `Piano_Soft_Orch`: 12 explained, 17 open.

@@ -44,7 +44,7 @@ impl BackupLibraryState {
     /// Bytes of an archive entry of the opened backup.
     pub(super) fn read_archive_entry(&self, name: &str) -> Result<Vec<u8>, String> {
         let Some((path, archive, real)) = self.source_of(name) else {
-            return Err("Open an .ns4b archive first".to_string());
+            return Err("Open a sound library first".to_string());
         };
         let file = File::open(path).map_err(|e| format!("{e}"))?;
         archive
@@ -141,6 +141,7 @@ impl BackupLibraryState {
     ) {
         let refs = self.resolve_refs(owner, |a| preset.resolve_sounds(a));
         self.notices.extend(missing_sounds(preset, single, &refs));
+        self.note_preset_pianos(preset, single, &refs);
         panel.apply_section_preset(&applied, single);
         audio.send_command(AudioCommand::Program(ProgramEdit::LoadPreset {
             preset: Box::new(applied),
