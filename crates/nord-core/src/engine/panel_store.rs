@@ -440,6 +440,8 @@ mod tests {
     fn clearing_the_sharing_after_a_load_keeps_the_stored_flags() {
         let template = file(&program());
         let mut e = Stage4Engine::new(48_000.0);
+        // Sharing left on from before the load, which the reset then clears.
+        e.fx_sharing.delay_global = Some(0);
         e.apply_program(&ProgramDecoded::from_cbin_file(&template).unwrap());
         e.clear_program_fx_sharing();
         let (_, got) = stored(&e, &template);
