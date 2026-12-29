@@ -35,11 +35,13 @@ impl PianoLayer {
         ]
     }
 
-    /// Releases every note ringing without a damper (PANIC). No allocation.
+    /// Releases every note ringing without a damper whose key is not held (PANIC, All Notes Off,
+    /// snapshots: each sends the note-offs first). A key still down stays. No allocation.
     pub(crate) fn damp_top_keys(&mut self) {
         let bounds = self.undamped_bounds();
         for v in &mut self.voices {
-            if v.active && has_no_damper(bounds, v.retired, v.sounding_key) {
+            let held = self.undamped_keys[usize::from(v.note.min(127))];
+            if v.active && !held && has_no_damper(bounds, v.retired, v.sounding_key) {
                 v.releasing = true;
                 v.sustained = false;
                 v.sostenuto_held = false;
@@ -52,6 +54,17 @@ impl PianoLayer {
 #[inline]
 pub(super) fn has_no_damper(bounds: [Option<u8>; 2], retired: bool, key: u8) -> bool {
     bounds[usize::from(retired)].is_some_and(|first| key >= first)
+}
+
+#[cfg(test)]
+impl PianoLayer {
+    /// Voices of `note` sounding and not being released, for the engine tests.
+    pub(crate) fn ringing_voices(&self, note: u8) -> usize {
+        self.voices
+            .iter()
+            .filter(|v| v.active && !v.is_release_sample && v.note == note && !v.releasing)
+            .count()
+    }
 }
 
 #[cfg(test)]
@@ -123,6 +136,16 @@ pub(crate) mod tests {
             p.damp_top_keys();
             assert!(!rings(&p, 96));
         }
+    }
+
+    #[test]
+    fn damping_the_top_keys_leaves_a_held_key() {
+        let mut p = layer();
+        p.note_on(96, 100);
+        p.note_on(97, 100);
+        p.note_off(97);
+        p.damp_top_keys();
+        assert!(rings(&p, 96) && !rings(&p, 97));
     }
 
     /// The voices of `note`, the ones a re-strike damped left out.

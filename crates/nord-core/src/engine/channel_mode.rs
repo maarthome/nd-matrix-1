@@ -164,11 +164,24 @@ mod tests {
             .set_sound(Some(crate::piano::top_keys::tests::top_sound()));
         e.piano_a.note_on(96, 100);
         e.piano_a.note_off(96);
-        let ringing: Vec<f32> = (0..24_000).map(|_| e.piano_a.render_frame()[0]).collect();
-        assert!(ringing[23_000..].iter().any(|x| x.abs() > 1e-3));
+        assert!(e.piano_a.ringing_voices(96) > 0);
         control(&mut e, 0, cc::ALL_NOTES_OFF, 0);
-        let tail: Vec<f32> = (0..48_000).map(|_| e.piano_a.render_frame()[0]).collect();
-        assert!(tail[47_000..].iter().all(|x| x.abs() < 1e-3));
+        assert_eq!(e.piano_a.ringing_voices(96), 0);
+    }
+
+    #[test]
+    fn all_notes_off_keeps_a_top_key_another_channel_holds() {
+        let mut e = engine();
+        e.scene.scene_1_mask |= 1 << LayerId::PianoA as u8;
+        e.set_layer_channel(LayerId::PianoA, Some(2));
+        e.piano_a
+            .set_sound(Some(crate::piano::top_keys::tests::top_sound()));
+        // Held on the layer's own channel (2, zero based 1); All Notes Off on channel 1.
+        note_on(&mut e, 1, 96);
+        let held = e.piano_a.ringing_voices(96);
+        assert!(held > 0);
+        control(&mut e, 0, cc::ALL_NOTES_OFF, 0);
+        assert_eq!(e.piano_a.ringing_voices(96), held);
     }
 
     #[test]

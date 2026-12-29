@@ -386,19 +386,31 @@ mod tests {
         assert!(tail.iter().rev().take(512).all(|x| x.abs() < 1e-3));
     }
 
-    #[test]
-    fn release_voices_damps_a_ringing_top_note() {
+    /// An engine whose Piano A has key 96 (no damper) struck and let go, still ringing.
+    fn ringing_top_note() -> Stage4Engine {
         let mut e = engine();
         e.piano_a
             .set_sound(Some(crate::piano::top_keys::tests::top_sound()));
         e.piano_a.note_on(96, 100);
         e.piano_a.note_off(96);
-        let mut snapshot = e.capture_state();
-        snapshot.release_voices(StateMask::ALL);
-        let tail: Vec<f32> = (0..48_000 * 2)
-            .map(|_| snapshot.piano_a.render_frame()[0])
-            .collect();
-        assert!(tail.iter().rev().take(512).all(|x| x.abs() < 1e-3));
+        assert!(e.piano_a.ringing_voices(96) > 0);
+        e
+    }
+
+    #[test]
+    fn release_voices_damps_a_ringing_top_note() {
+        let mut state = ringing_top_note().capture_state();
+        // As a raw copy of a sounding layer would arrive here.
+        *state.piano_a = (*ringing_top_note().piano_a).clone();
+        assert!(state.piano_a.ringing_voices(96) > 0);
+        state.release_voices(StateMask::ALL);
+        assert_eq!(state.piano_a.ringing_voices(96), 0);
+    }
+
+    #[test]
+    fn a_captured_state_carries_no_ringing_top_note() {
+        let state = ringing_top_note().capture_state();
+        assert_eq!(state.piano_a.ringing_voices(96), 0);
     }
 
     #[test]
