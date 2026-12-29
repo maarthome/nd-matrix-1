@@ -142,7 +142,8 @@ fn omni(engine: &Stage4Engine, mut event: CoreMidiEvent) -> CoreMidiEvent {
         CoreMidiEvent::NoteOn { channel, .. }
         | CoreMidiEvent::NoteOff { channel, .. }
         | CoreMidiEvent::PitchBend { channel, .. }
-        | CoreMidiEvent::ChannelAftertouch { channel, .. } => channel,
+        | CoreMidiEvent::ChannelAftertouch { channel, .. }
+        | CoreMidiEvent::PolyAftertouch { channel, .. } => channel,
         CoreMidiEvent::ControlChange {
             channel,
             controller,
@@ -236,6 +237,16 @@ pub fn to_core_midi_event(event: &NoteEvent<()>) -> Option<CoreMidiEvent> {
             channel, pressure, ..
         } => Some(CoreMidiEvent::ChannelAftertouch {
             channel,
+            pressure: ((pressure * 127.0).round() as u8).min(127),
+        }),
+        NoteEvent::PolyPressure {
+            channel,
+            note,
+            pressure,
+            ..
+        } => Some(CoreMidiEvent::PolyAftertouch {
+            channel,
+            note,
             pressure: ((pressure * 127.0).round() as u8).min(127),
         }),
         NoteEvent::MidiProgramChange {
@@ -532,6 +543,30 @@ mod tests {
         for select in [cc::BANK_SELECT_MSB, cc::BANK_SELECT_LSB] {
             assert_eq!(omni(&engine, control(8, select)), control(8, select));
         }
+    }
+
+    #[test]
+    fn host_poly_pressure_reaches_the_aftertouch_source_from_any_channel_in_omni() {
+        let params = Stage4Params::default();
+        let poly = NoteEvent::PolyPressure {
+            timing: 0,
+            voice_id: None,
+            channel: 4,
+            note: 60,
+            pressure: 1.0,
+        };
+        let expected = CoreMidiEvent::PolyAftertouch {
+            channel: 4,
+            note: 60,
+            pressure: 127,
+        };
+        assert_eq!(to_core_midi_event(&poly), Some(expected));
+        let mut engine = Stage4Engine::new(48_000.0);
+        route_plugin_event(&mut engine, &params, MidiRoutingMode::OmniSplit, poly);
+        assert_eq!(engine.morph_controllers.aftertouch, 0.0, "opt-in");
+        engine.appendix_midi_cc = true;
+        route_plugin_event(&mut engine, &params, MidiRoutingMode::OmniSplit, poly);
+        assert_eq!(engine.morph_controllers.aftertouch, 1.0);
     }
 
     /// Issue #929: a host track channel other than the Global one must still sweep the pedal.
