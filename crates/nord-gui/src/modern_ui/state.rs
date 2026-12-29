@@ -59,12 +59,29 @@ pub enum SectionTab {
     Effects,
 }
 
+impl SectionTab {
+    pub const ALL: [SectionTab; 4] = [
+        SectionTab::Organ,
+        SectionTab::Piano,
+        SectionTab::Synth,
+        SectionTab::Effects,
+    ];
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SynthSubTab {
     #[default]
     OscFilter,
     EnvLfo,
     ArpGate,
+}
+
+impl SynthSubTab {
+    pub const ALL: [SynthSubTab; 3] = [
+        SynthSubTab::OscFilter,
+        SynthSubTab::EnvLfo,
+        SynthSubTab::ArpGate,
+    ];
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -81,6 +98,15 @@ pub enum BrowserScope {
     Organ,
     Piano,
     Synth,
+}
+
+impl BrowserScope {
+    pub const ALL: [BrowserScope; 4] = [
+        BrowserScope::All,
+        BrowserScope::Organ,
+        BrowserScope::Piano,
+        BrowserScope::Synth,
+    ];
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -191,8 +217,8 @@ pub struct ModernUiState {
     pub bpm: f32,
     /// `Stage4PanelState::program_seq` last mirrored by `program_mirror.rs`.
     pub seen_program_seq: u32,
-    /// The engine's Per Program buses as last shown (`follow_engine_buses`).
-    pub seen_buses: Option<[u8; 7]>,
+    /// The engine's per-program menu settings as last shown (`follow_engine_menus`).
+    pub seen_menus: Option<crate::audio::control::EngineMenus>,
     pub pedal_tap: bool,
 
     // Per-section strip state (zones, sustain, pitch stick, aux kb) + Piano/FX/Synth extras
@@ -351,7 +377,7 @@ impl ModernUiState {
             transpose: 0,
             bpm: 120.0,
             seen_program_seq: 0,
-            seen_buses: None,
+            seen_menus: None,
             pedal_tap: false,
             piano_sus: true,
             piano_pb: false,
