@@ -33,4 +33,8 @@ Time 0 is a grid point for Gate patterns (default, `--legacy-gate-pattern-start`
 
 2026-12-27 ([boxxx-kick-layer-b](../docs/research/boxxx-kick-layer-b.md)): layer B level is the BandPass cutoff law (closed by `--synth-fw-cutoff`). The kick reads 40.1 Hz native against 41.7 Hz in the LLE: ring frequency of the Ladder24 stage (pole reading ASSUMED). New: the native ladder ring also dies far slower (+7 to +25 dB over 250 ms), filter off agrees. Rhythm still matches (correlation 0.94 for A:29, 0.89 for A:17). No default changed. Left: power-on against program load, and the ladder loop itself.
 
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. Power on vs program load order; Ladder24 ring decay and pitch.
+
 2026-12-29: the rhythm defect is fixed on `main` (D1655, D1668). The last criterion is answered on the ARM: a program load does not restart the position ([sequencer-first-position](../docs/research/sequencer-first-position.md), `tools/arm_arp_program_change.py`), as in the engine. No engine behaviour changes. The A:29 kick ring and decay are not a pattern position matter; they are recorded with their candidate cause in [boxxx-kick-layer-b](../docs/research/boxxx-kick-layer-b.md) and need their own bean.
