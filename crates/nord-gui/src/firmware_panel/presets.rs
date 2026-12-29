@@ -114,6 +114,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_fw_env_law_ladder = src.synth_fw_env_law_ladder;
             dst.synth_fw_lfo_law = src.synth_fw_lfo_law;
             dst.synth_osc_env_morph = src.synth_osc_env_morph;
+            dst.synth_osc_env_linear_attack = src.synth_osc_env_linear_attack;
             dst.synth_p = src.synth_p;
             dst.filter_engine = src.filter_engine;
             dst.measured_laws = src.measured_laws;
