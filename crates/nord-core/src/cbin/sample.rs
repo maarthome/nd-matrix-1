@@ -1235,7 +1235,10 @@ mod tests {
             return;
         };
         if code.len() != 5_499_504 {
-            nord_testskip::skip(format_args!("{} is not OS v1.66 bank0_CODE", path.display()));
+            nord_testskip::skip(format_args!(
+                "{} is not OS v1.66 bank0_CODE",
+                path.display()
+            ));
             return;
         }
         let word = |addr: usize| -> u32 {
@@ -1259,7 +1262,10 @@ mod tests {
             kind_ok && load_ok && byte_ok && ((w >> 16) & 0xF) == rn && signed == off
         };
         let is_misc_mem = |w: u32, rn: u32, op_bits: u32, off: i32| -> bool {
-            let imm_mode = (w >> 25) & 7 == 0 && (w >> 22) & 1 == 1 && ((w >> 4) & 1 == 1) && ((w >> 7) & 1 == 1);
+            let imm_mode = (w >> 25) & 7 == 0
+                && (w >> 22) & 1 == 1
+                && ((w >> 4) & 1 == 1)
+                && ((w >> 7) & 1 == 1);
             let up = (w >> 23) & 1 == 1;
             let mag = ((((w >> 8) & 0xF) << 4) | (w & 0xF)) as i32;
             let signed = if up { mag } else { -mag };
@@ -1271,7 +1277,7 @@ mod tests {
         // Loader: 0x506 clamped -> [r9, #0x27C]; 0x507 -> strb [r5, #0x2A0]! (sets r5 = obj+0x2A0)
         assert!(is_imm12_mem(word(0xC01D_85C8), true, true, 3, -0x108));
         assert!(is_imm12_mem(word(0xC01D_85DC), false, false, 9, 0x27C));
-        assert!(is_misc_mem(word(0xC01D_8604), 2, 0b010, 0)); // ldrsb r3, [r2]
+        assert!(is_misc_mem(word(0xC01D_8604), 2, 0b110, 0)); // ldrsb r3, [r2]
         assert!(is_imm12_mem(word(0xC01D_8610), false, true, 5, 0x2A0));
         assert_eq!((word(0xC01D_8610) >> 21) & 1, 1, "strb writeback sets r5");
         // Loader: 0x508..0x50F -> strh at +0x2A2, +0x2A4, +0x2A6, +0x28E
@@ -1281,7 +1287,7 @@ mod tests {
         assert!(is_misc_mem(word(0xC01D_8638), 4, 0b001, 2)); // strh [r4, #2] -> +0x2A6
         assert!(is_add_imm(word(0xC01D_8644), 9, 3, 0x28C));
         assert!(is_misc_mem(word(0xC01D_8648), 3, 0b001, 2)); // strh [r3, #2] -> +0x28E
-        // Loader: 0x513..0x516 -> strb at +0x2C0, +0x2C1, +0x2C2, +0x290
+                                                              // Loader: 0x513..0x516 -> strb at +0x2C0, +0x2C1, +0x2C2, +0x290
         assert!(is_imm12_mem(word(0xC01D_8800), false, true, 9, 0x2C0));
         assert!(is_imm12_mem(word(0xC01D_882C), false, true, 9, 0x2C1));
         assert!(is_imm12_mem(word(0xC01D_8858), false, true, 9, 0x2C2));
@@ -1293,7 +1299,7 @@ mod tests {
         assert!(is_add_imm(word(0xC01D_897C), 9, 3, 0x2E0));
         assert!(is_misc_mem(word(0xC01D_8980), 3, 0b011, -8)); // +0x2D8
         assert!(is_misc_mem(word(0xC01D_89D0), 5, 0b011, -8)); // r5 = obj+0x2A0 -> +0x298!
-        // Loader: 0x523 -> str at +0x288
+                                                               // Loader: 0x523 -> str at +0x288
         assert!(is_imm12_mem(word(0xC01D_8A00), false, false, 9, 0x288));
 
         // Unison builder reads: +0x288, +0x27C, +0x2A0 (unsigned ldrb), +0x2C8/+0x2D0/+0x2D8
@@ -1306,7 +1312,7 @@ mod tests {
         assert!(is_misc_mem(word(0xC01E_5928), 3, 0b010, 0)); // ldrd +0x2D0
         assert!(is_add_imm(word(0xC01E_58CC), 5, 3, 0x2E0));
         assert!(is_misc_mem(word(0xC01E_58D0), 3, 0b010, -8)); // ldrd +0x2D8
-        // Unison builder detunes: +0x2A2, +0x28E, +0x2A6, +0x2A4
+                                                               // Unison builder detunes: +0x2A2, +0x28E, +0x2A6, +0x2A4
         assert!(is_misc_mem(word(0xC01E_5534), 3, 0b101, 2)); // ldrh +0x2A2
         assert!(is_misc_mem(word(0xC01E_5554), 5, 0b101, 2)); // ldrh +0x28E
         assert!(is_misc_mem(word(0xC01E_58DC), 3, 0b101, 2)); // ldrh +0x2A6
