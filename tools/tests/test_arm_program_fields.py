@@ -10,7 +10,7 @@ def test_patch_writes_each_value_at_its_bits():
 
 
 def test_a_field_recalled_differently_is_reported():
-    got = {f.name: [f.value] for f in apf.FIELDS}
+    got = {f.name: [f.value if f.recalled is None else f.recalled] for f in apf.FIELDS}
     assert apf.mismatches(got) == []
     got["bus_organ"] = [0]
     assert apf.mismatches(got) == ["bus_organ: wrote 1, recalled [0]"]
