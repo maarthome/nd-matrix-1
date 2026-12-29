@@ -17,16 +17,16 @@ Level read at 25, 50 and 75 % of the displayed attack after the note on (`VERIFI
 | Program | Attack ms | LLE | Straight line | Native default |
 |---|---:|---|---|---|
 | Widthh | 0.5 | 1.000 / 1.000 / 1.000 | 0.250 / 0.500 / 0.750 | 0.221 / 0.394 / 0.528 |
-| Cinema Rise (Env To Pitch) | 2.5 | 0.201 / 0.457 / 0.713 | same | same |
-| Big Analog Pluck (Env velocity) | 14 | 0.236 / 0.478 / 0.720 | same | same |
-| Leaky Stabs II | 31 | 0.250 / 0.504 / 0.757 | same | same |
-| Syn Flute | 54 | 0.247 / 0.496 / 0.744 | same | same |
+| Cinema Rise (Env To Pitch) | 2.5 | 0.201 / 0.457 / 0.713 | 0.250 / 0.500 / 0.750 | 0.221 / 0.394 / 0.528 |
+| Big Analog Pluck (Env velocity) | 14 | 0.236 / 0.478 / 0.720 | 0.250 / 0.500 / 0.750 | 0.221 / 0.394 / 0.528 |
+| Leaky Stabs II | 31 | 0.250 / 0.504 / 0.757 | 0.250 / 0.500 / 0.750 | 0.221 / 0.394 / 0.528 |
+| Syn Flute | 54 | 0.247 / 0.496 / 0.744 | 0.250 / 0.500 / 0.750 | 0.221 / 0.394 / 0.528 |
 
 The line fits within 0.05 from 2.5 ms up; the shortfall at short times is a constant latency of about 0.12 ms. At 0.5 ms (the lowest knob step) the chain is full within 3 ticks, faster than the displayed time: the port ramps over 0.5 ms (`ASSUMED`, not audible).
 
 ## 3. Effect on the SHAPE saw programs
 
-Gaps to the LLE, effects on, native minus oracle in dB, note 60 ([synth-shape-saw-osc-env.csv](data/synth-shape-saw-osc-env.csv), `EMPIRICAL`):
+Gaps to the LLE, effects on, native minus oracle in dB with a fixed 10 dB level anchor, note 60 ([synth-shape-saw-osc-env.csv](data/synth-shape-saw-osc-env.csv), `EMPIRICAL`):
 
 | Program | Default level / colour | `--synth-fw-shape` | plus `--synth-osc-env-linear-attack` |
 |---|---:|---:|---:|
@@ -62,6 +62,7 @@ export NS4_WAVE_TABLES=OS-UPDATE-FILE NS4_LLE_FW_ROUTING=1 NS4_LLE_FX_FW_RATE=1 
 uv run python tools/synth_osc_env_attack.py --work W --lle-dir DIR --out docs/research/data/synth-osc-env-attack.csv \
   --program Bank_E__Widthh:0.5 --program Bank_E__Cinema_Rise:2.5 --program Bank_D__Big_Analog_Pluck:14 \
   --program Bank_A__Leaky_Stabs_II:31 --program Bank_C__Syn_Flute:54
+uv run python tools/synth_shape_saw_gaps.py --work W --backup BK.ns4b --out docs/research/data/synth-shape-saw-osc-env.csv
 uv run python tools/lle_census_variants.py --work W --backup BK.ns4b --only synth-osc-env-linear-attack \
   --out docs/research/data/synth-osc-env-attack-census.csv
 ```

@@ -363,7 +363,8 @@ impl SynthLayer {
                     let atk = self.osc_env_attack_sec.max(0.0005);
                     // VERIFIED (opt-in): the full machine adds the same step every pass and
                     // reaches 1.0 at the displayed time (`tools/synth_osc_env_attack.py`,
-                    // `docs/research/synth-osc-env-attack.md`). The default is ASSUMED.
+                    // `docs/research/synth-osc-env-attack.md`), within 0.05 of the level from 2.5 ms up;
+                    // the 0.5 ms step is ASSUMED. The default is ASSUMED.
                     let full = if self.osc_env_linear_attack {
                         v.oenv = (v.oenv + inv_fs / atk).min(1.0);
                         1.0
