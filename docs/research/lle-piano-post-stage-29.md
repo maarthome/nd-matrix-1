@@ -18,7 +18,7 @@ score = max(|level_rel| / 3.0, |wet_colour| / 4.0, |wet_tail| / 10.0, |wet_width
 |---|---:|---:|---:|---|
 | `fw` | 10.1 | 8.8 | -1.3 | After recovered exactly from `wet_level - level_rel` (all 301 rows); before gives 0/296 above 0.03 at 10.1–10.2 (137/296 at 10.0, 141/296 at 10.3) |
 | `piano` | 0.8 | 6.5 | +5.7 | After recovered exactly from `wet_level - level_rel` (all 81 rows); before gives 0/79 above 0.03 at 0.75–0.85 (25/79 at 0.70, 33/79 at 0.90, 35/79 at 0.95) |
-| `tap` | — | 0.6 | — | After recovered exactly from `wet_level - level_rel` (2 To Rotary rows) |
+| `tap` | n/a | 0.6 | n/a | After recovered exactly from `wet_level - level_rel` (2 To Rotary rows) |
 
 The `piano` median jumped by **+5.7 dB** because the post stage plays roughly 6 dB lower than the former layer bus tap. The `fw` median dropped by **-1.3 dB** because the newly sounding pianos in mixed programs shifted the distribution.
 
