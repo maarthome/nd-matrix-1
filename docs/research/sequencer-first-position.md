@@ -61,7 +61,7 @@ With the ten synth switches of W14 section 1 added, A:17 reads 0.90 and `Moving 
 
 | Item | State |
 |---|---|
-| Power-on against program load | Answered for the position, 2026-12-29: a program load does not restart it (section "Program load") |
+| Power-on against program load | Answered for a Program Change to an empty slot, 2026-12-29: it does not restart the position (section "Program load") |
 | KB Sync on | The reset is itself a grid point and takes position 0, as before (ARM, [arp-step-law](arp-step-law.md) section 6). Without the step law an Arp pattern still starts at its second step (unchanged) |
 | Master Clock stop and start | Not run |
 | A:29 kick pitch (36 Hz native, 42 Hz LLE) and layer B level | Not explained, left open |
@@ -83,9 +83,9 @@ uv run --with unicorn --with capstone --with pillow python tools/arm_arp_program
 | Control: keyboard sync `Hard`, first key | 1 | not counted | n/a | VERIFIED (run) |
 | Program Change to slot 2 while the arpeggio runs, sync Off and Hard, both programs | 0 | 0 | 13,928 and 14,003 | VERIFIED (run) |
 
-So the load does not restart the position. The engine does not restart its grid at a load either (`a_program_load_keeps_the_grid_position`). One difference is left: the engine starts counting at the first frame a layer runs an arpeggiator or Gate, the instrument's position word runs from boot. With KB Sync off the phase against a key press is arbitrary on both.
+So a Program Change to an empty slot does not restart the position. That a change to a stored program behaves the same is ASSUMED. The engine does not restart its grid at a load either (`a_program_load_keeps_the_grid_position`). One difference is left: the engine starts counting at the first frame a layer runs an arpeggiator or Gate, the instrument's position word runs from boot. With KB Sync off the phase against a key press is arbitrary on both.
 
-Not run: a program selected from the panel, a change to a stored program (slot 2 was empty), Master Clock off.
+Not run: a program selected from the panel, a change to a stored program (slot 2 was empty), Undo, Live recall, Master Clock off. The position word count has no control of its own.
 
 The "Result" tables above predate [D1668](../decisions/D1668-arp-step-law-default.md): the step law is now the default, so the second table is what the defaults do.
 

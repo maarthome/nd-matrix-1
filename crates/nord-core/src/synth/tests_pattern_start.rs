@@ -96,5 +96,14 @@ fn a_program_load_keeps_the_grid_position() {
     let before = position(&e.synth_a);
     assert!(before.1 > 1, "the grid has moved: {before:?}");
     e.apply_program(&crate::cbin::ProgramDecoded::default());
-    assert_eq!(position(&e.synth_a), before);
+    // `start_grid` acts on the next tick, so a cleared flag would restart the grid only there
+    e.synth_a.arp_mode = ArpMode::Up;
+    // only a pattern makes a restarted grid move the counter (`start_grid`)
+    e.synth_a.perf.pattern_on = true;
+    e.synth_a.tick_arpeggiator(1.0 / FS);
+    assert!(e.synth_a.perf.grid_started);
+    let (counter, step) = position(&e.synth_a);
+    let moved = f32::from_bits(counter) - f32::from_bits(before.0);
+    assert_eq!(step, before.1);
+    assert!((moved - 1.0 / FS).abs() < 1e-6, "{moved}");
 }
