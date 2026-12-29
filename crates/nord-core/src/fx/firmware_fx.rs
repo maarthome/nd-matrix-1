@@ -273,7 +273,7 @@ pub struct FirmwareFx {
     /// jack path and the duck of a panel unit (engine model) are ASSUMED.
     /// In `ALL`, not in `FX_PORT_NAMES`.
     pub pump_ped: bool,
-    /// `SPACE`, `VIBE`, `ENS` and `CHOR` below are on by default since D1592 (`FLAM` is opt-in)
+    /// `SPACE`, `VIBE`, `ENS` and `CHOR` below are on by default since D1592, `FLAM` since D1993
     /// (`--legacy-delay-fb-<name>`, `--legacy-fx-ports` and `--legacy-all` turn them off).
     /// The delay feedback effect `SPACE` as the stage the firmware installs after the delay,
     /// four all-passes per channel on the whole delay output (`fw_delay_space`), in place of the

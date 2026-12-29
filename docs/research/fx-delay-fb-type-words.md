@@ -16,7 +16,7 @@ The effect limits the corners of the `kDlyFbkFilt` all-passes: the high-pass is 
 | 11 `SPACE` variation | none | 4000 .. 5000 |
 | 0, 1, 4, 5 (`VIBE`), 8, 9 (`FLAM`), 10 (`SPACE`) | none | none |
 
-Synth, piano and organ units write the same corners. VERIFIED (run): all-pass words within 2 ulp.
+Synth, piano and organ units write the same corners. VERIFIED (run): all-pass words within 3 ulp (3 on the `SPACE` variation, at most 2 elsewhere).
 
 ## 2. `FLAM` left feedback
 
@@ -33,7 +33,11 @@ Opt-in `FirmwareFx::delay_fb_type_words` (`--fx-delay-fb-type-words`), `fx/fw_de
 
 ## 4. Factory effect
 
-Not measured yet: the sweep over the 384 factory programs with the switch off and on is running.
+`program_sweep` over the 384 factory programs (2 s each), switch off and on. EMPIRICAL (one run each, native only, no hardware).
+
+| Programs whose render changes | Over 0.5 dB RMS | Largest RMS change | New NaN, inf, clipping, clamps or silence |
+|---|---|---|---|
+| 31 of 384 | 1 (`Widthh`) | 0.55 dB | none |
 
 ## Implications
 

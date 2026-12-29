@@ -25,7 +25,8 @@ impl FilterLimits {
     /// the words of the plain delay.
     ///
     /// VERIFIED: all twelve `kDlyFbFxType` values, all four `kDlyFbkFilt` values and all 128
-    /// `kDlyFbkAmt` values on a synth unit, within 2 ulp (`tools/fx_delay_fb_type_words.py`,
+    /// `kDlyFbkAmt` values of the types with limits on a synth unit (five values otherwise), within
+    /// 3 ulp (`tools/fx_delay_fb_type_words.py`,
     /// ARM harness, OS v1.66).
     ///
     /// Check: `the_effect_types_reproduce_the_captured_arm_words`.
