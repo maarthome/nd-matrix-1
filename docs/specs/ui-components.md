@@ -14,12 +14,12 @@ It counts text patterns: it does not see a literal passed through a local `const
 
 ## 3. Gap list (2026-12-28, `main`)
 
-48 files: 134 `widget`, 48 `colour`, 431 `size` (measured with the UI stack, #1960, #1969 and #1975 merged).
+48 files: 134 `widget`, 48 `colour`, 423 `size` (counted by `tools/check_ui_components.py`).
 
 | Area | Files | widget | colour | size |
 |---|---|---|---|---|
 | Dialogs (browser, save, setup, Memory Protect) | 4 | 40 | 0 | 108 |
-| Settings | 3 | 27 | 3 | 91 |
+| Settings | 3 | 27 | 3 | 83 |
 | Top bar, banner, ribbon | 6 | 20 | 3 | 68 |
 | Footer and keybed | 3 | 5 | 32 | 60 |
 | Other `modern_ui` (organ bay, shared parts, the rest) | 12 | 19 | 3 | 31 |
