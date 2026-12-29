@@ -85,7 +85,14 @@ So for a piano To Rotary layer with no active synth layer on `ORG`, the missing 
 | `host` rms | `0.060208` | `0.042921` | -2.94 dB |
 | `host` digest | `38af5c53adcdf661` | `a3009c2aac11fa25` | changed |
 
-So `DM(0xB00C8)` is **live** when `ORG` voices are active: the missing `ORG SPORT3B` feed matters for a program that combines a To Rotary layer with active `ORG` synth voices. Carrying `FX SPORT2B` into `ORG SPORT3B` (and checking what the `ORG` routine reads at `DM(0, I2)` and `DM(6, I2)`) remains open.
+So `DM(0xB00C8)` is **live** when `ORG` voices are active: the missing `ORG SPORT3B` feed matters for a program that combines a To Rotary layer with active `ORG` synth voices.
+
+**What `ORG` reads from `DM(0xB00C8)` (2026-12-29, VERIFIED from `sharc-disasm` on `ORG/core1_sram.bin` and `ORG/core2_sram.bin`).** Both cores load `I2`/`I1` from `DM(0xB2EF8)` (`0xB00C8`/`0xC00C8`) in two places (core 2 `0x24e5fc`, `0x24e86e`; core 1 `0x24e632`, `0x24e8a4`):
+
+- **Words `0..11`**: passed in pairs (`DM(0, I2)` -> `R10`, `DM(6, I2)` -> `R11`, etc.) to the module list at `0xC13A6` (`CALL (M8, I8)`), with `R15 = -31` and `R14 = 29`.
+- **Words `12..17`**: copied to `DM(0xC1E32, 0xC1E3C, 0xC1E46, 0xC1E50, 0xC1E5A, 0xC1E64)` (stride `0x0A`) and converted as **`Q1.30` fixed-point** (`FLOAT ... BY -30`) before `ABS(F) -> F*(F + offset)`.
+
+**Format mismatch:** `FX SPORT2B` (`DM(0xC01A8)`) carries **IEEE-754 `f32`** To Rotary audio in words `0..1` (`3d7be401 3d450ce4` on `Rotor Clav`, verified by `PNO1` `pc 0x12593A` in [lle-piano-to-rotary](lle-piano-to-rotary.md)) and zeros in words `2..19`, whereas `ORG SPORT3B` words `12..17` are read as `Q1.30` fixed-point. So `FX SPORT2B` should **not** be wired blindly into `ORG SPORT3B` until the fixed-point sender or scaling convention is confirmed.
 
 ## 5. Not settled
 
@@ -221,6 +228,15 @@ VERIFIED against `sruSC573.h` (group widths A=5, B=6, C=5, D=7, E=5, F=6, G=5) a
 
 Every 80-word/half ring uses two data pins (40 words/pin/half = 2 TDM frames of 20 slots); every 40-word/half ring uses one data pin.
 
+### `PORTA..D` pin-mux registers (identical across FX, PNO and ORG core 1)
+
+| Port | `FER` pins `(pin: mux)` | `INEN` pins |
+|---|---|---|
+| `PORTA` (`0x31004000`) | `9:1` | `9` |
+| `PORTB` (`0x31004080`) | `1:2`, `3:2`, `10:0`, `11:0`, `14:0`, `15:3` | `3, 11, 15` |
+| `PORTC` (`0x31004100`) | `0:1`, `9:1` | none |
+| `PORTD` (`0x31004180`) | `0:0`, `1:0`, `9..15:0` | `9..15` |
+
 ## Implications
 
 - The SEC source of each pass start is no longer a guess: 94 (FX, PNO), 90 (ORG).
@@ -232,4 +248,4 @@ Every 80-word/half ring uses two data pins (40 words/pin/half = 2 TDM frames of 
 1. ~~Decode the DAI registers of the 2157x images~~ done 2026-12-29 from CCES 2.12.1 headers (section 6.1).
 2. ~~Trace which half each pass reads, to fix the hop latency~~ done 2026-12-27 ([dsp-pass-phase](dsp-pass-phase.md)).
 3. Confirm the PCB nets tying FX `PCG0` outputs to the chips' clock/FS inputs and which ORG strip core goes to FX `SPORT1A` vs `1B` (OQ105). (FX `SPORT3A` and `SPORT0B` are already proven as the PRU0 delay lines out and taps in, `lle-pru-delay.md` s1.)
-4. Carry `FX SPORT2B` into `ORG SPORT3B` (`DM(0xB00C8)`) in the engine and inspect the `ORG` routine that reads it, since it moves active `ORG` synth voices by up to -2.94 dB RMS (-4.76 dB on `org1`) at `0.75f`.
+4. Confirm whether the transmitter of `ORG SPORT3B` (`DM(0xB00C8)`) really is `FX SPORT2B` (`Q1.30` fixed-point vs IEEE `f32` mismatch on words `12..17`, s4) before wiring it in the engine.
