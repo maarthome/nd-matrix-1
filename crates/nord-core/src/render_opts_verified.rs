@@ -92,6 +92,10 @@ const ENGINE: [Verified; 16] = [
         field: |o| &mut o.synth_mono_hold_window,
     },
     Verified {
+        opt_out: "--legacy-synth-mono-restart",
+        field: |o| &mut o.synth_mono_restart,
+    },
+    Verified {
         opt_out: "--legacy-sample-zone-select",
         field: |o| &mut o.sample_zone_fw,
     },
@@ -206,6 +210,7 @@ mod tests {
             synth(|s| s.osc_ctrl_env_fw_velocity),
             synth(|s| s.mono_return_law),
             synth(|s| s.mono_hold_window),
+            synth(|s| s.mono_restart),
             synth(|s| s.sample_zone_fw),
             !e.synth_a.cut_on_sound_change && !e.piano_a.cut_on_sound_change,
             synth(|s| s.sample_deemphasis),
