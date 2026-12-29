@@ -24,10 +24,11 @@ Library UI.
 ## Summary of Changes
 - Author offset fix (`76..108`) was already merged on `main`.
 - Added `Nsmp4Category` parser in `crates/nord-core/src/cbin/sample.rs` (attached as `Nsmp4Instrument::category`) for the 8-byte `\0cat` chunk (`category: payload[0]`, `subcategory: payload[1]`).
-- Recorded `\0cat` as unused by the OS v1.66 ARM sample audio loader (`tac\0` has 0 hits in `>= 0xC00A0000`, appearing only in chunk tables at `0xC00164C8`, `0xC003289C`, `0xC00430FC`, `0xC0047BA0`) and as an `EMPIRICAL` 1:1 bijection with the 15 factory sample folders across all 195 `.nsmp4` files.
+- Recorded `tac\0` hits in OS v1.66 `bank0_CODE.bin`: 235 hits across `0xC00164C8..=0xC0048224` and 0 hits at or above `0xC00A0000` (`test_cat_tag_scan_v166`); a table-driven loader lookup is not ruled out (loader usage unknown).
+- Verified across all 195 `.nsmp4` files in Factory Restore RevK v1.66 that every `\0cat` chunk is version 7, 8 bytes, bytes `2..8` zero, and forms a 1:1 bijection with the 15 factory sample folders (`test_cat_chunk_factory_bank_bijection`).
 - Added synthetic unit test `test_parse_cat_chunk_reads_category_and_subcategory`.
 - Updated `crates/nord-tools/src/synth_usage/sample_facts.rs` and `docs/specs/cbin-and-presets.md` section 5.3.
 
 ## Triage 2026-12-29
 
-Completed: author offset fixed on `main`; `\0cat` chunk decoded into `Nsmp4Instrument::category` and documented as unused by the OS v1.66 ARM audio loader.
+Completed and archived: author offset fixed on `main`; `\0cat` chunk decoded into `Nsmp4Instrument::category`, with both the `tac\0` scan and factory folder bijection verified by committed tests (loader table-driven lookup remains unknown).
