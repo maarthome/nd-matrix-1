@@ -9,7 +9,7 @@ updated_at: 2026-12-29T04:00:00Z
 ---
 
 ## Context
-Issue #1977 passed CI: the String Res switch is practically inaudible by default and the undamped top keys were damped. Tests on `main` check the gate that selects String Res, not the level of the difference in the rendered output. PR #1998 (draft) fixes the top keys; its notes say String Res stays 50 to 91 dB under.
+Issue #1977 passed CI: the String Res switch is practically inaudible by default and the undamped top keys were damped. Tests on `main` check the gate that selects String Res, and `string_resonance_changes_rendered_audio` (`nord-plugin/src/piano_extra_params.rs`) checks that on and off render differently. Neither sets an audible floor for the difference. PR #1998 (draft) fixes the top keys; its notes say String Res stays 50 to 91 dB under.
 
 ## Higher Goal
 A panel switch that does nothing audible fails a test.

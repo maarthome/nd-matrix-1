@@ -15,7 +15,7 @@
 | Step | Command or rule |
 |---|---|
 | Rust | `xvfb-run cargo llvm-cov --workspace --all-features --all-targets --no-fail-fast --lcov` |
-| Rust line count | Product lines only: test files and inline `#[cfg(test)]` items are removed from the lcov data. |
+| Rust line count | Product lines only: test files and inline `#[cfg(test)]` items are removed from the lcov data, with the filter in the appendix. |
 | Python | `coverage run -m pytest` with `source=tools`, `tools/tests/` omitted, subprocesses included. Lines, not branches. |
 | With data | `NS4_FACTORY_BACKUP`, `NS4_WAVE_TABLES`, `NS4_OS_UPDATE_{166,168}`, `NS4_ARM_{CODE,SRAM}_{166,168}`, `NS4_LLE_DIR`, `NORD_UOP_FW`, `NORD_SHARC_ORG_IMAGE`. |
 | Skips | `NS4_SKIP_LOG` (Rust), `pytest -rs` (Python). |
@@ -40,7 +40,15 @@ The 10 ignored tests are 8 `nord-sharc` benchmarks and 2 JIT comparisons that ne
 | `nord-lle` `fw_values_arm::applying_the_sty_struct_fills_the_parameter_block_the_senders_read` | **Not determined.** The hash of the posted words differs from the pinned one | Still fails |
 | `nord-lle` `sample_layer_gate::sy_key_is_driven_once_the_sample_is_bound_and_the_stand_ins_run` | **Not determined.** Host to SY peak ratio 0.069, expected within 10 % under 0.108 | Still fails |
 
-The two open failures can come from the inputs built here (program, sample, boot log) or from `main`. They need a run on a machine whose image folder is known to pass. They are recorded in `ns4-x6pn`.
+The two open failures were rerun after merging `main` (dev profile at opt-level 2):
+
+| Change to the inputs | `fw_values_arm` STY test | `sample_layer_gate` `sy_key_is_driven...` |
+|---|---|---|
+| Empty store in `arm/eeprom.bin` | Fails, same hash | Fails, ratio 0.069, gain 0.108 |
+| Also `eeprom-sample.bin` built from a blank store | Fails, same hash | Fails, same ratio |
+| Also no `boot_log.jsonl` at the folder root | Fails, same hash | Fails, ratio 0.087, gain 0.132 |
+
+[gated-tests-lle-2026-12-29](gated-tests-lle-2026-12-29.md) (PR #2002) ran the gated suite at `55538a84`, found 9 failures, all from fixtures, and reports neither of these two. That suggests a difference in the inputs built here, but it was not verified. They are recorded in `ns4-x6pn`.
 
 ## Rust coverage per crate
 
@@ -166,8 +174,8 @@ Most missed lines: `fx_model_leslie.py` 0 % (4 of 1,565), `fx_model_rvbmulti.py`
 
 | Bug | What passes today | Missing test | Bean |
 |---|---|---|---|
-| Stuck arpeggiator notes after a program change | `tests_sound_change.rs` has no arpeggiator case; `a_held_note_sustains_through_a_program_change` does not check the release; `tests_arp_scene.rs` covers scenes | Press, change program, release, assert silence, across layers, arpeggiator, pedals, seamless and cut | `ns4-t7wf`; the fix and its regression test are `ns4-stv2` (PR #1999, not on `main`) |
-| #1977 String Res and undamped keys | `piano/gating.rs` tests which voices String Res selects | Rendered level difference for String Res on and off; a key above the last damper keeps ringing | `ns4-v4ea`; fix for the keys is draft PR #1998, whose notes say String Res stays inaudible by default |
+| Stuck arpeggiator notes after a program change | At `abb9d22e`, `tests_sound_change.rs` has no arpeggiator case; `a_held_note_sustains_through_a_program_change` does not check the release; `tests_arp_scene.rs` covers scenes | Press, change program, release, assert silence, across layers, arpeggiator, pedals, seamless and cut | `ns4-t7wf`; `ns4-stv2` was found in PR #1999, and its fix and three regression tests are in draft PR #2007 (not on `main`) |
+| #1977 String Res and undamped keys | `piano/gating.rs` tests which voices String Res selects; `string_resonance_changes_rendered_audio` (`nord-plugin/src/piano_extra_params.rs`) asserts only that the on and off renders differ | An audible floor for that difference; a key above the last damper keeps ringing | `ns4-v4ea`; fix for the keys is draft PR #1998, whose notes say String Res stays inaudible by default |
 | #1779 window fit | `editor/fit_tests.rs` (width and gear at 85 % in Tabs), `restore_view_tests.rs` (reopen), `host_editor.rs` (saved size) | Vertical clipping, and a host window smaller than the view. `ux_geometry.rs` uses height 1600 | `ns4-m9hd` |
 | Audio device failure | Unit tests of the parts around the device | Fake host: no device, bad rate, stream error, switch | `ns4-q2rk` |
 
@@ -205,6 +213,8 @@ The "with data" column is the main run. What still skipped needs inputs that wer
 
 Python skips with data (21): `torch`, `peft` and `transkun` not installed (9), `capstone` not installed (4), CCES not installed (6), `NS4_BOOT_GATE` off (1), a local SHARC listing (1).
 
+[gated-tests-lle-2026-12-29](gated-tests-lle-2026-12-29.md) (PR #2002, merged after this measurement) gets this down to 4 Rust tests with a skipped check, using a different fixture per group of tests (bean `ns4-gx7f`).
+
 CI prints no skip total for Rust. Bean `ns4-x6pn`.
 
 ## Failures listed in the 2026-12-28 gated run
@@ -222,7 +232,7 @@ PR #2000 (merged into `main` after `abb9d22e`, `tools/` only) fixes the Windows 
 
 - Coverage percentage is a poor release gate here. Behaviour tests per panel control and per player action are what would have caught the recent bugs.
 - "CI green" does not include firmware-dependent behaviour.
-- `NS4_LLE_DIR` is hard to assemble: several files, from several tools, documented in several research notes. A missing file makes some tests skip and others fail with "No such file or directory".
+- `NS4_LLE_DIR` is hard to assemble: several files, from several tools, documented in several research notes. A missing file makes some tests skip and others fail with "No such file or directory". One folder cannot satisfy every test at once (PR #2002, `ns4-gx7f`).
 
 ## Follow-ups
 
@@ -234,3 +244,106 @@ PR #2000 (merged into `main` after `abb9d22e`, `tools/` only) fixes the Windows 
 | `ns4-x6pn` | Gated tests run on a schedule, skips counted |
 | `ns4-q2rk` | Audio device open, failure and switch |
 | `ns4-b3ju` | Exact audio hashes in CI |
+
+## Appendix: Rust product-line filter
+
+Save as a file and run from the repository root: `python3 <file> <lcov> <out.json>`. It prints covered and total product lines per crate, and writes them per file to `<out.json>`. It finds test code by file name and `#[cfg(test)]` attributes, so it is a heuristic.
+
+```python
+"""Aggregate an lcov file (Rust) into product-code line coverage per crate and module."""
+import json, re, sys
+from collections import defaultdict
+from pathlib import Path
+
+ROOT = Path.cwd()
+TOK = re.compile(r'//[^\n]*|/\*.*?\*/|r(#*)".*?"\1|b?"(?:\\.|[^"\\])*"|b?\'(?:\\.[^\']*|[^\'\\])\'', re.S)
+
+def blank(src):
+    return TOK.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), src)
+
+ATTR = re.compile(r"#\[cfg\((?:test|all\(test[^\]]*)\)\]")
+
+def test_info(path):
+    """(line set inside inline cfg(test) items, child files declared under cfg(test))"""
+    src = blank(path.read_text(errors="replace"))
+    raw = path.read_text(errors="replace")
+    lines, children = set(), []
+    for m in ATTR.finditer(src):
+        i = m.end()
+        while True:
+            a = re.compile(r"\s*#\[[^\]]*\]").match(src, i)
+            if not a: break
+            i = a.end()
+        brace = src.find("{", i); semi = src.find(";", i)
+        if semi != -1 and (brace == -1 or semi < brace):
+            d = re.match(r"\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)", src[i:])
+            if d:
+                attr = re.search(r'#\[path\s*=\s*"([^"]+)"\]', raw[m.end():semi])
+                children.append((d.group(1), attr.group(1) if attr else None))
+            continue
+        depth, j = 0, brace
+        while j < len(src):
+            if src[j] == "{": depth += 1
+            elif src[j] == "}":
+                depth -= 1
+                if depth == 0: break
+            j += 1
+        lines.update(range(src.count("\n", 0, m.start()) + 1, src.count("\n", 0, j) + 2))
+    return lines, children
+
+def test_files():
+    out, inline, queue = set(), {}, []
+    for f in (ROOT / "crates").rglob("*.rs"):
+        inline[f], kids = test_info(f)
+        base = f.parent if f.name in ("mod.rs", "lib.rs", "main.rs") else f.parent / f.stem
+        for name, p in kids:
+            cands = [f.parent / p] if p else [base / f"{name}.rs", base / name / "mod.rs", f.parent / f"{name}.rs"]
+            queue += [c.resolve() for c in cands if c.exists()][:1]
+        rel = f.relative_to(ROOT).as_posix()
+        if "/tests/" in rel or re.search(r"(^|/)(tests?|tests_\w+|\w+_tests?)\.rs$", rel):
+            queue.append(f)
+    while queue:
+        f = queue.pop()
+        if f in out: continue
+        out.add(f)
+        _, kids = test_info(f)
+        for name, p in kids:
+            queue += [c for c in (f.parent / f.stem / f"{name}.rs", f.parent / f"{name}.rs") if c.exists()][:1]
+        if f.name in ("mod.rs", "tests.rs") and f.parent.name.startswith("test"):
+            queue += list(f.parent.rglob("*.rs"))
+        d = f.parent / f.stem
+        if d.is_dir(): queue += list(d.rglob("*.rs"))
+    return out, inline
+
+def parse(lcov):
+    files, cur = {}, None
+    for l in open(lcov):
+        if l.startswith("SF:"): cur = files.setdefault(l[3:].strip(), {})
+        elif l.startswith("DA:"):
+            n, c = l[3:].split(",")[:2]
+            cur[int(n)] = max(cur.get(int(n), 0), int(c))
+    return files
+
+def main(lcov, out):
+    tf, inline = test_files()
+    res = {}
+    for name, da in parse(lcov).items():
+        p = Path(name)
+        if not p.is_relative_to(ROOT / "crates") or p in tf or "tests" in p.relative_to(ROOT).parts:
+            continue
+        skip = inline.get(p, set())
+        total = [n for n in da if n not in skip]
+        if total:
+            res[p.relative_to(ROOT).as_posix()] = [sum(da[n] > 0 for n in total), len(total)]
+    json.dump(res, open(out, "w"))
+    crates = defaultdict(lambda: [0, 0])
+    for f, (c, t) in res.items():
+        k = f.split("/")[1]
+        crates[k][0] += c; crates[k][1] += t
+    for k, (c, t) in sorted(crates.items()):
+        print(f"{k:14} {c:7} {t:7} {100*c/t:6.1f}")
+    c, t = map(sum, zip(*res.values()))
+    print("TOTAL", c, t, round(100 * c / t, 1))
+
+main(*sys.argv[1:3])
+```

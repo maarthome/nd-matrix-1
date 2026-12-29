@@ -9,7 +9,7 @@ updated_at: 2026-12-29T04:00:00Z
 ---
 
 ## Context
-A held arpeggiator note stayed gated after a program change (bean `ns4-stv2`, on PR #1999). Synth line coverage is high, but on `main` no test combines held keys, a program change and the release with the arpeggiator on ([test-coverage-2026-12-29](../docs/research/test-coverage-2026-12-29.md)).
+A held arpeggiator note stayed gated after a program change (bean `ns4-stv2`, found in PR #1999; fix and regression tests in draft PR #2007). Synth line coverage is high, but on `main` no test combines held keys, a program change and the release with the arpeggiator on ([test-coverage-2026-12-29](../docs/research/test-coverage-2026-12-29.md)).
 
 ## Higher Goal
 No player action leaves a note that only a panic can stop.
@@ -20,6 +20,6 @@ No player action leaves a note that only a panic can stop.
 - [ ] The sweep uses synthetic programs, so CI runs it.
 
 ## Out of Scope
-The arpeggiator fix and its single regression test (`ns4-stv2`).
+The arpeggiator fix and its regression tests (`ns4-stv2`, PR #2007).
 
 ## Summary of Changes
