@@ -39,12 +39,12 @@ The descriptors name memory, not the far end of a wire. The pairs below match by
 
 | Transmitter (words per half) | Receiver (words per half) | Tag |
 |---|---|---|
-| Strips: PNO `SPORT3A` core 2 `DM(0xB0000)` 80, ORG `SPORT2A` core 1 80, ORG `SPORT2B` core 2 80 | FX `SPORT1A` `DM(0xC01BC)`, `1B` `DM(0xC01E4)`, `2A` `DM(0xC020C)`, 80 each | EMPIRICAL (D482: which transmitter lands in which block, [lle-fx-routing](lle-fx-routing.md) s1) |
-| SY1SY2 `SPORT0A..2B`, 6 x 40 | PNO `SPORT0B` core 2 `DM(0xB0078)` 80, ORG `SPORT1A` core 1 80, ORG `SPORT1B` core 2 80 | EMPIRICAL ([lle-fx-routing](lle-fx-routing.md) s5); the order of the pairs ASSUMED |
-| SMP `SPORT0A` 20 | FX `SPORT3B`, 40 words over both cores (two SMP blocks) | EMPIRICAL (s6 of the same note) |
-| PNO `SPORT0A` 40 and ORG `SPORT0A` 16 + 24 | FX `SPORT0B`, 19 + 21 + 19 + 21 | ASSUMED (count only) |
-| FX `SPORT2B` 20 + 20 | ORG `SPORT3B` `DM(0xB00C8)` 20 + 20, PNO `SPORT2A` core 1 `DM(0xB0078)` 40 | ASSUMED (count only) |
-| Sample pitch words of the voice cores | SY1SY2 `SPORT3A`, `3B` (40 words per half) | [sy-pitch-sport3](sy-pitch-sport3.md) |
+| Strips: PNO `SPORT3A` core 2 `DM(0xB0000)` 80, ORG `SPORT2A` core 1 80, ORG `SPORT2B` core 2 80 | FX `SPORT1A` `DM(0xC01BC)`, `1B` `DM(0xC01E4)`, `2A` `DM(0xC020C)`, 80 each (2 data pins each) | EMPIRICAL for PNO core 2 = block 2 (`+0x50`, `lle-core-alias.md`, `lle-fx-routing.md` s3); FX sums blocks 0 and 1 symmetrically (`0x121394..0x121694`, `sample-sy-slots.md`:80), so swapping ORG core 1 and core 2 cannot change FX output (PCB net is OQ105) |
+| SY1SY2 `SPORT0A..2B`, 6 x 40 | PNO `SPORT0B` core 2 `DM(0xB0078)` 80, ORG `SPORT1A` core 1 80, ORG `SPORT1B` core 2 80 (2 data pins each) | EMPIRICAL ([lle-fx-routing](lle-fx-routing.md) s5); the order of the pairs ASSUMED |
+| SMP `SPORT0A` 20 | FX `SPORT3B`, 40 words over both cores (two SMP blocks, 1 data pin) | EMPIRICAL (s6 of the same note) |
+| PNO `SPORT0A` 40 and ORG `SPORT0A` 16 + 24 (`DM(0xB0050)` / `0xC0050`) | SY1SY2 `SPORT3A` (32 + 8 = 40) and `SPORT3B` (16 + 24 = 40) (1 data pin each) | VERIFIED split and pitch-word producer ([sy-pitch-sport3](sy-pitch-sport3.md)); corrects an earlier word-count-only guess that paired these with FX `SPORT0B` |
+| FX `SPORT2B` 20 + 20 (`DM(0xC01A8)` / `0xB0028`, 1 data pin `PB11`) | PNO `SPORT2A` core 1 `DM(0xB0078)` 40 (To Rotary, 1 data pin `PB15`); ORG `SPORT3B` `DM(0xB00C8)` 20 + 20 (1 data pin `PB11`) | PNO: EMPIRICAL ([lle-piano-to-rotary](lle-piano-to-rotary.md), pc `0x12593A` adds `k` and `k+20`); ORG: ASSUMED pairing (count and pin width match; bounded on `Rotor Clav`, s4) |
+| Unknown (unpaired) | FX `SPORT0B`, 19 + 21 + 19 + 21 = 80 (2 data pins `PB05`/`PB03`) | VERIFIED not read by FX core 1 or 2 code ([sample-sy-slots](sample-sy-slots.md):80); far end open (OQ105) |
 
 The DAC ring is FX core 1 `SPORT0A`, `DM(0xC0430)` / `DM(0xC0440)`, 16 words (VERIFIED descriptors; that it feeds the converter is D482's reading). FX `SPORT3A` also transmits (8 words of core 1 and 12 of core 2 per half); its far end is not identified.
 
@@ -61,15 +61,27 @@ FX core 1 to core 2 needs no SPORT: the FX receive rings write core 2's memory d
 
 Both ranges of the stub are therefore shorter than the DMA blocks and cover only the ping half (VERIFIED). The stub changes no value, so no error bound follows from this note; feeding those words is still open.
 
+**Bound on `ORG SPORT3B` (`DM(0xB00C8)`) with a layer sent To Rotary (2026-12-29, EMPIRICAL).** `Rotor Clav` (Bank D, `Clavinet D6  6.1.npno`, 8,000 ticks, note 60 vel 100 at 2,000, off at 5,000, `--fx-routing assumed --fx-to-rotary --fx-reverb 3 --keep-boot-ports --volume 127`, `NS4_LLE_IIR_ACCEL=1`): `fx1:0xc01a8+20` peaked at `0.748113` (`fx2:0xc01a8` stayed `0`). A temporary counterfactual forwarding `fx1`/`fx2` `0xC01A8`/`0xB0028` into `org1`/`org2` `0xB00C8`/`0xC00C8` produced:
+
+| Signal | Baseline (`org1/2:0xb00c8` = 0) | Forwarded (`org1:0xb00c8` peak `0.748113`) |
+|---|---|---|
+| `host` digest | `cc6f4601d11b2c8d` | `cc6f4601d11b2c8d` (identical) |
+| `host` peak / rms | `0.049129 / 0.008659` | `0.049129 / 0.008659` |
+| `org1` out / `0xB0000` TX | `0.000000 / 0.000000` | `0.000000 / 0.000000` |
+| `pno1` / `pno2` / `fx1` / `fx2` digests | unchanged | unchanged |
+| `org1` DM digest | `6ccb010758ab9e6a` | `50e51ea6d885c5e4` (buffer sits in hashed range) |
+
+So for a piano To Rotary layer with no active synth layer on `ORG`, the missing `ORG SPORT3B` feed has zero effect on audio. A program with both a To Rotary layer and an active `ORG` synth voice is not bounded.
+
 ## 5. Not settled
 
 | Item | State |
 |---|---|
-| DAI pin routing of FX, PNO, ORG | Raw register values only (section 6). The SRU field codes of the ADSP-2157x are not in the repository; the 21489 table must not be applied to them. 2026-12-27: the public source is the ADSP-SC57x/2157x Hardware Reference (part 82-100130-01, `adsp-sc57x-2157x_hwr.pdf` on analog.com); the site refused automated fetches (HTTP 503), so it needs a local copy. VERIFIED from section 6 without it: the 12 PORT registers at `0x31004000` are equal on the three core 1 images, so the three chips set up their DAI pins' GPIO side alike; the SRU words at `0x310C9xxx` differ, and only FX core 1 sets `0x310C90C0` (`0x1EF7BDFC`), where PNO and ORG write 0 (the meaning of these words is not decoded) |
+| DAI pin routing of FX, PNO, ORG | **Decoded 2026-12-29** from the local CrossCore Embedded Studio 2.12.1 headers (`sruSC573.h`, `sys/ADSP_21571.h`), zero uncovered bits (section 6.1). FX core 1 is the board's `PCG0` clock master: `PCG0_CTLA` (`CLKA_DIV=4`, `FSA_DIV=256`, 64 bit clocks/frame, `PWA=128`, `PHASE=254`) drives `SPT0_A` (DAC TX), `PB18` (`CLKA`), `PB17` (`FSA`); `PCG0_CTLB` (`CLKB_DIV=4`, `FSB_DIV=2560`, 640 bit clocks/frame = 20 x 32-bit slots, `PWB=4`, `SYNC1` bits 18/19 `CLKBSRC=1`, `FSBSRC=1`) drives `PB01` (`CLKB`) and `PB02` (`FSB`). All 7 TDM half-ports on FX (including `SPORT3A`) take `CLK <- PB16`, `FS <- PB15`; all 8 half-ports on PNO and ORG take `CLK <- PB01`, `FS <- PB02`. The 12 `PORT` registers at `0x31004000` are equal across all three core 1 images |
 | Board wiring (which pin reaches which chip) | No schematic; OQ105 |
 | Hop latency | Answered 2026-12-27: two periods per chip to chip hop, on the assumption that all rings switch halves together ([dsp-pass-phase](dsp-pass-phase.md) s2). `AudioBus` keeps one tick |
-| Phase of FX against tone passes | Each chip is started by its own transmit ring; with one frame clock the starts coincide ([dsp-pass-phase](dsp-pass-phase.md) s2). The clock is outside the chips (OQ105) |
-| `default_routes` | Unchanged. Its `fx1 -> fx2` and all-into-`fx1` shape does not follow from the rings; `--fx-routing firmware` (D482) is the route that does, for the strips, SY and SMP |
+| Phase of FX against tone passes | Each chip is started by its own transmit ring; inside each chip every TDM port shares one clock and frame sync (section 6.1). The PCB net tying FX `PB01`/`PB02` to FX `PB16`/`PB15`, PNO `PB01`/`PB02` and ORG `PB01`/`PB02` is still inferred (OQ105) |
+| `default_routes` | Unchanged (library digests pinned by `tests/default_digest.rs`). Its `fx1 -> fx2`, `fx2 -> host` and all-into-`fx1` stereo-frame shape cannot express the 2D split strips; `--fx-routing firmware` (D482, `lle_engine_run` default since D1751) is the route that does |
 
 ## 6. Table
 
@@ -170,6 +182,31 @@ DAI and DPI routing (fields that name a pin):
 - `SRU_PBEN0`: DAI_PBEN01_I <- SPORT0_DA_PBEN_O, DAI_PBEN02_I <- SPORT0_DB_PBEN_O, DAI_PBEN03_I <- SPORT0_CLK_PBEN_O, DAI_PBEN04_I <- SPORT0_FS_PBEN_O
 - `SRU_PBEN1`: DAI_PBEN07_I <- SPORT1_CLK_PBEN_O, DAI_PBEN08_I <- SPORT1_FS_PBEN_O, DAI_PBEN10_I <- SPORT2_DB_PBEN_O
 
+## 6.1 Decoded DAI0/SRU and PCG0 routing (2157x core 1 images)
+
+VERIFIED against `sruSC573.h` (group widths A=5, B=6, C=5, D=7, E=5, F=6, G=5) and `sys/ADSP_21571.h` from CrossCore Embedded Studio 2.12.1. Zero uncovered non-zero bits across all three chips. Fields with code 0 are omitted (`DAI0_PB01_O` for clocks, default inactive for others).
+
+### FX core 1
+
+- **Clocks & FS (`DAI0_CLK0`, `CLK5`, `FS0`, `FS4`):** `SPT0_ACLK_I <- PCG0_CLKA_O`, `SPT0_AFS_I <- PCG0_FSA_O`. All seven other SPORT half-ports (`SPT0_B`, `SPT1_A/B`, `SPT2_A/B`, `SPT3_A/B`) take `CLK <- DAI0_PB16_O` and `FS <- DAI0_PB15_O`.
+- **Outputs (`DAI0_PIN0/2/4`, `PBEN0/2/3 = HIGH`):** `PB01 <- PCG0_CLKB_O`, `PB02 <- PCG0_FSB_O`, `PB04 <- SPT3_AD0_O` (TX 8+12), `PB11 <- SPT2_BD0_O` (TX 20+20, To Rotary bus), `PB17 <- PCG0_FSA_O`, `PB18 <- PCG0_CLKA_O`, `PB19 <- SPT0_AD1_O` (DAC), `PB20 <- SPT0_AD0_O` (DAC).
+- **Inputs (`DAI0_DAT0/1/6`):** `SPT0_BD0 <- PB05`, `SPT0_BD1 <- PB03` (RX `0xC0270`, 80 words/half); `SPT1_AD0 <- PB10`, `SPT1_AD1 <- PB09` (RX block 0, 80); `SPT1_BD0 <- PB12`, `SPT1_BD1 <- PB13` (RX block 1, 80); `SPT2_AD0 <- PB08`, `SPT2_AD1 <- PB06` (RX block 2, 80); `SPT3_BD0 <- PB14` (RX SMP, 40).
+- **PCG0:** `CTLA0=0xC0000100` (`CLKEN=1`, `FSEN=1`, `FSDIV=256`), `CTLA1=0x0FE00004` (`CLKDIV=4`, `FSPHASELO=254`), `CTLB0=0xC0000A00` (`CLKEN=1`, `FSEN=1`, `FSDIV=2560`), `CTLB1=0x00000004` (`CLKDIV=4`, `FSPHASELO=0`), `PW1=0x00040080` (`FSA=128`, `FSB=4`), `SYNC1=0x000C0000` (`CLKBSRC=1`, `FSBSRC=1`).
+
+### PNO core 1
+
+- **Clocks & FS (`DAI0_CLK0`, `CLK5`, `FS0`, `FS4`):** All eight SPORT half-ports (`SPT0_A/B`..`SPT3_A/B`) take `CLK <- DAI0_PB01_O` (code 0) and `FS <- DAI0_PB02_O` (code `0x1`).
+- **Outputs (`DAI0_PIN0/2/3/4`, `PBEN0/2/3 = HIGH`):** `PB03 <- SPT1_AD0_O` (TX 20+20), `PB12 <- SPT0_AD0_O` (TX 40, pitch words), `PB16 <- LOW` (code `0x7e`), `PB17 <- SPT3_AD0_O`, `PB18 <- SPT3_AD1_O` (TX strip, 80), `PB19 <- SPT3_BD0_O` (no DMA ring in table).
+- **Inputs (`DAI0_DAT0/1`):** `SPT0_BD0 <- PB13`, `SPT0_BD1 <- PB14` (RX SY, 80); `SPT1_BD0 <- PB05`, `SPT1_BD1 <- PB04` (no DMA ring in table); `SPT2_AD0 <- PB15` (RX To Rotary, 40).
+
+### ORG core 1
+
+- **Clocks & FS (`DAI0_CLK0`, `CLK5`, `FS0`, `FS4`):** All eight SPORT half-ports (`SPT0_A/B`..`SPT3_A/B`) take `CLK <- DAI0_PB01_O` (code 0) and `FS <- DAI0_PB02_O` (code `0x1`).
+- **Outputs (`DAI0_PIN0/1/2/3`, `PBEN0/1/2 = HIGH`):** `PB03 <- SPT2_BD0_O`, `PB04 <- SPT2_BD1_O` (TX core 2 strip, 80); `PB07 <- SPT0_AD0_O` (TX 16+24, pitch words); `PB12 <- SPT2_AD1_O`, `PB13 <- SPT2_AD0_O` (TX core 1 strip, 80).
+- **Inputs (`DAI0_DAT0/1/6`):** `SPT1_AD0 <- PB06`, `SPT1_AD1 <- PB08` (RX core 1 SY, 80); `SPT1_BD0 <- PB09`, `SPT1_BD1 <- PB10` (RX core 2 SY, 80); `SPT3_BD0 <- PB11` (RX `0xB00C8`, 20+20).
+
+Every 80-word/half ring uses two data pins (40 words/pin/half = 2 TDM frames of 20 slots); every 40-word/half ring uses one data pin.
+
 ## Implications
 
 - The SEC source of each pass start is no longer a guess: 94 (FX, PNO), 90 (ORG).
@@ -178,6 +215,6 @@ DAI and DPI routing (fields that name a pin):
 
 ## Follow-ups
 
-1. Decode the DAI registers of the 2157x images with the ADSP-2156x/2157x SRU table (CCES header).
-2. Trace which half each pass reads, to fix the hop latency.
-3. Identify the far end of FX `SPORT3A`.
+1. ~~Decode the DAI registers of the 2157x images~~ done 2026-12-29 from CCES 2.12.1 headers (section 6.1).
+2. ~~Trace which half each pass reads, to fix the hop latency~~ done 2026-12-27 ([dsp-pass-phase](dsp-pass-phase.md)).
+3. Identify the far end of FX `SPORT3A` and FX `SPORT0B` (OQ105), and the PCB nets tying FX `PCG0` outputs to the chips' clock/FS inputs.
