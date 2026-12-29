@@ -1,10 +1,9 @@
 //! DSP to ARM return channel: the three SPI read routines answered natively
 //! (`tools/arm_dsp_return.py`).
 //!
-//! Layers, first hit wins: SY idle voice mask, the DM shadow of every word the ARM itself sent,
-//! then 0. The live-chip and initial-image layers of the Python module are NOT ported: `nord-lle`
-//! (`ns4-lle5`) installs this source as is, and a live read needs a synchronous call into a DSP
-//! node that its tick order (ARM first, DSP after) cannot give (`docs/specs/lle-engine.md`).
+//! Layers, first hit wins: the SY voice masks, the DM shadow of every word the ARM itself sent,
+//! the live layer when on (`dsp_live.rs`: copied from the cores after each tick, so not a
+//! synchronous read), then 0. The initial-image layer of the Python module is not ported.
 
 use super::dsp_live::LiveWords;
 use super::flash_dev::{FlashDevice, BANK1, BANK2, BANK_WORDS};
