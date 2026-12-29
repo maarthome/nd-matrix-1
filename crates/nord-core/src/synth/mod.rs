@@ -86,6 +86,7 @@ mod key_velocity;
 mod lane_phases;
 mod layer_pan;
 mod measured;
+mod mono_restart;
 mod p_block;
 mod p_lle;
 mod p_stage_words;
@@ -758,6 +759,10 @@ pub struct SynthLayer {
     /// On by default since D1706: priority Low and High return only to a key pressed less than
     /// 80 ms before the release (`press_order.rs`).
     pub mono_hold_window: bool,
+    /// On by default (`--legacy-synth-mono-restart` turns it off): a Mono or Legato key that takes
+    /// a sounding voice restarts its envelopes from their level, as the firmware does
+    /// (`mono_restart.rs`).
+    pub mono_restart: bool,
     /// On by default since D1706a: a sample note takes the last zone covering its key, whatever
     /// the velocity (`SynthSampleSound::zone_for`).
     pub sample_zone_fw: bool,
@@ -971,6 +976,7 @@ impl SynthLayer {
             osc_ctrl_env_fw_velocity: false,
             mono_return_law: false,
             mono_hold_window: false,
+            mono_restart: false,
             sample_zone_fw: false,
             sample_deemphasis: false,
             sample_pitch_fw: false,
@@ -1116,6 +1122,7 @@ impl SynthLayer {
             glide_law: true,
             mono_return_law: true,
             mono_hold_window: true,
+            mono_restart: true,
             sample_zone_fw: true,
             note_priority: NotePriority::Off,
             pitch_cents: 0.0,
