@@ -48,8 +48,10 @@ mod tests {
             assert!(!o.piano_release_time && !o.piano_shaped_release);
             assert!(!o.piano_resonance_voices);
             assert!(!o.piano_half_pedal);
-            assert!(!o.piano_deemphasis);
         }
+        assert!(FirmwareOptions::default().piano_deemphasis);
+        assert!(FirmwareOptions::firmware_all().piano_deemphasis);
+        assert!(!FirmwareOptions::legacy_all().piano_deemphasis);
     }
 
     #[test]
@@ -158,11 +160,18 @@ mod tests {
     }
 
     #[test]
-    fn the_deemphasis_flag_reaches_both_layers() {
-        let o = FirmwareOptions::from_args(&args(&["--firmware-piano-deemphasis"])).unwrap();
-        assert!(o.summary().contains("piano-deemphasis"));
+    fn the_deemphasis_flag_is_on_by_default_and_has_a_legacy_opt_out() {
+        let on = FirmwareOptions::from_args(&args(&["--firmware-piano-deemphasis"])).unwrap();
+        assert!(on.piano_deemphasis);
+        assert!(!on.summary().contains("legacy-piano-deemphasis"));
+        let off = FirmwareOptions::from_args(&args(&["--legacy-piano-deemphasis"])).unwrap();
+        assert!(!off.piano_deemphasis);
+        assert!(off.summary().contains("legacy-piano-deemphasis"));
         let mut e = Stage4Engine::new(48_000.0);
-        o.apply_to(&mut e);
+        assert!(e.piano_a.firmware_deemphasis && e.piano_b.firmware_deemphasis);
+        off.apply_to(&mut e);
+        assert!(!e.piano_a.firmware_deemphasis && !e.piano_b.firmware_deemphasis);
+        on.apply_exact(&mut e);
         assert!(e.piano_a.firmware_deemphasis && e.piano_b.firmware_deemphasis);
     }
 }

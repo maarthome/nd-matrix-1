@@ -26,4 +26,4 @@ None yet.
 
 ## Triage 2026-12-29
 
-State at main `48c07c6b`: partial. De-emphasis has no LLE or audio measurement.
+State at main `48c07c6b`: partial. De-emphasis is now proven on the LLE (`tools/piano_deemphasis_lle.py`, SMP firmware `pc 0x1c05ea` writes section 0 for rows 0/1/2 to `0xB2073`/`0xB20C7` with no shortcuts; 12/12 filtered cases improved with matching timbre filter) and default on with `--legacy-piano-deemphasis` opt-out.

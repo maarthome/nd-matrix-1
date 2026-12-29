@@ -1,13 +1,13 @@
-//! The de-emphasis of a `.npno` sound, opt-in `--firmware-piano-deemphasis`.
+//! The de-emphasis of a `.npno` sound (default on; opt-out `--legacy-piano-deemphasis`).
 //!
 //! Every factory piano file names one of three rows in header byte `0xB5`. The ARM keeps it in the
 //! piano core (`[obj + 0x64]`) and, when the sound is selected, sends that row as section 0 of the
 //! layer's filter on the sample DSP, whatever the timbre is: row 0 is unity, rows 1 and 2 are one
-//! pole low-passes. The engine has no such stage, so the sounds of rows 1 and 2 play bright.
-//! `docs/research/piano-deemphasis.md`.
+//! pole low-passes. `docs/research/piano-deemphasis.md`.
 //!
-//! ASSUMED: that the sample DSP runs the row as `y = b0 x + a1 y1` (the word order of
-//! `piano-timbre-gain.md` s7.2) at 43,402.34 Hz on the layer mix. No audio oracle.
+//! Proven on the LLE: the SMP firmware itself (`pc 0x1c05ea`) writes the exact row words into both
+//! left (`0xB2073`) and right (`0xB20C7`) section 0 coefficient buffers with no harness shortcuts
+//! (`tools/piano_deemphasis_lle.py`).
 
 use super::PianoLayer;
 use crate::organ::FIRMWARE_FRAME_RATE_HZ;

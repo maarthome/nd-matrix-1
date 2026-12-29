@@ -38,7 +38,7 @@ const FX: [Verified; 3] = [
 ];
 
 /// The other switches, ASSUMED spellings as for [`FX`].
-const ENGINE: [Verified; 16] = [
+const ENGINE: [Verified; 18] = [
     Verified {
         opt_out: "--legacy-organ-octave-limit",
         field: |o| &mut o.organ_octave_limit,
@@ -106,6 +106,10 @@ const ENGINE: [Verified; 16] = [
     Verified {
         opt_out: "--legacy-sample-deemphasis",
         field: |o| &mut o.sample_deemphasis,
+    },
+    Verified {
+        opt_out: "--legacy-piano-deemphasis",
+        field: |o| &mut o.piano_deemphasis,
     },
 ];
 
@@ -214,17 +218,18 @@ mod tests {
             synth(|s| s.sample_zone_fw),
             !e.synth_a.cut_on_sound_change && !e.piano_a.cut_on_sound_change,
             synth(|s| s.sample_deemphasis),
+            e.piano_a.firmware_deemphasis && e.piano_b.firmware_deemphasis,
         ]
     }
 
     #[test]
     fn a_new_engine_and_the_default_options_have_every_switch_on() {
-        assert_eq!(engine_state(&Stage4Engine::new(48_000.0)), [true; 19]);
+        assert_eq!(engine_state(&Stage4Engine::new(48_000.0)), [true; 21]);
         for o in [parse(&[]), parse(&["--firmware-all"])] {
-            assert_eq!(values(&o), [true; 19]);
+            assert_eq!(values(&o), [true; 21]);
             let mut e = Stage4Engine::new(48_000.0);
             o.apply_to(&mut e);
-            assert_eq!(engine_state(&e), [true; 19]);
+            assert_eq!(engine_state(&e), [true; 21]);
         }
         assert_eq!(parse(&[]).summary(), "defaults");
     }
@@ -234,7 +239,7 @@ mod tests {
         let flags: Vec<&str> = FX.iter().chain(&ENGINE).map(|v| v.opt_out).collect();
         for (i, flag) in flags.iter().enumerate() {
             let o = parse(&[flag]);
-            let want: Vec<bool> = (0..19).map(|k| k != i).collect();
+            let want: Vec<bool> = (0..21).map(|k| k != i).collect();
             assert_eq!(values(&o), want, "{flag}");
             assert!(o.summary().contains(&flag[2..]), "{}", o.summary());
             assert!(!values(&parse(&["--firmware-all", flag]))[i], "{flag}");
@@ -242,7 +247,7 @@ mod tests {
             o.apply_to(&mut e);
             assert_eq!(engine_state(&e), want, "{flag}");
             parse(&[]).apply_exact(&mut e);
-            assert_eq!(engine_state(&e), [true; 19], "{flag} reverts");
+            assert_eq!(engine_state(&e), [true; 21], "{flag} reverts");
             o.apply_exact(&mut e);
             assert_eq!(engine_state(&e), want, "{flag} exact");
         }
@@ -251,11 +256,11 @@ mod tests {
     #[test]
     fn legacy_all_turns_every_switch_off() {
         let o = parse(&["--legacy-all"]);
-        assert_eq!(values(&o), [false; 19]);
+        assert_eq!(values(&o), [false; 21]);
         assert_eq!(o.pipe2_wave, Some(false));
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
-        assert_eq!(engine_state(&e), [false; 19]);
+        assert_eq!(engine_state(&e), [false; 21]);
     }
 
     #[test]

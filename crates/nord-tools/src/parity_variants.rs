@@ -151,7 +151,7 @@ pub const VARIANTS: &[Variant] = &[
         "piano_deemphasis",
         "piano",
         &["--firmware-piano-deemphasis"],
-        "MIXED",
+        "VERIFIED",
     ),
     v(
         "piano_release_time",
@@ -435,6 +435,7 @@ mod tests {
                     | "piano_key_up"
                     | "piano_dyn_comp_law"
                     | "piano_harpsichord_touch"
+                    | "piano_deemphasis"
                     | "fx_compressor_limiter"
                     // piano and organ level set
                     | "pipe_velocity"

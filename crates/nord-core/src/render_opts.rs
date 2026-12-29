@@ -1143,7 +1143,7 @@ impl Default for FirmwareOptions {
             piano_shaped_release: false,
             piano_clav_release: true,
             piano_resonance_voices: false,
-            piano_deemphasis: false,
+            piano_deemphasis: true,
             velocity_curves: false,
             program_transpose: true,
             tap_tempo: true,
@@ -1414,6 +1414,7 @@ impl FirmwareOptions {
             piano_clav_release: false,
             piano_hold_decay: false,
             piano_harpsichord_touch: false,
+            piano_deemphasis: false,
             sample_deemphasis: false,
             sample_pitch_fw: false,
             sample_loop_fw: false,
@@ -1480,7 +1481,7 @@ impl FirmwareOptions {
             piano_shaped_release: false,
             piano_clav_release: true,
             piano_resonance_voices: false,
-            piano_deemphasis: false,
+            piano_deemphasis: true,
             velocity_curves: false,
             program_transpose: true,
             tap_tempo: true,
@@ -3324,9 +3325,6 @@ impl FirmwareOptions {
         }
         if self.piano_half_pedal {
             parts.push("piano-half-pedal".into());
-        }
-        if self.piano_deemphasis {
-            parts.push("piano-deemphasis".into());
         }
         if self.piano_shaped_release {
             let loaded = matches!(
