@@ -25,8 +25,8 @@ Loop region (ns4-zf7l).
 - Added `NpnoInstrument::variant_label` (`0x88..0xA8`, NUL-trimmed ASCII) and `NpnoInstrument::full_display_name()` in `crates/nord-core/src/cbin/piano_sample.rs`.
 - Updated `test_parse_npno_header_and_tables` to cover `variant_label` and `full_display_name()`.
 - Updated `ns4 inspect` output in `crates/nord-core/src/bin/ns4.rs` to print `Variant Label` and `Display Name` alongside `Long Name`.
-- Updated `docs/specs/cbin-and-presets.md` section 5.2 with the `0x88..0xA8` label, OS v1.66 ARM `CNSP` validator (`0xC00B95E4`, `0xC00B9C9C..0xC00B9DB8`), header copy map (`0xC00B8D10`, `0xC00B8650..0xC00B8808` -> `sound_obj + 0x5EA2..0x641E`, confirming `0xB6` is skipped there while `0xB7`, `0x5CC`, `0x5CD` are copied), and `0x76`-byte stroke record swap ranges (`0xC00B5034..0xC00B525C`).
+- Updated `docs/specs/cbin-and-presets.md` section 5.2 with the `0x88..0xA8` label, OS v1.66 ARM `CNSP` validator (`0xC00B95E4`, `0xC00B9C9C..0xC00B9DB8`), header copy map (`0xC00B8D10`, `0xC00B8650..0xC00B8808` -> `sound_obj + 0x5EA2..0x641E`, confirming `0xB6` is skipped there while `0xB7`, `0x5CC` [gated at `0xC00B28D8`, `0` in all 38 factory files], `0x5CD` are copied), full 10-table 128-entry copy loop (`0xC00B8814..0xC00B888C`: `0x0B8`, `0x138`, `0x1B8`, `0x238`, `0x2B8`, `0x5CE`, `0x338`, `0x3B8`, `0x448`, `0x4C9`), and `0x76`-byte stroke record swap ranges (`0xC00B5034..0xC00B525C`).
 
 ## Triage 2026-12-29
 
-State at main `d8a26f510`: `long_name` and `variant_label` parsed and displayed in `ns4 inspect`; header loader copy map and stroke record byte-swap ranges traced on ARM; downstream playback semantics of tables `0x338`, `0x448..0x5CC`, `0x679..0x727` remain open.
+State at main `d8a26f510`: `long_name` and `variant_label` parsed and displayed in `ns4 inspect`; header loader copy map, all 10 128-entry table copies, `0x5CC` boolean gate, and stroke record byte-swap ranges traced on ARM; downstream playback semantics of `0x338`, `0x448`, `0x4C9`, and `0x679..0x727` remain open.
