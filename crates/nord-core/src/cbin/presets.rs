@@ -659,7 +659,7 @@ impl ProgramDecoded {
         payload.extend_from_slice(&self.organ.pack()?);
         payload.extend_from_slice(&self.piano.pack()?);
         payload.extend_from_slice(&self.synth.pack()?);
-        super::kb_zone::write_codes(&mut payload, &self.global.kb_zone)?;
+        self.put_stored_switches(&mut payload, super::program_switches::put)?;
 
         let mut file = CbinFile {
             header: CbinHeader {

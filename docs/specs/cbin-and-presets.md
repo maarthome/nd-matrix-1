@@ -452,7 +452,9 @@ Organ chains A and B load from one block: an edit of either is stored (A first).
 | KB Zone | `kb_zone` of each of the seven layers |
 | Piano / Synth sound picked since the load (GUI, `library/program_save.rs`) | `name_hash`; `sample_id` and the Sample oscillator mode |
 
-**Not written** (the file keeps the base bits): SUSTPED, PSTICK, pitch stick range, KB Hold, the GLOBAL effect flags (GROUP is never stored), Aux KB, the Synth Extern settings, and the fields of `LOSSY_FIELDS` / `LOSSY_FX_FIELDS`.
+**Panel switches** (`engine/panel_store.rs`): Synth SUSTPED, PSTICK, the pitch stick range, KB Hold, the GLOBAL effect flags, the Aux KB switch and curve and the Extern settings. The engine keeps what the loaded program stores and what the panel showed after the load. STORE writes the panel value of a setting changed since, else the loaded program's value (also to another location); without a load a setting still at its start value keeps the bits of the program stored over. The GROUP / GLOBAL reset that ends a standalone load (`clear_program_fx_sharing`) is part of the load, not a panel change. A captured (Live) state carries both.
+
+**Not written** (the file keeps the base bits): the GROUP modes (never stored by the hardware), organ SUSTPED, the Aux KB layers, Layer Scene, FX enable, the pedal switches, and the fields of `LOSSY_FIELDS` / `LOSSY_FX_FIELDS`.
 
 **Firmware check.** The v1.66 ARM recall of a stored file reads back the values written: [program-store-recall](../research/program-store-recall.md).
 

@@ -32,6 +32,9 @@ pub struct ProgramState {
     pub(super) extern_velocity: [AuxVelocityCurve; 3],
     pub(super) extern_devices: [ExternDevices; 3],
     pub(super) aux_kb: AuxKb,
+    /// Synth SUSTPED of layers A, B, C.
+    pub(super) sustain: [bool; 3],
+    pub(super) panel_baseline: super::panel_store::PanelBaseline,
     pub(super) split_active: [bool; 3],
     pub(super) transpose: i8,
     pub(super) stored_transpose: i8,
@@ -149,6 +152,8 @@ impl Stage4Engine {
             extern_velocity: self.extern_menu.velocity,
             extern_devices: self.extern_menu.devices,
             aux_kb: self.aux_kb,
+            sustain: std::array::from_fn(|i| self.pedals.sustped[4 + i]),
+            panel_baseline: self.panel_baseline,
             split_active: self.routing.split_active,
             transpose: self.transpose,
             stored_transpose: self.stored_transpose,
@@ -183,6 +188,31 @@ impl Stage4Engine {
         std::mem::swap(&mut self.extern_menu.devices, &mut s.extern_devices);
         std::mem::swap(&mut self.aux_kb.enabled, &mut s.aux_kb.enabled);
         std::mem::swap(&mut self.aux_kb.curve, &mut s.aux_kb.curve);
+    }
+
+    /// Exchanges the Synth SUSTPED bits and the STORE baseline, after the pitch stick was
+    /// restored. Moves only (`swap_state` calls it in the audio callback).
+    pub(super) fn swap_program_switches(
+        &mut self,
+        sustain: &mut [bool; 3],
+        baseline: &mut super::panel_store::PanelBaseline,
+    ) {
+        if self.synth_sustain_program {
+            for (live, stored) in self.pedals.sustped[4..7].iter_mut().zip(sustain) {
+                std::mem::swap(live, stored);
+            }
+            self.release_unsustained_synth_notes();
+        }
+        std::mem::swap(&mut self.panel_baseline, baseline);
+        // What a run switch keeps from the panel is not a change of the restored program.
+        if !self.synth_sustain_program {
+            self.panel_baseline.shown.sustain = std::array::from_fn(|i| self.pedals.sustped[4 + i]);
+        }
+        if !self.program_performance {
+            self.panel_baseline.shown.pstick = self.pedals.pstick;
+            self.panel_baseline.shown.synth_range =
+                std::array::from_fn(|i| self.pedals.pstick_range[4 + i]);
+        }
     }
 
     /// Replaces the panel state with `state` (moves the layers in; no clone). Held notes keep
@@ -236,6 +266,7 @@ impl Stage4Engine {
             self.pedals.pstick_range = s.pstick_range;
             self.refresh_pedal_routing();
         }
+        self.swap_program_switches(&mut s.sustain, &mut s.panel_baseline);
         self.master_clock.bpm = s.tempo_bpm;
         self.clock_kbd_sync = s.clock_kbd_sync;
         self.master_bus.compressor_amount = s.compressor_amount;
@@ -305,5 +336,21 @@ mod tests {
             .map(|_| restored.render_frame()[0])
             .collect();
         assert!(tail.iter().rev().take(512).all(|x| x.abs() < 1e-3));
+    }
+
+    #[test]
+    fn swap_state_moves_the_keyboard_zones_with_the_scene() {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.routing.kb_zone = [0, 6, 1, 2, 3, 4, 5];
+        e.routing.split_active = [true, false, true];
+        let mut stored = e.capture_state();
+        e.routing.kb_zone = [5; 7];
+        e.routing.split_active = [false; 3];
+        e.swap_state(&mut stored, StateMask::SCENE);
+        assert_eq!(e.routing.kb_zone, [0, 6, 1, 2, 3, 4, 5]);
+        assert_eq!(e.routing.split_active, [true, false, true]);
+        e.swap_state(&mut stored, StateMask::SCENE);
+        assert_eq!(e.routing.kb_zone, [5; 7], "undo");
+        assert_eq!(e.routing.split_active, [false; 3], "undo");
     }
 }
