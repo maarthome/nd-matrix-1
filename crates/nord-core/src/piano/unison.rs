@@ -172,6 +172,16 @@ mod tests {
         assert_eq!(ups.len(), 1);
         assert_eq!(ups[0].firmware_pan, None);
         assert_eq!(ups[0].sample_step, 1.0);
+        // The render must not run a detuned copy of the key-up either.
+        let start = ups[0].sample_pos_detune;
+        for _ in 0..64 {
+            p.render_frame();
+        }
+        let up = p.voices.iter().find(|v| v.is_release_sample).unwrap();
+        assert_eq!(
+            up.sample_pos_detune, start,
+            "no detuned double in the render"
+        );
     }
 
     #[test]
