@@ -169,13 +169,15 @@ Default on (D1836); `--legacy-midi-cc` and `--legacy-all` ignore them. They foll
 | `106` | Amp drive of every rack | mapping `VERIFIED`; scale `ASSUMED` |
 | `111` | Organ rotary speaker, `>= 64` on | `VERIFIED` |
 
+Polyphonic key pressure (`0xA0`) acts as channel aftertouch of the same value, whatever the key ([midi-cc-open-controllers](../research/midi-cc-open-controllers.md), `VERIFIED`). It follows the Global channel and the Dev filter, and the same switches ignore it. MIDI learn does not take it as a source, and an aftertouch binding does not replace it. `handle_keyboard_midi` does not transmit it (`ASSUMED`).
+
 `CC45`, `46`, `58` and `106` reach every layer; the firmware writes the focused one (`ASSUMED`). The plugin note above applies here too (`ASSUMED`, not tested in a host).
 
 ### 3.3 Appendix II controllers of layer A (`engine/appendix_cc/`)
 
 Opt-in (D1877): `--firmware-appendix-cc`; by default these numbers are ignored. They follow the Global channel and the MIDI menu's Ctrl filter. A value acts on layer A of its section (`ASSUMED`: the engine has no MIDI focus); the pans name their layer. Panel moves are not transmitted.
 
-Numbers and ranges: `VERIFIED` ([midi-cc-firmware](../research/midi-cc-firmware.md), `arm-edit-params.csv`). Value law `param = min + (v * (max - min + 1)) >> 7`: `ASSUMED` for these numbers (measured on CC45 / 46 / 58, section 3.2, and on the NRPNs). A value then goes through the conversion a program load uses for the same stored field.
+Numbers and ranges: `VERIFIED` ([midi-cc-firmware](../research/midi-cc-firmware.md), `arm-edit-params.csv`). Value law `param = min + (v * (max - min + 1)) >> 7`: `VERIFIED` for all 128 values of each number ([midi-cc-laws.csv](../research/data/midi-cc-laws.csv)). A value then goes through the conversion a program load uses for the same stored field.
 
 | CC | Setting |
 |---:|---|
@@ -188,6 +190,10 @@ Numbers and ranges: `VERIFIED` ([midi-cc-firmware](../research/midi-cc-firmware.
 | `54`, `79` | LFO amount, rate (the Master Clock division when the layer runs synced) |
 | `56` | Osc Ctrl |
 | `68`, `69`, `71` | Amp envelope attack, decay, release |
+| `93`, `95` | Delay dry/wet (a switched off delay stays silent) and feedback, every FX chain (`ASSUMED` target) |
+| `94` | Delay tempo, `v * 128`, every FX chain |
+| `107` | Amp/EQ mid frequency, every FX chain |
+| `110` | Rotary drive |
 | `74`, `76`, `77` | Arpeggiator rate, range (Gate hardness in Gate mode), run `>= 64`. Run from stopped starts the Arp mode of the stored direction (`ASSUMED`) |
 
 **Plugin:** before a program load the host parameters are written on every block and can replace these values, as for the level CCs (`ASSUMED`, not tested in a host).
