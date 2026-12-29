@@ -38,7 +38,8 @@
 ///   Words, tables, algorithm and cabinet taps VERIFIED against the oracle (`tests_amp_golden.rs`,
 ///   `tests_cabinet_golden.rs`); **latency 4 frames** on that layer. The organ unit's tone
 ///   routines are not modelled. To Rotary, LP24 and HP24 keep the engine path (their type switch
-///   sends no drive stage words).
+///   sends no drive stage words). Both stages need the OS update file: without it the level
+///   matched stand-in runs (`drive_fallback.rs`, D1371).
 ///
 /// * `mod1`: the Mod 1 types A-PAN (`kFx1Type` 0, 1) and TREM (2, 3) run the firmware routines
 ///   `0x122D93` ([`super::FwAutoPan`]) and `0x122C39` ([`super::FwAllpass`] at mix 0) with the
