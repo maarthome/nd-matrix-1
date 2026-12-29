@@ -191,6 +191,8 @@ pub struct ModernUiState {
     pub bpm: f32,
     /// `Stage4PanelState::program_seq` last mirrored by `program_mirror.rs`.
     pub seen_program_seq: u32,
+    /// The engine's Per Program buses as last shown (`follow_engine_buses`).
+    pub seen_buses: Option<[u8; 7]>,
     pub pedal_tap: bool,
 
     // Per-section strip state (zones, sustain, pitch stick, aux kb) + Piano/FX/Synth extras
@@ -270,6 +272,8 @@ pub struct ModernUiState {
     /// Settings, Library asked for the backup's Live slots; `render` loads them into the program
     /// library.
     pub live_slots_requested: bool,
+    /// Settings, Library asked for the backup's global settings.
+    pub backup_settings_requested: bool,
 
     // First-run Quick Setup Wizard & Banner
     pub setup_wizard_open: bool,
@@ -347,6 +351,7 @@ impl ModernUiState {
             transpose: 0,
             bpm: 120.0,
             seen_program_seq: 0,
+            seen_buses: None,
             pedal_tap: false,
             piano_sus: true,
             piano_pb: false,
@@ -404,6 +409,7 @@ impl ModernUiState {
             next_user_seq: 1,
             settings_open: false,
             live_slots_requested: false,
+            backup_settings_requested: false,
             settings_tab: SettingsTab::Library,
             setup_wizard_open: !has_firmware_config,
             setup_banner_dismissed: false,

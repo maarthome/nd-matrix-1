@@ -98,6 +98,7 @@ pub fn render_modern_ui(
     layer_solo::escape(ctx, state, modern);
     shortcuts::handle(ctx, state, modern, os_update.is_loaded());
     modern.sync_program(state);
+    modern.follow_engine_buses(state, audio.control().and_then(|c| c.program_buses()));
     audio.midi_learn().show(ctx, state, modern);
     // A Learn left waiting after Settings closed would bind the next stray movement.
     if !modern.settings_open {
@@ -302,6 +303,7 @@ pub fn render_modern_ui(
         os_update,
     );
     load_requested_live_slots(ctx, state, modern, audio, library);
+    load_requested_settings(ctx, state, modern, audio, library);
     overlays::render_setup_wizard(ctx, modern, audio, library, os_update);
 
     // 6. Floating Toast Notification
@@ -329,6 +331,24 @@ pub fn render_modern_ui(
                         );
                     });
             });
+    }
+}
+
+/// Applies the backup's `Settings.ns4t` when Settings asked for it.
+fn load_requested_settings(
+    ctx: &egui::Context,
+    state: &mut Stage4PanelState,
+    modern: &mut ModernUiState,
+    audio: &AudioHandle,
+    library: &mut BackupLibraryState,
+) {
+    if !std::mem::take(&mut modern.backup_settings_requested) {
+        return;
+    }
+    let now = ctx.input(|i| i.time);
+    match library.import_backup_settings(&mut state.program_ui.menu, audio) {
+        Ok(message) => modern.show_toast(message, now),
+        Err(error) => modern.show_toast(format!("Error: {error}"), now),
     }
 }
 
@@ -427,6 +447,23 @@ mod tests {
             modern.active_toast(0.0),
             Some("Error: Open a sound library first")
         );
+    }
+
+    #[test]
+    fn a_settings_request_is_taken_once_and_reports_the_result() {
+        let ctx = egui::Context::default();
+        let (audio, rx) = AudioHandle::new();
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        let mut library = BackupLibraryState::new();
+        modern.backup_settings_requested = true;
+        load_requested_settings(&ctx, &mut state, &mut modern, &audio, &mut library);
+        assert!(!modern.backup_settings_requested);
+        assert_eq!(
+            modern.active_toast(0.0),
+            Some("Error: Open a sound library first")
+        );
+        assert_eq!(rx.try_iter().count(), 0);
     }
 
     #[test]

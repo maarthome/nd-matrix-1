@@ -64,7 +64,7 @@ The GUI opens every extension above like a `.ns4b` (`nord-gui/src/file_picker.rs
 |---|---|
 | `ns4p`, `ns4l` | Becomes the running program, named after the file. A `.ns4l` does not go into a Live slot. |
 | `ns4o`, `ns4n`, `ns4y` | Loads into its whole section (undoable); the other sections stay. |
-| `ns4t` | Validated (size, schema), nothing applied: no field is decoded (bean `ns4-fg13`). The app says that all system, pedal and MIDI settings are ignored. |
+| `ns4t` | The system, sound and output settings are applied (below); the app says that pedal and MIDI settings are not loaded. |
 
 Piano and sample names resolve against the open banks; a missing one raises `Piano not found` / `Sample not found`, as for a backup entry. A file that does not parse changes nothing and is reported by name. Tests: `library/loose_file_tests.rs`, `modern_ui/drop.rs`, `modern_ui/overlays/mod.rs`, `file_picker.rs`.
 
@@ -134,6 +134,24 @@ Empirical comparison between `Organ Preset/Bank 1/B3 Basic.ns4o` and `Live/Bank 
 4. **Synth Section (`0x177..0x363`, 493 bytes, tag `0x1E`):**
    - Matches the 493-byte structure of `.ns4y`: Level/Pan A/B/C, three `0x32` Synth Layer blocks (bits `248`, `656`, `1064`, stride `408` bits), three `0x2F` Synth Sound blocks (bits `1472`, `1856`, `2240`, stride `384` bits), and 3× `0x36` Synth FX blocks (bytes `328..383`, `383..438`, `438..493`).
 
+### 4.0 Settings (`.ns4t`)
+
+Payload (76 B): block tag `0x42`, then the `Edt_Sys_*` fields of `Buffer_kSysCom` from bit 8 to 249, with the stored widths of the edit table ([settings-file](../research/settings-file.md)). A raw value above a field's maximum is negative (two's complement). `tools/ns4_settings.py` prints every field.
+
+| Bits | Field | Applied |
+|---|---|---|
+| 15 (4b), 19 (8b) | Global Transpose, Fine Tune | yes |
+| 27, 30, 33, 36 (3b) | Bus outputs Main, Sub I..III | yes |
+| 156, 160 (4b) | Pedal Noise, String Res level (dB) | yes |
+| 164 (2b), 191 (1b) | Tonewheel Mode, Click Level | yes |
+| 168 (1b) | Organ Keyboard Trig Point (`0` Low, `1` High; EMPIRICAL) | yes |
+| 176..184 (2b each) | Horn speed, horn acc, rotor speed, rotor acc | yes |
+| 185 (3b) | Rotary Bass/Horn balance | yes (choice order ASSUMED) |
+| 208 (1b), 209 + 4i | Output Routing Mode, Global output of the seven sources | yes |
+| 39..155, 237..249 and others | MIDI, pedals, panel preferences | no |
+
+A file with another schema than `0x6C`, another tag or another size is refused. The app applies them through the menu items (`nord-gui/src/library/settings_file.rs`): opening a `.ns4t`, or Settings, Library & Firmware, "Load global settings from the backup". `GlobalSettings::with_file` and `OutputRouting::with_file` are the same mapping for other hosts.
+
 ### 4.1 Hardware Bitstream & Morph Encoding (OS v1.66)
 
 Implemented in [`crates/nord-core/src/cbin/presets.rs`](../../crates/nord-core/src/cbin/presets.rs) (`BitReader`, `BitWriter`, `ProgramDecoded`) and [`tools/ns4_inspect.py`](../../tools/ns4_inspect.py):
@@ -153,6 +171,7 @@ Morphable parameters of bit width `W` occupy `4W + 3` bits:
 - `47`, `48`, `49`: Compressor, Delay, Reverb GLOBAL (`Edt_Com_kEffects{Cmp,Dly,Rvb}Global`, 1b each; `cbin/program_flags.rs`, read and written). Bit 49 VERIFIED by firmware recall, 47 and 48 by the field order ([program-globals](../research/program-globals.md)). GROUP modes are not stored. There is **no master compressor field**: the firmware parameter table has none, and `GlobalProgramDecoded::master_compressor` always reads 0.
 - Performance switches (read-only, `cbin/program_perf.rs`, VERIFIED by firmware recall, [program-performance](../research/program-performance.md)): organ PSTICK at organ section bit `76`; piano PSTICK at piano section bits `120`, `216`; Synth `KbdHoldEnableCommon` at synth section bit `207`; per Synth layer block `+66` PSTICK, `+67..71` pitch stick range index, `+134` KB Hold layer switch.
 - `50..282`: the presets the sections were loaded from, read into `GlobalProgramDecoded::preset_refs` (`cbin/preset_refs.rs`; display data, no effect on the sound). Organ: position (10b) at `50`, name hash (32b) at `60`. Piano: position at `92`, hashes of layers A, B at `102`, `134`, layer counts (2b) at `166`, `168`. Synth: position at `170`, hashes A, B, C at `180`, `212`, `244`, layer counts at `276`, `278`, `280`. The hash is `nord_name_hash` of the preset name, `0` = none; the position is `bank * 64 + location` at the time of the Store and can be stale ([program-preset-refs](../research/program-preset-refs.md)).
+- `294..312`: Per Program output bus (`Edt_Com_kAudioRoutingBus*`; `cbin/audio_routing.rs`, `GlobalProgramDecoded::audio_bus`, read and written, VERIFIED by firmware recall, [program-recall-fields](../research/program-recall-fields.md)): Organ `294` (2b), Rotary `296` (3b), Piano A `299` (2b), Piano B `301` (3b), Synth A `304` (2b), Synth B `306` (3b), Synth C `309` (3b). `0..3` = Main, Sub I..III; `4` = follow the left layer (Piano B, Synth B, C); Rotary `4`, `5` (default) = Auto.
 - `284..287`: `SectionEnable_I` (`bit2=Org, bit1=Pno, bit0=Syn`); `287..290`: `SectionEnable_II`.
 
 #### Organ Block (`0x11`, `135` Bytes = 2×`0x03` + `0x36`)

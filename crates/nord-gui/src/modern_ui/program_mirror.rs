@@ -20,12 +20,26 @@ use super::synth_view::SynthView;
 use super::zones::Section;
 
 const SECTIONS: [Section; 3] = [Section::Organ, Section::Piano, Section::Synth];
+use crate::panel::ui_state::MenuUi;
 use crate::panel::Stage4PanelState;
 use nord_core::cbin::{ProgramDecoded, SectionPreset};
 use nord_core::morph::LayerId;
 use nord_core::synth::SynthOscMode;
+use nord_panel::menus::Value;
 
 impl ModernUiState {
+    /// Keeps the Output menu on the engine's buses when they change without a program load: a
+    /// Live or stored recall, Undo, Redo or Paste. `buses` is the control thread's view (`None` in
+    /// the plugin, whose menu reads the host parameters).
+    pub fn follow_engine_buses(&mut self, state: &mut Stage4PanelState, buses: Option<[u8; 7]>) {
+        let Some(buses) = buses else {
+            return;
+        };
+        if self.seen_buses.replace(buses) != Some(buses) {
+            show_buses(&mut state.program_ui.menu, buses);
+        }
+    }
+
     /// Mirrors the program stored by `Stage4PanelState::apply_program` once per load, then the
     /// Synth B / C sample picks (`synth_sample_picks`).
     ///
@@ -136,6 +150,7 @@ impl ModernUiState {
             self.load_focus(prog.layer_focus(self.scene_ii));
             self.focus_other = prog.layer_focus(!self.scene_ii);
             self.mirror_program(&prog, state.sync_knobs_on_program_load);
+            mirror_buses(&mut state.program_ui.menu, &prog);
             if state.program_performance || state.program_kb_hold {
                 // the Hold chip keeps its own flag
                 self.synth_kb_hold = prog.global.performance.kb_hold;
@@ -213,6 +228,35 @@ impl ModernUiState {
     }
 }
 
+/// The Output menu's Per Program items, in `ProgramBuses` order.
+const BUS_ITEMS: [&str; 7] = [
+    "output.3.organ_bus",
+    "output.3.rotary_bus",
+    "output.4.piano_a_bus",
+    "output.4.piano_b_bus",
+    "output.5.synth_a_bus",
+    "output.5.synth_b_bus",
+    "output.5.synth_c_bus",
+];
+
+/// Shows the program's buses in the Output menu (manual p.59). The Rotary's two special stored
+/// values are the menu's one Auto, as in the engine.
+fn mirror_buses(menu: &mut MenuUi, prog: &ProgramDecoded) {
+    if let Some(buses) = prog.global.audio_bus {
+        show_buses(menu, buses.0);
+    }
+}
+
+/// Shows `buses`, in `ProgramBuses` order, in the Output menu.
+fn show_buses(menu: &mut MenuUi, buses: [u8; 7]) {
+    for (i, (id, value)) in BUS_ITEMS.into_iter().zip(buses).enumerate() {
+        let value = usize::from(value);
+        // the Rotary is the second source
+        let value = if i == 1 { value.min(4) } else { value };
+        menu.show(id, Value::Index(value));
+    }
+}
+
 /// ON flags of the seven layers as a bit mask in `LayerId` order.
 pub(super) fn layer_mask(s: &Stage4PanelState) -> u8 {
     [
@@ -248,6 +292,39 @@ fn set_layer_mask(s: &mut Stage4PanelState, mask: u8) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_program_load_shows_its_buses_in_the_output_menu() {
+        use nord_core::cbin::audio_routing::ProgramBuses;
+        let mut prog = nord_core::cbin::ProgramDecoded::default();
+        prog.global.audio_bus = Some(ProgramBuses([1, 5, 2, 0, 3, 4, 4]));
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        state.apply_program(&prog);
+        modern.sync_program(&mut state);
+        let shown: Vec<Value> = nord_panel::menus::all_items()
+            .into_iter()
+            .filter(|(_, item)| BUS_ITEMS.contains(&item.id))
+            .map(|(_, item)| state.program_ui.menu.value(&item))
+            .collect();
+        assert_eq!(shown, [1, 4, 2, 0, 3, 4, 4].map(Value::Index));
+        assert!(!state.program_ui.menu.chosen("output.3.organ_bus"));
+    }
+
+    #[test]
+    fn the_output_menu_follows_a_bus_change_without_a_load() {
+        let item = nord_panel::menus::find_item("output.3.organ_bus").unwrap();
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        modern.follow_engine_buses(&mut state, Some([2, 4, 0, 4, 0, 4, 4]));
+        assert_eq!(state.program_ui.menu.value(&item), Value::Index(2));
+        // unchanged engine buses leave a later menu value alone
+        state.program_ui.menu.set(item.id, Value::Index(3));
+        modern.follow_engine_buses(&mut state, Some([2, 4, 0, 4, 0, 4, 4]));
+        assert_eq!(state.program_ui.menu.value(&item), Value::Index(3));
+        modern.follow_engine_buses(&mut state, None);
+        assert_eq!(state.program_ui.menu.value(&item), Value::Index(3));
+    }
+
     #[test]
     fn under_the_switch_the_hold_chip_follows_the_program() {
         let mut prog = nord_core::cbin::ProgramDecoded::default();

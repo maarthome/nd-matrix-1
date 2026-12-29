@@ -166,6 +166,7 @@ impl Stage4Engine {
                 &mut s.compressor_amount,
             );
             swap(&mut self.fx_sharing, &mut s.fx_sharing);
+            swap(&mut self.output_routing.bus, &mut s.program_bus);
             if self.program_performance {
                 swap(&mut self.pedals.pstick, &mut s.pstick);
                 swap(&mut self.pedals.pstick_range, &mut s.pstick_range);

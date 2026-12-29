@@ -74,6 +74,18 @@ impl ProgramState {
         self.export_transpose(prog);
         self.export_vibrato(prog);
         prog.global.kb_zone = self.kb_zone;
+        self.export_buses(prog);
+    }
+
+    fn export_buses(&self, prog: &mut ProgramDecoded) {
+        let Some(buses) = prog.global.audio_bus.as_mut() else {
+            return;
+        };
+        for (source, (stored, &engine)) in buses.0.iter_mut().zip(&self.program_bus).enumerate() {
+            if super::output_routing::engine_bus(source, *stored) != engine {
+                *stored = engine;
+            }
+        }
     }
 
     fn export_scenes(&self, prog: &mut ProgramDecoded) {
