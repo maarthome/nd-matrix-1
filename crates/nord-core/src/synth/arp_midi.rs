@@ -56,9 +56,11 @@ impl SynthLayer {
         }
     }
 
-    /// Releases what a switched-off arpeggiator still sounds on the MIDI out.
-    pub(super) fn end_arp_midi(&mut self) {
-        if self.arp_midi.on && !self.arp_consumes_notes() {
+    /// Releases what an arpeggiator that was switched away still sounds, on its voices and on
+    /// the MIDI out: those notes have no key release of their own
+    /// (`switching_the_arpeggiator_away_releases_its_transposed_notes`).
+    pub(super) fn end_switched_off_arp(&mut self) {
+        if !self.arp_consumes_notes() {
             self.release_arp_notes();
         }
     }

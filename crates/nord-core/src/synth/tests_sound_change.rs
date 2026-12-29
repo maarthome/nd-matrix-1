@@ -79,3 +79,53 @@ fn a_legato_note_after_a_change_plays_the_new_bank() {
     let playing = s.voices.iter().find(|v| v.active && v.note == 64);
     assert!(playing.is_some_and(|v| v.gate && !v.retired));
 }
+
+fn gated(s: &SynthLayer) -> Vec<u8> {
+    let gated = s.voices.iter().filter(|v| v.active && v.gate);
+    gated.map(|v| v.note).collect()
+}
+
+#[test]
+fn a_key_released_after_a_change_to_an_arpeggio_releases_the_carried_voice() {
+    let mut s = layer(&bank(0.5));
+    s.note_on(60, 100);
+    render(&mut s, 256);
+    s.load_sample(Some(bank(0.1)));
+    s.arp_mode = ArpMode::Up;
+    render(&mut s, 256);
+    s.note_off(60);
+    render(&mut s, 256);
+    assert!(gated(&s).is_empty(), "{:?}", gated(&s));
+}
+
+#[test]
+fn a_key_held_while_the_arpeggiator_is_switched_on_still_releases_its_voice() {
+    let mut s = SynthLayer::new(48_000.0);
+    s.note_on(60, 100);
+    render(&mut s, 256);
+    s.arp_mode = ArpMode::Up;
+    render(&mut s, 256);
+    s.note_off(60);
+    render(&mut s, 256);
+    assert!(gated(&s).is_empty(), "{:?}", gated(&s));
+}
+
+#[test]
+fn switching_the_arpeggiator_away_releases_its_transposed_notes() {
+    for after in [ArpMode::Off, ArpMode::Gate] {
+        let mut s = SynthLayer::new(48_000.0);
+        s.arp_mode = ArpMode::Down;
+        s.arp_octave_range = 2;
+        s.note_on(60, 100);
+        let above = (0..96_000).any(|_| {
+            s.render_frame();
+            gated(&s).contains(&72)
+        });
+        assert!(above, "no note above the key");
+        s.arp_mode = after;
+        render(&mut s, 256);
+        s.note_off(60);
+        render(&mut s, 256);
+        assert!(gated(&s).is_empty(), "{after:?}: {:?}", gated(&s));
+    }
+}

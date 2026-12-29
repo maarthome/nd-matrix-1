@@ -7,7 +7,7 @@ use super::*;
 impl SynthLayer {
     /// Advances the arpeggiator engine and generates notes when active.
     pub(super) fn tick_arpeggiator(&mut self, inv_fs: f32) {
-        self.end_arp_midi();
+        self.end_switched_off_arp();
         if self.arp_mode != ArpMode::Gate {
             self.perf.gate_level = 1.0;
         }
