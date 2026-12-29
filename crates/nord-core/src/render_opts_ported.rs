@@ -23,7 +23,7 @@ struct Ported {
 ///
 /// ASSUMED: the flag spellings are project-defined (no hardware counterpart); the tests below pin
 /// them. The evidence of each switch is on its field in [`FirmwareFx`].
-const FX: [Ported; 11] = [
+const FX: [Ported; 12] = [
     Ported {
         opt_in: "--lp24-unit-rate",
         opt_out: "--legacy-lp24-unit-rate",
@@ -78,6 +78,11 @@ const FX: [Ported; 11] = [
         opt_in: "--fx-synth-cab",
         opt_out: "--legacy-synth-cab",
         field: |o| &mut o.fx.synth_cab,
+    },
+    Ported {
+        opt_in: "--fx-delay-fb-flam",
+        opt_out: "--legacy-delay-fb-flam",
+        field: |o| &mut o.fx.delay_fb_flam,
     },
 ];
 
@@ -144,6 +149,7 @@ pub(crate) fn write(opts: &FirmwareFx, chain: &mut FirmwareFx) {
     chain.delay_fb_space = opts.delay_fb_space;
     chain.delay_fb_ens = opts.delay_fb_ens;
     chain.synth_cab = opts.synth_cab;
+    chain.delay_fb_flam = opts.delay_fb_flam;
 }
 
 /// Names the switches that differ from what `parts` implies: the synth ones are on unless named,
@@ -182,7 +188,7 @@ mod tests {
             .collect()
     }
 
-    /// The state of the seventeen switches on an engine: eleven FX, four synth, the Vox queue, the gate start.
+    /// The state of the eighteen switches on an engine: twelve FX, four synth, the Vox queue, the gate start.
     fn engine_state(e: &Stage4Engine) -> Vec<bool> {
         let fx = |f: fn(&FirmwareFx) -> bool| e.fx_chains.iter().all(|c| f(&c.firmware_fx));
         let synth = |f: fn(&crate::synth::SynthLayer) -> bool| {
@@ -200,6 +206,7 @@ mod tests {
             fx(|f| f.delay_fb_space),
             fx(|f| f.delay_fb_ens),
             fx(|f| f.synth_cab),
+            fx(|f| f.delay_fb_flam),
             synth(|s| s.glide_law),
             synth(|s| s.arp_accent_law),
             synth(|s| s.osc_ctrl_fixed),
@@ -211,15 +218,15 @@ mod tests {
 
     #[test]
     fn a_new_engine_and_the_default_options_have_every_switch_on() {
-        assert_eq!(engine_state(&Stage4Engine::new(48_000.0)), [true; 17]);
+        assert_eq!(engine_state(&Stage4Engine::new(48_000.0)), [true; 18]);
         for o in [parse(&[]), parse(&["--firmware-all"])] {
-            assert_eq!(values(&o), [true; 16]);
+            assert_eq!(values(&o), [true; 17]);
             assert_eq!(o.vox_key_queue, None, "the engine default");
         }
         assert_eq!(parse(&[]).summary(), "defaults");
         let mut e = Stage4Engine::new(48_000.0);
         parse(&[]).apply_to(&mut e);
-        assert_eq!(engine_state(&e), [true; 17]);
+        assert_eq!(engine_state(&e), [true; 18]);
     }
 
     /// What a readable OS update file turns on is named, so a run can be told from one without it.
@@ -258,6 +265,7 @@ mod tests {
             "--legacy-delay-fb-space",
             "--legacy-delay-fb-ens",
             "--legacy-synth-cab",
+            "--legacy-delay-fb-flam",
             "--legacy-glide-law",
             "--legacy-arp-accent-law",
             "--legacy-fixed-osc-ctrl",
@@ -266,19 +274,19 @@ mod tests {
         ];
         for (i, flag) in flags.iter().enumerate() {
             let o = parse(&[flag]);
-            let want: Vec<bool> = (0..16).map(|k| k != i).collect();
+            let want: Vec<bool> = (0..17).map(|k| k != i).collect();
             assert_eq!(values(&o), want, "{flag}");
             assert!(o.summary().contains(&flag[2..]), "{}", o.summary());
             // the opt-out wins over the preset and over the old opt-in spelling
             assert!(!values(&parse(&["--firmware-all", flag]))[i], "{flag}");
             // `engine_state` has the Vox queue before the last synth switch
-            let at = if i == 15 { 16 } else { i };
+            let at = if i == 16 { 17 } else { i };
             let mut e = Stage4Engine::new(48_000.0);
             o.apply_to(&mut e);
             assert!(!engine_state(&e)[at], "{flag}");
             assert_eq!(engine_state(&e).iter().filter(|on| !**on).count(), 1);
             parse(&[]).apply_exact(&mut e);
-            assert_eq!(engine_state(&e), [true; 17], "{flag} reverts");
+            assert_eq!(engine_state(&e), [true; 18], "{flag} reverts");
         }
     }
 
@@ -297,11 +305,11 @@ mod tests {
     #[test]
     fn legacy_all_covers_every_switch() {
         let o = parse(&["--legacy-all"]);
-        assert_eq!(values(&o), [false; 16]);
+        assert_eq!(values(&o), [false; 17]);
         assert_eq!(o.vox_key_queue, Some(false));
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
-        assert_eq!(engine_state(&e), [false; 17]);
+        assert_eq!(engine_state(&e), [false; 18]);
         // the opt-in spellings still switch a port back on over the preset
         let o = parse(&["--legacy-all", "--synth-glide-law", "--eq-unit-calls"]);
         assert!(o.synth_glide_law && o.fx.eq_unit_calls && !o.fx.mod_call_rate);
@@ -310,8 +318,8 @@ mod tests {
     #[test]
     fn legacy_fx_ports_drops_the_fx_switches_only() {
         let o = parse(&["--legacy-fx-ports"]);
-        // the eleven FX switches off, the five synth ones on
-        let want: Vec<bool> = (0..16).map(|k| k >= 11).collect();
+        // the twelve FX switches off, the five synth ones on
+        let want: Vec<bool> = (0..17).map(|k| k >= 12).collect();
         assert_eq!(values(&o), want);
         let s = o.summary();
         assert!(!s.contains("legacy-mod-call-rate"), "implied: {s}");
@@ -332,6 +340,6 @@ mod tests {
         ])
         .apply_to(&mut e);
         e.layer_init(crate::engine::LayerInitTarget::All);
-        assert_eq!(engine_state(&e)[11..], [false; 6]);
+        assert_eq!(engine_state(&e)[12..], [false; 6]);
     }
 }
