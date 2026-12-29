@@ -113,6 +113,96 @@ pub struct NsmpChunk<'a> {
     pub payload: &'a [u8],
 }
 
+/// Per-key value and section fields read from `.nsmp4` `\0map` version 21.
+///
+/// Read-only metadata: default audio rendering is unchanged until the playback
+/// consumer of `sample_obj + 0x7D0` and `sample_obj + 0x2C8..0x2E0` is traced.
+/// Per-key bytes `3..5` are not stored here because OS v1.66 ARM skips them
+/// (`0xC01D7F08..0xC01D7F30`, three cursor increments without loads).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SampleMapGains {
+    /// Header 24-bit BE word at `\0map` offset `0..3` (combined with `key_gains_q20` at `0xC01D7F34..0xC01D7F74`).
+    /// EMPIRICAL (ARM disassembly, OS v1.66 `bank0_CODE.bin`).
+    pub header_q20: u32,
+    /// Per-key signed 24-bit BE values at `6 + 10 * k + 0..3` (unity `0x100000`).
+    /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D7EA0..0xC01D7F78` -> `sample_obj + 0x7D0 + 4 * k`).
+    /// Audio effect: ASSUMED (no direct read of `+0x7D0` found in `0xC01C0000..0xC01F0000`).
+    pub key_gains_q20: [i32; 128],
+    /// Byte at `0x506`, clamped to `0` or `1` -> `sample_obj + 0x27C`.
+    /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D85C8..0xC01D85DC`).
+    pub section_flag_506: u8,
+    /// Signed byte at `0x507` -> `sample_obj + 0x2A0`.
+    /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D8604..0xC01D8610`).
+    pub section_507: i8,
+    /// Four `u16 BE` words at `0x508..0x510` -> `sample_obj + 0x2A2, 0x2A4, 0x2A6, 0x28E`.
+    /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D8614..0xC01D8648`).
+    pub section_508: [u16; 4],
+    /// Three signed bytes at `0x513..0x516` -> `sample_obj + 0x2C0..0x2C2`.
+    /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D87FC..0xC01D8858`).
+    pub section_513: [i8; 3],
+    /// Signed byte at `0x516` -> `sample_obj + 0x290`.
+    /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D8880..0xC01D8888`).
+    pub section_516: i8,
+    /// Four `u24 BE` Q20 gains at `0x517..0x523` -> `f64` at `sample_obj + 0x2C8, 0x2D0, 0x2D8, 0x2E0`.
+    /// `section_gains_q20[2]` (`0x51D`) is the Unison setting-3 centre gain (`sample_unison.rs`).
+    /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D888C..0xC01D89D0`).
+    pub section_gains_q20: [u32; 4],
+    /// Byte at `0x523` -> `sample_obj + 0x288`.
+    /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D89F8..0xC01D8A00`).
+    pub section_523: u8,
+}
+
+impl SampleMapGains {
+    /// Parses the per-key value table and section fields from a `\0map` payload (`>= 0x524` bytes).
+    #[must_use]
+    pub fn parse(payload: &[u8]) -> Option<Self> {
+        if payload.len() < 0x524 {
+            return None;
+        }
+        let header_q20 = u32::from_be_bytes([0, payload[0], payload[1], payload[2]]);
+        let mut key_gains_q20 = [0i32; 128];
+        for (k, slot) in key_gains_q20.iter_mut().enumerate() {
+            let off = 6 + k * 10;
+            let raw = ((payload[off] as i32) << 24)
+                | ((payload[off + 1] as i32) << 16)
+                | ((payload[off + 2] as i32) << 8);
+            *slot = raw >> 8;
+        }
+        let section_flag_506 = if payload[0x506] == 0 { 0 } else { 1 };
+        let section_507 = payload[0x507] as i8;
+        let section_508 = [
+            u16::from_be_bytes([payload[0x508], payload[0x509]]),
+            u16::from_be_bytes([payload[0x50A], payload[0x50B]]),
+            u16::from_be_bytes([payload[0x50C], payload[0x50D]]),
+            u16::from_be_bytes([payload[0x50E], payload[0x50F]]),
+        ];
+        let section_513 = [
+            payload[0x513] as i8,
+            payload[0x514] as i8,
+            payload[0x515] as i8,
+        ];
+        let section_516 = payload[0x516] as i8;
+        let section_gains_q20 = [
+            u32::from_be_bytes([0, payload[0x517], payload[0x518], payload[0x519]]),
+            u32::from_be_bytes([0, payload[0x51A], payload[0x51B], payload[0x51C]]),
+            u32::from_be_bytes([0, payload[0x51D], payload[0x51E], payload[0x51F]]),
+            u32::from_be_bytes([0, payload[0x520], payload[0x521], payload[0x522]]),
+        ];
+        let section_523 = payload[0x523];
+        Some(Self {
+            header_q20,
+            key_gains_q20,
+            section_flag_506,
+            section_507,
+            section_508,
+            section_513,
+            section_516,
+            section_gains_q20,
+            section_523,
+        })
+    }
+}
+
 /// Parsed Nord Sample Library 4 (`.nsmp4`) metadata.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Nsmp4Instrument {
@@ -143,6 +233,8 @@ pub struct Nsmp4Instrument {
     /// 7, 40 and 200: the zone word moves by that many units within 0.05); 4 of the 195 factory
     /// samples set it (+40, +7, -25, -40). ASSUMED: the width (bytes above 3 were not patched).
     pub fine_tune: i32,
+    /// Per-key values and section fields from `\0map` (read-only metadata; default audio unchanged).
+    pub map_gains: Option<SampleMapGains>,
 }
 
 impl Nsmp4Instrument {
@@ -165,6 +257,7 @@ impl Nsmp4Instrument {
         let mut unison = None;
         let mut fast_atk_keeps_start = false;
         let mut fine_tune = 0;
+        let mut map_gains = None;
 
         for chunk in chunks {
             match &chunk.tag {
@@ -183,6 +276,7 @@ impl Nsmp4Instrument {
                     zones = z;
                     fine_tune = parse_map_fine_tune(chunk.payload);
                     unison = SampleUnison::parse_chunk(chunk.chunk_id, chunk.payload);
+                    map_gains = SampleMapGains::parse(chunk.payload);
                 }
                 b"\0stk" => {
                     if let Some(stroke) = parse_stk_chunk(&chunk) {
@@ -220,6 +314,7 @@ impl Nsmp4Instrument {
             unison,
             fast_atk_keeps_start,
             fine_tune,
+            map_gains,
         })
     }
 
@@ -1033,5 +1128,46 @@ mod tests {
         let mut bad_ch = vec![0u8; 0x48];
         bad_ch[0x08] = 3;
         assert!(decode_nsmp_stk_payload(&bad_ch).is_err());
+    }
+
+    #[test]
+    fn test_parse_map_gains_reads_key_values_and_section_fields() {
+        let mut payload = vec![0u8; 0x524];
+        // Header 24-bit word at 0..3
+        payload[0..3].copy_from_slice(&[0x14, 0x24, 0x8F]);
+        // Key 0: unity 0x100000; Key 60: 0x080000; Key 61: negative signed 24-bit (-1)
+        payload[6..9].copy_from_slice(&[0x10, 0x00, 0x00]);
+        payload[6 + 60 * 10..6 + 60 * 10 + 3].copy_from_slice(&[0x08, 0x00, 0x00]);
+        payload[6 + 61 * 10..6 + 61 * 10 + 3].copy_from_slice(&[0xFF, 0xFF, 0xFF]);
+        // Bytes 3..5 of key 60 are non-zero (skipped by ARM loader)
+        payload[6 + 60 * 10 + 3..6 + 60 * 10 + 6].copy_from_slice(&[0x12, 0x34, 0x56]);
+        // Section bytes 0x506..0x523
+        payload[0x506] = 2; // clamped to 1
+        payload[0x507] = (-3i8) as u8;
+        payload[0x508..0x510].copy_from_slice(&[0, 1, 0, 2, 0, 3, 0, 4]);
+        payload[0x513..0x516].copy_from_slice(&[2, 3, (-1i8) as u8]);
+        payload[0x516] = 5;
+        payload[0x517..0x51A].copy_from_slice(&[0x08, 0x04, 0xDD]);
+        payload[0x51A..0x51D].copy_from_slice(&[0x07, 0x00, 0x00]);
+        payload[0x51D..0x520].copy_from_slice(&[0x06, 0x00, 0x00]);
+        payload[0x520..0x523].copy_from_slice(&[0x10, 0x00, 0x00]);
+        payload[0x523] = 2;
+
+        let gains = SampleMapGains::parse(&payload).expect("valid map payload");
+        assert_eq!(gains.header_q20, 0x14_24_8F);
+        assert_eq!(gains.key_gains_q20[0], 0x10_00_00);
+        assert_eq!(gains.key_gains_q20[60], 0x08_00_00);
+        assert_eq!(gains.key_gains_q20[61], -1);
+        assert_eq!(gains.section_flag_506, 1);
+        assert_eq!(gains.section_507, -3);
+        assert_eq!(gains.section_508, [1, 2, 3, 4]);
+        assert_eq!(gains.section_513, [2, 3, -1]);
+        assert_eq!(gains.section_516, 5);
+        assert_eq!(
+            gains.section_gains_q20,
+            [0x08_04_DD, 0x07_00_00, 0x06_00_00, 0x10_00_00]
+        );
+        assert_eq!(gains.section_523, 2);
+        assert!(SampleMapGains::parse(&payload[..0x523]).is_none());
     }
 }
