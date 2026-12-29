@@ -22,6 +22,11 @@ updated_at: 2026-12-29T01:30:00Z
 WAVE and FM.
 
 ## Summary of Changes
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: not started. Why --synth-fw-shape moves Leaky Stabs II about 6 dB.
+
 Cause: the native osc envelope attack took about 7 times the displayed time, so the envelope held the Shape saw near its octave. Unison lanes and level are not involved. Ported as `--synth-osc-env-linear-attack` (opt-in); with it `Leaky Stabs II` reads -1.5 / 2.9 dB under `--synth-fw-shape` ([synth-osc-env-attack](../docs/research/synth-osc-env-attack.md)).
 
 Left: the default decision. It needs the D22 hardware clips.
