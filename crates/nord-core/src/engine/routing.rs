@@ -196,9 +196,12 @@ impl Stage4Engine {
             self.release_unsustained_synth_notes();
         }
         self.apply_program_buses(prog.global.audio_bus);
+        self.apply_program_extern(prog.global.extern_layers);
+        self.apply_program_panel(prog.global.panel);
         self.apply_program_globals();
         self.apply_program_performance();
         self.install_scene_masks();
+        self.note_panel_load(prog);
     }
 
     fn install_scene_masks(&mut self) {
