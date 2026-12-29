@@ -8,7 +8,8 @@ Drive 0 and the 2nd and 3rd harmonic against the 1st.
 
     export NS4_WAVE_TABLES=OS-UPDATE-FILE NS4_LLE_FW_ROUTING=1 NS4_LLE_FX_FW_RATE=1 NS4_LLE_FX_FIR=1
     uv run python tools/synth_drive_units.py --work W --lle-dir DIR --out X.csv \
-        --program Bank_F__Dreamy_Syn_Tines --program Bank_B__Dyn_FM_Keys
+        --program Bank_F__Dreamy_Syn_Tines --program Bank_B__Dyn_FM_Keys \
+        --program Bank_B__FM_Cloud_Whl
 
 `W` holds vendor programs and audio: keep it out of the repository. The CSV holds program names
 and derived numbers only.

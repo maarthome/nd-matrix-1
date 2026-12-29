@@ -33,4 +33,8 @@ Default flips; the Ladder24 output gain of PR 1417.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** Comparison of the pluck with a hardware recording; none isolates Drive, owner may drop the box.
 
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: hardware or recording. Hardware comparison of the pluck.
+
 2026-12-29: the chip unit of the Drive input for FM and WAVE, `ASSUMED` until now, matches the LLE Drive step by Drive step on one program each ([synth-pluck-drive-units](../docs/research/synth-pluck-drive-units.md) s7). Left: the hardware comparison.
