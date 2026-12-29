@@ -513,7 +513,7 @@ Resonance pass smoother (D317, default since D327): the resonance table position
 
 ## Sample change under held notes
 
-As for the piano: sounding sample voices keep their multisample (`SynthLayer::replace_sample`) and stay sample voices if the layer turns to another oscillator type, while voices that play no sample still end at a sample change; `--legacy-sound-change-cut` restores the cut ([program-change-voices](../research/program-change-voices.md)). A key release ends the voices the arpeggiator did not start (carried through a program change, or held when it was switched on), and switching the arpeggiator to Off or Gate releases the notes it was sounding (`SynthLayer::release_carried`, `end_switched_off_arp`; tests in `synth/tests_sound_change.rs`). ASSUMED: that the instrument does the same; no firmware run.
+As for the piano: sounding sample voices keep their multisample (`SynthLayer::replace_sample`) and stay sample voices if the layer turns to another oscillator type, while voices that play no sample still end at a sample change; `--legacy-sound-change-cut` restores the cut ([program-change-voices](../research/program-change-voices.md)). A key release ends the voices the arpeggiator did not start (carried through a program change, or held when it was switched on), and switching the arpeggiator to Off or Gate releases the notes it was sounding whose keys are not held (`SynthLayer::release_carried`, `end_switched_off_arp`; tests in `synth/tests_sound_change.rs`). ASSUMED: that the instrument does the same; no firmware run.
 
 ## Unison stereo ratio
 

@@ -129,3 +129,40 @@ fn switching_the_arpeggiator_away_releases_its_transposed_notes() {
         assert!(gated(&s).is_empty(), "{after:?}: {:?}", gated(&s));
     }
 }
+
+#[test]
+fn switching_the_arpeggiator_away_keeps_the_notes_of_held_keys() {
+    for (before, keys) in [(ArpMode::Up, &[60][..]), (ArpMode::Poly, &[60, 64, 67])] {
+        for after in [ArpMode::Off, ArpMode::Gate] {
+            let mut s = SynthLayer::new(48_000.0);
+            s.arp_mode = before;
+            keys.iter().for_each(|&k| s.note_on(k, 100));
+            let sounding = (0..96_000).any(|_| {
+                s.render_frame();
+                gated(&s).len() == keys.len()
+            });
+            assert!(sounding, "{before:?}: the arpeggio sounds");
+            s.arp_mode = after;
+            render(&mut s, 256);
+            let mut kept = gated(&s);
+            kept.sort_unstable();
+            assert_eq!(kept, keys, "{before:?} to {after:?}");
+            keys.iter().for_each(|&k| s.note_off(k));
+            render(&mut s, 256);
+            assert!(gated(&s).is_empty(), "{before:?} to {after:?}");
+        }
+    }
+}
+
+#[test]
+fn a_key_struck_before_the_frame_that_switches_the_arpeggiator_away_sounds() {
+    let mut s = SynthLayer::new(48_000.0);
+    s.arp_mode = ArpMode::Up;
+    s.note_on(60, 100);
+    render(&mut s, 256);
+    s.note_off(60);
+    s.arp_mode = ArpMode::Off;
+    s.note_on(60, 100);
+    render(&mut s, 256);
+    assert!(gated(&s).contains(&60), "{:?}", gated(&s));
+}

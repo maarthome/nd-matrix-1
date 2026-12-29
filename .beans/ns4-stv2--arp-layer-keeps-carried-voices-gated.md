@@ -26,7 +26,7 @@ Reverting seamless sound change.
 ## Summary of Changes
 
 - A key release ends the voices of that note the arpeggiator did not start (`SynthLayer::release_carried`).
-- Switching the arpeggiator to Off or Gate releases the notes it was sounding (`end_switched_off_arp`; before, only with Extern MIDI out).
+- Switching the arpeggiator to Off or Gate releases the notes it was sounding, except those of held keys (`end_switched_off_arp`; before, only with Extern MIDI out).
 - `Unclocked Pad` to `Forlorn Whl`: the arpeggiator of `Unclocked Pad` sounds a note, `Forlorn Whl` has no arpeggiator, so nothing released it. It is the second fix.
 - `stress_sweep` (48 kHz, block 64, factory bank v1.66): 3 stuck programs before, 0 of 384 after.
 
