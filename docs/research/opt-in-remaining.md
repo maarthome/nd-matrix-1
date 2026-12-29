@@ -14,7 +14,6 @@
 
 | Switch | Audible change | Evidence | Measured | Blocker |
 |---|---|---|---|---|
-| `--piano-fx1-front` (draft #1946) | piano insert effects driven about 9 dB harder | recording (relayed, not re-run); differs from the firmware records | guard: one segment worse (3.67 to 4.14), none better | D1621, D1946 proposed |
 | `--synth-fw-shape` | SHAPE saw shaped instead of plain saw | firmware stage; level and rate open | 5 programs; `Leaky Stabs II` 6 dB further from the LLE | D1987; cause to trace (`ns4-sawl`) |
 | `--firmware-piano-release-time`, `--firmware-piano-shaped-release`, `--firmware-piano-half-pedal`, `--piano-unison-fw` | piano tails, half pedal, unison | firmware, partly assumed | LLE: shaped release 7 tails closer, 10 further | no hardware check (D1484) |
 | `--firmware-piano-timbre` | Soft, Mid, Bright voicing | partly assumed | no hardware clip | D223: needs a clip of each |
@@ -23,6 +22,7 @@
 | `--synth-osc-stage-rate` | oscillator aliasing | `EMPIRICAL` | not judged | owner to judge aliasing |
 | `--piano-type-gating` | String Res and Soft Release only on the pianos that have them | manual | not measured | D1131 pending |
 | `--program-performance`, `--pedal-follows-panel`, `--firmware-sustain-hold` | pitch stick, bend, pedal behaviour | unverified or assumed | not measured | `ASSUMED` parts |
+| `--piano-fx1-front` | piano insert effects driven about 9 dB harder | recording (relayed, not re-run); differs from the firmware records | guard: one segment worse (3.67 to 4.14), none better | D1621; draft #1946 closed on the owner's call (2026-12-29): stays opt-in |
 | `--piano-slew-fw`, `--piano-smp-ring`, `--salamander-pedal-noise`, `--synth-filter-law`, `--synth-fw-cutoff` | various | firmware or assumed | owner heard and rejected (`--synth-fw-cutoff`: guard 3.50 to 4.20) | owner veto; reopen only on request |
 
 ## 3. Needs work
