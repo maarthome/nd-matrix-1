@@ -118,7 +118,7 @@ clap-wrapper --clap target/release/libnord_plugin.dylib --output ~/Library/Audio
 
 ## 7. What Was Verified (B13, 2026-11-14)
 
-No DAW was available. Everything below ran headlessly on one Windows 11 development machine (x86-64, release builds, `rustc 1.91` for the workspace, `1.95` for `clap-validator`). The numbers come from that machine only; timing varies by 10 to 20 percent between runs, so ranges are given. **No Reaper, Bitwig or other DAW check was run**; the host rows in section 3 stay "not host-tested".
+No DAW was available. Everything below ran headlessly on one Windows 11 development machine (x86-64, release builds, `rustc 1.91` for the workspace, `1.95` for `clap-validator`). The numbers come from that machine only; timing varies by 10 to 20 percent between runs, so ranges are given. **No Reaper, Bitwig or other DAW check was run** at that time; later host checks are dated in their own subsections.
 
 ### 7.1 Audio performance (`ns4 bench`)
 
@@ -230,14 +230,14 @@ Drives the `Plugin` trait the way nih-plug's wrappers do (initialize, process pe
 
 | Item | Why |
 |---|---|
-| Any DAW (Reaper, Bitwig, Live, Cubase, Studio One, Logic) | No host available; section 3 stays "not host-tested". FL Studio: only the top bar and program load, see 7.9. SoundCraft: only the library program and a bounce, see 7.11 |
-| VST3 | Validated headlessly with the Steinberg `validator` (7.10). Loaded by hand only in FL Studio (7.9) and SoundCraft (7.11) |
+| DAWs (Reaper, Bitwig, Live, Cubase, Studio One, Logic) | Only REAPER on Linux was run, for the checks dated 2026-12-28 from 7.8 onward; the others need a host. FL Studio: only the top bar and program load, see 7.9. SoundCraft: only the library program and a bounce, see 7.11 |
+| VST3 | Validated headlessly with the Steinberg `validator` (7.10). Loaded by hand in FL Studio (7.9) and SoundCraft (7.11), and by script in REAPER on Linux (from 7.8 onward) |
 | Standalone wrapper (`nd-matrix-1-standalone`) | Needs an audio device; not run |
 | AUv2 | Needs macOS and `clap-wrapper` |
 | Automation lanes, project save/load, editor open/close, HiDPI, window resize in a host | Need a host |
 | Multitimbral routing across 7 tracks, transport sync with a moving playhead | Need a host (the tempo is read from the transport in `process`; unit test only) |
 | 2x GPU frame time | Needs a GPU run (CPU side and the repaint audit: 7.12) |
-| Linux and macOS builds of the plugin in a host | CI bundles CLAP and VST3 (`.github/workflows/ci.yml`, job `bundle`); not host-tested |
+| Linux and macOS builds of the plugin in a host | CI bundles CLAP and VST3 (`.github/workflows/ci.yml`, job `bundle`); in a host, only REAPER on Linux (from 7.8 onward) |
 
 ### 7.7 Manual smoke-test checklist (Reaper, Bitwig)
 
@@ -268,7 +268,17 @@ The plugin has two audio layouts (main 1-2 + aux 3-4, then stereo only; see [daw
 | `cargo xtask bundle nord-plugin --release` (from a copy at `C:\tmp`, because xtask refuses a nested worktree) | CLAP and VST3 bundles built |
 | `clap-validator` 0.4.1 on that CLAP bundle | **44 run, 31 passed, 4 failed, 0 warnings, 9 skipped.** The 4 failures are the same upstream nih-plug ones as 7.4 (`state-invalid-random` abort, `state-reproducibility-basic` / `-binary` / `-buffered`). `layout-audio-ports-config` (tries every layout) and `process-audio-basic-*` passed with the new port. `scan-time` passed this run (92 ms; it was 117 to 130 ms before, so treat it as noise) |
 
-Not verified: any DAW, which layout a host picks, that the aux port shows up as a second track or channel pair (Reaper, Bitwig, Live), and the VST3 bundle beyond building it.
+Not verified on 2026-11-14: any DAW and the VST3 bundle beyond building it.
+
+REAPER check, 2026-12-28: REAPER 7.86 (evaluation) on Linux x86_64 under `xvfb-run`, release bundles of `main` at `7398e4a6`, no sound library or firmware set. A ReaScript put the plugin on a 4-channel track, sent channels 3-4 to a second track, played one MIDI note (middle C) and rendered both tracks as 48 kHz 24-bit stems. "Routed" sets the seven `outx_global_*` to `3-4`.
+
+| Check | CLAP | VST3 |
+|---|---|---|
+| Layout the host picks | 4 outputs: `Output 1`, `Output 2`, `Aux 3-4 1`, `Aux 3-4 2` | 4 outputs: `Output L`, `Output R`, `Aux 3-4 L`, `Aux 3-4 R` |
+| Default routing, peak of main / aux stem | 0.17920 / 0.00000 | 0.17920 / 0.00000 |
+| Routed, peak of main / aux stem | 0.00000 / 0.17935 | 0.00000 / 0.17935 |
+
+Not covered: other DAWs, Windows, macOS, and the stereo-only fallback (REAPER offers more than one bus).
 
 ### 7.9 FL Studio, top bar and program load (`ns4-pt0l`, 2026-11-22)
 
