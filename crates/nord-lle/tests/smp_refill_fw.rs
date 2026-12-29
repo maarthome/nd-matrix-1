@@ -1,6 +1,6 @@
 //! SMP page refill with real data (`ns4-pnoc`): the booted ARM plays a bound factory piano and
-//! the SMP chip pages the file in through its external-port DMA chain. Every bank 3 word that
-//! reached data memory must be the file's word, every page read must lie in a stroke the ARM
+//! the SMP chip pages the file in through its external-port DMA chain. The last bank 3 word of
+//! each tick in each data memory address must be the file's word, every page read must lie in a stroke the ARM
 //! named, and each such stroke must be read from its start
 //! (`docs/research/lle-smp-refill-real-data.md`).
 //!
@@ -188,6 +188,12 @@ fn the_smp_pages_the_bound_piano_in_from_the_file() {
         stray.is_empty(),
         "read strokes the ARM did not name: {stray:?}"
     );
+    let unread: Vec<_> = r
+        .announced()
+        .iter()
+        .filter(|s| !pages.contains_key(s))
+        .collect();
+    assert!(unread.is_empty(), "named strokes never read: {unread:?}");
     // a key starts at the stroke's first payload word, behind the 2 byte page header
     assert!(
         first.values().all(|&b| b == 2),

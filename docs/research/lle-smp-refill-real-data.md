@@ -6,13 +6,13 @@
 
 ## 1. Test
 
-`crates/nord-lle/tests/smp_refill_fw.rs` (needs `NS4_LLE_DIR` and the bank). Keys 48, 60 and 84, velocity 100, each held 3,000 ARM ticks; the piano is bound at tick 200 and served to the SMP as flash. After each tick it walks the new external-port transfers of the SMP core, applies the bank 2 latch, and compares every word written to data memory with the file.
+`crates/nord-lle/tests/smp_refill_fw.rs` (needs `NS4_LLE_DIR` and the bank). Keys 48, 60 and 84, velocity 100, each held 3,000 ARM ticks; the piano is bound at tick 200 and served to the SMP as flash. After each tick it walks the new external-port transfers of the SMP core, applies the bank 2 latch, and compares, for each data memory address written in that tick, the last word written with the file (a word overwritten within the same tick is not compared). The test requires the set of strokes read and the set named to be equal.
 
 | Measure | Value | Tag |
 |---|---:|---|
 | Descriptors / obeying the page law | 9 / 9 | VERIFIED (run) |
 | Files placed | 1 | VERIFIED (run) |
-| Words compared with the file / different | 50,560 / 0 | VERIFIED (run) |
+| Words compared with the file (last per address and tick) / different | 50,560 / 0 | VERIFIED (run) |
 | Strokes read / named by a descriptor | 9 / 9 | VERIFIED (run) |
 | First byte read of every stroke, from its file offset | 2 (behind the page header word) | VERIFIED (run) |
 | Most 2,044 byte pages read of one stroke | 7 | VERIFIED (run) |
