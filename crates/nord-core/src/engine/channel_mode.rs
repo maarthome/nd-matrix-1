@@ -5,11 +5,27 @@ use super::*;
 
 impl Stage4Engine {
     /// CC123: a Note Off for every key `channel` holds. The sustain, sostenuto and KB Hold rules
-    /// apply as to any key release, and a key another channel also holds stays down.
+    /// apply as to any key release, and a key another channel also holds stays down. With no
+    /// pedal down it also damps the Piano notes ringing on keys without a damper, on the layers
+    /// `channel` plays.
     pub(super) fn all_notes_off(&mut self, channel: u8) {
+        let plays = [LayerId::PianoA, LayerId::PianoB].map(|layer| {
+            self.note_hold_counts[usize::from(channel)]
+                .iter()
+                .any(|counts| counts[layer as usize] > 0)
+                || self.route_for(layer, channel).is_some()
+        });
         for note in 0..128u8 {
             while self.note_hold_counts[usize::from(channel)][usize::from(note)] != [0; 7] {
                 self.handle_note_off(channel, note);
+            }
+        }
+        for (piano, plays) in [&mut self.piano_a, &mut self.piano_b]
+            .into_iter()
+            .zip(plays)
+        {
+            if plays && !piano.damper_pedal_down && !piano.sostenuto_pedal_down {
+                piano.damp_top_keys();
             }
         }
     }
@@ -139,6 +155,20 @@ mod tests {
         assert_sounding(peaks(&mut e, 4800));
         control(&mut e, 0, cc::SUSTAIN_PEDAL, 0);
         assert_silent(peaks(&mut e, 96_000));
+    }
+
+    #[test]
+    fn all_notes_off_damps_the_ringing_top_notes() {
+        let mut e = engine();
+        e.piano_a
+            .set_sound(Some(crate::piano::top_keys::tests::top_sound()));
+        e.piano_a.note_on(96, 100);
+        e.piano_a.note_off(96);
+        let ringing: Vec<f32> = (0..24_000).map(|_| e.piano_a.render_frame()[0]).collect();
+        assert!(ringing[23_000..].iter().any(|x| x.abs() > 1e-3));
+        control(&mut e, 0, cc::ALL_NOTES_OFF, 0);
+        let tail: Vec<f32> = (0..48_000).map(|_| e.piano_a.render_frame()[0]).collect();
+        assert!(tail[47_000..].iter().all(|x| x.abs() < 1e-3));
     }
 
     #[test]

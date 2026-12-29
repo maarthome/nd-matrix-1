@@ -42,7 +42,7 @@ pub mod smp_voice;
 pub mod step_q32;
 pub mod timbre_filter;
 pub mod timbre_gain;
-mod top_keys;
+pub(crate) mod top_keys;
 pub mod touch_curve;
 pub mod velocity_curve;
 pub mod velocity_level;
@@ -1564,8 +1564,12 @@ impl PianoLayer {
         let soft_release = self.effective_soft_release();
         let tops = self.undamped_bounds();
         for v in &mut self.voices {
-            // A key without a damper rings on: nothing to release, hold or follow with a sound.
+            // A key without a damper rings on: nothing to release or follow with a sound. Under
+            // the damper pedal it is still pedal held, so a re-strike keeps it (D282).
             if top_keys::has_no_damper(tops, v.retired, v.sounding_key) && v.resonance.is_none() {
+                if v.active && v.note == note && !v.is_release_sample && !v.releasing {
+                    v.sustained |= self.damper_pedal_down;
+                }
                 continue;
             }
             let struck_res = v.resonance.is_some_and(|r| r.is_struck());
@@ -1655,9 +1659,13 @@ impl PianoLayer {
                 [(0, 0, 0.0, 0.0, None); MAX_PIANO_VOICES];
             let mut rel_count = 0usize;
             let soft_release = self.effective_soft_release();
+            let tops = self.undamped_bounds();
             for v in &mut self.voices {
                 if v.sustained {
                     v.sustained = false;
+                    if top_keys::has_no_damper(tops, v.retired, v.sounding_key) {
+                        continue;
+                    }
                     if !v.sostenuto_held && !v.releasing {
                         v.releasing = true;
                         v.soft_release = soft_release;

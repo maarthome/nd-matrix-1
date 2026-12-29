@@ -95,6 +95,13 @@ impl ProgramState {
                 self.synth_c.note_off(n);
             }
         }
+        // Keys without a damper ignore a note off; a snapshot must not carry them either.
+        if on(LayerId::PianoA) {
+            self.piano_a.damp_top_keys();
+        }
+        if on(LayerId::PianoB) {
+            self.piano_b.damp_top_keys();
+        }
         for (id, synth) in [
             (LayerId::SynthA, &mut self.synth_a),
             (LayerId::SynthB, &mut self.synth_b),
@@ -375,6 +382,21 @@ mod tests {
         restored.swap_state(&mut sounding, StateMask::ALL);
         let tail: Vec<f32> = (0..48_000 * 6)
             .map(|_| restored.render_frame()[0])
+            .collect();
+        assert!(tail.iter().rev().take(512).all(|x| x.abs() < 1e-3));
+    }
+
+    #[test]
+    fn release_voices_damps_a_ringing_top_note() {
+        let mut e = engine();
+        e.piano_a
+            .set_sound(Some(crate::piano::top_keys::tests::top_sound()));
+        e.piano_a.note_on(96, 100);
+        e.piano_a.note_off(96);
+        let mut snapshot = e.capture_state();
+        snapshot.release_voices(StateMask::ALL);
+        let tail: Vec<f32> = (0..48_000 * 2)
+            .map(|_| snapshot.piano_a.render_frame()[0])
             .collect();
         assert!(tail.iter().rev().take(512).all(|x| x.abs() < 1e-3));
     }

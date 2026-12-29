@@ -46,6 +46,26 @@ def damps(note_on: list[tuple[int, int, int]], note_off: list[tuple[int, int, in
     return bool(note_records(note_on) & written_records(note_off))
 
 
+# The pedals a key is let go under before the lift: damper and sostenuto.
+PEDALS = {"damper": 64, "sostenuto": 66}
+
+
+# The release write of the slew word `F16` and the value that holds instead of damping.
+F16_WRITE, F16_HOLD = 0xC00B5FF8, 0x3F800000
+
+
+def damps_at_lift(note_on: list[tuple[int, int, int]], lift: list[tuple[int, int, int]]) -> bool:
+    """`True` when a pedal lift wrote a damping `F16` word to one of the note's own records.
+
+    Other writes reach the records at a lift too, so any write is not enough here. Holds for
+    the exponential release of grands and uprights.
+    """
+    own = note_records(note_on)
+    return any(
+        caller == F16_WRITE and value != F16_HOLD and record(a) in own for a, value, caller in lift
+    )
+
+
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the local firmware
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("image", type=Path)
@@ -57,6 +77,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import arm_keydown as kd
     import arm_piano_load as pl
+    import arm_piano_resonance_voices as rv
     import arm_steady as ast
     from unicorn import UC_HOOK_CODE
 
@@ -73,6 +94,13 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         if emu.reg(0) == SMP_CHIP:
             writes.append((emu.reg(1), emu.reg(2), emu.reg(14)))
 
+    def answer(*_) -> None:  # noqa: ANN002
+        # The sample DSP's level read, which the emulator does not answer: a quiet voice.
+        emu.write32(emu.read32(emu.reg(13)), rv.QUIET_WORD)
+        emu.set_reg(15, rv.READ_RETURN)
+
+    emu.uc.hook_add(UC_HOOK_CODE, answer, begin=rv.READ_CALL, end=rv.READ_CALL)
+    emu.skip_instruction(rv.QUEUE_TAKE)
     emu.uc.hook_add(UC_HOOK_CODE, on_write, begin=DSP_WRITE, end=DSP_WRITE)
     rig.tick(2)
     blob = ast.snapshot(emu)
@@ -97,7 +125,33 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         verdict = "ok" if ok else "DIFFERS"
         print(f"key {key} (first undamped {first}): {'damped' if got else 'rings on'} {verdict}")
     print(f"{len(keys) - failed}/{len(keys)} keys ok")
-    return 1 if failed else 0
+    # Under a pedal the release holds; the lift damps only the keys with a damper.
+    lift_failed = 0
+    for name, controller in PEDALS.items():
+        for key in (60, first - 1, first, min(first + 6, 108)):
+            ast.restore(emu, blob)
+            emu.install_dsp_ports()
+            ast.enable_real_timer(emu)
+            writes.clear()
+            rig.send(kd.note_on(key, 100))
+            rig.tick(600)
+            note_on = list(writes)
+            rig.send(bytes([0xB0, controller, 127]))
+            rig.tick(400)
+            writes.clear()
+            rig.send(kd.note_off(key))
+            rig.tick(400)
+            early = damps_at_lift(note_on, writes)
+            writes.clear()
+            rig.send(bytes([0xB0, controller, 0]))
+            rig.tick(400)
+            got = damps_at_lift(note_on, writes)
+            ok = bool(note_records(note_on)) and not early and got == (key < first)
+            lift_failed += not ok
+            verdict = "ok" if ok else "DIFFERS"
+            print(f"{name} lift, key {key}: {'damped' if got else 'rings on'} {verdict}")
+    print(f"{8 - lift_failed}/8 pedal lifts ok")
+    return 1 if failed or lift_failed else 0
 
 
 if __name__ == "__main__":

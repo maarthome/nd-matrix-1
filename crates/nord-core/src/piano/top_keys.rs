@@ -3,13 +3,16 @@
 //! byte `0x439`: 88 to 92 on the factory grands and uprights, 97 and 98 on the Wurlitzers, 90 on
 //! one harpsichord, 109 (none) on every other sound.
 //!
-//! VERIFIED (ARM run on Royal Grand 3D, byte 90, `tools/arm_piano_top_keys.py`): a note-off of
-//! keys 90 and 96 writes no release to the note's own voice records, a note-off of keys 60 and 89
-//! does. EMPIRICAL (LLE, White Grand and Astoria Grand, note 96): the note keeps sounding after
+//! VERIFIED (ARM runs on Royal Grand 3D, byte 90, and Velvet Grand, byte 89,
+//! `tools/arm_piano_top_keys.py`): a note-off of a key from the byte up writes nothing to the
+//! note's own voice records, and a damper or sostenuto lift writes it no damping word; the keys
+//! below get both. EMPIRICAL (LLE, White Grand and Astoria Grand, note 96): the note keeps sounding after
 //! the key is let go, as the engine now does.
 //!
 //! ASSUMED: the bound is compared with the sounding key (Octave Shift included); no key-up sample
-//! is played for such a key; PANIC damps these notes.
+//! is played for such a key; PANIC, All Notes Off with no pedal down and a stored Undo / Redo
+//! snapshot damp these notes. Under the damper pedal such a note counts as pedal held, so a
+//! re-strike keeps it as it keeps any pedalled note (D282).
 
 use super::{NpnoSound, PianoLayer};
 
@@ -52,19 +55,23 @@ pub(super) fn has_no_damper(bounds: [Option<u8>; 2], retired: bool, key: u8) -> 
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::super::npno_level::{set_res_facts, test_image, NpnoLevel};
     use super::*;
     use std::sync::Arc;
 
     /// A loop-free synthetic sound whose first undamped key is 90.
-    fn layer() -> PianoLayer {
+    pub(crate) fn top_sound() -> Arc<NpnoSound> {
         let mut image = test_image(60, &[(0, 0, 0)], 0);
         set_res_facts(&mut image, 90, 0);
         let mut sound = NpnoSound::new_synthetic("t", 60, &[0.2; 192_000], 48_000.0);
         sound.firmware_level = NpnoLevel::parse(&image).map(Arc::new);
+        Arc::new(sound)
+    }
+
+    fn layer() -> PianoLayer {
         let mut layer = PianoLayer::new(48_000.0);
-        layer.set_sound(Some(Arc::new(sound)));
+        layer.set_sound(Some(top_sound()));
         layer.pedal_noise_enabled = false;
         layer
     }
@@ -116,6 +123,29 @@ mod tests {
             p.damp_top_keys();
             assert!(!rings(&p, 96));
         }
+    }
+
+    /// The voices of `note`, the ones a re-strike damped left out.
+    fn held(p: &PianoLayer, note: u8) -> usize {
+        p.voices
+            .iter()
+            .filter(|v| v.active && !v.is_release_sample && v.note == note && !v.releasing)
+            .count()
+    }
+
+    #[test]
+    fn a_restrike_under_the_pedal_keeps_the_earlier_top_note() {
+        let mut p = layer();
+        p.set_damper_pedal(true, 127);
+        p.note_on(96, 100);
+        let one = held(&p, 96);
+        p.note_off(96);
+        p.note_on(96, 100);
+        assert_eq!(held(&p, 96), 2 * one);
+        // The lift damps neither: both ring on.
+        p.note_off(96);
+        p.set_damper_pedal(false, 0);
+        assert_eq!(held(&p, 96), 2 * one);
     }
 
     #[test]
