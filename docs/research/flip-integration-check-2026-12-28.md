@@ -44,20 +44,24 @@ Level against "without": 381 programs change, 297 over 0.5 dB, 186 by 3 dB or mo
 
 ## 3. Biggest movers: cause and LLE
 
-Cause is leave-one-out on 33 movers. LLE runs: note 60, velocity 100, firmware routing, 13 synth programs. "Colour" is the third octave gap, native minus LLE (lower is closer). Synth level is read only against the other synth programs of this oracle setup (about +10.5 dB).
+Cause is leave-one-out on 32 movers ([attribution](data/flip-integration-2026-12-28-attribution.csv), [LLE](data/flip-integration-2026-12-28-lle.csv)). LLE runs: note 60, velocity 100, firmware routing, 13 synth programs. "Colour" is the third octave gap, native minus LLE (lower is closer). Synth level is read only against the other synth programs of this oracle setup (about +10.5 dB).
 
 | Program, change against "without" | Cause | LLE, default / with that switch off | Verdict |
 |---|---|---|---|
 | `Glow Chords Whl` +23.5 dB | `synth-stage3` +17.6, filter drive +3.8 | colour 2.3 / 19.4; level +12.0 / -18.7 | default agrees |
 | `Danceflr Peak MW` +15.2 | `synth-stage3` +13.3 | level +8.7 / -8.4; colour 3.6 / 2.3 | default agrees |
 | `Mirror Image Pad` -7.9, `Super Org Punch` -7.6, `Pillow Fight` -10.1 | `synth-stage3` | colour 5.2 / 9.1, 3.6 / 11.7, 2.1 / 8.4 | default agrees |
-| `Dyn FM Keys` -9.0, `FM Cloud Whl` -8.2, `Rich FM Pad Whl` -8.0, `Gray Pad Whl` -10.6, `Synth Clarinet` -7.8 (vs `43a9cf62`) | `synth-fw-fm` | colour 1.8 / 22.5, 6.5 / 4.2 (wet 3.1 / 13.5), 2.1 / 15.7, 6.2 / 15.0; `Synth Clarinet` not run | default agrees |
+| `Dyn FM Keys` -9.0, `Rich FM Pad Whl` -8.0, `Gray Pad Whl` -10.6 | `synth-fw-fm` | colour 1.8 / 22.5, 2.1 / 15.7, 6.2 / 15.0 | default agrees |
+| `FM Cloud Whl` -8.2 | `synth-fw-fm` | dry colour 6.5 / 4.2, wet 3.1 / 13.5 | **mixed**: dry is worse by default |
+| `Synth Clarinet` -7.8 (vs `43a9cf62`), `FM Keys Pad Whl` -6.6 | `synth-fw-fm` | not run | not checked |
+| `ZigZag Arp J3` +14.9 | stage Unison +6.8, filter drive +3.9 | not run | not checked |
+| `ScissorSplit Whl` +6.5, `Analog Creature` +6.0 | filter drive +3.2 and +5.4, LFO unipolar +3.0 on the first | not run | not checked |
 | `80s Sci-Fi` +6.3, `Statement Syn Bs` +6.9 | `synth-filter-drive` | level +16.6 / +10.5, +16.5 / +9.5; colour equal | **disagrees**, bean `ns4-fdr4` |
 | `Space Bass` +7.0 | filter drive +4.6, `delay-fb-space` +2.0 | level +9.7 / +5.7 | default agrees |
 | `Short Chords` +10.2 | `synth-stage-unison` +7.7 | colour 13.4 / 8.3; level +3.0 / -7.1 | **partly**, bean `ns4-scu5` |
 | Pianos -9 to -11 (`Spin EP Whl`, `Logical Wurly`, `Perfect Grand`, ...) | `piano-fx1` -7.4 to -8.1, Dyn Comp law, hold decay | not rerun (LLE agreed on 12-26) | as before |
 
-Not attributed to one switch: `French Harpsi` -8.4 dB against `43a9cf62`, `Daft Lead` +6.9, `ZigZag Arp J3` +14.9.
+Not attributed to one or two switches: `French Harpsi` -8.4 dB against `43a9cf62`, `Daft Lead` +6.9.
 
 ## 4. Clicks (`click_sweep`, 384 programs)
 
@@ -100,14 +104,33 @@ One process, `--workers 3`, 64 frames, share of the block time at p99.9:
 | `Pearl Str Fl Whl` | 0.69 / 1.23 | 1.37 / 2.52 |
 | `Glow Chords Whl` | 0.71 / 1.09 | 1.52 / 3.36 |
 
-`--legacy-synth-voice-pool` halves it (`Resonant Peaks` 2.00 to 0.98, `Glow Chords Whl` 1.58 to 0.74): the shared 48 voice pool (D1599) is the main cost. Single runs on this VM move by about 30 %. Over 1.0 means dropouts on a host this slow; not measured on a desktop CPU.
+In a separate run at 48 kHz, with its own default figures, `--legacy-synth-voice-pool` halves it (`Resonant Peaks` 2.00 to 0.98, `Glow Chords Whl` 1.58 to 0.74): the shared 48 voice pool (D1599) is the main cost. Single runs on this VM move by about 30 %. Over 1.0 means dropouts on a host this slow; not measured on a desktop CPU.
 
 ## 6. D22 guard
 
 | Number | State |
 |---|---|
-| 17 clip `synth_validate` mean | **not run**: the video and lesson clips are not on this host. Last recorded 3.99 on 12-26, against 3.78 on 12-24 ([d22-guard-video-clips](d22-guard-video-clips.md)) |
+| 17 clip `synth_validate` mean | **not run**: the video and lesson clips are not on this host. Last recorded 3.435 on 12-27 ([opt-in-default-audit](opt-in-default-audit.md) s5), before the settled rates became opt-in again (pull request 1949). 3.99 was the 12-26 figure |
 | 384 program sweep | section 2 |
+
+## 7. Data and commands
+
+Derived numbers only, no audio: [four note sweep](data/flip-integration-2026-12-28-sweep.csv), [clicks](data/flip-integration-2026-12-28-clicks.csv), [stress](data/flip-integration-2026-12-28-stress.csv), and the two files of section 3.
+
+`BK` is the factory bank, `OFF` the flag string of section 1, all runs with `NS4_WAVE_TABLES=<v1.66 update>`. Runs were split with `--every` / `--skip` (or `--skip` / `--limit`) to fit 15 GB of memory.
+
+```bash
+program_sweep "$BK"                              # builds 7398e4a6, 43a9cf62, bb314461
+program_sweep "$BK" --engine-flags "$OFF"
+click_sweep "$BK"                                # and: click_sweep "$BK" $OFF
+stress_sweep "$BK"                               # and, on flagged programs: --engine-flags "$OFF" --only "Program/<name>.ns4p"
+stress_sweep "$BK" --only "Program/<name>.ns4p" --rates 48000,96000 --blocks 64 --workers 3   # s5.1
+python tools/lle_full_census.py run --work W --lle-dir DIR --backup "$BK" --only-file entries.txt --jobs 2
+lle_census_native "$BK" W2 --ticks 14000 --event 1500:on:60:100 --event 9500:off:60 --only-file entries.txt --legacy-synth-stage3   # one switch per W2
+python tools/lle_census_metrics.py measure --work W2 --out W2.csv
+```
+
+The attribution used a local loop, not committed: each program rendered as `program_sweep` does (notes 48, 55, 64, 72, velocity 100, 2 s), once per flag of section 1.
 
 ## Implications
 
