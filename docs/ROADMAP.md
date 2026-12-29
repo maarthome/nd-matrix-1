@@ -655,7 +655,7 @@ The ticks below mean the model exists and is tested. Which parts match the firmw
 - [x] Free check of macOS `.dmg` updater and `nordkeyboards.com` terms (`ns4-d7mg`)
 - [ ] Firmware-derived files moved to runtime loading: **Class B first**, then Class C (`ns4-u8o2`), followed by second history rewrite (`ns4-eh57`); done: Vox start words (`organ/vox_data.rs`), Amp drive tables (`fx/drive_image.rs`), Farfisa processor (2026-11-23), B3 Bass chain (2026-11-24); B3 Bass real path tapers and levels (2026-12-24, `ns4-vw7c`); open: `firmware_bank.rs`, class C, the other captured words of `ns4-vw7c`
 - [x] Proactive trade dress mitigation: original non-red "Slate Matrix" default panel identity (`ns4-80xe`, D251)
-- [ ] VST3 host checks in real DAWs (`ns4-pvb3`)
+- [ ] VST3 host checks in real DAWs (`ns4-pvb3`; REAPER on Linux done, [HOST_COMPATIBILITY](HOST_COMPATIBILITY.md) 7.15; Windows and macOS hosts open)
 - [ ] *(Deferred / optional)* Additional permission counsel review (`ns4-4qmh`; shipped in D241), trademark registration (`ns4-0s8y`; policy shipped in D241), and paid counsel review of LEGAL.md (`ns4-ns2j`)
 
 ## Parallel Lanes & Bean Dependency Graph
