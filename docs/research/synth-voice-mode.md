@@ -66,6 +66,8 @@ In both modes, with keys overlapping, the firmware sends an **in-place update** 
 
 The native engine does this by default: the voice is kept (oscillator, filter and envelope level) and its envelopes go back to attack (`synth/mono_restart.rs`, `--legacy-synth-mono-restart` turns it off). Before, it started a fresh voice from zero. Not covered: sample layers, arpeggiator steps, hardware. The engine's decay-only `mod_env` is not restarted (it has no attack).
 
+**The programs that move most.** Keys 60 (held) and 67 (overlapping), effects off, 20 ms amplitude envelope against the LLE after matching the level of the first note; mean / maximum gap over the overlap, dB, before and after ([data/synth-mono-restart-lle.csv](data/synth-mono-restart-lle.csv), `EMPIRICAL`, one run): `Phat 3 Osc MiniM` 0.42 / 0.72 to 0.41 / 0.72, `Daft Lead` 1.14 / 8.28 to 0.41 / 2.71, `Winter Breeze Db` 2.43 / 4.81 to 1.76 / 3.48, `Circus Box` 22.08 / 46.73 to 17.20 / 34.39. `Circus Box` stays far from the oracle for another reason, not traced.
+
 Sample voices: the ARM voice update branches on a per-event type (2 = Legato with a key already held, 1 otherwise) near `0xC01E251C`; the type 1 path restarts voices that hold sample records. This is read from the listing only. The harness run with a bound sample produced no words for an overlapping key in either mode, so it is **ASSUMED**, not verified.
 
 ## 4. Glide
