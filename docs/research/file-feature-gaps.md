@@ -56,7 +56,7 @@ Not counted in programs: preset references (`ns4-fg12`), `Settings.ns4t` (`ns4-f
 
 | Format | Field | Cat | Evidence | Programs |
 |---|---|---|---|---|
-| `.ns4t` | Whole file (`Edt_Sys_*` globals). Only the kind is parsed. `ns4_inspect.py` decodes it with the FX layout | a, c | `cbin/container.rs`, `tools/ns4_inspect.py` | 1 file |
+| `.ns4t` | System, sound and output settings load ([settings-file](settings-file.md)); MIDI and pedal settings are printed by `ns4_settings.py` only | c | `cbin/settings_file.rs` | 1 file |
 | `.ns4p`, `.ns4l` | Organ SUSTPED, layer block bit +16 (A at organ 160, B at 408) `*`; engine default is off | a | `cbin/organ_preset.rs`, `engine/pedals.rs` | 11 sounding (18 stored) |
 | `.ns4p`, `.ns4o` | Leslie mic distance (organ bit 119), stop preset (115..118), rotor and horn angle (99..112), stop mode (122) and current speed (123..129) `*`. The engine uses the obsolete speed at 81..82 | a | `cbin/organ_preset.rs` | 4, 3, 9, 9 |
 | `.ns4p` | Audio routing bus per program, global 294..311 `*` | a | `cbin/presets.rs` | 126 differ from the commonest value |
@@ -124,7 +124,7 @@ Most piano switches and `--sample-loop-fw` have no control in the GUI or plugin:
 
 - The widest gaps are default behaviour that is already ported behind a switch (synth attack velocity, piano voice and release, piano reverb and insert level, layer pan, pitch stick, GLOBAL flags). Closing them needs a comparison run, not new decoding.
 - The widest undecoded fields are in the sound files (`.npno` tables, the `.nsmp4` per-key value). Their effect is unknown until traced on the ARM.
-- `Settings.ns4t` is the only file type with nothing decoded.
+- `Settings.ns4t`: the MIDI and pedal settings are not loaded.
 
 ## Follow-ups
 

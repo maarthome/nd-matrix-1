@@ -270,6 +270,8 @@ pub struct ModernUiState {
     /// Settings, Library asked for the backup's Live slots; `render` loads them into the program
     /// library.
     pub live_slots_requested: bool,
+    /// Settings, Library asked for the backup's global settings.
+    pub backup_settings_requested: bool,
 
     // First-run Quick Setup Wizard & Banner
     pub setup_wizard_open: bool,
@@ -404,6 +406,7 @@ impl ModernUiState {
             next_user_seq: 1,
             settings_open: false,
             live_slots_requested: false,
+            backup_settings_requested: false,
             settings_tab: SettingsTab::Library,
             setup_wizard_open: !has_firmware_config,
             setup_banner_dismissed: false,

@@ -609,6 +609,12 @@ fn render_library_tab(
                     modern.live_slots_requested = true;
                 }
             });
+            row_divider(ui);
+            setting_row(ui, "Load global settings from the backup", |ui| {
+                if confirm_button(ui, "library.load_settings") {
+                    modern.backup_settings_requested = true;
+                }
+            });
         }
         row_divider(ui);
         setting_row(ui, "Auto-load saved banks on startup", |ui| {
