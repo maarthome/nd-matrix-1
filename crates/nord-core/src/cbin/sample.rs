@@ -113,6 +113,31 @@ pub struct NsmpChunk<'a> {
     pub payload: &'a [u8],
 }
 
+/// Category and subcategory stored in the 8-byte `.nsmp4` `\0cat` chunk (version 7).
+///
+/// EMPIRICAL (Factory Restore RevK v1.66, 195 `.nsmp4` files): `(category, subcategory)` forms a
+/// 1:1 bijection with the 15 factory sample folders; bytes `2..8` are zero in all 195 files.
+/// Unused by the OS v1.66 ARM sample audio loader (`tac\0` has 0 hits in `>= 0xC00A0000`, appearing
+/// only in chunk version/descriptor tables at `0xC00164C8`, `0xC003289C`, `0xC00430FC`, `0xC0047BA0`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Nsmp4Category {
+    /// Primary category byte (`payload[0]`).
+    pub category: u8,
+    /// Subcategory byte (`payload[1]`).
+    pub subcategory: u8,
+}
+
+impl Nsmp4Category {
+    /// Parses an 8-byte `\0cat` chunk payload; returns `None` if shorter than 2 bytes.
+    #[must_use]
+    pub fn parse(payload: &[u8]) -> Option<Self> {
+        Some(Self {
+            category: *payload.first()?,
+            subcategory: *payload.get(1)?,
+        })
+    }
+}
+
 /// Parsed Nord Sample Library 4 (`.nsmp4`) metadata.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Nsmp4Instrument {
@@ -143,6 +168,8 @@ pub struct Nsmp4Instrument {
     /// 7, 40 and 200: the zone word moves by that many units within 0.05); 4 of the 195 factory
     /// samples set it (+40, +7, -25, -40). ASSUMED: the width (bytes above 3 were not patched).
     pub fine_tune: i32,
+    /// Category and subcategory from the 8-byte `\0cat` chunk (unused by the OS v1.66 audio loader).
+    pub category: Option<Nsmp4Category>,
 }
 
 impl Nsmp4Instrument {
@@ -165,6 +192,7 @@ impl Nsmp4Instrument {
         let mut unison = None;
         let mut fast_atk_keeps_start = false;
         let mut fine_tune = 0;
+        let mut category = None;
 
         for chunk in chunks {
             match &chunk.tag {
@@ -176,6 +204,9 @@ impl Nsmp4Instrument {
                     let (n, a) = parse_hdr_chunk(chunk.payload);
                     name = n;
                     author = a;
+                }
+                b"\0cat" => {
+                    category = Nsmp4Category::parse(chunk.payload);
                 }
                 b"\0map" => {
                     let (km, z) = parse_map_chunk(chunk.payload);
@@ -220,6 +251,7 @@ impl Nsmp4Instrument {
             unison,
             fast_atk_keeps_start,
             fine_tune,
+            category,
         })
     }
 
@@ -1033,5 +1065,25 @@ mod tests {
         let mut bad_ch = vec![0u8; 0x48];
         bad_ch[0x08] = 3;
         assert!(decode_nsmp_stk_payload(&bad_ch).is_err());
+    }
+
+    #[test]
+    fn test_parse_cat_chunk_reads_category_and_subcategory() {
+        let mut bytes = build_synthetic_nsmp4();
+        let payload = [0x0Cu8, 0x02, 0, 0, 0, 0, 0, 0];
+        bytes.extend_from_slice(b"\0cat");
+        bytes.extend_from_slice(&7u32.to_be_bytes());
+        bytes.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+        bytes.extend_from_slice(&payload);
+
+        let inst = Nsmp4Instrument::parse(&bytes).expect("valid synthetic nsmp4 with cat");
+        assert_eq!(
+            inst.category,
+            Some(Nsmp4Category {
+                category: 12,
+                subcategory: 2,
+            })
+        );
+        assert_eq!(Nsmp4Category::parse(&[1]), None);
     }
 }
