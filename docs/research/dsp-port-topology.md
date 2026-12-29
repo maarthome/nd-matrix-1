@@ -43,7 +43,8 @@ The descriptors name memory, not the far end of a wire. The pairs below match by
 | SY1SY2 `SPORT0A..2B`, 6 x 40 | PNO `SPORT0B` core 2 `DM(0xB0078)` 80, ORG `SPORT1A` core 1 80, ORG `SPORT1B` core 2 80 (2 data pins each) | EMPIRICAL ([lle-fx-routing](lle-fx-routing.md) s5); the order of the pairs ASSUMED |
 | SMP `SPORT0A` 20 | FX `SPORT3B`, 40 words over both cores (two SMP blocks, 1 data pin) | EMPIRICAL (s6 of the same note) |
 | PNO `SPORT0A` 40 and ORG `SPORT0A` 16 + 24 (`DM(0xB0050)` / `0xC0050`) | SY1SY2 `SPORT3A` (32 + 8 = 40) and `SPORT3B` (16 + 24 = 40) (1 data pin each) | VERIFIED split and pitch-word producer ([sy-pitch-sport3](sy-pitch-sport3.md)); corrects an earlier word-count-only guess that paired these with FX `SPORT0B` |
-| FX `SPORT2B` 20 + 20 (`DM(0xC01A8)` / `0xB0028`, 1 data pin `PB11`) | PNO `SPORT2A` core 1 `DM(0xB0078)` 40 (To Rotary, 1 data pin `PB15`); ORG `SPORT3B` `DM(0xB00C8)` 20 + 20 (1 data pin `PB11`) | PNO: EMPIRICAL ([lle-piano-to-rotary](lle-piano-to-rotary.md), pc `0x12593A` adds `k` and `k+20`); ORG: ASSUMED pairing (count and pin width match; bounded on `Rotor Clav`, s4) |
+| FX `SPORT2B` 20 + 20 (`DM(0xC01A8)` / `0xB0028`, 1 data pin `PB11`) | PNO `SPORT2A` core 1 `DM(0xB0078)` 40 (To Rotary, 1 data pin `PB15`) | EMPIRICAL ([lle-piano-to-rotary](lle-piano-to-rotary.md), pc `0x12593A` adds `k` and `k+20`) |
+| PNO `SPORT1A` (core 2 `DM(0xB00C8)` x 2 / `0xC00C8` x 2, 20 + 20 = 40, 1 data pin `PB03`) | ORG `SPORT3B` (core 1 `DM(0xB00C8)` 20, core 2 `DM(0xB00C8)` 20, 1 data pin `PB11`) | VERIFIED producer/consumer match (`PNO1` `0x2421ec..0x242206` writes `0x0A2B00C8` / `+0x12` via `DM(0xB0159)`/`DM(0xB015A)`; `PNO2`, `ORG1` and `ORG2` run the identical `DM(0xB2EF8)` reader; corrects the earlier word-count guess pairing `FX SPORT2B` with `ORG SPORT3B`) |
 | FX `SPORT3A` TX (`DM(0xC0180)` / `0xB0000`, 8 + 12 = 20 per slot, 1 data pin `PB04`) | ARM EDMA / PRU0 delay memory rings (`0xC1C00000`, `0xC1E00000`) | VERIFIED ([lle-pru-delay](lle-pru-delay.md) s1: PRU0 delay lines out, two 20-word slots per pass) |
 | ARM EDMA / PRU0 delay taps (38 words) | FX `SPORT0B` RX (`DM(0xC0270)` / `0xC0298`, 19 + 21 = 40 per slot, 2 data pins `PB05`/`PB03`) | VERIFIED ([lle-pru-delay](lle-pru-delay.md) s1: PRU0 delay taps in; core 1's 19 words match exactly) |
 
@@ -92,7 +93,7 @@ So `DM(0xB00C8)` is **live** when `ORG` voices are active: the missing `ORG SPOR
 - **Words `0..11`**: passed in pairs (`DM(0, I2)` -> `R10`, `DM(6, I2)` -> `R11`, etc.) to the module list at `0xC13A6` (`CALL (M8, I8)`), with `R15 = -31` and `R14 = 29`.
 - **Words `12..17`**: copied to `DM(0xC1E32, 0xC1E3C, 0xC1E46, 0xC1E50, 0xC1E5A, 0xC1E64)` (stride `0x0A`) and converted as **`Q1.30` fixed-point** (`FLOAT ... BY -30`) before `ABS(F) -> F*(F + offset)`.
 
-**Format mismatch:** `FX SPORT2B` (`DM(0xC01A8)`) carries **IEEE-754 `f32`** To Rotary audio in words `0..1` (`3d7be401 3d450ce4` on `Rotor Clav`, verified by `PNO1` `pc 0x12593A` in [lle-piano-to-rotary](lle-piano-to-rotary.md)) and zeros in words `2..19`, whereas `ORG SPORT3B` words `12..17` are read as `Q1.30` fixed-point. So `FX SPORT2B` should **not** be wired blindly into `ORG SPORT3B` until the fixed-point sender or scaling convention is confirmed.
+**Format mismatch resolved (2026-12-29, VERIFIED).** `FX SPORT2B` (`DM(0xC01A8)`) carries **IEEE-754 `f32`** To Rotary audio in words `0..1` (`3d7be401 3d450ce4` on `Rotor Clav`, verified by `PNO1` `pc 0x12593A` in [lle-piano-to-rotary](lle-piano-to-rotary.md)) and zeros in words `2..19`, whereas `ORG SPORT3B` words `12..17` are read as `Q1.30` fixed-point. Disassembly of `PNO/core1_sram.bin` (`0x2421ec..0x242206`) and `PNO/core2_sram.bin` (`0x24bc5a..0x24bc8c`, `0x24e606`, `0x24e878`) resolves the sender: `PNO core 1` computes `DM(0xB0159) = 0x0A200000 + DM(0xB00E5) + 0x50` (`0x0A2B00C8` / `0x0A2C00C8`, PNO core 2's `0xB00C8` / `0xC00C8`) and `DM(0xB015A) = +0x12` (the last 2 words). **`PNO SPORT1A`** transmits that 20-word block twice (`core 2 DM(0xB00C8) 20; core 2 DM(0xB00C8) 20`) to **`ORG SPORT3B`** (`core 1` and `core 2` `DM(0xB00C8)` 20 each), so all three synth voice cores (`PNO2`, `ORG1`, `ORG2`) receive the same 20-word block at `DM(0xB2EF8)`.
 
 ## 5. Not settled
 
@@ -217,7 +218,7 @@ VERIFIED against `sruSC573.h` (group widths A=5, B=6, C=5, D=7, E=5, F=6, G=5) a
 ### PNO core 1
 
 - **Clocks & FS (`DAI0_CLK0`, `CLK5`, `FS0`, `FS4`):** All eight SPORT half-ports (`SPT0_A/B`..`SPT3_A/B`) take `CLK <- DAI0_PB01_O` (code 0) and `FS <- DAI0_PB02_O` (code `0x1`).
-- **Outputs (`DAI0_PIN0/2/3/4`, `PBEN0/2/3 = HIGH`):** `PB03 <- SPT1_AD0_O` (TX 20+20), `PB12 <- SPT0_AD0_O` (TX 40, pitch words), `PB16 <- LOW` (code `0x7e`), `PB17 <- SPT3_AD0_O`, `PB18 <- SPT3_AD1_O` (TX strip, 80), `PB19 <- SPT3_BD0_O` (no DMA ring in table).
+- **Outputs (`DAI0_PIN0/2/3/4`, `PBEN0/2/3 = HIGH`):** `PB03 <- SPT1_AD0_O` (TX 20+20, `DM(0xB00C8)` x 2 to `ORG SPORT3B`), `PB12 <- SPT0_AD0_O` (TX 40, pitch words), `PB16 <- LOW` (code `0x7e`), `PB17 <- SPT3_AD0_O`, `PB18 <- SPT3_AD1_O` (TX strip, 80), `PB19 <- SPT3_BD0_O` (no DMA ring in table).
 - **Inputs (`DAI0_DAT0/1`):** `SPT0_BD0 <- PB13`, `SPT0_BD1 <- PB14` (RX SY, 80); `SPT1_BD0 <- PB05`, `SPT1_BD1 <- PB04` (no DMA ring in table); `SPT2_AD0 <- PB15` (RX To Rotary, 40).
 
 ### ORG core 1
@@ -248,4 +249,4 @@ Every 80-word/half ring uses two data pins (40 words/pin/half = 2 TDM frames of 
 1. ~~Decode the DAI registers of the 2157x images~~ done 2026-12-29 from CCES 2.12.1 headers (section 6.1).
 2. ~~Trace which half each pass reads, to fix the hop latency~~ done 2026-12-27 ([dsp-pass-phase](dsp-pass-phase.md)).
 3. Confirm the PCB nets tying FX `PCG0` outputs to the chips' clock/FS inputs and which ORG strip core goes to FX `SPORT1A` vs `1B` (OQ105). (FX `SPORT3A` and `SPORT0B` are already proven as the PRU0 delay lines out and taps in, `lle-pru-delay.md` s1.)
-4. Confirm whether the transmitter of `ORG SPORT3B` (`DM(0xB00C8)`) really is `FX SPORT2B` (`Q1.30` fixed-point vs IEEE `f32` mismatch on words `12..17`, s4) before wiring it in the engine.
+4. Wire `PNO SPORT1A` (`PNO2 DM(0xB00C8)` / `0xC00C8`, 20 words copied to both `ORG1` and `ORG2` `DM(0xB00C8)` / `0xC00C8`) into `fw_route` as an opt-in path and measure its effect on active `ORG` synth voices.
