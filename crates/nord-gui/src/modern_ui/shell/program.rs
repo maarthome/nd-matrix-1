@@ -114,12 +114,14 @@ pub(super) fn step_program(
 
     if items.is_empty() {
         modern.browser_open = true;
-        modern.show_toast("Load an .ns4b Sound Bank or save a preset to step", now);
+        modern.show_toast("Load a sound library or save a preset to step", now);
         return;
     }
 
-    // A preset whose file cannot be read is skipped with a toast, so one broken entry does not
-    // block the arrow: the stepper moves on in the same direction, at most once round the list.
+    // An entry that cannot be loaded is skipped, so one broken entry does not block the arrow:
+    // the stepper moves on in the same direction, at most once round the list. There is one
+    // toast, so the first failure is named in the one that stays.
+    let mut skipped: Option<String> = None;
     let mut cur = current_step_index(&items, state, modern, library);
     for _ in 0..items.len() {
         let Some(next_idx) = next_program_index(cur, items.len(), delta) else {
@@ -127,9 +129,20 @@ pub(super) fn step_program(
         };
         cur = Some(next_idx);
         match load_step_item(&items[next_idx], state, modern, library, audio, now) {
-            Ok(()) => return,
-            Err(e) => modern.show_toast(e, now),
+            Ok(()) => {
+                if let Some(e) = skipped {
+                    let done = modern.active_toast(now).unwrap_or_default().to_owned();
+                    modern.show_toast(format!("{done}. Skipped: {e}"), now);
+                }
+                return;
+            }
+            Err(e) => {
+                skipped.get_or_insert(e);
+            }
         }
+    }
+    if let Some(e) = skipped {
+        modern.show_toast(e, now);
     }
 }
 
@@ -167,7 +180,10 @@ fn load_step_item(
             );
         }
         StepItem::Program(entry) => {
-            library.load_program_entry(entry, state, audio);
+            if !library.load_program_entry(entry, state, audio) {
+                let error = library.error_message.clone();
+                return Err(error.unwrap_or_else(|| format!("Failed to load '{entry}'")));
+            }
             if let Some((hw, _)) = library.program_slot_label(entry) {
                 state.prog_id = hw;
             }
@@ -292,6 +308,69 @@ mod tests {
         step_program(1, &mut state, &mut modern, &audio, &mut library, 1.0);
         assert_eq!(state.prog_id, first);
         assert_eq!(state.prog_title, "One");
+    }
+
+    #[test]
+    fn a_skipped_preset_is_named_in_the_toast_that_stays() {
+        let (audio, _rx) = AudioHandle::new();
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        let mut library = BackupLibraryState::new();
+        modern.save_name = "One".into();
+        modern.save_new_user_preset([8; 9], 0.1, 0.1);
+        modern.save_name = "Two".into();
+        modern.save_new_user_preset([0; 9], 0.2, 0.2);
+        modern.save_name = "Three".into();
+        state.prog_id = modern.save_new_user_preset([1; 9], 0.3, 0.3);
+        modern.user_presets[1].file = Some("/nonexistent/x.ns4p".into());
+
+        step_program(1, &mut state, &mut modern, &audio, &mut library, 1.0);
+        let toast = modern.active_toast(1.0).unwrap();
+        assert!(toast.starts_with("Loaded "), "{toast}");
+        assert!(toast.contains("Skipped"), "{toast}");
+        assert!(toast.contains("x.ns4p"), "{toast}");
+    }
+
+    #[test]
+    fn archive_entries_that_fail_to_load_do_not_block_the_arrow() {
+        let (audio, _rx) = AudioHandle::new();
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        let mut library = BackupLibraryState::new();
+        // listed, with no open library behind them: neither can load
+        library.programs = vec![
+            "Program/Bank A/One.ns4p".into(),
+            "Program/Bank A/Two.ns4p".into(),
+        ];
+        modern.save_name = "First".into();
+        let first = modern.save_new_user_preset([8; 9], 0.1, 0.1);
+        modern.save_name = "Second".into();
+        let second = modern.save_new_user_preset([0; 9], 0.2, 0.2);
+        state.prog_id = first;
+
+        step_program(1, &mut state, &mut modern, &audio, &mut library, 1.0);
+        assert_eq!(state.prog_id, second);
+        assert_eq!(modern.last_program_entry, None);
+    }
+
+    #[test]
+    fn step_program_loads_a_stored_program_file() {
+        let (audio, _rx) = AudioHandle::new();
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        let mut library = BackupLibraryState::new();
+        let path = std::env::temp_dir().join(format!("ns4_step_{}.ns4p", std::process::id()));
+        let program = nord_core::cbin::ProgramDecoded::default();
+        std::fs::write(&path, program.to_cbin_file(0, 0).unwrap().to_bytes()).unwrap();
+        modern.save_name = "Stored".into();
+        let id = modern.save_new_user_preset([0; 9], 0.5, 0.2);
+        modern.user_presets[0].file = Some(path.clone());
+
+        step_program(1, &mut state, &mut modern, &audio, &mut library, 1.0);
+        let _ = std::fs::remove_file(&path);
+        assert_eq!(state.prog_id, id);
+        assert_eq!(state.prog_title, "Stored");
+        assert_eq!(library.error_message, None);
     }
 
     #[test]

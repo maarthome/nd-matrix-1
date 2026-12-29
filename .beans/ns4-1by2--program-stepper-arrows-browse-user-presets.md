@@ -14,7 +14,7 @@ Higher Goal: arrows reach every saved program, user presets first, then the arch
 Acceptance Criteria:
 - [x] Arrows cycle user presets, then the archive, wrapping both ways
 - [x] A preset whose file cannot be read is skipped, not a stall
-- [ ] A test covers the stored .ns4p branch (success) of the stepper
+- [x] A test covers the stored .ns4p branch (success) of the stepper
 - [ ] Before and after screenshots of the stepper behaviour in the PR body
 
 Out of Scope: layout of the bar; the Browser order.
