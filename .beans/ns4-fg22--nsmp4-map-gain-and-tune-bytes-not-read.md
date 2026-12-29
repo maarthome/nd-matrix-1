@@ -29,4 +29,4 @@ Sty velocity fields, peaking EQ (ns4-sq7e); changing default Unison voice gains/
 
 ## Triage 2026-12-29
 
-State at main `d8a26f510`: loader and Unison voice builder consumers traced on ARM; `+0x7D0` unread in `0xC01C0000..0xC01F5000`; per-key bytes `3..5` skipped. Opt-in wiring of Unison 1/2 gains (`0x517`, `0x51A`) and detunes (`0x508..0x50F`) into `sample_unison.rs` is a separate follow-up.
+State at main `d8a26f510`: loader and Unison voice builder consumers traced on ARM; `+0x7D0` unread in `0xC01C0000..0xC01F5000`; per-key bytes `3..5` skipped. Factory census of all 195 `.nsmp4` files confirms `0x517/0x51A/0x520` are constant `0x804DD` (`-6 dB`) while `0x50A` (`15` in 186, `20/0/30` in 9) and `0x50C` (`40` in 182, `30/50/0/60` in 13) match `synth/sample_unison.rs` `DETUNE_2_CENTS = 0.573` and `DETUNE_3_CENTS = 1.525`. Per-sample Unison detune wiring (opt-in) is a clean follow-up.
