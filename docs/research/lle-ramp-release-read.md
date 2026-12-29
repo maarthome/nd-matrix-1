@@ -45,3 +45,20 @@ lle_engine_run ... --live-return --return-log 200000 --arm-count 0xc00b6318
 ```
 
 `ONE.txt` holds `Program/Bank B/Live CP Grand.ns4p`; the census note needs `TICKS = 33500` for the tail above.
+
+## Together with the live layer on by default
+
+Since D2033 `lle_engine_run` turns the layer on by itself, so the 114 words are fetched in every run with a booted ARM. The eight runs of [lle-dsp-read-back-default](lle-dsp-read-back-default.md) s1, `main` at `2dfaa5e4` against the same with this change (2026-12-29, one run each, VERIFIED):
+
+| Run | Digest and every core | Host WAV | Live words wanted, `main` / with this |
+|---|---|---|---|
+| Astoria Grand | equal | identical | 62 / 176 |
+| Stereo Wah Clav | equal | identical | 59 / 173 |
+| B3 Old Forest | equal | identical | 57 / 171 |
+| B3 with FX | equal | identical | 59 / 173 |
+| Acoustic Guitar | equal | identical | 70 / 184 |
+| Smooth Lead | equal | identical | 57 / 171 |
+| Rotor EP | equal | identical | 58 / 172 |
+| Vintage Vox J3 | equal | identical | 57 / 171 |
+
+At most 184 of the layer's 256 words are wanted in these runs. The programs are the census copies of the factory programs, and both sides used the same images, so these digests are not those of the earlier note.

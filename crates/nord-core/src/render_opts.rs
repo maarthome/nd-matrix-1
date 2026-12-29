@@ -898,6 +898,9 @@ pub struct FirmwareOptions {
     /// `SynthLayer::mono_hold_window` (Mono Low / High return only within 80 ms). On by default
     /// since D1706; `--legacy-synth-mono-hold-window` opts out.
     pub synth_mono_hold_window: bool,
+    /// `SynthLayer::mono_restart` (Mono / Legato retriggers keep the envelope level; plain Mono
+    /// restarts on an overlapping key). On by default; `--legacy-synth-mono-restart` opts out.
+    pub synth_mono_restart: bool,
     /// `SynthLayer::sample_zone_fw` (sample zones ignore velocity; the later of two wins). On by
     /// default since D1706a; `--legacy-sample-zone-select` opts out.
     pub sample_zone_fw: bool,
@@ -1225,6 +1228,7 @@ impl Default for FirmwareOptions {
             synth_sample_silence: true,
             synth_mono_return_law: true,
             synth_mono_hold_window: true,
+            synth_mono_restart: true,
             sample_zone_fw: true,
             seamless_sound_change: true,
             synth_vibrato_law: true,
@@ -1336,6 +1340,7 @@ impl FirmwareOptions {
             synth_sample_silence: false,
             synth_mono_return_law: false,
             synth_mono_hold_window: false,
+            synth_mono_restart: false,
             sample_zone_fw: false,
             seamless_sound_change: false,
             synth_vibrato_law: false,
@@ -1561,6 +1566,7 @@ impl FirmwareOptions {
             synth_sample_silence: true,
             synth_mono_return_law: true,
             synth_mono_hold_window: true,
+            synth_mono_restart: true,
             sample_zone_fw: true,
             seamless_sound_change: true,
             synth_vibrato_law: true,
@@ -2287,6 +2293,7 @@ impl FirmwareOptions {
         o.fx.pump_clock_kbd_restart |= has("--pump-clock-kbd-restart");
         o.fx.compressor_limiter |= has("--fx-compressor-limiter");
         o.fx.delay_line |= has("--fx-delay-line");
+        o.fx.delay_fb_type_words |= has("--fx-delay-fb-type-words");
         o.fx.delay_bus_scale |= has("--fx-delay-bus-scale");
         o.fx.wah_ped_rest |= has("--fx-wah-ped-rest");
         o.fx.pump_ped |= has("--fx-pump-ped");
@@ -3075,6 +3082,9 @@ impl FirmwareOptions {
         engine.synth_a.mono_hold_window = self.synth_mono_hold_window;
         engine.synth_b.mono_hold_window = self.synth_mono_hold_window;
         engine.synth_c.mono_hold_window = self.synth_mono_hold_window;
+        engine.synth_a.mono_restart = self.synth_mono_restart;
+        engine.synth_b.mono_restart = self.synth_mono_restart;
+        engine.synth_c.mono_restart = self.synth_mono_restart;
         engine.synth_a.sample_zone_fw = self.sample_zone_fw;
         engine.synth_b.sample_zone_fw = self.sample_zone_fw;
         engine.synth_c.sample_zone_fw = self.sample_zone_fw;
@@ -3724,6 +3734,7 @@ impl FirmwareOptions {
         }
         for (on, name) in [
             (self.fx.delay_line, "fx-delay-line"),
+            (self.fx.delay_fb_type_words, "fx-delay-fb-type-words"),
             (self.fx.delay_bus_scale, "fx-delay-bus-scale"),
             (self.fx.wah_ped_rest, "fx-wah-ped-rest"),
             (self.fx.delay_time_fade, "fx-delay-time-fade"),
