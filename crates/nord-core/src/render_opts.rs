@@ -923,6 +923,9 @@ pub struct FirmwareOptions {
     /// `--synth-fw-shape`: `SynthLayer::fw_shape_waves` (Shape saw stage; Shape triangle does not
     /// depend on it).
     pub synth_fw_shape: bool,
+    /// `--synth-osc-env-linear-attack`: `SynthLayer::osc_env_linear_attack` (the osc envelope
+    /// attack of the firmware, `docs/research/synth-osc-env-attack.md`). Off by default.
+    pub synth_osc_env_linear_attack: bool,
     /// `--synth-fw-rare-waves`: `SynthLayer::fw_rare_waves` (SUB OSC 1 and 2, SYNC 0, SHAPE
     /// SINE 6 on their firmware stages).
     pub synth_fw_rare_waves: bool,
@@ -1225,6 +1228,7 @@ impl Default for FirmwareOptions {
             synth_layer_pan: false,
             synth_voice_channels: false,
             synth_fw_shape: false,
+            synth_osc_env_linear_attack: false,
             synth_fw_rare_waves: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: true,
@@ -1335,6 +1339,7 @@ impl FirmwareOptions {
             synth_layer_pan: false,
             synth_voice_channels: false,
             synth_fw_shape: false,
+            synth_osc_env_linear_attack: false,
             synth_fw_rare_waves: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
@@ -1555,6 +1560,7 @@ impl FirmwareOptions {
             synth_layer_pan: false,
             synth_voice_channels: false,
             synth_fw_shape: false,
+            synth_osc_env_linear_attack: false,
             synth_fw_rare_waves: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: true,
@@ -2107,6 +2113,7 @@ impl FirmwareOptions {
             crate::synth::load_start_phases(wave_tables_env)?;
         }
         o.synth_fw_shape |= has("--synth-fw-shape");
+        o.synth_osc_env_linear_attack |= has("--synth-osc-env-linear-attack");
         o.synth_fw_rare_waves |= has("--synth-fw-rare-waves");
         o.synth_unison_weights |= has("--synth-unison-weights");
         o.synth_ladder_oversample |= has("--synth-ladder-oversample");
@@ -3084,6 +3091,9 @@ impl FirmwareOptions {
         engine.synth_a.fw_shape_waves = self.synth_fw_shape;
         engine.synth_b.fw_shape_waves = self.synth_fw_shape;
         engine.synth_c.fw_shape_waves = self.synth_fw_shape;
+        engine.synth_a.osc_env_linear_attack = self.synth_osc_env_linear_attack;
+        engine.synth_b.osc_env_linear_attack = self.synth_osc_env_linear_attack;
+        engine.synth_c.osc_env_linear_attack = self.synth_osc_env_linear_attack;
         engine.synth_a.fw_rare_waves = self.synth_fw_rare_waves;
         engine.synth_b.fw_rare_waves = self.synth_fw_rare_waves;
         engine.synth_c.fw_rare_waves = self.synth_fw_rare_waves;
@@ -3548,6 +3558,9 @@ impl FirmwareOptions {
         }
         if self.synth_fw_shape {
             parts.push("fw-shape".into());
+        }
+        if self.synth_osc_env_linear_attack {
+            parts.push("osc-env-linear-attack".into());
         }
         if self.synth_fw_rare_waves {
             parts.push("fw-rare-waves".into());
@@ -4470,6 +4483,18 @@ mod tests {
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
         assert!(e.synth_a.fw_rare_waves && e.synth_b.fw_rare_waves && e.synth_c.fw_rare_waves);
+    }
+
+    #[test]
+    fn the_linear_osc_env_attack_is_opt_in_and_reaches_every_synth_layer() {
+        assert!(!FirmwareOptions::default().synth_osc_env_linear_attack);
+        assert!(!FirmwareOptions::legacy_all().synth_osc_env_linear_attack);
+        let o = FirmwareOptions::from_args(&["--synth-osc-env-linear-attack".into()]).unwrap();
+        assert!(o.synth_osc_env_linear_attack && o.summary().contains("osc-env-linear-attack"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.synth_a.osc_env_linear_attack && e.synth_b.osc_env_linear_attack);
+        assert!(e.synth_c.osc_env_linear_attack);
     }
 
     #[test]

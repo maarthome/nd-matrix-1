@@ -82,6 +82,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         synth_stage3: true,
         synth_stages: true,
         synth_fw_shape: true,
+        synth_osc_env_linear_attack: true,
         synth_fw_rare_waves: true,
         synth_legacy_ladder_step: true,
         synth_ladder_oversample: true,
