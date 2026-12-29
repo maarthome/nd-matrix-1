@@ -166,6 +166,21 @@ impl OutputRouting {
         OutChoice::Pair12
     }
 
+    /// This routing with the mode, bus outputs and Global choices a `.ns4t` stores. The Per
+    /// Program buses and the trims stay.
+    pub fn with_file(mut self, file: &crate::cbin::SettingsDecoded) -> Self {
+        self.mode = if file.per_program_routing {
+            RoutingMode::PerProgram
+        } else {
+            RoutingMode::Global
+        };
+        self.bus_outputs = file.bus_outputs.map(|v| v.min(6));
+        // Stored: 0..=6 an output, 7 the arrow; the Rotary also 8, Auto (its default), which is
+        // its choice 7 here.
+        self.global_out = file.global_out.map(|v| v.min(7));
+        self
+    }
+
     /// Destinations of all seven sources.
     pub fn destinations(&self, rotary_follows: usize) -> [OutChoice; OUTPUT_SOURCES] {
         std::array::from_fn(|s| self.destination(s, rotary_follows))
@@ -377,6 +392,31 @@ mod tests {
         assert_eq!(l, o[0]);
         assert_eq!(r, o[1]);
         assert!(o[2].iter().chain(&o[3]).all(|&x| x == 0.0));
+    }
+
+    #[test]
+    fn a_settings_file_at_the_firmware_defaults_is_the_default_routing() {
+        let file = crate::cbin::SettingsDecoded {
+            organ_trigger_low: false,
+            transpose: 0,
+            fine_tune_cents: 0,
+            piano_pedal_noise_db: 0,
+            piano_string_res_db: 0,
+            tonewheel_mode: 1,
+            organ_click_high: false,
+            rotary_balance: 2,
+            horn_speed: 1,
+            horn_acc: 1,
+            rotor_speed: 1,
+            rotor_acc: 1,
+            per_program_routing: false,
+            bus_outputs: [0, 1, 4, 5],
+            global_out: [0, 8, 0, 7, 0, 7, 7],
+        };
+        assert_eq!(
+            OutputRouting::default().with_file(&file),
+            OutputRouting::default()
+        );
     }
 
     #[test]
