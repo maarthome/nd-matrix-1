@@ -16,7 +16,7 @@ The effect limits the corners of the `kDlyFbkFilt` all-passes: the high-pass is 
 | 11 `SPACE` variation | none | 4000 .. 5000 |
 | 0, 1, 4, 5 (`VIBE`), 8, 9 (`FLAM`), 10 (`SPACE`) | none | none |
 
-Synth, piano and organ units write the same corners. VERIFIED (run): all-pass words within 3 ulp (3 on the `SPACE` variation, at most 2 elsewhere).
+Synth, piano and organ units write the same corners. VERIFIED (run): all-pass words within 1.2e-7 absolute. On synth units that is at most 3 ulp; the `SPACE` variation on piano and organ units reads 18 ulp where its low-pass pole is near zero (6.9e-8).
 
 ## 2. `FLAM` left feedback
 

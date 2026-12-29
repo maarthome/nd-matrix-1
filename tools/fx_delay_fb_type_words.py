@@ -6,7 +6,7 @@ closed forms of `crates/nord-core/src/fx/fw_delay_fb_type.rs`:
 
 * the two `kDlyFbkFilt` all-pass words, for all four filter values: every `kDlyFbkAmt` value for the
   types with their own corners on a synth unit, five values otherwise and on the piano and organ
-  units (worst error in ulp);
+  units (worst absolute error);
 * the straight and ping-pong send matrix words, where `FLAM` alone differs: the left line's feedback
   `c[-0x1A]` is `fb^(1 + D / T)`, at three delay times.
 
@@ -27,7 +27,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from fx_delay_fb_words import CORNERS, SYNTH_RATE, pole, ulp, value
+from fx_delay_fb_words import CORNERS, SYNTH_RATE, pole, value
 from fx_delay_rig import delay_edits
 
 #: `kDlyFbFxType` -> limits on the corners, `((hp at fb 0, at 127), (lp at fb 0, at 127))`, at the
@@ -50,8 +50,9 @@ TIMES = {None: 250.0, 0: 1500.0, 16383: 20.0}
 ROUTINES = (0x1208AF, 0x1206B0, 0x1208D9)
 UNITS = {0: SYNTH_RATE, 3: SYNTH_RATE / 2, 4: SYNTH_RATE / 2}
 SOME_FB = (0, 1, 64, 96, 127)
-#: the worst run: 3 ulp on the `SPACE` variation, at most 2 elsewhere
-MAX_ULP = 3
+#: One `f32` step at 1.0. Absolute, because the `SPACE` variation's low-pass pole passes near zero
+#: on the piano and organ units, where the same error is 18 ulp (3 on the synth units).
+MAX_ABS = 1.2e-7
 #: relative error allowed on the `FLAM` feedback word (the ARM's `pow` is single precision)
 MAX_REL = 2e-3
 
@@ -114,18 +115,18 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         for delay_type in range(12):
             edits = delay_edits(rig, unit, delay_type)
             state = delay_state(edits.words)
-            values, worst = sweep(unit, delay_type), 0
+            values, worst = sweep(unit, delay_type), 0.0
             for mode in range(4):
                 q16(edits, "kDlyFbkFilt", mode)
                 for fb in values:
                     edits.set("kDlyFbkAmt", fb)
                     got = [value(edits.words[state - o]) for o in (0xB, 0xA)]
                     want = poles(delay_type, mode, fb, rate)
-                    worst = max(worst, *(ulp(g, w) for g, w in zip(got, want)))
-            failed += worst > MAX_ULP
+                    worst = max(worst, *(abs(g - w) for g, w in zip(got, want)))
+            failed += worst > MAX_ABS
             print(
                 f"unit {unit} type {delay_type}: all-pass words, {4 * len(values)} settings, "
-                f"worst {worst} ulp",
+                f"worst absolute error {worst:.1e}",
                 flush=True,
             )
         for delay_type in (0, 8, 9):

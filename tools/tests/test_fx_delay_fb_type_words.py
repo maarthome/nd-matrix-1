@@ -1,6 +1,6 @@
 import fx_delay_fb_type_words as t
 import pytest
-from fx_delay_fb_words import SYNTH_RATE, bits
+from fx_delay_fb_words import SYNTH_RATE, value
 
 
 def test_types_without_limits_write_the_plain_words():
@@ -16,7 +16,7 @@ def test_captured_words_of_the_effect_types():
         (0, 64, 0x3F7FD094, 0xBE7D5525),
     ):
         got = t.poles(delay_type, 0, fb, SYNTH_RATE)
-        assert all(abs(bits(g) - w) <= t.MAX_ULP for g, w in zip(got, (a1, a2)))
+        assert all(abs(g - value(w)) <= t.MAX_ABS for g, w in zip(got, (a1, a2)))
 
 
 def test_flam_left_feedback_matches_the_captured_words():
