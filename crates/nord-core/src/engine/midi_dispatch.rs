@@ -22,11 +22,11 @@ impl Stage4Engine {
         self.midi_in_count = self.midi_in_count.wrapping_add(1);
         // VERIFIED (ARM run, `tools/arm_midi_cc_open.py consumers`): poly key pressure reaches the
         // channel aftertouch handler, which never reads the note; checked by the test
-        // `poly_key_pressure_acts_as_channel_aftertouch`. `--legacy-midi-cc` ignores it.
+        // `poly_key_pressure_acts_as_channel_aftertouch`. Opt-in (D2004): `--firmware-appendix-cc`.
         let event = match event {
             MidiEvent::PolyAftertouch {
                 channel, pressure, ..
-            } if self.firmware_midi_cc => MidiEvent::ChannelAftertouch { channel, pressure },
+            } if self.appendix_midi_cc => MidiEvent::ChannelAftertouch { channel, pressure },
             MidiEvent::PolyAftertouch { .. } => return,
             other => other,
         };

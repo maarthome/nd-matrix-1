@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T17:10:00Z
-updated_at: 2026-12-29T00:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -22,4 +22,8 @@ A controller or DAW moves the same things as on the instrument.
 Controllers that Appendix II of the manual lists and the engine does not wire yet; factory test mode.
 
 ## Summary of Changes
-Poly key pressure acts as channel aftertouch, as in the firmware. `tools/arm_midi_cc_open.py` reproduces the value laws and the event consumers. Still open: button combinations and DSP images.
+Poly key pressure acts as channel aftertouch, as in the firmware, under `--firmware-appendix-cc` (opt-in, D2004). `tools/arm_midi_cc_open.py` reproduces the value laws and the event consumers. Still open: button combinations and DSP images.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: not started. CC84/91/105/114, poly pressure, SysEx, combinations and DSP images.

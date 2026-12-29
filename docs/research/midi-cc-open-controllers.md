@@ -67,7 +67,7 @@ CC 15, 25, 28, 29, 96 and 101 set no parameter in that run.
 
 ## Implications
 
-- Poly pressure is ported (default, `--legacy-midi-cc` ignores it).
+- Poly pressure is ported, opt-in (`--firmware-appendix-cc`, D2004).
 - The value law of the appendix controllers is no longer `ASSUMED`. Their target (layer A, every FX chain) still is.
 
 ## Follow-ups

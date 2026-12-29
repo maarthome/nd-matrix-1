@@ -1,6 +1,6 @@
 //! Controllers of manual Appendix II (p.68-70) received on top of `midi_dispatch.rs`: octave
 //! shifts, Synth pans, glide, oscillator, envelopes, LFO rate and amount, the arpeggiator, and the
-//! effect controllers of `effects.rs`.
+//! effect controllers of `effects.rs`. The same switch receives poly key pressure (D2004).
 //! Spec: `docs/specs/midi-and-control.md` section 3.3; opt-in (`--firmware-appendix-cc`, D1877).
 //!
 //! VERIFIED (which parameter each number writes): the ARM run of `tools/arm_midi_cc.py` on OS
@@ -175,6 +175,23 @@ mod tests {
         assert_eq!([0, 64, 127].map(|v| knob(v, -24, 24)), [-24, 0, 24]);
         assert_eq!([0, 63, 64, 127].map(|v| knob(v, 0, 1)), [0, 0, 1, 1]);
         assert!((0..128).all(|v| knob(v, 0, 127) == i32::from(v)));
+    }
+
+    #[test]
+    fn poly_key_pressure_acts_as_channel_aftertouch() {
+        let touch = |e: &mut Stage4Engine, channel, note| {
+            e.handle_midi(MidiEvent::PolyAftertouch {
+                channel,
+                note,
+                pressure: 127,
+            });
+            e.morph_controllers.aftertouch
+        };
+        let mut off = Stage4Engine::new(48_000.0);
+        assert_eq!(touch(&mut off, 0, 60), 0.0, "opt-in");
+        let mut e = engine();
+        assert_eq!(touch(&mut e, 5, 60), 0.0, "Global channel only");
+        assert_eq!(touch(&mut e, 0, 1), 1.0, "any key, sounding or not");
     }
 
     #[test]

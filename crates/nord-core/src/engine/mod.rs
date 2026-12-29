@@ -303,8 +303,7 @@ pub struct Stage4Engine {
     /// CC10 stereo balance, `64` = centre (`firmware_cc.rs`).
     midi_pan: u8,
     pan_smoother: [volume_smooth::VolumeSmoother; 2],
-    /// Default on (D1836): the controllers of `firmware_cc.rs` and poly key pressure as channel
-    /// aftertouch; `--legacy-midi-cc` ignores them.
+    /// Default on (D1836): the controllers of `firmware_cc.rs`; `--legacy-midi-cc` ignores them.
     pub firmware_midi_cc: bool,
     /// Synth layer faders follow `(v / 127)^2` like the piano and organ layers. VERIFIED: the synth
     /// layer level handler `0xC011BB48` (ids `0xA4..0xA6`) run in the ARM harness stores

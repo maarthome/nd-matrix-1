@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-27T12:00:00Z
-updated_at: 2026-12-29T00:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-mnga
 ---
 
@@ -44,3 +44,7 @@ Synth DSP. MIDI transmit of panel moves (MIDI chapter, the coordinator). CC 10, 
 `engine/appendix_cc/` receives 25 controllers of Appendix II. 27 matrix rows updated. Decision D1877.
 
 Effect controllers (2026-12-29): the ARM run shows CC 86, 89, 90, 93 to 95, 102 to 104, 107, 110 and 113 set parameters ([midi-cc-open-controllers](../docs/research/midi-cc-open-controllers.md)). CC 93, 94, 95, 107 and 110 are received under `--firmware-appendix-cc`, and the value law of all received numbers is measured.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. Appendix controllers missing or partial.

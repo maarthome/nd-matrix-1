@@ -134,24 +134,6 @@ mod tests {
     }
 
     #[test]
-    fn poly_key_pressure_acts_as_channel_aftertouch() {
-        let touch = |e: &mut Stage4Engine, channel, note| {
-            e.handle_midi(MidiEvent::PolyAftertouch {
-                channel,
-                note,
-                pressure: 127,
-            });
-            e.morph_controllers.aftertouch
-        };
-        let mut e = Stage4Engine::new(48_000.0);
-        assert_eq!(touch(&mut e, 5, 60), 0.0, "Global channel only");
-        assert_eq!(touch(&mut e, 0, 1), 1.0, "any key, sounding or not");
-        let mut legacy = Stage4Engine::new(48_000.0);
-        legacy.firmware_midi_cc = false;
-        assert_eq!(touch(&mut legacy, 0, 60), 0.0);
-    }
-
-    #[test]
     fn the_value_laws_are_the_measured_firmware_laws() {
         // samples of the ARM run
         assert_eq!(

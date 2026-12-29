@@ -514,6 +514,9 @@ mod tests {
         assert_eq!(to_core_midi_event(&poly), Some(expected));
         let mut engine = Stage4Engine::new(48_000.0);
         route_plugin_event(&mut engine, &params, MidiRoutingMode::OmniSplit, poly);
+        assert_eq!(engine.morph_controllers.aftertouch, 0.0, "opt-in");
+        engine.appendix_midi_cc = true;
+        route_plugin_event(&mut engine, &params, MidiRoutingMode::OmniSplit, poly);
         assert_eq!(engine.morph_controllers.aftertouch, 1.0);
     }
 

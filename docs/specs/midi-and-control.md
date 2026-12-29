@@ -138,6 +138,8 @@ Received on the Global channel when Type is CC & NRPN and Ctrl receives. As on t
 
 The value-to-choice order of each setting follows the program file decoders; only 3:16 was checked on the DSP. A piano or synth switch that the engine gates behind a program load or firmware option keeps that gate. In the plugin the host parameters can replace these settings, as for the level CCs below.
 
+The same switch receives polyphonic key pressure (`0xA0`) as channel aftertouch of the same value, whatever the key (D2004; [midi-cc-open-controllers](../research/midi-cc-open-controllers.md), `VERIFIED`). It follows the Global channel and the Dev filter. MIDI learn does not take it as a source, and an aftertouch binding does not replace it. `handle_keyboard_midi` does not transmit it (`ASSUMED`).
+
 **Plugin:** before a program load the host parameters are written on every block and replace a level set by CC, as they replace drawbar CCs; after a load it stays until the host moves a level.
 
 **Firmware map:** the ARM accepts many more controllers than this table; the full measured list is [midi-cc-firmware](../research/midi-cc-firmware.md). The engine acts on the undocumented ones of section 3.2, and on request on those of section 3.3.
@@ -168,8 +170,6 @@ Default on (D1836); `--legacy-midi-cc` and `--legacy-all` ignore them. They foll
 | `78` | Synth KB Hold, `>= 64` on; off releases latched notes | `VERIFIED` |
 | `106` | Amp drive of every rack | mapping `VERIFIED`; scale `ASSUMED` |
 | `111` | Organ rotary speaker, `>= 64` on | `VERIFIED` |
-
-Polyphonic key pressure (`0xA0`) acts as channel aftertouch of the same value, whatever the key ([midi-cc-open-controllers](../research/midi-cc-open-controllers.md), `VERIFIED`). It follows the Global channel and the Dev filter, and the same switches ignore it (D2004). MIDI learn does not take it as a source, and an aftertouch binding does not replace it. `handle_keyboard_midi` does not transmit it (`ASSUMED`).
 
 `CC45`, `46`, `58` and `106` reach every layer; the firmware writes the focused one (`ASSUMED`). The plugin note above applies here too (`ASSUMED`, not tested in a host).
 
