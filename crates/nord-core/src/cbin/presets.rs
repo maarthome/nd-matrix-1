@@ -332,6 +332,11 @@ pub struct GlobalProgramDecoded {
     /// keeps the stored bits.
     #[serde(default)]
     pub preset_refs: Option<super::preset_refs::PresetRefs>,
+    /// Per Program bus of each output source (see [`super::audio_routing`]). Filled by
+    /// [`ProgramDecoded::from_cbin_file`]; `None` in JSON written before the field existed, which
+    /// keeps the stored bits.
+    #[serde(default)]
+    pub audio_bus: Option<super::audio_routing::ProgramBuses>,
     #[serde(skip)]
     raw_payload: Vec<u8>,
 }
@@ -362,6 +367,7 @@ impl Default for GlobalProgramDecoded {
             performance: Default::default(),
             layer_focus: Default::default(),
             preset_refs: None,
+            audio_bus: Some(Default::default()),
             raw_payload: Vec::new(),
         }
     }
@@ -386,6 +392,7 @@ impl PartialEq for GlobalProgramDecoded {
             && self.performance == other.performance
             && self.layer_focus == other.layer_focus
             && self.preset_refs == other.preset_refs
+            && self.audio_bus == other.audio_bus
     }
 }
 
@@ -455,6 +462,7 @@ impl GlobalProgramDecoded {
             performance: Default::default(),
             layer_focus: Default::default(),
             preset_refs: None,
+            audio_bus: None,
             raw_payload: slice[..Self::PAYLOAD_LEN].to_vec(),
         })
     }
@@ -481,6 +489,19 @@ impl GlobalProgramDecoded {
         }
 
         super::program_transpose::write(&mut w, self.transpose_enabled, self.transpose)?;
+
+        if let Some(buses) = self.audio_bus {
+            for ((bit, width), value) in super::audio_routing::FIELDS.into_iter().zip(buses.0) {
+                // a value from JSON can be wider than its field, which would truncate it
+                if value >> width != 0 {
+                    return Err(CbinError::BitstreamError(format!(
+                        "output bus {value} does not fit {width} bits"
+                    )));
+                }
+                w.set_bit_pos(bit)?;
+                w.write_bits(u32::from(value), width)?;
+            }
+        }
 
         w.set_bit_pos(35)?;
         let rate = (self.tempo_bpm - 30.0).round().clamp(0.0, 255.0) as u32;
@@ -578,6 +599,7 @@ impl ProgramDecoded {
         global.synth_sustain = super::synth_sustain::read_flags(&cbin.payload)?;
         global.layer_focus = super::layer_focus::LayerFocus::read(&cbin.payload)?;
         global.preset_refs = Some(super::preset_refs::PresetRefs::read(&cbin.payload)?);
+        global.audio_bus = Some(super::audio_routing::ProgramBuses::read(&cbin.payload)?);
         global.performance = super::program_perf::PerformanceFlags::read(&cbin.payload)?;
 
         let bank_letter = (b'A' + (cbin.header.bank_index as u8).min(7)) as char;

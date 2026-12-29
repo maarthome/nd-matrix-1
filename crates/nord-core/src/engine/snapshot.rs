@@ -26,6 +26,8 @@ pub struct ProgramState {
     pub(super) split_router: KeybedSplitRouter,
     /// Firmware zone routing of the program: `kKbZone` code per layer and the active split points.
     pub(super) kb_zone: [u8; 7],
+    /// Per Program output bus of each source (`OutputRouting::bus`).
+    pub(super) program_bus: [u8; 7],
     pub(super) split_active: [bool; 3],
     pub(super) transpose: i8,
     pub(super) stored_transpose: i8,
@@ -138,6 +140,7 @@ impl Stage4Engine {
             scene: self.scene,
             split_router: self.split_router,
             kb_zone: self.routing.kb_zone,
+            program_bus: self.output_routing.bus,
             split_active: self.routing.split_active,
             transpose: self.transpose,
             stored_transpose: self.stored_transpose,
@@ -190,6 +193,7 @@ impl Stage4Engine {
         self.scene = s.scene;
         self.split_router = s.split_router;
         self.routing.kb_zone = s.kb_zone;
+        self.output_routing.bus = s.program_bus;
         self.routing.split_active = s.split_active;
         self.set_transpose(s.transpose);
         self.stored_transpose = s.stored_transpose;

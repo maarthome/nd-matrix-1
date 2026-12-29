@@ -98,6 +98,7 @@ pub fn render_modern_ui(
     layer_solo::escape(ctx, state, modern);
     shortcuts::handle(ctx, state, modern, os_update.is_loaded());
     modern.sync_program(state);
+    modern.follow_engine_buses(state, audio.control().and_then(|c| c.program_buses()));
     audio.midi_learn().show(ctx, state, modern);
     // A Learn left waiting after Settings closed would bind the next stray movement.
     if !modern.settings_open {

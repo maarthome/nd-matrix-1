@@ -61,6 +61,15 @@ impl ControlLink {
         self.firmware.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    /// Per Program output buses of the shadow engine, which follows program loads, recalls, Undo,
+    /// Redo and Paste; `None` until the audio thread attached.
+    pub fn program_buses(&self) -> Option<[u8; 7]> {
+        match &*self.lock() {
+            State::Active(control) => Some(control.shadow().output_routing.bus),
+            State::Waiting(_) => None,
+        }
+    }
+
     /// The Extern arpeggiator setting a newly built engine has to take over: the `AudioHandle`
     /// sends it only when it changes.
     pub fn extern_arp(&self) -> bool {
