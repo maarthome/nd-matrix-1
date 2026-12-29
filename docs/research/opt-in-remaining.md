@@ -20,8 +20,8 @@
 | `--firmware-piano-deemphasis` | piano top end | firmware | 280 programs change | D1547: audio check and approval |
 | `--fx-reverb-piano-routine` | reverb on pianos | algorithm verified | no piano render confirms the sound | D1725 |
 | `--synth-osc-stage-rate` | oscillator aliasing | `EMPIRICAL` | not judged | owner to judge aliasing |
-| `--piano-type-gating` | String Res and Soft Release only on the pianos that have them | manual | not measured | D1131 pending |
-| `--program-performance`, `--pedal-follows-panel`, `--firmware-sustain-hold` | pitch stick, bend, pedal behaviour | unverified or assumed | not measured | `ASSUMED` parts |
+| `--piano-type-gating` | String Res and Soft Release only on the pianos that have them | manual | no guard run; 34 of 384 change, max 0.00 dB | D1131 pending |
+| `--program-performance`, `--pedal-follows-panel`, `--firmware-sustain-hold` | pitch stick, bend, pedal behaviour | unverified or assumed | no clip change; 384 sweep without pedals: 0. `--firmware-sustain-hold` in a pedal sweep: half pedal and sostenuto change 272 programs, up to 22 dB | `ASSUMED` parts |
 | `--piano-fx1-front` | piano insert effects driven about 9 dB harder | recording (relayed, not re-run); differs from the firmware records | guard: one segment worse (3.67 to 4.14), none better | D1621; draft #1946 closed on the owner's call (2026-12-29): stays opt-in |
 | `--piano-slew-fw`, `--piano-smp-ring`, `--salamander-pedal-noise`, `--synth-filter-law`, `--synth-fw-cutoff` | various | firmware or assumed | owner heard and rejected (`--synth-fw-cutoff`: guard 3.50 to 4.20) | owner veto; reopen only on request |
 
@@ -31,7 +31,7 @@
 |---|---|---|---|---|
 | `--fx-delay-loop-latency-units` | delay time by the routine lag | oracle for the lag | guard flat; 86 programs, up to 0.06 dB | LLE check of D1522. Nearest to a flip |
 | `--synth-octave-limit` | keys outside a zone's range | per-zone rule verified | not measured | synth port incomplete |
-| `--synth-voice-channels` | strip arrangement per voice | firmware | guard: 8 better, 3 worse in D1871; in the audit run clips and segments worse overall (3.435 to 3.490) | trace the worse clips |
+| `--synth-voice-channels` | strip arrangement per voice | firmware | LLE: 8 better, 3 worse (D1871, guard not run there). Guard in the audit run: worse (clips 3.435 to 3.490) | trace the worse clips |
 | `--program-fx-global` | GLOBAL compressor, delay, reverb | stored flag; native path not matched | 35 of 45 programs move, up to +3.66 dB | D1983: match the LLE first |
 | `--synth-fw-env-law`, `--synth-fw-adr-law`, `--synth-fw-filter`, `--synth-filter-gain`, `--synth-noise-row-oracle` | envelope and filter level and colour | oracle, partly fitted | guard worse | D1743: clip inputs unobserved |
 | `--synth-p <variant>`, `--measured-laws`, `--synth-oracle` | filter P rows | `EMPIRICAL` | oracle rows close 6 large census gaps | ARM values of the rows ([census-gap-causes](census-gap-causes.md)) |
@@ -41,10 +41,10 @@
 | `--farfisa-processor`, `--farfisa-vibrato`, `--pipe-vibrato`, `--tone-source farfisa` | Farfisa and Pipe organ | partly verified | no Farfisa clip | `ASSUMED` parts (D1458, D1489) |
 | `--b3-processor`, `--b3-processor-fast`, `--b3-voice-alloc`, `--b3-scanner`, `--b3-bass-processor`, `--b3-bass-exact`, `--b3-bass-leak` | B3 and Bass | firmware, partly assumed | guard or LLE worse; over the CPU budget | D1314b, D1489; CPU work is another session's |
 | `--leslie firmware`, `--leslie-bus`, `--leslie-drive`, `--leslie-ring` | rotary speaker | mapping not verified | guard or LLE worse; CPU | D1308, D1314a |
-| `--rotary-drive`, `--rotary-cabinet` | rotary colour | `EMPIRICAL` | not measured | D1082 |
+| `--rotary-drive`, `--rotary-cabinet` | rotary colour | `EMPIRICAL` | guard not clean for drive (B3 clip level +3.8 to -9.3 dB); 11 and 20 of 384 change, up to 6.9 dB | D1082 |
 | `--fx-delay-line`, `--fx-delay-analog`, `--fx-delay-bus-scale`, `--fx-delay-fb-flam`, `--fx-delay-ping-pong` (analog, organ), `--fx-delay-time-fade` | delay level and tone | partly assumed | not guarded clean | `ASSUMED` mappings (D1314a, D1592) |
-| `--fx-synth-cab`, `--fx-to-rotary-bypass`, `--fx-wah-ped-rest`, `--mod1-unit-calls`, `--pump-clock-kbd-restart`, `--eq-synth-words`, `--fx-defaults-firmware` | cabinet, rotary send, pedal and clock cases, EQ | assumed | not measured | `ASSUMED` paths (OQ34) |
-| `--firmware-bend-law`, `--firmware-swell-law`, `--firmware-velocity-curves`, `--firmware-master-stage`, `--firmware-master-compressor`, `--firmware-piano-bus`, `--organ-drawbar-morph`, `--firmware-appendix-cc` | controllers, master bus, morphs | assumed mapping or position | not measured | D1081, D1877, D1919 |
+| `--fx-synth-cab`, `--fx-to-rotary-bypass`, `--fx-wah-ped-rest`, `--mod1-unit-calls`, `--pump-clock-kbd-restart`, `--eq-synth-words`, `--fx-defaults-firmware` | cabinet, rotary send, pedal and clock cases, EQ | assumed | no guard run; EQ words 274 programs (0.15 dB), Mod 1 9 (0.97 dB), cabinet 7 (5.87 dB), clock 1, others 0 | `ASSUMED` paths (OQ34) |
+| `--firmware-bend-law`, `--firmware-swell-law`, `--firmware-velocity-curves`, `--firmware-master-stage`, `--firmware-master-compressor`, `--firmware-piano-bus`, `--organ-drawbar-morph`, `--firmware-appendix-cc` | controllers, master bus, morphs | assumed mapping or position | no guard run; master stage and compressor change all 384 (under 0.4 dB), bend, swell, velocity curves and piano bus change 0 in a sweep without controllers; drawbar morph and Appendix CC not measured | D1081, D1877, D1919 |
 
 ## 4. Never (as a default)
 
