@@ -1104,7 +1104,10 @@ mod tests {
             return;
         };
         if code.len() != 5_499_504 {
-            nord_testskip::skip(format_args!("{} is not OS v1.66 bank0_CODE", path.display()));
+            nord_testskip::skip(format_args!(
+                "{} is not OS v1.66 bank0_CODE",
+                path.display()
+            ));
             return;
         }
         let needle = b"tac\0";
