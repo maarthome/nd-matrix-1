@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-27T12:00:00Z
-updated_at: 2026-12-28T23:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -22,3 +22,7 @@ Synth sound fields of `LOSSY_FIELDS`.
 
 ## Summary of Changes
 `engine/panel_store.rs` keeps what the loaded program stores and what the panel showed after the load; STORE writes a changed setting, else the loaded value. The encoder now writes the stored switches, so the field merge sees them. Load stays as before (the opt-in switches stay opt-in). Tests: `engine::panel_store::tests`. Organ SUSTPED is not decoded (`ns4-fg09`) and is out.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: open PR #1978. Panel switches stored (stacked on #1974 and #1967).
