@@ -56,7 +56,7 @@ Native has the same window by default since [D1706](../decisions/D1706-mono-hold
 
 In both modes, with keys overlapping, the firmware sends an **in-place update** of the same voice: status stays `0B`, code `0x40`, no release word in between. The same holds for the return to a held key. A detached note sends `08` (release) and later `0B` with code `0x40` on the same voice.
 
-**Retrigger rule (settled 2026-12-28).** `tools/synth_mono_restart.py` plays keys on the full machine (`lle_engine_run`, routing on, effects off) with the layer A voice bits patched, and reads the amp, filter and third envelope words of voice 0 (PNO core 2 `DM(0xC1174)`, `DM(0xC1180)`, `DM(0xC118E)`). Numbers: [data/synth-mono-restart.csv](data/synth-mono-restart.csv). `VERIFIED` (run), OS v1.66, analog layers only.
+**Retrigger rule (settled 2026-12-28).** `tools/synth_mono_restart.py` plays keys on the full machine (`lle_engine_run`, routing on, effects off) with the layer A voice bits patched, and reads the amp, filter and third envelope words of voice 0 (PNO core 2 `DM(0xC1174)`, `DM(0xC1180)`, `DM(0xC118E)`). Numbers: [data/synth-mono-restart.csv](data/synth-mono-restart.csv). `VERIFIED` (run), OS v1.66: analog layers, one FM layer (`Synth Clarinet`) and one Wavetable layer (`Dreamy Syn Tines`).
 
 | Case | Plain Mono | Legato |
 |---|---|---|
@@ -64,7 +64,7 @@ In both modes, with keys overlapping, the firmware sends an **in-place update** 
 | Release of the second key, first still held | restart | no restart |
 | Key struck while the voice still releases | restart from the current level, no drop to zero | the same |
 
-The native engine does this by default: the voice is kept (oscillator, filter and envelope level) and its envelopes go back to attack (`synth/mono_restart.rs`, `--legacy-synth-mono-restart` turns it off). Before, it started a fresh voice from zero. Not covered: sample layers, arpeggiator steps, hardware.
+The native engine does this by default: the voice is kept (oscillator, filter and envelope level) and its envelopes go back to attack (`synth/mono_restart.rs`, `--legacy-synth-mono-restart` turns it off). Before, it started a fresh voice from zero. Not covered: sample layers, arpeggiator steps, hardware. The engine's decay-only `mod_env` is not restarted (it has no attack).
 
 Sample voices: the ARM voice update branches on a per-event type (2 = Legato with a key already held, 1 otherwise) near `0xC01E251C`; the type 1 path restarts voices that hold sample records. This is read from the listing only. The harness run with a bound sample produced no words for an overlapping key in either mode, so it is **ASSUMED**, not verified.
 

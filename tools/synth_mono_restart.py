@@ -32,6 +32,9 @@ FIELDS = ("mode", "case", "tick", *WORDS, "program")
 DECAY = "Bank A/Sine-Saw Plk Whl"
 # Slow attack: a restart from zero and one from the current level differ.
 SLOW = "Bank B/Replica Lead"
+# An FM and a Wavetable layer, run as the analog ones.
+FM = "Bank F/Synth Clarinet"
+WAVE = "Bank F/Dreamy Syn Tines"
 FIRST = "1500:60:100"
 SECOND = "3600:64:100"
 # `case -> (program, note-ons, note-offs, ticks)`
@@ -42,6 +45,11 @@ CASES = {
     "released": (SLOW, (FIRST,), ("6000:60",), (6300, 6500)),
     "restruck": (SLOW, (FIRST, "6300:64:100"), ("6000:60",), (6500, 6700)),
 }
+for _osc, _program in (("fm", FM), ("wave", WAVE)):
+    for _case in ("single", "overlap", "released", "restruck"):
+        _, _ons, _offs, _ticks = CASES[_case]
+        _ticks = (4000, 4600) if _case in ("single", "overlap") else (6500,)
+        CASES[f"{_osc}-{_case}"] = (_program, _ons, _offs, _ticks)
 MODES = {"mono": (1, 0), "legato": (0, 1)}
 
 

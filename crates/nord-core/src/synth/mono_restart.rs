@@ -12,7 +12,9 @@ impl SynthLayer {
     /// their current level; so does a key struck while the voice still releases, in Mono and
     /// Legato. Checked by `the_full_machine_readings_show_the_restart` (the readings) and
     /// `the_engine_restarts_as_the_full_machine_does` (the port).
-    /// ASSUMED: sample layers (not run) and arpeggiator steps keep the fresh voice.
+    /// Analog, FM and Wavetable layers were run. ASSUMED: sample layers (not run) and arpeggiator
+    /// steps keep the fresh voice. The engine's decay-only `mod_env` (placeholder FM and the
+    /// mirrored filter envelope) is left running: it has no attack, so a restart would be a step.
     pub(super) fn restarts_in_place(&self, i: usize) -> bool {
         let v = &self.voices[i];
         self.mono_restart
@@ -31,7 +33,6 @@ impl SynthVoice {
         self.key_up = false;
         self.fenv_attack_done = false;
         self.oenv_attack_done = false;
-        self.mod_env = 1.0;
         self.age_sec = 0.0;
         self.strip.restart();
     }
@@ -62,6 +63,33 @@ mod tests {
     fn level(s: &SynthLayer) -> f32 {
         let v = s.voices.iter().find(|v| v.active && v.gate);
         v.expect("a gated voice").amp_env
+    }
+
+    #[test]
+    fn fm_and_wavetable_layers_read_as_the_analog_ones_do() {
+        let csv = include_str!("../../../../docs/research/data/synth-mono-restart.csv");
+        let amp = |mode: &str, case: &str, tick: &str, column: usize| -> f32 {
+            let row = csv.lines().find(|l| {
+                let f: Vec<&str> = l.split(',').collect();
+                (f[0], f[1], f[2]) == (mode, case, tick)
+            });
+            row.expect("row").split(',').nth(column).unwrap().parse().unwrap()
+        };
+        for osc in ["fm", "wave"] {
+            let (single, overlap) = (format!("{osc}-single"), format!("{osc}-overlap"));
+            // the filter chain: the amp of the FM program sustains at full level
+            for tick in ["4000", "4600"] {
+                let one = amp("mono", &single, tick, 4);
+                assert!(amp("mono", &overlap, tick, 4) > one + 0.1, "{osc}");
+                let held = amp("legato", &overlap, tick, 4);
+                assert_eq!(held, amp("legato", &single, tick, 4), "{osc}");
+            }
+            for mode in ["mono", "legato"] {
+                let tail = amp(mode, &format!("{osc}-released"), "6500", 3);
+                let again = amp(mode, &format!("{osc}-restruck"), "6500", 3);
+                assert!(again > tail, "{mode} {osc}");
+            }
+        }
     }
 
     #[test]
