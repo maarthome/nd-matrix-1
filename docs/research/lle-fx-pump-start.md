@@ -76,3 +76,22 @@ done
 1. Check per slot that a recall installs what the program enables (OQ68).
 2. Done 2026-12-26: [lle-parity-census](lle-parity-census.md) rerun with served pools and the route; the organ lanes agree within 0.5 dB.
 3. Decide whether `NS4_LLE_BOOT_POOLS` and the firmware route become default (changes sound, owner's call).
+
+## 5. FX core 2 stays silent with served pools (2026-12-28, EMPIRICAL, one run each)
+
+Re-run of section 3's probe on the `pno-key` scenario, 12,000 ticks, image `lledir5` (OS v1.66, "B3 Old Forest"), `lle_golden` built from `main` at `48c07c6bc`. The posts are the harness's count of messages each chip accepted.
+
+| Run | fx1 peak | fx2 peak | fx1 posts | fx2 posts |
+|---|---|---|---:|---:|
+| default | `3c790800` (driven) | `0` (silent) | 3,506 | 2,765 |
+| `NS4_LLE_BOOT_POOLS=1` | `3cf21532` (driven) | `0` (silent) | 3,556 | 2,765 |
+
+With the served pool counts, FX core 1 receives 50 more posts and FX core 2 receives none. The stage pump therefore still has nothing to write to core 2 even when the boot images are served. This matches the open item of section 1: the core 2 stage rows, or the pool that holds them, are not reached by the pump.
+
+Not established here: the location of core 2's pool count word. The words I read at `head + 1` for both heads (`0x0B08F8`, `0x2B08F8` in the core images) are 0 on both cores, so that is not the count the constructor reads. The true address needs the pump constructor's `[chain head + 1]` read traced on comm 0, core 2.
+
+Reproduce:
+
+```bash
+NS4_LLE_BOOT_POOLS=1 target/release/lle_golden --dir <lledir> --scenario pno-key --ticks 12000
+```
