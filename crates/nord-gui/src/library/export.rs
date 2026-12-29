@@ -159,7 +159,7 @@ impl BackupLibraryState {
         let src = self
             .backup_path
             .clone()
-            .ok_or("Open a .ns4b backup first")?;
+            .ok_or("Open a sound library first")?;
         let dst = if self.export_path.trim().is_empty() {
             default_export_path(&src)
         } else {
@@ -202,11 +202,11 @@ impl BackupLibraryState {
         &mut self,
         lib: &mut UserLibrary,
     ) -> Result<(String, Vec<u8>), String> {
-        let archive = self.archive.clone().ok_or("Open a .ns4b backup first")?;
+        let archive = self.archive.clone().ok_or("Open a sound library first")?;
         let path = self
             .backup_path
             .clone()
-            .ok_or("Open a .ns4b backup first")?;
+            .ok_or("Open a sound library first")?;
         let mut reader = BufReader::new(
             File::open(&path).map_err(|e| format!("failed to open '{}': {e}", path.display()))?,
         );
