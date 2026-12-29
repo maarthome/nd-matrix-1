@@ -7,7 +7,7 @@
 //! the record in order and goes `Active`. A later `attach` (another output device, so a new engine)
 //! sends the last firmware switches again.
 
-use super::ProgramControl;
+use super::{EngineMenus, ProgramControl};
 use crate::audio::{AudioCommand, ProgramEdit};
 use crossbeam_channel::{Receiver, Sender};
 use nord_core::midi::MidiEvent;
@@ -61,11 +61,11 @@ impl ControlLink {
         self.firmware.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Per Program output buses of the shadow engine, which follows program loads, recalls, Undo,
-    /// Redo and Paste; `None` until the audio thread attached.
-    pub fn program_buses(&self) -> Option<[u8; 7]> {
+    /// The per-program menu settings of the shadow engine, which follows program loads, recalls,
+    /// Undo, Redo and Paste; `None` until the audio thread attached.
+    pub fn engine_menus(&self) -> Option<EngineMenus> {
         match &*self.lock() {
-            State::Active(control) => Some(control.shadow().output_routing.bus),
+            State::Active(control) => Some(EngineMenus::of(control.shadow())),
             State::Waiting(_) => None,
         }
     }
