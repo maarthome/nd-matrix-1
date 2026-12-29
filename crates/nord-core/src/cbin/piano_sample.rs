@@ -94,7 +94,8 @@ pub struct NpnoInstrument {
     pub long_name: String,
     /// Optional variant/model label at file offset `0x88..0xA8` (ASCII, NUL-trimmed).
     /// EMPIRICAL: 30 of 38 factory `.npno` files carry a non-empty label (`1978 Stage Mk1`,
-    /// `Stw B`, `YaS6`, `200A`, etc.; Factory Restore RevK v1.66).
+    /// `Stw B`, `YaS6`, `200A`, etc.; Factory Restore RevK v1.66, checked by
+    /// `tools/npno_field_audit.py`).
     pub variant_label: String,
     /// Audio channel count stored at `0x064A` (`1` = mono, `2` = stereo).
     pub channels: u16,
@@ -630,6 +631,24 @@ mod tests {
         assert_eq!(npno.strokes[0].root_key, 60);
         assert_eq!(npno.strokes[0].sample_rate, NPNO_SAMPLE_RATE_HZ);
         assert_eq!(npno.strokes[0].total_frames, 512);
+    }
+
+    #[test]
+    fn test_full_display_name_fallbacks() {
+        let mut npno = NpnoInstrument::parse(&build_synthetic_npno()).expect("parses");
+        assert_eq!(
+            npno.full_display_name(),
+            "Bosendorfer 290 Grand Imperial (Stw B)"
+        );
+
+        npno.variant_label.clear();
+        assert_eq!(npno.full_display_name(), "Bosendorfer 290 Grand Imperial");
+
+        npno.long_name.clear();
+        assert_eq!(npno.full_display_name(), "Grand Imperial");
+
+        npno.variant_label = "YaS6".to_string();
+        assert_eq!(npno.full_display_name(), "Grand Imperial (YaS6)");
     }
 
     #[test]
