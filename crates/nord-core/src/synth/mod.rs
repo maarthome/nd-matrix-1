@@ -129,6 +129,8 @@ mod tests_fw_shape_switch;
 #[cfg(test)]
 mod tests_osc_ctrl_env_velocity;
 #[cfg(test)]
+mod tests_osc_env_attack;
+#[cfg(test)]
 mod tests_sound_change;
 pub use arp_order::{extra_notes, zigzag_index, MAX_RANGE_EXTRA_THIRDS};
 use dsp::unison_pan;
@@ -778,6 +780,10 @@ pub struct SynthLayer {
     /// firmware's `48 * osc_env_dsp_word(amount * 60, true) * level` semitones
     /// (`synth_osc_env_word::osc_env_pitch_semitones`) instead of the `EMPIRICAL` linear depth.
     pub osc_env_fw_pitch: bool,
+    /// Opt-in (`--synth-osc-env-linear-attack`, `docs/research/synth-osc-env-attack.md`): the osc
+    /// envelope attack is a straight line that reaches full at the displayed time, as on the full
+    /// machine, instead of an exponential approach with that time as its constant.
+    pub osc_env_linear_attack: bool,
     // Vibrato
     pub vibrato_mode: VibratoMode,
     pub vibrato_rate_hz: f32,
@@ -1122,6 +1128,7 @@ impl SynthLayer {
             osc_env_to_pitch: false,
             osc_env_velocity: false,
             osc_env_fw_pitch: false,
+            osc_env_linear_attack: false,
             vibrato_mode: VibratoMode::Off,
             vibrato_rate_hz: 5.0,
             vibrato_depth_cents: 0.0,
