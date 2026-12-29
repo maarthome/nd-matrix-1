@@ -398,7 +398,7 @@ The lane tap sits before the layer level: a lane gap is not a gain error, and th
 
 ## Firmware routing of the tone chips into the FX cores (D482, D1106, D1751)
 
-`lle_engine_run --fx-routing firmware` (`nord_lle::fw_route`, `LleEngine::set_fw_routing`) replaces `load::default_routes` for the FX input. It is the default when the images carry every chip of the plan and no option needs the assumed routes (`--smp-bus-tap`, `--fx-to-rotary`, `--synth-tap`, `--no-arm`); otherwise the run keeps `assumed` and says why (`lle_engine_run/routing.rs`). `--fx-routing assumed` opts out and gives the former digests. The library default (`load::default_routes`, pinned by `tests/default_digest.rs`) and `lle_golden` are unchanged ([lle-fx-defaults](../research/lle-fx-defaults.md) s4).
+`lle_engine_run --fx-routing firmware` (`nord_lle::fw_route`, `LleEngine::set_fw_routing`) replaces `load::default_routes` for the FX input. It is the default when the images carry every chip of the plan and no option needs the assumed routes (`--smp-bus-tap`, `--fx-to-rotary`, `--synth-tap`, `--no-arm`); otherwise the run keeps `assumed` and says why (`lle_engine_run/routing.rs`). `--fx-routing assumed` opts out and gives the former digests. The library default (`load::default_routes`, pinned by `tests/default_digest.rs`) and `lle_golden` are unchanged ([lle-fx-defaults](../research/lle-fx-defaults.md) s4). `NS4_LLE_PNO_TO_ORG=1` (opt-in, default off) additionally forwards `PNO SPORT1A` (`PNO2 DM(0xB00C8)` / `0xC00C8`, 20 words per half) to `ORG SPORT3B` (`ORG1` and `ORG2 DM(0xB00C8)` / `0xC00C8`), matching the hardware path ([dsp-port-topology](../research/dsp-port-topology.md) s3, s4).
 
 | Item | Rule | Status |
 |---|---|---|

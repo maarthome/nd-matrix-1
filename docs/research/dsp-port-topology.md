@@ -95,6 +95,20 @@ So `DM(0xB00C8)` is **live** when `ORG` voices are active: the missing `ORG SPOR
 
 **Format mismatch resolved (2026-12-29, VERIFIED).** `FX SPORT2B` (`DM(0xC01A8)`) carries **IEEE-754 `f32`** To Rotary audio in words `0..1` (`3d7be401 3d450ce4` on `Rotor Clav`, verified by `PNO1` `pc 0x12593A` in [lle-piano-to-rotary](lle-piano-to-rotary.md)) and zeros in words `2..19`, whereas `ORG SPORT3B` words `12..17` are read as `Q1.30` fixed-point. Disassembly of `PNO/core1_sram.bin` (`0x2421ec..0x242206`) and `PNO/core2_sram.bin` (`0x24bc5a..0x24bc8c`, `0x24e606`, `0x24e878`) resolves the sender: `PNO core 1` computes `DM(0xB0159) = 0x0A200000 + DM(0xB00E5) + 0x50` (`0x0A2B00C8` / `0x0A2C00C8`, PNO core 2's `0xB00C8` / `0xC00C8`) and `DM(0xB015A) = +0x12` (the last 2 words). **`PNO SPORT1A`** transmits that 20-word block twice (`core 2 DM(0xB00C8) 20; core 2 DM(0xB00C8) 20`) to **`ORG SPORT3B`** (`core 1` and `core 2` `DM(0xB00C8)` 20 each), so all three synth voice cores (`PNO2`, `ORG1`, `ORG2`) receive the same 20-word block at `DM(0xB2EF8)`.
 
+**Opt-in engine path (`NS4_LLE_PNO_TO_ORG=1`, default off).** `nord_lle::fw_route` forwards `PNO core 2 DM(0xB00C8)` / `0xC00C8` (20 words each) to both `ORG core 1` and `ORG core 2` right after `PNO core 1`'s window writes. On `12dB Sweep` (36-note chord, 6,000 ticks, `--fx-routing firmware --fx-reverb off --keep-boot-ports --volume 127`, no SY/SMP):
+
+| Signal | Off (baseline) | `NS4_LLE_PNO_TO_ORG=1` | Delta |
+|---|---:|---:|---:|
+| `org1` `0xB00C8` | `0` | live `pno2` words (`869c4500 750c8a00 ...`) | matches `pno2` |
+| `org2` `0xB00C8` | `0` | live `pno2` words (`869c4500 750c8a00 ...`) | matches `pno2` |
+| `org1` block 0 to FX1 | `1.254096` | `1.244447` | -0.07 dB |
+| `org2` block 1 to FX1 | `1.842534` | `1.845285` | +0.01 dB |
+| `host` peak | `0.272603` | `0.270034` | -0.08 dB |
+| `host` rms | `0.060208` | `0.057136` | -0.45 dB |
+| `host` digest | `38af5c53adcdf661` | `f873289f9d569d4a` | changed |
+
+`pno1`, `pno2`, and `fx2` digests stay unchanged. Default stays off so no default sound or digest changes.
+
 ## 5. Not settled
 
 | Item | State |
@@ -249,4 +263,4 @@ Every 80-word/half ring uses two data pins (40 words/pin/half = 2 TDM frames of 
 1. ~~Decode the DAI registers of the 2157x images~~ done 2026-12-29 from CCES 2.12.1 headers (section 6.1).
 2. ~~Trace which half each pass reads, to fix the hop latency~~ done 2026-12-27 ([dsp-pass-phase](dsp-pass-phase.md)).
 3. Confirm the PCB nets tying FX `PCG0` outputs to the chips' clock/FS inputs and which ORG strip core goes to FX `SPORT1A` vs `1B` (OQ105). (FX `SPORT3A` and `SPORT0B` are already proven as the PRU0 delay lines out and taps in, `lle-pru-delay.md` s1.)
-4. Wire `PNO SPORT1A` (`PNO2 DM(0xB00C8)` / `0xC00C8`, 20 words copied to both `ORG1` and `ORG2` `DM(0xB00C8)` / `0xC00C8`) into `fw_route` as an opt-in path and measure its effect on active `ORG` synth voices.
+4. ~~Wire `PNO SPORT1A` into `fw_route` as an opt-in path and measure its effect~~ done 2026-12-29 (`NS4_LLE_PNO_TO_ORG=1`, s4).
