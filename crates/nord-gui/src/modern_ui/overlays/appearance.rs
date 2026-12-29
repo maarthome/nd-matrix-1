@@ -217,7 +217,9 @@ fn editor(ui: &mut Ui, modern: &mut ModernUiState) {
         if response.changed() {
             draft.rounding = Some(r);
         }
-        ui.label(egui::RichText::new(format!("{r:.2}")).size(10.0));
+        ui.label(
+            egui::RichText::new(format!("{r:.2}")).size(crate::modern_ui::theme::tokens::F_LABEL),
+        );
     });
     ui.horizontal(|ui| {
         caption(ui, "Labels");

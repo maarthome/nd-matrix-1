@@ -43,7 +43,7 @@ pub(super) fn show(ctx: &egui::Context, modern: &mut ModernUiState) {
         );
         ui.add_space(6.0);
         let settings =
-            egui::Button::new(OPEN_SETTINGS).min_size(egui::vec2(0.0, tokens::BUTTON_HEIGHT));
+            egui::Button::new(OPEN_SETTINGS).min_size(egui::Vec2::Y * tokens::BUTTON_HEIGHT);
         if ui.add(settings).clicked() {
             modern.save_modal_open = false;
             modern.browser_open = false;
