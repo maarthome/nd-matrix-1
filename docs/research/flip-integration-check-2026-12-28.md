@@ -115,7 +115,7 @@ In a separate run at 48 kHz, with its own default figures, `--legacy-synth-voice
 
 ## 7. Data and commands
 
-Derived numbers only, no audio: [four note sweep](data/flip-integration-2026-12-28-sweep.csv), [clicks](data/flip-integration-2026-12-28-clicks.csv), [stress](data/flip-integration-2026-12-28-stress.csv), and the two files of section 3.
+Derived numbers only, no audio: [four note sweep](data/flip-integration-2026-12-28-sweep.csv), [clicks](data/flip-integration-2026-12-28-clicks.csv), [stress](data/flip-integration-2026-12-28-stress.csv), [block time](data/flip-integration-2026-12-28-block-time.csv) (both runs of s5.1), and the two files of section 3.
 
 `BK` is the factory bank, `OFF` the flag string of section 1, all runs with `NS4_WAVE_TABLES=<v1.66 update>`. Runs were split with `--every` / `--skip` (or `--skip` / `--limit`) to fit 15 GB of memory.
 
