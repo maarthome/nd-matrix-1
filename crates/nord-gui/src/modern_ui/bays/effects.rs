@@ -655,7 +655,7 @@ pub fn render_effects_bay(
                                                 )
                                                 .fill(fill)
                                                 .stroke(egui::Stroke::new(1.0_f32, stroke))
-                                                .corner_radius(egui::CornerRadius::same(5)),
+                                                .corner_radius(crate::modern_ui::theme::corner(5)),
                                             );
                                             classify(ui, &cell, Class::Chip);
                                             if cell.clicked() {
