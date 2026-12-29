@@ -746,7 +746,7 @@ impl Stage4Params {
             self.settings.sync_to_engine(engine);
         }
         if run(G::MidiMenu) {
-            self.midi_menu.sync_to_engine(engine);
+            self.midi_menu.sync_gated(engine, gate);
         }
         if run(G::Output) {
             self.output.sync_gated(engine, gate);
@@ -755,7 +755,7 @@ impl Stage4Params {
             self.menu_extra.sync_to_engine(engine);
         }
         if run(G::AuxKb) {
-            self.aux_kb.sync_to_engine(engine);
+            self.aux_kb.sync_gated(engine, gate);
         }
         if run(G::Pedals) {
             self.pedals.sync_gated(engine, gate);
