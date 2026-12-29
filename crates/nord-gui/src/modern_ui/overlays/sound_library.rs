@@ -78,7 +78,10 @@ fn note(ui: &mut Ui, text: impl Into<String>) {
 
 fn meters(ui: &mut Ui, library: &BackupLibraryState) {
     let Some(archive) = &library.archive else {
-        note(ui, "Open a .ns4b backup to see the memory its sounds take.");
+        note(
+            ui,
+            "Open a sound library to see the memory its sounds take.",
+        );
         return;
     };
     let m = archive_memory(archive);
@@ -246,7 +249,12 @@ pub(crate) fn render(ui: &mut Ui, modern: &mut ModernUiState, library: &BackupLi
         ui.add(
             egui::TextEdit::singleline(&mut modern.sound_library.folder_input)
                 .hint_text("Folder of .npno / .nsmp4 files")
-                .margin(egui::Margin::symmetric(8, 5))
+                .margin(egui::Margin::symmetric(8, 4))
+                .min_size(egui::vec2(
+                    0.0,
+                    crate::modern_ui::theme::tokens::BUTTON_HEIGHT,
+                ))
+                .vertical_align(egui::Align::Center)
                 .desired_width(field_w),
         );
         #[cfg(feature = "picker")]
