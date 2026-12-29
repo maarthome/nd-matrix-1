@@ -115,47 +115,69 @@ pub struct NsmpChunk<'a> {
 
 /// Per-key value and section fields read from `.nsmp4` `\0map` version 21.
 ///
-/// Read-only metadata: default audio rendering is unchanged until the playback
-/// consumer of `sample_obj + 0x7D0` and `sample_obj + 0x2C8..0x2E0` is traced.
-/// Per-key bytes `3..5` are not stored here because OS v1.66 ARM skips them
-/// (`0xC01D7F08..0xC01D7F30`, three cursor increments without loads).
+/// Read-only metadata: default audio rendering is unchanged. The OS v1.66 Unison
+/// voice builder (`0xC01E54BC..0xC01E595C`) reads `0x506` (`+0x27C`), `0x507`
+/// (`+0x2A0`, unsigned `ldrb`), `0x508..0x50F` (`+0x2A2/+0x2A4/+0x2A6/+0x28E`),
+/// `0x510..0x512` (via `SampleUnison`), `0x517` (`+0x2C8`), `0x51A` (`+0x2D0`),
+/// `0x51D` (`+0x2D8`), and `0x523` (`+0x288`). It does not read `0x513..0x516`
+/// (`+0x2C0..+0x2C2`, `+0x290`), `0x520` (`+0x298`), or per-key `0..2` (`+0x7D0`);
+/// consumers for those fields remain unknown/untraced. Per-key bytes `3..5` are
+/// skipped by OS v1.66 without loading (`0xC01D7F08..0xC01D7F30`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SampleMapGains {
     /// Header 24-bit BE word at `\0map` offset `0..3` (combined with `key_gains_q20` at `0xC01D7F34..0xC01D7F74`).
-    /// EMPIRICAL (ARM disassembly, OS v1.66 `bank0_CODE.bin`).
+    /// ASSUMED: consumer meaning is untraced; `+0x7D0` has no read in `0xC01C0000..0xC01F5000`.
     pub header_q20: u32,
     /// Per-key signed 24-bit BE values at `6 + 10 * k + 0..3` (unity `0x100000`).
-    /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D7EA0..0xC01D7F78` -> `sample_obj + 0x7D0 + 4 * k`).
-    /// Only 3 direct refs exist in `0xC01C0000..0xC01F5000` (init `0xC01D7078`, load `0xC01D7DD8`,
-    /// `memset` clear `0xC01DB034`) and 0 literal pool hits; no read found in sample playback.
+    /// VERIFIED: `bank0_CODE.bin` (OS v1.66) has only 3 direct `+0x7D0` refs in
+    /// `0xC01C0000..0xC01F5000` (init `0xC01D7078`, load `0xC01D7DD8`, clear `0xC01DB034`)
+    /// and 0 literal pool hits, checked by `test_map_gains_arm_offsets_v166`, exact.
+    /// ASSUMED: playback consumer meaning is unknown (no read found in that range).
     pub key_gains_q20: [i32; 128],
     /// Byte at `0x506`, clamped to `0` or `1` -> `sample_obj + 0x27C` (Unison mode at `0xC01E54E8`).
-    /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D85C8..0xC01D85DC`).
+    /// VERIFIED: `bank0_CODE.bin@0xC01D85C8,0xC01D85DC,0xC01E54E8` (OS v1.66),
+    /// checked by `test_map_gains_arm_offsets_v166`, exact.
     pub section_flag_506: u8,
-    /// Signed byte at `0x507` -> `sample_obj + 0x2A0` (threshold key checked at `0xC01E55CC` when `0x523 != 0`).
-    /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D8604..0xC01D8610`).
-    pub section_507: i8,
+    /// Byte at `0x507` -> `sample_obj + 0x2A0` (threshold key read unsigned via `ldrb` at `0xC01E55CC` when `0x523 != 0`).
+    /// VERIFIED: `bank0_CODE.bin@0xC01D8604,0xC01D8610,0xC01E55CC` (OS v1.66),
+    /// checked by `test_map_gains_arm_offsets_v166`, exact.
+    pub section_507: u8,
     /// Four `u16 BE` words at `0x508..0x510` -> `sample_obj + 0x2A2, 0x2A4, 0x2A6, 0x28E`
     /// (Unison 1/2/3 detune words read at `0xC01E5534`, `0xC01E5554`, `0xC01E58DC`, `0xC01E5934`).
-    /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D8614..0xC01D8648`).
+    /// VERIFIED: `bank0_CODE.bin@0xC01D861C..0xC01D8648,0xC01E5534,0xC01E5554,0xC01E58DC,0xC01E5934` (OS v1.66),
+    /// checked by `test_map_gains_arm_offsets_v166`, exact.
     pub section_508: [u16; 4],
-    /// Three signed bytes at `0x513..0x516` -> `sample_obj + 0x2C0..0x2C2`.
-    /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D87FC..0xC01D8858`).
+    /// Three bytes at `0x513..0x516` -> `sample_obj + 0x2C0..0x2C2` (loaded `ldrsb` into `strb`).
+    /// VERIFIED: `bank0_CODE.bin@0xC01D8800,0xC01D882C,0xC01D8858` (OS v1.66),
+    /// checked by `test_map_gains_arm_offsets_v166`, exact.
+    /// ASSUMED: signedness/meaning is unknown; not read in the Unison voice builder (`0xC01E54BC..0xC01E595C`).
     pub section_513: [i8; 3],
-    /// Signed byte at `0x516` -> `sample_obj + 0x290`.
-    /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D8880..0xC01D8888`).
+    /// Byte at `0x516` -> `sample_obj + 0x290` (loaded `ldrsb` into `strb`).
+    /// VERIFIED: `bank0_CODE.bin@0xC01D8888` (OS v1.66),
+    /// checked by `test_map_gains_arm_offsets_v166`, exact.
+    /// ASSUMED: signedness/meaning is unknown; not read in the Unison voice builder (`0xC01E54BC..0xC01E595C`).
     pub section_516: i8,
-    /// Four `u24 BE` Q20 gains at `0x517..0x523` -> `f64` at `sample_obj + 0x2C8, 0x2D0, 0x2D8, 0x2E0`
-    /// (Unison 1/2/3 voice gains read at `0xC01E5528`, `0xC01E5928`, `0xC01E58D0`).
+    /// Four `u24 BE` Q20 gains at `0x517..0x523` -> `f64` at `sample_obj + 0x2C8, 0x2D0, 0x2D8, 0x298`.
+    /// Only the first three (`0x517`, `0x51A`, `0x51D`) are read in the Unison voice builder
+    /// (`0xC01E5528`, `0xC01E5928`, `0xC01E58D0`); `0x520` is stored at `+0x298` (`strd [r5, #-8]`
+    /// with `r5 = obj + 0x2A0` at `0xC01D89D0`) and is not read there (consumer unknown).
     /// `section_gains_q20[2]` (`0x51D`) is the Unison setting-3 centre gain (`sample_unison.rs`).
-    /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D888C..0xC01D89D0`).
+    /// VERIFIED: `bank0_CODE.bin@0xC01D8894,0xC01D88DC,0xC01D892C,0xC01D897C,0xC01D8980,0xC01D89D0` (OS v1.66),
+    /// checked by `test_map_gains_arm_offsets_v166`, exact.
     pub section_gains_q20: [u32; 4],
     /// Byte at `0x523` -> `sample_obj + 0x288` (enables the `0x507` threshold check at `0xC01E54BC`).
-    /// EMPIRICAL (ARM disassembly, OS v1.66 `0xC01D89F8..0xC01D8A00`).
+    /// VERIFIED: `bank0_CODE.bin@0xC01D8A00,0xC01E54BC` (OS v1.66),
+    /// checked by `test_map_gains_arm_offsets_v166`, exact.
     pub section_523: u8,
 }
 
 impl SampleMapGains {
+    /// [`Self::parse`] of a `\0map` chunk of `version`, `None` for a version other than 21.
+    #[must_use]
+    pub fn parse_chunk(version: u32, payload: &[u8]) -> Option<Self> {
+        (version == 21).then(|| Self::parse(payload)).flatten()
+    }
+
     /// Parses the per-key value table and section fields from a `\0map` payload (`>= 0x524` bytes).
     #[must_use]
     pub fn parse(payload: &[u8]) -> Option<Self> {
@@ -172,7 +194,7 @@ impl SampleMapGains {
             *slot = raw >> 8;
         }
         let section_flag_506 = if payload[0x506] == 0 { 0 } else { 1 };
-        let section_507 = payload[0x507] as i8;
+        let section_507 = payload[0x507];
         let section_508 = [
             u16::from_be_bytes([payload[0x508], payload[0x509]]),
             u16::from_be_bytes([payload[0x50A], payload[0x50B]]),
@@ -279,7 +301,7 @@ impl Nsmp4Instrument {
                     zones = z;
                     fine_tune = parse_map_fine_tune(chunk.payload);
                     unison = SampleUnison::parse_chunk(chunk.chunk_id, chunk.payload);
-                    map_gains = SampleMapGains::parse(chunk.payload);
+                    map_gains = SampleMapGains::parse_chunk(chunk.chunk_id, chunk.payload);
                 }
                 b"\0stk" => {
                     if let Some(stroke) = parse_stk_chunk(&chunk) {
@@ -1146,7 +1168,7 @@ mod tests {
         payload[6 + 60 * 10 + 3..6 + 60 * 10 + 6].copy_from_slice(&[0x12, 0x34, 0x56]);
         // Section bytes 0x506..0x523
         payload[0x506] = 2; // clamped to 1
-        payload[0x507] = (-3i8) as u8;
+        payload[0x507] = 108; // unsigned threshold key (ldrb at 0xC01E55CC)
         payload[0x508..0x510].copy_from_slice(&[0, 1, 0, 2, 0, 3, 0, 4]);
         payload[0x513..0x516].copy_from_slice(&[2, 3, (-1i8) as u8]);
         payload[0x516] = 5;
@@ -1162,7 +1184,7 @@ mod tests {
         assert_eq!(gains.key_gains_q20[60], 0x08_00_00);
         assert_eq!(gains.key_gains_q20[61], -1);
         assert_eq!(gains.section_flag_506, 1);
-        assert_eq!(gains.section_507, -3);
+        assert_eq!(gains.section_507, 108);
         assert_eq!(gains.section_508, [1, 2, 3, 4]);
         assert_eq!(gains.section_513, [2, 3, -1]);
         assert_eq!(gains.section_516, 5);
@@ -1172,5 +1194,140 @@ mod tests {
         );
         assert_eq!(gains.section_523, 2);
         assert!(SampleMapGains::parse(&payload[..0x523]).is_none());
+    }
+
+    #[test]
+    fn test_map_gains_version_gate_and_wiring() {
+        let make = |version: u32| {
+            let mut data = vec![0u8; 0x3C];
+            data[0..4].copy_from_slice(b"CBIN");
+            data[4..8].copy_from_slice(&1u32.to_le_bytes());
+            data[8..12].copy_from_slice(b"nsmp");
+            data[0x2C..0x30].copy_from_slice(b"NSMP");
+            let mut payload = vec![0u8; 0x524];
+            payload[0x507] = 96;
+            payload[0x517..0x51A].copy_from_slice(&[0x08, 0x04, 0xDD]);
+            data.extend_from_slice(b"\0map");
+            data.extend_from_slice(&version.to_be_bytes());
+            data.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+            data.extend_from_slice(&payload);
+            data
+        };
+        let v21 = Nsmp4Instrument::parse(&make(21)).expect("valid v21 nsmp4");
+        let gains = v21.map_gains.expect("v21 populates map_gains");
+        assert_eq!(gains.section_507, 96);
+        assert_eq!(gains.section_gains_q20[0], 0x08_04_DD);
+
+        let v22 = Nsmp4Instrument::parse(&make(22)).expect("valid v22 nsmp4");
+        assert_eq!(v22.map_gains, None);
+    }
+
+    #[test]
+    fn test_map_gains_arm_offsets_v166() {
+        let path = std::env::var_os("NS4_ARM_CODE_166")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| {
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../target/fw_unpacked/bank0_CODE.bin")
+            });
+        let Ok(code) = std::fs::read(&path) else {
+            nord_testskip::skip(format_args!("no {}", path.display()));
+            return;
+        };
+        if code.len() != 5_499_504 {
+            nord_testskip::skip(format_args!("{} is not OS v1.66 bank0_CODE", path.display()));
+            return;
+        }
+        let word = |addr: usize| -> u32 {
+            let off = addr - 0xC000_0000;
+            u32::from_le_bytes(code[off..off + 4].try_into().unwrap())
+        };
+        // Helper predicates for ARM data/mem encodings (no firmware bytes embedded).
+        let is_add_imm = |w: u32, rn: u32, rd: u32, expected: u32| -> bool {
+            let is_add = (w >> 21) & 0xF == 4 && (w >> 25) & 7 == 1;
+            let rot = ((w >> 8) & 0xF) * 2;
+            let imm = (w & 0xFF).rotate_right(rot);
+            is_add && ((w >> 16) & 0xF) == rn && ((w >> 12) & 0xF) == rd && imm == expected
+        };
+        let is_imm12_mem = |w: u32, is_load: bool, is_byte: bool, rn: u32, off: i32| -> bool {
+            let kind_ok = (w >> 26) & 3 == 1 && (w >> 25) & 1 == 0;
+            let load_ok = ((w >> 20) & 1 == 1) == is_load;
+            let byte_ok = ((w >> 22) & 1 == 1) == is_byte;
+            let up = (w >> 23) & 1 == 1;
+            let mag = (w & 0xFFF) as i32;
+            let signed = if up { mag } else { -mag };
+            kind_ok && load_ok && byte_ok && ((w >> 16) & 0xF) == rn && signed == off
+        };
+        let is_misc_mem = |w: u32, rn: u32, op_bits: u32, off: i32| -> bool {
+            let imm_mode = (w >> 25) & 7 == 0 && (w >> 22) & 1 == 1 && ((w >> 4) & 1 == 1) && ((w >> 7) & 1 == 1);
+            let up = (w >> 23) & 1 == 1;
+            let mag = ((((w >> 8) & 0xF) << 4) | (w & 0xF)) as i32;
+            let signed = if up { mag } else { -mag };
+            let op = (w >> 5) & 3;
+            let lbit = (w >> 20) & 1;
+            imm_mode && ((w >> 16) & 0xF) == rn && ((lbit << 2) | op) == op_bits && signed == off
+        };
+
+        // Loader: 0x506 clamped -> [r9, #0x27C]; 0x507 -> strb [r5, #0x2A0]! (sets r5 = obj+0x2A0)
+        assert!(is_imm12_mem(word(0xC01D_85C8), true, true, 3, -0x108));
+        assert!(is_imm12_mem(word(0xC01D_85DC), false, false, 9, 0x27C));
+        assert!(is_misc_mem(word(0xC01D_8604), 2, 0b010, 0)); // ldrsb r3, [r2]
+        assert!(is_imm12_mem(word(0xC01D_8610), false, true, 5, 0x2A0));
+        assert_eq!((word(0xC01D_8610) >> 21) & 1, 1, "strb writeback sets r5");
+        // Loader: 0x508..0x50F -> strh at +0x2A2, +0x2A4, +0x2A6, +0x28E
+        assert!(is_misc_mem(word(0xC01D_8620), 5, 0b001, 2)); // strh [r5, #2] -> +0x2A2
+        assert!(is_add_imm(word(0xC01D_861C), 9, 4, 0x2A4));
+        assert!(is_misc_mem(word(0xC01D_862C), 4, 0b001, 0)); // strh [r4] -> +0x2A4
+        assert!(is_misc_mem(word(0xC01D_8638), 4, 0b001, 2)); // strh [r4, #2] -> +0x2A6
+        assert!(is_add_imm(word(0xC01D_8644), 9, 3, 0x28C));
+        assert!(is_misc_mem(word(0xC01D_8648), 3, 0b001, 2)); // strh [r3, #2] -> +0x28E
+        // Loader: 0x513..0x516 -> strb at +0x2C0, +0x2C1, +0x2C2, +0x290
+        assert!(is_imm12_mem(word(0xC01D_8800), false, true, 9, 0x2C0));
+        assert!(is_imm12_mem(word(0xC01D_882C), false, true, 9, 0x2C1));
+        assert!(is_imm12_mem(word(0xC01D_8858), false, true, 9, 0x2C2));
+        assert!(is_imm12_mem(word(0xC01D_8888), false, true, 9, 0x290));
+        // Loader: 0x517/0x51A/0x51D/0x520 -> strd at +0x2C8, +0x2D0, +0x2D8, +0x298
+        assert!(is_add_imm(word(0xC01D_8894), 9, 4, 0x2D0));
+        assert!(is_misc_mem(word(0xC01D_88DC), 4, 0b011, -8)); // +0x2C8
+        assert!(is_misc_mem(word(0xC01D_892C), 4, 0b011, 0)); // +0x2D0
+        assert!(is_add_imm(word(0xC01D_897C), 9, 3, 0x2E0));
+        assert!(is_misc_mem(word(0xC01D_8980), 3, 0b011, -8)); // +0x2D8
+        assert!(is_misc_mem(word(0xC01D_89D0), 5, 0b011, -8)); // r5 = obj+0x2A0 -> +0x298!
+        // Loader: 0x523 -> str at +0x288
+        assert!(is_imm12_mem(word(0xC01D_8A00), false, false, 9, 0x288));
+
+        // Unison builder reads: +0x288, +0x27C, +0x2A0 (unsigned ldrb), +0x2C8/+0x2D0/+0x2D8
+        assert!(is_imm12_mem(word(0xC01E_54BC), true, false, 5, 0x288));
+        assert!(is_imm12_mem(word(0xC01E_54E8), true, false, 5, 0x27C));
+        assert!(is_imm12_mem(word(0xC01E_55CC), true, true, 5, 0x2A0));
+        assert!(is_add_imm(word(0xC01E_5524), 5, 3, 0x2D0));
+        assert!(is_misc_mem(word(0xC01E_5528), 3, 0b010, -8)); // ldrd +0x2C8
+        assert!(is_add_imm(word(0xC01E_5924), 5, 3, 0x2D0));
+        assert!(is_misc_mem(word(0xC01E_5928), 3, 0b010, 0)); // ldrd +0x2D0
+        assert!(is_add_imm(word(0xC01E_58CC), 5, 3, 0x2E0));
+        assert!(is_misc_mem(word(0xC01E_58D0), 3, 0b010, -8)); // ldrd +0x2D8
+        // Unison builder detunes: +0x2A2, +0x28E, +0x2A6, +0x2A4
+        assert!(is_misc_mem(word(0xC01E_5534), 3, 0b101, 2)); // ldrh +0x2A2
+        assert!(is_misc_mem(word(0xC01E_5554), 5, 0b101, 2)); // ldrh +0x28E
+        assert!(is_misc_mem(word(0xC01E_58DC), 3, 0b101, 2)); // ldrh +0x2A6
+        assert!(is_misc_mem(word(0xC01E_5934), 3, 0b101, 0)); // ldrh +0x2A4
+
+        // +0x7D0 scan in 0xC01C0000..0xC01F5000: only init, load, clear (and no literal 0x7D0).
+        let mut refs_7d0 = Vec::new();
+        let mut lit_7d0 = 0usize;
+        for addr in (0xC01C_0000..0xC01F_5000).step_by(4) {
+            let w = word(addr);
+            if w == 0x7D0 {
+                lit_7d0 += 1;
+            }
+            let is_add = (w >> 21) & 0xF == 4 && (w >> 25) & 7 == 1;
+            let rot = ((w >> 8) & 0xF) * 2;
+            let imm = (w & 0xFF).rotate_right(rot);
+            if is_add && imm == 0x7D0 {
+                refs_7d0.push(addr);
+            }
+        }
+        assert_eq!(lit_7d0, 0);
+        assert_eq!(refs_7d0, vec![0xC01D_7078, 0xC01D_7DD8, 0xC01D_B034]);
     }
 }
