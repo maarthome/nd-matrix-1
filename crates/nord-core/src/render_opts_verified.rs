@@ -38,7 +38,7 @@ const FX: [Verified; 3] = [
 ];
 
 /// The other switches, ASSUMED spellings as for [`FX`].
-const ENGINE: [Verified; 16] = [
+const ENGINE: [Verified; 17] = [
     Verified {
         opt_out: "--legacy-organ-octave-limit",
         field: |o| &mut o.organ_octave_limit,
