@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-27T04:00:00Z
-updated_at: 2026-12-28T23:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -24,3 +24,7 @@ Menu UI.
 
 ## Summary of Changes
 Layout from `Buffer_kSysCom` and the edit table widths, matching the factory file's firmware defaults ([settings-file](../../docs/research/settings-file.md)). `ns4_inspect.py` prints the settings. System, sound and output settings load into the engine (`GlobalSettings::with_file`, `OutputRouting::with_file`) from a `.ns4t` or the open backup. MIDI and pedal settings are not loaded: their value codings are not checked against the menus.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: open PR #1981. Settings.ns4t decoded and loaded.
