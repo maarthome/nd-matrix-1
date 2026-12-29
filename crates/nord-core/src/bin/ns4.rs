@@ -125,9 +125,11 @@ fn run_cli(args: &[String]) -> Result<String, String> {
             if cbin.header.kind == CbinKind::PianoSample {
                 let npno = nord_core::cbin::NpnoInstrument::parse(&bytes)?;
                 let mut msg = format!(
-                    "File: {path}\nKind: PianoSample (.npno)\nName: {}\nLong Name: {}\nChannels: {}\nStrokes: {}",
+                    "File: {path}\nKind: PianoSample (.npno)\nName: {}\nLong Name: {}\nVariant Label: {}\nDisplay Name: {}\nChannels: {}\nStrokes: {}",
                     npno.name,
                     npno.long_name,
+                    npno.variant_label,
+                    npno.full_display_name(),
                     npno.channels,
                     npno.strokes.len()
                 );

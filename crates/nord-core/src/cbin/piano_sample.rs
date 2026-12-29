@@ -92,6 +92,10 @@ fn parse_loop(rec: &[u8], total_frames: usize) -> Option<(u32, u32, i16)> {
 pub struct NpnoInstrument {
     pub name: String,
     pub long_name: String,
+    /// Optional variant/model label at file offset `0x88..0xA8` (ASCII, NUL-trimmed).
+    /// EMPIRICAL: 30 of 38 factory `.npno` files carry a non-empty label (`1978 Stage Mk1`,
+    /// `Stw B`, `YaS6`, `200A`, etc.; Factory Restore RevK v1.66).
+    pub variant_label: String,
     /// Audio channel count stored at `0x064A` (`1` = mono, `2` = stereo).
     pub channels: u16,
     /// 128-entry lookup table mapping MIDI key (0..127) to multisample root key.
@@ -146,12 +150,21 @@ impl NpnoInstrument {
         } else {
             &[]
         };
+        let variant_label_raw = if bytes.len() >= 0xA8 {
+            &bytes[0x88..0xA8]
+        } else {
+            &[]
+        };
 
         let name = String::from_utf8_lossy(name_raw)
             .trim_end_matches('\0')
             .trim()
             .to_string();
         let long_name = String::from_utf8_lossy(long_name_raw)
+            .trim_end_matches('\0')
+            .trim()
+            .to_string();
+        let variant_label = String::from_utf8_lossy(variant_label_raw)
             .trim_end_matches('\0')
             .trim()
             .to_string();
@@ -248,6 +261,7 @@ impl NpnoInstrument {
         Ok(Self {
             name,
             long_name,
+            variant_label,
             channels,
             key_map,
             tuning_cents,
@@ -271,6 +285,21 @@ impl NpnoInstrument {
     pub fn cents_detune_for_note(&self, note: u8) -> i8 {
         let note_idx = (note as usize).min(MIDI_NOTE_TABLE_SIZE - 1);
         self.tuning_cents[note_idx]
+    }
+
+    /// Returns `long_name` (falling back to `name`), appending `variant_label` in parentheses
+    /// when non-empty.
+    pub fn full_display_name(&self) -> String {
+        let base = if self.long_name.is_empty() {
+            self.name.as_str()
+        } else {
+            self.long_name.as_str()
+        };
+        if self.variant_label.is_empty() {
+            base.to_string()
+        } else {
+            format!("{base} ({})", self.variant_label)
+        }
     }
 }
 
@@ -526,6 +555,8 @@ mod tests {
         buf[0x48..0x48 + name.len()].copy_from_slice(name);
         let long_name = b"Bosendorfer 290 Grand Imperial\0";
         buf[0x68..0x68 + long_name.len()].copy_from_slice(long_name);
+        let variant_label = b"Stw B\0";
+        buf[0x88..0x88 + variant_label.len()].copy_from_slice(variant_label);
 
         // Key map table (0..127) at 0x00B8
         for note in 0..128 {
@@ -577,6 +608,11 @@ mod tests {
 
         assert_eq!(npno.name, "Grand Imperial");
         assert_eq!(npno.long_name, "Bosendorfer 290 Grand Imperial");
+        assert_eq!(npno.variant_label, "Stw B");
+        assert_eq!(
+            npno.full_display_name(),
+            "Bosendorfer 290 Grand Imperial (Stw B)"
+        );
         assert_eq!(npno.channels, 1);
         assert_eq!(npno.root_key_for_note(21), Some(25)); // A0 mapped to C#1
         assert_eq!(npno.root_key_for_note(60), Some(60)); // Middle C

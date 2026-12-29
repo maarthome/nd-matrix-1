@@ -313,7 +313,7 @@ Nord Piano files (`.npno`) store multisampled acoustic, electric, clavinet, harp
 #### Layout of `.npno` Header & Tables
 - `0x0000..0x0030`: 48-byte `CBIN` container header (`tag = "npno"`).
 - `0x002C..0x0030`: `CNSP` sub-header base (`CNSP` offset base = `0x2C`).
-- `0x0048..0x0068`: Short instrument name (ASCII, 32 bytes); `0x0068..0x0088`: Long instrument name (ASCII, 32 bytes).
+- `0x0048..0x0068`: Short instrument name (ASCII, 32 bytes); `0x0068..0x0088`: Long instrument name (ASCII, 32 bytes); `0x0088..0x00A8`: Variant / model label (ASCII, 32 bytes, NUL-trimmed; EMPIRICAL: non-empty in 30 of 38 factory `.npno` files, parsed as `NpnoInstrument::variant_label` and formatted by `full_display_name()`). OS v1.66 ARM checks `CNSP` at `0xC00B95E4` and validates header words at `0xC00B9C9C..0xC00B9DB8` (`CNSP + 0x22`, `CNSP + 0x628`). Header tables at `0x338`, `0x448..0x5CC` (outside already-read `0x4C8`, `0x54B`, `0x5CD`, `0x5CE`), `0x679..0x727`, and stroke fields `+0x2C..+0x3A` remain open (not yet traced to individual ARM readers).
 - `0x00B8..0x0138`: 128-byte lookup table mapping every MIDI note (`0..127`) to its sampled root key (`0xFF` = out of range).
 - `0x01B8..0x0238`: 128-byte lookup table of signed 8-bit integers (`i8`) encoding fine-tuning calibration (`tuning_cents`).
 - `0x0238..0x02B8`: 128-byte lookup table of velocity tier boundaries per key.

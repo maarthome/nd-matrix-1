@@ -1,11 +1,11 @@
 ---
 # ns4-fg25
 title: '`.npno`: several header tables, stroke fields, the long name and variant label are not read'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T04:00:00Z
-updated_at: 2026-12-29T01:00:00Z
+updated_at: 2026-12-29T16:36:00Z
 ---
 
 ## Context
@@ -15,15 +15,18 @@ updated_at: 2026-12-29T01:00:00Z
 Every stored field has a known meaning; the app shows the full sound name.
 
 ## Acceptance Criteria
-- [ ] Tables traced to firmware readers
-- [ ] Name and variant label parsed and shown
+- [ ] Tables traced to firmware readers (CNSP validator traced at `0xC00B95E4` / `0xC00B9C9C..0xC00B9DB8`; tables at `0x338`, `0x448..0x5CC`, `0x679..0x727` and stroke fields `+0x2C..+0x3A` still open)
+- [x] Name (`0x68..0x88`) and variant label (`0x88..0xA8`) parsed and shown (CLI `ns4 inspect`; GUI OLED row unchanged to avoid layout churn)
 
 ## Out of Scope
 Loop region (ns4-zf7l).
 
 ## Summary of Changes
-None yet.
+- Added `NpnoInstrument::variant_label` (`0x88..0xA8`, NUL-trimmed ASCII) and `NpnoInstrument::full_display_name()` in `crates/nord-core/src/cbin/piano_sample.rs`.
+- Updated `test_parse_npno_header_and_tables` to cover `variant_label` and `full_display_name()`.
+- Updated `ns4 inspect` output in `crates/nord-core/src/bin/ns4.rs` to print `Variant Label` and `Display Name` alongside `Long Name`.
+- Updated `docs/specs/cbin-and-presets.md` section 5.2 with the `0x88..0xA8` label and OS v1.66 ARM `CNSP` validator addresses (`0xC00B95E4`, `0xC00B9C9C..0xC00B9DB8`).
 
 ## Triage 2026-12-29
 
-State at main `48c07c6b`: partial. long_name not shown, variant label at 0x88 not parsed, tables not traced.
+State at main `d8a26f510`: `long_name` and `variant_label` parsed and displayed in `ns4 inspect`; header tables at `0x338`, `0x448..0x5CC`, `0x679..0x727` and stroke fields `+0x2C..+0x3A` remain open.
