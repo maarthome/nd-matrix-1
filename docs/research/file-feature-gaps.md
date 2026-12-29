@@ -72,7 +72,7 @@ Not counted in programs: preset references (`ns4-fg12`), `Settings.ns4t` (`ns4-f
 | `.ns4p` | KB Hold, pitch stick switches, synth bend range (`--program-performance`) | b | `engine/program_perf.rs` | 3, 14 piano, 21 synth |
 | `.ns4p` | GLOBAL Compressor / Delay / Reverb (`--program-fx-global`) | b | `engine/program_fx.rs` | 45 |
 | `.ns4p`, `.ns4y` | Synth layer pan (`synth_layer_pan`) | b | `synth/layer_pan.rs` | 35 |
-| `.ns4l` | Live slots of a backup: GUI "Load Live slots" only | c | `nord-gui/src/library/export.rs` | 8 files |
+| `.ns4l` | Live slots of a backup: Settings, Library & Firmware, "Load Live slots from the backup" (standalone and plugin) | read | `nord-gui/src/library/export.rs` | 8 files |
 
 `.ns4b` holds no settings or menu store besides `Settings.ns4t`.
 

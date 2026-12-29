@@ -56,7 +56,7 @@
 19 size crates/nord-gui/src/modern_ui/overlays/save.rs
 7 widget crates/nord-gui/src/modern_ui/overlays/save.rs
 3 colour crates/nord-gui/src/modern_ui/overlays/settings.rs
-73 size crates/nord-gui/src/modern_ui/overlays/settings.rs
+65 size crates/nord-gui/src/modern_ui/overlays/settings.rs
 22 widget crates/nord-gui/src/modern_ui/overlays/settings.rs
 31 size crates/nord-gui/src/modern_ui/overlays/setup.rs
 10 widget crates/nord-gui/src/modern_ui/overlays/setup.rs
