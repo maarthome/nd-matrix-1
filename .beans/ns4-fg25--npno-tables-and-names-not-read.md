@@ -29,4 +29,4 @@ Loop region (ns4-zf7l).
 
 ## Triage 2026-12-29
 
-State at main `d8a26f510`: `long_name` and `variant_label` parsed and displayed in `ns4 inspect`; header loader copy map, all 10 128-entry table copies, `0x5CC` boolean gate, and stroke record byte-swap ranges traced on ARM; downstream playback semantics of `0x338`, `0x448`, `0x4C9`, and `0x679..0x727` remain open.
+State at main `d8a26f510`: `long_name` and `variant_label` parsed and displayed in `ns4 inspect`; header copy map, all 10 128-entry table copies, `0x5CC` boolean gate, and stroke byte-swap ranges traced on ARM. Factory census of all 38 `.npno` files shows `0x679..0x727` is inside the already-parsed `key_counts` table (`0x064E..0x074E`, low bytes of keys `21..=108`), `0x338 == 0x54C` bit-exact in 38/38 files, `0x448` holds only `{0, 127, 128}`, and `0x4C9` is a smooth per-key curve (80..20 acoustic, flat 30 Clavinet/EP1). Downstream playback semantics of `0x338`, `0x448`, and `0x4C9` remain open.
