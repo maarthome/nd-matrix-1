@@ -110,7 +110,7 @@ pub fn render_piano_bay(
                 ui.add_space(6.0);
                 ui.label(
                     egui::RichText::new(
-                        "Load a .ns4b Sound Bank to unlock Grand, Upright\n& Electric Pianos. Organ & Synth work right away.",
+                        "Load a sound library to unlock Grand, Upright\n& Electric Pianos. Organ & Synth work right away.",
                     )
                     .size(11.0)
                     .color(theme::text_secondary()),
@@ -121,7 +121,7 @@ pub fn render_piano_bay(
                     egui::Layout::left_to_right(egui::Align::Center),
                     |ui| {
                         ui.spacing_mut().item_spacing.x = 8.0;
-                        if gradient_primary_button(ui, "Load .ns4b Bank...", 136.0, tokens::BUTTON_HEIGHT).clicked() {
+                        if gradient_primary_button(ui, "Load Library...", 136.0, tokens::BUTTON_HEIGHT).clicked() {
                             modern.settings_open = true;
                             modern.settings_tab = SettingsTab::Library;
                         }

@@ -100,7 +100,7 @@
 "Init" 1425,123 30x22
 "S" 1393,123 22x22
 "No Piano Sample Loaded" 844.5,123 539x22
-"Load .ns4b Bank..." 1013,334 136x24
+"Load Library..." 1013,334 136x24
 "Quick Setup" 1157,334 92x24
 "Power" 20,785 22x22
 "FX" 715,785 27x22
