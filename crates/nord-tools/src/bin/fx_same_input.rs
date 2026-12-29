@@ -59,15 +59,12 @@ fn program(path: &str) -> Result<ProgramDecoded, String> {
         .map_err(|e| format!("{path}: {e}"))
 }
 
-/// The options of `--fx-on`. `synth_cab` and `no_synth_cab` (the synth units' own amp cabinet, on
-/// by default) are not `full_census::fx_with` names, so they are taken here; the cabinet also
-/// needs `NS4_WAVE_TABLES`.
+/// The options of `--fx-on`. `synth_cab` (the synth units' own amp cabinet, opt-in) is not a
+/// `full_census::fx_with` name, so it is taken here; it also needs `NS4_WAVE_TABLES`.
 fn options_of(names: &str) -> Result<FirmwareOptions, String> {
-    let (cab, rest): (Vec<&str>, Vec<&str>) = names
-        .split(',')
-        .partition(|n| matches!(*n, "synth_cab" | "no_synth_cab"));
+    let (cab, rest): (Vec<&str>, Vec<&str>) = names.split(',').partition(|n| *n == "synth_cab");
     let mut fx = fx_with(&rest.join(","))?;
-    fx.synth_cab &= !cab.contains(&"no_synth_cab");
+    fx.synth_cab |= !cab.is_empty();
     Ok(FirmwareOptions {
         fx,
         ..FirmwareOptions::default()
@@ -261,12 +258,10 @@ mod tests {
     }
 
     #[test]
-    fn synth_cab_is_on_unless_turned_off_beside_other_switches() {
-        assert!(options_of("").unwrap().fx.synth_cab);
+    fn synth_cab_is_off_unless_named_beside_other_switches() {
+        assert!(!options_of("").unwrap().fx.synth_cab);
         let on = options_of("compressor_first,synth_cab").unwrap().fx;
         assert!(on.synth_cab && on.compressor_first);
-        let off = options_of("compressor_first,no_synth_cab").unwrap().fx;
-        assert!(!off.synth_cab && off.compressor_first);
         assert!(options_of("synth_cabs").is_err());
     }
 

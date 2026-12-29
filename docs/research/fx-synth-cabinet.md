@@ -134,8 +134,8 @@ NS4_LLE_FX_FIR=1 NS4_LLE_BOOT_POOLS=1 lle_golden --dir DIR --scenario pno-key --
 
 ## Implications
 
-- `FirmwareFx::synth_cab` gives the synth layers this cabinet. It needs `NS4_WAVE_TABLES`. Since [D1985](../decisions/D1985-synth-amp-cabinet-default.md) it is on by default (`--legacy-synth-cab` turns it off); without the file, audio is unchanged. Where the switch is set without the parser and no file is usable, the synth layers keep the organ and piano cabinet and `Stage4Engine::synth_cab_missing` reports it. A warning is printed once on the setup paths only; `apply_exact` (standalone, plugin) does not warn, so a host must read the query.
-- The default raises synth layers with a cabinet amp by about 6 dB. That is the firmware's level (s6); guard numbers: s8.
+- `--fx-synth-cab` (`FirmwareFx::synth_cab`, opt-in) gives the synth layers this cabinet. It needs `NS4_WAVE_TABLES`. Default audio is unchanged. Where the switch is set without the parser and no file is usable, the synth layers keep the organ and piano cabinet and `Stage4Engine::synth_cab_missing` reports it. A warning is printed once on the setup paths only; `apply_exact` (standalone, plugin) does not warn, so a host must read the query.
+- Turning it on by default raises synth layers with an amp by about 6 dB. That is the firmware's level (s6); it still needs guard numbers and the owner's approval (D22).
 - The piano units install routine A and get the organ unit's cabinet words (VERIFIED, [fx-type-map](fx-type-map.md) s10), so the organ response stands for piano layers.
 
 ## Follow-ups
@@ -145,9 +145,9 @@ NS4_LLE_FX_FIR=1 NS4_LLE_BOOT_POOLS=1 lle_golden --dir DIR --scenario pno-key --
 3. The type 6 drive sections above 8 kHz.
 4. The `2F` to `F` step in the firmware mix.
 
-## 8. Default: guard and factory renders
+## 8. What a default flip would change: guard and factory renders
 
-Checked 2026-12-28, OS v1.66, `NS4_WAVE_TABLES` set, D1985.
+Checked 2026-12-28, OS v1.66, `NS4_WAVE_TABLES` set, with the switch on by default on a branch. The switch stays opt-in ([D1985](../decisions/D1985-synth-amp-cabinet-default.md)).
 
 | Set | Result |
 |---|---|

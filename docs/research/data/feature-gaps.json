@@ -422,7 +422,7 @@
    "programs": 7,
    "uses": 10,
    "label": "Amp cabinet on synth layers: the organ unit's response",
-   "optin": "synth_cab (on with an OS file)",
+   "optin": "synth_cab",
    "ref": "docs/decisions/D1248"
   },
   {

@@ -1,13 +1,10 @@
-//! The synth cabinet switch of the shared firmware options (`FirmwareFx::synth_cab`, on by
-//! default, `--legacy-synth-cab` turns it off).
+//! The `--fx-synth-cab` switch of the shared firmware options (`FirmwareFx::synth_cab`, opt-in).
 //!
 //! The synth units' cabinet words are read from the OS update file `NS4_WAVE_TABLES` names (D128),
-//! so `--fx-synth-cab` is refused where no readable file is named, instead of reporting a cabinet
-//! that is not running. A switch set without the flag (the default, a host's options) cannot be
-//! refused:
+//! so the flag is refused where no readable file is named, instead of reporting a cabinet that is
+//! not running. A switch set without the parser (a default, a host's options) cannot be refused:
 //! the synth layers then keep the organ and piano cabinet, which
-//! [`Stage4Engine::synth_cab_missing`] reports. The setup paths also say so once on stderr when a
-//! file is named and cannot be used (no file is the normal case and prints nothing);
+//! [`Stage4Engine::synth_cab_missing`] reports. The setup paths also say so once on stderr;
 //! `apply_exact` does not (it may run on the audio thread), so a host that moves the switch that
 //! way must read the query.
 
@@ -35,17 +32,8 @@ fn fallback_notice(env: Option<&str>) -> String {
     format!("warning: {why}; the synth layers keep the organ and piano amp cabinet")
 }
 
-/// Whether a missing cabinet is worth a warning: only when an update file is named. Without one
-/// the default switch has nothing to run, which is not a fault.
-fn worth_a_warning(env: Option<&str>) -> bool {
-    env.is_some_and(|v| !v.trim().is_empty())
-}
-
 /// Prints [`fallback_notice`] once per process. Setup time only.
 fn warn(env: Option<&str>) {
-    if !worth_a_warning(env) {
-        return;
-    }
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| eprintln!("{}", fallback_notice(env)));
 }
@@ -102,18 +90,10 @@ mod tests {
     }
 
     #[test]
-    fn the_switch_is_on_by_default_and_the_flag_needs_a_usable_update_file() {
-        assert!(FirmwareOptions::default().fx.synth_cab);
-        assert!(FirmwareOptions::firmware_all().fx.synth_cab);
+    fn the_flag_is_off_by_default_and_needs_a_usable_update_file() {
+        assert!(!FirmwareOptions::default().fx.synth_cab);
+        assert!(!FirmwareOptions::firmware_all().fx.synth_cab);
         assert!(!FirmwareOptions::legacy_all().fx.synth_cab);
-        // the default and the opt-out parse without any update file
-        let opts = |a: &[&str]| FirmwareOptions::from_args_with_env(&args(a), None).unwrap();
-        assert!(opts(&[]).fx.synth_cab);
-        let off = opts(&["--legacy-synth-cab"]);
-        assert!(!off.fx.synth_cab && off.summary().contains("legacy-synth-cab"));
-        assert!(!opts(&["--legacy-fx-ports"]).fx.synth_cab);
-        assert!(!worth_a_warning(None) && !worth_a_warning(Some("  ")));
-        assert!(worth_a_warning(Some("no/such.exe")));
         let none = FirmwareOptions::from_args_with_env(&args(&[FLAG]), None).unwrap_err();
         assert!(none.contains("NS4_WAVE_TABLES"), "{none}");
         // an unreadable file is an error: from the parser (another loader may report it first) and,
@@ -126,9 +106,6 @@ mod tests {
     #[test]
     fn a_switch_without_a_cabinet_is_reported() {
         let mut e = Stage4Engine::new(48_000.0);
-        for c in e.fx_chains.iter_mut() {
-            c.firmware_fx.synth_cab = false;
-        }
         assert!(!e.synth_cab_missing(), "off");
         // the organ and piano chains never count
         e.fx_chains[0].firmware_fx.synth_cab = true;
@@ -168,10 +145,8 @@ mod tests {
         }
         let mut e = Stage4Engine::new(48_000.0);
         e.reserve_audio_stages();
-        let mut o = FirmwareOptions::default();
-        o.fx.synth_cab = false;
-        o.apply_exact(&mut e);
         assert!(e.fx_chains.iter().all(|c| c.synth_cab_taps(1).is_none()));
+        let mut o = FirmwareOptions::default();
         o.fx.synth_cab = true;
         o.apply_exact(&mut e);
         for (i, c) in e.fx_chains.iter().enumerate() {
@@ -202,7 +177,7 @@ mod tests {
             return;
         };
         let o = FirmwareOptions::from_args_with_env(&args(&[FLAG]), Some(&path)).unwrap();
-        assert!(o.fx.synth_cab);
+        assert!(o.fx.synth_cab && o.summary().contains("fx-synth-cab"));
         let mut e = Stage4Engine::new(48_000.0);
         apply(&mut e, true, Some(&path));
         for (i, c) in e.fx_chains.iter_mut().enumerate() {

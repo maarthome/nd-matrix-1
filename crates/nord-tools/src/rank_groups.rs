@@ -259,7 +259,6 @@ mod tests {
         o.fx.mod2_fw_rate = true; // flip batch 2: as above
         o.fx.mod2_unit_words = true;
         o.fx.chorus_ext40 = true; // D1913: outside the Mod 2 group, as above
-        o.fx.synth_cab = true; // the synth units' cabinet: in no group
         o
     }
 
@@ -345,7 +344,6 @@ mod tests {
                 f.fx.mod2_fw_rate = false;
                 f.fx.mod2_unit_words = false;
                 f.fx.chorus_ext40 = false;
-                f.fx.synth_cab = false;
                 f
             },
             "the refinements are subgroups, not part of the group flip"
@@ -365,7 +363,6 @@ mod tests {
                 compressor_row: false,
                 lp24: false, // a subgroup too (D188, D325): the flip from `pre()` leaves it off
                 lp24_unit_rate: false, // with `lp24` (D1761)
-                synth_cab: false, // in no group
                 mod_fx_laws: false, // a subgroup too (D380): the flip from `pre()` leaves it off
                 clean_drive: false, // a subgroup too (D1208)
                 mod_call_rate: false, // a refinement shared by Mod 1 and Mod 2 (D1314)
