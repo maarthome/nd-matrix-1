@@ -46,7 +46,7 @@ How to read the counts:
 | 28 | Amp cabinet on synth layers, To Rotary | 7, 2 | `ns4-fg21` |
 | 29 | KB Hold ignored | 3 | `ns4-khld` |
 
-Zero factory programs, but user programs can hit them: drawbar morphs (`ns4-fg15`), Extern, Aux KB, FX enable, pedal tap, Layer Scene (`ns4-fg14`).
+Zero factory programs, but user programs can hit them: drawbar morphs (`ns4-fg15`). Extern and the Aux KB switch load since `ns4-fg14`.
 
 Not counted in programs: preset references (`ns4-fg12`), `Settings.ns4t` (`ns4-fg13`), `.nsmp4` author (`ns4-fg23`) and other chunks (`ns4-fg24`), Live slots in the plugin (`ns4-fg26`).
 
@@ -61,8 +61,8 @@ Not counted in programs: preset references (`ns4-fg12`), `Settings.ns4t` (`ns4-f
 | `.ns4p`, `.ns4o` | Leslie mic distance (organ bit 119), stop preset (115..118), rotor and horn angle (99..112), stop mode (122) and current speed (123..129) `*`. The engine uses the obsolete speed at 81..82 | a | `cbin/organ_preset.rs` | 4, 3, 9, 9 |
 | `.ns4p` | Audio routing bus per program, global 294..311: decoded, applied in Per Program mode and stored ([program-recall-fields](program-recall-fields.md)) | read | `cbin/audio_routing.rs` | 126 differ from the commonest value |
 | `.ns4p` | Preset position, name hash and layer count, global 50..281: decoded ([program-preset-refs](program-preset-refs.md)), no screen shows them | c | `cbin/preset_refs.rs` | SynA 175, SynB 116, SynC 84, PnoA 65, Org 32, PnoB 27 |
-| `.ns4p`, `.ns4y` | Extern layer settings, synth layer +88..133 `*` | a | `docs/specs/synth-engine.md` | 0 |
-| `.ns4p` | Aux KB enable and curve (global 291..293), FX enable (315), pedal tap (316), pedal Layer Scene (317), Layer Scene (290) `*` | a | not read | 0 |
+| `.ns4p`, `.ns4y` | Extern layer settings, synth layer +88..134 and CC values: read and applied from programs ([program-recall-fields](program-recall-fields.md)); `.ns4y` presets do not load them | read | `cbin/program_extern.rs` | 0 |
+| `.ns4p` | Aux KB enable and curve (applied), FX enable, pedal tap, pedal Layer Scene, Layer Scene (decoded, not applied) | b | `cbin/program_panel.rs` | 0 |
 | `.ns4p`, `.ns4y` | `SmpTimbre`, LFO-type UI flags, FX section focus `*`; superseded `_obsolete` fields | a | newer fields are decoded | UI only or unused |
 | `.ns4p`, `.ns4y` | Arp rate morph (layer +182..205) | a | `cbin/synth_preset.rs` | 0 |
 | all CBIN | Header `category_id` (only a fallback mask) | b | `engine/program.rs` | all |

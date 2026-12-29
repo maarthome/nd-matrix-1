@@ -77,6 +77,7 @@ mod preset_load;
 mod program;
 mod program_export;
 mod program_export_panel;
+mod program_extern;
 mod program_fx;
 mod program_fx_export;
 mod program_globals;
@@ -344,6 +345,10 @@ pub struct Stage4Engine {
     /// A loaded program applies its KB Hold (on by default, D1678). Set with
     /// `set_program_kb_hold`.
     pub program_kb_hold: bool,
+    /// A loaded program sets Extern and Aux KB. Set with `set_program_extern`.
+    pub program_extern: bool,
+    /// The Extern layers and Aux KB the loaded program switched on.
+    program_switched_on: ([bool; 3], bool),
     /// Copy/Paste buffer; survives program changes. Control thread only.
     pub clipboard: Option<Clip>,
     /// Single-level Undo snapshot. Control thread only.
@@ -506,6 +511,8 @@ impl Stage4Engine {
             program_fx_global: false,
             program_performance: false,
             program_kb_hold: true,
+            program_extern: true,
+            program_switched_on: Default::default(),
             clipboard: None,
             undo: undo::UndoSlot::default(),
             undo_hint: UndoHint::default(),

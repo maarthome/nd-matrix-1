@@ -28,6 +28,10 @@ pub struct ProgramState {
     pub(super) kb_zone: [u8; 7],
     /// Per Program output bus of each source (`OutputRouting::bus`).
     pub(super) program_bus: [u8; 7],
+    pub(super) extern_layers: [ExternLayer; 3],
+    pub(super) extern_velocity: [AuxVelocityCurve; 3],
+    pub(super) extern_devices: [ExternDevices; 3],
+    pub(super) aux_kb: AuxKb,
     pub(super) split_active: [bool; 3],
     pub(super) transpose: i8,
     pub(super) stored_transpose: i8,
@@ -141,6 +145,10 @@ impl Stage4Engine {
             split_router: self.split_router,
             kb_zone: self.routing.kb_zone,
             program_bus: self.output_routing.bus,
+            extern_layers: self.extern_out.layers,
+            extern_velocity: self.extern_menu.velocity,
+            extern_devices: self.extern_menu.devices,
+            aux_kb: self.aux_kb,
             split_active: self.routing.split_active,
             transpose: self.transpose,
             stored_transpose: self.stored_transpose,
@@ -154,10 +162,34 @@ impl Stage4Engine {
         })
     }
 
+    /// Exchanges the Extern settings and the Aux KB switch and curve with `s`: moves only, so
+    /// `swap_state` may call it in the audio callback. The Extern channel (a MIDI menu setting)
+    /// and the Aux channel and layers (programs do not decode them) stay.
+    pub(super) fn swap_program_extern(&mut self, s: &mut ProgramState) {
+        for i in 0..3 {
+            let live = self.extern_out.layers[i];
+            let stored = s.extern_layers[i];
+            // releases the sounding notes of a layer that changes mode
+            if live.enabled != stored.enabled {
+                self.set_layer_extern(i, stored.enabled);
+            }
+            self.extern_out.layers[i] = ExternLayer {
+                channel: live.channel,
+                ..stored
+            };
+            s.extern_layers[i] = live;
+        }
+        std::mem::swap(&mut self.extern_menu.velocity, &mut s.extern_velocity);
+        std::mem::swap(&mut self.extern_menu.devices, &mut s.extern_devices);
+        std::mem::swap(&mut self.aux_kb.enabled, &mut s.aux_kb.enabled);
+        std::mem::swap(&mut self.aux_kb.curve, &mut s.aux_kb.curve);
+    }
+
     /// Replaces the panel state with `state` (moves the layers in; no clone). Held notes keep
     /// their hold counts, so later note-offs stay balanced.
     pub fn apply_state(&mut self, state: Box<ProgramState>) {
         let mut s = *state;
+        self.swap_program_extern(&mut s);
         // Run options are not program state: the stored layers take over the current ones.
         s.organ_a.exchange_run_switches(&mut self.organ_a);
         s.organ_b.exchange_run_switches(&mut self.organ_b);

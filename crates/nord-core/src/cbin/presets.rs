@@ -337,6 +337,14 @@ pub struct GlobalProgramDecoded {
     /// keeps the stored bits.
     #[serde(default)]
     pub audio_bus: Option<super::audio_routing::ProgramBuses>,
+    /// Extern settings of the Synth layers (see [`super::program_extern`]); `None` as
+    /// [`Self::audio_bus`].
+    #[serde(default)]
+    pub extern_layers: Option<[super::program_extern::ExternProgram; 3]>,
+    /// Layer Scene, Aux KB, FX enable and pedal switches (see [`super::program_panel`]); `None`
+    /// as [`Self::audio_bus`].
+    #[serde(default)]
+    pub panel: Option<super::program_panel::PanelProgram>,
     #[serde(skip)]
     raw_payload: Vec<u8>,
 }
@@ -368,6 +376,8 @@ impl Default for GlobalProgramDecoded {
             layer_focus: Default::default(),
             preset_refs: None,
             audio_bus: Some(Default::default()),
+            extern_layers: Some(Default::default()),
+            panel: Some(Default::default()),
             raw_payload: Vec::new(),
         }
     }
@@ -393,6 +403,8 @@ impl PartialEq for GlobalProgramDecoded {
             && self.layer_focus == other.layer_focus
             && self.preset_refs == other.preset_refs
             && self.audio_bus == other.audio_bus
+            && self.extern_layers == other.extern_layers
+            && self.panel == other.panel
     }
 }
 
@@ -463,6 +475,8 @@ impl GlobalProgramDecoded {
             layer_focus: Default::default(),
             preset_refs: None,
             audio_bus: None,
+            extern_layers: None,
+            panel: None,
             raw_payload: slice[..Self::PAYLOAD_LEN].to_vec(),
         })
     }
@@ -496,6 +510,20 @@ impl GlobalProgramDecoded {
                 if value >> width != 0 {
                     return Err(CbinError::BitstreamError(format!(
                         "output bus {value} does not fit {width} bits"
+                    )));
+                }
+                w.set_bit_pos(bit)?;
+                w.write_bits(u32::from(value), width)?;
+            }
+        }
+
+        if let Some(panel) = self.panel {
+            for ((bit, width), value) in
+                super::program_panel::FIELDS.into_iter().zip(panel.values())
+            {
+                if value >> width != 0 {
+                    return Err(CbinError::BitstreamError(format!(
+                        "panel setting {value} does not fit {width} bits"
                     )));
                 }
                 w.set_bit_pos(bit)?;
@@ -600,6 +628,10 @@ impl ProgramDecoded {
         global.layer_focus = super::layer_focus::LayerFocus::read(&cbin.payload)?;
         global.preset_refs = Some(super::preset_refs::PresetRefs::read(&cbin.payload)?);
         global.audio_bus = Some(super::audio_routing::ProgramBuses::read(&cbin.payload)?);
+        global.extern_layers = Some(super::program_extern::ExternProgram::read_layers(
+            &cbin.payload,
+        )?);
+        global.panel = Some(super::program_panel::PanelProgram::read(&cbin.payload)?);
         global.performance = super::program_perf::PerformanceFlags::read(&cbin.payload)?;
 
         let bank_letter = (b'A' + (cbin.header.bank_index as u8).min(7)) as char;
