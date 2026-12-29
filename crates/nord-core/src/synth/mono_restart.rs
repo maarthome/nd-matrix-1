@@ -73,7 +73,12 @@ mod tests {
                 let f: Vec<&str> = l.split(',').collect();
                 (f[0], f[1], f[2]) == (mode, case, tick)
             });
-            row.expect("row").split(',').nth(column).unwrap().parse().unwrap()
+            row.expect("row")
+                .split(',')
+                .nth(column)
+                .unwrap()
+                .parse()
+                .unwrap()
         };
         for osc in ["fm", "wave"] {
             let (single, overlap) = (format!("{osc}-single"), format!("{osc}-overlap"));
