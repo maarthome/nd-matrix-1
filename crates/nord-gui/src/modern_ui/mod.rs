@@ -434,7 +434,7 @@ mod tests {
     }
 
     #[test]
-    fn a_request_without_a_backup_reports_the_error() {
+    fn a_request_without_a_library_reports_the_error() {
         let ctx = egui::Context::default();
         let (audio, _rx) = AudioHandle::new();
         let mut state = Stage4PanelState::default();
@@ -444,7 +444,7 @@ mod tests {
         load_requested_live_slots(&ctx, &mut state, &mut modern, &audio, &mut library);
         assert_eq!(
             modern.active_toast(0.0),
-            Some("Error: Open a .ns4b backup first")
+            Some("Error: Open a sound library first")
         );
     }
 
@@ -460,7 +460,7 @@ mod tests {
         assert!(!modern.backup_settings_requested);
         assert_eq!(
             modern.active_toast(0.0),
-            Some("Error: Open a .ns4b backup first")
+            Some("Error: Open a sound library first")
         );
         assert_eq!(rx.try_iter().count(), 0);
     }

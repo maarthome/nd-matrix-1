@@ -104,11 +104,11 @@ pub(super) fn apply_settings(
 impl BackupLibraryState {
     /// The settings stored in the open backup.
     fn backup_settings(&self) -> Result<SettingsDecoded, String> {
-        let archive = self.archive.as_ref().ok_or("Open a .ns4b backup first")?;
+        let archive = self.archive.as_ref().ok_or("Open a sound library first")?;
         let path = self
             .backup_path
             .as_ref()
-            .ok_or("Open a .ns4b backup first")?;
+            .ok_or("Open a sound library first")?;
         let name = archive
             .entries_with_ext(".ns4t")
             .first()
