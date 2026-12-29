@@ -25,7 +25,7 @@ All dB figures are native against the LLE, not against hardware, unless said oth
 | 11 | 16, 27 | Real time: B3 Bass and Farfisa stages; LLE as a live engine | d, f | 6; LLE NO-GO | Fast Bass at 0.81 ms paced is accepted (D1489, owner 2026-12-25: no new thread, no added latency). Exact Bass and one core still over; Phase 8 gates. 2026-12-27: what keeps each path opt-in, with block times and instruction counts (not for exact Bass or `organ-b3-exact`), in [organ-leslie-budget-2026-12-27](organ-leslie-budget-2026-12-27.md) |
 | 12 | 4, 5, 11 | Aux KB / Extern velocity curves; mouse velocity | b, e, f | no factory size | `--firmware-velocity-curves`; D084 is `proposed` |
 
-Also open, not sized: delay feedback effects (`ENS`, `VIBE`, `CHOR`, `SPACE` default since D1592, `FLAM` opt-in until OQ92; a hardware note would confirm that the dry note is processed, and the delay's feedback all-pass words per type are not ported, a, e).
+Also open, not sized: delay feedback effects (`ENS`, `VIBE`, `CHOR`, `SPACE` default since D1592, `FLAM` since D1993; a hardware note would confirm that the dry note is processed, e). The delay words per effect type (feedback all-pass corners, `FLAM` left feedback) are ported opt-in, `--fx-delay-fb-type-words` ([fx-delay-fb-type-words](fx-delay-fb-type-words.md), b).
 
 Not ported outside the audio engine: MIDI and menu gaps (`ns4-m1dv`, in progress). Host parameters for synth, organ and piano (`ns4-4w9l`, `ns4-h7he`) and the Clav rocker in the Modern UI (`ns4-r0ck`) are done.
 
@@ -126,7 +126,7 @@ One switch at a time against the like-for-like run, with the OS update file name
 | `--synth-filter-drive` | 79 | 32 | 26 | 10.4 | default since D1595 |
 | `--firmware-piano-shaped-release` | 33 | 6 | 1 | 10.0 | opt-in |
 | `--fx-synth-cab` | 7 | 6 | 1 | 6.2 | opt-in |
-| `--fx-delay-fb-flam` | 6 | 3 | 2 | 1.9 | opt-in (OQ92) |
+| `--fx-delay-fb-flam` | 6 | 3 | 2 | 1.9 | default since D1993 |
 | `--synth-unison-sync` | 0 | 0 | 0 | 0 | opt-in |
 | `--synth-p verified` | 99 | 28 | 42 | -0.9 | diagnostic |
 | `--legacy-piano-fx1` | 81 | 9 | 63 | -97.6 | opt-out of D1486: the default is right |
