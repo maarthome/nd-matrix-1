@@ -44,9 +44,10 @@ The descriptors name memory, not the far end of a wire. The pairs below match by
 | SMP `SPORT0A` 20 | FX `SPORT3B`, 40 words over both cores (two SMP blocks, 1 data pin) | EMPIRICAL (s6 of the same note) |
 | PNO `SPORT0A` 40 and ORG `SPORT0A` 16 + 24 (`DM(0xB0050)` / `0xC0050`) | SY1SY2 `SPORT3A` (32 + 8 = 40) and `SPORT3B` (16 + 24 = 40) (1 data pin each) | VERIFIED split and pitch-word producer ([sy-pitch-sport3](sy-pitch-sport3.md)); corrects an earlier word-count-only guess that paired these with FX `SPORT0B` |
 | FX `SPORT2B` 20 + 20 (`DM(0xC01A8)` / `0xB0028`, 1 data pin `PB11`) | PNO `SPORT2A` core 1 `DM(0xB0078)` 40 (To Rotary, 1 data pin `PB15`); ORG `SPORT3B` `DM(0xB00C8)` 20 + 20 (1 data pin `PB11`) | PNO: EMPIRICAL ([lle-piano-to-rotary](lle-piano-to-rotary.md), pc `0x12593A` adds `k` and `k+20`); ORG: ASSUMED pairing (count and pin width match; bounded on `Rotor Clav`, s4) |
-| Unknown (unpaired) | FX `SPORT0B`, 19 + 21 + 19 + 21 = 80 (2 data pins `PB05`/`PB03`) | VERIFIED not read by FX core 1 or 2 code ([sample-sy-slots](sample-sy-slots.md):80); far end open (OQ105) |
+| FX `SPORT3A` TX (`DM(0xC0180)` / `0xB0000`, 8 + 12 = 20 per slot, 1 data pin `PB04`) | ARM EDMA / PRU0 delay memory rings (`0xC1C00000`, `0xC1E00000`) | VERIFIED ([lle-pru-delay](lle-pru-delay.md) s1: PRU0 delay lines out, two 20-word slots per pass) |
+| ARM EDMA / PRU0 delay taps (38 words) | FX `SPORT0B` RX (`DM(0xC0270)` / `0xC0298`, 19 + 21 = 40 per slot, 2 data pins `PB05`/`PB03`) | VERIFIED ([lle-pru-delay](lle-pru-delay.md) s1: PRU0 delay taps in; core 1's 19 words match exactly) |
 
-The DAC ring is FX core 1 `SPORT0A`, `DM(0xC0430)` / `DM(0xC0440)`, 16 words (VERIFIED descriptors; that it feeds the converter is D482's reading). FX `SPORT3A` also transmits (8 words of core 1 and 12 of core 2 per half); its far end is not identified.
+The DAC ring is FX core 1 `SPORT0A`, `DM(0xC0430)` / `DM(0xC0440)`, 16 words (VERIFIED descriptors; that it feeds the converter is D482's reading). Every SPORT on FX, PNO and ORG is now paired.
 
 FX core 1 to core 2 needs no SPORT: the FX receive rings write core 2's memory directly.
 
@@ -71,7 +72,20 @@ Both ranges of the stub are therefore shorter than the DMA blocks and cover only
 | `pno1` / `pno2` / `fx1` / `fx2` digests | unchanged | unchanged |
 | `org1` DM digest | `6ccb010758ab9e6a` | `50e51ea6d885c5e4` (buffer sits in hashed range) |
 
-So for a piano To Rotary layer with no active synth layer on `ORG`, the missing `ORG SPORT3B` feed has zero effect on audio. A program with both a To Rotary layer and an active `ORG` synth voice is not bounded.
+So for a piano To Rotary layer with no active synth layer on `ORG`, the missing `ORG SPORT3B` feed has zero effect on audio.
+
+**Bound with active `ORG` synth voices (2026-12-29, EMPIRICAL).** `12dB Sweep` (Bank A, 36-note chord notes 36..71 at tick 2,000, 6,000 ticks, `--fx-routing firmware --fx-reverb off --keep-boot-ports --volume 127`, no SY/SMP), comparing baseline (`0`) against a temporary hook writing `0x3F400000` (`0.75f`, matching the `Rotor Clav` `fx1:0xc01a8` peak) into `org1`/`org2` `DM(0xB00C8)`/`0xC00C8`:
+
+| Signal | Baseline (`0`) | Injected (`0.75f`) | Delta |
+|---|---:|---:|---:|
+| `org1` block 0 peak to FX1 | `1.254096` | `0.725343` | -4.76 dB |
+| `org2` block 1 peak to FX1 | `1.842534` | `1.090712` | -4.55 dB |
+| `pno2` block 2 peak to FX1 | `2.041452` | `2.041452` | 0.00 dB |
+| `host` peak | `0.272603` | `0.210541` | -2.24 dB |
+| `host` rms | `0.060208` | `0.042921` | -2.94 dB |
+| `host` digest | `38af5c53adcdf661` | `a3009c2aac11fa25` | changed |
+
+So `DM(0xB00C8)` is **live** when `ORG` voices are active: the missing `ORG SPORT3B` feed matters for a program that combines a To Rotary layer with active `ORG` synth voices. Carrying `FX SPORT2B` into `ORG SPORT3B` (and checking what the `ORG` routine reads at `DM(0, I2)` and `DM(6, I2)`) remains open.
 
 ## 5. Not settled
 
@@ -217,4 +231,5 @@ Every 80-word/half ring uses two data pins (40 words/pin/half = 2 TDM frames of 
 
 1. ~~Decode the DAI registers of the 2157x images~~ done 2026-12-29 from CCES 2.12.1 headers (section 6.1).
 2. ~~Trace which half each pass reads, to fix the hop latency~~ done 2026-12-27 ([dsp-pass-phase](dsp-pass-phase.md)).
-3. Identify the far end of FX `SPORT3A` and FX `SPORT0B` (OQ105), and the PCB nets tying FX `PCG0` outputs to the chips' clock/FS inputs.
+3. Confirm the PCB nets tying FX `PCG0` outputs to the chips' clock/FS inputs and which ORG strip core goes to FX `SPORT1A` vs `1B` (OQ105). (FX `SPORT3A` and `SPORT0B` are already proven as the PRU0 delay lines out and taps in, `lle-pru-delay.md` s1.)
+4. Carry `FX SPORT2B` into `ORG SPORT3B` (`DM(0xB00C8)`) in the engine and inspect the `ORG` routine that reads it, since it moves active `ORG` synth voices by up to -2.94 dB RMS (-4.76 dB on `org1`) at `0.75f`.
