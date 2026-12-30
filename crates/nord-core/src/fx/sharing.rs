@@ -29,6 +29,7 @@ impl LayerFxChain {
         self.delay_feedback_knob = src.delay_feedback_knob;
         self.delay_mix = src.delay_mix;
         self.delay_rate_raw = src.delay_rate_raw;
+        self.delay_time_pending = src.delay_time_pending;
         self.morph.delay_mix = src.morph.delay_mix;
         self.morph.delay_feedback = src.morph.delay_feedback;
         self.morph.delay_rate = src.morph.delay_rate;
@@ -44,6 +45,7 @@ impl LayerFxChain {
         self.firmware_fx.reverb = src.firmware_fx.reverb;
         self.firmware_fx.reverb_sharc_bounds = src.firmware_fx.reverb_sharc_bounds;
         self.firmware_fx.reverb_ring_words = src.firmware_fx.reverb_ring_words;
+        self.firmware_fx.reverb_f32 = src.firmware_fx.reverb_f32;
         self.firmware_fx.spring_color = src.firmware_fx.spring_color;
         self.morph.reverb_amount = src.morph.reverb_amount;
     }

@@ -7,10 +7,11 @@
 //! the record in order and goes `Active`. A later `attach` (another output device, so a new engine)
 //! sends the last firmware switches again.
 
-use super::ProgramControl;
-use crate::audio::AudioCommand;
+use super::{EngineMenus, ProgramControl};
+use crate::audio::{AudioCommand, ProgramEdit};
 use crossbeam_channel::{Receiver, Sender};
 use nord_core::midi::MidiEvent;
+use nord_core::morph::LayerId;
 use nord_core::render_opts::FirmwareOptions;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -31,6 +32,8 @@ pub struct ControlLink {
     firmware: Mutex<Option<FirmwareOptions>>,
     /// The last Extern arpeggiator setting sent (`AudioCommand::ExternArp`).
     extern_arp: AtomicBool,
+    /// The last SOLO monitor the audio queue took (`ProgramEdit::LayerMonitor`).
+    layer_monitor: Mutex<Option<LayerId>>,
 }
 
 impl Default for ControlLink {
@@ -46,6 +49,7 @@ impl ControlLink {
             state: Mutex::new(State::Waiting(Vec::new())),
             firmware: Mutex::new(None),
             extern_arp: AtomicBool::new(false),
+            layer_monitor: Mutex::new(None),
         }
     }
 
@@ -57,10 +61,28 @@ impl ControlLink {
         self.firmware.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    /// The per-program menu settings of the shadow engine, which follows program loads, recalls,
+    /// Undo, Redo and Paste; `None` until the audio thread attached.
+    pub fn engine_menus(&self) -> Option<EngineMenus> {
+        match &*self.lock() {
+            State::Active(control) => Some(EngineMenus::of(control.shadow())),
+            State::Waiting(_) => None,
+        }
+    }
+
     /// The Extern arpeggiator setting a newly built engine has to take over: the `AudioHandle`
     /// sends it only when it changes.
     pub fn extern_arp(&self) -> bool {
         self.extern_arp.load(Ordering::Relaxed)
+    }
+
+    /// The SOLO monitor a newly built engine has to take over: the UI sends it only when it
+    /// changes.
+    pub fn layer_monitor(&self) -> Option<LayerId> {
+        *self
+            .layer_monitor
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Called by the audio thread once the sample rate is known, before the stream starts. A second
@@ -118,7 +140,11 @@ impl ControlLink {
         if let AudioCommand::SetFirmwareOptions(opts) = &cmd {
             *self.firmware() = Some(*opts);
         }
-        match &mut *state {
+        let monitor = match &cmd {
+            AudioCommand::Program(ProgramEdit::LayerMonitor(layer)) => Some(*layer),
+            _ => None,
+        };
+        let sent = match &mut *state {
             State::Active(control) => match control.dispatch(cmd) {
                 Some(forward) => to_audio.try_send(forward).is_ok(),
                 None => true,
@@ -130,7 +156,15 @@ impl ControlLink {
                 }
                 deferred || to_audio.try_send(cmd).is_ok()
             }
+        };
+        // A refused command is sent again by the UI: only what was taken counts.
+        if let (true, Some(layer)) = (sent, monitor) {
+            *self
+                .layer_monitor
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner) = layer;
         }
+        sent
     }
 
     /// Mirrors a MIDI event onto the shadow (called by `AudioHandle::send_midi`).
@@ -179,6 +213,16 @@ mod tests {
         let link = ControlLink::default();
         assert!(!link.is_active());
         assert_eq!(link.undo_status(), (None, None));
+    }
+
+    #[test]
+    fn only_a_solo_monitor_the_queue_took_is_kept_for_a_new_engine() {
+        let link = ControlLink::new();
+        let (tx, _rx) = crossbeam_channel::bounded(1);
+        let solo = |layer| AudioCommand::Program(ProgramEdit::LayerMonitor(layer));
+        assert!(link.send(solo(Some(LayerId::PianoB)), &tx));
+        assert!(!link.send(solo(None), &tx), "the queue is full");
+        assert_eq!(link.layer_monitor(), Some(LayerId::PianoB));
     }
 
     #[test]

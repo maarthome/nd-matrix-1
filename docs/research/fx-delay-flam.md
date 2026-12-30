@@ -52,15 +52,15 @@ Both records name the delay's buffer, so the stage takes dry plus repeats: the *
 
 Opt-in `FirmwareFx::delay_fb_flam` (`--fx-delay-fb-flam`), `fx/fw_delay_flam.rs`: a short float line on the first channel of the delay output, the delays of the layer's unit (synth or piano) scaled to the host rate. The engine's own `FLAM` offsets the right channel of the repeats by 20 ms (40 ms), inside the loop (ASSUMED). Factory use: `FLAM` 7 programs, variation 4 ([data/fx-usage-census.csv](data/fx-usage-census.csv)).
 
-Limits: organ layers keep the engine path; the delay's feedback all-pass words are not ported.
+Limits: organ layers keep the engine path; the delay words that change with the type are opt-in ([fx-delay-fb-type-words](fx-delay-fb-type-words.md)).
 
 ## Default
 
-Stays opt-in (D1592): which channel is the left one is `ASSUMED`, and the manual names other times and the other channel (OQ92).
+On by default since [D1993](../decisions/D1993-delay-flam-firmware-stage-default.md) (`--legacy-delay-fb-flam`). The first channel of the bus layout is the left one (`[L0 R0 L1 R1]`, [lle-fx-stage-install](lle-fx-stage-install.md)); the manual names other times and the other channel (OQ92). Measurements: [fx-delay-switch-compare](fx-delay-switch-compare.md).
 
 ## Implications
 
-- The port follows the firmware as emulated. It stays opt-in (D1592) until the recording of OQ92, which would also test the frame packing that [fx-delay-space](fx-delay-space.md) relies on.
+- The port follows the firmware as emulated. The recording of OQ92 would confirm it, and would also test the frame packing that [fx-delay-space](fx-delay-space.md) relies on.
 
 ## Follow-ups
 

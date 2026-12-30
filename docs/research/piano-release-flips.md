@@ -79,9 +79,13 @@ The guard (`tools/synth_validate.py`) renders synth clips, so the two piano swit
 
 ## Implications
 
-- The key-up row of section 2 is reversed: opt-in again since [D1760](../decisions/D1760-piano-key-up-level-is-opt-in-again.md) ([piano-keyup-release-swell](piano-keyup-release-swell.md)).
+- The key-up row of section 2 holds again: D1760 made it opt-in for a time, and [D1912](../decisions/D1912-piano-key-up-follows-the-smp-level-meter.md) made it the default again ([piano-keyup-release-swell](piano-keyup-release-swell.md)).
 - The piano tail now agrees with the LLE on most piano programs without a switch.
 - Nothing here was compared with a recording of the instrument.
+
+## 7. Measured again with the live key-up
+
+2026-12-29: release time, shaped release, Unison, attack and level against the LLE in [piano-release-lle-2026-12](piano-release-lle-2026-12.md). It replaces the shaped release row of section 2 as evidence. No default changed.
 
 ## Follow-ups
 

@@ -14,10 +14,12 @@
 //! are not mirrored: they send no step, only `PatternOn`.
 
 use super::layer_views::{OrganView, PianoView};
+use super::program_mirror_panel::{mirror_stored_menus, show_engine_menus};
 use super::state::ModernUiState;
 use super::synth_tabs::SynthTabs;
 use super::synth_view::SynthView;
 use super::zones::Section;
+use crate::audio::control::EngineMenus;
 
 const SECTIONS: [Section; 3] = [Section::Organ, Section::Piano, Section::Synth];
 use crate::panel::Stage4PanelState;
@@ -26,6 +28,22 @@ use nord_core::morph::LayerId;
 use nord_core::synth::SynthOscMode;
 
 impl ModernUiState {
+    /// Keeps the menus and the Extern row on the engine when they change without a program load:
+    /// a Live or stored recall, Undo, Redo or Paste. `engine` is the control thread's view (`None`
+    /// in the plugin, whose menus read the host parameters).
+    pub fn follow_engine_menus(
+        &mut self,
+        state: &mut Stage4PanelState,
+        engine: Option<EngineMenus>,
+    ) {
+        let Some(engine) = engine else {
+            return;
+        };
+        if self.seen_menus.replace(engine) != Some(engine) {
+            show_engine_menus(state, &engine);
+        }
+    }
+
     /// Mirrors the program stored by `Stage4PanelState::apply_program` once per load, then the
     /// Synth B / C sample picks (`synth_sample_picks`).
     ///
@@ -38,6 +56,15 @@ impl ModernUiState {
         if let Some((preset, single)) = state.pending_preset.take() {
             self.keep_views(state);
             self.mirror_preset(state, &preset, single);
+        }
+        // A sample preset switches the filter Off (manual p.29).
+        for (layer, off) in state.synth_sample_bypass.iter_mut().enumerate() {
+            if std::mem::take(off) {
+                match layer {
+                    0 => self.synth_filter.on = false,
+                    n => self.synth_view[n - 1].tabs.filter.on = false,
+                }
+            }
         }
         // Last: a sample picked since the load switched its layer to Sample mode.
         for (view, picked) in self
@@ -123,12 +150,19 @@ impl ModernUiState {
                 state.scene_other = shown;
             }
             self.scene_seen = Some(layer_mask(state));
+            self.kb.forget_press();
             self.load_focus(prog.layer_focus(self.scene_ii));
             self.focus_other = prog.layer_focus(!self.scene_ii);
             self.mirror_program(&prog, state.sync_knobs_on_program_load);
+            mirror_stored_menus(state, &prog);
             if state.program_performance || state.program_kb_hold {
                 // the Hold chip keeps its own flag
                 self.synth_kb_hold = prog.global.performance.kb_hold;
+                let follows = prog.global.performance.synth_hold_layer;
+                self.synth_arp.hold_exclude = !follows[0];
+                for (view, follows) in self.synth_view.iter_mut().zip(&follows[1..]) {
+                    view.tabs.arp.hold_exclude = !follows;
+                }
             }
         }
     }
@@ -414,10 +448,8 @@ mod tests {
         assert!((m.lfo_amt - 0.6).abs() < 1e-6);
         assert!(m.lfo_sync && m.mod_to_pitch && m.arp_run && m.arp_kb_sync && !m.arp_mst_clk);
         assert!((m.osc_env_amt + 0.4).abs() < 1e-6);
-        assert!(
-            (m.mod_atk - 0.25).abs() < 1e-6 && m.mod_dec == 1.0,
-            "decay clamps to 1"
-        );
+        assert!((m.mod_atk - 0.25).abs() < 1e-6);
+        assert_eq!(m.mod_dec, 2.5, "the stored time, past 1 s");
         assert_eq!(m.arp_range_oct, 4);
         assert_eq!((m.synth_vibrato_idx, m.synth_priority_idx), (2, 2));
     }
@@ -489,5 +521,19 @@ mod tests {
         s.apply_program(&program());
         m.sync_program(&mut s);
         assert_eq!(m.bpm, 93.0, "a new load is");
+    }
+
+    #[test]
+    fn a_sample_preset_turns_the_filter_chip_of_its_layer_off() {
+        let mut m = ModernUiState::new(false);
+        let mut state = Stage4PanelState {
+            synth_sample_bypass: [true, false, true],
+            ..Default::default()
+        };
+        m.sync_program(&mut state);
+        assert!(!m.synth_filter.on);
+        assert!(m.synth_view[0].tabs.filter.on);
+        assert!(!m.synth_view[1].tabs.filter.on);
+        assert_eq!(state.synth_sample_bypass, [false; 3]);
     }
 }

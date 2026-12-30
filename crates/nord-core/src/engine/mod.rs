@@ -36,6 +36,7 @@ pub use pedals::{
 };
 pub use pstick::{PSTICK_DEFAULT_RANGE, PSTICK_MAX_RANGE, PSTICK_MIN_RANGE, PSTICK_RANGE_LIST};
 
+mod appendix_cc;
 mod aux_kb;
 mod block;
 mod channel_mode;
@@ -45,6 +46,7 @@ pub mod control_laws;
 mod extern_arp;
 mod extern_menu;
 mod extern_out;
+mod firmware_cc;
 mod foot_switch;
 mod fw_touch_positions;
 pub mod fw_velocity_curves;
@@ -53,17 +55,21 @@ mod generate;
 mod handoff;
 mod host_requests;
 mod layer_init;
+mod layer_monitor;
 mod live_slots;
 mod midi_dispatch;
 mod midi_menu;
 mod midi_nrpn;
 mod midi_out;
 pub use block::{FxJob, BLOCK_MAX};
+mod knob_edit;
 mod mix;
 mod morph_clip;
 mod organ_modes;
+mod organ_morph;
 mod organ_trigger;
 mod output_routing;
+mod panel_store;
 mod pedal_assign;
 mod pedal_jack;
 mod pedal_panel;
@@ -73,6 +79,7 @@ mod preset_load;
 mod program;
 mod program_export;
 mod program_export_panel;
+mod program_extern;
 mod program_fx;
 mod program_fx_export;
 mod program_globals;
@@ -101,9 +108,13 @@ mod tests_firmware_morph;
 #[cfg(test)]
 mod tests_firmware_routing;
 #[cfg(test)]
+mod tests_manual_intro;
+#[cfg(test)]
 mod tests_midix;
 #[cfg(test)]
 mod tests_mod2_default;
+#[cfg(test)]
+mod tests_overview;
 #[cfg(test)]
 mod tests_pedal_mono;
 #[cfg(test)]
@@ -217,6 +228,9 @@ pub struct Stage4Engine {
     /// Checked by `tests::pitch_law_matches_every_oracle_row`.
     pub synth_osc_env_morph: bool,
     pub morph_controllers: MorphControllers,
+    /// Opt-in (`--organ-drawbar-morph`, D1919): play the program's Morph depths on the organ
+    /// drawbars (`engine/organ_morph.rs`).
+    pub organ_drawbar_morph: bool,
     pub scene: LayerSceneState,
     pub split_router: KeybedSplitRouter,
     /// Opt-in firmware layer routing mode (default `Off`) and the routing facts of the applied program.
@@ -287,6 +301,13 @@ pub struct Stage4Engine {
     program_gain: f32,
     /// Master volume gain as applied, smoothed toward the pedal / MIDI Volume value.
     volume_smoother: volume_smooth::VolumeSmoother,
+    /// Layer SOLO ([`Self::set_layer_monitor`]).
+    layer_monitor: layer_monitor::LayerMonitor,
+    /// CC10 stereo balance, `64` = centre (`firmware_cc.rs`).
+    midi_pan: u8,
+    pan_smoother: [volume_smooth::VolumeSmoother; 2],
+    /// Default on (D1836): the controllers of `firmware_cc.rs`; `--legacy-midi-cc` ignores them.
+    pub firmware_midi_cc: bool,
     /// Synth layer faders follow `(v / 127)^2` like the piano and organ layers. VERIFIED: the synth
     /// layer level handler `0xC011BB48` (ids `0xA4..0xA6`) run in the ARM harness stores
     /// `(v / 127)^2` (`-0.05` at 0) for v = 0..127, checked by `tools/arm_layer_level.py`
@@ -312,15 +333,26 @@ pub struct Stage4Engine {
     /// the firmware default (on) when no program is loaded. On by default since D1314;
     /// `--legacy-synth-sustain-pedal` keeps them released.
     pub synth_sustain_program: bool,
+    /// Opt-in (`--firmware-appendix-cc`, D1877): the Appendix II controllers of
+    /// [`appendix_cc`].
+    pub appendix_midi_cc: bool,
+    /// Coarse and fine tune as the controllers set them (`appendix_cc/tune.rs`).
+    appendix_tune: appendix_cc::TuneParts,
     /// Opt-in (`--program-fx-global`): a loaded program sets [`Stage4Engine::fx_sharing`] from its
     /// GLOBAL effect flags (`cbin::program_flags`). Set with `set_program_fx_global`.
     pub program_fx_global: bool,
+    /// The loaded program's panel settings, for STORE (`panel_store.rs`).
+    panel_baseline: panel_store::PanelBaseline,
     /// Opt-in (`--program-performance`): a loaded program sets the pitch stick routing and Synth
     /// ranges and the Synth KB Hold (`cbin::program_perf`). Set with `set_program_performance`.
     pub program_performance: bool,
     /// A loaded program applies its KB Hold (on by default, D1678). Set with
     /// `set_program_kb_hold`.
     pub program_kb_hold: bool,
+    /// A loaded program sets Extern and Aux KB. Set with `set_program_extern`.
+    pub program_extern: bool,
+    /// The Extern layers and Aux KB the loaded program switched on.
+    program_switched_on: ([bool; 3], bool),
     /// Copy/Paste buffer; survives program changes. Control thread only.
     pub clipboard: Option<Clip>,
     /// Single-level Undo snapshot. Control thread only.
@@ -402,7 +434,7 @@ impl Stage4Engine {
         // not real-time safe, allocating the boxed layers below).
         crate::synth::prepare_fm();
         let fs = sample_rate.max(8000.0);
-        Self {
+        let mut engine = Self {
             sample_rate: fs,
             organ_a: heap(|| engine_organ(fs)),
             organ_b: heap(|| engine_organ(fs)),
@@ -429,6 +461,7 @@ impl Stage4Engine {
             firmware_morph: true,
             synth_osc_env_morph: true,
             morph_controllers: MorphControllers::default(),
+            organ_drawbar_morph: false,
             scene: LayerSceneState::default(),
             split_router: KeybedSplitRouter::default(),
             firmware_routing: FirmwareRouting::default(),
@@ -466,6 +499,10 @@ impl Stage4Engine {
             synth_channels: voice_channels::NO_CHANNELS,
             program_gain: 1.0,
             volume_smoother: volume_smooth::VolumeSmoother::new(fs),
+            layer_monitor: layer_monitor::LayerMonitor::new(fs),
+            midi_pan: firmware_cc::PAN_CENTRE,
+            pan_smoother: [volume_smooth::VolumeSmoother::new(fs); 2],
+            firmware_midi_cc: true,
             synth_layer_law: true,
             firmware_piano_fx1: true,
             piano_fx1_front: false,
@@ -473,16 +510,24 @@ impl Stage4Engine {
             organ_octave_limit: true,
             piano_octave_limit: true,
             synth_sustain_program: true,
+            appendix_midi_cc: false,
+            appendix_tune: Default::default(),
             program_fx_global: false,
+            panel_baseline: Default::default(),
             program_performance: false,
             program_kb_hold: true,
+            program_extern: true,
+            program_switched_on: Default::default(),
             clipboard: None,
             undo: undo::UndoSlot::default(),
             undo_hint: UndoHint::default(),
             retire_overflow: 0,
             midi_in_count: 0,
             telemetry_out: TelemetrySink::default(),
-        }
+        };
+        // A STORE before any load compares the panel with how it started.
+        engine.panel_baseline.shown = engine.panel_values();
+        engine
     }
 
     /// The organ layers and the `TO ROTARY` bus (in that order), each with the slot that parks its
@@ -513,7 +558,6 @@ impl Stage4Engine {
 
     /// Per-block control work shared by `process_block` and `process_block_multi`.
     pub(super) fn begin_block(&mut self) {
-        self.extern_sync_volume();
         self.apply_fx_sharing();
         self.apply_organ_sharing();
     }

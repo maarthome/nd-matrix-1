@@ -8,7 +8,7 @@ use nord_core::midi_learn::{Binding, Source};
 /// Width of the name column, so that every Learn button starts at the same x.
 const NAME_WIDTH: f32 = 100.0;
 /// Height of a row: names, buttons and fields share one centre line.
-const ROW_HEIGHT: f32 = 22.0;
+const ROW_HEIGHT: f32 = crate::modern_ui::theme::tokens::BUTTON_HEIGHT;
 /// Width of the Learn or Cancel button.
 const BUTTON_WIDTH: f32 = 56.0;
 /// Width of the column naming the source, so that every Clear button starts at the same x.
@@ -135,7 +135,13 @@ pub fn show(ui: &mut egui::Ui, hub: &LearnHub) {
             .size(11.0)
             .color(theme::text_secondary()),
     );
+    let mut group = "";
     for target in TARGETS {
+        if target.group != group {
+            group = target.group;
+            ui.add_space(4.0);
+            ui.label(egui::RichText::new(group).size(11.0).strong());
+        }
         let binding = map.get(target.id);
         ui.horizontal(|ui| {
             column(ui, NAME_WIDTH, egui::RichText::new(target.name).size(11.0));
@@ -223,7 +229,13 @@ mod tests {
             egui::CentralPanel::default().show(ctx, |ui| show(ui, &hub));
         });
         let text = format!("{:?}", out.shapes);
-        for wanted in ["CC 74, ch 1", "Move a control...", "Rotary speed"] {
+        for wanted in [
+            "CC 74, ch 1",
+            "Move a control...",
+            "Rotary speed",
+            "Organ B drawbars",
+            "Layers",
+        ] {
             assert!(text.contains(wanted), "{wanted}");
         }
     }
@@ -252,5 +264,40 @@ mod tests {
             });
             assert_eq!(audio.midi_learn().learning(), waiting);
         }
+    }
+
+    /// The Organ bay draws layer B from `organ_view_b`, not from the panel state.
+    #[test]
+    fn a_bound_organ_b_drawbar_moves_on_screen() {
+        use crate::modern_ui::{render_modern_ui, ModernUiState};
+        let (audio, _rx) = crate::audio::AudioHandle::new();
+        let hub = audio.midi_learn();
+        hub.edit(|map| {
+            let _ = map.bind(Binding::new(CC, "drawbar_b_4_4"));
+        });
+        let event = nord_core::midi::MidiEvent::ControlChange {
+            channel: 0,
+            controller: 74,
+            value: 127,
+        };
+        assert!(hub.on_midi(event, |_| {}));
+        let mut state = crate::panel::Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        let mut library = crate::library::BackupLibraryState::new();
+        let mut os_update = crate::os_update_panel::OsUpdatePanel::with_args(None, None, &[]);
+        let ctx = egui::Context::default();
+        for _ in 0..2 {
+            let _ = ctx.run(Default::default(), |ctx| {
+                render_modern_ui(
+                    ctx,
+                    &mut state,
+                    &mut modern,
+                    &audio,
+                    &mut library,
+                    &mut os_update,
+                );
+            });
+        }
+        assert_eq!(modern.organ_view_b.drawbars[3], 8);
     }
 }

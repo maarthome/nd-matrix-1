@@ -86,6 +86,7 @@ mod key_velocity;
 mod lane_phases;
 mod layer_pan;
 mod measured;
+mod mono_restart;
 mod p_block;
 mod p_lle;
 mod p_stage_words;
@@ -110,7 +111,9 @@ mod sample_follow;
 mod sample_loop;
 mod sample_osc;
 pub mod sample_preset;
+mod sample_slot;
 mod sample_unison;
+mod sample_vel;
 mod sound_init;
 mod string_release;
 mod strip_map;
@@ -127,6 +130,8 @@ mod tests_fw_rare_golden;
 mod tests_fw_shape_switch;
 #[cfg(test)]
 mod tests_osc_ctrl_env_velocity;
+#[cfg(test)]
+mod tests_osc_env_attack;
 #[cfg(test)]
 mod tests_sound_change;
 pub use arp_order::{extra_notes, zigzag_index, MAX_RANGE_EXTRA_THIRDS};
@@ -199,6 +204,8 @@ pub use perf::{
 pub(crate) use sample_eq::sample_eq_status_of;
 pub use sample_eq::{sample_eq_status, SampleEqTables};
 pub use sample_osc::{SampleInterpolation, SAMPLE_INTERPOLATION};
+pub(crate) use sample_vel::sample_vel_status_of;
+pub use sample_vel::{sample_vel_status, SampleVelTable};
 pub use strip_map::{
     attack_index, attack_seconds, cutoff_hz_from_word, decay_index, decay_seconds,
     strip_word_for_cutoff, STRIP_PASS_FRAMES,
@@ -626,6 +633,8 @@ pub struct SynthLayer {
     pub strip_knobs: Option<StripKnobs>,
     /// Envelope times of the loaded program, to tell which were edited since (`env_edit.rs`).
     loaded_env_secs: Option<[f32; 6]>,
+    /// Filter model, ON and LP+HP of the loaded program (`sound_init.rs`).
+    loaded_filter: Option<(FilterModel, bool, bool)>,
     /// Last `string_release_knob`, so the per-frame path searches the release table once per edit.
     release_knob_memo: Option<(string_release::ReleaseKnobKey, u8)>,
     /// `SAMPLES` oscillator only (default on, D40): pick the 12-tap kernel with the firmware key
@@ -655,6 +664,9 @@ pub struct SynthLayer {
     /// Rows of the firmware's per-voice sample EQ ([`Self::set_sample_voice_eq`]); `None` plays
     /// samples without the band.
     sample_eq: Option<Arc<SampleEqTables>>,
+    /// Table of the firmware's velocity low-pass of samples ([`Self::set_sample_vel_filter`]);
+    /// `None` plays samples without it.
+    sample_vel: Option<Arc<SampleVelTable>>,
     /// The String samples' special release of OS v1.30 (`string_release.rs`). Off by default.
     pub sample_string_release: bool,
     strip_cache: Option<(StripKey, StripParams)>,
@@ -748,6 +760,10 @@ pub struct SynthLayer {
     /// On by default since D1706: priority Low and High return only to a key pressed less than
     /// 80 ms before the release (`press_order.rs`).
     pub mono_hold_window: bool,
+    /// On by default (`--legacy-synth-mono-restart` turns it off): a Mono or Legato key that takes
+    /// a sounding voice restarts its envelopes from their level, as the firmware does
+    /// (`mono_restart.rs`).
+    pub mono_restart: bool,
     /// On by default since D1706a: a sample note takes the last zone covering its key, whatever
     /// the velocity (`SynthSampleSound::zone_for`).
     pub sample_zone_fw: bool,
@@ -770,6 +786,10 @@ pub struct SynthLayer {
     /// firmware's `48 * osc_env_dsp_word(amount * 60, true) * level` semitones
     /// (`synth_osc_env_word::osc_env_pitch_semitones`) instead of the `EMPIRICAL` linear depth.
     pub osc_env_fw_pitch: bool,
+    /// Opt-in (`--synth-osc-env-linear-attack`, `docs/research/synth-osc-env-attack.md`): the osc
+    /// envelope attack is a straight line that reaches full at the displayed time, as on the full
+    /// machine, instead of an exponential approach with that time as its constant.
+    pub osc_env_linear_attack: bool,
     // Vibrato
     pub vibrato_mode: VibratoMode,
     pub vibrato_rate_hz: f32,
@@ -895,6 +915,10 @@ pub struct SynthLayer {
     /// Per voice, the host rate converters of `stage` and `uni_stages` (heap, as `uni_stages`:
     /// kept off the voice value, TD-05).
     stage_rings: Vec<[fw_stages::HostRing; 4]>,
+    /// Section outputs of the velocity low-pass, one per voice slot (`sample_vel`).
+    sample_vel_state: Vec<sample_vel::VelState>,
+    /// Per voice, what its octave slots have read (`sample_slot.rs`).
+    sample_slot_reads: Vec<sample_slot::SlotReads>,
     /// Frames rendered so far: the clock the idle stage lanes run on (`lane_phases.rs`).
     lane_clock: u64,
 }
@@ -955,11 +979,13 @@ impl SynthLayer {
             osc_ctrl_env_fw_velocity: false,
             mono_return_law: false,
             mono_hold_window: false,
+            mono_restart: false,
             sample_zone_fw: false,
             sample_deemphasis: false,
             sample_pitch_fw: false,
             sample_loop_fw: false,
             sample_eq: None,
+            sample_vel: None,
             sample_string_release: false,
             fw_fm_voice: false,
             ..Self::new(sample_rate)
@@ -1040,6 +1066,7 @@ impl SynthLayer {
             cutoff_knob: None,
             strip_knobs: None,
             loaded_env_secs: None,
+            loaded_filter: None,
             release_knob_memo: None,
             sample_kernel_by_key: true,
             sample_pitch_fw: true,
@@ -1049,6 +1076,7 @@ impl SynthLayer {
             sample_deemphasis: true,
             sample_loop_fw: true,
             sample_eq: None,
+            sample_vel: None,
             sample_string_release: false,
             osc_shape_category: false,
             strip_cache: None,
@@ -1097,6 +1125,7 @@ impl SynthLayer {
             glide_law: true,
             mono_return_law: true,
             mono_hold_window: true,
+            mono_restart: true,
             sample_zone_fw: true,
             note_priority: NotePriority::Off,
             pitch_cents: 0.0,
@@ -1109,6 +1138,7 @@ impl SynthLayer {
             osc_env_to_pitch: false,
             osc_env_velocity: false,
             osc_env_fw_pitch: false,
+            osc_env_linear_attack: false,
             vibrato_mode: VibratoMode::Off,
             vibrato_rate_hz: 5.0,
             vibrato_depth_cents: 0.0,
@@ -1168,6 +1198,8 @@ impl SynthLayer {
             age_in_render: false,
             uni_stages: vec![Default::default(); SYNTH_POOL_VOICES],
             stage_rings: vec![Default::default(); SYNTH_POOL_VOICES],
+            sample_vel_state: vec![Default::default(); SYNTH_POOL_VOICES],
+            sample_slot_reads: vec![Default::default(); SYNTH_POOL_VOICES],
             lane_clock: 0,
         };
         // The generator starts where a program load puts it.

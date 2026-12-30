@@ -3020,7 +3020,7 @@ dependencies = [
 
 [[package]]
 name = "nord-arm"
-version = "0.1.19"
+version = "0.1.21"
 dependencies = [
  "cranelift-codegen",
  "cranelift-frontend",
@@ -3032,7 +3032,7 @@ dependencies = [
 
 [[package]]
 name = "nord-core"
-version = "0.1.19"
+version = "0.1.21"
 dependencies = [
  "claxon",
  "libc",
@@ -3045,7 +3045,7 @@ dependencies = [
 
 [[package]]
 name = "nord-gui"
-version = "0.1.19"
+version = "0.1.21"
 dependencies = [
  "arboard",
  "cpal",
@@ -3068,7 +3068,7 @@ dependencies = [
 
 [[package]]
 name = "nord-lle"
-version = "0.1.19"
+version = "0.1.21"
 dependencies = [
  "nord-arm",
  "nord-core",
@@ -3101,7 +3101,7 @@ dependencies = [
 
 [[package]]
 name = "nord-manager"
-version = "0.1.19"
+version = "0.1.21"
 dependencies = [
  "eframe",
  "nord-core",
@@ -3112,7 +3112,7 @@ dependencies = [
 
 [[package]]
 name = "nord-panel"
-version = "0.1.19"
+version = "0.1.21"
 
 [[package]]
 name = "nord-panelshot"
@@ -3125,7 +3125,7 @@ dependencies = [
 
 [[package]]
 name = "nord-plugin"
-version = "0.1.19"
+version = "0.1.21"
 dependencies = [
  "clap-sys",
  "crossbeam-channel",
@@ -3145,7 +3145,7 @@ dependencies = [
 
 [[package]]
 name = "nord-sharc"
-version = "0.1.19"
+version = "0.1.21"
 dependencies = [
  "cranelift-codegen",
  "cranelift-frontend",
@@ -3157,11 +3157,11 @@ dependencies = [
 
 [[package]]
 name = "nord-testskip"
-version = "0.1.19"
+version = "0.1.21"
 
 [[package]]
 name = "nord-tools"
-version = "0.1.19"
+version = "0.1.21"
 dependencies = [
  "nord-arm",
  "nord-core",
@@ -5731,7 +5731,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 
 [[package]]
 name = "xtask"
-version = "0.1.19"
+version = "0.1.21"
 dependencies = [
  "nih_plug_xtask",
 ]

@@ -45,6 +45,16 @@ impl Stage4Engine {
         self.piano_b.preload_shaped_release();
     }
 
+    /// Sets the register format of the program reverb on every chain, the shared reverb
+    /// included. Allocation free on an engine with reserved stages
+    /// ([`Self::reserve_audio_stages`]).
+    pub(crate) fn set_reverb_format(&mut self, f32_format: bool) {
+        for fx in self.fx_chains.iter_mut() {
+            fx.set_reverb_format(f32_format);
+        }
+        self.global_reverb.set_reverb_format(f32_format);
+    }
+
     /// Applies a decoded program FX block to a layer chain, exactly as a program load does
     /// (public for the offline measurement tools, `nord-tools` `fx_engine_vs_fw`).
     pub fn apply_fx_chain(fx: &mut LayerFxChain, dec: &crate::cbin::FxDecoded) {
@@ -122,6 +132,7 @@ impl Stage4Engine {
         fx.delay_time_ms = dec.delay_time_ms();
         // 14 bit `kDlyRateClkDiv` value for the opt-in firmware time law (`FirmwareFx::delay_time`).
         fx.delay_rate_raw = Some((dec.delay_rate_norm.clamp(0.0, 1.0) * 16383.0).round() as u16);
+        fx.delay_time_pending = false;
         fx.delay_clock_sync = dec.delay_clock_sync;
         fx.delay_sync_beats = dec.delay_clock_sync.then(|| dec.delay_sync_beats());
         fx.delay_analog = dec.delay_analog_on();

@@ -191,11 +191,7 @@ pub fn apply_realtime(
         // The spent box / replaced bank is freed by the reaper, not here.
         AudioCommand::LoadProgram(prog) => {
             engine.apply_program(&prog);
-            // A program starts without GROUP / GLOBAL (the panel clears its flags too), unless
-            // `--program-fx-global` has just set its stored GLOBAL flags.
-            if !engine.program_fx_global {
-                engine.fx_sharing = nord_core::engine::FxSharing::default();
-            }
+            engine.clear_program_fx_sharing();
             bin.put(Garbage::Program(prog));
         }
         AudioCommand::LoadPianoSound { slot_b, sound } => {
@@ -251,6 +247,36 @@ mod tests {
         .unwrap();
         cb.run(&mut [0.0f32; 64], render_frame_to_f32);
         assert_eq!(messages.try_recv().map(|m| m.bytes()), Ok([0x9C, 60, 90]));
+    }
+
+    #[test]
+    fn an_extern_layer_takes_its_octave_and_fader_from_the_panel() {
+        use crate::audio::{SynthEdit, SynthParam, SynthTarget};
+        use nord_core::engine::MidiOut;
+        let (mut cb, tx) = callback(2);
+        let (out, messages) = super::super::midi_out::midi_out_queue();
+        cb = cb.with_midi_out(Some(out));
+        cb.engine.extern_out.panel_octave = true;
+        let extern_on = SynthEdit::Extern { layer: 0, on: true };
+        let octave = SynthEdit::Param(SynthTarget::Layer(0), SynthParam::Octave(1));
+        for edit in [extern_on, octave] {
+            tx.send(AudioCommand::Synth(edit)).unwrap();
+        }
+        let mut data = [0.0f32; 64];
+        cb.run(&mut data, render_frame_to_f32);
+        cb.engine.handle_midi(nord_core::midi::MidiEvent::NoteOn {
+            channel: 0,
+            note: 60,
+            velocity: 90,
+        });
+        tx.send(AudioCommand::SetSynthLevel(0.5)).unwrap();
+        cb.run(&mut data, render_frame_to_f32);
+        let sent: Vec<_> = messages.try_iter().collect();
+        assert!(sent.contains(&MidiOut::note_on(12, 72, 90)), "{sent:?}");
+        assert!(
+            sent.contains(&MidiOut::control_change(12, 7, 64)),
+            "{sent:?}"
+        );
     }
 
     #[test]
@@ -336,6 +362,27 @@ mod tests {
         let s = cb.meter.snapshot();
         assert_eq!((s.blocks, s.frames), (1, 128));
         assert!(s.worst_ms > 0.0);
+    }
+
+    #[test]
+    fn the_master_level_command_scales_the_output() {
+        let render = |level: f32| {
+            let (mut cb, tx) = callback(2);
+            tx.send(AudioCommand::SetMasterVolume(level)).unwrap();
+            tx.send(AudioCommand::Midi(MidiEvent::NoteOn {
+                channel: 0,
+                note: 60,
+                velocity: 100,
+            }))
+            .unwrap();
+            let mut out = vec![0.0f32; 9_600];
+            cb.run(&mut out, |_, l, r, frame| frame.copy_from_slice(&[l, r]));
+            out.iter().fold(0.0f32, |top, x| top.max(x.abs()))
+        };
+        let (full, half) = (render(1.0), render(0.5));
+        assert!(full > 0.0);
+        assert!((half - 0.5 * full).abs() < 1.0e-6, "{half} vs {full}");
+        assert_eq!(render(0.0), 0.0);
     }
 
     #[test]

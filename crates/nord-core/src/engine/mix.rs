@@ -71,7 +71,7 @@ impl Stage4Engine {
             } else {
                 self.layer_bus_gain(i)
             };
-            let gain = level * self.program_gain * bus;
+            let gain = level * self.program_gain * bus * self.layer_monitor.next(i);
             // A rack that is bypassed (or fading, the 5 ms ramp) passes its input dry: only its wet
             // `share` takes the TO ROTARY route or feeds the shared reverb, the rest joins the mix
             // at once, so switching the power is a crossfade, not a switch.
@@ -116,6 +116,13 @@ impl Stage4Engine {
         if volume != 1.0 {
             for a in &mut acc {
                 *a *= volume;
+            }
+        }
+        // CC10 balance on both output pairs (`firmware_cc.rs`).
+        let pan = self.next_pan_gains();
+        if pan != [1.0, 1.0] {
+            for (i, a) in acc.iter_mut().enumerate() {
+                *a *= pan[i % 2];
             }
         }
         // The master bus (compressor, EQ) and Mono Output act on the Main pair (ASSUMED).

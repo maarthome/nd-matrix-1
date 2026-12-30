@@ -71,6 +71,7 @@
 //!   --boot-budget N  instruction budget of the ARM boot (default 1.5 G; the library scan needs ~6.1 G)
 //!   --trace-sy-store ADDR:LEN  opt-in store watch of SY data memory (ADDR decimal or 0x hex, LEN decimal):
 //!            writes by core pc, DMA or host alike, window before/after (`sy_trace.rs`)
+//!   --trace-sy-store-rows FILE  also writes every recorded store: core step, pc, address, value
 //!   --rwatch NODE:ADDR:LEN  lists the instructions of one core that load from the window
 //!            (`rwatch.rs`); one window per node
 //!   --wwatch NODE:ADDR:LEN  the same for the instructions that store into the window
@@ -82,7 +83,8 @@
 //!   --master-clock  opt-in: copies PNO core 1's Master Clock position `DM(0xB0164..)` into the ARM's
 //!            SPI return after every tick, so a layer arpeggiator with Master Clock sync steps
 //!            (`nord_lle::return_feed`, `docs/research/lle-synth-voice-path.md`)
-//! --live-return  words the ARM reads and never wrote come from the DSP cores (`nord_lle::live_return`)
+//! --live-return  words the ARM reads and never wrote come from the DSP cores (`nord_lle::live_return`);
+//! the default with a booted ARM, `NS4_LLE_LIVE_RETURN=0` opts out
 //! --sy-voice-free  voices the SY DSP reports idle again read idle to the ARM (`nord_lle::sy_voice_free`)
 //!   --arm-count ADDR  counts calls of the ARM function at ADDR (`Hook::Count`, behaviour unchanged)
 //!   --return-log N  prints the first N DSP-to-ARM SPI reads by (chip, address, caller): a summary
@@ -185,6 +187,31 @@ fn pru_wanted(
 fn fx_fir_wanted(env: Option<&str>, names: &[String]) -> bool {
     let both = ["fx1", "fx2"].iter().all(|n| names.iter().any(|x| x == n));
     nord_lle::fx_fir::enabled(env) && (env.is_some() || both)
+}
+
+/// Turns the live return layer on when asked (`--live-return`) or by default, and says which.
+/// A default that cannot apply (no booted ARM, an OS without a known read routine) is skipped
+/// with a line; the same on an explicit flag is an error. Returns whether it is on.
+fn apply_live_return<A: nord_lle::arm::ArmHost>(
+    e: &mut LleEngine<A>,
+    asked: bool,
+    env: Option<&str>,
+    out: &mut String,
+) -> Result<bool, String> {
+    if !asked && !nord_lle::live_return::enabled(env) {
+        return Ok(false);
+    }
+    match e.set_live_return() {
+        Ok(()) => {
+            let _ = writeln!(out, "live DSP return ({})", nord_lle::live_return::ENV);
+            Ok(true)
+        }
+        Err(err) if asked => Err(err),
+        Err(err) => {
+            let _ = writeln!(out, "live DSP return off: {err}");
+            Ok(false)
+        }
+    }
 }
 
 fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result<Outcome, String> {
@@ -295,7 +322,8 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
                 arm.boot_insns,
                 arm.tick_insns
             );
-            if bound.is_none() {
+            // with the library served as flash the firmware names its own samples
+            if bound.is_none() && flash.is_none() {
                 let has_sy = names.iter().any(|n| n == "sy");
                 let (found, notes) = a.sample.for_program(
                     &mut arm.machine,
@@ -348,6 +376,10 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
     };
     if let Some(files) = &bound {
         a.sample.attach(&mut chips, files)?;
+    }
+    // the SY's chain reads the same flash (`docs/research/sy-library-flash.md`)
+    if let Some(p) = nord_lle::library_flash::path_from_env().filter(|_| !a.no_arm) {
+        nord_lle::sy_library::attach_archive(&mut chips, &p)?;
     }
     let arm: Box<dyn ArmHost> = if a.dsp_messages.is_empty() {
         arm
@@ -417,8 +449,10 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
             return Err("--smp-bus-tap requires an SMP image".into());
         }
     }
-    if a.sy_service_feed {
-        let sy = e.node_names().iter().position(|n| n == "sy");
+    // the served library makes the ARM claim the SY flash, which needs the feed
+    let flash_served = !a.no_arm && nord_lle::library_flash::path_from_env().is_some();
+    let sy = e.node_names().iter().position(|n| n == "sy");
+    if nord_lle::sy_library::service_feed(a.sy_service_feed, flash_served, sy.is_some())? {
         let set = sy.is_some_and(|i| e.bus.nodes_mut()[i].set_service_feed(true));
         if !set {
             return Err("--sy-service-feed requires an SY image".into());
@@ -444,9 +478,13 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
     if a.sy_voice_free {
         e.set_sy_voice_free()?;
     }
-    if a.live_return {
-        e.set_live_return()?;
-    }
+    let live_env = std::env::var(nord_lle::live_return::ENV).ok();
+    let live_return = apply_live_return(
+        &mut e,
+        a.live_return,
+        live_env.as_deref().filter(|v| !v.is_empty()),
+        &mut out,
+    )?;
     if a.master_clock {
         e.set_return_feed(&[nord_lle::return_feed::Feed::master_clock()])?;
     }
@@ -561,7 +599,7 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
         let _ = writeln!(out, "SY service feed: {n} checksum jobs skipped");
     }
     if let Some(t) = &sy_trace {
-        sy_trace::report(&mut e, t, &mut out);
+        sy_trace::report(&mut e, t, a.sy_store_rows.as_deref(), &mut out)?;
     }
     for line in watches.iter().flat_map(rwatch::Watch::lines) {
         let _ = writeln!(out, "{line}");
@@ -572,7 +610,7 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
     for &c in &a.arm_counts {
         let _ = writeln!(out, "{}", arm_peek::count_line(&mut e.arm, c, false));
     }
-    if a.live_return {
+    if live_return {
         let words = e.live_words();
         writeln!(out, "live return words (chip, core, DM): {words:x?}")
             .map_err(|x| x.to_string())?;
@@ -752,6 +790,22 @@ fn main() -> Result<(), String> {
 #[cfg(test)]
 mod helper_tests {
     use super::*;
+
+    #[test]
+    fn the_live_return_default_is_skipped_without_a_machine_and_the_flag_is_an_error() {
+        let mut e =
+            LleEngine::new(FakeArm::default(), Vec::new(), Vec::new(), Precision::Exact).unwrap();
+        let mut out = String::new();
+        assert_eq!(apply_live_return(&mut e, false, None, &mut out), Ok(false));
+        assert!(out.starts_with("live DSP return off:"), "{out}");
+        assert!(apply_live_return(&mut e, true, None, &mut out).is_err());
+        out.clear();
+        assert_eq!(
+            apply_live_return(&mut e, false, Some("0"), &mut out),
+            Ok(false)
+        );
+        assert!(out.is_empty(), "opted out: {out}");
+    }
 
     #[test]
     fn a_fault_makes_the_run_an_error_with_no_determinism_claim() {

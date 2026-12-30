@@ -1,8 +1,8 @@
 //! The small controls under a layer column: KB zones, pedal and routing flags, octave.
 
-use super::{name_button, tag};
-use crate::modern_ui::theme::{self, dim_accent, tokens, TEXT_MUTED};
-use egui::{Color32, CornerRadius, Stroke, Ui};
+use super::{classify, name_button, tag, Class};
+use crate::modern_ui::theme::{self, dim_accent, text_muted, tokens};
+use egui::{Color32, Stroke, Ui};
 
 /// The four KB zone buttons `1 2 3 4`. The event is the clicked zone, `0..4`.
 #[derive(Debug, Clone, Copy)]
@@ -34,6 +34,7 @@ impl ZoneButtons {
                         ui.allocate_exact_size(tokens::ZONE_BUTTON, egui::Sense::click());
                     let zone = format!("Zone {}", z + 1);
                     name_button(ui, &resp, &zone, Some(on));
+                    classify(ui, &resp, Class::Mini);
                     tag(ui, &resp, id);
                     let resp = resp
                         .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -44,11 +45,15 @@ impl ZoneButtons {
                         });
                     let fill = if on { accent } else { theme::bg_inset() };
                     let border = if on { accent } else { theme::border_subtle() };
-                    let txt = if on { tokens::INK } else { TEXT_MUTED };
+                    let txt = if on {
+                        crate::modern_ui::theme::ink()
+                    } else {
+                        text_muted()
+                    };
                     let p = ui.painter();
                     p.rect(
                         rect,
-                        CornerRadius::same(tokens::R_TINY),
+                        crate::modern_ui::theme::corner(tokens::R_TINY),
                         fill,
                         Stroke::new(1.0_f32, border),
                         egui::StrokeKind::Inside,
@@ -93,6 +98,7 @@ impl PedalFlags {
                     let (rect, resp) =
                         ui.allocate_exact_size(tokens::FLAG_BUTTON, egui::Sense::click());
                     name_button(ui, &resp, lbl, Some(active));
+                    classify(ui, &resp, Class::Mini);
                     tag(ui, &resp, id);
                     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
                     let fill = if active {
@@ -113,7 +119,7 @@ impl PedalFlags {
                     let p = ui.painter();
                     p.rect(
                         rect,
-                        CornerRadius::same(tokens::R_TINY),
+                        crate::modern_ui::theme::corner(tokens::R_TINY),
                         fill,
                         Stroke::new(1.0_f32, border),
                         egui::StrokeKind::Inside,
@@ -152,6 +158,8 @@ impl OctaveStepper {
             egui::Layout::left_to_right(egui::Align::Center),
             |ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
+                // no padding: `-` and `+` are one size whatever their glyph
+                ui.spacing_mut().button_padding = egui::Vec2::ZERO;
                 let step = |ui: &mut Ui, text: &str| {
                     let resp = ui
                         .add_sized(
@@ -160,10 +168,11 @@ impl OctaveStepper {
                                 egui::RichText::new(text).size(tokens::F_CAPTION).strong(),
                             )
                             .fill(theme::bg_surface_2())
-                            .corner_radius(CornerRadius::same(tokens::R_TINY)),
+                            .corner_radius(crate::modern_ui::theme::corner(tokens::R_TINY)),
                         )
                         .on_hover_cursor(egui::CursorIcon::PointingHand);
                     tag(ui, &resp, id);
+                    classify(ui, &resp, Class::Segment);
                     resp.clicked()
                 };
                 if step(ui, "-") {

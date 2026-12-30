@@ -112,11 +112,11 @@ impl BackupLibraryState {
         entry_name: &str,
         panel: &mut Stage4PanelState,
         audio: &AudioHandle,
-    ) {
+    ) -> bool {
         self.invalidate_pending_sounds();
         let Some((path, archive, real)) = self.source_of(entry_name) else {
-            self.error_message = Some("Open an .ns4b archive first".to_string());
-            return;
+            self.error_message = Some("Open a sound library first".to_string());
+            return false;
         };
         let owner = self.bank_of(entry_name);
         let res = File::open(&path)
@@ -137,9 +137,11 @@ impl BackupLibraryState {
             Ok((file, prog)) => {
                 self.apply_loaded_program(owner, entry_name, prog, panel, audio);
                 self.note_program_file(file);
+                true
             }
             Err(err) => {
                 self.error_message = Some(format!("Failed to load '{entry_name}': {err}"));
+                false
             }
         }
     }
@@ -155,6 +157,7 @@ impl BackupLibraryState {
     ) {
         let refs = self.resolve_refs(owner, |a| a.resolve_program_sounds(&prog));
         self.notices.extend(missing_sounds(&prog, &refs));
+        self.note_program_pianos(&prog.piano.layer_a, &prog.piano.layer_b, &refs);
         let active_mask = prog.global.scene_1_mask | prog.global.scene_2_mask;
         let piano_jobs = [
             (false, prog.piano.layer_a.enabled, 2u8, refs.piano_a),

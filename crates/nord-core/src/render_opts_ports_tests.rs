@@ -536,6 +536,19 @@ fn mod1_rate_morph_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
 }
 
 #[test]
+fn delay_fb_type_words_are_off_by_default_and_reach_every_fx_chain() {
+    assert!(!FirmwareOptions::default().fx.delay_fb_type_words);
+    let o = FirmwareOptions::from_args(&args(&["--fx-delay-fb-type-words"])).unwrap();
+    assert!(o.fx.delay_fb_type_words && o.summary().contains("fx-delay-fb-type-words"));
+    let mut e = crate::engine::Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e
+        .fx_chains
+        .iter()
+        .all(|c| c.firmware_fx.delay_fb_type_words));
+}
+
+#[test]
 fn delay_line_is_off_by_default_and_reaches_every_fx_chain() {
     assert!(!FirmwareOptions::default().fx.delay_line);
     let o = FirmwareOptions::from_args(&args(&["--fx-delay-line"])).unwrap();
@@ -570,14 +583,15 @@ fn delay_fb_vibe_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
 }
 
 #[test]
-fn delay_fb_flam_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.delay_fb_flam);
-    assert!(!FirmwareOptions::firmware_all().fx.delay_fb_flam);
-    let o = FirmwareOptions::from_args(&args(&["--fx-delay-fb-flam"])).unwrap();
-    assert!(o.fx.delay_fb_flam && o.summary().contains("fx-delay-fb-flam"));
+fn delay_fb_flam_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.delay_fb_flam);
+    assert!(!FirmwareOptions::legacy_all().fx.delay_fb_flam);
+    let o = FirmwareOptions::from_args(&args(&["--legacy-delay-fb-flam"])).unwrap();
+    assert!(!o.fx.delay_fb_flam);
+    assert!(o.summary().contains("legacy-delay-fb-flam"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
     o.apply_to(&mut e);
-    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_fb_flam));
+    assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.delay_fb_flam));
 }
 
 #[test]
@@ -863,15 +877,25 @@ fn pipe_vibrato_flag_parses_describes_and_switches_both_organ_layers() {
 
 #[test]
 fn percussion_b3_only_flag_parses_describes_and_switches_both_organ_layers() {
-    let o = FirmwareOptions::from_args(&args(&["--percussion-b3-only", "on"])).unwrap();
-    assert_eq!(o.percussion_b3_only, Some(true));
-    assert!(o.summary().contains("percussion-b3-only=on"));
     let mut e = Stage4Engine::new(48_000.0);
-    assert!(!e.organ_a.percussion_b3_only_on(), "off by default");
-    o.apply_to(&mut e);
-    assert!(e.organ_a.percussion_b3_only_on() && e.organ_b.percussion_b3_only_on());
-    FirmwareOptions::default().apply_exact(&mut e);
-    assert!(!e.organ_a.percussion_b3_only_on() && !e.organ_b.percussion_b3_only_on());
+    assert!(
+        e.organ_a.percussion_b3_only_on() && e.organ_b.percussion_b3_only_on(),
+        "on in a new engine"
+    );
+    assert_eq!(FirmwareOptions::default().percussion_b3_only, Some(true));
+    assert_eq!(
+        FirmwareOptions::firmware_all().percussion_b3_only,
+        Some(true)
+    );
+    for flags in [&["--percussion-b3-only", "off"][..], &["--legacy-all"]] {
+        let off = FirmwareOptions::from_args(&args(flags)).unwrap();
+        assert_eq!(off.percussion_b3_only, Some(false), "{flags:?}");
+        assert!(off.summary().contains("percussion-b3-only=off"));
+        off.apply_to(&mut e);
+        assert!(!e.organ_a.percussion_b3_only_on() && !e.organ_b.percussion_b3_only_on());
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(e.organ_a.percussion_b3_only_on() && e.organ_b.percussion_b3_only_on());
+    }
     assert!(FirmwareOptions::from_args(&args(&["--percussion-b3-only", "1x"])).is_err());
 }
 

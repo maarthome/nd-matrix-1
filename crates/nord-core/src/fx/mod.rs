@@ -39,11 +39,13 @@ mod fw_delay_chorus;
 mod fw_delay_ens;
 mod fw_delay_fade;
 mod fw_delay_fb;
+mod fw_delay_fb_type;
 mod fw_delay_flam;
 pub(crate) use fw_delay_analog::DelayUnit;
 mod drive_fallback;
 mod drive_fallback_eq;
 mod drive_image;
+mod knob_edit;
 pub(crate) use fw_rvb_rate::RvbUnit;
 mod fw_call;
 mod fw_delay_line;
@@ -150,6 +152,7 @@ mod mod2_spin;
 mod modulation;
 mod output_limiter;
 mod reverb;
+mod reverb_format;
 mod reverb_variation;
 mod sharing;
 #[cfg(test)]
@@ -486,6 +489,8 @@ pub struct LayerFxChain {
     /// 14 bit `kDlyRateClkDiv` value (`0..=16383`) of the program; read only with
     /// `firmware_fx.delay_time` (the engine sets it from the preset). `None`: engine time.
     pub delay_rate_raw: Option<u16>,
+    /// A Tempo edit made while MST CLK was on, still to replace `delay_rate_raw` (`knob_edit.rs`).
+    pub delay_time_pending: bool,
     /// 7 bit `kFx1RateClkDiv` value (`0..=127`) of the program; read only with `firmware_fx.mod1`
     /// (the engine sets it from the preset). `None`: engine rate.
     pub mod1_rate_raw: Option<u8>,
@@ -567,10 +572,14 @@ pub struct LayerFxChain {
     /// Converter to the synth unit's `2F` for the LP24 / HP24 pair (`fw_lp24_unit.rs`).
     fw_lp24_rate: Option<Box<canon_rate::CanonRate>>,
     /// The firmware Spring reverb (`firmware_fx.reverb`), built when first needed.
-    fw_reverb: Option<Box<FwReverb>>,
+    fw_reverb: Option<reverb_format::SpringReverb>,
     /// The firmware multi-tap reverb (`firmware_fx.reverb`, `kRvbType` 2..11), built when first
     /// needed and retyped in place afterwards.
-    fw_reverb_multi: Option<Box<FwReverbMulti>>,
+    fw_reverb_multi: Option<reverb_format::MultiReverb>,
+    /// The two reverbs above in the other register format (`FirmwareFx::reverb_f32`), reserved
+    /// with them so that a format change only swaps.
+    fw_reverb_spare: Option<reverb_format::SpringReverb>,
+    fw_reverb_multi_spare: Option<reverb_format::MultiReverb>,
     /// The unit whose reverb routine this chain runs (`firmware_fx.reverb_call_rate`).
     pub(crate) rvb_unit: fw_rvb_rate::RvbUnit,
     /// The converters of that routine's rate.
@@ -744,6 +753,7 @@ impl LayerFxChain {
             morph: FxMorphSet::default(),
             firmware_fx: FirmwareFx::DEFAULT,
             delay_rate_raw: None,
+            delay_time_pending: false,
             mod1_rate_raw: None,
             mod1_rate_frac: 0.0,
             mod1_type_raw: None,
@@ -778,6 +788,8 @@ impl LayerFxChain {
             fw_lp24_rate: None,
             fw_reverb: None,
             fw_reverb_multi: None,
+            fw_reverb_spare: None,
+            fw_reverb_multi_spare: None,
             rvb_unit: fw_rvb_rate::RvbUnit::default(),
             rvb_call_rate: fw_rvb_rate::CallRate::default(),
             fw_comp_amount: 0.0,

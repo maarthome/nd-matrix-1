@@ -191,7 +191,7 @@ impl SynthLayer {
         } else {
             0.0
         };
-        let weak = UNISON_WEAK_CHANNEL_GAIN;
+        let weak = unison_weak_gain(fw_weights, self.osc_mode, self.waveform);
         let pan_norm = 1.0 / (1.0 + weak * weak).sqrt();
 
         // ASSUMED (strip chain only): the ANALOG SHAPE category is built from the saw helper
@@ -300,11 +300,13 @@ impl SynthLayer {
         };
 
         let host_rate = fw_stages::HostRate::of(self.sample_rate);
-        for ((v, uni_stage), rings) in self
+        for ((((v, uni_stage), rings), vel_state), slot_reads) in self
             .voices
             .iter_mut()
             .zip(&mut self.uni_stages)
             .zip(&mut self.stage_rings)
+            .zip(&mut self.sample_vel_state)
+            .zip(&mut self.sample_slot_reads)
         {
             if !v.active {
                 continue;
@@ -360,8 +362,18 @@ impl SynthLayer {
             if v.gate {
                 if !v.oenv_attack_done {
                     let atk = self.osc_env_attack_sec.max(0.0005);
-                    v.oenv += (1.0 - v.oenv) * (inv_fs / atk).min(1.0);
-                    if v.oenv >= 0.999 {
+                    // VERIFIED (opt-in): the full machine adds the same step every pass and
+                    // reaches 1.0 at the displayed time (`tools/synth_osc_env_attack.py`,
+                    // `docs/research/synth-osc-env-attack.md`), within 0.05 of the level from 2.5 ms up;
+                    // the 0.5 ms step is ASSUMED. The default is ASSUMED.
+                    let full = if self.osc_env_linear_attack {
+                        v.oenv = (v.oenv + inv_fs / atk).min(1.0);
+                        1.0
+                    } else {
+                        v.oenv += (1.0 - v.oenv) * (inv_fs / atk).min(1.0);
+                        0.999
+                    };
+                    if v.oenv >= full {
                         v.oenv = 1.0;
                         v.oenv_attack_done = true;
                     }
@@ -783,6 +795,7 @@ impl SynthLayer {
                     let follow = sample_sound.map_or(1.0, |sound| {
                         super::sample_follow::advance(
                             v,
+                            slot_reads,
                             sound,
                             vib_pitch,
                             uni_level,
@@ -867,7 +880,7 @@ impl SynthLayer {
                                 v.loop_heads = [v.loop_heads[0]; 4];
                                 out
                             };
-                            let (sl, sr) = super::sample_follow::fade_out_old(
+                            let (sl, sr) = super::sample_slot::fade_out_old(
                                 v,
                                 sound,
                                 &self.sinc_kernels,
@@ -879,6 +892,13 @@ impl SynthLayer {
                                 self.sample_loop_fw.then_some(self.sample_rate),
                             );
                             let (sl, sr) = v.sample_fade_in.apply((sl, sr), self.sample_rate);
+                            let (sl, sr) = match &v.sample_vel {
+                                Some(f) => (
+                                    f.process(vel_state, 0, sl),
+                                    sr.map(|r| f.process(vel_state, 1, r)),
+                                ),
+                                None => (sl, sr),
+                            };
                             let (sl, sr) = match &mut v.sample_eq {
                                 Some(eq) => (eq.process(0, sl), sr.map(|r| eq.process(1, r))),
                                 None => (sl, sr),
@@ -1260,9 +1280,120 @@ impl SynthLayer {
     }
 }
 
+/// Weak over strong channel of a Unison partner voice. `fw_weights` is true on the firmware
+/// weights path (Analog and Wavetable). Analog SUPER and MULTI (`SuperSaw`) have no partner voices
+/// on the machine: their firmware wave stage mixes the lanes and never reaches this pan
+/// (`synth-stage-unison.md`). Where no stage plays them they keep the older ratio. The waveform
+/// means SUPER or MULTI only in Analog mode: a Wavetable layer may still carry it after a live
+/// switch from SUPER.
+fn unison_weak_gain(fw_weights: bool, mode: SynthOscMode, waveform: VaWaveform) -> f32 {
+    let super_or_multi = mode == SynthOscMode::Analog && waveform == VaWaveform::SuperSaw;
+    if fw_weights && !super_or_multi {
+        crate::synth_tables::UNISON_FW_WEAK_CHANNEL_GAIN
+    } else {
+        UNISON_WEAK_CHANNEL_GAIN
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Weak over strong channel of the Unison 1 voice `cents` from harmonic `h` of `note`, and
+    /// whether the left channel is the strong one.
+    fn unison_pan_of(
+        mode: SynthOscMode,
+        waveform: VaWaveform,
+        note: u8,
+        h: f64,
+        cents: f64,
+    ) -> (f64, bool) {
+        let rate = 48_000.0f32;
+        let mut s = SynthLayer::new(rate);
+        s.fw_filter_drive = false;
+        s.unison_fw_weights = true;
+        s.osc_mode = mode;
+        s.waveform = waveform;
+        s.filter_on = false;
+        s.attack_sec = 0.0005;
+        s.decay_sec = 45.0;
+        s.sustain_level = 1.0;
+        s.unison = 1;
+        s.note_on(note, 127);
+        let mut frames = vec![[0.0f32; 2]; 144_000];
+        for f in frames.iter_mut() {
+            let out = s.render_frame();
+            *f = out;
+        }
+        let f0 = 440.0 * 2.0f64.powf((f64::from(note) - 69.0) / 12.0);
+        let w = std::f64::consts::TAU * f0 * h * 2.0f64.powf(cents / 1200.0) / f64::from(rate);
+        let n = frames.len() as f64;
+        let magnitude = |ch: usize| {
+            let (mut re, mut im) = (0.0f64, 0.0f64);
+            for (i, f) in frames.iter().enumerate() {
+                let hann = 0.5 - 0.5 * (std::f64::consts::TAU * i as f64 / n).cos();
+                let x = f64::from(f[ch]) * hann;
+                re += x * (w * i as f64).cos();
+                im += x * (w * i as f64).sin();
+            }
+            re.hypot(im)
+        };
+        let (l, r) = (magnitude(0), magnitude(1));
+        (l.min(r) / l.max(r), l > r)
+    }
+
+    /// The VA stand-in of SUPER and MULTI (`SuperSaw` in Analog mode) keeps 0.43; every
+    /// other Analog waveform and every Wavetable layer takes the firmware ratio, also with `SuperSaw` left on it.
+    #[test]
+    fn super_and_multi_keep_the_old_pan_and_wavetable_takes_the_firmware_one() {
+        use crate::synth_tables::UNISON_FW_WEAK_CHANNEL_GAIN as FW;
+        let analog = |w| unison_weak_gain(true, SynthOscMode::Analog, w);
+        assert_eq!(analog(VaWaveform::SuperSaw), UNISON_WEAK_CHANNEL_GAIN);
+        for w in [VaWaveform::Saw, VaWaveform::Sine, VaWaveform::Pulse] {
+            assert_eq!(analog(w), FW);
+        }
+        for w in [VaWaveform::Saw, VaWaveform::SuperSaw] {
+            assert_eq!(unison_weak_gain(true, SynthOscMode::Wavetable, w), FW);
+            assert_eq!(
+                unison_weak_gain(false, SynthOscMode::Wavetable, w),
+                UNISON_WEAK_CHANNEL_GAIN
+            );
+        }
+    }
+
+    /// A Wavetable layer that still carries `SuperSaw` after a live switch renders the firmware
+    /// ratio.
+    #[test]
+    fn a_live_switch_from_super_to_wavetable_pans_as_the_firmware() {
+        let mode = SynthOscMode::Wavetable;
+        let (ratio, _) = unison_pan_of(mode, VaWaveform::SuperSaw, 96, 1.0, -2.0);
+        let fw = f64::from(crate::synth_tables::UNISON_FW_WEAK_CHANNEL_GAIN);
+        assert!((ratio - fw).abs() < 0.001, "{ratio}");
+    }
+
+    /// The engine's Unison 1 voices against the stereo output of a full-machine run of the same
+    /// oscillator (`tools/synth_unison_pan_lle.py`): channel ratio and strong channel.
+    #[test]
+    fn the_unison_pan_equals_the_full_machine_reading() {
+        let csv = include_str!("../../../../docs/research/data/synth-unison-pan-lle.csv");
+        let mut n = 0;
+        for line in csv.lines().skip(1) {
+            let f: Vec<&str> = line.split(',').collect();
+            let (waveform, note) = match f[0] {
+                "pure_sine" => (VaWaveform::Sine, 96),
+                "pure_saw" => (VaWaveform::Saw, 60),
+                _ => continue,
+            };
+            let h: f64 = f[1].parse().unwrap();
+            let cents = if f[2] == "below" { -2.0 } else { 2.0 };
+            let (ratio, left) = unison_pan_of(SynthOscMode::Analog, waveform, note, h, cents);
+            let machine: f64 = f[4].parse().unwrap();
+            assert!((ratio - machine).abs() < 0.001, "{line}: {ratio}");
+            assert_eq!(left, f[3] == "left", "{line}: strong channel");
+            n += 1;
+        }
+        assert_eq!(n, 8);
+    }
 
     #[test]
     fn idle_layer_renders_silence() {
