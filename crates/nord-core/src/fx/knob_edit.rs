@@ -92,12 +92,22 @@ impl LayerFxChain {
     /// Delay Tempo knob in ms. A repeat of the current value changes nothing, so a unit switched
     /// off and on keeps the program's own time.
     pub fn turn_delay_time(&mut self, ms: f32) {
-        if ms == self.delay_time_ms {
+        if ms != self.delay_time_ms {
+            self.delay_time_ms = ms;
+            self.delay_time_pending = true;
+        }
+        self.settle_delay_time();
+    }
+
+    /// Writes an edited Tempo into the stored word once the delay runs free. While it is synced the
+    /// word selects the division, so the edit waits (TAP sends the time before MST CLK off).
+    fn settle_delay_time(&mut self) {
+        if !self.delay_time_pending || self.delay_clock_sync {
             return;
         }
-        self.delay_time_ms = ms;
-        if self.delay_rate_raw.is_some() && !self.delay_clock_sync {
-            let raw = delay_rate_of_ms(ms);
+        self.delay_time_pending = false;
+        if self.delay_rate_raw.is_some() {
+            let raw = delay_rate_of_ms(self.delay_time_ms);
             self.delay_rate_raw = Some(raw);
             self.morph.delay_rate.base = f32::from(raw) / f32::from(MAX_RATE);
         }
@@ -111,6 +121,7 @@ impl LayerFxChain {
         }
         self.delay_clock_sync = beats.is_some();
         self.delay_sync_beats = beats;
+        self.settle_delay_time();
     }
 }
 

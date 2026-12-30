@@ -260,6 +260,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn host_mod_rates_move_their_morph_bases() {
+        let mut fx = LayerFxChain::new(48_000.0);
+        fx.morph.mod1_rate.base = -1.0;
+        fx.morph.mod2_rate.base = -1.0;
+        LayerFxSelectors::default().apply_to(&mut fx, true, true);
+        assert!(fx.morph.mod1_rate.base >= 0.0);
+        assert!(fx.morph.mod2_rate.base >= 0.0);
+    }
+
+    #[test]
     fn a_host_selector_value_replaces_the_loaded_programs_firmware_mod1_words() {
         let mut fx = LayerFxChain::new(48_000.0);
         fx.mod1_type_raw = Some(9);

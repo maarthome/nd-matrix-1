@@ -226,6 +226,14 @@ mod tests {
     use std::sync::Arc;
 
     #[test]
+    fn the_cutoff_command_moves_its_morph_base() {
+        let mut engine = Stage4Engine::new(48_000.0);
+        let hz = nord_core::cbin::cutoff_norm_to_hz(0.25);
+        apply_audio_command(AudioCommand::SetSynthCutoff(hz), &mut engine, &mut 0.8);
+        assert!((engine.synth_cutoff_morph[0].base - 0.25).abs() < 1e-3);
+    }
+
+    #[test]
     fn keyboard_commands_obey_local_control_but_midi_in_does_not() {
         let note = MidiEvent::NoteOn {
             channel: 0,

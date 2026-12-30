@@ -160,7 +160,7 @@ impl SynthEdit {
                 if group == SynthGroup::Filter {
                     (0..3)
                         .filter(|&i| i != usize::from(src.min(2)))
-                        .for_each(|i| engine.rebase_cutoff_morph(i));
+                        .for_each(|i| engine.copy_cutoff_morph_base(usize::from(src.min(2)), i));
                 }
             }
         }
@@ -200,6 +200,15 @@ mod tests {
         assert!((e.synth_cutoff_morph[2].base - norm).abs() < 1e-3);
         e.render_frame();
         assert!((e.synth_c.cutoff_hz / hz - 1.0).abs() < 0.05);
+    }
+
+    #[test]
+    fn an_osc_ctrl_edit_moves_its_morph_base() {
+        let mut e = Stage4Engine::new(48_000.0);
+        SynthEdit::Param(SynthTarget::Layer(1), SynthParam::OscCtrl(0.7)).apply(&mut e);
+        assert_eq!(e.synth_morph[1].osc_ctrl.base, 0.7);
+        SynthEdit::Param(SynthTarget::All, SynthParam::OscCtrl(0.2)).apply(&mut e);
+        assert_eq!(e.synth_morph[2].osc_ctrl.base, 0.2);
     }
 
     #[test]

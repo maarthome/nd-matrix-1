@@ -171,6 +171,22 @@ mod tests {
     }
 
     #[test]
+    fn host_amounts_and_mid_freq_move_their_morph_bases() {
+        let mut e = Stage4Engine::new(48_000.0);
+        for fx in e.fx_chains.iter_mut() {
+            fx.morph.mod1_amount.base = -1.0;
+            fx.morph.mod2_amount.base = -1.0;
+            fx.morph.eq_mid_freq.base = -1.0;
+        }
+        LayerFxExtraBank::default().sync_to_engine(&mut e, &ProgramOverrides::all_armed());
+        for fx in &e.fx_chains {
+            assert_eq!(fx.morph.mod1_amount.base, fx.mod1_amount);
+            assert_eq!(fx.morph.mod2_amount.base, fx.mod2_amount);
+            assert!(fx.morph.eq_mid_freq.base >= 0.0);
+        }
+    }
+
+    #[test]
     fn values_reach_only_their_layer() {
         let mut bank = LayerFxExtraBank::default();
         bank.layers[5].mod1_amount = unit("m", 0.9);

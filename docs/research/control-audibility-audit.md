@@ -37,7 +37,8 @@ No render changes until a knob moves. The plugin's host parameters and CC1 (Mod 
 - Each row is one edit command the GUI sends (`FxEdit`, `OrganEdit`, `PianoEdit`, `SynthEdit`), applied by `apply_audio_command` to an engine from `standalone_engine` with the standalone's default firmware options, two values apart, on one layer. The chord C3 C4 G4 is held for about 1.4 s.
 - Contexts: `fresh` (app start), `program` (after loading a default program), `morph` (the program has Wheel depths on the FX and synth knobs, Wheel at rest; FX and synth rows only).
 - The number is the difference of the short time magnitude spectra in dB (0 = nothing in common, `=` = identical). **Heard** means at least -30 dB (**ASSUMED** floor, as PR #2030).
-- The harness was a temporary test and is not committed.
+- **Limit: the table cannot be reproduced from the repository.** The harness was a temporary test and is not committed.
+- Organ and Piano morphs (drawbars, levels) were not audited: the `morph` context has depths on FX and synth knobs only.
 - Not covered: the widgets' own mapping to commands (only the Effects bay TWIN path was clicked), loaded piano or sample libraries (the pianos are the built in synthetic one), zones, split, pedals other than sustain, Extern, settings menus, master section.
 
 ## 4. Controls that are not heard

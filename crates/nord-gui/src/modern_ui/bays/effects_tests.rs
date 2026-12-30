@@ -328,12 +328,10 @@ fn twin_on_the_syn_c_tab_changes_synth_c_only() {
             }
         }
         let mut vol = 0.8;
-        for cmd in [
-            AudioCommand::SetSynthCLevel(0.9),
-            AudioCommand::Piano(crate::audio::PianoEdit::SceneMask(1 << layer)),
-        ] {
-            apply_audio_command(cmd, &mut bay.engine, &mut vol);
-        }
+        apply_audio_command(AudioCommand::SetSynthCLevel(0.9), &mut bay.engine, &mut vol);
+        // only the layer under test is in the scene
+        bay.engine.scene.scene_1_mask = 1 << layer;
+        bay.engine.scene.scene_2_mask = 1 << layer;
         bay.engine.handle_midi(MidiEvent::NoteOn {
             channel: 0,
             note: 60,

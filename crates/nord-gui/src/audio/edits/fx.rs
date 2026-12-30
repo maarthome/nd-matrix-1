@@ -587,6 +587,37 @@ mod tests {
         assert_eq!(e.fx_chains[2].delay_rate_raw, None, "the division is read");
     }
 
+    /// TAP on a synced delay: the bay sends the time, then MST CLK off (`ChainUi::edits` order).
+    #[test]
+    fn a_time_set_while_synced_is_heard_after_unsync() {
+        let mut e = loaded_with_morph();
+        FxEdit::DelaySync {
+            slot: 1,
+            beats: Some(1.0),
+        }
+        .apply(&mut e);
+        e.fx_chains[2].delay_rate_raw = Some(8_000);
+        FxEdit::Float {
+            slot: 1,
+            param: FxFloat::DelayTime,
+            value: 600.0,
+        }
+        .apply(&mut e);
+        assert_eq!(e.fx_chains[2].delay_rate_raw, Some(8_000), "still synced");
+        FxEdit::DelaySync {
+            slot: 1,
+            beats: None,
+        }
+        .apply(&mut e);
+        let fx = &e.fx_chains[2];
+        assert_ne!(
+            fx.delay_rate_raw,
+            Some(8_000),
+            "the 600 ms replaces the stored time"
+        );
+        assert!(!fx.delay_time_pending);
+    }
+
     #[test]
     fn out_of_range_slot_is_ignored() {
         let mut e = engine();
