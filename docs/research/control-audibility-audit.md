@@ -11,8 +11,10 @@
 | Effects bay clicks (`AMP / EQ` on TWIN) into the engine of `standalone_engine`, Piano tab, with file | audible; the drive tables are loaded when `NS4_WAVE_TABLES` is set at start |
 | Factory A:11 (the start-up program), Piano tab, whole mix, TWIN on against off | 2.5 to 5 kHz +13.0 dB with the file, +11.2 dB without |
 | Same, **Syn A tab, which A:11 opens on** | at most 1.6 dB per band with the file (Org tab: 1.2 dB) |
+| Same, **Syn C tab, the one on the owner's screenshot** | at most 0.6 dB per band with the file |
+| Bay clicks, Syn C tab, TWIN (`twin_on_the_syn_c_tab_changes_synth_c_only`) | only chain 6 (Synth C) takes it; a piano note renders identically, a Synth C note changes |
 
-The likely cause of the report (not confirmed by the owner): the bay opens on the tab of the first active section (Synth, then Piano, then Organ; `panel/state.rs`), A:11 has all three active, so TWIN there changes one Synth layer out of the whole mix. The engine and the file loading work.
+The likely cause of the report, and the owner's own guess (not yet confirmed by them): the Effects tab was not the layer being listened to. The screenshot shows `Syn C`, TWIN lit, Drive 0 and Reverb Stage, with the OS v1.66 file loaded. The edits reach the right chain. A:11 has Synth C active, but it is a small part of that mix, so TWIN there is all but inaudible. The bay opens on the tab of the first active section (Synth, then Piano, then Organ; `panel/state.rs`) and follows a layer button, not the keys.
 
 Two other causes that leave a chain without the tables or the change, not the report's on this evidence:
 
@@ -326,6 +328,8 @@ No render changes until a knob moves. The plugin's host parameters and CC1 (Mod 
 | Pedal Noise (pedal) | -36 / -36 | -36 / -36 | below floor / below floor |
 
 ## Implications
+
+- The tab names a layer but not whether it is heard. UX proposals, none implemented (`ns4-kn0b`): dim the tab label and add `off` when its layer is not in the scene or its fader is at 0; a signal light on the tab, lit while its chain puts out sound (this also covers a layer that sounds, but quietly); flash the layer's card while an effect knob of its tab moves.
 
 - A knob that a program can Morph or store as a raw firmware word needs a setter that moves that source too (`fx/knob_edit.rs`, `engine/knob_edit.rs`).
 
