@@ -45,7 +45,7 @@ No render changes until a knob moves. The plugin's host parameters and CC1 (Mod 
 | Organ Pipe 1 against Pipe 2, without the file | the placeholder plays one wave for both (`organ/pipe2_wave.rs`) |
 | Piano type | the edit only selects; the GUI then loads a `.npno`, which this run has none of |
 | Piano TIMBRE Soft / Bright, Clav rocker 1 / 3, Soft Release, Pedal Noise | -35 to -38 dB on the synthetic piano; not measured with a real one |
-| String Res | -84 to -94 dB (`ns4-v4ea`) |
+| String Res | -84 to -94 dB: audible only with the opt-in firmware voices ([D2034](../decisions/D2034-string-res-voices-stay-opt-in.md), `ns4-wlko`) |
 | Synth Sample timbre | no sample loaded |
 | Synth OscEnv / FilterEnv Release | the decay envelope is near its end at key release |
 | LFO to OSC CTRL on Super Saw | the native Super Saw does not read the LFO (`ns4-kn0b`); on Pulse it is heard |
@@ -331,4 +331,4 @@ No render changes until a knob moves. The plugin's host parameters and CC1 (Mod 
 
 ## Follow-ups
 
-`ns4-kn0b`, `ns4-v4ea`, `ns4-cc59` (PR #2030).
+`ns4-kn0b`, `ns4-wlko`, `ns4-cc59`.

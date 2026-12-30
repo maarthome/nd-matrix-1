@@ -22,6 +22,6 @@ A control the panel shows is heard, or the panel says why not.
 - [ ] Measure the piano type, TIMBRE, KB TOUCH and Sample TIMBRE with a real library
 
 ## Out of Scope
-String Res (`ns4-v4ea`), MIDI CC59 (`ns4-cc59`, PR #2030).
+String Res (D2034, `ns4-wlko`), MIDI CC59 (`ns4-cc59`).
 
 ## Summary of Changes
