@@ -14,7 +14,7 @@ CONTENT=0
 # name|ssh target ("-" = this machine)|bundle directory on that device
 DEVICES=(
     "dev Pi 5|-|$HOME/.lv2"
-    "Zynthian|root@zynthian.local|/zynthian/zynthian-plugins/lv2"
+    "Zynthian|root@zynthian.local|/usr/local/lib/lv2"
     "pi-Stomp|pistomp@pistomp.local|/home/pistomp/.lv2"
 )
 WANTED=()
@@ -37,7 +37,7 @@ deploy-nd-matrix-1.sh - send the staged ND Matrix 1 bundle to the devices
 
   Where the bundle goes:
     dev Pi 5       $HOME/.lv2/$BUNDLE
-    Zynthian       root@zynthian.local:/zynthian/zynthian-plugins/lv2/$BUNDLE
+    Zynthian       root@zynthian.local:/usr/local/lib/lv2/$BUNDLE
     pi-Stomp       pistomp@pistomp.local:/home/pistomp/.lv2/$BUNDLE
 
   What lives in a bundle:
