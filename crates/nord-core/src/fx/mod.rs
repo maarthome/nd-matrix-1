@@ -45,6 +45,7 @@ pub(crate) use fw_delay_analog::DelayUnit;
 mod drive_fallback;
 mod drive_fallback_eq;
 mod drive_image;
+mod knob_edit;
 pub(crate) use fw_rvb_rate::RvbUnit;
 mod fw_call;
 mod fw_delay_line;

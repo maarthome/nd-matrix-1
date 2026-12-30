@@ -319,6 +319,9 @@ impl Stage4Params {
             g.with(&self.synth_decay, |v| s.decay_sec = v);
             g.with(&self.synth_release, |v| s.release_sec = v);
         }
+        g.with(&self.synth_filter_cutoff, |_| {
+            (0..3).for_each(|i| engine.rebase_cutoff_morph(i));
+        });
     }
 }
 

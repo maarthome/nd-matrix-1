@@ -78,6 +78,15 @@ fn layers(engine: &mut Stage4Engine) -> [&mut SynthLayer; 3] {
     ]
 }
 
+/// A knob the engine's morphs would rewrite on the next frame becomes their base.
+fn rebase_morphs(engine: &mut Stage4Engine, layer: usize, p: SynthParam) {
+    match p {
+        SynthParam::Cutoff(_) => engine.rebase_cutoff_morph(layer),
+        SynthParam::OscCtrl(v) => engine.rebase_osc_ctrl_morph(layer, v),
+        _ => {}
+    }
+}
+
 impl SynthEdit {
     /// Apply the edit to the engine (DSP thread; no allocation).
     pub fn apply(&self, engine: &mut Stage4Engine) {
@@ -86,11 +95,13 @@ impl SynthEdit {
                 if let Some(l) = layers(engine).into_iter().nth(usize::from(i)) {
                     p.apply(l);
                 }
+                rebase_morphs(engine, usize::from(i), p);
             }
             Self::Param(SynthTarget::All, p) => {
                 for l in layers(engine) {
                     p.apply(l);
                 }
+                (0..3).for_each(|i| rebase_morphs(engine, i, p));
             }
             Self::SoundInit(i) => {
                 let i = usize::from(i);
@@ -146,6 +157,11 @@ impl SynthEdit {
                         group.copy(c, b);
                     }
                 }
+                if group == SynthGroup::Filter {
+                    (0..3)
+                        .filter(|&i| i != usize::from(src.min(2)))
+                        .for_each(|i| engine.rebase_cutoff_morph(i));
+                }
             }
         }
     }
@@ -163,6 +179,27 @@ mod tests {
         assert_eq!(e.synth_b.cutoff_hz, 1234.0);
         assert_ne!(e.synth_a.cutoff_hz, 1234.0);
         assert_ne!(e.synth_c.cutoff_hz, 1234.0);
+    }
+
+    #[test]
+    fn a_cutoff_edit_and_a_filter_group_move_the_morph_base() {
+        let mut e = Stage4Engine::new(48_000.0);
+        for m in &mut e.synth_cutoff_morph {
+            m.delta_wheel = 0.3;
+        }
+        // a whole knob step, so the firmware sender keeps it
+        let norm = 64.0 / 127.0;
+        let hz = nord_core::cbin::cutoff_norm_to_hz(norm);
+        SynthEdit::Param(SynthTarget::Layer(0), SynthParam::Cutoff(hz)).apply(&mut e);
+        assert!((e.synth_cutoff_morph[0].base - norm).abs() < 1e-3);
+        SynthEdit::Group {
+            src: 0,
+            group: SynthGroup::Filter,
+        }
+        .apply(&mut e);
+        assert!((e.synth_cutoff_morph[2].base - norm).abs() < 1e-3);
+        e.render_frame();
+        assert!((e.synth_c.cutoff_hz / hz - 1.0).abs() < 0.05);
     }
 
     #[test]
